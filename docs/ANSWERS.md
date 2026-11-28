@@ -2462,8 +2462,7 @@ is not recorded as an answer.
   e-mail to him: «ok. De toute façon pour l'instant c'est purement indicatif puisqu'on est sur un repo public».
   Replaced at 11:03 and 11:06 below. On (c), the integrator preparing the CodeQL advanced-setup PR and asking him for
   about 5 minutes at the cutover in the repository settings: «ok». Applied: #1642 prepared (handed back at 09:09)
-  with the cutover steps in its body, not to merge before the cutover. The cutover itself has no comment in this day's
-  window; it is recorded when it is done.
+  with the cutover steps in its body, not to merge before the cutover. The cutover is the ~11:09 entry below.
 - **~08:40, the Red Team's thesis on the need (REE-287).** On the Red Team 5 thesis "production is decoupled from
   evidence of need": «Le besoin c'est moi qui le défini, sur la base de mes connaissances, compétences, et mes
   intéractions avec des vrais gens, y compris des joueurs, et staff et manager d'organisation. On m'a déjà dis que
@@ -2539,6 +2538,9 @@ is not recorded as an answer.
   SKUs, Codespaces, Packages, Git LFS, Actions), and the trains of the morning ran under them. The integrator's
   correction: its proposals of 50 and 20 USD were made without checking for existing budgets. What (e) still owes is
   the weekly measurement of the theoretical cost from the usage export, after the pause.
+- **~11:09, the CodeQL cutover (REE-121 c, #1642).** «Fait» (with a screenshot: 15 open alerts on main). Applied:
+  default setup off; #1642 merged 11:48 (1b06051); the first main run of codeql.yml analysed and uploaded all three
+  languages.
 - **11:25, scheduled tasks off during the pause (REE-312).** «On peut aussi couper les taches programmées pour
   l'instant jusqu'à la fin de la pause». Applied: the check-in and the sweep disabled, not deleted.
 - **11:26-11:27, two work modes (REE-312).** «En fait il faut qu'on définisse des modes de travail entre nous. Un mode
