@@ -20,8 +20,7 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
-  path = require('path'),
-  block = require('./block.js');
+  path = require('path');
 
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
@@ -156,11 +155,14 @@ function budgetItems(states) {
   return held;
 }
 // The SUBJECTS fields that tests/subject-neutral.test.js declares true for one subject (its FLAGS), read from the file.
-const flagged = [...block(read(NEUTRAL), 'const FLAGS = [', '\n];', {through: true, file: NEUTRAL}).matchAll(/\[\s*'([\w.]+)',/g)].map(
-  m => m[1]
-);
+// (A text read, not a cut of source to run: the list's first column, and the test below fails if the list moved.)
+const neutral = read(NEUTRAL),
+  flagsAt = neutral.indexOf('const FLAGS = ['),
+  flagsEnd = neutral.indexOf('\n];', flagsAt),
+  flagged = [...neutral.slice(flagsAt, flagsEnd).matchAll(/\[\s*'([\w.]+)',/g)].map(m => m[1]);
 
 test('rule S1: a number set for some subjects only is declared, with its reason', () => {
+  assert.ok(flagsAt > 0 && flagsEnd > flagsAt, `${NEUTRAL}: its FLAGS list moved`);
   assert.ok(IDS.length >= 3 && flagged.includes('admin.target') && flagged.includes('flat'), JSON.stringify([IDS, flagged]));
   assert.ok(SUBJECTS.flatMap(S => leaves(S)).includes('calib.ref'), 'numbers read from SUBJECTS');
   assert.deepStrictEqual(unevenNumbers(SUBJECTS, DIFFERENCES, flagged, read), []);
