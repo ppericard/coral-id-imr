@@ -7,8 +7,8 @@ writes. [docs/spec/tools.md](../docs/spec/tools.md) holds the long descriptions 
 
 Conventions that hold across them:
 
-- A tool that writes `data.json` goes through `datajson.py` (rule W16). No tool writes `curation.json` (rule A1): only the
-  admin's Publish does.
+- A tool that writes `data.json` goes through `datajson.py` (rule W16). No tool writes `curation.json` (rule A1) but one:
+  the admin's Publish does, and `report_status.py` sets players' report statuses in it, nothing else (Pierre, 2026-11-29).
 - A tool that asks iNaturalist or WoRMS goes through `inat.py` (rule C7: paced, a User-Agent, paced retries).
 - A heavy tool takes a machine slot (rule W24): `node tests/slot.js -- <command>` for one that does not do it itself.
 - `--check` means "change nothing, exit 1 if the repository disagrees". Those marked **CI** run on every PR.
@@ -22,6 +22,8 @@ Conventions that hold across them:
 |---|---|
 | `check_json.py` | Every JSON file git tracks parses. **CI**, and before each deploy |
 | `check_versions.py` | Cache-busting consistency (`?v=`, the service worker's lists) and the sheet script's version rules; `--dir` checks a built copy. **CI** |
+| `curation_guard.py` | Rule A1: a PR changes nothing in `curation.json` but players' report statuses (`--base`, `--head`). **CI** |
+| `report_status.py` | Sets report ids to `done`, `wait` or `drop` in `curation.json` as the admin writes it, and nothing else; refuses a bad id and any reopening |
 | `datajson.py` | The one writer of `data.json` and `data/cand.json` (one genus per line); `--check` is the layout check. **CI** |
 | `tree_section.py` | The builds' generic `tree` section: each subject's Key and WoRMS classifications, written to `data/<subject>-tree.json` for the admin's Tree tab; `--check` fails on a section out of date with its sources (`tests/treesection.test.js`). The builds that write a source run it |
 | `sync_core.py` | Copies `core.js` into `sync/Code.gs`; `--check` fails when the copy is stale, `--fix` rewrites it. **CI** |

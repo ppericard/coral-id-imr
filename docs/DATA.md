@@ -19,7 +19,8 @@ Three writers exist besides a pull request:
   `tools/fish_refs.json`, `tools/fish_refill.json` and `img/`.
 - **The merge train** moves the `release` branch (the sheet script's source); it writes no data.
 
-Everything else is written by a tool that a pull request runs and commits. A tool never writes `curation.json`.
+Everything else is written by a tool that a pull request runs and commits. A tool never writes `curation.json`, except `tools/report_status.py`, which sets players' report statuses in it and nothing
+else (rule A1, Pierre, 2026-11-29).
 
 ## The data files (root and `data/`)
 

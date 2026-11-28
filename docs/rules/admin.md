@@ -12,8 +12,8 @@ script, rebuild or import may overwrite them; an agent **may propose** to change
 have changed), and Pierre decides. A value the auto-sort or an agent proposed and he only let through (an accepted
 proposal, a bulk Validate) is a proposal: a newer, better proposal replaces it and goes into the game, and he corrects
 afterwards. Only step-by-step Undo of his own actions; **no bulk reset/wipe button of any kind** (he refused it
-twice). **Never write `curation.json` in a PR**: Pierre publishes it straight to `main` from the admin; merge `origin/main` and keep
-`main`'s copy. The admin's Publish never writes a whole copy: it re-reads the published file and merges the draft onto
+twice). **Never write `curation.json` in a PR, except one thing**: Pierre publishes it straight to `main` from the admin; merge
+`origin/main` and keep `main`'s copy. The admin's Publish never writes a whole copy: it re-reads the published file and merges the draft onto
 it key by key (`merge3()`, #240, after a whole-copy publish from a stale tab lost curation on 2026-11-01); keep it that
 way if you touch `save()` in `admin.js`.
 - **The auto-sort** is the one thing that writes choices for him, and only through that same path: at each admin load it
@@ -23,10 +23,21 @@ way if you touch `save()` in `admin.js`.
 - The fish auto-sort (`autosort.js` `treeRun`) takes the same path into `curation.json` `fish`; it never writes
   `fish.out`, Pierre's "Not this" (the iNaturalist experts got the species wrong: his click only, never an agent's), and
   never proposes again a photo he marked so.
+- **The one exception: players' report statuses** (Pierre, 2026-11-29 06:43, «Je pense que je préfère l'exception limitée à
+  devoir cliquer moi-même», on his request of 06:37 that what the integrator has carried into a Linear issue leaves the
+  admin's Reports and Feedback list). Once a report is carried into a Linear issue, an agent may, in a PR, add or change
+  **only report-status entries**: the `seen` keys that start with `rep:` (Done) and the `reps` map (Stand-by, Dismissed),
+  through `tools/report_status.py`, which writes the file as the admin does. Nothing else in `curation.json`, ever. An
+  agent only sets an open report, or one on Stand-by, to Done, Stand-by or Dismissed: it never reopens a report, takes a
+  Done back (the player's thanks) or moves a Done or Dismissed report, which stay Pierre's (his Reopen and Undo).
+  *Enforced:* `tools/curation_guard.py`, a Checks step on every pull request, fails any other difference between the
+  base and the head (tests/reportstatus.test.js). Pierre publishes his admin draft before such a PR, so the merge finds
+  no conflict (Publish merges key by key, `merge3()`, against the file it re-reads).
 
 *Why:* a choice Pierre made by hand has a reason; one he only let through was an agent's, and a better one should
 reach the game. *Source:* Pierre, by 2026-11-01; auto-sort, 2026-11-03; fish, 2026-11-04; may propose, 2026-11-05;
-hand choices only, 2026-11-20 05:39 («je valide», on his words of 2026-11-19 20:57-20:59; #1259's counts).
+hand choices only, 2026-11-20 05:39 («je valide», on his words of 2026-11-19 20:57-20:59; #1259's counts); report
+statuses by an agent, 2026-11-29 06:43 (REE-347).
 
 ### A2
 

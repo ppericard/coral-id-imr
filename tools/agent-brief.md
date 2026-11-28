@@ -24,7 +24,10 @@ the issue's Agent notes, never retyped here. A new line for every agent goes int
 - Run the fast tier and the one smoke part your change touches before each push (rule W14); a docs-only change runs no
   smoke. A heavy run takes the machine slot (rule W24). Format with Prettier 3.10.1 (rule W13).
 - Never edit a version number (rule W15) or the sheet's `VERSION` (rule D3), never write `curation.json` (rule A1) or the
-  sheet, and never reach the real sheet from a test (rule D1).
+  sheet, and never reach the real sheet from a test (rule D1). One exception to `curation.json` (Pierre, 2026-11-29 06:43,
+  REE-347): when the integrator gives you report ids already carried into Linear, set only their status with
+  `python3 tools/report_status.py done|wait|drop <id>…` in a PR (the `seen` keys starting `rep:` and the `reps` map);
+  nothing else in the file, ever (Checks fails the PR: `tools/curation_guard.py`).
 - Claude Code sessions: edit files with the Edit and Write tools, run a script by name. A refused command is reported,
   never worked around (another tool, `subprocess`, another shell form); no wrapper script, no Monitor, no split command
   name. Never edit the integrator's scratch files or queue tooling outside your own PR.

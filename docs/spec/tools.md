@@ -45,6 +45,15 @@ written with `tools/datajson.py`.
 - **`stamp_versions.py`**: the version numbers stamped at deploy (`pages.yml`, on the staged copy): every `?v=` a content
   hash, `LAB_V` and the `sw.js` Lab list one hash of the Lab files, `sw.js` `V` a hash of its `SHELL`, the build number in
   the pages. PRs never edit them (rule W15).
+- **`curation_guard.py`**: rule A1's guard (Pierre, 2026-11-29, REE-347). `--base REF --head REF` (Checks: `HEAD^1`, `HEAD`,
+  on a pull request) parses `curation.json` at both and fails on any difference that is not a report status: a `seen` key
+  starting `rep:`, or the `reps` map. Entries must be as the admin writes them (core.js `REP_ID`, Done is 1, `reps` is
+  `wait` or `drop`, never both); a status goes from open to any, from Stand-by to Done or Dismissed, never back to open
+  and never out of Done or Dismissed. `tests/reportstatus.test.js`.
+- **`report_status.py`**: `done|wait|drop <id>…` sets those reports in `curation.json` (`--file` for another copy) and
+  writes the file as the admin's Publish does (`JSON.stringify(…, null, 2)`, `seen` and `reps` sorted, an empty map left
+  out), so the PR's diff is the report lines. It refuses a bad id, a reopening, a Done or Dismissed report moved, and a
+  file that is not in the admin's format byte for byte. Same test file.
 - **`check_versions.py`**: cache-busting consistency, in the source and in a stamped copy (`--dir`): one `?v=` per file
   everywhere, `sw.js` `SHELL` lists what `index.html` and `app.js` load, the Lab list matches `LAB.files` and `LAB_V`. In
   the source it also runs `sheet_version.py`'s check (`--sheet-base REF` on a

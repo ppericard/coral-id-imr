@@ -44,6 +44,8 @@ name (a `?` after it: not verified by a sync code).
 **`reps`** `{id: 'wait'|'drop'}`, never in `seen`: no thanks), and Reopen once handled; through the draft and Publish
 (Publish counts them as report statuses). Open reports come first, Stand-by below them (muted), the handled and the
 dismissed folded with their counts (`REP_STATUS`, `repStatus`, `repStatusSet`, `repsOrder`; `tests/reports.test.js`).
+An agent may set these statuses too, in a PR, once the report is carried into a Linear issue (`tools/report_status.py`;
+rule A1's exception, Pierre, 2026-11-29; open to any status, Stand-by to Done or Dismissed, never a reopening).
 Then the tools the report carries what they need for:
 
 - **Journey** (the reporter is on the players' list: their journey in the report's subject);
