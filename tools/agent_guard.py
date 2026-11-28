@@ -3,6 +3,9 @@
 `model` or no `effort`, and logs every launch. The integrator applies the table in docs/INTEGRATOR.md "Working with
 Pierre" at every launch (the rules core proposal's guard G5, with a log).
 
+A launch with effort `max` is also refused unless its description or prompt has a line starting "Effort max because:"
+followed by a reason (REE-266, Pierre 2026-11-29); `xhigh` is not checked. A refusal is logged like any launch.
+
 A launch with `subagent_type: "fork"` passes: a fork always runs on its parent's model and effort, both parameters are
 ignored there. Claude Code 2.1.327's Agent tool takes both as optional parameters; the refusal names the keys the
 launch carried, so a tool_input without `effort` shows at once.
@@ -22,6 +25,7 @@ the standard library only. Inside the script, any error lets the launch through:
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -36,6 +40,13 @@ WHY = ('Refused by the project\'s agent-launch guard (tools/agent_guard.py): thi
        'Keys this launch carried: %s.')
 
 
+WHY_MAX = ('Refused by the project\'s agent-launch guard (tools/agent_guard.py): this launch sets effort `max` and states '
+           'no reason. `max` is the costliest level (docs/INTEGRATOR.md "Working with Pierre"; Pierre, 2026-11-29). '
+           'Either pick the level the table gives, or put a line starting "Effort max because:" followed by the reason '
+           '(for example the measured gain) in the launch\'s description or the prompt, then launch again.')
+MAX_MARKER = re.compile(r'^[ \t]*Effort max because:[ \t]*\S', re.M)
+
+
 def reason(ti):
     """The refusal for a tool_input, or None when the launch may go."""
     if not isinstance(ti, dict):
@@ -43,9 +54,13 @@ def reason(ti):
     if ti.get('subagent_type') == 'fork':
         return None
     missing = [k for k in ('model', 'effort') if not ti.get(k)]
-    if not missing:
-        return None
-    return WHY % (' nor '.join('`%s`' % k for k in missing), ', '.join(sorted(ti)) or 'none')
+    if missing:
+        return WHY % (' nor '.join('`%s`' % k for k in missing), ', '.join(sorted(ti)) or 'none')
+    if str(ti['effort']).strip().lower() == 'max':
+        text = '%s\n%s' % (ti.get('description') or '', ti.get('prompt') or '')
+        if not MAX_MARKER.search(text):
+            return WHY_MAX
+    return None
 
 
 def log_path(cwd):

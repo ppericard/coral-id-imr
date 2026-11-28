@@ -2463,3 +2463,51 @@ ruleset, the budgets, the CodeQL cutover) are on their Linear issues and come to
   check-in and the sweep (11:29): «il faudra repenser les taches programmées. C'est quoi leur coût et la pertinence
   qu'elles ne soient pas synchronisées?» (an open question, REE-244). Applied: AGENTS.md "Working mode", docs/INTEGRATOR.md "Work modes: auto and pilote" and
   "Habits", tools/checkin.md, docs/STATUS.md (`Mode: pilote`).
+
+## 2026-11-29
+
+The working-mode questions, put one box at a time with their context (boxes A to F of the integrator's message of
+05:58; Linear REE-312 holds the full answers).
+
+- **06:05-06:22, mode auto (REE-312, REE-244).** Agents, a trial: «viser autour de 4 agents par défaut […] sans
+  forcément se bloquer complètement si besoin»; «le défaut que je voudrais éviter […] c'est que parce qu'on met une
+  limite […] on arrive dans des situations où il n'y a plus d'agents qui tournent». To the target and floor proposed at
+  06:05, he added independent tasks outside the target («des études […] ou de la recherche externe qui vise juste à
+  écrire un rapport») and no place for waiting work («S'il fait plus rien, il faut quand même en profiter pour lancer
+  d'autres choses en parallèle»): «ok pour tester ce que tu proposes». Wake-ups: «Un seul réveil toutes les 90 minutes,
+  ça me paraît bien, pour faire tout en même temps». Questions: «Après mon premier message, systématiquement, on va me
+  poser le contexte et les 3 questions les plus bloquantes avec leur contexte», then the offer of a longer series; no
+  cap, his remark of 2026-11-27 ~10:50 being on the form, so "three at a time at most" in that entry is superseded.
+  Applied: docs/INTEGRATOR.md "Work modes" and "Habits", tools/checkin.md.
+- **06:10-06:27, how his words are recorded and the agents' guards (REE-297, REE-353).** On study B's record form: «pour
+  compenser un problème d'attention et de contexte, on va noter encore plus de choses, parce que du coup ça fait encore
+  plus de choses à relire»; to the integrator's lighter remedy (a Codex review line and the answer-or-question check):
+  «ok pour ta recommandation». C1-C4: «ça me va»; A1: «le test plutôt que la reformulation»; A2: «Les deux parties dans
+  la consigne, ça me va». Applied: AGENTS.md "Review guidelines", docs/INTEGRATOR.md "Questions and corrections",
+  tools/checkin.md step 6 (C4), tools/agent-brief.md (A2); C1-C3 and the S1 test are tasks for his pick.
+- **06:17, Astra (REE-312).** Its scope: the learning engine and product direction with external studies, and
+  costly-to-undo choices case by case («ça dépend»); the integrator proposes, he decides («peut-être que tu peux essayer
+  toi d'identifier les sujets qui mériteraient […] et donc me proposer, est-ce que je lance une étude Astra»). A run
+  takes 10 to 15 minutes: «c'est toi qui inventes des temps». Applied: docs/INTEGRATOR.md, the Astra paragraph.
+- **06:17, protections and alerts (REE-345, REE-347).** Deny rules: «Honnêtement je sais pas si ça vaut le coup de
+  rajouter des deny rules en plus de tout ce qu'il y a»; the integrator withdrew them (rulesets and the #1631 guard
+  already refuse those pushes). Alerts: «j'ai pas envie de me retrouver encore avec des mails»; the integrator reads the
+  Alerts tab and reports it morning and evening. A second custodian: «je serai le seul développeur […] ça sert à rien de
+  me reposer systématiquement cette question» (not to be proposed again). Applied: docs/INTEGRATOR.md "Work modes";
+  Linear REE-345, REE-347.
+- **06:17, small points.** REE-218, the due date is the return day: «Oui, ok, si tu veux». REE-313, the Drive folder:
+  «Il faut faire des réorganisations au besoin». REE-315, rereading the transcript after a compaction, a one-week
+  trial: «tu perds quand même beaucoup trop de contexte récent après ta compaction […] des fois elle se déclenche au
+  milieu d'une réflexion». REE-287, a Red Team at a milestone, not on a calendar: «Oui, tout à fait». Applied: Linear
+  REE-218, REE-313, REE-315, REE-287.
+- **06:34, the integrator delegates small tasks too (REE-312).** On the integrator offering to do two small tasks
+  itself: «j'aimerais que tu évites de faire des tâches toi-même, même si ça prend peu de temps, parce que ça a tendance
+  à charger des choses dans ton contexte. Donc il faut que tu délègues tout ce que tu peux déléguer. Si c'est des choses
+  simples et petites, bah, il faut lancer un agent simple et petit, et avec un modèle léger, si c'est approprié
+  évidemment»; and «Sauf bien évidemment s'il y a des choses qu'il n'y a que toi qui peux faire». Applied:
+  docs/INTEGRATOR.md "Habits".
+- **06:57, Drive write access (REE-313).** «oui, tu as mon accord explicite pour avoir tous les droits en écriture sur le
+  drive dans le dossier RefID […] Je peux pas vous donner Google Drive pour travailler dedans si vous n'avez pas les
+  droits dedans. C'est comme si je vous donnais accès que à Linear en lecture seule». Applied: `.claude/settings.json`
+  allows the Drive create_file, update_file, copy_file and trash_file tools; docs/INTEGRATOR.md, Drive Reef_ID entry.
+  Sharing and access tools stay under "Always ask first".

@@ -13,7 +13,11 @@
       "Bash(python3 tools/night.py:*)",
       "Bash(python3 tools/effort.py:*)",
       "Bash(python3 tools/guard_bash.py:*)",
-      "Bash(python3 tools/train.py --dry-run:*)"
+      "Bash(python3 tools/train.py --dry-run:*)",
+      "mcp__Google_Drive__create_file",
+      "mcp__Google_Drive__update_file",
+      "mcp__Google_Drive__copy_file",
+      "mcp__Google_Drive__trash_file"
     ]
   },
   "hooks": {

@@ -130,14 +130,16 @@ test('the check-in text names its source of work and the one-line prompt; INTEGR
   const t = read('tools/checkin.md');
   assert.ok(t.includes('Check-in: run `python3 tools/brief.py --checkin` and follow it'), 'the one-line prompt');
   assert.match(t, /every open issue, whatever its column/);
-  assert.match(t, /Sweep, about every 90 minutes/);
+  // One wake every 90 minutes runs the check-in and the sweep together (Pierre, 2026-11-29 06:05, REE-244).
+  assert.match(t, /every 90 minutes day and night: the check-in and the\nsweep in the same turn/);
+  assert.match(t, /Sweep, at each wake,/);
   assert.match(t, /INTEGRATOR "Linear"\]\(\.\.\/docs\/INTEGRATOR\.md#linear\)/);
   assert.match(t, /nightq\.sh/);
   // REE-318: the closed REE-230 trial is no longer a destination; a new recovery failure goes to its open owning issue.
   assert.doesNotMatch(t, /\bREE-230\b/);
   assert.match(
     t,
-    /6\. \*\*Recovery incidents\.\*\* If recovery exposed a new failure, record the evidence on its current open owning issue\./
+    /7\. \*\*Recovery incidents\.\*\* If recovery exposed a new failure, record the evidence on its current open owning issue\./
   );
   assert.match(t, /send_later/);
   const habits = read('docs/INTEGRATOR.md').split('\n## Habits\n')[1].split('\n## ')[0];

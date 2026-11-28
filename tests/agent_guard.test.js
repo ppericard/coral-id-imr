@@ -50,6 +50,44 @@ test('a launch needs both model and effort; the refusal names what is missing an
   assert.strictEqual(check({description: 'Fork', prompt: 'p', subagent_type: 'fork'}), '');
 });
 
+test('effort max needs a stated reason: a line starting "Effort max because:" in the description or the prompt', () => {
+  const base = {description: 'Study', prompt: 'p', model: 'opus', effort: 'max'};
+  const why = check(base);
+  assert.match(why, /effort `max`/);
+  assert.match(why, /Effort max because:/);
+  assert.match(why, /description or the prompt/);
+  assert.strictEqual(check({...base, prompt: 'Goal.\nEffort max because: a measured gain on #1611.\nMore.'}), '');
+  assert.strictEqual(check({...base, description: 'Effort max because: gold set 2'}), '');
+  assert.strictEqual(check({...base, prompt: '  Effort max because: indented is fine'}), '');
+  // An empty reason, or the marker mid-line, is no reason.
+  assert.match(check({...base, prompt: 'Effort max because:   '}), /Effort max because:/);
+  assert.match(check({...base, prompt: 'We say Effort max because: here'}), /Effort max because:/);
+  // Other levels, including xhigh, and forks are unchanged.
+  assert.strictEqual(check({...base, effort: 'xhigh'}), '');
+  assert.strictEqual(check({...base, effort: 'high'}), '');
+  assert.strictEqual(check({description: 'Fork', prompt: 'p', subagent_type: 'fork', effort: 'max'}), '');
+});
+
+test('the hook logs a refused effort max like any launch, never the prompt', () => {
+  const log = tmpLog();
+  const d = hook(launch({description: 'Deep study', prompt: 'SECRET', model: 'opus', effort: 'max'}), log);
+  assert.strictEqual(d.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(d.hookSpecificOutput.permissionDecisionReason, /Effort max because:/);
+  assert.strictEqual(
+    hook(launch({description: 'Deep study', prompt: 'x\nEffort max because: measured', model: 'opus', effort: 'max'}), log),
+    null
+  );
+  const rows = readLog(log);
+  assert.deepStrictEqual(
+    rows.map(r => [r.effort, r.ok]),
+    [
+      ['max', false],
+      ['max', true]
+    ]
+  );
+  assert.ok(!JSON.stringify(rows).includes('SECRET'));
+});
+
 test('the hook: a deny with the reason, or nothing; every Agent launch logged, never its prompt', () => {
   const log = tmpLog();
   const d = hook(launch({description: 'Study the rules', prompt: 'SECRET PROMPT'}, {agent_id: 'agent-1', effort: {level: 'high'}}), log);

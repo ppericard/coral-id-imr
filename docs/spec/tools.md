@@ -138,7 +138,8 @@ written with `tools/datajson.py`.
   rule, session, agent, directory, the command cut at 200 characters), counted by `python3 tools/guard_bash.py --report
   [DAY]` so a false refusal can be counted from the agents' reports. `--check 'CMD'` by hand; `tests/guard_bash.test.js`.
 - **`agent_guard.py`**: the same on Agent: refuses a launch without `model` or `effort` (a fork passes), naming the
-  keys seen; logs each (model, effort, type, description, never the prompt) to `claude-agent-launches.jsonl` in the
+  keys seen, and refuses effort `max` without a line starting "Effort max because:" and a reason in the description or
+  prompt (REE-266; `xhigh` is not checked); logs each (model, effort, type, description, never the prompt) to `claude-agent-launches.jsonl` in the
   git common dir, counted per day by `brief.py`. `--check JSON`, `--report [DAY]`; `tests/agent_guard.test.js`.
 - **`issue_guard.py`**: the same on Linear's `save_issue` (matcher `^mcp__.*[Ll]inear.*__save_issue$`, any server name
   holding "linear"): refuses a new issue (no `id`; an update passes) whose description has no line
