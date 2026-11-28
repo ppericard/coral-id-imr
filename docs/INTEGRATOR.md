@@ -537,7 +537,11 @@ the first and last at every session start and after a compaction, reading them f
   [Decisions for Pierre](https://linear.app/reef-id/view/cc08634e-681a-4f23-bad9-44505f52118d),
   [Waiting and blockers](https://linear.app/reef-id/view/15709acb-356b-40bd-84b8-1932ba877566).
 - [Drive Reef_ID](https://drive.google.com/drive/folders/1EHqtC9iINaYrb0zalE7FpX1F01DrskIp): shared studies and
-  cross-cutting explanations.
+  cross-cutting explanations. Agents may write, move, copy and trash files in this folder and its subfolders without
+  asking (Drive keeps trash for 30 days), never outside it, and never share a file or change access (REE-313). Pierre,
+  2026-11-29 06:57: «oui, tu as mon accord explicite pour avoir tous les droits en écriture sur le drive dans le dossier
+  RefID […] Je peux pas vous donner Google Drive pour travailler dedans si vous n'avez pas les droits dedans. C'est comme
+  si je vous donnais accès que à Linear en lecture seule».
 
 **Where each kind of information lives** (Pierre, 2026-11-22 06:20: other humans or AI agents such as ChatGPT or Codex
 Desktop must be able to pick up the work; they read GitHub, Drive and Linear, never Claude's chat):
