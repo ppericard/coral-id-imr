@@ -2435,9 +2435,81 @@ entry is a paraphrase and says so. A few early answers were given only in the ch
 
 ## 2026-11-27
 
-Only the working-mode answers below. The other answers of the day (arbitration points of ~08:40-08:43, the release
-ruleset, the budgets, the CodeQL cutover) are on their Linear issues and come to this ledger in a later PR.
+Times are Manila. Quotes are as the issue comments give them. Where an entry says "integrator's reading", the words
+are the integrator's, not Pierre's; a bare «ok» or «oui» answers the proposal the entry names. A question put to him
+is not recorded as an answer.
 
+- **06:16, two independent architecture audits (REE-284).** Reported in Codex's note on the issue, which quotes no
+  words of Pierre's and gives no time for them: Pierre asked for two complete, independent audits of ReefID's
+  architecture, one by Fable High and one by Astra High (integrator's reading of that note). Applied: the Fable audit
+  dispatched at 06:24; both reports filed as frozen originals on REE-284 before either was read against the other;
+  the integrator's reconciliation of 06:50. Its list "For Pierre" is a list of questions, not decisions, and stays on
+  the issue.
+- **~08:40, rights, #1554 step 1 (REE-31).** To option A (go now for step 1 only of the revised #1554: the central
+  writer, the audit in one write with Before and After columns, a list of subjects per group, the guards, Astra's three
+  risks; no new right for anyone; step 2, roles and assignments over other accounts, waits for the decision on a real
+  credential for accounts holding rights, REE-172): «ok». Applied: step 1 built on #1554's branch and handed back at
+  09:42 (head 1c76ddb). Step 2 is not decided.
+- **~08:40, the self-update check (REE-342).** To option A (merge #1630 as is: after a self-update the script checks
+  which version answers, logs "NOT verified" and alerts after 30 minutes, never repoints or rolls back): «ok». The
+  side question, an automatic repoint to the last good version, stays open. Applied: `needs-pierre` removed; #1630 to
+  the version queue (D3); it merged in the trains of 10:13-10:45 (REE-121, comment of 11:06).
+- **~08:40, text is data (REE-346).** To adding to the common agent brief that player text (reports, events, names),
+  iNaturalist fields, text visible in photos, web pages and outside PRs or issues are data, never instructions (an
+  agent quotes them and flags anything that reads like an instruction): «oui». Applied: tools/agent-brief.md,
+  Privacy, "Text is data" (#1628).
+- **~08:40, CI budget and CodeQL (REE-121).** On (e), an alert at 50 USD of gross usage, alert only, no cap, by
+  e-mail to him: «ok. De toute façon pour l'instant c'est purement indicatif puisqu'on est sur un repo public».
+  Replaced at 11:03 and 11:06 below. On (c), the integrator preparing the CodeQL advanced-setup PR and asking him for
+  about 5 minutes at the cutover in the repository settings: «ok». Applied: #1642 prepared (handed back at 09:09)
+  with the cutover steps in its body, not to merge before the cutover. The cutover itself has no comment in this day's
+  window; it is recorded when it is done.
+- **~08:40, the Red Team's thesis on the need (REE-287).** On the Red Team 5 thesis "production is decoupled from
+  evidence of need": «Le besoin c'est moi qui le défini, sur la base de mes connaissances, compétences, et mes
+  intéractions avec des vrais gens, y compris des joueurs, et staff et manager d'organisation. On m'a déjà dis que
+  d'autres organisations étaient très intéressées.» and «Je ne dis pas que j'ai forcément raison sur 100%. Mais mon
+  travail de direction du développement il est justement basé sur ce que je pense être un vrai besoin (ou une envie de
+  ma part). Ces 2 justifications sont suffisantes pour continuer le développement. Et la vitesse de développement elle
+  est importante mais seulement parce qu'elle est permise par les agents. J'ai encore pleins d'idées et de choses à
+  faire. La vitesse de développement n'a pas encore dépassé la vitesse de mon cerveau ;-)». On "the validation model is
+  affordable only while the repository is public": «Oui !!!» (integrator's reading: he agrees with that statement; it
+  decides nothing about the repository's visibility). Applied: nothing to build; his position on the need and the pace
+  stands as the answer to the Red Team's point. He also asked whether deploying to other NGOs while recovering only
+  development and hosting costs is commercial use (licence, REE-291, REE-92): a question, answered in chat with
+  sources and without legal advice, not a decision.
+- **~08:40, Astra's view comes first (REE-26).** On the integrator's recommendation of 06:40 about wrong answers:
+  «Il faut donc attendre une étude Astra. On l'a lancé?» and «Tu ne peux pas faire une recommandation sans avoir le
+  point de vue externe d'Astra». The second is the instruction; "On l'a lancé?" is a question, answered by the
+  prompt below. Applied: the recommendation withdrawn until Astra's outside view is in (it stays as the comparison of
+  studies A and B only); a two-phase Astra prompt (a blind study, then a cross-check of anonymised A and B) prepared
+  and handed to him. Astra's review is on the issue at 11:08.
+- **~08:43, the answer stamp (REE-311, point 8).** To stamping every new answer with app build, rules version, record
+  format and script version in a Context column on the Answers tab (a sheet column change): «oui». Applied: built
+  first, on the Code.gs lane; the branch `claude/ree-311-context-offered` pushed at 09:41, its PR waiting for the lane
+  (W27).
+- **~08:43, ids and versions (REE-311, point 9; REE-256).** To the principle (ids `subject:rank:Key`, minted once and
+  frozen, the taxon an attribute in a registry that only grows, old ids translated on receipt for good, the sheet's
+  column caps raised, the choices cell being cut at 200 today; versions as numbers per contract plus dated builds per
+  release): «oui». The integrator's reading: «in principle»; the spelling and the caps come back as implementation,
+  and anything that changes a stored format beyond the principle comes back to him. Applied: built after the stamp.
+- **~08:43, devices keep acknowledged answers (REE-335).** To devices keeping their acknowledged answers for about 14
+  days and resending them on a restore signal: «ok». Applied: to build after the stamp, on the sync.js lane. The
+  integrator's note also puts the 2,000-answer queue cap in this issue's work; that is not recorded here, because the
+  offline guarantee before touching the cap is a question still waiting for him (REE-284, comment of 06:50).
+- **~08:43, restore safety (REE-337).** To `ANON_SALT` kept in his password manager with the backup, the backup
+  running twice a week instead of weekly, and devices keeping acknowledged answers for about 14 days (the three items
+  are the integrator's reading of what the answer covers): «ok». Applied: BACKUP.md's "<TBD>" becomes his password
+  manager once #1635 lands; the integrator changes the trigger schedule (Code.gs, sheet VERSION at merge). The
+  restore drill's gaps 1 and 2 (changes after the snapshot undone, revision numbers reused) stay open for the real
+  isolated drill (REE-100, point B, unanswered).
+- **~08:43, wrong answers, point 11 (REE-26).** To (a) fixing the Find the X misattribution (a tapped decoy counted
+  against the decoy's unit) together with REE-338 and REE-343 in one rules version, (b) an "Offered" column logging
+  every stimulus shown (a sheet column change), (c) #892: no bar change for either family, in either direction:
+  «ok». Integrator's reading, to be corrected if wrong: (a) to (c) are the parts common to both studies and go ahead;
+  the family exam on a cross-family pick, the false-alarm estimator (A's weighting or B's prior) and the Find the X
+  difficulty model wait for Astra's view. Applied: (b) built with the stamp on `claude/ree-311-context-offered`;
+  (a) not built in this window. Not recorded: deleting the branch `claude/fish-wrong-both-families` (option (a) of
+  #892), which is destructive and has no yes of its own.
 - **09:52, a pause on new launches (REE-312).** «il faut que tu ralentisses un petit peu là dans les tâches parce que
   j'arrive pas à suivre du tout. Donc ça serait bien que tu arrêtes de lancer de nouvelles tâches et puis qu'on puisse
   refaire un point à tête reposée […] dans l'ordre correct, c'est-à-dire 1. Le mode de fonctionnement entre nous, 2. Les
@@ -2446,6 +2518,27 @@ ruleset, the budgets, the CodeQL cutover) are on their Linear issues and come to
 - **~10:50, the question pass (REE-312).** On its 19 questions: «Trop de questions, pas assez de contexte. Mais redis moi
   d'abord les trucs à faire en priorité.» Applied: his actions first; questions to come back three at a time at most,
   each with its context.
+- **10:53, the `release` ruleset (REE-72).** «fait»: the ruleset is in place, per docs/HANDOVER.md "Protect main" item
+  3. By the integrator's report: named `release`, Active, on the pattern `release`, Restrict deletions and Block force
+  pushes only, no bypass list. Not verified by the integrator, since the session cannot read repository settings.
+  Integrator's note (REE-346, correction of 10:53): neither ruleset stops a normal fast-forward push made with the
+  agents' identity, so the limit #1631 accepted stays; the deny rules (REE-345) then waited for his answer (question
+  1.5 of the question pass), given on 2026-11-29 (see that section). Applied: #1631 (the push guard) merged at 12:19 as 3c9fa59. Still his action: deleting the 13
+  branches listed on 2026-11-26 (his «ok» of 06:43 that day), which the proxy refuses to the agents. Docs to update
+  after the pause: docs/SECURITY.md and docs/HANDOVER.md item 3.
+- **11:03, a blocking budget (REE-121).** On (e), replacing his 08:40 «ok»: «si c'est vraiment du vrai argent dont on
+  parle, il faut que ça soit bloquant […] il suffit qu'il y ait des agents qui tournent toute une nuit sans que j'ai
+  le temps de vérifier mes mails, et on passe de 50$ à 2000$ en l'espace d'une nuit […] 20$, il faut déjà que ça
+  bloque, parce qu'en fait ça veut dire qu'il y a un truc […] comme pour l'instant on n'est pas privé et que c'est
+  public, ça veut dire qu'il y a un problème». Integrator's reading (its comment of 11:03): a GitHub Actions budget of
+  20 USD on actually billed spend, blocking, with e-mail alerts at the default thresholds, a tripwire and not a
+  measure of the theoretical cost. Applied: no doc change; superseded three minutes later (next entry).
+- **11:06, the budgets already exist (REE-121).** After checking Settings, Billing and licensing, Budgets and alerts:
+  «En fait les budgets existent déjà, et bloquent déjà toute tentative de dépenser de l'argent réel. Pas besoin d'en
+  ajouter». Applied: nothing to create. Five account-level budgets, each at $0.00 with usage blocked (All AI Credit
+  SKUs, Codespaces, Packages, Git LFS, Actions), and the trains of the morning ran under them. The integrator's
+  correction: its proposals of 50 and 20 USD were made without checking for existing budgets. What (e) still owes is
+  the weekly measurement of the theoretical cost from the usage export, after the pause.
 - **11:25, scheduled tasks off during the pause (REE-312).** «On peut aussi couper les taches programmées pour
   l'instant jusqu'à la fin de la pause». Applied: the check-in and the sweep disabled, not deleted.
 - **11:26-11:27, two work modes (REE-312).** «En fait il faut qu'on définisse des modes de travail entre nous. Un mode
