@@ -93,10 +93,11 @@ jobs:
           fi
       # Rule A1: a PR changes nothing in curation.json but players' report statuses (Pierre, 2026-11-29, REE-347). On a PR
       # the commit checked out is GitHub's merge of the PR into main (above): HEAD^1 is main, HEAD the result.
+      # --if-pull-request: the tool itself does nothing on any other event (a train, main after Pierre's Publish), so no
+      # `if:` here reads the event and tools/train_reuse.py can still prove this job's result reusable (REE-121 (a)).
       - name: curation.json changes only report statuses (tools/curation_guard.py; rule A1)
-        if: ${{ github.event_name == 'pull_request' }}
         run: |
-          python3 tools/curation_guard.py --base HEAD^1 --head HEAD
+          python3 tools/curation_guard.py --base HEAD^1 --head HEAD --if-pull-request
       - name: Stack pins consistent with tools/stack.json (tools/stack_check.py; --latest, run by hand or by the brief, says what is behind)
         run: |
           python3 tools/stack_check.py --check

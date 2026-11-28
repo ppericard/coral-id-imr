@@ -14,13 +14,14 @@ refuses every difference that is not a report-status entry:
 - a report's status may go from open to Done, Stand-by or Dismissed, and from Stand-by to Done or Dismissed
   (tools/report_status.py `transition_ok`). A removal of a mark, which reopens the report or takes a Done back (the
   thanks), or a Done or Dismissed report taking another status, is refused: those stay Pierre's (his Reopen and Undo).
-Checks runs it on a pull request, whatever the branch name: rule A1 already forbade every PR, the exception only lets the
+Checks runs it on every run but acts on a pull request only (`--if-pull-request`), whatever the branch name: rule A1 already forbade every PR, the exception only lets the
 report entries through. Pierre's Publish reaches main without a PR and is not a case. Train and main runs are not
 checked here: each PR was, on its own head.
 Exit 1 and the reasons when refused; exit 0 when curation.json is unchanged or only report statuses differ.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -111,7 +112,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--base", required=True, help="git ref of the PR's base (Checks: HEAD^1, main)")
     ap.add_argument("--head", required=True, help="git ref of the PR's head (Checks: HEAD, the merge of the PR into main)")
+    ap.add_argument("--if-pull-request", action="store_true", help="do nothing unless this is a pull request run (Actions' own event)")
     a = ap.parse_args(argv)
+    if a.if_pull_request and os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+        print("curation.json: not a pull request run, not checked")
+        return 0
     old, new = blob(a.base), blob(a.head)
     if old == new:
         print("curation.json: unchanged")

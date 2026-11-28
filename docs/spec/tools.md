@@ -46,7 +46,8 @@ written with `tools/datajson.py`.
   hash, `LAB_V` and the `sw.js` Lab list one hash of the Lab files, `sw.js` `V` a hash of its `SHELL`, the build number in
   the pages. PRs never edit them (rule W15).
 - **`curation_guard.py`**: rule A1's guard (Pierre, 2026-11-29, REE-347). `--base REF --head REF` (Checks: `HEAD^1`, `HEAD`,
-  on a pull request) parses `curation.json` at both and fails on any difference that is not a report status: a `seen` key
+  on a pull request; `--if-pull-request` makes it do nothing on any other event, so the job keeps no `if:` that reads the
+  event and a train can still reuse it, `train_reuse.py`) parses `curation.json` at both and fails on any difference that is not a report status: a `seen` key
   starting `rep:`, or the `reps` map. Entries must be as the admin writes them (core.js `REP_ID`, Done is 1, `reps` is
   `wait` or `drop`, never both); a status goes from open to any, from Stand-by to Done or Dismissed, never back to open
   and never out of Done or Dismissed. `tests/reportstatus.test.js`.

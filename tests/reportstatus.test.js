@@ -233,12 +233,34 @@ refused(
   /must be maps/
 );
 
-test('Checks runs the guard on every pull request, with the base and the merge as head', () => {
+test('Checks runs the guard with the base and the merge as head, and no `if:` reads the event (the train can reuse the job)', () => {
   const checks = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'checks.yml'), 'utf8');
-  const at = checks.indexOf('python3 tools/curation_guard.py --base HEAD^1 --head HEAD');
-  assert.ok(at > 0, 'checks.yml runs tools/curation_guard.py --base HEAD^1 --head HEAD');
+  const cmd = 'python3 tools/curation_guard.py --base HEAD^1 --head HEAD --if-pull-request';
+  const at = checks.indexOf(cmd);
+  assert.ok(at > 0, 'checks.yml runs ' + cmd);
   const step = checks.slice(checks.lastIndexOf('- name:', at), at);
-  assert.match(step, /if: \$\{\{ github\.event_name == 'pull_request' \}\}/, 'only on a pull request (HEAD^1 is main there)');
+  assert.doesNotMatch(step, /\bif:|github\.event/, 'tools/train_reuse.py refuses a job whose text reads its event');
+});
+
+test('--if-pull-request: checked on a pull request run, skipped on any other event', () => {
+  const run = event => {
+    const d = tmp();
+    try {
+      git(d, 'init', '-q');
+      for (const v of [BASE, edit(c => (c.genera.Acropora.cover = 'other'))]) {
+        fs.writeFileSync(path.join(d, 'curation.json'), fmt(v));
+        git(d, 'add', '-A');
+        git(d, 'commit', '-q', '-m', 'c');
+      }
+      const env = {...process.env, GITHUB_EVENT_NAME: event};
+      if (event === undefined) delete env.GITHUB_EVENT_NAME;
+      return spawnSync('python3', [GUARD, '--base', 'HEAD^1', '--head', 'HEAD', '--if-pull-request'], {cwd: d, encoding: 'utf8', env});
+    } finally {
+      rm(d);
+    }
+  };
+  assert.strictEqual(run('pull_request').status, 1, 'a non-report change fails on a pull request run');
+  for (const e of ['push', 'workflow_run', 'workflow_dispatch', undefined]) assert.strictEqual(run(e).status, 0, String(e));
 });
 
 // The tool.
