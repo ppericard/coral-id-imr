@@ -2,7 +2,8 @@
 // tools/learnsim.js, tools/perf.js, tools/rtprep.js, tools/og/make_og.js, tools/fish_draw_sim.js), full unit-test runs
 // and heavy tools (1b).
 //
-// 1. slot(name): at most SMOKE_SLOTS Playwright runs on this machine at once (default: one per 2 cores, at least 1), and
+// 1. slot(name): at most SMOKE_SLOTS Playwright runs on this machine at once (default: ONE, whatever the cores; the integrator asks for
+//    more with SMOKE_SLOTS=n for its heavy runs: REE-271, Pierre 2026-11-29), and
 //    none starts while the machine is already saturated (1-minute load average above LOAD x the cores: 8 on 4 cores),
 //    and none starts with less than MIN_FREE_GB (5 GB) free on the repository's disk: it refuses, with what to clean.
 //    Several agent sessions share one machine, and an overloaded one slows every smoke until fixed timeouts fail.
@@ -315,7 +316,7 @@ async function slot(name, o = {}) {
     );
     process.exit(1);
   };
-  const n = Math.max(1, +process.env.SMOKE_SLOTS || Math.floor(cores() / 2)),
+  const n = slots(),
     t0 = Date.now();
   // Every user of the machine takes and takes back slots here: the directory is writable by all and not sticky, so a
   // dead holder's slot is taken back whoever it belonged to.
@@ -339,6 +340,11 @@ async function slot(name, o = {}) {
     process.removeListener('exit', drop);
   }
 }
+
+// How many heavy runs the machine allows at once: one by default, whatever the cores (REE-271, Pierre 2026-11-29,
+// «C1 à C4, ça me va», REE-297 C3: an agent took a second slot beside another on 2026-11-24). SMOKE_SLOTS=n asks for
+// more, for the integrator's heavy runs.
+const slots = () => Math.max(1, Math.floor(+process.env.SMOKE_SLOTS) || 1);
 
 // The waiting loop of slot(): tries the slots whenever the load allows and the queue gives this waiter its turn.
 async function take(name, o, n, t0, roomy, tk) {
@@ -564,6 +570,7 @@ function testGuard() {
 }
 
 module.exports = slot;
+module.exports.slots = slots;
 Object.assign(slot, {slot, parts, widths, partial, held, run, guard, testGuard, testFiles, diskOk, sweep, maxLoad, LOAD, MIN_FREE_GB, DIR});
 
 // node tests/slot.js [--name N] -- cmd [args]        node tests/slot.js --name N --hold PID  (testGuard's helper)

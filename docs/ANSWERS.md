@@ -2525,3 +2525,8 @@ The working-mode questions, put one box at a time with their context (boxes A to
   Pierre when merged), and he can bring a list back. Applied: `admin.js` (the fold and its PR links removed), `admin.css`,
   `reports-handled.json` (23 reports marked, each with its evidence), `tests/reportshandled.test.js`,
   `docs/INTEGRATOR.md` "Work modes" (the Reports pass), `docs/DATA.md`, `docs/spec/achievements.md`; Linear REE-347.
+- **06:57, Drive write access (REE-313).** «oui, tu as mon accord explicite pour avoir tous les droits en écriture sur le
+  drive dans le dossier RefID […] Je peux pas vous donner Google Drive pour travailler dedans si vous n'avez pas les
+  droits dedans. C'est comme si je vous donnais accès que à Linear en lecture seule». Applied: `.claude/settings.json`
+  allows the Drive create_file, update_file, copy_file and trash_file tools; docs/INTEGRATOR.md, Drive Reef_ID entry.
+  Sharing and access tools stay under "Always ask first".
