@@ -429,6 +429,15 @@ test("REE-276 W22: a worktree outside the main checkout's .claude/worktrees is r
     'cd ' + SUB + '; git worktree add ../wt',
     'echo start && git worktree add /tmp/x && echo done',
     'FOO=1 git worktree add /tmp/x',
+    // Codex, #1653: a quoted assignment value is still an assignment
+    'FOO="1" git worktree add /tmp/x',
+    "FOO='1' git worktree add /tmp/x",
+    'A="a b" B=2 git worktree add /tmp/x',
+    // Codex, #1653: a cd in a subshell ends with it; one in the same shell stays
+    '(cd sub); git worktree add ../.claude/worktrees/x',
+    '(cd sub && git worktree add ../../wt)',
+    '(cd sub) && git worktree add ../wt',
+    '(cd sub; (cd ..; git worktree add .claude/other/x))',
     'git status | cat; git worktree add /tmp/x',
     'echo "$(git worktree add /tmp/x)"'
   ]);
@@ -463,6 +472,11 @@ test('REE-276 W22: a worktree under .claude/worktrees, other worktree commands, 
     'git -C ' + P + ' worktree add .claude/worktrees/x',
     'git -C sub worktree add ../.claude/worktrees/x',
     'cd sub && git worktree add ../.claude/worktrees/x',
+    // Codex, #1653: the cd of a subshell does not reach the commands after it
+    '(cd sub); git worktree add .claude/worktrees/x',
+    '(cd sub && git worktree add ../.claude/worktrees/x)',
+    '(cd sub; (cd ..; git worktree add .claude/worktrees/x))',
+    '(cd /tmp); cd sub && git worktree add ../.claude/worktrees/x',
     'cd ' + P + ' && git worktree add -b claude/x .claude/worktrees/x origin/main'
   ]);
   ok(SUB, ['git worktree add ../.claude/worktrees/x']);
@@ -536,6 +550,19 @@ const INAT_REFUSED = [
   'http GET https://api.inaturalist.org/v1/x',
   'xh https://api.inaturalist.org/v1/x',
   'env X=1 curl -s https://api.inaturalist.org/v1/x',
+  // Codex, #1653: a quoted assignment value is still an assignment
+  'FOO="1" curl -s https://api.inaturalist.org/v1/observations',
+  "FOO='1' curl -s https://api.inaturalist.org/v1/observations",
+  'A="a b" B=2 curl -s https://api.inaturalist.org/v1/observations',
+  // Codex, #1653: an option's value is data, but the request URL after it is still read
+  'curl -d x https://api.inaturalist.org/v1/x',
+  'curl -sd x https://api.inaturalist.org/v1/x',
+  'curl -H "Accept: application/json" --data-raw x https://api.inaturalist.org/v1/x',
+  'curl -e https://example.com/ https://api.inaturalist.org/v1/x',
+  'curl -o out.json --url=https://api.inaturalist.org/v1/x',
+  'curl -o out.json --url https://api.inaturalist.org/v1/x',
+  'wget --header "A: b" -O out.json https://api.inaturalist.org/v1/x',
+  'wget -U x --referer https://example.com/ https://api.inaturalist.org/v1/x',
   'HTTPS_PROXY=http://p:1 curl -s https://api.inaturalist.org/v1/x',
   'timeout 20 curl -s https://api.inaturalist.org/v1/x',
   'sudo curl -s https://api.inaturalist.org/v1/x',
@@ -565,6 +592,21 @@ const INAT_ALLOWED = [
   'curl -s https://example.com/api.inaturalist.org',
   'curl -s https://api.inaturalist.org@example.com/x',
   'curl -s -d "url=https://api.inaturalist.org/v1/x" https://example.com/hook',
+  // Codex, #1653: a URL that is an option's value (POST data, a referrer, a proxy, an output) is not the request
+  'curl --data "https://api.inaturalist.org/v1/x" https://example.com/hook',
+  'curl -d https://api.inaturalist.org/v1/x https://example.com/hook',
+  'curl -sd https://api.inaturalist.org/v1/x https://example.com/hook',
+  'curl --data-raw https://api.inaturalist.org/v1/x --header "A: b" https://example.com/hook',
+  'curl --data-urlencode "u=https://api.inaturalist.org/v1/x" https://example.com/hook',
+  'curl -e https://api.inaturalist.org/ https://example.com/',
+  'curl --referer https://api.inaturalist.org/ https://example.com/',
+  'curl -x https://api.inaturalist.org/ https://example.com/',
+  'curl -o https://api.inaturalist.org/v1/x https://example.com/',
+  'curl -F "f=https://api.inaturalist.org/v1/x" https://example.com/up',
+  'wget --post-data "https://api.inaturalist.org/v1/x" https://example.com/hook',
+  'wget --referer https://api.inaturalist.org/ https://example.com/',
+  'wget -O https://api.inaturalist.org/v1/x https://example.com/',
+  'FOO="1" curl -s https://example.com/',
   'curl -s -H "Host: api.inaturalist.org" https://example.com/',
   'curl -s --resolve api.inaturalist.org:443:1.2.3.4 https://example.com/',
   // iNaturalist hosts the rule does not cover: pages, documentation, photos

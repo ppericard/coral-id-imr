@@ -129,7 +129,7 @@ written with `tools/datajson.py`.
   Pierre's). Two narrow tool rules with a refusal log (REE-276, decided as REE-297 C1, Pierre, 2026-11-29): a `curl`,
   `wget`, `http`, `https` or `xh` command (after `env`, `timeout`, `sudo`, assignments, `cd … &&`) with a URL operand whose
   parsed host is `api.inaturalist.org` is refused toward `tools/inat.py` (rule C7; other iNaturalist hosts, a name in text or
-  a query, and a script that calls the client pass); a literal `git worktree add` whose destination, resolved from the
+  a query, a URL that is an option's value such as POST data or a referrer, and a script that calls the client pass); a literal `git worktree add` whose destination, resolved from the
   event's directory, a literal `cd` and `git -C`, with symlinks and `..` followed, is not strictly under the main
   checkout's `.claude/worktrees` is refused toward `git worktree add -b claude/<name> <main>/.claude/worktrees/<name>
   origin/main` (rule W22; it covers the integrator and every subagent alike; only the session's own project is read,

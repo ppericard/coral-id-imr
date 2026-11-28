@@ -216,8 +216,10 @@ class Unreadable(Exception):
     """A configuration this guard cannot read: the push is refused."""
 
 
-def shell_commands(s):
-    """The simple commands of a shell line as lists of Words: split on ; & | newline and brackets outside quotes."""
+def shell_commands(s, marks=False):
+    """The simple commands of a shell line as lists of Words: split on ; & | newline and brackets outside quotes.
+    marks=True: a `(` or `)` outside quotes is also kept, as the string '(' or ')' between the commands (a subshell's
+    scope: a `cd` inside it ends with it)."""
     cmds, words, buf = [], [], None  # buf: [text pieces, dynamic, quoted] of the word being read
     i, n = 0, len(s)
 
@@ -241,6 +243,8 @@ def shell_commands(s):
             i += 1
         elif c in ';&|\n()':
             endcmd()
+            if marks and c in '()':
+                cmds.append(c)
             i += 1
         elif c == '#' and buf is None:
             j = s.find('\n', i)
@@ -413,7 +417,7 @@ def command_words(cmd):
         t = w.text
         if w.dynamic and not ASSIGNMENT.match(t):
             return []
-        if t in KEYWORDS or (ASSIGNMENT.match(t) and not w.quoted):
+        if t in KEYWORDS or ASSIGNMENT.match(t):  # FOO="1" has its quotes removed already: still an assignment
             i += 1
         elif t.rsplit('/', 1)[-1] in WRAPPERS:
             i += 1
@@ -439,14 +443,56 @@ INAT_WAY_OUT = (
 )
 
 
+# The options of curl and wget that take their value in the next word: POST data, a header, a referrer, a proxy, an output
+# file are data, not the request (`--url` is not here: its value is the request). A short cluster ending in one of these
+# letters (`-sd`) takes the next word too.
+VALUE_OPTS = {
+    'curl': {
+        'short': 'AbcCdDeEFHKmoPQrtTuUwxXyYz',
+        'long': {'--data', '--data-raw', '--data-binary', '--data-ascii', '--data-urlencode', '--header', '--referer',
+                 '--user-agent', '--cookie', '--cookie-jar', '--output', '--user', '--request', '--form', '--form-string',
+                 '--upload-file', '--write-out', '--proxy', '--config', '--range', '--json', '--resolve', '--connect-to',
+                 '--max-time', '--retry', '--cacert', '--cert', '--key', '--dump-header', '--oauth2-bearer', '--proxy-user',
+                 '--time-cond', '--url-query', '--variable'},
+    },
+    'wget': {
+        'short': 'oaeiUOPtTwQBIXDARl',
+        'long': {'--header', '--post-data', '--post-file', '--body-data', '--body-file', '--referer', '--user-agent',
+                 '--output-document', '--output-file', '--append-output', '--directory-prefix', '--method', '--http-user',
+                 '--http-password', '--load-cookies', '--save-cookies', '--execute', '--input-file', '--tries', '--timeout',
+                 '--wait', '--bind-address', '--limit-rate', '--quota'},
+    },
+}
+
+
+def request_operands(program, args):
+    """The words of an HTTP client's arguments that can be the request: an option's value (the word after `-d`, `--data`,
+    `-e`, `-o`, `-sd`...) is left out."""
+    opts = VALUE_OPTS.get(program)
+    out, skip = [], False
+    for w in args:
+        t = w.text
+        if skip:
+            skip = False
+        elif opts and t.startswith('--') and t in opts['long']:
+            skip = True
+        elif opts and re.fullmatch(r'-[A-Za-z]+', t) and t[-1] in opts['short']:
+            skip = True
+        else:
+            out.append(w)
+    return out
+
+
 def inat_reason(command):
     """The refusal for a curl, wget, httpie or xh command with a URL operand whose host is api.inaturalist.org, or None.
-    The host is parsed, not searched for: the name in a query, a userinfo, a longer host or a quoted text is not it."""
+    The host is parsed, not searched for: the name in a query, a userinfo, a longer host, a quoted text or an option's value
+    (POST data, a referrer) is not it."""
     for cmd in shell_commands(command):
         words = command_words(cmd)
-        if not words or words[0].text.rsplit('/', 1)[-1] not in HTTP_CLIENTS:
+        program = words[0].text.rsplit('/', 1)[-1] if words else None
+        if program not in HTTP_CLIENTS:
             continue
-        for w in words[1:]:
+        for w in request_operands(program, words[1:]):
             t = w.text[len('--url='):] if w.text.startswith('--url=') else w.text
             m = URL_HOST.match(t)
             if m and m.group(1).lower() == INAT_HOST:
@@ -525,7 +571,14 @@ def worktree_reason(command, cwd):
     session's own project is read: CLAUDE_PROJECT_DIR, else the event's directory; another repository is left alone."""
     cur = cwd
     anchor = None
-    for cmd in shell_commands(command):
+    scopes = []  # the directory to return to at each `)`: a subshell's cd ends with it
+    for cmd in shell_commands(command, marks=True):
+        if cmd == '(':
+            scopes.append(cur)
+            continue
+        if cmd == ')':
+            cur = scopes.pop() if scopes else cur
+            continue
         words = command_words(cmd)
         if words and words[0].text == 'cd':
             arg = next((w for w in words[1:] if not w.text.startswith('-') or w.text == '-'), None)
