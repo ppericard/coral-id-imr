@@ -60,6 +60,20 @@ test('widths: the default, or the ones SMOKE_W names in the default order; a wid
   assert.match(partial(['a', 'b'], new Set(['b']), [390, 1280], [390]), /partial run: parts b of a, b; widths 390 of 390, 1280/);
 });
 
+test('slots: one by default whatever the cores; SMOKE_SLOTS=n asks for more (REE-271, W24)', async () => {
+  for (const v of [undefined, '', 'x', '0'])
+    await withEnv({SMOKE_SLOTS: v}, () => assert.strictEqual(fresh().slots(), 1, 'SMOKE_SLOTS=' + v));
+  await withEnv({SMOKE_SLOTS: '2'}, () => assert.strictEqual(fresh().slots(), 2));
+  // Even on a many-core machine the default stays one.
+  const cpus = os.cpus;
+  os.cpus = () => Array(16).fill({});
+  try {
+    await withEnv({SMOKE_SLOTS: undefined}, () => assert.strictEqual(fresh().slots(), 1));
+  } finally {
+    os.cpus = cpus;
+  }
+});
+
 test("slot: at most SMOKE_SLOTS holders, a dead holder's slot is taken back, given back at exit; no-op on CI", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slot-test-')),
     env = {CI: undefined, SMOKE_SLOT_DIR: dir, SMOKE_SLOTS: '1'};
