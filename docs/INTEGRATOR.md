@@ -233,8 +233,9 @@ Each launch names one level, never a range (in Claude Code a launch without one 
 session's model, and at the model's own default, `medium` for all four, on another). Where no row fits: Opus 5.5 at
 medium, Anthropic's starting point. A task that failed for want of thoroughness (stopped early, skipped a check, missed
 a file) is relaunched one effort level up; one that had its context, tried, and was still wrong, one model up. `xhigh`
-and `max` only where a gain is measured. Change a table row on a measurement or current Anthropic guidance, cited.
-`tools/agent_guard.py` (a PreToolUse hook) refuses a launch without both; `brief.py` prints the day's count by model
+and `max` only where a gain is measured; the guard refuses `max` unless the description or prompt has a line starting
+"Effort max because:" and the reason (Pierre, 2026-11-29, REE-266; `xhigh` is not checked). Change a table row on a measurement or current Anthropic guidance, cited.
+`tools/agent_guard.py` (a PreToolUse hook) refuses a launch without both, and a `max` without its reason; `brief.py` prints the day's count by model
 and effort, `python3 tools/agent_guard.py --report` lists the launches.
 
 **The rules core trial** (#1200 §3): `tools/instr_log.py` logs which instruction file reached which agent and why;
