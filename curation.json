@@ -60153,30 +60153,6 @@
         "where": "fish/practice/quiz · level auto · lightbox",
         "at": "2026-11-07T10:06:06.110Z"
       },
-      "i617805777": {
-        "file": "fish-s350-cand-617805777",
-        "unit": "f:Filefishes",
-        "sp": "s350",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto",
-        "at": "2026-11-08T11:47:01.609Z"
-      },
-      "i617818832": {
-        "file": "fish-s351-cand-617818832",
-        "unit": "f:Filefishes",
-        "sp": "s351",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto",
-        "at": "2026-11-06T10:58:16.776Z"
-      },
-      "i624479889": {
-        "file": "fish-s506-cand-624479889",
-        "unit": "f:Angelfishes",
-        "sp": "s506",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto",
-        "at": "2026-11-08T12:04:10.505Z"
-      },
       "i625984460": {
         "file": "fish-s164-cand-625984460",
         "unit": "f:Anthias",
@@ -60184,46 +60160,6 @@
         "view": "wide",
         "where": "fish/practice/quiz · level auto",
         "at": "2026-11-07T00:45:51.629Z"
-      },
-      "i680457203": {
-        "file": "fish-s008-cand-680457203",
-        "unit": "f:Butterflyfishes",
-        "sp": "s008",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto",
-        "at": "2026-11-07T00:32:25.010Z"
-      },
-      "i688399674": {
-        "file": "fish-s344-cand-688399674",
-        "unit": "f:Triggerfishes",
-        "sp": "s344",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto · lightbox",
-        "at": "2026-11-07T00:32:13.919Z"
-      },
-      "i697077919": {
-        "file": "fish-s113-cand-697077919",
-        "unit": "f:Damselfishes",
-        "sp": "s113",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto · lightbox",
-        "at": "2026-11-06T10:57:53.657Z"
-      },
-      "i697735290": {
-        "file": "fish-s187-cand-697735290",
-        "unit": "f:Parrotfishes",
-        "sp": "s187",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto",
-        "at": "2026-11-08T11:45:35.178Z"
-      },
-      "i728743801": {
-        "file": "fish-s357-cand-728743801",
-        "unit": "f:Puffers",
-        "sp": "s357",
-        "view": "wide",
-        "where": "fish/practice/quiz · level auto",
-        "at": "2026-11-07T09:03:34.972Z"
       }
     },
     "genera": {
