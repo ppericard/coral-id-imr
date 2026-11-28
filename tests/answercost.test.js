@@ -349,6 +349,15 @@ test('the budget file: every subject at every history has ceilings, each a posit
     known = new Set([...A.BUDGETED, ...A.BUDGETED_FN.map(f => 'fn:' + f)]);
   assert.ok(b.margin >= 1, 'the margin is stated');
   assert.ok(b.about && /REE-265/.test(b.about) && /REE-274/.test(b.about), 'the file says what it is');
+  // The tool measures the engine's subjects, so a new subject in core.js SUBJECTS is measured, not left out (rule S1;
+  // tests/subjects_parity.test.js holds that the budget has every state and count for each of them).
+  assert.deepStrictEqual(
+    [...A.SUBJECTS].sort(),
+    require('../core.js')
+      .SUBJECTS.map(S => S.id)
+      .sort(),
+    'tools/answercost.js SUBJECTS is core.js SUBJECTS'
+  );
   for (const s of A.parseStates(A.STATES)) {
     assert.ok(b.states[s.name], `${s.name} has ceilings`);
     for (const k of known) assert.ok(b.states[s.name][k] > 0, `${s.name} ${k}`);

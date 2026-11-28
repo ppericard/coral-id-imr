@@ -20,6 +20,8 @@ is managed in the admin (a subject's on its Players page; ARCHITECTURE.md "The b
 *Why:* one engine serves every subject cleanly; what is not ready for every player opens to a group first.
 *Source:* Pierre, 2026-11-03 (one engine), 2026-11-04 (beta, its group), 2026-11-07 (a general rule for anything in beta);
 no unit-specific code, 2026-11-06 (Q169); shared and modular by default, with rule L6's first line, 2026-11-19.
+*Enforced by:* `tests/subjects_parity.test.js` fails on a per-subject number, or a budget state, that some subjects have
+and others lack, unless it is declared there with its reason (Pierre, 2026-11-29: the test rather than a rewording).
 
 ### S2
 
