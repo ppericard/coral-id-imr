@@ -18,13 +18,20 @@ It also refuses a command line with a `git push` unless the whole line is one of
 codex/*, train/* or ccr-* branch (REE-346, REE-345; the integrator, 2026-11-27): see "A push" below. A seat belt: main and
 release are protected server-side.
 
+Two narrow tool rules follow (REE-276, decided as REE-297 C1; Pierre, 2026-11-29): a curl, wget, httpie or xh command with a
+URL whose host is api.inaturalist.org (rule C7: go through tools/inat.py), and a `git worktree add` whose destination is not
+under the main checkout's .claude/worktrees (rule W22). Each refusal says what to do instead and is logged to
+<git common dir>/claude-guard-refusals.jsonl (GUARD_LOG: another file), so a false refusal can be counted: `--report [DAY]`.
+
   python3 tools/guard_bash.py --check 'python3 -c "print(1)"'   # prints the reason, exit 1; allowed: nothing, exit 0
+  python3 tools/guard_bash.py --report [YYYY-MM-DD]             # the day's logged refusals of those two rules (Manila)
 """
 import json
 import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 
 # Quoted text is blanked before matching: a heredoc marker or a pattern inside quotes is data, not a command.
 QUOTED = re.compile(r'"(?:\\.|[^"\\])*"|\'[^\']*\'')
@@ -374,6 +381,245 @@ def push_reason(command, cwd=None):
 CWD = None  # the directory the hooked command runs in (the event's `cwd`); None: this process's
 
 
+# --- Two tool rules with a log (REE-276, decided as REE-297 C1; Pierre, 2026-11-29 06:27 Manila: «C1 à C4, ça me va») -------
+# The lapses of 2026-11-24: a curl to iNaturalist outside tools/inat.py (rule C7) and a worktree outside .claude/worktrees
+# (rule W22), both in an agent's brief and still missed. Two narrow checks, nothing wider: a command that merely names the
+# host or the words (a grep, a commit message, an echo) is data and passes; so does anything the guard cannot read (an
+# operand the shell expands, a repository it cannot query, a named script: it is reviewed where it calls the client). An
+# error in either check lets the command through. Each refusal says what to do instead and is logged, so a refusal that
+# stopped legitimate work can be counted (`--report`): <git common dir>/claude-guard-refusals.jsonl, GUARD_LOG for tests.
+class Refusal(str):
+    """A refusal of one of these two rules: the text, and which rule (logged)."""
+    rule = None
+
+
+def refusal(text, rule):
+    r = Refusal(text)
+    r.rule = rule
+    return r
+
+
+KEYWORDS = {'do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{'}  # a simple command follows these
+WRAPPERS = {'env', 'sudo', 'command', 'exec', 'time', 'nohup', 'nice', 'builtin', 'timeout'}
+ASSIGNMENT = re.compile(r'[A-Za-z_]\w*=')
+
+
+def command_words(cmd):
+    """The words of a simple command from its program on: leading keywords, VAR=value assignments and wrappers (`env -i`,
+    `timeout 20`, `sudo`) skipped. Empty when the program is not literal."""
+    i, n = 0, len(cmd)
+    while i < n:
+        w = cmd[i]
+        t = w.text
+        if w.dynamic and not ASSIGNMENT.match(t):
+            return []
+        if t in KEYWORDS or (ASSIGNMENT.match(t) and not w.quoted):
+            i += 1
+        elif t.rsplit('/', 1)[-1] in WRAPPERS:
+            i += 1
+            while i < n and (cmd[i].text.startswith('-') or ASSIGNMENT.match(cmd[i].text) or re.fullmatch(r'\d+[smhd]?', cmd[i].text)):
+                i += 1
+        else:
+            return cmd[i:]
+    return []
+
+
+INAT_HOST = 'api.inaturalist.org'
+HTTP_CLIENTS = {'curl', 'wget', 'http', 'https', 'xh'}
+URL_HOST = re.compile(r'(?:[A-Za-z][A-Za-z0-9+.-]*://)?(?:[^/@?#\s]*@)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)\.?(?::\d+)?(?:[/?#]|$)')
+INAT_WAY_OUT = (
+    "Refused by the project's Bash guard (tools/guard_bash.py; REE-276, REE-297 C1; rule C7): a direct request to "
+    'api.inaturalist.org. Every iNaturalist API read goes through tools/inat.py, which paces (about one request a second), '
+    'batches, retries and sends the project User-Agent. Use an existing tool (python3 tools/fetch_local.py --plan, '
+    'tools/fetch_fish.py, tools/presence.py), or write a short script to your scratchpad with Write that puts the '
+    "checkout's tools directory on sys.path, does `import inat` and calls `inat.get(url)` for each request (one process "
+    'for a whole batch: inat.leaf_counts and inat.observer_counts batch the counts), and run it by name '
+    '(python3 path/to/script.py). Do not work around this refusal with another shell form, wrapper or tool: if none of '
+    'these fits, say so in your report.'
+)
+
+
+def inat_reason(command):
+    """The refusal for a curl, wget, httpie or xh command with a URL operand whose host is api.inaturalist.org, or None.
+    The host is parsed, not searched for: the name in a query, a userinfo, a longer host or a quoted text is not it."""
+    for cmd in shell_commands(command):
+        words = command_words(cmd)
+        if not words or words[0].text.rsplit('/', 1)[-1] not in HTTP_CLIENTS:
+            continue
+        for w in words[1:]:
+            t = w.text[len('--url='):] if w.text.startswith('--url=') else w.text
+            m = URL_HOST.match(t)
+            if m and m.group(1).lower() == INAT_HOST:
+                return refusal(INAT_WAY_OUT, 'inat')
+    return None
+
+
+WORKTREE_WAY_OUT = (
+    "Refused by the project's Bash guard (tools/guard_bash.py; REE-276, REE-297 C1; rule W22): this `git worktree add` "
+    "puts the worktree at %s, which is not under the main checkout's .claude/worktrees (%s). Create it there: "
+    '`git worktree add -b claude/<name> %s/<name> origin/main` (a fresh branch from origin/main, one worktree each, rule '
+    'W22). Do not work around this refusal with another shell form, wrapper or tool: if you have a reason for another '
+    'place, say so in your report.'
+)
+GIT_VALUE_OPTS = {'-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env'}
+ADD_VALUE_OPTS = {'-b', '-B', '--reason'}  # `git worktree add` options with a value in the next word
+
+
+def primary_checkout(directory):
+    """The real path of the main (first) worktree of the repository `directory` is in; None when it is no repository, not a
+    checkout (bare) or git cannot say."""
+    try:
+        r = subprocess.run(['git', '-C', directory, 'worktree', 'list', '--porcelain'], capture_output=True, text=True, timeout=2)
+        block = r.stdout.split('\n\n', 1)[0].split('\n')
+        if r.returncode or not block[0].startswith('worktree ') or 'bare' in block:
+            return None
+        return os.path.realpath(block[0][len('worktree '):])
+    except Exception:
+        return None
+
+
+def under(base, path):
+    """True when `path` is strictly inside `base` (both real paths)."""
+    return path != base and os.path.commonpath([base, path]) == base
+
+
+def worktree_add(cmd):
+    """(git -C directories, the destination operand) of a literal `git worktree add`, else None. A word the shell expands,
+    a `--git-dir` or `--work-tree`, or no destination: None (not read)."""
+    words = command_words(cmd)
+    if not words or words[0].text.rsplit('/', 1)[-1] != 'git':
+        return None
+    dirs, i, n = [], 1, len(words)
+    while i < n and words[i].text.startswith('-'):
+        t = words[i].text
+        if t in ('--git-dir', '--work-tree') or t.startswith(('--git-dir=', '--work-tree=')):
+            return None
+        if t == '-C':
+            if i + 1 >= n or words[i + 1].dynamic:
+                return None
+            dirs.append(words[i + 1].text)
+        i += 2 if t in GIT_VALUE_OPTS else 1
+    if [w.text for w in words[i:i + 2]] != ['worktree', 'add'] or any(w.dynamic for w in words[i:i + 2]):
+        return None
+    i += 2
+    dest = None
+    while i < n:
+        w = words[i]
+        t = w.text
+        if t == '--':
+            dest = words[i + 1] if i + 1 < n else None
+            break
+        if t.startswith('-') and len(t) > 1:
+            i += 2 if t in ADD_VALUE_OPTS else 1
+            continue
+        dest = w
+        break
+    if dest is None or dest.dynamic:
+        return None
+    return dirs, dest.text
+
+
+def worktree_reason(command, cwd):
+    """The refusal for a `git worktree add` whose destination is not strictly under <main checkout>/.claude/worktrees,
+    or None. The checkout is the one the command's own directory (cwd, a literal `cd`, `git -C`) belongs to, and only the
+    session's own project is read: CLAUDE_PROJECT_DIR, else the event's directory; another repository is left alone."""
+    cur = cwd
+    anchor = None
+    for cmd in shell_commands(command):
+        words = command_words(cmd)
+        if words and words[0].text == 'cd':
+            arg = next((w for w in words[1:] if not w.text.startswith('-') or w.text == '-'), None)
+            cur = None if (cur is None or arg is None or arg.dynamic or arg.text == '-') else os.path.join(cur, os.path.expanduser(arg.text))
+            continue
+        found = worktree_add(cmd)
+        if not found or cur is None:
+            continue
+        dirs, dest = found
+        where = cur
+        for d in dirs:
+            where = os.path.join(where, os.path.expanduser(d))
+        target = primary_checkout(where)
+        if anchor is None:
+            anchor = primary_checkout(os.environ.get('CLAUDE_PROJECT_DIR') or cwd) or ''
+        if not target or target != anchor:
+            continue
+        place = os.path.realpath(os.path.join(where, os.path.expanduser(dest)))
+        base = os.path.realpath(os.path.join(target, '.claude', 'worktrees'))
+        if under(target, base) and under(base, place):
+            continue
+        return refusal(WORKTREE_WAY_OUT % (place, base, base), 'worktree')
+    return None
+
+
+def tool_rule_reason(command):
+    """The refusal of the iNaturalist or the worktree rule, or None; an error in either lets the command through."""
+    for rule in (lambda: inat_reason(command), lambda: worktree_reason(command, CWD or os.getcwd())):
+        try:
+            why = rule()
+        except Exception:
+            why = None
+        if why:
+            return why
+    return None
+
+
+GUARD_LOG = 'claude-guard-refusals.jsonl'
+MANILA = timezone(timedelta(hours=8))  # Asia/Manila, UTC+8 all year
+
+
+def log_path(cwd):
+    """The refusal log: GUARD_LOG, else the git common dir of cwd (one file for the checkout and every worktree). None
+    outside git."""
+    if os.environ.get('GUARD_LOG'):
+        return os.environ['GUARD_LOG']
+    r = subprocess.run(['git', '-C', cwd, 'rev-parse', '--git-common-dir'], capture_output=True, text=True, timeout=2)
+    return os.path.join(os.path.abspath(os.path.join(cwd, r.stdout.strip())), GUARD_LOG) if r.returncode == 0 and r.stdout.strip() else None
+
+
+def log_refusal(ev, command, why):
+    """One JSON line for a refusal of the two rules: UTC time, rule, session, agent, directory, the command cut at 200
+    characters (a public iNaturalist URL or a path; the log stays in the git dir, never committed). A log that cannot be
+    written never changes the decision."""
+    try:
+        cwd = ev.get('cwd') if isinstance(ev.get('cwd'), str) else os.getcwd()
+        path = log_path(cwd)
+        if not path:
+            return
+        row = {'t': datetime.now(timezone.utc).replace(microsecond=0).isoformat(), 'rule': why.rule, 'ok': False,
+               'sid': ev.get('session_id'), 'aid': ev.get('agent_id'), 'cwd': cwd, 'cmd': (command or '')[:200]}
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps({k: v for k, v in row.items() if v is not None}, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
+
+
+def report(day):
+    """The day's refusals of the two rules (Manila), counted per rule, then one line each."""
+    path = log_path(os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd())
+    rows = []
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    if datetime.fromisoformat(r['t']).astimezone(MANILA).date().isoformat() == day:
+                        rows.append(r)
+                except (ValueError, KeyError, TypeError):
+                    pass
+    except (OSError, TypeError):
+        pass
+    print('Log: %s' % path)
+    if not rows:
+        print('No refusal of the iNaturalist or worktree rule logged on %s (Manila).' % day)
+        return
+    counts = {}
+    for r in rows:
+        counts[r.get('rule')] = counts.get(r.get('rule'), 0) + 1
+    print('Bash guard refusals on %s (Manila): %d (%s)' % (day, len(rows), ', '.join('%s %d' % kv for kv in sorted(counts.items()))))
+    for r in rows:
+        print('  %s %s %s' % (datetime.fromisoformat(r['t']).astimezone(MANILA).strftime('%H:%M'), r.get('rule'), r.get('cmd', '')))
+
+
 def reason(command):
     """Why the command is refused, or None."""
     for inner in substitutions(command or ''):
@@ -381,6 +627,9 @@ def reason(command):
         if why:
             return why
     why = push_reason(command or '', CWD or os.getcwd())
+    if why:
+        return why
+    why = tool_rule_reason(command or '')
     if why:
         return why
     text = REVIEWED.sub(' ', QUOTED.sub(' Q ', command or ''))
@@ -396,15 +645,21 @@ def main():
         if why:
             print(why)
         return 1 if why else 0
+    if len(sys.argv) in (2, 3) and sys.argv[1] == '--report':
+        report(sys.argv[2] if len(sys.argv) == 3 else datetime.now(MANILA).date().isoformat())
+        return 0
     try:
         data = json.load(sys.stdin)
         if data.get('tool_name') != 'Bash':
             return 0
         global CWD
         CWD = data.get('cwd') if isinstance(data.get('cwd'), str) else None
-        why = reason((data.get('tool_input') or {}).get('command', ''))
+        command = (data.get('tool_input') or {}).get('command', '')
+        why = reason(command)
     except Exception:  # never block work because the guard failed (push_reason fails closed inside reason)
         return 0
+    if getattr(why, 'rule', None):
+        log_refusal(data, command, why)
     if why:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': why}}))
     return 0

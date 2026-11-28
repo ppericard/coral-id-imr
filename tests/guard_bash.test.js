@@ -13,15 +13,18 @@ const ROOT = path.join(__dirname, '..'),
 
 // --check: the reason (exit 1) or nothing (exit 0).
 // A push with no destination makes the guard query git, which would read this machine's configuration: not here.
+// CLAUDE_PROJECT_DIR is the session's own and GUARD_LOG its refusal log: a test names them, never reads or writes them.
 const ENV = {...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1'};
+delete ENV.CLAUDE_PROJECT_DIR;
+delete ENV.GUARD_LOG;
 const check = (cmd, cwd) => {
   const r = spawnSync('python3', [GUARD, '--check', cmd], {encoding: 'utf-8', timeout: 10000, cwd, env: ENV});
   assert.ok(r.status === 0 || r.status === 1, r.stderr);
   return r.status === 1 ? r.stdout : '';
 };
 // As the hook runs it: main's copy given with -c (stdin stays the hook's JSON), the event on stdin.
-const hook = input => {
-  const r = spawnSync('python3', ['-I', '-c', SRC], {input, encoding: 'utf-8', timeout: 10000, env: ENV});
+const hook = (input, extraEnv = {}) => {
+  const r = spawnSync('python3', ['-I', '-c', SRC], {input, encoding: 'utf-8', timeout: 10000, env: {...ENV, ...extraEnv}});
   assert.strictEqual(r.status, 0, r.stderr);
   return r.stdout.trim() ? JSON.parse(r.stdout) : null;
 };
@@ -189,7 +192,7 @@ const PUSH_NOT_A_PUSH = [
   'git log origin/main..HEAD',
   'git diff origin/main --stat',
   'git branch -u origin/main',
-  'git worktree add -b claude/x ../wt origin/main',
+  'git worktree add -b claude/x .claude/worktrees/wt origin/main',
   'git checkout -b claude/x origin/main'
 ];
 // Every bypass form Codex found in rounds 1 and 2 of #1631, then the forms the allowlist does not name at all.
@@ -354,4 +357,328 @@ test('tools/train.py pushes from its own process, so the guard needs no exceptio
   assert.ok(/\bgit\('push'/.test(train), 'the train pushes through its git() helper (subprocess)');
   assert.ok(!/shell\s*=\s*True/.test(train), 'no shell: its pushes never pass through the Bash tool');
   assert.strictEqual(check('python3 tools/train.py 1626 1625'), '');
+});
+
+// REE-276, decided as REE-297 C1 (Pierre, 2026-11-29 06:27 Manila: «C1 à C4, ça me va»): two narrow checks, each with its way
+// out and a log of its refusals (<git common dir>/claude-guard-refusals.jsonl; GUARD_LOG names another file) so a false
+// refusal can be counted. Rule W22: a worktree goes under the main checkout's .claude/worktrees. Rule C7: iNaturalist API
+// reads go through tools/inat.py.
+const gitC = (cwd, ...args) => {
+  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {cwd, encoding: 'utf-8', env: ENV});
+  assert.strictEqual(r.status, 0, r.stderr);
+  return r.stdout;
+};
+// A primary checkout P (with a commit and a subdirectory) and a linked worktree L of it under P/.claude/worktrees;
+// OTHER is an unrelated repository; OUT is a plain directory outside both.
+const wtFixture = t => {
+  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'guard-wt-')));
+  t.after(() => fs.rmSync(top, {recursive: true, force: true}));
+  const P = path.join(top, 'primary'),
+    OTHER = path.join(top, 'other'),
+    OUT = path.join(top, 'out');
+  for (const d of [P, OTHER]) {
+    fs.mkdirSync(d);
+    gitC(d, 'init', '-q', '-b', 'main');
+    gitC(d, 'commit', '-q', '--allow-empty', '-m', 'x');
+  }
+  fs.mkdirSync(path.join(P, 'sub'));
+  fs.mkdirSync(OUT);
+  const L = path.join(P, '.claude', 'worktrees', 'l');
+  gitC(P, 'worktree', 'add', '-q', '-b', 'claude/l', L);
+  return {top, P, L, OTHER, OUT, SUB: path.join(P, 'sub')};
+};
+const WT_WAY_OUT = /git worktree add -b claude\/<name> .*\.claude\/worktrees\/<name> origin\/main/;
+
+test("REE-276 W22: a worktree outside the main checkout's .claude/worktrees is refused, with the place to use", t => {
+  const {P, L, OUT, SUB} = wtFixture(t);
+  fs.symlinkSync(OUT, path.join(P, '.claude', 'worktrees', 'link'));
+  const refusedIn = (cwd, cmds) => {
+    for (const cmd of cmds) {
+      const why = check(cmd, cwd);
+      assert.ok(why, 'not refused: ' + JSON.stringify(cmd));
+      assert.match(why, /REE-276/);
+      assert.match(why, /W22/);
+      assert.ok(why.includes(path.join(P, '.claude', 'worktrees')), 'names the absolute base: ' + why);
+      assert.match(why, WT_WAY_OUT);
+      assert.match(why, /Do not work around this refusal/);
+    }
+  };
+  refusedIn(P, [
+    'git worktree add -b claude/x /home/user/wt-x origin/main',
+    'git worktree add /tmp/x',
+    'git worktree add ../wt-x',
+    'git worktree add -b claude/x ../wt origin/main',
+    'git worktree add --detach ' + OUT + ' HEAD',
+    'git worktree add -- /tmp/x',
+    'git worktree add -B claude/x "/tmp/with space/x"',
+    "git worktree add -b claude/x '/tmp/with space/x' origin/main",
+    'git worktree add -bclaude/x /tmp/x',
+    'git worktree add --lock --reason "why" /tmp/x',
+    'git worktree add -f -q /tmp/x',
+    'git worktree add worktrees/x',
+    'git worktree add .claude/other/x',
+    'git worktree add .claude',
+    'git worktree add .claude/worktrees',
+    'git worktree add .claude/worktrees/../x',
+    'git worktree add .claude/worktrees/link/x',
+    'git worktree add ' + path.join(OUT, 'x'),
+    'git -C ' + SUB + ' worktree add ../wt',
+    'git -C sub worktree add ../wt',
+    'git -c core.quotepath=false worktree add /tmp/x',
+    'cd sub && git worktree add ../../wt',
+    'cd ' + SUB + '; git worktree add ../wt',
+    'echo start && git worktree add /tmp/x && echo done',
+    'FOO=1 git worktree add /tmp/x',
+    'git status | cat; git worktree add /tmp/x',
+    'echo "$(git worktree add /tmp/x)"'
+  ]);
+  // From a linked worktree the base is the primary checkout's, never the linked one's own .claude/worktrees.
+  refusedIn(L, ['git worktree add ../../x', 'git worktree add ../../../wt']);
+  // The base itself must stay beneath the checkout.
+  const F2 = wtFixture(t);
+  fs.rmSync(path.join(F2.P, '.claude', 'worktrees', 'l'), {recursive: true, force: true});
+  fs.rmSync(path.join(F2.P, '.claude', 'worktrees'), {recursive: true, force: true});
+  fs.symlinkSync(F2.OUT, path.join(F2.P, '.claude', 'worktrees'));
+  assert.ok(check('git worktree add .claude/worktrees/x', F2.P), 'a .claude/worktrees that points outside the checkout');
+});
+
+test('REE-276 W22: a worktree under .claude/worktrees, other worktree commands, text and unrelated repositories pass', t => {
+  const {P, L, OTHER, OUT, SUB} = wtFixture(t);
+  const ok = (cwd, cmds) => {
+    for (const cmd of cmds) assert.strictEqual(check(cmd, cwd), '', 'refused: ' + JSON.stringify(cmd));
+  };
+  ok(P, [
+    'git worktree add .claude/worktrees/x',
+    'git worktree add -b claude/x .claude/worktrees/x origin/main',
+    'git worktree add -B claude/x .claude/worktrees/x',
+    'git worktree add --detach .claude/worktrees/x HEAD',
+    'git worktree add -- .claude/worktrees/x',
+    'git worktree add -bclaude/x .claude/worktrees/x',
+    'git worktree add --lock --reason "a b" .claude/worktrees/x',
+    'git worktree add ' + path.join(P, '.claude', 'worktrees', 'x'),
+    'git worktree add ".claude/worktrees/my wt"',
+    "git worktree add -b claude/x '.claude/worktrees/my wt' origin/main",
+    'git worktree add .claude/worktrees/deeper/x',
+    'git worktree add .claude/worktrees/./x',
+    'git -C ' + P + ' worktree add .claude/worktrees/x',
+    'git -C sub worktree add ../.claude/worktrees/x',
+    'cd sub && git worktree add ../.claude/worktrees/x',
+    'cd ' + P + ' && git worktree add -b claude/x .claude/worktrees/x origin/main'
+  ]);
+  ok(SUB, ['git worktree add ../.claude/worktrees/x']);
+  // A linked worktree whose relative path reaches the primary checkout's allowed directory.
+  ok(L, [
+    'git worktree add ../y',
+    'git worktree add ' + path.join(P, '.claude', 'worktrees', 'y'),
+    'git -C ' + P + ' worktree add .claude/worktrees/y'
+  ]);
+  // Other verbs, and other commands that carry the words as text.
+  ok(P, [
+    'git worktree list',
+    'git worktree list --porcelain',
+    'git worktree remove /tmp/x',
+    'git worktree remove --force ../wt',
+    'git worktree prune',
+    'git worktree move ../a ../b',
+    'git worktree lock /tmp/x',
+    'git worktree repair',
+    'git worktree add',
+    'git worktree',
+    'git branch worktree',
+    'git add worktree',
+    'grep -n "git worktree add /tmp/x" docs/rules/ship.md',
+    'git commit -m "git worktree add /tmp/x"',
+    'git commit -m "$(cat <<\'EOF\'\nWhy git worktree add /tmp/x is refused.\nEOF\n)"',
+    'echo git worktree add /tmp/x',
+    'git log --grep "worktree add"',
+    'bash tools/queue/uptodate.sh 1626',
+    'bash tools/queue/assignver.sh 12',
+    'python3 tools/train.py --dry-run 1113',
+    // a directory the shell expands cannot be read: the guard stays out of it (a git command with an expanded word is the
+    // push rule's business, not this one)
+    'cd "$D" && git worktree add ../x'
+  ]);
+  // Unrelated repositories and places that are no repository.
+  ok(P, ['git -C ' + OTHER + ' worktree add /tmp/x', 'cd ' + OTHER + ' && git worktree add ../x']);
+  ok(OUT, ['git worktree add /tmp/x', 'git worktree add ../x']);
+  ok(undefined, ['git -C /guard-wt-no-such-dir worktree add /tmp/x']);
+});
+
+test('REE-276 W22: the project of the session is the anchor, so a repository the session does not work in is left alone', t => {
+  const {P, OTHER} = wtFixture(t);
+  const ev = (cwd, command) => JSON.stringify({tool_name: 'Bash', cwd, tool_input: {command}});
+  const env = {CLAUDE_PROJECT_DIR: P};
+  // The hook runs in the project dir; a command whose cwd is another repository is not the project's worktree.
+  assert.strictEqual(hook(ev(OTHER, 'git worktree add ../x'), env), null);
+  assert.strictEqual(hook(ev(P, 'git worktree add .claude/worktrees/x'), env), null);
+  assert.strictEqual(hook(ev(P, 'git -C ' + OTHER + ' worktree add /tmp/x'), env), null);
+  assert.strictEqual(hook(ev(P, 'git worktree add /tmp/x'), env).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+const INAT_REFUSED = [
+  'curl -s https://api.inaturalist.org/v1/observations?id=1',
+  'curl "https://api.inaturalist.org/v1/taxa/1"',
+  "curl -s 'https://api.inaturalist.org/v1/observations?taxon_id=1' | head -c 300",
+  'curl -sL -H "Accept: application/json" https://api.inaturalist.org/v2/observations',
+  'curl -sH "User-Agent: x" https://api.inaturalist.org/v1/places/1',
+  'curl api.inaturalist.org/v1/x',
+  'curl --url https://api.inaturalist.org/v1/x',
+  'curl --url=https://api.inaturalist.org/v1/x',
+  'curl -o out.json https://api.inaturalist.org/v1/x',
+  'curl -s https://API.iNaturalist.org/v1/x',
+  'curl -s https://api.inaturalist.org:443/v1/x',
+  'curl -s https://api.inaturalist.org./v1/x',
+  'curl -s https://user@api.inaturalist.org/v1/x',
+  'curl -s http://api.inaturalist.org',
+  'curl -s https://example.com/a https://api.inaturalist.org/v1/x',
+  'wget -qO- https://api.inaturalist.org/v1/places/1',
+  'wget -q "https://api.inaturalist.org/v1/places/1" -O p.json',
+  'http GET https://api.inaturalist.org/v1/x',
+  'xh https://api.inaturalist.org/v1/x',
+  'env X=1 curl -s https://api.inaturalist.org/v1/x',
+  'HTTPS_PROXY=http://p:1 curl -s https://api.inaturalist.org/v1/x',
+  'timeout 20 curl -s https://api.inaturalist.org/v1/x',
+  'sudo curl -s https://api.inaturalist.org/v1/x',
+  'command curl -s https://api.inaturalist.org/v1/x',
+  '/usr/bin/curl -s https://api.inaturalist.org/v1/x',
+  'cd /tmp && curl -s https://api.inaturalist.org/v1/x',
+  'ls; curl -s https://api.inaturalist.org/v1/x; ls',
+  'echo "$(curl -s https://api.inaturalist.org/v1/x)"',
+  'for i in 1 2 3; do curl -s https://api.inaturalist.org/v1/observations/$i; done',
+  'curl -s https://api.inaturalist.org/v1/observations/1 2>&1 | jq .'
+];
+const INAT_ALLOWED = [
+  // text that names the host
+  'grep -rn api.inaturalist.org tools/inat.py',
+  'grep -n "curl https://api.inaturalist.org/v1/x" docs/rules/content.md',
+  'git commit -m "Use tools/inat.py, not curl https://api.inaturalist.org/v1/x"',
+  'git commit -m "$(cat <<\'EOF\'\nNo curl https://api.inaturalist.org/v1/x here.\nEOF\n)"',
+  'echo curl https://api.inaturalist.org/v1/x',
+  'echo "see https://api.inaturalist.org/v1/docs" > /dev/null',
+  'cat notes.md | grep api.inaturalist.org',
+  'sed -n 1,5p tools/inat.py',
+  // another host, the name only in a query, a userinfo, a longer host
+  'curl -s https://example.com/?u=https://api.inaturalist.org/v1/x',
+  'curl -s "https://example.com/r?host=api.inaturalist.org"',
+  'curl -s https://api.inaturalist.org.example.com/x',
+  'curl -s https://notapi.inaturalist.org/x',
+  'curl -s https://example.com/api.inaturalist.org',
+  'curl -s https://api.inaturalist.org@example.com/x',
+  'curl -s -d "url=https://api.inaturalist.org/v1/x" https://example.com/hook',
+  'curl -s -H "Host: api.inaturalist.org" https://example.com/',
+  'curl -s --resolve api.inaturalist.org:443:1.2.3.4 https://example.com/',
+  // iNaturalist hosts the rule does not cover: pages, documentation, photos
+  'curl -s https://www.inaturalist.org/observations/1',
+  'curl -s https://docs.inaturalist.org',
+  'curl -s https://inaturalist.org/',
+  'curl -sO https://static.inaturalist.org/photos/1/original.jpg',
+  'curl -sO https://inaturalist-open-data.s3.amazonaws.com/photos/1/original.jpg',
+  'wget -q https://www.inaturalist.org/observations/1',
+  // the supported callers, and a script the guard cannot read
+  'python3 tools/fetch_local.py --plan',
+  'python3 tools/fetch_fish.py --refill',
+  'python3 tools/presence.py',
+  'PYTHONPATH=tools python3 /tmp/scratch/read_observations.py',
+  'python3 /tmp/scratch/read_observations.py > out.json',
+  'node --test tests/inat.test.js',
+  'node tests/run.js tests/guard_bash.test.js',
+  // an operand the shell expands, or no URL
+  'curl -s "$URL"',
+  'curl -s $U',
+  'curl --version',
+  'curl -s https://example.com/x -o x.json'
+];
+
+test('REE-276 C7: a direct curl or wget to api.inaturalist.org is refused, with the paced client to use', () => {
+  for (const cmd of INAT_REFUSED) {
+    const why = check(cmd);
+    assert.ok(why, 'not refused: ' + JSON.stringify(cmd));
+    assert.match(why, /REE-276/);
+    assert.match(why, /rule C7/);
+    assert.match(why, /tools\/inat\.py/);
+    assert.match(why, /inat\.get/);
+    assert.match(why, /Do not work around this refusal/);
+  }
+});
+
+test('REE-276 C7: a command that only names the host, another host, the other iNaturalist hosts and the supported callers pass', () => {
+  for (const cmd of INAT_ALLOWED) assert.strictEqual(check(cmd), '', 'refused: ' + JSON.stringify(cmd));
+});
+
+test('REE-276: a refusal of either rule is logged (rule, time, session, directory, command), an allowed command and --check are not', t => {
+  const {P} = wtFixture(t);
+  const log = path.join(P, '..', 'refusals.jsonl');
+  const env = {GUARD_LOG: log};
+  const ev = (command, extra = {}) =>
+    JSON.stringify({tool_name: 'Bash', cwd: P, session_id: 's1', agent_id: 'a1', tool_input: {command}, ...extra});
+  const rows = () =>
+    fs.existsSync(log)
+      ? fs
+          .readFileSync(log, 'utf-8')
+          .trim()
+          .split('\n')
+          .map(l => JSON.parse(l))
+      : [];
+  // not logged: allowed commands, other tools, other guards' refusals, a hand --check
+  assert.strictEqual(hook(ev('git status'), env), null);
+  assert.strictEqual(hook(ev('git worktree add .claude/worktrees/x'), env), null);
+  assert.strictEqual(hook(ev('curl -s https://www.inaturalist.org/observations/1'), env), null);
+  assert.strictEqual(
+    hook(JSON.stringify({tool_name: 'Write', cwd: P, tool_input: {command: 'curl https://api.inaturalist.org/v1/x'}}), env),
+    null
+  );
+  assert.strictEqual(hook(ev('python3 -c "print(1)"'), env).hookSpecificOutput.permissionDecision, 'deny');
+  const r = spawnSync('python3', [GUARD, '--check', 'curl -s https://api.inaturalist.org/v1/x'], {
+    env: {...ENV, ...env},
+    encoding: 'utf-8'
+  });
+  assert.strictEqual(r.status, 1);
+  assert.deepStrictEqual(rows(), []);
+  // logged: one row for each refusal of the two rules
+  const d1 = hook(ev('curl -s https://api.inaturalist.org/v1/observations?id=1'), env);
+  assert.strictEqual(d1.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(d1.hookSpecificOutput.permissionDecisionReason, /rule C7/);
+  const d2 = hook(ev('git worktree add -b claude/x /tmp/x origin/main'), env);
+  assert.strictEqual(d2.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(d2.hookSpecificOutput.permissionDecisionReason, /W22/);
+  const got = rows();
+  assert.strictEqual(got.length, 2);
+  assert.deepStrictEqual(
+    got.map(g => g.rule),
+    ['inat', 'worktree']
+  );
+  for (const g of got) {
+    assert.strictEqual(g.ok, false);
+    assert.strictEqual(g.sid, 's1');
+    assert.strictEqual(g.aid, 'a1');
+    assert.strictEqual(g.cwd, P);
+    assert.match(g.t, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/);
+  }
+  assert.match(got[0].cmd, /api\.inaturalist\.org/);
+  assert.match(got[1].cmd, /git worktree add/);
+  // a log that cannot be written never changes the decision
+  const bad = hook(ev('curl -s https://api.inaturalist.org/v1/x'), {GUARD_LOG: path.join(P, 'no', 'such', 'dir', 'l.jsonl')});
+  assert.strictEqual(bad.hookSpecificOutput.permissionDecision, 'deny');
+  // the report counts them per day (Manila) and rule
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const rep = spawnSync('python3', [GUARD, '--report'], {env: {...ENV, ...env}, encoding: 'utf-8'});
+  assert.strictEqual(rep.status, 0, rep.stderr);
+  assert.match(rep.stdout, new RegExp('Bash guard refusals on ' + today + ' \\(Manila\\): 2 \\(inat 1, worktree 1\\)'));
+  const none = spawnSync('python3', [GUARD, '--report', '2020-01-01'], {env: {...ENV, ...env}, encoding: 'utf-8'});
+  assert.match(none.stdout, /No refusal of the iNaturalist or worktree rule logged on 2020-01-01 \(Manila\)/);
+});
+
+test('REE-276: with no GUARD_LOG the log is in the git common dir, shared by every worktree', t => {
+  const {P, L} = wtFixture(t);
+  const common = path.join(P, '.git', 'claude-guard-refusals.jsonl');
+  const ev = cwd => JSON.stringify({tool_name: 'Bash', cwd, tool_input: {command: 'curl -s https://api.inaturalist.org/v1/x'}});
+  assert.strictEqual(hook(ev(L)).hookSpecificOutput.permissionDecision, 'deny');
+  assert.strictEqual(hook(ev(P)).hookSpecificOutput.permissionDecision, 'deny');
+  assert.strictEqual(fs.readFileSync(common, 'utf-8').trim().split('\n').length, 2);
+});
+
+test("REE-276: the two rules are in the guard's header and the project docs", () => {
+  assert.match(SRC, /REE-276/);
+  const spec = fs.readFileSync(path.join(ROOT, 'docs', 'spec', 'tools.md'), 'utf-8');
+  assert.match(spec, /claude-guard-refusals\.jsonl/);
 });

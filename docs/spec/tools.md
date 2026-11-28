@@ -126,7 +126,17 @@ written with `tools/datajson.py`.
   `remote.origin.push`, `remote.origin.mirror` or local `push.default` (a configuration it cannot read refuses; REE-346,
   REE-345). The merge train needs no exception: `tools/train.py` pushes from its own process, not through Bash. The guard
   is a seat belt: the protection of `main` and `release` is server-side (REE-72's release ruleset, REE-345's deny rules,
-  Pierre's). `--check 'CMD'` by hand; `tests/guard_bash.test.js`.
+  Pierre's). Two narrow tool rules with a refusal log (REE-276, decided as REE-297 C1, Pierre, 2026-11-29): a `curl`,
+  `wget`, `http`, `https` or `xh` command (after `env`, `timeout`, `sudo`, assignments, `cd … &&`) with a URL operand whose
+  parsed host is `api.inaturalist.org` is refused toward `tools/inat.py` (rule C7; other iNaturalist hosts, a name in text or
+  a query, and a script that calls the client pass); a literal `git worktree add` whose destination, resolved from the
+  event's directory, a literal `cd` and `git -C`, with symlinks and `..` followed, is not strictly under the main
+  checkout's `.claude/worktrees` is refused toward `git worktree add -b claude/<name> <main>/.claude/worktrees/<name>
+  origin/main` (rule W22; it covers the integrator and every subagent alike; only the session's own project is read,
+  `CLAUDE_PROJECT_DIR`, and an operand the shell expands, another repository or a git failure lets the command through).
+  Each refusal is one line in `<git common dir>/claude-guard-refusals.jsonl` (`GUARD_LOG` names another file; time,
+  rule, session, agent, directory, the command cut at 200 characters), counted by `python3 tools/guard_bash.py --report
+  [DAY]` so a false refusal can be counted from the agents' reports. `--check 'CMD'` by hand; `tests/guard_bash.test.js`.
 - **`agent_guard.py`**: the same on Agent: refuses a launch without `model` or `effort` (a fork passes), naming the
   keys seen; logs each (model, effort, type, description, never the prompt) to `claude-agent-launches.jsonl` in the
   git common dir, counted per day by `brief.py`. `--check JSON`, `--report [DAY]`; `tests/agent_guard.test.js`.
