@@ -48,20 +48,51 @@ permission mode, also called auto ("Habits" below).
 
 | | **auto** | **pilote** |
 | --- | --- | --- |
-| Launches | Every decided Linear issue without a valid reason, High first, as slots allow ("Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
-| Scheduled tasks | The hourly check-in and the 90-minute sweep ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's wake: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
+| Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
+| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's wake: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
-| Questions | Batched, as in "Working with Pierre" (AGENTS.md) | Only when Pierre asks, or inside the proposal |
+| Questions | After his first message of the day, the three most blocking, then the offer of a longer series (below) | Only when Pierre asks, or inside the proposal |
+| Alerts | The sheet's Alerts tab, read by the integrator, in the morning message and the evening summary | The same |
 | Evening summary | Yes, about 17:00 | Yes, about 17:00 (its one-shot wake is the only scheduled task) |
 | Studies | Those already decided | None without his request |
 
 **The proposal in pilote** is a short numbered list: one task per line with its Linear issue, a one-line reason and
 what it waits for, in the order the integrator recommends. Nothing on it starts before Pierre's pick.
 
+**Agents in mode auto** (Pierre, 2026-11-29 06:05-06:22, a trial: «viser autour de 4 agents par défaut […] sans
+forcément se bloquer complètement si besoin»; «le défaut que je voudrais éviter […] c'est que parce qu'on met une limite
+[…] on arrive dans des situations où il n'y a plus d'agents qui tournent»):
+
+- The target is about 4 agents **at work**. An agent or a PR waiting for Codex or for Pierre holds no place: «S'il fait
+  plus rien, il faut quand même en profiter pour lancer d'autres choses en parallèle».
+- The floor comes first: with decided work ready and fewer than 4 agents at work, the integrator launches at once, when
+  an agent reports and at each wake. Time below the target with work ready is a problem for the evening summary.
+- Independent tasks are outside the target: «des choses qui sont purement indépendantes. Donc typiquement des études
+  […] ou de la recherche externe qui vise juste à écrire un rapport». The integrator judges each task's dependence on
+  code or files other agents change.
+- Mechanical work (a decision applied directly, simple code, docs) may go above the target, up to 6 or 7, on files no
+  one else touches.
+- Critical work (the working mode, the app's structure: data formats, the engine, rights) may run below the target,
+  only while it is at work.
+- The sweep checks that each waiting label's reason still holds (step 4 of [tools/checkin.md](../tools/checkin.md),
+  REE-244), so a stale label does not idle the machine. The evening summary gives the average number of agents at work
+  and the time below the target with work ready; the trial is judged on these figures.
+
+**Questions after Pierre's first message** (mode auto; Pierre, 2026-11-29 06:05): the integrator sends the context and
+the three most blocking questions, each with its own context, then asks whether he has time for a longer series; on
+his yes, more follow, each still with its context. No answer means no reminder. There is no cap on the total: his
+remark was on the form («Tu peux pas me balancer une liste de 30 questions avec en une ligne […] micro contexte en
+une ligne, et attendre de moi que je prenne des décisions»).
+
+**Alerts** (both modes; Pierre, 2026-11-29 06:17: «j'ai pas envie de me retrouver encore avec des mails»): no alert
+goes to Pierre by e-mail. The integrator reads the sheet's Alerts tab and reports what it holds in the message after
+his first message and in the evening summary (REE-347).
+
 **The evening summary** (both modes; Pierre, 2026-11-27 11:53: «ça me va dans les 2 modes») is one message at about
 17:00 Manila, before Rule 0's 17:30, in five lines: what merged today (by subject, not by PR); what is still running
 or queued and when it should end; what waits for Pierre (questions and actions, with their Linear links); problems
-(incidents, failures, the integrator's own mistakes, or "none"); tonight (what mode auto will do in the quiet hours,
+(incidents, failures, the Alerts tab, the integrator's own mistakes, or "none"; in mode auto, the agents figures
+above); tonight (what mode auto will do in the quiet hours,
 or "nothing" in pilote). It asks nothing. It goes into the integrator's reply when Pierre is in the session around
 17:00; otherwise a one-shot `send_later` at 17:00 wakes the session to send it.
 
@@ -70,8 +101,8 @@ on PRs already open, without widening their scope. Rule 0 and "Always ask first"
 
 **Switching.** Pierre writes "mode auto" or "mode pilote". The integrator records it at once: the line `Mode: auto` or
 `Mode: pilote` at the top of [STATUS.md](STATUS.md) with his dated words, and a comment on the handover issue. Moving
-to pilote, it disables the scheduled tasks. Moving to auto, it creates the check-in and the sweep again with their
-one-line prompts. A session that finds no mode line, after a restart or a handover, works in pilote until Pierre says
+to pilote, it disables the scheduled tasks. Moving to auto, it creates the 90-minute wake again with its one-line
+prompt. A session that finds no mode line, after a restart or a handover, works in pilote until Pierre says
 otherwise.
 
 ## Habits
@@ -83,7 +114,9 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   every check-in counts the running agents first. The source is Linear ("Linear" below), then the
   [ROADMAP.md](ROADMAP.md) rows not transferred yet, never a short list half marked "after Pierre" (AGENTS.md "Working
   mode": as many agents as useful; rule W27).
-- **In mode auto, every turn ends with the next `send_later` check-in** ("Work modes" above). Its prompt is the one line
+- **In mode auto, every turn ends with the next `send_later` wake, 90 minutes on**, which runs the check-in and the
+  sweep together (Pierre, 2026-11-29 06:05: «Un seul réveil toutes les 90 minutes […] pour faire tout en même temps»;
+  "Work modes" above). Its prompt is the one line
   "Check-in: run `python3 tools/brief.py --checkin` and follow it", never a list of items, so a compaction or a new
   session keeps the same driver ([tools/checkin.md](../tools/checkin.md), REE-244). An agent waiting on a permission prompt is reported to
   Pierre in one line and told how to do without it.
@@ -92,6 +125,12 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   Use the host's file-editing tools in other environments. Write a script with the editing tool and run it by name.
   The Bash guard (`tools/guard_bash.py`) refuses forms that embed code in shell commands or edit files in place.
   A routine command refused by the classifier gets a narrow allow rule proposed once. GitHub chores stay with the integrator.
+- **The integrator delegates every task it can, small ones included** (Pierre, 2026-11-29 06:34: «j'aimerais que tu
+  évites de faire des tâches toi-même, même si ça prend peu de temps, parce que ça a tendance à charger des choses dans
+  ton contexte […] Si c'est des choses simples et petites, bah, il faut lancer un agent simple et petit, et avec un
+  modèle léger, si c'est approprié évidemment»). A small task gets a small agent on a light model where it fits (the
+  model table above). The integrator keeps the understanding, the questions to Pierre, the checks and the merges, and
+  what only it can do («Sauf bien évidemment s'il y a des choses qu'il n'y a que toi qui peux faire», 06:34).
 - **Pierre's follow-ups go to the running agent** with `SendMessage`, not to a new agent: he corrects the shape of a
   subject quickly.
 - **An interruption to ask a question is not a stop**: answer, then carry on.
@@ -171,7 +210,11 @@ constraints and the expected output, never the steps or the outline: it chooses 
 written for earlier models are often too prescriptive for it). Effort `high`; `xhigh` only where a gain is measured.
 
 **Astra, a view from another model family** (Pierre, 2026-11-26): for the same choices, more sparingly, since Pierre
-launches it himself from ChatGPT or Codex. The integrator writes a self-contained brief, same style, with a ready-to-
+launches it himself from ChatGPT or Codex. Its scope (Pierre, 2026-11-29 06:17): choices on the learning engine or
+product direction that have external studies, and costly-to-undo choices case by case («ça dépend»). The integrator
+proposes one when it sees a structural or design choice, or problems piling up, and Pierre decides: «peut-être que tu
+peux essayer toi d'identifier les sujets qui mériteraient […] et donc me proposer, est-ce que je lance une étude
+Astra». A run takes him about 10 to 15 minutes, by his own measure. The integrator writes a self-contained brief, same style, with a ready-to-
 paste prompt, and keeps it on the Linear issue (Waits on › Pierre (action)). It copies the prompt to Pierre in the chat,
 or as a file when long, when it is needed, with a line of context. Astra files its report in the Drive Reef_ID folder
 or a `codex/` PR and signs it on the issue. Astra starts from nothing, so every prompt opens with: the Linear issue's
@@ -256,6 +299,10 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
 
 ## Questions and corrections
 
+- **Before writing Pierre's words down as a decision** (ledger, PR, issue, rule): check that they answer something
+  (yes, no, a choice). A question gets an answer and is asked again; it is never recorded as a decision (REE-353;
+  Pierre, 2026-11-27 11:35: «C'est pas ce que je t'ai dis!!!!!!!!!!!!!!!!!!!!»). Codex checks the same on every PR
+  (AGENTS.md "Review guidelines").
 - **Before any question to Pierre**: run `python3 tools/asked.py <terms>` (open PRs' ledgers included). Use the
   evidence as described in AGENTS.md. Its last line ("searched: … — N hits") goes under the question.
 - **Before opening a Linear issue**: search Linear (Backlog, Done and Duplicate included), `docs/ANSWERS.md`, ROADMAP,

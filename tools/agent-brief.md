@@ -93,6 +93,8 @@ An issue meant for another agent keeps its brief in a collapsible section at the
 +++ Agent notes
 
 Scope: what to do, and what not.
+Measure: what is observed and reported, changing nothing (or "none").
+Apply: what changes, with the decision that allows it (or "none"). A task may do both.
 Files: to touch, and to leave alone (rule W27 for the sensitive ones).
 Boundaries: data, names and decisions that stay out (the Privacy lines above).
 Acceptance: what is measured or checked, and where it is reported.
