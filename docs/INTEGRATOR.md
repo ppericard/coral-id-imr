@@ -53,6 +53,7 @@ permission mode, also called auto ("Habits" below).
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
 | Questions | After his first message of the day, the three most blocking, then the offer of a longer series (below) | Only when Pierre asks, or inside the proposal |
 | Alerts | The sheet's Alerts tab, read by the integrator, in the morning message and the evening summary | The same |
+| Reports | Read for every subject in the morning message and the evening summary; each new one goes to Linear, then into `reports-handled.json` ("The Reports pass" below) | The same |
 | Evening summary | Yes, about 17:00 | Yes, about 17:00 (its one-shot wake is the only scheduled task) |
 | Studies | Those already decided | None without his request |
 
@@ -88,12 +89,41 @@ une ligne, et attendre de moi que je prenne des décisions»).
 goes to Pierre by e-mail. The integrator reads the sheet's Alerts tab and reports what it holds in the message after
 his first message and in the evening summary (REE-347).
 
+**The Reports pass** (both modes; Pierre, 2026-11-29 06:37: «ne me laisse pas dans la page admin de report et de
+feedback des trucs que tu as déjà traité […] traité étant oui, j'ai pris le retour et je l'ai enregistré quelque
+part»; 07:09, on the route: «Ok, du coup pour A»). The message after Pierre's first message and the evening summary
+each read the sheet's Reports tab for every subject (read-only, rule D2: the id and the time, never the name column
+unless a task needs it), and:
+
+1. Each new report goes to a Linear issue, a new one or an existing one (search first, "Questions and corrections").
+2. It is then marked in [`reports-handled.json`](../reports-handled.json) in a PR, with its evidence: `pr` (a PR that
+   fixed it), `issue` (`REE-N`, a Linear issue that carries it), or `ref` (a repository file, a decision record or a
+   spec, that answers it), and `at`, the day. The agent opens that PR; the integrator merges it ([the shipping
+   rules](rules/ship.md#w18)). A marked report leaves the admin's Reports page altogether and the Inbox count, and its
+   player is thanked (`core.js` `handledSeen`). It is a mark made outside the admin: it is not a Done of Pierre's.
+3. **A report older than the project's use of Linear (2026-11-21) is first checked against git, `docs/ANSWERS.md` and
+   the decision records.** If it was handled then, it is marked with that evidence (`pr` or `ref`) and no issue is
+   filed. Pierre, 06:50 (his observation, a hypothesis): «les retours qui n'y étaient pas, à mon avis, ils datent de
+   bien avant le linéaire […] ils ont probablement été traités avant que le linéaire existe». The check of the same
+   morning bore it out for two of the four reports it covered (REE-354, REE-355); the check is the integrator's
+   procedure, drawn from that result.
+4. Stand-by and Dismiss stay Pierre's, in the admin: an agent never sets them. `curation.json` is not touched (rule A1
+   unchanged).
+5. Both summaries say how many reports came in and where they went (a new issue, an existing issue, a PR, a file
+   already answering it, or still unread). Pierre, 06:37: «me signaler qu'il y a eu dans le bilan du matin et dans le
+   bilan du soir».
+
+This replaced the 06:43 choice of a limited exception to rule A1 (an agent writing `seen["rep:<id>"]` in
+`curation.json`, PR #1651, closed unmerged): the file above already did the job, and nothing had asked for its use
+since 2026-11-06 (REE-244's class of gap).
+
 **The evening summary** (both modes; Pierre, 2026-11-27 11:53: «ça me va dans les 2 modes») is one message at about
-17:00 Manila, before Rule 0's 17:30, in five lines: what merged today (by subject, not by PR); what is still running
+17:00 Manila, before Rule 0's 17:30, in five lines (and the Reports line below): what merged today (by subject, not by PR); what is still running
 or queued and when it should end; what waits for Pierre (questions and actions, with their Linear links); problems
 (incidents, failures, the Alerts tab, the integrator's own mistakes, or "none"; in mode auto, the agents figures
 above); tonight (what mode auto will do in the quiet hours,
-or "nothing" in pilote). It asks nothing. It goes into the integrator's reply when Pierre is in the session around
+or "nothing" in pilote). A sixth line is the Reports pass: how many came in, where they went (above). It asks nothing.
+It goes into the integrator's reply when Pierre is in the session around
 17:00; otherwise a one-shot `send_later` at 17:00 wakes the session to send it.
 
 **In both modes** the integrator handles live pilot incidents and real external deadlines, and answers Codex findings

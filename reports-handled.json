@@ -1,4 +1,27 @@
 {
   "mw24niwt279y": {"pr": 575, "at": "2026-11-05"},
-  "mw24td26nhgk": {"pr": 577, "at": "2026-11-05"}
+  "mw24td26nhgk": {"pr": 577, "at": "2026-11-05"},
+  "mw3hpn0iw1ze": {"issue": "REE-194", "at": "2026-11-29"},
+  "mw3hre4e3cxe": {"issue": "REE-194", "at": "2026-11-29"},
+  "mw3hxz80hrpx": {"issue": "REE-194", "at": "2026-11-29"},
+  "mw3htu0f0p4z": {"issue": "REE-355", "at": "2026-11-29"},
+  "mw3hwafngco3": {"issue": "REE-355", "at": "2026-11-29"},
+  "mwolp5aci79n": {"pr": 1331, "issue": "REE-158", "at": "2026-11-29"},
+  "mwols9s81khb": {"pr": 1331, "issue": "REE-158", "at": "2026-11-29"},
+  "mwonuxbmwbd0": {"pr": 1331, "issue": "REE-158", "at": "2026-11-29"},
+  "mwookixapjve": {"issue": "REE-162", "at": "2026-11-29"},
+  "mwom31jn41wk": {"issue": "REE-77", "at": "2026-11-29"},
+  "mwom6sus7l16": {"issue": "REE-170", "at": "2026-11-29"},
+  "mwondtsdkyl3": {"issue": "REE-31", "at": "2026-11-29"},
+  "mwonsebpgixw": {"pr": 1323, "issue": "REE-131", "at": "2026-11-29"},
+  "mwonvt775p4a": {"pr": 1323, "issue": "REE-131", "at": "2026-11-29"},
+  "mwq2gakn01j8": {"issue": "REE-189", "at": "2026-11-29"},
+  "mwonrdf1qywu": {"pr": 1354, "at": "2026-11-29"},
+  "mwoluqm1ig3b": {"pr": 1319, "at": "2026-11-29"},
+  "mwolwmagwwz2": {"pr": 1339, "at": "2026-11-29"},
+  "mwolz8i8lckv": {"ref": "docs/decisions/2026-11-20-cards-per-subject.md", "at": "2026-11-29"},
+  "mwom0iz4ri5b": {"ref": "docs/decisions/2026-11-20-cards-per-subject.md", "at": "2026-11-29"},
+  "mwonekrjackd": {"ref": "admin.css", "at": "2026-11-29"},
+  "mwonpo0fglnl": {"ref": "tests/qvswhole.test.js", "at": "2026-11-29"},
+  "mwoo6qjnye8a": {"ref": "docs/spec/fish.md#curated-common-names", "at": "2026-11-29"}
 }

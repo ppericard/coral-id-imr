@@ -746,9 +746,11 @@ async function lazyPart(b, base, fails) {
           })
         })
     );
-    // A report handled in a PR (reports-handled.json, the integrator's): out of the to-do list, "handled in #577".
+    // A report handled (reports-handled.json, the agents'), with a Linear issue and no PR number as its evidence: shown
+    // nowhere on the Reports page, in no fold (Pierre, 2026-11-29). The entry's other forms (a PR, a repository file) are
+    // read by the same engine, tests/core.test.js handledSeen.
     await ctx.route(base + 'reports-handled.json', r =>
-      r.fulfill({contentType: 'application/json', body: JSON.stringify({demorep1: {pr: 577, at: '2026-11-05'}})})
+      r.fulfill({contentType: 'application/json', body: JSON.stringify({demorep1: {issue: 'REE-1', at: '2026-11-29'}})})
     );
     await ctx.route(base + 'data/suggest.json', r =>
       r.fulfill({
@@ -4029,15 +4031,13 @@ async function lazyPart(b, base, fails) {
           err: !!v.querySelector('.adm-tderr'),
           first: v.querySelector('section > *')?.matches('[data-hline]'),
           open1: !!v.querySelector('.adm-rep[data-rep="demorep1"]'),
-          pr: [...v.querySelectorAll('.adm-repspr a[href*="/pull/"]')].map(a => [a.textContent, a.getAttribute('href')])
+          fold: !!v.querySelector('.adm-repspr, .adm-repfold [data-rep="demorep1"]') || /Handled in a PR|handled in #/.test(t),
+          note: /two colonies/.test(t)
         };
       });
       if (!all.line || !all.rep || !all.err || !all.first) fails.push(`${w}px To do › All: ${JSON.stringify(all)}`);
-      if (
-        all.open1 ||
-        JSON.stringify(all.pr) !== JSON.stringify([['handled in #577', 'https://github.com/ppericard/coral-id-imr/pull/577']])
-      )
-        fails.push(`${w}px To do › All, a report handled in a PR: ${JSON.stringify(all)}`);
+      if (all.open1 || all.fold || all.note)
+        fails.push(`${w}px To do › All, a report handled in reports-handled.json still shown: ${JSON.stringify(all)}`);
       // Tree › a genus › Removed: a photo the old Remove took off the site (a published hide entry; nothing writes one now) is
       // in the same list, and Put back takes it back.
       const hid = await p.evaluate(() => {
@@ -6524,8 +6524,32 @@ async function lazyPart(b, base, fails) {
       await go('fish/inbox/todo/reports');
       await fishMulti(id => `#view .adm-rep[data-rep="${id}"]`);
       await go('inbox/todo/reports');
-      const cw = await p.evaluate(() => (document.querySelector('.adm-repspr') || {}).textContent || '');
-      if (!/Carla Demo Several corals/.test(cw)) fails.push(`${w}px To do › Reports, corals: a several-corals report's reason ${cw}`);
+      // The coral report listed in reports-handled.json is on no page of Reports, whatever its status, and in no fold (Pierre,
+      // 2026-11-29; its reason reads "Several corals": tests/reports.test.js).
+      const cw = await p.evaluate(() => {
+        const v = document.getElementById('view');
+        return {
+          card: !!v.querySelector('.adm-rep[data-rep="demorep1"]'),
+          fold: !!v.querySelector('.adm-repspr'),
+          text: /two colonies|Handled in a PR|handled in #/.test(v.innerText)
+        };
+      });
+      if (cw.card || cw.fold || cw.text) fails.push(`${w}px To do › Reports, corals: a handled report is shown ${JSON.stringify(cw)}`);
+      // Pierre's own Dismiss on a handled report leaves it nowhere either: the draft's status never brings it back.
+      const back = await p.evaluate(() => {
+        DRAFT.reps = {...(DRAFT.reps || {}), demorep1: 'drop'};
+        render();
+        const v = document.getElementById('view'),
+          r = {
+            card: !!v.querySelector('.adm-rep[data-rep="demorep1"]'),
+            n: repsOpen().some(x => x[0] === 'demorep1') || repsOf().some(x => x[0] === 'demorep1')
+          };
+        delete DRAFT.reps.demorep1;
+        if (!Object.keys(DRAFT.reps).length) delete DRAFT.reps;
+        render();
+        return r;
+      });
+      if (back.card || back.n) fails.push(`${w}px To do › Reports, corals: a handled report Dismissed is shown ${JSON.stringify(back)}`);
       if (w === 390) await shot('report-coral-390', '#view .adm-rep[data-rep="demorep0"]');
       // Health's photos everyone misses: the genus page's tile, one a row on a phone, never wider than the page.
       await go('inbox/todo/health');

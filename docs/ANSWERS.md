@@ -2506,3 +2506,22 @@ The working-mode questions, put one box at a time with their context (boxes A to
   simples et petites, bah, il faut lancer un agent simple et petit, et avec un modèle léger, si c'est approprié
   évidemment»; and «Sauf bien évidemment s'il y a des choses qu'il n'y a que toi qui peux faire». Applied:
   docs/INTEGRATOR.md "Habits".
+- **06:37-07:09, the Reports pass and `reports-handled.json` (REE-347).** His question (06:37), put to the integrator
+  and not an answer: «est-ce que tu regardes aussi tout ce qui est report and feedback?». His request with it: «ne me
+  laisse pas dans la page admin de report et de feedback des trucs que tu as déjà traité», and what handled means:
+  «traité étant oui, j'ai pris le retour et je l'ai enregistré quelque part»; the morning and evening summaries tell him
+  («me signaler qu'il y a eu dans le bilan du matin et dans le bilan du soir»). 06:43, to the integrator's option (b), a
+  limited exception to rule A1: «Je pense que je préfère l'exception limitée à devoir cliquer moi-même.» **Superseded at
+  07:09**: the integrator then found that `reports-handled.json` (#581, 2026-11-06) already did the job and had been
+  used twice, so the exception (PR #1651, closed unmerged) was not needed; his choice on that route: «Ok, du coup pour
+  A» (rule A1 unchanged, `curation.json` untouched; Stand-by and Dismiss stay his, in the admin). The old reports, 06:50:
+  «les retours qui n'y étaient pas, à mon avis, ils datent de bien avant le linéaire […] ils ont probablement été
+  traités avant que le linéaire existe» is an observation, a hypothesis, not a decision; the check of the morning bore it
+  out for two of the four reports it covered (REE-354 canceled, REE-355 kept for the other two), so the integrator's
+  procedure is to check a report older than 2026-11-21 against git, this ledger and the decision records before filing
+  an issue. The folded "Handled in a PR" list of the admin's Reports page, 07:09: «est-ce qu'il apporte vraiment quelque
+  chose? Je suis pas convaincu parce que je pense que c'est encore un truc que je n'ouvrirai jamais de ma vie». His words
+  are phrased as a question; the integrator read them as "remove it" (a layout choice, easy to correct, one line to
+  Pierre when merged), and he can bring a list back. Applied: `admin.js` (the fold and its PR links removed), `admin.css`,
+  `reports-handled.json` (23 reports marked, each with its evidence), `tests/reportshandled.test.js`,
+  `docs/INTEGRATOR.md` "Work modes" (the Reports pass), `docs/DATA.md`, `docs/spec/achievements.md`; Linear REE-347.

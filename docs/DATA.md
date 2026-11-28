@@ -40,7 +40,7 @@ Everything else is written by a tool that a pull request runs and commits. A too
 | `data/presence.json` | Per coral photo species, whether the presence rule (C8) holds | `tools/coral_presence.py` | The admin |
 | `data/names.json` | Former names and spellings, one section per subject: an extract of `tools/taxonomy.json` | `tools/taxonomy.py` | The admin |
 | `data/points.json` | Points to settle: disagreements between sources, questions for the trainers (rule C5) | By hand, in a pull request | The admin (Pierre's state of each point is in `curation.json`) |
-| `reports-handled.json` | Players' reports fixed in a pull request, by report id | By hand, by the integrator | The app, the admin |
+| `reports-handled.json` | Players' reports carried into a pull request, a Linear issue or a repository file, by report id: `{"<id>": {"pr": 577, "issue": "REE-N", "ref": "path", "at": "YYYY-MM-DD"}}`, with `at` and at least one of the other three (`tests/reportshandled.test.js`). A listed report is thanked in the app and shown nowhere on the admin's Reports page (no fold) | By hand, in a PR (the Reports pass, INTEGRATOR "Work modes") | The app, the admin |
 | `fish.json` | The fish content: families, genera, species, circles, look-alikes, names | `tools/build_fish.py`, from `tools/fish_source.json` and the instance's layer | The app, the admin, the sheet script, the service worker |
 | `data/fish-cand.json` | Fish candidate photos | `tools/fetch_fish.py`, `tools/fetch_fishbase.py` | The admin |
 | `fish-game.json` | The fish photos in play, hosted on R2 | `tools/fish_game.py` | The app, the admin, the sheet script, the service worker |
