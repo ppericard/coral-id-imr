@@ -51,7 +51,7 @@ permission mode, also called auto ("Habits" below).
 | Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
 | Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
-| Questions | In both summaries: the most blocking, each with its context, then the offer of a longer series ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
+| Questions | In both summaries: the three most blocking, each with its context, then the offer of a longer series, no cap ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
 | Alerts | The sheet's Alerts tab, read by the integrator, in the common base of both summaries | The same |
 | Reports | Read for every subject in the common base of both summaries; each new one goes to Linear, then into `reports-handled.json` ("The Reports pass" below) | The same |
 | Summaries | Morning (after his first message) and evening (16:30) | The same; the morning adds the task list, and the evening's daily wake at 16:28 is the only scheduled task |
@@ -81,8 +81,9 @@ forcément se bloquer complètement si besoin»; «le défaut que je voudrais é
 
 **Questions in the summaries** (Pierre, 2026-11-29 06:05; his remark on the form: «Tu peux pas me balancer une liste de
 30 questions avec en une ligne […] micro contexte en une ligne, et attendre de moi que je prenne des décisions»; the
-rule for both summaries is in "The morning and evening summaries" below): the integrator gives the most blocking
-questions, each with its own context, then asks whether he has time for a longer series; on his yes, more follow, each
+rule for both summaries is in "The morning and evening summaries" below): the integrator gives the three most
+blocking questions («le contexte et les 3 questions les plus bloquantes avec leur contexte»), each with its own
+context, then asks whether he has time for a longer series; on his yes, more follow, each
 still with its context. No answer means no reminder. There is no cap on the total.
 
 **Alerts** (both modes; Pierre, 2026-11-29 06:17: «j'ai pas envie de me retrouver encore avec des mails»): no alert
@@ -127,7 +128,7 @@ pour 16h30». (Earlier, 2026-11-27 11:53: «ça me va dans les 2 modes».) Both 
 1. **The common base, "Depuis le dernier bilan":** what merged, by subject, not by PR; problems (incidents, failures,
    the sheet's Alerts tab, the integrator's own mistakes, or "none"); the new Reports and where they went ("The Reports
    pass" above); what is running or queued and when it should end; what waits for Pierre, with its Linear links.
-2. **The most blocking questions**, each with its full context ("Questions in the summaries" above), then the offer of
+2. **The three most blocking questions**, each with its full context ("Questions in the summaries" above), then the offer of
    a longer series, with no cap.
 
 Each then adds its own part:
