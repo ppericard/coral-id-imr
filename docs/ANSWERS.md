@@ -2625,6 +2625,17 @@ The working-mode questions, put one box at a time with their context (boxes A to
   droits dedans. C'est comme si je vous donnais accès que à Linear en lecture seule». Applied: `.claude/settings.json`
   allows the Drive create_file, update_file, copy_file and trash_file tools; docs/INTEGRATOR.md, Drive Reef_ID entry.
   Sharing and access tools stay under "Always ask first".
+- **08:50-08:56, the morning and evening summaries (REE-312).** His 08:50 words are a question: «c'est quoi la
+  différence entre le bilan du matin et le bilan du soir? Et est-ce qu'il ne faudrait pas aussi homogénéiser […] quelles
+  sont les spécificités de l'un et de l'autre? Quelles sont les choses qui peuvent être communes?». The integrator
+  proposed that the evening summary ask nothing. His 08:55 words are an objection: «essayer de répondre à un maximum de
+  questions avant que la nuit commence, de manière à pouvoir, à ce que les agents aient des choses sur lesquelles
+  travailler […] je ne suis pas convaincu qu'il faut que le bilan du soir n'ait pas de questions». His 08:56 words
+  answer the revised proposal: «ok pour 16h30». Decided: both summaries share a common base ("Depuis le dernier bilan")
+  and the three most blocking questions with their context, then the offer of a longer series, no cap; the morning adds the task
+  list in pilote, the evening (16:30, daily wake at 16:28) adds "tonight" and, in auto, the agents figures. Also at
+  08:55: «OK pour fermer la pull request pour les commandes, comme ta proposition» (#1653 closed, REE-276 canceled).
+  Applied: docs/INTEGRATOR.md "Work modes", AGENTS.md "Working mode".
 - **06:49-09:01, which models carry a study (REE-312).** 06:49, a question with an observation in it, not a decision:
   «si tu penses qu'une étude ne mérite pas d'être lancée avec Fable, mais que tu la lancerais avec Opus, dans ce
   cas-là, est-ce qu'elle mérite d'être lancée avec Astra? Puisque pour moi, Astra et Fable sont du même niveau. Opus

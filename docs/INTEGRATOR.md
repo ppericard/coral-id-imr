@@ -49,12 +49,12 @@ permission mode, also called auto ("Habits" below).
 | | **auto** | **pilote** |
 | --- | --- | --- |
 | Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
-| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's wake: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
+| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
-| Questions | After his first message of the day, the three most blocking, then the offer of a longer series (below) | Only when Pierre asks, or inside the proposal |
-| Alerts | The sheet's Alerts tab, read by the integrator, in the morning message and the evening summary | The same |
-| Reports | Read for every subject in the morning message and the evening summary; each new one goes to Linear, then into `reports-handled.json` ("The Reports pass" below) | The same |
-| Evening summary | Yes, about 17:00 | Yes, about 17:00 (its one-shot wake is the only scheduled task) |
+| Questions | In both summaries: the three most blocking, each with its context, then the offer of a longer series, no cap ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
+| Alerts | The sheet's Alerts tab, read by the integrator, in the common base of both summaries | The same |
+| Reports | Read for every subject in the common base of both summaries; each new one goes to Linear, then into `reports-handled.json` ("The Reports pass" below) | The same |
+| Summaries | Morning (after his first message) and evening (16:30) | The same; the morning adds the task list, and the evening's daily wake at 16:28 is the only scheduled task |
 | Studies | Those already decided | None without his request |
 
 **The proposal in pilote** is a short numbered list: one task per line with its Linear issue, a one-line reason and
@@ -79,20 +79,20 @@ forcément se bloquer complètement si besoin»; «le défaut que je voudrais é
   REE-244), so a stale label does not idle the machine. The evening summary gives the average number of agents at work
   and the time below the target with work ready; the trial is judged on these figures.
 
-**Questions after Pierre's first message** (mode auto; Pierre, 2026-11-29 06:05): the integrator sends the context and
-the three most blocking questions, each with its own context, then asks whether he has time for a longer series; on
-his yes, more follow, each still with its context. No answer means no reminder. There is no cap on the total: his
-remark was on the form («Tu peux pas me balancer une liste de 30 questions avec en une ligne […] micro contexte en
-une ligne, et attendre de moi que je prenne des décisions»).
+**Questions in the summaries** (Pierre, 2026-11-29 06:05; his remark on the form: «Tu peux pas me balancer une liste de
+30 questions avec en une ligne […] micro contexte en une ligne, et attendre de moi que je prenne des décisions»; the
+rule for both summaries is in "The morning and evening summaries" below): the integrator gives the three most
+blocking questions («le contexte et les 3 questions les plus bloquantes avec leur contexte»), each with its own
+context, then asks whether he has time for a longer series; on his yes, more follow, each
+still with its context. No answer means no reminder. There is no cap on the total.
 
 **Alerts** (both modes; Pierre, 2026-11-29 06:17: «j'ai pas envie de me retrouver encore avec des mails»): no alert
-goes to Pierre by e-mail. The integrator reads the sheet's Alerts tab and reports what it holds in the message after
-his first message and in the evening summary (REE-347).
+goes to Pierre by e-mail. The integrator reads the sheet's Alerts tab and reports what it holds in the common base of
+both summaries (REE-347).
 
 **The Reports pass** (both modes; Pierre, 2026-11-29 06:37: «ne me laisse pas dans la page admin de report et de
 feedback des trucs que tu as déjà traité […] traité étant oui, j'ai pris le retour et je l'ai enregistré quelque
-part»; 07:09, on the route: «Ok, du coup pour A»). The message after Pierre's first message and the evening summary
-each read the sheet's Reports tab for every subject (read-only, rule D2: the id and the time, never the name column
+part»; 07:09, on the route: «Ok, du coup pour A»). Both summaries each read the sheet's Reports tab for every subject (read-only, rule D2: the id and the time, never the name column
 unless a task needs it), and:
 
 1. Each new report goes to a Linear issue, a new one or an existing one (search first, "Questions and corrections").
@@ -109,7 +109,7 @@ unless a task needs it), and:
    procedure, drawn from that result.
 4. Stand-by and Dismiss stay Pierre's, in the admin: an agent never sets them. `curation.json` is not touched (rule A1
    unchanged).
-5. Both summaries say how many reports came in and where they went (a new issue, an existing issue, a PR, a file
+5. The common base of both summaries says how many reports came in and where they went (a new issue, an existing issue, a PR, a file
    already answering it, or still unread). Pierre, 06:37: «me signaler qu'il y a eu dans le bilan du matin et dans le
    bilan du soir».
 
@@ -117,14 +117,32 @@ This replaced the 06:43 choice of a limited exception to rule A1 (an agent writi
 `curation.json`, PR #1651, closed unmerged): the file above already did the job, and nothing had asked for its use
 since 2026-11-06 (REE-244's class of gap).
 
-**The evening summary** (both modes; Pierre, 2026-11-27 11:53: «ça me va dans les 2 modes») is one message at about
-17:00 Manila, before Rule 0's 17:30, in five lines (and the Reports line below): what merged today (by subject, not by PR); what is still running
-or queued and when it should end; what waits for Pierre (questions and actions, with their Linear links); problems
-(incidents, failures, the Alerts tab, the integrator's own mistakes, or "none"; in mode auto, the agents figures
-above); tonight (what mode auto will do in the quiet hours,
-or "nothing" in pilote). A sixth line is the Reports pass: how many came in, where they went (above). It asks nothing.
-It goes into the integrator's reply when Pierre is in the session around
-17:00; otherwise a one-shot `send_later` at 17:00 wakes the session to send it.
+**The morning and evening summaries** (both modes). Pierre asked at 08:50 on 2026-11-29: «c'est quoi la différence entre
+le bilan du matin et le bilan du soir? Et est-ce qu'il ne faudrait pas aussi homogénéiser […] quelles sont les
+spécificités de l'un et de l'autre? Quelles sont les choses qui peuvent être communes?». The integrator proposed that
+the evening summary ask nothing; he objected at 08:55: «essayer de répondre à un maximum de questions avant que la nuit
+commence, de manière à pouvoir, à ce que les agents aient des choses sur lesquelles travailler […] je ne suis pas
+convaincu qu'il faut que le bilan du soir n'ait pas de questions». To the revised proposal he answered at 08:56: «ok
+pour 16h30». (Earlier, 2026-11-27 11:53: «ça me va dans les 2 modes».) Both summaries share one form:
+
+1. **The common base, "Depuis le dernier bilan":** what merged, by subject, not by PR; problems (incidents, failures,
+   the sheet's Alerts tab, the integrator's own mistakes, or "none"); the new Reports and where they went ("The Reports
+   pass" above); what is running or queued and when it should end; what waits for Pierre, with its Linear links.
+2. **The three most blocking questions**, each with its full context ("Questions in the summaries" above), then the offer of
+   a longer series, with no cap.
+
+Each then adds its own part:
+
+- **The morning**, sent after Pierre's first message of the day, adds the task list to pick from in mode pilote ("The
+  proposal in pilote" above).
+- **The evening**, sent at 16:30 Manila so that Pierre has an hour before Rule 0's 17:30, adds "tonight": what the
+  agents will do in the quiet hours if he answers (in pilote, only what he has already picked). In mode auto it also
+  gives the agents figures above.
+
+The evening summary's wake is a daily scheduled task at 16:28 Manila, so the message is ready at 16:30. In mode pilote
+it is the only scheduled task. It goes into the integrator's reply when Pierre is in the session at that time. Rule 0
+holds: nothing is asked after 17:30, and a question he has not answered by then waits in Linear's Decisions for Pierre
+view until his first message after 04:00.
 
 **In both modes** the integrator handles live pilot incidents and real external deadlines, and answers Codex findings
 on PRs already open, without widening their scope. Rule 0 and "Always ask first" (AGENTS.md) apply unchanged.
