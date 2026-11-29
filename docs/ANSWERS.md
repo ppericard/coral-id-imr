@@ -2648,3 +2648,10 @@ The working-mode questions, put one box at a time with their context (boxes A to
   and sources with authors hidden, then a short pass (Opus, for example) on that point only; Pierre decides. A
   mechanical study gets Opus or a lighter model, no Astra. Replaces "beside the Opus 5.5 study, never instead of it"
   for these choices. Applied: docs/INTEGRATOR.md, the model table and the paragraphs on models, Fable and Astra.
+- **06:17 and 08:47, the Drive folder layout and who writes to it (REE-313).** 06:17, with the small points above:
+  «Il faut faire des réorganisations au besoin. Les dossiers, organiser ce drive correctement». The integrator decided
+  the layout from it (Studies, Reviews, Handovers, External drafts, Archive, the guide at the root) and the naming rule
+  `REE-<id> — <topic> — <kind or neutral alias> — YYYY-MM-DD`: easy to correct. 08:47, on the integrator finding that
+  subagents' Drive writes raise a permission prompt for him: «tu peux le faire, oui, à la place d'un sous-agent, et ça
+  rentre dans les exceptions», so the main session makes the Drive writes. Also found that day: Claude's connector moves
+  only files it created. Applied: docs/INTEGRATOR.md, Drive Reef_ID entry.

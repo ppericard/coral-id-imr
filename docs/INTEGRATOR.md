@@ -607,6 +607,19 @@ the first and last at every session start and after a compaction, reading them f
   2026-11-29 06:57: «oui, tu as mon accord explicite pour avoir tous les droits en écriture sur le drive dans le dossier
   RefID […] Je peux pas vous donner Google Drive pour travailler dedans si vous n'avez pas les droits dedans. C'est comme
   si je vous donnais accès que à Linear en lecture seule».
+  - **Folder layout** (REE-313; Pierre, 2026-11-29 06:17: «Il faut faire des réorganisations au besoin. Les dossiers,
+    organiser ce drive correctement»). The guide stays at the root; everything else sits in one of five folders:
+    **Studies** (substantial studies and cross-cutting explanations, each linked both ways with its Linear issue),
+    **Reviews** (independent and blind reviews, with the anonymous copies a cross check reads), **Handovers** (briefs and
+    ready-to-paste prompts that start an agent or a session), **External drafts** (text written for people outside the
+    project, before it is sent), **Archive** (what no longer applies, kept rather than trashed).
+  - **Names**: `REE-<id> — <topic> — <kind or neutral alias> — YYYY-MM-DD`, for example a kind such as "study" or an
+    alias such as "study A". A blind-review title never names a model or an author.
+  - **Two facts found on 2026-11-29.** Claude's Drive connector can move only files it created: files written by
+    ChatGPT, Codex or Astra stay where they are unless Pierre moves them (list them for him, with their links). A
+    subagent's Drive write raises a permission prompt for Pierre even where the connector allows it, so the integrator's
+    main session makes the Drive writes (Pierre, 08:47: «tu peux le faire, oui, à la place d'un sous-agent, et ça rentre
+    dans les exceptions»), an exception to delegating everything ("Habits").
 
 **Where each kind of information lives** (Pierre, 2026-11-22 06:20: other humans or AI agents such as ChatGPT or Codex
 Desktop must be able to pick up the work; they read GitHub, Drive and Linear, never Claude's chat):
