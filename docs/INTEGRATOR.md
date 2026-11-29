@@ -239,8 +239,9 @@ on 2026-11-20 05:39 («OK pour cette stratégie»):
 | Task | Model | Effort | Rests on |
 | --- | --- | --- | --- |
 | Photo judging (fish candidate pass; slugs and corals until measured) | Opus 5.5 | high | Measured (#1211): nothing lighter validated; gold set 2 tests Sonnet 5.5 high and Opus 5.5 medium; Haiku 5.5 out; 5% drift sample per batch |
-| Learning engine, design, architecture, security, independent reviews | Opus 5.5 (Fable 5.2 where Opus at higher effort measurably falls short) | high | Anthropic + judgement: verification and edge cases; costly to undo |
-| A second view on a complex reflection or a choice costly to undo (a data format, the architecture, security, a migration, a large refactor) | Fable 5.2, beside the Opus 5.5 study, never instead of it | high | Pierre, 2026-11-26; first measure: #1611 (Opus) and #1612 (Fable) on the rights model, same conclusion, Fable a little more precise |
+| Learning engine, design, architecture, security, independent reviews (a structural or design choice) | Fable 5.2 on the Claude side, with Astra in parallel (see below); Opus 5.5 only for a short pass on a disagreement | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; Anthropic + judgement: verification and edge cases; costly to undo |
+| A structural or design choice: the learning engine, product direction with outside studies, a choice costly to undo case by case (a data format, the architecture, security, a migration, a large refactor) | Fable 5.2, and Astra in parallel, blind to each other; replaces the 2026-11-26 "Fable 5.2, beside the Opus 5.5 study, never instead of it" | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; history: 2026-11-26, first measure #1611 (Opus) and #1612 (Fable) on the rights model, same conclusion, Fable a little more precise |
+| A mechanical study (information gathering, an inventory, no large question) | Opus 5.5 or a lighter model, no Astra | medium | Pierre, 2026-11-29 06:49: «Opus peut très bien fonctionner pour des études très mécaniques» |
 | Rule wording | Opus 5.5 | high | Judgement: Pierre's scope kept; his OK is the check |
 | Sourcing research with verbatim quotes | Opus 5.5 | medium (high for a batch where a quote is not found word for word in its source) | Anthropic: research, fewer wrong citations; quote check by script |
 | Studies | Opus 5.5 | medium (high when it decides the engine, a data format or the architecture) | Anthropic: research figures |
@@ -250,15 +251,30 @@ on 2026-11-20 05:39 («OK pour cette stratégie»):
 | Bringing PRs up to date, docs | Sonnet 5.5 (Opus 5.5 medium for a conflict in the engine, `core.js`, `Code.gs`) | medium | Judgement: well specified, checked by tests and Codex |
 | Mechanical data conversion | A script where a rule can be written; else Haiku 5.5 after the sample test | medium | Anthropic: Haiku for checkable outputs, skips checks at `low` |
 
-**Fable 5.2, the second view** (Pierre, 2026-11-26): launched with the Opus study from the start when the difficulty is
-known, or afterwards when an Opus result deserves a second look. The two do not read each other's work; the integrator
-compares them and shows Pierre where they agree and differ. It costs about twice Opus a token, so it is kept for the
-row above, and each launch says why in its description. Its brief states the goal, the context to read, the hard
+**Which models carry a study** (Pierre, 2026-11-29). At 06:49 he put the tiers: «Astra et Fable sont du même niveau.
+Opus est d'un niveau un peu plus en dessous», and asked whether a study not worth Fable is worth Astra. At 06:53 he
+objected to the rule of 2026-11-26 (an Opus study, with Fable and Astra beside it): «on met plus de poids sur des agents
+d'Anthropic que sur des agents d'OpenAI, mais en même temps avoir que deux études, ça veut dire n'avoir que deux points
+de vue et c'est compliqué de départager». After the integrator's arguments, at 09:01: «OK pour B du coup». So:
+
+- **A structural or design choice** (the learning engine, product direction with outside studies, a costly-to-undo
+  choice case by case): Fable on the Claude side and Astra in parallel, blind to each other. Where they disagree on a
+  point that matters, the integrator first checks their claims against the code and the sources, with the authors
+  hidden. If the point is still open, a short pass (Opus, for example) covers only that disagreement. Pierre decides.
+- **A mechanical study** (information gathering, an inventory, no large question): Opus or a lighter model, no Astra.
+
+This replaces the 2026-11-26 wording "beside the Opus 5.5 study, never instead of it" for these choices.
+
+**Fable 5.2, the second view** (Pierre, 2026-11-26; its role changed on 2026-11-29, above): on a structural or design
+choice, launched from the start with Astra, or afterwards when a result deserves a second look. Fable and Astra do not
+read each other's work; the integrator compares them and shows Pierre where they agree and differ. It costs about twice
+Opus a token (the cost note, kept as history), so it is kept for those choices, and each launch says why in its
+description. Its brief states the goal, the context to read, the hard
 constraints and the expected output, never the steps or the outline: it chooses how to search (Anthropic: prompts
 written for earlier models are often too prescriptive for it). Effort `high`; `xhigh` only where a gain is measured.
 
-**Astra, a view from another model family** (Pierre, 2026-11-26): for the same choices, more sparingly, since Pierre
-launches it himself from ChatGPT or Codex. Its scope (Pierre, 2026-11-29 06:17): choices on the learning engine or
+**Astra, a view from another model family** (Pierre, 2026-11-26): for the same choices as Fable, in parallel with it and
+blind to it, since Pierre launches it himself from ChatGPT or Codex. Its scope (Pierre, 2026-11-29 06:17): choices on the learning engine or
 product direction that have external studies, and costly-to-undo choices case by case («ça dépend»). The integrator
 proposes one when it sees a structural or design choice, or problems piling up, and Pierre decides: «peut-être que tu
 peux essayer toi d'identifier les sujets qui mériteraient […] et donc me proposer, est-ce que je lance une étude

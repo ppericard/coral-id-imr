@@ -2636,3 +2636,15 @@ The working-mode questions, put one box at a time with their context (boxes A to
   list in pilote, the evening (16:30, daily wake at 16:28) adds "tonight" and, in auto, the agents figures. Also at
   08:55: «OK pour fermer la pull request pour les commandes, comme ta proposition» (#1653 closed, REE-276 canceled).
   Applied: docs/INTEGRATOR.md "Work modes", AGENTS.md "Working mode".
+- **06:49-09:01, which models carry a study (REE-312).** 06:49, a question with an observation in it, not a decision:
+  «si tu penses qu'une étude ne mérite pas d'être lancée avec Fable, mais que tu la lancerais avec Opus, dans ce
+  cas-là, est-ce qu'elle mérite d'être lancée avec Astra? Puisque pour moi, Astra et Fable sont du même niveau. Opus
+  est d'un niveau un peu plus en dessous»; he adds that Opus can serve very mechanical studies. 06:53, an objection to
+  the rule of 2026-11-26 (an Opus study with Fable and Astra beside it), not an answer: «on met plus de poids sur des
+  agents d'Anthropic que sur des agents d'OpenAI, mais en même temps avoir que deux études, ça veut dire n'avoir que
+  deux points de vue et c'est compliqué de départager». 09:01, an answer, to the integrator's option B after its
+  arguments and counter-arguments of 08:59: «OK pour B du coup». Decided: a structural or design choice gets Fable and
+  Astra in parallel, blind to each other; on a disagreement that matters, the integrator checks claims against the code
+  and sources with authors hidden, then a short pass (Opus, for example) on that point only; Pierre decides. A
+  mechanical study gets Opus or a lighter model, no Astra. Replaces "beside the Opus 5.5 study, never instead of it"
+  for these choices. Applied: docs/INTEGRATOR.md, the model table and the paragraphs on models, Fable and Astra.
