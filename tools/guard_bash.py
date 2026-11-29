@@ -18,9 +18,10 @@ It also refuses a command line with a `git push` unless the whole line is one of
 codex/*, train/* or ccr-* branch (REE-346, REE-345; the integrator, 2026-11-27): see "A push" below. A seat belt: main and
 release are protected server-side.
 
-Two narrow tool rules follow (REE-276, decided as REE-297 C1; Pierre, 2026-11-29): a curl, wget, httpie or xh command with a
-URL whose host is api.inaturalist.org (rule C7: go through tools/inat.py), and a `git worktree add` whose destination is not
-under the main checkout's .claude/worktrees (rule W22). Each refusal says what to do instead and is logged to
+Two tool rules follow (REE-276, decided as REE-297 C1; Pierre, 2026-11-29), deliberately coarse (see "Two tool rules"
+below): a command line that has api.inaturalist.org as a URL host unless it runs a tools/*.py script (rule C7: go through
+tools/inat.py), and a `git worktree add` whose destination is not a literal path under the main checkout's
+.claude/worktrees (rule W22). Each refusal says what to do instead and is logged to
 <git common dir>/claude-guard-refusals.jsonl (GUARD_LOG: another file), so a false refusal can be counted: `--report [DAY]`.
 
   python3 tools/guard_bash.py --check 'python3 -c "print(1)"'   # prints the reason, exit 1; allowed: nothing, exit 0
@@ -29,6 +30,7 @@ under the main checkout's .claude/worktrees (rule W22). Each refusal says what t
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -216,10 +218,8 @@ class Unreadable(Exception):
     """A configuration this guard cannot read: the push is refused."""
 
 
-def shell_commands(s, marks=False):
-    """The simple commands of a shell line as lists of Words: split on ; & | newline and brackets outside quotes.
-    marks=True: a `(` or `)` outside quotes is also kept, as the string '(' or ')' between the commands (a subshell's
-    scope: a `cd` inside it ends with it)."""
+def shell_commands(s):
+    """The simple commands of a shell line as lists of Words: split on ; & | newline and brackets outside quotes."""
     cmds, words, buf = [], [], None  # buf: [text pieces, dynamic, quoted] of the word being read
     i, n = 0, len(s)
 
@@ -243,8 +243,6 @@ def shell_commands(s, marks=False):
             i += 1
         elif c in ';&|\n()':
             endcmd()
-            if marks and c in '()':
-                cmds.append(c)
             i += 1
         elif c == '#' and buf is None:
             j = s.find('\n', i)
@@ -387,11 +385,13 @@ CWD = None  # the directory the hooked command runs in (the event's `cwd`); None
 
 # --- Two tool rules with a log (REE-276, decided as REE-297 C1; Pierre, 2026-11-29 06:27 Manila: «C1 à C4, ça me va») -------
 # The lapses of 2026-11-24: a curl to iNaturalist outside tools/inat.py (rule C7) and a worktree outside .claude/worktrees
-# (rule W22), both in an agent's brief and still missed. Two narrow checks, nothing wider: a command that merely names the
-# host or the words (a grep, a commit message, an echo) is data and passes; so does anything the guard cannot read (an
-# operand the shell expands, a repository it cannot query, a named script: it is reviewed where it calls the client). An
-# error in either check lets the command through. Each refusal says what to do instead and is logged, so a refusal that
-# stopped legitimate work can be counted (`--report`): <git common dir>/claude-guard-refusals.jsonl, GUARD_LOG for tests.
+# (rule W22), both in an agent's brief and still missed. Both rules are deliberately COARSE: they read the command line as
+# text and refuse whenever it is not plainly the allowed form, with no reading of wrappers, options, quoting, `cd` or
+# symlinks (the integrator, 2026-11-29: three rounds of the Codex review of #1653 each found another shell form a finer
+# reading missed, rule W27). The guard catches a slip, it is not a security boundary; a refusal that stopped legitimate
+# work is logged, so it can be counted (`--report`) and the rule loosened. Text that merely names the host or the words
+# may now be refused too. An error in either check lets the command through. Each refusal says what to do instead and is
+# logged: <git common dir>/claude-guard-refusals.jsonl, GUARD_LOG for tests.
 class Refusal(str):
     """A refusal of one of these two rules: the text, and which rule (logged)."""
     rule = None
@@ -403,112 +403,46 @@ def refusal(text, rule):
     return r
 
 
-KEYWORDS = {'do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{'}  # a simple command follows these
-WRAPPERS = {'env', 'sudo', 'command', 'exec', 'time', 'nohup', 'nice', 'builtin', 'timeout'}
-ASSIGNMENT = re.compile(r'[A-Za-z_]\w*=')
-
-
-def command_words(cmd):
-    """The words of a simple command from its program on: leading keywords, VAR=value assignments and wrappers (`env -i`,
-    `timeout 20`, `sudo`) skipped. Empty when the program is not literal."""
-    i, n = 0, len(cmd)
-    while i < n:
-        w = cmd[i]
-        t = w.text
-        if w.dynamic and not ASSIGNMENT.match(t):
-            return []
-        if t in KEYWORDS or ASSIGNMENT.match(t):  # FOO="1" has its quotes removed already: still an assignment
-            i += 1
-        elif t.rsplit('/', 1)[-1] in WRAPPERS:
-            i += 1
-            while i < n and (cmd[i].text.startswith('-') or ASSIGNMENT.match(cmd[i].text) or re.fullmatch(r'\d+[smhd]?', cmd[i].text)):
-                i += 1
-        else:
-            return cmd[i:]
-    return []
-
-
-INAT_HOST = 'api.inaturalist.org'
-HTTP_CLIENTS = {'curl', 'wget', 'http', 'https', 'xh'}
-URL_HOST = re.compile(r'(?:[A-Za-z][A-Za-z0-9+.-]*://)?(?:[^/@?#\s]*@)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)\.?(?::\d+)?(?:[/?#]|$)')
-INAT_WAY_OUT = (
-    "Refused by the project's Bash guard (tools/guard_bash.py; REE-276, REE-297 C1; rule C7): a direct request to "
-    'api.inaturalist.org. Every iNaturalist API read goes through tools/inat.py, which paces (about one request a second), '
-    'batches, retries and sends the project User-Agent. Use an existing tool (python3 tools/fetch_local.py --plan, '
-    'tools/fetch_fish.py, tools/presence.py), or write a short script to your scratchpad with Write that puts the '
-    "checkout's tools directory on sys.path, does `import inat` and calls `inat.get(url)` for each request (one process "
-    'for a whole batch: inat.leaf_counts and inat.observer_counts batch the counts), and run it by name '
-    '(python3 path/to/script.py). Do not work around this refusal with another shell form, wrapper or tool: if none of '
-    'these fits, say so in your report.'
+# api.inaturalist.org as the host of a URL (`://` before it, an optional userinfo, a port or path after it), in any
+# position, an option's value or not; or a scheme-less `api.inaturalist.org/...` word. Not a longer host or a userinfo.
+INAT_URL = re.compile(
+    r'(?i)://(?:[^/\s\'"@?#]*@)?api\.inaturalist\.org\.?(?=[:/?#\s\'"`)\\;&|<>]|$)|(?<![\w.@/-])api\.inaturalist\.org\.?/'
 )
-
-
-# The options of curl and wget that take their value in the next word: POST data, a header, a referrer, a proxy, an output
-# file are data, not the request (`--url` is not here: its value is the request). A short cluster ending in one of these
-# letters (`-sd`) takes the next word too.
-VALUE_OPTS = {
-    'curl': {
-        'short': 'AbcCdDeEFHKmoPQrtTuUwxXyYz',
-        'long': {'--data', '--data-raw', '--data-binary', '--data-ascii', '--data-urlencode', '--header', '--referer',
-                 '--user-agent', '--cookie', '--cookie-jar', '--output', '--user', '--request', '--form', '--form-string',
-                 '--upload-file', '--write-out', '--proxy', '--config', '--range', '--json', '--resolve', '--connect-to',
-                 '--max-time', '--retry', '--cacert', '--cert', '--key', '--dump-header', '--oauth2-bearer', '--proxy-user',
-                 '--time-cond', '--url-query', '--variable'},
-    },
-    'wget': {
-        'short': 'oaeiUOPtTwQBIXDARl',
-        'long': {'--header', '--post-data', '--post-file', '--body-data', '--body-file', '--referer', '--user-agent',
-                 '--output-document', '--output-file', '--append-output', '--directory-prefix', '--method', '--http-user',
-                 '--http-password', '--load-cookies', '--save-cookies', '--execute', '--input-file', '--tries', '--timeout',
-                 '--wait', '--bind-address', '--limit-rate', '--quota'},
-    },
-}
-
-
-def request_operands(program, args):
-    """The words of an HTTP client's arguments that can be the request: an option's value (the word after `-d`, `--data`,
-    `-e`, `-o`, `-sd`...) is left out."""
-    opts = VALUE_OPTS.get(program)
-    out, skip = [], False
-    for w in args:
-        t = w.text
-        if skip:
-            skip = False
-        elif opts and t.startswith('--') and t in opts['long']:
-            skip = True
-        elif opts and re.fullmatch(r'-[A-Za-z]+', t) and t[-1] in opts['short']:
-            skip = True
-        else:
-            out.append(w)
-    return out
+# A line that runs a project tool by name (`python3 tools/fetch_local.py ...`): the tool goes through tools/inat.py.
+RUNS_TOOL = re.compile(r'\bpython[\d.]*\s+(?:-[\w-]+\s+)*(?:\S*/)?tools/[\w./-]+\.py(?=\s|$)')
+INAT_WAY_OUT = (
+    "Refused by the project's Bash guard (tools/guard_bash.py; REE-276, REE-297 C1; rule C7): this command line has "
+    'api.inaturalist.org as a URL host and does not run a tools/*.py script. The check is coarse on purpose (any word, '
+    "option value or text); a refusal is logged. Every iNaturalist API read goes through tools/inat.py, which paces (about "
+    'one request a second), batches, retries and sends the project User-Agent. Use an existing tool (python3 '
+    'tools/fetch_local.py --plan, tools/fetch_fish.py, tools/presence.py), or write a short script to your scratchpad with '
+    "Write that puts the checkout's tools directory on sys.path, does `import inat` and calls `inat.get(url)` for each "
+    'request (one process for a whole batch: inat.leaf_counts and inat.observer_counts batch the counts), and run it by '
+    'name (python3 path/to/script.py), the URL inside the script and not in the command line. Do not work around this '
+    'refusal with another shell form, wrapper or tool: if none of these fits, say so in your report.'
+)
 
 
 def inat_reason(command):
-    """The refusal for a curl, wget, httpie or xh command with a URL operand whose host is api.inaturalist.org, or None.
-    The host is parsed, not searched for: the name in a query, a userinfo, a longer host, a quoted text or an option's value
-    (POST data, a referrer) is not it."""
-    for cmd in shell_commands(command):
-        words = command_words(cmd)
-        program = words[0].text.rsplit('/', 1)[-1] if words else None
-        if program not in HTTP_CLIENTS:
-            continue
-        for w in request_operands(program, words[1:]):
-            t = w.text[len('--url='):] if w.text.startswith('--url=') else w.text
-            m = URL_HOST.match(t)
-            if m and m.group(1).lower() == INAT_HOST:
-                return refusal(INAT_WAY_OUT, 'inat')
+    """The refusal for a command line with api.inaturalist.org as a URL host that runs no tools/*.py script, or None."""
+    if INAT_URL.search(command) and not RUNS_TOOL.search(command):
+        return refusal(INAT_WAY_OUT, 'inat')
     return None
 
 
+WORKTREE_ADD = re.compile(r'\bworktree\s+add\b')
+GIT_WORD = re.compile(r'(?<![\w.-])(?:\S*/)?git(?![\w.-])')
+CD_WORD = re.compile(r'(?<![\w./-])(?:cd|pushd|popd)(?![\w./-])')
+GIT_ENV = re.compile(r'\bGIT_(?:DIR|WORK_TREE|COMMON_DIR)\s*=')
+NOT_LITERAL = '$`*?[{~\\'
 WORKTREE_WAY_OUT = (
-    "Refused by the project's Bash guard (tools/guard_bash.py; REE-276, REE-297 C1; rule W22): this `git worktree add` "
-    "puts the worktree at %s, which is not under the main checkout's .claude/worktrees (%s). Create it there: "
-    '`git worktree add -b claude/<name> %s/<name> origin/main` (a fresh branch from origin/main, one worktree each, rule '
-    'W22). Do not work around this refusal with another shell form, wrapper or tool: if you have a reason for another '
-    'place, say so in your report.'
+    "Refused by the project's Bash guard (tools/guard_bash.py; REE-276, REE-297 C1; rule W22): this `git worktree add` %s. "
+    "The check is coarse on purpose, and a refusal is logged: the destination must be a literal absolute path under %s, or "
+    '`.claude/worktrees/<name>` run from the main checkout\'s root (%s), with no `cd`, `-C`, variable, glob or other option '
+    'before `worktree`. Use: `git worktree add -b claude/<name> %s/<name> origin/main` (a fresh branch from origin/main, one '
+    'worktree each, rule W22). Do not work around this refusal with another shell form, wrapper or tool: if you have a '
+    'reason for another place, say so in your report.'
 )
-GIT_VALUE_OPTS = {'-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env'}
-ADD_VALUE_OPTS = {'-b', '-B', '--reason'}  # `git worktree add` options with a value in the next word
 
 
 def primary_checkout(directory):
@@ -524,83 +458,86 @@ def primary_checkout(directory):
         return None
 
 
-def under(base, path):
-    """True when `path` is strictly inside `base` (both real paths)."""
-    return path != base and os.path.commonpath([base, path]) == base
-
-
-def worktree_add(cmd):
-    """(git -C directories, the destination operand) of a literal `git worktree add`, else None. A word the shell expands,
-    a `--git-dir` or `--work-tree`, or no destination: None (not read)."""
-    words = command_words(cmd)
-    if not words or words[0].text.rsplit('/', 1)[-1] != 'git':
-        return None
-    dirs, i, n = [], 1, len(words)
-    while i < n and words[i].text.startswith('-'):
-        t = words[i].text
-        if t in ('--git-dir', '--work-tree') or t.startswith(('--git-dir=', '--work-tree=')):
-            return None
-        if t == '-C':
-            if i + 1 >= n or words[i + 1].dynamic:
-                return None
-            dirs.append(words[i + 1].text)
-        i += 2 if t in GIT_VALUE_OPTS else 1
-    if [w.text for w in words[i:i + 2]] != ['worktree', 'add'] or any(w.dynamic for w in words[i:i + 2]):
-        return None
-    i += 2
-    dest = None
-    while i < n:
-        w = words[i]
-        t = w.text
+def worktree_destination(tokens):
+    """The first positional word of `git worktree add`'s arguments (options skipped, `-b` and `-B` and `--reason` with their
+    value, a short cluster read left to right, redirections ignored); None when there is none."""
+    i = 0
+    while i < len(tokens):
+        t = tokens[i]
         if t == '--':
-            dest = words[i + 1] if i + 1 < n else None
-            break
-        if t.startswith('-') and len(t) > 1:
-            i += 2 if t in ADD_VALUE_OPTS else 1
-            continue
-        dest = w
-        break
-    if dest is None or dest.dynamic:
-        return None
-    return dirs, dest.text
+            return tokens[i + 1] if i + 1 < len(tokens) else None
+        if t.startswith('--'):
+            i += 2 if t == '--reason' else 1
+        elif t.startswith('-') and len(t) > 1:
+            k = next((j for j in range(1, len(t)) if t[j] in 'bB'), None)
+            i += 2 if k == len(t) - 1 else 1  # `-b name`, `-fb name`; `-bname` carries its value
+        elif re.match(r'\d*[<>]', t):
+            i += 1
+        else:
+            return t
+    return None
+
+
+def worktree_problem(command, m, root, cwd):
+    """Why the `worktree add` found at match m is not the allowed form, or None. The destination must be a literal absolute
+    path under <root>/.claude/worktrees, or `.claude/worktrees/<name>` with the event's directory the checkout's root."""
+    if CD_WORD.search(command):
+        return 'comes in a line with a `cd` (or pushd, popd)'
+    if GIT_ENV.search(command):
+        return 'comes with GIT_DIR, GIT_WORK_TREE or GIT_COMMON_DIR set'
+    start = max(command.rfind(c, 0, m.start()) for c in ';&|\n') + 1
+    before = shlex.split(command[start:m.start()])
+    git = [k for k, t in enumerate(before) if t.rsplit('/', 1)[-1] == 'git']
+    if not git:
+        return None  # `worktree add` in a command that is no git command
+    mid = before[git[-1] + 1:]
+    k = 0
+    while k < len(mid):  # only `-c name=value` and --no-pager may stand between git and worktree
+        if mid[k] == '-c' and k + 1 < len(mid):
+            k += 2
+        elif mid[k] == '--no-pager':
+            k += 1
+        else:
+            return 'has an option before `worktree` (%s)' % mid[k]
+    rest = command[m.end():]
+    cut = min([i for i in (rest.find(c) for c in ';&|\n') if i >= 0] or [len(rest)])
+    dest = worktree_destination(shlex.split(rest[:cut]))
+    if dest is None:
+        return None  # no destination: git refuses it itself
+    if any(c in dest for c in NOT_LITERAL):
+        return 'has a destination the guard cannot read as a literal path (%s)' % dest
+    parts = dest.split('/')
+    base = os.path.join(root, '.claude', 'worktrees')
+    if '..' in parts:
+        return 'has a destination with `..` (%s)' % dest
+    if dest.startswith('/'):
+        if os.path.normpath(dest).startswith(base + os.sep):
+            return None
+        return 'puts the worktree at %s, outside %s' % (dest, base)
+    if dest.startswith('.claude/worktrees/') and dest != '.claude/worktrees/':
+        if os.path.realpath(cwd) == root:
+            return None
+        return 'has a relative destination (%s) but the command does not run in the main checkout\'s root' % dest
+    return 'has the destination %s, not a path under %s' % (dest, base)
 
 
 def worktree_reason(command, cwd):
-    """The refusal for a `git worktree add` whose destination is not strictly under <main checkout>/.claude/worktrees,
-    or None. The checkout is the one the command's own directory (cwd, a literal `cd`, `git -C`) belongs to, and only the
-    session's own project is read: CLAUDE_PROJECT_DIR, else the event's directory; another repository is left alone."""
-    cur = cwd
-    anchor = None
-    scopes = []  # the directory to return to at each `)`: a subshell's cd ends with it
-    for cmd in shell_commands(command, marks=True):
-        if cmd == '(':
-            scopes.append(cur)
-            continue
-        if cmd == ')':
-            cur = scopes.pop() if scopes else cur
-            continue
-        words = command_words(cmd)
-        if words and words[0].text == 'cd':
-            arg = next((w for w in words[1:] if not w.text.startswith('-') or w.text == '-'), None)
-            cur = None if (cur is None or arg is None or arg.dynamic or arg.text == '-') else os.path.join(cur, os.path.expanduser(arg.text))
-            continue
-        found = worktree_add(cmd)
-        if not found or cur is None:
-            continue
-        dirs, dest = found
-        where = cur
-        for d in dirs:
-            where = os.path.join(where, os.path.expanduser(d))
-        target = primary_checkout(where)
-        if anchor is None:
-            anchor = primary_checkout(os.environ.get('CLAUDE_PROJECT_DIR') or cwd) or ''
-        if not target or target != anchor:
-            continue
-        place = os.path.realpath(os.path.join(where, os.path.expanduser(dest)))
-        base = os.path.realpath(os.path.join(target, '.claude', 'worktrees'))
-        if under(target, base) and under(base, place):
-            continue
-        return refusal(WORKTREE_WAY_OUT % (place, base, base), 'worktree')
+    """The refusal for a line with a `git worktree add` whose destination is not the allowed form, or None. The main
+    checkout is the one of CLAUDE_PROJECT_DIR (else the event's directory); one git cannot give leaves the command alone."""
+    hits = [m for m in WORKTREE_ADD.finditer(command) if GIT_WORD.search(command[:m.start()])]
+    if not hits:
+        return None
+    root = primary_checkout(os.environ.get('CLAUDE_PROJECT_DIR') or cwd)
+    if not root:
+        return None
+    base = os.path.join(root, '.claude', 'worktrees')
+    for m in hits:
+        try:
+            problem = worktree_problem(command, m, root, cwd)
+        except ValueError:  # a quote the guard cannot read
+            problem = 'is in a line the guard cannot read'
+        if problem:
+            return refusal(WORKTREE_WAY_OUT % (problem, base, root, base), 'worktree')
     return None
 
 

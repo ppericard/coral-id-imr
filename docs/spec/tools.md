@@ -126,15 +126,24 @@ written with `tools/datajson.py`.
   `remote.origin.push`, `remote.origin.mirror` or local `push.default` (a configuration it cannot read refuses; REE-346,
   REE-345). The merge train needs no exception: `tools/train.py` pushes from its own process, not through Bash. The guard
   is a seat belt: the protection of `main` and `release` is server-side (REE-72's release ruleset, REE-345's deny rules,
-  Pierre's). Two narrow tool rules with a refusal log (REE-276, decided as REE-297 C1, Pierre, 2026-11-29): a `curl`,
-  `wget`, `http`, `https` or `xh` command (after `env`, `timeout`, `sudo`, assignments, `cd … &&`) with a URL operand whose
-  parsed host is `api.inaturalist.org` is refused toward `tools/inat.py` (rule C7; other iNaturalist hosts, a name in text or
-  a query, a URL that is an option's value such as POST data or a referrer, and a script that calls the client pass); a literal `git worktree add` whose destination, resolved from the
-  event's directory, a literal `cd` and `git -C`, with symlinks and `..` followed, is not strictly under the main
-  checkout's `.claude/worktrees` is refused toward `git worktree add -b claude/<name> <main>/.claude/worktrees/<name>
-  origin/main` (rule W22; it covers the integrator and every subagent alike; only the session's own project is read,
-  `CLAUDE_PROJECT_DIR`, and an operand the shell expands, another repository or a git failure lets the command through).
-  Each refusal is one line in `<git common dir>/claude-guard-refusals.jsonl` (`GUARD_LOG` names another file; time,
+  Pierre's). Two tool rules with a refusal log (REE-276, decided as REE-297 C1, Pierre, 2026-11-29). **Design: both are
+  deliberately coarse.** They read the command line as text and refuse whatever is not plainly the allowed form, with no
+  reading of wrappers, options, quoting, `cd` or symlinks: three rounds of the Codex review of #1653 each found another
+  shell form that a finer reading missed (attached short-option values, wrapper option values, a logical `cd ..` through a
+  symlink; rule W27), so the integrator made them simpler and stricter on 2026-11-29. They catch a slip and are not a
+  security boundary; a refusal of a harmless line (text that only names the host or the words) is accepted, because it is
+  logged and rare, and `--report` counts it so a rule can be loosened. **C7:** a line with `api.inaturalist.org` as a URL
+  host (`scheme://api.inaturalist.org…`, or a scheme-less word `api.inaturalist.org/…`, in any position, an option's value
+  or not) is refused toward `tools/inat.py`, unless it runs a script by name (`python3 tools/….py`; a script written
+  elsewhere has no URL on its line). Another host, a longer host, a userinfo, the name in a query or a path, and the other
+  iNaturalist hosts (`www`, `docs`, photos) pass. **W22:** a `git worktree add` is refused unless its destination, the first
+  positional word read with `-b`, `-B`, `--reason` and short clusters, is a literal absolute path under the main checkout's
+  `.claude/worktrees` or `.claude/worktrees/<name>` run from the main checkout's root as the event's directory, with no
+  `..`, variable, glob or `~`, no `cd`, `pushd` or `popd` anywhere in the line, no option before `worktree` but `-c k=v` and
+  `--no-pager` (so no `-C`), and no `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR`. The refusal gives the absolute base and
+  `git worktree add -b claude/<name> <main>/.claude/worktrees/<name> origin/main`. The main checkout is that of
+  `CLAUDE_PROJECT_DIR` (else the event's directory); where git cannot give one, the command passes. Symlinks are not
+  followed. The rule covers the integrator and every subagent alike. Each refusal is one line in `<git common dir>/claude-guard-refusals.jsonl` (`GUARD_LOG` names another file; time,
   rule, session, agent, directory, the command cut at 200 characters), counted by `python3 tools/guard_bash.py --report
   [DAY]` so a false refusal can be counted from the agents' reports. `--check 'CMD'` by hand; `tests/guard_bash.test.js`.
 - **`agent_guard.py`**: the same on Agent: refuses a launch without `model` or `effort` (a fork passes), naming the
