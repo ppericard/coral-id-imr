@@ -778,6 +778,12 @@ test('Your feedback helped (Q66): the reports sent, those the admin marked done 
     'rep:b2': 1
   });
   assert.deepStrictEqual(handledSeen(null, null), {});
+  // An entry counts by its id alone: its evidence may be a Linear issue or a repository file, with no PR number
+  // (admin.js repHandled reads it the same way: Pierre, 2026-11-29).
+  assert.deepStrictEqual(
+    handledSeen(null, {c3: {issue: 'REE-355', at: '2026-11-29'}, d4: {ref: 'docs/spec/fish.md', at: '2026-11-29'}, e5: {pr: 'x'}}),
+    {'rep:c3': 1, 'rep:d4': 1, 'rep:e5': 1}
+  );
   assert.deepStrictEqual(helpedDue({_rep: ['b2']}, handledSeen({}, {b2: {pr: 577}}), T), ['b2']);
   // Anti-spam: within 7 days of the last thanks, nothing; then everything handled since, in one.
   const more = {...seen, 'rep:a1': 1, 'rep:3': 1};
