@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 238 (2026-11-27). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 239 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -41,10 +41,10 @@ const LABELS = {ok: 'Learned', mid: 'Learning', weak: 'Review', new: ''};
 //   Answered keeps that photo's unit. Logged only.
 // - Content version: the content the answer's subject was built from (core.js contentVersion), 'c' and up to 15
 //   lower-case letters and digits (docs/ROADMAP.md "Content versions and duplicate-safe answers"). Logged only.
-// - Context (from vNEXT): what produced the answer, as JSON: the app's part (cx: b its build, r its subject's rules
+// - Context (from v239): what produced the answer, as JSON: the app's part (cx: b its build, r its subject's rules
 //   version, f the record format; core.js ctxRec keeps each that checks) and this script's VERSION (v), written for every
 //   answer it logs, an old app's included (context_). Rows logged before the column existed stay blank. Logged only.
-// - Offered (from vNEXT): every stimulus the question showed with its role (of: core.js offerOf), as JSON, blank when
+// - Offered (from v239): every stimulus the question showed with its role (of: core.js offerOf), as JSON, blank when
 //   any item fails its check (core.js offerRec: 12 items, a unit or a photo 80 characters, the cell 2,000). Logged only.
 // The answer-level fields name no one, so they travel with their row (merge, delete, archive).
 // Id, the answer's attempt id (core.js answerId): an id the tab already has, or one met earlier in the same send, is
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 238;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 239;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -11284,8 +11284,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // Offered (Code.gs: Answers Offered, the entry's of: offerOf; REE-311 point 8 and REE-26 point 11(b), Pierre,
   // 2026-11-27). Sent with them only once the script's replies say v >= the gate; below, the copy sent leaves them out
   // (the queue keeps them), as for pa and cv (rule D4).
-  const CX_SHEET = 238;
-  const OF_SHEET = 238;
+  const CX_SHEET = 239;
+  const OF_SHEET = 239;
   // The fields a version gate trims from the copy sent (docs/spec/answer.md "How each sheet version trims an answer").
   const LOG_GATES = [
     ['pa', PA_SHEET],

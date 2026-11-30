@@ -277,8 +277,8 @@
   // Offered (Code.gs: Answers Offered, the entry's of: offerOf; REE-311 point 8 and REE-26 point 11(b), Pierre,
   // 2026-11-27). Sent with them only once the script's replies say v >= the gate; below, the copy sent leaves them out
   // (the queue keeps them), as for pa and cv (rule D4).
-  const CX_SHEET = 238;
-  const OF_SHEET = 238;
+  const CX_SHEET = 239;
+  const OF_SHEET = 239;
   // The fields a version gate trims from the copy sent (docs/spec/answer.md "How each sheet version trims an answer").
   const LOG_GATES = [
     ['pa', PA_SHEET],

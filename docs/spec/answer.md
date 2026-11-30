@@ -116,7 +116,7 @@ The record format `f` of the Context names the entry's keys and what each means 
 with its line here, whenever a key is added or removed or changes meaning, so a reader can tell a blank that means "not
 recorded then" from one that means "none".
 
-- **1** (2026-11-27, script vNEXT): the keys of the table above, `cx` and `of` the newest. The first format stamped: the
+- **1** (2026-11-27, script v239): the keys of the table above, `cx` and `of` the newest. The first format stamped: the
   rows before it carry none, their era read from the fields present.
 
 ## The id and its deduplication
@@ -169,7 +169,7 @@ recorded then" from one that means "none".
 
 - **The app trims to the version the sheet says** (rule D4): `logOut` leaves out a field the sheet's version does not
   store yet, in the copy sent only; the queue keeps it. Today: `pa` from `PA_SHEET` (141), `cv` from `CV_SHEET` (178),
-  `cx` from `CX_SHEET` (vNEXT), `of` from `OF_SHEET` (vNEXT).
+  `cx` from `CX_SHEET` (v239), `of` from `OF_SHEET` (v239).
   The version read is the last `v` a reply said (the photo statistics, a load's, a save's or an anonymous send's reply),
   never below `SHEET_FLOOR` (`sync.js` `sheetV`), so a field gated at or below the floor is never trimmed and its gate is
   removed (`tests/gates.test.js`). A field trimmed is gone for that answer: the acknowledgement drops the entry that held
@@ -196,7 +196,7 @@ Four different signals meet in one answer, none of them a version of the answer 
    replay reads today's content from `main`, never the one `cv` names.
 
 Beside them, `av` (the app's build, `sync.js` `appVer`) tells the sheet an app is old or behind (`oldApp_`, `behind_`);
-the intake and the replay never read it. These feed REE-311 (a version per component). From script vNEXT each answer
+the intake and the replay never read it. These feed REE-311 (a version per component). From script v239 each answer
 also carries its own: the Context (above) records the build that made it, the rules version its device scored it under,
 its record format and the script that logged it.
 

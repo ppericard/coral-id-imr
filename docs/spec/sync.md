@@ -128,14 +128,14 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   or key list meets: `cvIn`), on the device, because the copy in force is the device's (a kept curation, a draft
   preview). 'c' and up to 15 lower-case letters and digits, else blank. Sent only once the replies say `v` ≥ `core.js`
   `CV_SHEET` (`logOut`, rule D4). Logged only; a reader takes it by name and accepts a blank. `tests/contentver.test.js`.
-- **Context** (from vNEXT; REE-311 point 8, Pierre, 2026-11-27): what produced the answer, a JSON object, the entry's
+- **Context** (from v239; REE-311 point 8, Pierre, 2026-11-27): what produced the answer, a JSON object, the entry's
   `cx` (`quiz.js` `cxField`, `core.js` `ctxOf`) with each field that checks (`core.js` `ctxRec`): `b` the app build that
   recorded it (`sync.js` `appVer`), `r` the rules version of its subject the device scored it under (`rvOf`), `f` the
   record format (`core.js` `ANS_FMT`), then `v`, the script's own `VERSION`, added by `context_` for every answer it
   logs (one sent without `cx` included): `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`. Rows logged before the column
   stay blank, never filled in. Sent only once the replies say `v` ≥ `core.js` `CX_SHEET` (`logOut`, rule D4). Logged
   only. The keys, the record formats and their history: [answer.md](answer.md#context).
-- **Offered** (from vNEXT; REE-26 point 11(b), Pierre, 2026-11-27): every stimulus the question showed, with its role,
+- **Offered** (from v239; REE-26 point 11(b), Pierre, 2026-11-27): every stimulus the question showed, with its role,
   one rule for every format (4 choices, duel, Again, Find the X, live, surprise card, typed): a JSON list in the order
   shown, each item `[role, unit, what]`, the entry's `of` (`core.js` `offerOf`): `t` a photo of the unit asked, `d` a
   photo of another unit offered as a choice (a Find the X's decoy tile), each with its file stem; `a` the name asked (a
