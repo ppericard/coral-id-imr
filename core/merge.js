@@ -132,8 +132,9 @@
       if (l.cor || r.cor) out.cor = 1;
       if (l.du || r.du) out.du = 1;
       // Mix-ups (conf: genus answered instead) and offers (off: genus offered as a wrong choice) add up across devices, and
-      // so do the global level's answer times (rt, rtWeight: how many timed answers took each tenth of a second).
-      ['conf', 'off', 'rt', 'tyk'].forEach(f => {
+      // so do the global level's answer times (rt, rtWeight: how many timed answers took each tenth of a second) and a
+      // Find the X's share of the mix-ups and offers (fc, fo: core.js faOf takes them out of the false-alarm rate).
+      ['conf', 'off', 'fc', 'fo', 'rt', 'tyk'].forEach(f => {
         const c = {...(r[f] || {})};
         Object.keys(l[f] || {}).forEach(k => {
           const v = (c[k] || 0) + l[f][k] - ((b[f] || {})[k] || 0);
@@ -300,8 +301,9 @@
         o.ty = (x.ty || 0) + (y.ty || 0); // typed questions on the unit (faOf), the same person's
       else delete o.ty;
       o.streak = main.streak || 0;
-      // Answer times (rt, the global level's) add up like the mix-ups: the same person's.
-      ['conf', 'off', 'rt', 'tyk'].forEach(f => {
+      // Answer times (rt, the global level's) add up like the mix-ups, a Find the X's share of them too (fc, fo): the
+      // same person's.
+      ['conf', 'off', 'fc', 'fo', 'rt', 'tyk'].forEach(f => {
         const c = add(x[f], y[f]);
         if (Object.keys(c).length) o[f] = c;
         else delete o[f];

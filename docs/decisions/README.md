@@ -59,6 +59,10 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-11-30 | [Coverage, every subject: the usable observations held, and the gap after the sure adds](2026-11-30-coverage-usable-observations.md) | #1660 |
+| 2026-11-30 | [The admin's Reviews page: review sets checked by hand, a disagree corrects the decision](2026-11-30-reviews-page.md) | #1659 |
+| 2026-11-27 | [Answers tab: Context and Offered columns, with the record format stamped in Context](2026-11-27-answers-context-offered-columns.md) | #1644 |
+| 2026-11-27 | [Find the X: a wrong tap is a miss on the unit asked and a mix-up of the pair, never the tapped unit given](2026-11-27-find-the-x-wrong-tap.md) | #1663 |
+| 2026-11-27 | [Devices keep confirmed answers about 14 days and send them again to a restored sheet](2026-11-27-keep-confirmed-answers.md) | #1664 |
 | 2026-11-26 | [Checks follow the question, not the size of the change: a simulation only for a mechanics question](2026-11-26-checks-follow-the-question.md) | #1616 |
 | 2026-11-26 | [Fish families are named in English, even in the French chat](2026-11-26-fish-families-in-english.md) | #1617 |
 | 2026-11-26 | [Keep the independent review method in the repository](2026-11-26-independent-review-rounds.md) | #1622 |
@@ -108,6 +112,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-11-21 | [A family the game covers with few species gets at least 90 candidate photos](2026-11-21-fish-family-floor.md) | #1379 |
 | 2026-11-21 | [The fish phase flag comes from the cited phase list too, and the phase card names the list's sources](2026-11-21-fish-phase-flag-from-cited-list.md) | #1395 |
 | 2026-11-21 | [The fish welcome's names step: common names, scientific names or both, right after the first-launch question](2026-11-21-fish-welcome-names-step.md) | #1396 |
+| 2026-11-21 | [Groups by scope, in the Rights column; one audited write for every rights change](2026-11-21-groups-by-scope.md) | #1554 |
 | 2026-11-21 | [The admin's Crop works on an IMR lecture photo traced to its original](2026-11-21-lecture-crop.md) | #1400 |
 | 2026-11-21 | [Life stages matched: a Lab prototype on the documented phases only, a stage shown and the same species at another stage among three, the source said](2026-11-21-life-stages-lab.md) | #1388 |
 | 2026-11-21 | [Linear is where open work is tracked; ROADMAP.md keeps pointers and the subjects not transferred yet](2026-11-21-linear-tracking.md) | #1360 |

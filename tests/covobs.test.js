@@ -15,7 +15,7 @@ test('covObs: one observation once, near Dauin by loc, his by own, his photos in
       {f: 'a1', o: 'A', loc: 'dauin', own: true},
       {f: 'a2', o: 'A', loc: 'dauin', own: true}, // a second photo of observation A
       {f: 'b', o: 'B', loc: 'ph'},
-      {f: 'imr-1'} // a lecture photo: no observation, no place
+      {f: 'reefid-1'} // a lecture photo: no observation, no place
     ],
     wait = [
       {f: 'c', o: 'C', loc: 'dauin'},

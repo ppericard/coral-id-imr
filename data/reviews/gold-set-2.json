@@ -1,0 +1,2594 @@
+{
+ "v": 1,
+ "id": "gold-set-2",
+ "name": "Gold set 2",
+ "at": "2026-11-19",
+ "issue": "REE-8",
+ "src": "tools/studies/gold-set-2/",
+ "criteria": [
+  {
+   "k": "view",
+   "name": "View",
+   "help": "Profile, three-quarters, head-on, from behind or from above; partial = cut off by the frame or hidden."
+  },
+  {
+   "k": "light",
+   "name": "Light",
+   "help": "On the fish, not the background: a flash on a black background is good light; a fish lit in part is dim."
+  },
+  {
+   "k": "colours",
+   "name": "Colours",
+   "help": "What the water took, or a retouch that falsifies them: true, slightly faded, very faded, or blue-green monochrome."
+  },
+  {
+   "k": "sharpness",
+   "name": "Sharpness",
+   "help": "Sharp, slightly blurred, blurred or murky water."
+  },
+  {
+   "k": "size",
+   "name": "Size",
+   "help": "Large = a third of the width or more, small = under a sixth (a pair or a school: the group)."
+  },
+  {
+   "k": "count",
+   "name": "Count",
+   "help": "One fish, several of the same species, other species with no risk of confusion (in play), another species one could take for it or an unclear subject (out). A confusion only when the other fish is of another family (circle 1: another genus) and about as large, sharp and central."
+  },
+  {
+   "k": "juvenile",
+   "name": "Juvenile",
+   "help": "Colours or shape of a young fish, unlike the adult (these photos come later in the game). The stage the observer noted wins."
+  },
+  {
+   "k": "watermark",
+   "name": "Watermark",
+   "help": "A visible watermark or text: no effect on play."
+  },
+  {
+   "k": "camouflage",
+   "name": "Camouflage",
+   "help": "The fish blends with its background."
+  },
+  {
+   "k": "ease",
+   "name": "Ease",
+   "help": "1 to 5, for a beginner who has just seen the family's sheet: 5 = a field-guide photo, 1 = a fish barely visible. An unclear subject, a monochrome or very blurred photo, a juvenile (but in families whose juveniles are recognised early): 2 at most."
+  }
+ ],
+ "judges": {
+  "gold-set-2-unknown": {
+   "by": "one of six configurations (Haiku 5.5 low or medium, Sonnet 5.5 medium or high, Opus 5.5 medium or high)",
+   "at": "2026-11-19",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/FISH.md",
+   "note": "drawn at random per photo (docs/reviews/2026-11-19-model-effort-combinations.md §2); the key is lost (REE-277, REE-282)"
+  }
+ },
+ "items": [
+  {
+   "id": "1",
+   "f": "fish-s661-cand-460217344",
+   "sid": "s661",
+   "subject": "fish",
+   "sp": "Koumansetta hectori",
+   "common": "Yellowstripe goby",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/460217344/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/460217344/large.jpg",
+   "o": "https://www.inaturalist.org/observations/256652567",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s661-cand-460217344",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "watermark (no effect on play)"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "5/5"
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "f": "fish-s358-cand-45635326",
+   "sid": "s358",
+   "subject": "fish",
+   "sp": "Arothron mappa",
+   "common": "Map puffer",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/45635326/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/45635326/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/29247184",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s358-cand-45635326",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "watermark (no effect on play)"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "5/5"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "f": "fish-s351-cand-759565615",
+   "sid": "s351",
+   "subject": "fish",
+   "sp": "Cantherhines dumerili",
+   "common": "Yelloweye filefish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/759565615/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/759565615/large.jpg",
+   "o": "https://www.inaturalist.org/observations/412763099",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s351-cand-759565615",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "three-quarters, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "f": "fish-s566-cand-483391794",
+   "sid": "s566",
+   "subject": "fish",
+   "sp": "Scarus quoyi",
+   "common": "Greenblotch parrotfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/483391794/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/483391794/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/268894615",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s566-cand-483391794",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "why": "the subject fish is unclear",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "the subject fish is unclear"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "Stage noted by the observer: adult. Unit: Parrotfish (Scarinae), genus Scarus, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "5",
+   "f": "fish-s514-cand-427600316",
+   "sid": "s514",
+   "subject": "fish",
+   "sp": "Hemitaurichthys polylepis",
+   "common": "Pyramid butterflyfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/427600316/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/427600316/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/240041031",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s514-cand-427600316",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "doubt": true,
+   "lines": [
+    {
+     "k": "view",
+     "m": "three-quarters, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "blue-green monochrome"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "1/5"
+    }
+   ],
+   "note": "The judge hesitates: a distant school in deep blue water, tiny fish seen from various angles; «large» for the school is debatable."
+  },
+  {
+   "id": "6",
+   "f": "fish-s256-cand-705123815",
+   "sid": "s256",
+   "subject": "fish",
+   "sp": "Thalassoma lunare",
+   "common": "Crescent wrasse",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/705123815/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/705123815/large.jpg",
+   "o": "https://www.inaturalist.org/observations/385165525",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s256-cand-705123815",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "3/5"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "f": "fish-s664-cand-350296297",
+   "sid": "s664",
+   "subject": "fish",
+   "sp": "Fusigobius melacron",
+   "common": "Blacktip sandgoby",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/350296297/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/350296297/large.jpg",
+   "o": "https://www.inaturalist.org/observations/198711400",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s664-cand-350296297",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ],
+   "note": "Stage noted by the observer: adult."
+  },
+  {
+   "id": "8",
+   "f": "fish-s076-cand-604227243",
+   "sid": "s076",
+   "subject": "fish",
+   "sp": "Neoglyphidodon nigroris",
+   "common": "Yellowtail damsel",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/604227243/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/604227243/large.jpg",
+   "o": "https://www.inaturalist.org/observations/332886437",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s076-cand-604227243",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "watermark (no effect on play)"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ],
+   "note": "Stage noted by the observer: juvenile."
+  },
+  {
+   "id": "9",
+   "f": "fish-s123-cand-345174107",
+   "sid": "s123",
+   "subject": "fish",
+   "sp": "Lutjanus kasmira",
+   "common": "Bluestripe snapper",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/345174107/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/345174107/large.jpg",
+   "o": "https://www.inaturalist.org/observations/196106406",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s123-cand-345174107",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ],
+   "note": "Stage noted by the observer: adult."
+  },
+  {
+   "id": "10",
+   "f": "fish-s379-cand-589192979",
+   "sid": "s379",
+   "subject": "fish",
+   "sp": "Acentronura breviperula",
+   "common": "Shortpouch pygmy pipehorse",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/589192979/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/589192979/large.jpg",
+   "o": "https://www.inaturalist.org/observations/325422179",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s379-cand-589192979",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "3/5"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "f": "fish-s068-cand-608105070",
+   "sid": "s068",
+   "subject": "fish",
+   "sp": "Amblyglyphidodon aureus",
+   "common": "Golden damsel",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/608105070/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/608105070/large.jpg",
+   "o": "https://www.inaturalist.org/observations/334815823",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s068-cand-608105070",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "f": "fish-s157-cand-353531681",
+   "sid": "s157",
+   "subject": "fish",
+   "sp": "Pterocaesio chrysozona",
+   "common": "Goldband fusilier",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/353531681/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/353531681/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/200384893",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s157-cand-353531681",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "3/5"
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "f": "fish-s240-cand-682554473",
+   "sid": "s240",
+   "subject": "fish",
+   "sp": "Halichoeres scapularis",
+   "common": "Zigzag wrasse",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/682554473/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/682554473/large.jpg",
+   "o": "https://www.inaturalist.org/observations/373492547",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s240-cand-682554473",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "5/5"
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "f": "fish-s340-cand-658954264",
+   "sid": "s340",
+   "subject": "fish",
+   "sp": "Plotosus lineatus",
+   "common": "Striped catfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/658954264/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/658954264/large.jpg",
+   "o": "https://www.inaturalist.org/observations/361085607",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s340-cand-658954264",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "from above, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "3/5"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "f": "fish-s475-cand-420799622",
+   "sid": "s475",
+   "subject": "fish",
+   "sp": "Lactoria fornasini",
+   "common": "Thornback cowfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/420799622/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/420799622/large.jpg",
+   "o": "https://www.inaturalist.org/observations/236523688",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s475-cand-420799622",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "head-on, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "watermark (no effect on play)"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "3/5"
+    }
+   ],
+   "note": "Stage noted by the observer: juvenile."
+  },
+  {
+   "id": "16",
+   "f": "fish-s660-cand-428925926",
+   "sid": "s660",
+   "subject": "fish",
+   "sp": "Cryptocentrus nigrocellatus",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/428925926/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/428925926/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/240726978",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s660-cand-428925926",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "doubt": true,
+   "why": "the subject fish is unclear",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "small in the frame"
+    },
+    {
+     "k": "count",
+     "m": "the subject fish is unclear"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "The judge hesitates: a tiny fish hidden in a burrow; view, whole and count barely readable. Unit: Gobies (Gobiidae/Oxudercidae), genus Cryptocentrus, circle 3: the game asks the family."
+  },
+  {
+   "id": "17",
+   "f": "fish-s064-cand-581931663",
+   "sid": "s064",
+   "subject": "fish",
+   "sp": "Siganus vermiculatus",
+   "common": "Vermiculate rabbitfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/581931663/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/581931663/large.jpg",
+   "o": "https://www.inaturalist.org/observations/321752909",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s064-cand-581931663",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "why": "out of water, a screen or a video still",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "other species, no risk of confusion"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "Unit: Rabbitfish (Siganidae), genus Siganus, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "18",
+   "f": "fish-s348-cand-690186627",
+   "sid": "s348",
+   "subject": "fish",
+   "sp": "Odonus niger",
+   "common": "Redtooth triggerfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/690186627/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/690186627/large.jpg",
+   "o": "https://www.inaturalist.org/observations/377423438",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s348-cand-690186627",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "doubt": true,
+   "lines": [
+    {
+     "k": "view",
+     "m": "from above, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "blue-green monochrome"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ],
+   "note": "The judge hesitates: from above or three-quarters; colours very faded or monochrome; the second fish at the bottom could be a school of the same species."
+  },
+  {
+   "id": "19",
+   "f": "fish-s559-cand-705714",
+   "sid": "s559",
+   "subject": "fish",
+   "sp": "Cephalopholis spiloparaea",
+   "common": "Strawberry grouper",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/705714/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/705714/large.jpg",
+   "o": "https://www.inaturalist.org/observations/553596",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s559-cand-705714",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "5/5"
+    }
+   ]
+  },
+  {
+   "id": "20",
+   "f": "fish-s149-cand-624866006",
+   "sid": "s149",
+   "subject": "fish",
+   "sp": "Carangoides plagiotaenia",
+   "common": "Barcheek trevally",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/624866006/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/624866006/large.jpg",
+   "o": "https://www.inaturalist.org/observations/343077261",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s149-cand-624866006",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ]
+  },
+  {
+   "id": "21",
+   "f": "fish-s454-cand-361274775",
+   "sid": "s454",
+   "subject": "fish",
+   "sp": "Gorgasia barnesi",
+   "common": "Barnes' garden eel",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/361274775/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/361274775/large.jpg",
+   "o": "https://www.inaturalist.org/observations/204398246",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s454-cand-361274775",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "small in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "1/5"
+    }
+   ],
+   "note": "Stage noted by the observer: adult."
+  },
+  {
+   "id": "22",
+   "f": "fish-s656-cand-385019536",
+   "sid": "s656",
+   "subject": "fish",
+   "sp": "Amblyeleotris steinitzi",
+   "common": "Steinitz's shrimpgoby",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/385019536/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/385019536/large.jpg",
+   "o": "https://www.inaturalist.org/observations/217628924",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s656-cand-385019536",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "blue-green monochrome"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ]
+  },
+  {
+   "id": "23",
+   "f": "fish-s388-cand-526108507",
+   "sid": "s388",
+   "subject": "fish",
+   "sp": "Solenostomus paradoxus",
+   "common": "Ornate ghostpipefish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/526108507/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/526108507/large.jpg",
+   "o": "https://www.inaturalist.org/observations/292357677",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s388-cand-526108507",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "doubt": true,
+   "why": "the subject fish is unclear",
+   "lines": [
+    {
+     "k": "view",
+     "m": "three-quarters, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "small in the frame"
+    },
+    {
+     "k": "count",
+     "m": "the subject fish is unclear"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "Stage noted by the observer: adult. The judge hesitates: a fish hidden in a feather star that fills the frame, an image that looks like a video still; the pipefish cannot be placed with certainty: view, whole and size guessed. Unit: Ghost Pipefishes (Solenostomidae), genus Solenostomus, circle 3: the game asks the family."
+  },
+  {
+   "id": "24",
+   "f": "fish-s421-cand-639404142",
+   "sid": "s421",
+   "subject": "fish",
+   "sp": "Solenostomus snuffleupagus",
+   "common": "Hairy ghost pipefish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/639404142/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/639404142/large.jpg",
+   "o": "https://www.inaturalist.org/observations/350441715",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s421-cand-639404142",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "doubt": true,
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ],
+   "note": "The judge hesitates: a camouflaged ghost pipefish that fills the frame: view, whole and camouflage read with doubt; ease left low."
+  },
+  {
+   "id": "25",
+   "f": "fish-s586-cand-166596916",
+   "sid": "s586",
+   "subject": "fish",
+   "sp": "Acanthurus japonicus",
+   "common": "Japan surgeonfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/166596916/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/166596916/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/99878325",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s586-cand-166596916",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "doubt": true,
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ],
+   "note": "The judge hesitates: a blue cast; colours slightly or very faded, light good or dim: not settled."
+  },
+  {
+   "id": "26",
+   "f": "fish-s005-cand-558390601",
+   "sid": "s005",
+   "subject": "fish",
+   "sp": "Chaetodon adiergastos",
+   "common": "Panda butterflyfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/558390601/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/558390601/large.jpg",
+   "o": "https://www.inaturalist.org/observations/309438048",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s005-cand-558390601",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "other species, no risk of confusion"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ],
+   "note": "Unit: Butterflyfish (Chaetodontidae), genus Chaetodon, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "27",
+   "f": "fish-s608-cand-229408729",
+   "sid": "s608",
+   "subject": "fish",
+   "sp": "Coris schroederii",
+   "common": "Schroeder's rainbow wrasse",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/229408729/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/229408729/large.jpg",
+   "o": "https://www.inaturalist.org/observations/134574826",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s608-cand-229408729",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ],
+   "note": "Stage noted by the observer: juvenile."
+  },
+  {
+   "id": "28",
+   "f": "fish-s624-cand-178858164",
+   "sid": "s624",
+   "subject": "fish",
+   "sp": "Sphyraena obtusata",
+   "common": "Striped barracuda",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/178858164/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/178858164/large.jpg",
+   "o": "https://www.inaturalist.org/observations/106468944",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s624-cand-178858164",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "why": "out of water, a screen or a video still",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "Stage noted by the observer: juvenile."
+  },
+  {
+   "id": "29",
+   "f": "fish-s192-cand-700221687",
+   "sid": "s192",
+   "subject": "fish",
+   "sp": "Scarus flavipectoralis",
+   "common": "Yellowfin parrotfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/700221687/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/700221687/large.jpg",
+   "o": "https://www.inaturalist.org/observations/382622170",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s192-cand-700221687",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "doubt": true,
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "other species, no risk of confusion"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "3/5"
+    }
+   ],
+   "note": "The judge hesitates: a green body: colours slightly or very faded? sharp or slightly blurred? Unit: Parrotfish (Scarinae), genus Scarus, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "30",
+   "f": "fish-s541-cand-458357010",
+   "sid": "s541",
+   "subject": "fish",
+   "sp": "Dascyllus melanurus",
+   "common": "Blacktail humbug",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/458357010/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/458357010/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/255751967",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s541-cand-458357010",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "doubt": true,
+   "why": "another species one could confuse",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "blue-green monochrome"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "small in the frame"
+    },
+    {
+     "k": "count",
+     "m": "another species one could take for it"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "The judge hesitates: a small distant fish in murky blue water; subject unclear: a confusion or the subject invisible, colour loss uncertain. Unit: Damselfish (Pomacentridae), genus Dascyllus, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "31",
+   "f": "fish-s473-cand-733944990",
+   "sid": "s473",
+   "subject": "fish",
+   "sp": "Ostracion rhinorhynchos",
+   "common": "Horn-nose boxfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/733944990/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/733944990/large.jpg",
+   "o": "https://www.inaturalist.org/observations/400004480",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s473-cand-733944990",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "doubt": true,
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "small in the frame"
+    },
+    {
+     "k": "count",
+     "m": "other species, no risk of confusion"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "1/5"
+    }
+   ],
+   "note": "The judge hesitates: a tiny boxfish among corals and other fish; other species with no confusion, or subject unclear? Unit: Boxfish (Ostraciidae), genus Ostracion, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "32",
+   "f": "fish-s468-cand-135429155",
+   "sid": "s468",
+   "subject": "fish",
+   "sp": "Caranx ignobilis",
+   "common": "Giant trevally",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/135429155/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/135429155/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/82509990",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s468-cand-135429155",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "doubt": true,
+   "why": "out of water, a screen or a video still",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "Stage noted by the observer: juvenile. The judge hesitates: a juvenile alive in an aquarium, not on the reef: an aquarium is not clearly the «out of water» case."
+  },
+  {
+   "id": "33",
+   "f": "fish-s359-cand-753075971",
+   "sid": "s359",
+   "subject": "fish",
+   "sp": "Arothron nigropunctatus",
+   "common": "Blackspotted puffer",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/753075971/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/753075971/large.jpg",
+   "o": "https://www.inaturalist.org/observations/409567061",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s359-cand-753075971",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "other species, no risk of confusion"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ],
+   "note": "Unit: Pufferfish (Tetraodontidae), genus Arothron, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "34",
+   "f": "fish-s582-cand-573089123",
+   "sid": "s582",
+   "subject": "fish",
+   "sp": "Lutjanus lutjanus",
+   "common": "Bigeye snapper",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/573089123/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/573089123/large.jpg",
+   "o": "https://www.inaturalist.org/observations/317164771",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s582-cand-573089123",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "why": "out of water, a screen or a video still",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ]
+  },
+  {
+   "id": "35",
+   "f": "fish-s604-cand-414066448",
+   "sid": "s604",
+   "subject": "fish",
+   "sp": "Melichthys niger",
+   "common": "Black triggerfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/414066448/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/414066448/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/233020719",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s604-cand-414066448",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "other species, no risk of confusion"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ],
+   "note": "Unit: Triggerfish (Balistidae), genus Melichthys, circle 1: the game asks the family and the genus."
+  },
+  {
+   "id": "36",
+   "f": "fish-s027-cand-66798265",
+   "sid": "s027",
+   "subject": "fish",
+   "sp": "Centropyge vroliki",
+   "common": "Pearl-scaled angelfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/66798265/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/66798265/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/42085369",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s027-cand-66798265",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ]
+  },
+  {
+   "id": "37",
+   "f": "fish-s353-cand-598471414",
+   "sid": "s353",
+   "subject": "fish",
+   "sp": "Oxymonacanthus longirostris",
+   "common": "Longnose filefish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/598471414/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/598471414/large.jpg",
+   "o": "https://www.inaturalist.org/observations/330083630",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s353-cand-598471414",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ]
+  },
+  {
+   "id": "38",
+   "f": "fish-s162-cand-451490168",
+   "sid": "s162",
+   "subject": "fish",
+   "sp": "Pseudanthias tuka",
+   "common": "Purple anthias",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/451490168/medium.jpeg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/451490168/large.jpeg",
+   "o": "https://www.inaturalist.org/observations/252233440",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s162-cand-451490168",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "blue-green monochrome"
+    },
+    {
+     "k": "sharpness",
+     "m": "blurred or murky water"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ]
+  },
+  {
+   "id": "39",
+   "f": "fish-s203-cand-450273208",
+   "sid": "s203",
+   "subject": "fish",
+   "sp": "Scarus spinus",
+   "common": "Greensnout parrotfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/450273208/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/450273208/large.jpg",
+   "o": "https://www.inaturalist.org/observations/251632717",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s203-cand-450273208",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "slightly faded by the water"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "4/5"
+    }
+   ],
+   "note": "Stage noted by the observer: male."
+  },
+  {
+   "id": "40",
+   "f": "fish-s391-cand-467253640",
+   "sid": "s391",
+   "subject": "fish",
+   "sp": "Ophichthus altipennis",
+   "common": "Black-finned snake eel",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/467253640/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/467253640/large.jpg",
+   "o": "https://www.inaturalist.org/observations/260213698",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s391-cand-467253640",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "head-on, partial (cut off or hidden)"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "one fish"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ]
+  },
+  {
+   "id": "41",
+   "f": "fish-s331-cand-298400309",
+   "sid": "s331",
+   "subject": "fish",
+   "sp": "Parupeneus multifasciatus",
+   "common": "Manybar goatfish",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/298400309/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/298400309/large.jpg",
+   "o": "https://www.inaturalist.org/observations/171931732",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s331-cand-298400309",
+   "judge": "gold-set-2-unknown",
+   "shown": "in",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "good light"
+    },
+    {
+     "k": "colours",
+     "m": "true colours"
+    },
+    {
+     "k": "sharpness",
+     "m": "sharp"
+    },
+    {
+     "k": "size",
+     "m": "large in the frame"
+    },
+    {
+     "k": "count",
+     "m": "several of the same species"
+    },
+    {
+     "k": "juvenile",
+     "m": "juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "not camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "2/5"
+    }
+   ],
+   "note": "Stage noted by the observer: juvenile."
+  },
+  {
+   "id": "42",
+   "f": "fish-s186-cand-705117265",
+   "sid": "s186",
+   "subject": "fish",
+   "sp": "Plectorhinchus chaetodonoides",
+   "common": "Many-spotted sweetlips",
+   "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/705117265/medium.jpg",
+   "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/705117265/large.jpg",
+   "o": "https://www.inaturalist.org/observations/385163967",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "play",
+   "decision": "play:fish-s186-cand-705117265",
+   "judge": "gold-set-2-unknown",
+   "shown": "out",
+   "doubt": true,
+   "why": "another species one could confuse",
+   "lines": [
+    {
+     "k": "view",
+     "m": "profile, whole"
+    },
+    {
+     "k": "light",
+     "m": "dim light"
+    },
+    {
+     "k": "colours",
+     "m": "very faded"
+    },
+    {
+     "k": "sharpness",
+     "m": "slightly blurred"
+    },
+    {
+     "k": "size",
+     "m": "medium in the frame"
+    },
+    {
+     "k": "count",
+     "m": "another species one could take for it"
+    },
+    {
+     "k": "juvenile",
+     "m": "not juvenile"
+    },
+    {
+     "k": "watermark",
+     "m": "none"
+    },
+    {
+     "k": "camouflage",
+     "m": "camouflaged"
+    },
+    {
+     "k": "ease",
+     "m": "none (out)"
+    }
+   ],
+   "note": "The judge hesitates: two bright butterflyfish at the top could be taken for the subject (a confusion or not?); a dim diagram in a cave. Unit: Sweetlips (Plectorhinchinae), genus Plectorhinchus, circle 1: the game asks the family and the genus."
+  }
+ ]
+}

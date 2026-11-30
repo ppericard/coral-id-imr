@@ -294,6 +294,8 @@ test('readInfra: admin token only, cells of every grid, the Timings summed by we
   log.appendRow([ago(5), 'pCloud backup: saved reef-id-sheet-2026-11-13.xlsx (upload link; old backups are not pruned)']);
   log.appendRow([ago(1), 'pCloud backup: weekly trigger made (Sundays, about 02:00 script time)']);
   log.appendRow([ago(0.5), 'pCloud backup: upload of reef-id-sheet-2026-11-17.xlsx to the upload link failed (result 7004)']);
+  log.appendRow([ago(0.2), 'pCloud backup: backup triggers made (Sundays and Wednesdays, about 02:00 script time); 1 earlier removed']);
+  log.appendRow([ago(0.1), 'pCloud backup: backup triggers not changed: 1 could not be removed']);
   Object.values(s.sheets).forEach(sh => (sh.maxCols = 26));
   s.sheets.Answers.maxCols = 20;
   const before = JSON.stringify(Object.values(s.sheets).map(sh => sh.rows));
@@ -324,7 +326,7 @@ test('readInfra: admin token only, cells of every grid, the Timings summed by we
   );
   assert.strictEqual(r.backup.last.ok, false, 'the last line is the failed upload');
   assert.match(r.backup.last.text, /failed \(result 7004\)/);
-  assert.ok(Math.abs(r.backup.saved - ago(5).getTime()) < 5000, 'the last that saved, not the weekly trigger line');
+  assert.ok(Math.abs(r.backup.saved - ago(5).getTime()) < 5000, 'the last that saved, not a trigger line');
   assert.ok(!/ana demo|devicex001/i.test(JSON.stringify(r)), 'no name or id in the reply');
   // The reply when nothing was ever measured: empty, not an error.
   const e = loadCodeGs();

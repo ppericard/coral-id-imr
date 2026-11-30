@@ -281,7 +281,9 @@ test('returning devices reconnect: their queues logged once, a resend adds nothi
   const all = ids(s);
   assert.strictEqual(all.length, new Set(all).size, 'no answer twice');
   assert.deepStrictEqual(all.sort(), C.snap.ids.concat('b6', 'z3').sort());
-  assert.ok(!all.includes('b5'), 'b5, confirmed after the snapshot and dropped from the queue (sync.js), is lost');
+  // The sheet alone: b5, confirmed after the snapshot and dropped from the queue, is not back until its device, which
+  // kept it (sync.js ACKED), sends it again to the restored sheet's new address (tests/acked.test.js).
+  assert.ok(!all.includes('b5'), 'b5, confirmed after the snapshot, is not in the restored log');
 });
 
 test('GAP: a deletion and a revocation made after the snapshot are undone by the restore', () => {

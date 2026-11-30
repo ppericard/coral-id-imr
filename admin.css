@@ -4277,12 +4277,13 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
     flex: 1 1 100%;
     margin: 0;
   }
+  /* Each view as wide as its words (To do holds seven, two with a count), the rest of the row shared out. */
   body.admin .adm-views a {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     justify-content: center;
     min-width: 0;
     min-height: 40px;
-    padding: 0 4px;
+    padding: 0 2px;
     font-size: var(--fs-xs);
   }
 }
@@ -6457,5 +6458,204 @@ ul.adm-csv {
   }
   .adm-cssrcs {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* To do › Reviews (admin-reviews.js): the list reuses the points' rows; a set's page shows one item per screen, made for
+   the phone: the photo on top (at most 42% of the height), its decision and lines under it, the bar held at the bottom
+   of the screen (sticky); from 900 px the photo on the left and the lines in a column on the right. */
+.adm-rvsj {
+  display: inline-flex;
+  color: var(--muted);
+}
+.adm-rv {
+  max-width: 1240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.adm-rvbar b {
+  color: var(--ink);
+}
+.adm-rvbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.adm-rvph {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adm-rvph .adm-ph {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+.adm-rvph img {
+  display: block;
+  width: 100%;
+  height: min(42dvh, 520px);
+  object-fit: contain;
+}
+.adm-rvph figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.adm-rvph figcaption b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.adm-rvlines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.adm-rvline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm-rvline.off .adm-rvlt {
+  color: var(--bad);
+}
+.adm-rvdec .adm-rvlt {
+  font-size: var(--fs-m);
+}
+.adm-rvlt {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1 1 14em;
+  min-width: 0;
+  font-size: var(--fs-s);
+}
+.adm-rvm {
+  flex: none;
+  width: 1.2em;
+  text-align: center;
+}
+.adm-rvm.m-ok {
+  color: var(--good);
+}
+.adm-rvm.m-no {
+  color: var(--bad);
+}
+.adm-rvm.m-q {
+  color: var(--muted);
+}
+.adm-rvby {
+  color: var(--muted);
+}
+.adm-rvseg.adm-qseg,
+.adm-rvgrade.adm-qseg {
+  flex: none;
+  margin: 0;
+}
+.adm-rvseg button,
+.adm-rvgrade button {
+  font: inherit;
+  font-size: var(--fs-s);
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.adm-rvseg button + button,
+.adm-rvgrade button + button {
+  border-left: 1px solid var(--line);
+}
+.adm-rvseg button[data-ok='1'][aria-pressed='true'] {
+  background: var(--good-bg);
+  color: var(--good);
+  font-weight: 700;
+}
+.adm-rvseg button[data-ok='0'][aria-pressed='true'],
+.adm-rvgrade button[aria-pressed='true'] {
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 700;
+}
+.adm-rvfix {
+  margin: 0;
+  font-weight: 600;
+  color: var(--bad);
+}
+.adm-rvw {
+  flex: 1 1 100%;
+  font: inherit;
+  font-size: var(--fs-m);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  min-height: 40px;
+}
+.adm-rvnote {
+  margin: 8px 0 0;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.adm-rvnotes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.adm-rvnav {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.adm-rvnav .adm-fchip {
+  min-height: 44px;
+  justify-content: center;
+}
+.adm-rvnav .adm-rvall {
+  flex: 1;
+  border-style: solid;
+  background: var(--good-bg);
+  color: var(--good);
+  font-weight: 700;
+}
+@media (min-width: 900px) {
+  .adm-rvbody {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .adm-rvph {
+    position: sticky;
+    top: 8px;
+  }
+  .adm-rvph img {
+    height: min(calc(100dvh - 240px), 720px);
+  }
+  .adm-rvnav {
+    max-width: 640px;
+    margin-left: auto;
   }
 }

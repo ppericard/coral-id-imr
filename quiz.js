@@ -332,14 +332,63 @@ addEventListener('pagehide', () => pendClock());
 // at: the reading's moment (performance.now()); a page being closed while hidden reads at the moment it was hidden.
 const qclockRead = (at = performance.now()) =>
   QCLOCK.t0 === null ? null : Math.round(Math.max(0, Math.min(600, (at - QCLOCK.t0 - QCLOCK.off) / 1000 + QCLOCK.pre)) * 10) / 10;
+// The small line under a choice's name (question): the common name of a species asked by its scientific name while
+// shown with it (sv 'sc', app.js sciShow), none when shown alone ('so'); on any other question, the scientific name of a
+// unit labelled by its common name (its record's sci), none for the rest.
+const choiceSub = (c, sv) => (sv ? (sv === 'sc' ? (GX(c) || {}).cn || '' : '') : (GX(c) || {}).sci || '');
+// How a name showed (core.js offerOf: the Answers' Offered): its label a common name (app.js uplain: c) or a scientific
+// one (s), then the other kind when the line under it showed one too (choiceSub). line false: the label alone (a Find the
+// X's prompt, a live game's choices).
+const nameForm = (n, sv, line = true) => {
+  const m = uplain(n) ? 'c' : 's';
+  return line && choiceSub(n, sv) ? m + (m === 'c' ? 's' : 'c') : m;
+};
 // A new question's clock (question(), winkShow): stopped and not enlarged; the first of its photos to be in starts it,
-// whichever (one cached or quicker than the first in the page would otherwise be looked at off the clock).
-function qclockArm() {
+// whichever (one cached or quicker than the first in the page would otherwise be looked at off the clock). gated: a
+// scored question's (question), whose gate starts it once it can be answered (qGate).
+function qclockArm(gated = false) {
   const qn = (QCLOCK.n = (QCLOCK.n || 0) + 1),
-    ims = [...$v.querySelectorAll('.qstage .qph img')]; // a Find the X's tiles start it in its gate (question), all four in
+    ims = gated ? [] : [...$v.querySelectorAll('.qstage .qph img')];
   Object.assign(QCLOCK, {t0: null, off: 0, hid: null, zm: 0, pre: 0});
   if (ims.some(im => im.complete && im.naturalWidth)) qclockGo();
   else ims.forEach(im => im.addEventListener('load', () => QCLOCK.n === qn && qclockGo(), {once: true}));
+}
+// What a scored question needs on screen before it can be answered (REE-338; docs/spec/quiz.md "What each mode counts"):
+// a photo-to-name question (choices, typed, a duel, an Again) each of its photos in or failed for good (app.js: the
+// "photo missing" tile, class fail) and at least one in; a Find the X its four tiles in, all of them (they are its
+// choices). A question with no photo (none today) needs none. imIn: a photo in, decoded or its load event come (QIN, kept
+// by imWatch: the smokes, whose photos' host is out of reach, count a photo in by its load event, tests/answer.js).
+const QIN = new WeakSet();
+const imIn = im => !!im && (QIN.has(im) || !!(im.complete && im.naturalWidth));
+// Photo im in QIN at its load event, then f (the gate) called; at an error, f only (a photo once in stays in).
+const imWatch = (im, f) => {
+  im.addEventListener('load', () => (QIN.add(im), f && f()));
+  im.addEventListener('error', () => f && f());
+};
+const qReady = (ims, all) =>
+  !ims.length || (all ? ims.every(imIn) : ims.some(imIn) && ims.every(im => imIn(im) || im.classList.contains('fail')));
+// The gate of question q (fx: a Find the X): its answers (app.js qAnswers) stay closed, and its clock stopped, until what
+// it needs is in (qReady), at each load and each error of its photos; app.js's error listener, which runs first, offers
+// another question (unscored) when they fail for good, and closes them (qnone) while none is shown. A late load or error
+// of a question no longer on screen, or already answered, changes nothing; once open, the gate is done (a photo failing
+// later is app.js's: qnone); a photo added later (the hint, opened by the player) is no condition. Opened, a typed
+// question's field takes the focus its form gives on a device with a keyboard.
+function qGate(q, fx) {
+  const ims = [...q.querySelectorAll(fx ? '.qstage .fxt img' : '.qstage .qph img')];
+  let was = null;
+  const gate = () => {
+    if (was || !q.isConnected || q.classList.contains('done')) return;
+    const on = qReady(ims, !!fx) && !q.classList.contains('qnone'),
+      inp = q.querySelector('.tyform input');
+    if (on) qclockGo(); // from the moment it can be answered: a download is no time spent recognising (rtWeight)
+    qAnswers(q, on);
+    q.setAttribute('aria-busy', on ? 'false' : 'true');
+    if (on && was === false && inp && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches)
+      inp.focus({preventScroll: true});
+    was = on;
+  };
+  ims.forEach(im => imWatch(im, gate));
+  gate();
 }
 function question(cur, target, choices, prompt, set, kq) {
   // Its photos join the session's window (model.js SEENQ): not drawn again in the next questions while another is left.
@@ -354,7 +403,7 @@ function question(cur, target, choices, prompt, set, kq) {
   // A kept question comes back with the display it was shown with (PENDSCI, q.sv): sciShow draws at random between two.
   SCIQ = !set.typed && !set.find && kindOf(target) === 'sci' ? {t: target, v: PENDSCI || sciShow(target)} : null;
   PENDSCI = null;
-  const sub = c => (SCIQ ? (SCIQ.v === 'sc' ? (GX(c) || {}).cn || '' : '') : (GX(c) || {}).sci || '');
+  const sub = c => choiceSub(c, SCIQ && SCIQ.v);
   let answered = false,
     hintShown = false,
     by = ''; // 'key' while a number key clicks its answer (the keys tip's counter)
@@ -380,29 +429,20 @@ function question(cur, target, choices, prompt, set, kq) {
   const qrep = (QREP = {g: target, ph: (fx ? fx.map(x => x.p) : ph).map(p => p.f).filter(Boolean), el: $v.querySelector('.q')});
   bindQuizNav(cur);
   fitStage();
-  qclockArm();
-  // Find the X: its photos are its choices, so it is answered only once all four are in (a tile still loading is a choice
-  // the player cannot see), and its clock starts then. One that fails for good keeps them closed: app.js's error listener then
-  // offers another question, and nothing is scored or logged.
-  if (fx) {
-    const q = $v.querySelector('.q'),
-      tiles = [...q.querySelectorAll('.qstage .fxt img')],
-      inn = new Set(tiles.filter(im => im.complete && im.naturalWidth)),
-      gate = () => {
-        const all = inn.size === tiles.length && !q.classList.contains('qnone');
-        // its clock from the moment it can be answered: a tile's download is no time spent recognising (rtWeight)
-        if (all) qclockGo();
-        qAnswers(q, all);
-      };
-    tiles.forEach(im => im.addEventListener('load', () => (inn.add(im), gate())));
-    gate();
-  }
+  qclockArm(true);
+  // Answered only once what it shows is in (qGate, REE-338), its clock starting then: a photo still loading is a
+  // photo the player cannot see (a Find the X's tile, a choice). One that fails for good: app.js's error listener offers
+  // another question, and nothing is scored or logged unless it is answered with what is shown.
+  qGate($v.querySelector('.q'), fx);
   const hb = document.getElementById('hintb');
   const showHint = () => {
     if (hintShown || !set.hint) return;
     hintShown = true;
     const st = $v.querySelector('.qstage');
     st.insertAdjacentHTML('beforeend', fig(set.hint, ph.length, ph.length + 1));
+    // in once its load event comes (imIn: seen if it is when the answer is given, question go's lost); no gate on it
+    const him = st.lastElementChild && st.lastElementChild.querySelector('img');
+    if (him) imWatch(him);
     qrep.ph = [...qrep.ph, set.hint.f].filter(Boolean); // its photos as shown
     if (hb) hb.remove();
     fitStage();
@@ -470,7 +510,10 @@ function question(cur, target, choices, prompt, set, kq) {
   const go = (c, how = '') => {
     const hintOpen = hintShown, // read before showHint opens it for the feedback: a hint left closed was not seen
       cor = hintOpen || ph.some(p => p.view === 'macro' || p.view === 'close'),
-      tm = {...(tm0 || {rt: qclockRead(), zm: QCLOCK.zm}), by: how};
+      tm = {...(tm0 || {rt: qclockRead(), zm: QCLOCK.zm}), by: how},
+      // The photos not in when answering (REE-343, REE-338): one that failed for good (its "photo missing" tile), or the
+      // hint opened and not loaded yet, was not seen; read before the reveal adds the others. A Find the X: none (qGate).
+      lost = fx ? [] : [...ph, ...(hintOpen ? [set.hint] : [])].filter((p, k) => !imIn($v.querySelector(`.qstage [data-q="${k}"] img`)));
     showHint();
     reveal();
     answered = true;
@@ -478,7 +521,7 @@ function question(cur, target, choices, prompt, set, kq) {
     pendDone(); // an answered question is no more kept: the next one is drawn
     // A Find the X: the photo tapped (its four units are distinct, so the tile of the unit given), logged with the answer.
     const tap = fx ? (fx.find(x => x.n === c) || {}).p : null;
-    answer(cur, c, target, set.hint ? [...ph, set.hint] : ph, cor, hintOpen || !set.hint ? null : set.hint, tm, tap);
+    answer(cur, c, target, set.hint ? [...ph, set.hint] : ph, cor, hintOpen || !set.hint ? null : set.hint, tm, tap, lost);
     // Find the X: each tile now says its unit (the right one ticked, the one tapped crossed: never colour alone), its
     // source (rule P5) and opens the four photos whole.
     if (fx)
@@ -727,7 +770,11 @@ const photoTimeQ = ph =>
 // cor: a corallites photo in view; exq: a mastery exam question; tq: the typed question (TYPEDQ); warm: a comeback
 // question, R and Rc its recalls (1 otherwise); mu: the unit a photo of the mimicry class resembles; tm: {rt, zm} the
 // seconds and a photo enlarged; id, at: the attempt id and time (answerId and now by default); tap: a Find the X's photo
-// tapped. Returns {res, s, h0}: the scorer's result, the unit's record, the opening hold before this answer.
+// tapped; fx: a Find the X's tiles ([{n, p}], its choices: SHOWNQ[4].find), null for any other question; lost: the photos
+// of ph not in when answering (answer, question go), not seen; form: how each name showed (nameForm by default: its label
+// and the line under it). Returns {res, s, h0}: the scorer's result, the unit's record, the opening hold before this
+// answer. What was seen (seenPh: ph less the hint left closed and the photos lost) is all the scorer and the log read
+// of the photos (REE-343): the difficulty, the one-view term, the time term, the memory, the new photos.
 function recordAnswer({
   cur,
   mq,
@@ -747,21 +794,26 @@ function recordAnswer({
   tm = {},
   id,
   at,
-  tap = null
+  tap = null,
+  fx = null,
+  lost = [],
+  form = null
 }) {
   const good = c === target,
     s = st(target),
     first = !((s.ok || 0) + (s.ko || 0)), // the genus's first answer (model.js startStep)
-    seenPh = ph.filter(p => p !== unseen);
+    seenPh = ph.filter(p => p !== unseen && !lost.includes(p)),
+    // A Find the X's photo tapped is no unit given (core.js scoreAnswer fx; REE-26 point 11 a): its unit's record stays.
+    given = !good && !!GX(c) && !fx;
   // A wrong answer changes what comes next ("Again", traps, the exam): the questions chosen ahead are chosen again.
   if (!good) dropPlans();
   // A record from before the photo memory is recalculated first, once (core.js memRecalc; a new record is only marked).
   mxRecalc(() => {
     memRecalc(s, pmem());
-    if (!good && GX(c)) memRecalc(st(c), pmem());
+    if (given) memRecalc(st(c), pmem());
   });
-  const nw = ph.filter(p => !(s.ps || {})[p.f]).length;
-  const solo = ph.length === 1 ? PICKD.SINGLE : 0; // one view alone is harder than the same photo with the others
+  const nw = seenPh.filter(p => !(s.ps || {})[p.f]).length;
+  const solo = seenPh.length === 1 ? PICKD.SINGLE : 0; // one view alone is harder than the same photo with the others
   // One scorer (core.js scoreAnswer; docs/LEARNING.md "One scorer"): the question as the game had it, logged as its
   // scoring record (sc, core.js scoreLog) so the full replay meets this very state. d0: the photo difficulty (photoDiff);
   // fam: the memory of the photos seen before this answer (famOf; a hint left closed unseen; pgMemW, pgMissW); cf: the
@@ -774,9 +826,11 @@ function recordAnswer({
     k,
     chs,
     cv: !!GX(c),
+    // A Find the X (fx): the photo tapped is no name given, its unit's record stays (core.js scoreAnswer fx).
+    ...(fx ? {fx: true} : {}),
     ph: seenPh.map(p => p.f),
     hint: unseen ? unseen.f : undefined,
-    d0: solo + ph.reduce((t, p) => t + photoDiff(target, p), 0) / Math.max(1, ph.length),
+    d0: solo + seenPh.reduce((t, p) => t + photoDiff(target, p), 0) / Math.max(1, seenPh.length),
     fam: famOf(target, seenPh),
     cf: confTerm(target, chs, k),
     look: () => pgLook(target, chs, mu),
@@ -787,7 +841,7 @@ function recordAnswer({
     // The answer time weighs the steps (core.js rtWeight), as the sheet's replay does, net of the photos' time term
     // (photoTimeQ above: the photos d0 averages; logged in sc as i; undefined before the script that replays it).
     timed: true,
-    ti: photoTimeQ(ph),
+    ti: photoTimeQ(seenPh),
     // The format's offset (core.js fmtOff; 0 before the first ?stats=1 reply), logged in sc (o) with the rest.
     df: fmtOff(pfmt(), fmtOf(mq, chs.length)),
     // A smaller fault's kind (Q394 A: typeBind z, a species' common name or its genus alone typed for its scientific
@@ -844,11 +898,12 @@ function recordAnswer({
       );
     } else s.ex = ex;
   }
-  if (!good && GX(c) && P[c]) delete P[c].ex;
+  // (given: never a Find the X's photo tapped, whose unit was not named.)
+  if (given && P[c]) delete P[c].ex;
   // Mastery is kept only while the genus stays known: a second miss before it is back up loses it and the exam comes
   // back, for the genus shown and for the one answered (mxKept). Only at a miss, as the full replay's lm (a mark the
   // replay kept with its bar under DOM.KEEP must not go at a right answer).
-  if (!good) [target, ...(GX(c) ? [c] : [])].forEach(n => P[n] && P[n].mx && !mxKept(n) && delete P[n].mx);
+  if (!good) [target, ...(given ? [c] : [])].forEach(n => P[n] && P[n].mx && !mxKept(n) && delete P[n].mx);
   if (typeof stateBump === 'function') stateBump('rec');
   // Answer log for the RA sheet: kept until the sheet confirms it (capped), so an answer is never logged twice or lost offline.
   // Not signed in yet: the answers wait on this device (LOG0) and join the log when the player signs in (signIn), so the
@@ -901,6 +956,20 @@ function recordAnswer({
     // A Find the X's photo tapped (the Answers' Photo answered): sent only from PA_SHEET (core.js logOut, sync.js), the
     // queue keeps it until then (rule D4). Information only: no score, replay or rule reads it.
     ...(tap && tap.f ? {pa: tap.f} : {}),
+    // What produced it (the Answers' Context: the app build, the subject's rules version, the record format; cxField) and
+    // every stimulus the question showed with its role (the Answers' Offered, core.js offerOf: the photos of the unit
+    // asked, a Find the X's name asked and its tiles, the names offered with the form each showed in, a typed answer's
+    // option set as its rule). Sent only from CX_SHEET and OF_SHEET (core.js logOut, rule D4); logged only: no score,
+    // replay or rule reads them.
+    ...cxField(),
+    of: offerOf({
+      t: target,
+      ph: seenPh.map(p => p.f || ''),
+      tiles: fx ? fx.map(x => [x.n, x.p.f || '']) : null,
+      chs: fx ? [] : chs,
+      form: form || (n => nameForm(n)),
+      rule: tq ? (rankOf(target) || unitRankOf(SUBJ)) + (kindOf(target) ? ':' + kindOf(target) : '') : ''
+    }),
     // The content version its subject's units were made from (app.js contentVer, core.js contentVersion; the Answers'
     // Content version): sent only from CV_SHEET (core.js logOut, sync.js), the queue keeps it until then (rule D4). No
     // score, replay or rule reads it.
@@ -926,8 +995,9 @@ function recordAnswer({
   if (typeof achAfter === 'function') achAfter(good, seenPh, cur);
   return {res, s, h0};
 }
-// tap: a Find the X's photo tapped (question), logged as pa; null for any other question.
-function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null) {
+// tap: a Find the X's photo tapped (question), logged as pa; null for any other question. lost: the photos of ph not in
+// when answering (question go: failed for good, or the hint opened and still loading), not seen.
+function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = []) {
   // A break while the question was on screen (model.js rustNow): the next question knows it, before this answer's time;
   // a comeback question takes its genus's recall as it is now.
   if (rustNow() && SHOWNQ && SHOWNQ.warm) SHOWNQ.cb = Math.round(recallAt(target) * 1000) / 1000;
@@ -957,7 +1027,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null) {
   // the chance the player had, so a miss the rust explains weighs less (pgMissW), and the expectation logged and fed to
   // the opening hold is the one the question really had.
   const warm = !!(photoQuiz(cur) && SHOWNQ && SHOWNQ.warm),
-    seenPh = ph.filter(p => p !== unseen),
+    seenPh = ph.filter(p => p !== unseen && !lost.includes(p)),
     // The unit the photo of the mimicry class resembles (model.js mimUnit): a look-alike among the choices (pgLook), and
     // given instead, the mix-up its Again drills on the pair's species (rematchAdd). In a Find the X, the decoy tile of
     // the class (planFind mimDecoys): the unit whose tile is a photo of the class resembling the name asked, with its photo.
@@ -994,7 +1064,10 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null) {
     // answer a is the genus read ('' for "I don't know"), the raw text goes in ty; it offered no choices (ch empty).
     (tq ? '|t' : '') +
     (exq ? '|x' : '');
-  // Scored, kept and logged as every counted answer is (recordAnswer, live.js liveLog too).
+  // Scored, kept and logged as every counted answer is (recordAnswer, live.js liveLog too). Its Offered: a Find the X's
+  // tiles (fx) and its prompt's name, a label alone; any other question's names as its buttons showed them (sci: the
+  // display of a species asked by its scientific name).
+  const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null;
   const {h0} = recordAnswer({
     cur,
     mq,
@@ -1012,7 +1085,10 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null) {
     Rc: warm && !good && GX(c) ? recallAt(c) : 1,
     mu,
     tm,
-    tap
+    tap,
+    fx,
+    lost,
+    form: fx ? n => nameForm(n, null, false) : n => nameForm(n, sci ? sci.v : null)
   });
   // (exq, above: never from the custom quiz.)
   EXAMQ = null;
@@ -1025,7 +1101,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null) {
   let again = false;
   if (!good && GX(c)) {
     // Only photos the player saw during the question: a corallites hint left closed is not "the photo shown".
-    const order = ph.filter(p => p !== unseen).sort((x, y) => (y.view === 'macro') - (x.view === 'macro')),
+    const order = seenPh.slice().sort((x, y) => (y.view === 'macro') - (x.view === 'macro')),
       G = GX(c),
       V = Object.fromEntries(Object.entries(G.views).map(([v, L]) => [v, L.filter(p => gamePhotoOk(c, p))]));
     // Find the X keeps its four tiles: they say which photo is which once answered (question).
@@ -1347,6 +1423,11 @@ const cvField = () => {
   const cv = typeof contentVer === 'function' ? contentVer(SUBJ) : '';
   return cv ? {cv} : {};
 };
+// The Context field of an answer in the subject on screen (core.js ctxOf; the Answers' Context): the app build that
+// records it (sync.js appVer, left out where sync.js is not loaded or the copy has no stamp), the subject's rules version
+// (core.js rvOf: the rules this device scores it under) and the record format (core.js ANS_FMT). The sheet adds the
+// script's version when it logs it.
+const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id))});
 // An answer into the RA sheet's log (answer(), winkShow): kept until the sheet confirms it (capped), so it is never logged
 // twice or lost offline; not signed in, it waits on this device (LOG0) and also goes to the sheet anonymously
 // (sync.js sendAnon). Both queues written as store.set would, their text kept parsed for the next read (sync.js keptPush).
@@ -1404,7 +1485,8 @@ function winkPhoto(g) {
   return L.length ? pick(L) : easyRank(g.views.wide)[0];
 }
 // A surprise card's answer for the log: a game answer's fields for what was shown and answered (ch: renamed ids,
-// core.js renamedId: an absurd choice may name an old entry), mode WINK_MODE, nothing scored (no e, th, nw, sc).
+// core.js renamedId: an absurd choice may name an old entry), mode WINK_MODE, nothing scored (no e, th, nw, sc). Its
+// Offered: its photo and its four labels, each upright text of its own (fish.json wink: form c).
 function winkAnswer(n, id, ids, p, tm) {
   const r = x => renamedId(SUBJ, x),
     a = r(id),
@@ -1426,6 +1508,8 @@ function winkAnswer(n, id, ids, p, tm) {
     ...(unitName(n) ? {tn: unitName(n)} : {}),
     ...(unitName(a) ? {ta: unitName(a)} : {}),
     ...(sp ? {sp} : {}),
+    ...cxField(),
+    of: offerOf({t: n, ph: [p.f || ''], chs: ids.map(r), form: () => 'c'}),
     ...cvField()
   };
 }
@@ -2692,6 +2776,8 @@ function backShow() {
     if (L.length) {
       dropPlans();
       NEXTQ = null;
+      // not kept (pendTake would bring it back as it was: its choices may be among the genera just closed)
+      pendDone();
       quizPhoto();
     }
   };

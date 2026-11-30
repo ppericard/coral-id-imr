@@ -51,6 +51,11 @@ test('renameUnits: a progress record or the cards seen under the new ids, inner 
   assert.ok(!('f:Soapfishes' in R), 'the Soapfishes start unmet');
   assert.deepStrictEqual(C.renameUnits(S, {'f:Damselfishes': {ok: 9, ko: 0}, t01: {ok: 2, ko: 0}})['f:Damselfishes'], {ok: 9, ko: 0});
   assert.deepStrictEqual(C.renameUnits(S, {t01: [3, 1]}), {'f:Damselfishes': [3, 1]}, 'the cards seen (unit → [answers, first])');
+  // A Find the X's share of the offers and mix-ups (fo, fc; REE-26 point 11 a) follows conf and off, so faOf takes it
+  // out under the same ids; a record whose old ids are only there is renamed too.
+  const fx = C.renameUnits(S, {'f:Groupers': {ok: 1, ko: 1, conf: {t01: 1}, off: {t01: 1}, fc: {t01: 1}, fo: {t01: 1}}});
+  assert.deepStrictEqual([fx['f:Groupers'].fc, fx['f:Groupers'].fo], [{'f:Damselfishes': 1}, {'f:Damselfishes': 1}]);
+  assert.deepStrictEqual(C.renameUnits(S, {'f:Groupers': {ok: 1, fo: {t02: 1}}})['f:Groupers'].fo, {'f:Butterflyfishes': 1});
   const same = {'f:Damselfishes': {ok: 1}};
   assert.strictEqual(C.renameUnits(C.SUBJECTS[0], same), same);
 });

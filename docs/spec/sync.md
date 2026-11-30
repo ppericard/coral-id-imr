@@ -74,8 +74,10 @@ record in a new tab.
 Columns, in order: Name, Time, Genus shown, Answered, Right, Mode, Photos (space-separated file stems), Id, Expected,
 Ability, New photos, Choices (the units offered, space-separated), Seconds, Enlarged, UTC offset, Typed, Retyped right,
 Subject, Rank, Taxon shown, Taxon answered, Species shown, Scoring, Rejected tries, Device, Photo answered, Content
-version (`Code.gs` `LOG`). Every reader takes them by position (`answers_`, `stats_`, `users_`, `hold_`, the Activity
-QUERY on A:E): new columns only ever go at the end. A tab with fewer columns reads the missing ones blank (`logRows_`)
+version, Context, Offered (`Code.gs` `LOG`). Every reader takes them by position (`answers_`, `stats_`, `users_`,
+`hold_`, the Activity QUERY on A:E): new columns only ever go at the end. The readers take the columns up to Content
+version only (`Code.gs` `READ_W`: the replay, the statistics' fold, `readAnswers`, `readLive`, the one-shot renames), so
+the logged-only columns after it never add to a request's read. A tab with fewer columns reads the missing ones blank (`logRows_`)
 until the next answer adds them (`logAnswers_` inserts the columns before its header check). A row logged before a
 column existed has it blank, and an app that sends no value for a field leaves it blank: the script ignores the fields
 it does not know, so a field that an older script would drop needs no gate (no `*_SHEET`) unless the app must know it
@@ -126,6 +128,23 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   or key list meets: `cvIn`), on the device, because the copy in force is the device's (a kept curation, a draft
   preview). 'c' and up to 15 lower-case letters and digits, else blank. Sent only once the replies say `v` ≥ `core.js`
   `CV_SHEET` (`logOut`, rule D4). Logged only; a reader takes it by name and accepts a blank. `tests/contentver.test.js`.
+- **Context** (from v239; REE-311 point 8, Pierre, 2026-11-27): what produced the answer, a JSON object, the entry's
+  `cx` (`quiz.js` `cxField`, `core.js` `ctxOf`) with each field that checks (`core.js` `ctxRec`): `b` the app build that
+  recorded it (`sync.js` `appVer`), `r` the rules version of its subject the device scored it under (`rvOf`), `f` the
+  record format (`core.js` `ANS_FMT`), then `v`, the script's own `VERSION`, added by `context_` for every answer it
+  logs (one sent without `cx` included): `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`. Rows logged before the column
+  stay blank, never filled in. Sent only once the replies say `v` ≥ `core.js` `CX_SHEET` (`logOut`, rule D4). Logged
+  only. The keys, the record formats and their history: [answer.md](answer.md#context).
+- **Offered** (from v239; REE-26 point 11(b), Pierre, 2026-11-27): every stimulus the question showed, with its role,
+  one rule for every format (4 choices, duel, Again, Find the X, live, surprise card, typed): a JSON list in the order
+  shown, each item `[role, unit, what]`, the entry's `of` (`core.js` `offerOf`): `t` a photo of the unit asked, `d` a
+  photo of another unit offered as a choice (a Find the X's decoy tile), each with its file stem; `a` the name asked (a
+  Find the X's prompt) and `c` a name offered, each with the form it showed in (`c` common, `s` scientific, `cs`, `sc`
+  with the other under it: `quiz.js` `nameForm`); `r` a typed answer's option set as a rule (`[r, class, names]`).
+  Checked by `core.js` `offerRec`, sized for the long readable ids to come (REE-311 point 9): at most 12 items, a unit or
+  a photo at most 80 characters, the cell at most 2,000; blank when one item fails, never a part of what was shown.
+  Sent only once the replies say `v` ≥ `core.js` `OF_SHEET` (`logOut`, rule D4). Logged only; no reader takes it yet.
+  Per format, with examples: [answer.md](answer.md#offered). `tests/answercontract.test.js`.
 
 **Id** is the answer's attempt id (`core.js` `answerId`: the time in base 36 and 8 characters of the device's crypto, 16
 in all; a live answer's is `live.js` `liveAid`, one per player and question, so a page reloaded before it left the queue
@@ -299,7 +318,7 @@ Gate: the app offers it from script v212 (`sync.js` `REPIMG_SHEET`, rule D4).
   Reports row keeps the id in `Image`, the record that the report had a picture.
 - **Rule D7**: an image never outlives its report. A deleted account's reports go, and `repImgSweep_` removes the
   images of the reports that went; "delete, keep answers" keeps the reports anonymised but deletes their images
-  (`anonReports_`); a merge or an archive renames the `Player` column (`repImgRelabel_`). The weekly pCloud backup holds
+  (`anonReports_`); a merge or an archive renames the `Player` column (`repImgRelabel_`). The twice-weekly pCloud backup holds
   the tab like any other (privacy.html: the backup copies made before a deletion).
 
 ## Accounts and signing in
@@ -390,7 +409,8 @@ online, so progress made on another device shows up without answering a question
 sheet revision it merged against; if another device wrote in between, the sheet answers `stale` (the answers still
 logged) and the app pulls, merges and sends again (at most twice). The app keeps unsent answers (2,000 at most) until
 the sheet confirms `log: true`, which covers only the answers whose id the sheet takes (`core.js` `logIdOk`): one it
-refuses stays queued for at most 3 sends, then leaves with an Events line ([answer.md](answer.md), REE-351).
+refuses stays queued for at most 3 sends, then leaves with an Events line ([answer.md](answer.md), REE-351). A confirmed
+answer leaves the queue but stays on the device about 14 days, for a restore (below, "Confirmed answers kept").
 
 ### Lighter saves on slow lines
 
@@ -458,6 +478,40 @@ one and an older app on one account); the harness is `tests/syncpage.js`.
   reply came; its seconds; the tries; seconds since the first failure; tries cut by the background). The sheet's errors
   read as `sheet said <error>`. The admin's Errors page counts only `save failed` as failed saves and shows the last
   try; To do leaves out `save recovered`.
+
+### Confirmed answers kept
+
+A sheet restored from its backup has lost every answer confirmed since that backup, and the queue drops an answer once
+the sheet confirms it. So each device keeps the answers the sheet confirmed for about 14 days and sends them again, once,
+to a restored sheet (Pierre, 2026-11-27, REE-335; [decision](../decisions/2026-11-27-keep-confirmed-answers.md)).
+`sync.js` `ACKED`, `ackedBatch`, `ackedAdd`, `anonMoved`; `tests/acked.test.js`.
+
+- **Kept**: a reply that says `log` puts the answers of that send whose id the sheet takes in `reefid-acked`, a record
+  of this device only, for the account signed in: `{n, u, L, r, h}`, `n` the name, `u` the sheet's address that
+  confirmed them (`app.js` `SYNC_URL`), `L` the answers, each `[time confirmed, answer as queued]`. One confirmed more
+  than `ACKED.DAYS` (14) ago is no longer read, nor written again. At most `ACKED.MAX` (2,000, as `LOG0` keeps); a
+  storage that refuses the record keeps its newer half, then nothing (the queue's own record matters more). Read again
+  and written at once at each confirmation, so another tab's confirmed answers stay in it.
+- **The restore signal is a new address**: a restored sheet is a new spreadsheet with a new script, deployed at a new
+  `/exec` address that the app's `SYNC_URL` then names ([BACKUP.md](../BACKUP.md) "Restore", step 5). The next save
+  (the start-up sync makes one) finds the record under another address: its answers move to `r`, an Events line says
+  `sheet address changed: N confirmed answers to send again`, and the record names the new address, so they go once.
+- **Sent again**: each save carries, after the whole queue, up to `ACKED.BATCH` (500) of `r`, never more than the 2,000
+  answers the sheet logs from one send (`ACKED.SEND`, `Code.gs` `logAnswers_`), and the next batch follows a save that
+  leaves some (`ackedDue`, also read by `syncPull`). The sheet logs only the ids it does not hold (`freshAnswers_`,
+  `newIds_`): an answer the backup kept is neither logged nor counted twice, nor counted by the cap of 3,000 new answers
+  per name every 6 hours. A save with a batch answered `busy` (that cap) holds the resend `ACKED.HOLD` (6 hours), so
+  the next tries carry the queue alone. Once confirmed by the new address an answer is kept again, from that time.
+- **The progress**: the resend brings the log back; the progress catches up at the next replay (rule D9); REE-364
+  makes it immediate. Until then the progress is the one the first load merged with the backup's older saved copy.
+- **Not signed in**: `LOG0` already keeps every answer played on the device until sign-in. On a new address
+  (`reefid-anon-url`, the one this device last knew; `anonMoved`, at start-up), those played in the last 14 days and not
+  queued are put back in `ANONQ`, once, with an Events line. A device that knew no address yet takes this one.
+- **Rule D7**: the record is the account's; sign-out drops it and `reefid-anon-url` (`signOutClear`), and a record of
+  another name is never read or sent. While answers are still to send again, Sign out asks a second click, as for
+  unsaved answers (`bindSync`). A deleted or merged account's device is told `gone` and asked to sign out.
+- No script change and no gate: the sheet already skips the ids it holds. A restore that keeps the address (a partial
+  restore of a tab into the live sheet, BACKUP.md step 6) gives no signal.
 
 ## One-time notices after the first sync
 
@@ -918,21 +972,55 @@ See also SECURITY.md "Rights and the Audit tab", ROADMAP "Roles, instances and c
 [the decision](../decisions/2026-11-19-groups-carry-rights.md). An account's rights are the union of two sources:
 
 - **Its groups** (below, "Player groups"): a group carries an instance's rights (`Code.gs` `RIGHTS`: `players`,
-  `settings`, `grant`, `content`, `live`, `cohorts`, each at `instance:imr`), and a member holds them while the
-  membership's code hash is the account's.
+  `settings`, `grant`, `content`, `live`, `cohorts`), and a member holds them while the membership's code hash is the
+  account's. A group's rights are at the instance or at a list of subjects
+  ([the decision](../decisions/2026-11-21-groups-by-scope.md)): `instance:imr` or, for `content`, `live` and `cohorts`
+  (`RIGHTS_SUBJ`), `subject:<id>`, a subject of `core.js` `SUBJECTS` by its exact id (`scopeOf_`, `rightParse_`), each
+  right at each of the group's subjects (`groupScope_`). `can_` reads a right held at a subject at that subject only,
+  a right held at the instance at the instance and each of its subjects; a scope it does not know gives nothing.
 - **The admin list**: the `admin` rows of the `Roles` tab (Account, Role, Scope, Since, Code hash; `admin` at
   `platform`), kept apart from the groups. An admin holds `platform` and `grant` at every scope, never an instance's
-  players or content without a group that carries them. `POST {roles: 1, token}` lists it,
-  `{roleGrant | roleRevoke: {account, role: 'admin', scope: 'platform'}, token}` changes it (any other role or scope:
-  `input`; no page sends them yet; the admin's Groups page reads the list, read-only).
+  players or content without a group that carries them. `POST {roles: 1, token}` lists it (each `{name, id, au: its
+  audit id, role, scope, since}`), `{roleGrant | roleRevoke: {account, role, scope}, token}` changes it: `admin` at
+  `platform`; any other role or scope: `input`.
+  No page sends them yet (the Roles page will); the admin's Groups page reads the list, read-only.
 
-The `Audit` tab (Time, Admin id, Action, Scope, Result, Target id; `AUDIT`) gets one row per change and capped refusals,
-ids only, never a name. Every privileged endpoint calls `gate_`, then `can_(caller, right, scope)`: the admin token
-(`caller_`, the only caller today but a live game's start) passes every right. Pierre's rights are given once to the
+The `Audit` tab (`AUDIT`: Time, Admin id, Action, Scope, Result, Target id, and from `vNEXT` Before and After at its end,
+blank on the rows before) gets one row per change and capped refusals, ids only, never a name: an account by its audit
+id (`auid_`: `u:` and a keyed hash of the account's generation `_acct`, one per account lifetime, never derived from its
+name; the rows before hold its anonymous id `aid_`). Every privileged endpoint calls `gate_`, then `can_(caller, right,
+scope)`: the admin token (`caller_`, the only caller today but a live game's start, which asks `live` at the game's
+subject) passes every right.
+Every rights change goes through one write, `rightsWrite_`, the only code that writes the admin list, a group's Rights
+cell and the memberships of the groups that carry rights. It simulates the change, writes it, then its Audit rows in one
+write of the tab (one `setValues` after the tab's last row, under the script lock its caller holds; every other Audit
+write takes the same lock for its one append, `audit_`, so none is overwritten); rows that cannot be written take the
+change back and answer an error (`server`), and its retry makes it. Its rows say who, what, when, its scope, about whom, and before and after: an account's whole
+rights (`grant` / `revoke admin`, `join` / `leave <group id>`, `rights (via <group id>)` for each member whose rights a
+group's change changes; `-` for none), a group's rights (`rights <group id>`).
+The guard (`seatsOf_`; decision 4 of [2026-11-26](../decisions/2026-11-26-roles-groups-assignments.md)): a change that
+would take the instance's admins (live accounts on the admin list under their code) or managers (live accounts holding
+`players`, `settings` and `grant` at the instance, the admin list's `grant` counting) from one or more to none answers
+`{ok: false, error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}`, nothing written but its row (Result `last`,
+Before and After the counts). The same request with `heir` (an account's name) answers `{error: 'confirm', confirm,
+heir: its audit id}`; sent again with `confirm` it gives the seat to the heir and makes the change in the same write
+(`(handover)` rows: the heir on the admin list for the admin's seat, in one group holding the whole bundle for the
+manager's, the instance's Managers first; `heir` when there is no such group, the heir is the account removed, or the
+seat would still be empty). A confirmation (`confirmOk_`) is bound to the caller, the request, the script's version and
+the rights state, for 5 minutes: anything changed since answers `confirm` again with a new one. A handover's names the
+heir's account (audit id and code hash) and all the removal does (a merge's kept account, an archive's name, a delete's
+answers). A player's own delete (`selfDelete`) is never stopped: the seat it empties is left empty, with a `seat <seat>
+empty (self)` row (Result `vacant`), a Deploy log line and an Alerts line naming nobody (`rights: the <seat> seat left
+empty by a player's own delete; only the admin token can fill it`). Standbys were cut under rule W27 on 2026-11-30; a
+later PR may bring them with the Roles page.
+Pierre's rights are given once to the
 admin's account (`rolesSeed_`): the admin list, and the Managers and Curators groups. A delete, merge (its from) or
-archive drops the account's rights, never moves them (`rightsDrop_`, `rolesDrop_`, rule D7). The Roles tab's other rows
+archive drops the account's rights first, never moves them (`rightsGone_`, rule D7). The Roles tab's other rows
 (`owner`, `editor`, `trainer`) are the record of the roles before the groups carried them, read by nothing since the
-rights migration (below). `tests/roles.test.js`, `tests/accountrights.test.js`.
+rights migration (below). `tests/roles.test.js`, `tests/accountrights.test.js`, `tests/rightswrite.test.js` (every
+write to a rights store traced through `rightsWrite_`, every change of anyone's rights audited, the scopes, the one
+write, every Audit write under the script lock, the guard, the handover, the confirmations, the live host checked
+again).
 
 ## Live games
 
@@ -945,7 +1033,9 @@ signed in or with a nickname.
 - The trainer's page builds each question with the game's engine (`liveBuild`: `photoSet`, `distractors` with
   `LIVE.TRAPS` look-alike traps over every unit in play) and sends it. The script (`lv_`: `start`, `host`, `join`,
   `poll`, `answer`) keeps the right answer until the reveal and scores: 100 points plus up to 100 for the time left,
-  timed from when the question first reached that student (`lvPoints_`, `lvAnswer_`).
+  timed from when the question first reached that student (`lvPoints_`, `lvAnswer_`). Each question and reveal asks the
+  trainer's `live` right at the game's subject again (`lvHost_`, the account and code it started with): a right taken
+  since, or a code changed, ends the game (its students see it ended) and answers `role`.
 - Polled: the students every 2 s, the trainer every 1.5 s, through one module (`LIVE_CH`, the place a WebSocket service
   would go). Sessions live in the script cache only (`LV`, 6 hours at most).
 - A signed-in student's answers are scored and logged by their own app like a photo-quiz answer, mode `live`
@@ -968,7 +1058,9 @@ betas and rights.
 - A **group** (`Code.gs` `groupState_`) is a row of the **Group settings** tab (Group: its id, Name, Board, Apart, Beta,
   Added, Rights): Board, it has its own leaderboard; Apart, unused and written 0; Beta, `''` or the subject in beta that
   it opens to its members (`core.js` `subjGroup`); Rights, the instance's rights its members hold, `right@scope` entries
-  separated by commas (`RIGHTS` at `instance:imr`; `rightsOf_`). The **Groups** tab keeps one row a membership (Group:
+  separated by commas, all at one scope: the instance, or a list of subjects, each right at each (`RIGHTS` at
+  `instance:imr`, `RIGHTS_SUBJ` at `subject:<id>`; `rightsOf_`, `groupScope_`;
+  "Rights and the Audit tab" above), written by `rightsWrite_` alone. The **Groups** tab keeps one row a membership (Group:
   the group's id, Name: the player's, Added, Code hash: the account's when it joined a group that carries rights, blank
   for the others). Ids are `g:` and 8 random characters; a group a migration made keeps its old Group cell (a subject's
   id, `cohort:<name>`, `staff`) or `r:` and its role (`r:owner`, `r:editor`, `r:trainer`).
@@ -983,19 +1075,26 @@ betas and rights.
 - **The admin** (`users_`, audited): `{userGroup: name | [names], group: id, on}`;
   `{groupMake: {n, board, apart, beta, rights}}`, `{groupEdit: id, n?, board?, apart?, beta?, rights?}`,
   `{groupDrop: id}` (an empty group only; `groupDo_`); a name is 1 to 40 characters, unique case aside; `rights` is the
-  whole list, `["right@scope"]`. The player list carries each player's `gids` and `roff` (their groups with rights
+  whole list, `["right@scope"]`, at one scope (an entry `rightParse_` refuses: `input`; not one scope: `scope`).
+  Giving `grant` is a request of its own, confirmed: `confirm` with `members` (how many would hold it), sent again with
+  `confirm`; with another change of an existing group, `separate`. A change that would leave no admin or manager:
+  `last` (above). The player list carries each player's `gids` and `roff` (their groups with rights
   whose membership's code hash is not the account's: rights off until they are added again; never a hash) and every
   group (`groupDefs`, with its `rights`).
 - **Who changes what** (checked again under the script lock): a group's name, board or beta, the members of a group
-  without rights, and a delete need `players`; a group's rights and the members of a group that carries rights need
-  `grant`. A group that carries rights takes one name a call (a list: `input`), a live account (`user`, `archived`),
-  and its membership is written with the account's code hash (`joinPut_`; added again, it is bound to the code now). A
+  without rights, and the delete of a group without rights need `players`; a group's rights, the members of a group
+  that carries rights and its delete (its rights taken away first, audited) need `grant` at each scope changed (the
+  instance's reaches its subjects). A group that carries rights takes one name a call (a list: `input`), a live account
+  (`user`, `archived`), and its membership is written with the account's code hash (`rightsWrite_`; added again, it is
+  bound to the code now; `groupSet_` refuses such a group). A
   group's first right is refused while it has members (`members`: their memberships hold no code hash). A player's own
   act never joins a group that carries rights.
-- **Audit rows** of the rights: `join <group id>` and `leave <group id>` (target the member's id; `(self)` for the
-  caller's own account, `(account removed)` for rule D7, `(migration)`); one `grant <right> (via <group id>)` or
-  `revoke …` row per member, then `right+ <right>@<scope>` or `right- …` (target the group's id). A membership written
-  without its `ok` row answers an error, and its retry writes that row (`joinAudited_`); so does a group's rights
+- **Audit rows** of the rights (`rightsWrite_`; the Scope column the right's, or the group's for a membership):
+  `join <group id>` and `leave <group id>` (target the member's id; `(self)` for the caller's own account,
+  `(account removed)` for rule D7, `(migration)`); for a group's rights, one `rights <before> > <after>` row (`-` for
+  none; target the group's id), then for each right one `grant <right> (via <group id>)` or `revoke …` row per member
+  and `right+ <right>@<scope>` or `right- …` (target the group's id). A membership written or removed
+  without its `ok` row answers an error, and its retry writes that row (`joinsAudited_`); so does a group's rights
   change: the request that carries the rights compares them with the group's audited rights (`rightsAudited_`: per
   right, its last `ok` `right+` / `right-` row, a role group's `r:` rights from the migration counted without one), so
   its retry writes the rows of the change saved without them (a member's row may then be written twice). A failed
@@ -1026,8 +1125,8 @@ betas and rights.
 
 ## Backup to pCloud
 
-[BACKUP.md](../BACKUP.md) says how to restore. A weekly time trigger (`backupWeekly`, Sundays about 02:00, made once by
-`installBackup` or the menu's first click) and the sheet's menu **Reef ID > Back up to pCloud now** (`onOpen`,
+[BACKUP.md](../BACKUP.md) says how to restore. Two time triggers (both call `backupWeekly`; Sundays and Wednesdays about 02:00, made by
+`installBackup`: `BACKUP.DAYS`, `BACKUP.HOUR`; Pierre, 2026-11-27: «ok» to twice a week) and the sheet's menu **Reef ID > Back up to pCloud now** (`onOpen`,
 `backupNow`) run `backup_`: every tab read through `SpreadsheetApp` and written as one `.xlsx` built in the script
 (`xlsx_`: a shared-strings table, typed numbers, booleans and dates, the zone's offset asked once per hour of the log; no
 formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
@@ -1035,7 +1134,7 @@ formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
 - **With a token** (Script Property `PCLOUD_TOKEN`, a pCloud OAuth access token, sent only as an `Authorization: Bearer`
   header to `api.pcloud.com` or `eapi.pcloud.com`): `createfolderifnotexists` `/IMR` then `reef-id-sheet-backups` (`Code.gs`
   `BACKUP`), or inside the folder `PCLOUD_FOLDER_ID`; `uploadfile`
-  `reef-id-sheet-YYYY-MM-DD.xlsx`; then `listfolder` and `deletefile` for every backup-named file past the 12 newest,
+  `reef-id-sheet-YYYY-MM-DD.xlsx`; then `listfolder` and `deletefile` for every backup-named file past the 24 newest,
   only after a successful upload. Optional `PCLOUD_HOST` (one of those two hosts; unset, the US host is tried, then the
   EU one).
 - **With an upload link** (no `PCLOUD_TOKEN`; `PCLOUD_UPLOAD_CODE`, a pCloud upload link's code; `backupCode_` also takes
@@ -1048,6 +1147,14 @@ formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
   request, under the script lock or in `autoUpdate`: no token, a refused token or a missing authorisation only writes
   one `pCloud backup:` line to the `Deploy log` tab (the file name and size, or the reason; never the token).
   `tests/backup.test.js`.
+- **The triggers.** Apps Script does not say when a trigger fires, so `installBackup` counts the `backupWeekly` triggers:
+  two, it does nothing; any other number, it removes them and makes the two (Sunday, Wednesday, 02:00). The one-shot
+  `ONCE_` `backuptwice` (between `backuptwice-migration` markers; rule W3) calls it once, so the single Sunday trigger of
+  before is replaced within 15 minutes of the install; run again it leaves the same two. If a trigger cannot be removed
+  it makes nothing (the trigger left keeps the backup running), writes an Alerts line saying to delete every
+  `backupWeekly` trigger in Apps Script Triggers and click the menu entry (which makes the two), and is marked done. Its
+  code goes once the Deploy log shows "one-shot backuptwice". The trigger lines of the Deploy log (`backup triggers …`) are
+  not counted as a run by `readInfra`.
 
 ### Restore rehearsal
 
@@ -1078,8 +1185,10 @@ overwrites a newer save without merging; without the `ONCE_` marks every group l
 runs the one-shots, and the rights migration then writes back a Managers membership revoked long before; without
 `ROLES_SEED` the admin page's first read gives the admin account back the rights it had left; without the old
 `ANON_SALT` every anonymous id changes and a player left out of the statistics counts again; a spreadsheet whose time
-zone is not Manila moves every date. Recovery point: the last weekly backup, at most 7 days; answers confirmed after it
-are lost, as the devices drop them from their queue once the sheet confirms them. Recovery time: not measurable here
+zone is not Manila moves every date. Recovery point: the last backup (twice a week), at most 4 days; answers confirmed
+after it are not in the restored sheet, and each device that kept them sends them again to its new address ("Confirmed
+answers kept" above, `tests/acked.test.js`): those confirmed more than 14 days before, or on a device not opened again,
+are lost. Recovery time: not measurable here
 (the import, the redeploy and the app's `SYNC_URL` change are outside the double; about 30 ms locally for this cohort).
 
 ## Versioning and deploy

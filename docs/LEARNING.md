@@ -189,6 +189,11 @@ A wrong answer counts against both units (rule L2), but differently:
   questions about the unit itself. On the bar it is a **false alarm**, not a miss on its photos (`core.js` `faOf`, in
   "The domain-score bar" below). A record still on the former moving average takes a miss on the photo shown, weighed
   by the chance the player had on it.
+- **Not in a Find the X** (REE-26 point 11 a, Pierre, 2026-11-27 ~08:43 Manila, «ok»): there the choices are photos
+  and the name asked is the unit shown's, so a photo of B tapped on "Find the A" is no name given. It stays a miss on
+  A and a mix-up of the pair (its offers and mix-up in A's `s.off` and `s.conf`, read for the pair's own score, its
+  coverage and its traps), and nothing of B's record moves (`core.js` `scoreAnswer` `fx`, `findMode`; the replay reads
+  `|f`). Whether A also takes a false alarm there (A's name put on B's photo) waits for the outside view on REE-26.
 
 ### One scorer
 
@@ -197,7 +202,10 @@ full replay of the answer log (the sheet's, the admin's, a device's: `core.js` `
 once and both give the same state. Its inputs, as the game had them:
 
 - `t` the unit shown, `c` the unit given, `ok`, `k` the plausible choices (Infinity typed), `chs` the choices offered;
-- `d0` the photo difficulty (the mean over the photos shown, + `PICKD.SINGLE` for one photo alone), `fam` the photo
+- `fx` a Find the X (the unit given is the photo tapped's, whose record nothing moves: "The genus wrongly given in the
+  Elo" above);
+- `d0` the photo difficulty (the mean over the photos seen when answering, + `PICKD.SINGLE` for one photo alone: a
+  corallites hint left closed or a photo not in is none of them, REE-343, and neither is in the time term), `fam` the photo
   memory, `cf` the known mix-ups term, `look` (a confused unit among the choices), `R` and `Rc` the recall of a comeback
   question, `df` the format's offset, `p` the first-launch prior, `sec` the seconds, `mu` the unit's offset.
 
@@ -603,8 +611,9 @@ since their photos carry the animal's box and its tile, Q437: 2,037 tiles in 79 
 (`quiz.js` `planFind`). It takes the contrast slot: the chance `FIND.P` (0.05), spaced as the contrast questions,
 never with a card, in a comeback or with a mix-up queued. The unit and its three others are met and ready, the
 look-alikes first (`model.js` `distractors` with every trap); each photo drawn as the quiz draws a unit's, among its
-tiles. Scored as a quiz answer with 4 choices (the photo of another unit tapped counts as that unit given, rule L2),
-logged `|f` with the photo tapped (`pa`). A subject or player with no tile draws exactly as without it.
+tiles, answered only once the four are in (`quiz.js` `qGate`). Scored as a quiz answer with 4 choices: the photo of
+another unit tapped is a miss on the unit asked and a mix-up of the pair, never that unit given (REE-26 point 11 a;
+"The genus wrongly given in the Elo"); logged `|f` with the photo tapped (`pa`). A subject or player with no tile draws exactly as without it.
 It is a format of its own, `find` (`core.js` `fmtOf`, `analysis.js` `FORMATS`): its photo is aimed with the `find`
 offset and the answer scored with it, and the sheet fits that offset on Find the X answers alone, never in `k4`. Today
 it counts 0 wherever it is played, as every format offset does for a subject the sheet does not rate (`model.js`
@@ -707,7 +716,8 @@ posterior expectation on a grid of abilities ([engine algorithms review](reviews
   recognition; signal detection theory separates the two): H the domain score, FA the times n was given for another
   unit's photo (the other records' `s.conf[n]`) over the questions where n was a possible answer (offered, the other
   records' `s.off[n]`, or any typed question on another unit of its rank, `P['~level'].tyk[rank]` − `s.ty`), 0 with no
-  such question. `core.js` `barOf` = min(0.95, max(0, `s.ds` − FA)).
+  such question. A Find the X names no unit for another unit's photo: its share of `s.conf` and `s.off`, counted again
+  in `s.fc` and `s.fo`, is taken off both (REE-26 point 11 a). `core.js` `barOf` = min(0.95, max(0, `s.ds` − FA)).
 
 `core.js` `DOM = {LO: -4, STEP: 0.5, N: 21, M0: -2, SD0: 1.5, TAU: 0.5, SINGLE: 0.5, Q: 0.1, EX: 0.85, KEEP: 0.8, CLIP: 30, KNEE: 2}`.
 The dynamic bar runs from 0 to 95%; every consumer reads it through `core.js` `barOf`, `examOpen` and `keepsMark`. The
@@ -773,7 +783,10 @@ fish's `FISH_RVS`, the sea slugs' `SEASLUG_RVS`; rule D5), and every device adop
 more answers; a unit the log has no answer on loses the answers the copy counts. The level's answer count follows the
 log the same way (rules version 15, fish 7, sea slugs 4); the app's checkpoints count on an answer clock of their own
 (`model.js` `tally`; [the design note](reviews/2026-11-09-level-count-checkpoints.md)). The replay counts each answer
-id once, also when the log holds one twice (rules version 16, fish 8, sea slugs 5; REE-351). There is no floor: a bar may go down.
+id once, also when the log holds one twice (rules version 16, fish 8, sea slugs 5; REE-351). A wrong Find the X tap
+replays as a miss on the unit asked and a mix-up of the pair, never as the unit tapped given (fish 9, sea slugs 6; the
+corals' 17 marks the answers scored once their photos are in; REE-26 point 11 a, REE-338, REE-343). There is no floor:
+a bar may go down.
 A recalculation is silent, a learned mark taken away included (rule D6), and every leaderboard follows at once (rule D8).
 
 ### Fish on the same model

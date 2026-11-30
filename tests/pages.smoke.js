@@ -434,6 +434,7 @@ async function overlays(b, base) {
     await p.goto(base + '#practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('#view .qph .zoom');
+    await qa.ready(p); // its photos in (quiz.js qGate: the keys answer only an open question)
     await p.click('#view .qph .zoom');
     await p.waitForTimeout(200);
     await p.keyboard.press('Escape');
@@ -727,11 +728,16 @@ async function overlays(b, base) {
       else await p.evaluate(() => (location.hash = 'progress'));
       await p.waitForTimeout(300);
       const after = await p.evaluate(
-        sel => ({
-          up: !!document.querySelector('.unlock.pulsecard'),
-          next: !!document.querySelector(sel),
-          h: location.hash
-        }),
+        sel =>
+          // the next question's photos counted in (tests/answer.js smokeTiles: quiz.js qGate opens it once they are)
+          (
+            window.smokeTiles && smokeTiles(),
+            {
+              up: !!document.querySelector('.unlock.pulsecard'),
+              next: !!document.querySelector(sel),
+              h: location.hash
+            }
+          ),
         qa.SEL
       );
       const ev = (await pev()).slice(before).map(x => ({r: x.r, src: x.src, m: x.m, lv: typeof x.lv}));
@@ -4600,7 +4606,11 @@ async function duelReliefCheck(b, base) {
         )
           fails.push(`${W} the card: ${JSON.stringify({...k, dis: r.dis})}`);
         await pick(p, '[data-keep]');
-        const nx = await p.evaluate(sel => ({q: !!document.querySelector(sel), card: !!document.querySelector('.unlock')}), qa.SEL);
+        // its photos counted in (tests/answer.js smokeTiles: quiz.js qGate opens the question once they are)
+        const nx = await p.evaluate(
+          sel => (window.smokeTiles && smokeTiles(), {q: !!document.querySelector(sel), card: !!document.querySelector('.unlock')}),
+          qa.SEL
+        );
         if (!nx.q || nx.card) fails.push(`${W} Keep drilling: ${JSON.stringify(nx)}`);
         const ev = await evs(p);
         if (ev.join() !== 'pulse:shown:quiz-duel,pulse:keep:quiz-duel') fails.push(`${W} events: ${JSON.stringify(ev)}`);

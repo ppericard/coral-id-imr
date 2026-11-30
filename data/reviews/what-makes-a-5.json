@@ -1,0 +1,3481 @@
+{
+ "v": 1,
+ "id": "what-makes-a-5",
+ "name": "What makes a 5",
+ "at": "2026-11-24",
+ "issue": "REE-275",
+ "src": "tools/studies/what-makes-a-5/",
+ "criteria": [
+  {
+   "k": "C1",
+   "name": "Reference pose",
+   "help": "Fish: side view, the flank square to the camera; from above for flatfish and rays. Sea slugs: from above, side or three-quarters, the body extended."
+  },
+  {
+   "k": "C2",
+   "name": "Whole animal visible",
+   "help": "In the frame, not hidden by reef, other animals, an overlap or its own folds."
+  },
+  {
+   "k": "C3",
+   "name": "Key characters visible",
+   "help": "Fish: all fins and the pattern along the flank. Sea slugs: rhinophores, gills or cerata, the mantle pattern."
+  },
+  {
+   "k": "C4",
+   "name": "Sharp",
+   "help": "Sharp where the characters are."
+  },
+  {
+   "k": "C5",
+   "name": "Size in frame",
+   "help": "Fish: a sixth of the width or more. Sea slugs: a third or more (question (d) of the study may make it a sixth)."
+  },
+  {
+   "k": "C6",
+   "name": "Natural colours",
+   "help": "No strong colour loss or cast."
+  },
+  {
+   "k": "C7",
+   "name": "Good light on the animal",
+   "help": "Lit evenly; a flash on a dark background counts as good."
+  },
+  {
+   "k": "C8",
+   "name": "Background does not hide the outline",
+   "help": "No busy reef in the animal's own tones around it."
+  },
+  {
+   "k": "C9",
+   "name": "One subject obvious",
+   "help": "One animal, or a pair or group of it; no other species to confuse."
+  }
+ ],
+ "judges": {
+  "claude-2026-11-14-fish": {
+   "by": "claude",
+   "at": "2026-11-14",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/FISH.md",
+   "note": "the last pass over the photo's unit (data/suggest.json by); the pass records no model or effort"
+  },
+  "claude-2026-11-19-fish": {
+   "by": "claude",
+   "at": "2026-11-19",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/FISH.md",
+   "note": "the last pass over the photo's unit (data/suggest.json by); the pass records no model or effort"
+  },
+  "claude-2026-11-20-seaslug": {
+   "by": "claude",
+   "at": "2026-11-20",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/SEASLUG.md",
+   "note": "the last pass over the photo's unit (data/suggest.json by); the pass records no model or effort"
+  },
+  "claude-2026-11-21-fish": {
+   "by": "claude",
+   "at": "2026-11-21",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/FISH.md",
+   "note": "the last pass over the photo's unit (data/suggest.json by); the pass records no model or effort"
+  },
+  "claude-2026-11-23-fish": {
+   "by": "claude",
+   "at": "2026-11-23",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/FISH.md",
+   "note": "the last pass over the photo's unit (data/suggest.json by); the pass records no model or effort"
+  },
+  "claude-2026-11-24-seaslug": {
+   "by": "claude",
+   "at": "2026-11-24",
+   "model": null,
+   "effort": null,
+   "rubric": "judging/SEASLUG.md",
+   "note": "the last pass over the photo's unit (data/suggest.json by); the pass records no model or effort"
+  },
+  "unrecorded-fish": {
+   "by": "unrecorded",
+   "at": null,
+   "model": null,
+   "effort": null,
+   "rubric": "judging/FISH.md",
+   "note": "a reference photo judged outside data/suggest.json (tools/fish_judge.json); no pass record"
+  }
+ },
+ "items": [
+  {
+   "id": "1",
+   "f": "fish-s039-cand-179489877",
+   "subject": "fish",
+   "unit": "Surgeonfish & Unicornfish",
+   "sp": "Acanthurus grammoptilus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s039-cand-179489877-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s039-cand-179489877.webp",
+   "o": "https://www.inaturalist.org/observations/106797579",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s039-cand-179489877",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins and dark body readable",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "seagrass in the fish's tones around the fins",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "f": "seaslug-54668-cand-109294092",
+   "subject": "seaslug",
+   "unit": "Chromodorididae",
+   "sp": "Mexichromis multituberculata",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-54668-cand-109294092-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-54668-cand-109294092.webp",
+   "o": "https://www.inaturalist.org/observations/67618047",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-54668-cand-109294092",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, spots",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "plain dark behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "f": "seaslug-782298-cand-614311094",
+   "subject": "seaslug",
+   "unit": "Chromodorididae",
+   "sp": "Hypselodoris decorata",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-782298-cand-614311094-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-782298-cand-614311094.webp",
+   "o": "https://www.inaturalist.org/observations/337873253",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-782298-cand-614311094",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, red spots",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "the outline stands out on dark",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "f": "fish-s074-cand-fb-Amoce_u0",
+   "subject": "fish",
+   "unit": "Damselfish",
+   "sp": "Amphiprion ocellaris",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s074-cand-fb-Amoce_u0-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s074-cand-fb-Amoce_u0.webp",
+   "o": "https://www.fishbase.se/photos/PicturesSummary.php?ID=6509&what=species&pic=Amoce_u0.jpg",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s074-cand-fb-Amoce_u0",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins and bars",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "anemone, outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "f": "fish-s499-cand-256128952",
+   "subject": "fish",
+   "unit": "Soles",
+   "sp": "Liachirus melanospilos",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s499-cand-256128952-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s499-cand-256128952.webp",
+   "o": "https://www.inaturalist.org/observations/148705251",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s499-cand-256128952",
+   "judge": "claude-2026-11-23-fish",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above (flatfish)",
+     "by": "eye, tag: from above"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "eyes, fin rims, pattern",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "sand, outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ],
+   "note": "Typed under the cap of 4 on a view from above (judging/FISH.md Caps)."
+  },
+  {
+   "id": "6",
+   "f": "seaslug-121406-cand-566635660",
+   "subject": "seaslug",
+   "unit": "Chromodorididae",
+   "sp": "Ardeadoris egretta",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-121406-cand-566635660-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-121406-cand-566635660.webp",
+   "o": "https://www.inaturalist.org/observations/313762462",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-121406-cand-566635660",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "three-quarters",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, orange rim",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "white on reef, outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "f": "fi194648015",
+   "subject": "fish",
+   "unit": "Fusilier",
+   "sp": "Pterocaesio pisang",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi194648015-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi194648015.webp",
+   "o": "https://www.inaturalist.org/observations/115311060",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi194648015",
+   "judge": "unrecorded-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, yellow head",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "plain sand",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "f": "seaslug-199475-cand-515922750",
+   "subject": "seaslug",
+   "unit": "Aglajidae",
+   "sp": "Chelidonura amoena",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-199475-cand-515922750-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-199475-cand-515922750.webp",
+   "o": "https://www.inaturalist.org/observations/286951813",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-199475-cand-515922750",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "no",
+     "t": "body raised and bent, the back seen edge-on",
+     "by": "eye, tag: three-quarters"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "headshield pattern partly seen",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "f": "seaslug-143074-cand-115801469",
+   "subject": "seaslug",
+   "unit": "Phyllidiidae",
+   "sp": "Phyllidiopsis krempfi",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-143074-cand-115801469-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-143074-cand-115801469.webp",
+   "o": "https://www.inaturalist.org/observations/71154889",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-143074-cand-115801469",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, tubercles",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "sand",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "f": "seaslug-199590-cand-34846095",
+   "subject": "seaslug",
+   "unit": "Discodorididae",
+   "sp": "Sclerodoris tuberculata",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-199590-cand-34846095-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-199590-cand-34846095.webp",
+   "o": "https://www.inaturalist.org/observations/22493425",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-199590-cand-34846095",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "rhinophores and gills not seen",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "red on white sand",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "f": "seaslug-143297-cand-384486530",
+   "subject": "seaslug",
+   "unit": "Chromodorididae",
+   "sp": "Hypselodoris maculosa",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-143297-cand-384486530-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-143297-cand-384486530.webp",
+   "o": "https://www.inaturalist.org/observations/217360149",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-143297-cand-384486530",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "three-quarters",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, spots",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "f": "fi149376",
+   "subject": "fish",
+   "unit": "Rabbitfish",
+   "sp": "Siganus puellus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi149376-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi149376.webp",
+   "o": "https://www.inaturalist.org/observations/103604",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi149376",
+   "judge": "unrecorded-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "no",
+     "t": "both turned a little toward the camera, the head foreshortened",
+     "by": "eye, tag: side view"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, lines, face mask",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark water",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ],
+   "note": "Small copyright text, bottom left; the code has no w (caps nothing, Q373)."
+  },
+  {
+   "id": "13",
+   "f": "seaslug-332512-cand-597436612",
+   "subject": "seaslug",
+   "unit": "Goniodorididae",
+   "sp": "Trapania scurra",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-332512-cand-597436612-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-332512-cand-597436612.webp",
+   "o": "https://www.inaturalist.org/observations/329571802",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-332512-cand-597436612",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "three-quarters",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ],
+   "note": "Visible watermark; the code has no w (caps nothing, Q373)."
+  },
+  {
+   "id": "14",
+   "f": "fish-s085-cand-714775021",
+   "subject": "fish",
+   "unit": "Damselfish",
+   "sp": "Dascyllus aruanus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s085-cand-714775021-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s085-cand-714775021.webp",
+   "o": "https://www.inaturalist.org/observations/390168143",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s085-cand-714775021",
+   "judge": "claude-2026-11-19-fish",
+   "shown": 4,
+   "marks": 3,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "bars and fins",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "no",
+     "t": "tail and fins smeared",
+     "by": "eye, tag: sharp"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "no",
+     "t": "washed out, low contrast",
+     "by": "eye, tag: good light"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "pale sand",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "f": "seaslug-891079-cand-599784138",
+   "subject": "seaslug",
+   "unit": "Janolidae",
+   "sp": "Janolus flavoanulatus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-891079-cand-599784138-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-891079-cand-599784138.webp",
+   "o": "https://www.inaturalist.org/observations/330720503",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-891079-cand-599784138",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "head end and rhinophores not read among the cerata",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "it stands out",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "16",
+   "f": "fish-s556-cand-265454829",
+   "subject": "fish",
+   "unit": "Goatfish",
+   "sp": "Parupeneus heptacantha",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s556-cand-265454829-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s556-cand-265454829.webp",
+   "o": "https://www.inaturalist.org/observations/153676356",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s556-cand-265454829",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, barbels, spot",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "f": "seaslug-349044-cand-527402968",
+   "subject": "seaslug",
+   "unit": "Chromodorididae",
+   "sp": "Goniobranchus setoensis",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-349044-cand-527402968-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-349044-cand-527402968.webp",
+   "o": "https://www.inaturalist.org/observations/293039164",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-349044-cand-527402968",
+   "judge": "claude-2026-11-24-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, rim",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "red-orange reef close to its rim colours",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "18",
+   "f": "fi258831281",
+   "subject": "fish",
+   "unit": "Wrasse",
+   "sp": "Halichoeres chrysus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi258831281-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi258831281.webp",
+   "o": "https://www.inaturalist.org/observations/150141946",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi258831281",
+   "judge": "unrecorded-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, head lines",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "blurred blue",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "19",
+   "f": "fi257945709",
+   "subject": "fish",
+   "unit": "Soles",
+   "sp": "Soleichthys heterorhinos",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi257945709-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi257945709.webp",
+   "o": "https://www.inaturalist.org/observations/149673336",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi257945709",
+   "judge": "unrecorded-fish",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above (flatfish)",
+     "by": "eye, tag: from above"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "eyes, fins, pattern",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ],
+   "note": "Typed under the cap of 4 on a view from above (judging/FISH.md Caps)."
+  },
+  {
+   "id": "20",
+   "f": "fi255739715",
+   "subject": "fish",
+   "unit": "Damselfish",
+   "sp": "Pomacentrus coelestis",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi255739715-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi255739715.webp",
+   "o": "https://www.inaturalist.org/observations/148499395",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi255739715",
+   "judge": "unrecorded-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins and colours",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "pale sand",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "21",
+   "f": "fish-s512-cand-465881487",
+   "subject": "fish",
+   "unit": "Anthias",
+   "sp": "Pseudanthias pleurotaenia",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s512-cand-465881487-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s512-cand-465881487.webp",
+   "o": "https://www.inaturalist.org/observations/259522706",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s512-cand-465881487",
+   "judge": "claude-2026-11-21-fish",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins and flank",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear on dark",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ],
+   "note": "Females; phase flag p (caps nothing, rubric 3)."
+  },
+  {
+   "id": "22",
+   "f": "fish-s532-cand-336485685",
+   "subject": "fish",
+   "unit": "Bream",
+   "sp": "Scolopsis xenochrous",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s532-cand-336485685-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s532-cand-336485685.webp",
+   "o": "https://www.inaturalist.org/observations/191761134",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s532-cand-336485685",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins spread, stripes",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "brown rubble in the fish's tones",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "23",
+   "f": "fish-s275-cand-443403341",
+   "subject": "fish",
+   "unit": "Soldierfish",
+   "sp": "Myripristis murdjan",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s275-cand-443403341-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s275-cand-443403341.webp",
+   "o": "https://www.inaturalist.org/observations/248196339",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s275-cand-443403341",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, scales",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "busy reef, backscatter",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "24",
+   "f": "seaslug-120967-cand-702685909",
+   "subject": "seaslug",
+   "unit": "Facelinidae",
+   "sp": "Favorinus japonicus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-120967-cand-702685909-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-120967-cand-702685909.webp",
+   "o": "https://www.inaturalist.org/observations/383900394",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-120967-cand-702685909",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "no",
+     "t": "body curled, its outline not read along it",
+     "by": "eye, tag: three-quarters"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, cerata",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "it stands out",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "25",
+   "f": "seaslug-244849-cand-272816397",
+   "subject": "seaslug",
+   "unit": "Hexabranchidae",
+   "sp": "Hexabranchus sanguineus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-244849-cand-272816397-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-244849-cand-272816397.webp",
+   "o": "https://www.inaturalist.org/observations/157818332",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-244849-cand-272816397",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophore, gills, rim",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "rubble in the same reds",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "26",
+   "f": "seaslug-468042-cand-527402763",
+   "subject": "seaslug",
+   "unit": "Chromodorididae",
+   "sp": "Doriprismatica atromarginata",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-468042-cand-527402763-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-468042-cand-527402763.webp",
+   "o": "https://www.inaturalist.org/observations/293039144",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-468042-cand-527402763",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, rim",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "27",
+   "f": "seaslug-126110-cand-755730117",
+   "subject": "seaslug",
+   "unit": "Polyceridae",
+   "sp": "Nembrotha kubaryana",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-126110-cand-755730117-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-126110-cand-755730117.webp",
+   "o": "https://www.inaturalist.org/observations/410864076",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-126110-cand-755730117",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, gills, stripes",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "blurred sand",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "28",
+   "f": "fish-s280-cand-696468728",
+   "subject": "fish",
+   "unit": "Squirrelfish",
+   "sp": "Sargocentron rubrum",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s280-cand-696468728-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s280-cand-696468728.webp",
+   "o": "https://www.inaturalist.org/observations/380678350",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s280-cand-696468728",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 3,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "no",
+     "t": "turned toward the camera, the rear foreshortened",
+     "by": "eye, tag: side view"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "stripes, fins",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "busy reef",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "29",
+   "f": "seaslug-1375852-cand-277691555",
+   "subject": "seaslug",
+   "unit": "Flabellinidae",
+   "sp": "Coryphellina flamma",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-1375852-cand-277691555-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-1375852-cand-277691555.webp",
+   "o": "https://www.inaturalist.org/observations/160689450",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-1375852-cand-277691555",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "no",
+     "t": "seen from the front, the body foreshortened",
+     "by": "eye, tag: three-quarters"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "cerata, rhinophores",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "blurred behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "30",
+   "f": "fish-s551-cand-238158754",
+   "subject": "fish",
+   "unit": "Filefish",
+   "sp": "Pseudalutarius nasicornis",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s551-cand-238158754-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s551-cand-238158754.webp",
+   "o": "https://www.inaturalist.org/observations/139262114",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s551-cand-238158754",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "head down, but the flanks face the camera",
+     "by": "eye"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "stripes",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "no",
+     "t": "soft, backscatter",
+     "by": "eye, tag: sharp"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark water",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "31",
+   "f": "fish-s361-cand-333433501",
+   "subject": "fish",
+   "unit": "Pufferfish",
+   "sp": "Canthigaster compressa",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s361-cand-333433501-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s361-cand-333433501.webp",
+   "o": "https://www.inaturalist.org/observations/190238411",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s361-cand-333433501",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "lines, eye",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "algae in the same tones",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "32",
+   "f": "seaslug-467983-cand-390188806",
+   "subject": "seaslug",
+   "unit": "Tethydidae",
+   "sp": "Melibe engeli",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-467983-cand-390188806-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-467983-cand-390188806.webp",
+   "o": "https://www.inaturalist.org/observations/220397102",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-467983-cand-390188806",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 3,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "no",
+     "t": "translucent, its outline barely read",
+     "by": "eye, tag: whole in the frame"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "hood and cerata hard to make out",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "black behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "33",
+   "f": "fish-s172-cand-389364818",
+   "subject": "fish",
+   "unit": "Groupers",
+   "sp": "Epinephelus bleekeri",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s172-cand-389364818-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s172-cand-389364818.webp",
+   "o": "https://www.inaturalist.org/observations/219947885",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s172-cand-389364818",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "the tail faint in the dark, but there",
+     "by": "eye"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "spots, spines",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "no",
+     "t": "lamp on the head, highlights burnt",
+     "by": "eye, tag: good light"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "34",
+   "f": "fish-s026-cand-704707",
+   "subject": "fish",
+   "unit": "Angelfish",
+   "sp": "Centropyge nox",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s026-cand-704707-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s026-cand-704707.webp",
+   "o": "https://www.inaturalist.org/observations/552423",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s026-cand-704707",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "black on black: fins and eye hardly read",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "35",
+   "f": "fi258071476",
+   "subject": "fish",
+   "unit": "Butterflyfish",
+   "sp": "Chaetodon ocellicaudus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi258071476-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi258071476.webp",
+   "o": "https://www.inaturalist.org/observations/149743847",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi258071476",
+   "judge": "unrecorded-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, black blotch, eye bar",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "36",
+   "f": "fi256051558",
+   "subject": "fish",
+   "unit": "Sweetlips",
+   "sp": "Plectorhinchus lineatus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi256051558-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi256051558.webp",
+   "o": "https://www.inaturalist.org/observations/148663832",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi256051558",
+   "judge": "unrecorded-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, stripes, spots",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ],
+   "note": "A cleaner wrasse on the flank."
+  },
+  {
+   "id": "37",
+   "f": "seaslug-54892-cand-348357792",
+   "subject": "seaslug",
+   "unit": "Myrrhinidae",
+   "sp": "Phyllodesmium briareum",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-54892-cand-348357792-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-54892-cand-348357792.webp",
+   "o": "https://www.inaturalist.org/observations/197744760",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-54892-cand-348357792",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "head and rhinophores lost among the cerata",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "38",
+   "f": "seaslug-546397-cand-513881620",
+   "subject": "seaslug",
+   "unit": "Plakobranchidae",
+   "sp": "Elysia marginata",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-546397-cand-513881620-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-546397-cand-513881620.webp",
+   "o": "https://www.inaturalist.org/observations/285877840",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-546397-cand-513881620",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, parapodia rim",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "busy reef in greens and yellows",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "39",
+   "f": "seaslug-390159-cand-179008728",
+   "subject": "seaslug",
+   "unit": "Discodorididae",
+   "sp": "Halgerda willeyi",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-390159-cand-179008728-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-390159-cand-179008728.webp",
+   "o": "https://www.inaturalist.org/observations/106548650",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-390159-cand-179008728",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "three-quarters",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "rhinophores not seen, the mantle folded",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "it stands out",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "40",
+   "f": "seaslug-119425-cand-725611319",
+   "subject": "seaslug",
+   "unit": "Facelinidae",
+   "sp": "Caloria indica",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-119425-cand-725611319-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-119425-cand-725611319.webp",
+   "o": "https://www.inaturalist.org/observations/395717322",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-119425-cand-725611319",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 3,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "no",
+     "t": "cerata sharp, but no rhinophores seen",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "orange algae in the same tones",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "41",
+   "f": "fi3012891",
+   "subject": "fish",
+   "unit": "Wrasse",
+   "sp": "Cheilio inermis",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi3012891-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fi3012891.webp",
+   "o": "https://www.inaturalist.org/observations/2680828",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fi3012891",
+   "judge": "unrecorded-fish",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, long snout",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a sixth to a third",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "it stands out",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ],
+   "note": "Yellow phase (species level)."
+  },
+  {
+   "id": "42",
+   "f": "fbApmon_u0",
+   "subject": "fish",
+   "unit": "Cardinalfish",
+   "sp": "Apogon monospilus",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fbApmon_u0-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fbApmon_u0.webp",
+   "o": "https://www.fishbase.se/photos/PicturesSummary.php?ID=60354&what=species&pic=Apmon_u0.jpg",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fbApmon_u0",
+   "judge": "unrecorded-fish",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, face lines",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "dark behind",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "43",
+   "f": "fish-s049-cand-255720752",
+   "subject": "fish",
+   "unit": "Surgeonfish & Unicornfish",
+   "sp": "Naso caeruleacauda",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s049-cand-255720752-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s049-cand-255720752.webp",
+   "o": "https://www.inaturalist.org/observations/148489789",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s049-cand-255720752",
+   "judge": "claude-2026-11-14-fish",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "fins, blue tail",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "a pair or group of it",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "44",
+   "f": "seaslug-696622-cand-175356649",
+   "subject": "seaslug",
+   "unit": "Samlidae",
+   "sp": "Samla bicolor",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-696622-cand-175356649-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-696622-cand-175356649.webp",
+   "o": "https://www.inaturalist.org/observations/104627272",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-696622-cand-175356649",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 4,
+   "marks": 4,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "side view",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "cerata, rhinophores",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "no",
+     "t": "algae tangle",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  },
+  {
+   "id": "45",
+   "f": "fish-s499-cand-256972026",
+   "subject": "fish",
+   "unit": "Soles",
+   "sp": "Liachirus melanospilos",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s499-cand-256972026-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/fish-s499-cand-256972026.webp",
+   "o": "https://www.inaturalist.org/observations/149163868",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:fish-s499-cand-256972026",
+   "judge": "claude-2026-11-23-fish",
+   "shown": 4,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above (flatfish)",
+     "by": "eye, tag: from above"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "eyes, fin rims, pattern",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "sand, outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ],
+   "note": "Typed under the cap of 4 on a view from above (judging/FISH.md Caps)."
+  },
+  {
+   "id": "46",
+   "f": "seaslug-207581-cand-505873703",
+   "subject": "seaslug",
+   "unit": "Phyllidiidae",
+   "sp": "Phyllidia picta",
+   "img": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-207581-cand-505873703-m.webp",
+   "big": "https://pub-934250f83b884a4f890497f2027ce251.r2.dev/img/seaslug-207581-cand-505873703.webp",
+   "o": "https://www.inaturalist.org/observations/281611829",
+   "lane": "hunt",
+   "w": 0,
+   "kind": "ease",
+   "decision": "ease:seaslug-207581-cand-505873703",
+   "judge": "claude-2026-11-20-seaslug",
+   "shown": 5,
+   "marks": 5,
+   "lines": [
+    {
+     "k": "C1",
+     "m": "ok",
+     "t": "from above",
+     "by": "tag"
+    },
+    {
+     "k": "C2",
+     "m": "ok",
+     "t": "whole in the frame",
+     "by": "tag"
+    },
+    {
+     "k": "C3",
+     "m": "ok",
+     "t": "rhinophores, tubercles",
+     "by": "eye"
+    },
+    {
+     "k": "C4",
+     "m": "ok",
+     "t": "sharp",
+     "by": "tag"
+    },
+    {
+     "k": "C5",
+     "m": "ok",
+     "t": "a third of the width or more",
+     "by": "tag"
+    },
+    {
+     "k": "C6",
+     "m": "ok",
+     "t": "no colour loss",
+     "by": "tag"
+    },
+    {
+     "k": "C7",
+     "m": "ok",
+     "t": "good light",
+     "by": "tag"
+    },
+    {
+     "k": "C8",
+     "m": "ok",
+     "t": "outline clear",
+     "by": "eye"
+    },
+    {
+     "k": "C9",
+     "m": "ok",
+     "t": "one animal",
+     "by": "tag"
+    }
+   ]
+  }
+ ]
+}

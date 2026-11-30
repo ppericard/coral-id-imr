@@ -90,7 +90,9 @@ function session(seed, n) {
       mu: null, // no photo of the mimicry class (quiz.js answer: model.js mimUnit)
       unseen,
       ph: phAll,
-      solo: phAll.length === 1 ? 0.5 : 0,
+      // quiz.js recordAnswer: one view alone among the photos seen (REE-343: a hint left closed is none of them).
+      solo: phAll.filter(p => p !== unseen).length === 1 ? 0.5 : 0,
+      fx: null, // no Find the X (tests/findx.test.js)
       warm,
       SHOWNQ,
       tm,
@@ -151,7 +153,9 @@ function same(R, P, why) {
 
 test('quiz.js answer scores through core.js scoreAnswer and logs its scoring record', () => {
   // The one recorder (quiz.js recordAnswer), which quiz.js answer and live.js liveLog both call.
-  const game = block(quiz, 'function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null) {', '\n}\n', {file: 'quiz.js'}),
+  const game = block(quiz, 'function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = []) {', '\n}\n', {
+      file: 'quiz.js'
+    }),
     live = block(fs.readFileSync(path.join(__dirname, '..', 'live.js'), 'utf8'), 'function liveLog(S, o) {', '\n}\n', {file: 'live.js'});
   assert.ok(game.includes('recordAnswer({') && live.includes('recordAnswer({'));
   for (const x of ['scoreAnswer(', 'logAnswer(', 'holdStep('])
@@ -172,7 +176,7 @@ test('quiz.js answer scores through core.js scoreAnswer and logs its scoring rec
 
 test('a recorded session replays to the state the game had, field by field, whatever stats the replay holds', () => {
   for (const seed of [3, 11, 29]) {
-    const {P, log} = session(seed, 160),
+    const {P, log} = session(seed, 200),
       rows = log.map(a => C.logRow(a, 'me'));
     // The session covers what the scorer takes: comebacks, hints left closed, typed answers, misses on a game genus and
     // "I don't know", 2-choice questions, photos seen again, the mix-ups term and the look-alike test both ways.
@@ -285,6 +289,62 @@ test('typed mix-ups in the pooled pairs: a rules version, the rows before the sc
     same(C.replayProgress(rows, {gen: GEN, conf: before}).me.P, P, `seed ${seed}, pairs before`);
     same(C.replayProgress(rows, {gen: GEN, conf: after}).me.P, P, `seed ${seed}, pairs after`);
   }
+});
+
+// REE-343, REE-338 (with REE-26 point 11 a, Pierre, 2026-11-27 ~08:43 Manila, «ok»): what the scorer reads of the photos
+// is what was seen when answering. quiz.js recordAnswer's own source, up to its question to the scorer (q), run with the
+// model's inputs stubbed: the same displayed photo, choices, state, answer and time; only what is not seen changes.
+test('recordAnswer: a corallites hint left closed, or a photo not in, enters neither the difficulty nor the one-view or time terms', () => {
+  const SRC =
+    block(quiz, 'function recordAnswer({', '\n  const res = scoreAnswer(P, q),', {file: 'quiz.js'}) + '\n  return q;\n}\nrecordAnswer;';
+  const run = ({ph, unseen = null, lost = []}) => {
+    const P = {},
+      diff = {a1: 0, h0: 0, h2: 2, a2: 1.5};
+    const env = {
+      P,
+      st: n => P[n] || (P[n] = {ok: 0, ko: 0, streak: 0}),
+      dropPlans: () => {},
+      mxRecalc: () => {},
+      memRecalc: () => {},
+      pmem: () => [],
+      GX: () => ({}),
+      PICKD: {SINGLE: 0.5},
+      scoreIn: C.scoreIn,
+      photoDiff: (t, p) => diff[p.f],
+      famOf: () => 0,
+      confTerm: () => 0,
+      pgLook: () => false,
+      startP: () => 0,
+      // quiz.js photoTimeQ: the photos' time terms, here each photo's difficulty again
+      photoTimeQ: L => L.reduce((t, p) => t + diff[p.f], 0) / Math.max(1, L.length),
+      fmtOff: () => 0,
+      pfmt: () => ({}),
+      fmtOf: C.fmtOf,
+      genusDiff: () => 0
+    };
+    vm.createContext(env);
+    return vm.runInContext(
+      SRC,
+      env
+    )({cur: 'quiz', mq: 'quiz', target: 'A', c: 'A', k: 4, chs: ['A', 'B', 'C', 'D'], ph, unseen, lost, tm: {rt: 4}});
+  };
+  const a1 = {f: 'a1', view: 'wide'},
+    a2 = {f: 'a2', view: 'medium'},
+    h0 = {f: 'h0', view: 'macro'},
+    h2 = {f: 'h2', view: 'macro'};
+  // The issue's check: one photo shown, the hint left closed at difficulty 0, then 2: the same question for the scorer.
+  const q0 = run({ph: [a1, h0], unseen: h0}),
+    q2 = run({ph: [a1, h2], unseen: h2});
+  assert.deepStrictEqual([q2.d0, q2.ti, q2.ph], [q0.d0, q0.ti, q0.ph]);
+  assert.deepStrictEqual([q0.d0, q0.ti, q0.ph], [0.5, 0, ['a1']], 'one view alone: its difficulty and the one-view term');
+  assert.strictEqual(q2.hint, 'h2', 'the hint left closed is still named: shown after the answer, never recognised');
+  // The control: the hint opened is seen, and counts.
+  const o2 = run({ph: [a1, h2]});
+  assert.deepStrictEqual([o2.d0, o2.ti, o2.ph], [1, 1, ['a1', 'h2']]);
+  // A photo that failed for good (its "photo missing" tile, question go's lost) was not seen either.
+  const l2 = run({ph: [a1, a2], lost: [a2]});
+  assert.deepStrictEqual([l2.d0, l2.ti, l2.ph], [0.5, 0, ['a1']]);
+  assert.deepStrictEqual(run({ph: [a1, a2]}).ph, ['a1', 'a2']);
 });
 
 // One surprise, counted once: the genus shown moves by its own Elo step only; the level's step on the same answer reaches

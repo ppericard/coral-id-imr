@@ -276,11 +276,16 @@
   // posterior; faOf(P, n) gives n's false-alarm rate, the times n was given for another unit's photo over the questions
   // where n was a possible answer (offered among the choices, or any typed question on another unit of its rank), 0
   // without P or without such a question, and barOf takes Pr = H - FA. Rule L2's count of the unit given (recent
-  // results, run) and the ability are untouched. rankKey: a unit's rank as its id says it (a fish family f:, a
-  // scientific genus g:; a coral genus, or an id without a prefix: '').
+  // results, run) and the ability are untouched. A Find the X names no unit for another unit's photo (scoreAnswer fx):
+  // its offers and mix-ups, counted in off and conf for the pair, are counted again in fo and fc and taken out here, so
+  // its photo tapped never counts against its unit and its tiles are no chance to name them (REE-26 point 11 a).
+  // rankKey: a unit's rank as its id says it (a fish family f:, a scientific genus g:; a coral genus, or an id without a
+  // prefix: '').
   const rankKey = n => (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
   // The typed questions on other units of n's rank, where the chances to give n start (above).
   const faTyped = (P, n) => Math.max(0, (((P[LEVEL] || {}).tyk || {})[rankKey(n)] || 0) - ((P[n] || {}).ty || 0));
+  // Count map m's own count for n (fo, fc), 0 without.
+  const faOwn = (m, n) => (m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(m, n) ? m[n] : 0);
   // The scan: every other record of P read for n.
   function faScan(P, n) {
     let fa = 0,
@@ -289,6 +294,11 @@
       if (t === n || t === LEVEL || !P[t]) continue;
       fa += (P[t].conf || {})[n] || 0;
       op += (P[t].off || {})[n] || 0;
+      // a Find the X's share, its own keys only, taken off (none: the sums as they were, to the last bit)
+      const fc = faOwn(P[t].fc, n),
+        fo = faOwn(P[t].fo, n);
+      if (fc) fa -= fc;
+      if (fo) op -= fo;
     }
     return op > 0 ? Math.min(1, fa / op) : 0;
   }
@@ -297,7 +307,9 @@
   // scan's two sums, kept beside P in memory, never on it (nothing more is saved, sent or merged). Made in one pass over
   // the records at P's first read (faTable), then kept by the scorer, which adds 1 to a count where it adds 1 to a
   // record's conf or off (faAdd): a read is O(1) whatever the history, an answer O(k). The typed chances are read at each
-  // read, as faTyped counts them, with the unit's rank kept in its entry (no call a read). Counts add up exactly as
+  // read, as faTyped counts them, with the unit's rank kept in its entry (no call a read). A Find the X's counts (fo,
+  // fc) are none of them: the scorer adds them to off and conf and to fo and fc together, with no faAdd (scoreAnswer
+  // fx), and the table takes fo and fc off. Counts add up exactly as
   // integers only: a P whose conf or off is not a
   // plain object of safe integers, a unit id that is not a string or that Object.prototype holds, or typed chances that
   // are not an integer, are scanned. Whoever writes the records' conf or off in place other than through scoreAnswer
@@ -319,8 +331,9 @@
   // The pass over the records, in the scan's own order: false when a count cannot be added up exactly.
   function faTable(P) {
     const u = new Map(),
-      // Record t's conf or off (c) added to every other unit's false alarms (i 0) or offers (i 1).
-      add = (c, t, i) => {
+      // Record t's conf or off (c) added to every other unit's false alarms (i 0) or offers (i 1); its Find the X counts
+      // fc and fo (sg -1) taken off them, as the scan does.
+      add = (c, t, i, sg = 1) => {
         if (!c) return true;
         if (!faPlain(c)) return false;
         for (const k of Object.keys(c)) {
@@ -328,11 +341,13 @@
           if (!faInt(v)) return false;
           if (k === t || !v) continue;
           const x = faEntry(u, k);
-          if (!Number.isSafeInteger((x[i] += v))) return false;
+          if (!Number.isSafeInteger((x[i] += sg * v))) return false;
         }
         return true;
       };
-    for (const t in P) if (t !== LEVEL && P[t] && !(add(P[t].conf, t, 0) && add(P[t].off, t, 1))) return false;
+    for (const t in P)
+      if (t !== LEVEL && P[t] && !(add(P[t].conf, t, 0) && add(P[t].off, t, 1) && add(P[t].fc, t, 0, -1) && add(P[t].fo, t, 1, -1)))
+        return false;
     return u;
   }
   // The scorer about to add 1 to record t's conf (i 0) or off (i 1) for x, c that map as it is (or none yet): 1 more

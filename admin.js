@@ -279,6 +279,7 @@ let SHOWN_COVER = null,
   FU0,
   PICKS = {},
   PHOTOS = {},
+  GONE = {}, // data/excluded.json photos: the records the Publish archived for the photos Pierre excluded (admin-nodephotos.js npExcluded)
   PRES = {}, // data/presence.json sp: each photo species confirmed in the Philippines or not (tools/coral_presence.py)
   NAMES = {}, // data/names.json, the first subject's section: former names and iNaturalist spellings (tools/taxonomy.py; presence.js nameFlag)
   NAMEJ = {}, // data/names.json by subject id: every subject's section (nameTag)
@@ -607,10 +608,16 @@ const repsChangedN = () =>
 // Each flag goes to its subject's part of the curation (flag.js s, core.js SUBJECTS admin.cur; a flag without one came
 // from the corals, the only subject flagged before), under its id there (fish: core.js treePid), never to another's.
 const curPart = (C, S) => (S.admin.cur ? C[S.admin.cur] || {} : C);
+// Subject S's part of the curation C changed in place by fn (its part in, a new part out): a subject's own part replaced,
+// the corals' top-level keys written over (fn never removes a top-level key). The flags, a review answer's correction.
+function partEdit(C, S, fn) {
+  const k = S.admin.cur;
+  if (k) C[k] = fn(C[k] || {});
+  else Object.assign(C, fn(C));
+}
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
 function flagsSet(C, S, F) {
-  if (!S.admin.cur) return (C.flag = F);
-  C[S.admin.cur] = {...(C[S.admin.cur] || {}), flag: F};
+  partEdit(C, S, P => ({...P, flag: F}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -667,6 +674,13 @@ const xChanged = () => !same(DRAFT.exclude || {}, SAVED.exclude || {});
 const mtChanged = () => !same(DRAFT.mont || {}, SAVED.mont || {});
 // The points to handle (curation.json "points", To do › Points).
 const ptChanged = () => !same(DRAFT.points || {}, SAVED.points || {});
+// The answers to the review sets (curation.json "review", To do › Reviews; reviews.js), and how many items they changed.
+const rvChanged = () => !same(DRAFT.review || {}, SAVED.review || {}),
+  rvChangedN = () =>
+    [...new Set([...Object.keys(DRAFT.review || {}), ...Object.keys(SAVED.review || {})])].reduce(
+      (n, s) => n + nDiff((DRAFT.review || {})[s], (SAVED.review || {})[s]),
+      0
+    );
 // The content editor's edits (curation.json content in each subject's part: core.js contentOf; the fish's under fish, so
 // also a fish curation change), compared as published (contentOut: an emptied map is no change).
 const coChanged = () => SUBJECTS.some(S => !same(contentOut(contentOf(DRAFT, S)), contentOut(contentOf(SAVED, S))));
@@ -1633,6 +1647,7 @@ function status0() {
       ...fiChanged(),
       coChanged() ? 'sheet edits' : '',
       ptChanged() ? 'points to handle' : '',
+      rvChanged() ? 'review answers' : '',
       rpChanged() ? 'report statuses' : ''
     ].filter(Boolean);
   return {parts, sug: sugCount(), over: overCap()};
@@ -1690,7 +1705,8 @@ const shared = p => SHARED.includes(p);
 // The pages every subject has whatever its SUBJECTS admin pages say, drawn from what any subject holds (its photos):
 // Coverage › Rights (renderRights); To do › Alerts (renderAlerts: the sheet's Alerts tab, about no subject).
 // Photo stats › Taxa (admin-taxa.js): the taxa out of play and why, from what the admin holds for each subject.
-const EVERY = ['inbox/coverage/rights', 'inbox/todo/alerts', 'photos/stats/taxa', 'photos/stats/difficulty'];
+// To do › Reviews (admin-reviews.js): its sets hold items of any subject, each named; a set's page sits under it.
+const EVERY = ['inbox/coverage/rights', 'inbox/todo/alerts', 'photos/stats/taxa', 'photos/stats/difficulty', 'inbox/todo/reviews'];
 // A view with work of its own (options.live): had by a subject of its rank while live() says it has work, whatever
 // SUBJECTS admin pages lists; drawn by options.draw once on screen, work or not (render), so its last answer never
 // lands on "Not for … yet" (Photo review › Light proposals, admin-light.js; Cover proposals, admin-covers.js). draw()
@@ -1699,7 +1715,7 @@ const liveOf = p => TABS.flatMap(t => t[2]).find(([h, , o]) => o.live && under(p
 const hasPage = (S, p) =>
   (lv => (lv ? (!lv[2].rank || lv[2].rank === S.rank) && lv[2].live(S) : null))(liveOf(p)) ??
   (p.startsWith('players/') ||
-    EVERY.includes(p) ||
+    EVERY.some(x => under(p, x)) ||
     (!TABS.some(
       t =>
         (t[4].rank && t[4].rank !== S.rank && under(p, t[0])) ||
@@ -1759,7 +1775,10 @@ const GROUPS = [
           ['alerts', 'Alerts'],
           ['health', 'Health'],
           // The points to handle: trainer questions, names, sources, content (renderPoints).
-          ['points', 'Points']
+          ['points', 'Points'],
+          // The review sets: a chosen sample of what the AIs and rules decided alone, checked by hand (admin-reviews.js;
+          // docs/spec/reviews.md); every subject's (EVERY), as a set holds items of several subjects.
+          ['reviews', 'Reviews']
         ]
       ],
       [
@@ -1931,7 +1950,7 @@ const TREE = 'photos/tree/key',
   TREE_W = 'photos/tree/worms',
   // the Tree view an address sits under, else undefined
   treeOf = p => [TREE, TREE_W].find(x => under(p, x));
-const ADM_PARAM = [TREE + '/', TREE_W + '/', 'players/list/journey/', 'players/list/anon/', 'inbox/todo/points/'];
+const ADM_PARAM = [TREE + '/', TREE_W + '/', 'players/list/journey/', 'players/list/anon/', 'inbox/todo/points/', 'inbox/todo/reviews/'];
 // An address for the page cur names (cur is decoded): the thing after its page encoded again, so a '/' or '?' in a
 // player's name stays in it.
 const admAddr = p => {
@@ -1955,6 +1974,8 @@ const lookAll = () => cur === 'inbox/coverage/games' && hashQuery().get('look') 
 // A point's own page (To do › Points; renderPoint). Not a view: it sits under Points, on its subject's side (its prefix).
 const POINT_R = 'inbox/todo/points/',
   pointHash = (id, S = ASUBJ) => '#' + S.hash + POINT_R + encodeURIComponent(id);
+// A review set's own page (To do › Reviews; admin-reviews.js renderRvSet), the item on screen after '?item='.
+const RV_R = 'inbox/todo/reviews/';
 let ptFlush = () => {}; // a point's page: writes the note being typed to the draft (renderPoint)
 // The view on screen: the longest page address cur sits under.
 const pageOf = () => ADM_PAGES.filter(x => under(cur, x)).sort((a, b) => b.length - a.length)[0] || TREE;
@@ -2027,9 +2048,11 @@ function navs(tn) {
         ? ` ${th}`
         : h === 'inbox/todo/points' && ptOpen()
           ? ` ${ptOpen()}`
-          : OV[h]
-            ? ` ⚠ ${OV[h]}`
-            : '',
+          : h === 'inbox/todo/reviews' && typeof rvOpen === 'function' && rvOpen()
+            ? ` ${rvOpen()}` // the review sets still open: on this view only, never the Inbox's count (R4)
+            : OV[h]
+              ? ` ⚠ ${OV[h]}`
+              : '',
     tcnt = t => (t[0] === 'inbox/todo' && th ? ` (${th})` : t[0] === 'inbox/coverage' && OV.n ? ' ⚠' : '');
   const sw = $('subj');
   if (sw && SUBJECTS.length > 1) {
@@ -2114,12 +2137,13 @@ const modeKey = () =>
                 'inbox/todo/alerts': 'alerts',
                 'inbox/todo/health': 'health',
                 'inbox/todo/points': 'points',
+                'inbox/todo/reviews': 'reviews',
                 'inbox/coverage/games': 'cov',
                 'inbox/coverage/sheets-id-key': 'kcov',
                 'inbox/coverage/rights': 'rights',
                 'photos/look-alikes': ASUBJ.rank === 'family' ? 'fishmont' : 'mont',
                 'photos/candidates': 'cand'
-              }[cur] || (treeOf(cur) ? treeBuild(ASUBJ).help : 'genus');
+              }[cur] || (cur.startsWith(RV_R) ? 'rvset' : treeOf(cur) ? treeBuild(ASUBJ).help : 'genus');
 // ---- The fish units page (on the book's families: docs/reviews/2026-11-06-fish-units-plan.md §6) ----
 // Photos › Tree › Key (#fish/photos/tree/key/<node id>): the key's classification as a tree (key group, family, genus,
 // species: fuTreeOf below), each node a page of its own (renderTree, its pages TREE_BUILD tree's), common names first; an IMR
@@ -4176,6 +4200,13 @@ function render() {
   if (cur === 'inbox/todo/health') return renderStats();
   if (cur === 'inbox/todo/points') return renderPoints();
   if (cur.startsWith(POINT_R)) return renderPoint(cur.slice(POINT_R.length));
+  // To do › Reviews and a set's page (admin-reviews.js), drawn once its script is in when opened from its address.
+  if (cur === 'inbox/todo/reviews' || cur.startsWith(RV_R))
+    return typeof renderRvSet === 'function'
+      ? cur.startsWith(RV_R)
+        ? renderRvSet(cur.slice(RV_R.length))
+        : renderRvList()
+      : addEventListener('load', () => render(), {once: true});
   // Game coverage with the Where to look banner above it (folded, open in full with ?look=all: lookAll): one page for
   // every subject, its rows and columns from the subject's builder (COV_BUILD).
   if (cur === 'inbox/coverage/games') return renderCov(ASUBJ);
@@ -4703,10 +4734,10 @@ const HELP = {
   events: `<p>What the players' devices report by themselves, without a name (sheet v19, a random id per device): app errors (with where in the code and on which page), photos that still did not load after their retries, saves that failed while online, and the answers to the one-tap questions, with the player's level and their right rate when they answered. Grouped, the most devices first: a photo that fails on many devices may be missing or broken, on one device only it is most likely its connection. <b>Saves that failed</b> (app from 5 Nov 2026): a save that fails is tried again by itself (5 s, 10 s, 20 s… apart, while the app is in view); <b>save failed</b> = it still failed after 3 tries and a minute, so the player saw "Not saved"; <b>save recovered</b> = it failed, then came through on a retry (the player saw nothing). <b>Last try</b>: the step (load = the pull before the send, save = the send), the HTTP status if the sheet answered (none: no reply reached the app), its seconds, the tries, the seconds since the first failure, and the tries cut by the app going to the background. <b>Old app versions</b>: a request with no app version (an app from before 3 Nov 2026), or a device on a replaced version (sheet v50: its page stayed open 30 min on a version replaced an hour before, or it started one replaced a day before), with its device id (match it to a player in Pages) and its version. <b>One-tap questions</b> (the subject on screen's, from the page each was answered on): a "Quick question" block before Next, after an answer in the photo quiz (custom quiz too) and duels, after 35 answers, then every 40 (80 after a "Not now"), never early in a session (only once the player's current session has 15 answers or more and has lasted 5 minutes or more, a session = answers less than ${HEALTH.GAP} minutes apart, as on Activity; one due sooner waits for that, so none opens a session), one of ${PULSEQ.length} questions in turn, never the same twice in a row: ${PULSEQ.map(x => `"${esc(x.q)}" (${x.a.map(a => esc(a[1])).join(' · ')})`).join(', ')}. The first table puts every answer on two scales: <b>Difficulty</b> (−1 too easy, 0 right, +1 too hard: the difficulty questions, "Frustrating?" towards hard, "Getting boring?" towards easy) and <b>Feel</b> (−1 bad, +1 good: fun, frustration, boredom), averaged by player level band (their overall level when they answered) and by mode; the small number is how many answers. Compare the bands: the target that depends on the level is right when every band sits near 0 on Difficulty. <b>Shown</b> and <b>Answered</b> (% of shown): each prompt logs its showing, so the response rate is known; prompts from before 3 Nov 2026 did not and are left out of it. The second table counts each question's answers by band and mode (% of that column's answers), then its <b>Not now</b> (×), <b>No answer</b> (shown − answered − Not now: Next or another page without a tap, or the app closed) and <b>Shown</b> with the % answered. <b>Did you know? tips</b>: a card at Next for a player who seems not to know a feature (so far: enlarging a photo, for players with at most 2 photos enlarged in 20 questions or more; twice at most; at most one a session, never in its first 10 answers), logged with the one-tap questions but counted apart: per tip, the devices it showed on, <b>Shown</b>, <b>Show me</b> (they tried it), <b>Got it</b> (or Escape) and <b>Left</b> (another page opened with it up); shown − the rest = the app closed with it up. Last 30 days. Nothing here changes the app by itself.</p>`,
   // A getter: EV_DAYS is declared further down this file.
   get alerts() {
-    return `<p>The sync sheet's <b>Alerts</b> tab, written by the sheet script itself (docs/SECURITY.md), newest first, the last ${EV_DAYS} days. <b>Limits reached</b>: the first request of a 6-hour window refused by a flood cap, by its key: <code>a:</code> a device not signed in (600 answers), <code>anon</code> all of them (6000), <code>n:</code> a player's account (3000 answers; shown as the player's admin id, as Players shows it beside the name), <code>newacct</code> new accounts (40), <code>reports</code> (300 report requests), <code>ev:</code> a device's events (200), <code>events</code> all events (3000), <code>old</code> old-app notes (300), <code>selfdel</code> / <code>sd:</code> self-deletes. The refused requests are not logged; the app keeps its answers and sends them later. <b>Photos of another unit</b>: answers whose photos are another unit's (logged, never rating a photo), by the sender's admin id. <b>Left out, signed in</b>: a device left out of the statistics signed in, so its account is left out too. A line that names a deleted, merged or archived account, or a device that has since signed in or was deleted, is not shown (rule D7; the tab keeps it). A burst of <code>a:</code> or <code>newacct</code> lines is the sign of a bot: docs/SECURITY.md "If it happens". Read-only: nothing here changes the sheet.</p><p><b>Infrastructure</b> (above the list; sheet script v180): the numbers to watch before the platform outgrows its free tiers, flagged with ! past 70% of a limit. <b>Sheet cells</b>: every tab's allocated grid against Google's 10 million cells for a spreadsheet; <b>Answers tab</b>: its rows, columns and grid; <b>p90</b>: the 90th percentile of the slowest operations of the Timings tab over 7 days, against 5 s; <b>pCloud backup</b>: when the weekly backup last saved (flagged past 8 days). <b>Pages site</b>: the published site's size against GitHub Pages' 1 GB (the files of main the deploy keeps, before minifying); <b>R2 storage</b>: against the 50 GB alert limit (the free tier is 10 GB; paid storage past it is accepted), measured by hand (<code>tools/infra.json</code>: change it after measuring, it says when it is a month old). Those two come from GitHub, so they show before the sheet script has the read. <code>python3 tools/brief.py</code> prints the same from the hourly Health run (docs/PAGES.md "Infrastructure health").</p>`;
+    return `<p>The sync sheet's <b>Alerts</b> tab, written by the sheet script itself (docs/SECURITY.md), newest first, the last ${EV_DAYS} days. <b>Limits reached</b>: the first request of a 6-hour window refused by a flood cap, by its key: <code>a:</code> a device not signed in (600 answers), <code>anon</code> all of them (6000), <code>n:</code> a player's account (3000 answers; shown as the player's admin id, as Players shows it beside the name), <code>newacct</code> new accounts (40), <code>reports</code> (300 report requests), <code>ev:</code> a device's events (200), <code>events</code> all events (3000), <code>old</code> old-app notes (300), <code>selfdel</code> / <code>sd:</code> self-deletes. The refused requests are not logged; the app keeps its answers and sends them later. <b>Photos of another unit</b>: answers whose photos are another unit's (logged, never rating a photo), by the sender's admin id. <b>Left out, signed in</b>: a device left out of the statistics signed in, so its account is left out too. A line that names a deleted, merged or archived account, or a device that has since signed in or was deleted, is not shown (rule D7; the tab keeps it). A burst of <code>a:</code> or <code>newacct</code> lines is the sign of a bot: docs/SECURITY.md "If it happens". Read-only: nothing here changes the sheet.</p><p><b>Infrastructure</b> (above the list; sheet script v180): the numbers to watch before the platform outgrows its free tiers, flagged with ! past 70% of a limit. <b>Sheet cells</b>: every tab's allocated grid against Google's 10 million cells for a spreadsheet; <b>Answers tab</b>: its rows, columns and grid; <b>p90</b>: the 90th percentile of the slowest operations of the Timings tab over 7 days, against 5 s; <b>pCloud backup</b>: when the backup (twice a week) last saved (flagged past 8 days). <b>Pages site</b>: the published site's size against GitHub Pages' 1 GB (the files of main the deploy keeps, before minifying); <b>R2 storage</b>: against the 50 GB alert limit (the free tier is 10 GB; paid storage past it is accepted), measured by hand (<code>tools/infra.json</code>: change it after measuring, it says when it is a month old). Those two come from GitHub, so they show before the sheet script has the read. <code>python3 tools/brief.py</code> prints the same from the hourly Health run (docs/PAGES.md "Infrastructure health").</p>`;
   },
   // "Start here": the workflow for anyone new to the admin, one tab of the help.
-  start: `<p><b>Four groups</b>. <b>Inbox</b>: <b>To do</b> (All, Reports, Errors, Health, Points: players' reports, your flags, the errors their devices send, the photos and genera that need a look, the points to settle) and <b>Coverage</b> (Games, Sheets & ID Key: where photos are missing, with Where to look above the Games grid). <b>Photos</b>: <b>Genera</b> (Live, Removed), <b>Candidates</b>, <b>Photo review</b> (Quality, Growth form, By difficulty), <b>Look-alikes</b>, <b>Photo stats</b> (Overview, Difficulty). <b>Players</b>: <b>Activity</b> (opened first) and <b>List</b> (who plays, merge or delete names); Activity (who plays and how much: recent sessions, activity over time). <b>Analyses</b>: what we learn from the answer log, refitted every 1000 answers: <b>Overview</b>, <b>Speed</b> (Answer time, Enlarging), <b>Difficulty</b> (Photos, Formats, Mix-ups, Time), <b>Learning</b> (Practice, After a break, Sessions); and read live from the log: Difficulty › Pairs (the genera, photos and species mixed up), Difficulty › Heatmap (every genus against every genus), Learning › Answer log (learning curve, calibration, conditions, genera, mix-ups) and Learning › Stops (where players stop, genus sheets opened). The tabs of a group are in the row under the header, the views of a tab in the switch at its right; each group reopens the tab you used last (Players always Activity), each tab the view you used last. The address says where you are, in the same words: <code>#group/tab/view</code> (<code>#photos/review/quality</code>), a genus or a player after it.</p><p><b>Work in this order</b> (all under Photos, then To do)</p>
+  start: `<p><b>Four groups</b>. <b>Inbox</b>: <b>To do</b> (All, Reports, Errors, Health, Points, Reviews: players' reports, your flags, the errors their devices send, the photos and genera that need a look, the points to settle, the review sets to check) and <b>Coverage</b> (Games, Sheets & ID Key: where photos are missing, with Where to look above the Games grid). <b>Photos</b>: <b>Genera</b> (Live, Removed), <b>Candidates</b>, <b>Photo review</b> (Quality, Growth form, By difficulty), <b>Look-alikes</b>, <b>Photo stats</b> (Overview, Difficulty). <b>Players</b>: <b>Activity</b> (opened first) and <b>List</b> (who plays, merge or delete names); Activity (who plays and how much: recent sessions, activity over time). <b>Analyses</b>: what we learn from the answer log, refitted every 1000 answers: <b>Overview</b>, <b>Speed</b> (Answer time, Enlarging), <b>Difficulty</b> (Photos, Formats, Mix-ups, Time), <b>Learning</b> (Practice, After a break, Sessions); and read live from the log: Difficulty › Pairs (the genera, photos and species mixed up), Difficulty › Heatmap (every genus against every genus), Learning › Answer log (learning curve, calibration, conditions, genera, mix-ups) and Learning › Stops (where players stop, genus sheets opened). The tabs of a group are in the row under the header, the views of a tab in the switch at its right; each group reopens the tab you used last (Players always Activity), each tab the view you used last. The address says where you are, in the same words: <code>#group/tab/view</code> (<code>#photos/review/quality</code>), a genus or a player after it.</p><p><b>Work in this order</b> (all under Photos, then To do)</p>
     <ol class="adm-steps"><li><b>Candidates</b>: add new photos to a view, or reject them. You never need to empty the queue: it favours the genera and views with the fewest photos, so stop whenever Where to look looks better.</li><li><b>Photo review</b>: check the quality and growth form guesses.</li><li><b>Genera</b>: per genus, cover and the first 3 photos of each view, then ✓ Validated.</li><li><b>Coverage › Games</b>: Where to look, above the grid, says which genus and view still lack photos; look for more there.</li><li><b>Publish</b>: sends your changes to the site.</li></ol>
     <p><b>What reaches the public site.</b> Nothing until Publish: every click is a draft kept in this browser only. <b>Sign out</b> (⋯) seals the draft with your token, in every admin tab of it: the next person on this browser, another token or Preview draft sees none of it (an admin tab of another token already open keeps what it holds), and unlocking again with your token brings it back. Publish lists what it will send and asks first; it sends only what you changed (the rest follows the site) and is live within a minute or two. Covers, view order, removed photos, quality and forms all change what the RAs see.</p>
     <p><b>What is permanent.</b> Remove on a photo takes it out for good once published: gone everywhere, imports skip it, its file goes (the genus's Removed list in the Tree puts the entry back). Everything else can be undone: Undo (Ctrl+Z) before Publish (its steps survive a reload, until the tab is closed), a new click after it. Every Publish is kept in the site's history, so an old version can be recovered.</p>
@@ -4721,7 +4752,7 @@ const HELP = {
   cov: `<p><b>Rights</b> (the first line): the photos commercial-ready (yours, CC0 or CC BY) out of every photo of the genus pages, and each rights class; the link opens Coverage › Rights.</p><p><b>Where to look</b> (the banner above the grid): the genus and view cells most worth a candidate search now, most reasons first; hover one for its reasons, click it to open the genus; <b>All N</b> opens the full list (reasons, filters, sort; see its own help), <b>Fold</b> closes it.</p><p>Game photos per genus and view, for every genus a game can ask (the ${ORG.slate}, Millepora and the bonus genera): what the quiz and the other games can draw from. Field and ${ORG.lecture} photos (no multi-coral, hidden or sheet-only photo; Poor photos count, the players' answers rate how hard they are; Colony leaves out photos where the form is not visible, except for a genus with a single growth form). Big number = photos, small = distinct colonies when fewer. The "excl." line under it counts the photos of that view left out of games and why: multi-coral (several corals in the photo), no form (form not visible), sheet only, removed. The colour follows the colonies: dark red none, red 1-2 (thin: RAs may learn the photos instead of the genus), orange 3-4, light green 5-7, green 8 or more. The bar shows where the photos come from (${ORG.short}, Pierre, iNat Dauin, Philippines, elsewhere), the + count the candidates waiting. A dark outline marks a full cell (${CELL_MAX} colonies, the cap: its candidates wait outside the Candidates queue), an orange one a cell over the cap (prune it by adding a better photo there: the swiper then asks which colony to replace). Order: Thinnest (least covered first), Thickest (most photos first, to prune over-covered genera), Lecture; or click Colony, Close-up or Corallites to sort by that view (again to reverse). Click a row to open the genus.</p>${XCOV_HELP}`,
   // A getter: GROUPADM_SHEET is declared further down this file.
   get groups() {
-    return `<p>Every group of players, the newest first (sheet v${GROUPADM_SHEET}; Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b> (sheet v${RIGHTSADM_SHEET}): a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Saved in part</b>: the change is saved but its Audit record failed; <b>Try again</b> sends it again and finishes it. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
+    return `<p>Every group of players, the newest first (sheet v${GROUPADM_SHEET}; Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b> (sheet v${RIGHTSADM_SHEET}): a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Not done, or saved in part</b>: its Audit record failed; <b>Try again</b> sends the same change again (from the sheet version that writes a change and its record together, nothing was saved). <b>Give rights</b> is given on its own and asks first, naming how many members would hold it. A change that would leave ${ORG.short} with no admin or no manager (Manage players, Settings and Give rights together) is not done: give the rights to someone else first. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
   },
   // A getter: GROUPADM_SHEET is declared further down this file.
   get users() {
@@ -6164,7 +6195,7 @@ function bindAlerts() {
 }
 // The infrastructure numbers to watch before the platform outgrows its free tiers (docs/PAGES.md "Infrastructure
 // health"), the card above the Alerts list: the sheet's cells against Google's 10 million, the Answers tab, the slowest
-// operations of the Timings tab (their 90th percentile against 5 s, Code.gs TIM.SLOW), and the weekly pCloud backup's
+// operations of the Timings tab (their 90th percentile against 5 s, Code.gs TIM.SLOW), and the pCloud backup's
 // age. Code.gs readInfra_: counts, fixed tab names and times only. Admin token only; from sheet INFRA_SHEET (rule D4): an
 // older script answers 'input'. A row past 70 % of its limit is flagged (the same as tools/health.py and tools/brief.py:
 // tests/infra.test.js). The Pages site's size and R2's storage are not in the sheet: they come from GitHub with the same
@@ -8519,6 +8550,20 @@ const output = () => {
       const o = DRAFT.points[k] || {};
       if (Object.keys(o).length) points[k] = {...sorted(o), ...(o.a ? {a: sorted(o.a)} : {})};
     });
+  // The answers to the review sets (To do › Reviews; reviews.js): by set, then item, each answer's maps sorted.
+  const review = {};
+  Object.keys(DRAFT.review || {})
+    .sort()
+    .forEach(s => {
+      const S = {};
+      Object.keys(DRAFT.review[s] || {})
+        .sort()
+        .forEach(id => {
+          const a = DRAFT.review[s][id] || {};
+          if (Object.keys(a).length) S[id] = {...sorted(a), ...(a.l ? {l: sorted(a.l)} : {}), ...(a.w ? {w: sorted(a.w)} : {})};
+        });
+      if (Object.keys(S).length) review[s] = S;
+    });
   // The players' reports set aside (Stand-by) or dismissed (To do › Reports; reports.js): by report id.
   const reps = sorted(DRAFT.reps);
   return {
@@ -8541,6 +8586,7 @@ const output = () => {
     ...Object.fromEntries(trees),
     ...(Object.keys(content).length ? {content} : {}),
     ...(Object.keys(points).length ? {points} : {}),
+    ...(Object.keys(review).length ? {review} : {}),
     ...(Object.keys(reps).length ? {reps} : {})
   };
 };
@@ -8656,7 +8702,9 @@ function pubSummary() {
     ...(typeof coverSummary === 'function' ? coverSummary() : []),
     // The content editor's edits, per rank (contentSummary).
     ...contentSummary(),
-    [nDiff(DRAFT.points, SAVED.points), 'point to handle']
+    [nDiff(DRAFT.points, SAVED.points), 'point to handle'],
+    // One per review item whose answer changed (To do › Reviews); a correction it made counts under its own kind above.
+    [rvChangedN(), 'review answer']
   ]
     .filter(([c]) => c)
     .map(([c, t, ts]) => `${c} ${c > 1 ? ts || t + 's' : t}`);
@@ -8697,9 +8745,11 @@ async function save() {
     au = auChanged(),
     fi = fiChanged(),
     pt = ptChanged(),
+    rv = rvChanged(),
     rp = rpChanged(),
     co = coChanged();
-  if (!(ch.length || q || x || fm || fl || sg || cd || mt || cr || ro || sn || tl || au || fi.length || pt || rp || co) || !TOKEN) return;
+  if (!(ch.length || q || x || fm || fl || sg || cd || mt || cr || ro || sn || tl || au || fi.length || pt || rv || rp || co) || !TOKEN)
+    return;
   // One confirmation, saying so when the structure changes (stChanged): never a second dialog.
   if (!confirm(`Publish to the public site?\n\n${stChanged() ? ST_PUBLISH + '\n\n' : ''}${pubSummary()}`)) return;
   const b = $('save');
@@ -8716,7 +8766,7 @@ async function save() {
   };
   try {
     await fresh();
-    const msg = `Photo curation: ${[...ch.slice(0, 6), ...(q ? ['quality ratings'] : []), ...(fm ? ['growth forms'] : []), ...(x ? ['removed photos'] : []), ...(fl ? ['triage flags'] : []), ...(sg ? ['triage suggestions'] : []), ...(cd ? ['candidate reviews'] : []), ...(mt ? ['look-alike montages'] : []), ...(cr ? ['crops'] : []), ...(ro ? ['rotations'] : []), ...(sn ? ['several corals'] : []), ...(tl ? ['growth-form tile photos'] : []), ...(au ? ['auto-sort'] : []), ...fi, ...(co ? ['sheet edits'] : []), ...(stChanged() ? ['circles and look-alike pairs'] : []), ...(pt ? ['points to handle'] : []), ...(rp ? ['report statuses'] : [])].join(', ')}${ch.length > 6 ? ` and ${ch.length - 6} more genera` : ''}`;
+    const msg = `Photo curation: ${[...ch.slice(0, 6), ...(q ? ['quality ratings'] : []), ...(fm ? ['growth forms'] : []), ...(x ? ['removed photos'] : []), ...(fl ? ['triage flags'] : []), ...(sg ? ['triage suggestions'] : []), ...(cd ? ['candidate reviews'] : []), ...(mt ? ['look-alike montages'] : []), ...(cr ? ['crops'] : []), ...(ro ? ['rotations'] : []), ...(sn ? ['several corals'] : []), ...(tl ? ['growth-form tile photos'] : []), ...(au ? ['auto-sort'] : []), ...fi, ...(co ? ['sheet edits'] : []), ...(stChanged() ? ['circles and look-alike pairs'] : []), ...(pt ? ['points to handle'] : []), ...(rv ? ['review answers'] : []), ...(rp ? ['report statuses'] : [])].join(', ')}${ch.length > 6 ? ` and ${ch.length - 6} more genera` : ''}`;
     const who = await author(),
       stale = x => /does not match|sha|409/i.test(x.message);
     // A publish from elsewhere between the read and the write: read again, merge, and try once more on our own.
@@ -8846,7 +8896,7 @@ async function start() {
   let CJ;
   try {
     let PJ;
-    [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ] = await Promise.all([
+    [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ, GONE] = await Promise.all([
       fetch('data.json', {cache: 'no-cache'}).then(r => r.json()),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
@@ -8870,7 +8920,10 @@ async function start() {
       // The points to handle (To do › Points), written by agents; a point with a shape problem is left out.
       fetch('data/points.json?v=1', {cache: 'no-cache'})
         .then(r => (r.ok ? r.json() : null))
-        .catch(() => null)
+        .catch(() => null),
+      // The records of the photos Pierre excluded, archived by the Publish (tools/excluded.py; 20 kB): a removed photo's tile
+      // keeps its source and rights tags (REE-363).
+      side('data/excluded.json', 'photos')
     ]);
     if (PJ && Array.isArray(PJ.points))
       PTS = {
@@ -11394,7 +11447,7 @@ const groupNames = u =>
         .map(d => d.n)
     : [...(u.groups || []).map(g => subjectOf(g).name), u.cohort].filter(Boolean);
 // Groups that carry rights (sheet RIGHTSADM_SHEET: a group's rights, each player's roff, the merge plan, the admin
-// list and the server answer of a rights change; Code.gs groupDo_, joinPut_, mergePlan_, roles_). A rights group shows
+// list and the server answer of a rights change; Code.gs groupDo_, rightsWrite_, mergePlan_, roles_). A rights group shows
 // its rights as chips in words, a key beside its name, and comes first; it takes one player at a time, after one
 // confirm naming its rights (no Add all, no Remove all); a member whose code changed since they were added holds none of
 // its rights ("rights off"). Below the version, the page as before. Decision: docs/decisions/2026-11-19-groups-carry-rights.md.
@@ -11431,17 +11484,39 @@ const gNoteHtml = () =>
   gNote
     ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no aria-label="Dismiss">×</button></p>`
     : '';
-// A rights request's error in words (Code.gs: token, members, input, server, and the others as they are).
-const rightsErr = e =>
+// A rights request's error in words (Code.gs: token, members, input, server, scope, separate, last with the seat it
+// would empty, and the others as they are). server: from the sheet version that writes a change and its Audit rows in
+// one write (rightsWrite_), nothing was saved; an older script saved the change and Try again finishes it, the same
+// request either way.
+const SEAT_WORDS = {
+  admin: 'no admin (the admin list keeps at least one)',
+  manager: 'no manager (Manage players, Settings and Give rights): first add someone else to a group that holds all three'
+};
+const rightsErr = (e, seat) =>
   e === 'server'
-    ? 'Saved in part: its Audit record failed. Try again to finish it.'
+    ? 'Not done, or saved in part: its Audit record failed. Try again.'
     : e === 'token'
       ? 'Not done: it needs the Give rights right.'
       : e === 'members'
         ? 'Not done: this group has members. Make a new group, give it its rights, then add players one by one.'
         : e === 'input'
           ? 'Not done: the sheet refused the request (one player at a time, known rights only).'
-          : `Not done (${e || 'offline'}).`;
+          : e === 'scope'
+            ? 'Not done: a group holds its rights at the whole instance, or each of them at the same subjects.'
+            : e === 'separate'
+              ? 'Not done: Give rights is given on its own, with no other change.'
+              : e === 'last'
+                ? `Not done: it would leave ${ORG.short} with ${String(seat || '')
+                    .split(',')
+                    .map(x => SEAT_WORDS[x] || x)
+                    .join(', and ')}.`
+                : `Not done (${e || 'offline'}).`;
+// Give rights given to a group asks the sheet's confirmation first (Code.gs groupDo_ 'confirm', bound to the state the
+// admin saw): the admin is told how many members would hold it, and says yes or no.
+const grantOk = (j, name) =>
+  confirm(
+    `Give rights to ${name ? `"${name}"` : 'this group'}? Its ${j.members} member${j.members === 1 ? '' : 's'} could then give or take any right in ${ORG.short}, Give rights included.`
+  );
 // Sends a rights request (a group's rights, or one player in or out of a rights group), the only Groups write on its way
 // (rule W27): another is not sent. Whatever the answer, the players are read again, and the next change waits until that
 // read is in (gReread).
@@ -11455,7 +11530,13 @@ function rightsPost(body, ok, name) {
     .then(j => {
       if (j && j.ok) return (toast(ok), after());
       const e = (j && j.error) || 'offline';
-      gNote = {text: rightsErr(e), body: e === 'server' ? body : null, ok, name};
+      // Asked to confirm (the grant right given): yes sends it again with the sheet's confirmation, once.
+      if (e === 'confirm' && j.confirm && !body.confirm) {
+        if (!grantOk(j, (gdefOf(gid) || {}).n)) return (toast('Not given.'), after());
+        rPend = null; // the slot handed to the request sent again
+        return rightsPost({...body, confirm: j.confirm}, ok, name);
+      }
+      gNote = {text: rightsErr(e, j && j.seat), body: e === 'server' ? body : null, ok, name};
       toast(gNote.text);
       return after();
     })
@@ -11623,7 +11704,10 @@ function adminsLine() {
       .then(
         j =>
           (U.admins =
-            j && j.ok && Array.isArray(j.grants) ? {names: [...new Set(j.grants.map(g => g.name))]} : {err: (j && j.error) || 'offline'})
+            j && j.ok && Array.isArray(j.grants)
+              ? // the admin list only (role 'admin' at 'platform'), whatever else the answer may list
+                {names: [...new Set(j.grants.filter(g => g.role === 'admin' && g.scope === 'platform').map(g => g.name))]}
+              : {err: (j && j.error) || 'offline'})
       )
       .catch(() => (U.admins = {err: 'offline'}))
       .then(() => USERS === U && cur === 'players/groups' && render());
@@ -12026,7 +12110,14 @@ function bindUsers() {
       savedClear(); // progress merged, renamed or deleted
       uOpen = null;
       render();
-    } else toast(j && j.error === 'stale' ? 'The player just synced: try again.' : `Not done (${(j && j.error) || 'offline'}).`);
+    } else
+      toast(
+        j && j.error === 'stale'
+          ? 'The player just synced: try again.'
+          : j && (j.error === 'last' || j.error === 'server')
+            ? rightsErr(j.error, j.seat)
+            : `Not done (${(j && j.error) || 'offline'}).`
+      );
   };
   // Leaderboard (a test account must not show there): hidden by an admin, which the
   // player's own syncs never undo; Show puts them back. Only the leaderboard changes: answers, progress, stats stay.
