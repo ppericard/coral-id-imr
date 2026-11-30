@@ -1187,7 +1187,7 @@ async function lazyPart(b, base, fails) {
           .catch(() => fails.push(`${w}px Subjects: ${other.id} To do › All, no photo work drawn`));
         const fa = await secs();
         if (
-          fa.views.join() !== ['all', 'reports', 'errors', 'alerts', 'health', 'points'].map(v => 'inbox/todo/' + v).join() ||
+          fa.views.join() !== ['all', 'reports', 'errors', 'alerts', 'health', 'points', 'reviews'].map(v => 'inbox/todo/' + v).join() ||
           fa.h2.some(coralSec) ||
           fa.coral ||
           !fa.h2.includes('Reports and feedback') ||
@@ -4598,6 +4598,131 @@ async function lazyPart(b, base, fails) {
           )
             fails.push(`${w}px Points, fish: a point's page ${JSON.stringify(fp)}`);
         }
+      }
+    }
+    // To do › Reviews (REE-252, REE-357; docs/spec/reviews.md): the sets of data/reviews/ listed, the items waiting counted on
+    // the view only (never the Inbox's, R4); a set's page shows one item, its decision first, then its lines, the bar on the
+    // first screen, with no sideways scroll at either width. Once: a Disagree on an ease decision asks a grade, and the grade
+    // becomes the photo's ease in its subject's part (R5); an Agree takes it off and Undo puts it back; Agree with all answers
+    // the blank lines and opens the next item; a Disagree on In play sets the photo aside; output() carries the answers.
+    // Nothing published, nothing sent.
+    {
+      await go('inbox/todo/reviews');
+      const rl = await p.evaluate(() => ({
+        rows: [...document.querySelectorAll('.adm-rvrow')].map(a => a.dataset.rv),
+        count: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/reviews"]') || {}).textContent || '').trim(),
+        inbox: ((document.querySelector('#modes [data-mode="inbox"]') || {}).textContent || '').trim(),
+        all: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/all"]') || {}).textContent || '').replace(/\D/g, ''),
+        open: typeof rvOpen === 'function' ? rvOpen() : -1,
+        wide: document.documentElement.scrollWidth - innerWidth,
+        cut: [...document.querySelectorAll('#subnav .adm-views a')].filter(a => a.scrollWidth > a.clientWidth + 1).map(a => a.textContent)
+      }));
+      if (
+        rl.rows.join() !== 'what-makes-a-5,gold-set-2' ||
+        rl.open !== 2 ||
+        rl.count !== 'Reviews 2' ||
+        rl.inbox.replace(/\s*⚠$/, '') !== (rl.all ? `Inbox (${rl.all})` : 'Inbox')
+      )
+        fails.push(`${w}px Reviews: the list ${JSON.stringify(rl)}`);
+      if (rl.cut.length) fails.push(`${w}px Reviews: To do's views cut ${JSON.stringify(rl.cut)}`);
+      if (rl.wide > 0) fails.push(`${w}px Reviews: list ${rl.wide} px wider than the window`);
+      await p.click('[data-rv="what-makes-a-5"]');
+      await settle();
+      const rv = () =>
+        p.evaluate(() => {
+          const nav = document.querySelector('.adm-rvnav'),
+            r = nav ? nav.getBoundingClientRect() : {top: 1e9, bottom: 1e9};
+          return {
+            hash: location.hash,
+            item: (document.querySelector('[data-rvset]') || {}).dataset?.item || '',
+            dec: ((document.querySelector('.adm-rvdec .adm-rvlt') || {}).textContent || '').trim(),
+            lines: document.querySelectorAll('.adm-rvline:not(.adm-rvdec)').length,
+            grade: document.querySelectorAll('.adm-rvgrade button').length,
+            img: !!document.querySelector('.adm-rvph img'),
+            bar: r.top < innerHeight && r.bottom <= innerHeight + 1,
+            view: (document.querySelector('#subnav .adm-views [aria-pressed="true"]') || {}).dataset?.view || '',
+            wide: document.documentElement.scrollWidth - innerWidth
+          };
+        });
+      const r0 = await rv();
+      if (
+        r0.hash !== '#inbox/todo/reviews/what-makes-a-5?item=1' ||
+        r0.item !== '1' ||
+        !/^Ease [45]/.test(r0.dec) ||
+        r0.lines !== 9 ||
+        r0.grade ||
+        !r0.img ||
+        !r0.bar ||
+        r0.view !== 'inbox/todo/reviews'
+      )
+        fails.push(`${w}px Reviews: What makes a 5, item 1 ${JSON.stringify(r0)}`);
+      if (r0.wide > 0) fails.push(`${w}px Reviews: a set's page ${r0.wide} px wider than the window`);
+      if (once) {
+        const st = () =>
+          p.evaluate(() => {
+            const it = RVS.sets['what-makes-a-5'].items[0],
+              S = SUBJECTS.find(s => s.id === it.subject);
+            return {
+              a: ((DRAFT.review || {})['what-makes-a-5'] || {})['1'] || null,
+              ease: (curPart(DRAFT, S).ease || {})[it.f] ?? null,
+              shown: it.shown
+            };
+          });
+        await p.click('.adm-rvdec [data-ok="0"]');
+        let s = await st();
+        const g = s.shown === 5 ? 3 : 2;
+        if (!s.a || s.a.l.decision[0] !== 0 || s.ease !== null || (await rv()).grade !== 5)
+          fails.push(`${w}px Reviews: a Disagree on the ease asks a grade, corrects nothing yet ${JSON.stringify(s)}`);
+        await p.click(`.adm-rvgrade [data-rvg="${g}"]`);
+        s = await st();
+        if (s.a.g !== g || s.ease !== g) fails.push(`${w}px Reviews: the grade did not become the photo's ease ${JSON.stringify(s)}`);
+        await p.click('.adm-rvdec [data-ok="1"]');
+        s = await st();
+        if (s.a.l.decision[0] !== 1 || s.a.g !== undefined || s.ease !== null)
+          fails.push(`${w}px Reviews: an Agree did not take the correction off ${JSON.stringify(s)}`);
+        await p.click('#undo');
+        await settle();
+        s = await st();
+        if (s.ease !== g) fails.push(`${w}px Reviews: Undo did not bring the correction back ${JSON.stringify(s)}`);
+        await p.click('#undo');
+        await settle();
+        await p.click('#undo');
+        await settle();
+        s = await st();
+        if (s.a || s.ease !== null) fails.push(`${w}px Reviews: three Undos did not clear the answer ${JSON.stringify(s)}`);
+        // Agree with all: every line, marked as such, then the next item on screen.
+        await p.click('[data-rvall]');
+        await settle();
+        s = await st();
+        const r1 = await rv();
+        if (!s.a || Object.keys(s.a.l).length !== 10 || Object.values(s.a.l).some(x => x[0] !== 1 || x[2] !== 'all') || r1.item !== '2')
+          fails.push(`${w}px Reviews: Agree with all ${JSON.stringify({a: s.a, item: r1.item})}`);
+        // Gold set 2: a Disagree on In play sets the photo aside (as ✕ Reject), in the same step.
+        await go('inbox/todo/reviews/gold-set-2?item=1');
+        const gs = () =>
+          p.evaluate(() => {
+            const it = RVS.sets['gold-set-2'].items[0],
+              P = curPart(
+                DRAFT,
+                SUBJECTS.find(s => s.id === it.subject)
+              );
+            return {shown: it.shown, seen: (P.seen || {})[it.f] || null, add: (P.add || {})[it.f] || null};
+          });
+        const q0 = await gs();
+        if (q0.shown !== 'in' || q0.seen) fails.push(`${w}px Reviews: gold set 2 item 1 ${JSON.stringify(q0)}`);
+        await p.click('.adm-rvdec [data-ok="0"]');
+        const q1 = await gs();
+        if (q1.seen !== 1 || q1.add || !/→ Out/.test(await text()))
+          fails.push(`${w}px Reviews: a Disagree on In play did not set it aside ${JSON.stringify(q1)}`);
+        const out = await p.evaluate(() => output().review || {});
+        if (!out['gold-set-2'] || !out['gold-set-2']['1'] || out['gold-set-2']['1'].g !== 'out' || !out['what-makes-a-5'])
+          fails.push(`${w}px Reviews: output() ${JSON.stringify(out).slice(0, 300)}`);
+        await p.click('#undo');
+        await settle();
+        await p.click('#undo');
+        await settle();
+        if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
+          fails.push(`${w}px Reviews: Undo left review answers in the draft`);
       }
     }
     // The players' part (SMOKE_ONLY=players; CI runs it with the actions and seal parts in the admin 1280 "rest" job): Players ›

@@ -47,29 +47,36 @@ def tag_marks(r):
     return m
 
 
-rows = []
-for r in S["photos"]:
-    n = str(r["n"])
-    m = {k: (a, b, "tag") for k, (a, b) in tag_marks(r).items()}
-    ex = E.get(n, {})
-    for k, v in ex.items():
-        if k.startswith("C"):
-            t = m.get(k)
-            src = f"eye, tag: {t[1]}" if t and t[0] != v[0] else "eye"  # an eye mark that overrules a recorded tag
-            m[k] = (v[0], v[1], src)
-    for k, _, _ in CRIT:
-        m.setdefault(k, ("?", "not checked", "eye"))
-    nos = sum(1 for k in m if m[k][0] == "no")
-    rows.append(dict(n=r["n"], id=r["f"], subject=r["subject"], unit=r["unitName"], sp=r["sp"], url=r["url"], big=r["big"],
-                     obs=r["o"], code=r["jt"] + str(r["typed"]), typed=r["typed"], marks=max(1, 5 - nos),
-                     crit=[[k, *m[k]] for k, _, _ in CRIT], note=ex.get("note", "")))
+def build_rows():
+    """One row per photo of set.json: its criteria marks (tags, then the eye marks of prejudge.json over them), the grade
+    the marks give and the grade the judge typed. to_set.py reads the same rows for the admin's review set."""
+    rows = []
+    for r in S["photos"]:
+        n = str(r["n"])
+        m = {k: (a, b, "tag") for k, (a, b) in tag_marks(r).items()}
+        ex = E.get(n, {})
+        for k, v in ex.items():
+            if k.startswith("C"):
+                t = m.get(k)
+                src = f"eye, tag: {t[1]}" if t and t[0] != v[0] else "eye"  # an eye mark that overrules a recorded tag
+                m[k] = (v[0], v[1], src)
+        for k, _, _ in CRIT:
+            m.setdefault(k, ("?", "not checked", "eye"))
+        nos = sum(1 for k in m if m[k][0] == "no")
+        rows.append(dict(n=r["n"], id=r["f"], subject=r["subject"], unit=r["unitName"], sp=r["sp"], url=r["url"], big=r["big"],
+                         obs=r["o"], code=r["jt"] + str(r["typed"]), typed=r["typed"], marks=max(1, 5 - nos),
+                         crit=[[k, *m[k]] for k, _, _ in CRIT], note=ex.get("note", "")))
+    return rows
 
-data = json.dumps({"crit": CRIT, "rows": rows}, ensure_ascii=False)
-tpl = (HERE / "review.tpl.html").read_text(encoding="utf-8")
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "review.html"  # a built page, never committed
-OUT.write_text(tpl.replace("/*DATA*/null", data), encoding="utf-8")
-agree = sum(r["marks"] == r["typed"] for r in rows)
-print(f"{len(rows)} photos; marks equal the typed grade on {agree}")
-for t in (4, 5):
-    L = [r for r in rows if r["typed"] == t]
-    print(f"typed {t}: {len(L)}; marks give " + ", ".join(f"{g}: {sum(r['marks'] == g for r in L)}" for g in (5, 4, 3, 2, 1)))
+
+if __name__ == "__main__":
+    rows = build_rows()
+    data = json.dumps({"crit": CRIT, "rows": rows}, ensure_ascii=False)
+    tpl = (HERE / "review.tpl.html").read_text(encoding="utf-8")
+    OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "review.html"  # a built page, never committed
+    OUT.write_text(tpl.replace("/*DATA*/null", data), encoding="utf-8")
+    agree = sum(r["marks"] == r["typed"] for r in rows)
+    print(f"{len(rows)} photos; marks equal the typed grade on {agree}")
+    for t in (4, 5):
+        L = [r for r in rows if r["typed"] == t]
+        print(f"typed {t}: {len(L)}; marks give " + ", ".join(f"{g}: {sum(r['marks'] == g for r in L)}" for g in (5, 4, 3, 2, 1)))
