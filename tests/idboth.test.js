@@ -669,6 +669,32 @@ test('replies, an app that names the subjects: the new form, and idDown of it is
   );
 });
 
+test('the leaderboard tree the sheet makes for the fish: past the stored size cap in the new form, it is stored and its checksum is the app’s', () => {
+  // The fish's whole tree is 33,553 characters in the form the sheet keeps and 53,368 in the new one, over the 50,000 the
+  // sheet accepts (BOARD_TREE_MAX_): it is checked in the form kept, and the checksum an app compares is of its own text.
+  const S = C.subjectOf('fish'),
+    old = S.replayed.tree(C.contentApply(S, J('fish.json'), {content: {}})),
+    neu = C.idBoard(old, id => C.idUp(id, 'fish')),
+    size = T => JSON.stringify({f: T.f, s: T.s}).length;
+  assert.ok(size(old) < 50000 && size(neu) > 50000, size(old) + ' and ' + size(neu) + ' characters');
+  const run = (T, ask) => {
+    const s = loadCodeGs(),
+      save = () =>
+        s.post({name: 'Ana', pin: '1234', data: {}, summary: {board: 1, boards: {fish: T}}, answers: [], ...(ask ? {idform: ask} : {})});
+    const r = save();
+    return {s, r, again: save()};
+  };
+  const o = run(old),
+    n = run(neu, ['fish']);
+  assert.strictEqual(o.r.bt.fish, sumOf(old));
+  assert.strictEqual(n.r.bt.fish, sumOf(neu), 'the checksum of the tree as the app sent it');
+  assert.strictEqual(n.again.bt.fish, n.r.bt.fish);
+  sameState(n.s, o.s, 'the tree is kept in the form kept');
+  assert.deepStrictEqual(copy(n.s.ctx.boardUnits_({id: 'fish'})), copy(old));
+  // an app that names no subject and sends the new form is told the checksum of what the sheet holds, as before
+  assert.strictEqual(run(neu).r.bt.fish, sumOf(old));
+});
+
 test('an old app and a new app on one account: each is answered in its own form, from one stored copy', () => {
   const s = loadCodeGs({fetch: fetchOf(FILES)});
   const O = speller('old'),

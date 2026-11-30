@@ -311,11 +311,13 @@ function formOut_(out, form){
 }
 // bt (the checksum of the tree each subject's board holds) for the subjects named in form: the checksum of the tree as the
 // app holds it, which is the app's own when it sent that tree (sync.js treesSeen), so it sends it again only when it changed.
+// The text hashed is the converted tree's, whole: the stored form's size limit (boardTreeOk_) does not apply to it, a tree
+// that fits there being longer in the new form.
 function btAs_(bt, form){
   const out = Object.assign({}, bt);
   CORE_.SUBJECTS.forEach(S => {
     if (form.indexOf(S.id) < 0 || !out[S.id]) return;
-    try { const T = boardTreeGet_(S), json = T ? boardTreeOk_(CORE_.idBoard(T, id => CORE_.idAs(id, S.id))) : null; if (json) out[S.id] = boardSum_(json); } catch (e) {}
+    try { const T = boardTreeGet_(S), A = T ? CORE_.idBoard(T, id => CORE_.idAs(id, S.id)) : null; if (A) out[S.id] = boardSum_(JSON.stringify({f: A.f, s: A.s})); } catch (e) {}
   });
   return out;
 }
