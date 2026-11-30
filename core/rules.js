@@ -136,6 +136,13 @@
       why: 'The replay counts each answer id once (REE-351; rule D5): a log that holds an id twice (a hand edit, a restore) counts that answer once (replayProgress, LOG_RID; Code.gs onceById_). A log with each id once replays as before; every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)',
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 17,
+      at: '2026-11-30',
+      why: "What was seen when answering (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»): an answer is scored only once its photos are in (each shown photo loaded or failed for good, at least one loaded; a Find the X's four tiles all loaded), its clock starting then, and a photo that failed or a corallites hint left closed no longer enters its photo difficulty, its one-view term or its photo time term (quiz.js recordAnswer). Corals play no Find the X: the replay scores every logged answer as it was logged, so a log replays as before; this version marks the answers scored under it (the Answers' Context). Every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -200,6 +207,13 @@
       why: "The replay counts each answer id once (REE-351; rule D5), as the corals' rules version 16: a log that holds an id twice counts that answer once. A log with each id once replays as before; every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 9,
+      at: '2026-11-30',
+      why: 'A Find the X\'s photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»): a wrong tap on "Find the A" stays a miss on A and a mix-up of the pair (its offers and mix-ups counted for the pair, its traps and its coverage), and no longer counts against the unit of the photo tapped (its recent results, run, exam, learned mark and false-alarm rate: scoreAnswer fx, faOf, replayProgress); and, as the corals\' rules version 17, an answer is scored only once its photos are in, a photo that failed for good out of its difficulty. The replay reads |f from the log, so every Find the X answered wrong replays the new way; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)',
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -233,6 +247,12 @@
       v: 5,
       at: '2026-11-27',
       why: "The replay counts each answer id once (REE-351; rule D5), as the corals' rules version 16 and the fish's 8: a log that holds an id twice counts that answer once. A log with each id once replays as before; every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
+    },
+    {
+      v: 6,
+      at: '2026-11-30',
+      why: "A Find the X's photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»), as the fish's rules version 9: a wrong tap stays a miss on the unit asked and a mix-up of the pair, and no longer counts against the unit of the photo tapped; an answer is scored only once its photos are in. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
     }
   ];

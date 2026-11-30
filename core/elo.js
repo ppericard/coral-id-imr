@@ -37,6 +37,9 @@
   // the formats duel, qduel and again of a quiz answer (fmtOf; a live answer is none). A right one counts for the duel
   // achievement (s.du), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
   const contrastQ = (m, nch) => /^quiz/.test(String(m || '')) && ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
+  // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
+  // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
+  const findMode = m => /\|f(\||$)/.test(String(m || ''));
   // Per-format offsets (docs/LEARNING.md "Per-format offsets"): each format f gets an offset d_f in logits on the app's
   // log-odds, P(right) = 1/k + (1 - 1/k) sig(ability - difficulty + d_f), the guess rate staying 1/k. Fitted by the
   // sheet (Code.gs stats_, ?stats=1 fmt, served {format: [offset, answers]}) on the trusted answers and their logged e,

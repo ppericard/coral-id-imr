@@ -41,13 +41,16 @@ const PAGE = () => {
     });
   };
   window.smokeWhere = where;
-  // A Find the X (quiz.js question) opens its answers once its four tiles are in; the smokes keep the photos' host out of
-  // reach, so a tile still waiting is counted in (its load event), as a player's would be once it came. Never one that
-  // failed for good (.fail): that question stays closed, as the app means it.
+  // A question (quiz.js qGate, REE-338) opens its answers once its photos are in (a Find the X its four tiles); the smokes
+  // keep the photos' host out of reach, so a photo still waiting is counted in (its load event, quiz.js imIn), as a
+  // player's would be once it came. Never one that failed for good (.fail): a Find the X then stays closed, as the app
+  // means it.
   window.smokeTiles = () =>
     document
-      .querySelectorAll('#view .q:not(.done):not(.qnone) .qstage.qfx .fxt img:not(.fail)')
-      .forEach(im => im.dataset.smokeIn || ((im.dataset.smokeIn = '1'), im.dispatchEvent(new Event('load'))));
+      .querySelectorAll('#view .q:not(.done):not(.qnone) .qstage :is(.fxt, .qph) img:not(.fail)')
+      .forEach(
+        im => im.dataset.smokeIn || (im.complete && im.naturalWidth) || ((im.dataset.smokeIn = '1'), im.dispatchEvent(new Event('load')))
+      );
   // The name a player types for unit n: a fish entry's name (fish.smoke.js), a genus its own.
   const typedName = n => (typeof GX === 'function' && GX(n) && GX(n).name) || n;
   window.smokeAnswer = (...a) => {

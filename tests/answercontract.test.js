@@ -839,12 +839,13 @@ test('the replay counts an answer once when the log holds its id twice: the devi
 });
 
 test('a device on the rules before the id guard takes its replay once, under the rules version that brought it (rule D5; REE-351)', async () => {
-  // Every subject's list gained one version on the same day: the corals', the fish's and the sea slugs'.
+  // Every subject's list gained one version on the same day: the corals', the fish's and the sea slugs' (later versions
+  // may follow it).
   for (const id of ['coral', 'fish', 'seaslug']) {
-    const last = C.rvsOf(id),
-      e = last[last.length - 1];
-    assert.strictEqual(C.rvOf(id), e.v, id);
-    assert.ok(e.at === '2026-11-27' && /REE-351/.test(e.why) && e.msg === null, `${id}: the id guard's version, no card`);
+    const L = C.rvsOf(id),
+      e = L.find(x => /REE-351/.test(x.why));
+    assert.strictEqual(C.rvOf(id), L[L.length - 1].v, id);
+    assert.ok(e && e.at === '2026-11-27' && e.msg === null, `${id}: the id guard's version, no card`);
   }
   // A tab that holds an answer twice; a device that applied the rules before (RV - 1), its record counted over it.
   const SYNC0 = {name: 'Ana', pin: '1234', log: []};
