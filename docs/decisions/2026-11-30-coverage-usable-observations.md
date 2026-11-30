@@ -1,6 +1,6 @@
 # Coverage, every subject: the usable observations held, and the gap after the sure adds
 
-Date: 2026-11-30. PR: #1659. Rules or docs touched: docs/spec/admin-photos.md "Obs. Dauin, Own and Gap: every subject's
+Date: 2026-11-30. PR: #1660. Rules or docs touched: docs/spec/admin-photos.md "Obs. Dauin, Own and Gap: every subject's
 Coverage".
 
 ## Context
