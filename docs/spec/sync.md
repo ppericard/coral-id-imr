@@ -180,7 +180,9 @@ Every subject's answers are logged from the first one, at any rank, and sent as 
   (`Goniobranchus sp. 5`: a digit is kept only in the 1 to 3 digit number after `sp. ` that ends a name); blank for the
   corals' genus photos.
 - Genus shown, Answered, Choices and a duel's Mode keep the units as the app asks them, the machine's ids (`t01`,
-  `g:Chromis`: `logAnswers_` accepts digits and `:` after a first letter). The app's log entry carries `s`, `rk`, `tn`,
+  `g:Chromis`: `logAnswers_` accepts digits and `:` after a first letter). A unit is kept up to 64 characters, the Choices
+  up to 800 and a Mode up to 200 (`Code.gs` `CAP_`: sized for `subject:rank:Key` ids); a value longer than its cap is
+  written blank, never cut (`whole_`), so a cut id is never stored as a wrong one. The app's log entry carries `s`, `rk`, `tn`,
   `ta`, `sp` (`quiz.js` `answer`). `readAnswers` fills the subject with `coral` and the rank with the subject's in the
   rows that have none.
 - **What is computed reads one subject at a time.** The corals are the subject the sheet's photo statistics, hold and

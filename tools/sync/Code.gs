@@ -102,6 +102,13 @@ function nameIssue_(sh, name){
 const safe_ = x => { const t = String(x == null ? '' : x); return /^[=+\-@]/.test(t) ? "'" + t : t; };
 // Answer fields keep only the characters they can have; anything else is dropped.
 const word_ = (x, re, n) => { const t = String(x == null ? '' : x).slice(0, n); return re.test(t) && !protoWord_(t) ? t : ''; };
+// The caps of the cells that hold unit ids (docs/reviews/2026-11-23-one-id-scheme.md §2.8, from vNEXT): a unit (Genus
+// shown, Answered; the Reports tab's Expected and Answered) at most 64 characters, one id at most (subject:rank:Key); the
+// Choices cell 800 (12 ids of 64 and their spaces); a Mode 200 (a duel's game, its suffixes and two ids of 64).
+const CAP_ = {unit: 64, choices: 800, mode: 200};
+// A whole value or nothing: one over its cap is written blank, never cut (word_ cuts first, and a cut id that still looks
+// like an id would be stored as a wrong one).
+const whole_ = (x, re, n) => { const t = String(x == null ? '' : x); return t.length > n ? '' : word_(t, re, n); };
 // A value holding a name Object.prototype has (__proto__, constructor, toString…) as one of its
 // words is refused as any malformed value (word_): as a photo, unit or mode it would reach the script's lookup maps
 // (stats_, photoCheck_) and take the inherited member for its entry.
@@ -511,7 +518,8 @@ function logAnswers_(name, answers, seen0, dev){
   const seen = seen0 || new Set(n > 0 ? sh.getRange(2, 8, n, 1).getValues().map(r => String(r[0])) : []);
   if (!seen0 && n > 0) { TIM_.n = n; tim_('read Answer ids', t0, n, 1); }  // the Timings tab
   // A unit may be a family (f:Damselfishes) or scientific genus (g:Chromis), in Genus shown, Answered, Choices and a
-  // duel's mode; still a letter first, so nothing can start a formula.
+  // duel's mode; still a letter first, so nothing can start a formula. A unit, a Mode and the Choices are kept whole or
+  // blank (whole_, CAP_), never cut.
   const G = /^[A-Za-z][A-Za-z0-9: -]*$/, M = /^[A-Za-z0-9:|-]*$/, PH = /^[A-Za-z0-9_. -]*$/, CH = /^[A-Za-z0-9: ]*$/;
   // Species shown also takes a species with no name yet by its label, a number after "sp. " (Goniobranchus sp. 5,
   // tools/seaslug_informal.json): a digit only in that number (1 to 3 digits, ending its name), nowhere else; still a
@@ -526,7 +534,7 @@ function logAnswers_(name, answers, seen0, dev){
   const CV = /^c[a-z0-9]{1,15}$/;
   // An id of a-z and 0-9 only (core.js logIdOk): the device keeps an entry with another one queued (sync.js logAcked).
   const rows = newIds_(answers.filter(a => a && CORE_.logIdOk(a.id)), seen).slice(0, 2000)
-    .map(a0 => { const a = CORE_.renameLogEntry(CORE_.subjectOf(subj(a0)), a0), sj = subj(a); return [safe_(name), new Date(a.t), word_(a.g, G, 40), word_(a.a, G, 40), a.ok ? 1 : 0, word_(a.m, M, 80), word_(a.ph, PH, 400), String(a.id).slice(0, 20), num_(a.e), num_(a.th), num_(a.nw), word_(a.ch, CH, 200), secs_(a.rt), flag_(a.zm), tz_(a.tz), typed_(a.ty), flag_(a.tr),
+    .map(a0 => { const a = CORE_.renameLogEntry(CORE_.subjectOf(subj(a0)), a0), sj = subj(a); return [safe_(name), new Date(a.t), whole_(a.g, G, CAP_.unit), whole_(a.a, G, CAP_.unit), a.ok ? 1 : 0, whole_(a.m, M, CAP_.mode), word_(a.ph, PH, 400), String(a.id).slice(0, 20), num_(a.e), num_(a.th), num_(a.nw), whole_(a.ch, CH, CAP_.choices), secs_(a.rt), flag_(a.zm), tz_(a.tz), typed_(a.ty), flag_(a.tr),
       sj, rank(a, sj), word_(a.tn, TX, 80), word_(a.ta, TX, 80), word_(a.sp, SP, 300), scoring_(a.sc), rejected_(a.rj), dv, word_(a.pa, PH, 400), typeof a.cv === 'string' ? word_(a.cv, CV, 40) : '', context_(a.cx), offered_(a.of)]; });  // Photo answered checked as Photos
   if (!rows.length) return;
   const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
@@ -1709,8 +1717,8 @@ function logReports_(p){
     // it): letters first, then letters, digits, spaces or dashes.
     const G = /^([fg]:)?[A-Za-z][A-Za-z0-9 -]*$/, M = /^[A-Za-z0-9:|-]*$/, PH = /^[A-Za-z0-9_. -]*$/;
     const un = x => CORE_.SUBJECTS.reduce((y, S) => CORE_.renamedId(S, y), x);
-    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], word_(un(r.g), G, 40), word_(un(r.a), G, 40),
-      text_(r.fix, 60), text_(r.note, 1000), word_(r.m, M, 40), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
+    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], whole_(un(r.g), G, CAP_.unit), whole_(un(r.a), G, CAP_.unit),
+      text_(r.fix, CAP_.unit), text_(r.note, 1000), word_(r.m, M, 40), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
     if (rows.length) { const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
       if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
       if (Object.keys(keep).length && sh.getLastColumn() < REP.length) sh.getRange(1, REP.length).setValue(REP[REP_IMG]).setFontWeight('bold');  // a tab from before the Image column
@@ -2393,7 +2401,7 @@ function lvPoints_(ok, ms, limMs){
 // A question as the trainer's page sends it, filtered: {ph: [{f, u, v}] (1-3 photos: the file stem, the address to show,
 // the view), ch: [[id, label]] (exactly 4, ids distinct), k: the right choice's index}; null when anything does not fit.
 // An address is the site's img/, or https on a host name, with no quote, space, bracket or backslash.
-const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$/, LV_F = /^[A-Za-z0-9_. -]{1,120}$/, LV_ID = /^[A-Za-z][A-Za-z0-9: -]{0,39}$/;
+const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$/, LV_F = /^[A-Za-z0-9_. -]{1,120}$/, LV_ID = /^[A-Za-z][A-Za-z0-9: -]{0,63}$/;
 function lvQ_(q){
   if (!q || typeof q !== 'object' || !Array.isArray(q.ph) || !Array.isArray(q.ch)) return null;
   const ph = q.ph.slice(0, 3).map(p => (p && LV_F.test(String(p.f)) && LV_U.test(String(p.u)) ? {f: String(p.f), u: String(p.u), v: word_(p.v, /^[a-z]{1,12}$/, 12)} : null));

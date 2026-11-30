@@ -33,12 +33,12 @@ the script does not know is not stored; a key the app does not send is blank.
 | --- | --- | --- | --- | --- |
 | `id` | Id | `core.js` `answerId` (16 characters), a live answer's `live.js` `liveAid` | a-z and 0-9 only (`core.js` `logIdOk`), its first 20 characters; the dedup key | yes |
 | `t` | Time | the moment of the answer (a live answer's own `at`) | a date | yes |
-| `g` | Genus shown | `recordAnswer` `target` | a unit id, 40 characters (an old fish entry renamed: `renameLogEntry`) | yes |
+| `g` | Genus shown | `recordAnswer` `target` | a unit id, 64 characters at most, blank when longer, never cut (`Code.gs` `CAP_`; an old fish entry renamed: `renameLogEntry`) | yes |
 | `a` | Answered | `recordAnswer` `c` (empty for "I don't know") | as Genus shown | yes |
 | `ok` | Right | the answer | 1 or 0 | yes |
-| `m` | Mode | `recordAnswer` `mq` (the game and its suffixes, [sync.md](sync.md#the-answers-tab)) | 80 characters | yes |
+| `m` | Mode | `recordAnswer` `mq` (the game and its suffixes, [sync.md](sync.md#the-answers-tab)) | 200 characters at most, blank when longer, never cut | yes |
 | `ph` | Photos | the photos seen (a hint left closed out) | file stems, 400 characters | yes |
-| `ch` | Choices | the units offered | 200 characters | yes |
+| `ch` | Choices | the units offered | 800 characters at most, blank when longer, never cut | yes |
 | `e` | Expected | `scoreAnswer` `e`, to 0.01 | a number | yes |
 | `th` | Ability | `scoreAnswer` `th0` | a number | yes |
 | `sc` | Scoring | `core.js` `scoreLog` | `scoreRec`, its known keys only, as JSON | yes |
