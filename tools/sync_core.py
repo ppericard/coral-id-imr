@@ -38,6 +38,7 @@ PARTS = [
     'delta.js',  # lighter saves: a player's data as a delta and its checksum (dataDelta, dataPatch, dataSum, hash53); the lean answer log (rowsPack, rowsUnpack)
     'subjects.js',  # the subject registry (SUBJECTS, FISH_RENAMED) and what reads it
     'tree.js',  # the tree subjects' build (treeGen and its helpers), genera by name, renamed unit ids
+    'ids.js',  # unit ids spelt subject:rank:Key: the alias tables, idParts, idUp, idDown (dormant: nothing calls them yet)
     'content.js',  # the content editor's edits, the structure (circles, look-alike pairs)
     'merge.js',  # merges: a saved copy's subjects, the curation draft, two admin tabs, two devices, two accounts
     'elo.js',  # who rates the photos (trust), the photos' Elo and memory, the pooled confusions
