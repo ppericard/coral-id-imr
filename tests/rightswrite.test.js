@@ -1127,6 +1127,32 @@ test('an Audit row another request appends while a rights change writes its rows
   assert.ok(acts.includes(`join ${mg}`), 'the change has its row');
 });
 
+test("a removal's handover confirmation is bound to all it does: the merge's kept account, the archive's name, a delete's answers", () => {
+  const s = loadCodeGs();
+  ['Ana', 'Ben', 'Cy', 'Pat'].forEach(n => save(s, n));
+  seat(s, ['Ana']);
+  // A merge previewed into Ben, sent into Cy.
+  const mg = (into, o) => s.post({userMerge: {from: 'Ana', into, data: {}}, token: TOK, heir: 'Pat', ...o});
+  const c = mg('Ben');
+  assert.strictEqual(c.error, 'confirm');
+  assert.strictEqual(mg('Cy', {confirm: c.confirm}).error, 'confirm', 'another kept account');
+  // An archive previewed under one name, sent under another.
+  const ar = (into, o) => s.post({userArchive: {from: 'Ana', into}, token: TOK, heir: 'Pat', ...o});
+  assert.strictEqual(ar('Ana-new', {confirm: ar('Ana-old').confirm}).error, 'confirm', 'another archive name');
+  // A delete previewed keeping the answers, sent deleting them.
+  const del = (answers, o) => s.post({userDelete: 'Ana', answers, token: TOK, heir: 'Pat', ...o});
+  assert.strictEqual(del(true, {confirm: del(false).confirm}).error, 'confirm', 'its answers too');
+  assert.ok(can(s, 'Ana', 'players'), 'nothing done');
+  // The kept account's own identity: Ben archived and the name taken again since the preview.
+  const c2 = mg('Ben');
+  assert.ok(s.post({userArchive: {from: 'Ben', into: 'Ben-old'}, token: TOK}).ok);
+  save(s, 'Ben', '5678');
+  assert.strictEqual(mg('Ben', {confirm: c2.confirm}).error, 'confirm', 'a name taken again');
+  // As previewed, it goes through.
+  assert.ok(mg('Ben', {confirm: mg('Ben').confirm}).ok);
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+});
+
 // The tab's grid bounded as in Sheets: a range past its last row throws; insertRowsAfter and appendRow grow it.
 const bounded = sh => {
   let max = Math.max(1, sh.getLastRow());

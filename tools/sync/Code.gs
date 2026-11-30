@@ -2082,11 +2082,14 @@ function heirOf_(p, who, what){
   const ra = sheet_('RAs', HEAD), n = String(p.heir || '').trim().slice(0, 40), r = n ? find_(ra, n) : 0, row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null;
   if (!row) return {ok: false, error: 'user'};
   if (archived_(row)) return {ok: false, error: 'archived'};
-  // Bound to the successor's account, not its name only: its audit id (one per account lifetime) and its code hash, so a
-  // name archived or deleted and taken again since the preview, or a code changed, asks for a new confirmation.
-  const au = auid_(String(row[0])), tok = confirmOk_(p.confirm, who, what + ' heir ' + lc_(row[0]) + ' ' + au + ' ' + hcell_(row[6]));
-  return tok ? {ok: false, error: 'confirm', confirm: tok, heir: au} : {name: String(row[0]), h: String(row[6])};
+  // Bound to the successor's account, not its name only (acctKey_), so a name archived or deleted and taken again since
+  // the preview, or a code changed, asks for a new confirmation.
+  const tok = confirmOk_(p.confirm, who, what + ' heir ' + acctKey_(row));
+  return tok ? {ok: false, error: 'confirm', confirm: tok, heir: auid_(String(row[0]))} : {name: String(row[0]), h: String(row[6])};
 }
+// An account as a confirmation names it (heirOf_'s what): its name, its audit id (one per account lifetime) and its
+// code hash, from its RAs row.
+const acctKey_ = row => lc_(row[0]) + ' ' + auid_(String(row[0])) + ' ' + hcell_(row[6]);
 // An answer thrown out of the script lock (rightsWrite_'s stops): doPost answers it as it is (fail_).
 const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; return e; };
 // The one write of every rights change (docs/decisions/2026-11-21-groups-by-scope.md, revised by
@@ -4087,7 +4090,8 @@ function usersDo_(p, who){
         if (archived_(a.v)) return {ok: false, error: 'archived'};
         if (row_(into)) return {ok: false, error: 'exists'};
         if (nameIssue_(ra, into)) return {ok: false, error: 'exists', why: 'lookalike'};
-        const from = String(a.v[0]), heir = heirOf_(p, who, 'archive ' + lc_(from));
+        // A handover's confirmation names all the archive does: the account and its archive name.
+        const from = String(a.v[0]), heir = heirOf_(p, who, 'archive ' + acctKey_(a.v) + ' into ' + lc_(into));
         if (heir && heir.error) return heir;
         rightsGone_(from, who.id, {heir: heir});  // an archive holds no right and is in no group (rule D7): the name is free again at once, so a right kept by name would pass to whoever takes it
         adminDrop_(a.v[6]);  // an archive is no longer the admin's account
@@ -4108,7 +4112,8 @@ function usersDo_(p, who){
       }
       if (p.userDelete) {
         const u = row_(String(p.userDelete)); if (!u) return {ok: false, error: 'user'};
-        const name = String(u.v[0]), heir = heirOf_(p, who, 'delete ' + lc_(name));
+        // A handover's confirmation names all the delete does: the account and whether its answers go too.
+        const name = String(u.v[0]), heir = heirOf_(p, who, 'delete ' + acctKey_(u.v) + (p.answers ? ' answers' : ''));
         if (heir && heir.error) return heir;
         const out = deleteAccount_(name, !!p.answers, who.id, {heir: heir});
         removed_(name, u.v[6], '');
@@ -4122,7 +4127,8 @@ function usersDo_(p, who){
       // Its rights go first, never to into (rule D7; a right is given, not merged): its groups with rights, and the
       // admin list; a row that cannot be written stops the merge before anything else changes. The merged name's groups
       // without rights join the kept name's (each once); the kept name keeps its own too.
-      const plan = mergePlan_(from, into), heir = heirOf_(p, who, 'merge ' + lc_(from));
+      // A handover's confirmation names all the merge does: both accounts (Codex on #1662: another kept account previewed).
+      const plan = mergePlan_(from, into), heir = heirOf_(p, who, 'merge ' + acctKey_(a.v) + ' into ' + acctKey_(b.v));
       if (heir && heir.error) return heir;
       rightsWrite_(who.id, {removed: from, heir: heir});
       plan.join.forEach(g => groupSet_(ra, [into], g, true));
