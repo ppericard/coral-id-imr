@@ -171,12 +171,18 @@ test('refusals are audited at most 20 times every 6 hours (anyone can send one),
   assert.strictEqual(rows(s, 'Alerts').filter(r => /auditdeny/.test(r[1])).length, 1);
 });
 
-test('a refusal takes no script lock', () => {
+test('a refusal is answered without the script lock; its row takes it for its one append (never overwritten)', () => {
   const s = loadCodeGs();
+  assert.strictEqual(s.post({userDelete: 'Ana', token: 'nope'}).error, 'token');
+  assert.strictEqual(audit(s).length, 1);
+  // The lock held by another request past AUDIT.WAIT: the refusal is still answered; its row is a Deploy log line.
   s.lock.busy = true;
   assert.strictEqual(s.post({userDelete: 'Ana', token: 'nope'}).error, 'token');
   s.lock.busy = false;
   assert.strictEqual(audit(s).length, 1);
+  assert.ok(
+    rows(s, 'Deploy log').some(r => /Audit row not written \(userDelete, instance:imr, denied\): the script lock is busy/.test(r[1]))
+  );
 });
 
 test("can_: the token passes every right; an account the admin list's and the union of its groups' rights", () => {
@@ -298,7 +304,7 @@ test('roleGrant and roleRevoke: the admin list only; checked input, live account
     [['Ana', 'admin', 'platform']],
     'the account as the RAs tab spells it, once'
   );
-  // The list: the admin rows and the standbys only (the record of the roles before the groups is not the admin list).
+  // The list: the admin rows only (the record of the roles before the groups is not the admin list).
   run(s, "sheet_(ROLES.TAB, ROLES.HEAD).appendRow(['Ana', 'owner', 'instance:imr', new Date(), 'x'])");
   const list = s.post({roles: 1, token: TOK});
   const A = auid(s, 'Ana');

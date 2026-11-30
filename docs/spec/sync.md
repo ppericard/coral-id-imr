@@ -945,10 +945,9 @@ See also SECURITY.md "Rights and the Audit tab", ROADMAP "Roles, instances and c
   a right held at the instance at the instance and each of its subjects; a scope it does not know gives nothing.
 - **The admin list**: the `admin` rows of the `Roles` tab (Account, Role, Scope, Since, Code hash; `admin` at
   `platform`), kept apart from the groups. An admin holds `platform` and `grant` at every scope, never an instance's
-  players or content without a group that carries them. `POST {roles: 1, token}` lists it with the standbys (each
-  `{name, id, au: its audit id, role, scope, since}`), `{roleGrant | roleRevoke: {account, role, scope}, token}` changes
-  it: `admin` at `platform`, or `standby` at `platform` or `instance:imr` (the account that takes the admin's or the
-  manager's seat over when a player's own delete would empty it; it holds no right); any other role or scope: `input`.
+  players or content without a group that carries them. `POST {roles: 1, token}` lists it (each `{name, id, au: its
+  audit id, role, scope, since}`), `{roleGrant | roleRevoke: {account, role, scope}, token}` changes it: `admin` at
+  `platform`; any other role or scope: `input`.
   No page sends them yet (the Roles page will); the admin's Groups page reads the list, read-only.
 
 The `Audit` tab (`AUDIT`: Time, Admin id, Action, Scope, Result, Target id, and from `vNEXT` Before and After at its end,
@@ -957,32 +956,36 @@ id (`auid_`: `u:` and a keyed hash of the account's generation `_acct`, one per 
 name; the rows before hold its anonymous id `aid_`). Every privileged endpoint calls `gate_`, then `can_(caller, right,
 scope)`: the admin token (`caller_`, the only caller today but a live game's start, which asks `live` at the game's
 subject) passes every right.
-Every rights change goes through one write, `rightsWrite_`, the only code that writes the admin list and the standbys,
-a group's Rights cell and the memberships of the groups that carry rights. It simulates the change, writes it, then its
-Audit rows in one write of the tab; rows that cannot be written take the change back and answer an error (`server`),
-and its retry makes it. Its rows say who, what, when, its scope, about whom, and before and after: an account's whole
+Every rights change goes through one write, `rightsWrite_`, the only code that writes the admin list, a group's Rights
+cell and the memberships of the groups that carry rights. It simulates the change, writes it, then its Audit rows in one
+write of the tab (one `setValues` after the tab's last row, under the script lock its caller holds; every other Audit
+write takes the same lock for its one append, `audit_`, so none is overwritten); rows that cannot be written take the
+change back and answer an error (`server`), and its retry makes it. Its rows say who, what, when, its scope, about whom, and before and after: an account's whole
 rights (`grant` / `revoke admin`, `join` / `leave <group id>`, `rights (via <group id>)` for each member whose rights a
-group's change changes; `-` for none), a group's rights (`rights <group id>`), a standby (`on` / `off`).
+group's change changes; `-` for none), a group's rights (`rights <group id>`).
 The guard (`seatsOf_`; decision 4 of [2026-11-26](../decisions/2026-11-26-roles-groups-assignments.md)): a change that
 would take the instance's admins (live accounts on the admin list under their code) or managers (live accounts holding
 `players`, `settings` and `grant` at the instance, the admin list's `grant` counting) from one or more to none answers
 `{ok: false, error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}`, nothing written but its row (Result `last`,
 Before and After the counts). The same request with `heir` (an account's name) answers `{error: 'confirm', confirm,
 heir: its audit id}`; sent again with `confirm` it gives the seat to the heir and makes the change in the same write
-(`(handover)` rows; `heir` when the seat would still be empty). A confirmation (`confirmOk_`) is bound to the caller,
-the request, the script's version and the rights state, for 5 minutes: anything changed since answers `confirm` again
-with a new one. A player's own delete (`selfDelete`) is never stopped: a standby takes the seat over (`(standby)`
-rows, joining the groups that hold the bundle it lacks); with none, the seat is left empty, with a `seat <seat> empty
-(self)` row (Result `vacant`), a Deploy log line and an Alerts line naming nobody (`rights: the <seat> seat left empty
-by a player's own delete, with no standby; only the admin token can fill it`). A handover's confirmation is also bound
-to the heir's audit id and code hash; the account removed is never its own heir (`heir`).
+(`(handover)` rows: the heir on the admin list for the admin's seat, in one group holding the whole bundle for the
+manager's, the instance's Managers first; `heir` when there is no such group, the heir is the account removed, or the
+seat would still be empty). A confirmation (`confirmOk_`) is bound to the caller, the request, the script's version and
+the rights state, for 5 minutes: anything changed since answers `confirm` again with a new one. A handover's names the
+heir's account (audit id and code hash) and all the removal does (a merge's kept account, an archive's name, a delete's
+answers). A player's own delete (`selfDelete`) is never stopped: the seat it empties is left empty, with a `seat <seat>
+empty (self)` row (Result `vacant`), a Deploy log line and an Alerts line naming nobody (`rights: the <seat> seat left
+empty by a player's own delete; only the admin token can fill it`). Standbys were cut under rule W27 on 2026-11-30; a
+later PR may bring them with the Roles page.
 Pierre's rights are given once to the
 admin's account (`rolesSeed_`): the admin list, and the Managers and Curators groups. A delete, merge (its from) or
 archive drops the account's rights first, never moves them (`rightsGone_`, rule D7). The Roles tab's other rows
 (`owner`, `editor`, `trainer`) are the record of the roles before the groups carried them, read by nothing since the
 rights migration (below). `tests/roles.test.js`, `tests/accountrights.test.js`, `tests/rightswrite.test.js` (every
 write to a rights store traced through `rightsWrite_`, every change of anyone's rights audited, the scopes, the one
-write, the guard, the handover, the standby, the confirmations, the live host checked again).
+write, every Audit write under the script lock, the guard, the handover, the confirmations, the live host checked
+again).
 
 ## Live games
 

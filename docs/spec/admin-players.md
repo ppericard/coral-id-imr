@@ -197,8 +197,7 @@ beta group's Add / Remove and the Cohort select. Its help: `HELP.groups`. What a
   seat it would empty, `server`); for `server` ("Not done, or saved in part: its Audit record failed. Try again.")
   **Try again** sends the same request again. After any answer the players are read again, so no change is sent from a
   list the sheet no longer has. A delete, merge or archive that would leave IMR without an admin or a manager says so
-  the same way (`last`). The seat counts, naming a successor or a standby, and the audit history come with the Roles
-  page.
+  the same way (`last`). The seat counts, naming a successor, and the audit history come with the Roles page.
 - **One Groups write at a time on the whole page, of any kind** (rule W27; `rPend`, `gStart`, `gReread`): a group made,
   renamed, set or deleted, a right given or taken away, a player in or out. From the request until the players are read
   again with the answer applied (a read dropped by a newer one is made again), every Groups control is off (the page's

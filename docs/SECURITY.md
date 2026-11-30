@@ -252,11 +252,13 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   `usersDo_` and `groupDo_` check it again under the script lock, at each scope changed); the admin list's `roleGrant`
   / `roleRevoke` need `grant` at `platform`, its list `grant` at the instance. A live game asks `live` at its subject.
 - **One write** (Pierre, 2026-11-26, decision 2): every rights change goes through `rightsWrite_`, the only code that
-  writes the admin list and the standbys (the Roles tab), a group's Rights cell and the memberships of the groups that
+  writes the admin list (the Roles tab), a group's Rights cell and the memberships of the groups that
   carry rights (`gdefPut_` writes a group's settings only; `groupSet_` refuses a group that carries rights). It
   simulates the change, writes it, then its Audit rows in one write of the tab; when those rows cannot be written it
-  takes the change back and the request answers an error, so no change stays without its rows.
-  `tests/rightswrite.test.js` traces every write to those stores during every kind of request, checks each went
+  takes the change back and the request answers an error, so no change stays without its rows. The rows go after the
+  tab's last row in one `setValues`, under the script lock its caller holds; every other Audit write takes the same
+  lock for its one append (`audit_`; `auditHeld_` where it is held), so no row of another request comes in between to
+  be overwritten. `tests/rightswrite.test.js` traces every write to those stores during every kind of request, checks each went
   through it, and checks that every change of anyone's rights has its Audit row.
 - **Never without an admin and a manager** (decision 4; the hard minimum 1 + 1, no permanent warning): the guard
   (`seatsOf_`) counts, by effect, the live accounts on the admin list under their code (admins) and those holding
@@ -264,17 +266,17 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   bundle). A change that would take either from one or more to none stops: nothing written but its Audit row (Result
   `last`, Before and After the counts), answer `last` with the seat. The token is no holder: it is the way back. The
   admin can name a successor (`heir`): the request answers `confirm` with a confirmation, and sent again with it hands
-  the seat over in the same write, the successor first. A player's own delete is never stopped: a standby named for
-  the seat (a `standby` row of the Roles tab, holding no right) takes it over, joining the groups that hold the bundle
-  it lacks; with none, the seat stays empty, said by an Audit row (`vacant`), a Deploy log line and a line of the
-  Alerts tab naming nobody (Pierre, 2026-11-30: «on peut laisser passer en mettant plein d'alertes»), until the token
-  fills it. A handover's confirmation is bound to the successor's audit id and code hash, and the account removed is
-  never its own successor. Every Audit write takes the document lock (`auditLocked_`), so a refusal's row, written
-  outside the script lock, is never overwritten by a rights change's batch of rows. A code changed cannot be stopped (nothing is
-  written): its holder stops counting at once.
+  the seat over in the same write, the successor first: the admin list for the admin's seat, one group holding the
+  whole bundle for the manager's (`heir` when there is none, or when the successor is the account removed). Its
+  confirmation names the successor's account (audit id and code hash) and all the removal does (a merge's kept
+  account, an archive's name, a delete's answers). A player's own delete is never stopped: the seat it empties stays
+  empty, said by an Audit row (`vacant`), a Deploy log line and a line of the Alerts tab naming nobody (Pierre,
+  2026-11-30: «on peut laisser passer en mettant plein d'alertes»), until the token fills it. (Standbys, an account
+  named to take a seat over, were cut under rule W27 on 2026-11-30; a later PR may bring them with the Roles page.) A
+  code changed cannot be stopped (nothing is written): its holder stops counting at once.
 - **Confirmations bound to the state** (decision 7): a confirmation (`confirmOk_`: giving `grant`, a handover) is a
-  keyed hash of the caller, the request, the script's version, the rights state (every right, membership, standby and
-  holder's code hash) and its expiry, 5 minutes; anything changed since asks for a new one. `grant` is given to a group
+  keyed hash of the caller, the request, the script's version, the rights state (every right, membership and holder's
+  code hash) and its expiry, 5 minutes; anything changed since asks for a new one. `grant` is given to a group
   only through a confirmed request of its own (decision 3): to an existing group by an edit that changes nothing else
   (`separate` otherwise), to a new group with its making; the confirmation says how many members would hold it.
 - **The escalation paths closed.** The `players` right never adds anyone, itself included, to a group that carries
@@ -316,13 +318,14 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
 - **The Audit tab**: Time, Admin id, Action, Scope, Result, Target id, Before, After (the last two from sheet `vNEXT`;
   Pierre, 2026-11-26, decision 2; the rows before keep them blank): who, when, what, at which scope (the right's, a
   group's for a membership, a live game's subject), about whom, and the value before and after. One row per change
-  (the players' management, the Analyses report's put, the admin list's grants and revokes, a standby named or not,
+  (the players' management, the Analyses report's put, the admin list's grants and revokes,
   `join` and `leave` of a group that carries rights, a group's rights given or taken: one `rights <group id>` row, its
   rights before and after (`-` for none), then one `rights (via <group id>)` row per member whose rights change; a
-  self-change marked `(self)`, a handover `(handover)`, a standby taking over `(standby)`). Each row about an account's
+  self-change marked `(self)`, a handover `(handover)`, a seat a player's own delete empties `vacant`). Each row about an account's
   rights holds its whole rights before and after (`content@instance:imr,admin@platform`), so its last successful such
   row says what it could do from then. Per refusal at most 20 rows every 6 hours (`over_`: anyone can send one;
-  refusals take no script lock); a guard's stop always has its row. Reads are not written: the admin page reads every
+  a refusal is answered without the script lock, and its row takes it for its one append, at most 5 s, else a Deploy
+  log line); a guard's stop always has its row. Reads are not written: the admin page reads every
   minute. An account is named by its audit id (`auid_`, decision 7: `u:` and a keyed hash of the account's generation,
   one per account lifetime, never derived from its name, so a name taken again is another id; the rows written before
   hold its anonymous id `aid_`), a token by `gh:` and 8 characters (a salted hash, never the token; blank for a

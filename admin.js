@@ -11570,7 +11570,7 @@ function adminsLine() {
         j =>
           (U.admins =
             j && j.ok && Array.isArray(j.grants)
-              ? // the admin list only: a standby (role 'standby') holds no right until it takes a seat over
+              ? // the admin list only (role 'admin' at 'platform'), whatever else the answer may list
                 {names: [...new Set(j.grants.filter(g => g.role === 'admin' && g.scope === 'platform').map(g => g.name))]}
               : {err: (j && j.error) || 'offline'})
       )

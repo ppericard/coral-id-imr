@@ -116,8 +116,7 @@ function loadCodeGs(opts = {}) {
     triggers = [],
     menus = [],
     toasts = [],
-    lock = opts.lock || {busy: false},
-    docLock = {held: false, pending: []};
+    lock = opts.lock || {busy: false};
   // getSheets: the tabs in the order they were made (Object keys of non-integer names keep insertion order).
   const ss = {
     getSheetByName: n => sheets[n] || null,
@@ -238,31 +237,25 @@ function loadCodeGs(opts = {}) {
     },
     // opts.lock = {busy: true}: the script lock is held by another request, as Apps Script then answers: waitLock throws
     // its "Lock timeout" exception, tryLock gives false. Set lock.busy back to false to free it. lock.onRelease runs at each
-    // releaseLock.
+    // releaseLock. lock.held: how many of this request's lock objects hold it now (Code.gs audit_ and the Audit tab's
+    // writes are checked against it: tests/rightswrite.test.js).
     LockService: {
-      getScriptLock: () => ({
-        waitLock() {
-          if (lock.busy) throw new Error('Lock timeout: another process was holding the lock for too long.');
-        },
-        tryLock: () => !lock.busy,
-        // lock.onRelease: what another request does the moment this one lets the lock go (a test's race).
-        releaseLock() {
-          if (lock.onRelease) lock.onRelease();
-        }
-      }),
-      // The document lock (Code.gs auditLocked_: the Audit tab's appends, one at a time). docLock.held while a request
-      // holds it: another's waitLock would wait, here it throws; a test's other request waiting for it goes in
-      // docLock.pending and runs the moment it is let go.
-      getDocumentLock: () => ({
-        waitLock() {
-          if (docLock.held) throw new Error('Lock timeout: another process was holding the lock for too long.');
-          docLock.held = true;
-        },
-        releaseLock() {
-          docLock.held = false;
-          docLock.pending.splice(0).forEach(f => f());
-        }
-      })
+      getScriptLock: () => {
+        let mine = false;
+        const take = () => (mine || (lock.held = (lock.held || 0) + 1), (mine = true));
+        return {
+          waitLock() {
+            if (lock.busy) throw new Error('Lock timeout: another process was holding the lock for too long.');
+            take();
+          },
+          tryLock: () => !lock.busy && take(),
+          // lock.onRelease: what another request does the moment this one lets the lock go (a test's race).
+          releaseLock() {
+            if (mine) (lock.held--, (mine = false));
+            if (lock.onRelease) lock.onRelease();
+          }
+        };
+      }
     },
     ContentService: {MimeType: {JSON: 'json'}, createTextOutput: t => ({setMimeType: () => JSON.parse(t)})},
     console
@@ -284,7 +277,7 @@ function loadCodeGs(opts = {}) {
   if (!opts.stats) vm.runInContext('STATS.ON = false', ctx);
   const get = q => ctx.doGet({parameter: q});
   const post = body => ctx.doPost({postData: {contents: JSON.stringify(body)}});
-  return {ctx, sheets, cache, props, fetched, lock, docLock, triggers, menus, toasts, get, post};
+  return {ctx, sheets, cache, props, fetched, lock, triggers, menus, toasts, get, post};
 }
 // A request body as the sync script reads it (Code.gs doPost_): a light save (sync.js lightBody) unwrapped,
 // its gzip read (z) or as it came (lt); anything else as it is. Tests that look at what the app sent read it this way.

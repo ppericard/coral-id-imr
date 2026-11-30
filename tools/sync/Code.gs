@@ -1761,9 +1761,6 @@ function isAdmin_(token){
 //   as the admin rows of the Roles tab (Account, Role 'admin', Scope 'platform', Since, Code hash), changed only by
 //   roleGrant / roleRevoke, each audited. An admin holds the platform and grant at every scope (he may give himself an
 //   instance's rights), never an instance's players or content without a group that carries them.
-// - the standbys: rows of the Roles tab (Role 'standby', Scope 'platform' for the admin's seat, the instance's for the
-//   manager's), each holding no right: the account that takes a seat over when a player's own delete would empty it
-//   (rightsWrite_'s guard).
 // The Roles tab's other rows are the record of the roles before the groups (the rights migration below), read by nothing.
 // Every rights change goes through one write, rightsWrite_, with its Audit rows, and never leaves an instance without an
 // admin or a manager (its guard). A delete, a merge (its from) or an archive drops an account's rights (rightsWrite_
@@ -1879,27 +1876,28 @@ function caller_(token){
 // minute: Players › Activity's readLive writes nothing); a refusal is written at most AUDIT.DENY times every 6 hours
 // (over_; anyone can send one). Nothing reads it in normal operation: it outlives the accounts it names by id only (rule
 // D7). Its columns are positional: the readers below read Action to Target id (3 to 6) by position.
-const AUDIT = {TAB: 'Audit', HEAD: ['Time', 'Admin id', 'Action', 'Scope', 'Result', 'Target id', 'Before', 'After'], DENY: 20, CELL: 1000, WAIT: 10000};
+const AUDIT = {TAB: 'Audit', HEAD: ['Time', 'Admin id', 'Action', 'Scope', 'Result', 'Target id', 'Before', 'After'], DENY: 20, CELL: 1000, WAIT: 5000};
 // The Audit tab, its header widened to Before and After once (a tab made before them keeps every row as it is).
 const auditTab_ = () => headUp_(sheet_(AUDIT.TAB, AUDIT.HEAD), AUDIT.HEAD);
 // One Audit row as the tab holds it (before and after: '' when none), each cell plain text, Before and After cut to
 // AUDIT.CELL characters.
 const auditRow_ = (id, action, scope, result, target, before, after) => [new Date(), safe_(id || ''), safe_(action), safe_(scope), safe_(result), safe_(target || ''),
   safe_(String(before == null ? '' : before).slice(0, AUDIT.CELL)), safe_(String(after == null ? '' : after).slice(0, AUDIT.CELL))];
-// Every write of Audit rows, one at a time, under the document lock (not the script lock: a refusal's row is written
-// outside it, gate_, so a flood of refusals never holds up the players' saves): rightsWrite_ places its rows after the
-// last one and writes them in one setValues, and an append by another request in between would be overwritten. The lock
-// is held for that one write only; a write that cannot get it in AUDIT.WAIT ms fails as a failed write does.
-function auditLocked_(f){
-  const l = LockService.getDocumentLock();
-  if (!l) return f();  // a script not bound to the spreadsheet has none (this one is bound to it)
-  l.waitLock(AUDIT.WAIT);
-  try { return f(); } finally { l.releaseLock(); }
-}
 // One Audit row: true once written. A row that could not be written is a line in the Deploy log (roleLog_), never
-// silent and never thrown to the request.
+// silent and never thrown to the request. Every Audit write is under the script lock: rightsWrite_ places its rows
+// after the tab's last one and writes them in one setValues (its caller holds the lock), and an append by another
+// request in between would be overwritten. audit_ is for a caller that does not hold the lock (a refusal, gate_; a
+// live game; users_ and analyses_ after their change): it takes it for that one append, at most AUDIT.WAIT ms (a
+// refusal's row is capped at AUDIT.DENY every 6 hours, so refusals never hold up the players' saves). auditHeld_ is
+// for a caller that holds it (rightsWrite_'s stops, roles_).
 function audit_(id, action, scope, result, target, before, after){
-  try { auditLocked_(() => auditTab_().appendRow(auditRow_(id, action, scope, result, target, before, after))); return true; }
+  let l = null;
+  try { l = lock_(AUDIT.WAIT); }
+  catch (e) { roleLog_('Audit row not written (' + action + ', ' + scope + ', ' + result + '): the script lock is busy'); return false; }
+  try { return auditHeld_(id, action, scope, result, target, before, after); } finally { l.releaseLock(); }
+}
+function auditHeld_(id, action, scope, result, target, before, after){
+  try { auditTab_().appendRow(auditRow_(id, action, scope, result, target, before, after)); return true; }
   catch (e) { roleLog_('Audit row not written (' + action + ', ' + scope + ', ' + result + '): ' + errText_(e)); return false; }
 }
 // The audit id of an account (decision 7 of docs/decisions/2026-11-26-roles-groups-assignments.md, Astra's first risk):
@@ -1985,21 +1983,18 @@ function gate_(token, right, action, scope){
   return null;
 }
 // The two seats every instance keeps (decision 4 of docs/decisions/2026-11-26-roles-groups-assignments.md, Pierre
-// 2026-11-26: the hard minimum is 1 + 1), by the scope a standby of the Roles tab is named at: an admin (the admin
-// list) and a manager (the instance).
-const SEATS_ = {platform: 'admin', [INST_SCOPE_]: 'manager'};
+// 2026-11-26: the hard minimum is 1 + 1): an admin (the admin list, at the platform) and a manager (at the instance).
 // The full bundle a manager holds at the instance (decision 3: a manager counts only with players, settings and grant;
 // the admin list's grant counts).
 const MGR_ = ['players', 'settings', 'grant'].map(r => r + '@' + INST_SCOPE_);
 // The rights state the guard and the Audit's Before and After read (rightsWrite_), under the script lock: the live
-// accounts (lower-case name -> {name, h}), the admin list and the standbys of the Roles tab ({k, h}; a standby's seat),
-// every group ({id, rights}) and every membership ({g, k, h}).
+// accounts (lower-case name -> {name, h}), the admin list ({k, h}), every group ({id, rights}) and every membership
+// ({g, k, h}).
 function rightsState_(){
   const live = Object.create(null), gs = groupState_(), G = grants_();
   liveRows_().forEach(r => { live[lc_(r[0])] = {name: String(r[0]), h: String(r[6])}; });
   return {live: live,
     admins: G.filter(g => scopeOk_(g.role, g.scope)).map(g => ({k: g.name, h: g.h})),
-    standby: G.filter(g => g.role === 'standby' && Object.prototype.hasOwnProperty.call(SEATS_, g.scope)).map(g => ({k: g.name, h: g.h, seat: SEATS_[g.scope]})),
     defs: gs.defs.map(d => ({id: d.id, rights: d.rights.slice()})),
     mem: gs.rows.map(r => ({g: r[0], k: lc_(r[1]), h: r[2]}))};
 }
@@ -2025,39 +2020,21 @@ function seatsOf_(st){
   });
   return n;
 }
-// The groups a successor joins to take the manager's seat in a state (rightsWrite_'s handover and standby): the part of
-// MGR_ the account k lacks (seatsOf_'s count: the admin list's grant counting), from one group holding it all when
-// there is one (the instance's Managers r:owner first), else from the fewest groups whose rights together hold it, as
-// a seat held through several groups counts. [] when it lacks nothing, null when no groups hold it.
-function mgrGroups_(st, k){
-  const e = effOf_(st, k), a = e.indexOf('admin@platform') >= 0;
-  let need = MGR_.filter(x => e.indexOf(x) < 0 && !(a && x === MGR_[2]));
-  const has = (d, xs) => xs.filter(x => d.rights.indexOf(x) >= 0).length, owner = d => (d.id === 'r:owner' ? 1 : 0);
-  const out = [], D = st.defs.slice().sort((p, q) => owner(q) - owner(p));
-  while (need.length) {
-    const d = D.filter(d => out.indexOf(d.id) < 0).sort((p, q) => has(q, need) - has(p, need))[0];
-    if (!d || !has(d, need)) return null;
-    out.push(d.id);
-    need = need.filter(x => d.rights.indexOf(x) < 0);
-  }
-  return out;
-}
 // One step of a rights change applied to a state (a copy: rightsWrite_ simulates the whole change before it writes).
 function stepApply_(st, x){
   const k = lc_(x.name);
   if (x.t === 'admin') { st.admins = st.admins.filter(a => a.k !== k); if (x.on) st.admins.push({k: k, h: String(x.h)}); }
   else if (x.t === 'mem') { st.mem = st.mem.filter(m => !(m.g === x.g && m.k === k)); if (x.on) st.mem.push({g: x.g, k: k, h: String(x.h)}); }
-  else if (x.t === 'sb') { st.standby = st.standby.filter(s => !(s.seat === x.seat && s.k === k)); if (x.on) st.standby.push({k: k, h: String(x.h), seat: x.seat}); }
   else if (x.t === 'grp') { const d = st.defs.find(d => d.id === x.g); if (d) d.rights = x.to.slice(); else st.defs.push({id: x.g, rights: x.to.slice()}); }
   return st;
 }
-const stateCopy_ = st => ({live: st.live, admins: st.admins.slice(), standby: st.standby.slice(), defs: st.defs.map(d => ({id: d.id, rights: d.rights.slice()})), mem: st.mem.slice()});
+const stateCopy_ = st => ({live: st.live, admins: st.admins.slice(), defs: st.defs.map(d => ({id: d.id, rights: d.rights.slice()})), mem: st.mem.slice()});
 // What a confirmation is bound to: the rights state, its accounts' code hashes included (any change to a right, a
-// membership, a standby or a holder's code gives another key).
+// membership or a holder's code gives another key).
 function stateKey_(st){
   const ks = Object.create(null);
-  st.admins.concat(st.standby, st.mem).forEach(x => (ks[x.k] = 1));
-  return JSON.stringify([st.admins, st.standby, st.defs, st.mem, Object.keys(ks).sort().map(k => [k, st.live[k] ? st.live[k].h : ''])]);
+  st.admins.concat(st.mem).forEach(x => (ks[x.k] = 1));
+  return JSON.stringify([st.admins, st.defs, st.mem, Object.keys(ks).sort().map(k => [k, st.live[k] ? st.live[k].h : ''])]);
 }
 // A confirmation bound to the exact state previewed (decision 7, Astra's third risk): a keyed hash of the caller, the
 // request (what), the script's version, the rights state (stateKey_) and its expiry, CONFIRM_MS after the preview.
@@ -2093,31 +2070,32 @@ const acctKey_ = row => lc_(row[0]) + ' ' + auid_(String(row[0])) + ' ' + hcell_
 // An answer thrown out of the script lock (rightsWrite_'s stops): doPost answers it as it is (fail_).
 const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; return e; };
 // The one write of every rights change (docs/decisions/2026-11-21-groups-by-scope.md, revised by
-// docs/decisions/2026-11-26-roles-groups-assignments.md): the only code that writes the admin list and the standbys (the
-// Roles tab), a group's Rights cell (the Group settings tab) and the memberships of the groups that carry rights (the
+// docs/decisions/2026-11-26-roles-groups-assignments.md): the only code that writes the admin list (the Roles tab), a
+// group's Rights cell (the Group settings tab) and the memberships of the groups that carry rights (the
 // Groups tab) (tests/rightswrite.test.js checks every write). Under the script lock (the caller holds it).
 // - One write (decision 2): the change is simulated first (stepApply_), then written, then its Audit rows in one write
 //   of the tab; when those rows cannot be written, the change is taken back and the request answers an error: no change
 //   stays without its rows. A try stopped between the two (the script killed) leaves a change without its row: the
-//   retry finds it (grantAudited_, joinsAudited_, rightsAudited_) and writes that row 'ok'.
+//   retry finds it (grantAudited_, joinsAudited_, rightsAudited_) and writes that row 'ok'. The rows go after the
+//   tab's last row in one setValues; every other Audit write takes the same script lock (audit_), so none comes in
+//   between to be overwritten.
 // - Its rows say who (by: the caller's id, 'script' for the migration), what (Action), when (Time), at which scope
 //   (Scope: the right's, a group's for a membership), about whom (Target id: an account's audit id auid_, or a group's
 //   id) and, in Before and After, the account's rights (effOf_: every right it holds, '-' for none) or the group's.
 //   An account's last such row tells what it could do from then ('grant', 'revoke', 'join', 'leave' and 'rights (via
-//   <group id>)' rows, Result 'ok'; never a stop or a standby row).
+//   <group id>)' rows, Result 'ok'; never a stop row).
 // - The guard (decision 4): a change that would take a seat (seatsOf_: admins, managers) from one holder or more to
 //   none stops, nothing written but its row (Result 'last', Before and After the counts), and answers {ok: false,
 //   error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}. op.heir {name, h} (heirOf_) hands the seat over in the
-//   same write: the heir is put on the admin list, or in a group holding MGR_, first ('(handover)'), then the change is
-//   made; error 'heir' when that would still leave the seat empty. A player's own delete (op.own) is never stopped: a
-//   standby of that seat (the Roles tab, role 'standby') takes it over ('(standby)', joining the groups that hold the
-//   bundle it lacks: mgrGroups_); with none left, the seat stays empty, a row 'seat <seat> empty (self)' (Result
-//   'vacant'), a Deploy log line and an Alerts line say so. The account removed is never its own heir.
+//   same write: the heir is put on the admin list (the admin's seat), or in one group holding all of MGR_ (the
+//   manager's; the instance's Managers r:owner first), first ('(handover)'), then the change is made; error 'heir' when
+//   that would still leave the seat empty (no such group, or the heir is the account removed). A player's own delete
+//   (op.own) is never stopped (Pierre, 2026-11-30, Q-b): the seat stays empty, a row 'seat <seat> empty (self)'
+//   (Result 'vacant'), a Deploy log line and an Alerts line say so, and the token fills it. (Standbys were cut under
+//   rule W27, 2026-11-30; a later PR may bring them with the Roles page.)
 // op, one of:
 // - {admin: true | false, name, h, self, why}: the account on (bound to the code hash h) or off the admin list
 //   ('grant admin', 'revoke admin', at the platform);
-// - {standby: 'platform' | INST_SCOPE_, on, name, h}: the account named standby of the admin's or the manager's seat, or
-//   no longer ('standby admin' or 'standby manager', ' off'); it holds no right until it takes a seat over;
 // - {join: group id, name, h, self, why, at}: a member of a group that carries rights, bound to the code hash h
 //   ('join <group id>'; at: its Added, now by default). A member whose code changed since is bound to h;
 // - {leave: group id, name, self, why}: out of that group ('leave <group id>');
@@ -2126,7 +2104,7 @@ const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; retur
 //   migration count without one), then 'rights (via <group id>)' for each member whose rights change;
 // - {removed: name, own}: an account removed from normal operation (deleteAccount_, a merge's from, an archive; rule
 //   D7): its memberships of the groups that carry rights ('leave … (account removed)'), its place on the admin list
-//   ('revoke admin (account removed)'), its standbys and its rows of the Roles tab's record (none: they give nothing)
+//   ('revoke admin (account removed)') and its rows of the Roles tab's record (none: they give nothing)
 //   go, never to another account. own: the player's own delete (selfDelete_).
 // heir: {name, h} (heirOf_), on any change that can empty a seat.
 // why: '(self)' for the caller's own account (self), '(migration)', '(account removed)'. Returns the Result ('ok',
@@ -2143,11 +2121,7 @@ function rightsWrite_(by, op){
   const steps = [];
   let removedFrom = null;
   if (op.admin !== undefined) steps.push({t: 'admin', on: !!op.admin, name: String(op.name), h: op.h, act: (op.admin ? 'grant' : 'revoke') + ' admin' + why(op)});
-  else if (op.standby !== undefined) {
-    const seat = SEATS_[String(op.standby)];
-    if (!Object.prototype.hasOwnProperty.call(SEATS_, String(op.standby))) throw new Error('standby: no such seat');
-    steps.push({t: 'sb', seat: seat, scope: String(op.standby), on: !!op.on, name: String(op.name), h: op.h, act: 'standby ' + seat + (op.on ? '' : ' off') + why(op)});
-  } else if (op.join !== undefined) {
+  else if (op.join !== undefined) {
     const gid = String(op.join);
     if (!rightsOfG(st0, gid).length) throw new Error('join ' + gid + ': not a group that carries rights');
     steps.push({t: 'mem', on: true, g: gid, name: String(op.name), h: op.h, at: op.at, mig: op.why === 'migration', act: 'join ' + gid + why(op)});
@@ -2166,7 +2140,6 @@ function rightsWrite_(by, op){
     Object.keys(joinsAudited_(I)).forEach(g => { if (removedFrom.indexOf(g) < 0) removedFrom.push(g); });
     removedFrom.forEach(g => steps.push({t: 'mem', on: false, g: g, name: name, act: 'leave ' + g + why(o)}));
     if (st0.admins.some(a => a.k === k) || grantAudited_('admin', 'platform', I)) steps.push({t: 'admin', on: false, name: name, act: 'revoke admin' + why(o)});
-    st0.standby.filter(s => s.k === k).forEach(s => steps.push({t: 'sb', seat: s.seat, scope: s.seat === 'admin' ? 'platform' : INST_SCOPE_, on: false, name: name, act: 'standby ' + s.seat + ' off' + why(o)}));
     steps.push({t: 'record', name: name, act: 'remove' + why(o)});  // the record of its roles before the groups
   } else throw new Error('rightsWrite_: no such change');
   const main = steps.slice();
@@ -2176,21 +2149,15 @@ function rightsWrite_(by, op){
   const lost = s1 => Object.keys(s0).filter(x => s0[x] > 0 && s1[x] === 0);
   let L = lost(seatsOf_(sim()));
   const gone = op.removed !== undefined ? lc_(op.removed) : '';
-  if (L.length && (op.heir || op.own)) {
-    // plan: the change with the handover steps chosen so far (the admin's seat first), so the manager's seat counts the
-    // grant its successor gets from the admin list.
-    const pre = [], tag = op.heir ? 'handover' : 'standby', plan = sim(), add = x => { pre.push(x); stepApply_(plan, x); };
+  // The heir (an admin's handover; never the account removed, whose cleanup would take the seat away again): the admin
+  // list for the admin's seat, one group holding all of MGR_ for the manager's (r:owner first); otherwise 'heir'.
+  const to = op.heir && !op.own && lc_(op.heir.name) !== gone ? op.heir : null;
+  if (L.length && to) {
+    const pre = [], after = sim();
     L.forEach(seat => {
-      const to = op.heir ? op.heir : st0.standby.filter(s => s.seat === seat && s.k !== gone && st0.live[s.k] && st0.live[s.k].h === s.h).map(s => ({name: st0.live[s.k].name, h: s.h}))[0];
-      // The account removed is never its own successor: its cleanup would take the seat away again (error 'heir').
-      if (!to || lc_(to.name) === gone) return;
-      if (seat === 'admin') add({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (' + tag + ')'});
-      else {
-        const G = mgrGroups_(plan, lc_(to.name));
-        if (!G) return;  // no groups hold the bundle the successor lacks: a standby stays one, the seat as the guard finds it
-        G.forEach(g => add({t: 'mem', on: true, g: g, name: to.name, h: to.h, act: 'join ' + g + ' (' + tag + ')'}));
-      }
-      if (!op.heir) add({t: 'sb', seat: seat, scope: seat === 'admin' ? 'platform' : INST_SCOPE_, on: false, name: to.name, act: 'standby ' + seat + ' off (' + tag + ')'});
+      if (seat === 'admin') return pre.push({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (handover)'});
+      const d = after.defs.filter(d => MGR_.every(x => d.rights.indexOf(x) >= 0)).sort((a, b) => (b.id === 'r:owner') - (a.id === 'r:owner'))[0];
+      if (d) pre.push({t: 'mem', on: true, g: d.id, name: to.name, h: to.h, act: 'join ' + d.id + ' (handover)'});
     });
     steps.unshift.apply(steps, pre);  // the successor first: the seat is never empty
     L = lost(seatsOf_(sim()));
@@ -2199,7 +2166,7 @@ function rightsWrite_(by, op){
   const counts = (n, xs) => xs.map(x => x + 's ' + (n ? s0[x] : 0)).join(', ');
   if (L.length && !op.own) {
     const act = op.removed !== undefined ? 'remove' + why({why: 'account removed'}) : first.act;
-    audit_(by, act, L.indexOf('manager') >= 0 ? INST_SCOPE_ : 'platform', op.heir ? 'heir' : 'last', tgt, counts(1, L), counts(0, L));
+    auditHeld_(by, act, L.indexOf('manager') >= 0 ? INST_SCOPE_ : 'platform', op.heir ? 'heir' : 'last', tgt, counts(1, L), counts(0, L));
     throw answerErr_({ok: false, error: op.heir ? 'heir' : 'last', seat: L.join(',')}, (op.heir ? 'heir' : 'last') + ' ' + L.join(','));
   }
 
@@ -2228,22 +2195,20 @@ function rightsWrite_(by, op){
       for (let i = v.length - 1; i >= 0; i--) if (lc_(v[i][0]) === k) drop(ROLES.TAB, i + 2);
       return '';
     }
-    if (x.t === 'admin' || x.t === 'sb') {
-      const role = x.t === 'admin' ? 'admin' : 'standby', scope = x.t === 'admin' ? 'platform' : x.scope;
+    if (x.t === 'admin') {
+      const role = 'admin', scope = 'platform';
       const sh = ss.getSheetByName(ROLES.TAB), v = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ROLES.HEAD.length).getValues() : [];
       const mine = v.map((r, i) => [r, i + 2]).filter(([r]) => lc_(r[0]) === k && String(r[1]) === role && String(r[2]) === scope);
       if (x.on) {
         const held = mine.some(([r]) => hcell_(r[4]) === String(x.h));
-        out = held && (x.t === 'sb' || grantAudited_('admin', 'platform', I)) ? 'held' : 'ok';
+        out = held && grantAudited_('admin', 'platform', I) ? 'held' : 'ok';
         if (!held) add(ROLES.TAB, [safe_(x.name), role, scope, new Date(), safe_(x.h)], rkey);
       } else {
         mine.reverse().forEach(([, r]) => drop(ROLES.TAB, r));
-        out = mine.length || x.t === 'admin' && grantAudited_('admin', 'platform', I) ? 'ok' : 'none';
+        out = mine.length || grantAudited_('admin', 'platform', I) ? 'ok' : 'none';
       }
       stepApply_(cur, x);
-      // A standby holds no right: its row says whether it is named, before and after.
-      if (x.t === 'sb') row(x.act, scope, out, I[0] || '', mine.length ? 'on' : 'off', x.on ? 'on' : 'off');
-      else row(x.act, scope, out, I[0] || '', effText_(b), effText_(effOf_(cur, k)));
+      row(x.act, scope, out, I[0] || '', effText_(b), effText_(effOf_(cur, k)));
       return out;
     }
     if (x.t === 'mem') {
@@ -2283,15 +2248,16 @@ function rightsWrite_(by, op){
   let stage = 'change';
   try {
     steps.forEach(x => { const out = exec(x); if (x === main[0]) result = out; });
-    // A player's own delete with no standby left: the seat stays empty, said by its rows.
+    // A player's own delete that empties a seat: the seat stays empty, said by its rows.
     L.forEach(x => row('seat ' + x + ' empty (self)', x === 'admin' ? 'platform' : INST_SCOPE_, 'vacant', tgt, counts(1, [x]), counts(0, [x])));
     stage = 'rows';
-    // Under the Audit tab's lock (auditLocked_): no other request appends between the rows' place and their write.
-    if (rows.length) auditLocked_(() => {
+    // Under the script lock (the caller holds it), as every other Audit write is (audit_): no other request appends
+    // between the rows' place and their write.
+    if (rows.length) {
       const sh = auditTab_(), at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
       if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
       sh.getRange(at, 1, rows.length, AUDIT.HEAD.length).setValues(rows);
-    });
+    }
   } catch (e) {
     const what = stage === 'rows' ? 'its Audit rows were not written' : 'it could not be written';
     roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + main[0].act + '): ' + errText_(e));
@@ -2302,7 +2268,7 @@ function rightsWrite_(by, op){
   // (Pierre, 2026-11-30 11:28: «on peut laisser passer en mettant plein d'alertes»), one per delete, naming nobody
   // (readAlerts_ serves it as it is; the Audit rows name the account by its audit id). Neither fails the request.
   if (L.length) {
-    const line = 'the ' + L.join(' and ') + ' seat left empty by a player\'s own delete, with no standby';
+    const line = 'the ' + L.join(' and ') + ' seat left empty by a player\'s own delete';
     roleLog_(line + ': only the admin token can fill it');
     try { sheet_('Alerts', ['Time', 'Event']).appendRow([new Date(), 'rights: ' + line + '; only the admin token can fill it']); } catch (e) {}
   }
@@ -2351,18 +2317,17 @@ function rolesSeed_(name, h, who){
     return true;
   } finally { lock.releaseLock(); }
 }
-// The admin list and the standbys. POST {roles: 1, token} → {ok, grants: [{name, id, au, role, scope, since}]}: every
-// admin account and every standby (the token sees names already; au: its audit id, the id the Audit tab names it by).
+// The admin list. POST {roles: 1, token} → {ok, grants: [{name, id, au, role, scope, since}]}: every admin account
+// (the token sees names already; au: its audit id, the id the Audit tab names it by).
 // POST {roleGrant: {account, role, scope}, token} → {ok, result: 'ok' | 'held'}; {roleRevoke: {…}, token} → {ok,
-// result: 'ok' | 'none'}. role 'admin' at 'platform': the admin list; role 'standby' at 'platform' or the instance: the
-// account named to take the admin's or the manager's seat over when a player's own delete would empty it (decision 4;
-// it holds no right until then). A revoke that would empty a seat answers 'last' (rightsWrite_); sent again with heir
+// result: 'ok' | 'none'}. role 'admin' at 'platform': the admin list. A revoke that would empty a seat answers 'last'
+// (rightsWrite_); sent again with heir
 // (the successor's name) it answers 'confirm' and its confirmation, then, with it, hands the seat over in the same write
 // (heirOf_). Errors: token (the grant right at that scope), input (any other role or scope: an instance's rights are its
 // groups'), user (no such account), archived, last, heir, confirm. Each goes through rightsWrite_, a self-grant marked
 // "(self)": the account's own, or, with the token, the admin's account's (ADMIN_ACCT). No page sends them yet (the
 // Roles page will).
-const roleOk_ = (role, scope) => scopeOk_(role, scope) || role === 'standby' && Object.prototype.hasOwnProperty.call(SEATS_, scope);
+const roleOk_ = (role, scope) => scopeOk_(role, scope);
 function roles_(p){
   const g = p.roleGrant || p.roleRevoke, act = p.roleGrant ? 'grant' : 'revoke';
   if (!g) {
@@ -2380,11 +2345,10 @@ function roles_(p){
   try {
     const ra = sheet_('RAs', HEAD), r = find_(ra, name), row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null,
       self = selfOf_(who, row);
-    const fail = e => (audit_(who.id, act + ' ' + role + (self ? ' (self)' : ''), scope, e, auid_(name)), {ok: false, error: e});
+    const fail = e => (auditHeld_(who.id, act + ' ' + role + (self ? ' (self)' : ''), scope, e, auid_(name)), {ok: false, error: e});
     if (!row) return fail('user');
     if (archived_(row)) return fail('archived');
     const o = {name: String(row[0]), h: row[6], self: self};
-    if (role === 'standby') return {ok: true, result: rightsWrite_(who.id, Object.assign(o, {standby: scope, on: !!p.roleGrant}))};
     const heir = p.roleRevoke ? heirOf_(p, who, 'revoke admin ' + lc_(row[0])) : null;
     if (heir && heir.error) return heir;
     return {ok: true, result: rightsWrite_(who.id, Object.assign(o, {admin: !!p.roleGrant, heir: heir}))};
@@ -3768,7 +3732,7 @@ function rightsNow_(){
 // The rights and groups of a removed account (deleteAccount_, a merge's from, an archive; rule D7): its rights first
 // (rightsWrite_ removed: each audited, dropped, never moved; rows that cannot be written, or a seat it would empty,
 // stop the removal before anything of the account goes), then its other memberships (a group without rights holds no
-// player data). o: {own: the player's own delete (never stopped: a standby takes a seat over), heir: the successor of a
+// player data). o: {own: the player's own delete (never stopped: a seat it empties is said, Q-b), heir: the successor of a
 // seat it would empty (heirOf_)}. Under the script lock, after rightsNow_ (the caller holds and runs them).
 function rightsGone_(name, by, o){
   rightsWrite_(by, Object.assign({removed: name}, o || {}));
@@ -3866,7 +3830,7 @@ function selfDelete_(p){
     // archive; this device's account is not this one, so nothing is deleted.
     if (typeof p.dacct === 'string' && p.dacct) { let d = {}; try { d = JSON.parse(readData_(String(row[0]), String(row[7] || '')).json || '{}') || {}; } catch (e) {}
       if (d._acct && d._acct !== p.dacct) return {ok: false, error: 'archived'}; }
-    // Never stopped by the seats (decision 4: a player deleting their own account is never trapped; a standby takes over).
+    // Never stopped by the seats (decision 4: never trapped; Q-b, 2026-11-30: a seat left empty is said, with an alert).
     const n = String(row[0]), out = deleteAccount_(n, true, auid_(n), {own: true});
     sheet_('Removed', REMOVED).appendRow([safe_(n), h, '', new Date()]);
     return {ok: true, deleted: true, answers: out.answers, reports: out.reports};

@@ -1821,14 +1821,11 @@
         (p.mergePlan && V >= RIGHTSADM_SHEET)
       )
         return ok(users(p));
-      // RIGHTSADM_SHEET (Code.gs roles_ {roles: 1}): the admin list, and the standbys as the script lists them too (Ben
-      // Demo the manager's seat's: a standby holds no right, so the Groups page never shows it as an admin).
+      // RIGHTSADM_SHEET (Code.gs roles_ {roles: 1}): the admin list.
       if (p.roles && V >= RIGHTSADM_SHEET)
         return ok({
           ok: true,
-          grants: S.admins
-            .map(name => ({name, id: aid(name), role: 'admin', scope: 'platform', since: NOW - 30 * DAY}))
-            .concat([{name: 'Ben Demo', id: aid('Ben Demo'), role: 'standby', scope: 'instance:imr', since: NOW - 2 * DAY}])
+          grants: S.admins.map(name => ({name, id: aid(name), role: 'admin', scope: 'platform', since: NOW - 30 * DAY}))
         });
       return ok({ok: false, error: 'demo'});
     }

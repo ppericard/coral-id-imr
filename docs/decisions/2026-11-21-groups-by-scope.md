@@ -50,8 +50,8 @@ Asked of Pierre on 2026-11-27, answered on 2026-11-30 (REE-31):
   cannot be written the change is taken back and the request answers an error. A true single Sheets batch would need
   the Sheets advanced service, whose scope is broader than `spreadsheets.currentonly`: a new authorisation for Pierre.
   Pierre, 2026-11-30 11:29 Manila, after the arguments for each: «ok pour (a)». Kept as built.
-- Q-b, a player's own delete with no standby left goes through, the seat left empty (never trapped wins over never
-  empty; the token gives a seat back). Pierre, 2026-11-30 11:28 Manila: «Oui, c'est ça, le jeton d'admin, de toute
+- Q-b, a player's own delete that empties the last admin or manager seat goes through, the seat left empty (never
+  trapped wins over never empty; the token gives a seat back; asked as "with no standby left"). Pierre, 2026-11-30 11:28 Manila: «Oui, c'est ça, le jeton d'admin, de toute
   façon, il peut toujours retrouver le poste. Donc, au pire des cas, la personne qui a les droits d'accès en écriture
   sur le repo a les droits d'accès. Donc, on peut laisser passer en mettant plein d'alertes.» Applied: an Audit row
   (`vacant`), a Deploy log line and a line of the Alerts tab, naming nobody, which the integrator reports in its
@@ -61,23 +61,30 @@ Integrator's calls of this revision, easy to correct (2026-11-27):
 - A group's list of subjects is a rectangle: each of its rights at each of its subjects (refused otherwise, `scope`),
   so a group has one scope as before, now the instance or a list.
 - Before and After hold the account's whole rights after the change (`content@instance:imr,live@subject:fish`, `-` for
-  none), a group's rights for its own row, `on` / `off` for a standby, the seat counts for a stop.
+  none), a group's rights for its own row, the seat counts for a stop.
 - The audit id is a keyed hash of the account's generation (`_acct`, made with the account): one per account lifetime,
   not derived from the name, nothing new stored.
 - The confirmation expires after 5 minutes.
 - `grant` given to a new group (no member yet) is confirmed with its making; to an existing group, by an edit that
   changes nothing else.
-- A standby is a row of the Roles tab (role `standby`), no new column; it holds no right until it takes a seat over.
+- Standbys cut, W27, 2026-11-30; a later PR may bring them with the Roles page. (They were a row of the Roles tab,
+  role `standby`, holding no right, that took a seat over on a player's own delete; Codex found them wrong in three
+  rounds in a row. The integrator's call, not Pierre's: decision 4's "the standby takes over" waits for that PR.) A
+  handover names a successor only: the admin list for the admin's seat, one group holding the whole bundle for the
+  manager's (`heir` otherwise); a player's own delete leaves the seat empty, said (Q-b).
+- Every Audit write is under the script lock (the integrator, 2026-11-30, W27): the rights rows' one `setValues`
+  under the lock its caller holds, every other Audit append taking it for that append (`audit_`), so none is
+  overwritten. A refusal is still answered without it; its row waits at most 5 s, else it is a Deploy log line.
 - The live host is checked again at each question and reveal; a right taken since ends the game for everyone.
 - The admin's other Audit rows about an account name it by its audit id too.
 
 ## Consequences
 
-`Code.gs` `rightsWrite_` is the only writer of the admin list and the standbys, a group's Rights cell and the
+`Code.gs` `rightsWrite_` is the only writer of the admin list, a group's Rights cell and the
 memberships of the groups that carry rights; `tests/rightswrite.test.js` traces every write to those stores and checks
 that each change of anyone's rights has its Audit row with its Before and After. `can_` reads a right held at a subject
 at that subject only, and a live game asks `live` at its subject. The Audit tab gains two columns at its end, Before
 and After (sheet `vNEXT`; rule D3; old rows stay blank); nothing in the app reads them, so no version gate. The admin
 page shows a subject's right as "Content (subject:fish)", asks before giving Give rights, and says why a change that
-would empty a seat was not done; the seat counts, the handover's controls, the standbys and the audit history come
+would empty a seat was not done; the seat counts, the handover's controls, the standbys (cut 2026-11-30) and the audit history come
 with the Roles page (step 4 of the 2026-11-26 record). Specified in docs/SECURITY.md and docs/spec/sync.md.
