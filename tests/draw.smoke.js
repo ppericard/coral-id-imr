@@ -285,7 +285,8 @@ const server = http.createServer((req, res) => {
           rematch = [];
           quizPhoto();
           document.querySelectorAll('.unlock').forEach(x => x.remove());
-          if (SHOWNQ.typed) return SHOWNQ[1];
+          // its photos counted in (answer.js smokeTiles): quiz.js qGate opens its field once they are
+          if (SHOWNQ.typed) return (smokeTiles(), SHOWNQ[1]);
           say(SHOWNQ[1]);
         }
         fails.push('no typed question in 200');

@@ -171,7 +171,8 @@
   // One scorer for an answer (docs/LEARNING.md "One scorer"): the live game (quiz.js answer) and the full replay
   // (replayProgress) score an answer through scoreAnswer(P, q), so a rule is written once and both give the same state.
   // P: the player's progress, changed in place. q: t, c ('' for none or "I don't know"), ok, k (Infinity typed), chs,
-  // cv (c is a unit of the game: it then takes a miss too, rule L2); ph the photo files seen, hint (a corallites hint
+  // cv (c is a unit of the game: it then takes a miss too, rule L2), fx (a Find the X: c is the unit of the photo
+  // tapped, whose record nothing moves; core.js findMode); ph the photo files seen, hint (a corallites hint
   // revealed after the answer: shown, never recognised); d0 (null: an answer that moves only the counts), fam, cf, look
   // (a boolean, or a function called after the offers are counted), R, Rc, df (taken by the ability steps' expectation
   // only); p, sec, timed, rt (true unless false: rtAdd records the seconds); z (a smaller fault's kind, weighed by
@@ -222,10 +223,16 @@
       s = rec(t);
     // The choices offered beside it and the genus given instead, before the weights (the player's own mix-up rate).
     // Each count also kept in P's false-alarm counters (faAdd: by the unit offered or given, as faOf reads them).
-    chs.forEach(x => x !== t && (faAdd(P, t, s.off, x, 1), ((s.off = s.off || {})[x] = (s.off[x] || 0) + 1)));
+    // A Find the X (q.fx; REE-26 point 11 a, Pierre, 2026-11-27): its choices are photos, the name asked is t's, so a
+    // photo of x tapped is no name given for another unit's photo: the offers and the mix-up count on the pair as any
+    // other (off, conf: the pair's own score, its coverage, its traps), and again in fo and fc, which take them out of
+    // x's false-alarm rate (faOf), so they never count against x; no faAdd for them.
+    const fx = !!q.fx,
+      inc = (f, x) => ((s[f] = s[f] || {})[x] = (s[f][x] || 0) + 1);
+    chs.forEach(x => x !== t && (fx ? inc('fo', x) : faAdd(P, t, s.off, x, 1), inc('off', x)));
     s[ok ? 'ok' : 'ko']++;
     s.streak = ok ? (s.streak || 0) + 1 : 0;
-    if (!ok && q.c) (faAdd(P, t, s.conf, q.c, 0), ((s.conf = s.conf || {})[q.c] = (s.conf[q.c] || 0) + 1));
+    if (!ok && q.c) (fx ? inc('fc', q.c) : faAdd(P, t, s.conf, q.c, 0), inc('conf', q.c));
     const scored = typeof q.d0 === 'number' && isFinite(q.d0),
       d0 = scored ? q.d0 : 0,
       fam = Number(q.fam) || 0,
@@ -294,8 +301,9 @@
     // Rule L2: a wrong answer counts against the genus given too: its progress by the chance the player had on it
     // (its own ability now, against the photo's difficulty without the memory, which is of the genus shown; its recall
     // Rc after a break), a miss in its recent results, its run reset. Not its ability (docs/LEARNING.md "The genus wrongly
-    // given in the Elo"): the Elo moves on the questions about the genus itself.
-    if (!ok && q.cv && q.c && q.c !== t) {
+    // given in the Elo"): the Elo moves on the questions about the genus itself. Not in a Find the X (fx, above): the
+    // unit of the photo tapped was not named, so nothing of its record moves.
+    if (!ok && q.cv && q.c && q.c !== t && !fx) {
       const x = rec(q.c);
       if (scored) {
         const Rc = typeof q.Rc === 'number' ? q.Rc : 1;

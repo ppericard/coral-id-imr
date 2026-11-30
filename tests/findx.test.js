@@ -359,6 +359,8 @@ test('scored as a quiz answer with 4 choices; the replay of the log gives the st
       unseen: null,
       ph,
       solo: 0.5,
+      // quiz.js answer hands recordAnswer the tiles of a Find the X (SHOWNQ[4].find), null otherwise
+      fx: find ? chs.map(n => ({n, p: {f: n.toLowerCase() + 't0'}})) : null,
       warm: false,
       SHOWNQ: null,
       R: 1, // no comeback (quiz.js answer hands quiz.js recordAnswer its recalls)
@@ -386,6 +388,7 @@ test('scored as a quiz answer with 4 choices; the replay of the log gives the st
     st(target);
     const q = vm.runInContext(QSRC + '\nq;', env);
     assert.strictEqual(q.k, 4);
+    assert.strictEqual(!!q.fx, find, 'a Find the X says so to the scorer');
     const res = C.scoreAnswer(P, q);
     log.push({
       id: 'a' + i,
@@ -405,17 +408,125 @@ test('scored as a quiz answer with 4 choices; the replay of the log gives the st
   }
   const rows = log.map(a => C.logRow(a, 'me')),
     R = C.replayProgress(rows, {gen: GEN}).me.P;
+  assert.deepStrictEqual(Object.keys(R).sort(), Object.keys(P).sort(), 'the units');
   for (const g of Object.keys(P)) for (const f of Object.keys(P[g])) assert.deepStrictEqual(R[g][f], P[g][f], `${g}.${f}`);
-  // The same log with every |f taken out replays to the very same state: the mode changes no score.
+  assert.ok(
+    log.some(a => a.m === 'quiz|f' && !a.ok && GEN[a.a]),
+    'a wrong photo tapped'
+  );
+  // The same log with every |f taken out replays otherwise: there the tapped units are named (rule L2).
   const plain = C.replayProgress(
     log.map(a => C.logRow({...a, m: 'quiz'}, 'me')),
     {gen: GEN}
   ).me.P;
-  assert.deepStrictEqual(plain, R);
-  assert.ok(
-    log.some(a => a.m === 'quiz|f' && !a.ok && GEN[a.a]),
-    'a wrong photo tapped: its unit given'
-  );
+  assert.notDeepStrictEqual(plain, R);
+});
+
+// REE-26 point 11 a (Pierre, 2026-11-27 ~08:43 Manila, «ok»): a wrong tap on "Find the A" is a miss on A and a mix-up of
+// the pair, never counted against the unit of the photo tapped. One question, scored as a Find the X and as the same
+// question asked by name, from the same state.
+test('a wrong Find the X tap: a miss on the unit asked and the pair kept; nothing against the unit of the photo tapped', () => {
+  const base = () => ({
+    // E has its false alarms from naming questions: E named for A's photo once, among 2 offers.
+    A: {ok: 3, ko: 1, h: '1101', streak: 0, ps: {}, u: 4, off: {E: 2}, conf: {E: 1}},
+    B: {ok: 5, ko: 0, h: '11111', streak: 5, ps: {}, u: 5},
+    C: {ok: 1, ko: 0, h: '1', streak: 1, ps: {}, u: 1},
+    D: {ok: 1, ko: 0, h: '1', streak: 1, ps: {}, u: 1},
+    E: {ok: 2, ko: 0, h: '11', streak: 2, ps: {}, u: 2}
+  });
+  const q = fx => ({
+    t: 'A',
+    c: 'B',
+    ok: false,
+    k: 4,
+    chs: ['A', 'B', 'C', 'D'],
+    cv: true,
+    ph: ['a1'],
+    d0: 0.2,
+    mu: 0,
+    ...(fx ? {fx: true} : {})
+  });
+  const named = base(),
+    found = base();
+  // Every false-alarm rate read is checked against the scan (core.js FA_CHECK): the counters, made at a first read
+  // before the answer (faTable), then kept by the scorer (faAdd), agree with it.
+  const was = C.FA_CHECK.on;
+  C.FA_CHECK.on = true;
+  try {
+    for (const P of [named, found]) for (const n of 'BCDE') C.faOf(P, n);
+    C.scoreAnswer(named, q(false));
+    C.scoreAnswer(found, q(true));
+    for (const P of [named, found]) for (const n of 'BCDE') C.faOf(P, n);
+    for (const P of [named, found]) (C.faDrop(P), [...'BCDE'].forEach(n => C.faOf(P, n)));
+  } finally {
+    C.FA_CHECK.on = was;
+  }
+  // The unit asked: the same miss either way (its counts, recent results, run, bar, ability), its offers and mix-up kept.
+  for (const f of ['ok', 'ko', 'h', 'streak', 'ds', 'dp', 'th', 'off', 'conf']) assert.deepStrictEqual(found.A[f], named.A[f], `A.${f}`);
+  assert.deepStrictEqual(found.A.conf, {E: 1, B: 1});
+  assert.deepStrictEqual(found.A.off, {E: 2, B: 1, C: 1, D: 1});
+  // ...and counted as a Find the X's (fo, fc), which no naming question writes.
+  assert.deepStrictEqual([found.A.fo, found.A.fc], [{B: 1, C: 1, D: 1}, {B: 1}]);
+  assert.ok(!('fo' in named.A) && !('fc' in named.A));
+  // The pair: the player's own mix-ups the same (traps, duels, Again, the known mix-ups term).
+  assert.deepStrictEqual(C.pairConf(found, 'A', 'B'), C.pairConf(named, 'A', 'B'));
+  // By name, B takes rule L2's false alarm: a miss in its recent results, its run reset, its false-alarm rate.
+  assert.strictEqual(named.B.h, '111110');
+  assert.strictEqual(named.B.streak, 0);
+  assert.strictEqual(C.faOf(named, 'B'), 1);
+  // By a tap on its photo, B was not named: its record as it was, no false alarm.
+  assert.deepStrictEqual(found.B, base().B);
+  assert.strictEqual(C.faOf(found, 'B'), 0);
+  assert.strictEqual(C.faOf(found, 'C'), 0);
+  // A naming question's false alarms are unchanged: E's rate reads its naming offers only (1 of 2), not the tiles.
+  assert.strictEqual(C.faOf(found, 'E'), 0.5);
+  assert.strictEqual(C.faOf(named, 'E'), 0.5);
+  // Two devices of one account: fo and fc add up with off and conf (core.js mergeProgress: R + P - B), so the false-alarm
+  // rates read after the merge are the scan's.
+  const m = C.mergeProgress({A: base().A}, {A: found.A}, {A: found.A});
+  assert.deepStrictEqual([m.A.off, m.A.conf, m.A.fo, m.A.fc], [{E: 2, B: 2, C: 2, D: 2}, {E: 1, B: 2}, {B: 2, C: 2, D: 2}, {B: 2}]);
+  for (const n of 'BCD') assert.strictEqual(C.faOf(m, n), 0);
+  assert.strictEqual(C.faOf(m, 'E'), 0.5);
+});
+
+test('the replay: a wrong Find the X leaves the exam and the learned mark of the unit tapped; by name it ends them', () => {
+  const GEN = Object.fromEntries('ABCD'.split('').map(n => [n, {look: [], fam: n}]));
+  const t0 = Date.UTC(2026, 10, 20);
+  const row = (i, m, g = 'A', a = 'B') =>
+    C.logRow(
+      {
+        id: 'a' + i,
+        t: new Date(t0 + i * 60e3).toISOString(),
+        g,
+        a,
+        ok: g === a ? 1 : 0,
+        m,
+        ph: g.toLowerCase() + '1',
+        ch: 'A B C D',
+        e: 0.5,
+        th: 0,
+        nw: 0,
+        sc: {d: 0.2, m: 0}
+      },
+      'me'
+    );
+  // B answered right once (the log has it), then a wrong answer on A that gives B: a Find the X tap, or B named.
+  const log = m => [row(1, 'quiz', 'B', 'B'), row(2, m)];
+  const found = C.replayProgress(log('quiz|f'), {gen: GEN}).me.P,
+    named = C.replayProgress(log('quiz'), {gen: GEN}).me.P,
+    alone = C.replayProgress([row(2, 'quiz|f')], {gen: GEN}).me.P;
+  assert.ok(!alone.B, 'a Find the X makes no record for the unit tapped');
+  assert.deepStrictEqual([found.B.h, found.B.streak, found.B.lx, found.B.lm], ['1', 1, undefined, undefined], 'B untouched');
+  assert.ok(named.B.lx && named.B.lm && named.B.h === '10' && named.B.streak === 0, 'by name: rule L2 on B');
+  assert.deepStrictEqual([found.A.ko, found.A.lx], [named.A.ko, named.A.lx], 'A: the same miss');
+  assert.deepStrictEqual(found.A.fc, {B: 1});
+  // The device's copy: B learned before, or in its exam. A replay keeps them after a wrong Find the X tap, not by name.
+  const mark = {B: {ok: 1, ko: 0, h: '1', mx: t0 - 1, ds: 0.9, dp: [0]}},
+    exam = {B: {ok: 1, ko: 0, h: '1', ex: {k: 2, v: [], ts: t0 - 5}, ds: 0.9, dp: [0]}};
+  assert.strictEqual(C.replayedOf({P: found}, mark, 9).B.mx, mark.B.mx, 'the learned mark stays');
+  assert.ok(!C.replayedOf({P: named}, mark, 9).B.mx, 'by name, a miss under the keep rule takes it');
+  assert.deepStrictEqual(C.replayedOf({P: found}, exam, 9).B.ex, exam.B.ex, 'the exam goes on');
+  assert.ok(!C.replayedOf({P: named}, exam, 9).B.ex, 'by name, the exam in course ends');
 });
 
 test('the tiles: the fish data holds families with tiles enough for the format to come up', () => {

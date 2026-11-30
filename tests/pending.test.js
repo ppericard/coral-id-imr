@@ -395,3 +395,135 @@ test('sign-out and account deletion clear the kept questions, for every subject'
     keys.forEach(k => assert.strictEqual(A.store.get(k, null), null, `${k} left after signOutClear(${all})`));
   }
 });
+
+// REE-338 (with REE-26 point 11 a and REE-343, one rules version; Pierre, 2026-11-27 ~08:43 Manila, «ok»): a question on
+// screen is answered only once what it shows is in. quiz.js qGate (with imIn and qReady), its own source run in a vm
+// over a small fake of the page: the photos' load and error events, app.js's "photo missing" class (fail) and its
+// closing of a question with no photo shown (qnone), the answers (app.js qAnswers) and the clock (qclockGo) stubbed.
+// The cases the issue names: a slow photo, a photo that fails for good, and a late event from the previous question.
+const GATE_SRC = [
+  // QIN, imIn, imWatch, qReady, then the gate
+  block(SRC, 'const QIN = new WeakSet();', '// The gate of question q', {file: 'quiz.js'}),
+  block(SRC, 'function qGate(q, fx) {', '\n}\n', {through: 1, file: 'quiz.js'}),
+  'this.qGate = qGate;'
+].join('\n');
+const gateCls = () => {
+  const s = new Set();
+  return {add: x => s.add(x), remove: x => s.delete(x), contains: x => s.has(x)};
+};
+// A photo: not in until loaded; load() and fail() as the browser and app.js's error listener leave it.
+function gatePhoto() {
+  const on = {load: [], error: []},
+    im = {complete: false, naturalWidth: 0, classList: gateCls(), addEventListener: (e, f) => on[e].push(f)};
+  im.load = () => (Object.assign(im, {complete: true, naturalWidth: 480}), im.classList.remove('fail'), on.load.forEach(f => f()));
+  // A load event alone, nothing decoded (tests/answer.js smokeTiles' dispatched event).
+  im.event = () => on.load.forEach(f => f());
+  // A failed try: the browser's error event; the last one (good) leaves app.js's "photo missing" class first.
+  im.fail = (good = true) => (
+    Object.assign(im, {complete: true, naturalWidth: 0}),
+    good && im.classList.add('fail'),
+    on.error.forEach(f => f())
+  );
+  return im;
+}
+// A question on screen: its photos, its answers' state, its clock; typed: a typed question's field.
+function gatePage({n = 2, fx = false, typed = false} = {}) {
+  const ims = Array.from({length: n}, gatePhoto),
+    st = {open: null, clock: 0, focus: 0, busy: null},
+    inp = typed ? {focus: () => st.focus++} : null,
+    q = {
+      isConnected: true,
+      classList: gateCls(),
+      querySelectorAll: s => (s === (fx ? '.qstage .fxt img' : '.qstage .qph img') ? ims : []),
+      querySelector: s => (s === '.tyform input' ? inp : null),
+      setAttribute: (k, v) => k === 'aria-busy' && (st.busy = v)
+    },
+    ctx = {
+      qAnswers: (x, on) => x === q && (st.open = on),
+      qclockGo: () => st.clock++,
+      document: {activeElement: 'body', body: 'body'},
+      matchMedia: () => ({matches: false})
+    };
+  vm.createContext(ctx);
+  vm.runInContext(GATE_SRC, ctx);
+  return {ims, q, st, gate: () => ctx.qGate(q, fx)};
+}
+
+test('the gate: a photo-to-name question closed until each of its photos is in, its clock starting then', () => {
+  const P = gatePage({n: 2});
+  P.gate();
+  assert.deepStrictEqual([P.st.open, P.st.clock, P.st.busy], [false, 0, 'true'], 'nothing in: closed, no clock');
+  P.ims[0].load();
+  assert.deepStrictEqual([P.st.open, P.st.clock], [false, 0], 'one of two in, the other slow: still closed');
+  P.ims[1].fail(false); // a failed try, retried by app.js (not yet failed for good)
+  assert.strictEqual(P.st.open, false);
+  P.ims[1].load();
+  assert.deepStrictEqual([P.st.open, P.st.clock, P.st.busy], [true, 1, 'false'], 'the slow photo in: open, the clock started');
+  // quiz.js question arms it, with the clock left to it.
+  assert.ok(SRC.includes('qclockArm(true);\n') && SRC.includes("qGate($v.querySelector('.q'), fx);"));
+});
+
+test('the gate: a photo that fails for good, answered with the others once they are in; none in, closed', () => {
+  const P = gatePage({n: 2});
+  P.gate();
+  P.ims[1].fail();
+  assert.strictEqual(P.st.open, false, 'the other still loading');
+  P.ims[0].load();
+  assert.strictEqual(P.st.open, true, 'one in, the other missing for good: open (question go leaves it out as lost)');
+  const Q = gatePage({n: 1});
+  Q.gate();
+  Q.q.classList.add('qnone'); // app.js's error listener: no photo of the question is shown
+  Q.ims[0].fail();
+  assert.deepStrictEqual([Q.st.open, Q.st.clock], [false, 0], 'none shown: closed (app.js offers another question)');
+});
+
+test('the gate: a Find the X, its four tiles all in; one missing keeps it closed', () => {
+  const P = gatePage({n: 4, fx: true});
+  P.gate();
+  P.ims.slice(0, 3).forEach(im => im.load());
+  assert.strictEqual(P.st.open, false);
+  P.ims[3].fail();
+  assert.strictEqual(P.st.open, false, 'a tile missing for good: a choice the player cannot see');
+  P.ims[3].load();
+  assert.deepStrictEqual([P.st.open, P.st.clock], [true, 1]);
+});
+
+test('the gate: a photo counts in by its load event (the smokes, whose photos never decode: tests/answer.js smokeTiles)', () => {
+  const Q = gatePage({n: 2});
+  Q.gate();
+  Q.ims.forEach(im => im.event());
+  assert.deepStrictEqual([Q.ims.every(im => !im.naturalWidth), Q.st.open], [true, true], 'events only, nothing decoded: open');
+  Q.ims[1].fail(); // a later error takes it out again: one in, one missing for good
+  assert.strictEqual(Q.st.open, true);
+});
+
+test('the gate: photos already in (cached) open it at once', () => {
+  const P = gatePage({n: 3});
+  P.ims.forEach(im => Object.assign(im, {complete: true, naturalWidth: 480}));
+  P.gate();
+  assert.deepStrictEqual([P.st.open, P.st.clock], [true, 1]);
+});
+
+test('the gate: a late event of the previous question, or of one answered, changes nothing', () => {
+  const P = gatePage({n: 1});
+  P.gate();
+  P.q.isConnected = false; // the next question replaced it
+  P.ims[0].load();
+  assert.deepStrictEqual([P.st.open, P.st.clock], [false, 0], 'gone: no answers opened, no clock started');
+  const Q = gatePage({n: 2});
+  Q.gate();
+  Q.ims[0].load();
+  Q.ims[1].load();
+  Q.q.classList.add('done'); // answered (quiz.js answer)
+  Q.st.open = false; // answer() closed its choices
+  Q.ims[1].load(); // a late load (a retried size)
+  assert.strictEqual(Q.st.open, false, 'its answers stay closed once answered');
+});
+
+test('the gate: a typed question, its field takes the focus its form gives once it opens, on a device with a keyboard', () => {
+  const P = gatePage({n: 1, typed: true});
+  P.gate();
+  assert.strictEqual(P.st.focus, 0);
+  P.ims[0].load();
+  assert.deepStrictEqual([P.st.open, P.st.focus], [true, 1]);
+});

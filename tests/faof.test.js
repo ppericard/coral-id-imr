@@ -15,7 +15,8 @@ const C = require('../core.js'),
   LP = require('../tools/learnprof.js'),
   seaslugU = require('./seaslugunits.js');
 
-// The scanning faOf (before the counters), verbatim but for LEVEL and rankKey written out.
+// The scanning faOf (before the counters), verbatim but for LEVEL and rankKey written out; with a Find the X's share
+// (fc, fo; REE-26 point 11 a) taken off, which a record without them never reads.
 const LEVEL = '~level';
 const rankKey = n => (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
 function faOfRef(P, n) {
@@ -26,6 +27,9 @@ function faOfRef(P, n) {
     if (t === n || t === LEVEL || !P[t]) continue;
     fa += (P[t].conf || {})[n] || 0;
     op += (P[t].off || {})[n] || 0;
+    const own = m => (m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(m, n) ? m[n] : 0);
+    if (own(P[t].fc)) fa -= P[t].fc[n];
+    if (own(P[t].fo)) op -= P[t].fo[n];
   }
   return op > 0 ? Math.min(1, fa / op) : 0;
 }
@@ -227,6 +231,32 @@ test('scoreAnswer keeps the counters at every count it writes; one that throws d
   );
   P['f:Wrasses'].conf = {...P['f:Wrasses'].conf, 'f:Angelfishes': 4};
   same(P, 'after a throw');
+});
+
+// A Find the X (scoreAnswer fx; REE-26 point 11 a): its offers and mix-ups go to off and conf and to fo and fc, with no
+// count of the counters; the counters, made at a first read or kept by the scorer, stay the scan's to the last bit.
+test('a Find the X: its share (fo, fc) taken off by the scan and by the counters alike, answer after answer', () => {
+  const r = rng(919191);
+  for (const rk of Object.keys(RANKS)) {
+    const P = {},
+      Q = {};
+    for (let i = 0; i < 400; i++) {
+      const q = answer(r, rk),
+        fx = isFinite(q.k) && q.k === 4 && r() < 0.4 ? {...q, fx: true} : q;
+      C.scoreAnswer(P, fx);
+      C.scoreAnswer(Q, fx);
+      if (i % 7 === 0) C.faDrop(Q); // Q counted again from its records now and then
+      for (const n of ASK) {
+        const ref = faOfRef(P, n);
+        assert.ok(Object.is(C.faOf(P, n), ref) && Object.is(C.faOf(Q, n), ref), `${rk || 'coral'} answer ${i}: ${n}`);
+      }
+    }
+    // Some of it was Find the X answered wrong: the unit tapped counts no false alarm for it.
+    assert.ok(
+      Object.values(P).some(s => s && s.fc && Object.keys(s.fc).length),
+      `${rk}: a Find the X answered wrong`
+    );
+  }
 });
 
 test('odd records are scanned: not a plain object, a count that is not a safe integer, ids Object.prototype holds', () => {

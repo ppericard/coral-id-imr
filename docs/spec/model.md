@@ -20,7 +20,9 @@ In `localStorage` `reefid-sync-coral-progress` (per subject, `sKey('progress')`)
   the former moving average (`core.js` `PROG`), kept only by a record the domain-score rules have not rebuilt yet;
 - `th`, the ability, and `lt`, the global level at its last step;
 - `ps`, the photos seen, `{f: [shown, right]}`; `ro`, the recent colonies;
-- `cor` / `du` milestones; `off` and `conf`, the choices shown beside it and the units answered instead (below);
+- `cor` / `du` milestones; `off` and `conf`, the choices shown beside it and the units answered instead (below); `fo`
+  and `fc`, the part of them that came from a Find the X (its tiles, the tile tapped), which `core.js` `faOf` takes out
+  of the false-alarm rates (REE-26 point 11 a);
 - `ex`, the mastery exam under way; `mx`, mastered; `pm`, recalculated under photo memory;
 - for the comeback after a break, `at` (the last answer, ms), `dd` (days answered right) and `dl` (the last of them, a
   local day number).
@@ -362,7 +364,8 @@ counted in `answer()`) and `P[g].conf` (the unit answered instead), again worth 
 is offers / (offers + 8). A pair a player keeps mixing up becomes their trap even if others do not confuse it; one they
 now tell apart sinks back. Duels weigh a pair ×3 when the player mixed it up and still confuses it, ×2 when
 `confusable` or a classic, else ×1. My progress "Your tricky pairs" reads the own record alone, no pooled prior
-([front-end.md](front-end.md#the-pages)). `mergeProgress()` adds `off` up across devices like `conf`. The contrast
+([front-end.md](front-end.md#the-pages)). `mergeProgress()` adds `off` up across devices like `conf`, and `fo` and
+`fc` with them. The contrast
 queue for the Again and the duels slipped into the quiz is `quiz.js` `CONTRAST` (up to `CONTRAST.Q` 3 pairs,
 `rematchAdd`, oldest first; an Again never asks a unit not met).
 
