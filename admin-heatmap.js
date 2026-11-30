@@ -29,6 +29,7 @@
 // tests/heatmap.test.js.
 (function (root) {
   const K = typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
+  const {unitNameOf} = typeof module !== 'undefined' && module.exports ? require('./reports.js') : root;
   // The colour of a cell by its shrunk rate: under BINS[0] the lightest, from BINS[3] (a declared look-alike's start) the
   // darkest; BINS[2] is the quiz's trap bound (CONF.TRAP), which the quiz reads on the pair's two-way score, never on one
   // direction's cell as here. Typed mix-ups by their count: 1, 2, 3-4, 5 or more.
@@ -173,10 +174,9 @@
         .map(id => [id, id, 0])
     ];
   }
-  // A unit of another subject's registry (FA: reports.js repReg) by its name: its record's (a family), a fish species
-  // unit (s:s091) its scientific name, else its id's prefix off.
-  const heatLab = (FA, n) =>
-    FA && FA.gen[n] ? FA.gen[n].name : FA && FA.spu && FA.spu[n] ? FA.spu[n].name : String(n).replace(/^[a-z]:/, '');
+  // A unit of a registry (FA: reports.js repReg, flatReg) by its name: its record's (a family), a fish species unit
+  // (s:s091) its scientific name (reports.js unitNameOf).
+  const heatLab = (FA, n) => unitNameOf(FA, n);
   // The unit above a unit in the registry: a fish species unit its genus (FA.spu), a species by its sheet id (s:<name>)
   // its genus, a genus its family; undefined where it has none.
   const heatUp = (FA, n) => FA && (((FA.spu || {})[n] || {}).genus || (FA.spid[n] && FA.spg[FA.spid[n]]) || FA.fam[n] || undefined);

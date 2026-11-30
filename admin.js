@@ -293,6 +293,15 @@ let SHOWN_COVER = null,
   cur = null,
   AUTOQ = {},
   AUTOF = {};
+// A coral genus's record by its unit id: a genus of data.json or an extra one (data.json x, merged into DATA.gen when the
+// admin starts). With reg (a subject's registry), the one read of a subject's units by an id: the admin never takes a unit
+// id for its name or builds one from a name (docs/reviews/2026-11-23-one-id-scheme.md §3 step 1; tests/idspell.smoke.js).
+const GX = n => DATA.gen[n];
+// A unit's name as text and in italics (the app's unameT and uname): a coral genus's record names it (its key stands for
+// its name until the corals' records name their genera), else a unit of subject S's registry once read (unitAdmin; reports.js
+// unitNameOf: a unit no record names shows its id after its level's prefix).
+const unameT = (n, S = ASUBJ) => (GX(n) || {}).name || unitNameOf(unitRegOf(S), n);
+const uname = (n, S) => `<i>${esc(unameT(n, S))}</i>`;
 // The tree subjects (core.js SUBJECTS with their own part of curation.json and sheets at several ranks, never named: rule
 // S1), and the one in force (FISHS, TK its part's key: SUBJECTS admin.cur): the one on screen when it is one, else the last
 // one on screen, as the app's tree in force (app.js treeAt; treeIn below). Photos › Tree, the photo tools (fishTile,
@@ -1057,7 +1066,7 @@ const memo = (k, fn) => n => {
 const one = f => !!(DRAFT.single || {})[f];
 // Photos data.json gives the genus (plus approved candidates), before any "Not this genus".
 const own = memo('own', n => {
-  const g = DATA.gen[n],
+  const g = GX(n),
     two = g.levels === 2,
     L = [];
   VIEWS.forEach(([v]) => {
@@ -1120,10 +1129,10 @@ const unused = n =>
   ].sort((a, b) => oIdx(a) - oIdx(b));
 const entry = n => DRAFT.genera[n] || {};
 // Zoom levels (curation lv, header switch): 2 levels = Closer photos join Colony (as applyCuration in app.js).
-const lv = n => entry(n).lv || (DATA.gen[n].levels === 2 ? 2 : 3);
+const lv = n => entry(n).lv || (GX(n).levels === 2 ? 2 : 3);
 const viewOf = (n, p) => {
   const v = (entry(n).move || {})[p.f] || p.base;
-  return v === 'medium' && lv(n) === 2 && DATA.gen[n].levels !== 2 ? 'wide' : v;
+  return v === 'medium' && lv(n) === 2 && GX(n).levels !== 2 ? 'wide' : v;
 };
 const hidden = (n, p) => (entry(n).hide || []).includes(p.f);
 // Photos kept out of the featured / genus-sheet slots: the extra photos.
@@ -1187,7 +1196,7 @@ function rowOf(n, v) {
   };
 }
 function coverOf(n) {
-  const g = DATA.gen[n],
+  const g = GX(n),
     all = photos(n).filter(p => !hidden(n, p)),
     k = entry(n);
   // Same fallbacks as cover() in app.js: your pick, data.json's pick, the first featured Closer photo (a lecture photo
@@ -1267,7 +1276,7 @@ const FB = {
   viewItems: () => [['all', 'All'], ...ASUBJ.views, ['cand', 'Candidates']],
   // One unit or all of them (Photo review).
   unit: ({id, cur, names}) =>
-    `<select id="${id}" aria-label="${cap1(ASUBJ.one)}"><option value="">All ${ASUBJ.many}</option>${names.map(m => `<option${m === cur ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>`,
+    `<select id="${id}" aria-label="${cap1(ASUBJ.one)}"><option value="">All ${ASUBJ.many}</option>${names.map(m => `<option value="${esc(m)}"${m === cur ? ' selected' : ''}>${esc(unameT(m))}</option>`).join('')}</select>`,
   check: (id, on, text) => `<label class="adm-todo"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${text}</label>`,
   // The Candidates swiper's sources (admin csrc, by their short names), then All; n(s) the candidates of each.
   srcs: () => [...(ASUBJ.admin.csrc || []).map(k => [k, ASUBJ.admin.origins.find(o => o[0] === k)[2]]), ['all', 'All']],
@@ -1567,7 +1576,7 @@ const notThis = n =>
     DATA.gen
   )
     .filter(m => m !== n)
-    .map(m => `<option>${esc(m)}</option>`)
+    .map(m => `<option value="${esc(m)}">${esc(unameT(m))}</option>`)
     .join('')}</optgroup></select>`;
 const changed = () =>
   [...new Set([...Object.keys(DRAFT.genera), ...Object.keys(SAVED.genera)])].filter(n => !same(DRAFT.genera[n], SAVED.genera[n]));
@@ -3023,9 +3032,9 @@ const TREE_BUILD = {
             live = npOf().live(sel);
           return {
             thumb: c
-              ? `<button type="button" class="adm-sthumb${c.picked ? ' mine' : ''}" data-f="${esc(c.f)}" data-act="zoomcover" title="Cover"><img src="${img(c, 1)}" alt="${esc(sel)} cover"></button>`
+              ? `<button type="button" class="adm-sthumb${c.picked ? ' mine' : ''}" data-f="${esc(c.f)}" data-act="zoomcover" title="Cover"><img src="${img(c, 1)}" alt="${esc(unameT(sel))} cover"></button>`
               : '',
-            name: `<i>${esc(sel)}</i><small>${ttRank(n)}${g.n ? 'No. ' + g.n : g.x ? 'not ' + ORG.short : '★'} · ${R.ph(sel)}${nc ? ` · ${nc} candidate${nc === 1 ? '' : 's'}` : ''}</small>`,
+            name: `${uname(sel)}<small>${ttRank(n)}${g.n ? 'No. ' + g.n : g.x ? 'not ' + ORG.short : '★'} · ${R.ph(sel)}${nc ? ` · ${nc} candidate${nc === 1 ? '' : 's'}` : ''}</small>`,
             bar: live.bar,
             why: `<small class="adm-cvwhy">${esc(why)}</small>`,
             body: live.body,
@@ -3686,7 +3695,7 @@ function rightsRows(lv) {
   }
   const names = Object.keys(DATA.gen),
     L = n => photos(n).filter(p => !hidden(n, p));
-  if (lv !== 'sp') return names.map(n => ({id: n, name: `<i>${esc(n)}</i>`, href: genusHref(n), T: rightsTally(L(n))}));
+  if (lv !== 'sp') return names.map(n => ({id: n, name: uname(n), href: genusHref(n), T: rightsTally(L(n))}));
   // A species row per species named on the photos, then the genus's photos named to the genus only (IMR lecture photos
   // among them), each in its genus's place in the slate.
   return names.flatMap(n => {
@@ -3697,7 +3706,7 @@ function rightsRows(lv) {
         ? [
             {
               id: n + ' ?',
-              name: `<i>${esc(n)}</i> <small>genus only</small>`,
+              name: `${uname(n)} <small>genus only</small>`,
               href: genusHref(n),
               T: rightsTally(M.filter(p => !speciesOf(p)))
             }
@@ -3871,17 +3880,17 @@ const MONT_BUILD = {
             return {
               k: p.k,
               m,
-              title: `<i>${esc(p.A)}</i> / <i>${esc(p.B)}</i>${p.added ? ' (added)' : ''}`,
+              title: `${uname(p.A)} / ${uname(p.B)}${p.added ? ' (added)' : ''}`,
               src: `${esc(p.src)}${p.added && !p.deck ? ` · not on the public Look-alikes page (no ${ORG.lecture} or Coral Finder text compares them): its picks show nowhere yet` : ''}`,
               axis: MONT_VIEWS.map(([w, t]) => [w, t, montList(p.A, w).length && montList(p.B, w).length]),
               body: () => ({
                 pics: [
-                  [`src="${img(m.a)}"`, p.A],
-                  [`src="${img(m.b)}"`, p.B]
+                  [`src="${img(m.a)}"`, unameT(p.A)],
+                  [`src="${img(m.b)}"`, unameT(p.B)]
                 ],
                 sides: [
-                  [`<i>${esc(p.A)}</i>`, m.LA, m.a.f],
-                  [`<i>${esc(p.B)}</i>`, m.LB, m.b.f]
+                  [uname(p.A), m.LA, m.a.f],
+                  [uname(p.B), m.LB, m.b.f]
                 ]
               })
             };
@@ -4226,7 +4235,7 @@ function bindTiles(scope, g) {
       v = t && t.dataset.v,
       a = el.dataset.act,
       n = t && g(t);
-    if (!t || !DATA.gen[n] || (!ACT[a] && !['out', 'addc', 'move', 'zoom', 'zoomcover', 'crop'].includes(a))) return;
+    if (!t || !GX(n) || (!ACT[a] && !['out', 'addc', 'move', 'zoom', 'zoomcover', 'crop'].includes(a))) return;
     if (a === 'remove')
       el.onclick = e => {
         e.stopPropagation();
@@ -4371,7 +4380,7 @@ function pointerDrag(tiles, hover, drop, cancel) {
 // traced says "source unknown".
 const inatObs = p => /^https:\/\/(www\.)?inaturalist\.org\/observations\//.test(p.o || '');
 const lbCap = (n, p, what) =>
-  `${DATA.gen[n] ? `<a href="./?draft#${routeOut('g-' + n)}" target="_blank" rel="noopener" title="Genus sheet"><i>${esc(n)}</i></a>` : `<i>${esc(n || '')}</i>`}${what ? ` · ${esc(what)}` : ''} · ${
+  `${GX(n) ? `<a href="./?draft#${routeOut('g-' + n)}" target="_blank" rel="noopener" title="Genus sheet">${uname(n)}</a>` : `<i>${esc(n || '')}</i>`}${what ? ` · ${esc(what)}` : ''} · ${
     p.imr
       ? `${ORG.lectureRef}, slide ${esc(p.slide)} · ${p.pg ? `<a class="lb-src" href="${esc(p.pg)}" target="_blank" rel="noopener" title="Open the page that credits it">${esc(p.a || '')} ↗</a>` : 'source unknown'}`
       : `${inatObs(p) && p.t ? `<i>${esc(p.t)}</i> · ` : ''}${esc(p.a || '')}`
@@ -5019,7 +5028,7 @@ const REVIEW_BUILD = {
         photo = p => `<img ${crSrc(p, 1)} alt="" loading="lazy" draggable="false">`,
         // The genus, the view, the source and whether it is hidden: the caption's start on both pages.
         capOf = p =>
-          `<a class="adm-gen" href="${esc(genusHref(p.genus))}" title="Open the genus"><i>${esc(p.genus)}</i></a><span class="adm-src view">${vl(p.view)}</span>${srcTag(p)}${p.hid ? '<span class="adm-src multi">hidden</span>' : ''}`,
+          `<a class="adm-gen" href="${esc(genusHref(p.genus))}" title="Open the genus">${uname(p.genus)}</a><span class="adm-src view">${vl(p.view)}</span>${srcTag(p)}${p.hid ? '<span class="adm-src multi">hidden</span>' : ''}`,
         tileOf = (p, attrs, cap, acts) => ({
           cls: ` adm-qt${p.hid ? ' is-hidden' : ''}`,
           attrs: ` data-f="${esc(p.f)}" data-g="${esc(p.genus)}"${attrs} data-drag tabindex="0"`,
@@ -5184,7 +5193,7 @@ const REVIEW_BUILD = {
                 const [d, n, r] = R[p.f];
                 return `<figure class="adm-tile adm-qt" data-f="${esc(p.f)}" data-g="${esc(p.genus)}" data-q="${qOf(p.f)}" tabindex="0">
     <button type="button" class="adm-ph" data-act="zoom" aria-label="Enlarge">${photo(p)}</button>
-    <figcaption><a class="adm-gen" href="${esc(genusHref(p.genus))}"><i>${esc(p.genus)}</i></a><span class="adm-src view">${vl(p.view)}</span>${qTag(p)}<span class="adm-src" title="Answers that rated it · right (weighed by experience)">${nAns(R[p.f])} · ${pct(r, n)} right</span><span class="adm-hnum">recognised by ${recBadge(d, {short: 1, raw: 'photo difficulty'})}</span>${genusPrior(p.genus)}</figcaption>
+    <figcaption><a class="adm-gen" href="${esc(genusHref(p.genus))}">${uname(p.genus)}</a><span class="adm-src view">${vl(p.view)}</span>${qTag(p)}<span class="adm-src" title="Answers that rated it · right (weighed by experience)">${nAns(R[p.f])} · ${pct(r, n)} right</span><span class="adm-hnum">recognised by ${recBadge(d, {short: 1, raw: 'photo difficulty'})}</span>${genusPrior(p.genus)}</figcaption>
     <div class="adm-acts">${qSeg(p)}</div></figure>`;
               },
               bind(scope) {
@@ -6045,7 +6054,7 @@ function renderEvents() {
       ? `<div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>Photo</th><th>Devices</th><th>Times</th><th>Last</th><th>Browsers</th></tr></thead><tbody>${phs
           .map(g => {
             const p = Object.hasOwn(PHOTOS, g.k) ? PHOTOS[g.k] : null;
-            return `<tr><td>${p ? `<button type="button" class="adm-link" data-zf="${esc(g.k)}" data-g="${esc(p.genus)}"><i>${esc(p.genus)}</i></button> ` : ''}<code>${esc(g.k)}</code></td><td class="n">${g.dev.size}</td><td class="n">${g.n}</td><td>${when(g.last)}</td><td><small>${few(g.ua)}</small></td></tr>`;
+            return `<tr><td>${p ? `<button type="button" class="adm-link" data-zf="${esc(g.k)}" data-g="${esc(p.genus)}">${uname(p.genus)}</button> ` : ''}<code>${esc(g.k)}</code></td><td class="n">${g.dev.size}</td><td class="n">${g.n}</td><td>${when(g.last)}</td><td><small>${few(g.ua)}</small></td></tr>`;
           })
           .join('')}</tbody></table></div>`
       : '<p class="note">No photo failed to load.</p>';
@@ -6372,11 +6381,11 @@ const unitPhOf = f => {
 // subject has the family pages (Photos › Tree).
 const repUnit = (x, bare, S0) => {
   const S = S0 && S0.sheets ? S0 : unitSubj(x);
-  if (!S || !S.sheets) return `<a class="adm-gen" href="${esc(genusHref(x))}"><i>${esc(x)}</i></a>`;
+  if (!S || !S.sheets) return `<a class="adm-gen" href="${esc(genusHref(x))}">${uname(x)}</a>`;
   const R = unitRegOf(S),
     sp = R && R.spu && R.spu[x],
     fam = R && hasPage(S, TREE) && (R.fam[x] || (sp && sp.family)),
-    nm = R && R.gen[x] ? esc(R.gen[x].name) : `<i>${esc(sp ? sp.name : String(x).replace(/^[a-z]:/, ''))}</i>`;
+    nm = R && R.gen[x] ? esc(R.gen[x].name) : `<i>${esc(sp ? sp.name : unameT(x))}</i>`;
   // its family's page, or its own node when the subject's units are narrower than the tree's families (a sea-slug genus)
   return `${fam ? `<a class="adm-gen" href="${esc(famHref(unitRankOf(S) === S.rank ? fam : x, S))}">${nm}</a>` : nm}${bare ? '' : ` <small>(${esc(S.name.toLowerCase())})</small>`}`;
 };
@@ -6389,14 +6398,14 @@ const repName = x => repUnit(x, true).replace(/<\/?a\b[^>]*>/g, '');
 // photo on no genus page.
 function coralRepTile(f, g0, o = {}) {
   const n = (PHOTOS[f] || {}).genus || g0,
-    q = DATA.gen[n] && [...photos(n), ...pending(n)].find(x => x.f === f);
+    q = GX(n) && [...photos(n), ...pending(n)].find(x => x.f === f);
   if (!q) return null;
   const cv = coverOf(n);
   SHOWN_COVER = cv && cv.f;
   return tile0(n, q, viewOf(n, q), {cls: hidden(n, q) ? 'is-hidden' : '', extra: o.extra || ''})
     .replace('<figure class="adm-tile', `<figure data-g="${esc(n)}" class="adm-tile`)
     .replace(GRIP, '')
-    .replace('<figcaption>', `<figcaption><a class="adm-gen" href="${esc(genusHref(n))}"><i>${esc(n)}</i></a>${o.lead || ''}`)
+    .replace('<figcaption>', `<figcaption><a class="adm-gen" href="${esc(genusHref(n))}">${uname(n)}</a>${o.lead || ''}`)
     .replace('</figcaption>', `${o.cap || ''}</figcaption>`);
 }
 // A fish photo's tile outside its family's page (To do's reports and flags, Health): fishTile, with every tool its
@@ -6503,12 +6512,12 @@ const REP_ATT = {},
 // The photos of a unit for the picker: a coral genus's live photos; a unit of a subject with sheets at several ranks, the
 // photos of its family in that subject's registry R (unitAdmin), those of its species or genus when it names one.
 function repUnitPhotos(u, R) {
-  if (!R) return DATA.gen[u] ? photos(u) : [];
+  if (!R) return GX(u) ? photos(u) : [];
   const fam = R.fam[u],
     L = (fam && R.gen[fam] && R.gen[fam].views.wide) || [],
     sid = R.spid[u],
-    // a genus: its species' photos and its own genus-level ones (gl, sp its id: core.js treeGlOf)
-    M = sid ? L.filter(p => p.sp === sid) : /^g:/.test(u) ? L.filter(p => R.spg[p.sp] === u || treeGlOf(p) === u) : L;
+    // a genus (a record of the registry's gu): its species' photos and its own genus-level ones (gl, sp its id: core.js treeGlOf)
+    M = sid ? L.filter(p => p.sp === sid) : (R.gu || {})[u] ? L.filter(p => R.spg[p.sp] === u || treeGlOf(p) === u) : L;
   return M.length ? M : L;
 }
 function repPicker(c, S) {
@@ -6523,7 +6532,7 @@ function repPicker(c, S) {
         : []
       : Object.keys(DATA.gen)
           .sort()
-          .map(n => [n, n]);
+          .map(n => [n, unameT(n)]);
   if (S.admin.cur && !R) unitAdmin(S);
   const sel = c.unit
     ? ''
@@ -6646,7 +6655,7 @@ function renderTriage() {
   };
   const tile = (p, acts, cap) => `<figure class="adm-tile" data-f="${esc(p.f)}" data-g="${esc(p.genus)}">
       <button type="button" class="adm-ph" data-act="zoomx" aria-label="Enlarge">${PHOTOS[p.f] ? `<img src="${img(p, 1)}" alt="" loading="lazy">` : '<span class="none">missing</span>'}</button>
-      <figcaption><a class="adm-gen" href="${esc(genusHref(p.genus))}"><i>${esc(p.genus)}</i></a>${cap}</figcaption><div class="adm-acts">${acts}</div></figure>`;
+      <figcaption><a class="adm-gen" href="${esc(genusHref(p.genus))}">${uname(p.genus)}</a>${cap}</figcaption><div class="adm-acts">${acts}</div></figure>`;
   // A flagged photo: where it was seen, and every tool of its page (the door repTile: a coral photo's genus page, often flagged
   // for its zoom level, a tree subject's family page; those that take it out of play also clear the flag), plus Done; Undo takes
   // any back. A photo whose data are missing: the corals' with Poor and Done, another subject's Done only.
@@ -6703,11 +6712,7 @@ function renderTriage() {
       // its family's page when its subject has the family pages (Photos › Tree), its genus page for a coral
       // (its family's page; the unit's own node when its units are narrower than the tree's families: a sea-slug genus)
       fam = S.sheets && hasPage(S, TREE) && (unitRegOf(S) || {fam: {}}).fam[c.unit],
-      unitHref = fam
-        ? famHref(unitRankOf(S) === S.rank ? fam : c.unit, S)
-        : !S.sheets && c.unit && DATA.gen[c.unit]
-          ? genusHref(c.unit)
-          : '',
+      unitHref = fam ? famHref(unitRankOf(S) === S.rank ? fam : c.unit, S) : !S.sheets && c.unit && GX(c.unit) ? genusHref(c.unit) : '',
       att = !c.photos.length && REP_ATT[c.id],
       shown = c.photos.length ? c.photos : att ? [att] : [],
       acts = ['done', 'wait', 'drop', ...(st === 'open' ? [] : ['open'])].map(k => REP_STATUS.find(x => x[0] === k)),
@@ -6721,7 +6726,7 @@ function renderTriage() {
         c.photos.length ? '' : `<button type="button" class="chip" data-ratt aria-expanded="${!!REP_PICK[c.id]}">Attach a photo</button>`
       }</div>`;
     return `<article class="adm-rep" data-rep="${esc(c.id)}" data-rs="${st}"><div class="adm-rephead">${gone ? '<b class="adm-repwho unv">From a removed account</b>' : arch ? `<b class="adm-repwho unv" title="${esc(c.who)}">From an archived record</b>` : `<b class="adm-repwho${c.ok ? '' : ' unv'}" title="${c.ok ? 'Verified' : 'Not verified'}">${esc(c.who || 'Anonymous')}${c.ok ? '' : ' ?'}</b>`}
-      <span class="adm-repwhy">${esc(repWhyText(c, S))}</span>${c.unit ? `<span>${repUnit(c.unit, false, S)}${c.ans && c.ans !== c.unit ? ` · answered ${repUnit(c.ans, false, S)}` : ''}</span>` : ''}${c.fix ? `<span class="adm-repfix">→ <i>${esc(c.fix)}</i></span>` : ''}
+      <span class="adm-repwhy">${esc(repWhyText(c, S))}</span>${c.unit ? `<span>${repUnit(c.unit, false, S)}${c.ans && c.ans !== c.unit ? ` · answered ${repUnit(c.ans, false, S)}` : ''}</span>` : ''}${c.fix ? `<span class="adm-repfix">→ ${GX(c.fix) ? uname(c.fix) : `<i>${esc(c.fix)}</i>`}</span>` : ''}
       <small class="adm-where">${esc(c.game ? 'game ' + c.mode : c.mode)}${c.page ? ` · ${esc(c.page)}` : ''} · ${esc(when(c.t))}</small></div>
       ${c.note ? `<p class="adm-repnote">${esc(c.note)}</p>` : ''}${bar}${
         shown.length ? `<div class="adm-grid adm-qgrid adm-flagged">${shown.map(f => reportTile(f, c.unit)).join('')}</div>` : ''
@@ -6916,7 +6921,7 @@ function renderPoint(id) {
         q
           ? `<button type="button" class="adm-ph" data-ptz="${i}" aria-label="Enlarge photo ${i + 1}"><img ${crSrc(q)} alt="" loading="lazy"><b class="adm-ptn">${i + 1}</b></button>`
           : `<div class="adm-ph adm-ptnone"><b class="adm-ptn">${i + 1}</b><span>${esc(x.none || 'Photo missing')}</span></div>`
-      }<figcaption>${PT_NAMES && q ? `<span class="adm-ptname"><i>${esc(q.t || x.t || '')}</i>${q.genus ? ` · <i>${esc(q.genus)}</i> in the app` : ''}${origin(q) ? ` · ${origin(q)}` : ''}</span>` : ''}${
+      }<figcaption>${PT_NAMES && q ? `<span class="adm-ptname"><i>${esc(q.t || x.t || '')}</i>${q.genus ? ` · ${uname(q.genus)} in the app` : ''}${origin(q) ? ` · ${origin(q)}` : ''}</span>` : ''}${
         !x.none
           ? `<label class="adm-ptans"><span>${esc(p.ask || '')}</span><input type="text" data-pta="${esc(k)}" value="${esc(A[k] || '')}" autocomplete="off"></label>`
           : ''
@@ -7061,7 +7066,7 @@ function setMont(k, e) {
 }
 /* ---------- Triage: the judging agent's suggestions (data/suggest.json) ---------- */
 const seen = k => !!(DRAFT.seen || {})[k];
-const vName = (n, v) => (DATA.gen[n] ? label(n, v) : v);
+const vName = (n, v) => (GX(n) ? label(n, v) : v);
 // Pending suggestions only: once accepted (the curation now says the same) or dismissed, an item disappears.
 function sugItems() {
   const S = SUG || {},
@@ -7070,7 +7075,7 @@ function sugItems() {
   const live = (n, f) => photos(n).find(p => p.f === f && !p.from);
   Object.entries(P).forEach(([f, s]) => {
     const n = s.from;
-    if (!DATA.gen[n] || excl(f)) return;
+    if (!GX(n) || excl(f)) return;
     const p = live(n, f),
       un = s.unsure || [];
     if (s.genus === 'exclude') {
@@ -7084,12 +7089,12 @@ function sugItems() {
   const any = (n, f) => live(n, f) || pending(n).find(p => p.f === f);
   [...(S.dup || []), ...DUPS].forEach(d => {
     const n = d.genus;
-    if (!DATA.gen[n] || seen('dup:' + d.keep) || excl(d.keep) || !any(n, d.keep)) return;
+    if (!GX(n) || seen('dup:' + d.keep) || excl(d.keep) || !any(n, d.keep)) return;
     const left = d.f.filter(f => !excl(f) && any(n, f) && !(live(n, f) && hidden(n, live(n, f))));
     if (left.length) out.dup.push({...d, left});
   });
   Object.entries(S.add || {}).forEach(([n, A]) => {
-    if (!DATA.gen[n]) return;
+    if (!GX(n)) return;
     const added = entry(n).add || {};
     Object.entries(A).forEach(([f, v]) => {
       const p = pending(n).find(x => x.f === f);
@@ -7170,7 +7175,7 @@ function bindSug() {
         (b.onclick = () => {
           const t = b.closest('[data-f]'),
             n = t.dataset.g;
-          if (DATA.gen[n]) fn(n, t.dataset.f, b.dataset.to);
+          if (GX(n)) fn(n, t.dataset.f, b.dataset.to);
         })
     );
   on('genus', (n, f, to) => (to === 'exclude' ? ACT.remove(n, f) : ACT.out(n, f, null, to)));
@@ -7282,7 +7287,7 @@ const aside = p =>
 const jLine = p => {
   const j = p.j;
   if (!j) return '';
-  const what = j.g === 'exclude' ? 'unusable' : j.g === 'cmp' ? 'comparison image' : j.g ? `looks like <i>${esc(j.g)}</i>` : JKT[j.k] || '';
+  const what = j.g === 'exclude' ? 'unusable' : j.g === 'cmp' ? 'comparison image' : j.g ? `looks like ${uname(j.g)}` : JKT[j.k] || '';
   return `<p class="adm-judge${j.g ? ' warn' : ''}" title="Suggestion of the judging agent (data/suggest.json)">Judged: ${what}${j.m ? ' · several corals' : ''}${j.u ? ` · unsure: ${esc(j.u.join(', '))}` : ''}${j.n ? ` · ${esc(j.n)}` : ''}${sugCrop(p) ? ' · crop suggested (Crop to change it)' : ''}${p.mf ? ` · metrics: ${esc(p.mf)}` : ''}</p>`;
 };
 
@@ -7437,6 +7442,8 @@ async function fishLoad(withGame, S = FISHS) {
         (F.species || []).forEach(x => {
           unit[x.id] = x.id;
           if (x.inat != null) unit[String(x.inat)] = x.id;
+          // the one read of an id's part after its prefix left in the admin: the informal species' candidates (x:goniobranchus-sp5)
+          // sit under that part in data/seaslug-cand.json; step 10 of the one id scheme (§2.6) keys them by Key
           const m = /^[a-z]+:(.+)$/.exec(x.id);
           if (m) unit[m[1]] = unit[m[1]] || x.id;
         });
@@ -7650,7 +7657,7 @@ function autoBlock(det, chip) {
       .join('');
     const tile = (f, cap, extra = '') => {
       const p = PHOTOS[f] || {f};
-      return `<figure class="adm-repl-tile adm-atile" data-af="${esc(f)}"><button type="button" class="adm-aph" data-azoom aria-label="Enlarge"><img src="${img(p, 1)}" alt="" loading="lazy"></button><figcaption><i>${esc(p.genus || '')}</i> · ${cap}</figcaption>${extra}</figure>`;
+      return `<figure class="adm-repl-tile adm-atile" data-af="${esc(f)}"><button type="button" class="adm-aph" data-azoom aria-label="Enlarge"><img src="${img(p, 1)}" alt="" loading="lazy"></button><figcaption>${p.genus ? uname(p.genus) : ''} · ${cap}</figcaption>${extra}</figure>`;
     };
     const dis = aCmp()
       .filter(c => !c.ok)
@@ -7746,7 +7753,7 @@ function renderRetest(f, seg) {
   $v.innerHTML = `<section class="adm-sw adm-blind" data-f="${esc(f)}">${seg}
     <figure class="adm-swcard">
       <button type="button" class="adm-swph" data-zoom aria-label="Enlarge"><img src="${img(p)}" alt=""></button>
-      <span class="adm-swg"><i>${esc(p.genus)}</i></span>
+      <span class="adm-swg">${uname(p.genus)}</span>
       <figcaption><span class="adm-src adm-chk">Retest</span><span class="adm-t">${esc(p.t || '')}</span></figcaption>
     </figure>
     <div class="adm-acts adm-swacts"><span class="adm-qseg" role="group" aria-label="Quality">${QUAL.map(([q, t]) => `<button type="button" data-rq="${q}" aria-pressed="${RTA.q === q}" class="q${q}">${t}</button>`).join('')}</span>${
@@ -7949,7 +7956,7 @@ function renderRepl() {
     sug = cols[0] && !cols[0].keep ? cols[0] : null;
   const QN = {1: 'Poor', 2: 'Fair', 3: 'Good'};
   $v.innerHTML = `<section class="adm-repl">
-    <div class="adm-shead"><h2><i>${esc(n)}</i> · ${esc(label(n, w))} is full</h2></div>
+    <div class="adm-shead"><h2>${uname(n)} · ${esc(label(n, w))} is full</h2></div>
     <p class="note">${cols.length} colonies in the games (cap ${capOf(n)}) · replace which one?${sug ? ` Suggested: the first one${sug.why.length ? ` (${sug.why.map(x => (Array.isArray(x) ? x[1] : esc(x))).join(', ')})` : ''}, for the most variety; any other works too.` : ` Every colony is one to keep (sheet references, ${ORG.short}, your photos, a growth form shown once): choose, or add anyway.`}</p>
     <figure class="adm-repl-new"><img ${crSrc(p)} alt=""><figcaption>New: ${esc(p.t || f)}</figcaption></figure>
     <div class="adm-repl-grid">${cols
@@ -8062,7 +8069,7 @@ const CAND_BUILD = {
           cls: '',
           attrs: ` data-g="${esc(n)}"`,
           photo: crSrc(chk ? {...p, j: null} : p),
-          head: `<a class="adm-swg" href="${esc(genusHref(n))}" title="Genus page"><i>${esc(n)}</i>${p.from ? `<small>from ${esc(p.from)}</small>` : ''}</a>`,
+          head: `<a class="adm-swg" href="${esc(genusHref(n))}" title="Genus page">${uname(n)}${p.from ? `<small>from ${esc(unameT(p.from))}</small>` : ''}</a>`,
           caption: `${srcTag(p)}<span class="adm-t">${esc(p.t || '')}</span>${link}`,
           judge: chk ? '' : jLine(p),
           strip: '',
@@ -9645,7 +9652,7 @@ function poolStats() {
             ? 'ref'
             : viewOf(n, p) === 'wide' && fOf(p.f) === 'x'
               ? 'x'
-              : DATA.gen[n].x && !p.own && p.gid
+              : GX(n).x && !p.own && p.gid
                 ? 'rg'
                 : 'other';
       off[why] = (off[why] || 0) + 1;
@@ -9691,7 +9698,7 @@ function pstatsCoral(here) {
   }
   const {G, per, play, st, off} = poolStats(),
     R = G.map(n => per[n]),
-    gen = n => `<a class="adm-gen" href="${esc(genusHref(n))}"><i>${esc(n)}</i></a>`;
+    gen = n => `<a class="adm-gen" href="${esc(genusHref(n))}">${uname(n)}</a>`;
   // Per genus: its photos in play, how many have the goal's first answers (RATE.MIN), and how many are far harder than the
   // genus (farHarder); the least covered first.
   const far = farHarder(play),
@@ -9957,7 +9964,7 @@ function pstatsHtml(M) {
       ${srow('Photos', gk)}${srow(M.obs, go)}${M.spread.map(([t, d]) => srow(t, d)).join('')}</tbody></table>
       <div class="adm-cols adm-povh">${H.map(
         h =>
-          `<div title="${h.lo === h.hi ? h.lo : `${h.lo}–${h.hi}`} photos: ${h.L.length} ${h.L.length === 1 ? one : many}${h.L.length ? ' (' + esc(h.L.join(', ')) + ')' : ''}"><i style="height:${(100 * h.L.length) / hm}%"></i></div>`
+          `<div title="${h.lo === h.hi ? h.lo : `${h.lo}–${h.hi}`} photos: ${h.L.length} ${h.L.length === 1 ? one : many}${h.L.length ? ' (' + esc(h.L.map(n => unameT(n)).join(', ')) + ')' : ''}"><i style="height:${(100 * h.L.length) / hm}%"></i></div>`
       ).join('')}</div>
       <p class="adm-axis"><span>0</span><span>${many} by photos in play, ${bw} per bar</span><span>${H.length * bw}</span></p></section>
     <section class="adm-scard" data-pov="ends"><h3>Fewest and most</h3>${gtab('Fewest', byK.slice(0, 5))}${gtab('Most', byK.slice(-5).reverse())}</section>
@@ -10013,7 +10020,7 @@ function gamePool(n, v) {
       !(v === 'wide' && fOf(p.f) === 'x' && !oneForm) &&
       // The games' Research Grade rule for the extra genera that are played (app.js gamePhotoOk). A
       // Key-only genus is not played: its Needs ID colonies count, as in tools/fetch_local.py colonies().
-      (!DATA.gen[n].x || !isGame(n) || p.own || !p.gid)
+      (!GX(n).x || !isGame(n) || p.own || !p.gid)
   );
 }
 function covOf(n, v) {
@@ -10115,9 +10122,9 @@ function covFlatPage() {
   // Lecture order = the app's Genera list: IMR lecture group (★ genera in the group of their look-alikes, as shownGroup
   // in app.js), then slate order inside a group; genera outside the lecture groups last.
   const lg = n => {
-    const g = DATA.gen[n];
+    const g = GX(n);
     if (g.ig) return g.ig;
-    const L = (g.look || []).map(b => DATA.gen[b] && DATA.gen[b].ig).filter(Boolean);
+    const L = (g.look || []).map(b => GX(b) && GX(b).ig).filter(Boolean);
     if (!L.length) return 99;
     const c = {};
     L.forEach(k => (c[k] = (c[k] || 0) + 1));
@@ -10162,7 +10169,7 @@ function covFlatPage() {
       <dt>Sources</dt><dd>all photos of the genus by origin (hover a segment)</dd></dl></details>
     `;
   const rows = R.map(
-    r => `<tr data-g="${esc(r.n)}"><th scope="row"><a href="${esc(genusHref(r.n))}"><i>${esc(r.n)}</i></a>${DATA.gen[r.n].n ? '' : DATA.gen[r.n].x ? ` <small class="kcov-x">not ${ORG.short}</small>` : ' <small>★</small>'}</th>${r.cells.map((c, j) => cell(r, c, VIEWS[j][0])).join('')}
+    r => `<tr data-g="${esc(r.n)}"><th scope="row"><a href="${esc(genusHref(r.n))}">${uname(r.n)}</a>${GX(r.n).n ? '' : GX(r.n).x ? ` <small class="kcov-x">not ${ORG.short}</small>` : ' <small>★</small>'}</th>${r.cells.map((c, j) => cell(r, c, VIEWS[j][0])).join('')}
       <td class="cov-src"><span class="cov-bar">${bar(r)}</span><small>${r.all.length}</small></td><td class="cov-cand" title="${r.cand} candidate${r.cand === 1 ? '' : 's'}${CAND_SRC.filter(
         ([k]) => r.cby[k]
       )
@@ -10224,7 +10231,7 @@ function lookBanner() {
       )
         .map(
           o =>
-            `<a class="cov-lk" href="${esc(genusHref(encodeURIComponent(o.n)))}" title="${esc(o.why.map(w => w[1] + (w[2] ? ` (${w[2]})` : '')).join(' · '))}"><i>${esc(o.n)}</i> ${esc(o.vt)} <small>${esc(o.why.map(w => NEED_T[w[0]]).join(', '))}</small></a>`
+            `<a class="cov-lk" href="${esc(genusHref(encodeURIComponent(o.n)))}" title="${esc(o.why.map(w => w[1] + (w[2] ? ` (${w[2]})` : '')).join(' · '))}">${uname(o.n)} ${esc(o.vt)} <small>${esc(o.why.map(w => NEED_T[w[0]]).join(', '))}</small></a>`
         )
         .join('')}<a class="adm-link" href="#inbox/coverage/games?look=all">All ${L.length} ›</a></div>`
     : '';
@@ -10236,7 +10243,7 @@ function lookBanner() {
 let KCOV = Object.assign({set: 'all', order: 'thin', col: '', dir: 'asc'}, store.get('reefid-admin-kcov', {}));
 function renderKcov() {
   status();
-  const isX = n => !!(DATA.x && DATA.x.gen[n]);
+  const isX = n => !!(GX(n) || {}).x; // an extra genus of data.json x: its record is marked x
   const names = Object.keys(DATA.gen).filter(n => KCOV.set === 'all' || (KCOV.set === 'x') === isX(n));
   const R = names.map((n, i) => {
     const pool = photos(n).filter(p => !hidden(n, p) && !p.multi);
@@ -10320,7 +10327,7 @@ function renderKcov() {
       <b class="${thin ? 'warnc' : ''}" title="Cells with 0-2 good colonies">${thin} thin</b></div>
     <table class="cov-t kcov-t"><thead><tr><th></th>${colTh(KCOV)}<th class="kcov-fh">Forms</th><th class="kcov-sh">Species</th><th title="Candidates waiting in Candidates, by source">+</th></tr></thead>
     <tbody>${R.map(
-      r => `<tr data-g="${esc(r.n)}"><th scope="row"><a href="${esc(genusHref(r.n))}"><i>${esc(r.n)}</i></a>${r.x ? ` <small class="kcov-x">not ${ORG.short}</small>` : ''}</th>${r.cells.map((c, j) => cell(r, c, VIEWS[j][0])).join('')}
+      r => `<tr data-g="${esc(r.n)}"><th scope="row"><a href="${esc(genusHref(r.n))}">${uname(r.n)}</a>${r.x ? ` <small class="kcov-x">not ${ORG.short}</small>` : ''}</th>${r.cells.map((c, j) => cell(r, c, VIEWS[j][0])).join('')}
       <td class="kcov-f">${r.forms.map(f => `<span class="adm-why" title="${esc(fName(f))}">${FABBR[f]}</span>`).join(' ') || '<span title="No growth form set on these photos yet">–</span>'}</td>
       <td class="kcov-s" title="${esc(r.sp.join(', '))}">${r.sp.length || '–'}</td><td class="cov-cand" title="${r.cand} candidate${r.cand === 1 ? '' : 's'}${CAND_SRC.filter(
         ([k]) => r.cby[k]
@@ -12926,7 +12933,7 @@ function needsOf() {
       }
       const mx = Object.entries(MX[n] || {}).sort((a, b) => b[1] - a[1])[0];
       if (v === 'macro' && mx && mx[1] >= 3 && c.obs < 5) {
-        why.push(['mix', `taken for ${mx[0]} ×${mx[1]}`]);
+        why.push(['mix', `taken for ${unameT(mx[0])} ×${mx[1]}`]);
         sc += 1;
       }
       if (why.length) out.push({n, v, vt, c, why, sc});
@@ -13013,7 +13020,7 @@ function needsBody() {
     .join('')}</div>
     <div class="adm-tscroll"><table class="adm-tbl adm-needs"><thead><tr>${th('n', 'Genus')}${th('v', 'View')}${th('c', 'Colonies')}${th('sc', 'Why')}</tr></thead><tbody>
     ${L.map(
-      o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}"><i>${esc(o.n)}</i></a></td><td>${esc(o.vt)}</td><td class="n">${o.c.obs}</td>
+      o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}">${uname(o.n)}</a></td><td>${esc(o.vt)}</td><td class="n">${o.c.obs}</td>
       <td>${o.why.map(([k, t, raw, h]) => `<span class="adm-why w-${k}${SF.nk === k ? ' on' : ''}" title="${esc(T[k] + (raw ? ` · ${raw}` : ''))}">${h || esc(t)}</span>`).join(' ')}</td></tr>`
     ).join('')}</tbody></table>${L.length ? '' : '<p class="note">None.</p>'}</div>`;
   const save = () => {
@@ -13317,7 +13324,7 @@ function statsHealth() {
     MAXPH = 24,
     phTile = o =>
       `<figure class="adm-htile"><button type="button" class="adm-ph" data-zf="${esc(o.p.f)}" data-g="${esc(o.p.genus)}" aria-label="Enlarge"><img src="${img(o.p, 1)}" alt="" loading="lazy"></button>
-      <figcaption><a class="adm-gen" href="${esc(genusHref(o.p.genus))}" title="Open the genus"><i>${esc(o.p.genus)}</i></a> <span>${esc(label(o.p.genus, o.p.view))}</span>
+      <figcaption><a class="adm-gen" href="${esc(genusHref(o.p.genus))}" title="Open the genus">${uname(o.p.genus)}</a> <span>${esc(label(o.p.genus, o.p.view))}</span>
       ${hnum(o)}${hrec(o)}</figcaption></figure>`;
   const phSec = `<section class="adm-scard adm-hsec full" data-health="photos"><h3>Photos everyone misses <small>${BAD.length}</small></h3>${
     BAD.length
@@ -13394,9 +13401,9 @@ function statsConf() {
   const prior = (a, b) => pairPrior(a, b, regRec(S, a, RG), regRec(S, b, RG)),
     cmpOn = (S.pages || []).includes('cmp'),
     // a unit's name: a coral genus in italics, another subject's unit by its name with its page's link (repUnit)
-    nm = n => (many ? repUnit(n, true) : `<i>${esc(n)}</i>`),
+    nm = n => (many ? repUnit(n, true) : uname(n)),
     // a unit of the photos' rows by its name (a coral genus in italics)
-    gnm = g => (many ? (RG && RG.gen[g] ? esc(RG.gen[g].name) : '') : `<i>${esc(g)}</i>`);
+    gnm = g => (many ? (RG && RG.gen[g] ? esc(RG.gen[g].name) : '') : uname(g));
   const cmp = (a, b) =>
     cmpOn
       ? `<a class="adm-gen" href="./#${routeOut(`cmp-${a}|${b}`, S)}" target="_blank" rel="noopener" title="Compare on the site">${repName(a)} · ${repName(b)}</a>`
@@ -13486,7 +13493,7 @@ function statsConf() {
   const phCell = o =>
       many
         ? `<button type="button" class="adm-link" data-zo="${esc(o.f)}">${gnm(o.g)} <i>${esc(META[o.f].t || '')}</i></button>`
-        : `<button type="button" class="adm-link" data-zf="${esc(o.f)}" data-g="${esc(o.g)}"><i>${esc(o.g)}</i> ${esc(VIEW_T[META[o.f].view] || '')}</button>`,
+        : `<button type="button" class="adm-link" data-zf="${esc(o.f)}" data-g="${esc(o.g)}">${uname(o.g)} ${esc(VIEW_T[META[o.f].view] || '')}</button>`,
     // The mix-ups logged without choices (noChoiceMixups): typed answers, and the answers logged without their choices.
     noCh = (L, t, h) =>
       L.length
@@ -13568,7 +13575,7 @@ function statsPhotos() {
 // The corals' photos with their ratings: the sheet's ?stats=1 (STATS, GD), the photos in play for the far-harder list.
 function diffMain() {
   const PS = photoStats(),
-    nm = g => `<i>${esc(g)}</i>`,
+    nm = g => uname(g),
     at = p => ` data-zf="${esc(p.f)}" data-g="${esc(p.genus)}"`;
   return {
     one: 'genus',
@@ -13582,7 +13589,7 @@ function diffMain() {
     far: farHarder(poolStats().play),
     name: nm,
     unit: g => `<a class="adm-gen" href="${esc(genusHref(g))}">${nm(g)}</a>`,
-    cell: p => `<button type="button" class="adm-link"${at(p)}><i>${esc(p.genus)}</i> ${esc(VIEW_T[p.view] || '')}</button>`,
+    cell: p => `<button type="button" class="adm-link"${at(p)}>${uname(p.genus)} ${esc(VIEW_T[p.view] || '')}</button>`,
     attrs: at,
     bind: () => {}
   };
@@ -13689,7 +13696,7 @@ function diffOwn(S, here) {
   Object.values(R.ph).forEach(p => (ph[treePid(p.f)] = ph[treePid(p.f)] || p));
   const ST = ownMerge(O.photos, O.gd, treePid, k => (ph[k] || {}).entry),
     at = p => ` data-zo="${esc(p.f)}"`,
-    name = u => esc(R.gen[u] ? R.gen[u].name : String(u).replace(/^[a-z]:/, '')),
+    name = u => esc(unameT(u, S)),
     play = Object.create(null);
   // the photos in play as Coverage › Games counts them, each once, in its registry unit
   treePlayOf(fuDataM().D, FISHC.units, FISHC.species).forEach(x => {

@@ -661,7 +661,7 @@ function renderJourney(name, anonId = '') {
       own && u.review
         ? `<h3>To review</h3><p>${u.review
             .split(', ')
-            .map(g => `<i>${esc(g)}</i>`)
+            .map(g => uname(g))
             .join(', ')}</p>`
         : ''
     }${full && notMet.length ? `<h3>Not met yet <small>${notMet.length}</small></h3><p class="adm-jnot">${notMet.map(jUnit).join(', ')}</p>` : ''}</section>`;
@@ -812,7 +812,7 @@ function renderJourney(name, anonId = '') {
                 : SH.G.length
                   ? `<div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>${esc(jOne())}</th><th class="n">Times</th><th class="n">Time</th><th>First opened</th><th>From</th></tr></thead><tbody>${SH.G.map(
                       o =>
-                        `<tr><td><a class="adm-gen" href="${esc(genusHref(o.g))}"><i>${esc(o.g)}</i></a></td><td class="n">${o.n}</td><td class="n">${secs(o.s)}</td><td title="Opened first ${esc(jTime(o.first))}">${o.asked ? 'after asked' : '<b>before asked</b>'}</td><td>${FROM_T[o.from] || 'Other'}</td></tr>`
+                        `<tr><td><a class="adm-gen" href="${esc(genusHref(o.g))}">${uname(o.g)}</a></td><td class="n">${o.n}</td><td class="n">${secs(o.s)}</td><td title="Opened first ${esc(jTime(o.first))}">${o.asked ? 'after asked' : '<b>before asked</b>'}</td><td>${FROM_T[o.from] || 'Other'}</td></tr>`
                     ).join('')}</tbody></table></div>`
                   : '<p class="note">None opened.</p>'
             }<p class="note">${svN} visit${svN === 1 ? '' : 's'}${withPages} recorded${pagesTop.length ? ` · most time on ${pagesTop.map(([k, [n, sc]]) => `${pageLabel(k)} ${secs(sc)} (${n}×)`).join(', ')}` : ''}</p>`
@@ -1152,7 +1152,7 @@ function sessionSummary(id, L, name, o = {}) {
     hardAll = ofAns('hardAll', () => new Set(healthBad(ANS.rows || []).map(o => o.p.f))),
     tile = x => {
       // A unit of the site's coral data only (another subject's photos are not in its registry).
-      const p = DATA.gen[x.g] && photos(x.g).find(q => q.f === x.f);
+      const p = GX(x.g) && photos(x.g).find(q => q.f === x.f);
       return p
         ? `<figure class="adm-htile"><button type="button" class="adm-ph" data-zf="${esc(p.f)}" data-g="${esc(x.g)}" aria-label="Enlarge"><img src="${img(p, 1)}" alt="" loading="lazy"></button><figcaption>${gi(x.g)}${x.a && x.a !== x.g ? ` → ${gi(x.a)}` : ''} <span>${VT[viewOf(x.g, p)] || ''}</span>${
             x.d != null || hardAll.has(p.f)

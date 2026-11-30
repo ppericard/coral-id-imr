@@ -117,7 +117,7 @@ const NODE_PHOTOS = {
             f,
             unit: n,
             thumb: p ? `<img src="${img(p, 1)}" alt="" loading="lazy">` : '',
-            cap: `<a class="adm-gen" href="${esc(genusHref(n))}"><i>${esc(n)}</i></a>${p ? `<span class="adm-src view">${esc(label(n, viewOf(n, p)))}</span>${srcTag(p)}` : `<code class="adm-t">${esc(f)}</code>`}`
+            cap: `<a class="adm-gen" href="${esc(genusHref(n))}">${uname(n)}</a>${p ? `<span class="adm-src view">${esc(label(n, viewOf(n, p)))}</span>${srcTag(p)}` : `<code class="adm-t">${esc(f)}</code>`}`
           };
         })
       ),
@@ -134,7 +134,7 @@ const NODE_PHOTOS = {
             : it.rec
               ? `<img src="${img(it.rec, 1)}" alt="" loading="lazy">`
               : '',
-        cap: `${it.unit ? `<a class="adm-gen" href="${esc(genusHref(it.unit))}"><i>${esc(it.unit)}</i></a>` : `<span class="adm-gen">${it.lecture ? ORG.lecture : 'no genus'}</span>`}${!it.gone ? srcTag(it.p) : it.rec ? srcTag(it.rec) : it.inat ? `<a class="adm-src" href="https://www.inaturalist.org/photos/${it.inat}" target="_blank" rel="noopener">iNat ↗</a>` : it.slide ? `<span class="adm-src">${ORG.lecture}</span> <i>slide ${esc(String(it.slide))}</i>` : ''}`
+        cap: `${it.unit ? `<a class="adm-gen" href="${esc(genusHref(it.unit))}">${uname(it.unit)}</a>` : `<span class="adm-gen">${it.lecture ? ORG.lecture : 'no genus'}</span>`}${!it.gone ? srcTag(it.p) : it.rec ? srcTag(it.rec) : it.inat ? `<a class="adm-src" href="https://www.inaturalist.org/photos/${it.inat}" target="_blank" rel="noopener">iNat ↗</a>` : it.slide ? `<span class="adm-src">${ORG.lecture}</span> <i>slide ${esc(String(it.slide))}</i>` : ''}`
       }));
     },
     orphans: () => NODE_PHOTOS.flat.excludedAll().filter(it => !it.unit),
@@ -294,7 +294,7 @@ function coralLive(n) {
     : '';
   const O = outOf(n),
     outRow = O.length
-      ? `<section class="adm-row adm-out"><h3>Not this genus <small>${O.length} photo${O.length > 1 ? 's' : ''} taken out of <i>${esc(n)}</i></small></h3>
+      ? `<section class="adm-row adm-out"><h3>Not this genus <small>${O.length} photo${O.length > 1 ? 's' : ''} taken out of ${uname(n)}</small></h3>
     <div class="adm-grid">${O.map(
       p => `<figure class="adm-tile is-hidden" data-f="${esc(p.f)}"><button type="button" class="adm-ph" data-act="zoom" aria-label="Enlarge"><img src="${img(p, 1)}" alt="" loading="lazy"></button>
       <figcaption>${srcTag(p)}<span class="adm-t">${outs(n)[p.f] === 'cmp' ? 'look-alike comparison' : '→ ' + esc(outs(n)[p.f])}</span></figcaption>
@@ -371,7 +371,7 @@ function coralLive(n) {
         (b.onclick = () => {
           const x = Number(b.dataset.lv);
           edit(n, k => {
-            if (x === (DATA.gen[n].levels === 2 ? 2 : 3)) delete k.lv;
+            if (x === (GX(n).levels === 2 ? 2 : 3)) delete k.lv;
             else k.lv = x;
           });
         })
