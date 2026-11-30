@@ -11,6 +11,8 @@ Left out (none of them read by any script index.html loads, nor by the Lab):
 - auto: the coral auto-sort's log (autosort.js, the admin's agreement window);
 - retest, flag: the admin's blind retests and the players' "Bad photo" flags he picks up (flag.js), here and in every
   tree subject's part;
+- review: his answers to the review sets (admin-reviews.js, To do › Reviews); a correction they make is written in the
+  ordinary maps (a tree subject's add, seen, ease), which follow their own rule here;
 - seen, but its 'rep:<id>' marks (the reports thanked): the Candidates' reject marks 'cand:<photo>' are the admin's;
 - fish.tags, fish.ease: the fish judging pass's tags and ease as Pierre corrected them (the admin's review pages; the
   game reads a photo's ease and tags from fish-game.json);
@@ -32,7 +34,7 @@ import json
 import os
 import sys
 
-DROP = ('auto', 'retest', 'flag')
+DROP = ('auto', 'retest', 'flag', 'review')
 FISH_DROP = ('tags', 'ease', 'kept', 'retest', 'flag')
 # The one kind of mark the app reads in the coral top-level seen: the reports thanked, 'rep:<id>' (core.js handledSeen);
 # the rest is the Candidates' reject marks, 'cand:<photo>', which only the admin reads. A tree subject's seen stays whole

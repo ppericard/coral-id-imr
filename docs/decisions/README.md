@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-11-30 | [The admin's Reviews page: review sets checked by hand, a disagree corrects the decision](2026-11-30-reviews-page.md) | #1659 |
 | 2026-11-27 | [Answers tab: Context and Offered columns, with the record format stamped in Context](2026-11-27-answers-context-offered-columns.md) | #1644 |
 | 2026-11-26 | [Checks follow the question, not the size of the change: a simulation only for a mechanics question](2026-11-26-checks-follow-the-question.md) | #1616 |
 | 2026-11-26 | [Fish families are named in English, even in the French chat](2026-11-26-fish-families-in-english.md) | #1617 |

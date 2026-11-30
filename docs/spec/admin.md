@@ -27,7 +27,7 @@ over the cap).
 
 | Group | Tab | Views (the address of each; the fish side's under `#fish/`) |
 |---|---|---|
-| Inbox | To do | All `#inbox/todo/all` · Reports `#inbox/todo/reports` · Errors `#inbox/todo/errors` · Alerts `#inbox/todo/alerts` · Health `#inbox/todo/health` · Points `#inbox/todo/points` |
+| Inbox | To do | All `#inbox/todo/all` · Reports `#inbox/todo/reports` · Errors `#inbox/todo/errors` · Alerts `#inbox/todo/alerts` · Health `#inbox/todo/health` · Points `#inbox/todo/points` · Reviews `#inbox/todo/reviews` |
 | Inbox | Coverage | Games `#inbox/coverage/games` · Sheets & ID Key `#inbox/coverage/sheets-id-key` · Rights `#inbox/coverage/rights` |
 | Photos | Tree | Key `#photos/tree/key/<node id>` · WoRMS `#photos/tree/worms/<node id>` |
 | Photos | Candidates | `#photos/candidates` |
@@ -118,7 +118,7 @@ Each subject describes its admin in `core.js` `SUBJECTS` `admin`; the engine nev
   fish side's Reports; on `SUBJECTS` itself);
 - `cur`, its part of `curation.json` (`''` = the top level; `fish`, `seaslug`);
 - `pages`, the admin pages it has (`null` = all, the corals'; a page covers the addresses under it). The fish and the
-  sea slugs list To do (All, Reports, Errors, Health, Points), Players › List, Photos › Tree, Candidates, Photo stats ›
+  sea slugs list To do (All, Reports, Errors, Health, Points; Reviews and Alerts are every subject's, `EVERY`), Players › List, Photos › Tree, Candidates, Photo stats ›
   Overview, Heatmap and their Analyses views; the fish add Coverage › Games, Photo review › Ease, Phase & framing and By
   difficulty, and Look-alikes;
 - `todo`, the sections of its To do besides the reports, flags and errors every subject has (the corals' `rule`, `sa`,

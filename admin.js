@@ -608,10 +608,16 @@ const repsChangedN = () =>
 // Each flag goes to its subject's part of the curation (flag.js s, core.js SUBJECTS admin.cur; a flag without one came
 // from the corals, the only subject flagged before), under its id there (fish: core.js treePid), never to another's.
 const curPart = (C, S) => (S.admin.cur ? C[S.admin.cur] || {} : C);
+// Subject S's part of the curation C changed in place by fn (its part in, a new part out): a subject's own part replaced,
+// the corals' top-level keys written over (fn never removes a top-level key). The flags, a review answer's correction.
+function partEdit(C, S, fn) {
+  const k = S.admin.cur;
+  if (k) C[k] = fn(C[k] || {});
+  else Object.assign(C, fn(C));
+}
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
 function flagsSet(C, S, F) {
-  if (!S.admin.cur) return (C.flag = F);
-  C[S.admin.cur] = {...(C[S.admin.cur] || {}), flag: F};
+  partEdit(C, S, P => ({...P, flag: F}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -668,6 +674,13 @@ const xChanged = () => !same(DRAFT.exclude || {}, SAVED.exclude || {});
 const mtChanged = () => !same(DRAFT.mont || {}, SAVED.mont || {});
 // The points to handle (curation.json "points", To do › Points).
 const ptChanged = () => !same(DRAFT.points || {}, SAVED.points || {});
+// The answers to the review sets (curation.json "review", To do › Reviews; reviews.js), and how many items they changed.
+const rvChanged = () => !same(DRAFT.review || {}, SAVED.review || {}),
+  rvChangedN = () =>
+    [...new Set([...Object.keys(DRAFT.review || {}), ...Object.keys(SAVED.review || {})])].reduce(
+      (n, s) => n + nDiff((DRAFT.review || {})[s], (SAVED.review || {})[s]),
+      0
+    );
 // The content editor's edits (curation.json content in each subject's part: core.js contentOf; the fish's under fish, so
 // also a fish curation change), compared as published (contentOut: an emptied map is no change).
 const coChanged = () => SUBJECTS.some(S => !same(contentOut(contentOf(DRAFT, S)), contentOut(contentOf(SAVED, S))));
@@ -1634,6 +1647,7 @@ function status0() {
       ...fiChanged(),
       coChanged() ? 'sheet edits' : '',
       ptChanged() ? 'points to handle' : '',
+      rvChanged() ? 'review answers' : '',
       rpChanged() ? 'report statuses' : ''
     ].filter(Boolean);
   return {parts, sug: sugCount(), over: overCap()};
@@ -1691,7 +1705,8 @@ const shared = p => SHARED.includes(p);
 // The pages every subject has whatever its SUBJECTS admin pages say, drawn from what any subject holds (its photos):
 // Coverage › Rights (renderRights); To do › Alerts (renderAlerts: the sheet's Alerts tab, about no subject).
 // Photo stats › Taxa (admin-taxa.js): the taxa out of play and why, from what the admin holds for each subject.
-const EVERY = ['inbox/coverage/rights', 'inbox/todo/alerts', 'photos/stats/taxa', 'photos/stats/difficulty'];
+// To do › Reviews (admin-reviews.js): its sets hold items of any subject, each named; a set's page sits under it.
+const EVERY = ['inbox/coverage/rights', 'inbox/todo/alerts', 'photos/stats/taxa', 'photos/stats/difficulty', 'inbox/todo/reviews'];
 // A view with work of its own (options.live): had by a subject of its rank while live() says it has work, whatever
 // SUBJECTS admin pages lists; drawn by options.draw once on screen, work or not (render), so its last answer never
 // lands on "Not for … yet" (Photo review › Light proposals, admin-light.js; Cover proposals, admin-covers.js). draw()
@@ -1700,7 +1715,7 @@ const liveOf = p => TABS.flatMap(t => t[2]).find(([h, , o]) => o.live && under(p
 const hasPage = (S, p) =>
   (lv => (lv ? (!lv[2].rank || lv[2].rank === S.rank) && lv[2].live(S) : null))(liveOf(p)) ??
   (p.startsWith('players/') ||
-    EVERY.includes(p) ||
+    EVERY.some(x => under(p, x)) ||
     (!TABS.some(
       t =>
         (t[4].rank && t[4].rank !== S.rank && under(p, t[0])) ||
@@ -1760,7 +1775,10 @@ const GROUPS = [
           ['alerts', 'Alerts'],
           ['health', 'Health'],
           // The points to handle: trainer questions, names, sources, content (renderPoints).
-          ['points', 'Points']
+          ['points', 'Points'],
+          // The review sets: a chosen sample of what the AIs and rules decided alone, checked by hand (admin-reviews.js;
+          // docs/spec/reviews.md); every subject's (EVERY), as a set holds items of several subjects.
+          ['reviews', 'Reviews']
         ]
       ],
       [
@@ -1932,7 +1950,7 @@ const TREE = 'photos/tree/key',
   TREE_W = 'photos/tree/worms',
   // the Tree view an address sits under, else undefined
   treeOf = p => [TREE, TREE_W].find(x => under(p, x));
-const ADM_PARAM = [TREE + '/', TREE_W + '/', 'players/list/journey/', 'players/list/anon/', 'inbox/todo/points/'];
+const ADM_PARAM = [TREE + '/', TREE_W + '/', 'players/list/journey/', 'players/list/anon/', 'inbox/todo/points/', 'inbox/todo/reviews/'];
 // An address for the page cur names (cur is decoded): the thing after its page encoded again, so a '/' or '?' in a
 // player's name stays in it.
 const admAddr = p => {
@@ -1956,6 +1974,8 @@ const lookAll = () => cur === 'inbox/coverage/games' && hashQuery().get('look') 
 // A point's own page (To do › Points; renderPoint). Not a view: it sits under Points, on its subject's side (its prefix).
 const POINT_R = 'inbox/todo/points/',
   pointHash = (id, S = ASUBJ) => '#' + S.hash + POINT_R + encodeURIComponent(id);
+// A review set's own page (To do › Reviews; admin-reviews.js renderRvSet), the item on screen after '?item='.
+const RV_R = 'inbox/todo/reviews/';
 let ptFlush = () => {}; // a point's page: writes the note being typed to the draft (renderPoint)
 // The view on screen: the longest page address cur sits under.
 const pageOf = () => ADM_PAGES.filter(x => under(cur, x)).sort((a, b) => b.length - a.length)[0] || TREE;
@@ -2028,9 +2048,11 @@ function navs(tn) {
         ? ` ${th}`
         : h === 'inbox/todo/points' && ptOpen()
           ? ` ${ptOpen()}`
-          : OV[h]
-            ? ` ⚠ ${OV[h]}`
-            : '',
+          : h === 'inbox/todo/reviews' && typeof rvOpen === 'function' && rvOpen()
+            ? ` ${rvOpen()}` // the review sets still open: on this view only, never the Inbox's count (R4)
+            : OV[h]
+              ? ` ⚠ ${OV[h]}`
+              : '',
     tcnt = t => (t[0] === 'inbox/todo' && th ? ` (${th})` : t[0] === 'inbox/coverage' && OV.n ? ' ⚠' : '');
   const sw = $('subj');
   if (sw && SUBJECTS.length > 1) {
@@ -2115,12 +2137,13 @@ const modeKey = () =>
                 'inbox/todo/alerts': 'alerts',
                 'inbox/todo/health': 'health',
                 'inbox/todo/points': 'points',
+                'inbox/todo/reviews': 'reviews',
                 'inbox/coverage/games': 'cov',
                 'inbox/coverage/sheets-id-key': 'kcov',
                 'inbox/coverage/rights': 'rights',
                 'photos/look-alikes': ASUBJ.rank === 'family' ? 'fishmont' : 'mont',
                 'photos/candidates': 'cand'
-              }[cur] || (treeOf(cur) ? treeBuild(ASUBJ).help : 'genus');
+              }[cur] || (cur.startsWith(RV_R) ? 'rvset' : treeOf(cur) ? treeBuild(ASUBJ).help : 'genus');
 // ---- The fish units page (on the book's families: docs/reviews/2026-11-06-fish-units-plan.md §6) ----
 // Photos › Tree › Key (#fish/photos/tree/key/<node id>): the key's classification as a tree (key group, family, genus,
 // species: fuTreeOf below), each node a page of its own (renderTree, its pages TREE_BUILD tree's), common names first; an IMR
@@ -4148,6 +4171,13 @@ function render() {
   if (cur === 'inbox/todo/health') return renderStats();
   if (cur === 'inbox/todo/points') return renderPoints();
   if (cur.startsWith(POINT_R)) return renderPoint(cur.slice(POINT_R.length));
+  // To do › Reviews and a set's page (admin-reviews.js), drawn once its script is in when opened from its address.
+  if (cur === 'inbox/todo/reviews' || cur.startsWith(RV_R))
+    return typeof renderRvSet === 'function'
+      ? cur.startsWith(RV_R)
+        ? renderRvSet(cur.slice(RV_R.length))
+        : renderRvList()
+      : addEventListener('load', () => render(), {once: true});
   // Game coverage with the Where to look banner above it (folded, open in full with ?look=all: lookAll): one page for
   // every subject, its rows and columns from the subject's builder (COV_BUILD).
   if (cur === 'inbox/coverage/games') return renderCov(ASUBJ);
@@ -4676,7 +4706,7 @@ const HELP = {
     return `<p>The sync sheet's <b>Alerts</b> tab, written by the sheet script itself (docs/SECURITY.md), newest first, the last ${EV_DAYS} days. <b>Limits reached</b>: the first request of a 6-hour window refused by a flood cap, by its key: <code>a:</code> a device not signed in (600 answers), <code>anon</code> all of them (6000), <code>n:</code> a player's account (3000 answers; shown as the player's admin id, as Players shows it beside the name), <code>newacct</code> new accounts (40), <code>reports</code> (300 report requests), <code>ev:</code> a device's events (200), <code>events</code> all events (3000), <code>old</code> old-app notes (300), <code>selfdel</code> / <code>sd:</code> self-deletes. The refused requests are not logged; the app keeps its answers and sends them later. <b>Photos of another unit</b>: answers whose photos are another unit's (logged, never rating a photo), by the sender's admin id. <b>Left out, signed in</b>: a device left out of the statistics signed in, so its account is left out too. A line that names a deleted, merged or archived account, or a device that has since signed in or was deleted, is not shown (rule D7; the tab keeps it). A burst of <code>a:</code> or <code>newacct</code> lines is the sign of a bot: docs/SECURITY.md "If it happens". Read-only: nothing here changes the sheet.</p><p><b>Infrastructure</b> (above the list; sheet script v180): the numbers to watch before the platform outgrows its free tiers, flagged with ! past 70% of a limit. <b>Sheet cells</b>: every tab's allocated grid against Google's 10 million cells for a spreadsheet; <b>Answers tab</b>: its rows, columns and grid; <b>p90</b>: the 90th percentile of the slowest operations of the Timings tab over 7 days, against 5 s; <b>pCloud backup</b>: when the weekly backup last saved (flagged past 8 days). <b>Pages site</b>: the published site's size against GitHub Pages' 1 GB (the files of main the deploy keeps, before minifying); <b>R2 storage</b>: against the 50 GB alert limit (the free tier is 10 GB; paid storage past it is accepted), measured by hand (<code>tools/infra.json</code>: change it after measuring, it says when it is a month old). Those two come from GitHub, so they show before the sheet script has the read. <code>python3 tools/brief.py</code> prints the same from the hourly Health run (docs/PAGES.md "Infrastructure health").</p>`;
   },
   // "Start here": the workflow for anyone new to the admin, one tab of the help.
-  start: `<p><b>Four groups</b>. <b>Inbox</b>: <b>To do</b> (All, Reports, Errors, Health, Points: players' reports, your flags, the errors their devices send, the photos and genera that need a look, the points to settle) and <b>Coverage</b> (Games, Sheets & ID Key: where photos are missing, with Where to look above the Games grid). <b>Photos</b>: <b>Genera</b> (Live, Removed), <b>Candidates</b>, <b>Photo review</b> (Quality, Growth form, By difficulty), <b>Look-alikes</b>, <b>Photo stats</b> (Overview, Difficulty). <b>Players</b>: <b>Activity</b> (opened first) and <b>List</b> (who plays, merge or delete names); Activity (who plays and how much: recent sessions, activity over time). <b>Analyses</b>: what we learn from the answer log, refitted every 1000 answers: <b>Overview</b>, <b>Speed</b> (Answer time, Enlarging), <b>Difficulty</b> (Photos, Formats, Mix-ups, Time), <b>Learning</b> (Practice, After a break, Sessions); and read live from the log: Difficulty › Pairs (the genera, photos and species mixed up), Difficulty › Heatmap (every genus against every genus), Learning › Answer log (learning curve, calibration, conditions, genera, mix-ups) and Learning › Stops (where players stop, genus sheets opened). The tabs of a group are in the row under the header, the views of a tab in the switch at its right; each group reopens the tab you used last (Players always Activity), each tab the view you used last. The address says where you are, in the same words: <code>#group/tab/view</code> (<code>#photos/review/quality</code>), a genus or a player after it.</p><p><b>Work in this order</b> (all under Photos, then To do)</p>
+  start: `<p><b>Four groups</b>. <b>Inbox</b>: <b>To do</b> (All, Reports, Errors, Health, Points, Reviews: players' reports, your flags, the errors their devices send, the photos and genera that need a look, the points to settle, the review sets to check) and <b>Coverage</b> (Games, Sheets & ID Key: where photos are missing, with Where to look above the Games grid). <b>Photos</b>: <b>Genera</b> (Live, Removed), <b>Candidates</b>, <b>Photo review</b> (Quality, Growth form, By difficulty), <b>Look-alikes</b>, <b>Photo stats</b> (Overview, Difficulty). <b>Players</b>: <b>Activity</b> (opened first) and <b>List</b> (who plays, merge or delete names); Activity (who plays and how much: recent sessions, activity over time). <b>Analyses</b>: what we learn from the answer log, refitted every 1000 answers: <b>Overview</b>, <b>Speed</b> (Answer time, Enlarging), <b>Difficulty</b> (Photos, Formats, Mix-ups, Time), <b>Learning</b> (Practice, After a break, Sessions); and read live from the log: Difficulty › Pairs (the genera, photos and species mixed up), Difficulty › Heatmap (every genus against every genus), Learning › Answer log (learning curve, calibration, conditions, genera, mix-ups) and Learning › Stops (where players stop, genus sheets opened). The tabs of a group are in the row under the header, the views of a tab in the switch at its right; each group reopens the tab you used last (Players always Activity), each tab the view you used last. The address says where you are, in the same words: <code>#group/tab/view</code> (<code>#photos/review/quality</code>), a genus or a player after it.</p><p><b>Work in this order</b> (all under Photos, then To do)</p>
     <ol class="adm-steps"><li><b>Candidates</b>: add new photos to a view, or reject them. You never need to empty the queue: it favours the genera and views with the fewest photos, so stop whenever Where to look looks better.</li><li><b>Photo review</b>: check the quality and growth form guesses.</li><li><b>Genera</b>: per genus, cover and the first 3 photos of each view, then ✓ Validated.</li><li><b>Coverage › Games</b>: Where to look, above the grid, says which genus and view still lack photos; look for more there.</li><li><b>Publish</b>: sends your changes to the site.</li></ol>
     <p><b>What reaches the public site.</b> Nothing until Publish: every click is a draft kept in this browser only. <b>Sign out</b> (⋯) seals the draft with your token, in every admin tab of it: the next person on this browser, another token or Preview draft sees none of it (an admin tab of another token already open keeps what it holds), and unlocking again with your token brings it back. Publish lists what it will send and asks first; it sends only what you changed (the rest follows the site) and is live within a minute or two. Covers, view order, removed photos, quality and forms all change what the RAs see.</p>
     <p><b>What is permanent.</b> Remove on a photo takes it out for good once published: gone everywhere, imports skip it, its file goes (the genus's Removed list in the Tree puts the entry back). Everything else can be undone: Undo (Ctrl+Z) before Publish (its steps survive a reload, until the tab is closed), a new click after it. Every Publish is kept in the site's history, so an old version can be recovered.</p>
@@ -8496,6 +8526,20 @@ const output = () => {
       const o = DRAFT.points[k] || {};
       if (Object.keys(o).length) points[k] = {...sorted(o), ...(o.a ? {a: sorted(o.a)} : {})};
     });
+  // The answers to the review sets (To do › Reviews; reviews.js): by set, then item, each answer's maps sorted.
+  const review = {};
+  Object.keys(DRAFT.review || {})
+    .sort()
+    .forEach(s => {
+      const S = {};
+      Object.keys(DRAFT.review[s] || {})
+        .sort()
+        .forEach(id => {
+          const a = DRAFT.review[s][id] || {};
+          if (Object.keys(a).length) S[id] = {...sorted(a), ...(a.l ? {l: sorted(a.l)} : {}), ...(a.w ? {w: sorted(a.w)} : {})};
+        });
+      if (Object.keys(S).length) review[s] = S;
+    });
   // The players' reports set aside (Stand-by) or dismissed (To do › Reports; reports.js): by report id.
   const reps = sorted(DRAFT.reps);
   return {
@@ -8518,6 +8562,7 @@ const output = () => {
     ...Object.fromEntries(trees),
     ...(Object.keys(content).length ? {content} : {}),
     ...(Object.keys(points).length ? {points} : {}),
+    ...(Object.keys(review).length ? {review} : {}),
     ...(Object.keys(reps).length ? {reps} : {})
   };
 };
@@ -8633,7 +8678,9 @@ function pubSummary() {
     ...(typeof coverSummary === 'function' ? coverSummary() : []),
     // The content editor's edits, per rank (contentSummary).
     ...contentSummary(),
-    [nDiff(DRAFT.points, SAVED.points), 'point to handle']
+    [nDiff(DRAFT.points, SAVED.points), 'point to handle'],
+    // One per review item whose answer changed (To do › Reviews); a correction it made counts under its own kind above.
+    [rvChangedN(), 'review answer']
   ]
     .filter(([c]) => c)
     .map(([c, t, ts]) => `${c} ${c > 1 ? ts || t + 's' : t}`);
@@ -8674,9 +8721,11 @@ async function save() {
     au = auChanged(),
     fi = fiChanged(),
     pt = ptChanged(),
+    rv = rvChanged(),
     rp = rpChanged(),
     co = coChanged();
-  if (!(ch.length || q || x || fm || fl || sg || cd || mt || cr || ro || sn || tl || au || fi.length || pt || rp || co) || !TOKEN) return;
+  if (!(ch.length || q || x || fm || fl || sg || cd || mt || cr || ro || sn || tl || au || fi.length || pt || rv || rp || co) || !TOKEN)
+    return;
   // One confirmation, saying so when the structure changes (stChanged): never a second dialog.
   if (!confirm(`Publish to the public site?\n\n${stChanged() ? ST_PUBLISH + '\n\n' : ''}${pubSummary()}`)) return;
   const b = $('save');
@@ -8693,7 +8742,7 @@ async function save() {
   };
   try {
     await fresh();
-    const msg = `Photo curation: ${[...ch.slice(0, 6), ...(q ? ['quality ratings'] : []), ...(fm ? ['growth forms'] : []), ...(x ? ['removed photos'] : []), ...(fl ? ['triage flags'] : []), ...(sg ? ['triage suggestions'] : []), ...(cd ? ['candidate reviews'] : []), ...(mt ? ['look-alike montages'] : []), ...(cr ? ['crops'] : []), ...(ro ? ['rotations'] : []), ...(sn ? ['several corals'] : []), ...(tl ? ['growth-form tile photos'] : []), ...(au ? ['auto-sort'] : []), ...fi, ...(co ? ['sheet edits'] : []), ...(stChanged() ? ['circles and look-alike pairs'] : []), ...(pt ? ['points to handle'] : []), ...(rp ? ['report statuses'] : [])].join(', ')}${ch.length > 6 ? ` and ${ch.length - 6} more genera` : ''}`;
+    const msg = `Photo curation: ${[...ch.slice(0, 6), ...(q ? ['quality ratings'] : []), ...(fm ? ['growth forms'] : []), ...(x ? ['removed photos'] : []), ...(fl ? ['triage flags'] : []), ...(sg ? ['triage suggestions'] : []), ...(cd ? ['candidate reviews'] : []), ...(mt ? ['look-alike montages'] : []), ...(cr ? ['crops'] : []), ...(ro ? ['rotations'] : []), ...(sn ? ['several corals'] : []), ...(tl ? ['growth-form tile photos'] : []), ...(au ? ['auto-sort'] : []), ...fi, ...(co ? ['sheet edits'] : []), ...(stChanged() ? ['circles and look-alike pairs'] : []), ...(pt ? ['points to handle'] : []), ...(rv ? ['review answers'] : []), ...(rp ? ['report statuses'] : [])].join(', ')}${ch.length > 6 ? ` and ${ch.length - 6} more genera` : ''}`;
     const who = await author(),
       stale = x => /does not match|sha|409/i.test(x.message);
     // A publish from elsewhere between the read and the write: read again, merge, and try once more on our own.
