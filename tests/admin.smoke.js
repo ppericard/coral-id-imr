@@ -4723,6 +4723,83 @@ async function lazyPart(b, base, fails) {
         await settle();
         if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
           fails.push(`${w}px Reviews: Undo left review answers in the draft`);
+        // Taking a correction off gives back what it displaced (Codex, #1659): an add he had made comes back.
+        const sid = await p.evaluate(() => {
+          const it = RVS.sets['gold-set-2'].items[0];
+          partEdit(
+            DRAFT,
+            SUBJECTS.find(s => s.id === it.subject),
+            P => ({...P, add: {...(P.add || {}), [it.f]: it.sid}})
+          );
+          saveDraft();
+          render();
+          return it.sid;
+        });
+        await settle();
+        await p.click('.adm-rvdec [data-ok="0"]');
+        const q2 = await gs();
+        await p.click('.adm-rvdec [data-ok="1"]');
+        const q3 = await gs();
+        if (q2.seen !== 1 || q2.add || q3.seen || q3.add !== sid)
+          fails.push(`${w}px Reviews: Agree did not give back the add the correction displaced ${JSON.stringify({q2, q3})}`);
+        // An Out put in play whose count keeps it out (another species one could take for it, rule P3): his count is
+        // asked before "→ In play" shows, and his pick goes to his tags with the add (Codex, #1659).
+        const outIt = await p.evaluate(() => {
+          const it = RVS.sets['gold-set-2'].items.find(x => x.shown === 'out'),
+            S = SUBJECTS.find(s => s.id === it.subject);
+          partEdit(DRAFT, S, P => ({...P, tags: {...(P.tags || {}), [it.f]: 'p1g0slk'}}));
+          saveDraft();
+          return it.id;
+        });
+        await go(`inbox/todo/reviews/gold-set-2?item=${outIt}`);
+        await p.click('.adm-rvdec [data-ok="0"]');
+        const held = await p.evaluate(() => ({
+          btns: [...document.querySelectorAll('[data-rvc]')].map(b => b.dataset.rvc).join(),
+          txt: (document.querySelector('.adm-rvfix') || {}).textContent || ''
+        }));
+        if (held.btns !== '1,s,o' || !/once its count allows/.test(held.txt))
+          fails.push(`${w}px Reviews: a held add did not ask the count ${JSON.stringify(held)}`);
+        await p.click('[data-rvc="o"]');
+        const q4 = await p.evaluate(id => {
+          const it = RVS.sets['gold-set-2'].items.find(x => x.id === id),
+            P = curPart(
+              DRAFT,
+              SUBJECTS.find(s => s.id === it.subject)
+            );
+          return {
+            tag: (P.tags || {})[it.f],
+            add: (P.add || {})[it.f] === it.sid,
+            txt: (document.querySelector('.adm-rvfix') || {}).textContent || '',
+            btns: document.querySelectorAll('[data-rvc]').length
+          };
+        }, outIt);
+        if (q4.tag !== 'p1g0slo' || !q4.add || q4.btns || !/→ In play$/.test(q4.txt.trim()))
+          fails.push(`${w}px Reviews: the count picked did not free the add ${JSON.stringify(q4)}`);
+        // Words typed and not yet left reach the draft before the page changes (Codex, #1659).
+        await p.fill('[data-rvw=""]', 'de profil');
+        await p.evaluate(() => (location.hash = '#inbox/todo/reviews/gold-set-2?item=2'));
+        await settle();
+        const wd = await p.evaluate(id => ((((DRAFT.review || {})['gold-set-2'] || {})[id] || {}).w || {})[''] || '', outIt);
+        if (wd !== 'de profil') fails.push(`${w}px Reviews: words typed were lost on leaving the item ("${wd}")`);
+        // The last item waiting, answered with Agree with all, is drawn again with its answers and the count (Codex, #1659).
+        const last = await p.evaluate(() => {
+          const J = RVS.sets['gold-set-2'];
+          let R = DRAFT.review || {};
+          J.items.slice(1).forEach(it => (R = revPut(R, J.id, it.id, revAll(revOf(R, J.id, it.id), it, 'x'))));
+          DRAFT.review = revPut(R, J.id, J.items[0].id, {});
+          saveDraft();
+          return rvOpen();
+        });
+        await go('inbox/todo/reviews/gold-set-2?item=1');
+        await p.click('[data-rvall]');
+        await settle();
+        const fin = await p.evaluate(() => ({
+          open: rvOpen(),
+          agreed: !!document.querySelector('.adm-rvdec [data-ok="1"][aria-pressed="true"]'),
+          count: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/reviews"]') || {}).textContent || '').trim()
+        }));
+        if (fin.open !== last - 1 || !fin.agreed || fin.count !== (fin.open ? `Reviews ${fin.open}` : 'Reviews'))
+          fails.push(`${w}px Reviews: the last item answered was not drawn again ${JSON.stringify({last, ...fin})}`);
       }
     }
     // The players' part (SMOKE_ONLY=players; CI runs it with the actions and seal parts in the admin 1280 "rest" job): Players ›

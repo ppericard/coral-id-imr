@@ -188,6 +188,29 @@ test('reviews.js: answers, Agree with all, a grade, words, and the correction a 
   assert.deepStrictEqual(S, {});
 });
 
+test('reviews.js: taking a correction off gives back what it displaced, never over a later change (Codex, #1659)', () => {
+  // A photo he had added; the review's "Out" took the add off and set it aside.
+  const P0 = {add: {a: 's1', b: 's2'}, ease: {a: 4}},
+    x = R.revSnap(P0, 'a', ['add', 'seen']);
+  assert.deepStrictEqual(x, {add: 's1', seen: null});
+  const fixed = {add: {b: 's2'}, seen: {a: 1}, ease: {a: 4}},
+    wrote = {seen: 1, add: null};
+  // Taken off: his add comes back, the rejection goes, the rest untouched.
+  assert.deepStrictEqual(R.revRestore(fixed, 'a', x, wrote), {add: {b: 's2', a: 's1'}, seen: {}, ease: {a: 4}});
+  // He added it again by hand meanwhile (add now s3): that add stays; the rejection the review wrote still goes.
+  assert.deepStrictEqual(R.revRestore({...fixed, add: {b: 's2', a: 's3'}}, 'a', x, wrote), {
+    add: {b: 's2', a: 's3'},
+    seen: {},
+    ease: {a: 4}
+  });
+  // An ease: his own earlier grade comes back, not a blank.
+  const e = R.revSnap({ease: {a: 4}}, 'a', ['ease']);
+  assert.deepStrictEqual(R.revRestore({ease: {a: 2}}, 'a', e, {ease: 2}), {ease: {a: 4}});
+  assert.deepStrictEqual(R.revRestore({ease: {a: 2}}, 'a', R.revSnap({}, 'a', ['ease']), {ease: 2}), {ease: {}});
+  // An answer from before x existed: the correction's own values go, nothing else.
+  assert.deepStrictEqual(R.revRestore({ease: {a: 2}}, 'a', undefined, {ease: 2}), {ease: {}});
+});
+
 test('reviews.js: the counts per set and per line, and the next item to open', () => {
   const t = 'x',
     st = R.revPut({}, 'made-up', '2', R.revAll({}, J.items[1], t));

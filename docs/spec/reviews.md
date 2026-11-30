@@ -69,6 +69,9 @@ like the rest of the draft; players never download it (`tools/curplay.py` `DROP`
   read as agreement. An item is answered once its decision is.
 - `g`: his value of the decision when he disagreed with it (his grade for an ease; the other value for in play).
 - `w{<line>: text}`: his words per line, `''` for the item. Public like the rest of `curation.json`: no names (rule D2).
+  Typed words reach the draft when the field is left, on Enter, and before any redraw or page exit (`ptFlush`).
+- `x{<map>: value | null}`: while a correction stands, the values it displaced in his curation (`reviews.js`
+  `revSnap`: the photo's `ease`, or its `add` and `seen`), given back when it is taken off.
 
 What the item showed is in the set file, frozen, so an answer carries no copy of it.
 
@@ -98,8 +101,11 @@ pure writes as the admin's own pages:
   review › Ease); a grade equal to the shown one is an Agree.
 - `play`: Disagree on **In play** sets the photo aside (`treeReject`, as ✕ Reject); on **Out** puts it in play for its
   `sid` (`treeAdd`, as Add).
-- Answering Agree afterwards takes the correction off (the ease he gave, the rejection or the add the review wrote);
-  Undo steps back exactly.
+  When the photo's count in force says another species one could take for it (`core.js` `treeOther`, rule P3), an add
+  cannot play: the card asks his count (One animal, Several of it, Other species, no confusion), written to his tags
+  (position 6, `treeTag`) as the Tree's tag rows write it, and only then says "→ In play".
+- Answering Agree afterwards takes the correction off and gives back what it displaced (`revRestore`: his earlier add,
+  ease or rejection), unless he changed that map since; Undo steps back exactly.
 
 The writes are per data shape (`admin-reviews.js` `RV_FIX`, by `treeShape`, as `REVIEW_BUILD`): the tree subjects have
 both kinds; the corals have none yet (no coral set exists; their writer joins with the first coral set), so a coral

@@ -6,7 +6,8 @@
 // with a known weight), its weight and the judge configuration that took the decision. The admin's answers are his
 // curation, curation.json "review" {set id: {item id: {l, g, w}}} (draft, Undo, Publish; never written by a script):
 // l {line: [1 agree | 0 disagree, when (Unix seconds, base 36), 'all' when "Agree with all" filled it]}, the decision's
-// line under DECISION; g his value of the decision when he disagreed with it; w his words per line ('' for the item).
+// line under DECISION; g his value of the decision when he disagreed with it; w his words per line ('' for the item);
+// x, while a correction stands, the values it displaced in his curation (revSnap), given back when it is taken off.
 (function (root) {
   const LANES = ['hunt', 'measure'];
   // The kinds of check: the decision an item checks, the values it takes, and what a disagree gives (other: the value
@@ -171,6 +172,24 @@
     }
     return from || (L[0] && L[0].id) || null;
   };
+  // What a correction displaces, so that taking it off gives it back. revSnap: photo f's values in the maps a correction
+  // writes (fields), null where it has none; the answer keeps them (x) while its correction stands. revRestore: each map
+  // that still holds what the correction wrote (wrote {map: value, null for "none"}) gets its earlier value back; a map he
+  // changed since keeps his change. P is a subject's part of the curation; both return copies.
+  const revSnap = (P, f, fields) => Object.fromEntries(fields.map(k => [k, ((P || {})[k] || {})[f] ?? null]));
+  const revRestore = (P, f, prev, wrote) => {
+    const N = {...(P || {})};
+    Object.entries(wrote).forEach(([k, v]) => {
+      const now = (N[k] || {})[f] ?? null;
+      if (JSON.stringify(now) !== JSON.stringify(v)) return;
+      const M = {...(N[k] || {})},
+        was = (prev || {})[k] ?? null;
+      if (was === null) delete M[f];
+      else M[f] = was;
+      N[k] = M;
+    });
+    return N;
+  };
   const API = {
     REV_LANES: LANES,
     REV_KINDS: KINDS,
@@ -188,7 +207,9 @@
     revDone,
     revFixOf,
     revCounts,
-    revNext
+    revNext,
+    revSnap,
+    revRestore
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);

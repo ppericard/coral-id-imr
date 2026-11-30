@@ -42,30 +42,37 @@ const rvSets = () => (RVS ? RVS.ids.map(id => RVS.sets[id]) : []),
   rvHref = (J, it) => '#' + ASUBJ.hash + RV_R + encodeURIComponent(J.id) + (it ? '?item=' + encodeURIComponent(it.id) : ''),
   rvBack = () => '#' + ASUBJ.hash + 'inbox/todo/reviews';
 // What a correction writes in the item's subject's part of the curation, per data shape (treeShape: the flat corals, the
-// tree subjects): fix(P, it, v) writes his value v, undo(P, it, v) takes off what fix wrote when he answers again (Undo
-// steps back exactly). The tree subjects: the ease (treePhotoSet, as Photo review › Ease), in play (treeAdd for its
-// species, as Add) or set aside (treeReject, as ✕ Reject). The corals have no kind here yet: no coral set exists, and
-// their writer (the coral add, reject and exclusion of Candidates) joins with the first coral set; until then a coral
-// item's answer is recorded and corrects nothing (the card says so).
-const rvDrop = (P, k, f) => {
-  if (!(P[k] && f in P[k])) return P;
-  const M = {...P[k]};
-  delete M[f];
-  return {...P, [k]: M};
-};
+// tree subjects): fix(P, it, v) writes his value v in the maps `fields`, where it leaves wrote(it, v) (null: none). What it
+// displaces is kept with the answer (reviews.js revSnap) and given back when the correction is taken off (revRestore),
+// unless he changed that map since; Undo steps back exactly. The tree subjects: the ease (treePhotoSet, as Photo review ›
+// Ease), in play (treeAdd for its species, as Add) or set aside (treeReject, as ✕ Reject); blocks(P, it): an add that
+// cannot play, its count in force being other species one could take for its subject (core.js treeOther, rule P3), so
+// the card asks his count. The corals have no kind here yet: no coral set exists, and their writer (the coral add, reject
+// and exclusion of Candidates) joins with the first coral set; until then a coral item's answer is recorded and corrects
+// nothing (the card says so).
+const rvPass = it => ((curPart(SUG || {}, rvSubj(it)) || {})[it.f] || {}).jt || '';
 const RV_FIX = {
   flat: {},
   tree: {
     ease: {
-      fix: (P, it, v) => treePhotoSet(P, it.f, 'ease', v),
-      undo: (P, it, v) => ((P.ease || {})[it.f] === v ? treePhotoSet(P, it.f, 'ease', null) : P)
+      fields: ['ease'],
+      wrote: (it, v) => ({ease: v}),
+      fix: (P, it, v) => treePhotoSet(P, it.f, 'ease', v)
     },
     play: {
+      fields: ['add', 'seen'],
+      wrote: (it, v) => (v === 'out' ? {seen: 1, add: null} : {add: it.sid, seen: null}),
       fix: (P, it, v) => (v === 'out' ? treeReject(P, it.f) : treeAdd(P, it.f, it.sid)),
-      undo: (P, it, v) => (v === 'out' ? rvDrop(P, 'seen', it.f) : (P.add || {})[it.f] === it.sid ? rvDrop(P, 'add', it.f) : P)
+      blocks: (P, it) => treeOther((P.tags || {})[it.f], rvPass(it))
     }
   }
 };
+// The counts a photo in play may have (core.js TREE_COUNT play), in the rubric's words.
+const RV_COUNT = [
+  ['1', 'One animal'],
+  ['s', 'Several of it'],
+  ['o', 'Other species, no confusion']
+];
 const rvFixer = it => {
   const S = rvSubj(it);
   return S ? RV_FIX[treeShape(S)][it.kind] || null : null;
@@ -75,13 +82,15 @@ const rvFixer = it => {
 function rvWrite(J, it, fn) {
   const R = DRAFT.review || {},
     a0 = revOf(R, J.id, it.id),
-    a1 = fn(a0),
     f0 = revFixOf(it, a0),
-    f1 = revFixOf(it, a1),
     X = rvFixer(it);
+  let a1 = fn(a0);
+  const f1 = revFixOf(it, a1);
   if (X && !same(f0, f1))
     partEdit(DRAFT, rvSubj(it), P => {
-      let N = f0 ? X.undo(P, it, f0.v) : P;
+      const N = f0 ? revRestore(P, it.f, a0.x, X.wrote(it, f0.v)) : P;
+      const {x, ...rest} = a1;
+      a1 = f1 ? {...rest, x: revSnap(N, it.f, X.fields)} : rest;
       return f1 ? X.fix(N, it, f1.v) : N;
     });
   const R1 = revPut(R, J.id, it.id, a1);
@@ -160,12 +169,19 @@ function renderRvSet(id) {
     jdg = J.judges[it.judge] || {},
     X = rvFixer(it),
     sym = {ok: '✓', no: '✗', '?': '?'},
+    // An add the photo's count keeps out of play (X.blocks): his count is asked, and "→ In play" waits for it.
+    P = S ? curPart(DRAFT, S) : {},
+    held = !!(X && X.blocks && a.g === 'in' && d && d[0] === 0 && X.blocks(P, it)),
     // His value of the decision once he disagreed: the grade segment for a kind that asks it (ease), else the value the
     // decision turns to (play).
     his =
       d && d[0] === 0
         ? K.other
-          ? `<p class="adm-rvfix">→ ${esc(rvShown(it, a.g))}${X ? '' : ' <small>(recorded; nothing corrected for this subject yet)</small>'}</p>`
+          ? held
+            ? `<p class="adm-rvfix">→ ${esc(rvShown(it, a.g))} once its count allows: it says another species one could take for it</p><span class="adm-qseg adm-rvgrade" role="group" aria-label="Count">${RV_COUNT.map(
+                ([v, w]) => `<button type="button" data-rvc="${v}" aria-pressed="false">${esc(w)}</button>`
+              ).join('')}</span>`
+            : `<p class="adm-rvfix">→ ${esc(rvShown(it, a.g))}${X ? '' : ' <small>(recorded; nothing corrected for this subject yet)</small>'}</p>`
           : `<span class="adm-qseg adm-rvgrade" role="group" aria-label="Your ${esc(K.name.toLowerCase())}">${K.vals
               .map(v => `<button type="button" data-rvg="${esc(v)}" aria-pressed="${a.g === v}">${esc(v)}</button>`)
               .join('')}</span>${X ? '' : ' <small>(recorded; nothing corrected for this subject yet)</small>'}`
@@ -193,8 +209,11 @@ function renderRvSet(id) {
     <div class="adm-rvnav"><button type="button" class="adm-fchip plain" data-rvgo="-1" aria-label="Previous">‹</button><button type="button" class="adm-fchip adm-rvall" data-rvall>Agree with all</button><button type="button" class="adm-fchip plain" data-rvskip>Skip</button><button type="button" class="adm-fchip plain" data-rvgo="1" aria-label="Next">›</button></div>
   </article>`;
   const t = () => revStamp(),
+    // Another item, or this one drawn again when the address stays (the last item waiting answered: no hashchange).
     go = x => {
-      location.hash = rvHref(J, x);
+      const h = rvHref(J, x);
+      if (location.hash === h) render();
+      else location.hash = h;
     },
     next = () => {
       const n = revNext(J, DRAFT.review, it.id);
@@ -217,12 +236,32 @@ function renderRvSet(id) {
         render();
       })
   );
-  // Words: written to the draft when the field is left (or Enter), one Undo step.
+  // His count on a held add: his tag (count, rubric position 6) in his curation, as the Tree's tag rows write it.
+  $v.querySelectorAll('[data-rvc]').forEach(
+    b =>
+      (b.onclick = () => {
+        partEdit(DRAFT, S, Q => treePhotoSet(Q, it.f, 'tags', treeTag((Q.tags || {})[it.f] || rvPass(it), 6, b.dataset.rvc)));
+        saveDraft();
+        render();
+      })
+  );
+  // Words: read as typed, written to the draft (one Undo step) when the field is left, on Enter, and before any redraw
+  // or page exit (ptFlush, the hook a point's page uses too), so nothing typed is lost.
+  let pend = null;
+  const write = () => {
+    if (!pend) return;
+    const [k, s] = pend;
+    pend = null;
+    if (((revOf(DRAFT.review, J.id, it.id).w || {})[k] || '') === s.trim()) return;
+    rvWrite(J, it, A => revWord(A, k, s));
+    status();
+  };
+  ptFlush = write;
   $v.querySelectorAll('[data-rvw]').forEach(x => {
+    x.oninput = () => (pend = [x.dataset.rvw, x.value]);
     x.onchange = () => {
-      if (((revOf(DRAFT.review, J.id, it.id).w || {})[x.dataset.rvw] || '') === x.value.trim()) return;
-      rvWrite(J, it, A => revWord(A, x.dataset.rvw, x.value));
-      status();
+      pend = [x.dataset.rvw, x.value];
+      write();
     };
     x.onkeydown = e => e.key === 'Enter' && x.blur();
   });
