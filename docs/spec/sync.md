@@ -1099,7 +1099,7 @@ formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
 - **With a token** (Script Property `PCLOUD_TOKEN`, a pCloud OAuth access token, sent only as an `Authorization: Bearer`
   header to `api.pcloud.com` or `eapi.pcloud.com`): `createfolderifnotexists` `/IMR` then `reef-id-sheet-backups` (`Code.gs`
   `BACKUP`), or inside the folder `PCLOUD_FOLDER_ID`; `uploadfile`
-  `reef-id-sheet-YYYY-MM-DD.xlsx`; then `listfolder` and `deletefile` for every backup-named file past the 12 newest,
+  `reef-id-sheet-YYYY-MM-DD.xlsx`; then `listfolder` and `deletefile` for every backup-named file past the 24 newest,
   only after a successful upload. Optional `PCLOUD_HOST` (one of those two hosts; unset, the US host is tried, then the
   EU one).
 - **With an upload link** (no `PCLOUD_TOKEN`; `PCLOUD_UPLOAD_CODE`, a pCloud upload link's code; `backupCode_` also takes

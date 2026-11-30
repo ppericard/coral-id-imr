@@ -236,16 +236,16 @@ test('a failed upload deletes nothing and lists nothing', () => {
   }
 });
 
-test('retention: the 12 newest backups kept, older ones deleted; nothing else is touched', () => {
+test('retention: the 24 newest backups kept, older ones deleted; nothing else is touched', () => {
   const day = i => new Date(Date.UTC(2026, 7, 1) + i * 7 * 864e5).toISOString().slice(0, 10);
-  const backups = Array.from({length: 14}, (_, i) => ({fileid: 100 + i, name: 'reef-id-sheet-' + day(i) + '.xlsx', isfolder: false}));
+  const backups = Array.from({length: 26}, (_, i) => ({fileid: 100 + i, name: 'reef-id-sheet-' + day(i) + '.xlsx', isfolder: false}));
   const others = [
     {fileid: 50, name: 'reef-id-sheet-2020-01-01.xlsx.bak', isfolder: false},
     {fileid: 51, name: 'my manual export.xlsx', isfolder: false},
     {folderid: 52, name: 'reef-id-sheet-2019-01-01.xlsx', isfolder: true},
     {fileid: 53, name: 'Reef-id-sheet-2019-01-01.xlsx', isfolder: false}
   ];
-  // The new upload (999) is in the listing too: 14 + 1 = 15, so the 3 oldest go.
+  // The new upload (999) is in the listing too: 26 + 1 = 27, so the 3 oldest go.
   const contents = [...others, ...backups, {fileid: 999, name: 'reef-id-sheet-2099-01-01.xlsx', isfolder: false}].reverse();
   const pc = pcloud({contents});
   const s = load({fetch: pc.fetch, props: {PCLOUD_TOKEN: TOKEN}});
@@ -256,8 +256,8 @@ test('retention: the 12 newest backups kept, older ones deleted; nothing else is
   // A delete pCloud refuses is counted, not hidden.
   const pc2 = pcloud({contents, del: id => (id === '101' ? 2009 : 0)});
   assert.match(run(load({fetch: pc2.fetch, props: {PCLOUD_TOKEN: TOKEN}})), /, 2 older backups deleted, 1 could not be deleted$/);
-  // 12 or fewer backups: nothing deleted.
-  const pc3 = pcloud({contents: backups.slice(0, 11)});
+  // 24 or fewer backups: nothing deleted.
+  const pc3 = pcloud({contents: backups.slice(0, 23)});
   assert.match(run(load({fetch: pc3.fetch, props: {PCLOUD_TOKEN: TOKEN}})), /\(1\.8 MB\)$/);
   assert.ok(!pc3.calls.some(c => c.method === 'deletefile'));
   // The listing fails: nothing deleted, said so.

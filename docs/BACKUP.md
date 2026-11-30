@@ -13,7 +13,7 @@ It reaches pCloud one of two ways, set in the script's properties:
   on pCloud's European servers. The link's code can only add files: it cannot read, list or delete anything, so **old
   backups are not pruned by the script** on this path; Pierre deletes them by hand. Setup: "Pierre's setup: upload
   link" below.
-- **A pCloud OAuth token** (`PCLOUD_TOKEN`, sheet v139): the script makes its folder and keeps the 12 newest backups.
+- **A pCloud OAuth token** (`PCLOUD_TOKEN`, sheet v139): the script makes its folder and keeps the 24 newest backups.
   Setup: "Other setup: an OAuth token" below. If both are set, the token is used and every log line says so.
 
 ## What it does
@@ -30,7 +30,7 @@ It reaches pCloud one of two ways, set in the script's properties:
   `ONCE_` `backuptwice`); if its Alerts line says it could not remove the old trigger, see "Pierre's setup" below. The
   longest gap between two backups is four days (Wednesday to Sunday), longer when a run fails.
 - **Kept**: with an upload link, **everything**: the script cannot delete through the link, so Pierre deletes old
-  backups by hand (for example keeping the 12 newest, about six weeks). With a token, the **12 newest**
+  backups by hand (for example keeping the 24 newest, about three months). With a token, the **24 newest**
   backups of that folder; older ones are deleted, only files named as above, only in that folder, and only after the
   new file was uploaded. pCloud keeps a deleted file in its trash for a while (its own retention), then it is gone.
 - **Log**: one line per run in the sheet's **Deploy log** tab, starting `pCloud backup:`. It gives the file name, or why
@@ -73,7 +73,7 @@ script's settings, never into a chat, an e-mail, GitHub or a file.
    pCloud. Not tried against pCloud before this first click (agents never call pCloud): if the line says `failed` or
    gives a `result`, send the line (it holds no secret) to an agent.
 4. **Old backups are pruned by hand.** Every month or so, in the link's folder in pCloud, delete the
-   `reef-id-sheet-….xlsx` files beyond the 12 newest.
+   `reef-id-sheet-….xlsx` files beyond the 24 newest.
 
 To stop the backups: delete the property `PCLOUD_UPLOAD_CODE` (each run then only logs "not configured"), and in Apps
 Script **Triggers** (clock icon) delete the `backupWeekly` triggers (two). To revoke the code itself: delete the upload link in
@@ -180,7 +180,7 @@ cell and `Report images`. The answer log, which progress is rebuilt from (rule D
 
 A backup is a copy of the sheet as it was that day, names and answers included, in Pierre's pCloud only (privacy.html
 says so). An account deleted, merged or archived in the admin stays in the backups made before, until they are deleted:
-with the upload link, when Pierre prunes them by hand (the script cannot); with a token, when they age out (12 backups, about six weeks).
+with the upload link, when Pierre prunes them by hand (the script cannot); with a token, when they age out (24 backups, about three months).
 Then pCloud's trash. No normal feature of the app reads them; they are opened only to restore.
 
 Code: `tools/sync/Code.gs` `backup_`, `backupCode_`, `backupLink_`, `xlsx_`, `installBackup`, `backupNow`, `backupWeekly`, `onOpen`; tests

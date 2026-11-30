@@ -199,7 +199,7 @@ letter, decomposed accents, invisible characters, full-width forms, case and spa
 admin's Players page names the existing pairs that look alike (spec/sync.md "Reserved names").
 The twice-weekly backups to pCloud (sheet v139, [BACKUP.md](BACKUP.md)) are copies of the whole sheet as it was: an account
 deleted, merged or archived stays in the backups made before, until they are deleted (through the upload link, the
-script cannot delete: Pierre prunes them by hand; with a token, the 12 newest are kept), then pCloud's trash. No feature reads them; they are opened only to restore (privacy.html says so).
+script cannot delete: Pierre prunes them by hand; with a token, the 24 newest are kept), then pCloud's trash. No feature reads them; they are opened only to restore (privacy.html says so).
 The pooled stats' snapshots (sheet v134, the `Stats` tab; v137, one per subject: `Stats Fish` too; ARCHITECTURE.md
 "Progress sync"): each fold keeps, by admin
 id and never by name, each player's trust counts, ability, photo memory, timed right answers and enlarging habit (the

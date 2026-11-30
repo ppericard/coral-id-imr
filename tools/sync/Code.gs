@@ -4741,7 +4741,7 @@ function over_(key, limit, n){
 // scope added there is expected to stop the web app and the 15-minute trigger until Pierre authorises it; not tried, so
 // avoided), and uploaded server to server to pCloud's HTTP API
 // (UrlFetchApp, script.external_request, already granted) as reef-id-sheet-YYYY-MM-DD.xlsx in the folder
-// reef-id-sheet-backups of /IMR (or of the folder whose id is the Script Property PCLOUD_FOLDER_ID). The 12 newest
+// reef-id-sheet-backups of /IMR (or of the folder whose id is the Script Property PCLOUD_FOLDER_ID). The 24 newest
 // backups of that folder are kept, older ones deleted (only files named as above, only in that folder, only after the
 // new upload succeeded). The pCloud token is the Script Property PCLOUD_TOKEN (a pCloud OAuth access token, which pCloud
 // says does not expire): sent only to the two pCloud API hosts, as an Authorization header (never in a URL), never
@@ -4750,7 +4750,7 @@ function over_(key, limit, n){
 // Deploy log and returns: nothing here runs in a request, under the script lock or in autoUpdate's path.
 // Without PCLOUD_TOKEN, the Script Property PCLOUD_UPLOAD_CODE (the code of a pCloud upload link) sends the file
 // through that link instead (backupLink_: no folder made, no retention); with both set, the token path runs and says so.
-const BACKUP = {HOSTS: ['api.pcloud.com', 'eapi.pcloud.com'], PARENT: 'IMR', FOLDER: 'reef-id-sheet-backups', KEEP: 12,
+const BACKUP = {HOSTS: ['api.pcloud.com', 'eapi.pcloud.com'], PARENT: 'IMR', FOLDER: 'reef-id-sheet-backups', KEEP: 24,
   NAME: /^reef-id-sheet-\d{4}-\d{2}-\d{2}\.xlsx$/, HANDLER: 'backupWeekly', DAYS: ['SUNDAY', 'WEDNESDAY'], HOUR: 2, LINK_HOST: 'eapi.pcloud.com', UPLOADER: 'Reef ID backup'};
 // The sheet's menu (a simple trigger: no authorisation needed to show it; addMenu needs only this spreadsheet's scope).
 function onOpen(){
