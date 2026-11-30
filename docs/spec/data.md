@@ -376,7 +376,8 @@ Run by hand without `--others`, it reads his too.
 
 The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). No id in use, in any content, progress, sheet or log, has
 changed; each subject switches in a step of its own. The sync script reads both forms and answers an app in the form it
-asks ([sync.md](sync.md#unit-ids-in-both-forms)); no app does yet.
+asks ([sync.md](sync.md#unit-ids-in-both-forms)); no app does yet. The admin and the evaluation tools read both forms too
+(below).
 
 - **The id** of a unit is `<subject>:<rank>:<Key>`: `coral:genus:Acropora`, `fish:family:Damselfishes`, `fish:genus:Naso`,
   `fish:species:s091` (by common name), `fish:sciname:s091` (by scientific name), `seaslug:sciname:s119434`. The subject is
@@ -401,6 +402,19 @@ asks ([sync.md](sync.md#unit-ids-in-both-forms)); no app does yet.
   never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
   contract. A change that adds a unit (a species, a genus) runs it. `tests/units.test.js` also fails when an entry on `main`
   is missing from the file, and a retired id in use fails the build.
+- **The admin and the tools read both forms** (`idin.js`, loaded by `admin.html` after `core.js` and required by the
+  tools). What they take in is brought to the one form they compute in, once, where it comes in, by the functions the
+  sheet receives with (`core.js` `idIn`, the one place that says which form; `idEntry`, `idReport`, `idStats`, `idCopy`,
+  `idsRead`): `idRowsIn` the answer-log rows (the unit shown and answered, a duel's mode and the choices, in readAnswers'
+  layout and the Answers tab's), `idAnswersIn` a readAnswers or readLive reply (its rows and the genera of its players),
+  `idStatsIn` the pooled statistics (`admin.js` `loadStats`, `loadOwnStats`), `idReportRowsIn` the Reports tab's rows,
+  `idSavedIn` a player's saved copy (`userPost`), and `idsRead` a stored analyses report (`admin-analyses.js` `anLoad`,
+  `tools/analyses.js`) and `calibration-set.json` (`tools/calibset.js` `docIn`). The tools that read the log:
+  `tools/abilityeval.js` `normalise` (so `barjudge.js` and `fieldeval.js`), `analyses.js`, `memreplay.js`, `realcheck.js`,
+  `rtprep.js`, `fallbackeval.js`. Idempotent, and a reply with no id of the new form comes back as the very same object, so
+  today's data reads exactly as before. The content files they read (`data.json`, `fish.json`, the game files,
+  `curation.json`) and the units the admin builds from them (`autosort.js` `treeUnitsOf`, `analysis.js` `modMeta`) are in
+  the form kept until the builders write the new ids; `tests/idin.test.js` holds all of it on old, new and mixed fixtures.
 
 ## The instance
 

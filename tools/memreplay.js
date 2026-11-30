@@ -28,6 +28,7 @@
 const fs = require('fs'),
   path = require('path');
 const C = require('../core.js');
+const {idRowsIn} = require('../idin.js');
 const ROOT = path.join(__dirname, '..');
 
 const args = process.argv.slice(2),
@@ -42,7 +43,7 @@ if (!file) {
 }
 require('../tests/slot.js').guard('tools/memreplay.js');  // one heavy run at a time on the machine (tests/slot.js, rule W24)
 const J = JSON.parse(fs.readFileSync(file, 'utf8')),
-  rows = C.subjRows((Array.isArray(J) ? J : J.rows || []).filter(r => r && r[0])), // the corals' (the rows' Subject)
+  rows = idRowsIn(C.subjRows((Array.isArray(J) ? J : J.rows || []).filter(r => r && r[0]))), // the corals' (the rows' Subject), units in either form (idin.js)
   ONLY = opt('player', null),
   MIN = Number(opt('min', 5));
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8')),

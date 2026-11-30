@@ -188,6 +188,7 @@ function liveAdmin({v = C.SHEET_FLOOR, rows = [row('A', 1)], reply} = {}) {
   const timers = [],
     calls = [],
     ctx = {
+      idAnswersIn: require('../idin.js').idAnswersIn, // admin.js liveRead reads the reply's units in either form (idin.js)
       winkRow: C.winkRow,
       subjRows: R => R.filter(r => r[17] == null || r[17] === 'coral'),
       cur: 'players/activity',
@@ -434,4 +435,194 @@ test("sync.js: a device not signed in sends each answer on its own, and the shee
   assert.strictEqual(t.sheets.Answers.getLastRow(), 601);
   // The anonymous queue and its retry are unchanged: the sending code still keeps what a refused send carried.
   assert.match(block(sync, 'function sendAnon(', '\n}\n', {file: 'sync.js', through: 1}), /if \(!j \|\| !j\.log\) return ev\('sync'/);
+});
+
+// ---- the admin reads a unit id in both forms (idin.js; tests/idin.test.js holds the functions) ----
+
+// What the admin takes in from the sheet (the answer log, the players' genera and the pooled statistics, the light read, the
+// reports, a saved copy, a subject's own ratings, the stored analyses report), spelt in the ids in use before the scheme
+// (old), in the scheme's (new) or in a mix, lands in the same state; admin.js's reads run on stubbed replies.
+const {speller, ALL, rowsOf, ctxOf, reply, text: fixText} = require('./idinfix.js');
+const A = require('../analysis.js');
+
+test('admin.js loadStats: the answer log, the players’ genera and the pooled statistics land in the old form whichever form the sheet sends', async () => {
+  const run = async form => {
+    const S = speller(form);
+    const stats = {
+      ok: true,
+      v: 250,
+      photos: {f1: [0.2, 3, 2, 4, S('Acropora')]},
+      gd: {[S('Acropora')]: [0.3, 9]},
+      mem: {},
+      conf: {[[S('Acropora'), S('Porites')].sort().join('|')]: [3, 1]}
+    };
+    const answers = {ok: true, v: 250, rows: ALL(S, 'ans'), players: {p0: [1, 2, 3, {[S('Acropora')]: 0.5}]}, roster: 0};
+    const ctx = ctxOf({
+      sheetFetch: (u, o) => reply(JSON.parse(o.body).readStats ? stats : answers)
+    });
+    vm.runInContext(
+      'const SHEET_READS = {}, SHEET_GEN = {};\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, MEID = "";\n' +
+        block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+        block(admin, 'const LEAN_SHEET = 232;', 'function loadStats(ratingsOnly) {', {file: 'admin.js'}) +
+        block(admin, 'function loadStats(ratingsOnly) {', '\n}\n', {file: 'admin.js', through: true}) +
+        '\nthis.run = () => loadStats().then(() => ({ANS, STATS, GD, SCONF}));',
+      ctx
+    );
+    const r = copy(await ctx.run());
+    delete r.ANS.at; // when it was read
+    return r;
+  };
+  const old = await run('old');
+  assert.ok(old.ANS.all.length > 10 && old.ANS.rows.length > 4, 'the corals’ rows are kept apart from every subject’s');
+  for (const form of ['new', 'mixed']) assert.deepStrictEqual(await run(form), old, form);
+  assert.ok(
+    old.ANS.all.some(r => r[2] === 'f:Damselfishes'),
+    'the other subjects’ rows read too (ANS.all)'
+  );
+});
+
+test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {
+  const run = async form => {
+    const S = speller(form),
+      rows = rowsOf('fish', S, 'ans').filter(r => r[5] !== 'wink'),
+      last = {};
+    rows.forEach(r => (last[r[0]] = Math.max(last[r[0]] || 0, r[1])));
+    const ctx = ctxOf({
+      cur: 'players/activity',
+      USERS: {
+        users: [
+          {id: 'p0', name: 'Ana'},
+          {id: 'p1', name: 'Ben'},
+          {id: 'p2', name: 'Cy'}
+        ]
+      },
+      ANS: {ok: true, rows: [], all: [], players: {}, at: 0},
+      PSAVED: {},
+      render: () => 0,
+      savedClear: () => 0,
+      loadStats: () => Promise.resolve(),
+      loadUsers: () => Promise.resolve(),
+      Date: {now: () => 1e6},
+      document: {visibilityState: 'visible', addEventListener: () => 0},
+      setTimeout: () => 1,
+      clearTimeout: () => 0,
+      sheetFetch: () => reply({ok: true, rows, last, n: rows.length, k: rows.length, roster: 0})
+    });
+    vm.runInContext(
+      'const SHEET_READS = {}, SHEET_GEN = {};\n' +
+        block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+        block(admin, 'const LIVE_READ = ', "document.addEventListener('visibilitychange', liveArm);", {file: 'admin.js', through: 1}) +
+        '\nthis.go = () => liveRead();',
+      ctx
+    );
+    await ctx.go();
+    for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+    return copy(ctx.ANS.all);
+  };
+  const old = await run('old');
+  assert.ok(old.length >= 4 && old.every(r => r[17] === 'fish'));
+  for (const form of ['new', 'mixed']) assert.deepStrictEqual(await run(form), old, form);
+});
+
+test('admin.js loadReports: a report’s units are read in the old form whichever form the sheet sends', async () => {
+  const run = async form => {
+    const S = speller(form),
+      rows = [
+        [
+          'r1',
+          1e12,
+          'Ana',
+          1,
+          'wrong',
+          S('f:Damselfishes'),
+          S('f:Wrasses'),
+          S('g:Chromis'),
+          'note',
+          'quiz-duel|' + S('f:Damselfishes') + '|' + S('f:Wrasses'),
+          'ph',
+          ''
+        ]
+      ],
+      ctx = ctxOf({
+        sheetFetch: () => reply({ok: true, v: 250, rows}),
+        handledLoad: () => Promise.resolve(),
+        Date
+      });
+    vm.runInContext(
+      'const SHEET_READS = {}, SHEET_GEN = {};\nlet REPS = null, repsAt = 0;\n' +
+        block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+        block(admin, 'function loadReports(force) {', '\n}\n', {file: 'admin.js', through: true}) +
+        '\nthis.go = () => loadReports(true);',
+      ctx
+    );
+    return copy(await ctx.go());
+  };
+  const old = await run('old');
+  assert.strictEqual(old.rows[0][5], 'f:Damselfishes');
+  for (const form of ['new', 'mixed']) assert.deepStrictEqual(await run(form), old, form);
+});
+
+test('admin.js userPost and loadOwnStats: a saved copy and a subject’s own ratings are read in the old form', async () => {
+  const copyOf = form => {
+    const S = speller(form);
+    return {
+      [C.subjKey('fish', 'progress')]: JSON.stringify({[S('f:Damselfishes')]: {ok: 2, ko: 1, conf: {[S('f:Wrasses')]: 1}}}),
+      [C.subjKey('fish', 'intro')]: JSON.stringify({[S('g:Chromis')]: {seen: 1}})
+    };
+  };
+  const ownOf = form => {
+    const S = speller(form);
+    return {ok: true, s: 'fish', v: 250, photos: {f1: [0.2, 3, 2, 4, S('f:Damselfishes')]}, gd: {[S('f:Damselfishes')]: [0.3, 9]}};
+  };
+  const run = async form => {
+    const ctx = ctxOf({
+      OWNST: {},
+      sheetFetch: (u, o) => reply(o && o.body ? {ok: true, data: copyOf(form)} : ownOf(form)),
+      ownRead: undefined
+    });
+    vm.runInContext(
+      'const SHEET_READS = {}, SHEET_GEN = {};\nconst OWNST = {};\n' +
+        block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+        block(admin, 'const userPost = body =>', '\n    });\n', {file: 'admin.js', through: true}) +
+        block(admin, 'function ownRead(j, S) {', '\n}\n', {file: 'admin.js', through: true}) +
+        block(admin, 'function loadOwnStats(S) {', '\n}\n', {file: 'admin.js', through: true}) +
+        '\nthis.go = async () => { const u = await userPost({userData: "Ana"}); await loadOwnStats({id: "fish", stats: 1}); return {u, o: OWNST.fish}; };',
+      ctx
+    );
+    return copy(await ctx.go());
+  };
+  const old = await run('old');
+  assert.ok(old.u.data[C.subjKey('fish', 'progress')].includes('f:Damselfishes') && old.o.photos.f1[4] === 'f:Damselfishes');
+  for (const form of ['new', 'mixed']) assert.deepStrictEqual(await run(form), old, form);
+});
+
+test('admin-analyses.js anLoad: the stored report is read in the old form whichever form its units are in', async () => {
+  const src = fixText('admin-analyses.js');
+  const rep = form => {
+    const S = speller(form);
+    return {
+      M: [1000],
+      R: {1000: {genus: {[S('Acropora')]: {n: 3}}, pairs: [[S('Acropora'), S('Porites')].join('|')], fp: 'a:b'}},
+      AV: A.AV
+    };
+  };
+  const run = async form => {
+    const ctx = ctxOf({
+      ANREPS: {},
+      ANREP: null,
+      ASUBJ: {id: 'coral'},
+      replaySubject: () => 'coral',
+      ANALYSIS: {STEP: 1000},
+      sheetFetch: () =>
+        reply({ok: true, subject: 'coral', report: JSON.stringify(rep(form)), counts: {coral: 1000}, stored: {answers: 1000}})
+    });
+    vm.runInContext(
+      block(src, 'function anLoad(S = ASUBJ) {', '\n}\n', {file: 'admin-analyses.js', through: true}) + '\nthis.go = () => anLoad();',
+      ctx
+    );
+    return copy(await ctx.go());
+  };
+  const old = await run('old');
+  assert.deepStrictEqual(old.rep, rep('old'));
+  for (const form of ['new', 'mixed']) assert.deepStrictEqual(await run(form), old, form);
 });

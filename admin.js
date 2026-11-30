@@ -5587,7 +5587,7 @@ function loadReports(force) {
         repsAt = Date.now();
         REPS =
           j && j.ok && j.rows
-            ? {rows: j.rows}
+            ? {rows: idReportRowsIn(j.rows)}
             : {err: !j || !j.v || j.v < 8 ? 'Sheet script v8 not deployed' : j.error === 'token' ? 'Token refused' : 'Not available'};
         return handledLoad().then(() => REPS); // the reports handled in a PR, before anything counts them as to do
       })
@@ -10508,7 +10508,7 @@ function loadStats(ratingsOnly) {
   const gs = STATS
     ? null
     : sheetRead('stats', fresh =>
-        (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(s => {
+        (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn).then(s => {
           if (!fresh() || !s) return;
           STATS = s.ok ? s.photos || {} : {};
           RAS = s.ok ? s.ras || {} : {};
@@ -10534,6 +10534,7 @@ function loadStats(ratingsOnly) {
           if (!fresh()) return;
           if (a && a.me) MEID = a.me;
           leanIn(a);
+          a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
           ANS = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
           // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
           // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
@@ -10738,7 +10739,7 @@ function liveRead() {
       .then(j => {
         if (!fresh() || ANS !== a0) return;
         if (!j || !j.ok) return liveArm(); // offline, an error: the log held stays, the next read in a minute
-        const m = liveMerge(a0.all || a0.rows || [], j, a0.roster);
+        const m = liveMerge(a0.all || a0.rows || [], idAnswersIn(j), a0.roster);
         if (m.full) {
           // The whole log and the player list again, the page kept: a failed read keeps the log held and tries again in
           // a minute (loadStats leaves an unreadable log as {old}). An unfolded session's saved copy too.
@@ -10820,7 +10821,7 @@ const userPost = body =>
   sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...body, token: TOKEN})})
     .then(r => r.json())
     .then(j => {
-      if (j && j.data) j.data = keysIn(j.data);
+      if (j && j.data) j.data = idSavedIn(keysIn(j.data)); // the units of either form, in the one form the pages compute in
       return j;
     });
 // Players' saved progress (sheet userData, this page's token; Code.gs users_ gives only its summary columns): read once
@@ -13612,7 +13613,7 @@ function loadOwnStats(S) {
       .then(r => r.json())
       .catch(() => null)
       .then(j => {
-        if (fresh()) OWNST[S.id] = ownRead(j, S);
+        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j), S);
       })
   );
 }
