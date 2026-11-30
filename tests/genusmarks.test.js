@@ -305,7 +305,7 @@ test('the sheet: genMarks on the one sheet the genus opens, each line with its s
   assert.ok(parts.indexOf("'hero'") < parts.indexOf("'genusMarks'"), 'the IMR cues first, then the marks');
   for (const [fn, at] of [
     ['function treeGenus(g) {', 'genusMarks: () => genMarks(g, g.id)'],
-    ['function treeSpecies(s) {', "genusMarks: () => genMarks(g, 's:' + s.name)"],
+    ['function treeSpecies(s) {', 'genusMarks: () => genMarks(g, spSheet(s))'],
     ['function treeFamily(f) {', "${G.map(g => genMarks(g, f.id)).join('')}"]
   ])
     assert.ok(block(LEARN, fn, '\n}\n').includes(at), fn);

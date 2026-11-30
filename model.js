@@ -2649,7 +2649,7 @@ function shownGroup(n) {
 }
 const starNote = n => {
   const L = starRefs(DATA, n);
-  return L.length ? `★ look-alike of ${L.map(b => `<i>${esc(b)}</i>`).join(', ')}` : '';
+  return L.length ? `★ look-alike of ${L.map(uname).join(', ')}` : '';
 };
 // The look-alike pairs of the slate (data.json gen look, either genus listing the other), each [A, B] in alphabetical
 // order, once: the duels (app.js UNITS pairs) and the Look-alikes deck (learn.js classics).
@@ -2657,9 +2657,9 @@ function pairs() {
   const seen = new Set(),
     out = [];
   Object.keys(DATA.gen).forEach(a =>
-    DATA.gen[a].look.forEach(b => {
+    GX(a).look.forEach(b => {
       const k = [a, b].sort().join('|');
-      if (DATA.gen[b] && !seen.has(k)) {
+      if (onList(b) && !seen.has(k)) {
         seen.add(k);
         out.push(k.split('|'));
       }

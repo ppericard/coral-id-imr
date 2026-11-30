@@ -141,7 +141,7 @@ const labFams = () => [...new Set(Object.values(DATA.gen).map(g => g.fam))].sort
 const famColor = f => `hsl(${Math.round((labFams().indexOf(f) * 360) / labFams().length + 190) % 360} 58% 50%)`;
 const igColor = n => (n ? `hsl(${groupHue(n)} 55% 52%)` : 'hsl(0 0% 55%)'); // same colours as the rest of the app
 const viewPhoto = (n, v) => {
-  const g = DATA.gen[n];
+  const g = GX(n);
   return (g.views[v] || [])[0] || (g.views.macro || [])[0] || cover(g);
 };
 const thumbSrc = (n, v = 'macro', size = 's') => img(viewPhoto(n, v), size);
@@ -158,7 +158,7 @@ const SOME_SP = 'some species';
 const trLabel = (g, id) => trName(id) + (trHas(g, id) === 0.5 ? ` (${SOME_SP})` : '');
 // The strict filter of one trait family: with nothing picked any genus fits; else it must be able to show one pick.
 const trFits = (g, picked) => !picked.length || picked.some(id => trHas(g, id) > 0);
-const tag = n => (DATA.gen[n].n ? 'No. ' + DATA.gen[n].n : '★ not surveyed');
+const tag = n => (GX(n).n ? 'No. ' + GX(n).n : '★ not surveyed');
 // The corallite features that decide, as a short line (never the growth form).
 const whyLine = n =>
   'Corallites: ' +
@@ -166,7 +166,7 @@ const whyLine = n =>
     .map(id => trLabel(GX(n), id))
     .map(esc)
     .join(' · ');
-const lookAlikes = n => DATA.gen[n].look.filter(b => DATA.gen[b]);
+const lookAlikes = n => GX(n).look.filter(onList);
 // Choices for a question: the target, its look-alikes first, then random genera.
 function labChoices(t, k = 4) {
   const out = [t, ...shuffle(lookAlikes(t))].slice(0, k);

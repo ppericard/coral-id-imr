@@ -232,6 +232,10 @@ function bodyCtx() {
       '\nthis.fbBody = fbBody;',
     C
   );
+  // The subject in force is the unit asked's (app.js unitsNamed: a fish entry's subject names its units, the corals' not).
+  const body = C.fbBody;
+  C.unitsNamed = () => C.named;
+  C.fbBody = (t, ...a) => ((C.named = !!(GEN[t] || {}).name), body(t, ...a));
   return C;
 }
 test('fbBody: the verdict, the species line and one line outside More; the rest inside; More and Next on one row', () => {

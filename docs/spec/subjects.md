@@ -177,7 +177,15 @@ from `data.json` `imrg`) instead of reading the corals' data themselves.
 ## Records
 
 Every unit is read through `GX(n)`: coral genera by name (`DATA.gen`, `DATA.x.gen`), a tree subject's units by id
-(`TREEU.gen`, built by `core.js` `treeGen` for the tree in force; ids and genus names never meet). A fish family record
+(`TREEU.gen`, built by `core.js` `treeGen` for the tree in force; ids and genus names never meet). The app never takes a
+unit's id for its name, never builds an id from a name and never reads a prefix outside `core.js` `LEVELS` and
+`SUBJECTS` `sheets` ([one id scheme](../reviews/2026-11-23-one-id-scheme.md) §3 step 1): a name is `unameT(n)` or
+`uname(n)` (a coral genus's name is its key there, the one place it is), whether the subject's units have names of their
+own is `unitsNamed()` (`UNITS` `named`, never a record's shape), the corals' listed genera are `onList(n)` (with `GX`,
+the one read of `DATA.gen` by a unit id), and a species sheet's id is `learn.js` `spSheet` (`core.js` `treeSheets`
+`go`). `tests/idspell.smoke.js` holds it: every subject's units under a throw-away spelling (`tests/idspell.js`), the
+quiz, duels, Find the X, Learn, My progress and Home played, any id shown, any lookup by an old id, any old id stored
+fails. A fish family record
 has the fields the engine reads on a genus: `look` (its look-alikes' ids), `lsrc` (the IMR fish presentation), `qt` (the
 IMR cues), `forms` (its group in the identification key in force, so the first wrong choices come from other groups as
 coral ones come from other growth forms: `imrFormsOf` returns a record's own `forms`), `group` and `ig` (that group),

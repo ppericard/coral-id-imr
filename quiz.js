@@ -1230,7 +1230,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
 // and the units' own pair line, which they replace there, open the More panel.
 function fbBody(target, c, good, idk, again, ph, read, step, tx, chs = [], rep = '', mim = null) {
   const g = GX(target),
-    fish = !!g.name,
+    fish = unitsNamed(),
     C = !good && GX(c) ? GX(c) : null,
     M = C && mim ? mimMarks(mim, target) : null,
     MP = M && pairText(target, c),
@@ -1249,7 +1249,7 @@ function fbBody(target, c, good, idk, again, ph, read, step, tx, chs = [], rep =
       fish
         ? `<b>${inner}</b>${ven ? ` <span class="ven">${esc(ven)}</span>` : ''} <small>${esc(altName(g.fam))}</small>${isBonus(target) ? ` <small>· ${esc(setOf(target).tag)}</small>` : ''}`
         : `<a href="${esc(hr('g-' + target))}"${sheetTab()}>${inner}</a>${isBenthic(target) ? ` (fire coral, ${ORG.benthic})` : g.x ? ` (bonus, not on the ${ORG.list})` : g.n ? '' : ' (★ not surveyed)'}`,
-    name = named(fish ? uname(target) : `<i>${esc(target)}</i>`),
+    name = named(uname(target)),
     // The verdict, one line. A retype still wrong: "✓ Yes, but not quite: it's spelled X", the same link, its wrong
     // letters marked (an old name typed: that name, then the unit); the words in normal weight and the name in bold, so
     // the name is what the eye catches (.fb h3.tystep).
@@ -2940,7 +2940,7 @@ function introCard(n, o = {}) {
     // a set's line on its units' cards: a text, or a function of the unit (app.js UNITS fish sets sp: the milestone)
     sc = isBonus(n) ? setOf(n).card : '',
     scard = typeof sc === 'function' ? sc(n) : sc,
-    star = typeof starNote === 'function' && DATA.gen[n] ? starNote(n) : '',
+    star = typeof starNote === 'function' && onList(n) ? starNote(n) : '',
     tips = tipsList(g),
     hinted = !!o.hint && tips.includes('data-gt');
   return {
@@ -2949,7 +2949,7 @@ function introCard(n, o = {}) {
     photo: p ? img(p, 's') : '',
     kick: `${isBonus(n) ? setOf(n).tag : 'New ' + SUBJ.one}${o.pos ? ` · ${o.pos}` : ''}`,
     title: uname(n),
-    body: `${unitCname(n) ? `<p class="ulcn">${esc(unitCname(n))}</p>` : ''}${g.name ? `<p class="ulfam">${esc(altName(g.fam))}</p>` : ''}${plainLine(g)}
+    body: `${unitCname(n) ? `<p class="ulcn">${esc(unitCname(n))}</p>` : ''}${unitsNamed() ? `<p class="ulfam">${esc(altName(g.fam))}</p>` : ''}${plainLine(g)}
       ${star ? `<p class="ulnote">${star}: on the slate so you learn to tell them apart.</p>` : ''}
       ${isBenthic(n) ? `<p class="warn">${BENTHIC_NOTE}</p>` : scard ? `<p class="ulnote">${scard}</p>` : ''}
       <div class="ultips"><p class="label">${tipsLabel(g)}</p>${tips}${hinted ? '<p class="gthint">Tap an underlined word to see what it means.</p>' : ''}</div>
