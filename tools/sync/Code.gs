@@ -3615,7 +3615,19 @@ function groupDo_(p, who){
   if (cur && o.rights !== undefined) rightsWrite_(who.id, {rights: d.id, to: rights, heir: heir});
   gdefPut_(sh, cur ? row() : sh.getLastRow() + 1, d);
   boardsDrop_();
-  if (!cur && o.rights !== undefined) rightsWrite_(who.id, {rights: d.id, to: rights});
+  if (!cur && o.rights !== undefined) {
+    try { rightsWrite_(who.id, {rights: d.id, to: rights}); }
+    catch (e) {
+      // Its rights not written (rightsWrite_ took them back): the new group goes too, so nothing changed and the same
+      // request makes it (its name is free again).
+      try {
+        const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+        for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === d.id) { sh.deleteRow(i + 2); break; }
+        boardsDrop_();
+      } catch (x) { roleLog_('group ' + d.id + ' not taken back after its rights failed: ' + errText_(x)); }
+      throw e;
+    }
+  }
   return {ok: true, group: d};
 }
 // groups-migration: begin

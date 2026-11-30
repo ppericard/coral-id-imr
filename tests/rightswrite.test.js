@@ -945,6 +945,22 @@ test('only rightsWrite_ writes the Roles tab or reaches the Groups tab for a wri
   assert.match(fns.find(f => f.name === 'rightsWrite_').body, /set\(GDEF\.TAB, [^;]*, 7, /, 'rightsWrite_ writes the Rights cell');
 });
 
+test('a new group whose rights rows fail is taken back with them: no group left, and the same request makes it', () => {
+  const s = loadCodeGs();
+  const n = () => (defs(s) || []).filter(d => d.n === 'Trainers, fish');
+  failAudit(s);
+  const r = make(s, 'Trainers, fish', {rights: [R('live', AT_FISH)]});
+  assert.ok(!r.ok, JSON.stringify(r));
+  assert.deepStrictEqual(n(), [], 'no group left');
+  assert.ok(!rows(s, 'Group settings').some(x => x[1] === 'Trainers, fish'));
+  const r2 = make(s, 'Trainers, fish', {rights: [R('live', AT_FISH)]});
+  assert.ok(r2.ok, JSON.stringify(r2));
+  assert.deepStrictEqual(
+    n().map(d => d.rights),
+    [[R('live', AT_FISH)]]
+  );
+});
+
 test('groupSet_ refuses a group that carries rights, whoever calls it', () => {
   const s = loadCodeGs();
   save(s, 'Ana');
