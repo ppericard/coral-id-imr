@@ -638,6 +638,19 @@ test("a player's own delete is never trapped: a standby takes the seat over; wit
     ]
   );
   assert.ok(deployLog(s2).some(l => /admin and manager seat left empty by a player's own delete, with no standby/.test(l)));
+  // And a line of the Alerts tab (Pierre, 2026-11-30 11:28: «on peut laisser passer en mettant plein d'alertes»): one
+  // per delete, naming nobody, served to the admin's To do › Alerts. A standby that took the seat writes none.
+  const vac = /^rights: the admin and manager seat left empty by a player's own delete, with no standby; only the admin token can fill it$/;
+  assert.deepStrictEqual(
+    rows(s2, 'Alerts').map(r => vac.test(String(r[1]))),
+    [true]
+  );
+  assert.ok(!rows(s2, 'Alerts').some(r => /Pat|u:|admin id/.test(String(r[1]))), 'names nobody');
+  assert.ok(
+    s2.post({readAlerts: 1, token: TOK}).rows.some(r => vac.test(r[1])),
+    'served'
+  );
+  assert.ok(!rows(s, 'Alerts').some(r => /seat left empty/.test(String(r[1]))), 'none when a standby took it');
   // The token still gives them back (the way back is never stored in a tab).
   save(s2, 'Ana');
   assert.strictEqual(s2.post({roleGrant: {account: 'Ana', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
@@ -977,4 +990,106 @@ test('groupSet_ refuses a group that carries rights, whoever calls it', () => {
   const g = make(s, 'Trainers, fish', {rights: [R('live', AT_FISH)]}).group.id;
   assert.throws(() => run(s, `groupSet_(sheet_('RAs', HEAD), ['Ana'], '${g}', true)`), /a group that carries rights/);
   assert.ok(!can(s, 'Ana', 'live', AT_FISH));
+});
+
+// A manager whose bundle is split over two groups (players and settings in one, grant in the other): a seat counts by
+// effect (seatsOf_), so a successor takes it over by the same groups.
+const split = s => {
+  const h = make(s, 'Helpers', {rights: [R('players'), R('settings')]}).group.id,
+    gr = make(s, 'Granters', {rights: [R('grant')]}).group.id;
+  return [h, gr];
+};
+
+test('a removed account is never its own successor: the handover is refused, the seat kept', () => {
+  const s = loadCodeGs();
+  ['Pat', 'Ben'].forEach(n => save(s, n));
+  // A full-bundle group with no member, and Pat the only manager through two other groups; Ben the admin.
+  make(s, 'Managers', {rights: MGR});
+  const [h, gr] = split(s);
+  join(s, 'Pat', h);
+  join(s, 'Pat', gr);
+  assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+  const del = o => s.post({userDelete: 'Pat', token: TOK, heir: 'Pat', ...o});
+  const c = del();
+  assert.strictEqual(c.error, 'confirm');
+  assert.strictEqual(del({confirm: c.confirm}).error, 'heir');
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+  assert.ok(can(s, 'Pat', 'players'), 'not deleted');
+});
+
+test("a successor takes a manager's seat held through several groups: a standby, and a named heir", () => {
+  const s = loadCodeGs();
+  ['Pat', 'Ana', 'Ben'].forEach(n => save(s, n));
+  const [h, gr] = split(s);
+  join(s, 'Pat', h);
+  join(s, 'Pat', gr);
+  assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
+  assert.strictEqual(s.post({roleGrant: {account: 'Ana', role: 'standby', scope: IMR}, token: TOK}).result, 'ok');
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+  assert.ok(s.post({selfDelete: 1, dname: 'Pat', dpin: '1234'}).ok);
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1}, 'the standby holds the seat');
+  assert.ok(['players', 'settings', 'grant'].every(r => can(s, 'Ana', r)));
+  assert.deepStrictEqual(
+    full(s)
+      .filter(x => /\(standby\)/.test(x[1]))
+      .map(x => x[1]),
+    [`join ${h} (standby)`, `join ${gr} (standby)`, 'standby manager off (standby)']
+  );
+  assert.ok(!rows(s, 'Alerts').some(r => /seat left empty/.test(String(r[1]))), 'no seat left empty');
+  // A named heir the same way: Ana leaves Granters, Ben takes the seat through both groups.
+  const leave = o => s.post({userGroup: 'Ana', group: gr, on: false, token: TOK, heir: 'Ben', ...o});
+  const r = leave({confirm: leave().confirm});
+  assert.strictEqual(r.n, 1, JSON.stringify(r));
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+  assert.ok(can(s, 'Ben', 'players') && can(s, 'Ben', 'settings') && !can(s, 'Ana', 'grant'));
+});
+
+test("a handover's confirmation is bound to the successor's account: a name taken again asks for a new one", () => {
+  const s = loadCodeGs();
+  ['Pat', 'Ana'].forEach(n => save(s, n));
+  seat(s, ['Pat']);
+  const rv = o => s.post({roleRevoke: {account: 'Pat', role: 'admin', scope: 'platform'}, token: TOK, heir: 'Ana', ...o});
+  const c = rv();
+  assert.strictEqual(c.error, 'confirm');
+  const was = auid(s, 'Ana');
+  // Ana archived, and the name taken by a new account with another code.
+  assert.ok(s.post({userArchive: {from: 'Ana', into: 'Ana-old'}, token: TOK}).ok);
+  save(s, 'Ana', '5678');
+  assert.notStrictEqual(auid(s, 'Ana'), was);
+  const r = rv({confirm: c.confirm});
+  assert.strictEqual(r.error, 'confirm', JSON.stringify(r));
+  assert.strictEqual(r.heir, auid(s, 'Ana'), 'the new account shown');
+  assert.ok(can(s, 'Pat', 'platform', 'platform'), 'nothing handed over');
+});
+
+// The tab's grid bounded as in Sheets: a range past its last row throws; insertRowsAfter and appendRow grow it.
+const bounded = sh => {
+  let max = Math.max(1, sh.getLastRow());
+  const gr = sh.getRange,
+    ap = sh.appendRow;
+  sh.getMaxRows = () => max;
+  sh.insertRowsAfter = (r, n) => (max += n);
+  sh.appendRow = v => (ap(v), (max = Math.max(max, sh.getLastRow())));
+  sh.getRange = (r, c, nr = 1, nc = 1) => {
+    if (r + nr - 1 > max) throw new Error('Range not found');
+    return gr(r, c, nr, nc);
+  };
+};
+
+test("a rights change's Audit rows grow a full Audit tab's grid; they never block the change", () => {
+  const s = loadCodeGs();
+  ['Pat', 'Ana'].forEach(n => save(s, n));
+  const mg = seat(s, ['Pat']);
+  bounded(s.sheets.Audit);
+  const n = rows(s, 'Audit').length;
+  assert.strictEqual(join(s, 'Ana', mg).n, 1);
+  assert.strictEqual(join(s, 'Ana', mg, false).n, 1);
+  assert.ok(!can(s, 'Ana', 'players'));
+  assert.deepStrictEqual(
+    audit(s)
+      .slice(n)
+      .map(x => x[1]),
+    [`join ${mg}`, 'userGroup', `leave ${mg}`, 'userGroup']
+  );
 });

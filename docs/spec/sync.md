@@ -972,7 +972,10 @@ heir: its audit id}`; sent again with `confirm` it gives the seat to the heir an
 (`(handover)` rows; `heir` when the seat would still be empty). A confirmation (`confirmOk_`) is bound to the caller,
 the request, the script's version and the rights state, for 5 minutes: anything changed since answers `confirm` again
 with a new one. A player's own delete (`selfDelete`) is never stopped: a standby takes the seat over (`(standby)`
-rows); with none, the seat is left empty, with a `seat <seat> empty (self)` row (Result `vacant`) and a Deploy log line.
+rows, joining the groups that hold the bundle it lacks); with none, the seat is left empty, with a `seat <seat> empty
+(self)` row (Result `vacant`), a Deploy log line and an Alerts line naming nobody (`rights: the <seat> seat left empty
+by a player's own delete, with no standby; only the admin token can fill it`). A handover's confirmation is also bound
+to the heir's audit id and code hash; the account removed is never its own heir (`heir`).
 Pierre's rights are given once to the
 admin's account (`rolesSeed_`): the admin list, and the Managers and Curators groups. A delete, merge (its from) or
 archive drops the account's rights first, never moves them (`rightsGone_`, rule D7). The Roles tab's other rows

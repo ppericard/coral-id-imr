@@ -45,12 +45,17 @@ Integrator's calls (2026-11-21 and 2026-11-24), easy to correct, kept:
 - Deleting an empty group that carries rights takes its rights away first through the one write, audited, and asks
   `grant`.
 
-Asked of Pierre on 2026-11-27 (the PR's "Choices I made"), built as recommended until he answers:
-- "One write" is a compensating write: the change, then its Audit rows in one write of the tab; when the rows cannot
-  be written the change is taken back and the request answers an error. A true single Sheets batch would need the
-  Sheets advanced service, whose scope is broader than `spreadsheets.currentonly`: a new authorisation for Pierre.
-- A player's own delete with no standby left goes through, the seat left empty, said by an Audit row and a Deploy log
-  line (never trapped wins over never empty; the token gives a seat back).
+Asked of Pierre on 2026-11-27, answered on 2026-11-30 (REE-31):
+- Q-a, "one write" is a compensating write: the change, then its Audit rows in one write of the tab; when the rows
+  cannot be written the change is taken back and the request answers an error. A true single Sheets batch would need
+  the Sheets advanced service, whose scope is broader than `spreadsheets.currentonly`: a new authorisation for Pierre.
+  Pierre, 2026-11-30 11:29 Manila, after the arguments for each: «ok pour (a)». Kept as built.
+- Q-b, a player's own delete with no standby left goes through, the seat left empty (never trapped wins over never
+  empty; the token gives a seat back). Pierre, 2026-11-30 11:28 Manila: «Oui, c'est ça, le jeton d'admin, de toute
+  façon, il peut toujours retrouver le poste. Donc, au pire des cas, la personne qui a les droits d'accès en écriture
+  sur le repo a les droits d'accès. Donc, on peut laisser passer en mettant plein d'alertes.» Applied: an Audit row
+  (`vacant`), a Deploy log line and a line of the Alerts tab, naming nobody, which the integrator reports in its
+  morning and evening summaries.
 
 Integrator's calls of this revision, easy to correct (2026-11-27):
 - A group's list of subjects is a rectangle: each of its rights at each of its subjects (refused otherwise, `scope`),

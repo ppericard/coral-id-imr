@@ -2015,6 +2015,23 @@ function seatsOf_(st){
   });
   return n;
 }
+// The groups a successor joins to take the manager's seat in a state (rightsWrite_'s handover and standby): the part of
+// MGR_ the account k lacks (seatsOf_'s count: the admin list's grant counting), from one group holding it all when
+// there is one (the instance's Managers r:owner first), else from the fewest groups whose rights together hold it, as
+// a seat held through several groups counts. [] when it lacks nothing, null when no groups hold it.
+function mgrGroups_(st, k){
+  const e = effOf_(st, k), a = e.indexOf('admin@platform') >= 0;
+  let need = MGR_.filter(x => e.indexOf(x) < 0 && !(a && x === MGR_[2]));
+  const has = (d, xs) => xs.filter(x => d.rights.indexOf(x) >= 0).length, owner = d => (d.id === 'r:owner' ? 1 : 0);
+  const out = [], D = st.defs.slice().sort((p, q) => owner(q) - owner(p));
+  while (need.length) {
+    const d = D.filter(d => out.indexOf(d.id) < 0).sort((p, q) => has(q, need) - has(p, need))[0];
+    if (!d || !has(d, need)) return null;
+    out.push(d.id);
+    need = need.filter(x => d.rights.indexOf(x) < 0);
+  }
+  return out;
+}
 // One step of a rights change applied to a state (a copy: rightsWrite_ simulates the whole change before it writes).
 function stepApply_(st, x){
   const k = lc_(x.name);
@@ -2055,8 +2072,10 @@ function heirOf_(p, who, what){
   const ra = sheet_('RAs', HEAD), n = String(p.heir || '').trim().slice(0, 40), r = n ? find_(ra, n) : 0, row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null;
   if (!row) return {ok: false, error: 'user'};
   if (archived_(row)) return {ok: false, error: 'archived'};
-  const tok = confirmOk_(p.confirm, who, what + ' heir ' + lc_(row[0]));
-  return tok ? {ok: false, error: 'confirm', confirm: tok, heir: auid_(String(row[0]))} : {name: String(row[0]), h: String(row[6])};
+  // Bound to the successor's account, not its name only: its audit id (one per account lifetime) and its code hash, so a
+  // name archived or deleted and taken again since the preview, or a code changed, asks for a new confirmation.
+  const au = auid_(String(row[0])), tok = confirmOk_(p.confirm, who, what + ' heir ' + lc_(row[0]) + ' ' + au + ' ' + hcell_(row[6]));
+  return tok ? {ok: false, error: 'confirm', confirm: tok, heir: au} : {name: String(row[0]), h: String(row[6])};
 }
 // An answer thrown out of the script lock (rightsWrite_'s stops): doPost answers it as it is (fail_).
 const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; return e; };
@@ -2078,8 +2097,9 @@ const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; retur
 //   error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}. op.heir {name, h} (heirOf_) hands the seat over in the
 //   same write: the heir is put on the admin list, or in a group holding MGR_, first ('(handover)'), then the change is
 //   made; error 'heir' when that would still leave the seat empty. A player's own delete (op.own) is never stopped: a
-//   standby of that seat (the Roles tab, role 'standby') takes it over ('(standby)'); with none left, the seat stays
-//   empty, a row 'seat <seat> empty (self)' (Result 'vacant') and a Deploy log line say so.
+//   standby of that seat (the Roles tab, role 'standby') takes it over ('(standby)', joining the groups that hold the
+//   bundle it lacks: mgrGroups_); with none left, the seat stays empty, a row 'seat <seat> empty (self)' (Result
+//   'vacant'), a Deploy log line and an Alerts line say so. The account removed is never its own heir.
 // op, one of:
 // - {admin: true | false, name, h, self, why}: the account on (bound to the code hash h) or off the admin list
 //   ('grant admin', 'revoke admin', at the platform);
@@ -2147,11 +2167,13 @@ function rightsWrite_(by, op){
     const pre = [], tag = op.heir ? 'handover' : 'standby', after = sim();
     L.forEach(seat => {
       const to = op.heir ? op.heir : st0.standby.filter(s => s.seat === seat && s.k !== gone && st0.live[s.k] && st0.live[s.k].h === s.h).map(s => ({name: st0.live[s.k].name, h: s.h}))[0];
-      if (!to) return;
+      // The account removed is never its own successor: its cleanup would take the seat away again (error 'heir').
+      if (!to || lc_(to.name) === gone) return;
       if (seat === 'admin') pre.push({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (' + tag + ')'});
       else {
-        const d = after.defs.filter(d => MGR_.every(x => d.rights.indexOf(x) >= 0)).sort((a, b) => (b.id === 'r:owner') - (a.id === 'r:owner'))[0];
-        if (d) pre.push({t: 'mem', on: true, g: d.id, name: to.name, h: to.h, act: 'join ' + d.id + ' (' + tag + ')'});
+        const G = mgrGroups_(after, lc_(to.name));
+        if (!G) return;  // no groups hold the bundle the successor lacks: a standby stays one, the seat as the guard finds it
+        G.forEach(g => pre.push({t: 'mem', on: true, g: g, name: to.name, h: to.h, act: 'join ' + g + ' (' + tag + ')'}));
       }
       if (!op.heir) pre.push({t: 'sb', seat: seat, scope: seat === 'admin' ? 'platform' : INST_SCOPE_, on: false, name: to.name, act: 'standby ' + seat + ' off (' + tag + ')'});
     });
@@ -2246,17 +2268,27 @@ function rightsWrite_(by, op){
   let stage = 'change';
   try {
     steps.forEach(x => { const out = exec(x); if (x === main[0]) result = out; });
-    if (L.length) {  // a player's own delete with no standby left: the seat stays empty, said
-      L.forEach(x => row('seat ' + x + ' empty (self)', x === 'admin' ? 'platform' : INST_SCOPE_, 'vacant', tgt, counts(1, [x]), counts(0, [x])));
-      roleLog_('the ' + L.join(' and ') + ' seat left empty by a player\'s own delete, with no standby: only the admin token can fill it');
-    }
+    // A player's own delete with no standby left: the seat stays empty, said by its rows.
+    L.forEach(x => row('seat ' + x + ' empty (self)', x === 'admin' ? 'platform' : INST_SCOPE_, 'vacant', tgt, counts(1, [x]), counts(0, [x])));
     stage = 'rows';
-    if (rows.length) { const sh = auditTab_(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, AUDIT.HEAD.length).setValues(rows); }
+    if (rows.length) {
+      const sh = auditTab_(), at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
+      if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
+      sh.getRange(at, 1, rows.length, AUDIT.HEAD.length).setValues(rows);
+    }
   } catch (e) {
     const what = stage === 'rows' ? 'its Audit rows were not written' : 'it could not be written';
     roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + main[0].act + '): ' + errText_(e));
     undo.reverse().forEach(f => { try { f(); } catch (x) { roleLog_('rights change not taken back (' + main[0].act + '): ' + errText_(x)); } });
     throw new Error(main[0].act + ': ' + what + '; nothing changed');
+  }
+  // Once the change and its rows are written: a seat left empty is also a Deploy log line and a line of the Alerts tab
+  // (Pierre, 2026-11-30 11:28: «on peut laisser passer en mettant plein d'alertes»), one per delete, naming nobody
+  // (readAlerts_ serves it as it is; the Audit rows name the account by its audit id). Neither fails the request.
+  if (L.length) {
+    const line = 'the ' + L.join(' and ') + ' seat left empty by a player\'s own delete, with no standby';
+    roleLog_(line + ': only the admin token can fill it');
+    try { sheet_('Alerts', ['Time', 'Event']).appendRow([new Date(), 'rights: ' + line + '; only the admin token can fill it']); } catch (e) {}
   }
   return removedFrom || result;
 }
@@ -2844,7 +2876,8 @@ function readEvents_(token, pages){
 // ms, event]]}, newest first, the last 3000, as readEvents. The instance's players right, as readEvents (gate_: the
 // admin token passes, a refusal audited). The tab's writers:
 // over_ ("limit reached: <key> (<limit> per 6 h)"), photoCheck_'s line and the left-out device's line (both by admin id),
-// and selfVersionsSave_'s ("sheet script versions: …", naming nobody).
+// selfVersionsSave_'s ("sheet script versions: …", naming nobody) and rightsWrite_'s ("rights: the … seat left empty by
+// a player's own delete, …", naming nobody).
 // One over_ key names a player, the per-name answer cap ("n:<name>"): served as the name's admin id (aid_, the id admin
 // Players shows beside the name), so the page shows no name.
 // Rule D7: a line that names an account or a device (alertId_) is
