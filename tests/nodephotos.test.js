@@ -33,6 +33,41 @@ test('npExcluded: a photo gone from data.json takes its unit from its file name,
   assert.ok(!c.lecture);
 });
 
+// REE-363: a photo the Publish archived in data/excluded.json ({f: {g, p}}) keeps its record, so its tile keeps its source
+// and rights tags; its genus is the record's.
+test('npExcluded: a gone photo with a record in data/excluded.json keeps that record and its genus', () => {
+  const rec = {f: 'acropora-cand-269471136', a: '(c) X, some rights reserved (CC BY-NC)', lic: 'cc-by-nc', own: false, loc: 'dauin'},
+    lect = {f: 'imrl-p99_i1', imr: 1, a: 'IMR'},
+    [a, b, c] = npExcluded(
+      {'acropora-cand-269471136': 'excluded', 'imrl-p99_i1': 'excluded', 'porites-77777': 'excluded'},
+      {},
+      ['Acropora', 'Stylophora', 'Porites'],
+      {},
+      {'acropora-cand-269471136': {in: 'cand', g: 'Acropora', p: rec}, 'imrl-p99_i1': {in: 'course', g: 'Stylophora', p: lect}}
+    );
+  assert.ok(a.gone && a.p === null);
+  assert.deepStrictEqual(a.rec, {...rec, genus: 'Acropora'});
+  assert.strictEqual(a.unit, 'Acropora');
+  assert.strictEqual(a.inat, '269471136');
+  assert.strictEqual(b.unit, 'Stylophora'); // a lecture photo whose page left the course: its record's genus
+  assert.ok(!b.lecture && b.rec.imr);
+  assert.strictEqual(c.rec, undefined); // no record: as before
+  assert.strictEqual(c.unit, 'Porites');
+});
+
+test('npExcluded: on the real data, every excluded photo data/excluded.json holds keeps its record', () => {
+  const cur = read('curation.json'),
+    d = read('data.json'),
+    G = read('data/excluded.json').photos,
+    names = Object.keys({...d.gen, ...((d.x || {}).gen || {})}),
+    L = npExcluded(cur.exclude, {}, names, d.course, G);
+  const missing = L.filter(x => G[x.f] && G[x.f].p && !x.rec);
+  assert.deepStrictEqual(
+    missing.map(x => x.f),
+    []
+  );
+});
+
 test('npExcluded: an IMR lecture photo takes its genus and slide from another photo of the same lecture page', () => {
   const course = {Stylophora: [{f: 'imrl-p10_g42', slide: 7}], Porites: [{f: 'imrl-p11_i1', slide: 9}]};
   const [a, b] = npExcluded({'imrl-p10_i7': 'excluded', 'imrl-p55_i2': 'excluded'}, {}, ['Stylophora'], course);
