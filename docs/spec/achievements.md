@@ -108,12 +108,16 @@ drawn at once, then refreshed.
 When a report is **handled**, the player who sent it is thanked at their next visit.
 
 - **Handled** is Pierre's Done in the admin (To do › Reports ✓ Done, `curation.json` `seen` `'rep:<id>'` once
-  published) **or** a PR's: **`reports-handled.json`** at the repository root, `{"<report id>": {"pr": 577, "at":
-  "2026-11-05"}}`, edited in PRs by the integrator when a PR fixed what a report said (agents never write
-  `curation.json`). `core.js` `handledSeen` makes one map of both, read by the app (`progress.js` `handledLoad`: fetched
-  only by a device whose record holds report ids, again at most every 30 minutes) and the admin (a report in the file
-  leaves the to-do list and the Inbox count and is listed folded under it, "Handled in a PR", each line "handled in #N"
-  linking to the PR: `admin.js` `handledLoad`, `repsPR`).
+  published) **or** an agent's: **`reports-handled.json`** at the repository root, `{"<report id>": {"pr": 577, "at":
+  "2026-11-05"}}`, edited in PRs when a report is carried into a PR that fixed it, a Linear issue (`"issue": "REE-N"`) or
+  a repository file that answers it (`"ref": "docs/…"`); `at` is the day, and `pr` is optional (agents never write
+  `curation.json`; Stand-by and Dismiss stay Pierre's, in the admin). `core.js` `handledSeen` makes one map of both,
+  read by the app (`progress.js` `handledLoad`: fetched only by a device whose record holds report ids, again at most
+  every 30 minutes) and the admin (`admin.js` `handledLoad`, `repHandled`, which reads the same map): an entry counts by
+  its id alone, and a report in the file is shown nowhere on the Reports page and left out of the Inbox count. Pierre,
+  2026-11-29 07:09, on the folded "Handled in a PR" list the page had: «est-ce qu'il apporte vraiment quelque chose?
+  Je suis pas convaincu […] c'est encore un truc que je n'ouvrirai jamais de ma vie»: the fold is removed; the file,
+  the PR and Linear keep the trace.
 - **The thanks** is a card that stays until closed (`cardShow` kind `feedback` with 🙌, `cls: 'helped'`: kicker "Thank
   you", *Your feedback helped*, "A report you sent was looked at and handled." or "N reports you sent were…"; one OK,
   deaf for 600 ms, Enter not pressing it, `cardCalm`), shown at a calm moment (`progress.js` `achHelped`,

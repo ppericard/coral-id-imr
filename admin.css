@@ -3227,18 +3227,6 @@ td.cov-c .cov-off {
 .adm-rep .adm-flagged {
   margin-top: 6px;
 }
-/* Reports handled in a PR (reports-handled.json): folded under the to-do list, one line each. */
-.adm-repspr {
-  margin: 4px 0 12px;
-}
-.adm-repspr summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-.adm-repline {
-  margin: 4px 0;
-  font-size: var(--fs-s);
-}
 /* A report's action bar (Q309): its status (Done, Stand-by, Dismiss, Reopen once handled), then the tools it can use
    (Journey, the unit's page, Open page, Attach a photo); one line on a desktop, wrapped on a phone. */
 .adm-repbar {

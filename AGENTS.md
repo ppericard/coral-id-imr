@@ -31,11 +31,15 @@ only summarises them for the next session and may be incomplete.
 ## Working mode: the integrator and the merge contract (Pierre, 2026-11-05)
 
 **One integrator.** The main agent of the integration session keeps the current understanding, discusses tradeoffs
-with Pierre, synthesizes research, delegates, checks and merges. It orders and launches decided work without waiting
-unless a real dependency prevents it. Each subagent builds, tests and runs the review loop in its own worktree,
+with Pierre, synthesizes research, delegates, checks and merges. In mode auto it orders and launches decided work without
+waiting unless a real dependency prevents it. Each subagent builds, tests and runs the review loop in its own worktree,
 branch and PR. Subagents never merge. Use [the shipping rules](docs/rules/ship.md) and the applicable
 [integration procedures](docs/INTEGRATOR.md#integrator-startup).
 
+- **Two work modes, set by Pierre** (2026-11-27): **auto** and **pilote**. In auto, the integrator launches all
+  decided work as slots allow, with its check-ins and sweeps. In pilote, it launches only the tasks Pierre picks from
+  its numbered proposal, in his order, with no check-in or sweep. Both send a morning and an evening summary (16:30), each with the three most blocking questions. Pierre switches with "mode auto" or "mode pilote".
+  STATUS states the mode; without one, pilote. See [Work modes](docs/INTEGRATOR.md#work-modes-auto-and-pilote).
 - **The integrator merges only** when the checks on the current head are green without rerunning a failed job to
   get green, every Codex finding and security alert is fixed or answered, and every review thread is resolved.
   Each choice must be the integrator's call or already decided with Pierre. Cite a standing rule, an issue or
@@ -102,4 +106,6 @@ reasons and tests (rule S1).
 Check version stamps (W15), admin-only curation (A1), declared subject differences (S1), anonymous names (D2),
 sheet version gates and changes files (D3–D4), progress rules versions (D5), and isolation from the real sheet (D1)
 against the linked topic rules when reviewing affected files. A learning change without a simulation is not a
-finding: check that it names its question (L11) and reads the real log where it can judge (L12).
+finding: check that it names its question (L11) and reads the real log where it can judge (L12). Compare every rule
+or decision credited to Pierre with his quoted words: flag a question recorded as a decision, or a scope wider than
+his words (REE-353).

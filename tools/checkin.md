@@ -1,6 +1,11 @@
 # Check-in
 
-What every `send_later` check-in of the integrator does, in order (REE-244). The check-in's prompt is the one line
+Mode auto only ([INTEGRATOR "Work modes"](../docs/INTEGRATOR.md#work-modes-auto-and-pilote)): in mode pilote there
+is no check-in and no sweep, and the integrator launches only what Pierre picks.
+
+What every `send_later` wake of the integrator does, in order, every 90 minutes day and night: the check-in and the
+sweep in the same turn (REE-244; Pierre, 2026-11-29 06:05: «Un seul réveil toutes les 90 minutes […] pour faire
+tout en même temps»). The wake's prompt is the one line
 "Check-in: run `python3 tools/brief.py --checkin` and follow it", never a list of items: the source of work is
 Linear, so a list written into a prompt runs out while decided work remains. `--checkin` prints this text under the
 live signals.
@@ -12,14 +17,15 @@ live signals.
    runs them one at a time through `nightq.sh`. Restart whatever stopped.
 3. **Work comes from Linear, never from this prompt.** Every open issue is to be done unless it carries one of the
    five reasons of [INTEGRATOR "Linear"](../docs/INTEGRATOR.md#linear). List every open issue, whatever its column,
-   and give an agent to each one that has no valid reason and is not already in progress, High first, as far as the
-   machine slots allow (rule W24). Sensitive files go one PR at a time (rule W27); a held lane is no reason to idle:
+   and give an agent to each one that has no valid reason and is not already in progress, High first, toward about 4
+   agents at work ([INTEGRATOR "Work modes"](../docs/INTEGRATOR.md#work-modes-auto-and-pilote): waiting work holds no
+   place, independent studies run outside the target, fewer than 4 at work with work ready means launch now) and as
+   far as the machine slots allow (rule W24). Sensitive files go one PR at a time (rule W27); a held lane is no reason to idle:
    launch the other lanes in parallel. When a PR on a sensitive file merges, look at once for the issues that waited
    on that lane. A list of your own that is exhausted is not an empty queue. The brief's other signals are work too:
    branches with work and no PR (rule W6), docs past their size mark, outdated stack items. A judging or re-judging
    pass over more than 100 photos waits for Pierre's explicit OK ([rule P7](../docs/rules/photos.md#p7)).
-4. **Sweep, about every 90 minutes,** from its own `send_later` ("Sweep: follow step 4 of tools/checkin.md"), day
-   and night. One Sonnet agent re-checks every open issue that carries a reason, against what merged, what closed and
+4. **Sweep, at each wake,** in the same turn as steps 1-3. One Sonnet agent re-checks every open issue that carries a reason, against what merged, what closed and
    what Pierre answered since the last sweep. A label is a claim, not a reason: the sweep checks that the condition
    behind it still holds today: a blocked-by relation to an open issue or PR, a Scheduled date not passed, or a Waits
    on label whose stated condition is still unmet (Data: the gate measured again today; Pierre (action) and External:
@@ -29,8 +35,11 @@ live signals.
    issues.
 5. **Upkeep.** Linear states for what moved. STATUS is refreshed with each sweep, right after its result, so both
    keep the same rhythm of about 90 minutes ([Habits](../docs/INTEGRATOR.md#habits)).
-6. **Recovery incidents.** If recovery exposed a new failure, record the evidence on its current open owning issue.
+6. **Questions outside Linear.** A question for Pierre found anywhere else (the repo, a PR, STATUS, a note, a
+   scratchpad) goes into Linear's Decisions for Pierre, with its context; sorting comes later (REE-297 C4; Pierre,
+   2026-11-29 06:10: «le minimum c'est que les choses soient écrites dans le linéaire»).
+7. **Recovery incidents.** If recovery exposed a new failure, record the evidence on its current open owning issue.
    A routine compaction needs no entry.
-7. **Rule 0.** Read the time line above. In quiet hours ask Pierre nothing; questions wait in Linear's Decisions for Pierre
+8. **Rule 0.** Read the time line above. In quiet hours ask Pierre nothing; questions wait in Linear's Decisions for Pierre
    view. Work goes on.
-8. **Re-arm.** End the turn with the next `send_later` carrying the same one line.
+9. **Re-arm.** End the turn with the next `send_later`, 90 minutes on, carrying the same one line.

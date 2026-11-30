@@ -279,6 +279,7 @@ let SHOWN_COVER = null,
   FU0,
   PICKS = {},
   PHOTOS = {},
+  GONE = {}, // data/excluded.json photos: the records the Publish archived for the photos Pierre excluded (admin-nodephotos.js npExcluded)
   PRES = {}, // data/presence.json sp: each photo species confirmed in the Philippines or not (tools/coral_presence.py)
   NAMES = {}, // data/names.json, the first subject's section: former names and iNaturalist spellings (tools/taxonomy.py; presence.js nameFlag)
   NAMEJ = {}, // data/names.json by subject id: every subject's section (nameTag)
@@ -4733,7 +4734,7 @@ const HELP = {
     <p>Click, drag a photo to another row, or select it (click it or Tab to it) and press B E T U M S F, X for not visible, P for polyps. "To classify" rows group the photos without a guess by their old Coral Finder book letter.</p>
     <p><b>Your forms</b> (the line at the top) measures the automatic detection against your own choices, over the photos the Show, View and genus filters leave: how many forms you set, how often your form is the dashed guess (among the photos that have both; ✿ apart), and how many unsure guesses (red ?) are still waiting. A click on the dashed form counts as agreeing, a click on another form as disagreeing; ✓ Validate N agrees for every photo it sets, so check photo by photo to measure the detection. It updates as you click; nothing extra is saved. Open it for the table guess → your form (diagonal = agreed); hover it for the same as a list. <b>Guesses first</b> puts, in each row, the photos still on a guess first (unsure ones first), then the ones you set.</p>`,
   quality: `<p>Quality 3 good, 2 fair, 1 poor. Dashed tags are an automatic guess (sharpness, contrast, colour cast, size). Click, drag to another level, or select a photo (click it or Tab to it) and press 1, 2 or 3.</p>`,
-  triage: `<p>Only what needs your eye. First, what players reported: after an answer in a game (wrong answer with the genus they suggest, several corals, bad photo, other), from an enlarged photo, from the bottom of a genus sheet, or with "Send feedback" (at the bottom of the ? help of any page, or on About; wrong information, bug, suggestion), with the page it came from and who sent it: a name with ? did not sign in to the sync, so anyone could have typed it. The list follows Corals | Fish: each side shows its own reports and those about no subject (sent from Home, About, the leaderboard). Feedback sent from a game carries the question's photos. Each report has one bar: its status, then the tools it can use. <b>Done</b> clears it, and once you Publish, the player who sent it is thanked at their next visit (a "Your feedback helped" card: only that it was handled, nothing you wrote; several handled reports in one card, at most one a week; never for a deleted account; sheet v57 for reports sent signed in on another device). <b>Stand-by</b> sets it aside below the open ones; <b>Dismiss</b> clears it without thanks; Done and Dismissed fold at the bottom with their counts, where <b>Reopen</b> takes one back. <b>Journey</b> opens the reporter's journey (a player on the list), <b>Open genus</b> or <b>Open family</b> the page of what it is about, <b>Open page</b> the app page it was sent from; a report with no photo can <b>Attach a photo</b> of its genus or family (pick one first when it names none), with its tools, for this visit only (not saved). Each photo has every tool of its page: a coral photo those of its genus page, a fish photo those of its family page (Feature, ★ Cover, Remove, Not this, Crop, Tags with its ease and tag rows) and Open in Tree; on a fish photo in play, Count <i>Other species, confusable</i> or <i>Unclear</i> also takes it out of play (rule P3), one Undo step. A reason names the organism in its subject's words (Several fish species). A report fixed by a PR is marked handled in reports-handled.json by the integrator: it leaves the list and shows folded under it, "Handled in a PR", with the PR's link; its player is thanked the same way. Reports come from the Reports tab of the sync sheet (script v8); every admin can read them: the sheet checks this page's GitHub token. ↻ reloads.</p><p>Then, on the site, the ⚑ on any photo (shown only in this browser) sends it here with where you saw it, on the side of its subject (Corals | Fish). Hide, Poor or Done clear one flag at a time; a fish photo has every tool of its family page (Remove takes it out for good, Undo in its toast, the Tree's Removed list puts it back; Not this, Feature, ★ Cover, Crop, Tags), those that take it out of play clearing the flag (Undo brings it back), and Done. A coral photo's Remove and Not this clear its flag the same way, and a flag on a photo that no longer exists is not listed (nor counted) and goes at your next click: Done is for a photo that stays and needs nothing more.</p><p>The last four parts are the corals' only (no fish counterpart: the fish candidates carry the pass's judgment in Candidates). Then the photos out of the presence rule: taken abroad, of a species not confirmed in the Philippines (Research Grade there by 3+ observers, or 1+ and the Corals of the World checklist, or 2+ observers within 40 km of Dauin; data/presence.json). They carry an "out of rule" tag on every page; nothing is removed for you. <b>Remove</b> takes one out for good, as Remove on any photo does (Pierre: a photo out of the rule must not be there): removed from every genus, game and candidate list, imports skip it (Undo works; the Tree's Removed list puts it back). <b>Keep</b> accepts it as an exception: it stays on the site and moves down to <b>Kept</b> (folded, with its count) at the bottom of the section, out of the count and of Remove all; there Remove still takes it out, and Keep again (pressed) un-keeps it, back to the list. On other pages its tag reads "out of rule · kept". <b>Remove all</b> asks first, then removes each one still to handle (one Undo step each; the kept ones stay). All three go into your draft; Publish sends them.</p><p>Then the <b>share-alike</b> photos on the site (CC BY-SA, CC BY-NC-SA, from their recorded licence, else their credit line). Since 5 Nov 2026 the candidate search no longer takes share-alike photos for corals, as for fish (a share-alike licence would bind any later reuse to the same licence), and the share-alike candidates waiting left the queue; the ones already on the site are yours to decide, never removed for you. They carry a "share-alike" tag on every page. <b>Remove</b>, <b>Keep</b> (down to Kept; its tag then reads "share-alike · kept") and <b>Remove all</b> work exactly as for the photos out of the presence rule.</p><p>Then Featured photos rated Poor.</p><p>Last, the suggestions of the photo judging agent (data/suggest.json): wrong genus, view, several corals, near-duplicates, candidates to add. Accept does the usual action (Undo works), Dismiss hides the suggestion for good. Its growth forms and quality ratings show as dashed guesses on each photo, its Featured picks fill the views you haven't picked.</p>`,
+  triage: `<p>Only what needs your eye. First, what players reported: after an answer in a game (wrong answer with the genus they suggest, several corals, bad photo, other), from an enlarged photo, from the bottom of a genus sheet, or with "Send feedback" (at the bottom of the ? help of any page, or on About; wrong information, bug, suggestion), with the page it came from and who sent it: a name with ? did not sign in to the sync, so anyone could have typed it. The list follows Corals | Fish: each side shows its own reports and those about no subject (sent from Home, About, the leaderboard). Feedback sent from a game carries the question's photos. Each report has one bar: its status, then the tools it can use. <b>Done</b> clears it, and once you Publish, the player who sent it is thanked at their next visit (a "Your feedback helped" card: only that it was handled, nothing you wrote; several handled reports in one card, at most one a week; never for a deleted account; sheet v57 for reports sent signed in on another device). <b>Stand-by</b> sets it aside below the open ones; <b>Dismiss</b> clears it without thanks; Done and Dismissed fold at the bottom with their counts, where <b>Reopen</b> takes one back. <b>Journey</b> opens the reporter's journey (a player on the list), <b>Open genus</b> or <b>Open family</b> the page of what it is about, <b>Open page</b> the app page it was sent from; a report with no photo can <b>Attach a photo</b> of its genus or family (pick one first when it names none), with its tools, for this visit only (not saved). Each photo has every tool of its page: a coral photo those of its genus page, a fish photo those of its family page (Feature, ★ Cover, Remove, Not this, Crop, Tags with its ease and tag rows) and Open in Tree; on a fish photo in play, Count <i>Other species, confusable</i> or <i>Unclear</i> also takes it out of play (rule P3), one Undo step. A reason names the organism in its subject's words (Several fish species). A report carried into a PR, a Linear issue or a repository file is marked handled in reports-handled.json by the agents: it leaves the list and shows nowhere else on this page; its player is thanked the same way. Reports come from the Reports tab of the sync sheet (script v8); every admin can read them: the sheet checks this page's GitHub token. ↻ reloads.</p><p>Then, on the site, the ⚑ on any photo (shown only in this browser) sends it here with where you saw it, on the side of its subject (Corals | Fish). Hide, Poor or Done clear one flag at a time; a fish photo has every tool of its family page (Remove takes it out for good, Undo in its toast, the Tree's Removed list puts it back; Not this, Feature, ★ Cover, Crop, Tags), those that take it out of play clearing the flag (Undo brings it back), and Done. A coral photo's Remove and Not this clear its flag the same way, and a flag on a photo that no longer exists is not listed (nor counted) and goes at your next click: Done is for a photo that stays and needs nothing more.</p><p>The last four parts are the corals' only (no fish counterpart: the fish candidates carry the pass's judgment in Candidates). Then the photos out of the presence rule: taken abroad, of a species not confirmed in the Philippines (Research Grade there by 3+ observers, or 1+ and the Corals of the World checklist, or 2+ observers within 40 km of Dauin; data/presence.json). They carry an "out of rule" tag on every page; nothing is removed for you. <b>Remove</b> takes one out for good, as Remove on any photo does (Pierre: a photo out of the rule must not be there): removed from every genus, game and candidate list, imports skip it (Undo works; the Tree's Removed list puts it back). <b>Keep</b> accepts it as an exception: it stays on the site and moves down to <b>Kept</b> (folded, with its count) at the bottom of the section, out of the count and of Remove all; there Remove still takes it out, and Keep again (pressed) un-keeps it, back to the list. On other pages its tag reads "out of rule · kept". <b>Remove all</b> asks first, then removes each one still to handle (one Undo step each; the kept ones stay). All three go into your draft; Publish sends them.</p><p>Then the <b>share-alike</b> photos on the site (CC BY-SA, CC BY-NC-SA, from their recorded licence, else their credit line). Since 5 Nov 2026 the candidate search no longer takes share-alike photos for corals, as for fish (a share-alike licence would bind any later reuse to the same licence), and the share-alike candidates waiting left the queue; the ones already on the site are yours to decide, never removed for you. They carry a "share-alike" tag on every page. <b>Remove</b>, <b>Keep</b> (down to Kept; its tag then reads "share-alike · kept") and <b>Remove all</b> work exactly as for the photos out of the presence rule.</p><p>Then Featured photos rated Poor.</p><p>Last, the suggestions of the photo judging agent (data/suggest.json): wrong genus, view, several corals, near-duplicates, candidates to add. Accept does the usual action (Undo works), Dismiss hides the suggestion for good. Its growth forms and quality ratings show as dashed guesses on each photo, its Featured picks fill the views you haven't picked.</p>`,
   fishcov: `<p><b>Rights</b> (the first line): the photos in play commercial-ready (yours, CC0 or CC BY) out of all, and each rights class; the link opens Coverage › Rights.</p><p>Fish coverage, per family, genus or species (the switch): <b>At target</b> = species with their observations in play at the target (8, 12 for the PDF's most sighted) out of the species; for a species, its observations in play / its target. <b>Photos</b> in play, <b>Easy</b> (ease 4-5; a family needs ${TREEEASY}), <b>Ref.</b> reference-level photos (ease 4-5 with the reference look, read from the photo whoever took it),<b>Phases</b> shown (an ${ORG.short} phase not shown yet ends with ?), <b>+</b> candidates waiting in Candidates (a photo already in play, your add or one that entered by itself, is not one), <b>Missing</b>: what stands before ✓ Validated. <b>All / ${ORG.short}</b>: every family or the ${ORG.course}'s only (as on Tree). <b>Thinnest</b> first, or the book's order. <b>To do</b>: what to act on; a click shows those rows, thinnest first. <b>Where to look</b>: the species most worth a candidate search, under target with too few candidates waiting to fill the gap (the ${ORG.course}'s first, then the PDF's most sighted, then the largest gap); All shows every one. A name opens its family's page.</p>`,
   fishrev: `<p>Fish photo review, one family's photos in play at a time (the select; the origin chips as everywhere). <b>Ease</b>: each photo in the row of its ease now, 5 very easy to 1 very hard; a click sets yours. <b>Phase &amp; framing</b>: each photo in the row of its phase (juvenile, intermediate, male, female, none); <b>Juvenile</b>, the phase (No phase, Subadult, Intermediate, Terminal, Female, Male) and the view (Profile, Oblique, Head-on, Tail, Above) are yours in one click. A dashed value is the judging pass's with none in your draft yet (a photo put in play takes the pass's values as its own); <b>Guesses first</b> puts those first in each row. The line at the top: the values in your draft against the pass's over every photo in play, how often they are the same (for ease, also within one point): what differs is your correction. The phase row shows only where phases differ: a family with ${ORG.short} phase lines, or the photos of a species a cited source flags for sexes or colour phases. Every click is one Undo step; Publish sends them (curation.json fish ease, phase, tags), as the fish Candidates' rows do.</p>`,
   lightprop: `<p>The light re-judge's proposals (rubric 6, Q308: a fish lit by a flash or a lamp on a dark background is good light, not a night shot): the photos you added whose tags and ease still hold the earlier judgement (<code>judging/fish-light-q308.json</code>). Each shows what would change, in words: struck through yours, in bold the re-judged value (light <b>g</b> good, <b>d</b> dim: the fish itself poorly lit, <b>n</b> night livery: a night colour pattern; the full codes in the tooltip). <b>One judgement per photo</b>, last: a photo judged twice (as a reference photo and as a candidate) whose two judgements disagreed was judged again once (<code>judging/fish-one-judgement.json</code>); where you added it with the earlier tags and ease, the new ones are proposed the same way. <b>Accept</b> writes the re-judged tags and ease into your draft (when they make one of your ★ covers a juvenile, it first asks whether to keep it as the cover anyway: yes keeps it, confirmed; no takes the tags and the cover is ignored until you confirm it on its Tree page); <b>Keep mine</b> keeps yours and the proposal goes; <b>Accept all</b> takes every one shown (one step). Undo steps back; Publish sends them. A proposal also goes when you change that photo's tags or ease elsewhere. The view leaves the switch once none is left.</p>`,
@@ -5540,7 +5541,7 @@ function loadReports(force) {
   }
   if (force) sheetDrop('reports');
   return sheetRead('reports', fresh =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readReports: 1, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readReports: 1, token: TOKEN})})
       .then(r => r.json())
       .then(j => {
         if (!fresh()) return REPS;
@@ -5554,8 +5555,10 @@ function loadReports(force) {
       .catch(() => (fresh() ? (REPS = {err: 'Offline'}) : REPS))
   );
 }
-// Reports handled in a PR (reports-handled.json {"<id>": {pr, at}}, edited in PRs by the integrator):
-// out of the to-do list like a Done, shown folded under it as "handled in #N" with the PR's link. Read once a load.
+// Reports handled in a PR (reports-handled.json {"<id>": {pr | issue | ref, at}}, edited in PRs): gone from the Reports
+// page altogether, in no fold (Pierre, 2026-11-29 07:09), and from the Inbox count. Their trace is the file, the PR and
+// Linear. Read once a load. An entry counts by its id alone, the same rule as core.js handledSeen (the app's thanks), so
+// one with no PR number (an issue or a repository file as its evidence) is handled too.
 let HANDLEDF = null;
 const handledLoad = () =>
   HANDLEDF
@@ -5564,14 +5567,13 @@ const handledLoad = () =>
         .then(r => (r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then(j => (HANDLEDF = j && typeof j === 'object' && !Array.isArray(j) ? j : {}));
-const repPR = id => (HANDLEDF && HANDLEDF[id] && Number(HANDLEDF[id].pr)) || 0;
+const repHandled = id => !!handledSeen(null, HANDLEDF)['rep:' + id];
 // The reports on subject S's side (rule A4: the list follows the Corals | Fish switch; a report about no subject is
-// on every side), by what each is about (reports.js repCtx; a photo's subject from the photo registries). Open: no status
-// and not handled in a PR; handled in a PR: listed apart, unless Done.
+// on every side), by what each is about (reports.js repCtx; a photo's subject from the photo registries), the ones in
+// reports-handled.json left out. Open: no status (Pierre's Done, Stand-by and Dismiss are unchanged).
 const repPhotoSubj = f => (PHOTOS[f] ? ADM0.id : FISHA && FISHS && FISHA.ph[f] ? FISHS.id : (unitPhOf(f) || {S: {id: ''}}).S.id);
-const repsOf = (S = ASUBJ) => (REPS && REPS.rows ? REPS.rows.filter(r => repOn(repCtx(r, repPhotoSubj), S)) : []);
-const repsOpen = (S = ASUBJ) => repsOf(S).filter(r => repStatus(DRAFT, r[0]) === 'open' && !repPR(r[0]));
-const repsPR = (S = ASUBJ) => repsOf(S).filter(r => repStatus(DRAFT, r[0]) !== 'done' && repPR(r[0]));
+const repsOf = (S = ASUBJ) => (REPS && REPS.rows ? REPS.rows.filter(r => !repHandled(r[0]) && repOn(repCtx(r, repPhotoSubj), S)) : []);
+const repsOpen = (S = ASUBJ) => repsOf(S).filter(r => repStatus(DRAFT, r[0]) === 'open');
 // Errors & feedback (most players never report a problem): what the players' devices report by themselves (app.js ev):
 // app errors, photos that did not load, saves that failed, and the one-tap question's answers.
 // Rows [id, time ms, device, kind, message, where, page, detail, app version, browser], newest first. Admin token only.
@@ -5582,7 +5584,7 @@ function loadEvents(force) {
   if (!TOKEN) return Promise.resolve((EVS = {err: 'Needs the GitHub token'}));
   if (force) sheetDrop('events');
   return sheetRead('events', fresh =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readEvents: 1, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readEvents: 1, token: TOKEN})})
       .then(r => r.json())
       .then(j => {
         if (!fresh()) return EVS;
@@ -5615,7 +5617,7 @@ function loadAlerts(force) {
   if (!TOKEN) return Promise.resolve((ALS = {err: 'Needs the GitHub token'}));
   if (force) sheetDrop('alerts');
   return sheetRead('alerts', fresh =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readAlerts: 1, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readAlerts: 1, token: TOKEN})})
       .then(r => r.json())
       .then(j => {
         if (!fresh()) return ALS;
@@ -5658,7 +5660,7 @@ function loadPages(force) {
   }
   if (force) sheetDrop('pages');
   return sheetRead('pages', fresh =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readEvents: 1, pages: 1, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readEvents: 1, pages: 1, token: TOKEN})})
       .then(r => r.json())
       .then(j => {
         if (!fresh()) return PGS;
@@ -6219,7 +6221,7 @@ function loadInfra() {
   if (!TOKEN) return Promise.resolve((INF = {err: 'Needs the GitHub token'}));
   return sheetRead('infra', fresh =>
     Promise.all([
-      fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readInfra: 1, token: TOKEN})})
+      sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readInfra: 1, token: TOKEN})})
         .then(r => r.json())
         .catch(() => null),
       infraRepo()
@@ -6634,14 +6636,10 @@ function renderTriage() {
   // A reported photo: every tool of its page, like a flagged one (the door repTile; a coral photo on no genus page, the photo alone).
   const reportTile = (f, g0) => repTile(f, {unit: g0}) || tile({...(PHOTOS[f] || {}), f, genus: (PHOTOS[f] || {}).genus || g0}, '', '');
   // The reports of the subject on screen (rule A4; one about no subject on every side), by status (reports.js repsOrder):
-  // a report handled in a PR (reports-handled.json) is listed apart unless marked Done.
+  // a report in reports-handled.json is not in repsOf: shown nowhere on this page, whatever its status.
   const repAll = repsOf(),
-    RG = repsOrder(
-      repAll.filter(r => !repPR(r[0]) || repStatus(DRAFT, r[0]) === 'done'),
-      DRAFT
-    ),
-    reps = RG.open,
-    prs = repsPR();
+    RG = repsOrder(repAll, DRAFT),
+    reps = RG.open;
   // A fish report or one a fish unit, photo or page names: the fish data (fishAdmin), for its names,
   // photos and links; its photo tools need the family pages' data too (fishLoad: Not this).
   const fishy = r => {
@@ -6730,17 +6728,6 @@ function renderTriage() {
           : ''
       )
       .join('')}
-    ${
-      prs.length
-        ? `<details class="adm-repspr"><summary>Handled in a PR <small>${prs.length}</small></summary>${prs
-            .map(r => {
-              const c = repCtx(r, repPhotoSubj),
-                S = SUBJECTS.find(x => x.id === c.subj) || ASUBJ;
-              return `<p class="adm-repline"><b>${esc(c.who || 'Anonymous')}</b> ${esc(repWhyText(c, S))}${c.unit ? ` · ${repUnit(c.unit, false, S)}` : ''}${c.note ? ` · <span class="adm-where">${esc(c.note.slice(0, 80))}</span>` : ''} · <a href="https://github.com/${REPO}/pull/${repPR(c.id)}" target="_blank" rel="noopener">handled in #${repPR(c.id)}</a></p>`;
-            })
-            .join('')}</details>`
-        : ''
-    }
     <div class="adm-qhead"><h2>Flagged on the site <small>${flagged.length}</small></h2></div>
     ${flagged.length ? `<div class="adm-grid adm-qgrid adm-flagged">${flagged.map(flagTile).join('')}</div>` : '<p class="note">Nothing flagged.</p>'}
     ${all ? evSummary() : ''}
@@ -8836,7 +8823,7 @@ async function start() {
   let CJ;
   try {
     let PJ;
-    [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ] = await Promise.all([
+    [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ, GONE] = await Promise.all([
       fetch('data.json', {cache: 'no-cache'}).then(r => r.json()),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
@@ -8860,7 +8847,10 @@ async function start() {
       // The points to handle (To do › Points), written by agents; a point with a shape problem is left out.
       fetch('data/points.json?v=1', {cache: 'no-cache'})
         .then(r => (r.ok ? r.json() : null))
-        .catch(() => null)
+        .catch(() => null),
+      // The records of the photos Pierre excluded, archived by the Publish (tools/excluded.py; 20 kB): a removed photo's tile
+      // keeps its source and rights tags (REE-363).
+      side('data/excluded.json', 'photos')
     ]);
     if (PJ && Array.isArray(PJ.points))
       PTS = {
@@ -9450,6 +9440,19 @@ const lazyAhead = () => {
 
 // Photo difficulty from the sync sheet (?stats=1, tools/sync/Code.gs stats_): [difficulty, answers, right] per photo.
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyt6l9sBeWP4KacPx1SUbsk9-15uJikxRafrpwF6b2oAE8GgrnPOtuJg7IqfFG5ymrR/exec';
+// Rule D1, REE-341, REE-348: the same boundary as the player page (app.js SHEET_SITE, LOCAL, sheetFetch; this page loads
+// core.js, not app.js). Only the deployed site's admin talks to the real sheet; every other copy (a developer's or a review's
+// server, file:, a fork, a browser driven by a program), ?readonly included, has the sheet off: every request to it goes
+// through sheetFetch, answered by a test's window.SHEET_STUB else refused (the page shows its offline notes). ?demo keeps
+// fetch: admin-demo.js patches it and answers in memory, nothing leaves the page.
+const SHEET_SITE = 'https://ppericard.github.io/coral-id-imr/';
+const LOCAL = !(location.origin + location.pathname.toLowerCase()).startsWith(SHEET_SITE) || navigator.webdriver === true;
+const sheetFetch = (url, o) =>
+  !LOCAL || DEMO
+    ? fetch(url, o)
+    : typeof window.SHEET_STUB === 'function'
+      ? window.SHEET_STUB(url, o)
+      : Promise.reject(Object.assign(new Error('local copy: the sheet is off'), {local: true}));
 let STATS = null,
   DIFF_ORDER = store.get('reefid-admin-diff', 'hard');
 
@@ -10432,14 +10435,14 @@ function loadStats(ratingsOnly) {
   // av: never taken for an old app (the sheet logs a photo stats read without it as 'old', which each read-only visit of
   // this page would do).
   const get = q =>
-    fetch(SYNC_URL + q + '&av=admin')
+    sheetFetch(SYNC_URL + q + '&av=admin')
       .then(r => r.json())
       .catch(() => ({}));
   // Per-player numbers (the answer log, players' levels) only with this page's GitHub token, by POST; the caller's own
   // name and code go as aname/apin (never name/pin, which an older script would take for a progress write). An older
   // script answers 'input' to those POSTs: fall back to its public GETs.
   const post = b =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...b, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...b, token: TOKEN})})
       .then(r => r.json())
       .catch(() => ({}));
   const who = me && sy.pin ? `&name=${encodeURIComponent(me)}&pin=${encodeURIComponent(sy.pin)}` : '';
@@ -10673,7 +10676,7 @@ function liveRead() {
   const a0 = ANS;
   liveAt = Date.now();
   return sheetRead('live', fresh =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readLive: 1, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readLive: 1, token: TOKEN})})
       .then(r => r.json())
       .catch(() => null)
       .then(j => {
@@ -10734,7 +10737,7 @@ function loadUsers(force) {
   }
   if (force) sheetDrop('users');
   return sheetRead('users', fresh =>
-    fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({users: 1, token: TOKEN})})
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({users: 1, token: TOKEN})})
       .then(r => r.json())
       .then(j => {
         if (!fresh()) return USERS;
@@ -10758,7 +10761,7 @@ function loadUsers(force) {
 // A player's saved data (userData) is read with the new key names whichever app saved it (core.js keysIn); a merged
 // record goes back with the old names too (withLegacy), as the app sends it.
 const userPost = body =>
-  fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...body, token: TOKEN})})
+  sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...body, token: TOKEN})})
     .then(r => r.json())
     .then(j => {
       if (j && j.data) j.data = keysIn(j.data);
@@ -13546,7 +13549,7 @@ function ownRead(j, S) {
 }
 function loadOwnStats(S) {
   return sheetRead('own:' + S.id, fresh =>
-    fetch(`${SYNC_URL}?stats=1&s=${encodeURIComponent(S.id)}&av=admin`)
+    sheetFetch(`${SYNC_URL}?stats=1&s=${encodeURIComponent(S.id)}&av=admin`)
       .then(r => r.json())
       .catch(() => null)
       .then(j => {

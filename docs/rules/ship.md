@@ -136,7 +136,8 @@ fails on a smoke line that names a quiz answer control or answers with a number 
 the choices or a check of one format, says `answer.js: <why>` on or above its line) and on an answer control in `app.js`
 `qAnswers` the helper does not know. Pure logic
 shared by app and admin (curation merge, progress merge, photo Elo) lives in `core.js` so it can be tested. Every PR runs
-`.github/workflows/checks.yml` (JS syntax, tests in two shards, JSON, `data.json` layout, Python, versions).
+`.github/workflows/checks.yml` (JS syntax, tests in two shards, JSON, `data.json` layout, Python, versions); so does
+`main` after each Candidate photos run, for the Publish and the bot's refill that no train tests (REE-281).
 `.github/workflows/smokes.yml` holds the browser matrix, each Playwright smoke in its own parallel job `smoke (<name>)`
 (pages in four groups and fish in two, `SMOKE_PART`, each group in a job of its own or `tests/smokeparts.test.js` fails;
 admin whole at 390 px and in three groups at 1280, `SMOKE_W` / `SMOKE_PART`), `fail-fast: false` so every failing smoke
@@ -198,13 +199,13 @@ and reports every failing one. Locally, run what your change can break, once:
   on one runner. For `fish.smoke.js`, `SMOKE_PART=main` runs games, sync and load order, and `SMOKE_PART=fresh` runs the
   brand-new players, quiz, beta access and Memory. Use `SMOKE_ONLY=quiz,access` to run just those two parts.
   Default (no variable): everything. `PAGES_ONLY=` (the older name) still works.
-- **One Playwright run at a time per 2 cores**: every smoke and every Playwright tool (`tools/learnsim.js`,
+- **One Playwright run at a time on the machine** (the default; rule W24): every smoke and every Playwright tool (`tools/learnsim.js`,
   `tools/perf.js`, `tools/rtprep.js`, `tools/og/make_og.js`) takes a slot from `tests/slot.js` before it starts
   Chromium, waits while the machine's load is above twice its core count (rule W24), and gives the slot back when it ends
   (a crashed holder's slot is taken back). A new Playwright script calls `await require('./slot.js')(name)` (from `tests/`) the same
   way. A smoke loads Playwright's `chromium` through `tests/calm.js`, which opens every context in reduced motion (no
   entrance animation to wait for) unless the context asks otherwise (a check about motion, the brand-new player). Never
-  run two smokes at once from one session; `SMOKE_SLOTS=n` changes the cap, CI ignores it.
+  run two smokes at once from one session; `SMOKE_SLOTS=n` raises the cap (the integrator's heavy runs only), CI ignores it.
 
 *Source:* test-suite review, 2026-11-04, approved by Pierre; the docs-only and train runs, Pierre, 2026-11-08 (Q305); the
 `slow` tests out of the fast tier, 2026-11-19 (Q414).
@@ -325,7 +326,7 @@ Code that must name an old key on purpose carries `rename-app: keep`.
 `origin/main`, never from another PR's branch: no stacked PRs (a PR that would contain another is the same PR). Each agent works in a
 **worktree of its own** (`.claude/worktrees/<name>`), sparse when it does not need the photos (`git sparse-checkout set --no-cone '/*' '!/img/'`: the disk is small): link `img` to
 the main checkout only to run a test, never stage it, stage files by name, and remove the worktree when the work is
-merged. **One Playwright smoke at a time on the machine** (`tests/slot.js`; `SMOKE_SLOTS=1` while several agents run),
+merged. **One Playwright smoke at a time on the machine** (`tests/slot.js`; one slot by default),
 only the part your change touches (rule W14), one unit-test run at a time (`node tests/run.js`, rule W24), CI for the full
 runs. One open PR per
 agent. The stash is shared by every worktree: never `git stash pop` blindly (push with a unique message, apply by SHA).
@@ -362,8 +363,8 @@ Many agents share one 4-core machine with a small disk: a load near 16 brought i
   `fetch_approved.py`. A new heavy tool gets the guard (`tests/slot.test.js` lists them); any other heavy command runs as
   `node tests/slot.js -- cmd args`.
 - **Load budget**: a slot is given while the 1-minute load average is at most twice the cores (`tests/slot.js` `LOAD`: 8
-  on 4 cores); above, the run waits. At most `SMOKE_SLOTS` heavy runs at once (default one per 2 cores; `SMOKE_SLOTS=1`
-  while several agents run). A holder's children run in its slot (`REEFID_SLOT`): a full run or a smoke that starts a
+  on 4 cores); above, the run waits. At most `SMOKE_SLOTS` heavy runs at once: **the default is one, whatever the cores**;
+  only the integrator's heavy runs ask for more with `SMOKE_SLOTS=n` (Pierre, 2026-11-29, REE-297 C3). A holder's children run in its slot (`REEFID_SLOT`): a full run or a smoke that starts a
   guarded tool never waits for itself.
 - **Arrival order**: each waiter takes a ticket in the slots directory and a free slot goes to the oldest live ticket; a
   dead waiter's ticket is skipped (the holders' PID and start-time check).
