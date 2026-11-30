@@ -11569,7 +11569,10 @@ function adminsLine() {
       .then(
         j =>
           (U.admins =
-            j && j.ok && Array.isArray(j.grants) ? {names: [...new Set(j.grants.map(g => g.name))]} : {err: (j && j.error) || 'offline'})
+            j && j.ok && Array.isArray(j.grants)
+              ? // the admin list only: a standby (role 'standby') holds no right until it takes a seat over
+                {names: [...new Set(j.grants.filter(g => g.role === 'admin' && g.scope === 'platform').map(g => g.name))]}
+              : {err: (j && j.error) || 'offline'})
       )
       .catch(() => (U.admins = {err: 'offline'}))
       .then(() => USERS === U && cur === 'players/groups' && render());
