@@ -37,16 +37,134 @@ Open the relevant section when the operation comes up.
 | Screen PRs, assign a sheet version or run a train | [Merge mechanics](#the-merge-mechanics-what-bites) and [the reviewed queue helpers](../tools/queue/README.md) |
 | Schedule a large wave or long-running checks | [Quota](#quota-rule-w25-lessons-of-2026-11-20) and [machine slots](rules/ship.md#w24) |
 
+## Work modes: auto and pilote
+
+Pierre sets the mode (2026-11-27 11:27 Manila: «ok pour auto et pilote, écris la règle»). It answers his 09:52
+words, «il faut que tu ralentisses […] j'aimerais qu'on arrive globalement à une pause des nouvelles tâches lancées de
+manière à me laisser le temps de trier», and his 11:26 words: «Un mode "autonome" ou "auto" où tu es libre d'avancer
+tant que tu peux, et nécessite donc tous les rappels réguliers, et un mode "pause" ou à la demande […] pour un travail
+où j'ai plus de contrôle dans les taches qui sont lancés, et dans quelle ordre». These work modes are not Claude Code's
+permission mode, also called auto ("Habits" below).
+
+| | **auto** | **pilote** |
+| --- | --- | --- |
+| Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
+| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
+| Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
+| Questions | In both summaries: the three most blocking, each with its context, then the offer of a longer series, no cap ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
+| Alerts | The sheet's Alerts tab, read by the integrator, in the common base of both summaries | The same |
+| Reports | Read for every subject in the common base of both summaries; each new one goes to Linear, then into `reports-handled.json` ("The Reports pass" below) | The same |
+| Summaries | Morning (after his first message) and evening (16:30) | The same; the morning adds the task list, and the evening's daily wake at 16:28 is the only scheduled task |
+| Studies | Those already decided | None without his request |
+
+**The proposal in pilote** is a short numbered list: one task per line with its Linear issue, a one-line reason and
+what it waits for, in the order the integrator recommends. Nothing on it starts before Pierre's pick.
+
+**Agents in mode auto** (Pierre, 2026-11-29 06:05-06:22, a trial: «viser autour de 4 agents par défaut […] sans
+forcément se bloquer complètement si besoin»; «le défaut que je voudrais éviter […] c'est que parce qu'on met une limite
+[…] on arrive dans des situations où il n'y a plus d'agents qui tournent»):
+
+- The target is about 4 agents **at work**. An agent or a PR waiting for Codex or for Pierre holds no place: «S'il fait
+  plus rien, il faut quand même en profiter pour lancer d'autres choses en parallèle».
+- The floor comes first: with decided work ready and fewer than 4 agents at work, the integrator launches at once, when
+  an agent reports and at each wake. Time below the target with work ready is a problem for the evening summary.
+- Independent tasks are outside the target: «des choses qui sont purement indépendantes. Donc typiquement des études
+  […] ou de la recherche externe qui vise juste à écrire un rapport». The integrator judges each task's dependence on
+  code or files other agents change.
+- Mechanical work (a decision applied directly, simple code, docs) may go above the target, up to 6 or 7, on files no
+  one else touches.
+- Critical work (the working mode, the app's structure: data formats, the engine, rights) may run below the target,
+  only while it is at work.
+- The sweep checks that each waiting label's reason still holds (step 4 of [tools/checkin.md](../tools/checkin.md),
+  REE-244), so a stale label does not idle the machine. The evening summary gives the average number of agents at work
+  and the time below the target with work ready; the trial is judged on these figures.
+
+**Questions in the summaries** (Pierre, 2026-11-29 06:05; his remark on the form: «Tu peux pas me balancer une liste de
+30 questions avec en une ligne […] micro contexte en une ligne, et attendre de moi que je prenne des décisions»; the
+rule for both summaries is in "The morning and evening summaries" below): the integrator gives the three most
+blocking questions («le contexte et les 3 questions les plus bloquantes avec leur contexte»), each with its own
+context, then asks whether he has time for a longer series; on his yes, more follow, each
+still with its context. No answer means no reminder. There is no cap on the total.
+
+**Alerts** (both modes; Pierre, 2026-11-29 06:17: «j'ai pas envie de me retrouver encore avec des mails»): no alert
+goes to Pierre by e-mail. The integrator reads the sheet's Alerts tab and reports what it holds in the common base of
+both summaries (REE-347).
+
+**The Reports pass** (both modes; Pierre, 2026-11-29 06:37: «ne me laisse pas dans la page admin de report et de
+feedback des trucs que tu as déjà traité […] traité étant oui, j'ai pris le retour et je l'ai enregistré quelque
+part»; 07:09, on the route: «Ok, du coup pour A»). Both summaries each read the sheet's Reports tab for every subject (read-only, rule D2: the id and the time, never the name column
+unless a task needs it), and:
+
+1. Each new report goes to a Linear issue, a new one or an existing one (search first, "Questions and corrections").
+2. It is then marked in [`reports-handled.json`](../reports-handled.json) in a PR, with its evidence: `pr` (a PR that
+   fixed it), `issue` (`REE-N`, a Linear issue that carries it), or `ref` (a repository file, a decision record or a
+   spec, that answers it), and `at`, the day. The agent opens that PR; the integrator merges it ([the shipping
+   rules](rules/ship.md#w18)). A marked report leaves the admin's Reports page altogether and the Inbox count, and its
+   player is thanked (`core.js` `handledSeen`). It is a mark made outside the admin: it is not a Done of Pierre's.
+3. **A report older than the project's use of Linear (2026-11-21) is first checked against git, `docs/ANSWERS.md` and
+   the decision records.** If it was handled then, it is marked with that evidence (`pr` or `ref`) and no issue is
+   filed. Pierre, 06:50 (his observation, a hypothesis): «les retours qui n'y étaient pas, à mon avis, ils datent de
+   bien avant le linéaire […] ils ont probablement été traités avant que le linéaire existe». The check of the same
+   morning bore it out for two of the four reports it covered (REE-354, REE-355); the check is the integrator's
+   procedure, drawn from that result.
+4. Stand-by and Dismiss stay Pierre's, in the admin: an agent never sets them. `curation.json` is not touched (rule A1
+   unchanged).
+5. The common base of both summaries says how many reports came in and where they went (a new issue, an existing issue, a PR, a file
+   already answering it, or still unread). Pierre, 06:37: «me signaler qu'il y a eu dans le bilan du matin et dans le
+   bilan du soir».
+
+This replaced the 06:43 choice of a limited exception to rule A1 (an agent writing `seen["rep:<id>"]` in
+`curation.json`, PR #1651, closed unmerged): the file above already did the job, and nothing had asked for its use
+since 2026-11-06 (REE-244's class of gap).
+
+**The morning and evening summaries** (both modes). Pierre asked at 08:50 on 2026-11-29: «c'est quoi la différence entre
+le bilan du matin et le bilan du soir? Et est-ce qu'il ne faudrait pas aussi homogénéiser […] quelles sont les
+spécificités de l'un et de l'autre? Quelles sont les choses qui peuvent être communes?». The integrator proposed that
+the evening summary ask nothing; he objected at 08:55: «essayer de répondre à un maximum de questions avant que la nuit
+commence, de manière à pouvoir, à ce que les agents aient des choses sur lesquelles travailler […] je ne suis pas
+convaincu qu'il faut que le bilan du soir n'ait pas de questions». To the revised proposal he answered at 08:56: «ok
+pour 16h30». (Earlier, 2026-11-27 11:53: «ça me va dans les 2 modes».) Both summaries share one form:
+
+1. **The common base, "Depuis le dernier bilan":** what merged, by subject, not by PR; problems (incidents, failures,
+   the sheet's Alerts tab, the integrator's own mistakes, or "none"); the new Reports and where they went ("The Reports
+   pass" above); what is running or queued and when it should end; what waits for Pierre, with its Linear links.
+2. **The three most blocking questions**, each with its full context ("Questions in the summaries" above), then the offer of
+   a longer series, with no cap.
+
+Each then adds its own part:
+
+- **The morning**, sent after Pierre's first message of the day, adds the task list to pick from in mode pilote ("The
+  proposal in pilote" above).
+- **The evening**, sent at 16:30 Manila so that Pierre has an hour before Rule 0's 17:30, adds "tonight": what the
+  agents will do in the quiet hours if he answers (in pilote, only what he has already picked). In mode auto it also
+  gives the agents figures above.
+
+The evening summary's wake is a daily scheduled task at 16:28 Manila, so the message is ready at 16:30. In mode pilote
+it is the only scheduled task. It goes into the integrator's reply when Pierre is in the session at that time. Rule 0
+holds: nothing is asked after 17:30, and a question he has not answered by then waits in Linear's Decisions for Pierre
+view until his first message after 04:00.
+
+**In both modes** the integrator handles live pilot incidents and real external deadlines, and answers Codex findings
+on PRs already open, without widening their scope. Rule 0 and "Always ask first" (AGENTS.md) apply unchanged.
+
+**Switching.** Pierre writes "mode auto" or "mode pilote". The integrator records it at once: the line `Mode: auto` or
+`Mode: pilote` at the top of [STATUS.md](STATUS.md) with his dated words, and a comment on the handover issue. Moving
+to pilote, it disables the scheduled tasks. Moving to auto, it creates the 90-minute wake again with its one-line
+prompt. A session that finds no mode line, after a restart or a handover, works in pilote until Pierre says
+otherwise.
+
 ## Habits
 
 What the integrator does day to day, as it stands now. Rules live in AGENTS.md and docs/rules/; where one covers a habit
 below, the rule wins. Dated stories behind a habit are in git and the PRs.
 
-- **Work comes from the whole queue.** The turn an agent reports, the next decided item starts, before any merge work;
+- **In mode auto, work comes from the whole queue.** The turn an agent reports, the next decided item starts, before any merge work;
   every check-in counts the running agents first. The source is Linear ("Linear" below), then the
   [ROADMAP.md](ROADMAP.md) rows not transferred yet, never a short list half marked "after Pierre" (AGENTS.md "Working
   mode": as many agents as useful; rule W27).
-- **Every turn ends with the next `send_later` check-in.** Its prompt is the one line
+- **In mode auto, every turn ends with the next `send_later` wake, 90 minutes on**, which runs the check-in and the
+  sweep together (Pierre, 2026-11-29 06:05: «Un seul réveil toutes les 90 minutes […] pour faire tout en même temps»;
+  "Work modes" above). Its prompt is the one line
   "Check-in: run `python3 tools/brief.py --checkin` and follow it", never a list of items, so a compaction or a new
   session keeps the same driver ([tools/checkin.md](../tools/checkin.md), REE-244). An agent waiting on a permission prompt is reported to
   Pierre in one line and told how to do without it.
@@ -55,6 +173,12 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   Use the host's file-editing tools in other environments. Write a script with the editing tool and run it by name.
   The Bash guard (`tools/guard_bash.py`) refuses forms that embed code in shell commands or edit files in place.
   A routine command refused by the classifier gets a narrow allow rule proposed once. GitHub chores stay with the integrator.
+- **The integrator delegates every task it can, small ones included** (Pierre, 2026-11-29 06:34: «j'aimerais que tu
+  évites de faire des tâches toi-même, même si ça prend peu de temps, parce que ça a tendance à charger des choses dans
+  ton contexte […] Si c'est des choses simples et petites, bah, il faut lancer un agent simple et petit, et avec un
+  modèle léger, si c'est approprié évidemment»). A small task gets a small agent on a light model where it fits (the
+  model table above). The integrator keeps the understanding, the questions to Pierre, the checks and the merges, and
+  what only it can do («Sauf bien évidemment s'il y a des choses qu'il n'y a que toi qui peux faire», 06:34).
 - **Pierre's follow-ups go to the running agent** with `SendMessage`, not to a new agent: he corrects the shape of a
   subject quickly.
 - **An interruption to ask a question is not a stop**: answer, then carry on.
@@ -115,8 +239,9 @@ on 2026-11-20 05:39 («OK pour cette stratégie»):
 | Task | Model | Effort | Rests on |
 | --- | --- | --- | --- |
 | Photo judging (fish candidate pass; slugs and corals until measured) | Opus 5.5 | high | Measured (#1211): nothing lighter validated; gold set 2 tests Sonnet 5.5 high and Opus 5.5 medium; Haiku 5.5 out; 5% drift sample per batch |
-| Learning engine, design, architecture, security, independent reviews | Opus 5.5 (Fable 5.2 where Opus at higher effort measurably falls short) | high | Anthropic + judgement: verification and edge cases; costly to undo |
-| A second view on a complex reflection or a choice costly to undo (a data format, the architecture, security, a migration, a large refactor) | Fable 5.2, beside the Opus 5.5 study, never instead of it | high | Pierre, 2026-11-26; first measure: #1611 (Opus) and #1612 (Fable) on the rights model, same conclusion, Fable a little more precise |
+| Learning engine, design, architecture, security, independent reviews (a structural or design choice) | Fable 5.2 on the Claude side, with Astra in parallel (see below); Opus 5.5 only for a short pass on a disagreement | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; Anthropic + judgement: verification and edge cases; costly to undo |
+| A structural or design choice: the learning engine, product direction with outside studies, a choice costly to undo case by case (a data format, the architecture, security, a migration, a large refactor) | Fable 5.2, and Astra in parallel, blind to each other; replaces the 2026-11-26 "Fable 5.2, beside the Opus 5.5 study, never instead of it" | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; history: 2026-11-26, first measure #1611 (Opus) and #1612 (Fable) on the rights model, same conclusion, Fable a little more precise |
+| A mechanical study (information gathering, an inventory, no large question) | Opus 5.5 or a lighter model, no Astra | medium | Pierre, 2026-11-29 06:49: «Opus peut très bien fonctionner pour des études très mécaniques» |
 | Rule wording | Opus 5.5 | high | Judgement: Pierre's scope kept; his OK is the check |
 | Sourcing research with verbatim quotes | Opus 5.5 | medium (high for a batch where a quote is not found word for word in its source) | Anthropic: research, fewer wrong citations; quote check by script |
 | Studies | Opus 5.5 | medium (high when it decides the engine, a data format or the architecture) | Anthropic: research figures |
@@ -126,15 +251,34 @@ on 2026-11-20 05:39 («OK pour cette stratégie»):
 | Bringing PRs up to date, docs | Sonnet 5.5 (Opus 5.5 medium for a conflict in the engine, `core.js`, `Code.gs`) | medium | Judgement: well specified, checked by tests and Codex |
 | Mechanical data conversion | A script where a rule can be written; else Haiku 5.5 after the sample test | medium | Anthropic: Haiku for checkable outputs, skips checks at `low` |
 
-**Fable 5.2, the second view** (Pierre, 2026-11-26): launched with the Opus study from the start when the difficulty is
-known, or afterwards when an Opus result deserves a second look. The two do not read each other's work; the integrator
-compares them and shows Pierre where they agree and differ. It costs about twice Opus a token, so it is kept for the
-row above, and each launch says why in its description. Its brief states the goal, the context to read, the hard
+**Which models carry a study** (Pierre, 2026-11-29). At 06:49 he put the tiers: «Astra et Fable sont du même niveau.
+Opus est d'un niveau un peu plus en dessous», and asked whether a study not worth Fable is worth Astra. At 06:53 he
+objected to the rule of 2026-11-26 (an Opus study, with Fable and Astra beside it): «on met plus de poids sur des agents
+d'Anthropic que sur des agents d'OpenAI, mais en même temps avoir que deux études, ça veut dire n'avoir que deux points
+de vue et c'est compliqué de départager». After the integrator's arguments, at 09:01: «OK pour B du coup». So:
+
+- **A structural or design choice** (the learning engine, product direction with outside studies, a costly-to-undo
+  choice case by case): Fable on the Claude side and Astra in parallel, blind to each other. Where they disagree on a
+  point that matters, the integrator first checks their claims against the code and the sources, with the authors
+  hidden. If the point is still open, a short pass (Opus, for example) covers only that disagreement. Pierre decides.
+- **A mechanical study** (information gathering, an inventory, no large question): Opus or a lighter model, no Astra.
+
+This replaces the 2026-11-26 wording "beside the Opus 5.5 study, never instead of it" for these choices.
+
+**Fable 5.2, the second view** (Pierre, 2026-11-26; its role changed on 2026-11-29, above): on a structural or design
+choice, launched from the start with Astra, or afterwards when a result deserves a second look. Fable and Astra do not
+read each other's work; the integrator compares them and shows Pierre where they agree and differ. It costs about twice
+Opus a token (the cost note, kept as history), so it is kept for those choices, and each launch says why in its
+description. Its brief states the goal, the context to read, the hard
 constraints and the expected output, never the steps or the outline: it chooses how to search (Anthropic: prompts
 written for earlier models are often too prescriptive for it). Effort `high`; `xhigh` only where a gain is measured.
 
-**Astra, a view from another model family** (Pierre, 2026-11-26): for the same choices, more sparingly, since Pierre
-launches it himself from ChatGPT or Codex. The integrator writes a self-contained brief, same style, with a ready-to-
+**Astra, a view from another model family** (Pierre, 2026-11-26): for the same choices as Fable, in parallel with it and
+blind to it, since Pierre launches it himself from ChatGPT or Codex. Its scope (Pierre, 2026-11-29 06:17): choices on the learning engine or
+product direction that have external studies, and costly-to-undo choices case by case («ça dépend»). The integrator
+proposes one when it sees a structural or design choice, or problems piling up, and Pierre decides: «peut-être que tu
+peux essayer toi d'identifier les sujets qui mériteraient […] et donc me proposer, est-ce que je lance une étude
+Astra». A run takes him about 10 to 15 minutes, by his own measure. The integrator writes a self-contained brief, same style, with a ready-to-
 paste prompt, and keeps it on the Linear issue (Waits on › Pierre (action)). It copies the prompt to Pierre in the chat,
 or as a file when long, when it is needed, with a line of context. Astra files its report in the Drive Reef_ID folder
 or a `codex/` PR and signs it on the issue. Astra starts from nothing, so every prompt opens with: the Linear issue's
@@ -153,8 +297,9 @@ Each launch names one level, never a range (in Claude Code a launch without one 
 session's model, and at the model's own default, `medium` for all four, on another). Where no row fits: Opus 5.5 at
 medium, Anthropic's starting point. A task that failed for want of thoroughness (stopped early, skipped a check, missed
 a file) is relaunched one effort level up; one that had its context, tried, and was still wrong, one model up. `xhigh`
-and `max` only where a gain is measured. Change a table row on a measurement or current Anthropic guidance, cited.
-`tools/agent_guard.py` (a PreToolUse hook) refuses a launch without both; `brief.py` prints the day's count by model
+and `max` only where a gain is measured; the guard refuses `max` unless the description or prompt has a line starting
+"Effort max because:" and the reason (Pierre, 2026-11-29, REE-266; `xhigh` is not checked). Change a table row on a measurement or current Anthropic guidance, cited.
+`tools/agent_guard.py` (a PreToolUse hook) refuses a launch without both, and a `max` without its reason; `brief.py` prints the day's count by model
 and effort, `python3 tools/agent_guard.py --report` lists the launches.
 
 **The rules core trial** (#1200 §3): `tools/instr_log.py` logs which instruction file reached which agent and why;
@@ -219,6 +364,10 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
 
 ## Questions and corrections
 
+- **Before writing Pierre's words down as a decision** (ledger, PR, issue, rule): check that they answer something
+  (yes, no, a choice). A question gets an answer and is asked again; it is never recorded as a decision (REE-353;
+  Pierre, 2026-11-27 11:35: «C'est pas ce que je t'ai dis!!!!!!!!!!!!!!!!!!!!»). Codex checks the same on every PR
+  (AGENTS.md "Review guidelines").
 - **Before any question to Pierre**: run `python3 tools/asked.py <terms>` (open PRs' ledgers included). Use the
   evidence as described in AGENTS.md. Its last line ("searched: … — N hits") goes under the question.
 - **Before opening a Linear issue**: search Linear (Backlog, Done and Duplicate included), `docs/ANSWERS.md`, ROADMAP,
@@ -453,7 +602,24 @@ the first and last at every session start and after a compaction, reading them f
   [Decisions for Pierre](https://linear.app/reef-id/view/cc08634e-681a-4f23-bad9-44505f52118d),
   [Waiting and blockers](https://linear.app/reef-id/view/15709acb-356b-40bd-84b8-1932ba877566).
 - [Drive Reef_ID](https://drive.google.com/drive/folders/1EHqtC9iINaYrb0zalE7FpX1F01DrskIp): shared studies and
-  cross-cutting explanations.
+  cross-cutting explanations. Agents may write, move, copy and trash files in this folder and its subfolders without
+  asking (Drive keeps trash for 30 days), never outside it, and never share a file or change access (REE-313). Pierre,
+  2026-11-29 06:57: «oui, tu as mon accord explicite pour avoir tous les droits en écriture sur le drive dans le dossier
+  RefID […] Je peux pas vous donner Google Drive pour travailler dedans si vous n'avez pas les droits dedans. C'est comme
+  si je vous donnais accès que à Linear en lecture seule».
+  - **Folder layout** (REE-313; Pierre, 2026-11-29 06:17: «Il faut faire des réorganisations au besoin. Les dossiers,
+    organiser ce drive correctement»). The guide stays at the root; everything else sits in one of five folders:
+    **Studies** (substantial studies and cross-cutting explanations, each linked both ways with its Linear issue),
+    **Reviews** (independent and blind reviews, with the anonymous copies a cross check reads), **Handovers** (briefs and
+    ready-to-paste prompts that start an agent or a session), **External drafts** (text written for people outside the
+    project, before it is sent), **Archive** (what no longer applies, kept rather than trashed).
+  - **Names**: `REE-<id> — <topic> — <kind or neutral alias> — YYYY-MM-DD`, for example a kind such as "study" or an
+    alias such as "study A". A blind-review title never names a model or an author.
+  - **Two facts found on 2026-11-29.** Claude's Drive connector can move only files it created: files written by
+    ChatGPT, Codex or Astra stay where they are unless Pierre moves them (list them for him, with their links). A
+    subagent's Drive write raises a permission prompt for Pierre even where the connector allows it, so the integrator's
+    main session makes the Drive writes (Pierre, 08:47: «tu peux le faire, oui, à la place d'un sous-agent, et ça rentre
+    dans les exceptions»), an exception to delegating everything ("Habits").
 
 **Where each kind of information lives** (Pierre, 2026-11-22 06:20: other humans or AI agents such as ChatGPT or Codex
 Desktop must be able to pick up the work; they read GitHub, Drive and Linear, never Claude's chat):
