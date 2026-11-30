@@ -272,7 +272,8 @@ reaches the site only with his Publish.
 
 **Main files.** `admin.html` and `admin.css`; `admin.js` (the shell, routing, the draft, Publish, most pages);
 `admin-draft.js` (the draft's IndexedDB store and the sign-out seal); `autosort.js` (the auto-sort and the fish photo
-logic, pure); `taxtree.js` (the generic tree); `admin-fish.js`, `admin-coraltree.js`, `admin-content.js`,
+logic, pure); `taxtree.js` (the generic tree); `idin.js` (the unit ids of what the sheet hands over, in either form:
+[spec/data.md](spec/data.md#unit-ids-and-the-registry)); `admin-fish.js`, `admin-coraltree.js`, `admin-content.js`,
 `admin-covers.js`, `admin-light.js` (the Tree tab, the content editor's boxes, the proposals); `admin-journey.js`,
 `admin-visits.js`, `admin-heatmap.js`, `admin-analyses.js` (players and analyses); `admin-taxa.js` (Photo stats › Taxa); `points.js` and `data/points.json` (the
 points to handle); `reviews.js`, `admin-reviews.js` and `data/reviews/` (To do › Reviews, [spec/reviews.md](spec/reviews.md)); `admin-demo.js` (`?demo`). `analysis.js`, `admin-analyses.js` and `admin-demo.js` are

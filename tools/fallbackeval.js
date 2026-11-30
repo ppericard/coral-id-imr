@@ -23,6 +23,7 @@ const path = require('path'),
 const W = path.join(__dirname, '..');
 const C = require(path.join(W, 'core.js'));
 const LP = require('./learnprof.js');
+const {idRowsIn} = require(path.join(W, 'idin.js'));
 const ORDER = ['new', 'imr', 'know'],
   END = Math.max(...C.CHOICE.AT);
 const gOf = m => (/\|t/.test(m) ? 0 : /\|k(\d+)/.test(m) ? 1 / Number(/\|k(\d+)/.exec(m)[1]) : /^quiz-duel/.test(m) ? 0.5 : 0.25);
@@ -138,7 +139,7 @@ if (LOGF) {
     gen = {};
   [data.gen, data.x.gen].forEach(G => Object.keys(G).forEach(n => gen[n] || (gen[n] = {look: G[n].look || [], fam: String(G[n].fam || '')})));
   const by = {};
-  C.subjRows(v.slice(1)).forEach(r => (by[r[0]] = by[r[0]] || []).push(r)); // the corals' rows (the Subject column)
+  idRowsIn(C.subjRows(v.slice(1))).forEach(r => (by[r[0]] = by[r[0]] || []).push(r)); // the corals' rows (the Subject column), units in either form (idin.js)
   const players = Object.values(by)
     .map(rs => rs.sort((a, b) => String(a[ix.Time]).localeCompare(String(b[ix.Time]))))
     .filter(rs => rs.length >= C.CHOICE.AT[0] && rs.slice(0, END).every(r => r[ix.Expected] !== '' && r[ix.Expected] !== undefined))

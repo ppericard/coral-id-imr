@@ -145,9 +145,12 @@ function build(E, prev) {
   );
 }
 
+// The file's content with its genera in the one form the rule computes in (the genus names of data.json), whichever form it
+// holds them in: a file written with the ids of the scheme is read as the same set, and written back in the form kept.
+const docIn = doc => C.idsRead(doc);
 function current() {
   try {
-    return read(OUT);
+    return docIn(read(OUT));
   } catch (e) {
     return null;
   }
@@ -238,4 +241,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = {eligible, quotas, build, progress, render, shownOf, RULE, TARGET, GOAL, SALT, OUT, SUBJECT};
+module.exports = {eligible, quotas, build, progress, render, shownOf, docIn, RULE, TARGET, GOAL, SALT, OUT, SUBJECT};
