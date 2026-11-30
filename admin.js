@@ -279,6 +279,7 @@ let SHOWN_COVER = null,
   FU0,
   PICKS = {},
   PHOTOS = {},
+  GONE = {}, // data/excluded.json photos: the records the Publish archived for the photos Pierre excluded (admin-nodephotos.js npExcluded)
   PRES = {}, // data/presence.json sp: each photo species confirmed in the Philippines or not (tools/coral_presence.py)
   NAMES = {}, // data/names.json, the first subject's section: former names and iNaturalist spellings (tools/taxonomy.py; presence.js nameFlag)
   NAMEJ = {}, // data/names.json by subject id: every subject's section (nameTag)
@@ -8822,7 +8823,7 @@ async function start() {
   let CJ;
   try {
     let PJ;
-    [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ] = await Promise.all([
+    [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ, GONE] = await Promise.all([
       fetch('data.json', {cache: 'no-cache'}).then(r => r.json()),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
@@ -8846,7 +8847,10 @@ async function start() {
       // The points to handle (To do › Points), written by agents; a point with a shape problem is left out.
       fetch('data/points.json?v=1', {cache: 'no-cache'})
         .then(r => (r.ok ? r.json() : null))
-        .catch(() => null)
+        .catch(() => null),
+      // The records of the photos Pierre excluded, archived by the Publish (tools/excluded.py; 20 kB): a removed photo's tile
+      // keeps its source and rights tags (REE-363).
+      side('data/excluded.json', 'photos')
     ]);
     if (PJ && Array.isArray(PJ.points))
       PTS = {

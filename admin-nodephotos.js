@@ -39,12 +39,16 @@
   // name (the genus's name in lower case, then "-": acropora-12345, a name in `units`), the iNaturalist photo id its name ends
   // with (the thumbnail's), and for an IMR lecture photo (imrl-p<page>_…) its genus and slide from another photo of the same
   // lecture page (`course` {genus: [{f, slide}]}). unit '' = no unit (lecture: an IMR lecture photo whose page is no longer
-  // in the course; else unknown).
-  function npExcluded(X, PH, units, course) {
+  // in the course; else unknown). A gone photo the Publish archived in data/excluded.json (`gone` {f: {g, p}}: tools/excluded.py)
+  // also carries `rec`, that record with its genus (its tile's source and rights tags, REE-363), and its genus, when a unit,
+  // is its unit.
+  function npExcluded(X, PH, units, course, gone) {
     const names = units || [];
     return Object.keys(X || {}).map(f => {
       const r = PH && PH[f];
       if (r) return {f, p: r, unit: r.genus || '', gone: false};
+      const a = gone && gone[f] && gone[f].p ? gone[f] : null,
+        ag = a && names.find(x => x === a.g);
       const m = f.match(/^([a-z]+)-/),
         id = (f.match(/-(\d{5,})$/) || [])[1],
         pg = (f.match(/^(imrl-p\d+_)/) || [])[1],
@@ -57,11 +61,12 @@
       return {
         f,
         p: null,
-        unit: own || (sib ? sib.genus : ''),
+        ...(a ? {rec: {...a.p, genus: ag || a.g || ''}} : {}),
+        unit: ag || own || (sib ? sib.genus : ''),
         gone: true,
         inat: id,
         slide: sib && sib.slide,
-        lecture: !!pg && !own && !sib
+        lecture: !!pg && !ag && !own && !sib
       };
     });
   }
@@ -120,14 +125,16 @@ const NODE_PHOTOS = {
     // every excluded photo as an item with its thumbnail and caption (a photo gone from data.json: its iNaturalist thumbnail)
     excludedAll: () => {
       const io = id => `https://inaturalist-open-data.s3.amazonaws.com/photos/${id}/small`;
-      return npExcluded(DRAFT.exclude, PHOTOS, Object.keys(DATA.gen), DATA.course).map(it => ({
+      return npExcluded(DRAFT.exclude, PHOTOS, Object.keys(DATA.gen), DATA.course, GONE).map(it => ({
         ...it,
         thumb: !it.gone
           ? `<img src="${img(it.p, 1)}" alt="" loading="lazy">`
           : it.inat
             ? `<img src="${io(it.inat)}.jpg" alt="" loading="lazy" data-ext="0">`
-            : '',
-        cap: `${it.unit ? `<a class="adm-gen" href="${esc(genusHref(it.unit))}"><i>${esc(it.unit)}</i></a>` : `<span class="adm-gen">${it.lecture ? ORG.lecture : 'no genus'}</span>`}${!it.gone ? srcTag(it.p) : it.inat ? `<a class="adm-src" href="https://www.inaturalist.org/photos/${it.inat}" target="_blank" rel="noopener">iNat ↗</a>` : it.slide ? `<span class="adm-src">${ORG.lecture}</span> <i>slide ${esc(String(it.slide))}</i>` : ''}`
+            : it.rec
+              ? `<img src="${img(it.rec, 1)}" alt="" loading="lazy">`
+              : '',
+        cap: `${it.unit ? `<a class="adm-gen" href="${esc(genusHref(it.unit))}"><i>${esc(it.unit)}</i></a>` : `<span class="adm-gen">${it.lecture ? ORG.lecture : 'no genus'}</span>`}${!it.gone ? srcTag(it.p) : it.rec ? srcTag(it.rec) : it.inat ? `<a class="adm-src" href="https://www.inaturalist.org/photos/${it.inat}" target="_blank" rel="noopener">iNat ↗</a>` : it.slide ? `<span class="adm-src">${ORG.lecture}</span> <i>slide ${esc(String(it.slide))}</i>` : ''}`
       }));
     },
     orphans: () => NODE_PHOTOS.flat.excludedAll().filter(it => !it.unit),
