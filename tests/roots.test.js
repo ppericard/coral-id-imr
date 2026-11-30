@@ -72,6 +72,8 @@ test('rootLine: parts, meanings with their words, the fit, the shared ending cou
       block(app, 'const esc = ', '\n'),
       block(app, 'const safeUrl = ', '\n};\n', {through: 1}),
       block(learn, 'const srcA = ', '\n'),
+      // app.js uname for a genus whose name is its key (a coral genus: in italics)
+      'const uname = n => `<i>${esc(n)}</i>`;',
       block(learn, 'const rootLine = ', '\n};\n', {through: 1}),
       'this.rootLine = rootLine;'
     ].join('\n'),
@@ -107,7 +109,7 @@ test('rootLine: parts, meanings with their words, the fit, the shared ending cou
 test('the genus sheet shows the root line under the ID tips, outside the IMR tips box', () => {
   const learn = fs.readFileSync(path.join(ROOT, 'learn.js'), 'utf8'),
     sheet = block(learn, 'function viewGenus(name) {', '\n}\n');
-  const i = sheet.indexOf('${rootLine(g, slateOf(DATA))}');
+  const i = sheet.indexOf('${rootLine(g, slateOf(DATA).map(unameT))}');
   assert.ok(i > sheet.indexOf('<b>Mnemonic:</b>') && i < sheet.indexOf('<div class="lnotes">'), 'rootLine sits after the tips box');
 });
 
@@ -128,6 +130,8 @@ const rootLineIn = () => {
       block(app, 'const esc = ', '\n'),
       block(app, 'const safeUrl = ', '\n};\n', {through: 1}),
       block(learn, 'const srcA = ', '\n'),
+      // app.js uname for a genus whose name is its key (a coral genus: in italics)
+      'const uname = n => `<i>${esc(n)}</i>`;',
       block(learn, 'const rootLine = ', '\n};\n', {through: 1}),
       'this.rootLine = rootLine;'
     ].join('\n'),
@@ -334,7 +338,7 @@ test('a fish genus root shows on the one sheet the genus opens: its page, its on
   const learn = fs.readFileSync(path.join(ROOT, 'learn.js'), 'utf8');
   // the genus and species sheets' roots part (app.js UNITS sheetParts: tests/sheetparts.test.js holds each declared part to its builder)
   assert.ok(block(learn, 'function treeGenus(g) {', '\n}\n').includes('roots: () => treeRoot(g, g.id)'));
-  assert.ok(block(learn, 'function treeSpecies(s) {', '\n}\n').includes("roots: () => treeRoot(g, 's:' + s.name)"));
+  assert.ok(block(learn, 'function treeSpecies(s) {', '\n}\n').includes('roots: () => treeRoot(g, spSheet(s))'));
   assert.ok(block(learn, 'function treeFamily(f) {', '\n}\n').includes("${G.map(g => treeRoot(g, f.id)).join('')}"));
   assert.ok(block(learn, 'const treeRoot = ', "\n    : '';\n").includes('treeGo(g.id) === at'));
   const T = require('../core.js').treeSheets(FISH);

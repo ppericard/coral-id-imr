@@ -183,9 +183,10 @@ function quizBoard() {
     if (myst(n)) return mystA('pw', '<span class="pwq" aria-hidden="true">?</span>', n);
     const g = GX(n),
       p = cover(g),
-      [cl] = lv[n];
+      [cl] = lv[n],
+      named = unitsNamed();
     const b = isBonus(n);
-    return `<a class="pw ${cl} s${st[n]}${b ? ' bonus' : ''}" href="${href(n)}" title="${b ? (g.name ? setOf(n).tag + '. ' : `Bonus genus, not on the ${ORG.list}. `) : isBenthic(n) ? `Fire coral, on the ${ORG.benthic}. ` : ''}${tip(n)}">${p ? `<img ${thumb(p, '(max-width:599.98px) 100px, 165px')} alt="" loading="lazy">` : ''}${b && tagged ? `<b class="pbtag">${g.name ? esc(setOf(n).tag) : 'Bonus'}</b>` : ''}<span class="pwb">${g.name ? `<b>${uname(n)}</b>` : `<i>${esc(shyName(n))}${g.n || g.x ? '' : ' ★'}</i>`}${pct(n)}</span></a>`;
+    return `<a class="pw ${cl} s${st[n]}${b ? ' bonus' : ''}" href="${href(n)}" title="${b ? (named ? setOf(n).tag + '. ' : `Bonus genus, not on the ${ORG.list}. `) : isBenthic(n) ? `Fire coral, on the ${ORG.benthic}. ` : ''}${tip(n)}">${p ? `<img ${thumb(p, '(max-width:599.98px) 100px, 165px')} alt="" loading="lazy">` : ''}${b && tagged ? `<b class="pbtag">${named ? esc(setOf(n).tag) : 'Bonus'}</b>` : ''}<span class="pwb">${named ? `<b>${uname(n)}</b>` : `<i>${esc(shyName(unameT(n)))}${g.n || g.x ? '' : ' ★'}</i>`}${pct(n)}</span></a>`;
   };
   // Your tricky pairs (trickyPairs, above): from the units the board draws, never naming a mystery tile; the chip opens
   // the side-by-side comparison (with "Drill this pair") where the subject has it.
@@ -224,13 +225,13 @@ function quizBoard() {
       const ps = n =>
         myst(n)
           ? mystA('ps', `<b>${GX(n).n ? GX(n).n + '.' : isBenthic(n) ? 'F' : '★'}</b><i>?</i>`, n)
-          : `<a class="ps ${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${isBenthic(n) ? `Fire coral, on the ${ORG.benthic}. ` : ''}${tip(n)}"${fill(n)}><b>${GX(n).n ? GX(n).n + '.' : isBenthic(n) ? 'F' : '★'}</b><i${n.length >= 13 ? ' class="lg"' : ''}>${esc(n)}</i>${pct(n)}</a>`;
+          : `<a class="ps ${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${isBenthic(n) ? `Fire coral, on the ${ORG.benthic}. ` : ''}${tip(n)}"${fill(n)}><b>${GX(n).n ? GX(n).n + '.' : isBenthic(n) ? 'F' : '★'}</b><i${unameT(n).length >= 13 ? ' class="lg"' : ''}>${esc(unameT(n))}</i>${pct(n)}</a>`;
       // Bonus genera: one strip across both columns under the slate, so the board still fits one screen.
       const rows = Math.max(L.length, R.length + (S.length ? S.length + 1 : 0));
       const bx = BO.map(n =>
         myst(n)
           ? mystA('ps bonus', '<b>+</b><i>?</i>', n)
-          : `<a class="ps ${lv[n][0]} s${st[n]} bonus" href="${esc(hr('g-' + n))}" title="Bonus genus, not on the ${ORG.list}. ${tip(n)}"><b>+</b><i${n.length >= 13 ? ' class="lg"' : ''}>${esc(n)}</i>${pct(n)}</a>`
+          : `<a class="ps ${lv[n][0]} s${st[n]} bonus" href="${esc(hr('g-' + n))}" title="Bonus genus, not on the ${ORG.list}. ${tip(n)}"><b>+</b><i${unameT(n).length >= 13 ? ' class="lg"' : ''}>${esc(unameT(n))}</i>${pct(n)}</a>`
       ).join('');
       // The left column padded to the row count, so 21 always starts the right column, even when the right one (with
       // Millepora) is the longer.
@@ -247,13 +248,13 @@ function quizBoard() {
               ? ['F', `${ORG.benthic}, not a hard coral`]
               : ['★', 'Not covered in the lecture'];
         return `<div class="pgr" style="--g:${gr ? groupHue(gr.n) : 200}"><span class="gn" title="${t}">${mk}</span><span class="pgt">${t}</span>
-        <span class="pseg">${L.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${tip(n)}"${fill(n)}><i>${esc(n)}</i>${pct(n)}</a>`)).join('')}</span><small>${L.filter(n => lv[n][0] === 'ok').length}/${L.length}</small></div>`;
+        <span class="pseg">${L.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${tip(n)}"${fill(n)}>${uname(n)}${pct(n)}</a>`)).join('')}</span><small>${L.filter(n => lv[n][0] === 'ok').length}/${L.length}</small></div>`;
       })
       .join('')}
       ${
         BO.length
           ? `<div class="pgr pgbonus"><span class="gn" title="Bonus genera, not on the ${ORG.list}">+</span><span class="pgt">Bonus: not on the ${ORG.list}</span>
-        <span class="pseg">${BO.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${tip(n)}"><i>${esc(n)}</i>${pct(n)}</a>`)).join('')}</span><small>${BO.filter(n => lv[n][0] === 'ok').length}/${BO.length}</small></div>`
+        <span class="pseg">${BO.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${tip(n)}">${uname(n)}${pct(n)}</a>`)).join('')}</span><small>${BO.filter(n => lv[n][0] === 'ok').length}/${BO.length}</small></div>`
           : ''
       }</div>`
   };
@@ -1496,7 +1497,7 @@ const andList = L => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' 
 // the whole log under newer rules (the sheet's full replay, sync.js replayAdopt).
 function mxLostText(L, nAch, why = {}) {
   const one = L.length === 1,
-    it = x => andList(x.map(n => `<i>${esc(n)}</i>`)),
+    it = x => andList(x.map(uname)),
     B = L.filter(n => (why[n] || 'bkt') === 'bkt'),
     N = L.filter(n => (why[n] || 'bkt') !== 'bkt'),
     back = x =>

@@ -120,7 +120,7 @@ const COUNTS = {
     'admin-nodephotos.js': 2,
     'admin.js': 44,
     'home.js': 1,
-    'learn.js': 14,
+    'learn.js': 3,
     'progress.js': 1,
     'proto/basics.js': 3,
     'proto/idkey.js': 2

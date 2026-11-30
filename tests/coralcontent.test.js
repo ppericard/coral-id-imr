@@ -440,6 +440,7 @@ test('C2: an edited coral slot shows its own source, never the Coral Finder’s 
     namesLine: () => '',
     uname: n => `<i>${n}</i>`,
     unameT: n => n,
+    unitsNamed: () => false, // the corals (app.js)
     hr: x => '#' + x,
     vernFirst: () => '',
     altName: s => s,
