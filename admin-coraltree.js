@@ -38,6 +38,7 @@
       PR = (c && c.rows) || [],
       byK = new Map(PR.map(r => [r.key, r])),
       ids = new Set(L.map(l => l.id)),
+      nm = new Map(L.map(l => [l.id, l.name || l.id])), // each genus by its name: the menu names a pair by its genera
       P = [
         ...P0,
         ...PR.filter(r => r.e && !P0.some(p => p.k === r.key) && ids.has(r.a) && ids.has(r.b)).map(r => ({k: r.key, A: r.a, B: r.b}))
@@ -53,7 +54,14 @@
       out = [];
     if (L.some(l => l.star)) out.push({k: 'star', grp: 'Slate', t: '★ Starred', on: n => g(n) && !!n.star});
     if (P.length) out.push({k: 'look', grp: 'Look-alikes', t: 'Any look-alike', on: n => g(n) && inP.has(n.id)});
-    P.forEach(p => out.push({k: 'look:' + p.k, grp: 'Look-alikes', t: `${p.A} · ${p.B}${word(p)}`, on: n => n.id === p.A || n.id === p.B}));
+    P.forEach(p =>
+      out.push({
+        k: 'look:' + p.k,
+        grp: 'Look-alikes',
+        t: `${nm.get(p.A) || p.A} · ${nm.get(p.B) || p.B}${word(p)}`,
+        on: n => n.id === p.A || n.id === p.B
+      })
+    );
     out.push(
       {k: 'work', grp: 'To do', t: 'Needs work', on: n => g(n) && !!(c && c.needs && c.needs(n.id).length)},
       {k: 'cand', grp: 'To do', t: 'Candidates waiting', on: n => g(n) && !!(c && c.waiting && c.waiting(n.id))},
@@ -103,11 +111,11 @@ function ctRow(T) {
     if (!n.genus)
       return `<span class="adm-ttn${n.rank === 'family' ? '' : ' adm-ttk'}">${ttName(n)}<small>${ttRank(n)}${gn(n.id)} · ${ph(n.id)}</small></span>${ttLeaves(T, n.id).some(x => ch.has(x)) ? dot : ''}`;
     const m = n.id,
-      g = DATA.gen[m],
+      g = GX(m),
       c = coverOf(m),
       e = entry(m),
       nd = needs(m);
-    return `<span class="adm-g">${c ? `<img src="${img(c, 1)}" alt="" loading="lazy">` : '<span class="none"></span>'}<span><i>${esc(m)}</i>
+    return `<span class="adm-g">${c ? `<img src="${img(c, 1)}" alt="" loading="lazy">` : '<span class="none"></span>'}<span>${uname(m)}
       <small>${ttRank(n)}${g.n ? 'No. ' + g.n : g.x ? 'not ' + ORG.short : '★'} · ${ph(m)}${nd.length ? ` · <b class="warnc" title="${esc(nd.join(' · '))}">${esc(nd[0])}</b>` : ''}</small></span><span class="dots">${e.ok ? (nd.length ? '<b class="dot warn" title="Validated, incomplete">!</b>' : '<b class="dot done" title="Validated">✓</b>') : ''}${ch.has(m) ? '<b class="dot" title="Draft not published yet">●</b>' : ''}</span></span>`;
   };
   // cnt: a node's genera in words, as the shared page counts a node above the leaves (admin.js renderTree)

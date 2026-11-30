@@ -751,7 +751,7 @@ function anSpark(rep, key, k) {
 const anPair = k =>
   k
     .split('|')
-    .map(g => `<i>${esc(g)}</i>`)
+    .map(g => uname(g))
     .join('&nbsp;· ');
 const anTable = (head, rows, cls = '') =>
   `<div class="adm-tscroll${cls === 'tall' ? ' tall' : ''}"><table class="adm-tbl${cls && cls !== 'tall' ? ' ' + cls : ''}"><thead><tr>${head.map(h => (h[0] === '#' ? `<th class="n">${h.slice(1)}</th>` : `<th>${h}</th>`)).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
@@ -897,7 +897,7 @@ function anThumbs(L, val) {
         : q
           ? `<button type="button" class="adm-ph" data-zone="${esc(x.f)}" aria-label="Enlarge"><img src="${img(q, 1)}" alt="" loading="lazy"></button>`
           : `<span class="adm-ph"><code>${esc(x.f)}</code></span>`
-    }<figcaption>${p ? `<i>${esc(p.genus)}</i> ` : q ? `${repUnit(q.entry, true)} ` : ''}${val(x)}</figcaption></figure>`;
+    }<figcaption>${p ? `${uname(p.genus)} ` : q ? `${repUnit(q.entry, true)} ` : ''}${val(x)}</figcaption></figure>`;
   }).join('')}</div>`;
 }
 
@@ -1026,6 +1026,7 @@ function anMixMap(a) {
   if (!m || !m.g || m.g.length < 3) return '';
   const n = m.g.length,
     G = m.g,
+    N = G.map(g => unameT(g)), // each unit by its name; G keeps the ids the look-alikes are read by
     C = new Map(m.cells.map(c => [c[0] * n + c[1], c])),
     famOf = new Map(m.fam.flatMap((L, f) => L.map(i => [i, f]))),
     gen = anGen(),
@@ -1033,12 +1034,12 @@ function anMixMap(a) {
     hmax = Math.max(1e-9, ...m.m.map(x => x[2])),
     q = sr => (sr <= m.base ? 0 : sr <= 1.5 * m.base ? 1 : sr <= 2.5 * m.base ? 2 : sr <= 4 * m.base ? 3 : 4),
     tim = sr => `×${(sr / m.base).toFixed(1)}`,
-    tip = c => `${G[c[0]]} shown, ${G[c[1]]} answered: ${c[3]} of ${c[2]} offers (${pc(c[3] / c[2])}); about ${tim(c[4])} a typical pair`,
+    tip = c => `${N[c[0]]} shown, ${N[c[1]]} answered: ${c[3]} of ${c[2]} offers (${pc(c[3] / c[2])}); about ${tim(c[4])} a typical pair`,
     cellOf = (i, j) => {
       const c = C.get(i * n + j);
-      return c ? {c: 'an-hq' + q(c[4]), inv: q(c[4]) >= 3, t: pc(c[4]), title: tip(c)} : i === j ? {c: 'an-hd', title: G[i]} : null;
+      return c ? {c: 'an-hq' + q(c[4]), inv: q(c[4]) >= 3, t: pc(c[4]), title: tip(c)} : i === j ? {c: 'an-hd', title: N[i]} : null;
     },
-    fams = m.fam.map(L => L.map(i => G[i])),
+    fams = m.fam.map(L => L.map(i => N[i])),
     plain = m.fam.filter(L => !L.some(i => L.some(j => j !== i && look(G[i], G[j])))),
     it = L => L.map(g => `<i>${esc(g)}</i>`).join(' · ');
   const words = `<ul class="adm-an-says-l">${[
@@ -1061,12 +1062,12 @@ function anMixMap(a) {
               : ''
           ].join('')
         : `<li>Families of mix-ups: ${fams.map(it).join('; ')}${m.draws === 0 ? ' (not checked against the players drawn again yet)' : ''}.</li>`,
-    plain.length ? `<li>Not look-alikes on any genus sheet: ${plain.map(L => it(L.map(i => G[i]))).join('; ')}.</li>` : '',
+    plain.length ? `<li>Not look-alikes on any genus sheet: ${plain.map(L => it(L.map(i => N[i]))).join('; ')}.</li>` : '',
     m.across.length
       ? `<li>Mixed up across families (look at their photos): ${m.across
           .map(([i, j]) => {
             const c = C.get(i * n + j);
-            return `<i>${esc(G[i])}</i> → <i>${esc(G[j])}</i> (${c[3]} of ${c[2]})`;
+            return `<i>${esc(N[i])}</i> → <i>${esc(N[j])}</i> (${c[3]} of ${c[2]})`;
           })
           .join('; ')}.</li>`
       : '',
@@ -1075,7 +1076,7 @@ function anMixMap(a) {
   const rowsOf = L =>
     L.filter(c => c[3]).map(
       c =>
-        `<tr><td><i>${esc(G[c[0]])}</i></td><td><i>${esc(G[c[1]])}</i></td><td class="n">${c[2]}</td><td class="n">${c[3]}</td><td class="n">${pc(c[3] / c[2])}</td><td class="n">${pc(c[4])}</td><td class="n">${tim(c[4])}</td></tr>`
+        `<tr><td><i>${esc(N[c[0]])}</i></td><td><i>${esc(N[c[1]])}</i></td><td class="n">${c[2]}</td><td class="n">${c[3]}</td><td class="n">${pc(c[3] / c[2])}</td><td class="n">${pc(c[4])}</td><td class="n">${tim(c[4])}</td></tr>`
     );
   const table = L =>
     anTable(['Shown', 'Answered', '#Offered', '#Mixed up', '#Rate', '#Rate, shrunk', '#Against a typical pair'], rowsOf(L), 'tall');
@@ -1083,8 +1084,8 @@ function anMixMap(a) {
   if (anWide()) {
     const chart = heat({
       n,
-      rl: G,
-      cl: G,
+      rl: N,
+      cl: N,
       rcls: 'an-it',
       lw: 118,
       cs: 22,
@@ -1115,20 +1116,20 @@ function anMixMap(a) {
     Y = i => 3 + i * rh + rh / 2;
   let s = '';
   m.fam.forEach((L, f) => {
-    s += `<g class="an-famg${f === sel ? ' on' : ''}" data-anfam="${f}" role="button" tabindex="0" aria-pressed="${f === sel}"><title>${esc(L.map(i => G[i]).join(' · '))}</title><rect class="an-famb" x="0" y="${Y(L[0]) - rh / 2}" width="${w}" height="${L.length * rh}" rx="4"/></g>`;
+    s += `<g class="an-famg${f === sel ? ' on' : ''}" data-anfam="${f}" role="button" tabindex="0" aria-pressed="${f === sel}"><title>${esc(L.map(i => N[i]).join(' · '))}</title><rect class="an-famb" x="0" y="${Y(L[0]) - rh / 2}" width="${w}" height="${L.length * rh}" rx="4"/></g>`;
   });
   s += dendroPath(m.m, n, Y, hh => tw - 2 - (hh / hmax) * (tw - 8), 'left', 0.999);
-  G.forEach((g, i) => (s += `<text class="an-lab an-it an-nohit" x="${tw + 6}" y="${Y(i) + 4}">${esc(fit(g, w - tw - 12))}</text>`));
+  N.forEach((g, i) => (s += `<text class="an-lab an-it an-nohit" x="${tw + 6}" y="${Y(i) + 4}">${esc(fit(g, w - tw - 12))}</text>`));
   const tree = svg(w, h, 'Genera ordered by their mix-ups, families as bands', s);
   let block = '';
   if (m.fam.length) {
     const L = m.fam[sel];
     block =
-      `<h4 class="adm-an-out">${it(L.map(i => G[i]))}</h4>` +
+      `<h4 class="adm-an-out">${it(L.map(i => N[i]))}</h4>` +
       heat({
         n: L.length,
-        rl: L.map(i => G[i]),
-        cl: L.map(i => G[i]),
+        rl: L.map(i => N[i]),
+        cl: L.map(i => N[i]),
         rcls: 'an-it',
         num: false,
         lw: 110,
@@ -1404,7 +1405,7 @@ function anWright(a) {
     // highest), else from the places on the scale
     beyond = W.g.filter(x => (x[5] != null ? x[5] < 0 : x[1] > hi)).sort((p, q) => q[1] - p[1]),
     easy = W.g.filter(x => (x[4] != null ? x[4] > W.m : x[1] < lo - W.m)).sort((p, q) => p[1] - q[1]),
-    it = L => L.map(x => `<i>${esc(x[0])}</i>`).join(' · '),
+    it = L => L.map(x => uname(x[0])).join(' · '),
     // no signed number: a player's place as the chance of recognising a typical genus beyond guessing, a genus's
     // difficulty as the chance the typical player recognises it beyond guessing, each with its likely range
     sg = v => 1 / (1 + Math.exp(-v)),
@@ -1414,7 +1415,7 @@ function anWright(a) {
     gt = x => `recognised by the typical player ${pc(sg(mid - x[1]))} of the time beyond guessing`;
   const chart = wright({
     L: W.th.map(x => ({v: x[1], label: nm(x[0]), title: `${nm(x[0])}: ${pt(x)} (${anInt(x[2])} answers)`})),
-    R: W.g.map(x => ({v: x[1], label: x[0], star: star(x[0]), title: `${x[0]}: ${gt(x)} (${anInt(x[2])} answers)`})),
+    R: W.g.map(x => ({v: x[1], label: unameT(x[0]), star: star(x[0]), title: `${unameT(x[0])}: ${gt(x)} (${anInt(x[2])} answers)`})),
     lab: ['Players ↑ more able', 'Genera ↑ harder'],
     title: 'Players and genera on one scale: a genus level with a player is recognised about half the time beyond guessing'
   });
@@ -1434,7 +1435,7 @@ function anWright(a) {
         .sort((p, q) => q[1] - p[1])
         .map(
           x =>
-            `<tr><td><i>${esc(x[0])}</i>${star(x[0]) ? ' ★' : ''}</td><td class="n">${pr(mid - x[1], x[3])}</td><td class="n">${anInt(x[2])}</td></tr>`
+            `<tr><td>${uname(x[0])}${star(x[0]) ? ' ★' : ''}</td><td class="n">${pr(mid - x[1], x[3])}</td><td class="n">${anInt(x[2])}</td></tr>`
         ),
       'tall'
     );
@@ -1456,7 +1457,7 @@ function anSkill(a) {
         .filter(x => Math.sign(x[1]) === sg)
         .sort((p, q) => sg * (q[1] - p[1]))
         .slice(0, k)
-        .map(x => `<i>${esc(x[0])}</i>`)
+        .map(x => uname(x[0]))
         .join(' · '),
     far = new Set(
       S.g
@@ -1472,7 +1473,13 @@ function anSkill(a) {
     }</li></ul>`;
   const chart = biplot({
     var: S.var,
-    pts: S.g.map((x, i) => ({x: x[1], y: x[2], label: x[0], lab: far.has(i), title: `${x[0]}: ${side(x[1], 0)}, ${side(x[2], 1)}`})),
+    pts: S.g.map((x, i) => ({
+      x: x[1],
+      y: x[2],
+      label: unameT(x[0]),
+      lab: far.has(i),
+      title: `${unameT(x[0])}: ${side(x[1], 0)}, ${side(x[2], 1)}`
+    })),
     arrows: S.p.map(x => ({x: x[1], y: x[2], label: nm(x[0]), title: `${nm(x[0])}: ${side(x[1], 0)}, ${side(x[2], 1)}`})),
     title: 'What the model leaves unexplained: genera as points, players as arrows'
   });
@@ -1482,7 +1489,7 @@ function anSkill(a) {
       S.g
         .slice()
         .sort((p, q) => q[1] - p[1])
-        .map(x => `<tr><td><i>${esc(x[0])}</i></td><td class="n">${side(x[1], 0)}</td><td class="n">${side(x[2], 1)}</td></tr>`),
+        .map(x => `<tr><td>${uname(x[0])}</td><td class="n">${side(x[1], 0)}</td><td class="n">${side(x[2], 1)}</td></tr>`),
       'tall'
     ) +
     anTable(
@@ -1590,9 +1597,12 @@ const AN_IX_DRAW = {
         return {
           label: p.k
             .split('|')
-            .map(g => `<i>${esc(g)}</i>`)
+            .map(g => uname(g))
             .join(' · '),
-          title: p.k.split('|').join(' · '),
+          title: p.k
+            .split('|')
+            .map(g => unameT(g))
+            .join(' · '),
           series: [
             {label: 'This pair', pts: V.map(([i, x]) => [i, sg(x[3]), x[1]]), band: V.map(([i, x]) => [i, sg(x[4]), sg(x[5])]), dots: true},
             {label: 'A typical pair', pts: typ, dash: true}
@@ -1652,15 +1662,15 @@ function anGcurve(a) {
     gain = v => anPts(ANALYSIS.shiftP(0.75, 0.25, Math.LN2 * v) - 0.75),
     words = `<ul class="adm-an-says-l"><li>${
       flat.length
-        ? `Not improving with practice: ${flat.map(g => `<i>${esc(g.k)}</i>`).join(' · ')}. Two forms to teach apart, or photos that mislead?`
+        ? `Not improving with practice: ${flat.map(g => uname(g.k)).join(' · ')}. Two forms to teach apart, or photos that mislead?`
         : 'No genus is clearly flat yet: each one’s own slope is either rising or too early to tell.'
     }</li><li>Furthest below the app’s 80% for a typical player today: ${C.g
       .slice(0, 3)
-      .map(g => `<i>${esc(g.k)}</i> (${pc(g.at)})`)
+      .map(g => `${uname(g.k)} (${pc(g.at)})`)
       .join(' · ')}.</li></ul>`,
     panels = C.g.map(g => ({
-      label: `<i>${esc(g.k)}</i>${g.flat ? ' <span class="adm-src">flat</span>' : ''}`,
-      title: `${g.k}: recognised ${pc(g.at)} beyond guessing today; twice as many answers ${gain(g.sl[0])}`,
+      label: `${uname(g.k)}${g.flat ? ' <span class="adm-src">flat</span>' : ''}`,
+      title: `${unameT(g.k)}: recognised ${pc(g.at)} beyond guessing today; twice as many answers ${gain(g.sl[0])}`,
       series: [
         {label: 'Players', pts: g.b.map(b => [b[0], b[2] / b[1], b[1]]), dots: true},
         {label: 'Fitted', pts: g.b.map(b => [b[0], b[3] / b[1]]), dash: true}
@@ -1674,7 +1684,7 @@ function anGcurve(a) {
         ['Genus', '#Answers', '#Players', '#Recognised today', '#Twice as many answers', '#Likely between'],
         C.g.map(
           g =>
-            `<tr><td><i>${esc(g.k)}</i>${g.flat ? ' <span class="adm-src">flat</span>' : ''}</td><td class="n">${anInt(g.n)}</td><td class="n">${g.players}</td><td class="n">${pc(g.at)}</td><td class="n">${gain(g.sl[0])}</td><td class="n">${gain(g.sl[1])} – ${gain(g.sl[2])}</td></tr>`
+            `<tr><td>${uname(g.k)}${g.flat ? ' <span class="adm-src">flat</span>' : ''}</td><td class="n">${anInt(g.n)}</td><td class="n">${g.players}</td><td class="n">${pc(g.at)}</td><td class="n">${gain(g.sl[0])}</td><td class="n">${gain(g.sl[1])} – ${gain(g.sl[2])}</td></tr>`
         ),
         'tall'
       ),
@@ -1734,11 +1744,11 @@ function anBackGenus(a) {
         ? [{label: 'All genera', est: Math.log(S.est), lo: Math.log(S.lo), hi: Math.log(S.hi), title: `All genera: ${pooled}`}]
         : []),
       ...G.filter(g => g.lo != null).map(g => ({
-        label: g.k,
+        label: unameT(g.k),
         est: Math.log(g.est),
         lo: Math.log(g.lo),
         hi: Math.log(g.hi),
-        title: `${g.k}: ${anMult(g.est)} the app’s (likely ${anMult(g.lo)} to ${anMult(g.hi)}; ${g.n} questions)`
+        title: `${unameT(g.k)}: ${anMult(g.est)} the app’s (likely ${anMult(g.lo)} to ${anMult(g.hi)}; ${g.n} questions)`
       }))
     ];
   return anCard(
@@ -1753,7 +1763,7 @@ function anBackGenus(a) {
           `<tr><td>All genera</td><td class="n">${anInt(S.n)}</td><td class="n">${S.players}</td><td class="n">${pc(S.right)}</td><td class="n">${pc(S.E)}</td><td class="n">${anMult(S.est)}</td><td class="n">${S.lo != null ? `${anMult(S.lo)} – ${anMult(S.hi)}` : '–'}</td></tr>`,
           ...G.map(
             g =>
-              `<tr><td><i>${esc(g.k)}</i></td><td class="n">${anInt(g.n)}</td><td class="n">${g.players}</td><td class="n">${pc(g.right)}</td><td class="n">${pc(g.E)}</td><td class="n">${anMult(g.est)}</td><td class="n">${g.lo != null ? `${anMult(g.lo)} – ${anMult(g.hi)}` : '–'}</td></tr>`
+              `<tr><td>${uname(g.k)}</td><td class="n">${anInt(g.n)}</td><td class="n">${g.players}</td><td class="n">${pc(g.right)}</td><td class="n">${pc(g.E)}</td><td class="n">${anMult(g.est)}</td><td class="n">${g.lo != null ? `${anMult(g.lo)} – ${anMult(g.hi)}` : '–'}</td></tr>`
           ),
           ...(S.other
             ? [
@@ -2033,7 +2043,7 @@ const ANV = {
             ['Genus', '#Timed answers', '#Typical time', '#Right, typical player'],
             (a.genus || []).map(
               g =>
-                `<tr><td><i>${esc(g.k)}</i></td><td class="n">${anInt(g.n)}</td><td class="n">${anSec(anS(a, g.t))}</td><td class="n">${right(g.d)}</td></tr>`
+                `<tr><td>${uname(g.k)}</td><td class="n">${anInt(g.n)}</td><td class="n">${anSec(anS(a, g.t))}</td><td class="n">${right(g.d)}</td></tr>`
             )
           ),
         'wide'
@@ -2067,11 +2077,11 @@ const ANV = {
       anRk(a, a.genus, L =>
         forest(
           L.map(g => ({
-            label: g.k,
+            label: unameT(g.k),
             est: anSu(a, g.u),
             lo: anSu(a, g.lo),
             hi: anSu(a, g.hi),
-            title: `${g.k}: about ${anSec(anSu(a, g.u))} (${g.n} answers)`
+            title: `${unameT(g.k)}: about ${anSec(anSu(a, g.u))} (${g.n} answers)`
           })),
           {nul: a.s0 || anTyp(a).s, tf: anSec, title: 'Seconds to answer a typical photo of each genus'}
         )
@@ -2280,11 +2290,11 @@ const ANV = {
         L =>
           forest(
             L.map(g => ({
-              label: g.k,
+              label: unameT(g.k),
               est: Math.log(1 + Math.min(g.est, 999)),
               lo: Math.log(1 + Math.min(g.lo, 999)),
               hi: Math.log(1 + Math.min(g.hi, 999)),
-              title: `${g.k}: about ${anInt(g.est)} answers (likely ${anInt(g.lo)} to ${g.hi >= 999 ? '999+' : anInt(g.hi)})`
+              title: `${unameT(g.k)}: about ${anInt(g.est)} answers (likely ${anInt(g.lo)} to ${g.hi >= 999 ? '999+' : anInt(g.hi)})`
             })),
             {nul: 0, tf: v => anInt(Math.exp(v) - 1), title: 'Answers needed to reach 80% beyond guessing, by genus'}
           ) +
@@ -2292,7 +2302,7 @@ const ANV = {
             ['Genus', '#Answers', '#Players', '#Right', '#Answers to 80% beyond guessing', '#Likely between'],
             L.map(
               g =>
-                `<tr><td><i>${esc(g.k)}</i></td><td class="n">${g.n}</td><td class="n">${g.players}</td><td class="n">${pc(g.right)}</td><td class="n">${g.est >= 999 ? '999+' : anInt(g.est)}</td><td class="n">${anInt(g.lo)} – ${g.hi >= 999 ? '999+' : anInt(g.hi)}</td></tr>`
+                `<tr><td>${uname(g.k)}</td><td class="n">${g.n}</td><td class="n">${g.players}</td><td class="n">${pc(g.right)}</td><td class="n">${g.est >= 999 ? '999+' : anInt(g.est)}</td><td class="n">${anInt(g.lo)} – ${g.hi >= 999 ? '999+' : anInt(g.hi)}</td></tr>`
             ),
             'tall'
           )
@@ -2523,7 +2533,7 @@ function anWords(root, S) {
     // a unit by its name in the subject's registry (admin.js reg), a fish species unit (s:s091) by its scientific name
     // (the registry's spu), as admin.js repUnit names it
     R = typeof reg === 'function' ? reg(S) : null,
-    name = id => (R && R.gen[id] ? R.gen[id].name : R && R.spu && R.spu[id] ? R.spu[id].name : id.replace(/^[a-z]+:/, '')),
+    name = id => unameT(id, S),
     say = t => {
       let o = rx ? t.replace(rx, name) : t;
       if (W.one)

@@ -360,6 +360,7 @@ const flatCtx = () => {
     crSrc: () => 'src="x"',
     srcTag: () => '<s></s>',
     genusHref: g => '#g/' + g,
+    uname: g => `<i>${g}</i>`,
     FB: {
       origins: () => '<o></o>',
       views: ({key, cur}) => `<v ${key}="${cur}"></v>`,

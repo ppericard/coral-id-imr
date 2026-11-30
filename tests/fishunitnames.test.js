@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   json = f => JSON.parse(src(f)),
   C = require('../core.js'),
-  {repReg} = require('../reports.js'),
+  {repReg, unitNameOf} = require('../reports.js'),
   {heatMatrix, heatRank, heatLab, heatUp} = require('../admin-heatmap.js');
 const F = json('fish.json'),
   SUBJ = C.SUBJECTS.find(S => S.id === 'fish'),
@@ -30,6 +30,8 @@ const repUnit = new Function(
   'famHref',
   'unitRankOf',
   'genusHref',
+  'unameT',
+  'uname',
   block(src('admin.js'), '// repunit: begin', '// repunit: end', {file: 'admin.js'}) + '\nreturn repUnit;'
 )(
   esc,
@@ -39,7 +41,9 @@ const repUnit = new Function(
   'photos/tree/key',
   (id, S) => '#' + S.hash + 'photos/tree/key/' + encodeURIComponent(id),
   C.unitRankOf,
-  x => '#' + x
+  x => '#' + x,
+  x => unitNameOf(FA, x),
+  x => `<i>${x}</i>`
 );
 
 const SPU = C.treeSpUnits(F);
