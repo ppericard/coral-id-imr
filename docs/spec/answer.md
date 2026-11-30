@@ -64,7 +64,7 @@ A surprise card's entry (`winkAnswer`) has no `e`, `th`, `sc`, `nw` or typed fie
 
 ### Context
 
-What produced the answer (REE-311 point 8; Pierre, 2026-11-27 ~08:43 Manila, «oui»: a sheet column change approved).
+What produced the answer (the decision: [Context and Offered columns](../decisions/2026-11-27-answers-context-offered-columns.md)).
 One JSON object, its keys in this order, each present only when it holds a value that checks:
 
 | Key | What | Made by | The sheet keeps |
@@ -82,8 +82,7 @@ means "logged before it" and `{"v":N}` alone an app that sent no Context.
 
 ### Offered
 
-Every stimulus the question showed, with its role, one rule for every format (REE-26 point 11(b); Pierre, 2026-11-27
-~08:43 Manila, «ok»: a sheet column change approved). One JSON list, in the order shown, each item `[role, unit, what]`
+Every stimulus the question showed, with its role, one rule for every format (the decision, as for Context). One JSON list, in the order shown, each item `[role, unit, what]`
 (`core.js` `offerOf`):
 
 | Role | Item | What it is |
@@ -116,7 +115,7 @@ The record format `f` of the Context names the entry's keys and what each means 
 with its line here, whenever a key is added or removed or changes meaning, so a reader can tell a blank that means "not
 recorded then" from one that means "none".
 
-- **1** (2026-11-27, script v239): the keys of the table above, `cx` and `of` the newest. The first format stamped: the
+- **1** (script v239): the keys of the table above, `cx` and `of` the newest. The first format stamped: the
   rows before it carry none, their era read from the fields present.
 
 ## The id and its deduplication

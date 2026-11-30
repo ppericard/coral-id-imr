@@ -886,3 +886,23 @@ test('GAP: tests/anslog.js writes an Answered the sheet never writes ("I don\'t 
   s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [a], av: '900-x'});
   assert.strictEqual(answersTab(s).byId(a.id)[i], '');
 });
+
+// Rule W19: the Context and Offered columns carry out a decision, so a dated record holds Pierre's approvals; the code
+// comment and the spec link it and carry no dated quote.
+test('the Context and Offered columns link their decision record, not dated history', () => {
+  const rec = 'docs/decisions/2026-11-27-answers-context-offered-columns.md',
+    name = path.basename(rec);
+  assert.ok(fs.existsSync(path.join(ROOT, rec)), `${rec} exists`);
+  const text = read(rec);
+  for (const w of ['«oui»', '«ok»', 'REE-311', 'REE-26']) assert.ok(text.includes(w), `the record holds ${w}`);
+  assert.ok(/PR: #1644\b/.test(text), 'the record names its PR');
+  assert.ok(SPEC.includes(name), 'docs/spec/answer.md links the record');
+  assert.ok(!/Pierre,\s*2026-11-27/.test(SPEC), 'docs/spec/answer.md quotes no dated decision');
+  const rules = read('core/rules.js'),
+    from = rules.indexOf("The sync script version that stores an answer's Context"),
+    gate = rules.indexOf('const CX_SHEET'),
+    note = rules.slice(from, gate);
+  assert.ok(from > 0 && gate > from, 'the gate comment is found');
+  assert.ok(note.includes(name), 'core/rules.js links the record at the gates');
+  assert.ok(!/Pierre|2026-11-27/.test(note.replace(name, '')), 'the gate comment carries no dated quote');
+});

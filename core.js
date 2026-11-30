@@ -6734,9 +6734,9 @@
   // v >= CV_SHEET; below, the copy sent leaves it out (the queue keeps it), as for pa (rule D4).
   const CV_SHEET = 178;
   // The sync script version that stores an answer's Context (Code.gs: Answers Context, the entry's cx: ctxOf) and its
-  // Offered (Code.gs: Answers Offered, the entry's of: offerOf; REE-311 point 8 and REE-26 point 11(b), Pierre,
-  // 2026-11-27). Sent with them only once the script's replies say v >= the gate; below, the copy sent leaves them out
-  // (the queue keeps them), as for pa and cv (rule D4).
+  // Offered (Code.gs: Answers Offered, the entry's of: offerOf; docs/decisions/2026-11-27-answers-context-offered-columns.md).
+  // Sent with them only once the script's replies say v >= the gate; below, the copy sent leaves them out (the queue
+  // keeps them), as for pa and cv (rule D4).
   const CX_SHEET = 239;
   const OF_SHEET = 239;
   // The fields a version gate trims from the copy sent (docs/spec/answer.md "How each sheet version trims an answer").
@@ -6755,7 +6755,7 @@
     return o;
   };
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
-  // 1: the first format stamped (2026-11-27, with the Context and Offered columns). Raised by one whenever a key is added
+  // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
   // that means "not recorded then" from one that means "none".
   const ANS_FMT = 1;
