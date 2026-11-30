@@ -203,11 +203,18 @@ WoRMS and iNaturalist fields fill the taxa; the corals' entries start with the g
 later from sources (rule C2) without changing what IMR's material shows (rule C1).
 
 **The alias tables.** One per subject in `core.js`, append-only, read on receipt for good (§2.2): the rule (a bare
-coral genus, then `f:`, `g:`, `s:`, `sci:` to the subject and its rank word), the exceptions by name (the informal
-species), and the fish's `FISH_RENAMED` chained in front (`t01` → `f:Damselfishes` → `fish:family:Damselfishes`). An
-old id is looked up with its subject (a row's Subject, a copy's or queue entry's subject; blank means coral, as
-`Code.gs` reads it today). An id already in the new form passes unchanged, so the translation is idempotent: every
-old form and the new form are told apart by their shape, which a test checks on every id.
+coral genus, then `f:`, `g:`, `s:`, `sci:` to the subject and its rank word) and the exceptions by name (the informal
+species). Over today's ids it is one to one, so it has an inverse. An old id is looked up with its subject (a row's
+Subject, a copy's or queue entry's subject; blank means coral, as `Code.gs` reads it today). An id already in the new
+form passes unchanged, so the translation is idempotent: every old form and the new form are told apart by their shape,
+which a test checks on every id.
+
+**The fish's historical ids stay a step of their own** (Codex on this amendment). `FISH_RENAMED` maps the teaching ids
+(`t01` → `f:Damselfishes`), several to one, and its `split` entries need the row's species shown, not the id alone. So
+it stays where it is, a context-aware step in front (`renameLogEntry` with the row, `renameUnits` with the record), and
+its output goes through the subject's table (`t01` → `f:Damselfishes` → `fish:family:Damselfishes`). Neither the
+inverse nor the round-trip tests cover it: nothing down-maps to a `t01` id, and the rewrite of §2.2 never meets one
+(the 2026-11-06 one-shot already rewrote them).
 
 **Addresses stay as they are.** A genus sheet stays `#learn/genus/Acropora`: every subject gets `sheets`, so `routeIn`
 and `routeOut` translate. `sheets` does not cover the pair pages (Codex on #1508). Today `routeOut` would turn a page key
@@ -219,8 +226,8 @@ Key alone (§2.6): a colon is not safe in every file system.
 
 ### 2.2 The migration of the ids, every subject
 
-**The tables.** §2.1's alias tables, with their inverse (`idDown`, for the waiting window only). One to one, so the
-inverse round-trips. Keys that are not units (`~level`, `_`-feats, an empty "I don't know", the Offered roles and the
+**The tables.** §2.1's alias tables, with their inverse (`idDown`, for the waiting window only). One to one over
+today's ids, so the inverse round-trips; the fish's `t01` ids go through their own context-aware step first (§2.1). Keys that are not units (`~level`, `_`-feats, an empty "I don't know", the Offered roles and the
 typed class) never move.
 
 **Why a rules version per subject carries each switch.** The fish's switch of 2026-11-06 renamed each device's records
@@ -319,8 +326,11 @@ The common shape is the tree subjects' one: a built file of lists of records wit
 That is a design note of its own. Until then the content files keep the keys they hold: `data.json` its genus names,
 `fish.json` and `seaslug.json` their prefixed ids. The app makes each unit's id when it loads the file (`app.js` `build`
 for the corals, `core.js` `treeGen` for the trees), through the alias table, and the sheet does the same (`genLooks`,
-`treeGen`). The builders write the new ids only after the sheet reads both forms of the files it reads from `main` (§3
-step 10, D4 the other way round).
+`treeGen`). The builders write the new ids into a subject's file only once nothing that reads it still makes the old
+ids (§3 step 10, Codex on this amendment): the sheet reads both forms from step 4 (D4 the other way round), but today's
+app builds a unit's key straight from the record's id (`core/tree.js` `treeGen`) and reads progress by it, so a file
+in the new form fetched by an app before its subject's switch would cut its units off from the player's progress. So
+step 10 waits for the clean-up (step 9): every switch live and the window's count of old apps at zero.
 
 ### 2.4 Game data: keyed by family id
 
@@ -329,8 +339,10 @@ and `fish-photos.json` move from teaching ids (`t01`) to family ids. That takes 
 and the forwards table out of `POOLS`. Keyed by the full id once the builders write it (§3 step 10).
 
 The sheet reads these files from `main` (`Code.gs` `pools_`), so this is D4 the other way round: a file the sheet reads
-changes shape only after the live script reads the new shape (step 4 reads every keying), then the files are rebuilt by
-`tools/fish_game.py` and `tools/fish_photos.py`. The corals' game file comes with phase 2. Nobody's progress moves. No
+changes shape only after the live script reads the new shape (step 4 reads every keying). The app reads them too
+(`core.js` `POOLS`, `treePhotos`), so, as for the content files (§2.3), they are rebuilt by `tools/fish_game.py` and
+`tools/fish_photos.py` only in step 10, once no app that reads the old keying is counted. The corals' game file comes
+with phase 2. Nobody's progress moves. No
 rules version.
 
 ### 2.5 Photo ids: kept
@@ -441,7 +453,7 @@ planned.
 | 7 | **The waiting window.** The sheet counts the requests that do not name a switched subject (as `oldApp_` counts those without `av`), from 6c live | Nothing to merge | No | 6c live | No | The count stays at zero for 14 days <!-- effort-ok: a waiting window, not an estimate --> |
 | 8 | **Backup, then the stored data rewritten once.** The Answers tab copied to pCloud and the backup run and checked first; then the one-shot `unitids` (§2.2) on every subject: Answers, Reports, saved copies and summaries, Replayed rows dropped, the statistics rebuilt; run again whenever stored data holds an old form | `core.js`, `Code.gs` | Yes | Step 7; Pierre's (B) (§0) | No | §4 A8, A11, B5; the Deploy log's counts; a fresh extract with no old form |
 | 9 | **Clean-up** (W3): the reading of the old form in stored data removed (the sheet's readers, the admin's and the tools' dual reads), with `idDown` and the request field's down-map. Kept for good: `idUp` on every payload received, the alias tables and the registry, and the app's start-up move as §5's answer says | `Code.gs`, `core.js`, `sync.js`, `admin*.js`, `tools/` | Yes | Step 8 and the fresh extract | No | The S1 test (no coral case left in `levelOf`, `unitName`, `GX`); §4 A10 still passes |
-| 10 | **Content and tool files in the new form**: the builders write the new ids (`fish.json`, `seaslug.json`); the fish's game files by family id (§2.4); the sea slugs' candidates and judging by Key (§2.6) | `tools/`, the data files, then the admin | No (step 4 reads both) | Step 4 live; independent of steps 6-9 | No | `POOLS` and `treePhotos` give the same units and photos from both keyings; the admin's Candidates and the judging tools on the renamed files |
+| 10 | **Content and tool files in the new form**: the builders write the new ids (`fish.json`, `seaslug.json`); the fish's game files by family id (§2.4); the sea slugs' candidates and judging by Key (§2.6) | `tools/`, the data files, then the admin | No (step 4 reads both) | Step 9 (every app switch live, no old app counted: §2.3) | No | `POOLS` and `treePhotos` give the same units and photos from both keyings; the admin's Candidates and the judging tools on the renamed files |
 | 11 | **One replay path (REE-28 step 9) and question (D)**: the corals' cache tabs renamed, `By genus` retired | `Code.gs`, `sync.js` | Yes | Step 9 | No | The board's %, each subject's hold, unchanged |
 | 12 | **Phase 2: the corals as a tree** (§2.3, §2.7; Q406's plan): its own design note first | — | — | Steps 1-9 | — | — |
 
@@ -459,8 +471,10 @@ Rule D1: no test reaches the real sheet. Rule D2: real names never enter the rep
 1. **The id contract.** Every unit of every subject (and every id `look`, `lsrc`, `mont`, `calibration-set.json`,
    `BONUS`, `BENTHIC`, the fish's look-alikes and pairs name) has one id that matches §2.1: two colons, the subject and
    the rank known, the Key `[A-Za-z][A-Za-z0-9]*`, at most 64 characters. No duplicate, none equal but for case. Each
-   subject's alias table is one to one over today's ids and the fish's `t01` ids; its inverse round-trips; every old
-   form and the new form are told apart by shape; `idUp` is idempotent.
+   subject's alias table is one to one over today's ids and its inverse round-trips on them; every old form and the new
+   form are told apart by shape; `idUp` is idempotent. Apart: the fish's `t01` rows and records (a split entry
+   included, decided by the species shown) reach the right new id through `FISH_RENAMED` then the table, and no
+   inverse is asked of them.
 2. `renameUnits` and its inverse on progress records of every subject (with `conf`, `off`, `~level`, the feats) and on
    the cards seen: identity after a round trip; non-unit keys untouched.
 3. **Steps 3 and 4 are dormant.** Every existing sync test passes unchanged; a request that names no switched subject
