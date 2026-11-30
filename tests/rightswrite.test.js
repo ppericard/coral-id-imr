@@ -1063,6 +1063,70 @@ test("a handover's confirmation is bound to the successor's account: a name take
   assert.ok(can(s, 'Pat', 'platform', 'platform'), 'nothing handed over');
 });
 
+test('one successor of both seats is planned with its admin grant: the manager seat asks no group for grant', () => {
+  // Pat holds both seats: the admin list (its grant counting) and a group with players and settings only.
+  const both = () => {
+    const s = loadCodeGs();
+    ['Pat', 'Ana'].forEach(n => save(s, n));
+    const h = make(s, 'Helpers', {rights: [R('players'), R('settings')]}).group.id;
+    join(s, 'Pat', h);
+    assert.strictEqual(s.post({roleGrant: {account: 'Pat', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
+    assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+    return [s, h];
+  };
+  // A named heir takes both in the same write.
+  const [s, h] = both();
+  const del = o => s.post({userDelete: 'Pat', token: TOK, heir: 'Ana', ...o});
+  const r = del({confirm: del().confirm});
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+  assert.ok(can(s, 'Ana', 'platform', 'platform') && can(s, 'Ana', 'players'));
+  assert.deepStrictEqual(
+    full(s)
+      .filter(x => /\(handover\)/.test(x[1]))
+      .map(x => x[1]),
+    ['grant admin (handover)', `join ${h} (handover)`]
+  );
+  // The same account standby of both seats: a self-delete leaves neither empty.
+  const [s2] = both();
+  ['platform', IMR].forEach(scope =>
+    assert.strictEqual(s2.post({roleGrant: {account: 'Ana', role: 'standby', scope}, token: TOK}).result, 'ok')
+  );
+  assert.ok(s2.post({selfDelete: 1, dname: 'Pat', dpin: '1234'}).ok);
+  assert.deepStrictEqual(seats(s2), {admin: 1, manager: 1});
+  assert.ok(!rows(s2, 'Alerts').some(x => /seat left empty/.test(String(x[1]))), 'no seat left empty');
+});
+
+test('an Audit row another request appends while a rights change writes its rows is never overwritten', () => {
+  const s = loadCodeGs();
+  ['Pat', 'Ana'].forEach(n => save(s, n));
+  const mg = seat(s, ['Pat']);
+  run(s, 'auditTab_()');
+  // Another request's audit_ (a refusal, outside the script lock) comes between the rows' place and their write: it
+  // appends now, or once the Audit tab's lock is let go.
+  const other = () => run(s, "audit_('', 'concurrent', 'instance:imr', 'denied', '')");
+  const sh = s.sheets.Audit,
+    range = sh.getRange;
+  let fired = false;
+  sh.getRange = (r, c, nr = 1, nc = 1) => {
+    const g = range(r, c, nr, nc),
+      set = g.setValues;
+    if (r > 1 && !fired)
+      g.setValues = v => {
+        fired = true;
+        if (s.docLock.held) s.docLock.pending.push(other);
+        else other();
+        return set(v);
+      };
+    return g;
+  };
+  assert.strictEqual(join(s, 'Ana', mg).n, 1);
+  assert.ok(fired);
+  const acts = audit(s).map(x => x[1]);
+  assert.ok(acts.includes('concurrent'), 'the other row kept');
+  assert.ok(acts.includes(`join ${mg}`), 'the change has its row');
+});
+
 // The tab's grid bounded as in Sheets: a range past its last row throws; insertRowsAfter and appendRow grow it.
 const bounded = sh => {
   let max = Math.max(1, sh.getLastRow());

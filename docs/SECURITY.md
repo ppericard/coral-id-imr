@@ -269,7 +269,8 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   it lacks; with none, the seat stays empty, said by an Audit row (`vacant`), a Deploy log line and a line of the
   Alerts tab naming nobody (Pierre, 2026-11-30: «on peut laisser passer en mettant plein d'alertes»), until the token
   fills it. A handover's confirmation is bound to the successor's audit id and code hash, and the account removed is
-  never its own successor. A code changed cannot be stopped (nothing is
+  never its own successor. Every Audit write takes the document lock (`auditLocked_`), so a refusal's row, written
+  outside the script lock, is never overwritten by a rights change's batch of rows. A code changed cannot be stopped (nothing is
   written): its holder stops counting at once.
 - **Confirmations bound to the state** (decision 7): a confirmation (`confirmOk_`: giving `grant`, a handover) is a
   keyed hash of the caller, the request, the script's version, the rights state (every right, membership, standby and

@@ -116,7 +116,8 @@ function loadCodeGs(opts = {}) {
     triggers = [],
     menus = [],
     toasts = [],
-    lock = opts.lock || {busy: false};
+    lock = opts.lock || {busy: false},
+    docLock = {held: false, pending: []};
   // getSheets: the tabs in the order they were made (Object keys of non-integer names keep insertion order).
   const ss = {
     getSheetByName: n => sheets[n] || null,
@@ -248,6 +249,19 @@ function loadCodeGs(opts = {}) {
         releaseLock() {
           if (lock.onRelease) lock.onRelease();
         }
+      }),
+      // The document lock (Code.gs auditLocked_: the Audit tab's appends, one at a time). docLock.held while a request
+      // holds it: another's waitLock would wait, here it throws; a test's other request waiting for it goes in
+      // docLock.pending and runs the moment it is let go.
+      getDocumentLock: () => ({
+        waitLock() {
+          if (docLock.held) throw new Error('Lock timeout: another process was holding the lock for too long.');
+          docLock.held = true;
+        },
+        releaseLock() {
+          docLock.held = false;
+          docLock.pending.splice(0).forEach(f => f());
+        }
       })
     },
     ContentService: {MimeType: {JSON: 'json'}, createTextOutput: t => ({setMimeType: () => JSON.parse(t)})},
@@ -270,7 +284,7 @@ function loadCodeGs(opts = {}) {
   if (!opts.stats) vm.runInContext('STATS.ON = false', ctx);
   const get = q => ctx.doGet({parameter: q});
   const post = body => ctx.doPost({postData: {contents: JSON.stringify(body)}});
-  return {ctx, sheets, cache, props, fetched, lock, triggers, menus, toasts, get, post};
+  return {ctx, sheets, cache, props, fetched, lock, docLock, triggers, menus, toasts, get, post};
 }
 // A request body as the sync script reads it (Code.gs doPost_): a light save (sync.js lightBody) unwrapped,
 // its gzip read (z) or as it came (lt); anything else as it is. Tests that look at what the app sent read it this way.

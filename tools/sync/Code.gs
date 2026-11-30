@@ -1879,17 +1879,27 @@ function caller_(token){
 // minute: Players › Activity's readLive writes nothing); a refusal is written at most AUDIT.DENY times every 6 hours
 // (over_; anyone can send one). Nothing reads it in normal operation: it outlives the accounts it names by id only (rule
 // D7). Its columns are positional: the readers below read Action to Target id (3 to 6) by position.
-const AUDIT = {TAB: 'Audit', HEAD: ['Time', 'Admin id', 'Action', 'Scope', 'Result', 'Target id', 'Before', 'After'], DENY: 20, CELL: 1000};
+const AUDIT = {TAB: 'Audit', HEAD: ['Time', 'Admin id', 'Action', 'Scope', 'Result', 'Target id', 'Before', 'After'], DENY: 20, CELL: 1000, WAIT: 10000};
 // The Audit tab, its header widened to Before and After once (a tab made before them keeps every row as it is).
 const auditTab_ = () => headUp_(sheet_(AUDIT.TAB, AUDIT.HEAD), AUDIT.HEAD);
 // One Audit row as the tab holds it (before and after: '' when none), each cell plain text, Before and After cut to
 // AUDIT.CELL characters.
 const auditRow_ = (id, action, scope, result, target, before, after) => [new Date(), safe_(id || ''), safe_(action), safe_(scope), safe_(result), safe_(target || ''),
   safe_(String(before == null ? '' : before).slice(0, AUDIT.CELL)), safe_(String(after == null ? '' : after).slice(0, AUDIT.CELL))];
+// Every write of Audit rows, one at a time, under the document lock (not the script lock: a refusal's row is written
+// outside it, gate_, so a flood of refusals never holds up the players' saves): rightsWrite_ places its rows after the
+// last one and writes them in one setValues, and an append by another request in between would be overwritten. The lock
+// is held for that one write only; a write that cannot get it in AUDIT.WAIT ms fails as a failed write does.
+function auditLocked_(f){
+  const l = LockService.getDocumentLock();
+  if (!l) return f();  // a script not bound to the spreadsheet has none (this one is bound to it)
+  l.waitLock(AUDIT.WAIT);
+  try { return f(); } finally { l.releaseLock(); }
+}
 // One Audit row: true once written. A row that could not be written is a line in the Deploy log (roleLog_), never
 // silent and never thrown to the request.
 function audit_(id, action, scope, result, target, before, after){
-  try { auditTab_().appendRow(auditRow_(id, action, scope, result, target, before, after)); return true; }
+  try { auditLocked_(() => auditTab_().appendRow(auditRow_(id, action, scope, result, target, before, after))); return true; }
   catch (e) { roleLog_('Audit row not written (' + action + ', ' + scope + ', ' + result + '): ' + errText_(e)); return false; }
 }
 // The audit id of an account (decision 7 of docs/decisions/2026-11-26-roles-groups-assignments.md, Astra's first risk):
@@ -2164,18 +2174,20 @@ function rightsWrite_(by, op){
   let L = lost(seatsOf_(sim()));
   const gone = op.removed !== undefined ? lc_(op.removed) : '';
   if (L.length && (op.heir || op.own)) {
-    const pre = [], tag = op.heir ? 'handover' : 'standby', after = sim();
+    // plan: the change with the handover steps chosen so far (the admin's seat first), so the manager's seat counts the
+    // grant its successor gets from the admin list.
+    const pre = [], tag = op.heir ? 'handover' : 'standby', plan = sim(), add = x => { pre.push(x); stepApply_(plan, x); };
     L.forEach(seat => {
       const to = op.heir ? op.heir : st0.standby.filter(s => s.seat === seat && s.k !== gone && st0.live[s.k] && st0.live[s.k].h === s.h).map(s => ({name: st0.live[s.k].name, h: s.h}))[0];
       // The account removed is never its own successor: its cleanup would take the seat away again (error 'heir').
       if (!to || lc_(to.name) === gone) return;
-      if (seat === 'admin') pre.push({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (' + tag + ')'});
+      if (seat === 'admin') add({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (' + tag + ')'});
       else {
-        const G = mgrGroups_(after, lc_(to.name));
+        const G = mgrGroups_(plan, lc_(to.name));
         if (!G) return;  // no groups hold the bundle the successor lacks: a standby stays one, the seat as the guard finds it
-        G.forEach(g => pre.push({t: 'mem', on: true, g: g, name: to.name, h: to.h, act: 'join ' + g + ' (' + tag + ')'}));
+        G.forEach(g => add({t: 'mem', on: true, g: g, name: to.name, h: to.h, act: 'join ' + g + ' (' + tag + ')'}));
       }
-      if (!op.heir) pre.push({t: 'sb', seat: seat, scope: seat === 'admin' ? 'platform' : INST_SCOPE_, on: false, name: to.name, act: 'standby ' + seat + ' off (' + tag + ')'});
+      if (!op.heir) add({t: 'sb', seat: seat, scope: seat === 'admin' ? 'platform' : INST_SCOPE_, on: false, name: to.name, act: 'standby ' + seat + ' off (' + tag + ')'});
     });
     steps.unshift.apply(steps, pre);  // the successor first: the seat is never empty
     L = lost(seatsOf_(sim()));
@@ -2271,11 +2283,12 @@ function rightsWrite_(by, op){
     // A player's own delete with no standby left: the seat stays empty, said by its rows.
     L.forEach(x => row('seat ' + x + ' empty (self)', x === 'admin' ? 'platform' : INST_SCOPE_, 'vacant', tgt, counts(1, [x]), counts(0, [x])));
     stage = 'rows';
-    if (rows.length) {
+    // Under the Audit tab's lock (auditLocked_): no other request appends between the rows' place and their write.
+    if (rows.length) auditLocked_(() => {
       const sh = auditTab_(), at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
       if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
       sh.getRange(at, 1, rows.length, AUDIT.HEAD.length).setValues(rows);
-    }
+    });
   } catch (e) {
     const what = stage === 'rows' ? 'its Audit rows were not written' : 'it could not be written';
     roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + main[0].act + '): ' + errText_(e));
