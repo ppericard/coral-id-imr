@@ -236,16 +236,16 @@ test('a failed upload deletes nothing and lists nothing', () => {
   }
 });
 
-test('retention: the 12 newest backups kept, older ones deleted; nothing else is touched', () => {
+test('retention: the 24 newest backups kept, older ones deleted; nothing else is touched', () => {
   const day = i => new Date(Date.UTC(2026, 7, 1) + i * 7 * 864e5).toISOString().slice(0, 10);
-  const backups = Array.from({length: 14}, (_, i) => ({fileid: 100 + i, name: 'reef-id-sheet-' + day(i) + '.xlsx', isfolder: false}));
+  const backups = Array.from({length: 26}, (_, i) => ({fileid: 100 + i, name: 'reef-id-sheet-' + day(i) + '.xlsx', isfolder: false}));
   const others = [
     {fileid: 50, name: 'reef-id-sheet-2020-01-01.xlsx.bak', isfolder: false},
     {fileid: 51, name: 'my manual export.xlsx', isfolder: false},
     {folderid: 52, name: 'reef-id-sheet-2019-01-01.xlsx', isfolder: true},
     {fileid: 53, name: 'Reef-id-sheet-2019-01-01.xlsx', isfolder: false}
   ];
-  // The new upload (999) is in the listing too: 14 + 1 = 15, so the 3 oldest go.
+  // The new upload (999) is in the listing too: 26 + 1 = 27, so the 3 oldest go.
   const contents = [...others, ...backups, {fileid: 999, name: 'reef-id-sheet-2099-01-01.xlsx', isfolder: false}].reverse();
   const pc = pcloud({contents});
   const s = load({fetch: pc.fetch, props: {PCLOUD_TOKEN: TOKEN}});
@@ -256,8 +256,8 @@ test('retention: the 12 newest backups kept, older ones deleted; nothing else is
   // A delete pCloud refuses is counted, not hidden.
   const pc2 = pcloud({contents, del: id => (id === '101' ? 2009 : 0)});
   assert.match(run(load({fetch: pc2.fetch, props: {PCLOUD_TOKEN: TOKEN}})), /, 2 older backups deleted, 1 could not be deleted$/);
-  // 12 or fewer backups: nothing deleted.
-  const pc3 = pcloud({contents: backups.slice(0, 11)});
+  // 24 or fewer backups: nothing deleted.
+  const pc3 = pcloud({contents: backups.slice(0, 23)});
   assert.match(run(load({fetch: pc3.fetch, props: {PCLOUD_TOKEN: TOKEN}})), /\(1\.8 MB\)$/);
   assert.ok(!pc3.calls.some(c => c.method === 'deletefile'));
   // The listing fails: nothing deleted, said so.
@@ -537,7 +537,7 @@ test('both set: the token path runs, says so, and never sends the code', () => {
   assert.ok(!shown(s3, m3).includes(CODE) && !shown(s3, m3).includes(TOKEN));
 });
 
-test('the menu, the weekly trigger made once, and Back up now', () => {
+test('the menu, the two backup triggers made once, and Back up now', () => {
   const pc = pcloud();
   const s = load({fetch: pc.fetch, props: {PCLOUD_TOKEN: TOKEN}});
   s.ctx.onOpen();
@@ -549,13 +549,17 @@ test('the menu, the weekly trigger made once, and Back up now', () => {
   assert.match(m, /saved/);
   assert.deepStrictEqual(
     s.triggers.map(t => [t.handler, t.weekDay, t.hour]),
-    [['backupWeekly', 'SUNDAY', 2]]
+    [
+      ['backupWeekly', 'SUNDAY', 2],
+      ['backupWeekly', 'WEDNESDAY', 2]
+    ],
+    'twice a week, Sunday and Wednesday, at 02:00, both calling the function the old trigger called'
   );
   assert.strictEqual(s.toasts.length, 1);
   assert.strictEqual(s.toasts[0].msg, m);
   s.ctx.backupNow();
-  assert.strictEqual(s.ctx.installBackup(), 'the weekly trigger is already there');
-  assert.strictEqual(s.triggers.length, 1);
+  assert.strictEqual(s.ctx.installBackup(), 'the two backup triggers are already there');
+  assert.strictEqual(s.triggers.length, 2);
   assert.ok(!everywhere(s, m, pc.calls).includes(TOKEN));
   // A menu that cannot be added never throws (onOpen runs at every opening of the sheet).
   const s2 = load({
@@ -565,6 +569,125 @@ test('the menu, the weekly trigger made once, and Back up now', () => {
       })
   });
   assert.doesNotThrow(() => s2.ctx.onOpen());
+});
+
+// The live script holds one backup trigger, made by the earlier installBackup (Sundays 02:00), and other triggers that are not the backup's.
+const vm = require('vm');
+const oldSunday = s => s.ctx.ScriptApp.newTrigger('backupWeekly').timeBased().onWeekDay(s.ctx.ScriptApp.WeekDay.SUNDAY).atHour(2).create();
+const backupTriggers = s => s.triggers.filter(t => t.handler === 'backupWeekly');
+const alerts = s => (s.sheets.Alerts ? s.sheets.Alerts.rows.slice(1).map(r => r[1]) : []);
+
+test('the one-shot replaces the single weekly trigger by the two, and leaves the other triggers alone', () => {
+  const s = load();
+  s.ctx.ScriptApp.newTrigger('autoUpdate').timeBased().everyMinutes(15).create();
+  const old = oldSunday(s);
+  assert.strictEqual(backupTriggers(s).length, 1);
+  const m = vm.runInContext('ONCE_.backuptwice()', s.ctx);
+  assert.match(m, /backup triggers made/);
+  assert.ok(!s.triggers.includes(old), 'the old trigger is removed');
+  assert.deepStrictEqual(
+    backupTriggers(s).map(t => [t.weekDay, t.hour]),
+    [
+      ['SUNDAY', 2],
+      ['WEDNESDAY', 2]
+    ]
+  );
+  assert.deepStrictEqual(
+    s.triggers.filter(t => t.handler !== 'backupWeekly').map(t => [t.handler, t.every]),
+    [['autoUpdate', 15]],
+    'the self-update trigger is untouched'
+  );
+  assert.deepStrictEqual(alerts(s), [], 'nothing to tell Pierre');
+  assert.match(deployLog(s).at(-1), /^pCloud backup: backup triggers made \(Sundays and Wednesdays.*; 1 earlier removed$/);
+});
+
+test('the one-shot is idempotent: run again, still exactly the two backup triggers', () => {
+  const s = load();
+  oldSunday(s);
+  vm.runInContext('ONCE_.backuptwice()', s.ctx);
+  const ids = backupTriggers(s);
+  for (let i = 0; i < 3; i++) {
+    assert.strictEqual(vm.runInContext('ONCE_.backuptwice()', s.ctx), 'the two backup triggers are already there');
+    assert.strictEqual(s.ctx.installBackup(), 'the two backup triggers are already there');
+  }
+  assert.strictEqual(backupTriggers(s).length, 2);
+  assert.ok(
+    backupTriggers(s).every((t, i) => t === ids[i]),
+    'the same two triggers, none remade'
+  );
+  // On a script with no backup trigger at all, it makes the two.
+  const s2 = load();
+  vm.runInContext('ONCE_.backuptwice()', s2.ctx);
+  vm.runInContext('ONCE_.backuptwice()', s2.ctx);
+  assert.deepStrictEqual(
+    backupTriggers(s2).map(t => t.weekDay),
+    ['SUNDAY', 'WEDNESDAY']
+  );
+  // Extra triggers (a hand-made one next to the old one) are brought back to the two.
+  const s3 = load();
+  oldSunday(s3);
+  oldSunday(s3);
+  oldSunday(s3);
+  vm.runInContext('ONCE_.backuptwice()', s3.ctx);
+  assert.deepStrictEqual(
+    backupTriggers(s3).map(t => t.weekDay),
+    ['SUNDAY', 'WEDNESDAY']
+  );
+});
+
+test('the one-shot runs through once_, is marked done and does not run again', () => {
+  const s = load();
+  oldSunday(s);
+  // Every other one-shot is marked done, so only this one runs.
+  vm.runInContext('Object.keys(ONCE_)', s.ctx).forEach(k => k !== 'backuptwice' && (s.props['ONCE_' + k] = '1'));
+  const lines = [];
+  s.ctx.once_(m => lines.push(m));
+  assert.ok(s.props.ONCE_backuptwice, 'marked done');
+  assert.match(lines.join('\n'), /one-shot backuptwice \(v\d+\): backup triggers made/);
+  assert.deepStrictEqual(
+    backupTriggers(s).map(t => t.weekDay),
+    ['SUNDAY', 'WEDNESDAY']
+  );
+  const before = backupTriggers(s);
+  s.ctx.once_(m => lines.push(m));
+  assert.strictEqual(lines.length, 1, 'no second line');
+  assert.deepStrictEqual(backupTriggers(s), before);
+});
+
+test('a trigger the script cannot remove: nothing is made, an Alerts line says what Pierre deletes by hand', () => {
+  const s = load();
+  const old = oldSunday(s);
+  const del = s.ctx.ScriptApp.deleteTrigger;
+  s.ctx.ScriptApp.deleteTrigger = () => {
+    throw new Error('Service invoked too many times');
+  };
+  vm.runInContext('Object.keys(ONCE_)', s.ctx).forEach(k => k !== 'backuptwice' && (s.props['ONCE_' + k] = '1'));
+  const lines = [];
+  s.ctx.once_(m => lines.push(m));
+  assert.deepStrictEqual(backupTriggers(s), [old], 'the old trigger is still the only one: the backup keeps running');
+  assert.strictEqual(alerts(s).length, 1);
+  assert.match(alerts(s)[0], /1 backupWeekly trigger could not be removed/);
+  assert.match(alerts(s)[0], /Triggers \(clock icon\), delete every backupWeekly trigger, then click Reef ID > Back up to pCloud now/);
+  assert.match(alerts(s)[0], /Sundays and Wednesdays, about 02:00/);
+  assert.match(deployLog(s).at(-1), /backup triggers not changed: 1 could not be removed/);
+  assert.ok(s.props.ONCE_backuptwice, 'marked done: it is not tried every 15 minutes, the Alerts line is the way on');
+  // Pierre deletes it by hand and clicks the menu: the two are made.
+  del(old);
+  assert.strictEqual(backupTriggers(s).length, 0);
+  s.ctx.backupNow();
+  assert.deepStrictEqual(
+    backupTriggers(s).map(t => t.weekDay),
+    ['SUNDAY', 'WEDNESDAY']
+  );
+  assert.strictEqual(alerts(s).length, 1, 'no new line');
+});
+
+test('the old trigger still works: it calls backupWeekly, which backs up', () => {
+  const pc = pcloud();
+  const s = load({fetch: pc.fetch, props: {PCLOUD_TOKEN: TOKEN}});
+  oldSunday(s);
+  assert.strictEqual(typeof s.ctx.backupWeekly, 'function');
+  assert.match(s.ctx[backupTriggers(s)[0].getHandlerFunction()](), /saved/);
 });
 
 test('no manifest scope is added (a new scope is expected to stop the web app and the trigger until authorised)', () => {

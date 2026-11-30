@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 241 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 242 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 241;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 242;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -2935,7 +2935,7 @@ function readInfra_(token){
       const from = Math.max(2, n + 2 - INFRA.LOG), rows = d.getRange(from, 1, n + 2 - from, 2).getValues();
       for (let i = rows.length - 1; i >= 0; i--) {
         const s = String(rows[i][1]);
-        if (s.indexOf('pCloud backup: ') !== 0 || /weekly trigger/.test(s)) continue;
+        if (s.indexOf('pCloud backup: ') !== 0 || /weekly trigger|backup triggers/.test(s)) continue;
         const e = {at: new Date(rows[i][0]).getTime() || 0, ok: /^pCloud backup: saved /.test(s), text: s.slice(15, 135)};
         if (!out.backup.last) out.backup.last = e;
         if (e.ok) { out.backup.saved = e.at; break; }
@@ -4666,8 +4666,13 @@ const ONCE_ = {
   // groups-migration: end
   // rights-migration: begin
   // The instance's roles made groups that carry their rights (rightsMigrate_), unless a change made them first.
-  rights: () => rightsMigrate_()
+  rights: () => rightsMigrate_(),
   // rights-migration: end
+  // backuptwice-migration: begin
+  // The backup's single weekly trigger replaced by its two (installBackup); an Alerts line says what to delete by hand if
+  // one cannot be removed.
+  backuptwice: () => installBackup()
+  // backuptwice-migration: end
 };
 // The leaderboard's replays (boardWarm_, rule D8) at each run of the trigger that finds the script up to date (so by the
 // code installed), after the one-shot migrations, even when one fails (it is tried again at the next run); the Deploy log says how many were made, only when some were, and a failure.
@@ -4729,14 +4734,14 @@ function over_(key, limit, n){
   return false;
 }
 
-// Backup of the whole spreadsheet to Pierre's pCloud (docs/BACKUP.md). Once a week (trigger backupWeekly) and from the
+// Backup of the whole spreadsheet to Pierre's pCloud (docs/BACKUP.md). Twice a week (Sundays and Wednesdays, trigger backupWeekly) and from the
 // sheet's menu (Reef ID > Back up to pCloud now): every
 // tab is read here (SpreadsheetApp, the scope the script already has), written as one .xlsx built in the script (no
 // Drive export: that needs a Drive scope the manifest does not hold, and autoUpdate installs the manifest as it is: a
 // scope added there is expected to stop the web app and the 15-minute trigger until Pierre authorises it; not tried, so
 // avoided), and uploaded server to server to pCloud's HTTP API
 // (UrlFetchApp, script.external_request, already granted) as reef-id-sheet-YYYY-MM-DD.xlsx in the folder
-// reef-id-sheet-backups of /IMR (or of the folder whose id is the Script Property PCLOUD_FOLDER_ID). The 12 newest
+// reef-id-sheet-backups of /IMR (or of the folder whose id is the Script Property PCLOUD_FOLDER_ID). The 24 newest
 // backups of that folder are kept, older ones deleted (only files named as above, only in that folder, only after the
 // new upload succeeded). The pCloud token is the Script Property PCLOUD_TOKEN (a pCloud OAuth access token, which pCloud
 // says does not expire): sent only to the two pCloud API hosts, as an Authorization header (never in a URL), never
@@ -4745,22 +4750,37 @@ function over_(key, limit, n){
 // Deploy log and returns: nothing here runs in a request, under the script lock or in autoUpdate's path.
 // Without PCLOUD_TOKEN, the Script Property PCLOUD_UPLOAD_CODE (the code of a pCloud upload link) sends the file
 // through that link instead (backupLink_: no folder made, no retention); with both set, the token path runs and says so.
-const BACKUP = {HOSTS: ['api.pcloud.com', 'eapi.pcloud.com'], PARENT: 'IMR', FOLDER: 'reef-id-sheet-backups', KEEP: 12,
-  NAME: /^reef-id-sheet-\d{4}-\d{2}-\d{2}\.xlsx$/, HANDLER: 'backupWeekly', LINK_HOST: 'eapi.pcloud.com', UPLOADER: 'Reef ID backup'};
+const BACKUP = {HOSTS: ['api.pcloud.com', 'eapi.pcloud.com'], PARENT: 'IMR', FOLDER: 'reef-id-sheet-backups', KEEP: 24,
+  NAME: /^reef-id-sheet-\d{4}-\d{2}-\d{2}\.xlsx$/, HANDLER: 'backupWeekly', DAYS: ['SUNDAY', 'WEDNESDAY'], HOUR: 2, LINK_HOST: 'eapi.pcloud.com', UPLOADER: 'Reef ID backup'};
 // The sheet's menu (a simple trigger: no authorisation needed to show it; addMenu needs only this spreadsheet's scope).
 function onOpen(){
   try { SpreadsheetApp.getActiveSpreadsheet().addMenu('Reef ID', [{name: 'Back up to pCloud now', functionName: 'backupNow'}]); } catch (e) {}
 }
-// The weekly trigger, made once (by the menu's first run, or run by hand in the editor); a second call makes none.
+// The two backup triggers (BACKUP.DAYS at BACKUP.HOUR, script time), made once (by ONCE_ backuptwice, by the menu's first
+// run, or run by hand in the editor); a call that finds the two makes none. Apps Script does not tell when a trigger
+// fires, so any other number of BACKUP.HANDLER triggers (the single one of before, or extra ones) is removed and the two
+// made. If one cannot be removed, nothing is made (the triggers left keep the backup running) and an Alerts line tells
+// Pierre what to delete by hand.
 function installBackup(){
-  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === BACKUP.HANDLER)) return 'the weekly trigger is already there';
-  ScriptApp.newTrigger(BACKUP.HANDLER).timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(2).create();
-  backupLog_('weekly trigger made (Sundays, about 02:00 script time)');
-  return 'weekly trigger made';
+  const days = BACKUP.DAYS, old = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === BACKUP.HANDLER);
+  if (old.length === days.length) return 'the two backup triggers are already there';
+  let stuck = 0;
+  old.forEach(t => { try { ScriptApp.deleteTrigger(t); } catch (e) { stuck++; } });
+  if (stuck) {
+    const m = 'backup triggers: ' + stuck + ' ' + BACKUP.HANDLER + ' trigger' + (stuck === 1 ? '' : 's') + ' could not be removed by the script; in Apps Script, Triggers (clock icon), delete every '
+      + BACKUP.HANDLER + ' trigger, then click Reef ID > Back up to pCloud now in the sheet: it makes the two (Sundays and Wednesdays, about 02:00)';
+    try { sheet_('Alerts', ['Time', 'Event']).appendRow([new Date(), m]); } catch (e) {}
+    backupLog_('backup triggers not changed: ' + stuck + ' could not be removed');
+    return m;
+  }
+  days.forEach(d => ScriptApp.newTrigger(BACKUP.HANDLER).timeBased().onWeekDay(ScriptApp.WeekDay[d]).atHour(BACKUP.HOUR).create());
+  backupLog_('backup triggers made (Sundays and Wednesdays, about 02:00 script time)' + (old.length ? '; ' + old.length + ' earlier removed' : ''));
+  return 'backup triggers made';
 }
+// The name stays: the triggers made before the second day call it.
 function backupWeekly(){ return backup_(); }
 function backupNow(){
-  try { installBackup(); } catch (e) { backupLog_('weekly trigger not made: ' + String(e && e.message || e).slice(0, 200)); }
+  try { installBackup(); } catch (e) { backupLog_('backup triggers not made: ' + String(e && e.message || e).slice(0, 200)); }
   const m = backup_();
   try { SpreadsheetApp.getActiveSpreadsheet().toast(m, 'pCloud backup', 15); } catch (e) {}
   return m;

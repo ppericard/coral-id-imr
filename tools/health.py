@@ -14,7 +14,7 @@ Checks, each read-only and with no name, code or secret in anything it prints (a
    the reply's `vers` (the Apps Script versions the project keeps, served only from 170 on: Code.gs SELF_VERSIONS) is a
    note naming the limit, and at VERSIONS_MAX while behind a failure at once (the script cannot update itself until old
    versions are deleted by hand);
-3. the weekly pCloud backup: nothing public tells when it last ran (the Deploy log is read only with the admin token), so
+3. the twice-weekly pCloud backup: nothing public tells when it last ran (the Deploy log is read only with the admin token), so
    without INFRA_TOKEN the line says so and passes; with it, `readInfra` says when the last backup saved, and one older
    than BACKUP_DAYS fails. The workflow does not pass the token (an access decision for Pierre: docs/PAGES.md).
 
@@ -57,7 +57,7 @@ WARN = 0.70  # a warning past 70 % of a limit (the same in tools/brief.py and ad
 # also gives 20 million: to confirm against Google's current limits page), and the Timings tab's 5 s (Code.gs
 # TIM.SLOW: an operation the script keeps whole whenever it is that slow; our own budget, not a platform quota).
 LIMITS = {'cells': 10_000_000, 'pages': 10**9, 'r2': 50 * 10**9, 'slow': 5000}
-BACKUP_DAYS = 8  # the backup is weekly (Sundays about 02:00 Manila)
+BACKUP_DAYS = 8  # the backup runs Sundays and Wednesdays about 02:00 Manila (4 days apart at most); 8 days is loose but still valid
 STALE_MIN = 45  # a commit on main not live after 45 minutes: the site is stale (REE-279; the 30 latest successful deploys took 46-82 s, 2026-11-24, a bot commit about 6 min)
 DEPLOY_PAGES = 'pages.yml'  # the only deployer (docs/PAGES.md); its run number is the live build number
 BEHIND_MIN = 60  # the script updates itself every 15 minutes: an hour behind main is stuck
@@ -360,7 +360,7 @@ def check_backup(infra, now=None):
         days = (now - bk['saved'] / 1000) / 86400
         if days > BACKUP_DAYS:
             last = (bk.get('last') or {}).get('text', '')
-            return res('pCloud backup', False, 'last saved %d days ago (weekly); last line: %s' % (days, last[:100]))
+            return res('pCloud backup', False, 'last saved %d days ago (twice a week); last line: %s' % (days, last[:100]))
         return res('pCloud backup', True, 'saved %.1f days ago' % days)
     last = bk.get('last')
     if not last:

@@ -318,7 +318,7 @@ Gate: the app offers it from script v212 (`sync.js` `REPIMG_SHEET`, rule D4).
   Reports row keeps the id in `Image`, the record that the report had a picture.
 - **Rule D7**: an image never outlives its report. A deleted account's reports go, and `repImgSweep_` removes the
   images of the reports that went; "delete, keep answers" keeps the reports anonymised but deletes their images
-  (`anonReports_`); a merge or an archive renames the `Player` column (`repImgRelabel_`). The weekly pCloud backup holds
+  (`anonReports_`); a merge or an archive renames the `Player` column (`repImgRelabel_`). The twice-weekly pCloud backup holds
   the tab like any other (privacy.html: the backup copies made before a deletion).
 
 ## Accounts and signing in
@@ -1125,8 +1125,8 @@ betas and rights.
 
 ## Backup to pCloud
 
-[BACKUP.md](../BACKUP.md) says how to restore. A weekly time trigger (`backupWeekly`, Sundays about 02:00, made once by
-`installBackup` or the menu's first click) and the sheet's menu **Reef ID > Back up to pCloud now** (`onOpen`,
+[BACKUP.md](../BACKUP.md) says how to restore. Two time triggers (both call `backupWeekly`; Sundays and Wednesdays about 02:00, made by
+`installBackup`: `BACKUP.DAYS`, `BACKUP.HOUR`; Pierre, 2026-11-27: «ok» to twice a week) and the sheet's menu **Reef ID > Back up to pCloud now** (`onOpen`,
 `backupNow`) run `backup_`: every tab read through `SpreadsheetApp` and written as one `.xlsx` built in the script
 (`xlsx_`: a shared-strings table, typed numbers, booleans and dates, the zone's offset asked once per hour of the log; no
 formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
@@ -1134,7 +1134,7 @@ formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
 - **With a token** (Script Property `PCLOUD_TOKEN`, a pCloud OAuth access token, sent only as an `Authorization: Bearer`
   header to `api.pcloud.com` or `eapi.pcloud.com`): `createfolderifnotexists` `/IMR` then `reef-id-sheet-backups` (`Code.gs`
   `BACKUP`), or inside the folder `PCLOUD_FOLDER_ID`; `uploadfile`
-  `reef-id-sheet-YYYY-MM-DD.xlsx`; then `listfolder` and `deletefile` for every backup-named file past the 12 newest,
+  `reef-id-sheet-YYYY-MM-DD.xlsx`; then `listfolder` and `deletefile` for every backup-named file past the 24 newest,
   only after a successful upload. Optional `PCLOUD_HOST` (one of those two hosts; unset, the US host is tried, then the
   EU one).
 - **With an upload link** (no `PCLOUD_TOKEN`; `PCLOUD_UPLOAD_CODE`, a pCloud upload link's code; `backupCode_` also takes
@@ -1147,6 +1147,14 @@ formulas or formats), uploaded with `UrlFetchApp` to pCloud's HTTP API.
   request, under the script lock or in `autoUpdate`: no token, a refused token or a missing authorisation only writes
   one `pCloud backup:` line to the `Deploy log` tab (the file name and size, or the reason; never the token).
   `tests/backup.test.js`.
+- **The triggers.** Apps Script does not say when a trigger fires, so `installBackup` counts the `backupWeekly` triggers:
+  two, it does nothing; any other number, it removes them and makes the two (Sunday, Wednesday, 02:00). The one-shot
+  `ONCE_` `backuptwice` (between `backuptwice-migration` markers; rule W3) calls it once, so the single Sunday trigger of
+  before is replaced within 15 minutes of the install; run again it leaves the same two. If a trigger cannot be removed
+  it makes nothing (the trigger left keeps the backup running), writes an Alerts line saying to delete every
+  `backupWeekly` trigger in Apps Script Triggers and click the menu entry (which makes the two), and is marked done. Its
+  code goes once the Deploy log shows "one-shot backuptwice". The trigger lines of the Deploy log (`backup triggers …`) are
+  not counted as a run by `readInfra`.
 
 ### Restore rehearsal
 
@@ -1177,10 +1185,10 @@ overwrites a newer save without merging; without the `ONCE_` marks every group l
 runs the one-shots, and the rights migration then writes back a Managers membership revoked long before; without
 `ROLES_SEED` the admin page's first read gives the admin account back the rights it had left; without the old
 `ANON_SALT` every anonymous id changes and a player left out of the statistics counts again; a spreadsheet whose time
-zone is not Manila moves every date. Recovery point: the last weekly backup, at most 7 days; answers confirmed after it
-are not in the restored sheet, and each device that kept them sends them again to its new address ("Confirmed answers
-kept" above, `tests/acked.test.js`): those confirmed more than 14 days before, or on a device not opened again, are
-lost. Recovery time: not measurable here
+zone is not Manila moves every date. Recovery point: the last backup (twice a week), at most 4 days; answers confirmed
+after it are not in the restored sheet, and each device that kept them sends them again to its new address ("Confirmed
+answers kept" above, `tests/acked.test.js`): those confirmed more than 14 days before, or on a device not opened again,
+are lost. Recovery time: not measurable here
 (the import, the redeploy and the app's `SYNC_URL` change are outside the double; about 30 ms locally for this cohort).
 
 ## Versioning and deploy
