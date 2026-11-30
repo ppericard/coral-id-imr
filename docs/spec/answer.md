@@ -147,6 +147,10 @@ recorded then" from one that means "none".
   logging says no `log`: the queue keeps everything for the next try.
 - No reply at all (a lost reply, a timeout, `server`): the fate is unknown. The queue keeps everything and the device
   asks for the replay of its whole log (`rv` 0, `SYNC.lg`) until a save carries those answers.
+- A confirmed answer leaves the queue but stays on the device about 14 days (`reefid-acked`, signed in; `LOG0` keeps a
+  device's answers until sign-in), and goes again, once, when the sheet answers at a new address, as a restored one
+  does: the sheet's dedupe by id makes that resend add only what the restore lost ([sync.md](sync.md) "Confirmed
+  answers kept").
 
 ## Adopting the replay (rule D9)
 

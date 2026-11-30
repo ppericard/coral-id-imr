@@ -353,6 +353,100 @@ function logAcked(L, sent, k) {
   else store.drop(k);
   return out;
 }
+// Confirmed answers kept (docs/spec/sync.md "Confirmed answers kept"; decision:
+// docs/decisions/2026-11-27-keep-confirmed-answers.md): a sheet restored from its backup has lost every answer confirmed
+// since that backup, and the queue drops an answer once confirmed. So the device keeps each answer the sheet confirmed for
+// ACKED.DAYS, and sends them all again, once, when the sheet answers at another address (app.js SYNC_URL: a restored sheet
+// is a new spreadsheet and script, docs/BACKUP.md "Restore"). The sheet logs only the ids it does not hold (Code.gs
+// freshAnswers_, newIds_), so an answer it kept is neither logged nor counted twice, nor counted by its caps.
+// The record, this device's only, of the account signed in (n): u, the address that confirmed the answers in L; L, those
+// answers, each [time confirmed, answer as queued]; r, those to send again, as L's; h, no resend before this time.
+// At most ACKED.MAX in all (r first), as LOG0 keeps; a storage that refuses it keeps the newer half, then nothing.
+// A save carries r beside the queue, ACKED.BATCH at a time and never past the ACKED.SEND the sheet logs from one send
+// (Code.gs logAnswers_); one answered busy (the sheet's cap on new answers, Code.gs over_) holds the resend ACKED.HOLD.
+const ACKED = {KEY: 'reefid-acked', ANON: 'reefid-anon-url', DAYS: 14, MAX: 2000, BATCH: 500, SEND: 2000, HOLD: 6 * 36e5};
+const ackedName = x =>
+  String(x || '')
+    .trim()
+    .toLowerCase();
+// The record of me's account, the answers confirmed more than ACKED.DAYS ago left out; an empty one for another account.
+function ackedOf(me) {
+  const R = keptGet(ACKED.KEY, null),
+    old = Date.now() - ACKED.DAYS * 864e5,
+    kept = L => (Array.isArray(L) ? L.filter(x => Array.isArray(x) && Number(x[0]) >= old && x[1] && logIdOk(x[1].id)) : []);
+  if (!R || typeof R !== 'object' || ackedName(R.n) !== ackedName(me.name)) return {n: me.name, u: '', L: [], r: [], h: 0};
+  return {n: me.name, u: typeof R.u === 'string' ? R.u : '', L: kept(R.L), r: kept(R.r), h: Number(R.h) || 0};
+}
+// The restore signal: the answers kept under another address go to r (an Events line says how many), and the record
+// names this one, so they go again once. A record that names no address yet takes this one.
+function ackedMoved(R) {
+  if (R.u === SYNC_URL) return false;
+  const was = R.u;
+  R.u = SYNC_URL;
+  if (!was || !R.L.length) return !!was;
+  const ids = new Set(R.r.map(x => x[1].id));
+  R.r = [...R.r, ...R.L.filter(x => !ids.has(x[1].id))];
+  ev('sync', {msg: `sheet address changed: ${R.L.length} confirmed answers to send again`});
+  R.L = [];
+  return true;
+}
+function ackedSet(R) {
+  const room = ACKED.MAX - Math.min(ACKED.MAX, R.r.length);
+  let r = R.r.slice(-ACKED.MAX),
+    L = room > 0 ? R.L.slice(-room) : []; // (slice(-0) would keep every one)
+  for (let i = 0; i < 3; i++) {
+    try {
+      return store.raw(ACKED.KEY, JSON.stringify({n: R.n, u: R.u, L, r, ...(R.h ? {h: R.h} : {})}));
+    } catch (e) {
+      L = L.slice(Math.ceil(L.length / 2));
+      r = r.slice(Math.ceil(r.length / 2));
+    }
+  }
+  try {
+    store.drop(ACKED.KEY);
+  } catch (e) {}
+}
+// The answers a save of the queue q carries again (none while held), after the restore signal is read. They bring the
+// log back; the progress catches up at the next replay (REE-364 makes it immediate).
+function ackedBatch(me, q) {
+  const R = ackedOf(me);
+  if (ackedMoved(R)) ackedSet(R);
+  if (!R.r.length || R.h > Date.now()) return [];
+  const inQ = new Set(q.map(a => a && a.id)),
+    n = Math.min(ACKED.BATCH, ACKED.SEND - q.length);
+  return n > 0
+    ? R.r
+        .filter(x => !inQ.has(x[1].id))
+        .slice(0, n)
+        .map(x => x[1])
+    : [];
+}
+// A reply that says log: the answers sent (the queue's and the batch sent again) whose id the sheet takes are kept,
+// confirmed now by this address, and leave r. Read again and written at once, so another tab's are kept too.
+function ackedAdd(me, sent) {
+  const ok = sent.filter(x => x && logIdOk(x.id));
+  if (!ok.length) return;
+  const R = ackedOf(me),
+    now = Date.now(),
+    ids = new Set(ok.map(x => x.id));
+  ackedMoved(R);
+  R.r = R.r.filter(x => !ids.has(x[1].id));
+  R.L = [...R.L.filter(x => !ids.has(x[1].id)), ...[...new Map(ok.map(a => [a.id, a])).values()].map(a => [now, a])];
+  ackedSet(R);
+}
+// A save that carried a batch answered busy: the next tries go without it for ACKED.HOLD.
+function ackedHold(me) {
+  const R = ackedOf(me);
+  ackedMoved(R);
+  R.h = Date.now() + ACKED.HOLD;
+  ackedSet(R);
+}
+// Answers to send again now, or the restore signal still to read with answers kept: a sync is due.
+function ackedDue(me) {
+  const R = ackedOf(me);
+  return (R.u !== SYNC_URL && !!R.u && R.L.length > 0) || (R.r.length > 0 && R.h <= Date.now());
+}
+let ackedTimer = 0;
 const rvAsk = S => (lgFor(S) ? 0 : rvApplied(S));
 // Another subject's units for its replay (core.js replayProgress gen; app.js UNITS gen), null before they are in; read
 // with its own tree in force (treeWith): the fish and the sea slugs share the tree engine.
@@ -888,7 +982,7 @@ const archivedOf = (j, me) => !!(j && j.ok && ((!j.found && typeof me.srv === 'n
 function syncOnce(tries = 0, pulled = null) {
   const me = SYNC,
     info = {}; // what this try's requests did (sheetCall), for a failed save's report
-  let rev, sent, log, cut, cuts, rvs, X, sumX, base, trees;
+  let rev, sent, log, rs, cut, cuts, rvs, X, sumX, base, trees;
   const mine = !pulled && skipPull(me) ? {ok: true, found: true, rev: me.srv, data: {...sdOf(me)}, acct: me.acct, v: sheetV()} : null;
   // If the device is disconnected or switched to another account meanwhile, drop this sync.
   // A name the admin removed or merged answers 'gone' (with the name it joined): recorded below, no send.
@@ -914,6 +1008,7 @@ function syncOnce(tries = 0, pulled = null) {
       cuts = rpCuts(); // and the other subjects' replayed (replaysAdopt)
       rvs = rvsAsk();
       log = me.log || [];
+      rs = ackedBatch(me, log); // confirmed answers sent again to a restored sheet (ACKED), after the queue's
       SUBJECTS.forEach(S => (me[S.base[1]] = pd0[subjKey(S.id, 'progress')] || ''));
       store.set('reefid-account', me);
       const pd = (progData()['reefid-sync-coral-progress'] || '').length;
@@ -940,9 +1035,11 @@ function syncOnce(tries = 0, pulled = null) {
           // The account generation this device saved under: checked under the sheet's lock, so a record archived between
           // this load and this save is never overwritten.
           ...(me.acct ? {acct: me.acct} : {}),
-          ...(log.length ? {dev: devId()} : {}), // the device of its answers
+          ...(log.length || rs.length ? {dev: devId()} : {}), // the device of its answers
           light: 1
         };
+      // After the queue, the confirmed answers sent again to a restored sheet (ACKED), through logOut as well.
+      if (rs.length) o.answers = o.answers.concat(rs.map(a => logOut(a, sheetV())));
       // The leaderboard trees this save carries, by their checksums (treesSeen, from the reply).
       trees = Object.fromEntries(
         Object.entries(o.summary.boards || {})
@@ -981,8 +1078,9 @@ function syncOnce(tries = 0, pulled = null) {
       }
       // Answers the sheet confirmed are dropped from the queue even when the progress write itself was refused; one whose
       // id it refuses stays, for a few more sends (logAcked).
-      if (j.log && log.length) {
+      if (j.log && log && (log.length || rs.length)) {
         me.log = logAcked(me.log, log, REFUSED.KEY);
+        ackedAdd(me, [...log, ...rs]); // kept ACKED.DAYS, for a restore
         // Logged, but the progress carrying them not saved: the merge baseline lacks answers the log has (rvAsk).
         if (!j.ok) me.lg = 1;
         store.set('reefid-account', me);
@@ -1037,6 +1135,9 @@ function syncOnce(tries = 0, pulled = null) {
         if (adopted) me.dirty = true;
         store.set('reefid-account', me);
         if (adopted && tries < 3) return syncOnce(tries + 1);
+        // More confirmed answers to send again, after a save that logged: the next batch soon, a save of its own.
+        clearTimeout(ackedTimer);
+        if (j.log && ackedDue(me)) ackedTimer = setTimeout(syncPush, SAVE_WAIT.MS);
       } else if (j && SYNC === me) {
         // A refused code, a removed account, the wrong-code wait, a new account under a reserved name: red at once, no
         // retry mends them. Anything else the sheet answered (busy, stale again, lock or server, a failed write) is a
@@ -1047,7 +1148,11 @@ function syncOnce(tries = 0, pulled = null) {
           delete me.fail;
           clearTimeout(saveTimer);
           store.set('reefid-account', me);
-        } else saveFailed(me, info, 'sheet said ' + String(j.error || 'nothing'));
+        } else {
+          // Over the sheet's cap on new answers with a batch sent again: the next tries go without it for a while.
+          if (j.error === 'busy' && rs && rs.length) ackedHold(me);
+          saveFailed(me, info, 'sheet said ' + String(j.error || 'nothing'));
+        }
       }
       return j;
     })
@@ -1137,7 +1242,7 @@ function toldMerge(json) {
 let pulledAt = 0;
 function syncPull() {
   if (!SYNC_URL || !SYNC || !DATA) return Promise.resolve(null);
-  if (SYNC.dirty || (SYNC.log || []).length) return syncPush();
+  if (SYNC.dirty || (SYNC.log || []).length || ackedDue(SYNC)) return syncPush();
   if (syncing) return syncing;
   const me = SYNC,
     before = JSON.stringify(P);
@@ -1497,11 +1602,31 @@ let anonTimer = 0,
 // id to run it again on every device.
 const ANON_RESEND = {KEY: 'reefid-anon-resent', ID: '2026-11-03'};
 function anonResend() {
+  anonMoved();
   if (SYNC || !SYNC_URL || LOCAL || store.get(ANON_RESEND.KEY, '') === ANON_RESEND.ID) return;
   const q = store.get(ANONQ, []),
     have = new Set(q.map(a => a && a.id));
   store.set(ANONQ, [...store.get(LOG0, []).filter(a => a && a.id && !have.has(a.id)), ...q].slice(-2000));
   store.set(ANON_RESEND.KEY, ANON_RESEND.ID);
+}
+// Not signed in, LOG0 already keeps every answer played here until sign-in, confirmed or not. On the restore signal
+// (ACKED: the sheet at another address than the one this device last knew, ACKED.ANON), those played in the last
+// ACKED.DAYS are queued again, once, as above; a device that knew no address yet takes this one.
+function anonMoved() {
+  if (SYNC || !SYNC_URL || LOCAL) return;
+  const u = store.get(ACKED.ANON, '');
+  if (u === SYNC_URL) return;
+  if (u) {
+    const old = Date.now() - ACKED.DAYS * 864e5,
+      q = store.get(ANONQ, []),
+      have = new Set(q.map(a => a && a.id)),
+      back = store.get(LOG0, []).filter(a => a && a.id && !have.has(a.id) && Date.parse(a.t) >= old);
+    if (back.length) {
+      store.set(ANONQ, [...back, ...q].slice(-2000));
+      ev('sync', {msg: `sheet address changed: ${back.length} answers played signed out to send again`});
+    }
+  }
+  store.set(ACKED.ANON, SYNC_URL);
 }
 // One timer, restarted at each answer (answers a second apart go in one request), as syncSoon. The queue (ANONQ) and the
 // sheet's caps (Code.gs anon_: 100 a request, 600 per device and 6000 for every device not signed in, every 6 hours):
@@ -2072,7 +2197,9 @@ function signOutClear(all) {
     ANONID,
     ANONQ,
     REFUSED.KEY, // the sends of this account's queued answers whose id the sheet refuses (logAcked)
-    REFUSED.ANON // and of the anonymous queue's
+    REFUSED.ANON, // and of the anonymous queue's
+    ACKED.KEY, // this account's confirmed answers kept for a restore (ackedAdd): never sent again under the next player
+    ACKED.ANON // and the address the answers played signed out were last sent to (anonMoved)
   ]
     // And their names before the rename (core.js withOldNames): one left by a migration that could not write it.
     .flatMap(k => withOldNames([k]))
@@ -2114,10 +2241,10 @@ function bindSync(box = document.querySelector('.tsync') || document.getElementB
     };
     // Signing out also clears this device's progress (it is in the sheet): the next player starts empty, and progress
     // left here is always the anonymous play of whoever signs in next, which signIn merges into their account.
-    // Answers not saved yet: a second click confirms.
+    // Answers not saved yet, or still to send again to a restored sheet (ACKED, held after a busy): a second click confirms.
     const off = box.querySelector('#soff');
     off.onclick = () => {
-      if ((SYNC.dirty || (SYNC.log || []).length) && !off.dataset.armed) {
+      if ((SYNC.dirty || (SYNC.log || []).length || ackedOf(SYNC).r.length) && !off.dataset.armed) {
         off.dataset.armed = '1';
         off.textContent = 'Sign out: unsaved answers are lost';
         return;

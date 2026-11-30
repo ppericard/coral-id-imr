@@ -154,21 +154,26 @@ applications.
    `PCLOUD_TOKEN` again too (setup above). Check the list before going on.
 5. **Only now deploy** (step 4 done): deploy the script as a web app (HANDOVER.md "Code.gs (progress sync) and how to
    redeploy", including its `installAutoUpdate` run), and point `SYNC_URL` in `app.js` at the new `/exec` address (a PR).
-   Ask an agent to walk through it.
+   Ask an agent to walk through it. The new address is also the devices' signal to send again the answers confirmed
+   since the backup (Gap 8 below): always a new deployment, never the old address.
 6. Partial restore (one tab damaged): import the file into a new spreadsheet, then copy the tab's rows into the live
    sheet by hand, or ask the integrator (writing to the sheet needs Pierre's explicit permission each time).
 
 ### Known limits
 
-Found by the restore rehearsal (REE-337, `tests/restore.test.js`, [spec/sync.md](spec/sync.md) "Restore rehearsal"); not
-fixed, each pinned by a `GAP` test; the decisions are Pierre's, on REE-337:
+Found by the restore rehearsal (REE-337, `tests/restore.test.js`, [spec/sync.md](spec/sync.md) "Restore rehearsal");
+gaps 1 and 2 not fixed, each pinned by a `GAP` test; gap 8 narrowed by the devices' resend (REE-335); the decisions are
+Pierre's, on REE-337:
 
 - **Gap 1.** A delete or a revocation made after the snapshot is undone by the restore: nothing outside the sheet
   records it.
 - **Gap 2.** Revision numbers are reused after a restore, so a device that saved after the snapshot can overwrite a newer
   save without merging.
-- **Gap 8.** The recovery point is the last backup (twice a week), up to 4 days; answers confirmed after it are lost (the devices
-  drop them from their queue once the sheet confirms them; rule D9). The recovery time is not measured: the import, the
+- **Gap 8.** The recovery point is the last backup (twice a week), up to 4 days. The answers confirmed after it come
+  back from the devices: each keeps the answers the sheet confirmed for about 14 days and sends them again once the app
+  names the new `/exec` address of step 5 ([spec/sync.md](spec/sync.md) "Confirmed answers kept"; the sheet skips those
+  it holds); the progress catches up at the next replay (REE-364 makes it immediate). Lost still: those of a device not
+  opened again, and any restore that keeps the old address (step 6). The recovery time is not measured: the import, the
   redeploy and the `SYNC_URL` change are outside the rehearsal's local doubles.
 
 Not checked yet (rule W11): Google Sheets' import of a cell longer than 32,767 characters (Excel's cell limit; Google's

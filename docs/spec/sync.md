@@ -409,7 +409,8 @@ online, so progress made on another device shows up without answering a question
 sheet revision it merged against; if another device wrote in between, the sheet answers `stale` (the answers still
 logged) and the app pulls, merges and sends again (at most twice). The app keeps unsent answers (2,000 at most) until
 the sheet confirms `log: true`, which covers only the answers whose id the sheet takes (`core.js` `logIdOk`): one it
-refuses stays queued for at most 3 sends, then leaves with an Events line ([answer.md](answer.md), REE-351).
+refuses stays queued for at most 3 sends, then leaves with an Events line ([answer.md](answer.md), REE-351). A confirmed
+answer leaves the queue but stays on the device about 14 days, for a restore (below, "Confirmed answers kept").
 
 ### Lighter saves on slow lines
 
@@ -477,6 +478,40 @@ one and an older app on one account); the harness is `tests/syncpage.js`.
   reply came; its seconds; the tries; seconds since the first failure; tries cut by the background). The sheet's errors
   read as `sheet said <error>`. The admin's Errors page counts only `save failed` as failed saves and shows the last
   try; To do leaves out `save recovered`.
+
+### Confirmed answers kept
+
+A sheet restored from its backup has lost every answer confirmed since that backup, and the queue drops an answer once
+the sheet confirms it. So each device keeps the answers the sheet confirmed for about 14 days and sends them again, once,
+to a restored sheet (Pierre, 2026-11-27, REE-335; [decision](../decisions/2026-11-27-keep-confirmed-answers.md)).
+`sync.js` `ACKED`, `ackedBatch`, `ackedAdd`, `anonMoved`; `tests/acked.test.js`.
+
+- **Kept**: a reply that says `log` puts the answers of that send whose id the sheet takes in `reefid-acked`, a record
+  of this device only, for the account signed in: `{n, u, L, r, h}`, `n` the name, `u` the sheet's address that
+  confirmed them (`app.js` `SYNC_URL`), `L` the answers, each `[time confirmed, answer as queued]`. One confirmed more
+  than `ACKED.DAYS` (14) ago is no longer read, nor written again. At most `ACKED.MAX` (2,000, as `LOG0` keeps); a
+  storage that refuses the record keeps its newer half, then nothing (the queue's own record matters more). Read again
+  and written at once at each confirmation, so another tab's confirmed answers stay in it.
+- **The restore signal is a new address**: a restored sheet is a new spreadsheet with a new script, deployed at a new
+  `/exec` address that the app's `SYNC_URL` then names ([BACKUP.md](../BACKUP.md) "Restore", step 5). The next save
+  (the start-up sync makes one) finds the record under another address: its answers move to `r`, an Events line says
+  `sheet address changed: N confirmed answers to send again`, and the record names the new address, so they go once.
+- **Sent again**: each save carries, after the whole queue, up to `ACKED.BATCH` (500) of `r`, never more than the 2,000
+  answers the sheet logs from one send (`ACKED.SEND`, `Code.gs` `logAnswers_`), and the next batch follows a save that
+  leaves some (`ackedDue`, also read by `syncPull`). The sheet logs only the ids it does not hold (`freshAnswers_`,
+  `newIds_`): an answer the backup kept is neither logged nor counted twice, nor counted by the cap of 3,000 new answers
+  per name every 6 hours. A save with a batch answered `busy` (that cap) holds the resend `ACKED.HOLD` (6 hours), so
+  the next tries carry the queue alone. Once confirmed by the new address an answer is kept again, from that time.
+- **The progress**: the resend brings the log back; the progress catches up at the next replay (rule D9); REE-364
+  makes it immediate. Until then the progress is the one the first load merged with the backup's older saved copy.
+- **Not signed in**: `LOG0` already keeps every answer played on the device until sign-in. On a new address
+  (`reefid-anon-url`, the one this device last knew; `anonMoved`, at start-up), those played in the last 14 days and not
+  queued are put back in `ANONQ`, once, with an Events line. A device that knew no address yet takes this one.
+- **Rule D7**: the record is the account's; sign-out drops it and `reefid-anon-url` (`signOutClear`), and a record of
+  another name is never read or sent. While answers are still to send again, Sign out asks a second click, as for
+  unsaved answers (`bindSync`). A deleted or merged account's device is told `gone` and asked to sign out.
+- No script change and no gate: the sheet already skips the ids it holds. A restore that keeps the address (a partial
+  restore of a tab into the live sheet, BACKUP.md step 6) gives no signal.
 
 ## One-time notices after the first sync
 
@@ -1150,8 +1185,10 @@ overwrites a newer save without merging; without the `ONCE_` marks every group l
 runs the one-shots, and the rights migration then writes back a Managers membership revoked long before; without
 `ROLES_SEED` the admin page's first read gives the admin account back the rights it had left; without the old
 `ANON_SALT` every anonymous id changes and a player left out of the statistics counts again; a spreadsheet whose time
-zone is not Manila moves every date. Recovery point: the last backup (twice a week), at most 4 days; answers confirmed after it
-are lost, as the devices drop them from their queue once the sheet confirms them. Recovery time: not measurable here
+zone is not Manila moves every date. Recovery point: the last backup (twice a week), at most 4 days; answers confirmed
+after it are not in the restored sheet, and each device that kept them sends them again to its new address ("Confirmed
+answers kept" above, `tests/acked.test.js`): those confirmed more than 14 days before, or on a device not opened again,
+are lost. Recovery time: not measurable here
 (the import, the redeploy and the app's `SYNC_URL` change are outside the double; about 30 ms locally for this cohort).
 
 ## Versioning and deploy
