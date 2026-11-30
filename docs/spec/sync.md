@@ -502,14 +502,15 @@ to a restored sheet (Pierre, 2026-11-27, REE-335; [decision](../decisions/2026-1
   `newIds_`): an answer the backup kept is neither logged nor counted twice, nor counted by the cap of 3,000 new answers
   per name every 6 hours. A save with a batch answered `busy` (that cap) holds the resend `ACKED.HOLD` (6 hours), so
   the next tries carry the queue alone. Once confirmed by the new address an answer is kept again, from that time.
-- **The progress follows**: a save that carries a batch asks for the replay of the whole log (`SYNC.lg`, as a save
-  whose fate is unknown), since its load merged the backup's older saved copy; the last batch's replay holds every
+- **The progress follows**: a save that carries a batch asks every subject's replay of the whole log (`SYNC.lg`, as a
+  save whose fate is unknown: `rv` and `rvs` at 0), since its load merged the backup's older saved copy; the last batch's replay holds every
   answer back, and the device and the saved copy count each once (rule D9).
 - **Not signed in**: `LOG0` already keeps every answer played on the device until sign-in. On a new address
   (`reefid-anon-url`, the one this device last knew; `anonMoved`, at start-up), those played in the last 14 days and not
   queued are put back in `ANONQ`, once, with an Events line. A device that knew no address yet takes this one.
 - **Rule D7**: the record is the account's; sign-out drops it and `reefid-anon-url` (`signOutClear`), and a record of
-  another name is never read or sent. A deleted or merged account's device is told `gone` and asked to sign out.
+  another name is never read or sent. While answers are still to send again, Sign out asks a second click, as for
+  unsaved answers (`bindSync`). A deleted or merged account's device is told `gone` and asked to sign out.
 - No script change and no gate: the sheet already skips the ids it holds. A restore that keeps the address (a partial
   restore of a tab into the live sheet, BACKUP.md step 6) gives no signal.
 

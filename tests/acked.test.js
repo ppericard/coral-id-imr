@@ -122,9 +122,20 @@ test('a restored sheet gets the answers confirmed since its backup again, once, 
   await same.syncPull();
   eq(same.reqs.flatMap(sentIds), [], 'no signal: nothing sent again');
   const B = restart(A, s2, {url: URL2});
+  // The fish's units in (app.js UNITS), so its replay is asked with the corals' (sync.js rvsAsk), at its current version.
+  B.ctx.UNITS = {fish: {gen: () => [], slate: () => []}};
+  B.store.set(C.subjKey('fish', 'rv'), C.subjectOf('fish').replayed.rvs().at(-1).v);
   await B.syncPull(); // the start-up sync: answers to send again make it a save
   eq(idsOf(s2), ['r1', 'r2', 'r3'], 'r2 and r3 back; r1, which the backup held, not twice');
   eq(B.reqs.map(sentIds).flat().sort(), ['r1', 'r2', 'r3'], 'each sent again once');
+  // The save that carries them asks every subject's replay (rule D9): the corals' rv and each other subject's in rvs.
+  const carry = B.reqs.find(r => sentIds(r).includes('r2')).body;
+  assert.ok(carry.rv === 0 && carry.rvs && Object.keys(carry.rvs).length, JSON.stringify({rv: carry.rv, rvs: carry.rvs}));
+  eq(
+    Object.values(carry.rvs).filter(v => v !== 0),
+    [],
+    JSON.stringify(carry.rvs)
+  );
   assert.ok(
     evs(B).some(m => m === 'sheet address changed: 3 confirmed answers to send again'),
     evs(B).join(' | ')
@@ -242,6 +253,13 @@ test('the record is the account’s: another account’s is never sent, sign-out
   const src = fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8'),
     so = src.slice(src.indexOf('function signOutClear('), src.indexOf('function bindSync('));
   assert.ok(/ACKED\.KEY/.test(so) && /ACKED\.ANON/.test(so), 'signOutClear drops the record (rule D7)');
+  // and the sign-out button asks a second click while answers are still to send again (bindSync).
+  assert.ok(
+    /off\.onclick = \(\) => \{\s*if \(\(SYNC\.dirty \|\| \(SYNC\.log \|\| \[\]\)\.length \|\| ackedOf\(SYNC\)\.r\.length\) && !off\.dataset\.armed\)/.test(
+      src
+    ),
+    'the sign-out confirmation counts the answers still to send again'
+  );
   // The storage refuses a record past 1,500 characters (about 7 answers): the newer ones are kept.
   const set = A.ctx.localStorage.setItem;
   A.ctx.localStorage.setItem = (k, v) => {

@@ -1010,9 +1010,11 @@ function syncOnce(tries = 0, pulled = null) {
       sent = Object.fromEntries(SUBJECTS.map(S => [S.id, JSON.parse(pd0[subjKey(S.id, 'progress')] || '{}') || {}]));
       cut = store.get('reefid-sync-coral-reset', '') || ''; // the reset this save's data carries, the replay's cutoff (corals: replayAdopt)
       cuts = rpCuts(); // and the other subjects' replayed (replaysAdopt)
-      rvs = rvsAsk();
       log = me.log || [];
-      rs = ackedBatch(me, log); // confirmed answers sent again to a restored sheet (ACKED), after the queue's
+      // Confirmed answers sent again to a restored sheet (ACKED), after the queue's: chosen before the versions are asked,
+      // as a batch asks every subject's replay (SYNC.lg).
+      rs = ackedBatch(me, log);
+      rvs = rvsAsk();
       SUBJECTS.forEach(S => (me[S.base[1]] = pd0[subjKey(S.id, 'progress')] || ''));
       store.set('reefid-account', me);
       const pd = (progData()['reefid-sync-coral-progress'] || '').length;
@@ -2245,10 +2247,10 @@ function bindSync(box = document.querySelector('.tsync') || document.getElementB
     };
     // Signing out also clears this device's progress (it is in the sheet): the next player starts empty, and progress
     // left here is always the anonymous play of whoever signs in next, which signIn merges into their account.
-    // Answers not saved yet: a second click confirms.
+    // Answers not saved yet, or still to send again to a restored sheet (ACKED, held after a busy): a second click confirms.
     const off = box.querySelector('#soff');
     off.onclick = () => {
-      if ((SYNC.dirty || (SYNC.log || []).length) && !off.dataset.armed) {
+      if ((SYNC.dirty || (SYNC.log || []).length || ackedOf(SYNC).r.length) && !off.dataset.armed) {
         off.dataset.armed = '1';
         off.textContent = 'Sign out: unsaved answers are lost';
         return;
