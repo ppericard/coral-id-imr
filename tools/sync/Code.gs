@@ -2178,10 +2178,12 @@ function rightsWrite_(by, op){
   // The row of tab n that key(row) names, from the bottom (0: none): rows move as others go, so a row is found by its key.
   const rowOf = (n, key, want) => { const sh = tab(n), v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, W[n]).getValues() : [];
     for (let i = v.length - 1; i >= 0; i--) if (key(v[i]) === want) return i + 2; return 0; };
-  const add = (n, vals, key) => { const sh = tab(n); if (n === ROLES.TAB) sh.appendRow(vals); else sh.getRange(sh.getLastRow() + 1, 1, 1, vals.length).setValues([vals]);
+  // A row added or put back is appended (appendRow grows a full tab's grid; deleteRow shrinks it, so a range past the
+  // last row could fall outside it).
+  const add = (n, vals, key) => { tab(n).appendRow(vals);
     undo.push(() => { const r = rowOf(n, key, key(vals.map(x => (typeof x === 'string' ? x.replace(/^'/, '') : x)))); if (r) tab(n).deleteRow(r); }); };
   const drop = (n, r) => { const sh = tab(n), v = sh.getRange(r, 1, 1, W[n]).getValues()[0]; sh.deleteRow(r);
-    undo.push(() => { const s = tab(n); s.getRange(s.getLastRow() + 1, 1, 1, v.length).setValues([v.map(plain)]); }); };
+    undo.push(() => tab(n).appendRow(v.map(plain))); };
   const set = (n, key, want, c, val) => { const r = rowOf(n, key, want), sh = tab(n), old = sh.getRange(r, c).getValue(); sh.getRange(r, c).setValue(val);
     undo.push(() => { const r2 = rowOf(n, key, want); if (r2) tab(n).getRange(r2, c).setValue(plain(old)); }); };
   const rkey = v => lc_(v[0]) + '|' + String(v[1]) + '|' + String(v[2]) + '|' + hcell_(v[4]), gkey = v => String(v[0]) + '|' + lc_(v[1]);

@@ -1137,6 +1137,9 @@ const bounded = sh => {
   sh.getMaxRows = () => max;
   sh.insertRowsAfter = (r, n) => (max += n);
   sh.appendRow = v => (ap(v), (max = Math.max(max, sh.getLastRow())));
+  // A deleted row leaves the grid with it, as in Sheets.
+  const del = sh.deleteRow;
+  sh.deleteRow = r => (del(r), (max = Math.max(1, max - 1)));
   sh.getRange = (r, c, nr = 1, nc = 1) => {
     if (r + nr - 1 > max) throw new Error('Range not found');
     return gr(r, c, nr, nc);
@@ -1158,4 +1161,25 @@ test("a rights change's Audit rows grow a full Audit tab's grid; they never bloc
       .map(x => x[1]),
     [`join ${mg}`, 'userGroup', `leave ${mg}`, 'userGroup']
   );
+});
+
+test('a change taken back puts its removed rows back in a full Roles or Groups tab (the grid grows); its retry makes it', () => {
+  const s = loadCodeGs();
+  ['Pat', 'Ana'].forEach(n => save(s, n));
+  const mg = seat(s, ['Pat', 'Ana']);
+  // Both tabs full: no blank row under their last one; a deleted row takes its grid row with it.
+  bounded(s.sheets.Roles);
+  bounded(s.sheets.Groups);
+  // An admin revoked and a membership removed, each with its Audit rows failing: both are put back.
+  failAudit(s);
+  assert.ok(!s.post({roleRevoke: {account: 'Ana', role: 'admin', scope: 'platform'}, token: TOK}).ok);
+  assert.ok(can(s, 'Ana', 'platform', 'platform'), 'the admin row put back');
+  failAudit(s);
+  assert.ok(!join(s, 'Ana', mg, false).ok);
+  assert.ok(can(s, 'Ana', 'players'), 'the membership put back');
+  assert.ok(!deployLog(s).some(l => /not taken back/.test(l)), deployLog(s).join(' | '));
+  // Their retries make them.
+  assert.strictEqual(s.post({roleRevoke: {account: 'Ana', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
+  assert.strictEqual(join(s, 'Ana', mg, false).n, 1);
+  assert.ok(!can(s, 'Ana', 'platform', 'platform') && !can(s, 'Ana', 'players'));
 });
