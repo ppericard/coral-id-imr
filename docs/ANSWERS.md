@@ -2655,3 +2655,19 @@ The working-mode questions, put one box at a time with their context (boxes A to
   subagents' Drive writes raise a permission prompt for him: «tu peux le faire, oui, à la place d'un sous-agent, et ça
   rentre dans les exceptions», so the main session makes the Drive writes. Also found that day: Claude's connector moves
   only files it created. Applied: docs/INTEGRATOR.md, Drive Reef_ID entry.
+
+## 2026-11-30
+
+The three blocking questions of the evening summary of 2026-11-29 16:29 on quality control (REE-357), and the build
+order. The 09:41 answers are quoted from the REE-357 comment of that time; the 09:43 one from the integrator's brief.
+
+- **09:41, the Reviews set file, the round, a field under its threshold (REE-357).** (1) The set-file format is the
+  integrator's call, told to him (proposed at 2026-11-29 14:18, after he asked why it was his decision; the file stores
+  each item's lane, weight, kind of check, decision id and judge configuration): «ok». (2) About 20 items a round, mostly
+  hard cases chosen to hunt errors, plus a few drawn at random with known weights so an error rate and a drift can be
+  estimated: «ok» (the integrator's reading of R7's «Pas au hasard du tout» of 2026-11-26 is that it refuses unweighted
+  haphazard picks, not a weighted draw; his «ok» accepts the recommendation that rested on it). (3) When agreement on a
+  field falls under its threshold, flag only for now; the coral auto-sort is not switched off: «ok». Applied: #1659 (the
+  set-file format, docs/spec/reviews.md); the round's draw and the thresholds go to the later Reviews PRs (REE-357).
+- **09:43, the order (REE-357, REE-252).** To the comparison's recommendation, the Reviews page first, opened with «What
+  makes a 5» and gold set 2: «ok». Applied: #1659 (docs/decisions/2026-11-30-reviews-page.md).
