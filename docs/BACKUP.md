@@ -1,7 +1,7 @@
 # Backup of the sheet to pCloud
 
 The sync sheet ("IMR Coral ID – RA progress": accounts, the answer log, reports, events) has one copy, in Pierre's Google
-account. Since sheet v139 the sheet script saves a second copy once a week in **Pierre's own pCloud**, server to server:
+account. The sheet script saves a second copy twice a week in **Pierre's own pCloud**, server to server:
 the data never passes through an agent, GitHub or this repository (Pierre, 2026-11-15: "OK, launch the pCloud backup
 PR"; the professionalise study's question f, [reviews/2026-11-14-professionalise-study.md](reviews/2026-11-14-professionalise-study.md)
 §3.6, with pCloud in place of R2).
@@ -24,10 +24,13 @@ It reaches pCloud one of two ways, set in the script's properties:
   `/IMR/reef-id-sheet-backups` (made if missing). The file is built by the script from the
   cell values: numbers, true/false and dates keep their type, text stays text (a text starting with `=` or `+` is never
   read as a formula). Formulas, colours, frozen rows and hidden columns are not kept: the script writes plain data.
-- **When**: every Sunday at about 02:00 Manila time (a weekly trigger, `backupWeekly`), and whenever Pierre clicks
-  **Reef ID > Back up to pCloud now** in the sheet's menu.
+- **When**: every Sunday and every Wednesday at about 02:00 Manila time (two time triggers, both calling `backupWeekly`;
+  Pierre, 2026-11-27: «ok» to twice a week instead of weekly), and whenever Pierre clicks **Reef ID > Back up to pCloud
+  now** in the sheet's menu. The script made the two itself in place of the single Sunday trigger it had (a one-shot,
+  `ONCE_` `backuptwice`); if its Alerts line says it could not remove the old trigger, see "Pierre's setup" below. The
+  longest gap between two backups is four days (Wednesday to Sunday), longer when a run fails.
 - **Kept**: with an upload link, **everything**: the script cannot delete through the link, so Pierre deletes old
-  backups by hand (for example keeping the 12 newest, about three months). With a token, the **12 newest**
+  backups by hand (for example keeping the 12 newest, about six weeks). With a token, the **12 newest**
   backups of that folder; older ones are deleted, only files named as above, only in that folder, and only after the
   new file was uploaded. pCloud keeps a deleted file in its trash for a while (its own retention), then it is gone.
 - **Log**: one line per run in the sheet's **Deploy log** tab, starting `pCloud backup:`. It gives the file name, or why
@@ -64,8 +67,8 @@ script's settings, never into a chat, an e-mail, GitHub or a file.
    `code=` value of your upload link (the part after `code=`, up to the end or to the next `&`). Optionally add the
    property `PCLOUD_HOST` = `eapi.pcloud.com` (it is the default for the upload link anyway). Save.
 3. **The first backup.** Reload the sheet, then click **Reef ID > Back up to pCloud now** (the menu appears once the
-   script version with the upload link is live, about 15 minutes after the merge). The first click makes the weekly
-   trigger too. A note at the bottom right and the Deploy log's last line say what happened: `saved
+   script version with the upload link is live, about 15 minutes after the merge). The first click makes the two
+   triggers too. A note at the bottom right and the Deploy log's last line say what happened: `saved
    reef-id-sheet-YYYY-MM-DD.xlsx (upload link; old backups are not pruned)`, and the file is in the link's folder in
    pCloud. Not tried against pCloud before this first click (agents never call pCloud): if the line says `failed` or
    gives a `result`, send the line (it holds no secret) to an agent.
@@ -73,8 +76,12 @@ script's settings, never into a chat, an e-mail, GitHub or a file.
    `reef-id-sheet-….xlsx` files beyond the 12 newest.
 
 To stop the backups: delete the property `PCLOUD_UPLOAD_CODE` (each run then only logs "not configured"), and in Apps
-Script **Triggers** (clock icon) delete the `backupWeekly` trigger. To revoke the code itself: delete the upload link in
+Script **Triggers** (clock icon) delete the `backupWeekly` triggers (two). To revoke the code itself: delete the upload link in
 pCloud.
+
+If the Alerts tab says the script **could not remove** a `backupWeekly` trigger (the one-shot that replaces the old
+single trigger by the two): in Apps Script **Triggers**, delete every `backupWeekly` trigger, then click **Reef ID > Back up
+to pCloud now** in the sheet, which makes the two. Until then the trigger left keeps the backup running on its old schedule.
 
 ## Other setup: an OAuth token (not used: it needs a pCloud app, which pCloud must approve)
 
@@ -106,12 +113,12 @@ The token is a secret: it goes **only** into the script's settings, never into a
    computer is shared.
 4. **The first backup.** Reload the sheet: the **Reef ID** menu appears in the menu bar once the script version with the
    backup is live (about 15 minutes after the merge). Click **Reef ID > Back up to pCloud now**. The first click makes
-   the weekly trigger too. A note at the bottom right and the Deploy log's last line say what happened; the file is in
+   the two triggers too. A note at the bottom right and the Deploy log's last line say what happened; the file is in
    pCloud under `/IMR/reef-id-sheet-backups`. No permission prompt is expected; if Google shows one, accept it (it is the
    script's own existing permissions).
 
 To stop the backups: delete the property `PCLOUD_TOKEN` (each run then only logs "not configured"), and in Apps Script
-**Triggers** (clock icon) delete the `backupWeekly` trigger. To revoke the token itself: delete the app in pCloud's My
+**Triggers** (clock icon) delete the `backupWeekly` triggers (two). To revoke the token itself: delete the app in pCloud's My
 applications.
 
 ## Restore
@@ -131,7 +138,7 @@ applications.
    Script properties**). The rehearsal restarted the script with these three kinds set, and nothing else:
    - `ANON_SALT`: the old value, or every anonymous player's admin id changes and a player left out of the statistics
      counts again (gap 5). It is a secret and cannot be read back once the project is lost, so it is **kept outside the
-     sheet, with the backup**: kept by Pierre in <TBD>, see REE-337 (where is Pierre's decision; not chosen here).
+     sheet, with the backup**: kept in Pierre's password manager, with the backup (Pierre, 2026-11-27: «ok», REE-337).
    - Every property whose name starts with `ONCE_` (`ONCE_<name>`; each marks a one-shot migration done, and its value
      is a timestamp of which only the presence is tested). Without them every group reads with no rights until the
      one-shots run again; the rights migration then writes back a Managers membership revoked long before, and the `tz`
@@ -160,7 +167,7 @@ fixed, each pinned by a `GAP` test; the decisions are Pierre's, on REE-337:
   records it.
 - **Gap 2.** Revision numbers are reused after a restore, so a device that saved after the snapshot can overwrite a newer
   save without merging.
-- **Gap 8.** The recovery point is the last weekly backup, up to 7 days; answers confirmed after it are lost (the devices
+- **Gap 8.** The recovery point is the last backup (twice a week), up to 4 days; answers confirmed after it are lost (the devices
   drop them from their queue once the sheet confirms them; rule D9). The recovery time is not measured: the import, the
   redeploy and the `SYNC_URL` change are outside the rehearsal's local doubles.
 
@@ -173,7 +180,7 @@ cell and `Report images`. The answer log, which progress is rebuilt from (rule D
 
 A backup is a copy of the sheet as it was that day, names and answers included, in Pierre's pCloud only (privacy.html
 says so). An account deleted, merged or archived in the admin stays in the backups made before, until they are deleted:
-with the upload link, when Pierre prunes them by hand (the script cannot); with a token, when they age out (12 weeks).
+with the upload link, when Pierre prunes them by hand (the script cannot); with a token, when they age out (12 backups, about six weeks).
 Then pCloud's trash. No normal feature of the app reads them; they are opened only to restore.
 
 Code: `tools/sync/Code.gs` `backup_`, `backupCode_`, `backupLink_`, `xlsx_`, `installBackup`, `backupNow`, `backupWeekly`, `onOpen`; tests

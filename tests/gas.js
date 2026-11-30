@@ -227,7 +227,7 @@ function loadCodeGs(opts = {}) {
       getOAuthToken: () => 'ya29.test',
       getProjectTriggers: () => triggers.slice(),
       deleteTrigger: t => triggers.includes(t) && triggers.splice(triggers.indexOf(t), 1),
-      WeekDay: {SUNDAY: 'SUNDAY', MONDAY: 'MONDAY'},
+      WeekDay: {SUNDAY: 'SUNDAY', MONDAY: 'MONDAY', WEDNESDAY: 'WEDNESDAY'},
       newTrigger: handler => ({
         timeBased: () => ({
           everyMinutes: n => trigger(handler, {every: n}),
