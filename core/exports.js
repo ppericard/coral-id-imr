@@ -226,6 +226,7 @@
     guessOf,
     fmtOf,
     contrastQ,
+    findMode,
     FMT,
     fmtOffsetsOf,
     fmtPoint,

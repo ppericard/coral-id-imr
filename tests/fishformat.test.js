@@ -74,6 +74,7 @@ function question(subject, F, {mode, chs, k}) {
     unseen: null,
     ph,
     solo: 0.5,
+    fx: /\|f(\||$)/.test(mode) ? [] : null, // a Find the X's tiles (recordAnswer fx), none here
     warm: false,
     SHOWNQ: null,
     R: 1, // no comeback (quiz.js answer hands quiz.js recordAnswer its recalls)

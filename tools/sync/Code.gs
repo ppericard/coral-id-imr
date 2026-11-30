@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 240 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 241 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 240;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 241;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -8103,12 +8103,14 @@ const CORE_ = (function () { const module = {exports: {}};
     return {fam, gen, sp, order, spOf, go};
   }
   // An object keyed by units (a progress record, the first-meeting cards) with its old ids under the new ones, the
-  // mix-up and offer maps inside each record too (conf, off). Both present (an old app saved again after the rename):
-  // the record with more answers stays (a count map adds up). The object itself when nothing is renamed.
+  // mix-up and offer maps inside each record too (conf, off, and a Find the X's share of them, fc, fo). Both present (an
+  // old app saved again after the rename): the record with more answers stays (a count map adds up). The object itself
+  // when nothing is renamed.
+  const COUNTS = ['conf', 'off', 'fc', 'fo'];
   function renameUnits(S, o) {
     const R = S && S.renamed;
     const old = m => isObj(m) && Object.keys(m).some(k => R.ids[k]);
-    if (!R || !isObj(o) || !Object.keys(o).some(k => R.ids[k] || (isObj(o[k]) && (old(o[k].conf) || old(o[k].off))))) return o;
+    if (!R || !isObj(o) || !Object.keys(o).some(k => R.ids[k] || (isObj(o[k]) && COUNTS.some(f => old(o[k][f]))))) return o;
     const n = x => (isObj(x) ? (Number(x.ok) || 0) + (Number(x.ko) || 0) : -1),
       counts = m => {
         if (!isObj(m) || !Object.keys(m).some(k => R.ids[k])) return m;
@@ -8122,7 +8124,7 @@ const CORE_ = (function () { const module = {exports: {}};
       inner = v => {
         if (!isObj(v)) return v;
         const w = {...v};
-        ['conf', 'off'].forEach(k => w[k] !== undefined && (w[k] = counts(w[k])));
+        COUNTS.forEach(k => w[k] !== undefined && (w[k] = counts(w[k])));
         return w;
       },
       out = {};
@@ -8293,8 +8295,9 @@ const CORE_ = (function () { const module = {exports: {}};
       if (l.cor || r.cor) out.cor = 1;
       if (l.du || r.du) out.du = 1;
       // Mix-ups (conf: genus answered instead) and offers (off: genus offered as a wrong choice) add up across devices, and
-      // so do the global level's answer times (rt, rtWeight: how many timed answers took each tenth of a second).
-      ['conf', 'off', 'rt', 'tyk'].forEach(f => {
+      // so do the global level's answer times (rt, rtWeight: how many timed answers took each tenth of a second) and a
+      // Find the X's share of the mix-ups and offers (fc, fo: core.js faOf takes them out of the false-alarm rate).
+      ['conf', 'off', 'fc', 'fo', 'rt', 'tyk'].forEach(f => {
         const c = {...(r[f] || {})};
         Object.keys(l[f] || {}).forEach(k => {
           const v = (c[k] || 0) + l[f][k] - ((b[f] || {})[k] || 0);
@@ -8461,8 +8464,9 @@ const CORE_ = (function () { const module = {exports: {}};
         o.ty = (x.ty || 0) + (y.ty || 0); // typed questions on the unit (faOf), the same person's
       else delete o.ty;
       o.streak = main.streak || 0;
-      // Answer times (rt, the global level's) add up like the mix-ups: the same person's.
-      ['conf', 'off', 'rt', 'tyk'].forEach(f => {
+      // Answer times (rt, the global level's) add up like the mix-ups, a Find the X's share of them too (fc, fo): the
+      // same person's.
+      ['conf', 'off', 'fc', 'fo', 'rt', 'tyk'].forEach(f => {
         const c = add(x[f], y[f]);
         if (Object.keys(c).length) o[f] = c;
         else delete o[f];
@@ -8520,6 +8524,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // the formats duel, qduel and again of a quiz answer (fmtOf; a live answer is none). A right one counts for the duel
   // achievement (s.du), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
   const contrastQ = (m, nch) => /^quiz/.test(String(m || '')) && ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
+  // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
+  // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
+  const findMode = m => /\|f(\||$)/.test(String(m || ''));
   // Per-format offsets (docs/LEARNING.md "Per-format offsets"): each format f gets an offset d_f in logits on the app's
   // log-odds, P(right) = 1/k + (1 - 1/k) sig(ability - difficulty + d_f), the guess rate staying 1/k. Fitted by the
   // sheet (Code.gs stats_, ?stats=1 fmt, served {format: [offset, answers]}) on the trusted answers and their logged e,
@@ -10367,11 +10374,16 @@ const CORE_ = (function () { const module = {exports: {}};
   // posterior; faOf(P, n) gives n's false-alarm rate, the times n was given for another unit's photo over the questions
   // where n was a possible answer (offered among the choices, or any typed question on another unit of its rank), 0
   // without P or without such a question, and barOf takes Pr = H - FA. Rule L2's count of the unit given (recent
-  // results, run) and the ability are untouched. rankKey: a unit's rank as its id says it (a fish family f:, a
-  // scientific genus g:; a coral genus, or an id without a prefix: '').
+  // results, run) and the ability are untouched. A Find the X names no unit for another unit's photo (scoreAnswer fx):
+  // its offers and mix-ups, counted in off and conf for the pair, are counted again in fo and fc and taken out here, so
+  // its photo tapped never counts against its unit and its tiles are no chance to name them (REE-26 point 11 a).
+  // rankKey: a unit's rank as its id says it (a fish family f:, a scientific genus g:; a coral genus, or an id without a
+  // prefix: '').
   const rankKey = n => (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
   // The typed questions on other units of n's rank, where the chances to give n start (above).
   const faTyped = (P, n) => Math.max(0, (((P[LEVEL] || {}).tyk || {})[rankKey(n)] || 0) - ((P[n] || {}).ty || 0));
+  // Count map m's own count for n (fo, fc), 0 without.
+  const faOwn = (m, n) => (m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(m, n) ? m[n] : 0);
   // The scan: every other record of P read for n.
   function faScan(P, n) {
     let fa = 0,
@@ -10380,6 +10392,11 @@ const CORE_ = (function () { const module = {exports: {}};
       if (t === n || t === LEVEL || !P[t]) continue;
       fa += (P[t].conf || {})[n] || 0;
       op += (P[t].off || {})[n] || 0;
+      // a Find the X's share, its own keys only, taken off (none: the sums as they were, to the last bit)
+      const fc = faOwn(P[t].fc, n),
+        fo = faOwn(P[t].fo, n);
+      if (fc) fa -= fc;
+      if (fo) op -= fo;
     }
     return op > 0 ? Math.min(1, fa / op) : 0;
   }
@@ -10388,7 +10405,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // scan's two sums, kept beside P in memory, never on it (nothing more is saved, sent or merged). Made in one pass over
   // the records at P's first read (faTable), then kept by the scorer, which adds 1 to a count where it adds 1 to a
   // record's conf or off (faAdd): a read is O(1) whatever the history, an answer O(k). The typed chances are read at each
-  // read, as faTyped counts them, with the unit's rank kept in its entry (no call a read). Counts add up exactly as
+  // read, as faTyped counts them, with the unit's rank kept in its entry (no call a read). A Find the X's counts (fo,
+  // fc) are none of them: the scorer adds them to off and conf and to fo and fc together, with no faAdd (scoreAnswer
+  // fx), and the table takes fo and fc off. Counts add up exactly as
   // integers only: a P whose conf or off is not a
   // plain object of safe integers, a unit id that is not a string or that Object.prototype holds, or typed chances that
   // are not an integer, are scanned. Whoever writes the records' conf or off in place other than through scoreAnswer
@@ -10410,8 +10429,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // The pass over the records, in the scan's own order: false when a count cannot be added up exactly.
   function faTable(P) {
     const u = new Map(),
-      // Record t's conf or off (c) added to every other unit's false alarms (i 0) or offers (i 1).
-      add = (c, t, i) => {
+      // Record t's conf or off (c) added to every other unit's false alarms (i 0) or offers (i 1); its Find the X counts
+      // fc and fo (sg -1) taken off them, as the scan does.
+      add = (c, t, i, sg = 1) => {
         if (!c) return true;
         if (!faPlain(c)) return false;
         for (const k of Object.keys(c)) {
@@ -10419,11 +10439,13 @@ const CORE_ = (function () { const module = {exports: {}};
           if (!faInt(v)) return false;
           if (k === t || !v) continue;
           const x = faEntry(u, k);
-          if (!Number.isSafeInteger((x[i] += v))) return false;
+          if (!Number.isSafeInteger((x[i] += sg * v))) return false;
         }
         return true;
       };
-    for (const t in P) if (t !== LEVEL && P[t] && !(add(P[t].conf, t, 0) && add(P[t].off, t, 1))) return false;
+    for (const t in P)
+      if (t !== LEVEL && P[t] && !(add(P[t].conf, t, 0) && add(P[t].off, t, 1) && add(P[t].fc, t, 0, -1) && add(P[t].fo, t, 1, -1)))
+        return false;
     return u;
   }
   // The scorer about to add 1 to record t's conf (i 0) or off (i 1) for x, c that map as it is (or none yet): 1 more
@@ -11190,7 +11212,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // One scorer for an answer (docs/LEARNING.md "One scorer"): the live game (quiz.js answer) and the full replay
   // (replayProgress) score an answer through scoreAnswer(P, q), so a rule is written once and both give the same state.
   // P: the player's progress, changed in place. q: t, c ('' for none or "I don't know"), ok, k (Infinity typed), chs,
-  // cv (c is a unit of the game: it then takes a miss too, rule L2); ph the photo files seen, hint (a corallites hint
+  // cv (c is a unit of the game: it then takes a miss too, rule L2), fx (a Find the X: c is the unit of the photo
+  // tapped, whose record nothing moves; core.js findMode); ph the photo files seen, hint (a corallites hint
   // revealed after the answer: shown, never recognised); d0 (null: an answer that moves only the counts), fam, cf, look
   // (a boolean, or a function called after the offers are counted), R, Rc, df (taken by the ability steps' expectation
   // only); p, sec, timed, rt (true unless false: rtAdd records the seconds); z (a smaller fault's kind, weighed by
@@ -11241,10 +11264,16 @@ const CORE_ = (function () { const module = {exports: {}};
       s = rec(t);
     // The choices offered beside it and the genus given instead, before the weights (the player's own mix-up rate).
     // Each count also kept in P's false-alarm counters (faAdd: by the unit offered or given, as faOf reads them).
-    chs.forEach(x => x !== t && (faAdd(P, t, s.off, x, 1), ((s.off = s.off || {})[x] = (s.off[x] || 0) + 1)));
+    // A Find the X (q.fx; REE-26 point 11 a, Pierre, 2026-11-27): its choices are photos, the name asked is t's, so a
+    // photo of x tapped is no name given for another unit's photo: the offers and the mix-up count on the pair as any
+    // other (off, conf: the pair's own score, its coverage, its traps), and again in fo and fc, which take them out of
+    // x's false-alarm rate (faOf), so they never count against x; no faAdd for them.
+    const fx = !!q.fx,
+      inc = (f, x) => ((s[f] = s[f] || {})[x] = (s[f][x] || 0) + 1);
+    chs.forEach(x => x !== t && (fx ? inc('fo', x) : faAdd(P, t, s.off, x, 1), inc('off', x)));
     s[ok ? 'ok' : 'ko']++;
     s.streak = ok ? (s.streak || 0) + 1 : 0;
-    if (!ok && q.c) (faAdd(P, t, s.conf, q.c, 0), ((s.conf = s.conf || {})[q.c] = (s.conf[q.c] || 0) + 1));
+    if (!ok && q.c) (fx ? inc('fc', q.c) : faAdd(P, t, s.conf, q.c, 0), inc('conf', q.c));
     const scored = typeof q.d0 === 'number' && isFinite(q.d0),
       d0 = scored ? q.d0 : 0,
       fam = Number(q.fam) || 0,
@@ -11313,8 +11342,9 @@ const CORE_ = (function () { const module = {exports: {}};
     // Rule L2: a wrong answer counts against the genus given too: its progress by the chance the player had on it
     // (its own ability now, against the photo's difficulty without the memory, which is of the genus shown; its recall
     // Rc after a break), a miss in its recent results, its run reset. Not its ability (docs/LEARNING.md "The genus wrongly
-    // given in the Elo"): the Elo moves on the questions about the genus itself.
-    if (!ok && q.cv && q.c && q.c !== t) {
+    // given in the Elo"): the Elo moves on the questions about the genus itself. Not in a Find the X (fx, above): the
+    // unit of the photo tapped was not named, so nothing of its record moves.
+    if (!ok && q.cv && q.c && q.c !== t && !fx) {
       const x = rec(q.c);
       if (scored) {
         const Rc = typeof q.Rc === 'number' ? q.Rc : 1;
@@ -11543,6 +11573,13 @@ const CORE_ = (function () { const module = {exports: {}};
       why: 'The replay counts each answer id once (REE-351; rule D5): a log that holds an id twice (a hand edit, a restore) counts that answer once (replayProgress, LOG_RID; Code.gs onceById_). A log with each id once replays as before; every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)',
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 17,
+      at: '2026-11-30',
+      why: "What was seen when answering (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»): an answer is scored only once its photos are in (each shown photo loaded or failed for good, at least one loaded; a Find the X's four tiles all loaded), its clock starting then, and a photo that failed or a corallites hint left closed no longer enters its photo difficulty, its one-view term or its photo time term (quiz.js recordAnswer). Corals play no Find the X: the replay scores every logged answer as it was logged, so a log replays as before; this version marks the answers scored under it (the Answers' Context). Every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -11607,6 +11644,13 @@ const CORE_ = (function () { const module = {exports: {}};
       why: "The replay counts each answer id once (REE-351; rule D5), as the corals' rules version 16: a log that holds an id twice counts that answer once. A log with each id once replays as before; every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 9,
+      at: '2026-11-30',
+      why: 'A Find the X\'s photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»): a wrong tap on "Find the A" stays a miss on A and a mix-up of the pair (its offers and mix-ups counted for the pair, its traps and its coverage), and no longer counts against the unit of the photo tapped (its recent results, run, exam, learned mark and false-alarm rate: scoreAnswer fx, faOf, replayProgress); and, as the corals\' rules version 17, an answer is scored only once its photos are in, a photo that failed for good out of its difficulty. The replay reads |f from the log, so every Find the X answered wrong replays the new way; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)',
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -11640,6 +11684,12 @@ const CORE_ = (function () { const module = {exports: {}};
       v: 5,
       at: '2026-11-27',
       why: "The replay counts each answer id once (REE-351; rule D5), as the corals' rules version 16 and the fish's 8: a log that holds an id twice counts that answer once. A log with each id once replays as before; every device takes the replay once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
+    },
+    {
+      v: 6,
+      at: '2026-11-30',
+      why: "A Find the X's photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»), as the fish's rules version 9: a wrong tap stays a miss on the unit asked and a mix-up of the pair, and no longer counts against the unit of the photo tapped; an answer is scored only once its photos are in. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
     }
   ];
@@ -12075,13 +12125,16 @@ const CORE_ = (function () { const module = {exports: {}};
           sc = scoreRec(r[LOG_SC]),
           s = rec(t),
           hs = fs.map(f => s.ps[f]),
-          wrong = !ok && c && c !== t && gen[c];
-        if (wrong) rec(c);
+          wrong = !ok && c && c !== t && gen[c],
+          // A Find the X (|f): the unit of the photo tapped was not named, nothing of its record moves (scoreAnswer fx).
+          fx = findMode(mode),
+          given = wrong && !fx;
+        if (given) rec(c);
         pl.n++;
         if (hs.some(h => h && h[0])) pl.rep++;
         const pr = startPriorAt(own(starts, id), r[1]), // the first-launch answer's prior at this answer (abilityOf)
           replayable = fs.length && k > 1 && (sc || (typeof e === 'number' && typeof th === 'number'));
-        const q = {t, c, ok, k, chs, ph: fs, cv: !!wrong, p: pr, sec, timed: time, rt: time && !!replayable, d0: null, dom};
+        const q = {t, c, ok, k, chs, ph: fs, cv: !!wrong, fx, p: pr, sec, timed: time, rt: time && !!replayable, d0: null, dom};
         // The photos' time term the answer's time is netted of: as the game logged it (sc i), else the terms served now.
         q.ti = sc && typeof sc.i === 'number' ? sc.i : ptimeQ(fs, tAt);
         // the units a species shown or given starts from (treeReplayGen from: its family), as the game does (abilityOf)
@@ -12122,10 +12175,11 @@ const CORE_ = (function () { const module = {exports: {}};
         // The learned mark (not replayed: replayedOf takes it from the saved copy) is lost, in the game, at a miss that
         // leaves the progress below the keep rule (quiz.js answer, mxKept), on the genus shown as on the genus given: lm,
         // the time of the last such miss, takes away a mark passed before it; lx, the last miss, ends an exam in course.
+        // A Find the X's photo tapped is no genus given (given, above): its unit's exam and mark stay.
         if (!ok) s.lx = r[1];
         if (!ok && !keepsMark(s, pl.P, t)) s.lm = r[1];
         if (ok && contrastQ(mode, chs.length)) s.du = 1;
-        if (wrong) {
+        if (given) {
           const x = pl.P[c];
           x.lx = r[1];
           if (!keepsMark(x, pl.P, c)) x.lm = r[1];
@@ -12184,7 +12238,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'th', 'lt', 'vr', 'streak', 'vl'];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},
@@ -12226,8 +12280,9 @@ const CORE_ = (function () { const module = {exports: {}};
         out[g] = {ok: r.ok || 0, ko: r.ko || 0, h: r.h || '', ...(rv ? {rv} : {})};
         if (domOn(r)) [out[g].dp, out[g].ds] = [dup(r.dp), r.ds];
         else if (typeof r.pg === 'number') out[g].pg = r.pg;
-        // Its offers and mix-ups stay: the other genera's false-alarm rates read them (faOf).
-        ['conf', 'off'].forEach(f => isObj(r[f]) && Object.keys(r[f]).length && (out[g][f] = dup(r[f])));
+        // Its offers and mix-ups stay, a Find the X's share of them too: the other genera's false-alarm rates read them
+        // (faOf).
+        ['conf', 'off', 'fc', 'fo'].forEach(f => isObj(r[f]) && Object.keys(r[f]).length && (out[g][f] = dup(r[f])));
         if (r.ty) out[g].ty = r.ty;
         return;
       }
@@ -13115,6 +13170,7 @@ const CORE_ = (function () { const module = {exports: {}};
     guessOf,
     fmtOf,
     contrastQ,
+    findMode,
     FMT,
     fmtOffsetsOf,
     fmtPoint,

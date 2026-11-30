@@ -19,13 +19,26 @@ differences and their reasons (sources, and those left to fix: [the modes audit]
 - **Duel tab** (`quiz-duel`): no run or Sharp eye; out of the admin's quiz success rate (`core.js` `playSplit`). Every
   subject has it (`UNITS` `pairs`, `duelLede`).
 - **Typed** (`|t`): no guess rate, no time weight, never a comeback, an Again or a duel (below).
-- **Find the X** (`|f`): scored as 4 choices, the photo tapped the unit given (rule L2); its own format offset, `find`
-  (`core.js` `fmtOf`). Asked on the subject's own rank and on its species (the rank `species`, by common or scientific
-  name; the four units of one kind of name), never a scientific genus.
+- **Find the X** (`|f`): scored as 4 choices, a wrong tap a miss on the unit asked and a mix-up of the pair; the photo
+  tapped is no name given, so nothing of its unit's record moves (recent results, run, exam, learned mark, false-alarm
+  rate: `core.js` `scoreAnswer` `fx`, `findMode`; its offers and mix-up counted again in `fo` and `fc`, which `faOf`
+  takes out; REE-26 point 11 a, Pierre, 2026-11-27); its own format offset, `find` (`core.js` `fmtOf`). Asked on the
+  subject's own rank and on its species (the rank `species`, by common or scientific name; the four units of one kind of
+  name), never a scientific genus.
+- **What a question needs before it is answered** (REE-338; `quiz.js` `qGate`): a photo-to-name question (choices,
+  typed, a duel, an Again, the exam) each of its photos in or failed for good (the "photo missing" tile) and at least one
+  in; a Find the X its four tiles, all in (they are its choices). Until then its answers stay closed (`aria-busy` on the
+  question) and its clock stopped; it starts when they open. A photo still loading is retried by `app.js` (1 s, 4 s, then
+  its 480 px file); one that fails for good offers another question, unscored. A late load or error of a question no
+  longer on screen, or answered, changes nothing. Answered, the photos not in (`go` `lost`: failed, or the hint opened
+  and still loading) are out of the row's `ph` and of the scorer's difficulty, one-view term and time term, as a hint
+  left closed is (REE-343). A live game's photo is on the trainer's screen, and a surprise card counts nowhere: neither
+  is gated.
 - **Every format**: its own fitted offset (`core.js` `fmtOf`); no known-mix-ups term on 2 choices (`model.js`
   `confTerm`).
 - **The corallites hint** is a photo seen when answering only if the player opened it: `go` reads that before the
-  feedback reveals it, so a hint left closed is out of the row's `ph`, named in `sc.h`, and not in the feedback montage.
+  feedback reveals it, so a hint left closed is out of the row's `ph`, out of the scorer's photo difficulty, one-view
+  term and time term (`recordAnswer` `seenPh`, REE-343), named in `sc.h`, and not in the feedback montage.
   The link says the subject's word (`UNITS` `hint`); the player's tap on it and their misses with it left closed are
   counted on the device for [the hint tip](cards.md#did-you-know-tips).
 - **Keys**: on a device with a mouse the numbered answers show their number (`<kbd>`) and **1** to **4** pick one; Next

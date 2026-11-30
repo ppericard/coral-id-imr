@@ -29,3 +29,6 @@ fitted on its own answers. Switching the fish's offsets on stays a separate step
   record. `tests/fishformat.test.js` replays Find the X rows identically under a `fmt` whose `find` differs from `k4`.
 - No gate (D4): no subject reads `find` yet. The sheet script takes the copied `core.js` (D3); its pooled snapshots
   rebuild on the new version, so old `k4` and new `find` points never mix.
+
+Changed by: [2026-11-27-find-the-x-wrong-tap.md](2026-11-27-find-the-x-wrong-tap.md) (the photo tapped is no longer
+the unit given).

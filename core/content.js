@@ -483,12 +483,14 @@
     return {fam, gen, sp, order, spOf, go};
   }
   // An object keyed by units (a progress record, the first-meeting cards) with its old ids under the new ones, the
-  // mix-up and offer maps inside each record too (conf, off). Both present (an old app saved again after the rename):
-  // the record with more answers stays (a count map adds up). The object itself when nothing is renamed.
+  // mix-up and offer maps inside each record too (conf, off, and a Find the X's share of them, fc, fo). Both present (an
+  // old app saved again after the rename): the record with more answers stays (a count map adds up). The object itself
+  // when nothing is renamed.
+  const COUNTS = ['conf', 'off', 'fc', 'fo'];
   function renameUnits(S, o) {
     const R = S && S.renamed;
     const old = m => isObj(m) && Object.keys(m).some(k => R.ids[k]);
-    if (!R || !isObj(o) || !Object.keys(o).some(k => R.ids[k] || (isObj(o[k]) && (old(o[k].conf) || old(o[k].off))))) return o;
+    if (!R || !isObj(o) || !Object.keys(o).some(k => R.ids[k] || (isObj(o[k]) && COUNTS.some(f => old(o[k][f]))))) return o;
     const n = x => (isObj(x) ? (Number(x.ok) || 0) + (Number(x.ko) || 0) : -1),
       counts = m => {
         if (!isObj(m) || !Object.keys(m).some(k => R.ids[k])) return m;
@@ -502,7 +504,7 @@
       inner = v => {
         if (!isObj(v)) return v;
         const w = {...v};
-        ['conf', 'off'].forEach(k => w[k] !== undefined && (w[k] = counts(w[k])));
+        COUNTS.forEach(k => w[k] !== undefined && (w[k] = counts(w[k])));
         return w;
       },
       out = {};

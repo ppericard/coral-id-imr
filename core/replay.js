@@ -247,13 +247,16 @@
           sc = scoreRec(r[LOG_SC]),
           s = rec(t),
           hs = fs.map(f => s.ps[f]),
-          wrong = !ok && c && c !== t && gen[c];
-        if (wrong) rec(c);
+          wrong = !ok && c && c !== t && gen[c],
+          // A Find the X (|f): the unit of the photo tapped was not named, nothing of its record moves (scoreAnswer fx).
+          fx = findMode(mode),
+          given = wrong && !fx;
+        if (given) rec(c);
         pl.n++;
         if (hs.some(h => h && h[0])) pl.rep++;
         const pr = startPriorAt(own(starts, id), r[1]), // the first-launch answer's prior at this answer (abilityOf)
           replayable = fs.length && k > 1 && (sc || (typeof e === 'number' && typeof th === 'number'));
-        const q = {t, c, ok, k, chs, ph: fs, cv: !!wrong, p: pr, sec, timed: time, rt: time && !!replayable, d0: null, dom};
+        const q = {t, c, ok, k, chs, ph: fs, cv: !!wrong, fx, p: pr, sec, timed: time, rt: time && !!replayable, d0: null, dom};
         // The photos' time term the answer's time is netted of: as the game logged it (sc i), else the terms served now.
         q.ti = sc && typeof sc.i === 'number' ? sc.i : ptimeQ(fs, tAt);
         // the units a species shown or given starts from (treeReplayGen from: its family), as the game does (abilityOf)
@@ -294,10 +297,11 @@
         // The learned mark (not replayed: replayedOf takes it from the saved copy) is lost, in the game, at a miss that
         // leaves the progress below the keep rule (quiz.js answer, mxKept), on the genus shown as on the genus given: lm,
         // the time of the last such miss, takes away a mark passed before it; lx, the last miss, ends an exam in course.
+        // A Find the X's photo tapped is no genus given (given, above): its unit's exam and mark stay.
         if (!ok) s.lx = r[1];
         if (!ok && !keepsMark(s, pl.P, t)) s.lm = r[1];
         if (ok && contrastQ(mode, chs.length)) s.du = 1;
-        if (wrong) {
+        if (given) {
           const x = pl.P[c];
           x.lx = r[1];
           if (!keepsMark(x, pl.P, c)) x.lm = r[1];
@@ -356,7 +360,7 @@
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'th', 'lt', 'vr', 'streak', 'vl'];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},
@@ -398,8 +402,9 @@
         out[g] = {ok: r.ok || 0, ko: r.ko || 0, h: r.h || '', ...(rv ? {rv} : {})};
         if (domOn(r)) [out[g].dp, out[g].ds] = [dup(r.dp), r.ds];
         else if (typeof r.pg === 'number') out[g].pg = r.pg;
-        // Its offers and mix-ups stay: the other genera's false-alarm rates read them (faOf).
-        ['conf', 'off'].forEach(f => isObj(r[f]) && Object.keys(r[f]).length && (out[g][f] = dup(r[f])));
+        // Its offers and mix-ups stay, a Find the X's share of them too: the other genera's false-alarm rates read them
+        // (faOf).
+        ['conf', 'off', 'fc', 'fo'].forEach(f => isObj(r[f]) && Object.keys(r[f]).length && (out[g][f] = dup(r[f])));
         if (r.ty) out[g].ty = r.ty;
         return;
       }

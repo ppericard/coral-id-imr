@@ -1421,6 +1421,8 @@ async function freshSeed(b, base, errs, seed, fresh) {
           dropPlans();
           SHOWNQ = null;
           question('quiz', nM, ch, '', {shown: [pM]});
+          // its photo counted in (answer.js smokeTiles: quiz.js qGate opens the choices once it is)
+          if (window.smokeTiles) smokeTiles();
           // answer.js: a chosen wrong answer (the unit of the species resembled, or another), never any answer
           const bt = document.querySelector(`#view [data-c="${CSS.escape(c)}"]`);
           if (bt) bt.click();
@@ -2469,6 +2471,7 @@ async function quizAndProgress(b, base, errs) {
         dropPlans();
         SHOWNQ = null;
         question('quiz', t, [t, ...ch], 'Which species?', photoSet(t));
+        if (window.smokeTiles) smokeTiles(); // its photo counted in (quiz.js qGate)
         const b = document.querySelector(`#view .ans button[data-c="${t}"]`); // answer.js: the question drawn just above, its right choice
         if (b) b.click();
         const a1 = logged();
@@ -2479,6 +2482,7 @@ async function quizAndProgress(b, base, errs) {
         dropPlans();
         SHOWNQ = null;
         question('quiz', t, [], 'Which species? Type it', {...photoSet(t), typed: true});
+        if (window.smokeTiles) smokeTiles(); // its photo counted in (quiz.js qGate)
         const f = document.querySelector('#view .tyform'); // answer.js: the typed question drawn just above, a set text
         if (f) {
           f.querySelector('input').value = GX(g).name;
