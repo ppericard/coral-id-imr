@@ -4678,8 +4678,9 @@ async function lazyPart(b, base, fails) {
         if (s.a.g !== g || s.ease !== g) fails.push(`${w}px Reviews: the grade did not become the photo's ease ${JSON.stringify(s)}`);
         await p.click('.adm-rvdec [data-ok="1"]');
         s = await st();
-        if (s.a.l.decision[0] !== 1 || s.a.g !== undefined || s.ease !== null)
-          fails.push(`${w}px Reviews: an Agree did not take the correction off ${JSON.stringify(s)}`);
+        // An Agree after a Disagree records the answer only: the correction stays (it is withdrawn with Undo; W27 cut).
+        if (s.a.l.decision[0] !== 1 || s.a.g !== undefined || s.ease !== g)
+          fails.push(`${w}px Reviews: an Agree after a correction touched the curation ${JSON.stringify(s)}`);
         await p.click('#undo');
         await settle();
         s = await st();
@@ -4690,8 +4691,8 @@ async function lazyPart(b, base, fails) {
         await settle();
         s = await st();
         if (s.a || s.ease !== null) fails.push(`${w}px Reviews: three Undos did not clear the answer ${JSON.stringify(s)}`);
-        // An ease the auto-sort wrote (its log code lists e): a correction taken off gives the value and the code back, so
-        // the newer judged ease still reads through (Codex, #1659).
+        // An ease the auto-sort wrote (its log code lists e): Undo after the correction gives back its value and its log
+        // code, so the newer judged ease still reads through (the safety net, rule A2; Codex, #1659).
         const lg = () =>
           p.evaluate(() => {
             const it = RVS.sets['what-makes-a-5'].items[0],
@@ -4719,16 +4720,17 @@ async function lazyPart(b, base, fails) {
         await p.click('.adm-rvdec [data-ok="0"]');
         await p.click('.adm-rvgrade [data-rvg="2"]');
         const l1 = await lg();
-        await p.click('.adm-rvdec [data-ok="1"]');
+        await p.click('#undo');
+        await settle();
         const l2 = await lg();
         if (l1.ease !== 2 || l1.code !== 'at' || l2.ease !== 3 || l2.code !== 'ate')
-          fails.push(`${w}px Reviews: the auto-sort's ease and log code not given back ${JSON.stringify({l1, l2})}`);
-        for (let k = 0; k < 4; k++) {
+          fails.push(`${w}px Reviews: Undo did not give back the auto-sort's ease and log code ${JSON.stringify({l1, l2})}`);
+        for (let k = 0; k < 2; k++) {
           await p.click('#undo');
           await settle();
         }
         if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
-          fails.push(`${w}px Reviews: four Undos did not clear the ease answers`);
+          fails.push(`${w}px Reviews: three Undos did not clear the ease answers`);
         // Agree with all: every line, marked as such, then the next item on screen.
         await p.click('[data-rvall]');
         await settle();
@@ -4762,7 +4764,8 @@ async function lazyPart(b, base, fails) {
         await settle();
         if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
           fails.push(`${w}px Reviews: Undo left review answers in the draft`);
-        // Taking a correction off gives back what it displaced (Codex, #1659): an add he had made comes back.
+        // Undo after a correction gives back what it displaced (Codex, #1659): an add he had made comes back; an Agree
+        // afterwards would not (W27 cut: the page does not reverse a correction).
         const sid = await p.evaluate(() => {
           const it = RVS.sets['gold-set-2'].items[0];
           partEdit(
@@ -4778,9 +4781,14 @@ async function lazyPart(b, base, fails) {
         await p.click('.adm-rvdec [data-ok="0"]');
         const q2 = await gs();
         await p.click('.adm-rvdec [data-ok="1"]');
+        const q2a = await gs();
+        await p.click('#undo');
+        await settle();
+        await p.click('#undo');
+        await settle();
         const q3 = await gs();
-        if (q2.seen !== 1 || q2.add || q3.seen || q3.add !== sid)
-          fails.push(`${w}px Reviews: Agree did not give back the add the correction displaced ${JSON.stringify({q2, q3})}`);
+        if (q2.seen !== 1 || q2.add || q2a.seen !== 1 || q2a.add || q3.seen || q3.add !== sid)
+          fails.push(`${w}px Reviews: Undo did not give back the add the correction displaced ${JSON.stringify({q2, q2a, q3})}`);
         // An Out put in play whose count keeps it out (another species one could take for it, rule P3): his count is
         // asked before "→ In play" shows, and his pick goes to his tags with the add (Codex, #1659).
         const outIt = await p.evaluate(() => {

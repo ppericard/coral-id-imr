@@ -27,6 +27,10 @@ decide alone; two blind studies and their comparison (2026-11-29) recommended bu
   checks one decision, its other lines feed calibration only; the view's count is the sets still open; on a phone each
   view of a tab's switch is as wide as its words (To do holds seven); the two first sets are in the hunt lane (neither
   was drawn with known chances).
+- A correction is withdrawn with Undo; the page does not reverse it (W27 cut, 2026-11-30). Reversing it from the answer
+  buttons drew three Codex findings in a row on the same part (what the correction displaced, the auto-sort's log
+  ownership, a later hand change), so that part left the PR (rule W27; integrator's call, admin only, easy to correct).
+  The admin's step-by-step Undo (rule A2) gives the draft back exactly; an Agree after a Disagree records the answer only.
 - The 1-in-20 Checks stay for now: they feed the auto-sort's agreement window and are drawn from its sure decisions,
   which this page does not do yet. They go with the PR that feeds the agreement from the sets and releases the
   held-back decisions (R2: «ok»).

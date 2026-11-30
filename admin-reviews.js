@@ -42,10 +42,10 @@ const rvSets = () => (RVS ? RVS.ids.map(id => RVS.sets[id]) : []),
   rvHref = (J, it) => '#' + ASUBJ.hash + RV_R + encodeURIComponent(J.id) + (it ? '?item=' + encodeURIComponent(it.id) : ''),
   rvBack = () => '#' + ASUBJ.hash + 'inbox/todo/reviews';
 // What a correction writes in the item's subject's part of the curation, per data shape (treeShape: the flat corals, the
-// tree subjects): fix(P, it, v) writes his value v in the maps `fields`, where it leaves wrote(it, v) (null: none). What it
-// displaces is kept with the answer (reviews.js revSnap) and given back when the correction is taken off (revRestore),
-// unless he changed that map since; Undo steps back exactly. The tree subjects: the ease (treePhotoSet, as Photo review ›
-// Ease), in play (treeAdd for its species, as Add) or set aside (treeReject, as ✕ Reject); blocks(P, it): an add that
+// tree subjects): fix(P, it, v) writes his value v. A correction is withdrawn with the admin's Undo, which gives the draft
+// back exactly; answering the item again never reverses it (cut from the page under rule W27, docs/decisions/2026-11-30-
+// reviews-page.md). The tree subjects: the ease (treePhotoSet, as Photo review › Ease), in play (treeAdd for its species,
+// as Add) or set aside (treeReject, as ✕ Reject); blocks(P, it): an add that
 // cannot play, its count in force being other species one could take for its subject (core.js treeOther, rule P3), so
 // the card asks his count. The corals have no kind here yet: no coral set exists, and their writer (the coral add, reject
 // and exclusion of Candidates) joins with the first coral set; until then a coral item's answer is recorded and corrects
@@ -55,13 +55,9 @@ const RV_FIX = {
   flat: {},
   tree: {
     ease: {
-      fields: ['ease'],
-      wrote: (it, v) => ({ease: v}),
       fix: (P, it, v) => treePhotoSet(P, it.f, 'ease', v)
     },
     play: {
-      fields: ['add', 'seen'],
-      wrote: (it, v) => (v === 'out' ? {seen: 1, add: null} : {add: it.sid, seen: null}),
       fix: (P, it, v) => (v === 'out' ? treeReject(P, it.f) : treeAdd(P, it.f, it.sid)),
       blocks: (P, it) => treeOther((P.tags || {})[it.f], rvPass(it))
     }
@@ -78,29 +74,14 @@ const rvFixer = it => {
   return S ? RV_FIX[treeShape(S)][it.kind] || null : null;
 };
 // One answer to item it of set J: fn(the item's answer) → its new answer, written to the draft with the correction it
-// makes or takes off (revFixOf before and after), one Undo step.
+// makes (a new value of the decision: revFixOf), one Undo step. An Agree after a Disagree records the answer only.
 function rvWrite(J, it, fn) {
   const R = DRAFT.review || {},
     a0 = revOf(R, J.id, it.id),
-    f0 = revFixOf(it, a0),
+    a1 = fn(a0),
+    f1 = revFixOf(it, a1),
     X = rvFixer(it);
-  let a1 = fn(a0);
-  const f1 = revFixOf(it, a1);
-  if (X && !same(f0, f1))
-    partEdit(DRAFT, rvSubj(it), P => {
-      // Taken off: the maps' values, then the auto-sort's log code (a value it had written is its own again).
-      const N = f0 ? revLogRestore(revRestore(P, it.f, a0.x, X.wrote(it, f0.v)), it.f, (a0.x || {}).log) : P;
-      const {x, ...rest} = a1;
-      if (!f1) {
-        a1 = rest;
-        return N;
-      }
-      const F = X.fix(N, it, f1.v),
-        b = revLogSnap(N, it.f),
-        c = revLogSnap(F, it.f);
-      a1 = {...rest, x: {...revSnap(N, it.f, X.fields), ...(b && c && b[0] === c[0] && b[1] !== c[1] ? {log: [...b, c[1]]} : {})}};
-      return F;
-    });
+  if (X && f1 && !same(revFixOf(it, a0), f1)) partEdit(DRAFT, rvSubj(it), P => X.fix(P, it, f1.v));
   const R1 = revPut(R, J.id, it.id, a1);
   if (Object.keys(R1).length) DRAFT.review = R1;
   else delete DRAFT.review;
@@ -316,7 +297,7 @@ Object.defineProperty(HELP, 'rvset', {
   enumerable: true,
   get: () => {
     const J = RVS && RVS.sets[cur.slice(RV_R.length)];
-    return `<p>One item per screen: the photo (tap it to enlarge), the decision it checks first, then the lines behind it, each marked ✓ or ✗ with a few words, or the judge's value. <b>Agree</b> or <b>Disagree</b> on any line; a Disagree opens a field for a word. <b>Agree with all</b> agrees with every line you left blank and opens the next item (key A); <b>Skip</b> leaves it open; ‹ › (← →) step through the set.</p><p><b>A Disagree on the decision corrects it</b> in your draft, in the same step: on an ease, pick your grade and it becomes the photo's ease; on <b>In play</b> the photo is set aside (as ✕ Reject), on <b>Out</b> it is put in play (as Add). Agree again and the correction goes; Undo (Ctrl+Z) steps back. The lines you disagree with feed the judging's calibration (the rubric, the prompts), not the curation. Your answers, words and corrections are part of your curation, sent with <b>Publish</b> (curation.json <code>review</code>, public: no names of people in the words).</p><p><b>Context</b>: why the item was picked (a chosen hard case, or a draw with a known weight), and the judge configuration that took the decision. You see the judge's view as you answer, so your agreement is a ceiling of a blind one.</p>${
+    return `<p>One item per screen: the photo (tap it to enlarge), the decision it checks first, then the lines behind it, each marked ✓ or ✗ with a few words, or the judge's value. <b>Agree</b> or <b>Disagree</b> on any line; a Disagree opens a field for a word. <b>Agree with all</b> agrees with every line you left blank and opens the next item (key A); <b>Skip</b> leaves it open; ‹ › (← →) step through the set.</p><p><b>A Disagree on the decision corrects it</b> in your draft, in the same step: on an ease, pick your grade and it becomes the photo's ease; on <b>In play</b> the photo is set aside (as ✕ Reject), on <b>Out</b> it is put in play (as Add). To take a correction back, Undo (Ctrl+Z): an Agree afterwards records your answer only, the correction stays. The lines you disagree with feed the judging's calibration (the rubric, the prompts), not the curation. Your answers, words and corrections are part of your curation, sent with <b>Publish</b> (curation.json <code>review</code>, public: no names of people in the words).</p><p><b>Context</b>: why the item was picked (a chosen hard case, or a draw with a known weight), and the judge configuration that took the decision. You see the judge's view as you answer, so your agreement is a ceiling of a blind one.</p>${
       J
         ? `<p><b>${esc(J.name)}: the lines.</b></p><dl>${J.criteria.map(c => `<dt>${esc(c.name)}</dt><dd>${esc(c.help)}</dd>`).join('')}</dl>`
         : ''

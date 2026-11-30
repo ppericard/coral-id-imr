@@ -70,11 +70,6 @@ like the rest of the draft; players never download it (`tools/curplay.py` `DROP`
 - `g`: his value of the decision when he disagreed with it (his grade for an ease; the other value for in play).
 - `w{<line>: text}`: his words per line, `''` for the item. Public like the rest of `curation.json`: no names (rule D2).
   Typed words reach the draft when the field is left, on Enter, and before any redraw or page exit (`ptFlush`).
-- `x{<map>: value | null}`: while a correction stands, the values it displaced in his curation (`reviews.js`
-  `revSnap`: the photo's `ease`, or its `add` and `seen`), given back when it is taken off; `x.log` [day, code before,
-  code after]: the auto-sort's log code the correction changed (a value it wrote and he set loses its letter), given back
-  with the value while the log still holds the code after (`revLogSnap`, `revLogRestore`), so a newer judgement reads
-  through again.
 
 What the item showed is in the set file, frozen, so an answer carries no copy of it.
 
@@ -107,8 +102,10 @@ pure writes as the admin's own pages:
   When the photo's count in force says another species one could take for it (`core.js` `treeOther`, rule P3), an add
   cannot play: the card asks his count (One animal, Several of it, Other species, no confusion), written to his tags
   (position 6, `treeTag`) as the Tree's tag rows write it, and only then says "→ In play".
-- Answering Agree afterwards takes the correction off and gives back what it displaced (`revRestore`: his earlier add,
-  ease or rejection), unless he changed that map since; Undo steps back exactly.
+- **A correction is withdrawn with Undo; the page does not reverse it** (W27 cut, 2026-11-30). The admin's step-by-step
+  Undo (Ctrl+Z, rule A2) gives the draft back exactly: the add, ease or rejection the correction replaced and the
+  auto-sort's log codes. Answering Agree afterwards records the new answer only and touches no curation; a new value
+  (another grade) is a new correction.
 
 The writes are per data shape (`admin-reviews.js` `RV_FIX`, by `treeShape`, as `REVIEW_BUILD`): the tree subjects have
 both kinds; the corals have none yet (no coral set exists; their writer joins with the first coral set), so a coral

@@ -6,8 +6,8 @@
 // with a known weight), its weight and the judge configuration that took the decision. The admin's answers are his
 // curation, curation.json "review" {set id: {item id: {l, g, w}}} (draft, Undo, Publish; never written by a script):
 // l {line: [1 agree | 0 disagree, when (Unix seconds, base 36), 'all' when "Agree with all" filled it]}, the decision's
-// line under DECISION; g his value of the decision when he disagreed with it; w his words per line ('' for the item);
-// x, while a correction stands, the values it displaced in his curation (revSnap), given back when it is taken off.
+// line under DECISION; g his value of the decision when he disagreed with it; w his words per line ('' for the item).
+// A correction is withdrawn with the admin's Undo; answering again never reverses it (revFixOf).
 (function (root) {
   const LANES = ['hunt', 'measure'];
   // The kinds of check: the decision an item checks, the values it takes, and what a disagree gives (other: the value
@@ -172,41 +172,6 @@
     }
     return from || (L[0] && L[0].id) || null;
   };
-  // What a correction displaces, so that taking it off gives it back. revSnap: photo f's values in the maps a correction
-  // writes (fields), null where it has none; the answer keeps them (x) while its correction stands. revRestore: each map
-  // that still holds what the correction wrote (wrote {map: value, null for "none"}) gets its earlier value back; a map he
-  // changed since keeps his change. P is a subject's part of the curation; both return copies.
-  const revSnap = (P, f, fields) => Object.fromEntries(fields.map(k => [k, ((P || {})[k] || {})[f] ?? null]));
-  const revRestore = (P, f, prev, wrote) => {
-    const N = {...(P || {})};
-    Object.entries(wrote).forEach(([k, v]) => {
-      const now = (N[k] || {})[f] ?? null;
-      if (JSON.stringify(now) !== JSON.stringify(v)) return;
-      const M = {...(N[k] || {})},
-        was = (prev || {})[k] ?? null;
-      if (was === null) delete M[f];
-      else M[f] = was;
-      N[k] = M;
-    });
-    return N;
-  };
-  // The auto-sort's log line of photo f in a part (auto {day: {f: code}}, the latest day that names it wins): what a
-  // correction may change (a value the admin sets is his: its letter leaves the code). revLogSnap: [day, code] or null;
-  // the answer keeps [day, code before, code after] (x.log). revLogRestore: the code before comes back while the log
-  // still holds the code after; a log changed since (a newer run, his Undo) stays.
-  const revLogSnap = (P, f) => {
-    const A = (P || {}).auto || {},
-      day = Object.keys(A)
-        .sort()
-        .filter(d => A[d] && f in A[d])
-        .pop();
-    return day ? [day, A[day][f]] : null;
-  };
-  const revLogRestore = (P, f, log) => {
-    const A = (P || {}).auto || {};
-    if (!log || !A[log[0]] || A[log[0]][f] !== log[2] || log[1] === log[2]) return P;
-    return {...P, auto: {...A, [log[0]]: {...A[log[0]], [f]: log[1]}}};
-  };
   const API = {
     REV_LANES: LANES,
     REV_KINDS: KINDS,
@@ -224,11 +189,7 @@
     revDone,
     revFixOf,
     revCounts,
-    revNext,
-    revSnap,
-    revRestore,
-    revLogSnap,
-    revLogRestore
+    revNext
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
