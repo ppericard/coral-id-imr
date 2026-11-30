@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 244 (2026-12-01). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 245 (2026-12-01). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 244;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 245;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -231,10 +231,13 @@ function doGet_(e){
   // it). The reply names the subject it rates (s), so an app reads another subject's only when it is that one's (sync.js
   // loadOwnStats). vers: the Apps Script versions the project keeps, only while near Google's limit (selfVersionsSave_),
   // for the hourly Health check; the app ignores it.
+  // &idform=<subjects>: the subjects whose unit ids the app holds in the new form (core.js idForm), told its photos' units,
+  // pairs and offsets in that form (see formOut_); without it, the form the sheet keeps.
+  const form = CORE_.idForm(e.parameter.idform);
   if (e.parameter.stats) { TIM_.op = 'stats'; const sid = statsSid_(e.parameter.s), st = statsServed_(sid) || stats_(true, sid), vs = selfVersionsGet_();
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
-    return json_(out); }
+    return json_(form.indexOf(sid) >= 0 ? CORE_.idStats(out, id => CORE_.idAs(id, sid)) : out); }
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
@@ -260,12 +263,13 @@ function doGet_(e){
   });
   const have = e.parameter.have !== undefined && e.parameter.have !== '' ? Number(e.parameter.have) : NaN;
   TIM_.op = 'load';  // timed (timEnd_)
-  return json_(load_(name, row, {pt: Number(e.parameter.pt), rv: e.parameter.rv !== undefined ? Number(e.parameter.rv) : undefined, rvs: rvs, sts: sts, stn: stn, have: have, light: !!e.parameter.light}));
+  return json_(load_(name, row, {pt: Number(e.parameter.pt), rv: e.parameter.rv !== undefined ? Number(e.parameter.rv) : undefined, rvs: rvs, sts: sts, stn: stn, have: have, light: !!e.parameter.light, form: form}));
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
 // device holds: the same revision answers same: 1 and leaves the copy out; sync.js syncGet) and light (the hold's ids
-// from pt only: hold_; the copy under the new key names only: core.js keysIn).
+// from pt only: hold_; the copy under the new key names only: core.js keysIn) and form (the subjects whose ids the app holds
+// in the new form: the reply is given in it, formOut_).
 function load_(name, row, q){
   const d = readData_(name, String(row[7] || '')), data = JSON.parse(d.json), out = {ok: true, found: true, updated: row[1], rev: d.rev, data: data};
   // The account's generation, apart from the progress (sync.js acctChanged); the app never stores it as a key.
@@ -289,6 +293,32 @@ function load_(name, row, q){
   const rps = replays_(name, data, q.rvs || {}, q.pt, undefined, undefined, {sts: q.sts, stn: q.stn}); if (rps) out.replays = rps;
   if (q.have === d.rev) { delete out.data; out.same = 1; }  // the device holds this very copy (sync.js sdOf)
   else if (q.light) out.data = CORE_.keysIn(data);  // under the new key names only, as the app reads it (sync.js syncGet)
+  return formOut_(out, q.form);
+}
+// The reply in the form its asker holds (docs/spec/sync.md "Unit ids in both forms"): the sheet keeps and computes in one
+// form of the unit ids and brings every payload it receives to it (core.js idIn); an app that names a subject in its
+// request's idform (core.js idForm) is answered in the new form for that subject: its saved copy, its replay (the first
+// subject's replay and the others'), and the checksum of the leaderboard tree it sent (bt). An app that names none gets the
+// reply as it is. The units of a hold are none (its ids are the answers').
+function formOut_(out, form){
+  if (!out || !form || !form.length) return out;
+  const R = CORE_.replaySubject(), as = sid => id => CORE_.idAs(id, sid);
+  if (out.data && typeof out.data === 'object') out.data = CORE_.idCopy(out.data, CORE_.idAs, form);
+  if (out.replay && form.indexOf(R) >= 0) out.replay = CORE_.idReplay(out.replay, as(R));
+  if (out.replays && typeof out.replays === 'object') Object.keys(out.replays).forEach(sid => { if (form.indexOf(sid) >= 0) out.replays[sid] = CORE_.idReplay(out.replays[sid], as(sid)); });
+  if (out.bt && typeof out.bt === 'object') out.bt = btAs_(out.bt, form);
+  return out;
+}
+// bt (the checksum of the tree each subject's board holds) for the subjects named in form: the checksum of the tree as the
+// app holds it, which is the app's own when it sent that tree (sync.js treesSeen), so it sends it again only when it changed.
+// The text hashed is the converted tree's, whole: the stored form's size limit (boardTreeOk_) does not apply to it, a tree
+// that fits there being longer in the new form.
+function btAs_(bt, form){
+  const out = Object.assign({}, bt);
+  CORE_.SUBJECTS.forEach(S => {
+    if (form.indexOf(S.id) < 0 || !out[S.id]) return;
+    try { const T = boardTreeGet_(S), A = T ? CORE_.idBoard(T, id => CORE_.idAs(id, S.id)) : null; if (A) out[S.id] = boardSum_(JSON.stringify({f: A.f, s: A.s})); } catch (e) {}
+  });
   return out;
 }
 
@@ -330,6 +360,10 @@ function doPost_(e){
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
   let {name, pin} = clean_(p);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
+  // idform: the subjects whose unit ids the app holds in the new form (core.js idForm), told in the request's body as in
+  // a GET's query. Every unit id the request carries is brought to the form the sheet keeps, whoever sent it; the reply is
+  // given in the asker's form (formOut_).
+  const form = CORE_.idForm(p.idform);
   const lock = lock_();
   let out, held = true;
   try {
@@ -339,7 +373,7 @@ function doPost_(e){
     // skeletons, so another Unicode form of a taken name is never a new account. An existing account keeps the spelling
     // it was made with (its RAs name; the same account in any case, find_): a save in another case never changes how
     // it shows, so a name that passed the look-alike check as made cannot later show as a look-alike in a mix of cases.
-    const sh = sheet_('RAs', HEAD), h = hash_(name, pin), s = p.summary || {};
+    const sh = sheet_('RAs', HEAD), h = hash_(name, pin), s = CORE_.idSummary(p.summary || {}, CORE_.idIn);
     let r = find_(sh, name);
     if (r) name = String(sh.getRange(r, 1).getValue()) || name;
     if (r && blocked_(name)) return json_({ok: false, error: 'wait'});
@@ -374,7 +408,7 @@ function doPost_(e){
       if (!r) return json_({ok: false, error: 'stale', rev: rev, found: false});
       const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0];
       lock.releaseLock(); held = false;
-      const ld = load_(name, row, {pt: p.pt, rv: typeof p.rv === 'number' ? p.rv : undefined, rvs: p.rvs && typeof p.rvs === 'object' ? p.rvs : {}, sts: p.sts, stn: p.stn, light: true});
+      const ld = load_(name, row, {pt: p.pt, rv: typeof p.rv === 'number' ? p.rv : undefined, rvs: p.rvs && typeof p.rvs === 'object' ? p.rvs : {}, sts: p.sts, stn: p.stn, light: true, form: form});
       return json_(Object.assign(ld, {ok: false, error: 'stale', rev: ld.rev}));
     }
     let old = {}; try { old = JSON.parse(saved.json || '{}') || {}; } catch (e) {}
@@ -382,10 +416,12 @@ function doPost_(e){
     // old ones added here. A delta that does not rebuild the copy the app holds is refused before anything is counted or
     // logged ('delta': the app sends the whole data again, its answers with it, which the caps below then count once).
     if (p.light) {
-      const ld = lightData_(p, old, rev);
+      const ld = lightData_(p, old, rev, form);
       if (!ld) return json_({ok: false, error: 'delta', rev: rev});
       p.data = ld;
     }
+    // The saved copy's units in the form the sheet keeps (core.js idCopy: each subject's progress, cards and custom list).
+    p.data = CORE_.idCopy(p.data, CORE_.idIn);
     // Caps: at most 40 new accounts and 3000 answers per name every 6 hours; over that, nothing is written and the
     // app keeps its answers to send later. A real class of RAs stays far below both.
     if (!r && over_('newacct', 40)) return json_({ok: false, error: 'busy'});
@@ -452,7 +488,8 @@ function doPost_(e){
     out = {ok: true, log: true, rev: rev + 1, acct: kept._acct, ...(bt ? {bt} : {})};  // the generation, known to the creating device at once
     // The checksum of the copy now saved, under the new key names (core.js dataSum), so a light app knows it holds
     // that very copy (sync.js sdSaved) and sends only what changes next time.
-    if (p.light) { const k2 = CORE_.keysIn(kept); delete k2._acct; out.sum = CORE_.dataSum(k2); }
+    // (the checksum of the copy as the app holds it: in the new form for the subjects its request names)
+    if (p.light) { const k2 = CORE_.keysIn(kept); delete k2._acct; out.sum = CORE_.dataSum(CORE_.idCopy(k2, CORE_.idAs, form)); }
   } finally { if (held) lock.releaseLock(); }
   // What the reply adds is read once the progress is written and the script lock released, so no other save, anonymous
   // send or event batch waits for this player's replay. The answers this save logged are in the tab by now.
@@ -467,7 +504,7 @@ function doPost_(e){
   const R = CORE_.replaySubject();  // the subject of the unprefixed rv and replay (an older app's, rule D4)
   if (lock2.tryLock(10000)) try { const rp = replay_(name, resetOf_(p.data, R), typeof p.rv === 'number' ? p.rv : NaN, p.pt, startOf_(p.data, R), R, stMain_(p)); if (rp) out.replay = rp; } catch (err) {} finally { lock2.releaseLock(); }
   const rps = replays_(name, p.data, p.rvs, p.pt, undefined, undefined, {sts: p.sts, stn: p.stn}); if (rps) out.replays = rps;  // the other subjects' (replays_)
-  return json_(out);
+  return json_(formOut_(out, form));
 }
 
 // The data of a light save p (sync.js syncOnce), against the saved copy old at revision rev. A
@@ -476,11 +513,13 @@ function doPost_(e){
 // the result taken only when its checksum is the app's (sum: the whole data the app holds, dataSum); null otherwise.
 // Without a delta, the app's data as it is. Either way under the new names only: the old names are added here
 // (core.js withLegacy, for a device still on an app from before the rename).
-function lightData_(p, old, rev){
+// form: the subjects whose ids the app holds in the new form: the copy it holds, and so the one its delta and its checksum
+// are of, is the saved copy in that form (core.js idCopy), and the result goes back to the form the sheet keeps at the caller.
+function lightData_(p, old, rev, form){
   if (p.dz === undefined) return CORE_.withLegacy(p.data && typeof p.data === 'object' ? p.data : {});
   if (typeof p.at !== 'number' || p.at !== rev) return null;  // (a delta against another revision is answered 'stale' first)
   const base = CORE_.keysIn(old); delete base._acct;
-  const d = CORE_.dataPatch(base, p.dz);
+  const d = CORE_.dataPatch(CORE_.idCopy(base, CORE_.idAs, form), p.dz);
   return d && CORE_.dataSum(d) === p.sum ? CORE_.withLegacy(d) : null;
 }
 // A light save's gzip, in base64 (sync.js gzip64), read back as text.
@@ -527,6 +566,9 @@ function logAnswers_(name, answers, seen0, dev){
   const W = /^[a-z]{1,20}$/, TX = /^[A-Za-z][A-Za-z0-9 .&'()-]*$/, SP = /^[A-Za-z](?:[A-Za-z .,()-]| sp\. [0-9]{1,3}(?=,|$))*$/;
   const subj = a => word_(a.s, W, 20) || CORE_.SUBJECTS[0].id;  // an old app sends none: its answers are coral
   const rank = (a, sj) => word_(a.rk, W, 20) || (CORE_.SUBJECTS.find(S => S.id === sj) || {}).rank || '';
+  // An answer in the new form of a unit id (core.js idEntry, idIn: the unit shown and answered, the choices, a duel's mode,
+  // what was offered) is brought to the form the sheet keeps, whoever sent it, so the log holds one form and every cap and
+  // pattern below reads it as before.
   // A fish answer from an old app names an old entry (t01): renamed here to its family (core.js renameLogEntry, the
   // row's species shown deciding a split entry), so the log holds family ids only.
   // CV: a content version as core.js contentVersion makes it ('c' and a hash53, 16 characters at most), else
@@ -534,7 +576,7 @@ function logAnswers_(name, answers, seen0, dev){
   const CV = /^c[a-z0-9]{1,15}$/;
   // An id of a-z and 0-9 only (core.js logIdOk): the device keeps an entry with another one queued (sync.js logAcked).
   const rows = newIds_(answers.filter(a => a && CORE_.logIdOk(a.id)), seen).slice(0, 2000)
-    .map(a0 => { const a = CORE_.renameLogEntry(CORE_.subjectOf(subj(a0)), a0), sj = subj(a); return [safe_(name), new Date(a.t), whole_(a.g, G, CAP_.unit), whole_(a.a, G, CAP_.unit), a.ok ? 1 : 0, whole_(a.m, M, CAP_.mode), word_(a.ph, PH, 400), String(a.id).slice(0, 20), num_(a.e), num_(a.th), num_(a.nw), whole_(a.ch, CH, CAP_.choices), secs_(a.rt), flag_(a.zm), tz_(a.tz), typed_(a.ty), flag_(a.tr),
+    .map(a00 => { const a0 = CORE_.idEntry(a00, CORE_.idIn), a = CORE_.renameLogEntry(CORE_.subjectOf(subj(a0)), a0), sj = subj(a); return [safe_(name), new Date(a.t), whole_(a.g, G, CAP_.unit), whole_(a.a, G, CAP_.unit), a.ok ? 1 : 0, whole_(a.m, M, CAP_.mode), word_(a.ph, PH, 400), String(a.id).slice(0, 20), num_(a.e), num_(a.th), num_(a.nw), whole_(a.ch, CH, CAP_.choices), secs_(a.rt), flag_(a.zm), tz_(a.tz), typed_(a.ty), flag_(a.tr),
       sj, rank(a, sj), word_(a.tn, TX, 80), word_(a.ta, TX, 80), word_(a.sp, SP, 300), scoring_(a.sc), rejected_(a.rj), dv, word_(a.pa, PH, 400), typeof a.cv === 'string' ? word_(a.cv, CV, 40) : '', context_(a.cx), offered_(a.of)]; });  // Photo answered checked as Photos
   if (!rows.length) return;
   const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
@@ -726,12 +768,8 @@ function notes_(){
 }
 function dataJson_(){
   const c = CacheService.getScriptCache(), none = {gen: null, slate: null, scale: null};
-  let d;
-  try {
-    const r = UrlFetchApp.fetch('https://raw.githubusercontent.com/' + REPO + '/main/data.json', {muteHttpExceptions: true});
-    if (!r || r.getResponseCode() !== 200) return none;
-    d = JSON.parse(r.getContentText());
-  } catch (e) { return none; }
+  const d = mainJson_('data.json');  // in either form of the unit ids (mainJson_)
+  if (!d) return none;
   const out = CORE_.genLooks(d), slate = CORE_.slateOf(d), scale = CORE_.gameOf(d);
   if (!Object.keys(out).length) return none;
   try { c.put('gen1', JSON.stringify(out), 21600); c.put('slate1', JSON.stringify(slate), 21600); c.put('scale1', JSON.stringify(scale), 21600); } catch (e) {}
@@ -910,12 +948,13 @@ function subjGen_(sid){
   try { c.put(k, JSON.stringify(gen), 21600); } catch (e) {}
   return gen;
 }
-// A JSON file of GitHub main, null when it cannot be read.
+// A JSON file of GitHub main, null when it cannot be read. Every content file the sheet reads comes through here, in either
+// form of the unit ids (core.js idsRead): a file written in the new form reads as the same file in the form the sheet keeps.
 function mainJson_(file){
   try {
     const r = UrlFetchApp.fetch('https://raw.githubusercontent.com/' + REPO + '/main/' + file, {muteHttpExceptions: true});
     if (!r || r.getResponseCode() !== 200) return null;
-    return JSON.parse(r.getContentText());
+    return CORE_.idsRead(JSON.parse(r.getContentText()));
   } catch (e) { return null; }
 }
 // The structure in force of a subject whose content editor may change its circles and look-alike pairs (core.js
@@ -1679,7 +1718,8 @@ function repImgRelabel_(from, into){
   return n;
 }
 function logReports_(p){
-  const L = p.reports.filter(r => r && /^[a-z0-9]{1,20}$/.test(String(r.id)) && WHY[r.why]).slice(0, 50);
+  // The units a report names (the expected, the answered, the suggested, a duel's mode) in the form the sheet keeps (core.js idReport).
+  const L = p.reports.filter(r => r && /^[a-z0-9]{1,20}$/.test(String(r.id)) && WHY[r.why]).slice(0, 50).map(r => CORE_.idReport(r, CORE_.idIn));
   if (!L.length) return {ok: true, rep: true};
   const lock = lock_();
   try {
@@ -2405,7 +2445,8 @@ const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$
 function lvQ_(q){
   if (!q || typeof q !== 'object' || !Array.isArray(q.ph) || !Array.isArray(q.ch)) return null;
   const ph = q.ph.slice(0, 3).map(p => (p && LV_F.test(String(p.f)) && LV_U.test(String(p.u)) ? {f: String(p.f), u: String(p.u), v: word_(p.v, /^[a-z]{1,12}$/, 12)} : null));
-  const ch = q.ch.map(c => (Array.isArray(c) && LV_ID.test(String(c[0])) && !protoWord_(String(c[0])) ? [String(c[0]), lvText_(c[1], 60)] : null));
+  // The choices' ids in the form the sheet keeps (core.js idIn), checked in it; lv_ gives them back in the asker's.
+  const ch = q.ch.map(c => (Array.isArray(c) && LV_ID.test(String(CORE_.idIn(c[0]))) && !protoWord_(String(CORE_.idIn(c[0]))) ? [String(CORE_.idIn(c[0])), lvText_(c[1], 60)] : null));
   if (!ph.length || ph.some(p => !p) || ch.length !== 4 || ch.some(c => !c || !c[1]) || new Set(ch.map(c => c[0])).size !== 4) return null;
   if (!Number.isInteger(q.k) || q.k < 0 || q.k > 3) return null;
   return {ph: ph, ch: ch, k: q.k};
@@ -2608,7 +2649,17 @@ function lvAnswer_(p){
 }
 function lv_(p){
   const k = p.lv;
-  return k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'};
+  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, CORE_.idForm(p.idform));
+}
+// A live reply's units in the form its asker holds (core.js idForm), when it names the game's subject: the question's
+// choices (q.ch), the history's choice ids (hist) and the student's past answers (past), which the page logs as answers.
+function liveAs_(r, form){
+  if (!r || !form.length || form.indexOf(r.s) < 0) return r;
+  const as = id => CORE_.idAs(id, r.s), L = x => (Array.isArray(x) ? x.map(as) : x), out = Object.assign({}, r);
+  if (r.q && Array.isArray(r.q.ch)) out.q = Object.assign({}, r.q, {ch: r.q.ch.map(c => (Array.isArray(c) ? [as(c[0])].concat(c.slice(1)) : c))});
+  if (Array.isArray(r.hist)) out.hist = r.hist.map(h => Object.assign({}, h, h && h.ids ? {ids: L(h.ids)} : {}));
+  if (Array.isArray(r.past)) out.past = r.past.map(x => Object.assign({}, x, {t: as(x.t), c: as(x.c), ch: L(x.ch)}));
+  return out;
 }
 
 function reports_(token){
@@ -4107,6 +4158,7 @@ function usersDo_(p, who){
       }
       const m = p.userMerge || {}, a = row_(String(m.from || '')), b = row_(String(m.into || ''));
       if (!a || !b || a.r === b.r || !m.data || typeof m.data !== 'object') return {ok: false, error: 'user'};
+      m.data = CORE_.idCopy(m.data, CORE_.idIn);  // the copy's units in the form the sheet keeps
       if (archived_(a.v) || archived_(b.v)) return {ok: false, error: 'archived'};  // an archive is never merged
       const from = String(a.v[0]), into = String(b.v[0]), cur = readData_(into, String(b.v[7] || ''));
       if (typeof m.at === 'number' && m.at !== cur.rev) return {ok: false, error: 'stale', rev: cur.rev};
@@ -4211,15 +4263,7 @@ function exposure_(rows, by){
 // subject's parent units, cached with its pool (unitUp_: a fish genus or species to its family; photoCheck_).
 function pools_(only, ups){
   const c = CacheService.getScriptCache(), out = {}, files = {};
-  const site_ = name => {
-    if (name in files) return files[name];
-    let v = null;
-    try {
-      const r = UrlFetchApp.fetch('https://raw.githubusercontent.com/' + REPO + '/main/' + name, {muteHttpExceptions: true});
-      if (r && r.getResponseCode() === 200) v = JSON.parse(r.getContentText());
-    } catch (e) {}
-    return files[name] = v;
-  };
+  const site_ = name => (name in files ? files[name] : (files[name] = mainJson_(name)));  // in either form of the unit ids (mainJson_)
   CORE_.SUBJECTS.filter(S => S.pool).forEach(S => {
     const k = 'pool4' + S.id, hit = cacheBigGet_(c, k);  // pool4: with the scientific species units' parents too (unitUp_)
     if (hit) { try { const v = JSON.parse(hit); if (v && v.p) { out[S.id] = v.p; if (ups) ups[S.id] = v.u || {}; } return; } catch (e) {} }
@@ -4725,7 +4769,7 @@ function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress re
     // the other subjects' (replays_), each since its own reset with its own first-launch answer (sreset, sstart:
     // {subject: the device's reefid-sync-<subject>-reset and -start}), already under this lock.
     const rps = replays_('~anon ' + id, null, p.rvs, p.pt, {reset: p.sreset, start: p.sstart}, true, {sts: p.sts, stn: p.stn}); if (rps) out.replays = rps;
-    return out;
+    return formOut_(out, CORE_.idForm(p.idform));  // in the form the device holds (its idform), as a save's reply
   } finally { lock.releaseLock(); }
 }
 // Flood guard: a counter per key in the script cache for a 6-hour window. Call it under the script lock (doPost, anon_,
@@ -7707,6 +7751,238 @@ const CORE_ = (function () { const module = {exports: {}};
     if (named !== undefined) return named;
     const pre = Object.keys(A.rules).find(q => A.rules[q] === p.rank);
     return pre === undefined ? id : pre + p.key;
+  }
+
+  // The sheet reads both forms of a unit id (docs/reviews/2026-11-23-one-id-scheme.md §2.2; docs/spec/sync.md "Unit ids in
+  // both forms"). What it receives is brought to the form it keeps and computes in (idIn: the ids in use before the scheme,
+  // until the switches move it, so this is the one place that says which), and what it answers is given in the form its
+  // asker holds (idAs, for the subjects the request's idform names; any other asker gets the form kept, byte for byte).
+  // Each function below returns what it was given when no id moves, and a copy when one does, never a changed original.
+  const idIn = id => (typeof id === 'string' ? idDown(id) : id);
+  const idAs = (id, subject) => (typeof id === 'string' ? idUp(id, subject) : id);
+  // The subjects a request says its app holds in the new form (idform: a list of subject ids, or a text of them joined by
+  // commas): those SUBJECTS knows, once each, in SUBJECTS' order; none for anything else.
+  function idForm(x) {
+    const L = Array.isArray(x) ? x : typeof x === 'string' ? x.split(',') : [];
+    return SUBJECTS.map(S => S.id).filter(id => L.includes(id));
+  }
+  // A property set as an own one, whatever its name (a key `__proto__` of a parsed copy is data, never a prototype).
+  const idPut = (o, k, v) => Object.defineProperty(o, k, {value: v, enumerable: true, writable: true, configurable: true});
+  const idMergeRec = (a, b) =>
+    (Number(b && b.ok) || 0) + (Number(b && b.ko) || 0) > (Number(a && a.ok) || 0) + (Number(a && a.ko) || 0) ? b : a;
+  const idMergeNum = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a + b : a);
+  // An object keyed by units with its keys mapped by f(key), in order. Two keys that reach one unit (a copy that holds both
+  // forms of it) meet in merge(first, second).
+  function idKeys(o, f, merge = a => a) {
+    if (!isObj(o)) return o;
+    const ks = Object.keys(o),
+      js = ks.map(k => f(k));
+    if (ks.every((k, i) => k === js[i])) return o;
+    const out = {};
+    ks.forEach((k, i) => idPut(out, js[i], Object.prototype.hasOwnProperty.call(out, js[i]) ? merge(out[js[i]], o[k]) : o[k]));
+    return out;
+  }
+  // A list with f applied to each element.
+  function idList(L, f) {
+    if (!Array.isArray(L)) return L;
+    const M = L.map(x => f(x));
+    return M.every((x, i) => x === L[i]) ? L : M;
+  }
+  // A progress record with the units of its mix-up and offer maps (COUNTS) mapped.
+  function idRecord(v, f) {
+    if (!isObj(v)) return v;
+    let w = null;
+    COUNTS.forEach(k => {
+      const m = idKeys(v[k], f, idMergeNum);
+      if (m !== v[k]) (w = w || {...v})[k] = m;
+    });
+    return w || v;
+  }
+  // An object keyed by units whose values are records (a progress record, a replay's, the first-meeting cards), its keys
+  // and its records' maps mapped; two records of one unit leave the one with more answers.
+  function idUnits(o, f) {
+    if (!isObj(o)) return o;
+    let inner = null;
+    Object.keys(o).forEach(k => {
+      const r = idRecord(o[k], f);
+      if (r !== o[k]) idPut((inner = inner || {...o}), k, r);
+    });
+    return idKeys(inner || o, f, idMergeRec);
+  }
+  // A player's saved copy ({key: the JSON text of its value}) with the units of each subject's progress, first-meeting cards
+  // and custom quiz mapped by f(id, subject), under the key's name and the one from before the app's rename; only for the
+  // subjects `only` lists when it is given. A value that is no JSON is left as it is.
+  function idCopy(d, f, only) {
+    if (!isObj(d)) return d;
+    let out = null;
+    SUBJECTS.forEach(S => {
+      if (only && !only.includes(S.id)) return;
+      const g = id => f(id, S.id);
+      ['progress', 'intro', 'custom'].forEach(k => {
+        const key = subjKey(S.id, k);
+        [key, keyLegacy(key)].forEach(name => {
+          if (!name || typeof d[name] !== 'string') return;
+          let v;
+          try {
+            v = JSON.parse(d[name]);
+          } catch (e) {
+            return;
+          }
+          const w =
+            k === 'custom' ? (isObj(v) && Array.isArray(v.g) && idList(v.g, g) !== v.g ? {...v, g: idList(v.g, g)} : v) : idUnits(v, g);
+          if (w !== v) (out = out || {...d})[name] = JSON.stringify(w);
+        });
+      });
+    });
+    return out || d;
+  }
+  // A leaderboard's units as an app sends them: a list of units, or its tree ({f: [[unit, weight, count]], s: [[weight, unit,
+  // unit or '', [units] or null, count]]}), the units mapped by f.
+  function idBoard(b, f) {
+    if (Array.isArray(b)) return idList(b, f);
+    if (!isObj(b) || !Array.isArray(b.f) || !Array.isArray(b.s)) return b;
+    const fe = idList(b.f, e => {
+        const j = Array.isArray(e) ? f(e[0]) : null;
+        return j === null || j === e[0] ? e : [j, ...e.slice(1)];
+      }),
+      se = idList(b.s, e => {
+        if (!Array.isArray(e)) return e;
+        const x = f(e[1]),
+          y = f(e[2]),
+          z = idList(e[3], f);
+        return x === e[1] && y === e[2] && z === e[3] ? e : [e[0], x, y, z, ...e.slice(4)];
+      });
+    return fe === b.f && se === b.s ? b : {...b, f: fe, s: se};
+  }
+  // A save's summary (genera {unit: status}, review [units], boards {subject: a leaderboard's units}) with its units mapped.
+  function idSummary(s, f) {
+    if (!isObj(s)) return s;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== s[k]) (out = out || {...s})[k] = v;
+    };
+    set('genera', idKeys(s.genera, f));
+    set('review', idList(s.review, f));
+    if (isObj(s.boards)) {
+      let b = null;
+      SUBJECTS.forEach(S => {
+        if (!Object.prototype.hasOwnProperty.call(s.boards, S.id)) return;
+        const v = idBoard(s.boards[S.id], id => f(id, S.id));
+        if (v !== s.boards[S.id]) (b = b || {...s.boards})[S.id] = v;
+      });
+      set('boards', b || s.boards);
+    }
+    return out || s;
+  }
+  // One answer of the log (an app's queue entry, as the sheet receives it) with its units mapped by f: the unit shown and
+  // the one answered (g, a), the choices (ch, joined by spaces), a duel's mode (m, joined by |), and what was offered (of:
+  // the unit of each item but the class of a typed answer's option set).
+  function idEntry(a, f) {
+    if (!a || typeof a !== 'object') return a;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== a[k]) (out = out || {...a})[k] = v;
+    };
+    set('g', f(a.g));
+    set('a', f(a.a));
+    if (typeof a.ch === 'string')
+      set(
+        'ch',
+        a.ch
+          .split(' ')
+          .map(x => f(x))
+          .join(' ')
+      );
+    if (typeof a.m === 'string')
+      set(
+        'm',
+        a.m
+          .split('|')
+          .map(x => f(x))
+          .join('|')
+      );
+    set(
+      'of',
+      idList(a.of, it =>
+        Array.isArray(it) && it[0] !== 'r' && typeof it[1] === 'string' && f(it[1]) !== it[1] ? [it[0], f(it[1]), ...it.slice(2)] : it
+      )
+    );
+    return out || a;
+  }
+  // A player's report with the units it names mapped by f: the one expected and the one answered (g, a), the one suggested
+  // (fix, free text: only a whole id moves) and the game's mode (m).
+  function idReport(r, f) {
+    if (!r || typeof r !== 'object') return r;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== r[k]) (out = out || {...r})[k] = v;
+    };
+    ['g', 'a', 'fix'].forEach(k => set(k, f(r[k])));
+    if (typeof r.m === 'string')
+      set(
+        'm',
+        r.m
+          .split('|')
+          .map(x => f(x))
+          .join('|')
+      );
+    return out || r;
+  }
+  // A replay the sheet answers ({rv, n, rec, ids, fp, st}) with the units of its record mapped by f.
+  function idReplay(rp, f) {
+    if (!isObj(rp) || !isObj(rp.rec)) return rp;
+    const rec = idUnits(rp.rec, f);
+    return rec === rp.rec ? rp : {...rp, rec};
+  }
+  // The pooled statistics a subject serves (photos {file: [difficulty, weighed answers, weighed right, answers, the unit
+  // whose offset it holds]}, conf {"A|B": [offered, mixed up]}, gd {unit: offset}) with the units mapped by f. A pair's key
+  // is spelt with its smaller unit first, as the replay looks it up (confAdd), so it is sorted again after the map.
+  function idStats(st, f) {
+    if (!isObj(st)) return st;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== st[k]) (out = out || {...st})[k] = v;
+    };
+    if (isObj(st.photos)) {
+      let ph = null;
+      Object.keys(st.photos).forEach(k => {
+        const e = st.photos[k];
+        if (Array.isArray(e) && typeof e[4] === 'string' && f(e[4]) !== e[4])
+          idPut((ph = ph || {...st.photos}), k, [...e.slice(0, 4), f(e[4]), ...e.slice(5)]);
+      });
+      set('photos', ph || st.photos);
+    }
+    set('gd', idKeys(st.gd, f));
+    set(
+      'conf',
+      idKeys(st.conf, k => {
+        const u = k.split('|');
+        if (u.length !== 2) return k;
+        const [x, y] = [f(u[0]), f(u[1])];
+        return x < y ? x + '|' + y : y + '|' + x;
+      })
+    );
+    return out || st;
+  }
+  // A content file read from the site (data.json, fish.json, a game file, curation.json) with every unit id it holds mapped
+  // by f, in keys and in values and in the halves of a pair ("A|B"). A string is an id only when it is one whole, so nothing
+  // else moves: the file itself comes back when it holds no id of the other form.
+  function idsRead(v, f = idIn) {
+    if (typeof v === 'string')
+      return v.includes(':')
+        ? v
+            .split('|')
+            .map(x => f(x))
+            .join('|')
+        : v;
+    if (Array.isArray(v)) return idList(v, x => idsRead(x, f));
+    if (!isObj(v)) return v;
+    let w = null;
+    Object.keys(v).forEach(k => {
+      const x = idsRead(v[k], f);
+      if (x !== v[k]) idPut((w = w || {...v}), k, x);
+    });
+    return idKeys(w || v, k => idsRead(k, f));
   }
   // ---- The content editor's edits (docs/ARCHITECTURE.md "The content editor's edits") ----
   // The built file (fish.json: the sources and the instance's layer, resolved at build) is the base; the edits sit in the
@@ -13364,6 +13640,17 @@ const CORE_ = (function () { const module = {exports: {}};
     idParts,
     idUp,
     idDown,
+    idIn,
+    idAs,
+    idForm,
+    idCopy,
+    idBoard,
+    idSummary,
+    idEntry,
+    idReport,
+    idReplay,
+    idStats,
+    idsRead,
     PART,
     partOf,
     treeBoardTree,

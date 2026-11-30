@@ -267,7 +267,7 @@ before the first switch.
 - A switch merges once step 4's version is at `SHEET_FLOOR` (three days or more after its merge), so no gate code is
   needed (D4 by order); if the floor cannot move, the switch gates on that version.
 - During the window the sheet gives an app that does not name the subject as switched (a request field naming the
-  subjects an app holds in the new form; named in step 4's PR) its saved copy, its replay, its pooled statistics and
+  subjects an app holds in the new form: `idform`, step 4's PR) its saved copy, its replay, its pooled statistics and
   its hold in the old form. Without it, an old app on an account a new device has moved would show only its own recent
   answers until it updates. Its answers keep landing in the log either way.
 - The replay is translated in both directions (Codex on #1508). During a deploy window an updated app can reach the
