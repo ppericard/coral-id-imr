@@ -15,7 +15,7 @@ to survive.
 Pierre, 2026-11-27 ~08:43 Manila, to devices keeping their acknowledged answers for about 14 days and resending them
 on a restore signal: «ok» (docs/ANSWERS.md, REE-335 and REE-337).
 
-Integrator's calls while building, easy to correct (device-only, no stored format on the sheet):
+Integrator's calls (2026-11-30), easy to correct (device-only, no stored format on the sheet):
 
 - **The restore signal is a new sheet address.** A restored sheet is a new spreadsheet with a new script, at a new
   `/exec` address that the app then names (BACKUP.md "Restore", step 5); a device whose kept answers were confirmed at
@@ -24,6 +24,8 @@ Integrator's calls while building, easy to correct (device-only, no stored forma
   is full; sent again 500 a save beside the queue, never past the 2,000 one send logs; held 6 hours after a `busy`.
 - Not signed in, `LOG0` already keeps the answers until sign-in: on a new address, those of the last 14 days are queued
   again.
+- While answers wait to be sent again, Sign out asks the second click it asks for unsaved answers.
+- Progress recovery after the resend is cut to REE-364 (rule W27: Codex findings came back on it three rounds running).
 
 Out of scope: the 2,000-answer queue cap (the offline guarantee is a question waiting for Pierre, REE-284), two tabs
 writing over each other's queue and a failed browser write (REE-335's other findings), the backup's schedule (REE-337).
@@ -32,7 +34,7 @@ writing over each other's queue and a failed browser write (REE-335's other find
 
 - `sync.js` keeps `reefid-acked` per account (dropped at sign-out, rule D7) and `reefid-anon-url`; nothing changes for
   the players, on screen or in play. An Events line says when a device sends answers again.
-- A save that carries answers sent again asks for the replay of the whole log, so the progress, merged at first with
-  the backup's older copy, follows the log they come back to (rule D9).
+- The resend brings the log back; the progress catches up at the next replay; REE-364 makes it immediate (cut from
+  this PR by the integrator, 2026-11-30, rule W27).
 - Gap 8 narrows to answers on devices not opened again, older than 14 days, or a restore that keeps the old address.
 - Tested by `tests/acked.test.js`, on synthetic players and the in-memory sheet (rule D1).

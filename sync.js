@@ -406,24 +406,20 @@ function ackedSet(R) {
     store.drop(ACKED.KEY);
   } catch (e) {}
 }
-// The answers a save of the queue q carries again (none while held), after the restore signal is read. A save that
-// carries some asks for the replay of the whole log (SYNC.lg, rvAsk): the first load merged the backup's older copy, and
-// the progress follows the log they come back to (rule D9), the last batch's replay holding every one.
+// The answers a save of the queue q carries again (none while held), after the restore signal is read. They bring the
+// log back; the progress catches up at the next replay (REE-364 makes it immediate).
 function ackedBatch(me, q) {
   const R = ackedOf(me);
   if (ackedMoved(R)) ackedSet(R);
   if (!R.r.length || R.h > Date.now()) return [];
   const inQ = new Set(q.map(a => a && a.id)),
-    n = Math.min(ACKED.BATCH, ACKED.SEND - q.length),
-    B =
-      n > 0
-        ? R.r
-            .filter(x => !inQ.has(x[1].id))
-            .slice(0, n)
-            .map(x => x[1])
-        : [];
-  if (B.length) me.lg = 1;
-  return B;
+    n = Math.min(ACKED.BATCH, ACKED.SEND - q.length);
+  return n > 0
+    ? R.r
+        .filter(x => !inQ.has(x[1].id))
+        .slice(0, n)
+        .map(x => x[1])
+    : [];
 }
 // A reply that says log: the answers sent (the queue's and the batch sent again) whose id the sheet takes are kept,
 // confirmed now by this address, and leave r. Read again and written at once, so another tab's are kept too.
@@ -1010,11 +1006,9 @@ function syncOnce(tries = 0, pulled = null) {
       sent = Object.fromEntries(SUBJECTS.map(S => [S.id, JSON.parse(pd0[subjKey(S.id, 'progress')] || '{}') || {}]));
       cut = store.get('reefid-sync-coral-reset', '') || ''; // the reset this save's data carries, the replay's cutoff (corals: replayAdopt)
       cuts = rpCuts(); // and the other subjects' replayed (replaysAdopt)
-      log = me.log || [];
-      // Confirmed answers sent again to a restored sheet (ACKED), after the queue's: chosen before the versions are asked,
-      // as a batch asks every subject's replay (SYNC.lg).
-      rs = ackedBatch(me, log);
       rvs = rvsAsk();
+      log = me.log || [];
+      rs = ackedBatch(me, log); // confirmed answers sent again to a restored sheet (ACKED), after the queue's
       SUBJECTS.forEach(S => (me[S.base[1]] = pd0[subjKey(S.id, 'progress')] || ''));
       store.set('reefid-account', me);
       const pd = (progData()['reefid-sync-coral-progress'] || '').length;
