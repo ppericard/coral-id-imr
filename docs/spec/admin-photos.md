@@ -176,6 +176,30 @@ extra Dauin genera; every photo not hidden or multi-coral; colour = distinct col
 growth forms and species seen. Both Coverage views sort Thinnest / Thickest / A-Z, or by a view column (click again to
 reverse).
 
+### Obs. Dauin, Own and Gap: every subject's Coverage
+
+Three columns end every Coverage table, the corals' Games and Sheets & ID Key and a tree subject's Games (rule S1: one
+renderer, `admin.js` `XCOV`, `xTh`, `xTd`, one sort, `colSort` and `bindCol`; one help paragraph, `XCOV_HELP`):
+
+- **Obs. Dauin** and **Own**: the usable observations the app holds of the unit, one observation counted once
+  (`autosort.js` `covObs`): its photos (a coral genus: every photo of its page not removed, `photos`; a tree subject: its
+  photos in play) and its candidates still waiting (not rejected nor excluded). Obs. Dauin counts those taken within
+  40 km of Dauin (the photo's `loc`), Own Pierre's own (`own`), its small number his photos in play. They are not every
+  iNaturalist observation: the candidate tools bring in only those their licence and import filters pass. A genus or a
+  family of a tree subject adds up its species (`treeCov`'s rows carry `dauin`, `own`, `ownIn`).
+- **Gap**: what is still missing once the candidates the judging pass is sure of are in, within the caps, its small
+  number the gap now. The corals: colonies short of 8 per view (`COV`'s top level) for a game genus, short of its cap
+  (`capOf`) in each view a Key-only genus takes (`capViews`); the sure adds are the auto-sort's own plan (`autoPlan`,
+  `autosort.js` `autoTake`, which `autoRun` uses too) with a Check still waiting counted as its add, put into each cell's
+  room under its cap (`viewRoom`, `autosort.js` `cellRoom`, `autoRun`'s too) whatever the auto-sort's keep switch says
+  (`covAfter`, `covX`). A tree subject: observations short of each species' target, after the auto-sort's own run
+  (`autosort.js` `treeAfter`: `treeRun` with its Checks counted as adds, its draft dropped), a genus or a family adding
+  up its species (`treeX`). The + column still counts every candidate waiting.
+
+On a phone the corals' tables scroll sideways inside their frame (`.cov-w`), the genus kept in view, as a tree
+subject's table does (`.adm-fishcovw`). The sea slugs have no Coverage page yet (`core.js` `SUBJECTS` seaslug `admin.pages`):
+once listed there, their page draws these columns through the same tree builder.
+
 ### Coverage › Rights
 
 `#inbox/coverage/rights` (every subject's; on the fish side `#fish/inbox/coverage/rights`): the rights facet,

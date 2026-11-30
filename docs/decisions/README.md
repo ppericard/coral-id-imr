@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-11-30 | [Coverage, every subject: the usable observations held, and the gap after the sure adds](2026-11-30-coverage-usable-observations.md) | #1659 |
 | 2026-11-26 | [Checks follow the question, not the size of the change: a simulation only for a mechanics question](2026-11-26-checks-follow-the-question.md) | #1616 |
 | 2026-11-26 | [Fish families are named in English, even in the French chat](2026-11-26-fish-families-in-english.md) | #1617 |
 | 2026-11-26 | [Keep the independent review method in the repository](2026-11-26-independent-review-rounds.md) | #1622 |

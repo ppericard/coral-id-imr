@@ -2414,6 +2414,29 @@ td.cov-c .cov-off {
   text-align: right;
   white-space: nowrap;
 }
+/* The corals' Coverage tables scroll sideways in their own frame on a phone, never the page (rule U4), as the tree
+   subjects' table does (adm-fishcovw); the genus stays in view. */
+.cov-w {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.cov-w .cov-t tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+/* Obs. Dauin and Own, on every subject's Coverage (admin.js xTd): counts, the small one (your photos in play) beside. */
+td.cov-x {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+td.cov-x small {
+  margin-left: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
 /* One line per source in Game coverage's + column, in the source's colour (as the photo tags). */
 .cov-cand span {
   display: block;
@@ -2461,6 +2484,11 @@ td.cov-c .cov-off {
   td.cov-c b {
     display: block;
     line-height: 1.1;
+  }
+  td.cov-x small {
+    display: block;
+    margin: 0;
+    line-height: 1;
   }
   .cov-src {
     width: auto;
