@@ -37,8 +37,10 @@ function storage(init = {}) {
 // A page of the app (its own sync.js, a fresh page: its first sync loads) on the sheet s, whose replies say script
 // version v (core.js SHEET_FLOOR by default; Code.gs's VERSION is assigned at merge, rule D3). net(kind, body, n): what
 // the n-th request gets instead of the sheet's reply (an Error to throw, a reply object), or undefined for the sheet's;
-// lost(kind, body, n): the sheet applies it, then the reply never comes.
-function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, lost = () => false, zip = true} = {}) {
+// lost(kind, body, n): the sheet applies it, then the reply never comes. url: the sheet's address (app.js SYNC_URL), another
+// one for a sheet restored from its backup (sync.js ACKED).
+const URL0 = 'https://script.google.com/macros/s/test/exec';
+function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, lost = () => false, zip = true, url = URL0} = {}) {
   const prog = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'),
     appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     groups = /const GROUPS_KEY = [\s\S]*?\nconst subjOpen = .*\n/.exec(appjs)[0],
@@ -83,7 +85,7 @@ function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, l
     setTimeout: () => 0,
     clearTimeout: () => {},
     ...require('./subj.stub.js')(),
-    SYNC_URL: 'https://script.google.com/macros/s/test/exec',
+    SYNC_URL: url,
     LOCAL: false,
     SYNC,
     DATA,
@@ -124,7 +126,7 @@ function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, l
       /const progData = [\s\S]*?\n};\n/.exec(prog)[0] +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x)};',
+      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend};',
     ctx
   );
   const A = ctx.A;
@@ -158,4 +160,4 @@ const qa = (id, g, ok, t) => ({
   th: 1,
   nw: 1
 });
-module.exports = {page, qa, T, SV, DATA, withData, loadCodeGs, storage};
+module.exports = {page, qa, T, SV, DATA, withData, loadCodeGs, storage, URL0};
