@@ -76,6 +76,7 @@ module.exports = async function customQuiz(p, base, fails, word, width) {
   if (!(q.L.length === 4 || duel) || !q.L.every(n => q.ok.includes(n))) bad(`choices ${q.L}`);
   await p.evaluate(() => smokeAnswer(true));
   await p.waitForTimeout(300);
-  const lg = await p.evaluate(() => JSON.stringify(SYNC ? SYNC.log : store.get(LOG0, [])).slice(-400));
-  if (!/quiz\|s/.test(lg)) bad(`the answer is not logged as a photo-quiz one: ${lg}`);
+  // The last row's own mode field, not a tail of the log's JSON: the Context and Offered fields lengthen a row.
+  const lg = await p.evaluate(() => JSON.stringify((SYNC ? SYNC.log : store.get(LOG0, [])).slice(-1)[0] || {}));
+  if (!/"m":"quiz\|s/.test(lg)) bad(`the answer is not logged as a photo-quiz one: ${lg}`);
 };
