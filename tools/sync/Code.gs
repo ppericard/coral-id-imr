@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 243 (2026-12-01). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 244 (2026-12-01). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 243;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 244;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -102,7 +102,7 @@ function nameIssue_(sh, name){
 const safe_ = x => { const t = String(x == null ? '' : x); return /^[=+\-@]/.test(t) ? "'" + t : t; };
 // Answer fields keep only the characters they can have; anything else is dropped.
 const word_ = (x, re, n) => { const t = String(x == null ? '' : x).slice(0, n); return re.test(t) && !protoWord_(t) ? t : ''; };
-// The caps of the cells that hold unit ids (docs/reviews/2026-11-23-one-id-scheme.md §2.8, from vNEXT): a unit (Genus
+// The caps of the cells that hold unit ids (docs/reviews/2026-11-23-one-id-scheme.md §2.8, from v244): a unit (Genus
 // shown, Answered; the Reports tab's Expected and Answered) at most 64 characters, one id at most (subject:rank:Key); the
 // Choices cell 800 (12 ids of 64 and their spaces); a Mode 200 (a duel's game, its suffixes and two ids of 64).
 const CAP_ = {unit: 64, choices: 800, mode: 200};
