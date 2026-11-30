@@ -382,7 +382,7 @@ log, has changed; each subject switches in a step of its own.
   a `SUBJECTS` id (`[a-z][a-z0-9]*`, at most 12), the rank one of `core.js` `ID_RANKS` (`family`, `genus`, `species`,
   `sciname`: the words of `LEVELS`; at most 10), the Key the unit's own key as it was minted, frozen, never derived again
   (`[A-Za-z][A-Za-z0-9]*`, at most 40). Exactly two colons, at most 64 characters, and no two ids equal but for case.
-- **`core/ids.js`**: `idParts(id)` gives `{subject, rank, key}` for an id of the scheme and null for anything else (code reads
+- **`core/tree.js`**, beside `LEVELS`: `idParts(id)` gives `{subject, rank, key}` for an id of the scheme and null for anything else (code reads
   the subject and the rank, never the Key); `ID_ALIASES` is each subject's table of the ids in use before the scheme (a flat
   subject's bare keys, a tree subject's `LEVELS` prefixes, and `SUBJECTS` `idKeys`, the old ids whose key is more than
   letters and digits: the sea slugs' informal species `s:x:goniobranchus-sp5` takes `xgoniobranchussp5`);
