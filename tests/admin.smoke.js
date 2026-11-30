@@ -4690,6 +4690,45 @@ async function lazyPart(b, base, fails) {
         await settle();
         s = await st();
         if (s.a || s.ease !== null) fails.push(`${w}px Reviews: three Undos did not clear the answer ${JSON.stringify(s)}`);
+        // An ease the auto-sort wrote (its log code lists e): a correction taken off gives the value and the code back, so
+        // the newer judged ease still reads through (Codex, #1659).
+        const lg = () =>
+          p.evaluate(() => {
+            const it = RVS.sets['what-makes-a-5'].items[0],
+              P = curPart(
+                DRAFT,
+                SUBJECTS.find(s => s.id === it.subject)
+              );
+            return {ease: (P.ease || {})[it.f] ?? null, code: ((P.auto || {})['2026-11-29'] || {})[it.f] || null};
+          });
+        await p.evaluate(() => {
+          const it = RVS.sets['what-makes-a-5'].items[0];
+          partEdit(
+            DRAFT,
+            SUBJECTS.find(s => s.id === it.subject),
+            P => ({
+              ...P,
+              ease: {...(P.ease || {}), [it.f]: 3},
+              auto: {...(P.auto || {}), '2026-11-29': {...((P.auto || {})['2026-11-29'] || {}), [it.f]: 'ate'}}
+            })
+          );
+          saveDraft();
+          render();
+        });
+        await settle();
+        await p.click('.adm-rvdec [data-ok="0"]');
+        await p.click('.adm-rvgrade [data-rvg="2"]');
+        const l1 = await lg();
+        await p.click('.adm-rvdec [data-ok="1"]');
+        const l2 = await lg();
+        if (l1.ease !== 2 || l1.code !== 'at' || l2.ease !== 3 || l2.code !== 'ate')
+          fails.push(`${w}px Reviews: the auto-sort's ease and log code not given back ${JSON.stringify({l1, l2})}`);
+        for (let k = 0; k < 4; k++) {
+          await p.click('#undo');
+          await settle();
+        }
+        if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
+          fails.push(`${w}px Reviews: four Undos did not clear the ease answers`);
         // Agree with all: every line, marked as such, then the next item on screen.
         await p.click('[data-rvall]');
         await settle();

@@ -71,7 +71,10 @@ like the rest of the draft; players never download it (`tools/curplay.py` `DROP`
 - `w{<line>: text}`: his words per line, `''` for the item. Public like the rest of `curation.json`: no names (rule D2).
   Typed words reach the draft when the field is left, on Enter, and before any redraw or page exit (`ptFlush`).
 - `x{<map>: value | null}`: while a correction stands, the values it displaced in his curation (`reviews.js`
-  `revSnap`: the photo's `ease`, or its `add` and `seen`), given back when it is taken off.
+  `revSnap`: the photo's `ease`, or its `add` and `seen`), given back when it is taken off; `x.log` [day, code before,
+  code after]: the auto-sort's log code the correction changed (a value it wrote and he set loses its letter), given back
+  with the value while the log still holds the code after (`revLogSnap`, `revLogRestore`), so a newer judgement reads
+  through again.
 
 What the item showed is in the set file, frozen, so an answer carries no copy of it.
 

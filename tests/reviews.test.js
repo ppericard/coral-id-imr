@@ -211,6 +211,22 @@ test('reviews.js: taking a correction off gives back what it displaced, never ov
   assert.deepStrictEqual(R.revRestore({ease: {a: 2}}, 'a', undefined, {ease: 2}), {ease: {}});
 });
 
+test('reviews.js: taking a correction off gives the auto-sort its log code back, never over a later change (Codex, #1659)', () => {
+  // The auto-sort wrote the ease (log code "ate", e: the ease is the run's); his correction took the e off ("at"), which
+  // would leave the restored ease read as his own for good.
+  const P0 = {ease: {a: 3}, auto: {'2026-11-01': {a: 'abc'}, '2026-11-20': {a: 'ate', b: 'r'}}},
+    log = R.revLogSnap(P0, 'a');
+  assert.deepStrictEqual(log, ['2026-11-20', 'ate']);
+  assert.deepStrictEqual(R.revLogSnap({auto: {}}, 'a'), null);
+  const after = {ease: {a: 3}, auto: {'2026-11-01': {a: 'abc'}, '2026-11-20': {a: 'at', b: 'r'}}},
+    x = [...log, 'at'];
+  assert.deepStrictEqual(R.revLogRestore(after, 'a', x).auto, P0.auto);
+  // The log changed since (a newer run, or his Undo of the auto add): left as it is.
+  const later = {auto: {'2026-11-01': {a: 'abc'}, '2026-11-20': {a: '-at', b: 'r'}}};
+  assert.deepStrictEqual(R.revLogRestore(later, 'a', x), later);
+  assert.deepStrictEqual(R.revLogRestore(after, 'a', undefined), after);
+});
+
 test('reviews.js: the counts per set and per line, and the next item to open', () => {
   const t = 'x',
     st = R.revPut({}, 'made-up', '2', R.revAll({}, J.items[1], t));

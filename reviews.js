@@ -190,6 +190,23 @@
     });
     return N;
   };
+  // The auto-sort's log line of photo f in a part (auto {day: {f: code}}, the latest day that names it wins): what a
+  // correction may change (a value the admin sets is his: its letter leaves the code). revLogSnap: [day, code] or null;
+  // the answer keeps [day, code before, code after] (x.log). revLogRestore: the code before comes back while the log
+  // still holds the code after; a log changed since (a newer run, his Undo) stays.
+  const revLogSnap = (P, f) => {
+    const A = (P || {}).auto || {},
+      day = Object.keys(A)
+        .sort()
+        .filter(d => A[d] && f in A[d])
+        .pop();
+    return day ? [day, A[day][f]] : null;
+  };
+  const revLogRestore = (P, f, log) => {
+    const A = (P || {}).auto || {};
+    if (!log || !A[log[0]] || A[log[0]][f] !== log[2] || log[1] === log[2]) return P;
+    return {...P, auto: {...A, [log[0]]: {...A[log[0]], [f]: log[1]}}};
+  };
   const API = {
     REV_LANES: LANES,
     REV_KINDS: KINDS,
@@ -209,7 +226,9 @@
     revCounts,
     revNext,
     revSnap,
-    revRestore
+    revRestore,
+    revLogSnap,
+    revLogRestore
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);

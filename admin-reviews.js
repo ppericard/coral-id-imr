@@ -88,10 +88,18 @@ function rvWrite(J, it, fn) {
   const f1 = revFixOf(it, a1);
   if (X && !same(f0, f1))
     partEdit(DRAFT, rvSubj(it), P => {
-      const N = f0 ? revRestore(P, it.f, a0.x, X.wrote(it, f0.v)) : P;
+      // Taken off: the maps' values, then the auto-sort's log code (a value it had written is its own again).
+      const N = f0 ? revLogRestore(revRestore(P, it.f, a0.x, X.wrote(it, f0.v)), it.f, (a0.x || {}).log) : P;
       const {x, ...rest} = a1;
-      a1 = f1 ? {...rest, x: revSnap(N, it.f, X.fields)} : rest;
-      return f1 ? X.fix(N, it, f1.v) : N;
+      if (!f1) {
+        a1 = rest;
+        return N;
+      }
+      const F = X.fix(N, it, f1.v),
+        b = revLogSnap(N, it.f),
+        c = revLogSnap(F, it.f);
+      a1 = {...rest, x: {...revSnap(N, it.f, X.fields), ...(b && c && b[0] === c[0] && b[1] !== c[1] ? {log: [...b, c[1]]} : {})}};
+      return F;
     });
   const R1 = revPut(R, J.id, it.id, a1);
   if (Object.keys(R1).length) DRAFT.review = R1;
