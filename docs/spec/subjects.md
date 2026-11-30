@@ -61,6 +61,8 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
 - `names`, a tree subject's kinds of name its species are asked by (`LEVELS` kind: `cn` its common names, `sci` its
   scientific name; `app.js` `treeGenera`): a kind not listed has no units (the sea slugs: no common-name branch); unset,
   none;
+- `idKeys` (the sea slugs): the unit ids whose key is more than letters and digits, each with the Key it takes in the id
+  scheme (`core.js` `ID_ALIASES`, [spec/data.md](data.md#unit-ids-and-the-registry); no id in use has changed yet);
 - `renamed` (the fish: `FISH_RENAMED`, old unit ids to new), `typeDrop` (the fish: a word a typed name may leave out);
 - `replay` (the corals: the subject of the sync's unprefixed fields, the full replay of its progress under `RVS` asked
   as `rv` and sent as the reply's unprefixed `replay`, `sync.js` `replayAdopt`, and of the save summary, `Code.gs`

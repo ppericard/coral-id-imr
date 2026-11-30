@@ -25,6 +25,7 @@ Conventions that hold across them:
 | `datajson.py` | The one writer of `data.json` and `data/cand.json` (one genus per line); `--check` is the layout check. **CI** |
 | `tree_section.py` | The builds' generic `tree` section: each subject's Key and WoRMS classifications, written to `data/<subject>-tree.json` for the admin's Tree tab; `--check` fails on a section out of date with its sources (`tests/treesection.test.js`). The builds that write a source run it |
 | `sync_core.py` | Copies `core.js` into `sync/Code.gs`; `--check` fails when the copy is stale, `--fix` rewrites it. **CI** |
+| `units.js` | Builds the unit registry `data/units.json` from the content files and the file before it, through `core.js` `idUp`; never drops an entry; `--check` fails on a unit with no entry (`tests/units.test.js`) |
 | `sheet_version.py` | The sheet script's version rules; `--assign` gives the next version at merge (the integrator) |
 | `stack.json`, `stack_check.py` | The pins of the whole stack (runtimes, tools, APIs); `--check` offline is **CI**, `--latest` lists what is behind |
 | `requirements.txt` | The Python packages CI installs, pinned by hash |

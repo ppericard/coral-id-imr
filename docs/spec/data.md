@@ -372,6 +372,35 @@ photo iNaturalist no longer returns is reported and left as it is. The date each
 on a manual dispatch, never at a Publish, with `--others`: Pierre's own photos are left out, neither asked nor changed.
 Run by hand without `--others`, it reads his too.
 
+## Unit ids and the registry
+
+The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Dormant: no id in use, in any content, progress, sheet or
+log, has changed; each subject switches in a step of its own.
+
+- **The id** of a unit is `<subject>:<rank>:<Key>`: `coral:genus:Acropora`, `fish:family:Damselfishes`, `fish:genus:Naso`,
+  `fish:species:s091` (by common name), `fish:sciname:s091` (by scientific name), `seaslug:sciname:s119434`. The subject is
+  a `SUBJECTS` id (`[a-z][a-z0-9]*`, at most 12), the rank one of `core.js` `ID_RANKS` (`family`, `genus`, `species`,
+  `sciname`: the words of `LEVELS`; at most 10), the Key the unit's own key as it was minted, frozen, never derived again
+  (`[A-Za-z][A-Za-z0-9]*`, at most 40). Exactly two colons, at most 64 characters, and no two ids equal but for case.
+- **`core/tree.js`**, beside `LEVELS`: `idParts(id)` gives `{subject, rank, key}` for an id of the scheme and null for anything else (code reads
+  the subject and the rank, never the Key); `ID_ALIASES` is each subject's table of the ids in use before the scheme (a flat
+  subject's bare keys, a tree subject's `LEVELS` prefixes, and `SUBJECTS` `idKeys`, the old ids whose key is more than
+  letters and digits: the sea slugs' informal species `s:x:goniobranchus-sp5` takes `xgoniobranchussp5`);
+  `idUp(id, subject)` gives the id of the scheme for an old id (blank subject: the subject of an unlabelled row; an id of
+  the scheme, a key no unit has and an empty one pass unchanged) and `idDown(id)` its inverse. One to one over the ids in
+  use, round trip and no collision (`tests/idcontract.test.js`). `FISH_RENAMED`, the fish's `t01` entries, stays a step of
+  its own in front.
+- **`data/units.json`**, the registry: `{"v": 1, "units": [entry, …]}`, one entry per line in id order, one entry for each
+  unit id ever minted: `{id, name, taxon: {name, rank, authority, authorityId}, since, status, to, old}`. `name` is the unit's
+  name as shown, `taxon` the taxon it stands for (`authority` the source naming it, WoRMS `ref` else iNaturalist `inat`, with
+  `authorityId` its id there; null when the content has none, as for a coral genus), `since` the day the entry was added,
+  `status` `active` or `retired` (`to`: the unit or units it went to, set by hand), `old` its ids before the scheme.
+- **`node tools/units.js`** builds it from the content files and the file before it (the units are the families, the genera
+  and each `names` kind of species of a tree subject, the genus keys of a flat one; each id is `idUp` of the old id). It
+  never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
+  contract. A change that adds a unit (a species, a genus) runs it. `tests/units.test.js` also fails when an entry on `main`
+  is missing from the file, and a retired id in use fails the build.
+
 ## The instance
 
 An instance is the organisation the content is built for; today IMR at Dauin.

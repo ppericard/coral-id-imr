@@ -598,6 +598,9 @@
       unitRank: 'genus',
       // Its species by their scientific names only (Q369, 2026-11-15: the English names are information, never a choice).
       names: ['sci'],
+      // The unit ids whose key is more than letters and digits, each with the Key it takes in the id scheme (core.js
+      // ID_ALIASES): its one informal species, as its scientific-name unit's id already spells it (spUnitId).
+      idKeys: {'s:x:goniobranchus-sp5': 'xgoniobranchussp5'},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
       // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. sheet: the script version that replays it (rule D4).
