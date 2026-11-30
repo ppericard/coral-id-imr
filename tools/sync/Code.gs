@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 239 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 240 (2026-11-30). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 239;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 240;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -1873,7 +1873,7 @@ function caller_(token){
 // The Audit tab: one row per privileged action: Time, Admin id (the caller's: an account's audit id auid_, or the
 // token's tokId_; never a name), Action (a fixed word of the code, with a role and "(self)" for a grant), Scope, Result
 // ('ok' or the error answered), Target id (the audit id of the account it is about, or a group's id; never a name; blank
-// when none), Before and After (vNEXT, Pierre 2026-11-26: «ok» to Before/After as columns): a rights change's value
+// when none), Before and After (v240, Pierre 2026-11-26: «ok» to Before/After as columns): a rights change's value
 // before and after it (rightsWrite_: an account's rights, a group's rights; a guard's stop its seat counts), blank on
 // any other row and on every row written before. Every change is written; a read is not (the admin page reads every
 // minute: Players › Activity's readLive writes nothing); a refusal is written at most AUDIT.DENY times every 6 hours
