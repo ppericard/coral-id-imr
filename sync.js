@@ -391,8 +391,9 @@ function ackedMoved(R) {
   return true;
 }
 function ackedSet(R) {
+  const room = ACKED.MAX - Math.min(ACKED.MAX, R.r.length);
   let r = R.r.slice(-ACKED.MAX),
-    L = R.L.slice(-Math.max(0, ACKED.MAX - r.length));
+    L = room > 0 ? R.L.slice(-room) : []; // (slice(-0) would keep every one)
   for (let i = 0; i < 3; i++) {
     try {
       return store.raw(ACKED.KEY, JSON.stringify({n: R.n, u: R.u, L, r, ...(R.h ? {h: R.h} : {})}));
@@ -405,19 +406,24 @@ function ackedSet(R) {
     store.drop(ACKED.KEY);
   } catch (e) {}
 }
-// The answers a save of the queue q carries again (none while held), after the restore signal is read.
+// The answers a save of the queue q carries again (none while held), after the restore signal is read. A save that
+// carries some asks for the replay of the whole log (SYNC.lg, rvAsk): the first load merged the backup's older copy, and
+// the progress follows the log they come back to (rule D9), the last batch's replay holding every one.
 function ackedBatch(me, q) {
   const R = ackedOf(me);
   if (ackedMoved(R)) ackedSet(R);
   if (!R.r.length || R.h > Date.now()) return [];
   const inQ = new Set(q.map(a => a && a.id)),
-    n = Math.min(ACKED.BATCH, ACKED.SEND - q.length);
-  return n > 0
-    ? R.r
-        .filter(x => !inQ.has(x[1].id))
-        .slice(0, n)
-        .map(x => x[1])
-    : [];
+    n = Math.min(ACKED.BATCH, ACKED.SEND - q.length),
+    B =
+      n > 0
+        ? R.r
+            .filter(x => !inQ.has(x[1].id))
+            .slice(0, n)
+            .map(x => x[1])
+        : [];
+  if (B.length) me.lg = 1;
+  return B;
 }
 // A reply that says log: the answers sent (the queue's and the batch sent again) whose id the sheet takes are kept,
 // confirmed now by this address, and leave r. Read again and written at once, so another tab's are kept too.

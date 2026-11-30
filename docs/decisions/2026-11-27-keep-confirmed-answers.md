@@ -32,5 +32,7 @@ writing over each other's queue and a failed browser write (REE-335's other find
 
 - `sync.js` keeps `reefid-acked` per account (dropped at sign-out, rule D7) and `reefid-anon-url`; nothing changes for
   the players, on screen or in play. An Events line says when a device sends answers again.
+- A save that carries answers sent again asks for the replay of the whole log, so the progress, merged at first with
+  the backup's older copy, follows the log they come back to (rule D9).
 - Gap 8 narrows to answers on devices not opened again, older than 14 days, or a restore that keeps the old address.
 - Tested by `tests/acked.test.js`, on synthetic players and the in-memory sheet (rule D1).

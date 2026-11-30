@@ -9,6 +9,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path');
+const C = require('../core.js');
 const {page, qa, T, withData, loadCodeGs, URL0} = require('./syncpage.js');
 
 const URL2 = 'https://script.google.com/macros/s/restored/exec', // the restored sheet's new address
@@ -24,6 +25,9 @@ const idsOf = (s, name = 'Ana') =>
     .filter(r => r[0] === name)
     .map(r => r[7]);
 const rec = A => A.store.get(KEY, null);
+// The answers a progress counts (every unit's ok + ko), on the device or in the sheet's saved copy.
+const total = P => Object.keys(P || {}).reduce((t, g) => (g === C.LEVEL ? t : t + (P[g].ok || 0) + (P[g].ko || 0)), 0);
+const savedTotal = s => total(JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234'}).data)['reefid-sync-coral-progress'] || '{}'));
 const keptIds = A => (rec(A) ? rec(A).L.map(x => x[1].id) : []);
 // The answers a request sent (a save's or an anonymous send's), [] for a load.
 const sentIds = r => ((r && r.body && (r.body.answers || r.body.anonAnswers)) || []).map(a => a.id);
@@ -127,14 +131,18 @@ test('a restored sheet gets the answers confirmed since its backup again, once, 
   );
   const R = rec(B);
   eq([R.u, R.r, keptIds(B).sort()], [URL2, [], ['r1', 'r2', 'r3']], 'kept again, by the new address');
+  // The progress follows the log the answers came back to (the replay asked for, rule D9), here and on the sheet:
+  // the backup's older copy, merged at the first load, does not stay.
+  eq([total(B.ctx.P), savedTotal(s2)], [3, 3], 'the three answers counted once, on the device and in the saved copy');
+  assert.ok(!B.ctx.SYNC.lg, 'the replay asked for no longer once every answer is back');
   // Once: the next syncs and a restart send only what is new.
   const from = B.reqs.length;
   B.play('r4');
   await B.syncPush();
   await B.syncPull();
-  const C = restart(B, s2, {url: URL2});
-  await C.syncPull();
-  eq([...B.reqs.slice(from), ...C.reqs].flatMap(sentIds), ['r4']);
+  const D = restart(B, s2, {url: URL2});
+  await D.syncPull();
+  eq([...B.reqs.slice(from), ...D.reqs].flatMap(sentIds), ['r4']);
   eq(idsOf(s2), ['r1', 'r2', 'r3', 'r4']);
   // The replay of the restored log counts each answer once (rule D9).
   const rp = s2.get({name: 'Ana', pin: '1234', rv: 0}).replay;
@@ -169,7 +177,8 @@ test('the resend goes a batch at a time beside the queue, never past what one se
   const many = Array.from({length: 1200}, (_, i) => [Date.now() - DAY, qa('m' + i, 'Acropora', 1, T(1000 + i))]);
   A.store.set(KEY, {...rec(A), L: [...rec(A).L, ...many]});
   const s2 = restoreOf(snapshot(s));
-  let busy = false;
+  // The sheet over its cap on new answers: the save with a batch is refused, the next tries go without it.
+  let busy = true;
   const B = restart(A, s2, {
     url: URL2,
     net: (k, b) => (busy && k === 'post' && (b.answers || []).some(a => /^m/.test(a.id)) ? {ok: false, error: 'busy'} : undefined)
@@ -179,30 +188,44 @@ test('the resend goes a batch at a time beside the queue, never past what one se
   const saves = () => B.reqs.filter(r => r.kind === 'post');
   eq(sentIds(saves()[0]).slice(0, 1), ['q1'], 'the queue first');
   assert.strictEqual(sentIds(saves()[0]).length, 1 + B.ACKED.BATCH, 'then one batch');
-  assert.strictEqual(rec(B).r.length, 1200 + 1 - B.ACKED.BATCH, 'the rest still to send');
-  // The sheet over its cap on new answers: the save with a batch is refused, the next tries go without it.
-  busy = true;
-  const n0 = saves().length;
+  assert.ok(rec(B).h > Date.now() + 5 * 36e5, 'refused as busy: held about 6 hours');
+  const n1 = saves().length;
   await B.syncPush();
-  assert.ok(rec(B).h > Date.now() + 5 * 36e5, 'held about 6 hours');
-  B.play('q2');
-  await B.syncPush();
-  eq(sentIds(saves().at(-1)), ['q2'], 'the queue alone while held');
-  assert.ok(saves().length > n0 + 1 && idsOf(s2).includes('q2'), 'and saved');
-  // Held no more: the rest goes, and the restored log holds every answer once.
+  eq(saves().slice(n1).flatMap(sentIds), ['q1'], 'the queue alone while held');
+  assert.ok(idsOf(s2).includes('q1') && !B.ctx.SYNC.log.length, 'and saved');
+  assert.strictEqual(rec(B).r.length, 1200 + 1, 'every kept answer still to send (b0 too)');
+  // Held no more: the rest goes a batch a save, and the restored log holds every answer once.
   busy = false;
   B.store.set(KEY, {...rec(B), h: Date.now() - 1});
+  const n0 = saves().length;
   for (let i = 0; i < 4 && rec(B).r.length; i++) await B.syncPush();
+  assert.ok(
+    saves()
+      .slice(n0)
+      .every(r => sentIds(r).length <= B.ACKED.BATCH),
+    'a batch at most a save'
+  );
   const got = idsOf(s2);
   assert.strictEqual(rec(B).r.length, 0);
   assert.strictEqual(got.length, new Set(got).size, 'no answer twice');
   assert.strictEqual(got.filter(id => /^m/.test(id)).length, 1200);
   // A queue already near what one send logs: the batch only fills the room left.
-  const C = restart(B, s2, {url: 'https://script.google.com/macros/s/again/exec'});
-  C.ctx.SYNC.log = Array.from({length: 1800}, (_, i) => qa('w' + i, 'Acropora', 1, T(5000 + i)));
-  await C.syncPush();
-  const first = sentIds(C.reqs.find(r => r.kind === 'post'));
-  assert.strictEqual(first.length, C.ACKED.SEND, 'the queue and 200 of the kept: 2,000 in all');
+  const D = restart(B, s2, {url: 'https://script.google.com/macros/s/again/exec'});
+  D.ctx.SYNC.log = Array.from({length: 1800}, (_, i) => qa('w' + i, 'Acropora', 1, T(5000 + i)));
+  await D.syncPush();
+  const first = sentIds(D.reqs.find(r => r.kind === 'post'));
+  assert.strictEqual(first.length, D.ACKED.SEND, 'the queue and 200 of the kept: 2,000 in all');
+});
+
+test('the record never holds more than ACKED.MAX, a full backlog still held after a busy included', async () => {
+  const s = loadCodeGs(withData()),
+    full = Array.from({length: 2000}, (_, i) => [Date.now() - DAY, qa('h' + i, 'Acropora', 1, T(100 + i))]),
+    A = page(s, {SYNC: acct(), ls: {[KEY]: JSON.stringify({n: 'Ana', u: URL0, L: [], r: full, h: Date.now() + 36e5})}});
+  A.play('n1');
+  await A.syncPush();
+  eq(A.reqs.flatMap(sentIds), ['n1'], 'held: the queue alone');
+  const R = rec(A);
+  eq([R.r.length, R.L.length], [2000, 0], 'no room left: the newly confirmed answer is not kept past the cap');
 });
 
 test('the record is the account’s: another account’s is never sent, sign-out drops it, a full storage keeps the newer half', async () => {

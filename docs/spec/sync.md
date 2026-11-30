@@ -502,6 +502,9 @@ to a restored sheet (Pierre, 2026-11-27, REE-335; [decision](../decisions/2026-1
   `newIds_`): an answer the backup kept is neither logged nor counted twice, nor counted by the cap of 3,000 new answers
   per name every 6 hours. A save with a batch answered `busy` (that cap) holds the resend `ACKED.HOLD` (6 hours), so
   the next tries carry the queue alone. Once confirmed by the new address an answer is kept again, from that time.
+- **The progress follows**: a save that carries a batch asks for the replay of the whole log (`SYNC.lg`, as a save
+  whose fate is unknown), since its load merged the backup's older saved copy; the last batch's replay holds every
+  answer back, and the device and the saved copy count each once (rule D9).
 - **Not signed in**: `LOG0` already keeps every answer played on the device until sign-in. On a new address
   (`reefid-anon-url`, the one this device last knew; `anonMoved`, at start-up), those played in the last 14 days and not
   queued are put back in `ANONQ`, once, with an Events line. A device that knew no address yet takes this one.
