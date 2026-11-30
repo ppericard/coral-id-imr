@@ -20,7 +20,8 @@ pas»).
 | `set.json` | the 46 photos: number, id, subject, entry, species, code, typed ease, R2 URLs |
 | `prejudge.json` | the marks by eye: C3 and C8 (not in the tags), and every place the eye overrules a tag (checked on the 1,600 px file); one agent's reading, for this session only |
 | `review.tpl.html`, `build.py` | the page: `python3 -B -I tools/studies/what-makes-a-5/build.py /path/out.html` (one file, photos from R2, mobile-first; never commit the built page) |
-| `answers.py` | reads his answers back |
+| `answers.py` | reads his answers back from the page's "Copy answers" |
+| `to_set.py` | writes the admin's review set from the same rows, `data/reviews/what-makes-a-5.json` (`docs/spec/reviews.md`): `python3 -B -I tools/studies/what-makes-a-5/to_set.py .`, run once; his answers then come in the admin (To do › Reviews, `curation.json` `review`) |
 
 **Reading the answers back.** The page's "Copy answers" gives one line per photo he touched:
 `n;photo id;marks;typed;A` when every mark is right and the photo deserves the marks' grade, otherwise

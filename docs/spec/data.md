@@ -168,6 +168,11 @@ key onto the latest published file ([ARCHITECTURE.md](../ARCHITECTURE.md) "Admin
   `done` (resolved) or `drop` (dismissed), absent for open; `n` his notes; `a` the trainer's answer per photo (keyed by
   the photo id, `p<i>` for an empty slot); `t` when he last set the status (ms). A key of its own rather than `seen`,
   because a point carries four states and text.
+- `review{set id:{item id:{l{line:[1|0, t, 'all']}, g, w{line: text}}}}`: his answers to the review sets
+  (`data/reviews/`, To do › Reviews): each line he answered (agree or disagree, when, filled by Agree with all), his value
+  of the decision when he disagreed, his words; the correction a disagree made is in the ordinary maps
+  ([reviews.md](reviews.md)).
+  Players never download it (`tools/curplay.py`).
 - `reps{id:'wait'|'drop'}`: the players' reports he set on Stand-by or dismissed (To do › Reports;
   [ARCHITECTURE.md](../ARCHITECTURE.md) "Players' reports"); Done stays `seen` `rep:<id>`.
 - `content{nodes{node id:{slot:{v, was, src, t, by}}}, pairs{"a|b": entry}}`: the content editor's edits, in each

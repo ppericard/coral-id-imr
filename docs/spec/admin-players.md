@@ -70,6 +70,13 @@ admin. Loaded once at start (`data/points.json?v=1`, stamped at deploy). Pure lo
   prefix (`#fish/inbox/todo/points/<id>`, `pointHash`), opened from either side by its id (an old link), with its
   subject's name when it is the other side's.
 
+### Reviews
+
+Inbox › To do › Reviews `#inbox/todo/reviews` (`admin-reviews.js` `renderRvList`, a set's page `renderRvSet`): the
+review sets agents write in `data/reviews/`, a chosen sample of what the AIs and rules decided alone, answered item by
+item; a Disagree on an item's decision corrects it (R5). Every subject's page (`EVERY`); its count, the sets still open,
+on the view only. The set files, his answers (`curation.json` `review`) and the page: [reviews.md](reviews.md).
+
 ## Players
 
 ### The list

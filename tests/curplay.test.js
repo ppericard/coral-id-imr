@@ -58,7 +58,7 @@ test('curation-play.json: curation.json without auto, fish tags and ease, and fi
   // Every tree subject's part (the fish's, the sea slugs'; curplay.py TREE_PARTS) is slimmed alike and compared here:
   // a part Pierre's admin Publish writes with only a players' flag (the sea slugs', 2026-11-20) comes out empty.
   const parts = C.SUBJECTS.map(S => S.admin.cur).filter(Boolean),
-    {auto, retest, flag, seen, content, ...rest} = FULL,
+    {auto, retest, flag, review, seen, content, ...rest} = FULL,
     {content: pc, seen: pseen, ...prest} = PLAY;
   for (const k of parts) {
     delete rest[k];
@@ -130,6 +130,11 @@ test('curation-play.json: curation.json without auto, fish tags and ease, and fi
     {v: 1, seen: {'rep:r1': 1}, fish: {seen: {'cand:b': 1}}}
   );
   assert.deepStrictEqual(slim({v: 1, seen: {'cand:a': 1}}), {v: 1});
+  // The admin's answers to the review sets go (made up); the correction they made stays in the ordinary maps.
+  assert.deepStrictEqual(slim({v: 1, review: {s: {1: {l: {decision: [0, 'x']}, g: 'out'}}}, fish: {seen: {a: 1}}}), {
+    v: 1,
+    fish: {seen: {a: 1}}
+  });
   // The admin's confirmation of a juvenile cover (coverJ beside the cover: autosort.js treeCoverJ) reaches the players.
   const G = {'f:A': {cover: 'fi1', coverJ: 'fi1'}};
   assert.deepStrictEqual(slim({fish: {genera: G, tags: {fi1: 'p1g0sl1j'}}}).fish.genera, G);

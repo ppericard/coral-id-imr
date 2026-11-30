@@ -1187,7 +1187,7 @@ async function lazyPart(b, base, fails) {
           .catch(() => fails.push(`${w}px Subjects: ${other.id} To do › All, no photo work drawn`));
         const fa = await secs();
         if (
-          fa.views.join() !== ['all', 'reports', 'errors', 'alerts', 'health', 'points'].map(v => 'inbox/todo/' + v).join() ||
+          fa.views.join() !== ['all', 'reports', 'errors', 'alerts', 'health', 'points', 'reviews'].map(v => 'inbox/todo/' + v).join() ||
           fa.h2.some(coralSec) ||
           fa.coral ||
           !fa.h2.includes('Reports and feedback') ||
@@ -4598,6 +4598,255 @@ async function lazyPart(b, base, fails) {
           )
             fails.push(`${w}px Points, fish: a point's page ${JSON.stringify(fp)}`);
         }
+      }
+    }
+    // To do › Reviews (REE-252, REE-357; docs/spec/reviews.md): the sets of data/reviews/ listed, the items waiting counted on
+    // the view only (never the Inbox's, R4); a set's page shows one item, its decision first, then its lines, the bar on the
+    // first screen, with no sideways scroll at either width. Once: a Disagree on an ease decision asks a grade, and the grade
+    // becomes the photo's ease in its subject's part (R5); an Agree takes it off and Undo puts it back; Agree with all answers
+    // the blank lines and opens the next item; a Disagree on In play sets the photo aside; output() carries the answers.
+    // Nothing published, nothing sent.
+    {
+      await go('inbox/todo/reviews');
+      const rl = await p.evaluate(() => ({
+        rows: [...document.querySelectorAll('.adm-rvrow')].map(a => a.dataset.rv),
+        count: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/reviews"]') || {}).textContent || '').trim(),
+        inbox: ((document.querySelector('#modes [data-mode="inbox"]') || {}).textContent || '').trim(),
+        all: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/all"]') || {}).textContent || '').replace(/\D/g, ''),
+        open: typeof rvOpen === 'function' ? rvOpen() : -1,
+        wide: document.documentElement.scrollWidth - innerWidth,
+        cut: [...document.querySelectorAll('#subnav .adm-views a')].filter(a => a.scrollWidth > a.clientWidth + 1).map(a => a.textContent)
+      }));
+      if (
+        rl.rows.join() !== 'what-makes-a-5,gold-set-2' ||
+        rl.open !== 2 ||
+        rl.count !== 'Reviews 2' ||
+        rl.inbox.replace(/\s*⚠$/, '') !== (rl.all ? `Inbox (${rl.all})` : 'Inbox')
+      )
+        fails.push(`${w}px Reviews: the list ${JSON.stringify(rl)}`);
+      if (rl.cut.length) fails.push(`${w}px Reviews: To do's views cut ${JSON.stringify(rl.cut)}`);
+      if (rl.wide > 0) fails.push(`${w}px Reviews: list ${rl.wide} px wider than the window`);
+      await p.click('[data-rv="what-makes-a-5"]');
+      await settle();
+      const rv = () =>
+        p.evaluate(() => {
+          const nav = document.querySelector('.adm-rvnav'),
+            r = nav ? nav.getBoundingClientRect() : {top: 1e9, bottom: 1e9};
+          return {
+            hash: location.hash,
+            item: (document.querySelector('[data-rvset]') || {}).dataset?.item || '',
+            dec: ((document.querySelector('.adm-rvdec .adm-rvlt') || {}).textContent || '').trim(),
+            lines: document.querySelectorAll('.adm-rvline:not(.adm-rvdec)').length,
+            grade: document.querySelectorAll('.adm-rvgrade button').length,
+            img: !!document.querySelector('.adm-rvph img'),
+            bar: r.top < innerHeight && r.bottom <= innerHeight + 1,
+            view: (document.querySelector('#subnav .adm-views [aria-pressed="true"]') || {}).dataset?.view || '',
+            wide: document.documentElement.scrollWidth - innerWidth
+          };
+        });
+      const r0 = await rv();
+      if (
+        r0.hash !== '#inbox/todo/reviews/what-makes-a-5?item=1' ||
+        r0.item !== '1' ||
+        !/^Ease [45]/.test(r0.dec) ||
+        r0.lines !== 9 ||
+        r0.grade ||
+        !r0.img ||
+        !r0.bar ||
+        r0.view !== 'inbox/todo/reviews'
+      )
+        fails.push(`${w}px Reviews: What makes a 5, item 1 ${JSON.stringify(r0)}`);
+      if (r0.wide > 0) fails.push(`${w}px Reviews: a set's page ${r0.wide} px wider than the window`);
+      if (once) {
+        const st = () =>
+          p.evaluate(() => {
+            const it = RVS.sets['what-makes-a-5'].items[0],
+              S = SUBJECTS.find(s => s.id === it.subject);
+            return {
+              a: ((DRAFT.review || {})['what-makes-a-5'] || {})['1'] || null,
+              ease: (curPart(DRAFT, S).ease || {})[it.f] ?? null,
+              shown: it.shown
+            };
+          });
+        await p.click('.adm-rvdec [data-ok="0"]');
+        let s = await st();
+        const g = s.shown === 5 ? 3 : 2;
+        if (!s.a || s.a.l.decision[0] !== 0 || s.ease !== null || (await rv()).grade !== 5)
+          fails.push(`${w}px Reviews: a Disagree on the ease asks a grade, corrects nothing yet ${JSON.stringify(s)}`);
+        await p.click(`.adm-rvgrade [data-rvg="${g}"]`);
+        s = await st();
+        if (s.a.g !== g || s.ease !== g) fails.push(`${w}px Reviews: the grade did not become the photo's ease ${JSON.stringify(s)}`);
+        await p.click('.adm-rvdec [data-ok="1"]');
+        s = await st();
+        // An Agree after a Disagree records the answer only: the correction stays (it is withdrawn with Undo; W27 cut).
+        if (s.a.l.decision[0] !== 1 || s.a.g !== undefined || s.ease !== g)
+          fails.push(`${w}px Reviews: an Agree after a correction touched the curation ${JSON.stringify(s)}`);
+        await p.click('#undo');
+        await settle();
+        s = await st();
+        if (s.ease !== g) fails.push(`${w}px Reviews: Undo did not bring the correction back ${JSON.stringify(s)}`);
+        await p.click('#undo');
+        await settle();
+        await p.click('#undo');
+        await settle();
+        s = await st();
+        if (s.a || s.ease !== null) fails.push(`${w}px Reviews: three Undos did not clear the answer ${JSON.stringify(s)}`);
+        // An ease the auto-sort wrote (its log code lists e): Undo after the correction gives back its value and its log
+        // code, so the newer judged ease still reads through (the safety net, rule A2; Codex, #1659).
+        const lg = () =>
+          p.evaluate(() => {
+            const it = RVS.sets['what-makes-a-5'].items[0],
+              P = curPart(
+                DRAFT,
+                SUBJECTS.find(s => s.id === it.subject)
+              );
+            return {ease: (P.ease || {})[it.f] ?? null, code: ((P.auto || {})['2026-11-29'] || {})[it.f] || null};
+          });
+        await p.evaluate(() => {
+          const it = RVS.sets['what-makes-a-5'].items[0];
+          partEdit(
+            DRAFT,
+            SUBJECTS.find(s => s.id === it.subject),
+            P => ({
+              ...P,
+              ease: {...(P.ease || {}), [it.f]: 3},
+              auto: {...(P.auto || {}), '2026-11-29': {...((P.auto || {})['2026-11-29'] || {}), [it.f]: 'ate'}}
+            })
+          );
+          saveDraft();
+          render();
+        });
+        await settle();
+        await p.click('.adm-rvdec [data-ok="0"]');
+        await p.click('.adm-rvgrade [data-rvg="2"]');
+        const l1 = await lg();
+        await p.click('#undo');
+        await settle();
+        const l2 = await lg();
+        if (l1.ease !== 2 || l1.code !== 'at' || l2.ease !== 3 || l2.code !== 'ate')
+          fails.push(`${w}px Reviews: Undo did not give back the auto-sort's ease and log code ${JSON.stringify({l1, l2})}`);
+        for (let k = 0; k < 2; k++) {
+          await p.click('#undo');
+          await settle();
+        }
+        if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
+          fails.push(`${w}px Reviews: three Undos did not clear the ease answers`);
+        // Agree with all: every line, marked as such, then the next item on screen.
+        await p.click('[data-rvall]');
+        await settle();
+        s = await st();
+        const r1 = await rv();
+        if (!s.a || Object.keys(s.a.l).length !== 10 || Object.values(s.a.l).some(x => x[0] !== 1 || x[2] !== 'all') || r1.item !== '2')
+          fails.push(`${w}px Reviews: Agree with all ${JSON.stringify({a: s.a, item: r1.item})}`);
+        // Gold set 2: a Disagree on In play sets the photo aside (as ✕ Reject), in the same step.
+        await go('inbox/todo/reviews/gold-set-2?item=1');
+        const gs = () =>
+          p.evaluate(() => {
+            const it = RVS.sets['gold-set-2'].items[0],
+              P = curPart(
+                DRAFT,
+                SUBJECTS.find(s => s.id === it.subject)
+              );
+            return {shown: it.shown, seen: (P.seen || {})[it.f] || null, add: (P.add || {})[it.f] || null};
+          });
+        const q0 = await gs();
+        if (q0.shown !== 'in' || q0.seen) fails.push(`${w}px Reviews: gold set 2 item 1 ${JSON.stringify(q0)}`);
+        await p.click('.adm-rvdec [data-ok="0"]');
+        const q1 = await gs();
+        if (q1.seen !== 1 || q1.add || !/→ Out/.test(await text()))
+          fails.push(`${w}px Reviews: a Disagree on In play did not set it aside ${JSON.stringify(q1)}`);
+        const out = await p.evaluate(() => output().review || {});
+        if (!out['gold-set-2'] || !out['gold-set-2']['1'] || out['gold-set-2']['1'].g !== 'out' || !out['what-makes-a-5'])
+          fails.push(`${w}px Reviews: output() ${JSON.stringify(out).slice(0, 300)}`);
+        await p.click('#undo');
+        await settle();
+        await p.click('#undo');
+        await settle();
+        if ((await p.evaluate(() => JSON.stringify(DRAFT.review || null))) !== 'null')
+          fails.push(`${w}px Reviews: Undo left review answers in the draft`);
+        // Undo after a correction gives back what it displaced (Codex, #1659): an add he had made comes back; an Agree
+        // afterwards would not (W27 cut: the page does not reverse a correction).
+        const sid = await p.evaluate(() => {
+          const it = RVS.sets['gold-set-2'].items[0];
+          partEdit(
+            DRAFT,
+            SUBJECTS.find(s => s.id === it.subject),
+            P => ({...P, add: {...(P.add || {}), [it.f]: it.sid}})
+          );
+          saveDraft();
+          render();
+          return it.sid;
+        });
+        await settle();
+        await p.click('.adm-rvdec [data-ok="0"]');
+        const q2 = await gs();
+        await p.click('.adm-rvdec [data-ok="1"]');
+        const q2a = await gs();
+        await p.click('#undo');
+        await settle();
+        await p.click('#undo');
+        await settle();
+        const q3 = await gs();
+        if (q2.seen !== 1 || q2.add || q2a.seen !== 1 || q2a.add || q3.seen || q3.add !== sid)
+          fails.push(`${w}px Reviews: Undo did not give back the add the correction displaced ${JSON.stringify({q2, q2a, q3})}`);
+        // An Out put in play whose count keeps it out (another species one could take for it, rule P3): his count is
+        // asked before "→ In play" shows, and his pick goes to his tags with the add (Codex, #1659).
+        const outIt = await p.evaluate(() => {
+          const it = RVS.sets['gold-set-2'].items.find(x => x.shown === 'out'),
+            S = SUBJECTS.find(s => s.id === it.subject);
+          partEdit(DRAFT, S, P => ({...P, tags: {...(P.tags || {}), [it.f]: 'p1g0slk'}}));
+          saveDraft();
+          return it.id;
+        });
+        await go(`inbox/todo/reviews/gold-set-2?item=${outIt}`);
+        await p.click('.adm-rvdec [data-ok="0"]');
+        const held = await p.evaluate(() => ({
+          btns: [...document.querySelectorAll('[data-rvc]')].map(b => b.dataset.rvc).join(),
+          txt: (document.querySelector('.adm-rvfix') || {}).textContent || ''
+        }));
+        if (held.btns !== '1,s,o' || !/once its count allows/.test(held.txt))
+          fails.push(`${w}px Reviews: a held add did not ask the count ${JSON.stringify(held)}`);
+        await p.click('[data-rvc="o"]');
+        const q4 = await p.evaluate(id => {
+          const it = RVS.sets['gold-set-2'].items.find(x => x.id === id),
+            P = curPart(
+              DRAFT,
+              SUBJECTS.find(s => s.id === it.subject)
+            );
+          return {
+            tag: (P.tags || {})[it.f],
+            add: (P.add || {})[it.f] === it.sid,
+            txt: (document.querySelector('.adm-rvfix') || {}).textContent || '',
+            btns: document.querySelectorAll('[data-rvc]').length
+          };
+        }, outIt);
+        if (q4.tag !== 'p1g0slo' || !q4.add || q4.btns || !/→ In play$/.test(q4.txt.trim()))
+          fails.push(`${w}px Reviews: the count picked did not free the add ${JSON.stringify(q4)}`);
+        // Words typed and not yet left reach the draft before the page changes (Codex, #1659).
+        await p.fill('[data-rvw=""]', 'de profil');
+        await p.evaluate(() => (location.hash = '#inbox/todo/reviews/gold-set-2?item=2'));
+        await settle();
+        const wd = await p.evaluate(id => ((((DRAFT.review || {})['gold-set-2'] || {})[id] || {}).w || {})[''] || '', outIt);
+        if (wd !== 'de profil') fails.push(`${w}px Reviews: words typed were lost on leaving the item ("${wd}")`);
+        // The last item waiting, answered with Agree with all, is drawn again with its answers and the count (Codex, #1659).
+        const last = await p.evaluate(() => {
+          const J = RVS.sets['gold-set-2'];
+          let R = DRAFT.review || {};
+          J.items.slice(1).forEach(it => (R = revPut(R, J.id, it.id, revAll(revOf(R, J.id, it.id), it, 'x'))));
+          DRAFT.review = revPut(R, J.id, J.items[0].id, {});
+          saveDraft();
+          return rvOpen();
+        });
+        await go('inbox/todo/reviews/gold-set-2?item=1');
+        await p.click('[data-rvall]');
+        await settle();
+        const fin = await p.evaluate(() => ({
+          open: rvOpen(),
+          agreed: !!document.querySelector('.adm-rvdec [data-ok="1"][aria-pressed="true"]'),
+          count: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/reviews"]') || {}).textContent || '').trim()
+        }));
+        if (fin.open !== last - 1 || !fin.agreed || fin.count !== (fin.open ? `Reviews ${fin.open}` : 'Reviews'))
+          fails.push(`${w}px Reviews: the last item answered was not drawn again ${JSON.stringify({last, ...fin})}`);
       }
     }
     // The players' part (SMOKE_ONLY=players; CI runs it with the actions and seal parts in the admin 1280 "rest" job): Players ›
