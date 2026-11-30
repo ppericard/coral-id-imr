@@ -612,8 +612,9 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
     assert.strictEqual(one({...quiz, of: bad}, 'Offered'), '', JSON.stringify(bad));
   // The caps (core.js OF_MAX), sized for the long readable ids to come (REE-311 point 9: subject:rank:Key, at most 33
   // characters measured): a Find the X on such ids and 32-character photos is kept whole, far under the cell's cap; a unit
-  // past 80 characters, a 13th item or a cell past 2,000 characters is not.
-  const long = n => ('fish:species:' + n.repeat(40)).slice(0, 33),
+  // past 80 characters, a 13th item or a cell past 2,000 characters is not. The ids name no subject: the sheet brings an id of
+  // the new form to the form it keeps before the cap reads it (tests/idboth.test.js).
+  const long = n => ('unit:species:' + n.repeat(40)).slice(0, 33),
     lf = ['a', 'b', 'c', 'd'].map(x => [long(x), ('fi' + x).padEnd(32, '9')]),
     big = offer => one({...quiz, of: offer}, 'Offered');
   const lfx = C.offerOf({t: lf[0][0], tiles: lf, form: () => 'cs'});

@@ -9,8 +9,10 @@ const test = require('node:test'),
 const {loadCodeGs} = require('./gas.js');
 
 const prog = {'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 1, ko: 0}})};
-// A letters-only text of exactly n characters, starting with `lead` (a unit id's shape, or a mode's).
-const of = (n, lead = 'coral:genus:') => lead + 'A'.repeat(n - lead.length);
+// A letters-only text of exactly n characters, starting with `lead` (a unit id's shape, or a mode's). The lead's first word
+// is no subject, so the sheet takes it for a unit as it stands: an id of the new form is brought to the form the sheet
+// keeps before the caps read it (tests/idboth.test.js), and these tests are about the caps.
+const of = (n, lead = 'unit:genus:') => lead + 'A'.repeat(n - lead.length);
 const ans = (id, extra = {}) => ({
   id,
   t: '2026-11-01T00:00:00Z',
@@ -34,8 +36,9 @@ function logged(answers) {
 }
 
 test('the longest ids today are stored whole, as before', () => {
-  // seaslug:sciname:xgoniobranchussp5, 33 characters: six choices of it take 203 characters, past the old cap of 200.
-  const id = 'seaslug:sciname:xgoniobranchussp5',
+  // A 33-character id (the longest of the new form, seaslug:sciname:xgoniobranchussp5, is that long): six choices of it
+  // take 203 characters, past the old cap of 200.
+  const id = 'unit:sciname:xgoniobranchussp5xyz',
     six = Array(6).fill(id).join(' ');
   assert.strictEqual(id.length, 33);
   assert.strictEqual(six.length, 203);

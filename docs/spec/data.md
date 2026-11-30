@@ -374,8 +374,9 @@ Run by hand without `--others`, it reads his too.
 
 ## Unit ids and the registry
 
-The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Dormant: no id in use, in any content, progress, sheet or
-log, has changed; each subject switches in a step of its own.
+The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). No id in use, in any content, progress, sheet or log, has
+changed; each subject switches in a step of its own. The sync script reads both forms and answers an app in the form it
+asks ([sync.md](sync.md#unit-ids-in-both-forms)); no app does yet.
 
 - **The id** of a unit is `<subject>:<rank>:<Key>`: `coral:genus:Acropora`, `fish:family:Damselfishes`, `fish:genus:Naso`,
   `fish:species:s091` (by common name), `fish:sciname:s091` (by scientific name), `seaslug:sciname:s119434`. The subject is
