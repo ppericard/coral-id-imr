@@ -55,9 +55,13 @@
     // A spotty player (a trainer who knows some coral families but not others): knows the genera of some IMR lecture
     // groups as an expert does and the others hardly, so a rule that borrows from the global level is checked on the
     // genera it does not know. Not in the default list.
-    spotty: {rate: 0.08, coral: {by: 'grp', grp: [1, 2, 3, 4, 5], hi: 0.93, lo: 0.05}}
+    spotty: {rate: 0.08, coral: {by: 'grp', grp: [1, 2, 3, 4, 5], hi: 0.93, lo: 0.05}},
+    // A struggling beginner (REE-373): the beginner learning a quarter as fast, so the units' abilities can sink under
+    // their easiest photos, as a real beginner's did (the cohort of 2026-12-01, P1). An assumption, not a fit (rule
+    // W11). Not in the default list: learnsim --profiles slowBeginner.
+    slowBeginner: {rate: 0.03, choice: 'new', coral: {by: 'all', hi: 0.02, lo: 0.02}, fish: {by: 'all', hi: 0.02, lo: 0.02}}
   };
-  const EXTRA = ['strongBack', 'spotty'];
+  const EXTRA = ['strongBack', 'spotty', 'slowBeginner'];
   // The default profiles of a subject: those with a part for it, the special ones left out (run them by name).
   const defaults = subj => Object.keys(PROFILES).filter(n => partOf(n, subj) && !EXTRA.includes(n));
   // The part of a profile that plays a subject: its own, else the part of the engine that subject runs on (the sea slugs
