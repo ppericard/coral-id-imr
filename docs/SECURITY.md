@@ -22,6 +22,22 @@ vulnerability reporting, enabled), never in a public issue.
 No personal data beyond a chosen name is collected (no e-mail, no password; the 4-digit code is stored hashed), so a
 leak of the Sheet would expose little.
 
+**A learner's code on the device** (REE-336, found by the independent review of 2026-11-26). A learner's name and 4-digit
+code are the whole login: with them anyone can read the account's progress and settings, overwrite them, and delete the
+account (`selfDelete`). The code is kept in `localStorage` (`reefid-account`) while signed in, which an ordinary
+sign-out clears. The report queue (`reefid-reports`) used to keep the code beside each report sent signed in, so a
+report interrupted before its send left the code readable on a shared phone after the sign-out (and a restart): the
+next person with the device could sign in as that learner. Now the queue holds the sender's name, a signed-in mark and
+the account generation, never the code; the code is added from the account signed in at the moment of sending, for
+that account's own reports only, and a queue from before the change is scrubbed at start-up and at each sign-out
+(`sync.js` `repScrub`, `repPin`; `tests/reportcreds.test.js`, with made-up accounts on the in-memory sheet). After a
+sign-out no code is in `localStorage` or `sessionStorage`; IndexedDB and the caches hold none (the learner files never
+store an account there; the service worker caches its own origin only, not the sheet script's). A report left behind
+is delivered by its name, unverified, so the sign-out costs only the "Your feedback helped" notice for that report.
+Not covered: someone with access to the disk or the browser while the learner is signed in. The sign-in request itself
+(`GET ?name=&pin=`) carries the code in its query string; changing that is a change of the sheet script's interface
+and a separate item.
+
 ## The Candidate photos workflow's push to `main`
 
 `.github/workflows/approved-photos.yml` downloads and decodes files from the internet (photos and JSON from iNaturalist
