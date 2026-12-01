@@ -1350,26 +1350,40 @@ const repLcn = x =>
 const REPK = 'reefid-reports';
 // The queue as stored, without any code: entries queued before REE-336 carried it (rp). Such an entry keeps the fact
 // that it was sent signed in (rs), and loses the code at once (the first thing this file does, then each sign-out).
-// If the device refuses the rewrite, the queue goes whole rather than keep a code.
+// The queue may still sit under its name before the rename (a migration that could not write it, core.js keyBefore,
+// which store.get reads): that copy goes once the scrubbed one is written. If the device refuses the rewrite, the queue
+// goes whole, under every name, rather than keep a code.
+const repHasCode = L => L.some(x => x && typeof x === 'object' && 'rp' in x);
 function repScrub() {
-  const L = store.get(REPK, []);
-  if (!L.some(x => x && typeof x === 'object' && 'rp' in x)) return L;
-  const out = L.map(x => {
-    if (!x || typeof x !== 'object' || !('rp' in x)) return x;
-    const {rp, ...y} = x;
-    return rp ? {...y, rs: 1} : y;
-  });
-  store.set(REPK, out);
-  if (store.get(REPK, []).some(x => x && typeof x === 'object' && 'rp' in x))
-    try {
-      store.drop(REPK);
-    } catch (e) {}
+  const L = store.get(REPK, []),
+    olds = withOldNames([REPK]).filter(k => k !== REPK),
+    drop = ks =>
+      ks.forEach(k => {
+        try {
+          store.drop(k);
+        } catch (e) {}
+      });
+  let rest = false;
+  try {
+    rest = olds.some(k => localStorage.getItem(k) !== null);
+  } catch (e) {}
+  if (!repHasCode(L) && !rest) return L;
+  store.set(
+    REPK,
+    L.map(x => {
+      if (!x || typeof x !== 'object' || !('rp' in x)) return x;
+      const {rp, ...y} = x;
+      return rp ? {...y, rs: 1} : y;
+    })
+  );
+  drop(repHasCode(store.get(REPK, [])) ? [REPK, ...olds] : olds);
   return store.get(REPK, []);
 }
 // The code a queued report is verified with: the signed-in account's, only for a report it sent signed in (rs), under the
-// same name and not another generation of it (ra). Anyone else's report, or one sent by name alone, has none.
+// same name and the same generation of it (ra, known on both sides: a name now held by another account, or a report
+// whose generation is unknown, is never verified by this one's code). Anyone else's report, or one sent by name alone, has none.
 const repPin = x =>
-  SYNC && SYNC.pin && x && x.rs && repLcn(SYNC.name) === repLcn(x.rn) && !(x.ra && SYNC.acct && x.ra !== SYNC.acct) ? String(SYNC.pin) : '';
+  SYNC && SYNC.pin && SYNC.acct && x && x.rs && x.ra === SYNC.acct && repLcn(SYNC.name) === repLcn(x.rn) ? String(SYNC.pin) : '';
 // A report added to the queue (at most 200), as the dialog sends it: r its fields, typed the name typed when signed out.
 function repQueue(r, typed) {
   const who = SYNC ? {rn: SYNC.name, rs: 1, ...(SYNC.acct ? {ra: SYNC.acct} : {})} : {rn: typed};

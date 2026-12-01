@@ -217,6 +217,55 @@ test('an old queued entry after the upgrade: its code goes at start-up, its sign
   assert.ok(!dump(C).includes(ANA.pin) && !dump(C).includes(BEN.pin));
 });
 
+test('a report whose generation is unknown is never verified by the code of the account that holds the name now', async () => {
+  const {s, acct} = sheet(),
+    // sent signed in as an Ana whose code was 4821; no generation kept; the name now belongs to this Ana (the sheet holds 4821 too:
+    // the test is that the app does not send a code it cannot tie to the sender, whatever the sheet would answer)
+    ls = {'reefid-reports': JSON.stringify([{rn: 'Ana', rp: '9999', ...rep('u1')}])};
+  const A = page(s, {SYNC: signedIn(ANA, acct('Ana')), ls});
+  A.sendReports();
+  await flush();
+  eq(
+    bodies(A).map(r => r.body.rpin),
+    [''],
+    'no code'
+  );
+  eq(logged(s), [['Ana', 0, 'u1']]);
+  // And an account that has no generation known (a session older than the script's generations) sends none either.
+  const B = page(s, {SYNC: signedIn(ANA), ls: {'reefid-reports': JSON.stringify([{rn: 'Ana', rs: 1, ra: acct('Ana'), ...rep('u2')}])}});
+  B.sendReports();
+  await flush();
+  eq(
+    bodies(B).map(r => r.body.rpin),
+    ['']
+  );
+});
+
+test('a queue still under its name before the rename: the copy and its code go, with the new one or without it', () => {
+  const {s} = sheet(),
+    old = JSON.stringify([{rn: 'Ana', rp: ANA.pin, ...rep('m1')}]);
+  // The scrubbed queue is written; the old name's copy goes with it.
+  const A = page(s, {ls: {'imr-reports': old}});
+  eq(
+    queue(A).map(x => [x.id, x.rs, 'rp' in x]),
+    [['m1', 1, false]]
+  );
+  assert.ok(!dump(A).includes(ANA.pin), dump(A));
+  // The device refuses every write: the queue goes under both names.
+  const B = page(s, {});
+  B.ctx.localStorage.setItem('imr-reports', old);
+  const set = B.ctx.localStorage.setItem.bind(B.ctx.localStorage);
+  B.ctx.localStorage.setItem = (k, v) => (/reports$/.test(k) ? undefined : set(k, v));
+  B.repScrub();
+  assert.ok(!dump(B).includes(ANA.pin), dump(B));
+  // A sign-out takes the old name's copy too, a new queue beside it or not.
+  const C = page(s, {SYNC: signedIn(ANA, 'g')});
+  C.ctx.localStorage.setItem('imr-reports', old);
+  C.repQueue(rep('m2'), '');
+  C.signOutClear();
+  assert.ok(!dump(C).includes(ANA.pin), dump(C));
+});
+
 test('sign-out scrubs a queue written by another tab after this one started', () => {
   const {s, acct} = sheet(),
     A = page(s, {SYNC: signedIn(ANA, acct('Ana'))});

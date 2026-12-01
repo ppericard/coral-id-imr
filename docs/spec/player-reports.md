@@ -32,13 +32,15 @@ report. The admin's To do, where reports are listed with the other items, is
   sent signed in (`rs`) and the account generation (`ra`), never the account's 4-digit code: the code with the name is the
   whole login, and the queue is `localStorage`, still there after an ordinary sign-out. The code goes with a report only
   when it is sent, taken from the account signed in then, and only for a report that account sent signed in (`rs`),
-  under the same name and generation (`repPin`). A report whose sender is no longer signed in is delivered by its name
+  under the same name and the same account generation, known on both sides (`repPin`: a report whose generation is
+  unknown, as an old entry may be, is never verified by the code of whoever holds the name now). A report whose sender is no longer signed in is delivered by its name
   alone, unverified (`Verified` 0, as a typed name is; the script's generation check still leaves it without a reporter
   if the name now belongs to another account), so the next player on the device is never credited with it and is
   never asked for anything; a name typed while signed out is never upgraded to a verified report by an account that
   signs in later. A queue written before this change loses its codes when the app starts (`repScrub`; its entries keep
   `rs`), and again at each sign-out, whatever another tab wrote. If the device refuses the rewrite, the queue is dropped
-  rather than keep a code. `tests/reportcreds.test.js`.
+  rather than keep a code, and the queue's copy under its name before the app's rename (a migration that could not write
+  it) goes with it. `tests/reportcreds.test.js`.
 - **A screenshot or photo** (optional, one a report; "Screenshot or photo" under the note): offered only from the
   sheet script version that keeps it (`REPIMG_SHEET`, rule D4). The app reduces it on the phone (about 800 px, JPEG,
   no EXIF or GPS) and sends it with the report to the sheet's `Report images` tab; it is held in memory, never in the
