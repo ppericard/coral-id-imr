@@ -1,96 +1,70 @@
 # Status
 
 Mode: pilote (Pierre, 2026-11-27 09:52 Manila, the pause; named at 11:27; [INTEGRATOR "Work modes"][modes]): launch
-only the tasks he picks, no scheduled tasks.
-
-**Start with Linear [REE-312](https://linear.app/reef-id/issue/REE-312): the handover of 2026-11-26.** It holds the
-state at handover, the decided work to launch, the studies, the questions not yet asked (with the two Drive dossiers),
-Pierre's hands and how to work with him. Read it first, confirm or correct it in a comment, then use this file.
+only the tasks he picks, in his order (2026-11-30 ~11:24: «aller dans l'ordre … pour éviter de tout casser en même
+temps»: 1 working methods, 2 foundations, 3 features). No scheduled tasks but the evening summary.
 
 The next session's summary, rewritten at each stop by the integrator only; subagents report their updates to it.
 Linear holds the truth (work, state, questions, who waits on what): [Project Home][home]. This file only summarises and
 may be incomplete. `python3 tools/brief.py --short` gives live GitHub and sheet version signals; check-ins follow
 [tools/checkin.md](../tools/checkin.md). [ANSWERS.md](ANSWERS.md) holds Pierre's answers; git and PRs hold what shipped.
 
-Last checked: reports and events: 2026-11-27 06:49 Manila (nothing new; integrator via read-only agent). PRs, checks and
-Linear re-read at 2026-11-27 ~09:50 Manila.
+Last checked: reports and events: 2026-11-27 06:49 Manila (nothing new). Due again once the new RA cohort has played
+(2026-12-01 afternoon). PRs, checks and Linear re-read at 2026-12-01 ~13:40 Manila.
 
-Night report: last sent 2026-11-27 (06:21 Manila, in the integrator's first reply)
+Night report: last sent 2026-12-01 (13:10 Manila, the morning summary)
 
 ## Now
 
-Snapshot of 2026-11-27 ~09:50 Manila.
+Snapshot of 2026-12-01 ~13:40 Manila.
 
-- **Integrator:** the Claude Code cloud session of 2026-11-27 (Manila).
-- **Pause on new launches** (Pierre, 2026-11-27 09:52 Manila, REE-312 comment): «arrêtes de lancer de nouvelles
-  tâches et puis qu'on puisse refaire un point à tête reposée»; the order he wants is 1 working mode, 2 foundations,
-  3 features. No new agent or PR; the queue only merges PRs already green, reviewed and with no open question. Held on
-  purpose: #1644 (a data format), #1554 (Q-a/Q-b), #1642 (CodeQL cutover). Frozen until the global point: REE-26 11(a)
-  with REE-338/343, REE-335, REE-337 twice-weekly backup, REE-256, REE-352/REE-284 seams.
-- **Merged today (27 November):** #1622, #1624, #1623, #1625, #1627, #1626, #1629, #1633, #1632, #1634, #1636 (sheet
-  script v237, live and on main), #1638, #1628, #1637 (main 88749ba), #1635 (docs, restore), and any later merge (git
-  holds them).
-- **Open PRs:**
-  - #1644 (REE-311 point 8, REE-26 11b: the Answers tab's Context and Offered columns), green: held, not queued and no
-    version assigned, until Pierre answers point 1.1 of the global question pass (what the pause covers).
-  - #1554 (REE-31, rights step 1), label `needs-pierre`: Q-a and Q-b of 09:43 wait for him; one check was still running
-    on its head and Codex was asked again at 09:42 and 09:44.
-  - #1642 (REE-121 c, CodeQL advanced setup): its three Analyze checks fail until Pierre's cutover from the default
-    setup; it waits for him.
-  - #1631 (REE-346, REE-345, the push guard): green, to train by hand.
-  - Merged by the queue after this snapshot: #1640 (REE-348), #1641 (REE-352), #1630 (REE-342, sheet script v238),
-    #1643 (REE-281); #1639 (REE-339) before it.
-- **The global question pass** (written 10:15 Manila): Linear document "Global question pass · 27 November ·
-  coherence-checked" on REE-312, 19 questions in Pierre's order, his actions, the integrator's calls, what is not due.
-- **P2a trial** running since 2026-11-26 22:19 UTC (window to 2026-12-03 22:19 UTC); the register is on REE-229.
-- **Foundation phase:** new feature dispatch is paused. The arbitration point document "Point d'arbitrage · phase
-  fondations · 27 novembre" (Linear, on REE-312) holds the points; Pierre's answers of about 08:40 to 08:43 are on the
-  tickets they concern.
-- **Written, not to relaunch:** REE-297's studies A, B and review C; REE-310's outside review (Done); the Codex and
-  Astra passes on REE-288 to REE-292 and REE-285's desk study.
-- **Held, do not build from old words:** REE-248 (the reserve): recover his later details through REE-307.
-- **Judging is on hold** (rule P7). REE-309 holds the pre-validated order of the passes; each run waits for his go.
+- **A new RA cohort starts today** (Pierre, 13:21): corals today, fish early next week. A cohort mixes true beginners and
+  players who already know corals or fish well; their play is voluntary, nothing is asked of them (13:25, 13:29).
+  Integrator's rule while they start: no REE-256 step that changes the coral path lands in their first days, nor the
+  fish path when fish start; bug fixes and REE-366 pass.
+- **Merged since 2026-11-30:** the order's tasks 1-5 (#1644, #1554, #1663 Find the X, #1664 the 14-day keep, #1665 the
+  twice-weekly backup) and REE-256 steps 1-5 (#1667-#1672; sheet script v245, live and on main). Players saw nothing of
+  steps 1-5. Pierre also pushed curation and candidate refills himself (main 70195b1).
+- **In flight:**
+  - REE-366 (Pierre, 13:20): colonies judged "form not visible" back in the coral game (`model.js`, `admin.js`
+    `gamePool`, `tools/fetch_local.py`). An agent builds it; it merges first, for the cohort (his «ok», 13:25).
+  - REE-256 step 6a (sea slugs to the new ids, `SHEET_FLOOR` v245): an agent builds it and holds its PR until REE-366
+    merges; then merged today only if ready and quick (Pierre, 13:27), else later.
+- **Open PRs:** #1660 (REE-361 Coverage: Obs. Dauin, Own, Gap), green; one Codex P2 open on the Gap counting a
+  "form not visible" candidate. REE-366 makes it moot: merge #1660 after REE-366.
+- **Decided today:** REE-256 §5 option 1, the app moves its own stored old ids for good (13:15); the push guard stays as
+  it is (13:30, REE-297). REE-297 C1 stays dropped (2026-11-29) and C2, C3, A1 shipped (#1648, #1649, #1654).
+- **Lapse filed:** REE-367 (C1 and C3 re-proposed from a description read without its comments).
+- **The Answers tab:** column A is Name and B is Time (`Code.gs` `LOG`). A read-only agent reads columns C onwards only,
+  never A or B. Earlier briefs said "A and C-L": wrong; no agent read A (their reports).
 
 ## Next
 
-The start order as of 2026-11-27 ~09:50 Manila, from REE-312 and the arbitration point, which keep the longer reasons.
-One line per step: the issues, then the reason after the dash (REE-316; tests/docs.test.js checks the form).
+The start order as of 2026-12-01 ~13:40 Manila. One line per step: the issues, then the reason after the dash.
 
-Since Pierre's pause of 09:52, step 1 comes before every other: nothing launches until the global point.
-
-1. REE-312: the consolidated question dossier and a global question pass with Pierre, in his order 1 working mode, 2
-   foundations, 3 features — he asked for it at 09:52 before any further launch.
-2. REE-311 point 8, REE-26 11(b): #1644 — after the global point (held: a data format); then merge.
-3. REE-26 11(a), REE-338, REE-343: the Find the X fix, in one rules version — after the global point, and after #1644.
-4. REE-335, REE-337: the 14-day keep and the twice-weekly backup — after the global point; contracts the later work
-   relies on.
-5. REE-121 (c) and (e): the CodeQL cutover with Pierre (#1642) and the budget alert in his settings — after the global
-   point; only his hands can do them.
-6. REE-31: step 1 (#1554) — after the global point, and his answers to Q-a and Q-b.
-7. REE-256: the ids — after the global point, and the decisions of step 9.
-8. REE-352, REE-284: the seams, with the test conversion — after the global point; the foundations the next features
-   must fit.
-9. REE-191, REE-26: the Astra reviews, run by Pierre, then the decisions they ask for — after the global point; his
-   hands come first.
-10. REE-312: the proposal to restart product work, REE-260 as the first feature — after the global point; he decides
-    which features resume.
+1. REE-366 — Pierre's decision of 13:20; more colony photos for the cohort; merge as soon as it is green.
+2. REE-361: #1660 — after REE-366, which removes its one Codex finding; admin only.
+3. REE-256: step 6a — after REE-366 (both touch `model.js`, rule W27); merge today only if ready and quick.
+4. REE-256: steps 6b, 6c, 7-12 — in the plan's order, never in a cohort's first days on that subject.
+5. REE-362, REE-67: the compound-format study F (Fable, launched 13:36; Astra's prompt for Pierre to launch) and the
+   Matrix "answer after the four clicks" in the Lab (launched 13:36) — Pierre's «ok», 13:36; neither touches the quiz.
+6. REE-365 — the queue cannot pass a PR that adds a core part; the integrator's call (a rule or a parts file).
 
 ## Questions for Pierre
 
 Linear's [Decisions for Pierre](https://linear.app/reef-id/view/cc08634e-681a-4f23-bad9-44505f52118d) view holds them,
-not this file. Open as of 09:50: point 6 of the arbitration point (REE-345, the deny rules), point 7 (the disposable
-Apps Script drill, REE-100 B), REE-31 Q-a and Q-b, the release ruleset (REE-72) and the budget alert (his settings).
-REE-312 section 4 names what is not yet asked: dossier A's remainder and dossier B (71 issues, one batch, an ok or no
-per line), and REE-297's A1, A2 and C1-C4. His standing remark: no engine change on statistical adjustments alone,
-only bugs or fundamental logic.
+not this file. Audited 2026-12-01 13:35 (every comment read): 4 settled issues left the view (REE-347, REE-101, REE-229,
+REE-265); 22 remain, 13 waiting for him and 9 unclear. To word as questions or drop: REE-28 step 7 (the feats
+migration), REE-61's line slot. The integrator owes him its REE-26 recommendation (Astra's view arrived 11-27). REE-309
+(the P7 judging go) carries "Pierre (action)" and sits outside the view.
 
 Last question number: Q458
 
 ## Pierre's hands
 
-The two Astra prompts (REE-191, REE-26), the CodeQL cutover (#1642), the release ruleset (REE-72), the budget alert
-(his settings), and ANON_SALT in his password manager. Also in REE-312 section 5: send the IMR feedback document to the
-trainers (REE-310), REE-74's curation, REE-61 (2) for an IMR expert, and REE-8 (gold set).
+From the view: REE-275 (review "What makes a 5" in the admin), REE-282 (the gold set 2 key, his other account), REE-72
+(delete the 13 branches he OK'd), REE-74 (his curation in the admin). Also the CodeQL cutover (#1642, if still open),
+the budget alert (his settings) and the Astra prompts he chooses to launch.
 
 ## Parked after hours
 
@@ -98,8 +72,8 @@ The questions above, in Linear.
 
 ## Last stop
 
-2026-11-27 ~09:50 Manila, mid-session refresh by the integrator of 2026-11-27 (foundation phase); the next integrator
-starts with REE-312 and the arbitration point.
+2026-12-01 ~13:40 Manila, mid-session refresh by the integrator before Pierre's return to mode auto (his question,
+13:28). Before auto: this file, the Decisions view (done), and the cohort rule above.
 
 [home]: https://linear.app/reef-id/document/project-home-reef-id-d5a0fef1ecbc
 [modes]: INTEGRATOR.md#work-modes-auto-and-pilote
