@@ -140,11 +140,21 @@ and fish's easy choices and seed look-alikes, 2026-11-06 (Q170).
 
 ### L8
 
-**Achievements reward learning, never time**: unlocked by learning milestones (quarters of the way to learned, units
-learned, progress, runs of right answers, duels, corallites for corals, hard photos, Elo), never by time spent or days played;
-spread out so the first come within a few dozen questions (`core.js` `ACH`; check a new one's timing with the real game
-before adding it).
-*Source:* Pierre, 2026-11-01; subject-neutral wording, 2026-11-06.
+**Achievements reward learning, never time spent or days played**: unlocked by learning milestones (quarters of the way
+to learned, units learned, progress, runs of right answers, duels, corallites for corals, hard photos, Elo), never by
+time spent or days played; spread out so the first come within a few dozen questions (`core.js` `ACH`; check a new one's
+timing with the real game before adding it).
+- **Answer speed is not "time spent."** A speed challenge or a speed game mode is allowed. A speed format is treated
+  apart: in the difficulty computation, and in what is concluded from its answers (kept apart from the response-time
+  signal of rule L1, REE-16).
+*Why:* the rule is there to avoid a Duolingo-style game that rewards people for coming back, not to forbid asking
+for quick answers.
+*Source:* Pierre, 2026-11-01; subject-neutral wording, 2026-11-06; answer speed, 2026-12-01 19:58 (REE-147): «Cette
+règle, elle était là pour éviter […] une situation à la Duolingo où on cherche à faire à valoriser le fait que les gens
+reviennent. […] pour l'instant, il faut qu'effectivement, on puisse reformuler la question, la règle, et permettre ce
+genre de défi basé sur la vitesse. En sachant que, comme ce sont des défis basés sur la vitesse, et des modes de jeu
+basés sur la vitesse, ils doivent forcément être traités de manière un petit peu différente, notamment sur les calculs,
+la calcul difficulté, et puis surtout sur ce qu'on en tire comme conclusion derrière.»
 
 ### L9
 

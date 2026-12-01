@@ -2711,6 +2711,25 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   unknown address lands, the section's own page, with no error; built now. Amends the "Addresses stay as they are" of
   the one-id-scheme plan (§2.1, 2026-11-23). Applied: REE-256's PR (core `SUBJECTS` `hash`, `routeIn`, the admin's
   address prefix, docs/spec/front-end.md "Addresses and routing", docs/reviews/2026-11-23-one-id-scheme.md §2.1).
+- **19:58, rule L8 and answer speed (REE-147).** On why L8 forbids time: «Cette règle, elle était là pour éviter […]
+  une situation à la Duolingo où on cherche à faire à valoriser le fait que les gens reviennent. […] pour l'instant, il
+  faut qu'effectivement, on puisse reformuler la question, la règle, et permettre ce genre de défi basé sur la vitesse.
+  En sachant que, comme ce sont des défis basés sur la vitesse, et des modes de jeu basés sur la vitesse, ils doivent
+  forcément être traités de manière un petit peu différente, notamment sur les calculs, la calcul difficulté, et puis
+  surtout sur ce qu'on en tire comme conclusion derrière.» Decided: L8 forbids rewarding time spent or days played;
+  answer speed is not "time spent", so a speed challenge or speed game mode is allowed, treated apart in the difficulty
+  computation and in what is concluded from its answers (kept apart from the response-time signal, REE-16). L1 is
+  unchanged. Applied: rules/learning.md L8, REE-147, #1682.
+- **19:58, typed answers keyed on each unit's ability (REE-191).** On the studies' first trial: «je suis d'accord avec
+  un essai automatique réversible. C'est une bonne idée.» Decided: the typed-answers trial keyed on each unit's ability
+  runs automatically and is reversible (option 1a of study B, a2 of study A; not the opt-in first of the outside
+  review). Applied: REE-191.
+- **19:58, the placement test is built now (REE-112).** On why it waits for 50 calibration photos: «Pourquoi on attend?
+  [...] il y a de quoi déjà fabriquer un premier test, même s'il est imparfait, mais il y a de quoi fabriquer un
+  premier test, qu'il soit explicite ou caché de toute façon. Donc si tu attends une réponse de ma part, oui, on peut
+  abaisser l'objectif à 10 réponses par photo.» Decided: a first, imperfect placement test is built now from the
+  difficulty already estimated; the calibration target drops to 10 answers a photo if anything still waits on it.
+  Replaces the data gate of 2026-11-18. Applied: REE-112.
 Words recovered through REE-307. The archived integrator sessions quoted them from their own transcripts, with the
 transcripts' Manila times, in their reports on Linear REE-307 of 2026-11-26. They add his words to earlier entries and
 correct those entries' times; they decide nothing new, and the earlier entries stay as written. A player's pseudonym and
