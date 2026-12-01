@@ -255,7 +255,12 @@ subject is a test case, not the definition of the target.
   save and its reply) are each counted in a window of their own with the fill they leave (asked as the next plan asks
   it), the row's `syncs`: whether the data version moved, the units filled again, `drawPhotosCalc`, whether the state
   version moved and the state views computed (`STATE_CALCS`, REE-300), the named calls,
-  the requests the sheet answered, the views computed (`calcs`), a table of its own. The history is the one the sheet
+  the requests the sheet answered, the views computed (`calcs`), a table of its own. The tool also waits, after the
+  syncs, for the tip outside the games (`quiz.js` `tipOut`, `TIP.OUT` ms on the machine's clock, started over by every
+  page drawn, a sync's merge redraws included) to have fired: its card logs an event whose id takes a number from
+  `Math.random`, the draw's seeded stream, so a card landing in the first answer's window (before or after that
+  answer's planning, with the machine's speed) moved the numbers by one and the questions asked with them (REE-265:
+  `seaslug:3000` seed 3 asked `g:Melibe` or `g:Dendrodoris` first). The history is the one the sheet
   replays from the device's log, which keeps the last 2,000 answers, so the history check is off; no budget. To check a change to the tool or to how the page is started: `--repeat 5`
   on the eighteen states and seeds 1 to 3, unloaded and with `--throttle 4` or a few CPU-bound processes beside it.
   A state is made once by `learnsim.js --dump` (profile `lectureRA`, seed 1; the fish and the sea slugs answer yes to the
@@ -277,7 +282,9 @@ subject is a test case, not the definition of the target.
   `treeScore`, `achSnap`, `sheetV`; `bonusCalc` is the units in play computed and `lvStepCalc` a unit's level computed,
   once per version of the state: `app.js` `bonusList` and `model.js` `lvTable` are views whose readers V8 cannot name,
   their reads counted as `stateNow`). Each is the largest count over three seeds (1 to 3) of the state, times a stated
-  margin (`margin`), rounded up to two significant digits. A step that lowers a count rewrites its ceilings with
+  margin (`margin`), rounded up to two significant digits; CI's job counts seed 1 only (the default), so a ceiling is
+  written from three seeds and held at the first (the file's `about` says why: fish:50:back at seeds 2 and 3 is above its
+  ceiling). A step that lowers a count rewrites its ceilings with
   `--write-budget` in the same PR, for the states it measured.
 - **Where it runs.** Not in the agents' local checks: `tests/answercost.test.js` holds the pure parts only (the states,
   the ceilings, the verdict, the budget file's coverage, the shape of the CI job), and `node tests/run.js` never starts a

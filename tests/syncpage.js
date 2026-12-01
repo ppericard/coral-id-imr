@@ -120,13 +120,13 @@ function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, l
   };
   vm.createContext(ctx);
   vm.runInContext(
-    `const store = {get(k, d) { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};
+    `const store = {get(k, d) { const v = keyGet(localStorage, k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};
      const save = () => store.set('reefid-sync-coral-progress', P);\n` +
       /const loadData = [\s\S]*?;\n/.exec(prog)[0] +
       /const progData = [\s\S]*?\n};\n/.exec(prog)[0] +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend};',
+      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend, sendReports, signOutClear, repQueue, repScrub, repImgPend};',
     ctx
   );
   const A = ctx.A;

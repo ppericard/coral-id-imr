@@ -2399,7 +2399,7 @@ entry is a paraphrase and says so. A few early answers were given only in the ch
   REE-147: «Ok pour y réfléchir, mais pour moi c'était plus un mode spécifique "Time attack" qui peut être inclu dans
   le quiz général, et apparaitre de temps en temps comme les autres + Un jeu à part qui ne fait que du time attack»
   (17:46). REE-70: «ok» to (4) and (5), and «T'as vérifié que c'était toujours valable encore maintenant?» (the build
-  starts from screenshots of today's app). Applied: Linear REE-229, REE-32, REE-56, REE-228, REE-147, REE-70.
+  starts from screenshots of today's app). Applied: Linear REE-229, REE-32, REE-56, REE-228, REE-147, REE-70 (#1688).
 - **17:51, the studies of the architecture and the market (REE-287, REE-284, REE-283, REE-285, REE-286).** REE-287:
   «Option A», two full blind passes on the five missions. REE-284: «ok», a first Claude pass at the next session.
   REE-283: «ok», after the Red Team reports of REE-290 and REE-292. REE-285: «ok», an Astra desk-research pass.
@@ -2861,3 +2861,12 @@ his remarks that answer no question are left out (the report keeps them).
   graduates into the quiz, with Astra's levels (depth and name form chosen by the engine, each step weighing at most
   1/depth), one Answers row per step, through the observe-only week like the others. Applied: REE-362,
   docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+
+## 2026-12-02
+
+- **05:35, the gate floor's three days (REE-256).** «il faut changer cette règle sur la vérification de la version du
+  script. Ça n'a aucun sens d'attendre 3 jours. Donc oui, tu vas faire ta recommandation.» Decided (the recommendation he
+  followed): the floor `SHEET_FLOOR` is a script version confirmed live, meaning the sheet's Deploy log shows its deploy
+  and a serving check OK (#1630's check), not one merged three days before; the three days came from an agent (#1076,
+  architecture review 2026-11-18 R3), never from Pierre. No test or tool checked the three days. Applied: REE-256,
+  `core/rules.js` (the floor's comment), `docs/spec/sync.md`, #1686.

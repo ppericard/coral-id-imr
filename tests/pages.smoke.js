@@ -5949,6 +5949,51 @@ async function newPlayer(b, base) {
       fails.push(`new player: no question to answer at ${i} ${JSON.stringify(await over())}`);
       break;
     }
+    // REE-70, finding 5: a question with two views (a coral's colony and close-up) has the visible switch under the strip on a
+    // phone; a tap on the second brings its photo to the middle and presses it.
+    if (!seen.views && (await p.evaluate(() => document.querySelectorAll('#view .q:not(.done) .qstage > .qph').length)) > 1) {
+      seen.views = 1;
+      const sw = await p.evaluate(() => {
+        const s = document.querySelector('#view .q .qviews'),
+          b = s && [...s.querySelectorAll('button')];
+        return s && getComputedStyle(s).display !== 'none'
+          ? {
+              n: b.length,
+              names: b.map(x => x.textContent),
+              on: b.map(x => x.getAttribute('aria-pressed')),
+              h: Math.round(s.getBoundingClientRect().height)
+            }
+          : null;
+      });
+      if (!sw) fails.push(`new player: question ${i} shows two photos on a phone and no view switch`);
+      else {
+        if (sw.names[0] !== 'Colony' || sw.names[1] !== 'Close-up') fails.push(`new player: view switch names ${JSON.stringify(sw.names)}`);
+        if (sw.on[0] !== 'true' || sw.on[1] !== 'false') fails.push(`new player: view switch starts on ${JSON.stringify(sw.on)}`);
+        if (sw.h < 44) fails.push(`new player: view switch ${sw.h}px tall, under 44 px`);
+        await p.click('#view .qviews [data-qv="1"]');
+        const moved = await p
+          .waitForFunction(
+            () => {
+              const s = document.querySelector('#view .q .qstage'),
+                b = [...document.querySelectorAll('#view .qviews button')];
+              return s.scrollLeft > 20 && b[1].getAttribute('aria-pressed') === 'true' && b[0].getAttribute('aria-pressed') === 'false';
+            },
+            null,
+            {timeout: 5000}
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        if (!moved) fails.push('new player: a tap on Close-up did not bring the close-up photo in and press it');
+        await p.click('#view .qviews [data-qv="0"]');
+        await p
+          .waitForFunction(() => document.querySelector('#view .qviews [data-qv="0"]').getAttribute('aria-pressed') === 'true', null, {
+            timeout: 5000
+          })
+          .catch(() => fails.push('new player: a tap on Colony did not press it'));
+      }
+    }
     // Clicked in the page: an achievement toast may lie over a button for a few seconds (a player taps through it).
     await p.evaluate(i => smokeAnswer(i % 4 !== 0), i); // mostly right, as a new player
     const nx = await p
@@ -5967,6 +6012,31 @@ async function newPlayer(b, base) {
     await p.evaluate(h => (location.hash = h), addr(h));
     await p.waitForSelector('#view > *', {timeout: 10000}).catch(() => {});
     await close(`#${h}`);
+    // REE-70, finding 4: My progress opens with one "Next step" line (Review first, else Practice), a link of 44 px at least,
+    // above the board on a phone.
+    if (h === 'progress') {
+      const ns = await p.evaluate(() => {
+        const a = document.querySelector('#view .pnext'),
+          r = a && a.getBoundingClientRect(),
+          board = document.querySelector('#view .pgwrap');
+        return a
+          ? {
+              href: a.getAttribute('href'),
+              text: a.textContent,
+              h: Math.round(r.height),
+              above: r.bottom <= board.getBoundingClientRect().top + 1
+            }
+          : null;
+      });
+      if (!ns) fails.push('new player: My progress has no "Next step" line');
+      else {
+        if (!/Next step/.test(ns.text) || !/(Review|Practice)/.test(ns.text))
+          fails.push(`new player: next step line reads ${JSON.stringify(ns.text)}`);
+        if (!ns.href || ns.href === '#') fails.push(`new player: next step line has no link ${JSON.stringify(ns)}`);
+        if (ns.h < 44) fails.push(`new player: next step line ${ns.h}px tall, under 44 px`);
+        if (!ns.above) fails.push('new player: next step line is not above the board');
+      }
+    }
   }
   if (!seen.tour || !seen.genus) fails.push(`new player: the tour and the first genus cards should both have come ${JSON.stringify(seen)}`);
   const n = await p.evaluate(() => answersSoFar());

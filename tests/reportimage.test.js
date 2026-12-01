@@ -343,7 +343,7 @@ test('sync.js: the reduction targets about 800 px on the long side, never enlarg
 
 test('sync.js: a report with a picture goes alone in its request, the others as before; the queue holds no picture', () => {
   const {repBatch} = app()(() => 0);
-  const q = (id, who = 'Ana') => ({id, rn: who, rp: '1234', ra: 'g1', why: 'photo'});
+  const q = (id, who = 'Ana') => ({id, rn: who, rs: 1, ra: 'g1', why: 'photo'});
   const pend = {r3: {t: 'image/jpeg', d: 'QUJD'}};
   const L = [q('r1'), q('r2'), q('r3'), q('r4')];
   let b = repBatch(L, pend);
@@ -352,7 +352,7 @@ test('sync.js: a report with a picture goes alone in its request, the others as 
     ['r1', 'r2'],
     'the batch stops before the picture'
   );
-  assert.ok(b.reports.every(x => !('img' in x) && !('rn' in x) && !('rp' in x) && !('ra' in x)));
+  assert.ok(b.reports.every(x => !('img' in x) && !('rn' in x) && !('rs' in x) && !('rp' in x) && !('ra' in x)));
   b = repBatch(L.slice(2), pend);
   assert.deepStrictEqual(
     b.batch.map(x => x.id),
@@ -364,9 +364,7 @@ test('sync.js: a report with a picture goes alone in its request, the others as 
   assert.strictEqual(b.batch.length, 50);
   assert.ok(b.batch.every(x => x.rn === 'Ana'));
   // the queue itself never stores the picture: the dialog writes the report without it and the picture goes to repImgPend
-  const sub = block(syncSrc, "store.set('reefid-reports', [...store.get('reefid-reports', []), {...who, ...r}]", '// Offline, the report', {
-    file: 'sync.js'
-  });
+  const sub = block(syncSrc, 'function repQueue(', '\n}\n', {file: 'sync.js'});
   assert.ok(!/img|pic/.test(sub), 'the queued report is the text alone');
   assert.ok(/repImgPend\[r\.id\] = /.test(syncSrc));
   assert.ok(/navigator\.onLine === false \|\| !SYNC_URL/.test(syncSrc), 'offline: no picture kept for later');

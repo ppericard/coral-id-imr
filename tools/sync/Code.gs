@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 246 (2026-12-01). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 247 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 246;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 247;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -4427,11 +4427,27 @@ function replayedAll_(users, dcol){
 // green train tested, never a commit that reached main without the train
 // (the admin's Publish, the Candidate photos workflow). While the branch does not exist (GitHub answers 404 for it, and
 // only for that) the script reads main, so the first update that reads release cannot lose its way; any other answer
-// (a 5xx, a rate limit, no network) is a failed read, never a reason to take main's code. One branch per run: the
-// manifest comes from the branch that answered for Code.gs. The data files the script reads (data.json, curation.json,
-// the fish files) stay on main: they are data, and the admin's Publish and the photo workflow are how they change.
+// (a 5xx, a rate limit, no network) is a failed read, never a reason to take main's code. One branch per run, and the
+// manifest must be the one this code was released with (REE-349): Code.gs names the SHA-256 of its commit's
+// tools/sync/appsscript.json (MANIFEST_SHA256, below; tools/check_versions.py fails a commit where they differ), and a
+// run that installs reads both files from the branch and installs only when the manifest it read has that digest. A train
+// that moves the branch between the two reads makes them differ: nothing is installed, one Deploy log line says so, and
+// the next run reads both again. No API is asked, and the up-to-date runs read Code.gs alone. The data files the script
+// reads (data.json, curation.json, the fish files) stay on main: they are data, and the admin's Publish and the photo
+// workflow are how they change.
+// An install saves at most one Apps Script version (REE-349, REE-234): the number is kept in AUTO_SAVED once saved, and
+// the runs that finish an interrupted deployment reuse it instead of saving another, so a deployment call that keeps
+// failing cannot use up the 200 versions Google keeps (about 96 runs a day).
 const SELF_BRANCH = 'release', SELF_FALLBACK = 'main';
+const MANIFEST_SHA256 = 'c64a6ab200671b2e20e8da042237b373b288a5fd7e09b08420db591f32f7cd9d';  // tools/sync/appsscript.json: python3 tools/sheet_version.py --digest
 const selfRaw_ = branch => 'https://raw.githubusercontent.com/' + REPO + '/' + branch + '/tools/sync/';
+// The SHA-256 of a text, as 64 lower-case hex digits (of its UTF-8 bytes).
+const selfDigest_ = text => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+// The version saved for the update in progress, from AUTO_SAVED {v, ver}: the version deployed and the Apps Script version
+// number saved for it; null when none.
+function selfSavedGet_(){
+  try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty('AUTO_SAVED') || 'null'); return s && typeof s.v === 'number' && typeof s.ver === 'number' ? s : null; } catch (e) { return null; }
+}
 // Run once by hand: makes the trigger, then checks right away that the Apps Script API answers this script (a project
 // whose hidden Cloud project can't use the API fails here, with what to do, instead of at the first real update).
 function installAutoUpdate(){
@@ -4459,25 +4475,54 @@ function autoUpdate_(){
     if (src.getResponseCode() === 404) { branch = SELF_FALLBACK; src = get('Code.gs'); }
     if (src.getResponseCode() !== 200) return 'github ' + src.getResponseCode();
     const code = src.getContentText(), m = /const VERSION = (\d+);/.exec(code), v = m ? Number(m[1]) : 0;
+    let man = null;
     // AUTO_PENDING: a version whose code is already in place but whose deployment did not finish (a failed /versions or
     // /deployments call). The code running now is then that version, so it must finish the deployment, not skip it.
     const props = PropertiesService.getScriptProperties(), pending = Number(props.getProperty('AUTO_PENDING') || 0);
     if (v <= VERSION && !pending) { try { once_(log); } finally { boardWarmRun_(log); statsFoldRun_(log); selfVersionsRun_(log); selfServeRun_(log); } return 'up to date (v' + VERSION + ')'; }
     if (v > VERSION && code.indexOf('function autoUpdate(') < 0) { log('v' + v + ' not installed: it has no autoUpdate'); return 'skipped'; }
-    const man = get('appsscript.json'), api = selfApi_;
+    if (v > VERSION) {
+      // The manifest this code was released with (REE-349): install only when the manifest read has the digest the code
+      // names; a branch that moved between the two reads fails that, and the next run reads both again.
+      const want = /^const MANIFEST_SHA256 = '([0-9a-f]{64})';/m.exec(code);
+      if (!want) { log('v' + v + ' not installed: it names no manifest digest (MANIFEST_SHA256)'); return 'skipped'; }
+      man = get('appsscript.json');
+      const mc = man.getResponseCode();
+      if (mc !== 200) { log('v' + v + ' not installed: GitHub answered ' + mc + ' for appsscript.json; the next run asks again'); return 'github ' + mc; }
+      const got = selfDigest_(man.getContentText());
+      if (got !== want[1]) {
+        log('v' + v + ' not installed: the manifest read (' + got.slice(0, 7) + ') is not the one this code names (' + want[1].slice(0, 7) + '), the branch moved between the two reads; the next run reads both again');
+        return 'not installed (manifest does not match)';
+      }
+    }
+    const api = selfApi_;
+    let saved = selfSavedGet_(), ver = null, reused = false;
     if (v > VERSION) {
       const files = api('get', '/content').files || [], js = files.filter(f => f.type === 'SERVER_JS');
       if (js.length !== 1) { log('v' + v + ' not installed: expected one script file, found ' + js.length); return 'skipped'; }
       props.setProperty('AUTO_PENDING', String(v));
+      props.deleteProperty('AUTO_SAVED');  // a version saved for earlier code is not this code's
+      saved = null;
       api('put', '/content', {files: files.map(f => ({name: f.name, type: f.type,
-        source: f.type === 'SERVER_JS' ? code : f.name === 'appsscript' && man.getResponseCode() === 200 ? man.getContentText() : f.source}))});
+        source: f.type === 'SERVER_JS' ? code : f.name === 'appsscript' ? man.getContentText() : f.source}))});
     }
-    const dv = Math.max(v, pending), ver = api('post', '/versions', {description: 'v' + dv + ' from GitHub ' + branch});
+    const dv = Math.max(v, pending);
+    // An update already saved as an Apps Script version (the deployment failed after it) is deployed again from that
+    // version, never saved again: a failing deployment would otherwise save one version every run. A version a person
+    // deleted since (404) is saved again.
+    if (saved && saved.v === dv && VERSION === dv) {
+      try { api('get', '/versions/' + saved.ver); ver = {versionNumber: saved.ver}; reused = true; }
+      catch (e) { if (e.status !== 404) throw e; props.deleteProperty('AUTO_SAVED'); }
+    }
+    if (!ver) {
+      ver = api('post', '/versions', {description: 'v' + dv + ' from GitHub ' + branch});
+      props.setProperty('AUTO_SAVED', JSON.stringify({v: dv, ver: ver.versionNumber}));
+    }
     const deps = (api('get', '/deployments').deployments || []).filter(d => d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
     const before = deps.map(d => d.deploymentConfig.versionNumber);  // what they served until now (selfServeStart_)
     deps.forEach(d => api('put', '/deployments/' + d.deploymentId, {deploymentConfig: {versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'v' + dv + ' (auto)'}}));
-    props.deleteProperty('AUTO_PENDING');
-    log('deployed v' + dv + ' as version ' + ver.versionNumber + ' (' + deps.length + ' web app deployment' + (deps.length === 1 ? '' : 's') + ')' + (v > VERSION ? '' : ', finishing an interrupted update') + ', from ' + branch);
+    props.deleteProperty('AUTO_PENDING'); props.deleteProperty('AUTO_SAVED');
+    log('deployed v' + dv + ' as version ' + ver.versionNumber + ' (' + deps.length + ' web app deployment' + (deps.length === 1 ? '' : 's') + ')' + (v > VERSION ? '' : ', finishing an interrupted update' + (reused ? ' (version already saved)' : '')) + ', from ' + branch);
     try { selfVersionsSave_(selfVersionsCount_(), log); } catch (e) { log('version count: ' + e.message); selfVersionsFailed_(); }  // the deploy itself is done; the up-to-date runs try again
     let served = false;
     try { served = selfServeStart_(dv, ver.versionNumber, deps, before, log); } catch (e) { log('serving check: ' + e.message); }
@@ -12030,13 +12075,13 @@ const CORE_ = (function () { const module = {exports: {}};
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
-  // The gate floor (rule D4): a sheet script version already confirmed live, at least three days before it was set
-  // here, never the version the app is built against (Pages deploys on a push to main, the script only at its next
-  // self-update, so the build's VERSION can run ahead of the live script). The app reads the script version as at least
-  // this (sync.js sheetV), also before any reply (a new device, an offline first launch), and no gate is left at or
-  // below it (tests/gates.test.js lists those removed). Raised by hand in a PR, to a version merged at least three days
-  // before (tools/sync/Code.gs VERSION's git log); never above main's VERSION (the ratchet in tests/gates.test.js). Not a
-  // gate: tools/sheet_version.py leaves it alone.
+  // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
+  // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
+  // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
+  // 2026-12-02). The app reads the script version as at least this (sync.js sheetV), also before any reply (a new device,
+  // an offline first launch), and no gate is left at or below it (tests/gates.test.js lists those removed). Raised by
+  // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
+  // leaves it alone.
   const SHEET_FLOOR = 245;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added

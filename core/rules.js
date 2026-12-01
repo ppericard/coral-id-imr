@@ -265,13 +265,13 @@
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
-  // The gate floor (rule D4): a sheet script version already confirmed live, at least three days before it was set
-  // here, never the version the app is built against (Pages deploys on a push to main, the script only at its next
-  // self-update, so the build's VERSION can run ahead of the live script). The app reads the script version as at least
-  // this (sync.js sheetV), also before any reply (a new device, an offline first launch), and no gate is left at or
-  // below it (tests/gates.test.js lists those removed). Raised by hand in a PR, to a version merged at least three days
-  // before (tools/sync/Code.gs VERSION's git log); never above main's VERSION (the ratchet in tests/gates.test.js). Not a
-  // gate: tools/sheet_version.py leaves it alone.
+  // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
+  // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
+  // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
+  // 2026-12-02). The app reads the script version as at least this (sync.js sheetV), also before any reply (a new device,
+  // an offline first launch), and no gate is left at or below it (tests/gates.test.js lists those removed). Raised by
+  // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
+  // leaves it alone.
   const SHEET_FLOOR = 245;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added

@@ -27,8 +27,8 @@ prompts the app shows around a game, some of them kept with the progress, are in
 
 A feature that needs sheet script version N turns on only when the script's replies say `v` ≥ N (rule D4): a gate is a
 `const X_SHEET = N` in the app's code. Gates stop at `core.js` `SHEET_FLOOR`, a script version already confirmed live:
-it is set only to a version merged at least three days before, never to the build's `VERSION`, because Pages deploys
-before the script updates itself. `sync.js` `sheetV` reads the script's version as at least the floor, also before any
+it is set only to a version confirmed live (the sheet's Deploy log shows its deploy and a serving check OK; Pierre,
+2026-12-02), never to the build's `VERSION`, because Pages deploys before the script updates itself. `sync.js` `sheetV` reads the script's version as at least the floor, also before any
 reply, so a new device or an offline first launch plays today's rules. Answers are never sent trimmed for want of a
 version ([answer.md](answer.md)). Every gate at or below the floor is deleted with
 its old branch: `tests/gates.test.js` lists the gates and fails on one at or below the floor, or on a floor above
@@ -246,7 +246,9 @@ released.
   public `?stats=1` keeps only the pooled numbers, so a leaderboard name cannot be matched to an answer history.
 - `POST {reports, rname, rpin}` the players' reports, logged once per id. The reporter goes in `rname` / `rpin`, never
   `name` / `pin`, so a script that does not know reports refuses it (`input`) instead of taking it for an empty progress
-  write; `Verified` = 1 when the code matches the sync account. A report may carry `img` (`{t: 'image/jpeg', d: base64}`),
+  write; `Verified` = 1 when the code matches the sync account. The app sends `rpin` only for the account signed in
+  when the batch goes, and sends it empty for a report whose sender is gone (the queue never holds a code:
+  [player-reports.md](player-reports.md), REE-336). A report may carry `img` (`{t: 'image/jpeg', d: base64}`),
   kept in the `Report images` tab (below); the reply then holds `img: {id: 1 | 0}` (kept or refused), the report logged
   either way.
 - `POST {readReports: 1, token}` the reports with names, newest first, admins only. The script checks the admin page's
@@ -1230,9 +1232,23 @@ are lost. Recovery time: not measurable here
   higher `VERSION` and still contains `autoUpdate`, it replaces its own code and manifest
   (`tools/sync/appsscript.json`) through the Apps Script API with its own OAuth token, saves a version and points the
   web app deployment at it (the same `/exec` URL); the `Deploy log` tab records each install or error.
+  **A manifest of the code's own commit** (REE-349): `Code.gs` holds `const MANIFEST_SHA256`, the SHA-256 of the
+  `tools/sync/appsscript.json` of the same commit (`python3 tools/sheet_version.py --digest` writes it; `--check`, so
+  `tools/check_versions.py` and CI, fail a commit where the two differ). A run that finds a higher `VERSION` reads
+  `appsscript.json` from the branch after `Code.gs` and installs only when the manifest it read has the digest that
+  `Code.gs` names: a train that moves the branch between the two reads (or a cache that serves each file from another
+  commit) makes them differ, so nothing is installed, one Deploy log line says so, and the next run reads both again.
+  A manifest that cannot be read (any answer but 200, a 404 included) or a `Code.gs` with no digest line installs
+  nothing either (the latter as one with no `autoUpdate`), so a manifest change always travels with a `Code.gs`
+  change. No API is asked (GitHub's API allows few unauthenticated requests from Google's shared addresses), and the
+  up-to-date runs read `Code.gs` alone.
   `installAutoUpdate` checks the API at once (a standard Cloud project with the Apps Script API may be needed:
   HANDOVER.md). If the code was replaced but the deployment failed, the Script Property `AUTO_PENDING` makes the next run
-  finish it (saving one more version each time). After repointing, the **serving check** (REE-342, `selfServeCheck_`)
+  finish it. **One saved version an update** (REE-349): once the update's Apps Script version is saved its number is
+  kept in the Script Property `AUTO_SAVED` `{v, ver}`, and every run that finishes the deployment deploys that version
+  (after a `GET /versions/<ver>`; a 404, a version a person deleted, saves a new one) instead of saving another, so a
+  deployment call that keeps failing saves no version after the first; a newer release replaces the code and the kept
+  number. `tests/selfupdate.test.js` counts the versions each run saves (`minted`). After repointing, the **serving check** (REE-342, `selfServeCheck_`)
   asks each web app deployment for a reply (a GET with no parameter) and compares its `v` with the version deployed;
   the Script Property `AUTO_SERVE` keeps the result and the last version seen serving. Until it answers everywhere the
   deploy reads "NOT verified" in the Deploy log and each up-to-date run asks again (no new version, no deployment

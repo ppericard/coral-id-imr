@@ -428,6 +428,7 @@ function question(cur, target, choices, prompt, set, kq) {
   QOPEN = true; // a question waits for its answer: no reload for a new version until Next (app.js UPDATED)
   const qrep = (QREP = {g: target, ph: (fx ? fx.map(x => x.p) : ph).map(p => p.f).filter(Boolean), el: $v.querySelector('.q')});
   bindQuizNav(cur);
+  viewSwitch();
   fitStage();
   qclockArm(true);
   // Answered only once what it shows is in (qGate, REE-338), its clock starting then: a photo still loading is a
@@ -445,6 +446,7 @@ function question(cur, target, choices, prompt, set, kq) {
     if (him) imWatch(him);
     qrep.ph = [...qrep.ph, set.hint.f].filter(Boolean); // its photos as shown
     if (hb) hb.remove();
+    viewSwitch();
     fitStage();
     // Phones show the photos as a swipe strip: bring the corallites in (else only a sliver shows at the edge). Only the
     // strip scrolls, never the page.
@@ -503,6 +505,7 @@ function question(cur, target, choices, prompt, set, kq) {
     if (!R.length || !st) return;
     st.insertAdjacentHTML('beforeend', R.map((p, k) => fig(p, ph.length + k, ph.length + R.length)).join(''));
     qrep.ph = [...qrep.ph, ...R.map(p => p.f)].filter(Boolean);
+    viewSwitch(); // the views just added get their buttons
     fitStage();
   };
   let tm0 = null; // the clock read when a typed answer's retype was asked (typeBind o.close): the seconds of the recognition
@@ -576,6 +579,62 @@ function question(cur, target, choices, prompt, set, kq) {
 }
 // The quiz stage fills the window below the header, so photos, choices and feedback fit without scrolling.
 // The photos then take the grid (columns x rows) that shows them largest at 4:3.
+// The views of a question's photos as a visible switch under the phone's photo strip (REE-70, finding 5; Pierre,
+// 2026-11-26: «ok» to a "Colony / Close-up" switch): the next photo only peeked in as a strip at the edge until swiped (wanted,
+// rule U6), and a new RA did not see it was there. One button per photo, named by the photo's own caption (VIEW_LABEL, so
+// whatever views a subject declares: a one-view subject has no caption and no switch); a tap brings that photo to the
+// middle of the strip, a swipe moves the pressed one. Phones only (app.css .qviews: tablets and desktop show the views side
+// by side).
+const viewSwitchHtml = (names, at = 0) =>
+  names.length < 2 || names.some(n => !n)
+    ? ''
+    : names.map((n, i) => `<button type="button" data-qv="${i}" aria-pressed="${i === at}">${esc(n)}</button>`).join('');
+// The photo whose centre is nearest the middle of the strip.
+const viewAt = (centres, mid) => centres.reduce((b, c, i) => (Math.abs(c - mid) < Math.abs(centres[b] - mid) ? i : b), 0);
+function viewSwitch() {
+  const q = $v.querySelector('.q'),
+    st = q && q.querySelector('.qstage');
+  if (!st || st.classList.contains('qvs') || st.classList.contains('qfx')) return;
+  const figs = [...st.querySelectorAll(':scope > .qph')],
+    names = figs.map(f => ((f.querySelector('figcaption') || {}).textContent || '').trim());
+  let sw = q.querySelector('.qviews');
+  const html = viewSwitchHtml(names);
+  if (!html) {
+    st.qvSync = null;
+    return sw && sw.remove();
+  }
+  if (!sw) {
+    sw = document.createElement('div');
+    sw.className = 'qviews seg';
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Photo view');
+    st.after(sw);
+  }
+  const rect = e => e.getBoundingClientRect(),
+    now = () =>
+      viewAt(
+        figs.map(f => rect(f).left + rect(f).width / 2),
+        rect(st).left + rect(st).width / 2
+      ),
+    mark = at => sw.querySelectorAll('[data-qv]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === at)));
+  sw.innerHTML = viewSwitchHtml(names, now());
+  sw.onclick = e => {
+    const b = e.target.closest('[data-qv]'),
+      f = b && figs[+b.dataset.qv];
+    if (!f) return;
+    mark(+b.dataset.qv);
+    st.scrollBy({
+      left: rect(f).left + rect(f).width / 2 - (rect(st).left + rect(st).width / 2),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+  };
+  // The strip's scroll moves the pressed button; the hint's photo, added later, calls this again with its three photos.
+  st.qvSync = () => mark(now());
+  if (!st.dataset.qv) {
+    st.dataset.qv = '1';
+    st.addEventListener('scroll', () => st.qvSync && st.qvSync(), {passive: true});
+  }
+}
 function fitStage() {
   const q = $v.querySelector('.q');
   if (!q) return;
@@ -591,10 +650,13 @@ function fitStage() {
   if (isStacked()) {
     const side = q.querySelector('.qside'),
       aft = q.classList.contains('done') && document.getElementById('after');
+    // The view switch under the stage (viewSwitch) takes its own row and the grid's gap: the stage gives up that much.
+    const sw = q.querySelector('.qviews'),
+      swh = sw && getComputedStyle(sw).display !== 'none' ? sw.offsetHeight + 10 : 0;
     st.style.height =
       aft && getComputedStyle(aft).position === 'fixed'
-        ? Math.max(120, aft.getBoundingClientRect().top - st.getBoundingClientRect().top - 8) + 'px'
-        : Math.max(180, parseFloat(q.style.getPropertyValue('--qh')) - (side ? side.offsetHeight : 240) - 10) + 'px';
+        ? Math.max(120, aft.getBoundingClientRect().top - st.getBoundingClientRect().top - 8 - swh) + 'px'
+        : Math.max(180, parseFloat(q.style.getPropertyValue('--qh')) - (side ? side.offsetHeight : 240) - 10 - swh) + 'px';
     // Find the X: its 2 x 2 square tiles need no more height than the stage's width (no empty band under them).
     if (fxs && !aft) st.style.height = Math.min(parseFloat(st.style.height), st.clientWidth + 8) + 'px';
   } else st.style.height = '';
