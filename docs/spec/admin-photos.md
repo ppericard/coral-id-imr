@@ -191,7 +191,8 @@ renderer, `admin.js` `XCOV`, `xTh`, `xTd`, one sort, `colSort` and `bindCol`; on
   number the gap now. The corals: colonies short of 8 per view (`COV`'s top level) for a game genus, short of its cap
   (`capOf`) in each view a Key-only genus takes (`capViews`); the sure adds are the auto-sort's own plan (`autoPlan`,
   `autosort.js` `autoTake`, which `autoRun` uses too) with a Check still waiting counted as its add, put into each cell's
-  room under its cap (`viewRoom`, `autosort.js` `cellRoom`, `autoRun`'s too) whatever the auto-sort's keep switch says
+  room under its cap (`viewRoom`, `autosort.js` `cellRoom`, `autoRun`'s too; a candidate takes room only if the games
+  would draw it once adopted, asked of `poolOk`, the one per-photo rule `gamePool` is built on) whatever the auto-sort's keep switch says
   (`covAfter`, `covX`). A tree subject: observations short of each species' target, after the auto-sort's own run
   (`autosort.js` `treeAfter`: `treeRun` with its Checks counted as adds, its draft dropped), a genus or a family adding
   up its species (`treeX`). The + column still counts every candidate waiting.

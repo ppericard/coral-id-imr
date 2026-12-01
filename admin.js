@@ -1082,9 +1082,14 @@ const own = memo('own', n => {
   const add = entry(n).add || {};
   cands(n)
     .filter(p => add[p.f])
-    .forEach(p => L.push({...p, base: add[p.f], cand: true}));
+    .forEach(p => L.push(adoptedOf(p, add[p.f])));
   return L;
 });
+// The photo a candidate p becomes once the admin adds it to view v. The one place that shapes it: the genus page (own) and
+// the Gap projection (viewRoom) both ask it, so the projection judges the photo the games would hold.
+function adoptedOf(p, v) {
+  return {...p, base: v, cand: true};
+}
 // "Not this genus" (curation out: {f: 'cmp' | other genus}): the photo leaves the genus; given to another genus,
 // it joins that genus in the same view (tagged with where it came from); 'cmp' keeps it for the Look-alikes section.
 const outs = n => entry(n).out || {};
@@ -7371,8 +7376,15 @@ function autoPlan(checks = false) {
   });
   return plan;
 }
-// Each genus x view's room under its cap (capOf), its colonies counted as the Coverage page counts them (covOf).
-const viewRoom = () => cellRoom((n, v) => covOf(n, v).L.map(q => q.o || q.f), capOf);
+// Each genus x view's room under its cap (capOf), its colonies counted as the Coverage page counts them (covOf). A candidate
+// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule).
+function viewRoom() {
+  return cellRoom(
+    (n, v) => covOf(n, v).L.map(q => q.o || q.f),
+    capOf,
+    (n, v, p) => poolOk(n, v, adoptedOf(p, v))
+  );
+}
 function autoRun() {
   if (!DATA || !DRAFT || !Object.keys((SUG && SUG.cand) || {}).length) return null;
   const ST = aState(),
@@ -10012,19 +10024,23 @@ function pstatsHtml(M) {
 // answers rate how hard they are). A colony photo is in whatever its growth form (REE-366). Diversity = distinct colonies
 // (iNat observations), so 5 shots of one colony count once. Shared by the Coverage page and the Candidates queue.
 const COV = [1, 3, 5, 8]; // colonies per genus x view from which a cell reaches level 1, 2, 3, 4
-function gamePool(n, v) {
-  const use = DRAFT.use || {};
-  return photos(n).filter(
-    p =>
-      viewOf(n, p) === v &&
-      !hidden(n, p) &&
-      !p.multi &&
-      !p.extra &&
-      use[p.f] !== 'ref' &&
-      // The games' Research Grade rule for the extra genera that are played (app.js gamePhotoOk). A
-      // Key-only genus is not played: its Needs ID colonies count, as in tools/fetch_local.py colonies().
-      (!GX(n).x || !isGame(n) || p.own || !p.gid)
+// The one rule of what the games can draw, per photo: whether photo p of genus n is in the game pool of view v. gamePool is
+// this rule over the genus's photos; the Gap projection (viewRoom) asks it of a candidate as adopted (adoptedOf), so a
+// rule added here counts in both and the two cannot differ.
+function poolOk(n, v, p) {
+  return (
+    viewOf(n, p) === v &&
+    !hidden(n, p) &&
+    !p.multi &&
+    !p.extra &&
+    (DRAFT.use || {})[p.f] !== 'ref' &&
+    // The games' Research Grade rule for the extra genera that are played (app.js gamePhotoOk). A
+    // Key-only genus is not played: its Needs ID colonies count, as in tools/fetch_local.py colonies().
+    (!GX(n).x || !isGame(n) || p.own || !p.gid)
   );
+}
+function gamePool(n, v) {
+  return photos(n).filter(p => poolOk(n, v, p));
 }
 function covOf(n, v) {
   const L = gamePool(n, v);

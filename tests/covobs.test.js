@@ -67,6 +67,25 @@ test('cellRoom: a colony once, several corals take no room, nothing past the cap
   assert.strictEqual(R.after('G', 'macro'), 0);
 });
 
+test('cellRoom: the pool rule it is given decides what takes room, a several-corals photo by default', () => {
+  // admin.js viewRoom passes the game pool's own rule (poolOk on the adopted photo); the tests of it on the real gamePool are
+  // in tests/montcovtile.test.js.
+  const have = () => ['o1'],
+    R = AS.cellRoom(
+      have,
+      () => 2,
+      (n, v, p) => !p.out
+    );
+  assert.strictEqual(R.fits('G', 'wide', {f: 'a', o: 'o2', out: true}), true, 'left out by the rule: no room taken');
+  assert.strictEqual(R.after('G', 'wide'), 1);
+  assert.strictEqual(R.fits('G', 'wide', {f: 'b', o: 'o2', multi: true}), true, 'the rule, not a built-in several-corals test, decides');
+  assert.strictEqual(R.after('G', 'wide'), 2);
+  assert.strictEqual(R.fits('G', 'wide', {f: 'c', o: 'o3'}), false);
+  const D = AS.cellRoom(have, () => 2);
+  assert.strictEqual(D.fits('G', 'wide', {f: 'm', o: 'o9', multi: true}), true, 'default rule: several corals take no room');
+  assert.strictEqual(D.after('G', 'wide'), 1);
+});
+
 // ---- the tree subjects' after-gap: treeAfter on treeRun ----
 
 test('treeAfter: the observations in play plus treeRun adds, its target the cap, a waiting Check counted', () => {

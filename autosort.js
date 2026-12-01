@@ -88,10 +88,11 @@
   }
   // The room of each genus x view under its cap, as the auto-sort fills it (admin.js autoRun, and the Gap column's
   // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now, cap(n) its cap (admin.js capOf).
-  // fits(n, v, p): true when photo p goes in, its colony counted once (a photo of a colony already there adds none; one of
-  // several corals never enters the games, so it takes no room); false when the cell is full. after(n, v): the colonies
-  // the cell holds once every photo that fitted is in.
-  function cellRoom(have, cap) {
+  // fits(n, v, p): true when photo p goes in, its colony counted once (a photo of a colony already there adds none; one the
+  // games would not draw, ok(n, v, p) false, takes no room); false when the cell is full. ok is the game pool's own rule
+  // for the photo as adopted (admin.js poolOk); by default only a several-corals photo is left out. after(n, v): the
+  // colonies the cell holds once every photo that fitted is in.
+  function cellRoom(have, cap, ok = (n, v, p) => !p.multi) {
     const room = {},
       at = (n, v) => {
         const k = n + '|' + v;
@@ -99,7 +100,7 @@
       };
     return {
       fits(n, v, p) {
-        if (p.multi) return true;
+        if (!ok(n, v, p)) return true;
         const r = at(n, v),
           o = p.o || p.f;
         if (r.has(o)) return true;
