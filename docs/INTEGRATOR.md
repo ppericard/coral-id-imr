@@ -49,7 +49,7 @@ permission mode, also called auto ("Habits" below).
 | | **auto** | **pilote** |
 | --- | --- | --- |
 | Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
-| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
+| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the check-in is not re-armed, and a wake left over is deleted, not kept disabled (Pierre, 2026-12-01 13:50: «Ils peuvent surtout être supprimés»); the session wakes on Pierre's messages and queue results |
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
 | Questions | In both summaries: the three most blocking, each with its context, then the offer of a longer series, no cap ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
 | Alerts | The sheet's Alerts tab, read by the integrator, in the common base of both summaries | The same |
