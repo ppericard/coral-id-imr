@@ -505,6 +505,7 @@ function question(cur, target, choices, prompt, set, kq) {
     if (!R.length || !st) return;
     st.insertAdjacentHTML('beforeend', R.map((p, k) => fig(p, ph.length + k, ph.length + R.length)).join(''));
     qrep.ph = [...qrep.ph, ...R.map(p => p.f)].filter(Boolean);
+    viewSwitch(); // the views just added get their buttons
     fitStage();
   };
   let tm0 = null; // the clock read when a typed answer's retype was asked (typeBind o.close): the seconds of the recognition

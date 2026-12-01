@@ -98,3 +98,78 @@ test('the switch is for phones only, and the stage gives up its room', () => {
   assert.match(css, /\.qstage\.qvs \+ \.qviews \{\s*display: none;/, 'the two compared photos of a wrong answer are not views');
   assert.match(quiz, /swh = sw && getComputedStyle\(sw\)\.display !== 'none'/, 'fitStage counts the switch when it shows');
 });
+
+// viewSwitch in a made-up page: a stage of figures with captions, a question box, the switch the function adds after the stage.
+function strip(captions) {
+  const mk = c => ({
+      querySelector: () => (c ? {textContent: c} : null),
+      getBoundingClientRect: () => ({left: 0, width: 100})
+    }),
+    st = {
+      dataset: {},
+      figs: captions.map(mk),
+      classList: {contains: () => false},
+      querySelectorAll() {
+        return this.figs;
+      },
+      getBoundingClientRect: () => ({left: 0, width: 100}),
+      addEventListener() {},
+      after(sw) {
+        q.sw = sw;
+      }
+    },
+    q = {
+      sw: null,
+      querySelector: s => (s === '.qstage' ? st : s === '.qviews' ? q.sw : null)
+    };
+  const sw = () => q.sw && q.sw.innerHTML;
+  const run = vm.createContext({
+    esc,
+    matchMedia: () => ({matches: false}),
+    $v: {querySelector: s => (s === '.q' ? q : null)},
+    document: {
+      createElement: () => ({
+        innerHTML: '',
+        setAttribute() {},
+        querySelectorAll: () => [],
+        remove() {
+          q.sw = null;
+        }
+      })
+    }
+  });
+  vm.runInContext(cut(quiz, /const viewSwitchHtml = [\s\S]*?\nfunction fitStage\(\)/).replace(/function fitStage\(\)$/, ''), run);
+  return {st, sw, viewSwitch: vm.runInContext('viewSwitch', run), mk};
+}
+
+test('views revealed after an answer, or the hint opened, get their buttons (a single-view question has none before)', () => {
+  const {st, sw, viewSwitch, mk} = strip(['Colony']);
+  viewSwitch();
+  assert.equal(sw(), null, 'one photo: no switch');
+  st.figs.push(mk('Close-up')); // reveal(): the colony's other views are appended
+  viewSwitch();
+  assert.match(sw(), /Colony<\/button>.*data-qv="1"[^>]*>Close-up<\/button>/);
+  st.figs.push(mk('Corallites')); // showHint(): the corallites join
+  viewSwitch();
+  assert.match(sw(), /data-qv="2"[^>]*>Corallites<\/button>/);
+});
+
+test('a stage with no view names has no switch, and one that loses its names loses it', () => {
+  const {st, sw, viewSwitch, mk} = strip(['', '']);
+  viewSwitch();
+  assert.equal(sw(), null);
+  const b = strip(['Colony', 'Close-up']);
+  b.viewSwitch();
+  assert.ok(b.sw());
+  b.st.figs.splice(1);
+  b.viewSwitch();
+  assert.equal(b.sw(), null, 'back to one photo: the switch goes');
+});
+
+test('the reveal and the hint both refresh the switch before fitting the stage', () => {
+  for (const [name, re] of [
+    ['reveal', /const reveal = \(\) => \{[\s\S]*?viewSwitch\(\);[^\n]*\n\s*fitStage\(\);/],
+    ['showHint', /const showHint = \(\) => \{[\s\S]*?viewSwitch\(\);\n\s*fitStage\(\);/]
+  ])
+    assert.match(quiz, re, `${name} calls viewSwitch() just before fitStage()`);
+});
