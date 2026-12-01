@@ -118,6 +118,36 @@ test('treeAfter: the observations in play plus treeRun adds, its target the cap,
   assert.deepStrictEqual(F, {add: {z: 's1'}, auto: {'2026-11-29': {d: '?a'}}}, 'the draft is left as it was');
 });
 
+test("treeAfter counts an add iff treePlay counts it on the run's draft: a tag he gave for other species keeps it out (REE-361)", () => {
+  // The tree subjects' pool rule is treeInPlay, the one treePlay, the species' room and the phases use. A sure add whose
+  // photo he tagged k (other species one could take for the subject) is never in play, so the Gap must not count it; one
+  // tagged o (no risk of mistaking one) is, and his legacy m is refined by the pass's o, so it is too. A not-judged photo
+  // adds nothing.
+  const sure = {k: 'best', e: 4, jt: 'p1g1sso'},
+    cands = {
+      s1: [
+        {f: 'plain', o: 'P'},
+        {f: 'tagk', o: 'K'},
+        {f: 'tago', o: 'O'},
+        {f: 'tagm', o: 'M'},
+        {f: 'nojt', o: 'N'}
+      ]
+    },
+    sug = {plain: sure, tagk: sure, tago: sure, tagm: sure},
+    species = {s1: {tgt: 10}},
+    F = {tags: {tagk: 'p1g1ssk', tago: 'p1g1sso', tagm: 'p1g1ssm'}};
+  const N = AS.treeRun(cands, sug, species, F, '2026-11-30', true, null, true).F,
+    played = Object.values(AS.treePlay(cands, N, [], sug)).reduce((a, s) => a + s.size, 0);
+  assert.ok(N.add.tagk && N.add.tagm, 'the run writes the add and keeps his tag');
+  assert.strictEqual(AS.treeInPlay(N, 'tagk', 's1', sug), false);
+  assert.strictEqual(AS.treeInPlay(N, 'tagm', 's1', sug), true, 'legacy m refined by the pass o');
+  assert.strictEqual(AS.treeInPlay(N, 'tago', 's1', sug), true);
+  assert.deepStrictEqual(AS.treeAfter(cands, sug, species, F, {s1: []}, '2026-11-30'), {s1: 3});
+  assert.strictEqual(played, 3, 'the same three observations, plain, tago and tagm, through treePlay');
+  // no tag of his: the pass's own jt decides (k is never sure, so a run add is always in play)
+  assert.deepStrictEqual(AS.treeAfter(cands, sug, species, {}, {s1: []}, '2026-11-30'), {s1: 4});
+});
+
 test("treeCov: every row carries the usable observations, a genus or family adding up its species'", () => {
   const U = [{id: 'f:F', name: 'F', species: ['s1', 's2'], genera: [{id: 'g:G', name: 'G', species: ['s1', 's2']}], phase: []}],
     play = {s1: [{f: 'a', o: 'A', loc: 'dauin', own: true}], s2: [{f: 'b', o: 'B', loc: 'ph'}]},

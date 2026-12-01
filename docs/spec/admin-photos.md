@@ -194,7 +194,8 @@ renderer, `admin.js` `XCOV`, `xTh`, `xTd`, one sort, `colSort` and `bindCol`; on
   room under its cap (`viewRoom`, `autosort.js` `cellRoom`, `autoRun`'s too; a candidate takes room only if the games
   would draw it once adopted, asked of `poolOk`, the one per-photo rule `gamePool` is built on) whatever the auto-sort's keep switch says
   (`covAfter`, `covX`). A tree subject: observations short of each species' target, after the auto-sort's own run
-  (`autosort.js` `treeAfter`: `treeRun` with its Checks counted as adds, its draft dropped), a genus or a family adding
+  (`autosort.js` `treeAfter`: `treeRun` with its Checks counted as adds, its draft dropped; an add counts only if `treeInPlay` holds on the run's draft,
+  the one rule `treePlay` and the species' room use too), a genus or a family adding
   up its species (`treeX`). The + column still counts every candidate waiting.
 
 On a phone the corals' tables scroll sideways inside their frame (`.cov-w`), the genus kept in view, as a tree

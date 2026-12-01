@@ -248,6 +248,11 @@
   // never forced). The rest wait as candidates. Off (keepOn false): nothing applied, Checks still drawn.
   const {refScore, refLevel, easyRank, rightsRank, treePhotoOn, treePhotoIn, treeGone, treePid, TREE_COUNT, treeOther} =
     typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
+  // The one rule of what a tree subject's add counts as in play, as the admin reads it (fuData, treePlay, the species' room in
+  // treeRun, the phases in treeQueue, the Gap's treeAfter): the add names sid and is not rejected, excluded or moved
+  // elsewhere (core.js treePhotoOn), and the tag he gave, else the pass's judgment sug[f].jt, is not other species one could
+  // take for its subject (core.js treeOther). F is the fish part of the curation, sug the pass's judgments.
+  const treeInPlay = (F, f, sid, sug) => treePhotoOn(F, f, sid) && !treeOther(((F || {}).tags || {})[f], ((sug || {})[f] || {}).jt);
   // The one route back (Pierre, 2026-11-19, Q438): a photo the run set aside comes back into play when a newer judgement
   // is a sure add (a crop that saves it, judging/FISH.md "A crop that saves a photo"). Its sure add, or null, when all
   // of these hold:
@@ -328,7 +333,7 @@
     // (treeKeepOf reads its first species, where it is a reject). An add with other species one could take for its subject
     // (core.js treeOther) is out of play, so it holds no room.
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treePhotoOn(F, f, sid) || treeOther((F.tags || {})[f], ((sug || {})[f] || {}).jt)) return;
+      if (!treeInPlay(F, f, sid, sug)) return;
       (room[sid] = room[sid] || new Set()).add(obsOf[f] || f);
     });
     const N = {...F, add: {...(F.add || {})}, seen: {...(F.seen || {})}},
@@ -397,7 +402,8 @@
     Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && p.f && (obsOf[p.f] = p.o || p.f)));
     Object.entries(play || {}).forEach(([sid, L]) => (out[sid] = new Set((L || []).map(p => p.o || p.f))));
     Object.entries(N.add || {}).forEach(([f, sid]) => {
-      if ((F.add || {})[f] !== sid) (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
+      // Only an add the admin would count in play once the run has written it (treeInPlay on the run's draft), as treePlay.
+      if ((F.add || {})[f] !== sid && treeInPlay(N, f, sid, sug)) (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
     });
     return Object.fromEntries(Object.entries(out).map(([sid, s]) => [sid, s.size]));
   }
@@ -533,8 +539,7 @@
       out = {};
     Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && p.f && (obsOf[p.f] = p.o || p.f)));
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (treePhotoOn(F, f, sid) && !treeOther((F.tags || {})[f], ((sug || {})[f] || {}).jt))
-        (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
+      if (treeInPlay(F, f, sid, sug)) (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
     });
     (game || []).forEach(p => p && p.sp && (out[p.sp] = out[p.sp] || new Set()).add(p.o || p.f));
     return out;
@@ -588,7 +593,7 @@
     // The phases each species' photos in play show (an add held out for other species shows none: treeOther).
     const shows = {};
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treePhotoOn(F, f, sid) || treeOther((F.tags || {})[f], (sug[f] || {}).jt)) return;
+      if (!treeInPlay(F, f, sid, sug)) return;
       const ph = treePhase(byF[f] || {f}, sug[f], F);
       if (ph) (shows[sid] = shows[sid] || new Set()).add(ph);
     });
@@ -1724,6 +1729,7 @@
     treeSigs,
     treeStamp,
     treePhotoOn,
+    treeInPlay,
     treeStateOf,
     treePlay,
     treeGameIn,
