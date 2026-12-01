@@ -50,7 +50,6 @@ const APP = {
   FISHRAW: 'TREERAW',
   FISHF: 'TREEF',
   FISHST: 'TREEST',
-  FISHON: 'TREEON',
   fishBuild: 'treeBuild',
   fishCurate: 'treeCurate',
   fishGenera: 'treeGenera',

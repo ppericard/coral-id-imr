@@ -33,8 +33,7 @@ carry the pass's judgment in Candidates). The switch's and the tab's counts stay
 
 - **Errors** `#inbox/todo/errors`: what the players' devices report by themselves (`app.js` `ev`, the sheet's Events
   tab, admin token only): app errors, photos that did not load, saves that failed, and the one-tap question's answers.
-- **Alerts** `#inbox/todo/alerts`: the sync sheet's Alerts tab, read-only (`readAlerts`, `ALERTS_SHEET`: an older sheet
-  version gets a page naming the version it waits for): its lines of the last 30 days, newest first, counted by kind
+- **Alerts** `#inbox/todo/alerts`: the sync sheet's Alerts tab, read-only (`readAlerts`): its lines of the last 30 days, newest first, counted by kind
   (caps reached, photos of another unit, a left-out device signed in), a capped name shown as its admin id, no line of
   a deleted, merged or archived account (rule D7); every subject's page (`EVERY`), the same on the fish side
   (`renderAlerts`; [SECURITY.md](../SECURITY.md) "The Alerts tab in the admin").
@@ -172,16 +171,16 @@ statistics".
 
 ### Groups
 
-`#players/groups` (`GROUPADM_SHEET`), **one page for every subject** (`SHARED`, as the list): every player group, the
+`#players/groups`, **one page for every subject** (`SHARED`, as the list): every player group, the
 newest first, a card each (`admin.js` `renderGroups`): its name and **Rename**, its members' count, **Board** and
 **Apart** (Off \| On, one click), **Beta** (None or a subject that opens to a group), its members as chips (× takes one
 out, **+ Add a player**), **Add all** / **Remove all** (asked first), **Delete** once nobody is in it; **New group** at
 the top (its name asked, Board on). A player's row bar shows their groups as chips (×) and **+ Add to a group**
-(`ugChips`, `memberSet`). On a sheet version before `GROUPADM_SHEET` the page says what it needs, and the list keeps the
-beta group's Add / Remove and the Cohort select. Its help: `HELP.groups`. What a group does in the game:
+(`ugChips`, `memberSet`). The list has no beta-group line and no Cohort select (a group does both: Beta, Board). Its
+help: `HELP.groups`. What a group does in the game:
 [sync.md › Player groups](sync.md#player-groups).
 
-**Groups that carry rights** (`RIGHTSADM_SHEET`, v204; Q408, [the decision](../decisions/2026-11-19-groups-carry-rights.md)):
+**Groups that carry rights** (v204; Q408, [the decision](../decisions/2026-11-19-groups-carry-rights.md)):
 - A group's card has a **Rights** row: a chip per right in words (`RIGHT_WORDS`: Manage players, Settings, Give rights,
   Content, Host live games, Cohorts), each with ×, and **+ Add a right**; each change sends the group's whole list
   (`groupEdit` `rights`). A group with members and no rights offers none: a line says to make a new group, then add

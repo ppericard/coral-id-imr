@@ -725,10 +725,9 @@ test("today's script with an empty Replayed Fish tab: a fish-only player's repla
   }
 });
 
-// The content editor's structure (sheet overlay step 3): from the script that replays under
-// it (core.js STRUCT_SHEET), the app says the stamp its progress was replayed with (sts) and the one of the units it holds
-// (stn), adopts the replay the sheet makes under a new stamp at the same rules version, and keeps that stamp with its
-// progress data; before that script, it sends neither and adopts no such replay (rule D4).
+// The content editor's structure (sheet overlay step 3): the app says the stamp its progress was replayed with (sts) and
+// the one of the units it holds (stn), adopts the replay the sheet makes under a new stamp at the same rules version, and
+// keeps that stamp with its progress data.
 test('a structure Publish: the replay made under the new stamp adopted at the same rules version, the stamp kept', async () => {
   const cur = {
       ...JSON.parse(CJSON),
@@ -755,22 +754,17 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
     },
     SYNC = () => ({name: 'Ana', pin: '1234', log: [], base: {}, fbase: JSON.parse(JSON.stringify(today)), srv: 1});
   assert.ok(st);
-  // An older script: nothing said, nothing adopted.
-  const s0 = loadCodeGs(files);
-  seed(s0, {'reefid-sync-fish-progress': JSON.stringify(today), 'reefid-sync-fish-rv': String(FRV)});
-  const a0 = app({sheet: atv(s0, C.STRUCT_SHEET - 1), ls, SYNC: SYNC()});
-  a0.ctx.UNITS.fish.st = () => st;
-  await a0.syncPush();
-  assert.ok(!a0.sent.some(b => 'sts' in b || 'st_fish' in b || 'stn' in b));
-  assert.strictEqual(a0.store.get('reefid-sync-fish-st', null), null);
   // The script that replays under it: asked with the empty stamp, the replay adopted, the stamp kept and saved.
   const s = loadCodeGs(files);
   seed(s, {'reefid-sync-fish-progress': JSON.stringify(today), 'reefid-sync-fish-rv': String(FRV)});
-  const a = app({sheet: atv(s, C.STRUCT_SHEET), ls, SYNC: SYNC()});
+  const a = app({sheet: atv(s, C.SHEET_FLOOR), ls, SYNC: SYNC()});
   a.ctx.UNITS.fish.gen = () => gen;
   a.ctx.UNITS.fish.st = () => st;
   await a.syncPush();
-  assert.ok(a.sent.some(b => b.sts && b.sts.fish === '' && b.stn && b.stn.fish === st));
+  assert.ok(
+    a.sent.some(b => b.st_fish === '' && b.sn_fish === st),
+    'the load asks with the empty stamp and the one of its units'
+  );
   assert.strictEqual(a.store.get('reefid-sync-fish-st', null), st);
   assert.strictEqual(a.rvApplied(FS), FRV);
   const P = a.fish();
@@ -817,14 +811,13 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
 
 // One-engine step 5, the app's half (docs/decisions/2026-11-20-one-hold-path-app.md): each subject adopts its own opening
 // hold from the reply's holds (sync.js holdOf, holdAdopt; Code.gs holdsInto_), at the load and after the save, from the
-// script that serves them (HOLDS_SHEET, rule D4); before it, the corals' alone from hold and holdIds, exactly as before,
-// the fish keeping the device's. Each with this device's queued answers of its own subject only.
-const HOLDS_SHEET = Number(/\bconst HOLDS_SHEET = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8'))[1]);
-test("each subject's own opening hold from the sheet, from HOLDS_SHEET; before it, the corals' alone", async () => {
+// script that serves them. Each with this device's queued answers of its own subject only.
+const HOLDS_SHEET = C.SHEET_FLOOR; // the script version the app reads
+test("each subject's own opening hold from the sheet", async () => {
   // The fish's sum over F as Code.gs hold_ makes it (model.js holdNext: e - ok - INTRO.SLACK an answer, never below 0).
   const want = F.reduce((h, a) => Math.max(0, Math.round((h + a.e - a.ok - 0.1) * 1000) / 1000), 0);
   assert.ok(want > 0, String(want));
-  for (const v of [HOLDS_SHEET - 1, HOLDS_SHEET]) {
+  for (const v of [HOLDS_SHEET]) {
     const s = loadCodeGs(withFiles());
     seed(s, {'reefid-sync-fish-progress': JSON.stringify(today)});
     // A coral answer queued here, not on the sheet yet: the corals' hold only.
@@ -835,26 +828,17 @@ test("each subject's own opening hold from the sheet, from HOLDS_SHEET; before i
       SYNC: {name: 'Ana', pin: '1234', log: [coral], base: {}, fbase: JSON.parse(JSON.stringify(today)), srv: 1}
     });
     await a.syncPush();
-    const by = id => a.holds.filter(x => x.s === id),
-      on = v >= HOLDS_SHEET;
+    const by = id => a.holds.filter(x => x.s === id);
     assert.ok(by('coral').length, `v${v}: the corals' hold adopted`);
     for (const x of by('coral')) assert.deepStrictEqual([x.h, x.log.every(s => s === 'coral')], [0, true], `v${v} corals`);
     assert.ok(
       by('coral').some(x => x.log.length === 1),
       `v${v}: the corals' queued answer on top at the load`
     );
-    if (!on)
-      assert.deepStrictEqual(
-        a.holds.map(x => x.s).filter(s => s !== 'coral'),
-        [],
-        `v${v}: the fish keep the device's`
-      );
-    else {
-      assert.ok(by('fish').length >= 2, 'the fish hold adopted at the load and after the save');
-      for (const x of by('fish')) assert.deepStrictEqual([x.h, x.log], [want, []], "the fish's own, none of the corals' answers");
-      // A subject with no answers gets its sheet's 0 after the save (its copy has no progress: no merge at the load).
-      for (const x of by('seaslug')) assert.strictEqual(x.h, 0);
-    }
+    assert.ok(by('fish').length >= 2, 'the fish hold adopted at the load and after the save');
+    for (const x of by('fish')) assert.deepStrictEqual([x.h, x.log], [want, []], "the fish's own, none of the corals' answers");
+    // A subject with no answers gets its sheet's 0 after the save (its copy has no progress: no merge at the load).
+    for (const x of by('seaslug')) assert.strictEqual(x.h, 0);
   }
   // A fish reset made here while a save is on its way (Codex review #1349): the save's reply brings the hold from before
   // it, which is not adopted (the device's started over); the corals', not reset, are. As replayAdoptS reads its cut.

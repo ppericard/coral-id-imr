@@ -1311,7 +1311,7 @@ async function run(browser, base, name, seed, n = QN) {
     // string fails JSON.parse and anonId would make a random one).
     localStorage.setItem('reefid-anon-id', JSON.stringify(aid));
     localStorage.setItem('reefid-sync-subject', JSON.stringify(subj));
-    // The sync script version the app last saw (sync.js sheetV), for the gates above the floor (core.js SHEET_FLOOR).
+    // The sync script version the app last saw (sync.js sheetV; core.js SHEET_FLOOR is the least it reads).
     localStorage.setItem('reefid-sheet-v', String(sv));
     localStorage.setItem(`reefid-sync-${subj}-start`, '{"c":"new","t":1}');
     if (st)

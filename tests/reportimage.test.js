@@ -1,7 +1,7 @@
 require('./slot.js').testGuard();
 // The picture a player can attach to a report (Pierre, 2026-11-21, Q446; docs/spec/sync.md "Report images"): the sheet
 // script keeps it in the "Report images" tab (Code.gs, against the in-memory sheet: rule D1), the app reduces it on the
-// device and sends it only when the script is new enough (sync.js, rule D4), and the integrator reads it with
+// device and sends it (sync.js; no gate left, core.js SHEET_FLOOR), and the integrator reads it with
 // tools/report_image.js. The reduction itself (a canvas) runs in the page smoke (tests/pages.smoke.js).
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -318,20 +318,13 @@ test('tools/report_image.js: lists, decodes with its checks, names the range to 
 
 // The app's half (sync.js).
 const app = () => {
-  const code = block(syncSrc, 'const REPIMG_SHEET = ', '// The picked file as a JPEG', {file: 'sync.js'});
-  return new Function('sheetV', code + '; return {REPIMG_SHEET, repImgOn, REPIMG, repImgSize, repImgPend, repBatch};');
+  const code = block(syncSrc, 'const REPIMG = {', '// The picked file as a JPEG', {file: 'sync.js'});
+  return new Function('sheetV', code + '; return {REPIMG, repImgSize, repImgPend, repBatch};');
 };
 
-test('sync.js (rule D4): the picture input waits for the script version it needs', () => {
-  const {REPIMG_SHEET} = app()(() => 0);
-  assert.ok(Number.isInteger(REPIMG_SHEET) && REPIMG_SHEET > 0);
-  let v = REPIMG_SHEET - 1;
-  const {repImgOn} = app()(() => v);
-  assert.strictEqual(repImgOn(), false, 'an older script: no input, the dialog as before');
-  v = REPIMG_SHEET;
-  assert.strictEqual(repImgOn(), true);
-  assert.ok(/repImgOn\(\)\s*\? `<div class="repf repimg">/.test(syncSrc), 'the dialog draws the input only through the gate');
-  assert.ok(/const REPIMG_SHEET = \d+;/.test(syncSrc));
+test('sync.js: the dialog draws the picture input, through no gate (the script keeps the picture from SHEET_FLOOR)', () => {
+  assert.ok(/<div class="repf repimg">/.test(syncSrc), 'the dialog draws the input');
+  assert.ok(!/repImgOn|REPIMG_SHEET/.test(syncSrc), 'no gate left');
 });
 
 test('sync.js: the reduction targets about 800 px on the long side, never enlarged, then smaller until it fits the cap', () => {

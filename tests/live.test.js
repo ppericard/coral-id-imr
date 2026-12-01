@@ -463,7 +463,7 @@ test('admin.js loadStats: the answer log, the players’ genera and the pooled s
     vm.runInContext(
       'const SHEET_READS = {}, SHEET_GEN = {};\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, MEID = "";\n' +
         block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
-        block(admin, 'const LEAN_SHEET = 232;', 'function loadStats(ratingsOnly) {', {file: 'admin.js'}) +
+        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly) {', {file: 'admin.js'}) +
         block(admin, 'function loadStats(ratingsOnly) {', '\n}\n', {file: 'admin.js', through: true}) +
         '\nthis.run = () => loadStats().then(() => ({ANS, STATS, GD, SCONF}));',
       ctx

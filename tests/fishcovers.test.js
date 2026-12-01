@@ -39,6 +39,7 @@ function app(photoDiff) {
     treeGenSets: C.treeGenSets,
     refLevel: C.refLevel,
     contentApply: C.contentApply,
+    structStamp: C.structStamp,
     treeCur: C.treeCur,
     unitRankOf: C.unitRankOf,
     SUBJECTS: C.SUBJECTS,

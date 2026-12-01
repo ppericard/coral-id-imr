@@ -113,36 +113,6 @@
       'f:RequiemSharks': 'Requiem Sharks'
     }
   };
-  // The sync script version that knows the sea-slug subject (rule D4): its group (Code.gs groupIds_) can be set from the
-  // admin's Players page from it (admin.js groupOn, SUBJECTS sheet).
-  const SEASLUG_SHEET = 151;
-  // The sync script version that replays the sea slugs' progress and serves their leaderboard (rule D4; SUBJECTS seaslug
-  // replayed sheet, boardSheet): the app adopts their replay (sync.js rpOn) and shows their board (progress.js boardLive)
-  // only from it. An older script answers &s=seaslug with the corals' board, never shown as the sea slugs'.
-  const SEASLUGRP_SHEET = 164;
-  // The sync script version that pools the sea slugs' own answer statistics (rule D4; SUBJECTS seaslug pool, stats): its
-  // ?stats=1&s=seaslug serves their photo ratings, genus offsets and confusions, the reply naming its subject (s). The app
-  // asks for and reads them only from it (sync.js loadOwnStats); an older script answers &s=seaslug with the corals'.
-  const SEASLUGST_SHEET = 167;
-  // The sync script version that replays the sea slugs' progress under the content editor's look-alike pairs (rule D4;
-  // SUBJECTS seaslug structure sheet; docs/ARCHITECTURE.md "The content editor's edits"): its replay's units from
-  // seaslug.json with curation.json's seaslug pairs laid over it, keyed by the structure stamp (Code.gs subjRpl_). The app
-  // adopts a replay under a new stamp only from it (structSheet, sync.js stOn).
-  const SEASLUGPAIRS_SHEET = 174;
-  // The sync script version from which the app reads the fish's own pooled statistics (rule D4; SUBJECTS fish stats): the
-  // script already serves them (?stats=1&s=fish: photo ratings, unit offsets and pairs, rated at the rank each question
-  // asked, the reply naming its subject), and the app asks for them and keeps a reply only from a script reporting this
-  // version or later, so one it has not seen answer, or an older one, changes nothing.
-  const FISHST_SHEET = 189;
-  // The sync script version that serves the photos' time terms (rule D4; PTIME, ptimeInto: three more numbers in a photo's
-  // ?stats=1 entry): the app reads them only from a reply of this version or later (model.js ptmOf), so with an older
-  // script every photo's difficulty stays as it was.
-  const PTIME_SHEET = 213;
-  // The sync script version whose replay nets a right answer's time of its photos' time term (rtWeight ti, rules version
-  // 13) and keeps the term in the scoring record (scoreRec i): the app nets it, and logs it, only with this script or
-  // later (quiz.js ptNetOn), so an older script, which would drop the field and replay without it, never meets an
-  // answer the app weighed otherwise.
-  const RTNET_SHEET = 217;
   // The circle thresholds of the tree subjects (SUBJECTS gate; app.js treeGate): circle 3 at circle 1's Entries component
   // 55%, which simulated players reach at a 50% plain mean (docs/LEARNING.md "Fish: the global score, built"); without
   // that score, the plain mean.
@@ -294,12 +264,11 @@
       },
       // The structure its content editor may change: its look-alike pairs between genera (look: a list of genus names;
       // the pair key a|b, v 1 or null), laid over data.json by structApply (genStructure); no circles. hold: the
-      // withdrawals the ★ rule refuses (starHold, rule L5), never applied, shown as held on the admin's pages. sheet: the
-      // sync script that replays the progress under it (rule D4). A change replays every player's progress (structStamp).
+      // withdrawals the ★ rule refuses (starHold, rule L5), never applied, shown as held on the admin's pages. A change
+      // replays every player's progress (structStamp).
       structure: {
         pairs: {rank: 'genus', slot: 'look', hold: (R, P) => starHold(R, P), held: '★ rule'},
-        apply: (R, X) => genStructure(R, X),
-        sheet: () => PAIRS_SHEET
+        apply: (R, X) => genStructure(R, X)
       },
       // The units its replay reads (core.js replayProgress gen: each genus's look-alikes and family), from data.json (gen
       // and x.gen): what the sheet builds its coral replay from under the structure in force (Code.gs subjRpl_, gen_).
@@ -386,11 +355,11 @@
         vars: (F, Fs, S) => treeVarTable(F, Fs, S)
       },
       pool: {files: ['fish.json', 'fish-photos.json', 'fish-game.json', 'curation.json'], of: 'entries', as: ['f', 'ph', 'gm', 'cur']},
-      // The app reads its pooled statistics from the script that serves them (FISHST_SHEET; rule D4): photo ratings, unit
-      // offsets and pair counts at the rank asked, so its draw, traps and look-alikes follow its players' answers. Its
-      // photo memory and format offsets stay the prior and none (model.js pmem, pfmt), and its replay reads no pooled
-      // number: a row carries the scoring record it was scored with.
-      stats: FISHST_SHEET,
+      // The app reads its pooled statistics (rule D4): photo ratings, unit offsets and pair counts at the rank asked, so its
+      // draw, traps and look-alikes follow its players' answers. Its photo memory and format offsets stay the prior and
+      // none (model.js pmem, pfmt), and its replay reads no pooled number: a row carries the scoring record it was scored
+      // with.
+      stats: true,
       // Its own achievements (FISH_ACH), in the shared record under ids of their own, never counted in the corals'.
       ach: true,
       achs: () => FISH_ACH,
@@ -587,9 +556,8 @@
         line: '<b>Sea slugs are in beta</b>: nudibranchs and other sea slugs of the Philippines, by their scientific names, iNaturalist photos for now. Feedback welcome.'
       },
       // Open to every player, signed out included, the beta label kept (docs/ARCHITECTURE.md "Subjects"). 'group' would
-      // close it to its group again. sheet: the sync script version that knows this subject (Code.gs groupIds_; rule D4).
+      // close it to its group again.
       open: 'all',
-      sheet: SEASLUG_SHEET,
       views: [['wide', 'Photo']],
       // Its genera are its units from the start. ssp: its species by their scientific names, on unless turned off on the
       // What I learn card (app.js UNITS seaslug learn).
@@ -603,25 +571,23 @@
       idKeys: {'s:x:goniobranchus-sp5': 'xgoniobranchussp5'},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
-      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. sheet: the script version that replays it (rule D4).
-      // No tree: its board ranks by the genera's mean, its headline %.
+      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. No tree: its board ranks by the genera's mean, its
+      // headline %.
       replay: false,
       replayed: {
         file: 'seaslug.json',
-        sheet: SEASLUGRP_SHEET,
         gen: F => treeReplayGen(F, 'genus'),
         rvs: () => SEASLUG_RVS
       },
-      // Its own leaderboard, shown to those who see the subject, from the script that serves it (boardSheet; progress.js
-      // boardLive): by its % then its Elo, its players behind its rules ranked by their replay (Code.gs board_; rule D8).
+      // Its own leaderboard, shown to those who see the subject (progress.js boardLive): by its % then its Elo, its players
+      // behind its rules ranked by their replay (Code.gs board_; rule D8).
       board: true,
-      boardSheet: SEASLUGRP_SHEET,
       // Its game photos: its tree, its game file and its part of curation.json (treeCur), its genera the units, as the
       // app builds them, so the sheet pools its own answer statistics (Code.gs statsSubjects_: "Stats Sea slugs",
-      // ?stats=1&s=seaslug). stats: the app reads them from the script that serves them (rule D4), so a data look-alike
-      // seeded from iNaturalist (model.js dataSeed) is dropped once the players tell the pair apart.
+      // ?stats=1&s=seaslug). stats: the app reads them (sync.js loadOwnStats), so a data look-alike seeded from
+      // iNaturalist (model.js dataSeed) is dropped once the players tell the pair apart.
       pool: {files: ['seaslug.json', 'seaslug-game.json', 'curation.json'], of: 'entries', as: ['f', 'gm', 'cur']},
-      stats: SEASLUGST_SHEET,
+      stats: true,
       // Its Analyses report, by genus: photos 'judged', its photos' judged ease, phase and framing from its game file
       // (analysis.js photoMetaFish), as the fish's.
       analyses: {photos: 'judged'},
@@ -668,12 +634,10 @@
       // over seaslug.json by structApply (srcsStructure: both genera's look and lsrc lines, an added pair out of dlook).
       // The genera of a family stay each other's look-alikes whatever is withdrawn (treeGenUnits); the data look-alikes
       // (dlook) are the players' answers' to drop (model.js dataSeed); no circles (a genus's circle is its best species',
-      // from the build). sheet: the sync script that replays under them (rule D4). A change replays every player's
-      // progress (structStamp).
+      // from the build). A change replays every player's progress (structStamp).
       structure: {
         pairs: {rank: 'genus', slot: 'look'},
-        apply: (F, X) => srcsStructure(F, X),
-        sheet: () => SEASLUGPAIRS_SHEET
+        apply: (F, X) => srcsStructure(F, X)
       },
       progress: ['photos'],
       // No IMR content: no "I'm at IMR" answer.
