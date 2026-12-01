@@ -77,6 +77,13 @@ review sets agents write in `data/reviews/`, a chosen sample of what the AIs and
 item; a Disagree on an item's decision corrects it (R5). Every subject's page (`EVERY`); its count, the sets still open,
 on the view only. The set files, his answers (`curation.json` `review`) and the page: [reviews.md](reviews.md).
 
+### Photo checks
+
+Inbox › To do › Photo checks `#inbox/todo/photo-checks` (`admin-checks.js` `renderChecks`): the game photos an agent proposes to
+exclude or move (`data/photo-checks.json`), each row opening on its proposal with a one-click choice, applied at once in
+one Undo step. Every subject's page (`EVERY`); its count, the proposals not done, on the view only. The file and the page:
+[photo-checks.md](photo-checks.md).
+
 ## Players
 
 ### The list

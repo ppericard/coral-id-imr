@@ -6659,3 +6659,129 @@ ul.adm-csv {
     margin-left: auto;
   }
 }
+/* To do › Photo checks (admin-checks.js): the groups as rows, a small photo, what changed, and the choice (a segmented
+   control, at least 44px high) at the right, under the words on a phone; the bar with Apply stays in view. */
+.adm-chk {
+  max-width: 1240px;
+}
+.adm-chkbar {
+  align-items: center;
+  gap: 4px 10px;
+}
+.adm-chkbar b {
+  color: var(--ink);
+}
+.adm-chkbar small {
+  color: var(--muted);
+}
+.adm-chkbar .adm-fok {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 18px;
+}
+.adm-chkbar .adm-fok[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.adm-chkrows {
+  display: flex;
+  flex-direction: column;
+}
+.adm-chkrow {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm-chkrow.done {
+  opacity: 0.6;
+}
+.adm-chkrow .adm-ph {
+  grid-row: 1;
+  align-self: start;
+  width: 96px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+.adm-chkrow img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.adm-chkt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--fs-s);
+}
+.adm-chkn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.adm-chkw {
+  color: var(--muted);
+}
+.adm-chkrow > .adm-chkseg,
+.adm-chkrow > .adm-src {
+  grid-column: 1 / -1;
+  justify-self: start;
+  flex: none;
+  margin: 0;
+}
+.adm-chkrow > .adm-chkseg {
+  justify-self: stretch;
+}
+.adm-chkseg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--fs-s);
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.adm-chkseg button + button {
+  border-left: 1px solid var(--line);
+}
+.adm-chkseg button[aria-pressed='true'] {
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 700;
+}
+.adm-chkseg button[data-chkc='keep'][aria-pressed='true'] {
+  background: var(--good-bg);
+  color: var(--good);
+}
+@media (min-width: 700px) {
+  .adm-chkrow {
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+  }
+  .adm-chkrow .adm-ph {
+    grid-row: auto;
+    width: 120px;
+    height: 90px;
+    align-self: center;
+  }
+  .adm-chkrow > .adm-chkseg,
+  .adm-chkrow > .adm-src {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .adm-chkseg button {
+    flex: none;
+  }
+}

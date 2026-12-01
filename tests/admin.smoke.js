@@ -1194,7 +1194,8 @@ async function lazyPart(b, base, fails) {
           .catch(() => fails.push(`${w}px Subjects: ${other.id} To do › All, no photo work drawn`));
         const fa = await secs();
         if (
-          fa.views.join() !== ['all', 'reports', 'errors', 'alerts', 'health', 'points', 'reviews'].map(v => 'inbox/todo/' + v).join() ||
+          fa.views.join() !==
+            ['all', 'reports', 'errors', 'alerts', 'health', 'points', 'reviews', 'photo-checks'].map(v => 'inbox/todo/' + v).join() ||
           fa.h2.some(coralSec) ||
           fa.coral ||
           !fa.h2.includes('Reports and feedback') ||
@@ -4895,6 +4896,91 @@ async function lazyPart(b, base, fails) {
         }));
         if (fin.open !== last - 1 || !fin.agreed || fin.count !== (fin.open ? `Reviews ${fin.open}` : 'Reviews'))
           fails.push(`${w}px Reviews: the last item answered was not drawn again ${JSON.stringify({last, ...fin})}`);
+      }
+    }
+    // To do › Photo checks (REE-194; docs/spec/photo-checks.md): the rows of data/photo-checks.json in their groups, each with
+    // its photo and one choice (at least 44 px high), the count on the view only (the proposals not done), no sideways scroll at
+    // either width. Once: Apply puts every row not on Keep into the draft in ONE Undo step (a coral's Remove, a fish's Remove
+    // and Not this), a row set to Keep stays out and one set to Exclude goes in, the rows read Removed / Moved, the count
+    // falls to nothing and one Undo gives the draft back exactly. Nothing published, nothing sent.
+    {
+      await go('inbox/todo/photo-checks');
+      const view = () =>
+        p.evaluate(() => ({
+          rows: document.querySelectorAll('.adm-chkrow').length,
+          groups: [...document.querySelectorAll('.adm-chk .adm-row h3')].map(h => h.childNodes[0].textContent.trim()).join('|'),
+          apply: ((document.querySelector('[data-chkall]') || {}).textContent || '').trim(),
+          count: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/photo-checks"]') || {}).textContent || '').trim(),
+          open: typeof chkOpen === 'function' ? chkOpen() : -1,
+          noimg: [...document.querySelectorAll('.adm-chkrow img')].filter(i => !i.getAttribute('src')).length,
+          small: [...document.querySelectorAll('.adm-chkseg button')].filter(b => b.getBoundingClientRect().height < 43).length,
+          done: [...document.querySelectorAll('.adm-chkrow.done')]
+            .map(r => r.dataset.f.slice(0, 12) + r.querySelector('.adm-src').textContent)
+            .join(),
+          wide: document.documentElement.scrollWidth - innerWidth,
+          cut: [...document.querySelectorAll('#subnav .adm-views a')].filter(a => a.scrollWidth > a.clientWidth + 1).map(a => a.textContent)
+        }));
+      const c0 = await view();
+      if (
+        c0.rows !== 22 ||
+        c0.groups !== 'No longer meets its rule|Now another species|Dipsastraea on one identifier|Photos other players also miss' ||
+        c0.apply !== 'Apply 10' ||
+        c0.count !== 'Photo checks 10' ||
+        c0.open !== 10 ||
+        c0.noimg ||
+        c0.small
+      )
+        fails.push(`${w}px Photo checks: the page ${JSON.stringify(c0)}`);
+      if (c0.cut.length) fails.push(`${w}px Photo checks: To do's views cut ${JSON.stringify(c0.cut)}`);
+      if (c0.wide > 0) fails.push(`${w}px Photo checks: the page ${c0.wide} px wider than the window`);
+      await shot(`photo-checks-${w}`, '.adm-chk');
+      if (once) {
+        const st = () =>
+          p.evaluate(() => {
+            const F = DRAFT.fish || {};
+            return {
+              fx: Object.keys(F.exclude || {}).filter(f => /^fish-s(441|195|209|327|509|253)-/.test(f)).length,
+              fo: Object.entries(F.out || {})
+                .filter(([f]) => /^fish-s(074|327)-/.test(f))
+                .map(([f, to]) => f.split('-')[1] + '>' + to)
+                .sort()
+                .join(),
+              cx: ['diploastrea-cand-752650717', 'astrea-medium-550371649', 'fish-s441-cand-621189474']
+                .map(f => !!(DRAFT.exclude || {})[f])
+                .join(),
+              fk: !!(F.exclude || {})['fish-s441-cand-621189474'],
+              open: chkOpen(),
+              hist: HIST.length
+            };
+          });
+        const before = await p.evaluate(() => JSON.stringify(DRAFT)),
+          s0 = await st();
+        // Keep on a fish proposal, Exclude on a look: the plan follows the choices (10 - 1 + 1)
+        await p.click('[data-f="fish-s441-cand-621189474"] [data-chkc="keep"]');
+        await p.click('[data-f="astrea-medium-550371649"] [data-chkc="exclude"]');
+        const c1 = await view();
+        if (c1.apply !== 'Apply 10' || c1.small)
+          fails.push(`${w}px Photo checks: the choices did not change the plan ${JSON.stringify(c1)}`);
+        await p.click('[data-chkall]'); // the page's dialog handler accepts
+        await settle();
+        const s1 = await st(),
+          c2 = await view();
+        if (
+          s1.fx !== 5 ||
+          s1.fo !== 's074>s073,s074>s073,s327>s326' ||
+          s1.cx !== 'true,true,false' ||
+          s1.fk ||
+          s1.open !== 1 ||
+          s1.hist !== s0.hist + 1
+        )
+          fails.push(`${w}px Photo checks: Apply wrote ${JSON.stringify(s1)} (before ${JSON.stringify(s0)})`);
+        if (c2.apply !== 'Apply 0' || c2.count !== 'Photo checks 1' || !/Removed/.test(c2.done) || !/Moved/.test(c2.done))
+          fails.push(`${w}px Photo checks: after Apply ${JSON.stringify(c2)}`);
+        await shot('photo-checks-applied', '.adm-chk');
+        await p.click('#undo');
+        await settle();
+        const after = await p.evaluate(() => JSON.stringify(DRAFT));
+        if (after !== before) fails.push(`${w}px Photo checks: one Undo did not give the draft back exactly`);
       }
     }
     // The players' part (SMOKE_ONLY=players; CI runs it with the actions and seal parts in the admin 1280 "rest" job): Players ›

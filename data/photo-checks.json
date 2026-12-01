@@ -1,0 +1,292 @@
+{
+ "v": 1,
+ "sets": [
+  {
+   "id": "ree-194",
+   "name": "Photos whose identification changed, and photos others miss",
+   "issue": "REE-194",
+   "at": "2026-11-21",
+   "groups": [
+    {
+     "id": "lost",
+     "title": "No longer meets its rule",
+     "items": [
+      {
+       "f": "fish-s441-cand-621189474",
+       "subject": "fish",
+       "unit": "s441",
+       "sp": "Gymnothorax fimbriatus",
+       "common": "Fimbriated moray",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/621189474/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/621189474/large.jpg",
+       "o": "https://www.inaturalist.org/observations/341256329",
+       "now": "Only the observer's identification is left",
+       "act": "exclude"
+      },
+      {
+       "f": "fish-s195-cand-600029477",
+       "subject": "fish",
+       "unit": "s195",
+       "sp": "Scarus forsteni",
+       "common": "Bluepatch parrotfish",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/600029477/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/600029477/large.jpg",
+       "o": "https://www.inaturalist.org/observations/330842465",
+       "now": "Now Needs ID at Scarus",
+       "act": "exclude"
+      },
+      {
+       "f": "fish-s209-cand-691355581",
+       "subject": "fish",
+       "unit": "s209",
+       "sp": "Coris batuensis",
+       "common": "Batu coris",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/691355581/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/691355581/large.jpg",
+       "o": "https://www.inaturalist.org/observations/378031343",
+       "now": "Now Needs ID at Coris",
+       "act": "exclude"
+      },
+      {
+       "f": "fish-s327-cand-636832429",
+       "subject": "fish",
+       "unit": "s327",
+       "sp": "Mulloidichthys flavolineatus",
+       "common": "Yellowstripe goatfish",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/636832429/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/636832429/large.jpg",
+       "o": "https://www.inaturalist.org/observations/349128572",
+       "now": "Now Needs ID at Mulloidichthys",
+       "act": "exclude"
+      },
+      {
+       "f": "fish-s509-cand-627616401",
+       "subject": "fish",
+       "unit": "s509",
+       "sp": "Centropyge multifasciata",
+       "common": "Barred angelfish",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/627616401/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/627616401/large.jpg",
+       "o": "https://www.inaturalist.org/observations/344454413",
+       "now": "The observation was deleted",
+       "act": "exclude"
+      },
+      {
+       "f": "diploastrea-cand-752650717",
+       "subject": "coral",
+       "unit": "Diploastrea",
+       "sp": "Diploastrea heliopora",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/752650717/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/752650717/large.jpg",
+       "o": "https://www.inaturalist.org/observations/409355696",
+       "now": "Still Research Grade, but the observer replaced the photo",
+       "act": "exclude"
+      }
+     ]
+    },
+    {
+     "id": "other-species",
+     "title": "Now another species",
+     "items": [
+      {
+       "f": "fish-s074-cand-701900425",
+       "subject": "fish",
+       "unit": "s074",
+       "sp": "Amphiprion ocellaris",
+       "common": "False clown anemonefish",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/701900425/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/701900425/large.jpg",
+       "o": "https://www.inaturalist.org/observations/383492452",
+       "now": "Now Research Grade as Amphiprion frenatus",
+       "act": "move",
+       "to": "s073",
+       "toName": "Amphiprion frenatus"
+      },
+      {
+       "f": "fish-s074-cand-701901884",
+       "subject": "fish",
+       "unit": "s074",
+       "sp": "Amphiprion ocellaris",
+       "common": "False clown anemonefish",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/701901884/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/701901884/large.jpg",
+       "o": "https://www.inaturalist.org/observations/383492452",
+       "now": "Now Research Grade as Amphiprion frenatus",
+       "act": "move",
+       "to": "s073",
+       "toName": "Amphiprion frenatus"
+      },
+      {
+       "f": "fish-s327-cand-519643870",
+       "subject": "fish",
+       "unit": "s327",
+       "sp": "Mulloidichthys flavolineatus",
+       "common": "Yellowstripe goatfish",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/519643870/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/519643870/large.jpg",
+       "o": "https://www.inaturalist.org/observations/288930981",
+       "now": "Now Research Grade as Mulloidichthys vanicolensis",
+       "act": "move",
+       "to": "s326",
+       "toName": "Mulloidichthys vanicolensis"
+      },
+      {
+       "f": "fish-s253-cand-759998657",
+       "subject": "fish",
+       "unit": "s253",
+       "sp": "Oxycheilinus orientalis",
+       "common": "Oriental wrasse",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/759998657/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/759998657/large.jpg",
+       "o": "https://www.inaturalist.org/observations/412976571",
+       "now": "Now Research Grade as Oxycheilinus samurai, a species we do not teach",
+       "act": "exclude"
+      }
+     ]
+    },
+    {
+     "id": "dipsastraea",
+     "title": "Dipsastraea on one identifier",
+     "items": [
+      {
+       "f": "dipsastraea-cand-269242392",
+       "subject": "coral",
+       "unit": "Dipsastraea",
+       "sp": "Dipsastraea",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/269242392/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/269242392/large.jpg",
+       "o": "https://www.inaturalist.org/observations/155741459",
+       "now": "Needs ID at genus, one identifier. Answered Astrea; the other players 0 of 3",
+       "act": "look"
+      },
+      {
+       "f": "dipsastraea-cand-566690147",
+       "subject": "coral",
+       "unit": "Dipsastraea",
+       "sp": "Dipsastraea",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/566690147/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/566690147/large.jpg",
+       "o": "https://www.inaturalist.org/observations/313786025",
+       "now": "Needs ID at genus, one identifier. The coral expert answered Favites",
+       "act": "look"
+      }
+     ]
+    },
+    {
+     "id": "others-miss",
+     "title": "Photos other players also miss",
+     "items": [
+      {
+       "f": "astrea-medium-550371649",
+       "subject": "coral",
+       "unit": "Astrea",
+       "sp": "Astrea curta",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/550371649/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/550371649/large.jpg",
+       "o": "https://www.inaturalist.org/observations/305258255",
+       "now": "Others 4 of 10 right: Favites 4, Leptoseris 1, Diploastrea 1",
+       "act": "look"
+      },
+      {
+       "f": "cyphastrea-cand-357894527",
+       "subject": "coral",
+       "unit": "Cyphastrea",
+       "sp": "Cyphastrea",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/357894527/medium.png",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/357894527/large.png",
+       "o": "https://www.inaturalist.org/observations/202631535",
+       "now": "Needs ID at genus. Others 0 of 2: Turbinaria 2",
+       "act": "look"
+      },
+      {
+       "f": "danafungia-cand-262212237",
+       "subject": "coral",
+       "unit": "Danafungia",
+       "sp": "Danafungia",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/262212237/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/262212237/large.jpg",
+       "o": "https://www.inaturalist.org/observations/151925304",
+       "now": "Needs ID at genus. Others 1 of 3: Sandalolitha, Lithophyllon",
+       "act": "look"
+      },
+      {
+       "f": "fungia-cand-269732572",
+       "subject": "coral",
+       "unit": "Fungia",
+       "sp": "Fungia fungites",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/269732572/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/269732572/large.jpg",
+       "o": "https://www.inaturalist.org/observations/156010479",
+       "now": "Others 1 of 2: Lithophyllon",
+       "act": "look"
+      },
+      {
+       "f": "goniastrea-cand-260381321",
+       "subject": "coral",
+       "unit": "Goniastrea",
+       "sp": "Goniastrea",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/260381321/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/260381321/large.jpg",
+       "o": "https://www.inaturalist.org/observations/150951829",
+       "now": "Needs ID at genus. Others 1 of 2: Favites",
+       "act": "look"
+      },
+      {
+       "f": "goniastrea-cand-684020884",
+       "subject": "coral",
+       "unit": "Goniastrea",
+       "sp": "Goniastrea pectinata",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/684020884/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/684020884/large.jpg",
+       "o": "https://www.inaturalist.org/observations/374249591",
+       "now": "Others 2 of 5: Favites 2, Pavona 1",
+       "act": "look"
+      },
+      {
+       "f": "goniastrea-cand-260210180",
+       "subject": "coral",
+       "unit": "Goniastrea",
+       "sp": "Goniastrea pectinata",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/260210180/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/260210180/large.jpg",
+       "o": "https://www.inaturalist.org/observations/150861119",
+       "now": "Others 2 of 4: Platygyra, Favites",
+       "act": "look"
+      },
+      {
+       "f": "lobactis-cand-262215874",
+       "subject": "coral",
+       "unit": "Lobactis",
+       "sp": "Lobactis scutaria",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/262215874/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/262215874/large.jpg",
+       "o": "https://www.inaturalist.org/observations/151927300",
+       "now": "Others 0 of 2: Halomitra, Ctenactis",
+       "act": "look"
+      },
+      {
+       "f": "pavona-cand-177401237",
+       "subject": "coral",
+       "unit": "Pavona",
+       "sp": "Pavona venosa",
+       "img": "https://inaturalist-open-data.s3.amazonaws.com/photos/177401237/medium.jpg",
+       "big": "https://inaturalist-open-data.s3.amazonaws.com/photos/177401237/large.jpg",
+       "o": "https://www.inaturalist.org/observations/105697521",
+       "now": "Others 2 of 5: Goniastrea 2, Leptoria 1",
+       "act": "look"
+      },
+      {
+       "f": "imrl-p23_i7",
+       "subject": "coral",
+       "unit": "Turbinaria",
+       "sp": "Turbinaria",
+       "img": "img/imrl-p23_i7-m.webp",
+       "now": "Lecture photo. Others 2 of 5: Mycedium, Tubastraea, Cyphastrea",
+       "act": "look"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
