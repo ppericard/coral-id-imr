@@ -20,13 +20,14 @@ const fs = require('fs'),
   http = require('http');
 const ROOT = path.join(__dirname, '..');
 const C = require(path.join(ROOT, 'core.js'));
+const {idRowsIn} = require(path.join(ROOT, 'idin.js'));
 const [, , SRC, OUT] = process.argv;
 if (!SRC || !OUT) {
   console.error('usage: node tools/rtprep.js answers.json out.json');
   process.exit(1);
 }
 const raw = JSON.parse(fs.readFileSync(SRC, 'utf8'));
-const vals = C.subjRows((raw.values || raw).filter(r => r && r[0] && r[0] !== 'Name')); // the corals' (the rows' Subject)
+const vals = idRowsIn(C.subjRows((raw.values || raw).filter(r => r && r[0] && r[0] !== 'Name'))); // the corals' (the rows' Subject), units in either form (idin.js)
 const ms = s => Date.parse(String(s).trim().replace(' ', 'T') + ':00+08:00');
 // core rows [name, ms, shown, answered, right, mode, photos, expected, ability, new photos, choices] + [seconds, enlarged];
 // the tab's order is not the time order (offline devices upload late): sorted by time, stable.

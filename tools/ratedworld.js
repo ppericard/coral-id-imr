@@ -127,7 +127,8 @@ function coralUnits() {
     FORMS = {gf: fj.gf || {}, form: fj.form || {}, cf: fj.cf || {}, forms: fj.forms || [], gunsure: Object.fromEntries((fj.gunsure || []).map(f => [f, 1]))},
     GX = n => d.gen[n] || ((d.x || {}).gen || {})[n],
     src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
-    ctx = vm.createContext({...C, FORMS, CFMAP: FORMS.cf, DATA: d, GX});
+    // app.js onList: one of data.json's listed genera
+    ctx = vm.createContext({...C, FORMS, CFMAP: FORMS.cf, DATA: d, GX, onList: n => !!d.gen[n]});
   vm.runInContext(
     cut(src, 'function applyForms(', '\n}\n', {through: 1, file: 'app.js'}) +
       '\n' +
@@ -313,6 +314,8 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
     sKey: name => C.subjKey(subject, name),
     syncSoon: () => {},
     GX: n => G[n],
+    // app.js onList: one of data.json's listed genera (none for a tree subject)
+    onList: n => !!(U.DATA.gen || {})[n],
     VIEWS: VIEWN.map(v => [v]),
     gamePics: (n, v) => (G[n] && G[n].views[v]) || [],
     gamePhotoOk: (n, p) => !G[n].x || p.own || !p.gid, // app.js gamePhotoOk

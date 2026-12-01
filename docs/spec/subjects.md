@@ -61,6 +61,8 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
 - `names`, a tree subject's kinds of name its species are asked by (`LEVELS` kind: `cn` its common names, `sci` its
   scientific name; `app.js` `treeGenera`): a kind not listed has no units (the sea slugs: no common-name branch); unset,
   none;
+- `idKeys` (the sea slugs): the unit ids whose key is more than letters and digits, each with the Key it takes in the id
+  scheme (`core.js` `ID_ALIASES`, [spec/data.md](data.md#unit-ids-and-the-registry); no id in use has changed yet);
 - `renamed` (the fish: `FISH_RENAMED`, old unit ids to new), `typeDrop` (the fish: a word a typed name may leave out);
 - `replay` (the corals: the subject of the sync's unprefixed fields, the full replay of its progress under `RVS` asked
   as `rv` and sent as the reply's unprefixed `replay`, `sync.js` `replayAdopt`, and of the save summary, `Code.gs`
@@ -177,7 +179,20 @@ from `data.json` `imrg`) instead of reading the corals' data themselves.
 ## Records
 
 Every unit is read through `GX(n)`: coral genera by name (`DATA.gen`, `DATA.x.gen`), a tree subject's units by id
-(`TREEU.gen`, built by `core.js` `treeGen` for the tree in force; ids and genus names never meet). A fish family record
+(`TREEU.gen`, built by `core.js` `treeGen` for the tree in force; ids and genus names never meet). The app never takes a
+unit's id for its name, never builds an id from a name and never reads a prefix outside `core.js` `LEVELS` and
+`SUBJECTS` `sheets` ([one id scheme](../reviews/2026-11-23-one-id-scheme.md) §3 step 1): a name is `unameT(n)` or
+`uname(n)` (a coral genus's name is its key there, the one place it is), whether the subject's units have names of their
+own is `unitsNamed()` (`UNITS` `named`, never a record's shape), the corals' listed genera are `onList(n)` (with `GX`,
+the one read of `DATA.gen` by a unit id), and a species sheet's id is `learn.js` `spSheet` (`core.js` `treeSheets`
+`go`). The admin reads the same way: `admin.js` `GX` (a coral genus's record, the extra genera merged in), `unameT` and
+`uname` (a name as text and in italics: the record's, else `reports.js` `unitNameOf` over the registry of the subject on
+screen, `gu` its genera, `spu` its species units, a unit no record names shown by its id after its level's prefix,
+`LEVELS`), `repUnit` for a unit of any subject, `flatReg` naming each coral genus by its record. `tests/idspell.smoke.js`
+holds it: every subject's units under a throw-away spelling (`tests/idspell.js`), the quiz, duels, Find the X, Learn, My
+progress and Home played, then the admin's pages, tree nodes, journey and heatmap, any id shown, any lookup by an old
+id, any old id stored fails. One read of an id's part after its prefix is left, with its reason (`admin.js` `fishLoad`:
+the informal sea slug's candidates, keyed by the part after `x:`; step 10 keys them by Key). A fish family record
 has the fields the engine reads on a genus: `look` (its look-alikes' ids), `lsrc` (the IMR fish presentation), `qt` (the
 IMR cues), `forms` (its group in the identification key in force, so the first wrong choices come from other groups as
 coral ones come from other growth forms: `imrFormsOf` returns a record's own `forms`), `group` and `ig` (that group),

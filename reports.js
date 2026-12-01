@@ -75,6 +75,13 @@
     );
     return S || C.SUBJECTS.find(x => !x.sheets) || null;
   };
+  // A unit's name in a registry R (repReg's or flatReg's): its record's (gen, or spu for a species unit), else, for a unit no
+  // record names (its registry not read yet, a unit no longer taught), its id after its level's prefix (core.js LEVELS).
+  const unitNameOf = (R, id) => {
+    const g = R && ((R.gen || {})[id] || (R.spu || {})[id] || (R.gu || {})[id]),
+      lv = C.LEVELS[C.levelOf(id)];
+    return g && g.name ? g.name : lv ? String(id).slice(lv.pre.length) : String(id);
+  };
   const unitOf = id => {
     const S = unitSubj(id);
     return S ? C.renamedId(S, String(id)) : '';
@@ -148,7 +155,8 @@
   // Heatmap's column of the families' groups), spu: each species unit the game asks (core.js treeSpUnits: by its common
   // name s:s091, by its scientific name sci:s091) to
   // {family, look: the other species units of its family (admin.js fishUnitRec: as the game starts its pairs), name: its
-  // scientific name, genus: its genus unit (the Heatmap's block, admin-heatmap.js heatUp)}}; null
+  // scientific name, genus: its genus unit (the Heatmap's block, admin-heatmap.js heatUp)}}, gu: each genus of its tree
+  // (a genus unit the answers name) to {id, name}, so every unit a report or an answer names has a record (unitNameOf); null
   // without a tree. unit: the rank of its game units (core.js unitRankOf): 'genus' makes its genera the slate (the sea
   // slugs), each photo then shown by its genus. S, cur: the subject and the published curation (curation.json), the
   // content editor's structure and text laid over f as the app lays them (core.js contentApply: a circle, a look-alike
@@ -176,11 +184,14 @@
       fam[x.id] = x.id;
       (x.genera || []).forEach(g => (fam[g] = fam[g] || x.id));
     });
+    // a species' sheet has its own id (core.js treeSheets go); a species no family holds has none
+    const sheets = C.treeSheets(f0);
     (f0.species || []).forEach(x => {
-      spid['s:' + x.name] = x.id;
+      const sh = sheets.go(x.id);
+      if (sh) spid[sh] = x.id;
       if (x.genus) spg[x.id] = x.genus;
       if (!x.family) return;
-      fam['s:' + x.name] = x.family;
+      if (sh) fam[sh] = x.family;
       if (x.genus) fam[x.genus] = fam[x.genus] || x.family;
     });
     (f0.genera || []).forEach(x => x.imr && x.imr !== x.name && (imr[x.id] = x.imr));
@@ -193,6 +204,7 @@
       spg,
       imr,
       groups: F.groups || [],
+      gu: Object.fromEntries((f0.genera || []).map(g => [g.id, {id: g.id, name: g.name}])),
       spu: Object.fromEntries(
         [...C.treeSpUnits(f, F), ...C.treeSpUnits(f, F, 'sci')].map(u => [
           u.id,
@@ -207,7 +219,8 @@
   // own, so the admin's pages read every subject alike (admin.js reg). d: data.json (the admin's copy, whose gen also
   // holds its x genera: admin.js load); photosOf(n): a genus's photos as its page shows them (admin.js photos: the draft's
   // moves and outs applied); slate: the genera the app's slate holds (core.js slateOf). gen: each genus of d.gen, its
-  // record as data.json has it (its look-alikes, family, lecture group...) with its id and name, the genus's name; ph: each
+  // record as data.json has it (its look-alikes, family, lecture group...) with its id and name (its record's name, else
+  // its key: a coral genus's key is its name); ph: each
   // of those photos with its genus (entry); extra: the genera of data.json's x part (the bonus genera and Millepora, played
   // once on), records only, for a pair's start (admin.js regRec). Nothing above or below the genera: fam, spid, spg, spu
   // and imr are empty and groups has none (data.json's own fam, ig and imr are fields of a genus record, not these maps).
@@ -217,7 +230,7 @@
     const gen = {},
       ph = {};
     Object.keys(d.gen).forEach(n => {
-      gen[n] = {...d.gen[n], id: n, name: n};
+      gen[n] = {...d.gen[n], id: n, name: d.gen[n].name || n};
       (photosOf ? photosOf(n) : []).forEach(p => (ph[p.f] = {...p, entry: n}));
     });
     return {
@@ -229,6 +242,7 @@
       spg: Object.create(null),
       imr: Object.create(null),
       groups: [],
+      gu: {},
       spu: {},
       extra: {...((d.x || {}).gen || {})}
     };
@@ -241,6 +255,7 @@
     repsOrder,
     REP_NOGAME,
     unitSubj,
+    unitNameOf,
     repCtx,
     repOn,
     REP_WHY,

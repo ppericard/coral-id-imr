@@ -70,7 +70,7 @@ const SENTENCES = {
     'a hard coral and not on the IMR coral list, but its on the',
     'coral list, but its on the IMR benthic slate and very comm',
     '.join(, )})) : ID tips (IMR));',
-    '/i><small>${isBenthic(n) ? IMR benthic slate : g.x ? Not',
+    '(n)}<small>${isBenthic(n) ? IMR benthic slate : g.x ? Not',
     'thic slate : g.x ? Not on IMR list : g.n ? No. g.n'
   ],
   'autosort.js': [
@@ -103,7 +103,7 @@ const SENTENCES = {
     'the IMR cues (for a family IMR gives none for, its ID mark',
     'es, named on its sheet) and IMR’s names. Tap a family to op',
     'b.length ? <p class=note>IMR names inside it: ${g.sub.ma',
-    '= ${esc(name)}, ${p.imr ? IMR lecture photo : label.toLo',
+    '= ${esc(nm)}, ${p.imr ? IMR lecture photo : label.toLo',
     '>${p.imr ? <b class=lect>IMR lecture</b> · slide ${p.sli',
     'The highlighted <b>ID tips (IMR)</b> are what to remember;',
     're what to remember; the <b>IMR lecture notes</b> give the',

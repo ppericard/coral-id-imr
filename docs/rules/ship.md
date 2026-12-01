@@ -190,7 +190,11 @@ and reports every failing one. Locally, run what your change can break, once:
   `node tests/profiles.smoke.js` when the learning path changes (rule L11). Fish, `SUBJECTS`, `UNITS` →
   `node tests/fish.smoke.js`. The question kept for the player's return (`quiz.js` `PEND`) → `node tests/pending.smoke.js`.
   `sw.js`, the loader in `index.html`, photo sizes and fallbacks, R2 →
-  `node tests/net.smoke.js`. In `tests/pages.smoke.js`, `SMOKE_ONLY=<part>[,<part>]` runs some of its parts: `tips`
+  `node tests/net.smoke.js`. A unit's id read for its record, its name, its prefix or its sheet (`app.js`, `model.js`,
+  `quiz.js`, `learn.js`, `progress.js`, `proto/lab.js`, `admin*.js`, `reports.js`, the files `tests/idspell.js` serves) →
+  `node tests/idspell.smoke.js` (about 5 minutes: every unit of the three subjects under a throw-away spelling, the app
+  played, then the admin's pages, nodes, journey and heatmap for each subject; it fails on an id shown as a name, a lookup by an
+  old id or a page error; `SMOKE_ONLY=coral,fish,seaslug,admin-coral,admin-fish,admin-seaslug` runs some of it). In `tests/pages.smoke.js`, `SMOKE_ONLY=<part>[,<part>]` runs some of its parts: `tips`
   (`tips.js`), `relief` (the Duel tab's relief card, `quiz.js` `reliefShow`), `start` (the first-launch question, its
   fallback cards: `startSmoke`), `subjtour` (the subject to start with in the tour: `subjTour`; no tour arrow over page text: `tourArrowsCheck`), `install` (the offer to install the app: `installCheck`), `fishkey` (the Fish ID Key in the Lab: `fishKeyCheck`), `noupscale` (an IMR lecture photo never drawn past its own pixels: `noUpscaleCheck`), `signin` (sign-in, the `sync.js` UI), `replay` (the sheet's replay
   adopted), `overlays` (cards, prompts, the one-tap question, the tour), `credits` (Home, credits, header fit), `basics`

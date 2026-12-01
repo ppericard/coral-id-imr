@@ -346,6 +346,8 @@ function play(cfg) {
     if (typeof stateBump === 'function') stateBump(); // the subject's calibration: an input of the data views (app.js)
   }
   const BON = SUBJ.id === 'coral' && typeof BONUS !== 'undefined' ? BONUS : [];
+  // the benthic genera on the slate (core.js BENTHIC: Millepora), by their keys there, not a name written here
+  const BEN = SUBJ.id === 'coral' && typeof BENTHIC !== 'undefined' ? BENTHIC : [];
   // The fish surprise questions (quiz.js winkDue, from answer 300) count in nothing: left out of the measured path.
   if (typeof winkDue === 'function') winkDue = () => null;
   const field = cfg.learner === 'field',
@@ -1042,9 +1044,9 @@ function play(cfg) {
     prevGood = good;
     blk.n++;
     blk.ok += good;
-    if (mill.met === null && introduced('Millepora')) mill.met = i + 1;
+    if (mill.met === null && BEN.some(introduced)) mill.met = i + 1;
     SL.concat(BON).forEach(g => !(g in metAt) && introduced(g) && (metAt[g] = i + 1));
-    if (mill.asked === null && t === 'Millepora') mill.asked = i + 1;
+    if (mill.asked === null && BEN.includes(t)) mill.asked = i + 1;
     if (bon.offer !== null && bon.offer <= i + 1) {
       bon.q++;
       if (isBonus(t)) bon.n++;

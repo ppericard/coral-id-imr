@@ -20,7 +20,8 @@
 const fs = require('fs'),
   path = require('path');
 const A = require('../analysis.js'),
-  C = require('../core.js');
+  C = require('../core.js'),
+  {idRowsIn} = require('../idin.js');
 const ROOT = path.join(__dirname, '..');
 const rd = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 const MAX = 2400000; // under the sheet's 2.5 MB cap (Code.gs AN_MAX)
@@ -144,7 +145,7 @@ async function sheetRun(io, token, o = {}) {
   const prev = st && !stale ? await post({analysesGet: 1, subject}) : null;
   let old = null;
   try {
-    old = prev && prev.report ? JSON.parse(prev.report) : null;
+    old = prev && prev.report ? C.idsRead(JSON.parse(prev.report)) : null; // its units in the one form the analyses compute in
   } catch (e) {
     old = null;
   }
@@ -156,7 +157,8 @@ async function sheetRun(io, token, o = {}) {
   // The analysed subject's answers only (the log holds every subject's: core.js subjRows), without the players and
   // devices the admin left out of the statistics (analysis.js leftOut, as the admin's Recompute here); an exclusion
   // changed makes the stored report stale (the sheet's rosterChanged_), so it is refitted.
-  ans.rows = A.leftOut(C.subjRows(ans.rows, subject), ans.excluded);
+  // The units of the rows in the one form the analyses compute in, whichever form the log holds them in (idin.js).
+  ans.rows = A.leftOut(idRowsIn(C.subjRows(ans.rows, subject)), ans.excluded);
   // Judged again on the answers the report reads: the stored report's count is that same count, so an unchanged log
   // never stores again (the head's count includes the answers left out, an upper bound: it only decides whether the log
   // is read).
@@ -228,7 +230,7 @@ if (require.main === module) {
     if (argv.includes('--demo')) rows = A.demoLog(rd('data.json'), Date.now() - 3 * 864e5, {cur: rd('curation.json'), qual: rd('quality.json'), met: rd('data/metrics.json')});
     else if (arg('--in')) {
       const J = JSON.parse(fs.readFileSync(arg('--in'), 'utf8'));
-      rows = C.subjRows(Array.isArray(J) ? J : J.rows, subject);
+      rows = idRowsIn(C.subjRows(Array.isArray(J) ? J : J.rows, subject));
     } else
       throw new Error(
         'usage: node tools/analyses.js --sheet [--force] | --in answers.json [--subject fish] --out report.json | --demo --out report.json'

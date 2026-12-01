@@ -113,3 +113,44 @@ test("treeCov: every row carries the usable observations, a genus or family addi
   assert.deepStrictEqual(pick(C.gen[0]), {dauin: 2, own: 1, ownIn: 1});
   assert.deepStrictEqual(pick(C.fam[0]), {dauin: 2, own: 1, ownIn: 1});
 });
+
+// ---- the projection and the game pool agree on a growth form not visible (Codex finding on #1660, REE-366) ----
+
+test("the Gap projection and admin.js gamePool agree: a sure Colony candidate judged fm 'x' is projected and counted alike", () => {
+  const fs = require('fs'),
+    path = require('path'),
+    vm = require('vm'),
+    block = require('./block.js'),
+    ADMIN = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'),
+    // a multi-form coral genus G, its Colony view holding two colonies in the games
+    held = [
+      {f: 'h1', o: 'o1'},
+      {f: 'h2', o: 'o2'}
+    ],
+    cand = {f: 'c1', o: 'o3', j: best('wide', {fm: 'x'})},
+    ctx = vm.createContext({
+      DRAFT: {use: {}},
+      GX: () => ({}),
+      isGame: () => true,
+      hidden: () => false,
+      viewOf: () => 'wide',
+      photos: () => ctx.PHOTOS,
+      PHOTOS: held
+    });
+  vm.runInContext(block(ADMIN, '\nfunction gamePool(', '\n}\n', {through: true, file: 'admin.js'}) + '\nthis.gamePool = gamePool;', ctx);
+  const colonies = () => new Set(ctx.gamePool('G', 'wide').map(p => p.o || p.f)).size;
+  assert.strictEqual(colonies(), 2);
+  // projected: the auto-sort takes the candidate as a sure add (the form 'x' stops nothing), and the cell counts its colony
+  const s = AS.autoTake(cand, null, false, ['wide', 'medium', 'macro'], v => v, true);
+  assert.deepStrictEqual(s, {keep: 'add', view: 'wide', quality: 2, form: 'x', crop: null});
+  const R = AS.cellRoom(
+    () => held.map(p => p.o),
+    () => 8
+  );
+  assert.strictEqual(R.fits('G', 'wide', cand), true);
+  const projected = R.after('G', 'wide');
+  assert.strictEqual(projected, 3);
+  // adopted: the real gamePool counts the same colony, its growth form being no reason to leave it out
+  ctx.PHOTOS = [...held, {f: 'c1', o: 'o3'}];
+  assert.strictEqual(colonies(), projected, 'projected and counted alike');
+});

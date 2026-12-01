@@ -21,7 +21,7 @@ PR only.
 **Short answer.**
 
 - **Ids.** Every unit of every subject is named `<subject>:<rank>:<Key>`: `coral:genus:Acropora`,
-  `fish:family:Damselfishes`, `fish:genus:Naso`, `fish:species:s091`, `fish:sciname:s091`, `seaslug:species:s119434`.
+  `fish:family:Damselfishes`, `fish:genus:Naso`, `fish:species:s091`, `fish:sciname:s091`, `seaslug:sciname:s119434`.
   The subject and the rank are lower-case words; the Key is the unit's own key as it was minted, frozen. The taxon is an
   attribute in a registry of units that only grows, never part of the id. Letters, digits and two colons only, at most 64
   characters (33 today). Display names and addresses stay as they are.
@@ -145,11 +145,11 @@ follows.
 The whole id is `<subject>:<rank>:<Key>`, exactly two colons, at most 64 characters. Ids compare exactly (case
 counts); no two ids may differ only by case. Examples: `coral:genus:Acropora`, `fish:family:Damselfishes`,
 `fish:genus:Naso`, `fish:species:s091`, `fish:sciname:s091`, `seaslug:family:Chromodorididae`,
-`seaslug:species:s119434`. Phase 2's coral families would be `coral:family:Acroporidae`.
+`seaslug:sciname:s119434`. Phase 2's coral families would be `coral:family:Acroporidae`.
 
 **Measured on `3f4d21d0`** (a read-only script in the scratchpad, not committed): 2,235 units (corals 66 genera; fish
 67 families, 239 genera, 670 species in two kinds; sea slugs 33 families, 78 genera, 206 species in two kinds). Spelt
-this way: no duplicate, no two ids equal but for case, the longest 33 characters (`seaslug:species:xgoniobranchussp5`),
+this way: no duplicate, no two ids equal but for case, the longest 33 characters (`seaslug:sciname:xgoniobranchussp5`),
 the median 17. No old id is shared by two subjects. Every new id passes today's sheet patterns for a unit and for
 Choices (`Code.gs` `logAnswers_`: letters, digits and the colon). One key is not letters and digits: the informal
 species `x:goniobranchus-sp5` (with a colon and a hyphen) takes `xgoniobranchussp5`, the key its scientific-name unit
@@ -267,7 +267,7 @@ before the first switch.
 - A switch merges once step 4's version is at `SHEET_FLOOR` (three days or more after its merge), so no gate code is
   needed (D4 by order); if the floor cannot move, the switch gates on that version.
 - During the window the sheet gives an app that does not name the subject as switched (a request field naming the
-  subjects an app holds in the new form; named in step 4's PR) its saved copy, its replay, its pooled statistics and
+  subjects an app holds in the new form: `idform`, step 4's PR) its saved copy, its replay, its pooled statistics and
   its hold in the old form. Without it, an old app on an account a new device has moved would show only its own recent
   answers until it updates. Its answers keep landing in the log either way.
 - The replay is translated in both directions (Codex on #1508). During a deploy window an updated app can reach the

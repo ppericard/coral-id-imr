@@ -579,7 +579,7 @@ function renderVisits() {
     gRows = GL.slice(0, VISITS.SHEETS)
       .map(
         ([g, o]) =>
-          `<tr><td><i>${esc(g)}</i></td><td class="n">${o.n}</td><td>${sbar(o.n, maxG)}</td><td class="n">${o.who.size}</td><td class="n">${vHours(o.s)}</td><td>${esc(
+          `<tr><td>${uname(g)}</td><td class="n">${o.n}</td><td>${sbar(o.n, maxG)}</td><td class="n">${o.who.size}</td><td class="n">${vHours(o.s)}</td><td>${esc(
             Object.entries(o.from).sort((a, b) => b[1] - a[1] || VFROM.indexOf(a[0]) - VFROM.indexOf(b[0]))[0][0]
           )}</td></tr>`
       )

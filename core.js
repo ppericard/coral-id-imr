@@ -1029,6 +1029,9 @@
       unitRank: 'genus',
       // Its species by their scientific names only (Q369, 2026-11-15: the English names are information, never a choice).
       names: ['sci'],
+      // The unit ids whose key is more than letters and digits, each with the Key it takes in the id scheme (core.js
+      // ID_ALIASES): its one informal species, as its scientific-name unit's id already spells it (spUnitId).
+      idKeys: {'s:x:goniobranchus-sp5': 'xgoniobranchussp5'},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
       // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. sheet: the script version that replays it (rule D4).
@@ -2671,6 +2674,297 @@
     return Object.values(S.sheets).some(p => r.startsWith(p) && r.length > p.length) ? r : null;
   }
 
+  // Unit ids, one spelling for every subject: <subject>:<rank>:<Key> (docs/reviews/2026-11-23-one-id-scheme.md §2.1;
+  // docs/spec/data.md "Unit ids and the registry"). The subject is a SUBJECTS id, the rank one of ID_RANKS' words, the Key
+  // the unit's own key as it was minted, frozen: two colons, at most 64 characters (12 + 10 + 40 + 2), and no two ids equal
+  // but for case (tests/idcontract.test.js). Code reads an id's subject and rank through idParts, never its Key: names and
+  // taxa come from the content and the registry (data/units.json, tools/units.js). Nothing calls these yet: the ids in use
+  // are still the old ones, and each subject switches in its own step of the plan.
+  const ID_RE = /^([a-z][a-z0-9]{0,11}):([a-z][a-z0-9]{0,9}):([A-Za-z][A-Za-z0-9]{0,39})$/;
+  // The rank word an id carries for each LEVELS key: a species named by its common name is `species`, by its scientific
+  // name `sciname`, so the two units of one species stay apart in one word.
+  const ID_RANKS = {family: 'family', genus: 'genus', cn: 'species', sci: 'sciname'};
+  // The longest of a table's prefixes that starts an old id, null when none does.
+  const idPrefix = (rules, old) =>
+    Object.keys(rules).reduce((a, p) => (old.startsWith(p) && (a === null || p.length > a.length) ? p : a), null);
+  // The alias table of each subject (its id to {rules, names}), append-only, over the ids in use before the scheme: rules
+  // maps an old id's prefix to its rank word (a flat subject's keys are bare names: the prefix ''; a tree subject's are
+  // LEVELS' prefixes), names the old ids whose key is not letters and digits, each to the id it takes (SUBJECTS idKeys:
+  // the old id to its Key). Over today's ids the map is one to one, so idDown is its inverse.
+  const ID_ALIASES = Object.fromEntries(
+    SUBJECTS.map(S => {
+      const rules = Object.fromEntries(S.flat ? [['', S.rank]] : Object.entries(LEVELS).map(([k, L]) => [L.pre, ID_RANKS[k]])),
+        names = Object.fromEntries(
+          Object.entries(S.idKeys || {}).map(([old, key]) => [old, `${S.id}:${rules[idPrefix(rules, old)]}:${key}`])
+        );
+      return [S.id, {rules, names}];
+    })
+  );
+  const idAliasesOf = subject => (Object.prototype.hasOwnProperty.call(ID_ALIASES, subject) ? ID_ALIASES[subject] : null);
+  // An id of the scheme as {subject, rank, key}: its shape, a subject of SUBJECTS and a rank word of ID_RANKS; else null.
+  function idParts(id) {
+    const m = typeof id === 'string' ? ID_RE.exec(id) : null;
+    return m && idAliasesOf(m[1]) && Object.values(ID_RANKS).includes(m[2]) ? {subject: m[1], rank: m[2], key: m[3]} : null;
+  }
+  // The id of the scheme for an id in use before it, read with its subject (blank: the subject of an unlabelled row, as the
+  // sheet reads a row); an id already of the scheme passes unchanged, so it is idempotent. What no rule or name makes an id
+  // of (a key that is not letters and digits, an old id that names no level of the subject, `~level`, a feat, '') passes
+  // unchanged too: apply it to a unit's slot, never to a key that may name no unit. An old id the rule would spell as a
+  // named one's id stays itself, so no two old ids share a new one.
+  function idUp(id, subject) {
+    const s = String(id == null ? '' : id),
+      sub = subject || replaySubject(),
+      A = idAliasesOf(sub);
+    if (idParts(s) || !A) return s;
+    if (Object.prototype.hasOwnProperty.call(A.names, s)) return A.names[s];
+    const pre = idPrefix(A.rules, s),
+      out = pre === null ? '' : `${sub}:${A.rules[pre]}:${s.slice(pre.length)}`;
+    return ID_RE.test(out) && !Object.values(A.names).includes(out) ? out : s;
+  }
+  // The inverse of idUp over the ids in use before the scheme, for the window while both spellings are read: an id of the
+  // scheme to the old id it came from; anything else, and an id with no old form (a rank its subject had no level for),
+  // unchanged.
+  function idDown(id) {
+    const p = idParts(id),
+      A = p && idAliasesOf(p.subject);
+    if (!A) return id;
+    const named = Object.keys(A.names).find(old => A.names[old] === id);
+    if (named !== undefined) return named;
+    const pre = Object.keys(A.rules).find(q => A.rules[q] === p.rank);
+    return pre === undefined ? id : pre + p.key;
+  }
+
+  // The sheet reads both forms of a unit id (docs/reviews/2026-11-23-one-id-scheme.md §2.2; docs/spec/sync.md "Unit ids in
+  // both forms"). What it receives is brought to the form it keeps and computes in (idIn: the ids in use before the scheme,
+  // until the switches move it, so this is the one place that says which), and what it answers is given in the form its
+  // asker holds (idAs, for the subjects the request's idform names; any other asker gets the form kept, byte for byte).
+  // Each function below returns what it was given when no id moves, and a copy when one does, never a changed original.
+  const idIn = id => (typeof id === 'string' ? idDown(id) : id);
+  const idAs = (id, subject) => (typeof id === 'string' ? idUp(id, subject) : id);
+  // The subjects a request says its app holds in the new form (idform: a list of subject ids, or a text of them joined by
+  // commas): those SUBJECTS knows, once each, in SUBJECTS' order; none for anything else.
+  function idForm(x) {
+    const L = Array.isArray(x) ? x : typeof x === 'string' ? x.split(',') : [];
+    return SUBJECTS.map(S => S.id).filter(id => L.includes(id));
+  }
+  // A property set as an own one, whatever its name (a key `__proto__` of a parsed copy is data, never a prototype).
+  const idPut = (o, k, v) => Object.defineProperty(o, k, {value: v, enumerable: true, writable: true, configurable: true});
+  const idMergeRec = (a, b) =>
+    (Number(b && b.ok) || 0) + (Number(b && b.ko) || 0) > (Number(a && a.ok) || 0) + (Number(a && a.ko) || 0) ? b : a;
+  const idMergeNum = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a + b : a);
+  // An object keyed by units with its keys mapped by f(key), in order. Two keys that reach one unit (a copy that holds both
+  // forms of it) meet in merge(first, second).
+  function idKeys(o, f, merge = a => a) {
+    if (!isObj(o)) return o;
+    const ks = Object.keys(o),
+      js = ks.map(k => f(k));
+    if (ks.every((k, i) => k === js[i])) return o;
+    const out = {};
+    ks.forEach((k, i) => idPut(out, js[i], Object.prototype.hasOwnProperty.call(out, js[i]) ? merge(out[js[i]], o[k]) : o[k]));
+    return out;
+  }
+  // A list with f applied to each element.
+  function idList(L, f) {
+    if (!Array.isArray(L)) return L;
+    const M = L.map(x => f(x));
+    return M.every((x, i) => x === L[i]) ? L : M;
+  }
+  // A progress record with the units of its mix-up and offer maps (COUNTS) mapped.
+  function idRecord(v, f) {
+    if (!isObj(v)) return v;
+    let w = null;
+    COUNTS.forEach(k => {
+      const m = idKeys(v[k], f, idMergeNum);
+      if (m !== v[k]) (w = w || {...v})[k] = m;
+    });
+    return w || v;
+  }
+  // An object keyed by units whose values are records (a progress record, a replay's, the first-meeting cards), its keys
+  // and its records' maps mapped; two records of one unit leave the one with more answers.
+  function idUnits(o, f) {
+    if (!isObj(o)) return o;
+    let inner = null;
+    Object.keys(o).forEach(k => {
+      const r = idRecord(o[k], f);
+      if (r !== o[k]) idPut((inner = inner || {...o}), k, r);
+    });
+    return idKeys(inner || o, f, idMergeRec);
+  }
+  // A player's saved copy ({key: the JSON text of its value}) with the units of each subject's progress, first-meeting cards
+  // and custom quiz mapped by f(id, subject), under the key's name and the one from before the app's rename; only for the
+  // subjects `only` lists when it is given. A value that is no JSON is left as it is.
+  function idCopy(d, f, only) {
+    if (!isObj(d)) return d;
+    let out = null;
+    SUBJECTS.forEach(S => {
+      if (only && !only.includes(S.id)) return;
+      const g = id => f(id, S.id);
+      ['progress', 'intro', 'custom'].forEach(k => {
+        const key = subjKey(S.id, k);
+        [key, keyLegacy(key)].forEach(name => {
+          if (!name || typeof d[name] !== 'string') return;
+          let v;
+          try {
+            v = JSON.parse(d[name]);
+          } catch (e) {
+            return;
+          }
+          const w =
+            k === 'custom' ? (isObj(v) && Array.isArray(v.g) && idList(v.g, g) !== v.g ? {...v, g: idList(v.g, g)} : v) : idUnits(v, g);
+          if (w !== v) (out = out || {...d})[name] = JSON.stringify(w);
+        });
+      });
+    });
+    return out || d;
+  }
+  // A leaderboard's units as an app sends them: a list of units, or its tree ({f: [[unit, weight, count]], s: [[weight, unit,
+  // unit or '', [units] or null, count]]}), the units mapped by f.
+  function idBoard(b, f) {
+    if (Array.isArray(b)) return idList(b, f);
+    if (!isObj(b) || !Array.isArray(b.f) || !Array.isArray(b.s)) return b;
+    const fe = idList(b.f, e => {
+        const j = Array.isArray(e) ? f(e[0]) : null;
+        return j === null || j === e[0] ? e : [j, ...e.slice(1)];
+      }),
+      se = idList(b.s, e => {
+        if (!Array.isArray(e)) return e;
+        const x = f(e[1]),
+          y = f(e[2]),
+          z = idList(e[3], f);
+        return x === e[1] && y === e[2] && z === e[3] ? e : [e[0], x, y, z, ...e.slice(4)];
+      });
+    return fe === b.f && se === b.s ? b : {...b, f: fe, s: se};
+  }
+  // A save's summary (genera {unit: status}, review [units], boards {subject: a leaderboard's units}) with its units mapped.
+  function idSummary(s, f) {
+    if (!isObj(s)) return s;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== s[k]) (out = out || {...s})[k] = v;
+    };
+    set('genera', idKeys(s.genera, f));
+    set('review', idList(s.review, f));
+    if (isObj(s.boards)) {
+      let b = null;
+      SUBJECTS.forEach(S => {
+        if (!Object.prototype.hasOwnProperty.call(s.boards, S.id)) return;
+        const v = idBoard(s.boards[S.id], id => f(id, S.id));
+        if (v !== s.boards[S.id]) (b = b || {...s.boards})[S.id] = v;
+      });
+      set('boards', b || s.boards);
+    }
+    return out || s;
+  }
+  // One answer of the log (an app's queue entry, as the sheet receives it) with its units mapped by f: the unit shown and
+  // the one answered (g, a), the choices (ch, joined by spaces), a duel's mode (m, joined by |), and what was offered (of:
+  // the unit of each item but the class of a typed answer's option set).
+  function idEntry(a, f) {
+    if (!a || typeof a !== 'object') return a;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== a[k]) (out = out || {...a})[k] = v;
+    };
+    set('g', f(a.g));
+    set('a', f(a.a));
+    if (typeof a.ch === 'string')
+      set(
+        'ch',
+        a.ch
+          .split(' ')
+          .map(x => f(x))
+          .join(' ')
+      );
+    if (typeof a.m === 'string')
+      set(
+        'm',
+        a.m
+          .split('|')
+          .map(x => f(x))
+          .join('|')
+      );
+    set(
+      'of',
+      idList(a.of, it =>
+        Array.isArray(it) && it[0] !== 'r' && typeof it[1] === 'string' && f(it[1]) !== it[1] ? [it[0], f(it[1]), ...it.slice(2)] : it
+      )
+    );
+    return out || a;
+  }
+  // A player's report with the units it names mapped by f: the one expected and the one answered (g, a), the one suggested
+  // (fix, free text: only a whole id moves) and the game's mode (m).
+  function idReport(r, f) {
+    if (!r || typeof r !== 'object') return r;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== r[k]) (out = out || {...r})[k] = v;
+    };
+    ['g', 'a', 'fix'].forEach(k => set(k, f(r[k])));
+    if (typeof r.m === 'string')
+      set(
+        'm',
+        r.m
+          .split('|')
+          .map(x => f(x))
+          .join('|')
+      );
+    return out || r;
+  }
+  // A replay the sheet answers ({rv, n, rec, ids, fp, st}) with the units of its record mapped by f.
+  function idReplay(rp, f) {
+    if (!isObj(rp) || !isObj(rp.rec)) return rp;
+    const rec = idUnits(rp.rec, f);
+    return rec === rp.rec ? rp : {...rp, rec};
+  }
+  // The pooled statistics a subject serves (photos {file: [difficulty, weighed answers, weighed right, answers, the unit
+  // whose offset it holds]}, conf {"A|B": [offered, mixed up]}, gd {unit: offset}) with the units mapped by f. A pair's key
+  // is spelt with its smaller unit first, as the replay looks it up (confAdd), so it is sorted again after the map.
+  function idStats(st, f) {
+    if (!isObj(st)) return st;
+    let out = null;
+    const set = (k, v) => {
+      if (v !== st[k]) (out = out || {...st})[k] = v;
+    };
+    if (isObj(st.photos)) {
+      let ph = null;
+      Object.keys(st.photos).forEach(k => {
+        const e = st.photos[k];
+        if (Array.isArray(e) && typeof e[4] === 'string' && f(e[4]) !== e[4])
+          idPut((ph = ph || {...st.photos}), k, [...e.slice(0, 4), f(e[4]), ...e.slice(5)]);
+      });
+      set('photos', ph || st.photos);
+    }
+    set('gd', idKeys(st.gd, f));
+    set(
+      'conf',
+      idKeys(st.conf, k => {
+        const u = k.split('|');
+        if (u.length !== 2) return k;
+        const [x, y] = [f(u[0]), f(u[1])];
+        return x < y ? x + '|' + y : y + '|' + x;
+      })
+    );
+    return out || st;
+  }
+  // A content file read from the site (data.json, fish.json, a game file, curation.json) with every unit id it holds mapped
+  // by f, in keys and in values and in the halves of a pair ("A|B"). A string is an id only when it is one whole, so nothing
+  // else moves: the file itself comes back when it holds no id of the other form.
+  function idsRead(v, f = idIn) {
+    if (typeof v === 'string')
+      return v.includes(':')
+        ? v
+            .split('|')
+            .map(x => f(x))
+            .join('|')
+        : v;
+    if (Array.isArray(v)) return idList(v, x => idsRead(x, f));
+    if (!isObj(v)) return v;
+    let w = null;
+    Object.keys(v).forEach(k => {
+      const x = idsRead(v[k], f);
+      if (x !== v[k]) idPut((w = w || {...v}), k, x);
+    });
+    return idKeys(w || v, k => idsRead(k, f));
+  }
   // ---- The content editor's edits (docs/ARCHITECTURE.md "The content editor's edits") ----
   // The built file (fish.json: the sources and the instance's layer, resolved at build) is the base; the edits sit in the
   // instance's curation, in the subject's part (SUBJECTS admin.cur: curation.json fish.content, the corals' content at the
@@ -8321,6 +8615,23 @@
     LEVELS,
     spUnitId,
     levelOf,
+    ID_RE,
+    ID_RANKS,
+    ID_ALIASES,
+    idParts,
+    idUp,
+    idDown,
+    idIn,
+    idAs,
+    idForm,
+    idCopy,
+    idBoard,
+    idSummary,
+    idEntry,
+    idReport,
+    idReplay,
+    idStats,
+    idsRead,
     PART,
     partOf,
     treeBoardTree,

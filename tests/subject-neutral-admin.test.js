@@ -115,12 +115,10 @@ const COUNTS = {
   '.hash test': {'admin.js': 3},
   FISHS: {'admin-covers.js': 3, 'admin-fish.js': 6, 'admin-taxa.js': 1, 'admin.js': 22},
   'DATA.gen': {
-    'admin-coraltree.js': 1,
-    'admin-journey.js': 1,
-    'admin-nodephotos.js': 2,
-    'admin.js': 44,
+    'admin-nodephotos.js': 1,
+    'admin.js': 24,
     'home.js': 1,
-    'learn.js': 14,
+    'learn.js': 3,
     'progress.js': 1,
     'proto/basics.js': 3,
     'proto/idkey.js': 2

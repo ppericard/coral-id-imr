@@ -92,7 +92,8 @@
     );
   }
   // The coral genera the games do not ask (Key only: data.json holds them for the Coral ID Key; core.js gameOf) or
-  // cannot ask yet (no photo in play). genera: [{name, fam, game (a genus the games can ask), n (its photos in play)}].
+  // cannot ask yet (no photo in play). genera: [{id (its unit id: the row's, the link's; its name when none), name, fam, game (a
+  // genus the games can ask), n (its photos in play)}].
   function taxaGenera({genera, link = () => ''}) {
     return order(
       (genera || []).flatMap(g => {
@@ -100,11 +101,11 @@
         return why
           ? [
               {
-                id: g.name,
+                id: g.id != null ? g.id : g.name,
                 name: g.name,
                 common: '',
                 unit: g.fam || '',
-                href: link(g.name) || '',
+                href: link(g.id != null ? g.id : g.name) || '',
                 why: words(why),
                 out: why.some(w => OUTS.has(w.code)),
                 n: g.n || 0,
@@ -140,7 +141,8 @@ function taxaRows(S, here) {
       R &&
       taxaGenera({
         genera: Object.keys(R.gen).map(n => ({
-          name: n,
+          id: n,
+          name: unameT(n, S),
           fam: R.gen[n].fam,
           game: isGame(n),
           n: covViews(n).reduce((t, [v]) => t + covOf(n, v).n, 0)

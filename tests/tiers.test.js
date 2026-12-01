@@ -243,6 +243,8 @@ test('model.js look-alike helpers on the real data: pairs, classic pairs, mix-up
     DATA,
     P: {Acropora: {conf: {Montipora: 2}}, Montipora: {conf: {Acropora: 1}}},
     GX: n => DATA.gen[n] || (DATA.x && DATA.x.gen[n]),
+    onList: n => !!DATA.gen[n], // app.js
+    uname: n => `<i>${n}</i>`, // app.js, for a coral genus
     lectureGroup: core.lectureGroup,
     starRefs: core.starRefs,
     ORG: core.ORG,

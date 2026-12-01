@@ -24,7 +24,9 @@ const ctx = {
   esc: s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]),
   // app.js's views (the block holds sciNow, which these tests never read): plain computations
   stateView: (name, f) => f,
-  dataView: (name, f) => f
+  dataView: (name, f) => f,
+  // app.js unameT: a coral genus's name is its key here (data.json)
+  unameT: n => n
 };
 vm.createContext(ctx);
 vm.runInContext(

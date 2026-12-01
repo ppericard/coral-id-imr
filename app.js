@@ -1588,7 +1588,7 @@ const sciNow = dataView('sciNow', sciNowCalc);
 const coralTaxon = (p, n) => {
   const t = String((p && p.t) || '').trim(),
     w = t.split(/\s+/);
-  return w.length === 2 && w[0] === n && (p.own || !p.gid) ? {id: t, sci: t, common: '', now: '', rank: 'species'} : null;
+  return w.length === 2 && w[0] === unameT(n) && (p.own || !p.gid) ? {id: t, sci: t, common: '', now: '', rank: 'species'} : null;
 };
 // Every unit of a rank in the subject's opt-in sets, opened or not: the wrong choices a question of that rank may name
 // (as a quiz's wrong choices may name any genus), so a family with a single genus in play still gets 4 choices.
@@ -1607,6 +1607,10 @@ const rankUnits = rk => rankClasses().get(rk) || [];
 // A unit's record: a genus of the list or of the extra genera, or a fish entry (TREEU, by its teaching id: ids and genus
 // names never meet). The engine reads every subject's units through it.
 const GX = n => DATA.gen[n] || ((DATA.x || {}).gen || {})[n] || (TREEU ? TREEU.gen[n] : undefined);
+// Whether unit n is one of the flat subject's listed genera (data.json gen: the slate's, not the extra genera of
+// data.json x, never a tree subject's unit). With GX, the one read of data.json's units by a unit id: everything else
+// reads the record (docs/reviews/2026-11-23-one-id-scheme.md §3 step 1).
+const onList = n => !!DATA.gen[n];
 // Fish (core.js treeGen over fish.json and the photos), fetched when first needed: fish-game.json (the photos in play)
 // and fish-photos.json (the first photos, the sheet-only ones), kept under the curation (core.js treePhotos), so TREEU
 // is made again with it (treeBuild). TREEF: fish.json with the editor's edits (contentApply; his circles and pairs from
@@ -2155,7 +2159,7 @@ const imrFormsOf = n => {
   });
   const seen = Object.keys(cnt).filter(k => sure[k] || cnt[k] >= 2);
   // A box that maps to several forms (Branching = Branching or Tabulate) only counts for a genus with no classified photo.
-  const cf = [...DATA.key, ...(DATA.gen[n] ? [] : (DATA.x || {}).groups || [])]
+  const cf = [...DATA.key, ...(onList(n) ? [] : (DATA.x || {}).groups || [])]
     .filter(k => k.id !== 'M' && k.leaves.some(l => l.g.includes(n) || ((DATA.x || {}).leaf[l.id] || []).includes(n)))
     .map(k => (CFMAP[k.id] || '').replace('p', ''))
     .filter(m => m.length === 1 || !seen.length)
@@ -2175,7 +2179,7 @@ function card(name, group) {
   const im = p
     ? `<img class="ph" src="${img(p, 's')}" srcset="${srcset(p)}" data-sz="card" sizes="${sizesFor('card')}" alt="" loading="lazy">`
     : `<span class="ph none">no photo</span>`;
-  return `<a class="card${ig ? ' grp' : ''}" href="${esc(hr('g-' + name))}"${ig ? ` style="--g:${groupHue(ig.n)}"` : ''}>${im}${ig && group === true ? `<span class="ig" title="${ORG.short} confusion group ${ig.n}: ${esc(ig.t)}">Group ${ig.n}</span>` : ''}<span class="cap"><i>${esc(name)}</i><small>${g.x ? `<b class="ikxtag">Not on ${ORG.list}</b> · ` : g.n ? 'No. ' + g.n + ' · ' : g.ig || !starNote(name) ? '<b class="star">★ not surveyed</b> · ' : `<b class="star">${starNote(name)}</b> · `}${esc(altName(g.fam))}</small><p>${gloss(tipsText(g), undefined, true)}</p></span></a>`;
+  return `<a class="card${ig ? ' grp' : ''}" href="${esc(hr('g-' + name))}"${ig ? ` style="--g:${groupHue(ig.n)}"` : ''}>${im}${ig && group === true ? `<span class="ig" title="${ORG.short} confusion group ${ig.n}: ${esc(ig.t)}">Group ${ig.n}</span>` : ''}<span class="cap">${uname(name)}<small>${g.x ? `<b class="ikxtag">Not on ${ORG.list}</b> · ` : g.n ? 'No. ' + g.n + ' · ' : g.ig || !starNote(name) ? '<b class="star">★ not surveyed</b> · ' : `<b class="star">${starNote(name)}</b> · `}${esc(altName(g.fam))}</small><p>${gloss(tipsText(g), undefined, true)}</p></span></a>`;
 }
 function bindCards(root = $v) {
   root.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => go('g-' + b.dataset.g)));
@@ -2244,7 +2248,7 @@ let session = {ok: 0, n: 0, h: []},
   duelPair = null;
 // Millepora (fire coral, a hydrozoan): not on the IMR coral list but on its benthic slate, so a slate genus like the
 // others, its data in data.json "x" (Coral Finder tips, Research Grade photos). BENTHIC and BONUS: core.js (slateOf).
-const isBenthic = n => !DATA.gen[n] && BENTHIC.includes(n) && !!GX(n);
+const isBenthic = n => !onList(n) && BENTHIC.includes(n) && !!GX(n);
 // What each subject's units are, UNITS[id] (core.js SUBJECTS holds the rest of the taxon model; the tree subjects'
 // entries start from TREE_UNITS, their shared members):
 //   load(S)     its data before its pages open (the corals: data.json; a tree subject: treeLoad)
@@ -2572,7 +2576,12 @@ const UNITS = {
       return null;
     },
     // Every name a player may type (quiz.js typeNames) and how a typed text is read (core.js typeMatchIn).
-    names: () => typeNamesOf([...Object.keys(DATA.gen), ...Object.keys((DATA.x || {}).gen || {})], GX),
+    // core.js typeNamesOf reads names: it is given each genus's name (unameT) and finds a record by name, and each name it
+    // returns is taken back to its genus's id.
+    names: () => {
+      const id = new Map([...Object.keys(DATA.gen), ...Object.keys((DATA.x || {}).gen || {})].map(n => [unameT(n), n]));
+      return typeNamesOf([...id.keys()], x => GX(id.get(x))).map(o => ({...o, g: id.get(o.g)}));
+    },
     norm: typeNorm,
     // Look-alike pairs for the duels (quiz.js duelPick): the classic pairs (model.js pairs), and Millepora and the bonus
     // genera with the slate look-alike the Coral Finder names.
@@ -2582,7 +2591,7 @@ const UNITS = {
         .filter(b => GX(b))
         .flatMap(b =>
           GX(b)
-            .look.filter(a => DATA.gen[a])
+            .look.filter(onList)
             .map(a => [a, b])
         )
     ],
@@ -3311,7 +3320,7 @@ showBon();
 // The warning on Millepora's first-meeting card and genus sheet.
 const BENTHIC_NOTE = `Not a hard coral and not on the ${ORG.short} coral list, but it's on the ${ORG.benthic} and very common at Dauin, including in ReefCloud photos.`;
 // A genus of the games: the slate (coral and benthic) or a bonus genus.
-const gameGenus = n => !!DATA.gen[n] || isBenthic(n) || isBonus(n);
+const gameGenus = n => onList(n) || isBenthic(n) || isBonus(n);
 // (Those with a game photo to show: model.js photoAny, the answer of photoSet(n).shown.length without a draw.) A view of
 // the state version (stateView): poolCalc computes it. Whether a unit has a photo is a view of the data version per unit,
 // read once for the loop (model.js photoAnyFn): nothing is written during it.
@@ -3368,12 +3377,16 @@ const plainLine = g => (g.plain ? `<p class="plainw">${esc(g.plain)}</p>` : '');
 // A unit's name as shown: a genus (its key is its name) in italics, a fish entry (its key is a stable id, fish.json) by
 // its IMR name. unameT: the plain text (tooltips, aria labels).
 const unameT = n => (GX(n) || {}).name || n;
+// Whether the subject in force has units with names of their own (UNITS named: the tree subjects' entries, their family
+// line, sub-entries and phases), read from the subject, never from a record's shape: a record's name says nothing of its
+// subject (docs/reviews/2026-11-23-one-id-scheme.md §3 step 1).
+const unitsNamed = () => !!(UNITS[SUBJ.id] || {}).named;
 // unameIn: unit n's name already written as h (escaped HTML: quiz.js namesLine marks letters in it), set as uname sets it.
 // A unit whose label is a common name, upright: a fish family, a fish species asked by its common name (its scientific
 // name beside it, sci); a coral genus and a fish scientific genus are in italics.
 const uplain = n => {
   const g = GX(n) || {};
-  return !!g.name && (!g.rank || !!g.sci);
+  return unitsNamed() && !!g.name && (!g.rank || !!g.sci);
 };
 const unameIn = (n, h) => (uplain(n) ? h : `<i>${h}</i>`);
 const uname = n => unameIn(n, esc(unameT(n)));
@@ -3668,8 +3681,8 @@ function ctxBar(h) {
       i = L.indexOf(n);
     const prev = L[(i - 1 + L.length) % L.length],
       next = L[(i + 1) % L.length];
-    return `${back}<h2 class="ctx-t"><i>${esc(n)}</i><small>${isBenthic(n) ? ORG.benthic : g.x ? `Not on ${ORG.list}` : g.n ? 'No. ' + g.n : '<b class="star">★</b> not surveyed'} · ${esc(altName(g.fam))}</small></h2>
-      <span class="pn"><a href="${esc(hr('g-' + prev))}" title="Previous: ${esc(prev)} (←)" aria-label="Previous genus: ${esc(prev)}">‹</a><a href="${esc(hr('g-' + next))}" title="Next: ${esc(next)} (→)" aria-label="Next genus: ${esc(next)}">›</a></span>`;
+    return `${back}<h2 class="ctx-t">${uname(n)}<small>${isBenthic(n) ? ORG.benthic : g.x ? `Not on ${ORG.list}` : g.n ? 'No. ' + g.n : '<b class="star">★</b> not surveyed'} · ${esc(altName(g.fam))}</small></h2>
+      <span class="pn"><a href="${esc(hr('g-' + prev))}" title="Previous: ${esc(unameT(prev))} (←)" aria-label="Previous genus: ${esc(unameT(prev))}">‹</a><a href="${esc(hr('g-' + next))}" title="Next: ${esc(unameT(next))} (→)" aria-label="Next genus: ${esc(unameT(next))}">›</a></span>`;
   }
   const [a, b] = h.startsWith('cmp-') ? h.slice(4).split('|') : [];
   if (a && GX(a) && GX(b) && UNITS[SUBJ.id].inGame(a) && UNITS[SUBJ.id].inGame(b))

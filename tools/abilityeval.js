@@ -68,6 +68,7 @@ const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
 const C = require('../core.js');
+const {idRowsIn} = require('../idin.js');
 const ROOT = path.join(__dirname, '..');
 
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8')),
@@ -120,8 +121,9 @@ const timeOf = x => (typeof x === 'number' ? x : x instanceof Date ? x.getTime()
 // without it after that time (no per-answer app version in the log). --cf-from moves it.
 let CF_FROM = timeOf('2026-11-03 23:35');
 function normalise(raw) {
-  // The replayed subject's rows only (core.js subjRows; the subject at index 17 in both layouts).
-  raw = C.subjRows(raw.filter(r => r && r[0] && r[0] !== 'Name'));
+  // The replayed subject's rows only (core.js subjRows; the subject at index 17 in both layouts), their units in the one form
+  // the replay computes in whichever form the log holds (idin.js).
+  raw = idRowsIn(C.subjRows(raw.filter(r => r && r[0] && r[0] !== 'Name')));
   let last = -Infinity;
   raw = raw
     .map((r, i) => {

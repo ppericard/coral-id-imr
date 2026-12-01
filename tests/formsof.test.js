@@ -20,6 +20,7 @@ async function setup(formsJson, cur, photos) {
     CFMAP: {}
   };
   ctx.GX = n => ctx.DATA.gen[n];
+  ctx.onList = n => !!ctx.DATA.gen[n]; // app.js
   vm.createContext(ctx);
   vm.runInContext(
     'let FORMS;\n' +

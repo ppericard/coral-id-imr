@@ -26,7 +26,8 @@ const GEN = {
   // a species unit by its common name (the species level): upright, as a family
   's:s091': {name: 'Ternate chromis', rank: 'species', sci: 'Chromis ternatensis'}
 };
-const ctx = {GX: n => GEN[n]};
+// unitsNamed (app.js): the subject in force names its units where the unit asked has a name here (a coral genus has none)
+const ctx = {GX: n => GEN[n], unitsNamed: () => true};
 vm.createContext(ctx);
 vm.runInContext(
   cut(app, 'const esc = ', '\n', {file: 'app.js'}) +
