@@ -2797,3 +2797,48 @@ his remarks that answer no question are left out (the report keeps them).
   rules"). Applied: rules/learning.md L2 (one clarifying sentence), REE-362, #1678.
 - **15:47, REE-362: a Matrix per-link weight below 1.** «ok» to a Matrix per-link weight below 1, about 0.74, as a
   starting value. Applied: REE-362.
+- **19:43, REE-362's comparison, decision 7: the log's shape (A = Fable, B = Astra).** «je suis assez d'accord avec
+  Fable pour le coup, c'est-à-dire une ligne par réponse avec une identification de groupe commun à la partie. À mon
+  avis, ça sera plus simple à analyser.» Decided: (a), one Answers row per response with a group id shared by the round.
+  Applied: REE-362, docs/reviews/2026-12-01-compound-formats-plan.md.
+- **19:43, REE-362's comparison, decision 8: an observation phase that counts nothing.** «ok pour une phase observée
+  sans compter, il faudra quand même que ça soit pas très long cette phase, donc il faut très rapidement qu'on confronte
+  ce qu'on aurait calculé avec la réalité, et donc pour calibrer assez rapidement les jeux, quitte à les mettre en,
+  vraiment en activité, en circulation, même pas très bien calibré, mais à un moment donné ça serait quand même bien
+  qu'ils puissent contribuer réellement au calcul des progrès, des difficultés et tout ça, mais donc pour l'instant oui,
+  on peut observer sans compter. Au maximum, on se donne une semaine.» Decided: a separate observe-only route that moves
+  nothing in progress, exams, marks, runs, false-alarm counts or variant groups, one week at most after a format goes
+  live; then predicted and real success are compared and the format counts, even roughly calibrated (the integrator's
+  reading, REE-362 comment of 19:43). Applied: REE-362, docs/reviews/2026-12-01-compound-formats-plan.md.
+- **19:43, REE-362's comparison, decision 5: when Life stages appears.** «Dans un monde idéal, en fait, j'aimerais juste
+  que les questions de Live Stages aient une difficulté calculée et que, en fait, elles commencent à apparaître lorsque la
+  difficulté correspond à ce qui est permissible pour le joueur. […] En pratique, oui, il faudra peut-être mettre des
+  seuils, surtout au début, mais il ne faut pas que ça soit des seuils qui soient quand même trop contraignants […] je
+  préférais que au début on montre le jeu à des joueurs qui sont un peu moins forts, quitte à ce qu'ils se plantent de
+  temps en temps […] Parce que si on met des seuils trop hauts, trop contraignants, ben en fait personne ne va jamais
+  vraiment y jouer. […] pourquoi pas aussi, pour ce jeu aussi, hein, être plutôt dans une phase de observer sans compter,
+  où en fait on les pénalise pas pour des erreurs dans ce mode de jeu, mais au moins on commence à avoir des vrais
+  retours.» Decided (the integrator's reading, REE-362 comment of 19:43): neither study's hard gate; Life stages goes
+  through the engine's ordinary difficulty targeting (its computed difficulty against the player's level), with at most
+  a permissive starting gate, observe-only first like the other formats. Applied: REE-362,
+  docs/reviews/2026-12-01-compound-formats-plan.md.
+- **19:49, REE-362's comparison, decision 9: the share of the quiz.** «ok pour l'instant, 5% par mode, un plafond à 30%
+  comme valeur de départ.» Decided: each format at 0.05 in the contrast slot, the slot capped at 0.30, both starting
+  values. His view on the longer term, recorded as a view, not a rule: «À mon avis, à terme, il faudra que la diversité
+  soit plus importante que ça. Ce que tu appelles les questions normales, c'est juste un mode de jeu parmi d'autres, à mon
+  sens. Ce qui risque de changer beaucoup, c'est que les difficultés a priori des modes de jeu sont pas forcément les
+  mêmes, et donc forcément il y a des modes de jeu qui sont plus faciles que d'autres et donc qui arriveront plus
+  rapidement au début que d'autres modes de jeu potentiellement plus difficiles et qui arriveront plus tard.» Applied:
+  REE-362, docs/reviews/2026-12-01-compound-formats-plan.md.
+- **19:49, REE-362's comparison, decisions 6 and 10: the prior's form and the starting values.** «je suis d'accord avec
+  ta recommandation, c'est-à-dire qu'on applique la méthode de Fable, mais on calcule et on enregistre aussi celle
+  d'Astra, et comme ça on verra à l'observation en réalité ce que ça va donner, et laquelle est la plus pertinente. Bonne
+  idée.» Decided: Fable's product over the photos decides; Astra's role-weighted mean is computed and logged beside it;
+  the observation week compares them on the real log; every value (the Matrix forced miss at half, the Life stages
+  gate's threshold, Astra's −ln 2 and role halves, the shares) stays a starting value. Applied: REE-362,
+  docs/reviews/2026-12-01-compound-formats-plan.md.
+- **19:49, REE-362's comparison, decision 4: Down the tree (rule U13).** «pour down the tree, je vais suivre ta
+  recommandation». Decided (the recommendation he followed, as the REE-362 comment of 19:49 reads it): Down the tree
+  graduates into the quiz, with Astra's levels (depth and name form chosen by the engine, each step weighing at most
+  1/depth), one Answers row per step, through the observe-only week like the others. Applied: REE-362,
+  docs/reviews/2026-12-01-compound-formats-plan.md.
