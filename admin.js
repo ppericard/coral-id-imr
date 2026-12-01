@@ -9760,7 +9760,7 @@ function pstatsCoral(here) {
     flag: {
       t: 'Far harder',
       title: `Far harder than their genus: ${FAR.D} logits or more after ${FAR.N}+ answers (Difficulty)`,
-      href: '#photos/stats/difficulty'
+      href: '#' + ASUBJ.hash + 'photos/stats/difficulty'
     }
   };
 }
@@ -11987,7 +11987,7 @@ function renderUsers() {
       ? `<details class="adm-uremoved"${USERS.archived.some(a => a.name === uDel) ? ' open' : ''}><summary>Archived (${USERS.archived.length})</summary><table class="adm-tbl"><thead><tr><th>Name</th><th>Last saved</th><th>Answers</th><th>Reports</th><th></th></tr></thead><tbody>${USERS.archived
           .map(
             a =>
-              `<tr><td><a href="#players/list/journey/${encodeURIComponent(a.name)}" title="Journey (archived)">${cut(a.name)}</a></td><td>${a.time ? date(a.time) : '–'}</td><td>${a.answers}</td><td>${a.reports || ''}</td><td>${
+              `<tr><td><a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(a.name)}" title="Journey (archived)">${cut(a.name)}</a></td><td>${a.time ? date(a.time) : '–'}</td><td>${a.answers}</td><td>${a.reports || ''}</td><td>${
                 uDel === a.name
                   ? `<span class="adm-udel"><button type="button" class="adm-danger" data-udel-all="${esc(a.name)}">Delete everything</button> <button type="button" class="adm-danger" data-udel-keep="${esc(a.name)}">Delete, keep answers anonymously</button> <button type="button" class="adm-fchip" data-udel-no>Cancel</button></span>`
                   : `<button type="button" class="adm-danger" data-udel="${esc(a.name)}">Delete…</button>`
@@ -12468,8 +12468,8 @@ function recentSessions(R, o = {}) {
     },
     who = id =>
       NM[id]
-        ? `<a href="#players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
-        : `<a href="#players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
+        ? `<a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
+        : `<a href="#${esc(ASUBJ.hash)}players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
   const live = S.filter(s => isNow(s.L[s.L.length - 1][1])).length;
   return `<section class="adm-scard adm-recent${o.own ? ' adm-jwide' : ''}" data-recent><h3>${o.own ? `Sessions <small>${sessionsOf(R).length}</small>` : 'Recent sessions'}${
     live ? ` <span class="adm-ago now">${live} playing now</span>` : ''

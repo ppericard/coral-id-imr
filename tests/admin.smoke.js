@@ -499,7 +499,7 @@ async function loadPart(b, base, fails) {
   h = hold();
   p = await open('');
   if (!(await shown(p, /ANSWERS/))) fails.push(F + 'Activity did not draw (gate check)');
-  await p.evaluate(() => (location.hash = '#photos/candidates'));
+  await p.evaluate(() => (location.hash = '#coral/photos/candidates'));
   if (!(await shown(p, /^\s*Loading/))) fails.push(F + 'a page that needs the suggestions drew without them');
   if (!(await late(p))) fails.push(F + 'the suggestions were already in (gate check is void)');
   h.go();
@@ -510,7 +510,7 @@ async function loadPart(b, base, fails) {
   await p.close();
   // 3. opened on a page that needs them: nothing is drawn, nothing started, until they are in (as before)
   h = hold();
-  p = await open('#photos/candidates');
+  p = await open('#coral/photos/candidates');
   if (!(await askedOnce())) fails.push(F + 'a page that needs the suggestions did not ask for them');
   if (await p.evaluate(() => typeof DRAFT !== 'undefined' && !!DRAFT && !!DRAFT.genera))
     fails.push(F + 'a page that needs the suggestions started without them');
@@ -590,17 +590,17 @@ async function lazyPart(b, base, fails) {
   await p.waitForTimeout(1000);
   if (asked(reqs, FC) !== 1) fails.push(F + 'Players › List read the fish candidates again');
   // 3. an Analyses page: its scripts come one after the other, the page draws itself
-  await p.evaluate(() => (location.hash = '#analyses/overview'));
+  await p.evaluate(() => (location.hash = '#coral/analyses/overview'));
   if (!(await wait(p, analysesIn))) fails.push(F + 'the Analyses page did not draw after its scripts came');
   if (asked(reqs, 'admin-analyses.js') !== 1) fails.push(F + `admin-analyses.js asked for ${asked(reqs, 'admin-analyses.js')} times`);
   if (asked(reqs, FC) !== 1) fails.push(F + 'the Analyses page read the fish candidates again');
   // another Analyses view: nothing asked for again
-  await p.evaluate(() => (location.hash = '#analyses/difficulty/formats'));
+  await p.evaluate(() => (location.hash = '#coral/analyses/difficulty/formats'));
   if (!(await wait(p, analysesIn))) fails.push(F + 'a second Analyses view did not draw');
   if (asked(reqs, 'admin-analyses.js') !== 1) fails.push(F + 'admin-analyses.js asked for again by a second Analyses view');
   await p.close();
   // 4. opened straight on an Analyses address (the script not in when the page first asks): drawn, asked for once
-  ({p, reqs} = await open('#analyses/overview'));
+  ({p, reqs} = await open('#coral/analyses/overview'));
   if (!(await wait(p, analysesIn))) fails.push(F + 'an Analyses address opened straight did not draw');
   if (asked(reqs, 'admin-analyses.js') !== 1)
     fails.push(F + `opened straight: admin-analyses.js asked for ${asked(reqs, 'admin-analyses.js')} times`);
@@ -611,12 +611,12 @@ async function lazyPart(b, base, fails) {
     u => u.href.startsWith(base) && u.pathname === '/admin-analyses.js',
     r => (cut ? r.abort() : r.fallback())
   );
-  ({p, reqs} = await open('#analyses/overview'));
+  ({p, reqs} = await open('#coral/analyses/overview'));
   if (!(await wait(p, () => /could not be loaded/.test(document.getElementById('view').innerText))))
     fails.push(F + 'an Analyses script that failed to load left no word on the page');
   cut = false;
-  await p.evaluate(() => (location.hash = '#players/activity'));
-  await p.evaluate(() => (location.hash = '#analyses/overview'));
+  await p.evaluate(() => (location.hash = '#coral/players/activity'));
+  await p.evaluate(() => (location.hash = '#coral/analyses/overview'));
   if (!(await wait(p, analysesIn))) fails.push(F + 'the Analyses page did not draw when asked for again');
   await p.close();
   if (errs.length) fails.push(F + 'page errors: ' + errs.slice(0, 3).join(' | '));
@@ -1098,7 +1098,7 @@ async function lazyPart(b, base, fails) {
         [1280, 500]
       ]) {
         await q.setViewportSize({width: vw, height: vh});
-        await q.evaluate(() => (location.hash = '#players/activity'));
+        await q.evaluate(() => (location.hash = '#coral/players/activity'));
         await q.waitForSelector('#tools:not([hidden])', {timeout: 15000});
         if (vw < 600) {
           await q.click('.adm-more summary');
@@ -2332,7 +2332,7 @@ async function lazyPart(b, base, fails) {
           let c = await ct();
           const tabs = c.tabs.join();
           if (
-            c.hash !== '#photos/tree/key' ||
+            c.hash !== '#coral/photos/tree/key' ||
             c.note ||
             !/^Tree,/.test(tabs) ||
             c.crumbs.join(' › ') !== '1 · Small, raised, separate-walled corallites › Acropora'
@@ -2363,16 +2363,16 @@ async function lazyPart(b, base, fails) {
           )
             fails.push(`${w}px Coral Tree: a genus's page ${JSON.stringify(c)}`);
           // The view switch keeps the genus; in WoRMS, its family (WoRMS's, not the lecture's word)
-          if (c.wormsView !== '#photos/tree/worms/Acropora') fails.push(`${w}px Coral Tree: the switch to WoRMS ${c.wormsView}`);
+          if (c.wormsView !== '#coral/photos/tree/worms/Acropora') fails.push(`${w}px Coral Tree: the switch to WoRMS ${c.wormsView}`);
           await go('photos/tree/worms/Pachyseris');
           c = await ct();
-          if (c.crumbs.join(' › ') !== 'Pachyseridae › Pachyseris' || c.keyView !== '#photos/tree/key/Pachyseris' || c.probs)
+          if (c.crumbs.join(' › ') !== 'Pachyseridae › Pachyseris' || c.keyView !== '#coral/photos/tree/key/Pachyseris' || c.probs)
             fails.push(`${w}px Coral Tree: WoRMS ${JSON.stringify(c)}`);
           // WoRMS alone: its first family's first genus, under WoRMS's families; the family's page, its genera's cards
           await go('photos/tree/worms');
           c = await ct();
           if (
-            c.hash !== '#photos/tree/worms' ||
+            c.hash !== '#coral/photos/tree/worms' ||
             c.crumbs.length !== 2 ||
             !c.crumbs[0].endsWith('idae') ||
             (w === 1280 && !c.roots.every(r => r.startsWith('wf:')))
@@ -2385,7 +2385,7 @@ async function lazyPart(b, base, fails) {
           await go('photos/tree/key/' + encodeURIComponent('k:1'));
           await p.click('.adm-tcard[data-ttc="Stylophora"]');
           await settle();
-          if ((await p.evaluate(() => location.hash)) !== '#photos/tree/key/Stylophora' || !(await p.$('[data-lv]')))
+          if ((await p.evaluate(() => location.hash)) !== '#coral/photos/tree/key/Stylophora' || !(await p.$('[data-lv]')))
             fails.push(`${w}px Coral Tree: a card's link`);
           // Removed is one list on a genus's page (Pierre, 2026-11-21 05:48, option A): the one Remove takes the photo out for good
           // and lists it (a toast with an Undo button, Put back returns it, one click each); a group's page lists those of its
@@ -3002,7 +3002,7 @@ async function lazyPart(b, base, fails) {
       at = await seg();
       const n0 = await p.evaluate(() => history.length);
       if (
-        at.hash !== '#players/activity' ||
+        at.hash !== '#coral/players/activity' ||
         at.subj[0][1] !== 'true' ||
         (await p.evaluate(() => document.getElementById('subj').classList.contains('off')))
       )
@@ -3012,7 +3012,7 @@ async function lazyPart(b, base, fails) {
       await settle();
       at = await seg();
       const n1 = await p.evaluate(() => history.length);
-      if (at.hash !== '#players/activity' || at.subj[0][1] !== 'true' || n1 !== Math.min(50, n0 + 1))
+      if (at.hash !== '#coral/players/activity' || at.subj[0][1] !== 'true' || n1 !== Math.min(50, n0 + 1))
         // the browser keeps 50 entries
         fails.push(`${w}px Subjects: Back to #players/activity ${JSON.stringify({...at, n0, n1})}`);
       await p.evaluate(() => history.forward());
@@ -3025,11 +3025,11 @@ async function lazyPart(b, base, fails) {
       await p.click(`#subj [data-subj="${S[0].id}"]`);
       await settle();
       at = await seg();
-      if (at.subj[0][1] !== 'true' || at.hash !== '#inbox/todo/reports')
+      if (at.subj[0][1] !== 'true' || at.hash !== '#coral/inbox/todo/reports')
         fails.push(`${w}px Subjects: back to ${S[0].id} on the same page ${JSON.stringify(at)}`);
       // A page one side lacks (a coral genus page): the other side's view of the same tab or group, one it has.
       const gen = await p.evaluate(() => Object.keys(DATA.gen)[0]);
-      await p.evaluate(g => (location.hash = '#photos/tree/key/' + encodeURIComponent(g)), gen);
+      await p.evaluate(g => (location.hash = '#coral/photos/tree/key/' + encodeURIComponent(g)), gen);
       await settle();
       await p.click(`#subj [data-subj="${other.id}"]`);
       await settle();
@@ -3047,17 +3047,17 @@ async function lazyPart(b, base, fails) {
     {
       const first = await p.evaluate(() => Object.keys(DATA.gen)[0]);
       const RED = [
-        ['inbox', '#inbox/todo/all', 'To do'],
-        ['inbox/coverage', '#inbox/coverage/games', 'Coverage'],
-        ['photos/review', '#photos/review/quality', 'Photo review'],
-        ['photos/stats/nothing', '#photos/stats/overview', 'Photo stats'],
-        ['analyses', '#analyses/overview', 'Overview'],
-        ['players', '#players/activity', 'Activity'],
-        ['~triage', '#players/activity', 'Activity'],
-        ['~stats-needs', '#players/activity', 'Activity'],
-        ['Acropora', '#players/activity', 'Activity'],
+        ['inbox', '#coral/inbox/todo/all', 'To do'],
+        ['inbox/coverage', '#coral/inbox/coverage/games', 'Coverage'],
+        ['photos/review', '#coral/photos/review/quality', 'Photo review'],
+        ['photos/stats/nothing', '#coral/photos/stats/overview', 'Photo stats'],
+        ['analyses', '#coral/analyses/overview', 'Overview'],
+        ['players', '#coral/players/activity', 'Activity'],
+        ['~triage', '#coral/players/activity', 'Activity'],
+        ['~stats-needs', '#coral/players/activity', 'Activity'],
+        ['Acropora', '#coral/players/activity', 'Activity'],
         ['fish/~users', '#fish/players/activity', 'Activity'],
-        ['photos', '#photos/tree/key', 'Tree']
+        ['photos', '#coral/photos/tree/key', 'Tree']
       ];
       for (const [from, to, tab] of RED) {
         await go(from);
@@ -3117,7 +3117,11 @@ async function lazyPart(b, base, fails) {
         hash: location.hash,
         tab: (document.querySelector('#subnav .adm-subtabs [aria-pressed="true"]') || {}).textContent || ''
       }));
-      if (j.cur !== 'players/list/journey/' + odd || !/^List/.test(j.tab) || j.hash !== '#players/list/journey/' + encodeURIComponent(odd))
+      if (
+        j.cur !== 'players/list/journey/' + odd ||
+        !/^List/.test(j.tab) ||
+        j.hash !== '#coral/players/list/journey/' + encodeURIComponent(odd)
+      )
         fails.push(`${w}px a journey with '/' and '?' in the name: ${JSON.stringify(j)}`);
       // ...and keeps it through the subject switch, there and back (the page used last, encoded again: Codex review #610).
       if (await p.$('#subj [data-subj="fish"]')) {
@@ -3155,7 +3159,7 @@ async function lazyPart(b, base, fails) {
       await q.goto(base + 'admin.html?demo#~kcov');
       await q.waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && DRAFT.genera, null, {timeout: 30000});
       const ol = await q.evaluate(() => location.hash);
-      if (ol !== '#players/activity') fails.push(`${w}px old address #~kcov opened ${ol}, not the landing page`);
+      if (ol !== '#coral/players/activity') fails.push(`${w}px old address #~kcov opened ${ol}, not the landing page`);
       await q.close();
     }
     // Analyses (Pierre, 2026-11-04): the stored report (the demo computes it as the GitHub Action would, tools/analyses.js)
@@ -3373,7 +3377,7 @@ async function lazyPart(b, base, fails) {
             rows: svg.querySelectorAll('text.an-lab').length,
             cells: svg.querySelectorAll('rect.an-h').length,
             dim: [...svg.querySelectorAll('text.an-lab')].map(t => t.classList.contains('an-dim')),
-            links: svg.querySelectorAll('a[href^="#players/list/journey/"]').length,
+            links: svg.querySelectorAll('a[href^="#coral/players/list/journey/"]').length,
             tree: !!svg.querySelector('path.an-tree'),
             stab: /runs with one player left out/.test(c.textContent),
             map: !!document.querySelector('#view svg circle.an-dot') && !!document.querySelector('#view line.an-arrow'),
@@ -3634,7 +3638,7 @@ async function lazyPart(b, base, fails) {
           );
         if (
           !h2 ||
-          x.hash !== '#analyses/difficulty/heatmap?player=' + encodeURIComponent(ana[0]) ||
+          x.hash !== '#coral/analyses/difficulty/heatmap?player=' + encodeURIComponent(ana[0]) ||
           h2.kp['Answers with choices'] !== `${x.ch}/${x.n}` ||
           !x.n ||
           String(h2.sum) !== h2.kp['Mix-ups'] ||
@@ -3643,7 +3647,7 @@ async function lazyPart(b, base, fails) {
           !/^Not enough data yet: .* more of their answers with choices/.test(x.note) ||
           x.sw.length < 2 ||
           x.sw.some(h => !h.endsWith('?player=' + encodeURIComponent(ana[0]))) ||
-          x.j !== '#players/list/journey/Ana%20Demo' ||
+          x.j !== '#coral/players/list/journey/Ana%20Demo' ||
           h2.wide > 0
         )
           fails.push(`${w}px Analyses heatmap, one player: ${JSON.stringify({x, h2})}`);
@@ -3660,7 +3664,7 @@ async function lazyPart(b, base, fails) {
         await settle();
         const h3 = await hm(),
           h3s = await p.evaluate(() => location.hash);
-        if (!h3 || h3.sum !== h0.sum || h3s !== '#analyses/difficulty/heatmap')
+        if (!h3 || h3.sum !== h0.sum || h3s !== '#coral/analyses/difficulty/heatmap')
           fails.push(`${w}px Analyses heatmap, Everyone again: ${JSON.stringify({h3s, sum: h3 && h3.sum, was: h0.sum})}`);
       }
       // an id with no answers here (a removed account's: rule D7, the players part checks an archive's) shows nothing
@@ -3925,7 +3929,7 @@ async function lazyPart(b, base, fails) {
               });
               if (!nm.eff || !nm.label || nm.wide > 0) fe.push(`the common-name modifier on the fish Mix-ups: ${JSON.stringify(nm)}`);
               // the corals' views: no rank
-              await look('analyses/speed/answer-time');
+              await look('coral/analyses/speed/answer-time');
               if (
                 await fq.evaluate(
                   () =>
@@ -3986,7 +3990,7 @@ async function lazyPart(b, base, fails) {
               fe.push(`#seaslug/analyses/difficulty/photos ${JSON.stringify({...at, views: undefined, h: ph.h.slice(0, 300)})}`);
           }
           // the corals' report on the corals' side, as before
-          at = await look('analyses/overview');
+          at = await look('coral/analyses/overview');
           if (!/^Corals: fitted on/.test(at.badge) || at.not) fe.push(`the corals' Overview ${JSON.stringify(at)}`);
           if (fe.length) fails.push(`${tag}: ${fe.slice(0, 4).join(' | ')}`);
           await fc.close();
@@ -4006,17 +4010,19 @@ async function lazyPart(b, base, fails) {
         appView: store.get('reefid-admin-view', null)
       }));
       if (
-        mem.cov !== '#inbox/coverage/sheets-id-key' ||
-        mem.todo !== '#inbox/todo/reports' ||
+        mem.cov !== '#coral/inbox/coverage/sheets-id-key' ||
+        mem.todo !== '#coral/inbox/todo/reports' ||
         mem.kept !== 'inbox/coverage/sheets-id-key' ||
-        mem.players !== '#players/activity' ||
+        mem.players !== '#coral/players/activity' ||
         mem.appView !== null
       )
         fails.push(`${w}px: views not remembered ${JSON.stringify(mem)}`);
       await p.reload();
       await p.waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && DRAFT.genera, null, {timeout: 30000});
       await settle();
-      if ((await p.evaluate(() => document.querySelector('#modes [data-mode="inbox"]').getAttribute('href'))) !== '#inbox/todo/reports')
+      if (
+        (await p.evaluate(() => document.querySelector('#modes [data-mode="inbox"]').getAttribute('href'))) !== '#coral/inbox/todo/reports'
+      )
         fails.push(`${w}px: the To do group forgot its last view after a reload`);
       // To do › All: Health's red line (the demo has photos everyone misses), the reports, the devices' errors, suggestions last.
       await go('inbox/todo/all');
@@ -4029,7 +4035,7 @@ async function lazyPart(b, base, fails) {
         const v = document.getElementById('view'),
           t = v.innerText;
         return {
-          line: !!v.querySelector('[data-hline] a[href="#inbox/todo/health"]'),
+          line: !!v.querySelector('[data-hline] a[href="#coral/inbox/todo/health"]'),
           rep: /Demo report/.test(t),
           err: !!v.querySelector('.adm-tderr'),
           first: v.querySelector('section > *')?.matches('[data-hline]'),
@@ -4048,7 +4054,7 @@ async function lazyPart(b, base, fails) {
           f = photos(n)[0].f;
         DRAFT.genera[n] = {...entry(n), hide: [f]};
         saveDraft();
-        location.hash = 'photos/tree/key/' + encodeURIComponent(n);
+        location.hash = 'coral/photos/tree/key/' + encodeURIComponent(n);
         return {n, f};
       });
       await settle();
@@ -4454,7 +4460,7 @@ async function lazyPart(b, base, fails) {
         }));
       const g0 = await pg();
       if (
-        g0.hash !== '#inbox/todo/points/astrea-reefcloud' ||
+        g0.hash !== '#coral/inbox/todo/points/astrea-reefcloud' ||
         !/ReefCloud label/.test(g0.q) ||
         g0.slots !== 7 ||
         g0.imgs !== 7 ||
@@ -4649,7 +4655,7 @@ async function lazyPart(b, base, fails) {
         });
       const r0 = await rv();
       if (
-        r0.hash !== '#inbox/todo/reviews/what-makes-a-5?item=1' ||
+        r0.hash !== '#coral/inbox/todo/reviews/what-makes-a-5?item=1' ||
         r0.item !== '1' ||
         !/^Ease [45]/.test(r0.dec) ||
         r0.lines !== 9 ||
@@ -4827,7 +4833,7 @@ async function lazyPart(b, base, fails) {
           fails.push(`${w}px Reviews: the count picked did not free the add ${JSON.stringify(q4)}`);
         // Words typed and not yet left reach the draft before the page changes (Codex, #1659).
         await p.fill('[data-rvw=""]', 'de profil');
-        await p.evaluate(() => (location.hash = '#inbox/todo/reviews/gold-set-2?item=2'));
+        await p.evaluate(() => (location.hash = '#coral/inbox/todo/reviews/gold-set-2?item=2'));
         await settle();
         const wd = await p.evaluate(id => ((((DRAFT.review || {})['gold-set-2'] || {})[id] || {}).w || {})[''] || '', outIt);
         if (wd !== 'de profil') fails.push(`${w}px Reviews: words typed were lost on leaving the item ("${wd}")`);
@@ -4863,7 +4869,7 @@ async function lazyPart(b, base, fails) {
       if (once) {
         // Once: an anonymous id's Journey.
         // Each anonymous id opens its own Journey (#players/list/anon/<id>, so a name starting with @ keeps its own; Codex review #375).
-        const anon = await p.$eval('a[href^="#players/list/anon/"]', a => a.getAttribute('href')).catch(() => null);
+        const anon = await p.$eval('a[href^="#coral/players/list/anon/"]', a => a.getAttribute('href')).catch(() => null);
         if (!anon) fails.push(`${w}px Users: no Journey link on the anonymous ids`);
         else {
           await go(anon.slice(1));
@@ -5451,7 +5457,7 @@ async function lazyPart(b, base, fails) {
             kpis: document.querySelector('.adm-kpis').innerText.replace(/\s+/g, ' ')
           }));
           const cs = await q.$$eval('.adm-journey [data-recent] [data-sopen]', L => L.length);
-          if (c.hash !== '#players/list/journey/Ben%20Demo' || !/Elo/i.test(c.kpis) || !/Genera met/i.test(c.kpis) || !cs)
+          if (c.hash !== '#coral/players/list/journey/Ben%20Demo' || !/Elo/i.test(c.kpis) || !/Genera met/i.test(c.kpis) || !cs)
             fails.push(`${w}px two subjects: Ben's corals Journey from the toggle ${JSON.stringify(c)}`);
           await q.evaluate(F => (location.hash = F + '/players/activity'), L.F);
           await calm();
@@ -5499,7 +5505,7 @@ async function lazyPart(b, base, fails) {
           await q.goto(base + 'admin.html?demo&load=3#coral/photos/candidates');
           await quiet();
           const before = (await calls()).length;
-          await q.evaluate(() => (location.hash = 'analyses/learning/stops'));
+          await q.evaluate(() => (location.hash = 'coral/analyses/learning/stops'));
           await quiet();
           const L = (await calls()).slice(before),
             ans = L.find(c => c.k === 'answers'),
@@ -6320,7 +6326,7 @@ async function lazyPart(b, base, fails) {
       // A player's journey (admin-journey.js), opened from their row: numbers, both curves, the genera in the order met.
       await p.click('[data-uopen="Ana Demo"]');
       await settle();
-      await p.click('.adm-udet a[href^="#players/list/journey/"]');
+      await p.click('.adm-udet a[href^="#coral/players/list/journey/"]');
       await settle();
       const jo = await p.evaluate(() => {
         const v = document.getElementById('view'),
@@ -6430,8 +6436,8 @@ async function lazyPart(b, base, fails) {
         const sd = await jsheets();
         if (!sd || sd.rows || !/None opened/.test(sd.t)) fails.push(`${w}px journey sheets (Dio): ${JSON.stringify(sd)}`);
         await go('players/list');
-        const anonIds = await p.$$eval('a[href^="#players/list/anon/"]', L => [
-          ...new Set(L.map(a => a.getAttribute('href').slice('#players/list/anon/'.length)))
+        const anonIds = await p.$$eval('a[href^="#coral/players/list/anon/"]', L => [
+          ...new Set(L.map(a => a.getAttribute('href').slice('#coral/players/list/anon/'.length)))
         ]);
         const anonSheets = [];
         for (const id of anonIds) {
@@ -7029,7 +7035,7 @@ async function lazyPart(b, base, fails) {
         r.sts !== 'done,wait,drop' ||
         !r.unit ||
         r.unit[0] !== 'Open genus' ||
-        !/^#photos\/tree\/key\//.test(r.unit[1]) ||
+        !/^#coral\/photos\/tree\/key\//.test(r.unit[1]) ||
         r.page !== 'index.html#coral/practice/quiz' ||
         r.attach ||
         !r.tiles.length ||
@@ -7117,7 +7123,7 @@ async function lazyPart(b, base, fails) {
         !r ||
         r.page !== 'index.html' ||
         r.unit ||
-        r.journey !== '#players/list/journey/Ana%20Demo' ||
+        r.journey !== '#coral/players/list/journey/Ana%20Demo' ||
         !r.attach ||
         !/^page/.test(r.where)
       )
@@ -7333,9 +7339,9 @@ async function lazyPart(b, base, fails) {
           fails.push(`${w}px Recent sessions: modes ${c.modes}`);
         if (R.filter(x => x.now).length !== 1)
           fails.push(`${w}px Recent sessions: ${R.filter(x => x.now).length} sessions now, expected 1`);
-        if (!/^1[2-4] min ago$/.test(an.last) || an.n !== 8 || !/^#players\/list\/anon\//.test(an.link) || R[1] !== an)
+        if (!/^1[2-4] min ago$/.test(an.last) || an.n !== 8 || !/^#coral\/players\/list\/anon\//.test(an.link) || R[1] !== an)
           fails.push(`${w}px Recent sessions: the device not signed in ${JSON.stringify(an)}`);
-        if (!R.some(x => /^#players\/list\/journey\//.test(x.link) && !x.now))
+        if (!R.some(x => /^#coral\/players\/list\/journey\//.test(x.link) && !x.now))
           fails.push(`${w}px Recent sessions: no other signed-in player`);
       }
     }
@@ -7450,7 +7456,7 @@ async function lazyPart(b, base, fails) {
         !/A quarter/.test(s1.text) ||
         !/Session \d+ of \d+/.test(s1.text) ||
         !/Typed 2, \d right/.test(s1.text) ||
-        s1.link !== '#players/list/journey/Carla%20Demo' ||
+        s1.link !== '#coral/players/list/journey/Carla%20Demo' ||
         s1.wide > 0 ||
         !(s1.low > 0) ||
         s1.hard < 1 ||
@@ -7811,7 +7817,7 @@ async function lazyPart(b, base, fails) {
       const ps = await p.evaluate(() =>
         [...document.querySelectorAll('#subnav .adm-subtabs a')].find(a => /Photo stats/.test(a.textContent)).getAttribute('href')
       );
-      if (ps !== '#photos/stats/overview') fails.push(`${w}px Photo stats: a remembered Photo list view opens ${ps}, not Overview`);
+      if (ps !== '#coral/photos/stats/overview') fails.push(`${w}px Photo stats: a remembered Photo list view opens ${ps}, not Overview`);
     }
     // Photo stats › Overview on the fish side (fish admin at parity): the corals' cards in the fish words (families,
     // observations, circles, the fish sources), every photo of the fish data in one row of All photos, the circles adding
@@ -9151,7 +9157,7 @@ async function lazyPart(b, base, fails) {
         const vs = await vis();
         if (vs.rows !== 18) fails.push(`${w}px Visits: Show all lists ${vs.rows} visitors, not 18`);
         // A visitor's name opens their Journey.
-        const jl = await p.$eval('[data-visits="visitors"] a[href^="#players/list/"]', a => a.getAttribute('href')).catch(() => '');
+        const jl = await p.$eval('[data-visits="visitors"] a[href*="players/list/"]', a => a.getAttribute('href')).catch(() => '');
         if (!jl) fails.push(`${w}px Visits: no Journey link`);
         // Subject: Fish alone, its visits with its own pages in its words, its Key, no genus sheets, no page marked (one
         // subject); on All visits Ana's visit in both, marked with both; the corals alone as the page was per subject.
@@ -10570,7 +10576,7 @@ async function lazyPart(b, base, fails) {
             ),
           gh = await sq.evaluate(() => location.hash),
           n0 = await sq.evaluate(() => classicPairs().length);
-        await sq.evaluate(() => (location.hash = '#photos/look-alikes'));
+        await sq.evaluate(() => (location.hash = '#coral/photos/look-alikes'));
         await swait(() => document.querySelector('#view .adm-mont .adm-mrow'));
         let mr = await mrows();
         const ad = mr.filter(t => /Acropora \/ Porites \(added\)/.test(t));

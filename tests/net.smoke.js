@@ -667,9 +667,9 @@ const server = http.createServer((req, res) => {
       fails.push(`Admin: a new version did not take over in the background (${reg}; requests: ${seen.slice(0, 12).join(' | ')})`);
     }
     ctx.off('request', log);
-    await q.evaluate(() => (location.hash = 'photos/candidates'));
+    await q.evaluate(() => (location.hash = 'coral/photos/candidates'));
     await q
-      .waitForFunction(() => !window.__old && location.hash === '#photos/candidates', null, {timeout: 20000})
+      .waitForFunction(() => !window.__old && location.hash === '#coral/photos/candidates', null, {timeout: 20000})
       .catch(() => fails.push('Admin: the page did not reload onto the new version at the next page change'));
     // A version that takes over while the admin is still loading is seen too: the new worker waits for the old one's
     // fetches still in flight, then takes over once the old one is idle (or later, see above), maybe before start() goes

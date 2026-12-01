@@ -1070,7 +1070,7 @@ async function overlays(b, base) {
       shown: [...document.querySelectorAll('#view .qstage img[data-f]')].map(i => i.dataset.f)
     }));
     const r = await feedback();
-    if (!r || !q.now || r.m !== 'page' || !r.g || r.g !== q.now.g || !r.ph || r.ph !== q.shown.join(' ') || r.w !== 'practice/quiz')
+    if (!r || !q.now || r.m !== 'page' || !r.g || r.g !== q.now.g || !r.ph || r.ph !== q.shown.join(' ') || r.w !== 'coral/practice/quiz')
       fails.push(`Send feedback from a game: ${JSON.stringify({r, q, hint})}`);
     await p.evaluate(() => (location.hash = 'about'));
     await p.waitForSelector('#view [data-rep]', {timeout: 10000}).catch(() => {});
@@ -3213,7 +3213,7 @@ async function startSmoke(b, base) {
       const a = document.querySelector('.gpop:not([hidden]) a.gbx');
       return {term: t.dataset.gt, href: a && a.getAttribute('href')};
     });
-    if (!term.href || !/^#(learn\/basics|tools\/anatomy)/.test(term.href))
+    if (!term.href || !/^#(coral\/learn\/basics|tools\/anatomy)/.test(term.href))
       fails.push(`glossary term without its Coral basics link: ${JSON.stringify(term)}`);
     // Done: every step seen (the walls step, its four types).
     const done = await p.evaluate(async () => {

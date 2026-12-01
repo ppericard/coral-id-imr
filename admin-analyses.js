@@ -1170,7 +1170,7 @@ const anWhoText = (id, i) => {
 };
 const anWhoHref = id => {
   const u = ((typeof USERS !== 'undefined' && USERS && USERS.users) || []).find(x => x.id === String(id).split('#')[0]);
-  return u ? '#players/list/journey/' + encodeURIComponent(u.name) : null;
+  return u ? '#' + ASUBJ.hash + 'players/list/journey/' + encodeURIComponent(u.name) : null;
 };
 // Why groups are not stable, from each check apart: runs with one player left out that changed them,
 // and groups the bootstrap finds again under 0.75 on average.

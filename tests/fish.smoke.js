@@ -176,7 +176,7 @@ async function findTheX(b, base, errs) {
   });
   const q = await c.newPage();
   q.on('pageerror', e => errs.push(`find the X: ${e.message}`));
-  await q.goto(base + '#coral/practice/quiz');
+  await q.goto(base + '#fish/practice/quiz');
   await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .q'), null, {
     timeout: 30000
   });
@@ -348,7 +348,7 @@ async function findTheXSpecies(b, base, errs) {
   });
   const q = await c.newPage();
   q.on('pageerror', e => errs.push(`find the X species: ${e.message}`));
-  await q.goto(base + '#coral/practice/quiz');
+  await q.goto(base + '#fish/practice/quiz');
   await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .q'), null, {
     timeout: 30000
   });
@@ -1199,7 +1199,7 @@ async function freshSeed(b, base, errs, seed, fresh) {
   }, seed);
   const q = await c6.newPage();
   q.on('pageerror', e => errs.push(`new player ${seed}: ${e.message}`));
-  await q.goto(base + '#coral/practice/quiz');
+  await q.goto(base + '#fish/practice/quiz');
   await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .q'), null, {
     timeout: 30000
   });
@@ -1531,7 +1531,7 @@ async function namesCard(b, base, errs) {
     }, v);
     const q = await c.newPage();
     q.on('pageerror', e => errs.push(`${tag}: ${e.message}`));
-    await q.goto(base + '#coral/practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY && document.querySelector('.unlock.startq'), null, {timeout: 30000});
     await q.click(`.unlock.startq [data-start="${pick}"]`);
     await q
@@ -1615,7 +1615,7 @@ async function quizAndProgress(b, base, errs) {
   }, CORAL);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto(base + '#coral/practice/quiz');
+  await p.goto(base + '#fish/practice/quiz');
   await p.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU, null, {timeout: 30000});
   await qa.install(p);
   const out = await p.evaluate(() => {
@@ -2771,7 +2771,7 @@ async function uiAndAccess(b, base, errs) {
     // rule S3), in the key's order, only those that hold a family of the slate (every circle),
     // each under its number and title as the key prints them, every family under its own group; the key credited in full
     // under the list.
-    await q.evaluate(() => (location.hash = '#coral/learn/genera'));
+    await q.evaluate(() => (location.hash = '#fish/learn/families'));
     await q.waitForFunction(() => document.querySelector('#view .gdiv'), null, {timeout: 15000});
     const fam = await q.evaluate(() => {
       const K = TREEU.key || {},
@@ -3157,7 +3157,7 @@ async function uiAndAccess(b, base, errs) {
     });
     if (!/^Juvenile: Orange-yellow with vertical white bands/.test(jl.text) || jl.src < 1 || !jl.after)
       ui.push(`${width}px the species sheet's juvenile line: ${JSON.stringify(jl)}`);
-    await q.evaluate(() => (location.hash = '#coral/practice/quiz'));
+    await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
     await q.waitForFunction(() => document.querySelector('#view .q'), null, {timeout: 15000});
     // The first-meeting cards over the first question: closed one by one with their own button.
     for (let i = 0; i < 8 && (await q.$('.unlock')); i++) await q.click('.unlock .next:not(.sec)');
@@ -3302,7 +3302,7 @@ async function uiAndAccess(b, base, errs) {
     )
       ui.push(`${width}px a shared name typed: ${JSON.stringify(shared)}`);
     await wide('the answer');
-    await q.evaluate(() => (location.hash = '#coral/progress'));
+    await q.evaluate(() => (location.hash = '#fish/progress'));
     await q.waitForFunction(() => document.querySelector('#view .pgame'), null, {timeout: 15000});
     await wide('My progress');
     // The bar's note names the subject's unit (SUBJECTS one), never "genus" on fish.
@@ -3516,7 +3516,7 @@ async function uiAndAccess(b, base, errs) {
     await wide('the fish achievements');
     // A wink, made due at this count (the first threshold moved here, none shown yet).
     const wk = await q.evaluate(() => {
-      location.hash = '#coral/practice/quiz';
+      location.hash = '#fish/practice/quiz';
       return new Promise(ok =>
         setTimeout(() => {
           document.querySelectorAll('.unlock').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
@@ -3532,7 +3532,7 @@ async function uiAndAccess(b, base, errs) {
     if (!wk.wink || wk.seen !== 1) ui.push(`${width}px wink: ${JSON.stringify(wk)}`);
     await wide('a wink');
     // Back to the corals through the header switch: one click, no menu.
-    await q.evaluate(() => (location.hash = '#coral/practice/quiz'));
+    await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
     await q.waitForFunction(() => document.querySelector('#view .q'), null, {timeout: 15000});
     for (let i = 0; i < 8 && (await q.$('.unlock')); i++) await q.click('.unlock .next:not(.sec)');
     await q.click('#subjc [data-subj="coral"]');
@@ -3796,7 +3796,7 @@ async function uiAndAccess(b, base, errs) {
     if (door.title !== 'Identify a fish' || door.links !== '#fish/identify/key' || door.coral || !door.soon)
       ui.push(`${width}px Home's Identify door, Fish on: ${JSON.stringify(door)}`);
     await wide('Home, Fish on');
-    await q.evaluate(() => (location.hash = '#coral/identify/key'));
+    await q.evaluate(() => (location.hash = '#fish/identify/key'));
     await q.waitForFunction(() => window.ROUTED === 'fishkey', null, {timeout: 15000}).catch(() => {});
     const f = await page();
     if (
@@ -4305,7 +4305,7 @@ async function mainScenarios(b, base, errs) {
     if (Number(r.fishHold || 0) !== 0 || Number(r.coralHold) !== 5)
       rv.push(`the sheet's hold went to the wrong subject: ${JSON.stringify(r)}`);
     // (3) A wink with questions planned and a mix-up queued: neither is taken.
-    await q.evaluate(() => (location.hash = '#coral/practice/quiz'));
+    await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
     await q.waitForSelector('#view .q');
     const w = await q.evaluate(
       () =>
@@ -4494,7 +4494,7 @@ async function mainScenarios(b, base, errs) {
       } catch (e) {}
     });
     const q = await c4.newPage();
-    await q.goto(base + '#coral/practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     const a = await q.evaluate(() => ({subj: SUBJ.id, fish: !!TREEU, cached: !!TREEP}));
     // A link to a fish page while fish.json still fails: the corals' page, never stuck on Loading.
@@ -4567,7 +4567,7 @@ async function mainScenarios(b, base, errs) {
     });
     const q = await c7.newPage();
     q.on('pageerror', e => errs.push(`welcome ${pick}: ${e.message}`));
-    await q.goto(base + '#coral/practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY && document.querySelector('.unlock.startq'), null, {timeout: 30000});
     const card = await q.evaluate(() => {
       const d = document.querySelector('.unlock.startq');
@@ -4754,7 +4754,7 @@ async function mainScenarios(b, base, errs) {
     });
     const q = await cf.newPage();
     q.on('pageerror', e => errs.push(`flag: ${e.message}`));
-    await q.goto(base + '#coral/practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY && SUBJ.id === 'fish' && document.querySelector('#view .qph img'), null, {
       timeout: 30000
     });
