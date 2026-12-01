@@ -7638,6 +7638,26 @@ const PARTS = [
       !rt.links.every(u => /^https:\/\//.test(u))
     )
       fails.push(`${w}px genus sheet name roots: ${JSON.stringify(rt)}`);
+    // The hero photo of every genus sheet opens in the viewer, whichever photo is the genus's cover: a cover outside the
+    // six photos a view shows was not in the viewer's list, and tapping it threw "reading 'view'" (REE-372). Once, at the
+    // first width: the list does not depend on it.
+    if (w === ws[0]) {
+      const heroBad = [];
+      for (const n of await p.evaluate(() => [...Object.keys(DATA.gen), ...Object.keys((DATA.x || {}).gen || {})])) {
+        errs.length = 0;
+        await p.evaluate(n => (location.hash = 'coral/learn/genus/' + n), n);
+        await drawn(p);
+        if (!(await p.$('#view .sheet .hero-ph'))) continue; // a genus with no photo has no hero
+        await p.evaluate(() => document.querySelector('#view .sheet .hero-ph').click()); // the first-launch tour dims the page
+        const shown = await p.evaluate(
+          () => !document.getElementById('lightbox').hidden && !!document.querySelector('#lightbox .lb-in img')
+        );
+        if (!shown || errs.length) heroBad.push(`${n}: ${shown ? 'opened' : 'not opened'}${errs.length ? ' ' + errs[0] : ''}`);
+        await p.evaluate(() => document.querySelector('#lightbox [data-x]')?.click());
+        await p.waitForTimeout(150); // the viewer's history entry goes back before the next address is set
+      }
+      if (heroBad.length) fails.push(`${w}px genus sheet hero photo: ${heroBad.length} genera, ${heroBad.slice(0, 3).join(' | ')}`);
+    }
     // The tool is the Coral ID Key: "Coral Finder" on a page (help, folds and pop-ups included)
     // only names the book, cited by page (Coral Finder p. 63, Same Coral Finder box: …, p. 47-56), as the 2022 book,
     // "the Coral Finder book" or one of its terms (tests/idkey.test.js checks the code's strings).
