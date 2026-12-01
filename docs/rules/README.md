@@ -59,7 +59,7 @@ The rules are written for every subject (corals, fish…) unless they say otherw
 - **L5** Corals: starred genera follow their look-alikes.
 - **L6** Corals: Millepora counts, bonus genera opt-in; no unit-specific code (rule S1).
 - **L7** Answer choices get harder gradually.
-- **L8** Achievements reward learning, never time.
+- **L8** Achievements reward learning, never time spent or days played; answer speed is not time spent (a speed mode is allowed, treated apart).
 - **L9** Learned = the silent mastery exam.
 - **L10** The first-launch question sets variables, never a path.
 - **L11** The simplest algorithm that works; checks follow the question (a simulation only for mechanics); a 40-minute cap; level 3 never on this machine.

@@ -544,6 +544,19 @@ const server = http.createServer((req, res) => {
       for (const t = Date.now(); (s.n || Date.now() - s.at < 500) && Date.now() - t < 20000;) await pg.waitForTimeout(100);
     };
   };
+  // Waits for the new version to take over (the page's UPDATED), for as long as Chromium can keep it waiting: a page request
+  // a few hundred ms after the quiet (a photo the page asks late) restarts the old worker, and the swap then waits for its
+  // idle timer, 30 s, or the 5 min "lame duck" timer with DevTools attached (see above). 30 s was shorter than the timer
+  // that follows the late request by a few hundred ms (REE-208: a worker left installed and waiting at 30 s). A worker
+  // that is still waiting after the 5 min plus a margin is a real fault. Returns the milliseconds it took, or 0.
+  const TAKEOVER_MS = 330000;
+  const tookOver = async pg => {
+    const t = Date.now();
+    if (!(await pg.waitForFunction(() => UPDATED, null, {timeout: TAKEOVER_MS}).catch(() => null))) return 0;
+    const ms = Math.max(1, Date.now() - t);
+    if (ms > 30000) console.log(`A new version took over after ${Math.round(ms / 1000)} s (the old worker was started again: see above).`);
+    return ms;
+  };
   {
     // No Playwright route in this test: every request of a context with a route, the worker's included, passes through
     // Playwright's interception, which can hold the worker's own fetch of admin.html. Here nothing is intercepted: other
@@ -588,9 +601,7 @@ const server = http.createServer((req, res) => {
     await pQuiet();
     SWV = 1;
     await p.evaluate(() => swCheck());
-    await p
-      .waitForFunction(() => UPDATED, null, {timeout: 30000})
-      .catch(() => fails.push('A new version did not take over in the background'));
+    if (!(await tookOver(p))) fails.push('A new version did not take over in the background');
     if (!(await p.evaluate(() => window.__old))) fails.push('The page reloaded in the middle of a page');
     await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await p
@@ -622,9 +633,7 @@ const server = http.createServer((req, res) => {
     await fQuiet();
     SWV = 9;
     await f.evaluate(() => swCheck());
-    await f
-      .waitForFunction(() => UPDATED, null, {timeout: 30000})
-      .catch(() => fails.push('A tab first opened before any install missed the next version'));
+    if (!(await tookOver(f))) fails.push('A tab first opened before any install missed the next version');
     await r.close();
     // The admin page does the same (its demo mode: no token, nothing sent).
     // Deploy 9 was for the second context, whose storage is its own: this one still runs deploy 1, which the server serves
@@ -656,7 +665,7 @@ const server = http.createServer((req, res) => {
     await q.evaluate(() => (window.__old = 1));
     SWV = 2;
     await q.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-    if (!(await q.waitForFunction(() => UPDATED, null, {timeout: 30000}).catch(() => null))) {
+    if (!(await tookOver(q))) {
       const reg = await q
         .evaluate(() =>
           navigator.serviceWorker
@@ -664,7 +673,11 @@ const server = http.createServer((req, res) => {
             .then(r => ['active', 'waiting', 'installing'].map(k => `${k} ${(r && r[k] && r[k].state) || '-'}`).join(', '))
         )
         .catch(e => e.message);
-      fails.push(`Admin: a new version did not take over in the background (${reg}; requests: ${seen.slice(0, 12).join(' | ')})`);
+      fails.push(
+        `Admin: a new version did not take over in the background (${reg}; ${seen.length} requests, the first 12: ${seen
+          .slice(0, 12)
+          .join(' | ')}; the last 3: ${seen.slice(-3).join(' | ')})`
+      );
     }
     ctx.off('request', log);
     await q.evaluate(() => (location.hash = 'coral/photos/candidates'));

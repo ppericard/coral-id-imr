@@ -192,8 +192,8 @@
    "fn:drawPhotosCalc": 100
   },
   "fish:500:back": {
-   "namedCalls": 49000,
-   "peakCalls": 110000,
+   "namedCalls": 40000,
+   "peakCalls": 68000,
    "getCalls": 100,
    "getChars": 760000,
    "setChars": 570000,
@@ -213,8 +213,8 @@
    "fn:drawPhotosCalc": 100
   },
   "fish:3000": {
-   "namedCalls": 59000,
-   "peakCalls": 110000,
+   "namedCalls": 58000,
+   "peakCalls": 99000,
    "getCalls": 110,
    "getChars": 3100000,
    "setChars": 2300000,
@@ -234,8 +234,8 @@
    "fn:drawPhotosCalc": 100
   },
   "fish:3000:back": {
-   "namedCalls": 54000,
-   "peakCalls": 110000,
+   "namedCalls": 53000,
+   "peakCalls": 83000,
    "getCalls": 100,
    "getChars": 3000000,
    "setChars": 2200000,

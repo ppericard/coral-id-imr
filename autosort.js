@@ -69,6 +69,22 @@
       return {keep: 'add', view: j.v, quality: j.q, form: j.fm, crop: j.c || null};
     return null;
   }
+  // The usable observations of one unit that the app holds, for the coverage's Obs. Dauin and Own columns (every subject,
+  // rule S1): the photos it holds and its candidates still waiting (rejected and excluded ones are not), one observation
+  // (o, else the photo) counted once. An adopted candidate is among the photos held, no longer a candidate. held: the
+  // photos the unit holds (the corals: every photo of the genus page; a tree subject: its photos in play); wait: its
+  // candidates waiting; play: its photos in play (default: held). dauin: the observations taken within 40 km of Dauin
+  // (the photo's loc, as the candidate tools set it); own: Pierre's own (own); ownIn: his photos in play.
+  function covObs(held, wait, play = held) {
+    const d = new Set(),
+      o = new Set();
+    [...(held || []), ...(wait || [])].forEach(p => {
+      if (!p || !p.f) return;
+      if (p.loc === 'dauin') d.add(p.o || p.f);
+      if (p.own) o.add(p.o || p.f);
+    });
+    return {dauin: d.size, own: o.size, ownIn: (play || []).filter(p => p && p.own).length};
+  }
 
   // The fish candidate pre-sort's sure decision (data/suggest.json "fish" entry j, tools/judging_fish.py), or null when it is
   // the admin's. Same shape as autoSure, so the fish candidates go the same path (autoRun, the "auto" log, Checks).
@@ -1111,6 +1127,9 @@
     );
     return waiting;
   }
+  // A row also carries covObs's counts (dauin, own, ownIn), a genus or a family adding up its species' and its genus-level
+  // photos'.
+  const OBSK = ['dauin', 'own', 'ownIn'];
   function treeCov(U, play, species, cand, F, j = () => null) {
     F = F || {};
     const waiting = treeWaiting(cand, F, play);
@@ -1144,6 +1163,8 @@
           wait: W.length,
           // the observations the waiting candidates would add (one observation counts once)
           waitObs: new Set(W.map(p => p.o || p.f).filter(o => !seen.has(o))).size,
+          // the usable observations held near Dauin and Pierre's own (covObs: in play and waiting)
+          ...covObs(L, W),
           need
         };
       },
@@ -1156,7 +1177,9 @@
         easy: rows.reduce((a, r) => a + r.easy, 0),
         ref: rows.reduce((a, r) => a + r.ref, 0),
         ph: [...new Set(rows.flatMap(r => r.ph))],
-        wait: rows.reduce((a, r) => a + r.wait, 0)
+        wait: rows.reduce((a, r) => a + r.wait, 0),
+        // a genus or a family adds up its species'
+        ...Object.fromEntries(OBSK.map(k => [k, rows.reduce((a, r) => a + r[k], 0)]))
       }),
       out = {fam: [], gen: [], sp: []},
       // A genus's genus-level photos (gl: in play under its own id, the sea slugs' observations agreed at the genus only;
@@ -1172,6 +1195,7 @@
             ref: a.ref + g.ref,
             ph: [...new Set([...a.ph, ...g.ph])],
             wait: a.wait + g.wait,
+            ...Object.fromEntries(OBSK.map(k => [k, a[k] + g[k]])),
             gl: (a.gl || 0) + g.n
           }),
           r
@@ -1616,6 +1640,7 @@
     fnv,
     autoCheck,
     autoSure,
+    covObs,
     treeSure,
     TREET,
     treeTarget,
