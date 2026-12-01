@@ -1,8 +1,9 @@
 # Status
 
-Mode: pilote (Pierre, 2026-11-27 09:52 Manila, the pause; named at 11:27; [INTEGRATOR "Work modes"][modes]): launch
-only the tasks he picks, in his order (2026-11-30 ~11:24: «aller dans l'ordre … pour éviter de tout casser en même
-temps»: 1 working methods, 2 foundations, 3 features). No scheduled tasks but the evening summary.
+Mode: auto (Pierre, 2026-12-01 13:48 Manila: «on repasse en mode auto»; [INTEGRATOR "Work modes"][modes]): decided
+Linear issues launched toward about 4 agents at work, the check-in and sweep every 90 minutes
+([tools/checkin.md](../tools/checkin.md)). His priorities stay 1 working methods, 2 foundations, 3 features, and the
+cohort rule under "Now" holds.
 
 The next session's summary, rewritten at each stop by the integrator only; subagents report their updates to it.
 Linear holds the truth (work, state, questions, who waits on what): [Project Home][home]. This file only summarises and
@@ -32,9 +33,11 @@ Snapshot of 2026-12-01 ~13:40 Manila.
     merges; then merged today only if ready and quick (Pierre, 13:27), else later.
 - **Open PRs:** #1660 (REE-361 Coverage: Obs. Dauin, Own, Gap), green; one Codex P2 open on the Gap counting a
   "form not visible" candidate. REE-366 makes it moot: merge #1660 after REE-366.
-- **Decided today:** REE-256 §5 option 1, the app moves its own stored old ids for good (13:15); the push guard stays as
-  it is (13:30, REE-297). REE-297 C1 stays dropped (2026-11-29) and C2, C3, A1 shipped (#1648, #1649, #1654).
-- **Lapse filed:** REE-367 (C1 and C3 re-proposed from a description read without its comments).
+- **Decided today:** REE-256 §5, the app moves its stored old ids once at start-up, then forgets them (rule W3; 13:48,
+  replacing 13:15's "for good", REE-369); the corals' addresses take `coral/`, no old address read (13:45, launched
+  now); the push guard stays as it is (13:30, REE-297). REE-297 C1 stays dropped (2026-11-29) and C2, C3, A1 shipped (#1648, #1649, #1654).
+- **Lapses filed:** REE-367 (C1 and C3 re-proposed from a description read without its comments), REE-368 (the Astra
+  prompt written from memory), REE-369 (W3 exceptions proposed again and again on the same imagined scenario).
 - **The Answers tab:** column A is Name and B is Time (`Code.gs` `LOG`). A read-only agent reads columns C onwards only,
   never A or B. Earlier briefs said "A and C-L": wrong; no agent read A (their reports).
 
@@ -43,12 +46,14 @@ Snapshot of 2026-12-01 ~13:40 Manila.
 The start order as of 2026-12-01 ~13:40 Manila. One line per step: the issues, then the reason after the dash.
 
 1. REE-366 — Pierre's decision of 13:20; more colony photos for the cohort; merge as soon as it is green.
-2. REE-361: #1660 — after REE-366, which removes its one Codex finding; admin only.
-3. REE-256: step 6a — after REE-366 (both touch `model.js`, rule W27); merge today only if ready and quick.
-4. REE-256: steps 6b, 6c, 7-12 — in the plan's order, never in a cohort's first days on that subject.
-5. REE-362, REE-67: the compound-format study F (Fable, launched 13:36; Astra's prompt for Pierre to launch) and the
-   Matrix "answer after the four clicks" in the Lab (launched 13:36) — Pierre's «ok», 13:36; neither touches the quiz.
-6. REE-365 — the queue cannot pass a PR that adds a core part; the integrator's call (a rule or a parts file).
+2. REE-256: the corals' addresses take `coral/` — Pierre, 13:45 «Si, maintenant !»; no old address read (W3).
+3. REE-361: #1660 — after REE-366, which removes its one Codex finding; admin only.
+4. REE-256: step 6a — after REE-366 and the addresses (same files, rule W27); today only if ready and quick.
+5. REE-256: steps 6b, 6c, 7-12 — in the plan's order, never in a cohort's first days on that subject.
+6. REE-362, REE-67: the compound-format study F (Fable, launched 13:36; Astra's prompt goes to Pierre in the chat once
+   study F's anonymous copy is in Drive, REE-368) and the Matrix "answer after the four clicks" in the Lab (launched
+   13:36) — Pierre's «ok», 13:36; neither touches the quiz.
+7. REE-365 — the queue cannot pass a PR that adds a core part; the integrator's call (a rule or a parts file).
 
 ## Questions for Pierre
 
@@ -72,8 +77,7 @@ The questions above, in Linear.
 
 ## Last stop
 
-2026-12-01 ~13:40 Manila, mid-session refresh by the integrator before Pierre's return to mode auto (his question,
-13:28). Before auto: this file, the Decisions view (done), and the cohort rule above.
+2026-12-01 ~13:50 Manila, mid-session refresh by the integrator at Pierre's return to mode auto (13:48).
 
 [home]: https://linear.app/reef-id/document/project-home-reef-id-d5a0fef1ecbc
 [modes]: INTEGRATOR.md#work-modes-auto-and-pilote
