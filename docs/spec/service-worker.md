@@ -81,8 +81,9 @@ older page would otherwise reload it in a loop. A copy never deployed has no bui
   In Chromium that navigation takes the waiting version over and stops the old worker with the navigation's fetch event
   in it, and a page the worker answered (or only passed on) then never loaded. The cost, only while a version waits
   (usually under a second): such a page gets neither the offline copy nor, on a slow line, the cached copy after
-  `SLOW`. `tests/net.smoke.js` check 9 publishes each version while its page is quiet; `tests/swcache.test.js` checks
-  the rule.
+  `SLOW`. `tests/net.smoke.js` check 9 publishes each version while its page is quiet and waits for the takeover as
+  long as Chromium can keep it waiting (330 s, past the 5 min timer below: a page request just after the quiet
+  restarts the old worker); `tests/swcache.test.js` checks the rule.
 - **The swap is asked again**: while a version waits, every request the old worker gets asks it to take over again
   (`SKIP`), and its `skipWaiting()` called again asks Chromium to stop the old worker again. Chromium stops a busy old
   worker the moment it is idle, and a request that comes while it stops (the page's next file or photo) starts the old
