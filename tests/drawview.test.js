@@ -994,7 +994,7 @@ test("drawPhotosCalc keeps the unit's easiest question (lo): a colony's shown vi
   assert.strictEqual(ctx.calc('A').lo, null);
 });
 
-test("an Again out of reach waits at the head of its queue (quiz.js planPhoto's own code, the game stubbed)", () => {
+test("an Again out of reach waits in its place in the queue (quiz.js planPhoto's own code, the game stubbed)", () => {
   const R_QUIZ = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
   let reach = null,
     past = 0;
@@ -1055,4 +1055,97 @@ test("an Again out of reach waits at the head of its queue (quiz.js planPhoto's 
   assert.ok(q && q.again && q[1] === 'B', JSON.stringify(q));
   assert.deepStrictEqual(ctx.M.left(), ['B|C']);
   assert.strictEqual(ctx.M.two(), 10);
+});
+
+// The planner further on: a waiting Again must not hold back the other contrast questions (a duel, a Find the X, the
+// next pair of the queue), and still comes back once within reach (REE-374's comparison).
+function contrastPlanner({out = () => true, P = 0, find = null}) {
+  const R_QUIZ = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
+  const ctx = {
+    GX: n => ({name: n}),
+    pool: () => ['A', 'B', 'C', 'D'],
+    CUSTOM_H: 'practice/custom/play',
+    customSel: () => null,
+    holdEase: () => 0,
+    CONTRAST: {GAP: 2, P},
+    introReady: () => true,
+    introduced: () => true,
+    closed: () => false,
+    // model.js reachPick: an Again on a pair `out` says is out of reach waits (null); everything else is asked.
+    reachPick: (L, f) => (f === 'again' && out(L) ? null : L[0]),
+    rustNow: () => {},
+    cbIn: () => false,
+    recallAt: () => 1,
+    SHOWNQ: null,
+    NEXTQ: null,
+    noOpen: () => true, // no card: the planner goes straight to the draw
+    introStart: () => [],
+    openDue: () => [],
+    nextTarget: () => 'D',
+    duelPick: () => ['C', 'D'],
+    planFind: () => find,
+    // Past every contrast question: the rest of the planner is not loaded.
+    examReady: () => {
+      throw new Error('past the contrast questions');
+    },
+    last: null,
+    lastQs: [],
+    uname: n => n,
+    shuffle: L => L,
+    photoSet: () => ({shown: []}),
+    mimKeep: () => null
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    reachCut("// A choice's label as its button shows it", '// The units of L whose label') +
+      'let rematch = [], twoAt = -Infinity, twoPair = "";\n' +
+      cut(R_QUIZ, "function planPhoto(cur = 'quiz', at = answersSoFar()) {", '\n}\n', {through: 1, file: 'quiz.js'}) +
+      '\nthis.M = {planPhoto, queue: L => (rematch = L, twoAt = -Infinity), left: () => rematch.map(r => r.pair.join("|"))};',
+    ctx
+  );
+  const plan = at => {
+    try {
+      return ctx.M.planPhoto('quiz', at);
+    } catch (e) {
+      assert.strictEqual(e.message, 'past the contrast questions');
+      return null;
+    }
+  };
+  return {plan, M: ctx.M};
+}
+test('a waiting Again lets a duel, a Find the X and the next pair of the queue through, and returns within reach', () => {
+  // A duel: the Again of A|B waits, the duel comes, A|B stays queued.
+  let {plan, M} = contrastPlanner({P: 1});
+  M.queue([{pair: ['A', 'B'], at: 5}]);
+  let q = plan(10);
+  assert.ok(q && q.auto === 'C|D', 'a duel: ' + JSON.stringify(q));
+  assert.deepStrictEqual(M.left(), ['A|B']);
+  // A Find the X, likewise.
+  ({plan, M} = contrastPlanner({find: Object.assign(['quiz', 'D'], {findx: 1})}));
+  M.queue([{pair: ['A', 'B'], at: 5}]);
+  q = plan(10);
+  assert.ok(q && q.findx, 'a Find the X: ' + JSON.stringify(q));
+  assert.deepStrictEqual(M.left(), ['A|B']);
+  // The next pair of the queue, within reach, is asked while the first waits.
+  let away = true;
+  ({plan, M} = contrastPlanner({out: L => away && L.includes('A')}));
+  M.queue([
+    {pair: ['A', 'B'], at: 5},
+    {pair: ['C', 'D'], at: 6}
+  ]);
+  q = plan(10);
+  assert.ok(q && q.again && q[1] === 'C', 'the next Again: ' + JSON.stringify(q));
+  assert.deepStrictEqual(M.left(), ['A|B']);
+  // A pair not due yet (within CONTRAST.GAP of its mix-up) still holds the duels back, as before.
+  ({plan, M} = contrastPlanner({P: 1}));
+  M.queue([{pair: ['A', 'B'], at: 9}]);
+  assert.strictEqual(plan(10), null);
+  // Within reach again: the waiting pair is asked, two questions after the last contrast question.
+  ({plan, M} = contrastPlanner({out: L => away && L.includes('A')}));
+  M.queue([{pair: ['A', 'B'], at: 5}]);
+  assert.strictEqual(plan(10), null);
+  away = false;
+  q = plan(11);
+  assert.ok(q && q.again && q[1] === 'A', 'back within reach: ' + JSON.stringify(q));
+  assert.deepStrictEqual(M.left(), []);
 });

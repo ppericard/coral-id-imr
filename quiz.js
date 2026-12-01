@@ -3116,9 +3116,11 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // Easier questions while the opening hold is on (model.js holdEase): the photos and the format aim lower.
   const ease = holdEase();
   // A contrast question (CONTRAST): the oldest pair a mix-up queued, CONTRAST.GAP questions after it and after the last one.
+  // Within reach (model.js reachPick; docs/LEARNING.md "Within reach"): a pair due but out of reach now waits in its place
+  // (out: this question's count) and the next pair due is tried; it is tried again at the next question.
   const gap = at - twoAt >= CONTRAST.GAP;
-  if (rematch.length && gap && at - rematch[0].at >= CONTRAST.GAP) {
-    const {pair, mim} = rematch[0],
+  for (const r of gap ? rematch.filter(x => at - x.at >= CONTRAST.GAP) : []) {
+    const {pair, mim} = r,
       // The custom quiz asks only its own genera; and never a genus not met yet (one offered to make up the choices and
       // picked would be opened by the side door, with no card). Nor a unit the other choice names (model.js choiceNames:
       // outside IMR, "Longnose butterflyfish" is a listed name of F. flavissimus, so its Again asks F. longirostris
@@ -3126,13 +3128,11 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       ask = (sel ? pair.filter(n => sel.includes(n)) : pair).filter(
         n => (introReady(n) || (sel && sel.includes(n))) && !pair.some(o => choiceNames(o, n))
       );
-    // Never on a genus closed again by "One at a time" (model.js introBack): it waits for its card. Within reach (model.js
-    // reachPick; docs/LEARNING.md "Within reach"): asked with the chance of the best reach of its units, on a unit drawn
-    // by its reach; else the pair waits at the head of the queue, this question goes to the draw, and it is tried again
-    // at the next one.
+    // Never on a genus closed again by "One at a time" (model.js introBack): it waits for its card. Within reach: asked
+    // with the chance of the best reach of its units, on a unit drawn by its reach (reachPick); else it waits.
     const live = ask.length && pair.every(n => play.includes(n) && !closed(n)),
       t = live ? reachPick(ask, 'again') : null;
-    if (!live || t) rematch = rematch.slice(1);
+    rematch = !live || t ? rematch.filter(x => x !== r) : rematch.map(x => (x === r ? {...x, out: at} : x));
     if (t) {
       twoAt = at;
       twoPair = pair.slice().sort().join('|');
@@ -3153,6 +3153,8 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       );
     }
   }
+  // A pair queued holds the duels and Find the X back (below), unless it waits out of reach at this question (out).
+  const held = rematch.some(r => r.out !== at);
   // The genus asked is one already met (INTRO), or one of the first cards shown with it; a genus the path opens (model.js
   // openPace) shows its card and the question is on another. After a break (rustNow; docs/LEARNING.md "Comeback after a
   // break"): a new visit or a comeback (cbIn, comebackOf: no card, duel or exam). The custom quiz: no path, its genus
@@ -3213,10 +3215,11 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     : nextTarget(start ? cards : warm ? warmL : due.length ? due : met.length ? met : list);
   if (sel && !introduced(t)) cards = [t];
   // A look-alike duel slipped into the photo quiz (docs/LEARNING.md "Look-alike duels slipped into the photo quiz"): the
-  // contrast queue's (CONTRAST, above) when no mix-up is queued. Not when the path opens a genus (a card) this question:
-  // opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart). Within reach (model.js reachPick), as the
-  // Again: asked with the chance of the best reach of the pair's units, on a unit drawn by its reach; else no duel now.
-  if (!cards.length && !warm && !rematch.length && gap && Math.random() < CONTRAST.P) {
+  // contrast queue's (CONTRAST, above) when no mix-up is queued, or only pairs waiting out of reach (held). Not when the
+  // path opens a genus (a card) this question: opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart).
+  // Within reach (model.js reachPick), as the Again: asked with the chance of the best reach of the pair's units, on a
+  // unit drawn by its reach; else no duel now.
+  if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {
     const key = p => p.slice().sort().join('|'),
       pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair),
       t = pair && reachPick(pair, 'qduel');
@@ -3232,9 +3235,9 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       );
     }
   }
-  // Find the X (FIND, planFind): like a duel, never with a card, in a comeback or with a mix-up queued, and spaced as
-  // the contrast questions are (gap); on the unit the draw just chose.
-  const findQ = !cards.length && !warm && !rematch.length && gap && planFind(cur, t, list, ease, sel);
+  // Find the X (FIND, planFind): like a duel, never with a card, in a comeback or with a mix-up queued (held: a pair
+  // waiting out of reach holds none), and spaced as the contrast questions are (gap); on the unit the draw just chose.
+  const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel);
   if (findQ) {
     twoAt = at;
     return findQ;

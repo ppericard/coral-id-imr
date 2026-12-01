@@ -428,9 +428,10 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
   here, a separate question.
 - **The contrast questions** ("One contrast queue": an Again after a mix-up, a duel slipped in) follow the same rule
   (`model.js` `reachPick`), each in its own format and offset (`again`, `qduel`): the question is asked with the chance
-  of the best reach of its pair's units, on a unit drawn by its reach. Otherwise the Again's pair waits at the head of
-  its queue, this question goes to the draw, and the pair is tried again at the next question; a duel is not asked this
-  time. Both units within reach: asked as before. Why: the REE-374 study measured the Again as the path that presses
+  of the best reach of its pair's units, on a unit drawn by its reach. Otherwise the Again's pair waits in its place in
+  the queue and the next pair due is tried; with none asked, this question may be a duel or a Find the X (a pair waiting
+  out of reach holds neither back, where any pair queued did) or goes to the draw, and the waiting pair is tried again
+  at the next question. A duel out of reach is not asked this time. Both units within reach: asked as before. Why: the REE-374 study measured the Again as the path that presses
   most (9 to 31% of a player's answers; for P1 24%, at 54% right, against 78% outside them): every mix-up queues an
   Again 2 questions later whatever its chance, and its own offset (`again`) is about a logit smaller than a plain
   2-choice question's (`k2`; the players find an Again harder than other 2-choice questions), so its photo must be
@@ -676,8 +677,9 @@ The "Again: A or B?" after a mix-up and the look-alike duels slipped into the ph
 - A mix-up in the photo quiz queues its pair (`quiz.js` `rematchAdd`: up to `CONTRAST.Q` pairs, the oldest first; a pair
   already waiting is not queued twice; with the queue full a new mix-up waits for its next miss). Its **Again** comes
   `CONTRAST.GAP` questions after the mix-up, on a unit of the pair met and ready, when it is within reach ("Within
-  reach": `model.js` `reachPick`); else the pair waits at the head of the queue and is tried again at the next question.
-- With nothing queued, a question becomes a **duel** with the chance `CONTRAST.P`, on a pair picked as the Duel tab picks
+  reach": `model.js` `reachPick`); else the pair waits in its place, the next pair due is tried, and it is tried again at
+  the next question.
+- With nothing queued (or only pairs waiting out of reach), a question becomes a **duel** with the chance `CONTRAST.P`, on a pair picked as the Duel tab picks
   (`quiz.js` `duelPick`: the player's own mix-ups still made weigh × 3, pairs players often confuse and the classic
   look-alikes × 2), both units met and ready, never the pair of the previous contrast question. Not when the question
   opens a unit, not in a comeback, and only when within reach (`reachPick`, as the Again; else no duel this time).

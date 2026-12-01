@@ -1009,11 +1009,15 @@ const server = http.createServer((req, res) => {
       }
       // The Again queue (quiz.js CONTRAST.Q, rematchAdd): up to 3 pairs, asked oldest first, each CONTRAST.GAP
       // after the last contrast question, a newer mix-up never pushing an older one out; an Again never asks a genus not
-      // met yet (the genus shown instead).
+      // met yet (the genus shown instead). Every unit of the queue within reach (model.js reachPick: its ability at the
+      // top of the scale, restored after), so the queue's order alone decides which Again comes.
       {
         const met = pool().filter(introReady),
           [a, b, c, d, e, f, g, h] = met,
-          at = answersSoFar();
+          at = answersSoFar(),
+          kept = [a, b, c, d, e, f, g, h].map(n => [n, P[n]]);
+        kept.forEach(([n, s]) => (P[n] = {...(s || {}), th: ELO.hi + 1}));
+        stateBump('rec');
         dropPlans();
         NEXTQ = null;
         rematch = [];
@@ -1043,6 +1047,8 @@ const server = http.createServer((req, res) => {
         }
         rematch = [];
         twoAt = -Infinity;
+        kept.forEach(([n, s]) => (s ? (P[n] = s) : delete P[n]));
+        stateBump('rec');
         dropPlans();
         NEXTQ = null;
       }

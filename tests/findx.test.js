@@ -273,10 +273,12 @@ test('the question: one name, four photos of four units, the look-alikes first, 
 
 test('planPhoto: like a duel (no card, no comeback, no mix-up queued, the contrast gap), it takes the contrast slot', () => {
   const pp = cut(quiz, "function planPhoto(cur = 'quiz', at = answersSoFar()) {", '\n}\n', {file: 'quiz.js'});
+  // held: a mix-up queued, unless it waits out of reach (docs/LEARNING.md "Within reach"), as for the duel.
   assert.ok(
-    pp.includes('const findQ = !cards.length && !warm && !rematch.length && gap && planFind(cur, t, list, ease, sel);'),
+    pp.includes('const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel);'),
     'planPhoto asks planFind under the duel conditions'
   );
+  assert.ok(pp.includes('if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {'), 'the duel: the same conditions');
   assert.match(pp, /if \(findQ\) \{\s*twoAt = at;\s*return findQ;/);
   // After the duel (a duel drawn first keeps its share), before the exam.
   assert.ok(pp.indexOf('planFind(') > pp.indexOf('duelPick(list') && pp.indexOf('planFind(') < pp.indexOf('examReady(t)'));

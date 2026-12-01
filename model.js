@@ -700,8 +700,9 @@ const reachOf = (n, th = ability(n), dp = drawPhotos, f = '') => {
 };
 // The contrast questions under the same rule (docs/LEARNING.md "Within reach"; quiz.js CONTRAST: an Again after a
 // mix-up, a duel slipped in): the 2-choice question on one of the units L, in format f, is asked with the chance of the
-// best reach among them, on a unit drawn by its reach; null: not now (quiz.js: the Again's pair waits at the head of its
-// queue and comes back at the next question; no duel this time). Every unit within reach: asked, as before.
+// best reach among them, on a unit drawn by its reach; null: not now (quiz.js planPhoto: the Again's pair waits in its
+// place, holding back neither a duel nor a Find the X, and is tried again at the next question; no duel this time).
+// Every unit within reach: asked, as before.
 const reachPick = (L, f) => {
   const r = L.map(n => reachOf(n, ability(n), drawPhotos, f));
   return L.length && Math.random() < Math.max(...r) ? wpick(L, n => r[L.indexOf(n)]) : null;
