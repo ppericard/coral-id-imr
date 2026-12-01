@@ -1,7 +1,7 @@
 # Coverage, every subject: the usable observations held (Obs. Dauin and Own)
 
-Date: 2026-11-30. PR: #1660. Rules or docs touched: docs/spec/admin-photos.md "Obs. Dauin and Own: every subject's
-Coverage".
+Date: 2026-11-30. PR: #1660 (the Gap: REE-370). Rules or docs touched: docs/spec/admin-photos.md "Obs. Dauin, Own and
+Gap: every subject's Coverage".
 
 ## Context
 
@@ -20,12 +20,17 @@ candidates are added; the page had none of these (REE-361).
   gaps».
 - The layout, the wording and what "usable" leaves out (candidates he rejected or excluded, coral photos he removed):
   the integrator's call (admin only, easy to correct).
-- The Gap column (the third of the study) was cut from this PR under rule W27 after three Codex findings of one class
-  (the projection and the game's pool disagreeing). Its work is kept on `claude/ree-361-gap-wip` and comes back in its
-  own PR (REE-361).
+- The Gap column (the third of the study) was cut from #1660 under rule W27 after three Codex findings of one class
+  (the projection and the game's pool disagreeing). It came back in its own change (REE-370), built so the class cannot
+  recur: the projection counts a candidate once added through the game's own per-photo rules, never a copy of them
+  (corals: `poolOk` and `viewOf` on the adopted photo, the pool `gamePool` is built on; tree subjects: `treeHeld`, which
+  the admin's own count `fuData` is built on, over the draft the auto-sort's run writes), and a property test compares
+  it with the game's count on random drafts. Counting a Check still waiting as its add: the integrator's call (admin
+  only, easy to correct).
 
 ## Consequences
 
-Every Coverage table (the corals' Games and Sheets & ID Key, a tree subject's Games) ends with Obs. Dauin and Own, from
-one renderer and one help paragraph. No data file and no fetch tool were added. The sea slugs show the columns once their
+Every Coverage table (the corals' Games and Sheets & ID Key, a tree subject's Games) ends with Obs. Dauin, Own and Gap,
+from one renderer and one help paragraph. The Gap uses the auto-sort's own filters and caps (`autoTake`, `cellRoom`,
+`treeRun`), with no second copy. No data file and no fetch tool were added. The sea slugs show the columns once their
 admin lists a Coverage page (`core.js` `SUBJECTS`).

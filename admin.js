@@ -1082,9 +1082,14 @@ const own = memo('own', n => {
   const add = entry(n).add || {};
   cands(n)
     .filter(p => add[p.f])
-    .forEach(p => L.push({...p, base: add[p.f], cand: true}));
+    .forEach(p => L.push(adoptedOf(p, add[p.f])));
   return L;
 });
+// The photo a candidate p becomes once the admin adds it to view v. The one place that shapes it: the genus page (own) and
+// the Gap projection (viewRoom) both ask it, so the projection judges the photo the games would hold.
+function adoptedOf(p, v) {
+  return {...p, base: v, cand: true};
+}
 // "Not this genus" (curation out: {f: 'cmp' | other genus}): the photo leaves the genus; given to another genus,
 // it joins that genus in the same view (tagged with where it came from); 'cmp' keeps it for the Look-alikes section.
 const outs = n => entry(n).out || {};
@@ -2258,26 +2263,12 @@ const tvHref = id => '#' + ASUBJ.hash + TT_VIEW + '/' + encodeURIComponent(id);
 function fuData() {
   const F = DRAFT[TK] || {},
     S0 = SAVED[TK] || {},
-    play = {},
-    other = [],
     gone = [];
-  Object.entries(F.add || {}).forEach(([f, sid]) => {
-    if (!treePhotoOn(F, f, sid)) return;
-    if (treeOther((F.tags || {})[f], (fuJ(f) || {}).jt)) return other.push({...(FISHC.byF[f] || {f}), sid});
-    (play[sid] = play[sid] || []).push(FISHC.byF[f] || {f});
-  });
-  // Everything else the game plays (the sure candidates and the reference photos that enter by themselves): a photo once,
-  // under its photo id, the admin's add (the draft's) first.
-  const seen = new Set(
-    Object.values(play)
-      .flat()
-      .map(p => treePid(p.f))
-  );
-  treeGameIn(FISHC.plays, treeCur(FISHS, DRAFT)).forEach(p => {
-    if (seen.has(treePid(p.f))) return;
-    seen.add(treePid(p.f));
-    (play[p.sp] = play[p.sp] || []).push(p);
-  });
+  // The adds in play, then everything else the game plays (the sure candidates and the reference photos that enter by
+  // themselves): a photo once, under its photo id, the admin's add (the draft's) first. autosort.js treeHeld, which the Gap
+  // column counts the run's draft with too.
+  const cur = treeCur(FISHS, DRAFT),
+    {play, other} = treeHeld(F, fuJ, f => FISHC.byF[f] || {f}, treeGameIn(FISHC.plays, cur));
   Object.entries(F.out || {}).forEach(([f, to]) => {
     const p = FISHC.byF[f];
     if (p && to !== p.sid) gone.push({...p, to});
@@ -2295,7 +2286,7 @@ function fuData() {
       f => !same((F[k] || {})[f], (S0[k] || {})[f]) && sidOf(f) && dirty.add(sidOf(f))
     )
   );
-  return {F, play, other, gone, dirty};
+  return {F, cur, play, other, gone, dirty};
 }
 // A family's game species (fish.json order: most common first) and its photos in play by species, in the page's order;
 // its cover (the admin's pick while in play, else the family's first photo in the game's order); what it still needs.
@@ -3444,10 +3435,42 @@ function renderTree(S, id, view = TREE) {
 // look (the species most worth a candidate search, treeLook; ?look=all, every one). The page's content for the frame
 // (renderCov, COV_BUILD tree).
 let FISHCOV = Object.assign({lv: 'fam', order: 'thin', col: '', dir: 'asc'}, store.get('reefid-admin-fishcov', {}));
+// A row's record for the shared columns (xTd): its usable observations (treeCov's covObs counts, a genus or a family adding
+// up its species') and its gap: the observations short of each species' target, now and once the sure adds are in (A:
+// autosort.js treeAfter, the auto-sort's own run), a genus or a family adding up its species'. SP: treeCov's species rows
+// by id; sids: the row's species.
+function treeX(r, sids, SP, A) {
+  const S = sids.map(s => SP[s]).filter(Boolean),
+    aft = s => A[s.id] || 0, // no floor: a newer rejection can take a photo out, and the Gap then shows the draft below target
+    gap = S.reduce((a, s) => a + Math.max(0, s.tgt - aft(s)), 0),
+    ok = S.filter(s => aft(s) >= s.tgt).length,
+    f = S.length === 1 && r.tgt ? Math.min(1, aft(S[0]) / S[0].tgt) : S.length ? ok / S.length : 1;
+  return {
+    dauin: r.dauin,
+    own: r.own,
+    ownIn: r.ownIn,
+    gap,
+    now: S.reduce((a, s) => a + Math.max(0, s.tgt - s.obs), 0),
+    lvl: f >= 1 ? 4 : f >= 0.6 ? 3 : f >= 0.3 ? 2 : r.n ? 1 : 0,
+    why: r.tgt ? `${aft(S[0] || r)}/${r.tgt} observations` : `${ok}/${S.length} species at target`
+  };
+}
 function covTreePage() {
   const U = FISHC.units,
     D = fuData(),
     C = treeCov(U, D.play, FISHC.species, FISHC.cand, readView(D.F), fuJ),
+    SP = Object.fromEntries(C.sp.map(r => [r.id, r])),
+    A = treeAfter(
+      FISHC.cand,
+      (SUG && SUG[TK]) || {},
+      FISHC.species,
+      D.F,
+      FISHC.plays,
+      D.cur,
+      localDay(),
+      f => passAt(FISHC, f, TK),
+      FISHC.gj
+    ),
     UB = Object.fromEntries(U.map(u => [u.id, u])),
     imrOn = FU_IMR === 'imr',
     inImr = r => {
@@ -3466,10 +3489,10 @@ function covTreePage() {
   // (autosort.js TREECOV_TODO, treeCovTodo; To do › All shows the same counts: fishTodoLines)
   const todo = treeCovTodo(C, D.F, r => !imrOn || inImr(r)), // under All | IMR, as the rows
     tdo = TREECOV_TODO.find(x => x[0] === FISHCOV.todo && x[1] === lv);
-  // each row's record for the shared columns (xTd): treeCov's usable observation counts
-  let R = C[lv]
-    .filter(r => (!imrOn || inImr(r)) && (!tdo || tdo[3](r, D.F)))
-    .map(r => ({...r, cx: {dauin: r.dauin, own: r.own, ownIn: r.ownIn}}));
+  // a row's species: a family's, a genus's, a species itself
+  const sidsOf = r =>
+    lv === 'sp' ? [r.id] : lv === 'fam' ? UB[r.id].species : (UB[r.fam].genera.find(g => g.id === r.id) || {species: []}).species;
+  let R = C[lv].filter(r => (!imrOn || inImr(r)) && (!tdo || tdo[3](r, D.F))).map(r => ({...r, cx: treeX(r, sidsOf(r), SP, A)}));
   R = R.sort(
     FISHCOV.order === 'book' ? (a, b) => book[a.fam] - book[b.fam] : (a, b) => fill(a) - fill(b) || a.n - b.n || book[a.fam] - book[b.fam]
   );
@@ -4714,7 +4737,7 @@ const RATE = {MIN: 3},
 // One player's heatmap (admin-heatmap.js, per player): the help's paragraph every subject's heatmap ends with.
 const HEAT_WHO_HELP = `<p><b>Player</b> (the list over the map; Everyone by default): the same map from one player's answers only, their part of every cell by the same rules: their answers count once they are ${TRUST.N} or more and clearly above chance, as everyone's. A player answers a few questions on each pair, so most of their cells are hatched for long: read their darkest cells as hints, and the Not enough data yet line says how far it is. The signed-in players by name, then the devices that never signed in by their anonymous id; a deleted, merged or archived account is not listed and shows nothing. <b>Journey</b> beside the list opens theirs; a Journey's Mix-ups card has <b>Heatmap ›</b> back. The Corals | Fish switch keeps the player.</p>`;
 // The shared columns of every subject's Coverage (xTh, xTd): the help's paragraph each Coverage page ends with.
-const XCOV_HELP = `<p><b>Obs. Dauin</b> and <b>Own</b> (the same on every subject):<b>Obs. Dauin</b> = the usable observations the app holds that were taken within 40 km of Dauin; <b>Own</b> = your usable observations (small: your photos in play). Usable = the unit's photos (a coral genus: every photo of its page not removed; fish and sea slugs: the photos in play) and its candidates still waiting, not those you rejected or excluded; one observation counts once, and a genus or a family adds up its species. These are the observations the app holds, not every one on iNaturalist: the candidate tools bring in only those whose licence and photos pass their filters. Click a header to sort, again to reverse.</p>`;
+const XCOV_HELP = `<p><b>Obs. Dauin</b>, <b>Own</b> and <b>Gap</b> (the same on every subject): <b>Obs. Dauin</b> = the usable observations the app holds that were taken within 40 km of Dauin; <b>Own</b> = your usable observations (small: your photos in play). Usable = the unit's photos (a coral genus: every photo of its page not removed; fish and sea slugs: the photos in play) and its candidates still waiting, not those you rejected or excluded; one observation counts once, and a genus or a family adds up its species. These are the observations the app holds, not every one on iNaturalist: the candidate tools bring in only those whose licence and photos pass their filters. <b>Gap</b> = what is still missing once the candidates the judging pass is sure of are in, within the caps, as the auto-sort would add them (a Check waiting for you counted as its add, whether the auto-sort is on or off); small = the gap now. Corals: colonies short of 8 per view (a Key-only genus: short of its cap of ${CAP.sheet} in each view it takes); fish and sea slugs: observations short of each species' target. The <b>+</b> column counts every candidate waiting, not only the sure ones. Click a header to sort, again to reverse.</p>`;
 const HELP = {
   // A getter: JOURNEY is in admin-journey.js, loaded after this file.
   get journey() {
@@ -7341,26 +7364,36 @@ const localDay = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-function autoRun() {
-  if (!DATA || !DRAFT || !Object.keys((SUG && SUG.cand) || {}).length) return null;
-  const ST = aState(),
-    idx = aIdx(),
+// The candidates the auto-sort takes, [{n, p, s}] (autosort.js autoTake: judged, not stopped by the metrics, not decided,
+// not logged, a sure add in a view its genus takes under its cap); with checks, a Check still waiting counts as the add it
+// would be (the Gap column, covAfter). One plan for autoRun and the Gap column.
+function autoPlan(checks = false) {
+  const idx = aIdx(),
     plan = [];
   Object.keys(DATA.gen).forEach(n => {
     const add = entry(n).add || {},
       vs = capViews(n).map(x => x[0]);
     cands(n).forEach(p => {
-      // Not a photo the admin sent here from another genus, judged, not stopped by the metrics, not decided.
-      if (p.from || !p.j || p.mf || add[p.f] || rejected(p.f) || idx[p.f]) return;
-      const s = autoSure(p.j);
-      if (!s) return;
-      if (s.keep === 'add') {
-        s.view = cellView(n, {vg: s.view});
-        if (!vs.includes(s.view)) return; // a Key-only genus takes no Corallites candidates (capViews)
-      }
-      plan.push({n, p, s, check: autoCheck(p.f)});
+      const s = autoTake(p, idx[p.f], !!add[p.f] || rejected(p.f), vs, v => cellView(n, {vg: v}), checks);
+      if (s) plan.push({n, p, s});
     });
   });
+  return plan;
+}
+// Each genus x view's room under its cap (capOf), its colonies counted as the Coverage page counts them (covOf). A candidate
+// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule).
+function viewRoom() {
+  return cellRoom(
+    (n, v) => covOf(n, v).L.map(q => q.o || q.f),
+    capOf,
+    (n, v, p) => poolOk(n, v, adoptedOf(p, v)),
+    (n, v, p) => viewOf(n, adoptedOf(p, v))
+  );
+}
+function autoRun() {
+  if (!DATA || !DRAFT || !Object.keys((SUG && SUG.cand) || {}).length) return null;
+  const ST = aState(),
+    plan = autoPlan().map(x => ({...x, check: autoCheck(x.p.f)}));
   if (!plan.length) return null;
   // Each cell fills up to its cap (capOf, colonies): the nearest first (Dauin, the Philippines, abroad: the photo's loc),
   // whoever took it (rule P1: no source priority, Pierre's own included, so his Fair photo never takes the last slot
@@ -7378,17 +7411,7 @@ function autoRun() {
       rightsRank(a.p) - rightsRank(b.p) ||
       (a.p.f < b.p.f ? -1 : 1)
   );
-  const room = {},
-    fits = (n, v, p) => {
-      if (!gameable(p)) return true;
-      const k = n + '|' + v,
-        o = p.o || p.f;
-      if (!room[k]) room[k] = new Set(covOf(n, v).L.map(q => q.o || q.f));
-      if (room[k].has(o)) return true;
-      if (room[k].size >= capOf(n)) return false;
-      room[k].add(o);
-      return true;
-    };
+  const {fits} = viewRoom();
   const day = localDay(),
     L = {...((DRAFT.auto || {})[day] || {})},
     R = {add: 0, reject: 0, exclude: 0, check: 0, full: 0, off: 0},
@@ -7526,9 +7549,10 @@ async function fishAutoRun() {
   render();
   return R;
 }
-// The date a candidate of the auto-sort's subject was judged (YYYY-MM-DD), or null: its pass's in data/suggest.json "by" (the
-// judging tools stamp it), read by the route back of the photos the auto-sort set aside (autosort.js sortBack).
-const passAt = (C, f) => ((((SUG && SUG.by) || {})[(C.key || {})[f]] || {})[AK] || {}).at || null;
+// The date a candidate of the auto-sort's subject (or of the subject whose part is k) was judged (YYYY-MM-DD), or null:
+// its pass's in data/suggest.json "by" (the judging tools stamp it), read by the route back of the photos the auto-sort
+// set aside (autosort.js sortBack).
+const passAt = (C, f, k = AK) => ((((SUG && SUG.by) || {})[(C.key || {})[f]] || {})[k] || {}).at || null;
 // One fish auto decision taken back (autosort.js treeUndo): never applied again, the photo is a candidate again (or, one
 // it had brought back, set aside again). One Undo step.
 async function fishAutoUndo(f) {
@@ -10007,19 +10031,23 @@ function pstatsHtml(M) {
 // answers rate how hard they are). A colony photo is in whatever its growth form (REE-366). Diversity = distinct colonies
 // (iNat observations), so 5 shots of one colony count once. Shared by the Coverage page and the Candidates queue.
 const COV = [1, 3, 5, 8]; // colonies per genus x view from which a cell reaches level 1, 2, 3, 4
-function gamePool(n, v) {
-  const use = DRAFT.use || {};
-  return photos(n).filter(
-    p =>
-      viewOf(n, p) === v &&
-      !hidden(n, p) &&
-      !p.multi &&
-      !p.extra &&
-      use[p.f] !== 'ref' &&
-      // The games' Research Grade rule for the extra genera that are played (app.js gamePhotoOk). A
-      // Key-only genus is not played: its Needs ID colonies count, as in tools/fetch_local.py colonies().
-      (!GX(n).x || !isGame(n) || p.own || !p.gid)
+// The one rule of what the games can draw, per photo: whether photo p of genus n is in the game pool of view v. gamePool is
+// this rule over the genus's photos; the Gap projection (viewRoom) asks it of a candidate as adopted (adoptedOf), so a
+// rule added here counts in both and the two cannot differ.
+function poolOk(n, v, p) {
+  return (
+    viewOf(n, p) === v &&
+    !hidden(n, p) &&
+    !p.multi &&
+    !p.extra &&
+    (DRAFT.use || {})[p.f] !== 'ref' &&
+    // The games' Research Grade rule for the extra genera that are played (app.js gamePhotoOk). A
+    // Key-only genus is not played: its Needs ID colonies count, as in tools/fetch_local.py colonies().
+    (!GX(n).x || !isGame(n) || p.own || !p.gid)
   );
+}
+function gamePool(n, v) {
+  return photos(n).filter(p => poolOk(n, v, p));
 }
 function covOf(n, v) {
   const L = gamePool(n, v);
@@ -10060,12 +10088,15 @@ const capViews = n => covViews(n).filter(([v]) => isGame(n) || v !== 'macro' || 
 // saved (a saved Thickest would keep coming back).
 let COV_ORDER = 'thin';
 // cov extra: begin
-// Obs. Dauin and Own: the same two columns on every subject's Coverage (rule S1: xTh, xTd, one sort), from a row's
-// cx = {dauin, own, ownIn} (a record apart from the coral rows' x flag, "not in the course"; autosort.js covObs: the usable observations the app holds). Each sorts as a view column does
-// (colSort, bindCol), its first click in the direction XCOV gives: [key, header, tooltip, first direction].
+// Obs. Dauin, Own and Gap: the same three columns on every subject's Coverage (rule S1: xTh, xTd, one sort), from a row's
+// cx = {dauin, own, ownIn (autosort.js covObs: the usable observations the app holds), gap, now (the gap once the sure adds
+// are in, and now), lvl (the Gap cell's colour level, as a view cell's), why (its tooltip)}; a record apart from the coral
+// rows' x flag, "not in the course". Each sorts as a view column does (colSort, bindCol), its first click in the direction
+// XCOV gives: [key, header, tooltip, first direction].
 const XCOV = [
   ['dauin', 'Obs. Dauin', 'Usable observations near Dauin', 'desc'],
-  ['own', 'Own', 'Your usable observations', 'asc']
+  ['own', 'Own', 'Your usable observations', 'asc'],
+  ['gap', 'Gap', 'Gap after the sure adds', 'desc']
 ];
 const xTh = st =>
   XCOV.map(
@@ -10073,7 +10104,7 @@ const xTh = st =>
       `<th class="cov-xh"><button type="button" class="cov-sort${st.col === k ? ' on' : ''}" data-cs="${k}" title="${h}">${t}${st.col === k ? (st.dir === 'desc' ? ' ▼' : ' ▲') : ''}</button></th>`
   ).join('');
 const xTd = x =>
-  `<td class="cov-x" title="Near Dauin: ${x.dauin}">${x.dauin}</td><td class="cov-x" title="Yours: ${x.own} · in play: ${x.ownIn}">${x.own}${x.ownIn ? `<small>${x.ownIn}</small>` : ''}</td>`;
+  `<td class="cov-x" title="Near Dauin: ${x.dauin}">${x.dauin}</td><td class="cov-x" title="Yours: ${x.own} · in play: ${x.ownIn}">${x.own}${x.ownIn ? `<small>${x.ownIn}</small>` : ''}</td><td class="cov-c cov-${x.lvl}" title="${esc(x.why)}"><b>${x.gap}</b>${x.now !== x.gap ? `<small>${x.now}</small>` : ''}</td>`;
 // cov extra: end
 // Sort by one zoom column, both coverage views: click a view header (fewest colonies first),
 // again to reverse; a genus without that view stays last; the order switch clears it. st = {col, dir}, saved by save().
@@ -10120,14 +10151,38 @@ const CAND_SRC = [
   ['world', 'Other', 'iNat elsewhere'],
   ['imr', ORG.short, ORG.lecture]
 ];
+// The colonies each genus x view holds once the sure adds are in (the Gap column): the auto-sort's own plan, a Check still
+// waiting counted as its add (autoPlan), each into its cell's room under the cap (viewRoom), as autoRun would put it,
+// whatever the auto-sort's keep switch says. Once per draft (MEMO) and judgments.
+function covAfter() {
+  const M = MEMO.after;
+  if (M && M.sug === SUG) return M.after;
+  const R = viewRoom();
+  if (DATA && DRAFT) autoPlan(true).forEach(({n, p, s}) => s.keep === 'add' && R.fits(n, s.view, p));
+  MEMO.after = {sug: SUG, after: R.after};
+  return R.after;
+}
 // Genus n's record for the shared columns (xTd): its usable observations (covObs over the photos of its page not removed
-// and its candidates waiting not rejected; his photos in play: its game pool).
+// and its candidates waiting not rejected; his photos in play: its game pool), and its gap: the colonies short of the top
+// level (COV, 8) in each view of a game genus, short of its cap (capOf) in each view a Key-only genus takes (capViews), now
+// and once the sure adds are in (covAfter).
 function covX(n) {
-  return covObs(
-    photos(n).filter(p => !hidden(n, p)),
-    pending(n).filter(p => !rejected(p.f)),
-    covViews(n).flatMap(([v]) => gamePool(n, v))
-  );
+  const T = isGame(n) ? COV[COV.length - 1] : capOf(n),
+    A = covAfter(),
+    V = capViews(n).map(([v]) => ({v, now: covOf(n, v).obs, after: A(n, v)})),
+    short = k => V.reduce((s, x) => s + Math.max(0, T - x[k]), 0),
+    gap = short('after');
+  return {
+    ...covObs(
+      photos(n).filter(p => !hidden(n, p)),
+      pending(n).filter(p => !rejected(p.f)),
+      covViews(n).flatMap(([v]) => gamePool(n, v))
+    ),
+    gap,
+    now: short('now'),
+    lvl: gap ? covLvl({obs: Math.min(...V.map(x => x.after))}) : COV.length,
+    why: V.map(x => `${label(n, x.v)} ${Math.max(0, T - x.after)}`).join(' · ')
+  };
 }
 // Coverage › Games, the corals' page: per genus and view, the photos and the colonies in the games, the sources and the
 // candidates waiting; Thinnest, Thickest or Lecture order, or a view's column; Where to look above it (lookBanner). The
@@ -10197,7 +10252,8 @@ function covFlatPage() {
       <dt>+</dt><dd>candidates waiting in Candidates, by source: <b>Dauin</b> iNaturalist at Dauin · <b>PH</b> iNaturalist elsewhere in the Philippines · <b>Own</b> your photos · <b>Other</b> iNaturalist elsewhere</dd>
       <dt>thin · full · at 8+</dt><dd>cells with 0–2 colonies · at the cap of ${CELL_MAX} colonies · with 8 or more</dd>
       <dt>Sources</dt><dd>all photos of the genus by origin (hover a segment)</dd>
-      <dt>Obs. Dauin · Own</dt><dd>usable observations the app holds (photos and candidates waiting): near Dauin · yours (small: your photos in play)</dd></dl></details>
+      <dt>Obs. Dauin · Own</dt><dd>usable observations the app holds (photos and candidates waiting): near Dauin · yours (small: your photos in play)</dd>
+      <dt>Gap</dt><dd>colonies short of 8 per view once the sure adds are in (small: now)</dd></dl></details>
     `;
   const rows = R.map(
     r => `<tr data-g="${esc(r.n)}"><th scope="row"><a href="${esc(genusHref(r.n))}">${uname(r.n)}</a>${GX(r.n).n ? '' : GX(r.n).x ? ` <small class="kcov-x">not ${ORG.short}</small>` : ' <small>★</small>'}</th>${r.cells.map((c, j) => cell(r, c, VIEWS[j][0])).join('')}
