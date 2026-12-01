@@ -5,8 +5,10 @@
 // phases a cited source documents for the species (fish-phases.json, built by tools/fish_phases_site.py from
 // tools/fish_phases.json: rules C2 and C5, nothing settled here), on the photos judged with that phase (fish-game.json `ph`),
 // and says the source under the answer. Rule L4: the photos come from the families the player has unlocked
-// (model.js unlocked), the draw's own choice where it gives one (lab.js labShots: model.js photoSet), the feedback sheet the
-// quiz's (lab.js labSheet). A subject with no such list (UNITS `phases`) does not offer it (`on`).
+// (model.js unlocked), the families set against each other the quiz's own duel draw's (quiz.js duelPick: the player's own
+// mix-ups first, then the pairs players often confuse, then the declared look-alikes), the photo the draw's own choice where
+// it gives one (lab.js labShots: model.js photoSet), the feedback sheet the quiz's (lab.js labSheet). A subject with no such
+// list (UNITS `phases`) does not offer it (`on`).
 // Pure drawing (tests/lifestages.test.js runs it in Node on stubs): lsIndex, lsPlan and lsPhotos; the page is below.
 
 // The pairs asked, [the stage shown, the stage to find]: a juvenile beside the female or the male, a female beside the male
@@ -54,10 +56,13 @@ function lsIndex(items, phases) {
   [...by].forEach(([sp, e]) => Object.keys(e.ph).length < 2 && by.delete(sp));
   return by;
 }
-// What to ask: a species with a pair of its stages in LS_PAIRS, the two other species that show the stage to find (those of
-// its unit first: look-alikes, the same family), and the place of the right photo among the three. Null with no species that
-// has two other to set against it. {sp, ref, tgt, others, at}.
-function lsPlan(index, rnd = Math.random) {
+// What to ask: a look-alike pair of units [a, b], a species of one of them with a pair of its stages in LS_PAIRS, the two other
+// species that show the stage to find (one of the other unit first, the rest from the two units: the confusable family and
+// its sibling species), and the place of the right photo among the three. pickPair(keep): a look-alike pair of two units or
+// null; the page gives it quiz.js duelPick over the units of the index, so families players confuse come up together more
+// often than families that merely differ. keep leaves out a pair with nothing to ask, so a pair drawn always plans. Never a
+// species of an unrelated unit. Null with no such pair. {sp, ref, tgt, others, at}.
+function lsPlan(index, pickPair, rnd = Math.random) {
   const shuffled = L => {
       const a = [...L];
       for (let i = a.length - 1; i > 0; i--) {
@@ -66,18 +71,36 @@ function lsPlan(index, rnd = Math.random) {
       }
       return a;
     },
-    has = (e, ph) => !!(e.ph[ph] && e.ph[ph].length);
-  for (const sp of shuffled([...index.keys()])) {
-    const e = index.get(sp),
-      pairs = LS_PAIRS.filter(([a, b]) => has(e, a) && has(e, b));
-    if (!pairs.length) continue;
-    const [ref, tgt] = pairs[Math.floor(rnd() * pairs.length)],
-      rest = [...index].filter(([o, x]) => o !== sp && has(x, tgt)),
-      others = [...shuffled(rest.filter(([, x]) => x.n === e.n)), ...shuffled(rest.filter(([, x]) => x.n !== e.n))].map(([o]) => o);
-    if (others.length < 2) continue;
-    return {sp, ref, tgt, others: others.slice(0, 2), at: Math.floor(rnd() * 3)};
-  }
-  return null;
+    has = (e, ph) => !!(e.ph[ph] && e.ph[ph].length),
+    // the species of the index in unit n that show stage ph, but not sp
+    rest = (n, ph, sp) => [...index].filter(([o, x]) => x.n === n && o !== sp && has(x, ph)).map(([o]) => o),
+    // what a pair can ask: each species of its two units with the stage pairs that have two other species to set against it,
+    // one of them of the other unit (else the pair would not be what is drawn)
+    options = ([a, b]) =>
+      [
+        [a, b],
+        [b, a]
+      ].flatMap(([home, away]) =>
+        [...index]
+          .filter(([, e]) => e.n === home)
+          .map(([sp, e]) => ({
+            sp,
+            away,
+            home,
+            stages: LS_PAIRS.filter(
+              ([x, y]) => has(e, x) && has(e, y) && rest(away, y, sp).length >= 1 && rest(a, y, sp).length + rest(b, y, sp).length >= 2
+            )
+          }))
+          .filter(o => o.stages.length)
+      ),
+    pair = pickPair(p => p[0] !== p[1] && options(p).length > 0);
+  if (!pair) return null;
+  const opts = options(pair),
+    o = opts[Math.floor(rnd() * opts.length)],
+    [ref, tgt] = o.stages[Math.floor(rnd() * o.stages.length)],
+    near = shuffled(rest(o.away, tgt, o.sp)),
+    others = [...near.slice(0, 1), ...shuffled([...near.slice(1), ...rest(o.home, tgt, o.sp)])];
+  return {sp: o.sp, ref, tgt, others: others.slice(0, 2), at: Math.floor(rnd() * 3)};
 }
 // The four photos of a plan: [the stage shown, then the three to choose from, the right one at plan.at]. photo(sp, ph, not)
 // gives a photo of species sp in stage ph, not of the observations in `not`, or null; the species' unit goes with it
@@ -131,8 +154,10 @@ LAB.add({
     };
     const draw = index => {
       let R = null;
+      // the look-alike pairs are the quiz's own duel draw over the families that hold an askable species
+      const units = [...new Set([...index.values()].map(e => e.n))];
       for (let i = 0; i < 12 && !R; i++) {
-        const plan = lsPlan(index);
+        const plan = lsPlan(index, keep => duelPick(units, keep));
         if (!plan) break;
         // the draw's own choice of photo (labShots), else any photo of the stage that is not used yet (the draw may hold back a
         // juvenile or a sex photo on a unit still being learned: here the stage is the question)

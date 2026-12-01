@@ -619,8 +619,8 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
   // 4. Odd one out (proto/oddone.js, the Lab) on the sea slugs, as tests/fish.smoke.js oddOne plays it on the fish: the genera of
   // three declared look-alike pairs unlocked and one genus with none among them, every other genus locked; the photos stubbed (its
   // tiles are its choices). 24 rounds: four photos, three observations of one genus and one of another, all unlocked, all different
-  // observations (rule P4); the odd one a declared look-alike of the genus shown three times whenever one is unlocked, any unlocked
-  // genus else; the tile ticked is the odd one and the verdict true to the tile tapped; no progress, log or answer count changes;
+  // observations (rule P4); the odd one always a look-alike of the genus shown three times (the quiz's duel draw, quiz.js
+  // duelPick), the genus with no look-alike never drawn; the tile ticked is the odd one and the verdict true to the tile tapped; no progress, log or answer count changes;
   // one screen before the answer, after it and with More open at 390 and 1280 px.
   {
     const {ctx, p, errs} = await page(b, base, () => {
@@ -692,6 +692,8 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
           before = rec(),
           pairs = UNITS[SUBJ.id].pairs(),
           met = unlocked(),
+          allPairs = [...pairs, ...dataLooks(met), ...mimPairs(met)],
+          alone = met.find(n => !allPairs.some(([a, c]) => (a === n && met.includes(c)) || (c === n && met.includes(a)))),
           find = f => {
             for (const n of pool())
               for (const v of ['wide', 'medium', 'macro']) {
@@ -726,9 +728,11 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
             `round ${i + 1}: a genus not unlocked: ${units}`
           );
           ok(new Set(L.map(x => x.p.o || x.p.f)).size === 4, `round ${i + 1}: one observation twice`);
-          const looks = met.filter(o => pairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
-          if (looks.length) ok(looks.includes(odd), `round ${i + 1}: ${odd} is no declared look-alike of ${maj}, among ${looks}`);
-          kinds.add(looks.length ? 'look' : 'any');
+          // the pair is the quiz's duel draw (quiz.js duelPick): a declared look-alike, or one of the data's
+          const looks = met.filter(o => allPairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
+          ok(looks.includes(odd), `round ${i + 1}: ${odd} is no look-alike of ${maj}, among ${looks}`);
+          ok(odd !== alone && maj !== alone, `round ${i + 1}: ${alone}, a genus with no look-alike, was drawn`);
+          kinds.add(`${maj}>${odd}`);
           places.add(by[odd][0]);
           const tap = i % 4;
           document.querySelector(`${sel}[data-c="${tap}"]`).click();
@@ -742,7 +746,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
           );
           document.getElementById('next').click();
         }
-        ok(kinds.size === 2, `kinds seen (a look-alike, any genus): ${[...kinds]}`);
+        ok(kinds.size >= 3, `look-alike pairs seen (either way round): ${[...kinds]}`);
         ok(places.size === 4, `places of the odd one: ${[...places]}`);
         ok(rec() === before, 'playing it changed the record, log or answer count');
         ok(unlocked().length === met.length && met.every(n => introduced(n)), 'playing it opened a unit');

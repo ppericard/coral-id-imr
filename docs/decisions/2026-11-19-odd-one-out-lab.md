@@ -52,3 +52,5 @@ Choices made while building, none decided with Pierre, each easy to change (inte
 - Left, for when Pierre has judged it by taps: slipping it into the quiz as a format with its own scoring and log (rule L2: a
   wrong tap counts against the odd one and the unit shown), the fish `subject` frames for its photos, the long press to
   enlarge before the answer (the study), a gate on the players' data per view.
+
+Changed by: [2026-12-01-lab-duels-favour-confusions.md](2026-12-01-lab-duels-favour-confusions.md) (the pair comes from the quiz's duel draw, which favours what players confuse; no fallback to an unrelated unit).
