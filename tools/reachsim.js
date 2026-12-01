@@ -303,6 +303,11 @@ function log() {
         `    Again and duels ${acc.con.length} (${pc(acc.con.length / L.length)}), right ${pc(mean(acc.con.map(x => x.ok)))}, others right ${pc(mean(acc.rest))}; ` +
         `asked under reachPick ${pc(mean(acc.con.map(x => x.gate)))} of them; right where the gate is >= 0.5: ${pc(mean(acc.con.filter(x => x.gate >= OUT).map(x => x.ok)))} (${acc.con.filter(x => x.gate >= OUT).length}), under: ${pc(mean(acc.con.filter(x => x.gate < OUT).map(x => x.ok)))} (${acc.con.filter(x => x.gate < OUT).length})`
     );
+    // Hindsight arithmetic, not a replay: each contrast question kept with its gate's chance, the rest of it taken at the
+    // player's right rate on the other questions.
+    const restR = mean(acc.rest),
+      hs = (acc.rest.reduce((a, x) => a + x, 0) + acc.con.reduce((a, x) => a + x.gate * x.ok + (1 - x.gate) * restR, 0)) / L.length;
+    if (acc.con.length) console.log(`    hindsight: right ${pc(acc.ok / acc.n)} -> about ${pc(hs)} (contrast questions kept at their gate's chance)`);
     acc.con.forEach(x => pooled.con.push({...x, aim: mean(acc.aim)}));
   });
   const PC = pooled.con;

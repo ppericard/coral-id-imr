@@ -438,6 +438,50 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 - **What the sheet replays**: nothing here. The draw is the app's; the sheet's replay scores the answers given, so no
   sheet change (rules D3, D4) and no rules version (rule D5).
 
+**The question** (rule L11, mechanics): with a unit, an Again or a duel set aside while its best question is out of
+reach, does a struggling beginner's right rate come back near the aim, without leaving units out for good?
+
+**The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; `tools/reachsim.js --log`; each
+unit's easiest question as the app computed it with the photo statistics served then; one-step and model-based: the
+draw is replayed on the state each player was in before each answer, not on what they would have answered next).
+
+| | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
+| --- | ---: | ---: | --- | --- | --- | ---: |
+| P1 (cohort of 2026-12-01) | 203 | 72% | 28%, 60% (others 77%) | 72%; 67% (43) / 36% (14) | 5% → 2% | about 75% |
+| P2 | 89 | 81% | 22%, 75% | 100% | 0% → 0% | 80% |
+| P3 | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
+| Every coral player (20) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (677), 0.5 to 0.9: 73% (123), < 0.5: 60% (85) | | |
+
+Units asked by their reach, every player: within (≥ 0.9) 3,541 answers, right 84% (full expectation 82%); 0.5 to 0.9:
+462, 73% (73%); out (< 0.5): 108, 69% (67%). The reach reads real difficulty, but few answers fall on units out of
+reach: by the engine's own numbers only 2 of P1's 16 units were out of reach at the end (Millepora 0.43, Pocillopora
+0.49), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at 0.74 to 0.77 (the REE-374
+study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
+player's right rate on the other questions; arithmetic, not a replay. Where the change acts on P1: the Again gate (about
++3 points), far more than the draw (the expected right rate of the next question 81% → 82%).
+
+**Simulated** (`tools/learnsim.js` with the photo statistics served on 2026-12-02, 300 questions, the app of origin/main
+against this one; `tools/reachsim.js --sim`). The default profiles (beginner, lectureRA, strongRA, spotty; 3 seeds) stay
+near the aim with almost no unit out of reach (at most 1% of the answers), every arm alike, and a positive control (the
+draw pushed towards units out of reach) did not move them: the simulator cannot see the mechanism with them. A
+struggling beginner (`slowBeginner`, learning a quarter as fast; 5 seeds), right % over the run and by 50 answers
+against the aim of 85%:
+
+| Arm | Right | By 50 answers | Agains and duels: share, right | Answers on units out of reach |
+| --- | ---: | --- | --- | ---: |
+| origin/main | 73% | 62 73 75 77 76 74 | 29%, 82% | 4% |
+| the draw's reach only | 74% | 63 75 74 78 76 75 | 30%, 84% | 2% |
+| the contrast gate only | 75% | 63 75 77 80 76 77 | 25%, 85% | 3% |
+| both (this change) | 74% | 64 73 74 83 74 75 | 24%, 84% | 2% |
+| positive control | 72% | 63 73 73 79 72 75 | 30%, 84% | 5% |
+
+The arms differ by a point or two, inside the seeds' spread; the control moved the answers out of reach (4% → 5%) and
+the right rate (73% → 72%) only slightly. The simulated learner fails every unit alike rather than a few units past their
+easiest photos, and its Agains are easier for it than its other questions (82% against 69%), the opposite of P1's
+(54% against 78%), so it does not reproduce the spiral; no unit was left out for good (an episode out of reach ended
+back within reach after a median of 2 to 3 answers). The simulator cannot decide this change (rule L11); the real log
+above and real use, the change being one switch (`REACH` 0), decide.
+
 ### Which genus comes next: the progressive path
 
 New units open by the player's results, never by a coded track (rule L3). A photo-quiz question may open a unit (its
