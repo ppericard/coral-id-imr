@@ -327,3 +327,27 @@ test('no address typed in the app: links and addresses written go through routeO
   }
   assert.deepStrictEqual(bad, []);
 });
+
+// REE-256 (Codex on #1679): the admin's links to a page that follows the subject carry the subject's prefix (ASUBJ.hash,
+// S.hash, or a builder that adds it), so a link opened in a new tab never depends on the click handler. A typed bare
+// address of such a page in the admin's code is a link that opens its group's first view. (tests/admin.smoke.js scans the
+// rendered links of every page of every subject.)
+test('no admin link to a subject page is typed without its prefix', () => {
+  const fs = require('fs'),
+    path = require('path'),
+    root = path.join(__dirname, '..'),
+    bad = [];
+  for (const f of fs.readdirSync(root).filter(f => /^admin.*\.js$/.test(f))) {
+    fs.readFileSync(path.join(root, f), 'utf8')
+      .split('\n')
+      .forEach((l, i) => {
+        if (/^\s*\/\//.test(l)) return;
+        if (/(?:href="|href='|['`])#(?:inbox|photos|analyses|players\/(?:activity|list\/(?:journey|anon)))\b/.test(l))
+          bad.push(`${f}:${i + 1}: ${l.trim().slice(0, 110)}`);
+        // an address built after '#' from a page list with no prefix
+        if (/href="#\$\{esc\((?!ASUBJ\.hash|S\.hash)[A-Za-z_.]*\b(?:AN_VIEWS|ADM_PAGES)\b/.test(l))
+          bad.push(`${f}:${i + 1}: ${l.trim().slice(0, 110)}`);
+      });
+  }
+  assert.deepStrictEqual(bad, []);
+});

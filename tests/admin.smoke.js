@@ -3997,6 +3997,41 @@ async function lazyPart(b, base, fails) {
         }
       }
 
+      // REE-256 (Codex on #1679): every link the admin draws to a page that follows the subject carries the subject's
+      // prefix, so a link opened in a new tab (Ctrl-click, middle-click, context menu) never depends on the click handler:
+      // on every page of every subject, no a[href^="#"] names an admin page without its prefix (a shared Players page, whose
+      // address has none, apart).
+      if (w === 1280) {
+        const bare = new Set();
+        for (const id of await p.evaluate(() => SUBJECTS.map(s => s.id))) {
+          const pages = await p.evaluate(
+            id =>
+              ADM_PAGES.filter(h =>
+                hasPage(
+                  SUBJECTS.find(s => s.id === id),
+                  h
+                )
+              ).map(h => (shared(h) ? '' : SUBJECTS.find(s => s.id === id).hash) + h),
+            id
+          );
+          for (const pg of pages) {
+            await go(pg);
+            const hs = await p.evaluate(() =>
+              [...document.querySelectorAll('a[href^="#"]')]
+                .map(a => a.getAttribute('href').slice(1).split('?')[0])
+                .filter(
+                  h =>
+                    (ADM_PAGES.some(x => under(h, x)) || ADM_PARAM.some(x => h.startsWith(x))) &&
+                    !SUBJECTS.some(s => h.startsWith(s.hash)) &&
+                    !shared(h)
+                )
+            );
+            hs.forEach(h => bare.add(`${pg} → #${h}`));
+          }
+        }
+        if (bare.size)
+          fails.push(`${w}px admin links to a subject's page without its prefix: ${[...bare].slice(0, 8).join(' | ')} (${bare.size})`);
+      }
       // Each tab reopens its view used last, each header group its tab used last (kept in the store, as other admin prefs),
       // except Players, which always opens Activity (fixed group, Pierre 2026-11-05), List having been used before.
       await go('inbox/coverage/sheets-id-key');

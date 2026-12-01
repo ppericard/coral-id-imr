@@ -1892,7 +1892,7 @@ const AN_GROUPS = [
 function anOverview(rep, R) {
   const all = Object.entries(R.A).flatMap(([k, a]) => (a.effects || []).map(e => ({k, e, P: anPlain(k, e, a), S: anSpec(k, e)}))),
     keep = all.filter(x => anKeep(x.P, x.e)),
-    link = k => `<a href="#${esc(AN_VIEWS.find(v => v[1] === k)[0])}">${esc(anTitle(k))}</a>`;
+    link = k => `<a href="#${esc(ASUBJ.hash + AN_VIEWS.find(v => v[1] === k)[0])}">${esc(anTitle(k))}</a>`;
   const clear = all.filter(x => x.P.v === 'clear'),
     tally = t => all.filter(x => x.P.tone === t).length;
   const charts = AN_GROUPS.map(([o, t]) => {
