@@ -472,15 +472,17 @@ against the aim of 85%:
 | --- | ---: | --- | --- | ---: |
 | origin/main | 73% | 62 73 75 77 76 74 | 29%, 82% | 4% |
 | the draw's reach only | 74% | 63 75 74 78 76 75 | 30%, 84% | 2% |
-| the contrast gate only | 75% | 63 75 77 80 76 77 | 25%, 85% | 3% |
-| both (this change) | 74% | 64 73 74 83 74 75 | 24%, 84% | 2% |
+| the contrast gate only | 74% | 65 66 75 82 76 77 | 28%, 87% | 2% |
+| both (this change) | 73% | 65 72 71 79 76 75 | 29%, 84% | 2% |
 | positive control | 72% | 63 73 73 79 72 75 | 30%, 84% | 5% |
 
-The arms differ by a point or two, inside the seeds' spread; the control moved the answers out of reach (4% → 5%) and
-the right rate (73% → 72%) only slightly. The simulated learner fails every unit alike rather than a few units past their
-easiest photos, and its Agains are easier for it than its other questions (82% against 69%), the opposite of P1's
-(54% against 78%), so it does not reproduce the spiral; no unit was left out for good (an episode out of reach ended
-back within reach after a median of 2 to 3 answers). The simulator cannot decide this change (rule L11); the real log
+(The two arms with the gate as built: a waiting Again holds back neither a duel nor a Find the X. Before that fix, the
+gate cut the Agains and duels to 24 to 25% of the answers, the duels held back behind a waiting Again.) The arms differ
+by a point or two, inside the seeds' spread; the control moved the answers out of reach (4% → 5%) and the right rate
+(73% → 72%) only slightly. The simulated learner fails every unit alike rather than a few units past their easiest
+photos, and its Agains are easier for it than its other questions (82% against 69%), the opposite of P1's (54% against
+78%), so it does not reproduce the spiral; no unit was left out for good (an episode out of reach ended back within
+reach after a median of 2 to 5 answers). The simulator cannot decide this change (rule L11); the real log
 above and real use, the change being one switch (`REACH` 0), decide.
 
 ### Which genus comes next: the progressive path
