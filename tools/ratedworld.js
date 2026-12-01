@@ -504,7 +504,8 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
   const rows = [],
     expo = [],
     uo = [],
-    zq = [], // per question: the true success q (zone, tooHard) and the aim a then
+    zq = [], // per question: the true success q (zone, tooHard), the same on the engine's guess rate (zk) and the aim a then
+    zk = [],
     za = [],
     preOW = [],
     owAt = {},
@@ -579,9 +580,13 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       // The learner's true logit on this question (ability - difficulty, recognition), before it learns from it: the
       // knowledge-gap term of the simulated seconds (runPop, --gap).
       gap = logit(know[t]) + pi - d - (ph.length === 1 ? RATED.SINGLE : 0);
-    // The question's true success q, as the engine's aim reads it (1 / k + (1 - 1 / k) sig(gap), k the plausible choices; typed:
-    // sig(gap)), against the aim a then (model.js aimP): learncmp's zone and tooHard (REE-245).
-    zq.push(Math.round(1e4 * (typed ? sig(gap) : 1 / k + (1 - 1 / k) * sig(gap))) / 1e4);
+    // The question's true success q: what this learner does (it recognises with sig(gap), else guesses uniformly among every
+    // choice shown, chs; typed: a wrong or empty answer, so sig(gap)), against the aim a then (model.js aimP): learncmp's zone
+    // and tooHard (REE-245). zk: the same with the engine's guess rate (1 / k, k the plausible choices, as the design's section
+    // 7.1 wrote it), the sensitivity zoneK and tooHardK read; they differ where fewer choices are plausible than are shown
+    // (Codex review, #1690).
+    zq.push(Math.round(1e4 * (typed ? sig(gap) : 1 / chs.length + (1 - 1 / chs.length) * sig(gap))) / 1e4);
+    zk.push(Math.round(1e4 * (typed ? sig(gap) : 1 / k + (1 - 1 / k) * sig(gap))) / 1e4);
     za.push(Math.round(1e4 * M.aimP()) / 1e4);
     let c = t;
     if (!rec) {
@@ -799,6 +804,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     expo,
     uo,
     zq,
+    zk,
     za,
     preOW,
     knows: [...knows],

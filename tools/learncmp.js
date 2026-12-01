@@ -75,18 +75,20 @@ const perPhoto = (run, cp) => {
 };
 // The one draw's measures (REE-245; the rated world's per-question true success zq and the aim za then, tools/ratedworld.js):
 // zone, the mean |q - a| over questions 1..cp (how far the true chance of a right answer sits from the aim, either way), and
-// tooHard, the share of those questions a player more likely gets wrong than right (q < 0.5). None for a file without them.
-const zqOf = (run, cp) => {
-  const Q = (run.zq || []).slice(0, cp),
+// tooHard, the share of those questions a player more likely gets wrong than right (q < 0.5). q is what the simulated learner
+// does (it guesses among every choice shown); zoneK and tooHardK read the same questions with the engine's guess rate (1 / k,
+// the plausible choices: zk), the design's own wording, as a sensitivity. None for a file without them.
+const zqOf = (run, cp, f = 'zq') => {
+  const Q = (run[f] || []).slice(0, cp),
     A = (run.za || []).slice(0, cp);
   return Q.length && Q.length === A.length ? {Q, A} : null;
 };
-const zone = (run, cp) => {
-  const z = zqOf(run, cp);
+const zone = (run, cp, f) => {
+  const z = zqOf(run, cp, f);
   return z ? z.Q.reduce((t, q, i) => t + Math.abs(q - z.A[i]), 0) / z.Q.length : null;
 };
-const tooHard = (run, cp) => {
-  const z = zqOf(run, cp);
+const tooHard = (run, cp, f) => {
+  const z = zqOf(run, cp, f);
   return z ? z.Q.filter(q => q < 0.5).length / z.Q.length : null;
 };
 // Photos rated per 1,000 answers (Pierre, 2026-11-24 14:47: the draw must keep favouring the rating of photos; direction
@@ -240,6 +242,8 @@ const MEASURES = {
   near: {label: `Share of questions showing a colony shown in the ${NEAR - 1} before`, kind: 'window', dg: 3, get: (r, cp) => nearRep(r, cp)},
   zone: {label: 'Zone: mean |true success - aim|, questions 1..N', kind: 'window', dg: 4, get: (r, cp) => zone(r, cp)},
   tooHard: {label: 'Questions more likely wrong than right (true success under 0.5)', kind: 'window', dg: 3, get: (r, cp) => tooHard(r, cp)},
+  zoneK: {label: 'Zone on the engine\'s guess rate (1 / plausible choices)', kind: 'window', dg: 4, get: (r, cp) => zone(r, cp, 'zk')},
+  tooHardK: {label: 'Too hard on the engine\'s guess rate', kind: 'window', dg: 3, get: (r, cp) => tooHard(r, cp, 'zk')},
   genShare: {label: 'Share of answers on the scientific genera (fish)', kind: 'window', dg: 3, get: (r, cp) => genShare(r, cp)},
   famAdv: {label: 'Families at Advanced (fish)', kind: 'row', dg: 1, get: (r, cp) => famAdv(r, cp)},
   spShare: {label: 'Share of answers on the species (fish)', kind: 'window', dg: 3, get: (r, cp) => spShare(r, cp)},
@@ -310,7 +314,7 @@ const GUARDRAILS = [
 // of answers on the fish scientific genera and on the species, the scientific genera at Advanced (the species step 2
 // plan's primary, read with the families' margin in its PR, #1273: too spread out over seeds to stand as a guardrail),
 // at each checkpoint both files reach, with the one-sided bounds either side.
-const WATCH = {ms: ['right', 'genShare', 'spShare', 'genAdv', 'sciShare'], cps: [300, 600, 1000, 3000, 10000]};
+const WATCH = {ms: ['right', 'zone', 'zoneK', 'tooHardK', 'genShare', 'spShare', 'genAdv', 'sciShare'], cps: [300, 600, 1000, 3000, 10000]};
 // The margin's size for a guardrail on the before mean b (the larger of abs and rel x |b|).
 function marginOf(g, b, subject) {
   const rel = subject === 'coral' && 'coralRel' in g ? g.coralRel : g.rel || 0;

@@ -449,6 +449,11 @@ test('zone, tooHard and the photos rated per 1,000 answers', () => {
   close(L.tooHard(run, 4), 1 / 4);
   close(L.MEASURES.zone.get(run, 3), (0.1 + 0.45) / 3);
   assert.strictEqual(L.zone({}, 4), null, 'a file without them');
+  // The same questions on the engine's guess rate (zk): the sensitivity.
+  const rk = {...run, zk: [0.9, 0.8, 0.45, 0.9]};
+  close(L.MEASURES.zoneK.get(rk, 4), (0.05 + 0.05 + 0.4 + 0.05) / 4);
+  close(L.MEASURES.tooHardK.get(rk, 4), 1 / 4);
+  assert.strictEqual(L.MEASURES.zoneK.get(run, 4), null, 'a file without zk');
   assert.strictEqual(L.tooHard({zq: [0.5], za: []}, 1), null, 'unequal logs');
   // Rated: each photo's pooled answers up to RATE.N, as photos' worth of rating, per 1,000 answers of the pooled runs.
   const N = L.RATE.N,

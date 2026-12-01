@@ -301,6 +301,12 @@ test('the one draw study: per-question truth, the draw switch in the vm, the wea
   [a, b].forEach(r => {
     assert.strictEqual(r.zq.length, 60);
     assert.strictEqual(r.za.length, 60);
+    assert.strictEqual(r.zk.length, 60);
+    // What the learner does (it guesses among every choice shown) is never above the engine's rate (among the plausible ones).
+    assert.ok(
+      r.zq.every((q, i) => q <= r.zk[i] + 1e-9),
+      'zq at most zk'
+    );
     assert.ok(r.zq.every(q => q > 0 && q < 1) && r.za.every(x => x >= 0.75 && x <= 0.85), 'a chance, and the aim of the global level');
     assert.ok(L.MEASURES.zone.get(r, 60) > 0 && L.MEASURES.tooHard.get(r, 60) >= 0);
   });

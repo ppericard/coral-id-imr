@@ -2102,9 +2102,12 @@ raw, by circle); `plateau`, the longest stretch so far without a new high of the
 photo exposure. The measures learncmp reads (`--list` prints them; any may be the primary): the ones above (`know`,
 `over`, `met`, `hard`, `score`, `entries`, `credit`, `firstOW`, `unitsOW`, `unitsAdv`, `plateau`, `c3`, `hardAns`,
 `perPhoto`, `right`, `prog`, `thErr`), `near` (repeats within 9 questions), `zone` and `tooHard` (the rated world's per-question
-true success q, as the engine's aim reads it, 1 / k + (1 − 1 / k) σ(gap) with k the plausible choices, typed σ(gap), against the aim a
-then: `zone` is the mean of |q − a| over questions 1 to N, either side of the aim; `tooHard` the share with q under 0.5; both
-need a file from this tool's `zq` and `za`), `rated` (the seed's profiles' runs pooled; the guardrails table), `learned` (units whose exam was passed), the fish's `genShare`, `famAdv` and
+true success q of the simulated learner, 1 / n + (1 − 1 / n) σ(gap) with n the choices shown (it guesses among all of them), typed
+σ(gap), against the aim a then: `zone` is the mean of |q − a| over questions 1 to N, either side of the aim; `tooHard` the share
+with q under 0.5; both need a file with this tool's `zq` and `za`; `zoneK` and `tooHardK` read the same questions with the
+engine's guess rate, 1 / k with k the plausible choices, as the design's section 7.1 worded it: a sensitivity, listed under "Also
+measured". They differ only where fewer choices are plausible than shown, and the learner does not guess among the plausible ones
+alone: the design's wording was changed to the learner's own, after Codex's review of #1690, before any run was read), `rated` (the seed's profiles' runs pooled; the guardrails table), `learned` (units whose exam was passed), the fish's `genShare`, `famAdv` and
 `spShare` (the shares of answers on the scientific genera and on the species, the families at Advanced), `unopen`
 (the rated world's `uo`: the share of the questions below the base level, among choices, naming a unit never opened),
 `firstGen` and `firstSp` (the question that first asked a scientific genus, a species), the phase
