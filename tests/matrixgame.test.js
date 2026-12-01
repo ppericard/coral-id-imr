@@ -22,12 +22,12 @@ function load(extra = {}) {
   vm.runInContext(
     'const labObs = p => p.o || p.f;\n' +
       block(SRC, 'function mxPlan', 'LAB.add(', {file: 'proto/matrixgame.js'}) +
-      '\nthis.plan = mxPlan; this.photos = mxPhotos;',
+      '\nthis.plan = mxPlan; this.photos = mxPhotos; this.links = mxLinks;',
     ctx
   );
   return ctx;
 }
-const {plan, photos} = load();
+const {plan, photos, links} = load();
 const ok = () => true;
 // A seeded random, so a run is the same every time.
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -223,12 +223,114 @@ test('the page is untimed and changes no progress: it never calls the quiz recor
   const tileFn = code.slice(code.indexOf('const tile ='), code.indexOf('const name ='));
   assert.ok(!/uname|unameT|\bof\[|R\.units|R\.names/.test(tileFn), 'a tile names its unit before its pair is right');
   assert.ok(!/figcaption/.test(tileFn));
-  // The matched and the wrong tile are named in pair() only, the wrong pair's caption never names the tile's own unit.
-  const wrong = code.slice(code.indexOf("f.classList.add('fko')"), code.indexOf('if (got.size === 4)'));
-  assert.ok(!/of\[k\]/.test(wrong), "a wrong pair's feedback names the photo's unit");
+  // Nothing is judged while links are made: paint (what a link looks like) says no unit and no verdict, and the verdict is
+  // read in judge() only, which only the fourth link reaches (take: mxLinks.take is true then).
+  const paint = code.slice(code.indexOf('const paint ='), code.indexOf('const judge ='));
+  assert.ok(
+    !/\bof\[|\.verdict|uname\(|fok|fko|figcaption|\.ok\b|\.ko\b|photoSrc|labSheet|fbLine/.test(paint),
+    'a link is judged before the fourth'
+  );
+  assert.ok(!/\bjudge\(/.test(code.slice(0, code.indexOf('const judge =')) + paint), 'judge is called outside take');
+  assert.match(code, /if \(L\.take\(k, n\)\) return judge\(\);/, 'only a take that makes the fourth link judges');
+  assert.ok((code.match(/\bjudge\(\)/g) || []).length === 1, 'the round is judged from one place');
   // The pair's own buttons are not the quiz's answers (app.js qAnswers opens and closes every [data-c]): the names keep data-n.
   assert.match(code, /data-n=/);
   assert.ok(!/<button[^>]*data-c="\$\{esc\(c\)\}"/.test(code), 'a name button carries data-c');
+});
+
+// The units of a round for the links: tile k is the photo of OF[k].
+const OF = ['a', 'b', 'c', 'd'],
+  NAMES = ['a', 'b', 'c', 'd', 'e'];
+// (the code runs in a vm context, whose objects are not this realm's: compared through JSON)
+const plain = x => JSON.parse(JSON.stringify(x));
+// A link made the quick way: the photo, then the name.
+const make = (S, k, n) => (S.take(k), S.take(undefined, n));
+
+test('links: the round is judged at the fourth link and never before, whatever the first three are', () => {
+  for (const given of [OF, ['b', 'a', 'c', 'd'], ['b', 'c', 'd', 'e'], ['e', 'd', 'c', 'b']]) {
+    const S = links();
+    assert.strictEqual(S.verdict(OF), null, 'a verdict with no link');
+    for (let k = 0; k < 3; k++) {
+      assert.strictEqual(make(S, k, given[k]), false, `link ${k + 1} judged the round`);
+      assert.strictEqual(S.verdict(OF), null, `a verdict after ${k + 1} links`);
+    }
+    assert.strictEqual(make(S, 3, given[3]), true, 'the fourth link does not judge');
+    assert.deepStrictEqual(
+      plain(S.verdict(OF)),
+      given.map((name, k) => ({k, name, good: name === OF[k]}))
+    );
+  }
+});
+
+test('links: the order of the taps does not matter, a name first or a photo first', () => {
+  const S = links();
+  assert.strictEqual(S.take(undefined, 'c'), false);
+  assert.strictEqual(S.take(2), false, 'photo 3 and name c: the link is made');
+  assert.strictEqual(S.link.get(2), 'c');
+  assert.deepStrictEqual(plain(S.want), {t: null, n: null}, 'nothing waits once the link is made');
+  S.take(undefined, 'a');
+  S.take(undefined, 'a');
+  assert.deepStrictEqual(plain(S.want), {t: null, n: null}, 'a second tap on a name taken lets it go');
+  S.take(0);
+  S.take(0);
+  assert.deepStrictEqual(plain(S.want), {t: null, n: null}, 'a second tap on a photo taken lets it go');
+});
+
+test('links: each link keeps the lowest place free, four places, so four colours and shapes that never repeat', () => {
+  const S = links();
+  OF.forEach((u, k) => make(S, k, u));
+  assert.deepStrictEqual([...S.slot.values()].sort(), [0, 1, 2, 3]);
+  // Undo takes the last link made back, whichever photo it is; its place is the next link's
+  const T = links();
+  [2, 0, 3].forEach(k => make(T, k, OF[k]));
+  assert.deepStrictEqual([...T.made], [2, 0, 3]);
+  assert.deepStrictEqual([T.slot.get(2), T.slot.get(0), T.slot.get(3)], [0, 1, 2]);
+  T.take(2); // the first link is changed: freed and taken
+  assert.strictEqual(T.link.has(2), false);
+  assert.strictEqual(T.want.t, 2);
+  make(T, 1, 'b');
+  assert.strictEqual(T.slot.get(1), 0, 'the place freed is the lowest free');
+  assert.deepStrictEqual([...T.slot.values()].sort(), [0, 1, 2], 'two links share a place');
+  T.undo();
+  assert.strictEqual(T.link.has(1), false, 'Undo took back a link that is not the last one made');
+  assert.strictEqual(T.link.size, 2);
+  T.undo();
+  T.undo();
+  T.undo();
+  assert.strictEqual(T.link.size, 0, 'Undo with no link left fails');
+  assert.deepStrictEqual(plain(T.want), {t: null, n: null});
+});
+
+test('links: a link is changed before the fourth: a tap on a linked photo or name frees it; a new name or photo replaces it', () => {
+  const S = links();
+  make(S, 0, 'b');
+  make(S, 1, 'a');
+  // photo 1 given another name: the first link goes, the name b is free
+  S.take(0);
+  assert.strictEqual(S.link.has(0), false, 'a tap on a linked photo keeps its link');
+  assert.strictEqual(S.take(undefined, 'a'), false);
+  assert.strictEqual(S.link.get(0), 'a');
+  assert.strictEqual(S.link.has(1), false, 'a name is on one photo only: photo 2 loses a');
+  assert.strictEqual(S.tileOf('b'), undefined);
+  // a linked name tapped alone frees it and is taken; the photo that follows gets it
+  S.take(undefined, 'a');
+  assert.strictEqual(S.link.size, 0);
+  assert.strictEqual(S.want.n, 'a');
+  S.take(3);
+  assert.strictEqual(S.link.get(3), 'a');
+  // a photo linked and a name taken: the photo's link is replaced
+  S.take(undefined, 'e');
+  assert.strictEqual(S.take(3), false);
+  assert.strictEqual(S.link.get(3), 'e');
+  assert.strictEqual(S.link.size, 1, 'a photo carries two links');
+  // a link changed at the fourth place judges the round as it stands: three links, then the fourth is made
+  make(S, 0, 'a');
+  make(S, 1, 'b');
+  assert.strictEqual(make(S, 2, 'c'), true);
+  assert.deepStrictEqual(
+    S.verdict(OF).map(v => v.good),
+    [true, true, true, false]
+  );
 });
 
 test('registered: the Tools list, the service worker list and the hub icon, beside the Feature matrix, not instead of it', () => {

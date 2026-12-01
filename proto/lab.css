@@ -4653,10 +4653,158 @@ body:has(.ikstart:not([hidden])) main {
 }
 
 /* Matrix (proto/matrixgame.js): Find the X's tiles (as Odd one out's above, a blurred copy of the photo behind each) with the
-   five names beside them as the quiz's answers (app.css .ans). The tile and the name taken wait ringed in the accent colour; a
-   pair that is right keeps its tile named and ringed in --good (app.css .fxt.fok), its name ticked; a wrong one shows its
-   cross on the tile and the name until the next tap. The pair's line sits under the names, the round's end is the quiz's own
-   sheet. */
+   five names beside them as the quiz's answers (app.css .ans). The tile and the name taken wait ringed in the accent colour.
+   Nothing is judged until the fourth link: each link, on its tile and on its name, has its own colour AND its own shape
+   (circle, square, triangle, diamond: colour is never the only cue) in --mx1..--mx4, a set chosen to stay apart for the common
+   colour visions (the smallest distance between two of them, simulated protan, deutan, tritan: 15.6, 13.0, 25.2 in the light
+   theme, 15.9, 17.6, 19.5 in the dark; the shapes carry what greyscale cannot). They are not --good and --bad, which come only
+   with the verdict (app.css .fxt.fok, .fko: a tick or a cross, the right name under a wrong tile's cross), where the shapes go
+   neutral. The round's end is the quiz's own sheet. */
+.q.mxq {
+  --mx1: #0b2a6b;
+  --mx2: #f0b400;
+  --mx3: #c0377a;
+  --mx4: #3cb4a6;
+}
+:root[data-theme='dark'] .q.mxq {
+  --mx1: #5b7fff;
+  --mx2: #ffd34d;
+  --mx3: #d9468c;
+  --mx4: #7fe3d6;
+}
+.q.mxq [data-l='0'] {
+  --lk: var(--mx1);
+}
+.q.mxq [data-l='1'] {
+  --lk: var(--mx2);
+}
+.q.mxq [data-l='2'] {
+  --lk: var(--mx3);
+}
+.q.mxq [data-l='3'] {
+  --lk: var(--mx4);
+}
+/* The link's mark: an outline shape with the link's colour inside, so the shape reads on any photo and in both themes. */
+.q.mxq .mxb {
+  display: none;
+  flex: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  background: var(--mxo, var(--ink));
+}
+.q.mxq .mxb::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--lk);
+}
+.q.mxq [data-l] > .mxb {
+  display: block;
+}
+.q.mxq [data-l='0'] > .mxb,
+.q.mxq [data-l='0'] > .mxb::before {
+  border-radius: 50%;
+}
+.q.mxq [data-l='1'] > .mxb {
+  border-radius: 4px;
+}
+.q.mxq [data-l='1'] > .mxb::before {
+  border-radius: 1px;
+}
+.q.mxq [data-l='2'] > .mxb,
+.q.mxq [data-l='2'] > .mxb::before {
+  clip-path: polygon(50% 4%, 98% 94%, 2% 94%);
+}
+.q.mxq [data-l='3'] > .mxb,
+.q.mxq [data-l='3'] > .mxb::before {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.q.mxq [data-l='2'] > .mxb::before {
+  inset: 7px 6px 4px;
+}
+.q.mxq [data-l='3'] > .mxb::before {
+  inset: 5px;
+}
+.q.mxq .fxt > .mxb {
+  --mxo: var(--on-photo);
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+/* A tile linked: a ring in the link's colour, white outside and a dark line inside it, so it shows on a dark and on a pale
+   photo alike. */
+.q.mxq .fxt.flk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2px solid var(--on-photo);
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 4px var(--lk),
+    inset 0 0 0 6px var(--scrim);
+  pointer-events: none;
+}
+.mxans button[data-l]:not(.ok):not(.ko) {
+  border-color: var(--lk);
+  background: color-mix(in srgb, var(--lk) 18%, var(--surface));
+  box-shadow: 0 0 0 2px var(--lk);
+}
+.mxans .mxb {
+  margin-left: auto;
+}
+.mxans button.ok::after,
+.mxans button.ko::after {
+  margin-left: 0;
+}
+/* Judged: the shapes stay, neutral, so each link can still be told by its shape; at the tile's top left (the numbers are gone
+   with the round), the captions leave room for it. */
+.q.mxq.done .fxt > .mxb {
+  --mxo: var(--scrim);
+  right: auto;
+  left: 8px;
+}
+.q.mxq.done [data-l] {
+  --lk: var(--on-photo);
+}
+.q.mxq.done .mxans [data-l] {
+  --lk: var(--surface);
+}
+.q.mxq.done .fxt figcaption,
+.q.mxq.done .fxt .mxfix {
+  max-width: calc(100% - 68px);
+}
+/* A tile linked wrongly: the unit it is, under its cross. */
+.q.mxq .fxt .mxfix {
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  z-index: 2;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: var(--pill);
+  background: var(--scrim);
+  color: var(--on-photo);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .q.mxq .fxt .mxfix {
+    font-size: var(--fs-s);
+    top: 38px;
+  }
+}
+.q.mxq .fb h3.mid .v {
+  color: var(--ink);
+}
 .q.mxq .fxt::before {
   content: '';
   position: absolute;
@@ -4691,15 +4839,25 @@ body:has(.ikstart:not([hidden])) main {
     grid-column: auto;
   }
 }
-.mxst:empty {
+/* The count of links and Undo, one line that stays as it is from the first link to the fourth (nothing moves under the photos). */
+.mxst {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.mxst[hidden] {
   display: none;
 }
-.mxst .fb {
-  padding: 8px 12px;
+.mxst .linkish {
+  flex: none;
+  font-size: var(--fs-s);
 }
-.mxst .fb h3 {
-  margin-bottom: 2px;
-  font-size: var(--fs-l);
+.mxst .linkish:disabled {
+  visibility: hidden;
 }
 /* Round over, on a phone or tablet: the sheet is at the bottom and the stage takes the space above it, so the prompt and the
    names would only peek out above the sheet. */

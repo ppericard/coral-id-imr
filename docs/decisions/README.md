@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-11-30 | [Matrix: four links, then the verdict; the per-pair feedback of the Lab prototype is gone](2026-11-30-matrix-four-links.md) | #1674 |
 | 2026-11-30 | [The admin's Reviews page: review sets checked by hand, a disagree corrects the decision](2026-11-30-reviews-page.md) | #1659 |
 | 2026-11-27 | [Answers tab: Context and Offered columns, with the record format stamped in Context](2026-11-27-answers-context-offered-columns.md) | #1644 |
 | 2026-11-27 | [Find the X: a wrong tap is a miss on the unit asked and a mix-up of the pair, never the tapped unit given](2026-11-27-find-the-x-wrong-tap.md) | #1663 |

@@ -43,6 +43,11 @@ Choices made while building, none decided with Pierre, each easy to change (inte
   pair's line, the ID tips of the four and the credits behind More, the report button, `m: 'matrixgame'`) and Next draws four
   other photos. The sheet's `.done` stays off during the round, so on a phone no sheet covers the names.
 
+Amended 2026-11-30 (Pierre, 11:16-11:18: «ce qui me gêne, c'est qu'on donne la réponse dès le premier clic. Pour moi il
+faut attendre que la personne ait fait les 4 clics»): "The pair's feedback", the free retry and the sheet at the fourth
+right pair no longer hold; the round is judged at the fourth link, each link having its own colour and shape until then
+(see below, "Changed by").
+
 ## Consequences
 
 - No answer, log, progress, photo window or clock: neither the game's code nor the shared helpers call `question`, `answer` or
@@ -56,3 +61,6 @@ Choices made while building, none decided with Pierre, each easy to change (inte
   left, format `mx` with one offset, never in the exam, seconds logged but unweighted: rule L2), the sheet's `mx` logging, the
   thresholds of a unit that plays only with 6 eligible observations (family) or 3 (species), species units, the life stages
   variant (ROADMAP "Life stages matched"), and the `labFit` of the one-row-of-four layout that Odd one out and Matrix each carry.
+
+Changed by: [2026-11-30-matrix-four-links.md](2026-11-30-matrix-four-links.md) (no feedback before the fourth link; each link in
+its own colour and shape; the verdict at the fourth).

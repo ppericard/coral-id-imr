@@ -5,12 +5,16 @@
 //
 //   await require('./matrixgame.check.js')(page, 390, fails, 'fish', 6);
 //
-// Per round: four tiles and five names, nothing named before its pair is right (a tile says its number only); the four photos
-// of four different unlocked units, the five names those four and one more, no two of one label; a wrong pair keeps nothing
-// (no tile named, no name closed, the cross on the tile and the name, the name's own tip said) and a retry is free; a right pair
-// names its tile and ticks its name; the fourth ends the round on the quiz's own sheet; one screen (rule U2) fresh, with a tile
-// taken, after a wrong pair, after a right pair, at the round's end and with More open; and the player's progress, answer log
-// and answer count untouched (untimed, no effect on progress), no unit opened. Pushes its failures into `fails`.
+// Per round: four tiles and five names, nothing named before the round is judged (a tile says its number only); the four photos
+// of four different unlocked units, the five names those four and one more, no two of one label; each link made shows its own
+// place (colour and shape, data-l) on its photo and its name and says nothing of right or wrong, whatever it is (no tick, cross,
+// caption, line, name closed or sheet before the fourth link); a link is changed (a tap on a linked photo or name frees and
+// takes it) or undone (Undo) while it is not the fourth; the fourth judges the round, all right, two wrong or none right:
+// each photo ticked or crossed, a wrong one saying the name it was given and the unit it is, every name used ticked or
+// crossed and closed, the four photos enlargeable, the quiz's own sheet with its count; one screen (rule U2) fresh, with a
+// tile taken, after one link, after three, before the fourth, at the round's end and with More open; and the player's
+// progress, answer log and answer count untouched (untimed, no effect on progress), no unit opened. Pushes its failures
+// into `fails`.
 const TILE = '#view .mxq .fxt [data-c]',
   NAME = '#view .mxq .mxans [data-n]';
 
@@ -86,7 +90,13 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
       },
       [TILE, NAME]
     );
-    if (pre.tiles !== 4 || !pre.enabled || pre.names.length !== 5 || pre.named || pre.prompt !== 'Tap a photo, then its name.')
+    if (
+      pre.tiles !== 4 ||
+      !pre.enabled ||
+      pre.names.length !== 5 ||
+      pre.named ||
+      pre.prompt !== 'Tap a photo, then its name. The answers come after the fourth link.'
+    )
       fails.push(`${at}, round ${k + 1} before the first tap: ${JSON.stringify(pre)}`);
     if (pre.words !== '1234' || !pre.labelled)
       fails.push(`${at}, round ${k + 1}: a tile says something before its pair is right ${JSON.stringify(pre)}`);
@@ -95,81 +105,146 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
     if (!pre.one) fails.push(`${at}, round ${k + 1}: the five names are not the four units and one more ${JSON.stringify(pre.names)}`);
     if (!pre.labels) fails.push(`${at}, round ${k + 1}: two names carry one label ${JSON.stringify(pre.names)}`);
     await screen('fresh', k);
+    // What a round shows before its fourth link: no verdict anywhere (no tick, cross, caption, line, name closed, sheet), the
+    // links made counted, each linked tile and name carrying its link's place (data-l) and its mark.
+    const quiet = () =>
+      p.evaluate(
+        ([T, N]) => ({
+          verdict: !!document.querySelector(
+            '#view .mxq figcaption, #view .mxq .psrc, #view .mxq .fb, #view .mxq .fok, #view .mxq .fko, #view .mxq .mxfix, #view .mxq .ans .ok, #view .mxq .ans .ko, #view .mxq.done'
+          ),
+          closed:
+            [...document.querySelectorAll(N)].filter(x => x.disabled).length +
+            [...document.querySelectorAll(T)].filter(x => x.disabled).length,
+          tiles: [...document.querySelectorAll('#view .mxq .fxt')].map(f => (f.dataset.l === undefined ? '-' : f.dataset.l)).join(''),
+          names: [...document.querySelectorAll(N)].map(b => (b.dataset.l === undefined ? '-' : b.dataset.l)).join(''),
+          marks: [...document.querySelectorAll('#view .mxq [data-l] > .mxb')].filter(m => getComputedStyle(m).display !== 'none').length,
+          count: (document.querySelector('#view #mxcount') || {}).textContent || '',
+          undo: !document.querySelector('#view #mxundo').disabled
+        }),
+        [TILE, NAME]
+      );
+    const linkOf = async (i, n, how) => {
+      // photo then name, name then photo, or the keyboard (the tile's number, the name's letter)
+      if (how === 'key') {
+        await p.keyboard.press(String(i + 1));
+        await p.keyboard.press('abcde'[pre.names.indexOf(n)]);
+      } else if (how === 'name') {
+        await p.click(`${NAME}[data-n="${n}"]`);
+        await p.click(`${TILE}[data-c="${i}"]`);
+      } else {
+        await p.click(`${TILE}[data-c="${i}"]`);
+        await p.click(`${NAME}[data-n="${n}"]`);
+      }
+    };
+    // The round's links: every third round all right, then two wrong (the first two photos' names swapped), then none right
+    // (each photo given the next photo's name).
+    const mode = k % 3,
+      plan = [0, 1, 2, 3].map(i => (mode === 0 ? pre.units[i] : mode === 1 ? pre.units[i < 2 ? 1 - i : i] : pre.units[(i + 1) % 4])),
+      want = mode === 0 ? 4 : mode === 1 ? 2 : 0,
+      how = ['tile', 'name', 'key'][k % 3];
+    // A tile taken: ringed, nothing else; then its name: linked, in place 0, still nothing said.
     const t = k % 4,
-      right = pre.units[t],
-      wrong = pre.names.find(n => n !== right);
-    // A tile taken, then a wrong name: nothing kept, the cross on both, the name's own tip, no retry counted.
+      first = [t, ...[0, 1, 2, 3].filter(x => x !== t)];
     await p.click(`${TILE}[data-c="${t}"]`);
     if (!(await p.evaluate(i => document.querySelectorAll('#view .mxq .fxt')[i].classList.contains('fsel'), t)))
       fails.push(`${at}, round ${k + 1}: the tile taken is not marked`);
     await screen('with a tile taken', k);
-    await p.click(`${NAME}[data-n="${wrong}"]`);
-    const bad = await p.evaluate(
-      ([i, n, T, N]) => {
-        const f = document.querySelectorAll('#view .mxq .fxt')[i],
-          b = [...document.querySelectorAll(N)].find(x => x.dataset.n === n);
+    await p.click(`${NAME}[data-n="${pre.names.find(n => n !== plan[t])}"]`); // a name that is not the planned one: it is changed below
+    let s = await quiet();
+    if (
+      s.verdict ||
+      s.closed ||
+      s.count !== '1 of 4 links · tap one to change it' ||
+      s.marks !== 2 ||
+      s.tiles.replace(/-/g, '').length !== 1 ||
+      !s.undo
+    )
+      fails.push(`${at}, round ${k + 1} after one link: ${JSON.stringify(s)}`);
+    await screen('after one link', k);
+    // Change it: a tap on the linked photo frees it and takes it; the planned name then links it again, in place 0.
+    await p.click(`${TILE}[data-c="${t}"]`);
+    s = await quiet();
+    if (
+      s.verdict ||
+      s.marks !== 0 ||
+      s.count !== '0 of 4 links' ||
+      !(await p.evaluate(i => document.querySelectorAll('#view .mxq .fxt')[i].classList.contains('fsel'), t))
+    )
+      fails.push(`${at}, round ${k + 1}: a tap on a linked photo does not free and take it ${JSON.stringify(s)}`);
+    await p.click(`${NAME}[data-n="${plan[t]}"]`);
+    // The other three links, one of them undone and made again: still nothing said before the fourth.
+    const rest = first.slice(1);
+    for (const [j, i] of rest.slice(0, 2).entries()) {
+      await linkOf(i, plan[i], j === 0 ? how : 'tile');
+      s = await quiet();
+      if (s.verdict || s.closed || s.marks !== 2 * (j + 2) || s.count !== `${j + 2} of 4 links · tap one to change it`)
+        fails.push(`${at}, round ${k + 1} after ${j + 2} links: ${JSON.stringify(s)}`);
+    }
+    await screen('after three links', k);
+    await p.click('#view #mxundo');
+    s = await quiet();
+    if (s.verdict || s.marks !== 4 || s.count !== '2 of 4 links · tap one to change it' || s.tiles[rest[1]] !== '-')
+      fails.push(`${at}, round ${k + 1}: Undo did not take the last link back ${JSON.stringify(s)}`);
+    await linkOf(rest[1], plan[rest[1]], 'name');
+    // A tap on a linked name frees it and takes it, as for a photo; the photo then links it again.
+    await p.click(`${NAME}[data-n="${plan[rest[1]]}"]`);
+    s = await quiet();
+    if (s.verdict || s.marks !== 4 || s.count !== '2 of 4 links · tap one to change it' || s.tiles[rest[1]] !== '-')
+      fails.push(`${at}, round ${k + 1}: a tap on a linked name does not free and take it ${JSON.stringify(s)}`);
+    await p.click(`${TILE}[data-c="${rest[1]}"]`);
+    await screen('before the fourth link', k);
+    // The fourth link: only now is the round judged.
+    if (await p.$('#view .mxq.done')) fails.push(`${at}, round ${k + 1}: judged before the fourth link`);
+    await linkOf(rest[2], plan[rest[2]], 'tile');
+    await p.waitForSelector('#view .mxq.done #next', {timeout: 5000}).catch(() => fails.push(`${at}, round ${k + 1}: no end sheet`));
+    const end = await p.evaluate(
+      ([units, plan]) => {
+        const tiles = [...document.querySelectorAll('#view .mxq .fxt')],
+          nm = n => GX(n).name || n,
+          cap = f => ((f.querySelector('figcaption') || {}).textContent || '').replace(/[✓✗]/g, '').trim();
         return {
           oks: document.querySelectorAll('#view .mxq .fok').length,
-          ko: f.classList.contains('fko'),
-          koName: b.classList.contains('ko'),
-          closed: [...document.querySelectorAll(N)].filter(x => x.disabled).length,
-          tilesOpen: [...document.querySelectorAll(T)].every(x => !x.disabled),
-          cap: (f.querySelector('figcaption') || {}).textContent || '',
-          verdict: (document.querySelector('#view .mxst h3') || {}).className || '',
-          line: !!document.querySelector('#view .mxst .fbline'),
-          done: !!document.querySelector('#view .mxq.done'),
-          unit: GX(n).name || n
+          kos: document.querySelectorAll('#view .mxq .fko').length,
+          // a right tile says its unit; a wrong one "not" the name linked, and (a pill) the unit it is
+          caps: tiles.every((f, i) =>
+            plan[i] === units[i]
+              ? cap(f) === nm(units[i]) && !f.querySelector('.mxfix')
+              : cap(f) === `not ${nm(plan[i])}` && (f.querySelector('.mxfix') || {}).textContent === `It is ${nm(units[i])}`
+          ),
+          marks: tiles.every((f, i) => f.querySelector('figcaption span').textContent === (plan[i] === units[i] ? '✓' : '✗')),
+          nameOk: document.querySelectorAll('#view .mxq .ans .ok').length,
+          nameKo: document.querySelectorAll('#view .mxq .ans .ko').length,
+          allClosed: [...document.querySelectorAll('#view .mxq .ans button')].every(b => b.disabled),
+          h3: (document.querySelector('#view #after h3') || {}).textContent || '',
+          h3class: (document.querySelector('#view #after h3') || {}).className || '',
+          status: document.querySelector('#view #mxst').hidden,
+          more: !!document.getElementById('fbmore'),
+          enlarge: document.querySelectorAll('#view .mxq .fxt [data-fz]').length
         };
       },
-      [t, wrong, TILE, NAME]
+      [pre.units, plan]
     );
-    if (bad.oks || !bad.ko || !bad.koName || bad.closed || !bad.tilesOpen || bad.done || !/^ko/.test(bad.verdict) || !bad.cap.includes('✗'))
-      fails.push(`${at}, round ${k + 1} after a wrong pair: ${JSON.stringify(bad)}`);
-    await screen('after a wrong pair', k);
-    // The retry is free: the same tile, the right name (by the keyboard in round 3: the tile's number, the name's letter).
-    if (k === 2) {
-      await p.keyboard.press(String(t + 1));
-      await p.keyboard.press('abcde'[pre.names.indexOf(right)]);
-    } else if (k % 2) {
-      await p.click(`${NAME}[data-n="${right}"]`); // the name first, then the photo
-      await p.click(`${TILE}[data-c="${t}"]`);
-    } else {
-      await p.click(`${TILE}[data-c="${t}"]`);
-      await p.click(`${NAME}[data-n="${right}"]`);
-    }
-    const good = await p.evaluate(
-      ([i, n, N]) => {
-        const f = document.querySelectorAll('#view .mxq .fxt')[i],
-          b = [...document.querySelectorAll(N)].find(x => x.dataset.n === n);
-        return {
-          ok: f.classList.contains('fok') && !f.classList.contains('fko'),
-          cap: ((f.querySelector('figcaption') || {}).textContent || '').replace(/[✓✗]/g, '').trim(),
-          name: b.disabled && b.classList.contains('ok'),
-          verdict: (document.querySelector('#view .mxst h3') || {}).className || '',
-          enlarge: !!f.querySelector('[data-fz]'),
-          unit: GX(n).name || n
-        };
-      },
-      [t, right, NAME]
-    );
-    if (!good.ok || good.cap !== good.unit || !good.name || !good.enlarge || (!/^ok/.test(good.verdict) && !(await p.$('#view .mxq.done'))))
-      fails.push(`${at}, round ${k + 1} after a right pair: ${JSON.stringify(good)}`);
-    await screen('after a right pair', k);
-    // The three others, in turns of order; the last one ends the round.
-    for (const j of [0, 1, 2, 3].filter(x => x !== t)) {
-      await p.click(`${TILE}[data-c="${j}"]`);
-      await p.click(`${NAME}[data-n="${pre.units[j]}"]`);
-    }
-    await p.waitForSelector('#view .mxq.done #next', {timeout: 5000}).catch(() => fails.push(`${at}, round ${k + 1}: no end sheet`));
-    const end = await p.evaluate(() => ({
-      oks: document.querySelectorAll('#view .mxq .fok').length,
-      kos: document.querySelectorAll('#view .mxq .fko').length,
-      h3: (document.querySelector('#view #after h3') || {}).textContent || '',
-      more: !!document.getElementById('fbmore'),
-      enlarge: document.querySelectorAll('#view .mxq .fxt [data-fz]').length
-    }));
-    if (end.oks !== 4 || end.kos || !/all four matched/.test(end.h3) || !end.more || end.enlarge !== 4)
-      fails.push(`${at}, round ${k + 1} at the end: ${JSON.stringify(end)}`);
+    const head =
+      want === 4
+        ? /^✓ Yes, all four matched/
+        : want
+          ? new RegExp(`^Partly, ${want} of 4 links right`)
+          : /^✗ No, none of the four links is right/;
+    if (
+      end.oks !== want ||
+      end.kos !== 4 - want ||
+      !end.caps ||
+      !end.marks ||
+      end.nameOk !== want ||
+      end.nameKo !== 4 - want ||
+      !end.allClosed ||
+      !head.test(end.h3) ||
+      !end.status ||
+      !end.more ||
+      end.enlarge !== 4
+    )
+      fails.push(`${at}, round ${k + 1} at the end (${want} right): ${JSON.stringify(end)}`);
     await screen('at the end', k);
     await p.click('#view #fbmbtn');
     // (on a desktop the side column scrolls under a long More, Next pinned in view: only the page may never scroll)

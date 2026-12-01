@@ -1,12 +1,14 @@
-// Matrix: four photos and five names; the player taps a photo, then its name, and the pair is checked at once: right, the
-// pair is kept and named; wrong, nothing is kept and the player tries again. Untimed, no move count, nothing scored, logged
-// or saved (the Tools, rule U13: it graduates only with Pierre's OK; ROADMAP "Matrix": its scoring and its `mx` format come
-// with it). It runs on the subject on screen (rule S1) as Same or different? and Odd one out do (proto/samediff.js,
+// Matrix: four photos and five names; the player taps a photo, then its name (or the name, then the photo) to link them. Each
+// link shows in its own colour and shape, and nothing is judged until the fourth link is made, so the difficulty does not fall
+// as the player answers (docs/decisions/2026-11-19-matrix-lab.md, amended). Until then a link can be undone or changed; at the
+// fourth the round is judged: which links are right and wrong, then the correct ones. Untimed, no move count, nothing scored,
+// logged or saved (the Tools, rule U13: it graduates only with Pierre's OK; ROADMAP "Matrix": its scoring and its `mx` format
+// come with it). It runs on the subject on screen (rule S1) as Same or different? and Odd one out do (proto/samediff.js,
 // proto/oddone.js): the units are those the player has unlocked (model.js unlocked, rule L4), declared look-alikes first
 // (app.js UNITS pairs, never the data's: model.js dataLooks), the photos the draw's own (lab.js labShots: model.js photoSet,
 // as the duels'), the feedback the quiz's (quiz.js fbLine). The screen is Find the X's: four square tiles (app.css .fxt,
 // quiz.js fitStage), the names beside them as the quiz's answers (.ans).
-// Pure drawing (tests/matrixgame.test.js runs it in Node on stubs): mxPlan and mxPhotos; the page is below.
+// Pure code (tests/matrixgame.test.js runs it in Node on stubs): mxPlan, mxPhotos and mxLinks; the page is below.
 
 // What to ask. units: the unlocked units; pairs: the declared look-alike pairs [a, b]; apart(a, b): the two units carry two
 // labels (two names one label gives would leave a photo with two right answers); more: other units of the game, never
@@ -71,15 +73,82 @@ function mxPhotos(plan, photo) {
   }
   return out;
 }
+// The links of a round: tile -> name, one name to a tile and one tile to a name, each link with a place 0-3 (its colour and
+// shape on the page; a link takes the lowest place free). `want` is the tile and the name taken, waiting for the other.
+// take(k, n) is a tap on tile k or on name n: with the other kind waiting it makes the link (a name or tile already linked
+// moves), alone it takes the item (a linked item first loses its link: that is how a link is changed or undone), a second tap
+// on a taken item lets it go. pair and take return true when the fourth link has just been made, the only moment the round
+// is judged: verdict(of) is null before it, and then each tile's name and whether it is the tile's unit (of[k]).
+function mxLinks() {
+  const link = new Map(),
+    slot = new Map(),
+    made = [],
+    want = {t: null, n: null},
+    S = {
+      link,
+      slot,
+      made,
+      want,
+      tileOf(n) {
+        for (const [k, v] of link) if (v === n) return k;
+        return undefined;
+      },
+      unlink(k) {
+        link.delete(k);
+        slot.delete(k);
+        if (made.includes(k)) made.splice(made.indexOf(k), 1);
+      },
+      pair(k, n) {
+        const j = S.tileOf(n);
+        if (j !== undefined) S.unlink(j);
+        S.unlink(k);
+        want.t = want.n = null;
+        const used = [...slot.values()];
+        slot.set(
+          k,
+          [0, 1, 2, 3].find(i => !used.includes(i))
+        );
+        link.set(k, n);
+        made.push(k);
+        return link.size === 4;
+      },
+      take(k, n) {
+        if (k !== undefined) {
+          if (want.n !== null) return S.pair(k, want.n);
+          if (link.has(k)) {
+            S.unlink(k);
+            want.t = k;
+          } else want.t = want.t === k ? null : k;
+        } else {
+          if (want.t !== null) return S.pair(want.t, n);
+          const j = S.tileOf(n);
+          if (j !== undefined) {
+            S.unlink(j);
+            want.n = n;
+          } else want.n = want.n === n ? null : n;
+        }
+        return false;
+      },
+      // Takes the last link made back.
+      undo() {
+        if (made.length) S.unlink(made[made.length - 1]);
+        want.t = want.n = null;
+      },
+      verdict(of) {
+        return link.size < 4 ? null : of.map((u, k) => ({k, name: link.get(k), good: link.get(k) === u}));
+      }
+    };
+  return S;
+}
 
 LAB.add({
   id: 'matrixgame',
   icon: '▦',
   title: 'Matrix',
-  blurb: 'Four photos and five names: tap a photo, then its name. A quick untimed drill, no score.',
+  blurb: 'Four photos and five names: link each photo to its name. A quick untimed drill, no score.',
   // Said with the subject's own word (SUBJ.one), at the time the page is drawn.
   get lede() {
-    return `Four photos, five names (one is a look-alike or an extra): tap a photo, then the name of its ${SUBJ.one}. A wrong pair is not kept: try again. Untimed; nothing here counts toward your progress.`;
+    return `Four photos, five names (one is a look-alike or an extra): tap a photo, then the name of its ${SUBJ.one}. Each link has its own colour and shape, and you can undo or change one. You only see which are right once you have made all four links. Untimed; nothing here counts toward your progress.`;
   },
   render(root) {
     // The photo source of the Lab's photo games (lab.js labShots): the draw's own choice, the last rounds' photos left out.
@@ -109,27 +178,29 @@ LAB.add({
         return;
       }
       seen(R.ph);
-      // The unit of each tile; the tiles matched so far; the tile and the name taken, waiting for the other.
+      // The unit of each tile; the links made (mxLinks), the tile and the name taken among them.
       const of = R.units,
-        got = new Set(),
-        want = {t: null, n: null};
-      // The tiles are the photos' buttons: no unit is named before its pair is right (nor in a label); the tiles take the
+        L = mxLinks();
+      // The tiles are the photos' buttons: no unit is named before the round is judged (nor in a label); the tiles take the
       // quiz's own photo-failure handling (app.js: a tile that cannot load closes the answers). One framing for the four.
+      // The .mxb mark is the link's shape, drawn only once the tile or the name is linked.
       const tile = (p, k) =>
-        `<figure class="fxt" style="--qbg:url('${img(p, 's')}')"><button type="button" data-c="${k}" aria-label="Photo ${k + 1}"><img src="${tileSrc(p)}" data-lo="${img(p, 's')}"${p.f ? ` data-f="${esc(p.f)}"` : ''} alt="${esc(SUBJ.what)} ${k + 1}"><kbd>${k + 1}</kbd></button></figure>`;
+        `<figure class="fxt" style="--qbg:url('${img(p, 's')}')"><button type="button" data-c="${k}" aria-label="Photo ${k + 1}"><img src="${tileSrc(p)}" data-lo="${img(p, 's')}"${p.f ? ` data-f="${esc(p.f)}"` : ''} alt="${esc(SUBJ.what)} ${k + 1}"><kbd>${k + 1}</kbd></button><span class="mxb" aria-hidden="true"></span></figure>`;
       const name = (c, i) =>
-        `<button type="button" data-n="${esc(c)}"${uplain(c) ? ' class="plain"' : ''}><kbd>${'ABCDE'[i]}</kbd>${GX(c) && GX(c).sci ? `<span class="csn">${esc(unameT(c))}<small>${esc(GX(c).sci)}</small></span>` : esc(unameT(c))}</button>`;
+        `<button type="button" data-n="${esc(c)}"${uplain(c) ? ' class="plain"' : ''}><kbd>${'ABCDE'[i]}</kbd>${GX(c) && GX(c).sci ? `<span class="csn">${esc(unameT(c))}<small>${esc(GX(c).sci)}</small></span>` : esc(unameT(c))}<span class="mxb" aria-hidden="true"></span></button>`;
       root.innerHTML = `<div class="q bleed qfind mxq">
         <div class="qstage qfx">${R.ph.map(tile).join('')}</div>
         <aside class="qside">
-          <div class="qtop"><p class="prompt">Tap a photo, then its name.</p></div>
+          <div class="qtop"><p class="prompt">Tap a photo, then its name. The answers come after the fourth link.</p></div>
           <div class="ans mxans" role="group" aria-label="Names">${R.names.map(name).join('')}</div>
-          <div id="mxst" class="mxst" role="status"></div>
+          <div id="mxst" class="mxst" role="status"><span id="mxcount"></span><button type="button" class="linkish" id="mxundo">Undo last link</button></div>
           <div id="after"></div>
         </aside></div>`;
       const q = root.querySelector('.q'),
         stage = q.querySelector('.qstage'),
         st = q.querySelector('#mxst'),
+        cnt = q.querySelector('#mxcount'),
+        undo = q.querySelector('#mxundo'),
         tiles = [...stage.querySelectorAll('.fxt')],
         ims = [...stage.querySelectorAll('img')],
         btns = [...q.querySelectorAll('[data-n]')],
@@ -155,61 +226,72 @@ LAB.add({
         };
       fit();
       addEventListener('resize', fit, {signal: sig});
-      // As Find the X: the photos are the choices, so a pair is taken only once all four are in. The tiles matched stay
-      // closed whatever a late load does (qAnswers opens every [data-c]): a click on one is ignored (take).
+      // As Find the X: the photos are the choices, so a link is made only once all four are in. A late load makes qAnswers
+      // open every [data-c] again, so a tap once the round is judged is ignored (take).
       const gate = () => qAnswers(q, inn.size === ims.length && !q.classList.contains('qnone'));
       ims.forEach(im => im.addEventListener('load', () => (inn.add(im), gate())));
       gate();
-      // What is marked while a pair waits or has just been tried: the tile and the name taken (ringed), a wrong pair's cross.
-      const clear = () => {
+      // What the links look like before the round is judged: a tile or a name linked carries its link's place (data-l: its
+      // colour and its shape, proto/lab.css .mxq) and the tile and the name taken wait ringed. The count says
+      // how many links are made; nothing says whether one is right.
+      const paint = () => {
+        const {link, slot, want} = L,
+          set = (el, s) => (s === undefined ? delete el.dataset.l : (el.dataset.l = s));
         tiles.forEach((f, k) => {
-          f.classList.remove('fsel', 'fko');
-          if (!got.has(k)) f.querySelectorAll('figcaption').forEach(c => c.remove());
+          const s = slot.get(k),
+            b = f.querySelector('[data-c]');
+          set(f, s);
+          f.classList.toggle('flk', s !== undefined);
+          f.classList.toggle('fsel', want.t === k);
+          b.setAttribute('aria-pressed', String(want.t === k));
+          b.setAttribute('aria-label', s === undefined ? `Photo ${k + 1}` : `Photo ${k + 1}, linked to ${unameT(link.get(k))}`);
         });
-        btns.forEach(b => b.classList.remove('sel', 'ko'));
-      };
-      const show = () => {
-        tiles.forEach((f, k) => f.classList.toggle('fsel', want.t === k && !got.has(k)));
-        btns.forEach(b => b.classList.toggle('sel', want.n === b.dataset.n && !b.classList.contains('ok')));
-      };
-      const pair = (k, n) => {
-        const good = of[k] === n,
-          f = tiles[k],
-          b = btns.find(x => x.dataset.n === n),
-          // The decisive line (rule C3, quiz.js fbLine): a pair that is right, the line telling the unit from a look-alike
-          // among the names, else its first ID tip with its source; a pair that is wrong, the name's own first ID tip, so
-          // the player can look for it in the photos (the line of a miss would say what the photo is, and there is a retry).
-          line = fbLine(n, n, true, good ? R.names : [], null);
-        want.t = want.n = null;
-        clear();
-        if (good) {
-          got.add(k);
-          b.disabled = true;
-          b.classList.add('ok', 'cheer');
-          f.classList.add('fok');
-          // The tile says its unit and its source (rule P5: only now); it opens the photo whole, named.
-          f.insertAdjacentHTML(
-            'beforeend',
-            `<figcaption><span aria-hidden="true">✓</span> ${uname(n)}</figcaption><button type="button" class="zoom" data-fz="${k}" aria-label="Enlarge ${esc(unameT(n))}">${ZOOMI}</button>${photoSrc(R.ph[k])}`
-          );
-        } else {
-          f.classList.add('fko');
-          b.classList.add('ko');
-          f.insertAdjacentHTML('beforeend', `<figcaption><span aria-hidden="true">✗</span> not ${uname(n)}</figcaption>`);
-        }
-        if (got.size === 4) return over(line);
-        st.innerHTML = `<div class="fb fbs"><h3 class="${good ? 'ok cheer' : 'ko'}"><span class="v">${good ? '✓ Yes,' : '✗ No,'}</span> ${good ? uname(n) : `not ${uname(n)}: try another name`}</h3>${line}</div>`;
+        btns.forEach(b => {
+          const j = L.tileOf(b.dataset.n);
+          set(b, slot.get(j));
+          b.classList.toggle('sel', want.n === b.dataset.n);
+          b.setAttribute('aria-pressed', String(want.n === b.dataset.n));
+        });
+        cnt.textContent = link.size ? `${link.size} of 4 links · tap one to change it` : '0 of 4 links';
+        undo.disabled = !link.size;
         fit();
       };
-      // The round is over: the quiz's own short sheet (lab.js labSheet), the last pair's line, the ID tips of the four and the
-      // credits behind More, the report button for the set.
-      const over = line => {
-        st.innerHTML = '';
+      // The fourth link was made: the round is judged. Each tile says whether its link is right (a tick or a cross, never
+      // colour alone); a tile linked wrongly says the unit it is, and every photo opens whole, named and credited (rule P5:
+      // only now). The names the links used are ticked or crossed; none can be tapped any more.
+      const judge = () => {
+        const V = L.verdict(of),
+          right = V.filter(v => v.good).length,
+          all = right === 4,
+          first = V.find(v => !v.good) || V[L.made[3]];
+        tiles.forEach((f, k) => {
+          const {name: n, good} = V[k];
+          f.classList.remove('fsel', 'flk');
+          f.classList.add(good ? 'fok' : 'fko');
+          f.insertAdjacentHTML(
+            'beforeend',
+            `<figcaption><span aria-hidden="true">${good ? '✓' : '✗'}</span> ${good ? '' : '<span class="vh">not </span>'}${uname(n)}</figcaption>${good ? '' : `<span class="mxfix">It is ${uname(of[k])}</span>`}<button type="button" class="zoom" data-fz="${k}" aria-label="Enlarge ${esc(unameT(of[k]))}">${ZOOMI}</button>${photoSrc(R.ph[k])}`
+          );
+          f.querySelector('[data-c]').setAttribute('aria-label', `Photo ${k + 1}: ${unameT(of[k])}, linked to ${unameT(n)}`);
+        });
+        btns.forEach(b => {
+          const j = L.tileOf(b.dataset.n);
+          b.disabled = true;
+          b.classList.remove('sel');
+          if (j !== undefined) b.classList.add(V[j].good ? 'ok' : 'ko', ...(all ? ['cheer'] : []));
+        });
+        L.want.t = L.want.n = null;
+        st.hidden = true;
         qAnswers(q, false);
+        // The decisive line (rule C3, quiz.js fbLine): the line telling the unit from a look-alike among the names, else its
+        // first ID tip with its source, for the first link that is wrong, or for the last one made when all four are right.
+        const unit = of[first.k];
         labSheet(q, {
-          good: true,
-          head: 'all four matched',
-          line,
+          good: all,
+          mid: !all && right > 0,
+          v: all ? undefined : right ? 'Partly' : '✗ No',
+          head: all ? 'all four matched' : right ? `${right} of 4 links right` : 'none of the four links is right',
+          line: fbLine(unit, unit, true, R.names, null),
           more: labTips(of),
           photos: R.ph,
           rep: {g: of[0], a: '', ph: R.ph.map(p => p.f).filter(Boolean), m: 'matrixgame'},
@@ -217,32 +299,29 @@ LAB.add({
           fit
         });
       };
-      // Photo then name, or name then photo: whichever comes second completes the pair.
+      // Photo then name, or name then photo: whichever comes second completes the link.
       const take = (k, n) => {
         if (q.classList.contains('done')) return;
-        if (k !== undefined && got.has(k)) return;
         if (k !== undefined && inn.size !== ims.length) return;
-        const marked = !!q.querySelector('.fko, .ans .ko');
-        if (marked) {
-          clear();
-          st.innerHTML = '';
-        }
-        if (k !== undefined) want.t = want.t === k ? null : k;
-        if (n !== undefined) want.n = want.n === n ? null : n;
-        if (want.t !== null && want.n !== null) return pair(want.t, want.n);
-        show();
-        fit();
+        if (L.take(k, n)) return judge();
+        paint();
       };
       tiles.forEach((f, k) => (f.querySelector('[data-c]').onclick = () => take(k)));
       btns.forEach(b => (b.onclick = () => take(undefined, b.dataset.n)));
+      undo.onclick = () => {
+        if (q.classList.contains('done')) return;
+        L.undo();
+        paint();
+      };
       stage.addEventListener('click', e => {
         const z = e.target.closest('[data-fz]');
         if (z)
           zoom(
-            R.ph.map((p, i) => ({...p, genus: of[i]})).filter((_, i) => got.has(i)),
-            [...got].sort((a, b) => a - b).indexOf(Number(z.dataset.fz))
+            R.ph.map((p, i) => ({...p, genus: of[i]})),
+            Number(z.dataset.fz)
           );
       });
+      paint();
       document.addEventListener(
         'keydown',
         e => {
@@ -252,7 +331,10 @@ LAB.add({
           const t = q.querySelectorAll('[data-c]')[Number(e.key) - 1],
             n = btns['abcde'.indexOf(e.key.toLowerCase())];
           if (q.classList.contains('done')) return;
-          if (t && /^[1-4]$/.test(e.key) && !t.disabled) {
+          if (e.key === 'Backspace') {
+            e.preventDefault();
+            undo.click();
+          } else if (t && /^[1-4]$/.test(e.key) && !t.disabled) {
             e.preventDefault();
             take(Number(e.key) - 1);
           } else if (n && e.key.length === 1 && !n.disabled) {
