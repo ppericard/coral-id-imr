@@ -3190,6 +3190,19 @@ body {
   object-fit: cover;
   background-size: cover;
 }
+/* The phone's views as a visible switch under the photo strip (quiz.js viewSwitch; REE-70, Pierre, 2026-11-26): the shared
+   segmented look, 44 px tall to tap, the view on screen pressed. Tablets and desktop show the views side by side, and the
+   two compared photos of a wrong answer (.qvs) are not views of one colony: no switch there. */
+.qviews {
+  justify-self: center;
+}
+.qviews button {
+  min-height: 38px;
+  padding: 0 18px;
+}
+.qstage.qvs + .qviews {
+  display: none;
+}
 .wide {
   display: none;
 }
@@ -3286,6 +3299,9 @@ body {
   .q .qstage.qvs {
     gap: 8px;
     overflow: revert;
+  }
+  .qviews {
+    display: none;
   }
   .wide {
     display: revert;
@@ -6938,6 +6954,54 @@ html.touring .unlock {
    gap left too much). */
 .pgame.pboard {
   row-gap: 10px;
+}
+/* The next step: one line between the player's card and the board on phones and tablets (progress.js nextStepHtml; REE-70).
+   The player's card's look, a 44 px target, the whole line a link. Desktop has it beside the slate already: Review first
+   heads the side column there, so the line goes (the board fits one screen). */
+.pnext {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.pnext > small {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pnext > b {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-m);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pnext > span {
+  flex: none;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.pnext > i {
+  flex: none;
+  font-style: normal;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--muted);
+}
+@media (min-width: 1024px) {
+  .pnext {
+    display: none;
+  }
 }
 .pbadge {
   display: flex;

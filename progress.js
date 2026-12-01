@@ -142,6 +142,16 @@ const trickyHTML = (L, name, link) =>
         return href ? `<a class="chip" href="${href}" title="${t}">${inner}</a>` : `<span class="chip" title="${t}">${inner}</span>`;
       }).join('')}</p></div>`
     : '';
+// The next step, one line above the board (REE-70, finding 4; Pierre, 2026-11-26: «ok» to a "next step" line at the top of
+// My progress): after about 30 answers a player saw a 1% ring and a slate of "?" tiles, with Review first below it on a
+// phone. Review first when a unit needs it (the first of the list under the board, the one the player mixes up most:
+// weak, sorted by weight), else Practice. One tap: the unit's page, or the quiz. weak: the units to review, first first;
+// name: a unit's name in the subject's words (uname); link: a unit's page; quiz: the quiz's address. Pure on its inputs
+// (tests/nextstep.test.js).
+const nextStepHtml = (weak, name, link, quiz) =>
+  `<a class="pnext" href="${weak.length ? link(weak[0]) : quiz}"><small>Next step</small><b>${weak.length ? `Review ${name(weak[0])}` : 'Practice'}</b>${
+    weak.length > 1 ? `<span>+${weak.length - 1} more</span>` : ''
+  }<i aria-hidden="true">›</i></a>`;
 function quizBoard() {
   const list = slateGenera(),
     // A unit's page: its genus sheet, or the subject's list when it has no sheets (fish); a pair's comparison, when the
@@ -274,7 +284,7 @@ function quizBoard() {
   }
   <p class="lede"><b>In detail</b>: each ${SUBJ.one} has its own photo difficulty, recomputed after every answer: it starts with the best photos, right answers bring harder ones, a mistake eases them off, and new photos keep coming in at every level. The % is how many of the ${SUBJ.one}'s photos you would name right, one photo alone with no choices, judged only from your own answers on that ${SUBJ.one}: a right answer on a hard photo, or typed, raises it most; one among 2 easy choices, a little; a mistake lowers it, less when the photo was harder than your level. Your older answers fade as you improve, so a ${SUBJ.one} learned late catches up. A ${SUBJ.one} you have not answered stays at 0, however well you do on the others. ${Math.round(100 * DOM.EX)}% (Divemaster), once it has been asked beside each of its look-alikes, opens its mastery exam; Instructor means the exam is passed too.</p>
   <p class="lede"><b>Your tricky pairs</b>: the pairs of ${SUBJ.many} you mix up most, from your own answers alone, once you have mixed a pair up ${TRICKY.MIN} times ("3 of 5": mixed up 3 times in 5 questions that offered both). A pair you now tell apart sinks below the others. ${SUBJ.pages.includes('cmp') ? 'Tap one to see the two side by side. ' : ''}Ask yourself what tells the two apart for you.</p>
-  <div class="pgame pboard">${badge(ring, headPct(scaleUnits()), lvSummary(list))}${learnCard()}<div class="pgwrap"></div>
+  <div class="pgame pboard">${badge(ring, headPct(scaleUnits()), lvSummary(list))}${learnCard()}${nextStepHtml(weak, uname, href, esc(hr('quiz')))}<div class="pgwrap"></div>
   <aside class="gside">
     <div class="plvl" role="list" aria-label="Learning level">${STEPS.map(([k, t]) => `<span role="listitem" class="s${k}" title="${t}: ${nst(k)} ${SUBJ.many}">${lvIcon(k)}<b>${nst(k)}</b><small>${t}</small></span>`).join('')}<span role="listitem" class="pl-rev weak${count('weak') ? '' : ' zero'}" title="To review: ${count('weak')} ${SUBJ.many}"><b>${count('weak')}</b><small>Review</small></span></div>
     <p class="plvlnote"><span class="pbar"></span> = how close each ${SUBJ.one} is to Instructor</p>
