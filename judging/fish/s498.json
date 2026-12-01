@@ -279,6 +279,18 @@
   "fish-s498-cand-336485959": {
    "code": "d1g0sl13",
    "keep": "dup"
+  },
+  "fish-s498-cand-588421844": {
+   "code": "p1g0sl1c3",
+   "keep": "best"
+  },
+  "fish-s498-cand-590590765": {
+   "code": "h0g0sl1c3",
+   "keep": "best"
+  },
+  "fish-s498-cand-590590839": {
+   "code": "d0g0sl1c3",
+   "keep": "alt"
   }
  }
 }

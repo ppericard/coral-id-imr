@@ -187,6 +187,28 @@
   "fish-s212-cand-304323358": {
    "code": "p1g1bm1c1",
    "keep": "best"
+  },
+  "fish-s212-cand-765241695": {
+   "code": "p1g1sm1j3",
+   "keep": "best"
+  },
+  "fish-s212-cand-622414951": {
+   "code": "p1g2bm11",
+   "keep": "best"
+  },
+  "fish-s212-cand-746186746": {
+   "code": "p1d1bs11",
+   "keep": "best"
+  },
+  "fish-s212-cand-674336354": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.15,
+    0.25,
+    0.92,
+    0.85
+   ]
   }
  }
 }

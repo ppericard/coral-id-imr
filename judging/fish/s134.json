@@ -187,6 +187,24 @@
   "fish-s134-cand-468203461": {
    "code": "p1g2sm12",
    "keep": "dup"
+  },
+  "fish-s134-cand-761628561": {
+   "code": "p1g1slo3",
+   "keep": "best"
+  },
+  "fish-s134-cand-430571381": {
+   "code": "p1g0sl1ja3",
+   "keep": "best"
+  },
+  "fish-s134-cand-535782269": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.07,
+    0.15,
+    0.97,
+    0.88
+   ]
   }
  }
 }

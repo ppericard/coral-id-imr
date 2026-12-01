@@ -400,6 +400,22 @@
   "fish-s453-cand-620393224": {
    "code": "h0g0sm12",
    "keep": "best"
+  },
+  "fish-s453-cand-424780152": {
+   "code": "h0g0smk2",
+   "keep": "best",
+   "unsure": [
+    "code"
+   ],
+   "note": "two morays in one hole; the upper one may be another species"
+  },
+  "fish-s453-cand-550838385": {
+   "code": "o0g0sl14",
+   "keep": "best"
+  },
+  "fish-s453-cand-550837706": {
+   "code": "h0g0sl14",
+   "keep": "alt"
   }
  }
 }

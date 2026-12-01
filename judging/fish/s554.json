@@ -143,6 +143,58 @@
   "fish-s554-cand-fb-Pacur_j0": {
    "code": "p1g0sl15",
    "keep": "best"
+  },
+  "fish-s554-cand-257301695": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.1,
+    0.12,
+    0.85,
+    0.82
+   ]
+  },
+  "fish-s554-cand-341906368": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "bb": [
+    0.12,
+    0.3,
+    0.85,
+    0.72
+   ]
+  },
+  "fish-s554-cand-332113489": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.08,
+    0.12,
+    0.6,
+    0.65
+   ]
+  },
+  "fish-s554-cand-332113490": {
+   "code": "o1g0sl14",
+   "keep": "alt"
+  },
+  "fish-s554-cand-332113492": {
+   "code": "p1g0sl15",
+   "keep": "dup"
+  },
+  "fish-s554-cand-38546608": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "bb": [
+    0.15,
+    0.2,
+    0.8,
+    0.88
+   ]
+  },
+  "fish-s554-cand-38542909": {
+   "code": "p1g1sl14",
+   "keep": "alt"
   }
  }
 }

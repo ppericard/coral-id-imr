@@ -139,6 +139,14 @@
   "fish-s170-cand-3006403": {
    "code": "p1g0sl14",
    "keep": "best"
+  },
+  "fish-s170-cand-722206191": {
+   "code": "p1g2ml12",
+   "keep": "best"
+  },
+  "fish-s170-cand-722206197": {
+   "code": "p1g2mm12",
+   "keep": "alt"
   }
  }
 }
