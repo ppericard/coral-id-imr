@@ -1679,6 +1679,7 @@ function resSeen() {
 function mimLay(X, f) {
   const sp = new Map(((f || {}).species || []).map(s => [s.id, s])),
     name = s => ({sci: s.name, cn: s.cn || [], ...(Number.isInteger(s.cni) ? {cni: s.cni} : {})}),
+    sub = idSubjectOf(f), // the species units are spelt as the file's own ids are
     by = {};
   ((f || {}).lookalikes || [])
     .filter(r => r.kind === 'resembles')
@@ -1689,8 +1690,8 @@ function mimLay(X, f) {
       (by[a.family] = by[a.family] || []).push({
         sp: a.id,
         st: (r.st || {}).a || 'all',
-        u: [spUnitId('cn', a.id), spUnitId('sci', a.id), a.genus, a.family].filter(Boolean),
-        m: [spUnitId('cn', b.id), spUnitId('sci', b.id), b.genus, b.family].filter(Boolean),
+        u: [spUnitId('cn', a.id, sub), spUnitId('sci', a.id, sub), a.genus, a.family].filter(Boolean),
+        m: [spUnitId('cn', b.id, sub), spUnitId('sci', b.id, sub), b.genus, b.family].filter(Boolean),
         fb: b.family,
         pair: r,
         na: name(a),
@@ -1822,6 +1823,14 @@ const treeSet = (id, k, v) => {
   if (id === TREE_AT) treePull();
   return v;
 };
+// A tree subject's file in the form its units are spelt in (core.js idsOfFile): the scheme's for a subject switched to it
+// (SUBJECTS renamed scheme), whatever the form the file is written in; k: which file it is (SUBJECTS pool as: f, ph, gm).
+const treeIn = (id, k, x) => {
+  const S = subjectOf(id),
+    P = (S && S.pool) || {},
+    file = k === 'f' && (S.replayed || {}).file ? S.replayed.file : (P.files || [])[(P.as || []).indexOf(k)];
+  return file && x && typeof x === 'object' ? idsOfFile(x, file, true) : x;
+};
 const treeHome = id => {
   const T = treeOf(id),
     G = UNITS[id].get;
@@ -1831,6 +1840,7 @@ const treeHome = id => {
       id,
       'TREEH',
       Promise.all([G.f(), G.ph ? G.ph() : {photos: {}}])
+        .then(([f, ph]) => [treeIn(id, 'f', f), treeIn(id, 'ph', ph)])
         .then(([f, ph]) => {
           // json() answers {} when a file cannot come: refused here, so nothing empty is kept and the next try fetches again
           // (a failed load would cache an empty quiz, with no retry and no way back to the corals). The whole list is not
@@ -1866,6 +1876,7 @@ const treeLoad = id => {
       id,
       'TREEP',
       Promise.all([treeHome(id), UNITS[id].get.gm()])
+        .then(([raw, gm]) => [raw, treeIn(id, 'gm', gm)])
         .then(([raw, gm]) => {
           // A subject with no first photos (the sea slugs) has nothing to play without its game file: refused, so the
           // next try fetches it again and start-up falls back on the corals, as fishHome refuses fish.json.
@@ -2211,13 +2222,20 @@ const sDev = name => subjDev(SUBJ.id, name); // reefid-<dev><name>: stays on thi
 // A subject's stored units under their new ids (core.js renameUnits, SUBJECTS renamed: the fish entries t01... became
 // the book's families): its progress and its
 // first-meeting cards, moved at every load, since a device on an older app may save the old ids again for a while.
+// A subject switched to the id scheme (SUBJECTS renamed scheme) moves its ids ONCE (rule W3, as migrateRoutes; core.js
+// idsMove, unitJobs): at the first start of this app on the device, its progress, cards, custom quiz and pending question
+// go to the scheme's spelling here, sync.js storesIn then moves the queues, the sign-in copies and the statistics and marks
+// it done (IDS_MOVED); the old form is never read from the device again, what the sheet sends excepted (it translates, and
+// so does the merge: sync.js mergeSubject).
 function unitsRenamed(S) {
+  const moving = !!(S.renamed && S.renamed.scheme) && !idsMoved(store, S);
   ['progress', 'intro'].forEach(k => {
     const key = subjKey(S.id, k),
       o = store.get(key, null),
-      r = renameUnits(S, o);
+      r = renameUnits(S, o, moving);
     if (r !== o) store.set(key, r);
   });
+  if (moving) moveJobs(store, unitJobs(S), true);
 }
 SUBJECTS.forEach(unitsRenamed); // every subject's, played on screen or not
 // Progress per genus (per unit of the subject) {ok, ko, streak, conf}, kept in this browser and synced once signed in.
@@ -2802,7 +2820,7 @@ const UNITS = {
         );
       return [
         ...treeTypeNames(own, SUBJ.typeDrop, F ? treeNameIndex(F, ((part || {}).fish || {}).names) : []),
-        ...cnTypeNames(sp).map(o => ({...o, g: spUnitId('cn', o.g)})),
+        ...cnTypeNames(sp).map(o => ({...o, g: spUnitId('cn', o.g, SUBJ.id)})),
         ...sciTypeNames(sciSpAll())
       ];
     },
@@ -4336,6 +4354,10 @@ const curFetch = (o, get = getR) => get('curation-play.json', o).then(r => (r.st
 // to the service worker's timeout): the kept copy is used, and curRefresh reads the
 // published one right after; a change applies at the next screen, as for a tab left open.
 let CUR_KEPT = false;
+// The curation in the form the units are spelt in: a switched subject's part with its unit ids in the scheme's spelling
+// (core.js idsOfFile), the rest as it is; the same file the sheet's replay reads (Code.gs mainJson_), so the structure
+// stamps agree.
+const curIn = c => (c && typeof c === 'object' ? idsOfFile(c, 'curation.json', true) : c);
 const curPublished = () => {
   const kept = store.get(CUR_LAST, null);
   if (kept && kept.genera) {
@@ -4572,7 +4594,7 @@ Promise.all([
       C[g] = [...(C[g] || []), ...L.filter(p => !have.has(p.f))];
     });
     RAW = d;
-    CUR = c;
+    CUR = curIn(c);
     build();
     // The quiz tier already in (a link straight to its page asks for it at start-up): its rebuild of a non-replayed
     // subject's old records, which waits for the data (model.js domRecalcAll).
@@ -4626,14 +4648,15 @@ function curRefresh() {
     .then(r => (r.ok ? r.json() : null))
     .then(c => {
       if (c) store.set(CUR_LAST, c);
-      if (c && JSON.stringify(c) !== JSON.stringify(CUR)) CUR_NEW = c;
+      const m = c && curIn(c);
+      if (m && JSON.stringify(m) !== JSON.stringify(CUR)) CUR_NEW = m;
       if (c && addsMissing(c))
         return fetch('data.json', {cache: 'no-cache'})
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.gen) {
               RAW = d;
-              CUR_NEW = c; // rebuilt at the next page change, with the photo in
+              CUR_NEW = m; // rebuilt at the next page change, with the photo in
             }
           });
     })

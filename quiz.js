@@ -1425,9 +1425,10 @@ const cvField = () => {
 };
 // The Context field of an answer in the subject on screen (core.js ctxOf; the Answers' Context): the app build that
 // records it (sync.js appVer, left out where sync.js is not loaded or the copy has no stamp), the subject's rules version
-// (core.js rvOf: the rules this device scores it under) and the record format (core.js ANS_FMT). The sheet adds the
+// (core.js rvOf: the rules this device scores it under) and the record format (core.js ansFmtOf: ANS_FMT, 2 for a subject
+// whose units are spelt in the scheme). The sheet adds the
 // script's version when it logs it.
-const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id))});
+const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id), SUBJ)});
 // An answer into the RA sheet's log (answer(), winkShow): kept until the sheet confirms it (capped), so it is never logged
 // twice or lost offline; not signed in, it waits on this device (LOG0) and also goes to the sheet anonymously
 // (sync.js sendAnon). Both queues written as store.set would, their text kept parsed for the next read (sync.js keptPush).
@@ -1488,7 +1489,7 @@ function winkPhoto(g) {
 // core.js renamedId: an absurd choice may name an old entry), mode WINK_MODE, nothing scored (no e, th, nw, sc). Its
 // Offered: its photo and its four labels, each upright text of its own (fish.json wink: form c).
 function winkAnswer(n, id, ids, p, tm) {
-  const r = x => renamedId(SUBJ, x),
+  const r = x => unitIn(SUBJ, x),
     a = r(id),
     sp = speciesShown([p]);
   return {

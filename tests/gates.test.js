@@ -233,6 +233,7 @@ const GATES = {
       SUBJ: SS,
       sheetV: () => (v === undefined ? 0 : v),
       appVer: () => 1,
+      idformParam: () => '',
       ownStatsAt: {},
       sheetFetch: u => ((asked = u), new Promise(() => {})) // app.js: every request to the sheet goes through it
     })();
@@ -250,6 +251,7 @@ const GATES = {
       SUBJ: FI,
       sheetV: () => (v === undefined ? 0 : v),
       appVer: () => 1,
+      idformParam: () => '',
       ownStatsAt: {},
       sheetFetch: u => ((asked = u), new Promise(() => {}))
     })();

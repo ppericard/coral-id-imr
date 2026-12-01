@@ -257,7 +257,10 @@ const LIVE_CH = (() => {
   let q = Promise.resolve();
   const one = body =>
     Promise.race([
-      sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify(body)}).then(r => r.json()),
+      sheetFetch(SYNC_URL, {
+        method: 'POST',
+        body: JSON.stringify({...body, ...(typeof idformField === 'function' ? idformField() : {})})
+      }).then(r => r.json()),
       new Promise((ok, no) => setTimeout(() => no(new Error('no answer')), LIVE.WAIT))
     ]).then(j => {
       if (typeof sheetSeen === 'function') sheetSeen(j);

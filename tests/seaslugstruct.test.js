@@ -325,7 +325,9 @@ test('the sheet: a pair Publish replays a sea-slug player under the pairs in for
     A = C.contentApply(S, F, PAIRS),
     want0 = C.replayProgress(rows, {gen: S.replayed.gen(F)}).ana.P,
     want1 = C.replayProgress(rows, {gen: S.replayed.gen(A)}).ana.P,
-    st1 = C.structStamp(S, F, PAIRS),
+    // the stamp the sheet and the app compute: over the files as they read them, the sea slugs' ids in the scheme's spelling
+    // (core.js idsOfFile; the same pairs, so the same structure and the replay's units the same, the stamp's text another)
+    st1 = C.structStamp(S, C.idsOfFile(F, 'seaslug.json'), C.idsOfFile(PAIRS, 'curation.json')),
     save = x => s.post({name: 'Ana', pin: '1234', data: saved, summary: {}, answers: [], rv: C.RV, rvs: {seaslug: SRV}, ...x});
   s.post({name: 'Ana', pin: '1234', data: saved, summary: {}, answers: L, rv: C.RV});
   assert.ok(st1);
@@ -346,7 +348,8 @@ test('the sheet: a pair Publish replays a sea-slug player under the pairs in for
   // the units it replayed with are the pairs in force (on this made-up log the records come out the same either way:
   // observed, the cause not traced; the stamp and the units are what this test holds)
   const U = s.ctx.subjRpl_('seaslug').gen;
-  assert.ok(U['g:Chromodoris'].look.includes('g:Nembrotha') && !U['g:Goniobranchus'].look.includes('g:Phyllidiella'));
+  const K = id => C.idUp(id, 'seaslug'); // (the sheet's units are the scheme's)
+  assert.ok(U[K('g:Chromodoris')].look.includes(K('g:Nembrotha')) && !U[K('g:Goniobranchus')].look.includes(K('g:Phyllidiella')));
   // the undo, read at the trigger's next run: the stamp empty again, the first record exactly
   m.cur = CUR;
   s.ctx.subjStRefresh_();

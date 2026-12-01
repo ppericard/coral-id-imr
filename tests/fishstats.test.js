@@ -61,6 +61,7 @@ function app(sheetVersion, reply) {
       SUBJ: FISH,
       SYNC_URL: 'https://sheet.invalid/exec',
       sheetV: () => sheetVersion,
+      idformParam: () => '', // (sync.js: the request field naming the subjects whose units the app holds in the scheme)
       PTIME_SHEET: C.PTIME_SHEET,
       appVer: () => 1,
       rankPhotos: () => {},

@@ -601,6 +601,12 @@
       // The unit ids whose key is more than letters and digits, each with the Key it takes in the id scheme (core.js
       // ID_ALIASES): its one informal species, as its scientific-name unit's id already spells it (spUnitId).
       idKeys: {'s:x:goniobranchus-sp5': 'xgoniobranchussp5'},
+      // Switched to the scheme (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a): its units are spelt subject:rank:Key
+      // in the app, its stores and the sheet's computing; its alias table is ID_ALIASES (core.js idUp, the same rule and the
+      // names above), which every old id goes through (unitIn: renameUnits, renameLogEntry; the sheet's idKept). No old entry
+      // to rename: ids stays {}. Its content files keep the old ids until the builders move (idsOfFile reads them as the
+      // scheme's), its addresses keep their prefixes (sheets: routeOut, routeIn translate).
+      renamed: {ids: {}, scheme: true},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
       // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. sheet: the script version that replays it (rule D4).

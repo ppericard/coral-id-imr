@@ -1032,6 +1032,12 @@
       // The unit ids whose key is more than letters and digits, each with the Key it takes in the id scheme (core.js
       // ID_ALIASES): its one informal species, as its scientific-name unit's id already spells it (spUnitId).
       idKeys: {'s:x:goniobranchus-sp5': 'xgoniobranchussp5'},
+      // Switched to the scheme (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a): its units are spelt subject:rank:Key
+      // in the app, its stores and the sheet's computing; its alias table is ID_ALIASES (core.js idUp, the same rule and the
+      // names above), which every old id goes through (unitIn: renameUnits, renameLogEntry; the sheet's idKept). No old entry
+      // to rename: ids stays {}. Its content files keep the old ids until the builders move (idsOfFile reads them as the
+      // scheme's), its addresses keep their prefixes (sheets: routeOut, routeIn translate).
+      renamed: {ids: {}, scheme: true},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
       // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. sheet: the script version that replays it (rule D4).
@@ -1760,9 +1766,30 @@
     sci: {pre: 'sci:', rank: 'species', kind: 'sci', parent: 'genus', plain: true}
   };
   // A species' unit id at a species level (LEVELS cn or sci): s:s091, sci:s091, sci:xgoniobranchussp5.
-  const spUnitId = (lv, id) => LEVELS[lv].pre + (LEVELS[lv].plain ? String(id).replace(/[^A-Za-z0-9]/g, '') : String(id));
-  // A unit's level (its LEVELS key), '' for a unit with no prefix (a coral genus).
-  const levelOf = id => Object.keys(LEVELS).find(k => String(id || '').startsWith(LEVELS[k].pre)) || '';
+  // sub: the subject whose ids the caller holds in the scheme's spelling (core.js idSwitched): then seaslug:sciname:s119434,
+  // by the subject's alias table (idUp); else the id in use before it. A caller that reads a content file passes
+  // idSubjectOf(F): a file's units are spelt as its own ids are.
+  const spUnitId = (lv, id, sub) => {
+    const o = LEVELS[lv].pre + (LEVELS[lv].plain ? String(id).replace(/[^A-Za-z0-9]/g, '') : String(id));
+    return sub && idSwitched(sub) ? idUp(o, sub) : o;
+  };
+  // The subject whose scheme spells the ids of a built file F (its first family's or genus's id says it), '' for a file
+  // whose ids are the old ones (and for any other).
+  const idSubjectOf = F => {
+    const x = ((F && F.families) || [])[0] || ((F && F.genera) || [])[0],
+      p = x && idParts(x.id);
+    return p ? p.subject : '';
+  };
+  // A unit's level (its LEVELS key), '' for a unit with no prefix (a coral genus). An id of the scheme names its rank
+  // (ID_RANKS), a flat subject's genus having no level.
+  const levelOf = id => {
+    const p = idParts(id);
+    if (p)
+      return (SUBJECTS.find(S => S.id === p.subject) || {}).flat
+        ? ''
+        : Object.keys(ID_RANKS).find(k => ID_RANKS[k] === p.rank && LEVELS[k]) || '';
+    return Object.keys(LEVELS).find(k => String(id || '').startsWith(LEVELS[k].pre)) || '';
+  };
   // The species units of a tree subject at species level lv (docs/spec/fish-game.md "Fish species, step 1: by common
   // name" and "Species by scientific name (step 2)"): 'cn' (the default), s:<species id>, by common name; 'sci',
   // sci:<the id in letters and digits> (spUnitId), by scientific name. Each with s (its fish.json record), family, fam,
@@ -1774,38 +1801,39 @@
     const X0 = X || treeGen(F || {}, {}),
       G = X0.gen,
       sp = new Map(((F && F.species) || []).map(s => [s.id, s])),
+      sub = idSubjectOf(F), // the units are spelt as the file's own ids are
       out = [];
     if (lv === 'sci') {
       treeGenSets(F || {}, X0).forEach(({f, E, by}) => {
         const gOf = new Map([...by].flatMap(([g, L]) => L.map(s => [s.id, g]))),
           L = [...new Set([...(f.species || []).filter(id => gOf.has(id)), ...gOf.keys()])].map(id => sp.get(id)).filter(Boolean),
-          ids = L.map(s => spUnitId('sci', s.id)),
+          ids = L.map(s => spUnitId('sci', s.id, sub)),
           fam = E.name + (E.fam ? ' · ' + E.fam : '');
         L.forEach((s, i) =>
           out.push({id: ids[i], s, family: f.id, genus: gOf.get(s.id), look: ids.filter(o => o !== ids[i]), fam, from: gOf.get(s.id)})
         );
       });
-      return spDecl(out, lv);
+      return spDecl(out, lv, sub);
     }
     ((F && F.families) || []).forEach(f => {
       const E = G[f.id];
       if (!E || E.wink) return;
       const L = (f.species || []).map(id => sp.get(id)).filter(s => s && (s.cn || []).length),
-        ids = L.map(s => spUnitId('cn', s.id)),
+        ids = L.map(s => spUnitId('cn', s.id, sub)),
         fam = E.name + (E.fam ? ' · ' + E.fam : '');
       L.forEach((s, i) => out.push({id: ids[i], s, family: f.id, look: ids.filter(o => o !== ids[i]), fam, from: f.id}));
     });
-    return spDecl(out, lv);
+    return spDecl(out, lv, sub);
   }
   // A species unit's declared look-alikes (decl; model.js declaredOf), as a genus unit's are (app.js treeGenera decl): the
   // species its record's look names (the decided species pairs a specialist source names, tools/seaslug_source.json
   // lookalikes: Q377, Q390 D; a row [id, words] or the id), at the same level, those with a unit of their own only. Its
   // look holds them too, after the other species of its family: the same set when the pair is inside one family, as every
   // decided pair is, so the sheet's replay (treeReplayGen, which reads look, never decl) is unchanged. No look: decl empty.
-  function spDecl(out, lv) {
+  function spDecl(out, lv, sub) {
     const has = new Set(out.map(u => u.id));
     out.forEach(u => {
-      u.decl = [...new Set(((u.s && u.s.look) || []).map(y => spUnitId(lv, pairIdOf(y))))].filter(o => o !== u.id && has.has(o));
+      u.decl = [...new Set(((u.s && u.s.look) || []).map(y => spUnitId(lv, pairIdOf(y), sub)))].filter(o => o !== u.id && has.has(o));
       u.look = [...new Set([...u.look, ...u.decl])];
     });
     return out;
@@ -2669,9 +2697,10 @@
     const s = String(id == null ? '' : id);
     if (!S || !S.sheets) return s;
     // a species by its scientific name (sci:s091, LEVELS sci) is its species sheet's: s:sci:s091 (treeSheets spOf)
-    const r0 = renamedId(S, s),
-      r = levelOf(r0) === 'sci' && S.sheets.species && r0.length > LEVELS.sci.pre.length ? S.sheets.species + r0 : r0;
-    return Object.values(S.sheets).some(p => r.startsWith(p) && r.length > p.length) ? r : null;
+    const r0 = unitIn(S, s),
+      r = levelOf(r0) === 'sci' && S.sheets.species && r0.length > LEVELS.sci.pre.length ? S.sheets.species + r0 : r0,
+      o = routeDown(S, r); // the prefixes are the address's: tested on the id as it was spelt before a subject's scheme
+    return Object.values(S.sheets).some(p => o.startsWith(p) && o.length > p.length) ? r : null;
   }
 
   // Unit ids, one spelling for every subject: <subject>:<rank>:<Key> (docs/reviews/2026-11-23-one-id-scheme.md §2.1;
@@ -2747,6 +2776,32 @@
     const L = Array.isArray(x) ? x : typeof x === 'string' ? x.split(',') : [];
     return SUBJECTS.map(S => S.id).filter(id => L.includes(id));
   }
+  // The subjects switched to the scheme (SUBJECTS renamed scheme): their units are spelt subject:rank:Key in the app, in the
+  // sheet's stores and in its computing; the others still in the ids in use before it. The one field a switch sets.
+  const idSwitched = subject => {
+    const S = SUBJECTS.find(x => x.id === subject);
+    return !!(S && S.renamed && S.renamed.scheme);
+  };
+  // An id in the form the sheet keeps and computes in: the scheme's for a switched subject, the old one for any other (the
+  // form of idIn, which the admin and the tools stay in, and of the content files, until the later steps). An id of the
+  // scheme says its subject; an old one is read with the subject it comes from (blank: the corals', as an unlabelled row).
+  function idKept(id, subject) {
+    if (typeof id !== 'string') return id;
+    const p = idParts(id);
+    if (p) return idSwitched(p.subject) ? id : idDown(id);
+    return subject && idSwitched(subject) ? idUp(id, subject) : id;
+  }
+  // The form of the asker named by form (idForm): a function (id, subject) giving the scheme's spelling for a subject the
+  // request names, the old one for a switched subject it does not name (an app that does not know the switch), and any
+  // other id as it is.
+  const idAsk = form => (id, subject) =>
+    typeof id !== 'string' ? id : form.includes(subject) ? idUp(id, subject) : idSwitched(subject) ? idDown(id) : id;
+  // The subjects switched, in SUBJECTS' order: the ones an app that knows the switch names in its idform.
+  const idSwitchedList = () => SUBJECTS.map(S => S.id).filter(idSwitched);
+  // The request field idform (Code.gs doGet_, doPost_; docs/spec/sync.md "Unit ids in both forms"): the subjects whose units the
+  // app holds in the scheme, as a GET parameter and as a POST field; none for an app that holds none.
+  const idformParam = () => (idSwitchedList().length ? '&idform=' + idSwitchedList().join(',') : '');
+  const idformField = () => (idSwitchedList().length ? {idform: idSwitchedList()} : {});
   // A property set as an own one, whatever its name (a key `__proto__` of a parsed copy is data, never a prototype).
   const idPut = (o, k, v) => Object.defineProperty(o, k, {value: v, enumerable: true, writable: true, configurable: true});
   const idMergeRec = (a, b) =>
@@ -2965,6 +3020,175 @@
     });
     return idKeys(w || v, k => idsRead(k, f));
   }
+  // A content file the sheet or the app reads (data.json, fish.json, seaslug.json, a game file, curation.json) in the form
+  // each subject is kept in: a switched subject's own files, and its part of curation.json (SUBJECTS admin cur), in the
+  // scheme's spelling; everything else in the old one (idIn), as idsRead gives it. The file itself comes back when no id
+  // moves. file: its name in the repository. own: only the switched subjects' ids move (the app: its other files are in
+  // the old form it holds); else the others are read through idIn too (the sheet).
+  function idsOfFile(v, file, own) {
+    const S = SUBJECTS.find(
+      x => idSwitched(x.id) && file !== 'curation.json' && [...((x.pool || {}).files || []), (x.replayed || {}).file].includes(file)
+    );
+    if (S) return idsRead(v, id => idKept(id, S.id));
+    let out = own ? v : idsRead(v);
+    if (file === 'curation.json' && isObj(v))
+      SUBJECTS.filter(x => idSwitched(x.id) && x.admin && x.admin.cur && isObj(v[x.admin.cur])).forEach(x => {
+        const part = idsRead(v[x.admin.cur], id => idKept(id, x.id));
+        if (part !== out[x.admin.cur]) idPut((out = out === v ? {...v} : out), x.admin.cur, part);
+      });
+    return out;
+  }
+  // An Answers tab row (the tab's columns; its Subject at LOG_SUBJ) of a switched subject with its units in the scheme's
+  // spelling: the unit shown (2), the one answered (3), a duel's mode (5), the choices (11) and the units of Offered (28, its
+  // JSON text), as idEntry reads an app's queue entry. Any other row, and a row with no old id, as it is.
+  function idRowKept(r) {
+    if (!Array.isArray(r)) return r;
+    const sj = String(r[LOG_SUBJ] || '') || replaySubject();
+    if (!idSwitched(sj)) return r;
+    const f = id => idKept(id, sj);
+    let of = null;
+    try {
+      of = typeof r[28] === 'string' && r[28] ? JSON.parse(r[28]) : null;
+    } catch (e) {}
+    const e = {g: String(r[2]), a: String(r[3]), m: String(r[5]), ch: String(r[11]), ...(Array.isArray(of) ? {of} : {})},
+      o = idEntry(e, f);
+    if (o === e) return r;
+    const out = r.slice();
+    out[2] = o.g;
+    out[3] = o.a;
+    out[5] = o.m;
+    out[11] = o.ch;
+    if (o.of !== e.of) out[28] = JSON.stringify(o.of);
+    return out;
+  }
+  // ---- The device's ids moved once (rule W3; docs/reviews/2026-11-23-one-id-scheme.md §2.9; Pierre, 2026-12-01 13:48) ----
+  // A subject switched to the id scheme (SUBJECTS renamed scheme) has its units spelt subject:rank:Key, so the ids a device
+  // stores for it move ONCE, at the first start of the app that knows the switch (app.js unitsRenamed, sync.js storesIn),
+  // as migrateRoutes moves the addresses: each store is moved through the subject's alias table (unitIn) and read back
+  // moved, then the subject is marked in IDS_MOVED (a list of subject ids, on the device only) and the old form is never
+  // read from the device again. A store is anything with get(k, d) and set(k, v), the app's store. The marker, and what
+  // moves, never touch another subject's store.
+  const IDS_MOVED = 'reefid-ids-moved';
+  const idsMoved = (store, S) => {
+    const L = store.get(IDS_MOVED, []);
+    return Array.isArray(L) && L.includes(S.id);
+  };
+  // The stores of subject S's units the app reads, each [key, f]: f gives the store's value with its units moved to the
+  // scheme, the very same object when none moves: the progress and the first-meeting cards (renameUnits), the custom
+  // quiz's list, and the pending question's unit asked and choices (quiz.js PEND).
+  const unitJobs = S => [
+    ...['progress', 'intro'].map(k => [subjKey(S.id, k), o => renameUnits(S, o)]),
+    [
+      subjKey(S.id, 'custom'),
+      c => (c && Array.isArray(c.g) && c.g.some(x => unitIn(S, x) !== x) ? {...c, g: c.g.map(x => unitIn(S, x))} : c)
+    ],
+    [
+      subjDev(S.id, 'pending'),
+      pq => {
+        if (!pq || typeof pq !== 'object' || Array.isArray(pq)) return pq;
+        const one = x => (typeof x === 'string' ? unitIn(S, x) : x),
+          moved = Object.fromEntries(
+            Object.entries(pq).map(([k, v]) =>
+              v && typeof v === 'object' && !Array.isArray(v)
+                ? [k, {...v, ...(typeof v.t === 'string' ? {t: one(v.t)} : {}), ...(Array.isArray(v.c) ? {c: v.c.map(one)} : {})}]
+                : [k, v]
+            )
+          );
+        return JSON.stringify(moved) === JSON.stringify(pq) ? pq : moved;
+      }
+    ]
+  ];
+  // Each job run on its store (a key the device lacks is skipped), written when write is set. Whether any store still holds,
+  // or held, a unit to move (a failed write leaves it there, so the subject is not marked).
+  function moveJobs(store, jobs, write) {
+    let left = false;
+    jobs.forEach(([k, f]) => {
+      try {
+        const o = store.get(k, null);
+        if (o === null) return;
+        const n = f(o);
+        if (n === o) return;
+        left = true;
+        if (write) store.set(k, n);
+      } catch (e) {
+        left = true;
+      }
+    });
+    return left;
+  }
+  // The whole move for every subject switched and not marked yet. K names the stores the sync keeps: log0 and anonq (the
+  // answers queued signed out, and sent anonymously), acked (the answers kept for a restore), anonBase (the progress before
+  // the first anonymous answer), account (the sign-in record: its queue, its merge baselines, the text of a send on its way
+  // and the copy a light save's delta is against); the sheet's pooled statistics kept per subject are 'reefid-photo-stats-'
+  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked.
+  function idsMove(store, K) {
+    const R = SUBJECTS.filter(S => S.renamed && S.renamed.scheme && !idsMoved(store, S));
+    if (!R.length) return [];
+    const ids = R.map(S => S.id),
+      entry = a => {
+        if (!a || typeof a !== 'object' || Array.isArray(a)) return a;
+        const sj = ansSubject(a);
+        return ids.includes(sj) ? renameLogEntry(subjectOf(sj), a) : a;
+      },
+      list = L => {
+        if (!Array.isArray(L)) return L;
+        const M = L.map(entry);
+        return M.every((x, i) => x === L[i]) ? L : M;
+      },
+      // [time confirmed, answer as queued], in L (kept) and r (to send again)
+      acked = o => {
+        if (!o || typeof o !== 'object') return o;
+        const rows = L => {
+            if (!Array.isArray(L)) return L;
+            const M = L.map(x => (Array.isArray(x) && x.length > 1 ? (a => (a === x[1] ? x : [x[0], a, ...x.slice(2)]))(entry(x[1])) : x));
+            return M.every((x, i) => x === L[i]) ? L : M;
+          },
+          L = rows(o.L),
+          r = rows(o.r);
+        return L === o.L && r === o.r ? o : {...o, L, r};
+      },
+      account = me => {
+        if (!me || typeof me !== 'object') return me;
+        let out = null;
+        const put = (k, v) => {
+          if (v !== me[k]) (out = out || {...me})[k] = v;
+        };
+        put('log', list(me.log));
+        R.forEach(S => {
+          const [BK, PK] = S.base;
+          if (me[BK] && typeof me[BK] === 'object') put(BK, renameUnits(S, me[BK]));
+          if (typeof me[PK] === 'string') {
+            try {
+              const o = JSON.parse(me[PK]),
+                n = renameUnits(S, o);
+              if (n !== o) put(PK, JSON.stringify(n));
+            } catch (e) {}
+          }
+        });
+        if (me.sd && me.sd.d && typeof me.sd.d === 'object') {
+          const d = idCopy(me.sd.d, (id, sid) => unitIn(subjectOf(sid), id), ids);
+          if (d !== me.sd.d) put('sd', {...me.sd, d});
+        }
+        return out || me;
+      },
+      jobs = [
+        [K.log0, list],
+        [K.anonq, list],
+        [K.acked, acked],
+        [K.account, account],
+        ...R.flatMap(S => [
+          ['reefid-photo-stats-' + S.id, st => idStats(st, id => unitIn(S, id))],
+          ...(S.anonBase ? [[K.anonBase, o => renameUnits(S, o)]] : []),
+          ...unitJobs(S)
+        ])
+      ];
+    moveJobs(store, jobs, true);
+    if (moveJobs(store, jobs, false)) return [];
+    const done = store.get(IDS_MOVED, []);
+    store.set(IDS_MOVED, [...new Set([...(Array.isArray(done) ? done : []), ...ids])]);
+    return ids;
+  }
+
   // ---- The content editor's edits (docs/ARCHITECTURE.md "The content editor's edits") ----
   // The built file (fish.json: the sources and the instance's layer, resolved at build) is the base; the edits sit in the
   // instance's curation, in the subject's part (SUBJECTS admin.cur: curation.json fish.content, the corals' content at the
@@ -3419,13 +3643,17 @@
       gen = {},
       sp = {},
       byName = {},
-      bySci = {};
+      bySci = {},
+      sub = idSubjectOf(F);
     ((F && F.families) || []).forEach(f => (fam[f.id] = f));
     ((F && F.genera) || []).forEach(g => (gen[g.id] = g));
     ((F && F.species) || []).forEach(s => {
       if (!s.family || !fam[s.family]) return;
       sp[s.id] = s;
       byName[s.name] = s;
+      // a species by its scientific name's unit, in the spelling of the file's ids and in the one before the scheme (a link
+      // or an address written before a subject switched)
+      bySci[spUnitId('sci', s.id, sub)] = s;
       bySci[spUnitId('sci', s.id)] = s;
     });
     const order = Object.values(fam)
@@ -3454,16 +3682,26 @@
   // old app saved again after the rename): the record with more answers stays (a count map adds up). The object itself
   // when nothing is renamed.
   const COUNTS = ['conf', 'off', 'fc', 'fo'];
-  function renameUnits(S, o) {
+  // A unit id of subject S in the id its stores and its log hold now: an old entry renamed to its unit (renamedId), then the
+  // scheme's spelling when S is switched to it (SUBJECTS renamed scheme: idUp, the subject's alias table). Anything else,
+  // and every id of a subject that renames nothing, as it is.
+  // scheme: false reads the entry table alone (the device's stores once its ids are moved: they are never read in the old
+  // form again, SUBJECTS renamed scheme); what the sheet sends is read in the scheme whatever the device did.
+  function unitIn(S, id, sp, scheme = true) {
+    const j = renamedId(S, id, sp);
+    return scheme && S && S.renamed && S.renamed.scheme ? idUp(j, S.id) : j;
+  }
+  function renameUnits(S, o, scheme = true) {
     const R = S && S.renamed;
-    const old = m => isObj(m) && Object.keys(m).some(k => R.ids[k]);
-    if (!R || !isObj(o) || !Object.keys(o).some(k => R.ids[k] || (isObj(o[k]) && COUNTS.some(f => old(o[k][f]))))) return o;
+    const moved = k => unitIn(S, k, undefined, scheme) !== k,
+      old = m => isObj(m) && Object.keys(m).some(moved);
+    if (!R || !isObj(o) || !Object.keys(o).some(k => moved(k) || (isObj(o[k]) && COUNTS.some(f => old(o[k][f]))))) return o;
     const n = x => (isObj(x) ? (Number(x.ok) || 0) + (Number(x.ko) || 0) : -1),
       counts = m => {
-        if (!isObj(m) || !Object.keys(m).some(k => R.ids[k])) return m;
+        if (!isObj(m) || !Object.keys(m).some(moved)) return m;
         const c = {};
         Object.entries(m).forEach(([k, v]) => {
-          const j = renamedId(S, k);
+          const j = unitIn(S, k, undefined, scheme);
           c[j] = typeof v === 'number' && typeof c[j] === 'number' ? c[j] + v : c[j] === undefined ? v : c[j];
         });
         return c;
@@ -3476,12 +3714,12 @@
       },
       out = {};
     Object.keys(o).forEach(k => {
-      if (R.ids[k]) return;
+      if (moved(k)) return;
       out[k] = inner(o[k]);
     });
     Object.keys(o).forEach(k => {
-      if (!R.ids[k]) return;
-      const j = renamedId(S, k),
+      if (!moved(k)) return;
+      const j = unitIn(S, k, undefined, scheme),
         v = inner(o[k]);
       if (!(j in out) || n(v) > n(out[j])) out[j] = v;
     });
@@ -3495,16 +3733,32 @@
   function renameLogEntry(S, a) {
     const R = S && S.renamed;
     if (!R || !a) return a;
-    const one = x => (x === a.g ? renamedId(S, x, a.sp) : renamedId(S, x));
-    const touched = [a.g, a.a, ...String(a.ch || '').split(' '), ...String(a.m || '').split('|')].some(x => R.ids[x]);
+    const one = x => (x === a.g ? unitIn(S, x, a.sp) : unitIn(S, x));
+    // what the question offered (of: [role, unit, what] items, a typed answer's class 'r' apart), a subject in the scheme's
+    // units only: an old entry is renamed in no Offered
+    const ofIn =
+      R.scheme && Array.isArray(a.of)
+        ? a.of.map(it =>
+            Array.isArray(it) && it[0] !== 'r' && typeof it[1] === 'string' && unitIn(S, it[1]) !== it[1]
+              ? [it[0], unitIn(S, it[1]), ...it.slice(2)]
+              : it
+          )
+        : null;
+    const touched =
+      [a.g, a.a, ...String(a.ch || '').split(' '), ...String(a.m || '').split('|')].some(
+        x => typeof x === 'string' && unitIn(S, x) !== x
+      ) ||
+      (ofIn && ofIn.some((it, i) => it !== a.of[i]));
     if (!touched) return a;
     const out = {...a};
+    if (ofIn) out.of = ofIn;
     if (a.g) out.g = one(a.g);
     if (a.a) out.a = one(a.a);
     if (a.ch) out.ch = String(a.ch).split(' ').map(one).join(' ');
     if (a.m) out.m = String(a.m).split('|').map(one).join('|');
-    if (R.ids[a.g]) out.tn = R.names[out.g] || a.tn;
-    if (R.ids[a.a]) out.ta = R.names[out.a] || a.ta;
+    // (the names at that rank: only an old entry's, a renamed one's; the scheme's spelling changes no name)
+    if (R.ids && R.ids[a.g]) out.tn = (R.names || {})[out.g] || a.tn;
+    if (R.ids && R.ids[a.a]) out.ta = (R.names || {})[out.a] || a.ta;
     return out;
   }
 
@@ -5517,14 +5771,15 @@
       fw = {},
       pack = new Map(),
       r4 = x => Math.round(x * 1e4) / 1e4,
-      circ = id => X.gen[id].circle || 1;
+      circ = id => X.gen[id].circle || 1,
+      sub = idSubjectOf(F); // the species units are spelt as the file's own ids are
     L.forEach(([s, id], i) => {
       fw[id] = (fw[id] || 0) + w[i];
       const g = s.genus && X.gen[s.genus] ? s.genus : '',
-        cn = on && (s.cn || []).length ? spUnitId('cn', s.id) : '';
+        cn = on && (s.cn || []).length ? spUnitId('cn', s.id, sub) : '';
       // The scientific level on: a species with its scientific unit has its own entry, keyed by it.
       if (own && own.has(s.id)) {
-        const u = spUnitId('sci', s.id);
+        const u = spUnitId('sci', s.id, sub);
         return pack.set(u, [w[i], g, u, cn ? [cn] : on || !s.common ? null : [], circ(id)]);
       }
       // The species level on: a species with a listed name has its own entry, its unit as its common names; one with none
@@ -5725,8 +5980,15 @@
   // its offers and mix-ups, counted in off and conf for the pair, are counted again in fo and fc and taken out here, so
   // its photo tapped never counts against its unit and its tiles are no chance to name them (REE-26 point 11 a).
   // rankKey: a unit's rank as its id says it (a fish family f:, a scientific genus g:; a coral genus, or an id without a
-  // prefix: '').
-  const rankKey = n => (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
+  // prefix: ''). The key is kept in the player's record (the level's tyk), so an id of the id scheme (seaslug:genus:Chromis)
+  // says its rank's key as the id before the scheme did (g): the record and its replay are the same in either spelling.
+  const rankKey = n => {
+    if (idParts(n)) {
+      const k = levelOf(n);
+      return k ? LEVELS[k].pre.slice(0, -1) : '';
+    }
+    return (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
+  };
   // The typed questions on other units of n's rank, where the chances to give n start (above).
   const faTyped = (P, n) => Math.max(0, (((P[LEVEL] || {}).tyk || {})[rankKey(n)] || 0) - ((P[n] || {}).ty || 0));
   // Count map m's own count for n (fo, fc), 0 without.
@@ -7038,6 +7300,12 @@
       at: '2026-11-30',
       why: "A Find the X's photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»), as the fish's rules version 9: a wrong tap stays a miss on the unit asked and a mix-up of the pair, and no longer counts against the unit of the photo tapped; an answer is scored only once its photos are in. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
+    },
+    {
+      v: 7,
+      at: '2026-12-01',
+      why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»): the sea slugs' units are seaslug:genus:Goniobranchus, seaslug:family:Chromodorididae, seaslug:sciname:s119434 in the replay, the saved copies and the log it reads (every row of either spelling is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
     }
   ];
   // A subject's rules versions (the corals' RVS, another subject's SUBJECTS replayed rvs) and the last of them (0: none).
@@ -7117,7 +7385,10 @@
     if (n(x.f)) o.f = x.f;
     return o;
   }
-  const ctxOf = (b, r) => ctxRec({b, r, f: ANS_FMT});
+  // The record format a subject's answers carry: 2 once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else
+  // ANS_FMT; docs/spec/answer.md "Record formats".
+  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? 2 : ANS_FMT);
+  const ctxOf = (b, r, S) => ctxRec({b, r, f: ansFmtOf(S)});
   // What a question showed (the Answers' Offered, docs/spec/answer.md "Offered"; REE-26 point 11(b)): every stimulus on
   // screen with its role, in the order shown, one rule for every format, each item [role, unit, what]:
   //   t: a photo of the unit asked (a corallites hint seen included, one left closed not): [t, unit, file stem];
@@ -7805,6 +8076,16 @@
   };
   const routeEnc = x => encodeURIComponent(x).replace(/%2C/g, ',');
   const routeSubj0 = () => SUBJECTS.find(s => !s.hash) || SUBJECTS[0];
+  // The units a page key holds against the ids an address spells. An address keeps the ids as they were before a subject was
+  // switched to the scheme (SUBJECTS renamed scheme: #seaslug/learn/genus/Goniobranchus, #seaslug/learn/compare/g:A/g:B), so
+  // a bookmark of today opens the same page: routeOut writes a unit id of S in the old spelling (a sheet id too: the species
+  // prefix then the unit, s:seaslug:sciname:s1), routeIn takes an old id, or a bare name, for the unit it names (unitIn).
+  const routeDown = (S, x) => {
+    if (!(S && S.renamed && S.renamed.scheme)) return x;
+    const q = Object.values(S.sheets || {}).find(p => x.startsWith(p) && idParts(x.slice(p.length)));
+    return q ? q + idDown(x.slice(q.length)) : idDown(x);
+  };
+  const routeUp = (S, x) => (S && S.renamed && S.renamed.scheme ? unitIn(S, x) : x);
   // The address of page key k for subject S (default: the corals), without '#'. null for no known page.
   function routeOut(k, S) {
     S = S || routeSubj0();
@@ -7818,12 +8099,13 @@
       // sheet from its id's prefix (g-f:Damselfishes: #fish/learn/family/Damselfishes); any other sheet is its unit's.
       // A species by its scientific name (sci:s091: LEVELS sci) opens its species' sheet, its unit id kept after the
       // prefix (#fish/learn/species/sci:s091; treeSheets spOf reads it back).
-      const id = b.slice(2),
+      const id = routeDown(S, b.slice(2)),
         w =
           Object.keys(S.sheets || {}).find(x => id.startsWith(S.sheets[x]) && id.length > S.sheets[x].length) ||
           (levelOf(id) === 'sci' && (S.sheets || {}).species ? 'species' : undefined);
       p = 'learn/' + (w || S.one) + '/' + routeEnc(w && id.startsWith(S.sheets[w]) ? id.slice(S.sheets[w].length) : id);
-    } else if (b.startsWith('cmp-') && b.length > 4 && a.length === 1) p = 'learn/compare/' + routeEnc(b.slice(4)) + '/' + routeEnc(a[0]);
+    } else if (b.startsWith('cmp-') && b.length > 4 && a.length === 1)
+      p = 'learn/compare/' + routeEnc(routeDown(S, b.slice(4))) + '/' + routeEnc(routeDown(S, a[0]));
     else if (b.startsWith('lab-') && b.length > 4) p = 'tools/' + [b.slice(4), ...a].map(routeEnc).join('/');
     else if ((b === 'idkey' || b === 'fishkey') && a.length <= 1) {
       p = ROUTE_FIXED[b];
@@ -7844,7 +8126,7 @@
         (b === 'quiz-custom' && a.length === 1 && a[0] === 'play') ||
         (b === 'delete-account' && a.length === 1 && a[0] === 'done'))
     )
-      p = [ROUTE_FIXED[b], ...a.map(routeEnc)].join('/');
+      p = [ROUTE_FIXED[b], ...a.map(x => routeEnc(['cmp', 'quiz-duel'].includes(b) ? routeDown(S, x) : x))].join('/');
     else return null;
     const pre = ROUTE_SUBJ.includes(p.split('/')[0]) ? S.hash || '' : '';
     return pre + p + (q ? '?' + q : '');
@@ -7882,14 +8164,14 @@
           return ['basics', ...r, ...(e ? ['edit'] : [])].join('|');
         }
         if (s1 === S.many && n === 2) return 'genera';
-        if (S.sheets && S.sheets[s1] && n === 3) return 'g-' + S.sheets[s1] + r[0];
-        if (s1 === S.one && n === 3) return 'g-' + r[0];
-        if (s1 === 'look-alikes' && (n === 2 || n === 4)) return ['cmp', ...r].join('|');
-        if (s1 === 'compare' && n === 4) return 'cmp-' + r[0] + '|' + r[1];
+        if (S.sheets && S.sheets[s1] && n === 3) return 'g-' + routeUp(S, S.sheets[s1] + r[0]);
+        if (s1 === S.one && n === 3) return 'g-' + routeUp(S, r[0]);
+        if (s1 === 'look-alikes' && (n === 2 || n === 4)) return ['cmp', ...r.map(x => routeUp(S, x))].join('|');
+        if (s1 === 'compare' && n === 4) return 'cmp-' + routeUp(S, r[0]) + '|' + routeUp(S, r[1]);
       } else if (s0 === 'practice') {
         if (s1 === 'quiz' && n === 2) return 'quiz';
         if (s1 === 'custom' && (n === 2 || (n === 3 && r[0] === 'play'))) return ['quiz-custom', ...r].join('|');
-        if (s1 === 'duels' && (n === 2 || n === 4)) return ['quiz-duel', ...r].join('|');
+        if (s1 === 'duels' && (n === 2 || n === 4)) return ['quiz-duel', ...r.map(x => routeUp(S, x))].join('|');
         if (s1 === 'memory' && n === 2) return 'pairs';
       } else if (s0 === 'identify') {
         if (s1 === 'key' && n === 2) return (tool ? tool(S) : 'idkey') + (kv.length ? '|' + kv.join(';') : '');
@@ -8401,6 +8683,7 @@
     logOut,
     ANS_FMT,
     ctxOf,
+    ansFmtOf,
     ctxRec,
     offerOf,
     offerRec,
@@ -8632,6 +8915,14 @@
     idReplay,
     idStats,
     idsRead,
+    idsOfFile,
+    idSubjectOf,
+    idRowKept,
+    idSwitched,
+    idSwitchedList,
+    idKept,
+    idAsk,
+    unitIn,
     PART,
     partOf,
     treeBoardTree,
@@ -8720,6 +9011,13 @@
     treeSheets,
     renameUnits,
     renameLogEntry,
+    IDS_MOVED,
+    idsMoved,
+    unitJobs,
+    moveJobs,
+    idsMove,
+    idformParam,
+    idformField,
     typeNormAll,
     LEGACY_KEYS,
     keyRename,

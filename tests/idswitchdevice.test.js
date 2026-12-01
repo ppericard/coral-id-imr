@@ -1,0 +1,353 @@
+require('./slot.js').testGuard();
+// The device's side of the sea slugs' switch (REE-256 step 6a, docs/reviews/2026-11-23-one-id-scheme.md §2.9 and §4 A10;
+// Pierre, 2026-12-01 13:48: the ids stored on the device move ONCE, then the old form is never read again): a device state
+// saved by the app from before the switch, with old ids in every store, is moved at the first start of the app that knows
+// it, loses nothing (the device-only facts, the queues' answers, the baselines), leaves the corals' and the fish's stores
+// byte for byte, is marked done only once every store is read back moved, and is never moved again. The engine's move
+// (core.js idsMove, unitJobs, moveJobs) on a stubbed storage, started as the app starts it (app.js unitsRenamed for every
+// subject, then sync.js storesIn: the two wrappers are checked against their source below). Made-up data only (rules D1, D2).
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('fs'),
+  path = require('path');
+const C = require('../core.js');
+
+const ROOT = path.join(__dirname, '..'),
+  app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
+  sync = fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8');
+const up = id => C.idUp(id, 'seaslug');
+const mapIds = (v, f) => C.idsRead(v, f);
+const KEYS = {log0: 'reefid-log0', anonq: 'reefid-anonq', acked: 'reefid-acked', anonBase: 'reefid-anon-base', account: 'reefid-account'};
+
+// A device: its localStorage (a key in fails may refuse a write, as a full storage does) under the app's store.
+function device(ls, fails = []) {
+  const m = new Map(Object.entries(ls).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])),
+    refuse = new Set(fails);
+  const localStorage = {
+    getItem: k => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => {
+      if (refuse.has(k)) throw new Error('quota');
+      m.set(k, String(v));
+    },
+    removeItem: k => m.delete(k)
+  };
+  const store = {
+    get(k, d) {
+      const v = localStorage.getItem(k);
+      try {
+        return v === null ? d : JSON.parse(v);
+      } catch (e) {
+        return d;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {}
+    }
+  };
+  // app.js unitsRenamed, then sync.js storesIn
+  const start = () => {
+    C.SUBJECTS.forEach(S => {
+      const moving = !!(S.renamed && S.renamed.scheme) && !C.idsMoved(store, S);
+      ['progress', 'intro'].forEach(k => {
+        const key = C.subjKey(S.id, k),
+          o = store.get(key, null),
+          r = C.renameUnits(S, o, moving);
+        if (r !== o) store.set(key, r);
+      });
+      if (moving) C.moveJobs(store, C.unitJobs(S), true);
+    });
+    C.idsMove(store, KEYS);
+  };
+  const get = k => (m.has(k) ? JSON.parse(m.get(k)) : null);
+  return {
+    store,
+    m,
+    get,
+    raw: k => m.get(k),
+    refuse,
+    start,
+    moved: S => C.idsMoved(store, S),
+    account: () => store.get('reefid-account', null),
+    localStorage
+  };
+}
+
+test('the app and the sync call the engine as this test does', () => {
+  assert.match(app, /const moving = !!\(S\.renamed && S\.renamed\.scheme\) && !idsMoved\(store, S\);/);
+  assert.match(app, /renameUnits\(S, o, moving\)/);
+  assert.match(app, /if \(moving\) moveJobs\(store, unitJobs\(S\), true\);/);
+  assert.match(app, /SUBJECTS\.forEach\(unitsRenamed\);/);
+  assert.match(sync, /idsMove\(store, \{log0: LOG0, anonq: ANONQ, acked: ACKED\.KEY, anonBase: ANONB, account: 'reefid-account'\}\);/);
+  assert.match(sync, /^storesIn\(\);$/m);
+  assert.deepStrictEqual(
+    [KEYS.log0, KEYS.anonq, KEYS.acked, KEYS.anonBase],
+    [/LOG0 = '([^']+)'/, /ANONQ = '([^']+)'/, /ACKED = \{KEY: '([^']+)'/, /ANONB = '([^']+)'/].map(re => re.exec(sync)[1]),
+    'the stores the sync names'
+  );
+});
+
+// The state an app from before the switch saved: every store of the sea slugs in the old ids, the corals' and the fish's beside.
+const G = ['g:Chromodoris', 'g:Hypselodoris', 'g:Nembrotha'],
+  SCI = 'sci:s119434';
+const rec = (ok, ko, extra) => ({ok, ko, h: '1101', ...extra});
+const progress = {
+  [G[0]]: rec(5, 1, {conf: {[G[1]]: 2}, off: {[G[2]]: 3}, dd: 4, dl: 1700000000000, ro: 1, cor: 2, ex: {k: 3}}),
+  [G[1]]: rec(2, 2, {fc: {[G[0]]: 1}, fo: {[G[0]]: 2}}),
+  [SCI]: rec(1, 0),
+  '~level': {ok: 8, ko: 3, th: 0.2, tyk: {g: 4}},
+  _sbasics: 1
+};
+const entry = (id, g, a, extra) => ({
+  id,
+  t: '2026-11-03T06:00:00.000Z',
+  s: 'seaslug',
+  rk: 'genus',
+  g,
+  a,
+  ok: g === a ? 1 : 0,
+  m: 'quiz|c',
+  ph: 'seaslug-1',
+  ch: [g, a, G[2]].join(' '),
+  ...extra
+});
+const fishEntry = id => ({
+  id,
+  t: '2026-11-03T06:00:00.000Z',
+  s: 'fish',
+  rk: 'family',
+  g: 'f:Damselfishes',
+  a: 'f:Wrasses',
+  ok: 0,
+  m: 'quiz|c',
+  ch: 'f:Damselfishes f:Wrasses'
+});
+const log = [
+  entry('a1', G[0], G[1]),
+  entry('a2', G[1], G[1], {
+    m: 'quiz-duel|' + G[1] + '|' + G[2],
+    of: [
+      ['t', G[1], 'x'],
+      ['c', G[2], 's']
+    ]
+  }),
+  fishEntry('f1'),
+  {id: 'c1', t: '2026-11-03T06:00:00.000Z', g: 'Acropora', a: 'Montipora', ok: 0, m: 'quiz', ph: 'ac-1', ch: 'Acropora Montipora'}
+];
+const copyText = JSON.stringify(progress);
+const stored = () => ({
+  'reefid-sync-seaslug-progress': progress,
+  'reefid-sync-seaslug-intro': {[G[0]]: [3, 1, 1000, 's', 3]},
+  'reefid-sync-seaslug-custom': {g: [G[0], G[1]], t: 5},
+  'reefid-seaslug-pending': {quiz: {t: G[0], c: G, k: 1, kind: 'which', sh: [['seaslug-1', 'wide']]}},
+  'reefid-log0': log,
+  'reefid-anonq': log.slice(0, 2),
+  'reefid-acked': {n: 'ana', u: 'https://x/exec', L: [[1700000000000, log[0]]], r: [[1700000000000, log[1]]], h: 0},
+  'reefid-photo-stats-seaslug': {
+    t: 1,
+    v: 245,
+    s: 'seaslug',
+    photos: {'seaslug-1': [0.1, 3, 2, 4, G[0]]},
+    conf: {[G[0] + '|' + G[1]]: [5, 1]},
+    gd: {[G[0]]: [0.1, 3]}
+  },
+  'reefid-account': {
+    name: 'Ana',
+    pin: '1234',
+    log,
+    sbase: progress,
+    spending: copyText,
+    base: {Acropora: {ok: 1, ko: 0}},
+    fbase: {'f:Damselfishes': {ok: 1, ko: 0}},
+    sd: {
+      rev: 3,
+      d: {
+        'reefid-sync-seaslug-progress': copyText,
+        'reefid-sync-coral-progress': '{"Acropora":{"ok":1,"ko":0}}',
+        'reefid-sync-fish-progress': '{"f:Damselfishes":{"ok":1,"ko":0}}'
+      }
+    },
+    srv: 3
+  },
+  'reefid-sync-coral-progress': {Acropora: {ok: 4, ko: 0}, '~level': {ok: 4, ko: 0, th: 0.1}},
+  'reefid-sync-fish-progress': {'f:Damselfishes': {ok: 3, ko: 1, conf: {'f:Wrasses': 1}}, '~level': {ok: 3, ko: 1, th: 0.1}},
+  'reefid-sync-fish-intro': {'f:Damselfishes': [3, 1, 1000, 's', 3]},
+  'reefid-sync-fish-custom': {g: ['f:Damselfishes'], t: 2},
+  'reefid-fish-pending': {quiz: {t: 'f:Damselfishes', c: ['f:Damselfishes', 'f:Wrasses']}},
+  'reefid-photo-stats': {t: 1, v: 245, photos: {}, conf: {}}
+});
+const SEA = [
+  'reefid-sync-seaslug-progress',
+  'reefid-sync-seaslug-intro',
+  'reefid-sync-seaslug-custom',
+  'reefid-seaslug-pending',
+  'reefid-log0',
+  'reefid-anonq',
+  'reefid-acked',
+  'reefid-photo-stats-seaslug',
+  'reefid-account'
+];
+const OTHERS = [
+  'reefid-sync-coral-progress',
+  'reefid-sync-fish-progress',
+  'reefid-sync-fish-intro',
+  'reefid-sync-fish-custom',
+  'reefid-fish-pending',
+  'reefid-photo-stats'
+];
+const OLD = /(^|[^A-Za-z"])(g|f|sci|s):[A-Za-z]/;
+const oldIds = text =>
+  (m => (m ? m[0] + ' in ' + text.slice(Math.max(0, m.index - 20), m.index + 40) : ''))(OLD.exec(text.replace(/seaslug:[a-z]+:/g, '')));
+
+test('an old device at its first start with the switch: every store of the sea slugs moved, nothing lost, the others untouched (A10)', () => {
+  const before = stored(),
+    d = device(before);
+  const others = Object.fromEntries(OTHERS.map(k => [k, d.raw(k)]));
+  d.start();
+  // every sea slug store holds the scheme's ids and no other
+  const acc = d.get('reefid-account');
+  assert.ok(d.moved(C.subjectOf('seaslug')), 'marked done');
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  for (const k of SEA) {
+    const t = d.raw(k);
+    assert.ok(t.includes('seaslug:'), k + ' holds the scheme’s ids');
+    // (a queue holds the fish's and the corals' answers too, under their own ids: its sea slug answers are checked below)
+    if (!['reefid-account', 'reefid-log0', 'reefid-anonq', 'reefid-acked'].includes(k))
+      assert.ok(!oldIds(t), k + ' holds no old id: ' + t.slice(0, 200));
+  }
+  assert.ok(
+    !oldIds(
+      JSON.stringify({
+        ...acc,
+        log: acc.log.filter(a => a.s === 'seaslug'), // (the fish's and the corals' answers keep their own ids)
+        name: 0,
+        base: 0,
+        fbase: 0,
+        sd: {d: {...acc.sd.d, 'reefid-sync-fish-progress': 0, 'reefid-sync-coral-progress': 0}}
+      })
+    ),
+    'the account record: its queue, baseline, pending text and copy'
+  );
+  // nothing lost: the old state mapped is the new state, the device-only facts among it
+  assert.deepStrictEqual(
+    mapIds(d.get('reefid-sync-seaslug-progress'), id => C.idDown(id)),
+    progress
+  );
+  const P = d.get('reefid-sync-seaslug-progress');
+  assert.deepStrictEqual(
+    ['dd', 'dl', 'ro', 'cor', 'ex'].map(f => P['seaslug:genus:Chromodoris'][f]),
+    [4, 1700000000000, 1, 2, {k: 3}],
+    'an exam passed, the days answered, the rest: kept'
+  );
+  assert.deepStrictEqual(P['~level'], progress['~level']);
+  assert.deepStrictEqual(d.get('reefid-sync-seaslug-custom'), {g: ['seaslug:genus:Chromodoris', 'seaslug:genus:Hypselodoris'], t: 5});
+  const pend = d.get('reefid-seaslug-pending').quiz;
+  assert.deepStrictEqual([pend.t, pend.c, pend.k, pend.kind], ['seaslug:genus:Chromodoris', G.map(up), 1, 'which']);
+  // the queues: each sea slug answer once, under the new ids, the fish's and the corals' as they were
+  const q = d.get('reefid-log0');
+  assert.deepStrictEqual(
+    q.map(a => a.id),
+    ['a1', 'a2', 'f1', 'c1']
+  );
+  assert.strictEqual(q[0].g, 'seaslug:genus:Chromodoris');
+  assert.strictEqual(q[1].m, 'quiz-duel|seaslug:genus:Hypselodoris|seaslug:genus:Nembrotha');
+  assert.deepStrictEqual(q[1].of, [
+    ['t', 'seaslug:genus:Hypselodoris', 'x'],
+    ['c', 'seaslug:genus:Nembrotha', 's']
+  ]);
+  assert.deepStrictEqual([q[2], q[3]], [log[2], log[3]]);
+  assert.deepStrictEqual(acc.log, q);
+  const ak = d.get('reefid-acked');
+  assert.strictEqual(ak.L[0][1].g, 'seaslug:genus:Chromodoris');
+  assert.deepStrictEqual([ak.n, ak.u, ak.r[0][0]], ['ana', 'https://x/exec', 1700000000000]);
+  // the sign-in record: baseline, the text of a send on its way (the same progress, spelt as the sheet will say it), the copy held
+  assert.deepStrictEqual(
+    mapIds(acc.sbase, id => C.idDown(id)),
+    progress
+  );
+  assert.ok(C.sameText(acc.spending, JSON.stringify(d.get('reefid-sync-seaslug-progress'))));
+  assert.deepStrictEqual(acc.base, before['reefid-account'].base, 'the corals’ baseline');
+  assert.deepStrictEqual(acc.fbase, before['reefid-account'].fbase, 'the fish’s baseline');
+  assert.strictEqual(acc.sd.d['reefid-sync-coral-progress'], before['reefid-account'].sd.d['reefid-sync-coral-progress']);
+  assert.strictEqual(acc.sd.d['reefid-sync-fish-progress'], before['reefid-account'].sd.d['reefid-sync-fish-progress']);
+  assert.deepStrictEqual(Object.keys(JSON.parse(acc.sd.d['reefid-sync-seaslug-progress'])).sort(), Object.keys(P).sort());
+  assert.strictEqual(acc.srv, 3);
+  const st = d.get('reefid-photo-stats-seaslug');
+  assert.deepStrictEqual(Object.keys(st.gd), ['seaslug:genus:Chromodoris']);
+  assert.strictEqual(st.photos['seaslug-1'][4], 'seaslug:genus:Chromodoris');
+  assert.deepStrictEqual(Object.keys(st.conf), ['seaslug:genus:Chromodoris|seaslug:genus:Hypselodoris']);
+  // the corals' and the fish's stores: byte for byte
+  for (const k of OTHERS) assert.strictEqual(d.raw(k), others[k], k);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(d.account().log)), q, 'the record in memory is the one stored');
+});
+
+test('moved once: marked in reefid-ids-moved, and an old state found later is never read (rule W3, Pierre 2026-12-01 13:48)', () => {
+  const d = device(stored());
+  d.start();
+  const moved = d.raw('reefid-sync-seaslug-progress');
+  d.start();
+  assert.strictEqual(d.raw('reefid-sync-seaslug-progress'), moved, 'a second start moves nothing');
+  // an old-form record that turns up afterwards (another tab, an old app’s save): left as it is, not read
+  d.localStorage.setItem('reefid-sync-seaslug-progress', JSON.stringify({'g:Nembrotha': rec(1, 0)}));
+  d.localStorage.setItem('reefid-log0', JSON.stringify([entry('z9', G[0], G[1])]));
+  d.start();
+  assert.deepStrictEqual(d.get('reefid-sync-seaslug-progress'), {'g:Nembrotha': rec(1, 0)}, 'the old form is no longer moved');
+  assert.strictEqual(d.get('reefid-log0')[0].g, G[0]);
+  // the entry table alone is read (renameUnits with scheme false): the fish's old entries still move at every start
+  assert.deepStrictEqual(Object.keys(C.renameUnits(C.subjectOf('fish'), {t01: rec(1, 0)}, false)), ['f:Damselfishes']);
+  // a device with nothing stored is marked done at its first start: it has nothing to move
+  const e = device({});
+  e.start();
+  assert.deepStrictEqual(e.get('reefid-ids-moved'), ['seaslug']);
+});
+
+test('a store that cannot be written leaves the move unmarked, and the next start finishes it', () => {
+  const d = device(stored(), ['reefid-log0']);
+  d.start();
+  assert.strictEqual(d.get('reefid-ids-moved'), null, 'not marked: a store still holds an old id');
+  assert.ok(!d.moved(C.subjectOf('seaslug')));
+  assert.ok(!oldIds(d.raw('reefid-sync-seaslug-progress')), 'the stores that could be written are moved');
+  assert.strictEqual(d.get('reefid-log0')[0].g, G[0], 'the one that could not stays as it was, nothing lost');
+  d.refuse.clear(); // the storage has room again: the next start
+  d.start();
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  assert.strictEqual(d.get('reefid-log0')[0].g, 'seaslug:genus:Chromodoris');
+  // the progress moved at the first start is not moved twice (the same ids)
+  assert.ok(!oldIds(d.raw('reefid-sync-seaslug-progress')));
+});
+
+test('a device with only part of the stores (signed out, no queue): the move runs on what it has', () => {
+  const d = device({'reefid-sync-seaslug-progress': {[G[0]]: rec(1, 0)}, 'reefid-log0': [entry('a1', G[0], G[1])]});
+  d.start();
+  assert.deepStrictEqual(Object.keys(d.get('reefid-sync-seaslug-progress')), ['seaslug:genus:Chromodoris']);
+  assert.strictEqual(d.get('reefid-log0')[0].a, 'seaslug:genus:Hypselodoris');
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  assert.strictEqual(d.get('reefid-account'), null, 'no account made');
+});
+
+test('the request names the subjects the app holds in the scheme (idform), on every request that carries units (A3)', () => {
+  assert.strictEqual(C.idformParam(), '&idform=seaslug');
+  assert.deepStrictEqual(C.idformField(), {idform: ['seaslug']});
+  // every request the sheet answers with units names them: the load, the save, the anonymous send, the subject's statistics, the live game
+  for (const m of [
+    "&light=1${sd ? '&have=' + a.srv : ''}${idformParam()}",
+    '...idformField(), // the subjects whose units this save',
+    '...idformField(), // the subjects whose replay comes back',
+    '&av=${appVer()}${idformParam()}`)'
+  ])
+    assert.ok(sync.includes(m), m);
+  assert.ok(fs.readFileSync(path.join(ROOT, 'live.js'), 'utf8').includes('idformField()'), 'the live game');
+  // a replay that reaches the app in the old ids is mapped before it is adopted
+  assert.match(sync, /if \(S\.renamed && S\.renamed\.scheme\) rp = idReplay\(rp, id => unitIn\(S, id\)\);/);
+  // the same map on a replay of the old ids
+  const S = C.subjectOf('seaslug'),
+    old = {rv: 6, n: 2, rec: {'g:A': {ok: 1, ko: 0, conf: {'g:B': 1}}, '~level': {ok: 1, ko: 0}}, ids: ['x']},
+    got = C.idReplay(old, id => C.unitIn(S, id));
+  assert.deepStrictEqual(got.rec, {'seaslug:genus:A': {ok: 1, ko: 0, conf: {'seaslug:genus:B': 1}}, '~level': {ok: 1, ko: 0}});
+  assert.strictEqual(
+    C.idReplay(got, id => C.unitIn(S, id)),
+    got,
+    'idempotent'
+  );
+});

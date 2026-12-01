@@ -477,9 +477,30 @@
     sci: {pre: 'sci:', rank: 'species', kind: 'sci', parent: 'genus', plain: true}
   };
   // A species' unit id at a species level (LEVELS cn or sci): s:s091, sci:s091, sci:xgoniobranchussp5.
-  const spUnitId = (lv, id) => LEVELS[lv].pre + (LEVELS[lv].plain ? String(id).replace(/[^A-Za-z0-9]/g, '') : String(id));
-  // A unit's level (its LEVELS key), '' for a unit with no prefix (a coral genus).
-  const levelOf = id => Object.keys(LEVELS).find(k => String(id || '').startsWith(LEVELS[k].pre)) || '';
+  // sub: the subject whose ids the caller holds in the scheme's spelling (core.js idSwitched): then seaslug:sciname:s119434,
+  // by the subject's alias table (idUp); else the id in use before it. A caller that reads a content file passes
+  // idSubjectOf(F): a file's units are spelt as its own ids are.
+  const spUnitId = (lv, id, sub) => {
+    const o = LEVELS[lv].pre + (LEVELS[lv].plain ? String(id).replace(/[^A-Za-z0-9]/g, '') : String(id));
+    return sub && idSwitched(sub) ? idUp(o, sub) : o;
+  };
+  // The subject whose scheme spells the ids of a built file F (its first family's or genus's id says it), '' for a file
+  // whose ids are the old ones (and for any other).
+  const idSubjectOf = F => {
+    const x = ((F && F.families) || [])[0] || ((F && F.genera) || [])[0],
+      p = x && idParts(x.id);
+    return p ? p.subject : '';
+  };
+  // A unit's level (its LEVELS key), '' for a unit with no prefix (a coral genus). An id of the scheme names its rank
+  // (ID_RANKS), a flat subject's genus having no level.
+  const levelOf = id => {
+    const p = idParts(id);
+    if (p)
+      return (SUBJECTS.find(S => S.id === p.subject) || {}).flat
+        ? ''
+        : Object.keys(ID_RANKS).find(k => ID_RANKS[k] === p.rank && LEVELS[k]) || '';
+    return Object.keys(LEVELS).find(k => String(id || '').startsWith(LEVELS[k].pre)) || '';
+  };
   // The species units of a tree subject at species level lv (docs/spec/fish-game.md "Fish species, step 1: by common
   // name" and "Species by scientific name (step 2)"): 'cn' (the default), s:<species id>, by common name; 'sci',
   // sci:<the id in letters and digits> (spUnitId), by scientific name. Each with s (its fish.json record), family, fam,
@@ -491,38 +512,39 @@
     const X0 = X || treeGen(F || {}, {}),
       G = X0.gen,
       sp = new Map(((F && F.species) || []).map(s => [s.id, s])),
+      sub = idSubjectOf(F), // the units are spelt as the file's own ids are
       out = [];
     if (lv === 'sci') {
       treeGenSets(F || {}, X0).forEach(({f, E, by}) => {
         const gOf = new Map([...by].flatMap(([g, L]) => L.map(s => [s.id, g]))),
           L = [...new Set([...(f.species || []).filter(id => gOf.has(id)), ...gOf.keys()])].map(id => sp.get(id)).filter(Boolean),
-          ids = L.map(s => spUnitId('sci', s.id)),
+          ids = L.map(s => spUnitId('sci', s.id, sub)),
           fam = E.name + (E.fam ? ' · ' + E.fam : '');
         L.forEach((s, i) =>
           out.push({id: ids[i], s, family: f.id, genus: gOf.get(s.id), look: ids.filter(o => o !== ids[i]), fam, from: gOf.get(s.id)})
         );
       });
-      return spDecl(out, lv);
+      return spDecl(out, lv, sub);
     }
     ((F && F.families) || []).forEach(f => {
       const E = G[f.id];
       if (!E || E.wink) return;
       const L = (f.species || []).map(id => sp.get(id)).filter(s => s && (s.cn || []).length),
-        ids = L.map(s => spUnitId('cn', s.id)),
+        ids = L.map(s => spUnitId('cn', s.id, sub)),
         fam = E.name + (E.fam ? ' · ' + E.fam : '');
       L.forEach((s, i) => out.push({id: ids[i], s, family: f.id, look: ids.filter(o => o !== ids[i]), fam, from: f.id}));
     });
-    return spDecl(out, lv);
+    return spDecl(out, lv, sub);
   }
   // A species unit's declared look-alikes (decl; model.js declaredOf), as a genus unit's are (app.js treeGenera decl): the
   // species its record's look names (the decided species pairs a specialist source names, tools/seaslug_source.json
   // lookalikes: Q377, Q390 D; a row [id, words] or the id), at the same level, those with a unit of their own only. Its
   // look holds them too, after the other species of its family: the same set when the pair is inside one family, as every
   // decided pair is, so the sheet's replay (treeReplayGen, which reads look, never decl) is unchanged. No look: decl empty.
-  function spDecl(out, lv) {
+  function spDecl(out, lv, sub) {
     const has = new Set(out.map(u => u.id));
     out.forEach(u => {
-      u.decl = [...new Set(((u.s && u.s.look) || []).map(y => spUnitId(lv, pairIdOf(y))))].filter(o => o !== u.id && has.has(o));
+      u.decl = [...new Set(((u.s && u.s.look) || []).map(y => spUnitId(lv, pairIdOf(y), sub)))].filter(o => o !== u.id && has.has(o));
       u.look = [...new Set([...u.look, ...u.decl])];
     });
     return out;
@@ -1386,9 +1408,10 @@
     const s = String(id == null ? '' : id);
     if (!S || !S.sheets) return s;
     // a species by its scientific name (sci:s091, LEVELS sci) is its species sheet's: s:sci:s091 (treeSheets spOf)
-    const r0 = renamedId(S, s),
-      r = levelOf(r0) === 'sci' && S.sheets.species && r0.length > LEVELS.sci.pre.length ? S.sheets.species + r0 : r0;
-    return Object.values(S.sheets).some(p => r.startsWith(p) && r.length > p.length) ? r : null;
+    const r0 = unitIn(S, s),
+      r = levelOf(r0) === 'sci' && S.sheets.species && r0.length > LEVELS.sci.pre.length ? S.sheets.species + r0 : r0,
+      o = routeDown(S, r); // the prefixes are the address's: tested on the id as it was spelt before a subject's scheme
+    return Object.values(S.sheets).some(p => o.startsWith(p) && o.length > p.length) ? r : null;
   }
 
   // Unit ids, one spelling for every subject: <subject>:<rank>:<Key> (docs/reviews/2026-11-23-one-id-scheme.md §2.1;
@@ -1464,6 +1487,32 @@
     const L = Array.isArray(x) ? x : typeof x === 'string' ? x.split(',') : [];
     return SUBJECTS.map(S => S.id).filter(id => L.includes(id));
   }
+  // The subjects switched to the scheme (SUBJECTS renamed scheme): their units are spelt subject:rank:Key in the app, in the
+  // sheet's stores and in its computing; the others still in the ids in use before it. The one field a switch sets.
+  const idSwitched = subject => {
+    const S = SUBJECTS.find(x => x.id === subject);
+    return !!(S && S.renamed && S.renamed.scheme);
+  };
+  // An id in the form the sheet keeps and computes in: the scheme's for a switched subject, the old one for any other (the
+  // form of idIn, which the admin and the tools stay in, and of the content files, until the later steps). An id of the
+  // scheme says its subject; an old one is read with the subject it comes from (blank: the corals', as an unlabelled row).
+  function idKept(id, subject) {
+    if (typeof id !== 'string') return id;
+    const p = idParts(id);
+    if (p) return idSwitched(p.subject) ? id : idDown(id);
+    return subject && idSwitched(subject) ? idUp(id, subject) : id;
+  }
+  // The form of the asker named by form (idForm): a function (id, subject) giving the scheme's spelling for a subject the
+  // request names, the old one for a switched subject it does not name (an app that does not know the switch), and any
+  // other id as it is.
+  const idAsk = form => (id, subject) =>
+    typeof id !== 'string' ? id : form.includes(subject) ? idUp(id, subject) : idSwitched(subject) ? idDown(id) : id;
+  // The subjects switched, in SUBJECTS' order: the ones an app that knows the switch names in its idform.
+  const idSwitchedList = () => SUBJECTS.map(S => S.id).filter(idSwitched);
+  // The request field idform (Code.gs doGet_, doPost_; docs/spec/sync.md "Unit ids in both forms"): the subjects whose units the
+  // app holds in the scheme, as a GET parameter and as a POST field; none for an app that holds none.
+  const idformParam = () => (idSwitchedList().length ? '&idform=' + idSwitchedList().join(',') : '');
+  const idformField = () => (idSwitchedList().length ? {idform: idSwitchedList()} : {});
   // A property set as an own one, whatever its name (a key `__proto__` of a parsed copy is data, never a prototype).
   const idPut = (o, k, v) => Object.defineProperty(o, k, {value: v, enumerable: true, writable: true, configurable: true});
   const idMergeRec = (a, b) =>
@@ -1681,4 +1730,45 @@
       if (x !== v[k]) idPut((w = w || {...v}), k, x);
     });
     return idKeys(w || v, k => idsRead(k, f));
+  }
+  // A content file the sheet or the app reads (data.json, fish.json, seaslug.json, a game file, curation.json) in the form
+  // each subject is kept in: a switched subject's own files, and its part of curation.json (SUBJECTS admin cur), in the
+  // scheme's spelling; everything else in the old one (idIn), as idsRead gives it. The file itself comes back when no id
+  // moves. file: its name in the repository. own: only the switched subjects' ids move (the app: its other files are in
+  // the old form it holds); else the others are read through idIn too (the sheet).
+  function idsOfFile(v, file, own) {
+    const S = SUBJECTS.find(
+      x => idSwitched(x.id) && file !== 'curation.json' && [...((x.pool || {}).files || []), (x.replayed || {}).file].includes(file)
+    );
+    if (S) return idsRead(v, id => idKept(id, S.id));
+    let out = own ? v : idsRead(v);
+    if (file === 'curation.json' && isObj(v))
+      SUBJECTS.filter(x => idSwitched(x.id) && x.admin && x.admin.cur && isObj(v[x.admin.cur])).forEach(x => {
+        const part = idsRead(v[x.admin.cur], id => idKept(id, x.id));
+        if (part !== out[x.admin.cur]) idPut((out = out === v ? {...v} : out), x.admin.cur, part);
+      });
+    return out;
+  }
+  // An Answers tab row (the tab's columns; its Subject at LOG_SUBJ) of a switched subject with its units in the scheme's
+  // spelling: the unit shown (2), the one answered (3), a duel's mode (5), the choices (11) and the units of Offered (28, its
+  // JSON text), as idEntry reads an app's queue entry. Any other row, and a row with no old id, as it is.
+  function idRowKept(r) {
+    if (!Array.isArray(r)) return r;
+    const sj = String(r[LOG_SUBJ] || '') || replaySubject();
+    if (!idSwitched(sj)) return r;
+    const f = id => idKept(id, sj);
+    let of = null;
+    try {
+      of = typeof r[28] === 'string' && r[28] ? JSON.parse(r[28]) : null;
+    } catch (e) {}
+    const e = {g: String(r[2]), a: String(r[3]), m: String(r[5]), ch: String(r[11]), ...(Array.isArray(of) ? {of} : {})},
+      o = idEntry(e, f);
+    if (o === e) return r;
+    const out = r.slice();
+    out[2] = o.g;
+    out[3] = o.a;
+    out[5] = o.m;
+    out[11] = o.ch;
+    if (o.of !== e.of) out[28] = JSON.stringify(o.of);
+    return out;
   }

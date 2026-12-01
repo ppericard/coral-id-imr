@@ -190,7 +190,7 @@ test('the units of the walk are the game’s own (Codex review #1387), the speci
   assert.ok(!/has = o => !!GX\(o\)/.test(code));
   assert.match(code, /par && W\.set\.has\(par\)/);
   // the candidates: a species only by its scientific unit (the common-name species hang from the family)
-  assert.match(code, /o === spUnitId\('sci', GX\(o\)\.sp\)/);
+  assert.match(code, /o === spUnitId\('sci', GX\(o\)\.sp, SUBJ\.id\)/);
   // a photo that cannot load closes the question (.qnone): neither a tap nor a key takes a step, the names are disabled
   assert.match(code, /if \(done \|\| q\.classList\.contains\('qnone'\)\) return;/);
   assert.match(code, /b\.disabled = q\.classList\.contains\('qnone'\)/);

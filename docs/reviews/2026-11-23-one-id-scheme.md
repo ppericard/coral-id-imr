@@ -573,6 +573,14 @@ are not asked again:
   *Recommendation:* 1. It is the same table and function as the translation you approved, it costs nothing to keep,
   and it is the only way a phone left in a drawer for months loses nothing.
 
+  **Answered, then changed (Pierre, 2026-12-01; [docs/ANSWERS.md](../ANSWERS.md); REE-369).** 13:15 Manila: «ok», to
+  option 1, both for good. 13:48 Manila: «oui», to the option that follows rule W3, which replaces it: the app moves the
+  ids stored on the device **once**, at start-up, through the alias tables, marks it done and never reads the old form
+  again (a one-time migration like `migrateRoutes`, no permanent dual read on the device); the sheet still translates
+  the old ids it receives, for good (2026-11-27). So §2.2's "keeps doing so for an old state found later" and step 9's
+  "the app's start-up move kept for good" do not hold: step 9 keeps `idUp` on every payload the sheet receives, the alias
+  tables and the registry; the device's move runs once per subject (its marker kept on the device).
+
 **Not asked now** (it blocks nothing in this plan): what a player's progress does when two units are merged or one is
 split later (a genus revised, a family regrouped). The registry records it (`retired`, `to`), and the fish's split
 entries of 2026-11-06 (Q159) mapped the rows by the species shown. It moves players' progress, so it comes to him with

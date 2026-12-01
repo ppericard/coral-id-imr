@@ -62,8 +62,11 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   scientific name; `app.js` `treeGenera`): a kind not listed has no units (the sea slugs: no common-name branch); unset,
   none;
 - `idKeys` (the sea slugs): the unit ids whose key is more than letters and digits, each with the Key it takes in the id
-  scheme (`core.js` `ID_ALIASES`, [spec/data.md](data.md#unit-ids-and-the-registry); no id in use has changed yet);
-- `renamed` (the fish: `FISH_RENAMED`, old unit ids to new), `typeDrop` (the fish: a word a typed name may leave out);
+  scheme (`core.js` `ID_ALIASES`, [spec/data.md](data.md#unit-ids-and-the-registry));
+- `renamed` (`ids` and `split`: the fish's `FISH_RENAMED`, old unit ids to new; `scheme: true`, the subject is switched
+  to the id scheme: its units are spelt `subject:rank:Key` through `core.js` `ID_ALIASES`, the sea slugs; read by
+  `renamedId`, `unitIn`, `renameUnits`, `renameLogEntry`, `idSwitched`, and nothing else names a subject for it, rule S1),
+  `typeDrop` (the fish: a word a typed name may leave out);
 - `replay` (the corals: the subject of the sync's unprefixed fields, the full replay of its progress under `RVS` asked
   as `rv` and sent as the reply's unprefixed `replay`, `sync.js` `replayAdopt`, and of the save summary, `Code.gs`
   `sumSubj_`; the sheet replays it on the one path every subject takes, `Code.gs` `replay_`, into the tab its

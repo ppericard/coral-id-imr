@@ -116,8 +116,18 @@ test('pages and closed: every Learn and Practice mode is open to each subject or
     ['coral', 'cmp-Acropora|Montipora']
   ].forEach(([id, h]) => {
     const S = C.subjectOf(id),
-      r = C.routeIn(C.routeOut(h, S));
-    assert.strictEqual(r.key, h, `${id}: ${C.routeOut(h, S)}`);
+      r = C.routeIn(C.routeOut(h, S)),
+      u = x => C.unitIn(S, x),
+      // the address keeps the ids as they were before a subject's switch to the scheme; its page key holds the units spelt in it
+      want = !C.idSwitched(id)
+        ? h
+        : h.startsWith('cmp-')
+          ? ['cmp-' + u(h.slice(4).split('|')[0]), ...h.split('|').slice(1).map(u)].join('|')
+          : h
+              .split('|')
+              .map((x, i) => (i ? u(x) : x))
+              .join('|');
+    assert.strictEqual(r.key, want, `${id}: ${C.routeOut(h, S)}`);
     assert.strictEqual(r.S, S, id);
   });
   // A Duel-tab answer counts as a two-choice contrast question whatever the subject: the same scorer and replay.

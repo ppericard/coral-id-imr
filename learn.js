@@ -1085,7 +1085,7 @@ const spOpen = s => {
   if (typeof genScore !== 'function') return false;
   const u = famUnit(s.family);
   return (
-    ['cn', 'sci'].some(lv => !!GX(spUnitId(lv, s.id)) && introduced(spUnitId(lv, s.id))) ||
+    ['cn', 'sci'].some(lv => !!GX(spUnitId(lv, s.id, SUBJ.id)) && introduced(spUnitId(lv, s.id, SUBJ.id))) ||
     (!!GX(s.genus) && introduced(s.genus)) ||
     (!!u && genScore(u) >= LV_AT[1])
   );

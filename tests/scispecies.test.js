@@ -444,7 +444,8 @@ test('a species by its scientific name opens its species sheet: its address and 
     [SEA, 'sci:xgoniobranchussp5']
   ].forEach(([S, n]) => {
     const id = C.sheetIdOf(S, n);
-    assert.strictEqual(id, 's:' + n);
+    // (the sea slugs' units are spelt in the scheme: their sheet id is the species prefix and that unit, the address the old one)
+    assert.strictEqual(id, 's:' + (C.idSwitched(S.id) ? C.idUp(n, S.id) : n));
     assert.match(C.routeOut('g-' + id, S), /learn\/species\/sci/);
   });
   // a common-name unit's address is as before

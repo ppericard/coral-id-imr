@@ -117,6 +117,7 @@ function recorder(SUBJ, SYNC, extra = {}) {
     answeredAt() {},
     save() {},
     renamedId: C.renamedId,
+    unitIn: C.unitIn,
     WINK_MODE: C.WINK_MODE,
     // The Context (quiz.js cxField: core.js ctxOf, rvOf; sync.js appVer, the build stamp app() below reads) and the
     // Offered (core.js offerOf; app.js uplain and kindOf: a coral genus, a scientific label of no kind).

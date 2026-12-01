@@ -36,6 +36,7 @@ function app(photoDiff) {
     treeScoreTree: C.treeScoreTree,
     treeSpUnits: C.treeSpUnits,
     spUnitId: C.spUnitId,
+    idSubjectOf: C.idSubjectOf,
     treeGenSets: C.treeGenSets,
     refLevel: C.refLevel,
     contentApply: C.contentApply,

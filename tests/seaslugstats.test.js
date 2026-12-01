@@ -139,7 +139,7 @@ test('?stats=1&s=seaslug: the sea slugs’ own statistics, the reply naming them
   assert.strictEqual(run("statsTab_('seaslug')"), 'Stats Sea slugs');
   assert.strictEqual(run("statsProp_('seaslug')"), 'STATS_FOLD_seaslug');
   // the pools cached in parts, the sea slugs' too (pool4seaslug: about 110 KB)
-  assert.match(String(a.cache.pool4seaslug), /^#\d+$/);
+  assert.match(String(a.cache['pool4seaslug~s']), /^#\d+$/); // (the cache key's mark: the sheet keeps the sea slugs in the scheme's spelling)
 });
 
 // The app's side: sync.js loadOwnStats asks for the sea slugs' statistics and keeps a reply naming them, model.js
@@ -182,6 +182,7 @@ function app(sheetVersion, reply) {
       slateGenera: () => [...X.c1, ...X.c2, ...X.c3],
       bonusList: () => [],
       sheetV: () => sheetVersion,
+      idformParam: () => '', // (sync.js: the request field naming the subjects whose units the app holds in the scheme)
       PTIME_SHEET: C.PTIME_SHEET,
       appVer: () => 1,
       rankPhotos: () => {},

@@ -374,10 +374,16 @@ Run by hand without `--others`, it reads his too.
 
 ## Unit ids and the registry
 
-The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). No id in use, in any content, progress, sheet or log, has
-changed; each subject switches in a step of its own. The sync script reads both forms and answers an app in the form it
-asks ([sync.md](sync.md#unit-ids-in-both-forms)); no app does yet. The admin and the evaluation tools read both forms too
-(below).
+The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Each subject switches in a step of its own, by its
+`SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`): the sea slugs have (step 6a), the fish and the corals keep
+the ids in use before the scheme until their steps. A switched subject's units are spelt in the scheme in the app and in the
+sheet's keeping and computing; the content files keep the old ids until the builders move (step 10), and are read as the
+scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn` and `curIn`, the sheet's
+`mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`). The sync script reads both
+forms and answers an app in the form it asks ([sync.md](sync.md#unit-ids-in-both-forms)); the app names the subjects it
+holds in the scheme (`idform`) and moves its stored ids once ([storage.md](storage.md#moving-data-written-under-older-names)). The admin and
+the evaluation tools read both forms too (below) and stay in the old one. An address keeps the old ids (`routeOut` and
+`routeIn` translate a switched subject's units, the pair pages' too).
 
 - **The id** of a unit is `<subject>:<rank>:<Key>`: `coral:genus:Acropora`, `fish:family:Damselfishes`, `fish:genus:Naso`,
   `fish:species:s091` (by common name), `fish:sciname:s091` (by scientific name), `seaslug:sciname:s119434`. The subject is

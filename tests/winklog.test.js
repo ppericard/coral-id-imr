@@ -27,6 +27,7 @@ function page({signedIn = false} = {}) {
       SUBJ: C.subjectOf('fish'),
       WINK_MODE: C.WINK_MODE,
       renamedId: C.renamedId,
+      unitIn: C.unitIn,
       rankOf: () => '',
       unitRankOf: C.unitRankOf,
       unitName: n => ({[WALE]: 'Whale Sharks', 'f:Damselfishes': 'Damselfishes'})[n] || '',

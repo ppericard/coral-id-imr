@@ -103,7 +103,7 @@ LAB.add({
         apart = (a, b) => !choiceNames(a, b) && !choiceNames(b, a),
         // the unlocked units with a rank of their own (a genus, a species by its scientific name: the common-name species hang
         // from the family, a second tree): a family alone gives a one-step walk
-        cand = [...W.open].filter(o => (GX(o) || {}).rank && (GX(o).rank !== 'species' || o === spUnitId('sci', GX(o).sp))),
+        cand = [...W.open].filter(o => (GX(o) || {}).rank && (GX(o).rank !== 'species' || o === spUnitId('sci', GX(o).sp, SUBJ.id))),
         // the unlocked species by their scientific unit: their genus has a finer step even where its own parent is no unit
         below = new Set(cand.filter(o => GX(o).rank === 'species').map(up)),
         // only the candidates that can give two steps: an unlocked unit above it (its lineage cut at the first unit not
@@ -115,7 +115,7 @@ LAB.add({
           p = photo(u, null);
         if (!p) continue;
         // the lineage of the photo's species when it has one (a genus unit's photo is of one of its species), else of the unit
-        const sp = !p.gl && p.sp ? spUnitId('sci', p.sp) : '',
+        const sp = !p.gl && p.sp ? spUnitId('sci', p.sp, SUBJ.id) : '',
           viaSp = sp && has(sp) ? dtLineage(sp, up, has) : [],
           chain = viaSp.includes(u) ? viaSp : dtLineage(u, up, has),
           steps = dtSteps(chain, isOpen),

@@ -1,3 +1,131 @@
+  // ---- The device's ids moved once (rule W3; docs/reviews/2026-11-23-one-id-scheme.md §2.9; Pierre, 2026-12-01 13:48) ----
+  // A subject switched to the id scheme (SUBJECTS renamed scheme) has its units spelt subject:rank:Key, so the ids a device
+  // stores for it move ONCE, at the first start of the app that knows the switch (app.js unitsRenamed, sync.js storesIn),
+  // as migrateRoutes moves the addresses: each store is moved through the subject's alias table (unitIn) and read back
+  // moved, then the subject is marked in IDS_MOVED (a list of subject ids, on the device only) and the old form is never
+  // read from the device again. A store is anything with get(k, d) and set(k, v), the app's store. The marker, and what
+  // moves, never touch another subject's store.
+  const IDS_MOVED = 'reefid-ids-moved';
+  const idsMoved = (store, S) => {
+    const L = store.get(IDS_MOVED, []);
+    return Array.isArray(L) && L.includes(S.id);
+  };
+  // The stores of subject S's units the app reads, each [key, f]: f gives the store's value with its units moved to the
+  // scheme, the very same object when none moves: the progress and the first-meeting cards (renameUnits), the custom
+  // quiz's list, and the pending question's unit asked and choices (quiz.js PEND).
+  const unitJobs = S => [
+    ...['progress', 'intro'].map(k => [subjKey(S.id, k), o => renameUnits(S, o)]),
+    [
+      subjKey(S.id, 'custom'),
+      c => (c && Array.isArray(c.g) && c.g.some(x => unitIn(S, x) !== x) ? {...c, g: c.g.map(x => unitIn(S, x))} : c)
+    ],
+    [
+      subjDev(S.id, 'pending'),
+      pq => {
+        if (!pq || typeof pq !== 'object' || Array.isArray(pq)) return pq;
+        const one = x => (typeof x === 'string' ? unitIn(S, x) : x),
+          moved = Object.fromEntries(
+            Object.entries(pq).map(([k, v]) =>
+              v && typeof v === 'object' && !Array.isArray(v)
+                ? [k, {...v, ...(typeof v.t === 'string' ? {t: one(v.t)} : {}), ...(Array.isArray(v.c) ? {c: v.c.map(one)} : {})}]
+                : [k, v]
+            )
+          );
+        return JSON.stringify(moved) === JSON.stringify(pq) ? pq : moved;
+      }
+    ]
+  ];
+  // Each job run on its store (a key the device lacks is skipped), written when write is set. Whether any store still holds,
+  // or held, a unit to move (a failed write leaves it there, so the subject is not marked).
+  function moveJobs(store, jobs, write) {
+    let left = false;
+    jobs.forEach(([k, f]) => {
+      try {
+        const o = store.get(k, null);
+        if (o === null) return;
+        const n = f(o);
+        if (n === o) return;
+        left = true;
+        if (write) store.set(k, n);
+      } catch (e) {
+        left = true;
+      }
+    });
+    return left;
+  }
+  // The whole move for every subject switched and not marked yet. K names the stores the sync keeps: log0 and anonq (the
+  // answers queued signed out, and sent anonymously), acked (the answers kept for a restore), anonBase (the progress before
+  // the first anonymous answer), account (the sign-in record: its queue, its merge baselines, the text of a send on its way
+  // and the copy a light save's delta is against); the sheet's pooled statistics kept per subject are 'reefid-photo-stats-'
+  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked.
+  function idsMove(store, K) {
+    const R = SUBJECTS.filter(S => S.renamed && S.renamed.scheme && !idsMoved(store, S));
+    if (!R.length) return [];
+    const ids = R.map(S => S.id),
+      entry = a => {
+        if (!a || typeof a !== 'object' || Array.isArray(a)) return a;
+        const sj = ansSubject(a);
+        return ids.includes(sj) ? renameLogEntry(subjectOf(sj), a) : a;
+      },
+      list = L => {
+        if (!Array.isArray(L)) return L;
+        const M = L.map(entry);
+        return M.every((x, i) => x === L[i]) ? L : M;
+      },
+      // [time confirmed, answer as queued], in L (kept) and r (to send again)
+      acked = o => {
+        if (!o || typeof o !== 'object') return o;
+        const rows = L => {
+            if (!Array.isArray(L)) return L;
+            const M = L.map(x => (Array.isArray(x) && x.length > 1 ? (a => (a === x[1] ? x : [x[0], a, ...x.slice(2)]))(entry(x[1])) : x));
+            return M.every((x, i) => x === L[i]) ? L : M;
+          },
+          L = rows(o.L),
+          r = rows(o.r);
+        return L === o.L && r === o.r ? o : {...o, L, r};
+      },
+      account = me => {
+        if (!me || typeof me !== 'object') return me;
+        let out = null;
+        const put = (k, v) => {
+          if (v !== me[k]) (out = out || {...me})[k] = v;
+        };
+        put('log', list(me.log));
+        R.forEach(S => {
+          const [BK, PK] = S.base;
+          if (me[BK] && typeof me[BK] === 'object') put(BK, renameUnits(S, me[BK]));
+          if (typeof me[PK] === 'string') {
+            try {
+              const o = JSON.parse(me[PK]),
+                n = renameUnits(S, o);
+              if (n !== o) put(PK, JSON.stringify(n));
+            } catch (e) {}
+          }
+        });
+        if (me.sd && me.sd.d && typeof me.sd.d === 'object') {
+          const d = idCopy(me.sd.d, (id, sid) => unitIn(subjectOf(sid), id), ids);
+          if (d !== me.sd.d) put('sd', {...me.sd, d});
+        }
+        return out || me;
+      },
+      jobs = [
+        [K.log0, list],
+        [K.anonq, list],
+        [K.acked, acked],
+        [K.account, account],
+        ...R.flatMap(S => [
+          ['reefid-photo-stats-' + S.id, st => idStats(st, id => unitIn(S, id))],
+          ...(S.anonBase ? [[K.anonBase, o => renameUnits(S, o)]] : []),
+          ...unitJobs(S)
+        ])
+      ];
+    moveJobs(store, jobs, true);
+    if (moveJobs(store, jobs, false)) return [];
+    const done = store.get(IDS_MOVED, []);
+    store.set(IDS_MOVED, [...new Set([...(Array.isArray(done) ? done : []), ...ids])]);
+    return ids;
+  }
+
   // ---- The content editor's edits (docs/ARCHITECTURE.md "The content editor's edits") ----
   // The built file (fish.json: the sources and the instance's layer, resolved at build) is the base; the edits sit in the
   // instance's curation, in the subject's part (SUBJECTS admin.cur: curation.json fish.content, the corals' content at the
@@ -452,13 +580,17 @@
       gen = {},
       sp = {},
       byName = {},
-      bySci = {};
+      bySci = {},
+      sub = idSubjectOf(F);
     ((F && F.families) || []).forEach(f => (fam[f.id] = f));
     ((F && F.genera) || []).forEach(g => (gen[g.id] = g));
     ((F && F.species) || []).forEach(s => {
       if (!s.family || !fam[s.family]) return;
       sp[s.id] = s;
       byName[s.name] = s;
+      // a species by its scientific name's unit, in the spelling of the file's ids and in the one before the scheme (a link
+      // or an address written before a subject switched)
+      bySci[spUnitId('sci', s.id, sub)] = s;
       bySci[spUnitId('sci', s.id)] = s;
     });
     const order = Object.values(fam)
@@ -487,16 +619,26 @@
   // old app saved again after the rename): the record with more answers stays (a count map adds up). The object itself
   // when nothing is renamed.
   const COUNTS = ['conf', 'off', 'fc', 'fo'];
-  function renameUnits(S, o) {
+  // A unit id of subject S in the id its stores and its log hold now: an old entry renamed to its unit (renamedId), then the
+  // scheme's spelling when S is switched to it (SUBJECTS renamed scheme: idUp, the subject's alias table). Anything else,
+  // and every id of a subject that renames nothing, as it is.
+  // scheme: false reads the entry table alone (the device's stores once its ids are moved: they are never read in the old
+  // form again, SUBJECTS renamed scheme); what the sheet sends is read in the scheme whatever the device did.
+  function unitIn(S, id, sp, scheme = true) {
+    const j = renamedId(S, id, sp);
+    return scheme && S && S.renamed && S.renamed.scheme ? idUp(j, S.id) : j;
+  }
+  function renameUnits(S, o, scheme = true) {
     const R = S && S.renamed;
-    const old = m => isObj(m) && Object.keys(m).some(k => R.ids[k]);
-    if (!R || !isObj(o) || !Object.keys(o).some(k => R.ids[k] || (isObj(o[k]) && COUNTS.some(f => old(o[k][f]))))) return o;
+    const moved = k => unitIn(S, k, undefined, scheme) !== k,
+      old = m => isObj(m) && Object.keys(m).some(moved);
+    if (!R || !isObj(o) || !Object.keys(o).some(k => moved(k) || (isObj(o[k]) && COUNTS.some(f => old(o[k][f]))))) return o;
     const n = x => (isObj(x) ? (Number(x.ok) || 0) + (Number(x.ko) || 0) : -1),
       counts = m => {
-        if (!isObj(m) || !Object.keys(m).some(k => R.ids[k])) return m;
+        if (!isObj(m) || !Object.keys(m).some(moved)) return m;
         const c = {};
         Object.entries(m).forEach(([k, v]) => {
-          const j = renamedId(S, k);
+          const j = unitIn(S, k, undefined, scheme);
           c[j] = typeof v === 'number' && typeof c[j] === 'number' ? c[j] + v : c[j] === undefined ? v : c[j];
         });
         return c;
@@ -509,12 +651,12 @@
       },
       out = {};
     Object.keys(o).forEach(k => {
-      if (R.ids[k]) return;
+      if (moved(k)) return;
       out[k] = inner(o[k]);
     });
     Object.keys(o).forEach(k => {
-      if (!R.ids[k]) return;
-      const j = renamedId(S, k),
+      if (!moved(k)) return;
+      const j = unitIn(S, k, undefined, scheme),
         v = inner(o[k]);
       if (!(j in out) || n(v) > n(out[j])) out[j] = v;
     });
@@ -528,16 +670,32 @@
   function renameLogEntry(S, a) {
     const R = S && S.renamed;
     if (!R || !a) return a;
-    const one = x => (x === a.g ? renamedId(S, x, a.sp) : renamedId(S, x));
-    const touched = [a.g, a.a, ...String(a.ch || '').split(' '), ...String(a.m || '').split('|')].some(x => R.ids[x]);
+    const one = x => (x === a.g ? unitIn(S, x, a.sp) : unitIn(S, x));
+    // what the question offered (of: [role, unit, what] items, a typed answer's class 'r' apart), a subject in the scheme's
+    // units only: an old entry is renamed in no Offered
+    const ofIn =
+      R.scheme && Array.isArray(a.of)
+        ? a.of.map(it =>
+            Array.isArray(it) && it[0] !== 'r' && typeof it[1] === 'string' && unitIn(S, it[1]) !== it[1]
+              ? [it[0], unitIn(S, it[1]), ...it.slice(2)]
+              : it
+          )
+        : null;
+    const touched =
+      [a.g, a.a, ...String(a.ch || '').split(' '), ...String(a.m || '').split('|')].some(
+        x => typeof x === 'string' && unitIn(S, x) !== x
+      ) ||
+      (ofIn && ofIn.some((it, i) => it !== a.of[i]));
     if (!touched) return a;
     const out = {...a};
+    if (ofIn) out.of = ofIn;
     if (a.g) out.g = one(a.g);
     if (a.a) out.a = one(a.a);
     if (a.ch) out.ch = String(a.ch).split(' ').map(one).join(' ');
     if (a.m) out.m = String(a.m).split('|').map(one).join('|');
-    if (R.ids[a.g]) out.tn = R.names[out.g] || a.tn;
-    if (R.ids[a.a]) out.ta = R.names[out.a] || a.ta;
+    // (the names at that rank: only an old entry's, a renamed one's; the scheme's spelling changes no name)
+    if (R.ids && R.ids[a.g]) out.tn = (R.names || {})[out.g] || a.tn;
+    if (R.ids && R.ids[a.a]) out.ta = (R.names || {})[out.a] || a.ta;
     return out;
   }
 

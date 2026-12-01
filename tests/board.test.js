@@ -147,15 +147,19 @@ const keptOf = (s, sid, name) => {
   return o && o.F ? o.P : o;
 };
 // What the player's app will show once it adopts the kept replay: core.js replayAdopted over the saved copy.
+// The fixtures as the sheet keeps them: a subject switched to the id scheme has its saved progress and units in it.
+const keptFix = S => ({saved: C.renameUnits(S, FIX[S.id].saved), units: FIX[S.id].units.map(u => C.unitIn(S, u))});
 const shown = (s, S, name, top = C.rvOf(S.id)) => {
-  const M = C.replayAdopted(keptOf(s, S.id, name), FIX[S.id].saved, top),
+  const K = keptFix(S),
+    M = C.replayAdopted(keptOf(s, S.id, name), K.saved, top),
     L = M['~level'];
-  return [name, C.pctOf(M, FIX[S.id].units), L && (L.ok || 0) + (L.ko || 0) >= 200 ? L.th : null];
+  return [name, C.pctOf(M, K.units), L && (L.ok || 0) + (L.ko || 0) >= 200 ? L.th : null];
 };
 const savedRow = (S, name) => {
-  const P = FIX[S.id].saved,
+  const K = keptFix(S),
+    P = K.saved,
     L = P['~level'];
-  return [name, C.pctOf(P, FIX[S.id].units), L && L.ok + L.ko >= 200 ? L.th : null];
+  return [name, C.pctOf(P, K.units), L && L.ok + L.ko >= 200 ? L.th : null];
 };
 const board = (s, S) => s.get({board: '1', s: S.id}).rows;
 const clearBoards = s => Object.keys(s.cache).forEach(k => /^board15:/.test(k) && delete s.cache[k]);
@@ -207,7 +211,14 @@ test('a player behind the rules: every board shows the replayed progress and lev
   s.ctx.autoUpdate();
   assert.strictEqual(log().length, 1, 'nothing made again');
   // The very record her app gets at her next sync (Code.gs replay_ reuses it): the board shows what she will see.
-  const g = s.get({name: 'Ana', pin: '1234', rv: '0', ...Object.fromEntries(BOARDED.filter(S => !S.replay).map(S => ['rv_' + S.id, '0']))});
+  // (an app that holds the sea slugs in the scheme says so: idform, and gets the record as the sheet keeps it)
+  const g = s.get({
+    name: 'Ana',
+    pin: '1234',
+    rv: '0',
+    idform: C.idSwitchedList().join(','),
+    ...Object.fromEntries(BOARDED.filter(S => !S.replay).map(S => ['rv_' + S.id, '0']))
+  });
   BOARDED.forEach(S => {
     const rp = S.replay ? g.replay : g.replays[S.id];
     assert.deepStrictEqual(rp.rec, keptOf(s, S.id, 'Ana'), S.id + ': her sync reuses the record the board ranked her by');

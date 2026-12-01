@@ -271,32 +271,46 @@ block it for 10 minutes (`wait`), and answers are logged before the progress is 
 ### Unit ids in both forms
 
 The plan is [one id scheme](../reviews/2026-11-23-one-id-scheme.md) §2.2. The ids of the scheme (`fish:family:Damselfishes`,
-see [data.md](data.md#unit-ids-and-the-registry)) are read beside the ids in use before it (`f:Damselfishes`), and the
-sheet keeps and computes in the old ones until a subject's switch moves them: storage, caps, replays, statistics and the
-log are as they were.
+see [data.md](data.md#unit-ids-and-the-registry)) are read beside the ids in use before it (`f:Damselfishes`). A subject
+is **switched** to the scheme by its `SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`; the sea slugs, step 6a);
+the sheet keeps and computes in the scheme's ids for a switched subject and in the old ones for every other
+(`idKept`), so a subject's storage, replays, statistics and log are in the form it is switched to.
 
-- **What it receives is brought to the form it keeps** (`core.js` `idIn`, the one place that says which; `idDown`
-  underneath), whoever sent it, in any mix: an answer's units (`g`, `a`, `ch`, a duel's `m`, the units of `of`: `idEntry`),
+- **What it receives is brought to the form it keeps** (`core.js` `idKept(id, subject)`: an id of the scheme says its
+  subject, an old one is read with the subject it comes from, the corals' when blank; `idDown` and `idUp` underneath),
+  whoever sent it, in any mix: an answer's units (`g`, `a`, `ch`, a duel's `m`, the units of `of`: `idEntry`),
   a save's saved copy (each subject's progress with the maps inside its records, first-meeting cards and custom list, under
   the key's name and the one from before the rename: `idCopy`), its summary (`genera`, `review`, the leaderboard units or
   tree of each subject: `idSummary`, `idBoard`), a report's units (`idReport`), the live game's choice ids (`lvQ_`), an
   admin merge's copy, and every content file read from `main` (`mainJson_`: `data.json`, `fish.json`, `seaslug.json`,
-  the game files, `curation.json`; `idsRead` maps each whole string that is an id, in keys, values and the halves of a
-  pair `A|B`, and returns the file itself when none is of the new form). A save's delta (`dz`) is applied to the saved
-  copy as the app holds it, the checksum is checked there, and the result goes back to the form kept. A copy that holds
-  one unit under both forms keeps the record with more answers and adds the count maps. The Pages tab holds page names and
-  genus names, never a unit id.
-- **What it answers is given in the form of its asker.** An app that names a subject in the request's `idform` (`POST
-  {…, idform: ['fish']}`, `GET ?…&idform=fish,seaslug`; `core.js` `idForm`: the subjects `SUBJECTS` knows) is answered in
-  the new form for that subject (`formOut_`): the saved copy, the replay and the other subjects' replays (record keys and
+  the game files, `curation.json`; `idsOfFile` maps each whole string that is an id, in keys, values and the halves of a
+  pair `A|B`, a switched subject's own files and its part of `curation.json` to the scheme's spelling and the others to the
+  old one, and returns the file itself when no id moves). A save's delta (`dz`) is applied to the saved copy as the app
+  holds it, the checksum is checked there, and the result goes back to the form kept. A copy that holds one unit under
+  both forms keeps the record with more answers and adds the count maps. The Pages tab holds page names and genus names,
+  never a unit id. The Reports tab, the admin's and the tools' readers stay in the old form (`idIn`), and so does the live
+  game's question (it is kept for the length of a game).
+- **What it computes with** is one form per subject whatever the log holds: every Answers row of a switched subject is
+  read in the scheme (`idRowKept`: the tab keeps the rows as they were logged, an old row is read as the scheme's, so the
+  replays, the pooled statistics and their fold, the hold's ids and the exposure see one form), and what it caches for the
+  subject (its units, tree, variant table, pools, pooled statistics) is keyed with the form (`ckey_`), so nothing cached
+  before a switch is read after it. Its rules version moves with the switch (`SEASLUG_RVS` 7, no rule change), so the
+  replays kept are made again under the scheme and each device adopts its replay once, silently (rules D5, D6, D8).
+- **What it answers is given in the form of its asker** (`idAsk`). An app that names a subject in the request's `idform`
+  (`POST {…, idform: ['seaslug']}`, `GET ?…&idform=seaslug`; `core.js` `idForm`: the subjects `SUBJECTS` knows) is answered
+  in the new form for that subject (`formOut_`): the saved copy, the replay and the other subjects' replays (record keys and
   the mix-up and offer maps inside: `idReplay`), the pooled statistics (a photo's unit, the genus offsets and the pairs of
   `conf`, a pair spelt with its smaller unit first as the replay looks it up: `idStats`), the checksum of its copy (`sum`),
   `bt` (the checksum of the leaderboard tree it sent, as it sent it) and the live game's choices (`liveAs_`). An app that
-  names none, which is every app today, is answered in the form kept, byte for byte as before (`idDown` of a reply in the
-  new form is that reply). A hold carries no unit id (`h`, and the ids of the answers), so it has one form.
-- **No gate** (rule D4): no app sends `idform` yet; the step that switches a subject waits for this script version at
-  `SHEET_FLOOR`, and a script from before it ignores the field as any it does not know.
-- Tests: `tests/idboth.test.js`.
+  names none (every app before the switch) is answered in the ids of before the scheme for a switched subject, byte for
+  byte as before (`idDown` of a reply in the scheme is that reply). The app names the subjects it holds in the scheme
+  (`sync.js` `idformParam`, `idformField`: `idSwitchedList`). A hold carries no unit id (`h`, and the ids of the answers),
+  so it has one form.
+- **No gate** (rule D4): the switch waits for this script's predecessor, the version that reads both forms and answers
+  `idform` (v245, live when the switch merged: the order is the gate), and a script from before it ignores the field as
+  any it does not know. The device's side is in [storage.md](storage.md).
+- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js` (the sea slugs' switch, the
+  script run with the switch off and on), `tests/idswitch.test.js` (the engine, the routes).
 
 ### The lean answer log
 

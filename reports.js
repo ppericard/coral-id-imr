@@ -70,9 +70,14 @@
   const unitSubj = id => {
     const s = String(id == null ? '' : id);
     if (!s) return null;
-    const S = C.SUBJECTS.find(
-      x => x.sheets && (Object.values(x.sheets).some(p => s.startsWith(p) && s.length > p.length) || !!(x.renamed && own(x.renamed.ids, s)))
-    );
+    const P = C.idParts(s), // an id of the scheme names its subject
+      S =
+        (P && C.SUBJECTS.find(x => x.id === P.subject && x.sheets)) ||
+        C.SUBJECTS.find(
+          x =>
+            x.sheets &&
+            (Object.values(x.sheets).some(p => s.startsWith(p) && s.length > p.length) || !!(x.renamed && own(x.renamed.ids, s)))
+        );
     return S || C.SUBJECTS.find(x => !x.sheets) || null;
   };
   // A unit's name in a registry R (repReg's or flatReg's): its record's (gen, or spu for a species unit), else, for a unit no
@@ -80,7 +85,7 @@
   const unitNameOf = (R, id) => {
     const g = R && ((R.gen || {})[id] || (R.spu || {})[id] || (R.gu || {})[id]),
       lv = C.LEVELS[C.levelOf(id)];
-    return g && g.name ? g.name : lv ? String(id).slice(lv.pre.length) : String(id);
+    return g && g.name ? g.name : C.idParts(id) ? C.idParts(id).key : lv ? String(id).slice(lv.pre.length) : String(id);
   };
   const unitOf = id => {
     const S = unitSubj(id);

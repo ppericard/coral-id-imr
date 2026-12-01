@@ -2685,3 +2685,20 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   set-file format, docs/spec/reviews.md); the round's draw and the thresholds go to the later Reviews PRs (REE-357).
 - **09:43, the order (REE-357, REE-252).** To the comparison's recommendation, the Reviews page first, opened with «What
   makes a 5» and gold set 2: «ok». Applied: #1659 (docs/decisions/2026-11-30-reviews-page.md).
+
+## 2026-12-01
+
+- **13:15, the app's own move of old ids, kept for good (REE-256, the plan's §5, option 1).** To the one question of the
+  one id scheme plan beyond his answers (docs/reviews/2026-11-23-one-id-scheme.md §5: the sheet translates old ids on
+  receipt for good, and the app moves the old ids it finds in its own storage at every start, through the same alias
+  tables, with no end date; options 2 and 3 were the sheet alone, and the app's move for a set time): «ok» to option 1,
+  both for good. Decided then: the named exception to rule W3's "no permanent dual read", for the unit ids of every
+  subject switched to the scheme. Replaced at 13:48 by the next entry; the sheet's side of it stands. Applied: the plan's
+  §5 (docs/reviews/2026-11-23-one-id-scheme.md), for the sheet's side.
+- **13:48, the app's own move of old ids, once (REE-256, the plan's §5; REE-369), replacing the 13:15 entry.** Pierre
+  changed his answer to the option that follows rule W3: «oui» to the app moving the ids stored on the device once, at
+  start-up, and then no longer reading the old form: a one-time migration like `migrateRoutes` (marked done, never read
+  again; no permanent dual read on the device). Decided: the device's move is once per subject switched to the scheme;
+  the sheet still translates the old ids it receives, for good (2026-11-27 ~08:43, «oui», unchanged). A phone that has
+  not moved its ids and meets the new app moves them at its first start. Applied: the plan's §5 (both entries), the sea
+  slugs' switch (REE-256 step 6a: `sync.js` `storesIn`, `app.js` `unitsRenamed`, marked in `reefid-ids-moved`).

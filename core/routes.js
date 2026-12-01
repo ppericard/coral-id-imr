@@ -38,6 +38,16 @@
   };
   const routeEnc = x => encodeURIComponent(x).replace(/%2C/g, ',');
   const routeSubj0 = () => SUBJECTS.find(s => !s.hash) || SUBJECTS[0];
+  // The units a page key holds against the ids an address spells. An address keeps the ids as they were before a subject was
+  // switched to the scheme (SUBJECTS renamed scheme: #seaslug/learn/genus/Goniobranchus, #seaslug/learn/compare/g:A/g:B), so
+  // a bookmark of today opens the same page: routeOut writes a unit id of S in the old spelling (a sheet id too: the species
+  // prefix then the unit, s:seaslug:sciname:s1), routeIn takes an old id, or a bare name, for the unit it names (unitIn).
+  const routeDown = (S, x) => {
+    if (!(S && S.renamed && S.renamed.scheme)) return x;
+    const q = Object.values(S.sheets || {}).find(p => x.startsWith(p) && idParts(x.slice(p.length)));
+    return q ? q + idDown(x.slice(q.length)) : idDown(x);
+  };
+  const routeUp = (S, x) => (S && S.renamed && S.renamed.scheme ? unitIn(S, x) : x);
   // The address of page key k for subject S (default: the corals), without '#'. null for no known page.
   function routeOut(k, S) {
     S = S || routeSubj0();
@@ -51,12 +61,13 @@
       // sheet from its id's prefix (g-f:Damselfishes: #fish/learn/family/Damselfishes); any other sheet is its unit's.
       // A species by its scientific name (sci:s091: LEVELS sci) opens its species' sheet, its unit id kept after the
       // prefix (#fish/learn/species/sci:s091; treeSheets spOf reads it back).
-      const id = b.slice(2),
+      const id = routeDown(S, b.slice(2)),
         w =
           Object.keys(S.sheets || {}).find(x => id.startsWith(S.sheets[x]) && id.length > S.sheets[x].length) ||
           (levelOf(id) === 'sci' && (S.sheets || {}).species ? 'species' : undefined);
       p = 'learn/' + (w || S.one) + '/' + routeEnc(w && id.startsWith(S.sheets[w]) ? id.slice(S.sheets[w].length) : id);
-    } else if (b.startsWith('cmp-') && b.length > 4 && a.length === 1) p = 'learn/compare/' + routeEnc(b.slice(4)) + '/' + routeEnc(a[0]);
+    } else if (b.startsWith('cmp-') && b.length > 4 && a.length === 1)
+      p = 'learn/compare/' + routeEnc(routeDown(S, b.slice(4))) + '/' + routeEnc(routeDown(S, a[0]));
     else if (b.startsWith('lab-') && b.length > 4) p = 'tools/' + [b.slice(4), ...a].map(routeEnc).join('/');
     else if ((b === 'idkey' || b === 'fishkey') && a.length <= 1) {
       p = ROUTE_FIXED[b];
@@ -77,7 +88,7 @@
         (b === 'quiz-custom' && a.length === 1 && a[0] === 'play') ||
         (b === 'delete-account' && a.length === 1 && a[0] === 'done'))
     )
-      p = [ROUTE_FIXED[b], ...a.map(routeEnc)].join('/');
+      p = [ROUTE_FIXED[b], ...a.map(x => routeEnc(['cmp', 'quiz-duel'].includes(b) ? routeDown(S, x) : x))].join('/');
     else return null;
     const pre = ROUTE_SUBJ.includes(p.split('/')[0]) ? S.hash || '' : '';
     return pre + p + (q ? '?' + q : '');
@@ -115,14 +126,14 @@
           return ['basics', ...r, ...(e ? ['edit'] : [])].join('|');
         }
         if (s1 === S.many && n === 2) return 'genera';
-        if (S.sheets && S.sheets[s1] && n === 3) return 'g-' + S.sheets[s1] + r[0];
-        if (s1 === S.one && n === 3) return 'g-' + r[0];
-        if (s1 === 'look-alikes' && (n === 2 || n === 4)) return ['cmp', ...r].join('|');
-        if (s1 === 'compare' && n === 4) return 'cmp-' + r[0] + '|' + r[1];
+        if (S.sheets && S.sheets[s1] && n === 3) return 'g-' + routeUp(S, S.sheets[s1] + r[0]);
+        if (s1 === S.one && n === 3) return 'g-' + routeUp(S, r[0]);
+        if (s1 === 'look-alikes' && (n === 2 || n === 4)) return ['cmp', ...r.map(x => routeUp(S, x))].join('|');
+        if (s1 === 'compare' && n === 4) return 'cmp-' + routeUp(S, r[0]) + '|' + routeUp(S, r[1]);
       } else if (s0 === 'practice') {
         if (s1 === 'quiz' && n === 2) return 'quiz';
         if (s1 === 'custom' && (n === 2 || (n === 3 && r[0] === 'play'))) return ['quiz-custom', ...r].join('|');
-        if (s1 === 'duels' && (n === 2 || n === 4)) return ['quiz-duel', ...r].join('|');
+        if (s1 === 'duels' && (n === 2 || n === 4)) return ['quiz-duel', ...r.map(x => routeUp(S, x))].join('|');
         if (s1 === 'memory' && n === 2) return 'pairs';
       } else if (s0 === 'identify') {
         if (s1 === 'key' && n === 2) return (tool ? tool(S) : 'idkey') + (kv.length ? '|' + kv.join(';') : '');

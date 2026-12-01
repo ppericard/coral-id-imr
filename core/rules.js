@@ -254,6 +254,12 @@
       at: '2026-11-30',
       why: "A Find the X's photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»), as the fish's rules version 9: a wrong tap stays a miss on the unit asked and a mix-up of the pair, and no longer counts against the unit of the photo tapped; an answer is scored only once its photos are in. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
+    },
+    {
+      v: 7,
+      at: '2026-12-01',
+      why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»): the sea slugs' units are seaslug:genus:Goniobranchus, seaslug:family:Chromodorididae, seaslug:sciname:s119434 in the replay, the saved copies and the log it reads (every row of either spelling is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
     }
   ];
   // A subject's rules versions (the corals' RVS, another subject's SUBJECTS replayed rvs) and the last of them (0: none).
@@ -333,7 +339,10 @@
     if (n(x.f)) o.f = x.f;
     return o;
   }
-  const ctxOf = (b, r) => ctxRec({b, r, f: ANS_FMT});
+  // The record format a subject's answers carry: 2 once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else
+  // ANS_FMT; docs/spec/answer.md "Record formats".
+  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? 2 : ANS_FMT);
+  const ctxOf = (b, r, S) => ctxRec({b, r, f: ansFmtOf(S)});
   // What a question showed (the Answers' Offered, docs/spec/answer.md "Offered"; REE-26 point 11(b)): every stimulus on
   // screen with its role, in the order shown, one rule for every format, each item [role, unit, what]:
   //   t: a photo of the unit asked (a corallites hint seen included, one left closed not): [t, unit, file stem];

@@ -132,6 +132,20 @@ events still queued (`reefid-evq`: each one's address, a visit summary's page na
 own one-shot over the Pages, Events and Reports tabs. Delete them with their callers once every device and the sheet
 have moved.
 
+**The units' ids move** (rule W3): a subject switched to the id scheme (`SUBJECTS` `renamed.scheme`; [data.md](data.md#unit-ids-and-the-registry)) has its
+units spelt `subject:rank:Key`, so the ids this device stores for it move **once**, as `migrateRoutes` does (Pierre,
+2026-12-01 13:48, REE-369), at the first start of the app that knows the switch, before anything reads them and before the
+first sync, through the subject's alias table (`core.js` `unitIn`, `renameUnits`, `renameLogEntry`): the progress, the
+first-meeting cards, the custom quiz's list and the pending question's unit and choices (`app.js` `unitsRenamed`, `unitJobs`),
+then the answers queued (the account's log, `reefid-log0`, `reefid-anonq`), the answers kept for a restore (`reefid-acked`),
+the sign-in record's copies (the progress as last sent or received, the text of a send on its way, the copy a light save's
+delta is against), the anonymous base and the pooled statistics kept from the sheet (`sync.js` `storesIn`). Each store is
+read back moved before the subject is marked in `reefid-ids-moved` (a list of subject ids, on the device only); a store
+that cannot be written leaves it unmarked and it is tried again at the next start. Once marked, the device never reads the old
+form of that subject again (`renameUnits(…, false)` reads the entry table alone). What the sheet sends is translated whatever
+the device did: a copy or a replay that reaches the app in the old ids (a script that does not hold the subject in the
+scheme yet) is mapped before it is merged or adopted (`sync.js` `mergeSubject`, `replayAdoptS`).
+
 **In the sheet**: a player's Data JSON is keyed by these names. Until every device runs the renamed app, an app from
 before the rename still saves (and reads) the old names. So the app reads either (`core.js` `keysIn` on every reply that
 carries a player's data: `syncGet`, the admin's `userPost`; the new name wins) and sends the new names

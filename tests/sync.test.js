@@ -3644,7 +3644,8 @@ test('v170 Answers: Species shown keeps a species with no name yet (Goniobranchu
   assert.deepStrictEqual(srv('n1').slice(17, 22), ['seaslug', 'genus', 'Goniobranchus', 'Goniobranchus', 'Goniobranchus sp. 5']);
   assert.deepStrictEqual(
     [srv('n1')[2], srv('n1')[3], srv('n1')[6]],
-    ['g:Goniobranchus', 'g:Goniobranchus', 'seaslug-goniobranchus-sp5-cand-2617827']
+    // (the sea slugs' units are logged in the scheme's spelling: their switch; the admin reads either, idin.js)
+    ['seaslug:genus:Goniobranchus', 'seaslug:genus:Goniobranchus', 'seaslug-goniobranchus-sp5-cand-2617827']
   );
   assert.deepStrictEqual([srv('n4')[21], srv('n11')[2], srv('n11')[21]], ['', 's:s091', 'Chromis viridis']);
 });
