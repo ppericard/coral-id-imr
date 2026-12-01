@@ -45,12 +45,9 @@ const REF = `function photoSet0(n, skip, shift = 0, k = 4, f = '', keep = null) 
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
   const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
-  const oneForm = imrFormsOf(n).length === 1,
-    ok = v => p => v !== 'wide' || p.form !== 'x' || oneForm;
   const gameOk = p => gamePhotoOk(n, p);
   const pics = (v, all = false) =>
     [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])]
-      .filter(ok(v))
       .filter(gameOk)
       .filter(p => p.f !== skip && (all || !keep || keep(p)));
   const held = level(n)[0] !== 'new' && !shaky(n),
@@ -464,15 +461,12 @@ function values(pg, n, label) {
     g = U[n],
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'],
-    oneForm = st.imrFormsOf(n).length === 1,
     home = U[T.varHome(n)] || {},
     {pics, d} = T.drawPhotos(n);
   assert.deepStrictEqual(Object.keys(pics), need, `${label}: ${n}'s views`);
   const all = new Set();
   for (const v of need) {
-    const want = [...st.gamePics(n, v), ...(two && v === 'macro' ? st.gamePics(n, 'medium') : [])]
-      .filter(p => v !== 'wide' || p.form !== 'x' || oneForm)
-      .filter(p => st.gamePhotoOk(n, p));
+    const want = [...st.gamePics(n, v), ...(two && v === 'macro' ? st.gamePics(n, 'medium') : [])].filter(p => st.gamePhotoOk(n, p));
     assert.ok(pics[v].length === want.length && pics[v].every((p, i) => p === want[i]), `${label}: ${n}'s ${v} photos`);
     want.forEach(p => all.add(p));
   }
