@@ -37,8 +37,11 @@ as the intruder, three observations and one, framed alike; `mxPlan` four units, 
 (`.q.sdq`), the others Find the X's (`.qfind`, `.fxt`); all `fitStage`, `fbLine`, `repBtn` and `proto/lab.js` `labShots`,
 `labTips`, `labSheet`, and none calls the quiz's recorders (`tests/oddone.test.js`, `tests/matrixgame.test.js`).
 
-Matrix: a right pair names its tile and ticks its name, a wrong one is kept nowhere and the retry is free; its names are
-`data-n`, not `data-c` (`qAnswers` opens every `[data-c]`).
+Matrix ([four links, then the verdict](../decisions/2026-11-30-matrix-four-links.md)): each link, a photo and a name tapped
+in either order, shows in its own colour and shape (`mxLinks` gives its place, `data-l`, `--mx1` to `--mx4`) and says nothing
+of right or wrong; a link is changed (a tap on a linked photo or name) or undone (Undo, Backspace) until the fourth, which
+judges the round: a tick or a cross on each photo, the unit of a wrongly linked one, every photo enlargeable, the quiz's own
+short sheet with the count. Its names are `data-n`, not `data-c` (`qAnswers` opens every `[data-c]`).
 
 `lifestages` ([Life stages matched](../decisions/2026-11-21-life-stages-lab.md), `proto/lifestages.js`): a Matrix variant on
 Odd one out's tiles. The first tile is the stage shown (a juvenile or a female, outlined, no button), the three others the
