@@ -732,3 +732,70 @@ test('every entry of the old line 1 (v176 and below) is in HISTORY.md, word for 
   });
   assert.strictEqual(old.slice(pos), ')', 'the old line ends with its last entry');
 });
+
+// The manifest's digest (REE-349): Code.gs names the SHA-256 of tools/sync/appsscript.json, which the self-update checks
+// the manifest it read against; a commit where they differ is refused, and --digest writes the line.
+const sha = s => require('crypto').createHash('sha256').update(s).digest('hex');
+const MANIFEST = '{"timeZone":"Asia/Manila","runtimeVersion":"V8"}\n';
+const digestLine = s => `const MANIFEST_SHA256 = '${sha(s)}';`;
+const withManifest = (manifest = MANIFEST, line = digestLine(manifest)) => ({
+  ...SHORT,
+  'tools/sync/Code.gs': line1(7, '2026-11-08') + BODY + line + '\n',
+  'tools/sync/appsscript.json': manifest
+});
+
+test('the repository: Code.gs names the digest of its own manifest', () => {
+  const gs = fs.readFileSync(path.join(ROOT, 'tools/sync/Code.gs'), 'utf-8'),
+    man = fs.readFileSync(path.join(ROOT, 'tools/sync/appsscript.json'));
+  assert.deepStrictEqual(gs.match(/^const MANIFEST_SHA256 = '([0-9a-f]{64})';/gm), [`const MANIFEST_SHA256 = '${sha(man)}';`]);
+});
+
+test('a tree whose Code.gs names its manifest passes; a tree with no manifest is not checked', () => {
+  const r = repo(withManifest());
+  try {
+    ok(r.check(), /no sheet change/);
+    ok(r.check('--main'));
+  } finally {
+    r.done();
+  }
+});
+
+test('a manifest changed without its digest fails in every state, and --digest mends it', () => {
+  const r = repo(withManifest());
+  try {
+    r.write('tools/sync/appsscript.json', '{"timeZone":"UTC"}\n');
+    fails(
+      r.check(),
+      /MANIFEST_SHA256 is [0-9a-f]{12} but tools\/sync\/appsscript\.json hashes to [0-9a-f]{12}: run python3 tools\/sheet_version\.py --digest/
+    );
+    fails(r.check('--main'), /MANIFEST_SHA256/);
+    // Mended: the digest line changes Code.gs, so the PR needs its changes file as for any Code.gs change.
+    const said = r.run('--digest');
+    assert.strictEqual(said.status, 0, said.stdout + said.stderr);
+    assert.match(said.stdout, /MANIFEST_SHA256 set to/);
+    assert.ok(r.read('tools/sync/Code.gs').includes(digestLine('{"timeZone":"UTC"}\n')));
+    fails(r.check(), /Code\.gs changed: write its history entry/);
+    r.write('tools/sync/changes/claude-manifest.md', 'the manifest has UTC (Pierre, 2026-11-08)\n');
+    ok(r.check(), /waiting for its version at merge \(claude-manifest\.md\)/);
+    // Already right: nothing to write.
+    assert.match(r.run('--digest').stdout, /already/);
+  } finally {
+    r.done();
+  }
+});
+
+test('a Code.gs with no digest line, or two, or a malformed one fails', () => {
+  for (const [files, why] of [
+    [withManifest(MANIFEST, ''), /0 "const MANIFEST_SHA256/],
+    [withManifest(MANIFEST, digestLine(MANIFEST) + '\n' + digestLine(MANIFEST)), /2 "const MANIFEST_SHA256/],
+    [withManifest(MANIFEST, "const MANIFEST_SHA256 = 'abc';"), /0 "const MANIFEST_SHA256/]
+  ]) {
+    const r = repo(files);
+    try {
+      fails(r.check(), why);
+      assert.notStrictEqual(r.run('--digest').status, 0, '--digest refuses to guess');
+    } finally {
+      r.done();
+    }
+  }
+});

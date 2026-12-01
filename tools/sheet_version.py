@@ -3,6 +3,7 @@
 
     python3 tools/sheet_version.py --check [--base REF] [--main]    # what tools/check_versions.py runs
     python3 tools/sheet_version.py --assign [--date YYYY-MM-DD] [--dry-run]    # the integrator, at merge
+    python3 tools/sheet_version.py --digest    # a PR that changes tools/sync/appsscript.json
 
 A PR that changes tools/sync/Code.gs (a core.js change does too: tools/sync_core.py --fix copies it there; core.js is
 built from its parts, core/*.js, where its gates are written and --assign edits them) never edits
@@ -45,13 +46,23 @@ head, and merges.
 - --main (main itself, or a merge train about to become main): no changes file left, no gate above VERSION and no bare
   placeholder, whatever the base.
 
+The manifest (REE-349): Code.gs holds `const MANIFEST_SHA256 = '<hex>';`, the SHA-256 of tools/sync/appsscript.json, and
+--check, in every state, fails a tree where the two differ (a tree with no manifest is not checked). The self-update
+installs a release only when the manifest it read from the branch has the digest its Code.gs names, so a branch moved
+between the two reads installs nothing. A PR that changes the manifest runs `--digest` (it rewrites that line) and adds
+its changes file as for any Code.gs change; nothing else about the digest is assigned at merge.
+
 Standard library only, one file: the merge train runs main's copy alone (python3 -I, from a temporary folder).
 """
-import argparse, os, re, subprocess, sys
+import argparse, hashlib, os, re, subprocess, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 GS = 'tools/sync/Code.gs'
+MANIFEST = 'tools/sync/appsscript.json'
+# The manifest's digest Code.gs names (REE-349), at the start of its line as the script's own regex reads it.
+DIGEST_LINE = re.compile(r"^const MANIFEST_SHA256 = '[0-9a-f]{64}';", re.M)
+DIGEST = re.compile(r"^const MANIFEST_SHA256 = '([0-9a-f]{64})';", re.M)
 CHANGES = 'tools/sync/changes'
 HIST = 'tools/sync/HISTORY.md'
 TOKEN = 'v' + 'NEXT'  # spelled apart so this file never holds the placeholder itself
@@ -134,6 +145,40 @@ def hist_parse(text):
 def version(src):
     m = CONST.search(src)
     return int(m.group(1)) if m else None
+
+
+def manifest_digest(root='.'):
+    """The SHA-256 of tools/sync/appsscript.json as hex, or None when the tree has no manifest."""
+    p = os.path.join(root, MANIFEST)
+    return hashlib.sha256(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else None
+
+
+def digest_problems(src, root='.'):
+    """What is wrong with Code.gs's `const MANIFEST_SHA256` against the manifest of the same tree (REE-349): the script
+    installs a release only when the manifest it read has this digest, so the two must always agree in a commit."""
+    want = manifest_digest(root)
+    if want is None:
+        return []
+    found = DIGEST.findall(src)
+    if len(found) != 1:
+        return ['%s: %d "const MANIFEST_SHA256 = \'…\';" lines, expected one (python3 tools/sheet_version.py --digest writes it)' % (GS, len(found))]
+    if found[0] != want:
+        return ['%s: MANIFEST_SHA256 is %s but %s hashes to %s: run python3 tools/sheet_version.py --digest and add the changes file (the self-update installs a manifest only with the code that names its digest)' % (GS, found[0][:12], MANIFEST, want[:12])]
+    return []
+
+
+def write_digest(root='.'):
+    """Set Code.gs's MANIFEST_SHA256 to the manifest's digest; returns the line saying what changed (REE-349)."""
+    src, want = read(GS, root), manifest_digest(root)
+    if want is None:
+        sys.exit('✗ --digest: no %s here' % MANIFEST)
+    if len(DIGEST.findall(src)) != 1:
+        sys.exit('✗ --digest: %s needs exactly one "const MANIFEST_SHA256 = \'…\';" line' % GS)
+    new = DIGEST_LINE.sub("const MANIFEST_SHA256 = '%s';" % want, src, count=1)
+    if new == src:
+        return '%s: MANIFEST_SHA256 already %s' % (GS, want[:12])
+    open(os.path.join(root, GS), 'w', encoding='utf-8').write(new)
+    return '%s: MANIFEST_SHA256 set to %s (add the changes file: the script must be installed to take the manifest)' % (GS, want[:12])
 
 
 def flat(entry, md=True):
@@ -313,6 +358,7 @@ def problems(root='.', base=None, main=False):
         return ['%s: no "const VERSION = N;" line' % GS], 'broken'
     if h[0] != v or (h[3] and int(h[3].group('first')) != v):
         errs.append('%s: the header says VERSION %d, its first entry v%s, the constant %d: all three must agree' % (GS, h[0], h[3].group('first') if h[3] else v, v))
+    errs += digest_problems(src, root)
     hist = read(HIST, root) if os.path.exists(os.path.join(root, HIST)) else None
     errs += hist_problems(h, v, hist)
     files = changes(root)
@@ -479,11 +525,15 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument('--check', action='store_true', help='check the rules (tools/check_versions.py runs it)')
     g.add_argument('--assign', action='store_true', help='the integrator, at merge: assign the next VERSION')
+    g.add_argument('--digest', action='store_true', help='a PR that changes tools/sync/appsscript.json: write its digest into Code.gs (MANIFEST_SHA256)')
     ap.add_argument('--base', default='origin/main', help='--check: compare with the merge-base of HEAD and this ref; --assign: with this ref, which the branch must hold')
     ap.add_argument('--main', action='store_true', help='--check: this tree is main or a merge train: no changes file left')
     ap.add_argument('--date', type=day, help='--assign: the day of the header entry, YYYY-MM-DD (default: today in Manila)')
     ap.add_argument('--dry-run', action='store_true', help='--assign: say what would change, write nothing')
     a = ap.parse_args()
+    if a.digest:
+        print(write_digest())
+        return 0
     if a.assign:
         base = assign_base(a.base)
         n, said = assign(date=a.date, dry=a.dry_run, base=base)
