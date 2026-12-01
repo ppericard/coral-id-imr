@@ -1237,9 +1237,20 @@ are lost. Recovery time: not measurable here
   higher `VERSION` and still contains `autoUpdate`, it replaces its own code and manifest
   (`tools/sync/appsscript.json`) through the Apps Script API with its own OAuth token, saves a version and points the
   web app deployment at it (the same `/exec` URL); the `Deploy log` tab records each install or error.
+  **One commit** (REE-349): a run that finds a higher `VERSION` asks the GitHub API for the commit the branch points at
+  (`selfCommit_`, a bare 40-digit sha), then reads `Code.gs` and `appsscript.json` from that commit's address, and takes
+  `VERSION` from that `Code.gs`: a train that moves the branch between the reads cannot pair one commit's code with the
+  next one's manifest. A commit lookup or a file read that fails (a 404 for the manifest apart: the stored manifest
+  stays) installs nothing and is logged, and the next run asks again. The up-to-date runs read `Code.gs` from the
+  branch alone: the API is asked only for an install (about 10 a day, within GitHub's unauthenticated limit). The
+  Deploy log names the commit (`from release@1a2b3c4`).
   `installAutoUpdate` checks the API at once (a standard Cloud project with the Apps Script API may be needed:
   HANDOVER.md). If the code was replaced but the deployment failed, the Script Property `AUTO_PENDING` makes the next run
-  finish it (saving one more version each time). After repointing, the **serving check** (REE-342, `selfServeCheck_`)
+  finish it. **One saved version an update** (REE-349): once the update's Apps Script version is saved its number is
+  kept in the Script Property `AUTO_SAVED` `{v, ver}`, and every run that finishes the deployment deploys that version
+  (after a `GET /versions/<ver>`; a 404, a version a person deleted, saves a new one) instead of saving another, so a
+  deployment call that keeps failing saves no version after the first; a newer release replaces the code and the kept
+  number. `tests/selfupdate.test.js` counts the versions each run saves (`minted`). After repointing, the **serving check** (REE-342, `selfServeCheck_`)
   asks each web app deployment for a reply (a GET with no parameter) and compares its `v` with the version deployed;
   the Script Property `AUTO_SERVE` keeps the result and the last version seen serving. Until it answers everywhere the
   deploy reads "NOT verified" in the Deploy log and each up-to-date run asks again (no new version, no deployment

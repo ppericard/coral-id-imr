@@ -4428,11 +4428,30 @@ function replayedAll_(users, dcol){
 // green train tested, never a commit that reached main without the train
 // (the admin's Publish, the Candidate photos workflow). While the branch does not exist (GitHub answers 404 for it, and
 // only for that) the script reads main, so the first update that reads release cannot lose its way; any other answer
-// (a 5xx, a rate limit, no network) is a failed read, never a reason to take main's code. One branch per run: the
-// manifest comes from the branch that answered for Code.gs. The data files the script reads (data.json, curation.json,
+// (a 5xx, a rate limit, no network) is a failed read, never a reason to take main's code. One commit per install (REE-349):
+// a run that finds a higher VERSION on the branch asks GitHub for the commit the branch points at (selfCommit_), then
+// reads Code.gs and appsscript.json from that commit's address, so a train that moves the branch between the two reads
+// cannot pair one commit's code with the next one's manifest. The up-to-date runs (nearly all of them) read Code.gs from
+// the branch alone and never call the GitHub API. The data files the script reads (data.json, curation.json,
 // the fish files) stay on main: they are data, and the admin's Publish and the photo workflow are how they change.
+// An install saves at most one Apps Script version (REE-349, REE-234): the number is kept in AUTO_SAVED once saved, and
+// the runs that finish an interrupted deployment reuse it instead of saving another, so a deployment call that keeps
+// failing cannot use up the 200 versions Google keeps (about 96 runs a day).
 const SELF_BRANCH = 'release', SELF_FALLBACK = 'main';
-const selfRaw_ = branch => 'https://raw.githubusercontent.com/' + REPO + '/' + branch + '/tools/sync/';
+const selfRaw_ = ref => 'https://raw.githubusercontent.com/' + REPO + '/' + ref + '/tools/sync/';
+// The commit a branch points at now: {sha} (40 hex digits), else {status} (the HTTP status, or 'bad commit id'). Never throws.
+function selfCommit_(branch){
+  try {
+    const r = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/commits/' + encodeURIComponent(branch), {headers: {Accept: 'application/vnd.github.sha'}, muteHttpExceptions: true}), s = r.getResponseCode();
+    const t = s === 200 ? String(r.getContentText()).trim() : '';
+    return /^[0-9a-f]{40}$/.test(t) ? {sha: t} : {status: s === 200 ? 'bad commit id' : s};
+  } catch (e) { return {status: 'no answer'}; }
+}
+// The version saved for the update in progress, from AUTO_SAVED {v, ver}: the version deployed and the Apps Script version
+// number saved for it; null when none.
+function selfSavedGet_(){
+  try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty('AUTO_SAVED') || 'null'); return s && typeof s.v === 'number' && typeof s.ver === 'number' ? s : null; } catch (e) { return null; }
+}
 // Run once by hand: makes the trigger, then checks right away that the Apps Script API answers this script (a project
 // whose hidden Cloud project can't use the API fails here, with what to do, instead of at the first real update).
 function installAutoUpdate(){
@@ -4455,30 +4474,58 @@ function autoUpdate_(){
   const log = m => sheet_('Deploy log', ['Time', 'Event']).appendRow([new Date(), String(m).slice(0, 500)]);
   try {
     let branch = SELF_BRANCH;  // the release branch, main only while that branch does not exist
-    const get = f => UrlFetchApp.fetch(selfRaw_(branch) + f + '?t=' + Date.now(), {muteHttpExceptions: true});
-    let src = get('Code.gs');
-    if (src.getResponseCode() === 404) { branch = SELF_FALLBACK; src = get('Code.gs'); }
+    const get = (ref, f) => UrlFetchApp.fetch(selfRaw_(ref) + f + '?t=' + Date.now(), {muteHttpExceptions: true});
+    const versionOf = c => { const m = /const VERSION = (\d+);/.exec(c); return m ? Number(m[1]) : 0; };
+    let src = get(branch, 'Code.gs');
+    if (src.getResponseCode() === 404) { branch = SELF_FALLBACK; src = get(branch, 'Code.gs'); }
     if (src.getResponseCode() !== 200) return 'github ' + src.getResponseCode();
-    const code = src.getContentText(), m = /const VERSION = (\d+);/.exec(code), v = m ? Number(m[1]) : 0;
+    let code = src.getContentText(), v = versionOf(code), man = null, from = branch;
     // AUTO_PENDING: a version whose code is already in place but whose deployment did not finish (a failed /versions or
     // /deployments call). The code running now is then that version, so it must finish the deployment, not skip it.
     const props = PropertiesService.getScriptProperties(), pending = Number(props.getProperty('AUTO_PENDING') || 0);
-    if (v <= VERSION && !pending) { try { once_(log); } finally { boardWarmRun_(log); statsFoldRun_(log); selfVersionsRun_(log); selfServeRun_(log); } return 'up to date (v' + VERSION + ')'; }
-    if (v > VERSION && code.indexOf('function autoUpdate(') < 0) { log('v' + v + ' not installed: it has no autoUpdate'); return 'skipped'; }
-    const man = get('appsscript.json'), api = selfApi_;
+    const upToDate = () => { try { once_(log); } finally { boardWarmRun_(log); statsFoldRun_(log); selfVersionsRun_(log); selfServeRun_(log); } return 'up to date (v' + VERSION + ')'; };
+    if (v <= VERSION && !pending) return upToDate();
+    const noUpdater = () => v > VERSION && code.indexOf('function autoUpdate(') < 0;
+    if (noUpdater()) { log('v' + v + ' not installed: it has no autoUpdate'); return 'skipped'; }
+    if (v > VERSION) {
+      // One commit for the code and the manifest (REE-349): the commit the branch points at now, then both files from it.
+      const c = selfCommit_(branch);
+      if (!c.sha) { log('v' + v + ' not installed: GitHub gave no commit for ' + branch + ' (' + c.status + '); the next run asks again'); return 'github ' + c.status; }
+      src = get(c.sha, 'Code.gs'); man = get(c.sha, 'appsscript.json');
+      const sc = src.getResponseCode(), mc = man.getResponseCode(), bad = sc !== 200 ? sc : mc !== 200 && mc !== 404 ? mc : 0;  // no manifest at that commit (404): the stored one stays
+      if (bad) { log('v' + v + ' not installed: GitHub answered ' + bad + ' for commit ' + c.sha.slice(0, 7) + '; the next run asks again'); return 'github ' + bad; }
+      code = src.getContentText(); v = versionOf(code); from = branch + '@' + c.sha.slice(0, 7);
+      if (v <= VERSION && !pending) return upToDate();  // the branch moved back between the two reads
+      if (noUpdater()) { log('v' + v + ' not installed: it has no autoUpdate'); return 'skipped'; }
+    }
+    const api = selfApi_;
+    let saved = selfSavedGet_(), ver = null, reused = false;
     if (v > VERSION) {
       const files = api('get', '/content').files || [], js = files.filter(f => f.type === 'SERVER_JS');
       if (js.length !== 1) { log('v' + v + ' not installed: expected one script file, found ' + js.length); return 'skipped'; }
       props.setProperty('AUTO_PENDING', String(v));
+      props.deleteProperty('AUTO_SAVED');  // a version saved for earlier code is not this code's
+      saved = null;
       api('put', '/content', {files: files.map(f => ({name: f.name, type: f.type,
         source: f.type === 'SERVER_JS' ? code : f.name === 'appsscript' && man.getResponseCode() === 200 ? man.getContentText() : f.source}))});
     }
-    const dv = Math.max(v, pending), ver = api('post', '/versions', {description: 'v' + dv + ' from GitHub ' + branch});
+    const dv = Math.max(v, pending);
+    // An update already saved as an Apps Script version (the deployment failed after it) is deployed again from that
+    // version, never saved again: a failing deployment would otherwise save one version every run. A version a person
+    // deleted since (404) is saved again.
+    if (saved && saved.v === dv && VERSION === dv) {
+      try { api('get', '/versions/' + saved.ver); ver = {versionNumber: saved.ver}; reused = true; }
+      catch (e) { if (e.status !== 404) throw e; props.deleteProperty('AUTO_SAVED'); }
+    }
+    if (!ver) {
+      ver = api('post', '/versions', {description: 'v' + dv + ' from GitHub ' + from});
+      props.setProperty('AUTO_SAVED', JSON.stringify({v: dv, ver: ver.versionNumber}));
+    }
     const deps = (api('get', '/deployments').deployments || []).filter(d => d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
     const before = deps.map(d => d.deploymentConfig.versionNumber);  // what they served until now (selfServeStart_)
     deps.forEach(d => api('put', '/deployments/' + d.deploymentId, {deploymentConfig: {versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'v' + dv + ' (auto)'}}));
-    props.deleteProperty('AUTO_PENDING');
-    log('deployed v' + dv + ' as version ' + ver.versionNumber + ' (' + deps.length + ' web app deployment' + (deps.length === 1 ? '' : 's') + ')' + (v > VERSION ? '' : ', finishing an interrupted update') + ', from ' + branch);
+    props.deleteProperty('AUTO_PENDING'); props.deleteProperty('AUTO_SAVED');
+    log('deployed v' + dv + ' as version ' + ver.versionNumber + ' (' + deps.length + ' web app deployment' + (deps.length === 1 ? '' : 's') + ')' + (v > VERSION ? '' : ', finishing an interrupted update' + (reused ? ' (version already saved)' : '')) + ', from ' + from);
     try { selfVersionsSave_(selfVersionsCount_(), log); } catch (e) { log('version count: ' + e.message); selfVersionsFailed_(); }  // the deploy itself is done; the up-to-date runs try again
     let served = false;
     try { served = selfServeStart_(dv, ver.versionNumber, deps, before, log); } catch (e) { log('serving check: ' + e.message); }
