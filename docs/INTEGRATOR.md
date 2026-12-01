@@ -288,7 +288,11 @@ the reviewer needs from them into the issue description, in a collapsible "comme
 a cross check of every Claude report on the question (sources checked, the strongest counter-argument, up to three
 missed risks), which the integrator puts in the Drive folder beforehand as anonymous copies ("study A", "study B"). The integrator
 compares the reports with their authors hidden, since it is Claude ([red team note](reviews/2026-11-25-red-team-passes.md)),
-and shows Pierre where they agree and differ; he settles the differences.
+and shows Pierre where they agree and differ; he settles the differences. The authors are hidden from the comparer
+only, never from Pierre: once the comparison is written, the integrator adds the key (which letter is which model, and
+which model compared) at the top of the comparison document and of its Linear comment, and names the author of each
+position whenever it presents them to him (Pierre, 2026-12-01 14:46: «Moi j'ai pas besoin de voir les modèles
+anonymisés.... Au contraire, ça m'aiderait de savoir qui a dit quoi»).
 
 For a whole-project [independent review round](reference/independent-reviews.md), use one mandate per reviewer
 and collect the first-pass reports before circulating material for the cross-check.
