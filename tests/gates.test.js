@@ -40,6 +40,10 @@ const fn = (file, from, to, name, ctx) => {
 
 // gate name -> v => whether the feature it guards is on for a reply of script version v.
 const GATES = {
+  // The load of an account by POST, its name and code in the body and never in a URL (sync.js loadPostOn, syncGet; Code.gs
+  // loadPost_; REE-371): from the version that reads it; before, and with no version, the GET as before
+  // (tests/loadpost.test.js runs both forms against the script).
+  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})(),
   // The live mode (live.js liveFrom, LIVE_CH; Code.gs lv_): a reply of the version that serves it is taken; an older
   // script's reply turns the page into one line ('old'), nothing more sent.
   LIVEGAME_SHEET: (v, N) => fn('live.js', 'const liveFrom = ', '\n', 'liveFrom', {LIVEGAME_SHEET: N})(v === undefined ? {} : {v}),

@@ -36,6 +36,36 @@ its old branch: `tests/gates.test.js` lists the gates and fails on one at or bel
 `VERSION`; `tools/sheet_version.py` never moves the floor. A gate this file names (`PA_SHEET`, `CV_SHEET`, `STRUCT_SHEET`,
 `PAIRS_SHEET`, `VIEWPORT_SHEET`, `LIVEGAME_SHEET`) is one of those still above it.
 
+### The code is never in a URL
+
+A learner's name and 4-digit code are the whole login, so no request the app sends carries them in an address, where a
+browser history, a proxy or the script's execution log can keep them (REE-371; [SECURITY.md](../SECURITY.md)). Every
+other request that names an account already carries them in a POST body (`rname` / `rpin`, `ename` / `epin`, `dname` /
+`dpin`, `lname` / `lpin`, `aname` / `apin`). The load was the last, a `GET ?name=&pin=` (`light`, the replay and the
+held copy as further parameters): from `LOADPOST_SHEET` it is `POST {ld: 1, gname, gpin, …}` with the same parameters
+as strings (`Code.gs` `loadPost_`, then `loadReq_`, which a GET's query reaches as well, so the two forms cannot
+differ). `gname` and `gpin` are not `name` and `pin`: a script from before the form finds no `name`, answers `input` and
+writes nothing (`tests/loadpost.test.js`).
+- **The gate (rule D4).** `sync.js` `syncGet` sends the POST once `sheetV()` ≥ `LOADPOST_SHEET`, the GET below it. The
+  version stored by an earlier visit is not proof (the script may have been replaced since, and every device holds the
+  old version at the moment of the deploy): a visit that has had no reply yet first asks `GET ?av=` with no name or
+  code (`loadProbe`: the reply is `input` with `v`), once, and a probe that fails fails the load as any network
+  failure, so a script that reads the body is never sent the code in a URL (rule W3). Only a script below the gate, or
+  one that answers no version, is sent the GET.
+- **When the floor passes `LOADPOST_SHEET`** (`SHEET_FLOOR` set to it or above, at least three days after the merge,
+  above): the gate goes with its old branch, as every gate at or below the floor does. `syncGet` is the POST alone and
+  `loadProbe`, `loadPairs`' GET and `loadPostOn` are deleted; in `Code.gs`, `doGet_` stops loading by name (a `GET
+  ?name=&pin=` answers `input` like any GET with no known parameter) and `loadReq_` is `loadPost_`'s alone. That
+  deletion is the PR's of whoever raises the floor, with its changes file; `tests/loadpost.test.js` then loses its
+  GET cases, and its source scan (no `pin=` in a URL of the app) loses its one allowed line.
+- **Nothing else keeps a URL with a code.** The admin page's old fallback GET (`?answers=1&name=&pin=`, for a script
+  that answers `input` to the POST) sent the caller's code in a query the script never read (`GET ?answers=1` answers
+  `token`): it goes without the name and code. History entries the app makes are its own routes (`app.js`
+  `hrFull`, `pushState` / `replaceState`: hash, path and search of the page, never the sheet's address); the service
+  worker answers its own origin only (`sw.js` leaves another origin's requests to the browser, so the script's
+  addresses are never in its caches); the page URL carries no code (`location` holds only routes). The browser's
+  own HTTP cache may keep a GET it made before this change; the POST form leaves none.
+
 ### Where the player meets it
 
 The header's "Sign in" button (`#signb`, shown by `showProg()` while signed out, or as "Not saved" when `syncTrouble()`,
@@ -236,9 +266,12 @@ header and would reach the app as a network failure. A save's hold, groups and r
 released.
 
 - `POST` the progress and the answer log (a save; below).
-- `GET ?name=&pin=` a load: the saved data, `hold` and `holdIds` (below; with `light`, every replayed subject's in
+- `POST {ld: 1, gname, gpin, av, rv, …}` a load (since `LOADPOST_SHEET`; below, "The code is never in a URL"): the
+  saved data, `hold` and `holdIds` (below; with `light`, every replayed subject's in
   `holds` too), and, when the request's `rv` is below the
   script's rules version, `replay` (below).
+- `GET ?name=&pin=&…` the same load, the form of an app from before `LOADPOST_SHEET`: both forms are read by one
+  function (`Code.gs` `loadReq_`) and answer alike. The app sends it only to a script below the gate.
 - `GET ?stats=1` the photo statistics: `photos`, `conf`, the photo memory offsets `mem` with their answers `memn`, the
   genus offsets `gd` of the hierarchical photo Elo (`{genus: [offset, weighed answers]}`, `photos` carrying each photo's
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
@@ -1295,6 +1328,12 @@ are lost. Recovery time: not measurable here
   scored live. `tests/statsfold.test.js` checks that the pooled statistics' snapshot serves exactly what `stats_` makes
   from the whole log, after every run, at any number of rows a run and through each rebuild cause, and that a deleted
   account leaves nothing in it. The other test files are named with each part above.
+- `tests/loadpost.test.js` (REE-371, "The code is never in a URL"): the app's own sync code on the in-memory sheet with
+  made-up accounts. The script answers the load's POST form exactly as its GET form (no account, a wrong or bad code,
+  the account, numbers and lists in the body, the failed-code counter shared); no request URL of a page at or above
+  `LOADPOST_SHEET` holds a name or a code, also when its stored version is older than the script's (the probe) or the
+  probe fails; below the gate, or with no version in the replies, the load is the GET as before; a script from before
+  answers the body `input` and writes nothing; a scan of the app's files finds no other URL built with a code.
 - `tests/pages.smoke.js` signs in against a sync script answered inside the page (a wrapped `fetch`, the script's hosts
   mapped to 127.0.0.1: nothing reaches the sheet): a name taken with another code, "Is it you?" on a device with answers
   of its own and on a fresh one, No (nothing saved or sent), Yes (signed in and merged), a new name (no question), and

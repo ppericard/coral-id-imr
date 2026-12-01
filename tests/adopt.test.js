@@ -127,7 +127,7 @@ function app({ls = {}, P = {}, SYNC = null, sheet = null} = {}) {
       progData +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {replayAdopt, rvApplied, syncGet, syncPush, syncPull, signIn, sendAnon, store, RVK, subjOpen};',
+      '\nbindSync = () => {};\nthis.A = {replayAdopt, rvApplied, syncGet, syncPush, syncPull, signIn, sendAnon, store, RVK, subjOpen};\nverSeen = true;', // a visit that has heard the script: no version probe before a load (sync.js loadProbe)
     ctx
   );
   const A = ctx.A;
@@ -154,13 +154,13 @@ const qa = (id, i) => ({
 });
 const settle = () => new Promise(r => setImmediate(r)).then(() => new Promise(r => setImmediate(r)));
 
-test("signing in to an existing account takes the account's rules version, 0 when its data has none (Codex review #399)", () => {
+test("signing in to an existing account takes the account's rules version, 0 when its data has none (Codex review #399)", async () => {
   // A device that adopted its anonymous replay (rv = RV), then signs in to an account never replayed.
   const a = app({ls: {'reefid-sync-coral-rv': String(C.RV)}});
   assert.strictEqual(a.rvApplied(), C.RV);
   a.signIn('Ana', '1234', {found: true, data: {'reefid-sync-coral-progress': '{}', 'reefid-sync-coral-quiz': '{}'}});
   assert.strictEqual(a.rvApplied(), 0, 'the anonymous marker would stop the account from ever getting its replay');
-  a.syncGet();
+  await a.syncGet().catch(() => {}); // (the load is sent a tick later, after the version probe's check)
   assert.strictEqual(a.sent[0].rv, '0', 'the next load asks for the replay');
   // An account replayed on another device brings its own version.
   const b = app({ls: {'reefid-sync-coral-rv': '0'}});

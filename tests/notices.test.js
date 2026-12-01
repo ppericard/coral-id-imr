@@ -107,7 +107,7 @@ function app({SYNC = {name: 'Ana', pin: '1234', srv: 4, base: prog, log: []}, re
       loadData +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {syncPull, noticeLater, noticesReady, toldAdd, toldHas, store, NOTICE};',
+      '\nbindSync = () => {};\nthis.A = {syncPull, noticeLater, noticesReady, toldAdd, toldHas, store, NOTICE};\nverSeen = true;', // a visit that has heard the script: no version probe before a load (sync.js loadProbe)
     ctx
   );
   // Runs the timers due within ms (in the order set), as the page's clock would.

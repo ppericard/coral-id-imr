@@ -250,17 +250,66 @@ function treesSeen(j, sent) {
 // instead; light: the hold's ids from pt only (Code.gs hold_).
 const syncGet = (a = SYNC, info = {}) => {
   const sd = sdOf(a);
-  return sheetCall(
-    `${SYNC_URL}?name=${encodeURIComponent(a.name)}&pin=${encodeURIComponent(a.pin)}&av=${appVer()}&rv=${rvAsk()}${rvsParam()}${ptParam(a.log)}&light=1${sd ? '&have=' + a.srv : ''}`,
-    undefined,
-    info,
-    'load'
-  ).then(j => {
-    if (j && j.data) j.data = keysIn(j.data);
-    if (j && j.ok && j.found && j.same && !j.data) j.data = sd ? {...sd} : null;
-    return j;
-  });
+  return loadProbe(info)
+    .then(() => {
+      const L = loadPairs(a, sd);
+      // The account's name and code in the body of a POST from LOADPOST_SHEET (Code.gs loadPost_), never in a URL; an
+      // older script reads the GET as before (rule D4).
+      return loadPostOn()
+        ? sheetCall(
+            SYNC_URL,
+            {
+              method: 'POST',
+              body: JSON.stringify({ld: 1, gname: a.name, gpin: a.pin, ...Object.fromEntries(L.map(([k, v]) => [k, String(v)]))})
+            },
+            info,
+            'load'
+          )
+        : sheetCall(
+            `${SYNC_URL}?name=${encodeURIComponent(a.name)}&pin=${encodeURIComponent(a.pin)}${L.map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('')}`,
+            undefined,
+            info,
+            'load'
+          );
+    })
+    .then(j => {
+      if (j && j.data) j.data = keysIn(j.data);
+      if (j && j.ok && j.found && j.same && !j.data) j.data = sd ? {...sd} : null;
+      return j;
+    });
 };
+// The load's parameters as [key, value] pairs: the GET's query, the POST's body (Code.gs loadReq_ reads them alike).
+const loadPairs = (a, sd) => [
+  ['av', appVer()],
+  ['rv', rvAsk()],
+  ...rvsPairs(),
+  ...ptPairs(a.log),
+  ['light', 1],
+  ...(sd ? [['have', a.srv]] : [])
+];
+// REE-371: a load carries the account's name and 4-digit code, the whole login, which in a URL can be kept by a browser's
+// history, a proxy or the script's execution log; from LOADPOST_SHEET they travel in a POST body instead (syncGet; Code.gs
+// loadPost_). Rule D4: only once a reply says a script that reads it, else the GET as before, silently. The version a
+// visit stored earlier is not enough (the script may have been replaced since): a visit with no reply yet asks the
+// script's version first, with no name or code (loadProbe, once), so a script that reads the body is never sent the code
+// in a URL (rule W3). When SHEET_FLOOR passes this version the gate, the GET and the probe go.
+const LOADPOST_SHEET = 248;
+const loadPostOn = () => sheetV() >= LOADPOST_SHEET;
+let verSeen = false, // a reply of this visit said the script's version (sheetSeen)
+  probeP = null;
+function loadProbe(info) {
+  if (verSeen || loadPostOn()) return Promise.resolve();
+  // Any GET with no name answers 'input' with the script's v; av keeps it from being counted for an old app. A failed
+  // probe is a failed try of the sync, reported as one (info: the step 'probe').
+  if (!probeP)
+    probeP = sheetCall(`${SYNC_URL}?av=${appVer()}`, undefined, info || {}, 'probe')
+      .then(j => void sheetSeen(j))
+      .catch(x => {
+        probeP = null; // asked again by the next load
+        throw x;
+      });
+  return probeP;
+}
 // Lighter saves on slow lines (docs/ARCHITECTURE.md "Lighter saves on slow lines"): the saved copy held at the revision
 // merged against (SYNC.sd {rev, d}, as a load serves it; sdSeen, sdSaved) lets a save send only the delta (core.js
 // dataDelta, dataSum; else 'delta': all again), gzipped (zipOk), with no load first (skipPull; else 'stale' + the load).
@@ -495,14 +544,14 @@ const stsAsk = rv => {
   const stn = Object.fromEntries(L.filter(S => stNow(S) !== stApplied(S)).map(S => [S.id, stNow(S)]));
   return L.length ? {sts: Object.fromEntries(L.map(S => [S.id, stApplied(S)])), ...(Object.keys(stn).length ? {stn} : {})} : {};
 };
-const rvsParam = () => {
+const rvsPairs = () => {
   const rv = rvsAsk(),
     st = stsAsk(rv);
   return [
-    ...Object.entries(rv).map(([k, v]) => `&rv_${encodeURIComponent(k)}=${v}`),
-    ...Object.entries(st.sts || {}).map(([k, v]) => `&st_${encodeURIComponent(k)}=${encodeURIComponent(v)}`),
-    ...Object.entries(st.stn || {}).map(([k, v]) => `&sn_${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-  ].join('');
+    ...Object.entries(rv).map(([k, v]) => [`rv_${k}`, v]),
+    ...Object.entries(st.sts || {}).map(([k, v]) => [`st_${k}`, v]),
+    ...Object.entries(st.stn || {}).map(([k, v]) => [`sn_${k}`, v])
+  ];
 };
 // A subject's replay in a reply: the corals' replay, another's in replays (Code.gs replays_).
 const rpOf = (j, S) => (!j ? null : S.replay ? j.replay : (j.replays || {})[S.id]);
@@ -519,7 +568,7 @@ function pendingFrom(q) {
   });
   return isFinite(t) ? t : null;
 }
-const ptParam = q => (pendingFrom(q) === null ? '' : `&pt=${pendingFrom(q)}`);
+const ptPairs = q => (pendingFrom(q) === null ? [] : [['pt', pendingFrom(q)]]);
 // cut: the reset time the request was sent with ('' for none). A reset made here meanwhile: the replay is not adopted
 // (nor its version marked); the next reply brings it from the new reset. A load needs none (mergeSaved returns first).
 // Each subject's own opening hold in a reply (holds, {subject: {h, ids}}: Code.gs holdsInto_, each over that subject's
@@ -1929,6 +1978,7 @@ function repsSeen(j) {
 // Kept on the device; without notes the card has no PS.
 const NOTES_KEY = 'reefid-sheet-notes';
 function sheetSeen(j) {
+  if (j && Number(j.v) > 0) verSeen = true; // a reply of this visit (loadProbe)
   if (j && Number(j.v) > 0 && Number(j.v) !== Number(store.get(SHEETV, 0))) store.set(SHEETV, Number(j.v));
   if (typeof structSeen === 'function') structSeen(); // app.js: the units made again under the structure (STRUCT_SHEET)
   notesSeen(j);
