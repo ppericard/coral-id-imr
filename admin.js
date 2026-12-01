@@ -2267,7 +2267,8 @@ function fuData() {
   // The adds in play, then everything else the game plays (the sure candidates and the reference photos that enter by
   // themselves): a photo once, under its photo id, the admin's add (the draft's) first. autosort.js treeHeld, which the Gap
   // column counts the run's draft with too.
-  const {play, other} = treeHeld(F, fuJ, f => FISHC.byF[f] || {f}, treeGameIn(FISHC.plays, treeCur(FISHS, DRAFT)));
+  const cur = treeCur(FISHS, DRAFT),
+    {play, other} = treeHeld(F, fuJ, f => FISHC.byF[f] || {f}, treeGameIn(FISHC.plays, cur));
   Object.entries(F.out || {}).forEach(([f, to]) => {
     const p = FISHC.byF[f];
     if (p && to !== p.sid) gone.push({...p, to});
@@ -2285,7 +2286,7 @@ function fuData() {
       f => !same((F[k] || {})[f], (S0[k] || {})[f]) && sidOf(f) && dirty.add(sidOf(f))
     )
   );
-  return {F, play, other, gone, dirty};
+  return {F, cur, play, other, gone, dirty};
 }
 // A family's game species (fish.json order: most common first) and its photos in play by species, in the page's order;
 // its cover (the admin's pick while in play, else the family's first photo in the game's order); what it still needs.
@@ -3465,7 +3466,7 @@ function covTreePage() {
       FISHC.species,
       D.F,
       FISHC.plays,
-      treeCur(FISHS, DRAFT),
+      D.cur,
       localDay(),
       f => passAt(FISHC, f, TK),
       FISHC.gj
