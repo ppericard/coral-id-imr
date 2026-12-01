@@ -2055,6 +2055,10 @@ paired difference on the side of harm; `GUARDRAILS` in `tools/learncmp.js`):
 | Units at Open Water (`unitsOW`) | 300 questions; 1,000 answers | −2 units or −5%, the larger | two families or genera fewer is what a player sees on My progress; 5% scales it to a large set |
 | Longest plateau of the shown score (`plateau`) | the run | +20% | fast at the start, slow after: no flat stretch a fifth longer |
 | Share under ease 4 before Open Water (`hard`) | questions 1-300; answers 1-1,000 | +0.05 | half of the 0.1 share the cap sets (`RARE.SHARE`): a change must not undo half of it unnoticed |
+| Questions a player more likely misses than gets right (`tooHard`: true success under 0.5; rated world) | questions 1-300 | +0.02 | two questions in 100, the scale of `know`'s margin; at every level, where `hard` reads only before Open Water (Pierre, 2026-11-24 14:47, «oui») |
+| Recent colony shown again (`near`: the share of questions showing a colony shown in the 9 before) | questions 1-300; 1-1,000 | +0.03 | three questions in 100, a little over one a session (same «oui») |
+| Answers per photo shown (`perPhoto`: exposure) | questions 1-300, 1-1,000; answers 1-3,000 | +5% | a twentieth more answers on the photos already shown (same «oui») |
+| Photos rated per 1,000 answers (`rated`: the seed's profiles pooled, one value per seed; rated world) | answers 1-300, 1-1,000, 1-3,000 | −5% | the draw must keep favouring the rating of photos, at a cost to players now: «il faut qu'on maintienne un mécanisme qui favorise la notation des photos, même si c'est au dépend des joueurs actuels» (Pierre, 2026-11-24 14:47). A photo's worth of rating is its pooled answers up to `RATE.N` (5, `PDIFF.W`: where answers weigh as much as the judged-ease prior); the margin is a twentieth, as `perPhoto`'s |
 | Units met (`met`) | 100 and 300 questions | −2 units or −5%, the larger (corals: −2 genera) | the pace of new units, as the CI test reads it; two units is a card or two a session |
 | Fish families at Advanced (`famAdv`) | 300 and 600 questions; 1,000, 3,000 and 10,000 answers | −2 families or −5%, the larger | the families' pace while genera and species share the draw; the margin of the units at Open Water |
 
@@ -2071,6 +2075,10 @@ node tools/learncmp.js before.json after.json --primary hard@300:down [--cost me
 # the rated world (level 2 and 3): the same, with
 node tools/learnsim.js --world rated --subject fish --seeds 10 --questions 3000 --out before.json [--dist tail] [--app own]
 node tools/learncmp.js before.json after.json --primary score@3000:up
+# an arm of the one draw (REE-245, model.js ONE, off in the app): --draw one[,floor][,memt][,noref] | none (the positive control),
+# --easenoise 0.6 the weak-ease world; the rated world only
+node tools/learnsim.js --world rated --subject fish --app own --seeds 10 --questions 3000 --draw one --out after.json
+node tools/learncmp.js before.json after.json --primary zone@1000:down --looks 2
 ```
 
 It pairs the runs by (profile, seed) and prints, ready for the PR: the primary (`MEASURE@CHECKPOINT:up|down`, declared
@@ -2093,7 +2101,10 @@ raw, by circle); `plateau`, the longest stretch so far without a new high of the
 (the answer at which each unit first reached each level) and `c3` (circle 3 offered, met); with `expo` and `preOW`, the
 photo exposure. The measures learncmp reads (`--list` prints them; any may be the primary): the ones above (`know`,
 `over`, `met`, `hard`, `score`, `entries`, `credit`, `firstOW`, `unitsOW`, `unitsAdv`, `plateau`, `c3`, `hardAns`,
-`perPhoto`, `right`, `prog`, `thErr`), `near` (repeats within 9 questions), `learned` (units whose exam was passed), the fish's `genShare`, `famAdv` and
+`perPhoto`, `right`, `prog`, `thErr`), `near` (repeats within 9 questions), `zone` and `tooHard` (the rated world's per-question
+true success q, as the engine's aim reads it, 1 / k + (1 − 1 / k) σ(gap) with k the plausible choices, typed σ(gap), against the aim a
+then: `zone` is the mean of |q − a| over questions 1 to N, either side of the aim; `tooHard` the share with q under 0.5; both
+need a file from this tool's `zq` and `za`), `rated` (the seed's profiles' runs pooled; the guardrails table), `learned` (units whose exam was passed), the fish's `genShare`, `famAdv` and
 `spShare` (the shares of answers on the scientific genera and on the species, the families at Advanced), `unopen`
 (the rated world's `uo`: the share of the questions below the base level, among choices, naming a unit never opened),
 `firstGen` and `firstSp` (the question that first asked a scientific genus, a species), the phase
@@ -2132,6 +2143,57 @@ report in the run's summary; it commits nothing and keeps no artifact. With `gh`
 world: fast at the start, slower after) and the **First run: the cap under ease 4 before Open Water** (`RARE.SHARE`, the
 first change checked with this protocol) are in the notebook (`docs/archive/learning-notebook.md`, "Validating a
 learning change").
+
+### One draw at every level: the level-2 simulation (REE-245)
+
+**Question (rule L11, mechanics).** With `model.js` `ONE.on` (no `RARE`, no floor, no variety lift, each observation's weight
+divided by the pool's density at its difficulty: [the design](reviews/2026-11-24-one-draw-at-every-level.md), sections 3 and 7),
+does a question's true chance of a right answer sit as near the aim as today, at every level, without sending a player questions
+they more likely miss, repeating photos, or slowing the rating of photos? It follows from the rules in this simulator's worlds. It
+does not say how people learn: the real log judges that after a build (rule L12, design section 7.4). Decided (Pierre, 2026-11-24
+13:50): one continuous draw at every level, built only after this simulation, never on by default before it. The switch stays off
+here.
+
+**Declared before any run** (2026-12-01, Manila; `origin/main` at `cd2c99bc`, tools and switch in this PR). Level 2 (the draw
+changes what every player sees), the rated world, 10 seeds per profile, 3,000 answers (a second look at 20 seeds only where a
+result lands near a threshold), `--budget 20` per run (a paired check is two runs, rule L11's cap).
+
+| Check | World | Pair | Seeds |
+| --- | --- | --- | --- |
+| **Primary** | fish, normal photos, `--app own` (the judged-ease prior alone, as the fish today: the only mode where the draw reads the ease a weak-ease world weakens) | main → `--draw one` | 10 × 5 profiles |
+| Positive control | the same | main → `--draw none` (`RARE` taken out, nothing in its place) | 3 × 5 profiles |
+| Weak-ease world | the same, `--easenoise 0.6` (about REE-85's −0.19 logit a point within a family, against −0.32 at 0.35) | main → one, both in it | 10 × 5 |
+| Corals | `--subject coral`, normal photos, `--app truth` (no judged ease, no `hard`) | main → one | 10 × 4 profiles |
+| Arms | the primary's world | main → `one,floor`; main → `one,memt`; main → `one,noref` (and each against the plain one draw, descriptive) | 10 × 5 each |
+| If the cap allows | fish `--app truth`; fish `--dist tail` | main → one | 10 × 5 |
+
+**Primary:** `zone@1000`, **down**: the mean |q − a| over answers 1 to 1,000 (q the question's true success, a the aim then),
+pooled over the five fish profiles with the stratified sign-flip on the (profile, seed) pairs, then per profile under Holm;
+clear when p ≤ 0.025 (two looks) and the pooled difference goes down. Why this measure: it has no phase, it counts too hard and too
+easy alike, and it reads the success the engine aims for. Its limit, as the design says: the rated world's beginner starts every
+unit near the guess rate, so the other profiles carry the start.
+
+**Failure-sized thresholds** (what a player would notice; nothing finer is read as a verdict):
+
+- **The draw fails the mechanics** when, in the primary or the weak-ease world, any of: the pooled mean `zone@1000` difference is
+  +0.02 or more (two points of success further from the aim on average, a clear rise at any size being reported as a regression);
+  `tooHard@300` is breached (the paired mean beyond +0.02) for any profile; `near` or `perPhoto` is breached. A breach goes to
+  Pierre; an unclear cell takes the second look, then "the measure cannot tell".
+- **The photo ratings** (`rated`): a breach (the mean fall beyond 5%) is not a failure of the draw but chooses the arm: if the
+  plain one draw breaches it and the arm with the floor holds it, the floor is what a build proposes. The simplest arm that holds
+  the primary and every guardrail is the one a build proposes.
+- **The positive control is seen** when main → none rises on `zone@1000` pooled, clear (p ≤ 0.05, 3 seeds, exact), against the
+  declared direction of the primary; else `zone` and `tooHard` cannot judge a beginner's draw and the primary is reported as "the
+  measure cannot tell".
+- **Passes** when the primary is clear and nothing above fails.
+
+**Guardrails** are the table above, each profile at its margin, the one-sided 90% bound (95% at two looks), with `tooHard`,
+`near`, `perPhoto` and `rated` from Pierre's «oui» and 14:47 words. **Costs declared:** `hard` (the share under ease 4 before Open
+Water) breaches for the strong profiles and the expert: it is the intended effect (the design's aim 2, an expert meets real
+challenges from a unit's first questions), reported, not judged. `perPhoto` may rise for a beginner on thin families; its margin is the
+bound accepted. Not run: the fish app world (5 × 5 × 300) of the design's section 7.3, whose Chromium cost the brief did not
+ask for; the mechanics study on the harness (section 7.2). The simulator's count learner has no memory of a photo and no
+teaching by the photo (above): what a beginner learns on ease 3 against the same easy photo again is for the real log.
 
 ## Simulation (`tests/profiles.smoke.js`, `tools/learnsim.js`)
 

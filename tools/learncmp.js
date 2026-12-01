@@ -73,6 +73,41 @@ const perPhoto = (run, cp) => {
     u = new Set(E.flatMap(e => e.slice(2))).size;
   return u ? n / u : null;
 };
+// The one draw's measures (REE-245; the rated world's per-question true success zq and the aim za then, tools/ratedworld.js):
+// zone, the mean |q - a| over questions 1..cp (how far the true chance of a right answer sits from the aim, either way), and
+// tooHard, the share of those questions a player more likely gets wrong than right (q < 0.5). None for a file without them.
+const zqOf = (run, cp) => {
+  const Q = (run.zq || []).slice(0, cp),
+    A = (run.za || []).slice(0, cp);
+  return Q.length && Q.length === A.length ? {Q, A} : null;
+};
+const zone = (run, cp) => {
+  const z = zqOf(run, cp);
+  return z ? z.Q.reduce((t, q, i) => t + Math.abs(q - z.A[i]), 0) / z.Q.length : null;
+};
+const tooHard = (run, cp) => {
+  const z = zqOf(run, cp);
+  return z ? z.Q.filter(q => q < 0.5).length / z.Q.length : null;
+};
+// Photos rated per 1,000 answers (Pierre, 2026-11-24 14:47: the draw must keep favouring the rating of photos; direction
+// up), read on the players of one seed pooled, as a small population in one world: each photo's answers over the profiles'
+// runs, counted up to RATE.N (model.js PDIFF.W: the answers' weight that equals the judged ease's prior), summed and divided
+// by RATE.N (a photo's worth of rating), per 1,000 answers of the pooled runs. A draw that spreads its first answers over
+// more photos gathers more; one that returns to the same easy photos gathers less.
+const RATE = {N: 5};
+const ratedOf = (runs, cp) => {
+  const n = new Map();
+  let a = 0;
+  for (const r of runs) {
+    const E = (r.expo || []).slice(0, cp);
+    if (E.length < cp) return null;
+    a += E.length;
+    E.forEach(e => e.slice(2).forEach(f => n.set(f, (n.get(f) || 0) + 1)));
+  }
+  let t = 0;
+  n.forEach(c => (t += Math.min(c, RATE.N)));
+  return a ? (1000 * t) / RATE.N / a : null;
+};
 // The share of questions 1..cp showing a colony (observation) or a photo already shown in the NEAR - 1 questions before it
 // (model.js SEENQ: no photo twice in a few questions; NEAR = model.js RECENT).
 const NEAR = 10;
@@ -203,6 +238,8 @@ const MEASURES = {
   hardAns: {label: 'Answers on photos under ease 4', kind: 'window', dg: 1, get: (r, cp) => hardAnswers(r, cp)},
   perPhoto: {label: 'Answers per photo shown', kind: 'window', dg: 3, get: (r, cp) => perPhoto(r, cp)},
   near: {label: `Share of questions showing a colony shown in the ${NEAR - 1} before`, kind: 'window', dg: 3, get: (r, cp) => nearRep(r, cp)},
+  zone: {label: 'Zone: mean |true success - aim|, questions 1..N', kind: 'window', dg: 4, get: (r, cp) => zone(r, cp)},
+  tooHard: {label: 'Questions more likely wrong than right (true success under 0.5)', kind: 'window', dg: 3, get: (r, cp) => tooHard(r, cp)},
   genShare: {label: 'Share of answers on the scientific genera (fish)', kind: 'window', dg: 3, get: (r, cp) => genShare(r, cp)},
   famAdv: {label: 'Families at Advanced (fish)', kind: 'row', dg: 1, get: (r, cp) => famAdv(r, cp)},
   spShare: {label: 'Share of answers on the species (fish)', kind: 'window', dg: 3, get: (r, cp) => spShare(r, cp)},
@@ -244,6 +281,10 @@ function popAt(p, cp, k) {
   const a = ((p && p.at) || []).find(x => x.q === cp);
   return a && num(a[k]) ? a[k] : null;
 }
+// The guardrails read on the players of one seed pooled (one value per seed, as the population measures): photos rated per
+// 1,000 answers (ratedOf), must not fall by more than a twentieth (Pierre, 2026-11-24 14:47: the draw keeps favouring the
+// rating of photos, even at a cost to the players now).
+const SEED_GUARDRAILS = [{m: 'rated', label: 'Photos rated per 1,000 answers (the seed\'s profiles pooled)', cps: [300, 1000, 3000], harm: -1, abs: 0, rel: 0.05, dg: 2, get: ratedOf}];
 // LEARNING.md "Guardrails and margins": harm -1 when lower is worse, +1 when higher is; the margin is abs, or rel times
 // the before mean when larger ("the larger"); coralRel: the corals' own rel (units met: 2 genera, no relative margin).
 const GUARDRAILS = [
@@ -254,6 +295,12 @@ const GUARDRAILS = [
   {m: 'unitsOW', cps: [300, 1000], harm: -1, abs: 2, rel: 0.05},
   {m: 'plateau', cps: ['run'], harm: 1, abs: 0, rel: 0.2},
   {m: 'hard', cps: [300, 1000], harm: 1, abs: 0.05},
+  // The one draw's guardrails (REE-245, Pierre 2026-11-24 14:47 «oui» to replacing `hard` by them): questions the player more
+  // likely misses than gets right, two in 100, the scale of `know`'s margin; a recent colony shown again, three in 100, a
+  // little over one a session; answers per photo shown, a twentieth more on the photos already shown.
+  {m: 'tooHard', cps: [300], harm: 1, abs: 0.02},
+  {m: 'near', cps: [300, 1000], harm: 1, abs: 0.03},
+  {m: 'perPhoto', cps: [300, 1000, 3000], harm: 1, abs: 0, rel: 0.05},
   {m: 'met', cps: [100, 300], harm: -1, abs: 2, rel: 0.05, coralRel: 0},
   // The fish families' pace at Advanced (not slowed by the species level), with the margin of the units at Open Water;
   // not measured for the corals.
@@ -328,7 +375,7 @@ function compare(B, A, {primary = null, costs = {}, looks = 1, subject = null} =
     profiles = [...new Set([...Object.keys(B.profiles || {}), ...keys.map(k => IB.get(k).profile)])].filter(p => keys.some(k => IB.get(k).profile === p)),
     only = [...IB.keys()].filter(k => !IA.has(k)).concat([...IA.keys()].filter(k => !IB.has(k)));
   // The settings that should match for a paired comparison (a change under test may differ on purpose: shown, not refused).
-  const SET = ['subject', 'questions', 'seeds', 'seed0', 'learnerKind', 'tau', 'truth', 'stats', 'sheetv', 'world', 'dist', 'app', 'times', 'gap'],
+  const SET = ['subject', 'questions', 'seeds', 'seed0', 'learnerKind', 'tau', 'truth', 'stats', 'sheetv', 'world', 'dist', 'app', 'times', 'gap', 'draw', 'easeNoise'],
     differ = SET.filter(k => JSON.stringify(B[k] ?? null) !== JSON.stringify(A[k] ?? null)).map(k => `${k} ${JSON.stringify(B[k] ?? null)} / ${JSON.stringify(A[k] ?? null)}`);
   const reach = (F, m, cp) => {
     const M = MEASURES[m];
@@ -365,6 +412,32 @@ function compare(B, A, {primary = null, costs = {}, looks = 1, subject = null} =
       .filter(a => a.per.some(x => x.n > 0));
     return {m: G.m, label: M.label, harm: G.harm, measured: at.length > 0, at};
   });
+  // The seed-level guardrails (SEED_GUARDRAILS): per seed, the profiles' runs pooled in each file, over the seeds and profiles both
+  // files hold whole, the paired difference, its one-sided bound and the verdict against the margin (a relative one on the
+  // before mean).
+  const bySeed = F => {
+      const m = new Map();
+      (F.runs || []).forEach(r => m.set(r.seed, [...(m.get(r.seed) || []), r]));
+      return m;
+    },
+    SB = bySeed(B),
+    SA = bySeed(A),
+    seedGuards = SEED_GUARDRAILS.map(G => ({
+      m: G.m,
+      label: G.label,
+      dg: G.dg,
+      harm: G.harm,
+      at: G.cps
+        .filter(cp => (B.questions || 0) >= cp && (A.questions || 0) >= cp)
+        .map(cp => {
+          const S = [...SB.keys()].filter(k => SA.has(k) && profiles.every(p => SB.get(k).some(r => r.profile === p) && SA.get(k).some(r => r.profile === p))).sort((a, b) => a - b),
+            pick = (M, k) => M.get(k).filter(r => profiles.includes(r.profile)),
+            p = paired(S.map(k => G.get(pick(SB, k), cp)), S.map(k => G.get(pick(SA, k), cp)), G.harm, conf),
+            Msize = marginOf(G, p.before, subj);
+          return {cp, ...p, margin: G.harm * Msize, verdict: verdict(p, G.harm, Msize)};
+        })
+        .filter(x => x.n > 0)
+    })).filter(G => G.at.length);
   // The population measures (both files from --app sheet): per seed, every checkpoint both reach, the paired difference,
   // its one-sided bound on the side of harm and the exact sign-flip over the seeds (two-sided).
   const pops = {},
@@ -472,7 +545,7 @@ function compare(B, A, {primary = null, costs = {}, looks = 1, subject = null} =
   );
   // A file stopped by the 40-minute budget (tools/checkbudget.js, rule L11): its `cut`, kept to say so in the report.
   const cut = [['before', B.cut], ['after', A.cut]].filter(([, c]) => c).map(([side, c]) => ({side, ...c}));
-  return {subject: subj, looks, conf, alpha, pairs: keys.length, profiles, only, differ, guardrails, primary: prim, primarySkipped, pops, seeds, breaks, watch, cut};
+  return {subject: subj, looks, conf, alpha, pairs: keys.length, profiles, only, differ, guardrails, seedGuards, primary: prim, primarySkipped, pops, seeds, breaks, watch, cut};
 }
 
 // The report, Markdown ready for a PR.
@@ -548,6 +621,17 @@ function report(R, nameB = 'before', nameA = 'after') {
       );
     });
   });
+  (R.seedGuards || []).forEach(G => {
+    L.push('');
+    L.push(`**${G.label}** (one value per seed; before -> after, difference [one-sided ${(100 * R.conf).toFixed(1)}% bound on the side of harm], verdict)`);
+    L.push('');
+    L.push('| At | Seeds | Margin | Before -> after | Difference [bound] | Verdict |');
+    L.push('|---|---|---|---|---|---|');
+    G.at.forEach(x => {
+      L.push(`| ${x.cp} | ${x.n} | ${f(x.margin, G.dg)} | ${v(x.before, G.dg)} -> ${v(x.after, G.dg)} | ${f(x.d, G.dg)} [${f(x.bound, G.dg)}] | ${x.verdict} |`);
+      if (x.verdict !== 'held' && x.verdict !== 'not measured') bad.push(`${G.m}@${x.cp}: ${x.verdict}`);
+    });
+  });
   L.push('');
   L.push(
     bad.length
@@ -604,12 +688,20 @@ function list() {
       `  ${G.m.padEnd(8)} at ${G.cps.join(', ')}; harm ${G.harm < 0 ? 'lower' : 'higher'}; margin ${G.abs || 0}${G.rel ? ` or ${100 * G.rel}% of the before mean, the larger` : ''}${'coralRel' in G ? ' (corals: ' + G.abs + ')' : ''}`
     )
   );
+  SEED_GUARDRAILS.forEach(G =>
+    L.push(`  ${G.m.padEnd(8)} at ${G.cps.join(', ')}; per seed, the profiles pooled; harm ${G.harm < 0 ? 'lower' : 'higher'}; margin ${100 * G.rel}% of the before mean (${G.label})`)
+  );
   return L.join('\n');
 }
 
 module.exports = {
   MEASURES,
   GUARDRAILS,
+  SEED_GUARDRAILS,
+  RATE,
+  ratedOf,
+  zone,
+  tooHard,
   WATCH,
   marginOf,
   paired,
