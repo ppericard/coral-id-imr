@@ -195,10 +195,15 @@ test('repCtx: Send feedback, from anywhere', () => {
   const fs2 = repCtx(row({why: 'info', m: 'page', w: 'fish/learn/family/Damselfishes'}));
   assert.deepStrictEqual([fs2.unit, fs2.subj], ['f:Damselfishes', 'fish']);
   assert.strictEqual(repCtx(row({m: 'page', w: 'coral/learn/genera'})).subj, 'coral');
-  // a row recorded before the corals had a prefix (REE-256): its page names no unit (no old address is read, rule W3), and
-  // the row stays on the corals' side, the first subject's, as a row of the sheet always was
-  const old = repCtx(row({m: 'page', w: 'learn/genus/Pocillopora'}));
-  assert.deepStrictEqual([old.unit, old.subj], ['', 'coral']);
+  // a row recorded before the corals had a prefix (REE-256): no old address is read (rule W3), so its page names no unit
+  // and no subject; its one-time migration is REE-256 step 8
+  for (const w of ['learn/genus/Pocillopora', 'practice/quiz', 'learn/genera', 'progress', 'identify/key']) {
+    const old = repCtx(row({m: 'page', w}));
+    assert.deepStrictEqual([old.unit, old.subj], ['', ''], w);
+    assert.ok(repOn(old, CORAL) && repOn(old, TREEU), 'a row of no subject is on every side');
+  }
+  // its unit or photos still tell the subject
+  assert.strictEqual(repCtx(row({m: 'page', g: 'Acropora', w: 'practice/quiz'})).subj, 'coral');
   assert.strictEqual(repCtx(row({m: 'page', w: 'fish/learn/families'})).subj, 'fish');
 });
 

@@ -1701,8 +1701,7 @@ const ADM0 = SUBJECTS[0];
 let ASUBJ = ADM0;
 // An address (without '#', filter) into [its subject, the address after the prefix, whether it had a prefix]. Without
 // one, an address is a shared page's own (SHARED), else an old or unknown one (rule W3: no old address is read): it
-// opens its group's first view, on the first subject's side (a row of the sheet recorded before the corals had a
-// prefix is still the first subject's: inSubj).
+// opens its group's first view, on the first subject's side.
 const subjOfHash = h => {
   const S = SUBJECTS.find(s => h.startsWith(s.hash));
   return S ? [S, h.slice(S.hash.length), true] : [ADM0, shared(h) ? h : h.split('/')[0], false];
@@ -6038,8 +6037,14 @@ function renderEvents() {
   // only the event kinds it knows): counted apart, out of the one-tap rates.
   const isTip = r => /^tip:/.test(String(r[5] || '')),
     // The one-tap answers of the subject on screen (rule A4; asked in every subject): the subject of the page each was
-    // given on (Page, the app's address under core.js SUBJECTS hash: subjOfHash; an old row's is the first subject's).
-    inSubj = r => subjOfHash(String(r[6] || ''))[0] === ASUBJ,
+    // given on (Page, the app's address under core.js SUBJECTS hash: subjOfHash; a page of no subject, Home or About, is the
+    // first subject's as it always was; the old bare address of a section that follows the subject, from before the
+    // corals had a prefix, is no subject's: rule W3, its one-time migration is REE-256 step 8).
+    inSubj = r => {
+      const a = String(r[6] || ''),
+        [S, , pre] = subjOfHash(a);
+      return S === ASUBJ && (pre || !ROUTE_SUBJ.includes(a.split('/')[0]));
+    },
     P = pulseRows(of('pulse').filter(r => !isTip(r) && inSubj(r))),
     pulse = pulseView(P),
     tipT = tipsView(of('pulse').filter(isTip));

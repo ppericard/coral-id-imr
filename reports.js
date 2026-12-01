@@ -89,8 +89,8 @@
   // What a report is about and where it was sent from: its source (game, photo, sheet, marks or page), the unit
   // (the expected one; else the unit whose sheet the page shows: a sheet id the script did not keep, a feedback sent from a
   // sheet), the answer given, its photos, the page (its address in the app), and its subject: the unit's, else its photos'
-  // (photoSubj(f): a subject id or ''), else its page's (an address with a subject's prefix; a row recorded before the corals
-  // had theirs, REE-256, has a section that follows the subject with none: still the corals', but its page names no unit),
+  // (photoSubj(f): a subject id or ''), else its page's (an address with a subject's prefix only: a row recorded before the corals
+  // had theirs, REE-256, has none, and no old address is read, rule W3; its one-time migration is REE-256 step 8),
   // else '' (not about one subject: Home, About, the leaderboard).
   function repCtx(r, photoSubj) {
     const [id, t, who, ok, why, g, a, fix, note, m, ph, w] = r || [],
@@ -98,7 +98,7 @@
       game = !REP_NOGAME.includes(mode),
       page = String(w || ''),
       R = page ? C.routeIn(page) : null,
-      inSubj = !!R && (!R.bare || C.ROUTE_SUBJ.includes(R.sec)),
+      inSubj = !!R && !R.bare,
       fromPage = R && inSubj && R.key && R.key.startsWith('g-') && R.key.length > 2 ? R.key.slice(2) : '',
       unit = unitOf(g) || unitOf(fromPage),
       photos = String(ph || '')
