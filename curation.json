@@ -86,7 +86,8 @@
         "acropora-cand-605655633": "wide",
         "acropora-cand-174426372": "medium",
         "acropora-cand-606605957": "medium",
-        "acropora-cand-269288898": "wide"
+        "acropora-cand-269288898": "wide",
+        "acropora-cand-174426377": "wide"
       },
       "ok": true
     },
@@ -1746,6 +1747,7 @@
     "acanthastrea-cand-509175284": 2,
     "acanthastrea-cand-745777076": 3,
     "acropora-cand-174426372": 3,
+    "acropora-cand-174426377": 3,
     "acropora-cand-174426778": 2,
     "acropora-cand-174802149": 2,
     "acropora-cand-174802175": 2,
@@ -2885,6 +2887,7 @@
     "acanthastrea-cand-509175284": "E",
     "acanthastrea-cand-745777076": "E",
     "acropora-cand-174426372": "B",
+    "acropora-cand-174426377": "B",
     "acropora-cand-174426778": "B",
     "acropora-cand-174802149": "T",
     "acropora-cand-174802175": "T",
@@ -9703,6 +9706,9 @@
       "turbinaria-cand-488111553": "?aw3F",
       "zoopilus-cand-639430791": "x",
       "zoopilus-cand-639430800": "x"
+    },
+    "2026-12-01": {
+      "acropora-cand-174426377": "aw3B"
     }
   },
   "fish": {
