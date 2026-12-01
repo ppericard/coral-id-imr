@@ -90,7 +90,7 @@ the CSS, `analysis.js`, `proto/`, tests, docs) can run beside it, but every form
 | --- | --- | --- | --- | --- |
 | P0 (this one) | docs | this plan, docs/ANSWERS.md, docs/reviews/README.md | none | no |
 | P1 Build-now guards | sensitive | `core/elo.js`, `core/ability.js`, a new pure prior function in `core/` (unused), `core.js`, `Code.gs` copy, `analysis.js` `FORMATS`, a `tools/sync/changes/` file | REE-256's slot | no |
-| P2 Record format 2: the group id | sensitive | `core/rules.js` (`ANS_FMT` 2, `ctxRec`), `Code.gs` (logs and keeps the keys), docs/spec/answer.md | P1 | no |
+| P2 Record format 2: the group id | sensitive | `core/rules.js` (`ANS_FMT` 2, `ctxRec`), `Code.gs` (logs and keeps the keys), `sync.js` (a group queued and sent whole), docs/spec/answer.md | P1 | no |
 | P3 The observe-only route | sensitive | `core/replay.js`, `core/ability.js` (no call), `Code.gs` `statsStep_` and `rplMake_`, `quiz.js` `recordAnswer` (an observe path), a decision record | P2 | no |
 | P4 Same or different? and Odd one out in the quiz, observe-only | sensitive (gate) | `quiz.js` `planPhoto` (the contrast slot), the two screens, `core/rules.js` gate, CSS | P3, live | yes |
 | P5 Matrix in the quiz, observe-only | sensitive (gate) | `quiz.js` planner and screen (the Lab's four-link board of #1677), `core/rules.js` gate, CSS | P4 | yes |
@@ -292,9 +292,13 @@ Each is a starting value, labelled so in the code and the docs, never fitted on 
 reading happens within seven days of day 0, and the count PR follows it [decision 5].
 
 **Who.** The integrator launches one read-only data agent per reading (a Data issue under REE-362, rule L11's
-declared check). The agent reads the Answers tab through the Google Sheets connector, **columns C onwards only** (STATUS
-"Now": column A is Name, B is Time), or a saved extract kept outside the repository; it writes nothing to the sheet
-(rules D1, L12; AGENTS.md). The integrator checks the table and posts it on REE-362; the count PR shows it and
+declared check). The reading needs each row's player and time (players as the unit, the week's window, the per-player
+replay check), which are columns A (Name) and B (Time), while STATUS "Now" limits a read-only agent to columns C
+onwards. So the integrator supplies them: it reads the Answers tab itself (rule D2's read-only data access) and hands
+the agent an extract kept outside the repository, each Name replaced by the player's stable pseudonym (the admin's
+anonymous id, rule D2) and Time kept; or it lifts the STATUS limit for that one agent, on the same terms. Nothing with
+a real name is committed; the table on REE-362 and in LEARNING.md uses the pseudonyms. No one writes to the sheet
+(rules D1, D2, L12; AGENTS.md) [code: `Code.gs` `LOG`; Codex's finding on #1681]. The integrator checks the table and posts it on REE-362; the count PR shows it and
 docs/LEARNING.md keeps it (rule L12).
 
 **What is compared**, per format and subject, players as the unit (rule L12):
