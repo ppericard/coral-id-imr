@@ -457,9 +457,9 @@ test('the shared columns sort as a view column does, first click in their own di
   btn.onclick();
   assert.deepStrictEqual(plain(st), {col: 'dauin', dir: 'desc'}, 'the most observations first');
   const R = [
-    {i: 0, x: {dauin: 1}},
-    {i: 1, x: {dauin: 9}},
-    {i: 2, x: {dauin: 4}}
+    {i: 0, cx: {dauin: 1}},
+    {i: 1, cx: {dauin: 9}},
+    {i: 2, cx: {dauin: 4}}
   ];
   c.colSort(st, R);
   assert.deepStrictEqual(
@@ -479,13 +479,19 @@ test('parity (rule S1): every subject’s Coverage draws the shared columns, and
     pages[k].forEach(name => {
       const src = fnOf(name);
       assert.match(src, /xTh\(/, `${name}: the shared headers`);
-      assert.match(src, /xTd\(r\.x\)/, `${name}: the shared cells`);
+      assert.match(src, /xTd\(r\.cx\)/, `${name}: the shared cells`);
       assert.match(src, /colSort\(/, `${name}: the shared sort`);
     })
   );
-  assert.match(fnOf('covFlatPage'), /x: covX\(n\)/);
-  assert.match(fnOf('renderKcov'), /x: covX\(n\)/);
-  assert.match(fnOf('covTreePage'), /x: \{dauin: r\.dauin, own: r\.own, ownIn: r\.ownIn\}/, 'the tree subjects: treeCov’s counts');
+  assert.match(fnOf('covFlatPage'), /cx: covX\(n\)/);
+  assert.match(fnOf('renderKcov'), /cx: covX\(n\)/);
+  assert.match(fnOf('covTreePage'), /cx: \{dauin: r\.dauin, own: r\.own, ownIn: r\.ownIn\}/, 'the tree subjects: treeCov’s counts');
+  // The shared record is its own property: Sheets & ID Key's row keeps its x flag (a genus outside the course), which
+  // draws the "not ..." label, so no genus of the course reads as one (Codex on #1660).
+  const kcov = fnOf('renderKcov');
+  assert.strictEqual((kcov.match(/\n\s+x: /g) || []).length, 1, 'one x property on the row');
+  assert.match(kcov, /\n\s+x: isX\(n\),/);
+  assert.match(kcov, /\$\{r\.x \? ` <small class="kcov-x">not \$\{ORG\.short\}<\/small>` : ''\}/);
   // the help of each Coverage page ends with the same paragraph
   ['cov', 'kcov', 'fishcov'].forEach(k => assert.match(ADMIN, new RegExp(`\\n  ${k}: \`[^\\n]*\\$\\{XCOV_HELP\\}\`,\\n`), `${k} help`));
   assert.match(ADMIN, /const XCOV_HELP = `[^`]*usable observations the app holds/);

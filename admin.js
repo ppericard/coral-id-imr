@@ -3469,7 +3469,7 @@ function covTreePage() {
   // each row's record for the shared columns (xTd): treeCov's usable observation counts
   let R = C[lv]
     .filter(r => (!imrOn || inImr(r)) && (!tdo || tdo[3](r, D.F)))
-    .map(r => ({...r, x: {dauin: r.dauin, own: r.own, ownIn: r.ownIn}}));
+    .map(r => ({...r, cx: {dauin: r.dauin, own: r.own, ownIn: r.ownIn}}));
   R = R.sort(
     FISHCOV.order === 'book' ? (a, b) => book[a.fam] - book[b.fam] : (a, b) => fill(a) - fill(b) || a.n - b.n || book[a.fam] - book[b.fam]
   );
@@ -3523,7 +3523,7 @@ function covTreePage() {
     head: `${head}<th>Photos</th><th title="Ease 4-5">Easy</th><th title="Reference level photos (ease 4-5 with the reference look)">Ref.</th><th title="Phases shown (an ${ORG.short} phase still missing: ?)">Phases</th><th title="Candidates waiting">+</th>${xTh(FISHCOV)}<th>Missing</th>`,
     rows: R.map(
       r =>
-        `<tr data-id="${esc(r.id)}"><th scope="row">${name(r)}</th><td class="cov-c cov-${lvl(r)}">${r.of ? `${r.ok}/${r.of}` : `${r.obs}/${r.tgt}`}</td><td>${r.n}</td><td>${lv === 'fam' && r.easy < TREEEASY ? `<b class="warnc">${r.easy}/${TREEEASY}</b>` : r.easy}</td><td>${r.ref}</td><td class="adm-fph">${phases(r)}</td><td>${r.wait || ''}</td>${xTd(r.x)}<td class="adm-fneed">${r.need.map(esc).join(' · ')}</td></tr>`
+        `<tr data-id="${esc(r.id)}"><th scope="row">${name(r)}</th><td class="cov-c cov-${lvl(r)}">${r.of ? `${r.ok}/${r.of}` : `${r.obs}/${r.tgt}`}</td><td>${r.n}</td><td>${lv === 'fam' && r.easy < TREEEASY ? `<b class="warnc">${r.easy}/${TREEEASY}</b>` : r.easy}</td><td>${r.ref}</td><td class="adm-fph">${phases(r)}</td><td>${r.wait || ''}</td>${xTd(r.cx)}<td class="adm-fneed">${r.need.map(esc).join(' · ')}</td></tr>`
     ).join(''),
     wrap: ['<div class="adm-fishcovw">', '</div>'],
     bind: () => {
@@ -10061,7 +10061,7 @@ const capViews = n => covViews(n).filter(([v]) => isGame(n) || v !== 'macro' || 
 let COV_ORDER = 'thin';
 // cov extra: begin
 // Obs. Dauin and Own: the same two columns on every subject's Coverage (rule S1: xTh, xTd, one sort), from a row's
-// x = {dauin, own, ownIn} (autosort.js covObs: the usable observations the app holds). Each sorts as a view column does
+// cx = {dauin, own, ownIn} (a record apart from the coral rows' x flag, "not in the course"; autosort.js covObs: the usable observations the app holds). Each sorts as a view column does
 // (colSort, bindCol), its first click in the direction XCOV gives: [key, header, tooltip, first direction].
 const XCOV = [
   ['dauin', 'Obs. Dauin', 'Usable observations near Dauin', 'desc'],
@@ -10081,7 +10081,7 @@ const xTd = x =>
 const colSort = (st, R) => {
   if (XCOV.some(([k]) => k === st.col)) {
     const d = st.dir === 'desc' ? -1 : 1;
-    R.sort((a, b) => d * (a.x[st.col] - b.x[st.col]) || (a.i || 0) - (b.i || 0));
+    R.sort((a, b) => d * (a.cx[st.col] - b.cx[st.col]) || (a.i || 0) - (b.i || 0));
     return;
   }
   const i = VIEWS.findIndex(v => v[0] === st.col);
@@ -10146,7 +10146,7 @@ function covFlatPage() {
       // Candidates by source (Dauin, Philippines and Pierre's own at least).
       cand: pending(n).length,
       cby: pending(n).reduce((o, p) => ((o[origin(p)] = (o[origin(p)] || 0) + 1), o), {}),
-      x: covX(n)
+      cx: covX(n)
     };
   });
   // Lecture order = the app's Genera list: IMR lecture group (★ genera in the group of their look-alikes, as shownGroup
@@ -10207,7 +10207,7 @@ function covFlatPage() {
         .map(([k, , l]) => ` · ${l} ${r.cby[k]}`)
         .join('')}">${CAND_SRC.filter(([k]) => r.cby[k])
         .map(([k, s]) => `<span class="o-${k}">${s} ${r.cby[k]}</span>`)
-        .join('')}</td>${xTd(r.x)}</tr>`
+        .join('')}</td>${xTd(r.cx)}</tr>`
   ).join('');
   return {
     cls: '',
@@ -10316,7 +10316,7 @@ function renderKcov() {
       tot: pool.length,
       forms,
       sp,
-      x: covX(n)
+      cx: covX(n)
     };
   });
   const by = {
@@ -10367,7 +10367,7 @@ function renderKcov() {
         .map(([k, , l]) => ` · ${l} ${r.cby[k]}`)
         .join('')}">${CAND_SRC.filter(([k]) => r.cby[k])
         .map(([k, s]) => `<span class="o-${k}">${s} ${r.cby[k]}</span>`)
-        .join('')}</td>${xTd(r.x)}</tr>`
+        .join('')}</td>${xTd(r.cx)}</tr>`
     ).join('')}</tbody></table></div></section>`;
   bindCol(KCOV, () => store.set('reefid-admin-kcov', KCOV));
   $v.querySelectorAll('[data-fc]').forEach(
