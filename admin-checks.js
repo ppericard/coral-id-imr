@@ -42,19 +42,18 @@ const CHK_FIX = {
     saveDraft();
   }
 };
-// Apply the plan (checkPlan: [item, choice]) in ONE Undo step: each write saves the draft as the pages do, then the steps it
-// pushed are folded into the one that gives back the draft as it was before the first (not when the history was cut at its
-// limit meanwhile: those steps stay as they are).
+// Apply the plan (checkPlan: [item, choice]) in ONE Undo step: each write saves the draft as the pages do (one history step
+// each), then the steps it pushed are folded into the one that gives back the draft as it was before the first (checkFold:
+// the last n steps, so the history's limit cutting its front changes nothing).
 function chkApply(plan) {
-  const h0 = HIST.length,
-    had = snap !== null;
+  const had = snap !== null;
   QUIET = true;
   try {
     plan.forEach(([it, c]) => CHK_FIX[treeShape(chkSubj(it))](it, c));
   } finally {
     QUIET = false;
   }
-  if (had && HIST.length === h0 + plan.length && plan.length > 1) HIST.splice(h0 + 1);
+  if (had) HIST = checkFold(HIST, plan.length);
   keepHist();
 }
 const CHK_WORD = {removed: 'Removed', moved: 'Moved'};

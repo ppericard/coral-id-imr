@@ -50,8 +50,13 @@ test('data/photo-checks.json: every photo and species it names is in the data no
     }
   };
   walk(data, []);
-  const flat = SUBJECTS.find(s => s.flat).id;
+  const flat = SUBJECTS.find(s => s.flat).id,
+    CUR = JSON.parse(read('curation.json'));
   rows.forEach(([, , it]) => {
+    // A row Pierre has done (his published curation excludes or moves the photo) may have left the game data, which the
+    // Candidate photos workflow rebuilds without it: only a row still open must name what exists.
+    if (C.checkState(it, SUBJECTS.find(s => s.id === it.subject).admin.cur ? CUR[SUBJECTS.find(s => s.id === it.subject).admin.cur] : CUR))
+      return;
     if (it.subject === flat) {
       assert.strictEqual(coral.get(it.f), it.unit, `${it.f}: the genus it sits in`);
       return;
@@ -146,6 +151,42 @@ test('the plan Apply makes: every row not on Keep and not done, on its choice; a
     '2:move',
     '4:exclude'
   ]);
+});
+
+test('a flat subject’s row is done by its genus-level moves and its old Remove too, not only the top-level exclude (Codex #1692)', () => {
+  const it = item({f: 'a-cand-1', unit: 'Agenus'}),
+    other = item({f: 'a-cand-2', unit: 'Agenus'});
+  // Not this genus: genera[genus].out; the old Remove: genera[genus].hide; a tree subject's genera hold covers only
+  const P = {genera: {Agenus: {out: {'a-cand-1': 'Bgenus'}, hide: ['a-cand-2']}, Cgenus: {cover: 'a-cand-3'}}};
+  assert.strictEqual(C.checkState(it, P), 'moved');
+  assert.strictEqual(C.checkState(other, P), 'removed');
+  assert.strictEqual(C.checkState(item({f: 'a-cand-3'}), P), '');
+  // so a done row leaves the plan and the open count
+  const S = {id: 's', name: 'S', at: '2026-12-01', groups: [{id: 'g', title: 'G', items: [it, other, item({f: 'a-cand-3'})]}]};
+  assert.deepStrictEqual(
+    C.checkPlan(S, {}, () => P).map(([x]) => x.f),
+    ['a-cand-3']
+  );
+  assert.strictEqual(C.checkOpen(S, () => P).length, 1);
+});
+
+test('one Undo step for the batch even when the history’s limit cut its front meanwhile (Codex #1692)', () => {
+  const LIMIT = 300,
+    push = (H, s) => {
+      H.push(s);
+      if (H.length > LIMIT) H.shift(); // saveDraft's own cut
+    };
+  [0, 5, 295, 299, 300].forEach(n0 => {
+    const H = Array.from({length: n0}, (_, i) => 'old' + i);
+    for (let i = 0; i < 10; i++) push(H, i === 0 ? 'pre' : 's' + i); // 10 saves: the first pushes the draft before the batch
+    const F = C.checkFold(H, 10);
+    assert.strictEqual(F[F.length - 1], 'pre', `${n0} old steps: the last step is the draft before the batch`);
+    assert.ok(!F.some(s => /^s\d/.test(s)), `${n0}: no intermediate step left`);
+    assert.strictEqual(F.length, Math.min(n0 + 10, LIMIT) - 9);
+  });
+  // one write (or none) is its own step already
+  assert.deepStrictEqual(C.checkFold(['a', 'b'], 1), ['a', 'b']);
+  assert.deepStrictEqual(C.checkFold(['a'], 3), ['a']);
 });
 
 test('a tree subject’s row: Exclude is the admin’s Remove, Move is its Not this, on a copy; covers and features let go', () => {

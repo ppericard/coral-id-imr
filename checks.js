@@ -77,7 +77,17 @@
   const checkDefault = it => (it.act === 'look' ? CHECK_KEEP : it.act);
   // The state of an item in its subject's part P of the draft (curation.json: the part of a subject with its own, else the
   // top level): 'removed' (excluded: the admin's Remove), 'moved' (sent to another species with Not this), or ''.
-  const checkState = (it, P) => (((P || {}).exclude || {})[it.f] ? 'removed' : ((P || {}).out || {})[it.f] ? 'moved' : '');
+  // A flat subject keeps a move (Not this genus) and the old Remove's hide list under each unit of `genera`
+  // (`genera[unit].out`, `.hide`), a tree subject's `genera` holds the units' covers and featured photos only.
+  const checkState = (it, P) => {
+    const p = P || {},
+      G = Object.values(p.genera || {}).filter(k => k && typeof k === 'object');
+    if ((p.exclude || {})[it.f] || G.some(k => (k.hide || []).includes(it.f))) return 'removed';
+    return (p.out || {})[it.f] || G.some(k => (k.out || {})[it.f]) ? 'moved' : '';
+  };
+  // The history after a batch of n saves: the n steps they pushed (the last n, whatever the history's limit cut from its
+  // front meanwhile) folded into the first, the draft as it was before the batch, so one Undo gives it back.
+  const checkFold = (H, n) => (n > 1 && H.length >= n ? H.slice(0, H.length - n + 1) : H);
   // The rows still to answer: a proposal (not a look) whose photo the draft has neither excluded nor moved. partOf(it): the
   // subject's part of the draft the item names.
   const checkOpen = (S, partOf) => S.groups.flatMap(G => G.items).filter(it => it.act !== 'look' && !checkState(it, partOf(it)));
@@ -96,7 +106,19 @@
     const D = A.treeDrop(P || {}, '', it.f);
     return choice === 'move' ? A.treeNotThis(D, it.f, it.to, it.unit) : A.treeExclude(D, it.f);
   };
-  const API = {CHECK_ACTS, CHECK_KEEP, checkProblems, checkRows, checkChoices, checkDefault, checkState, checkOpen, checkPlan, checkTree};
+  const API = {
+    CHECK_ACTS,
+    CHECK_KEEP,
+    checkProblems,
+    checkRows,
+    checkChoices,
+    checkDefault,
+    checkState,
+    checkFold,
+    checkOpen,
+    checkPlan,
+    checkTree
+  };
   if (node) module.exports = API;
   else Object.assign(root, API);
 })(this);
