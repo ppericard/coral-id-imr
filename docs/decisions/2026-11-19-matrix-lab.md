@@ -43,11 +43,6 @@ Choices made while building, none decided with Pierre, each easy to change (inte
   pair's line, the ID tips of the four and the credits behind More, the report button, `m: 'matrixgame'`) and Next draws four
   other photos. The sheet's `.done` stays off during the round, so on a phone no sheet covers the names.
 
-Amended 2026-11-30 (Pierre, 11:16-11:18: «ce qui me gêne, c'est qu'on donne la réponse dès le premier clic. Pour moi il
-faut attendre que la personne ait fait les 4 clics»): "The pair's feedback", the free retry and the sheet at the fourth
-right pair no longer hold; the round is judged at the fourth link, each link having its own colour and shape until then
-(see below, "Changed by").
-
 ## Consequences
 
 - No answer, log, progress, photo window or clock: neither the game's code nor the shared helpers call `question`, `answer` or
