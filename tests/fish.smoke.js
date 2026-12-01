@@ -2027,6 +2027,12 @@ async function quizAndProgress(b, base, errs) {
     // The Scientific names offer due (a family at Advanced): it says what is next, the card waits for it. Answered, still
     // no card right after a first "Not now" on circle 3: its offer comes back.
     const sq = Q.sci;
+    // The Common names row off (no gate hides the species level now): the species of a family at Advanced would be units
+    // still to meet, and this scenario is about the families and the circles.
+    const spq = [Q.sp, Q.spO];
+    Q.sp = false;
+    Q.spO = true;
+    stateBump();
     ok(!bonusOfferDue() || !allMetDue(), 'all met: never while the Scientific names offer is due');
     Q.sci = false; // the offer answered
     ok(!allMetDue(), 'all met: no card after a first Not now on circle 3 ' + JSON.stringify(allMetDue()));
@@ -2084,6 +2090,9 @@ async function quizAndProgress(b, base, errs) {
       sq === undefined ? delete Q.sci : (Q.sci = sq);
       stateBump();
     }
+    spq[0] === undefined ? delete Q.sp : (Q.sp = spq[0]);
+    spq[1] === undefined ? delete Q.spO : (Q.spO = spq[1]);
+    stateBump();
     // Back as it was: the answers, the floor, the prompt spacing, the cards seen.
     am.forEach(([n, s]) => (s ? (P[n] = s) : delete P[n]));
     faDrop(P);
@@ -2127,6 +2136,11 @@ async function quizAndProgress(b, base, errs) {
     const sci = SETS().find(S => S.k === 'sci'),
       G = TREEU.sci,
       slate = [...TREEU.c1, ...TREEU.c2, ...TREEU.c3];
+    // The Common names row off until the species level below (no gate hides it now): a family at Advanced would bring its
+    // species by common name into the pool, and these checks are about the genera.
+    Q.sp = false;
+    Q.spO = true;
+    stateBump();
     ok(G.length > 200 && G.every(n => GX(n).rank === 'genus' && slate.includes(GX(n).parent)), 'sci: genera of the families in play');
     ok(
       [1, 2, 3].every(c => G.some(n => GX(n).circle === c && GX(GX(n).parent).circle === c)),
@@ -2338,6 +2352,9 @@ async function quizAndProgress(b, base, errs) {
     delete Q.sciO;
     stateBump();
     bonusSet(false, 'sci');
+    delete Q.sp;
+    delete Q.spO;
+    stateBump();
     route();
     // The species level, step 1 (docs/reviews/2026-11-14-species-step1.md):
     // no gate left; a family at Advanced (the Spadefishes, above) brings its species one at a

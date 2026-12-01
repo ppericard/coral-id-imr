@@ -1084,7 +1084,7 @@
     const alerts = [
       [NOW - 2 * 3600e3, 'limit reached: a:demoanon07 (600 per 6 h)'],
       [NOW - 26 * 3600e3, 'limit reached: n:Dm0Ab3Xy (3000 per 6 h)'],
-      [NOW - 3 * DAY, 'photos not of the unit shown: Dm9Zq2Lk (4 of 10 answers)'],
+      [NOW - 3 * DAY, 'photos not of the unit shown: Dm9Xk2Lk (4 of 10 answers)'],
       [NOW - 5 * DAY, 'limit reached: newacct (40 per 6 h)'],
       [NOW - 9 * DAY, 'left out of the statistics: device Dm1Wc8Rt signed in as Dm0Ab3Xy, left out too'],
       [NOW - 40 * DAY, 'limit reached: anon (6000 per 6 h)']
