@@ -2685,3 +2685,81 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   set-file format, docs/spec/reviews.md); the round's draw and the thresholds go to the later Reviews PRs (REE-357).
 - **09:43, the order (REE-357, REE-252).** To the comparison's recommendation, the Reviews page first, opened with «What
   makes a 5» and gold set 2: «ok». Applied: #1659 (docs/decisions/2026-11-30-reviews-page.md).
+
+## 2026-12-01
+
+Words recovered through REE-307. The archived integrator sessions quoted them from their own transcripts, with the
+transcripts' Manila times, in their reports on Linear REE-307 of 2026-11-26. They add his words to earlier entries and
+correct those entries' times; they decide nothing new, and the earlier entries stay as written. A player's pseudonym and
+his remarks that answer no question are left out (the report keeps them).
+
+- **Recovered words, 2026-11-09 13:54, Q324-Q328.** «Question 325, ok pour tes recommandations. Question 324, ok, pour
+  refaire les simulations en ajoutant les faits. Question 326, ok pour toutes tes recommandations. Question 327, ok pour
+  toutes tes recommandations. Question 328. En fait, je crois que je préfère juste l'emoji feuille. Avec les deux
+  petites feuilles. Du coup, bah, il faut juste que moi je prenne l'emoji avec les petites feuilles et que j'empêche
+  tous les autres joueurs d'utiliser la même chose.» One message: the entries of 2026-11-09 "14:05, Q325", "14:05,
+  Q328", "14:35, Q326", "14:35, Q327" and "Q324" were all answered at 13:54. Applied: #826, #829, #830, #831, #832,
+  #835, #836, #844, #845.
+- **Recovered words, 2026-11-09 14:20, Q328 corrected.** «L'emoji, ça fait pas partie de mon nom d'utilisateur. C'est
+  pour moi. Tu le rattaches à mon indicatif de joueur en tant qu'admin unique et seul, et tu me rajoutes l'emoji à la
+  fin. Me fais pas me reconnecter sur tous mes devices, et de toute façon ne me fais pas devoir rentrer un username avec
+  l'emoji […] Donc il faut que ça soit rajouté en plus, pas facilement, automatiquement». Decides: the 🌱 is added to his
+  name automatically, tied to his player handle as the only admin; his username is unchanged and he signs in again
+  nowhere. Amends "14:05, Q328" of 2026-11-09. Applied: #841, #845.
+- **Recovered words, 2026-11-09 14:22-14:26, Q329, Q330.** 14:22: «Question 329, ok pour ta recommandation. Pour la
+  question 330, ok, pour la règle D9, l'exception pour les joueurs qui avaient joué avant que la feuille n'enregistre un
+  sujet, non. Soit on a réussi à récupérer ce qu'ils avaient écrit, joué, et on l'a enregistré dans la feuille, soit on
+  dégage ces réponses qui ne sont pas dans le journal. Donc, Non, les progrès poissons, ils peuvent reculer. […] On
+  recalcule. Si les progrès ont besoin d'être recalculés, on les recalcule et on met à jour partout. Et sans prévenir.
+  […] il faut juste mettre à jour le calcul et puis basta, on va pas faire un message d'excuse à chaque fois.» 14:26:
+  «Oui, on a dit qu'on remettait à jour les progrès sans envoyer de carte d'excuses. On remet à jour tout le monde. Vu
+  que de toute façon, maintenant, on se base sur ce qui est dans la feuille comme faisant foi». The entries "14:45,
+  Q329" and "14:45, Q330" of 2026-11-09 were answered at 14:22. Applied: #837, #840, #842, #845, rules/sheet.md D9.
+- **Recovered words, 2026-11-09 14:57-16:13, Q331, Q332, Q333.** 14:57, Q331: «Sinon, les textes, oui, ok pour les
+  textes» (his question on Razorfish in the same message is a question, not an answer). Q332, same message: «c'est pas
+  moi qui dit qu'un genre masqué comme appris perd cette marque à cause d'un calcul ne doit jamais disparaître en
+  silence. C'est un agent qui a réécrit ça. […] Non, pour l'instant, on va supprimer. On la supprime aussi. Donc on
+  supprime tout. Là, on rend tout silencieux pour l'instant.» 14:59, Q333: «Donc, question 333, oui, a priori, c'est ce
+  que tu sembles lui proposer, c'est la version stricte.» 15:00: «On va pas pénaliser quelqu'un qui connaît justement le
+  nom du genre, voire le nom de l'espèce. Mais par contre, il faut pénaliser les erreurs.» 16:13: «Platax Batavianus, ça
+  doit pas être compté juste pour toutes les photos de Spadefish. Si la règle elle est la même partout, ça compte juste
+  pour une photo de son espèce ou de son genre.» The entries "15:40, Q332" and the "~15:45" of Q319, Q331 and Q333
+  (2026-11-09) were answered at 14:57 and 14:59. Applied: #834, #840, #845, #953, #954, rules/sheet.md D6.
+- **Recovered words, 2026-11-09 13:58-14:03, PRs on main.** 13:58: «On fait des PR. On ne change pas une branche par par
+  main. Je suis pas d'accord. On fait des PR sur main. Tu te débrouilles, tu fais proprement les choses.» 14:03: «Ne
+  crée pas des situations qui vont créer des conflits au moment du merge». Adds his words and time to "PRs on main, one
+  topic at a time" of 2026-11-09. Applied: rules/ship.md W27 (#843, #845).
+- **Recovered words, 2026-11-09 16:08, Q334.** «Et pour 798, oui, il faut pousser, il faut... Comme tu as mélangé trop
+  de choses dans une pull request, ben maintenant c'est le bordel. Donc il faut merger ce qui peut l'être et séparer ce
+  qui doit être séparé. Et quitte à avoir une pull request qui est retravaillée derrière, mais de manière séparément.»
+  The entry "16:10, Q334" of 2026-11-09 was answered at 16:08. Applied: #798, #1078, #845.
+- **Recovered words, 2026-11-09 16:18-16:19, Q335 and Rule 0.** 16:18: «Ok, on va la fermer sans fusionner, mais par
+  contre, il faut garder l'idée dans roadmap. Et par contre, il faut fusionner ce qui peut l'être s'il y a eu des
+  corrections […] il faut garder une forme de résumé de ce qu'on a fait avec cette PR pour qu'on n'ait pas, qu'on la
+  refasse pas à chaque fois.» 16:19, on Rule 0: «La règle à 16h30, c'est on n'ouvre plus de nouveaux trucs. […] si les
+  questions elles visent à clôturer des sujets qui sont en cours, tu as le droit de me poser des nouvelles questions.»
+  The entry "16:25, Q335" of 2026-11-09 was answered at 16:18; "Rule 0, read right" was changed on 2026-11-15, as that
+  entry says. Applied: #844, #845; AGENTS.md Rule 0 (#845).
+- **Recovered words, 2026-11-09 16:38, Q336.** «Question 336, OK pour la formulation.» The entry "16:50, Q336" of
+  2026-11-09 was answered at 16:38. Applied: #839, #846, #845.
+- **Recovered words, 2026-11-19 05:06, #1121's two CodeQL alerts.** «Ok, bah du coup tu notes que on prendra l'option
+  1.» Option 1: fix the code (the photo address told by its parsed URL's host, `new URL(u).hostname`) rather than
+  dismiss the two "incomplete URL substring sanitization" alerts on `core.js` `photoFallback` and `photoRetry`, as
+  #1121's comment of 2026-11-19 05:06 Manila records. Applied: #1187, #1121.
+- **Recovered words, 2026-11-19 05:13, Q412.** «Ok, pour la question 412, on peut merger tel quel.» Adds his words to
+  "05:13, Q412" of 2026-11-19. Applied: #1130.
+- **Recovered words, 2026-11-19 05:17, who writes the handover.** «Non, mets à jour toi le statut, c'est à toi de faire
+  la passation, pas à moi.» A no: the integrator updates STATUS and writes the handover, not Pierre. The report gives
+  the topic (handovers), not the question it answered. Applied: no doc change (docs/INTEGRATOR.md "Habits", a handover
+  about every 90 minutes, already has the integrator refresh STATUS).
+- **13:20, a colony identified on iNat is in the game whatever its growth form (REE-366).** On the Colony photos left
+  out of the game because their growth form is "form not visible" (`x`) in a genus with several IMR growth forms:
+  «Et surtout, si la colonie a été identifiée sur iNat elle devrait être dans notre jeu!!!! La littérature scientifique a
+  déjà établie que la forme de croissance était un mauvais indicateur pour un genre. A la limite qu'on ne le mette pas
+  dans la clé d'identification ok, mais dans le jeu elles doivent y être. Le (mauvais) jugement de nos agents ne doit
+  pas empêcher une observation d'être présente sur ce critère». Every usable colony photo is in the game, `x` included,
+  whatever the genus's forms (the single-form exception, no longer needed, goes with the rule); the form still
+  illustrates a form where it is shown as one (the Coral ID Key and Coral Finder boxes, the same-form pairing of the
+  quiz's mix-up photos: `x` matches nothing). The calibration set (`tools/calibset.js`) is a selection, not presence, and
+  keeps excluding `x`. Applied: REE-366 (`model.js` photoSet, photoAny and examPics; `admin.js` `gamePool`;
+  `tools/fetch_local.py` `colonies()`; `docs/spec/photos.md`; `docs/LEARNING.md` "Views"; `tests/genera.test.js`).

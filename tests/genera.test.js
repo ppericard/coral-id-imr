@@ -93,12 +93,12 @@ print(json.dumps([fl.colonies('A', G, {}, cur), fl.colonies('B', G, {}, cur), fl
   assert.deepStrictEqual(r, [{wide: 1}, {wide: 2}, {wide: 1}], 'a sheet-only colony (use ref) no longer counts, as admin.js gamePool');
 });
 
-test('fetch_local colonies: the views and the growth-form rule of admin.js viewOf / gamePool (Codex review #390)', () => {
+test('fetch_local colonies: the views of admin.js viewOf / gamePool, and no growth-form rule (Codex review #390, REE-366)', () => {
   const r = JSON.parse(
     py(`import importlib.util
 sys.argv = ['x']
 s = importlib.util.spec_from_file_location('fl', 'tools/fetch_local.py'); fl = importlib.util.module_from_spec(s); s.loader.exec_module(fl)
-fl.FORMS, fl.SUG = {}, {}
+fl.SUG = {}
 o = lambda f: {'f': f, 'o': f}
 G = {'C': {'views': {'wide': [o('c1'), o('c2'), o('c3')], 'medium': [o('c4')], 'macro': [o('c5')]}}}
 gf = {'gf': {'c1': 'B', 'c2': 'xn', 'c3': 'E'}}
@@ -106,8 +106,9 @@ print(json.dumps([fl.colonies('C', G, {}, {'genera': {'C': {'lv': 2}}}), fl.colo
   );
   // Switched to 2 levels by curation: medium joins Colony.
   assert.deepStrictEqual(r[0], {wide: 4, macro: 1});
-  // Growth form not visible ('x'): out of Colony when the genus has several forms, in when it has one.
-  assert.deepStrictEqual(r[1], {wide: 2, medium: 1, macro: 1});
+  // Growth form not visible ('x'): in Colony whatever the genus's other forms (Pierre, 2026-12-01, REE-366): c2 counts
+  // beside a Branching and an Encrusting colony, and beside a single form.
+  assert.deepStrictEqual(r[1], {wide: 3, medium: 1, macro: 1});
   assert.deepStrictEqual(r[2], {wide: 3, medium: 1, macro: 1});
 });
 
