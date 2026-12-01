@@ -177,9 +177,8 @@ function leastRecent(L, photosOf, ages = seenAges()) {
   return L.filter((x, i) => ag[i] === m);
 }
 // The draw's data of unit n (photoSet), what depends on the data alone: the photos each view it needs may show, and each
-// photo's values. The Colony slot never gets a photo whose growth form is "x" (too close to see it): that is a close-up.
-// Except for a genus with a single IMR growth form: the form is no question there, so the photo still works as a colony.
-// Bonus genera: Research Grade only (gamePhotoOk). A two-level genus's close-ups may still sit in "medium" (extra genera
+// photo's values. The Colony slot takes a colony photo whatever its growth form, "x" (too close to see it) included: the
+// literature has shown growth form to be a poor guide to a genus (Pierre, 2026-12-01, REE-366). Bonus genera: Research Grade only (gamePhotoOk). A two-level genus's close-ups may still sit in "medium" (extra genera
 // from tools/build_extra.py, e.g. Sandalolitha): they count as its close-up level, so its corallites milestone is
 // reachable. Each photo's values (d, by the photo object): its difficulty (d: photoDiff), its targeting's width (sd:
 // calSd), the calibration's factors (cb: calBonus; sb: setBonus), whether it is a reference-level photo (ref: refLevel),
@@ -192,7 +191,6 @@ const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'],
-    oneForm = imrFormsOf(n).length === 1,
     calu = calU(),
     dc = photoDiffOf(n),
     sf = setFiles(),
@@ -200,9 +198,7 @@ const drawPhotosCalc = n => {
     pics = {},
     d = new Map();
   for (const v of need) {
-    pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(
-      p => (v !== 'wide' || p.form !== 'x' || oneForm) && gamePhotoOk(n, p)
-    );
+    pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(p => gamePhotoOk(n, p));
     for (const p of pics[v])
       if (!d.has(p)) {
         const a = nAnswers(p);
@@ -397,23 +393,20 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
 }
 // Whether photoSet(n) shows a photo, told without drawing one (app.js pool asks it of every unit several times a
 // question, and a draw costs a millisecond or more on a big fish family): photoSet shows one exactly when some photo of
-// n passes its filters (form, gamePhotoOk, a name) in a view it needs. The filters are copied from photoSet;
+// n passes its filters (gamePhotoOk, a name) in a view it needs. The filters are copied from photoSet;
 // tests/photoany.test.js compares the two.
 function photoAny(n) {
   const g = GX(n),
     two = g.levels === 2,
-    need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'],
-    oneForm = imrFormsOf(n).length === 1;
+    need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
   return need.some(v =>
-    [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].some(
-      p => (v !== 'wide' || p.form !== 'x' || oneForm) && gamePhotoOk(n, p) && p.f !== undefined
-    )
+    [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].some(p => gamePhotoOk(n, p) && p.f !== undefined)
   );
 }
-// photoAny kept per unit and per data version (it reads the data alone: the unit's photos and their forms, its growth
-// forms, gamePhotoOk), for the units in play (app.js poolCalc), which asked it of every unit at every answer. Where a part
-// of this file runs alone, photoAny itself. photoAnyFn(): for a loop with nothing written during it (the version read
-// once, then each unit a lookup: app.js keyView's fn).
+// photoAny kept per unit and per data version (it reads the data alone: the unit's photos, gamePhotoOk), for the units
+// in play (app.js poolCalc), which asked it of every unit at every answer. Where a part of this file runs alone,
+// photoAny itself. photoAnyFn(): for a loop with nothing written during it (the version read once, then each unit a
+// lookup: app.js keyView's fn).
 const photoAnyBy = typeof dataViewBy === 'function' ? dataViewBy('photoAny', photoAny) : photoAny;
 const photoAnyFn = () => (photoAnyBy.fn ? photoAnyBy.fn() : photoAnyBy);
 // The photo variants of unit n (core.js varKindOf, VAR_AT): a unit's home, the record at its subject's unit rank
@@ -542,11 +535,9 @@ function examPics(n) {
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'],
-    oneForm = imrFormsOf(n).length === 1,
     gameOk = p => gamePhotoOk(n, p) && !p.multi,
     of = v => [...gamePics(n, v), ...heldOf(g, v)];
-  const pics = v =>
-    [...of(v), ...(two && v === 'macro' ? of('medium') : [])].filter(p => v !== 'wide' || p.form !== 'x' || oneForm).filter(gameOk);
+  const pics = v => [...of(v), ...(two && v === 'macro' ? of('medium') : [])].filter(gameOk);
   return {two, need, pics};
 }
 // "Learned" asks each variant group (docs/LEARNING.md "Juveniles and colour phases on their unit's mastery"): the groups
