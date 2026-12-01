@@ -176,6 +176,25 @@ extra Dauin genera; every photo not hidden or multi-coral; colour = distinct col
 growth forms and species seen. Both Coverage views sort Thinnest / Thickest / A-Z, or by a view column (click again to
 reverse).
 
+### Obs. Dauin and Own: every subject's Coverage
+
+Two columns end every Coverage table, the corals' Games and Sheets & ID Key and a tree subject's Games (rule S1: one
+renderer, `admin.js` `XCOV`, `xTh`, `xTd`, one sort, `colSort` and `bindCol`; one help paragraph, `XCOV_HELP`):
+
+- **Obs. Dauin** and **Own**: the usable observations the app holds of the unit, one observation counted once
+  (`autosort.js` `covObs`): its photos (a coral genus: every photo of its page not removed, `photos`; a tree subject: its
+  photos in play) and its candidates still waiting (not rejected nor excluded). Obs. Dauin counts those taken within
+  40 km of Dauin (the photo's `loc`), Own Pierre's own (`own`), its small number his photos in play. They are not every
+  iNaturalist observation: the candidate tools bring in only those their licence and import filters pass. A genus or a
+  family of a tree subject adds up its species (`treeCov`'s rows carry `dauin`, `own`, `ownIn`).
+
+A third column, the gap left once the sure candidates are in, was cut from this page under rule W27 (REE-361); its work
+is kept on the branch `claude/ree-361-gap-wip` for a separate change.
+
+On a phone the corals' tables scroll sideways inside their frame (`.cov-w`), the genus kept in view, as a tree
+subject's table does (`.adm-fishcovw`). The sea slugs have no Coverage page yet (`core.js` `SUBJECTS` seaslug `admin.pages`):
+once listed there, their page draws these columns through the same tree builder.
+
 ### Coverage › Rights
 
 `#inbox/coverage/rights` (every subject's; on the fish side `#fish/inbox/coverage/rights`): the rights facet,

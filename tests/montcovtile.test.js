@@ -414,3 +414,85 @@ test('the door and its callers name no subject; the pages ask it, not their subj
   assert.match(ADMIN, /if \(hp\) repBind\(hp\);/);
   assert.match(ADMIN, /\$v\.querySelectorAll\('\.adm-flagged'\)\.forEach\(repBind\);/);
 });
+
+// ---- Coverage's shared columns: Obs. Dauin and Own (REE-361) ----
+// Every subject's Coverage table ends with the same two columns, from one renderer (the `// cov extra` block), one sort and
+// one help paragraph. The pure part (autosort.js covObs, treeCov's counts) is in tests/covobs.test.js.
+const fnOf = name => block(ADMIN, `\nfunction ${name}(`, '\n}\n', {through: true, file: 'admin.js'}),
+  xSrc = () => block(ADMIN, '// cov extra: begin', '// cov extra: end', {file: 'admin.js'});
+
+test('the shared renderer: two sortable headers, two cells', () => {
+  const c = vm.createContext({esc: s => String(s)});
+  vm.runInContext(xSrc() + '\nthis.xTh = xTh; this.xTd = xTd;', c);
+  const th = c.xTh({col: 'dauin', dir: 'desc'}),
+    td = c.xTd({dauin: 4, own: 2, ownIn: 3});
+  assert.deepStrictEqual(
+    [...th.matchAll(/data-cs="(\w+)"/g)].map(m => m[1]),
+    ['dauin', 'own']
+  );
+  assert.match(th, /data-cs="dauin"[^>]*>Obs\. Dauin ▼/);
+  assert.strictEqual((td.match(/<td/g) || []).length, 2);
+  assert.match(td, />4<\/td>/);
+  assert.match(td, />2<small>3<\/small><\/td>/);
+  assert.doesNotMatch(c.xTd({dauin: 0, own: 0, ownIn: 0}), /<small>/);
+});
+
+test('the shared columns sort as a view column does, first click in their own direction', () => {
+  const btn = {dataset: {cs: 'dauin'}},
+    c = vm.createContext({
+      esc: s => String(s),
+      VIEWS: [['wide'], ['medium'], ['macro']],
+      render: () => {},
+      $v: {querySelectorAll: () => [btn]}
+    });
+  vm.runInContext(
+    xSrc() +
+      block(ADMIN, 'const colSort = ', '\nconst colTh', {file: 'admin.js'}) +
+      block(ADMIN, 'const bindCol = ', '\nlet COVS', {file: 'admin.js'}) +
+      '\nthis.colSort = colSort; this.bindCol = bindCol;',
+    c
+  );
+  const st = {col: '', dir: 'asc'};
+  c.bindCol(st, () => {});
+  btn.onclick();
+  assert.deepStrictEqual(plain(st), {col: 'dauin', dir: 'desc'}, 'the most observations first');
+  const R = [
+    {i: 0, cx: {dauin: 1}},
+    {i: 1, cx: {dauin: 9}},
+    {i: 2, cx: {dauin: 4}}
+  ];
+  c.colSort(st, R);
+  assert.deepStrictEqual(
+    R.map(r => r.i),
+    [1, 2, 0]
+  );
+  btn.onclick();
+  assert.strictEqual(st.dir, 'asc', 'again: reversed');
+});
+
+test('parity (rule S1): every subject’s Coverage draws the shared columns, and its help says what they count', () => {
+  // every subject's Coverage › Games builder (COV_BUILD, by data shape) and the corals' Sheets & ID Key view
+  const shapes = new Set(SUBJECTS.map(S => (S.flat ? 'flat' : 'tree')));
+  assert.deepStrictEqual([...shapes].sort(), ['flat', 'tree'], 'the subjects use both builders');
+  const pages = {flat: ['covFlatPage', 'renderKcov'], tree: ['covTreePage']};
+  [...shapes].forEach(k =>
+    pages[k].forEach(name => {
+      const src = fnOf(name);
+      assert.match(src, /xTh\(/, `${name}: the shared headers`);
+      assert.match(src, /xTd\(r\.cx\)/, `${name}: the shared cells`);
+      assert.match(src, /colSort\(/, `${name}: the shared sort`);
+    })
+  );
+  assert.match(fnOf('covFlatPage'), /cx: covX\(n\)/);
+  assert.match(fnOf('renderKcov'), /cx: covX\(n\)/);
+  assert.match(fnOf('covTreePage'), /cx: \{dauin: r\.dauin, own: r\.own, ownIn: r\.ownIn\}/, 'the tree subjects: treeCov’s counts');
+  // The shared record is its own property: Sheets & ID Key's row keeps its x flag (a genus outside the course), which
+  // draws the "not ..." label, so no genus of the course reads as one (Codex on #1660).
+  const kcov = fnOf('renderKcov');
+  assert.strictEqual((kcov.match(/\n\s+x: /g) || []).length, 1, 'one x property on the row');
+  assert.match(kcov, /\n\s+x: isX\(n\),/);
+  assert.match(kcov, /\$\{r\.x \? ` <small class="kcov-x">not \$\{ORG\.short\}<\/small>` : ''\}/);
+  // the help of each Coverage page ends with the same paragraph
+  ['cov', 'kcov', 'fishcov'].forEach(k => assert.match(ADMIN, new RegExp(`\\n  ${k}: \`[^\\n]*\\$\\{XCOV_HELP\\}\`,\\n`), `${k} help`));
+  assert.match(ADMIN, /const XCOV_HELP = `[^`]*usable observations the app holds/);
+});
