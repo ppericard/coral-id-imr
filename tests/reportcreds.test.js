@@ -14,6 +14,7 @@ const {page, withData, loadCodeGs, storage} = require('./syncpage.js');
 const ANA = {name: 'Ana', pin: '4821'},
   BEN = {name: 'Ben', pin: '7305'};
 const ROOT = path.join(__dirname, '..');
+const OLD = require('../core.js').keyBefore('reefid-reports'); // the queue's name before the app's rename (core/keys.js)
 const copy = o => (o === undefined ? o : JSON.parse(JSON.stringify(o)));
 const eq = (a, b, why) => assert.deepStrictEqual(copy(a), copy(b), why);
 const rep = (id, extra = {}) => ({
@@ -245,7 +246,7 @@ test('a queue still under its name before the rename: the copy and its code go, 
   const {s} = sheet(),
     old = JSON.stringify([{rn: 'Ana', rp: ANA.pin, ...rep('m1')}]);
   // The scrubbed queue is written; the old name's copy goes with it.
-  const A = page(s, {ls: {'imr-reports': old}});
+  const A = page(s, {ls: {[OLD]: old}});
   eq(
     queue(A).map(x => [x.id, x.rs, 'rp' in x]),
     [['m1', 1, false]]
@@ -253,14 +254,14 @@ test('a queue still under its name before the rename: the copy and its code go, 
   assert.ok(!dump(A).includes(ANA.pin), dump(A));
   // The device refuses every write: the queue goes under both names.
   const B = page(s, {});
-  B.ctx.localStorage.setItem('imr-reports', old);
+  B.ctx.localStorage.setItem(OLD, old);
   const set = B.ctx.localStorage.setItem.bind(B.ctx.localStorage);
   B.ctx.localStorage.setItem = (k, v) => (/reports$/.test(k) ? undefined : set(k, v));
   B.repScrub();
   assert.ok(!dump(B).includes(ANA.pin), dump(B));
   // A sign-out takes the old name's copy too, a new queue beside it or not.
   const C = page(s, {SYNC: signedIn(ANA, 'g')});
-  C.ctx.localStorage.setItem('imr-reports', old);
+  C.ctx.localStorage.setItem(OLD, old);
   C.repQueue(rep('m2'), '');
   C.signOutClear();
   assert.ok(!dump(C).includes(ANA.pin), dump(C));
