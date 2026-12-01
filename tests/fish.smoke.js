@@ -590,8 +590,8 @@ async function sameDifferent(b, base, errs) {
       if (same) ok(a.p.o !== c.p.o || !a.p.o, `round ${i + 1}: one observation twice (${a.p.o})`);
       else
         ok(
-          pairs.some(([x, y]) => (x === a.n && y === c.n) || (x === c.n && y === a.n)),
-          `round ${i + 1}: ${a.n} and ${c.n} are no declared pair`
+          [...pairs, ...dataLooks(met), ...mimPairs(met)].some(([x, y]) => (x === a.n && y === c.n) || (x === c.n && y === a.n)),
+          `round ${i + 1}: ${a.n} and ${c.n} are no look-alike pair (the quiz's duel draw: declared, the data's, the mimicry class's)`
         );
       kinds.add(same ? 'same' : 'diff');
       document.querySelector(`#view .sdq [data-sd="${i % 3 ? 'same' : 'diff'}"]`).click();
@@ -626,8 +626,8 @@ async function sameDifferent(b, base, errs) {
 // (14) Odd one out (proto/oddone.js, the Lab) on the fish: the families of three declared look-alike pairs unlocked, and one
 // family with no look-alike among them, every other family locked; the photos stubbed (its tiles are its choices). 40 rounds:
 // four photos of three observations of one family and one of another, all unlocked and all different observations (rule P4);
-// the odd one a declared look-alike of the family shown three times whenever one is unlocked, any unlocked family else; both
-// cases and every place come; the tile of the odd one is the one ticked and the verdict true to the tile tapped; the answers
+// the odd one always a look-alike of the family shown three times (the quiz's duel draw, quiz.js duelPick), the family with no
+// look-alike never drawn; several pairs and every place come; the tile of the odd one is the one ticked and the verdict true to the tile tapped; the answers
 // change no progress, log or answer count and open no family (untimed, no effect on progress); one screen before the answer, after
 // it and with More open at 390 and 1280 px.
 async function oddOne(b, base, errs) {
@@ -699,6 +699,8 @@ async function oddOne(b, base, errs) {
       before = rec(),
       pairs = UNITS[SUBJ.id].pairs(),
       met = unlocked(),
+      allPairs = [...pairs, ...dataLooks(met), ...mimPairs(met)],
+      alone = met.find(n => !allPairs.some(([a, c]) => (a === n && met.includes(c)) || (c === n && met.includes(a)))),
       // The family a photo file belongs to, and the photo's record, among every family of the game.
       find = f => {
         for (const n of Object.keys(TREEU.gen)) {
@@ -735,9 +737,11 @@ async function oddOne(b, base, errs) {
         `round ${i + 1}: a family not unlocked: ${units}`
       );
       ok(new Set(L.map(x => x.p.o || x.p.f)).size === 4, `round ${i + 1}: one observation twice`);
-      const looks = met.filter(o => pairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
-      if (looks.length) ok(looks.includes(odd), `round ${i + 1}: ${odd} is no declared look-alike of ${maj}, among ${looks}`);
-      kinds.add(looks.length ? 'look' : 'any');
+      // the pair is the quiz's duel draw (quiz.js duelPick): a declared look-alike, or one of the data's or the mimicry class's
+      const looks = met.filter(o => allPairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
+      ok(looks.includes(odd), `round ${i + 1}: ${odd} is no look-alike of ${maj}, among ${looks}`);
+      ok(odd !== alone && maj !== alone, `round ${i + 1}: ${alone}, a family with no look-alike, was drawn`);
+      kinds.add(`${maj}>${odd}`);
       places.add(by[odd][0]);
       const tap = i % 4;
       document.querySelector(`${sel}[data-c="${tap}"]`).click();
@@ -751,7 +755,7 @@ async function oddOne(b, base, errs) {
       );
       document.getElementById('next').click();
     }
-    ok(kinds.size === 2, `kinds seen (a look-alike, any family): ${[...kinds]}`);
+    ok(kinds.size >= 3, `look-alike pairs seen (either way round): ${[...kinds]}`);
     ok(places.size === 4, `places of the odd one: ${[...places]}`);
     ok(rec() === before, 'playing it changed the record, log or answer count');
     ok(unlocked().length === met.length && met.every(n => introduced(n)), 'playing it opened a unit');

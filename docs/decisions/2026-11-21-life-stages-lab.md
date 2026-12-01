@@ -53,3 +53,5 @@ version, no sheet change. Choices made while building, none decided with Pierre,
 - Left, for when Pierre has judged it by taps: scoring, the species whose photos carry no phase tag (the next judging pass,
   ROADMAP "Fish photo judging, next", re-judges phases on this list: more species will qualify), a "to its name" variant (the
   issue says "to each other or to its name": built is the match to each other; naming the species is the Matrix and the quiz).
+
+Changed by: [2026-12-01-lab-duels-favour-confusions.md](2026-12-01-lab-duels-favour-confusions.md) (the families come from the quiz's duel draw, which favours what players confuse; the wrong choices are those of the pair's two families).
