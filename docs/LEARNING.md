@@ -387,11 +387,48 @@ Which unit a question asks (`model.js` `drawW`, `weight`): drawW = 1 − x · c,
 to recognise an average photo of it, c = m / (m + `ELO.n`) how sure the Elo is after m answers. Never asked: 1; badly
 known or barely measured: near 1; known and measured: near 1 − x. A unit ready for its next exam question weighs 1, one
 whose exam waits between two questions × 0.05; one asked in the last 4 questions × 0.1, and the same unit never twice
-in a row while others exist, short of ten draws in a row falling on it (`model.js` `nextTarget`).
+in a row while others exist, short of ten draws in a row falling on it (`model.js` `nextTarget`). Outside the exam the
+weight is also multiplied by the unit's reach ("Within reach", below).
 
 **"Review"** (`model.js` `level`, `shownLevel`): a shaky unit is marked Review, with an amber dot, only once it has
 `REVIEW_MIN` (5) answers; before, it is still Learning, so a first session's misses do not read as failures. The game
-gives a shaky unit more questions either way.
+gives a shaky unit more questions either way, as long as it is within reach.
+
+### Within reach
+
+A unit the player cannot answer near the aim yet, whatever photo is picked, is set aside softly, and the questions go
+to the units they can answer (REE-373; Pierre, 2026-12-02 ~05:58 Manila: «si on n'a pas de photos faciles pour ces
+genres, ben, il faut pas proposer ces genres dans le quiz. Il faut travailler sur les genres qui sont faciles, même si
+ces genres-là sont ouverts. Pour moi, le moteur de dynamique de difficulté, il devrait s'adapter à ce cas-là»). Before
+it, `drawW` gave a unit known badly the most weight; once a beginner's ability on a unit fell below its easiest photo,
+the draw asked it more, the photo was still too hard, each miss lowered the ability again, and the spiral went on
+(cohort of 2026-12-01, player P1: 78 of 202 answers on 7 such genera at 59% right).
+
+- **The rule** (`model.js` `reachOf`, read by `weight`): the target a question on the unit aims its photo at, ability −
+  `aimOff(k, df)` ("One difficulty controller"), against the difficulty of its easiest question (`drawPhotos` `lo`): per
+  observation, as a question shows it and the scorer counts it, the mean of the easiest photo of each view shown together
+  (a coral's colony and closer view; a two-level genus's colony and close-up), else its easiest photo `PICKD.SINGLE`
+  harder (one view alone: a fish, a colony with a view missing); the lowest over the observations. When even that
+  question sits above the target, no photo brings the chance up to the aim. The factor is the photo draw's own targeting
+  weight, exp(−z²/2), z the distance above the target over the photos' width (`calSd`): 1 at the target or below it,
+  about half at 0.8 logits above it for well-rated photos, 0.02 at 2 logits.
+  The rule borrows the photo draw's width (`PICKD.SIGMA`, `CAL.U`) and adds no value of its own; `REACH` (1) raises the
+  factor to its power, and 0 turns the rule off.
+- **The format** is the most generous a question on the unit could have at its ability (`FORMAT`): 2 plausible choices
+  with the `k2` offset while it gets fewer than 2 traps, else 4 with `k4`. The opening hold's ease and the start's lean
+  are left out: they lower a question's target on purpose, and would set more units aside.
+- **Soft, and how a unit comes back.** Never 0: a unit set aside is still asked now and then. It comes back as its
+  ability rises, which the global level lifts while the player answers the other units (`core.js` `levelMove`), or as
+  its photos' ratings move. The opening path is unchanged.
+- **Every path checked.** The draw (`weighted`) and the custom quiz (`customDraw`) read `weight`; a comeback draws in its
+  half of the units through it too (`comebackOf`, then `nextTarget`). The exam's own weight (1 when ready, × 0.05 while it
+  waits) is unchanged: a unit at its exam is within reach. A unit opened on its card and not asked yet (`openDue`) is
+  asked once, as before. The contrast questions (an Again after a mix-up, a duel) are drawn by pair, not by this weight,
+  at 2 choices. The rank share (`sharesNow`, `shareRoom`) still reads `drawW`. The opening hold reads the logged e,
+  which leaves the format's offset out ("Per-format offsets"; the cohort reading of 2026-12-01, point d): unchanged
+  here, a separate question.
+- **What the sheet replays**: nothing here. The draw is the app's; the sheet's replay scores the answers given, so no
+  sheet change (rules D3, D4) and no rules version (rule D5).
 
 ### Which genus comes next: the progressive path
 

@@ -3126,12 +3126,16 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       ask = (sel ? pair.filter(n => sel.includes(n)) : pair).filter(
         n => (introReady(n) || (sel && sel.includes(n))) && !pair.some(o => choiceNames(o, n))
       );
-    rematch = rematch.slice(1);
-    // Never on a genus closed again by "One at a time" (model.js introBack): it waits for its card.
-    if (ask.length && pair.every(n => play.includes(n) && !closed(n))) {
+    // Never on a genus closed again by "One at a time" (model.js introBack): it waits for its card. Within reach (model.js
+    // reachPick; docs/LEARNING.md "Within reach"): asked with the chance of the best reach of its units, on a unit drawn
+    // by its reach; else the pair waits at the head of the queue, this question goes to the draw, and it is tried again
+    // at the next one.
+    const live = ask.length && pair.every(n => play.includes(n) && !closed(n)),
+      t = live ? reachPick(ask, 'again') : null;
+    if (!live || t) rematch = rematch.slice(1);
+    if (t) {
       twoAt = at;
       twoPair = pair.slice().sort().join('|');
-      const t = pick(ask);
       // During a comeback an Again still follows a miss (it corrects it), as a comeback question.
       rustNow();
       const R = cbIn(cur) ? recallAt(t) : 1;
@@ -3210,15 +3214,16 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   if (sel && !introduced(t)) cards = [t];
   // A look-alike duel slipped into the photo quiz (docs/LEARNING.md "Look-alike duels slipped into the photo quiz"): the
   // contrast queue's (CONTRAST, above) when no mix-up is queued. Not when the path opens a genus (a card) this question:
-  // opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart).
+  // opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart). Within reach (model.js reachPick), as the
+  // Again: asked with the chance of the best reach of the pair's units, on a unit drawn by its reach; else no duel now.
   if (!cards.length && !warm && !rematch.length && gap && Math.random() < CONTRAST.P) {
     const key = p => p.slice().sort().join('|'),
-      pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair);
-    if (pair) {
+      pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair),
+      t = pair && reachPick(pair, 'qduel');
+    if (t) {
       twoAt = at;
       twoPair = key(pair);
-      const t = pick(pair),
-        k = mimKeep(pair.mim, pair, t); // a pair of the mimicry class (duelPick): its species
+      const k = mimKeep(pair.mim, pair, t); // a pair of the mimicry class (duelPick): its species
       last = t; // the genus asked is the duel's, not the one drawn above for the card decision
       lastQs = [...lastQs.slice(0, -1), t];
       return Object.assign(

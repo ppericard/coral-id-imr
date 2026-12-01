@@ -236,6 +236,8 @@ function againOf(GEN) {
     introReady: () => true,
     closed: () => false,
     pick: L => ((picked = true), L[Math.floor(Math.random() * L.length)]),
+    // Every unit within reach (model.js reachPick): asked, on a unit drawn among those the Again may ask.
+    reachPick: L => ((picked = true), L[Math.floor(Math.random() * L.length)]),
     // Past the Again's branch (no unit picked for it): the rest of the planner is not loaded.
     rustNow: () => {
       if (!picked) throw new Error('past the Again');

@@ -187,6 +187,10 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // photo again, several times a draw. The player's part (the target, the memory, the ramps) stays in photoSet.
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
+// lo: the easiest question the unit can give, the one its reach is read from (reachOf), {d, sd}, null with no photo: per
+// observation, as a question shows it and the scorer counts it (quiz.js solo), the mean of the easiest photo of each
+// view a question shows together (wide and closer; a two-level unit's wide and close-up), else (a view missing, or one
+// view only: the fish) its easiest photo PICKD.SINGLE harder; sd the mean of those photos' widths. The lowest d.
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -196,10 +200,12 @@ const drawPhotosCalc = n => {
     sf = setFiles(),
     home = GX(varHome(n)) || {},
     pics = {},
-    d = new Map();
+    d = new Map(),
+    // each observation's easiest photo per view (lo, below)
+    best = new Map();
   for (const v of need) {
     pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(p => gamePhotoOk(n, p));
-    for (const p of pics[v])
+    for (const p of pics[v]) {
       if (!d.has(p)) {
         const a = nAnswers(p);
         d.set(p, {
@@ -212,8 +218,23 @@ const drawPhotosCalc = n => {
           m: home.mim ? mimIn(home.mim, p) : null
         });
       }
+      const e = d.get(p),
+        o = best.get(p.o || p.f) || {};
+      if (!o[v] || e.d < o[v].d) o[v] = e;
+      best.set(p.o || p.f, o);
+    }
   }
-  return {pics, d};
+  const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
+  let lo = null;
+  best.forEach(o => {
+    const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
+      one = L ? null : Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null),
+      q = L
+        ? {d: L.reduce((t, e) => t + e.d, 0) / L.length, sd: L.reduce((t, e) => t + e.sd, 0) / L.length}
+        : {d: one.d + PICKD.SINGLE, sd: one.sd};
+    if (!lo || q.d < lo.d) lo = q;
+  });
+  return {pics, d, lo};
 };
 const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
@@ -644,15 +665,51 @@ function wpick(L, f) {
 // c = m / (m + ELO.n), how sure the Elo is after m answers. Never asked: 1; badly known or barely measured: near 1;
 // known and measured: near 1 - x. A genus ready for its next exam question weighs 1 and waits (x 0.05) between two;
 // one asked in the last 4 questions is mostly held back (x 0.1), so the work spreads.
+// Within reach (reachOf; docs/LEARNING.md "Within reach"; REE-373): outside the exam, the weight is also multiplied by how
+// well the genus's easiest question fits this player's target now, so a genus they cannot answer near the aim yet is set
+// aside, softly, and the questions go to the genera they can answer.
+// th: ability(n), passed in by a caller that reads it once for both (weight); dp: drawPhotos, or its lookup for a loop
+// with nothing written during it (drawPhotos.fn(): weighted).
 let lastQs = [];
-const drawW = n => {
+const drawW = (n, th = ability(n)) => {
   const s = P[n] || {},
     m = (s.ok || 0) + (s.ko || 0);
-  return 1 - (sig(ability(n) - genusDiff(n)) * m) / (m + ELO.n);
+  return 1 - (sig(th - genusDiff(n)) * m) / (m + ELO.n);
 };
-const weight = n => {
-  const w1 = drawW(n),
-    w = examOn(n) ? (examReady(n) ? 1 : w1 * 0.05) : w1;
+// Within reach (docs/LEARNING.md "Within reach"; Pierre, 2026-12-02, REE-373: «si on n'a pas de photos faciles pour ces
+// genres, [...] il faut pas proposer ces genres dans le quiz. Il faut travailler sur les genres qui sont faciles, même si
+// ces genres-là sont ouverts»). The target a question on n aims its photo at (photoSet: ability - aimOff, its format's
+// offset taken) against the difficulty of n's easiest question, its easiest photos the draw may show as a question
+// shows them (drawPhotos lo): when even that question sits above the target, the best chance this player has on n is
+// under the aim, and no photo can bring it up. The factor is the photo draw's own targeting weight, exp(-z^2 / 2), z its
+// distance above the target in its targeting width (calSd), raised to REACH (one switch: 0 turns it off, 1 the photo
+// draw's own width): 1 at the target or below it, half at about 0.8 logits above it with well-rated photos, 0.02 at 2.
+// The format is the most generous a question on n could have at its ability (FORMAT): 2 plausible choices ('k2') while
+// it gets fewer than 2 traps, else 4.
+// Soft, never 0: the genus is still asked now and then, and it comes back as its ability rises, which the global level
+// lifts while the player answers the other genera (core.js levelMove), or as its photos' ratings move. The hold's ease and
+// the start's lean are left out: they lower a question's target on purpose and would set more genera aside.
+// f: the format of a 2-choice contrast question ('again', 'qduel': reachPick), whose own offset it takes, else the draw's.
+const REACH = 1;
+const reachOf = (n, th = ability(n), dp = drawPhotos, f = '') => {
+  const lo = REACH ? dp(n).lo : null;
+  if (!lo) return 1;
+  const few = f || formatAt(th)[0] < 2,
+    z = Math.max(0, lo.d - th + aimOff(few ? 2 : 4, fmtOff(pfmt(), f || (few ? 'k2' : 'k4')))) / lo.sd;
+  return Math.exp((-REACH * z * z) / 2);
+};
+// The contrast questions under the same rule (docs/LEARNING.md "Within reach"; quiz.js CONTRAST: an Again after a
+// mix-up, a duel slipped in): the 2-choice question on one of the units L, in format f, is asked with the chance of the
+// best reach among them, on a unit drawn by its reach; null: not now (quiz.js: the Again's pair waits at the head of its
+// queue and comes back at the next question; no duel this time). Every unit within reach: asked, as before.
+const reachPick = (L, f) => {
+  const r = L.map(n => reachOf(n, ability(n), drawPhotos, f));
+  return L.length && Math.random() < Math.max(...r) ? wpick(L, n => r[L.indexOf(n)]) : null;
+};
+const weight = (n, dp = drawPhotos) => {
+  const th = ability(n),
+    w1 = drawW(n, th),
+    w = examOn(n) ? (examReady(n) ? 1 : w1 * 0.05) : w1 * reachOf(n, th, dp);
   return lastQs.includes(n) ? w * 0.1 : w;
 };
 // Progressive path (Pierre's rule: docs/LEARNING.md "Which genus comes next: the progressive path", "One opening rule").
@@ -1817,7 +1874,12 @@ function answeredAt(s, good, now = Date.now()) {
   if (typeof stateBump === 'function') stateBump('rec'); // the records: an input of the views (app.js)
 }
 function weighted(list) {
-  const w = shareW(list, list.map(weight)); // the rank share (SHARE)
+  // The draw's data read once for the loop (drawPhotos.fn: nothing is written during it); the rank share (SHARE).
+  const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
+    w = shareW(
+      list,
+      list.map(n => weight(n, dp))
+    );
   const t = w.reduce((a, x) => a + x, 0);
   let r = Math.random() * t;
   for (let i = 0; i < list.length; i++) {

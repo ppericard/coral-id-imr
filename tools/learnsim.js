@@ -585,6 +585,44 @@ function play(cfg) {
     // its unit had before it; the variant kind shown (core.js VAR_KINDS index: 0 none, 1 an early-class juvenile, 2
     // another, 3 a late-class one, 4 a sex or colour phase; model.js varKind)].
     preOW = [],
+    // Within reach (model.js reachOf; docs/LEARNING.md "Within reach", REE-373), read the same way on any version of the
+    // app (--root: one without reachOf too): exp(-z^2 / 2), z how far the unit's easiest question sits above the target of
+    // its most generous format (2 plausible choices under 2 traps, else 4, with the format's offset), over its width. The
+    // easiest question (loOf) as model.js drawPhotosCalc lo makes it, from the draw's data any version has (drawPhotos
+    // pics, d). Each question's [unit asked, its reach, right 1 / 0, the aim (aimP), the units met under REACH_OUT] (in
+    // --out: reach), for tools/reachsim.js.
+    loOf = n => {
+      const {pics, d} = drawPhotos(n),
+        two = (GX(n) || {}).levels === 2,
+        best = new Map();
+      Object.entries(pics).forEach(([v, L]) =>
+        L.forEach(p => {
+          const e = d.get(p),
+            o = best.get(p.o || p.f) || {};
+          if (e && (!o[v] || e.d < o[v].d)) o[v] = e;
+          best.set(p.o || p.f, o);
+        })
+      );
+      const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
+      let lo = null;
+      best.forEach(o => {
+        const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
+          one = L ? null : Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null),
+          q = L ? {d: mean(L.map(e => e.d)), sd: mean(L.map(e => e.sd))} : one ? {d: one.d + PICKD.SINGLE, sd: one.sd} : null;
+        if (q && (!lo || q.d < lo.d)) lo = q;
+      });
+      return lo;
+    },
+    reachAt = n => {
+      const lo = loOf(n);
+      if (!lo) return 1;
+      const th = ability(n),
+        few = formatAt(th)[0] < 2,
+        z = Math.max(0, lo.d - th + aimOff(few ? 2 : 4, fmtOff(pfmt(), few ? 'k2' : 'k4'))) / lo.sd;
+      return Math.exp((-z * z) / 2);
+    },
+    REACH_OUT = 0.5,
+    reachQ = [],
     POOL = Object.fromEntries(
       SL.concat(BONUS).map(g => [
         g,
@@ -743,6 +781,8 @@ function play(cfg) {
       pRec = sig(logit(kn(t)) - d - (single ? L.SINGLE : 0) + memOn(fs)),
       first = !asked(t);
     if (shown.length) expo.push([t, okey(shown[0]), ...fs]);
+    const rq = [t, Math.round(reachAt(t) * 1000) / 1000, 0, Math.round(aimP() * 1000) / 1000, pool().filter(g => introduced(g) && reachAt(g) < REACH_OUT)];
+    reachQ.push(rq);
     if (shown.length)
       preOW.push([
         genScore(t) + 1e-9 < LV_AT[0] ? 1 : 0,
@@ -803,6 +843,7 @@ function play(cfg) {
       pTrue = typed ? pRec : pRec + (1 - pRec) * (wOf(t, t) / ch.reduce((a, c) => a + wOf(t, c), 0));
     }
     const good = pick === t;
+    rq[2] = good ? 1 : 0;
     lastE = null;
     // The time to answer (above), handed to the question's clock just before the answer (quiz.js QCLOCK, qclockRead).
     if (rton && typeof QCLOCK === 'object') {
@@ -1250,6 +1291,18 @@ function play(cfg) {
     nph: NPH,
     expo,
     preOW,
+    reach: reachQ,
+    // Each unit's easiest question (loOf), [difficulty, width] (seed 1 only; the real log's replay of the reach reads it:
+    // tools/reachsim.js).
+    reachLo:
+      seed === 1
+        ? Object.fromEntries(
+            pool().map(g => {
+              const lo = loOf(g);
+              return [g, lo ? [Math.round(lo.d * 1000) / 1000, Math.round(lo.sd * 1000) / 1000] : null];
+            })
+          )
+        : null,
     // The answer at which each unit first reached Open Water / Advanced, each unit's kind, and circle 3 (offered, met).
     owAt,
     advAt,
