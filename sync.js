@@ -289,16 +289,18 @@ const loadPairs = (a, sd) => [
 ];
 // REE-371: a load carries the account's name and 4-digit code, the whole login, which in a URL can be kept by a browser's
 // history, a proxy or the script's execution log; from LOADPOST_SHEET they travel in a POST body instead (syncGet; Code.gs
-// loadPost_). Rule D4: only once a reply says a script that reads it, else the GET as before, silently. The version a
-// visit stored earlier is not enough (the script may have been replaced since): a visit with no reply yet asks the
-// script's version first, with no name or code (loadProbe, once), so a script that reads the body is never sent the code
-// in a URL (rule W3). When SHEET_FLOOR passes this version the gate, the GET and the probe go.
+// loadPost_). Rule D4: only once a reply of this visit says a script that reads it, else the GET as before, silently. The
+// version stored by an earlier visit proves nothing, either way: the script may have been replaced since (every device
+// holds the old version at the moment of a deploy) or restored from a backup to an older one, whose answer to the POST
+// is 'input'. A visit with no reply yet asks the script's version first, with no name or code (loadProbe, once), so a
+// script that reads the body is never sent the code in a URL (rule W3) and one that does not never meets the POST.
+// When SHEET_FLOOR passes this version the gate, the GET and the probe go.
 const LOADPOST_SHEET = 248;
 const loadPostOn = () => sheetV() >= LOADPOST_SHEET;
 let verSeen = false, // a reply of this visit said the script's version (sheetSeen)
   probeP = null;
 function loadProbe(info) {
-  if (verSeen || loadPostOn()) return Promise.resolve();
+  if (verSeen) return Promise.resolve();
   // Any GET with no name answers 'input' with the script's v; av keeps it from being counted for an old app. A failed
   // probe is a failed try of the sync, reported as one (info: the step 'probe').
   if (!probeP)

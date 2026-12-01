@@ -187,6 +187,21 @@ test('a visit that stored an older script’s version asks the version first, wi
   );
 });
 
+test('a script restored to an older version than the one stored: the probe says so, and the load is the GET it reads', async () => {
+  const s = sheet(),
+    A = page(s, {v: GATE - 1, SYNC: signedIn(ANA), ls: {'reefid-sheet-v': String(GATE + 3)}, heard: false});
+  assert.strictEqual(A.sheetV(), GATE + 3, 'the stored version says the gate is passed');
+  const j = await A.syncGet(A.ctx.SYNC);
+  assert.deepStrictEqual([j.ok, j.found], [true, true], 'signed in all the same');
+  assert.deepStrictEqual(
+    A.reqs.map(r => r.kind),
+    ['get', 'get'],
+    'the probe, then the GET: no POST an older script would answer input'
+  );
+  assert.strictEqual(A.reqs[1].body.name, ANA.name);
+  assert.strictEqual(A.sheetV(), GATE - 1, 'the version the script said replaces the stored one');
+});
+
 test('a device that has not heard the script at all (a new one, at the floor) probes first, so its first sign-in never puts a code in a URL', async () => {
   const s = sheet(),
     A = page(s, {v: GATE, SYNC: null, ls: {'reefid-sheet-v': '0'}, heard: false});

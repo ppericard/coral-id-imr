@@ -47,11 +47,12 @@ as strings (`Code.gs` `loadPost_`, then `loadReq_`, which a GET's query reaches 
 differ). `gname` and `gpin` are not `name` and `pin`: a script from before the form finds no `name`, answers `input` and
 writes nothing (`tests/loadpost.test.js`).
 - **The gate (rule D4).** `sync.js` `syncGet` sends the POST once `sheetV()` ≥ `LOADPOST_SHEET`, the GET below it. The
-  version stored by an earlier visit is not proof (the script may have been replaced since, and every device holds the
-  old version at the moment of the deploy): a visit that has had no reply yet first asks `GET ?av=` with no name or
-  code (`loadProbe`: the reply is `input` with `v`), once, and a probe that fails fails the load as any network
-  failure, so a script that reads the body is never sent the code in a URL (rule W3). Only a script below the gate, or
-  one that answers no version, is sent the GET.
+  version stored by an earlier visit is not proof either way (the script may have been replaced since, every device
+  holds the old version at the moment of the deploy, and a script restored from a backup to an older version answers
+  the POST `input`): a visit that has had no reply yet first asks `GET ?av=` with no name or code (`loadProbe`: the
+  reply is `input` with `v`), once, and a probe that fails fails the load as any network failure, so a script that
+  reads the body is never sent the code in a URL (rule W3) and one that does not never meets the POST. Only a script
+  below the gate, or one that answers no version, is sent the GET.
 - **When the floor passes `LOADPOST_SHEET`** (`SHEET_FLOOR` set to it or above, at least three days after the merge,
   above): the gate goes with its old branch, as every gate at or below the floor does. `syncGet` is the POST alone and
   `loadProbe`, `loadPairs`' GET and `loadPostOn` are deleted; in `Code.gs`, `doGet_` stops loading by name (a `GET
