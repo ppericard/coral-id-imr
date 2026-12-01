@@ -2752,3 +2752,14 @@ his remarks that answer no question are left out (the report keeps them).
   la passation, pas à moi.» A no: the integrator updates STATUS and writes the handover, not Pierre. The report gives
   the topic (handovers), not the question it answered. Applied: no doc change (docs/INTEGRATOR.md "Habits", a handover
   about every 90 minutes, already has the integrator refresh STATUS).
+- **13:20, a colony identified on iNat is in the game whatever its growth form (REE-366).** On the Colony photos left
+  out of the game because their growth form is "form not visible" (`x`) in a genus with several IMR growth forms:
+  «Et surtout, si la colonie a été identifiée sur iNat elle devrait être dans notre jeu!!!! La littérature scientifique a
+  déjà établie que la forme de croissance était un mauvais indicateur pour un genre. A la limite qu'on ne le mette pas
+  dans la clé d'identification ok, mais dans le jeu elles doivent y être. Le (mauvais) jugement de nos agents ne doit
+  pas empêcher une observation d'être présente sur ce critère». Every usable colony photo is in the game, `x` included,
+  whatever the genus's forms (the single-form exception, no longer needed, goes with the rule); the form still
+  illustrates a form where it is shown as one (the Coral ID Key and Coral Finder boxes, the same-form pairing of the
+  quiz's mix-up photos: `x` matches nothing). The calibration set (`tools/calibset.js`) is a selection, not presence, and
+  keeps excluding `x`. Applied: REE-366 (`model.js` photoSet, photoAny and examPics; `admin.js` `gamePool`;
+  `tools/fetch_local.py` `colonies()`; `docs/spec/photos.md`; `docs/LEARNING.md` "Views"; `tests/genera.test.js`).
