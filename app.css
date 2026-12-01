@@ -82,6 +82,12 @@
   --bad-bg: #f7dcd6;
   --warn: #d98b2b;
   --review: #b86e0f; /* the "to review" dot of My progress (amber, calm; 2026-11-03), on a --surface ring */
+  /* The four links of the Lab's Matrix (proto/matrixgame.js), each with its own shape too: the same in every palette, chosen to
+     stay apart for protan, deutan and tritan sight (docs/DESIGN.md). */
+  --mx1: #0b2a6b;
+  --mx2: #f0b400;
+  --mx3: #c0377a;
+  --mx4: #3cb4a6;
   /* Difficulty in words in the admin (admin.js recBadge; Pierre, 2026-11-05): a photo or genus "recognised by N%" in five
      bands, fill + text, the same in every palette, stronger than the muted tints; text >= 4.5:1 on its fill (docs/DESIGN.md). */
   --rec-veasy: #1b6b33;
@@ -148,6 +154,10 @@
   --bad-bg: #45231d;
   --cf-ink: #d9a75c;
   --review: #e3a649;
+  --mx1: #5b7fff;
+  --mx2: #ffd34d;
+  --mx3: #d9468c;
+  --mx4: #7fe3d6;
   --rec-veasy: #1f7337;
   --rec-veasy-ink: #ffffff;
   --rec-easy: #9fd8a8;

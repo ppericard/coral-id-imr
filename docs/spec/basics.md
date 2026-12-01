@@ -28,18 +28,26 @@ is neither listed nor opened. The Tools section is hidden on phones but for the 
 
 `samediff`, `oddone` and `matrixgame` (decisions: [Same or different?](../decisions/2026-11-19-same-or-different-lab.md),
 [Odd one out](../decisions/2026-11-19-odd-one-out-lab.md), [Matrix](../decisions/2026-11-19-matrix-lab.md)) follow the
-subject on screen: untimed, counted nowhere, units from `unlocked()`, photos from `photoSet` in one view. `sdPlan` draws a
-declared pair; `ooPlan` a unit and its intruder, a declared look-alike when one is unlocked: three observations and one,
-framed alike; `mxPlan` four units, from a declared pair outward, and a fifth name. Same or different? uses the quiz's stage
+subject on screen: untimed, counted nowhere, units from `unlocked()`, photos from `photoSet` in one view. `sdPlan` and
+`ooPlan` take their look-alike pair from the quiz's own duel draw (`quiz.js` `duelPick` over the unlocked units: the
+player's own mix-ups first, then the pairs players often confuse and the classic look-alikes, then the declared ones;
+[the decision](../decisions/2026-12-01-lab-duels-favour-confusions.md)), with no unrelated unit when none is unlocked:
+`sdPlan` asks Different on its two units or Same on one of them, `ooPlan` shows one of the pair three times and the other
+as the intruder, three observations and one, framed alike; `mxPlan` four units, from a declared pair outward, and a fifth name. Same or different? uses the quiz's stage
 (`.q.sdq`), the others Find the X's (`.qfind`, `.fxt`); all `fitStage`, `fbLine`, `repBtn` and `proto/lab.js` `labShots`,
 `labTips`, `labSheet`, and none calls the quiz's recorders (`tests/oddone.test.js`, `tests/matrixgame.test.js`).
 
-Matrix: a right pair names its tile and ticks its name, a wrong one is kept nowhere and the retry is free; its names are
-`data-n`, not `data-c` (`qAnswers` opens every `[data-c]`).
+Matrix ([four links, then the verdict](../decisions/2026-11-30-matrix-four-links.md)): each link, a photo and a name tapped
+in either order, shows in its own colour and shape (`mxLinks` gives its place, `data-l`, `--mx1` to `--mx4`) and says nothing
+of right or wrong; a link is changed (a tap on a linked photo or name) or undone (Undo, Backspace) until the fourth, which
+judges the round: a tick or a cross on each photo, the unit of a wrongly linked one, every photo enlargeable, the quiz's own
+short sheet with the count. Its names are `data-n`, not `data-c` (`qAnswers` opens every `[data-c]`).
 
 `lifestages` ([Life stages matched](../decisions/2026-11-21-life-stages-lab.md), `proto/lifestages.js`): a Matrix variant on
 Odd one out's tiles. The first tile is the stage shown (a juvenile or a female, outlined, no button), the three others the
-stage to find (the female or the male) of three species, one the first's; `lsIndex`, `lsPlan`, `lsPhotos`. It asks only about
+stage to find (the female or the male) of three species, one the first's; `lsIndex`, `lsPlan`, `lsPhotos`. `lsPlan` draws a
+pair of families through the same `duelPick` (over the families that hold an askable species): the species shown is one of
+the pair, the wrong choices are of the pair's two families, one of the other family first. It asks only about
 the phases a cited source documents, read from `fish-phases.json` (`UNITS.fish.phases`; built by
 `tools/fish_phases_site.py` from `tools/fish_phases.json`, `--check` in `tests/fishphasesite.test.js`: the species with a
 `yes` for the sexes or the initial and terminal phases, never one whose sources disagree) on the photos carrying that phase

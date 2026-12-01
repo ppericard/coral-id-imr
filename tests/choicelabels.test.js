@@ -363,3 +363,40 @@ test('a duel never pairs two units one label names: the Brown damsel pair, outsi
   for (let i = 0; i < 40; i++) assert.deepStrictEqual(imr.duelPick([ar, op, mo]), [ar, mo]);
   assert.strictEqual(imr.planDuel(ar, mo)[0], `quiz-duel|${ar}|${mo}`);
 });
+
+// The Lab's pair draws (proto/samediff.js, proto/oddone.js, proto/lifestages.js) call duelPick as it is: the quiz's own draws do
+// not move. A fixed seed, a fixture player holding every weight class (own mix-up x3, pairs players confuse x2, a classic pair
+// x2, a declared pair x1, the pair of one label left out), and the first 40 draws as the quiz makes them.
+test("quiz.js duelPick: the quiz's draws are the same for a fixed seed, the Lab's use of it changes nothing", () => {
+  const realDuel = require('./labduel.js'),
+    quizSrc = fs.readFileSync(path.join(ROOT, 'quiz.js'), 'utf8'),
+    units = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    duel = realDuel(
+      block,
+      quizSrc,
+      {
+        pairs: [
+          ['A', 'B'],
+          ['C', 'D'],
+          ['E', 'F'],
+          ['G', 'H'],
+          ['A', 'H']
+        ],
+        mixed: {[realDuel.key('A', 'B')]: 5, [realDuel.key('C', 'D')]: 2},
+        confusable: [realDuel.key('A', 'B'), realDuel.key('E', 'F')],
+        classic: [realDuel.key('G', 'H')],
+        same: [['A', 'H']]
+      },
+      20260
+    ),
+    seq = Array.from({length: 40}, () => duel(units).join('')),
+    ex = [...Array(2000)].map(() => duel(units).join('')),
+    n = k => ex.filter(x => x === k).length;
+  assert.strictEqual(
+    seq.join(' '),
+    'AB GH EF AB GH AB AB GH EF GH GH CD AB CD AB EF CD GH AB AB AB AB EF EF AB EF AB CD AB AB AB AB AB EF AB AB AB GH CD GH'
+  );
+  // the weights themselves: A-B x3, E-F x2 (confusable), G-H x2 (classic), C-D x1 (mixed up, not confusable), A-H never
+  assert.strictEqual(n('AH'), 0);
+  assert.ok(n('AB') > n('EF') && n('EF') > n('CD') && n('GH') > n('CD'), `${n('AB')} ${n('EF')} ${n('GH')} ${n('CD')}`);
+});

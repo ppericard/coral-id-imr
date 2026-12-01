@@ -58,6 +58,8 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |
+| 2026-11-30 | [Matrix: four links, then the verdict; the per-pair feedback of the Lab prototype is gone](2026-11-30-matrix-four-links.md) | #1677 |
 | 2026-11-30 | [Coverage, every subject: the usable observations held, and the gap after the sure adds](2026-11-30-coverage-usable-observations.md) | #1660 |
 | 2026-11-30 | [The admin's Reviews page: review sets checked by hand, a disagree corrects the decision](2026-11-30-reviews-page.md) | #1659 |
 | 2026-11-27 | [Answers tab: Context and Offered columns, with the record format stamped in Context](2026-11-27-answers-context-offered-columns.md) | #1644 |
