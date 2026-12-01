@@ -4902,8 +4902,15 @@ async function lazyPart(b, base, fails) {
     // its photo and one choice (at least 44 px high), the count on the view only (the proposals not done), no sideways scroll at
     // either width. Once: Apply puts every row not on Keep into the draft in ONE Undo step (a coral's Remove, a fish's Remove
     // and Not this), a row set to Keep stays out and one set to Exclude goes in, the rows read Removed / Moved, the count
-    // falls to nothing and one Undo gives the draft back exactly. Nothing published, nothing sent.
+    // falls to nothing and one Undo gives the draft back exactly. Nothing published, nothing sent. The rows start open
+    // whatever Pierre has published since (checkClear takes the done state of these photos out of the demo's draft), so
+    // publishing the screen's own work never fails a later run (Codex, #1692).
     {
+      await p.evaluate(async () => {
+        await chkLoad();
+        chkSets().forEach(S => S.groups.flatMap(G => G.items).forEach(it => partEdit(DRAFT, chkSubj(it), P => checkClear(P, [it]))));
+        saveDraft();
+      });
       await go('inbox/todo/photo-checks');
       const view = () =>
         p.evaluate(() => ({
@@ -4974,7 +4981,12 @@ async function lazyPart(b, base, fails) {
           s1.hist !== s0.hist + 1
         )
           fails.push(`${w}px Photo checks: Apply wrote ${JSON.stringify(s1)} (before ${JSON.stringify(s0)})`);
-        if (c2.apply !== 'Apply 0' || c2.count !== 'Photo checks 1' || !/Removed/.test(c2.done) || !/Moved/.test(c2.done))
+        if (
+          c2.apply !== 'Apply 0' ||
+          c2.count !== 'Photo checks 1' ||
+          !/Removed/.test(c2.done) ||
+          !/Moved to Amphiprion frenatus/.test(c2.done)
+        )
           fails.push(`${w}px Photo checks: after Apply ${JSON.stringify(c2)}`);
         await shot('photo-checks-applied', '.adm-chk');
         await p.click('#undo');

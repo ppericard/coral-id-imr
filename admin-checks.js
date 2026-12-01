@@ -56,8 +56,6 @@ function chkApply(plan) {
   if (had) HIST = checkFold(HIST, plan.length);
   keepHist();
 }
-const CHK_WORD = {removed: 'Removed', moved: 'Moved'};
-const chkWord = (it, st) => (st === 'moved' ? `Moved${it.toName ? ' to ' + it.toName : ''}` : CHK_WORD[st]);
 function renderChecks() {
   status();
   if (!CHK) {
@@ -76,7 +74,7 @@ function renderChecks() {
   const word = {exclude: 'Exclude', keep: 'Keep'},
     seg = (it, c, st) =>
       st
-        ? `<span class="adm-src ${st === 'removed' ? 'rej' : 'view'}">${esc(chkWord(it, st))}</span>`
+        ? `<span class="adm-src ${st === 'removed' ? 'rej' : 'view'}">${esc(checkWord(it, chkPart(it)))}</span>`
         : `<span class="adm-qseg adm-chkseg" role="group" aria-label="Choice">${checkChoices(it)
             .map(
               v =>

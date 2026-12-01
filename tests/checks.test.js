@@ -170,6 +170,40 @@ test('a flat subject’s row is done by its genus-level moves and its old Remove
   assert.strictEqual(C.checkOpen(S, () => P).length, 1);
 });
 
+test('a done row is worded by where its photo went, not by the proposal (Codex #1692)', () => {
+  const mv = item({f: 'fish-s1-cand-2', act: 'move', to: 's2', toName: 'A c'});
+  assert.strictEqual(C.checkWord(mv, {out: {'fish-s1-cand-2': 's2'}}), 'Moved to A c', 'sent where it was proposed');
+  assert.strictEqual(C.checkWord(mv, {out: {'fish-s1-cand-2': 'x'}}), 'Moved', 'no game species: not the proposed species');
+  assert.strictEqual(C.checkWord(mv, {out: {'fish-s1-cand-2': 's3'}}), 'Moved', 'another species');
+  assert.strictEqual(C.checkWord(mv, {genera: {G: {out: {'fish-s1-cand-2': 's2'}}}}), 'Moved to A c', 'a flat subject keeps it per genus');
+  assert.strictEqual(C.checkWord(mv, {genera: {G: {out: {'fish-s1-cand-2': 'H'}}}}), 'Moved');
+  assert.strictEqual(C.checkWord(item(), {exclude: {'fish-s1-cand-1': 'excluded'}}), 'Removed');
+  assert.strictEqual(C.checkWord(item(), {}), '', 'a row not done says nothing');
+  assert.strictEqual(C.checkDest(mv, {out: {'fish-s1-cand-2': 's2'}}), 's2');
+  assert.strictEqual(C.checkDest(mv, {}), '');
+});
+
+test('clearing the rows’ done state leaves a part where every proposal is open, and nothing else (the smoke’s seed, Codex #1692)', () => {
+  const a = item({f: 'a1'}),
+    b = item({f: 'a2', act: 'move', to: 's2', toName: 'X'}),
+    c = item({f: 'a3', act: 'look'}),
+    P = {
+      exclude: {a1: 'excluded', keep: 'excluded'},
+      out: {a2: 's2', other: 's9'},
+      genera: {G: {out: {a3: 'H', other: 'K'}, hide: ['a1', 'z'], cover: 'q'}},
+      add: {z: 's1'}
+    },
+    before = JSON.stringify(P),
+    N = C.checkClear(P, [a, b, c]);
+  assert.strictEqual(JSON.stringify(P), before, 'the part it came from is untouched');
+  assert.deepStrictEqual(N.exclude, {keep: 'excluded'});
+  assert.deepStrictEqual(N.out, {other: 's9'});
+  assert.deepStrictEqual(N.genera.G, {out: {other: 'K'}, hide: ['z'], cover: 'q'});
+  assert.deepStrictEqual(N.add, {z: 's1'});
+  [a, b, c].forEach(it => assert.strictEqual(C.checkState(it, N), ''));
+  assert.deepStrictEqual(C.checkClear(undefined, [a]), {});
+});
+
 test('the page’s CSS uses only the shared breakpoints, 600 and 1024 px (rule U4, Codex #1692)', () => {
   const css = read('admin.css'),
     at = css.indexOf('To do › Photo checks (admin-checks.js)'),

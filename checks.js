@@ -83,7 +83,38 @@
     const p = P || {},
       G = Object.values(p.genera || {}).filter(k => k && typeof k === 'object');
     if ((p.exclude || {})[it.f] || G.some(k => (k.hide || []).includes(it.f))) return 'removed';
-    return (p.out || {})[it.f] || G.some(k => (k.out || {})[it.f]) ? 'moved' : '';
+    return checkDest(it, p) ? 'moved' : '';
+  };
+  // Where the draft sent the photo (its Not this: a species id, 'x' for no game species, a flat subject's other genus), or ''.
+  const checkDest = (it, P) => {
+    const p = P || {},
+      k = Object.values(p.genera || {}).find(g => g && typeof g === 'object' && (g.out || {})[it.f]);
+    return (p.out || {})[it.f] || (k ? k.out[it.f] : '');
+  };
+  // What a done row says: Removed; Moved to the species it was proposed for only when it went there, else just Moved (it may
+  // have gone to no game species or another unit through the Tree's Not this); '' while it is not done.
+  const checkWord = (it, P) => {
+    const st = checkState(it, P);
+    return st === 'removed' ? 'Removed' : st ? (it.to && checkDest(it, P) === it.to ? `Moved to ${it.toName}` : 'Moved') : '';
+  };
+  // The part P without the done state of these items (their exclude, move and hide entries; pure): a copy where every
+  // proposal is open, for a test that must not depend on what Pierre has published (tests/admin.smoke.js).
+  const checkClear = (P, items) => {
+    const fs = new Set(items.map(it => it.f)),
+      drop = o => Object.fromEntries(Object.entries(o || {}).filter(([f]) => !fs.has(f))),
+      N = {...(P || {})};
+    ['exclude', 'out'].forEach(k => k in N && (N[k] = drop(N[k])));
+    if (N.genera)
+      N.genera = Object.fromEntries(
+        Object.entries(N.genera).map(([u, g]) => {
+          if (!g || typeof g !== 'object') return [u, g];
+          const h = {...g};
+          if (h.out) h.out = drop(h.out);
+          if (h.hide) h.hide = h.hide.filter(f => !fs.has(f));
+          return [u, h];
+        })
+      );
+    return N;
   };
   // The history after a batch of n saves: the n steps they pushed (the last n, whatever the history's limit cut from its
   // front meanwhile) folded into the first, the draft as it was before the batch, so one Undo gives it back.
@@ -114,6 +145,9 @@
     checkChoices,
     checkDefault,
     checkState,
+    checkDest,
+    checkWord,
+    checkClear,
     checkFold,
     checkOpen,
     checkPlan,
