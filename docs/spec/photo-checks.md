@@ -6,7 +6,8 @@ applies the rest in one click (REE-194). Excluding or relabelling a photo is his
 a file, he decides here, his Publish sends it. Nothing here writes `curation.json` but the admin's own draft.
 
 Code: `checks.js` (pure: shape, choices, state, plan, the write of a tree subject's row; `tests/checks.test.js`),
-`admin-checks.js` (the page), `admin.js` (the view in To do, its count), `admin.css` (`.adm-chk*`).
+`admin-checks.js` (the page), `admin.js` (the view in To do, its count), `admin.css` (`.adm-chk*`). Decision record:
+[2026-12-01-photo-checks-screen.md](../decisions/2026-12-01-photo-checks-screen.md).
 
 ## The file (`data/photo-checks.json`)
 
