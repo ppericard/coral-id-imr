@@ -423,10 +423,18 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 - **Every path checked.** The draw (`weighted`) and the custom quiz (`customDraw`) read `weight`; a comeback draws in its
   half of the units through it too (`comebackOf`, then `nextTarget`). The exam's own weight (1 when ready, × 0.05 while it
   waits) is unchanged: a unit at its exam is within reach. A unit opened on its card and not asked yet (`openDue`) is
-  asked once, as before. The contrast questions (an Again after a mix-up, a duel) are drawn by pair, not by this weight,
-  at 2 choices. The rank share (`sharesNow`, `shareRoom`) still reads `drawW`. The opening hold reads the logged e,
+  asked once, as before. The rank share (`sharesNow`, `shareRoom`) still reads `drawW`. The opening hold reads the logged e,
   which leaves the format's offset out ("Per-format offsets"; the cohort reading of 2026-12-01, point d): unchanged
   here, a separate question.
+- **The contrast questions** ("One contrast queue": an Again after a mix-up, a duel slipped in) follow the same rule
+  (`model.js` `reachPick`), each in its own format and offset (`again`, `qduel`): the question is asked with the chance
+  of the best reach of its pair's units, on a unit drawn by its reach. Otherwise the Again's pair waits at the head of
+  its queue, this question goes to the draw, and the pair is tried again at the next question; a duel is not asked this
+  time. Both units within reach: asked as before. Why: the REE-374 study measured the Again as the path that presses
+  most (9 to 31% of a player's answers; for P1 24%, at 54% right, against 78% outside them): every mix-up queues an
+  Again 2 questions later whatever its chance, and its own offset (`again`) is about a logit smaller than a plain
+  2-choice question's (`k2`; the players find an Again harder than other 2-choice questions), so its photo must be
+  about a logit easier, which a weak unit's photos often do not offer.
 - **What the sheet replays**: nothing here. The draw is the app's; the sheet's replay scores the answers given, so no
   sheet change (rules D3, D4) and no rules version (rule D5).
 
@@ -623,11 +631,13 @@ The "Again: A or B?" after a mix-up and the look-alike duels slipped into the ph
 
 - A mix-up in the photo quiz queues its pair (`quiz.js` `rematchAdd`: up to `CONTRAST.Q` pairs, the oldest first; a pair
   already waiting is not queued twice; with the queue full a new mix-up waits for its next miss). Its **Again** comes
-  `CONTRAST.GAP` questions after the mix-up, on a unit of the pair met and ready.
+  `CONTRAST.GAP` questions after the mix-up, on a unit of the pair met and ready, when it is within reach ("Within
+  reach": `model.js` `reachPick`); else the pair waits at the head of the queue and is tried again at the next question.
 - With nothing queued, a question becomes a **duel** with the chance `CONTRAST.P`, on a pair picked as the Duel tab picks
   (`quiz.js` `duelPick`: the player's own mix-ups still made weigh × 3, pairs players often confuse and the classic
   look-alikes × 2), both units met and ready, never the pair of the previous contrast question. Not when the question
-  opens a unit, not in a comeback. Logged `quiz|d|k2`.
+  opens a unit, not in a comeback, and only when within reach (`reachPick`, as the Again; else no duel this time).
+  Logged `quiz|d|k2`.
 - Two contrast questions are at least `CONTRAST.GAP` questions apart. Duels come from the first answers on.
 
 **"Again: A or B?" rated as 2 choices**: an Again or a duel is scored with k = 2 (logged `|k2`), its photo aimed for the

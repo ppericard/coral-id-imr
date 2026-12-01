@@ -589,8 +589,8 @@ function play(cfg) {
     // app (--root: one without reachOf too): exp(-z^2 / 2), z how far the unit's easiest question sits above the target of
     // its most generous format (2 plausible choices under 2 traps, else 4, with the format's offset), over its width. The
     // easiest question (loOf) as model.js drawPhotosCalc lo makes it, from the draw's data any version has (drawPhotos
-    // pics, d). Each question's [unit asked, its reach, right 1 / 0, the aim (aimP), the units met under REACH_OUT] (in
-    // --out: reach), for tools/reachsim.js.
+    // pics, d). Each question's [unit asked, its reach, right 1 / 0, the aim (aimP), the units met under REACH_OUT, its
+    // kind: 'a' an Again, 'd' a duel slipped in, '' else] (in --out: reach), for tools/reachsim.js.
     loOf = n => {
       const {pics, d} = drawPhotos(n),
         two = (GX(n) || {}).levels === 2,
@@ -781,7 +781,14 @@ function play(cfg) {
       pRec = sig(logit(kn(t)) - d - (single ? L.SINGLE : 0) + memOn(fs)),
       first = !asked(t);
     if (shown.length) expo.push([t, okey(shown[0]), ...fs]);
-    const rq = [t, Math.round(reachAt(t) * 1000) / 1000, 0, Math.round(aimP() * 1000) / 1000, pool().filter(g => introduced(g) && reachAt(g) < REACH_OUT)];
+    const rq = [
+      t,
+      Math.round(reachAt(t) * 1000) / 1000,
+      0,
+      Math.round(aimP() * 1000) / 1000,
+      pool().filter(g => introduced(g) && reachAt(g) < REACH_OUT),
+      q.again ? 'a' : q.auto ? 'd' : ''
+    ];
     reachQ.push(rq);
     if (shown.length)
       preOW.push([

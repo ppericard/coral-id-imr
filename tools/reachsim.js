@@ -77,8 +77,13 @@ function runMeasures(R) {
     ended.n++;
     if (e.askedAt !== null) (ended.asked++, asked.push(e.askedAt - e.at));
   });
+  const con = R.filter(q => q[5] === 'a' || q[5] === 'd');
   return {
     blocks,
+    conShare: con.length / R.length,
+    conRight: mean(con.map(q => q[2])),
+    restRight: mean(R.filter(q => !(q[5] === 'a' || q[5] === 'd')).map(q => q[2])),
+    allRight: mean(R.map(q => q[2])),
     outShare: mean(R.map(q => (q[1] < OUT ? 1 : 0))),
     outRight: mean(R.filter(q => q[1] < OUT).map(q => q[2])),
     outMet: mean(R.map(q => q[4].length)),
@@ -105,6 +110,10 @@ function simSummary(file) {
         right: mean(M.filter(m => m.blocks[b]).map(m => m.blocks[b].right)),
         aim: mean(M.filter(m => m.blocks[b]).map(m => m.blocks[b].aim))
       })),
+      allRight: mean(M.map(m => m.allRight)),
+      conShare: mean(M.map(m => m.conShare)),
+      conRight: mean(M.map(m => m.conRight).filter(isFinite)),
+      restRight: mean(M.map(m => m.restRight).filter(isFinite)),
       outShare: mean(M.map(m => m.outShare)),
       outRight: mean(M.map(m => m.outRight).filter(isFinite)),
       outMet: mean(M.map(m => m.outMet)),
@@ -137,6 +146,7 @@ function sim(files) {
       const bl = x.blocks.map(b => `${pc(b.right)}/${pc(b.aim)}`).join(' ');
       console.log(
         `  ${names[i].padEnd(14)} runs ${x.runs}  right/aim by 50: ${bl}\n` +
+          `  ${''.padEnd(14)} right ${pc(x.allRight)}; Again and duels ${pc(x.conShare)} (right ${pc(x.conRight)}), others right ${pc(x.restRight)}\n` +
           `  ${''.padEnd(14)} out ${pc(x.outShare)} (right ${pc(x.outRight)}), met out ${f1(x.outMet)}; wait asked ${f1(x.askedMed)} (${pc(x.askedShare)}), back ${f1(x.backMed)} (${pc(x.backShare)}) over ${x.episodes} episodes; met ${f1(x.met)}, learned ${f1(x.learned)}`
       );
     });
@@ -189,7 +199,7 @@ function log() {
   const first = new Map([...by].map(([n, L]) => [n, L.map(r => String(r[1])).sort()[0]]));
   const players = [...by.keys()].filter(n => first.get(n) >= from).sort((a, b) => (first.get(a) < first.get(b) ? -1 : 1));
   const opts = {gen, mem: st.mem, conf: st.conf, fmt, gd: st.gd, photos: st.photos};
-  const pooled = {hi: [], mid: [], out: []};
+  const pooled = {hi: [], mid: [], out: [], con: []};
   console.log(`Within reach on the real log: coral answers${from ? ` of the players who started at ${from} or later` : ''}, ${players.length} players.`);
   console.log('Per player: answers, right %; on units out of reach when asked (reach < 0.5): answers and right %; the draw\'s');
   console.log("share on units out of reach and the model's expected right % of the next question, before -> after (mean over the answers).\n");
@@ -199,7 +209,7 @@ function log() {
     let state = null;
     const units = {},
       last = [],
-      acc = {n: 0, ok: 0, outN: 0, outOk: 0, shB: [], shA: [], eB: [], eA: [], aim: []};
+      acc = {n: 0, ok: 0, outN: 0, outOk: 0, shB: [], shA: [], eB: [], eA: [], aim: [], con: [], rest: []};
     L.forEach(r => {
       const P = state ? state.p.P : {},
         lv = P[C.LEVEL] || {},
@@ -250,6 +260,21 @@ function log() {
         acc.ok += r[4];
         if (band === 'out') (acc.outN++, (acc.outOk += r[4]));
       }
+      // A contrast question (an Again, a duel slipped in): the chance reachPick would have asked it then, the best reach
+      // of its two units in its own format, each unit's ability before the answer (a unit never answered: within reach).
+      const chs = String(r[10]).split(/\s+/).filter(Boolean),
+        fk = C.fmtOf(r[5], chs.length);
+      if ((fk === 'again' || fk === 'qduel') && chs.length === 2) {
+        const gate = Math.max(
+          ...chs.map(n => {
+            const x = lo[n];
+            if (!x || !(n in R)) return 1;
+            const z = Math.max(0, x[0] - C.abilityOf(P, n, 0) + aimOff(aim, 2, C.fmtOff(fmt, fk))) / x[1];
+            return Math.exp((-z * z) / 2);
+          })
+        );
+        acc.con.push({ok: r[4], gate, e: eFull});
+      } else acc.rest.push(r[4]);
       state = C.replayProgress([r], {...opts, start: state || undefined});
       last.push(t);
       if (last.length > 4) last.shift();
@@ -274,9 +299,27 @@ function log() {
     }
     console.log(
       `P${pi + 1}: ${L.length} answers, right ${pc(acc.ok / acc.n)}; out of reach ${acc.outN} (${pc(acc.outN / acc.n)}), right ${pc(acc.outOk / acc.outN)}; ` +
-        `draw on out of reach ${pc(mean(acc.shB))} -> ${pc(mean(acc.shA))}; expected next ${pc(mean(acc.eB))} -> ${pc(mean(acc.eA))} (aim ${pc(mean(acc.aim))})`
+        `draw on out of reach ${pc(mean(acc.shB))} -> ${pc(mean(acc.shA))}; expected next ${pc(mean(acc.eB))} -> ${pc(mean(acc.eA))} (aim ${pc(mean(acc.aim))})\n` +
+        `    Again and duels ${acc.con.length} (${pc(acc.con.length / L.length)}), right ${pc(mean(acc.con.map(x => x.ok)))}, others right ${pc(mean(acc.rest))}; ` +
+        `asked under reachPick ${pc(mean(acc.con.map(x => x.gate)))} of them; right where the gate is >= 0.5: ${pc(mean(acc.con.filter(x => x.gate >= OUT).map(x => x.ok)))} (${acc.con.filter(x => x.gate >= OUT).length}), under: ${pc(mean(acc.con.filter(x => x.gate < OUT).map(x => x.ok)))} (${acc.con.filter(x => x.gate < OUT).length})`
     );
+    acc.con.forEach(x => pooled.con.push({...x, aim: mean(acc.aim)}));
   });
+  const PC = pooled.con;
+  console.log(
+    `\nAgain and duels pooled: ${PC.length}, right ${pc(mean(PC.map(x => x.ok)))}; the gate's mean ${pc(mean(PC.map(x => x.gate)))}; by gate: ` +
+      [
+        [0.9, 1.01],
+        [0.5, 0.9],
+        [0, 0.5]
+      ]
+        .map(([a, b]) => {
+          const L = PC.filter(x => x.gate >= a && x.gate < b),
+            E = L.filter(x => x.e !== null);
+          return `[${a}, ${Math.min(1, b)}) ${L.length} right ${pc(mean(L.map(x => x.ok)))} expected ${pc(mean(E.map(x => x.e)))}`;
+        })
+        .join('; ')
+  );
   console.log('\nPooled, by the reach of the unit asked: answers, right %, the full expectation (logged e with its format offset), aim.');
   [
     ['within (>= 0.9)', 'hi'],
