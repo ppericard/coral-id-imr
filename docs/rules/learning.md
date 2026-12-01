@@ -36,6 +36,10 @@ progress). For B it is a false alarm, not a failure to recognise a photo of B: i
 traps, rule L7). It does **not** move **B's ability (Elo)**: standard Elo learner models update only the item asked
 (Pelánek et al. 2017), and on the real answers a false alarm on B did not make the next B photo harder
 (docs/LEARNING.md "The genus wrongly given in the Elo").
+A false alarm needs the player to have given B's name: a tap on a photo, a choice between "same" and "different", or
+any answer that names nothing is never a false alarm on any unit, in every format, present and future (a clarification
+of the rule as written, not a new rule; the [2026-11-27 Find the X decision](../decisions/2026-11-27-find-the-x-wrong-tap.md)
+corrected a misapplication of it).
 **In the domain-score bar** (rules version 9) the false alarm counts through signal detection theory, not as a miss on
 B's own photos: B's bar is its domain score from B's own photos less B's false-alarm rate (the times B was named for
 another unit's photo over the questions where B could have been named), the two-high-threshold corrected recognition
@@ -46,7 +50,10 @@ right answers). As a full miss in the domain-score bar it took units a player kn
 nothing, and that's not true", Pierre); as a false-alarm rate it keeps the over-claim in check (simulated, +3 points at
 most on the path) without that.
 *Source:* Pierre, by 2026-11-01; ability, 2026-11-03; wording clarified and made subject-neutral, 2026-11-06; the bar's
-signal detection correction, 2026-11-06 (Q163, Q174).
+signal detection correction, 2026-11-06 (Q163, Q174); the clarification on answers that name nothing, Pierre,
+2026-12-01 15:47 Manila: «A ton avis? Est-ce que mon ok doit s'appliquer comme une exception ou comme un
+fonctionnement général?» and the integrator's answer: general, by L2's own definition (integrator's call: applying an
+existing rule, AGENTS.md "The rules").
 
 ### L3
 
