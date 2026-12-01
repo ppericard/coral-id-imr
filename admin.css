@@ -6766,7 +6766,7 @@ ul.adm-csv {
   background: var(--good-bg);
   color: var(--good);
 }
-@media (min-width: 700px) {
+@media (min-width: 600px) {
   .adm-chkrow {
     grid-template-columns: 120px minmax(0, 1fr) auto;
   }

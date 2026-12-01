@@ -170,6 +170,15 @@ test('a flat subject’s row is done by its genus-level moves and its old Remove
   assert.strictEqual(C.checkOpen(S, () => P).length, 1);
 });
 
+test('the page’s CSS uses only the shared breakpoints, 600 and 1024 px (rule U4, Codex #1692)', () => {
+  const css = read('admin.css'),
+    at = css.indexOf('To do › Photo checks (admin-checks.js)'),
+    mine = css.slice(at);
+  assert.ok(at > 0 && /\.adm-chkrow/.test(mine));
+  const w = [...mine.matchAll(/@media \((?:min|max)-width: (\d+)px\)/g)].map(m => Number(m[1]));
+  assert.ok(w.length > 0 && w.every(x => x === 600 || x === 1024), `breakpoints ${w}`);
+});
+
 test('one Undo step for the batch even when the history’s limit cut its front meanwhile (Codex #1692)', () => {
   const LIMIT = 300,
     push = (H, s) => {
