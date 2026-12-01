@@ -354,7 +354,9 @@ function fakeGoogle(remote) {
   return {
     calls,
     fetch: (url, o) => {
-      if (url.includes('raw.githubusercontent.com')) return url.includes('Code.gs') ? resp(200, remote) : resp(200, MANIFEST); // the manifest the code names (MANIFEST_SHA256)
+      // GitHub's raw files: the code, and the manifest it names (MANIFEST_SHA256).
+      const u = new URL(url);
+      if (u.hostname === 'raw.githubusercontent.com') return u.pathname.endsWith('/Code.gs') ? resp(200, remote) : resp(200, MANIFEST);
       if (url.startsWith('https://script.google.com/macros/s/WEB/exec?')) return resp(200, {ok: false, error: 'input', v: made[point]});
       if (!url.includes('script.googleapis.com')) return null;
       const m = (o.method || 'get').toLowerCase(),
