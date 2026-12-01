@@ -126,7 +126,7 @@ function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, l
       /const progData = [\s\S]*?\n};\n/.exec(prog)[0] +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend};',
+      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend, sendReports, signOutClear, repQueue, repScrub, repImgPend};',
     ctx
   );
   const A = ctx.A;

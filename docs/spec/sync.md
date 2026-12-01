@@ -250,7 +250,9 @@ released.
   public `?stats=1` keeps only the pooled numbers, so a leaderboard name cannot be matched to an answer history.
 - `POST {reports, rname, rpin}` the players' reports, logged once per id. The reporter goes in `rname` / `rpin`, never
   `name` / `pin`, so a script that does not know reports refuses it (`input`) instead of taking it for an empty progress
-  write; `Verified` = 1 when the code matches the sync account. A report may carry `img` (`{t: 'image/jpeg', d: base64}`),
+  write; `Verified` = 1 when the code matches the sync account. The app sends `rpin` only for the account signed in
+  when the batch goes, and sends it empty for a report whose sender is gone (the queue never holds a code:
+  [player-reports.md](player-reports.md), REE-336). A report may carry `img` (`{t: 'image/jpeg', d: base64}`),
   kept in the `Report images` tab (below); the reply then holds `img: {id: 1 | 0}` (kept or refused), the report logged
   either way.
 - `POST {readReports: 1, token}` the reports with names, newest first, admins only. The script checks the admin page's

@@ -1337,10 +1337,47 @@ const genusOfPhoto = f => {
   }
   return '';
 };
-// Each report keeps who sent it (rn, rp: the sync account or the name typed, at the time of sending), so a report
-// retried after another player signs in is never credited to them. One batch per sender, at most 50 (the script's cap).
+// Each report keeps who sent it, so a report retried after another player signs in is never credited to them: rn, the
+// account's name or the name typed; rs: 1 when it was sent signed in; ra, the account generation. The queue is
+// localStorage, so it never holds the account's code (REE-336: the code with the name is the whole login, readable
+// from the device after a sign-out). The code of the account signed in now goes with a batch of its own reports only
+// (repPin), when it is sent; a report whose sender is not signed in any more goes with its name, unverified, as a
+// typed name does (Code.gs Verified 0).
+const repLcn = x =>
+  String(x || '')
+    .trim()
+    .toLowerCase();
+const REPK = 'reefid-reports';
+// The queue as stored, without any code: entries queued before REE-336 carried it (rp). Such an entry keeps the fact
+// that it was sent signed in (rs), and loses the code at once (the first thing this file does, then each sign-out).
+// If the device refuses the rewrite, the queue goes whole rather than keep a code.
+function repScrub() {
+  const L = store.get(REPK, []);
+  if (!L.some(x => x && typeof x === 'object' && 'rp' in x)) return L;
+  const out = L.map(x => {
+    if (!x || typeof x !== 'object' || !('rp' in x)) return x;
+    const {rp, ...y} = x;
+    return rp ? {...y, rs: 1} : y;
+  });
+  store.set(REPK, out);
+  if (store.get(REPK, []).some(x => x && typeof x === 'object' && 'rp' in x))
+    try {
+      store.drop(REPK);
+    } catch (e) {}
+  return store.get(REPK, []);
+}
+// The code a queued report is verified with: the signed-in account's, only for a report it sent signed in (rs), under the
+// same name and not another generation of it (ra). Anyone else's report, or one sent by name alone, has none.
+const repPin = x =>
+  SYNC && SYNC.pin && x && x.rs && repLcn(SYNC.name) === repLcn(x.rn) && !(x.ra && SYNC.acct && x.ra !== SYNC.acct) ? String(SYNC.pin) : '';
+// A report added to the queue (at most 200), as the dialog sends it: r its fields, typed the name typed when signed out.
+function repQueue(r, typed) {
+  const who = SYNC ? {rn: SYNC.name, rs: 1, ...(SYNC.acct ? {ra: SYNC.acct} : {})} : {rn: typed};
+  store.set(REPK, [...store.get(REPK, []), {...who, ...r}].slice(-200));
+}
+// One batch per sender, at most 50 (the script's cap).
 function sendReports() {
-  const L = store.get('reefid-reports', []);
+  const L = repScrub();
   // An image waits in memory for its report only (never in the queue, which is localStorage): one whose report left the
   // queue (the account deleted, the report sent) goes with it.
   Object.keys(repImgPend).forEach(id => L.some(x => x.id === id) || delete repImgPend[id]);
@@ -1349,7 +1386,7 @@ function sendReports() {
     first = batch;
   sheetFetch(SYNC_URL, {
     method: 'POST',
-    body: JSON.stringify({rname: first[0].rn || '', rpin: first[0].rp || '', ...(first[0].ra ? {racct: first[0].ra} : {}), reports})
+    body: JSON.stringify({rname: first[0].rn || '', rpin: repPin(first[0]), ...(first[0].ra ? {racct: first[0].ra} : {}), reports})
   })
     .then(r => r.json())
     .then(j => {
@@ -1391,11 +1428,11 @@ const repImgPend = {};
 // (it weighs as much as many reports). A report keeps the account generation it was written under (ra): a record archived
 // since, its name taken again, never gets it under the new account.
 function repBatch(L, pend) {
-  const k = x => JSON.stringify([x.rn || '', x.rp || '', x.ra || '']),
+  const k = x => JSON.stringify([x.rn || '', x.rs ? 1 : 0, x.ra || '']),
     first = L.filter(x => k(x) === k(L[0])).slice(0, 50),
     j = first.findIndex(x => pend[x.id]),
     batch = j < 0 ? first : first.slice(0, Math.max(j, 1));
-  return {batch, reports: batch.map(({rn, rp, ra, ...x}) => (pend[x.id] ? {...x, img: pend[x.id]} : x))};
+  return {batch, reports: batch.map(({rn, rs, rp, ra, ...x}) => (pend[x.id] ? {...x, img: pend[x.id]} : x))};
 }
 // The picked file as a JPEG {d: base64, bytes, url} or null (not an image the browser reads, or too large at every
 // size). createImageBitmap applies the photo's own rotation; the canvas is painted white first (a transparent PNG).
@@ -1441,6 +1478,7 @@ async function repImgReduce(file) {
   }
   return null;
 }
+repScrub(); // a queue from before REE-336 loses its codes now, not when the first send runs
 window.addEventListener('online', sendReports);
 setTimeout(sendReports, 4000);
 document.addEventListener(
@@ -1545,20 +1583,19 @@ function reportDialog(c, btn) {
     e.preventDefault();
     if (f.who) store.set('reefid-report-name', f.who.value.trim());
     const why = f.why.value;
-    const who = SYNC ? {rn: SYNC.name, rp: SYNC.pin, ...(SYNC.acct ? {ra: SYNC.acct} : {})} : {rn: f.who.value.trim()},
-      r = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        t: new Date().toISOString(),
-        why,
-        g: c.g || '',
-        a: c.a || '',
-        ph: (c.ph || []).join(' '),
-        m: c.m || kind,
-        w: where,
-        fix: why === 'wrong' ? f.fix.value.trim() : '',
-        note: f.note.value.trim()
-      };
-    store.set('reefid-reports', [...store.get('reefid-reports', []), {...who, ...r}].slice(-200));
+    const r = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      t: new Date().toISOString(),
+      why,
+      g: c.g || '',
+      a: c.a || '',
+      ph: (c.ph || []).join(' '),
+      m: c.m || kind,
+      w: where,
+      fix: why === 'wrong' ? f.fix.value.trim() : '',
+      note: f.note.value.trim()
+    };
+    repQueue(r, f.who ? f.who.value.trim() : '');
     // Offline, the report is queued as it is, without the picture (it would not survive the queue: localStorage).
     const lost = pic && (navigator.onLine === false || !SYNC_URL);
     if (pic && !lost) repImgPend[r.id] = {t: 'image/jpeg', d: pic.d};
@@ -2137,6 +2174,7 @@ function signinNudge(once = true, play = !once) {
 function signOutClear(all) {
   const me = SYNC;
   SYNC = null;
+  repScrub(); // the queue never keeps the code of an account signed out (REE-336), whatever wrote it
   // The reports queued under an account the sheet removed or archived (not merged:
   // the sheet credits those to the name it joined) are never sent under its name; after a self-deletion, every one.
   const lcn = x =>
