@@ -2,8 +2,7 @@
 
 Mode: auto (Pierre, 2026-12-01 13:48 Manila: «on repasse en mode auto»; [INTEGRATOR "Work modes"][modes]): decided
 Linear issues launched toward about 4 agents at work, the check-in and sweep every 90 minutes
-([tools/checkin.md](../tools/checkin.md)). His priorities stay 1 working methods, 2 foundations, 3 features, and the
-cohort rule under "Now" holds.
+([tools/checkin.md](../tools/checkin.md)). His priorities stay 1 working methods, 2 foundations, 3 features.
 
 The next session's summary, rewritten at each stop by the integrator only; subagents report their updates to it.
 Linear holds the truth (work, state, questions, who waits on what): [Project Home][home]. This file only summarises and
@@ -21,8 +20,8 @@ Snapshot of 2026-12-01 ~13:40 Manila.
 
 - **A new RA cohort starts today** (Pierre, 13:21): corals today, fish early next week. A cohort mixes true beginners and
   players who already know corals or fish well; their play is voluntary, nothing is asked of them (13:25, 13:29).
-  Integrator's rule while they start: no REE-256 step that changes the coral path lands in their first days, nor the
-  fish path when fish start; bug fixes and REE-366 pass.
+  No freeze for the cohort: the integrator's own "nothing on the coral path in their first days" was never asked
+  (Pierre, 13:51: «Pourquoi ??? Est-ce que c'est une demande de ma part?»; REE-369).
 - **Merged since 2026-11-30:** the order's tasks 1-5 (#1644, #1554, #1663 Find the X, #1664 the 14-day keep, #1665 the
   twice-weekly backup) and REE-256 steps 1-5 (#1667-#1672; sheet script v245, live and on main). Players saw nothing of
   steps 1-5. Pierre also pushed curation and candidate refills himself (main 70195b1).
@@ -48,8 +47,8 @@ The start order as of 2026-12-01 ~13:40 Manila. One line per step: the issues, t
 1. REE-366 — Pierre's decision of 13:20; more colony photos for the cohort; merge as soon as it is green.
 2. REE-256: the corals' addresses take `coral/` — Pierre, 13:45 «Si, maintenant !»; no old address read (W3).
 3. REE-361: #1660 — after REE-366, which removes its one Codex finding; admin only.
-4. REE-256: step 6a — after REE-366 and the addresses (same files, rule W27); today only if ready and quick.
-5. REE-256: steps 6b, 6c, 7-12 — in the plan's order, never in a cohort's first days on that subject.
+4. REE-256: step 6a — after REE-366 and the addresses (same files, rule W27); merged as soon as it is green.
+5. REE-256: steps 6b, 6c, 7-12 — in the plan's order, each as soon as the one before has merged.
 6. REE-362, REE-67: the compound-format study F (Fable, launched 13:36; Astra's prompt goes to Pierre in the chat once
    study F's anonymous copy is in Drive, REE-368) and the Matrix "answer after the four clicks" in the Lab (launched
    13:36) — Pierre's «ok», 13:36; neither touches the quiz.
