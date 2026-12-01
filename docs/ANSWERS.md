@@ -2719,7 +2719,7 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   surtout sur ce qu'on en tire comme conclusion derrière.» Decided: L8 forbids rewarding time spent or days played;
   answer speed is not "time spent", so a speed challenge or speed game mode is allowed, treated apart in the difficulty
   computation and in what is concluded from its answers (kept apart from the response-time signal, REE-16). L1 is
-  unchanged. Applied: rules/learning.md L8, REE-147, this PR.
+  unchanged. Applied: rules/learning.md L8, REE-147, #1682.
 - **19:58, typed answers keyed on each unit's ability (REE-191).** On the studies' first trial: «je suis d'accord avec
   un essai automatique réversible. C'est une bonne idée.» Decided: the typed-answers trial keyed on each unit's ability
   runs automatically and is reversible (option 1a of study B, a2 of study A; not the opt-in first of the outside
