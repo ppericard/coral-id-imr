@@ -360,7 +360,7 @@ function doPost_(e){
   else if (p && p.lt && typeof p.lt === 'object') p = p.lt;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return json_({ok: false, error: 'input'});
   if (typeof p.lv === 'string') return json_(lv_(p));  // the live mode (lv_), never a progress save
-  if (p.ld) return json_(loadPost_(p));  // the load of an account, its code in the body (loadPost_, REE-371)
+  if (p.ld) return loadPost_(p);  // the load of an account, its code in the body (loadPost_, REE-371): its reply is made (json_) already
   if (Array.isArray(p.anonAnswers) && !p.av) oldApp_('anonymous answers', '~anon ' + String(p.anon || '').slice(0, 16));
   if (Array.isArray(p.anonAnswers)) return json_(anon_(p));  // players not signed in (see anon_)
   if (Array.isArray(p.reports)) return json_(logReports_(p));

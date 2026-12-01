@@ -85,6 +85,26 @@ test('the script reads the body’s numbers and flags as the strings a query giv
   assert.strictEqual(s.post({ld: 1, name: ANA.name, pin: ANA.pin}).error, 'input', 'name and pin are a save’s fields, not the load’s');
 });
 
+test('a load is answered once, in both forms: json_ is never given a reply already made (in Apps Script a TextOutput, whose payload it would lose)', () => {
+  const s = sheet(),
+    twice = [],
+    json = s.ctx.json_;
+  s.ctx.json_ = o => (s.outputs.has(o) && twice.push(o), json(o));
+  const asked = [
+    ['an unknown name', {name: 'Zed Q.', pin: '1111'}],
+    ['a bad code', {name: ANA.name, pin: '12'}],
+    ['the account', ANA],
+    ['a wrong code', {name: ANA.name, pin: '0000'}]
+  ];
+  for (const [what, a] of asked) {
+    const q = {av: '1', light: '1'};
+    s.get(asGet(a, q));
+    s.post(asPost(a, q));
+    assert.deepStrictEqual(twice, [], `${what}: the reply was made twice`);
+  }
+  assert.ok(s.get(asGet(ANA, {av: '1'})).found && s.post(asPost(ANA, {av: '1'})).found);
+});
+
 test('the script counts wrong codes in a POST as in a GET: five block the name for both', () => {
   const t = sheet();
   for (let i = 0; i < 2; i++) assert.strictEqual(t.post(asPost({name: ANA.name, pin: '000' + i}, {av: '1'})).error, 'pin');
@@ -103,9 +123,9 @@ test('the load by POST changes nothing: no row written, no answer logged', () =>
 
 test('a script from before the POST form reads {ld, gname, gpin} as no save: it answers input and writes nothing', () => {
   const src = read('tools/sync/Code.gs'),
-    gate = 'if (p.ld) return json_(loadPost_(p));';
+    gate = 'if (p.ld) return loadPost_(p);';
   assert.ok(src.includes(gate), 'the dispatch line this test removes to stand for the older script');
-  const old = loadCodeGs({...withData(), source: src.replace(/^.*if \(p\.ld\) return json_\(loadPost_\(p\)\);.*$/m, '')});
+  const old = loadCodeGs({...withData(), source: src.replace(/^.*if \(p\.ld\) return loadPost_\(p\);.*$/m, '')});
   old.post({name: ANA.name, pin: ANA.pin, data: prog(1), summary: {}, answers: []});
   const rows = JSON.stringify(old.sheets.RAs.rows);
   assert.strictEqual(old.post(asPost(ANA, {av: '1', light: '1'})).error, 'input');
