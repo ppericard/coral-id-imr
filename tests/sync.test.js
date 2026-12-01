@@ -332,6 +332,13 @@ test('a duel on a chosen pair keeps its mode (rated as 2 choices)', () => {
 
 // Self-update: a higher VERSION on GitHub main replaces the code, makes a version and repoints the web app.
 const CODE = require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'sync', 'Code.gs'), 'utf8');
+const MANIFEST = require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'sync', 'appsscript.json'), 'utf8');
+// A Code.gs as the release side writes it for a manifest: it names the manifest's SHA-256 (MANIFEST_SHA256, REE-349).
+const named = (code, manifest) =>
+  code.replace(
+    /^const MANIFEST_SHA256 = '[0-9a-f]{64}';/m,
+    `const MANIFEST_SHA256 = '${require('crypto').createHash('sha256').update(manifest).digest('hex')}';`
+  );
 const resp = (code, body) => ({
   getResponseCode: () => code,
   getContentText: () => (typeof body === 'string' ? body : JSON.stringify(body))
@@ -347,10 +354,7 @@ function fakeGoogle(remote) {
   return {
     calls,
     fetch: (url, o) => {
-      if (url.includes('raw.githubusercontent.com'))
-        return url.includes('Code.gs') ? resp(200, remote) : resp(200, '{"timeZone":"Asia/Manila"}');
-      // The commit the branch points at (an install reads both files from it: REE-349).
-      if (url.startsWith('https://api.github.com/repos/')) return resp(200, 'c'.repeat(40));
+      if (url.includes('raw.githubusercontent.com')) return url.includes('Code.gs') ? resp(200, remote) : resp(200, MANIFEST); // the manifest the code names (MANIFEST_SHA256)
       if (url.startsWith('https://script.google.com/macros/s/WEB/exec?')) return resp(200, {ok: false, error: 'input', v: made[point]});
       if (!url.includes('script.googleapis.com')) return null;
       const m = (o.method || 'get').toLowerCase(),
@@ -599,41 +603,28 @@ test('versions: an up-to-date run counts again only while the count is high, at 
 // The release branch (rule D3): the script installs from `release`, which only the
 // merge train moves; main is read only while GitHub says `release` does not exist (404).
 // `branches`: what each branch answers for tools/sync/*: a status number, or the text of its Code.gs (its manifest then
-// says which branch it came from). `seen` lists what was read by branch name ('release/Code.gs') and, as an install reads
-// them (REE-349), from the commit the branch pointed at ('@release/Code.gs'); `commits` the branches whose commit was
-// asked; `installed` the files the script put.
+// says which branch it came from, and the Code.gs served names that manifest's digest: MANIFEST_SHA256, REE-349).
+// `seen` lists what was read; `installed` the files the script put.
 function fakeBranches(branches) {
   const g = fakeGoogle(''),
     seen = [],
-    commits = [],
     installed = [],
-    SHA = {release: '1'.repeat(40), main: '2'.repeat(40)};
+    manifest = b => JSON.stringify({...JSON.parse(MANIFEST), from: b});
   return {
     calls: g.calls,
     seen,
-    commits,
     installed,
     fetch: (url, o) => {
-      const c = /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/commits\/(release|main)$/.exec(url);
-      if (c) {
-        commits.push(c[1]);
-        return resp(200, SHA[c[1]]);
-      }
       const m = /raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([^/]+)\/tools\/sync\/([\w.]+)\?/.exec(url);
       if (!m) {
         if ((o || {}).method === 'put' && /\/content$/.test(url)) installed.push(JSON.parse(o.payload));
         return g.fetch(url, o);
       }
-      const pinned = Object.keys(SHA).find(b => SHA[b] === m[1]);
-      if (/^[0-9a-f]{40}$/.test(m[1]) && !pinned) throw new Error('a commit the doubles do not know: ' + url);
-      m[1] = pinned || m[1];
-      seen.push((pinned ? '@' : '') + m[1] + '/' + m[2]);
+      seen.push(m[1] + '/' + m[2]);
       const a = branches[m[1]];
       if (typeof a === 'number') return resp(a, 'status ' + a);
-      if (m[2] === 'Code.gs') return resp(200, a);
-      return (branches.noManifest || []).includes(m[1])
-        ? resp(404, 'no manifest')
-        : resp(200, JSON.stringify({timeZone: 'Asia/Manila', from: m[1]}));
+      if (m[2] === 'Code.gs') return resp(200, named(a, manifest(m[1])));
+      return (branches.noManifest || []).includes(m[1]) ? resp(404, 'no manifest') : resp(200, manifest(m[1]));
     }
   };
 }
@@ -651,30 +642,32 @@ test('autoUpdate installs the release branch: its code and its manifest, the ver
   const g = fakeBranches({release: bump(CODE, 1), main: bump(CODE, 5)}),
     s = loadCodeGs({fetch: g.fetch});
   assert.match(s.ctx.autoUpdate(), /^deployed v/);
-  assert.deepStrictEqual(g.seen, ['release/Code.gs', '@release/Code.gs', '@release/appsscript.json']);
-  assert.deepStrictEqual(g.commits, ['release'], 'one commit asked, then both files read from it');
+  assert.deepStrictEqual(g.seen, ['release/Code.gs', 'release/appsscript.json']);
   const files = g.installed[0].files;
-  assert.strictEqual(files.find(f => f.name === 'Code').source, bump(CODE, 1), 'the release code, not the main one');
+  assert.strictEqual(
+    files.find(f => f.name === 'Code').source,
+    named(bump(CODE, 1), files.find(f => f.name === 'appsscript').source),
+    'the release code (it names the manifest installed with it), not the main one'
+  );
   assert.strictEqual(JSON.parse(files.find(f => f.name === 'appsscript').source).from, 'release');
   assert.ok(
     g.calls.some(c => /^post \/versions .*from GitHub release/.test(c)),
     g.calls.join('\n')
   );
-  assert.match(String(s.sheets['Deploy log'].rows[1][1]), /^deployed v\d+ as version 7 \(1 web app deployment\), from release@1111111$/);
+  assert.match(String(s.sheets['Deploy log'].rows[1][1]), /^deployed v\d+ as version 7 \(1 web app deployment\), from release$/);
 });
 
 test('autoUpdate falls back to main only while release does not exist (404), one branch for the whole run', () => {
   const g = fakeBranches({release: 404, main: bump(CODE, 1)}),
     s = loadCodeGs({fetch: g.fetch});
   assert.match(s.ctx.autoUpdate(), /^deployed v/);
-  assert.deepStrictEqual(g.seen, ['release/Code.gs', 'main/Code.gs', '@main/Code.gs', '@main/appsscript.json']);
-  assert.deepStrictEqual(g.commits, ['main'], 'the commit of the branch that answered');
+  assert.deepStrictEqual(g.seen, ['release/Code.gs', 'main/Code.gs', 'main/appsscript.json']);
   assert.strictEqual(JSON.parse(g.installed[0].files.find(f => f.name === 'appsscript').source).from, 'main');
   assert.ok(
     g.calls.some(c => /^post \/versions .*from GitHub main/.test(c)),
     g.calls.join('\n')
   );
-  assert.match(String(s.sheets['Deploy log'].rows[1][1]), /, from main@2222222$/);
+  assert.match(String(s.sheets['Deploy log'].rows[1][1]), /, from main$/);
 });
 
 test('autoUpdate with no release branch and main up to date: up to date, nothing logged, the trigger work still runs', () => {
@@ -714,10 +707,11 @@ test('autoUpdate: a main with no release and no autoUpdate is skipped as before,
 test('autoUpdate: the manifest is never taken from another branch than the code (release has the code, no manifest)', () => {
   const g = fakeBranches({release: bump(CODE, 1), main: bump(CODE, 1), noManifest: ['release']}),
     s = loadCodeGs({fetch: g.fetch});
-  assert.match(s.ctx.autoUpdate(), /^deployed v/);
-  assert.deepStrictEqual(g.seen, ['release/Code.gs', '@release/Code.gs', '@release/appsscript.json']);
-  assert.ok(!g.seen.some(x => x.startsWith('main/') || x.startsWith('@main/')), g.seen.join(','));
-  assert.strictEqual(g.installed[0].files.find(f => f.name === 'appsscript').source, '{}', 'the stored manifest is kept');
+  // The code names its manifest (MANIFEST_SHA256, REE-349): without it nothing is installed, and main's is never tried.
+  assert.strictEqual(s.ctx.autoUpdate(), 'github 404');
+  assert.deepStrictEqual(g.seen, ['release/Code.gs', 'release/appsscript.json']);
+  assert.deepStrictEqual(g.installed, []);
+  assert.deepStrictEqual(g.calls, [], 'no Apps Script call');
 });
 
 test('autoUpdate: an interrupted update (code in place, deploy failed) is finished on the next run', () => {

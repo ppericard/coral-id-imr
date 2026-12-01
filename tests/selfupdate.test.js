@@ -22,23 +22,24 @@ const resp = (code, body) => ({
 });
 const EXEC = /^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?t=\d+$/;
 const API = 'https://script.googleapis.com/v1/projects/SCRIPT_ID';
-const RAW =
-  /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/(release|main|[0-9a-f]{40})\/tools\/sync\/(Code\.gs|appsscript\.json)\?t=\d+$/;
-const COMMIT = /^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/commits\/(release|main)$/;
+const RAW = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/(release|main)\/tools\/sync\/(Code\.gs|appsscript\.json)\?t=\d+$/;
+const sha = s => require('crypto').createHash('sha256').update(s).digest('hex');
+// Code.gs as the release side writes it: the digest of the manifest it is released with on its MANIFEST_SHA256 line.
+const named = (code, manifest) => code.replace(/^const MANIFEST_SHA256 = '[0-9a-f]{64}';/m, `const MANIFEST_SHA256 = '${sha(manifest)}';`);
+const MANIFEST = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'appsscript.json'), 'utf8');
 
-// The doubles' world. release: what the release branch holds (Code.gs text, or an HTTP status for both files); setting
-// it again makes a new commit, as a train that pushes the branch (its manifest is manifest() at that moment). Every commit
-// keeps its own Code.gs and manifest, readable at its sha; commit n has the sha of n's digit repeated (1111…).
+// The doubles' world. release: the tip of the release branch, a Code.gs text (a commit: its MANIFEST_SHA256 line is the
+// digest of the manifest it is released with, manifest() at that moment) or an HTTP status for both files; setting it
+// again is a train pushing the branch. tip.manifest can be changed by a test (a manifest that is not the code's).
 // deployments: the web app deployments' ids, all on version 6 (the build `start`) at first.
-// fail['post /versions'] = [503, …]: the statuses the next calls of that kind answer (then they succeed again); the
-// GitHub commit lookup is 'github commit'. onRaw(ref, file): called before each GitHub file is answered (a test's race).
+// fail['post /versions'] = [503, …]: the statuses the next calls of that kind answer (then they succeed again).
+// onRaw(file): called before each GitHub file is answered (a test's race: the train pushes between two reads).
 // stuck: deployments whose PUT is answered 200 but changes nothing (an accepted change that does not take effect).
 // minted: the Apps Script versions each run saved, in order (REE-349: a failing deployment saves none after the first).
 function world({release, deployments = ['WEB'], start = CODE}) {
   const w = {
-    manifest: () => '{"timeZone":"Asia/Manila","from":"release"}',
-    commits: {},
-    ref: null,
+    manifest: () => JSON.stringify({...JSON.parse(MANIFEST), from: 'release'}),
+    tip: null,
     head: {code: start, manifest: '{}'},
     versions: {6: {code: start, manifest: '{}'}},
     next: 7,
@@ -50,16 +51,15 @@ function world({release, deployments = ['WEB'], start = CODE}) {
     calls: [],
     builds: new Map(),
     minted: [],
-    onRaw: null,
-    onCommit: null
+    onRaw: null
   };
   Object.defineProperty(w, 'release', {
-    get: () => (typeof w.ref === 'number' ? w.ref : w.commits[w.ref].code),
+    get: () => (typeof w.tip === 'number' ? w.tip : w.tip.code),
     set: r => {
-      if (typeof r === 'number') w.ref = r;
+      if (typeof r === 'number') w.tip = r;
       else {
-        w.ref = String(Object.keys(w.commits).length + 1).repeat(40);
-        w.commits[w.ref] = {code: r, manifest: w.manifest()};
+        const m = w.manifest();
+        w.tip = {code: named(r, m), manifest: m};
       }
     }
   });
@@ -85,26 +85,12 @@ function world({release, deployments = ['WEB'], start = CODE}) {
   w.fetch = (url, o = {}) => {
     const m = (o.method || 'get').toLowerCase();
     let x;
-    if ((x = COMMIT.exec(url))) {
-      w.calls.push('github commit');
-      if (w.onCommit) w.onCommit();
-      if (x[1] !== 'release') throw new Error('main asked while release exists: ' + url);
-      if (!/application\/vnd\.github\.sha/.test((o.headers || {}).Accept || '')) throw new Error('the commit is asked as a bare sha');
-      const st = failed('github commit');
-      if (st) return resp(st, {message: 'injected'});
-      return typeof w.ref === 'number' ? resp(w.ref, 'status ' + w.ref) : resp(200, w.ref);
-    }
     if ((x = RAW.exec(url))) {
-      const pinned = /^[0-9a-f]{40}$/.test(x[1]);
-      w.calls.push('github ' + (pinned ? '@' + x[1].slice(0, 7) : x[1]) + '/' + x[2]);
-      if (w.onRaw) w.onRaw(x[1], x[2]);
-      if (pinned) {
-        const c = w.commits[x[1]];
-        return c ? resp(200, x[2] === 'Code.gs' ? c.code : c.manifest) : resp(404, 'no such commit');
-      }
+      w.calls.push('github ' + x[1] + '/' + x[2]);
       if (x[1] !== 'release') throw new Error('main read while release exists: ' + url);
-      if (typeof w.ref === 'number') return resp(w.ref, 'status ' + w.ref);
-      return resp(200, x[2] === 'Code.gs' ? w.commits[w.ref].code : w.commits[w.ref].manifest);
+      if (w.onRaw) w.onRaw(x[2]);
+      if (typeof w.tip === 'number') return resp(w.tip, 'status ' + w.tip);
+      return resp(200, x[2] === 'Code.gs' ? w.tip.code : w.tip.manifest);
     }
     if ((x = EXEC.exec(url))) {
       w.calls.push('exec ' + x[1]);
@@ -202,9 +188,14 @@ test('success: the new build answers at once, the deploy is verified and kept as
   assert.strictEqual(w.answers('WEB'), 'v' + (SV + 1));
   assert.deepStrictEqual(
     w.log().map(l => l.replace(/\d+/g, 'N')),
-    ['deployed vN as version N (N web app deployment), from release@N', 'serving check: vN answers (vN)']
+    ['deployed vN as version N (N web app deployment), from release', 'serving check: vN answers (vN)']
   );
-  assert.match(w.log()[0], /, from release@1111111$/, 'the commit it installed from');
+  assert.deepStrictEqual(
+    w.calls.filter(c => c.startsWith('github')),
+    ['github release/Code.gs', 'github release/appsscript.json'],
+    'the code, then the manifest it names: two files, no other request'
+  );
+  assert.strictEqual(w.head.manifest, w.tip.manifest, 'the manifest installed is the one the code names');
   assert.deepStrictEqual(w.minted, [1], 'one version saved by the run');
   assert.strictEqual(w.props.AUTO_SAVED, undefined, 'nothing left to finish');
   const s = w.serving();
@@ -276,8 +267,8 @@ for (const failing of ['get /deployments', 'put /deployments/WEB']) {
     assert.strictEqual(w.minted.at(-1), 0);
     assert.strictEqual(w.props.AUTO_PENDING, undefined);
     assert.strictEqual(w.props.AUTO_SAVED, undefined);
-    // None of the retries read GitHub for files: the code is in place, only the deployment is finished.
-    assert.strictEqual(w.calls.filter(c => c === 'github commit').length, 1, 'the commit asked once, for the install');
+    // The retries read Code.gs to see the version, never the manifest again: the code is in place, only the deployment is finished.
+    assert.strictEqual(w.calls.filter(c => c === 'github release/appsscript.json').length, 1, 'the manifest read once, for the install');
   });
 }
 
@@ -318,42 +309,69 @@ test('a newer release while the deployment keeps failing: its own version is sav
   assert.strictEqual(made(w), 2);
 });
 
-test('the commit lookup fails: nothing is installed, nothing saved, the next run asks again (REE-349)', () => {
-  const w = world({release: bump(CODE, 1)});
-  w.fail['github commit'] = [403, 502];
-  assert.strictEqual(w.run(), 'github 403');
-  assert.strictEqual(w.run(), 'github 502');
-  assert.match(
-    w.sheets['Deploy log'].rows.at(-1)[1],
-    /^v\d+ not installed: GitHub gave no commit for release \(502\); the next run asks again$/
-  );
+// The manifest must be the one the code names (MANIFEST_SHA256): anything else installs nothing and is read again next run.
+const notInstalled = w => {
+  assert.strictEqual(w.head.code, CODE, 'the project still holds the running code');
   assert.deepStrictEqual(
     w.calls.filter(c => !c.startsWith('github')),
     [],
     'no Apps Script call, no web app request'
   );
-  assert.strictEqual(w.head.code, CODE, 'the project still holds the running code');
-  assert.deepStrictEqual(w.minted, [0, 0]);
   assert.strictEqual(w.props.AUTO_PENDING, undefined);
-  assert.strictEqual(w.run(), 'deployed v' + (SV + 1));
-});
+};
 
-test('a file of the commit that cannot be read (the manifest, 502): nothing is installed, the next run asks again (REE-349)', () => {
+test('a manifest that is not the one the code names: nothing is installed, one line says so, the next run installs (REE-349)', () => {
   const w = world({release: bump(CODE, 1)});
-  const real = w.fetch;
-  let down = 2;
-  w.fetch = (url, o) =>
-    /\/[0-9a-f]{40}\/tools\/sync\/appsscript\.json\?/.test(url) && down-- > 0 ? resp(502, 'bad gateway') : real(url, o);
-  assert.strictEqual(w.run(), 'github 502');
-  assert.strictEqual(w.run(), 'github 502');
-  assert.strictEqual(w.head.code, CODE, 'code not replaced with a manifest unread');
+  const good = w.tip.manifest;
+  w.tip.manifest = '{"timeZone":"UTC"}'; // another commit's manifest
+  assert.strictEqual(w.run(), 'not installed (manifest does not match)');
+  assert.strictEqual(w.run(), 'not installed (manifest does not match)');
+  notInstalled(w);
   assert.deepStrictEqual(w.minted, [0, 0]);
   assert.match(
     w.sheets['Deploy log'].rows.at(-1)[1],
-    /^v\d+ not installed: GitHub answered 502 for commit 1111111; the next run asks again$/
+    /^v\d+ not installed: the manifest read \([0-9a-f]{7}\) is not the one this code names \([0-9a-f]{7}\), the branch moved between the two reads; the next run reads both again$/
+  );
+  w.tip.manifest = good; // both reads of one commit again
+  assert.strictEqual(w.run(), 'deployed v' + (SV + 1));
+  assert.strictEqual(w.head.manifest, good);
+  assert.deepStrictEqual(w.minted, [0, 0, 1]);
+});
+
+test('a manifest that cannot be read (502, 404): nothing is installed, the next run asks again (REE-349)', () => {
+  const w = world({release: bump(CODE, 1)});
+  const real = w.fetch;
+  let down = [502, 404];
+  w.fetch = (url, o) => (/appsscript\.json\?/.test(url) && down.length ? resp(down.shift(), 'no manifest') : real(url, o));
+  assert.strictEqual(w.run(), 'github 502');
+  assert.strictEqual(w.run(), 'github 404', 'a missing manifest is not a reason to keep the stored one: the code names its own');
+  notInstalled(w);
+  assert.deepStrictEqual(w.minted, [0, 0]);
+  assert.match(
+    w.sheets['Deploy log'].rows.at(-1)[1],
+    /^v\d+ not installed: GitHub answered 404 for appsscript\.json; the next run asks again$/
   );
   assert.strictEqual(w.run(), 'deployed v' + (SV + 1));
   assert.strictEqual(JSON.parse(w.versions[7].manifest).from, 'release');
+});
+
+test('a Code.gs that names no manifest digest is never installed, as one without autoUpdate is not (REE-349)', () => {
+  const w = world({release: bump(CODE, 1)});
+  w.tip.code = w.tip.code.replace(/^const MANIFEST_SHA256 = /m, 'const MANIFEST_GONE = ');
+  assert.strictEqual(w.run(), 'skipped');
+  assert.match(w.sheets['Deploy log'].rows.at(-1)[1], /^v\d+ not installed: it names no manifest digest \(MANIFEST_SHA256\)$/);
+  notInstalled(w);
+  assert.deepStrictEqual(w.calls, ['github release/Code.gs'], 'not even the manifest is read');
+});
+
+test('the repository: Code.gs names the digest of its own manifest, and the script computes it the same way', () => {
+  assert.ok(CODE.includes(`const MANIFEST_SHA256 = '${sha(MANIFEST)}';`));
+  // A release made from the repository's own manifest installs through the script's own digest code.
+  const w = world({release: bump(CODE, 1)});
+  w.manifest = () => MANIFEST;
+  w.release = bump(CODE, 1);
+  assert.strictEqual(w.run(), 'deployed v' + (SV + 1));
+  assert.strictEqual(w.head.manifest, MANIFEST);
 });
 
 test('up-to-date runs read Code.gs from the branch alone and never ask the GitHub API (REE-349)', () => {
@@ -439,43 +457,50 @@ test('no web app deployment to repoint: the deploy is not verified and alerted a
 
 test('release moves between the two reads: the code and the manifest of one commit are installed together (REE-349)', () => {
   // Before REE-349 Code.gs and appsscript.json were read by branch name, one request each, so a train that pushed
-  // release between them installed one commit's code with the next commit's manifest.
+  // release between them installed one commit's code with the next commit's manifest. Now the manifest read must have
+  // the digest the code read names, so that pair is refused whole.
   const w = world({release: bump(CODE, 1)});
   let moved = false;
-  w.onRaw = (ref, file) => {
+  w.onRaw = file => {
     if (file !== 'appsscript.json' || moved) return;
     moved = true;
     w.manifest = () => '{"timeZone":"Asia/Manila","from":"next commit"}';
     w.release = bump(CODE, 2); // the train pushed the next commit after Code.gs was read
   };
-  assert.strictEqual(w.run(), 'deployed v' + (SV + 1));
+  assert.strictEqual(w.run(), 'not installed (manifest does not match)');
   assert.ok(moved, 'the race happened');
-  assert.strictEqual(verOf(w.versions[7].code), SV + 1);
-  assert.strictEqual(JSON.parse(w.versions[7].manifest).from, 'release', 'the manifest of the commit the code came from');
-  assert.ok(!w.calls.includes('github release/appsscript.json'), 'the manifest is never read by branch name');
-  // The next run installs the next commit, again whole.
+  notInstalled(w);
+  assert.deepStrictEqual(w.minted, [0], 'nothing saved');
+  // The next run reads both files of the next commit and installs it, whole.
   assert.strictEqual(w.run(), 'deployed v' + (SV + 2));
-  assert.strictEqual(JSON.parse(w.versions[8].manifest).from, 'next commit');
-});
-
-test('release moves between the version check and the commit lookup: the newer commit is installed whole (REE-349)', () => {
-  const w = world({release: bump(CODE, 1)});
-  w.onCommit = () => {
-    w.onCommit = null;
-    w.manifest = () => '{"timeZone":"Asia/Manila","from":"next commit"}';
-    w.release = bump(CODE, 2);
-  };
-  assert.strictEqual(w.run(), 'deployed v' + (SV + 2), 'the version is the one of the commit read, not the first answer');
   assert.strictEqual(verOf(w.versions[7].code), SV + 2);
   assert.strictEqual(JSON.parse(w.versions[7].manifest).from, 'next commit');
+  assert.deepStrictEqual(w.minted, [0, 1]);
 });
 
-test('release moves back between the version check and the commit lookup: nothing to install (REE-349)', () => {
+test('release moves between the two reads but the manifest is the same: the code read is installed with it (REE-349)', () => {
   const w = world({release: bump(CODE, 1)});
-  w.onCommit = () => {
-    w.release = CODE; // a revert train: the branch holds the running version again
+  w.onRaw = file => {
+    if (file !== 'appsscript.json') return;
+    w.onRaw = null;
+    w.release = bump(CODE, 2); // a Code.gs-only change: same manifest, same digest
   };
+  assert.strictEqual(w.run(), 'deployed v' + (SV + 1), 'the code read, whose manifest is the one read');
+  assert.strictEqual(verOf(w.versions[7].code), SV + 1);
+  assert.strictEqual(w.versions[7].manifest, w.tip.manifest);
+  assert.strictEqual(w.run(), 'deployed v' + (SV + 2), 'the next run takes the next one');
+});
+
+test('release moves back between the two reads (a revert train): nothing is installed, the next run is up to date (REE-349)', () => {
+  const w = world({release: bump(CODE, 1)});
+  w.onRaw = file => {
+    if (file !== 'appsscript.json') return;
+    w.onRaw = null;
+    w.manifest = () => '{"timeZone":"UTC","from":"the reverted commit"}';
+    w.release = CODE; // the branch holds the running version again, with another manifest
+  };
+  assert.strictEqual(w.run(), 'not installed (manifest does not match)');
+  notInstalled(w);
   assert.match(w.run(), /^up to date/);
-  assert.deepStrictEqual(w.minted, [0]);
-  assert.strictEqual(w.head.code, CODE);
+  assert.deepStrictEqual(w.minted, [0, 0]);
 });
