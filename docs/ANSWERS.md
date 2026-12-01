@@ -2399,7 +2399,7 @@ entry is a paraphrase and says so. A few early answers were given only in the ch
   REE-147: «Ok pour y réfléchir, mais pour moi c'était plus un mode spécifique "Time attack" qui peut être inclu dans
   le quiz général, et apparaitre de temps en temps comme les autres + Un jeu à part qui ne fait que du time attack»
   (17:46). REE-70: «ok» to (4) and (5), and «T'as vérifié que c'était toujours valable encore maintenant?» (the build
-  starts from screenshots of today's app). Applied: Linear REE-229, REE-32, REE-56, REE-228, REE-147, REE-70.
+  starts from screenshots of today's app). Applied: Linear REE-229, REE-32, REE-56, REE-228, REE-147, REE-70 (#1688).
 - **17:51, the studies of the architecture and the market (REE-287, REE-284, REE-283, REE-285, REE-286).** REE-287:
   «Option A», two full blind passes on the five missions. REE-284: «ok», a first Claude pass at the next session.
   REE-283: «ok», after the Red Team reports of REE-290 and REE-292. REE-285: «ok», an Astra desk-research pass.
