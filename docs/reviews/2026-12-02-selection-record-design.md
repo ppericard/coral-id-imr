@@ -229,9 +229,10 @@ fish and sea slugs are read apart, and decided only when each reaches the gate a
 
 - **M0, the precondition: is the prediction calibrated where the selectors differ?** On every served question,
   `pd` against Right, in five bands (under 0.65, 0.65–0.75, 0.75–0.85, 0.85–0.95, over 0.95), with each player's right
-  − predicted and the log-loss. Where a band holds 10% or more of either selector's choices and its served questions
-  (100 at least, pooled) miss by more than 0.10, the reading says "the measure cannot tell" for that band [starting
-  value].
+  − predicted and the log-loss. A band that holds 10% or more of either selector's choices must be validated: at least
+  100 served questions in it (pooled), missing by 0.10 or less. If such a band has fewer than 100 served questions, or
+  misses by more, the predictions the A/B comparison rests on are not checked there, and the comparison (M1, M2 and the
+  decision rule below) says "the measure cannot tell" [starting values].
 - **M1, the primary: the tail share.** For each player, the share of `draw` turns where the selector's choice has a
   predicted chance outside [T − 0.10, T + 0.10]: for A (`sa`), for B (`sb`), and for the served question (`pp`). The
   paired difference A − B per player, tested one-sided with a sign-flip test across players [method: rule L11 "Real
@@ -244,7 +245,9 @@ fish and sea slugs are read apart, and decided only when each reaches the gate a
 - **Described, not decided on**: the served tail share (today's draw, or REE-373's); how often `sa`, `sb` and the
   served unit agree; `pd − pp`; the Agains' waiting age `wa` and the mix-ups never asked again; the turns with `ta`.
 
-**The decision rule, declared before reading** [starting values, for the Data issue; Pierre can change them]:
+**The decision rule, declared before reading** [starting values, for the Data issue; Pierre can change them]. It
+applies only when M0 validates every band the selectors use (10% or more of either's choices); otherwise the result is
+"the measure cannot tell":
 
 - **A is enough** when the median of A − B is 0.05 or less, and A's gap (M2) is within ±0.03 for most players.
 - **B** when the median of A − B is over 0.05 with the sign-flip test at p ≤ 0.05, and B's guardrails hold: `fb` on 20%
