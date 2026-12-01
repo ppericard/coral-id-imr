@@ -2776,3 +2776,14 @@ his remarks that answer no question are left out (the report keeps them).
   quiz's mix-up photos: `x` matches nothing). The calibration set (`tools/calibset.js`) is a selection, not presence, and
   keeps excluding `x`. Applied: REE-366 (`model.js` photoSet, photoAny and examPics; `admin.js` `gamePool`;
   `tools/fetch_local.py` `colonies()`; `docs/spec/photos.md`; `docs/LEARNING.md` "Views"; `tests/genera.test.js`).
+- **15:47, REE-362's comparison (A = Fable, B = Astra): naming credit only where the player names something.** «ok» to
+  (c): on the formats where the player names nothing (Same or different?, Odd one out, Life stages) only the pair is
+  credited now; a unit's naming credit comes only if the real log later shows it helps. Odd one out's target unit then
+  does not change scoring. Applied: REE-362.
+- **15:47, a false alarm needs a name given: exception or general rule?** Pierre asked: «A ton avis? Est-ce que mon ok
+  doit s'appliquer comme une exception ou comme un fonctionnement général?» The integrator's answer: general, by L2's
+  own definition (a false alarm needs the player to have given B's name, so an answer that names nothing is never one,
+  on any unit, in every format, present and future); the integrator's call, applying an existing rule (AGENTS.md "The
+  rules"). Applied: rules/learning.md L2 (one clarifying sentence), REE-362, #1678.
+- **15:47, REE-362: a Matrix per-link weight below 1.** «ok» to a Matrix per-link weight below 1, about 0.74, as a
+  starting value. Applied: REE-362.
