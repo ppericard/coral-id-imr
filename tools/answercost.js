@@ -776,6 +776,14 @@ async function count(browser, base, file, name, o, expect) {
       calcs: Object.fromEntries([...one].filter(([f]) => /Calc@/.test(f))) // the views computed in the window
     });
   }
+  // --syncs: the tip outside the games (quiz.js tipOut) waits TIP.OUT ms of the machine's clock, which the virtual one does not
+  // move, and every page drawn starts it over: a sync's merge redraws the page, so the last sync's redraw left it to fire in
+  // the first answer's window, before or after that answer's planning with the machine's speed. Its card logs an event
+  // (sync.js ev: an id from Math.random, the stream the draw takes from), so it moved the numbers of the draw by one and
+  // the questions asked with them (seaslug:3000 seed 3: g:Melibe or g:Dendrodoris first, REE-265). Awaited here, so the card
+  // is on the page, and closed by the first answer's prep, before the first tick. Signed out, nothing redraws the page after
+  // the quiz opens, and the timer has fired long before the first tick.
+  if (sheet) await p.waitForFunction(() => typeof tipOutT === 'undefined' || !tipOutT, null, {timeout: 30000});
   for (let i = 0; i < o.warm; i++) await oneAnswer(p, i, []);
   // The state's sizes, as the app reads them: U records, V units in play, T units of the tree, R pair counts.
   const size = await p.evaluate(() => {
