@@ -323,8 +323,8 @@ The photos of a question on unit n come from `model.js` `photoSet`:
   `model.js` `CAL = {B: 2, N: 2, RATE: 0.3, U: 1}`; u, the prior's variance, is `CAL.U` for the corals and the subject's
   `calib.u` otherwise. Photo exposure, measured: "Photo exposure" below.
 - **Views.** A coral question shows colony and close-up with the corallites as a hint, or one view alone; a two-level
-  genus shows colony and close-up; the colony slot never shows a photo whose growth form is not visible, unless the
-  genus has a single IMR growth form. A fish or sea slug question shows one photo.
+  genus shows colony and close-up; the colony slot takes a colony photo whatever its growth form, "not visible"
+  included (Pierre, 2026-12-01, REE-366). A fish or sea slug question shows one photo.
 
 **The wrong choices** (`model.js` `distractors`) come from the target's rank only and never repeat a label
 (`model.js` `choiceApart`, `choiceNames`). The look-alike traps the format asks for are the units most confused with the

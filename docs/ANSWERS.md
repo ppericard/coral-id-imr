@@ -2685,3 +2685,17 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   set-file format, docs/spec/reviews.md); the round's draw and the thresholds go to the later Reviews PRs (REE-357).
 - **09:43, the order (REE-357, REE-252).** To the comparison's recommendation, the Reviews page first, opened with «What
   makes a 5» and gold set 2: «ok». Applied: #1659 (docs/decisions/2026-11-30-reviews-page.md).
+
+## 2026-12-01
+
+- **13:20, a colony identified on iNat is in the game whatever its growth form (REE-366).** On the Colony photos left
+  out of the game because their growth form is "form not visible" (`x`) in a genus with several IMR growth forms:
+  «Et surtout, si la colonie a été identifiée sur iNat elle devrait être dans notre jeu!!!! La littérature scientifique a
+  déjà établie que la forme de croissance était un mauvais indicateur pour un genre. A la limite qu'on ne le mette pas
+  dans la clé d'identification ok, mais dans le jeu elles doivent y être. Le (mauvais) jugement de nos agents ne doit
+  pas empêcher une observation d'être présente sur ce critère». Every usable colony photo is in the game, `x` included,
+  whatever the genus's forms (the single-form exception, no longer needed, goes with the rule); the form still
+  illustrates a form where it is shown as one (the Coral ID Key and Coral Finder boxes, the same-form pairing of the
+  quiz's mix-up photos: `x` matches nothing). The calibration set (`tools/calibset.js`) is a selection, not presence, and
+  keeps excluding `x`. Applied: REE-366 (`model.js` photoSet, photoAny and examPics; `admin.js` `gamePool`;
+  `tools/fetch_local.py` `colonies()`; `docs/spec/photos.md`; `docs/LEARNING.md` "Views"; `tests/genera.test.js`).
