@@ -25,7 +25,7 @@ let azView = (() => {
 let gfOpen = false; // phone Filter fold on Genera, kept open across redraws
 // Step 0 of the Learn path: Coral basics before the genus sheets, as the first card of the Genera page ("0 · Coral
 // basics" in the lecture order), with where the player is in it. It always opens step 1 (the start of the path starts
-// the path); the Basics tab, Home and the quiz's offers open #learn/basics, which resumes at the last step seen. The same
+// the path); the Basics tab, Home and the quiz's offers open #coral/learn/basics, which resumes at the last step seen. The same
 // card opens a subject's own module (UNITS basics: name, card, trail).
 // The card's picture: the seven steps as a trail of line drawings, from the colony down to the septal teeth and back out
 // to the growth forms, each stop a disc in its own colour (--bt1…--bt7, app.css). Stops seen: tinted, with a ✓; the
@@ -156,7 +156,7 @@ function basicsCard(tips) {
     ? `<article class="tipg bxtip"><a href="${to}" class="tipph">${art}<i>${esc(W.name)}</i></a><div><p class="note">${state}</p><p>${esc(say)}</p></div></article>`
     : `<a class="card bxcard${done ? ' done' : ''}" href="${to}">${art}<span class="cap"><b>${esc(W.name)}</b><small>${state}</small><p>${esc(say)}</p></span></a>`;
 }
-// Learn's list (#learn/genera), one page for every subject (docs/reviews/2026-11-19-admin-one-engine.md §5 step 9, Dup-13;
+// Learn's list (#coral/learn/genera), one page for every subject (docs/reviews/2026-11-19-admin-one-engine.md §5 step 9, Dup-13;
 // rule S1): viewList draws it, and what differs between subjects is its builder in LIST_BUILD, picked by the data shape the
 // subject declares (SUBJECTS flat, as the admin's TREE_BUILD, CAND_BUILD and REVIEW_BUILD are): `flat` (the corals: the
 // IMR slate's genera, in the lecture's groups or in the slate's order, with a search, a family filter, the Photos | ID tips
@@ -806,7 +806,7 @@ const viewWord = v => {
 // The source a unit's tips carry (quiz.js tipsBy: the IMR presentation, the Sea Slug Forum, the editor's), small after them.
 const tipSrc = g => (tipsBy(g) ? ` <small class="esrc">(${esc(tipsBy(g))})</small>` : '');
 // Learn > Look-alikes: a deck of the classic pairs, one montage per screen, the reader's mix-ups first.
-// #learn/look-alikes opens the first one, #learn/look-alikes/A/B a given pair; arrows, keys and swipes go through the deck.
+// #coral/learn/look-alikes opens the first one, #coral/learn/look-alikes/A/B a given pair; arrows, keys and swipes go through the deck.
 // "Drill this pair" only for two units the player has unlocked (model.js unlocked: the Duel tab opens none; one
 // progression path for every game).
 const drillOk = (a, b) => typeof unlocked !== 'function' || unlocked([a, b]).length === 2;

@@ -68,7 +68,7 @@ helpers, the Settings and the install card; [spec/model.md](spec/model.md), the 
 the Lab and the basics modules; [spec/service-worker.md](spec/service-worker.md); the cards around a game are
 [spec/cards.md](spec/cards.md).
 
-- **Pages and routing** (`app.js`), **Addresses**, **A subject other than the corals puts its prefix first**, the page
+- **Pages and routing** (`app.js`), **Addresses**, **Every subject puts its prefix first**, the page
   table and the old addresses: [front-end.md › Addresses](spec/front-end.md#addresses-and-routing-appjs-corejs),
   [the pages](spec/front-end.md#the-pages).
   - **About and credits**, **Delete my account**, **Quiz**: [front-end.md › The pages](spec/front-end.md#the-pages).

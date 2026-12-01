@@ -25,7 +25,7 @@ header (`#subnav`) shows the tabs of the current group on the left and, for a ta
 switch of its views on the right (links with `aria-pressed`; the views carry their counts: reports, hidden, excluded, ⚠
 over the cap).
 
-| Group | Tab | Views (the address of each; the fish side's under `#fish/`) |
+| Group | Tab | Views (the address of each, after its subject's prefix: `#coral/inbox/todo/all`, the fish side's `#fish/inbox/todo/all`; the shared Players pages carry none) |
 |---|---|---|
 | Inbox | To do | All `#inbox/todo/all` · Reports `#inbox/todo/reports` · Errors `#inbox/todo/errors` · Alerts `#inbox/todo/alerts` · Health `#inbox/todo/health` · Points `#inbox/todo/points` · Reviews `#inbox/todo/reviews` |
 | Inbox | Coverage | Games `#inbox/coverage/games` · Sheets & ID Key `#inbox/coverage/sheets-id-key` · Rights `#inbox/coverage/rights` |
@@ -68,8 +68,10 @@ review → `review`), computed from `GROUPS` (`TABS`, `ADM_PAGES`). A tab with o
 (`#players/activity`), unless that view is named for the views to come (`#fish/photos/tree/key`). A thing a page is
 about follows as a last segment (`#photos/tree/key/<Genus>`, `#players/list/journey/<name>`,
 `#players/list/anon/<id>`, `#inbox/todo/points/<id>`; `ADM_PARAM`); a filter follows `?`
-(`#inbox/coverage/games?look=all`: Where to look open in full; `hashQuery`, split off before decoding). A subject other
-than the corals puts its prefix first (`#fish/inbox/todo/reports`: "One subject switch", below).
+(`#inbox/coverage/games?look=all`: Where to look open in full; `hashQuery`, split off before decoding). Every subject
+puts its prefix first, the corals' too (`#coral/inbox/todo/reports`, `#fish/inbox/todo/reports`: "One subject switch",
+below; the addresses of this document are written after the prefix). An address with no prefix, other than a shared
+page's, is an old one (rule W3): it opens its group's first view (REE-256, Pierre 2026-12-01 13:45).
 
 `admRoute()` decides what an address shows: a shorter one (a group, a tab) opens its first view, an old or unknown one
 its group's first view, else the landing page, and the address is replaced in place (`readHash`). Old addresses (`#~…`,
@@ -114,8 +116,8 @@ draft is not listed and goes at the next click. A report that carries a photo is
 
 Each subject describes its admin in `core.js` `SUBJECTS` `admin`; the engine never names a subject:
 
-- `hash`, the prefix of its addresses (`''` for the corals; `fish/` for the fish, so `#fish/inbox/todo/reports` is the
-  fish side's Reports; on `SUBJECTS` itself);
+- `hash`, the prefix of its addresses (`coral/` for the corals, `fish/` for the fish, so `#coral/inbox/todo/reports` is
+  the corals' Reports and `#fish/inbox/todo/reports` the fish side's; on `SUBJECTS` itself);
 - `cur`, its part of `curation.json` (`''` = the top level; `fish`, `seaslug`);
 - `pages`, the admin pages it has (`null` = all, the corals'; a page covers the addresses under it). The fish and the
   sea slugs list To do (All, Reports, Errors, Health, Points; Reviews and Alerts are every subject's, `EVERY`), Players › List, Photos › Tree, Candidates, Photo stats ›
@@ -205,8 +207,8 @@ header shows only the groups, tabs and views of the pages the subject has; an ad
 
 The Players pages are every subject's: Activity and a Journey follow the switch, each under its subject's prefix; the
 List, Groups and Visits are one page for every subject (`SHARED`: no prefix, the switch inert there, the side on screen
-kept for the other pages; `#fish/players/list` lands on `#players/list`). A link without a prefix (a player's journey
-from Activity) keeps the subject on screen when it has that page; the switch's own links say which subject, and so does
+kept for the other pages; `#fish/players/list` lands on `#players/list`). A link without a prefix in the admin's own
+markup (a player's journey from Activity) keeps the subject on screen when it has that page; the switch's own links say which subject, and so does
 a link marked `data-own` (the list's journey links, a journey's own toggle); on a player's page the switch keeps the
 player (`playerPage`).
 
@@ -233,7 +235,7 @@ sections = views (Colony / Close-up / Corallites). Fish: units = the book's fami
 **species** (curation at the species level), one whole-fish view, and what varies is a facet: phase, framing, quality,
 colour loss, several species, licence. One `curation.json` and one Publish: fish choices under a `fish` key with the
 coral key names inside, the coral keys where they always were (rule A1); one subject switch for everything, each side
-with its own to-do count; coral addresses carry no prefix, fish pages are under `#fish/`. The plan's order and what is
+with its own to-do count; coral pages are under `#coral/`, fish pages under `#fish/`. The plan's order and what is
 still to build are in [ROADMAP.md](../ROADMAP.md) "Admin for every subject".
 
 **One filter bar**: every photo page draws its filters with one component in `admin.js`, `FB` (`origins`: the origin

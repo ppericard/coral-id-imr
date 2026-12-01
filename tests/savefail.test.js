@@ -69,7 +69,7 @@ function app({fail = () => undefined} = {}) {
     performance: {now: () => 0},
     localStorage: storage(),
     sessionStorage: storage(),
-    location: {hash: '#practice/quiz', reload: () => {}},
+    location: {hash: '#coral/practice/quiz', reload: () => {}},
     hashNow: () => 'quiz', // app.js: the page key on screen
     IS_ADMIN: false,
     showSubj: () => {},

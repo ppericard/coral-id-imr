@@ -1237,7 +1237,7 @@ const label = (n, v) => (lv(n) === 2 && v === 'macro' ? 'Close-up' : VIEWS.find(
 // (data.json p.loc: dauin, ph or world). The filter is kept across genera and visits. Each subject lists its origins
 // in core.js SUBJECTS admin origins, [key, name, short name] (the short one on the genus bar's chips, the name in the
 // tooltip, so the whole bar fits on one line); ORIGINS are the corals', every origin a photo can have.
-const ORIGINS = (SUBJECTS.find(s => !s.hash) || SUBJECTS[0]).admin.origins;
+const ORIGINS = SUBJECTS[0].admin.origins;
 const origin = p => (p.imr ? 'imr' : p.own ? 'own' : {dauin: 'dauin', ph: 'ph'}[p.loc] || 'world');
 let SHOW = new Set(
   store.get(
@@ -1693,15 +1693,18 @@ addEventListener('resize', () => fitModes());
 // page (rule W3: no table of old addresses).
 // [group slug, group name, [[tab slug, tab name, [[view slug, view name], ...]], ...], options]; '' = the tab's one view.
 // The subject on screen: one Corals | Fish switch for the whole admin, To do included, each side showing its own to-do
-// count. Each subject's addresses carry its core.js SUBJECTS hash ('' for the corals: #fish/inbox/todo/reports is the
-// fish side's Reports); its admin part (SUBJECTS admin) says cur, its part of curation.json ('' = the top level); pages,
+// count. Each subject's addresses carry its core.js SUBJECTS hash (#coral/inbox/todo/reports is the corals' Reports,
+// #fish/inbox/todo/reports the fish side's; Pierre, 2026-12-01 13:45: the corals' prefix too); its admin part (SUBJECTS admin) says cur, its part of curation.json ('' = the top level); pages,
 // the admin pages it has (null = all; a page covers the addresses under it). A page a subject does not have yet says
 // so; its tabs are left out of the header.
-const ADM0 = SUBJECTS.find(s => !s.hash);
+const ADM0 = SUBJECTS[0];
 let ASUBJ = ADM0;
+// An address (without '#', filter) into [its subject, the address after the prefix, whether it had a prefix]. Without
+// one, an address is a shared page's own (SHARED), else an old or unknown one (rule W3: no old address is read): it
+// opens its group's first view, on the first subject's side.
 const subjOfHash = h => {
-  const S = SUBJECTS.find(s => s.hash && h.startsWith(s.hash)) || ADM0;
-  return [S, h.slice(S.hash.length)];
+  const S = SUBJECTS.find(s => h.startsWith(s.hash));
+  return S ? [S, h.slice(S.hash.length), true] : [ADM0, shared(h) ? h : h.split('/')[0], false];
 };
 // p is the page x or an address under it (a player's journey is under players/list).
 const under = (p, x) => p === x || p.startsWith(x + '/');
@@ -1747,7 +1750,7 @@ const sameOn = (S, p) => {
   return [seg.slice(0, 2).join('/'), seg[0]].map(x => admRoute(x, S)).find(ok) || homeOf(S);
 };
 // The per-subject memories (last tab, view and page): the corals' keys carry no subject.
-const subjK = (k, S = ASUBJ) => (S.hash ? `${k}-${S.id}` : k);
+const subjK = (k, S = ASUBJ) => (S === ADM0 ? k : `${k}-${S.id}`);
 // A subject's to-do count on the switch: what its To do lists. The corals' To do items (reports, flags, suggestions); for
 // a subject with its own part of curation.json, its photos flagged on the site (its flag) and its open reports (the
 // reports follow the switch). The auto-sort's Checks are not to-dos: they have their own count in Candidates › Checks,
@@ -1766,7 +1769,7 @@ const subjSvg = S =>
   `<svg class="sji" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${S.icon}</svg>`;
 // A genus's page: its node in the Tree's Key view, the genus as the last segment (a coral page: no subject prefix). The
 // corals' Photos › Genera tab is folded into the Tree (Pierre, 2026-11-19); admRoute reads its former addresses.
-const genusHref = g => '#' + TREE + '/' + encodeURIComponent(g);
+const genusHref = g => '#' + ASUBJ.hash + TREE + '/' + encodeURIComponent(g);
 const GROUPS = [
   [
     'inbox',
@@ -1995,9 +1998,8 @@ const pageOf = () => ADM_PAGES.filter(x => under(cur, x)).sort((a, b) => b.lengt
 // first (a reload, a bookmark), the subject on screen last (reefid-admin-nav-subj).
 let subjRead = false;
 function readHash() {
-  let [S, p] = subjOfHash(hashNow());
-  const q = admRoute(p, S),
-    pre = S !== ADM0;
+  let [S, p, pre] = subjOfHash(hashNow());
+  const q = admRoute(p, S);
   if (shared(q) && !pre) S = subjRead ? ASUBJ : SUBJECTS.find(x => x.id === store.get('reefid-admin-nav-subj', '')) || ADM0;
   subjRead = true;
   ASUBJ = S;
@@ -6044,8 +6046,14 @@ function renderEvents() {
   // only the event kinds it knows): counted apart, out of the one-tap rates.
   const isTip = r => /^tip:/.test(String(r[5] || '')),
     // The one-tap answers of the subject on screen (rule A4; asked in every subject): the subject of the page each was
-    // given on (Page, the app's address under core.js SUBJECTS hash: subjOfHash; an old row's is the first subject's).
-    inSubj = r => subjOfHash(String(r[6] || ''))[0] === ASUBJ,
+    // given on (Page, the app's address under core.js SUBJECTS hash: subjOfHash; a page of no subject, Home or About, is the
+    // first subject's as it always was; the old bare address of a section that follows the subject, from before the
+    // corals had a prefix, is no subject's: rule W3, its one-time migration is REE-256 step 8).
+    inSubj = r => {
+      const a = String(r[6] || ''),
+        [S, , pre] = subjOfHash(a);
+      return S === ASUBJ && (pre || !ROUTE_SUBJ.includes(a.split('/')[0]));
+    },
     P = pulseRows(of('pulse').filter(r => !isTip(r) && inSubj(r))),
     pulse = pulseView(P),
     tipT = tipsView(of('pulse').filter(isTip));
@@ -9147,14 +9155,16 @@ async function start() {
     e => {
       const a = e.target.closest && e.target.closest('a[href^="#"]');
       if (!a || a.closest('#subj') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      let h = a.getAttribute('href').slice(1).split('?')[0];
+      const raw = a.getAttribute('href').slice(1),
+        qi = raw.indexOf('?');
+      let h = qi < 0 ? raw : raw.slice(0, qi);
       try {
         h = decodeURIComponent(h);
       } catch (e) {}
-      const [S, page] = subjOfHash(h);
-      if (S !== ADM0 || ASUBJ === ADM0 || !ASUBJ.admin.pages || shared(page) || a.hasAttribute('data-own') || !hasPage(ASUBJ, page)) return;
+      // A link of the admin's own markup with no subject prefix means the subject on screen's page.
+      if (SUBJECTS.some(x => h.startsWith(x.hash)) || shared(h) || a.hasAttribute('data-own') || !hasPage(ASUBJ, h)) return;
       e.preventDefault();
-      location.hash = ASUBJ.hash + admAddr(page);
+      location.hash = ASUBJ.hash + admAddr(h) + (qi < 0 ? '' : raw.slice(qi));
     },
     true
   );
@@ -9753,7 +9763,7 @@ function pstatsCoral(here) {
     flag: {
       t: 'Far harder',
       title: `Far harder than their genus: ${FAR.D} logits or more after ${FAR.N}+ answers (Difficulty)`,
-      href: '#photos/stats/difficulty'
+      href: '#' + ASUBJ.hash + 'photos/stats/difficulty'
     }
   };
 }
@@ -10246,7 +10256,7 @@ function lookBanner() {
   const VO = {wide: 0, medium: 1, macro: 2, zoom: 3},
     L = (NEEDS = needsOf()).slice().sort((a, b) => b.sc - a.sc || a.c.obs - b.c.obs || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v]);
   el.innerHTML = L.length
-    ? `<div class="cov-lookb"><a class="cov-lookt" href="#inbox/coverage/games?look=all" title="Where to look for photos: the full list">Where to look</a>${L.slice(
+    ? `<div class="cov-lookb"><a class="cov-lookt" href="#${esc(ASUBJ.hash)}inbox/coverage/games?look=all" title="Where to look for photos: the full list">Where to look</a>${L.slice(
         0,
         LOOK_N
       )
@@ -10254,7 +10264,7 @@ function lookBanner() {
           o =>
             `<a class="cov-lk" href="${esc(genusHref(encodeURIComponent(o.n)))}" title="${esc(o.why.map(w => w[1] + (w[2] ? ` (${w[2]})` : '')).join(' · '))}">${uname(o.n)} ${esc(o.vt)} <small>${esc(o.why.map(w => NEED_T[w[0]]).join(', '))}</small></a>`
         )
-        .join('')}<a class="adm-link" href="#inbox/coverage/games?look=all">All ${L.length} ›</a></div>`
+        .join('')}<a class="adm-link" href="#${esc(ASUBJ.hash)}inbox/coverage/games?look=all">All ${L.length} ›</a></div>`
     : '';
 }
 
@@ -12004,7 +12014,7 @@ function renderUsers() {
       ? `<details class="adm-uremoved"${USERS.archived.some(a => a.name === uDel) ? ' open' : ''}><summary>Archived (${USERS.archived.length})</summary><table class="adm-tbl"><thead><tr><th>Name</th><th>Last saved</th><th>Answers</th><th>Reports</th><th></th></tr></thead><tbody>${USERS.archived
           .map(
             a =>
-              `<tr><td><a href="#players/list/journey/${encodeURIComponent(a.name)}" title="Journey (archived)">${cut(a.name)}</a></td><td>${a.time ? date(a.time) : '–'}</td><td>${a.answers}</td><td>${a.reports || ''}</td><td>${
+              `<tr><td><a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(a.name)}" title="Journey (archived)">${cut(a.name)}</a></td><td>${a.time ? date(a.time) : '–'}</td><td>${a.answers}</td><td>${a.reports || ''}</td><td>${
                 uDel === a.name
                   ? `<span class="adm-udel"><button type="button" class="adm-danger" data-udel-all="${esc(a.name)}">Delete everything</button> <button type="button" class="adm-danger" data-udel-keep="${esc(a.name)}">Delete, keep answers anonymously</button> <button type="button" class="adm-fchip" data-udel-no>Cancel</button></span>`
                   : `<button type="button" class="adm-danger" data-udel="${esc(a.name)}">Delete…</button>`
@@ -12485,8 +12495,8 @@ function recentSessions(R, o = {}) {
     },
     who = id =>
       NM[id]
-        ? `<a href="#players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
-        : `<a href="#players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
+        ? `<a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
+        : `<a href="#${esc(ASUBJ.hash)}players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
   const live = S.filter(s => isNow(s.L[s.L.length - 1][1])).length;
   return `<section class="adm-scard adm-recent${o.own ? ' adm-jwide' : ''}" data-recent><h3>${o.own ? `Sessions <small>${sessionsOf(R).length}</small>` : 'Recent sessions'}${
     live ? ` <span class="adm-ago now">${live} playing now</span>` : ''
@@ -12987,7 +12997,7 @@ function needsOf() {
 }
 // Where to look, in full: into el (the banner above Coverage › Games, open with ?look=all).
 function statsNeeds(el) {
-  const head = `<div class="adm-shead"><h2>Where to look for photos</h2><a class="adm-link" href="#inbox/coverage/games">Fold</a></div>`,
+  const head = `<div class="adm-shead"><h2>Where to look for photos</h2><a class="adm-link" href="#${esc(ASUBJ.hash)}inbox/coverage/games">Fold</a></div>`,
     out = needsOf();
   NEEDS = out;
   NGEN = NGEN || '';

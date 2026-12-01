@@ -216,8 +216,12 @@ its output goes through the subject's table (`t01` → `f:Damselfishes` → `fis
 inverse nor the round-trip tests cover it: nothing down-maps to a `t01` id, and the rewrite of §2.2 never meets one
 (the 2026-11-06 one-shot already rewrote them).
 
-**Addresses stay as they are.** A genus sheet stays `#learn/genus/Acropora`: every subject gets `sheets`, so `routeIn`
-and `routeOut` translate. `sheets` does not cover the pair pages (Codex on #1508). Today `routeOut` would turn a page key
+**Addresses stay as they are, except that the corals take the `coral/` prefix** (amendment of 2026-12-01, REE-256;
+Pierre, 13:45: «En alpha on s'en fout de perdre des anciens liens», on keeping the bare ones: «Non !!!!!!!!!! C'est pas la
+règle !!!!!!»). A coral genus sheet is `#coral/learn/genus/Acropora`, like `#fish/learn/family/Damselfishes` and
+`#seaslug/…`: `SUBJECTS` `hash` is `coral/`, not `''`, and the bare address (`#learn/genus/Acropora`) is read as no
+page (rule W3: no alias, no redirect). The rest of this paragraph, written before the amendment, still holds with the
+prefix: every subject gets `sheets`, so `routeIn` and `routeOut` translate. `sheets` does not cover the pair pages (Codex on #1508). Today `routeOut` would turn a page key
 `cmp-<id>|<id>` into an address with the colons escaped, and `routeIn` passes a pair's parameters through unchanged, so
 an old Compare, look-alike or duel bookmark would bring keys no unit answers to. So each switch also translates the
 units of a pair page both ways: the name in the address, the id in the page key, an old id or bare name taken as the
