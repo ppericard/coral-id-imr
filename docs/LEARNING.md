@@ -2198,6 +2198,102 @@ bound accepted. Not run: the fish app world (5 × 5 × 300) of the design's sect
 ask for; the mechanics study on the harness (section 7.2). The simulator's count learner has no memory of a photo and no
 teaching by the photo (above): what a beginner learns on ease 3 against the same easy photo again is for the real log.
 
+**Amendments, before the runs they concern were read** (the PR's comments carry the dates). The planner estimated 10 minutes for 50
+fish jobs of 3,000 answers; they took about 31 minutes on the shared machine, so each 10-seed fish arm was run in two halves
+(seeds 1-5, 6-10, each within `--budget 20`) and merged by seed, the seeds being independent and deterministic. The weak-ease pair
+and the three arms ran at 5 seeds (seeds 1-5), the arms exploratory as declared. Fish `--app truth` and `--dist tail` were not run.
+The true success `zq` was changed from the design's 1 / k to the learner's own 1 / n (n the choices shown) after Codex's review,
+before any run was read; the design's reading is kept as `zoneK` and `tooHardK`.
+
+**Results** (2026-12-01, `origin/main` at `cd2c99bc`, this PR's tools; the files are not kept in the repository: the commands above
+make them again). Seeds paired by (profile, seed); the primary is `zone@1000`, two looks declared so one-sided bounds are at 95% and
+the primary at 0.025.
+
+*zone@1000, mean |q − a| over answers 1-1,000: the paired difference arm − main (arm − one for the last three rows), pooled over
+the profiles by the stratified sign-flip.* A value near 0.16-0.20 is where main sits.
+
+| Pair | Pairs | Pooled mean | Sign-flip p | Beginner | Casual | Lecture RA | Strong RA | Expert |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Primary:** fish own, main → one | 50 | −0.0009 | 0.205 | +0.0005 | −0.0019 | +0.0004 | −0.0018 | −0.0017 |
+| Positive control: main → none (seeds 1-3) | 15 | +0.0007 | 0.420 | +0.0024 | +0.0002 | +0.0030 | −0.0002 | −0.0017 |
+| Weak ease (0.6), main → one (seeds 1-5) | 25 | +0.0005 | 0.504 | +0.0008 | +0.0004 | +0.0014 | +0.0017 | −0.0018 |
+| Corals, main → one | 40 | −0.0015 | 0.002 | −0.0032 | - | −0.0011 | −0.0015 | −0.0003 |
+| Arm floor, main → arm (seeds 1-5) | 25 | −0.0012 | 0.148 | −0.0006 | +0.0003 | −0.0020 | −0.0025 | −0.0014 |
+| Arm memory, main → arm | 25 | −0.0027 | 0.009 | −0.0032 | −0.0045 | −0.0015 | −0.0017 | −0.0027 |
+| Arm without `refLevel`, main → arm | 25 | −0.0017 | 0.051 | +0.0009 | −0.0001 | −0.0014 | −0.0038 | −0.0040 |
+| Floor, one → arm | 25 | −0.0006 | 0.413 | −0.0009 | +0.0004 | −0.0012 | −0.0010 | −0.0003 |
+| Memory, one → arm | 25 | −0.0021 | 0.024 | −0.0035 | −0.0044 | −0.0006 | −0.0002 | −0.0015 |
+| Without `refLevel`, one → arm | 25 | −0.0010 | 0.207 | +0.0006 | −0.0000 | −0.0005 | −0.0023 | −0.0028 |
+
+*tooHard@300 (the share of questions with true success under 0.5), before → after [one-sided 95% bound]; margin +0.02.* The
+beginner, then the casual diver (the others sit near 0 to 0.15 and held, the expert at 0).
+
+| Pair | Beginner | Casual diver |
+| --- | --- | --- |
+| Primary, main → one | 0.279 → 0.305, +0.026 [+0.035] **breached** | 0.258 → 0.263, +0.005 [+0.016] held |
+| Control, main → none | 0.299 → 0.314, +0.016 [+0.055] unclear | 0.294 → 0.283, −0.011 [+0.015] held |
+| Weak ease, main → one | 0.327 → 0.346, +0.019 [+0.063] unclear | 0.315 → 0.319, +0.003 [+0.032] unclear |
+| Corals, main → one | 0.271 → 0.267, −0.004 [+0.018] held | - |
+| Floor, main → arm | 0.308 → 0.333, +0.025 [+0.040] **breached** | 0.286 → 0.309, +0.023 [+0.068] **breached** |
+| Memory, main → arm | 0.308 → 0.341, +0.033 [+0.081] **breached** | 0.286 → 0.281, −0.005 [+0.040] unclear |
+| Without `refLevel`, main → arm | 0.308 → 0.327, +0.019 [+0.051] unclear | 0.286 → 0.290, +0.004 [+0.027] unclear |
+
+*Exposure and the photo ratings, at 3,000 answers.* `perPhoto` (answers per photo shown) before → after, beginner and casual diver;
+`rated` (photos rated per 1,000 answers, the seed's profiles pooled; 200 is its ceiling) before → after, with the one-sided bound of
+the difference and the verdict. `near` is 0.000 in every cell of every arm (the window and the last two observations already hold
+a colony back for ten questions), so it judges nothing here.
+
+| Pair | `perPhoto` beginner | `perPhoto` casual diver | `rated`@1000 | `rated`@3000 |
+| --- | --- | --- | --- | --- |
+| Primary, main → one | 1.225 → 1.211, held | 1.269 → 1.288, held | 198.7 → 199.5, held | 191.6 → 192.1, held |
+| Corals, main → one | 2.288 → 2.290, held | - | 211.2 → 211.7, held | 125.0 → 125.0, held |
+| Floor, main → arm | 1.233 → 1.202, held | 1.276 → 1.280, held | 198.2 → 199.3, held | 190.6 → 191.9, held |
+| Memory, main → arm | 1.233 → 1.518, +0.284 [+0.367] **breached** | 1.276 → 1.621, +0.344 [+0.442] **breached** | 198.2 → 191.8, −6.4 [−12.6] unclear | 190.6 → 176.4, −14.2 [−19.3] **breached** |
+| Without `refLevel`, main → arm | 1.233 → 1.181, held | 1.276 → 1.271, held | 198.2 → 199.4, held | 190.6 → 192.9, held |
+
+*Guardrails not held, primary world (main → one, 10 seeds):* `hard` breaches for all five profiles at 300 and 1,000 questions
+(+0.10 to +0.37, the declared cost: the strong RA 0.104 → 0.391 and the expert 0.103 → 0.470 at 300, aim 2); `tooHard@300` for the
+beginner (above); `firstOW` for the lecture RA (78.7 → 96.6 answers, +17.9 against a margin of 15.7); `unitsOW@1000` for the casual
+diver (23.0 → 20.7, −2.3 against −2.0). Fifteen cells are unclear (`over@300` for the beginner, `score@1000` for three profiles, `firstOW`,
+`unitsOW`, the plateau, `met` and `famAdv` for some); every other cell is held, among them `know` everywhere, `perPhoto`, `near` and `rated`. **Corals (main → one, 10 seeds):** `tooHard`, `near`, `perPhoto`
+and `rated` held; `score@1000` for the lecture RA (59.5 → 57.4, −2.1 against −1), `firstOW` for the beginner (187.3 → 234.4
+answers, +47.1), `unitsOW@1000` for the lecture RA (30.6 → 28.4, −2.2) and the strong RA's longest plateau (250 → 315, +65 against
++50) breached; eight cells unclear. **Weak ease (5 seeds):** `hard` as above, nothing else breached, 34 cells unclear.
+
+**What this says, within the declared limits.**
+
+- **The primary cannot tell, and the control is why.** In the fish with the judged-ease prior alone, `zone@1000` does not move:
+  pooled −0.0009 (p 0.205), no profile beyond ±0.002, nowhere near the failure size of +0.02. But the positive control is not seen:
+  taking `RARE` out and putting nothing in its place moves `zone` by +0.0007 (p 0.42) and `tooHard@300` for the beginner by
+  +0.016 (unclear), where `hard` sees it plainly (+0.08 to +0.35 at 300). So by the declared rule, `zone` and `tooHard` cannot
+  judge a beginner's draw in this world: the beginner starts every unit near the guess rate (the design's own limit), and a
+  photo's difficulty moves the true success little there. A flat `zone` is therefore no evidence that the one draw is as good as today's.
+- **One declared failure size is met: `tooHard@300` for the beginner, main → one** (+0.026, bound +0.035, margin +0.02). The same
+  guardrail does not breach in the weak-ease world (+0.019, unclear at 5 seeds) or the corals, and cannot see the control (previous
+  point), so the breach is a reading to weigh, not a measured harm; it goes to the integrator under rule L11.
+- **The corals** show the one draw moving `zone` down by 0.0015, clear pooled, none of it clear per profile under Holm, with four
+  breaches of the older guardrails (the first unit's Open Water 47 answers later for the beginner, the lecture RA's score at 1,000
+  answers 2.1 points lower). They were not in the declared failure list; they are reported for the integrator's reading.
+- **The photo ratings and exposure** are held by the one draw in both subjects, but `rated` sits at 199 of 200 at 1,000 answers: five profiles
+  pooled over thousands of photos rarely meet a photo twice, so it judges little before 3,000 answers (where the fish give 191.6 →
+  192.1) and cannot see the floor's effect (floor, main → arm: 198.2 → 199.3). `perPhoto` is the sharper exposure measure, and it
+  is held for the plain one draw. Taking the floor and the lift out costs the ratings nothing measurable here; the floor arm adds
+  nothing to the plain one draw (every difference within noise: zone −0.0006, p 0.41) and carries the same `tooHard` breach.
+- **The memory-reading targeting** lowers `zone` clearly against main (−0.0027, p 0.009) and, only just, against the plain one draw
+  (−0.0021, p 0.024 against the declared 0.025), at the price of the repeats Pierre accepted for the beginner: `perPhoto@3000`
+  breaches for the beginner (+0.28 answers per photo), the casual diver (+0.34) and the lecture RA (+0.22), and `rated@3000` falls
+  by 14.2 (7%), a breach. It is the arm that gets closest to the aim and the one that costs the ratings; it holds the primary and
+  breaks two guardrails. Pierre's «il faut qu'on maintienne un mécanisme qui favorise la notation des photos» decides between them,
+  not this table.
+- **Without the `refLevel` bonus** is indistinguishable from the plain one draw on `zone` (−0.0010, p 0.207), `tooHard` (beginner −0.001,
+  unclear) and the exposure (`perPhoto` and `rated` held, a little better). `hard` differs only where the bonus pulled easy photos into
+  the strong profiles' and the expert's draws (lecture RA, strong RA and expert breach `hard@300` against the plain one draw, the intended
+  direction of aim 2). Pierre's rule on Q5, «if it matches, the bonus goes», is met on these measures; the real log reads the beginner's first photos.
+- **What these tables do not say:** nothing about how people learn (rule L11); the weak-ease and arm results are 5 seeds, the arms
+  exploratory; no second look at 20 seeds was run, because the declared failure (`tooHard`) already breached and the rest is within
+  the cap's reach only by hours of machine slot; the fish `--app truth`, heavy-tailed and app-world checks were not run.
+  **The switch stays off. Turning it on is a separate PR after the integrator reads this.**
+
 ## Simulation (`tests/profiles.smoke.js`, `tools/learnsim.js`)
 
 Simulated players driven through the real app, as the code runs them today: a pacing test in CI and a learning-outcome
