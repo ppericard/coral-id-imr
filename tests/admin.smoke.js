@@ -1065,7 +1065,11 @@ async function lazyPart(b, base, fails) {
       await q.goto(base + 'admin.html?demo');
       await q.waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && DRAFT.genera, null, {timeout: 30000});
       const wide = async h => {
-        await q.evaluate(h => (location.hash = h), h);
+        // the corals' pages are under coral/ (REE-256; a shared page's own address has none)
+        await q.evaluate(
+          h => (location.hash = h),
+          /^(?:coral|fish|seaslug)\/|^players\/(?:list|visits|groups)(?![A-Za-z/-])/.test(h) ? h : 'coral/' + h
+        );
         await q.evaluate(() => (window.__calm = 0));
         await q
           .waitForFunction(
