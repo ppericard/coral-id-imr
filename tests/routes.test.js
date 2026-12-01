@@ -5,10 +5,14 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert');
 const C = require('../core.js');
-const FISH = C.SUBJECTS.find(s => s.hash),
-  CORAL = C.SUBJECTS.find(s => !s.hash);
+const FISH = C.SUBJECTS.find(s => s.id === 'fish'),
+  CORAL = C.SUBJECTS.find(s => s.id === 'coral');
 
-// [page key, address] for the corals: the study's table 3.2.
+// A section that follows the subject has its pages under the subject's prefix, the corals' too (coral/practice/quiz;
+// Pierre, 2026-12-01 13:45), and under no other form: the address a PAIRS row gives for the corals, with its prefix.
+const pre = h => (C.ROUTE_SUBJ.includes(h.split(/[/?]/)[0]) ? CORAL.hash : '') + h;
+
+// [page key, address without the corals' prefix] for the corals: the study's table 3.2.
 const PAIRS = [
   ['', ''],
   ['basics', 'learn/basics'],
@@ -51,13 +55,83 @@ const PAIRS = [
 
 test('every page key has its address in the words on screen, and back', () => {
   for (const [k, h] of PAIRS) {
-    assert.strictEqual(C.routeOut(k), h, `out ${k}`);
-    const r = C.routeIn('#' + h);
-    assert.strictEqual(r.key, k, `in ${h}`);
+    assert.strictEqual(C.routeOut(k), pre(h), `out ${k}`);
+    const r = C.routeIn('#' + pre(h));
+    assert.strictEqual(r.key, k, `in ${pre(h)}`);
     assert.strictEqual(r.S, CORAL, h);
-    assert.strictEqual(r.bare, true, h);
+    assert.strictEqual(r.bare, pre(h) === h, h);
   }
   assert.strictEqual(C.routeOut('home'), '');
+  assert.strictEqual(C.routeOut('quiz'), 'coral/practice/quiz');
+  assert.strictEqual(C.routeOut('g-Acropora'), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeOut('idkey|form=B;box=B1'), 'coral/identify/key?form=B&box=B1');
+});
+
+// Every subject's every page key goes out as an address and comes back as the same key, in the same subject (REE-256).
+test('every page key of every subject round-trips through routeOut and routeIn', () => {
+  const tool = S => (S.id === 'fish' ? 'fishkey' : 'idkey');
+  const keys = S => [
+    'genera',
+    // A subject with sheets at several ranks names its sheets by their prefixed ids (f:, g:, s:), the others by the unit.
+    ...(S.sheets ? Object.values(S.sheets).map(p => 'g-' + p + 'Xyz') : ['g-Xyz']),
+    'cmp',
+    'cmp|A|B',
+    'cmp-A|B',
+    'basics',
+    'basics|polyp',
+    'quiz',
+    'quiz-custom',
+    'quiz-custom|play',
+    'quiz-duel',
+    'quiz-duel|A|B',
+    'pairs',
+    tool(S),
+    tool(S) + '|form=B;box=B1',
+    'progress',
+    'board',
+    'ach',
+    'about',
+    'delete-account',
+    'lab',
+    'lab-anatomy|arr|plo',
+    'live',
+    'live|123456',
+    'live-host'
+  ];
+  assert.deepStrictEqual(
+    C.SUBJECTS.map(S => S.hash),
+    ['coral/', 'fish/', 'seaslug/']
+  );
+  for (const S of C.SUBJECTS) {
+    for (const k of keys(S)) {
+      const a = C.routeOut(k, S);
+      assert.notStrictEqual(a, null, `${S.id} out ${k}`);
+      const r = C.routeIn('#' + a, tool);
+      assert.strictEqual(r.key, k, `${S.id} ${k} -> #${a}`);
+      // Under the subject's prefix exactly when the page's section follows the subject.
+      const follows = C.ROUTE_SUBJ.includes(C.routeOut(k, S).replace(S.hash, '').split(/[/?]/)[0]);
+      assert.strictEqual(a.startsWith(S.hash), follows, `${S.id} ${k} prefix`);
+      if (follows) assert.strictEqual(r.S, S, `${S.id} ${k} subject`);
+    }
+  }
+});
+
+// A bare address of a section that follows the subject is an old one (the corals' before 2026-12-01 13:45): no page key,
+// no alias and no redirect (rule W3), landing where any unknown address does: the section's own page.
+test('a coral address without its coral/ prefix opens no coral page', () => {
+  for (const [k, h] of PAIRS) {
+    if (pre(h) === h) continue;
+    const r = C.routeIn('#' + h);
+    assert.strictEqual(r.key, null, `bare #${h} (${k})`);
+    assert.strictEqual(r.S, CORAL, h);
+    assert.strictEqual(r.fall, {learn: 'genera', practice: 'quiz', identify: 'idkey', progress: 'progress'}[h.split(/[/?]/)[0]], h);
+    // The same address as an unknown one inside the section lands on the same page, with no error.
+    assert.deepStrictEqual(C.routeIn('#' + h.split(/[/?]/)[0] + '/nothing/here').fall, r.fall, h);
+  }
+  // Only the sections that follow the subject need the prefix: the others keep their address.
+  for (const h of ['leaderboard', 'about', 'tools/anatomy', 'live?code=123456']) assert.notStrictEqual(C.routeIn('#' + h).key, null, h);
+  // A prefix on a page that does not follow the subject means nothing.
+  for (const h of ['coral/leaderboard', 'coral/tools', 'coral/about', 'coral/live']) assert.strictEqual(C.routeIn('#' + h).key, null, h);
 });
 
 test('a subject other than the corals: its prefix on the pages that follow the subject, its words for its units', () => {
@@ -71,7 +145,8 @@ test('a subject other than the corals: its prefix on the pages that follow the s
   assert.deepStrictEqual([r.S, r.bare, r.key], [FISH, false, 'genera']);
   r = C.routeIn('#fish/identify/key', S => (S === FISH ? 'fishkey' : 'idkey'));
   assert.strictEqual(r.key, 'fishkey');
-  assert.strictEqual(C.routeIn('#identify/key', S => (S === FISH ? 'fishkey' : 'idkey')).key, 'idkey');
+  assert.strictEqual(C.routeIn('#coral/identify/key', S => (S === FISH ? 'fishkey' : 'idkey')).key, 'idkey');
+  assert.strictEqual(C.routeIn('#identify/key', S => (S === FISH ? 'fishkey' : 'idkey')).key, null, 'the old bare address');
   // The corals' words are not the fish's, and a prefix on a page that does not follow the subject means nothing.
   assert.strictEqual(C.routeIn('#fish/learn/genera').key, null);
   assert.strictEqual(C.routeIn('#learn/' + FISH.many).key, null);
@@ -82,13 +157,13 @@ test('a subject other than the corals: its prefix on the pages that follow the s
 test('split before decoding: a separator inside a thing stays in it; a bad escape does not throw', () => {
   assert.strictEqual(C.routeOut('lab-zoom|A/B?c'), 'tools/zoom/A%2FB%3Fc');
   assert.strictEqual(C.routeIn('#tools/zoom/A%2FB%3Fc').key, 'lab-zoom|A/B?c');
-  assert.strictEqual(C.routeIn('#learn/genus/%E0').key, 'g-%E0');
+  assert.strictEqual(C.routeIn('#coral/learn/genus/%E0').key, 'g-%E0');
   // The Key keeps its own encoding of its free text: the filter is not decoded on the way in.
-  assert.strictEqual(C.routeIn('#identify/key?q=a%26b').key, 'idkey|q=a%26b');
+  assert.strictEqual(C.routeIn('#coral/identify/key?q=a%26b').key, 'idkey|q=a%26b');
   // A '|' (the page keys' separator) or an empty segment is no address.
-  assert.strictEqual(C.routeIn('#learn/genus/A|B').key, null);
-  assert.strictEqual(C.routeIn('#learn//genera').key, null);
-  assert.strictEqual(C.routeIn('#learn/genera/').key, 'genera');
+  assert.strictEqual(C.routeIn('#coral/learn/genus/A|B').key, null);
+  assert.strictEqual(C.routeIn('#coral/learn//genera').key, null);
+  assert.strictEqual(C.routeIn('#coral/learn/genera/').key, 'genera');
 });
 
 test('old and unknown addresses: no key (rule W3, Q53-Q56); the section page when the first segment is a section, else Home', () => {
@@ -135,12 +210,13 @@ test('old and unknown addresses: no key (rule W3, Q53-Q56); the section page whe
 });
 
 test('the data under the old addresses and page names moves once (routeRename, pageRename, migrateRoutes)', () => {
-  assert.strictEqual(C.routeRename('g-Acropora'), 'learn/genus/Acropora');
-  assert.strictEqual(C.routeRename('cmp-A|B'), 'learn/compare/A/B');
-  assert.strictEqual(C.routeRename('idkey|form=B;box=B1'), 'identify/key?form=B&box=B1');
-  assert.strictEqual(C.routeRename('quiz-board'), 'progress');
+  assert.strictEqual(C.routeRename('g-Acropora'), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeRename('cmp-A|B'), 'coral/learn/compare/A/B');
+  assert.strictEqual(C.routeRename('idkey|form=B;box=B1'), 'coral/identify/key?form=B&box=B1');
+  assert.strictEqual(C.routeRename('quiz-board'), 'coral/progress');
   assert.strictEqual(C.routeRename('home'), 'home');
-  assert.strictEqual(C.routeRename('learn/genus/A'), 'learn/genus/A', 'idempotent');
+  assert.strictEqual(C.routeRename('coral/learn/genus/A'), 'coral/learn/genus/A', 'idempotent');
+  assert.strictEqual(C.routeRename('learn/genus/A'), 'learn/genus/A', 'an address of the former scheme is not read');
   const N = {
     genus: 'learn.genus',
     compare: 'learn.compare',
@@ -176,12 +252,12 @@ test('the data under the old addresses and page names moves once (routeRename, p
     'identify.key': 's'
   });
   assert.deepStrictEqual(JSON.parse(mem['reefid-evq']), [
-    {k: 'err', pg: 'learn/genus/Acropora'},
-    {k: 'pages', pg: 'practice/quiz', r: {'practice.quiz': [3, 15], 'learn.genus': [1, 3]}}
+    {k: 'err', pg: 'coral/learn/genus/Acropora'},
+    {k: 'pages', pg: 'coral/practice/quiz', r: {'practice.quiz': [3, 15], 'learn.genus': [1, 3]}}
   ]);
   assert.deepStrictEqual(
     JSON.parse(mem['reefid-photo-flags']).map(x => x.where),
-    ['practice/quiz · level 2', 'home']
+    ['coral/practice/quiz · level 2', 'home']
   );
   assert.deepStrictEqual(C.migrateRoutes(s), [], 'idempotent');
 });

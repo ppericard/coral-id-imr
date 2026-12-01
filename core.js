@@ -672,7 +672,7 @@
       card: 'genus',
       lecture: `the ${ORG.short} coral lecture`,
       pv: '',
-      hash: '',
+      hash: 'coral/',
       zoom: 'the corallites, the detail that often tells look-alikes apart',
       views: [
         ['wide', 'Colony'],
@@ -7767,10 +7767,11 @@
   }
   // routes: begin
   // The app's addresses (docs/spec/front-end.md "Addresses and routing"; docs/ARCHITECTURE.md "Pages and routing"):
-  // #<section>/<page>[/<thing>…][?filters], in the words on screen; a subject other than the corals puts its prefix
-  // first (SUBJECTS hash) on the pages of the sections that follow the subject (ROUTE_SUBJ). Inside, the app names a
+  // #<section>/<page>[/<thing>…][?filters], in the words on screen; every subject puts its prefix first (SUBJECTS hash:
+  // coral/, fish/, seaslug/) on the pages of the sections that follow the subject (ROUTE_SUBJ). Inside, the app names a
   // page by its page key ('genera', 'g-Acropora', 'cmp|A|B'…); routeOut and routeIn translate one into the other, here
-  // only. No old address is read (rule W3): routeIn gives an unknown one no key.
+  // only. No old address is read (rule W3): routeIn gives an unknown one no key, the corals' former bare ones
+  // (#practice/quiz, before #coral/practice/quiz; Pierre, 2026-12-01 13:45) included.
   const ROUTE_SUBJ = ['learn', 'practice', 'identify', 'progress'];
   // A section's own page, for its bare address (#learn) and an unknown address inside it (the header tabs' targets).
   const ROUTE_FIRST = {
@@ -7804,7 +7805,8 @@
     'live-host': 'live/host'
   };
   const routeEnc = x => encodeURIComponent(x).replace(/%2C/g, ',');
-  const routeSubj0 = () => SUBJECTS.find(s => !s.hash) || SUBJECTS[0];
+  // The subject an address that names none stands for: the corals, the registry's first.
+  const routeSubj0 = () => SUBJECTS[0];
   // The address of page key k for subject S (default: the corals), without '#'. null for no known page.
   function routeOut(k, S) {
     S = S || routeSubj0();
@@ -7906,8 +7908,9 @@
       } else if (s0 === 'live' && s1 === 'host' && n === 2) return 'live-host';
       return null;
     })();
-    // A section that follows the subject is the only place a subject prefix means something.
-    if (key != null && Sx && !ROUTE_SUBJ.includes(s0)) return out(null);
+    // A section that follows the subject is the only place a subject prefix means something, and the only place one is
+    // needed: with none, its address is an old one (#practice/quiz), read as no page.
+    if (key != null && !Sx === ROUTE_SUBJ.includes(s0)) return out(null);
     return out(key);
   }
   // The page name of a page key, logged in the visit summary ('pages') and used for the photo size per page:

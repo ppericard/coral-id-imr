@@ -21,8 +21,8 @@ const {
   repReg
 } = require('../reports.js');
 const {SUBJECTS, merge3} = require('../core.js');
-const CORAL = SUBJECTS.find(s => !s.hash),
-  TREEU = SUBJECTS.find(s => s.hash);
+const CORAL = SUBJECTS.find(s => s.id === 'coral'),
+  TREEU = SUBJECTS.find(s => s.id === 'fish');
 // A sheet row: [id, time, reporter, verified, reason, expected, answered, suggested, note, mode, photos, where].
 const row = (o = {}) => [
   o.id || 'r1',
@@ -136,12 +136,14 @@ test('unitSubj: prefixed and renamed ids are the fish, any other id the corals',
 });
 
 test('repCtx: a game report (quiz, duel): the expected unit, the answer, its photos, its page', () => {
-  const c = repCtx(row({why: 'wrong', g: 'Acropora', a: 'Montipora', fix: 'Montipora', m: 'quiz', ph: 'a-1 a-2', w: 'practice/quiz'}));
+  const c = repCtx(
+    row({why: 'wrong', g: 'Acropora', a: 'Montipora', fix: 'Montipora', m: 'quiz', ph: 'a-1 a-2', w: 'coral/practice/quiz'})
+  );
   assert.deepStrictEqual(
     {src: c.src, game: c.game, unit: c.unit, ans: c.ans, photos: c.photos, page: c.page, subj: c.subj},
-    {src: 'game', game: true, unit: 'Acropora', ans: 'Montipora', photos: ['a-1', 'a-2'], page: 'practice/quiz', subj: 'coral'}
+    {src: 'game', game: true, unit: 'Acropora', ans: 'Montipora', photos: ['a-1', 'a-2'], page: 'coral/practice/quiz', subj: 'coral'}
   );
-  const d = repCtx(row({g: 'Porites', a: 'Goniopora', m: 'quiz-duel', ph: 'p-1', w: 'practice/duels/Porites/Goniopora'}));
+  const d = repCtx(row({g: 'Porites', a: 'Goniopora', m: 'quiz-duel', ph: 'p-1', w: 'coral/practice/duels/Porites/Goniopora'}));
   assert.strictEqual(d.src, 'game');
   assert.strictEqual(d.subj, 'coral');
   const f = repCtx(row({g: 'f:Damselfishes', a: 'f:MoorishIdol', m: 'quiz', ph: 'fi464458713', w: 'fish/practice/quiz'}));
@@ -156,9 +158,9 @@ test('repCtx: a game report (quiz, duel): the expected unit, the answer, its pho
 });
 
 test('repCtx: an enlarged photo, a sheet, the ID marks: not games', () => {
-  const p = repCtx(row({why: 'photo', g: 'Acropora', m: 'photo', ph: 'a-9', w: 'learn/genus/Acropora'}));
+  const p = repCtx(row({why: 'photo', g: 'Acropora', m: 'photo', ph: 'a-9', w: 'coral/learn/genus/Acropora'}));
   assert.deepStrictEqual([p.src, p.game, p.unit, p.photos.join(), p.subj], ['photo', false, 'Acropora', 'a-9', 'coral']);
-  const s = repCtx(row({why: 'info', g: 'Acropora', m: 'sheet', w: 'learn/genus/Acropora'}));
+  const s = repCtx(row({why: 'info', g: 'Acropora', m: 'sheet', w: 'coral/learn/genus/Acropora'}));
   assert.deepStrictEqual([s.src, s.game, s.unit, s.photos.length, s.subj], ['sheet', false, 'Acropora', 0, 'coral']);
   // the fish ID marks' "Report or correct a line" (learn.js treeMarks, mode marks): a sheet's, never a game
   const m = repCtx(row({why: 'info', g: 'f:Damselfishes', m: 'marks', w: 'fish/learn/family/Damselfishes'}));
@@ -180,7 +182,7 @@ test('repCtx: Send feedback, from anywhere', () => {
   assert.strictEqual(repCtx(row({m: 'page', w: 'leaderboard'})).subj, '');
   assert.strictEqual(repCtx(row({m: 'page', w: ''})).subj, '');
   // from a game, with the question's unit and photos (app.js helpEnd, quiz.js qNow)
-  const q = repCtx(row({why: 'bug', g: 'Acropora', m: 'page', ph: 'a-3', w: 'practice/quiz'}));
+  const q = repCtx(row({why: 'bug', g: 'Acropora', m: 'page', ph: 'a-3', w: 'coral/practice/quiz'}));
   assert.deepStrictEqual([q.src, q.unit, q.photos.join(), q.subj], ['page', 'Acropora', 'a-3', 'coral']);
   assert.ok(repOn(q, CORAL) && !repOn(q, TREEU));
   // from a game, sent by an app that did not carry them: the game's subject, no unit
@@ -188,12 +190,15 @@ test('repCtx: Send feedback, from anywhere', () => {
   assert.deepStrictEqual([f.unit, f.subj], ['', 'fish']);
   assert.ok(!repOn(f, CORAL) && repOn(f, TREEU));
   // from a sheet: the sheet's unit
-  const s = repCtx(row({why: 'info', m: 'page', w: 'learn/genus/Pocillopora'}));
+  const s = repCtx(row({why: 'info', m: 'page', w: 'coral/learn/genus/Pocillopora'}));
   assert.deepStrictEqual([s.unit, s.subj], ['Pocillopora', 'coral']);
   const fs2 = repCtx(row({why: 'info', m: 'page', w: 'fish/learn/family/Damselfishes'}));
   assert.deepStrictEqual([fs2.unit, fs2.subj], ['f:Damselfishes', 'fish']);
-  // a page of the corals' sections without a prefix is the corals'
-  assert.strictEqual(repCtx(row({m: 'page', w: 'learn/genera'})).subj, 'coral');
+  assert.strictEqual(repCtx(row({m: 'page', w: 'coral/learn/genera'})).subj, 'coral');
+  // a row recorded before the corals had a prefix (REE-256): its page names no unit (no old address is read, rule W3), and
+  // the row stays on the corals' side, the first subject's, as a row of the sheet always was
+  const old = repCtx(row({m: 'page', w: 'learn/genus/Pocillopora'}));
+  assert.deepStrictEqual([old.unit, old.subj], ['', 'coral']);
   assert.strictEqual(repCtx(row({m: 'page', w: 'fish/learn/families'})).subj, 'fish');
 });
 

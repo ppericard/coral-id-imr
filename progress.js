@@ -430,7 +430,7 @@ const boardParts = (BA, sets = SETS(), on = S => !!Q[S.k], rk = rankOf, seen = n
 // its set is off, and those are not in play). quizBoard builds each tile's level and step from this list, so every tile
 // drawn has one.
 const boardTiles = (list, BA, SECT) => [...list, ...BA, ...SECT.flatMap(x => x.L)].filter((n, i, all) => all.indexOf(n) === i);
-// Header progress pill: always in view; the page itself is #progress.
+// Header progress pill: always in view; the page itself is #coral/progress.
 function showProg() {
   if (!DATA) return;
   const n = slateGenera(),

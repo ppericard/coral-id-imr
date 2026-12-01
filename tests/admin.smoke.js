@@ -174,7 +174,7 @@ async function sealPart(b, base, fails) {
       const p = await sc.newPage();
       p.on('pageerror', e => p.watch && errs.push(e.stack || e.message));
       p.watch = true;
-      await p.goto(base + 'admin.html?demo#photos/quality');
+      await p.goto(base + 'admin.html?demo#coral/photos/quality');
       await p.waitForFunction(() => typeof DW !== 'undefined' && DW && DW.seen && !DW.busy, null, {timeout: 60000});
       return p;
     },
@@ -301,7 +301,7 @@ async function sealPart(b, base, fails) {
       throw new Error('no IndexedDB here');
     };
   });
-  await N.goto(base + 'admin.html?demo#photos/quality');
+  await N.goto(base + 'admin.html?demo#coral/photos/quality');
   await N.waitForFunction(() => typeof snap !== 'undefined' && snap !== null && typeof DW !== 'undefined', null, {timeout: 60000});
   const nb = await N.evaluate(f => {
     DRAFT.quality = {...(DRAFT.quality || {}), [f]: 1};
@@ -334,7 +334,7 @@ async function sealPart(b, base, fails) {
         })
     });
   }, P[4]);
-  await M.goto(base + 'admin.html?demo#photos/quality');
+  await M.goto(base + 'admin.html?demo#coral/photos/quality');
   await M.waitForFunction(() => typeof DW !== 'undefined' && DW && DW.ready && !DW.busy, null, {timeout: 60000});
   await M.evaluate(() => $('signout').click());
   await M.waitForTimeout(800);
@@ -361,7 +361,7 @@ async function sealPart(b, base, fails) {
         })
     });
   });
-  await R.goto(base + 'admin.html?demo#photos/quality');
+  await R.goto(base + 'admin.html?demo#coral/photos/quality');
   await R.waitForFunction(() => typeof snap !== 'undefined' && snap !== null, null, {timeout: 60000});
   const rl = await R.evaluate(() => ({dw: DW, busy: draftBusy()}));
   if (rl.dw !== null || !rl.busy) fails.push(F + `a store whose first read failed was used, or leaving did not warn ${JSON.stringify(rl)}`);
@@ -383,7 +383,7 @@ async function sealPart(b, base, fails) {
     );
     localStorage.setItem('demo:reefid-curation-base', JSON.stringify({v: 1, genera: {}}));
   }, P[4]);
-  await V.goto(base + 'admin.html?demo#photos/quality');
+  await V.goto(base + 'admin.html?demo#coral/photos/quality');
   await V.waitForFunction(() => typeof DW !== 'undefined' && DW && DW.ready && DW.seen && !DW.busy, null, {timeout: 60000});
   const mo = await V.evaluate(
     f => ({
@@ -818,7 +818,10 @@ async function lazyPart(b, base, fails) {
     };
     const go = async h => {
       errs.length = 0;
-      await p.evaluate(h => (location.hash = h), h);
+      // The corals' pages are under coral/ like the others' (REE-256): an address given without a prefix is the corals'
+      // (a shared page's own address, no prefix, stays as it is).
+      const a = /^(?:coral|fish|seaslug)\/|^players\/(?:list|visits|groups)(?![A-Za-z/-])/.test(h) ? h : 'coral/' + h;
+      await p.evaluate(h => (location.hash = h), a);
       await settle();
       if (errs.length) fails.push(`${w}px #${h}: ${errs.slice(0, 3).join(' | ')}`);
     };
@@ -1125,7 +1128,7 @@ async function lazyPart(b, base, fails) {
     // switch going back to the corals' page used last.
     {
       const S = await p.evaluate(() => SUBJECTS.map(s => ({id: s.id, name: s.name, hash: s.hash, pages: s.admin.pages})));
-      const other = S.find(s => s.hash),
+      const other = S.find(s => s.id === 'fish'),
         seg = () =>
           p.evaluate(() => ({
             subj: [...document.querySelectorAll('#subj [data-subj]')].map(a => [a.dataset.subj, a.getAttribute('aria-pressed')]),
@@ -2456,7 +2459,7 @@ async function lazyPart(b, base, fails) {
             const q = await nc.newPage(),
               ne = [];
             q.on('pageerror', e => ne.push(e.message));
-            await q.goto(base + 'admin.html?demo#photos/tree/worms/Pachyseris');
+            await q.goto(base + 'admin.html?demo#coral/photos/tree/worms/Pachyseris');
             await q
               .waitForFunction(() => document.querySelector('[data-lv]'), null, {timeout: 90000})
               .catch(() => ne.push('the genus page never drew'));
@@ -3141,7 +3144,7 @@ async function lazyPart(b, base, fails) {
         fails.push(`${w}px a fish journey link with '/' and '?': ${JSON.stringify(fj)}`);
       // Opened straight from an address (a bookmark, a link), a deep link draws its page.
       const q = await ctx.newPage();
-      await q.goto(base + 'admin.html?demo#photos/review/growth-form');
+      await q.goto(base + 'admin.html?demo#coral/photos/review/growth-form');
       await q.waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && DRAFT.genera, null, {timeout: 30000});
       const dl = await q.evaluate(() => ({
         cur,
@@ -3572,7 +3575,7 @@ async function lazyPart(b, base, fails) {
         String(h0.sum) !== h0.kp['Mix-ups'] ||
         !h0.sum ||
         !h0.lo ||
-        h0.link !== `./#learn/compare/${h0.pair.split('|').join('/')}` ||
+        h0.link !== `./#coral/learn/compare/${h0.pair.split('|').join('/')}` ||
         h0.wide > 0 ||
         (w < 600 ? h0.scroll <= 0 : h0.scroll > 0)
       )
@@ -3741,7 +3744,7 @@ async function lazyPart(b, base, fails) {
           const aq = await ctx.newPage(),
             aqe = [];
           aq.on('pageerror', e => aqe.push(e.message));
-          await aq.goto(base + `admin.html?demo&v=${v}#analyses/overview`);
+          await aq.goto(base + `admin.html?demo&v=${v}#coral/analyses/overview`);
           await aq
             .waitForFunction(
               () => ANS && ANS.all && / since · /.test((document.querySelector('.adm-an-badge') || {}).textContent || ''),
@@ -5478,7 +5481,7 @@ async function lazyPart(b, base, fails) {
           const count = L => L.reduce((o, c) => ((o[c.k] = (o[c.k] || 0) + 1), o), {});
           const quiet = () =>
             calmed(q, fails, async () => `sheet reads: ${await q.evaluate(() => location.hash)}`, {tail: 1500, draft: true});
-          await q.goto(base + 'admin.html?demo#inbox/todo/all');
+          await q.goto(base + 'admin.html?demo#coral/inbox/todo/all');
           await quiet();
           const n = count(await calls());
           if (n.answers !== 1 || n.stats !== 1 || n.events !== 1 || n.reports !== 1)
@@ -5493,7 +5496,7 @@ async function lazyPart(b, base, fails) {
           if (!a || !(cj > 0) || !(a.t0 < cj))
             fails.push(`sheet reads: Players' answer log asked at ${a && Math.round(a.t0)} ms, data/cand.json in at ${Math.round(cj)} ms`);
           await q.unroute(/\/cand\.json$/);
-          await q.goto(base + 'admin.html?demo&load=3#photos/candidates');
+          await q.goto(base + 'admin.html?demo&load=3#coral/photos/candidates');
           await quiet();
           const before = (await calls()).length;
           await q.evaluate(() => (location.hash = 'analyses/learning/stops'));
@@ -5516,7 +5519,7 @@ async function lazyPart(b, base, fails) {
               } catch (e) {} // before admin.js has run
             }, 10);
           });
-          await q.goto(base + 'admin.html?demo&slow=stats&load=4#inbox/todo/health');
+          await q.goto(base + 'admin.html?demo&slow=stats&load=4#coral/inbox/todo/health');
           await quiet();
           if (await q.evaluate(() => window.__early)) fails.push('sheet reads: the answer log was published before the photo ratings');
           await q.close();
@@ -6471,7 +6474,7 @@ async function lazyPart(b, base, fails) {
             'limit reached: newacct (40 per 6 h)',
             'left out of the statistics: device Dm1Wc8Rt signed in as Dm0Ab3Xy, left out too'
           ];
-          await q.goto(base + `admin.html?demo&v=${AV}#inbox/todo/alerts`);
+          await q.goto(base + `admin.html?demo&v=${AV}#coral/inbox/todo/alerts`);
           let a1 = await seen();
           if (
             JSON.stringify(a1.rows) !== JSON.stringify(want) ||
@@ -6493,7 +6496,7 @@ async function lazyPart(b, base, fails) {
           const IV = await p.evaluate(() => INFRA_SHEET);
           const q = await p.context().newPage();
           q.on('pageerror', e => fails.push(`${w}px Infrastructure page error: ${e.message}`));
-          await q.goto(base + `admin.html?demo&v=${IV - 1}#inbox/todo/alerts`);
+          await q.goto(base + `admin.html?demo&v=${IV - 1}#coral/inbox/todo/alerts`);
           await q.waitForSelector('.adm-infra tbody tr', {timeout: 20000}).catch(() => {});
           const i0 = await q.evaluate(() => ({
             text: document.getElementById('view').innerText,
@@ -6501,7 +6504,7 @@ async function lazyPart(b, base, fails) {
           }));
           if (/Infrastructure: |not running yet/.test(i0.text) || i0.rows.join() !== 'Pages site,R2 storage')
             fails.push(`${w}px Infrastructure before v${IV}: ${JSON.stringify(i0)}`);
-          await q.goto(base + `admin.html?demo&v=${IV}#inbox/todo/alerts`);
+          await q.goto(base + `admin.html?demo&v=${IV}#coral/inbox/todo/alerts`);
           await q.waitForSelector('.adm-infra tbody tr', {timeout: 20000}).catch(() => {});
           const i1 = await q.evaluate(() => ({
             rows: [...document.querySelectorAll('.adm-infra tbody tr')].map(
@@ -6531,7 +6534,7 @@ async function lazyPart(b, base, fails) {
           for (const v of [LV - 1, LV]) {
             const q = await p.context().newPage();
             q.on('pageerror', e => fails.push(`${w}px lean answer log page error (v${v}): ${e.message}`));
-            await q.goto(base + `admin.html?demo&v=${v}#players/activity`);
+            await q.goto(base + `admin.html?demo&v=${v}#coral/players/activity`);
             await q
               .waitForFunction(() => ANS && ANS.all && ANS.all.length && document.querySelector('#view .adm-kpis'), null, {timeout: 30000})
               .catch(() => {});
@@ -7027,7 +7030,7 @@ async function lazyPart(b, base, fails) {
         !r.unit ||
         r.unit[0] !== 'Open genus' ||
         !/^#photos\/tree\/key\//.test(r.unit[1]) ||
-        r.page !== 'index.html#practice/quiz' ||
+        r.page !== 'index.html#coral/practice/quiz' ||
         r.attach ||
         !r.tiles.length ||
         !r.coralTools
@@ -7131,7 +7134,7 @@ async function lazyPart(b, base, fails) {
       }
       // Send feedback from a game carries the question's genus and photo: its tools, no Attach.
       r = await info('demorep7');
-      if (!r || !r.unit || !r.tiles.length || !r.coralTools || r.attach || r.page !== 'index.html#practice/quiz')
+      if (!r || !r.unit || !r.tiles.length || !r.coralTools || r.attach || r.page !== 'index.html#coral/practice/quiz')
         fails.push(`To do › Reports, feedback from a game: ${JSON.stringify(r)}`);
       // A flag clears itself when its photo leaves play, and one on a photo that no longer exists is no task (Pierre,
       // 2026-11-20): a stale flag already in the draft is not listed nor counted; Remove clears the flag in the same
@@ -7343,7 +7346,7 @@ async function lazyPart(b, base, fails) {
       const lives = q => q.evaluate(() => window.DEMO_CALLS.filter(c => c.k === 'readLive').length);
       const q = await p.context().newPage();
       q.on('pageerror', e => fails.push(`${w}px live Activity page error: ${e.message}`));
-      await q.goto(base + 'admin.html?demo#players/activity');
+      await q.goto(base + 'admin.html?demo#coral/players/activity');
       await q.waitForSelector('[data-recent] tbody tr', {timeout: 20000}).catch(() => {});
       const carla = () =>
         q.evaluate(() => {
@@ -9250,7 +9253,7 @@ async function lazyPart(b, base, fails) {
           if (!/inaturalist\.org\/observations\//.test(ph.o || '')) return a.length ? 'a link on a photo with no iNat page' : '';
           if (a.length !== 1 || a[0].href !== ph.o) return `no link to ${ph.o}`;
           if (a[0].target !== '_blank' || !/noopener/.test(a[0].rel)) return 'source link not in a new tab with noopener';
-          if (!cap.querySelector(`a[href$="#learn/genus/${encodeURIComponent(ph.genus)}"]`)) return 'genus not linked to its sheet';
+          if (!cap.querySelector(`a[href$="#coral/learn/genus/${encodeURIComponent(ph.genus)}"]`)) return 'genus not linked to its sheet';
           return '';
         }, f);
       await go('inbox/todo/health');
@@ -10507,7 +10510,7 @@ async function lazyPart(b, base, fails) {
             }
             await sq.setViewportSize({width: 1280, height: 900});
           };
-        await sq.goto(base + 'admin.html?demo#photos/tree/key/Halomitra');
+        await sq.goto(base + 'admin.html?demo#coral/photos/tree/key/Halomitra');
         await swait(() => document.querySelector('#view .adm-cstruct[data-stid="Halomitra"] [data-stp]'));
         if (await has('#view .adm-cstruct [data-stc]')) se.push('a circle on a coral genus');
         const held = await sq.evaluate(
@@ -10534,7 +10537,7 @@ async function lazyPart(b, base, fails) {
         await swait(() => !document.querySelector('#view .adm-csw'));
         if (await pair('Halomitra|Herpolitha')) se.push('Remove left the held entry');
         // Acropora: Withdraw Montipora, its line leaves the Sheet; ↺ brings it back.
-        await sq.goto(base + 'admin.html?demo#photos/tree/key/Acropora');
+        await sq.goto(base + 'admin.html?demo#coral/photos/tree/key/Acropora');
         await swait(
           () => document.querySelector('#view .adm-cstruct[data-stid="Acropora"]') && document.querySelector('#view .adm-csheet')
         );
@@ -11707,7 +11710,7 @@ async function lazyPart(b, base, fails) {
         [theme, cvd]
       );
       const q = await c.newPage();
-      await q.goto(base + 'admin.html?demo#photos/stats/difficulty');
+      await q.goto(base + 'admin.html?demo#coral/photos/stats/difficulty');
       await q.waitForFunction(() => typeof recBadge === 'function' && document.querySelector('#view .adm-recscale'), null, {
         timeout: 30000
       });

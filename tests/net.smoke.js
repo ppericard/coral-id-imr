@@ -90,7 +90,7 @@ const server = http.createServer((req, res) => {
 // 7. Photo sizes follow the box, the screen density and the Photo quality setting (Auto, Saver, Full); thumbnails 240 px.
 //    Auto is Saver on a line the app measures as slow, and Saver never moves a shown photo to a bigger file.
 // 10. Load order (index.html tiers): Home shows before My progress and the Tools files are asked for, the quiz files come
-//    before My progress, which comes before the Tools; a link straight to #quiz, #progress or #lab on a first visit works.
+//    before My progress, which comes before the Tools; a link straight to #quiz, #coral/progress or #lab on a first visit works.
 // 11. A local copy asks the sheet nothing, reads included, on any host name (a browser driven by a program anywhere).
 // 13. A page no service worker controls (none in the browser, or blocked) gets a new version from the deployed page's
 //    build number, at the next page change, never in the middle of a question.
@@ -183,14 +183,14 @@ const server = http.createServer((req, res) => {
   // 1 + 2: kept curation, then plan and preload.
   {
     const {ctx, p, errs} = await ctxOf();
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await ready(p);
     await p.close();
     await ctx.route(base + 'curation-play.json', () => {});
     const p2 = await ctx.newPage();
     p2.on('pageerror', e => errs.push(e.message));
     const t = Date.now();
-    await p2.goto(base + '#practice/quiz');
+    await p2.goto(base + '#coral/practice/quiz');
     await ready(p2).catch(() => fails.push('Start-up waited for curation.json although a copy was kept'));
     if (Date.now() - t > 10000) fails.push(`Start-up with a kept curation took ${Date.now() - t} ms`);
     for (let i = 0; i < 3; i++) {
@@ -236,7 +236,7 @@ const server = http.createServer((req, res) => {
   // 3a. The bigger file failing: falls back to the 480 px version.
   {
     const {ctx, p, errs} = await ctxOf({failFull: true, dpr: 2}); // 2x: the 960 px file, not the 480 px one
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await ready(p);
     // A lecture photo kept only on R2 falls back to its online original (a Corals of the World file, stubbed): the
     // failure injection never touches it, so it has no smaller version to fall back to; it only has to load. So does a
@@ -263,7 +263,7 @@ const server = http.createServer((req, res) => {
   // taken, and each photo frame shows the "photo missing" tile (app.js noPhoto).
   {
     const {ctx, p, errs} = await ctxOf({failAll: true, inat: false});
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await ready(p);
     const n0 = await p.evaluate(() => answersSoFar());
     await p.waitForSelector('#qfail button', {timeout: 15000}).catch(() => fails.push('No "Another question" when the photos cannot load'));
@@ -377,7 +377,7 @@ const server = http.createServer((req, res) => {
       const p = await ctx.newPage(),
         errs = [];
       p.on('pageerror', e => errs.push(e.message));
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       await p.waitForTimeout(300);
       const T = await p.evaluate(() => [...document.querySelectorAll('#view .qstage img')].map(i => i.getAttribute('src')));
@@ -447,7 +447,7 @@ const server = http.createServer((req, res) => {
       // stylesheets and fonts, data.json, forms.json...: about 830 KB) before it fires, about 30 s, so the check would
       // fail on bytes, not on what it checks. What it needs is the quiz and its photo, timed here on their own.
       const t0 = Date.now();
-      await p.goto(base + '#practice/quiz', {waitUntil: 'commit'});
+      await p.goto(base + '#coral/practice/quiz', {waitUntil: 'commit'});
       const shown = await p
         .waitForFunction(() => window.APP_READY && document.querySelector('#view .qstage img'), null, {timeout: 90000})
         .then(() => true)
@@ -592,9 +592,9 @@ const server = http.createServer((req, res) => {
       .waitForFunction(() => UPDATED, null, {timeout: 30000})
       .catch(() => fails.push('A new version did not take over in the background'));
     if (!(await p.evaluate(() => window.__old))) fails.push('The page reloaded in the middle of a page');
-    await p.evaluate(() => (location.hash = 'learn/genera'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await p
-      .waitForFunction(() => !window.__old && window.APP_READY && location.hash === '#learn/genera', null, {timeout: 20000})
+      .waitForFunction(() => !window.__old && window.APP_READY && location.hash === '#coral/learn/genera', null, {timeout: 20000})
       .catch(() => fails.push('The page did not reload onto the new version at the next page change'));
     // A tab opened before any version was installed, then left open, still gets the next version.
     const r = await b9.newContext({viewport: {width: 390, height: 800}});
@@ -730,7 +730,7 @@ const server = http.createServer((req, res) => {
   {
     BUILD = 40;
     const {ctx, p, errs} = await ctxOf();
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await ready(p);
     await p
       .waitForFunction(() => QOPEN, null, {timeout: 20000})
@@ -750,13 +750,13 @@ const server = http.createServer((req, res) => {
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await p.waitForTimeout(500);
     if (!(await p.evaluate(() => window.__old))) fails.push('No service worker: the page reloaded in the middle of a question');
-    await p.evaluate(() => (location.hash = 'learn/genera'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await p
       .waitForFunction(
         () =>
           !window.__old &&
           window.APP_READY &&
-          location.hash === '#learn/genera' &&
+          location.hash === '#coral/learn/genera' &&
           document.querySelector('meta[name="build"]').content === '41',
         null,
         {timeout: 20000}
@@ -1012,7 +1012,7 @@ const server = http.createServer((req, res) => {
     const p = await ctx.newPage(),
       errs = [];
     p.on('pageerror', e => errs.push(e.message));
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await ready(p);
     const ok = await p.evaluate(() =>
       Promise.race([
@@ -1191,7 +1191,7 @@ const server = http.createServer((req, res) => {
     {
       const {ctx, p, errs} = await ctxOf();
       await fromR2(ctx);
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       const s = ((await shown(p)) || []).filter(u => !/inaturalist/.test(u)); // a candidate just added (r: 1) is iNaturalist's
       if (!s.length || !s.every(u => u.startsWith(R2 + 'img/'))) fails.push(`R2: the game photos are not read from R2 (${s})`);
@@ -1216,7 +1216,7 @@ const server = http.createServer((req, res) => {
           return r.fallback();
         }
       );
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       await shown(p);
       await p.waitForTimeout(2500); // past its retry (core.js PHOTO_RETRY) and its fallback
@@ -1247,7 +1247,7 @@ const server = http.createServer((req, res) => {
       const {ctx, p, errs} = await ctxOf();
       let asked = 0;
       p.on('request', r => r.url().startsWith(R2) && asked++);
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       const s = (await shown(p)) || [];
       if (!asked) fails.push('R2 cut off: R2 was never asked for a photo');
@@ -1400,7 +1400,7 @@ const server = http.createServer((req, res) => {
       const p = await ctx.newPage(),
         errs = [];
       p.on('pageerror', e => errs.push(e.message));
-      await p.goto(base + 'admin.html?demo#photos/tree/key/' + encodeURIComponent(g));
+      await p.goto(base + 'admin.html?demo#coral/photos/tree/key/' + encodeURIComponent(g));
       const sel = `figure[data-f="${ph.f}"] img`;
       await p.waitForSelector(sel, {timeout: 20000}).catch(() => {});
       await p.evaluate(s => document.querySelector(s) && document.querySelector(s).scrollIntoView(), sel);
@@ -1436,7 +1436,7 @@ const server = http.createServer((req, res) => {
       const p = await ctx.newPage(),
         errs = [];
       p.on('pageerror', e => errs.push(e.message));
-      await p.goto(base + 'admin.html?demo#inbox/todo/all');
+      await p.goto(base + 'admin.html?demo#coral/inbox/todo/all');
       await p.evaluate(() =>
         Promise.race([
           navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready),
@@ -1446,7 +1446,7 @@ const server = http.createServer((req, res) => {
       if (!(await p.waitForFunction(() => navigator.serviceWorker.controller, null, {timeout: 30000}).catch(() => null)))
         fails.push('Admin, R2 cut off, service worker: it never took the page over');
       else {
-        await p.goto(base + 'admin.html?demo#photos/tree/key/Acropora');
+        await p.goto(base + 'admin.html?demo#coral/photos/tree/key/Acropora');
         await p.reload(); // a hash change alone keeps the page from before the worker
         // A photo of the genus page shown from its online original: R2 failed for it.
         const ok = await p
@@ -1482,7 +1482,7 @@ const server = http.createServer((req, res) => {
             : r.fulfill({status: 404});
         }
       );
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       const s = ((await shown(p)) || []).filter(u => !/inaturalist/.test(u));
       if (!s.length || !s.every(u => u.startsWith(R2 + 'img/')) || (await p.$('#qfail')))
@@ -1510,7 +1510,7 @@ const server = http.createServer((req, res) => {
       const p = await ctx.newPage(),
         errs = [];
       p.on('pageerror', e => errs.push(e.message));
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       // The app registers its worker on https only (app.js, tier 5): registered here as in check 9; it takes the page over
       // (clients.claim), and the reload is then all its own.
@@ -1575,7 +1575,7 @@ const server = http.createServer((req, res) => {
           if (!st.ok || !st.src.startsWith(R2 + 'img/' + ph.f + '-s.webp'))
             fails.push(`${at}, R2 answering: a photo that lives on R2 only did not show from R2 (${JSON.stringify(st)})`);
         } else {
-          await p.goto(base + 'admin.html?demo#photos/tree/key/' + encodeURIComponent(g));
+          await p.goto(base + 'admin.html?demo#coral/photos/tree/key/' + encodeURIComponent(g));
           const sel = `figure[data-f="${ph.f}"] img`;
           await p.waitForSelector(sel, {timeout: 20000}).catch(() => {});
           await p.evaluate(s => document.querySelector(s) && document.querySelector(s).scrollIntoView(), sel);
@@ -1617,7 +1617,7 @@ const server = http.createServer((req, res) => {
       await ctx.route(/\/core\.js(\?|$)/, r => r.fulfill({contentType: 'text/javascript', body: core}));
       let asked = 0;
       p.on('request', r => r.url().startsWith(R2) && asked++);
-      await p.goto(base + '#practice/quiz');
+      await p.goto(base + '#coral/practice/quiz');
       await ready(p);
       const s = (await shown(p)) || [],
         off = await misplaced(p);

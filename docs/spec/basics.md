@@ -87,7 +87,7 @@ sheet is built.
 `official(term)`, `key()`, `drawOpt(option, check)`, `hub`, `blurb`, `lede`); Coral basics' is `CORAL` there. It exposes
 `BASICS.add(C)`, which `proto/fishbasics.js` and `proto/seaslugbasics.js` call (the three files in `LAB.files` and in
 `sw.js`, in that order). The engine never names a subject (rule S1): the page key is `basics` for all
-(`#learn/basics`, `#fish/learn/basics`, `#seaslug/learn/basics`), and `proto/lab.js` `labTool` opens the module of the
+(`#coral/learn/basics`, `#fish/learn/basics`, `#seaslug/learn/basics`), and `proto/lab.js` `labTool` opens the module of the
 subject on screen, `UNITS` `basics` `mod` (`basics`, `fishbasics`, `seaslugbasics`). Styles: `.bx-*` and `.bxd` in
 `proto/lab.css`, plus `.bx-picks`, `.bx-vfig`, `.bx-gfam` and `.bxf` for the drawn modules, `.bx-few`, `.br` and `.tp` for
 the sea slugs'.
@@ -125,14 +125,14 @@ slugs), one colour per step (`--bt1`…`--bt7`). A step seen is tinted with a �
 deeper tint, a ring and "Next: …" ("Start: …" while none is seen), a step not reached is desaturated on a dotted path;
 all are seen once `basicsDone()`. A narrow card (a container query) names only the next stop. The card's line reads
 "7 short steps · about 5 min", then "n of 7 steps seen", then "✓ Done". The coral card always opens step 1
-(`#learn/basics/colony`); in the slate order it is the first card; it hides while a search or family filter is on.
+(`#coral/learn/basics/colony`); in the slate order it is the first card; it hides while a search or family filter is on.
 
 ## Coral basics (`proto/basics.js`)
 
-A guided path for players who never had the coral lecture. Routes: `#learn/basics` resumes at the last step (the Basics
-tab, the Home line and the quiz's offers lead there); `#learn/basics/<step>` (`colony`, `polyp`, `corallite`, `septa`,
-`teeth`, `walls`, `forms`); `#learn/basics/walls/<view>` (`separate`, `shared`, `valleys`, `nowall`);
-`#learn/basics/<term>` (a glossary term such as `Coenosteum` opens its step and view); `#learn/basics/words`. Every older
+A guided path for players who never had the coral lecture. Routes: `#coral/learn/basics` resumes at the last step (the Basics
+tab, the Home line and the quiz's offers lead there); `#coral/learn/basics/<step>` (`colony`, `polyp`, `corallite`, `septa`,
+`teeth`, `walls`, `forms`); `#coral/learn/basics/walls/<view>` (`separate`, `shared`, `valleys`, `nowall`);
+`#coral/learn/basics/<term>` (a glossary term such as `Coenosteum` opens its step and view); `#coral/learn/basics/words`. Every older
 `#tools/basics…` link lands on the same page (`viewLab`). With `|edit`, a tap logs photo coordinates and the tap targets
 show.
 

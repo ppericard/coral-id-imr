@@ -2685,3 +2685,16 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   set-file format, docs/spec/reviews.md); the round's draw and the thresholds go to the later Reviews PRs (REE-357).
 - **09:43, the order (REE-357, REE-252).** To the comparison's recommendation, the Reviews page first, opened with «What
   makes a 5» and gold set 2: «ok». Applied: #1659 (docs/decisions/2026-11-30-reviews-page.md).
+
+## 2026-12-01
+
+- **13:42 and 13:45, the corals' addresses take the `coral/` prefix, and no old bare address is read (REE-256).** At
+  13:42, on the corals' addresses having no subject prefix when the fish's and the sea slugs' have one: «URLs????».
+  At 13:45, on keeping the old bare addresses working beside the new ones: «Non !!!!!!!!!! C'est pas la règle !!!!!!
+  Tu veux toujours faire une exception et c'est justement pour ça qu'il y a une règle!!!!!!!!!!! En alpha on s'en fout de
+  perdre des anciens liens !!!!!!!!!!!!!!!!!», and on when: «Si, maintenant !». Decided: every subject has its prefix,
+  the corals' too (`#coral/practice/quiz`, `#coral/learn/genus/Acropora`, the admin's `#coral/inbox/todo/reports`); an
+  old address with no prefix opens no coral page (rule W3: no redirect, no alias, no exception) and lands where any
+  unknown address lands, the section's own page, with no error; built now. Amends the "Addresses stay as they are" of
+  the one-id-scheme plan (§2.1, 2026-11-23). Applied: REE-256's PR (core `SUBJECTS` `hash`, `routeIn`, the admin's
+  address prefix, docs/spec/front-end.md "Addresses and routing", docs/reviews/2026-11-23-one-id-scheme.md §2.1).

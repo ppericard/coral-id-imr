@@ -1913,7 +1913,7 @@ function anOverview(rep, R) {
   const nClear = R2 => Object.values(R2.A).flatMap(a => (a.effects || []).filter(e => e.v === 'clear')).length;
   const ms = rep.M.map((M, i) => {
     const r = rep.R[M];
-    return `<tr${M === R.M ? ' class="me"' : ''}><td><a href="#analyses/overview" data-anm="${anMv(rep, M)}">${anInt(M)}</a></td><td>${r.at ? dateText(r.at, 'dm') : '–'}</td><td class="n">${r.players}</td><td class="n">${nClear(r)}</td></tr>`;
+    return `<tr${M === R.M ? ' class="me"' : ''}><td><a href="#${esc(ASUBJ.hash)}analyses/overview" data-anm="${anMv(rep, M)}">${anInt(M)}</a></td><td>${r.at ? dateText(r.at, 'dm') : '–'}</td><td class="n">${r.players}</td><td class="n">${nClear(r)}</td></tr>`;
   });
   return (
     kpis([
@@ -2624,7 +2624,7 @@ function anBind() {
         e.preventDefault();
         AN.m = b.dataset.anm;
         anSave();
-        if (b.tagName === 'A' && cur !== 'analyses/overview') location.hash = '#analyses/overview';
+        if (b.tagName === 'A' && cur !== 'analyses/overview') location.hash = '#' + ASUBJ.hash + 'analyses/overview';
         render();
       })
   );

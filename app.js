@@ -41,7 +41,7 @@ const MQ = {phone: '(max-width:599.98px)', stack: '(max-width:1023.98px)', touch
 const isPhone = () => matchMedia(MQ.phone).matches;
 const isStacked = () => matchMedia(MQ.stack).matches; // phone + tablet: games and side panels go to one column
 // Addresses (docs/ARCHITECTURE.md "Pages and routing"): #<section>/<page>/<thing>?<filters> in the words on screen, the
-// subject's prefix first for a subject other than the corals (#fish/practice/quiz). The code names a page by its page key
+// subject's prefix first, the corals' too (#coral/practice/quiz, #fish/practice/quiz). The code names a page by its page key
 // ('genera', 'g-Acropora', 'quiz-duel|A|B'…); core.js routeIn and routeOut translate, here only (hashNow, hr).
 // The address on screen read (core.js routeIn: split before decoding, so a malformed %-escape does not throw).
 // The subject's Identify tool (UNITS identify), '' for a subject with no key built: its Home has the one door, it has no
@@ -2627,8 +2627,8 @@ const UNITS = {
     // The tile photos of unit n (Find the X, quiz.js planPhoto): none, so the corals never play it (coral photos do not
     // read as small thumbnails).
     tiles: () => [],
-    // The Learn page (#learn/genera): the list (learn.js viewList, one page for every subject), and a genus's sheet
-    // (#learn/genus/Acropora).
+    // The Learn page (#coral/learn/genera): the list (learn.js viewList, one page for every subject), and a genus's sheet
+    // (#coral/learn/genus/Acropora).
     list: () => viewList(),
     sheet: n => viewGenus(n),
     // The sections of its genus sheet, in their order (learn.js sheetBody): the summary line, the warning (a benthic, a
@@ -3629,7 +3629,7 @@ const MODES = {
   ],
   practice: [
     // "Quiz", not "Photo → genus" (a general quiz: typed answers and duels slipped in); the
-    // ids and routes stay (#practice/quiz, quiz|… in the answer log). Phones: "Duels", so the four tabs fit 360 px without
+    // ids and routes stay (#coral/practice/quiz, quiz|… in the answer log). Phones: "Duels", so the four tabs fit 360 px without
     // scrolling: Quiz, Custom quiz, Duels, Memory take 262 of 328 px there; "Look-alike duels" would leave 2 px.
     ['quiz', 'Quiz', 'Name the genus'],
     ['quiz-custom', 'Custom quiz', 'The quiz on the genera you pick'],
@@ -3975,9 +3975,10 @@ function route() {
   // (old links are not translated: rule W3).
   if (r.key == null) return void location.replace(hrFull(r.fall, subjOpen(r.S) ? r.S : SUBJ));
   const h = r.key;
-  // A subject's address (#fish/…) on a page that follows the subject: that subject comes on screen (setSubject routes
-  // again), or the corals' page when the player may not open it. An address without a prefix shows the subject chosen.
-  if (!r.bare && r.S !== SUBJ && ROUTE_SUBJ.includes(r.sec)) {
+  // A subject's address (#fish/…, #coral/…) on a page that follows the subject: that subject comes on screen (setSubject
+  // routes again), or the corals' page when the player may not open it. Such a page has no address without a prefix
+  // (routeIn gives it no key: an old address, rule W3).
+  if (r.S !== SUBJ && ROUTE_SUBJ.includes(r.sec)) {
     // Its data not loaded (fish.json or fish-photos.json failed): the page for the subject on screen, never a page stuck
     // on Loading (the start-up load falls back to the corals the same way).
     if (subjOpen(r.S)) return void setSubject(r.S.id).catch(() => location.replace(hrFull(subjPage(h), SUBJ)));
@@ -3987,9 +3988,9 @@ function route() {
   const sp = subjPage(h);
   if (sp !== h) {
     // A genus sheet or a comparison of another subject (opened from Identify, the Coral ID Key, with Fish chosen), or a
-    // link into another subject's Identify tool with its clues (#identify/key?form=…): that subject
-    // comes on screen (setSubject routes again), never the subject's list or tool instead. A bare Identify address opens
-    // the subject's own tool.
+    // link into another subject's Identify tool with its clues (#coral/identify/key?form=…): that subject
+    // comes on screen (setSubject routes again), never the subject's list or tool instead. An Identify address with no
+    // clues opens the subject's own tool.
     const S =
       (/^(g|cmp)-./.test(h) && SUBJECTS.find(x => subjOpen(x) && subjHas(x, h))) ||
       (sectionOf(h) === 'identify' && h.includes('|') && SUBJECTS.find(x => subjOpen(x) && keyOf(x) === modeOf(h)));

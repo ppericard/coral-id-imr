@@ -71,12 +71,6 @@ const PROXIES = [
     what: 'the one subject whose answers are replayed from the sheet: SUBJECTS.find(S => S.replay) and its tests'
   },
   {
-    name: '.hash test',
-    re: /!\s*\w+\.hash\b|\.hash\s*\?/g,
-    dups: ['Dup-1'],
-    what: "the default subject found by its empty address, or an address prefix added only when there is one (the corals' ADM0)"
-  },
-  {
     name: 'FISHS',
     re: /\bFISHS\b/g,
     dups: ['Dup-1', 'Dup-2'],
@@ -112,7 +106,6 @@ const COUNTS = {
   },
   '.admin.cur': {'admin-content.js': 8, 'admin-covers.js': 2, 'admin-demo.js': 1, 'admin-light.js': 2, 'admin.js': 22},
   '.replay': {'admin-demo.js': 2, 'admin-journey.js': 1, 'admin-visits.js': 2, 'admin.js': 13},
-  '.hash test': {'admin.js': 3},
   FISHS: {'admin-covers.js': 3, 'admin-fish.js': 6, 'admin-taxa.js': 1, 'admin.js': 22},
   'DATA.gen': {
     'admin-nodephotos.js': 1,
@@ -307,8 +300,6 @@ test('rule S1 ratchet: the checks catch what they are for (planted cases)', () =
   assert.deepStrictEqual(hit('const d = S.sheets ? FISHA : DATA;'), ['.sheets']);
   assert.deepStrictEqual(hit('const k = S.admin.cur ? 1 : 2;'), ['.admin.cur']);
   assert.deepStrictEqual(hit('const R = SUBJECTS.find(x => !x.replay);'), ['.replay']);
-  assert.deepStrictEqual(hit('const A = SUBJECTS.find(s => !s.hash);'), ['.hash test']);
-  assert.deepStrictEqual(hit("const c = (S.hash ? '-' : '');"), ['.hash test']);
   assert.deepStrictEqual(hit('const g = DATA.gen[n], r = DATA.imrg;'), ['DATA.gen', 'DATA.imrg']);
   assert.deepStrictEqual(hit("location.hash = '#x'; href = '#' + ASUBJ.hash + p;"), [], 'plain address use is not a test');
   // names: a new one, a gone one, a name with a family prefix, a name that says nothing in admin-fish.js, a count-only file
