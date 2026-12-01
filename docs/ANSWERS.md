@@ -2771,6 +2771,6 @@ his remarks that answer no question are left out (the report keeps them).
   doit s'appliquer comme une exception ou comme un fonctionnement général?» The integrator's answer: general, by L2's
   own definition (a false alarm needs the player to have given B's name, so an answer that names nothing is never one,
   on any unit, in every format, present and future); the integrator's call, applying an existing rule (AGENTS.md "The
-  rules"). Applied: rules/learning.md L2 (one clarifying sentence), REE-362.
+  rules"). Applied: rules/learning.md L2 (one clarifying sentence), REE-362, #1678.
 - **15:47, REE-362: a Matrix per-link weight below 1.** «ok» to a Matrix per-link weight below 1, about 0.74, as a
   starting value. Applied: REE-362.
