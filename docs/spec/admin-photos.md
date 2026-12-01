@@ -176,9 +176,9 @@ extra Dauin genera; every photo not hidden or multi-coral; colour = distinct col
 growth forms and species seen. Both Coverage views sort Thinnest / Thickest / A-Z, or by a view column (click again to
 reverse).
 
-### Obs. Dauin and Own: every subject's Coverage
+### Obs. Dauin, Own and Gap: every subject's Coverage
 
-Two columns end every Coverage table, the corals' Games and Sheets & ID Key and a tree subject's Games (rule S1: one
+Three columns end every Coverage table, the corals' Games and Sheets & ID Key and a tree subject's Games (rule S1: one
 renderer, `admin.js` `XCOV`, `xTh`, `xTd`, one sort, `colSort` and `bindCol`; one help paragraph, `XCOV_HELP`):
 
 - **Obs. Dauin** and **Own**: the usable observations the app holds of the unit, one observation counted once
@@ -187,9 +187,20 @@ renderer, `admin.js` `XCOV`, `xTh`, `xTd`, one sort, `colSort` and `bindCol`; on
   40 km of Dauin (the photo's `loc`), Own Pierre's own (`own`), its small number his photos in play. They are not every
   iNaturalist observation: the candidate tools bring in only those their licence and import filters pass. A genus or a
   family of a tree subject adds up its species (`treeCov`'s rows carry `dauin`, `own`, `ownIn`).
-
-A third column, the gap left once the sure candidates are in, was cut from this page under rule W27 (REE-361); its work
-is kept on the branch `claude/ree-361-gap-wip` for a separate change.
+- **Gap**: what is still missing once the candidates the judging pass is sure of are in, within the caps, its small
+  number the gap now. The corals: colonies short of 8 per view (`COV`'s top level) for a game genus, short of its cap
+  (`capOf`) in each view a Key-only genus takes (`capViews`); the sure adds are the auto-sort's own plan (`autoPlan`,
+  `autosort.js` `autoTake`, which `autoRun` uses too) with a Check still waiting counted as its add, put into each cell's
+  room under its cap (`viewRoom`, `autosort.js` `cellRoom`, `autoRun`'s too) whatever the auto-sort's keep switch says
+  (`covAfter`, `covX`). A candidate takes room, in the cell the games hold it in, only if the games would draw it once
+  adopted: `poolOk` and `viewOf` asked of the photo as the genus page holds it (`adoptedOf`), the one per-photo rule
+  `gamePool` is built on. A tree subject: observations short of each species' target, after the auto-sort's own run
+  (`autosort.js` `treeAfter`: `treeRun` with its Checks counted as adds, its draft dropped), counted as the admin counts a
+  draft in play (`treeHeld`, the function `fuData` is built on: the adds in play by `treeInPlay`, then the photos the game
+  plays by itself that the run's draft keeps in play), so a newer sure rejection that makes the run take a photo out
+  lowers the count, and the Gap can show a species below target after the run (`treeX` has no floor at what it holds
+  now), a genus or a family adding up its species. `tests/montcovtile.test.js` compares both projections with the real
+  `gamePool` and `autoRun`, and the real `fuData`, on random drafts. The + column still counts every candidate waiting.
 
 On a phone the corals' tables scroll sideways inside their frame (`.cov-w`), the genus kept in view, as a tree
 subject's table does (`.adm-fishcovw`). The sea slugs have no Coverage page yet (`core.js` `SUBJECTS` seaslug `admin.pages`):
