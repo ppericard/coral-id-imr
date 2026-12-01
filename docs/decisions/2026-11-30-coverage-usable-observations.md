@@ -1,6 +1,6 @@
-# Coverage, every subject: the usable observations held, and the gap after the sure adds
+# Coverage, every subject: the usable observations held (Obs. Dauin and Own)
 
-Date: 2026-11-30. PR: #1660. Rules or docs touched: docs/spec/admin-photos.md "Obs. Dauin, Own and Gap: every subject's
+Date: 2026-11-30. PR: #1660. Rules or docs touched: docs/spec/admin-photos.md "Obs. Dauin and Own: every subject's
 Coverage".
 
 ## Context
@@ -18,12 +18,14 @@ candidates are added; the page had none of these (REE-361).
 - From the data the app holds, not a new iNaturalist fetch. Pierre, 2026-11-30 10:14: «le problèmes c'est pas de lister
   l'ensemble des observations, c'est de lister l'ensemble des observations qu'on peut utiliser. Et donc identifier les
   gaps».
-- The layout, the wording, what "usable" leaves out (candidates he rejected or excluded, coral photos he removed) and
-  counting a Check still waiting as its add in the Gap: the integrator's call (admin only, easy to correct).
+- The layout, the wording and what "usable" leaves out (candidates he rejected or excluded, coral photos he removed):
+  the integrator's call (admin only, easy to correct).
+- The Gap column (the third of the study) was cut from this PR under rule W27 after three Codex findings of one class
+  (the projection and the game's pool disagreeing). Its work is kept on `claude/ree-361-gap-wip` and comes back in its
+  own PR (REE-361).
 
 ## Consequences
 
-Every Coverage table (the corals' Games and Sheets & ID Key, a tree subject's Games) ends with Obs. Dauin, Own and Gap,
-from one renderer and one help paragraph. The Gap uses the auto-sort's own filters and caps (`autoTake`, `cellRoom`,
-`treeRun`), with no second copy. No data file and no fetch tool were added. The sea slugs show the columns once their
+Every Coverage table (the corals' Games and Sheets & ID Key, a tree subject's Games) ends with Obs. Dauin and Own, from
+one renderer and one help paragraph. No data file and no fetch tool were added. The sea slugs show the columns once their
 admin lists a Coverage page (`core.js` `SUBJECTS`).

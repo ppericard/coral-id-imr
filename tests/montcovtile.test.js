@@ -415,295 +415,30 @@ test('the door and its callers name no subject; the pages ask it, not their subj
   assert.match(ADMIN, /\$v\.querySelectorAll\('\.adm-flagged'\)\.forEach\(repBind\);/);
 });
 
-// ---- Coverage's shared columns: Obs. Dauin, Own and Gap (REE-361) ----
-// Every subject's Coverage table ends with the same three columns, from one renderer (the `// cov extra` block), one sort
-// and one help paragraph; the corals' Gap runs on the auto-sort's own plan and cell room (autoPlan, viewRoom), which
-// autoRun uses too. The pure parts (autosort.js covObs, autoTake, cellRoom, treeAfter) are in tests/covobs.test.js.
-const AS = require('../autosort.js'),
-  fnOf = name => block(ADMIN, `\nfunction ${name}(`, '\n}\n', {through: true, file: 'admin.js'}),
-  sureJ = (v = 'wide', more = {}) => ({k: 'best', v, q: 2, fm: 'B', ...more});
+// ---- Coverage's shared columns: Obs. Dauin and Own (REE-361) ----
+// Every subject's Coverage table ends with the same two columns, from one renderer (the `// cov extra` block), one sort and
+// one help paragraph. The pure part (autosort.js covObs, treeCov's counts) is in tests/covobs.test.js.
+const fnOf = name => block(ADMIN, `\nfunction ${name}(`, '\n}\n', {through: true, file: 'admin.js'}),
+  xSrc = () => block(ADMIN, '// cov extra: begin', '// cov extra: end', {file: 'admin.js'});
 
-test('the Gap column and autoRun share one plan and one room (no second copy)', () => {
-  const plan = fnOf('autoPlan'),
-    run = fnOf('autoRun'),
-    after = fnOf('covAfter');
-  assert.match(plan, /autoTake\(p, idx\[p\.f\],[^\n]*checks\);/, 'autoPlan takes through autoTake');
-  assert.match(run, /autoPlan\(\)/, 'autoRun plans with autoPlan, no Check counted');
-  assert.match(run, /viewRoom\(\)/, 'autoRun fills the cells through viewRoom');
-  assert.doesNotMatch(run, /autoSure\(|room\[k\]|capOf\(/, 'autoRun keeps no filter or room of its own');
-  assert.match(after, /autoPlan\(true\)/, 'the Gap column: the same plan, a waiting Check counted');
-  assert.match(after, /viewRoom\(\)/, 'the Gap column: the same room and cap');
-  assert.match(
-    fnOf('viewRoom'),
-    /cellRoom\(\s*\(n, v\) => covOf\(n, v\)\.L\.map\(q => q\.o \|\| q\.f\),\s*capOf,\s*\(n, v, p\) => poolOk\(n, v, adoptedOf\(p, v\)\)\s*\)/
-  );
-  assert.match(fnOf('gamePool'), /photos\(n\)\.filter\(p => poolOk\(n, v, p\)\)/, 'the pool is the one rule over the genus photos');
-  assert.match(fnOf('adoptedOf'), /base: v, cand: true/, 'one shape for an adopted candidate');
-  assert.match(ADMIN, /\.forEach\(p => L\.push\(adoptedOf\(p, add\[p\.f\]\)\)\);/, 'the genus page adopts through the same function');
-});
-
-test('the corals: the gap after the sure adds, run on autoPlan, viewRoom and covX', () => {
-  // A game genus G (cap 3 in this fixture) with 1 colony in Colony and none in Corallites; a Key-only genus K.
-  const have = {'G|wide': ['o1'], 'G|macro': [], 'K|wide': ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'], 'K|medium': []},
-    cand = {
-      G: [
-        {f: 'g1', o: 'n1', j: sureJ('wide'), loc: 'dauin'},
-        {f: 'g2', o: 'n2', j: sureJ('wide'), loc: 'dauin'},
-        {f: 'g3', o: 'n3', j: sureJ('wide')}, // the cap stops it
-        {f: 'g4', o: 'n4', j: sureJ('macro')}, // a Check waiting
-        {f: 'g5', o: 'n5', j: sureJ('macro')}, // rejected by the admin
-        {f: 'g6', o: 'n6', j: {k: 'alt', v: 'macro', q: 2, fm: 'B'}} // not sure: his
-      ],
-      K: [{f: 'k7', o: 'k7', j: sureJ('wide')}] // a full Key-only cell
-    },
-    ctx = vm.createContext({
-      DATA: {gen: {G: {}, K: {}}},
-      DRAFT: {genera: {}},
-      SUG: {cand: {}},
-      MEMO: {},
-      COV: [1, 3, 5, 8],
-      CAP: {sheet: 6},
-      isGame: n => n === 'G',
-      capOf: n => (n === 'G' ? 3 : 6),
-      capViews: n => (n === 'G' ? [['wide'], ['macro']] : [['wide'], ['medium']]),
-      covViews: n => (n === 'G' ? [['wide'], ['macro']] : [['wide'], ['medium']]),
-      covOf: (n, v) => ({obs: new Set(have[n + '|' + v]).size, L: have[n + '|' + v].map(o => ({f: o, o}))}),
-      covLvl: c => [1, 3, 5, 8].filter(k => c.obs >= k).length,
-      label: (n, v) => v,
-      cands: n => cand[n],
-      photos: () => [],
-      hidden: () => false,
-      pending: n => cand[n],
-      gamePool: () => [],
-      rejected: f => f === 'g5',
-      entry: () => ({}),
-      cellView: (n, p) => p.vg,
-      aIdx: () => ({g4: {d: {check: true}}}),
-      GX: () => ({}),
-      viewOf: (n, p) => p.base,
-      ...AS
-    });
-  vm.runInContext(
-    [
-      fnOf('poolOk'),
-      fnOf('adoptedOf'),
-      fnOf('autoPlan'),
-      fnOf('viewRoom'),
-      fnOf('covAfter'),
-      fnOf('covX'),
-      'this.covX = covX; this.covAfter = covAfter;'
-    ].join('\n'),
-    ctx
-  );
-  const A = ctx.covAfter();
-  assert.strictEqual(A('G', 'wide'), 3, 'Colony: o1 and two sure adds, then the cap');
-  assert.strictEqual(A('G', 'macro'), 1, 'Corallites: the waiting Check counts, the rejected and the unsure do not');
-  const G = plain(ctx.covX('G'));
-  // the target of a game genus is COV's top level (8): now 7 + 8, after 5 + 7
-  assert.deepStrictEqual([G.now, G.gap], [15, 12]);
-  assert.strictEqual(G.why, 'wide 5 · macro 7');
-  assert.strictEqual(G.lvl, 1, 'coloured by its thinnest view after the adds, as a view cell');
-  assert.strictEqual(G.dauin, 2, 'its candidates waiting near Dauin');
-  const K = plain(ctx.covX('K'));
-  assert.deepStrictEqual([K.now, K.gap], [6, 6], 'a Key-only genus: short of its cap (6) in each view it takes; a full cell takes no add');
-});
-
-test("the Gap projection and admin.js gamePool agree: a sure Colony candidate judged fm 'x' is projected and counted alike (REE-366)", () => {
-  // Codex finding on #1660: gamePool once left out a Colony photo whose form is not visible, so the projection counted a
-  // colony the pool would not. It no longer does (Pierre, 2026-12-01 13:20): the same candidate, once adopted, is counted.
-  const held = [
-      {f: 'h1', o: 'o1'},
-      {f: 'h2', o: 'o2'}
-    ],
-    cand = {f: 'c1', o: 'o3', j: sureJ('wide', {fm: 'x'})},
-    ctx = vm.createContext({
-      DRAFT: {use: {}},
-      GX: () => ({}),
-      isGame: () => true,
-      hidden: () => false,
-      viewOf: () => 'wide',
-      photos: () => ctx.PHOTOS,
-      PHOTOS: held
-    });
-  vm.runInContext(fnOf('poolOk') + fnOf('gamePool') + '\nthis.gamePool = gamePool;', ctx);
-  const colonies = () => new Set(ctx.gamePool('G', 'wide').map(p => p.o || p.f)).size;
-  assert.strictEqual(colonies(), 2);
-  const s = AS.autoTake(cand, null, false, ['wide', 'medium', 'macro'], v => v, true);
-  assert.strictEqual(s.keep, 'add', 'projected: the auto-sort takes it');
-  const R = AS.cellRoom(
-    () => held.map(p => p.o),
-    () => 8
-  );
-  assert.strictEqual(R.fits('G', 'wide', cand), true);
-  const projected = R.after('G', 'wide');
-  assert.strictEqual(projected, 3);
-  ctx.PHOTOS = [...held, {f: 'c1', o: 'o3'}];
-  assert.strictEqual(colonies(), projected, 'counted: the real gamePool holds the same three colonies once it is adopted');
-});
-
-// The real poolOk, gamePool, covOf and viewRoom of admin.js on stubs for the data they read (the draft, the photos, a genus's
-// flags): a genus G played, X a played extra (bonus) genus, K an extra genus that is Key-only (not played), M a played genus
-// with several growth forms.
-const poolCtx = () => {
-  const GXS = {X: {x: true}, K: {x: true}, M: {forms: ['a', 'b', 'c']}},
-    ctx = vm.createContext({
-      DRAFT: {use: {}, genera: {}},
-      PHOTOS: {},
-      GX: n => GXS[n] || {},
-      isGame: n => n !== 'K',
-      entry: n => ctx.DRAFT.genera[n] || {},
-      photos: n => ctx.PHOTOS[n] || [],
-      viewOf: (n, p) => (ctx.entry(n).move || {})[p.f] || p.base,
-      capOf: () => 99,
-      cellRoom: AS.cellRoom
-    });
-  vm.runInContext(
-    [
-      ADMIN.match(/\nconst hidden = [^\n]+\n/)[0],
-      fnOf('poolOk'),
-      fnOf('adoptedOf'),
-      fnOf('gamePool'),
-      fnOf('covOf'),
-      fnOf('viewRoom'),
-      'this.gamePool = gamePool; this.covOf = covOf; this.adoptedOf = adoptedOf; this.viewRoom = viewRoom;'
-    ].join('\n'),
-    ctx
-  );
-  return ctx;
-};
-
-test('gamePool keeps its rule: the same photos as the pool before poolOk was extracted, on a fixture with every exclusion kind', () => {
-  const ctx = poolCtx(),
-    ph = (f, o, base, more = {}) => ({f, o, base, ...more});
-  ctx.PHOTOS = {
-    G: [
-      ph('g-ok', 'a', 'wide'),
-      ph('g-same-colony', 'a', 'wide'),
-      ph('g-multi', 'b', 'wide', {multi: true}),
-      ph('g-hid', 'c', 'wide'),
-      ph('g-ref', 'd', 'wide'),
-      ph('g-extra', 'e', 'wide', {extra: true}),
-      ph('g-gid', 'f', 'wide', {gid: 'g1'}), // a played, not extra genus: no Research Grade rule
-      ph('g-macro', 'a', 'macro'),
-      ph('g-moved', 'h', 'wide')
-    ],
-    X: [
-      ph('x-rg', 'i', 'wide', {gid: 'g2'}), // extra genus, not his, with a gid: out
-      ph('x-own', 'j', 'wide', {gid: 'g3', own: true}),
-      ph('x-nogid', 'k', 'wide'),
-      ph('x-lecture', 'reefid-1', 'wide')
-    ],
-    K: [ph('k-gid', 'l', 'wide', {gid: 'g4'}), ph('k-own', 'm', 'wide', {own: true, gid: 'g5'})]
-  };
-  ctx.DRAFT = {use: {'g-ref': 'ref'}, genera: {G: {hide: ['g-hid'], move: {'g-moved': 'macro'}}}};
-  const old = (n, v) => {
-      const use = ctx.DRAFT.use || {};
-      return ctx
-        .photos(n)
-        .filter(
-          p =>
-            ctx.viewOf(n, p) === v &&
-            !ctx.entry(n).hide?.includes(p.f) &&
-            !p.multi &&
-            !p.extra &&
-            use[p.f] !== 'ref' &&
-            (!ctx.GX(n).x || !ctx.isGame(n) || p.own || !p.gid)
-        );
-    },
-    fs_ = L => L.map(p => p.f);
-  const want = {
-    'G|wide': ['g-ok', 'g-same-colony', 'g-gid'],
-    'G|macro': ['g-macro', 'g-moved'],
-    'X|wide': ['x-own', 'x-nogid', 'x-lecture'],
-    'K|wide': ['k-gid', 'k-own']
-  };
-  Object.keys(ctx.PHOTOS).forEach(n =>
-    ['wide', 'medium', 'macro'].forEach(v => {
-      assert.deepStrictEqual(fs_(ctx.gamePool(n, v)), fs_(old(n, v)), `${n} ${v}: the pool is what it was`);
-      assert.deepStrictEqual(fs_(ctx.gamePool(n, v)), want[n + '|' + v] || [], `${n} ${v}: the fixture excludes what it should`);
-    })
-  );
-  assert.strictEqual(ctx.covOf('G', 'wide').obs, 2, 'a colony of two photos counts once');
-});
-
-test('the Gap projection counts a candidate iff the real gamePool counts it once adopted, for every exclusion kind (REE-361)', () => {
-  // The same photo through the projection (autoTake, then viewRoom's fits) and, adopted (adoptedOf, as the genus page holds
-  // it), through gamePool: the cell's colonies agree, and an excluded kind takes no room in either. Each genus holds
-  // two colonies of Colony (h1, h2); the candidate is a third.
-  const cases = [
-    ['a plain candidate', 'G', {}, null, true],
-    ['several corals', 'G', {multi: true}, null, false],
-    ['removed (hidden) on the page', 'G', {}, c => (c.DRAFT.genera.G = {hide: ['c1']}), false],
-    ['sheet only (use ref)', 'G', {}, c => (c.DRAFT.use.c1 = 'ref'), false],
-    ['an extra photo', 'G', {extra: true}, null, false],
-    ['moved to another view on the page', 'G', {}, c => (c.DRAFT.genera.G = {move: {c1: 'macro'}}), false],
-    ['bonus genus, a gid, not his (not Research Grade)', 'X', {gid: 'g1'}, null, false],
-    ['bonus genus, a gid, his own', 'X', {gid: 'g1', own: true}, null, true],
-    ['bonus genus, no gid', 'X', {}, null, true],
-    ['a gid on a played genus that is not a bonus one', 'G', {gid: 'g1'}, null, true],
-    ['an extra genus that is Key-only: Needs ID counts', 'K', {gid: 'g1'}, null, true],
-    ['growth form x, a single-form genus', 'G', {}, null, true, 'x'],
-    ['growth form x, a genus of several forms', 'M', {}, null, true, 'x']
-  ];
-  cases.forEach(([what, n, more, setup, counted, fm = 'B']) => {
-    const ctx = poolCtx(),
-      held = [
-        {f: 'h1', o: 'o1', base: 'wide'},
-        {f: 'h2', o: 'o2', base: 'wide'}
-      ],
-      cand = {f: 'c1', o: 'o3', j: sureJ('wide', {fm}), ...more};
-    ctx.PHOTOS = {[n]: held};
-    if (setup) setup(ctx);
-    const s = AS.autoTake(cand, null, false, ['wide', 'medium', 'macro'], v => v, true);
-    assert.strictEqual(s && s.keep, 'add', `${what}: the auto-sort takes it`);
-    const R = ctx.viewRoom();
-    assert.strictEqual(R.fits(n, s.view, cand), true, `${what}: there is room`);
-    const projected = R.after(n, s.view);
-    ctx.PHOTOS = {[n]: [...held, ctx.adoptedOf(cand, s.view)]};
-    const now = ctx.covOf(n, s.view).obs;
-    assert.strictEqual(projected, now, `${what}: projected ${projected}, the pool holds ${now}`);
-    assert.strictEqual(now, counted ? 3 : 2, `${what}: ${counted ? 'counted' : 'not counted'}`);
-  });
-});
-
-test('an excluded candidate takes no room under the cap, as the pool would not hold it', () => {
-  // A full cell (cap 2, two colonies in): a not-Research-Grade bonus-genus candidate is no add that the cap stops, nor one
-  // that fills a slot; a plain one is stopped by the cap.
-  const ctx = poolCtx();
-  ctx.capOf = () => 2;
-  ctx.PHOTOS = {
-    X: [
-      {f: 'h1', o: 'o1', base: 'wide', own: true},
-      {f: 'h2', o: 'o2', base: 'wide', own: true}
-    ]
-  };
-  const R = ctx.viewRoom();
-  assert.strictEqual(R.fits('X', 'wide', {f: 'c1', o: 'o3', gid: 'g1'}), true, 'not Research Grade: never in the games, no room taken');
-  assert.strictEqual(R.after('X', 'wide'), 2);
-  assert.strictEqual(R.fits('X', 'wide', {f: 'c2', o: 'o4', own: true}), false, 'a usable one finds the cell full');
-});
-
-const xSrc = () => block(ADMIN, '// cov extra: begin', '// cov extra: end', {file: 'admin.js'});
-
-test('the shared renderer: three sortable headers, three cells', () => {
+test('the shared renderer: two sortable headers, two cells', () => {
   const c = vm.createContext({esc: s => String(s)});
   vm.runInContext(xSrc() + '\nthis.xTh = xTh; this.xTd = xTd;', c);
-  const th = c.xTh({col: 'gap', dir: 'desc'}),
-    td = c.xTd({dauin: 4, own: 2, ownIn: 3, gap: 5, now: 7, lvl: 2, why: 'wide 5'});
+  const th = c.xTh({col: 'dauin', dir: 'desc'}),
+    td = c.xTd({dauin: 4, own: 2, ownIn: 3});
   assert.deepStrictEqual(
     [...th.matchAll(/data-cs="(\w+)"/g)].map(m => m[1]),
-    ['dauin', 'own', 'gap']
+    ['dauin', 'own']
   );
-  assert.match(th, /data-cs="gap"[^>]*>Gap ▼/);
-  assert.strictEqual((td.match(/<td/g) || []).length, 3);
+  assert.match(th, /data-cs="dauin"[^>]*>Obs\. Dauin ▼/);
+  assert.strictEqual((td.match(/<td/g) || []).length, 2);
   assert.match(td, />4<\/td>/);
   assert.match(td, />2<small>3<\/small><\/td>/);
-  assert.match(td, /class="cov-c cov-2"[^>]*><b>5<\/b><small>7<\/small>/);
-  assert.doesNotMatch(c.xTd({dauin: 0, own: 0, ownIn: 0, gap: 0, now: 0, lvl: 4, why: ''}), /<small>/);
+  assert.doesNotMatch(c.xTd({dauin: 0, own: 0, ownIn: 0}), /<small>/);
 });
 
 test('the shared columns sort as a view column does, first click in their own direction', () => {
-  const btn = {dataset: {cs: 'gap'}},
+  const btn = {dataset: {cs: 'dauin'}},
     c = vm.createContext({
       esc: s => String(s),
       VIEWS: [['wide'], ['medium'], ['macro']],
@@ -720,11 +455,11 @@ test('the shared columns sort as a view column does, first click in their own di
   const st = {col: '', dir: 'asc'};
   c.bindCol(st, () => {});
   btn.onclick();
-  assert.deepStrictEqual(plain(st), {col: 'gap', dir: 'desc'}, 'the largest gap first');
+  assert.deepStrictEqual(plain(st), {col: 'dauin', dir: 'desc'}, 'the most observations first');
   const R = [
-    {i: 0, x: {gap: 1}},
-    {i: 1, x: {gap: 9}},
-    {i: 2, x: {gap: 4}}
+    {i: 0, x: {dauin: 1}},
+    {i: 1, x: {dauin: 9}},
+    {i: 2, x: {dauin: 4}}
   ];
   c.colSort(st, R);
   assert.deepStrictEqual(
@@ -750,7 +485,7 @@ test('parity (rule S1): every subject’s Coverage draws the shared columns, and
   );
   assert.match(fnOf('covFlatPage'), /x: covX\(n\)/);
   assert.match(fnOf('renderKcov'), /x: covX\(n\)/);
-  assert.match(fnOf('covTreePage'), /treeAfter\(/, 'the tree subjects: the gap through the auto-sort’s own run');
+  assert.match(fnOf('covTreePage'), /x: \{dauin: r\.dauin, own: r\.own, ownIn: r\.ownIn\}/, 'the tree subjects: treeCov’s counts');
   // the help of each Coverage page ends with the same paragraph
   ['cov', 'kcov', 'fishcov'].forEach(k => assert.match(ADMIN, new RegExp(`\\n  ${k}: \`[^\\n]*\\$\\{XCOV_HELP\\}\`,\\n`), `${k} help`));
   assert.match(ADMIN, /const XCOV_HELP = `[^`]*usable observations the app holds/);

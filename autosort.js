@@ -69,48 +69,6 @@
       return {keep: 'add', view: j.v, quality: j.q, form: j.fm, crop: j.c || null};
     return null;
   }
-  // One coral candidate as the auto-sort takes it (admin.js autoPlan, for autoRun and the coverage's Gap column): its sure
-  // decision (autoSure), or null. Not taken: a photo the admin sent here from another genus (from), one not judged, one
-  // the metrics stop (mf), one he decided (done: added or rejected), one already in the log x (autoIdx's entry); with
-  // checks, a Check still waiting for his answer is taken (the Gap column counts it as the add it would be). A sure add
-  // goes to the cell cellOf(view) names (admin.js cellView), and only into a view of views (capViews: a Key-only genus
-  // takes no Corallites candidate).
-  function autoTake(p, x, done, views, cellOf, checks = false) {
-    if (!p || p.from || !p.j || p.mf || done) return null;
-    if (x && !(checks && x.d && x.d.check && !x.d.undone)) return null;
-    const s = autoSure(p.j);
-    if (!s) return null;
-    if (s.keep === 'add') {
-      s.view = cellOf(s.view);
-      if (!views.includes(s.view)) return null;
-    }
-    return s;
-  }
-  // The room of each genus x view under its cap, as the auto-sort fills it (admin.js autoRun, and the Gap column's
-  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now, cap(n) its cap (admin.js capOf).
-  // fits(n, v, p): true when photo p goes in, its colony counted once (a photo of a colony already there adds none; one the
-  // games would not draw, ok(n, v, p) false, takes no room); false when the cell is full. ok is the game pool's own rule
-  // for the photo as adopted (admin.js poolOk); by default only a several-corals photo is left out. after(n, v): the
-  // colonies the cell holds once every photo that fitted is in.
-  function cellRoom(have, cap, ok = (n, v, p) => !p.multi) {
-    const room = {},
-      at = (n, v) => {
-        const k = n + '|' + v;
-        return room[k] || (room[k] = new Set(have(n, v)));
-      };
-    return {
-      fits(n, v, p) {
-        if (!ok(n, v, p)) return true;
-        const r = at(n, v),
-          o = p.o || p.f;
-        if (r.has(o)) return true;
-        if (r.size >= cap(n)) return false;
-        r.add(o);
-        return true;
-      },
-      after: (n, v) => at(n, v).size
-    };
-  }
   // The usable observations of one unit that the app holds, for the coverage's Obs. Dauin and Own columns (every subject,
   // rule S1): the photos it holds and its candidates still waiting (rejected and excluded ones are not), one observation
   // (o, else the photo) counted once. An adopted candidate is among the photos held, no longer a candidate. held: the
@@ -248,11 +206,6 @@
   // never forced). The rest wait as candidates. Off (keepOn false): nothing applied, Checks still drawn.
   const {refScore, refLevel, easyRank, rightsRank, treePhotoOn, treePhotoIn, treeGone, treePid, TREE_COUNT, treeOther} =
     typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
-  // The one rule of what a tree subject's add counts as in play, as the admin reads it (fuData, treePlay, the species' room in
-  // treeRun, the phases in treeQueue, the Gap's treeAfter): the add names sid and is not rejected, excluded or moved
-  // elsewhere (core.js treePhotoOn), and the tag he gave, else the pass's judgment sug[f].jt, is not other species one could
-  // take for its subject (core.js treeOther). F is the fish part of the curation, sug the pass's judgments.
-  const treeInPlay = (F, f, sid, sug) => treePhotoOn(F, f, sid) && !treeOther(((F || {}).tags || {})[f], ((sug || {})[f] || {}).jt);
   // The one route back (Pierre, 2026-11-19, Q438): a photo the run set aside comes back into play when a newer judgement
   // is a sure add (a crop that saves it, judging/FISH.md "A crop that saves a photo"). Its sure add, or null, when all
   // of these hold:
@@ -295,25 +248,22 @@
   // written) while its species has room, else it waits as a candidate (code b alone), which the game plays as any sure
   // candidate. A photo it takes out loses its add and the fields its code lists (as treeUndo does) and is set aside (seen,
   // code r); the room it frees is filled at the next load.
-  // checks (the coverage's Gap column, treeAfter; never written to the draft): no Check is drawn, and a Check still
-  // waiting for the admin's answer is taken as the sure decision it holds.
-  function treeRun(cands, sug, species, F, day, keepOn = true, at = null, checks = false) {
+  function treeRun(cands, sug, species, F, day, keepOn = true, at = null) {
     F = F || {};
     const I = treeIdx(F),
       busy = f => treeKeepOf(F, f) || I[f],
-      waits = f => checks && !treeKeepOf(F, f) && I[f] && I[f].d.check && !I[f].d.undone,
       plan = [];
     Object.entries(cands || {}).forEach(([sid, L]) =>
       (L || []).forEach(p => {
         if (!p || !p.f) return;
-        if (busy(p.f) && !waits(p.f)) {
+        if (busy(p.f)) {
           const s = sortBack(F, I[p.f], p.f, (sug || {})[p.f], at);
           if (s) plan.push({sid, p, s, check: false, back: true});
           else if (sortOut(F, I[p.f], p.f, sid, (sug || {})[p.f], at)) plan.push({sid, p, s: {keep: 'reject'}, check: false, out: true});
           return;
         }
         const s = treeSure((sug || {})[p.f]);
-        if (s) plan.push({sid, p, s, check: !checks && autoCheck(p.f)});
+        if (s) plan.push({sid, p, s, check: autoCheck(p.f)});
       })
     );
     const R = {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 0, off: 0};
@@ -333,7 +283,7 @@
     // (treeKeepOf reads its first species, where it is a reject). An add with other species one could take for its subject
     // (core.js treeOther) is out of play, so it holds no room.
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treeInPlay(F, f, sid, sug)) return;
+      if (!treePhotoOn(F, f, sid) || treeOther((F.tags || {})[f], ((sug || {})[f] || {}).jt)) return;
       (room[sid] = room[sid] || new Set()).add(obsOf[f] || f);
     });
     const N = {...F, add: {...(F.add || {})}, seen: {...(F.seen || {})}},
@@ -389,23 +339,6 @@
     const n = R.add + R.back + R.out + R.reject + R.check;
     if (n) N.auto = {...(F.auto || {}), [day]: L};
     return {F: n ? N : F, R};
-  }
-  // The observations each species holds once the sure adds are in (the coverage's Gap column, every tree subject): play
-  // {species id: [photo]} in play now, plus the observations the auto-sort's own run would add (treeRun with checks: its
-  // filters and each species' target, a Check still waiting counted as an add; keep on, whatever its agreement). Read
-  // only: the run's draft is dropped. {species id: observations}.
-  function treeAfter(cands, sug, species, F, play, day, at = null) {
-    F = F || {};
-    const N = treeRun(cands, sug, species, F, day, true, at, true).F,
-      obsOf = {},
-      out = {};
-    Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && p.f && (obsOf[p.f] = p.o || p.f)));
-    Object.entries(play || {}).forEach(([sid, L]) => (out[sid] = new Set((L || []).map(p => p.o || p.f))));
-    Object.entries(N.add || {}).forEach(([f, sid]) => {
-      // Only an add the admin would count in play once the run has written it (treeInPlay on the run's draft), as treePlay.
-      if ((F.add || {})[f] !== sid && treeInPlay(N, f, sid, sug)) (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
-    });
-    return Object.fromEntries(Object.entries(out).map(([sid, s]) => [sid, s.size]));
   }
 
   // One fish auto decision taken back (the admin's Undo in the Auto details, as the coral autoUndo; rule A1: every auto
@@ -539,7 +472,8 @@
       out = {};
     Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && p.f && (obsOf[p.f] = p.o || p.f)));
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (treeInPlay(F, f, sid, sug)) (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
+      if (treePhotoOn(F, f, sid) && !treeOther((F.tags || {})[f], ((sug || {})[f] || {}).jt))
+        (out[sid] = out[sid] || new Set()).add(obsOf[f] || f);
     });
     (game || []).forEach(p => p && p.sp && (out[p.sp] = out[p.sp] || new Set()).add(p.o || p.f));
     return out;
@@ -593,7 +527,7 @@
     // The phases each species' photos in play show (an add held out for other species shows none: treeOther).
     const shows = {};
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treeInPlay(F, f, sid, sug)) return;
+      if (!treePhotoOn(F, f, sid) || treeOther((F.tags || {})[f], (sug[f] || {}).jt)) return;
       const ph = treePhase(byF[f] || {f}, sug[f], F);
       if (ph) (shows[sid] = shows[sid] || new Set()).add(ph);
     });
@@ -1706,10 +1640,7 @@
     fnv,
     autoCheck,
     autoSure,
-    autoTake,
-    cellRoom,
     covObs,
-    treeAfter,
     treeSure,
     TREET,
     treeTarget,
@@ -1729,7 +1660,6 @@
     treeSigs,
     treeStamp,
     treePhotoOn,
-    treeInPlay,
     treeStateOf,
     treePlay,
     treeGameIn,
