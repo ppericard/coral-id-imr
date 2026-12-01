@@ -2690,14 +2690,14 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   les 4 clics. Donc potentiellement avec 4 couleurs différentes d'ailleurs pour montrer les liens avant de dire si c'est
   bon ou si c'est pas bon, parce que sinon en fait la difficulté diminue au fur et à mesure qu'on répond». Decided: the
   per-pair feedback agreed in Q321 is replaced, in the Lab prototype: each link shows in its own colour, nothing is
-  judged until the fourth link, then the round says which links are right and wrong. Applied: #1674
+  judged until the fourth link, then the round says which links are right and wrong. Applied: #1677
   (docs/decisions/2026-11-30-matrix-four-links.md, which amends 2026-11-19-matrix-lab.md; `proto/matrixgame.js`). The
   main quiz is untouched; Matrix does not graduate (U13).
 
 ## 2026-12-01
 
 - **13:36, launching it (REE-67).** To launching the build of the entry above (2026-11-30, 11:16-11:18) now: «ok».
-  Applied: #1674.
+  Applied: #1677.
 
 ## 2026-12-01
 

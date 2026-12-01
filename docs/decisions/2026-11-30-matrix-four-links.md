@@ -1,6 +1,6 @@
 # Matrix: four links, then the verdict; the per-pair feedback of the Lab prototype is gone
 
-Date: 2026-11-30. PR: #1674. Rules or docs touched: U2, U3, U13, P5; docs/spec/basics.md "The Lab"; amends
+Date: 2026-11-30. PR: #1677. Rules or docs touched: U2, U3, U13, P5; docs/spec/basics.md "The Lab"; amends
 [Matrix: a Lab prototype](2026-11-19-matrix-lab.md) ("The pair's feedback", "The end of a round").
 
 ## Context
