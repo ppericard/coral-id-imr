@@ -498,6 +498,39 @@ test('the corals: the gap after the sure adds, run on autoPlan, viewRoom and cov
   assert.deepStrictEqual([K.now, K.gap], [6, 6], 'a Key-only genus: short of its cap (6) in each view it takes; a full cell takes no add');
 });
 
+test("the Gap projection and admin.js gamePool agree: a sure Colony candidate judged fm 'x' is projected and counted alike (REE-366)", () => {
+  // Codex finding on #1660: gamePool once left out a Colony photo whose form is not visible, so the projection counted a
+  // colony the pool would not. It no longer does (Pierre, 2026-12-01 13:20): the same candidate, once adopted, is counted.
+  const held = [
+      {f: 'h1', o: 'o1'},
+      {f: 'h2', o: 'o2'}
+    ],
+    cand = {f: 'c1', o: 'o3', j: sureJ('wide', {fm: 'x'})},
+    ctx = vm.createContext({
+      DRAFT: {use: {}},
+      GX: () => ({}),
+      isGame: () => true,
+      hidden: () => false,
+      viewOf: () => 'wide',
+      photos: () => ctx.PHOTOS,
+      PHOTOS: held
+    });
+  vm.runInContext(fnOf('gamePool') + '\nthis.gamePool = gamePool;', ctx);
+  const colonies = () => new Set(ctx.gamePool('G', 'wide').map(p => p.o || p.f)).size;
+  assert.strictEqual(colonies(), 2);
+  const s = AS.autoTake(cand, null, false, ['wide', 'medium', 'macro'], v => v, true);
+  assert.strictEqual(s.keep, 'add', 'projected: the auto-sort takes it');
+  const R = AS.cellRoom(
+    () => held.map(p => p.o),
+    () => 8
+  );
+  assert.strictEqual(R.fits('G', 'wide', cand), true);
+  const projected = R.after('G', 'wide');
+  assert.strictEqual(projected, 3);
+  ctx.PHOTOS = [...held, {f: 'c1', o: 'o3'}];
+  assert.strictEqual(colonies(), projected, 'counted: the real gamePool holds the same three colonies once it is adopted');
+});
+
 const xSrc = () => block(ADMIN, '// cov extra: begin', '// cov extra: end', {file: 'admin.js'});
 
 test('the shared renderer: three sortable headers, three cells', () => {
