@@ -14,7 +14,19 @@ this is the path it did not cover. `--syncs` holds no budget, so nothing here is
 **Repeatability: 52 of 54 counts repeat, 2 do not.** fish:50:back seed 2 counted 41,822 then 35,154 calls an answer, and
 seaslug:3000 seed 3 asked different questions in its two runs (g:Melibe against g:Dendrodoris first). Signed out, #1680
 found all 54 repeatable, so the sign-in and its sync at boot add a source of order variation the signed-out path does not
-have (not investigated; the counts below are a run's largest). Neither state's heaviest answer is near 100,000.
+have (the counts below are a run's largest). Neither state's heaviest answer is near 100,000.
+
+*Cause found afterwards (REE-265, an agent's trace of the draws, not Pierre's words):* the tool's harness, not the app.
+The tip outside the games (`quiz.js` `tipOut`) waits `TIP.OUT` (2 s) of the machine's clock, which the virtual clock does
+not move, and every page drawn starts it over. Signed out nothing redraws the page after the quiz opens, so it fires long
+before the first tick; signed in, the last sync's merge redraws the page and the timer fires inside the first answer's
+window. Its card logs an event (`sync.js` `ev`), whose id takes one number from `Math.random`, the stream the draw is
+seeded from: a card landing before the first question's planning moved the numbers by one (g:Melibe or g:Dendrodoris), a
+card landing after it did not move the questions but put the card's own work in a window or not (the 41,822 against
+35,154). The tool now waits for the timer to have fired before the first answer; the two states at seeds 1 to 3, three
+runs each, repeat. The counts above are of the old run: signed in, the card's number now falls before the first question,
+so the questions of a seed can differ from the old run's and from the signed-out run's (fish:50:back seed 3: 50,225
+calls an answer now, 43,556 above, 43,555 signed out), which is another draw of the same player, not the sign-in's cost.
 
 ## Answers over 100,000 calls
 
