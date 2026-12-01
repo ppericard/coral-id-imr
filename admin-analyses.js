@@ -1170,7 +1170,7 @@ const anWhoText = (id, i) => {
 };
 const anWhoHref = id => {
   const u = ((typeof USERS !== 'undefined' && USERS && USERS.users) || []).find(x => x.id === String(id).split('#')[0]);
-  return u ? '#players/list/journey/' + encodeURIComponent(u.name) : null;
+  return u ? '#' + ASUBJ.hash + 'players/list/journey/' + encodeURIComponent(u.name) : null;
 };
 // Why groups are not stable, from each check apart: runs with one player left out that changed them,
 // and groups the bootstrap finds again under 0.75 on average.
@@ -1892,7 +1892,7 @@ const AN_GROUPS = [
 function anOverview(rep, R) {
   const all = Object.entries(R.A).flatMap(([k, a]) => (a.effects || []).map(e => ({k, e, P: anPlain(k, e, a), S: anSpec(k, e)}))),
     keep = all.filter(x => anKeep(x.P, x.e)),
-    link = k => `<a href="#${esc(AN_VIEWS.find(v => v[1] === k)[0])}">${esc(anTitle(k))}</a>`;
+    link = k => `<a href="#${esc(ASUBJ.hash + AN_VIEWS.find(v => v[1] === k)[0])}">${esc(anTitle(k))}</a>`;
   const clear = all.filter(x => x.P.v === 'clear'),
     tally = t => all.filter(x => x.P.tone === t).length;
   const charts = AN_GROUPS.map(([o, t]) => {
@@ -1913,7 +1913,7 @@ function anOverview(rep, R) {
   const nClear = R2 => Object.values(R2.A).flatMap(a => (a.effects || []).filter(e => e.v === 'clear')).length;
   const ms = rep.M.map((M, i) => {
     const r = rep.R[M];
-    return `<tr${M === R.M ? ' class="me"' : ''}><td><a href="#analyses/overview" data-anm="${anMv(rep, M)}">${anInt(M)}</a></td><td>${r.at ? dateText(r.at, 'dm') : '–'}</td><td class="n">${r.players}</td><td class="n">${nClear(r)}</td></tr>`;
+    return `<tr${M === R.M ? ' class="me"' : ''}><td><a href="#${esc(ASUBJ.hash)}analyses/overview" data-anm="${anMv(rep, M)}">${anInt(M)}</a></td><td>${r.at ? dateText(r.at, 'dm') : '–'}</td><td class="n">${r.players}</td><td class="n">${nClear(r)}</td></tr>`;
   });
   return (
     kpis([
@@ -2624,7 +2624,7 @@ function anBind() {
         e.preventDefault();
         AN.m = b.dataset.anm;
         anSave();
-        if (b.tagName === 'A' && cur !== 'analyses/overview') location.hash = '#analyses/overview';
+        if (b.tagName === 'A' && cur !== 'analyses/overview') location.hash = '#' + ASUBJ.hash + 'analyses/overview';
         render();
       })
   );

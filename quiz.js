@@ -1194,7 +1194,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   const nb = document.getElementById('next');
   nb.focus({preventScroll: true});
   nb.onclick = route;
-  // Chosen now, photos fetched while the feedback is read (planNext). A fixed duel pair (#practice/duels/A/B) is cheap anyway.
+  // Chosen now, photos fetched while the feedback is read (planNext). A fixed duel pair (#coral/practice/duels/A/B) is cheap anyway.
   setTimeout(() => hashNow() === cur && planNext(cur), 50);
   // The out-of-game prompts take turns (promptOk), never with a card or an achievement toast, nor with the mastery toast
   // due in a moment.
@@ -3281,7 +3281,7 @@ function duelPick(list, keep = () => true) {
 }
 function planDuel(a, b) {
   // Only the genera the player has unlocked (model.js unlocked: one progression path for every game): the Duel tab opens
-  // none. A pair from a link (#practice/duels/A/B, "Drill this pair") must name two unlocked genera with game photos, and
+  // none. A pair from a link (#coral/practice/duels/A/B, "Drill this pair") must name two unlocked genera with game photos, and
   // not two of one label (choiceNames, as duelPick); anything else gets a normal duel.
   // Null when no look-alike pair is unlocked yet.
   const list = unlocked();
@@ -3378,7 +3378,7 @@ function reliefShow(cur, pair) {
   });
   setTimeout(() => d.querySelectorAll('[data-b], [data-keep]').forEach(b => (b.disabled = false)), TIP.WAIT);
 }
-// Custom quiz (docs/ARCHITECTURE.md "Custom quiz"): #practice/custom the selection screen, CUSTOM_H the quiz, the photo
+// Custom quiz (docs/ARCHITECTURE.md "Custom quiz"): #coral/practice/custom the selection screen, CUSTOM_H the quiz, the photo
 // quiz on the genera picked but the mastery exam (model.js CUSTOM, customDraw). The selection ({g, t}) syncs, the latest
 // winning (sync.js mergeSaved); its answers count as photo-quiz ones, logged quiz|s….
 const CUSTOM_H = 'quiz-custom|play';

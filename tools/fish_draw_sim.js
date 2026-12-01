@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
     Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   });
   const p = await ctx.newPage();
-  await p.goto(base + '#practice/quiz');
+  await p.goto(base + '#fish/practice/quiz');
   await p.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && SUBJ.id === 'fish', null, {timeout: 60000});
   const out = await p.evaluate(
     ({ENTRIES, STAGES, DRAWS, CALIB}) => {

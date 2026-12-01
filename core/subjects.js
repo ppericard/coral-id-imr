@@ -241,7 +241,7 @@
       card: 'genus',
       lecture: `the ${ORG.short} coral lecture`,
       pv: '',
-      hash: '',
+      hash: 'coral/',
       zoom: 'the corallites, the detail that often tells look-alikes apart',
       views: [
         ['wide', 'Colony'],

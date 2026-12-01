@@ -14,17 +14,19 @@ order, the photo sizes and the start-up are in [ARCHITECTURE.md](../ARCHITECTURE
 Hash routing in `app.js` `route()`. Sections and their tabs are declared once in `MODES`.
 
 **Addresses**: `#<section>/<page>[/<thing>…][?<filters>]`, in the words on screen, lower case, joined by `-`
-(`#learn/genus/Acropora`, `#learn/look-alikes/A/B`, `#learn/compare/A/B`, `#practice/duels/A/B`,
-`#identify/key?form=B&box=B1`, `#tools/anatomy`, `#leaderboard/achievements`). Home is the clean URL (the logo's
-`href="./"`). The scheme comes from [the URL scheme study](../reviews/2026-11-05-url-scheme-study.md) 3.2.
+(`#coral/learn/genus/Acropora`, `#coral/learn/look-alikes/A/B`, `#coral/learn/compare/A/B`,
+`#coral/practice/duels/A/B`, `#coral/identify/key?form=B&box=B1`, `#tools/anatomy`, `#leaderboard/achievements`). Home is
+the clean URL (the logo's `href="./"`). The scheme comes from [the URL scheme study](../reviews/2026-11-05-url-scheme-study.md)
+3.2, with the corals' prefix added on 2026-12-01 (REE-256).
 
-**A subject other than the corals puts its prefix first** (`core.js` `SUBJECTS` `hash`: `#fish/practice/quiz`,
-`#fish/learn/families`, `#fish/progress`, `#fish/identify/key`), on the pages of the sections that follow the subject
+**Every subject puts its prefix first** (`core.js` `SUBJECTS` `hash`: `coral/`, `fish/`, `seaslug/`: `#coral/practice/quiz`,
+`#fish/learn/families`, `#fish/progress`, `#seaslug/identify/key`), on the pages of the sections that follow the subject
 (`ROUTE_SUBJ`: Learn, Practice, Identify, My progress; the leaderboard, the Tools and About carry none); its units'
 words come from `SUBJECTS` `one` / `many`. Opening a prefixed address brings that subject on screen (`setSubject`), or
-the corals' page for a player who may not open it (`subjOpen`); an address without a prefix shows the subject chosen
-(`reefid-sync-subject`) and is rewritten with its prefix in place; switching the subject rewrites the address
-(`setSubject`).
+the corals' page for a player who may not open it (`subjOpen`); switching the subject rewrites the address
+(`setSubject`). A page of those sections has no address without its prefix (`#practice/quiz` opens no page: an old
+address, below). The corals took theirs on 2026-12-01 (Pierre, 13:45: «En alpha on s'en fout de perdre des anciens
+liens»); the admin's addresses carry the same prefix (`#coral/inbox/todo/reports`).
 
 **Page keys.** Inside, the code names a page by its page key (`genera`, `g-Acropora`, `cmp|A|B`, `cmp-A|B`,
 `quiz-duel|A|B`, `idkey|form=B;box=B1`, `lab-anatomy|arr|x`): the vocabulary of `MODES`, `SUBJECTS` `pages` and the
@@ -37,7 +39,9 @@ ways and that no address is typed in the app's code.
 **Old and unknown addresses** are not translated (rule W3): an address whose first segment is a section opens that
 section's own page (`ROUTE_FIRST`: `#learn/…` the Genera list, `#practice/…` the Quiz, `#tools/<no tool>` the Tools
 page), any other opens Home, and the address is replaced. The former forms (`#g-…`, `#quiz`, `#key`, `#k-…`, `#l-…`,
-`#key-imr`, `#tips`, `#quiz-course`, `#credits`, `#lab-<graduated tool>`…) all open Home.
+`#key-imr`, `#tips`, `#quiz-course`, `#credits`, `#lab-<graduated tool>`…) all open Home. So do the corals' addresses
+of before 2026-12-01, which had no prefix: `#learn/genus/Acropora` opens the Genera list (at `#coral/learn/genera`),
+`#practice/quiz` the Quiz, `#progress` My progress, with no error and no redirect to the page they named.
 
 **Page names.** The page name logged and used for the photo sizes is the address's section and page (`core.js`
 `pageName`: `learn.genus`, `practice.duels`, `identify.key`, `tools.anatomy`, `fish.practice.quiz`).
@@ -50,7 +54,7 @@ page), any other opens Home, and the address is replaced. The former forms (`#g-
   past a capped photo band (at most 28% of the screen), Identify is a compact row. Learn is the primary door, Identify
   the secondary one (DESIGN.md "Home hierarchy"). A subject with no key built (the sea slugs) has the Learn door
   alone, across the whole row (`.hdoors.one`). In the Learn & practise door, under its buttons, a quiet line leads
-  to the subject's basics module ("New to corals? Start with the basics (5 min)" to `#learn/basics`; "New to reef
+  to the subject's basics module ("New to corals? Start with the basics (5 min)" to `#coral/learn/basics`; "New to reef
   fish?" on the fish: `UNITS` `basics` `ask`), only while the module is not done (`app.js` `basicsDone`, `basicsDue`),
   the player has fewer than `CHOICE.ASK` (50) answers, and their first-launch answer was not "I had the IMR coral
   course" or "I know corals well". On phones a short link ("New to corals? Basics in 5 min ›") takes the place of the
@@ -68,10 +72,10 @@ page), any other opens Home, and the address is replaced. The former forms (`#g-
   Cancel); POST `{selfDelete, dname, dpin}` (`Code.gs` `selfDelete_`: everything deleted, the Removed tombstone only; 3
   tries per name and 30 in all per 6 hours); then `signOutClear(true)` (the device signed out and cleared, with every
   report this account queued and the name typed for reports) and the `/done` page. Signed out: how to delete an account.
-- **Learn › Basics** (`#learn/basics`, `#fish/learn/basics`, `#seaslug/learn/basics`): Coral basics, Fish basics and
+- **Learn › Basics** (`#coral/learn/basics`, `#fish/learn/basics`, `#seaslug/learn/basics`): Coral basics, Fish basics and
   Sea slug basics, step 0 of the Learn path,
   the first Learn tab ("Basics" on phones): [basics.md](basics.md).
-- **Learn › Genera** (`#learn/genera`): the genera grid (lecture-group order by default, a slate order toggle), Photos
+- **Learn › Genera** (`#coral/learn/genera`): the genera grid (lecture-group order by default, a slate order toggle), Photos
   or ID tips view; its first block is the basics card ([basics.md](basics.md#one-engine-one-content-per-subject)). Lecture group
   titles are `.gtitle`. **One list page for every subject** (`learn.js` `viewList`, rule S1; the one-engine study §5 step 9):
   the frame (the lead, the grid, the foot, the redraw, the packing of the groups) is shared, and what differs is the
@@ -92,13 +96,13 @@ page), any other opens Home, and the address is replaced. The former forms (`#g-
   "Open the sheet" line; its cues without their heading or source (`tipsList` `bare`), which the sheet shows (rule C2);
   its photo opens the sheet, never the photo viewer (the sheet's photos enlarge, with their credits: rule P5). Links in
   the notes (the corals' Compare pairs) and glossary terms sit above the stretched link. The Photos view's cards
-  (`card()`) were whole-card links already. `#learn/genus/<Genus>` is the genus sheet: right under its photo, before the ID tips, the plain
+  (`card()`) were whole-card links already. `#coral/learn/genus/<Genus>` is the genus sheet: right under its photo, before the ID tips, the plain
   sentence (`plainLine()`); once the player has seen the genus, a line at the top gives their level on it and what it
   still needs (`myProg()`, the same text as the My progress tooltip).
-- **Learn › Look-alikes** (`#learn/look-alikes`, every subject): a deck of pair montages (`classics()`, `montage()`) over
+- **Learn › Look-alikes** (`#coral/learn/look-alikes`, every subject): a deck of pair montages (`classics()`, `montage()`) over
   the pairs the subject's `UNITS` `deck` gives: the corals' classic pairs (about 20: `isClassic`), the fish's and the sea
   slugs' declared pairs (each carries its source line, `lsrc`: the IMR presentation's slide, the Sea Slug Forum, Nudi
-  Pixel, a paper; `srcTag` names it as the data gives it). `#learn/compare/A/B` is the pair comparison, which accepts
+  Pixel, a paper; `srcTag` names it as the data gives it). `#coral/learn/compare/A/B` is the pair comparison, which accepts
   Millepora and the bonus genera for the corals (`UNITS` `inGame`). The corals' two photos come from `model.js`
   `photoPair`, which the quiz's mix-up montage ("Your answer, same view", `quiz.js` `answer`) also uses: the same growth
   form first (searched in every photo of both lists; `x` matches nothing), then nearest the front, then the nearest zoom
@@ -110,14 +114,14 @@ page), any other opens Home, and the address is replaced. The former forms (`#g-
   Coral ID Key criteria box; the tree subjects' own line) is declared there. Above the columns, the tell-apart line of the
   pair with its source where a record has one (`quiz.js` `pairText`: a fish pair's IMR lines, a sea slug pair's lines,
   the corals' lecture lines). The answer's "Compare them" link follows `SUBJECTS` `pages`.
-- **Practice › Quiz** (`#practice/quiz`, tab "Quiz"): the adaptive photo quiz, with typed answers and duels slipped
+- **Practice › Quiz** (`#coral/practice/quiz`, tab "Quiz"): the adaptive photo quiz, with typed answers and duels slipped
   in. Its page key and answer modes keep the name `quiz` (answer modes `quiz|…`, which the sheet parses):
   [model.md](model.md), [quiz.md](quiz.md).
-- **Practice › Custom quiz** (`#practice/custom`, `#practice/custom/play`; tab "Custom quiz" at every width):
+- **Practice › Custom quiz** (`#coral/practice/custom`, `#coral/practice/custom/play`; tab "Custom quiz" at every width):
   [quiz.md › Custom quiz](quiz.md#custom-quiz).
-- **Practice › Look-alike duels** (`#practice/duels`; "Duels" on phones; every subject): its answers neither extend nor
+- **Practice › Look-alike duels** (`#coral/practice/duels`; "Duels" on phones; every subject): its answers neither extend nor
   break the run of right answers and never earn Sharp eye (`progress.js` `achRunIn`).
-- **Practice › Memory** (`#practice/memory`, every subject, from `proto/pairs.js`; [decision](../decisions/2026-11-19-memory-every-subject.md)):
+- **Practice › Memory** (`#coral/practice/memory`, every subject, from `proto/pairs.js`; [decision](../decisions/2026-11-19-memory-every-subject.md)):
   flip two cards, a pair is two photos of one unit. Its units (`memoryGenera`) are only those the player has unlocked
   (`unlocked()`, rule L4), fewer than the grid holds when fewer are, never two of one label (`choiceNames`); "Look-alikes"
   seeds the set with a unit and the units that look like it (the corals' data look-alikes, the other subjects' declared
@@ -129,13 +133,13 @@ page), any other opens Home, and the address is replaced. The former forms (`#g-
   out. Nothing is named before the pair is found; then its name, the photo's species, one ID tip with its source and the
   report button. Memory records nothing for any subject: no answer, no progress, no log row, no rules version
   (`tests/pairs.test.js`, `tests/memory.check.js`).
-- **Identify › Coral ID Key** (`#identify/key`; `proto/idkey.js`): a tolerant ranking by clues, its state in the
-  address (`#identify/key?form=…&box=…&not=wall.plo`). The results page shows one suggested question (two on tablets
+- **Identify › Coral ID Key** (`#coral/identify/key`; `proto/idkey.js`): a tolerant ranking by clues, its state in the
+  address (`#coral/identify/key?form=…&box=…&not=wall.plo`). The results page shows one suggested question (two on tablets
   and desktops, `nextChecks()`) with big Yes / No buttons showing the count and photos of the genera on each side: Yes
   adds the clue, No adds a `not` clue (genera WITH the feature count one clue off, never hidden; a removable chip
   "No: …"), Can't tell shows the next best question (not saved). Its photos are in "Photos per context" in
   ARCHITECTURE.md.
-- **My progress** (`#progress`): first the player's card (`badge()`, [achievements.md](achievements.md#the-badge)),
+- **My progress** (`#coral/progress`): first the player's card (`badge()`, [achievements.md](achievements.md#the-badge)),
   above the board on phones and tablets, at the top of the side column on desktops; then the board (Slate by default,
   `reefid-sync-pview`), the level counts, Review first, Your tricky pairs, and the Slate / Photos / Groups switch at the
   very bottom. **Your tricky pairs** (`progress.js` `trickyPairs`, `trickyHTML`; the name study's (f),
