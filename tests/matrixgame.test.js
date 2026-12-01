@@ -231,7 +231,13 @@ test('the page is untimed and changes no progress: it never calls the quiz recor
     'a link is judged before the fourth'
   );
   assert.ok(!/\bjudge\(/.test(code.slice(0, code.indexOf('const judge =')) + paint), 'judge is called outside take');
-  assert.match(code, /if \(L\.take\(k, n\)\) return judge\(\);/, 'only a take that makes the fourth link judges');
+  // ...and the links are painted first, the fourth one too: each link's shape is set by paint() alone, so a judged round whose
+  // fourth link was never painted would show three shapes of four.
+  assert.match(
+    code,
+    /const full = L\.take\(k, n\);\s*paint\(\);\s*if \(full\) judge\(\);/,
+    'only a take that makes the fourth link judges, after painting it'
+  );
   assert.ok((code.match(/\bjudge\(\)/g) || []).length === 1, 'the round is judged from one place');
   // The pair's own buttons are not the quiz's answers (app.js qAnswers opens and closes every [data-c]): the names keep data-n.
   assert.match(code, /data-n=/);

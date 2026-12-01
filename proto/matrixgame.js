@@ -191,7 +191,7 @@ LAB.add({
       root.innerHTML = `<div class="q bleed qfind mxq">
         <div class="qstage qfx">${R.ph.map(tile).join('')}</div>
         <aside class="qside">
-          <div class="qtop"><p class="prompt">Tap a photo, then its name. The answers come after the fourth link.</p></div>
+          <div class="qtop"><p class="prompt">Tap a photo, then its name.</p></div>
           <div class="ans mxans" role="group" aria-label="Names">${R.names.map(name).join('')}</div>
           <div id="mxst" class="mxst" role="status"><span id="mxcount"></span><button type="button" class="linkish" id="mxundo">Undo last link</button></div>
           <div id="after"></div>
@@ -252,7 +252,7 @@ LAB.add({
           b.classList.toggle('sel', want.n === b.dataset.n);
           b.setAttribute('aria-pressed', String(want.n === b.dataset.n));
         });
-        cnt.textContent = link.size ? `${link.size} of 4 links · tap one to change it` : '0 of 4 links';
+        cnt.textContent = link.size ? `${link.size} of 4 links · tap one to change it` : '0 of 4 links · answers at the end';
         undo.disabled = !link.size;
         fit();
       };
@@ -303,8 +303,10 @@ LAB.add({
       const take = (k, n) => {
         if (q.classList.contains('done')) return;
         if (k !== undefined && inn.size !== ims.length) return;
-        if (L.take(k, n)) return judge();
+        // The links are painted first, so the fourth link too carries its shape when the round is judged.
+        const full = L.take(k, n);
         paint();
+        if (full) judge();
       };
       tiles.forEach((f, k) => (f.querySelector('[data-c]').onclick = () => take(k)));
       btns.forEach(b => (b.onclick = () => take(undefined, b.dataset.n)));

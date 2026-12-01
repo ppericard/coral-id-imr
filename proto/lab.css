@@ -4660,18 +4660,6 @@ body:has(.ikstart:not([hidden])) main {
    theme, 15.9, 17.6, 19.5 in the dark; the shapes carry what greyscale cannot). They are not --good and --bad, which come only
    with the verdict (app.css .fxt.fok, .fko: a tick or a cross, the right name under a wrong tile's cross), where the shapes go
    neutral. The round's end is the quiz's own sheet. */
-.q.mxq {
-  --mx1: #0b2a6b;
-  --mx2: #f0b400;
-  --mx3: #c0377a;
-  --mx4: #3cb4a6;
-}
-:root[data-theme='dark'] .q.mxq {
-  --mx1: #5b7fff;
-  --mx2: #ffd34d;
-  --mx3: #d9468c;
-  --mx4: #7fe3d6;
-}
 .q.mxq [data-l='0'] {
   --lk: var(--mx1);
 }
@@ -4859,16 +4847,14 @@ body:has(.ikstart:not([hidden])) main {
 .mxst .linkish:disabled {
   visibility: hidden;
 }
-/* Round over, on a phone or tablet: the sheet is at the bottom and the stage takes the space above it, so the prompt and the
-   names would only peek out above the sheet. */
+/* Round over: the prompt has done its work, on every screen (the round's verdict sits on the sheet, and its long line must still
+   fit the side column of a desktop). On a phone or tablet the sheet is at the bottom and the stage takes the space above it, so
+   the names would only peek out above the sheet; a desktop keeps them, ticked or crossed. */
 .q.mxq.done .qtop,
 .q.mxq.done .mxans {
   display: none;
 }
 @media (min-width: 1024px) {
-  .q.mxq.done .qtop {
-    display: flex;
-  }
   .q.mxq.done .mxans {
     display: flex;
   }

@@ -90,13 +90,7 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
       },
       [TILE, NAME]
     );
-    if (
-      pre.tiles !== 4 ||
-      !pre.enabled ||
-      pre.names.length !== 5 ||
-      pre.named ||
-      pre.prompt !== 'Tap a photo, then its name. The answers come after the fourth link.'
-    )
+    if (pre.tiles !== 4 || !pre.enabled || pre.names.length !== 5 || pre.named || pre.prompt !== 'Tap a photo, then its name.')
       fails.push(`${at}, round ${k + 1} before the first tap: ${JSON.stringify(pre)}`);
     if (pre.words !== '1234' || !pre.labelled)
       fails.push(`${at}, round ${k + 1}: a tile says something before its pair is right ${JSON.stringify(pre)}`);
@@ -168,7 +162,7 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
     if (
       s.verdict ||
       s.marks !== 0 ||
-      s.count !== '0 of 4 links' ||
+      s.count !== '0 of 4 links · answers at the end' ||
       !(await p.evaluate(i => document.querySelectorAll('#view .mxq .fxt')[i].classList.contains('fsel'), t))
     )
       fails.push(`${at}, round ${k + 1}: a tap on a linked photo does not free and take it ${JSON.stringify(s)}`);
@@ -213,6 +207,14 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
               : cap(f) === `not ${nm(plan[i])}` && (f.querySelector('.mxfix') || {}).textContent === `It is ${nm(units[i])}`
           ),
           marks: tiles.every((f, i) => f.querySelector('figcaption span').textContent === (plan[i] === units[i] ? '✓' : '✗')),
+          // each of the four links keeps its own shape on its photo and on its name, the fourth included (never the same twice)
+          shapes:
+            new Set(tiles.map(f => f.dataset.l)).size === 4 &&
+            tiles.every(
+              (f, i) =>
+                f.dataset.l !== undefined &&
+                [...document.querySelectorAll('#view .mxq .ans [data-n]')].find(b => b.dataset.n === plan[i]).dataset.l === f.dataset.l
+            ),
           nameOk: document.querySelectorAll('#view .mxq .ans .ok').length,
           nameKo: document.querySelectorAll('#view .mxq .ans .ko').length,
           allClosed: [...document.querySelectorAll('#view .mxq .ans button')].every(b => b.disabled),
@@ -236,6 +238,7 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
       end.kos !== 4 - want ||
       !end.caps ||
       !end.marks ||
+      !end.shapes ||
       end.nameOk !== want ||
       end.nameKo !== 4 - want ||
       !end.allClosed ||
