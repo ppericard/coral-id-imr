@@ -59,6 +59,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-12-02 | [Cards seen and comparisons opened: a log in the sheet, joined to the answers by device](2026-12-02-cards-seen-log.md) | #1703 |
+| 2026-12-02 | [The opening hold reads the full prediction, the format offset included](2026-12-02-hold-reads-full-prediction.md) | #1706 |
 | 2026-12-02 | [The sea slugs' species achievements: two more rungs, at 5 and 25 species at Advanced, beside 1, 10 and 50](2026-12-02-seaslug-species-ladder.md) | #1707 |
 | 2026-12-02 | [Within reach: a unit, an Again or a duel the player cannot answer near the aim is set aside, softly](2026-12-02-within-reach.md) | #1701 |
 | 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |
