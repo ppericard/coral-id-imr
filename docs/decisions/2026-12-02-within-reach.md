@@ -27,6 +27,9 @@ value (`REACH = 1`, the photo draw's own width) is the integrator's call, easy t
 - `model.js` `reachOf` multiplies the draw weight outside the exam; `reachPick` gates the Again and the slipped duel in
   their own formats; `quiz.js` `planPhoto` keeps a waiting pair in its place and lets the duels, Find the X and the next
   pair through. `REACH = 0` turns all of it off. Every subject (rule S1); no sheet change and no rules version.
+- The mimicry class's Agains and duels went through the gate after it (REE-378, part 2: the design note
+  docs/reviews/2026-12-02-replay-and-mimicry-design.md): `model.js` `mimDrill` gives both the photos the question may
+  show and its easiest question, so the same «4 oui» holds for them, and a mimicry Again out of reach waits.
 - The real log decides its value (rule L12; the replay and the tables in docs/LEARNING.md "Within reach"); the simulator
   could not see the mechanism (rule L11).
 - It leaves the REE-374 study's other pieces open: the loop on the realised rate, the too-easy side, the hold reading the

@@ -3132,9 +3132,10 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       );
     // Never on a genus closed again by "One at a time" (model.js introBack): it waits for its card. Within reach: asked
     // with the chance of the best reach of its units, on a unit drawn by its reach (reachPick); else it waits. A pair of
-    // the mimicry class (mim) is asked as before: its photos are mimKeep's, which the reach does not read yet.
+    // the mimicry class (mim) reads its reach from the photos its question may show (model.js mimDrill), as any pair.
     const live = ask.length && pair.every(n => play.includes(n) && !closed(n)),
-      t = !live ? null : mim ? pick(ask) : reachPick(ask, 'again');
+      drill = live && mim ? mimDrills(mim, pair, ask) : null,
+      t = !live ? null : reachPick(ask, 'again', drill);
     rematch = !live || t ? rematch.filter(x => x !== r) : rematch.map(x => (x === r ? {...x, out: at} : x));
     if (t) {
       twoAt = at;
@@ -3143,14 +3144,14 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       rustNow();
       const R = cbIn(cur) ? recallAt(t) : 1;
       // The Again of a mix-up on a photo of the mimicry class (rematchAdd mim) shows the pair's species on either side
-      // (model.js mimKeep), when that side's draw holds one now.
+      // (model.js mimDrill keep), when that side's draw holds one now.
       return Object.assign(
         [
           cur,
           t,
           shuffle(pair.slice()),
           `Again: ${uname(pair[0])} or ${uname(pair[1])}?`,
-          photoSet(t, null, Math.log(R) + ease, 2, 'again', mimKeep(mim, pair, t))
+          photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null)
         ],
         {again: 1, pr: pair.slice(), ...(sel ? {custom: 1} : {}), ...(cbIn(cur) ? {warm: 1, cb: Math.round(R * 1000) / 1000} : {})}
       );
@@ -3221,15 +3222,17 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // contrast queue's (CONTRAST, above) when no mix-up is queued, or only pairs waiting out of reach (held). Not when the
   // path opens a genus (a card) this question: opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart).
   // Within reach (model.js reachPick), as the Again: asked with the chance of the best reach of the pair's units, on a
-  // unit drawn by its reach; else no duel now. A pair of the mimicry class (pair.mim) is asked as before, as its Again.
+  // unit drawn by its reach; else no duel now. A pair of the mimicry class (pair.mim) reads its reach from the photos its
+  // question may show (model.js mimDrill), as its Again.
   if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {
     const key = p => p.slice().sort().join('|'),
       pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair),
-      t = pair && (pair.mim ? pick(pair) : reachPick(pair, 'qduel'));
+      drill = pair && pair.mim ? mimDrills(pair.mim, pair, pair) : null, // a pair of the mimicry class (duelPick): its species
+      t = pair && reachPick(pair, 'qduel', drill);
     if (t) {
       twoAt = at;
       twoPair = key(pair);
-      const k = mimKeep(pair.mim, pair, t); // a pair of the mimicry class (duelPick): its species
+      const k = drill ? drill[t].keep : null;
       last = t; // the genus asked is the duel's, not the one drawn above for the card decision
       lastQs = [...lastQs.slice(0, -1), t];
       return Object.assign(

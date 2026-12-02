@@ -172,7 +172,8 @@ The data views:
   order of the units in play, where it filtered every unit in play by its record;
 - the photo draw's data per unit (`model.js` `drawPhotos`, `drawPhotosCalc`): the photos each view of the unit may
   show, and each photo's difficulty (`photoDiff`), its targeting's width (`calSd`), its calibration factors (`calBonus`,
-  `setBonus`), whether it is a reference-level photo (`refLevel`), its variant kind and its mimicry entry. `photoSet`
+  `setBonus`), whether it is a reference-level photo (`refLevel`), its variant kind and its mimicry entry, and the
+  unit's easiest questions (`lo`, `one`: `easiestOf`, also read over a mimicry drill's photos, `mimDrill`). `photoSet`
   reads it once per draw and `varOf` takes its kinds; the player's part of a weight (the target, the memory, the
   variants' ramps, the window of recent photos) is computed at each draw. The inputs include the subject's calibration
   and the calibration set (`app.js` `build` bumps after it is read). The reads that are the same for every photo of the
@@ -428,7 +429,8 @@ the sourced marks, the sources of the resemblance; once per pair, `TOLD` `mim:<s
 never with a photo taken outside the region of a species whose look varies by region (its `region`). The pair
 drilled: such a photo makes the unit it resembles, at the rank asked, a trap counted plausible (`mimUnit`,
 `mimTrap`); once its card is shown the families duel (`mimPairs`), and a duel or an Again after its mix-up shows the
-pair's species (`mimKeep`); a mix-up shows its marks (`mimMix`). LEARNING.md "The mimicry class".
+pair's species and are gated by the reach of the photos they may show (`mimDrill`: its keep and the unit's easiest
+question over it, one function); a mix-up shows its marks (`mimMix`). LEARNING.md "The mimicry class".
 
 ## Progress and mastery
 

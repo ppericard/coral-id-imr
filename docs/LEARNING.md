@@ -438,8 +438,20 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
   the queue and the next pair due is tried; with none asked, this question may be a duel or a Find the X (a pair waiting
   out of reach holds neither back, where any pair queued did) or goes to the draw, and the waiting pair is tried again
   at the next question. A duel out of reach is not asked this time. Both units within reach: asked as before. A pair of
-  the mimicry class (its Again or duel shows the pair's species, `mimKeep`) is asked as before, outside the gate: its reach
-  would have to read only the photos `mimKeep` allows (a follow-up). Why: the REE-374 study measured the Again as the path that presses
+  the mimicry class (its Again or duel shows the pair's species) goes through the same gate on the photos its question
+  may show: one function (`model.js` `mimDrill`) gives both the keep `photoSet` draws under (`mimKeep`) and the unit's
+  easiest question over exactly those photos (`reachPick` reads it, one view per unit), so the reach and the question
+  cannot read different photos. Those photos are the ones the pair's side allows (`mimSide`) that also weigh something now
+  (`varOf`, `weighedOf`: `photoSet` shows no photo its unit holds back), and the easiest question over them is the
+  unit's own rule (`easiestOf`, the one `drawPhotosCalc` uses for the whole draw: per observation, the views `shownViews`
+  shows). A pair whose side holds no such photo now has no keep and is read on the unit's whole draw, as `photoSet` then
+  shows any photo. So a mimicry Again whose photos are all hard waits like any other, whatever easy ordinary photos its
+  unit has, and comes back as the ability rises (the REE-378 note, part 2). The same function over the photos that weigh,
+  with no keep, is what the ordinary `lo` would read to leave out the photos `varOf` holds back at weight 0 (a juvenile a
+  unit under Open Water still holds back counts today as its easiest photo); that stays a separate choice, since the
+  ordinary `lo` is the data view, and the weights are the player's. Its question (rule L11, regression): does a
+  mimicry Again out of reach wait, and come back? Read by the Again's waiting age once the selection record is logged;
+  no simulation, since the simulator models no mimicry pair (`tools/learnsim.js`). Why: the REE-374 study measured the Again as the path that presses
   most (9 to 31% of a player's answers; for P1 24%, at 54% right, against 78% outside them): every mix-up queues an
   Again 2 questions later whatever its chance, and its own offset (`again`) is about a logit smaller than a plain
   2-choice question's (`k2`; the players find an Again harder than other 2-choice questions), so its photo must be
@@ -1165,9 +1177,10 @@ so the trap arrives with its explanation. Why and who decided: the
   - **Its Again**: a mix-up of a photo of the class with the unit it resembles queues the pair's id with its Again
     (`quiz.js` `rematchAdd` `mim`).
   - **The pair's species**: a duel of the pair or that Again shows, on the resembling side, a photo of the class, on the
-    other the species resembled at its stage (`model.js` `mimSide`, `mimKeep`), never, as on the card, a photo taken
-    outside the region of a species flagged regional; only while that side's draw holds one now (`drawHas`), else any
-    photo of the unit.
+    other the species resembled at its stage (`model.js` `mimSide`, `mimDrill`'s keep), never, as on the card, a photo
+    taken outside the region of a species flagged regional; only while that side's draw holds one now (`drawHas`), else
+    any photo of the unit. The same function gives the reach's view of that question, so a pair whose photos are all
+    hard waits out of reach like any Again ("Within reach"; a mimicry Again may wait).
   - **Its Find the X** (Q416 c; `quiz.js` `mimDecoys`, `planFind`): on the unit of the species a pair resembles (the
     model's: Angelfishes, or its species unit), one of the three others is the unit of the species that resembles it, its
     tile a photo of the class, in the place of the weakest trap (`model.js` `mimTrap`); the model's own tile is the species
