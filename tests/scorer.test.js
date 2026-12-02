@@ -21,10 +21,8 @@ const GEN = {
 };
 const G = Object.keys(GEN);
 const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
-// quiz.js answer's own question, run from its source: what it hands scoreAnswer.
-const QSRC = block(quiz, '  const q = scoreIn({', '\n  });\n', {through: true, file: 'quiz.js'});
 
-// A recorded session: the game's side is quiz.js's question (QSRC) with the device's model.js inputs stubbed (photo
+// A recorded session: the game's side is quiz.js's question (core.js scoreInputs) with the device's model.js inputs stubbed (photo
 // ratings and memory offsets that change during the session, as the device's ?stats=1 cache does), scored by
 // core.js scoreAnswer, logged as quiz.js answer logs it (e, th, sc).
 function session(seed, n) {
@@ -79,24 +77,10 @@ function session(seed, n) {
     // model.js's inputs on the device now (stubbed): photo ratings, memory, mix-ups (pooled and the player's own),
     // look-alike test, recall.
     const pooled = (t, x) => C.confScore(pconf[t < x ? t + '|' + x : x + '|' + t], GEN[t].look.includes(x) ? C.CONF.LOOK : C.CONF.BASE);
-    const env = {
-      scoreIn: C.scoreIn,
-      target,
-      c,
-      good,
-      k,
-      chs: choices,
-      seenPh: phAll.filter(p => p !== unseen),
-      mu: null, // no photo of the mimicry class (quiz.js answer: model.js mimUnit)
-      unseen,
-      ph: phAll,
-      // quiz.js recordAnswer: one view alone among the photos seen (REE-343: a hint left closed is none of them).
-      solo: phAll.filter(p => p !== unseen).length === 1 ? 0.5 : 0,
-      fx: null, // no Find the X (tests/findx.test.js)
-      warm,
-      SHOWNQ,
-      tm,
-      GX: x => GEN[x],
+    const seenPh = phAll.filter(p => p !== unseen);
+    const model = {
+      unit: x => GEN[x],
+      single: 0.5, // quiz.js recordAnswer: one view alone among the photos seen (REE-343: a hint left closed is none of them)
       photoDiff: (t, p) => pdiff[p.f] || 0,
       famOf: (t, L) =>
         C.memFam(
@@ -106,23 +90,36 @@ function session(seed, n) {
       confTerm: (t, L, kk) => (kk >= 3 ? Math.max(0, ...L.filter(x => x !== t).map(x => C.confGap(C.pairConf(P, t, x), pooled(t, x)))) : 0),
       pgLook: (t, L) =>
         L.some(x => x !== t && (pooled(t, x) >= C.CONF.TRAP || C.confScore(C.pairConf(P, t, x), pooled(t, x)) >= C.CONF.TRAP)),
-      recallAt: () => Math.round((0.5 + r() * 0.5) * 1000) / 1000,
       startP: () => 0,
-      mq: mode,
-      tq: null, // no typed question's smaller fault (recordAnswer tq)
-      fmtOf: C.fmtOf,
-      fmtOff: C.fmtOff,
       pfmt: () => pfmt, // model.js pfmt: the device's offsets (this session plays a subject the sheet rates)
       // The domain-score bar's genus offsets (model.js genusDiff), which the device's ?stats=1 replies move too.
       genusDiff: t => pgd[t] || 0,
       photoTimeQ: () => undefined // quiz.js photoTimeQ: no photo time term (before RTNET_SHEET)
     };
-    // The recalls quiz.js answer hands quiz.js recordAnswer: a comeback question's, else 1.
-    env.R = warm && typeof SHOWNQ.cb === 'number' ? SHOWNQ.cb : 1;
-    env.Rc = warm && !good && GEN[c] ? env.recallAt(c) : 1;
-    vm.createContext(env);
+    const recallAt = () => Math.round((0.5 + r() * 0.5) * 1000) / 1000;
     st(target);
-    const q = vm.runInContext(QSRC + '\nq;', env),
+    // The question as quiz.js recordAnswer has it (core.js scoreInputs), with the device's model.js inputs stubbed above: no
+    // photo of the mimicry class (like), no Find the X (fx; tests/findx.test.js), no typed question's smaller fault (z).
+    // The recalls recordAnswer is handed: a comeback question's, else 1.
+    const q = C.scoreInputs(
+        {
+          t: target,
+          c,
+          ok: good,
+          k,
+          chs: choices,
+          seen: seenPh,
+          unseen,
+          fx: null,
+          R: warm && typeof SHOWNQ.cb === 'number' ? SHOWNQ.cb : 1,
+          Rc: warm && !good && GEN[c] ? recallAt(c) : 1,
+          like: null,
+          z: null,
+          mq: mode,
+          sec: tm.rt
+        },
+        model
+      ),
       res = C.scoreAnswer(P, q);
     log.push({
       id: 'a' + i,
@@ -131,7 +128,7 @@ function session(seed, n) {
       a: c,
       ok: good ? 1 : 0,
       m: mode,
-      ph: env.seenPh.map(p => p.f).join(' '),
+      ph: seenPh.map(p => p.f).join(' '),
       ch: choices.join(' '),
       e: Math.round(100 * res.e) / 100,
       th: res.th0,
@@ -309,7 +306,7 @@ test('recordAnswer: a corallites hint left closed, or a photo not in, enters nei
       pmem: () => [],
       GX: () => ({}),
       PICKD: {SINGLE: 0.5},
-      scoreIn: C.scoreIn,
+      scoreInputs: C.scoreInputs,
       photoDiff: (t, p) => diff[p.f],
       famOf: () => 0,
       confTerm: () => 0,

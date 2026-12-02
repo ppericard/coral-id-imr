@@ -871,52 +871,13 @@ function recordAnswer({
     if (given) memRecalc(st(c), pmem());
   });
   const nw = seenPh.filter(p => !(s.ps || {})[p.f]).length;
-  const solo = seenPh.length === 1 ? PICKD.SINGLE : 0; // one view alone is harder than the same photo with the others
-  // One scorer (core.js scoreAnswer; docs/LEARNING.md "One scorer"): the question as the game had it, logged as its
-  // scoring record (sc, core.js scoreLog) so the full replay meets this very state. d0: the photo difficulty (photoDiff);
-  // fam: the memory of the photos seen before this answer (famOf; a hint left closed unseen; pgMemW, pgMissW); cf: the
-  // known mix-ups (confTerm); look: a look-alike among the choices (pgWeight); R, Rc: the recalls on a comeback
-  // (recallAt); hint: corallites revealed after the answer, seen not recognised; df: the format's offset (fmtOf, fmtOff).
-  const q = scoreIn({
-    t: target,
-    c,
-    ok: good,
-    k,
-    chs,
-    cv: !!GX(c),
-    // A Find the X (fx): the photo tapped is no name given, its unit's record stays (core.js scoreAnswer fx).
-    ...(fx ? {fx: true} : {}),
-    ph: seenPh.map(p => p.f),
-    hint: unseen ? unseen.f : undefined,
-    d0: solo + seenPh.reduce((t, p) => t + photoDiff(target, p), 0) / Math.max(1, seenPh.length),
-    fam: famOf(target, seenPh),
-    cf: confTerm(target, chs, k),
-    look: () => pgLook(target, chs, mu),
-    R,
-    Rc,
-    p: startP(),
-    sec: tm.rt,
-    // The answer time weighs the steps (core.js rtWeight), as the sheet's replay does, net of the photos' time term
-    // (photoTimeQ above: the photos d0 averages; logged in sc as i).
-    timed: true,
-    ti: photoTimeQ(seenPh),
-    // The format's offset (core.js fmtOff; 0 before the first ?stats=1 reply), logged in sc (o) with the rest.
-    df: fmtOff(pfmt(), fmtOf(mq, chs.length)),
-    // A smaller fault's kind (Q394 A: typeBind z, a species' common name or its genus alone typed for its scientific
-    // name): the miss weighed by core.js PART, logged in sc (z), never a gain.
-    ...(!good && tq && tq.z ? {z: tq.z} : {}),
-    // The typed format's offset (core.js domF dt): the domain score is the share of photos named typed and alone, so the
-    // bar measures against the typed format's calibrated difficulty; logged t.
-    dt: fmtOff(pfmt(), 'typed'),
-    // The domain-score bar (core.js domStep): the genus offsets of the genus shown and of the genus given (model.js
-    // genusDiff, the photo population's mean difficulty), logged with the answer so the replay meets the same ones.
-    mu: genusDiff(target),
-    ...(!good && GX(c) ? {muc: genusDiff(c)} : {}),
-    // A unit never answered starts from the unit its record names (a fish species: its family; core.js abilityOf), as the
-    // sheet's replay does (treeReplayGen from).
-    ...(GX(target).from ? {from: GX(target).from} : {}),
-    ...(!good && GX(c) && GX(c).from ? {cfrom: GX(c).from} : {})
-  });
+  // One scorer (core.js scoreAnswer; docs/LEARNING.md "One scorer"): the question as the game had it (core.js scoreInputs
+  // builds it from the question and the model's reads below, and says what each input is), logged as its scoring record
+  // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
+  const q = scoreInputs(
+    {t: target, c, ok: good, k, chs, seen: seenPh, unseen, fx, R, Rc, like: mu, z: tq && tq.z, mq, sec: tm.rt},
+    {unit: GX, single: PICKD.SINGLE, photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ, pfmt}
+  );
   const res = scoreAnswer(P, q),
     {th0, dm} = res;
   // The records the scorer wrote, and those written below: inputs of the views (app.js stateBump), the player's own.

@@ -394,9 +394,25 @@ test("replayedOf keeps a genus's offers and mix-ups even when none of its rows m
 });
 
 test('the typed format offset (dt) enters the domain score, is logged (sc t) and replayed (Codex review #646)', () => {
-  // quiz.js answer passes it on every question.
+  // quiz.js recordAnswer hands pfmt to core.js scoreInputs, which passes the typed format's offset on every question.
   const quiz = require('fs').readFileSync(require('path').join(__dirname, '..', 'quiz.js'), 'utf8');
-  assert.match(quiz, /dt: fmtOff\(pfmt\(\), 'typed'\)/);
+  assert.match(quiz, /scoreInputs\([^;]*\bpfmt\b[^;]*\);/);
+  const built = C.scoreInputs(
+    {t: 'A', c: 'A', ok: true, k: 4, chs: ['A', 'B', 'C', 'D'], seen: [{f: 'a1'}], mq: 'quiz'},
+    {
+      unit: () => ({}),
+      single: 0,
+      photoDiff: () => 0,
+      famOf: () => 0,
+      confTerm: () => 0,
+      pgLook: () => false,
+      startP: () => 0,
+      genusDiff: () => 0,
+      photoTimeQ: () => 0,
+      pfmt: () => ({typed: [-0.42, 9]})
+    }
+  );
+  assert.strictEqual(built.dt, -0.42);
   const q0 = {t: 'A', c: 'A', ok: true, k: 4, chs: ['A', 'B', 'C', 'D'], ph: ['a1'], d0: 0, fam: 0, cf: 0, p: 0, timed: false, mu: 0};
   const P1 = {},
     P2 = {},

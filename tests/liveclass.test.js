@@ -677,7 +677,7 @@ function recApp(P, calls, extra = {}) {
     mxRecalc: f => f(),
     memRecalc: () => {},
     pmem: zero,
-    scoreIn: C.scoreIn,
+    scoreInputs: C.scoreInputs,
     photoDiff: zero,
     famOf: zero,
     confTerm: zero,

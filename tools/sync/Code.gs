@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 253 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 254 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 253;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 254;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -12207,6 +12207,52 @@ const CORE_ = (function () { const module = {exports: {}};
     ...(typeof q.S === 'number' ? {S: r3(q.S)} : {}),
     ...(typeof q.ti === 'number' && isFinite(q.ti) ? {ti: r3(q.ti)} : {})
   });
+  // The question as the game had it, for every game that scores (quiz.js recordAnswer; the rated world, tools/ratedworld.js),
+  // rounded as logged (scoreIn): what scoreAnswer scores and scoreLog keeps, so the full replay meets this very state. No page
+  // state: the question is x, the model's reads are `model`.
+  // x: t, c the unit shown and the one given ('' none); ok; k the plausible choices; chs the choices offered ([] typed); seen
+  // the photos seen (a corallites hint left closed is none of them: unseen, named in hint only); fx a Find the X (the photo
+  // tapped is no unit given); R, Rc the recalls of a comeback; like the unit a photo of the mimicry class resembles; z a smaller
+  // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti.
+  // model: unit (a unit's record), single (the one-view term), photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ
+  // (timed only), pfmt (the sheet's format offsets; none without it).
+  // d0 is the seen photos' mean difficulty, plus single for one alone; df and dt the format's and the typed format's offsets;
+  // mu and muc the genus offsets of the unit shown and given; from and cfrom the unit a record never answered starts from
+  // (a fish species: its family; abilityOf), as the sheet's replay does (treeReplayGen).
+  const scoreInputs = (x, model) => {
+    const {t, c, ok, chs, seen} = x,
+      timed = x.timed !== false,
+      F = model.pfmt ? model.pfmt() : null,
+      gt = model.unit(t),
+      gc = model.unit(c);
+    return scoreIn({
+      t,
+      c,
+      ok,
+      k: x.k,
+      chs,
+      cv: !!gc,
+      ...(x.fx ? {fx: true} : {}),
+      ph: seen.map(p => p.f),
+      hint: x.unseen ? x.unseen.f : undefined,
+      d0: (seen.length === 1 ? model.single : 0) + seen.reduce((s, p) => s + model.photoDiff(t, p), 0) / Math.max(1, seen.length),
+      fam: model.famOf(t, seen),
+      cf: model.confTerm(t, chs, x.k),
+      look: () => model.pgLook(t, chs, x.like),
+      R: x.R,
+      Rc: x.Rc,
+      p: model.startP(),
+      timed,
+      ...(timed ? {sec: x.sec, ti: model.photoTimeQ(seen)} : {}),
+      df: fmtOff(F, fmtOf(x.mq, chs.length)),
+      ...(!ok && x.z ? {z: x.z} : {}),
+      dt: fmtOff(F, 'typed'),
+      mu: model.genusDiff(t),
+      ...(!ok && gc ? {muc: model.genusDiff(c)} : {}),
+      ...(gt.from ? {from: gt.from} : {}),
+      ...(!ok && gc && gc.from ? {cfrom: gc.from} : {})
+    });
+  };
   // The record of a question scored by scoreAnswer (q after scoreIn, res its result): what quiz.js answer logs as sc.
   const scoreLog = (q, res) =>
     scoreRec({
@@ -13860,6 +13906,7 @@ const CORE_ = (function () { const module = {exports: {}};
     scoreAnswer,
     scoreRec,
     scoreIn,
+    scoreInputs,
     scoreLog,
     startPriorAt,
     startFp,

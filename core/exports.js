@@ -75,6 +75,7 @@
     scoreAnswer,
     scoreRec,
     scoreIn,
+    scoreInputs,
     scoreLog,
     startPriorAt,
     startFp,
