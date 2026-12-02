@@ -96,7 +96,9 @@ and what is read from it, while its stored text stays the same: `reefid-sheet-v`
 task asks the storage for the text (`keyGet`) and compares it; the task's later reads trust that comparison (`app.js`
 `freshSeen`, `freshNow`: the mark ends with the task's microtasks), unless this tab wrote the key since. Every write of
 the app page calls `app.js` `storeWrote`: `store.set`, `store.drop` (a removal), `store.raw` (a text written as it is:
-`progress.js` `loadData`, the settings kept as plain text) and `sync.js` `keptPush`; `tests/kept.test.js` fails on a
+`progress.js` `loadData`, the settings kept as plain text) and `sync.js` `keptPush`; `store.set` tells it the text it
+stored, so a record's key stored again with the same text moves no version (`app.js` `REC_TEXT`, docs/spec/model.md "The
+state version and its views"); `tests/kept.test.js` fails on a
 `localStorage` write in the page's scripts that goes round them. The key moves of `core.js` (`migrateStorage`,
 `migrateRoutes`) run first, before any read. Another tab's write is seen by the next task's first read: within a task
 the page's storage changes only by its own writes (Chromium applies another tab's change from a message, a task of its

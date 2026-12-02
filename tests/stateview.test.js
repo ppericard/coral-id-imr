@@ -358,7 +358,7 @@ test('made-up states of the sea slugs, and subject switches fish ↔ sea slugs: 
         const fish = W.SUBJ.id !== 'fish';
         W.SUBJ = C.subjectOf(fish ? 'fish' : 'seaslug');
         W.TREEU = fish ? F : X;
-        W.Q = {};
+        W.Q = Fn.store.get(C.subjKey(W.SUBJ.id, 'quiz'), {}); // its settings read from the device, as qLoad reads them
         Fn.stateBump();
       } else write(W, Fn, r, W.SUBJ.id === 'fish' ? 'sci' : 'ssp');
       same(Fn, Fo, r, st, `${W.SUBJ.id} state ${s}${check ? ', VIEW_CHECK' : ''}`, W);
@@ -538,7 +538,7 @@ test('every declared writer bumps the version, the data version for every input 
   has(APP, "  const rb = document.getElementById('reset');", 'introReset();', 'app.js', 1, true);
   assert.match(
     APP,
-    /if \(STATE_KEYS\.has\(k\)\) stateBump\(REC_KEYS\.has\(k\) \? 'rec' : undefined, REC_KEYS\.get\(k\)\);/,
+    /if \(!STATE_KEYS\.has\(k\)\) return;[^]*\n {2}stateBump\(REC_KEYS\.has\(k\) \? 'rec' : undefined, REC_KEYS\.get\(k\)\);\n\}/,
     'store.set: an input key bumps, a record for its subject'
   );
   has(MODEL, 'function mxRecalc(fn, why', '\n}\n', 'model.js', 1, true);
