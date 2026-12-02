@@ -17,6 +17,18 @@ test('the folder holds the scripts and the Codex template', () => {
   assert.match(fs.readFileSync(path.join(DIR, 'codex.md'), 'utf8'), /^@codex review/);
 });
 
+// REE-350: a wave killed at Claude Code's 30-minute background default cut a train mid-wait. Both places a wave is
+// started from say to use the longest limit.
+test('the README and INTEGRATOR tell every wave to start with the 2-hour background limit (REE-350)', () => {
+  for (const f of [path.join(DIR, 'README.md'), path.join(__dirname, '..', 'docs', 'INTEGRATOR.md')]) {
+    const t = fs.readFileSync(f, 'utf8').replace(/\s+/g, ' ');
+    assert.match(t, /longest background limit/, f);
+    assert.match(t, /7200000 ms/, f);
+    assert.match(t, /fifoq\.sh/, f);
+    assert.match(t, /nightq\.sh/, f);
+  }
+});
+
 test('every shell script parses (bash -n)', () => {
   for (const f of sh) {
     const r = spawnSync('bash', ['-n', path.join(DIR, f)], {encoding: 'utf8'});
