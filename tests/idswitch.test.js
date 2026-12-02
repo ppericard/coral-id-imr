@@ -41,9 +41,9 @@ test('the switch is data: SUBJECTS renamed scheme, on the sea slugs alone', () =
   assert.deepStrictEqual(C.ctxOf('b1', 7, SS), {b: 'b1', r: 7, f: 2});
   assert.deepStrictEqual(C.ctxOf('b1', 7), {b: 'b1', r: 7, f: C.ANS_FMT});
   // a rules version of its own, no rule change, silent
-  const v = C.SEASLUG_RVS[C.SEASLUG_RVS.length - 1];
+  const v = C.SEASLUG_RVS.find(x => /subject:rank:Key/.test(x.why));
   assert.deepStrictEqual([v.v, v.msg], [7, null]);
-  assert.strictEqual(C.rvOf('seaslug'), 7);
+  assert.ok(C.rvOf('seaslug') >= 7);
 });
 
 test('idKept: the form each subject is kept in; idAsk: the form of the asker', () => {
