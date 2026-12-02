@@ -2870,6 +2870,12 @@ his remarks that answer no question are left out (the report keeps them).
   and a serving check OK (#1630's check), not one merged three days before; the three days came from an agent (#1076,
   architecture review 2026-11-18 R3), never from Pierre. No test or tool checked the three days. Applied: REE-256,
   `core/rules.js` (the floor's comment), `docs/spec/sync.md`, #1686.
+- **07:28, REE-374's comparison, decision 2: the hold reads the full prediction.** «2 oui» (his answer «1 oui, 2 oui, 3
+  ok, 4 oui, 5 ok» to the five numbered decisions of the comparison, as the REE-374 comment of 07:28 records them).
+  Decided: the opening hold sums each answer's full prediction, the logged `e` with its format offset `o`, on the device
+  and in the sheet's `hold_`, now (sheet gate and changes file, rules D3 and D4). Decisions 1, 3, 4 and 5 are other
+  issues. Applied: REE-376, `core/elo.js` `holdE`, `model.js` `holdRead`, `tools/sync/Code.gs` `hold_`,
+  `docs/LEARNING.md`, `docs/spec/sync.md`.
 - **15:12, rule W27 by part (REE-284; on the integrator's proposal of 15:11).** «ok pour la règle W27 par partie, et
   relance le découpage». Decided (the proposal he approved): the shared core counts part by part, each `core/*.js` file
   its own lane; `core.js` and the copy embedded in `Code.gs` are generated, so a conflict on them is resolved by
@@ -2877,9 +2883,3 @@ his remarks that answer no question are left out (the report keeps them).
   at a time, assigned at merge (`tools/queue/seqver.sh`). The second half, the split restarting (`model.js`, `quiz.js`,
   `app.js`), is REE-284's own work, not this entry's. Applied: rules/ship.md W27, tools/queue (`uptodate.sh`,
   `assignver.sh`, `resolve_gs.py`), docs/decisions/2026-12-02-w27-by-part.md, #1711.
-- **07:28, REE-374's comparison, decision 2: the hold reads the full prediction.** «2 oui» (his answer «1 oui, 2 oui, 3
-  ok, 4 oui, 5 ok» to the five numbered decisions of the comparison, as the REE-374 comment of 07:28 records them).
-  Decided: the opening hold sums each answer's full prediction, the logged `e` with its format offset `o`, on the device
-  and in the sheet's `hold_`, now (sheet gate and changes file, rules D3 and D4). Decisions 1, 3, 4 and 5 are other
-  issues. Applied: REE-376, `core/elo.js` `holdE`, `model.js` `holdRead`, `tools/sync/Code.gs` `hold_`,
-  `docs/LEARNING.md`, `docs/spec/sync.md`.
