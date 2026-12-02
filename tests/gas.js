@@ -116,6 +116,7 @@ function loadCodeGs(opts = {}) {
     triggers = [],
     menus = [],
     toasts = [],
+    outputs = new WeakSet(),
     lock = opts.lock || {busy: false};
   // getSheets: the tabs in the order they were made (Object keys of non-integer names keep insertion order).
   const ss = {
@@ -257,7 +258,19 @@ function loadCodeGs(opts = {}) {
         };
       }
     },
-    ContentService: {MimeType: {JSON: 'json'}, createTextOutput: t => ({setMimeType: () => JSON.parse(t)})},
+    // The reply as the tests read it, the parsed payload; `outputs` holds each one made, so a test can tell a reply already
+    // made (a TextOutput, in Apps Script) from a payload still to be sent: json_ given one would serialize the service
+    // object, never the payload (tests/loadpost.test.js).
+    ContentService: {
+      MimeType: {JSON: 'json'},
+      createTextOutput: t => ({
+        setMimeType: () => {
+          const o = JSON.parse(t);
+          outputs.add(o);
+          return o;
+        }
+      })
+    },
     console
   };
   // opts.extend(ctx): a test adds or replaces services (Session, Utilities.formatDate, a throwing SpreadsheetApp…).
@@ -277,7 +290,7 @@ function loadCodeGs(opts = {}) {
   if (!opts.stats) vm.runInContext('STATS.ON = false', ctx);
   const get = q => ctx.doGet({parameter: q});
   const post = body => ctx.doPost({postData: {contents: JSON.stringify(body)}});
-  return {ctx, sheets, cache, props, fetched, lock, triggers, menus, toasts, get, post};
+  return {ctx, sheets, cache, props, fetched, lock, triggers, menus, toasts, outputs, get, post};
 }
 // A request body as the sync script reads it (Code.gs doPost_): a light save (sync.js lightBody) unwrapped,
 // its gzip read (z) or as it came (lt); anything else as it is. Tests that look at what the app sent read it this way.
