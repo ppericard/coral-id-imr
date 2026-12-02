@@ -195,6 +195,14 @@
   "fish-s625-cand-490063586": {
    "code": "p0g2sls2",
    "keep": "dup"
+  },
+  "fish-s625-cand-305739532": {
+   "code": "p1g2sls3",
+   "keep": "best"
+  },
+  "fish-s625-cand-173012967": {
+   "code": "p0g2sls2",
+   "keep": "best"
   }
  }
 }

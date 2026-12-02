@@ -430,6 +430,33 @@
     0.8,
     0.82
    ]
+  },
+  "fish-s196-cand-624121797": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "phase": "terminal",
+   "bb": [
+    0.2,
+    0.3,
+    0.85,
+    0.75
+   ]
+  },
+  "fish-s196-cand-472911310": {
+   "code": "o1g1ss12",
+   "keep": "best",
+   "phase": "terminal"
+  },
+  "fish-s196-cand-508650092": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "phase": "terminal",
+   "bb": [
+    0.0,
+    0.35,
+    1.0,
+    0.75
+   ]
   }
  }
 }

@@ -362,6 +362,26 @@
   "fish-s198-cand-685242904": {
    "code": "p1g2bm11",
    "keep": "alt"
+  },
+  "fish-s198-cand-631713292": {
+   "code": "o1g2bl12",
+   "keep": "best",
+   "phase": "female"
+  },
+  "fish-s198-cand-691409851": {
+   "code": "p1g1sm13",
+   "keep": "best",
+   "phase": "female",
+   "bb": [
+    0.3,
+    0.3,
+    0.6,
+    0.5
+   ]
+  },
+  "fish-s198-cand-472114898": {
+   "code": "o1g1blo2",
+   "keep": "best"
   }
  }
 }
