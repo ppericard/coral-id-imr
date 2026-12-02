@@ -1947,7 +1947,10 @@ const GROUPS = [
           ['profiles', 'Profiles'],
           ['trajectories', 'Trajectories'],
           ['answer-log', 'Answer log'],
-          ['stops', 'Stops']
+          ['stops', 'Stops'],
+          // What players had been shown before their answers: the Cards log joined to the answers by device
+          // (admin-cards.js renderCards); the corals only until the other subjects' admin pages list it (core.js SUBJECTS admin).
+          ['cards', 'Cards']
         ]
       ]
     ]
@@ -1968,7 +1971,9 @@ const LIVE_STATS = [
   'analyses/difficulty/pairs',
   'analyses/difficulty/heatmap',
   'analyses/learning/answer-log',
-  'analyses/learning/stops'
+  'analyses/learning/stops',
+  // drawn by admin-cards.js renderCards, from its own read (loadCards), not from ANS
+  'analyses/learning/cards'
 ];
 const anPage = p => p.startsWith('analyses/') && !LIVE_STATS.includes(p);
 // The addresses that take a thing after their page: a genus, a node of the tree, a player, a device, a point.
@@ -4248,6 +4253,9 @@ function render() {
   // A journey opened from its address can be drawn before admin-journey.js is in (a read answered while it downloads).
   if (playerPage(cur) && typeof renderJourney !== 'function') return addEventListener('load', () => render(), {once: true});
   if (cur.startsWith('players/list/journey/')) return renderJourney(cur.slice('players/list/journey/'.length)); // one player's path (admin-journey.js)
+  // Analyses › Learning › Cards (admin-cards.js), drawn once its script is in when opened from its address.
+  if (cur === 'analyses/learning/cards')
+    return typeof renderCards === 'function' ? renderCards() : addEventListener('load', () => render(), {once: true});
   // The Analyses group (admin-analyses.js, with analysis.js): fetched when the first of its pages is asked for; the script
   // draws the page it finds on screen once it is in (its last line).
   if (anPage(cur)) {
@@ -4765,7 +4773,7 @@ const HELP = {
     return `<p>The sync sheet's <b>Alerts</b> tab, written by the sheet script itself (docs/SECURITY.md), newest first, the last ${EV_DAYS} days. <b>Limits reached</b>: the first request of a 6-hour window refused by a flood cap, by its key: <code>a:</code> a device not signed in (600 answers), <code>anon</code> all of them (6000), <code>n:</code> a player's account (3000 answers; shown as the player's admin id, as Players shows it beside the name), <code>newacct</code> new accounts (40), <code>reports</code> (300 report requests), <code>ev:</code> a device's events (200), <code>events</code> all events (3000), <code>old</code> old-app notes (300), <code>selfdel</code> / <code>sd:</code> self-deletes. The refused requests are not logged; the app keeps its answers and sends them later. <b>Photos of another unit</b>: answers whose photos are another unit's (logged, never rating a photo), by the sender's admin id. <b>Left out, signed in</b>: a device left out of the statistics signed in, so its account is left out too. A line that names a deleted, merged or archived account, or a device that has since signed in or was deleted, is not shown (rule D7; the tab keeps it). A burst of <code>a:</code> or <code>newacct</code> lines is the sign of a bot: docs/SECURITY.md "If it happens". Read-only: nothing here changes the sheet.</p><p><b>Infrastructure</b> (above the list; sheet script v180): the numbers to watch before the platform outgrows its free tiers, flagged with ! past 70% of a limit. <b>Sheet cells</b>: every tab's allocated grid against Google's 10 million cells for a spreadsheet; <b>Answers tab</b>: its rows, columns and grid; <b>p90</b>: the 90th percentile of the slowest operations of the Timings tab over 7 days, against 5 s; <b>pCloud backup</b>: when the backup (twice a week) last saved (flagged past 8 days). <b>Pages site</b>: the published site's size against GitHub Pages' 1 GB (the files of main the deploy keeps, before minifying); <b>R2 storage</b>: against the 50 GB alert limit (the free tier is 10 GB; paid storage past it is accepted), measured by hand (<code>tools/infra.json</code>: change it after measuring, it says when it is a month old). Those two come from GitHub, so they show before the sheet script has the read. <code>python3 tools/brief.py</code> prints the same from the hourly Health run (docs/PAGES.md "Infrastructure health").</p>`;
   },
   // "Start here": the workflow for anyone new to the admin, one tab of the help.
-  start: `<p><b>Four groups</b>. <b>Inbox</b>: <b>To do</b> (All, Reports, Errors, Health, Points, Reviews: players' reports, your flags, the errors their devices send, the photos and genera that need a look, the points to settle, the review sets to check) and <b>Coverage</b> (Games, Sheets & ID Key: where photos are missing, with Where to look above the Games grid). <b>Photos</b>: <b>Genera</b> (Live, Removed), <b>Candidates</b>, <b>Photo review</b> (Quality, Growth form, By difficulty), <b>Look-alikes</b>, <b>Photo stats</b> (Overview, Difficulty). <b>Players</b>: <b>Activity</b> (opened first) and <b>List</b> (who plays, merge or delete names); Activity (who plays and how much: recent sessions, activity over time). <b>Analyses</b>: what we learn from the answer log, refitted every 1000 answers: <b>Overview</b>, <b>Speed</b> (Answer time, Enlarging), <b>Difficulty</b> (Photos, Formats, Mix-ups, Time), <b>Learning</b> (Practice, After a break, Sessions); and read live from the log: Difficulty › Pairs (the genera, photos and species mixed up), Difficulty › Heatmap (every genus against every genus), Learning › Answer log (learning curve, calibration, conditions, genera, mix-ups) and Learning › Stops (where players stop, genus sheets opened). The tabs of a group are in the row under the header, the views of a tab in the switch at its right; each group reopens the tab you used last (Players always Activity), each tab the view you used last. The address says where you are, in the same words: <code>#group/tab/view</code> (<code>#photos/review/quality</code>), a genus or a player after it.</p><p><b>Work in this order</b> (all under Photos, then To do)</p>
+  start: `<p><b>Four groups</b>. <b>Inbox</b>: <b>To do</b> (All, Reports, Errors, Health, Points, Reviews: players' reports, your flags, the errors their devices send, the photos and genera that need a look, the points to settle, the review sets to check) and <b>Coverage</b> (Games, Sheets & ID Key: where photos are missing, with Where to look above the Games grid). <b>Photos</b>: <b>Genera</b> (Live, Removed), <b>Candidates</b>, <b>Photo review</b> (Quality, Growth form, By difficulty), <b>Look-alikes</b>, <b>Photo stats</b> (Overview, Difficulty). <b>Players</b>: <b>Activity</b> (opened first) and <b>List</b> (who plays, merge or delete names); Activity (who plays and how much: recent sessions, activity over time). <b>Analyses</b>: what we learn from the answer log, refitted every 1000 answers: <b>Overview</b>, <b>Speed</b> (Answer time, Enlarging), <b>Difficulty</b> (Photos, Formats, Mix-ups, Time), <b>Learning</b> (Practice, After a break, Sessions); and read live from the log: Difficulty › Pairs (the genera, photos and species mixed up), Difficulty › Heatmap (every genus against every genus), Learning › Answer log (learning curve, calibration, conditions, genera, mix-ups) and Learning › Stops (where players stop, genus sheets opened) and Learning › Cards (the cards seen and comparisons opened, with the answers that followed). The tabs of a group are in the row under the header, the views of a tab in the switch at its right; each group reopens the tab you used last (Players always Activity), each tab the view you used last. The address says where you are, in the same words: <code>#group/tab/view</code> (<code>#photos/review/quality</code>), a genus or a player after it.</p><p><b>Work in this order</b> (all under Photos, then To do)</p>
     <ol class="adm-steps"><li><b>Candidates</b>: add new photos to a view, or reject them. You never need to empty the queue: it favours the genera and views with the fewest photos, so stop whenever Where to look looks better.</li><li><b>Photo review</b>: check the quality and growth form guesses.</li><li><b>Genera</b>: per genus, cover and the first 3 photos of each view, then ✓ Validated.</li><li><b>Coverage › Games</b>: Where to look, above the grid, says which genus and view still lack photos; look for more there.</li><li><b>Publish</b>: sends your changes to the site.</li></ol>
     <p><b>What reaches the public site.</b> Nothing until Publish: every click is a draft kept in this browser only. <b>Sign out</b> (⋯) seals the draft with your token, in every admin tab of it: the next person on this browser, another token or Preview draft sees none of it (an admin tab of another token already open keeps what it holds), and unlocking again with your token brings it back. Publish lists what it will send and asks first; it sends only what you changed (the rest follows the site) and is live within a minute or two. Covers, view order, removed photos, quality and forms all change what the RAs see.</p>
     <p><b>What is permanent.</b> Remove on a photo takes it out for good once published: gone everywhere, imports skip it, its file goes (the genus's Removed list in the Tree puts the entry back). Everything else can be undone: Undo (Ctrl+Z) before Publish (its steps survive a reload, until the tab is closed), a new click after it. Every Publish is kept in the site's history, so an old version can be recovered.</p>
@@ -4837,6 +4845,9 @@ const HELP = {
   statsstop: `<p>Where players stop and the genus sheets they open, from the answers already logged and the visits' summaries. Anonymous ids only, counts, no names. Every account counts, yours too.</p>
     <p><b>Where players stop.</b> A session = one player's answers less than ${HEALTH.GAP} minutes apart; a session whose last answer is more recent is still going and not counted as ended. Answers per session and sessions per player. How sessions ended: the misses in a row on their last answers, for short sessions (${HEALTH.EARLY} answers or fewer) against longer ones: more short sessions ending on misses than long ones = players quitting in frustration. Last shown: the genus and game of the last question of the short sessions.</p>
     <p><b>Genus sheets opened</b> (sheet v30). From the summary each visit sends (the pages opened and for how long, under the player's anonymous id, never a name; Players and Journey join it to the answers): per experience band (answers so far when the visit was made), the players and the visits, and the share that opened at least one genus sheet. A player who changed band counts in each. Not known = a summary without the answers so far.</p>`,
+  statscards: `<p>What players had been shown before the answers that followed: the first-meeting cards and the comparisons opened, logged by the app since sheet v250 (the sheet's Cards tab, newest 10,000 rows), joined by device to the answers. A device is an anonymous id, never a name; nothing on the page names a player or a device. Corals only for now. A description of what followed, never of what a card or a comparison caused: the players who open a comparison are not the others, and answers get better with time anyway.</p>
+    <p><b>First answers on a genus.</b> Each player's first answer on a genus, kept when it was given on a device whose log was already running (its first Cards row is the start of its window), by whether that device had been shown the genus's card before the answer. Right is the share right; Expected the app's own chance for those answers; Right − expected the gap in points. A card not logged (the app logs at most 30 a visit, a phone offline, a device on an older version) reads as no card, so the second row holds more than genera met without one. The card is shown to everyone who meets a genus, so the two rows are different players more than different treatments. 30 first answers in each row are needed before the page stops saying it is not enough data. Below, per genus, the first answers after its card.</p>
+    <p><b>After a comparison.</b> On each device that opened a comparison of two genera, the questions that offered the two together and showed one of them, before and after its first opening: how often the shown genus was mixed up with the other (a wrong answer naming it). The mix-up that led to the opening (the last question of the pair before it, wrong, less than 2 minutes earlier) is left out of before, because the page offers the comparison after a wrong answer. Only a device with questions on both sides counts. 5 devices and 50 questions on each side are needed before the page stops saying it is not enough data. Per pair, the mix-ups over the questions before and after.</p>`,
   fcand: `<p>Every fish candidate you have not decided, one at a time, the thinnest species first (observations in play against its target: ${TREET.obs}, ${TREET.top} for the cheatsheet's species, ${TREET.wink} for a species met only on the surprise cards), its photos together: the pass's best photo of each observation, other angles, near-duplicates, the easiest first, then reference photos, whoever took them. <b>+ Add</b> (key 1; dashed when the pass would add it) puts it in play for its species with the pass's tags, ease, phase and crop; <b>✕ Reject</b> (←: reviewed and not wanted, it stays a candidate), <b>Skip</b> (→), <b>×</b> Remove: out for good, Undo in its toast, the Tree's Removed list puts it back. Undo steps back; Publish sends it all.</p><p><b>At target</b>: a species with its target in play stops taking candidates (another photo of an observation already in play still comes); the chip shows them. <b>Set aside</b>: the pass is sure they go (near-duplicate, subject not obvious, out of the water or a screen) but the auto-sort is off. <b>In play</b>: the species' photos in play, most of them the auto-sort's proposals; tap one to enlarge it, <b>Out of play</b> takes it off (counted as a correction of the auto-sort).</p><p><b>Checks</b>: about 1 in 20 sure photos the fish auto-sort did not apply, for you to answer blind (no judgment, no suggestion); the toast then gives its answer. The <b>Auto</b> chip opens its line. Its agreement on keep over your last ${AUTO.win} checks and corrections turns it off under ${Math.round(100 * AUTO.min.keep)}% (after ${AUTO.n0}). Details: the disagreements and every fish auto decision, each with Undo.</p><p><b>Rows</b>: Ease (5 easy … 1 hard), Phase for the entries whose phases differ, and behind <b>Tags</b> the rubric's tags (view, whole, light, colour loss, clarity, size, count: <i>One fish</i>, <i>Same species</i> (several of it), <i>Other species in view</i> (several species on one photo), <i>Unclear</i> (which fish is asked about?); hover a button for its meaning) and the Juvenile and Camouflage flags. Dashed = the pass's value; a click makes it yours (an Undo of the auto decision then leaves it). <b>Crop</b>: as for the corals, with ⟲ ⟳ to turn the photo. <b>Not this</b>: the experts got the species wrong: send it to another species of its entry or any game species (it waits there as a candidate, marked "from"), or No game species; a moved photo can go back. <b>New</b> on the phase tag: a phase none of the species' photos in play shows; those come first in their species.</p>`
 };
 // The pages that show a difficulty or Elo reading: their "?" ends with the method (REC_HELP).
@@ -4889,6 +4900,7 @@ function toggleHelp() {
             'analyses/difficulty/heatmap': ASUBJ.sheets ? 'fishheat' : 'statsheat',
             'analyses/learning/answer-log': 'statslog',
             'analyses/learning/stops': 'statsstop',
+            'analyses/learning/cards': 'statscards',
             'photos/review/by-difficulty': reviewBuild(ASUBJ).diff.help
           }[cur] || modeKey();
   h = document.createElement('div');
@@ -5777,6 +5789,41 @@ const pagesRows = rows =>
         vp: d.vp || null
       };
     });
+// The Cards log (the sheet's Cards tab: the first-meeting cards shown and the comparisons opened, one row each, the last
+// 10,000: readEvents with cards: 1) and the answer log read with each answer's Device (readAnswers with devs: 1, which the
+// pages' own read, loadStats, does not ask for), for Analyses › Learning › Cards (admin-cards.js): {cards: the rows as served,
+// ans: the answer rows in the form the pages compute in, res: the page's reading by subject}, or {err}. Kept 5 minutes (an
+// error 30 s); sheetAgain('ans') and sheetAgain('cards') forget it, so a delete or merge reads it again (rule D7). A script
+// before v250 answers cards: 1 with the Events tab (no row of either kind: nothing joins) and sends no device.
+let CRD = null,
+  crdAt = 0;
+function loadCards(force) {
+  if (!force && CRD && Date.now() - crdAt < (CRD.err ? 30000 : 300000)) return Promise.resolve(CRD);
+  if (!TOKEN) {
+    crdAt = Date.now();
+    return Promise.resolve((CRD = {err: 'Needs the GitHub token'}));
+  }
+  if (force) sheetDrop('cards');
+  const post = b => sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...b, token: TOKEN})}).then(r => r.json());
+  return sheetRead('cards', fresh =>
+    Promise.all([post({readEvents: 1, cards: 1}), post({readAnswers: 1, lean: 1, devs: 1})])
+      .then(([e, a]) => {
+        if (!fresh()) return CRD;
+        crdAt = Date.now();
+        leanIn(a);
+        a = idAnswersIn(a);
+        return (CRD =
+          e && e.ok && e.rows && a && a.ok && a.rows
+            ? {cards: e.rows, ans: a.rows}
+            : {err: (e && e.error === 'token') || (a && a.error === 'token') ? 'Token refused' : 'Not available'});
+      })
+      .catch(() => {
+        if (!fresh()) return CRD;
+        crdAt = Date.now();
+        return (CRD = {err: 'Offline'});
+      })
+  );
+}
 // The genus sheets one player opened, from their summaries: per genus the times opened, the seconds, how the first
 // opening was reached and whether the genus had been asked to them before it; and their visits.
 function sheetsOf(L) {
@@ -10486,7 +10533,12 @@ function sheetDrop(k) {
 function sheetAgain(...kinds) {
   kinds.forEach(k => {
     sheetDrop(k);
-    if (k === 'ans') ANS = null;
+    if (k === 'ans') {
+      ANS = null;
+      // the Cards log is joined to the answer log by device: a delete or merge that leaves the answers leaves its join
+      CRD = null;
+      sheetDrop('cards');
+    } else if (k === 'cards') CRD = null;
     else if (k === 'stats') {
       STATS = null;
       // a subject's own ratings are the same statistics (an excluded player or a deleted answer leaves them): read again
@@ -10516,19 +10568,21 @@ function sheetEarly(h) {
             ? ['pages', 'events', 'ans', 'users']
             : h === 'analyses/learning/stops'
               ? ['ans', 'pages']
-              : h === 'inbox/todo/all'
-                ? ['ans', 'events', 'reports']
-                : h === 'inbox/todo/reports'
-                  ? ['reports']
-                  : h === 'inbox/todo/errors'
-                    ? ['events']
-                    : h === 'inbox/todo/alerts'
-                      ? ['alerts']
-                      : LIVE_STATS.includes(h) || ['inbox/coverage/games', 'inbox/todo/health'].includes(h)
-                        ? ['ans']
-                        : h === 'photos/stats/overview'
-                          ? ['ratings']
-                          : [];
+              : h === 'analyses/learning/cards'
+                ? ['cards']
+                : h === 'inbox/todo/all'
+                  ? ['ans', 'events', 'reports']
+                  : h === 'inbox/todo/reports'
+                    ? ['reports']
+                    : h === 'inbox/todo/errors'
+                      ? ['events']
+                      : h === 'inbox/todo/alerts'
+                        ? ['alerts']
+                        : LIVE_STATS.includes(h) || ['inbox/coverage/games', 'inbox/todo/health'].includes(h)
+                          ? ['ans']
+                          : h === 'photos/stats/overview'
+                            ? ['ratings']
+                            : [];
   const go = {
     ans: () => loadStats(),
     ratings: () => loadStats(true),
@@ -10536,7 +10590,8 @@ function sheetEarly(h) {
     pages: loadPages,
     events: loadEvents,
     alerts: loadAlerts,
-    reports: loadReports
+    reports: loadReports,
+    cards: loadCards
   };
   need.forEach(k => Promise.resolve(go[k]()).catch(() => {}));
 }

@@ -1133,6 +1133,7 @@
       admins: ['Ana Demo']
     };
     S.alerts = alerts;
+    S.cards = cardRows();
     // Code.gs pools_: each subject's game photos per unit, from the real public files its SUBJECTS pool names.
     await Promise.all(
       SUBJECTS.filter(X => X.pool).map(X =>
@@ -1227,7 +1228,61 @@
     String(s || '')
       .trim()
       .toLowerCase();
-  function answers() {
+  // The Device of an answer (readAnswers with devs: 1, index 25): one device a player, the anonymous id of the player's name in
+  // another form (8 to 16 lower-case letters and digits, as Code.gs dev_ keeps one).
+  const devOfAid = a => 'dv' + String(a).slice(1) + 'x';
+  // The Cards log (Code.gs CARDS_TAB, served by readEvents with cards: 1, newest first: [id, time, device, kind, message, where,
+  // page, detail, app, browser]), made up from the signed-in demo players' answers by a hash of the name, no random draw (the
+  // rest of the demo stays as it is): a card shown 20 s before each player's first answer on a genus, but not for every third
+  // genus (so the page has its "no card logged" row), and a comparison opened 30 s after each player's first three mix-ups.
+  // The log is taken to have started before every demo answer.
+  function cardRows() {
+    const h = s => {
+        let x = 2166136261;
+        for (const c of String(s)) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0;
+        return x;
+      },
+      out = [],
+      seen = new Set(),
+      opened = new Map(),
+      met = new Map();
+    const row = (t, name, k, msg, d) => [
+      'democd' + out.length,
+      t,
+      devOfAid(aid(name)),
+      k,
+      msg,
+      '',
+      'quiz',
+      JSON.stringify(d),
+      '190',
+      'Chrome 140 mobile'
+    ];
+    [...S.rows]
+      .filter(r => !/^~/.test(r[0]))
+      .sort((a, b) => a[1] - b[1])
+      .forEach(r => {
+        const [name, t, g, a, ok] = r,
+          k = name + '|' + g;
+        if (!seen.has(k)) {
+          seen.add(k);
+          const n = (met.get(name) || 0) + 1;
+          met.set(name, n);
+          if (h(k) % 3) out.push(row(t - 20e3, name, 'card', g, {s: 'coral', st: n <= 4 ? 1 : 0}));
+        }
+        if (!ok && a && a !== g) {
+          const p = [g, a].sort().join('|'),
+            o = opened.get(name) || new Set();
+          if (o.size < 3 && !o.has(p)) {
+            o.add(p);
+            opened.set(name, o);
+            out.push(row(t + 30e3, name, 'cmp', p, {s: 'coral'}));
+          }
+        }
+      });
+    return out.sort((x, y) => y[1] - x[1]);
+  }
+  function answers(devs = false) {
     const out = {ok: true, rows: [], players: {}, me: aid(ME)},
       arch = new Set(
         Object.values(S.users)
@@ -1270,6 +1325,13 @@
       out.players[aid(u.name)] = [u.learned, u.seen, u.total, th];
     });
     out.excluded = S.excluded.slice(); // Code.gs sxSet_: the ids left out of the statistics
+    // devs: 1 (Code.gs answers_): each row ends with its Device at index 25, '' for a deleted account's; 24 stays null
+    if (devs)
+      out.rows = out.rows.map(r => {
+        const x = r.slice();
+        while (x.length < 24) x.push(null);
+        return x.concat([null, r[11] === 2 ? '' : devOfAid(r[0])]);
+      });
     return out;
   }
   // The admin's light read (Code.gs live_): the log's last 50 rows as
@@ -1724,8 +1786,8 @@
       }
       const p = JSON.parse(opts.body || '{}');
       if (p.readReports) return ok({ok: true, rows: S.reports.map(r => r.slice())});
-      // pages: 1 reads the Pages tab.
-      if (p.readEvents) return ok({ok: true, rows: (p.pages ? S.pages : S.events).map(r => r.slice())});
+      // pages: 1 reads the Pages tab, cards: 1 the Cards tab.
+      if (p.readEvents) return ok({ok: true, rows: (p.cards ? S.cards : p.pages ? S.pages : S.events).map(r => r.slice())});
       // The Alerts tab (admin.js loadAlerts).
       if (p.readAlerts) return ok({ok: true, rows: S.alerts.map(r => r.slice())});
       // The infrastructure numbers (admin.js loadInfra, Code.gs readInfra_): made-up figures, one past 70% of its limit.
@@ -1746,7 +1808,7 @@
       // The admin asks for the log lean (admin.js leanIn): served so, as Code.gs answers_ does (core.js rowsPack); its rows
       // otherwise.
       if (p.readAnswers) {
-        const a = answers(),
+        const a = answers(!!p.devs),
           lean = p.lean ? rowsPack(a.rows) : null;
         if (lean) {
           a.lean = lean;
@@ -1801,9 +1863,11 @@
       : p.readStats
         ? 'stats'
         : p.readEvents
-          ? p.pages
-            ? 'pages'
-            : 'events'
+          ? p.cards
+            ? 'cards'
+            : p.pages
+              ? 'pages'
+              : 'events'
           : p.readAlerts
             ? 'alerts'
             : p.readInfra
