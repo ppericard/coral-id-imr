@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v252 (2026-12-02)
+
+The embedded `core.js` copy only (REE-32): `SEASLUG_ACH` gains two more rungs of the sea slugs' species ladder, `sssp5` and `sssp25` (5 and 25 species at Advanced by their scientific names, beside `sssp1`, `sssp10` and `sssp50`; Pierre, 2026-12-02 14:37 Manila: «Et pourquoi on ne rajoute juste pas des succès à 5, 10, 25 et 50 espèces?»; their names and tiers the integrator's call, easy to correct). The script reads no achievement list (`achs_` counts every saved id as before), and no replay, progress or rules version moves (rule D5): nothing it does changes
+
 ## v251 (2026-12-02)
 
 The opening hold reads each answer's full prediction, the logged `e` with its format offset (REE-376; Pierre, 2026-12-02 07:28 Manila, «2 oui», decision 2 of the comparison in REE-374). `hold_` sums `core.js` `holdE` of each row instead of its `Expected` alone: `g + (1 - g) * sig(logit((e - g) / (1 - g)) + o)`, with `o` the format offset in the row's `Scoring` record, `g` the guess rate the fit reads (`guessOf`: the row's `Mode` and `Choices`) and the share clamped to 1-99%, as `fmtFit` reads the same rows, so the device (`model.js` `holdRead`) and the sheet sum the same hold from the same log. A row with no offset (logged before the scoring record, a format fitted at 0, a subject the sheet does not rate) reads its `e` as before. The cached hold carries the way it was summed (`HOLD.F`), so a hold the script before cached is never served in the old way. The app reads the full prediction only from this version (`HOLD_SHEET`, rule D4; `holdSync` takes the reply's own `v`), the logged `e` before it. Nothing is added to a row or a reply, and no progress changes: the hold decides only whether a new genus opens and how much easier the photos aim, so there is no rules version (rule D5)
