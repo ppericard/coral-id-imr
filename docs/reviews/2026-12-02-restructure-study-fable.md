@@ -115,9 +115,10 @@ The 281 commits include the admin's Publish and the photo workflow's commits, wh
 ### 2.2 The text would cut well; what a cut alone leaves
 
 **The cut [measured].** I drew a candidate cut of each file along its present order (section 3.2): runs of whole
-top-level statements, as the core's parts are. Each candidate part parses on its own, and the parts joined are the file,
-byte for byte (16 parts of `model.js`, 18 of `quiz.js`, 19 of `app.js`, 22 of `Code.gs`'s own code). Then, for each past
-commit on a file, I looked up which candidate parts its changed lines fall in:
+top-level statements, as the core's parts are. Each candidate part parses on its own, the parts joined are the file,
+byte for byte, and each part's first line is found once in its file, which is what `tools/sync_core.py --fix` needs to
+carry an edit back (16 parts of `model.js`, 18 of `quiz.js`, 19 of `app.js`, 22 of `Code.gs`'s own code). Then, for each
+past commit on a file, I looked up which candidate parts its changed lines fall in:
 
 | File | Commits | Touch one part | Touch two or three | Pairs of commits with no part in common |
 | --- | ---: | ---: | ---: | ---: |
@@ -240,7 +241,7 @@ a global scope" [cited, source 11].
   joined, byte for byte; a `--check` fails otherwise, in the fast tier and in CI. They are marked generated
   (`.gitattributes`), formatted through the joined file, and left out of the published site as `/core/` is.
 - **Nothing that loads them changes.** `index.html`'s tiers, `sw.js` `SHELL`, the deploy's stamps and minifying, the
-  smokes, and the 173 test files that read these files as text keep working on the same bytes [inference from the core's
+  smokes, and the tests that read these files as text keep working on the same bytes [inference from the core's
   record: "every byte the browsers and the sheet run" was unchanged].
 - **A part is a lane; a generated file is none.** A conflict in a generated file is settled by regenerating it. This is
   Pierre's rule of 15:12 for the core, which #1711 wrote into W27 and the queue; extending it to these files is
@@ -264,7 +265,8 @@ at deploy only, would end "no build step while developing" and is not proposed.
 The cuts below are **[new]**: my reading of each file's present order, checked only by the measures in the columns.
 The criterion is **[adapted]** from Parnas: a module hides one design decision likely to change, so that a change stays
 inside it (source 20, recalled); the columns say how well the past changes would have stayed inside. Line ranges are at
-`5dc62b4b`. Names are placeholders; small neighbours can be merged. "Swapped" is the number of units naming a swapped
+`5dc62b4b`, each from a part's first declaration: a real cut starts a few lines higher, at the comment above it. Names
+are placeholders; small neighbours can be merged. "Swapped" is the number of units naming a swapped
 global; "cuts" the `block()` cuts starting in the part, with their test files; "commits" those since 2026-11-23.
 
 **`model.js` → `model/` (16 parts).** Four owners: what to ask (the draw), the opening path, time, and the evidence.
@@ -474,8 +476,9 @@ calls replaces a project's whole file list in one request (source 9). What takes
 - **`autoUpdate_`, `MANIFEST_SHA256` and `appsscript.json` do not change.** The script still reads one file from the
   `release` branch and installs it. Rule D3 and the release branch hold as written.
 - What changes is tooling: the join and its check; `tools/sheet_version.py --assign` writes `VERSION` in the `head` part
-  and regenerates (it already writes a gate in its core part); the queue settles a conflict in `Code.gs` by
-  regenerating, the `head` part's version lines aside (they stay "needs a hand", as today).
+  and regenerates (it already writes a gate in its core part). The queue's resolver (`tools/queue/resolve_gs.py`) today
+  settles the version lines and the core block and leaves any other conflict in `Code.gs` to a person [code]; it would
+  regenerate `Code.gs` from the merged parts, and leave to a person only a conflict inside a part.
 - The tests keep loading `Code.gs` whole (`tests/gas.js`): **the file tested is the file deployed, byte for byte**.
 
 ### 4.2 Option B: several deployed files, and what the self-update must become
