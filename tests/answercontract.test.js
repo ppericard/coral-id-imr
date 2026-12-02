@@ -441,6 +441,7 @@ test('a resend after a lost reply is logged once; the acknowledgement drops from
     get: q => s.get(q),
     post: b => {
       const r = s.post(b);
+      if (b.ld) return r; // a load by POST (sync.js LOADPOST_SHEET) is no save: the resend is the next save, not the load before it
       if (during) (during(), (during = null));
       if (lose && b.answers) return ((lose = false), new Error('reply lost'));
       return r;
