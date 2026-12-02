@@ -1,0 +1,13 @@
+# Codex comparison 13: independent learners and organisational practice
+
+Linear: REE-333. Copied unedited (in French, as written) from the Linear document "Comparaison indépendante Codex · REE-333 · Independent learners and organisational practice".
+
+**Lecture indépendante de Codex.** [N7J](<https://docs.google.com/document/d/1JdxA7RnrF8KUlackpWxjA4czg27LHH8Vx993wLNhuNs/edit>) et [V4N](<https://docs.google.com/document/d/1E25CkO-huVLwFvfVQY-lqLmvkDcFgDkA4VepPRJdHGs/edit>) portent sur le [commit 7cbd546](<https://github.com/ppericard/coral-id-imr/tree/7cbd5460db89b42e5d711f56ca8b098a4241440c>). Les mentions d’essais, d’effectifs et d’observations ci-dessous renvoient aux conditions décrites par leurs auteurs.
+
+### Une entrée indépendante et un contrat de cours explicite
+
+V4N relève qu’un apprenant indépendant arrive dans l’environnement institutionnel IMR, avec ses termes, son stockage et ses audiences. N7J apporte un parcours vérifiable : sur stockage vierge, un lien profond vers la clé aboutit sur l’accueil après l’orientation initiale ; un duel nommé peut être remplacé par un autre si les unités n’ont pas été débloquées. Pour un formateur qui envoie un exercice précis et pour un naturaliste qui ouvre un lien reçu, le produit perd ainsi l’intention exprimée avant même que l’algorithme d’apprentissage intervienne.
+
+**Décision réversible.** Conserver la destination pendant le premier lancement et lors de la reprise ; si l’activité est indisponible, expliquer la raison au lieu de changer silencieusement la question. Essayer le même lien sur une installation vierge, une installation existante et un profil sans les deux unités débloquées. Garder la progression guidée comme bon chemin d’entrée pour la personne qui vient explicitement commencer le cours. Étudier les choix de partage avant toute réutilisation de la pratique sur téléphone partagé.
+
+**Décision de fond.** V4N propose de décrire un programme par curriculum, cohorte, critère et responsabilité sur les données ; il privilégie un hébergement commun. N7J montre pourquoi une simple traduction globale ne suffit pas : un nom vernaculaire peut être juste pour une famille et trop imprécis pour une espèce selon la tâche. Tester un exercice rédigé par un partenaire, avec un vocabulaire, un rang et une règle d’acceptation locaux. Vérifier qu’il sait modifier puis réutiliser le cours sans Pierre. Décider ensuite si la garde des données impose un déploiement séparé. La démarche est utile avant d’ajouter une certification : personne n’a encore mesuré si la réussite au jeu prédit la tâche pour laquelle le partenaire voudrait qualifier un apprenant. [REE-173](<https://linear.app/reef-id/issue/REE-173>), [REE-320](<https://linear.app/reef-id/issue/REE-320>).

@@ -1,0 +1,15 @@
+# Codex comparison 06: security, privacy and access control
+
+Linear: REE-326. Copied unedited (in French, as written) from the Linear document "Comparaison indépendante Codex · REE-326 · Security, privacy and access control".
+
+**Lecture indépendante de Codex.** [N8V](<https://docs.google.com/document/d/1OaKbQ_ekU202dLa4pgiV16vXX2CG9p2f3s32uLtUUvk/edit>) et [U8G](<https://docs.google.com/document/d/1zElSsjNiy3odJTj-uVhANLjCU2F_0861ry9oYB5sZ7Q/edit>) portent sur le [commit 7cbd546](<https://github.com/ppericard/coral-id-imr/tree/7cbd5460db89b42e5d711f56ca8b098a4241440c>). Les mentions d’essais, d’effectifs et d’observations ci-dessous renvoient aux conditions décrites par leurs auteurs.
+
+### Un même compte assure plusieurs fonctions aux conséquences différentes
+
+Les deux rapports constatent que l’implémentation actuelle lie étroitement l’identité durable, le nom présenté au groupe, l’authentification et l’accès aux données d’autres personnes. Elles constatent aussi que l’autorité technique de publication GitHub peut emporter des droits applicatifs très larges. Conserver les protections existantes de révocation, la validation serveur et le cloisonnement des rôles déjà engagé. L’inspection ne démontre ni intrusion ni utilisation abusive en production.
+
+N8V fait ressortir l’audience réelle des classements et le surcroît d’enjeu lorsque le compte d’un formateur ouvre les données d’un groupe. U8G suit le parcours d’une donnée : des visites peuvent être reliées à un apprenant, la pratique antérieure sur un appareil partagé peut être attribuée à la mauvaise personne, et une déconnexion ordinaire peut laisser un secret réutilisable dans un rapport en attente. Leur différence sur la suppression est importante : le nettoyage nominal de l’inscription n’assure ni l’invalidation de toutes les analyses dérivées, ni la préservation d’une suppression après restauration. Traiter ces couches séparément.
+
+**Actions proposées.** Nettoyer les secrets des files de rapports, y compris les enregistrements hérités ; refuser l’affichage de données individuelles dérivées périmées ; mettre l’information présentée à l’apprenant en accord avec les usages réellement autorisés. Exercer sur comptes fictifs une déconnexion avec rapport en attente, un appareil partagé, une suppression suivie d’une reprise interrompue et une restauration. Examiner avec Pierre et l’organisation qui doit voir une activité nominative, la portée des classements et la conservation attendue. Ces choix engagent l’expérience des membres existants.
+
+**Décision de fond en lien avec [REE-31](<https://linear.app/reef-id/issue/REE-31>).** Isoler l’identité, l’authentification des rôles privilégiés et l’autorité de publication avant d’étendre les droits à de nouveaux publics. Le constat n’autorise pas la fusion de la PR de droits en attente d’accord. La proposition d’un clic humain pour tout déploiement sensible doit être comparée à une identité opérationnelle restreinte et à des contrôles automatisés, compte tenu de la priorité de réduire la supervision de Pierre.
