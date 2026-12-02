@@ -365,6 +365,7 @@ test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; 
           AUTOD: false,
           FINDX: false,
           warm: false,
+          trial: false, // the typed trial's question (quiz.js answer; |e)
           k: 4,
           nc: 4,
           tq: null,

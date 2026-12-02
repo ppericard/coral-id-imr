@@ -2579,7 +2579,23 @@ const TYPED = {
   exam: 2,
   k: Infinity
 };
-const typedP = n => typedShare(genScore(n), TYPED);
+// The typed trial (REE-381; Pierre, 2026-12-01 19:58 Manila: «je suis d'accord avec un essai automatique réversible»;
+// docs/LEARNING.md "Typed questions"): the share also reads the unit's own ability, which moves faster than its bar. A unit
+// the player has answered right at least `right` times and whose own ability s.th is `ability` or more is asked typed with
+// the chance `share` where its bar gives less (the bar's own share still counts: the larger of the two), whatever the bar
+// says (a unit's questions are typed under TYPED.from only here). The unit's own estimate, not the read that leans on the
+// global level for a unit of few answers (core.js abilityOf, levelMove): a good eye on a few units must not earn typed
+// questions on the others (study A and B, REE-191). One rule for every subject (rule S1): a unit's own answers, never
+// the subject or the rank. Automatic, behind this one switch: `on: false` gives the bar's share alone, as before.
+// Starting values from logic, not fitted (REE-55).
+const TYPED_TRIAL = {on: true, ability: 1.5, right: 2, share: 0.3};
+const typedBar = n => typedShare(genScore(n), TYPED);
+// Whether the trial gives unit n a larger typed share than its bar does (the question is then logged `|e`, quiz.js).
+const typedTrial = n => {
+  const s = P[n] || {};
+  return TYPED_TRIAL.on && (s.ok || 0) >= TYPED_TRIAL.right && s.th >= TYPED_TRIAL.ability && TYPED_TRIAL.share > typedBar(n);
+};
+const typedP = n => (typedTrial(n) ? TYPED_TRIAL.share : typedBar(n));
 // An exam question is typed while the typed answers it still needs fill the questions left (so all EXAM.n right always
 // include TYPED.exam typed ones), else with the genus's usual typed share: the format of an exam question then says
 // nothing a normal question at that level would not (an exam of typed questions only would give the exam away).
