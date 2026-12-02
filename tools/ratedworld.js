@@ -242,12 +242,20 @@ function world(U, seed, photos = 'normal', {coralSd = RATED.CORAL_GD} = {}) {
 // it off every unit's stream (world's below).
 const photoGen = (seed, f, salt = 'photo ') => gen((seed * 2654435761) ^ idHash(salt + f));
 // The player's offset of a seed's world, on a stream of its own (so a test reads it for many seeds without their worlds).
+// The study's switches of a job (learnsim --draw, --easenoise), set by runOne and runPop before the world and the engine are
+// made: draw, the fields of model.js ONE (the one draw, REE-245) to set in the app's vm (none: today's draw); easeNoise, the
+// judged ease's noise in the world (RATED.EASE.NOISE).
+const STUDY = {draw: null, ease0: RATED.EASE.NOISE};
+function study(j) {
+  STUDY.draw = j.draw && Object.keys(j.draw).length ? j.draw : null;
+  RATED.EASE.NOISE = j.easeNoise !== undefined && j.easeNoise !== null ? j.easeNoise : STUDY.ease0;
+}
 const piOf = seed => RATED.PI * normal(gen((seed * 2246822519) ^ 0x3c6ef372));
 // The fish units given as built by fishUnits (the tests' X), in the shape of unitsOf.
 const unitsOfX = X => (X === fishUnits() ? unitsOf('fish') : X);
 
 // The model.js bindings the planner reads.
-const MODEL = ['PDIFF', 'holdEase', 'answersSoFar', 'tally','introReady', 'INTRO', 'introHold', 'holdStep', 'openPace', 'openRight', 'introduced', 'mayOpen', 'openChance', 'shareRoom', 'openPick', 'introAdd', 'openRecent', 'asked', 'nextTarget', 'examReady', 'examTyped', 'typedP', 'distractors', 'trapsFor', 'plausibleK', 'examSet', 'photoSet', 'PICKD', 'famOf', 'confTerm', 'pgLook', 'startP', 'genusDiff', 'EXAM', 'TYPED', 'mxKept', 'genScore', 'LV_AT', 'progPct', 'startSet', 'imrSaid', 'introMap', 'varKind', 'examPassed', 'seenAdd'];
+const MODEL = ['PDIFF', 'holdEase', 'answersSoFar', 'tally','introReady', 'INTRO', 'introHold', 'holdStep', 'openPace', 'openRight', 'introduced', 'mayOpen', 'openChance', 'shareRoom', 'openPick', 'introAdd', 'openRecent', 'asked', 'nextTarget', 'examReady', 'examTyped', 'typedP', 'distractors', 'trapsFor', 'plausibleK', 'examSet', 'photoSet', 'PICKD', 'famOf', 'confTerm', 'pgLook', 'startP', 'genusDiff', 'EXAM', 'TYPED', 'mxKept', 'genScore', 'LV_AT', 'progPct', 'startSet', 'imrSaid', 'introMap', 'varKind', 'examPassed', 'seenAdd', 'aimP'];
 // model.js in a vm on the world's units, with the app's globals it reads (app.js) written here.
 // id: the simulated player's id, whose reserve (core.js reserveOf, on the units' own photos as the app has them) is split
 // out of the views (reserveSplit: the exam's photos, model.js examSet); '' none.
@@ -353,6 +361,12 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
   ctx.CLOCK = {t: Date.parse('2026-11-02T08:00:00Z')};
   vm.runInContext('Date.now = () => CLOCK.t;', ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'model.js'), 'utf8'), ctx, {filename: 'model.js'});
+  // learnsim --draw: the one draw's switch and its arms (model.js ONE), where this model.js has them.
+  if (STUDY.draw) {
+    if (vm.runInContext("typeof ONE === 'undefined'", ctx)) throw new Error('--draw: this model.js has no ONE (the one draw switch)');
+    ctx.__one = STUDY.draw;
+    vm.runInContext('Object.assign(ONE, __one);', ctx);
+  }
   // model.js's own bindings (its const and let live in the vm's global scope, not on ctx).
   const M = vm.runInContext('({' + MODEL.join(', ') + '})', ctx);
   // --live (playerOf liveRun): the app's mark of a unit answered live before the path opened it, absent from an app that
@@ -430,7 +444,8 @@ const typedOthers = (G, list, t, met) =>
 // 'item' (the gain depends on the answer, as learnsim's item learner: a miss teaches MISS times more, the unit wrongly
 // given PICKED, a card as one right answer).
 const ITEM = {MISS: 1.5, PICKED: 0.5};
-function runOne(U, {profile, seed, N, cps, photos = 'normal', app = 'truth', beyond = '', learner = 'count', subject, coralSd, keep = false, calib = null, spknow = true, live = 0, liveOff = false}) {
+function runOne(U, {profile, seed, N, cps, photos = 'normal', app = 'truth', beyond = '', learner = 'count', subject, coralSd, keep = false, calib = null, spknow = true, live = 0, liveOff = false, draw = null, easeNoise = null}) {
+  study({draw, easeNoise});
   if (subject) U = unitsOf(subject);
   if (!U.slate) U = unitsOfX(U);
   const W = world(U, seed, photos, coralSd ? {coralSd} : {}),
@@ -488,6 +503,9 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
   const rows = [],
     expo = [],
     uo = [],
+    zq = [], // per question: the true success q (zone, tooHard), the same on the engine's guess rate (zk) and the aim a then
+    zk = [],
+    za = [],
     preOW = [],
     owAt = {},
     advAt = {},
@@ -561,6 +579,14 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       // The learner's true logit on this question (ability - difficulty, recognition), before it learns from it: the
       // knowledge-gap term of the simulated seconds (runPop, --gap).
       gap = logit(know[t]) + pi - d - (ph.length === 1 ? RATED.SINGLE : 0);
+    // The question's true success q: what this learner does (it recognises with sig(gap), else guesses uniformly among every
+    // choice shown, chs; typed: a wrong or empty answer, so sig(gap)), against the aim a then (model.js aimP): learncmp's zone
+    // and tooHard (REE-245). zk: the same with the engine's guess rate (1 / k, k the plausible choices, as the design's section
+    // 7.1 wrote it), the sensitivity zoneK and tooHardK read; they differ where fewer choices are plausible than are shown
+    // (Codex review, #1690).
+    zq.push(Math.round(1e4 * (typed ? sig(gap) : 1 / chs.length + (1 - 1 / chs.length) * sig(gap))) / 1e4);
+    zk.push(Math.round(1e4 * (typed ? sig(gap) : 1 / k + (1 - 1 / k) * sig(gap))) / 1e4);
+    za.push(Math.round(1e4 * M.aimP()) / 1e4);
     let c = t;
     if (!rec) {
       if (typed) c = r() < 0.5 ? '' : (same.length ? same[Math.floor(r() * same.length)] : '') || '';
@@ -776,6 +802,9 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     c3,
     expo,
     uo,
+    zq,
+    zk,
+    za,
     preOW,
     knows: [...knows],
     spKnows: [...spK], // the species units at the profile's sp.hi (tools/learnprof.js sp)
@@ -879,7 +908,8 @@ function rateErr(st, TW, W) {
 // seconds, gap their knowledge-gap term (secOf), every the rounds between two refreshes of the ratings served. Returns
 // {runs: one per player (runOne's), pop: {seed, times, gap, rho (beta against d), at: [{q, err, errW, corr, gdErr,
 // photos}]}}; keep: also the log, the world W and its seconds TW (an app world's stats and truth from a population).
-function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject, coralSd, profiles, times = 'rho25', every = 25, keep = false, beyond = '', gap = 0, calib = null, spknow = true}) {
+function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject, coralSd, profiles, times = 'rho25', every = 25, keep = false, beyond = '', gap = 0, calib = null, spknow = true, draw = null, easeNoise = null}) {
+  study({draw, easeNoise});
   if (subject) U = unitsOf(subject);
   if (!U.slate) U = unitsOfX(U);
   // The corals only: the sheet rates the replayed subject's photos (Code.gs stats_), and a fish photo
@@ -930,15 +960,16 @@ async function main(o) {
     jobs = [];
   const pop = o.app === 'sheet',
     POP = [];
+  if (o.easeNoise !== undefined && o.easeNoise !== null) RATED.EASE.NOISE = o.easeNoise; // for the printed settings and the file's `rated`
   // --live plays its answers in a player's own run (runOne); the sheet's population (runPop) has none: refused, never
   // silently left out (Codex review #1234).
   if (pop && o.live) throw new Error('--live: not with --app sheet (the population runs no live answers); use --app truth or own');
   // --app sheet: one job per seed, the whole population (runPop); else one per (profile, seed).
   for (let s = o.seed0 + 1; s <= o.seed0 + o.seeds; s++)
-    if (pop) jobs.push({pop: 1, subject: o.subject, seed: s, N: o.N, cps, photos: o.dist, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, profiles: o.profiles, times: o.times, every: o.every, gap: o.gap || 0, calib: o.calib || null, spknow: o.spknow !== false});
+    if (pop) jobs.push({pop: 1, subject: o.subject, seed: s, N: o.N, cps, photos: o.dist, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, profiles: o.profiles, times: o.times, every: o.every, gap: o.gap || 0, calib: o.calib || null, spknow: o.spknow !== false, draw: o.draw || null, easeNoise: o.easeNoise ?? null});
     else
       for (const profile of o.profiles)
-        jobs.push({subject: o.subject, profile, seed: s, N: o.N, cps, photos: o.dist, app: o.app, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, calib: o.calib || null, spknow: o.spknow !== false, live: o.live || 0, liveOff: !!o.liveOff});
+        jobs.push({subject: o.subject, profile, seed: s, N: o.N, cps, photos: o.dist, app: o.app, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, calib: o.calib || null, spknow: o.spknow !== false, live: o.live || 0, liveOff: !!o.liveOff, draw: o.draw || null, easeNoise: o.easeNoise ?? null});
   const runs = [],
     planned = jobs.length,
     budget = o.budget || new CB.Budget(), // learnsim's clock, started when the slot was held
@@ -1042,6 +1073,8 @@ async function main(o) {
           checkpoints: cps,
           profiles: Object.fromEntries(o.profiles.map(n => [n, o.spknow === false ? {...LP.profOf(n, o.subject), sp: null} : LP.profOf(n, o.subject)])),
           rated: RATED,
+          draw: o.draw || {},
+          easeNoise: o.easeNoise ?? RATED.EASE.NOISE,
           dist: o.dist,
           learnerKind: o.learner || 'count',
           coralSd: o.subject === 'coral' ? o.coralSd || RATED.CORAL_GD : null,

@@ -739,6 +739,7 @@ const DOC_MARKS = {
   'docs/spec/cards.md': [33, 180],
   'docs/spec/sync.md': [82, 220],
   'docs/spec/answer.md': [13, 160], // new, 2026-11-27: one logged answer's contract (REE-284)
+  'docs/spec/photo-checks.md': [5, 200], // new, 2026-12-01: the photo checks' file and page (REE-194)
   'docs/spec/reviews.md': [10, 200], // new, 2026-11-30: the review sets' format and the Reviews page (REE-252, REE-357); its tables' rows are long
   'docs/spec/content.md': [16, 130],
   'docs/spec/data.md': [34, 140],
