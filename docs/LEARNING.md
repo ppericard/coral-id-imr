@@ -1757,7 +1757,8 @@ replay".
   right answer counts as recognised; a row with no `e` and `th` counts in the counts only and moves no ability.
 - **What the replay gives and what the device keeps** (`core.js` `replayedOf`): per unit the log has answers on, the
   replay's record (the bar, counts, recent results, typed questions, photos seen, offers and mix-ups, ability, its level
-  move and volatility, run, the later last answer `at`, a duel won on either side, variant groups left `vl`; the photos
+  move and volatility, run, the later last answer `at`, a duel won on either side, variant groups left `vl`, a
+  species' box `bx` (below); the photos
   seen per photo the larger of the two sides, since the device also counts as shown a corallites hint revealed after the
   answer, which the log leaves out and the exam must not meet as new), `pm` 1 and the rules version (so `mergeProgress`
   keeps it over an older copy of the same answers); for the global level, the replay's ability, typed opportunities,
@@ -1776,6 +1777,17 @@ replay".
   view a photo was shown in). A unit the log has no answer on keeps the device's record only if it counts no answer
   either (its answers are in no log). The opening hold is not here: the sheet replays it from the same log (`Code.gs`
   `hold_`).
+- **The species' hidden checklist** (`core.js` `replayProgress`, `bxStep`, `bxQualifies`, `BOX`; the design:
+  [the species exams](reviews/2026-11-23-fish-species-exams-design.md) §3; the decision:
+  [the species box](decisions/2026-12-02-species-box.md)): every species unit (a unit whose level's rank is the species,
+  `LEVELS`: the fish's common-name and scientific species, the sea slugs' scientific species; none for the corals) has
+  a box `bx` on its record, derived from the log. It ticks on right answers on two different days, each a qualifying
+  one: an ordinary question on a photo this player was never shown, on any unit of the subject, with the unit's bar at
+  Advanced (`BOX.AT`, 0.8) or above before the answer; or an exam question (`|x`), whatever its photo. A miss on the
+  species, shown or given as the answer for another, unticks it and drops a first day waiting. Stored as 1 (ticked) or
+  -(day + 2) (one qualifying answer on that day), absent otherwise. A day is the calendar day at UTC+8 (`BOX.TZ`, Dauin's),
+  never the device's, so the sheet and every device read the same one. No bar moves and nothing reads the box yet: the
+  species exam that asks the unticked species comes with the exam itself.
 - **Rules versions** (`core.js` `RVS` for the corals, `FISH_RVS`, `SEASLUG_RVS`; rule D5): every change to a progress
   rule appends `{v, at, why, msg}`; a change to how `Code.gs` `stats_` computes what the corals' replay reads from it
   (`mem`, `conf`, `fmt`, `gd`, the photos' time terms) is one. A version is not a frozen engine: the sheet always replays with the code's
