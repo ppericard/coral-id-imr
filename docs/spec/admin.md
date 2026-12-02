@@ -306,9 +306,18 @@ encrypted in the browser with the admin password (`reefid-admin-vault`). Once un
 Collaborators who cannot scope a fine-grained token to this personal repository are pointed to a classic token (`repo`
 scope).
 
-Publish first shows a summary (`pubSummary()`: counts per kind of change, the genera touched, and every subject's counts:
-`treeSummary`, `lightSummary`, `coverSummary`, `contentSummary`, the auto-sort decisions) and asks to confirm; a change of
-structure confirms once more ([admin-tree.md › Structure](admin-tree.md#structure-circles-and-look-alike-pairs)).
+Publish first opens a review in the page (`admin-publish.js` `pubAsk`, no browser dialog: a phone's cannot show a photo; a
+sheet from the bottom on a phone, a card from 600 px, Cancel and Publish always in reach) and asks to confirm. The review
+lists, by kind and riskiest first, **photos excluded**, **photos marked not this species**, **photos moved** (Not this
+genus, a view), **photos back in play**, **covers changed** and **reports marked** (Done, Stand-by, Dismissed, Reopened),
+each line with the unit, what changes and the photo with its id (`pubChanges`; the first 8 of a kind, the rest behind "and N
+more"; a report shows its status, unit and photo, never its text). Under **Also** it counts the other kinds as
+`pubSummary(true)` does (counts per kind of change, the genera touched, and every subject's counts: `treeSummary`,
+`lightSummary`, `coverSummary`, `contentSummary`, the auto-sort decisions), without the kinds listed above;
+`pubSummary()` keeps every kind. A tree subject's unit names and photos come from the files the Reports page reads, read
+when its part has changes. A change of structure puts its warning at the top of the review
+([admin-tree.md › Structure](admin-tree.md#structure-circles-and-look-alike-pairs)). Whether each line may be left out of the
+Publish (as REE-194's batch review screen) is not decided (REE-356).
 "Validate N" (Growth form) asks too. Publish re-reads `curation.json` (never from the HTTP cache), merges with `merge3`,
 retries once by itself on a 409, and names in its toast any published choice the draft replaced. Its commit messages end
 with `(by <GitHub login>)`. The Candidate photos workflow that follows a push of `curation.json` downloads the photos in
