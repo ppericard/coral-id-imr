@@ -871,18 +871,14 @@ function recordAnswer({
     if (given) memRecalc(st(c), pmem());
   });
   const nw = seenPh.filter(p => !(s.ps || {})[p.f]).length;
-  // A species' box (core.js bxStep, with the replay's reads: its bar and the photos shown before this answer, never after
-  // the scorer has moved them): this right answer qualifies when it is an exam question, or a photo never shown at Advanced.
-  const boxed = bxSpecies(target),
-    bxQ =
-      good &&
-      boxed &&
-      bxQualifies(
-        exq,
-        barOf(s, P, target),
-        seenPh.map(p => p.f),
-        shownAll()
-      );
+  // A species' box (model.js boxQual): whether this right answer qualifies, read before the scorer moves the bar and the
+  // photo memory, as the replay reads them.
+  const bxQ = boxQual(
+    target,
+    good,
+    exq,
+    seenPh.map(p => p.f)
+  );
   // One scorer (core.js scoreAnswer; docs/LEARNING.md "One scorer"): the question as the game had it (core.js scoreInputs
   // builds it from the question and the model's reads below, and says what each input is), logged as its scoring record
   // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
@@ -939,23 +935,13 @@ function recordAnswer({
   if (!good) [target, ...(given ? [c] : [])].forEach(n => P[n] && P[n].mx && !mxKept(n) && delete P[n].mx);
   // The species' boxes as the full replay keeps them (core.js replayProgress bxStep: the log is the reference, the next replay
   // gives the same): the species shown, and a species given as the answer for another, unticked by the miss.
-  if (boxed) {
-    const b = bxStep(s.bx, good, bxQ, at ? Date.parse(at) : Date.now());
-    if (b === undefined) delete s.bx;
-    else s.bx = b;
-  }
-  if (given && bxSpecies(c) && P[c]) delete P[c].bx;
+  boxAnswer(target, good, bxQ, given ? c : '', at ? Date.parse(at) : Date.now());
   if (typeof stateBump === 'function') stateBump('rec');
-  // A species' group exam (model.js grpPassed): a right answer that leaves every species of the group at its entry with its
+  // A species' group exam (model.js grpLearn): a right answer that leaves every species of the group at its entry with its
   // box ticked and no variant group left passes it, and the whole set is learned together, with one toast for the group.
-  if (good && grpOf(target)) {
-    const won = grpPassed(target);
+  if (good) {
+    const won = grpLearn(target);
     if (won.length) {
-      const when = Date.now();
-      won.forEach(n => {
-        P[n].mx = when;
-        delete P[n].ex;
-      });
       if (typeof stateBump === 'function') stateBump('rec');
       const by = (GX(target) || {}).kind === 'sci' ? 'scientific' : 'common';
       setTimeout(

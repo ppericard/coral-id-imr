@@ -385,8 +385,8 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
   );
   // A level opens in a group (model.js openFresh, openGroup, levelTop, lvlNeed; rule L4): an app without them opens one
   // unit at a time, within the rank share (shareRoom), as before. __groups: INTRO.START where the app has them (spUnits).
-  // The species' group exam (model.js grpOf, grpPassed; shownAll for a box): none in an app without it.
-  ['openFresh', 'openGroup', 'levelTop', 'lvlNeed', 'rankKind', 'grpOf', 'grpPassed', 'shownAll', 'examOn'].forEach(
+  // The species' group exam and box (model.js grpOf, boxQual, boxAnswer, grpLearn): none in an app without them.
+  ['openFresh', 'openGroup', 'levelTop', 'lvlNeed', 'rankKind', 'grpOf', 'boxQual', 'boxAnswer', 'grpLearn', 'examOn'].forEach(
     k => (M[k] = vm.runInContext(`typeof ${k} === 'function' ? ${k} : null`, ctx))
   );
   ctx.__groups = M.openGroup ? M.INTRO.START : 0;
@@ -635,8 +635,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       Math.max(0, ...ph.map(p => C.VAR_KINDS.indexOf(M.varKind(t, p))))
     ]);
     // A species' box (quiz.js recordAnswer: core.js bxStep), read before the scorer moves the bar and the photo memory.
-    const boxed = C.bxSpecies(t),
-      bxQ = ok && boxed && C.bxQualifies(exam, C.barOf(P()[t], P(), t), ph.map(p => p.f), M.shownAll ? M.shownAll() : new Set());
+    const bxQ = M.boxQual ? M.boxQual(t, ok, exam, ph.map(p => p.f)) : false;
     const q = scoreQ(M, ctx, G, {t, c, ok, k, chs, seen: ph});
     const res = C.scoreAnswer(P(), q);
     if (typeof res.e === 'number') M.holdStep(res.e, ok); // the opening hold (quiz.js answer)
@@ -659,17 +658,8 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     if (!ok && G[c] && P()[c]) delete P()[c].ex;
     if (!ok) [t, ...(G[c] ? [c] : [])].forEach(n => P()[n] && P()[n].mx && !M.mxKept(n) && delete P()[n].mx);
     // The species' boxes and the group's exam (quiz.js recordAnswer: core.js bxStep, model.js grpPassed).
-    if (boxed) {
-      const b = C.bxStep(s.bx, ok, bxQ, ctx.CLOCK.t);
-      if (b === undefined) delete s.bx;
-      else s.bx = b;
-    }
-    if (!ok && G[c] && C.bxSpecies(c) && P()[c]) delete P()[c].bx;
-    if (ok && M.grpOf && M.grpOf(t)) {
-      const won = M.grpPassed(t);
-      won.forEach(n => ((P()[n].mx = 1), delete P()[n].ex));
-      if (won.length) qs.groups = (qs.groups || 0) + 1;
-    }
+    if (M.boxAnswer) M.boxAnswer(t, ok, bxQ, !ok && G[c] ? c : '', ctx.CLOCK.t);
+    if (ok && M.grpLearn && M.grpLearn(t).length) qs.groups = (qs.groups || 0) + 1;
     // The learner learns: by the number of answers, or by the answer (ITEM).
     if (learner === 'item') {
       teach(t, ok ? 1 : ITEM.MISS);

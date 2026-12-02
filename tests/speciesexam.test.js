@@ -4,20 +4,18 @@ require('./slot.js').testGuard();
 // species under its parent (sibs). The set is the group's species at their entry; the exam asks those that still need it, one
 // at a time, the least recently asked first, EXAM.gap answers apart for the whole group; it is passed when every box of the
 // set is ticked (core.js bxStep) and no variant group is left, and the whole set is learned together. model.js grpOf, grpSet,
-// grpNext, grpPassed, examOn, examReady, examTyped, missing, run whole in the rated world's vm; quiz.js recordAnswer's box
-// mirror and group pass from their source; app.js treeGenera's sibs; model.js examsOn (rule D4).
+// grpNext, grpPassed, grpLearn, boxQual, boxAnswer, examOn, examReady, examTyped, missing, examsOn (rule D4), run whole in the
+// rated world's vm (quiz.js recordAnswer and the rated world call the same functions); app.js treeGenera's sibs.
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
   vm = require('vm');
 const C = require('../core.js'),
-  RW = require('../tools/ratedworld.js'),
-  block = require('./block.js');
+  RW = require('../tools/ratedworld.js');
 
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
-  QUIZ = read('quiz.js'),
   MODEL = read('model.js');
 const DAY = 864e5,
   run = (e, js) => {
@@ -220,158 +218,84 @@ test('missing(): a species says what its exam waits for', () => {
   assert.ok(!/mastery exam/.test(m().join(' ')), "never the genus exam's five questions");
 });
 
-// quiz.js recordAnswer's box mirror and group pass, from its source, on a species: the scorer for real (core.js), the app's
-// stubs around it (as tests/answercontract.test.js recorder); the bar a variable (the replay reads the same barOf).
-const RECSRC = block(QUIZ, 'function recordAnswer({', '\n}\n', {through: true, file: 'quiz.js'});
-function device(extra = {}) {
-  const P = {},
-    pops = [],
-    zero = () => 0,
-    st = {bar: 0.9},
-    ctx = {
-      console,
-      crypto: require('crypto').webcrypto,
-      P,
-      SUBJ: C.subjectOf('fish'),
-      PICKD: {SINGLE: 0.5},
-      GX: n => (n ? {id: n, parent: 'f:F', kind: 'cn', exam: 'group', noex: 1} : null),
-      st: n => P[n] || (P[n] = {ok: 0, ko: 0, streak: 0}),
-      dropPlans() {},
-      mxRecalc: f => f(),
-      memRecalc() {},
-      pmem: zero,
-      scoreInputs: C.scoreInputs,
-      scoreAnswer: C.scoreAnswer,
-      scoreLog: C.scoreLog,
-      contrastQ: C.contrastQ,
-      fmtOf: C.fmtOf,
-      fmtOff: C.fmtOff,
-      pfmt: () => ({}),
-      photoDiff: zero,
-      famOf: () => -0.12,
-      confTerm: zero,
-      pgLook: () => false,
-      startP: zero,
-      genusDiff: zero,
-      photoTimeQ: () => undefined,
-      varRight() {},
-      EXAM: {n: 5},
-      TYPED: {exam: 2},
-      examPassed: () => false,
-      mxKept: () => true,
-      speciesShown: () => '',
-      rankOf: () => '',
-      unitRankOf: C.unitRankOf,
-      unitName: () => '',
-      cxField: () => ({}),
-      offerOf: () => ({}),
-      nameForm: () => 'c',
-      kindOf: () => '',
-      cvField: () => ({}),
-      TYPEDQ_RJ: 10,
-      HOLDS: 0,
-      tally: () => 0,
-      unameT: x => x,
-      achPop: o => pops.push(o),
-      setTimeout: f => f(),
-      barOf: () => st.bar,
-      bxSpecies: C.bxSpecies,
-      bxStep: C.bxStep,
-      bxQualifies: C.bxQualifies,
-      grpOf: () => null,
-      grpPassed: () => [],
-      holdStep() {},
-      startStep() {},
-      comebackStep() {},
-      answeredAt() {},
-      logAnswer() {},
-      save() {},
-      answerId: C.answerId,
-      ...extra
-    };
-  // model.js shownAll: the photos shown on any unit.
-  ctx.shownAll = () => new Set(Object.values(P).flatMap(s => (s && s.ps ? Object.keys(s.ps).filter(f => (s.ps[f] || [0])[0] > 0) : [])));
-  vm.createContext(ctx);
-  vm.runInContext(RECSRC, ctx);
-  ctx.pops = pops;
-  ctx.bar = b => (st.bar = b);
-  return ctx;
+// The box at each answer on the device (model.js boxQual, boxAnswer, which quiz.js recordAnswer and the rated world call), as
+// the full replay keeps it (core.js bxStep, bxQualifies): the bar a variable, the photos shown from the records' s.ps.
+const T0 = Date.UTC(2026, 10, 10, 0, 0), // 08:00 in Dauin (UTC+8), the first day
+  day = ms => C.bxDay(T0 + ms),
+  A = 's:a';
+function deviceOf() {
+  const {e} = fish(),
+    bar = {v: 0.9};
+  e.ctx.barOf = () => bar.v;
+  e.ctx.P[A] = {ok: 9, ko: 0};
+  // One answer on species n (good or not), on photo f at ms after T0, an exam question or not; c the species given instead.
+  const ask = (o = {}) => {
+    const n = o.n || A,
+      good = o.ok !== 0,
+      q = vm.runInContext(`boxQual(${J(n)}, ${good}, ${!!o.exq}, ${J([o.f])})`, e.ctx);
+    vm.runInContext(`boxAnswer(${J(n)}, ${good}, ${q}, ${J(o.c || '')}, ${T0 + (o.ms || 0)})`, e.ctx);
+    // the photo is shown now (the scorer's memory)
+    const r = (e.ctx.P[n] = e.ctx.P[n] || {});
+    r.ps = {...(r.ps || {}), [o.f]: [((r.ps || {})[o.f] || [0])[0] + 1, good ? 1 : 0]};
+  };
+  return {e, bar: v => (bar.v = v), ask, bx: n => (e.ctx.P[n || A] || {}).bx};
 }
-const T0 = Date.UTC(2026, 10, 10, 0, 0); // 08:00 in Dauin (UTC+8), the first day
-const ask = (D, o) =>
-  D.recordAnswer({
-    cur: 'quiz',
-    mq: o.exq ? 'quiz|x' : 'quiz',
-    target: o.target || 's:a',
-    c: o.c === undefined ? (o.ok ? o.target || 's:a' : '') : o.c,
-    k: 4,
-    chs: ['s:a', 's:b', 's:c', 's:d'],
-    ph: [{f: o.f, view: 'wide'}],
-    exq: !!o.exq,
-    tm: {rt: 4},
-    at: new Date(T0 + (o.ms || 0)).toISOString()
-  });
-const day = ms => C.bxDay(T0 + ms);
 
-test('quiz.js: the box mirror, as the replay keeps it: two days, never-shown photos, Advanced, a miss unticks', () => {
-  const D = device();
-  ask(D, {ok: 1, f: 'p1', ms: 1000});
-  assert.strictEqual(D.P['s:a'].bx, -(day(1000) + 2), 'a right answer on a new photo at Advanced: one day waiting');
-  ask(D, {ok: 1, f: 'p2', ms: 2000});
-  assert.strictEqual(D.P['s:a'].bx, -(day(1000) + 2), 'a second the same day ticks nothing');
-  ask(D, {ok: 1, f: 'p3', ms: DAY + 1000});
-  assert.strictEqual(D.P['s:a'].bx, 1, 'the next day: ticked');
-  ask(D, {ok: 1, f: 'p4', ms: 2 * DAY});
-  assert.strictEqual(D.P['s:a'].bx, 1, 'it stays');
-  ask(D, {ok: 0, f: 'p5', ms: 2 * DAY + 1000, c: ''});
-  assert.ok(!('bx' in D.P['s:a']), 'a miss unticks it');
-  // The same decisions as core.js replayProgress's step on the same answers (the log is the reference, rule D9).
-  const E = device();
+test('the box on the device, as the replay keeps it: two days, never-shown photos, Advanced, a miss unticks', () => {
+  const D = deviceOf();
+  D.ask({f: 'p1', ms: 1000});
+  assert.strictEqual(D.bx(), -(day(1000) + 2), 'a right answer on a new photo at Advanced: one day waiting');
+  D.ask({f: 'p2', ms: 2000});
+  assert.strictEqual(D.bx(), -(day(1000) + 2), 'a second the same day ticks nothing');
+  D.ask({f: 'p3', ms: DAY + 1000});
+  assert.strictEqual(D.bx(), 1, 'the next day: ticked');
+  D.ask({f: 'p4', ms: 2 * DAY});
+  assert.strictEqual(D.bx(), 1, 'it stays');
+  D.ask({ok: 0, f: 'p5', ms: 2 * DAY + 1000});
+  assert.strictEqual(D.bx(), undefined, 'a miss unticks it');
+  // Under Advanced: no box.
+  const E = deviceOf();
   E.bar(0.5);
-  ask(E, {ok: 1, f: 'q1', ms: 1000});
-  assert.ok(!('bx' in E.P['s:a']), 'under Advanced: no box');
+  E.ask({f: 'q1', ms: 1000});
+  assert.strictEqual(E.bx(), undefined, 'under Advanced: no box');
   E.bar(0.9);
-  ask(E, {ok: 1, f: 'q2', ms: 2000});
-  assert.strictEqual(E.P['s:a'].bx, -(day(2000) + 2));
-  // A photo already shown does not qualify (on any unit: its s.ps), an exam question does, whatever its photo.
-  E.P['s:other'] = {ps: {seen1: [2, 1]}};
-  ask(E, {ok: 1, f: 'seen1', ms: DAY + 1000});
-  assert.strictEqual(E.P['s:a'].bx, -(day(2000) + 2), 'a seen photo: still waiting');
-  ask(E, {ok: 1, f: 'seen1', ms: DAY + 2000, exq: true});
-  assert.strictEqual(E.P['s:a'].bx, 1, 'an exam question on a seen photo: ticked');
+  E.ask({f: 'q2', ms: 2000});
+  assert.strictEqual(E.bx(), -(day(2000) + 2));
+  // A photo already shown, on any unit (its s.ps), does not qualify; an exam question does, whatever its photo.
+  E.e.ctx.P['s:other'] = {ps: {seen1: [2, 1]}};
+  E.ask({f: 'seen1', ms: DAY + 1000});
+  assert.strictEqual(E.bx(), -(day(2000) + 2), 'a seen photo: still waiting');
+  E.ask({f: 'seen1', ms: DAY + 2000, exq: true});
+  assert.strictEqual(E.bx(), 1, 'an exam question on a seen photo: ticked');
 });
 
-test('quiz.js: a species given as the answer for another is unticked, a family (no species) has no box', () => {
-  const D = device();
-  D.P['s:b'] = {ok: 3, ko: 0, streak: 0, bx: 1};
-  ask(D, {ok: 0, f: 'p1', ms: 1000, c: 's:b'}); // s:a shown, s:b answered
-  assert.ok(!('bx' in D.P['s:b']), 'the species given: its box goes (rule L9: given for another)');
-  const F = device();
-  ask(F, {ok: 1, f: 'p1', ms: 1000, target: 'f:Wrasses', c: 'f:Wrasses'});
-  assert.ok(!('bx' in F.P['f:Wrasses']), 'a family: no box');
+test('the box on the device: a species given as the answer for another is unticked, a family has no box', () => {
+  const D = deviceOf();
+  D.e.ctx.P['s:b'] = {ok: 3, ko: 0, bx: 1};
+  D.ask({ok: 0, f: 'p1', ms: 1000, c: 's:b'}); // A shown, s:b given
+  assert.strictEqual(D.bx('s:b'), undefined, 'the species given: its box goes (rule L9: given for another)');
+  D.e.ctx.P['f:Wrasses'] = {ok: 9, ko: 0};
+  D.ask({n: 'f:Wrasses', f: 'p2', ms: 2000});
+  assert.strictEqual(D.bx('f:Wrasses'), undefined, 'a family: no box');
 });
 
-test('quiz.js: a right answer that passes the group learns the whole set together, one toast; a miss never does', () => {
-  const won = ['s:a', 's:b', 's:c'];
-  const D = device({grpOf: () => ({}), grpPassed: () => won});
-  won.forEach(n => (D.P[n] = {ok: 9, ko: 0, streak: 0, ex: {k: 2, t: 1, v: [], at: 5}}));
-  ask(D, {ok: 0, f: 'p0', ms: 500, c: ''});
-  assert.ok(
-    won.every(n => !D.P[n].mx),
-    'a miss passes nothing'
-  );
-  assert.strictEqual(D.pops.length, 0);
-  ask(D, {ok: 1, f: 'p1', ms: 1000});
-  won.forEach(n => {
-    assert.ok(D.P[n].mx, `${n} learned`);
-    assert.ok(!('ex' in D.P[n]), `${n}: its exam record gone`);
+test('grpLearn: a right answer that passes the group learns the whole set together, and nothing outside it', () => {
+  const {e, cn} = fish(),
+    S = e.G[cn[0]].sibs,
+    learn = n => run(e, `grpLearn(${J(n)})`);
+  clockAt(e, 100);
+  S.forEach(n => (e.ctx.P[n] = {ok: 9, ko: 0, ex: {k: 2, t: 1, v: [], at: 5}, bx: n === S[0] ? -(today(e) + 1) : 1}));
+  assert.deepStrictEqual(learn(S[1]), [], 'one box not ticked: nothing learned');
+  assert.ok(S.every(n => !e.ctx.P[n].mx));
+  e.ctx.P[S[0]].bx = 1;
+  e.ctx.P['f:other'] = {ok: 9, ko: 0};
+  assert.deepStrictEqual([...learn(S[1])].sort(), [...S].sort());
+  S.forEach(n => {
+    assert.ok(e.ctx.P[n].mx, `${n} learned`);
+    assert.ok(!('ex' in e.ctx.P[n]), `${n}: its exam record gone`);
   });
-  assert.strictEqual(D.pops.length, 1, 'one toast for the group');
-  assert.match(D.pops[0].title, /3 species learned/);
-  assert.match(D.pops[0].desc, /common name/);
-  // A species of the group: its exam question counts on its own record (s.ex, the bar), never its own pass.
-  const E = device({grpOf: () => ({}), examPassed: () => assert.fail('a species has no exam of its own')});
-  ask(E, {ok: 1, f: 'p1', ms: 1000, exq: true});
-  assert.strictEqual(E.P['s:a'].ex.k, 1);
-  assert.ok(!E.P['s:a'].mx);
+  assert.ok(!e.ctx.P['f:other'].mx);
+  assert.deepStrictEqual(learn(S[1]), [], 'learned: out of the set, nothing more');
+  // A family has no group exam.
+  assert.deepStrictEqual(learn(e.G[cn[0]].parent), []);
 });

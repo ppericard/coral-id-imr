@@ -2692,6 +2692,30 @@ const grpPassed = n => {
   const S = grpSet(n);
   return S.length && S.every(m => (P[m] || {}).bx === 1 && !varLeft(m).length) ? S : [];
 };
+// The species' box at each answer, as the full replay keeps it (core.js replayProgress: bxStep, bxQualifies; the log is the
+// reference, the next replay gives the same), for quiz.js answer and the rated world. boxQual, read before the scorer moves the
+// bar and the photo memory: whether a right answer on species n qualifies (an exam question, or photos never shown, files, at
+// Advanced). boxAnswer, after it: n's box, and the box of species c given as the answer for another ('' none), unticked by the
+// miss; t the answer's time in ms.
+const boxQual = (n, good, exq, files) => !!good && bxSpecies(n) && bxQualifies(exq, barOf(P[n] || {}, P, n), files, shownAll());
+function boxAnswer(n, good, qual, c, t) {
+  if (bxSpecies(n) && P[n]) {
+    const b = bxStep(P[n].bx, good, qual, t);
+    if (b === undefined) delete P[n].bx;
+    else P[n].bx = b;
+  }
+  if (c && bxSpecies(c) && P[c]) delete P[c].bx;
+}
+// The units a right answer on species n learns now (grpPassed): their mark (s.mx, now) set, their exam record gone. [] when none.
+function grpLearn(n) {
+  const won = grpOf(n) ? grpPassed(n) : [];
+  const now = Date.now();
+  won.forEach(m => {
+    P[m].mx = now;
+    delete P[m].ex;
+  });
+  return won;
+}
 // The gap since the exam's last question (s.ex.at, quiz.js answer) counts on the answer clock (tally). A group's exam is
 // spaced from the latest question of any of its species, and asks the next one (grpNext) only.
 const examReady = n => {

@@ -699,6 +699,10 @@ function recApp(P, calls, extra = {}) {
     answersSoFar: zero,
     examPassed: () => false,
     mxKept: () => true,
+    // model.js: a species' box and group exam (a live game's unit is a coral genus: none)
+    boxQual: () => false,
+    boxAnswer() {},
+    grpLearn: () => [],
     speciesShown: () => '',
     // core.js answerId (an answer kept without its player id); quiz.js cvField (app.js contentVer: the units in force)
     answerId: C.answerId,
