@@ -1338,13 +1338,16 @@ scientific ones, the fish's and the sea slugs' alike (rule S1: one engine; the c
   its box is not ticked and no qualifying answer waits on today (a second right answer the same day would tick nothing), or
   while a variant group has no right answer (`varLeft`, Q391 b). Each question is the mastery exam's: one photo alone,
   reserve first, then never shown, then least seen (`examSet`), asked unannounced and logged `|x`; it is typed at the unit's
-  usual share (`typedP`), nothing forcing typed questions as the mastery exam's `TYPED.exam` does, since no count of
-  questions is asked. Such a question ticks the box whatever its photo (the box's rule above).
-- **The pass**: every species of the set has its box ticked and no variant group left (`grpPassed`, checked after each
-  right answer on a species of the group). The whole set is then learned together (`s.mx`, 100%, Instructor), with one
-  toast for the group. There is no minimum number of questions (Pierre, 2026-11-26: «ok»): a box needs right answers on two
-  different days, which already proves memory. A miss on a species unticks its box and ends its `s.ex`; the rest of the
-  exam goes on, and a learned species keeps or loses its mark as any unit's (`keepsMark`).
+  usual share (`typedP`). Such a question ticks the box whatever its photo (the box's rule above). Once every box is
+  ticked and no variant group is left, but the group lacks its typed answers (below), the exam goes on with typed questions
+  (`grpNext` asks the species asked least recently, `examTyped` types the question), the gap as for any.
+- **The pass**: every species of the set has its box ticked, no variant group is left, and at least `TYPED.exam` (2) of
+  the group's exam answers were typed and right (rule L9 kept for the group exam, Pierre, 2026-12-03 07:49 Manila: «ok»;
+  `grpPassed`, `grpTyped`: the typed answers kept on the set's `s.ex.t`, checked after each right answer on a species of
+  the group). The whole set is then learned together (`s.mx`, 100%, Instructor), with one toast for the group. There is
+  no minimum number of questions beyond that (Pierre, 2026-11-26: «ok»): a box needs right answers on two different days,
+  which already proves memory. A miss on a species unticks its box and ends its `s.ex`, its typed answers with it; the
+  rest of the exam goes on, and a learned species keeps or loses its mark as any unit's (`keepsMark`).
 - **The bar** moves as a unit's does: each right exam question fills a fifth of what is left (`s.ex.k`), learned makes
   it 100%.
 - **The gate** (rule D4): the exam waits for the sheet script that replays the boxes (`model.js` `EXAMS_SHEET`, v255,

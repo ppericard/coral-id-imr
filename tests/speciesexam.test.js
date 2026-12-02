@@ -155,22 +155,37 @@ test('what a species still needs: a box not ticked and not waiting on today, or 
   assert.ok(e.G[a].sibs.every(n => !run(e, `examReady(${J(n)})`)));
 });
 
-test('passed when every box of the set is ticked and no variant group is left; the set is learned together', () => {
+test('passed when every box of the set is ticked, no variant group is left and 2 exam answers were typed and right', () => {
   const {e, cn} = fish(),
     S = e.G[cn[0]].sibs,
-    pass = n => run(e, `grpPassed(${J(n)})`);
+    typed = run(e, 'TYPED.exam'),
+    pass = n => run(e, `grpPassed(${J(n)})`),
+    // every species ticked, `t` typed right exam answers kept on the first (the group's count adds the species')
+    set = t => S.forEach((n, i) => (e.ctx.P[n] = {bx: 1, ...(t && i === 0 ? {ex: {k: 1, t, v: [], at: 5}} : {})}));
+  assert.strictEqual(typed, 2, 'rule L9: at least 2 typed');
   clockAt(e, 100);
-  S.forEach(n => (e.ctx.P[n] = {bx: 1}));
-  assert.deepStrictEqual([...pass(cn[0])].sort(), [...S].sort(), 'every box ticked: the whole set');
-  e.ctx.P[S[1]] = {bx: -(today(e) + 1)};
+  set(0);
+  assert.deepStrictEqual(pass(cn[0]), [], 'every box ticked but no typed exam answer: not passed (rule L9)');
+  set(1);
+  assert.deepStrictEqual(pass(cn[0]), [], 'one typed: not passed');
+  set(2);
+  assert.deepStrictEqual([...pass(cn[0])].sort(), [...S].sort(), 'every box ticked and 2 typed right: the whole set');
+  // the typed answers add up over the group's species
+  set(0);
+  e.ctx.P[S[0]].ex = {k: 1, t: 1, v: [], at: 5};
+  e.ctx.P[S[1]].ex = {k: 1, t: 1, v: [], at: 5};
+  assert.strictEqual(pass(cn[0]).length, S.length, '1 + 1 typed over two species of the group');
+  set(2);
+  e.ctx.P[S[1]] = {bx: -(today(e) + 1), ex: {k: 1, t: 2, v: [], at: 5}};
   assert.deepStrictEqual(pass(cn[0]), [], 'one box not ticked: not passed');
   e.ctx.P[S[1]] = {bx: 1};
   e.ctx.varLeft = n => (n === S[2] ? ['ph'] : []);
   assert.deepStrictEqual(pass(cn[0]), [], 'a variant group left on one species: not passed');
   e.ctx.varLeft = () => [];
   // A species not at its entry is not waited for: it joins the next exam; one learned already does not count.
-  e.ctx.examOpen = (s, P, n) => n !== S[0];
+  e.ctx.examOpen = (st, P, n) => n !== S[0];
   e.ctx.P[S[0]] = {};
+  e.ctx.P[S[1]] = {bx: 1, ex: {k: 1, t: 2, v: [], at: 5}};
   assert.deepStrictEqual([...pass(cn[0])].sort(), [...S.filter(n => n !== S[0])].sort());
   e.ctx.examOpen = () => true;
   e.ctx.P[S[0]] = {mx: 3};
@@ -180,19 +195,38 @@ test('passed when every box of the set is ticked and no variant group is left; t
   assert.deepStrictEqual(pass(cn[1]), []);
 });
 
-test("typed: a species' exam counts no questions to fill, so no typed answer is forced (a genus's mastery exam still forces them)", () => {
+test('typed: the exam asks typed questions once everything else is done and 2 typed right answers are still missing', () => {
   const {e, cn} = fish(),
-    n = cn[0];
-  // The mastery exam's rule: at k = EXAM.n - 1 with no typed answer yet, the last question must be typed.
-  const forced = u => {
-    e.ctx.P[u] = {ex: {k: run(e, 'EXAM.n') - 1, t: 0}};
-    e.ctx.Math.random = () => 0.999999;
-    return run(e, `examTyped(${J(u)})`);
-  };
-  assert.strictEqual(forced(e.G[n].parent), true, 'a family: forced');
-  assert.strictEqual(forced(n), false, 'a species: its usual share only (a very high draw: not typed)');
+    S = e.G[cn[0]].sibs,
+    gap = run(e, 'EXAM.gap'),
+    typed = u => run(e, `examTyped(${J(u)})`),
+    ready = () => [...S].filter(n => run(e, `examReady(${J(n)})`)),
+    tick = t => S.forEach((n, i) => (e.ctx.P[n] = {bx: 1, ...(t && i === 0 ? {ex: {k: 1, t, v: [], at: 100}} : {})}));
+  clockAt(e, 100 + gap);
+  e.ctx.Math.random = () => 0.999999; // a draw that never types by the usual share
+  // Not done (a box left): the usual share, never forced; the exam asks the species that needs it.
+  tick(0);
+  e.ctx.P[S[1]] = {};
+  assert.strictEqual(typed(S[1]), false, 'a box left: the usual share only');
+  // Done but for the typed answers: the next question is forced typed, on the species asked least recently.
+  tick(0);
+  assert.deepStrictEqual(ready(), [S[0]], 'every box ticked, no typed answer: the exam goes on (one species, the group apart)');
+  assert.strictEqual(typed(S[0]), true, 'its question is typed, whatever the draw');
+  tick(1);
+  assert.strictEqual(typed(S[0]), true, 'one typed right answer: one more is asked typed');
+  assert.ok(ready().length === 1);
+  // 2 typed right: nothing more to ask (the group passes at that answer).
+  tick(2);
+  assert.deepStrictEqual(ready(), [], 'the typed answers are there: no question left');
+  // a species of another rank is unaffected: a family's mastery exam forces the last question typed as before
+  const fam = e.G[cn[0]].parent;
+  e.ctx.P[fam] = {ex: {k: run(e, 'EXAM.n') - 1, t: 0}};
+  assert.strictEqual(typed(fam), true, 'a family: forced');
+  // a group's species with the usual share and a draw of 0 types it where its share is above 0
+  tick(0);
+  e.ctx.P[S[1]] = {};
   e.ctx.Math.random = () => 0;
-  assert.strictEqual(run(e, `examTyped(${J(n)})`), run(e, `typedP(${J(n)})`) > 0, 'a draw of 0 types it where its share is above 0');
+  assert.strictEqual(typed(S[1]), run(e, `typedP(${J(S[1])})`) > 0);
 });
 
 test('missing(): a species says what its exam waits for', () => {
@@ -215,6 +249,13 @@ test('missing(): a species says what its exam waits for', () => {
   );
   e.ctx.P[b].bx = -(t + 2);
   assert.ok(m().some(x => /^the others/.test(x)));
+  // Every box ticked: it waits for the typed answers (rule L9).
+  e.G[a].sibs.forEach(n => (e.ctx.P[n] = {ok: 9, ko: 0, bx: 1}));
+  e.ctx.P[a].ex = {k: 1, t: 1, v: [], at: 5};
+  assert.ok(
+    m().some(x => /^typed right answers in its group's exam/.test(x)),
+    'the group needs 2 typed right exam answers'
+  );
   assert.ok(!/mastery exam/.test(m().join(' ')), "never the genus exam's five questions");
 });
 
@@ -285,6 +326,7 @@ test('grpLearn: a right answer that passes the group learns the whole set togeth
     learn = n => run(e, `grpLearn(${J(n)})`);
   clockAt(e, 100);
   S.forEach(n => (e.ctx.P[n] = {ok: 9, ko: 0, ex: {k: 2, t: 1, v: [], at: 5}, bx: n === S[0] ? -(today(e) + 1) : 1}));
+  // one typed right answer on each of two species: 2 in the group
   assert.deepStrictEqual(learn(S[1]), [], 'one box not ticked: nothing learned');
   assert.ok(S.every(n => !e.ctx.P[n].mx));
   e.ctx.P[S[0]].bx = 1;

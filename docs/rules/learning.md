@@ -169,14 +169,10 @@ progressively as the level on a unit rises, never as an on/off mode; `model.js` 
 giving it as the answer for another one, restarts it. The exam passes only once each variant group of the unit (its
 juveniles; its sexes and colour phases), once released, has had a right answer (`model.js` `varLeft`; LEARNING.md
 "Juveniles and colour phases on their unit's mastery"). No milestone that a player can pass by luck or in a few
-questions. **A species** (a unit under a family or a genus) has no exam of its own: it is learned through its group's exam
-(the species of its parent at the exam's entry), which asks the species still to prove it, unannounced, and passes when
-each of them has its hidden box ticked (right answers on two different days) and no variant group left (LEARNING.md "The
-species' group exam").
+questions.
 *Source:* Pierre, 2026-11-01; progress weights, 2026-11-02; typed, 2026-11-03; subject-neutral wording, 2026-11-06;
 the domain-score bar, 2026-11-06 (Q127, Q128, Q135; the exam's entry at 85% and the keep rule are open choices); each
-variant group right, 2026-11-17 (Q391 b; this wording approved 17:40 Manila); the species' group exam, 2026-11-17 and 18
-(Q395), 2026-11-26 ((a) rolling set, (b) no minimum number of questions, (g) two days).
+variant group right, 2026-11-17 (Q391 b; this wording approved 17:40 Manila).
 
 ### L10
 
