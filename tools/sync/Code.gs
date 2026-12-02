@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 250 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 251 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 250;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 251;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -636,7 +636,7 @@ const offered_ = x => { const L = CORE_.offerRec(x); return L ? JSON.stringify(L
 // rounded to 1/1000 at each step as the app does; no new genus card while h is 1.5 or more (the app decides that).
 // Answers of the gentle restart (mode with |w) do not count; only the answers since the player's last progress reset
 // count (reefid-sync-coral-reset, as the app starts the hold over then).
-// Expected is each answer's full prediction from vNEXT (core.js holdE; REE-376, Pierre, 2026-12-02 07:28): the logged e with
+// Expected is each answer's full prediction from v251 (core.js holdE; REE-376, Pierre, 2026-12-02 07:28): the logged e with
 // the format offset o of its Scoring record, as the app reads it (model.js holdRead, gated on that version: HOLD_SHEET,
 // rule D4); a row with no offset (logged before the scoring record, or a format fitted at 0) reads its e as before.
 // One path for every subject the sheet replays (holdSubjects_): each subject's hold over its own answers (subjRows_)
@@ -644,7 +644,7 @@ const offered_ = x => { const L = CORE_.offerRec(x); return L ? JSON.stringify(L
 // HOLD.SLACK is model.js INTRO.SLACK: keep both in step (tests/sync.test.js replays model.js on the same answers).
 // The app takes it and adds its own answers the sheet has not confirmed yet (model.js holdSync). Cached per player and
 // subject until their next answers are logged or moved (logAnswers_, relabel_, dropRows_).
-// F: the way a cached hold was summed (1: the full prediction, vNEXT): a hold cached by the script before it reads as
+// F: the way a cached hold was summed (1: the full prediction, v251): a hold cached by the script before it reads as
 // missing, so the hold of a player with no new answer is not served in the old way for the hours it was kept.
 const HOLD = {SLACK: 0.1, IDS: 500, F: 1};
 const holdSubjects_ = () => [CORE_.replaySubject()].concat(CORE_.replayedSubjects());

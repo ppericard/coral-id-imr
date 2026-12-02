@@ -618,8 +618,8 @@ carries `holds`, `{subject: {h, ids}}`, each subject's hold over its own answers
 (`reefid-sync-fish-reset`…), as the device keeps one hold per subject (`model.js` `HOLDK`); the replay subject's is
 `hold` and `holdIds` too, and a request without `light` gets those two alone, as before. Cached per player and subject
 (`hold~<subject>:` and the name) until answers are logged or moved for that name; the cache entry carries `f`, how it was
-summed (`HOLD.F`), and one without it (cached by the script before vNEXT) is read again. **Each answer counts with its
-full prediction from vNEXT** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hold_` sums `core.js` `holdE` of the row, its
+summed (`HOLD.F`), and one without it (cached by the script before v251) is read again. **Each answer counts with its
+full prediction from v251** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hold_` sums `core.js` `holdE` of the row, its
 `Expected` with the format offset `o` of its `Scoring` record (the row's `Mode` and `Choices` give the guess rate; a row
 with no offset reads its `Expected` as before), and the app (`model.js` `holdRead`) reads the same from the script of
 `core.js` `HOLD_SHEET` on (rule D4: a reply's own `v` for `holdSync`, the last one seen for `holdStep`), the logged `e`
