@@ -937,6 +937,34 @@
   "fish-s341-cand-51881840": {
    "code": "p1g0sl1a2",
    "keep": "best"
+  },
+  "fish-s341-cand-99014660": {
+   "code": "p1g1slk3",
+   "keep": "best"
+  },
+  "fish-s341-cand-457140546": {
+   "code": "p1g1smkj2",
+   "keep": "best"
+  },
+  "fish-s341-cand-438573170": {
+   "code": "p1d3ml1j2",
+   "keep": "best"
+  },
+  "fish-s341-cand-523230463": {
+   "code": "p1d2ml1j2",
+   "keep": "best"
+  },
+  "fish-s341-cand-386417996": {
+   "code": "p1g1smkj2",
+   "keep": "best"
+  },
+  "fish-s341-cand-8984013": {
+   "code": "d1g1bm1j1",
+   "keep": "best"
+  },
+  "fish-s341-cand-8984050": {
+   "code": "d1g1bs1j1",
+   "keep": "dup"
   }
  }
 }

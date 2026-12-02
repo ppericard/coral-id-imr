@@ -195,6 +195,20 @@
   "fish-s171-cand-703168": {
    "code": "o1d1sl13",
    "keep": "best"
+  },
+  "fish-s171-cand-252922598": {
+   "code": "p1g0sl1j4",
+   "keep": "best"
+  },
+  "fish-s171-cand-767089037": {
+   "code": "p1g1sl1w4",
+   "keep": "best",
+   "bb": [
+    0.1,
+    0.25,
+    0.95,
+    0.85
+   ]
   }
  }
 }
