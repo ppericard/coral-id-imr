@@ -1821,7 +1821,7 @@ async function quizAndProgress(b, base, errs) {
       ok(L1.length === q0 + 1 && wa.m === 'wink' && wa.g === n && wa.ok === 0, 'wink: its answer logged once: ' + JSON.stringify(wa));
       ok(
         wa.s === 'fish' &&
-          wa.a === renamedId(SUBJ, w.choices[0][0]) &&
+          wa.a === unitIn(SUBJ, w.choices[0][0]) &&
           wa.ph &&
           wa.ch.split(' ').length === 4 &&
           !('e' in wa) &&
@@ -2967,7 +2967,7 @@ async function uiAndAccess(b, base, errs) {
         L = treeShown();
       // The species of a family an entry was split into count with that entry (t46, the Seahorses).
       const units = Object.entries(SUBJ.renamed.split || {})
-        .flatMap(([t, m]) => Object.values(m).map(f => [t, f]))
+        .flatMap(([t, m]) => Object.values(m).map(f => [t, unitIn(SUBJ, f)])) // (the entry table's families, in the scheme)
         .every(([t, f]) => famUnit(f) === (GX(f) ? f : t));
       return {
         on,

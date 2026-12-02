@@ -599,6 +599,8 @@
       // or an address written before a subject switched)
       bySci[spUnitId('sci', s.id, sub)] = s;
       bySci[spUnitId('sci', s.id)] = s;
+      // and by its common name's unit (fish:species:s091, in the spelling of the file's ids; s:s091 is read by its sheet id below)
+      bySci[spUnitId('cn', s.id, sub)] = s;
     });
     const order = Object.values(fam)
       .map((f, i) => [f, i])

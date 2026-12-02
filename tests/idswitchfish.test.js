@@ -446,6 +446,24 @@ test('the app and the sync call the engine as this test does', () => {
   assert.match(app, /const moving = !!\(S\.renamed && S\.renamed\.scheme\) && !idsMoved\(store, S\);/);
   assert.match(app, /if \(moving\) moveJobs\(store, unitJobs\(S\), true\);/);
   assert.match(sync, /idsMove\(store, \{log0: LOG0, anonq: ANONQ, acked: ACKED\.KEY, anonBase: ANONB, account: 'reefid-account'\}\);/);
+  // the copy that reaches the app from the sheet (a merge, a sign-in) is mapped once, whole, before anything reads it
+  assert.match(sync, /const unitsOfCopy = d => idCopy\(d, \(id, sid\) => unitIn\(subjectOf\(sid\), id\), idSwitchedList\(\)\);/);
+  assert.match(sync, /const d = unitsOfCopy\(j\.data \|\| \{\}\);/);
+  assert.match(sync, /Object\.entries\(unitsOfCopy\(j\.data \|\| \{\}\)\)\.filter\(\(\[k\]\) => !\(k in M\)\)/);
+  // and does what it says: an old copy (old ids, an old entry, the surprise cards) in the scheme, the same object when it is
+  const map = d => C.idCopy(d, (id, sid) => C.unitIn(C.subjectOf(sid), id), C.idSwitchedList()),
+    old = {
+      'reefid-sync-fish-progress': '{"t01":{"ok":10,"ko":2},"g:Naso":{"ok":1,"ko":0}}',
+      'reefid-sync-fish-intro': '{"f:Wrasses":[3,1,1000,"s",3]}',
+      'reefid-sync-fish-wink': '{"f:WhaleSharks":300}',
+      'reefid-sync-coral-progress': '{"Acropora":{"ok":1,"ko":0}}'
+    },
+    got = map(old);
+  assert.deepStrictEqual(Object.keys(JSON.parse(got['reefid-sync-fish-progress'])), ['fish:family:Damselfishes', 'fish:genus:Naso']);
+  assert.deepStrictEqual(Object.keys(JSON.parse(got['reefid-sync-fish-intro'])), ['fish:family:Wrasses']);
+  assert.deepStrictEqual(JSON.parse(got['reefid-sync-fish-wink']), {'fish:family:WhaleSharks': 300});
+  assert.strictEqual(got['reefid-sync-coral-progress'], old['reefid-sync-coral-progress']);
+  assert.strictEqual(map(got), got, 'idempotent: the very object');
 });
 
 // Every store a subject keeps on a device and that travels in the account's saved copy (sync.js, the list of what a sign-out
@@ -555,6 +573,18 @@ test('the curation’s keyed slots of the fish (look/<unit>, apart/<unit>) read 
     'in force'
   );
   assert.deepStrictEqual(mapIds(got, C.idDown), cur);
+  // the other keyed slot, a map by unit (apart/<unit>: the Moorish Idol told apart from the Surgeonfishes)
+  const m = NEWF.families.find(x => x.apart && Object.keys(x.apart).length),
+    o = Object.keys(m.apart)[0],
+    c2 = {fish: {content: {nodes: {[C.idDown(m.id)]: {['apart/' + C.idDown(o)]: {v: 'A new line', was: m.apart[o], t: 1, by: 'ed'}}}}}},
+    g2 = C.idsOfFile(c2, 'curation.json');
+  assert.deepStrictEqual(Object.keys(g2.fish.content.nodes[m.id]), ['apart/' + o]);
+  assert.deepStrictEqual(
+    C.contentEntries(FS, NEWF, C.contentOf(g2, FS)).map(x => [x.node, x.slot, x.state]),
+    [[m.id, 'apart/' + o, 'fresh']],
+    'not an orphan'
+  );
+  assert.strictEqual(C.contentApply(FS, NEWF, g2).families.find(x => x.id === m.id).apart[o], 'A new line', 'in force');
 });
 
 test('the sheet’s copies: a saved copy, a summary, a board and a replay in the form each asker holds, the surprise cards among them', () => {
@@ -624,6 +654,32 @@ test('an answer-log row of the fish is read in the scheme, the others as they ar
 });
 
 // ---- part 3: the engine ----
+
+test('treeSheets: every unit of the fish in the scheme reaches the sheet its old id reached (families, genera, species by either name)', () => {
+  const T0 = C.treeSheets(RAW.f),
+    T1 = C.treeSheets(NEWF),
+    species = RAW.f.species.filter(s => s.family),
+    old = [
+      ...RAW.f.families.map(x => x.id),
+      ...RAW.f.genera.map(x => x.id),
+      ...species.flatMap(s => [C.spUnitId('cn', s.id), C.spUnitId('sci', s.id)])
+    ];
+  let n = 0;
+  for (const o of old) {
+    const was = T0.go(o),
+      got = T1.go(up(o));
+    assert.strictEqual(got, was === null ? null : /^s:/.test(was) ? was : up(was), o + ' → ' + up(o));
+    if (was !== null) n++;
+  }
+  assert.ok(n > 1000, String(n));
+  // a species by its common name's unit and by its scientific name's open the same species sheet
+  assert.strictEqual(T1.go('fish:species:s091'), 's:Chromis ternatensis');
+  assert.strictEqual(T1.go('fish:sciname:s091'), 's:Chromis ternatensis');
+  assert.strictEqual(T1.go('fish:family:Nope'), null);
+  // the sheet id of each (what learn.js asks): the unit in the scheme, whichever way it is told
+  for (const u of ['fish:species:s091', 's:s091', 'fish:sciname:s091', 'sci:s091', 'fish:genus:Chromis', 'g:Chromis', 't01'])
+    assert.ok(T1.go(C.sheetIdOf(FS, u)), u);
+});
 
 test('the switch is data: SUBJECTS renamed scheme on the fish and the sea slugs, record format 2, a rules version of its own, no rule change', () => {
   assert.deepStrictEqual(C.idSwitchedList(), ['fish', 'seaslug']);
