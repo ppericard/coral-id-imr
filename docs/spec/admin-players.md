@@ -435,8 +435,8 @@ list (names); `sheetEarly` reads all four.
 
 ## Live analyses from the answer log
 
-The Analyses views read live from the answer log (`renderStats`): Pairs, Heatmap, Answer log and Stops. The views of the
-stored report are ARCHITECTURE "Analyses".
+The Analyses views read live from the answer log (`renderStats`): Pairs, Heatmap, Answer log and Stops; Cards reads the
+Cards log with its own read (below). The views of the stored report are ARCHITECTURE "Analyses".
 
 ### Answer log
 
@@ -480,6 +480,43 @@ logs every sheet in the corals' words; `sheetVisit`), the corals' from the summa
 - Works in `?demo` (the made-up players play in sessions of 5-40 answers about 30 seconds apart; the devices not signed
   in answer at random hours, mostly one answer a session). `tests/admin.smoke.js` checks both pages' sections and no
   sideways page scroll at 390 and 1280 px.
+
+### Cards: Analyses › Learning › Cards
+
+`#analyses/learning/cards` (`admin-cards.js` `renderCards`; REE-41, [decision](../decisions/2026-12-02-cards-seen-log.md),
+the log in [sync.md](sync.md#cards-seen)): what players had been shown before the answers that followed, from the
+Cards tab (`readEvents` with `cards: 1`, the last 10,000 rows) joined by device to the answers (`readAnswers` with
+`devs: 1`, index 25). It does not read `ANS`: the page makes its own two reads (`loadCards`, kept 5 minutes, an error
+30 s; `sheetAgain('ans')` and `sheetAgain('cards')` drop the join, so a delete or a merge reads it again, rule D7) and
+the log's rows come through `idIn` as the answers do. A script before v250 answers the Events tab to `cards: 1` and
+sends no device: no row of either kind reads, nothing joins. The corals only, until the fish and the sea slugs list the
+page in `core.js` `SUBJECTS` admin pages (the shared core part's own lane).
+- **Figures**: the cards shown and comparisons opened, the devices of the log, those with answers.
+- **First answers on a genus**: each player's first answer on a genus (any device) kept when it was given on a device
+  whose log was already running (its first Cards row of any subject is the start of its window), in two rows: after its
+  card (that device had been shown the genus's card before the answer) and no card logged. Per row the first answers,
+  the share right, the app's expected chance for those answers (index 7) and the gap in points (`cardsRead`). A card
+  not logged (30 distinct a visit, a phone offline, an older app) reads as no card. Under it, the genera whose card
+  came before the first answer, most first answers first (`CARDS.SHOW` rows, then a scroll).
+- **After a comparison**: on each device that opened a comparison, the questions that showed one of the two genera with
+  the other among the choices, before and after the device's first opening of the pair: the share where the shown genus
+  was mixed up with the other. The last question of the pair before the opening, when it was a mix-up of the pair less
+  than `CARDS.LEAD` (2 minutes) earlier, is left out of before (the page offers the comparison after a wrong answer,
+  so it would read as an improvement on its own). Only a device with questions on both sides counts, the pooled rows
+  and each pair's.
+- **Left out**: the players and devices left out of the statistics (Players › List › Leave out; the player list's ids, else
+  the answer read's `excluded`), as the Analyses report does (`analysis.js` `leftOut`), and the Cards rows of a device whose
+  every answer is theirs (`cardsLeftOut`). The tab is read as its newest `CARDS.READ` = 10,000 rows: a read that comes back
+  nearly full (`cardsCut`) leaves out of both tables the devices whose first row read is within `CARDS.GRACE` (a week) of
+  the oldest row read, since their first card or first opening may be older, and the page says how many.
+- **What it can conclude** (rule A5): descriptive, no verdict, never what a card or a comparison caused (who reads a
+  card or opens a comparison is not random, and answers improve with time). Each table says *Not enough data yet* with
+  its thresholds until they are met: `CARDS.FIRST` = 30 first answers in each row; `CARDS.PAIR_DEVS` = 5 devices and
+  `CARDS.PAIR_OFFERS` = 50 questions on each side. No player and no device id is shown (a Cards row names a device, never
+  a player, rule D2).
+- Works in `?demo` (`admin-demo.js` `cardRows`: a card before each signed-in demo player's first answer on a genus but
+  every third, a comparison after their first three mix-ups; one device a player). Tested in `tests/cardsview.test.js`
+  (`cardsParse`, `cardsRead`) and `tests/admin.smoke.js`.
 
 ### Confusions: Analyses › Difficulty › Pairs
 
