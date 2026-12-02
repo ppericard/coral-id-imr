@@ -448,29 +448,35 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 **The question** (rule L11, mechanics): with a unit, an Again or a duel set aside while its best question is out of
 reach, does a struggling beginner's right rate come back near the aim, without leaving units out for good?
 
-**The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; read by a one-off script outside
-this change's tools, whose replay is a follow-up of REE-373; one-step and model-based: the draw is replayed on the state
-each player was in before each answer, in time order, not on what they would have answered next). Its limits, which
-the follow-up removes: every player replayed as "new to corals" (without their first-launch history, `core.js`
-`replayProgress` `starts`), which lowers the abilities of a player who answered otherwise; each unit's easiest question
-taking one view alone in every case (the rule now takes it only where that format can be drawn, so for a beginner it
-sets a little more aside than these figures say); the mimicry class's Agains and duels counted in the gate, which they
-now bypass.
+**The real log** (rule L12; read-only, the Answers tab read 2026-12-02 about 11:30 Manila, 8,349 rows, with the players'
+first-launch histories from the RAs and Progress data tabs and the photo statistics served then; `tools/reachsim.js
+--log`, REE-378; one-step and model-based: the draw is replayed on the state each player was in before each answer, in
+time order, not on what they would have answered next). Each player's answers go in time order, each id once, through
+`core.js` `replayProgress` one at a time with that player's first-launch history as `starts`, as the sheet replays it,
+and the reach is `model.js`'s own `reachOf` run on that state: the unit's, for a draw question; the gate (`reachPick`: the
+best reach of the pair, in the question's own format) for an Again or a duel. Its limits: the exam and the learned mark
+are not replayed; the photo ratings are those served now; the mimicry class's Agains and duels are counted in the gate,
+which they bypass (REE-378, part 2); the app plans a question a little ahead, the replay reads the state just before the
+answer. The first reading of REE-373 (a one-off script, every player replayed as "new to corals", each unit's easiest
+question taking one view alone) gave the same table but for P1's gate: 72%; 70% (43) / 29% (14).
 
 | | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
 | --- | ---: | ---: | --- | --- | --- | ---: |
-| P1 (cohort of 2026-12-01) | 203 | 72% | 28%, 60% (others 77%) | 72%; 70% (43) / 29% (14) | 5% → 2% | about 75% |
-| P2 | 89 | 81% | 22%, 75% | 100% | 0% → 0% | 80% |
-| P3 | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
-| Every coral player (20) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (682), 0.5 to 0.9: 74% (122), < 0.5: 58% (81) | | |
+| P1 (cohort of 2026-12-01; first-launch answer: IMR, prior 0.5) | 203 | 72% | 28%, 60% (others 77%) | 73%; 67% (45) / 33% (12) | 5% → 2% | about 75% |
+| P2 (IMR) | 89 | 81% | 22%, 75% | 100% | 0% → 0% | 80% |
+| P3 (new to corals) | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
+| Every coral player (18 with 20 answers or more; 15 with a first-launch record) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (672), 0.5 to 0.9: 71% (131), < 0.5: 63% (82) | | |
 
-Units asked by their reach, every player: within (≥ 0.9) 3,540 answers, right 84% (full expectation 82%); 0.5 to 0.9:
-453, 73% (73%); out (< 0.5): 118, 67% (67%). The reach reads real difficulty, but few answers fall on units out of
-reach: by the engine's own numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39; Pocillopora
-0.51 and Montipora 0.57 just above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at
-0.74 to 0.77 (the REE-374 study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
-player's right rate on the other questions; arithmetic, not a replay. Where the change acts on P1: the Again gate (about
-+3 points), far more than the draw (the expected right rate of the next question 81% → 82%).
+Draw questions on a unit already answered, by the reach of the unit asked, every player: within (≥ 0.9) 2,909 answers,
+right 84% (full expectation 82%); 0.5 to 0.9: 307, 77% (74%); out (< 0.5): 52, 67% (70%). P1's draw questions out of
+reach: 5 of 130, right 40%. Without the first-launch histories the same reading gives, for every player, gate ≥ 0.9: 82%
+(666), 0.5 to 0.9: 72% (134), < 0.5: 62% (85), and for the draw within 2,904, 0.5 to 0.9 311, out 53: the histories
+change little, and P3 (new) not at all. The reach reads real difficulty, but few answers fall on units out of reach: at
+the first reading, by the engine's own numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39;
+Pocillopora 0.51 and Montipora 0.57 just above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were
+predicted at 0.74 to 0.77 (the REE-374 study, section 4.5). "Hindsight right": each contrast question kept with its
+gate's chance, the rest taken at the player's right rate on the other questions; arithmetic, not a replay. Where the
+change acts on P1: the Again gate (about +3 points), far more than the draw (5% → 2% of the draw on units out of reach).
 
 **Simulated** (`tools/learnsim.js` with the photo statistics served on 2026-12-02, 300 questions, the app of origin/main
 against this one; `tools/reachsim.js --sim`). The default profiles (beginner, lectureRA, strongRA, spotty; 3 seeds) stay
