@@ -1268,7 +1268,7 @@
           seen.add(k);
           const n = (met.get(name) || 0) + 1;
           met.set(name, n);
-          if (h(k) % 3) out.push(row(t - 20e3, name, 'card', g, {s: 'coral', st: n <= 4 ? 1 : 0}));
+          if (h(k) % 3) out.push(row(t - 20e3, name, 'card', g, {s: replaySubject(), st: n <= 4 ? 1 : 0}));
         }
         if (!ok && a && a !== g) {
           const p = [g, a].sort().join('|'),
@@ -1276,7 +1276,7 @@
           if (o.size < 3 && !o.has(p)) {
             o.add(p);
             opened.set(name, o);
-            out.push(row(t + 30e3, name, 'cmp', p, {s: 'coral'}));
+            out.push(row(t + 30e3, name, 'cmp', p, {s: replaySubject()}));
           }
         }
       });
