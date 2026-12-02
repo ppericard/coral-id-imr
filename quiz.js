@@ -2951,6 +2951,8 @@ function introShow(L, start, kind = start ? 's' : 'c', offerAll = start) {
       more = i < L.length - 1;
     // Met when its card is shown: a sequence left half-way (reload) shows the rest next time.
     introAdd([n], start, kind);
+    // Logged when shown too (events 'card': the sheet joins it to the device's answers).
+    ev('card', {msg: n, s: SUBJ.id, st: start ? 1 : 0});
     const c = introCard(n, {
       pos: L.length > 1 ? `${i + 1} of ${L.length}` : '',
       hint: start && !told,

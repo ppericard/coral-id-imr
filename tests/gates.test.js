@@ -43,6 +43,9 @@ const fn = (file, from, to, name, ctx) => {
 // the source says it). The floor is at the version live (SHEET_FLOOR), and every gate at or below it was
 // removed with its old branch (REE-256, rule W3). A new gate adds its entry here.
 const GATES = {
+  // The log of cards seen and comparisons opened (events card and cmp, sync.js cardsOn; Code.gs cardClean_, REE-41): queued
+  // from the version that keeps them; before, and with no version, nothing is queued (tests/cardslog.test.js).
+  CARDS_SHEET: (v, N) => fn('sync.js', 'const cardsOn = ', '\n', 'cardsOn', {sheetV: () => v, CARDS_SHEET: N})(),
   // The load of an account by POST, its name and code in the body and never in a URL (sync.js loadPostOn, syncGet; Code.gs
   // loadPost_; REE-371): from the version that reads it; before, and with no version, the GET as before
   // (tests/loadpost.test.js runs both forms against the script).
