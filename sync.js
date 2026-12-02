@@ -509,7 +509,8 @@ function holdAdopt(S, j, log, cut) {
   if (!x) return;
   if (S !== SUBJ) return inSubject(S.id, () => holdAdopt(S, j, log, cut));
   if (cut !== undefined && cut !== (store.get(sKey('reset'), '') || '')) return;
-  if (typeof holdSync === 'function') holdSync(x.h, subjEntries(log, S.id), x.ids);
+  // The reply's own v: its sum reads the full prediction (model.js holdRead, HOLD_SHEET) only from the script of that version.
+  if (typeof holdSync === 'function') holdSync(x.h, subjEntries(log, S.id), x.ids, j && j.v);
 }
 // The corals' replay (SUBJECTS replay), adopted as that subject whatever is on screen; the others' by replaysAdopt.
 function replayAdopt(rp, pending, v, cut, pre) {

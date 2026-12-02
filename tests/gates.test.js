@@ -42,7 +42,21 @@ const fn = (file, from, to, name, ctx) => {
 // gate name -> (v, N) => whether the feature it guards is on for a reply of script version v (N: the gate's version, as
 // the source says it). None now: the floor is at the version live (SHEET_FLOOR), and every gate at or below it was
 // removed with its old branch (REE-256, rule W3). A new gate adds its entry here.
-const GATES = {};
+const GATES = {
+  // The opening hold reads each answer's full prediction, the logged e with its format offset (model.js holdRead, core.js
+  // holdE; REE-376, rule D5: no rules version): from the script whose hold_ sums it so; before, the logged e alone.
+  // tests/holdfull.test.js holds the rest (the device and the sheet agree).
+  HOLD_SHEET: (v, N) => {
+    const read = fn('model.js', 'const holdFull = ', '// a: the answer (quiz.js answer', 'holdRead', {
+      sheetV: () => (v === undefined ? 0 : v),
+      HOLD_SHEET: N,
+      holdE: C.holdE
+    });
+    const x = read({e: 0.8, m: 'quiz|k2', ch: 'A B C D', sc: {d: 0.1, o: 1.23}});
+    assert.ok(x === 0.8 || x === 0.9185, String(x));
+    return x !== 0.8;
+  }
+};
 
 // The two patterns that find a gate still find one (the table and the ratchet below hold nothing to find otherwise).
 test('the gate patterns: a constant named *_SHEET, a version in a comma list or an object field, never SHEET_FLOOR', () => {

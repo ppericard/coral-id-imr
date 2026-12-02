@@ -579,7 +579,15 @@ replays (`Code.gs` `holdSubjects_`, `holdsInto_`): a light request's reply (ever
 carries `holds`, `{subject: {h, ids}}`, each subject's hold over its own answers since its own reset
 (`reefid-sync-fish-reset`…), as the device keeps one hold per subject (`model.js` `HOLDK`); the replay subject's is
 `hold` and `holdIds` too, and a request without `light` gets those two alone, as before. Cached per player and subject
-(`hold~<subject>:` and the name) until answers are logged or moved for that name. The app adopts each subject's own
+(`hold~<subject>:` and the name) until answers are logged or moved for that name; the cache entry carries `f`, how it was
+summed (`HOLD.F`), and one without it (cached by the script before vNEXT) is read again. **Each answer counts with its
+full prediction from vNEXT** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hold_` sums `core.js` `holdE` of the row, its
+`Expected` with the format offset `o` of its `Scoring` record (the row's `Mode` and `Choices` give the guess rate; a row
+with no offset reads its `Expected` as before), and the app (`model.js` `holdRead`) reads the same from the script of
+`core.js` `HOLD_SHEET` on (rule D4: a reply's own `v` for `holdSync`, the last one seen for `holdStep`), the logged `e`
+alone before it. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
+card opens and how far the photos aim lower, never the progress, so no replay changes (`tests/holdfull.test.js`: the
+device and the sheet sum the same hold on the same log). The app adopts each subject's own
 (`sync.js` `holdOf`, `holdAdopt`, as that subject, [record](../decisions/2026-11-20-one-hold-path-app.md)) from `holds`
 when the reply carries them; in a reply without `holds`, the replay subject's
 alone from `hold` and `holdIds`, the other subjects keeping the device's; a subject the reply leaves out keeps the

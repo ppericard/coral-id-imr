@@ -103,6 +103,24 @@
   };
   // The per-format offsets of a ?stats=1 reply (fmt; the sheet replays with them too), {} when it has none.
   const fmtsOf = j => (j && j.fmt && typeof j.fmt === 'object' ? j.fmt : {});
+  // The opening hold's expectation of one answer (REE-376; Pierre, 2026-12-02 07:28, «2 oui», the decision of REE-374): the
+  // logged e with the answer's own format offset o, the scoring record's (the row's Scoring column; scoreRec), read as
+  // the fit reads it (fmtFit): g + (1 - g) sig(logit((e - g) / (1 - g)) + S o), g the guess rate (guessOf: the mode and
+  // the choices shown), the share clamped to 1-99%, S the record's shared slope (1 unless it says another). The logged e
+  // leaves the offset out (docs/LEARNING.md "Per-format offsets"), so for a player a format makes easier than the app
+  // thought, the hold summed misses against too small an expectation. An answer with no offset (a row logged before
+  // the scoring record, a format fitted at 0, a record that fails its check) or no expectation (blank, 0) is e itself,
+  // untouched. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so both sum the same.
+  // sc: the record as an object or its JSON. Rounded to 4 decimals.
+  function holdE(e, m, ch, sc) {
+    const rec = sc ? scoreRec(sc) : null,
+      d = rec && rec.o ? rec.o * (rec.s || 1) : 0;
+    if (!d || typeof e !== 'number' || !(e > 0)) return e;
+    const g = guessOf(String(m || ''), ch),
+      q = Math.min(0.99, Math.max(0.01, g < 1 ? (e - g) / (1 - g) : 0.5)),
+      x = g + (1 - g) / (1 + Math.exp(-(Math.log(q / (1 - q)) + d)));
+    return Math.round(x * 1e4) / 1e4;
+  }
   // How sure a player's level is (a level from 35 answers at 97% right must not read above one from 245): {player id:
   // 95% margin, in level units}, 1.96 / sqrt(Fisher information) gathered on the same replay as the level itself
   // (eloReplay, Code.gs stats_ ras): a near-sure success tells little, so a run of easy right answers keeps it wide.

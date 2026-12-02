@@ -1613,7 +1613,8 @@ function startResume() {
 }
 // Opening held while the player does clearly worse than expected (docs/LEARNING.md "First meeting with a genus", "Held
 // while the player falls behind"; Pierre's words: docs/decisions/2026-11-18-decisions-from-app-comments.md). A CUSUM
-// (Page 1954) of how far the answers fall below the success the game expected (each answer's e), less INTRO.SLACK an
+// (Page 1954) of how far the answers fall below the success the game expected (each answer's full prediction, e with its
+// format offset: holdRead, below; the logged e alone before the script of HOLD_SHEET), less INTRO.SLACK an
 // answer, never below 0: a run of misses adds up however long it lasts, and right answers pay the debt back by what they
 // beat the expectation by. No new card while it is INTRO.HOLD or more. SLACK keeps a player the game slightly overrates
 // from being held for good. Kept on the device (reefid-hold) across visits and, for a signed-in player, rebuilt by the
@@ -1631,7 +1632,16 @@ const holdEase = () => Math.min(0, INTRO.HOLD - HOLDS);
 // plus INTRO.SLACK).
 const holdNext = (h, e, good, slack = INTRO.SLACK) =>
   Math.max(0, Math.round((h + (Number(e) || 0) - (good ? 1 : 0) - slack) * 1000) / 1000);
-function holdStep(e, good) {
+// The expectation the hold reads for an answer (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): its full prediction, the
+// logged e with its format offset (core.js holdE: a's e, m, ch and sc, the scoring record), as the sheet's hold_ reads
+// each row, from the script that does so (HOLD_SHEET, rule D4); before, the logged e alone, as that script sums.
+// v: the version of the script whose sum the answer joins (a reply's own v, holdSync), else the one last seen (sync.js
+// sheetV; 0 without it: the logged e).
+const holdFull = v => Number(v === undefined ? (typeof sheetV === 'function' ? sheetV() : 0) : v) >= HOLD_SHEET;
+const holdRead = (a, v) => (holdFull(v) ? holdE(Number(a.e), a.m, a.ch, a.sc) : a.e);
+// a: the answer (quiz.js answer's log entry) read by holdRead, or the expectation itself (a number, as read already).
+function holdStep(a, good) {
+  const e = a && typeof a === 'object' ? holdRead(a) : a;
   HOLDS = holdNext(HOLDS, e, good);
   store.set(HOLDK(), HOLDS);
   // The same sum since Open all, from 0, until the back card is answered (backDue, above). Each device counts its own
@@ -1645,13 +1655,15 @@ function holdStep(e, good) {
 // or not signed in: this device's own.
 const HOLD_WARM = /\|w(\||$)/; // the mode of an old gentle-restart answer (old rows only)
 // ids: the answers the sheet counted lately (a send whose reply was lost stays in the log though the sheet has it; it is
-// not added twice).
-function holdSync(h, log, ids) {
+// not added twice). v: the version of the script that sent h (sync.js holdAdopt: the reply's v): its sum reads the full
+// prediction from HOLD_SHEET (holdRead), and so do the queued answers added to it.
+function holdSync(h, log, ids, v) {
   if (typeof h !== 'number' || !isFinite(h)) return;
   const reset = store.get(sKey('reset'), '') || '',
     had = new Set(Array.isArray(ids) ? ids.map(String) : []);
   const x = (log || []).reduce(
-    (t, a) => (a && !had.has(String(a.id)) && !HOLD_WARM.test(a.m || '') && String(a.t || '') > reset ? holdNext(t, a.e, a.ok) : t),
+    (t, a) =>
+      a && !had.has(String(a.id)) && !HOLD_WARM.test(a.m || '') && String(a.t || '') > reset ? holdNext(t, holdRead(a, v), a.ok) : t,
     Math.max(0, h)
   );
   if (x !== HOLDS) {

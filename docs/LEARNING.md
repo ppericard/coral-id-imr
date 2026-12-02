@@ -294,7 +294,9 @@ of an answer comes from its mode and choices (`core.js` `fmtOf`: `k4`, `k3`, `k2
 a format absent counts 0, `core.js` `fmtOff`). The ability steps expect the question with its format's offset, and the
 photo's aim takes it (`aimOff(k, df)`), so a 2-choice question that is right more often than 1 in 2 explains no longer
 over-credits the ability. Each subject the sheet does not rate (`SUBJECTS` `offsets` false) scores and aims with every
-offset at 0 (`model.js` `pfmt`).
+offset at 0 (`model.js` `pfmt`). The opening hold reads the logged e with the offset the answer was scored with (its
+scoring record's `o`: `core.js` `holdE`; "First meeting with a genus", "Held while the player falls behind"), so the hold
+and the ability steps expect the same question.
 
 ### What a question shows
 
@@ -486,12 +488,27 @@ it shows.
   close units on cards together ("A level opens in a group"). Its record: `reefid-sync-<subject>-intro`, synced, {unit: [answers then, ready at once, time, kind]}.
   `model.js` `INTRO`: START 4, GAP 2, HOLD 1.5, SLACK 0.1.
 - **Held while the player falls behind** (`model.js` `holdStep`, `introHold`): no new card while a CUSUM of how far the
-  answers fall below the success the game expected (each answer's e), less `INTRO.SLACK` an answer and never below 0, is
-  `INTRO.HOLD` or more. A run of misses adds up however long it lasts; right answers pay it back by what they beat the
-  expectation by; the slack keeps a player the game slightly overrates from being held for good. One per subject, kept
-  on the device (`reefid-hold`, `reefid-fish-hold`…) and, signed in, rebuilt by the sheet from every answer of that
-  subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject, from v211,
+  answers fall below the success the game expected (each answer's full prediction, below), less `INTRO.SLACK` an answer
+  and never below 0, is `INTRO.HOLD` or more. A run of misses adds up however long it lasts; right answers pay it back by
+  what they beat the expectation by; the slack keeps a player the game slightly overrates from being held for good. One
+  per subject, kept on the device (`reefid-hold`, `reefid-fish-hold`…) and, signed in, rebuilt by the sheet from every
+  answer of that subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject, from v211,
   the real-log check in [its record](decisions/2026-11-20-one-hold-path-app.md)). While it is on the questions are easier ("Easier questions when a run goes wrong").
+  **The expectation it reads is the full prediction: the logged e with the answer's format offset o** (Pierre,
+  2026-12-02 07:28, «2 oui», the decision of REE-374; `core.js` `holdE`): g + (1 − g) sig(logit((e − g) / (1 − g)) + o),
+  g the guess rate (`guessOf`: the mode and the choices), the share clamped to 1-99%, o the offset in the answer's scoring
+  record (× its shared slope s when it says one), the way the fit reads e ("Per-format offsets"). An answer with no offset
+  reads its e as before. Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
+  than the app thought (2 plausible choices among 4 shown: about +1.2 logits) was expected to be answered less well than
+  it was, and the hold ran short: on the first evening of the 2026-12-01 cohort, P1's hold was on for 44 of 203
+  answers on the logged e and 98 on the full prediction (REE-376, rule L12: the real log read through the connector and
+  replayed with the app's own code, the sheet's `hold_` giving the same final hold as the device; REE-191's reading found
+  the same 44 and 98). The device (`model.js` `holdRead`, in `holdStep` and `holdSync`) and the sheet (`Code.gs` `hold_`)
+  sum the same function over the same entries, so every device and the sheet give the same hold. The app reads the full
+  prediction from the script version `core.js` `HOLD_SHEET` on (rule D4: `holdSync` takes the reply's own `v`, `holdStep`
+  the last version seen); before it, and for an older script, the logged e. No progress moves (rule D5): the hold decides
+  only when a card opens and how far the photos aim lower, so there is no rules version. The Open all offer's own sum
+  (`o.h`, the same `holdStep`) reads the same expectation; the comeback's sum (`comebackStep`) is its own and unchanged.
 - **"I've had the IMR lecture": Open all** (`model.js` `introAll`): on the first cards and in My progress, one tap
   opens every unit the lecture teaches (`UNITS` core: the corals' slate, the fish circle 1) without cards; the bonus
   genera and the later fish circles still open one at a time.

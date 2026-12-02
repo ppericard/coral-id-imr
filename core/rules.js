@@ -273,6 +273,12 @@
   // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
   // leaves it alone.
   const SHEET_FLOOR = 245;
+  // The opening hold reads each answer's full prediction, the logged e with its format offset (holdE; REE-376, Pierre,
+  // 2026-12-02 07:28: «2 oui»), from the script whose hold_ sums it so (rule D4): the device's live steps (model.js
+  // holdStep through holdRead) and its sum of the sheet's h with the queued answers (holdSync, which reads the reply's own
+  // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
+  // version (rule D5).
+  const HOLD_SHEET = 249;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank

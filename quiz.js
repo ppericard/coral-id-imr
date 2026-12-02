@@ -1032,9 +1032,10 @@ function recordAnswer({
   };
   // The opening hold's record (model.js holdStep), every answer with the expectation it really had: the comeback's
   // questions too (e allows for the plausible choices k, as for any question, and for the rust, so a miss the rust
-  // explains adds less).
+  // explains adds less). It reads the answer's full prediction, e with its format offset, from the script that sums the
+  // sheet's hold so (model.js holdRead, HOLD_SHEET: REE-376).
   const h0 = HOLDS;
-  holdStep(ans.e, good);
+  holdStep(ans, good);
   startStep(dm, k, good, first); // the first-launch question's fallback window (model.js)
   if (warm) comebackStep(q.R, th0, dm, k, good);
   // When it was given: a live answer recorded later (live.js liveFlush) keeps its own time, never one after now.

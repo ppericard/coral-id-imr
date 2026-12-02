@@ -3900,6 +3900,24 @@
   };
   // The per-format offsets of a ?stats=1 reply (fmt; the sheet replays with them too), {} when it has none.
   const fmtsOf = j => (j && j.fmt && typeof j.fmt === 'object' ? j.fmt : {});
+  // The opening hold's expectation of one answer (REE-376; Pierre, 2026-12-02 07:28, «2 oui», the decision of REE-374): the
+  // logged e with the answer's own format offset o, the scoring record's (the row's Scoring column; scoreRec), read as
+  // the fit reads it (fmtFit): g + (1 - g) sig(logit((e - g) / (1 - g)) + S o), g the guess rate (guessOf: the mode and
+  // the choices shown), the share clamped to 1-99%, S the record's shared slope (1 unless it says another). The logged e
+  // leaves the offset out (docs/LEARNING.md "Per-format offsets"), so for a player a format makes easier than the app
+  // thought, the hold summed misses against too small an expectation. An answer with no offset (a row logged before
+  // the scoring record, a format fitted at 0, a record that fails its check) or no expectation (blank, 0) is e itself,
+  // untouched. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so both sum the same.
+  // sc: the record as an object or its JSON. Rounded to 4 decimals.
+  function holdE(e, m, ch, sc) {
+    const rec = sc ? scoreRec(sc) : null,
+      d = rec && rec.o ? rec.o * (rec.s || 1) : 0;
+    if (!d || typeof e !== 'number' || !(e > 0)) return e;
+    const g = guessOf(String(m || ''), ch),
+      q = Math.min(0.99, Math.max(0.01, g < 1 ? (e - g) / (1 - g) : 0.5)),
+      x = g + (1 - g) / (1 + Math.exp(-(Math.log(q / (1 - q)) + d)));
+    return Math.round(x * 1e4) / 1e4;
+  }
   // How sure a player's level is (a level from 35 answers at 97% right must not read above one from 245): {player id:
   // 95% margin, in level units}, 1.96 / sqrt(Fisher information) gathered on the same replay as the level itself
   // (eloReplay, Code.gs stats_ ras): a near-sure success tells little, so a run of easy right answers keeps it wide.
@@ -7020,6 +7038,12 @@
   // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
   // leaves it alone.
   const SHEET_FLOOR = 245;
+  // The opening hold reads each answer's full prediction, the logged e with its format offset (holdE; REE-376, Pierre,
+  // 2026-12-02 07:28: «2 oui»), from the script whose hold_ sums it so (rule D4): the device's live steps (model.js
+  // holdStep through holdRead) and its sum of the sheet's h with the queued answers (holdSync, which reads the reply's own
+  // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
+  // version (rule D5).
+  const HOLD_SHEET = 249;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
@@ -8311,6 +8335,7 @@
     RVS,
     RV,
     SHEET_FLOOR,
+    HOLD_SHEET,
     ANS_FMT,
     ctxOf,
     ctxRec,
@@ -8436,6 +8461,7 @@
     fmtFit,
     fmtOff,
     fmtsOf,
+    holdE,
     TRUST,
     PHOTO_W,
     PLAYER0,

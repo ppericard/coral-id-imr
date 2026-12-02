@@ -614,12 +614,17 @@ const offered_ = x => { const L = CORE_.offerRec(x); return L ? JSON.stringify(L
 // rounded to 1/1000 at each step as the app does; no new genus card while h is 1.5 or more (the app decides that).
 // Answers of the gentle restart (mode with |w) do not count; only the answers since the player's last progress reset
 // count (reefid-sync-coral-reset, as the app starts the hold over then).
+// Expected is each answer's full prediction from vNEXT (core.js holdE; REE-376, Pierre, 2026-12-02 07:28): the logged e with
+// the format offset o of its Scoring record, as the app reads it (model.js holdRead, gated on that version: HOLD_SHEET,
+// rule D4); a row with no offset (logged before the scoring record, or a format fitted at 0) reads its e as before.
 // One path for every subject the sheet replays (holdSubjects_): each subject's hold over its own answers (subjRows_)
 // since its own reset (resetOf_ with its id), as the device keeps one hold per subject (model.js HOLDK).
 // HOLD.SLACK is model.js INTRO.SLACK: keep both in step (tests/sync.test.js replays model.js on the same answers).
 // The app takes it and adds its own answers the sheet has not confirmed yet (model.js holdSync). Cached per player and
 // subject until their next answers are logged or moved (logAnswers_, relabel_, dropRows_).
-const HOLD = {SLACK: 0.1, IDS: 500};
+// F: the way a cached hold was summed (1: the full prediction, vNEXT): a hold cached by the script before it reads as
+// missing, so the hold of a player with no new answer is not served in the old way for the hours it was kept.
+const HOLD = {SLACK: 0.1, IDS: 500, F: 1};
 const holdSubjects_ = () => [CORE_.replaySubject()].concat(CORE_.replayedSubjects());
 // 'hold~<subject>:<name>': the subject first, so no name can read as another subject's key (the name follows the colon).
 const holdKey_ = (name, sid) => 'hold~' + (sid || CORE_.replaySubject()) + ':' + lc_(name);
@@ -651,17 +656,17 @@ function hold_(name, since, pt, light, sid){
   // The cached hold is used only while the Answers tab has as many rows as when it was read
   // (n): a request that read the tab before another logged answers must not keep its older hold in the cache.
   const tab = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), nAll = tab ? tab.getLastRow() : 0;
-  if (hit) { const o = JSON.parse(hit); if (o.s === since && o.ids && typeof o.t === 'number' && from > o.t && o.n === nAll && (!light || Array.isArray(o.tt))) return {h: o.h, ids: mine(o.ids, o.tt || [])}; }
+  if (hit) { const o = JSON.parse(hit); if (o.f === HOLD.F && o.s === since && o.ids && typeof o.t === 'number' && from > o.t && o.n === nAll && (!light || Array.isArray(o.tt))) return {h: o.h, ids: mine(o.ids, o.tt || [])}; }
   const who = lc_(name), all = subjRows_(sid || CORE_.replaySubject()), nRead = ROWS_LAST_ || nAll;  // the tab's rows as read, every subject's
   let h = 0;
   const rows = all
     .filter(r => lc_(r[0]) === who && !/\|w(\||$)/.test(String(r[5])))
-    .map(r => [new Date(r[1]).getTime() || 0, Number(r[4]) ? 1 : 0, Number(r[8]) || 0, String(r[7])])
+    .map(r => [new Date(r[1]).getTime() || 0, Number(r[4]) ? 1 : 0, CORE_.holdE(Number(r[8]) || 0, String(r[5]), r[11], r[SC_COL]), String(r[7])])  // Expected with its format offset (core.js holdE; the tab's Mode, Choices, Scoring)
     .filter(r => r[0] > since)
     .sort((a, b) => a[0] - b[0]);  // stable: answers logged with the same time keep the sheet's order
   rows.forEach(([, ok, e]) => { h = Math.max(0, Math.round((h + e - ok - HOLD.SLACK) * 1000) / 1000); });
   const last = rows.slice(-HOLD.IDS), ids = rows.filter((r, i) => (!light && i >= rows.length - HOLD.IDS) || r[0] >= from).map(r => r[3]);
-  try { c.put(k, JSON.stringify({s: since, h: h, ids: last.map(r => r[3]), tt: last.map(r => r[0]), t: last.length ? last[0][0] : 0, n: nRead}), 21600); } catch (e) {}
+  try { c.put(k, JSON.stringify({f: HOLD.F, s: since, h: h, ids: last.map(r => r[3]), tt: last.map(r => r[0]), t: last.length ? last[0][0] : 0, n: nRead}), 21600); } catch (e) {}
   return {h: h, ids: ids};
 }
 // The holds a load or save reply carries (load_, doPost_): holds, {subject: {h, ids}} for every subject the sheet
@@ -8963,6 +8968,24 @@ const CORE_ = (function () { const module = {exports: {}};
   };
   // The per-format offsets of a ?stats=1 reply (fmt; the sheet replays with them too), {} when it has none.
   const fmtsOf = j => (j && j.fmt && typeof j.fmt === 'object' ? j.fmt : {});
+  // The opening hold's expectation of one answer (REE-376; Pierre, 2026-12-02 07:28, «2 oui», the decision of REE-374): the
+  // logged e with the answer's own format offset o, the scoring record's (the row's Scoring column; scoreRec), read as
+  // the fit reads it (fmtFit): g + (1 - g) sig(logit((e - g) / (1 - g)) + S o), g the guess rate (guessOf: the mode and
+  // the choices shown), the share clamped to 1-99%, S the record's shared slope (1 unless it says another). The logged e
+  // leaves the offset out (docs/LEARNING.md "Per-format offsets"), so for a player a format makes easier than the app
+  // thought, the hold summed misses against too small an expectation. An answer with no offset (a row logged before
+  // the scoring record, a format fitted at 0, a record that fails its check) or no expectation (blank, 0) is e itself,
+  // untouched. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so both sum the same.
+  // sc: the record as an object or its JSON. Rounded to 4 decimals.
+  function holdE(e, m, ch, sc) {
+    const rec = sc ? scoreRec(sc) : null,
+      d = rec && rec.o ? rec.o * (rec.s || 1) : 0;
+    if (!d || typeof e !== 'number' || !(e > 0)) return e;
+    const g = guessOf(String(m || ''), ch),
+      q = Math.min(0.99, Math.max(0.01, g < 1 ? (e - g) / (1 - g) : 0.5)),
+      x = g + (1 - g) / (1 + Math.exp(-(Math.log(q / (1 - q)) + d)));
+    return Math.round(x * 1e4) / 1e4;
+  }
   // How sure a player's level is (a level from 35 answers at 97% right must not read above one from 245): {player id:
   // 95% margin, in level units}, 1.96 / sqrt(Fisher information) gathered on the same replay as the level itself
   // (eloReplay, Code.gs stats_ ras): a near-sure success tells little, so a run of easy right answers keeps it wide.
@@ -12083,6 +12106,12 @@ const CORE_ = (function () { const module = {exports: {}};
   // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
   // leaves it alone.
   const SHEET_FLOOR = 245;
+  // The opening hold reads each answer's full prediction, the logged e with its format offset (holdE; REE-376, Pierre,
+  // 2026-12-02 07:28: «2 oui»), from the script whose hold_ sums it so (rule D4): the device's live steps (model.js
+  // holdStep through holdRead) and its sum of the sheet's h with the queued answers (holdSync, which reads the reply's own
+  // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
+  // version (rule D5).
+  const HOLD_SHEET = 249;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
@@ -13374,6 +13403,7 @@ const CORE_ = (function () { const module = {exports: {}};
     RVS,
     RV,
     SHEET_FLOOR,
+    HOLD_SHEET,
     ANS_FMT,
     ctxOf,
     ctxRec,
@@ -13499,6 +13529,7 @@ const CORE_ = (function () { const module = {exports: {}};
     fmtFit,
     fmtOff,
     fmtsOf,
+    holdE,
     TRUST,
     PHOTO_W,
     PLAYER0,
