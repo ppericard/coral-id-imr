@@ -1,6 +1,6 @@
 # The species' hidden checklist: a box per species, ticked on right answers on two different days, kept by the replay
 
-Date: 2026-12-02. PR: #0. Rules or docs touched: L11, D5, S1; docs/LEARNING.md "Full replay"; docs/reviews/2026-11-23-fish-species-exams-design.md §3, §6 (step 1); REE-27.
+Date: 2026-12-02. PR: #1718. Rules or docs touched: L11, D5, S1; docs/LEARNING.md "Full replay"; docs/reviews/2026-11-23-fish-species-exams-design.md §3, §6 (step 1); REE-27.
 
 ## Context
 
