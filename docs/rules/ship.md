@@ -443,7 +443,9 @@ back leaves the PR.** The integrator holds to these, each checked before it laun
   not from a fix of the latest case. Spotting the structural problem and choosing the model is the agents' and the
   integrator's job, not Pierre's (Pierre, 2026-11-09: "c'est pas à moi de trouver les solutions"; "ça reste vous, les
   designers"). When the choice changes what he or the players see, he gets the options, each with its benefits and
-  risks, and the one recommended.
+  risks, and the one recommended. The cut part's issue carries the Linear label "W27 cut" and is listed in
+  `tools/w27cuts.json`; the agent-launch guard refuses any launch on it except a design note until that note is merged
+  (Pierre, 2026-12-02, REE-379).
 - **A simulation reads only what is declared**: answers capped at the largest count a guardrail or the primary reads,
   and an unclear cell's second look on that cell alone. A check longer than 40 minutes is a tooling bug to fix (rule L11's cap).
 - **One train at a time** (`tools/train.py` through a queue, never two in parallel).

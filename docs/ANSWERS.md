@@ -2870,3 +2870,10 @@ his remarks that answer no question are left out (the report keeps them).
   and a serving check OK (#1630's check), not one merged three days before; the three days came from an agent (#1076,
   architecture review 2026-11-18 R3), never from Pierre. No test or tool checked the three days. Applied: REE-256,
   `core/rules.js` (the floor's comment), `docs/spec/sync.md`, #1686.
+- **14:38, the W27 guard (REE-379, on the integrator's proposal of 14:36).** «ok pour le garde-fou W27». Decided: every
+  part cut from a PR under rule W27 carries the Linear label "W27 cut"; the agent-launch guard refuses a build agent on
+  an issue carrying it until its design note is merged, and only a design-note agent may be launched on it. Built
+  within those words: `tools/w27cuts.json` mirrors the label (a hook cannot reach Linear), a launch naming a listed
+  issue passes with a line starting "W27 design note:" or once the note's file is on main. The rule's meaning is
+  unchanged: the guard enforces it. Applied: rules/ship.md W27, INTEGRATOR.md "Habits", tools/agent_guard.py,
+  tools/w27cuts.json, REE-379.

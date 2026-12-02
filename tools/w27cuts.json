@@ -1,0 +1,12 @@
+{
+  "about": "Parts cut from a PR under rule W27 (docs/rules/ship.md), mirroring the Linear label \"W27 cut\". The integrator adds an entry when it cuts a part, with that label, and fills design_note_pr and design_note_file when the design note's PR opens. tools/agent_guard.py refuses a launch naming a listed issue unless it declares a design note (a line starting \"W27 design note:\") or the design note's file is on origin/main. Entries stay after the design note merges. REE-379.",
+  "cuts": [
+    {
+      "issue": "REE-378",
+      "cut_from": [1701, 1704],
+      "design_note_pr": 1708,
+      "design_note_file": "docs/reviews/2026-12-02-replay-and-mimicry-design.md",
+      "cut_on": "2026-12-02"
+    }
+  ]
+}

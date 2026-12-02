@@ -6,8 +6,14 @@ Pierre" at every launch (the rules core proposal's guard G5, with a log).
 A launch with effort `max` is also refused unless its description or prompt has a line starting "Effort max because:"
 followed by a reason (REE-266, Pierre 2026-11-29); `xhigh` is not checked. A refusal is logged like any launch.
 
-A launch with `subagent_type: "fork"` passes: a fork always runs on its parent's model and effort, both parameters are
-ignored there. Claude Code 2.1.327's Agent tool takes both as optional parameters; the refusal names the keys the
+A launch naming an issue cut from a PR under rule W27 is refused unless its description or prompt has a line starting
+"W27 design note:" followed by the subject, or the cut's design note is merged (REE-379, Pierre 2026-12-02: «ok pour le
+garde-fou W27»). The cuts are listed in tools/w27cuts.json, which mirrors the Linear label "W27 cut" (a hook cannot reach
+Linear): this checkout's copy and origin/main's (main's wins), and a design note counts as merged when its PR is listed
+and its file is on origin/main. The marker is the launch's own word: the rule is enforced, not widened.
+
+A launch with `subagent_type: "fork"` passes the model and effort checks: a fork always runs on its parent's model and
+effort, both parameters are ignored there. It carries a prompt, so the W27 check applies to it. Claude Code 2.1.327's Agent tool takes both as optional parameters; the refusal names the keys the
 launch carried, so a tool_input without `effort` shows at once.
 
 The log is <git common dir>/claude-agent-launches.jsonl (one file for the checkout and every worktree, never committed,
@@ -46,21 +52,92 @@ WHY_MAX = ('Refused by the project\'s agent-launch guard (tools/agent_guard.py):
            '(for example the measured gain) in the launch\'s description or the prompt, then launch again.')
 MAX_MARKER = re.compile(r'^[ \t]*Effort max because:[ \t]*\S', re.M)
 
+# A part cut from a PR under rule W27 restarts from a design note (REE-379, Pierre 2026-12-02: «ok pour le garde-fou
+# W27»). The cuts are listed in tools/w27cuts.json, which mirrors the Linear label "W27 cut" (a hook cannot reach Linear).
+WHY_W27 = ('Refused by the project\'s agent-launch guard (tools/agent_guard.py): this launch names %s, cut from a PR '
+           'under rule W27 (docs/rules/ship.md; Linear label "W27 cut"; Pierre, 2026-12-02, REE-379), and its design '
+           'note is not on main. A cut part restarts from a design note, not from a fix of the latest case. %s '
+           'To launch the design note itself, put a line starting "W27 design note:" followed by its subject in the '
+           'description or the prompt, then launch again. Any other launch on it waits until the design note\'s PR is '
+           'merged. tools/w27cuts.json lists the cuts.')
+CUTS_FILE = 'tools/w27cuts.json'
+W27_MARKER = re.compile(r'^[ \t]*W27 design note:[ \t]*\S', re.M)  # a design-note launch, like "Effort max because:"
 
-def reason(ti):
+
+def git_out(root, *args):
+    """A git command's stdout in `root`, or None if it fails."""
+    try:
+        r = subprocess.run(['git', '-C', root, *args], capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def read_cuts(text):
+    """The entries of a cuts file's text by upper-case issue id; a malformed entry or file is skipped, never an error."""
+    out = {}
+    try:
+        for e in json.loads(text)['cuts']:
+            if isinstance(e, dict) and isinstance(e.get('issue'), str):
+                out[e['issue'].upper()] = e
+    except (TypeError, ValueError, KeyError):
+        pass
+    return out
+
+
+def cuts(root):
+    """The cuts: this checkout's list (the integrator lists a cut there and it bites at once), then origin/main's, which
+    wins for an issue both list."""
+    out = {}
+    try:
+        with open(os.path.join(root, CUTS_FILE), encoding='utf-8') as f:
+            out.update(read_cuts(f.read()))
+    except OSError:
+        pass
+    out.update(read_cuts(git_out(root, 'show', 'origin/main:' + CUTS_FILE) or ''))
+    return out
+
+
+def note_on_main(root, entry):
+    """Whether a cut's design note is merged: its PR is listed and its file is on origin/main."""
+    f = entry.get('design_note_file')
+    return bool(entry.get('design_note_pr') and isinstance(f, str) and f
+                and git_out(root, 'cat-file', '-e', 'origin/main:' + f) is not None)
+
+
+def w27_reason(ti, root):
+    """The refusal for a launch naming a cut issue whose design note is not on main, unless it declares a design note."""
+    text = '%s\n%s' % (ti.get('description') or '', ti.get('prompt') or '')
+    if W27_MARKER.search(text):
+        return None
+    named = [(i, e) for i, e in sorted(cuts(root).items())
+             if re.search(r'(?<![A-Za-z0-9])%s(?![0-9])' % re.escape(i), text, re.I) and not note_on_main(root, e)]
+    if not named:
+        return None
+    facts = []
+    for i, e in named:
+        note = ('its design note is %s (#%s), not merged yet' % (e['design_note_file'], e['design_note_pr'])
+                if e.get('design_note_pr') and e.get('design_note_file') else 'no design note yet')
+        facts.append('%s: cut from %s, %s.' % (i, ', '.join('#%s' % n for n in e.get('cut_from') or []) or 'a PR', note))
+    return WHY_W27 % (', '.join(i for i, _ in named), ' '.join(facts))
+
+
+def reason(ti, root=None):
     """The refusal for a tool_input, or None when the launch may go."""
     if not isinstance(ti, dict):
         return None
-    if ti.get('subagent_type') == 'fork':
+    if ti.get('subagent_type') != 'fork':
+        missing = [k for k in ('model', 'effort') if not ti.get(k)]
+        if missing:
+            return WHY % (' nor '.join('`%s`' % k for k in missing), ', '.join(sorted(ti)) or 'none')
+        if str(ti['effort']).strip().lower() == 'max':
+            text = '%s\n%s' % (ti.get('description') or '', ti.get('prompt') or '')
+            if not MAX_MARKER.search(text):
+                return WHY_MAX
+    try:  # a fork carries a prompt like any launch; a list that cannot be read never refuses
+        return w27_reason(ti, root or os.getcwd())
+    except Exception:
         return None
-    missing = [k for k in ('model', 'effort') if not ti.get(k)]
-    if missing:
-        return WHY % (' nor '.join('`%s`' % k for k in missing), ', '.join(sorted(ti)) or 'none')
-    if str(ti['effort']).strip().lower() == 'max':
-        text = '%s\n%s' % (ti.get('description') or '', ti.get('prompt') or '')
-        if not MAX_MARKER.search(text):
-            return WHY_MAX
-    return None
 
 
 def log_path(cwd):
@@ -119,7 +196,7 @@ def summary(rows, day):
 def main(argv):
     root = os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd()
     if len(argv) == 2 and argv[0] == '--check':
-        why = reason(json.loads(argv[1]))
+        why = reason(json.loads(argv[1]), root)
         if why:
             print(why)
         return 1 if why else 0
@@ -142,7 +219,7 @@ def main(argv):
         ev = json.loads(sys.stdin.read())
         if ev.get('tool_name') not in TOOLS:
             return 0
-        why = reason(ev.get('tool_input'))
+        why = reason(ev.get('tool_input'), root)
     except Exception:  # never block work because the guard failed
         return 0
     try:

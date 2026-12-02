@@ -49,7 +49,8 @@ Conventions that hold across them:
 | `smoke_scope.py` | Whether a Smokes run needs the browser matrix: none on a docs-only train, all on any other (rule W12) |
 | `codeql_scope.py` | Whether a CodeQL run analyses its commit: not a docs- or data-only change on its explicit list, every other one (REE-121 (c)) |
 | `guard_bash.py` | The Bash guard (a PreToolUse hook): refuses at once, with the way out, a shell command carrying code or editing in place |
-| `agent_guard.py` | The same on Agent: refuses a launch without `model` and `effort`; logs each |
+| `agent_guard.py` | The same on Agent: refuses a launch without `model` and `effort`, and one on a part cut under rule W27 (`w27cuts.json`) unless it is the design note; logs each |
+| `w27cuts.json` | The parts cut from a PR under rule W27, mirroring the Linear label "W27 cut"; the integrator keeps it, `agent_guard.py` reads it |
 | `issue_guard.py` | The same on Linear's `save_issue`: refuses a new issue whose description has no `Searched:` line |
 | `instr_log.py` | Session hooks log which instruction files reached which agent, and why |
 | `night.py` | The night report: what the agents did from 17:30 to 04:00 Manila (PRs merged with their agent time, trains, PRs left open, the night queue) |

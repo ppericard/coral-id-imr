@@ -162,6 +162,15 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   every check-in counts the running agents first. The source is Linear ("Linear" below), then the
   [ROADMAP.md](ROADMAP.md) rows not transferred yet, never a short list half marked "after Pierre" (AGENTS.md "Working
   mode": as many agents as useful; rule W27).
+- **Cutting a part under rule W27** (REE-379, Pierre 2026-12-02: «ok pour le garde-fou W27»): move the part to a branch
+  of its own and tell Pierre; give its Linear issue the label "W27 cut" and add the issue to
+  [`tools/w27cuts.json`](../tools/w27cuts.json) in the same step (issue, the PRs it was cut from, the date; the file
+  mirrors the label because a hook cannot reach Linear). `tools/agent_guard.py` then refuses any launch naming that
+  issue unless its description or prompt has a line starting `W27 design note:` and the note's subject, so the first
+  launch on a cut part is its design note. When the note's PR opens, fill `design_note_pr` and `design_note_file`;
+  once the file is on `main`, launches on the part pass, and the entry stays as the record. The guard reads this
+  checkout's copy of the list and `origin/main`'s (a cut bites before its PR merges); the label and the file are
+  one fact, kept together.
 - **In mode auto, every turn ends with the next `send_later` wake, 90 minutes on**, which runs the check-in and the
   sweep together (Pierre, 2026-11-29 06:05: «Un seul réveil toutes les 90 minutes […] pour faire tout en même temps»;
   "Work modes" above). Its prompt is the one line
