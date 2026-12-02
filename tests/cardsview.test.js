@@ -6,12 +6,18 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
-  path = require('path'),
-  block = require('./block');
+  path = require('path');
 const ROOT = path.join(__dirname, '..'),
   C = require('../core.js'),
   {CARDS, cardsParse, cardsRead} = require('../admin-cards.js'),
-  read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  // the text of a source from a to the next b (both must be there, a once): the wiring checks read the page's source as text
+  between = (s, a, b) => {
+    const i = s.indexOf(a),
+      j = s.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i && s.indexOf(a, i + 1) < 0, `${a} in the source`);
+    return s.slice(i, j);
+  };
 
 const T0 = Date.UTC(2026, 11, 2, 1, 0, 0),
   min = n => T0 + n * 60e3,
@@ -248,7 +254,7 @@ test('the page: in Learning after Stops, drawn by renderCards from its own read,
     card = read('admin-cards.js');
   assert.ok(html.indexOf('src="admin.js?') < html.indexOf('src="admin-cards.js?'), 'admin-cards.js after admin.js');
   assert.match(js, /\['stops', 'Stops'\],\n(\s*\/\/[^\n]*\n)+\s*\['cards', 'Cards'\]\n/);
-  assert.match(block(js, 'const LIVE_STATS = [', '];', {file: 'admin.js'}), /'analyses\/learning\/cards'/);
+  assert.match(between(js, 'const LIVE_STATS = [', '];'), /'analyses\/learning\/cards'/);
   assert.match(js, /if \(cur === 'analyses\/learning\/cards'\)\n\s*return typeof renderCards === 'function'/);
   assert.match(js, /'analyses\/learning\/cards': 'statscards'/);
   // the corals' admin pages are every page; the fish and the sea slugs list theirs, and this one is not in them yet
@@ -257,16 +263,16 @@ test('the page: in Learning after Stops, drawn by renderCards from its own read,
   );
   assert.ok(!C.SUBJECTS[0].admin.pages, 'the corals have every page');
   // the help says the numbers the page uses
-  const help = block(js, 'statscards: `', '`,\n  fcand', {file: 'admin.js'});
+  const help = between(js, 'statscards: `', '`,\n  fcand');
   assert.ok(help.includes(`${CARDS.FIRST} first answers in each row`), 'FIRST');
   assert.ok(help.includes(`${CARDS.PAIR_DEVS} devices and ${CARDS.PAIR_OFFERS} questions on each side`), 'PAIR_*');
   assert.ok(help.includes(`less than ${CARDS.LEAD / 60e3} minutes earlier`), 'LEAD');
   // the log and the join come from the one reader the sheet already serves: a read of the Cards tab and the answer log with devices
-  const ld = block(js, 'function loadCards(force) {', '\n}\n', {file: 'admin.js', through: 1});
+  const ld = between(js, 'function loadCards(force) {', '\n}\n');
   assert.match(ld, /readEvents: 1, cards: 1/);
   assert.match(ld, /readAnswers: 1, lean: 1, devs: 1/);
   // a delete or a merge (sheetAgain 'ans') takes the join with it (rule D7)
-  assert.match(block(js, 'function sheetAgain(', "} else if (k === 'cards') CRD = null;", {file: 'admin.js'}), /CRD = null;\n/);
+  assert.match(between(js, 'function sheetAgain(', "} else if (k === 'cards') CRD = null;"), /CRD = null;\n/);
   // nothing on the page names a player or a device: the rows it draws are counts and genera
-  assert.ok(!/\bdev\b[^.\n]*\$\{/.test(block(card, 'function renderCards()', '\n}\n', {file: 'admin-cards.js', through: 1})));
+  assert.ok(!/\bdev\b[^.\n]*\$\{/.test(between(card, 'function renderCards()', '\n}\n')));
 });
