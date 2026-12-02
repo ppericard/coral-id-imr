@@ -620,6 +620,97 @@ test("green: one train pushed, each PR squash-merged in order at its tested head
   }
 });
 
+// REE-350 (2026-11-27 07:32): a queue wave killed while train.py waited for CI leaves its train/* branch on origin with no
+// merge. To the next train every train/* branch already there is stale: named once, never waited for, reused, moved or
+// deleted, and never in the way of its own push.
+test('an orphaned train/* branch from a cut run is stale: the next train ignores it, merges, and leaves it as it was (REE-350)', () => {
+  const f = fixture();
+  try {
+    const main = f.og('rev-parse', 'main');
+    // The cut train: main plus PR 1's head, pushed, CI still unfinished, nothing merged (a stamp from a day before).
+    const orphan = f.commitOn(main, 'Train: PR 1 (#1)');
+    f.og('update-ref', 'refs/heads/train/20261126-232358', orphan);
+    const r = f.train('2');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(
+      r.stdout,
+      /1 earlier train branch on origin .*stale, ignored, never waited for or reused.*train\/20261126-232358 \(\w{7}\)/
+    );
+    assert.strictEqual(f.og('rev-parse', 'refs/heads/train/20261126-232358'), orphan, 'the orphan is left exactly as it was');
+    const own = f.trains().filter(b => b !== 'refs/heads/train/20261126-232358');
+    assert.strictEqual(own.length, 1, f.trains().join('\n'));
+    assert.match(own[0], /^refs\/heads\/train\/\d{8}-\d{6}$/);
+    assert.strictEqual(
+      f.og('rev-parse', own[0] + '^{tree}'),
+      f.og('rev-parse', 'main^{tree}'),
+      'main ends on its own train, not the orphan'
+    );
+    assert.deepStrictEqual(f.og('log', '--format=%s', 'main').split('\n'), ['PR 2 (#2)', 'main']);
+    const calls = f.calls();
+    assert.ok(
+      calls.every(c => /^(GET|PUT) /.test(c)),
+      calls.join('\n')
+    );
+    assert.ok(!calls.some(c => c.includes(orphan)), 'nothing asked GitHub about the orphan');
+    assert.deepStrictEqual(
+      calls.filter(c => c.startsWith('PUT')),
+      ['PUT pulls/2/merge']
+    );
+  } finally {
+    f.done();
+  }
+});
+
+test('orphaned train branches: a dry run names them and pushes nothing; with none, nothing is said', () => {
+  const f = fixture();
+  try {
+    const quiet = f.train('--dry-run', '1');
+    assert.strictEqual(quiet.status, 0, quiet.stdout + quiet.stderr);
+    assert.ok(!/earlier train branch/.test(quiet.stdout), quiet.stdout);
+    const main = f.og('rev-parse', 'main');
+    for (const n of ['20261125-100000', '20261126-100000', '20261127-100000', '20261128-100000'])
+      f.og('update-ref', 'refs/heads/train/' + n, f.commitOn(main, 'Train ' + n));
+    const r = f.train('--dry-run', '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /4 earlier train branches on origin/);
+    const named = r.stdout.match(/Newest: (.*)\./)[1];
+    assert.match(
+      named,
+      /^train\/20261128-100000 \(\w{7}\), train\/20261127-100000 \(\w{7}\), train\/20261126-100000 \(\w{7}\)$/,
+      'the three newest'
+    );
+    assert.strictEqual(f.trains().length, 4, 'a dry run pushes nothing');
+    assert.ok(!f.calls().some(c => c.startsWith('PUT')));
+  } finally {
+    f.done();
+  }
+});
+
+test('an orphan holding the name this train would take (two in one second) does not refuse its push: it takes the next free name', () => {
+  const f = fixture();
+  try {
+    const main = f.og('rev-parse', 'main');
+    // Every second from just before now to two minutes on, so whichever second the train starts in is taken.
+    const stamp = t => new Date(t).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    const taken = [];
+    for (let s = -2; s < 120; s++) taken.push('refs/heads/train/' + stamp(Date.now() + s * 1000));
+    const orphan = f.commitOn(main, 'Train: cut');
+    execFileSync('git', ['-C', f.origin, 'update-ref', '--stdin'], {
+      input: taken.map(r => `create ${r} ${orphan}\n`).join('')
+    });
+    const r = f.train('2');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const own = f.trains().filter(b => !taken.includes(b));
+    assert.strictEqual(own.length, 1, own.join('\n'));
+    assert.match(own[0], /^refs\/heads\/train\/\d{8}-\d{6}-2$/);
+    assert.match(r.stdout, new RegExp(`Pushed ${own[0].replace('refs/heads/', '')}; waiting for Checks and Smokes`));
+    for (const t of taken) assert.strictEqual(f.og('rev-parse', t), orphan, 'no orphan was moved');
+    assert.deepStrictEqual(f.og('log', '--format=%s', 'main').split('\n'), ['PR 2 (#2)', 'main']);
+  } finally {
+    f.done();
+  }
+});
+
 test('red: nothing merged, the failing job named', () => {
   const f = fixture();
   try {
