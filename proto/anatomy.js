@@ -554,7 +554,7 @@
 
   /* ---------- views ---------- */
   const photoOf = (file, genus) => {
-    const g = DATA.gen[genus];
+    const g = DATA.gen[labU(genus)];
     return {...((g && allPhotos(g).find(p => p.f === file)) || {f: file}), genus};
   };
   const ringed = (

@@ -979,3 +979,23 @@ test('addresses: a genus’s page key and an address round-trip through routeOut
   // the bare address of before the corals took their prefix is read as no page (rule W3; Pierre 2026-12-01 13:45)
   assert.strictEqual(C.routeIn('#learn/genus/Acropora').key, null);
 });
+
+// Tables and pages of the Lab and Learn that name a genus by its bare name in their own source (found in review of the
+// switch): the default closer views of the look-alike pairs (learn.js, admin.js), the anatomy photos' metadata, the memory
+// cards' faces and the ID tips' look-alikes. Each reads its unit in the spelling it has, or shows its name.
+test('the tables and pages that write a genus by its name read it in the spelling the data has, or show its name', () => {
+  for (const f of ['learn.js', 'admin.js']) {
+    const s = text(f),
+      i = s.indexOf('const MONT_V = Object.fromEntries(');
+    assert.ok(i > 0, f + ': MONT_V is built from its names');
+    assert.ok(
+      /unitIn\(\s*SUBJECTS\.find\(S => S\.flat\),\s*n\s*\)/.test(s.slice(i, i + 900)),
+      f + ': its pair keys are in the data’s spelling'
+    );
+  }
+  assert.ok(text('proto/anatomy.js').includes('DATA.gen[labU(genus)]'), 'the anatomy photo: its genus read through labU');
+  assert.ok(text('proto/anatomy.js').includes('idDown(n)'), 'the arrangements: a unit taken down to its name');
+  const pairs = text('proto/pairs.js');
+  assert.ok(pairs.includes('<i>${esc(unameT(c.n))}</i>') && pairs.includes('aria: c => `${unameT(c.n)}'), 'memory card: name shown');
+  assert.ok(text('idtips.js').includes('<i>${esc(unameT(b))}</i>'), 'ID tips: look-alike by its name');
+});
