@@ -25,9 +25,10 @@
 // - B2, the others: their replays, holds, statistics and board byte for byte the same.
 // - B3: the pooled statistics (photos, gd, conf, mem, memn, fmt, skip, and the players' ratings) equal after the key
 //   mapping; each player's hold equal; the board's order, % and level equal.
-// - B4, after the switch: every unit key of every saved copy (progress, its conf and off maps, the first-meeting cards,
-//   the custom quiz) is a unit of its subject through the tables, or a known non-unit key (~level, a _feat); every unit
-//   the log names (Genus shown, Answered, Choices, a duel's Mode, Offered) is a unit of its subject. Counted besides: the
+// - B4, after the switch: every unit key of every saved copy (progress, its conf, off, fc and fo maps, the first-meeting
+//   cards, the custom quiz, the surprise cards met) is a unit of its subject through the tables, or a known non-unit key
+//   (~level, a _feat); every unit the log names (Genus shown, Answered, Choices, a duel's Mode, Offered; a surprise card's
+//   row too) is a unit of its subject. A replay not made on either side fails the gate. Counted besides: the
 //   rows, players and saved copies per subject; the players whose saved copy's answer counts differ from the replay of
 //   their log, and those whose board % or level the replay would move (rule D9), both on the "before" side.
 const fs = require('fs'),
@@ -166,7 +167,8 @@ function compute(sd, frozen, boardUnits) {
     out = {};
   const subjects = J(ev('holdSubjects_()'));
   const ra = s.sheets.RAs || null,
-    D = ra ? J(ctx.datas_(ra)) : {};
+    // the saved copies from Progress data, and the RAs Data column when there is one (only the board needs that tab)
+    D = J(ctx.datas_(ra));
   const dataOf = name => {
     try {
       return JSON.parse(D[String(name).toLowerCase()] || '{}');
@@ -293,7 +295,9 @@ function judge(B, A, sw, Cm, X) {
       // what was compared: the answers replayed and the unit records made, over every player (the "after" side)
       answers: recs.reduce((t, x) => t + (x.n || 0), 0),
       records: recs.reduce((t, x) => t + Object.keys(x.rec || {}).length, 0),
-      none: recs.filter(x => !x.rec).length
+      // players with no replay made on a side (a content file unreadable, Code.gs rplMake_ null): two missing replays
+      // agree, yet nothing was compared, so the gate fails on any (Codex, PR #1728)
+      none: keys.filter(k => !(PA[k] && PA[k].rec) || !(PB[k] && PB[k].rec)).length
     };
     // the holds (B3)
     const hd = keys.filter(k => !PA[k] || !PB[k] || !bytes(PA[k].hold, PB[k].hold)).map(k => (PA[k] || PB[k]).name);
@@ -334,7 +338,8 @@ function judge(B, A, sw, Cm, X) {
     subjects.forEach(sid => {
       const c = (copies[sid] = copies[sid] || {copies: 0, keys: 0, unknown: {}, differ: [], players: []});
       let had = false;
-      ['progress', 'intro', 'custom'].forEach(kind => {
+      // every store core.js idCopy moves: the progress, the first-meeting cards, the custom quiz and the surprise cards met
+      ['progress', 'intro', 'custom', 'wink'].forEach(kind => {
         const key = Cm.subjKey(sid, kind);
         [key, Cm.keyLegacy(key)].filter(Boolean).forEach(name => {
           if (typeof d[name] !== 'string') return;
@@ -462,6 +467,7 @@ function summarise(R) {
   out.pass = Object.entries(out.subjects).every(
     ([sid, x]) =>
       x.replays.equal === x.replays.compared &&
+      x.replays.none === 0 &&
       (sid !== R.switched || x.replays.mappedBackEqual === x.replays.compared) &&
       !x.holdsDiffer &&
       x.stats.equal &&

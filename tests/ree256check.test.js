@@ -265,6 +265,40 @@ test('check.js: an extract without saved copies or accounts runs the replay chec
   assert.strictEqual(summary.subjects.seaslug.replays.equal, 3);
 });
 
+// Codex, PR #1728 (second round): the saved copies are read without the RAs tab (only the board needs it), and the
+// surprise cards met (the wink map, core.js idCopy) are audited with the other stores.
+test('check.js: the saved copies are audited without the RAs tab, their surprise cards met included (B4)', () => {
+  const X = fixture({'g:Nopea': {ok: 1, ko: 0}});
+  X.ras = null;
+  const {summary} = K.check({extract: X, switched: 'seaslug', before: ROOT});
+  assert.deepStrictEqual(summary.subjects.seaslug.copies.unknown, {'g:Nopea': 1});
+  assert.strictEqual(summary.subjects.seaslug.copies.copies, 2);
+  assert.strictEqual(summary.pass, false);
+  const Y = fixture();
+  const d = JSON.parse(Y.progress[1][2]);
+  d['reefid-sync-seaslug-wink'] = JSON.stringify({'g:Nopea': 3, [UNITS.seaslug[1].u]: 2});
+  Y.progress[1][2] = JSON.stringify(d);
+  const w = K.check({extract: Y, switched: 'seaslug', before: ROOT}).summary;
+  assert.deepStrictEqual(w.subjects.seaslug.copies.unknown, {'g:Nopea': 1});
+  assert.strictEqual(w.pass, false);
+});
+
+// Codex, PR #1728 (second round): a replay neither side could make (a content file missing) is no pass.
+test('check.js: a replay not made fails the gate, though both sides agree', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ree256-files-'));
+  try {
+    ['data.json', 'curation.json', 'fish.json', 'fish-photos.json', 'seaslug.json', 'seaslug-game.json'].forEach(f =>
+      fs.copyFileSync(path.join(ROOT, f), path.join(dir, f))
+    );
+    // no fish-game.json: the fish's variant table cannot be made (Code.gs subjVar_), so neither side replays the fish
+    const {summary} = K.check({extract: fixture(), switched: 'seaslug', before: ROOT, files: dir});
+    assert.ok(summary.subjects.fish.replays.none > 0, JSON.stringify(summary.subjects.fish.replays));
+    assert.strictEqual(summary.pass, false);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
 test('recDiff: the units that differ, each with its fields', () => {
   assert.deepStrictEqual(K.recDiff({a: {ok: 1, ko: 0}, b: {ok: 1}}, {a: {ok: 2, ko: 0}, c: {ok: 1}}), [
     {unit: 'a', fields: ['ok']},

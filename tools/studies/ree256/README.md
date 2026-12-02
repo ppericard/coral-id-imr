@@ -41,8 +41,10 @@ lacks).
 - **B3**: the pooled statistics (`photos`, `gd`, `conf`, `mem`, `memn`, `fmt`, `skip`, the ratings) equal after the
   mapping; each hold equal; the board's order, % and level equal.
 - **B4**, after the switch: every unit key of every saved copy (progress and its `conf`, `off`, `fc`, `fo` maps, the
-  first-meeting cards, the custom quiz) and every unit the log names (Genus shown, Answered, Choices, a duel's Mode,
-  Offered; a surprise card's row too, which the replay leaves out) is a unit of its subject through the tables, or a known non-unit key (`~level`, a `_` feat). Counted besides:
+  first-meeting cards, the custom quiz, the surprise cards met) and every unit the log names (Genus shown, Answered,
+  Choices, a duel's Mode, Offered; a surprise card's row too, which the replay leaves out) is a unit of its subject
+  through the tables, or a known non-unit key (`~level`, a `_` feat). The copies are read without the RAs tab too.
+  A replay not made on either side fails the gate. Counted besides:
   rows, players and copies per subject; copies whose answer counts differ from the replay; players whose board % or
   level the replay would move (rule D9).
 
