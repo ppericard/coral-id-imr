@@ -38,11 +38,17 @@
 // - a draw question: the reach of the unit asked, in the draw's format;
 // - an Again or a duel slipped in (quiz formats again, qduel): the chance reachPick gives the pair, the best reach of its two
 //   units in the question's own format, and the reach of the unit asked.
-// It prints, per player: the answers, the right %; the answers on units out of reach (reach < 0.5) and their right %; the
-// draw's share on units out of reach before the rule (the draw weight, model.js drawW, x 0.1 for the last 4 asked) and after
+// Every answer moves the replayed progress, but a question counts as the draw's only by the route it came by (routeOf): the
+// photo quiz's weighted draw (draw), not the custom quiz (drawn among the player's selection), the Duel tab (planDuel) or the
+// live game (liveLog), which choose their questions apart from it and have no gate. The repeat window (model.js lastQs, the last
+// 4 drawn) takes the draw, custom and duel-slipped-in answers, never an Again (it returns before the draw), the Duel tab or
+// live; the draw's share is read before a draw question and a duel slipped in only.
+// It prints, per player: the answers, the right %; the draw questions on units out of reach (reach < 0.5) and their right %; the
+// draw's share on units out of reach before the rule (the draw weight, model.js drawW, x 0.1 for the last 4 drawn) and after
 // it (x the reach); the Agains and duels (share, right %, others' right %), the gate's mean and the right % where it is at
 // or over 0.5 and under; a hindsight right % (arithmetic, not a replay). Then, pooled, the Agains and duels by their gate and
-// the draw questions by the reach of the unit asked.
+// the draw questions by the reach of the unit asked, with the full expectation: the logged e with the format's offset added
+// back inside the sigmoid and the comeback's recall R (scoring record) outside it, as core.js scoreAnswer has it.
 // One-step and model-based: the draw is read on the state the player was in, not on what they would have answered.
 // Limits: the exam is not replayed (a unit's exam question is outside the reach rule); the learned mark (mx) is not either
 // (replayedOf takes it from the saved copy), which can make a learned unit look shaky; the photo ratings are those served
@@ -377,6 +383,37 @@ function logPlayers(V, {tz = 8, starts = new Map()} = {}) {
     .sort((a, b) => a.first - b.first || a.order - b.order);
 }
 
+// The route a logged question came by (quiz.js; the mode and the number of choices say it): 'again' and 'qduel' (the contrast
+// questions, gated by reachPick), 'custom' (the custom quiz, quiz|s: drawn among the player's selection, customDraw), 'draw'
+// (the photo quiz's weighted draw: plain, typed, Find the X, exam, comeback), 'duel' (the Duel tab, planDuel) and 'live' (the
+// live game, liveLog: the trainer's questions), 'other' (any mode this tool does not know).
+function routeOf(mode, nch) {
+  const m = String(mode || ''),
+    fk = C.fmtOf(m, nch);
+  if (/^live(\||$)/.test(m)) return 'live';
+  if (/^quiz-duel/.test(m)) return 'duel';
+  if (!/^quiz/.test(m)) return 'other';
+  if (nch === 2 && fk === 'again') return 'again';
+  if (nch === 2 && fk === 'qduel') return 'qduel';
+  return /^quiz\|s(\||$)/.test(m) ? 'custom' : 'draw';
+}
+// The routes that move the repeat window (nextTarget), and those before which the weighted draw ran.
+const WINDOW = ['draw', 'custom', 'qduel'],
+  DREW = ['draw', 'qduel'];
+const LOG_SC = C.LOG_SC;
+
+// The answer's full expectation: the logged e is g + (1 - g) R sig(S (th - dm)) (core.js scoreAnswer: g the guess rate, R the
+// comeback's recall and S the shared slope, both in the scoring record), without its format's offset df, which moves the
+// sigmoid's argument by S df (eloStep takes dm - df). R stays outside the sigmoid. null: no usable expectation.
+function fullExpectation(e, k, sc, df) {
+  const g = k === Infinity ? 0 : 1 / k,
+    Rr = sc && typeof sc.r === 'number' && sc.r > 0 ? sc.r : 1,
+    S = sc && typeof sc.s === 'number' && sc.s > 0 ? sc.s : 1;
+  if (e === null || !(e > g)) return null;
+  const x = Math.min(0.999, Math.max(0.001, (e - g) / (1 - g) / Rr));
+  return g + (1 - g) * Rr * sig(logit(x) + S * df);
+}
+
 // The log's replay and readings. o: V (the tab's values), lo, stats, data (data.json), starts (startsFrom's map, none: every
 // player new to corals), from (ms), tz, min, units. Returns {players: [{label, answers, recs, ...}], pooled, ...}.
 function readLog(o) {
@@ -403,12 +440,15 @@ function readLog(o) {
       const t = r[2],
         chs = String(r[10]).split(/\s+/).filter(Boolean),
         fk = C.fmtOf(r[5], chs.length),
-        contrast = /^quiz/.test(r[5]) && (fk === 'again' || fk === 'qduel') && chs.length === 2,
+        route = routeOf(r[5], chs.length),
+        contrast = route === 'again' || route === 'qduel',
         met = Object.keys(P).filter(n => n !== C.LEVEL && (P[n].ok || 0) + (P[n].ko || 0) > 0 && n in lo),
-        fresh = !((P[t] || {}).ok || (P[t] || {}).ko);
+        fresh = !((P[t] || {}).ok || (P[t] || {}).ko),
+        drew = DREW.includes(route);
       reader.setLast(last.slice());
-      // The draw as it stood before the answer: each unit met weighs drawW (x 0.1 among the last 4 asked) before the
-      // rule, x its reach after it.
+      // The draw as it stood before the answer, read where the app drew (before a draw question, or a duel slipped in; not
+      // before an Again, the Duel tab or the live game): each unit met weighs drawW (x 0.1 among the last 4 drawn) before
+      // the rule, x its reach after it.
       const wb = {},
         R = {};
       met.forEach(n => {
@@ -417,30 +457,32 @@ function readLog(o) {
       });
       const tb = met.reduce((a, n) => a + wb[n], 0),
         ta = met.reduce((a, n) => a + wb[n] * R[n], 0);
-      if (met.length >= 2 && tb > 0 && ta > 0) {
+      if (drew && met.length >= 2 && tb > 0 && ta > 0) {
         draw.before.push(met.filter(n => R[n] < OUT).reduce((a, n) => a + wb[n], 0) / tb);
         draw.after.push(met.filter(n => R[n] < OUT).reduce((a, n) => a + wb[n] * R[n], 0) / ta);
       }
-      // The answer's full expectation: the logged e (without its format's offset) with the offset added back.
-      const k = C.kOf(r[5], r[10]),
-        df = C.fmtOff(fmt, fk),
-        g = k === Infinity ? 0 : 1 / k,
-        y = r[7] !== null && r[7] > g ? Math.min(0.999, (r[7] - g) / (1 - g)) : null,
-        e = y === null ? null : g + (1 - g) * sig(logit(Math.max(0.001, y)) + df);
       recs.push({
         t,
         ok: r[4],
         fk,
+        route,
         contrast,
         fresh,
-        e,
+        drew,
+        last: last.slice(),
+        e: fullExpectation(r[7], C.kOf(r[5], r[10]), r[LOG_SC], C.fmtOff(fmt, fk)),
         // The unit's reach in the question's own format; for a contrast question, the pair's gate too.
         reach: reader.reach(t, contrast ? fk : ''),
         gate: contrast ? reader.gate(chs, fk) : null,
         aim: reader.aim()
       });
-      last.push(t);
-      if (last.length > 4) last.shift();
+      // The repeat window (model.js lastQs, the last 4 drawn) is moved by nextTarget only: a draw question, the custom quiz's
+      // and the duel slipped in (which takes the place of the unit drawn). Not an Again, which returns before the draw,
+      // nor the Duel tab or the live game, which choose their questions apart from it.
+      if (WINDOW.includes(route)) {
+        last.push(t);
+        if (last.length > 4) last.shift();
+      }
     });
     const P = state && state.p ? state.p.P : {};
     let units = null;
@@ -463,7 +505,7 @@ function readLog(o) {
   };
   // The draw's questions (not the Agains and duels, which have their gate) on a unit already answered, by their reach.
   out.players.forEach(p =>
-    p.recs.filter(c => !c.fresh && !c.contrast).forEach(c => out.pooled.bands[c.reach < OUT ? 'out' : c.reach < 0.9 ? 'mid' : 'hi'].push(c))
+    p.recs.filter(c => !c.fresh && c.route === 'draw').forEach(c => out.pooled.bands[c.reach < OUT ? 'out' : c.reach < 0.9 ? 'mid' : 'hi'].push(c))
   );
   return out;
 }
@@ -490,7 +532,7 @@ function reportLog(res, o = {}) {
   lines.push('and the right % where it is >= 0.5 and under.\n');
   res.players.forEach(p => {
     const A = p.recs.filter(c => !c.fresh),
-      D = A.filter(c => !c.contrast),
+      D = A.filter(c => c.route === 'draw'),
       out = D.filter(c => c.reach < OUT),
       con = p.recs.filter(c => c.contrast),
       rest = p.recs.filter(c => !c.contrast),
@@ -564,4 +606,4 @@ if (require.main === module) {
   } else if (arg('log')) log();
   else console.log('usage: node tools/reachsim.js --sim before.json after.json | --log answers.json --lo lo.json --stats stats.json [--starts tab.json]');
 }
-module.exports = {RESET_KEYS, timeOf, rowOf, onceById, dataOf, startsFrom, reachReader, replayPlayer, logPlayers, readLog, reportLog, OUT};
+module.exports = {RESET_KEYS, routeOf, fullExpectation, timeOf, rowOf, onceById, dataOf, startsFrom, reachReader, replayPlayer, logPlayers, readLog, reportLog, OUT};

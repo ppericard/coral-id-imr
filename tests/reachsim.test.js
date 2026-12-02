@@ -335,6 +335,103 @@ test("--log end to end: the history changes the figures, the tab's order does no
   assert.ok(u.length >= 3 && u.every(x => isFinite(x.ability) && x.reach > 0 && x.reach <= 1));
 });
 
+// A made-up player's run over the routes a question can come by: the photo quiz's draw (mode quiz), an Again (quiz, 2
+// choices), a look-alike duel slipped in (quiz|d), the custom quiz (quiz|s), the Duel tab (quiz-duel) and the live game (live).
+const routes = () => {
+  const rows = [];
+  let m = 0;
+  const add = (unit, right, mode, choices) => rows.push(tab('Made Up One', m++, unit, right ? unit : 'Ccc', right, mode, choices));
+  add('Aaa', 1, 'quiz|k4'); // 0 draw
+  add('Bbb', 1, 'quiz|k4'); // 1 draw
+  add('Aaa', 1, 'quiz', 'Aaa Bbb'); // 2 Again (asked on Aaa)
+  add('Ccc', 1, 'quiz|k4'); // 3 draw
+  add('Ddd', 1, 'quiz-duel', 'Ddd Ccc'); // 4 Duel tab
+  add('Bbb', 0, 'live', 'Bbb Ccc'); // 5 live game, two choices
+  add('Ddd', 1, 'quiz|k4'); // 6 draw
+  add('Aaa', 1, 'quiz|d|k2', 'Aaa Bbb'); // 7 duel slipped in
+  add('Bbb', 1, 'quiz|s|k4'); // 8 custom quiz
+  add('Ccc', 1, 'quiz|k4'); // 9 draw
+  add('Aaa', 1, 'quiz|k4'); // 10 draw
+  add('Aaa', 1, 'quiz|k4'); // 11 draw
+  return rows;
+};
+const readOne = (rows, extra = {}) => R.readLog({V: [HEAD, ...rows], lo: LO, stats: STATS, data: DATA, tz: 8, min: 0, ...extra});
+
+test("the routes: a Duel-tab or live answer is replayed but is no draw question and no contrast gate; the draw's window takes the draw's route only", () => {
+  const res = readOne(routes()),
+    recs = res.players[0].recs;
+  assert.deepStrictEqual(
+    recs.map(c => c.route),
+    ['draw', 'draw', 'again', 'draw', 'duel', 'live', 'draw', 'qduel', 'custom', 'draw', 'draw', 'draw']
+  );
+  // The gate is for the Again and the duel slipped in; a live question with two choices is none, nor is the Duel tab's.
+  assert.deepStrictEqual(
+    recs.map(c => c.contrast),
+    [false, false, true, false, false, false, false, true, false, false, false, false]
+  );
+  // The pooled bands and the per-player draw figures hold the draw questions on a unit already answered, nothing else.
+  const draws = recs.filter(c => c.route === 'draw' && !c.fresh).length,
+    B = res.pooled.bands;
+  assert.strictEqual(B.hi.length + B.mid.length + B.out.length, draws);
+  assert.ok(draws < recs.filter(c => !c.fresh && !c.contrast).length, 'the Duel tab, live and custom answers are among the others');
+  assert.ok(new RegExp(`draw questions out of reach \\d+ of ${draws} `).test(R.reportLog(res, {})));
+  // Their answers are still in the progress: the Duel tab's answer on Ddd makes Ddd a unit already answered when it is drawn.
+  assert.strictEqual(recs[6].fresh, false);
+  // The repeat window (model.js lastQs) before each answer: the draw's route (and the duel slipped in, which takes the place
+  // of the unit drawn) update it; an Again, the Duel tab and the live game do not.
+  assert.deepStrictEqual(
+    recs.map(c => c.last),
+    [
+      [],
+      ['Aaa'],
+      ['Aaa', 'Bbb'],
+      ['Aaa', 'Bbb'],
+      ['Aaa', 'Bbb', 'Ccc'],
+      ['Aaa', 'Bbb', 'Ccc'],
+      ['Aaa', 'Bbb', 'Ccc'],
+      ['Aaa', 'Bbb', 'Ccc', 'Ddd'],
+      ['Bbb', 'Ccc', 'Ddd', 'Aaa'],
+      ['Ccc', 'Ddd', 'Aaa', 'Bbb'],
+      ['Ddd', 'Aaa', 'Bbb', 'Ccc'],
+      ['Aaa', 'Bbb', 'Ccc', 'Aaa']
+    ]
+  );
+});
+
+test('the draw share is read where the app drew: not before an Again, a Duel-tab or a live question', () => {
+  const res = readOne(routes()),
+    recs = res.players[0].recs;
+  // The weighted draw ran before a draw question and before a duel slipped in (drawn, then replaced), with two units met at
+  // least: answers 3, 6, 7, 9, 10 and 11 of the run above; not before the Again, the Duel tab, live or custom ones.
+  assert.strictEqual(res.players[0].draw.before.length, 6);
+  assert.strictEqual(res.players[0].draw.after.length, 6);
+  assert.deepStrictEqual(
+    recs.map(c => c.drew),
+    [true, true, false, true, false, false, true, true, false, true, true, true],
+    'the routes the weighted draw ran before'
+  );
+});
+
+test("the full expectation keeps the comeback's recall outside the sigmoid, as scoreAnswer has it", () => {
+  // Logged e = g + (1 - g) R sig(S (th - dm)); the format's offset df moves the sigmoid's argument by S df, never R.
+  const one = sc =>
+    readOne([tab('Made Up One', 0, 'Aaa', 'Aaa', 1, 'quiz|k2', 'Aaa Bbb Ccc Ddd', {8: '0.625', 9: '0', 22: JSON.stringify(sc)})], {
+      stats: {...STATS, fmt: {k2: [1, 1000]}}
+    });
+  // g 0.5, R 0.5, the sigmoid at 0.5, offset 1: 0.683 (folding R into the difficulty gave 0.738).
+  const a = one({d: 0.1, r: 0.5}).players[0].recs[0].e;
+  assert.ok(Math.abs(a - (0.5 + 0.5 * 0.5 * (1 / (1 + Math.exp(-1))))) < 1e-9, String(a));
+  // The shared slope S scales the offset in the sigmoid's argument.
+  const b = one({d: 0.1, r: 0.5, s: 2}).players[0].recs[0].e;
+  assert.ok(Math.abs(b - (0.5 + 0.5 * 0.5 * (1 / (1 + Math.exp(-2))))) < 1e-9, String(b));
+  // No recall (a row with no scoring record, or R 1): the plain offset. Logged e 0.75 is the sigmoid at 0.5 (g 0.5).
+  const c = readOne([tab('Made Up One', 0, 'Aaa', 'Aaa', 1, 'quiz|k2', 'Aaa Bbb Ccc Ddd', {8: '0.75', 9: '0'})], {
+    stats: {...STATS, fmt: {k2: [1, 1000]}}
+  }).players[0].recs[0].e;
+  assert.ok(Math.abs(c - (0.5 + 0.5 * (1 / (1 + Math.exp(-1))))) < 1e-9, String(c));
+  assert.ok(Math.abs(one({d: 0.1}).players[0].recs[0].e - (0.5 + 0.5 * (1 / (1 + Math.exp(-(Math.log(0.25 / 0.75) + 1)))))) < 1e-9);
+});
+
 test('--log from the command line, with files: the tool reads exported files only, and never the network', () => {
   const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'reachsim-')),
     w = (f, x) => (fs.writeFileSync(path.join(dir, f), JSON.stringify(x)), path.join(dir, f));

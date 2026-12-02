@@ -454,10 +454,13 @@ first-launch histories from the RAs and Progress data tabs and the photo statist
 time order, not on what they would have answered next). Each player's answers go in time order, each id once, through
 `core.js` `replayProgress` one at a time with that player's first-launch history as `starts`, as the sheet replays it,
 and the reach is `model.js`'s own `reachOf` run on that state: the unit's, for a draw question; the gate (`reachPick`: the
-best reach of the pair, in the question's own format) for an Again or a duel. Its limits: the exam and the learned mark
-are not replayed; the photo ratings are those served now; the mimicry class's Agains and duels are counted in the gate,
-which they bypass (REE-378, part 2); the app plans a question a little ahead, the replay reads the state just before the
-answer. The first reading of REE-373 (a one-off script, every player replayed as "new to corals", each unit's easiest
+best reach of the pair, in the question's own format) for an Again or a duel. Every answer moves the progress, but only
+the photo quiz's weighted draw makes a draw question: the Duel tab, the live game and the custom quiz choose their
+questions apart from it, so they are left out of the draw figures, and the repeat window (the last 4 drawn) takes the
+draw's answers only, never an Again. The expectation is the logged one with the format's offset added back, the
+comeback's recall kept outside the sigmoid. Its limits: the exam and the learned mark are not replayed; the photo ratings
+are those served now; the mimicry class's Agains and duels are counted in the gate, which they bypass (REE-378, part 2);
+the app plans a question a little ahead, the replay reads the state just before the answer. The first reading of REE-373 (a one-off script, every player replayed as "new to corals", each unit's easiest
 question taking one view alone) gave the same table but for P1's gate: 72%; 70% (43) / 29% (14).
 
 | | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
@@ -467,10 +470,10 @@ question taking one view alone) gave the same table but for P1's gate: 72%; 70% 
 | P3 (new to corals) | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
 | Every coral player (18 with 20 answers or more; 15 with a first-launch record) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (672), 0.5 to 0.9: 71% (131), < 0.5: 63% (82) | | |
 
-Draw questions on a unit already answered, by the reach of the unit asked, every player: within (≥ 0.9) 2,909 answers,
-right 84% (full expectation 82%); 0.5 to 0.9: 307, 77% (74%); out (< 0.5): 52, 67% (70%). P1's draw questions out of
+Draw questions on a unit already answered, by the reach of the unit asked, every player: within (≥ 0.9) 2,379 answers,
+right 84% (full expectation 82%); 0.5 to 0.9: 253, 77% (73%); out (< 0.5): 52, 67% (70%). P1's draw questions out of
 reach: 5 of 130, right 40%. Without the first-launch histories the same reading gives, for every player, gate ≥ 0.9: 82%
-(666), 0.5 to 0.9: 72% (134), < 0.5: 62% (85), and for the draw within 2,904, 0.5 to 0.9 311, out 53: the histories
+(666), 0.5 to 0.9: 72% (134), < 0.5: 62% (85), and for the draw within 2,374, 0.5 to 0.9 257, out 53: the histories
 change little, and P3 (new) not at all. The reach reads real difficulty, but few answers fall on units out of reach: at
 the first reading, by the engine's own numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39;
 Pocillopora 0.51 and Montipora 0.57 just above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were
