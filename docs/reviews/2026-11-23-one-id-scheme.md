@@ -466,6 +466,15 @@ ones that move records, each through the rules-version path, one subject at a ti
 too, since the sheet still stores the old form. Step 8 is the only irreversible one by code: it rewrites the sheet's
 rows and saved copies after the backup, and its inverse map undoes it.
 
+**Step 6b, as built (2026-12-02; [record](../decisions/2026-12-02-fish-id-switch.md)).** The fish's switch is 6a's, one field
+(`SUBJECTS` fish `renamed.scheme`) and `FISH_RVS` 11, with what is the fish's own: the IMR entries (`t01`…) stay in front of the
+scheme's table (`unitIn`), and after a device has moved its ids nothing of an old form is read from it, the entry table's
+answer included (6a's "reads the entry table alone" was written when no switched subject had an entry table); the surprise
+cards met (`wink`, keyed by unit) join the stores the move and the saved copy's translation cover. Its closing scan
+(`tests/idswitchfish.test.js`) runs the move over a device holding every kind of record and asserts no old fish id is left,
+and lists every per-subject store the sign-out clears, so a new store of unit ids fails there. Step 6b waits, per the
+table, for 6a live and its check on a fresh extract clean: the integrator confirms both before the merge.
+
 ## 4. Tests that prove nothing is lost
 
 Rule D1: no test reaches the real sheet. Rule D2: real names never enter the repository.

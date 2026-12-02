@@ -375,13 +375,17 @@ Run by hand without `--others`, it reads his too.
 ## Unit ids and the registry
 
 The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Each subject switches in a step of its own, by its
-`SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`): the sea slugs have (step 6a), the fish and the corals keep
-the ids in use before the scheme until their steps. A switched subject's units are spelt in the scheme in the app and in the
-sheet's keeping and computing; the content files keep the old ids until the builders move (step 10), and are read as the
-scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn` and `curIn`, the sheet's
-`mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`); the admin's published
-edits move with them, the unit after the slash of a keyed slot's name included (`lsrc/g:Nembrotha`), so an edit still finds
-its line. The sync script reads both
+`SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`): the sea slugs have (step 6a) and the fish have (step 6b), the
+corals keep the ids in use before the scheme until their step. A switched subject's units are spelt in the scheme in the
+app and in the sheet's keeping and computing; the content files keep the old ids until the builders move (step 10), and
+are read as the scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn` and `curIn`, the
+sheet's `mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`); the admin's
+published edits move with them, the unit after the slash of a keyed slot's name included (`lsrc/g:Nembrotha`,
+`look/f:Angelfishes`), so an edit still finds its line. The fish's old IMR entries (`t01`..., `SUBJECTS` `renamed` `ids`
+and `split`, still the keys of `fish-photos.json` and `fish-game.json` and the values of `fish.json` `start`) are not
+units: they stay a step of their own in front of the scheme's table (`core.js` `unitIn`: `renamedId`, then `idUp`, so `t01`
+is `fish:family:Damselfishes` and `t13` with a Diploprion shown `fish:family:Soapfishes`), read wherever an old app may
+still send one. The sync script reads both
 forms and answers an app in the form it asks ([sync.md](sync.md#unit-ids-in-both-forms)); the app names the subjects it
 holds in the scheme (`idform`) and moves its stored ids once ([storage.md](storage.md#moving-data-written-under-older-names)). The admin and
 the evaluation tools read both forms too (below) and stay in the old one. An address keeps the old ids (`routeOut` and

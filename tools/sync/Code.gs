@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 255 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 256 (2026-12-03). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 255;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 256;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -3195,7 +3195,8 @@ function adminDrop_(h){
 // the same way once it passes boardTreeOk_ (a list sent afterwards by an older app never replaces it): every unit a word
 // as above, every weight a finite number from 0 to 1000, every circle 1 to 9, at most 400 families and 1500 species
 // entries, its JSON at most BOARD_TREE_MAX_ characters. The tree is kept in chunks, so a tree with one entry per species
-// fits (about 26,000 to 41,000 characters):
+// fits (about 26,000 to 41,000 characters in the ids in use before the scheme, 1.6 times that in the scheme's: the fish's own
+// tree, the sheet's, is 33,553 characters in the one and 53,368 in the other, REE-256 step 6b):
 // - its entries are cut, in order, into chunks {f, s} of at most BOARD_CHUNK_ characters of JSON (a script property holds
 //   9 kB; boardChunks_), each kept as BOARD_UNITS_<id>@<sum>#<i>, sum the tree's checksum (core.js dataSum); then the
 //   subject's own key is set to '@<chunks> <sum>', last, and the chunks of any other sum are deleted (boardTreePut_). A
@@ -3210,7 +3211,7 @@ function adminDrop_(h){
 //   one (sync.js boardUnits, treesSeen);
 // - a value kept by an older script (a list, or the tree's JSON itself) is still read.
 const BOARD_U_ = /^[A-Za-z][A-Za-z0-9: -]{0,63}$/;
-const BOARD_TREE_MAX_ = 50000, BOARD_CHUNK_ = 8000;
+const BOARD_TREE_MAX_ = 100000, BOARD_CHUNK_ = 8000;  // (50,000 until the fish were kept in the scheme's ids, which are longer)
 const boardU_ = x => typeof x === 'string' && BOARD_U_.test(x),
   boardW_ = x => typeof x === 'number' && isFinite(x) && x >= 0 && x <= 1000,
   boardC_ = x => Number.isInteger(x) && x >= 1 && x <= 9,
@@ -5950,7 +5951,12 @@ const CORE_ = (function () { const module = {exports: {}};
       // Its species by their common names (step 1) and by their scientific names (step 2; docs/reviews/2026-11-18-species-
       // step2-plan.md §2.2): two independent trees, each its own units (LEVELS cn, sci).
       names: ['cn', 'sci'],
-      renamed: FISH_RENAMED,
+      // Switched to the id scheme (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6b, as the sea slugs' step 6a): its units are
+      // spelt subject:rank:Key (fish:family:Damselfishes, fish:genus:Naso, fish:species:s091, fish:sciname:s091) in the app, its
+      // stores and the sheet's computing. The old IMR entries' table stays in front of it (core.js unitIn: renamedId, then the
+      // alias table idUp: t01 → f:Damselfishes → fish:family:Damselfishes), so an entry of the first course still reaches its
+      // family. FISH_RENAMED itself stays as it was (treeGen reads the entries' families from it).
+      renamed: {...FISH_RENAMED, scheme: true},
       replay: false,
       // Its progress replayed by the sheet from its own answers (docs/LEARNING.md "Fish: the progress replayed from the
       // answer log"; Code.gs replay_ per subject), served beside the corals' replay (replays: {fish: ...}) to an app that
@@ -6735,7 +6741,9 @@ const CORE_ = (function () { const module = {exports: {}};
   function treeGen(F, photos, sheet, unit) {
     const gen = {},
       sp = new Map((F.species || []).map(s => [s.id, s])),
-      start = new Set((F.start || []).map(id => FISH_RENAMED.ids[id] || id)),
+      // the IMR entries' families (FISH_RENAMED), spelt as the file's own ids are (a file in the scheme: idUp)
+      fam0 = (sub => id => (sub && FISH_RENAMED.ids[id] ? idUp(FISH_RENAMED.ids[id], sub) : FISH_RENAMED.ids[id]))(idSubjectOf(F)),
+      start = new Set((F.start || []).map(id => fam0(id) || id)),
       gens = new Map((F.genera || []).map(g => [g.id, g]));
     // The game photos by family: a photo goes to its species' family (fish-photos.json lists them by old entry id).
     const famOf = new Map();
@@ -6759,7 +6767,7 @@ const CORE_ = (function () { const module = {exports: {}};
         // A genus-level photo (gl, sp its genus id) goes to its genus's family, and plays for its genus unit only
         // (treeGenUnits), never for a species.
         const gl = p && p.gl && gens.get(p.sp),
-          fid = gl ? gl.family : famOf.get(p && p.sp) || (sp.has(p && p.sp) ? null : FISH_RENAMED.ids[tid]);
+          fid = gl ? gl.family : famOf.get(p && p.sp) || (sp.has(p && p.sp) ? null : fam0(tid));
         if (fid) (byFam[fid] = byFam[fid] || []).push(p);
       })
     );
@@ -7952,6 +7960,7 @@ const CORE_ = (function () { const module = {exports: {}};
   const idMergeRec = (a, b) =>
     (Number(b && b.ok) || 0) + (Number(b && b.ko) || 0) > (Number(a && a.ok) || 0) + (Number(a && a.ko) || 0) ? b : a;
   const idMergeNum = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a + b : a);
+  const idMergeMin = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.min(a, b) : a);
   // An object keyed by units with its keys mapped by f(key), in order. Two keys that reach one unit (a copy that holds both
   // forms of it) meet in merge(first, second).
   function idKeys(o, f, merge = a => a) {
@@ -7999,7 +8008,7 @@ const CORE_ = (function () { const module = {exports: {}};
     SUBJECTS.forEach(S => {
       if (only && !only.includes(S.id)) return;
       const g = id => f(id, S.id);
-      ['progress', 'intro', 'custom'].forEach(k => {
+      ['progress', 'intro', 'custom', 'wink'].forEach(k => {
         const key = subjKey(S.id, k);
         [key, keyLegacy(key)].forEach(name => {
           if (!name || typeof d[name] !== 'string') return;
@@ -8010,7 +8019,13 @@ const CORE_ = (function () { const module = {exports: {}};
             return;
           }
           const w =
-            k === 'custom' ? (isObj(v) && Array.isArray(v.g) && idList(v.g, g) !== v.g ? {...v, g: idList(v.g, g)} : v) : idUnits(v, g);
+            k === 'custom'
+              ? isObj(v) && Array.isArray(v.g) && idList(v.g, g) !== v.g
+                ? {...v, g: idList(v.g, g)}
+                : v
+              : k === 'wink'
+                ? idKeys(v, g, idMergeMin) // the surprise cards met: {unit: answer count when shown}, the earlier count kept
+                : idUnits(v, g);
           if (w !== v) (out = out || {...d})[name] = JSON.stringify(w);
         });
       });
@@ -8227,13 +8242,15 @@ const CORE_ = (function () { const module = {exports: {}};
   };
   // The stores of subject S's units the app reads, each [key, f]: f gives the store's value with its units moved to the
   // scheme, the very same object when none moves: the progress and the first-meeting cards (renameUnits), the custom
-  // quiz's list, and the pending question's unit asked and choices (quiz.js PEND).
+  // quiz's list, the surprise cards met (quiz.js WINKK: {unit: answer count when shown}, the earlier count kept when two
+  // keys reach one unit), and the pending question's unit asked and choices (quiz.js PEND).
   const unitJobs = S => [
     ...['progress', 'intro'].map(k => [subjKey(S.id, k), o => renameUnits(S, o)]),
     [
       subjKey(S.id, 'custom'),
       c => (c && Array.isArray(c.g) && c.g.some(x => unitIn(S, x) !== x) ? {...c, g: c.g.map(x => unitIn(S, x))} : c)
     ],
+    [subjKey(S.id, 'wink'), w => idKeys(w, x => unitIn(S, x), idMergeMin)],
     [
       subjDev(S.id, 'pending'),
       pq => {
@@ -8812,6 +8829,8 @@ const CORE_ = (function () { const module = {exports: {}};
       // or an address written before a subject switched)
       bySci[spUnitId('sci', s.id, sub)] = s;
       bySci[spUnitId('sci', s.id)] = s;
+      // and by its common name's unit (fish:species:s091, in the spelling of the file's ids; s:s091 is read by its sheet id below)
+      bySci[spUnitId('cn', s.id, sub)] = s;
     });
     const order = Object.values(fam)
       .map((f, i) => [f, i])
@@ -8842,11 +8861,15 @@ const CORE_ = (function () { const module = {exports: {}};
   // A unit id of subject S in the id its stores and its log hold now: an old entry renamed to its unit (renamedId), then the
   // scheme's spelling when S is switched to it (SUBJECTS renamed scheme: idUp, the subject's alias table). Anything else,
   // and every id of a subject that renames nothing, as it is.
-  // scheme: false reads the entry table alone (the device's stores once its ids are moved: they are never read in the old
-  // form again, SUBJECTS renamed scheme); what the sheet sends is read in the scheme whatever the device did.
+  // scheme: false is the device's stores once its ids are moved: for a subject switched to the scheme nothing is read in an
+  // old form again, the entry table's (t01 → f:Damselfishes: the fish's) included, whose answer is an old id too (rule W3,
+  // SUBJECTS renamed scheme); what the sheet sends is read in the scheme whatever the device did. A subject not switched
+  // reads its entry table, as it did.
   function unitIn(S, id, sp, scheme = true) {
+    const sw = !!(S && S.renamed && S.renamed.scheme);
+    if (sw && !scheme) return id;
     const j = renamedId(S, id, sp);
-    return scheme && S && S.renamed && S.renamed.scheme ? idUp(j, S.id) : j;
+    return sw ? idUp(j, S.id) : j;
   }
   function renameUnits(S, o, scheme = true) {
     const R = S && S.renamed;
@@ -8913,9 +8936,10 @@ const CORE_ = (function () { const module = {exports: {}};
     if (a.a) out.a = one(a.a);
     if (a.ch) out.ch = String(a.ch).split(' ').map(one).join(' ');
     if (a.m) out.m = String(a.m).split('|').map(one).join('|');
-    // (the names at that rank: only an old entry's, a renamed one's; the scheme's spelling changes no name)
-    if (R.ids && R.ids[a.g]) out.tn = (R.names || {})[out.g] || a.tn;
-    if (R.ids && R.ids[a.a]) out.ta = (R.names || {})[out.a] || a.ta;
+    // (the names at that rank: only an old entry's, a renamed one's, by the family it went to in the entry table's own spelling
+    // (renamedId: f:Damselfishes), which the scheme's spelling follows; the scheme's spelling changes no name)
+    if (R.ids && R.ids[a.g]) out.tn = (R.names || {})[renamedId(S, a.g, a.sp)] || a.tn;
+    if (R.ids && R.ids[a.a]) out.ta = (R.names || {})[renamedId(S, a.a, a.a === a.g ? a.sp : undefined)] || a.ta;
     return out;
   }
 
@@ -12493,6 +12517,13 @@ const CORE_ = (function () { const module = {exports: {}};
       v: 10,
       at: '2026-12-02',
       why: "The species' hidden checklist (REE-27, Q395; Pierre, 2026-11-26 13:38 Manila, (g): «ok. A ce stade c'est moins grave qu'on ralentisse un peu»): the sheet's replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another (replayProgress, bxStep). No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
+    },
+    {
+      v: 11,
+      at: '2026-12-02',
+      why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6b; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»), as the sea slugs' rules version 7: the fish's units are fish:family:Damselfishes, fish:genus:Naso, fish:species:s091 and fish:sciname:s091 in the replay, the saved copies and the log it reads (every row of either spelling, and of the first course's entries t01 to t63, is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
     }
