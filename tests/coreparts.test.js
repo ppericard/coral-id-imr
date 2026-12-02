@@ -1,6 +1,6 @@
 require('./slot.js').testGuard();
 // core.js is built from its parts, core/*.js (tools/sync_core.py; architecture review of 2026-11-18, R6, step 4 of its
-// migration path): core.js is the parts joined in the tool's PARTS order inside its wrapper, byte for byte, and each part
+// migration path): core.js is the parts joined in the order of core/parts.txt inside its wrapper, byte for byte, and each part
 // parses on its own. An edit made in core.js instead of its part is carried back by --fix; an edit in a part rebuilds
 // core.js and its copy in the sheet script. The cases on a throwaway git repository holding copies of the real files.
 const test = require('node:test'),
@@ -26,10 +26,27 @@ test('core.js is its parts joined, byte for byte, and Code.gs holds it (tools/sy
   assert.ok(core.includes(body), 'the parts, in order, are core.js between its wrapper lines');
   assert.strictEqual(core.length - body.length, core.indexOf(body) + '})(this);\n'.length, 'nothing but the wrapper around them');
   assert.deepStrictEqual(
-    fs.readdirSync(path.join(ROOT, 'core')).sort(),
+    fs
+      .readdirSync(path.join(ROOT, 'core'))
+      .filter(f => f !== 'parts.txt')
+      .sort(),
     parts.map(f => path.basename(f)).sort(),
-    'every file of core/ is a part'
+    'every file of core/ is a part, but the list that names them'
   );
+});
+
+test('the parts and their order are in core/parts.txt, not in the tool (REE-365)', () => {
+  assert.doesNotMatch(read(ROOT, 'tools/sync_core.py'), /^PARTS = \[/m, 'no list of parts left in the tool');
+  const names = read(ROOT, 'core/parts.txt')
+    .split('\n')
+    .map(l => l.split('#')[0].trim())
+    .filter(Boolean);
+  assert.deepStrictEqual(
+    parts,
+    names.map(n => 'core/' + n),
+    '--list is the file'
+  );
+  assert.ok(names.length > 20 && names[names.length - 1] === 'exports.js');
 });
 
 test('each part parses on its own, as a run of whole statements of the one function', () => {
@@ -47,7 +64,7 @@ test('--where names the part and its line that hold a line of core.js', () => {
 function repo() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'coreparts-'));
   const git = (...a) => execFileSync('git', ['-C', d, ...a], {encoding: 'utf-8'});
-  for (const f of ['core.js', GS, ...parts]) {
+  for (const f of ['core.js', GS, 'core/parts.txt', ...parts]) {
     fs.mkdirSync(path.dirname(path.join(d, f)), {recursive: true});
     fs.copyFileSync(path.join(ROOT, f), path.join(d, f));
   }
@@ -57,7 +74,10 @@ function repo() {
   git('add', '-A');
   git('commit', '-q', '-m', 'main');
   const write = (f, s) => fs.writeFileSync(path.join(d, f), s);
-  const commit = () => git('commit', '-q', '-am', 'step');
+  const commit = () => {
+    git('add', '-A'); // a part added or renamed is a new file
+    git('commit', '-q', '-m', 'step');
+  };
   return {d, git, write, commit, read: f => read(d, f), done: () => fs.rmSync(d, {recursive: true, force: true})};
 }
 
@@ -170,7 +190,7 @@ test('--check refuses a file of core/ outside PARTS, a part whose first line is 
   const r = repo();
   try {
     r.write('core/extra.js', '  const x = 1;\n');
-    assert.match(tool(r.d, '--check').stderr, /core\/extra\.js not in tools\/sync_core\.py PARTS/);
+    assert.match(tool(r.d, '--check').stderr, /core\/extra\.js not in core\/parts\.txt/);
     fs.rmSync(path.join(r.d, 'core/extra.js'));
     // The second part's first line also ends the first part: core.js could not be cut there.
     const mark = r.read(parts[1]).split('\n')[0] + '\n';
@@ -185,6 +205,99 @@ test('--check refuses a file of core/ outside PARTS, a part whose first line is 
     const w = tool(r.d, '--fix');
     assert.strictEqual(w.status, 1, w.stdout);
     assert.match(w.stderr, /OPEN and CLOSE: change them there/);
+  } finally {
+    r.done();
+  }
+});
+
+// The merge queue's shadow root over the checkout r: main's tools/ (here, the real tool through --root), every other top-level
+// entry a link into the PR's checkout (tools/queue/lib.sh trusted_root), so core/ and its list are the PR's.
+function shadow(r) {
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'coreparts-shadow-'));
+  fs.symlinkSync(path.join(r.d, 'core.js'), path.join(t, 'core.js'));
+  fs.symlinkSync(path.join(r.d, 'core'), path.join(t, 'core'));
+  fs.mkdirSync(path.join(t, 'tools', 'sync'), {recursive: true});
+  fs.symlinkSync(path.join(r.d, GS), path.join(t, GS));
+  return t;
+}
+
+test("a PR that adds, renames or removes a core part: main's tool, on the shadow root, takes the list from the PR (REE-365)", () => {
+  const r = repo(),
+    t = shadow(r);
+  try {
+    // Added: core/ids.js named in the PR's core/parts.txt, before the exports. Main's tool knows no such part of its own.
+    r.write('core/ids.js', '  // ids: the id contract\n  const IDS_PROBE = 1;\n');
+    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^exports\.js/m, 'ids.js  # the ids\nexports.js'));
+    assert.match(tool(t, '--check').stderr, /core\.js is not its parts joined/);
+    const add = tool(t, '--fix');
+    assert.strictEqual(add.status, 0, add.stdout + add.stderr);
+    const core = r.read('core.js');
+    assert.ok(core.includes('  const IDS_PROBE = 1;\n'), 'core.js holds the new part');
+    const at = core.indexOf('IDS_PROBE');
+    assert.ok(
+      at > core.indexOf(read(ROOT, 'core/stats.js')) && at < core.indexOf(read(ROOT, 'core/exports.js')),
+      'in the order the list gives'
+    );
+    assert.ok(r.read(GS).includes('  const IDS_PROBE = 1;\n'), 'and so does the copy in Code.gs');
+    for (const root of [t, r.d]) assert.strictEqual(tool(root, '--check').status, 0, tool(root, '--check').stderr);
+    assert.ok(tool(r.d, '--list').stdout.split('\n').includes('core/ids.js'));
+    assert.match(tool(r.d, '--where', String(core.split('\n').findIndex(l => l.includes('IDS_PROBE')) + 1)).stdout, /core\/ids\.js:2/);
+    r.commit();
+    // Renamed: the part's file and its line in the list change together.
+    fs.renameSync(path.join(r.d, 'core/ids.js'), path.join(r.d, 'core/idscheme.js'));
+    r.write('core/parts.txt', r.read('core/parts.txt').replace('ids.js', 'idscheme.js'));
+    const mv = tool(t, '--fix');
+    assert.strictEqual(mv.status, 0, mv.stdout + mv.stderr);
+    assert.strictEqual(tool(r.d, '--check').status, 0);
+    assert.ok(r.read('core.js').includes('IDS_PROBE'), 'the code is still in core.js');
+    r.commit();
+    // Removed: file and line gone, core.js without it.
+    fs.rmSync(path.join(r.d, 'core/idscheme.js'));
+    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^idscheme\.js.*\n/m, ''));
+    const rm = tool(t, '--fix');
+    assert.strictEqual(rm.status, 0, rm.stdout + rm.stderr);
+    assert.ok(!r.read('core.js').includes('IDS_PROBE') && !r.read(GS).includes('IDS_PROBE'));
+    assert.strictEqual(tool(r.d, '--check').status, 0);
+    assert.strictEqual(r.read('core.js'), read(ROOT, 'core.js'), 'back to the real core.js');
+  } finally {
+    fs.rmSync(t, {recursive: true, force: true});
+    r.done();
+  }
+});
+
+test('the list is data from the PR, so only plain names of files that are there are taken (nothing outside core/, no link, no repeat)', () => {
+  const cases = [
+    ['../tools/sync_core.py', /not a part name/],
+    ['Ids.js', /not a part name/],
+    ['a/b.js', /not a part name/],
+    ['ids.js.js', /not a part name/],
+    ['keys.js', /twice/],
+    ['ghost.js', /no such file core\/ghost\.js/],
+    ['link.js', /core\/link\.js is not a plain file/]
+  ];
+  for (const [line, why] of cases) {
+    const r = repo();
+    try {
+      fs.symlinkSync(path.join(r.d, GS), path.join(r.d, 'core/link.js'));
+      r.write('core/parts.txt', r.read('core/parts.txt') + line + '\n');
+      const before = r.read('core.js');
+      for (const mode of ['--check', '--fix', '--list']) {
+        const o = tool(r.d, mode);
+        assert.strictEqual(o.status, 1, line + ' ' + mode + ': ' + o.stdout);
+        assert.match(o.stderr, /core\/parts\.txt/, line);
+        assert.match(o.stderr, why, line + ' ' + mode);
+      }
+      assert.strictEqual(r.read('core.js'), before, 'nothing written');
+    } finally {
+      r.done();
+    }
+  }
+  const r = repo();
+  try {
+    r.write('core/parts.txt', '# no part\n\n');
+    assert.match(tool(r.d, '--check').stderr, /core\/parts\.txt names no part/);
+    fs.rmSync(path.join(r.d, 'core/parts.txt'));
+    assert.match(tool(r.d, '--check').stderr, /core\/parts\.txt: missing/);
   } finally {
     r.done();
   }
