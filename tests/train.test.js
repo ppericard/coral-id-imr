@@ -43,12 +43,19 @@ if path.startswith('actions/runs?') and 'event=pull_request' in path:
 m = re.match(r'check-runs/(\d+)/annotations', path)
 if m:
     out(st.get('annotations', {}).get(m.group(1), []))
+if path.startswith('actions/runs?') and 'head_sha=' not in path:
+    # The unfiltered recent runs (REE-383): the state's recent_runs, newest first, 100 to a page, any commit and event.
+    pg = int((re.search(r'[?&]page=(\d+)', path) or [0, 1])[1])
+    # head_sha "@train" stands for the train's commit (known once the filtered lookup was asked), "@train7" for its 7-letter prefix.
+    sub = lambda r: {**r, 'head_sha': {'@train': st.get('train_sha'), '@train7': (st.get('train_sha') or '')[:7]}.get(r.get('head_sha'), r.get('head_sha'))}
+    out({'workflow_runs': [sub(r) for r in st.get('recent_runs', [])[(pg - 1) * 100:pg * 100]]})
 if path.startswith('actions/runs?'):
     for ref, sha in st.get('move_during_ci', {}).items():
         g('update-ref', ref, sha)
     st['train_sha'] = re.search(r'head_sha=(\w+)', path).group(1)
     json.dump(st, open(st_path, 'w'))
-    out({'workflow_runs': st.get('train_runs', [])})
+    # filtered_empty: GitHub's filtered lookup lags and answers nothing (REE-383)
+    out({'workflow_runs': [] if st.get('filtered_empty') else st.get('train_runs', [])})
 m = re.match(r'actions/runs/(\d+)/jobs', path)
 if m:
     if m.group(1) in st.get('jobs', {}):
@@ -847,6 +854,90 @@ test('a failing smoke on a docs-only train, or no Smokes run at all, merges noth
     assert.ok(!g.calls().some(c => c.startsWith('PUT')));
   } finally {
     g.done();
+  }
+});
+
+test("GitHub's filtered run lookup lags (REE-383): the unfiltered recent runs, matched on head_sha exactly, stand in", () => {
+  const FALLBACK = /^GET actions\/runs\?per_page=100&page=\d+$/;
+  // Decoys the fallback must ignore: another commit's runs, the train's own commit on another event, an abbreviated sha.
+  // They sit before (newer than) the real runs and would fail the train or hide its runs if they were taken.
+  const decoy = (id, over) => ({
+    id,
+    name: 'Smokes',
+    status: 'completed',
+    conclusion: 'failure',
+    event: 'push',
+    head_sha: 'f'.repeat(40),
+    ...over
+  });
+  const recent = [
+    decoy(90),
+    decoy(91, {head_sha: '@train', event: 'pull_request'}),
+    decoy(92, {head_sha: '@train7'}),
+    {id: 11, name: 'Checks', status: 'completed', conclusion: 'success', event: 'push', head_sha: '@train'},
+    {id: 12, name: 'Smokes', status: 'completed', conclusion: 'success', event: 'push', head_sha: '@train'}
+  ];
+  // The filtered lookup is empty, the unfiltered list holds the train's runs: the train sees them and merges.
+  const f = fixture();
+  try {
+    f.setState({filtered_empty: true, recent_runs: recent});
+    const r = f.train('1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Train green\.[\s\S]*Merged #1/);
+    assert.strictEqual(
+      (
+        r.stdout.match(
+          /^GitHub's filtered run lookup missed runs of the train; the unfiltered recent runs gave Checks, Smokes \(head_sha \w{7} exactly\)$/gm
+        ) || []
+      ).length,
+      1,
+      'one log line when the fallback was used'
+    );
+    const calls = f.calls(),
+      filtered = calls.findIndex(c => /^GET actions\/runs\?head_sha=\w+&event=push/.test(c));
+    assert.ok(
+      filtered >= 0 && FALLBACK.test(calls[filtered + 1]),
+      'the filtered lookup first, then the unfiltered list:\n' + calls.join('\n')
+    );
+  } finally {
+    f.done();
+  }
+  // The runs sit on the second page of the unfiltered list.
+  const p = fixture();
+  try {
+    const filler = Array.from({length: 100}, (_, i) => decoy(100 + i, {name: 'Checks'}));
+    p.setState({filtered_empty: true, recent_runs: [...filler, ...recent]});
+    const r = p.train('1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.ok(p.calls().includes('GET actions/runs?per_page=100&page=2'));
+  } finally {
+    p.done();
+  }
+  // Neither lookup finds a run of this commit: fail closed, as before.
+  const g = fixture();
+  try {
+    g.setState({
+      filtered_empty: true,
+      recent_runs: recent.filter(r => r.head_sha === 'f'.repeat(40) || r.event !== 'push' || r.head_sha === '@train7')
+    });
+    const r = g.trainEnv({TRAIN_WAIT: '0'}, '1');
+    assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /CI on the train is not finished after 0 min \(Checks not started, Smokes not started\): nothing merged/);
+    assert.doesNotMatch(r.stdout, /filtered run lookup missed/);
+    assert.ok(!g.calls().some(c => c.startsWith('PUT')), 'nothing merged');
+  } finally {
+    g.done();
+  }
+  // A lookup that works never reads the unfiltered list, and logs nothing.
+  const h = fixture();
+  try {
+    h.setState({recent_runs: recent});
+    const r = h.train('1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!h.calls().some(c => FALLBACK.test(c)), h.calls().join('\n'));
+    assert.doesNotMatch(r.stdout, /filtered run lookup missed/);
+  } finally {
+    h.done();
   }
 });
 

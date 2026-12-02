@@ -35,7 +35,9 @@ nothing is re-run):
 3. --dry-run stops here and says what it would do.
 4. Rechecks the heads and main, pushes a new branch train/<UTC time> and waits for the Checks and Smokes workflows (their
    `push: train/*` trigger). Red, or an expected job missing or skipped: nothing is merged; it names the jobs (never
-   re-run them, rule W23). The branch stays; the weekly "Clean branches and Actions" workflow (.github/workflows/clean.yml)
+   re-run them, rule W23). The runs are found by the train's head_sha; when GitHub's filtered lookup lags and misses one
+   (REE-383), the first pages of the unfiltered recent runs are read too and only a push run whose head_sha is exactly the
+   train's counts (one log line says so); none found either way is "not started", as before. The branch stays; the weekly "Clean branches and Actions" workflow (.github/workflows/clean.yml)
    deletes it after two days.
 5. Green: squash-merges each PR through the API in order, at the head the train tested, titled "<title> (#N)". Before
    each merge main must be where the train left it (its base, then the previous merge): if a Publish, an Action or
@@ -226,14 +228,43 @@ def expected_jobs(top, base, train):
     return kind, want
 
 
+RECENT_PAGES = 3  # pages of 100 of the unfiltered run list read when the filtered lookup lags (REE-383)
+
+
+def push_runs(sha, seen):
+    """{workflow name: its latest push run} on the train's commit. GitHub's filtered lookup (head_sha=) can lag and answer
+    nothing for runs the unfiltered list already shows (REE-383, 2026-12-03: total_count 0 for a train whose Checks and
+    Smokes had passed). So when a workflow is missing from it, the first pages of the unfiltered recent runs are read too,
+    keeping the push runs whose head_sha is exactly the train's. Neither finds a run: it is missing, as before (fails
+    closed). `seen` is a one-item list that makes the fallback's log line appear once per wait."""
+    found = list(api('actions/runs?head_sha=%s&event=push&per_page=50' % sha).get('workflow_runs', []))
+    if not all(any(r['name'] == w for r in found) for w in WORKFLOWS):
+        extra = []
+        for page in range(1, RECENT_PAGES + 1):
+            batch = api('actions/runs?per_page=100&page=%d' % page).get('workflow_runs', [])
+            extra += [r for r in batch if r.get('head_sha') == sha and r.get('event') == 'push']
+            if len(batch) < 100:
+                break
+        have = {r['id'] for r in found}
+        extra = [r for r in extra if r['id'] not in have]
+        if extra and not seen:
+            seen.append(1)
+            say('GitHub\'s filtered run lookup missed runs of the train; the unfiltered recent runs gave %s (head_sha %s exactly)'
+                % (', '.join(sorted({r['name'] for r in extra})), sha[:7]))
+        found += extra
+    runs = {}
+    for r in sorted(found, key=lambda r: r['id']):
+        runs[r['name']] = r  # the latest run of each workflow
+    return runs
+
+
 def wait_green(sha, want):
     """Waits for the Checks and Smokes runs of the train's push; returns the failing jobs and the expected jobs that did
     not succeed (empty: green)."""
     end = time.time() + WAIT
+    seen = []
     while True:
-        runs = {}
-        for r in sorted(api('actions/runs?head_sha=%s&event=push&per_page=50' % sha).get('workflow_runs', []), key=lambda r: r['id']):
-            runs[r['name']] = r  # the latest run of each workflow
+        runs = push_runs(sha, seen)
         if all(w in runs and runs[w]['status'] == 'completed' for w in WORKFLOWS):
             break
         if time.time() > end:
