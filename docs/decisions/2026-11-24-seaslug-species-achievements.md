@@ -39,3 +39,5 @@ At Advanced, as Q262 names a fish species by its scientific name. None rests on 
   7 s for the first 250 answers and 270 s for answers 2,000-2,250). None comes early or with time.
 - No rules or progress version (rule D5): achievements are tested in the app; `Code.gs` carries the copy.
 - Existing sea slug players get any they already meet at their next sea slug answer.
+
+Changed by: [2026-12-02-seaslug-species-ladder.md](2026-12-02-seaslug-species-ladder.md) (two more rungs, `sssp5` and `sssp25`, after the timing Pierre asked for, 2026-11-26; `sssp10` and `sssp50` keep their counts).

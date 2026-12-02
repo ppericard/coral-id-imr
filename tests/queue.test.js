@@ -115,6 +115,128 @@ test('assignver: a Code.gs conflict in the PR code is "needs a hand", never main
   });
 });
 
+test('resolve_gs --core-only: the embedded core block alone is settled; the version lines are "needs a hand" (rule W27)', () => {
+  tmp(d => {
+    const inCore = gs(d, 'code();\n' + BEGIN + conflict('var a = 1;\n', 'var a = 2;\n') + '// END core.js\n');
+    const r = spawnSync('python3', ['-I', path.join(DIR, 'resolve_gs.py'), '--core-only', inCore], {encoding: 'utf8'});
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.strictEqual(fs.readFileSync(inCore, 'utf8'), 'code();\n' + BEGIN + 'var a = 1;\n// END core.js\n');
+    const text = conflict('const VERSION = 10;\n', 'const VERSION = 11;\n') + 'code();\n';
+    const meta = gs(d, text);
+    const v = spawnSync('python3', ['-I', path.join(DIR, 'resolve_gs.py'), '--core-only', meta], {encoding: 'utf8'});
+    assert.strictEqual(v.status, 1);
+    assert.match(v.stdout, /outside the core\.js block/);
+    assert.strictEqual(fs.readFileSync(meta, 'utf8'), text);
+  });
+});
+
+// ---- rule W27 by part (Pierre, 2026-12-02 15:12: «ok pour la règle W27 par partie»; REE-284) ----
+// Each core/*.js part is its own lane; core.js and the copy embedded in tools/sync/Code.gs are generated, so two PRs on
+// different parts that meet in them are settled by regenerating both from the merged parts, never held or hand-merged.
+// A fixture repository with a bare origin: main's tools/ hold the real sync_core.py and stubs of the version tools.
+const SYNC_CORE = path.join(DIR, '..', 'sync_core.py');
+const coreRepo = (d, pr, main) => {
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 't',
+    GIT_AUTHOR_EMAIL: 't@t',
+    GIT_COMMITTER_NAME: 't',
+    GIT_COMMITTER_EMAIL: 't@t'
+  };
+  const repo = path.join(d, 'repo'),
+    origin = path.join(d, 'origin.git');
+  const run = (cwd, cmd, ...a) => {
+    const r = spawnSync(cmd, a, {cwd, encoding: 'utf8', env});
+    assert.strictEqual(r.status, 0, `${cmd} ${a.join(' ')}: ${r.stdout}${r.stderr}`);
+    return r.stdout;
+  };
+  const g = (...a) => run(repo, 'git', ...a);
+  const w = (f, s) => {
+    fs.mkdirSync(path.dirname(path.join(repo, f)), {recursive: true});
+    fs.writeFileSync(path.join(repo, f), s);
+  };
+  run(d, 'git', 'init', '-q', '--bare', '-b', 'main', origin);
+  run(d, 'git', 'clone', '-q', origin, repo);
+  g('checkout', '-q', '-b', 'main');
+  w('tools/sync_core.py', fs.readFileSync(SYNC_CORE, 'utf8'));
+  w('tools/check_versions.py', 'print("ok")\n'); // stubs: the fixture has no pages, only the core
+  w('tools/sheet_version.py', 'print("assigned")\n');
+  w('tools/sync/HISTORY.md', '# History\n');
+  w('tools/sync/Code.gs', HDR + '5 (x).\nconst VERSION = 5;\nfunction doGet() {}\n');
+  w('core/parts.txt', 'a.js\nb.js\n');
+  w('core/a.js', '// part a\nvar a = 1;\n');
+  w('core/b.js', '// part b\nvar b = 1;\n');
+  w('core.js', 'x\n');
+  run(repo, 'python3', '-E', 'tools/sync_core.py', '--join');
+  g('add', '-A');
+  g('commit', '-q', '-m', 'base');
+  g('push', '-q', 'origin', 'main');
+  // the PR's side, then main moving on: each keeps core.js and Code.gs's copy generated (sync_core.py --fix)
+  g('checkout', '-q', '-b', 'claude/part');
+  for (const [f, s] of Object.entries(pr)) w(f, s);
+  run(repo, 'python3', '-E', 'tools/sync_core.py', '--fix');
+  w('tools/sync/changes/claude-part.md', '- a change\n');
+  g('add', '-A');
+  g('commit', '-q', '-m', 'pr');
+  g('push', '-q', 'origin', 'claude/part');
+  g('checkout', '-q', 'main');
+  for (const [f, s] of Object.entries(main)) w(f, s);
+  run(repo, 'python3', '-E', 'tools/sync_core.py', '--fix');
+  g('add', '-A');
+  g('commit', '-q', '-m', 'main moves');
+  g('push', '-q', 'origin', 'main');
+  // gh: the PR's head ref; a comment is accepted and dropped. pgrep: no train or queue runs (a real one on this
+  // machine would make assignver.sh wait for it).
+  fs.mkdirSync(path.join(d, 'bin'));
+  fs.writeFileSync(path.join(d, 'bin', 'gh'), '#!/bin/sh\ncase "$*" in *".head.ref"*) echo claude/part ;; *) ;; esac\nexit 0\n', {
+    mode: 0o755
+  });
+  fs.writeFileSync(path.join(d, 'bin', 'pgrep'), '#!/bin/sh\nexit 1\n', {mode: 0o755});
+  const queue = script =>
+    spawnSync('bash', [path.join(DIR, script), '7'], {
+      encoding: 'utf8',
+      env: {...env, PATH: path.join(d, 'bin') + path.delimiter + process.env.PATH, REPO_DIR: repo, QUEUE_DIR: path.join(d, 'q')}
+    });
+  // the PR's branch as origin has it, checked out fresh, and its own sync_core.py --check
+  const pushed = () => {
+    const c = path.join(d, 'check' + fs.readdirSync(d).length);
+    run(d, 'git', 'clone', '-q', '-b', 'claude/part', origin, c);
+    const r = spawnSync('python3', ['-E', SYNC_CORE, '--check', '--root', c], {encoding: 'utf8'});
+    return {
+      core: fs.readFileSync(path.join(c, 'core.js'), 'utf8'),
+      gs: fs.readFileSync(path.join(c, 'tools/sync/Code.gs'), 'utf8'),
+      check: r
+    };
+  };
+  return {queue, pushed, origin};
+};
+const TWO_PARTS = [{'core/a.js': '// part a\nvar a = 2;\n'}, {'core/b.js': '// part b, changed on main\nvar b = 1;\n'}];
+
+for (const script of ['uptodate.sh', 'assignver.sh'])
+  test(`${script}: PRs on two different core parts meet in core.js and Code.gs; both are regenerated from the merged parts (W27)`, () =>
+    tmp(d => {
+      const {queue, pushed} = coreRepo(d, ...TWO_PARTS);
+      const r = queue(script);
+      assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+      assert.match(r.stdout, /pushed [0-9a-f]+/);
+      const p = pushed();
+      assert.strictEqual(p.check.status, 0, p.check.stdout + p.check.stderr);
+      assert.match(p.core, /var a = 2;\n\/\/ part b, changed on main\n/); // both sides' parts, joined
+      assert.doesNotMatch(p.core + p.gs, /^(<<<<<<<|=======|>>>>>>>)/m);
+      assert.match(p.gs, /var a = 2;\n\/\/ part b, changed on main\n/);
+      assert.match(p.gs, /^const VERSION = 5;$/m);
+    }));
+
+test('uptodate.sh: two PRs on the same core part stay a real conflict: "needs a hand", nothing pushed (W27)', () =>
+  tmp(d => {
+    const {queue, origin} = coreRepo(d, {'core/a.js': '// part a\nvar a = 2;\n'}, {'core/a.js': '// part a\nvar a = 3;\n'});
+    const before = spawnSync('git', ['-C', origin, 'rev-parse', 'claude/part'], {encoding: 'utf8'}).stdout;
+    const r = queue('uptodate.sh');
+    assert.strictEqual(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stdout, /conflict in core\/a\.js: merge aborted, needs a hand/);
+    assert.strictEqual(spawnSync('git', ['-C', origin, 'rev-parse', 'claude/part'], {encoding: 'utf8'}).stdout, before);
+  }));
+
 test('headfind: a bot finding on the head with no reply and no resolved thread, or a security comment, counts (P1)', () => {
   const bot = {type: 'Bot', login: 'review-bot[bot]'},
     person = {type: 'User', login: 'someone'};

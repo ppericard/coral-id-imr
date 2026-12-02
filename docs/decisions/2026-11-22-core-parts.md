@@ -55,3 +55,6 @@ trusts: it only chooses which of its own `core/*.js` are joined, and in what ord
   `Code.gs`; `core/` is the same sensitive lane as `core.js` (rule W27).
 - Tests: `tests/coreparts.test.js` (the join, each part parsing alone, `--fix` both ways, `--where`, `--check`'s
   refusals), `tests/sheetversion.test.js` (a gate assigned in its part).
+
+Changed by: [2026-12-02-w27-by-part.md](2026-12-02-w27-by-part.md) (rule W27 counts the core part by part; `core.js`
+and the copy in `Code.gs` hold no lane and are regenerated on a conflict).

@@ -240,9 +240,12 @@
       s => s.pct >= 100 && s.total > 0 && s.learned >= s.total
     ],
     // The species by their scientific names (a genus at Advanced brings its own), each named once its bar reaches
-    // Advanced, as the fish's fspsci1 (decision: docs/decisions/2026-11-24-seaslug-species-achievements.md).
+    // Advanced, as the fish's fspsci1 (decision: docs/decisions/2026-11-24-seaslug-species-achievements.md). Species bars
+    // climb slowly, so the ladder has two more rungs, at 5 and 25 (decision: docs/decisions/2026-12-02-seaslug-species-ladder.md).
     seaSp('sssp1', 1, 'Down to species', 'A species at Advanced level (80%+) by its scientific name', 1),
+    seaSp('sssp5', 5, 'Gill five', '5 species at Advanced level or above by their scientific names', 1),
     seaSp('sssp10', 10, 'Species sleuth', '10 species at Advanced level or above by their scientific names', 2),
+    seaSp('sssp25', 25, 'Quarter slugger', '25 species at Advanced level or above by their scientific names', 2),
     seaSp('sssp50', 50, 'Fifty shades of slug', '50 species at Advanced level or above by their scientific names', 3),
     // The stars set (seaslug.json species star; UNITS top): every star at Advanced by its scientific name.
     [
