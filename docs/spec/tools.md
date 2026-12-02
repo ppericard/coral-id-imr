@@ -24,7 +24,8 @@ written with `tools/datajson.py`.
   files. The admin reads them ([admin-tree.md › The tree section](admin-tree.md#the-tree-section-toolstree_sectionpy)).
 - **`sync_core.py`**: copies `core.js` into `tools/sync/Code.gs` between its BEGIN / END markers (`--fix`), or checks
   that the copy is current (`--check`, CI): the sheet script replays progress with the app's own engine
-  ([sync.md › Full replay](sync.md#full-replay)); after a `--fix`, rule D3.
+  ([sync.md › Full replay](sync.md#full-replay)); after a `--fix`, rule D3. `core.js` is built from `core/*.js`, the parts
+  that `core/parts.txt` names in order (a PR that adds, renames or removes one edits that list; the tool checks it, REE-365).
 - **`photos.py`**: the four photo sizes (`SIZES`, `save()`, `remove()`) and where a photo lives (`online()`: on R2 only;
   `gitonly()`: in git; `every()`; `path()`: a local file, copied from R2 when need be; `url()`); run alone it fills the
   missing smaller files of `img/`; `--check` (CI), `--r2-list` (for `r2_sync.sh`).

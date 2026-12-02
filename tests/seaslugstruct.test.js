@@ -235,16 +235,15 @@ test('the stamp: one per structure in force, empty again at the undo, the same f
   assert.strictEqual(C.structApply(S, F, cur({pairs: {'g:Goniobranchus|g:Nope': {v: 1}}})), F);
 });
 
-test('the app: before the script that replays under the pairs, the text slots alone (rule D4); app.js treeGenera reads a hidden line', () => {
+test('the app: the pairs laid over the units with the text slots; app.js treeGenera reads a hidden line', () => {
   const c = cur({
       nodes: {'g:Hypselodoris': {'lsrc/g:Goniobranchus': {v: null, was: gen(F, 'g:Hypselodoris').lsrc['g:Goniobranchus'], t: 1}}},
       pairs: {[GP]: {v: null, was: 1, t: 1}}
     }),
-    off = C.contentApply(S, F, c, {structure: false}),
     on = C.contentApply(S, F, c);
-  assert.ok(gen(off, 'g:Goniobranchus').look.includes('g:Phyllidiella'), 'the pairs wait for the script');
-  assert.deepStrictEqual(gen(off, 'g:Hypselodoris').lsrc['g:Goniobranchus'], [], 'the text slot at once');
-  assert.ok(!gen(on, 'g:Goniobranchus').look.includes('g:Phyllidiella'));
+  assert.ok(gen(F, 'g:Goniobranchus').look.includes('g:Phyllidiella'), 'the base holds the pair');
+  assert.deepStrictEqual(gen(on, 'g:Hypselodoris').lsrc['g:Goniobranchus'], [], 'the text slot');
+  assert.ok(!gen(on, 'g:Goniobranchus').look.includes('g:Phyllidiella'), 'the pair withdrawn');
   // app.js treeGenera on the units made from it, as the app makes them (treeBuild)
   const ctx = {
     easyCover: C.easyCover,

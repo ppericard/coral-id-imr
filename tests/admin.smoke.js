@@ -1194,7 +1194,8 @@ async function lazyPart(b, base, fails) {
           .catch(() => fails.push(`${w}px Subjects: ${other.id} To do › All, no photo work drawn`));
         const fa = await secs();
         if (
-          fa.views.join() !== ['all', 'reports', 'errors', 'alerts', 'health', 'points', 'reviews'].map(v => 'inbox/todo/' + v).join() ||
+          fa.views.join() !==
+            ['all', 'reports', 'errors', 'alerts', 'health', 'points', 'reviews', 'photo-checks'].map(v => 'inbox/todo/' + v).join() ||
           fa.h2.some(coralSec) ||
           fa.coral ||
           !fa.h2.includes('Reports and feedback') ||
@@ -4897,6 +4898,103 @@ async function lazyPart(b, base, fails) {
           fails.push(`${w}px Reviews: the last item answered was not drawn again ${JSON.stringify({last, ...fin})}`);
       }
     }
+    // To do › Photo checks (REE-194; docs/spec/photo-checks.md): the rows of data/photo-checks.json in their groups, each with
+    // its photo and one choice (at least 44 px high), the count on the view only (the proposals not done), no sideways scroll at
+    // either width. Once: Apply puts every row not on Keep into the draft in ONE Undo step (a coral's Remove, a fish's Remove
+    // and Not this), a row set to Keep stays out and one set to Exclude goes in, the rows read Removed / Moved, the count
+    // falls to nothing and one Undo gives the draft back exactly. Nothing published, nothing sent. The rows start open
+    // whatever Pierre has published since (checkClear takes the done state of these photos out of the demo's draft), so
+    // publishing the screen's own work never fails a later run (Codex, #1692).
+    {
+      await p.evaluate(async () => {
+        await chkLoad();
+        chkSets().forEach(S => S.groups.flatMap(G => G.items).forEach(it => partEdit(DRAFT, chkSubj(it), P => checkClear(P, [it]))));
+        saveDraft();
+      });
+      await go('inbox/todo/photo-checks');
+      const view = () =>
+        p.evaluate(() => ({
+          rows: document.querySelectorAll('.adm-chkrow').length,
+          groups: [...document.querySelectorAll('.adm-chk .adm-row h3')].map(h => h.childNodes[0].textContent.trim()).join('|'),
+          apply: ((document.querySelector('[data-chkall]') || {}).textContent || '').trim(),
+          count: ((document.querySelector('#subnav .adm-views [data-view="inbox/todo/photo-checks"]') || {}).textContent || '').trim(),
+          open: typeof chkOpen === 'function' ? chkOpen() : -1,
+          noimg: [...document.querySelectorAll('.adm-chkrow img')].filter(i => !i.getAttribute('src')).length,
+          small: [...document.querySelectorAll('.adm-chkseg button')].filter(b => b.getBoundingClientRect().height < 43).length,
+          done: [...document.querySelectorAll('.adm-chkrow.done')]
+            .map(r => r.dataset.f.slice(0, 12) + r.querySelector('.adm-src').textContent)
+            .join(),
+          wide: document.documentElement.scrollWidth - innerWidth,
+          cut: [...document.querySelectorAll('#subnav .adm-views a')].filter(a => a.scrollWidth > a.clientWidth + 1).map(a => a.textContent)
+        }));
+      const c0 = await view();
+      if (
+        c0.rows !== 22 ||
+        c0.groups !== 'No longer meets its rule|Now another species|Dipsastraea on one identifier|Photos other players also miss' ||
+        c0.apply !== 'Apply 10' ||
+        c0.count !== 'Photo checks 10' ||
+        c0.open !== 10 ||
+        c0.noimg ||
+        c0.small
+      )
+        fails.push(`${w}px Photo checks: the page ${JSON.stringify(c0)}`);
+      if (c0.cut.length) fails.push(`${w}px Photo checks: To do's views cut ${JSON.stringify(c0.cut)}`);
+      if (c0.wide > 0) fails.push(`${w}px Photo checks: the page ${c0.wide} px wider than the window`);
+      await shot(`photo-checks-${w}`, '.adm-chk');
+      if (once) {
+        const st = () =>
+          p.evaluate(() => {
+            const F = DRAFT.fish || {};
+            return {
+              fx: Object.keys(F.exclude || {}).filter(f => /^fish-s(441|195|209|327|509|253)-/.test(f)).length,
+              fo: Object.entries(F.out || {})
+                .filter(([f]) => /^fish-s(074|327)-/.test(f))
+                .map(([f, to]) => f.split('-')[1] + '>' + to)
+                .sort()
+                .join(),
+              cx: ['diploastrea-cand-752650717', 'astrea-medium-550371649', 'fish-s441-cand-621189474']
+                .map(f => !!(DRAFT.exclude || {})[f])
+                .join(),
+              fk: !!(F.exclude || {})['fish-s441-cand-621189474'],
+              open: chkOpen(),
+              hist: HIST.length
+            };
+          });
+        const before = await p.evaluate(() => JSON.stringify(DRAFT)),
+          s0 = await st();
+        // Keep on a fish proposal, Exclude on a look: the plan follows the choices (10 - 1 + 1)
+        await p.click('[data-f="fish-s441-cand-621189474"] [data-chkc="keep"]');
+        await p.click('[data-f="astrea-medium-550371649"] [data-chkc="exclude"]');
+        const c1 = await view();
+        if (c1.apply !== 'Apply 10' || c1.small)
+          fails.push(`${w}px Photo checks: the choices did not change the plan ${JSON.stringify(c1)}`);
+        await p.click('[data-chkall]'); // the page's dialog handler accepts
+        await settle();
+        const s1 = await st(),
+          c2 = await view();
+        if (
+          s1.fx !== 5 ||
+          s1.fo !== 's074>s073,s074>s073,s327>s326' ||
+          s1.cx !== 'true,true,false' ||
+          s1.fk ||
+          s1.open !== 1 ||
+          s1.hist !== s0.hist + 1
+        )
+          fails.push(`${w}px Photo checks: Apply wrote ${JSON.stringify(s1)} (before ${JSON.stringify(s0)})`);
+        if (
+          c2.apply !== 'Apply 0' ||
+          c2.count !== 'Photo checks 1' ||
+          !/Removed/.test(c2.done) ||
+          !/Moved to Amphiprion frenatus/.test(c2.done)
+        )
+          fails.push(`${w}px Photo checks: after Apply ${JSON.stringify(c2)}`);
+        await shot('photo-checks-applied', '.adm-chk');
+        await p.click('#undo');
+        await settle();
+        const after = await p.evaluate(() => JSON.stringify(DRAFT));
+        if (after !== before) fails.push(`${w}px Photo checks: one Undo did not give the draft back exactly`);
+      }
+    }
     // The players' part (SMOKE_ONLY=players; CI runs it with the actions and seal parts in the admin 1280 "rest" job): Players ›
     // List, a long name, merge and delete, the journeys, To do's errors and reports. A function, run here in a whole run,
     // or alone right after the page opens (above).
@@ -5162,64 +5260,11 @@ async function lazyPart(b, base, fails) {
             fails.push(`${w}px Players (v81): Photos and Spread ${JSON.stringify({...ox, cells: ox.cells.slice(0, 3)})}`);
           await qx.close();
         }
-        // Cohorts (sheet COHORT_SHEET; Pierre, 2026-11-17): a player's bar has a Cohort select (None, the cohorts, New cohort…
-        // asking its name); the Groups column and the line above the table follow. Before the version, it does not show. The
-        // Staff toggle, which granted the trainer role, is gone at every version (Pierre, 2026-11-18: "Staff" is not a role).
-        {
-          const q = await p.context().newPage();
-          q.on('pageerror', e => fails.push(`${w}px cohorts page error: ${e.message}`));
-          q.on('dialog', d =>
-            d.type() === 'prompt' ? d.accept('RA Test 2026') : (fails.push(`${w}px cohorts: a ${d.type()} dialog`), d.dismiss())
-          );
-          const calm = () => calmed(q, fails, `${w}px cohorts`);
-          const bar = async () => {
-            if (!(await q.$('.adm-ubar'))) await q.click('[data-uopen="Carla Demo"]');
-            return q.evaluate(() => {
-              const sel = document.querySelector('.adm-ubar [data-ucohort]'),
-                st = document.querySelector('.adm-ubar [data-ustaff]'),
-                row = [...document.querySelectorAll('.adm-urow')].find(r => r.dataset.uopen === 'Carla Demo');
-              return {
-                sel: sel ? [sel.value, [...sel.options].map(o => o.textContent)] : null,
-                staff: st ? st.parentNode.textContent.replace(/\s+/g, ' ').trim() : null,
-                line: (document.querySelector('.adm-ucoh') || {}).textContent || '',
-                cell: row ? row.textContent : '',
-                wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
-              };
-            });
-          };
-          try {
-            const X = await p.evaluate(() => COHORT_SHEET);
-            await q.goto(base + `admin.html?demo&v=${X - 1}#players/list`);
-            await q.waitForSelector('.adm-urow', {timeout: 20000}).catch(() => {});
-            await calm();
-            let b = await bar();
-            if (b.sel || b.staff) fails.push(`${w}px cohorts before v${X}: ${JSON.stringify(b)}`);
-            await q.goto(base + `admin.html?demo&v=${X}#players/list`);
-            await q.waitForSelector('.adm-urow', {timeout: 20000}).catch(() => {});
-            await calm();
-            b = await bar();
-            if (!b.sel || b.sel[0] !== '' || b.sel[1].join('|') !== 'None|New cohort…' || b.staff || b.wide)
-              fails.push(`${w}px cohorts: before ${JSON.stringify(b)}`);
-            await q.selectOption('.adm-ubar [data-ucohort]', '+');
-            await calm();
-            b = await bar();
-            if (!b.sel || b.sel[0] !== 'RA Test 2026' || !/^RA Test 2026: 1$/.test(b.line) || !/RA Test 2026/.test(b.cell))
-              fails.push(`${w}px cohorts: New cohort… ${JSON.stringify(b)}`);
-            await q.selectOption('.adm-ubar [data-ucohort]', '');
-            await calm();
-            b = await bar();
-            if (b.sel[0] !== '' || b.staff || b.line) fails.push(`${w}px cohorts: back to none ${JSON.stringify(b)}`);
-          } catch (e) {
-            fails.push(`${w}px cohorts: ${String(e.message).split('\n')[0]}`);
-          }
-          await q.close();
-        }
-        // Player groups (sheet GROUPADM_SHEET; Pierre, 2026-11-18: "Un même joueur devrait pouvoir appartenir à un nombre
+        // Player groups (Pierre, 2026-11-18: "Un même joueur devrait pouvoir appartenir à un nombre
         // arbitraire de groupes"): a player's bar shows their groups as chips (× takes them out) and "+ Add to a group"; the
-        // Groups column follows; no Cohort select, no Staff toggle, no beta line. Players › Groups: every group, the newest
-        // first, with Board, Rename, Add all / Remove all (asked first), Delete once empty, New group,
-        // a change shown at once ("Saving…", the card busy until the sheet answers). Before the
-        // version, the page says what it needs. No sideways scroll.
+        // Groups column follows; no Cohort select, no Staff toggle, no beta line. Players › Groups: every group, the rights
+        // group first and the others newest first, with Board, Rename, Add all / Remove all (asked first), Delete once empty,
+        // New group, a change shown at once ("Saving…", the card busy until the sheet answers). No sideways scroll.
         {
           const q = await p.context().newPage(),
             said = [];
@@ -5250,7 +5295,7 @@ async function lazyPart(b, base, fails) {
           const page = () =>
             q.evaluate(() => ({
               cards: [...document.querySelectorAll('.adm-gcard')].map(c => [
-                c.querySelector('.adm-gname').textContent,
+                c.querySelector('.adm-gname').textContent.replace('Carries rights', ''), // the key's title
                 c.querySelector('.adm-gcount').textContent,
                 [...c.querySelectorAll('[aria-pressed="true"]')]
                   .map(b => b.closest('[aria-label]').getAttribute('aria-label') + ' ' + b.textContent)
@@ -5261,25 +5306,20 @@ async function lazyPart(b, base, fails) {
               wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
             }));
           try {
-            const X = await p.evaluate(() => GROUPADM_SHEET);
-            await q.goto(base + `admin.html?demo&v=${X - 1}#players/groups`);
-            await calm();
-            let g = await page();
-            if (g.cards.length || !new RegExp(`need the sheet script v${X}`).test(g.note))
-              fails.push(`${w}px groups before v${X}: ${JSON.stringify(g)}`);
-            await q.goto(base + `admin.html?demo&v=${X}#players/list`);
+            await q.goto(base + 'admin.html?demo#players/list');
             await q.waitForSelector('.adm-urow', {timeout: 20000}).catch(() => {});
             await calm();
+            let g;
             const n = await q.evaluate(() => USERS.users.length);
             let b = await bar();
-            if (b.chips.length || !b.add || b.add.join('|') !== '+ Add to a group|Staff|RA November 2026' || b.old || b.wide)
+            if (b.chips.length || !b.add || b.add.join('|') !== '+ Add to a group|Staff|RA November 2026|Trainers' || b.old || b.wide)
               fails.push(`${w}px groups: the bar before ${JSON.stringify(b)}`);
             await q.selectOption('.adm-ubar [data-ugadd]', {label: 'RA November 2026'});
             await calm();
             b = await bar();
             if (
               b.chips.join('|') !== 'RA November 2026×' ||
-              b.add.join('|') !== '+ Add to a group|Staff' ||
+              b.add.join('|') !== '+ Add to a group|Staff|Trainers' ||
               !/RA November 2026/.test(b.cell)
             )
               fails.push(`${w}px groups: + Add to a group ${JSON.stringify(b)}`);
@@ -5287,13 +5327,14 @@ async function lazyPart(b, base, fails) {
             await calm();
             b = await bar();
             if (b.chips.length || /RA November 2026/.test(b.cell)) fails.push(`${w}px groups: × ${JSON.stringify(b)}`);
-            await q.goto(base + `admin.html?demo&v=${X}#players/groups`);
+            await q.goto(base + 'admin.html?demo#players/groups');
             await q.waitForSelector('.adm-gcard', {timeout: 20000}).catch(() => {});
             await calm();
             g = await page();
             if (
               JSON.stringify(g.cards) !==
                 JSON.stringify([
+                  ['Trainers', `2 of ${n}`, 'Board Off', false],
                   ['RA November 2026', `2 of ${n}`, 'Board On', false],
                   ['Staff', `1 of ${n}`, 'Board On', false]
                 ]) ||
@@ -5303,10 +5344,10 @@ async function lazyPart(b, base, fails) {
             await q.click('[data-gnew]');
             await calm();
             g = await page();
-            if (JSON.stringify(g.cards[0]) !== JSON.stringify(['RA Test 2026', `0 of ${n}`, 'Board On', true]))
+            if (JSON.stringify(g.cards[1]) !== JSON.stringify(['RA Test 2026', `0 of ${n}`, 'Board On', true]))
               fails.push(`${w}px groups: New group ${JSON.stringify(g.cards)}`);
             if (await q.$('[data-k="apart"]')) fails.push(`${w}px groups: an Apart setting is still shown`);
-            const first = '.adm-gcard:first-child';
+            const first = '.adm-gcard:nth-child(2)'; // the rights group comes first
             // Board Off: pressed and the card busy at once, before the sheet answers
             const busy = await q.evaluate(f => {
               document.querySelector(`${f} [data-k="board"][data-val="0"]`).click();
@@ -5319,19 +5360,19 @@ async function lazyPart(b, base, fails) {
             await q.click(`${first} [data-gall]`);
             await calm();
             g = await page();
-            if (JSON.stringify(g.cards[0]) !== JSON.stringify(['RA Test 2026', `${n} of ${n}`, 'Board Off', false]))
-              fails.push(`${w}px groups: Board Off, Add all ${JSON.stringify(g.cards[0])}`);
+            if (JSON.stringify(g.cards[1]) !== JSON.stringify(['RA Test 2026', `${n} of ${n}`, 'Board Off', false]))
+              fails.push(`${w}px groups: Board Off, Add all ${JSON.stringify(g.cards[1])}`);
             await q.click(`${first} [data-gnone]`);
             await calm();
             await q.click(`${first} [data-gren]`);
             await calm();
             g = await page();
-            if (g.cards[0][0] !== 'Crew' || g.cards[0][1] !== `0 of ${n}`)
-              fails.push(`${w}px groups: Remove all, Rename ${JSON.stringify(g.cards[0])}`);
+            if (g.cards[1][0] !== 'Crew' || g.cards[1][1] !== `0 of ${n}`)
+              fails.push(`${w}px groups: Remove all, Rename ${JSON.stringify(g.cards[1])}`);
             await q.click(`${first} [data-gdrop]`);
             await calm();
             g = await page();
-            if (g.cards.length !== 2 || g.wide) fails.push(`${w}px groups: Delete ${JSON.stringify(g)}`);
+            if (g.cards.length !== 3 || g.wide) fails.push(`${w}px groups: Delete ${JSON.stringify(g)}`);
             if (
               !said.includes(`confirm: Add all ${n} players to RA Test 2026?`) ||
               !said.includes(`confirm: Remove all ${n} players from RA Test 2026?`)
@@ -5581,209 +5622,6 @@ async function lazyPart(b, base, fails) {
         await p.click('[data-uboard="Dio Demo"]');
         await settle();
         if (!/On the leaderboard/.test(await text())) fails.push(`${w}px Players: Show did not put Dio back`);
-        // The beta group (sheet v48; Pierre, 2026-11-04: fish opens to a group he picks here, not one site-wide switch): on
-        // the Players page of the subject in beta only; Add / Remove one player (no confirmation), Add all the others (the
-        // confirm is accepted, above); the corals' Players page has none.
-        {
-          // Fish opens to all since 2026-11-06 (Q158): the group page, kept for a subject that opens to a group, checked on
-          // fish set back to 'group' at runtime, then opened to all again.
-          const grp = () =>
-            p.evaluate(() => ({
-              line: (document.querySelector('.adm-ugroup') || {}).innerText || '',
-              // Dio's Groups cell names a group (the common Groups column).
-              col: (r => !!r && r.querySelectorAll('td')[3].innerText.trim() !== '–')(
-                [...document.querySelectorAll('.adm-urow')].find(r => r.dataset.uopen === 'Dio Demo')
-              ),
-              all: !!document.querySelector('[data-ugall]'),
-              bar: (document.querySelector('.adm-ubar') || {}).innerText || ''
-            }));
-          // No subject opens to a group: no line, no Beta column on the list.
-          const coral = await grp();
-          if (coral.line || coral.col) fails.push(`${w}px Players: a beta group line or column ${JSON.stringify(coral)}`);
-          await p.evaluate(() => (SUBJECTS.find(S => S.id === 'fish').open = 'group'));
-          const beta = await p.evaluate(() => (SUBJECTS.find(S => subjGroup(S)) || {}).id);
-          if (!beta) fails.push(`${w}px Players: no subject set to open to a group`);
-          else {
-            await go(beta + '/players/list');
-            const g0 = await grp(),
-              n = await p.evaluate(() => USERS.users.length);
-            if (
-              !new RegExp(`beta:\\s+0\\s+of\\s+${n}\\s+players`).test(g0.line) ||
-              g0.col ||
-              !g0.all ||
-              !/Not in the \S+ beta\s*Add/.test(g0.bar)
-            )
-              fails.push(`${w}px Players (${beta}): the beta group before ${JSON.stringify(g0)}`);
-            await p.click('[data-ugroup="Dio Demo"]');
-            await settle();
-            const g1 = await grp();
-            if (!new RegExp(`beta:\\s+1\\s+of\\s+${n}\\s+players`).test(g1.line) || !/In the \S+ beta\s*Remove/.test(g1.bar) || !g1.col)
-              fails.push(`${w}px Players (${beta}): Add did not put Dio in the group ${JSON.stringify(g1)}`);
-            await p.click('[data-ugall]');
-            await settle();
-            const g2 = await grp();
-            if (!new RegExp(`beta:\\s+${n}\\s+of\\s+${n}\\s+players`).test(g2.line) || g2.all)
-              fails.push(`${w}px Players (${beta}): Add all ${JSON.stringify(g2)}`);
-            await p.click('[data-ugroup="Dio Demo"]');
-            await settle();
-            if (!new RegExp(`beta:\\s+${n - 1}\\s+of\\s+${n}\\s+players`).test((await grp()).line))
-              fails.push(`${w}px Players (${beta}): Remove did not take Dio out`);
-            // Remove all (Pierre, 2026-11-17; Codex review #1051): refused, nothing changes; accepted, every member of this
-            // group leaves it, and the members of another group keep theirs (a second subject set to a group here, every
-            // player added to it first). Read on the page and on the demo sheet.
-            {
-              // The other subject's sheet version is dropped with it: the demo sheet is the gate floor's (core.js SHEET_FLOOR),
-              // before the sea slugs' (v151).
-              const other = await p.evaluate(b => SUBJECTS.find(S => S.id !== b && !S.replay && !subjGroup(S)).id, beta),
-                was = await p.evaluate(o => (S => ({open: S.open, sheet: S.sheet}))(SUBJECTS.find(S => S.id === o)), other),
-                // each subject's group line, by its name
-                lines = () =>
-                  p.evaluate(
-                    ids =>
-                      ids.map(
-                        id =>
-                          [...document.querySelectorAll('.adm-ugroup')]
-                            .map(x => x.innerText)
-                            .find(t => t.startsWith(SUBJECTS.find(S => S.id === id).name + ' beta:')) || ''
-                      ),
-                    [beta, other]
-                  ),
-                // each group's members on the demo sheet, sorted
-                sheet = () =>
-                  p.evaluate(
-                    ids =>
-                      fetch(SYNC_URL, {method: 'POST', body: JSON.stringify({users: 1, token: TOKEN})})
-                        .then(r => r.json())
-                        .then(j =>
-                          ids.map(id =>
-                            j.users
-                              .filter(u => (u.groups || []).includes(id))
-                              .map(u => u.name)
-                              .sort()
-                              .join()
-                          )
-                        ),
-                    [beta, other]
-                  );
-              await p.evaluate(
-                o =>
-                  Object.assign(
-                    SUBJECTS.find(S => S.id === o),
-                    {open: 'group', sheet: 0}
-                  ),
-                other
-              );
-              await go('players/list');
-              await go(beta + '/players/list');
-              await p.click(`[data-ugall="${other}"]`);
-              await settle();
-              const s0 = await sheet(),
-                l0 = await lines(),
-                everyone = await p.evaluate(() =>
-                  USERS.users
-                    .map(u => u.name)
-                    .sort()
-                    .join()
-                ),
-                inBeta = await p.evaluate(
-                  b =>
-                    USERS.users.filter(u =>
-                      inGroup(
-                        u,
-                        SUBJECTS.find(S => S.id === b)
-                      )
-                    ).length,
-                  beta
-                );
-              if (
-                inBeta !== n - 1 ||
-                s0[0].split(',').length !== n - 1 ||
-                s0[1] !== everyone ||
-                !new RegExp(`beta:\\s+${n}\\s+of\\s+${n}\\s+players`).test(l0[1])
-              )
-                fails.push(`${w}px Players (${beta}): before Remove all ${JSON.stringify({s0, l0, inBeta})}`);
-              // Refused: the confirm names the count, and nothing moves.
-              const asked = await p.evaluate(b => {
-                const c = window.confirm;
-                let m = null;
-                window.confirm = x => ((m = x), false);
-                document.querySelector(`[data-ugnone="${b}"]`).click();
-                window.confirm = c;
-                return m;
-              }, beta);
-              await settle();
-              const s1 = await sheet(),
-                l1 = await lines();
-              if (
-                !new RegExp(`^Remove all ${n - 1} players from the `).test(asked || '') ||
-                s1.join('|') !== s0.join('|') ||
-                l1.join('|') !== l0.join('|')
-              )
-                fails.push(`${w}px Players (${beta}): Remove all refused ${JSON.stringify({asked, s1, l1})}`);
-              // Accepted (the page's dialog handler): nobody left in this group, everyone still in the other one.
-              await p.click(`[data-ugnone="${beta}"]`);
-              await settle();
-              const s2 = await sheet(),
-                l2 = await lines(),
-                left = await p.evaluate(
-                  b => ({
-                    beta: USERS.users.filter(u =>
-                      inGroup(
-                        u,
-                        SUBJECTS.find(S => S.id === b)
-                      )
-                    ).length,
-                    btn: !!document.querySelector(`[data-ugnone="${b}"]`),
-                    all: !!document.querySelector(`[data-ugall="${b}"]`)
-                  }),
-                  beta
-                );
-              if (
-                s2[0] ||
-                s2[1] !== everyone ||
-                left.beta ||
-                left.btn ||
-                !left.all ||
-                !new RegExp(`beta:\\s+0\\s+of\\s+${n}\\s+players`).test(l2[0]) ||
-                l2[1] !== l0[1]
-              )
-                fails.push(`${w}px Players (${beta}): Remove all ${JSON.stringify({s2, l2, left})}`);
-              // Back as it was: the other group emptied (Remove all again), its subject as core.js has it.
-              await p.click(`[data-ugnone="${other}"]`);
-              await settle();
-              if ((await sheet())[1]) fails.push(`${w}px Players (${other}): Remove all left members`);
-              await p.evaluate(
-                a =>
-                  Object.assign(
-                    SUBJECTS.find(S => S.id === a[0]),
-                    a[1]
-                  ),
-                [other, was]
-              );
-              await go('players/list');
-              await go(beta + '/players/list');
-            }
-            // Opened to all (core.js SUBJECTS open: 'all', the release's one field, forced here at runtime): no group line, no
-            // Beta column, no Add / Remove, though the subject keeps its beta label; back to 'group', they return.
-            await p.evaluate(b => (SUBJECTS.find(S => S.id === b).open = 'all'), beta);
-            await go('players/list');
-            await go(beta + '/players/list');
-            const ga = await grp(),
-              // its beta label as core.js gives it (fish out of beta since 2026-11-17): opening to all never changes it
-              gb = await p.evaluate(() => ({
-                btn: !!document.querySelector('[data-ugall], [data-ugroup]'),
-                label: !!ASUBJ.beta === !!SUBJECTS.find(S => S.id === ASUBJ.id).beta
-              }));
-            if (ga.line || ga.col || ga.all || gb.btn || !gb.label)
-              fails.push(`${w}px Players (${beta}) open to all: ${JSON.stringify({...ga, ...gb})}`);
-            await p.evaluate(b => (SUBJECTS.find(S => S.id === b).open = 'group'), beta);
-            await go('players/list');
-            await go(beta + '/players/list');
-            if (!(await grp()).line) fails.push(`${w}px Players (${beta}) back to the group: no group line`);
-            await p.evaluate(b => (SUBJECTS.find(S => S.id === b).open = 'all'), beta); // as it is now
-            await go('players/list'); // the corals' page, Dio's row still open, as the steps below expect
-          }
-        }
         // Archive (sheet v58, was Rename v20): Ben's record moves to the suggested "Ben Demo-test" (the confirm is accepted,
         // above), out of the players' table, listed read-only under Archived.
         await p.click('[data-uopen="Ben Demo"]');
@@ -5839,12 +5677,12 @@ async function lazyPart(b, base, fails) {
         else if (shown.color === shown.muted || shown.italic === 'italic')
           fails.push(`${w}px Players: Carla's name is greyed (${JSON.stringify(shown)})`);
       }
-      // Groups that carry rights (sheet RIGHTSADM_SHEET; docs/decisions/2026-11-19-groups-carry-rights.md), at both widths: the
+      // Groups that carry rights (docs/decisions/2026-11-19-groups-carry-rights.md), at both widths: the
       // rights group first with its key and its Rights row, no Add all or Remove all on it, "+ Add a player" asked first
       // naming its rights, "rights off" on a member whose code changed, the admin list read-only, a right given and taken
       // away, a group with members and no rights offered none, a change saved in part ("server") and its Try again
-      // sending the same request, the player's bar (key, Rights line), the merge warning read from mergePlan first. One
-      // version below: the page as before, and no roles or mergePlan read sent. No sideways scroll.
+      // sending the same request, the player's bar (key, Rights line), the merge warning read from mergePlan first. No
+      // sideways scroll.
       {
         const q = await p.context().newPage(),
           said = [];
@@ -5876,25 +5714,11 @@ async function lazyPart(b, base, fails) {
         const sent = k => q.evaluate(k => window.DEMO_CALLS.filter(c => c.k === k).length, k);
         const posts = () => q.evaluate(() => window.__posts || []);
         try {
-          const X = await p.evaluate(() => RIGHTSADM_SHEET);
-          // One version below: the page as before.
-          await q.goto(base + `admin.html?demo&v=${X - 1}#players/groups`);
-          await q.waitForSelector('.adm-gcard', {timeout: 20000}).catch(() => {});
-          await calm();
-          let g = await page();
-          if (
-            g.cards.length !== 2 ||
-            g.cards.some(c => c.key || c.rights.length || c.add || c.none) ||
-            !g.cards.every(c => c.bulk) ||
-            g.admins ||
-            (await sent('roles'))
-          )
-            fails.push(`${w}px rights groups before v${X}: ${JSON.stringify(g)}`);
-          await q.goto(base + `admin.html?demo&v=${X}#players/groups`);
+          await q.goto(base + 'admin.html?demo#players/groups');
           await q.waitForSelector('.adm-gcard', {timeout: 20000}).catch(() => {});
           await calm();
           await calm();
-          // From the version: every group request the page sends, kept for the retry check.
+          // Every group request the page sends, kept for the retry check.
           await q.evaluate(() => {
             window.__posts = [];
             const f = window.fetch;
@@ -5906,7 +5730,7 @@ async function lazyPart(b, base, fails) {
               return f(u, o);
             };
           });
-          g = await page();
+          let g = await page();
           const T = g.cards[0] || {};
           if (
             T.n !== 'Trainers' ||
@@ -6271,7 +6095,7 @@ async function lazyPart(b, base, fails) {
             .catch(() => fails.push(`${w}px rights groups: Dio out, the group never offered a right again`));
           await calm();
           // The player's bar: the rights group's chip carries the key, a line sums up the rights; a merge asks with the plan
-          await q.goto(base + `admin.html?demo&v=${X}#players/list`);
+          await q.goto(base + 'admin.html?demo#players/list');
           await q.waitForSelector('.adm-urow', {timeout: 20000}).catch(() => {});
           await calm();
           await q.click('[data-uopen="Ana Demo"]');
@@ -6487,16 +6311,10 @@ async function lazyPart(b, base, fails) {
         if (anonSheets.filter(n => n === 1).length !== 1 || anonSheets.some(n => n > 1))
           fails.push(`${w}px anonymous journeys' sheets: ${JSON.stringify(anonSheets)}`);
 
-        // To do › Alerts (the sheet's Alerts tab, Code.gs readAlerts_ from admin.js ALERTS_SHEET; ROADMAP "Security
-        // follow-ups"): on the demo's default script (older), the version it waits for and no line (rule D4); from
-        // ALERTS_SHEET, the demo's lines of the last 30 days, newest first, counted by kind, the older one left out; the same
-        // page on the fish side (every subject's).
+        // To do › Alerts (the sheet's Alerts tab, Code.gs readAlerts_; ROADMAP "Security follow-ups"): the demo's lines of
+        // the last 30 days, newest first, counted by kind, the older one left out; the same page on the fish side (every
+        // subject's).
         {
-          const AV = await p.evaluate(() => ALERTS_SHEET);
-          await go('inbox/todo/alerts');
-          const a0 = await text();
-          if (!a0.includes(`v${AV} not running yet`) || /limit reached/.test(a0))
-            fails.push(`${w}px Alerts before v${AV}: ${JSON.stringify(a0.slice(0, 160))}`);
           const q = await p.context().newPage();
           q.on('pageerror', e => fails.push(`${w}px Alerts page error: ${e.message}`));
           const seen = () =>
@@ -6515,41 +6333,32 @@ async function lazyPart(b, base, fails) {
           const want = [
             'limit reached: a:demoanon07 (600 per 6 h)',
             'limit reached: n:Dm0Ab3Xy (3000 per 6 h)',
-            'photos not of the unit shown: Dm9Zq2Lk (4 of 10 answers)',
+            'photos not of the unit shown: Dm9Xk2Lk (4 of 10 answers)',
             'limit reached: newacct (40 per 6 h)',
             'left out of the statistics: device Dm1Wc8Rt signed in as Dm0Ab3Xy, left out too'
           ];
-          await q.goto(base + `admin.html?demo&v=${AV}#coral/inbox/todo/alerts`);
+          await q.goto(base + 'admin.html?demo#coral/inbox/todo/alerts');
           let a1 = await seen();
           if (
             JSON.stringify(a1.rows) !== JSON.stringify(want) ||
             JSON.stringify(a1.kpis) !== JSON.stringify(['3 Limits reached', '1 Photos of another unit', '1 Left out, signed in']) ||
             a1.wide
           )
-            fails.push(`${w}px Alerts from v${AV}: ${JSON.stringify(a1)}`);
+            fails.push(`${w}px Alerts: ${JSON.stringify(a1)}`);
           await q.evaluate(() => (location.hash = '#fish/inbox/todo/alerts'));
           await q.waitForFunction(() => location.hash === '#fish/inbox/todo/alerts', null, {timeout: 5000}).catch(() => {});
           a1 = await seen();
-          if (JSON.stringify(a1.rows) !== JSON.stringify(want)) fails.push(`${w}px fish Alerts from v${AV}: ${JSON.stringify(a1)}`);
+          if (JSON.stringify(a1.rows) !== JSON.stringify(want)) fails.push(`${w}px fish Alerts: ${JSON.stringify(a1)}`);
           await q.close();
         }
-        // The infrastructure card above the Alerts list (Code.gs readInfra_ from admin.js INFRA_SHEET; docs/PAGES.md
-        // "Infrastructure health"): before its version, a line naming it (rule D4); from it the demo's made-up numbers, the
-        // cells (74% of 10 million) flagged and the Answers tab (39%) not, then Pages (42%) and R2 (10%) from GitHub, no
-        // horizontal scroll (this block runs once, at 1280; the 390 px look is checked by eye: rule W17).
+        // The infrastructure card above the Alerts list (Code.gs readInfra_; docs/PAGES.md "Infrastructure health"): the
+        // demo's made-up numbers, the cells (74% of 10 million) flagged and the Answers tab (39%) not, then Pages (42%) and
+        // R2 (10%) from GitHub, no horizontal scroll (this block runs once, at 1280; the 390 px look is checked by eye: rule
+        // W17).
         {
-          const IV = await p.evaluate(() => INFRA_SHEET);
           const q = await p.context().newPage();
           q.on('pageerror', e => fails.push(`${w}px Infrastructure page error: ${e.message}`));
-          await q.goto(base + `admin.html?demo&v=${IV - 1}#coral/inbox/todo/alerts`);
-          await q.waitForSelector('.adm-infra tbody tr', {timeout: 20000}).catch(() => {});
-          const i0 = await q.evaluate(() => ({
-            text: document.getElementById('view').innerText,
-            rows: [...document.querySelectorAll('.adm-infra tbody tr')].map(tr => tr.cells[0].textContent)
-          }));
-          if (/Infrastructure: |not running yet/.test(i0.text) || i0.rows.join() !== 'Pages site,R2 storage')
-            fails.push(`${w}px Infrastructure before v${IV}: ${JSON.stringify(i0)}`);
-          await q.goto(base + `admin.html?demo&v=${IV}#coral/inbox/todo/alerts`);
+          await q.goto(base + 'admin.html?demo#coral/inbox/todo/alerts');
           await q.waitForSelector('.adm-infra tbody tr', {timeout: 20000}).catch(() => {});
           const i1 = await q.evaluate(() => ({
             rows: [...document.querySelectorAll('.adm-infra tbody tr')].map(
@@ -6568,18 +6377,17 @@ async function lazyPart(b, base, fails) {
             !/^pCloud backup \| saved 3 days ago \|\s*$/.test(i1.rows[4]) ||
             i1.wide
           )
-            fails.push(`${w}px Infrastructure from v${IV}: ${JSON.stringify(i1)}`);
+            fails.push(`${w}px Infrastructure: ${JSON.stringify(i1)}`);
           await q.close();
         }
-        // The answer log read lean (admin.js LEAN_SHEET, leanIn; Code.gs answers_ with lean; core.js rowsPack): before its
-        // version the demo sends rows, from it the lean form (rule D4); either way the log the admin holds is the plain
-        // reply's rows (the demo's reply asked both ways in the page), and Activity draws it.
+        // The answer log read lean (admin.js leanIn; Code.gs answers_ with lean; core.js rowsPack): the demo sends the lean
+        // form; the log the admin holds is the plain reply's rows (the demo's reply asked both ways in the page), and
+        // Activity draws it.
         {
-          const LV = await p.evaluate(() => LEAN_SHEET);
-          for (const v of [LV - 1, LV]) {
+          {
             const q = await p.context().newPage();
-            q.on('pageerror', e => fails.push(`${w}px lean answer log page error (v${v}): ${e.message}`));
-            await q.goto(base + `admin.html?demo&v=${v}#coral/players/activity`);
+            q.on('pageerror', e => fails.push(`${w}px lean answer log page error: ${e.message}`));
+            await q.goto(base + 'admin.html?demo#coral/players/activity');
             await q
               .waitForFunction(() => ANS && ANS.all && ANS.all.length && document.querySelector('#view .adm-kpis'), null, {timeout: 30000})
               .catch(() => {});
@@ -6598,7 +6406,7 @@ async function lazyPart(b, base, fails) {
                 n: ANS && ANS.all ? ANS.all.length : 0
               };
             });
-            if (r.lean !== v >= LV || !r.same || !r.held || !r.n) fails.push(`${w}px lean answer log at v${v}: ${JSON.stringify(r)}`);
+            if (!r.lean || !r.same || !r.held || !r.n) fails.push(`${w}px lean answer log: ${JSON.stringify(r)}`);
             await q.close();
           }
         }
@@ -7934,18 +7742,10 @@ async function lazyPart(b, base, fails) {
         ['fish', 'Families'],
         ['seaslug', 'Genera']
       ]) {
-        // The demo's script answers as the gate floor: before the version that serves the ratings (SUBJECTS stats) the reply is
-        // the corals' and names no subject: a line, never the corals' numbers under another subject's name (rule D4).
-        const X = require('../core.js').SUBJECTS.find(s => s.id === sj).stats;
-        await go(`${sj}/photos/stats/difficulty`);
-        const old = (await text()).trim();
-        if (!new RegExp(`^Sheet script v\\d+: .+ ratings need v${X}\\.$`).test(old))
-          fails.push(`${w}px #${sj}/photos/stats/difficulty before v${X}: "${old.slice(0, 120)}"`);
-        // ...and from it the page, on a demo that answers as that version.
         const dq = await ctx.newPage(),
           dqe = [];
         dq.on('pageerror', e => dqe.push(e.message));
-        await dq.goto(base + `admin.html?demo&v=${X}#${sj}/photos/stats/difficulty`);
+        await dq.goto(base + `admin.html?demo#${sj}/photos/stats/difficulty`);
         await dq
           .waitForFunction(
             () =>

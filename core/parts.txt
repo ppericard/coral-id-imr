@@ -1,0 +1,27 @@
+# core.js's parts, in order (core/<name>): each a run of whole statements of the one function's body, joined by
+# tools/sync_core.py. One name per line (lower-case letters and .js), then a # comment if you like. A PR that adds, renames
+# or removes a part changes this list with it: main's tool reads it from the PR and checks it (REE-365), see
+# tools/sync_core.py.
+keys.js  # the app's name (ORG) and the storage keys: their prefixes, the names before the rename, their migration
+delta.js  # lighter saves: a player's data as a delta and its checksum (dataDelta, dataPatch, dataSum, hash53); the lean answer log (rowsPack, rowsUnpack)
+subjects.js  # the subject registry (SUBJECTS, FISH_RENAMED) and what reads it
+tree.js  # the tree subjects' build (treeGen and its helpers), genera by name, renamed unit ids
+content.js  # the content editor's edits, the structure (circles, look-alike pairs)
+merge.js  # merges: a saved copy's subjects, the curation draft, two admin tabs, two devices, two accounts
+elo.js  # who rates the photos (trust), the photos' Elo and memory, the pooled confusions
+apology.js  # the apology card, reserved names and the admin mark, the shared admin draft (takeTab)
+curation.js  # Pierre's curation applied and the photos per context (applyCuration, applySlots)
+start.js  # the global level, the first-launch question, an existing account at sign-in, common first
+achievements.js  # the achievement lists, photo contributions, the answers to reports (helped), their merge
+score.js  # the former moving average, the domain-score bar
+photos.js  # the genera the games play, photos on R2 and out of the repo, a photo's retry
+typing.js  # typed answers: their normalising and fuzzy matching
+ability.js  # what one answer proves, ability per unit (Elo), response time, the one scorer
+rules.js  # the rules versions (RVS), gates on the sheet script's version, answer ids, the content version
+replay.js  # the full replay (replayProgress)
+pages.js  # pages opened in a visit: what the summary counts, the screen it was sent from
+routes.js  # the app's addresses (routeOut, routeIn, page names) and the move from the old ones
+visits.js  # the visit summary: page names read back, the tally, its owner, what the sheet keeps
+pulse.js  # the one-tap question's bank
+stats.js  # quantile and distOf (admin Photo stats)
+exports.js  # the exports (CORE): module.exports in Node and the sheet script, the page's globals in a browser

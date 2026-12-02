@@ -188,7 +188,7 @@ steadily zero, or GitHub has said it fixed the lag, the second attempt and this 
 Pierre, 2026-11-18 11:21 ("lance 1, 2, 3 et 4"): an hourly check that the platform answers, and the numbers to watch before
 it outgrows its free tiers. Code: `.github/workflows/health.yml`, `tools/health.py`, `tools/infra.json`, `tools/brief.py`
 `infra_line`, the sheet's `readInfra_` (`Code.gs`, sheet v180) and the admin's card (`admin.js` `infraRows`); tests
-`tests/infra.test.js` with `tests/infra.fixtures.py` (every request faked: rule D1), `tests/gates.test.js` (`INFRA_SHEET`).
+`tests/infra.test.js` with `tests/infra.fixtures.py` (every request faked: rule D1), `tests/gates.test.js` (the gate floor).
 
 **The hourly check** (`health.yml`, `tools/health.py`; nothing it prints holds a secret, the log is public):
 - the site: `index.html` answers 200 and every `file.js?v=` in it is stamped with 10 hex (an unstamped `?v=N` means the

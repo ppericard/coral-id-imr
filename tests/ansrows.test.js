@@ -1,6 +1,6 @@
 require('./slot.js').testGuard();
 // The admin's lean answer log (REE-39): the sheet's readAnswers sends its rows column by column when the admin asks for
-// it (Code.gs answers_ with lean, core.js rowsPack), and the admin reads them back (admin.js leanOn, leanIn, core.js
+// it (Code.gs answers_ with lean, core.js rowsPack), and the admin reads them back (admin.js leanIn, core.js
 // rowsUnpack) into exactly the rows the plain reply holds, the same values and the same JSON, key order included, so
 // no page reads anything else. Proved here on made-up logs at today's size and three times it (tests/anslog.js), on a
 // fixture with every kind of value a cell or a row can hold, and on the sheet's own reply, hand-edited cells included.
@@ -237,16 +237,13 @@ test('Code.gs readAnswers without lean: rows as before (tools/analyses.js, an ol
   assert.ok(Array.isArray(JSON.parse(s.read({lean: 0})).rows));
 });
 
-// The admin's side (admin.js leanOn, leanIn): a lean reply is read from LEAN_SHEET only; its rows come back in place.
-test('admin.js leanIn: the lean rows read back from LEAN_SHEET, an older reply as it is, an unreadable one as no rows', () => {
+// The admin's side (admin.js leanIn): a lean reply is read; its rows come back in place.
+test('admin.js leanIn: the lean rows read back, a reply with rows as it is, an unreadable one as no rows', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'),
     ctx = {rowsUnpack: C.rowsUnpack};
   vm.createContext(ctx);
-  vm.runInContext(
-    block(src, 'const LEAN_SHEET = ', '// ratingsOnly', {file: 'admin.js'}) + '\nthis.leanIn = leanIn; this.N = LEAN_SHEET;',
-    ctx
-  );
-  const N = ctx.N,
+  vm.runInContext(block(src, 'function leanIn(j) {', '\n}\n', {file: 'admin.js', through: true}) + '\nthis.leanIn = leanIn;', ctx);
+  const N = 246,
     rows = [
       ['id1', 1, 'Acropora', 'Acropora', 1],
       ['id2', 2, 'Porites', 'Acropora', 0]
@@ -255,10 +252,10 @@ test('admin.js leanIn: the lean rows read back from LEAN_SHEET, an older reply a
   const j = {ok: true, v: N, lean, players: {}};
   ctx.leanIn(j);
   assert.deepStrictEqual(copy(j), {ok: true, v: N, rows, players: {}});
-  // an older script's reply: its rows as they are
-  const o = {ok: true, v: N - 1, rows};
+  // a reply with its rows (no lean form): as it is
+  const o = {ok: true, v: N, rows};
   ctx.leanIn(o);
-  assert.deepStrictEqual(o, {ok: true, v: N - 1, rows});
+  assert.deepStrictEqual(o, {ok: true, v: N, rows});
   // a reply it cannot read: no rows (error 'lean': the pages show no log), never a part of it
   const bad = {ok: true, v: N, lean: {...lean, f: 99}};
   ctx.leanIn(bad);

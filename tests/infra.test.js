@@ -344,8 +344,8 @@ test("the admin card's rows: the same 70% rule, the backup flagged past 8 days",
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(
-    block(read('admin.js'), 'const INFRA_SHEET = ', '\nlet INF = null;', {file: 'admin.js'}) +
-      '\nthis.f = infraRows; this.on = infraOn; this.pz = infraPagesSize; this.rr = infraRepoRows;',
+    block(read('admin.js'), 'const INFRA = ', '\nlet INF = null;', {file: 'admin.js'}) +
+      '\nthis.f = infraRows; this.pz = infraPagesSize; this.rr = infraRepoRows;',
     ctx
   );
   const NOW = Date.parse('2026-11-18T05:00:00Z'),
@@ -400,8 +400,4 @@ test("the admin card's rows: the same 70% rule, the backup flagged past 8 days",
     0.15,
     false
   ]);
-  const N = vm.runInContext('INFRA_SHEET', ctx); // main's VERSION + 1 (tools/check_versions.py checks it, rule D3)
-  assert.strictEqual(ctx.on({v: N}), true);
-  assert.strictEqual(ctx.on({v: N - 1}), false);
-  assert.strictEqual(ctx.on(undefined), false);
 });

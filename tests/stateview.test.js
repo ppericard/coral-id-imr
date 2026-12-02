@@ -38,8 +38,7 @@ const shareFree0 = () => SETS().flatMap(S => (S.after ? [...(Q[S.k + 'H'] ? S.un
 const pool0 = () => [...slateGenera(), ...bonusList0()].filter(photoAny);
 const sciUp0 = () =>
   new Set([...slateGenera(), ...SETS().flatMap(S => (S.k === SCI_SP.k ? [] : [...(Q[S.k] ? S.units() : []), ...autoOf0(S)]))]);
-const sciNow = () =>
-  TREEU ? (TREEU.sci || []).filter(n => (GX(n).circle || 1) < 2 || typeof generaOn !== 'function' || !!generaOn()) : [];
+const sciNow = () => (TREEU ? TREEU.sci || [] : []);
 const kindRank0 = n => rankOf(n) + (kindOf(n) ? ':' + kindOf(n) : '');
 const rankUnits0 = rk => [...new Set(SETS().flatMap(S => (S.all ? S.all() : S.units())))].filter(n => kindRank0(n) === rk);
 const setOf0 = n => SETS().find(S => (S.all || S.units)().includes(n)) || null;`;
@@ -55,12 +54,9 @@ const SHARED = [
   block(SYNC, 'const KEPT = new Map(),', '// Photo difficulty (the pooled Elo', {file: 'sync.js'}),
   `const SHEETV = '${SV}';`,
   block(SYNC, 'const sheetV = ', '\n', {through: 1, file: 'sync.js'}),
-  block(SYNC, 'const TREE_SHEET = 143;', 'const TREES = ', {file: 'sync.js'}),
   block(MODEL, 'const imrOf = o =>', '// Families met first', {file: 'model.js'}),
   block(APP, 'let STATE_V = 0;', 'const store = {', {file: 'app.js'}),
   block(APP, 'const store = {', '\n};\n', {through: 1, file: 'app.js'}),
-  line(APP, 'const spOn = ', 'app.js'),
-  line(APP, 'const sciSpOn = ', 'app.js'),
   line(APP, 'const sciSpAll = ', 'app.js'),
   block(APP, 'function lvlNext(', '\n}\n', {through: 1, file: 'app.js'}),
   block(APP, 'const metCount = ', '\n};\n', {through: 1, file: 'app.js'}),
@@ -310,7 +306,6 @@ function seaslugX() {
       typeNormAll: C.typeNormAll,
       SUBJ: SEA,
       UNITS: {seaslug: {norm: C.typeNormAll}},
-      sciOn: () => true,
       Math: Object.create(Math)
     });
   const treeGenera = vm.runInContext('(' + block(APP, 'function treeGenera(X, F) {', '\n}\n', {through: 1, file: 'app.js'}) + ')', ctx);

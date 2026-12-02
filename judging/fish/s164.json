@@ -64,6 +64,19 @@
    "code": "p1g0sl14",
    "keep": "best",
    "phase": "male"
+  },
+  "fish-s164-cand-762945701": {
+   "code": "p1g0sls4",
+   "keep": "best",
+   "phase": "female"
+  },
+  "fish-s164-cand-762264882": {
+   "code": "o1d1ml1w3",
+   "keep": "alt"
+  },
+  "fish-s164-cand-762264884": {
+   "code": "p1g1sl1w4",
+   "keep": "best"
   }
  }
 }

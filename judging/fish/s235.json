@@ -233,6 +233,21 @@
    "code": "p1g0sl14",
    "keep": "best",
    "phase": "male"
+  },
+  "fish-s235-cand-459140212": {
+   "code": "p1g1smo3",
+   "keep": "best",
+   "phase": "male"
+  },
+  "fish-s235-cand-468470035": {
+   "code": "p1g0sm14",
+   "keep": "best",
+   "bb": [
+    0.25,
+    0.4,
+    0.6,
+    0.55
+   ]
   }
  }
 }

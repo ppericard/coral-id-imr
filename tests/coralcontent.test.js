@@ -266,10 +266,6 @@ test('the stamp: one per pairs in force, the same from the players copy, empty a
   assert.strictEqual(C.structFp(S, slim), C.structFp(S, full));
   // the fish's stamp never moves with the corals' edits, nor theirs with the fish's
   assert.strictEqual(C.structStamp(C.subjectOf('fish'), JSON.parse(src('fish.json')), full), '');
-  // the corals' gate: their own script version, never the fish's
-  assert.strictEqual(C.structSheet(S), C.PAIRS_SHEET);
-  assert.strictEqual(C.structSheet(C.subjectOf('fish')), C.STRUCT_SHEET);
-  assert.ok(C.PAIRS_SHEET > C.STRUCT_SHEET);
 });
 
 // ---- The sheet (Code.gs): the coral replay under the pairs in force, keyed by the stamp ----

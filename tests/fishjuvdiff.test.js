@@ -184,10 +184,12 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // (a school and a young one swimming with others, read on the photo), each beside an adult.
   // REE-243's pass on the older candidates of the same species: 5 more juveniles in play with no card (4 striped catfish
   // balls, read on the photo; 1 Echeneis naucrates, the observer's stage), on species with no source saying the young differ.
+  // REE-272's pass on the open room (918 candidates): 34 more juveniles in play with a card, each beside an adult of its
+  // species, and 83 more with no card, on species with no source saying the young differ.
   // REE-52's phase re-judge, the held species: 6 more sub-adults in play with a card (2 emperor angelfish, 2 Platax
   // batavianus, 1 Platax pinnatus, 1 Plectorhinchus chaetodonoides; their young sourced as different), each beside an
   // adult of its species; its 6 Ostracion cubicus sub-adults are on a flagged species, so they bring the phase card.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1211, juvOff: 1986, subOn: 21, subOff: 0, noAdult: 0});
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1245, juvOff: 2069, subOn: 21, subOff: 0, noAdult: 0});
   // the 21 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips and the 6 of the held species;
   // their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');

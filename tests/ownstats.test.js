@@ -1,7 +1,7 @@
 require('./slot.js').testGuard();
 // Photo stats › Difficulty for a subject with ratings of its own (fish admin at parity, rule S1): one page for every subject
 // (statsPhotos, diffHtml), each subject's numbers in one shape (diffMain, diffOwn); the sheet's own ratings read as the app
-// reads them (ownRead: the reply names the subject and comes from SUBJECTS stats' script version), the rated photos as the
+// reads them (ownRead: the reply names the subject), the rated photos as the
 // registry holds them (diffRows), the photos in play (treePlayOf); the page among every subject's pages.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -31,19 +31,17 @@ const run = code => {
   return JSON.parse(JSON.stringify(ctx.r));
 };
 
-test('ownRead: the reply names the subject and comes from the script version that serves its ratings; any other is "old"', () => {
-  const S = {id: 'fish', stats: 189},
+test('ownRead: the reply names the subject; any other is "old"', () => {
+  const S = {id: 'fish', stats: true},
     j = {ok: true, s: 'fish', v: 196, photos: {fa: [0.1, 1, 1, 2, 'f:A']}, gd: {'f:A': [0.2, 9]}};
   const r = o => run(`this.r = ownRead(${JSON.stringify(o)}, ${JSON.stringify(S)});`);
   assert.deepStrictEqual(r(j), {photos: j.photos, gd: j.gd, v: 196});
-  assert.deepStrictEqual(r({ok: true, s: 'fish', v: 189, photos: {}}), {photos: {}, gd: {}, v: 189}, 'the version itself is enough');
   assert.deepStrictEqual(
     r({ok: true, v: 196, photos: {}}),
     {old: true, v: 196, err: 'script'},
     'no subject named: the corals’ reply of an older script'
   );
   assert.deepStrictEqual(r({...j, s: 'seaslug'}), {old: true, v: 196, err: 'script'}, 'another subject’s');
-  assert.deepStrictEqual(r({...j, v: 188}), {old: true, v: 188, err: 'script'}, 'before the version');
   assert.deepStrictEqual(r({ok: false, v: 196}), {old: true, v: 196, err: 'script'});
   assert.deepStrictEqual(r(null), {old: true, err: 'offline'});
 });
@@ -152,7 +150,7 @@ test('Photo stats › Difficulty is every subject’s page, read from its own ra
   assert.doesNotMatch(page, /VIEW_T|ORIGIN_T|genusHref|\bGD\b|STATS\b|\.sheets\b|DATA\./);
   // the fish page gets its own help; the corals' keep theirs
   assert.match(src, /'photos\/stats\/difficulty': ASUBJ\.stats \? 'ownstatsph' : 'statsph'/);
-  // the demo answers &s= with ratings of its own from the version that serves them, else with the corals' like an older script
+  // the demo answers &s= with ratings of its own for a subject that has them, else with the corals'
   const demo = read('admin-demo.js');
-  assert.match(demo, /if \(!X \|\| !X\.stats \|\| V < X\.stats \|\| !L\) return stats\(\);/);
+  assert.match(demo, /if \(!X \|\| !X\.stats \|\| !L\) return stats\(\);/);
 });

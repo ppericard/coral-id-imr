@@ -29,8 +29,7 @@ const REF = `function lvlNext0(O, L, met) {
   for (const n of O) if (out.length < k && !met(n) && photoAny(n)) out.push(n);
   return out;
 }
-function spPlay0(L, score, met, on) {
-  if (!on) return [];
+function spPlay0(L, score, met) {
   const by = new Map();
   L.forEach(n => {
     const p = GX(n).parent;
@@ -39,8 +38,7 @@ function spPlay0(L, score, met, on) {
   });
   return [...by].flatMap(([p, U]) => [...U.filter(met), ...(score(p) >= LV_AT[1] ? lvlNext0(U, L, met) : [])]);
 }
-function sciPlay0(L, score, met, up, on) {
-  if (!on) return [];
+function sciPlay0(L, score, met, up) {
   const by = new Map();
   L.forEach(n => {
     const p = GX(n).parent;
@@ -77,14 +75,14 @@ function pair(GX, photoAny) {
 }
 // Both versions on one state: the same lists, in the same order; st counts the checks, the units the lists hold beyond
 // the units met (lvlNext's, by its k: four while the level opens its group, else one) and the reads of met.
-function same(F, st, {sp = [], ssp = [], score, met, up, on = true}, label) {
+function same(F, st, {sp = [], ssp = [], score, met, up}, label) {
   const n = {new: 0, ref: 0},
     by = k => x => (n[k]++, met(x));
-  const a = [...F.spPlay(sp, score, by('new'), on)],
-    b = [...F.spPlay0(sp, score, by('ref'), on)];
+  const a = [...F.spPlay(sp, score, by('new'))],
+    b = [...F.spPlay0(sp, score, by('ref'))];
   assert.deepStrictEqual(a, b, `${label}: spPlay`);
-  const c = [...F.sciPlay(ssp, score, by('new'), up, on)],
-    d = [...F.sciPlay0(ssp, score, by('ref'), up, on)];
+  const c = [...F.sciPlay(ssp, score, by('new'), up)],
+    d = [...F.sciPlay0(ssp, score, by('ref'), up)];
   assert.deepStrictEqual(c, d, `${label}: sciPlay`);
   st.checks++;
   st.reads += n.new;
@@ -147,7 +145,6 @@ function played(profile, seed, N, every, st) {
       label = `fish ${profile} ${seed} after ${i + 1}`;
     same(F, st, {...base, up}, label);
     same(F, st, {...base, up: part}, label + ', part of the genera in play');
-    same(F, st, {...base, up, on: false}, label + ', off');
   }
   return pl;
 }
@@ -171,7 +168,7 @@ test('rated-world fish runs: spPlay and sciPlay every 50 answers and around each
 test('the corals: no species level, so neither spPlay nor sciPlay reaches them', () => {
   assert.ok(!C.subjectOf('coral').names, 'no species units for the corals');
   assert.match(APP, /auto: \(\) => \(TREEU && typeof genScore === 'function' \? spPlay\(/, 'the sp set needs the tree (TREEU)');
-  assert.match(APP, /auto: \(\) =>\s*\(?TREEU && sciSpOn\(\) && typeof genScore === 'function' \? sciPlay\(/, 'the ssp set needs the tree');
+  assert.match(APP, /auto: \(\) =>\s*\(?TREEU && typeof genScore === 'function' \? sciPlay\(/, 'the ssp set needs the tree');
 });
 
 // The fish units (the rated world's, as app.js treeGenera builds them) and the sea slugs' (app.js treeGenera on
@@ -194,7 +191,6 @@ function seaslugX() {
       typeNormAll: C.typeNormAll,
       SUBJ: SEA,
       UNITS: {seaslug: {norm: C.typeNormAll}},
-      sciOn: () => true,
       Math: Object.create(Math)
     });
   const treeGenera = vm.runInContext('(' + block(APP, 'function treeGenera(X, F) {', '\n}\n', {through: 1, file: 'app.js'}) + ')', ctx);
@@ -272,9 +268,9 @@ test('edge cases: empty lists, every unit met or none, three and four met, a uni
   same(F, st, {sp: all, ssp: all, score: hi, met: () => false, up: new Set(['P', 'Q'])}, 'units with no photo');
   // no parent at its threshold: the level's count is never read (the version before never read it either)
   let reads = 0;
-  F.spPlay(all, lo, n => (reads++, false), true);
+  F.spPlay(all, lo, n => (reads++, false));
   assert.strictEqual(reads, all.length, 'each unit read once for its parent, the count never made');
   reads = 0;
-  F.spPlay(all, hi, n => (reads++, false), true);
+  F.spPlay(all, hi, n => (reads++, false));
   assert.ok(reads <= 3 * all.length, `the count made once (${reads} reads for ${all.length} units)`);
 });

@@ -10,9 +10,9 @@ code does now; why each part was decided is in [docs/decisions/](../decisions/RE
 
 `open: 'all'`: every player sees them, their `beta` label kept (the *beta* tag on the switch, their invitation card,
 [subjects.md › The subject's card](subjects.md#the-subjects-card)). With `open: 'group'` they would be the admin's and
-their group's only, the group set once the sheet script knows the subject (`SEASLUG_SHEET`, rule D4). `replay: false`
+their group's only. `replay: false`
 (the corals keep the first replay and the opening hold); `pool` (`seaslug.json`, `seaslug-game.json`, `curation.json`)
-and `stats` (from `SEASLUGST_SHEET`: the sheet pools their own answer statistics, the pooled photo difficulty, genus
+and `stats` (the sheet pools their own answer statistics, the pooled photo difficulty, genus
 offsets and confusions, so a data look-alike is dropped once the players tell the pair apart); `analyses` (their
 Analyses report, by genus, on their photos' judged features); `calib` (the fish's draw calibration, the floor shared
 over 20 observations). Their admin part (`cur: 'seaslug'`, their pages, `target`, `tags`):
@@ -26,12 +26,11 @@ under `sgen1:seaslug`; `core.js` `treeReplayGen(F, 'genus')`, the units `treeGen
 `tests/fishreplay.test.js`; their own rules versions `SEASLUG_RVS`, no card; their records in the "Replayed Sea slugs"
 tab). The app adopts them through `UNITS.seaslug` `gen` (`sync.js` `rpUnits` reads each subject's units with its own tree
 in force, `treeWith`): [sync.md › Other subjects' replays](sync.md#other-subjects-replays). Their look-alike pairs as the
-content editor sets them replay from `SEASLUGPAIRS_SHEET` (`SUBJECTS` `structure`).
+content editor sets them replay with them (`SUBJECTS` `structure`).
 
-**Their board** (`board`, `boardSheet`: `progress.js` `boardV`, `boardLive`) ranks a player behind its rules by their
+**Their board** (`board`: `progress.js` `boardLive`) ranks a player behind its rules by their
 replay (`Code.gs` `board_`, `boardWarm_`; rule D8), by their % (the genera's mean: no `score`), then Elo. Both the replay
-and the board turn on from the script that has them (`core.js` `SEASLUGRP_SHEET`, `replayed.sheet`; `sync.js` `rpOn`;
-rule D4); before it, the subject merges against its own base `sbase` and shows no board.
+and the board are on (`SUBJECTS` `replayed`; `sync.js` `rpOn`; no gate left: `core.js` `SHEET_FLOOR`).
 
 **Their achievements** (`core.js` `SEASLUG_ACH`, ids `ss…`, 24): genera met, genera at each level, families with every
 genus at Advanced, the nudibranch groups (`SEA_NUDI`) and the others, the first circle at Advanced, their % every 10
