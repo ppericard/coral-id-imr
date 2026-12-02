@@ -361,8 +361,24 @@ test('answer: the mode says the display (|sc, |so) before |kN; the scoring recor
   assert.ok(!/^quiz\|s(\||$)/.test('quiz|so'), 'never read as the custom quiz');
   assert.ok(/^[A-Za-z0-9:|-]*$/.test('quiz|so|k2'), "the sheet's mode pattern (Code.gs logAnswers_ M)");
   // The scorer's inputs (quiz.js recordAnswer): z on a miss only, logged in the scoring record
-  const QSRC = block(QUIZ, '  const q = scoreIn({', '\n  });\n', {through: true, file: 'quiz.js'});
-  assert.match(QSRC, /\.\.\.\(!good && tq && tq\.z \? \{z: tq\.z\} : \{\}\),/);
+  assert.ok(QUIZ.includes('z: tq && tq.z'), 'recordAnswer hands the typed question smaller fault to the scorer inputs');
+  const zq = ok =>
+    C.scoreInputs(
+      {t: 'sci:s091', c: '', ok, k: Infinity, chs: [], seen: [{f: 'p'}], z: 'g', mq: 'quiz|t'},
+      {
+        unit: () => ({}),
+        single: 0,
+        photoDiff: () => 0.3,
+        famOf: () => 0,
+        confTerm: () => 0,
+        pgLook: () => false,
+        startP: () => 0,
+        genusDiff: () => 0,
+        photoTimeQ: () => 0
+      }
+    );
+  assert.strictEqual(zq(false).z, 'g');
+  assert.ok(!('z' in zq(true)), 'a right answer carries no fault kind');
   const q = C.scoreIn({t: 'sci:s091', c: '', ok: false, k: Infinity, chs: [], d0: 0.3, ph: ['p'], z: 'g'});
   assert.strictEqual(C.scoreLog(q, {look: false}).z, 'g');
   assert.strictEqual(C.partOf(q), C.PART.g);

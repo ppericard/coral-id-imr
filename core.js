@@ -7025,6 +7025,52 @@
     ...(typeof q.S === 'number' ? {S: r3(q.S)} : {}),
     ...(typeof q.ti === 'number' && isFinite(q.ti) ? {ti: r3(q.ti)} : {})
   });
+  // The question as the game had it, for every game that scores (quiz.js recordAnswer; the rated world, tools/ratedworld.js),
+  // rounded as logged (scoreIn): what scoreAnswer scores and scoreLog keeps, so the full replay meets this very state. No page
+  // state: the question is x, the model's reads are `model`.
+  // x: t, c the unit shown and the one given ('' none); ok; k the plausible choices; chs the choices offered ([] typed); seen
+  // the photos seen (a corallites hint left closed is none of them: unseen, named in hint only); fx a Find the X (the photo
+  // tapped is no unit given); R, Rc the recalls of a comeback; like the unit a photo of the mimicry class resembles; z a smaller
+  // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti.
+  // model: unit (a unit's record), single (the one-view term), photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ
+  // (timed only), pfmt (the sheet's format offsets; none without it).
+  // d0 is the seen photos' mean difficulty, plus single for one alone; df and dt the format's and the typed format's offsets;
+  // mu and muc the genus offsets of the unit shown and given; from and cfrom the unit a record never answered starts from
+  // (a fish species: its family; abilityOf), as the sheet's replay does (treeReplayGen).
+  const scoreInputs = (x, model) => {
+    const {t, c, ok, chs, seen} = x,
+      timed = x.timed !== false,
+      F = model.pfmt ? model.pfmt() : null,
+      gt = model.unit(t),
+      gc = model.unit(c);
+    return scoreIn({
+      t,
+      c,
+      ok,
+      k: x.k,
+      chs,
+      cv: !!gc,
+      ...(x.fx ? {fx: true} : {}),
+      ph: seen.map(p => p.f),
+      hint: x.unseen ? x.unseen.f : undefined,
+      d0: (seen.length === 1 ? model.single : 0) + seen.reduce((s, p) => s + model.photoDiff(t, p), 0) / Math.max(1, seen.length),
+      fam: model.famOf(t, seen),
+      cf: model.confTerm(t, chs, x.k),
+      look: () => model.pgLook(t, chs, x.like),
+      R: x.R,
+      Rc: x.Rc,
+      p: model.startP(),
+      timed,
+      ...(timed ? {sec: x.sec, ti: model.photoTimeQ(seen)} : {}),
+      df: fmtOff(F, fmtOf(x.mq, chs.length)),
+      ...(!ok && x.z ? {z: x.z} : {}),
+      dt: fmtOff(F, 'typed'),
+      mu: model.genusDiff(t),
+      ...(!ok && gc ? {muc: model.genusDiff(c)} : {}),
+      ...(gt.from ? {from: gt.from} : {}),
+      ...(!ok && gc && gc.from ? {cfrom: gc.from} : {})
+    });
+  };
   // The record of a question scored by scoreAnswer (q after scoreIn, res its result): what quiz.js answer logs as sc.
   const scoreLog = (q, res) =>
     scoreRec({
@@ -8612,6 +8658,7 @@
     scoreAnswer,
     scoreRec,
     scoreIn,
+    scoreInputs,
     scoreLog,
     startPriorAt,
     startFp,

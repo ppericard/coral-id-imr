@@ -83,7 +83,7 @@ function recorder(SUBJ, SYNC, extra = {}) {
     mxRecalc: f => f(),
     memRecalc() {},
     pmem: zero,
-    scoreIn: C.scoreIn,
+    scoreInputs: C.scoreInputs,
     scoreAnswer: C.scoreAnswer,
     scoreLog: C.scoreLog,
     contrastQ: C.contrastQ,

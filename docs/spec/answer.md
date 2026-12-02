@@ -10,8 +10,10 @@ each place where today's code breaks it (last section).
 ## The path
 
 1. **Built** on the device: `quiz.js` `recordAnswer` for every game's answer (`quiz.js` `answer`, and `live.js` `liveLog`
-   with its own id and time), `winkAnswer` for a surprise card's. The scorer (`core.js` `scoreAnswer`) runs first; its
-   expectation, ability and scoring record go into the entry.
+   with its own id and time), `winkAnswer` for a surprise card's. The scorer's inputs are built by `core.js` `scoreInputs`
+   (from the question and the model's reads; no page state), then the scorer (`core.js` `scoreAnswer`) runs first; its
+   expectation, ability and scoring record go into the entry. The visual result, the storage and the end-of-exercise
+   effects stay in `recordAnswer`.
 2. **Queued**: `quiz.js` `logAnswer`: the account's queue `SYNC.log` when signed in, else `LOG0` (kept until sign-in) and
    `ANONQ` (to send); each keeps the last 2,000.
 3. **Sent**: `sync.js` `syncOnce` (a save: the whole queue, `answers`) or `sendAnon` (`anonAnswers`, 100 a request), each

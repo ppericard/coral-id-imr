@@ -689,8 +689,11 @@ test('response time: the replay of the log rebuilds the abilities the app steppe
     quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
     cut = (a, b) => block(src, a, b, {through: true});
   // quiz.js answer scores through core.js scoreAnswer with its seconds, the time weighing as in the sheet's replay
-  // (scoreAnswer steps the genus shown and the level with the same weight, then records the time).
-  assert.ok(quiz.includes('sec: tm.rt,') && quiz.includes('timed: true') && quiz.includes('scoreAnswer(P, q)'));
+  // (scoreAnswer steps the genus shown and the level with the same weight, then records the time): it hands its seconds to
+  // core.js scoreInputs, whose answer is timed unless it says otherwise.
+  const inputs = fs.readFileSync(path.join(__dirname, '..', 'core', 'ability.js'), 'utf8');
+  assert.ok(/\bsec: tm\.rt\b/.test(quiz) && quiz.includes('scoreAnswer(P, q)') && !/\btimed: false\b/.test(quiz));
+  assert.ok(inputs.includes('timed = x.timed !== false') && inputs.includes('...(timed ? {sec: x.sec, ti: model.photoTimeQ(seen)} : {})'));
   const live = () => {
     // No first-launch answer: the default prior; the corals on screen (model.js startS).
     const M = {...C, P: {}, startV: () => C.startVars(), startS: () => C.subjectOf('coral'), GX: () => undefined};
