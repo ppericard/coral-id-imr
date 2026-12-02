@@ -200,6 +200,7 @@ test('every privileged endpoint refuses a holder of a subject-scoped right; chan
     {readLive: 1},
     {readReports: 1},
     {readEvents: 1, pages: 1},
+    {readEvents: 1, cards: 1},
     {readEvents: 1},
     {readAlerts: 1},
     {readInfra: 1},

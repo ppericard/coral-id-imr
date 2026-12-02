@@ -223,6 +223,13 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // photo again, several times a draw. The player's part (the target, the memory, the ramps) stays in photoSet.
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
+// lo, one: the easiest questions the unit can give, its reach read from them (reachOf), {d, sd}, null with no photo; per
+// observation as a question shows it and the scorer counts it (quiz.js solo), the lowest d. lo: the question showing the
+// views together, on the views photoSet scores and shows it with (shownViews): both, the mean of each one's easiest
+// photo (sd the mean of their widths); one of them, its easiest photo PICKD.SINGLE harder (shown alone: a colony with
+// wide and corallites photos shows its wide one, the corallites as the hint); none (a corallites photo only), no such
+// question. one: its easiest photo of any view alone, PICKD.SINGLE harder, the single-view question, which reachOf reads
+// only where it can be drawn.
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -232,10 +239,12 @@ const drawPhotosCalc = n => {
     sf = setFiles(),
     home = GX(varHome(n)) || {},
     pics = {},
-    d = new Map();
+    d = new Map(),
+    // each observation's easiest photo per view (lo, below)
+    best = new Map();
   for (const v of need) {
     pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(p => gamePhotoOk(n, p));
-    for (const p of pics[v])
+    for (const p of pics[v]) {
       if (!d.has(p)) {
         const a = nAnswers(p);
         d.set(p, {
@@ -248,10 +257,34 @@ const drawPhotosCalc = n => {
           m: home.mim ? mimIn(home.mim, p) : null
         });
       }
+      const e = d.get(p),
+        o = best.get(p.o || p.f) || {};
+      if (!o[v] || e.d < o[v].d) o[v] = e;
+      best.set(p.o || p.f, o);
+    }
   }
-  return {pics, d};
+  const shownV = shownViews(two);
+  let lo = null,
+    one = null;
+  best.forEach(o => {
+    const L = shownV.filter(v => o[v]).map(v => o[v]),
+      e = Object.values(o).reduce((a, x) => (!a || x.d < a.d ? x : a), null),
+      s = {d: e.d + PICKD.SINGLE, sd: e.sd},
+      q =
+        L.length > 1
+          ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length}
+          : L.length
+            ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd}
+            : null;
+    if (q && (!lo || q.d < lo.d)) lo = q;
+    if (!one || s.d < one.d) one = s;
+  });
+  return {pics, d, lo, one};
 };
 const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
+// The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
+// of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
+const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
 // k: the question's plausible choices (plausibleK; 2 for an Again or a duel, Infinity typed), so the photo is aimed for
@@ -261,7 +294,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
-  const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
+  const shownV = shownViews(two);
   // The unit's photos by view and each photo's data values (drawPhotos), read once for the whole draw.
   const {pics: base, d: D} = drawPhotos(n);
   // all: every photo the unit may show, before keep (the variants' count of observations at full weight, below).
@@ -703,15 +736,55 @@ function wpick(L, f) {
 // c = m / (m + ELO.n), how sure the Elo is after m answers. Never asked: 1; badly known or barely measured: near 1;
 // known and measured: near 1 - x. A genus ready for its next exam question weighs 1 and waits (x 0.05) between two;
 // one asked in the last 4 questions is mostly held back (x 0.1), so the work spreads.
+// Within reach (reachOf; docs/LEARNING.md "Within reach"; REE-373): outside the exam, the weight is also multiplied by how
+// well the genus's easiest question fits this player's target now, so a genus they cannot answer near the aim yet is set
+// aside, softly, and the questions go to the genera they can answer.
+// th: ability(n), passed in by a caller that reads it once for both (weight); dp: drawPhotos, or its lookup for a loop
+// with nothing written during it (drawPhotos.fn(): weighted).
 let lastQs = [];
-const drawW = n => {
+const drawW = (n, th = ability(n)) => {
   const s = P[n] || {},
     m = (s.ok || 0) + (s.ko || 0);
-  return 1 - (sig(ability(n) - genusDiff(n)) * m) / (m + ELO.n);
+  return 1 - (sig(th - genusDiff(n)) * m) / (m + ELO.n);
 };
-const weight = n => {
-  const w1 = drawW(n),
-    w = examOn(n) ? (examReady(n) ? 1 : w1 * 0.05) : w1;
+// Within reach (docs/LEARNING.md "Within reach"; the decision: docs/decisions/2026-12-02-within-reach.md): a unit with no
+// question near the aim for this player is not forced on them. The target a question on n aims its photo at (photoSet:
+// ability - aimOff, its format's offset taken) against the difficulty of n's easiest question, its easiest photos the draw may show as a question
+// shows them (drawPhotos lo): when even that question sits above the target, the best chance this player has on n is
+// under the aim, and no photo can bring it up. The factor is the photo draw's own targeting weight, exp(-z^2 / 2), z its
+// distance above the target in its targeting width (calSd), raised to REACH (one switch: 0 turns it off, 1 the photo
+// draw's own width): 1 at the target or below it, half at about 0.8 logits above it with well-rated photos, 0.02 at 2.
+// The format is the most generous a question on n could have at its ability (FORMAT): 2 plausible choices ('k2') while
+// it gets fewer than 2 traps, else 4.
+// Soft, never 0: the genus is still asked now and then, and it comes back as its ability rises, which the global level
+// lifts while the player answers the other genera (core.js levelMove), or as its photos' ratings move. The hold's ease and
+// the start's lean are left out: they lower a question's target on purpose and would set more genera aside.
+// f: the format of a 2-choice contrast question ('again', 'qduel': reachPick), whose own offset it takes, else the draw's.
+// The easiest question: the views shown together (lo), or one view alone (one) where that format can be drawn: single
+// views at this ability (FORMAT), or a calibration question on a unit held (met, not shaky: photoSet's calQ).
+const REACH = 1;
+const reachOf = (n, th = ability(n), dp = drawPhotos, f = '') => {
+  const D = REACH ? dp(n) : null;
+  if (!D || !D.lo) return 1;
+  const fm = formatAt(th),
+    lo = D.one && D.one.d < D.lo.d && (fm[1] > 0 || (level(n)[0] !== 'new' && !shaky(n))) ? D.one : D.lo,
+    few = f || fm[0] < 2,
+    z = Math.max(0, lo.d - th + aimOff(few ? 2 : 4, fmtOff(pfmt(), f || (few ? 'k2' : 'k4')))) / lo.sd;
+  return Math.exp((-REACH * z * z) / 2);
+};
+// The contrast questions under the same rule (docs/LEARNING.md "Within reach"; quiz.js CONTRAST: an Again after a
+// mix-up, a duel slipped in): the 2-choice question on one of the units L, in format f, is asked with the chance of the
+// best reach among them, on a unit drawn by its reach; null: not now (quiz.js planPhoto: the Again's pair waits in its
+// place, holding back neither a duel nor a Find the X, and is tried again at the next question; no duel this time).
+// Every unit within reach: asked, as before.
+const reachPick = (L, f) => {
+  const r = L.map(n => reachOf(n, ability(n), drawPhotos, f));
+  return L.length && Math.random() < Math.max(...r) ? wpick(L, n => r[L.indexOf(n)]) : null;
+};
+const weight = (n, dp = drawPhotos) => {
+  const th = ability(n),
+    w1 = drawW(n, th),
+    w = examOn(n) ? (examReady(n) ? 1 : w1 * 0.05) : w1 * reachOf(n, th, dp);
   return lastQs.includes(n) ? w * 0.1 : w;
 };
 // Progressive path (Pierre's rule: docs/LEARNING.md "Which genus comes next: the progressive path", "One opening rule").
@@ -1613,7 +1686,8 @@ function startResume() {
 }
 // Opening held while the player does clearly worse than expected (docs/LEARNING.md "First meeting with a genus", "Held
 // while the player falls behind"; Pierre's words: docs/decisions/2026-11-18-decisions-from-app-comments.md). A CUSUM
-// (Page 1954) of how far the answers fall below the success the game expected (each answer's e), less INTRO.SLACK an
+// (Page 1954) of how far the answers fall below the success the game expected (each answer's full prediction, e with its
+// format offset: holdRead, below; the logged e alone before the script of HOLD_SHEET), less INTRO.SLACK an
 // answer, never below 0: a run of misses adds up however long it lasts, and right answers pay the debt back by what they
 // beat the expectation by. No new card while it is INTRO.HOLD or more. SLACK keeps a player the game slightly overrates
 // from being held for good. Kept on the device (reefid-hold) across visits and, for a signed-in player, rebuilt by the
@@ -1631,7 +1705,16 @@ const holdEase = () => Math.min(0, INTRO.HOLD - HOLDS);
 // plus INTRO.SLACK).
 const holdNext = (h, e, good, slack = INTRO.SLACK) =>
   Math.max(0, Math.round((h + (Number(e) || 0) - (good ? 1 : 0) - slack) * 1000) / 1000);
-function holdStep(e, good) {
+// The expectation the hold reads for an answer (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): its full prediction, the
+// logged e with its format offset (core.js holdE: a's e, m, ch and sc, the scoring record), as the sheet's hold_ reads
+// each row, from the script that does so (HOLD_SHEET, rule D4); before, the logged e alone, as that script sums.
+// v: the version of the script whose sum the answer joins (a reply's own v, holdSync), else the one last seen (sync.js
+// sheetV; 0 without it: the logged e).
+const holdFull = v => Number(v === undefined ? (typeof sheetV === 'function' ? sheetV() : 0) : v) >= HOLD_SHEET;
+const holdRead = (a, v) => (holdFull(v) ? holdE(Number(a.e), a.m, a.ch, a.sc) : a.e);
+// a: the answer (quiz.js answer's log entry) read by holdRead, or the expectation itself (a number, as read already).
+function holdStep(a, good) {
+  const e = a && typeof a === 'object' ? holdRead(a) : a;
   HOLDS = holdNext(HOLDS, e, good);
   store.set(HOLDK(), HOLDS);
   // The same sum since Open all, from 0, until the back card is answered (backDue, above). Each device counts its own
@@ -1645,13 +1728,15 @@ function holdStep(e, good) {
 // or not signed in: this device's own.
 const HOLD_WARM = /\|w(\||$)/; // the mode of an old gentle-restart answer (old rows only)
 // ids: the answers the sheet counted lately (a send whose reply was lost stays in the log though the sheet has it; it is
-// not added twice).
-function holdSync(h, log, ids) {
+// not added twice). v: the version of the script that sent h (sync.js holdAdopt: the reply's v): its sum reads the full
+// prediction from HOLD_SHEET (holdRead), and so do the queued answers added to it.
+function holdSync(h, log, ids, v) {
   if (typeof h !== 'number' || !isFinite(h)) return;
   const reset = store.get(sKey('reset'), '') || '',
     had = new Set(Array.isArray(ids) ? ids.map(String) : []);
   const x = (log || []).reduce(
-    (t, a) => (a && !had.has(String(a.id)) && !HOLD_WARM.test(a.m || '') && String(a.t || '') > reset ? holdNext(t, a.e, a.ok) : t),
+    (t, a) =>
+      a && !had.has(String(a.id)) && !HOLD_WARM.test(a.m || '') && String(a.t || '') > reset ? holdNext(t, holdRead(a, v), a.ok) : t,
     Math.max(0, h)
   );
   if (x !== HOLDS) {
@@ -1876,7 +1961,12 @@ function answeredAt(s, good, now = Date.now()) {
   if (typeof stateBump === 'function') stateBump('rec'); // the records: an input of the views (app.js)
 }
 function weighted(list) {
-  const w = shareW(list, list.map(weight)); // the rank share (SHARE)
+  // The draw's data read once for the loop (drawPhotos.fn: nothing is written during it); the rank share (SHARE).
+  const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
+    w = shareW(
+      list,
+      list.map(n => weight(n, dp))
+    );
   const t = w.reduce((a, x) => a + x, 0);
   let r = Math.random() * t;
   for (let i = 0; i < list.length; i++) {

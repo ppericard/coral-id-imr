@@ -58,6 +58,7 @@ const ENDPOINTS = [
   ['readReports', () => ({readReports: 1})],
   ['readEvents', () => ({readEvents: 1})],
   ['readPages', () => ({readEvents: 1, pages: 1})],
+  ['readCards', () => ({readEvents: 1, cards: 1})],
   ['readAlerts', () => ({readAlerts: 1})],
   ['analysesGet', () => ({analysesGet: 1, head: 1})],
   ['analysesPut', () => ({analysesPut: 1, report: JSON.stringify({R: {}, answers: 1, made: 1})})],
