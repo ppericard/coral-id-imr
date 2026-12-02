@@ -544,8 +544,8 @@ log, is the note's step 2.
 - **The offers, the same for both.** Up to `SHADOW_K` (6) units of the list the draw chose among, drawn without
   replacement by their reach (`reachOf`, which the draw just computed: `weighted` keeps it in `DRAWN`) after the rank share
   (`shareW`); the units at their exam are left out; the served unit comes on top. Up to 4 complete questions each: its
-  easiest and hardest (`drawPhotos` `sq`: `lo` as above, `hi` the same rule the other way) and `SHADOW_OBS` (2)
-  observations at random, each at the mean of its views' photos, in the format the schedule gives the unit at its ability
+  easiest and hardest (`lo` as above, now naming its photos for their memory; `drawPhotos` `sq`: `hi` the same rule the other
+  way, and every observation's question) and `SHADOW_OBS` (2) observations at random, each at the mean of its views' photos, in the format the schedule gives the unit at its ability
   (2 plausible choices while it gets fewer than 2 traps, else 4; `reachOf`'s). The served question is one more offer, with
   its real photos and choices. At most 29 offers.
 - **The chance of an offer** (`fullP`): the scorer's expectation with the format's offset, `g + (1 − g)·R·σ(θ − d − m + o)`:

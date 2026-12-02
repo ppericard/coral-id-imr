@@ -297,9 +297,6 @@ const easiestOf = (pics, d, two, ok = null) => {
   });
   return {lo, one};
 };
-// The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
-// of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
-const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
 // The questions the shadow selectors offer beside the unit's easiest (lo, easiestOf), per unit and by the same rule of a
 // question per observation, as it is shown and scored: each shown view at one of its photos, the mean of their difficulties
 // (and widths), a single shown view PICKD.SINGLE harder, none where no shown view has a photo (docs/LEARNING.md "Selection in
@@ -335,6 +332,9 @@ const shadowQs = (pics, d, two) => {
   });
   return {hi, oq};
 };
+// The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
+// of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
+const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
 // k: the question's plausible choices (plausibleK; 2 for an Again or a duel, Infinity typed), so the photo is aimed for

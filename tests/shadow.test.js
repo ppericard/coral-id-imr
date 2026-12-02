@@ -69,7 +69,7 @@ for (const subject of SUBJECTS) {
         assert.ok(q.ph.length > 0 && q.sd > 0);
       });
       // lo names the photos it is made of: their mean difficulty is its own (the unit's own values of each photo)
-      assert.ok(D.lo.ph.length > 0 && D.lo.ph.length <= 2 && D.sq.hi.ph.length === D.lo.ph.length);
+      [D.lo, D.sq.hi].forEach(q => assert.ok(q.ph.length > 0 && q.ph.length <= 2 && q.ph.every(p => D.d.has(p))));
       const dOf = q => q.ph.reduce((t, p) => t + D.d.get(p).d, 0) / q.ph.length + (q.ph.length === 1 ? E.M.PICKD.SINGLE : 0);
       assert.ok(near(dOf(D.lo), D.lo.d), `${n}: lo's photos give lo's difficulty`);
       assert.ok(near(dOf(D.sq.hi), D.sq.hi.d), `${n}: the hardest's photos give its difficulty`);
