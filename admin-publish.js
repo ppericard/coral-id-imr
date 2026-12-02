@@ -50,7 +50,7 @@ function pubChanges() {
     pubDiff(D.exclude, V.exclude).forEach(f => {
       const a = (D.exclude || {})[f];
       if (a) G.ex.push(row(f, typeof a === 'string' && a !== 'excluded' ? `Excluded: ${esc(a)}` : 'Excluded'));
-      else G.back.push(row(f, 'Back in play'));
+      else G.back.push(row(f, 'Exclusion lifted'));
     });
     // A tree subject's Not this species: sent to another species, or to none
     if (S)
@@ -102,7 +102,7 @@ function pubChanges() {
     ['ex', 'Photos excluded', true],
     ['not', 'Photos marked not this species', true],
     ['mv', 'Photos moved'],
-    ['back', 'Photos back in play'],
+    ['back', 'Exclusions lifted'],
     ['cv', 'Covers changed'],
     ['rp', 'Reports marked']
   ]
@@ -124,11 +124,19 @@ let PUB_OPEN = false; // the review is being built or shown: a second click on P
 async function pubAsk(note) {
   if (PUB_OPEN) return false;
   PUB_OPEN = true;
-  let G, rest;
+  let snap;
+  // the sheet's list, from the draft as it is now
+  const list = () => {
+    snap = JSON.stringify(DRAFT);
+    const rest = pubSummary(true);
+    return `${note ? `<p class="adm-pub-note">${esc(note)}</p>` : ''}${pubChanges().map(pubGroup).join('')}${
+      rest ? `<section class="adm-pub-g" data-pub="also"><h3>Also</h3><pre>${esc(rest)}</pre></section>` : ''
+    }`;
+  };
+  let body;
   try {
     await Promise.all(pubTreesOn().flatMap(S => [unitAdmin(S), fishLoad(false, S)])).catch(() => {});
-    G = pubChanges();
-    rest = pubSummary(true);
+    body = list();
   } catch (e) {
     PUB_OPEN = false;
     throw e;
@@ -138,9 +146,7 @@ async function pubAsk(note) {
   o.className = 'adm-pub';
   o.innerHTML = `<div class="adm-pub-sheet" role="dialog" aria-modal="true" aria-labelledby="adm-pub-h" tabindex="-1">
     <h2 id="adm-pub-h">Publish to the public site</h2>
-    <div class="adm-pub-body">${note ? `<p class="adm-pub-note">${esc(note)}</p>` : ''}${G.map(pubGroup).join('')}${
-      rest ? `<section class="adm-pub-g" data-pub="also"><h3>Also</h3><pre>${esc(rest)}</pre></section>` : ''
-    }</div>
+    <div class="adm-pub-body">${body}</div>
     <div class="adm-pub-foot"><button type="button" class="next sec" data-pub-cancel>Cancel</button><button type="button" class="next" data-pub-go>Publish</button></div>
   </div>`;
   return new Promise(done => {
@@ -153,13 +159,24 @@ async function pubAsk(note) {
       if (back && back.focus && document.contains(back)) back.focus();
       done(ok);
     };
-    const key = e => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), end(false));
+    // Escape cancels; no other key reaches the page under the sheet (Undo and Redo, the Candidates' keys): the draft the
+    // list shows is the draft Publish sends
+    const key = e => {
+      e.stopPropagation();
+      if (e.key === 'Escape') (e.preventDefault(), end(false));
+    };
     others.forEach(x => (x.inert = true));
     document.body.append(o);
     document.addEventListener('keydown', key, true);
     o.onclick = e => e.target === o && end(false);
     o.querySelector('[data-pub-cancel]').onclick = () => end(false);
-    o.querySelector('[data-pub-go]').onclick = () => end(true);
+    // A draft that changed since the list was drawn (a background run, another tab) is listed again, not sent unseen
+    o.querySelector('[data-pub-go]').onclick = () => {
+      if (JSON.stringify(DRAFT) === snap) return end(true);
+      const b = o.querySelector('.adm-pub-body');
+      b.innerHTML = list();
+      b.scrollTop = 0;
+    };
     o.querySelector('.adm-pub-sheet').focus();
   });
 }

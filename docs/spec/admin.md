@@ -309,7 +309,7 @@ scope).
 Publish first opens a review in the page (`admin-publish.js` `pubAsk`, no browser dialog: a phone's cannot show a photo; a
 sheet from the bottom on a phone, a card from 600 px, Cancel and Publish always in reach) and asks to confirm. The review
 lists, by kind and riskiest first, **photos excluded**, **photos marked not this species**, **photos moved** (Not this
-genus, a view), **photos back in play**, **covers changed** and **reports marked** (Done, Stand-by, Dismissed, Reopened),
+genus, a view), **exclusions lifted**, **covers changed** and **reports marked** (Done, Stand-by, Dismissed, Reopened),
 each line with the unit, what changes and the photo with its id (`pubChanges`; the first 8 of a kind, the rest behind "and N
 more"; a report shows its status, unit and photo, never its text). Under **Also** it counts the other kinds as
 `pubSummary(true)` does (counts per kind of change, the genera touched, and every subject's counts: `treeSummary`,

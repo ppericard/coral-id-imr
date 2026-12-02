@@ -126,7 +126,7 @@ test('pubChanges: each kind under its heading, the riskiest first, a row with un
   assert.strictEqual(row('mv', 'c1').what, 'Sent to <i>Porites</i>');
   assert.strictEqual(row('mv', 'c3').what, 'Moved to look-alike comparison');
   assert.strictEqual(row('mv', 'c4').what, 'Moved to Corallites');
-  assert.strictEqual(row('back', 'gone').what, 'Back in play');
+  assert.strictEqual(row('back', 'gone').what, 'Exclusion lifted'); // a candidate then waits in its pool: not "back in play"
   assert.strictEqual(row('cv', 'c2').what, 'New cover');
   assert.strictEqual(row('cv', 'c3').what, 'Cover set');
   assert.strictEqual(row('cv', 'f1').unit, 'Chromis one');

@@ -9407,7 +9407,7 @@ async function lazyPart(b, base, fails) {
           [row('mv', plan.moved), plan.names.g2, /^Moved to Corallites$/],
           [row('cv', plan.cover), plan.names.g1, /^New cover$/],
           [row('cv', plan.fish.cover2), plan.names.s2, /^Cover set$/],
-          ...(plan.kept ? [[row('back', plan.kept), '', /^Back in play$/]] : []),
+          ...(plan.kept ? [[row('back', plan.kept), '', /^Exclusion lifted$/]] : []),
           [row('rp', 'Report ' + plan.reps[0]), '', /^Marked Done$/],
           [row('rp', 'Report ' + plan.reps[1]), '', /^Marked Stand-by$/],
           [row('rp', 'Report ' + plan.reps[2]), '', /^Marked Dismissed$/]
@@ -9429,6 +9429,25 @@ async function lazyPart(b, base, fails) {
           re.push(`the sheet leaves the screen ${JSON.stringify(s.sheet)}`);
         if (s.btns.some(x => x.top < 0 || x.bottom > s.vh + 1 || x.h < 40)) re.push(`the buttons ${JSON.stringify(s.btns)}`);
         if (process.env.SHOTS) await rq.screenshot({path: require('path').join(process.env.SHOTS, `publish-review-${rw}.png`)});
+        // The draft under the sheet does not move while it is open: Undo (Ctrl+Z) never reaches it, and a draft that changed
+        // anyway (a background run, another tab) is listed again at Publish, never sent unseen
+        const jd = () => rq.evaluate(() => JSON.stringify(DRAFT)),
+          d0 = await jd();
+        if (!(await rq.evaluate(() => HIST.length))) re.push('no step to undo: the key check proves nothing');
+        await rq.keyboard.press('Control+z');
+        if ((await jd()) !== d0) re.push('Undo reached the draft under the sheet');
+        await rq.evaluate(() => (DRAFT.exclude = {...DRAFT.exclude, 'late-photo': 'excluded'}));
+        await rq.click('[data-pub-go]');
+        const late = await rq.evaluate(() => ({
+          open: !!document.querySelector('.adm-pub'),
+          listed: !!document.querySelector('.adm-pub') && document.querySelector('.adm-pub').textContent.includes('late-photo')
+        }));
+        if (!late.open || !late.listed) re.push(`a draft changed under the sheet was not listed again ${JSON.stringify(late)}`);
+        await rq.evaluate(() => {
+          const E = {...DRAFT.exclude};
+          delete E['late-photo'];
+          DRAFT.exclude = E;
+        });
         // Cancel, Escape: nothing sent, the draft kept, the focus back on Publish
         const sent = () => rq.evaluate(() => Object.keys(SAVED.exclude || {}).length + Object.keys(SAVED.reps || {}).length);
         const n0 = await sent();
