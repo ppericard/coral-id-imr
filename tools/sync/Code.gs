@@ -2898,6 +2898,38 @@ function pagesDrop_(ids){
   for (let i = v.length - 1; i >= 0; i--) if (ids.has(String(v[i][0]))) { sh.deleteRow(i + 2); n++; }
   return n;
 }
+// The Cards tab follows the answers by device (rule D7): a card row names a device, and the Device of an answer is the
+// only thing that ties it to a player. The Answers tab's rows as [name, device], a device '' when the tab has no such column.
+function nameDevs_(){
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers');
+  if (!sh || sh.getLastRow() < 2) return [];
+  const n = sh.getLastRow() - 1, names = sh.getRange(2, 1, n, 1).getValues(), hasDev = !(sh.getMaxColumns && sh.getMaxColumns() <= DEV_COL),
+    devs = hasDev ? sh.getRange(2, DEV_COL + 1, n, 1).getValues() : null;
+  return names.map((r, i) => [String(r[0]), devs ? String(devs[i][0]) : '']);
+}
+// The devices that sent this name's answers, read before they are deleted or relabelled (a Set).
+function devsOf_(name){
+  const k = lc_(name);
+  return new Set(nameDevs_().filter(r => r[1] && lc_(r[0]) === k).map(r => r[1]));
+}
+// The devices whose answers are all an archived record's (archivedSet_): their Cards rows stay in the tab but out of every
+// normal read, as an archive's page summaries do (rule D7). A device that also sent a live player's answers is not hidden.
+function cardsHidden_(){
+  const arch = archivedSet_(), live = new Set(), off = new Set();
+  nameDevs_().forEach(([w, d]) => { if (d) (arch.has(lc_(w)) ? off : live).add(d); });
+  return new Set([...off].filter(d => !live.has(d)));
+}
+// Deletes the Cards rows of these devices (a Set) that no answer still left in the Answers tab was sent from: a device
+// shared with another player or an anonymous device keeps its rows, which follow the answers still there. Call it after
+// the answers are deleted or their Device blanked. Returns the number of rows deleted.
+function cardsDrop_(devs){
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CARDS_TAB); if (!sh || sh.getLastRow() < 2 || !devs.size) return 0;
+  const left = new Set(nameDevs_().map(r => r[1])), gone = new Set([...devs].filter(d => !left.has(d)));
+  if (!gone.size) return 0;
+  const v = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues(); let n = 0;
+  for (let i = v.length - 1; i >= 0; i--) if (gone.has(String(v[i][0]))) { sh.deleteRow(i + 2); n++; }
+  return n;
+}
 const EV_WINDOW = 2000, EV_SKEW = 3600000;
 // When an event was made, in ms: the first 8 base36 characters of its id are Date.now() (sync.js ev). NaN for an id
 // without them, or one that reads as a time to come (the script's own 'old…' ids).
@@ -2968,7 +3000,8 @@ function readEvents_(token, pages, cards){
   // ...apart in arch, for the archived record's own Journey only.
   const all = sh.getRange(from, 1, n - from + 2, EVH.length).getValues().filter(x => x[9])
     .map(x => [String(x[9]), new Date(x[0]).getTime() || 0, String(x[1]), String(x[2]), String(x[3]), String(x[4]), String(x[5]), String(x[6]), String(x[7]), String(x[8])]);
-  const out = {ok: true, rows: all.filter(x => !(pages && arch.has(x[4]))).reverse()};
+  const hid = cards ? cardsHidden_() : new Set();
+  const out = {ok: true, rows: all.filter(x => !(pages && arch.has(x[4])) && !hid.has(x[2])).reverse()};
   if (pages) out.arch = all.filter(x => arch.has(x[4])).reverse();
   return out;
 }
@@ -3907,7 +3940,8 @@ function sxPut_(id, on){
 function sxMove_(from, into){ const had = sxPut_(aid_(from), false); if (had && into) sxPut_(aid_(into), true); return had; }
 // Rule D7 (docs/SECURITY.md): when an account is deleted, the information tied to it is cleaned up; archived means not
 // used in normal operation. Deletes everything of an account but its Removed tombstone (the caller writes it): RAs,
-// Progress data, By genus, Replayed, Groups, its page summaries (Pages: per-player behaviour, no photo use) and its name
+// Progress data, By genus, Replayed, Groups, its page summaries (Pages: per-player behaviour, no photo use), the cards
+// seen and comparisons opened on its devices (Cards, by device: cardsDrop_) and its name
 // in the log tabs (redact_). With answers ("delete everything": a test account, or the player asked) its answers and
 // reports are deleted; without ("delete, keep answers") the answers become "~deleted <id>" (pooled photo statistics
 // only) and the reports too, with Verified 0: their content stays (a bad photo stays a bad photo),
@@ -3921,8 +3955,10 @@ function deleteAccount_(name, all, by, o){
   rightsGone_(name, by || '', o);  // its rights first (rule D7), each audited, and every group; the Audit tab keeps its rows, by id only
   const del = '~deleted ' + aid_(name);
   { const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), r = ra ? find_(ra, name) : 0; if (r) adminDrop_(ra.getRange(r, 7).getValue()); }  // the admin's mark goes with it
+  const devs = devsOf_(name);  // read before the answers go: their Cards rows follow them
   const answers = all ? dropRows_('Answers', name) : relabel_('Answers', 1, name, del);
   if (!all && answers) devBlank_(del);  // the answers kept lead back to no device (rule D7)
+  cardsDrop_(devs);  // the cards seen and comparisons opened on the devices no answer leads to any more
   const reports = all ? dropRows_('Reports', name, 2) : anonReports_(name, del);
   pagesDrop_(new Set([aid_(name)]));
   ['RAs', DATA_TAB, 'By genus'].concat(rplTabs_()).forEach(t => dropRows_(t, name));  // every subject's replay
@@ -4148,14 +4184,15 @@ function usersDo_(p, who){
     const lock = lock_();
     try {
       const sh = ss.getSheetByName('Answers'); if (!sh || sh.getLastRow() < 2) return {ok: true, answers: 0};
-      const v = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), hit = {};
+      const v = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), hit = {}, nd = nameDevs_(), devs = new Set();
       let n = 0;
       for (let i = v.length - 1; i >= 0; i--) {
         const w = String(v[i][0]);
         if (!/^~(anon|deleted) /.test(w)) continue;
         if (!(w in hit)) hit[w] = ids.has(aid_(w, salt));
-        if (hit[w]) { sh.deleteRow(i + 2); n++; }
+        if (hit[w]) { if (nd[i] && nd[i][1]) devs.add(nd[i][1]); sh.deleteRow(i + 2); n++; }
       }
+      cardsDrop_(devs);  // their devices' cards seen and comparisons opened too, unless a player's answers come from the device
       Object.keys(hit).forEach(w => hit[w] && rplDrop_(w));  // their full replay records too (every subject's)
       // Their page summaries too (ids are the admin's, as the Pages tab keeps them); never a named player's.
       const named = new Set(ss.getSheetByName('RAs') && ra.getLastRow() > 1 ? ra.getRange(2, 1, ra.getLastRow() - 1, 1).getValues().map(r => aid_(String(r[0]), salt)) : []);

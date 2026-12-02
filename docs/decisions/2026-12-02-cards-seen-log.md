@@ -28,6 +28,9 @@ Serving the Device and keeping a new log are changes to what the sheet stores an
 
 - The sheet script gains the Cards tab, the `readCards` read and `readAnswers` with `devs` (changes file, rule D3); the app
   queues the log from the script of `CARDS_SHEET` and does exactly what it did before otherwise (rule D4).
-- A Cards row names a device, never a player. A deleted account's answers lose their Device (`devBlank_`, rule D7), so
-  its Cards rows reach no answer; an archived record's answers carry flag 2 and a merge keeps the Device.
+- A Cards row names a device, never a player (rule D7). Deleting an account (with its answers or keeping them) and the
+  admin's `anonDelete` delete the Cards rows of the devices no remaining answer comes from, as they delete the Pages
+  rows; an archived record's devices are left out of the normal read; a merge keeps the Device; the log still queued on a
+  device is dropped at sign-out. A device shared with another player keeps its rows (integrator's call: they cannot be
+  told apart).
 - Specified in docs/spec/sync.md "Cards seen"; `tests/cardslog.test.js`, `tests/gates.test.js`.

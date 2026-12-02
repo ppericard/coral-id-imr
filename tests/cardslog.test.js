@@ -249,3 +249,92 @@ test("the wiring: a card is logged when shown, a comparison when it opens, and t
   assert.strictEqual((quiz.match(/ev\('card'/g) || []).length, 1);
   assert.strictEqual((learn.match(/ev\('cmp'/g) || []).length, 1);
 });
+
+// Rule D7: the Cards tab follows the answers by device, as the Pages tab follows them by player.
+const DEV2 = 'p0p0p0p0p0',
+  ans = id => ({
+    id,
+    t: at(Number(id.slice(1))),
+    g: 'Acropora',
+    a: 'Acropora',
+    ok: 1,
+    m: 'quiz',
+    ph: 'p-1',
+    ch: 'Acropora Montipora',
+    e: 0.5
+  });
+const save = (s, name, L, dev) => s.post({name, pin: '1234', data: {}, summary: {}, answers: L, dev});
+const cardsOf = s => s.post({readEvents: 1, cards: 1, token: TOK}).rows.map(r => [r[2], r[4]]);
+// Ana plays on DEV, Ben on DEV2; each device logged a card and a comparison.
+const twoPlayers = () => {
+  const s = loadCodeGs();
+  save(s, 'Ana', [ans('a1'), ans('a2')], DEV);
+  save(s, 'Ben', [ans('a3')], DEV2);
+  s.post({dev: DEV, events: [mk(1, 'card', 'Acropora'), mk(2, 'cmp', 'Montipora|Porites')]});
+  s.post({dev: DEV2, events: [mk(3, 'card', 'Porites')]});
+  return s;
+};
+
+test('a deleted account leaves nothing in the Cards tab: deleted with its answers, or with them kept', () => {
+  for (const answers of [true, false]) {
+    const s = twoPlayers();
+    assert.strictEqual(cardsOf(s).length, 3);
+    assert.ok(s.post({userDelete: 'Ana', ...(answers ? {answers: true} : {}), token: TOK}).ok);
+    assert.deepStrictEqual(cardsOf(s), [[DEV2, 'Porites']], `answers ${answers}: only Ben's row is read`);
+    assert.ok(!JSON.stringify(s.sheets.Cards.rows).includes(DEV), `answers ${answers}: its device is in no row of the tab`);
+    assert.deepStrictEqual(
+      s.sheets.Cards.rows.slice(1).map(r => r[9]),
+      ['e0003']
+    );
+  }
+});
+
+test("a device that another player's answers still come from keeps its rows, and the self-delete cleans them too", () => {
+  const s = twoPlayers();
+  assert.ok(s.post({anon: 'abcdefghij', anonAnswers: [ans('a4')], dev: DEV}).log); // an anonymous player on Ana's device
+  assert.ok(s.post({userDelete: 'Ana', answers: true, token: TOK}).ok);
+  assert.strictEqual(cardsOf(s).length, 3, 'the rows follow the answers that remain on the device');
+  const t = twoPlayers();
+  assert.ok(t.post({selfDelete: 1, dname: 'Ben', dpin: '1234'}).ok);
+  assert.deepStrictEqual(
+    cardsOf(t).map(r => r[0]),
+    [DEV, DEV]
+  );
+});
+
+test("anonDelete cleans the Cards rows of the anonymous device it deletes, never a named player's", () => {
+  const s = twoPlayers();
+  s.post({anon: 'abcdefghij', anonAnswers: [ans('a5')], dev: 'q1q1q1q1q1'});
+  s.post({dev: 'q1q1q1q1q1', events: [mk(9, 'card', 'Goniopora')]});
+  const id = require('vm').runInContext("aid_('~anon abcdefghij')", s.ctx);
+  assert.strictEqual(cardsOf(s).length, 4);
+  assert.ok(s.post({anonDelete: [id], token: TOK}).ok);
+  assert.deepStrictEqual(
+    cardsOf(s)
+      .map(r => r[1])
+      .sort(),
+    ['Acropora', 'Montipora|Porites', 'Porites']
+  );
+});
+
+test("an archived record's device is left out of the Cards read; the rows stay for its owner's Journey, never for a live device", () => {
+  const s = twoPlayers();
+  assert.ok(s.post({userArchive: {from: 'Ana', into: 'Ana-old'}, token: TOK}).ok);
+  assert.deepStrictEqual(cardsOf(s), [[DEV2, 'Porites']], 'the archive is out of the normal read');
+  assert.strictEqual(s.sheets.Cards.rows.length - 1, 3, 'nothing deleted');
+  // A new Ana on the same device makes it a live device again.
+  save(s, 'Ana', [ans('b1')], DEV);
+  assert.strictEqual(cardsOf(s).length, 3);
+});
+
+test('signing out or deleting the account on a device drops the log still queued, never sent under the next player', () => {
+  const A = page(loadCodeGs(withData()), {v: GATE});
+  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
+  A.ctx.ev('cmp', {msg: 'Acropora|Porites', s: 'coral'});
+  A.ctx.ev('err', {msg: 'boom', src: 'quiz.js:1:1'});
+  A.ctx.signOutClear(true);
+  assert.deepStrictEqual(
+    evq(A).map(e => e.k),
+    ['err']
+  );
+});

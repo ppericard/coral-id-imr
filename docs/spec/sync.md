@@ -958,9 +958,14 @@ pair with each unit as the sheet keeps it (`core.js` `idIn`, at most 64 characte
 is apart from Events so the 3,000-row window of the Errors page is never pushed out. `readEvents` with `cards: 1` serves
 the last 10,000 rows (`CARDS_READ`), newest first, as the Pages read does, audited as `readCards` under the players right.
 - **The join**: a Cards row's Device is the Device of the answers that device sent (`readAnswers` with `devs: 1`, index 25).
-  A deleted account's answers lose their Device (`devBlank_`, rule D7), so its Cards rows reach no answer; an archived
-  record's answers carry flag 2 and are left out of every normal view, and a merge or a rename keeps the Device, so the
-  rows follow the account. A Cards row names a device, never a player.
+  A Cards row names a device, never a player, and follows the answers by device as Pages follows them by player (rule
+  D7). Deleting an account, with its answers or keeping them, and the admin's `anonDelete` read the devices of the
+  answers before they go and delete the Cards rows of the devices no answer left in the tab was sent from (`devsOf_`,
+  `cardsDrop_`; a device that another player's or an anonymous answer still comes from keeps its rows, which follow those
+  answers); the kept answers also lose their Device (`devBlank_`). An archived record's devices are left out of the
+  `cards: 1` read (`cardsHidden_`), unless a live answer also comes from the device; a merge or a rename keeps the Device,
+  so the rows follow the account. On the device, signing out or deleting the account drops the log still queued
+  (`signOutClear`), as it drops the pages summaries.
 - **Budgets, so errors are never crowded out**: the app queues the log from `CARDS_SHEET` (`sync.js`), at most `EV_LOG_MAX`
   (30) distinct a visit (a unit's card, a pair's comparison, once each) on top of `EV_MAX`, and its queue drops the log's
   oldest events first when it holds 50. The sheet counts them apart (300 a device and 6,000 in all every 6 hours: over

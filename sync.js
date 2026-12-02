@@ -2224,10 +2224,11 @@ function signOutClear(all) {
     try {
       store.drop('reefid-report-name');
     } catch (e) {}
-  // The pages summaries still queued are the account's: dropped, never sent under the next player.
+  // The pages summaries still queued are the account's: dropped, never sent under the next player; so are the cards seen
+  // and comparisons opened (rule D7: after a deletion no queued event leads back to the account's device).
   store.set(
     EVQ,
-    store.get(EVQ, []).filter(x => !(x && x.k === 'pages'))
+    store.get(EVQ, []).filter(x => !(x && (x.k === 'pages' || EV_LOG[x.k])))
   );
   // Achievements and the leaderboard choice belong to the account too: never left to the next player of a shared device.
   // The first-meeting cards too: the next player meets their own genera.
