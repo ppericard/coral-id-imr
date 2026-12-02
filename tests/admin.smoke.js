@@ -9308,7 +9308,7 @@ async function lazyPart(b, base, fails) {
               .slice(0, 3)
               .map(r => String(r[0])),
             kept = Object.keys(SAVED.exclude || {})[0],
-            nm = n => GX(n).name;
+            nm = n => unameT(n);
           // a text that is not ours, as an exclusion's reason: it must show as text
           DRAFT.exclude = {...DRAFT.exclude, ...Object.fromEntries(ex.map(f => [f, 'excluded'])), [ex[1]]: '<i id="pubx">x</i>'};
           if (kept) delete DRAFT.exclude[kept];

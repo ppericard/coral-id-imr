@@ -6,8 +6,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
-  vm = require('vm'),
-  block = require('./block.js');
+  vm = require('vm');
 const adm = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'),
   src = fs.readFileSync(path.join(__dirname, '..', 'admin-publish.js'), 'utf8'),
   clone = x => JSON.parse(JSON.stringify(x));
@@ -68,7 +67,10 @@ function page(draft, saved, extra = {}) {
   };
   vm.createContext(ctx);
   // the page's `const esc`, run in the context so the stubs and the file share it
-  vm.runInContext(block(adm, 'const esc = s =>', '\n', {file: 'admin.js'}), ctx);
+  vm.runInContext(
+    "const esc = s => String(s).replace(/[&<>\"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'})[c]);",
+    ctx
+  );
   // what the page builds, handed over as JSON text (an array made in the context is not this realm's)
   vm.runInContext(
     src +
@@ -175,7 +177,8 @@ test('pubTreesOn: only the tree subjects whose part of the draft differs from th
 });
 
 test('Publish asks in the page, once, before it sends anything', () => {
-  const save = block(adm, 'async function save() {', '\nfunction download()', {file: 'admin.js'});
+  const save = (/async function save\(\) \{[\s\S]*?\n\}\n/.exec(adm) || [''])[0];
+  assert.ok(save.length > 500, 'save() found');
   assert.match(save, /await pubAsk\(stChanged\(\) \? ST_PUBLISH : ''\)/);
   assert.ok(!/confirm\(/.test(save), 'no browser dialog in Publish');
   // the review asks before the file is read or written
