@@ -1,6 +1,6 @@
 # The sea slugs' species achievements: the second and third ask 5 and 25 species at Advanced, not 10 and 50
 
-Date: 2026-12-02. PR: #0. Rules or docs touched: L8; `core.js` `SEASLUG_ACH` `sssp10` and `sssp50`, spec/seaslugs.md, LEARNING.md "Sea slug achievements"; Linear REE-32.
+Date: 2026-12-02. PR: #1707. Rules or docs touched: L8; `core.js` `SEASLUG_ACH` `sssp10` and `sssp50`, spec/seaslugs.md, LEARNING.md "Sea slug achievements"; Linear REE-32.
 
 ## Context
 
