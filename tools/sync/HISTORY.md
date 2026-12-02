@@ -18,7 +18,7 @@ merged under another number). `## earlier` is the one entry from before the numb
 
 ## v252 (2026-12-02)
 
-The embedded `core.js` copy only (REE-32): `SEASLUG_ACH` gains two more rungs of the sea slugs' species ladder, `sssp5` and `sssp25` (5 and 25 species at Advanced by their scientific names, beside `sssp1`, `sssp10` and `sssp50`, which keep their counts; the integrator's call, reversible and easy to correct, after Pierre's question of 2026-12-02 14:37 Manila, «Et pourquoi on ne rajoute juste pas des succès à 5, 10, 25 et 50 espèces?», which is not a decision; their names and tiers too). The script reads no achievement list (`achs_` counts every saved id as before), and no replay, progress or rules version moves (rule D5): nothing it does changes
+The embedded `core.js` copy only (REE-32): `SEASLUG_ACH` gains two more rungs of the sea slugs' species ladder, `sssp5` and `sssp25` (5 and 25 species at Advanced by their scientific names, beside `sssp1`, `sssp10` and `sssp50`; Pierre, 2026-12-02 14:37 Manila: «Et pourquoi on ne rajoute juste pas des succès à 5, 10, 25 et 50 espèces?»; their names and tiers the integrator's call, easy to correct). The script reads no achievement list (`achs_` counts every saved id as before), and no replay, progress or rules version moves (rule D5): nothing it does changes
 
 ## v251 (2026-12-02)
 
