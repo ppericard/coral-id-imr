@@ -59,6 +59,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-12-02 | [Cards seen and comparisons opened: a log in the sheet, joined to the answers by device](2026-12-02-cards-seen-log.md) | #1703 |
+| 2026-12-02 | [Rule W27 by part: each core/*.js part is its own lane; core.js and Code.gs's copy are regenerated on a conflict](2026-12-02-w27-by-part.md) | #1711 |
 | 2026-12-02 | [Within reach: a unit, an Again or a duel the player cannot answer near the aim is set aside, softly](2026-12-02-within-reach.md) | #1701 |
 | 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |
 | 2026-12-01 | [Photo checks: one admin screen to exclude or move the photos an agent proposes, applied at once](2026-12-01-photo-checks-screen.md) | #1692 |
