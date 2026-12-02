@@ -774,11 +774,12 @@ function renderJourney(name, anonId = '') {
         o[1] += sc;
       })
     );
-  // A page of another subject than the corals is logged as <subject>.<page> (core.js pageName): "quiz (Fish)".
+  // A page of another subject than the corals is logged as <subject>.<page> (core.js pageName): "Quiz (Fish)". Named in
+  // the subject's words, as Players › Visits does (admin-visits.js vPage); the page keys stay the Pages tab's.
   const pageLabel = k => {
     const [sj, pg] = pageSubj(k),
       S = subjectOf(sj);
-    return esc(pg) + (S.pv ? ` (${esc(S.name)})` : '');
+    return esc(vPage(pg, S)) + (S.pv ? ` (${esc(S.name)})` : '');
   };
   // The pages they spent most time on: the subject's own (its page prefix SUBJECTS pv: every page for the corals, whose
   // pages have none).
