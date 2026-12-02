@@ -223,13 +223,7 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // photo again, several times a draw. The player's part (the target, the memory, the ramps) stays in photoSet.
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
-// lo, one: the easiest questions the unit can give, its reach read from them (reachOf), {d, sd}, null with no photo; per
-// observation as a question shows it and the scorer counts it (quiz.js solo), the lowest d. lo: the question showing the
-// views together, on the views photoSet scores and shows it with (shownViews): both, the mean of each one's easiest
-// photo (sd the mean of their widths); one of them, its easiest photo PICKD.SINGLE harder (shown alone: a colony with
-// wide and corallites photos shows its wide one, the corallites as the hint); none (a corallites photo only), no such
-// question. one: its easiest photo of any view alone, PICKD.SINGLE harder, the single-view question, which reachOf reads
-// only where it can be drawn.
+// lo, one: the easiest questions the unit can give, its reach read from them (reachOf; easiestOf below).
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -239,9 +233,7 @@ const drawPhotosCalc = n => {
     sf = setFiles(),
     home = GX(varHome(n)) || {},
     pics = {},
-    d = new Map(),
-    // each observation's easiest photo per view (lo, below)
-    best = new Map();
+    d = new Map();
   for (const v of need) {
     pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(p => gamePhotoOk(n, p));
     for (const p of pics[v]) {
@@ -257,12 +249,31 @@ const drawPhotosCalc = n => {
           m: home.mim ? mimIn(home.mim, p) : null
         });
       }
+    }
+  }
+  return {pics, d, ...easiestOf(pics, d, two)};
+};
+const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
+// The easiest questions among some photos of a unit, {lo, one}, each {d, sd} or null with no photo: the one rule for the
+// unit's whole draw (drawPhotosCalc) and for the photos a drill may show (mimDrill), so a question and its reach read the
+// same photos. pics: the photos by view, d: each photo's values (drawPhotosCalc d), two: the unit's levels, ok: the photos
+// counted (all of them without it). Per observation as a question shows it and the scorer counts it (quiz.js solo), the
+// lowest d. lo: the question showing the views together, on the views photoSet scores and shows it with (shownViews):
+// both, the mean of each one's easiest photo (sd the mean of their widths); one of them, its easiest photo PICKD.SINGLE
+// harder (shown alone: a colony with wide and corallites photos shows its wide one, the corallites as the hint); none (a
+// corallites photo only), no such question. one: its easiest photo of any view alone, PICKD.SINGLE harder, the
+// single-view question, which reachOf reads only where it can be drawn.
+const easiestOf = (pics, d, two, ok = null) => {
+  // each observation's easiest photo per view
+  const best = new Map();
+  for (const v of Object.keys(pics))
+    for (const p of pics[v]) {
+      if (ok && !ok(p)) continue;
       const e = d.get(p),
         o = best.get(p.o || p.f) || {};
       if (!o[v] || e.d < o[v].d) o[v] = e;
       best.set(p.o || p.f, o);
     }
-  }
   const shownV = shownViews(two);
   let lo = null,
     one = null;
@@ -279,9 +290,8 @@ const drawPhotosCalc = n => {
     if (q && (!lo || q.d < lo.d)) lo = q;
     if (!one || s.d < one.d) one = s;
   });
-  return {pics, d, lo, one};
+  return {lo, one};
 };
-const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
 // The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
 // of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
 const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
@@ -583,13 +593,20 @@ const mimMix = (t, p, c) => {
     );
   return L.find(juv) || L[0] || null;
 };
-// Whether unit n's draw gives some photo keep accepts a weight now (varOf: the variants' and the class's ramps), so a
-// drill kept to such photos never shows one its unit still holds back (photoSet draws at random when all weigh 0).
-const drawHas = (n, keep) => {
-  const L = ['wide', 'medium', 'macro'].flatMap(v => gamePics(n, v)).filter(p => gamePhotoOk(n, p)),
-    V = varOf(n, L);
-  return L.some(p => keep(p) && V.f(p) > 0);
+// The photos among L (the draw's photos of unit n; D: their values, drawPhotos d) that weigh something now (varOf: the
+// variants' and the class's ramps, f > 0): the photos photoSet can show, which draws a photo of weight 0 only when every
+// one weighs 0 (never: some photo weighs 1 whenever the ramps hold one back).
+const weighedOf = (n, L, D = null) => {
+  const V = varOf(n, L, D);
+  return L.filter(p => V.f(p) > 0);
 };
+// Whether unit n's draw gives some photo keep accepts a weight now (weighedOf), so a drill kept to such photos never shows
+// one its unit still holds back.
+const drawHas = (n, keep) =>
+  weighedOf(
+    n,
+    ['wide', 'medium', 'macro'].flatMap(v => gamePics(n, v)).filter(p => gamePhotoOk(n, p))
+  ).some(keep);
 // The photos a pair's drill shows on its unit n (photoSet keep): on the resembling side's units (app.js mimLay u) the
 // photos of the class, on the side resembled (m) its species at the stage that is resembled; never, as on the card, a
 // photo taken outside the region of a species whose look varies by region (ra, rb: loc world); null for another unit.
@@ -599,13 +616,22 @@ const mimSide = (m, n) =>
     : m.m.includes(n)
       ? p => p.sp === m.pair.b && ((m.pair.st || {}).b !== 'juvenile' || phaseOf(p) === 'juvenile') && !(m.rb && p.loc === 'world')
       : null;
-// The keep of pair id's drill on unit n of the two units asked (an Again or a duel), when that side's draw holds such a
-// photo now; null otherwise (any photo of n, as for every pair).
-const mimKeep = (id, pair, n) => {
+// The drill of pair id on unit n of the two units asked (an Again or a duel), one object for the photos the question may
+// show and its easiest question: {keep, view}. keep: the photos mimSide allows (photoSet's keep) when that side's draw
+// holds such a photo now, null otherwise (any photo of n, as for every pair). view: the unit's easiest questions ({lo,
+// one}, which reachOf reads) over exactly the photos photoSet can show under the keep, those it allows that weigh
+// something (weighedOf), by the rule of the unit's whole draw (easiestOf); with no keep, the unit's own drawPhotos.
+const mimDrill = (id, pair, n) => {
   const m = id ? pair.flatMap(x => (GX(varHome(x)) || {}).mim || []).find(e => e.pair.id === id) : null,
-    k = m ? mimSide(m, n) : null;
-  return k && drawHas(n, k) ? k : null;
+    keep = m ? mimSide(m, n) : null;
+  if (!keep) return {keep: null, view: drawPhotos(n)};
+  const dp = drawPhotos(n),
+    ok = new Set(weighedOf(n, Object.values(dp.pics).flat(), dp.d).filter(keep));
+  return ok.size ? {keep, view: easiestOf(dp.pics, dp.d, GX(n).levels === 2, p => ok.has(p))} : {keep: null, view: dp};
 };
+const mimKeep = (id, pair, n) => (id ? mimDrill(id, pair, n).keep : null);
+// The drills of pair id on each of the units L (mimDrill), by unit: reachPick reads their views, photoSet their keeps.
+const mimDrills = (id, pair, L) => Object.fromEntries(L.map(n => [n, mimDrill(id, pair, n)]));
 // The class's duels among the units of list, at the subject's own rank as every duel: [a, b] for each entry of a family a
 // whose species resembled is of another family b of list, its pair's id in mim, once ok(m) holds and both sides' draws
 // hold their photos now (drawHas), so its two sides take turns as in any duel.
@@ -776,9 +802,11 @@ const reachOf = (n, th = ability(n), dp = drawPhotos, f = '') => {
 // mix-up, a duel slipped in): the 2-choice question on one of the units L, in format f, is asked with the chance of the
 // best reach among them, on a unit drawn by its reach; null: not now (quiz.js planPhoto: the Again's pair waits in its
 // place, holding back neither a duel nor a Find the X, and is tried again at the next question; no duel this time).
-// Every unit within reach: asked, as before.
-const reachPick = (L, f) => {
-  const r = L.map(n => reachOf(n, ability(n), drawPhotos, f));
+// Every unit within reach: asked, as before. drill: the drills of a pair of the mimicry class on L (mimDrills), whose
+// photos the question shows (photoSet keep): each unit's reach reads the drill's view, the photos that question may show,
+// not the unit's whole draw.
+const reachPick = (L, f, drill = null) => {
+  const r = L.map(n => reachOf(n, ability(n), drill && drill[n] ? () => drill[n].view : drawPhotos, f));
   return L.length && Math.random() < Math.max(...r) ? wpick(L, n => r[L.indexOf(n)]) : null;
 };
 const weight = (n, dp = drawPhotos) => {

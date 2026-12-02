@@ -51,8 +51,8 @@
 // One-step and model-based: the gate is read on the state the player was in.
 // Limits: the exam is not replayed; the learned mark (mx) is not either (replayedOf takes it from the saved copy), which can
 // make a learned unit look shaky; the photo ratings are those served now (--stats), not the ones of the answer's time; an
-// Again or duel whose pair is of the mimicry class bypasses the gate in the app (quiz.js mim, REE-378 part 2) and is counted
-// in it here; the app plans questions up to AHEAD ahead, the replay reads the state just before the answer.
+// Again or duel whose pair is of the mimicry class is gated in the app on the photos its question may show (model.js
+// mimDrill) and here on each unit's whole draw; the app plans questions up to AHEAD ahead, the replay reads the state just before the answer.
 const fs = require('fs'),
   path = require('path'),
   vm = require('vm');

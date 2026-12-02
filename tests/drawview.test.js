@@ -770,7 +770,10 @@ const R_FORMAT = reachCut('const FORMAT = [', 'const singleP = '),
   R_DRAW = reachCut('let lastQs = [];', '// Progressive path (Pierre'),
   R_WEIGHTED = reachCut('function weighted(list) {', '\n}\n', {through: 1}),
   R_WPICK = reachCut('function wpick(L, f) {', '\n}\n', {through: 1}),
-  R_CALC = reachCut('const drawPhotosCalc = n => {', '\n};\n', {through: 1}) + reachCut('const shownViews = ', ';\n', {through: 1});
+  R_CALC =
+    reachCut('const drawPhotosCalc = n => {', '\n};\n', {through: 1}) +
+    reachCut('const easiestOf = ', '\n};\n', {through: 1}) +
+    reachCut('const shownViews = ', ';\n', {through: 1});
 
 // th: each genus's ability; lo: each genus's easiest photo {d, sd} (null: none); level: the global level (the aim);
 // fmt: the per-format offsets served; exam: genera whose exam is on, ready true or false; P: the records.
@@ -1111,8 +1114,19 @@ test("an Again out of reach waits in its place in the queue (quiz.js planPhoto's
 
 // The planner further on: a waiting Again must not hold back the other contrast questions (a duel, a Find the X, the
 // next pair of the queue), and still comes back once within reach (REE-374's comparison).
-function contrastPlanner({out = () => true, P = 0, find = null, duel = ['C', 'D'], duelOut = false}) {
-  const R_QUIZ = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
+// gate: a reachModel whose real reachPick decides (instead of `out` and `duelOut`); views: the view each unit of a mimicry
+// pair's drill gives it (model.js mimDrills); quiz: another source of quiz.js (a mutant).
+function contrastPlanner({
+  out = () => true,
+  P = 0,
+  find = null,
+  duel = ['C', 'D'],
+  duelOut = false,
+  gate = null,
+  views = null,
+  quiz = null
+}) {
+  const R_QUIZ = quiz || fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
   const ctx = {
     GX: n => ({name: n}),
     pool: () => ['A', 'B', 'C', 'D'],
@@ -1123,8 +1137,12 @@ function contrastPlanner({out = () => true, P = 0, find = null, duel = ['C', 'D'
     introReady: () => true,
     introduced: () => true,
     closed: () => false,
-    // model.js reachPick: an Again on a pair `out` says is out of reach waits (null); everything else is asked.
-    reachPick: (L, f) => ((f === 'again' && out(L)) || (f === 'qduel' && duelOut) ? null : L[0]),
+    // model.js reachPick: an Again on a pair `out` says is out of reach waits (null); everything else is asked. It
+    // records the drills it was given (a pair of the mimicry class: model.js mimDrills), by call.
+    reachPick: (L, f, drill) =>
+      (ctx.drills.push(drill), gate) ? gate.reachPick(L, f, drill) : (f === 'again' && out(L)) || (f === 'qduel' && duelOut) ? null : L[0],
+    drills: [],
+    mimDrills: (id, pair, L) => Object.fromEntries(L.map(n => [n, {keep: 'keep ' + id + ' ' + n, view: views ? views[n] : 'view ' + n}])),
     pick: L => L[0],
     rustNow: () => {},
     cbIn: () => false,
@@ -1145,7 +1163,8 @@ function contrastPlanner({out = () => true, P = 0, find = null, duel = ['C', 'D'
     lastQs: [],
     uname: n => n,
     shuffle: L => L,
-    photoSet: () => ({shown: []}),
+    photoSet: (...a) => (ctx.sets.push(a), {shown: []}),
+    sets: [],
     mimKeep: () => null
   };
   vm.createContext(ctx);
@@ -1164,7 +1183,7 @@ function contrastPlanner({out = () => true, P = 0, find = null, duel = ['C', 'D'
       return null;
     }
   };
-  return {plan, M: ctx.M};
+  return {plan, M: ctx.M, ctx};
 }
 test('a waiting Again lets a duel, a Find the X and the next pair of the queue through, and returns within reach', () => {
   // A duel: the Again of A|B waits, the duel comes, A|B stays queued.
@@ -1203,20 +1222,124 @@ test('a waiting Again lets a duel, a Find the X and the next pair of the queue t
   assert.deepStrictEqual([...M.left()], []);
 });
 
-// The mimicry class's contrasts are left out of the gate (a follow-up: their reach must read the photos mimKeep
-// allows, Codex on #1701): an Again or a duel on a mimicry pair is asked as before, whatever reachPick would say.
-test('an Again or a duel on a mimicry pair is not gated by reach: asked as before', () => {
-  let {plan, M} = contrastPlanner({});
+// The mimicry class's contrasts go through the same gate (model.js mimDrills: the reach of each unit reads the photos the
+// question may show, and photoSet gets the same drill's keep): an Again or a duel on a mimicry pair out of reach waits,
+// as any other, and one within reach is shown the photos its reach read. A pair of no class gets no drill.
+test('an Again or a duel on a mimicry pair goes through the reach gate, on the drills of its pair', () => {
+  // Within reach: asked, reachPick given the pair's drills, photoSet the keep of the unit asked.
+  let {plan, M, ctx} = contrastPlanner({out: () => false});
   M.queue([{pair: ['A', 'B'], at: 5, mim: 'm1'}]);
   let q = plan(10);
   assert.ok(q && q.again && q[1] === 'A', 'a mimicry Again: ' + JSON.stringify(q));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.drills)), [
+    {A: {keep: 'keep m1 A', view: 'view A'}, B: {keep: 'keep m1 B', view: 'view B'}}
+  ]);
+  assert.strictEqual(ctx.sets[0][5], 'keep m1 A');
   assert.deepStrictEqual([...M.left()], []);
-  ({plan, M} = contrastPlanner({P: 1, duel: Object.assign(['C', 'D'], {mim: 'm1'}), duelOut: true}));
+  // Out of reach: it waits in its place (the gate's null), as every Again does.
+  ({plan, M, ctx} = contrastPlanner({out: () => true}));
+  M.queue([{pair: ['A', 'B'], at: 5, mim: 'm1'}]);
+  assert.strictEqual(plan(10), null);
+  assert.deepStrictEqual([...M.left()], ['A|B']);
+  assert.strictEqual(ctx.drills.length, 1, 'the gate was asked, with the pair’s drills');
+  assert.ok(ctx.drills[0] && ctx.drills[0].A);
+  // A duel on a mimicry pair: the drills and the keep of the unit asked; out of reach, no duel.
+  ({plan, M, ctx} = contrastPlanner({P: 1, duel: Object.assign(['C', 'D'], {mim: 'm1'})}));
   q = plan(10);
   assert.ok(q && q.auto === 'C|D', 'a mimicry duel: ' + JSON.stringify(q));
-  // A plain duel out of reach is still not asked.
+  assert.deepStrictEqual(Object.keys(ctx.drills[0]), ['C', 'D']);
+  assert.strictEqual(ctx.sets[0][5], 'keep m1 C');
+  ({plan, M, ctx} = contrastPlanner({P: 1, duel: Object.assign(['C', 'D'], {mim: 'm1'}), duelOut: true}));
+  assert.strictEqual(plan(10), null, 'a mimicry duel out of reach is not asked');
+  // A pair of no class: no drill (the unit's own draw), the keep null.
+  ({plan, M, ctx} = contrastPlanner({out: () => false}));
+  M.queue([{pair: ['A', 'B'], at: 5}]);
+  q = plan(10);
+  assert.ok(q && q.again);
+  assert.deepStrictEqual(ctx.drills, [null]);
+  assert.strictEqual(ctx.sets[0][5], null);
   ({plan, M} = contrastPlanner({P: 1, duelOut: true}));
   assert.strictEqual(plan(10), null);
+});
+
+// Codex's case on #1701, end to end on the real gate: units A and B of a mimicry pair have easy ordinary photos (their whole
+// draw: lo -3) and only hard photos of the species the pair shows (the drill's view: lo 3.5), so their Again and slipped duel
+// must wait, as any pair out of reach does, hold back nothing, and come back as the ability rises (model.js reachPick on the
+// drills of mimDrills; the drills' own views are tests/mimreach.test.js).
+function codexPlanner(o, th = 0, hard = 3.5) {
+  const hardView = {lo: {d: hard, sd: 0.7}, one: null};
+  return contrastPlanner({
+    gate: reachModel({th: {A: th, B: th, C: 0, D: 0}}),
+    views: {A: hardView, B: hardView, C: hardView, D: hardView},
+    ...o
+  });
+}
+const MIM1 = {pair: ['A', 'B'], at: 5, mim: 'm1'};
+test('a mimicry Again out of reach waits, holds nothing back, and comes back within reach (the planner on the real gate)', () => {
+  // It waits in its place, whatever the easy ordinary photos, and the question goes on past the Again
+  let {plan, M} = codexPlanner({});
+  for (let i = 0; i < 100; i++) {
+    M.queue([{...MIM1}]);
+    assert.strictEqual(plan(10), null);
+  }
+  assert.deepStrictEqual([...M.left()], ['A|B']);
+  // It holds neither a duel nor the next pair of the queue back: a plain pair, within reach (no drill: the unit's own draw)
+  ({plan, M} = codexPlanner({P: 1}));
+  M.queue([{...MIM1}]);
+  const q = plan(10);
+  assert.ok(q && q.auto === 'C|D' && q.pr.join() === 'C,D', 'a duel (a plain pair, in reach): ' + JSON.stringify(q));
+  assert.deepStrictEqual([...M.left()], ['A|B']);
+  ({plan, M} = codexPlanner({}));
+  M.queue([{...MIM1}, {pair: ['C', 'D'], at: 6}]);
+  const next = plan(10);
+  assert.ok(next && next.again && ['C', 'D'].includes(next[1]), 'the next Again: ' + JSON.stringify(next));
+  assert.deepStrictEqual([...M.left()], ['A|B']);
+  // Out of reach on its drill, a mimicry duel is not asked either
+  ({plan, M} = codexPlanner({P: 1, duel: Object.assign(['A', 'B'], {mim: 'm1'})}));
+  for (let i = 0; i < 50; i++) assert.strictEqual(plan(10), null);
+});
+test('a mimicry Again comes back as the ability rises: asked once its photos are within reach', () => {
+  // The class's photos at 1.8 logits: out of reach at ability 0, within reach at 3
+  let {plan, M} = codexPlanner({}, 0, 1.8);
+  M.queue([{...MIM1}]);
+  assert.strictEqual(plan(10), null);
+  ({plan, M} = codexPlanner({}, 3, 1.8));
+  M.queue([{...MIM1}]);
+  const q = plan(10);
+  assert.ok(q && q.again && ['A', 'B'].includes(q[1]), 'back within reach: ' + JSON.stringify(q));
+  assert.deepStrictEqual([...M.left()], []);
+});
+test('the planner’s mimicry calls are seen by mutants: the old bypass and a call with no drill ask the Again out of reach', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
+    again = "t = !live ? null : reachPick(ask, 'again', drill);";
+  assert.ok(src.includes(again) && src.includes("reachPick(pair, 'qduel', drill)"));
+  const askedOf = quiz => {
+    let n = 0;
+    const {plan, M} = codexPlanner({quiz});
+    for (let i = 0; i < 40; i++) {
+      M.queue([{...MIM1}]);
+      if (plan(10)) n++;
+    }
+    return n;
+  };
+  assert.strictEqual(askedOf(src), 0, 'as built, never asked');
+  assert.ok(askedOf(src.replace(again, "t = !live ? null : mim ? pick(ask) : reachPick(ask, 'again');")) > 0, 'the bypass is seen');
+  assert.ok(askedOf(src.replace(again, "t = !live ? null : reachPick(ask, 'again');")) > 0, 'a call with no drill is seen');
+  // the slipped duel: a mimicry duel out of reach on its drill must not be asked; with no drill, or the old bypass, it is
+  const duelAsked = quiz => {
+    let n = 0;
+    for (let i = 0; i < 40; i++) {
+      const {plan} = codexPlanner({P: 1, duel: Object.assign(['A', 'B'], {mim: 'm1'}), quiz});
+      if (plan(10)) n++;
+    }
+    return n;
+  };
+  assert.strictEqual(duelAsked(src), 0, 'as built, no duel');
+  assert.ok(duelAsked(src.replace("reachPick(pair, 'qduel', drill)", "reachPick(pair, 'qduel')")) > 0, 'a duel with no drill is seen');
+  assert.ok(
+    duelAsked(src.replace("reachPick(pair, 'qduel', drill)", "(pair.mim ? pick(pair) : reachPick(pair, 'qduel'))")) > 0,
+    'the duel bypass is seen'
+  );
 });
 
 // tools/learnsim.js reads the reach of each question from the app it plays (loOf, reachAt). tools/answercost.js plays an
