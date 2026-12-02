@@ -472,7 +472,8 @@ and the gate of an Again or a duel slipped in (`reachPick`: the best reach of th
 quiz's plain questions choose apart from the draw and have no gate; the answers a deleted account left (`~deleted <id>`)
 are no player. The expectation is the logged one with the format's offset added back, the comeback's recall kept outside
 the sigmoid. Its limits: the exam and the learned mark are not replayed; the photo ratings are those served now; the
-mimicry class's Agains and duels are counted in the gate, which they bypass (REE-378, part 2); the app plans a question a
+mimicry class's Agains and duels are read on each unit's whole draw, where the app gates them on the photos their question
+may show (`model.js` `mimDrill`); the app plans a question a
 little ahead, the replay reads the state just before the answer. **The draw's figures** (the share of the draw on units
 out of reach before and after the rule, the draw questions asked out of reach) **are not read by this tool**: they need
 the pool the draw chose among, its repeat window and its route, which the log never held, and a tool that re-derives
