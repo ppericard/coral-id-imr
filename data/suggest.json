@@ -70984,11 +70984,6 @@
    "e": 1,
    "k": "best"
   },
-  "fish-s188-cand-418826850": {
-   "jt": "o1g2ss1p",
-   "e": 1,
-   "k": "best"
-  },
   "fish-s188-cand-427740027": {
    "jt": "p1g2bm1p",
    "e": 1,
@@ -140626,11 +140621,6 @@
    "e": 1,
    "k": "dup"
   },
-  "fish-s417-cand-388501454": {
-   "jt": "p1g0slsja",
-   "e": 1,
-   "k": "best"
-  },
   "fish-s417-cand-391856292": {
    "jt": "o1g3ms1",
    "e": 2,
@@ -143977,15 +143967,6 @@
    "jt": "d1g1sm1",
    "e": 2,
    "k": "best"
-  },
-  "fish-s430-cand-505075954": {
-   "jt": "o1g0sl1",
-   "e": 3,
-   "k": "best",
-   "u": [
-    "code"
-   ],
-   "n": "On a rock with a plain background: looks kept in a tank, not in the wild"
   },
   "fish-s430-cand-546089512": {
    "jt": "d1g1sl1",

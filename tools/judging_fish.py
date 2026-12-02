@@ -18,7 +18,11 @@ the fish curation exists (admin plan PR 4); nothing here writes curation.json.
                                                    (t01)
     python3 tools/judging_fish.py big <photo>      the 1024 px version, for a closer look
     python3 tools/judging_fish.py todo             species with candidates not judged yet
-    python3 tools/judging_fish.py rep              re-apply the reference flag (data/fish-cand.json rep) to data/suggest.json "fish"
+    python3 tools/judging_fish.py prune [id ...]   drop the stale judged photos (REE-382: judged, then gone from the candidate
+                                                   list, because a refill rebuilds it from iNaturalist and the observation
+                                                   was lost at the source) from judging/<subject>/<id>.json and data/suggest.json;
+                                                   --check and the import list them as STALE (no error), the import drops them too
+    python3 tools/judging_fish.py rep            re-apply the reference flag (data/fish-cand.json rep) to data/suggest.json "fish"
     python3 tools/judging_fish.py codes            re-apply the judging files' codes, keep, phase, crop, box, unsure
                                                    fields and notes to the candidates already judged in data/suggest.json
                                                    "fish" (a re-judge of some photos, e.g. the other species split, Q323;
@@ -277,7 +281,17 @@ def cmd_sheets(names):
             print(f"  {i} {p['f']}  obs {p['o'].rsplit('/', 1)[-1]}  ({', '.join(x for x in extra if x)})")
 
 
+def stale(sid, j):
+    """The judged photos of species sid that have left the candidate list altogether (REE-382): a refill rebuilds the list
+    from iNaturalist, so a photo whose observation was lost at the source (no longer Research Grade, taxon changed, deleted)
+    drops out of it. Not Pierre's decision (that stays in the list, see check's `decided`): nothing to judge or import."""
+    have = {p["f"] for p in CAND.get(sid, [])}
+    return [f for f in (j or {}).get("photos", {}) if f not in have]
+
+
 def check(sid):
+    """(errors, judgement) of judging/<subject>/<sid>.json. The judgement returned leaves out its stale photos (stale),
+    which are no error: cmd_import drops them from the file and from data/suggest.json."""
     E = []
     jd = JDIR.replace(os.sep, "/")
     j = load(f"{jd}/{sid}.json")
@@ -285,6 +299,9 @@ def check(sid):
         return [f"{sid}: no {jd}/{sid}.json"], None
     if not isinstance(j, dict) or not isinstance(j.get("photos"), dict):
         return [f'{sid}: must be {{"photos": {{photo: judgment}}}}'], None
+    gone = set(stale(sid, j))
+    if gone:
+        j = {**j, "photos": {f: x for f, x in j["photos"].items() if f not in gone}}
     if set(j) - {"photos"}:
         E.append(f"{sid}: unknown top-level keys {sorted(set(j) - {'photos'})}")
     mine = {p["f"]: p for p in cands(sid)}
@@ -391,16 +408,53 @@ def entry(sid, x, rep=None):
     return e
 
 
+def write_judging(sid, j):
+    with open(P(JDIR, f"{sid}.json"), "w", encoding="utf-8") as fh:
+        json.dump(j, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+
+
+def cmd_prune(names):
+    """Drops the stale judged photos (stale) of the species (every judging file when none) from their judging file and from
+    data/suggest.json, whatever else the file still lacks (a species with photos waiting to be judged cannot be imported
+    yet, but its stale ones can go): nothing else is touched (REE-382)."""
+    if not names and os.path.isdir(P(JDIR)):
+        names = sorted(x[:-5] for x in os.listdir(P(JDIR)) if x.endswith(".json"))
+    S = load("data/suggest.json", {}) or {}
+    Sf = S.get(SUBJECT) or {}
+    n = 0
+    for sid in names:
+        j = load(f"{JDIR.replace(os.sep, '/')}/{sid}.json")
+        g = stale(sid, j) if isinstance(j, dict) and isinstance(j.get("photos"), dict) else []
+        if not g:
+            continue
+        write_judging(sid, {**j, "photos": {f: x for f, x in j["photos"].items() if f not in g}})
+        for f in g:
+            Sf.pop(f, None)
+        n += len(g)
+        print(f"{sid}: dropped {len(g)} stale photo(s): {', '.join(g)}")
+    if n:
+        with open(P("data/suggest.json"), "w", encoding="utf-8") as fh:
+            json.dump(S, fh, indent=1, ensure_ascii=False)
+            fh.write("\n")
+    print(f"{n} stale judged photo(s) dropped.")
+
+
 def cmd_import(names, only_check, by):
     if not names and os.path.isdir(P(JDIR)):
         names = sorted(x[:-5] for x in os.listdir(P(JDIR)) if x.endswith(".json"))
     if not names:
         sys.exit(f"Nothing in {JDIR.replace(os.sep, '/')}/ yet.")
-    ok, bad = {}, []
+    ok, bad, gone = {}, [], {}
     for sid in names:
         E, j = check(sid)
         for e in E:
             print("ERROR:", e)
+        g = stale(sid, load(f"{JDIR.replace(os.sep, '/')}/{sid}.json"))
+        if g:
+            gone[sid] = g
+            print(f"STALE: {sid}: {len(g)} judged photo(s) left the candidate list ({', '.join(g[:3])}"
+                  f"{'…' if len(g) > 3 else ''}); {'the import drops them' if not E else 'dropped once the file passes'}")
         (bad.append(sid) if E else ok.__setitem__(sid, j))
     print(f"{len(ok)} species file(s) pass, {len(bad)} fail{': ' + ', '.join(bad) if bad else ''}.")
     if only_check or not ok:
@@ -412,6 +466,10 @@ def cmd_import(names, only_check, by):
     for sid, j in ok.items():
         for p in CAND.get(sid, []):
             Sf.pop(p["f"], None)
+        for f in gone.get(sid, []):  # stale: out of the suggestions and out of the judging file (REE-382)
+            Sf.pop(f, None)
+        if sid in gone:
+            write_judging(sid, j)
         rep = {p["f"]: p.get("rep") for p in CAND.get(sid, [])}
         for f, x in j["photos"].items():
             Sf[f] = entry(sid, x, rep.get(f))
@@ -602,6 +660,8 @@ if __name__ == "__main__":
         print(os.path.relpath(fetch(p, "large"), ROOT) if p else f"Unknown candidate {rest[1]}")
     elif rest[:1] == ["todo"]:
         cmd_todo()
+    elif rest[:1] == ["prune"]:
+        cmd_prune(rest[1:])
     elif rest[:1] == ["rep"]:
         cmd_rep()
     elif rest[:1] == ["codes"]:
