@@ -15,9 +15,9 @@ const SHEETS_ALL = [
   'All 24 46% 85 46%'
 ].join(' | ');
 // The Analyses views the fish and the sea slugs do not list yet (core.js SUBJECTS admin), the one exception to "no line on
-// what is not there" on their side: Learning › Trajectories (REE-23) waits for the PR that holds core.js (rule W27); the
-// follow-up that lists it there empties this list.
-const NOT_YET = ['Learning › Trajectories'];
+// what is not there" on their side: Learning › Trajectories (REE-23) and Learning › Cards (REE-41) wait for the PR that holds
+// core.js (rule W27); the follow-up that lists them there empties this list. In the order of the Learning tab's views.
+const NOT_YET = ['Learning › Trajectories', 'Learning › Cards'];
 const notYet = (subject, text) => !text || text === `Not for ${subject} yet: ${NOT_YET.join(', ')}.`;
 const TYPES = {
   '.html': 'text/html',
@@ -7928,6 +7928,60 @@ async function lazyPart(b, base, fails) {
       if (hs.secs !== 'stop sheets') fails.push(`${w}px Stops: sections ${JSON.stringify(hs)}`);
       if (hs.wide > 0) fails.push(`${w}px Stops: page ${hs.wide} px wider than the window`);
       if (hs.sheets.join(' | ') !== SHEETS_ALL) fails.push(`${w}px Stops genus sheets: ${JSON.stringify(hs.sheets)}`);
+    }
+    // Learning › Cards (REE-41; admin-cards.js): the Cards log joined to the answers by device, from the demo's made-up log (admin-demo.js
+    // cardRows: a card before each signed-in player's first answer on a genus but every third, a comparison after their
+    // first three mix-ups, one device a player). Its own read (the Cards tab and the answer log with devices, not ANS), the
+    // three sections, the figures and the first genus; no device id and no player on screen; each table's line of what it can
+    // conclude while a threshold is not met (rule A5); the fish and the sea slugs do not have it yet.
+    {
+      await go('analyses/learning/cards');
+      await p
+        .waitForFunction(
+          () => document.querySelector('#view [data-cards]') && !/Loading/.test(document.getElementById('view').innerText),
+          null,
+          {
+            timeout: 20000
+          }
+        )
+        .catch(() => {});
+      const cd = await p.evaluate(() => {
+        const V = document.getElementById('view'),
+          kp = [...V.querySelectorAll('.adm-kpis > div')].map(d => d.innerText.replace(/\s+/g, ' ').trim());
+        return {
+          secs: [...V.querySelectorAll('[data-cards]')].map(s => s.dataset.cards).join(' '),
+          kp,
+          first: [...V.querySelectorAll('[data-cards="first"] tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
+          units: V.querySelectorAll('[data-cards="units"] tbody tr').length,
+          pairs: V.querySelectorAll('[data-cards="cmp"] tbody tr').length,
+          notes: [...V.querySelectorAll('p.note')].map(n => n.innerText.trim()),
+          ids: /\bdv[a-z0-9]{7}x\b|Demo\b/.test(V.innerText),
+          calls: window.DEMO_CALLS.filter(c => c.k === 'cards' || c.k === 'answers').map(c => c.k),
+          wide: document.documentElement.scrollWidth - innerWidth,
+          since: (V.querySelector('.adm-shead small') || {}).innerText
+        };
+      });
+      const num = i => Number((cd.kp[i] || '').replace(/[^\d]/g, '') || -1);
+      if (cd.secs !== 'first units cmp') fails.push(`${w}px Cards: sections ${JSON.stringify(cd)}`);
+      // the demo's log: cards and comparisons of several devices, every device with answers
+      if (!(num(0) > 40) || !(num(1) > 5) || !(num(2) >= 5) || num(3) !== num(2))
+        fails.push(`${w}px Cards: figures ${JSON.stringify(cd.kp)}`);
+      if (cd.first.length !== 2 || !/^After its card \d+ \d+% \d+% [+−\d]/.test(cd.first[0]) || !/^No card logged \d+/.test(cd.first[1]))
+        fails.push(`${w}px Cards: first answers ${JSON.stringify(cd.first)}`);
+      if (!cd.units || !cd.pairs) fails.push(`${w}px Cards: units ${cd.units}, pairs ${cd.pairs}`);
+      if (cd.ids) fails.push(`${w}px Cards: a device id or a player's name on the page`);
+      if (cd.wide > 0) fails.push(`${w}px Cards: page ${cd.wide} px wider than the window`);
+      if (!cd.since) fails.push(`${w}px Cards: no start date`);
+      // the page made its own reads (the log, with the answers with devices), and drawn again after another page it makes none
+      // (kept 5 minutes)
+      const reads = () => p.evaluate(() => window.DEMO_CALLS.filter(c => c.k === 'cards').length),
+        r1 = await reads();
+      await go('analyses/learning/stops');
+      await go('analyses/learning/cards');
+      await p
+        .waitForFunction(() => document.querySelector('#view [data-cards]'), null, {timeout: 20000})
+        .catch(() => fails.push(`${w}px Cards: not drawn again`));
+      if (!r1 || (await reads()) !== r1) fails.push(`${w}px Cards: reads ${r1}, then ${await reads()} after leaving and coming back`);
     }
     // Fish admin at parity (Pierre, 2026-11-08: "j'ai besoin d'avoir les outils pour pouvoir continuer d'avancer"): Stops
     // and Health follow the Corals | Fish switch (rule A4). With the demo's fish answers (the script of today: its three
