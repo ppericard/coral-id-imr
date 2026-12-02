@@ -406,9 +406,10 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 
 - **The rule** (`model.js` `reachOf`, read by `weight`): the target a question on the unit aims its photo at, ability −
   `aimOff(k, df)` ("One difficulty controller"), against the difficulty of its easiest question (`drawPhotos` `lo`): per
-  observation, as a question shows it and the scorer counts it, the mean of the easiest photo of each view shown together
-  (a coral's colony and closer view; a two-level genus's colony and close-up), else its easiest photo `PICKD.SINGLE`
-  harder (one view alone: a fish, a colony with a view missing); the lowest over the observations. When even that
+  observation, as a question shows it and the scorer counts it, the easier of the mean of the easiest photo of each view
+  shown together (a coral's colony and closer view; a two-level genus's colony and close-up) and its easiest photo alone,
+  `PICKD.SINGLE` harder (a single-view question; the only one for a fish or a colony with a view missing); the lowest
+  over the observations. When even that
   question sits above the target, no photo brings the chance up to the aim. The factor is the photo draw's own targeting
   weight, exp(−z²/2), z the distance above the target over the photos' width (`calSd`): 1 at the target or below it,
   about half at 0.8 logits above it for well-rated photos, 0.02 at 2 logits.
@@ -443,21 +444,22 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 reach, does a struggling beginner's right rate come back near the aim, without leaving units out for good?
 
 **The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; `tools/reachsim.js --log`; each
-unit's easiest question as the app computed it with the photo statistics served then; one-step and model-based: the
-draw is replayed on the state each player was in before each answer, not on what they would have answered next).
+unit's easiest question as the app computes it with the photo statistics served then, their time terms included; each
+player's answers in time order; one-step and model-based: the draw is replayed on the state each player was in before
+each answer, not on what they would have answered next).
 
 | | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
 | --- | ---: | ---: | --- | --- | --- | ---: |
-| P1 (cohort of 2026-12-01) | 203 | 72% | 28%, 60% (others 77%) | 72%; 67% (43) / 36% (14) | 5% → 2% | about 75% |
+| P1 (cohort of 2026-12-01) | 203 | 72% | 28%, 60% (others 77%) | 72%; 70% (43) / 29% (14) | 5% → 2% | about 75% |
 | P2 | 89 | 81% | 22%, 75% | 100% | 0% → 0% | 80% |
 | P3 | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
-| Every coral player (20) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (677), 0.5 to 0.9: 73% (123), < 0.5: 60% (85) | | |
+| Every coral player (20) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (682), 0.5 to 0.9: 74% (122), < 0.5: 58% (81) | | |
 
-Units asked by their reach, every player: within (≥ 0.9) 3,541 answers, right 84% (full expectation 82%); 0.5 to 0.9:
-462, 73% (73%); out (< 0.5): 108, 69% (67%). The reach reads real difficulty, but few answers fall on units out of
-reach: by the engine's own numbers only 2 of P1's 16 units were out of reach at the end (Millepora 0.43, Pocillopora
-0.49), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at 0.74 to 0.77 (the REE-374
-study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
+Units asked by their reach, every player: within (≥ 0.9) 3,540 answers, right 84% (full expectation 82%); 0.5 to 0.9:
+453, 73% (73%); out (< 0.5): 118, 67% (67%). The reach reads real difficulty, but few answers fall on units out of
+reach: by the engine's own numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39; Pocillopora
+0.51 and Montipora 0.57 just above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at
+0.74 to 0.77 (the REE-374 study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
 player's right rate on the other questions; arithmetic, not a replay. Where the change acts on P1: the Again gate (about
 +3 points), far more than the draw (the expected right rate of the next question 81% → 82%).
 
@@ -482,7 +484,9 @@ by a point or two, inside the seeds' spread; the control moved the answers out o
 (73% → 72%) only slightly. The simulated learner fails every unit alike rather than a few units past their easiest
 photos, and its Agains are easier for it than its other questions (82% against 69%), the opposite of P1's (54% against
 78%), so it does not reproduce the spiral; no unit was left out for good (an episode out of reach ended back within
-reach after a median of 2 to 5 answers). The simulator cannot decide this change (rule L11); the real log
+reach after a median of 2 to 5 answers). These runs read the easiest question as a pair of views or one view where
+the pair is missing, before it took the easier of the two, and before the photos' time terms were served; not run again,
+since the simulator cannot see the mechanism. The simulator cannot decide this change (rule L11); the real log
 above and real use, the change being one switch (`REACH` 0), decide.
 
 ### Which genus comes next: the progressive path
@@ -677,7 +681,8 @@ The "Again: A or B?" after a mix-up and the look-alike duels slipped into the ph
 2-choice contrast of a look-alike pair, under one rule (`quiz.js` `CONTRAST = {P: 0.1, GAP: 2, Q: 3}`):
 
 - A mix-up in the photo quiz queues its pair (`quiz.js` `rematchAdd`: up to `CONTRAST.Q` pairs, the oldest first; a pair
-  already waiting is not queued twice; with the queue full a new mix-up waits for its next miss). Its **Again** comes
+  already waiting is not queued twice; with the queue full the oldest pair waiting out of reach gives its place, and with
+  none waiting a new mix-up waits for its next miss). Its **Again** comes
   `CONTRAST.GAP` questions after the mix-up, on a unit of the pair met and ready, when it is within reach ("Within
   reach": `model.js` `reachPick`); else the pair waits in its place, the next pair due is tried, and it is tried again at
   the next question.

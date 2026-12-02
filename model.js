@@ -224,9 +224,10 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
 // lo: the easiest question the unit can give, the one its reach is read from (reachOf), {d, sd}, null with no photo: per
-// observation, as a question shows it and the scorer counts it (quiz.js solo), the mean of the easiest photo of each
-// view a question shows together (wide and closer; a two-level unit's wide and close-up), else (a view missing, or one
-// view only: the fish) its easiest photo PICKD.SINGLE harder; sd the mean of those photos' widths. The lowest d.
+// observation, as a question shows it and the scorer counts it (quiz.js solo), the easier of the mean of the easiest
+// photo of each view a question shows together (wide and closer; a two-level unit's wide and close-up; sd the mean of
+// their widths) and its easiest photo alone, PICKD.SINGLE harder (a single-view question; the only one with a view
+// missing, or one view only: the fish). The lowest d.
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -264,11 +265,11 @@ const drawPhotosCalc = n => {
   let lo = null;
   best.forEach(o => {
     const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
-      one = L ? null : Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null),
-      q = L
-        ? {d: L.reduce((t, e) => t + e.d, 0) / L.length, sd: L.reduce((t, e) => t + e.sd, 0) / L.length}
-        : {d: one.d + PICKD.SINGLE, sd: one.sd};
-    if (!lo || q.d < lo.d) lo = q;
+      one = Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null);
+    [
+      L && {d: L.reduce((t, e) => t + e.d, 0) / L.length, sd: L.reduce((t, e) => t + e.sd, 0) / L.length},
+      {d: one.d + PICKD.SINGLE, sd: one.sd}
+    ].forEach(q => q && (!lo || q.d < lo.d) && (lo = q));
   });
   return {pics, d, lo};
 };

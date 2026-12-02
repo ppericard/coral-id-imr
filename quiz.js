@@ -2306,6 +2306,8 @@ let rematch = [], // the pairs queued by mix-ups, oldest first: {pair, at: answe
 // Queues the pair of a mix-up (CONTRAST.Q at most, a pair already waiting not twice). True when it is in the queue.
 // mim: the id of the mimicry pair when the photo missed was of the class and the answer the unit it resembles, kept on
 // the entry (a string, as the planner's snapshots copy it) so its Again shows the pair's species.
+// With the queue full, the oldest pair waiting out of reach (planPhoto marks it out; docs/LEARNING.md "Within reach")
+// gives its place, so pairs out of reach never hold every new mix-up back; it comes back at its next mix-up.
 const rematchAdd = (pair, at, mim = '') => {
   if (!Array.isArray(rematch)) rematch = rematch ? [rematch] : [];
   const k = pair.slice().sort().join('|'),
@@ -2314,7 +2316,11 @@ const rematchAdd = (pair, at, mim = '') => {
     if (mim && !r.mim) rematch = rematch.map(x => (x === r ? {...x, mim} : x));
     return true;
   }
-  if (rematch.length >= CONTRAST.Q) return false;
+  if (rematch.length >= CONTRAST.Q) {
+    const w = rematch.find(x => 'out' in x);
+    if (!w) return false;
+    rematch = rematch.filter(x => x !== w);
+  }
   rematch = [...rematch, {pair, at, ...(mim ? {mim} : {})}];
   return true;
 };

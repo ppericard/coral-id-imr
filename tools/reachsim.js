@@ -205,7 +205,12 @@ function log() {
   console.log('Per player: answers, right %; on units out of reach when asked (reach < 0.5): answers and right %; the draw\'s');
   console.log("share on units out of reach and the model's expected right % of the next question, before -> after (mean over the answers).\n");
   players.forEach((name, pi) => {
-    const L = by.get(name).map(r => rowOf('p', r));
+    // In time order (as core.js replayProgress sorts them; a stable sort keeps the tab's order within a minute): an
+    // offline batch sent late sits in the tab after newer answers from another device.
+    const L = by
+      .get(name)
+      .map(r => rowOf('p', r))
+      .sort((a, b) => a[1] - b[1]);
     if (L.length < 20) return;
     let state = null;
     const units = {},

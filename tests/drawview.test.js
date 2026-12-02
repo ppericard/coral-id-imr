@@ -975,6 +975,15 @@ test("drawPhotosCalc keeps the unit's easiest question (lo): a colony's shown vi
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   let out = ctx.calc('A');
   assert.ok(near(out.lo.d, (-0.2 + 0.1) / 2) && near(out.lo.sd, (0.7 + 0.9) / 2), JSON.stringify(out.lo));
+  // A colony with both views can also be shown one view alone (photoSet's single-view question): its easiest question is
+  // the easier of the two, here its colony photo alone, -1.5 + SINGLE = -1, under the pair's mean (-1.5 + 1) / 2 = -0.25
+  // (Codex on #1701).
+  ph.wide[1].d = -1.5;
+  ph.medium[0].d = 1;
+  out = ctx.calc('A');
+  assert.ok(near(out.lo.d, -1) && near(out.lo.sd, 0.7), JSON.stringify(out.lo));
+  ph.wide[1].d = -0.2;
+  ph.medium[0].d = 0.1;
   // B's corallites photo alone is easier than A's pair once it is easy enough: 0.2 + SINGLE = 0.7 > -0.05; at -0.8, -0.3.
   ph.macro[0].d = -0.8;
   out = ctx.calc('A');
@@ -1119,13 +1128,13 @@ test('a waiting Again lets a duel, a Find the X and the next pair of the queue t
   M.queue([{pair: ['A', 'B'], at: 5}]);
   let q = plan(10);
   assert.ok(q && q.auto === 'C|D', 'a duel: ' + JSON.stringify(q));
-  assert.deepStrictEqual(M.left(), ['A|B']);
+  assert.deepStrictEqual([...M.left()], ['A|B']);
   // A Find the X, likewise.
   ({plan, M} = contrastPlanner({find: Object.assign(['quiz', 'D'], {findx: 1})}));
   M.queue([{pair: ['A', 'B'], at: 5}]);
   q = plan(10);
   assert.ok(q && q.findx, 'a Find the X: ' + JSON.stringify(q));
-  assert.deepStrictEqual(M.left(), ['A|B']);
+  assert.deepStrictEqual([...M.left()], ['A|B']);
   // The next pair of the queue, within reach, is asked while the first waits.
   let away = true;
   ({plan, M} = contrastPlanner({out: L => away && L.includes('A')}));
@@ -1135,7 +1144,7 @@ test('a waiting Again lets a duel, a Find the X and the next pair of the queue t
   ]);
   q = plan(10);
   assert.ok(q && q.again && q[1] === 'C', 'the next Again: ' + JSON.stringify(q));
-  assert.deepStrictEqual(M.left(), ['A|B']);
+  assert.deepStrictEqual([...M.left()], ['A|B']);
   // A pair not due yet (within CONTRAST.GAP of its mix-up) still holds the duels back, as before.
   ({plan, M} = contrastPlanner({P: 1}));
   M.queue([{pair: ['A', 'B'], at: 9}]);
@@ -1147,7 +1156,7 @@ test('a waiting Again lets a duel, a Find the X and the next pair of the queue t
   away = false;
   q = plan(11);
   assert.ok(q && q.again && q[1] === 'A', 'back within reach: ' + JSON.stringify(q));
-  assert.deepStrictEqual(M.left(), []);
+  assert.deepStrictEqual([...M.left()], []);
 });
 
 // tools/learnsim.js reads the reach of each question from the app it plays (loOf, reachAt). tools/answercost.js plays an
@@ -1185,4 +1194,44 @@ test('learnsim: the reach measure on an app without drawPhotos is null, never an
   vm.runInContext(code, now);
   assert.deepStrictEqual({...now.R.loOf('A')}, {d: 1.2, sd: 0.7});
   assert.ok(Math.abs(now.R.reachAt('A') - Math.exp(-((2.2 / 0.7) ** 2) / 2)) < 1e-12);
+});
+
+// The queue's cap (quiz.js rematchAdd, CONTRAST.Q) and the pairs waiting out of reach (planPhoto marks them out): a
+// queue full of waiting pairs must not refuse every new mix-up (Codex on #1701). The oldest waiting pair gives its place
+// to the new one; a queue full of pairs not waiting refuses it, as before.
+test('the Again queue: a new mix-up takes the place of the oldest pair waiting out of reach, never of one due', () => {
+  const ctx = {CONTRAST: {Q: 3}};
+  vm.createContext(ctx);
+  vm.runInContext(
+    'let rematch = [];\n' +
+      cut(src('quiz.js'), "const rematchAdd = (pair, at, mim = '') => {", '\n};\n', {through: 1, file: 'quiz.js'}) +
+      '\nthis.M = {rematchAdd, set: L => (rematch = L), left: () => rematch.map(r => r.pair.join("|"))};',
+    ctx
+  );
+  const M = ctx.M;
+  // Three pairs waiting out of reach: the new mix-up comes in, in place of the oldest waiting one.
+  M.set([
+    {pair: ['A', 'B'], at: 1, out: 9},
+    {pair: ['C', 'D'], at: 2, out: 9},
+    {pair: ['E', 'F'], at: 3, out: 9}
+  ]);
+  assert.strictEqual(M.rematchAdd(['G', 'H'], 10), true);
+  assert.deepStrictEqual([...M.left()], ['C|D', 'E|F', 'G|H']);
+  // One waiting among pairs not waiting: that one gives its place, the others keep theirs and their order.
+  M.set([
+    {pair: ['A', 'B'], at: 1},
+    {pair: ['C', 'D'], at: 2, out: 9},
+    {pair: ['E', 'F'], at: 3}
+  ]);
+  assert.strictEqual(M.rematchAdd(['G', 'H'], 10), true);
+  assert.deepStrictEqual([...M.left()], ['A|B', 'E|F', 'G|H']);
+  // None waiting: the queue is full, the new mix-up waits for its next miss, as before; a pair already queued, kept.
+  M.set([
+    {pair: ['A', 'B'], at: 1},
+    {pair: ['C', 'D'], at: 2},
+    {pair: ['E', 'F'], at: 3}
+  ]);
+  assert.strictEqual(M.rematchAdd(['G', 'H'], 10), false);
+  assert.strictEqual(M.rematchAdd(['B', 'A'], 10), true);
+  assert.deepStrictEqual([...M.left()], ['A|B', 'C|D', 'E|F']);
 });

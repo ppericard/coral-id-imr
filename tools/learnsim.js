@@ -628,9 +628,10 @@ function play(cfg) {
       let lo = null;
       best.forEach(o => {
         const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
-          one = L ? null : Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null),
-          q = L ? {d: mean(L.map(e => e.d)), sd: mean(L.map(e => e.sd))} : one ? {d: one.d + PICKD.SINGLE, sd: one.sd} : null;
-        if (q && (!lo || q.d < lo.d)) lo = q;
+          one = Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null);
+        [L && {d: mean(L.map(e => e.d)), sd: mean(L.map(e => e.sd))}, one && {d: one.d + PICKD.SINGLE, sd: one.sd}].forEach(
+          q => q && (!lo || q.d < lo.d) && (lo = q)
+        );
       });
       return lo;
     },
