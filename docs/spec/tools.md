@@ -255,7 +255,9 @@ subject is a test case, not the definition of the target.
   (the account made, its first load); after the idle fill, K syncs (`syncPush`: the copy held or a load, the merge, the
   save and its reply) are each counted in a window of their own with the fill they leave (asked as the next plan asks
   it), the row's `syncs`: whether the data version moved, the units filled again, `drawPhotosCalc`, whether the state
-  version moved and the state views computed (`STATE_CALCS`, REE-300), the named calls,
+  version moved and the state views computed (`STATE_CALCS`, REE-300), the views the next read computes (a window of its
+  own after the sync: the score of each unit of the subject on screen's progress scale, as its pill, its progress page and
+  the draw read them; a view the sync's visits took the place of is made again there), the named calls,
   the requests the sheet answered, the views computed (`calcs`), a table of its own. The tool also waits, after the
   syncs, for the tip outside the games (`quiz.js` `tipOut`, `TIP.OUT` ms on the machine's clock, started over by every
   page drawn, a sync's merge redraws included) to have fired: its card logs an event whose id takes a number from
