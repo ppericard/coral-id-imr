@@ -189,9 +189,12 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // REE-52's phase re-judge, the held species: 6 more sub-adults in play with a card (2 emperor angelfish, 2 Platax
   // batavianus, 1 Platax pinnatus, 1 Plectorhinchus chaetodonoides; their young sourced as different), each beside an
   // adult of its species; its 6 Ostracion cubicus sub-adults are on a flagged species, so they bring the phase card.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1245, juvOff: 2069, subOn: 21, subOff: 0, noAdult: 0});
-  // the 21 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips and the 6 of the held species;
-  // their young sourced as different), under the same rule
+  // REE-272's second fish wave (308 candidates): 37 more juveniles in play with a card and 1 more sub-adult (a Platax
+  // pinnatus), each beside an adult of its species, and 58 more juveniles with no card, on species with no source saying
+  // the young differ.
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1282, juvOff: 2127, subOn: 22, subOff: 0, noAdult: 0});
+  // the 22 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips, the 6 of the held species and
+  // the second wave's Platax pinnatus; their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');
   assert.ok(c && c.k === 'juvenile' && gate.phaseWord(c.p, c.k) === 'Sub-adult', JSON.stringify(c));
 });

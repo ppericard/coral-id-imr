@@ -209,6 +209,46 @@
     0.92,
     0.85
    ]
+  },
+  "fish-s212-cand-63890875": {
+   "code": "p1g0sl1ja2",
+   "keep": "best"
+  },
+  "fish-s212-cand-57217387": {
+   "code": "p1g0sl1j4",
+   "keep": "best",
+   "unsure": [
+    "code"
+   ],
+   "note": "turquoise gravel and dark top: may be an aquarium (flag a)"
+  },
+  "fish-s212-cand-613331613": {
+   "code": "p1g0sm1ja1",
+   "keep": "best"
+  },
+  "fish-s212-cand-207224891": {
+   "code": "p1g0ms1jc2",
+   "keep": "alt"
+  },
+  "fish-s212-cand-207224775": {
+   "code": "p1g0sm1j4",
+   "keep": "best"
+  },
+  "fish-s212-cand-435373002": {
+   "code": "p1g0sloj4",
+   "keep": "best"
+  },
+  "fish-s212-cand-284040506": {
+   "code": "p1g0sl1j5",
+   "keep": "best"
+  },
+  "fish-s212-cand-284040549": {
+   "code": "t0g0sl1j3",
+   "keep": "alt"
+  },
+  "fish-s212-cand-615720842": {
+   "code": "p1g1mm1c2",
+   "keep": "best"
   }
  }
 }

@@ -287,6 +287,18 @@
   "fish-s500-cand-341067612": {
    "code": "d1g0smka2",
    "keep": "alt"
+  },
+  "fish-s500-cand-553223196": {
+   "code": "d1g1ms1c1",
+   "keep": "best"
+  },
+  "fish-s500-cand-553223228": {
+   "code": "d1g2ms1c1",
+   "keep": "dup"
+  },
+  "fish-s500-cand-195479369": {
+   "code": "d1g0sl14",
+   "keep": "best"
   }
  }
 }

@@ -245,6 +245,14 @@
   "fish-s533-cand-364370058": {
    "code": "p1g1ss12",
    "keep": "best"
+  },
+  "fish-s533-cand-570301085": {
+   "code": "o1g1mmx2",
+   "keep": "best",
+   "unsure": [
+    "code"
+   ],
+   "note": "two anemonefish of different looks, the subject unclear; the green glow may be an aquarium"
   }
  }
 }

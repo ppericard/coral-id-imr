@@ -302,6 +302,26 @@
   "fish-s217-cand-699380580": {
    "code": "p1g0sl14",
    "keep": "best"
+  },
+  "fish-s217-cand-325219150": {
+   "code": "p1g1mm13",
+   "keep": "best",
+   "phase": "male"
+  },
+  "fish-s217-cand-458790695": {
+   "code": "p1g0sl1w5",
+   "keep": "best",
+   "phase": "male",
+   "bb": [
+    0.24,
+    0.2,
+    0.75,
+    0.97
+   ]
+  },
+  "fish-s217-cand-246522068": {
+   "code": "p1g0bl12",
+   "keep": "best"
   }
  }
 }
