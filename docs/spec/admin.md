@@ -27,7 +27,7 @@ over the cap).
 
 | Group | Tab | Views (the address of each, after its subject's prefix: `#coral/inbox/todo/all`, the fish side's `#fish/inbox/todo/all`; the shared Players pages carry none) |
 |---|---|---|
-| Inbox | To do | All `#inbox/todo/all` · Reports `#inbox/todo/reports` · Errors `#inbox/todo/errors` · Alerts `#inbox/todo/alerts` · Health `#inbox/todo/health` · Points `#inbox/todo/points` · Reviews `#inbox/todo/reviews` |
+| Inbox | To do | All `#inbox/todo/all` · Reports `#inbox/todo/reports` · Errors `#inbox/todo/errors` · Alerts `#inbox/todo/alerts` · Health `#inbox/todo/health` · Points `#inbox/todo/points` · Reviews `#inbox/todo/reviews` · Photo checks `#inbox/todo/photo-checks` |
 | Inbox | Coverage | Games `#inbox/coverage/games` · Sheets & ID Key `#inbox/coverage/sheets-id-key` · Rights `#inbox/coverage/rights` |
 | Photos | Tree | Key `#photos/tree/key/<node id>` · WoRMS `#photos/tree/worms/<node id>` |
 | Photos | Candidates | `#photos/candidates` |

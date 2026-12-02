@@ -1723,7 +1723,14 @@ const shared = p => SHARED.includes(p);
 // Coverage › Rights (renderRights); To do › Alerts (renderAlerts: the sheet's Alerts tab, about no subject).
 // Photo stats › Taxa (admin-taxa.js): the taxa out of play and why, from what the admin holds for each subject.
 // To do › Reviews (admin-reviews.js): its sets hold items of any subject, each named; a set's page sits under it.
-const EVERY = ['inbox/coverage/rights', 'inbox/todo/alerts', 'photos/stats/taxa', 'photos/stats/difficulty', 'inbox/todo/reviews'];
+const EVERY = [
+  'inbox/coverage/rights',
+  'inbox/todo/alerts',
+  'photos/stats/taxa',
+  'photos/stats/difficulty',
+  'inbox/todo/reviews',
+  'inbox/todo/photo-checks'
+];
 // A view with work of its own (options.live): had by a subject of its rank while live() says it has work, whatever
 // SUBJECTS admin pages lists; drawn by options.draw once on screen, work or not (render), so its last answer never
 // lands on "Not for … yet" (Photo review › Light proposals, admin-light.js; Cover proposals, admin-covers.js). draw()
@@ -1795,7 +1802,10 @@ const GROUPS = [
           ['points', 'Points'],
           // The review sets: a chosen sample of what the AIs and rules decided alone, checked by hand (admin-reviews.js;
           // docs/spec/reviews.md); every subject's (EVERY), as a set holds items of several subjects.
-          ['reviews', 'Reviews']
+          ['reviews', 'Reviews'],
+          // The game photos an agent proposes to exclude or move, one screen, applied at once (admin-checks.js;
+          // docs/spec/photo-checks.md); every subject's (EVERY), as a set holds photos of several subjects.
+          ['photo-checks', 'Photo checks']
         ]
       ],
       [
@@ -2066,9 +2076,11 @@ function navs(tn) {
           ? ` ${ptOpen()}`
           : h === 'inbox/todo/reviews' && typeof rvOpen === 'function' && rvOpen()
             ? ` ${rvOpen()}` // the review sets still open: on this view only, never the Inbox's count (R4)
-            : OV[h]
-              ? ` ⚠ ${OV[h]}`
-              : '',
+            : h === 'inbox/todo/photo-checks' && typeof chkOpen === 'function' && chkOpen()
+              ? ` ${chkOpen()}` // the photo checks' proposals not done yet: on this view only
+              : OV[h]
+                ? ` ⚠ ${OV[h]}`
+                : '',
     tcnt = t => (t[0] === 'inbox/todo' && th ? ` (${th})` : t[0] === 'inbox/coverage' && OV.n ? ' ⚠' : '');
   const sw = $('subj');
   if (sw && SUBJECTS.length > 1) {
@@ -2154,6 +2166,7 @@ const modeKey = () =>
                 'inbox/todo/health': 'health',
                 'inbox/todo/points': 'points',
                 'inbox/todo/reviews': 'reviews',
+                'inbox/todo/photo-checks': 'checks',
                 'inbox/coverage/games': 'cov',
                 'inbox/coverage/sheets-id-key': 'kcov',
                 'inbox/coverage/rights': 'rights',
@@ -4219,6 +4232,9 @@ function render() {
         ? renderRvSet(cur.slice(RV_R.length))
         : renderRvList()
       : addEventListener('load', () => render(), {once: true});
+  // To do › Photo checks (admin-checks.js), drawn once its script is in when opened from its address.
+  if (cur === 'inbox/todo/photo-checks')
+    return typeof renderChecks === 'function' ? renderChecks() : addEventListener('load', () => render(), {once: true});
   // Game coverage with the Where to look banner above it (folded, open in full with ?look=all: lookAll): one page for
   // every subject, its rows and columns from the subject's builder (COV_BUILD).
   if (cur === 'inbox/coverage/games') return renderCov(ASUBJ);
