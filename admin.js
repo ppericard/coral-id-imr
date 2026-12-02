@@ -8682,7 +8682,7 @@ const treeSummary = (S, rest) => {
     [nDiff(D.seen, V.seen), `${w} photo set aside`, `${w} photos set aside`],
     [rest ? 0 : nDiff(D.out, V.out), `${w} photo not this species`, `${w} photos not this species`],
     ...ranksOf(S).map((r, i) => {
-      const pick = m => Object.fromEntries(Object.entries((rest ? noCover : x => x)(m)).filter(([x]) => fuRankOf(S, x) === r));
+      const pick = m => Object.fromEntries(Object.entries((rest ? noCover : x => x)(m) || {}).filter(([x]) => fuRankOf(S, x) === r));
       return [nDiff(pick(D.genera), pick(V.genera)), i ? `${w} ${r} cover` : `${w} ${r}`, i ? '' : `${w} ${r.replace(/y$/, 'ie')}s`];
     }),
     [nDiff(D.flag, V.flag), `${w} triage flag`],
