@@ -2876,3 +2876,10 @@ his remarks that answer no question are left out (the report keeps them).
   and in the sheet's `hold_`, now (sheet gate and changes file, rules D3 and D4). Decisions 1, 3, 4 and 5 are other
   issues. Applied: REE-376, `core/elo.js` `holdE`, `model.js` `holdRead`, `tools/sync/Code.gs` `hold_`,
   `docs/LEARNING.md`, `docs/spec/sync.md`.
+- **15:12, rule W27 by part (REE-284; on the integrator's proposal of 15:11).** «ok pour la règle W27 par partie, et
+  relance le découpage». Decided (the proposal he approved): the shared core counts part by part, each `core/*.js` file
+  its own lane; `core.js` and the copy embedded in `Code.gs` are generated, so a conflict on them is resolved by
+  regenerating them (`python3 tools/sync_core.py --fix`), not by holding the lane; the sheet script `VERSION` stays one
+  at a time, assigned at merge (`tools/queue/seqver.sh`). The second half, the split restarting (`model.js`, `quiz.js`,
+  `app.js`), is REE-284's own work, not this entry's. Applied: rules/ship.md W27, tools/queue (`uptodate.sh`,
+  `assignver.sh`, `resolve_gs.py`), docs/decisions/2026-12-02-w27-by-part.md, #1711.
