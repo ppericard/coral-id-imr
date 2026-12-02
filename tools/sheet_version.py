@@ -42,7 +42,10 @@ head, and merges.
 - a PR assigned: no changes file, VERSION one above the base's, line 1 short, HISTORY.md the base's with one entry for vN
   on top, every gate it adds at vN, none above, no bare placeholder;
 - a PR with no Code.gs change: no changes file, VERSION and line 1 untouched, HISTORY.md's versions as on the base, no
-  gate above VERSION;
+  gate above VERSION; the same for a PR that changes Code.gs's comments only (Pierre, 2026-11-26 17:24, REE-234):
+  Code.gs identical to the base's once its comments are stripped (comments_only: read as JavaScript, any doubt is a
+  code change, and so is a comment naming what a reader of the text takes as meaning, MEANT, added, dropped, edited or
+  moved);
 - --main (main itself, or a merge train about to become main): no changes file left, no gate above VERSION and no bare
   placeholder, whatever the base.
 
@@ -179,6 +182,215 @@ def write_digest(root='.'):
         return '%s: MANIFEST_SHA256 already %s' % (GS, want[:12])
     open(os.path.join(root, GS), 'w', encoding='utf-8').write(new)
     return '%s: MANIFEST_SHA256 set to %s (add the changes file: the script must be installed to take the manifest)' % (GS, want[:12])
+
+
+# Comments only (rule D3; Pierre, 2026-11-26 17:24, REE-234): a Code.gs change that leaves it identical once its comments
+# are stripped needs no new VERSION. The comparison reads the script as JavaScript (strings, templates, regular
+# expressions, comments); whatever it cannot read with certainty counts as a code change, and the PR then adds its
+# changes file as before. A slash is read by what comes before it: after a value (a name, a number, a string, a
+# template, a regular expression, ")" or "]") a division; after an operator, a keyword below, "(", "{" or a control
+# keyword's ")" a regular expression; after anything that can be either ("}", "++", "--", a word that is a keyword or a
+# name, a line break after a value) it is never guessed: the script cannot be read with certainty.
+# Keywords after which a slash starts a regular expression (unless written after "." as a property name).
+RE_AFTER = frozenset('return typeof instanceof in new delete void throw case do else debugger break continue'.split())
+# Words that are a keyword in one place and a name in another (an operand or the end of one): a slash after them is
+# never guessed.
+EITHER = frozenset(('yield', 'await', 'of'))
+# Keywords whose parentheses are followed by a statement, so a slash after their ")" starts a regular expression
+# (`for await (` too).
+CONTROL = frozenset(('if', 'while', 'for', 'with'))
+# After these, a slash is a division.
+VALUE = ('word', 'prop', 'val', ')', ']')
+# Comments that some reader of the text takes as meaning: the self-update and this tool (the first `const VERSION = N;`,
+# `MANIFEST_SHA256`, `function autoUpdate(`), tools/sync_core.py (the markers around core.js) and Apps Script itself
+# (the @OnlyCurrentDoc annotations). Adding, dropping, editing or moving a comment that names one is never "comments only".
+MEANT = ('const VERSION', 'MANIFEST_SHA256', 'function autoUpdate(', 'BEGIN core.js', 'END core.js', 'OnlyCurrentDoc')
+NEWLINES = '\n\r' + chr(0x2028) + chr(0x2029)  # JavaScript's line terminators
+BOM = chr(0xFEFF)  # a space to JavaScript
+WORD = re.compile(r'[\w$]+|[^\x00-\x7f\s]+')  # a name, a keyword or a number; other non-ASCII text, read as one word
+FLAGS = re.compile(r'[\w$]*')  # a regular expression's flags
+
+
+def _quoted(src, i, q):
+    """End (past the closing quote) of the string opened at src[i] == q, or None: unterminated, or a bare line break."""
+    j, n = i + 1, len(src)
+    while j < n:
+        c = src[j]
+        if c == '\\':
+            j += 2
+            continue
+        if c == q:
+            return j + 1
+        if c in NEWLINES:
+            return None
+        j += 1
+    return None
+
+
+def _template(src, j):
+    """From inside a template literal at j: (end, True) past its closing backtick, (end, False) past a `${`, or None."""
+    n = len(src)
+    while j < n:
+        c = src[j]
+        if c == '\\':
+            j += 2
+            continue
+        if c == '`':
+            return j + 1, True
+        if c == '$' and src[j + 1 : j + 2] == '{':
+            return j + 2, False
+        j += 1
+    return None
+
+
+def _regex(src, i):
+    """End (past its flags) of the regular expression literal opened at src[i] == '/', or None."""
+    j, n, cls = i + 1, len(src), False
+    while j < n:
+        c = src[j]
+        if c in NEWLINES:
+            return None
+        if c == '\\':
+            j += 2
+            continue
+        if cls:
+            cls = c != ']'
+        elif c == '[':
+            cls = True
+        elif c == '/':
+            return FLAGS.match(src, j + 1).end()
+        j += 1
+    return None
+
+
+def stripped(src):
+    """(the code of a script with its comments stripped, its comments as [(where in that code, text)]) or None when it
+    cannot be read with certainty. The code keeps every token as written; each run of spaces and comments between two
+    tokens becomes one space, or one line break when it holds one (a line break can end a statement in JavaScript)."""
+    out, notes = [], []
+    size = 0  # the length of the code so far
+    gap = ''  # the run since the last token: '' (none), ' ' or '\n'
+    kind = ''  # the last token's kind: '' (start), 'word', 'prop' (a word after "."), 'kw' (RE_AFTER), 'either'
+    # (EITHER), 'val', ')c' (the end of a control keyword's parentheses), '++' (or "--"), or the punctuator itself
+    words = ['', '']  # the last two tokens, to tell `for await (`
+    parens, braces = [], []  # each open "(": opened by a control keyword?; each open template "${": its "{" depth
+    i, n = 0, len(src)
+
+    def put(tok, k):
+        nonlocal gap, kind, size
+        if gap and out:
+            out.append(gap)
+            size += 1
+        out.append(tok)
+        size += len(tok)
+        words[:] = [words[1], tok]
+        gap, kind = '', k
+
+    def space(text):
+        nonlocal gap
+        gap = '\n' if gap == '\n' or any(c in text for c in NEWLINES) else ' '
+
+    while i < n:
+        c, two = src[i], src[i : i + 2]
+        if c.isspace() or c == BOM:
+            j = i
+            while j < n and (src[j].isspace() or src[j] == BOM):
+                j += 1
+            space(src[i:j])
+            i = j
+        elif two == '//':
+            j = i
+            while j < n and src[j] not in NEWLINES:
+                j += 1
+            notes.append((size, src[i:j]))
+            space(' ')
+            i = j
+        elif two == '/*':
+            j = src.find('*/', i + 2)
+            if j < 0:
+                return None
+            notes.append((size, src[i : j + 2]))
+            space(src[i : j + 2])
+            i = j + 2
+        elif src.startswith('<!--', i) or src.startswith('-->', i):
+            return None  # an HTML-like comment of a classic script: never guessed
+        elif c in '\'"':
+            j = _quoted(src, i, c)
+            if j is None:
+                return None
+            put(src[i:j], 'val')
+            i = j
+        elif c == '`' or (c == '}' and braces and braces[-1] == 0):
+            if c == '}':
+                braces.pop()
+            got = _template(src, i + 1)
+            if got is None:
+                return None
+            j, closed = got
+            if not closed:
+                braces.append(0)
+            put(src[i:j], 'val' if closed else '(')
+            i = j
+        elif c == '/' and kind in ('either', '}', '++', '.'):
+            return None  # a division or a regular expression: never guessed
+        elif c == '/' and kind in VALUE:
+            if gap == '\n':
+                return None  # a division at the start of a line, or a regular expression after a statement the line ended
+            put('/', '/')
+            i += 1
+        elif c == '/':
+            j = _regex(src, i)  # after an operator, a keyword, "(", "{" or a control's ")": a regular expression
+            if j is None:
+                return None
+            put(src[i:j], 'val')
+            i = j
+        elif two in ('++', '--'):
+            put(two, '++')  # postfix (the end of a value) or prefix (the start of one)
+            i += 2
+        elif src.startswith('...', i):
+            put('...', '...')  # a spread: a value follows, never a property name
+            i += 3
+        else:
+            m = WORD.match(src, i)
+            if m:
+                w = m.group(0)
+                put(w, 'prop' if kind == '.' else 'either' if w in EITHER else 'kw' if w in RE_AFTER else 'word')
+                i = m.end()
+                continue
+            k = c
+            if c == '(':
+                parens.append((kind == 'word' and words[1] in CONTROL) or (kind == 'either' and words == ['for', 'await']))
+            elif c == ')':
+                if not parens:
+                    return None
+                k = ')c' if parens.pop() else ')'
+            elif c == '{' and braces:
+                braces[-1] += 1
+            elif c == '}' and braces:
+                braces[-1] -= 1
+            put(c, k)
+            i += 1
+    if parens or braces:
+        return None
+    return ''.join(out), notes
+
+
+def comments_only(base_src, src):
+    """None when src is base_src with only its comments (and the spaces around them) changed, as stripped() reads both;
+    else why not, in a few words. Line 1 (a comment) is checked on its own: header()."""
+    a, b = stripped(base_src), stripped(src)
+    if a is None or b is None:
+        return 'the script could not be read with certainty'
+    if a[0] != b[0]:
+        return 'its code changed, not only its comments'
+    # The comments that name a meaning, each with where it stands in the code: one added, dropped, edited or moved
+    # (a reader takes the first `const VERSION = N;` it finds) is never comments only.
+    meant = lambda notes: [(at, t) for at, t in notes if any(w in t for w in MEANT)]
+    was, now = meant(a[1]), meant(b[1])
+    if was != now:
+        names = sorted({w for _, t in set(was) ^ set(now) or set(was + now) for w in MEANT if w in t})
+        return 'a comment it adds, drops, edits or moves names %s, which a reader of the text takes as meaning' % ', '.join(names)
+    return None
 
 
 def flat(entry, md=True):
@@ -419,13 +631,15 @@ def problems(root='.', base=None, main=False):
             errs.append('%s: the header\'s history line changed: leave it to --assign and write tools/sync/changes/<branch>.md' % GS)
         if hist_moved:
             errs.append('%s: an entry added or dropped without a new VERSION: --assign writes it at merge, from tools/sync/changes/<branch>.md' % HIST)
-        if edited:
-            errs.append('%s changed: write its history entry in tools/sync/changes/<branch>.md and leave VERSION alone (assigned at merge, rule D3)' % GS)
+        why = comments_only(bsrc, src) if edited else None
+        if why:
+            errs.append('%s changed: write its history entry in tools/sync/changes/<branch>.md and leave VERSION alone (assigned at merge, rule D3);'
+                        ' a change to its comments only needs neither, but here %s' % (GS, why))
         if high and not main:
             errs.append('gates above VERSION %d: %s: a gate waits for a Code.gs change (rule D4)' % (v, ', '.join(high)))
         if left and not main:
             errs.append('the placeholder %s in %s, but no sheet change to assign' % (TOKEN, ', '.join(sorted(left))))
-        return errs, 'no sheet change'
+        return errs, 'no sheet change' + (' (%s: comments only, rule D3)' % GS if edited else '')
     if v == bv + 1:
         if h[3]:
             errs.append('%s: VERSION %d with the long header: line 1 is the short form once a version is assigned (python3 tools/sheet_version.py --assign)' % (GS, v))
