@@ -767,6 +767,14 @@ function mergeSavedIn(j) {
   });
   showBon(); // ⚙'s opt-in switches, from the subject on screen's settings
 }
+// A saved copy's surprise cards (quiz.js WINKK: {unit: answer count when shown}) of subject S, its units in the spelling they have
+// now (core.js idCopy, unitIn), the text as it came when none moves.
+const winkOf = (S, d) => {
+  const k = subjKey(S.id, 'wink');
+  return S.renamed && S.renamed.scheme && typeof d[k] === 'string'
+    ? idCopy({[k]: d[k]}, (id, sid) => unitIn(subjectOf(sid), id), [S.id])[k]
+    : d[k];
+};
 // One subject's part of mergeSaved, run as the current subject: SYNC[S.base[0]] is its progress as last sent or received,
 // SYNC[S.base[1]] what a send on its way held (core.js SUBJECTS base: SYNC.base and SYNC.pending for the corals).
 // mine: the saved copy is the one this device saved or loaded last (mergeSaved).
@@ -793,7 +801,9 @@ function mergeSubject(j, d, S, mine) {
   })();
   const introIn = () => introMerge(d[INTRO.KEY], d[INTRO.OFFER.KEY]); // first-meeting cards seen on another device
   // The surprise cards (winks) shown on another device: once per player, whatever a reset (quiz.js winkMerge).
-  if (typeof winkMerge === 'function') winkMerge(d[sKey('wink')]);
+  // Its units in the spelling this subject's have (a copy from a script that does not hold them in the scheme yet, in a deploy
+  // window, is mapped, never stored in the old form).
+  if (typeof winkMerge === 'function') winkMerge(winkOf(S, d));
   let R = {};
   try {
     R = JSON.parse(d[sKey('progress')] || '{}') || {};
@@ -2158,7 +2168,15 @@ function signIn(name, pin, j) {
     // and its structure stamps likewise (stKey)
     [RVK, ...rpSubjects().map(rvKey), ...SUBJECTS.filter(S => S.structure).map(stKey)].forEach(k => store.drop(k));
   } catch (e) {}
-  loadData(Object.fromEntries(Object.entries(j.data || {}).filter(([k]) => !(k in M))));
+  // (the surprise cards of the account's copy in the spelling their subject's units have: winkOf)
+  const winkS = new Map(SUBJECTS.map(S => [subjKey(S.id, 'wink'), S]));
+  loadData(
+    Object.fromEntries(
+      Object.entries(j.data || {})
+        .filter(([k]) => !(k in M))
+        .map(([k, v]) => [k, winkS.has(k) ? winkOf(winkS.get(k), j.data) : v])
+    )
+  );
   // Answers played here without an account (the log, or sent anonymously: SYNC.anon) join the account's log with the
   // first save: no rules version applied, so that save gets the replay of the whole log (none adopted before: SYNC.anon).
   if (anon || SYNC.anon)

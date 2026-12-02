@@ -475,20 +475,20 @@ async function findTheXSpecies(b, base, errs) {
     // pyroferus), so they are given one here, in the page only. "Find the Angelfishes" then has the Surgeonfishes' juvenile
     // as its decoy tile, one of its three others, whatever the draw; the question's own photo is the species resembled.
     {
-      const E = ((GX('f:Surgeonfishes') || {}).mim || [])[0];
+      const E = ((GX('fish:family:Surgeonfishes') || {}).mim || [])[0];
       ok(!!E, 'a mimicry entry on the Surgeonfishes');
       if (E) {
-        GX('f:Surgeonfishes').views.wide.forEach(p => mimIn([E], p) === E && (p.xc = [0, 0, 1, 1]));
-        ok(UNITS.fish.tiles('f:Angelfishes').length > 0, 'the Angelfishes have a tile');
+        GX('fish:family:Surgeonfishes').views.wide.forEach(p => mimIn([E], p) === E && (p.xc = [0, 0, 1, 1]));
+        ok(UNITS.fish.tiles('fish:family:Angelfishes').length > 0, 'the Angelfishes have a tile');
         for (let i = 0; i < 12; i++) {
-          const Q0 = planFind('quiz', 'f:Angelfishes', pool(), 0, null);
+          const Q0 = planFind('quiz', 'fish:family:Angelfishes', pool(), 0, null);
           if (!Q0) {
             ok(false, 'no Find the X on the Angelfishes');
             break;
           }
-          const dec = Q0[4].find.filter(x => x.n !== 'f:Angelfishes' && mimUnit(x.n, x.p) === 'f:Angelfishes');
+          const dec = Q0[4].find.filter(x => x.n !== 'fish:family:Angelfishes' && mimUnit(x.n, x.p) === 'fish:family:Angelfishes');
           ok(
-            dec.length === 1 && dec[0].n === 'f:Surgeonfishes' && Q0[2].length === 4,
+            dec.length === 1 && dec[0].n === 'fish:family:Surgeonfishes' && Q0[2].length === 4,
             `the class's decoy tile: ${Q0[2]} ${dec.map(x => x.n)}`
           );
         }
@@ -1217,7 +1217,8 @@ async function freshSeed(b, base, errs, seed, fresh) {
     const starters = slateGenera().filter(n => GX(n).first),
       ph = (t, f) => GX(t).views.wide.find(y => y.f === f) || {};
     ok(
-      starters.slice().sort().join() === 'f:Angelfishes,f:Butterflyfishes,f:Damselfishes,f:Surgeonfishes',
+      starters.slice().sort().join() ===
+        ['Angelfishes', 'Butterflyfishes', 'Damselfishes', 'Surgeonfishes'].map(k => 'fish:family:' + k).join(),
       `the starter core from fish.json: ${starters}`
     );
     // The card: Pierre's ★ Cover while in play (app.js treeCurate: his pick), else the default (app.js seenCover): a photo of its species most seen around the instance's centre (observers,
@@ -1248,10 +1249,10 @@ async function freshSeed(b, base, errs, seed, fresh) {
     );
     // Chromis: with no pick of his, its card shows its species seen by the most distinct
     // observers around the centre, not the first of the easy order.
-    const cg = GX('g:Chromis');
+    const cg = GX('fish:genus:Chromis');
     ok(
-      !cg || cg.coverP || mostSeen(cg.views.wide, ph('g:Chromis', cg.cover)),
-      `Chromis: the card shows its most seen species (${cg && (TREEU.sps[ph('g:Chromis', cg.cover).sp] || {}).name})`
+      !cg || cg.coverP || mostSeen(cg.views.wide, ph('fish:genus:Chromis', cg.cover)),
+      `Chromis: the card shows its most seen species (${cg && (TREEU.sps[ph('fish:genus:Chromis', cg.cover).sp] || {}).name})`
     );
     // No wall: before Open Water a photo under ease 4 may come, but rarely (model.js RARE:
     // about 1 in 10 at most, whatever the pool; the bound below leaves room for 15 photos' noise).
@@ -1275,7 +1276,10 @@ async function freshSeed(b, base, errs, seed, fresh) {
     ok(gated >= N / 2, `only ${gated} photos checked before Open Water`);
     ok(under <= gated / 3, `${under} of ${gated} photos under ease 4 before Open Water: the easy ones should dominate`);
     const cards = Object.keys(introMap()).filter(n => introMap()[n][3] === 's');
-    ok(cards.sort().join() === 'f:Angelfishes,f:Butterflyfishes,f:Damselfishes,f:Surgeonfishes', `the first cards: ${cards}`);
+    ok(
+      cards.sort().join() === ['Angelfishes', 'Butterflyfishes', 'Damselfishes', 'Surgeonfishes'].map(k => 'fish:family:' + k).join(),
+      `the first cards: ${cards}`
+    );
     // The draw itself, on every circle-1 entry before and after Open Water.
     TREEU.c1.forEach(n => {
       const L = GX(n).views.wide,
@@ -1739,13 +1743,16 @@ async function quizAndProgress(b, base, errs) {
     // Typed names.
     const tm = x => typeMatch(x) && typeMatch(x).g;
     ok(
-      tm('Damselfishes') === 'f:Damselfishes' &&
-        tm('Damselfish') === 'f:Damselfishes' &&
-        tm('Chromis') === 'f:Damselfishes' &&
-        tm('Pomacentridae') === 'f:Damselfishes',
+      tm('Damselfishes') === 'fish:family:Damselfishes' &&
+        tm('Damselfish') === 'fish:family:Damselfishes' &&
+        tm('Chromis') === 'fish:family:Damselfishes' &&
+        tm('Pomacentridae') === 'fish:family:Damselfishes',
       'typed: names of the Damselfishes'
     );
-    ok(tm('unicornfish') === 'f:Surgeonfishes' && tm('Moorish idol') === 'f:MoorishIdol', 'typed: parts and two-word names');
+    ok(
+      tm('unicornfish') === 'fish:family:Surgeonfishes' && tm('Moorish idol') === 'fish:family:MoorishIdol',
+      'typed: parts and two-word names'
+    );
     ok(!tm('Acropora'), 'typed: a genus is no fish entry');
     // A genus question's text that names no genus (quiz.js typeKind, typeKindMsg): a family name
     // or a common name is told so, on the game's own names, and the nudge never holds a scientific genus name.
@@ -2151,8 +2158,8 @@ async function quizAndProgress(b, base, errs) {
         new Set(G.map(n => GX(n).name)).size === G.length,
       'sci: a genus in one family only'
     );
-    ok(sci.all().length === G.length && !!setOf('g:Aeoliscus'), 'sci: every circle’s genera, no gate left');
-    ok((typeMatch('Aeoliscus', 'genus') || {}).g === 'g:Aeoliscus', 'sci: typed');
+    ok(sci.all().length === G.length && !!setOf('fish:genus:Aeoliscus'), 'sci: every circle’s genera, no gate left');
+    ok((typeMatch('Aeoliscus', 'genus') || {}).g === 'fish:genus:Aeoliscus', 'sci: typed');
     ok(
       G.every(n => isBonus(n) && setOf(n) === sci),
       'sci: every genus in its set, opened or not'
@@ -2161,8 +2168,11 @@ async function quizAndProgress(b, base, errs) {
     ok(!sci.units().length, 'sci: no genus in play before a family is at Advanced');
     // The boundary: at Open Water nothing, at Advanced the family's
     // genera and the offer.
-    pgAt('f:Butterflyfishes', 0.6);
-    ok(genScore('f:Butterflyfishes') >= LV_AT[0] && genScore('f:Butterflyfishes') < LV_AT[1], 'sci: the family at Open Water');
+    pgAt('fish:family:Butterflyfishes', 0.6);
+    ok(
+      genScore('fish:family:Butterflyfishes') >= LV_AT[0] && genScore('fish:family:Butterflyfishes') < LV_AT[1],
+      'sci: the family at Open Water'
+    );
     ok(!sci.units().length && !(bonusOfferDue() && bonusOfferDue().k === 'sci'), 'sci: nothing at Open Water');
     ok(!pool().some(n => GX(n).rank), 'sci: no genus in play for a player not at IMR');
     // "I'm at IMR": the IMR genera of a family at Open Water come without the offer, Heniochus here; never another genus
@@ -2172,7 +2182,7 @@ async function quizAndProgress(b, base, errs) {
         s0 = localStorage.getItem(sk);
       store.set(sk, {c: 'imr', t: Date.now(), at: 0, via: 'card', h: []});
       const gp = pool().filter(n => GX(n).rank);
-      ok(gp.length === 1 && gp[0] === 'g:Heniochus' && Q.sci === undefined, "sci: I'm at IMR, Heniochus without the offer: " + gp);
+      ok(gp.length === 1 && gp[0] === 'fish:genus:Heniochus' && Q.sci === undefined, "sci: I'm at IMR, Heniochus without the offer: " + gp);
       ok(!bonusOfferDue(), 'sci: no offer for it');
       // The What I learn card: "I'm at IMR" means both, so its Scientific names row is on with no switch tapped; off there,
       // the IMR genera stop too (Q404 A), and back on they return.
@@ -2190,31 +2200,34 @@ async function quizAndProgress(b, base, errs) {
       stateBump();
       route();
       learnSet('sci', false);
-      ok(!rowOn(sr) && !pool().some(n => GX(n).rank) && !sciUp().has('g:Heniochus'), "sci: I'm at IMR, off on the card: Heniochus out too");
+      ok(
+        !rowOn(sr) && !pool().some(n => GX(n).rank) && !sciUp().has('fish:genus:Heniochus'),
+        "sci: I'm at IMR, off on the card: Heniochus out too"
+      );
       learnSet('sci', true);
-      ok(rowOn(sr) && pool().includes('g:Heniochus'), "sci: I'm at IMR, back on: Heniochus back");
+      ok(rowOn(sr) && pool().includes('fish:genus:Heniochus'), "sci: I'm at IMR, back on: Heniochus back");
       ['', 'T', 'V', 'H', 'O'].forEach(x => delete Q['sci' + x]);
       stateBump();
       // EventMeasure is named to an IMR player only: the others read what the names are.
       ok(/EventMeasure/.test(sci.body), 'sci: the offer names EventMeasure for an IMR player');
-      pgAt('f:Surgeonfishes', 0.6);
+      pgAt('fish:family:Surgeonfishes', 0.6);
       ok(
-        pool().includes('g:Naso') && !pool().some(n => /^g:(Acanthurus|Ctenochaetus|Zebrasoma)$/.test(n)),
+        pool().includes('fish:genus:Naso') && !pool().some(n => /^fish:genus:(Acanthurus|Ctenochaetus|Zebrasoma)$/.test(n)),
         'sci: Naso only of the surgeonfishes'
       );
       ok(
-        distractors('f:Surgeonfishes', pool(), 3).every(n => !GX(n).rank),
+        distractors('fish:family:Surgeonfishes', pool(), 3).every(n => !GX(n).rank),
         'sci: a family question still among families'
       );
-      pgAt('f:Surgeonfishes', 0.2);
+      pgAt('fish:family:Surgeonfishes', 0.2);
       // put back as the app writes (app.js storeWrote told)
       if (s0 === null) store.drop(sk);
       else store.raw(sk, s0);
     }
-    pgAt('f:Butterflyfishes', 0.72);
-    ok(genScore('f:Butterflyfishes') >= LV_AT[1], 'sci: the family at Advanced');
+    pgAt('fish:family:Butterflyfishes', 0.72);
+    ok(genScore('fish:family:Butterflyfishes') >= LV_AT[1], 'sci: the family at Advanced');
     ok(
-      sci.units().length && sci.units().every(n => GX(n).parent === 'f:Butterflyfishes'),
+      sci.units().length && sci.units().every(n => GX(n).parent === 'fish:family:Butterflyfishes'),
       'sci: the genera of the family at Advanced only'
     );
     ok(bonusOfferDue() && bonusOfferDue().k === 'sci', 'sci: offered once a family is at Advanced');
@@ -2225,7 +2238,7 @@ async function quizAndProgress(b, base, errs) {
     const pc = progPct();
     bonusSet(true, 'sci');
     ok(
-      pool().some(n => GX(n).rank) && pool().every(n => !GX(n).rank || GX(n).parent === 'f:Butterflyfishes'),
+      pool().some(n => GX(n).rank) && pool().every(n => !GX(n).rank || GX(n).parent === 'fish:family:Butterflyfishes'),
       'sci: on, the genera in play'
     );
     ok(progPct() === pc, 'sci: never counted in the families mean');
@@ -2234,7 +2247,7 @@ async function quizAndProgress(b, base, errs) {
     {
       const gx = pool().find(n => GX(n).rank && !sci.auto().includes(n));
       ok(
-        gx && setLater(gx) && [...Array(40)].every(() => openPick(['f:Spadefishes', gx]) === 'f:Spadefishes'),
+        gx && setLater(gx) && [...Array(40)].every(() => openPick(['fish:family:Spadefishes', gx]) === 'fish:family:Spadefishes'),
         'sci: no genus card while a family is not met: ' + gx
       );
       Q.sciH = true;
@@ -2245,7 +2258,7 @@ async function quizAndProgress(b, base, errs) {
     }
     // The global score (core.js treeScore) counts a genus: half its bar as its species' scientific credit.
     const hs = headScore(),
-      gb = G.find(n => GX(n).parent === 'f:Butterflyfishes'),
+      gb = G.find(n => GX(n).parent === 'fish:family:Butterflyfishes'),
       gs0 = P[gb];
     pgAt(gb, 0.9);
     ok(headScore().raw > hs.raw && headScore().genera > 0 && headScore().S > 0, 'sci: a genus moves the global score');
@@ -2255,7 +2268,7 @@ async function quizAndProgress(b, base, errs) {
     stateBump();
     ok(headPct() === headScore().pct, 'the headline % is the global score');
     const g0 = pool().find(n => GX(n).rank),
-      e0 = 'f:Butterflyfishes';
+      e0 = 'fish:family:Butterflyfishes';
     ok(
       distractors(g0, pool(), 3).every(n => GX(n).rank === 'genus'),
       'sci: a genus question offers genera only'
@@ -2265,18 +2278,24 @@ async function quizAndProgress(b, base, errs) {
       'sci: an entry question offers entries only'
     );
     ok(!UNITS.fish.pairs().some(pr => pr.some(n => GX(n).rank)), 'sci: no duel pair of genera');
-    ok(typeMatch('Chromis').g === 'f:Damselfishes' && typeMatch('Chromis', 'genus').g === 'g:Chromis', 'sci: typed Chromis by rank');
+    ok(
+      typeMatch('Chromis').g === 'fish:family:Damselfishes' && typeMatch('Chromis', 'genus').g === 'fish:genus:Chromis',
+      'sci: typed Chromis by rank'
+    );
     // A genus's WoRMS-accepted name is accepted when typed (Pseudanthias tuka is now Mirolabrichthys).
-    ok(typeMatch('Mirolabrichthys', 'genus') && typeMatch('Mirolabrichthys', 'genus').g === 'g:Pseudanthias', 'sci: typed accepted genus');
+    ok(
+      typeMatch('Mirolabrichthys', 'genus') && typeMatch('Mirolabrichthys', 'genus').g === 'fish:genus:Pseudanthias',
+      'sci: typed accepted genus'
+    );
     // A common name (IMR's Anemonefish) never answers a genus question (docs/FISH_PATH.md).
-    ok((typeMatch('Anemonefish', 'genus') || {}).g !== 'g:Amphiprion', 'sci: IMR common name not a genus answer');
+    ok((typeMatch('Anemonefish', 'genus') || {}).g !== 'fish:genus:Amphiprion', 'sci: IMR common name not a genus answer');
     // A family with a single genus at Advanced still gets 3 wrong genus names (any genus may be a wrong choice, as in the
     // quiz); a genus card's photo is its easiest, most reference-like one, whoever took it (no source tier, rule P1), and
     // a never-seen photo of Pierre's gets no draw bonus.
-    pgAt('f:Butterflyfishes', 0.2);
-    pgAt('f:Spadefishes', 0.72);
+    pgAt('fish:family:Butterflyfishes', 0.2);
+    pgAt('fish:family:Spadefishes', 0.72);
     const pl = pool().filter(n => GX(n).rank);
-    ok(pl.length === 1 && GX(pl[0]).parent === 'f:Spadefishes', 'sci: the Spadefishes alone, one genus in play: ' + pl);
+    ok(pl.length === 1 && GX(pl[0]).parent === 'fish:family:Spadefishes', 'sci: the Spadefishes alone, one genus in play: ' + pl);
     ok(distractors(pl[0], pool(), 0).length === 3, 'sci: still 3 wrong genus names');
     ok(
       G.every(n => {
@@ -2361,7 +2380,7 @@ async function quizAndProgress(b, base, errs) {
     // time, the first in its order, labelled by the player's first common name, the scientific name under each choice.
     {
       const spS = SETS().find(S => S.k === 'sp'),
-        own = TREEU.spl.filter(n => GX(n).parent === 'f:Spadefishes' && photoAny(n));
+        own = TREEU.spl.filter(n => GX(n).parent === 'fish:family:Spadefishes' && photoAny(n));
       ok(UNITS.fish.tree() === TREEU.treeSci, 'species: the tree with the species units');
       const L = spS.auto(),
         t = own[0];
@@ -2443,7 +2462,7 @@ async function quizAndProgress(b, base, errs) {
       const q0 = Q.sci;
       Q.sci = true;
       stateBump();
-      pgAt('f:Spadefishes', 0.9);
+      pgAt('fish:family:Spadefishes', 0.9);
       const S2 = SETS().find(S => S.k === 'ssp'),
         g = pool().find(n => rankOf(n) === 'genus' && TREEU.ssl.some(u => GX(u).parent === n && photoAny(u))),
         logged = () => (SYNC ? SYNC.log : store.get(LOG0, [])).slice(-1)[0] || {};
@@ -2858,7 +2877,7 @@ async function uiAndAccess(b, base, errs) {
     // Its hero photo is the photo its list card showed (learn.js listPhoto: the curated cover while in play, app.js
     // treeCurate, else the card's own photo), first in the viewer with its credits (Pierre, 2026-11-20).
     const hc = await q.evaluate(() => {
-      const p = listPhoto('f:' + decodeURIComponent(location.hash.split('/').pop())),
+      const p = listPhoto('fish:family:' + decodeURIComponent(location.hash.split('/').pop())),
         h = document.querySelector('#view .hero-ph img');
       // By photo, not by address: a photo's address moves from R2 to its iNaturalist original when R2 fails on a page
       // (core.js photoUrl fallback), so the same cover can show under either.
@@ -2880,7 +2899,7 @@ async function uiAndAccess(b, base, errs) {
     if (!mk.n || !mk.src || !mk.rep) ui.push(`${width}px family marks: ${JSON.stringify(mk)}`);
     // The family size range counts total lengths only (never a Stingray's disc width).
     const rg = await q.evaluate(() => {
-      const f = ftree().fam['f:Stingrays'],
+      const f = ftree().fam['fish:family:Stingrays'],
         L = famSpecies(f).filter(s => s.size);
       return {mixed: L.some(s => s.size.lt), line: famSizes(f), tl: L.filter(s => !s.size.lt).map(s => s.size.len)};
     });
@@ -2893,9 +2912,9 @@ async function uiAndAccess(b, base, errs) {
     await q.waitForFunction(() => document.querySelector('#view .fsheet .fmarks'), null, {timeout: 15000}).catch(() => {});
     const nm = await q.evaluate(() => {
       const m = document.querySelector('#view .fmarks'),
-        g = GX('f:Frogfishes'),
-        card = introCard('f:Frogfishes').body,
-        fb = fbBody('f:Frogfishes', 'f:Frogfishes', true, false, false, [], '', null);
+        g = GX('fish:family:Frogfishes'),
+        card = introCard('fish:family:Frogfishes').body,
+        fb = fbBody('fish:family:Frogfishes', 'fish:family:Frogfishes', true, false, false, [], '', null);
       return {
         h: ((m && m.querySelector('h3')) || {}).textContent || '',
         n: m ? m.querySelectorAll('ul.crit')[0].querySelectorAll('li').length : 0,
@@ -2910,8 +2929,8 @@ async function uiAndAccess(b, base, errs) {
     // The first-meeting card of a scientific genus: its common name right after its name, before the family line
     // (app.js unitCname), not only in the IMR section; a unit labelled by its common name adds none.
     const cn = await q.evaluate(() => ({
-      gen: introCard('g:Heniochus').body,
-      fam: introCard('f:Frogfishes').body
+      gen: introCard('fish:genus:Heniochus').body,
+      fam: introCard('fish:family:Frogfishes').body
     }));
     if (!/^<p class="ulcn">Bannerfishes<\/p><p class="ulfam">/.test(cn.gen) || cn.fam.includes('ulcn'))
       ui.push(`${width}px opening card's common name: ${JSON.stringify(cn)}`);
@@ -2952,9 +2971,9 @@ async function uiAndAccess(b, base, errs) {
         .every(([t, f]) => famUnit(f) === (GX(f) ? f : t));
       return {
         on,
-        seahorses: L.includes('f:Seahorses'),
-        wasp: L.includes('f:Waspfishes'),
-        pipe: L.includes('f:Pipefishes'),
+        seahorses: L.includes('fish:family:Seahorses'),
+        wasp: L.includes('fish:family:Waspfishes'),
+        pipe: L.includes('fish:family:Pipefishes'),
         off: true,
         units
       };
@@ -3260,18 +3279,18 @@ async function uiAndAccess(b, base, errs) {
         ];
       };
       return {
-        sol: at('Holocentridae', 'f:Soldierfishes'),
-        wr: at('Holocentridae', 'f:Wrasses'),
-        shr: at('razorfish', 'f:Shrimpfishes'),
-        ini: at('razorfish', 'f:Wrasses'),
-        pipe: at('razorfish', 'f:Pipefishes'),
-        sp: at('Peacock razorfish', 'f:Wrasses'),
+        sol: at('Holocentridae', 'fish:family:Soldierfishes'),
+        wr: at('Holocentridae', 'fish:family:Wrasses'),
+        shr: at('razorfish', 'fish:family:Shrimpfishes'),
+        ini: at('razorfish', 'fish:family:Wrasses'),
+        pipe: at('razorfish', 'fish:family:Pipefishes'),
+        sp: at('Peacock razorfish', 'fish:family:Wrasses'),
         // a cleaner wrasse typed "razorfish": a mistake, said so
-        cl: at('razorfish', 'f:Wrasses', [Object.keys(TREEU.spn).find(i => TREEU.spn[i] === 'Labroides dimidiatus')])
+        cl: at('razorfish', 'fish:family:Wrasses', [Object.keys(TREEU.spn).find(i => TREEU.spn[i] === 'Labroides dimidiatus')])
       };
     });
     if (
-      shared.sol[0] !== 'f:Soldierfishes' ||
+      shared.sol[0] !== 'fish:family:Soldierfishes' ||
       !/^✓ Yes, it's Soldierfishes/.test(shared.sol[1]) ||
       shared.sol[2] !== '“Holocentridae” is also used for the Squirrelfishes.' ||
       shared.wr[0] !== '' ||
@@ -3280,7 +3299,7 @@ async function uiAndAccess(b, base, errs) {
       shared.wr[3] ||
       // the name index: razorfish, the Shrimpfishes' and some wrasses'; a species' name, its family's
       shared.shr[2] !== '“razorfish” is a name of the Shrimpfishes. It is also used for some Wrasses.' ||
-      shared.ini[0] !== 'f:Wrasses' ||
+      shared.ini[0] !== 'fish:family:Wrasses' ||
       shared.ini[2] !== '“razorfish” is a name of some Wrasses. It is also used for the Shrimpfishes.' ||
       shared.pipe[0] !== '' ||
       shared.pipe[2] !== '“razorfish” names the Shrimpfishes and some Wrasses.' ||
@@ -3349,7 +3368,7 @@ async function uiAndAccess(b, base, errs) {
         const x = st(n);
         delete x.dp;
         delete x.ds;
-        x.pg = n === 'f:Butterflyfishes' ? 0.85 : 0.6; // Open Water; the Butterflyfishes at Advanced
+        x.pg = n === 'fish:family:Butterflyfishes' ? 0.85 : 0.6; // Open Water; the Butterflyfishes at Advanced
       });
       Q.sci = false;
       stateBump();
@@ -4006,7 +4025,7 @@ async function uiAndAccess(b, base, errs) {
     }
     const kept = await q.evaluate(() => ({
       saved: localStorage.getItem('reefid-sync-subject'),
-      fp: JSON.parse(localStorage.getItem('reefid-sync-fish-progress') || '{}')['f:Damselfishes'] // t01 stored before the switch, moved at load
+      fp: JSON.parse(localStorage.getItem('reefid-sync-fish-progress') || '{}')['fish:family:Damselfishes'] // t01 stored before the switch, moved at load
     }));
     if (kept.saved !== '"fish"' || !kept.fp || kept.fp.ok !== 4)
       ui.push(`${width}px ${user}: saved Fish or fish progress lost ${JSON.stringify(kept)}`);
@@ -4236,14 +4255,14 @@ async function mainScenarios(b, base, errs) {
           localStorage.setItem('reefid-admin-vault', 'smoke'); // the fish beta is the admin's only
           localStorage.setItem('reefid-sync-subject', '"fish"');
           localStorage.setItem('reefid-sync-fish-start', '{"c":"new","t":1}'); // the fish welcome question answered
-          localStorage.setItem('reefid-sync-fish-wink', '{"f:Threshersharks":700}'); // the thresher, met here before signing in
+          localStorage.setItem('reefid-sync-fish-wink', '{"fish:family:Threshersharks":700}'); // the thresher, met here before signing in
         }
       } catch (e) {}
       // The sheet: the account (coral and fish progress), a hold of 5 on every load; saves recorded.
       const data = {
         'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 3, ko: 1}}),
         'reefid-sync-fish-progress': JSON.stringify({t01: {ok: 10, ko: 2}}),
-        'reefid-sync-fish-wink': JSON.stringify({'f:WhaleSharks': 300}) // the whale shark, shown on another device of the account
+        'reefid-sync-fish-wink': JSON.stringify({'fish:family:WhaleSharks': 300}) // the whale shark, shown on another device of the account
       };
       window.SAVES = [];
       window.SHEET_STUB = (url, o) => {
@@ -4265,8 +4284,8 @@ async function mainScenarios(b, base, errs) {
     await q.evaluate(() => syncPush());
     const r = await q.evaluate(() => ({
       subj: SUBJ.id,
-      saved: JSON.parse(SAVES[SAVES.length - 1].data['reefid-sync-fish-progress'] || '{}')['f:Damselfishes'],
-      here: P['f:Damselfishes'],
+      saved: JSON.parse(SAVES[SAVES.length - 1].data['reefid-sync-fish-progress'] || '{}')['fish:family:Damselfishes'],
+      here: P['fish:family:Damselfishes'],
       fishHold: localStorage.getItem('reefid-fish-hold'),
       coralHold: localStorage.getItem('reefid-hold'),
       // The surprise shown on the other device and the one met here before signing in: both kept here
@@ -4287,7 +4306,7 @@ async function mainScenarios(b, base, errs) {
         return w && w.n;
       })()
     }));
-    const both = w => JSON.stringify(JSON.parse(w || '{}')) === '{"f:WhaleSharks":300,"f:Threshersharks":700}';
+    const both = w => JSON.stringify(JSON.parse(w || '{}')) === '{"fish:family:WhaleSharks":300,"fish:family:Threshersharks":700}';
     if (!both(r.wink) || !both(r.winkSaved) || r.next !== null)
       rv.push(`sign-in: a surprise met on another device or before signing in could come again ${JSON.stringify(r)}`);
     if (r.subj !== 'fish' || !r.saved || r.saved.ok !== 10 || r.saved.ko !== 2 || r.here.ok !== 10)
@@ -4436,8 +4455,10 @@ async function mainScenarios(b, base, errs) {
     await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU, null, {timeout: 30000});
     await q.evaluate(() => syncPush());
     const o = await q.evaluate(() => ({
-      here: (P['f:Damselfishes'] || {}).ok,
-      sent: SAVES.length ? (JSON.parse(SAVES[SAVES.length - 1].data['reefid-sync-fish-progress'] || '{}')['f:Damselfishes'] || {}).ok : null
+      here: (P['fish:family:Damselfishes'] || {}).ok,
+      sent: SAVES.length
+        ? (JSON.parse(SAVES[SAVES.length - 1].data['reefid-sync-fish-progress'] || '{}')['fish:family:Damselfishes'] || {}).ok
+        : null
     }));
     if (o.here !== 10 || o.sent !== 10) rv.push(`a saved copy without fish keys erased the fish progress: ${JSON.stringify(o)}`);
     // (8) Tools › Type the family with Fish chosen: a fish family the player has met, in the fish's own words (Q437; the
@@ -4802,7 +4823,7 @@ async function mainScenarios(b, base, errs) {
   // back to the corals. The rebuild waits for the data (app.js start-up) and gives the same bar as a plain load.
   const early = [];
   {
-    const OLD = {'f:Damselfishes': {ok: 6, ko: 2, h: '11011101', streak: 3, pg: 0.4}};
+    const OLD = {'fish:family:Damselfishes': {ok: 6, ko: 2, h: '11011101', streak: 3, pg: 0.4}};
     const run = async (hash, hold) => {
       const c = await b.newContext({viewport: {width: 390, height: 800}, serviceWorkers: 'block'});
       await c.route(
@@ -4848,7 +4869,7 @@ async function mainScenarios(b, base, errs) {
         .catch(() => false);
       const r = await q.evaluate(() => ({
         subj: SUBJ.id,
-        rec: (JSON.parse(localStorage.getItem('reefid-sync-fish-progress') || '{}') || {})['f:Damselfishes'] || {}
+        rec: (JSON.parse(localStorage.getItem('reefid-sync-fish-progress') || '{}') || {})['fish:family:Damselfishes'] || {}
       }));
       await c.close();
       return {ready, pe, subj: r.subj, pg: r.rec.pg, ds: r.rec.ds};

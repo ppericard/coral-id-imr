@@ -18,7 +18,7 @@ const ROOT = path.join(__dirname, '..'),
   DJSON = fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'),
   FJSON = fs.readFileSync(path.join(ROOT, 'fish.json'), 'utf8'),
   CJSON = fs.readFileSync(path.join(ROOT, 'curation.json'), 'utf8'),
-  FGEN = C.treeReplayGen(JSON.parse(FJSON)),
+  FGEN = C.treeReplayGen(C.idsOfFile(JSON.parse(FJSON), 'fish.json')),
   FS = C.subjectOf('fish'),
   SV = Number(/const VERSION = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'Code.gs'), 'utf8'))[1]);
 const withFiles = () => ({
@@ -175,12 +175,12 @@ const fa = (id, i) => ({
   t: T(i),
   s: 'fish',
   rk: 'family',
-  g: 'f:Damselfishes',
-  a: i % 3 === 2 ? 'f:Butterflyfishes' : 'f:Damselfishes',
+  g: 'fish:family:Damselfishes',
+  a: i % 3 === 2 ? 'fish:family:Butterflyfishes' : 'fish:family:Damselfishes',
   ok: i % 3 === 2 ? 0 : 1,
   m: 'quiz|c',
   ph: 'fi' + (100 + (i % 4)),
-  ch: 'f:Damselfishes f:Butterflyfishes f:Angelfishes f:Wrasses',
+  ch: 'fish:family:Damselfishes fish:family:Butterflyfishes fish:family:Angelfishes fish:family:Wrasses',
   e: 0.8,
   th: 1,
   sc: {d: 0, r: 1}
@@ -189,8 +189,8 @@ const F = Array.from({length: 9}, (_, i) => fa('f' + i, i));
 // The fish record a device holds today: the damselfishes under the former moving average far above what the 9 answers
 // replay to, a family with no logged answer, a level.
 const today = {
-  'f:Damselfishes': {ok: 6, ko: 0, h: '111111', pg: 0.9},
-  'f:Angelfishes': {ok: 2, ko: 0, h: '11', pg: 0.3},
+  'fish:family:Damselfishes': {ok: 6, ko: 0, h: '111111', pg: 0.9},
+  'fish:family:Angelfishes': {ok: 2, ko: 0, h: '11', pg: 0.3},
   '~level': {ok: 8, ko: 0, th: 1.2}
 };
 const bar = (P, n) => C.scoreOf(P[n], P, n);
@@ -223,18 +223,21 @@ test('the fish replay adopted from the script that replays it: the log alone, no
   assert.ok(!a.sent.some(b => (b.rv !== undefined && Number(b.rv) < C.RV) || b.rv === '0'), 'no coral replay asked for');
   // No floor: the damselfishes' bar is the replay's, lower than the saved one, its answers the log's (9), under
   // the rules version.
-  assert.ok(bar(want, 'f:Damselfishes') < bar(today, 'f:Damselfishes'));
-  assert.ok(Math.abs(bar(P, 'f:Damselfishes') - bar(want, 'f:Damselfishes')) < 1e-9);
-  assert.deepStrictEqual([P['f:Damselfishes'].ok, P['f:Damselfishes'].ko, P['f:Damselfishes'].rv], [6, 3, FRV]);
+  assert.ok(bar(want, 'fish:family:Damselfishes') < bar(today, 'fish:family:Damselfishes'));
+  assert.ok(Math.abs(bar(P, 'fish:family:Damselfishes') - bar(want, 'fish:family:Damselfishes')) < 1e-9);
+  assert.deepStrictEqual(
+    [P['fish:family:Damselfishes'].ok, P['fish:family:Damselfishes'].ko, P['fish:family:Damselfishes'].rv],
+    [6, 3, FRV]
+  );
   // The butterflyfishes (a false alarm, never held here): the replay's, under its rules version.
-  assert.strictEqual(P['f:Butterflyfishes'].rv, FRV);
-  assert.deepStrictEqual(P['f:Butterflyfishes'].dp, want['f:Butterflyfishes'].dp);
+  assert.strictEqual(P['fish:family:Butterflyfishes'].rv, FRV);
+  assert.deepStrictEqual(P['fish:family:Butterflyfishes'].dp, want['fish:family:Butterflyfishes'].dp);
   // No logged answer: its saved answers go (rule D9).
-  assert.ok(!P['f:Angelfishes']);
+  assert.ok(!P['fish:family:Angelfishes']);
   // The adopted version goes with the next save (a light one: its delta); the merge baseline is the replay's.
-  assert.strictEqual(JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234'}).data)['reefid-sync-fish-rv']), FRV);
-  assert.deepStrictEqual(a.base()['f:Damselfishes'].ds, P['f:Damselfishes'].ds);
-  assert.strictEqual(a.base()['f:Butterflyfishes'].rv, FRV);
+  assert.strictEqual(JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234', idform: 'fish'}).data)['reefid-sync-fish-rv']), FRV);
+  assert.deepStrictEqual(a.base()['fish:family:Damselfishes'].ds, P['fish:family:Damselfishes'].ds);
+  assert.strictEqual(a.base()['fish:family:Butterflyfishes'].rv, FRV);
   // Told as the fish subject's (progress.js rvNoticeAdd sid), with no card due (no card for a recalculation).
   assert.deepStrictEqual(
     a.cards.map(c => c.slice(0, 3)),
@@ -275,7 +278,7 @@ test('a device holding its fish record twice: every unit takes the log, on the d
   await a.syncPush();
   await a.syncPull();
   const P = a.fish(),
-    saved = JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234'}).data)['reefid-sync-fish-progress']);
+    saved = JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234', idform: 'fish'}).data)['reefid-sync-fish-progress']);
   assert.strictEqual(a.rvApplied(FS), FRV);
   // Every unit (the level's count keeps main's rule, the larger: a follow-up).
   Object.keys(want)
@@ -304,7 +307,7 @@ test('a device that never signed in: its anonymous send asks for its fish replay
   const s = loadCodeGs(withFiles()),
     id = 'abcdefghij';
   assert.ok(s.post({anon: id, anonAnswers: F}).log, 'nine fish answers logged under the anonymous id');
-  const queued = [{...fa('q1', 40), a: 'f:Damselfishes', ok: 1}],
+  const queued = [{...fa('q1', 40), a: 'fish:family:Damselfishes', ok: 1}],
     a = app({
       sheet: atv(s),
       ls: {
@@ -326,19 +329,19 @@ test('a device that never signed in: its anonymous send asks for its fish replay
     )['~anon ' + id].P;
   assert.ok(
     Math.abs(
-      bar(P, 'f:Damselfishes') -
+      bar(P, 'fish:family:Damselfishes') -
         bar(
           C.replayProgress(
             [...F, ...queued].map(x => C.logRow(x, 'z')),
             {gen: FGEN}
           ).z.P,
-          'f:Damselfishes'
+          'fish:family:Damselfishes'
         )
     ) < 1e-9,
     'the log, the queued answer on top'
   );
-  assert.ok(bar(want, 'f:Damselfishes') < bar(today, 'f:Damselfishes'), 'no floor (Q330)');
-  assert.ok(!P['f:Angelfishes'], 'no logged answer: its saved answers go (rule D9)');
+  assert.ok(bar(want, 'fish:family:Damselfishes') < bar(today, 'fish:family:Damselfishes'), 'no floor (Q330)');
+  assert.ok(!P['fish:family:Angelfishes'], 'no logged answer: its saved answers go (rule D9)');
   assert.deepStrictEqual(
     a.cards.map(c => c.slice(0, 3)),
     [['fish', 0, FRV]]
@@ -349,7 +352,7 @@ test('a device that never signed in: its anonymous send asks for its fish replay
     sheet: atv(s),
     ls: {
       'reefid-anon-id': JSON.stringify(id),
-      'reefid-anonq': JSON.stringify([{...fa('q2', 60), a: 'f:Damselfishes', ok: 1}]),
+      'reefid-anonq': JSON.stringify([{...fa('q2', 60), a: 'fish:family:Damselfishes', ok: 1}]),
       'reefid-sync-fish-reset': JSON.stringify(T(50)),
       'reefid-sync-coral-rv': String(C.RV)
     }
@@ -358,7 +361,11 @@ test('a device that never signed in: its anonymous send asks for its fish replay
   await settle();
   assert.deepStrictEqual(c.sent[0].sreset, {fish: T(50)});
   assert.strictEqual(c.rvApplied(FS), FRV);
-  assert.deepStrictEqual([c.fish()['f:Damselfishes'].ok, c.fish()['f:Damselfishes'].ko], [1, 0], 'only the answer since the reset');
+  assert.deepStrictEqual(
+    [c.fish()['fish:family:Damselfishes'].ok, c.fish()['fish:family:Damselfishes'].ko],
+    [1, 0],
+    'only the answer since the reset'
+  );
 });
 
 test('answers logged from a refused save (SYNC.lg): the replay of every subject is adopted again until a save carries them', () => {
@@ -403,7 +410,7 @@ test('a refused save while the fish units are not in: no merge, the replay of th
     ),
     here = C.replayedOf({P: rec}, {}); // this device: the 6 of the baseline, then 3 logged by a refused save
   seed(s, {'reefid-sync-fish-progress': JSON.stringify(saved), 'reefid-sync-fish-rv': JSON.stringify(FRV)});
-  const n = P => ((P['f:Damselfishes'] || {}).ok || 0) + ((P['f:Damselfishes'] || {}).ko || 0),
+  const n = P => ((P['fish:family:Damselfishes'] || {}).ok || 0) + ((P['fish:family:Damselfishes'] || {}).ko || 0),
     a = app({
       sheet: atv(s),
       ls: {
@@ -462,7 +469,7 @@ test('fish: a save whose reply never came, then another device saved over it: it
       },
       n = P => Object.keys(P).reduce((t, u) => (u === '~level' ? t : t + (P[u].ok || 0) + (P[u].ko || 0)), 0),
       rows = () => s.sheets.Answers.rows.slice(1).filter(r => r[0] === 'Ana').length,
-      saved = () => n(JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234'}).data)['reefid-sync-fish-progress'] || '{}')),
+      saved = () => n(JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234', idform: 'fish'}).data)['reefid-sync-fish-progress'] || '{}')),
       A = dev(),
       B = dev();
     play(A, 0);
@@ -506,12 +513,12 @@ test("a second device pulls the first one's adopted fish replay: the same record
   await A.syncPush();
   B.store.set('reefid-sheet-v', C.SHEET_FLOOR);
   await B.syncPull();
-  assert.deepStrictEqual(B.fish()['f:Damselfishes'], A.fish()['f:Damselfishes'], 'the same record on both');
-  assert.strictEqual(n(B.fish(), 'f:Damselfishes'), 9);
+  assert.deepStrictEqual(B.fish()['fish:family:Damselfishes'], A.fish()['fish:family:Damselfishes'], 'the same record on both');
+  assert.strictEqual(n(B.fish(), 'fish:family:Damselfishes'), 9);
   // B answers nothing more, A saves again, B pulls: still 9 (the shared baseline is the replay).
   await A.syncPush();
   await B.syncPull();
-  assert.strictEqual(n(B.fish(), 'f:Damselfishes'), 9);
+  assert.strictEqual(n(B.fish(), 'fish:family:Damselfishes'), 9);
 });
 
 // A refused save's answers, all logged, recovered by the replay: the shared baseline must be the
@@ -537,11 +544,11 @@ test('a refused save recovered by the replay: the baseline takes the replay, not
       },
       {}
     ),
-    n = P => ((P['f:Damselfishes'] || {}).ok || 0) + ((P['f:Damselfishes'] || {}).ko || 0);
+    n = P => ((P['fish:family:Damselfishes'] || {}).ok || 0) + ((P['fish:family:Damselfishes'] || {}).ko || 0);
   // The saved copy: the 6 of the baseline (the save of the 3 more was refused; they are logged), today's high bar on it.
-  const savedHigh = {...six, 'f:Damselfishes': {...six['f:Damselfishes'], ds: 0.9}};
+  const savedHigh = {...six, 'fish:family:Damselfishes': {...six['fish:family:Damselfishes'], ds: 0.9}};
   seed(s, {'reefid-sync-fish-progress': JSON.stringify(savedHigh)});
-  const here = {...nine, 'f:Damselfishes': {...nine['f:Damselfishes'], ds: 0.9}},
+  const here = {...nine, 'fish:family:Damselfishes': {...nine['fish:family:Damselfishes'], ds: 0.9}},
     a = app({
       sheet: atv(s),
       ls: {'reefid-sync-fish-progress': JSON.stringify(here), 'reefid-sync-coral-rv': String(C.RV)},
@@ -552,7 +559,7 @@ test('a refused save recovered by the replay: the baseline takes the replay, not
   assert.strictEqual(a.rvApplied(FS), FRV, 'recovered by the replay');
   assert.strictEqual(n(a.fish()), 9);
   assert.strictEqual(n(a.base()), 9, 'the baseline counts the logged answers (was 6)');
-  assert.ok(bar(a.fish(), 'f:Damselfishes') < bar(savedHigh, 'f:Damselfishes'), "the replay's bar: no floor");
+  assert.ok(bar(a.fish(), 'fish:family:Damselfishes') < bar(savedHigh, 'fish:family:Damselfishes'), "the replay's bar: no floor");
   // Another device saves the same replay; this one pulls: 9, not 12.
   s.post({
     name: 'Ana',
@@ -609,17 +616,26 @@ test("a device with more answers than the log (played before the fish log): the 
   const s = loadCodeGs(withFiles()),
     dp = C.domFromCounts({ok: 6, ko: 0, h: '111111'}, 0.5, 4, 0).dp,
     high = {
-      'f:Damselfishes': {ok: 6, ko: 0, h: '111111', u: 6, dp, ds: 0.9},
-      'f:Wrasses': {ok: 2, ko: 0, h: '11', u: 2, dp, ds: 0.3, conf: {'f:Damselfishes': 2}, off: {'f:Damselfishes': 2}},
+      'fish:family:Damselfishes': {ok: 6, ko: 0, h: '111111', u: 6, dp, ds: 0.9},
+      'fish:family:Wrasses': {
+        ok: 2,
+        ko: 0,
+        h: '11',
+        u: 2,
+        dp,
+        ds: 0.3,
+        conf: {'fish:family:Damselfishes': 2},
+        off: {'fish:family:Damselfishes': 2}
+      },
       '~level': {ok: 30, ko: 0, th: 1, tyk: {f: 10}}
     },
-    typed = Array.from({length: 10}, (_, i) => ({...fa('t' + i, i), m: 'quiz|t', a: 'f:Damselfishes', ok: 1, ch: ''})),
+    typed = Array.from({length: 10}, (_, i) => ({...fa('t' + i, i), m: 'quiz|t', a: 'fish:family:Damselfishes', ok: 1, ch: ''})),
     other = Array.from({length: 10}, (_, i) => ({
       ...fa('o' + i, 20 + i),
-      g: 'f:Angelfishes',
-      a: 'f:Angelfishes',
+      g: 'fish:family:Angelfishes',
+      a: 'fish:family:Angelfishes',
       ok: 1,
-      ch: 'f:Angelfishes f:Butterflyfishes f:Groupers f:Snappers'
+      ch: 'fish:family:Angelfishes fish:family:Butterflyfishes fish:family:Groupers fish:family:Snappers'
     }));
   s.post({
     name: 'Ana',
@@ -638,8 +654,8 @@ test("a device with more answers than the log (played before the fish log): the 
   const P = a.fish(),
     n = x => ((x && x.ok) || 0) + ((x && x.ko) || 0);
   assert.strictEqual(n(P['~level']), 20, "the level's count: the log's 20 answers (fish rules version 7)");
-  assert.strictEqual(n(P['f:Damselfishes']), 10, "the log's 10 typed answers");
-  assert.ok(!P['f:Wrasses'], 'a unit the log has no answer on: its saved answers go');
+  assert.strictEqual(n(P['fish:family:Damselfishes']), 10, "the log's 10 typed answers");
+  assert.ok(!P['fish:family:Wrasses'], 'a unit the log has no answer on: its saved answers go');
   assert.deepStrictEqual(a.base()['~level'].ok, P['~level'].ok, 'the same in the shared baseline');
 });
 
@@ -650,7 +666,7 @@ test("an unsent typed answer at adoption: its typed opportunity in this device's
   seed(s, {'reefid-sync-fish-progress': JSON.stringify(today)});
   const a = app({sheet: atv(s), SYNC: {name: 'Ana', pin: '1234', log: [], base: {}, fbase: {}, srv: 1}}),
     j = {...s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [], rvs: {fish: 0}}), v: C.SHEET_FLOOR},
-    mine = {...fa('u1', 50), m: 'quiz|t', a: 'f:Damselfishes', ok: 1, ch: ''};
+    mine = {...fa('u1', 50), m: 'quiz|t', a: 'fish:family:Damselfishes', ok: 1, ch: ''};
   assert.ok(!((j.replays.fish.rec['~level'] || {}).tyk || {}).f, 'the replay has no typed answer');
   assert.strictEqual(a.replaysAdopt(j, [mine], undefined), true);
   assert.ok(((a.fish()['~level'] || {}).tyk || {}).f >= 1, "in this device's progress");
@@ -666,7 +682,7 @@ test('queued answers and no variant table yet: the fish replay waits, its versio
   seed(s, {'reefid-sync-fish-progress': JSON.stringify(today)});
   const fresh = () => app({sheet: atv(s), SYNC: {name: 'Ana', pin: '1234', log: [], base: {}, fbase: {}, srv: 1}}),
     j = {...s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [], rvs: {fish: 0}}), v: C.SHEET_FLOOR},
-    mine = {...fa('u1', 50), a: 'f:Damselfishes', ok: 1};
+    mine = {...fa('u1', 50), a: 'fish:family:Damselfishes', ok: 1};
   const a = fresh();
   a.ctx.UNITS.fish.vars = () => null;
   assert.strictEqual(a.replaysAdopt(j, [mine], undefined), false);
@@ -711,8 +727,11 @@ test("today's script with an empty Replayed Fish tab: a fish-only player's repla
     );
     assert.strictEqual(a.rvApplied(FS), FRV, nm + ': adopted');
     const P = a.fish();
-    assert.deepStrictEqual([P['f:Damselfishes'].ok, P['f:Damselfishes'].ko, P['f:Damselfishes'].rv], [6, 3, FRV]);
-    assert.ok(bar(P, 'f:Damselfishes') < bar(today, 'f:Damselfishes'), nm + ": the replay's bar, no floor (Q330)");
+    assert.deepStrictEqual(
+      [P['fish:family:Damselfishes'].ok, P['fish:family:Damselfishes'].ko, P['fish:family:Damselfishes'].rv],
+      [6, 3, FRV]
+    );
+    assert.ok(bar(P, 'fish:family:Damselfishes') < bar(today, 'fish:family:Damselfishes'), nm + ": the replay's bar, no floor (Q330)");
     assert.deepStrictEqual(
       a.cards.map(c => c.slice(0, 3)),
       [['fish', 0, FRV]],
@@ -731,9 +750,9 @@ test("today's script with an empty Replayed Fish tab: a fish-only player's repla
 test('a structure Publish: the replay made under the new stamp adopted at the same rules version, the stamp kept', async () => {
   const cur = {
       ...JSON.parse(CJSON),
-      fish: {...JSON.parse(CJSON).fish, content: {nodes: {'f:Butterflyfishes': {circle: {v: null, was: 1, t: 1}}}}}
+      fish: {...JSON.parse(CJSON).fish, content: {nodes: {'fish:family:Butterflyfishes': {circle: {v: null, was: 1, t: 1}}}}}
     },
-    st = C.structStamp(FS, JSON.parse(FJSON), cur),
+    st = C.structStamp(FS, C.idsOfFile(JSON.parse(FJSON), 'fish.json'), C.idsOfFile(cur, 'curation.json')),
     files = {
       fetch: url =>
         /\/main\/fish\.json$/.test(url)
@@ -742,7 +761,7 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
             ? {getResponseCode: () => 200, getContentText: () => JSON.stringify(cur)}
             : withFiles().fetch(url)
     },
-    gen = C.treeReplayGen(C.contentApply(FS, JSON.parse(FJSON), cur)),
+    gen = C.treeReplayGen(C.contentApply(FS, C.idsOfFile(JSON.parse(FJSON), 'fish.json'), C.idsOfFile(cur, 'curation.json'))),
     want = C.replayProgress(
       F.map(x => C.logRow(x, 'ana')),
       {gen}
@@ -768,8 +787,11 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
   assert.strictEqual(a.store.get('reefid-sync-fish-st', null), st);
   assert.strictEqual(a.rvApplied(FS), FRV);
   const P = a.fish();
-  assert.deepStrictEqual([P['f:Damselfishes'].ok, P['f:Damselfishes'].ko], [want['f:Damselfishes'].ok, want['f:Damselfishes'].ko]);
-  assert.ok(!P['f:Butterflyfishes'], 'the unit out of the game is no longer counted as the one wrongly given');
+  assert.deepStrictEqual(
+    [P['fish:family:Damselfishes'].ok, P['fish:family:Damselfishes'].ko],
+    [want['fish:family:Damselfishes'].ok, want['fish:family:Damselfishes'].ko]
+  );
+  assert.ok(!P['fish:family:Butterflyfishes'], 'the unit out of the game is no longer counted as the one wrongly given');
   // No card (rule D6): told as a replay at the same rules version, which has none.
   assert.ok(a.cards.every(c => c[0] === 'fish' && c[1] === FRV && c[2] === FRV));
   assert.deepStrictEqual(C.rvMsgs(FRV, FRV, false, 'fish'), []);
@@ -780,7 +802,11 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
   assert.ok(a.sent.slice(n).some(b => b.sts && b.sts.fish === st && !b.stn));
   assert.ok(a.sent.slice(n).every(b => !b.sts || b.sts.fish === st));
   assert.strictEqual(a.store.get('reefid-sync-fish-st', null), st);
-  assert.strictEqual(JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-fish-st']), st, 'saved with the progress');
+  assert.strictEqual(
+    JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'fish'}).data['reefid-sync-fish-st']),
+    st,
+    'saved with the progress'
+  );
   // Another device, still on the old structure, saves its copy over it (the butterflyfishes' record
   // in it, which the new structure's replay does not make; its stamp the base's, '', which it holds as a key: stsAsk).
   // This device never merges it into its own: it asks for the replay of the whole log again (its rules version back to
@@ -790,7 +816,7 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
     pin: '1234',
     data: {
       'reefid-sync-coral-progress': '{}',
-      'reefid-sync-fish-progress': JSON.stringify({...today, 'f:Butterflyfishes': {ok: 0, ko: 2, h: '', dp: [1, 2]}}),
+      'reefid-sync-fish-progress': JSON.stringify({...today, 'fish:family:Butterflyfishes': {ok: 0, ko: 2, h: '', dp: [1, 2]}}),
       'reefid-sync-fish-rv': String(FRV),
       'reefid-sync-fish-st': '""'
     },
@@ -799,8 +825,11 @@ test('a structure Publish: the replay made under the new stamp adopted at the sa
   });
   await a.syncPush();
   const Q = a.fish();
-  assert.ok(!Q['f:Butterflyfishes'], "the other structure's record not merged in");
-  assert.deepStrictEqual([Q['f:Damselfishes'].ok, Q['f:Damselfishes'].ko], [want['f:Damselfishes'].ok, want['f:Damselfishes'].ko]);
+  assert.ok(!Q['fish:family:Butterflyfishes'], "the other structure's record not merged in");
+  assert.deepStrictEqual(
+    [Q['fish:family:Damselfishes'].ok, Q['fish:family:Damselfishes'].ko],
+    [want['fish:family:Damselfishes'].ok, want['fish:family:Damselfishes'].ko]
+  );
   assert.strictEqual(a.rvApplied(FS), FRV);
   assert.strictEqual(a.store.get('reefid-sync-fish-st', null), st);
   assert.ok(

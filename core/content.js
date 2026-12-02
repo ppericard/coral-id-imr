@@ -12,13 +12,15 @@
   };
   // The stores of subject S's units the app reads, each [key, f]: f gives the store's value with its units moved to the
   // scheme, the very same object when none moves: the progress and the first-meeting cards (renameUnits), the custom
-  // quiz's list, and the pending question's unit asked and choices (quiz.js PEND).
+  // quiz's list, the surprise cards met (quiz.js WINKK: {unit: answer count when shown}, the earlier count kept when two
+  // keys reach one unit), and the pending question's unit asked and choices (quiz.js PEND).
   const unitJobs = S => [
     ...['progress', 'intro'].map(k => [subjKey(S.id, k), o => renameUnits(S, o)]),
     [
       subjKey(S.id, 'custom'),
       c => (c && Array.isArray(c.g) && c.g.some(x => unitIn(S, x) !== x) ? {...c, g: c.g.map(x => unitIn(S, x))} : c)
     ],
+    [subjKey(S.id, 'wink'), w => idKeys(w, x => unitIn(S, x), idMergeMin)],
     [
       subjDev(S.id, 'pending'),
       pq => {
@@ -627,11 +629,15 @@
   // A unit id of subject S in the id its stores and its log hold now: an old entry renamed to its unit (renamedId), then the
   // scheme's spelling when S is switched to it (SUBJECTS renamed scheme: idUp, the subject's alias table). Anything else,
   // and every id of a subject that renames nothing, as it is.
-  // scheme: false reads the entry table alone (the device's stores once its ids are moved: they are never read in the old
-  // form again, SUBJECTS renamed scheme); what the sheet sends is read in the scheme whatever the device did.
+  // scheme: false is the device's stores once its ids are moved: for a subject switched to the scheme nothing is read in an
+  // old form again, the entry table's (t01 → f:Damselfishes: the fish's) included, whose answer is an old id too (rule W3,
+  // SUBJECTS renamed scheme); what the sheet sends is read in the scheme whatever the device did. A subject not switched
+  // reads its entry table, as it did.
   function unitIn(S, id, sp, scheme = true) {
+    const sw = !!(S && S.renamed && S.renamed.scheme);
+    if (sw && !scheme) return id;
     const j = renamedId(S, id, sp);
-    return scheme && S && S.renamed && S.renamed.scheme ? idUp(j, S.id) : j;
+    return sw ? idUp(j, S.id) : j;
   }
   function renameUnits(S, o, scheme = true) {
     const R = S && S.renamed;
@@ -698,9 +704,10 @@
     if (a.a) out.a = one(a.a);
     if (a.ch) out.ch = String(a.ch).split(' ').map(one).join(' ');
     if (a.m) out.m = String(a.m).split('|').map(one).join('|');
-    // (the names at that rank: only an old entry's, a renamed one's; the scheme's spelling changes no name)
-    if (R.ids && R.ids[a.g]) out.tn = (R.names || {})[out.g] || a.tn;
-    if (R.ids && R.ids[a.a]) out.ta = (R.names || {})[out.a] || a.ta;
+    // (the names at that rank: only an old entry's, a renamed one's, by the family it went to in the entry table's own spelling
+    // (renamedId: f:Damselfishes), which the scheme's spelling follows; the scheme's spelling changes no name)
+    if (R.ids && R.ids[a.g]) out.tn = (R.names || {})[renamedId(S, a.g, a.sp)] || a.tn;
+    if (R.ids && R.ids[a.a]) out.ta = (R.names || {})[renamedId(S, a.a, a.a === a.g ? a.sp : undefined)] || a.ta;
     return out;
   }
 

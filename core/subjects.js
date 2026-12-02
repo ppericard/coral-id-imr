@@ -338,7 +338,12 @@
       // Its species by their common names (step 1) and by their scientific names (step 2; docs/reviews/2026-11-18-species-
       // step2-plan.md §2.2): two independent trees, each its own units (LEVELS cn, sci).
       names: ['cn', 'sci'],
-      renamed: FISH_RENAMED,
+      // Switched to the id scheme (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6b, as the sea slugs' step 6a): its units are
+      // spelt subject:rank:Key (fish:family:Damselfishes, fish:genus:Naso, fish:species:s091, fish:sciname:s091) in the app, its
+      // stores and the sheet's computing. The old IMR entries' table stays in front of it (core.js unitIn: renamedId, then the
+      // alias table idUp: t01 → f:Damselfishes → fish:family:Damselfishes), so an entry of the first course still reaches its
+      // family. FISH_RENAMED itself stays as it was (treeGen reads the entries' families from it).
+      renamed: {...FISH_RENAMED, scheme: true},
       replay: false,
       // Its progress replayed by the sheet from its own answers (docs/LEARNING.md "Fish: the progress replayed from the
       // answer log"; Code.gs replay_ per subject), served beside the corals' replay (replays: {fish: ...}) to an app that

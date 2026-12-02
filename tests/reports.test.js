@@ -202,6 +202,13 @@ test('repCtx: Send feedback, from anywhere', () => {
   assert.deepStrictEqual([sf.unit, sf.subj], ['f:Chromodorididae', 'seaslug']);
   const sn = repCtx(row({why: 'bug', g: 'seaslug:genus:Chromodoris', a: 'seaslug:genus:Nembrotha', m: 'quiz', w: 'seaslug/practice/quiz'}));
   assert.deepStrictEqual([sn.unit, sn.ans, sn.subj], ['g:Chromodoris', 'g:Nembrotha', 'seaslug'], 'a unit told in the scheme');
+  // and the fish, from their switch (step 6b): a unit told in the scheme, or by an old entry an old app still names
+  const fn = repCtx(row({why: 'bug', g: 'fish:family:Damselfishes', a: 'fish:genus:Chromis', m: 'quiz', w: 'fish/practice/quiz'}));
+  assert.deepStrictEqual([fn.unit, fn.ans, fn.subj], ['f:Damselfishes', 'g:Chromis', 'fish'], 'a fish unit told in the scheme');
+  const fe = repCtx(row({why: 'info', m: 'page', w: 'fish/learn/species/sci:s091'}));
+  assert.strictEqual(fe.subj, 'fish');
+  const ft = repCtx(row({why: 'bug', g: 't01', a: 'f:Wrasses', m: 'quiz', w: 'fish/practice/quiz'}));
+  assert.deepStrictEqual([ft.unit, ft.ans, ft.subj], ['f:Damselfishes', 'f:Wrasses', 'fish'], 'an entry of the first IMR course');
   assert.strictEqual(repCtx(row({m: 'page', w: 'coral/learn/genera'})).subj, 'coral');
   // a row recorded before the corals had a prefix (REE-256): no old address is read (rule W3), so its page names no unit
   // and no subject; its one-time migration is REE-256 step 8
