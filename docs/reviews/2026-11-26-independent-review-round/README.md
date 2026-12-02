@@ -12,11 +12,11 @@ Linear documents.
 - **Reports are unedited first passes.** Read them before the comparisons: the method keeps reviewers' conclusions out
   of each other's first pass. The Opus comparison was written by an Opus agent that read both reports of a pair and
   checked contested points in the code at the pinned commit. The Codex comparison is Codex's own independent reading of
-  the same pair (in French, as written). The two families' comparisons did not consult each other.
+  the same pair (translated from French). The two families' comparisons did not consult each other.
 - **Where each text came from:** the Fable reports and the Opus comparisons are the byte-exact Markdown originals in the
   Drive campaign folder. The Astra reports are the Google Docs of their authors, exported to Markdown by the Drive
   connector (read-only), so tables and code spans may differ in form from the Doc. The Codex comparisons are Linear
-  documents, copied as written. No Drive document or Linear issue was changed.
+  documents, translated into English (the French text is not kept in the repository). No Drive document or Linear issue was changed.
 - **Names (rule D2):** the texts were scanned for player and staff names; none was found, so nothing was replaced. The
   owner's name appears where the reports quote the app's own privacy notice and footer, as it does in the app. Authors
   of cited papers and books are public citations. Paths such as `/home/user/reefid-review-7cbd546` are the reviewers'
