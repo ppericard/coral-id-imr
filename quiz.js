@@ -871,6 +871,18 @@ function recordAnswer({
     if (given) memRecalc(st(c), pmem());
   });
   const nw = seenPh.filter(p => !(s.ps || {})[p.f]).length;
+  // A species' box (core.js bxStep, with the replay's reads: its bar and the photos shown before this answer, never after
+  // the scorer has moved them): this right answer qualifies when it is an exam question, or a photo never shown at Advanced.
+  const boxed = bxSpecies(target),
+    bxQ =
+      good &&
+      boxed &&
+      bxQualifies(
+        exq,
+        barOf(s, P, target),
+        seenPh.map(p => p.f),
+        shownAll()
+      );
   // One scorer (core.js scoreAnswer; docs/LEARNING.md "One scorer"): the question as the game had it (core.js scoreInputs
   // builds it from the question and the model's reads below, and says what each input is), logged as its scoring record
   // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
@@ -901,7 +913,9 @@ function recordAnswer({
     ex.t = (ex.t || 0) + (tq ? 1 : 0);
     ex.v = [...new Set([...ex.v, ph[0].view])];
     ex.at = tally(); // on the answer clock (model.js tally, examReady)
-    if (examPassed(target, ex)) {
+    // A species has no exam of its own: its group's, passed below (model.js grpPassed); its s.ex keeps the clock and the bar.
+    if (grpOf(target)) s.ex = ex;
+    else if (examPassed(target, ex)) {
       s.mx = Date.now(); // learned, and when (the admin's player journey; an old record's 1 is still truthy)
       delete s.ex;
       setTimeout(
@@ -923,7 +937,40 @@ function recordAnswer({
   // back, for the genus shown and for the one answered (mxKept). Only at a miss, as the full replay's lm (a mark the
   // replay kept with its bar under DOM.KEEP must not go at a right answer).
   if (!good) [target, ...(given ? [c] : [])].forEach(n => P[n] && P[n].mx && !mxKept(n) && delete P[n].mx);
+  // The species' boxes as the full replay keeps them (core.js replayProgress bxStep: the log is the reference, the next replay
+  // gives the same): the species shown, and a species given as the answer for another, unticked by the miss.
+  if (boxed) {
+    const b = bxStep(s.bx, good, bxQ, at ? Date.parse(at) : Date.now());
+    if (b === undefined) delete s.bx;
+    else s.bx = b;
+  }
+  if (given && bxSpecies(c) && P[c]) delete P[c].bx;
   if (typeof stateBump === 'function') stateBump('rec');
+  // A species' group exam (model.js grpPassed): a right answer that leaves every species of the group at its entry with its
+  // box ticked and no variant group left passes it, and the whole set is learned together, with one toast for the group.
+  if (good && grpOf(target)) {
+    const won = grpPassed(target);
+    if (won.length) {
+      const when = Date.now();
+      won.forEach(n => {
+        P[n].mx = when;
+        delete P[n].ex;
+      });
+      if (typeof stateBump === 'function') stateBump('rec');
+      const by = (GX(target) || {}).kind === 'sci' ? 'scientific' : 'common';
+      setTimeout(
+        () =>
+          typeof achPop === 'function' &&
+          achPop({
+            tier: 3,
+            icon: '🎓',
+            title: `${unameT(GX(target).parent)}: ${won.length} species learned`,
+            desc: `Species exam passed: ${won.length === 1 ? 'a species' : `${won.length} species`} learned by ${by} name, each right on two different days`
+          }),
+        600
+      );
+    }
+  }
   // Answer log for the RA sheet: kept until the sheet confirms it (capped), so an answer is never logged twice or lost offline.
   // Not signed in yet: the answers wait on this device (LOG0) and join the log when the player signs in (signIn), so the
   // sheet's Answers tab also gets what was played before the account existed.

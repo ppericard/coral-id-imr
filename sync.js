@@ -1992,6 +1992,12 @@ function notesSeen(j) {
 // offline first launch plays today's rules, never those of a script long replaced.
 // The full replay checks each reply's own v (replayAdopt).
 const sheetV = () => keptBy(SHEETV, 0, 'sheetV', v => Math.max(Number(v) || 0, SHEET_FLOOR)); // read once (keptBy)
+// The species' group exams (model.js grpOn; docs/reviews/2026-11-23-fish-species-exams-design.md §6, REE-27 step 2) wait for the
+// script that replays the species' boxes (the checklist's bx: sheet script v255, REE-27 step 1, #1718), rule D4: an older
+// script's replay would drop the boxes at the next adoption. Before it a species has no exam, as before. The gate is a
+// version already live (no Code.gs change here), so it needs no assignment at merge.
+const EXAMS_SHEET = 255;
+const examsOn = () => sheetV() >= EXAMS_SHEET;
 // The genus of a page key, or of a link's address ('#…', core.js routeIn).
 const pvGenus = h => {
   const g = String(h || '').startsWith('#') ? routeIn(h).key || '' : String(h || ''),

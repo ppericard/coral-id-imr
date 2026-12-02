@@ -2582,6 +2582,7 @@ const typedP = n => typedShare(genScore(n), TYPED);
 // include TYPED.exam typed ones), else with the genus's usual typed share: the format of an exam question then says
 // nothing a normal question at that level would not (an exam of typed questions only would give the exam away).
 const examTyped = n => {
+  if (grpOf(n)) return Math.random() < typedP(n); // a species' group exam counts no questions to fill (grpPassed): the usual share
   const ex = (P[n] || {}).ex || {k: 0, t: 0};
   return TYPED.exam - (ex.t || 0) >= EXAM.n - (ex.k || 0) || Math.random() < typedP(n);
 };
@@ -2637,16 +2638,61 @@ const lookView = typeof dataView === 'function' ? dataView('lookRev', lookRevCal
 const lookRev = lookView || lookRevCalc;
 const lookLeft = n => looksLeft(P, n, examLooks(n));
 // And its confusion group met (docs/LEARNING.md "Confusion groups"): the exam opens once the unit's group partners that
-// can open (matesLeft) are met; an exam already under way (s.ex) goes on. A unit whose record says noex has no mastery
-// exam (a fish species: docs/reviews/2026-11-14-species-step1.md; its bar tops out at 95%).
+// can open (matesLeft) are met; an exam already under way (s.ex) goes on. A unit whose record says noex has no exam of its
+// own (a fish species: docs/reviews/2026-11-14-species-step1.md; its bar topped out at 95%, and the reserve's unit list still
+// skips it: core.js reserveOf), unless its record says exam: 'group' too and its group's exam is on (grpOn, below).
 // In the app, a view of the state version per unit (app.js stateViewBy), as the bar.
 const examOnCalc = n => {
-  const s = P[n] || {};
-  return !s.mx && !(GX(n) || {}).noex && examOpen(s, P, n) && !lookLeft(n).length && (!!s.ex || !matesLeft(n).length);
+  const s = P[n] || {},
+    g = GX(n) || {};
+  return !s.mx && (!g.noex || grpOn(g)) && examOpen(s, P, n) && !lookLeft(n).length && (!!s.ex || !matesLeft(n).length);
 };
 const examOn = typeof stateViewBy === 'function' ? stateViewBy('examOn', examOnCalc) : examOnCalc;
-// The gap since the exam's last question (s.ex.at, quiz.js answer) counts on the answer clock (tally).
-const examReady = n => examOn(n) && (!(P[n] || {}).ex || tally() - P[n].ex.at >= EXAM.gap);
+// The species' group exam (docs/reviews/2026-11-23-fish-species-exams-design.md §3; Q395, REE-27 step 2; the decision:
+// docs/decisions/2026-12-02-species-group-exam.md). A species unit (exam: 'group') has no exam of its own: its group is the
+// species under one parent (sibs: its family's for the common names, its genus's for the scientific ones). The set is the
+// group's species at their entry (examOn: met, not learned): one that reaches its entry joins, one learned leaves. The exam
+// asks the species of the set that still need it, one at a time, the least recently asked first (grpNext), unannounced as the
+// mastery exam's questions are (examSet: the same photo rule), EXAM.gap answers apart for the whole group (its latest s.ex.at,
+// on the answer clock). It is passed (grpPassed, quiz.js answer) when every species of the set has its box ticked (bx 1: core.js
+// bxStep, the replay's too) and no variant group left (varLeft): the whole set is learned together (s.mx). A miss on a species
+// unticks its box (quiz.js answer) and the rest of the exam goes on. It waits for the sheet script that replays the boxes
+// (EXAMS_SHEET, sync.js examsOn: rule D4); until then a species has no exam, as before. No script, no app.js: always on.
+const grpOn = (g = {}) => g.exam === 'group' && (typeof examsOn !== 'function' || examsOn());
+const grpOf = n => {
+  const g = GX(n) || {};
+  return grpOn(g) ? g : null;
+};
+// A box that waits for another day: one qualifying answer today (bx -(day + 2)); a second one today would not tick it.
+const boxWait = n => {
+  const b = (P[n] || {}).bx;
+  return typeof b === 'number' && b < 0 && bxDay(Date.now()) <= -b - 2;
+};
+// What a species still asks of the exam: a variant group right (varLeft), or its box ticked on a day other than its first.
+const grpNeeds = n => varLeft(n).length > 0 || ((P[n] || {}).bx !== 1 && !boxWait(n));
+// The set of n's group now.
+const grpSet = n => ((grpOf(n) || {}).sibs || []).filter(examOn);
+// The species the group's exam asks next: of the set, those that still need it, the one asked least recently (s.ex.at; one never
+// asked, or whose exam a miss ended, comes first), then in the group's order. '' when none does.
+const grpNext = n => {
+  const at = m => ((P[m] || {}).ex || {at: -1}).at;
+  return grpSet(n)
+    .filter(grpNeeds)
+    .reduce((a, m) => (a && at(a) <= at(m) ? a : m), '');
+};
+// The species a right answer on n learns now: the whole set, once every one of it has its box ticked and no variant group left.
+const grpPassed = n => {
+  const S = grpSet(n);
+  return S.length && S.every(m => (P[m] || {}).bx === 1 && !varLeft(m).length) ? S : [];
+};
+// The gap since the exam's last question (s.ex.at, quiz.js answer) counts on the answer clock (tally). A group's exam is
+// spaced from the latest question of any of its species, and asks the next one (grpNext) only.
+const examReady = n => {
+  if (!examOn(n)) return false;
+  if (!grpOf(n)) return !(P[n] || {}).ex || tally() - P[n].ex.at >= EXAM.gap;
+  const last = Math.max(-Infinity, ...(GX(n).sibs || []).map(m => ((P[m] || {}).ex || {at: -Infinity}).at));
+  return grpNext(n) === n && tally() - last >= EXAM.gap;
+};
 // A learned genus stays learned through one miss and is lost on a second one before right answers bring it back up
 // (core.js keepsMark: the domain score at DOM.KEEP or above, about one miss below the exam's entry; a record not rebuilt
 // yet, s.pg at PROG.M × (1 − PROG.A)), so a single slip does not take it away.
@@ -2664,7 +2710,12 @@ function missing(n) {
     );
   if (left.length) m.push(`being asked beside its look-alike${left.length > 1 ? 's' : ''} ${names(left)}`);
   if (mates.length) m.push(`meeting its look-alike${mates.length > 1 ? 's' : ''} ${names(mates)}`);
-  if (examOpen(s, P, n) && !left.length && !mates.length)
+  if (examOpen(s, P, n) && !left.length && !mates.length && grpOf(n)) {
+    // A species: its group's exam (grpPassed), its box and the other species of the group at their entry.
+    const rest = grpSet(n).filter(x => x !== n && (P[x] || {}).bx !== 1);
+    if (s.bx !== 1) m.push('the species exam: right answers on two different days, some of them slipped unannounced into the Quiz');
+    if (rest.length) m.push(`the others of its group at the exam, to finish theirs: ${names(rest)}`);
+  } else if (examOpen(s, P, n) && !left.length && !mates.length)
     m.push(
       `the mastery exam: ${EXAM.n} hard questions on it, slipped unannounced into the Quiz, all right, at least ${TYPED.exam} of them typed from memory`
     );

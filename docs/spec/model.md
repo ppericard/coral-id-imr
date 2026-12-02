@@ -459,8 +459,10 @@ nowhere: only the unit's %, which creeps up from 95% (each exam question passed 
 back on a miss. Any miss on the unit (exam or not) and any time it is given as the answer for another unit drops
 `s.ex`; it starts again at the entry. A learned unit keeps its mark through one miss and loses it on a second one before
 right answers bring it back up (`mxKept`, `core.js` `keepsMark`: the bar at `DOM.KEEP` or above; `PROG.M` × (1 −
-`PROG.A`) for a record not rebuilt), and the exam comes back. A unit whose record says `noex` (a fish species) has no
-exam: its bar tops out at 95%. `tests/draw.smoke.js` plays an exam through the real quiz.
+`PROG.A`) for a record not rebuilt), and the exam comes back. A unit whose record says `noex` has no
+exam of its own; a species (`exam: 'group'`) is learned through its group's exam (LEARNING.md "The species' group exam"):
+`examOn` is its entry, `examReady` asks the group's next species, `grpPassed` learns the set. `tests/draw.smoke.js` plays an exam
+through the real quiz.
 
 A recalculation that takes a learned mark away (`model.js` `mxRecalc`: a mark passed under BKT, a record with neither
 `s.pg` nor `s.ds` (`core.js` `afterBkt`), dropped by `core.js` `memRecalc`, the unit then taking the exam again) is
