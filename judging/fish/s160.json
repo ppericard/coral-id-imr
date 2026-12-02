@@ -168,6 +168,14 @@
   "fish-s160-cand-618483495": {
    "code": "p1g2sss2",
    "keep": "dup"
+  },
+  "fish-s160-cand-334267355": {
+   "code": "p1g1ml1j3",
+   "keep": "best"
+  },
+  "fish-s160-cand-326797572": {
+   "code": "p1g1mms3",
+   "keep": "best"
   }
  }
 }

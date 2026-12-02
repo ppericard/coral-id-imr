@@ -199,6 +199,22 @@
   "fish-s386-cand-57622238": {
    "code": "h1g0sl13",
    "keep": "best"
+  },
+  "fish-s386-cand-249575831": {
+   "code": "p1g0sl1jw5",
+   "keep": "best"
+  },
+  "fish-s386-cand-133632420": {
+   "code": "h1g0sl14",
+   "keep": "best"
+  },
+  "fish-s386-cand-105653032": {
+   "code": "p1g0sl1jcw3",
+   "keep": "best"
+  },
+  "fish-s386-cand-105653031": {
+   "code": "p1g0sl1jcw3",
+   "keep": "dup"
   }
  }
 }
