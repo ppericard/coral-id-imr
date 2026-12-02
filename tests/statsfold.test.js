@@ -8,6 +8,7 @@ const test = require('node:test'),
   path = require('path'),
   vm = require('vm');
 const {loadCodeGs} = require('./gas.js');
+const C = require('../core.js');
 
 const TOK = 'ghp_write000000000000000000';
 const CODE = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'Code.gs'), 'utf8');
@@ -26,22 +27,24 @@ const POOL = {
     Favia: [['favia-1'], ['favia-2']]
   },
   fish: {
-    'f:Damselfishes': [['fi1'], ['fi2'], ['fi3']],
-    'f:Butterflyfishes': [['fi4'], ['fi5']],
-    'f:Wrasses': [['fi6'], ['fi7']]
+    'fish:family:Damselfishes': [['fi1'], ['fi2'], ['fi3']],
+    'fish:family:Butterflyfishes': [['fi4'], ['fi5']],
+    'fish:family:Wrasses': [['fi6'], ['fi7']]
   }
 };
-const UP = {s091: 'f:Damselfishes', s088: 'f:Damselfishes', s244: 'f:Wrasses'};
+const UP = {s091: 'fish:family:Damselfishes', s088: 'fish:family:Damselfishes', s244: 'fish:family:Wrasses'};
 const pools = (s, P = POOL) =>
-  Object.entries(P).forEach(([k, v]) => (s.cache['pool4' + k] = JSON.stringify({p: v, u: k === 'fish' ? UP : {}})));
+  Object.entries(P).forEach(
+    ([k, v]) => (s.cache['pool4' + k + (C.idSwitched(k) ? '~s' : '')] = JSON.stringify({p: v, u: k === 'fish' ? UP : {}}))
+  );
 const G = ['Acropora', 'Porites', 'Favia'];
 // The fish: questions at the family rank, and some at the species rank; each unit's photos.
-const FAM = ['f:Damselfishes', 'f:Butterflyfishes', 'f:Wrasses'],
+const FAM = ['fish:family:Damselfishes', 'fish:family:Butterflyfishes', 'fish:family:Wrasses'],
   SPE = ['s091', 's088', 's244'];
 const FPH = {
-  'f:Damselfishes': ['fi1', 'fi2', 'fi3'],
-  'f:Butterflyfishes': ['fi4', 'fi5'],
-  'f:Wrasses': ['fi6', 'fi7'],
+  'fish:family:Damselfishes': ['fi1', 'fi2', 'fi3'],
+  'fish:family:Butterflyfishes': ['fi4', 'fi5'],
+  'fish:family:Wrasses': ['fi6', 'fi7'],
   s091: ['fi1'],
   s088: ['fi2', 'fi3'],
   s244: ['fi6']
@@ -325,7 +328,7 @@ test('every rebuild cause starts the fold again and it serves the whole log agai
   again({fish: 'pools changed'}, () =>
     pools(s, {
       coral: {...POOL.coral, Porites: [['porites-1'], ['acropora-3']]},
-      fish: {...POOL.fish, 'f:Wrasses': [['fi6'], ['fi7'], ['fi2']]}
+      fish: {...POOL.fish, 'fish:family:Wrasses': [['fi6'], ['fi7'], ['fi2']]}
     })
   );
   again({coral: 'new version'}, () => {
@@ -439,7 +442,7 @@ test('the 15-minute trigger folds and logs the build; ?stats=1 then serves the s
   // ?stats=1 the corals', &s=fish the fish's, each from its snapshot; a subject without photos: the corals'.
   assert.deepStrictEqual(pub(s.get({stats: 1})), full(s));
   assert.ok(s.cache[run(s, 'statsCacheKey_()')], 'served from the snapshot, cached');
-  assert.deepStrictEqual(pub(s.get({stats: 1, s: 'fish'})), full(s, 'fish'));
+  assert.deepStrictEqual(pub(s.get({stats: 1, s: 'fish', idform: 'fish'})), full(s, 'fish'));
   assert.ok(s.cache[run(s, "statsCacheKey_('fish')")]);
   assert.notDeepStrictEqual(full(s, 'fish'), full(s));
   assert.deepStrictEqual(pub(s.get({stats: 1, s: 'nothing'})), full(s));
@@ -465,7 +468,7 @@ test('an old snapshot, another version or the switch off: ?stats=1 makes the who
   tab.rows[1][1] = run(s, 'VERSION');
   // The fish's: none folded yet, the whole log of the fish.
   assert.strictEqual(snap(s, 'fish'), null);
-  assert.deepStrictEqual(pub(s.get({stats: 1, s: 'fish'})), full(s, 'fish'));
+  assert.deepStrictEqual(pub(s.get({stats: 1, s: 'fish', idform: 'fish'})), full(s, 'fish'));
   run(s, 'STATS.ON = false');
   assert.strictEqual(snap(s), null);
   assert.deepStrictEqual(pub(s.get({stats: 1})), full(s));

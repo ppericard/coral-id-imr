@@ -142,7 +142,7 @@ test('the build stops on a line without a source, a number, a long line, another
 });
 
 test('the species sheet: its marks in the genus marks box, each line with its source numbers, labelled a draft', () => {
-  const T = C.treeSheets(F);
+  const T = C.treeSheets(C.idsOfFile(F, 'fish.json')); // (the file as the app reads it: its units in the scheme, step 6b)
   const c2 = {
     treeGo: id =>
       T.go(
@@ -178,9 +178,10 @@ test('the species sheet: its marks in the genus marks box, each line with its so
   assert.doesNotMatch(c2.marksBox({...s, mdraft: undefined}), /mdraft/);
   assert.strictEqual(c2.marksBox(BY['Pomacentrus armillatus']), '');
   // A genus's marks go through the same box, on the sheet the genus opens only.
-  const g = F.genera.find(x => x.name === 'Cheilinus');
-  assert.strictEqual(c2.genMarks(g, 'g:Cheilinus'), c2.marksBox(g));
-  assert.strictEqual(c2.genMarks(g, 'f:Wrasses'), '');
+  // (the genus as the app holds it: the file read through idsOfFile, its ids in the scheme, REE-256 step 6b)
+  const g = C.idsOfFile(F, 'fish.json').genera.find(x => x.name === 'Cheilinus');
+  assert.strictEqual(c2.genMarks(g, g.id), c2.marksBox(g));
+  assert.strictEqual(c2.genMarks(g, 'fish:family:Wrasses'), '');
   assert.doesNotMatch(c2.marksBox(g), /mdraft/, 'the genus marks carry no draft flag');
   assert.ok(block(LEARN, 'function treeSpecies(s) {', '\n}\n').includes('marks: () => marksBox(s)'));
 });
