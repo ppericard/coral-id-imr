@@ -2877,3 +2877,9 @@ his remarks that answer no question are left out (the report keeps them).
   at a time, assigned at merge (`tools/queue/seqver.sh`). The second half, the split restarting (`model.js`, `quiz.js`,
   `app.js`), is REE-284's own work, not this entry's. Applied: rules/ship.md W27, tools/queue (`uptodate.sh`,
   `assignver.sh`, `resolve_gs.py`), docs/decisions/2026-12-02-w27-by-part.md, #1711.
+- **07:28, REE-374's comparison, decision 2: the hold reads the full prediction.** «2 oui» (his answer «1 oui, 2 oui, 3
+  ok, 4 oui, 5 ok» to the five numbered decisions of the comparison, as the REE-374 comment of 07:28 records them).
+  Decided: the opening hold sums each answer's full prediction, the logged `e` with its format offset `o`, on the device
+  and in the sheet's `hold_`, now (sheet gate and changes file, rules D3 and D4). Decisions 1, 3, 4 and 5 are other
+  issues. Applied: REE-376, `core/elo.js` `holdE`, `model.js` `holdRead`, `tools/sync/Code.gs` `hold_`,
+  `docs/LEARNING.md`, `docs/spec/sync.md`.

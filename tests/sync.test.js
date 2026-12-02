@@ -1916,15 +1916,19 @@ test('board (v16): the % is computed from the saved progress with the app formul
 });
 
 // model.js's opening hold (INTRO, holdNext, holdStep, holdSync) run in Node on a stub store: the app's own code.
-function modelHold(saved = {}) {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'model.js'), 'utf8'),
-    intro = /const INTRO = \{[\s\S]*?\n\};\n/.exec(src)[0],
+// v: the script version sync.js sheetV says (none: no sheetV, as a page without sync.js: the opening hold reads the logged e,
+// model.js holdRead); src: another model.js (a mutant's, tests "REE-376 hold:").
+function modelHold(saved = {}, {v, src = require('fs').readFileSync(require('path').join(__dirname, '..', 'model.js'), 'utf8')} = {}) {
+  const intro = /const INTRO = \{[\s\S]*?\n\};\n/.exec(src)[0],
     hold = block(src, 'const HOLDK = ', '// Comeback after a break (Pierre');
-  // The corals' keys (app.js sKey / sDev for the current subject).
+  // The corals' keys (app.js sKey / sDev for the current subject), and what core.js gives the page (holdE, HOLD_SHEET).
   const ctx = {
     store: {get: (k, d) => (k in saved ? saved[k] : d), set: (k, v) => (saved[k] = v)},
     sKey: n => 'reefid-sync-coral-' + n,
-    sDev: n => 'reefid-' + n
+    sDev: n => 'reefid-' + n,
+    holdE: require('../core.js').holdE,
+    HOLD_SHEET: require('../core.js').HOLD_SHEET,
+    ...(v === undefined ? {} : {sheetV: () => v})
   };
   require('vm').createContext(ctx);
   require('vm').runInContext(intro + hold + '\nthis.step = holdStep; this.sync = holdSync; this.now = () => HOLDS;', ctx);
@@ -2057,6 +2061,175 @@ test("v23 hold: a send of answers older than another device's gets the hold in t
   const dev = modelHold({'reefid-hold': 2.1});
   dev.sync(r.hold, [], r.holdIds);
   assert.strictEqual(dev.now(), 0);
+});
+
+// REE-376 (Pierre, 2026-12-02 07:28, «2 oui», the decision of REE-374): the opening hold reads each answer's full prediction,
+// the logged e with its format offset (core.js holdE), on the device (model.js holdRead, in holdStep and holdSync) and in the
+// sheet (Code.gs hold_), the app from the script of HOLD_SHEET on (rule D4). The sheet's own cases (holdE, the cache, the
+// mutants of hold_) are in tests/holdfull.test.js, the gate's in tests/gates.test.js.
+const RH = require('./holdlog.js'),
+  RH_N = require('../core.js').HOLD_SHEET,
+  RH_SORT = (a, b) => (a.t < b.t ? -1 : 1);
+// The log in time order through the device's live step (quiz.js: holdStep(entry, good)), the sum the device holds after.
+const rhLive = (dev, L = RH.LOG) => (
+  L.filter(RH.counted)
+    .sort(RH_SORT)
+    .forEach(a => dev.step(a, a.ok)),
+  dev.now()
+);
+const rhSheet = (L = RH.LOG) => {
+  const s = loadCodeGs();
+  s.post({name: 'Ana', pin: '1234', data: prog(1), summary: {}, answers: L.slice(40)});
+  s.post({name: 'Ana', pin: '1234', data: prog(1), summary: {}, answers: L.slice(0, 40)});
+  return s;
+};
+
+test('REE-376 hold: the device and the sheet compute the same hold on the same log', () => {
+  const dev = modelHold({}, {v: RH_N}),
+    got = rhLive(dev);
+  assert.strictEqual(got, RH.FULL, 'the device, step by step: the full prediction');
+  const r = rhSheet().get({name: 'Ana', pin: '1234'});
+  assert.strictEqual(r.hold, RH.FULL, 'the sheet');
+  assert.strictEqual(r.hold, got, 'the device and the sheet agree');
+  assert.notStrictEqual(r.hold, RH.PLAIN, 'and it is not the sum of the logged e alone');
+});
+
+test("REE-376 hold: the device's sum of the sheet's hold and its queued answers is the sheet's hold (holdSync, the reply's own v)", () => {
+  // The sheet has the first 60; the device queues the last 45 (15 of them also on the sheet, its reply lost, the ids say so).
+  const s = loadCodeGs();
+  s.post({name: 'Ana', pin: '1234', data: prog(1), summary: {}, answers: RH.LOG.slice(0, 60)});
+  const r = s.get({name: 'Ana', pin: '1234'}),
+    // The reply's v is the script's VERSION until the queue gives this change its number: the sum is read as from a script
+    // that has HOLD_SHEET, as the reply of that script will say. The stored version is stale: the reply's v decides.
+    dev = modelHold({}, {v: RH_N - 5});
+  dev.sync(r.hold, RH.LOG.slice(45), r.holdIds, RH_N);
+  assert.strictEqual(dev.now(), RH.FULL);
+  assert.strictEqual(dev.now(), rhSheet().get({name: 'Ana', pin: '1234'}).hold);
+  // The whole log queued, none on the sheet yet: the device alone gives the sheet's hold.
+  const alone = modelHold({}, {v: RH_N});
+  alone.sync(0, RH.LOG, [], RH_N);
+  assert.strictEqual(alone.now(), RH.FULL);
+});
+
+test('REE-376 hold (rule D4): below HOLD_SHEET the device reads the logged e, as the script before sums it; from it, the full prediction', () => {
+  for (const [v, want] of [
+    [RH_N - 1, RH.PLAIN],
+    [RH_N, RH.FULL],
+    [RH_N + 3, RH.FULL]
+  ]) {
+    assert.strictEqual(rhLive(modelHold({}, {v})), want, `live steps at v${v}`);
+    const w = modelHold({}, {v});
+    w.sync(0, RH.LOG, [], v);
+    assert.strictEqual(w.now(), want, `holdSync at v${v}`);
+  }
+  // A sync without the reply's version reads the one last seen; a page with no sheetV at all (no sync.js), the logged e.
+  const seen = modelHold({}, {v: RH_N});
+  seen.sync(0, RH.LOG, []);
+  assert.strictEqual(seen.now(), RH.FULL);
+  const bare = modelHold();
+  bare.sync(0, RH.LOG, []);
+  assert.strictEqual(bare.now(), RH.PLAIN);
+  // holdStep and holdSync still take a number (an expectation read already: tools, tests).
+  const d = modelHold({}, {v: RH_N - 1});
+  d.step(0.9, 0);
+  assert.strictEqual(d.now(), 0.8);
+  // The reply's v wins over the stored one, both ways.
+  const up = modelHold({}, {v: RH_N - 1}),
+    down = modelHold({}, {v: RH_N});
+  up.sync(0, [RH.LOG[1]], [], RH_N);
+  down.sync(0, [RH.LOG[1]], [], RH_N - 1);
+  assert.notStrictEqual(up.now(), down.now());
+});
+
+test("REE-376 hold: sync.js holdAdopt hands holdSync the reply's own version; quiz.js hands holdStep the whole entry", () => {
+  const probe = text => {
+    const code = block(text, 'const holdOf = ', "// The corals' replay (SUBJECTS replay)", {file: 'sync.js'}),
+      got = [],
+      S = {id: 'coral', replay: true},
+      ctx = {
+        SUBJ: S,
+        store: {get: () => ''},
+        sKey: n => n,
+        subjEntries: l => l,
+        inSubject: (id, f) => f(),
+        holdSync: (...a) => got.push(a)
+      };
+    require('vm').createContext(ctx);
+    require('vm').runInContext(code + '\nthis.adopt = holdAdopt;', ctx);
+    ctx.adopt(S, {hold: 2.5, holdIds: ['x'], v: 249}, [{id: 'q'}]);
+    ctx.adopt(S, {holds: {coral: {h: 1.5, ids: []}}, v: 247}, []);
+    return JSON.stringify(got);
+  };
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'sync.js'), 'utf8');
+  assert.strictEqual(
+    probe(src),
+    JSON.stringify([
+      [2.5, [{id: 'q'}], ['x'], 249],
+      [1.5, [], [], 247]
+    ])
+  );
+  // Its mutants: the reply's version dropped, or another one given.
+  for (const [what, to] of [
+    ["the reply's version dropped", 'x.ids)'],
+    ['no version', 'x.ids, undefined)']
+  ])
+    assert.notStrictEqual(probe(RH.once(src, 'x.ids, j && j.v)', to, what)), probe(src), `mutant not caught: ${what}`);
+  const quiz = block(
+    require('fs').readFileSync(require('path').join(__dirname, '..', 'quiz.js'), 'utf8'),
+    'function recordAnswer({',
+    '\n}\n',
+    {
+      file: 'quiz.js'
+    }
+  );
+  assert.ok(
+    quiz.includes('holdStep(ans, good);'),
+    'quiz.js recordAnswer: the hold reads the whole entry (e, mode, choices, scoring record)'
+  );
+  assert.ok(!quiz.includes('holdStep(ans.e'), 'not the logged e alone');
+});
+
+test('REE-376 hold: mutants of the device hold (model.js) are caught', () => {
+  const MODEL = require('fs').readFileSync(require('path').join(__dirname, '..', 'model.js'), 'utf8'),
+    run = src => {
+      const out = [];
+      for (const v of [RH_N - 1, RH_N]) {
+        out.push(rhLive(modelHold({}, {v, src})));
+        const w = modelHold({}, {v: RH_N - 5, src});
+        w.sync(0, RH.LOG, [], v);
+        out.push(w.now());
+      }
+      return out;
+    },
+    want = run(MODEL);
+  assert.deepStrictEqual(want, [RH.PLAIN, RH.PLAIN, RH.FULL, RH.FULL]);
+  const HF = ') >= HOLD_SHEET;',
+    HS = "const e = a && typeof a === 'object' ? holdRead(a) : a;",
+    HR = 'holdE(Number(a.e), a.m, a.ch, a.sc)';
+  [
+    ['the gate one version late', HF, ') >= HOLD_SHEET + 1;'],
+    ['the gate always on', HF, ') >= 0;'],
+    ['the gate always off', HF, ') >= Infinity;'],
+    ['the gate above its version', HF, ') > HOLD_SHEET;'],
+    ["the stored version always, never the reply's", 'Number(v === undefined ?', 'Number(true ?'],
+    ["holdSync without the reply's version", 'holdNext(t, holdRead(a, v), a.ok)', 'holdNext(t, holdRead(a), a.ok)'],
+    ['holdSync reads the logged e', 'holdNext(t, holdRead(a, v), a.ok)', 'holdNext(t, a.e, a.ok)'],
+    ['holdStep reads the logged e of an entry', HS, "const e = a && typeof a === 'object' ? a.e : a;"],
+    ['holdStep reads an entry as no expectation', HS, 'const e = a;'],
+    ['holdRead without the offset', HR, 'Number(a.e)'],
+    ['holdRead without the mode', HR, 'holdE(Number(a.e), undefined, a.ch, a.sc)'],
+    ['holdRead without the choices', HR, 'holdE(Number(a.e), a.m, undefined, a.sc)'],
+    ['holdRead without the scoring record', HR, 'holdE(Number(a.e), a.m, a.ch, undefined)']
+  ].forEach(([what, from, to]) => {
+    const src = RH.once(MODEL, from, to, what);
+    let got;
+    try {
+      got = run(src);
+    } catch (e) {
+      return; // does not run: caught
+    }
+    assert.notDeepStrictEqual(got, want, `mutant not caught: ${what}`);
+  });
 });
 
 test('v23 hold: answers moved to the name (sign-in) count at once', () => {
