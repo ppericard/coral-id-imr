@@ -2,7 +2,8 @@
  "photos": {
   "fish-s325-cand-538922884": {
    "code": "p1g1mm13",
-   "keep": "best"
+   "keep": "best",
+   "phase": "subadult"
   },
   "fish-s325-cand-538923024": {
    "code": "o1g0sl1j4",
@@ -10,7 +11,8 @@
   },
   "fish-s325-cand-538923174": {
    "code": "p1g1sm14",
-   "keep": "alt"
+   "keep": "alt",
+   "phase": "subadult"
   },
   "fish-s325-cand-705182111": {
    "code": "p1g1sm14",
@@ -54,7 +56,8 @@
   },
   "fish-s325-cand-43774254": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "subadult"
   },
   "fish-s325-cand-744734567": {
    "code": "p1g2ss1j1",
@@ -66,7 +69,8 @@
   },
   "fish-s325-cand-731636897": {
    "code": "p1g1sm14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "subadult"
   },
   "fish-s325-cand-731636936": {
    "code": "o1g1sm13",
@@ -74,7 +78,8 @@
   },
   "fish-s325-cand-731636977": {
    "code": "p1g1sm14",
-   "keep": "alt"
+   "keep": "alt",
+   "phase": "subadult"
   },
   "fish-s325-cand-751815215": {
    "code": "p1g0ss1j3",
@@ -114,7 +119,8 @@
   },
   "fish-s325-cand-717672986": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "subadult"
   },
   "fish-s325-cand-254552585": {
    "code": "p1g1sm1jw4",
