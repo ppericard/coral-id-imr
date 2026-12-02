@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bring a Code.gs PR up to date with main and assign its sheet script VERSION (rule D3), then push and ask Codex.
-# Settles only the version files (Code.gs, HISTORY.md: main's side, then sync_core --fix) and the decisions index;
-# any other conflict aborts ("needs a hand"). Usage: bash assignver.sh PR_NUMBER
+# Settles only the version files (Code.gs, HISTORY.md: main's side, then sync_core --fix), the generated core.js and
+# the decisions index; any other conflict aborts ("needs a hand"). Usage: bash assignver.sh PR_NUMBER
 # The commit carries the trailers in $QUEUE_TRAILERS (e.g. "Co-Authored-By: ...<newline>Claude-Session: ..."); unset, none.
 set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -21,6 +21,9 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
       # Code.gs: only metadata (line 1, VERSION, the core.js block) is settled, to the branch's side; the PR's own code
       # against main's is "needs a hand", never main's whole file (that dropped the PR's code: #1315 review, P1).
       tools/sync/Code.gs) python3 -I "$Q/resolve_gs.py" "$f" >/dev/null || { echo "#$n: conflict in $f outside the version lines: needs a hand"; git merge --abort; exit 2; } ;;
+      # core.js is generated from core/*.js (rule W27, by part): the branch's side, which its own check kept equal to its
+      # parts joined, then sync_core --fix below joins the merged parts. A part both sides changed stays "needs a hand".
+      core.js) git checkout -q --ours "$f" ;;
       tools/sync/HISTORY.md|docs/decisions/README.md) git checkout -q --theirs "$f" ;;
       docs/ANSWERS.md) python3 -I "$Q/resolve_append.py" "$f" >/dev/null || { echo "#$n: conflict in $f not append-only: needs a hand"; git merge --abort; exit 2; } ;;
       *) echo "#$n: conflict in $f: needs a hand"; git merge --abort; exit 2 ;;
@@ -28,7 +31,7 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
     git add "$f"
   done
   need_trusted
-  python3 -E "$T/tools/sync_core.py" --fix >/dev/null && git add tools/sync/Code.gs
+  python3 -E "$T/tools/sync_core.py" --fix >/dev/null && git add core.js tools/sync/Code.gs
   [ -f "$T/tools/decisions_index.py" ] && python3 -E "$T/tools/decisions_index.py" --root "$PWD" --fix >/dev/null && git add -A docs/decisions/
   if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then git commit -q --no-edit || exit 1
   elif [ -n "$(git status --porcelain --untracked-files=no)" ]; then git commit -q -m "Code.gs: core.js copied after merging main" || exit 1; fi
