@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 248 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 249 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 248;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 249;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -146,7 +146,7 @@ function writeData_(name, json, rev){
 // Per-player numbers are admin-only (the public leaderboard names players: a public per-id ability or answer log could
 // be matched to a name): POST {readStats: 1, token} → stats_ with ras; POST {readAnswers: 1, token, aname, apin} →
 // answers_ (aname/apin, never name/pin: an older script must not take it for a progress write). GET ?answers=1 → 'token'.
-// GET ?name=…&pin=… → the saved progress for that RA, if the code matches, and their opening hold (hold_). Since vNEXT
+// GET ?name=…&pin=… → the saved progress for that RA, if the code matches, and their opening hold (hold_). Since v249
 // also POST {ld: 1, gname, gpin, …} (loadPost_): the same reply with the code in the body, not in a URL (REE-371).
 // Every reply is the script's own JSON. An exception thrown out of doGet / doPost (the script lock not had in time, a
 // Sheets timeout or quota, a script error) would make Apps Script answer with its HTML error page, which carries no
@@ -246,8 +246,8 @@ function doGet_(e){
 }
 // The load of a player's saved copy, from its request's parameters par: a GET's query (GET ?name=&pin=…, which puts the
 // code in a URL, where a history, a proxy or the execution log can keep it) or a POST's body (loadPost_), as the same
-// strings: one reading, so the two forms answer alike. The GET form stays only for the apps from before vNEXT, as long as
-// the app's gate LOADPOST_SHEET (sync.js) exists (rules D4, W3); once SHEET_FLOOR passes vNEXT the gate goes with that
+// strings: one reading, so the two forms answer alike. The GET form stays only for the apps from before v249, as long as
+// the app's gate LOADPOST_SHEET (sync.js) exists (rules D4, W3); once SHEET_FLOOR passes v249 the gate goes with that
 // branch, and doGet_ stops loading by name (REE-371). form: the subjects whose ids the app holds in the new form (idform).
 function loadReq_(par, form){
   const {name, pin} = clean_(par);
