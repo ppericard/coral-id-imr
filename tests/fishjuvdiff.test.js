@@ -192,7 +192,9 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // REE-272's second fish wave (308 candidates): 37 more juveniles in play with a card and 1 more sub-adult (a Platax
   // pinnatus), each beside an adult of its species, and 58 more juveniles with no card, on species with no source saying
   // the young differ.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1282, juvOff: 2127, subOn: 22, subOff: 0, noAdult: 0});
+  // Its follow-up wave (183 candidates): 1 more juvenile in play with a card (a Gracila albomarginata), beside an adult of
+  // its species, and 15 more juveniles with no card, on species with no source saying the young differ.
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1283, juvOff: 2142, subOn: 22, subOff: 0, noAdult: 0});
   // the 22 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips, the 6 of the held species and
   // the second wave's Platax pinnatus; their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');
