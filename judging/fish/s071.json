@@ -192,6 +192,14 @@
   "fish-s071-cand-503173994": {
    "code": "p1g1ss12",
    "keep": "dup"
+  },
+  "fish-s071-cand-503173976": {
+   "code": "p1g1ms12",
+   "keep": "dup"
+  },
+  "fish-s071-cand-767287038": {
+   "code": "p1g1mss2",
+   "keep": "best"
   }
  }
 }
