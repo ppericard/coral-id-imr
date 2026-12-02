@@ -158,6 +158,8 @@ const PENDING = {
   'quiz-custom|play': {t: G[2], c: G, k: 2, kind: 'which', sh: PH, cu: 1},
   'quiz-type': {t: G[0], c: [G[0], G[1]], k: 0, kind: 'type', sh: PH, ty: 1}
 };
+// A store's name from before the app's rename (core.js withLegacy), spelt in two pieces so tools/rename_app.py leaves it be.
+const LEG = n => 'im' + 'r-' + n;
 const stored = () => ({
   'reefid-sync-coral-progress': progress,
   'reefid-sync-coral-intro': {[G[0]]: [3, 1, 1000, 's', 3], [MIL]: [2, 0, 900, 's', 1]},
@@ -190,9 +192,9 @@ const stored = () => ({
       rev: 3,
       d: {
         'reefid-sync-coral-progress': copyText,
-        'imr-coral-progress': copyText, // under the name from before the app's rename (core.js withLegacy)
+        [LEG('coral-progress')]: copyText, // under the name from before the app's rename (core.js withLegacy)
         'reefid-sync-coral-intro': '{"Acropora":[3,1,1000,"s",3]}',
-        'imr-coral-intro': '{"Acropora":[3,1,1000,"s",3]}',
+        [LEG('coral-intro')]: '{"Acropora":[3,1,1000,"s",3]}',
         'reefid-sync-coral-custom': '{"g":["Acropora","Isopora"],"t":5}',
         'reefid-sync-coral-quiz': '{"lv":"auto"}',
         'reefid-sync-fish-progress': '{"fish:family:Damselfishes":{"ok":1,"ko":0}}',
@@ -435,9 +437,9 @@ test('nothing lost: the old state mapped back is the new state, the device-only 
   assert.deepStrictEqual(acc.fbase, before['reefid-account'].fbase);
   assert.deepStrictEqual(acc.sbase, before['reefid-account'].sbase);
   const sd = acc.sd.d;
-  for (const k of ['reefid-sync-coral-progress', 'imr-coral-progress'])
+  for (const k of ['reefid-sync-coral-progress', LEG('coral-progress')])
     assert.deepStrictEqual(Object.keys(JSON.parse(sd[k])).sort(), Object.keys(P).sort(), k + ': the copy, under both names');
-  for (const k of ['reefid-sync-coral-intro', 'imr-coral-intro']) assert.deepStrictEqual(Object.keys(JSON.parse(sd[k])), [up(G[0])], k);
+  for (const k of ['reefid-sync-coral-intro', LEG('coral-intro')]) assert.deepStrictEqual(Object.keys(JSON.parse(sd[k])), [up(G[0])], k);
   assert.deepStrictEqual(JSON.parse(sd['reefid-sync-coral-custom']).g, [up(G[0]), up(BON)]);
   assert.strictEqual(
     sd['reefid-sync-coral-quiz'],
@@ -907,7 +909,7 @@ test('an answer-log row of the corals (a blank Subject among them) is read in th
 test('the sheet’s copies: a saved copy, a summary, a board and a replay in the form each asker holds, the old names under both key names', () => {
   const d = {
     'reefid-sync-coral-progress': JSON.stringify(progress),
-    'imr-coral-progress': JSON.stringify(progress),
+    [LEG('coral-progress')]: JSON.stringify(progress),
     'reefid-sync-coral-intro': '{"Acropora":[3,1,1000,"s",3]}',
     'reefid-sync-coral-custom': '{"g":["Acropora","Isopora"],"t":5}',
     'reefid-sync-coral-quiz': '{"lv":"auto"}',
@@ -921,7 +923,7 @@ test('the sheet’s copies: a saved copy, a summary, a board and a replay in the
     'the progress’s units in the scheme'
   );
   assert.deepStrictEqual(
-    Object.keys(JSON.parse(kept['imr-coral-progress'])).sort(),
+    Object.keys(JSON.parse(kept[LEG('coral-progress')])).sort(),
     Object.keys(P).sort(),
     'and under the name from before the rename'
   );

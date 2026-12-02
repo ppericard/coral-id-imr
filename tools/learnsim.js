@@ -365,9 +365,11 @@ function play(cfg) {
     if (typeof stateBump === 'function') stateBump(); // the subject's calibration: an input of the data views (app.js)
   }
   // (as the corals' units are spelt in the app: core.js flatUnits, REE-256 step 6c)
-  const BON = SUBJ.id === 'coral' && typeof BONUS !== 'undefined' ? flatUnits(BONUS) : [];
+  // (an older app, run with --root, has none: its units are the names)
+  const FU = L => (typeof flatUnits === 'function' ? flatUnits(L) : L);
+  const BON = SUBJ.id === 'coral' && typeof BONUS !== 'undefined' ? FU(BONUS) : [];
   // the benthic genera on the slate (core.js BENTHIC: Millepora), by their keys there, not a name written here
-  const BEN = SUBJ.id === 'coral' && typeof BENTHIC !== 'undefined' ? flatUnits(BENTHIC) : [];
+  const BEN = SUBJ.id === 'coral' && typeof BENTHIC !== 'undefined' ? FU(BENTHIC) : [];
   // The fish surprise questions (quiz.js winkDue, from answer 300) count in nothing: left out of the measured path.
   if (typeof winkDue === 'function') winkDue = () => null;
   const field = cfg.learner === 'field',
@@ -647,7 +649,7 @@ function play(cfg) {
     REACH_OUT = 0.5,
     reachQ = [],
     POOL = Object.fromEntries(
-      SL.concat(flatUnits(BONUS)).map(g => [
+      SL.concat(FU(BONUS)).map(g => [
         g,
         [...new Map(VIEWS.flatMap(([v]) => gamePics(g, v).filter(p => gamePhotoOk(g, p))).map(p => [p.f, okey(p)])).entries()]
       ])
