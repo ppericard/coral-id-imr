@@ -107,7 +107,9 @@ test('every page key of every subject round-trips through routeOut and routeIn',
       const a = C.routeOut(k, S);
       assert.notStrictEqual(a, null, `${S.id} out ${k}`);
       const r = C.routeIn('#' + a, tool);
-      assert.strictEqual(r.key, k, `${S.id} ${k} -> #${a}`);
+      // (a subject switched to the id scheme has its units in the page key spelt in it, its addresses the old ids: REE-256 6a)
+      const want = C.idSwitched(S.id) && k.startsWith('g-') ? 'g-' + C.unitIn(S, k.slice(2)) : k;
+      assert.strictEqual(r.key, want, `${S.id} ${k} -> #${a}`);
       // Under the subject's prefix exactly when the page's section follows the subject.
       const follows = C.ROUTE_SUBJ.includes(C.routeOut(k, S).replace(S.hash, '').split(/[/?]/)[0]);
       assert.strictEqual(a.startsWith(S.hash), follows, `${S.id} ${k} prefix`);

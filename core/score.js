@@ -72,14 +72,15 @@
       fw = {},
       pack = new Map(),
       r4 = x => Math.round(x * 1e4) / 1e4,
-      circ = id => X.gen[id].circle || 1;
+      circ = id => X.gen[id].circle || 1,
+      sub = idSubjectOf(F); // the species units are spelt as the file's own ids are
     L.forEach(([s, id], i) => {
       fw[id] = (fw[id] || 0) + w[i];
       const g = s.genus && X.gen[s.genus] ? s.genus : '',
-        cn = on && (s.cn || []).length ? spUnitId('cn', s.id) : '';
+        cn = on && (s.cn || []).length ? spUnitId('cn', s.id, sub) : '';
       // The scientific level on: a species with its scientific unit has its own entry, keyed by it.
       if (own && own.has(s.id)) {
-        const u = spUnitId('sci', s.id);
+        const u = spUnitId('sci', s.id, sub);
         return pack.set(u, [w[i], g, u, cn ? [cn] : on || !s.common ? null : [], circ(id)]);
       }
       // The species level on: a species with a listed name has its own entry, its unit as its common names; one with none
@@ -280,8 +281,15 @@
   // its offers and mix-ups, counted in off and conf for the pair, are counted again in fo and fc and taken out here, so
   // its photo tapped never counts against its unit and its tiles are no chance to name them (REE-26 point 11 a).
   // rankKey: a unit's rank as its id says it (a fish family f:, a scientific genus g:; a coral genus, or an id without a
-  // prefix: '').
-  const rankKey = n => (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
+  // prefix: ''). The key is kept in the player's record (the level's tyk), so an id of the id scheme (seaslug:genus:Chromis)
+  // says its rank's key as the id before the scheme did (g): the record and its replay are the same in either spelling.
+  const rankKey = n => {
+    if (idParts(n)) {
+      const k = levelOf(n);
+      return k ? LEVELS[k].pre.slice(0, -1) : '';
+    }
+    return (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
+  };
   // The typed questions on other units of n's rank, where the chances to give n start (above).
   const faTyped = (P, n) => Math.max(0, (((P[LEVEL] || {}).tyk || {})[rankKey(n)] || 0) - ((P[n] || {}).ty || 0));
   // Count map m's own count for n (fo, fc), 0 without.

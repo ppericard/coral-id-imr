@@ -260,6 +260,24 @@
   "fish-s172-cand-120979320": {
    "code": "o1g1ml1c3",
    "keep": "best"
+  },
+  "fish-s172-cand-723539648": {
+   "code": "o1g2bm12",
+   "keep": "best"
+  },
+  "fish-s172-cand-382924206": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.25,
+    0.78,
+    0.75
+   ]
+  },
+  "fish-s172-cand-451748186": {
+   "code": "p0g0sl14",
+   "keep": "best"
   }
  }
 }

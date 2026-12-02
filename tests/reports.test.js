@@ -194,6 +194,14 @@ test('repCtx: Send feedback, from anywhere', () => {
   assert.deepStrictEqual([s.unit, s.subj], ['Pocillopora', 'coral']);
   const fs2 = repCtx(row({why: 'info', m: 'page', w: 'fish/learn/family/Damselfishes'}));
   assert.deepStrictEqual([fs2.unit, fs2.subj], ['f:Damselfishes', 'fish']);
+  // the sea slugs, whose page keys hold their units in the scheme (REE-256 step 6a): the unit a report names is the admin's
+  // (its registry holds the old ids), whichever way it is told (Codex, PR #1714: no registry hit lost its Open genus link)
+  const sg = repCtx(row({why: 'info', m: 'page', w: 'seaslug/learn/genus/Chromodoris'}));
+  assert.deepStrictEqual([sg.unit, sg.subj], ['g:Chromodoris', 'seaslug']);
+  const sf = repCtx(row({why: 'info', m: 'page', w: 'seaslug/learn/family/Chromodorididae'}));
+  assert.deepStrictEqual([sf.unit, sf.subj], ['f:Chromodorididae', 'seaslug']);
+  const sn = repCtx(row({why: 'bug', g: 'seaslug:genus:Chromodoris', a: 'seaslug:genus:Nembrotha', m: 'quiz', w: 'seaslug/practice/quiz'}));
+  assert.deepStrictEqual([sn.unit, sn.ans, sn.subj], ['g:Chromodoris', 'g:Nembrotha', 'seaslug'], 'a unit told in the scheme');
   assert.strictEqual(repCtx(row({m: 'page', w: 'coral/learn/genera'})).subj, 'coral');
   // a row recorded before the corals had a prefix (REE-256): no old address is read (rule W3), so its page names no unit
   // and no subject; its one-time migration is REE-256 step 8

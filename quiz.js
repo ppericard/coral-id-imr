@@ -1032,9 +1032,10 @@ function recordAnswer({
   };
   // The opening hold's record (model.js holdStep), every answer with the expectation it really had: the comeback's
   // questions too (e allows for the plausible choices k, as for any question, and for the rust, so a miss the rust
-  // explains adds less).
+  // explains adds less). It reads the answer's full prediction, e with its format offset, from the script that sums the
+  // sheet's hold so (model.js holdRead, HOLD_SHEET: REE-376).
   const h0 = HOLDS;
-  holdStep(ans.e, good);
+  holdStep(ans, good);
   startStep(dm, k, good, first); // the first-launch question's fallback window (model.js)
   if (warm) comebackStep(q.R, th0, dm, k, good);
   // When it was given: a live answer recorded later (live.js liveFlush) keeps its own time, never one after now.
@@ -1480,9 +1481,10 @@ const cvField = () => {
 };
 // The Context field of an answer in the subject on screen (core.js ctxOf; the Answers' Context): the app build that
 // records it (sync.js appVer, left out where sync.js is not loaded or the copy has no stamp), the subject's rules version
-// (core.js rvOf: the rules this device scores it under) and the record format (core.js ANS_FMT). The sheet adds the
+// (core.js rvOf: the rules this device scores it under) and the record format (core.js ansFmtOf: ANS_FMT, 2 for a subject
+// whose units are spelt in the scheme). The sheet adds the
 // script's version when it logs it.
-const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id))});
+const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id), SUBJ)});
 // An answer into the RA sheet's log (answer(), winkShow): kept until the sheet confirms it (capped), so it is never logged
 // twice or lost offline; not signed in, it waits on this device (LOG0) and also goes to the sheet anonymously
 // (sync.js sendAnon). Both queues written as store.set would, their text kept parsed for the next read (sync.js keptPush).
@@ -1543,7 +1545,7 @@ function winkPhoto(g) {
 // core.js renamedId: an absurd choice may name an old entry), mode WINK_MODE, nothing scored (no e, th, nw, sc). Its
 // Offered: its photo and its four labels, each upright text of its own (fish.json wink: form c).
 function winkAnswer(n, id, ids, p, tm) {
-  const r = x => renamedId(SUBJ, x),
+  const r = x => unitIn(SUBJ, x),
     a = r(id),
     sp = speciesShown([p]);
   return {
@@ -2951,6 +2953,8 @@ function introShow(L, start, kind = start ? 's' : 'c', offerAll = start) {
       more = i < L.length - 1;
     // Met when its card is shown: a sequence left half-way (reload) shows the rest next time.
     introAdd([n], start, kind);
+    // Logged when shown too (events 'card': the sheet joins it to the device's answers).
+    ev('card', {msg: n, s: SUBJ.id, st: start ? 1 : 0});
     const c = introCard(n, {
       pos: L.length > 1 ? `${i + 1} of ${L.length}` : '',
       hint: start && !told,

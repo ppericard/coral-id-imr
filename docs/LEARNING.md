@@ -294,7 +294,9 @@ of an answer comes from its mode and choices (`core.js` `fmtOf`: `k4`, `k3`, `k2
 a format absent counts 0, `core.js` `fmtOff`). The ability steps expect the question with its format's offset, and the
 photo's aim takes it (`aimOff(k, df)`), so a 2-choice question that is right more often than 1 in 2 explains no longer
 over-credits the ability. Each subject the sheet does not rate (`SUBJECTS` `offsets` false) scores and aims with every
-offset at 0 (`model.js` `pfmt`).
+offset at 0 (`model.js` `pfmt`). The opening hold reads the logged e with the offset the answer was scored with (its
+scoring record's `o`: `core.js` `holdE`; "First meeting with a genus", "Held while the player falls behind"), so the hold
+and the ability steps expect the same question.
 
 ### What a question shows
 
@@ -448,29 +450,39 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 **The question** (rule L11, mechanics): with a unit, an Again or a duel set aside while its best question is out of
 reach, does a struggling beginner's right rate come back near the aim, without leaving units out for good?
 
-**The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; read by a one-off script outside
-this change's tools, whose replay is a follow-up of REE-373; one-step and model-based: the draw is replayed on the state
-each player was in before each answer, in time order, not on what they would have answered next). Its limits, which
-the follow-up removes: every player replayed as "new to corals" (without their first-launch history, `core.js`
-`replayProgress` `starts`), which lowers the abilities of a player who answered otherwise; each unit's easiest question
-taking one view alone in every case (the rule now takes it only where that format can be drawn, so for a beginner it
-sets a little more aside than these figures say); the mimicry class's Agains and duels counted in the gate, which they
-now bypass.
+**The real log** (rule L12; read-only, the Answers tab read 2026-12-02 about 11:30 Manila, 8,349 rows, with the players'
+first-launch histories from the RAs and Progress data tabs and the photo statistics served then; `tools/reachsim.js
+--log`, REE-378; one-step and model-based: the gate is read on the state each player was in before each answer, in time
+order, not on what they would have answered next). Each player's answers go in time order, each id once, through
+`core.js` `replayProgress` one at a time with that player's first-launch history as `starts`, as the sheet replays it,
+and the gate of an Again or a duel slipped in (`reachPick`: the best reach of the pair, in the question's own format) is
+`model.js`'s own `reachOf` run on that state. Every answer moves the progress; the Duel tab, the live game and the custom
+quiz's plain questions choose apart from the draw and have no gate; the answers a deleted account left (`~deleted <id>`)
+are no player. The expectation is the logged one with the format's offset added back, the comeback's recall kept outside
+the sigmoid. Its limits: the exam and the learned mark are not replayed; the photo ratings are those served now; the
+mimicry class's Agains and duels are counted in the gate, which they bypass (REE-378, part 2); the app plans a question a
+little ahead, the replay reads the state just before the answer. **The draw's figures** (the share of the draw on units
+out of reach before and after the rule, the draw questions asked out of reach) **are not read by this tool**: they need
+the pool the draw chose among, its repeat window and its route, which the log never held, and a tool that re-derives
+them keeps finding one more case. They come from REE-377's logged selection record
+(the W27 design note of REE-378, #1708, step R1). The first reading of REE-373 (a one-off
+script, every player replayed as "new to corals", each unit's easiest question taking one view alone) gave the same table
+but for P1's gate: 72%; 70% (43) / 29% (14).
 
-| | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
-| --- | ---: | ---: | --- | --- | --- | ---: |
-| P1 (cohort of 2026-12-01) | 203 | 72% | 28%, 60% (others 77%) | 72%; 70% (43) / 29% (14) | 5% → 2% | about 75% |
-| P2 | 89 | 81% | 22%, 75% | 100% | 0% → 0% | 80% |
-| P3 | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
-| Every coral player (20) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (682), 0.5 to 0.9: 74% (122), < 0.5: 58% (81) | | |
+| | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Hindsight right |
+| --- | ---: | ---: | --- | --- | ---: |
+| P1 (cohort of 2026-12-01; first-launch answer: IMR, prior 0.5) | 203 | 72% | 28%, 60% (others 77%) | 73%; 67% (45) / 33% (12) | about 75% |
+| P2 (IMR) | 89 | 81% | 22%, 75% | 100% | 80% |
+| P3 (new to corals) | 135 | 81% | 19%, 85% | 100% | 83% |
+| Every coral player (18 with 20 answers or more; 15 with a first-launch record), the Agains and duels pooled by their gate | | | 885, 79% | 89%; by gate ≥ 0.9: 82% (672), 0.5 to 0.9: 71% (131), < 0.5: 63% (82) | |
 
-Units asked by their reach, every player: within (≥ 0.9) 3,540 answers, right 84% (full expectation 82%); 0.5 to 0.9:
-453, 73% (73%); out (< 0.5): 118, 67% (67%). The reach reads real difficulty, but few answers fall on units out of
-reach: by the engine's own numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39; Pocillopora
-0.51 and Montipora 0.57 just above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at
-0.74 to 0.77 (the REE-374 study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
+Without the first-launch histories the same reading gives, for every player, gate ≥ 0.9: 82% (666), 0.5 to 0.9: 72%
+(134), < 0.5: 62% (85): the histories change little, and P3 (new) not at all. At the first reading, by the engine's own
+numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39; Pocillopora 0.51 and Montipora 0.57 just
+above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at 0.74 to 0.77 (the REE-374
+study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
 player's right rate on the other questions; arithmetic, not a replay. Where the change acts on P1: the Again gate (about
-+3 points), far more than the draw (the expected right rate of the next question 81% → 82%).
++3 points).
 
 **Simulated** (`tools/learnsim.js` with the photo statistics served on 2026-12-02, 300 questions, the app of origin/main
 against this one; `tools/reachsim.js --sim`). The default profiles (beginner, lectureRA, strongRA, spotty; 3 seeds) stay
@@ -591,12 +603,28 @@ it shows.
   close units on cards together ("A level opens in a group"). Its record: `reefid-sync-<subject>-intro`, synced, {unit: [answers then, ready at once, time, kind]}.
   `model.js` `INTRO`: START 4, GAP 2, HOLD 1.5, SLACK 0.1.
 - **Held while the player falls behind** (`model.js` `holdStep`, `introHold`): no new card while a CUSUM of how far the
-  answers fall below the success the game expected (each answer's e), less `INTRO.SLACK` an answer and never below 0, is
-  `INTRO.HOLD` or more. A run of misses adds up however long it lasts; right answers pay it back by what they beat the
-  expectation by; the slack keeps a player the game slightly overrates from being held for good. One per subject, kept
-  on the device (`reefid-hold`, `reefid-fish-hold`…) and, signed in, rebuilt by the sheet from every answer of that
-  subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject, from v211,
+  answers fall below the success the game expected (each answer's full prediction, below), less `INTRO.SLACK` an answer
+  and never below 0, is `INTRO.HOLD` or more. A run of misses adds up however long it lasts; right answers pay it back by
+  what they beat the expectation by; the slack keeps a player the game slightly overrates from being held for good. One
+  per subject, kept on the device (`reefid-hold`, `reefid-fish-hold`…) and, signed in, rebuilt by the sheet from every
+  answer of that subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject, from v211,
   the real-log check in [its record](decisions/2026-11-20-one-hold-path-app.md)). While it is on the questions are easier ("Easier questions when a run goes wrong").
+  **The expectation it reads is the full prediction: the logged e with the answer's format offset o** (Pierre,
+  2026-12-02 07:28, «2 oui», the decision of REE-374; `core.js` `holdE`): g + (1 − g) R sig(logit((e − g) / ((1 − g) R)) + o),
+  g the guess rate (`guessOf`: the mode and the choices), the share clamped to 1-99%, o the offset in the answer's scoring
+  record (× its shared slope s when it says one), the way the fit reads e ("Per-format offsets"), R the recall of a
+  comeback question (the record's r, 1 without one), kept outside the sigmoid as the scorer logs e, so the offset never
+  lifts e past g + (1 − g) R. An answer with no offset reads its e as before. Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
+  than the app thought (2 plausible choices among 4 shown: about +1.2 logits) was expected to be answered less well than
+  it was, and the hold ran short: on the first evening of the 2026-12-01 cohort, P1's hold was on for 44 of 203
+  answers on the logged e and 98 on the full prediction (REE-376, rule L12: the real log read through the connector and
+  replayed with the app's own code, the sheet's `hold_` giving the same final hold as the device; REE-191's reading found
+  the same 44 and 98). The device (`model.js` `holdRead`, in `holdStep` and `holdSync`) and the sheet (`Code.gs` `hold_`)
+  sum the same function over the same entries, so every device and the sheet give the same hold. The app reads the full
+  prediction from the script version `core.js` `HOLD_SHEET` on (rule D4: `holdSync` takes the reply's own `v`, `holdStep`
+  the last version seen); before it, and for an older script, the logged e. No progress moves (rule D5): the hold decides
+  only when a card opens and how far the photos aim lower, so there is no rules version. The Open all offer's own sum
+  (`o.h`, the same `holdStep`) reads the same expectation; the comeback's sum (`comebackStep`) is its own and unchanged.
 - **"I've had the IMR lecture": Open all** (`model.js` `introAll`): on the first cards and in My progress, one tap
   opens every unit the lecture teaches (`UNITS` core: the corals' slate, the fish circle 1) without cards; the bonus
   genera and the later fish circles still open one at a time.
@@ -1332,9 +1360,11 @@ predate the fix of REE-249 (no right typed answer recorded, so no fish exam coul
 re-run on 2026-11-23 are in [the review](reviews/2026-11-23-fish-sim-typed-bug-inventory.md).
 
 **Sea slug achievements**: the same kinds over the sea slugs' genera, families, taxonomic groups and first circle, and
-their % every 10 points up to 100% (`core.js` `SEASLUG_ACH`); their species by their scientific names at Advanced (1, 10
-and 50), and every star at Advanced (Q369 (c)). Their timing was measured with the real game, sheet at v198
-([decision record](decisions/2026-11-24-seaslug-species-achievements.md)).
+their % every 10 points up to 100% (`core.js` `SEASLUG_ACH`); their species by their scientific names at Advanced (1, 5,
+10, 25 and 50), and every star at Advanced (Q369 (c)). Their timing was measured in the real game with the simulated learners
+(`tools/learnsim.js --subject seaslug --ach`), a model of a learner, not real players
+([decision record](decisions/2026-12-02-seaslug-species-ladder.md), first list:
+[2026-11-24](decisions/2026-11-24-seaslug-species-achievements.md)).
 
 ## Pooled statistics: photo difficulty and confusions
 

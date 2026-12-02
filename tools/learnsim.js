@@ -680,10 +680,11 @@ function play(cfg) {
   // The session's window of photos shown (model.js SEENQ): start-up's question went into it, unseeded.
   if (typeof SEENQ !== 'undefined') SEENQ = [];
   store.set(INTRO.OFFER.KEY, null);
-  // --openall: the app's expectation of each answer (the e the opening hold gets).
+  // --openall: the app's expectation of each answer (the e the opening hold gets: quiz.js hands holdStep the whole entry,
+  // which model.js holdRead reads, REE-376).
   let lastE = null;
   const hs0 = holdStep;
-  holdStep = (e, good) => ((lastE = e), hs0(e, good));
+  holdStep = (a, good) => ((lastE = a && typeof a === 'object' ? holdRead(a) : a), hs0(a, good));
   const oa = {at: null, set: [], back: null, ans: []};
   // The first-launch question (--choice), answered before the first question; the first answers measured, and the
   // fallback card that may follow them.
@@ -1322,14 +1323,19 @@ function play(cfg) {
     expo,
     preOW,
     reach: reachQ,
-    // Each unit's easiest question (loOf), [difficulty, width] (seed 1 only; the real log's replay of the reach reads it:
-    // tools/reachsim.js).
+    // Each unit's easiest question, [difficulty, width] (seed 1 only; the real log's replay of the reach reads it:
+    // tools/reachsim.js --lo). The app's own (model.js drawPhotos lo) where it has one, else loOf's reading. Where the app
+    // also gives the easiest photo of any view alone (drawPhotos one, which model.js reachOf reads where that format can
+    // be drawn), its difficulty and width follow: [d, sd, dOne, sdOne]. null: no question.
     reachLo:
       seed === 1
         ? Object.fromEntries(
             pool().map(g => {
-              const lo = loOf(g);
-              return [g, lo ? [Math.round(lo.d * 1000) / 1000, Math.round(lo.sd * 1000) / 1000] : null];
+              const D = typeof drawPhotos === 'function' ? drawPhotos(g) : null,
+                lo = D && 'lo' in D ? D.lo : loOf(g),
+                one = D && 'one' in D ? D.one : null,
+                r3 = x => Math.round(x * 1000) / 1000;
+              return [g, lo ? [r3(lo.d), r3(lo.sd), ...(one ? [r3(one.d), r3(one.sd)] : [])] : null];
             })
           )
         : null,

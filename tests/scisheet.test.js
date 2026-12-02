@@ -297,9 +297,12 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
     r = s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [...fish, ...slug]});
   assert.ok(r.ok, JSON.stringify(r).slice(0, 200));
   const rows = s.sheets.Answers.rows.slice(1);
+  // the sea slugs' units are kept in the scheme's spelling (their switch), the fish's as they are
+  const S5 = id => C.idUp(id, 'seaslug'),
+    slugK = slug.map(a => C.idEntry(a, S5));
   assert.deepStrictEqual(
     rows.map(x => [x[2], x[3]]),
-    [...fish, ...slug].map(a => [a.g, a.a]),
+    [...fish, ...slugK].map(a => [a.g, a.a]),
     'the units shown and given kept'
   );
   const SC = require('vm').runInContext('SC_COL', s.ctx); // the Scoring column (a const: not on the context)
@@ -309,7 +312,7 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
   const G = s.ctx.subjGen_('fish'),
     SG = s.ctx.subjGen_('seaslug');
   assert.deepStrictEqual(G[A.id].from, A.genus);
-  assert.deepStrictEqual(SG[sp5.id].from, 'g:Goniobranchus');
+  assert.deepStrictEqual(SG[S5(sp5.id)].from, S5('g:Goniobranchus'));
   // the replays served at the next load: as core.js replays the same answers with those units
   const g = s.get({name: 'Ana', pin: '1234', rv: '0', rv_fish: '0', rv_seaslug: '0'}),
     want = (L, gen, vars) =>
@@ -318,7 +321,11 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
         {gen, vars}
       ).p.P;
   assert.deepStrictEqual(g.replays.fish.rec, JSON.parse(JSON.stringify(want(fish, G, s.ctx.subjVar_('fish')))));
-  assert.deepStrictEqual(g.replays.seaslug.rec, JSON.parse(JSON.stringify(want(slug, SG, s.ctx.subjVar_('seaslug')))));
+  // (an app that names no subject is answered in the ids of before the scheme)
+  assert.deepStrictEqual(
+    g.replays.seaslug.rec,
+    C.idReplay({rec: JSON.parse(JSON.stringify(want(slugK, SG, s.ctx.subjVar_('seaslug'))))}, C.idDown).rec
+  );
   assert.strictEqual(g.replays.fish.rv, C.rvOf('fish'));
   assert.strictEqual(g.replays.seaslug.rv, C.rvOf('seaslug'));
   // the wrong picks counted against the species given (rule L2)

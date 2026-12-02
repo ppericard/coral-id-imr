@@ -30,12 +30,15 @@ The integrator's calls, easy to correct, made while building:
   photo, not by observation).
 - Stored as `bx`: 1 ticked, -(day + 2) one qualifying answer waiting, absent otherwise. It is subject-neutral (rule S1):
   every unit whose level's rank is the species has one, so the fish's and the sea slugs' species do, and the corals,
-  with no species level, do not.
+  with no species level, do not. A species unit is read through `levelOf`, which knows both spellings (the sea slugs'
+  `seaslug:sciname:Key` since REE-256 step 6a, the fish's `s:` and `sci:` until their step), so the box follows the id
+  move: it is a field of the unit's record, which the move carries whole (a collision of two spellings keeps the record
+  with more answers, and the next replay rebuilds the box from the log).
 
 ## Consequences
 
 - `core/replay.js` computes `bx` at each answer (`bxStep`, `bxQualifies`), `REPLAYED` and `mergeProgress` carry it, and
-  `FISH_RVS` 10 and `SEASLUG_RVS` 7 are the rules versions (rule D5), silent (rule D6), the leaderboards following (rule D8).
+  `FISH_RVS` 10 and `SEASLUG_RVS` 8 are the rules versions (rule D5), silent (rule D6), the leaderboards following (rule D8).
   No bar moves and nothing reads `bx` yet (level 0 checked against `main`'s replay on a made-up log: the records equal
   once `bx` is taken out). The device does not mirror the step yet, nor does the app wait on a sheet script version
   (rule D4: an older script's replay drops `bx` at the next adoption, and nothing reads it); step 2 adds the mirror in

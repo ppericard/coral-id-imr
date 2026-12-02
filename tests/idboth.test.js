@@ -315,12 +315,13 @@ test('answers: each spelling is logged as the same rows, in the form the sheet k
       ['r', 'species:sci', 'names']
     ])
   );
+  // the sea slugs are kept in the scheme's spelling (their switch: tests/idswitchsheet.test.js)
   assert.deepStrictEqual(
     [get('s1', 'Genus shown'), get('s2', 'Genus shown'), get('s2', 'Answered')],
-    ['f:Chromodorididae', 's:x:goniobranchus-sp5', 'sci:xgoniobranchussp5']
+    ['seaslug:family:Chromodorididae', 'seaslug:species:xgoniobranchussp5', 'seaslug:sciname:xgoniobranchussp5']
   );
-  assert.strictEqual(get('s1', 'Choices'), 'f:Chromodorididae g:Goniobranchus sci:s119434');
-  assert.ok(!/(coral|fish|seaslug):(family|genus|species|sciname):/.test(JSON.stringify(A.rows)), 'no id of the new form is stored');
+  assert.strictEqual(get('s1', 'Choices'), 'seaslug:family:Chromodorididae seaslug:genus:Goniobranchus seaslug:sciname:s119434');
+  assert.ok(!/(coral|fish):(family|genus|species|sciname):/.test(JSON.stringify(A.rows)), 'no id of the new form is stored for the others');
 });
 
 test('a save: the saved copy, the summary and the leaderboard units are stored as the same, whichever the spelling', () => {
@@ -345,7 +346,7 @@ test('a save: the saved copy, the summary and the leaderboard units are stored a
     'the genera of the summary filled'
   );
   assert.strictEqual(old.sheets.RAs.rows[1][5], 'Acropora, Montipora', 'the review list, in the old form');
-  assert.deepStrictEqual(JSON.parse(old.props.BOARD_UNITS_seaslug), ['f:Chromodorididae', 'g:Goniobranchus']);
+  assert.deepStrictEqual(JSON.parse(old.props.BOARD_UNITS_seaslug), ['seaslug:family:Chromodorididae', 'seaslug:genus:Goniobranchus']);
   assert.strictEqual(old.ctx.boardUnits_({id: 'fish'}).f[0][0], 'f:Damselfishes');
   // a copy that holds a unit under both forms keeps the record with more answers, and adds its count maps
   const both = loadCodeGs();

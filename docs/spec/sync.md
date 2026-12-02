@@ -92,6 +92,7 @@ record in a new tab.
 | `Report images` | One row per picture a player attached to a report (below): id, time, player, type, bytes, the image in base64 chunks |
 | `Events` | The app's events (below) |
 | `Pages` | The pages-opened summaries, same columns as Events (below) |
+| `Cards` | The cards seen and comparisons opened, same columns as Events (below, "Cards seen") |
 | `Replayed`, `Replayed Fish`, one per replayed subject | The full replays kept per player (below) |
 | `Stats`, `Stats Fish`, `Stats Sea slugs` | The pooled photo statistics' snapshot, one tab per subject with game photos (below) |
 | `Timings` | How long the script's operations take; no player data (below) |
@@ -137,7 +138,10 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   script before v228, which the admin reads as none (`admin.js` `typedText`; no gate, rule D4). Nothing else reads it.
 - **Device**: the anonymous id of the device that sent the answer (`sync.js` `devId`, the Device of its Events and Pages
   rows): one `dev` per save or anonymous send, written in each of its rows by `logAnswers_` (`dev_`: 8 to 16 lower-case
-  letters and digits, else blank), signed in or not. Served by no reader (`readAnswers` stops at index 23). Kept
+  letters and digits, else blank), signed in or not. Served only to a request with `devs: 1` (`readAnswers`, from
+  `vNEXT`), at index 25 (index 24 stays null: it is the replay rows' answer id, `core.js` `LOG_RID`); every other
+  reader stops at index 23, and the rows of a request without `devs` are as before. It joins an answer to the Cards
+  tab's events ("Cards seen" below). Kept
   through a claim at sign-in, a rename and a merge; blanked when a delete keeps the answers as `~deleted <id>`
   (`devBlank_`, rule D7); gone with them on a delete of everything. `tests/devanswers.test.js`, `tests/adopt.test.js`.
 - **Photo answered**: the file stem of the photo a Find the X answer tapped (`pa`, right answers included), so a view
@@ -290,7 +294,7 @@ released.
   hash and never stores it. That permission (`script.external_request`) is not asked by a redeploy nor by running
   `doGet`: it is granted once by running, in the editor, a function that calls `UrlFetchApp` (such as one holding
   `UrlFetchApp.fetch('https://api.github.com')`) and accepting the prompt.
-- `POST {readEvents: 1, token}` the Events tab; with `pages: 1` the Pages tab (below).
+- `POST {readEvents: 1, token}` the Events tab; with `pages: 1` the Pages tab, with `cards: 1` the Cards tab (below).
 - `POST {readAlerts: 1, token}` the Alerts tab for admins only, as `readEvents`: `[time ms, text]`, newest first, the
   last 3000; the per-name cap's `n:<name>` served as the name's admin id; a line that names an account or a device
   served only while its admin id is a live account's or a device's still not signed in (rule D7: a deleted, merged or
@@ -303,32 +307,46 @@ block it for 10 minutes (`wait`), and answers are logged before the progress is 
 ### Unit ids in both forms
 
 The plan is [one id scheme](../reviews/2026-11-23-one-id-scheme.md) §2.2. The ids of the scheme (`fish:family:Damselfishes`,
-see [data.md](data.md#unit-ids-and-the-registry)) are read beside the ids in use before it (`f:Damselfishes`), and the
-sheet keeps and computes in the old ones until a subject's switch moves them: storage, caps, replays, statistics and the
-log are as they were.
+see [data.md](data.md#unit-ids-and-the-registry)) are read beside the ids in use before it (`f:Damselfishes`). A subject
+is **switched** to the scheme by its `SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`; the sea slugs, step 6a);
+the sheet keeps and computes in the scheme's ids for a switched subject and in the old ones for every other
+(`idKept`), so a subject's storage, replays, statistics and log are in the form it is switched to.
 
-- **What it receives is brought to the form it keeps** (`core.js` `idIn`, the one place that says which; `idDown`
-  underneath), whoever sent it, in any mix: an answer's units (`g`, `a`, `ch`, a duel's `m`, the units of `of`: `idEntry`),
+- **What it receives is brought to the form it keeps** (`core.js` `idKept(id, subject)`: an id of the scheme says its
+  subject, an old one is read with the subject it comes from, the corals' when blank; `idDown` and `idUp` underneath),
+  whoever sent it, in any mix: an answer's units (`g`, `a`, `ch`, a duel's `m`, the units of `of`: `idEntry`),
   a save's saved copy (each subject's progress with the maps inside its records, first-meeting cards and custom list, under
   the key's name and the one from before the rename: `idCopy`), its summary (`genera`, `review`, the leaderboard units or
   tree of each subject: `idSummary`, `idBoard`), a report's units (`idReport`), the live game's choice ids (`lvQ_`), an
   admin merge's copy, and every content file read from `main` (`mainJson_`: `data.json`, `fish.json`, `seaslug.json`,
-  the game files, `curation.json`; `idsRead` maps each whole string that is an id, in keys, values and the halves of a
-  pair `A|B`, and returns the file itself when none is of the new form). A save's delta (`dz`) is applied to the saved
-  copy as the app holds it, the checksum is checked there, and the result goes back to the form kept. A copy that holds
-  one unit under both forms keeps the record with more answers and adds the count maps. The Pages tab holds page names and
-  genus names, never a unit id.
-- **What it answers is given in the form of its asker.** An app that names a subject in the request's `idform` (`POST
-  {…, idform: ['fish']}`, `GET ?…&idform=fish,seaslug`; `core.js` `idForm`: the subjects `SUBJECTS` knows) is answered in
-  the new form for that subject (`formOut_`): the saved copy, the replay and the other subjects' replays (record keys and
+  the game files, `curation.json`; `idsOfFile` maps each whole string that is an id, in keys, values and the halves of a
+  pair `A|B`, a switched subject's own files and its part of `curation.json` to the scheme's spelling and the others to the
+  old one, and returns the file itself when no id moves). A save's delta (`dz`) is applied to the saved copy as the app
+  holds it, the checksum is checked there, and the result goes back to the form kept. A copy that holds one unit under
+  both forms keeps the record with more answers and adds the count maps. The Pages tab holds page names and genus names,
+  never a unit id. The Reports tab, the admin's and the tools' readers stay in the old form (`idIn`), and so does the live
+  game's question (it is kept for the length of a game).
+- **What it computes with** is one form per subject whatever the log holds: every Answers row of a switched subject is
+  read in the scheme (`idRowKept`: the tab keeps the rows as they were logged, an old row is read as the scheme's, so the
+  replays, the pooled statistics and their fold, the hold's ids and the exposure see one form), and what it caches for the
+  subject (its units, tree, variant table, pools, pooled statistics) is keyed with the form (`ckey_`), so nothing cached
+  before a switch is read after it. Its rules version moves with the switch (`SEASLUG_RVS` 7, no rule change), so the
+  replays kept are made again under the scheme and each device adopts its replay once, silently (rules D5, D6, D8).
+- **What it answers is given in the form of its asker** (`idAsk`). An app that names a subject in the request's `idform`
+  (`POST {…, idform: ['seaslug']}`, `GET ?…&idform=seaslug`; `core.js` `idForm`: the subjects `SUBJECTS` knows) is answered
+  in the new form for that subject (`formOut_`): the saved copy, the replay and the other subjects' replays (record keys and
   the mix-up and offer maps inside: `idReplay`), the pooled statistics (a photo's unit, the genus offsets and the pairs of
   `conf`, a pair spelt with its smaller unit first as the replay looks it up: `idStats`), the checksum of its copy (`sum`),
   `bt` (the checksum of the leaderboard tree it sent, as it sent it) and the live game's choices (`liveAs_`). An app that
-  names none, which is every app today, is answered in the form kept, byte for byte as before (`idDown` of a reply in the
-  new form is that reply). A hold carries no unit id (`h`, and the ids of the answers), so it has one form.
-- **No gate** (rule D4): no app sends `idform` yet; the step that switches a subject waits for this script version at
-  `SHEET_FLOOR`, and a script from before it ignores the field as any it does not know.
-- Tests: `tests/idboth.test.js`.
+  names none (every app before the switch) is answered in the ids of before the scheme for a switched subject, byte for
+  byte as before (`idDown` of a reply in the scheme is that reply). The app names the subjects it holds in the scheme
+  (`sync.js` `idformParam`, `idformField`: `idSwitchedList`). A hold carries no unit id (`h`, and the ids of the answers),
+  so it has one form.
+- **No gate** (rule D4): the switch waits for this script's predecessor, the version that reads both forms and answers
+  `idform` (v245, live when the switch merged: the order is the gate), and a script from before it ignores the field as
+  any it does not know. The device's side is in [storage.md](storage.md).
+- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js` (the sea slugs' switch, the
+  script run with the switch off and on), `tests/idswitch.test.js` (the engine, the routes).
 
 ### The lean answer log
 
@@ -613,7 +631,15 @@ replays (`Code.gs` `holdSubjects_`, `holdsInto_`): a light request's reply (ever
 carries `holds`, `{subject: {h, ids}}`, each subject's hold over its own answers since its own reset
 (`reefid-sync-fish-reset`…), as the device keeps one hold per subject (`model.js` `HOLDK`); the replay subject's is
 `hold` and `holdIds` too, and a request without `light` gets those two alone, as before. Cached per player and subject
-(`hold~<subject>:` and the name) until answers are logged or moved for that name. The app adopts each subject's own
+(`hold~<subject>:` and the name) until answers are logged or moved for that name; the cache entry carries `f`, how it was
+summed (`HOLD.F`), and one without it (cached by the script before v251) is read again. **Each answer counts with its
+full prediction from v251** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hold_` sums `core.js` `holdE` of the row, its
+`Expected` with the format offset `o` of its `Scoring` record (the row's `Mode` and `Choices` give the guess rate; a row
+with no offset reads its `Expected` as before), and the app (`model.js` `holdRead`) reads the same from the script of
+`core.js` `HOLD_SHEET` on (rule D4: a reply's own `v` for `holdSync`, the last one seen for `holdStep`), the logged `e`
+alone before it. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
+card opens and how far the photos aim lower, never the progress, so no replay changes (`tests/holdfull.test.js`: the
+device and the sheet sum the same hold on the same log). The app adopts each subject's own
 (`sync.js` `holdOf`, `holdAdopt`, as that subject, [record](../decisions/2026-11-20-one-hold-path-app.md)) from `holds`
 when the reply carries them; in a reply without `holds`, the replay subject's
 alone from `hold` and `holdIds`, the other subjects keeping the device's; a subject the reply leaves out keeps the
@@ -912,8 +938,9 @@ delete, merge or archive, or rows 2 and 4 from two runs). The other subjects' re
 ## Events and pages
 
 The app queues events (`ev`, `reefid-evq`) and sends them in batches (`sync.js` `evBatch`, `sendEvents`). The sheet's
-`events_` keeps only the kinds it knows (`EVK`: `err`, `photo`, `sync`, `pulse`, `load`, `pages`, `fromhome`) in the
-Events tab, whose admin read (`readEvents`) is the last 3,000 rows. Like every request, never sent from a local copy.
+`events_` keeps only the kinds it knows (`EVK`: `err`, `photo`, `sync`, `pulse`, `load`, `pages`, `fromhome`, `card`,
+`cmp`) in the Events tab, whose admin read (`readEvents`) is the last 3,000 rows; the summaries of `pages` and the
+cards-seen log (`card`, `cmp`) have a tab of their own each. Like every request, never sent from a local copy.
 
 - **An event id is logged once.** Each event carries an id whose first 8 base36 characters are its creation time
   (`Date.now()`, `sync.js` `ev`). `events_` skips an id already in its tab (Events, or Pages for `pages` events). It
@@ -937,6 +964,36 @@ Events tab, whose admin read (`readEvents`) is the last 3,000 rows. Like every r
   player saw the loading bar, whether the welcome tour ran this visit; the tour's own steps are not counted). The `load`
   event's `nx` (the first page after the first page drawn) is close, but is lost when that event leaves first (at the
   first quiz photo or after 3 minutes) and counts the tour's steps. `tests/fromhome.test.js`, `tests/sync.test.js`.
+
+### Cards seen
+
+Which first-meeting cards a device was shown and which comparisons it opened, so a view can read what a player had been
+shown before the answers that followed (REE-41; `docs/decisions/2026-12-02-cards-seen-log.md`). Two event kinds:
+- `card`: `quiz.js` `introShow` sends it each time a first-meeting card is shown (`ev('card', {msg: unit, s: subject,
+  st: 1 for the first cards of the path})`), never the Lab's cards page, which records nothing.
+- `cmp`: `learn.js` `viewCompare` sends it when a comparison opens (`msg`: the two units, smaller first, joined by `|`;
+  `s`: the subject), whatever opened it.
+
+The sheet keeps them in the **Cards** tab, same columns as Events (`events_`, `cardClean_`): Message the unit, or the
+pair with each unit as the sheet keeps it (`core.js` `idIn`, at most 64 characters, only the characters of an id), Detail
+`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; a message that reads as no unit is dropped. The tab
+is apart from Events so the 3,000-row window of the Errors page is never pushed out. `readEvents` with `cards: 1` serves
+the last 10,000 rows (`CARDS_READ`), newest first, as the Pages read does, audited as `readCards` under the players right.
+- **The join**: a Cards row's Device is the Device of the answers that device sent (`readAnswers` with `devs: 1`, index 25).
+  A Cards row names a device, never a player, and follows the answers by device as Pages follows them by player (rule
+  D7). Deleting an account, with its answers or keeping them, and the admin's `anonDelete` read the devices of the
+  answers before they go and delete the Cards rows of the devices no answer left in the tab was sent from (`devsOf_`,
+  `cardsDrop_`; a device that another player's or an anonymous answer still comes from keeps its rows, which follow those
+  answers); the kept answers also lose their Device (`devBlank_`). An archived record's devices are left out of the
+  `cards: 1` read (`cardsHidden_`), unless a live answer also comes from the device; a merge or a rename keeps the Device,
+  so the rows follow the account. On the device, signing out or deleting the account drops the log still queued
+  (`signOutClear`), as it drops the pages summaries.
+- **Budgets, so errors are never crowded out**: the app queues the log from `CARDS_SHEET` (`sync.js`), at most `EV_LOG_MAX`
+  (30) distinct a visit (a unit's card, a pair's comparison, once each) on top of `EV_MAX`, and its queue drops the log's
+  oldest events first when it holds 50. The sheet counts them apart (300 a device and 6,000 in all every 6 hours: over
+  the cap the log is dropped and the request's other events are kept, an Alerts line says it); the errors keep their own
+  200 and 3,000. An older script answers the events as unknown kinds, which it ignores (`EVK`), so nothing is lost or
+  shown wrong before the gate. `tests/cardslog.test.js`, `tests/sync.test.js`.
 
 ### Pages opened
 

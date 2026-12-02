@@ -428,9 +428,13 @@ back leaves the PR.** The integrator holds to these, each checked before it laun
 - **Each agent is on one PR or one study with one subject**; a finished agent is stopped, not kept waiting. Heavy
   agents (simulations, smoke runs, long test suites) share the machine through `tests/slot.js` (rule W24). Branches:
   rule W22.
-- **No two open PRs on the same sensitive file at once** (`Code.gs`, `core.js` and its parts `core/*.js`, `sync.js`,
-  `model.js`): the second waits until the first is merged, then starts from `main`. Before launching, the integrator
-  checks the files of the open PRs that do not wait for Pierre.
+- **No two open PRs on the same sensitive file at once**: the hand-written code of `Code.gs` (one lane), each part of
+  the shared core, `core/*.js` (each part its own lane), `sync.js` and `model.js`. The second waits until the first is
+  merged, then starts from `main`. Before launching, the integrator checks the files of the open PRs that do not wait
+  for Pierre. `core.js` and the copy of it embedded in `Code.gs` are generated from the parts: they hold no lane, and a
+  conflict on them is resolved by regenerating them (`python3 tools/sync_core.py --fix`; the queue's `uptodate.sh` and
+  `assignver.sh` do it), not by holding the lane. The sheet script `VERSION` stays one at a time, assigned at merge by
+  the train (`tools/queue/seqver.sh`, rule D3).
 - **A PR that waits only for Pierre does not hold its files** (Pierre, 2026-11-25, REE-244). While it carries
   `needs-pierre`, the other PRs on the same sensitive files go ahead, one at a time as above. When he answers, it
   merges `main` (never a rebase), resolves its conflicts, takes its sheet VERSION at its own merge, and passes the
@@ -455,4 +459,5 @@ back leaves the PR.** The integrator holds to these, each checked before it laun
 conflicts and red trains, one PR (#798) went through six Codex rounds in a day, a three-hour simulation read 10,000
 answers where the guardrails read 3,000, and misread requests were built twice; more than half of a week's quota went
 on a handful of PRs. *Source:* Pierre, 2026-11-09; the agent cap lifted and the ask-back, 2026-11-18 (rules audit decisions 1 and 2); no
-fixed number of Codex rounds, reworded 2026-11-21 (#1355).
+fixed number of Codex rounds, reworded 2026-11-21 (#1355); the shared core counted part by part, «ok pour la règle W27
+par partie», Pierre, 2026-12-02 15:12 (REE-284).

@@ -2685,6 +2685,23 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   set-file format, docs/spec/reviews.md); the round's draw and the thresholds go to the later Reviews PRs (REE-357).
 - **09:43, the order (REE-357, REE-252).** To the comparison's recommendation, the Reviews page first, opened with «What
   makes a 5» and gold set 2: «ok». Applied: #1659 (docs/decisions/2026-11-30-reviews-page.md).
+
+## 2026-12-01
+
+- **13:15, the app's own move of old ids, kept for good (REE-256, the plan's §5, option 1).** To the one question of the
+  one id scheme plan beyond his answers (docs/reviews/2026-11-23-one-id-scheme.md §5: the sheet translates old ids on
+  receipt for good, and the app moves the old ids it finds in its own storage at every start, through the same alias
+  tables, with no end date; options 2 and 3 were the sheet alone, and the app's move for a set time): «ok» to option 1,
+  both for good. Decided then: the named exception to rule W3's "no permanent dual read", for the unit ids of every
+  subject switched to the scheme. Replaced at 13:48 by the next entry; the sheet's side of it stands. Applied: the plan's
+  §5 (docs/reviews/2026-11-23-one-id-scheme.md), for the sheet's side.
+- **13:48, the app's own move of old ids, once (REE-256, the plan's §5; REE-369), replacing the 13:15 entry.** Pierre
+  changed his answer to the option that follows rule W3: «oui» to the app moving the ids stored on the device once, at
+  start-up, and then no longer reading the old form: a one-time migration like `migrateRoutes` (marked done, never read
+  again; no permanent dual read on the device). Decided: the device's move is once per subject switched to the scheme;
+  the sheet still translates the old ids it receives, for good (2026-11-27 ~08:43, «oui», unchanged). A phone that has
+  not moved its ids and meets the new app moves them at its first start. Applied: the plan's §5 (both entries), the sea
+  slugs' switch (REE-256 step 6a: `sync.js` `storesIn`, `app.js` `unitsRenamed`, marked in `reefid-ids-moved`).
 - **11:16-11:18, Matrix in the Lab: no answer before the fourth link (REE-67, REE-7).** After trying the prototype:
   «ce qui me gêne, c'est qu'on donne la réponse dès le premier clic. Pour moi il faut attendre que la personne ait fait
   les 4 clics. Donc potentiellement avec 4 couleurs différentes d'ailleurs pour montrer les liens avant de dire si c'est
@@ -2870,3 +2887,16 @@ his remarks that answer no question are left out (the report keeps them).
   and a serving check OK (#1630's check), not one merged three days before; the three days came from an agent (#1076,
   architecture review 2026-11-18 R3), never from Pierre. No test or tool checked the three days. Applied: REE-256,
   `core/rules.js` (the floor's comment), `docs/spec/sync.md`, #1686.
+- **07:28, REE-374's comparison, decision 2: the hold reads the full prediction.** «2 oui» (his answer «1 oui, 2 oui, 3
+  ok, 4 oui, 5 ok» to the five numbered decisions of the comparison, as the REE-374 comment of 07:28 records them).
+  Decided: the opening hold sums each answer's full prediction, the logged `e` with its format offset `o`, on the device
+  and in the sheet's `hold_`, now (sheet gate and changes file, rules D3 and D4). Decisions 1, 3, 4 and 5 are other
+  issues. Applied: REE-376, `core/elo.js` `holdE`, `model.js` `holdRead`, `tools/sync/Code.gs` `hold_`,
+  `docs/LEARNING.md`, `docs/spec/sync.md`.
+- **15:12, rule W27 by part (REE-284; on the integrator's proposal of 15:11).** «ok pour la règle W27 par partie, et
+  relance le découpage». Decided (the proposal he approved): the shared core counts part by part, each `core/*.js` file
+  its own lane; `core.js` and the copy embedded in `Code.gs` are generated, so a conflict on them is resolved by
+  regenerating them (`python3 tools/sync_core.py --fix`), not by holding the lane; the sheet script `VERSION` stays one
+  at a time, assigned at merge (`tools/queue/seqver.sh`). The second half, the split restarting (`model.js`, `quiz.js`,
+  `app.js`), is REE-284's own work, not this entry's. Applied: rules/ship.md W27, tools/queue (`uptodate.sh`,
+  `assignver.sh`, `resolve_gs.py`), docs/decisions/2026-12-02-w27-by-part.md, #1711.

@@ -136,7 +136,7 @@ const ownStatsAt = {};
 function loadOwnStats(S = SUBJ) {
   if (!SYNC_URL || !S || !S.stats) return;
   ownStatsAt[S.id] = Date.now();
-  sheetFetch(`${SYNC_URL}?stats=1&s=${encodeURIComponent(S.id)}&av=${appVer()}`)
+  sheetFetch(`${SYNC_URL}?stats=1&s=${encodeURIComponent(S.id)}&av=${appVer()}${idformParam()}`)
     .then(r => r.json())
     .then(j => {
       if (!j || !j.ok || !j.photos || j.s !== S.id) return;
@@ -257,7 +257,9 @@ const loadPairs = (a, sd) => [
   ...rvsPairs(),
   ...ptPairs(a.log),
   ['light', 1],
-  ...(sd ? [['have', a.srv]] : [])
+  ...(sd ? [['have', a.srv]] : []),
+  // the subjects whose units this app holds in the scheme (core.js idformParam, as a pair: the load is a GET or a POST)
+  ...(idSwitchedList().length ? [['idform', idSwitchedList().join(',')]] : [])
 ];
 // REE-371: a load carries the account's name and 4-digit code, the whole login, which in a URL can be kept by a browser's
 // history, a proxy or the script's execution log; from LOADPOST_SHEET they travel in a POST body instead (syncGet; Code.gs
@@ -524,6 +526,8 @@ const rvsPairs = () => {
     ...Object.entries(st.stn || {}).map(([k, v]) => [`sn_${k}`, v])
   ];
 };
+// (the request field idform, core.js idformParam and idformField, goes with every request that carries units: the load, the
+// save, the anonymous send, a subject's statistics, the live game; the sheet answers the subjects it names in the scheme)
 // A subject's replay in a reply: the corals' replay, another's in replays (Code.gs replays_).
 const rpOf = (j, S) => (!j ? null : S.replay ? j.replay : (j.replays || {})[S.id]);
 // The reset of each other subject replayed, as a request carried it (the replay's cutoff, replayAdoptS).
@@ -560,7 +564,8 @@ function holdAdopt(S, j, log, cut) {
   if (!x) return;
   if (S !== SUBJ) return inSubject(S.id, () => holdAdopt(S, j, log, cut));
   if (cut !== undefined && cut !== (store.get(sKey('reset'), '') || '')) return;
-  if (typeof holdSync === 'function') holdSync(x.h, subjEntries(log, S.id), x.ids);
+  // The reply's own v: its sum reads the full prediction (model.js holdRead, HOLD_SHEET) only from the script of that version.
+  if (typeof holdSync === 'function') holdSync(x.h, subjEntries(log, S.id), x.ids, j && j.v);
 }
 // The corals' replay (SUBJECTS replay), adopted as that subject whatever is on screen; the others' by replaysAdopt.
 function replayAdopt(rp, pending, v, cut, pre) {
@@ -593,6 +598,9 @@ function replayAdoptS(S, rp, pending, v, cut, pre) {
   pending = subjEntries(pending, SUBJ.id); // this device's queued answers of that subject on top, never another's
   if (!rpOn(S)) return false;
   if (!rp || typeof rp.rv !== 'number' || !rp.rec || typeof rp.rec !== 'object') return false;
+  // Every record in the spelling this subject's units have (core.js unitIn): a replay that reaches this app in the ids of
+  // before the scheme (a script that does not hold the subject in it yet, in a deploy window) is mapped before it is adopted.
+  if (S.renamed && S.renamed.scheme) rp = idReplay(rp, id => unitIn(S, id));
   // The structure stamp it was made under ('' for the base's structure, also when the reply has none), null for a subject
   // with no structure.
   const stamp = stOn(S) ? String(rp.st || '') : null;
@@ -742,7 +750,8 @@ function mergeSavedIn(j) {
     try {
       const rc = JSON.parse(d[k] || 'null'),
         lc = store.get(k, null);
-      if (rc && Array.isArray(rc.g) && (rc.t || 0) > ((lc && lc.t) || 0)) store.set(k, rc);
+      if (rc && Array.isArray(rc.g) && (rc.t || 0) > ((lc && lc.t) || 0))
+        store.set(k, S.renamed && S.renamed.scheme ? {...rc, g: rc.g.map(x => unitIn(S, x))} : rc);
     } catch (e) {}
   });
   achMerge(d[ACHK]); // achievements earned on another device join this one's
@@ -792,7 +801,7 @@ function mergeSubject(j, d, S, mine) {
   // The old unit ids a device on an older app may still save (core.js SUBJECTS renamed: the fish entries became families),
   // and this device's merge baseline from before the switch, both under the new ids, so nothing counts twice.
   R = renameUnits(S, R);
-  if (SYNC[BK]) SYNC[BK] = renameUnits(S, SYNC[BK]);
+  if (SYNC[BK]) SYNC[BK] = renameUnits(S, SYNC[BK], false); // (this device's own: moved once, storesIn)
   const rr = JSON.parse(d[sKey('reset')] || '""'),
     lr = store.get(sKey('reset'), '');
   // A send whose reply was lost but which did reach the sheet: the saved record is exactly what was sent.
@@ -1044,6 +1053,7 @@ function syncOnce(tries = 0, pulled = null) {
           rv: rvAsk(), // the rules version applied here (an older one gets the full replay back)
           ...(Object.keys(rvs).length ? {rvs} : {}), // the other subjects' (Code.gs replays_)
           ...stsAsk(rvs), // and their structure stamps
+          ...idformField(), // the subjects whose units this save and its reply hold in the scheme's spelling
           ...(pendingFrom(log) === null ? {} : {pt: pendingFrom(log)}), // the replay's ids cover every answer sent (pendingFrom)
           // First send after signing in: the answers this device sent anonymously move to this name.
           ...(me.anon ? {anon: me.anon} : {}),
@@ -1642,6 +1652,21 @@ const LOG0 = 'reefid-log0',
   ANONB = 'reefid-anon-base',
   ANONID = 'reefid-anon-id',
   ANONQ = 'reefid-anonq';
+// The device's stores of unit ids moved ONCE to the spelling its units have now (core.js unitIn: the ids of the scheme for a
+// subject switched to it, SUBJECTS renamed scheme; docs/reviews/2026-11-23-one-id-scheme.md §2.9; rule W3, as app.js
+// migrateRoutes does: Pierre, 2026-12-01 13:48), at the first start of this app on the device and before its first sync, so
+// an old state (a phone left in a drawer, an old app's last save) loses nothing and sends the new ids only: the queues (the
+// account's log, LOG0, the anonymous one), the confirmed answers kept for a restore (ACKED), the sign-in record's copies
+// (base and pending: the progress as last sent or received, and the text of a send on its way; the copy a light save's
+// delta is against), the anonymous base, and the pooled statistics kept from the sheet (core.js idsMove); app.js
+// unitsRenamed has moved the progress, the first-meeting cards, the custom quiz and the pending question (core.js unitJobs,
+// checked there). Done when every store is read back moved: the subject is then marked in IDS_MOVED and this device never
+// reads the old form again; a store that fails to write leaves it unmarked, tried again at the next start.
+function storesIn() {
+  idsMove(store, {log0: LOG0, anonq: ANONQ, acked: ACKED.KEY, anonBase: ANONB, account: 'reefid-account'});
+  if (SYNC && typeof SYNC === 'object') SYNC = store.get('reefid-account', SYNC) || SYNC; // the record as moved
+}
+storesIn();
 // Anonymous answers: a player who never signs in still rates the photos. Sent under a random device id ("~anon <id>")
 // ANON_SEND.MS after each answer (the admin's live Activity sees them), at most 100 a request; signing in moves them to
 // the name (anon in the first send; the sheet skips ids it has) and makes a new id.
@@ -1731,6 +1756,7 @@ function sendAnon() {
       rv: rvApplied(),
       ...(Object.keys(rvs).length ? {rvs} : {}), // the other subjects' (Code.gs replays_)
       ...stsAsk(rvs), // the structure stamps (Code.gs stMain_, replays_)
+      ...idformField(), // the subjects whose replay comes back in the scheme's spelling
       ...(pendingFrom(q) === null ? {} : {pt: pendingFrom(q)}),
       ...(cut ? {reset: cut} : {}),
       ...(store.get(sk, null) ? {start: store.get(sk, null)} : {}),
@@ -1765,7 +1791,8 @@ function sendAnon() {
 }
 // Events (Code.gs events_): what the app reports by itself (errors, photos failing, failed saves, one-tap answers),
 // under a random device id (EVID) also carried by its answers (dev; privacy.html "Technical reports"). Queued (EVQ, 50),
-// sent in batches, never from a local copy; at most EV_MAX a visit, the same message once.
+// sent in batches, never from a local copy; at most EV_MAX a visit, the same message once (the cards-seen log below
+// has its own budget).
 const EVID = 'reefid-dev-id',
   EVQ = 'reefid-evq',
   EV_MAX = 15;
@@ -1803,18 +1830,37 @@ const uaShort = () => {
     m = T.map(([b, re]) => [b, u.match(re)]).find(([, x]) => x);
   return `${m ? m[0] + ' ' + m[1][1] : 'other'}${/Mobi|Android/.test(u) ? ' mobile' : ''}`;
 };
+// The log of cards seen and comparisons opened (events 'card': a first-meeting card shown, msg its unit; 'cmp': a
+// comparison opened, msg its two units; Code.gs cardClean_, the Cards tab), sent from the script of CARDS_SHEET (rule D4:
+// before it, nothing is queued). It has a budget of its own, EV_LOG_MAX distinct a visit, and the queue drops its oldest
+// first when it is full, so it never takes the place of an error.
+const CARDS_SHEET = 250;
+const EV_LOG = {card: 1, cmp: 1},
+  EV_LOG_MAX = 30;
+const evLogSeen = new Set();
+const cardsOn = () => sheetV() >= CARDS_SHEET;
+// The queue cut to its 50 newest, the log events' oldest going first.
+const evTrim = q => {
+  let over = q.length - 50;
+  return (over > 0 ? q.filter(x => !(over > 0 && x && EV_LOG[x.k] && over--)) : q).slice(-50);
+};
 function ev(k, o = {}) {
   const key = k + '|' + (o.msg || o.f || o.r || '');
-  // The one-tap answers and the pages summaries (one a visit, or one each time the app is left) are never deduplicated.
-  if (k !== 'pulse' && k !== 'pages' && (evSeen.has(key) || evSeen.size >= EV_MAX)) return;
-  evSeen.add(key);
+  if (EV_LOG[k]) {
+    if (!cardsOn() || evLogSeen.has(key) || evLogSeen.size >= EV_LOG_MAX) return;
+    evLogSeen.add(key);
+  } else {
+    // The one-tap answers and the pages summaries (one a visit, or one each time the app is left) are never deduplicated.
+    if (k !== 'pulse' && k !== 'pages' && (evSeen.has(key) || evSeen.size >= EV_MAX)) return;
+    evSeen.add(key);
+  }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   store.set(
     EVQ,
-    [
+    evTrim([
       ...store.get(EVQ, []),
       {id, t: new Date().toISOString(), k, pg: (location.hash || '#home').slice(1, 60), av: appVer(), ua: uaShort(), ...o}
-    ].slice(-50)
+    ])
   );
   clearTimeout(evTimer);
   evTimer = setTimeout(sendEvents, k === 'pulse' ? 2000 : 10000);
@@ -2082,7 +2128,7 @@ function signIn(name, pin, j) {
   let mine = false;
   SUBJECTS.forEach((S, i) => {
     const pk = subjKey(S.id, 'progress'),
-      here = renameUnits(S, store.get(pk, {}) || {});
+      here = renameUnits(S, store.get(pk, {}) || {}, false); // (this device's own: moved once, storesIn)
     let R = {};
     try {
       R = renameUnits(S, JSON.parse(j.data[pk] || '{}') || {}); // old unit ids under the new ones (core.js SUBJECTS renamed)
@@ -2204,10 +2250,11 @@ function signOutClear(all) {
     try {
       store.drop('reefid-report-name');
     } catch (e) {}
-  // The pages summaries still queued are the account's: dropped, never sent under the next player.
+  // The pages summaries still queued are the account's: dropped, never sent under the next player; so are the cards seen
+  // and comparisons opened (rule D7: after a deletion no queued event leads back to the account's device).
   store.set(
     EVQ,
-    store.get(EVQ, []).filter(x => !(x && x.k === 'pages'))
+    store.get(EVQ, []).filter(x => !(x && (x.k === 'pages' || EV_LOG[x.k])))
   );
   // Achievements and the leaderboard choice belong to the account too: never left to the next player of a shared device.
   // The first-meeting cards too: the next player meets their own genera.

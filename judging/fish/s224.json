@@ -337,6 +337,17 @@
   "fish-s224-cand-307923944": {
    "code": "o1g1bm1j1",
    "keep": "best"
+  },
+  "fish-s224-cand-399863713": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "phase": "male",
+   "bb": [
+    0.14,
+    0.25,
+    0.84,
+    0.73
+   ]
   }
  }
 }

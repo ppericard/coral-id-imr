@@ -217,6 +217,64 @@ test('the box is the log’s: replayedOf keeps it from the replay, never the sav
   assert.strictEqual(C.mergeProgress(B, L, R)['sci:sa'].bx, 1);
 });
 
+test('the id scheme (REE-256): the sea slugs’ species are seaslug:sciname:Key, still species units; their genera and families are not', () => {
+  assert.ok(C.bxSpecies('seaslug:sciname:s119434'));
+  assert.ok(C.bxSpecies('seaslug:sciname:xgoniobranchussp5'));
+  ['seaslug:genus:Goniobranchus', 'seaslug:family:Chromodorididae'].forEach(id => assert.ok(!C.bxSpecies(id), id));
+  // the fish are still in the form from before the scheme (their step comes later): both spellings are read the same way
+  assert.ok(!C.idSwitched('fish'), 'the fish are not switched yet: s: and sci: ids');
+  assert.ok(C.bxSpecies('s:s091') && C.bxSpecies('sci:s091'));
+});
+
+test('a sea slug species replays its box under the scheme’s ids, as under the old ones', () => {
+  const sp = 'seaslug:sciname:sa',
+    other = 'seaslug:sciname:sb',
+    g = {[sp]: {look: [other], fam: 'seaslug:genus:G'}, [other]: {look: [sp], fam: 'seaslug:genus:G'}};
+  const rw = (f, ok, ms, u = sp) =>
+    C.logRow(
+      {
+        id: 'a' + ++n,
+        t: new Date(T0 + ms).toISOString(),
+        g: u,
+        a: ok ? u : sp,
+        ok,
+        m: 'quiz|c',
+        ph: f,
+        ch: sp + ' ' + other,
+        e: 0.8,
+        th: 1,
+        sc: {d: 0, r: 1}
+      },
+      'p'
+    );
+  const rows = [...Array.from({length: 31}, (_, i) => rw('w' + i, 1, i * 1000)), rw('n1', 1, DAY + 5000)];
+  assert.strictEqual(C.replayProgress(rows, {gen: g}).p.P[sp].bx, 1);
+  assert.strictEqual(C.replayProgress(rows.slice(0, 31), {gen: g}).p.P[sp].bx, -(C.bxDay(T0) + 2));
+});
+
+test('the box survives the id move of a switched subject: a record keeps it under its new id, the one with more answers wins a collision', () => {
+  const up = id => C.idUp(id, 'seaslug'),
+    rec = {'sci:sa': {ok: 9, ko: 1, h: '1111', bx: 1}, 'sci:sb': {ok: 5, ko: 0, h: '11111', bx: -20771}},
+    key = C.subjKey('seaslug', 'progress');
+  // a saved copy: the sheet's and the device's move (idCopy) keep the record whole
+  const moved = JSON.parse(C.idCopy({[key]: JSON.stringify(rec)}, id => up(id), ['seaslug'])[key]);
+  assert.strictEqual(moved['seaslug:sciname:sa'].bx, 1);
+  assert.strictEqual(moved['seaslug:sciname:sb'].bx, -20771);
+  assert.ok(!('sci:sa' in moved), 'under the new id only');
+  // a replay the sheet answers (idReplay)
+  const rp = C.idReplay({rv: 7, n: 2, rec, ids: [], fp: '', st: ''}, up);
+  assert.strictEqual(rp.rec['seaslug:sciname:sa'].bx, 1);
+  // a copy that holds both spellings of one species: the record with more answers stays whole, its box with it
+  const both = JSON.parse(
+    C.idCopy(
+      {[key]: JSON.stringify({'sci:sa': {ok: 9, ko: 1, h: '1', bx: 1}, 'seaslug:sciname:sa': {ok: 2, ko: 0, h: '11', bx: -5}})},
+      id => up(id),
+      ['seaslug']
+    )[key]
+  );
+  assert.strictEqual(both['seaslug:sciname:sa'].bx, 1);
+});
+
 test('the boxes are a new rules version of each subject with species units (rule D5), no card (rule D6)', () => {
   ['fish', 'seaslug'].forEach(id => {
     const L = C.rvsOf(id),

@@ -23,6 +23,9 @@ const slot = require('./slot.js');
 const qa = require('./answer.js');
 const ROOT = path.join(__dirname, '..');
 const F = JSON.parse(fs.readFileSync(path.join(ROOT, 'seaslug.json'), 'utf8'));
+// The sea slugs' units are spelt in the scheme in the app (REE-256 step 6a): the file keeps the old ids (F), the page holds
+// these. `up` spells a file id as the page has it.
+const up = id => require('../core.js').idUp(id, 'seaslug');
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -142,9 +145,9 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await ready(p);
     await qa.ready(p);
     // Its units: the genera (core.js treeGen unit 'genus'); circle 1, a genus's best species' circle (seaslug.json).
-    const fams = new Set(F.families.map(f => f.id)),
-      gens = new Set(F.genera.map(g => g.id)),
-      c1 = new Set(F.genera.filter(g => g.circle === 1).map(g => g.id));
+    const fams = new Set(F.families.map(f => up(f.id))),
+      gens = new Set(F.genera.map(g => up(g.id))),
+      c1 = new Set(F.genera.filter(g => g.circle === 1).map(g => up(g.id)));
     const q = await p.evaluate(() => {
       const L = [...document.querySelectorAll('#view .q [data-c]')].map(x => x.dataset.c), // answer.js: a read of the choices
         t = [...document.querySelectorAll('#view .q [data-c]')].map(x => x.textContent.trim()), // answer.js: a read of the choices
@@ -158,7 +161,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       const n = ((r && r.en) || [])[0];
       return n ? n.n.charAt(0).toUpperCase() + n.n.slice(1) : '';
     };
-    const G = id => F.genera.find(g => g.id === id);
+    const G = id => F.genera.find(g => up(g.id) === id);
     check(
       !q.L.some(id => enFirst(G(id)) && q.pre.includes(enFirst(G(id)))),
       `2: an English name shown before the answer: ${q.L.map(id => enFirst(G(id))).filter(Boolean)}`
@@ -323,7 +326,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await p.waitForFunction(n => (document.querySelector('#view') || {}).innerText.includes(n), fam.name, {timeout: 15000});
     const fv = await p.evaluate(() => (document.querySelector('#view .fn-v') || {}).textContent || '');
     check(fv === enFirst(fam), `2: the family sheet's English name: "${fv}"`);
-    const gs = await p.evaluate(g => hr('g-' + g), F.genera[0].id);
+    const gs = await p.evaluate(g => hr('g-' + treeGo(g)), up(F.genera[0].id));
     await p.goto(base + gs);
     await p.waitForFunction(n => (document.querySelector('#view') || {}).innerText.includes(n), F.genera[0].name, {timeout: 15000});
     // Its sourced ID marks (tools/seaslug_cues.json; study §9 step 7), each line with its source's number, and the sheet in
@@ -351,21 +354,31 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
         z: b && b.dataset.z,
         same: !!key && (got === img(ph, 's') || got.includes(key) || got.includes(key.replace(/^fi(\d+)$/, 'photos/$1/')))
       };
-    }, F.genera[0].id);
+    }, up(F.genera[0].id));
     check(!gh.has || (gh.z === '0' && gh.same), `2: ${F.genera[0].name}'s sheet does not lead with its list photo: ${JSON.stringify(gh)}`);
     // The genus look-alikes (seaslug.json genus look, dlook, lsrc): a declared pair across two
     // families is a duel pair, a pair only iNaturalist shows a data look-alike from the start (no answer pooled here), both
     // traps on the pooled score; the sheets say each with its source: a genus's own page, a one-genus family's sheet for
     // its genus.
-    const lk = await p.evaluate(() => ({
-      pairs: UNITS[SUBJ.id].pairs().map(x => x.join('|')),
-      data: dataLooks().map(x => x.join('|')),
-      trap: ['g:Phyllidiella', 'g:Hexabranchus'].every(o => pooledConf('g:Goniobranchus', o) >= CONF.TRAP)
-    }));
-    check(lk.pairs.includes('g:Goniobranchus|g:Phyllidiella'), '2: Goniobranchus / Phyllidiella (Nudi Pixel) is not a duel pair');
-    check(!lk.pairs.includes('g:Goniobranchus|g:Hexabranchus'), '2: an iNaturalist-only pair is a declared duel pair');
-    check(lk.data.includes('g:Goniobranchus|g:Hexabranchus'), '2: Goniobranchus / Hexabranchus (iNaturalist) is not a data look-alike');
-    check(!lk.data.includes('g:Goniobranchus|g:Phyllidiella'), '2: a declared pair is also a data look-alike');
+    // (the app holds the sea slugs' units in the scheme, REE-256 step 6a: `up` spells the ids the checks name)
+    const lk = await p.evaluate(
+      ([gon, phy, hex]) => ({
+        pairs: UNITS[SUBJ.id].pairs().map(x => x.join('|')),
+        data: dataLooks().map(x => x.join('|')),
+        trap: [phy, hex].every(o => pooledConf(gon, o) >= CONF.TRAP)
+      }),
+      ['g:Goniobranchus', 'g:Phyllidiella', 'g:Hexabranchus'].map(up)
+    );
+    check(
+      lk.pairs.includes(up('g:Goniobranchus') + '|' + up('g:Phyllidiella')),
+      '2: Goniobranchus / Phyllidiella (Nudi Pixel) is not a duel pair'
+    );
+    check(!lk.pairs.includes(up('g:Goniobranchus') + '|' + up('g:Hexabranchus')), '2: an iNaturalist-only pair is a declared duel pair');
+    check(
+      lk.data.includes(up('g:Goniobranchus') + '|' + up('g:Hexabranchus')),
+      '2: Goniobranchus / Hexabranchus (iNaturalist) is not a data look-alike'
+    );
+    check(!lk.data.includes(up('g:Goniobranchus') + '|' + up('g:Phyllidiella')), '2: a declared pair is also a data look-alike');
     check(lk.trap, '2: the look-alikes across families are not traps');
     for (const [g, o, src] of [
       ['g:Goniobranchus', 'Phyllidiella', /Nudi Pixel.*Goniobranchus geometricus, Phyllidiella pustulosa/],
@@ -457,9 +470,11 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await p.evaluate(() => setSubject(SUBJECTS.find(S => S.hash === 'fish/').id));
     await p.waitForFunction(() => TREE_AT === SUBJ.id && TREEU && TREEU.gen['f:Damselfishes'], null, {timeout: 30000});
     await p.evaluate(() => setSubject(SUBJECTS.find(S => S.hash === 'seaslug/').id));
-    await p.waitForFunction(() => TREE_AT === SUBJ.id && TREEU && TREEU.gen['f:Chromodorididae'] && !TREEU.gen['f:Damselfishes'], null, {
-      timeout: 30000
-    });
+    await p.waitForFunction(
+      chromo => TREE_AT === SUBJ.id && TREEU && TREEU.gen[chromo] && !TREEU.gen['f:Damselfishes'],
+      up('f:Chromodorididae'),
+      {timeout: 30000}
+    );
     // Its leaderboard (core.js SUBJECTS seaslug board): asked as &s=seaslug and shown (no gate left); its replay's units, the app's
     // (UNITS gen, read with its own tree in force: sync.js rpUnits). The sheet's replies are fixtures inside the page's
     // fetch (rule D1).
@@ -471,7 +486,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     // boards forgotten, as the "after" read does. 2. The board was read after a fixed 200 ms, before the page had fetched and
     // drawn it: shown() now waits, bounded, for the fetch asked and the board drawn (no longer "Loading…"), then reads it.
     await p.waitForFunction(() => HAVE >= 4, null, {timeout: 30000});
-    const sb = await p.evaluate(async () => {
+    const sb = await p.evaluate(async chromo => {
       const s0 = window.SHEET_STUB,
         asked = [];
       await Promise.all(Object.values(boardP));
@@ -496,11 +511,11 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
           rp = rpOn(SUBJ);
         // its replay's units from its own tree, whichever subject is on screen
         const units = inSubject('coral', () => rpUnits(subjectOf('seaslug')));
-        return {rp, after, asked, live: boardLive(SUBJ), units: !!units && !!units['g:Chromodoris']};
+        return {rp, after, asked, live: boardLive(SUBJ), units: !!units && !!units[chromo]};
       } finally {
         window.SHEET_STUB = s0;
       }
-    });
+    }, up('g:Chromodoris'));
     check(
       sb.live && sb.rp && /Slug P/.test(sb.after) && /41%/.test(sb.after) && sb.asked.every(a => a === 'board=1&s=seaslug'),
       `2: the sea slug board: ${JSON.stringify(sb)}`

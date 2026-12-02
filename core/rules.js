@@ -264,6 +264,12 @@
     },
     {
       v: 7,
+      at: '2026-12-01',
+      why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»): the sea slugs' units are seaslug:genus:Goniobranchus, seaslug:family:Chromodorididae, seaslug:sciname:s119434 in the replay, the saved copies and the log it reads (every row of either spelling is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
+    },
+    {
+      v: 8,
       at: '2026-12-02',
       why: "The species' hidden checklist (REE-27, Q395), as the fish's rules version 10: the replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another. No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
@@ -286,6 +292,12 @@
   // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
   // leaves it alone.
   const SHEET_FLOOR = 245;
+  // The opening hold reads each answer's full prediction, the logged e with its format offset (holdE; REE-376, Pierre,
+  // 2026-12-02 07:28: «2 oui»), from the script whose hold_ sums it so (rule D4): the device's live steps (model.js
+  // holdStep through holdRead) and its sum of the sheet's h with the queued answers (holdSync, which reads the reply's own
+  // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
+  // version (rule D5).
+  const HOLD_SHEET = 251;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
@@ -306,7 +318,10 @@
     if (n(x.f)) o.f = x.f;
     return o;
   }
-  const ctxOf = (b, r) => ctxRec({b, r, f: ANS_FMT});
+  // The record format a subject's answers carry: 2 once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else
+  // ANS_FMT; docs/spec/answer.md "Record formats".
+  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? 2 : ANS_FMT);
+  const ctxOf = (b, r, S) => ctxRec({b, r, f: ansFmtOf(S)});
   // What a question showed (the Answers' Offered, docs/spec/answer.md "Offered"; REE-26 point 11(b)): every stimulus on
   // screen with its role, in the order shown, one rule for every format, each item [role, unit, what]:
   //   t: a photo of the unit asked (a corallites hint seen included, one left closed not): [t, unit, file stem];

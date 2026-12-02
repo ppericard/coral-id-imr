@@ -171,6 +171,30 @@
   "fish-s670-cand-467892570": {
    "code": "o1g1ms1c2",
    "keep": "best"
+  },
+  "fish-s670-cand-467892654": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.33,
+    0.65,
+    0.78
+   ]
+  },
+  "fish-s670-cand-467892640": {
+   "code": "o1g0sms3",
+   "keep": "best"
+  },
+  "fish-s670-cand-467892577": {
+   "code": "p1g0sm14",
+   "keep": "best",
+   "bb": [
+    0.27,
+    0.37,
+    0.68,
+    0.65
+   ]
   }
  }
 }

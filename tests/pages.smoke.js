@@ -7780,7 +7780,15 @@ const PARTS = [
       ['fish/leaderboard', '#leaderboard']
     ]) {
       await p.evaluate(h => (location.hash = h), from);
-      await p.waitForFunction(to => location.hash === to && window.ROUTED === hashNow(), to, {timeout: 8000}).catch(() => {});
+      // An address that opens Home is replaced by the page's clean URL (hrFull(''), no '#'), which is a real navigation: the
+      // page loads again. The new document has hash '' at once, before app.js has run, so `hashNow` is not defined yet and a
+      // bare `ROUTED === hashNow()` throws, ending the wait (the .catch below) while the page is still booting. The next
+      // address was then set in that booting page, and the first-launch tour, resumed by the reload and starting once the
+      // data was in, took the page back to Home (tour.js nav('')): "old address #learn/genus: hash '', not
+      // #coral/learn/genera" (train run 46832449720, a slow runner). Wait for the app to be in, then for the page it drew.
+      await p
+        .waitForFunction(to => typeof hashNow === 'function' && location.hash === to && window.ROUTED === hashNow(), to, {timeout: 8000})
+        .catch(() => {});
       const at = await p.evaluate(() => ({
         hash: location.hash,
         url: location.href.endsWith('#') || !location.href.includes('#'),

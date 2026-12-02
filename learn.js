@@ -937,6 +937,8 @@ function viewCompare(a, b) {
     A = U.inGame(a) && GX(a),
     B = U.inGame(b) && GX(b);
   if (!A || !B) return viewLookalikes();
+  // The comparison opened is logged, the pair's smaller unit first (events 'cmp', once a visit for a pair).
+  ev('cmp', {msg: a < b ? `${a}|${b}` : `${b}|${a}`, s: SUBJ.id});
   // What the subject says of a unit besides its tips is in UNITS cmp (the corals' tag, group line and Coral ID Key criteria;
   // the tree subjects' own line, no criteria).
   const col = (n, g) =>
@@ -1089,7 +1091,7 @@ const spOpen = s => {
   if (typeof genScore !== 'function') return false;
   const u = famUnit(s.family);
   return (
-    ['cn', 'sci'].some(lv => !!GX(spUnitId(lv, s.id)) && introduced(spUnitId(lv, s.id))) ||
+    ['cn', 'sci'].some(lv => !!GX(spUnitId(lv, s.id, SUBJ.id)) && introduced(spUnitId(lv, s.id, SUBJ.id))) ||
     (!!GX(s.genus) && introduced(s.genus)) ||
     (!!u && genScore(u) >= LV_AT[1])
   );
