@@ -92,6 +92,7 @@ record in a new tab.
 | `Report images` | One row per picture a player attached to a report (below): id, time, player, type, bytes, the image in base64 chunks |
 | `Events` | The app's events (below) |
 | `Pages` | The pages-opened summaries, same columns as Events (below) |
+| `Cards` | The cards seen and comparisons opened, same columns as Events (below, "Cards seen") |
 | `Replayed`, `Replayed Fish`, one per replayed subject | The full replays kept per player (below) |
 | `Stats`, `Stats Fish`, `Stats Sea slugs` | The pooled photo statistics' snapshot, one tab per subject with game photos (below) |
 | `Timings` | How long the script's operations take; no player data (below) |
@@ -137,7 +138,10 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   script before v228, which the admin reads as none (`admin.js` `typedText`; no gate, rule D4). Nothing else reads it.
 - **Device**: the anonymous id of the device that sent the answer (`sync.js` `devId`, the Device of its Events and Pages
   rows): one `dev` per save or anonymous send, written in each of its rows by `logAnswers_` (`dev_`: 8 to 16 lower-case
-  letters and digits, else blank), signed in or not. Served by no reader (`readAnswers` stops at index 23). Kept
+  letters and digits, else blank), signed in or not. Served only to a request with `devs: 1` (`readAnswers`, from
+  `vNEXT`), at index 25 (index 24 stays null: it is the replay rows' answer id, `core.js` `LOG_RID`); every other
+  reader stops at index 23, and the rows of a request without `devs` are as before. It joins an answer to the Cards
+  tab's events ("Cards seen" below). Kept
   through a claim at sign-in, a rename and a merge; blanked when a delete keeps the answers as `~deleted <id>`
   (`devBlank_`, rule D7); gone with them on a delete of everything. `tests/devanswers.test.js`, `tests/adopt.test.js`.
 - **Photo answered**: the file stem of the photo a Find the X answer tapped (`pa`, right answers included), so a view
@@ -290,7 +294,7 @@ released.
   hash and never stores it. That permission (`script.external_request`) is not asked by a redeploy nor by running
   `doGet`: it is granted once by running, in the editor, a function that calls `UrlFetchApp` (such as one holding
   `UrlFetchApp.fetch('https://api.github.com')`) and accepting the prompt.
-- `POST {readEvents: 1, token}` the Events tab; with `pages: 1` the Pages tab (below).
+- `POST {readEvents: 1, token}` the Events tab; with `pages: 1` the Pages tab, with `cards: 1` the Cards tab (below).
 - `POST {readAlerts: 1, token}` the Alerts tab for admins only, as `readEvents`: `[time ms, text]`, newest first, the
   last 3000; the per-name cap's `n:<name>` served as the name's admin id; a line that names an account or a device
   served only while its admin id is a live account's or a device's still not signed in (rule D7: a deleted, merged or
@@ -912,8 +916,9 @@ delete, merge or archive, or rows 2 and 4 from two runs). The other subjects' re
 ## Events and pages
 
 The app queues events (`ev`, `reefid-evq`) and sends them in batches (`sync.js` `evBatch`, `sendEvents`). The sheet's
-`events_` keeps only the kinds it knows (`EVK`: `err`, `photo`, `sync`, `pulse`, `load`, `pages`, `fromhome`) in the
-Events tab, whose admin read (`readEvents`) is the last 3,000 rows. Like every request, never sent from a local copy.
+`events_` keeps only the kinds it knows (`EVK`: `err`, `photo`, `sync`, `pulse`, `load`, `pages`, `fromhome`, `card`,
+`cmp`) in the Events tab, whose admin read (`readEvents`) is the last 3,000 rows; the summaries of `pages` and the
+cards-seen log (`card`, `cmp`) have a tab of their own each. Like every request, never sent from a local copy.
 
 - **An event id is logged once.** Each event carries an id whose first 8 base36 characters are its creation time
   (`Date.now()`, `sync.js` `ev`). `events_` skips an id already in its tab (Events, or Pages for `pages` events). It
@@ -937,6 +942,31 @@ Events tab, whose admin read (`readEvents`) is the last 3,000 rows. Like every r
   player saw the loading bar, whether the welcome tour ran this visit; the tour's own steps are not counted). The `load`
   event's `nx` (the first page after the first page drawn) is close, but is lost when that event leaves first (at the
   first quiz photo or after 3 minutes) and counts the tour's steps. `tests/fromhome.test.js`, `tests/sync.test.js`.
+
+### Cards seen
+
+Which first-meeting cards a device was shown and which comparisons it opened, so a view can read what a player had been
+shown before the answers that followed (REE-41; `docs/decisions/2026-12-02-cards-seen-log.md`). Two event kinds:
+- `card`: `quiz.js` `introShow` sends it each time a first-meeting card is shown (`ev('card', {msg: unit, s: subject,
+  st: 1 for the first cards of the path})`), never the Lab's cards page, which records nothing.
+- `cmp`: `learn.js` `viewCompare` sends it when a comparison opens (`msg`: the two units, smaller first, joined by `|`;
+  `s`: the subject), whatever opened it.
+
+The sheet keeps them in the **Cards** tab, same columns as Events (`events_`, `cardClean_`): Message the unit, or the
+pair with each unit as the sheet keeps it (`core.js` `idIn`, at most 64 characters, only the characters of an id), Detail
+`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; a message that reads as no unit is dropped. The tab
+is apart from Events so the 3,000-row window of the Errors page is never pushed out. `readEvents` with `cards: 1` serves
+the last 10,000 rows (`CARDS_READ`), newest first, as the Pages read does, audited as `readCards` under the players right.
+- **The join**: a Cards row's Device is the Device of the answers that device sent (`readAnswers` with `devs: 1`, index 25).
+  A deleted account's answers lose their Device (`devBlank_`, rule D7), so its Cards rows reach no answer; an archived
+  record's answers carry flag 2 and are left out of every normal view, and a merge or a rename keeps the Device, so the
+  rows follow the account. A Cards row names a device, never a player.
+- **Budgets, so errors are never crowded out**: the app queues the log from `CARDS_SHEET` (`sync.js`), at most `EV_LOG_MAX`
+  (30) distinct a visit (a unit's card, a pair's comparison, once each) on top of `EV_MAX`, and its queue drops the log's
+  oldest events first when it holds 50. The sheet counts them apart (300 a device and 6,000 in all every 6 hours: over
+  the cap the log is dropped and the request's other events are kept, an Alerts line says it); the errors keep their own
+  200 and 3,000. An older script answers the events as unknown kinds, which it ignores (`EVK`), so nothing is lost or
+  shown wrong before the gate. `tests/cardslog.test.js`, `tests/sync.test.js`.
 
 ### Pages opened
 

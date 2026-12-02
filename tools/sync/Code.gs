@@ -36,7 +36,7 @@ const LABELS = {ok: 'Learned', mid: 'Learning', weak: 'Review', new: ''};
 // - Rejected tries: the texts a typed answer refused before it was given (quiz.js typeBind), a JSON list (at most 10,
 //   each cut to 40 characters). Served by readAnswers as a list of strings, null when none (answerOut_, index 23).
 // - Device: the anonymous id of the device that sent the answer (sync.js devId), blanked when a deleted account's
-//   answers are kept as "~deleted <id>" (deleteAccount_, rule D7). Logged only.
+//   answers are kept as "~deleted <id>" (deleteAccount_, rule D7). Logged; served only to a readAnswers asked with devs.
 // - Photo answered: the photo tapped in a Find the X (mode |f), its file stem (pa), as Photos is capped (PH, 400);
 //   Answered keeps that photo's unit. Logged only.
 // - Content version: the content the answer's subject was built from (core.js contentVersion), 'c' and up to 15
@@ -368,7 +368,7 @@ function doPost_(e){
   if (p.readReports) return json_(reports_(p.token));  // admin: POST {readReports: 1, token} (see reports_)
   if (Array.isArray(p.events)) return json_(events_(p));  // error reports and one-tap answers (see events_)
   if (p.analysesPut || p.analysesGet) return json_(analyses_(p));  // admin: the Analyses report, see analyses_
-  if (p.readEvents) return json_(readEvents_(p.token, p.pages));  // admin: POST {readEvents: 1, token}; pages: 1 for the Pages tab
+  if (p.readEvents) return json_(readEvents_(p.token, p.pages, p.cards));  // admin: POST {readEvents: 1, token}; pages: 1 for the Pages tab, cards: 1 for the Cards tab
   if (p.readAlerts) return json_(readAlerts_(p.token));  // admin: POST {readAlerts: 1, token}, the Alerts tab (see readAlerts_)
   if (p.readInfra) return json_(readInfra_(p.token));  // admin: POST {readInfra: 1, token}, cells, timings, backup (see readInfra_)
   if (p.readStats || p.readAnswers || p.readLive) {  // admin: per-player numbers, see doGet; readLive (live_)
@@ -376,7 +376,7 @@ function doPost_(e){
     if (!who) return json_({ok: false, error: 'token'});
     if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = 'admin answers';  // timed (timEnd_)
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
-    return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean}));
+    return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
   }
   if (p.roles || p.roleGrant || p.roleRevoke) return json_(roles_(p));  // roles (roles_)
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
@@ -1137,6 +1137,11 @@ const anonFlag_ = (w, arch) => (String(w).indexOf('~anon ') === 0 ? 1 : String(w
 //   refused before it (23, rejectedOut_: a list of strings, null when none, absent from a script before v228). In the oldest rows
 //   expected, ability and new photos are null, choices (the genera offered, space-separated) '', seconds and enlarged
 //   null; the UTC offset (minutes east of UTC on the player's device) is null only when an app sent none.
+// q.devs (a reader of the cards-seen log, vNEXT): each row ends with its Device at index 25, the anonymous id of
+// the device that sent the answer, '' for none (rows logged before the column, a deleted account's answers: devBlank_);
+// index 24 stays null: it is the replay rows' answer id (core.js LOG_RID), which a row read here never carries. The
+// Cards tab's rows (readEvents cards: 1) carry the same id, so a reader joins what a device was shown to what it answered.
+// A request without devs gets the rows as before.
 // q.lean (the admin from v232, admin.js leanOn): the same rows as lean (core.js rowsPack: column by column, about half
 // the bytes) in place of rows; a request without it (tools/analyses.js, an older admin) gets rows as before.
 function answers_(q){
@@ -1159,7 +1164,7 @@ function answers_(q){
   const big = Object.create(null); const dt = ss.getSheetByName(DATA_TAB);
   if (dt && dt.getLastRow() > 1) dt.getRange(2, 1, dt.getLastRow() - 1, dt.getLastColumn()).getValues().forEach(r => { big[String(r[0]).toLowerCase()] = r.slice(2).map(String).join(''); });
   // A surprise card's answer (core.js winkRow) is served to no reader: the admin's pages and analyses never count it.
-  if (sh && sh.getLastRow() > 1) out.rows = logRows_(sh, READ_W).filter(r => r[0] && !CORE_.winkRow(r)).map(r => answerOut_(r, id, arch));
+  if (sh && sh.getLastRow() > 1) out.rows = logRows_(sh, READ_W).filter(r => r[0] && !CORE_.winkRow(r)).map(r => q && q.devs ? answerOut_(r, id, arch).concat([null, String(r[DEV_COL] || '')]) : answerOut_(r, id, arch));
   if (ra && ra.getLastRow() > 1) ra.getRange(2, 1, ra.getLastRow() - 1, 8).getValues().filter(r => r[0] && !arch.has(lc_(r[0])))  // no archive
     .forEach(r => out.players[id(r[0])] = [Number(r[2]) || 0, Number(r[3]) || 0, Number(r[4]) || 0, abilities_(big[String(r[0]).toLowerCase()] || r[7])]);
   const lean = q && q.lean ? CORE_.rowsPack(out.rows) : null;
@@ -2779,9 +2784,15 @@ function analysesDo_(p){
 // pop = the CDN server that sent data.json; p0 / t0 = first page and seconds to draw it, qo / q1 = seconds to the quiz
 // and to its first photo, nx = next page, bps = line in kbit/s, kb = KB downloaded, sw = served by the offline copy,
 // sv = Saver, th = theme, w = window width, st = installed as an app rather than in a browser tab), 'pages' (see
-// evWho_ and pagesClean: in the Pages tab, Message = the admin's id of the player, Detail = the cleaned summary). Every event also carries
+// evWho_ and pagesClean: in the Pages tab, Message = the admin's id of the player, Detail = the cleaned summary), and the
+// cards-seen log (vNEXT): 'card' (a first-meeting card shown: msg = the unit, s = the subject, st = 1 for the first cards
+// of the path) and 'cmp' (a comparison opened: msg = the two units, smaller first, joined by |, s = the subject), in the
+// Cards tab with the same columns, Message and Detail as cardClean_ keeps them (docs/spec/sync.md "Cards seen").
+// Every event also carries
 // the app version (av) and a short browser name (ua). One row each in the "Events" tab, text cut short and never run as
 // a formula. Caps: 50 events per request, 200 per device and 3000 in all every 6 hours; an id already logged is skipped.
+// The cards-seen events count apart (300 per device and 6000 in all every 6 hours, over the cap they are dropped and the
+// request's other events are kept), so they never use up the errors' share.
 const EVH = ['Time', 'Device', 'Kind', 'Message', 'Where', 'Page', 'Detail', 'App', 'Browser', 'Id'];
 // The devices still running one of the first versions of the app: the app sends its version (av) with every request;
 // one without it comes from one of those first versions. Logged in Events as kind
@@ -2826,7 +2837,25 @@ function behind_(p){
 }
 // 'fromhome': the first page a visit opens from Home (app.js fromHome; docs/ROADMAP.md "Load order, further steps"):
 // its page name in the message column, {s: seconds on Home, w: its tier not in yet, tr: the welcome tour ran} in the detail.
-const EVK = {err: 1, photo: 1, sync: 1, pulse: 1, load: 1, pages: 1, fromhome: 1};
+// 'card' and 'cmp' (CARD_K) are the cards-seen log, kept in their own tab so that errors and load times never leave the Events
+// tab's read window.
+const CARD_K = {card: 1, cmp: 1}, CARDS_TAB = 'Cards', CARDS_READ = 10000;
+const EVK = {err: 1, photo: 1, sync: 1, pulse: 1, load: 1, pages: 1, fromhome: 1, card: 1, cmp: 1};
+// What the sheet keeps of a card or cmp event: [Message, Detail]. A unit id as the sheet keeps it (core.js idIn, 64
+// characters at most, only the characters an id has), a pair's two sorted; the subject's id and the start flag, nothing
+// else. A message that reads as no unit leaves the event out ('').
+function cardClean_(x){
+  const u = v => { const t = String(v == null ? '' : v); return t.length > CAP_.unit ? '' : word_(CORE_.idIn(t), /^[a-zA-Z0-9_.:~ -]+$/, CAP_.unit); };
+  const s = word_(x.s, /^[a-z0-9-]*$/, 20);
+  if (x.k === 'cmp') {
+    const L = String(x.msg == null ? '' : x.msg).split('|');
+    if (L.length !== 2) return ['', ''];
+    const P = L.map(u);
+    return P[0] && P[1] && P[0] !== P[1] ? [P.sort().join('|'), JSON.stringify({s})] : ['', ''];
+  }
+  const n = u(x.msg);
+  return n ? [n, JSON.stringify({s, st: x.st ? 1 : 0})] : ['', ''];
+}
 // The player behind a request's 'pages' events, as the admin knows them (aid_: the id readAnswers and the player
 // list use), never the name. A signed-in player's request carries the name and code (ename, epin), checked like a load:
 // a right code gives aid_(name); a wrong one, an unknown or a throttled name give '' and count no failure (the reply is
@@ -2883,11 +2912,18 @@ function evWindowTime_(ids){
 function events_(p){
   const dev = String(p.dev || '');
   if (!/^[a-z0-9]{8,16}$/.test(dev)) return {ok: false, error: 'input'};
-  const L = p.events.filter(x => x && EVK[x.k] && /^[a-z0-9]{1,20}$/.test(String(x.id))).slice(0, 50);
+  let L = p.events.filter(x => x && EVK[x.k] && /^[a-z0-9]{1,20}$/.test(String(x.id))).slice(0, 50);
+  // A cards-seen event that names no unit is dropped before it counts.
+  L = L.filter(x => !CARD_K[x.k] || cardClean_(x)[0]);
   if (!L.length) return {ok: true, ev: true};
   const lock = lock_();
   try {
-    if (over_('ev:' + dev, 200, L.length) || over_('events', 3000, L.length)) return {ok: false, error: 'busy'};
+    // The cards-seen events have caps of their own, and the others are counted first: over its cap the log is dropped, the
+    // errors and the rest of the request are kept.
+    const rest = L.filter(x => !CARD_K[x.k]), log = L.length - rest.length;
+    if (rest.length && (over_('ev:' + dev, 200, rest.length) || over_('events', 3000, rest.length))) return {ok: false, error: 'busy'};
+    if (log && (over_('evc:' + dev, 300, log) || over_('evcards', 6000, log))) L = rest;
+    if (!L.length) return {ok: true, ev: true};
     const who = L.some(x => x.k === 'pages') ? evWho_(p) : '';
     const num = (x, lo, hi) => { const v = Number(x); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v * 100) / 100)) : ''; };
     const row = x => {
@@ -2897,13 +2933,13 @@ function events_(p){
         : x.k === 'load'
           ? JSON.stringify({p0: pg(x.p0), t0: num(x.t0, 0, 3600), qo: num(x.qo, 0, 86400), q1: num(x.q1, 0, 86400), nx: pg(x.nx), bps: num(x.bps, 0, 1e7), kb: num(x.kb, 0, 1e7), sw: x.sw ? 1 : 0, sv: x.sv ? 1 : 0, th: word_(x.th, /^(dark|light)$/, 5), w: num(x.w, 0, 10000), st: x.st ? 1 : 0})
           : x.k === 'pages' ? JSON.stringify(CORE_.pagesClean(x))
-            : x.k === 'fromhome' ? JSON.stringify({s: num(x.s, 0, 86400), w: x.w ? 1 : 0, tr: x.tr ? 1 : 0}) : '';
-      return [new Date(x.t || Date.now()), dev, x.k, text_(x.k === 'pulse' ? x.r : x.k === 'photo' ? x.f : x.k === 'load' ? word_(x.pop, /^[a-zA-Z0-9, -]*$/, 60) : x.k === 'pages' ? who : x.k === 'fromhome' ? pg(x.to) : x.msg, 300), text_(x.src, 160), text_(x.pg, 80), det, text_(x.av, 20), text_(x.ua, 40), String(x.id)];
+            : x.k === 'fromhome' ? JSON.stringify({s: num(x.s, 0, 86400), w: x.w ? 1 : 0, tr: x.tr ? 1 : 0}) : CARD_K[x.k] ? cardClean_(x)[1] : '';
+      return [new Date(x.t || Date.now()), dev, x.k, text_(x.k === 'pulse' ? x.r : x.k === 'photo' ? x.f : x.k === 'load' ? word_(x.pop, /^[a-zA-Z0-9, -]*$/, 60) : x.k === 'pages' ? who : x.k === 'fromhome' ? pg(x.to) : CARD_K[x.k] ? cardClean_(x)[0] : x.msg, 300), text_(x.src, 160), text_(x.pg, 80), det, text_(x.av, 20), text_(x.ua, 40), String(x.id)];
     };
     // The pages summaries in their own tab, the other events in Events; an id already in its tab is skipped. The ids are
     // read from the last EV_WINDOW rows; a request with an id made before the window began (a retry from a device that
     // stayed offline after a lost reply) reads the rows before it too, so the tab's whole id column.
-    [['Events', L.filter(x => x.k !== 'pages')], [PAGES_TAB, L.filter(x => x.k === 'pages')]].forEach(([tab, M]) => {
+    [['Events', L.filter(x => x.k !== 'pages' && !CARD_K[x.k])], [PAGES_TAB, L.filter(x => x.k === 'pages')], [CARDS_TAB, L.filter(x => CARD_K[x.k])]].forEach(([tab, M]) => {
       if (!M.length) return;
       const sh = sheet_(tab, EVH), n = sh.getLastRow() - 1, from = Math.max(2, n - EV_WINDOW + 2);
       const ids = n > 0 ? sh.getRange(from, EVH.length, Math.min(n, EV_WINDOW), 1).getValues().map(r => String(r[0])) : [], seen = new Set(ids);
@@ -2919,12 +2955,14 @@ function events_(p){
 }
 // POST {readEvents: 1, token} → {ok, rows: [[id, time ms, device, kind, message, where, page, detail, app, browser]]},
 // newest first, the last 3000. Admins only (gate_), like the reports. With pages: 1, the Pages tab instead, the
-// last PAGES_READ rows: one a visit, kept apart so that errors and load times never push them out of the window.
-function readEvents_(token, pages){
-  if (!gate_(token, 'players', pages ? 'readPages' : 'readEvents')) return {ok: false, error: 'token'};
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(pages ? PAGES_TAB : 'Events');
+// last PAGES_READ rows: one a visit, kept apart so that errors and load times never push them out of the window. With
+// cards: 1, the Cards tab, the last CARDS_READ rows (vNEXT): the cards seen and comparisons opened, Message the unit
+// or the pair, Device the key that joins them to the answers (readAnswers with devs).
+function readEvents_(token, pages, cards){
+  if (!gate_(token, 'players', cards ? 'readCards' : pages ? 'readPages' : 'readEvents')) return {ok: false, error: 'token'};
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(cards ? CARDS_TAB : pages ? PAGES_TAB : 'Events');
   if (!sh || sh.getLastRow() < 2) return {ok: true, rows: []};
-  const n = sh.getLastRow() - 1, from = Math.max(2, n + 2 - (pages ? PAGES_READ : 3000));
+  const n = sh.getLastRow() - 1, from = Math.max(2, n + 2 - (cards ? CARDS_READ : pages ? PAGES_READ : 3000));
   // An archive's page summaries stay in the tab, out of every normal view...
   const salt = pages ? anonSalt_() : '', arch = pages ? new Set(liveRows_(false).map(r => aid_(String(r[0]), salt))) : new Set();
   // ...apart in arch, for the archived record's own Journey only.

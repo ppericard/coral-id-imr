@@ -1,0 +1,251 @@
+require('./slot.js').testGuard();
+// The log of cards seen and comparisons opened (events card and cmp: sync.js ev, cardsOn; quiz.js introShow; learn.js
+// viewCompare; Code.gs events_, cardClean_, readEvents_ cards, answers_ devs; docs/spec/sync.md "Cards seen"; REE-41).
+// The app's own sync code on stubs (tests/syncpage.js) against the sync script on an in-memory sheet (tests/gas.js).
+// Synthetic devices and players only; nothing leaves this process (rules D1, D2).
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('fs'),
+  path = require('path');
+const {page, withData, loadCodeGs} = require('./syncpage.js');
+
+const ROOT = path.join(__dirname, '..'),
+  read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  GATE = Number(/^const CARDS_SHEET = (\d+);/m.exec(read('sync.js'))[1]),
+  TOK = 'ghp_write000000000000000000',
+  DEV = 'k3v9q0x7mz',
+  at = i => new Date(Date.UTC(2026, 11, 2, 1, 0, 0) + 1000 * i).toISOString();
+const copy = o => JSON.parse(JSON.stringify(o)),
+  later = async () => {
+    for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r));
+  };
+const evq = A => copy(A.store.get('reefid-evq', []) || []);
+const mk = (n, k, msg, extra = {}) => ({id: 'e' + String(n).padStart(4, '0'), t: at(n), k, msg, s: 'coral', ...extra});
+
+test('the app queues the log only from the script that keeps it (CARDS_SHEET), nothing before, nothing without a version', () => {
+  const s = loadCodeGs(withData());
+  for (const [v, on] of [
+    [GATE - 1, false],
+    [undefined, false],
+    [GATE, true],
+    [GATE + 3, true]
+  ]) {
+    const A = page(s, {v: v === undefined ? 0 : v, ls: v === undefined ? {'reefid-sheet-v': '0'} : {}});
+    A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
+    A.ctx.ev('cmp', {msg: 'Acropora|Montipora', s: 'coral'});
+    assert.strictEqual(evq(A).length, on ? 2 : 0, `v ${v}`);
+  }
+});
+
+test('a visit logs a unit and a pair once each, 30 at most, on top of the 15 messages the errors have', () => {
+  const A = page(loadCodeGs(withData()), {v: GATE});
+  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
+  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
+  A.ctx.ev('cmp', {msg: 'Acropora|Montipora', s: 'coral'});
+  A.ctx.ev('cmp', {msg: 'Acropora|Montipora', s: 'coral'});
+  assert.deepStrictEqual(
+    evq(A).map(e => [e.k, e.msg]),
+    [
+      ['card', 'Acropora'],
+      ['cmp', 'Acropora|Montipora']
+    ]
+  );
+  for (let i = 0; i < 60; i++) A.ctx.ev('card', {msg: 'U' + i, s: 'coral', st: 0});
+  assert.strictEqual(evq(A).filter(e => e.k === 'card' || e.k === 'cmp').length, 30, 'the log has a budget of its own');
+  for (let i = 0; i < 20; i++) A.ctx.ev('err', {msg: 'boom ' + i, src: 'quiz.js:1:1'});
+  assert.strictEqual(evq(A).filter(e => e.k === 'err').length, 15, 'EV_MAX errors a visit, as before');
+});
+
+test("the log never takes an error its place: a full queue drops the log's oldest first", () => {
+  const A = page(loadCodeGs(withData()), {v: GATE}),
+    old = [];
+  for (let i = 0; i < 45; i++)
+    old.push({id: 'old' + String(i).padStart(3, '0'), t: at(i), k: i % 2 ? 'card' : 'cmp', msg: 'U' + i, pg: 'x', av: '1', ua: 'x'});
+  for (let i = 0; i < 5; i++) old.push({id: 'err' + i, t: at(100 + i), k: 'err', msg: 'old error ' + i, pg: 'x', av: '1', ua: 'x'});
+  A.store.set('reefid-evq', old);
+  for (let i = 0; i < 4; i++) A.ctx.ev('err', {msg: 'new error ' + i, src: 'a.js:1:1'});
+  const q = evq(A);
+  assert.strictEqual(q.length, 50);
+  assert.strictEqual(q.filter(e => e.k === 'err').length, 9, 'every error is kept');
+  assert.deepStrictEqual(
+    q.filter(e => e.k !== 'err').map(e => e.msg),
+    old.slice(4, 45).map(e => e.msg),
+    "the log's 4 oldest went"
+  );
+  // Nothing but log events: the 50 newest stay, as before.
+  A.store.set('reefid-evq', old.slice(0, 45));
+  for (let i = 0; i < 8; i++) A.ctx.ev('card', {msg: 'N' + i, s: 'coral'});
+  assert.deepStrictEqual(
+    evq(A).map(e => e.msg),
+    [...old.slice(3, 45).map(e => e.msg), ...Array.from({length: 8}, (_, i) => 'N' + i)]
+  );
+});
+
+test('an app that plays a card and a comparison reaches the Cards tab, never the Events tab', async () => {
+  const s = loadCodeGs(withData()),
+    A = page(s, {v: GATE});
+  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
+  A.ctx.ev('card', {msg: 'f:Damselfishes', s: 'fish', st: 0});
+  A.ctx.ev('cmp', {msg: 'Porites|Acropora', s: 'coral'});
+  A.ctx.ev('err', {msg: 'boom', src: 'quiz.js:1:1'});
+  A.ctx.sendEvents();
+  await later();
+  const C = s.sheets.Cards.rows;
+  assert.strictEqual(C[0].join(), 'Time,Device,Kind,Message,Where,Page,Detail,App,Browser,Id');
+  assert.deepStrictEqual(
+    C.slice(1).map(r => [r[2], r[3], JSON.parse(r[6])]),
+    [
+      ['card', 'Acropora', {s: 'coral', st: 1}],
+      ['card', 'f:Damselfishes', {s: 'fish', st: 0}],
+      ['cmp', 'Acropora|Porites', {s: 'coral'}]
+    ],
+    'a pair is kept smaller first'
+  );
+  assert.deepStrictEqual(
+    s.sheets.Events.rows.slice(1).map(r => r[2]),
+    ['err']
+  );
+  assert.deepStrictEqual(evq(A), [], 'sent: the queue is empty');
+  A.ctx.sendEvents();
+  await later();
+  assert.strictEqual(s.sheets.Cards.rows.length, 4, 'nothing logged twice');
+});
+
+test('Code.gs keeps only what a unit or a pair can be: the rest is dropped before it counts or is written', () => {
+  const s = loadCodeGs(),
+    post = L => s.post({dev: DEV, events: L});
+  post([
+    mk(1, 'card', '=HYPERLINK("x")'),
+    mk(2, 'card', ''),
+    mk(3, 'card', 'Acropora', {s: '<b>coral</b>', st: 'yes'}),
+    mk(4, 'cmp', 'Acropora'),
+    mk(5, 'cmp', 'Acropora|Acropora'),
+    mk(6, 'cmp', 'a|b|c'),
+    mk(7, 'cmp', 'Montipora|Acropora', {s: 'Coral!'}),
+    mk(8, 'card', 'x'.repeat(65)),
+    mk(9, 'card', 'g:Naso', {s: 'fish', name: 'Ana', unit: 'Porites'})
+  ]);
+  const R = s.sheets.Cards.rows.slice(1);
+  assert.deepStrictEqual(
+    R.map(r => [r[9], r[1], r[2], r[3], r[6]]),
+    [
+      ['e0003', DEV, 'card', 'Acropora', '{"s":"","st":1}'],
+      ['e0007', DEV, 'cmp', 'Acropora|Montipora', '{"s":""}'],
+      ['e0009', DEV, 'card', 'g:Naso', '{"s":"fish","st":0}']
+    ]
+  );
+  assert.ok(!JSON.stringify(R).includes('Ana') && !JSON.stringify(R).includes('Porites'), 'no field the sheet does not name');
+  assert.ok(!s.sheets.Events, 'no Events tab was made for them');
+  // Sent again: an id already logged is skipped.
+  post([mk(3, 'card', 'Acropora'), mk(7, 'cmp', 'Montipora|Acropora')]);
+  assert.strictEqual(s.sheets.Cards.rows.length, 4);
+});
+
+test('Code.gs counts the log apart: over its cap it is dropped and the errors of the same request are kept', () => {
+  const s = loadCodeGs(),
+    post = (L, dev = DEV) => s.post({dev, events: L});
+  let n = 0;
+  const cards = k => Array.from({length: k}, () => mk(n++, 'card', 'U' + n));
+  for (let i = 0; i < 6; i++) assert.strictEqual(post(cards(50)).ok, true);
+  assert.strictEqual(s.sheets.Cards.rows.length - 1, 300);
+  const r = post([...cards(5), mk(n++, 'err', 'boom')]);
+  assert.strictEqual(r.ok, true, 'the request is not refused');
+  assert.strictEqual(s.sheets.Cards.rows.length - 1, 300, 'the log is over its cap, dropped');
+  assert.deepStrictEqual(
+    s.sheets.Events.rows.slice(1).map(x => [x[2], x[3]]),
+    [['err', 'boom']],
+    'the error is kept'
+  );
+  // The errors' own caps were not used by the log: 200 more errors from the same device are all accepted.
+  for (let i = 0; i < 3; i++) assert.strictEqual(post(Array.from({length: 50}, () => mk(n++, 'err', 'e' + n))).ok, true);
+  assert.strictEqual(post(Array.from({length: 49}, () => mk(n++, 'err', 'e' + n))).ok, true);
+  assert.strictEqual(s.sheets.Events.rows.length - 1, 200, 'the errors have 200 of their own, the first already used');
+  assert.strictEqual(post(Array.from({length: 5}, () => mk(n++, 'err', 'over'))).error, 'busy', 'and no more, as before');
+  // Another device has its own log cap.
+  assert.strictEqual(post(cards(50), 'dev0000002').ok, true);
+  assert.strictEqual(s.sheets.Cards.rows.length - 1, 350);
+});
+
+test('readEvents cards: 1 serves the Cards tab to an admin, newest first; the Events read is as before', () => {
+  const s = loadCodeGs();
+  s.post({dev: DEV, events: [mk(1, 'card', 'Acropora', {st: 1}), mk(2, 'cmp', 'Montipora|Porites'), mk(3, 'err', 'boom')]});
+  assert.strictEqual(s.post({readEvents: 1, cards: 1}).error, 'token');
+  const C = s.post({readEvents: 1, cards: 1, token: TOK}).rows;
+  assert.deepStrictEqual(
+    C.map(r => [r[0], r[2], r[3], r[4]]),
+    [
+      ['e0002', DEV, 'cmp', 'Montipora|Porites'],
+      ['e0001', DEV, 'card', 'Acropora']
+    ]
+  );
+  assert.strictEqual(C[0][1], Date.parse(at(2)));
+  assert.deepStrictEqual(
+    s.post({readEvents: 1, token: TOK}).rows.map(r => r[0]),
+    ['e0003']
+  );
+  assert.deepStrictEqual(s.post({readEvents: 1, cards: 1, token: TOK}).ok, true);
+});
+
+test('readAnswers with devs: 1 ends each row with its Device (index 25, 24 null); without it the rows are as before', () => {
+  const s = loadCodeGs(),
+    ans = (id, extra = {}) => ({
+      id,
+      t: at(Number(id.slice(1))),
+      g: 'Acropora',
+      a: 'Acropora',
+      ok: 1,
+      m: 'quiz',
+      ph: 'p-1',
+      ch: 'Acropora Montipora',
+      e: 0.5,
+      ...extra
+    });
+  s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [ans('a1'), ans('a2')], dev: DEV});
+  s.post({anon: 'abcdefghij', anonAnswers: [ans('a3')], dev: 'p0p0p0p0p0'});
+  s.post({name: 'Ben', pin: '1234', data: {}, summary: {}, answers: [ans('a4')]}); // an app that sends no device
+  const plain = s.post({readAnswers: 1, token: TOK}).rows,
+    withDev = s.post({readAnswers: 1, token: TOK, devs: 1}).rows;
+  assert.ok(plain.every(r => r.length === 24));
+  assert.deepStrictEqual(
+    withDev.map(r => r.slice(0, 24)),
+    plain,
+    'the same rows to index 23'
+  );
+  assert.deepStrictEqual(
+    withDev.map(r => [r.length, r[24], r[25]]),
+    [
+      [26, null, DEV],
+      [26, null, DEV],
+      [26, null, 'p0p0p0p0p0'],
+      [26, null, '']
+    ]
+  );
+  // The lean read carries the column too, and unpacks to the same rows.
+  const C = require('../core.js'),
+    lean = s.post({readAnswers: 1, token: TOK, devs: 1, lean: 1});
+  assert.deepStrictEqual(copy(C.rowsUnpack(lean.lean)), copy(withDev));
+  // The Cards tab's Device is that key: a view joins what a device was shown to what it answered.
+  s.post({dev: DEV, events: [mk(1, 'card', 'Acropora')]});
+  const dev = s.post({readEvents: 1, cards: 1, token: TOK}).rows[0][2];
+  assert.deepStrictEqual(withDev.filter(r => r[25] === dev).length, 2);
+});
+
+test("the wiring: a card is logged when shown, a comparison when it opens, and the Lab's cards page logs nothing", () => {
+  const quiz = read('quiz.js'),
+    learn = read('learn.js'),
+    i = quiz.indexOf('function introShow('),
+    card = quiz.slice(i, quiz.indexOf('const next = ', i));
+  assert.match(
+    card,
+    /introAdd\(\[n\], start, kind\);[\s\S]*?ev\('card', \{msg: n, s: SUBJ\.id, st: start \? 1 : 0\}\);[\s\S]*?introCard\(n, /
+  );
+  const introCard = quiz.slice(quiz.indexOf('function introCard('), quiz.indexOf('function introStart('));
+  assert.ok(!/\bev\(/.test(introCard), 'introCard only builds the card: the Lab shows one with nothing recorded');
+  const cmp = learn.slice(learn.indexOf('function viewCompare('), learn.indexOf('const col = ', learn.indexOf('function viewCompare(')));
+  assert.match(
+    cmp,
+    /if \(!A \|\| !B\) return viewLookalikes\(\);[\s\S]*?ev\('cmp', \{msg: a < b \? `\$\{a\}\|\$\{b\}` : `\$\{b\}\|\$\{a\}`, s: SUBJ\.id\}\);/
+  );
+  assert.strictEqual((quiz.match(/ev\('card'/g) || []).length, 1);
+  assert.strictEqual((learn.match(/ev\('cmp'/g) || []).length, 1);
+});

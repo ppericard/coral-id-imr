@@ -1765,7 +1765,8 @@ function sendAnon() {
 }
 // Events (Code.gs events_): what the app reports by itself (errors, photos failing, failed saves, one-tap answers),
 // under a random device id (EVID) also carried by its answers (dev; privacy.html "Technical reports"). Queued (EVQ, 50),
-// sent in batches, never from a local copy; at most EV_MAX a visit, the same message once.
+// sent in batches, never from a local copy; at most EV_MAX a visit, the same message once (the cards-seen log below
+// has its own budget).
 const EVID = 'reefid-dev-id',
   EVQ = 'reefid-evq',
   EV_MAX = 15;
@@ -1803,18 +1804,37 @@ const uaShort = () => {
     m = T.map(([b, re]) => [b, u.match(re)]).find(([, x]) => x);
   return `${m ? m[0] + ' ' + m[1][1] : 'other'}${/Mobi|Android/.test(u) ? ' mobile' : ''}`;
 };
+// The log of cards seen and comparisons opened (events 'card': a first-meeting card shown, msg its unit; 'cmp': a
+// comparison opened, msg its two units; Code.gs cardClean_, the Cards tab), sent from the script of CARDS_SHEET (rule D4:
+// before it, nothing is queued). It has a budget of its own, EV_LOG_MAX distinct a visit, and the queue drops its oldest
+// first when it is full, so it never takes the place of an error.
+const CARDS_SHEET = 250;
+const EV_LOG = {card: 1, cmp: 1},
+  EV_LOG_MAX = 30;
+const evLogSeen = new Set();
+const cardsOn = () => sheetV() >= CARDS_SHEET;
+// The queue cut to its 50 newest, the log events' oldest going first.
+const evTrim = q => {
+  let over = q.length - 50;
+  return (over > 0 ? q.filter(x => !(over > 0 && x && EV_LOG[x.k] && over--)) : q).slice(-50);
+};
 function ev(k, o = {}) {
   const key = k + '|' + (o.msg || o.f || o.r || '');
-  // The one-tap answers and the pages summaries (one a visit, or one each time the app is left) are never deduplicated.
-  if (k !== 'pulse' && k !== 'pages' && (evSeen.has(key) || evSeen.size >= EV_MAX)) return;
-  evSeen.add(key);
+  if (EV_LOG[k]) {
+    if (!cardsOn() || evLogSeen.has(key) || evLogSeen.size >= EV_LOG_MAX) return;
+    evLogSeen.add(key);
+  } else {
+    // The one-tap answers and the pages summaries (one a visit, or one each time the app is left) are never deduplicated.
+    if (k !== 'pulse' && k !== 'pages' && (evSeen.has(key) || evSeen.size >= EV_MAX)) return;
+    evSeen.add(key);
+  }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   store.set(
     EVQ,
-    [
+    evTrim([
       ...store.get(EVQ, []),
       {id, t: new Date().toISOString(), k, pg: (location.hash || '#home').slice(1, 60), av: appVer(), ua: uaShort(), ...o}
-    ].slice(-50)
+    ])
   );
   clearTimeout(evTimer);
   evTimer = setTimeout(sendEvents, k === 'pulse' ? 2000 : 10000);
