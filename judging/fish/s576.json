@@ -139,6 +139,106 @@
   "fish-s576-cand-556829393": {
    "code": "p1g1mss2",
    "keep": "dup"
+  },
+  "fish-s576-cand-708069962": {
+   "code": "p1g1ms1j2",
+   "keep": "best"
+  },
+  "fish-s576-cand-471336626": {
+   "code": "p1g1bmk1",
+   "keep": "best"
+  },
+  "fish-s576-cand-471336639": {
+   "code": "p1g1bmo2",
+   "keep": "alt"
+  },
+  "fish-s576-cand-471336633": {
+   "code": "p1g1bmo2",
+   "keep": "alt"
+  },
+  "fish-s576-cand-471336632": {
+   "code": "p1g1bmo2",
+   "keep": "dup"
+  },
+  "fish-s576-cand-759107145": {
+   "code": "p1g0sl1ja3",
+   "keep": "best"
+  },
+  "fish-s576-cand-628124405": {
+   "code": "p0g1sl12",
+   "keep": "best"
+  },
+  "fish-s576-cand-628124430": {
+   "code": "p1g1ssk1",
+   "keep": "alt"
+  },
+  "fish-s576-cand-628125473": {
+   "code": "p1g1ssk1",
+   "keep": "alt"
+  },
+  "fish-s576-cand-628125487": {
+   "code": "p1g1bmo2",
+   "keep": "alt"
+  },
+  "fish-s576-cand-461223925": {
+   "code": "p1g0sl1jw5",
+   "keep": "best"
+  },
+  "fish-s576-cand-395596831": {
+   "code": "p1g1bs1j1",
+   "keep": "best"
+  },
+  "fish-s576-cand-395596993": {
+   "code": "p1g1bssj2",
+   "keep": "dup"
+  },
+  "fish-s576-cand-395596979": {
+   "code": "p1g1bssj2",
+   "keep": "dup"
+  },
+  "fish-s576-cand-208629807": {
+   "code": "p1g1bssj2",
+   "keep": "best"
+  },
+  "fish-s576-cand-208629834": {
+   "code": "p1g1bssj2",
+   "keep": "alt"
+  },
+  "fish-s576-cand-208630196": {
+   "code": "p1g1mssj2",
+   "keep": "alt"
+  },
+  "fish-s576-cand-619469549": {
+   "code": "p1g1bm1j2",
+   "keep": "best"
+  },
+  "fish-s576-cand-619469464": {
+   "code": "p1g1bs1j1",
+   "keep": "alt"
+  },
+  "fish-s576-cand-619469548": {
+   "code": "p1g1bm1j2",
+   "keep": "alt"
+  },
+  "fish-s576-cand-444426667": {
+   "code": "p1g0sl1jaw3",
+   "keep": "best"
+  },
+  "fish-s576-cand-690037103": {
+   "code": "p1g1bm1jc1",
+   "keep": "best"
+  },
+  "fish-s576-cand-577581942": {
+   "code": "d1g0ss1ja3",
+   "keep": "best"
+  },
+  "fish-s576-cand-577581984": {
+   "code": "d1g0ss1ja3",
+   "keep": "dup"
+  },
+  "fish-s576-cand-577582052": {
+   "code": "d1g0ss1ja3",
+   "keep": "dup"
   }
  }
 }
