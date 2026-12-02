@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-02 | [The sea slugs' species achievements: the second and third ask 5 and 25 species at Advanced, not 10 and 50](2026-12-02-seaslug-species-thresholds.md) | #0 |
 | 2026-12-02 | [Within reach: a unit, an Again or a duel the player cannot answer near the aim is set aside, softly](2026-12-02-within-reach.md) | #1701 |
 | 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |
 | 2026-12-01 | [Photo checks: one admin screen to exclude or move the photos an agent proposes, applied at once](2026-12-01-photo-checks-screen.md) | #1692 |

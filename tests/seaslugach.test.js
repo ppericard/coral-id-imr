@@ -54,7 +54,7 @@ function snapOf(lv, pct = 0, spLv = null) {
   return {snap: JSON.parse(JSON.stringify(ctx.achSnap({}))), X, slate, sp, stars};
 }
 
-test('the species achievements: species at Advanced by their scientific names (1, 10, 50) and every star', () => {
+test('the species achievements: species at Advanced by their scientific names (1, 5, 25) and every star', () => {
   const A2 = id => L.find(a => a.id === id),
     snap = o => ({total: 78, met: 0, q: [0, 0, 0], learned: 0, pct: 0, sets: {}, setsAdv: {}, top: null, ...o});
   assert.deepStrictEqual(
@@ -67,14 +67,16 @@ test('the species achievements: species at Advanced by their scientific names (1
   );
   [
     ['sssp1', 1],
-    ['sssp10', 10],
-    ['sssp50', 50]
+    ['sssp10', 5],
+    ['sssp50', 25]
   ].forEach(([id, k]) => {
     const a = A2(id);
     assert.ok(!a.test(snap({})) && !a.test(snap({setsAdv: {ssp: k - 1}})), id + ' below ' + k);
     assert.ok(a.test(snap({setsAdv: {ssp: k}})), id + ' at ' + k);
     // at Advanced: Open Water alone (sets) never earns it
     assert.ok(!a.test(snap({sets: {ssp: 206}})), id + ' on Open Water');
+    // the description names the count the test asks
+    assert.ok(a.desc.startsWith(k === 1 ? 'A species' : k + ' species'), a.desc);
   });
   const st = A2('ssstars');
   assert.strictEqual(st.tier, 3);
@@ -100,17 +102,21 @@ test('the sea slug snapshot: the species at Advanced and the stars, from seaslug
   assert.ok(sf.size >= 20, String(sf.size));
   assert.deepStrictEqual(g.snap.top, {total: sf.size, adv: 0});
   ['sssp1', 'sssp10', 'sssp50', 'ssstars'].forEach(id => assert.ok(!gotG.has(id), id));
-  // 10 species at Advanced, the first 9 not the stars: sssp1 and sssp10, not sssp50; 9: not sssp10
+  // 5 species at Advanced, none of them a star: sssp1 and sssp10, not sssp50; 4: not sssp10; 25: sssp50, 24: not
   const nonStar = g.sp.filter(n => !g.stars.includes(n)),
     at = (L0, k) => n => (L0.slice(0, k).includes(n) ? 3 : 2);
-  const s10 = snapOf(() => 3, 45, at(nonStar, 10)),
-    s9 = snapOf(() => 3, 45, at(nonStar, 9));
-  assert.strictEqual(s10.snap.setsAdv.ssp, 10);
-  assert.strictEqual(s10.snap.sets.ssp, g.sp.length, 'the others at Open Water');
-  const got10 = new Set(C.newAch(s10.snap, {}, L)),
-    got9 = new Set(C.newAch(s9.snap, {}, L));
-  assert.ok(got10.has('sssp1') && got10.has('sssp10') && !got10.has('sssp50'));
-  assert.ok(got9.has('sssp1') && !got9.has('sssp10'));
+  const s5 = snapOf(() => 3, 45, at(nonStar, 5)),
+    s4 = snapOf(() => 3, 45, at(nonStar, 4)),
+    s25 = snapOf(() => 3, 45, at(nonStar, 25)),
+    s24 = snapOf(() => 3, 45, at(nonStar, 24));
+  assert.strictEqual(s5.snap.setsAdv.ssp, 5);
+  assert.strictEqual(s5.snap.sets.ssp, g.sp.length, 'the others at Open Water');
+  const got = k => new Set(C.newAch(k.snap, {}, L)),
+    got5 = got(s5),
+    got4 = got(s4);
+  assert.ok(got5.has('sssp1') && got5.has('sssp10') && !got5.has('sssp50'));
+  assert.ok(got4.has('sssp1') && !got4.has('sssp10'));
+  assert.ok(got(s25).has('sssp50') && !got(s24).has('sssp50'));
   // every star at Advanced but one: not yet; every one: Star struck
   const allStars = snapOf(
       () => 3,
