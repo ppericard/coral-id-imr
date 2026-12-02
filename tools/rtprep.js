@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
       const gd = {},
         pd = {},
         cf = {};
-      [...new Set([...slateGenera(), ...BONUS])]
+      [...new Set([...slateGenera(), ...flatUnits(BONUS)])]
         .filter(n => GX(n))
         .forEach(n => {
           gd[n] = genusDiff(n);

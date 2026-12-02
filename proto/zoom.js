@@ -12,7 +12,8 @@ LAB.add({
       ['macro', 'Corallites', '≈ 1–3 cm', 'Wall type, size, septa, columella: this is where you decide.']
     ];
     // No genus in the link: start on a random one, so every visit shows something new.
-    let genus = DATA.gen[start] ? start : pick(labNames()),
+    // (a genus in the link by its name, as the address spells it: #tools/zoom/Acropora)
+    let genus = DATA.gen[labU(start)] ? labU(start) : pick(labNames()),
       alt = 0,
       game = null,
       score = {pts: 0, n: 0},
@@ -54,20 +55,20 @@ LAB.add({
     const setGenus = n => {
       genus = n;
       alt = 0;
-      history.replaceState(null, '', hr('lab-zoom|' + n));
+      history.replaceState(null, '', hr('lab-zoom|' + idDown(n))); // (the address keeps the name)
       explore();
     };
     const explore = () => {
       game = null;
       steps = stepsFor(genus);
       body.innerHTML = `<div class="zlayout"><div><div class="znav"><button type="button" class="chip" data-go="-1" aria-label="Previous genus">‹</button>
-        <h3><a href="${genLink(genus)}"><i>${esc(genus)}</i></a></h3><button type="button" class="chip" data-go="1" aria-label="Next genus">›</button>
+        <h3><a href="${genLink(genus)}"><i>${esc(unameT(genus))}</i></a></h3><button type="button" class="chip" data-go="1" aria-label="Next genus">›</button>
         <button type="button" class="next" id="zrand">Random genus</button> <span class="note">← → keys</span></div>
         ${stage(genus)}<input type="range" id="zr" min="0" max="${steps.length - 1}" step="0.01" value="0" aria-label="Zoom level, colony to corallites">
         <div class="zticks">${steps.map(s => `<span>${s[1]}</span>`).join('')}</div></div>
         <div class="zside"><p><button type="button" class="chip" id="zalt">Other photos</button> <a class="chip" href="${genLink(genus)}">Genus sheet</a></p>
         <p class="ztipbox" id="ztip"></p><ol class="zsteps">${steps.map(s => `<li><b>${s[1]}</b> <span class="note">${s[2]}</span><br>${esc(s[3])}</li>`).join('')}</ol>
-        <p class="note">Or pick a genus:</p><div class="zthumbs">${names.map(n => `<button type="button" data-g="${esc(n)}" title="${esc(n)}"${n === genus ? ' aria-current="true"' : ''}><img src="${thumbSrc(n, 'macro')}" alt="${esc(n)}" loading="lazy"></button>`).join('')}</div></div></div>`;
+        <p class="note">Or pick a genus:</p><div class="zthumbs">${names.map(n => `<button type="button" data-g="${esc(n)}" title="${esc(unameT(n))}"${n === genus ? ' aria-current="true"' : ''}><img src="${thumbSrc(n, 'macro')}" alt="${esc(unameT(n))}" loading="lazy"></button>`).join('')}</div></div></div>`;
       const r = body.querySelector('#zr');
       r.oninput = () => paint(Number(r.value));
       body.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => go(Number(b.dataset.go))));
@@ -101,7 +102,7 @@ LAB.add({
       steps = stepsFor(t);
       game = {t, step: 0, choices: labChoices(t, 6)};
       body.innerHTML = `<div class="zlayout"><div>${stage(t)}</div><div class="zside"><p class="ztipbox" id="ztip"></p>
-        <div class="choices col" id="zch">${game.choices.map(n => `<button type="button" class="choice" data-c="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+        <div class="choices col" id="zch">${game.choices.map(n => `<button type="button" class="choice" data-c="${esc(n)}">${esc(unameT(n))}</button>`).join('')}</div>
         <p><button type="button" class="next" id="zin">Zoom in (−1 point)</button> <span class="note">Score ${score.pts} pts over ${score.n} corals</span></p><div id="zres"></div></div></div>`;
       const animate = (from, to) => {
         const t0 = performance.now();
@@ -135,7 +136,7 @@ LAB.add({
             if (game.step < top) animate(game.step, top);
             zin.disabled = true;
             body.querySelector('#zres').innerHTML =
-              `<p class="${ok ? 'ok' : 'ko'}"><b>${ok ? `+${pts} point${pts > 1 ? 's' : ''}` : 'Missed'}</b>: it was <a href="${genLink(t)}"><i>${esc(t)}</i></a>. ${whyLine(t)}</p><button type="button" class="next" id="znext">Next coral</button>`;
+              `<p class="${ok ? 'ok' : 'ko'}"><b>${ok ? `+${pts} point${pts > 1 ? 's' : ''}` : 'Missed'}</b>: it was <a href="${genLink(t)}"><i>${esc(unameT(t))}</i></a>. ${whyLine(t)}</p><button type="button" class="next" id="znext">Next coral</button>`;
             body.querySelector('#znext').onclick = play;
           })
       );

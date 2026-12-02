@@ -234,7 +234,10 @@ function main(argv) {
     console.log(`${OUT}: ${count} members, as the rule gives`);
     return 0;
   }
-  const doc = {v: 1, built: stale(old, set) ? new Date().toISOString().slice(0, 10) : old.built, about: ABOUT, rule: RULE, [SUBJECT]: set};
+  // written in the form the subject's units are kept in (core.js idKept: the scheme's spelling once the subject is switched,
+  // coral:genus:Acropora from step 6c of docs/reviews/2026-11-23-one-id-scheme.md), as docIn reads either
+  const kept = Object.fromEntries(Object.entries(set).map(([n, L]) => [C.idKept(n, SUBJECT), L]));
+  const doc = {v: 1, built: stale(old, set) ? new Date().toISOString().slice(0, 10) : old.built, about: ABOUT, rule: RULE, [SUBJECT]: kept};
   fs.writeFileSync(path.join(ROOT, OUT), render(doc));
   console.log(`${OUT}: ${count} members in ${Object.keys(set).length} genera`);
   return 0;

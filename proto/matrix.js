@@ -23,7 +23,7 @@ LAB.add({
         .map(n => {
           const g = DATA.gen[n],
             role = n === focus ? 'focus' : near.includes(n) ? 'near' : focus ? 'far' : '';
-          return `<tr class="${role}"><th class="mxg" style="--fc:${famColor(g.fam)}"><button type="button" data-row="${esc(n)}"><i>${esc(n)}</i>${g.n ? '' : ' ★'}</button></th>${cols
+          return `<tr class="${role}"><th class="mxg" style="--fc:${famColor(g.fam)}"><button type="button" data-row="${esc(n)}"><i>${esc(unameT(n))}</i>${g.n ? '' : ' ★'}</button></th>${cols
             .map((o, i) => {
               const has = trHas(g, o.id),
                 diff = role === 'near' && has !== trHas(DATA.gen[focus], o.id);
@@ -64,15 +64,15 @@ LAB.add({
         return;
       }
       const F = DATA.gen[focus];
-      el.innerHTML = `<h3><a href="${genLink(focus)}"><i>${esc(focus)}</i></a> vs its look-alikes</h3><div class="mxcards">${lookAlikes(
+      el.innerHTML = `<h3><a href="${genLink(focus)}"><i>${esc(unameT(focus))}</i></a> vs its look-alikes</h3><div class="mxcards">${lookAlikes(
         focus
       )
         .map(n => {
           const only = moreIn(focus, n),
             other = moreIn(n, focus);
-          return `<div class="mxcard"><div class="mxpair"><img src="${thumbSrc(focus)}" alt="${esc(focus)} corallites"><img src="${thumbSrc(n)}" alt="${esc(n)} corallites"></div>
-          <p><b><i>${esc(focus)}</i> only:</b> ${only.length ? only.map(esc).join(', ') : '<span class="note">nothing in this grid</span>'}</p>
-          <p><b><i>${esc(n)}</i> only:</b> ${other.length ? other.map(esc).join(', ') : '<span class="note">nothing in this grid</span>'}</p>
+          return `<div class="mxcard"><div class="mxpair"><img src="${thumbSrc(focus)}" alt="${esc(unameT(focus))} corallites"><img src="${thumbSrc(n)}" alt="${esc(unameT(n))} corallites"></div>
+          <p><b><i>${esc(unameT(focus))}</i> only:</b> ${only.length ? only.map(esc).join(', ') : '<span class="note">nothing in this grid</span>'}</p>
+          <p><b><i>${esc(unameT(n))}</i> only:</b> ${other.length ? other.map(esc).join(', ') : '<span class="note">nothing in this grid</span>'}</p>
           ${!only.length && !other.length ? '<p class="note">Same dots: the difference is in finer details, see the comparison.</p>' : ''}
           <a href="${esc(hr('cmp-' + (focus + '|' + n)))}">Compare photos</a></div>`;
         })

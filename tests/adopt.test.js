@@ -13,7 +13,8 @@ const C = require('../core.js');
 const {loadCodeGs, bodyOf} = require('./gas.js');
 
 const ROOT = path.join(__dirname, '..'),
-  DATA = require('../data.json'),
+  // the corals' data as the app holds it (core.js idsOfFile: each genus its unit in the scheme); DJSON is the file as the sheet reads it
+  DATA = C.idsOfFile(require('../data.json'), 'data.json', true),
   DJSON = fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'),
   CJSON = fs.readFileSync(path.join(ROOT, 'curation.json'), 'utf8');
 // data.json from GitHub, as the script reads it (Code.gs gen_), and curation.json, whose look-alike pairs the coral
@@ -142,8 +143,8 @@ const T = i => new Date(Date.UTC(2026, 10, 3, 6, 0, i)).toISOString();
 const qa = (id, i) => ({
   id,
   t: T(i),
-  g: 'Acropora',
-  a: i % 4 === 3 ? 'Montipora' : 'Acropora',
+  g: 'coral:genus:Acropora',
+  a: i % 4 === 3 ? 'coral:genus:Montipora' : 'coral:genus:Acropora',
   ok: i % 4 === 3 ? 0 : 1,
   m: 'quiz',
   ph: 'acropora-wide-' + (i % 5),
@@ -184,7 +185,7 @@ test('a load after a lost reply: the replay covers every queued answer the sheet
   assert.strictEqual(a.sent[0].pt, String(Date.parse(L[0].t)), 'the load says when the queue starts');
   assert.ok(j.replay && j.replay.n === 601 && j.replay.ids.length === 601, JSON.stringify(j).slice(0, 200));
   assert.strictEqual(a.replayAdopt(j.replay, a.ctx.SYNC.log, j.v), true);
-  assert.strictEqual(a.count('Acropora'), 602, 'each answer once: the replay of 601, the new one on top (was 703)');
+  assert.strictEqual(a.count('coral:genus:Acropora'), 602, 'each answer once: the replay of 601, the new one on top (was 703)');
 });
 
 test("an anonymous device's replay starts at its progress reset, and its send says where its queue starts (Codex review #399)", async () => {
@@ -202,7 +203,7 @@ test("an anonymous device's replay starts at its progress reset, and its send sa
   await settle();
   assert.deepStrictEqual([a.sent[0].reset, a.sent[0].pt], [T(10), Date.parse(T(20))]);
   assert.strictEqual(a.rvApplied(), C.RV, 'the replay was adopted');
-  assert.strictEqual(a.count('Acropora'), 2, 'only the answers since the reset (was 7)');
+  assert.strictEqual(a.count('coral:genus:Acropora'), 2, 'only the answers since the reset (was 7)');
 });
 
 // A progress reset on the device, as app.js's Reset progress button makes it.
@@ -224,12 +225,12 @@ test('a progress reset while a send is on its way: its replay, from the old cuto
   a.sendAnon();
   await settle();
   assert.ok(a.sent[0].rv === 0 && !a.sent[0].reset, 'sent before the reset');
-  assert.deepStrictEqual([a.count('Acropora'), a.rvApplied()], [0, 0], 'the discarded progress stays out (was 7 and applied)');
+  assert.deepStrictEqual([a.count('coral:genus:Acropora'), a.rvApplied()], [0, 0], 'the discarded progress stays out (was 7 and applied)');
   // The next send carries the new reset: its replay starts there and is adopted.
   a.store.set('reefid-anonq', [qa('d1', 40)]);
   a.sendAnon();
   await settle();
-  assert.deepStrictEqual([a.sent[1].reset, a.count('Acropora'), a.rvApplied()], [T(30), 1, C.RV]);
+  assert.deepStrictEqual([a.sent[1].reset, a.count('coral:genus:Acropora'), a.rvApplied()], [T(30), 1, C.RV]);
 
   // Signed in: the load's replay failed (the sheet's lock was busy), the save's reply brings it, the reset came between.
   const t = loadCodeGs(withData());
@@ -243,10 +244,10 @@ test('a progress reset while a send is on its way: its replay, from the old cuto
   during = () => resetHere(d, T(30));
   await d.syncPush();
   assert.ok(d.sent[1].answers.length === 2 && d.sent[1].rv === 0, 'the save went out before the reset');
-  assert.deepStrictEqual([d.count('Acropora'), d.rvApplied()], [0, 0], 'the discarded progress stays out (was 7 and applied)');
+  assert.deepStrictEqual([d.count('coral:genus:Acropora'), d.rvApplied()], [0, 0], 'the discarded progress stays out (was 7 and applied)');
   strip = false;
   await d.syncPush();
-  assert.deepStrictEqual([d.count('Acropora'), d.rvApplied()], [0, C.RV], 'the next save, with the reset, gets its replay');
+  assert.deepStrictEqual([d.count('coral:genus:Acropora'), d.rvApplied()], [0, C.RV], 'the next save, with the reset, gets its replay');
 });
 
 test('two devices adopt the replay of a log ahead of the saved copy: no answer counted twice (Codex review #399)', async () => {
@@ -258,20 +259,26 @@ test('two devices adopt the replay of a log ahead of the saved copy: no answer c
     B = dev();
   await A.syncPull();
   await B.syncPull();
-  assert.deepStrictEqual([A.count('Acropora'), B.count('Acropora'), A.rvApplied(), B.rvApplied()], [2, 2, C.RV, C.RV]);
+  assert.deepStrictEqual(
+    [A.count('coral:genus:Acropora'), B.count('coral:genus:Acropora'), A.rvApplied(), B.rvApplied()],
+    [2, 2, C.RV, C.RV]
+  );
   // A saves its adoption first; its own load before the save still finds the empty copy of the older rules.
   await A.syncPush();
-  assert.strictEqual(A.count('Acropora'), 2, 'the older saved copy does not undo the replay');
-  assert.strictEqual(JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234'}).data)['reefid-sync-coral-progress']).Acropora.ok, 2);
+  assert.strictEqual(A.count('coral:genus:Acropora'), 2, 'the older saved copy does not undo the replay');
+  assert.strictEqual(
+    JSON.parse(C.keysIn(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data)['reefid-sync-coral-progress'])['coral:genus:Acropora'].ok,
+    2
+  );
   // B loads A's save: the same two answers, not four.
   await B.syncPull();
-  assert.strictEqual(B.count('Acropora'), 2, 'was 4');
+  assert.strictEqual(B.count('coral:genus:Acropora'), 2, 'was 4');
   // B answers once more, saves; A loads it: three.
   B.ctx.SYNC.log = [qa('a2', 2)];
-  B.ctx.P.Acropora.ok++;
+  B.ctx.P['coral:genus:Acropora'].ok++;
   await B.syncPush();
   await A.syncPull();
-  assert.deepStrictEqual([B.count('Acropora'), A.count('Acropora')], [3, 3]);
+  assert.deepStrictEqual([B.count('coral:genus:Acropora'), A.count('coral:genus:Acropora')], [3, 3]);
 });
 
 test('answers saved by a device still on the previous app version, after this one adopted the replay, are kept (Codex review #399)', async () => {
@@ -280,7 +287,7 @@ test('answers saved by a device still on the previous app version, after this on
   const A = app({sheet: s, SYNC: {name: 'Ana', pin: '1234', log: [], base: {}}});
   await A.syncPull();
   await A.syncPush();
-  assert.deepStrictEqual([A.count('Acropora'), A.rvApplied()], [2, C.RV]);
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), A.rvApplied()], [2, C.RV]);
   // A device on the app before the replay: it loads A's copy, answers once, saves its merge (no rules version in its
   // data: it does not know the key; no rv in its request).
   // An app from before the rename to IMR Reef ID saves only the old key names (its own storage), and the renamed app's
@@ -288,6 +295,7 @@ test('answers saved by a device still on the previous app version, after this on
   // rename-app: keep-begin
   const saved = s.get({name: 'Ana', pin: '1234'}).data,
     Q = JSON.parse(saved['imr-coral-progress']);
+  // (that older app asked for no subject in the scheme: the sheet answered it in the names, and it saves them so)
   Q.Acropora.ok++;
   Q.Acropora.h += '1';
   const old = Object.fromEntries(Object.entries(saved).filter(([k]) => k.startsWith('imr-coral-')));
@@ -300,9 +308,9 @@ test('answers saved by a device still on the previous app version, after this on
   await A.syncPull();
   assert.deepStrictEqual([A.rvApplied(), A.ctx.SYNC.dirty], [0, true]);
   await A.syncPush();
-  assert.strictEqual(A.count('Acropora'), 3, "was 2: the older client's answer was dropped, then overwritten");
+  assert.strictEqual(A.count('coral:genus:Acropora'), 3, "was 2: the older client's answer was dropped, then overwritten");
   assert.strictEqual(A.rvApplied(), C.RV);
-  const back = JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-progress']).Acropora;
+  const back = JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data['reefid-sync-coral-progress'])['coral:genus:Acropora'];
   assert.strictEqual(back.ok + back.ko, 3);
 });
 
@@ -318,7 +326,7 @@ test('after a recovery from an older client, the saved copy reaches the rules ve
   // rename-app: keep-begin
   const saved = s.get({name: 'Ana', pin: '1234'}).data,
     Q = JSON.parse(saved['imr-coral-progress']);
-  Q.Acropora.ok++;
+  Q.Acropora.ok++; // (an older app: the names)
   Q.Acropora.h += '1';
   const old = Object.fromEntries(Object.entries(saved).filter(([k]) => k.startsWith('imr-coral-')));
   old['imr-coral-progress'] = JSON.stringify(Q);
@@ -328,7 +336,7 @@ test('after a recovery from an older client, the saved copy reaches the rules ve
   // A recovers it (the replay again), then syncs four more times with nothing new: one save brings its rules version to
   // the saved copy, and no later reply carries a replay (was: the saved copy back to 0 and a full replay at every sync).
   await A.syncPush();
-  assert.deepStrictEqual([A.count('Acropora'), A.rvApplied()], [3, C.RV]);
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), A.rvApplied()], [3, C.RV]);
   const from = A.got.length;
   for (let i = 0; i < 4; i++) {
     A.ctx.SYNC.dirty = true;
@@ -343,8 +351,8 @@ test('after a recovery from an older client, the saved copy reaches the rules ve
     [],
     'a replay sent again at every sync'
   );
-  assert.deepStrictEqual([A.count('Acropora'), A.rvApplied()], [3, C.RV]);
-  const back = JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-progress']).Acropora;
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), A.rvApplied()], [3, C.RV]);
+  const back = JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data['reefid-sync-coral-progress'])['coral:genus:Acropora'];
   assert.strictEqual(back.ok + back.ko, 3);
 });
 
@@ -361,12 +369,12 @@ test('a saved copy of the same rules version but behind the log does not undo th
   // B, never replayed, loads: the replay of the three answers is adopted. Its save must keep them.
   const B = app({sheet: s, SYNC: {name: 'Ana', pin: '1234', log: [], base: {}}});
   await B.syncPull();
-  assert.deepStrictEqual([B.count('Acropora'), B.rvApplied()], [3, C.RV]);
+  assert.deepStrictEqual([B.count('coral:genus:Acropora'), B.rvApplied()], [3, C.RV]);
   B.ctx.SYNC.dirty = true;
   await B.syncPush();
   await B.syncPush();
-  assert.strictEqual(B.count('Acropora'), 3, 'was 2: the copy behind the log took the third answer away');
-  const back = JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-progress']).Acropora;
+  assert.strictEqual(B.count('coral:genus:Acropora'), 3, 'was 2: the copy behind the log took the third answer away');
+  const back = JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data['reefid-sync-coral-progress'])['coral:genus:Acropora'];
   assert.strictEqual(back.ok + back.ko, 3);
 });
 
@@ -383,15 +391,15 @@ test('the recalculation card compares the progress before the sync, even when th
   const A = app({sheet: s, SYNC: {name: 'Ana', pin: '1234', log: [], base: {}}});
   await A.syncPull();
   await A.syncPush();
-  const old = {Acropora: {ok: 3, ko: 1, h: '1101', pg: 0.95}},
+  const old = {'coral:genus:Acropora': {ok: 3, ko: 1, h: '1101', pg: 0.95}},
     B = app({sheet: s, P: copy(old), SYNC: {name: 'Ana', pin: '1234', log: [], base: copy(old)}}),
     seen = [];
-  B.ctx.slateGenera = B.ctx.scaleUnits = () => ['Acropora'];
+  B.ctx.slateGenera = B.ctx.scaleUnits = () => ['coral:genus:Acropora'];
   B.ctx.rvNoticeAdd = (from, to, pct) => seen.push([...pct]); // a plain array of this realm
-  const before = C.pctOf(old, ['Acropora']);
+  const before = C.pctOf(old, ['coral:genus:Acropora']);
   await B.syncPull();
   assert.strictEqual(B.rvApplied(), C.RV);
-  const after = C.pctOf(B.ctx.P, ['Acropora']);
+  const after = C.pctOf(B.ctx.P, ['coral:genus:Acropora']);
   assert.notStrictEqual(before, after);
   assert.deepStrictEqual(seen, [[before, after]], 'was [after, after]: no card');
 });
@@ -400,7 +408,7 @@ test('an anonymous send whose reply comes after signing in to an account: its re
   const s = loadCodeGs(withData()),
     id = 'abcdefghij',
     acct = {
-      'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 15, ko: 5, h: '1111111111', pg: 0.5}}),
+      'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 15, ko: 5, h: '1111111111', pg: 0.5}}),
       'reefid-sync-coral-quiz': '{}'
     };
   let during = null;
@@ -411,7 +419,11 @@ test('an anonymous send whose reply comes after signing in to an account: its re
   a.sendAnon();
   await settle();
   const P = a.store.get('reefid-sync-coral-progress', {});
-  assert.strictEqual(P.Acropora.ok + P.Acropora.ko, 20, "the account's progress stays (was 1: the anonymous replay)");
+  assert.strictEqual(
+    P['coral:genus:Acropora'].ok + P['coral:genus:Acropora'].ko,
+    20,
+    "the account's progress stays (was 1: the anonymous replay)"
+  );
   assert.strictEqual(a.rvApplied(), 0, "the account's rules version stays (its replay must still come)");
   assert.strictEqual(a.store.get('reefid-anonq', null), null, 'no anonymous queue made again');
 });
@@ -424,7 +436,7 @@ const savedTotal = s => total(JSON.parse(s.get({name: 'Ana', pin: '1234'}).data[
 test('the merge baseline after an adoption is the shared history: an unsent answer stays on top (Codex review #399)', async () => {
   // Two answers logged and saved under the older rules; A played them and has a third, not sent yet.
   const s = loadCodeGs(withData());
-  const old = {Acropora: {ok: 2, ko: 0, h: '11', pg: 0.3}};
+  const old = {'coral:genus:Acropora': {ok: 2, ko: 0, h: '11', pg: 0.3}};
   s.post({
     name: 'Ana',
     pin: '1234',
@@ -437,13 +449,17 @@ test('the merge baseline after an adoption is the shared history: an unsent answ
     A = app({
       sheet: flaky,
       SYNC: {name: 'Ana', pin: '1234', log: [qa('a2', 2)], base: old},
-      P: {Acropora: {ok: 3, ko: 0, h: '111', pg: 0.4}}
+      P: {'coral:genus:Acropora': {ok: 3, ko: 0, h: '111', pg: 0.4}}
     }),
     B = app({sheet: s, SYNC: {name: 'Ana', pin: '1234', log: [], base: {}}});
   // A adopts the replay at its load, its save is refused: its answer stays unsent, on top of the replay.
   await A.syncPush();
-  assert.deepStrictEqual([A.count('Acropora'), A.ctx.SYNC.log.length], [3, 1]);
-  assert.strictEqual(A.ctx.SYNC.base.Acropora.ok + A.ctx.SYNC.base.Acropora.ko, 2, 'the baseline is the replay alone (was 3)');
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), A.ctx.SYNC.log.length], [3, 1]);
+  assert.strictEqual(
+    A.ctx.SYNC.base['coral:genus:Acropora'].ok + A.ctx.SYNC.base['coral:genus:Acropora'].ko,
+    2,
+    'the baseline is the replay alone (was 3)'
+  );
   // B adopts the replay of the two and saves it; then A syncs, and B again.
   await B.syncPull();
   await B.syncPush();
@@ -451,14 +467,18 @@ test('the merge baseline after an adoption is the shared history: an unsent answ
   await B.syncPull();
   await B.syncPush();
   assert.strictEqual(rowsOf(s), 3);
-  assert.deepStrictEqual([A.count('Acropora'), B.count('Acropora'), savedTotal(s)], [3, 3, 3], 'was 2: the third answer lost');
+  assert.deepStrictEqual(
+    [A.count('coral:genus:Acropora'), B.count('coral:genus:Acropora'), savedTotal(s)],
+    [3, 3, 3],
+    'was 2: the third answer lost'
+  );
 });
 
 test('an unsent answer is left out of the replay baseline: another device saving the replay of the two keeps it (Codex review #399)', async () => {
   // Two answers logged (the saved copy, of the older rules, has them), a third on the same genus played here and not
   // sent yet. This device adopts the replay at a load: 3 here, the baseline the 2 of the log (not 3 and 3).
   const s = loadCodeGs(withData()),
-    old = {Acropora: {ok: 2, ko: 0, h: '11', pg: 0.3}};
+    old = {'coral:genus:Acropora': {ok: 2, ko: 0, h: '11', pg: 0.3}};
   s.post({
     name: 'Ana',
     pin: '1234',
@@ -469,47 +489,51 @@ test('an unsent answer is left out of the replay baseline: another device saving
   const A = app({
     sheet: s,
     SYNC: {name: 'Ana', pin: '1234', log: [qa('a2', 2)], base: copy(old)},
-    P: {Acropora: {ok: 3, ko: 0, h: '111', pg: 0.4}}
+    P: {'coral:genus:Acropora': {ok: 3, ko: 0, h: '111', pg: 0.4}}
   });
   const j = await A.syncGet();
   assert.ok(A.replayAdopt(j.replay, A.ctx.SYNC.log, j.v));
-  const base = A.ctx.SYNC.base.Acropora;
-  assert.deepStrictEqual([A.count('Acropora'), base.ok + base.ko], [3, 2], 'the unsent answer went into the baseline');
+  const base = A.ctx.SYNC.base['coral:genus:Acropora'];
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), base.ok + base.ko], [3, 2], 'the unsent answer went into the baseline');
   // Another device adopts the replay of the two and saves it; then this one syncs: three here, three in the sheet's copy.
   const B = app({sheet: s, SYNC: {name: 'Ana', pin: '1234', log: [], base: {}}});
   await B.syncPull();
   await B.syncPush();
   assert.strictEqual(savedTotal(s), 2);
   await A.syncPush();
-  assert.deepStrictEqual([rowsOf(s), A.count('Acropora'), A.ctx.SYNC.log.length, savedTotal(s)], [3, 3, 0, 3], 'was 2: merged down');
+  assert.deepStrictEqual(
+    [rowsOf(s), A.count('coral:genus:Acropora'), A.ctx.SYNC.log.length, savedTotal(s)],
+    [3, 3, 0, 3],
+    'was 2: merged down'
+  );
   await B.syncPull();
-  assert.strictEqual(B.count('Acropora'), 3);
+  assert.strictEqual(B.count('coral:genus:Acropora'), 3);
 });
 
 test('misses logged after the exam take the learned mark away as the game would, a mere recalculation keeps it (Codex review #399)', async () => {
   // A record learned at answer 30 (30 right answers on new photos: the replayed bar about 0.9; the exam passed then),
   // saved; then answers logged by a save refused as stale (in the log, never in the saved copy). The device adopts the
   // replay.
-  const right = Array.from({length: 30}, (_, i) => ({...qa('r' + i, i), a: 'Acropora', ok: 1, ph: 'acropora-wide-' + i})),
+  const right = Array.from({length: 30}, (_, i) => ({...qa('r' + i, i), a: 'coral:genus:Acropora', ok: 1, ph: 'acropora-wide-' + i})),
     exam = Date.parse(T(30)),
     miss = (i, n) =>
-      Array.from({length: n}, (_, j) => ({...qa('m' + i + j, i + j), a: 'Montipora', ok: 0, ph: 'acropora-close-' + (i + j)}));
+      Array.from({length: n}, (_, j) => ({...qa('m' + i + j, i + j), a: 'coral:genus:Montipora', ok: 0, ph: 'acropora-close-' + (i + j)}));
   const run = async later => {
     const s = loadCodeGs(withData()),
-      rec = {Acropora: {ok: 30, ko: 0, h: '1111111111', pg: 0.9, mx: exam}};
+      rec = {'coral:genus:Acropora': {ok: 30, ko: 0, h: '1111111111', pg: 0.9, mx: exam}};
     s.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': JSON.stringify(rec)}, summary: {}, answers: right});
     if (later.length) assert.strictEqual(s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, at: -1, answers: later}).error, 'stale');
     const A = app({sheet: s, P: copy(rec), SYNC: {name: 'Ana', pin: '1234', log: [], base: copy(rec)}}),
       why = [];
     A.ctx.mxRecalc = (fn, w) => {
       fn();
-      if (!A.ctx.P.Acropora.mx) why.push(w('Acropora'));
+      if (!A.ctx.P['coral:genus:Acropora'].mx) why.push(w('coral:genus:Acropora'));
     };
     await A.syncPull();
     assert.strictEqual(A.rvApplied(), C.RV);
     // The replay's own verdict: the last miss that left the bar under the keep rule (lm), after the exam or not.
-    const lm = (s.get({name: 'Ana', pin: '1234', rv: '0'}).replay.rec.Acropora || {}).lm;
-    return [A.ctx.P.Acropora.mx, why, lm > exam];
+    const lm = (s.get({name: 'Ana', pin: '1234', idform: 'coral', rv: '0'}).replay.rec['coral:genus:Acropora'] || {}).lm;
+    return [A.ctx.P['coral:genus:Acropora'].mx, why, lm > exam];
   };
   const lost = async later => (await run(later)).slice(0, 2);
   // Lost as in the game (quiz.js answer, mxKept), with the rules card: 10 misses after the exam (was: pg 0.19 and still
@@ -536,15 +560,15 @@ const watchMarks = A => {
   };
   return lost;
 };
-const rights = n => Array.from({length: n}, (_, i) => ({...qa('r' + i, i), a: 'Acropora', ok: 1, ph: 'acropora-wide-' + i}));
+const rights = n => Array.from({length: n}, (_, i) => ({...qa('r' + i, i), a: 'coral:genus:Acropora', ok: 1, ph: 'acropora-wide-' + i}));
 const misses = (i, n) =>
-  Array.from({length: n}, (_, j) => ({...qa('m' + i + j, i + j), a: 'Montipora', ok: 0, ph: 'acropora-close-' + (i + j)}));
+  Array.from({length: n}, (_, j) => ({...qa('m' + i + j, i + j), a: 'coral:genus:Montipora', ok: 0, ph: 'acropora-close-' + (i + j)}));
 
 test("a learned mark that another device's saved replay revoked is announced on this device too (Codex review #399)", async () => {
   // Learned at answer 30; 10 misses after it logged by a refused save. B adopts the replay (the mark goes, its card)
   // and saves it; A, still on the older rules with the mark, loads that copy.
   const s = loadCodeGs(withData()),
-    rec = {Acropora: {ok: 30, ko: 0, h: '1111111111', pg: 0.9, mx: Date.parse(T(30))}};
+    rec = {'coral:genus:Acropora': {ok: 30, ko: 0, h: '1111111111', pg: 0.9, mx: Date.parse(T(30))}};
   s.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': JSON.stringify(rec)}, summary: {}, answers: rights(30)});
   s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, at: -1, answers: misses(40, 10)});
   const dev = () => app({sheet: s, P: copy(rec), SYNC: {name: 'Ana', pin: '1234', log: [], base: copy(rec)}}),
@@ -555,24 +579,24 @@ test("a learned mark that another device's saved replay revoked is announced on 
   await B.syncPull();
   B.ctx.SYNC.dirty = true;
   await B.syncPush();
-  assert.deepStrictEqual(lb, [['Acropora', 'rules']]);
+  assert.deepStrictEqual(lb, [['coral:genus:Acropora', 'rules']]);
   assert.strictEqual(JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-rv']), C.RV);
   await A.syncPull();
-  assert.strictEqual(A.ctx.P.Acropora.mx, undefined);
-  assert.deepStrictEqual(la, [['Acropora', 'rules']], 'the merge took the mark before mxRecalc saw it: no card here');
+  assert.strictEqual(A.ctx.P['coral:genus:Acropora'].mx, undefined);
+  assert.deepStrictEqual(la, [['coral:genus:Acropora', 'rules']], 'the merge took the mark before mxRecalc saw it: no card here');
 });
 
 test('an exam in course ends at a miss logged after it began, as the game ends it (Codex review #399)', async () => {
   // 30 right answers, then an exam begun at answer 25 with 4 questions passed (saved); misses logged by a refused save.
   const run = async (later, ex) => {
     const s = loadCodeGs(withData()),
-      rec = {Acropora: {ok: 30, ko: 0, h: '1111111111', pg: 0.9, at: Date.parse(T(29)), ex}};
+      rec = {'coral:genus:Acropora': {ok: 30, ko: 0, h: '1111111111', pg: 0.9, at: Date.parse(T(29)), ex}};
     s.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': JSON.stringify(rec)}, summary: {}, answers: rights(30)});
     if (later.length) s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, at: -1, answers: later});
     const A = app({sheet: s, P: copy(rec), SYNC: {name: 'Ana', pin: '1234', log: [], base: copy(rec)}});
     await A.syncPull();
     assert.strictEqual(A.rvApplied(), C.RV);
-    return (A.ctx.P.Acropora.ex || {}).k;
+    return (A.ctx.P['coral:genus:Acropora'].ex || {}).k;
   };
   const ex = {k: 4, v: ['wide'], at: 28, ts: Date.parse(T(25))},
     old = {k: 4, v: ['wide'], at: 28}; // saved before the exam had its start time: the genus's last answer instead
@@ -588,16 +612,19 @@ test('answers queued here older than answers another device logged: no replay ad
     later = misses(100, 10);
   s.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': '{}'}, summary: {}, answers: later});
   const mine = rights(20),
-    P = {Acropora: {ok: 20, ko: 0, h: '1111111111', pg: 0.9}},
+    P = {'coral:genus:Acropora': {ok: 20, ko: 0, h: '1111111111', pg: 0.9}},
     A = app({sheet: s, P: copy(P), SYNC: {name: 'Ana', pin: '1234', log: mine, base: {}}});
   await A.syncPush();
   await A.syncPull();
   // The chronological replay of the 30: the 20 right answers, then the 10 misses.
-  const a = A.ctx.P.Acropora;
+  const a = A.ctx.P['coral:genus:Acropora'];
   assert.deepStrictEqual([A.ctx.SYNC.log.length, A.rvApplied(), a.ok, a.ko], [0, C.RV, 20, 10]);
   assert.strictEqual(a.h, '0000000000', 'the misses are the latest results (was ten right answers on top)');
   assert.ok(C.scoreOf(a) < 0.5, `bar ${C.scoreOf(a)} (was 0.96)`);
-  assert.strictEqual(JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-progress']).Acropora.h, '0000000000');
+  assert.strictEqual(
+    JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data['reefid-sync-coral-progress'])['coral:genus:Acropora'].h,
+    '0000000000'
+  );
 });
 
 test("anonymous answers older than the account's own join it at sign-in: the combined replay, in time order (Codex review #399)", async () => {
@@ -611,7 +638,7 @@ test("anonymous answers older than the account's own join it at sign-in: the com
     // This device: 20 right answers played earlier without an account (still queued, or already sent anonymously).
     const id = 'abcdefghij',
       mine = rights(20),
-      P20 = {Acropora: {ok: 20, ko: 0, h: '1111111111', pg: 0.9}};
+      P20 = {'coral:genus:Acropora': {ok: 20, ko: 0, h: '1111111111', pg: 0.9}};
     if (sent) assert.ok(s.post({anon: id, anonAnswers: mine}).log);
     const A = app({
       sheet: s,
@@ -629,8 +656,8 @@ test("anonymous answers older than the account's own join it at sign-in: the com
     await A.syncPush();
     await A.syncPull();
     // Replayed in time order: the 20 right answers, then the 10 misses (was pg 0.93 and ten right answers last).
-    const a = A.ctx.P.Acropora,
-      back = JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-progress']).Acropora;
+    const a = A.ctx.P['coral:genus:Acropora'],
+      back = JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data['reefid-sync-coral-progress'])['coral:genus:Acropora'];
     assert.deepStrictEqual([A.rvApplied(), a.ok, a.ko, a.h], [C.RV, 20, 10, '0000000000'], sent ? 'sent' : 'queued');
     assert.ok(C.scoreOf(a) < 0.5, `${sent ? 'sent' : 'queued'}: bar ${C.scoreOf(a)}`);
     assert.deepStrictEqual([back.ok + back.ko, back.h], [30, '0000000000']);
@@ -647,14 +674,14 @@ test("an answer logged by a refused save, then saved in another device's replay,
     A = app({sheet: sheetA, SYNC: {name: 'Ana', pin: '1234', log: [qa('a0', 0), qa('a1', 1)], base: {}, dirty: true}});
   await A.syncPush();
   await A.syncPush();
-  assert.deepStrictEqual([A.count('Acropora'), A.rvApplied(), savedTotal(s)], [2, C.RV, 2]);
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), A.rvApplied(), savedTotal(s)], [2, C.RV, 2]);
   refuse = true;
   A.ctx.SYNC.log = [qa('a2', 2)];
-  A.ctx.P.Acropora.ok++;
+  A.ctx.P['coral:genus:Acropora'].ok++;
   A.ctx.SYNC.dirty = true;
   await A.syncPush();
   refuse = false;
-  assert.deepStrictEqual([rowsOf(s), A.count('Acropora'), A.ctx.SYNC.log.length, savedTotal(s)], [3, 3, 0, 2]);
+  assert.deepStrictEqual([rowsOf(s), A.count('coral:genus:Acropora'), A.ctx.SYNC.log.length, savedTotal(s)], [3, 3, 0, 2]);
   // B, a new device, adopts the replay of the three and saves it; then A syncs, twice.
   const B = app({sheet: s, SYNC: {name: 'Ana', pin: '1234', log: [], base: {}, dirty: true}});
   await B.syncPush();
@@ -662,7 +689,7 @@ test("an answer logged by a refused save, then saved in another device's replay,
   await A.syncPush();
   await A.syncPush();
   await A.syncPull();
-  assert.deepStrictEqual([A.count('Acropora'), savedTotal(s)], [3, 3], "was 4: the logged answer counted again as A's own");
+  assert.deepStrictEqual([A.count('coral:genus:Acropora'), savedTotal(s)], [3, 3], "was 4: the logged answer counted again as A's own");
 });
 
 test('an admin merge of two replayed accounts brings the replay of both histories in time order (Codex review #399)', async () => {
@@ -684,8 +711,8 @@ test('an admin merge of two replayed accounts brings the replay of both historie
   await A.syncPull();
   await A.syncPush();
   await A.syncPull();
-  const a = A.ctx.P.Acropora,
-    back = JSON.parse(s.get({name: 'Ana', pin: '1234'}).data['reefid-sync-coral-progress']).Acropora;
+  const a = A.ctx.P['coral:genus:Acropora'],
+    back = JSON.parse(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data['reefid-sync-coral-progress'])['coral:genus:Acropora'];
   assert.deepStrictEqual([a.ok, a.ko, a.h, A.rvApplied()], [20, 10, '0000000000', C.RV]);
   assert.ok(C.scoreOf(a) < 0.5, `bar ${C.scoreOf(a)}`);
   assert.deepStrictEqual([back.ok + back.ko, back.h], [30, '0000000000']);
@@ -695,7 +722,7 @@ test('property: devices, unsent answers, lost replies, an older client and a res
   // A small deterministic random generator, so a failure replays the same way.
   let seed = 7;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  const G = ['Acropora', 'Porites', 'Montipora', 'Pocillopora'];
+  const G = ['coral:genus:Acropora', 'coral:genus:Porites', 'coral:genus:Montipora', 'coral:genus:Pocillopora'];
   for (let run = 0; run < 40; run++) {
     const s = loadCodeGs(withData());
     let clock = 0,
@@ -745,14 +772,16 @@ test('property: devices, unsent answers, lost replies, an older client and a res
       d.store.set('reefid-sync-coral-progress', P);
     };
     // A device still on the app from before the replay: it loads the saved copy, answers once, saves (no rules version).
+    // (it asks for no subject in the scheme and sends none: its units are the names of before, the sheet translates them)
     const older = () => {
-      const g = G[Math.floor(rnd() * 4)],
+      const u = G[Math.floor(rnd() * 4)],
+        g = C.idDown(u),
         ok = rnd() < 0.75,
         j = s.get({name: 'Ana', pin: '1234'}),
         data = {...(j.data || {})},
         P = JSON.parse(data['reefid-sync-coral-progress'] || '{}'),
         x = (P[g] = P[g] || {ok: 0, ko: 0, h: ''}),
-        a = ans('o' + run + 'x' + n++, g, ok);
+        a = C.idEntry(ans('o' + run + 'x' + n++, u, ok), id => C.idDown(id));
       x[ok ? 'ok' : 'ko']++;
       x.h = ((x.h || '') + (ok ? 1 : 0)).slice(-10);
       delete data['reefid-sync-coral-rv'];
@@ -917,7 +946,7 @@ function ach(A, quiet = false) {
   vm.createContext(ctx);
   vm.runInContext(block + '\nthis.M = {achRecheck, achMerge, ACHK};', ctx);
   ctx.store.set('reefid-sync-ach', A);
-  ctx.store.set('reefid-mx-lost', {ach: 1, due: {Acropora: 1}});
+  ctx.store.set('reefid-mx-lost', {ach: 1, due: {'coral:genus:Acropora': 1}});
   return {
     ...ctx.M,
     ctx,
@@ -953,7 +982,13 @@ test('the learned mark silent: a recheck pending from before takes no achievemen
 test('the learned mark silent: a card due from before goes to told unseen', () => {
   const src = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'),
     block = cut(src, 'function mxLostNotice() {', '// The announcement card of a rules version'),
-    saved = {'reefid-mx-lost': JSON.stringify({due: {Acropora: 123}, told: {Porites: 7}, why: {Acropora: 'bkt'}})},
+    saved = {
+      'reefid-mx-lost': JSON.stringify({
+        due: {'coral:genus:Acropora': 123},
+        told: {'coral:genus:Porites': 7},
+        why: {'coral:genus:Acropora': 'bkt'}
+      })
+    },
     shown = [],
     ctx = {
       MXL: {KEY: 'reefid-mx-lost', QUIET: true},
@@ -967,7 +1002,7 @@ test('the learned mark silent: a card due from before goes to told unseen', () =
   ctx.go();
   assert.deepStrictEqual(shown, [], 'no card');
   const M = ctx.store.get('reefid-mx-lost', {});
-  assert.deepStrictEqual([M.due, M.told], [{}, {Porites: 7, Acropora: 123}]);
+  assert.deepStrictEqual([M.due, M.told], [{}, {'coral:genus:Porites': 7, 'coral:genus:Acropora': 123}]);
 });
 
 // progress.js achMigrate and achPending (ACH_V 3: recounted on the player's current success), on the real
@@ -1140,33 +1175,39 @@ test('achievement recount: a stale device (record version 2) never brings back w
 // time weighs them (every script at or above the gate floor core.js SHEET_FLOOR does), as the sheet's own replay does.
 test('a replay adopted replays the pending answers with the answer time, as the sheet (Codex review #444)', () => {
   // 20 right answers on Acropora, timed: fast ones first, slower later, so the weights are far from 1 once there is a median.
-  const pending = Array.from({length: 20}, (_, i) => ({...qa('p' + i, i), a: 'Acropora', ok: 1, rt: i < 12 ? 6 : 2.5}));
+  const pending = Array.from({length: 20}, (_, i) => ({...qa('p' + i, i), a: 'coral:genus:Acropora', ok: 1, rt: i < 12 ? 6 : 2.5}));
   const rows = pending.map(a => C.logRow(a, '~me')),
     start = {'~me': {P: {}, n: 0, used: 0, rep: 0}},
     gen = {...DATA.x.gen, ...DATA.gen},
-    th = time => C.replayProgress(rows, {gen, conf: {}, start, time})['~me'].P.Acropora.th;
+    th = time => C.replayProgress(rows, {gen, conf: {}, start, time})['~me'].P['coral:genus:Acropora'].th;
   assert.notStrictEqual(th(true), th(false), 'the time changes the ability on these answers');
   const a = app();
   assert.strictEqual(a.replayAdopt({rv: C.RV, n: 0, rec: {}, ids: []}, pending, C.SHEET_FLOOR), true);
-  assert.strictEqual(a.ctx.P.Acropora.th, th(true), `ability ${a.ctx.P.Acropora.th}`);
+  assert.strictEqual(a.ctx.P['coral:genus:Acropora'].th, th(true), `ability ${a.ctx.P['coral:genus:Acropora'].th}`);
 });
 
 // The first-launch prior follows the script that replays it (every script at or above the gate floor core.js
 // SHEET_FLOOR applies it): this device's answers replayed on top of its replay apply it, as the sheet's own replay does.
 test('a replay adopted replays the pending answers with the first-launch prior, as the sheet (Codex review #428)', () => {
   // The first answers on a genus never answered: their ability starts from the prior.
-  const pending = Array.from({length: 6}, (_, i) => ({...qa('s' + i, i), g: 'Pocillopora', a: 'Pocillopora', ok: 1}));
+  const pending = Array.from({length: 6}, (_, i) => ({
+    ...qa('s' + i, i),
+    g: 'coral:genus:Pocillopora',
+    a: 'coral:genus:Pocillopora',
+    ok: 1
+  }));
   const rows = pending.map(a => C.logRow(a, '~me')),
     start = {c: 'know', t: 1, at: 0, via: 'tour', h: [['know', 0, 1, 'tour']]},
     gen = {...DATA.x.gen, ...DATA.gen},
     th = on =>
-      C.replayProgress(rows, {gen, conf: {}, start: {'~me': {P: {}, n: 0, used: 0, rep: 0}}, starts: on ? {'~me': start} : {}})['~me'].P
-        .Pocillopora.th;
+      C.replayProgress(rows, {gen, conf: {}, start: {'~me': {P: {}, n: 0, used: 0, rep: 0}}, starts: on ? {'~me': start} : {}})['~me'].P[
+        'coral:genus:Pocillopora'
+      ].th;
   assert.notStrictEqual(th(true), th(false), 'the prior changes the ability on these answers');
   const a = app({ls: {[C.startKey('coral')]: JSON.stringify(start)}});
   // The replay says which history it applied (the same as this device's here).
   assert.strictEqual(a.replayAdopt({rv: C.RV, n: 0, rec: {}, ids: [], fp: C.startFp(start)}, pending, C.SHEET_FLOOR), true);
-  assert.strictEqual(a.ctx.P.Pocillopora.th, th(true), `ability ${a.ctx.P.Pocillopora.th}`);
+  assert.strictEqual(a.ctx.P['coral:genus:Pocillopora'].th, th(true), `ability ${a.ctx.P['coral:genus:Pocillopora'].th}`);
   // Another history than this device's: not adopted, a save to follow (Code.gs sends the fingerprint it used).
   const b = app({ls: {[C.startKey('coral')]: JSON.stringify(start)}});
   assert.strictEqual(b.replayAdopt({rv: C.RV, n: 0, rec: {}, ids: []}, pending, C.SHEET_FLOOR), false);
@@ -1230,7 +1271,7 @@ test('a replay made with another first-launch history is not adopted; the next s
       L.map(x => C.logRow(x, 'ana')),
       {gen: {...DATA.x.gen, ...DATA.gen}, mem: st.mem, conf: st.conf, starts: {ana: merged}}
     ).ana.P;
-  assert.strictEqual(a.ctx.P.Acropora.th, want.Acropora.th, 'the abilities from the merged history');
+  assert.strictEqual(a.ctx.P['coral:genus:Acropora'].th, want['coral:genus:Acropora'].th, 'the abilities from the merged history');
 });
 
 // A beta subject opens to a group Pierre picks in the admin, not by one site-wide switch: the sheet's replies to a load

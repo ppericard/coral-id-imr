@@ -103,7 +103,8 @@ function loadStats() {
   if (!SYNC_URL || !DATA) return;
   statsAt = Date.now();
   const me = LOCAL ? '' : `&dev=${devId()}&up=${Math.round(performance.now() / 60000)}`;
-  sheetFetch(`${SYNC_URL}?stats=1&av=${appVer()}${me}`)
+  // (idformParam: the subjects whose units this app holds in the scheme, the corals' among them, so the statistics come in it)
+  sheetFetch(`${SYNC_URL}?stats=1&av=${appVer()}${me}${idformParam()}`)
     .then(r => r.json())
     .then(j => {
       sheetSeen(j);

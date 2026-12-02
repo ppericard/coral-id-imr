@@ -141,7 +141,7 @@ LAB.add({
         const g = DATA.gen[n];
         sel = n;
         focus(n);
-        side.innerHTML = `<img src="${thumbSrc(n, 'macro', 'l')}" alt="${esc(n)} corallites"><h3><i>${esc(n)}</i></h3><p class="note">${esc(tag(n))} · ${esc(altName(g.fam))}${g.ig ? ` · ${ORG.short} group ${g.ig}` : ''}</p>
+        side.innerHTML = `<img src="${thumbSrc(n, 'macro', 'l')}" alt="${esc(unameT(n))} corallites"><h3><i>${esc(unameT(n))}</i></h3><p class="note">${esc(tag(n))} · ${esc(altName(g.fam))}${g.ig ? ` · ${ORG.short} group ${g.ig}` : ''}</p>
           <p>${whyLine(n)}</p><p class="note">In ${keysOf(n).length} branch${keysOf(n).length > 1 ? 'es' : ''} here.</p><a class="next" href="${genLink(n)}">Open the genus sheet</a>`;
       };
       const showGroup = k => {
@@ -149,7 +149,10 @@ LAB.add({
         focus(null, k);
         side.innerHTML = `<h3>${esc(label(k))}</h3><div class="mapthumbs">${groups
           .get(k)
-          .map(n => `<button type="button" data-g="${esc(n)}"><img src="${thumbSrc(n)}" alt="" loading="lazy"><i>${esc(n)}</i></button>`)
+          .map(
+            n =>
+              `<button type="button" data-g="${esc(n)}"><img src="${thumbSrc(n)}" alt="" loading="lazy"><i>${esc(unameT(n))}</i></button>`
+          )
           .join('')}</div>`;
         side.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => showGenus(b.dataset.g)));
       };

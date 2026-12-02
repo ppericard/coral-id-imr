@@ -1439,7 +1439,9 @@
         names = Object.fromEntries(
           Object.entries(S.idKeys || {}).map(([old, key]) => [old, `${S.id}:${rules[idPrefix(rules, old)]}:${key}`])
         );
-      return [S.id, {rules, names}];
+      // flat: the subject's old ids are bare names, so the rule '' would spell any word; only a capitalised one is a unit's
+      // (a genus name: Acropora), so a word of a mode (quiz, c, d), a role or a feat (_basics) is never taken for one.
+      return [S.id, {rules, names, flat: !!S.flat}];
     })
   );
   const idAliasesOf = subject => (Object.prototype.hasOwnProperty.call(ID_ALIASES, subject) ? ID_ALIASES[subject] : null);
@@ -1459,7 +1461,7 @@
       A = idAliasesOf(sub);
     if (idParts(s) || !A) return s;
     if (Object.prototype.hasOwnProperty.call(A.names, s)) return A.names[s];
-    const pre = idPrefix(A.rules, s),
+    const pre = A.flat && !/^[A-Z]/.test(s) ? null : idPrefix(A.rules, s),
       out = pre === null ? '' : `${sub}:${A.rules[pre]}:${s.slice(pre.length)}`;
     return ID_RE.test(out) && !Object.values(A.names).includes(out) ? out : s;
   }
@@ -1756,14 +1758,109 @@
     const S = SUBJECTS.find(
       x => idSwitched(x.id) && file !== 'curation.json' && [...((x.pool || {}).files || []), (x.replayed || {}).file].includes(file)
     );
-    if (S) return idsRead(v, id => idKept(id, S.id));
+    // (a flat subject's file holds bare names, which no colon tells from the text around them: idsFlat)
+    if (S) return S.flat ? idsFlatData(v, id => idKept(id, S.id)) : idsRead(v, id => idKept(id, S.id));
     let out = own ? v : idsRead(v);
-    if (file === 'curation.json' && isObj(v))
+    if (file === 'curation.json' && isObj(v)) {
       SUBJECTS.filter(x => idSwitched(x.id) && x.admin && x.admin.cur && isObj(v[x.admin.cur])).forEach(x => {
         const part = idsRead(v[x.admin.cur], id => idKept(id, x.id));
         if (part !== out[x.admin.cur]) idPut((out = out === v ? {...v} : out), x.admin.cur, part);
       });
+      // the flat subject's part is the top level (SUBJECTS admin cur '')
+      SUBJECTS.filter(x => idSwitched(x.id) && x.flat && x.admin && x.admin.cur === '').forEach(x => {
+        out = idsFlatCur(out, id => idKept(id, x.id));
+      });
+    }
     return out;
+  }
+  // A flat subject's content file (the corals' data.json): its units' ids are bare names (SUBJECTS flat), so a unit is told
+  // from the words around it by its being exactly one of the file's own names (names, a Set: the keys of gen and x.gen), never
+  // by a colon. Every such string is mapped by f, in keys, in lists, in the halves of a pair "A|B": a genus's record key, the
+  // keys of its ap, apsrc and lsrc maps, its look list, the course and cand maps, the compare lists, the key's leaves, the
+  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t), and the spelling and the glossary tables
+  // (spell, terms). The file itself comes back when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
+  const FLAT_SKIP = ['t', 'spell', 'terms'];
+  function idsFlat(v, names, f) {
+    const one = s => (names.has(s) ? f(s) : s),
+      str = s => (s.includes('|') && s.split('|').every(x => names.has(x)) ? s.split('|').map(f).join('|') : one(s));
+    if (typeof v === 'string') return str(v);
+    if (Array.isArray(v)) return idList(v, x => idsFlat(x, names, f));
+    if (!isObj(v)) return v;
+    let w = null;
+    Object.keys(v).forEach(k => {
+      if (FLAT_SKIP.includes(k)) return;
+      const x = idsFlat(v[k], names, f);
+      if (x !== v[k]) idPut((w = w || {...v}), k, x);
+    });
+    return idKeys(w || v, str);
+  }
+  // The unit names of a flat subject's data.json: its genera, the slate's (gen) and the extra ones (x.gen).
+  const flatNames = d => new Set([...Object.keys((d && d.gen) || {}), ...Object.keys(((d && d.x) || {}).gen || {})]);
+  // A flat subject's data.json with its units mapped by f (idsFlat) and each genus record carrying its name: the record's key
+  // was its name, and the id's Key only spells it (code reads names from the content, never from an id), so a record with no
+  // name of its own gets the key it had. The file itself comes back when nothing moves.
+  function idsFlatData(v, f) {
+    const out = idsFlat(v, flatNames(v), f);
+    if (!isObj(v) || !isObj(out)) return out;
+    // (a map's keys come back in the order they went in, so the nth record is the nth key's; a key already of the scheme names
+    // nothing: a file read twice, or written in the scheme)
+    const named = (G0, G1) => {
+      if (!isObj(G0) || !isObj(G1)) return G1;
+      const k0 = Object.keys(G0),
+        k1 = Object.keys(G1);
+      if (k0.length !== k1.length) return G1;
+      let w = null;
+      k1.forEach((k, i) => {
+        if (isObj(G1[k]) && G1[k].name === undefined && !idParts(k0[i])) idPut((w = w || {...G1}), k, {...G1[k], name: k0[i]});
+      });
+      return w || G1;
+    };
+    const gen = named(v.gen, out.gen),
+      xg = named((v.x || {}).gen, (out.x || {}).gen);
+    if (gen === out.gen && xg === (out.x || {}).gen) return out;
+    const res = {...out};
+    if (gen !== out.gen) res.gen = gen;
+    if (xg !== (out.x || {}).gen) res.x = {...out.x, gen: xg};
+    return res;
+  }
+  // The units a flat subject's part of curation.json keys (at the top level, SUBJECTS admin cur ''), mapped by f: genera
+  // {genus: record}, mont {"A|B": the look-alike pick}, and the content editor's edits, content {nodes: {genus: {slot: entry}},
+  // pairs: {"A|B": entry}}, a keyed slot's name holding its unit after the slash (lsrc/Montipora). Every other member is keyed
+  // by a photo or a report. The very object when no key moves.
+  function idsFlatCur(v, f) {
+    if (!isObj(v)) return v;
+    const pair = k => String(k).split('|').map(f).join('|'),
+      slot = k => {
+        const j = String(k).indexOf('/');
+        return j > 0 && /^[A-Za-z.]+$/.test(k.slice(0, j)) ? k.slice(0, j + 1) + f(k.slice(j + 1)) : k;
+      };
+    let out = null;
+    const set = (k, x) => {
+      if (x !== v[k]) (out = out || {...v})[k] = x;
+    };
+    set('genera', idKeys(v.genera, f));
+    set('mont', idKeys(v.mont, pair));
+    const c = v.content;
+    if (isObj(c)) {
+      let w = null;
+      if (isObj(c.nodes)) {
+        let ch = false;
+        const inner = {};
+        Object.keys(c.nodes).forEach(id => {
+          const m = idKeys(c.nodes[id], slot);
+          if (m !== c.nodes[id]) ch = true;
+          idPut(inner, id, m);
+        });
+        const n = idKeys(ch ? inner : c.nodes, f);
+        if (n !== c.nodes) (w = w || {...c}).nodes = n;
+      }
+      if (isObj(c.pairs)) {
+        const p = idKeys(c.pairs, pair);
+        if (p !== c.pairs) (w = w || {...c}).pairs = p;
+      }
+      if (w) set('content', w);
+    }
+    return out || v;
   }
   // An Answers tab row (the tab's columns; its Subject at LOG_SUBJ) of a switched subject with its units in the scheme's
   // spelling: the unit shown (2), the one answered (3), a duel's mode (5), the choices (11) and the units of Offered (28, its

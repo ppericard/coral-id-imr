@@ -122,7 +122,8 @@
         [K.acked, acked],
         [K.account, account],
         ...R.flatMap(S => [
-          ['reefid-photo-stats-' + S.id, st => idStats(st, id => unitIn(S, id))],
+          // (the subject's pooled statistics: under its own key, the corals' under the plain one, model.js PBASE and OWN_STATS)
+          [S.stats ? 'reefid-photo-stats-' + S.id : 'reefid-photo-stats', st => idStats(st, id => unitIn(S, id))],
           ...(S.anonBase ? [[K.anonBase, o => renameUnits(S, o)]] : []),
           ...unitJobs(S)
         ])

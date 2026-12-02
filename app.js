@@ -2233,7 +2233,10 @@ let session = {ok: 0, n: 0, h: []},
   duelPair = null;
 // Millepora (fire coral, a hydrozoan): not on the IMR coral list but on its benthic slate, so a slate genus like the
 // others, its data in data.json "x" (Coral Finder tips, Research Grade photos). BENTHIC and BONUS: core.js (slateOf).
-const isBenthic = n => !onList(n) && BENTHIC.includes(n) && !!GX(n);
+// (core.js flatUnits: those names as the corals' units are spelt, coral:genus:Millepora)
+const BENTHIC_U = flatUnits(BENTHIC),
+  BONUS_U = flatUnits(BONUS);
+const isBenthic = n => !onList(n) && BENTHIC_U.includes(n) && !!GX(n);
 // What each subject's units are, UNITS[id] (core.js SUBJECTS holds the rest of the taxon model; the tree subjects'
 // entries start from TREE_UNITS, their shared members):
 //   load(S)     its data before its pages open (the corals: data.json; a tree subject: treeLoad)
@@ -2553,10 +2556,10 @@ const UNITS = {
     photo: f => {
       for (const [n, g] of Object.entries(DATA.gen)) {
         for (const [v] of VIEWS) {
-          if ([...(g.views[v] || []), ...((g.more || {})[v] || [])].some(p => p.f === f)) return {id: f, genus: n, view: v};
+          if ([...(g.views[v] || []), ...((g.more || {})[v] || [])].some(p => p.f === f)) return {id: f, genus: unameT(n), view: v};
         }
         const c = (DATA.course[n] || []).find(p => p.f === f);
-        if (c) return {id: f, genus: n, view: c.v};
+        if (c) return {id: f, genus: unameT(n), view: c.v};
       }
       return null;
     },
@@ -2572,7 +2575,7 @@ const UNITS = {
     // genera with the slate look-alike the Coral Finder names.
     pairs: () => [
       ...pairs(),
-      ...[...BENTHIC, ...BONUS]
+      ...[...BENTHIC_U, ...BONUS_U]
         .filter(b => GX(b))
         .flatMap(b =>
           GX(b)
@@ -2623,7 +2626,7 @@ const UNITS = {
     sets: [
       {
         k: 'bon',
-        units: () => BONUS.filter(n => GX(n)),
+        units: () => BONUS_U.filter(n => GX(n)),
         due: () => slateGenera().every(n => askedOpen(n) && introduced(n)), // a genus closed (model.js introBack, introLive) waits for its card and its question
         kick: 'Every genus of the slate met',
         title: n => `${n} more genera?`,
@@ -4322,6 +4325,10 @@ let CUR_KEPT = false;
 // (core.js idsOfFile), the rest as it is; the same file the sheet's replay reads (Code.gs mainJson_), so the structure
 // stamps agree.
 const curIn = c => (c && typeof c === 'object' ? idsOfFile(c, 'curation.json', true) : c);
+// The flat subject's data.json in the form its units are spelt in (core.js idsOfFile, idsFlatData): each genus's key its id in
+// the scheme (coral:genus:Acropora), its record carrying its name; a genus's bare name is read nowhere else. FLAT: that subject.
+const FLAT = SUBJECTS.find(S => S.flat);
+const rawIn = d => (d && typeof d === 'object' ? idsOfFile(d, 'data.json', true) : d);
 const curPublished = () => {
   const kept = store.get(CUR_LAST, null);
   if (kept && kept.genera) {
@@ -4551,9 +4558,11 @@ Promise.all([
   // The subject's own data (fish: fish.json): if it cannot come, the app opens on the first subject (corals).
   (UNITS[SUBJ.id].home || UNITS[SUBJ.id].load)(SUBJ).catch(() => subjectLoad(SUBJECTS[0]))
 ])
-  .then(([d, c, dc]) => {
-    Object.entries(dc).forEach(([g, L]) => {
+  .then(([d0, c, dc]) => {
+    const d = rawIn(d0);
+    Object.entries(dc).forEach(([g0, L]) => {
       const C = (d.cand = d.cand || {}),
+        g = unitIn(FLAT, g0), // (the draft's candidates by genus name: the units of the preview are the scheme's)
         have = new Set((C[g] || []).map(p => p.f));
       C[g] = [...(C[g] || []), ...L.filter(p => !have.has(p.f))];
     });
@@ -4619,7 +4628,7 @@ function curRefresh() {
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.gen) {
-              RAW = d;
+              RAW = rawIn(d);
               CUR_NEW = m; // rebuilt at the next page change, with the photo in
             }
           });

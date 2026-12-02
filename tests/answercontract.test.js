@@ -65,7 +65,7 @@ const ph = (...f) => f.map(x => ({f: x, view: 'wide'}));
 // on screen; SYNC: the account whose queue (SYNC.log) logAnswer fills; extra: stubs replaced. ctx.P is the device's
 // progress of that subject.
 const DIFF = {'acropora-wide-1': 0.35, 'porites-wide-2': -0.2, 'pocillopora-wide-3': 0.6},
-  GD = {Acropora: 0.1, Porites: -0.05};
+  GD = {'coral:genus:Acropora': 0.1, 'coral:genus:Porites': -0.05};
 function recorder(SUBJ, SYNC, extra = {}) {
   const P = {},
     zero = () => 0;
@@ -134,16 +134,25 @@ function recorder(SUBJ, SYNC, extra = {}) {
   return ctx;
 }
 const CORAL = () => C.subjectOf('coral');
-const CH = ['Acropora', 'Montipora', 'Pocillopora', 'Porites'];
+const CH = ['coral:genus:Acropora', 'coral:genus:Montipora', 'coral:genus:Pocillopora', 'coral:genus:Porites'];
 // Three coral answers that carry every field a coral answer can: a right photo-quiz answer with its seconds and a photo
 // enlarged, a Find the X miss (the photo tapped, pa), a typed miss (the text, its spelling step, a try refused).
 const CORAL_Q = [
-  {cur: 'quiz', mq: 'quiz', target: 'Acropora', c: 'Acropora', k: 4, chs: CH, ph: ph('acropora-wide-1'), tm: {rt: 4.2, zm: 1}},
+  {
+    cur: 'quiz',
+    mq: 'quiz',
+    target: 'coral:genus:Acropora',
+    c: 'coral:genus:Acropora',
+    k: 4,
+    chs: CH,
+    ph: ph('acropora-wide-1'),
+    tm: {rt: 4.2, zm: 1}
+  },
   {
     cur: 'quiz',
     mq: 'quiz|f',
-    target: 'Porites',
-    c: 'Montipora',
+    target: 'coral:genus:Porites',
+    c: 'coral:genus:Montipora',
     k: 4,
     chs: CH,
     ph: ph('porites-wide-2'),
@@ -151,17 +160,17 @@ const CORAL_Q = [
     tap: {f: 'montipora-wide-9'},
     // its four tiles, the choices (quiz.js answer: SHOWNQ[4].find), the photo of the unit asked among them
     fx: [
-      {n: 'Acropora', p: {f: 'acropora-wide-4'}},
-      {n: 'Montipora', p: {f: 'montipora-wide-9'}},
-      {n: 'Pocillopora', p: {f: 'pocillopora-wide-5'}},
-      {n: 'Porites', p: {f: 'porites-wide-2'}}
+      {n: 'coral:genus:Acropora', p: {f: 'acropora-wide-4'}},
+      {n: 'coral:genus:Montipora', p: {f: 'montipora-wide-9'}},
+      {n: 'coral:genus:Pocillopora', p: {f: 'pocillopora-wide-5'}},
+      {n: 'coral:genus:Porites', p: {f: 'porites-wide-2'}}
     ]
   },
   {
     cur: 'quiz',
     mq: 'quiz|t',
-    target: 'Pocillopora',
-    c: 'Porites',
+    target: 'coral:genus:Pocillopora',
+    c: 'coral:genus:Porites',
     k: Infinity,
     chs: [],
     ph: ph('pocillopora-wide-3'),
@@ -506,42 +515,49 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
   coralAnswers(recorder(CORAL(), SYNC));
   fishAnswers(SYNC);
   // A duel (two names), a live answer (its labels alone, live.js liveLog) and a typed species by its scientific name.
-  const D = recorder(CORAL(), SYNC, {kindOf: n => (n === 'Acropora' ? 'sci' : ''), rankOf: n => (n === 'Acropora' ? 'species' : '')});
+  const D = recorder(CORAL(), SYNC, {
+    kindOf: n => (n === 'coral:genus:Acropora' ? 'sci' : ''),
+    rankOf: n => (n === 'coral:genus:Acropora' ? 'species' : '')
+  });
   D.recordAnswer({
     cur: 'quiz-duel',
     mq: 'quiz-duel',
-    target: 'Porites',
-    c: 'Porites',
+    target: 'coral:genus:Porites',
+    c: 'coral:genus:Porites',
     k: 2,
-    chs: ['Porites', 'Montipora'],
+    chs: ['coral:genus:Porites', 'coral:genus:Montipora'],
     ph: ph('porites-wide-2'),
     at: at(5)
   });
   D.recordAnswer({...CORAL_Q[0], cur: 'live', mq: 'live', form: () => 'c', at: at(6)});
-  D.recordAnswer({...CORAL_Q[2], target: 'Acropora', ph: ph('acropora-wide-1'), at: at(7)});
+  D.recordAnswer({...CORAL_Q[2], target: 'coral:genus:Acropora', ph: ph('acropora-wide-1'), at: at(7)});
   const [quiz, find, typed, fish, wink, duel, live, sci] = copy(SYNC.log),
     T = (u, f) => ['t', u, f],
     Cs = (L, f) => L.map(u => ['c', u, f]);
-  eq(quiz.of, [T('Acropora', 'acropora-wide-1'), ...Cs(CH, 's')], '4 choices: the photo asked, then the names in order');
+  eq(quiz.of, [T('coral:genus:Acropora', 'acropora-wide-1'), ...Cs(CH, 's')], '4 choices: the photo asked, then the names in order');
   eq(
     find.of,
     [
-      ['a', 'Porites', 's'],
-      ['d', 'Acropora', 'acropora-wide-4'],
-      ['d', 'Montipora', 'montipora-wide-9'],
-      ['d', 'Pocillopora', 'pocillopora-wide-5'],
-      T('Porites', 'porites-wide-2')
+      ['a', 'coral:genus:Porites', 's'],
+      ['d', 'coral:genus:Acropora', 'acropora-wide-4'],
+      ['d', 'coral:genus:Montipora', 'montipora-wide-9'],
+      ['d', 'coral:genus:Pocillopora', 'pocillopora-wide-5'],
+      T('coral:genus:Porites', 'porites-wide-2')
     ],
     'Find the X: the name asked, then the four tiles, the decoys d'
   );
-  eq(typed.of, [T('Pocillopora', 'pocillopora-wide-3'), ['r', 'genus', 'names']], 'typed: the option set as its rule');
-  eq(sci.of, [T('Acropora', 'acropora-wide-1'), ['r', 'species:sci', 'names']], 'a species typed by its scientific name');
+  eq(typed.of, [T('coral:genus:Pocillopora', 'pocillopora-wide-3'), ['r', 'genus', 'names']], 'typed: the option set as its rule');
+  eq(sci.of, [T('coral:genus:Acropora', 'acropora-wide-1'), ['r', 'species:sci', 'names']], 'a species typed by its scientific name');
   eq(fish.of, [T('fish:family:Damselfishes', 'fi100200300'), ...Cs(FAM, 'c')], 'a fish family by its common name');
   eq(wink.of, [T('fish:family:Groupers', 'fi100200301'), ...Cs(['fish:family:Groupers', ...FAM.slice(1)], 'c')], 'a surprise card');
-  eq(duel.of, [T('Porites', 'porites-wide-2'), ...Cs(['Porites', 'Montipora'], 's')], 'a duel');
-  eq(live.of, [T('Acropora', 'acropora-wide-1'), ...Cs(CH, 'c')], 'a live answer, its form as given');
+  eq(duel.of, [T('coral:genus:Porites', 'porites-wide-2'), ...Cs(['coral:genus:Porites', 'coral:genus:Montipora'], 's')], 'a duel');
+  eq(live.of, [T('coral:genus:Acropora', 'acropora-wide-1'), ...Cs(CH, 'c')], 'a live answer, its form as given');
   for (const a of [quiz, find, typed, duel, live, sci])
-    eq(a.cx, {b: '900-abc1234', r: C.rvOf('coral'), f: C.ANS_FMT}, 'the build, the coral rules version, the format');
+    eq(
+      a.cx,
+      {b: '900-abc1234', r: C.rvOf('coral'), f: 2},
+      'the build, the coral rules version, the format (2: the corals’ units are spelt in the scheme)'
+    );
   // (record format 2: the fish's units are spelt in the id scheme, ansFmtOf)
   for (const a of [fish, wink]) eq(a.cx, {b: '900-abc1234', r: C.rvOf('fish'), f: 2}, "the fish's own rules version");
   assert.notStrictEqual(C.rvOf('fish'), C.rvOf('coral'), 'two rules versions told apart');
@@ -555,7 +571,7 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
     cx = H.indexOf('Context'),
     of = H.indexOf('Offered');
   eq(H.slice(-2), ['Context', 'Offered'], 'the two new columns at the end');
-  assert.strictEqual(byId(quiz.id)[cx], JSON.stringify({b: '900-abc1234', r: C.rvOf('coral'), f: C.ANS_FMT, v: VERSION}));
+  assert.strictEqual(byId(quiz.id)[cx], JSON.stringify({b: '900-abc1234', r: C.rvOf('coral'), f: 2, v: VERSION}));
   for (const a of sent) assert.strictEqual(byId(a.id)[of], JSON.stringify(a.of), a.m);
   // An old app (no cx, no of): the Context says the script that logged it, the Offered is blank. A Context field that
   // fails its check is left out; an Offered with one item that fails is blank, never a part of what was shown.
@@ -569,12 +585,12 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
   assert.strictEqual(one(bare, 'Offered'), '');
   assert.strictEqual(one({...quiz, cx: {b: '=HYPERLINK("x")', r: -1, f: 1, v: 999}}, 'Context'), JSON.stringify({f: 1, v: VERSION}));
   for (const bad of [
-    [...quiz.of, ['x', 'Acropora', 's']],
-    [...quiz.of, ['c', 'Acropora', 'latin']],
+    [...quiz.of, ['x', 'coral:genus:Acropora', 's']],
+    [...quiz.of, ['c', 'coral:genus:Acropora', 'latin']],
     [...quiz.of, ['t', '=1+1', 'p1']],
-    [...quiz.of, ['t', 'Acropora', 'a b']],
+    [...quiz.of, ['t', 'coral:genus:Acropora', 'a b']],
     [...quiz.of, ['r', 'Genus', 'names']],
-    [...quiz.of, ['c', 'Acropora']],
+    [...quiz.of, ['c', 'coral:genus:Acropora']],
     'not a list',
     []
   ])
@@ -590,7 +606,7 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
   assert.strictEqual(big(lfx), JSON.stringify(lfx));
   assert.ok(JSON.stringify(lfx).length < C.OF_MAX.cell / 4, JSON.stringify(lfx).length);
   assert.strictEqual(big([['t', 'A' + 'x'.repeat(C.OF_MAX.unit), 'p1']]), '');
-  assert.strictEqual(big(Array.from({length: C.OF_MAX.n + 1}, () => ['t', 'Acropora', 'p1'])), '');
+  assert.strictEqual(big(Array.from({length: C.OF_MAX.n + 1}, () => ['t', 'coral:genus:Acropora', 'p1'])), '');
   assert.strictEqual(big(Array.from({length: C.OF_MAX.n}, () => ['t', 'A'.repeat(80), 'p'.repeat(80)])), '', 'past 2,000 characters');
   // Logged only: the replay of the same answers with and without the two fields is the same (rule D5 untouched).
   const replay = L => {
@@ -664,13 +680,14 @@ test('a long-offline queue reaches a newer sheet: logged once in its own time, r
   await A2.syncPush();
   assert.strictEqual(A2.rvApplied(), C.RV);
   const n = g => (DA.P[g].ok || 0) + (DA.P[g].ko || 0);
-  eq(['Acropora', 'Porites', 'Pocillopora'].map(n), [2, 2, 2]);
+  eq(['coral:genus:Acropora', 'coral:genus:Porites', 'coral:genus:Pocillopora'].map(n), [2, 2, 2]);
 });
 
 test('GAP: a queue past 2,000 answers drops its oldest, never sent (quiz.js logAnswer; the offline guarantee is open)', () => {
   const SYNC = {name: 'Ana', pin: '1234', log: []},
     D = recorder(CORAL(), SYNC);
-  for (let i = 0; i < 2001; i++) D.logAnswer({id: 'q' + i, t: at(i), g: 'Acropora', a: 'Acropora', ok: 1, m: 'quiz'});
+  for (let i = 0; i < 2001; i++)
+    D.logAnswer({id: 'q' + i, t: at(i), g: 'coral:genus:Acropora', a: 'coral:genus:Acropora', ok: 1, m: 'quiz'});
   assert.strictEqual(SYNC.log.length, 2000);
   assert.strictEqual(SYNC.log[0].id, 'q1', 'q0 is gone from the device before the sheet had it');
 });
@@ -771,12 +788,12 @@ test('the replay counts an answer once when the log holds its id twice: the devi
   const row = C.logRow(SYNC.log[0], 'me'),
     once = C.replayProgress([row], {gen: DATA.gen}).me,
     twice = C.replayProgress([row, [...row]], {gen: DATA.gen}).me;
-  assert.strictEqual(once.P.Acropora.ok, 1);
+  assert.strictEqual(once.P['coral:genus:Acropora'].ok, 1);
   eq(twice, once, 'the same replay');
   // A row without an id (the admin's readAnswers rows, a study's) counts as it comes, as before.
   const bare = [...row];
   bare[C.LOG_RID] = undefined;
-  assert.strictEqual(C.replayProgress([bare, [...bare]], {gen: DATA.gen}).me.P.Acropora.ok, 2);
+  assert.strictEqual(C.replayProgress([bare, [...bare]], {gen: DATA.gen}).me.P['coral:genus:Acropora'].ok, 2);
   // The sheet: a tab holding a row twice (a hand edit, a restore) replays as the tab with it once: the same record, n
   // and ids, also once its Replayed row is cached.
   const load = sh => sh.get({name: 'Ana', pin: '1234', rv: '0', av: '900-x'}).replay,
@@ -815,13 +832,13 @@ test('a device on the rules before the id guard takes its replay once, under the
   const R = s.sheets.Answers.rows;
   R.push([...R[1]]);
   const SYNC = {name: 'Ana', pin: '1234', log: []},
-    P = {Acropora: {ok: 2, ko: 0, streak: 2, h: '11', ps: {}}},
+    P = {'coral:genus:Acropora': {ok: 2, ko: 0, streak: 2, h: '11', ps: {}}},
     A = app({sheet: s, SYNC, P, ls: {'reefid-sync-coral-rv': JSON.stringify(C.RV - 1)}});
   await A.syncPush();
   const rp = A.got.filter(j => j && j.replay).map(j => j.replay);
   assert.ok(rp.length >= 1 && rp.every(r => r.rv === C.RV && r.n === 3), 'the replay under the new version, each id once');
   assert.strictEqual(A.rvApplied(), C.RV, 'adopted');
-  assert.strictEqual(P.Acropora.ok, 1, 'the answer counted once');
+  assert.strictEqual(P['coral:genus:Acropora'].ok, 1, 'the answer counted once');
   // Adopted once: the next syncs ask with the new version and get no replay.
   const before = A.got.length;
   await A.syncPush();
@@ -830,7 +847,7 @@ test('a device on the rules before the id guard takes its replay once, under the
     A.got.slice(before).every(j => !j || !j.replay),
     'no replay again'
   );
-  assert.strictEqual(P.Acropora.ok, 1);
+  assert.strictEqual(P['coral:genus:Acropora'].ok, 1);
 });
 
 test('GAP: tests/anslog.js writes an Answered the sheet never writes ("I don\'t know"; logAnswers_ writes it blank)', () => {

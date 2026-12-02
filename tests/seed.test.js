@@ -24,7 +24,7 @@ const BOARDS = C.SUBJECTS.filter(S => S.board),
   FUNITS = ['f:Damselfishes', 'f:Butterflyfishes'],
   SUNITS = ['g:Chromodoris', 'g:Hypselodoris'];
 const data = () => ({
-  [C.subjKey('coral', 'progress')]: JSON.stringify({Acropora: {ok: 3, ko: 0, pg: 0.6}}),
+  [C.subjKey('coral', 'progress')]: JSON.stringify({'coral:genus:Acropora': {ok: 3, ko: 0, pg: 0.6}}),
   [C.subjKey('fish', 'progress')]: JSON.stringify({'f:Damselfishes': {ok: 2, ko: 0, pg: 0.5}}),
   [C.subjKey('seaslug', 'progress')]: JSON.stringify({'g:Chromodoris': {ok: 2, ko: 0, pg: 0.5}})
 });
@@ -34,7 +34,12 @@ const play = (s, name, pin, extra = {}, more = {}) =>
     name,
     pin,
     data: Object.assign(data(), more),
-    summary: {genera: {Acropora: 'mid', Montipora: 'new'}, board: 1, boards: {fish: FUNITS, seaslug: SUNITS}, ...extra},
+    summary: {
+      genera: {'coral:genus:Acropora': 'mid', 'coral:genus:Montipora': 'new'},
+      board: 1,
+      boards: {fish: FUNITS, seaslug: SUNITS},
+      ...extra
+    },
     answers: []
   });
 const names = s => s.sheets.RAs.rows.slice(1).map(r => r[0]);
@@ -307,14 +312,14 @@ test("a log read in progress never brings the admin's mark back after an archive
 test("the admin's own device keeps its mark through light saves that skip the load", async () => {
   const s = loadCodeGs(withData()),
     A = page(s, {SYNC: {name: 'Ana B.', pin: '1230', log: [], base: {}}});
-  A.play('m0', 'Acropora', true);
+  A.play('m0', 'coral:genus:Acropora', true);
   await A.syncPush(); // a new account: a load (not found), then a save
   assert.ok(adminRead(s, 'Ana B.', '1230').ok);
   await A.syncPull(); // a load: the account is the admin's
   assert.deepStrictEqual(JSON.parse(JSON.stringify(A.store.get('reefid-amark', null))), {n: 'ana b.', on: true});
   const from = A.reqs.length;
   for (let i = 1; i < 4; i++) {
-    A.play('m' + i, 'Porites', i % 2 === 0);
+    A.play('m' + i, 'coral:genus:Porites', i % 2 === 0);
     await A.syncPush();
   }
   assert.ok(
@@ -329,7 +334,7 @@ test("the admin's own device keeps its mark through light saves that skip the lo
 test("a device's mark never passes to another account of the same name", async () => {
   const s = loadCodeGs(withData()),
     A = page(s, {SYNC: {name: 'Ana B.', pin: '1230', log: [], base: {}}});
-  A.play('n0', 'Acropora', true);
+  A.play('n0', 'coral:genus:Acropora', true);
   await A.syncPush();
   assert.ok(adminRead(s, 'Ana B.', '1230').ok);
   await A.syncPull();

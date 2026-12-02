@@ -563,11 +563,11 @@
     note,
     k,
     edit
-  ) => `<figure class="ringed"><button type="button" class="rphoto" data-k="${k}" aria-label="${esc(genus)}, enlarge photo"><img src="${img({f: file}, fit(Math.min(innerWidth, 800)))}" alt="${esc(genus)} corallites${ring ? ', a ring marks the feature' : ''}" loading="lazy">${ring ? `<span class="ring" style="left:${ring[0]}%;top:${ring[1]}%;width:${ring[2] * 2}%" aria-hidden="true"></span>` : ''}</button>
-    <figcaption><a href="${genLink(genus)}"><i>${esc(genus)}</i></a> · ${esc(note)}${edit ? `<br><code class="a2xy" data-xy="${k}">tap the photo for x, y</code>` : ''}</figcaption></figure>`;
+  ) => `<figure class="ringed"><button type="button" class="rphoto" data-k="${k}" aria-label="${esc(unameT(genus))}, enlarge photo"><img src="${img({f: file}, fit(Math.min(innerWidth, 800)))}" alt="${esc(unameT(genus))} corallites${ring ? ', a ring marks the feature' : ''}" loading="lazy">${ring ? `<span class="ring" style="left:${ring[0]}%;top:${ring[1]}%;width:${ring[2] * 2}%" aria-hidden="true"></span>` : ''}</button>
+    <figcaption><a href="${genLink(genus)}"><i>${esc(unameT(genus))}</i></a> · ${esc(note)}${edit ? `<br><code class="a2xy" data-xy="${k}">tap the photo for x, y</code>` : ''}</figcaption></figure>`;
   const gthumb = (n, list, note, here) => {
     list.push({...viewPhoto(n, 'macro'), genus: n, view: 'macro'});
-    return `<figure class="a2g"><button type="button" data-z="${list.length - 1}"><img src="${thumbSrc(n)}" alt="${esc(n)} corallites" loading="lazy"></button><figcaption><a href="${genLink(n)}"><i>${esc(n)}</i></a>${note ? `<small>${esc(note)}</small>` : ''}${
+    return `<figure class="a2g"><button type="button" data-z="${list.length - 1}"><img src="${thumbSrc(n)}" alt="${esc(unameT(n))} corallites" loading="lazy"></button><figcaption><a href="${genLink(n)}"><i>${esc(unameT(n))}</i></a>${note ? `<small>${esc(note)}</small>` : ''}${
       arrOf(n).filter(a => a !== here).length
         ? `<small class="also">also: ${arrOf(n)
             .filter(a => a !== here)
@@ -681,7 +681,7 @@
                     .querySelectorAll('[data-a]')
                     .forEach(x => x.classList.add(right.some(r => r.id === x.dataset.a) ? 'right' : x === b ? 'wrong' : 'off'));
                   box.querySelector('.a2fb').innerHTML =
-                    `${ok ? '<b class="ok">Right.</b>' : '<b class="ko">No.</b>'} <a href="${genLink(n)}"><i>${esc(n)}</i></a>: ${right.map(x => `<a href="${esc(hr('lab-anatomy|arr|' + x.id))}">${esc(x.name)}</a>`).join(' or ')}${right.length > 1 ? ' (this genus shows both)' : ''}. ${esc(DATA.gen[n].sum || '')}`;
+                    `${ok ? '<b class="ok">Right.</b>' : '<b class="ko">No.</b>'} <a href="${genLink(n)}"><i>${esc(unameT(n))}</i></a>: ${right.map(x => `<a href="${esc(hr('lab-anatomy|arr|' + x.id))}">${esc(x.name)}</a>`).join(' or ')}${right.length > 1 ? ' (this genus shows both)' : ''}. ${esc(DATA.gen[n].sum || '')}`;
                   list[0].genus = n;
                   root.querySelector('#a2score').textContent = `${score.ok} / ${score.n}`;
                 })

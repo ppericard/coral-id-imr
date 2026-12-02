@@ -259,7 +259,11 @@ test('users: admin token only; one row per player with their numbers', () => {
   assert.strictEqual(ana.learned, 1);
   assert.strictEqual(ana.days, 1);
   assert.deepStrictEqual(ana.modes, {quiz: [1, 1], 'quiz-duel': [1, 0]});
-  assert.deepStrictEqual(ana.mix, [['Acropora', 'Montipora', 1]]);
+  assert.deepStrictEqual(
+    ana.mix,
+    [['coral:genus:Acropora', 'coral:genus:Montipora', 1]],
+    'in the form the sheet keeps the corals in (step 6c)'
+  );
   assert.strictEqual(r.users.find(u => u.name === 'Ana B').reports, 1);
   assert.strictEqual(s.post({userData: 'ana b', token: TOK}).rev, 1);
 });
@@ -327,7 +331,8 @@ test('userDelete: rows gone; answers kept anonymously unless asked; the old code
 test('a duel on a chosen pair keeps its mode (rated as 2 choices)', () => {
   const s = loadCodeGs();
   s.post({name: 'Ana', pin: '1234', data: prog(1), summary: {}, answers: [ans('d1', {m: 'quiz-duel|Acropora|Montipora'})]});
-  assert.strictEqual(s.sheets.Answers.getRange(2, 6).getValue(), 'quiz-duel|Acropora|Montipora');
+  // (kept in the scheme's spelling since the corals' switch, step 6c: the game's word stays, the two units are the scheme's)
+  assert.strictEqual(s.sheets.Answers.getRange(2, 6).getValue(), 'quiz-duel|coral:genus:Acropora|coral:genus:Montipora');
 });
 
 // Self-update: a higher VERSION on GitHub main replaces the code, makes a version and repoints the web app.
@@ -1791,7 +1796,7 @@ test('archive (v58, was rename v20): the record moves to the archive name, out o
   // The renamed record keeps its progress (an archive, read in the admin: the code hash is tied to the name, so the app
   // does not open it); it is off the leaderboard.
   const old = s.post({userData: 'Ana-test', token: TOK});
-  assert.deepStrictEqual(old.data, prog(3));
+  assert.deepStrictEqual(old.data, C.idCopy(prog(3), C.idKept), 'in the form the sheet keeps the corals in (step 6c)');
   Object.keys(s.cache).forEach(k => delete s.cache[k]);
   assert.ok(!s.get({board: '1'}).rows.some(x => x[0] === 'Ana-test'));
   // "Ana" is free: signing in again under it (after signing out on the device) starts an empty account.
@@ -2372,7 +2377,7 @@ test('v23 Answers: Seconds and Enlarged at the end, sanitised; the columns befor
   assert.deepStrictEqual(
     A.rows.slice(1).map(r => [r[7], r[8], r[11], r[12], r[13]]),
     [
-      ['t1', 0.8, 'Acropora Porites', 7.3, 1],
+      ['t1', 0.8, 'coral:genus:Acropora coral:genus:Porites', 7.3, 1],
       ['t2', '', '', 600, 0],
       ['t3', '', '', 0, ''],
       ['t4', '', '', '', 1],
@@ -2383,7 +2388,7 @@ test('v23 Answers: Seconds and Enlarged at the end, sanitised; the columns befor
   assert.deepStrictEqual(
     s.post({readAnswers: 1, token: T}).rows.map(x => x.slice(10, 14)),
     [
-      ['Acropora Porites', 0, 7.3, 1],
+      ['coral:genus:Acropora coral:genus:Porites', 0, 7.3, 1], // (as the tab keeps it: the corals' scheme, step 6c; the admin reads both forms)
       ['', 0, 600, 0],
       ['', 0, 0, null],
       ['', 0, null, 1],
@@ -2771,7 +2776,8 @@ test('v28: a player whose app applied an older rules version gets the replay of 
     Array.from(T.rows.slice(1), x => [x[0], x[1], x[2], x[3]]),
     [['Ana', C.RV, 12, 0]]
   );
-  assert.deepStrictEqual(JSON.parse(T.rows[1][5]), want);
+  // (the tab keeps the record in the form the sheet keeps the corals' units in, the scheme's: step 6c)
+  assert.deepStrictEqual(JSON.parse(T.rows[1][5]), C.idReplay({rec: want}, id => C.idUp(id, 'coral')).rec);
   // The player's own copy is never rewritten by the replay.
   const g = s.get({name: 'Ana', pin: '1234', rv: '0'});
   assert.deepStrictEqual(g.data, data);
@@ -2802,7 +2808,11 @@ test('v28: a player whose app applied an older rules version gets the replay of 
   const raw = JSON.parse(s.sheets['Progress data'].rows[1].slice(2).join(''));
   assert.ok(raw._acct, 'with its generation (v58)');
   delete raw._acct;
-  assert.deepStrictEqual(raw, data);
+  assert.deepStrictEqual(
+    raw,
+    C.idCopy(data, C.idKept),
+    'stored in the form the sheet keeps the corals in (step 6c), served to an app that names none as it was'
+  );
 });
 
 // The player list carries each player's full replay as the admin computed it
@@ -2842,7 +2852,8 @@ test("v42: the player list carries each player's replayed progress, learned and 
       ['Ben', C.RV, 0]
     ]
   );
-  T.rows[1][5] = JSON.stringify(Object.fromEntries(scale.map(g => [g, {pg: 1, ok: 30, ko: 0, h: '1111111111', u: 1}])));
+  // (a record in the form the sheet keeps the corals in: the scheme's, step 6c)
+  T.rows[1][5] = JSON.stringify(Object.fromEntries(scale.map(g => [C.idUp(g, 'coral'), {pg: 1, ok: 30, ko: 0, h: '1111111111', u: 1}])));
   assert.strictEqual(s.post({users: 1, token: TOK}).users.find(u => u.name === 'Ana').rp[0], 95);
   // A new answer: replayed again, still one row for her.
   s.post({name: 'Ana', pin: '1234', data, summary: {}, answers: [qa('r12', 12)]});
@@ -3020,7 +3031,7 @@ const v55 = () => {
     "oldApp_('load', 'Ben'); sheet_('Alerts', ['Time', 'Event']).appendRow([new Date(), 'limit reached: n:ben (3000 per 6 h)'])",
     s.ctx
   );
-  s.cache['board15:coral'] = s.cache.achs15 = s.cache.stats17 = '{}';
+  s.cache['board15:coral'] = s.cache.achs15 = s.cache['stats17:coral~s'] = '{}';
   return s;
 };
 const rplAdd = (s, ...names) =>
@@ -3041,7 +3052,11 @@ test('v55 delete everything: answers, reports, page summaries, name mentions and
   assert.match(tabText(s, 'Events'), /\(~deleted [^)]+\)/);
   assert.match(tabText(s, 'Alerts'), /n:~deleted \S+ \(3000/);
   assert.ok(/Ben/.test(tabText(s, 'Removed')), 'the tombstone stays');
-  assert.deepStrictEqual([s.cache['board15:coral'], s.cache.achs15, s.cache.stats17], [undefined, undefined, undefined], 'caches cleared');
+  assert.deepStrictEqual(
+    [s.cache['board15:coral'], s.cache.achs15, s.cache['stats17:coral~s']],
+    [undefined, undefined, undefined],
+    'caches cleared'
+  );
   assert.strictEqual(s.get({name: 'Ben', pin: '1111'}).error, 'gone');
 });
 
@@ -3069,7 +3084,7 @@ test('v55 merge clears the caches and moves name mentions to the name it joined'
   const s = v55();
   const m = s.post({userMerge: {from: 'Ben', into: 'Ana', data: prog(4)}, token: TOK});
   assert.strictEqual(m.ok, true);
-  assert.deepStrictEqual([s.cache['board15:coral'], s.cache.achs15, s.cache.stats17], [undefined, undefined, undefined]);
+  assert.deepStrictEqual([s.cache['board15:coral'], s.cache.achs15, s.cache['stats17:coral~s']], [undefined, undefined, undefined]);
   assert.match(tabText(s, 'Events'), /\(Ana\)/);
   assert.ok(!/\(Ben\)/.test(tabText(s, 'Events')));
 });
@@ -3989,7 +4004,11 @@ test('v69 fish units: old entry ids logged as families (one map per row), report
     ['fish:family:Soapfishes', 'fish:family:Groupers', 'quiz', 'fish:family:Soapfishes fish:family:Groupers', 'Soapfishes', 'Groupers'],
     'new ids as they come'
   );
-  assert.strictEqual(R[3][2], 'Acropora', 'a coral row untouched');
+  assert.strictEqual(
+    R[3][2],
+    'coral:genus:Acropora',
+    'a coral row: in the corals’ scheme as logged (step 6c), the fish’s own entries are not its business'
+  );
   const typed0 = R[3][15];
   assert.strictEqual(typed0, '=1+1', 'stored as text (the apostrophe of safe_ hidden, as Sheets does)');
   // Rows logged with entry ids: put the old ids back, then the one-shot.
@@ -4023,7 +4042,7 @@ test('v69 fish units: old entry ids logged as families (one map per row), report
     'quiz-duel|fish:family:Damselfishes|fish:family:Groupers'
   ]);
   assert.strictEqual(P.rows[1][4], 'f:Groupers');
-  assert.strictEqual(R[3][2], 'Acropora');
+  assert.strictEqual(R[3][2], 'coral:genus:Acropora');
   assert.strictEqual(R[3][15], typed0, 'a typed answer kept as it was stored (only the renamed columns are written: Codex review #654)');
   assert.strictEqual(
     vm.runInContext('ONCE_.fishunits()', s.ctx),
