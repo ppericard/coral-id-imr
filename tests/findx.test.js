@@ -331,7 +331,6 @@ test('logged with its own mode: quiz|f (custom quiz quiz|s|f), never |kN, |d or 
 });
 
 test('scored as a quiz answer with 4 choices; the replay of the log gives the state the game had', () => {
-  const QSRC = cut(quiz, '  const q = scoreIn({', '\n  });\n', {through: true, file: 'quiz.js'});
   const GEN = Object.fromEntries(UNITS.slice(0, 6).map(n => [n, {look: LOOK[n] || [], fam: n}]));
   let s = 11;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647,
@@ -348,27 +347,9 @@ test('scored as a quiz answer with 4 choices; the replay of the log gives the st
       c = good ? target : chs[1 + Math.floor(r() * 3)],
       ph = [{f: target.toLowerCase() + (i % 4), view: 'wide'}],
       mode = 'quiz' + (find ? '|f' : '');
-    const env = {
-      scoreIn: C.scoreIn,
-      tq: null, // no typed question (recordAnswer tq)
-      target,
-      c,
-      good,
-      k: 4,
-      chs,
-      seenPh: ph,
-      mu: null, // no photo of the mimicry class (quiz.js answer: model.js mimUnit)
-      unseen: null,
-      ph,
-      solo: 0.5,
-      // quiz.js answer hands recordAnswer the tiles of a Find the X (SHOWNQ[4].find), null otherwise
-      fx: find ? chs.map(n => ({n, p: {f: n.toLowerCase() + 't0'}})) : null,
-      warm: false,
-      SHOWNQ: null,
-      R: 1, // no comeback (quiz.js answer hands quiz.js recordAnswer its recalls)
-      Rc: 1,
-      tm: {rt: 3 + (i % 5)},
-      GX: x => GEN[x],
+    const model = {
+      unit: x => GEN[x],
+      single: 0.5,
       photoDiff: () => (i % 7) / 10 - 0.3,
       famOf: (t, L) =>
         C.memFam(
@@ -377,18 +358,34 @@ test('scored as a quiz answer with 4 choices; the replay of the log gives the st
         ),
       confTerm: () => 0,
       pgLook: (t, L) => L.some(x => GEN[t].look.includes(x)),
-      recallAt: () => 1,
       startP: () => 0,
-      mq: mode,
-      fmtOf: C.fmtOf,
-      fmtOff: C.fmtOff,
       pfmt: () => ({}), // model.js pfmt: no offsets for the fish
       genusDiff: () => 0,
       photoTimeQ: () => undefined // quiz.js photoTimeQ: no photo time term (before RTNET_SHEET)
     };
-    vm.createContext(env);
     st(target);
-    const q = vm.runInContext(QSRC + '\nq;', env);
+    // The question as quiz.js recordAnswer has it (core.js scoreInputs): no photo of the mimicry class (like), no typed
+    // question (z), no comeback (R, Rc 1), and quiz.js answer hands recordAnswer the tiles of a Find the X
+    // (SHOWNQ[4].find), null otherwise (fx).
+    const q = C.scoreInputs(
+      {
+        t: target,
+        c,
+        ok: good,
+        k: 4,
+        chs,
+        seen: ph,
+        unseen: null,
+        fx: find ? chs.map(n => ({n, p: {f: n.toLowerCase() + 't0'}})) : null,
+        R: 1,
+        Rc: 1,
+        like: null,
+        z: null,
+        mq: mode,
+        sec: 3 + (i % 5)
+      },
+      model
+    );
     assert.strictEqual(q.k, 4);
     assert.strictEqual(!!q.fx, find, 'a Find the X says so to the scorer');
     const res = C.scoreAnswer(P, q);
@@ -404,7 +401,7 @@ test('scored as a quiz answer with 4 choices; the replay of the log gives the st
       e: Math.round(100 * res.e) / 100,
       th: res.th0,
       nw: 0,
-      rt: env.tm.rt,
+      rt: 3 + (i % 5),
       sc: C.scoreLog(q, res)
     });
   }

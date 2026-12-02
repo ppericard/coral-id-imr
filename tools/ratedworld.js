@@ -407,6 +407,25 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
   return {ctx, M, G, U};
 }
 
+// The question a rated-world answer hands the scorer (quiz.js recordAnswer's, built by core.js scoreInputs): no time on it, no
+// format offset (no pfmt), the domain-score bar on (dom), the recalls 1, no hint. x: t, c, ok, k, chs, seen.
+const scoreQ = (M, ctx, G, x) => ({
+  ...C.scoreInputs(
+    {timed: false, R: 1, Rc: 1, ...x},
+    {
+      unit: n => G[n],
+      single: M.PICKD.SINGLE,
+      photoDiff: ctx.photoDiff,
+      famOf: M.famOf,
+      confTerm: M.confTerm,
+      pgLook: M.pgLook,
+      startP: M.startP,
+      genusDiff: M.genusDiff
+    }
+  ),
+  dom: true
+});
+
 // quiz.js planPhoto's photo-quiz question on unit t (cards: the cards shown with it, start: the first ones): the exam's
 // when the unit is ready for one; the traps the level asks for (trapsFor, with the opening hold's ease), the choices
 // (distractors, never a unit opened on its own card now), typed with the unit's typed share; k the plausible choices
@@ -607,31 +626,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       // sex or colour phase; model.js varKind), for learncmp's phEasy and phOther
       Math.max(0, ...ph.map(p => C.VAR_KINDS.indexOf(M.varKind(t, p))))
     ]);
-    const q = C.scoreIn({
-      t,
-      c,
-      ok,
-      k,
-      chs,
-      cv: !!G[c],
-      ph: ph.map(p => p.f),
-      d0: (ph.length === 1 ? M.PICKD.SINGLE : 0) + mean(ph.map(p => ctx.photoDiff(t, p))),
-      fam: M.famOf(t, ph),
-      cf: M.confTerm(t, chs, k),
-      look: () => M.pgLook(t, chs),
-      R: 1,
-      Rc: 1,
-      p: M.startP(),
-      timed: false,
-      df: 0,
-      dt: 0,
-      dom: true,
-      mu: M.genusDiff(t),
-      ...(!ok && G[c] ? {muc: M.genusDiff(c)} : {}),
-      // a unit never answered starts from the unit its record names (a species: its family), as quiz.js answer passes it
-      ...(G[t].from ? {from: G[t].from} : {}),
-      ...(!ok && G[c] && G[c].from ? {cfrom: G[c].from} : {})
-    });
+    const q = scoreQ(M, ctx, G, {t, c, ok, k, chs, seen: ph});
     const res = C.scoreAnswer(P(), q);
     if (typeof res.e === 'number') M.holdStep(res.e, ok); // the opening hold (quiz.js answer)
     // The exam (quiz.js answer): a miss ends it; EXAM.n right with TYPED.exam typed, and each variant group right
@@ -749,30 +744,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
         ok = c === t;
       if (M.introLive && !off) {
         M.introLive(t);
-        const q = C.scoreIn({
-          t,
-          c,
-          ok,
-          k: 4,
-          chs,
-          cv: !!G[c],
-          ph: ph.map(p => p.f),
-          d0: (ph.length === 1 ? M.PICKD.SINGLE : 0) + mean(ph.map(p => ctx.photoDiff(t, p))),
-          fam: M.famOf(t, ph),
-          cf: M.confTerm(t, chs, 4),
-          look: () => M.pgLook(t, chs),
-          R: 1,
-          Rc: 1,
-          p: M.startP(),
-          timed: false,
-          df: 0,
-          dt: 0,
-          dom: true,
-          mu: M.genusDiff(t),
-          ...(!ok && G[c] ? {muc: M.genusDiff(c)} : {}),
-          ...(G[t].from ? {from: G[t].from} : {}),
-          ...(!ok && G[c] && G[c].from ? {cfrom: G[c].from} : {})
-        });
+        const q = scoreQ(M, ctx, G, {t, c, ok, k: 4, chs, seen: ph});
         const res = C.scoreAnswer(P(), q);
         if (M.LIVE_PACE && typeof res.e === 'number') M.holdStep(res.e, ok);
         noteRecent(P()[t], ph);

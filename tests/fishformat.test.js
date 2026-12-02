@@ -2,8 +2,8 @@ require('./slot.js').testGuard();
 // The per-format offsets of the subject in play (model.js pfmt): the sheet's PFMT (?stats=1 fmt) is fitted on the
 // corals' answers only (Code.gs stats_ reads the replayed subject's rows), so a fish answer is aimed and scored with
 // every format at 0 (the app's own expectation before any fit), never with a coral offset; the corals keep PFMT, the
-// very object. The photo memory's offsets follow the same rule (tests/fishmemory.test.js). model.js and quiz.js run
-// in a vm; the draw through tests/rareease.js.
+// very object. The photo memory's offsets follow the same rule (tests/fishmemory.test.js). model.js runs in a vm
+// and the question quiz.js hands the scorer is core.js scoreInputs; the draw through tests/rareease.js.
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -13,8 +13,7 @@ const cut = require('./block.js');
 const C = require('../core.js');
 const {engine} = require('./rareease.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const model = read('model.js'),
-  quiz = read('quiz.js');
+const model = read('model.js');
 // Offsets as the live sheet gives them (?stats=1 fmt, fitted on the corals' answers).
 const CORAL = {
   k4: [0.15, 1306],
@@ -56,47 +55,41 @@ function pfmtOf(subject, F) {
   );
   return ctx.M;
 }
-// quiz.js answer's own question (what it hands core.js scoreAnswer), run from its source with model.js stubbed, its pfmt
+// quiz.js answer's own question (what it hands core.js scoreAnswer: core.js scoreInputs) with model.js stubbed, its pfmt
 // the subject's; mode and chs as the game builds them.
-const QSRC = cut(quiz, '  const q = scoreIn({', '\n  });\n', {through: true, file: 'quiz.js'});
 function question(subject, F, {mode, chs, k}) {
   const {pfmt} = pfmtOf(subject, F),
     ph = [{f: 'u-1', view: 'wide'}];
-  const env = {
-    scoreIn: C.scoreIn,
-    target: 'u',
-    c: 'u',
-    good: true,
-    k,
-    chs,
-    seenPh: ph,
-    mu: null, // no photo of the mimicry class (quiz.js answer: model.js mimUnit)
-    unseen: null,
-    ph,
-    solo: 0.5,
-    fx: /\|f(\||$)/.test(mode) ? [] : null, // a Find the X's tiles (recordAnswer fx), none here
-    warm: false,
-    SHOWNQ: null,
-    R: 1, // no comeback (quiz.js answer hands quiz.js recordAnswer its recalls)
-    Rc: 1,
-    tm: {rt: 4},
-    GX: () => ({}),
-    photoDiff: () => 0.2,
-    famOf: () => 0,
-    confTerm: () => 0,
-    pgLook: () => false,
-    recallAt: () => 1,
-    startP: () => 0,
-    mq: mode,
-    tq: null, // no typed question's smaller fault (recordAnswer tq)
-    fmtOf: C.fmtOf,
-    fmtOff: C.fmtOff,
-    pfmt,
-    genusDiff: () => 0,
-    photoTimeQ: () => undefined // quiz.js photoTimeQ: no photo time term (before RTNET_SHEET)
-  };
-  vm.createContext(env);
-  return vm.runInContext(QSRC + '\nq;', env);
+  return C.scoreInputs(
+    {
+      t: 'u',
+      c: 'u',
+      ok: true,
+      k,
+      chs,
+      seen: ph,
+      unseen: null,
+      fx: /\|f(\||$)/.test(mode) ? [] : null, // a Find the X's tiles (recordAnswer fx), none here
+      R: 1, // no comeback (quiz.js answer hands quiz.js recordAnswer its recalls)
+      Rc: 1,
+      like: null, // no photo of the mimicry class (quiz.js answer: model.js mimUnit)
+      z: null, // no typed question's smaller fault (recordAnswer tq)
+      mq: mode,
+      sec: 4
+    },
+    {
+      unit: () => ({}),
+      single: 0.5,
+      photoDiff: () => 0.2,
+      famOf: () => 0,
+      confTerm: () => 0,
+      pgLook: () => false,
+      startP: () => 0,
+      pfmt,
+      genusDiff: () => 0,
+      photoTimeQ: () => undefined // quiz.js photoTimeQ: no photo time term (before RTNET_SHEET)
+    }
+  );
 }
 // The formats a question can have (core.js fmtOf): 2 plausible among 4, 4 plausible, Again, typed, Find the X.
 const FORMATS = [
@@ -179,9 +172,11 @@ test('the game reads the per-format offsets only through pfmt (every browser fil
     'sync.js: PFMT = fmtsOf(j); // per-format offsets (sheet v77, core.js fmtOffsetsOf)',
     "sync.js: st = S.replay ? {mem: PMEM, conf: PCONF, fmt: PFMT, gd: typeof PGD === 'object' ? PGD : {}} : {},"
   ]);
-  // quiz.js scores with the subject's offsets.
-  assert.match(quiz, /df: fmtOff\(pfmt\(\), fmtOf\(mq, chs\.length\)\)/);
-  assert.match(quiz, /dt: fmtOff\(pfmt\(\), 'typed'\)/);
+  // quiz.js scores with the subject's offsets: it hands pfmt to core.js scoreInputs, which reads them only through it.
+  assert.match(read('quiz.js'), /scoreInputs\([^;]*\bpfmt\b[^;]*\);/);
+  assert.match(read('core/ability.js'), /F = model\.pfmt \? model\.pfmt\(\) : null/);
+  assert.match(read('core/ability.js'), /df: fmtOff\(F, fmtOf\(x\.mq, chs\.length\)\)/);
+  assert.match(read('core/ability.js'), /dt: fmtOff\(F, 'typed'\)/);
   assert.match(model, /aimOff\(k, fmtOff\(pfmt\(\), f\)\)/);
 });
 

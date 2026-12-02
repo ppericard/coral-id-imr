@@ -199,7 +199,9 @@ A wrong answer counts against both units (rule L2), but differently:
 
 Every answer is scored by one function, `core.js` `scoreAnswer`, in the game (`quiz.js` `recordAnswer`) and in every
 full replay of the answer log (the sheet's, the admin's, a device's: `core.js` `replayProgress`), so a rule is written
-once and both give the same state. Its inputs, as the game had them:
+once and both give the same state. Its inputs, as the game had them, are built by one function, `core.js` `scoreInputs`
+(from the question and the model's reads handed in, rounded as logged by `scoreIn`), which `quiz.js` `recordAnswer` and the
+rated world (`tools/ratedworld.js`) both call:
 
 - `t` the unit shown, `c` the unit given, `ok`, `k` the plausible choices (Infinity typed), `chs` the choices offered;
 - `fx` a Find the X (the unit given is the photo tapped's, whose record nothing moves: "The genus wrongly given in the
