@@ -1,0 +1,13 @@
+# Codex comparison 10: perceptual learning and instructional design
+
+Linear: REE-330. Translated into English from the French Linear document "Comparaison indépendante Codex · REE-330 · Perceptual learning and instructional design".
+
+**Independent reading by Codex.** [F7R](<https://docs.google.com/document/d/1k83NrwHxVFZcznVjlXkrHfER2wMHb-0lVj3nVBVqxAw/edit>) and [V6H](<https://docs.google.com/document/d/1LnSt0roGNQGlIQNacV5O3a29uLuB6u65ukRwVEoWKCY/edit>) concern [commit 7cbd546](<https://github.com/ppericard/coral-id-imr/tree/7cbd5460db89b42e5d711f56ca8b098a4241440c>). The mentions of trials, sample sizes and observations below refer to the conditions described by their authors.
+
+### The exercise the feedback responds to
+
+Both texts defend active recall, the contrast of confused taxa and visual feedback. F7R asks which error trainers actually correct on a follow-up image and whether anything from the quiz is retained several weeks later. V6H shows a more immediate problem: on the same Acropora shot, two size bands get a positive answer, because the key contains the genus's possibilities. Both answers can be valid for a question about the genus; the exercise does not establish that the character was visible on this specimen. This distinction affects content, scoring and the choice of photos.
+
+**Decision.** Keep questions about the knowledge of a genus, stating them as such. For observation questions, prepare a few images where an expert has marked the visible character, provide the scale if it matters, and allow "impossible on this view". Follow an annotated example with another, unannotated specimen. Confusions between cryptic species justify practising the appropriate rank or the referral; a finer identification is not always better. None of these corrections implies having the whole corpus annotated before the pilot.
+
+**What separates a good idea from a pedagogical result.** A local defect is checked with the scoring scale and the shot. The value for the learner is measured on independent observations, before, after and at a distance, with a task matching the protocol. For IMR, consider points to annotate, with non-coral and ambiguous cases if trainers actually meet them. Elsewhere, choose the partner's task. Compare with the support actually used, also measuring trainer time. Distinguish training on the same images, transfer to another individual and retention. The number of images or the duration proposed by a reviewer remain protocol choices to be worked out. [REE-320](<https://linear.app/reef-id/issue/REE-320>), [REE-58](<https://linear.app/reef-id/issue/REE-58>).

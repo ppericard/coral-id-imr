@@ -485,27 +485,57 @@ const unitTiles = n => ((GX(n) || {views: {}}).views.wide || []).filter(p => p &
 // or a slow line measured (linkBps). The enlarged view loads the 1600 px file (Saver: on a click).
 let PQ = store.get('reefid-photo-q', 'auto');
 // The line as the app measures it (the browsers' estimate misses a ~86 kbit/s field link): network bytes over receiving
-// time (Resource Timing, overlaps once, caches nothing) from LINK.MIN bytes, kept (LINK.KEY) for a launch from cache.
+// time (Resource Timing, overlaps once) of the newest transfers, LINK.SPAN bytes of them (not the page's whole life: a
+// line that changed mid-visit shows within a few files), from LINK.MIN bytes. A file that crossed no line is no sample:
+// a cache hit (transferSize 0), a 304 or a header-only reply (no body over the network); a photo origin that hides its
+// timing (no Timing-Allow-Origin) gives none either. Kept (LINK.KEY: {b: bit/s, t: when its newest sample ended}) for a
+// launch from cache, and dropped LINK.TTL after that sample: a line left an hour ago is not this one (REE-340).
 // LINK.SLOW 500 kbit/s: a question's 960 px pair (~170 KB) then takes over ~3 s; to recalibrate on the logged links.
-const LINK = {SLOW: 5e5, MIN: 40000, KEY: 'reefid-link'};
-let linkBps = store.get(LINK.KEY, 0),
+const LINK = {SLOW: 5e5, MIN: 40000, SPAN: 150000, TTL: 36e5, KEY: 'reefid-link'};
+const linkAlive = t => Date.now() - t < LINK.TTL && Date.now() - t > -6e4;
+// A saved estimate that is still alive; one saved as a bare number (before REE-340) has no date, so it is dropped.
+const linkSaved = store.get(LINK.KEY, 0);
+let linkBps = linkSaved && linkSaved.b > 0 && linkAlive(linkSaved.t) ? linkSaved.b : 0,
+  linkT = linkBps ? linkSaved.t : 0,
   linkAt = 0;
 const linkMeasure = () => {
+  if (linkBps && !linkAlive(linkT)) linkBps = 0;
   if (Date.now() - linkAt < 2000 || !window.performance || !performance.getEntriesByType) return linkBps;
   linkAt = Date.now();
+  const O = performance.timeOrigin || 0,
+    S = [];
+  let bytes = 0;
   const E = performance
     .getEntriesByType('resource')
-    .filter(e => e.transferSize > 0 && e.responseEnd > e.responseStart)
-    .sort((a, b) => a.responseStart - b.responseStart);
-  let bytes = 0,
-    time = 0,
+    .filter(
+      e =>
+        e.transferSize > 0 &&
+        e.encodedBodySize > 0 &&
+        e.transferSize >= e.encodedBodySize &&
+        e.responseEnd > e.responseStart &&
+        linkAlive(O + e.responseEnd)
+    )
+    .sort((a, b) => b.responseEnd - a.responseEnd);
+  // The newest LINK.SPAN bytes: the last file counts only for what fills the span (the newest part of its receiving
+  // time), so one big old download cannot outweigh the few small files that came after it.
+  for (const e of E) {
+    if (bytes >= LINK.SPAN) break;
+    const n = Math.min(e.transferSize, LINK.SPAN - bytes);
+    S.push({s: e.responseEnd - ((e.responseEnd - e.responseStart) * n) / e.transferSize, e: e.responseEnd});
+    bytes += n;
+  }
+  let time = 0,
     end = 0;
-  E.forEach(e => {
-    bytes += e.transferSize;
-    if (e.responseEnd > end) time += e.responseEnd - Math.max(e.responseStart, end);
-    end = Math.max(end, e.responseEnd);
+  S.sort((a, b) => a.s - b.s).forEach(x => {
+    if (x.e > end) time += x.e - Math.max(x.s, end);
+    end = Math.max(end, x.e);
   });
-  if (bytes >= LINK.MIN && time > 0) store.set(LINK.KEY, (linkBps = Math.round((bytes * 8000) / time)));
+  if (bytes >= LINK.MIN && time > 0) {
+    const b = Math.round((bytes * 8000) / time),
+      t = Math.round(O + Math.max(...S.map(x => x.e)));
+    if (b !== linkBps || t !== linkT) store.set(LINK.KEY, {b, t});
+    ((linkBps = b), (linkT = t));
+  }
   return linkBps;
 };
 // Load times (event 'load', one a visit: the loading order and LINK.SLOW set from real lines), seconds from navigation:
