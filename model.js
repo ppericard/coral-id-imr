@@ -2674,12 +2674,15 @@ const grpNeeds = n => varLeft(n).length > 0 || ((P[n] || {}).bx !== 1 && !boxWai
 const grpSet = n => ((grpOf(n) || {}).sibs || []).filter(examOn);
 // The species the group's exam asks next: of the set, those that still need it, the one asked least recently (s.ex.at; one never
 // asked, or whose exam a miss ended, comes first), then in the group's order. '' when none does.
-const grpNext = n => {
+// In the app, a view of the state version per group (its first species: every species of the group asks, once per answer).
+const grpNextCalc = n => {
   const at = m => ((P[m] || {}).ex || {at: -1}).at;
   return grpSet(n)
     .filter(grpNeeds)
     .reduce((a, m) => (a && at(a) <= at(m) ? a : m), '');
 };
+const grpNextView = typeof stateViewBy === 'function' ? stateViewBy('grpNext', grpNextCalc) : grpNextCalc;
+const grpNext = n => grpNextView(((GX(n) || {}).sibs || [n])[0]);
 // The species a right answer on n learns now: the whole set, once every one of it has its box ticked and no variant group left.
 const grpPassed = n => {
   const S = grpSet(n);
