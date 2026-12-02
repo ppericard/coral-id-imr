@@ -23,8 +23,14 @@ test('holdE: the logged e with its format offset, as the fit reads it; e itself 
     assert.strictEqual(C.holdE(e, m, ch, sc), want, JSON.stringify([e, m, ch, sc]));
     const g = C.guessOf(m, ch),
       rec = typeof sc === 'string' ? JSON.parse(sc) : sc;
-    assert.strictEqual(want, ref(e, g, rec && rec.d !== undefined ? rec.o : 0, rec && rec.s), 'the reference reading agrees');
+    assert.strictEqual(want, ref(e, g, rec && rec.d !== undefined ? rec.o : 0, rec && rec.s, rec && rec.r), 'the reference reading agrees');
   }
+  // A comeback after a long break (Codex review of #1706): the recall R is a ceiling the offset never lifts e past,
+  // g + (1 - g) R, whatever the offset and the expectation under it (g 1/2, R 0.1: 0.55).
+  for (const o of [0.22, 1.23, 3, 8])
+    for (const e of [0.51, 0.52, 0.53, 0.54, 0.55]) assert.ok(C.holdE(e, 'quiz|c|k2', H.C4, {d: 0.1, o, r: 0.1}) <= 0.55, `e ${e}, o ${o}`);
+  const codex = C.holdE(0.525, 'quiz|c|k2', H.C4, {d: 0.1, o: 1.23, r: 0.1});
+  assert.ok(codex <= 0.55 && Math.abs(codex - 0.5387) < 5e-4, String(codex));
   // A positive offset raises the expectation, a negative one lowers it, for an expectation above the guess rate (1/2).
   for (const e of [0.6, 0.75, 0.9]) {
     assert.ok(C.holdE(e, 'quiz|k2', H.C4, {d: 0, o: 0.5}) > e);
@@ -78,16 +84,20 @@ const CORE_SRC = read('core.js'),
   };
 
 test('mutants of holdE are caught by the worked values', () => {
-  const D = 'd = rec && rec.o ? rec.o * (rec.s || 1) : 0;',
-    Q = 'q = Math.min(0.99, Math.max(0.01, g < 1 ? (e - g) / (1 - g) : 0.5)),';
+  const D = 'd = rec && rec.o ? rec.o * (rec.s || 1) : 0,',
+    Q = 'q = Math.min(0.99, Math.max(0.01, g < 1 ? (e - g) / ((1 - g) * R) : 0.5)),';
   [
-    ['the offset left out', D, 'd = 0;'],
-    ['the offset taken the wrong way', D, 'd = rec && rec.o ? -rec.o * (rec.s || 1) : 0;'],
-    ['the shared slope left out', D, 'd = rec && rec.o ? rec.o : 0;'],
+    ['the offset left out', D, 'd = 0,'],
+    ['the offset taken the wrong way', D, 'd = rec && rec.o ? -rec.o * (rec.s || 1) : 0,'],
+    ['the shared slope left out', D, 'd = rec && rec.o ? rec.o : 0,'],
+    ['the recall left out', "R = rec && typeof rec.r === 'number' ? rec.r : 1;", 'R = 1;'],
+    ['the recall taken off the share and not put back', 'x = g + ((1 - g) * R) /', 'x = g + (1 - g) /'],
+    ['the recall left inside the share', '(e - g) / ((1 - g) * R)', '(e - g) / (1 - g)'],
+    ['no recall divides', ' || !(R > 0)', ''],
     ['no guess rate', "g = guessOf(String(m || ''), ch),", 'g = 0,'],
     ['the guess rate from the choices only', "g = guessOf(String(m || ''), ch),", "g = guessOf('quiz', ch),"],
-    ['the share not clamped', Q, 'q = g < 1 ? (e - g) / (1 - g) : 0.5,'],
-    ['clamped at 90%', Q, 'q = Math.min(0.9, Math.max(0.01, g < 1 ? (e - g) / (1 - g) : 0.5)),'],
+    ['the share not clamped', Q, 'q = g < 1 ? (e - g) / ((1 - g) * R) : 0.5,'],
+    ['clamped at 90%', Q, 'q = Math.min(0.9, Math.max(0.01, g < 1 ? (e - g) / ((1 - g) * R) : 0.5)),'],
     ['not rounded', 'return Math.round(x * 1e4) / 1e4;', 'return x;'],
     ['an expectation of 0 read', '!(e > 0)', 'false'],
     ['a record that fails its check read', 'scoreRec(sc)', 'sc'],

@@ -600,10 +600,11 @@ it shows.
   answer of that subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject, from v211,
   the real-log check in [its record](decisions/2026-11-20-one-hold-path-app.md)). While it is on the questions are easier ("Easier questions when a run goes wrong").
   **The expectation it reads is the full prediction: the logged e with the answer's format offset o** (Pierre,
-  2026-12-02 07:28, «2 oui», the decision of REE-374; `core.js` `holdE`): g + (1 − g) sig(logit((e − g) / (1 − g)) + o),
+  2026-12-02 07:28, «2 oui», the decision of REE-374; `core.js` `holdE`): g + (1 − g) R sig(logit((e − g) / ((1 − g) R)) + o),
   g the guess rate (`guessOf`: the mode and the choices), the share clamped to 1-99%, o the offset in the answer's scoring
-  record (× its shared slope s when it says one), the way the fit reads e ("Per-format offsets"). An answer with no offset
-  reads its e as before. Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
+  record (× its shared slope s when it says one), the way the fit reads e ("Per-format offsets"), R the recall of a
+  comeback question (the record's r, 1 without one), kept outside the sigmoid as the scorer logs e, so the offset never
+  lifts e past g + (1 − g) R. An answer with no offset reads its e as before. Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
   than the app thought (2 plausible choices among 4 shown: about +1.2 logits) was expected to be answered less well than
   it was, and the hold ran short: on the first evening of the 2026-12-01 cohort, P1's hold was on for 44 of 203
   answers on the logged e and 98 on the full prediction (REE-376, rule L12: the real log read through the connector and
