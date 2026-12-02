@@ -97,6 +97,39 @@ test('the sea slugs’ files read as the scheme’s: every unit id spelt subject
   }
 });
 
+// Codex, PR #1714: an edit the admin published keeps its place under the scheme. A keyed slot's name holds a unit id
+// (lsrc/g:Nembrotha: the look-alike line of a pair), so it moves with the node's id and the file's own keys; else
+// contentEntries finds no such line and the edit is orphaned (A1: curation is never changed automatically).
+test('the curation’s keyed slots (lsrc/<unit>) read in the scheme: a published edit of a look-alike line still applies (A1)', () => {
+  const g = NEWF.genera.find(x => x.lsrc && Object.keys(x.lsrc).length),
+    k = Object.keys(g.lsrc)[0],
+    line = [{t: 'My own line', u: 'https://example.org/x'}],
+    // as the admin writes it, in the old ids
+    cur = {
+      seaslug: {
+        content: {nodes: {[down(g.id)]: {['lsrc/' + down(k)]: {v: line, was: g.lsrc[k], t: 1, by: 'ed'}}}},
+        flag: {}
+      }
+    },
+    got = C.idsOfFile(cur, 'curation.json');
+  assert.deepStrictEqual(Object.keys(got.seaslug.content.nodes), [g.id], 'the node');
+  assert.deepStrictEqual(Object.keys(got.seaslug.content.nodes[g.id]), ['lsrc/' + k], 'the slot name holds the unit in the scheme');
+  const L = C.contentEntries(SS, NEWF, C.contentOf(got, SS));
+  assert.deepStrictEqual(
+    L.map(x => [x.node, x.slot, x.state]),
+    [[g.id, 'lsrc/' + k, 'fresh']],
+    'not an orphan'
+  );
+  const R = C.contentApply(SS, NEWF, got);
+  assert.deepStrictEqual(R.genera.find(x => x.id === g.id).lsrc[k], line, 'the edit is in force');
+  // read back in the old ids (the sheet and the admin read the file so): the file as it was written
+  assert.deepStrictEqual(mapIds(got, down), cur);
+  assert.strictEqual(C.idsOfFile(got, 'curation.json', true), got, 'idempotent (the app’s read)');
+  // the other subjects' slots, and any slot name that holds no unit, as they are
+  const fish = {fish: {content: {nodes: {'f:Damselfishes': {'look/f:Angelfishes': {v: 'x'}, cues: {v: ['a/b:c']}}}}}};
+  assert.strictEqual(C.idsOfFile(fish, 'curation.json', true), fish, 'own: the fish’s part untouched');
+});
+
 test('its units, the replay’s units and the leaderboard tree: the old ones mapped, nothing else moves (A1)', () => {
   const O = units(RAW.f),
     N = units(NEWF);

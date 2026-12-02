@@ -1729,8 +1729,15 @@
       const x = idsRead(v[k], f);
       if (x !== v[k]) idPut((w = w || {...v}), k, x);
     });
-    return idKeys(w || v, k => idsRead(k, f));
+    return idKeys(w || v, k => idsKey(k, f));
   }
+  // A key of a content file: an id, a pair, or the stored name of a keyed slot (SUBJECTS content: lsrc/g:Nembrotha, a
+  // look-alike line by the other genus's id), whose unit id after the slash moves with the rest, so the admin's published
+  // edit still finds its line (rule A1: the curation is never changed automatically).
+  const idsKey = (k, f) => {
+    const j = typeof k === 'string' ? k.indexOf('/') : -1;
+    return j > 0 && /^[A-Za-z.]+$/.test(k.slice(0, j)) ? k.slice(0, j + 1) + idsRead(k.slice(j + 1), f) : idsRead(k, f);
+  };
   // A content file the sheet or the app reads (data.json, fish.json, seaslug.json, a game file, curation.json) in the form
   // each subject is kept in: a switched subject's own files, and its part of curation.json (SUBJECTS admin cur), in the
   // scheme's spelling; everything else in the old one (idIn), as idsRead gives it. The file itself comes back when no id

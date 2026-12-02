@@ -136,11 +136,24 @@ const log = [
   {id: 'c1', t: '2026-11-03T06:00:00.000Z', g: 'Acropora', a: 'Montipora', ok: 0, m: 'quiz', ph: 'ac-1', ch: 'Acropora Montipora'}
 ];
 const copyText = JSON.stringify(progress);
+// The questions kept unanswered (quiz.js PEND: pendRec's record under the game's key), one of each kind the app keeps: a
+// Which, a Find the X (fd: each tile's unit and photo), an Again and a Look-alike (pr: the pair), a duel with no pair and a
+// pair's duel (its key holds the pair: quiz-duel|a|b), the custom quiz's.
+const PH = [['seaslug-1', 'wide']];
+const PENDING = {
+  quiz: {t: G[0], c: G, k: 1, kind: 'which', sh: PH},
+  'quiz-find': {t: G[0], c: G, k: 0, kind: 'find', sh: PH, fd: G.map((g, i) => [g, [`seaslug-${i + 1}`, 'wide']])},
+  'quiz-again': {t: G[1], c: [G[1], G[0]], k: 0, kind: 'again', pr: [G[1], G[0]], sh: PH},
+  'quiz-look': {t: G[2], c: [G[2], G[0]], k: 0, kind: 'look', pr: [G[2], G[0]], sh: PH},
+  'quiz-duel': {t: G[0], c: [G[0], G[1]], k: 0, kind: 'duel', sh: PH},
+  ['quiz-duel|' + G[1] + '|' + G[2]]: {t: G[1], c: [G[1], G[2]], k: 0, kind: 'duel', sh: PH},
+  'quiz-custom|play': {t: G[2], c: G, k: 2, kind: 'which', sh: PH}
+};
 const stored = () => ({
   'reefid-sync-seaslug-progress': progress,
   'reefid-sync-seaslug-intro': {[G[0]]: [3, 1, 1000, 's', 3]},
   'reefid-sync-seaslug-custom': {g: [G[0], G[1]], t: 5},
-  'reefid-seaslug-pending': {quiz: {t: G[0], c: G, k: 1, kind: 'which', sh: [['seaslug-1', 'wide']]}},
+  'reefid-seaslug-pending': PENDING,
   'reefid-log0': log,
   'reefid-anonq': log.slice(0, 2),
   'reefid-acked': {n: 'ana', u: 'https://x/exec', L: [[1700000000000, log[0]]], r: [[1700000000000, log[1]]], h: 0},
@@ -350,4 +363,78 @@ test('the request names the subjects the app holds in the scheme (idform), on ev
     got,
     'idempotent'
   );
+});
+
+// The class of miss a Codex review found three times in this step (PR #1714): a stored unit id the move or a reader does not
+// translate (a Find the X's tiles, the page key of a pair's duel, a slot name, a route's unit). This test closes it for what
+// the device keeps: the move runs over a state holding every kind of record, then EVERY string and key of every sea slug
+// store is scanned, whole and in the halves of a pair (A|B), in the JSON texts inside (a queue entry's Offered, the copy's
+// texts), for an id of the old form. What it finds is a place the move missed.
+const old = id => /^(g|f|s|sci|c):[A-Za-z0-9]/.test(id) || C.idUp(id, 'seaslug') !== id;
+function leftOver(v, path = '$', out = []) {
+  const str = (s, where) => {
+    if (/^\s*[[{]/.test(s))
+      try {
+        return leftOver(JSON.parse(s), where + '(json)', out);
+      } catch (e) {}
+    s.split('|').forEach(x => old(x) && out.push(where + ' = ' + x));
+  };
+  if (typeof v === 'string') str(v, path);
+  else if (Array.isArray(v)) v.forEach((x, i) => leftOver(x, path + '[' + i + ']', out));
+  else if (v && typeof v === 'object')
+    Object.keys(v).forEach(k => {
+      str(k, path + ' key');
+      leftOver(v[k], path + '.' + k, out);
+    });
+  return out;
+}
+test('after the move no old sea slug id is left in any store (the scan of every string and key)', () => {
+  const d = device(stored());
+  d.start();
+  const left = [];
+  for (const k of SEA) {
+    let v = d.get(k);
+    // (a queue also holds the fish's and the corals' answers, under their own ids: only the sea slugs' are scanned)
+    if (Array.isArray(v)) v = v.filter(a => a && a.s === 'seaslug');
+    if (k === 'reefid-acked') v = {...v, L: v.L.filter(x => x[1].s === 'seaslug'), r: v.r.filter(x => x[1].s === 'seaslug')};
+    if (k === 'reefid-account')
+      v = {
+        ...v,
+        log: v.log.filter(a => a.s === 'seaslug'),
+        base: 0,
+        fbase: 0,
+        name: 0,
+        sd: {...v.sd, d: {...v.sd.d, 'reefid-sync-fish-progress': 0, 'reefid-sync-coral-progress': 0}}
+      };
+    leftOver(v, k, left);
+  }
+  assert.deepStrictEqual(left, [], 'old ids left after the move');
+  // the scan itself finds them where there are some (a state not moved)
+  const raw = device(stored());
+  assert.ok(leftOver(raw.get('reefid-seaslug-pending'), 'pending').length >= 10, 'the scan sees the old ids of the kept questions');
+  // every kept question is a record pendBuild accepts as to its units (quiz.js: t, c, pr and every tile's unit are known units;
+  // the key of a pair's duel is the page the app opens, with the pair in the scheme)
+  const P = d.get('reefid-seaslug-pending');
+  assert.deepStrictEqual(Object.keys(P).sort(), [
+    'quiz',
+    'quiz-again',
+    'quiz-custom|play',
+    'quiz-duel',
+    'quiz-duel|seaslug:genus:Hypselodoris|seaslug:genus:Nembrotha',
+    'quiz-find',
+    'quiz-look'
+  ]);
+  assert.deepStrictEqual(
+    P['quiz-find'].fd.map(x => x[0]),
+    G.map(up)
+  );
+  assert.deepStrictEqual(P['quiz-again'].pr, [up(G[1]), up(G[0])]);
+  assert.deepStrictEqual(P['quiz-look'].pr, [up(G[2]), up(G[0])]);
+  assert.deepStrictEqual(
+    P['quiz-find'].fd.map(x => x[1]),
+    G.map((g, i) => [`seaslug-${i + 1}`, 'wide']),
+    'the photos kept'
+  );
+  // the fish's and the corals' kept questions are not touched
+  assert.deepStrictEqual(d.get('reefid-fish-pending'), stored()['reefid-fish-pending']);
 });

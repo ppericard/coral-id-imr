@@ -87,9 +87,11 @@
       lv = C.LEVELS[C.levelOf(id)];
     return g && g.name ? g.name : C.idParts(id) ? C.idParts(id).key : lv ? String(id).slice(lv.pre.length) : String(id);
   };
+  // The unit in the admin's form (the old ids, as its registries and the built files hold them: core.js idIn): a unit read
+  // from a page's address is the scheme's for a subject switched to it (routeIn), told by an app in either form.
   const unitOf = id => {
     const S = unitSubj(id);
-    return S ? C.renamedId(S, String(id)) : '';
+    return S ? C.idIn(C.renamedId(S, String(id))) : '';
   };
   // What a report is about and where it was sent from: its source (game, photo, sheet, marks or page), the unit
   // (the expected one; else the unit whose sheet the page shows: a sheet id the script did not keep, a feedback sent from a

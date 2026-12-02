@@ -8163,8 +8163,15 @@ const CORE_ = (function () { const module = {exports: {}};
       const x = idsRead(v[k], f);
       if (x !== v[k]) idPut((w = w || {...v}), k, x);
     });
-    return idKeys(w || v, k => idsRead(k, f));
+    return idKeys(w || v, k => idsKey(k, f));
   }
+  // A key of a content file: an id, a pair, or the stored name of a keyed slot (SUBJECTS content: lsrc/g:Nembrotha, a
+  // look-alike line by the other genus's id), whose unit id after the slash moves with the rest, so the admin's published
+  // edit still finds its line (rule A1: the curation is never changed automatically).
+  const idsKey = (k, f) => {
+    const j = typeof k === 'string' ? k.indexOf('/') : -1;
+    return j > 0 && /^[A-Za-z.]+$/.test(k.slice(0, j)) ? k.slice(0, j + 1) + idsRead(k.slice(j + 1), f) : idsRead(k, f);
+  };
   // A content file the sheet or the app reads (data.json, fish.json, seaslug.json, a game file, curation.json) in the form
   // each subject is kept in: a switched subject's own files, and its part of curation.json (SUBJECTS admin cur), in the
   // scheme's spelling; everything else in the old one (idIn), as idsRead gives it. The file itself comes back when no id
@@ -8231,13 +8238,19 @@ const CORE_ = (function () { const module = {exports: {}};
       subjDev(S.id, 'pending'),
       pq => {
         if (!pq || typeof pq !== 'object' || Array.isArray(pq)) return pq;
+        // a record: the unit asked (t), the choices (c), the pair an Again or a Look-alike names (pr) and each Find the X
+        // tile's unit (fd: [unit, photo]); its key is the game's page, a pair's duel holding the pair (quiz-duel|a|b)
         const one = x => (typeof x === 'string' ? unitIn(S, x) : x),
+          key = k => k.split('|').map(one).join('|'),
+          rec = v => ({
+            ...v,
+            ...(typeof v.t === 'string' ? {t: one(v.t)} : {}),
+            ...(Array.isArray(v.c) ? {c: v.c.map(one)} : {}),
+            ...(Array.isArray(v.pr) ? {pr: v.pr.map(one)} : {}),
+            ...(Array.isArray(v.fd) ? {fd: v.fd.map(x => (Array.isArray(x) ? [one(x[0]), ...x.slice(1)] : x))} : {})
+          }),
           moved = Object.fromEntries(
-            Object.entries(pq).map(([k, v]) =>
-              v && typeof v === 'object' && !Array.isArray(v)
-                ? [k, {...v, ...(typeof v.t === 'string' ? {t: one(v.t)} : {}), ...(Array.isArray(v.c) ? {c: v.c.map(one)} : {})}]
-                : [k, v]
-            )
+            Object.entries(pq).map(([k, v]) => [key(k), v && typeof v === 'object' && !Array.isArray(v) ? rec(v) : v])
           );
         return JSON.stringify(moved) === JSON.stringify(pq) ? pq : moved;
       }

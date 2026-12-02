@@ -379,7 +379,9 @@ The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Each subject 
 the ids in use before the scheme until their steps. A switched subject's units are spelt in the scheme in the app and in the
 sheet's keeping and computing; the content files keep the old ids until the builders move (step 10), and are read as the
 scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn` and `curIn`, the sheet's
-`mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`). The sync script reads both
+`mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`); the admin's published
+edits move with them, the unit after the slash of a keyed slot's name included (`lsrc/g:Nembrotha`), so an edit still finds
+its line. The sync script reads both
 forms and answers an app in the form it asks ([sync.md](sync.md#unit-ids-in-both-forms)); the app names the subjects it
 holds in the scheme (`idform`) and moves its stored ids once ([storage.md](storage.md#moving-data-written-under-older-names)). The admin and
 the evaluation tools read both forms too (below) and stay in the old one. An address keeps the old ids (`routeOut` and

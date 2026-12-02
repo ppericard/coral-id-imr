@@ -136,7 +136,9 @@ have moved.
 units spelt `subject:rank:Key`, so the ids this device stores for it move **once**, as `migrateRoutes` does (Pierre,
 2026-12-01 13:48, REE-369), at the first start of the app that knows the switch, before anything reads them and before the
 first sync, through the subject's alias table (`core.js` `unitIn`, `renameUnits`, `renameLogEntry`): the progress, the
-first-meeting cards, the custom quiz's list and the pending question's unit and choices (`app.js` `unitsRenamed`, `unitJobs`),
+first-meeting cards, the custom quiz's list and each pending question's units (the unit asked and the choices, the pair an Again
+or a Look-alike names, each Find the X tile's unit) and its key, a pair's duel holding the pair (`quiz-duel|a|b`)
+(`app.js` `unitsRenamed`, `unitJobs`; `tests/idswitchdevice.test.js` scans every store for an id of the old form),
 then the answers queued (the account's log, `reefid-log0`, `reefid-anonq`), the answers kept for a restore (`reefid-acked`),
 the sign-in record's copies (the progress as last sent or received, the text of a send on its way, the copy a light save's
 delta is against), the anonymous base and the pooled statistics kept from the sheet (`sync.js` `storesIn`). Each store is

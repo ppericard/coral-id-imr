@@ -23,13 +23,19 @@
       subjDev(S.id, 'pending'),
       pq => {
         if (!pq || typeof pq !== 'object' || Array.isArray(pq)) return pq;
+        // a record: the unit asked (t), the choices (c), the pair an Again or a Look-alike names (pr) and each Find the X
+        // tile's unit (fd: [unit, photo]); its key is the game's page, a pair's duel holding the pair (quiz-duel|a|b)
         const one = x => (typeof x === 'string' ? unitIn(S, x) : x),
+          key = k => k.split('|').map(one).join('|'),
+          rec = v => ({
+            ...v,
+            ...(typeof v.t === 'string' ? {t: one(v.t)} : {}),
+            ...(Array.isArray(v.c) ? {c: v.c.map(one)} : {}),
+            ...(Array.isArray(v.pr) ? {pr: v.pr.map(one)} : {}),
+            ...(Array.isArray(v.fd) ? {fd: v.fd.map(x => (Array.isArray(x) ? [one(x[0]), ...x.slice(1)] : x))} : {})
+          }),
           moved = Object.fromEntries(
-            Object.entries(pq).map(([k, v]) =>
-              v && typeof v === 'object' && !Array.isArray(v)
-                ? [k, {...v, ...(typeof v.t === 'string' ? {t: one(v.t)} : {}), ...(Array.isArray(v.c) ? {c: v.c.map(one)} : {})}]
-                : [k, v]
-            )
+            Object.entries(pq).map(([k, v]) => [key(k), v && typeof v === 'object' && !Array.isArray(v) ? rec(v) : v])
           );
         return JSON.stringify(moved) === JSON.stringify(pq) ? pq : moved;
       }
