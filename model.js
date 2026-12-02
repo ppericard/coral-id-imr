@@ -223,11 +223,11 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // photo again, several times a draw. The player's part (the target, the memory, the ramps) stays in photoSet.
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
-// lo: the easiest question the unit can give, the one its reach is read from (reachOf), {d, sd}, null with no photo: per
-// observation, as a question shows it and the scorer counts it (quiz.js solo), the easier of the mean of the easiest
+// lo, one: the easiest questions the unit can give, its reach read from them (reachOf), {d, sd}, null with no photo; per
+// observation as a question shows it and the scorer counts it (quiz.js solo), the lowest d. lo: the mean of the easiest
 // photo of each view a question shows together (wide and closer; a two-level unit's wide and close-up; sd the mean of
-// their widths) and its easiest photo alone, PICKD.SINGLE harder (a single-view question; the only one with a view
-// missing, or one view only: the fish). The lowest d.
+// their widths), else (a view missing, or one view only: the fish) its easiest photo PICKD.SINGLE harder. one: its
+// easiest photo alone, PICKD.SINGLE harder, the single-view question, which reachOf reads only where it can be drawn.
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -262,16 +262,17 @@ const drawPhotosCalc = n => {
     }
   }
   const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
-  let lo = null;
+  let lo = null,
+    one = null;
   best.forEach(o => {
     const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
-      one = Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null);
-    [
-      L && {d: L.reduce((t, e) => t + e.d, 0) / L.length, sd: L.reduce((t, e) => t + e.sd, 0) / L.length},
-      {d: one.d + PICKD.SINGLE, sd: one.sd}
-    ].forEach(q => q && (!lo || q.d < lo.d) && (lo = q));
+      e = Object.values(o).reduce((a, x) => (!a || x.d < a.d ? x : a), null),
+      s = {d: e.d + PICKD.SINGLE, sd: e.sd},
+      q = L ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length} : s;
+    if (!lo || q.d < lo.d) lo = q;
+    if (!one || s.d < one.d) one = s;
   });
-  return {pics, d, lo};
+  return {pics, d, lo, one};
 };
 const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
@@ -749,11 +750,15 @@ const drawW = (n, th = ability(n)) => {
 // lifts while the player answers the other genera (core.js levelMove), or as its photos' ratings move. The hold's ease and
 // the start's lean are left out: they lower a question's target on purpose and would set more genera aside.
 // f: the format of a 2-choice contrast question ('again', 'qduel': reachPick), whose own offset it takes, else the draw's.
+// The easiest question: the views shown together (lo), or one view alone (one) where that format can be drawn: single
+// views at this ability (FORMAT), or a calibration question on a unit held (met, not shaky: photoSet's calQ).
 const REACH = 1;
 const reachOf = (n, th = ability(n), dp = drawPhotos, f = '') => {
-  const lo = REACH ? dp(n).lo : null;
-  if (!lo) return 1;
-  const few = f || formatAt(th)[0] < 2,
+  const D = REACH ? dp(n) : null;
+  if (!D || !D.lo) return 1;
+  const fm = formatAt(th),
+    lo = D.one && D.one.d < D.lo.d && (fm[1] > 0 || (level(n)[0] !== 'new' && !shaky(n))) ? D.one : D.lo,
+    few = f || fm[0] < 2,
     z = Math.max(0, lo.d - th + aimOff(few ? 2 : 4, fmtOff(pfmt(), f || (few ? 'k2' : 'k4')))) / lo.sd;
   return Math.exp((-REACH * z * z) / 2);
 };

@@ -406,10 +406,11 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 
 - **The rule** (`model.js` `reachOf`, read by `weight`): the target a question on the unit aims its photo at, ability −
   `aimOff(k, df)` ("One difficulty controller"), against the difficulty of its easiest question (`drawPhotos` `lo`): per
-  observation, as a question shows it and the scorer counts it, the easier of the mean of the easiest photo of each view
-  shown together (a coral's colony and closer view; a two-level genus's colony and close-up) and its easiest photo alone,
-  `PICKD.SINGLE` harder (a single-view question; the only one for a fish or a colony with a view missing); the lowest
-  over the observations. When even that
+  observation, as a question shows it and the scorer counts it, the mean of the easiest photo of each view shown together
+  (a coral's colony and closer view; a two-level genus's colony and close-up), else its easiest photo `PICKD.SINGLE`
+  harder (a fish, a colony with a view missing); the lowest over the observations. Its easiest photo alone, `PICKD.SINGLE`
+  harder (`one`), counts too where a single-view question can be drawn: single views at the unit's ability (`FORMAT`), or
+  a calibration question on a unit held (met, not shaky); never for a beginner on a shaky unit. When even that
   question sits above the target, no photo brings the chance up to the aim. The factor is the photo draw's own targeting
   weight, exp(−z²/2), z the distance above the target over the photos' width (`calSd`): 1 at the target or below it,
   about half at 0.8 logits above it for well-rated photos, 0.02 at 2 logits.
@@ -432,7 +433,9 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
   of the best reach of its pair's units, on a unit drawn by its reach. Otherwise the Again's pair waits in its place in
   the queue and the next pair due is tried; with none asked, this question may be a duel or a Find the X (a pair waiting
   out of reach holds neither back, where any pair queued did) or goes to the draw, and the waiting pair is tried again
-  at the next question. A duel out of reach is not asked this time. Both units within reach: asked as before. Why: the REE-374 study measured the Again as the path that presses
+  at the next question. A duel out of reach is not asked this time. Both units within reach: asked as before. A pair of
+  the mimicry class (its Again or duel shows the pair's species, `mimKeep`) is asked as before, outside the gate: its reach
+  would have to read only the photos `mimKeep` allows (a follow-up). Why: the REE-374 study measured the Again as the path that presses
   most (9 to 31% of a player's answers; for P1 24%, at 54% right, against 78% outside them): every mix-up queues an
   Again 2 questions later whatever its chance, and its own offset (`again`) is about a logit smaller than a plain
   2-choice question's (`k2`; the players find an Again harder than other 2-choice questions), so its photo must be
@@ -443,10 +446,14 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 **The question** (rule L11, mechanics): with a unit, an Again or a duel set aside while its best question is out of
 reach, does a struggling beginner's right rate come back near the aim, without leaving units out for good?
 
-**The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; `tools/reachsim.js --log`; each
-unit's easiest question as the app computes it with the photo statistics served then, their time terms included; each
-player's answers in time order; one-step and model-based: the draw is replayed on the state each player was in before
-each answer, not on what they would have answered next).
+**The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; read by a one-off script outside
+this change's tools, whose replay is a follow-up of REE-373; one-step and model-based: the draw is replayed on the state
+each player was in before each answer, in time order, not on what they would have answered next). Its limits, which
+the follow-up removes: every player replayed as "new to corals" (without their first-launch history, `core.js`
+`replayProgress` `starts`), which lowers the abilities of a player who answered otherwise; each unit's easiest question
+taking one view alone in every case (the rule now takes it only where that format can be drawn, so for a beginner it
+sets a little more aside than these figures say); the mimicry class's Agains and duels counted in the gate, which they
+now bypass.
 
 | | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
 | --- | ---: | ---: | --- | --- | --- | ---: |

@@ -781,8 +781,13 @@ function reachModel({
   fmt = {k2: [1.19, 1000], k4: [0.24, 2000], again: [0.16, 700]},
   exam = {},
   P = {},
-  reach = null
+  reach = null,
+  one = {},
+  held = {}
 } = {}) {
+  // one: each unit's easiest photo alone, SINGLE harder (drawPhotos one); held: the units met and not shaky (model.js
+  // level, shaky), whose calibration questions show one view alone.
+  const data = n => ({lo: n in lo ? lo[n] : {d: -3, sd: 0.7}, one: one[n] || null});
   const ctx = {
     P: {'~level': {th: level}, ...P},
     LEVEL: '~level',
@@ -795,10 +800,12 @@ function reachModel({
     ability: n => th[n] ?? 0,
     genusDiff: () => 0,
     // The draw's data per unit, and its lookup for a loop (app.js keyView fn), counted.
-    drawPhotos: Object.assign(n => (ctx.reads.one++, {lo: n in lo ? lo[n] : {d: -3, sd: 0.7}}), {
-      fn: () => (ctx.reads.fn++, n => ({lo: n in lo ? lo[n] : {d: -3, sd: 0.7}}))
+    drawPhotos: Object.assign(n => (ctx.reads.one++, data(n)), {
+      fn: () => (ctx.reads.fn++, data)
     }),
     reads: {one: 0, fn: 0},
+    level: n => [held[n] ? 'mid' : 'new'],
+    shaky: n => !held[n],
     shareW: (list, ws) => ws,
     examOn: n => n in exam,
     examReady: n => !!exam[n]
@@ -931,6 +938,22 @@ test("the contrast questions (reachPick): asked with the chance of their best un
   for (let i = 0; i < 50; i++) assert.strictEqual(off.reachPick(['A'], 'again'), 'A');
 });
 
+test('within reach: one view alone counts only where that format can be drawn (a beginner on a shaky unit: the pair)', () => {
+  // The pair's mean 0.3, the easiest photo alone -1.5 (+ SINGLE; Codex's example on #1701: views at -2 and +2).
+  const lo = {A: {d: 0.3, sd: 0.7}},
+    one = {A: {d: -1.5, sd: 0.7}};
+  // A beginner (ability -1: no single view by FORMAT) on a unit met and shaky (no calibration question): the pair.
+  const beg = reachModel({th: {A: -1}, lo, one});
+  assert.strictEqual(beg.reachOf('A'), reachModel({th: {A: -1}, lo}).reachOf('A'));
+  assert.ok(beg.reachOf('A') < 0.5, beg.reachOf('A'));
+  // The same unit held (met, not shaky): its calibration questions show one view alone, so that photo counts.
+  assert.strictEqual(reachModel({th: {A: -1}, lo, one, held: {A: 1}}).reachOf('A'), 1);
+  // Single views drawn at the ability (FORMAT: from 0.54 on), shaky or not: it counts too.
+  const strong = reachModel({th: {A: 1}, lo: {A: {d: 2, sd: 0.7}}, one: {A: {d: -1, sd: 0.7}}});
+  assert.strictEqual(strong.reachOf('A'), 1);
+  assert.ok(reachModel({th: {A: 1}, lo: {A: {d: 2, sd: 0.7}}}).reachOf('A') < 1);
+});
+
 test('within reach: REACH 0 turns it off, and is the one constant of the rule', () => {
   const lo = {A: {d: 0.6, sd: 0.7}};
   assert.strictEqual(reachModel({th: {A: -1.2}, lo, reach: 0}).reachOf('A'), 1);
@@ -975,13 +998,14 @@ test("drawPhotosCalc keeps the unit's easiest question (lo): a colony's shown vi
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   let out = ctx.calc('A');
   assert.ok(near(out.lo.d, (-0.2 + 0.1) / 2) && near(out.lo.sd, (0.7 + 0.9) / 2), JSON.stringify(out.lo));
-  // A colony with both views can also be shown one view alone (photoSet's single-view question): its easiest question is
-  // the easier of the two, here its colony photo alone, -1.5 + SINGLE = -1, under the pair's mean (-1.5 + 1) / 2 = -0.25
-  // (Codex on #1701).
+  // A colony with both views can also be shown one view alone (photoSet's single-view question), when that format is
+  // drawn (reachOf decides): lo keeps the pair's mean, (-1.5 + 1) / 2 = -0.25, and one the easiest photo alone, -1.5 +
+  // SINGLE = -1 (Codex on #1701).
   ph.wide[1].d = -1.5;
   ph.medium[0].d = 1;
   out = ctx.calc('A');
-  assert.ok(near(out.lo.d, -1) && near(out.lo.sd, 0.7), JSON.stringify(out.lo));
+  assert.ok(near(out.lo.d, -0.25) && near(out.lo.sd, 0.8), JSON.stringify(out.lo));
+  assert.ok(near(out.one.d, -1) && near(out.one.sd, 0.7), JSON.stringify(out.one));
   ph.wide[1].d = -0.2;
   ph.medium[0].d = 0.1;
   // B's corallites photo alone is easier than A's pair once it is easy enough: 0.2 + SINGLE = 0.7 > -0.05; at -0.8, -0.3.
@@ -1068,7 +1092,7 @@ test("an Again out of reach waits in its place in the queue (quiz.js planPhoto's
 
 // The planner further on: a waiting Again must not hold back the other contrast questions (a duel, a Find the X, the
 // next pair of the queue), and still comes back once within reach (REE-374's comparison).
-function contrastPlanner({out = () => true, P = 0, find = null}) {
+function contrastPlanner({out = () => true, P = 0, find = null, duel = ['C', 'D'], duelOut = false}) {
   const R_QUIZ = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
   const ctx = {
     GX: n => ({name: n}),
@@ -1081,7 +1105,8 @@ function contrastPlanner({out = () => true, P = 0, find = null}) {
     introduced: () => true,
     closed: () => false,
     // model.js reachPick: an Again on a pair `out` says is out of reach waits (null); everything else is asked.
-    reachPick: (L, f) => (f === 'again' && out(L) ? null : L[0]),
+    reachPick: (L, f) => ((f === 'again' && out(L)) || (f === 'qduel' && duelOut) ? null : L[0]),
+    pick: L => L[0],
     rustNow: () => {},
     cbIn: () => false,
     recallAt: () => 1,
@@ -1091,7 +1116,7 @@ function contrastPlanner({out = () => true, P = 0, find = null}) {
     introStart: () => [],
     openDue: () => [],
     nextTarget: () => 'D',
-    duelPick: () => ['C', 'D'],
+    duelPick: () => duel,
     planFind: () => find,
     // Past every contrast question: the rest of the planner is not loaded.
     examReady: () => {
@@ -1157,6 +1182,22 @@ test('a waiting Again lets a duel, a Find the X and the next pair of the queue t
   q = plan(11);
   assert.ok(q && q.again && q[1] === 'A', 'back within reach: ' + JSON.stringify(q));
   assert.deepStrictEqual([...M.left()], []);
+});
+
+// The mimicry class's contrasts are left out of the gate (a follow-up: their reach must read the photos mimKeep
+// allows, Codex on #1701): an Again or a duel on a mimicry pair is asked as before, whatever reachPick would say.
+test('an Again or a duel on a mimicry pair is not gated by reach: asked as before', () => {
+  let {plan, M} = contrastPlanner({});
+  M.queue([{pair: ['A', 'B'], at: 5, mim: 'm1'}]);
+  let q = plan(10);
+  assert.ok(q && q.again && q[1] === 'A', 'a mimicry Again: ' + JSON.stringify(q));
+  assert.deepStrictEqual([...M.left()], []);
+  ({plan, M} = contrastPlanner({P: 1, duel: Object.assign(['C', 'D'], {mim: 'm1'}), duelOut: true}));
+  q = plan(10);
+  assert.ok(q && q.auto === 'C|D', 'a mimicry duel: ' + JSON.stringify(q));
+  // A plain duel out of reach is still not asked.
+  ({plan, M} = contrastPlanner({P: 1, duelOut: true}));
+  assert.strictEqual(plan(10), null);
 });
 
 // tools/learnsim.js reads the reach of each question from the app it plays (loOf, reachAt). tools/answercost.js plays an

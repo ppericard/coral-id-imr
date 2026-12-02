@@ -3128,9 +3128,10 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
         n => (introReady(n) || (sel && sel.includes(n))) && !pair.some(o => choiceNames(o, n))
       );
     // Never on a genus closed again by "One at a time" (model.js introBack): it waits for its card. Within reach: asked
-    // with the chance of the best reach of its units, on a unit drawn by its reach (reachPick); else it waits.
+    // with the chance of the best reach of its units, on a unit drawn by its reach (reachPick); else it waits. A pair of
+    // the mimicry class (mim) is asked as before: its photos are mimKeep's, which the reach does not read yet.
     const live = ask.length && pair.every(n => play.includes(n) && !closed(n)),
-      t = live ? reachPick(ask, 'again') : null;
+      t = !live ? null : mim ? pick(ask) : reachPick(ask, 'again');
     rematch = !live || t ? rematch.filter(x => x !== r) : rematch.map(x => (x === r ? {...x, out: at} : x));
     if (t) {
       twoAt = at;
@@ -3217,11 +3218,11 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // contrast queue's (CONTRAST, above) when no mix-up is queued, or only pairs waiting out of reach (held). Not when the
   // path opens a genus (a card) this question: opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart).
   // Within reach (model.js reachPick), as the Again: asked with the chance of the best reach of the pair's units, on a
-  // unit drawn by its reach; else no duel now.
+  // unit drawn by its reach; else no duel now. A pair of the mimicry class (pair.mim) is asked as before, as its Again.
   if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {
     const key = p => p.slice().sort().join('|'),
       pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair),
-      t = pair && reachPick(pair, 'qduel');
+      t = pair && (pair.mim ? pick(pair) : reachPick(pair, 'qduel'));
     if (t) {
       twoAt = at;
       twoPair = key(pair);
