@@ -84,8 +84,9 @@ function runMeasures(R) {
     conRight: mean(con.map(q => q[2])),
     restRight: mean(R.filter(q => !(q[5] === 'a' || q[5] === 'd')).map(q => q[2])),
     allRight: mean(R.map(q => q[2])),
-    outShare: mean(R.map(q => (q[1] < OUT ? 1 : 0))),
-    outRight: mean(R.filter(q => q[1] < OUT).map(q => q[2])),
+    // A question with no reach measured (null: an app without drawPhotos, learnsim loOf) is left out.
+    outShare: mean(R.filter(q => q[1] !== null).map(q => (q[1] < OUT ? 1 : 0))),
+    outRight: mean(R.filter(q => q[1] !== null && q[1] < OUT).map(q => q[2])),
     outMet: mean(R.map(q => q[4].length)),
     asked,
     back,

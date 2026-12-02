@@ -1149,3 +1149,40 @@ test('a waiting Again lets a duel, a Find the X and the next pair of the queue t
   assert.ok(q && q.again && q[1] === 'A', 'back within reach: ' + JSON.stringify(q));
   assert.deepStrictEqual(M.left(), []);
 });
+
+// tools/learnsim.js reads the reach of each question from the app it plays (loOf, reachAt). tools/answercost.js plays an
+// older app pinned before drawPhotos existed (answercost.js PLAYERS_AT, --root): there the measure is left out (null),
+// and the run goes on (the answer cost job of #1701 crashed on it: drawPhotos is not defined).
+test('learnsim: the reach measure on an app without drawPhotos is null, never an error; with it, the reach', () => {
+  const L = cut(src('tools/learnsim.js'), '    loOf = n => {', '    REACH_OUT = ', {file: 'tools/learnsim.js'}).trim(),
+    code = 'const ' + L.replace(/,$/, ';') + '\nthis.R = {loOf, reachAt};';
+  const old = {mean: a => a.reduce((t, x) => t + x, 0) / a.length};
+  vm.createContext(old);
+  vm.runInContext(code, old);
+  assert.strictEqual(old.R.loOf('A'), null);
+  assert.strictEqual(old.R.reachAt('A'), null);
+  // The app of today: the same values as model.js reachOf on its stubs.
+  const p = {f: 'a', o: 'A'},
+    q = {f: 'b', o: 'A'},
+    now = {
+      mean: old.mean,
+      GX: () => ({levels: 3}),
+      drawPhotos: () => ({
+        pics: {wide: [p], medium: [q]},
+        d: new Map([
+          [p, {d: 1.2, sd: 0.7}],
+          [q, {d: 1.2, sd: 0.7}]
+        ])
+      }),
+      PICKD: {SINGLE: 0.5},
+      ability: () => -1,
+      formatAt: () => [0, 0],
+      aimOff: () => 0,
+      fmtOff: () => 0,
+      pfmt: () => ({})
+    };
+  vm.createContext(now);
+  vm.runInContext(code, now);
+  assert.deepStrictEqual({...now.R.loOf('A')}, {d: 1.2, sd: 0.7});
+  assert.ok(Math.abs(now.R.reachAt('A') - Math.exp(-((2.2 / 0.7) ** 2) / 2)) < 1e-12);
+});
