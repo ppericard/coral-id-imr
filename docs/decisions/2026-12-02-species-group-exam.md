@@ -39,7 +39,7 @@ The integrator's calls, easy to correct, made while building:
 - **The reserve is left alone.** A species unit keeps `noex` (the reserve's unit list skips it, `core.js` `reserveOf`), and
   says `exam: 'group'` and `sibs` besides, so no core part moves and the reserve's output is the same. A later rename of
   `noex` to a reserve-only flag belongs to the reserve's rebuild (REE-248).
-- **The gate** (rule D4): `sync.js` `EXAMS_SHEET` is 255, the sheet script that replays the boxes (#1718), already live, so no
+- **The gate** (rule D4): `model.js` `EXAMS_SHEET` is 255 (not `sync.js`, whose lane #1722 holds; `sheetV` is read there), the sheet script that replays the boxes (#1718), already live, so no
   assignment at merge. Before it the species have no exam, as before.
 
 ## Consequences

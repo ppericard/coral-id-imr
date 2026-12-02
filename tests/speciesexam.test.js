@@ -5,7 +5,7 @@ require('./slot.js').testGuard();
 // at a time, the least recently asked first, EXAM.gap answers apart for the whole group; it is passed when every box of the
 // set is ticked (core.js bxStep) and no variant group is left, and the whole set is learned together. model.js grpOf, grpSet,
 // grpNext, grpPassed, examOn, examReady, examTyped, missing, run whole in the rated world's vm; quiz.js recordAnswer's box
-// mirror and group pass from their source; app.js treeGenera's sibs; sync.js examsOn (rule D4).
+// mirror and group pass from their source; app.js treeGenera's sibs; model.js examsOn (rule D4).
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -18,7 +18,7 @@ const C = require('../core.js'),
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   QUIZ = read('quiz.js'),
-  SYNC = read('sync.js');
+  MODEL = read('model.js');
 const DAY = 864e5,
   run = (e, js) => {
     const r = vm.runInContext(js, e.ctx);
@@ -76,24 +76,24 @@ test("the set: the group's species at their entry; a learned one leaves it; the 
   assert.ok(!set(a).includes(b), 'a learned species leaves the set');
   e.ctx.examOpen = (s, P, n) => n !== c;
   assert.ok(!set(a).includes(c), 'a species not at its entry is not in it (it joins when it reaches it)');
-  // The gate (sync.js examsOn: the script that replays the boxes): off, a species has no exam, as before.
+  // The gate (model.js examsOn, sync.js sheetV: the script that replays the boxes): below v255 a species has no exam, as before.
   e.ctx.examOpen = () => true;
   delete e.ctx.P[b];
-  e.ctx.examsOn = () => false;
+  e.ctx.sheetV = () => 254;
   assert.strictEqual(run(e, `examOn(${J(a)})`), false);
   assert.strictEqual(run(e, `examReady(${J(a)})`), false);
   assert.deepStrictEqual(set(a), []);
   assert.strictEqual(run(e, `grpOf(${J(a)})`), null);
-  e.ctx.examsOn = () => true;
+  e.ctx.sheetV = () => 255;
   assert.strictEqual(run(e, `examOn(${J(a)})`), true);
   // A genus unit (a family's own exam) is unaffected: no group.
   const fam = e.G[a].parent;
   assert.strictEqual(run(e, `grpOf(${J(fam)})`), null);
 });
 
-test('the gate in sync.js: the script that replays the boxes, v255 (REE-27 step 1), no Code.gs change here', () => {
-  const m = /const EXAMS_SHEET = (\d+);\nconst examsOn = \(\) => sheetV\(\) >= EXAMS_SHEET;/.exec(SYNC);
-  assert.ok(m, 'EXAMS_SHEET and examsOn in sync.js');
+test('the gate in model.js: the script that replays the boxes, v255 (REE-27 step 1), no Code.gs change here', () => {
+  const m = /const EXAMS_SHEET = (\d+);\nconst examsOn = \(\) => typeof sheetV !== 'function' \|\| sheetV\(\) >= EXAMS_SHEET;/.exec(MODEL);
+  assert.ok(m, 'EXAMS_SHEET and examsOn in model.js');
   const v = Number(/const VERSION = (\d+);/.exec(read('tools/sync/Code.gs'))[1]);
   assert.ok(Number(m[1]) <= v, `the gate (${m[1]}) is a version already live (VERSION ${v}): no assignment at merge`);
   assert.ok(read('tools/sync/Code.gs').includes('bxStep'), 'the script of that version replays the boxes');

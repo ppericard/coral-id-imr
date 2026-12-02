@@ -1347,7 +1347,7 @@ scientific ones, the fish's and the sea slugs' alike (rule S1: one engine; the c
   exam goes on, and a learned species keeps or loses its mark as any unit's (`keepsMark`).
 - **The bar** moves as a unit's does: each right exam question fills a fifth of what is left (`s.ex.k`), learned makes
   it 100%.
-- **The gate** (rule D4): the exam waits for the sheet script that replays the boxes (`sync.js` `EXAMS_SHEET`, v255,
+- **The gate** (rule D4): the exam waits for the sheet script that replays the boxes (`model.js` `EXAMS_SHEET`, v255,
   `examsOn`); before it a species has no exam, as before. The reserve is unchanged (`core.js` `reserveOf` still skips
   `noex` units).
 - **The simulation**: the rated world moves a day every `--per-day N` answers (`tools/ratedworld.js`; none by default),

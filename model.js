@@ -2657,8 +2657,12 @@ const examOn = typeof stateViewBy === 'function' ? stateViewBy('examOn', examOnC
 // on the answer clock). It is passed (grpPassed, quiz.js answer) when every species of the set has its box ticked (bx 1: core.js
 // bxStep, the replay's too) and no variant group left (varLeft): the whole set is learned together (s.mx). A miss on a species
 // unticks its box (quiz.js answer) and the rest of the exam goes on. It waits for the sheet script that replays the boxes
-// (EXAMS_SHEET, sync.js examsOn: rule D4); until then a species has no exam, as before. No script, no app.js: always on.
-const grpOn = (g = {}) => g.exam === 'group' && (typeof examsOn !== 'function' || examsOn());
+// (EXAMS_SHEET: rule D4); until then a species has no exam, as before. EXAMS_SHEET is the script that replays the boxes
+// (v255, REE-27 step 1, #1718: an older script's replay would drop them at the next adoption), a version already live, so it
+// needs no assignment at merge. Where there is no sync.js (the tools, the unit tests) the exam is on.
+const EXAMS_SHEET = 255;
+const examsOn = () => typeof sheetV !== 'function' || sheetV() >= EXAMS_SHEET;
+const grpOn = (g = {}) => g.exam === 'group' && examsOn();
 const grpOf = n => {
   const g = GX(n) || {};
   return grpOn(g) ? g : null;
