@@ -223,13 +223,7 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // photo again, several times a draw. The player's part (the target, the memory, the ramps) stays in photoSet.
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
-// lo, one: the easiest questions the unit can give, its reach read from them (reachOf), {d, sd}, null with no photo; per
-// observation as a question shows it and the scorer counts it (quiz.js solo), the lowest d. lo: the question showing the
-// views together, on the views photoSet scores and shows it with (shownViews): both, the mean of each one's easiest
-// photo (sd the mean of their widths); one of them, its easiest photo PICKD.SINGLE harder (shown alone: a colony with
-// wide and corallites photos shows its wide one, the corallites as the hint); none (a corallites photo only), no such
-// question. one: its easiest photo of any view alone, PICKD.SINGLE harder, the single-view question, which reachOf reads
-// only where it can be drawn.
+// lo, one: the easiest questions the unit can give, its reach read from them (reachOf; easiestOf below).
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -239,9 +233,7 @@ const drawPhotosCalc = n => {
     sf = setFiles(),
     home = GX(varHome(n)) || {},
     pics = {},
-    d = new Map(),
-    // each observation's easiest photo per view (lo, below)
-    best = new Map();
+    d = new Map();
   for (const v of need) {
     pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(p => gamePhotoOk(n, p));
     for (const p of pics[v]) {
@@ -257,41 +249,63 @@ const drawPhotosCalc = n => {
           m: home.mim ? mimIn(home.mim, p) : null
         });
       }
-      const e = d.get(p),
-        o = best.get(p.o || p.f) || {};
-      if (!o[v] || e.d < o[v].d) o[v] = e;
-      best.set(p.o || p.f, o);
     }
   }
+  return {pics, d, ...easiestOf(pics, d, two), sq: shadowQs(pics, d, two)};
+};
+const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
+// The easiest questions among some photos of a unit, {lo, one}, each {d, sd} or null with no photo: the one rule for the
+// unit's whole draw (drawPhotosCalc) and for the photos a drill may show (mimDrill), so a question and its reach read the
+// same photos. pics: the photos by view, d: each photo's values (drawPhotosCalc d), two: the unit's levels, ok: the photos
+// counted (all of them without it). Per observation as a question shows it and the scorer counts it (quiz.js solo), the
+// lowest d. lo: the question showing the views together, on the views photoSet scores and shows it with (shownViews):
+// both, the mean of each one's easiest photo (sd the mean of their widths); one of them, its easiest photo PICKD.SINGLE
+// harder (shown alone: a colony with wide and corallites photos shows its wide one, the corallites as the hint); none (a
+// corallites photo only), no such question. one: its easiest photo of any view alone, PICKD.SINGLE harder, the
+// single-view question, which reachOf reads only where it can be drawn. lo also names the photos it is made of (ph, one per
+// shown view), whose memory the shadow's prediction reads (shadowOffers).
+const easiestOf = (pics, d, two, ok = null) => {
+  // each observation's easiest photo per view, and the photo itself
+  const best = new Map(),
+    at = new Map();
+  for (const v of Object.keys(pics))
+    for (const p of pics[v]) {
+      if (ok && !ok(p)) continue;
+      const e = d.get(p),
+        o = best.get(p.o || p.f) || {},
+        a = at.get(p.o || p.f) || {};
+      if (!o[v] || e.d < o[v].d) ((o[v] = e), (a[v] = p));
+      best.set(p.o || p.f, o);
+      at.set(p.o || p.f, a);
+    }
   const shownV = shownViews(two);
   let lo = null,
     one = null;
-  best.forEach(o => {
+  best.forEach((o, k) => {
     const L = shownV.filter(v => o[v]).map(v => o[v]),
+      ph = shownV.filter(v => o[v]).map(v => at.get(k)[v]),
       e = Object.values(o).reduce((a, x) => (!a || x.d < a.d ? x : a), null),
       s = {d: e.d + PICKD.SINGLE, sd: e.sd},
       q =
         L.length > 1
-          ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length}
+          ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length, ph}
           : L.length
-            ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd}
+            ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd, ph}
             : null;
     if (q && (!lo || q.d < lo.d)) lo = q;
     if (!one || s.d < one.d) one = s;
   });
-  return {pics, d, lo, one, sq: shadowQs(pics, d, two)};
+  return {lo, one};
 };
-const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
 // The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
 // of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
 const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
-// The questions the shadow selectors offer (docs/LEARNING.md "Selection in shadow"; shadowDraw), per unit, by the rule of
-// lo (one question per observation, as it is shown and scored): each shown view at one of its photos, the mean of their
-// difficulties (and widths), a single shown view PICKD.SINGLE harder, none where no shown view has a photo. Each question
-// is {d, sd, ph}: ph the photos whose memory the prediction reads (famOf). lo: the easiest question, each view at its
-// easiest photo, the lowest over the observations (the question drawPhotos lo holds, with its photos); hi: the hardest,
-// each view at its hardest photo, the highest; oq: every observation at the mean of each view's photos, so a random
-// observation is one index. null, null and [] with no question.
+// The questions the shadow selectors offer beside the unit's easiest (lo, easiestOf), per unit and by the same rule of a
+// question per observation, as it is shown and scored: each shown view at one of its photos, the mean of their difficulties
+// (and widths), a single shown view PICKD.SINGLE harder, none where no shown view has a photo (docs/LEARNING.md "Selection in
+// shadow"; shadowDraw). Each question is {d, sd, ph}: ph the photos whose memory the prediction reads (famOf). hi: the
+// hardest, each view at its hardest photo, the highest over the observations (lo's rule the other way); oq: every
+// observation at the mean of each view's photos, so a random observation is one index. null and [] with no question.
 const shadowQs = (pics, d, two) => {
   const sv = shownViews(two),
     obs = new Map();
@@ -300,33 +314,26 @@ const shadowQs = (pics, d, two) => {
       const e = d.get(p),
         k = p.o || p.f,
         o = obs.get(k) || {},
-        x = o[v] || (o[v] = {lo: p, hi: p, s: 0, sd: 0, ps: []});
-      if (e.d < d.get(x.lo).d) x.lo = p;
+        x = o[v] || (o[v] = {hi: p, s: 0, sd: 0, ps: []});
       if (e.d > d.get(x.hi).d) x.hi = p;
       x.s += e.d;
       x.sd += e.sd;
       x.ps.push(p);
       obs.set(k, o);
     }
-  let lo = null,
-    hi = null;
+  let hi = null;
   const oq = [],
     mean = L => L.reduce((t, x) => t + x, 0) / L.length;
   obs.forEach(o => {
     const L = sv.filter(v => o[v]).map(v => o[v]);
     if (!L.length) return;
     const one = L.length === 1 ? PICKD.SINGLE : 0,
-      at = f => {
-        const ps = L.map(f);
-        return {d: mean(ps.map(p => d.get(p).d)) + one, sd: mean(ps.map(p => d.get(p).sd)), ph: ps};
-      },
-      a = at(x => x.lo),
-      b = at(x => x.hi);
-    if (!lo || a.d < lo.d) lo = a;
+      ps = L.map(x => x.hi),
+      b = {d: mean(ps.map(p => d.get(p).d)) + one, sd: mean(ps.map(p => d.get(p).sd)), ph: ps};
     if (!hi || b.d > hi.d) hi = b;
     oq.push({d: mean(L.map(x => x.s / x.ps.length)) + one, sd: mean(L.map(x => x.sd / x.ps.length)), ph: L.flatMap(x => x.ps)});
   });
-  return {lo, hi, oq};
+  return {hi, oq};
 };
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
@@ -626,13 +633,20 @@ const mimMix = (t, p, c) => {
     );
   return L.find(juv) || L[0] || null;
 };
-// Whether unit n's draw gives some photo keep accepts a weight now (varOf: the variants' and the class's ramps), so a
-// drill kept to such photos never shows one its unit still holds back (photoSet draws at random when all weigh 0).
-const drawHas = (n, keep) => {
-  const L = ['wide', 'medium', 'macro'].flatMap(v => gamePics(n, v)).filter(p => gamePhotoOk(n, p)),
-    V = varOf(n, L);
-  return L.some(p => keep(p) && V.f(p) > 0);
+// The photos among L (the draw's photos of unit n; D: their values, drawPhotos d) that weigh something now (varOf: the
+// variants' and the class's ramps, f > 0): the photos photoSet can show, which draws a photo of weight 0 only when every
+// one weighs 0 (never: some photo weighs 1 whenever the ramps hold one back).
+const weighedOf = (n, L, D = null) => {
+  const V = varOf(n, L, D);
+  return L.filter(p => V.f(p) > 0);
 };
+// Whether unit n's draw gives some photo keep accepts a weight now (weighedOf), so a drill kept to such photos never shows
+// one its unit still holds back.
+const drawHas = (n, keep) =>
+  weighedOf(
+    n,
+    ['wide', 'medium', 'macro'].flatMap(v => gamePics(n, v)).filter(p => gamePhotoOk(n, p))
+  ).some(keep);
 // The photos a pair's drill shows on its unit n (photoSet keep): on the resembling side's units (app.js mimLay u) the
 // photos of the class, on the side resembled (m) its species at the stage that is resembled; never, as on the card, a
 // photo taken outside the region of a species whose look varies by region (ra, rb: loc world); null for another unit.
@@ -642,13 +656,22 @@ const mimSide = (m, n) =>
     : m.m.includes(n)
       ? p => p.sp === m.pair.b && ((m.pair.st || {}).b !== 'juvenile' || phaseOf(p) === 'juvenile') && !(m.rb && p.loc === 'world')
       : null;
-// The keep of pair id's drill on unit n of the two units asked (an Again or a duel), when that side's draw holds such a
-// photo now; null otherwise (any photo of n, as for every pair).
-const mimKeep = (id, pair, n) => {
+// The drill of pair id on unit n of the two units asked (an Again or a duel), one object for the photos the question may
+// show and its easiest question: {keep, view}. keep: the photos mimSide allows (photoSet's keep) when that side's draw
+// holds such a photo now, null otherwise (any photo of n, as for every pair). view: the unit's easiest questions ({lo,
+// one}, which reachOf reads) over exactly the photos photoSet can show under the keep, those it allows that weigh
+// something (weighedOf), by the rule of the unit's whole draw (easiestOf); with no keep, the unit's own drawPhotos.
+const mimDrill = (id, pair, n) => {
   const m = id ? pair.flatMap(x => (GX(varHome(x)) || {}).mim || []).find(e => e.pair.id === id) : null,
-    k = m ? mimSide(m, n) : null;
-  return k && drawHas(n, k) ? k : null;
+    keep = m ? mimSide(m, n) : null;
+  if (!keep) return {keep: null, view: drawPhotos(n)};
+  const dp = drawPhotos(n),
+    ok = new Set(weighedOf(n, Object.values(dp.pics).flat(), dp.d).filter(keep));
+  return ok.size ? {keep, view: easiestOf(dp.pics, dp.d, GX(n).levels === 2, p => ok.has(p))} : {keep: null, view: dp};
 };
+const mimKeep = (id, pair, n) => (id ? mimDrill(id, pair, n).keep : null);
+// The drills of pair id on each of the units L (mimDrill), by unit: reachPick reads their views, photoSet their keeps.
+const mimDrills = (id, pair, L) => Object.fromEntries(L.map(n => [n, mimDrill(id, pair, n)]));
 // The class's duels among the units of list, at the subject's own rank as every duel: [a, b] for each entry of a family a
 // whose species resembled is of another family b of list, its pair's id in mim, once ok(m) holds and both sides' draws
 // hold their photos now (drawHas), so its two sides take turns as in any duel.
@@ -819,9 +842,11 @@ const reachOf = (n, th = ability(n), dp = drawPhotos, f = '') => {
 // mix-up, a duel slipped in): the 2-choice question on one of the units L, in format f, is asked with the chance of the
 // best reach among them, on a unit drawn by its reach; null: not now (quiz.js planPhoto: the Again's pair waits in its
 // place, holding back neither a duel nor a Find the X, and is tried again at the next question; no duel this time).
-// Every unit within reach: asked, as before.
-const reachPick = (L, f) => {
-  const r = L.map(n => reachOf(n, ability(n), drawPhotos, f));
+// Every unit within reach: asked, as before. drill: the drills of a pair of the mimicry class on L (mimDrills), whose
+// photos the question shows (photoSet keep): each unit's reach reads the drill's view, the photos that question may show,
+// not the unit's whole draw.
+const reachPick = (L, f, drill = null) => {
+  const r = L.map(n => reachOf(n, ability(n), drill && drill[n] ? () => drill[n].view : drawPhotos, f));
   return L.length && Math.random() < Math.max(...r) ? wpick(L, n => r[L.indexOf(n)]) : null;
 };
 // rc: a Map that takes the unit's reach (a unit at its exam has none), for the shadow's shortlist (DRAWN, shadowDraw).
@@ -2111,18 +2136,19 @@ const aimLogit = (T, g) => {
   const y = (Math.min(0.999, Math.max(g + 0.001, T)) - g) / (1 - g);
   return Math.log(y / (1 - y));
 };
-// The offers of unit n, up to 2 + SHADOW_OBS complete questions, as shown: its easiest, its hardest and SHADOW_OBS
+// The offers of unit n, up to 2 + SHADOW_OBS complete questions, as shown: its easiest (lo), its hardest and SHADOW_OBS
 // observations drawn at random (shadowQs), each in the format the schedule gives the unit at its ability (as reachOf): 2
 // plausible choices while it gets fewer than 2 traps, else 4. dp: drawPhotos, or its lookup for a loop.
 const shadowOffers = (n, dp, rng) => {
-  const S = (dp(n) || {}).sq;
-  if (!S || !S.lo) return [];
+  const D = dp(n),
+    S = D && D.sq;
+  if (!S || !D.lo) return [];
   const th = ability(n),
     few = formatAt(th)[0] < 2,
     k = few ? 2 : 4,
     df = fmtOff(pfmt(), few ? 'k2' : 'k4'),
     rest = S.oq.map((x, i) => i),
-    qs = [S.lo, S.hi];
+    qs = [D.lo, S.hi];
   for (let i = 0; i < SHADOW_OBS && rest.length; i++) qs.push(S.oq[rest.splice(Math.floor(rng() * rest.length), 1)[0]]);
   return qs.map(q => shadowOffer(n, th, q, k, df));
 };

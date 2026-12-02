@@ -59,18 +59,20 @@ for (const subject of SUBJECTS) {
     let seen = 0;
     for (const n of E.pool) {
       const D = E.F.drawPhotos(n);
-      assert.strictEqual(!!D.sq.lo, !!D.lo, `${n}: a question exists for lo and for sq alike`);
-      assert.strictEqual(!!D.sq.hi, !!D.lo);
+      assert.strictEqual(!!D.sq.hi, !!D.lo, `${n}: a question exists for lo and for the hardest alike`);
+      assert.strictEqual(D.sq.oq.length > 0, !!D.lo);
       if (!D.lo) continue;
       seen++;
-      assert.ok(near(D.sq.lo.d, D.lo.d) && near(D.sq.lo.sd, D.lo.sd), `${n}: sq.lo is the question lo holds`);
-      assert.ok(D.sq.hi.d >= D.sq.lo.d - 1e-12, `${n}: the hardest is no easier than the easiest`);
-      assert.ok(D.sq.oq.length > 0);
+      assert.ok(D.sq.hi.d >= D.lo.d - 1e-12, `${n}: the hardest is no easier than the easiest`);
       D.sq.oq.forEach(q => {
-        assert.ok(q.d >= D.sq.lo.d - 1e-9 && q.d <= D.sq.hi.d + 1e-9, `${n}: an observation sits between the easiest and the hardest`);
+        assert.ok(q.d >= D.lo.d - 1e-9 && q.d <= D.sq.hi.d + 1e-9, `${n}: an observation sits between the easiest and the hardest`);
         assert.ok(q.ph.length > 0 && q.sd > 0);
       });
-      [D.sq.lo, D.sq.hi].forEach(q => assert.ok(q.ph.length > 0 && q.ph.every(p => p && p.f)));
+      // lo names the photos it is made of: their mean difficulty is its own (the unit's own values of each photo)
+      assert.ok(D.lo.ph.length > 0 && D.lo.ph.length <= 2 && D.sq.hi.ph.length === D.lo.ph.length);
+      const dOf = q => q.ph.reduce((t, p) => t + D.d.get(p).d, 0) / q.ph.length + (q.ph.length === 1 ? E.M.PICKD.SINGLE : 0);
+      assert.ok(near(dOf(D.lo), D.lo.d), `${n}: lo's photos give lo's difficulty`);
+      assert.ok(near(dOf(D.sq.hi), D.sq.hi.d), `${n}: the hardest's photos give its difficulty`);
     }
     assert.ok(seen > 10, 'units with a question: ' + seen);
   });
