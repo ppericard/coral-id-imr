@@ -4,7 +4,8 @@ A PR that changes `tools/sync/Code.gs` (a `core.js` change does too, through `to
 `const VERSION`, line 1 nor `tools/sync/HISTORY.md` (rule D3, docs/rules/sheet.md). It adds **one file here**, named after
 its branch (`claude/fish-score` → `claude-fish-score.md`): the history entry, one paragraph in English, what the
 script now does and why, with Pierre's decision and its date, as the entries of `tools/sync/HISTORY.md` read (backticks
-allowed: they are kept there). No version number in it.
+allowed: they are kept there). No version number in it. A change to `Code.gs`'s comments only (identical once they are
+stripped) needs no file here (rule D3; Pierre, 2026-11-26, REE-234): `python3 tools/sheet_version.py --check` says when.
 
 The history of the versions lives in `tools/sync/HISTORY.md`, newest first, one `## v<N> (<date>)` entry per version;
 line 1 of `Code.gs` only says the version and its date and points there (Pierre, 2026-11-18).

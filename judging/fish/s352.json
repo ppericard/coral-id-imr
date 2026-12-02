@@ -147,6 +147,26 @@
   "fish-s352-cand-411723481": {
    "code": "o1g1sm12",
    "keep": "dup"
+  },
+  "fish-s352-cand-271288346": {
+   "code": "p1d1sl13",
+   "keep": "alt"
+  },
+  "fish-s352-cand-271288327": {
+   "code": "d1g0sl14",
+   "keep": "alt"
+  },
+  "fish-s352-cand-271288316": {
+   "code": "d1g0sl14",
+   "keep": "dup"
+  },
+  "fish-s352-cand-271288355": {
+   "code": "p1d1sl13",
+   "keep": "best"
+  },
+  "fish-s352-cand-271288369": {
+   "code": "o1d1sl13",
+   "keep": "dup"
   }
  }
 }

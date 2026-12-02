@@ -43,12 +43,19 @@ if path.startswith('actions/runs?') and 'event=pull_request' in path:
 m = re.match(r'check-runs/(\d+)/annotations', path)
 if m:
     out(st.get('annotations', {}).get(m.group(1), []))
+if path.startswith('actions/runs?') and 'head_sha=' not in path:
+    # The unfiltered recent runs (REE-383): the state's recent_runs, newest first, 100 to a page, any commit and event.
+    pg = int((re.search(r'[?&]page=(\d+)', path) or [0, 1])[1])
+    # head_sha "@train" stands for the train's commit (known once the filtered lookup was asked), "@train7" for its 7-letter prefix.
+    sub = lambda r: {**r, 'head_sha': {'@train': st.get('train_sha'), '@train7': (st.get('train_sha') or '')[:7]}.get(r.get('head_sha'), r.get('head_sha'))}
+    out({'workflow_runs': [sub(r) for r in st.get('recent_runs', [])[(pg - 1) * 100:pg * 100]]})
 if path.startswith('actions/runs?'):
     for ref, sha in st.get('move_during_ci', {}).items():
         g('update-ref', ref, sha)
     st['train_sha'] = re.search(r'head_sha=(\w+)', path).group(1)
     json.dump(st, open(st_path, 'w'))
-    out({'workflow_runs': st.get('train_runs', [])})
+    # filtered_empty: GitHub's filtered lookup lags and answers nothing (REE-383)
+    out({'workflow_runs': [] if st.get('filtered_empty') else st.get('train_runs', [])})
 m = re.match(r'actions/runs/(\d+)/jobs', path)
 if m:
     if m.group(1) in st.get('jobs', {}):
@@ -620,6 +627,97 @@ test("green: one train pushed, each PR squash-merged in order at its tested head
   }
 });
 
+// REE-350 (2026-11-27 07:32): a queue wave killed while train.py waited for CI leaves its train/* branch on origin with no
+// merge. To the next train every train/* branch already there is stale: named once, never waited for, reused, moved or
+// deleted, and never in the way of its own push.
+test('an orphaned train/* branch from a cut run is stale: the next train ignores it, merges, and leaves it as it was (REE-350)', () => {
+  const f = fixture();
+  try {
+    const main = f.og('rev-parse', 'main');
+    // The cut train: main plus PR 1's head, pushed, CI still unfinished, nothing merged (a stamp from a day before).
+    const orphan = f.commitOn(main, 'Train: PR 1 (#1)');
+    f.og('update-ref', 'refs/heads/train/20261126-232358', orphan);
+    const r = f.train('2');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(
+      r.stdout,
+      /1 earlier train branch on origin .*stale, ignored, never waited for or reused.*train\/20261126-232358 \(\w{7}\)/
+    );
+    assert.strictEqual(f.og('rev-parse', 'refs/heads/train/20261126-232358'), orphan, 'the orphan is left exactly as it was');
+    const own = f.trains().filter(b => b !== 'refs/heads/train/20261126-232358');
+    assert.strictEqual(own.length, 1, f.trains().join('\n'));
+    assert.match(own[0], /^refs\/heads\/train\/\d{8}-\d{6}$/);
+    assert.strictEqual(
+      f.og('rev-parse', own[0] + '^{tree}'),
+      f.og('rev-parse', 'main^{tree}'),
+      'main ends on its own train, not the orphan'
+    );
+    assert.deepStrictEqual(f.og('log', '--format=%s', 'main').split('\n'), ['PR 2 (#2)', 'main']);
+    const calls = f.calls();
+    assert.ok(
+      calls.every(c => /^(GET|PUT) /.test(c)),
+      calls.join('\n')
+    );
+    assert.ok(!calls.some(c => c.includes(orphan)), 'nothing asked GitHub about the orphan');
+    assert.deepStrictEqual(
+      calls.filter(c => c.startsWith('PUT')),
+      ['PUT pulls/2/merge']
+    );
+  } finally {
+    f.done();
+  }
+});
+
+test('orphaned train branches: a dry run names them and pushes nothing; with none, nothing is said', () => {
+  const f = fixture();
+  try {
+    const quiet = f.train('--dry-run', '1');
+    assert.strictEqual(quiet.status, 0, quiet.stdout + quiet.stderr);
+    assert.ok(!/earlier train branch/.test(quiet.stdout), quiet.stdout);
+    const main = f.og('rev-parse', 'main');
+    for (const n of ['20261125-100000', '20261126-100000', '20261127-100000', '20261128-100000'])
+      f.og('update-ref', 'refs/heads/train/' + n, f.commitOn(main, 'Train ' + n));
+    const r = f.train('--dry-run', '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /4 earlier train branches on origin/);
+    const named = r.stdout.match(/Newest: (.*)\./)[1];
+    assert.match(
+      named,
+      /^train\/20261128-100000 \(\w{7}\), train\/20261127-100000 \(\w{7}\), train\/20261126-100000 \(\w{7}\)$/,
+      'the three newest'
+    );
+    assert.strictEqual(f.trains().length, 4, 'a dry run pushes nothing');
+    assert.ok(!f.calls().some(c => c.startsWith('PUT')));
+  } finally {
+    f.done();
+  }
+});
+
+test('an orphan holding the name this train would take (two in one second) does not refuse its push: it takes the next free name', () => {
+  const f = fixture();
+  try {
+    const main = f.og('rev-parse', 'main');
+    // Every second from just before now to two minutes on, so whichever second the train starts in is taken.
+    const stamp = t => new Date(t).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    const taken = [];
+    for (let s = -2; s < 120; s++) taken.push('refs/heads/train/' + stamp(Date.now() + s * 1000));
+    const orphan = f.commitOn(main, 'Train: cut');
+    execFileSync('git', ['-C', f.origin, 'update-ref', '--stdin'], {
+      input: taken.map(r => `create ${r} ${orphan}\n`).join('')
+    });
+    const r = f.train('2');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const own = f.trains().filter(b => !taken.includes(b));
+    assert.strictEqual(own.length, 1, own.join('\n'));
+    assert.match(own[0], /^refs\/heads\/train\/\d{8}-\d{6}-2$/);
+    assert.match(r.stdout, new RegExp(`Pushed ${own[0].replace('refs/heads/', '')}; waiting for Checks and Smokes`));
+    for (const t of taken) assert.strictEqual(f.og('rev-parse', t), orphan, 'no orphan was moved');
+    assert.deepStrictEqual(f.og('log', '--format=%s', 'main').split('\n'), ['PR 2 (#2)', 'main']);
+  } finally {
+    f.done();
+  }
+});
+
 test('red: nothing merged, the failing job named', () => {
   const f = fixture();
   try {
@@ -847,6 +945,90 @@ test('a failing smoke on a docs-only train, or no Smokes run at all, merges noth
     assert.ok(!g.calls().some(c => c.startsWith('PUT')));
   } finally {
     g.done();
+  }
+});
+
+test("GitHub's filtered run lookup lags (REE-383): the unfiltered recent runs, matched on head_sha exactly, stand in", () => {
+  const FALLBACK = /^GET actions\/runs\?per_page=100&page=\d+$/;
+  // Decoys the fallback must ignore: another commit's runs, the train's own commit on another event, an abbreviated sha.
+  // They sit before (newer than) the real runs and would fail the train or hide its runs if they were taken.
+  const decoy = (id, over) => ({
+    id,
+    name: 'Smokes',
+    status: 'completed',
+    conclusion: 'failure',
+    event: 'push',
+    head_sha: 'f'.repeat(40),
+    ...over
+  });
+  const recent = [
+    decoy(90),
+    decoy(91, {head_sha: '@train', event: 'pull_request'}),
+    decoy(92, {head_sha: '@train7'}),
+    {id: 11, name: 'Checks', status: 'completed', conclusion: 'success', event: 'push', head_sha: '@train'},
+    {id: 12, name: 'Smokes', status: 'completed', conclusion: 'success', event: 'push', head_sha: '@train'}
+  ];
+  // The filtered lookup is empty, the unfiltered list holds the train's runs: the train sees them and merges.
+  const f = fixture();
+  try {
+    f.setState({filtered_empty: true, recent_runs: recent});
+    const r = f.train('1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Train green\.[\s\S]*Merged #1/);
+    assert.strictEqual(
+      (
+        r.stdout.match(
+          /^GitHub's filtered run lookup missed runs of the train; the unfiltered recent runs gave Checks, Smokes \(head_sha \w{7} exactly\)$/gm
+        ) || []
+      ).length,
+      1,
+      'one log line when the fallback was used'
+    );
+    const calls = f.calls(),
+      filtered = calls.findIndex(c => /^GET actions\/runs\?head_sha=\w+&event=push/.test(c));
+    assert.ok(
+      filtered >= 0 && FALLBACK.test(calls[filtered + 1]),
+      'the filtered lookup first, then the unfiltered list:\n' + calls.join('\n')
+    );
+  } finally {
+    f.done();
+  }
+  // The runs sit on the second page of the unfiltered list.
+  const p = fixture();
+  try {
+    const filler = Array.from({length: 100}, (_, i) => decoy(100 + i, {name: 'Checks'}));
+    p.setState({filtered_empty: true, recent_runs: [...filler, ...recent]});
+    const r = p.train('1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.ok(p.calls().includes('GET actions/runs?per_page=100&page=2'));
+  } finally {
+    p.done();
+  }
+  // Neither lookup finds a run of this commit: fail closed, as before.
+  const g = fixture();
+  try {
+    g.setState({
+      filtered_empty: true,
+      recent_runs: recent.filter(r => r.head_sha === 'f'.repeat(40) || r.event !== 'push' || r.head_sha === '@train7')
+    });
+    const r = g.trainEnv({TRAIN_WAIT: '0'}, '1');
+    assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /CI on the train is not finished after 0 min \(Checks not started, Smokes not started\): nothing merged/);
+    assert.doesNotMatch(r.stdout, /filtered run lookup missed/);
+    assert.ok(!g.calls().some(c => c.startsWith('PUT')), 'nothing merged');
+  } finally {
+    g.done();
+  }
+  // A lookup that works never reads the unfiltered list, and logs nothing.
+  const h = fixture();
+  try {
+    h.setState({recent_runs: recent});
+    const r = h.train('1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.ok(!h.calls().some(c => FALLBACK.test(c)), h.calls().join('\n'));
+    assert.doesNotMatch(r.stdout, /filtered run lookup missed/);
+  } finally {
+    h.done();
   }
 });
 

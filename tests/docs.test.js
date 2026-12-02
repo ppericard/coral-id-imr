@@ -793,6 +793,7 @@ const DOC_MARKS = {
   'tools/studies/ree241/README.md': [3, 130], // new, 2026-11-26: REE-241's study scripts, what holds for the rule in force
   'tools/studies/ree284/README.md': [3, 130], // new, 2026-11-27: the fictional-edition probe (REE-284)
   'tools/studies/ree319/README.md': [3, 130], // new, 2026-11-27: REE-319's specimen-overlap scripts and their inputs
+  'tools/studies/ree256/README.md': [6, 260], // new, 2026-12-02: REE-256's §4 part B check on a real extract, its inputs
   'tools/sync/changes/README.md': [2, 130]
 };
 // A record has no entry of its own (every decision PR would add one): the same mark for each. A sheet script change

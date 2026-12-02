@@ -99,7 +99,7 @@ The rules are written for every subject (corals, fish…) unless they say otherw
 **Sheet and data** ([sheet.md](sheet.md))
 - **D1** Tests never reach the real sheet.
 - **D2** Player names: real in chat, anonymous in the repo.
-- **D3** A `Code.gs` or `core.js` change carries one changes file; the integrator assigns `VERSION` at merge.
+- **D3** A `Code.gs` or `core.js` change carries one changes file (none when only its comments change); the integrator assigns `VERSION` at merge.
 - **D4** The app never gets ahead of the sheet script.
 - **D5** Every progress-rule change appends a rules version.
 - **D6** A recalculation of progress is silent, a learned mark taken away included.

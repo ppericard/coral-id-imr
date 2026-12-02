@@ -73,7 +73,7 @@ test("Code.gs: a Find the X answer stores the photo tapped, a save's and an anon
     r = R[1];
   assert.deepStrictEqual(
     [r[H.indexOf('Answered')], r[H.indexOf('Photos')], r[H.indexOf('Mode')], r[H.indexOf('Subject')]],
-    ['f:Angelfishes', 'fi100', 'quiz|f', 'fish']
+    ['fish:family:Angelfishes', 'fi100', 'quiz|f', 'fish'] // (kept in the id scheme: the fish's, step 6b)
   );
   // A sign-in later: the anonymous rows become the name's and keep their photo tapped.
   save(s, 'Ben', [fx('a5')], {anon: 'abcdefghij'});

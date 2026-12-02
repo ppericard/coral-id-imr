@@ -199,6 +199,20 @@
   "fish-s622-cand-189386362": {
    "code": "d1d2bs11",
    "keep": "dup"
+  },
+  "fish-s622-cand-319444337": {
+   "code": "p1g2ml12",
+   "keep": "best"
+  },
+  "fish-s622-cand-205356159": {
+   "code": "o1g0sl13",
+   "keep": "best",
+   "bb": [
+    0.1,
+    0.0,
+    1.0,
+    0.85
+   ]
   }
  }
 }

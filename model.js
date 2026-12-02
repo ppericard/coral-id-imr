@@ -2372,11 +2372,12 @@ const pfmt = () => (SUBJ.offsets ? PFMT : PFMT0);
 // record's first answer. Saved and synced when it changed anything.
 function memRecalcAll() {
   let ch = false;
-  mxRecalc(() =>
+  mxRecalc(() => {
     Object.keys(P).forEach(n => {
       if (n !== LEVEL && memRecalc(P[n], pmem())) ch = true;
-    })
-  );
+    });
+    return ch; // false: no record recalculated
+  });
   if (ch) save();
   return ch;
 }
@@ -2461,10 +2462,11 @@ const mxMarks = () =>
 // why: the reason a mark goes, for the card's words (progress.js mxLostText): 'bkt' (default), an exam passed under the
 // former model (a record without s.pg); 'rules', a recalculation under a newer rules version (the sheet's full replay,
 // sync.js replayAdopt, core.js RVS); a function of the genus for a recalculation that can do both.
+// fn returns false when it changed no record (memRecalcAll's of a record already marked): no input of the views written.
 function mxRecalc(fn, why = 'bkt') {
   const m0 = mxMarks();
-  fn();
-  if (typeof stateBump === 'function') stateBump('rec'); // the records recalculated: an input of the views (app.js)
+  const changed = fn() !== false;
+  if (changed && typeof stateBump === 'function') stateBump('rec'); // the records recalculated: an input of the views (app.js)
   const lost = Object.keys(m0).filter(n => !(P[n] || {}).mx);
   // Silent for now (MXL.QUIET): no mxLost, so no card and no achievement taken back.
   if (lost.length && !MXL.QUIET)

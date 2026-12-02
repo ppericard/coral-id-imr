@@ -431,6 +431,22 @@
    "code": "p1g1sm13",
    "keep": "best",
    "phase": "terminal"
+  },
+  "fish-s205-cand-744190097": {
+   "code": "p1g1sl14",
+   "keep": "alt",
+   "phase": "terminal",
+   "bb": [
+    0.2,
+    0.15,
+    1.0,
+    0.85
+   ]
+  },
+  "fish-s205-cand-744190061": {
+   "code": "o1g1slo3",
+   "keep": "alt",
+   "phase": "terminal"
   }
  }
 }

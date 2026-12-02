@@ -111,16 +111,31 @@ The invariant the state version's alias rests on, that no state view reads anoth
 kept, every state view read against a computation now (`VIEW_CHECK`), then made again with the stored keys it reads
 recorded, none another subject's.
 
-Two things still make the subject on screen's state views again at each sync (`tools/answercost.js --syncs`: its units
-met and header pill once a sync with the corals on screen, twice with the fish or the sea slugs, where each visit made
-them again before):
+**A sync that changed nothing on screen makes none of the subject on screen's state views again** (REE-300; before it,
+`tools/answercost.js --syncs` counted its units met and header pill made once a sync with the corals on screen, twice
+with the fish or the sea slugs, and the next read of its units' scores made them again). Three things used to, all gone:
 
-- its own merge, outside any visit (`mergeSaved` merges the subject on screen in place), stores its first-launch record
-  (`model.js` `startMerge`) and its progress (`sync.js` `mergeSubject`) and recalculates (`mxRecalc`) at each sync,
-  whatever changed: the state version moves;
+- the subject on screen's own merge, outside any visit (`mergeSaved` merges it in place), stores its first-launch record
+  (`model.js` `startMerge`) and its progress (`sync.js` `mergeSubject`) and recalculates (`memRecalcAll`, `mxRecalc`) at
+  each sync, whatever changed. A record stored again with the text this tab stored under that key last (`store.set` tells
+  `storeWrote` the text; `app.js` `REC_TEXT`) changes no input and bumps nothing: the views read the records in memory,
+  each change of which bumped on its own, and a first-launch record as stored (compared at the next read). A
+  recalculation whose function says it changed no record (`mxRecalc`: a function returning `false`, as `memRecalcAll`'s
+  when no record needed it) bumps nothing either. The writes themselves, and the storage traffic, are as before. The first
+  text stored under a key in a page's life has none before it, so the first sync after a start still moves the version once;
 - one value a view, as for the data views: the merge of another subject redraws the pill inside its visit
-  (`mergeSubject`'s `prog()`), which computes the visited subject's header and units met, so the subject on screen's
-  are made again at the next read though the version came back.
+  (`mergeSubject`'s `prog()`), which computes the visited subject's header and units met, taking the place of the subject
+  on screen's. `prog()` shows nothing while a visit is under way (`SUBJ_VISIT`): `inSubject` redraws the pill with the
+  subject on screen's as it comes back;
+- one value a view again: the sync's summary reads the corals' unit scores (`genScore`) inside the corals' visit, which
+  took the place of the subject on screen's scores in that view. A view keeps the value of the version before its last
+  change as well (`app.js` `verView`, `keyView`: the two last versions), so the version that comes back after a visit
+  finds its values. A second visit that reads views takes the place of the first's, and a third visit's the subject on
+  screen's: a sync's visits read the corals' scores only.
+
+What a sync still computes is the visited subject's own views, inside the visit (nothing keeps the corals' scores between
+two visits): `genScoreCalc` for the corals' scale genera (45 in the measures) at each sync with another subject on screen. The next read of the
+subject on screen's scores makes none (`tools/answercost.js --syncs`, "Views the next read computes").
 
 The other keys an answer writes (its queue, the comeback, the pending question, the achievements) are no input. The
 sheet's version and the first-launch records are read from storage at every use (`sync.js` `keptBy`): their stored text

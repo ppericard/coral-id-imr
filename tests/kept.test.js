@@ -324,14 +324,15 @@ test('every write of the storage on the app page goes through storeWrote', () =>
   );
   const where = found.map(([f, , l]) => `${f}: ${l.trim()}`);
   assert.deepStrictEqual(where, [
-    'app.js: localStorage.setItem(k, JSON.stringify(v));',
+    'app.js: localStorage.setItem(k, text);',
     'app.js: localStorage.removeItem(k);',
     'app.js: localStorage.setItem(k, text);',
     'sync.js: localStorage.setItem(k, raw);'
   ]);
   const app = read('app.js'),
     store = block(app, 'const store = {', '\n};\n', {through: 1, file: 'app.js'});
-  assert.strictEqual((store.match(/storeWrote\(k\)/g) || []).length, 3, 'set, drop and raw tell storeWrote');
+  // set tells it the text stored (the same text again under a record's key bumps no version), drop and raw none
+  assert.strictEqual((store.match(/storeWrote\(k(?:, text)?\)/g) || []).length, 3, 'set, drop and raw tell storeWrote');
   assert.match(read('sync.js'), /if \(KEPT_FRESH\) storeWrote\(k\);\n {4}localStorage\.setItem\(k, raw\);/);
   assert.match(app, /^migrateStorage\(\);\nmigrateRoutes\(\);/m);
   assert.ok(app.indexOf('migrateRoutes();') < app.indexOf('const store = {'), 'the key moves run before the store exists');

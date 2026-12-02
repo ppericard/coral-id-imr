@@ -23,7 +23,8 @@
 //   [--syncs K]    signed in (a made-up account), the sync script answered by an in-memory sheet in this process (tests/gas.js:
 //                  no request leaves it, rule D1): after the idle fill, K syncs (sync.js syncPush), each in a window of its own
 //                  with the idle work it leaves: whether the data version moved, the units the draw's data was filled again
-//                  for, whether the state version moved and the state views computed (STATE_CALCS), the named calls (the
+//                  for, whether the state version moved and the state views computed (STATE_CALCS), the views the subject
+//                  on screen's next read computes (its units' scores, in a window of its own, REE-300), the named calls (the
 //                  row's syncs, a table of its own). The page signs in, syncs at its boot and once
 //                  more before the restart (the account made, its first load), so each sync counted loads and merges a saved
 //                  copy and visits the other subjects (app.js inSubject: sync.js syncSummary, mergeSaved). No budget.
@@ -291,9 +292,10 @@ function table(rows) {
 }
 // --syncs: one line a state, each sync's window: whether the data version moved, the units the idle fill went through
 // again, the draw's data computed (drawPhotosCalc), whether the state version moved, the state views computed
-// (STATE_CALCS), the window's named calls and the requests the in-memory sheet answered.
+// (STATE_CALCS), the views the subject on screen's next read computes (its units' scores), the window's named calls and the
+// requests the in-memory sheet answered.
 function syncTable(rows) {
-  const head = ['State', 'Syncs', 'Data version moved', 'Units filled again', '`drawPhotosCalc`', 'State version moved', 'State views computed', 'Named calls', 'Requests'],
+  const head = ['State', 'Syncs', 'Data version moved', 'Units filled again', '`drawPhotosCalc`', 'State version moved', 'State views computed', 'Views the next read computes', 'Named calls', 'Requests'],
     multi = new Set(rows.map(r => r.seed)).size > 1,
     each = (L, f) => L.map(f).join(' / ');
   return [head, head.map(() => '---')]
@@ -308,6 +310,7 @@ function syncTable(rows) {
           each(r.syncs, s => fmt(s.drawCalc)),
           each(r.syncs, s => (s.smoved ? 'yes' : 'no')),
           each(r.syncs, s => fmt(s.stateCalc)),
+          each(r.syncs, s => fmt(s.nextCalc)),
           each(r.syncs, s => mil(s.calls)),
           each(r.syncs, s => s.reqs)
         ])
@@ -764,7 +767,16 @@ async function count(browser, base, file, name, o, expect) {
     await cdp.send('Profiler.stopPreciseCoverage');
     const one = callsBy(result),
       b = await at();
+    // What the subject on screen reads next (REE-300): the score of each unit of its progress scale, as its header pill, its
+    // Progress page and the draw read them, in a window of its own. A view the sync's visits took the place of is made
+    // again here, so the sync's own window does not show it.
+    await cdp.send('Profiler.startPreciseCoverage', {callCount: true, detailed: false});
+    await p.evaluate(() => (scaleUnits().forEach(n => genScore(n)), headScore()));
+    const next = callsBy((await cdp.send('Profiler.takePreciseCoverage')).result);
+    await cdp.send('Profiler.stopPreciseCoverage');
     syncs.push({
+      nextCalc: [...next].filter(([f]) => STATE_CALCS.includes(f.split('@')[0])).reduce((t, [, c]) => t + c, 0),
+      nextCalls: [...next.values()].reduce((t, c) => t + c, 0),
       moved: a.v !== b.v,
       refill: b.n - a.n,
       drawCalc: one.get('drawPhotosCalc@model.js') || 0,

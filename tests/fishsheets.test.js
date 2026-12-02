@@ -18,10 +18,13 @@ test('a fish sheet address names its rank: family, genus or species, and back', 
     ['g-g:Chromis', 'fish/learn/genus/Chromis'],
     ['g-s:Chromis ternatensis', 'fish/learn/species/Chromis%20ternatensis']
   ];
+  // (the address keeps the ids before the scheme; the page key it opens holds the unit in the scheme, REE-256 step 6b)
   for (const [k, h] of P) {
     assert.strictEqual(C.routeOut(k, FISH), h, k);
-    const r = C.routeIn('#' + h);
-    assert.deepStrictEqual([r.S, r.key], [FISH, k], h);
+    const r = C.routeIn('#' + h),
+      want = 'g-' + C.unitIn(FISH, k.slice(2));
+    assert.deepStrictEqual([r.S, r.key], [FISH, want], h);
+    assert.strictEqual(C.routeOut(want, FISH), h, 'a key in the scheme gives the same address');
   }
   // The corals' genus sheet is under the corals' prefix; a fish word means nothing without the fish prefix, nor a coral
   // word with it, and the corals' old address, with no prefix, names no sheet.
@@ -35,9 +38,11 @@ test('a fish sheet address names its rank: family, genus or species, and back', 
 });
 
 test('sheetIdOf: a sheet id in its one spelling; an id with no sheet prefix is no fish sheet', () => {
-  assert.strictEqual(C.sheetIdOf(FISH, 'f:Damselfishes'), 'f:Damselfishes');
-  assert.strictEqual(C.sheetIdOf(FISH, 't01'), 'f:Damselfishes', 'an IMR entry id renamed into its family');
-  assert.strictEqual(C.sheetIdOf(FISH, 'g:Chromis'), 'g:Chromis');
+  // (in the id scheme since step 6b of REE-256: the unit's id, whichever form it is told in)
+  assert.strictEqual(C.sheetIdOf(FISH, 'f:Damselfishes'), 'fish:family:Damselfishes');
+  assert.strictEqual(C.sheetIdOf(FISH, 'fish:family:Damselfishes'), 'fish:family:Damselfishes');
+  assert.strictEqual(C.sheetIdOf(FISH, 't01'), 'fish:family:Damselfishes', 'an IMR entry id renamed into its family');
+  assert.strictEqual(C.sheetIdOf(FISH, 'g:Chromis'), 'fish:genus:Chromis');
   assert.strictEqual(C.sheetIdOf(FISH, 's:Chromis ternatensis'), 's:Chromis ternatensis');
   assert.strictEqual(C.sheetIdOf(FISH, 'Acropora'), null);
   assert.strictEqual(C.sheetIdOf(FISH, 'f:'), null);
