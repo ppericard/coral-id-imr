@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v255 (2026-12-02)
+
+The embedded `core.js` replays each species unit's hidden checklist box (REE-27, Q395; Pierre, 2026-11-26 13:38 Manila, «ok. A ce stade c'est moins grave qu'on ralentisse un peu»): `bx` on a species unit's record, 1 when ticked by right answers on two different days (UTC+8), each on a photo never shown to the player at Advanced or above or an exam question, and unticked by a miss on the species, shown or given for another. `FISH_RVS` 10 and `SEASLUG_RVS` 8 make every player's fish and sea slug progress replay once, silently, the leaderboards included; no bar moves and nothing reads the box yet. The reply's records carry `bx`; an app that does not read it is unaffected, so no gate is needed yet
+
 ## v254 (2026-12-02)
 
 The embedded `core.js` gains `scoreInputs`, the function that builds the question a game hands the scorer (`quiz.js` `recordAnswer` and the rated world call it; the script never does). It is not called anywhere in the script: no behaviour change, the replay, the logs and every reply are the same (the architecture audits' item 1, REE-284; the integrator's call, a change of structure that players do not see)

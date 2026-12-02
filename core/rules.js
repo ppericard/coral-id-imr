@@ -214,6 +214,13 @@
       why: 'A Find the X\'s photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»): a wrong tap on "Find the A" stays a miss on A and a mix-up of the pair (its offers and mix-ups counted for the pair, its traps and its coverage), and no longer counts against the unit of the photo tapped (its recent results, run, exam, learned mark and false-alarm rate: scoreAnswer fx, faOf, replayProgress); and, as the corals\' rules version 17, an answer is scored only once its photos are in, a photo that failed for good out of its difficulty. The replay reads |f from the log, so every Find the X answered wrong replays the new way; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)',
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 10,
+      at: '2026-12-02',
+      why: "The species' hidden checklist (REE-27, Q395; Pierre, 2026-11-26 13:38 Manila, (g): «ok. A ce stade c'est moins grave qu'on ralentisse un peu»): the sheet's replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another (replayProgress, bxStep). No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -259,6 +266,12 @@
       v: 7,
       at: '2026-12-01',
       why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»): the sea slugs' units are seaslug:genus:Goniobranchus, seaslug:family:Chromodorididae, seaslug:sciname:s119434 in the replay, the saved copies and the log it reads (every row of either spelling is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
+    },
+    {
+      v: 8,
+      at: '2026-12-02',
+      why: "The species' hidden checklist (REE-27, Q395), as the fish's rules version 10: the replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another. No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
     }
   ];

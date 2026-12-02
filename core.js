@@ -3848,7 +3848,8 @@
         // global level at the genus's last own step (levelMove), which goes with its th.
         // dp, ds: the domain-score bar's posterior and bar (domStep), the model of that device's answers like pg.
         // vl: the variant groups the log left (replayedOf), cleared by that device's right answers (model.js varRight).
-        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl'].forEach(k => {
+        // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
+        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl', 'bx'].forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
@@ -7306,6 +7307,13 @@
       why: 'A Find the X\'s photo tapped is no name given (REE-26 point 11 a with REE-338 and REE-343, Pierre, 2026-11-27 ~08:43 Manila: «ok»): a wrong tap on "Find the A" stays a miss on A and a mix-up of the pair (its offers and mix-ups counted for the pair, its traps and its coverage), and no longer counts against the unit of the photo tapped (its recent results, run, exam, learned mark and false-alarm rate: scoreAnswer fx, faOf, replayProgress); and, as the corals\' rules version 17, an answer is scored only once its photos are in, a photo that failed for good out of its difficulty. The replay reads |f from the log, so every Find the X answered wrong replays the new way; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)',
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 10,
+      at: '2026-12-02',
+      why: "The species' hidden checklist (REE-27, Q395; Pierre, 2026-11-26 13:38 Manila, (g): «ok. A ce stade c'est moins grave qu'on ralentisse un peu»): the sheet's replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another (replayProgress, bxStep). No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -7351,6 +7359,12 @@
       v: 7,
       at: '2026-12-01',
       why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6a; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»): the sea slugs' units are seaslug:genus:Goniobranchus, seaslug:family:Chromodorididae, seaslug:sciname:s119434 in the replay, the saved copies and the log it reads (every row of either spelling is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null
+    },
+    {
+      v: 8,
+      at: '2026-12-02',
+      why: "The species' hidden checklist (REE-27, Q395), as the fish's rules version 10: the replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another. No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
     }
   ];
@@ -7517,10 +7531,10 @@
   // go on from, as returned here, the sheet's with this device's unconfirmed answers on top; copied, never changed),
   // onAnswer(row, {d, fam, cf, k, w, look}), dom false (the moving average instead of the bar), gd (the genus offsets
   // for rows logged without them), vars (the variant table), starts (the first-launch records by player). Returns {id:
-  // {P: {unit: {dp, ds, ok, ko, h, ps, off, conf, u, th, lt, vr, streak, at, du, lx, lm}, '~level': {ok, ko, th, vr,
+  // {P: {unit: {dp, ds, ok, ko, h, ps, off, conf, u, th, lt, vr, streak, at, du, lx, lm, bx}, '~level': {ok, ko, th, vr,
   // at, rt}}, n, used, rep}}: pg in place of dp and ds with dom false or from a start record that holds one; u the
   // answers that moved the bar, du a look-alike duel won, lx the last miss on it shown or given, lm the last that took
-  // it below the keep rule (keepsMark); n the rows read, used those replayed, rep those on a photo already shown.
+  // it below the keep rule (keepsMark); bx a species' box (bxStep); n the rows read, used those replayed, rep those on a photo already shown.
   // MEM_LOGGED, CF_LOGGED: from then the logged e includes the photo memory, then the mix-ups term, taken out again for
   // an older row's difficulty. The mastery exam is not replayed (replayedOf).
   const MEM_LOGGED = Date.UTC(2026, 10, 3, 4, 46); // from then the app's logged e includes the photo memory
@@ -7671,6 +7685,35 @@
     if (old && old in data) out[old] = json;
     return {data: out, start};
   }
+  // The species' hidden checklist (docs/reviews/2026-11-23-fish-species-exams-design.md §3, with docs/decisions/2026-12-02-species-box.md):
+  // one box per species unit (a unit whose level's rank is the species: LEVELS cn and sci), kept on its record as bx and
+  // derived from the answer log, so every device and the sheet agree. A box ticks on right answers on two different
+  // days, each a qualifying answer: an ordinary question on a photo this player was never shown, on any unit, with the
+  // unit's bar at Advanced (BOX.AT) or above before the answer; or an exam question (|x), whatever its photo. A miss on
+  // the species, shown or given as the answer for another, unticks it and drops the first day. The day is the
+  // calendar day at BOX.TZ (Dauin's, UTC+8), never the device's, so the sheet and every device read the same day.
+  // bx: absent (no qualifying answer waiting), 1 (ticked), or -(day + 2) (one qualifying answer on that day).
+  const BOX = {AT: 0.8, TZ: 8 * 36e5, DAY: 864e5};
+  const bxDay = t => Math.floor((Number(t) + BOX.TZ) / BOX.DAY);
+  const bxSpecies = id => {
+    const k = levelOf(id);
+    return !!k && LEVELS[k].rank === 'species';
+  };
+  // The box after one answer on the species: ok whether it was right, qual whether that right answer qualifies, t its
+  // time (ms). undefined: no box state.
+  function bxStep(bx, ok, qual, t) {
+    if (!ok) return undefined;
+    if (bx === 1) return 1;
+    const wait = typeof bx === 'number' && bx < 0;
+    if (!qual) return wait ? bx : undefined;
+    const d = bxDay(t);
+    if (wait) return d > -bx - 2 ? 1 : bx;
+    return -(d + 2);
+  }
+  // Whether a right answer qualifies (above): exam, whether it was an exam question (|x); bar, the unit's bar before the
+  // answer; ph, the photos of the question; seen, the photos this player was shown before it, on any unit.
+  const bxQualifies = (exam, bar, ph, seen) => exam || (ph.length > 0 && bar + 1e-9 >= BOX.AT && ph.every(f => !seen.has(f)));
+  const bxSet = (x, v) => (v === undefined ? delete x.bx : (x.bx = v));
   function replayProgress(rows, o = {}) {
     const gen = o.gen || {},
       starts = o.starts || {},
@@ -7720,6 +7763,17 @@
     // counts it once. A row without one (the admin's readAnswers rows, a study's) counts as it comes.
     const aids = Object.create(null),
       aidOf = r => (typeof r[LOG_RID] === 'string' ? r[LOG_RID] : '');
+    // The photos each player was shown so far, on any unit (a species' box reads them, bxQualifies): from the record the
+    // replay goes on from, then each answer's photos.
+    const shown = Object.create(null),
+      shownOf = (id, P) => {
+        if (shown[id]) return shown[id];
+        const S = (shown[id] = new Set());
+        Object.values(P).forEach(
+          x => x && isObj(x.ps) && Object.keys(x.ps).forEach(f => Array.isArray(x.ps[f]) && x.ps[f][0] > 0 && S.add(f))
+        );
+        return S;
+      };
     rows
       .filter(r => r && r[0] && r[2])
       .sort((a, b) => a[1] - b[1])
@@ -7795,7 +7849,15 @@
           const df = fmtOff(fmt, fmtOf(mode, chs.length));
           Object.assign(q, {d0: d, fam: memory ? fam : 0, cf, th, df, look: () => chs.some(x => lookOf(pl.P, t, x))});
         }
+        // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
+        // yet counted as shown).
+        const seen = shownOf(id, pl.P),
+          boxed = bxSpecies(t),
+          qual = ok && boxed && bxQualifies(/\|x(\||$)/.test(mode), barOf(s, pl.P, t), fs, seen);
         const res = scoreAnswer(pl.P, q);
+        if (boxed) bxSet(s, bxStep(s.bx, ok, qual, r[1]));
+        if (given && bxSpecies(c)) bxSet(pl.P[c], bxStep(pl.P[c].bx, false, false, r[1]));
+        fs.forEach(f => seen.add(f));
         if (replayable) {
           pl.used++;
           if (o.onAnswer) o.onAnswer(r, {d: q.d0, fam: q.fam, cf: q.cf, k, w: res.w, look: res.look});
@@ -7868,7 +7930,7 @@
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl'];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},
@@ -8655,6 +8717,11 @@
     MEM_LOGGED,
     CF_LOGGED,
     replayProgress,
+    BOX,
+    bxDay,
+    bxSpecies,
+    bxStep,
+    bxQualifies,
     scoreAnswer,
     scoreRec,
     scoreIn,
