@@ -6,7 +6,8 @@
   },
   "fish-s254-cand-334484061": {
    "code": "p1d1sm13",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-334484090": {
    "code": "p1d1sm13",
@@ -14,7 +15,8 @@
   },
   "fish-s254-cand-369910620": {
    "code": "o1g1sl13",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-597524110": {
    "code": "o1g1sm13",
@@ -46,7 +48,8 @@
   },
   "fish-s254-cand-728827751": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-413673061": {
    "code": "p1g2ss12",
@@ -62,15 +65,18 @@
   },
   "fish-s254-cand-414024185": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-625641979": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-340298497": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-340298475": {
    "code": "o1g1sl13",
@@ -98,11 +104,13 @@
   },
   "fish-s254-cand-450374295": {
    "code": "p1g1sm14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-348219097": {
    "code": "p1g2mm12",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-623598938": {
    "code": "o1g1slm3",
@@ -122,7 +130,8 @@
   },
   "fish-s254-cand-340437145": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-340437151": {
    "code": "o1g1sm13",
@@ -142,7 +151,8 @@
   },
   "fish-s254-cand-454911272": {
    "code": "o1g1sl13",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-329852076": {
    "code": "o0g1smk2",
@@ -170,7 +180,8 @@
   },
   "fish-s254-cand-606195153": {
    "code": "p1g1ml13",
-   "keep": "best"
+   "keep": "best",
+   "phase": "female"
   },
   "fish-s254-cand-623577048": {
    "code": "o1g2bs11",
@@ -178,7 +189,8 @@
   },
   "fish-s254-cand-606195151": {
    "code": "p1g1ml14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s254-cand-623595435": {
    "code": "o1g2smo1",

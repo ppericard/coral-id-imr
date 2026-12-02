@@ -445,7 +445,7 @@
   "s029": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-19",
+    "at": "2026-12-02",
     "n": 46
    }
   },
@@ -1187,14 +1187,14 @@
   "s367": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 52
    }
   },
   "s480": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-21",
+    "at": "2026-12-02",
     "n": 70
    }
   },
@@ -1334,7 +1334,7 @@
   "s186": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-19",
+    "at": "2026-12-02",
     "n": 75
    }
   },
@@ -1376,7 +1376,7 @@
   "s164": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-06",
+    "at": "2026-12-02",
     "n": 15
    }
   },
@@ -2237,7 +2237,7 @@
   "s325": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-21",
+    "at": "2026-12-02",
     "n": 52
    }
   },
@@ -2426,7 +2426,7 @@
   "s249": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 35
    }
   },
@@ -2496,7 +2496,7 @@
   "s213": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 53
    }
   },
@@ -2587,7 +2587,7 @@
   "s263": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 55
    }
   },
@@ -2720,7 +2720,7 @@
   "s254": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 52
    }
   },
@@ -2783,14 +2783,14 @@
   "s269": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 57
    }
   },
   "s210": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 51
    }
   },
@@ -4218,7 +4218,7 @@
   "s490": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-16",
+    "at": "2026-12-02",
     "n": 43
    }
   },
@@ -4848,7 +4848,7 @@
   "s610": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 51
    }
   },
@@ -4897,7 +4897,7 @@
   "s613": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
+    "at": "2026-12-02",
     "n": 59
    }
   },
@@ -30833,12 +30833,14 @@
   "fish-s029-cand-552606055": {
    "jt": "o1g0sm1",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s029-cand-590670141": {
    "jt": "p1g0sl1",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s029-cand-609985560": {
    "jt": "o0g2bm1",
@@ -63376,17 +63378,20 @@
   "fish-s164-cand-482102563": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s164-cand-563594636": {
    "jt": "p1g2bm1p",
    "e": 1,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s164-cand-568876076": {
    "jt": "h1g1sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s164-cand-602132492": {
    "jt": "p1g1sm1p",
@@ -63431,7 +63436,8 @@
   "fish-s164-cand-728481850": {
    "jt": "p1g2sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s164-cand-728481854": {
    "jt": "p1g2sm1p",
@@ -63441,7 +63447,8 @@
   "fish-s164-cand-fb-Pssqu_u1": {
    "jt": "p1g0sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s165-cand-327714066": {
    "jt": "p1g2sm1",
@@ -68744,7 +68751,8 @@
   "fish-s186-cand-675209398": {
    "jt": "p1g1sl1",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s186-cand-675209440": {
    "jt": "p1g1sl1",
@@ -78959,12 +78967,14 @@
   "fish-s210-cand-2366053": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s210-cand-2421649": {
    "jt": "p1d1sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s210-cand-2450419": {
    "jt": "o1g0sl1p",
@@ -78974,7 +78984,8 @@
   "fish-s210-cand-2452693": {
    "jt": "p1d1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s210-cand-254173067": {
    "jt": "p1g2sl1p",
@@ -78989,7 +79000,8 @@
   "fish-s210-cand-3010615": {
    "jt": "p1g0slop",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s210-cand-3017942": {
    "jt": "o1g0sl1p",
@@ -79039,7 +79051,8 @@
   "fish-s210-cand-519147245": {
    "jt": "p1d1sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s210-cand-519147247": {
    "jt": "o1d1sm1p",
@@ -79049,7 +79062,8 @@
   "fish-s210-cand-519147248": {
    "jt": "p1g1slsp",
    "e": 4,
-   "k": "alt"
+   "k": "alt",
+   "ph": "male"
   },
   "fish-s210-cand-519147262": {
    "jt": "p1g1sl1p",
@@ -79084,7 +79098,8 @@
   "fish-s210-cand-595379987": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s210-cand-61642720": {
    "jt": "o1g0sm1p",
@@ -79179,7 +79194,8 @@
   "fish-s210-cand-fb-Copic_u0": {
    "jt": "p1g0sl1pr",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s211-cand-271446583": {
    "jt": "p1g1bl1",
@@ -79758,17 +79774,20 @@
   "fish-s213-cand-45489191": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-458238814": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-458239036": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "alt"
+   "k": "alt",
+   "ph": "male"
   },
   "fish-s213-cand-459164299": {
    "jt": "o1g0sl1jp",
@@ -79828,12 +79847,14 @@
   "fish-s213-cand-646441420": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-662483167": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-664043580": {
    "jt": "p1g1sm1p",
@@ -79843,17 +79864,20 @@
   "fish-s213-cand-669456795": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-691307832": {
    "jt": "p1g0sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-696430969": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-700755100": {
    "jt": "p1g0sl1p",
@@ -79923,7 +79947,8 @@
   "fish-s213-cand-743197965": {
    "jt": "p1g2sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-744733482": {
    "jt": "p1g2sskp",
@@ -79948,7 +79973,8 @@
   "fish-s213-cand-749312265": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s213-cand-749312413": {
    "jt": "p1g0sl1p",
@@ -90185,7 +90211,8 @@
   "fish-s249-cand-256072834": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s249-cand-266112845": {
    "jt": "o1g0sl1p",
@@ -90240,7 +90267,8 @@
   "fish-s249-cand-458140383": {
    "jt": "o1g0sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s249-cand-461433877": {
    "jt": "o1g0sl1p",
@@ -90315,12 +90343,14 @@
   "fish-s249-cand-705849077": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s249-cand-719527218": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s249-cand-724794717": {
    "jt": "p1g2sm1p",
@@ -91385,7 +91415,8 @@
   "fish-s254-cand-334484061": {
    "jt": "p1d1sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-334484090": {
    "jt": "p1d1sm1p",
@@ -91400,12 +91431,14 @@
   "fish-s254-cand-340298497": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-340437145": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-340437150": {
    "jt": "o1d1sl1p",
@@ -91420,12 +91453,14 @@
   "fish-s254-cand-348219097": {
    "jt": "p1g2mm1p",
    "e": 2,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-369910620": {
    "jt": "o1g1sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-413673061": {
    "jt": "p1g2ss1p",
@@ -91435,7 +91470,8 @@
   "fish-s254-cand-414024185": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-440777202": {
    "jt": "p1g2ssxp",
@@ -91450,12 +91486,14 @@
   "fish-s254-cand-450374295": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-454911272": {
    "jt": "o1g1sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-467755954": {
    "jt": "p1g1sm1p",
@@ -91480,12 +91518,14 @@
   "fish-s254-cand-606195151": {
    "jt": "p1g1ml1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-606195153": {
    "jt": "p1g1ml1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s254-cand-606847277": {
    "jt": "p1g1bm1p",
@@ -91590,7 +91630,8 @@
   "fish-s254-cand-625641979": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-674544268": {
    "jt": "p1g1bsxp",
@@ -91610,7 +91651,8 @@
   "fish-s254-cand-728827751": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s254-cand-732686892": {
    "jt": "p1g1bm1p",
@@ -94173,7 +94215,8 @@
   "fish-s263-cand-340437450": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-340437453": {
    "jt": "p1g1sl1p",
@@ -94223,7 +94266,8 @@
   "fish-s263-cand-388479879": {
    "jt": "p1g0sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-394390498": {
    "jt": "p1g2ss1p",
@@ -94313,7 +94357,8 @@
   "fish-s263-cand-540624069": {
    "jt": "o1g0sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-541157592": {
    "jt": "p1g1smkp",
@@ -94327,7 +94372,8 @@
   "fish-s263-cand-545609928": {
    "jt": "o1g1sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-550774164": {
    "jt": "p1g2ml1jp",
@@ -94337,7 +94383,8 @@
   "fish-s263-cand-553616854": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-558377733": {
    "jt": "p1g1ss1p",
@@ -94347,7 +94394,8 @@
   "fish-s263-cand-569365147": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-576794594": {
    "jt": "o1g0sm1p",
@@ -94362,12 +94410,14 @@
   "fish-s263-cand-595485500": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-596071176": {
    "jt": "o1g1sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-598921385": {
    "jt": "p1g0ss1p",
@@ -94427,7 +94477,8 @@
   "fish-s263-cand-726234857": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-740830296": {
    "jt": "p1g0bl1jp",
@@ -94437,7 +94488,8 @@
   "fish-s263-cand-752179113": {
    "jt": "p1g2sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s263-cand-752688186": {
    "jt": "p1g2ss1jp",
@@ -96117,7 +96169,8 @@
   "fish-s269-cand-256195463": {
    "jt": "p1g0sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s269-cand-256195570": {
    "jt": "p0g0sl1jp",
@@ -96127,7 +96180,8 @@
   "fish-s269-cand-263572792": {
    "jt": "p1g0sl1pr",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s269-cand-288395616": {
    "jt": "p1g0sm1jp",
@@ -96142,12 +96196,14 @@
   "fish-s269-cand-370477194": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "alt"
+   "k": "alt",
+   "ph": "male"
   },
   "fish-s269-cand-387612178": {
    "jt": "p1g0sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s269-cand-408457530": {
    "jt": "p1g1sm1jp",
@@ -96167,7 +96223,8 @@
   "fish-s269-cand-452387617": {
    "jt": "o1g1sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s269-cand-459838985": {
    "jt": "p1g2smkp",
@@ -96312,12 +96369,14 @@
   "fish-s269-cand-627670317": {
    "jt": "p1g2sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s269-cand-634647574": {
    "jt": "o1g2mmop",
    "e": 1,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s269-cand-655238231": {
    "jt": "o1g1sm1jp",
@@ -107604,7 +107663,8 @@
   "fish-s325-cand-43774254": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s325-cand-484735493": {
    "jt": "p1g0sm1jp",
@@ -107619,7 +107679,8 @@
   "fish-s325-cand-538922884": {
    "jt": "p1g1mm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s325-cand-538923024": {
    "jt": "o1g0sl1jp",
@@ -107629,7 +107690,8 @@
   "fish-s325-cand-538923174": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "alt"
+   "k": "alt",
+   "ph": "subadult"
   },
   "fish-s325-cand-556422211": {
    "jt": "p1g1ss1jp",
@@ -107724,7 +107786,8 @@
   "fish-s325-cand-717672986": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s325-cand-725752232": {
    "jt": "o1g0sl1p",
@@ -107739,7 +107802,8 @@
   "fish-s325-cand-731636897": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s325-cand-731636936": {
    "jt": "o1g1sm1p",
@@ -107749,7 +107813,8 @@
   "fish-s325-cand-731636977": {
    "jt": "p1g1sm1p",
    "e": 4,
-   "k": "alt"
+   "k": "alt",
+   "ph": "subadult"
   },
   "fish-s325-cand-733710165": {
    "jt": "p1g0sm1jp",
@@ -121665,7 +121730,8 @@
   "fish-s367-cand-691673548": {
    "jt": "o1g1sl1",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s367-cand-697781839": {
    "jt": "o1g1sl1j",
@@ -150584,7 +150650,8 @@
   "fish-s480-cand-167696877": {
    "jt": "p1g1sl1",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s480-cand-167697079": {
    "jt": "p1g1sms",
@@ -150834,7 +150901,8 @@
   "fish-s480-cand-422855438": {
    "jt": "p1g1sl1",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "subadult"
   },
   "fish-s480-cand-435645323": {
    "jt": "p1g1mm1",
@@ -153301,7 +153369,8 @@
   "fish-s490-cand-15870562": {
    "jt": "o1g0sm1cp",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s490-cand-165029016": {
    "jt": "p1g1smsp",
@@ -153321,7 +153390,8 @@
   "fish-s490-cand-256533513": {
    "jt": "p1g0sl1p",
    "e": 5,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s490-cand-256993731": {
    "jt": "o1g1slsp",
@@ -153331,7 +153401,8 @@
   "fish-s490-cand-257599121": {
    "jt": "p1g0sl1cp",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s490-cand-261150849": {
    "jt": "p1g0sm1p",
@@ -153406,7 +153477,8 @@
   "fish-s490-cand-464608621": {
    "jt": "o1g1mm1p",
    "e": 2,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s490-cand-534778298": {
    "jt": "o1g0sm1p",
@@ -186773,7 +186845,8 @@
   "fish-s610-cand-40574363": {
    "jt": "p0g1ml1p",
    "e": 2,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s610-cand-421146433": {
    "jt": "o1g0sm1jp",
@@ -186793,7 +186866,8 @@
   "fish-s610-cand-503011050": {
    "jt": "o1g1sl1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s610-cand-511172967": {
    "jt": "p1g1ml1p",
@@ -187444,12 +187518,14 @@
   "fish-s613-cand-113666101": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s613-cand-120523888": {
    "jt": "d1g1sl1cp",
    "e": 2,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s613-cand-120523955": {
    "jt": "o1g0smsp",
@@ -187465,12 +187541,14 @@
     0.35,
     0.85,
     0.75
-   ]
+   ],
+   "ph": "male"
   },
   "fish-s613-cand-120524051": {
    "jt": "o1g1sm1p",
    "e": 3,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s613-cand-162943208": {
    "jt": "d1g0sl1p",
@@ -187495,7 +187573,8 @@
   "fish-s613-cand-239785231": {
    "jt": "d1g0sm1p",
    "e": 2,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s613-cand-265916933": {
    "jt": "d1g1bm1cp",
@@ -187525,7 +187604,8 @@
   "fish-s613-cand-265921696": {
    "jt": "d1g1sm1cp",
    "e": 1,
-   "k": "best"
+   "k": "best",
+   "ph": "female"
   },
   "fish-s613-cand-265921766": {
    "jt": "d1g1sm1cp",
@@ -187580,7 +187660,8 @@
   "fish-s613-cand-388866258": {
    "jt": "p1g1sl1p",
    "e": 4,
-   "k": "best"
+   "k": "best",
+   "ph": "male"
   },
   "fish-s613-cand-388866259": {
    "jt": "p1g1sl1p",
@@ -187670,7 +187751,8 @@
   "fish-s613-cand-619608145": {
    "jt": "o1g1sm1p",
    "e": 3,
-   "k": "alt"
+   "k": "alt",
+   "ph": "male"
   },
   "fish-s613-cand-619608172": {
    "jt": "d1g1sm1p",
@@ -187746,7 +187828,8 @@
     0.1,
     0.95,
     0.85
-   ]
+   ],
+   "ph": "male"
   },
   "fish-s614-cand-331565475": {
    "jt": "p1g0sl1a",
