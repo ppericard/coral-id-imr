@@ -859,3 +859,99 @@ test('a Code.gs with no digest line, or two, or a malformed one fails', () => {
     }
   }
 });
+
+// Comments only (rule D3; Pierre, 2026-11-26 17:24, REE-234): a Code.gs identical once its comments are stripped needs
+// no new VERSION, so no changes file. A script whose strings, template and regular expressions hold comment marks.
+const SCRIPT = [
+  String.raw`const RE = /https?:\/\/x[/*]y/g, S = 'a // b /* c';`,
+  'const T = `t ${ {a: 1}.a } // u`;',
+  'function f(a, b){ return a/*x*/+ b; }  // trailing',
+  '/* block',
+  '   note */',
+  String.raw`function h(a, b){ if (a) /re\//.test(b); }`,
+  'function g(){ return /*',
+  '*/ 1; }',
+  ''
+].join('\n');
+const commented = () => repo({...SHORT, 'tools/sync/Code.gs': line1(7, '2026-11-08') + BODY + SCRIPT});
+
+test('a change to the comments of Code.gs only needs no changes file; one with it still waits for its version', () => {
+  for (const [from, to] of [
+    ['// trailing', '// trailing, reworded'],
+    ['  // trailing', ''],
+    ['   note */', '   note,\n   on two lines */'],
+    ['a/*x*/+ b', 'a/* another */+ b'],
+    ['function g(){', '// A new note, indented as the code is.\n  // And a second line.\nfunction g(){'],
+    ['// Setup: paste this file.', '// Setup: paste this file into the sheet.']
+  ]) {
+    const r = commented();
+    try {
+      ok(r.check(), /no sheet change/);
+      r.edit('tools/sync/Code.gs', from, to);
+      ok(r.check(), /no sheet change \(tools\/sync\/Code\.gs: comments only, rule D3\)/);
+      ok(r.check('--main'));
+      r.write('tools/sync/changes/claude-note.md', 'a comment reworded (Pierre, 2026-11-26)\n');
+      ok(r.check(), /waiting for its version at merge/);
+    } finally {
+      r.done();
+    }
+  }
+});
+
+test('comment marks inside a string, a template or a regular expression are code: a change there needs its changes file', () => {
+  for (const [from, to] of [
+    ['x[/*]y', 'z[/*]y'],
+    ["'a // b /* c'", "'a // B /* c'"],
+    ['// u`', '// v`'],
+    [String.raw`/re\//`, String.raw`/rf\//`],
+    // A comment holding a line break ends the return there; one without it does not (JavaScript inserts the semicolon).
+    ['return /*\n*/ 1;', 'return /* */ 1;'],
+    ['return 1;', 'return 2; // and a comment']
+  ]) {
+    const r = commented();
+    try {
+      r.edit('tools/sync/Code.gs', from, to);
+      fails(r.check(), /Code\.gs changed: write its history entry .*but here its code changed, not only its comments/);
+    } finally {
+      r.done();
+    }
+  }
+});
+
+test('a comment that a reader of the text takes as meaning, a script that cannot be read, or line 1 changed needs its changes file', () => {
+  for (const [from, to, why] of [
+    ['// Setup', '// const VERSION = 99;\n// Setup', /names const VERSION/],
+    ['// trailing', '// function autoUpdate() was here', /names function autoUpdate\(/],
+    ['/* block', '/* const MANIFEST_SHA256 = 0; block', /names MANIFEST_SHA256/],
+    ['// trailing', '// END core.js', /names END core\.js/],
+    ['// Setup', '/** @OnlyCurrentDoc */\n// Setup', /names OnlyCurrentDoc/],
+    ['*/ 1; }', '*/ 1; }\n/* never closed', /could not be read with certainty/],
+    ['VERSION 7 (2026-11-08)', 'VERSION 7 (2026-11-09)', /the header's history line changed/]
+  ]) {
+    const r = commented();
+    try {
+      r.edit('tools/sync/Code.gs', from, to);
+      fails(r.check(), why);
+    } finally {
+      r.done();
+    }
+  }
+});
+
+test("the repository's Code.gs: a comment added to it is comments only, a character of code changed is not", () => {
+  const r = repo();
+  try {
+    const mark = new RegExp('\\b' + NEXT + '\\b', 'g');
+    for (const f of ['tools/sync/Code.gs', 'tools/sync/HISTORY.md', 'tools/sync/appsscript.json'])
+      r.write(f, fs.readFileSync(path.join(ROOT, f), 'utf-8').replace(mark, 'the next version'));
+    r.git('add', '-A');
+    r.git('commit', '-q', '-m', 'real files');
+    r.git('branch', '-f', 'main', 'HEAD');
+    r.edit('tools/sync/Code.gs', 'function json_(o){', '// A comment.\nfunction json_(o){');
+    ok(r.check(), /comments only/);
+    r.edit('tools/sync/Code.gs', 'function json_(o){', 'function json_(p){');
+    fails(r.check(), /its code changed/);
+  } finally {
+    r.done();
+  }
+});

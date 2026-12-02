@@ -61,6 +61,16 @@ other, then merged (docs/INTEGRATOR.md). The self-update reads only `const VERSI
 `python3 tools/check_versions.py` checks both states; `main` never holds a changes file. From v11 the script updates
 itself within about 15 minutes of the train that merged it (`autoUpdate`, below; Pierre's setup of 2026-11-01: HANDOVER.md "Code.gs"); check
 the live `v` about 15 minutes after the train that merged it, and the sheet's "Deploy log" tab says what happened.
+- **A `Code.gs` change to its comments only needs no new `VERSION`** (Pierre, 2026-11-26, REE-234): when
+  `tools/sync/Code.gs` is identical to the base's once its comments are stripped, the PR adds no changes file and
+  `python3 tools/sheet_version.py --check` accepts it ("comments only"); a comment changed in a `core/*.js` part reaches
+  `Code.gs` through `sync_core.py --fix` and counts the same. The check reads the script as JavaScript: whatever it
+  cannot read with certainty counts as a code change and asks for the changes file as before, and so do a changed
+  line 1 and a changed comment naming what a reader of the text takes as meaning (`const VERSION`, `MANIFEST_SHA256`,
+  `function autoUpdate(`, the `core.js` markers, `@OnlyCurrentDoc`). Such a change reaches the live script with the next
+  version installed. The integrator also groups `Code.gs` and `core.js` changes into fewer trains, so one install
+  carries several of them. *Why:* Apps Script keeps at most 200 versions of a script and each install saves one; the
+  script stopped at v218 when they ran out (REE-234).
 - **The script installs from the `release` branch, not from `main`** (Pierre, 2026-11-18, review R5 question h).
   `release` is a branch of the same repository that only the merge train moves (`tools/train.py`, rule W26): after
   its tree went green and its PRs are squash-merged, the train pushes the commit `main` ended on to `release`
@@ -95,7 +105,8 @@ the live `v` about 15 minutes after the train that merged it, and the sheet's "D
 *Why:* no more copy and paste by Pierre; two open PRs never collide on the number. *Source:* Pierre, 2026-11-01;
 subject-neutral wording, 2026-11-06; assigned at merge, 2026-11-08 (Q305); the history out of line 1 into
 `tools/sync/HISTORY.md`, 2026-11-18 (Pierre, shown the line: "Pourquoi? Juste pourquoi?"); the `release` branch,
-2026-11-18 (review R5 question h).
+2026-11-18 (review R5 question h); comments only and grouped `Code.gs`/`core.js` trains, 2026-11-26 17:24 Manila
+(REE-234: «ok»).
 
 ### D4
 
