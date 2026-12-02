@@ -184,6 +184,7 @@ test('the fish units from the players copy: the same photos in play, covers and 
       treeScoreTree: C.treeScoreTree,
       treeSpUnits: C.treeSpUnits,
       spUnitId: C.spUnitId,
+      idSubjectOf: C.idSubjectOf,
       treeGenSets: C.treeGenSets,
       refLevel: C.refLevel,
       contentApply: C.contentApply,

@@ -46,6 +46,7 @@ function page(href, {webdriver = false, stub = null} = {}) {
     DATA: {},
     SUBJ: {id: 'seaslug', stats: 1},
     sheetV: () => 1,
+    idformParam: () => '', // (sync.js: the request field naming the subjects whose units the app holds in the scheme)
     appVer: () => 'test',
     devId: () => 'dev',
     store: {get: (k, d) => d, set: () => {}},
