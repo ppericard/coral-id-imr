@@ -315,7 +315,8 @@ print(json.dumps([E1, [JF.entry('s1', x) for x in j['photos'].values()], E2, E3,
   // The code is read on the photo as cropped: a crop keeps the whole fish, its box inside (Q430).
   assert.match(bad, /fish-s1-cand-11: the crop cuts the animal's box bb/);
   assert.match(bad, /unknown fields \['quality', 'species'\]/); // no species judgement, no old fields (rule W3)
-  assert.match(bad, /fish-s1-cand-99: not a candidate of s1/);
+  // cand-99 left the candidate list (a refill dropped it, REE-382): stale, dropped by the import, no error.
+  assert.doesNotMatch(bad, /fish-s1-cand-99/);
   assert.match(bad, /1 candidate\(s\) not judged yet/);
   assert.match(bad, /2 photos marked best/);
   // A candidate Pierre decided on after its judgement (cand-30, seen) stays in the file as judged, never an error; its
@@ -526,6 +527,109 @@ print(json.dumps([R, G]))`);
     [['fish-s1-cand-10'], ['fish-s1-cand-11', 'fish-s1-cand-12']],
     [[], ['fish-s1-cand-20']]
   ]);
+});
+
+test('judging_fish.py: a judged candidate that has left data/fish-cand.json is stale, not an error (REE-382)', () => {
+  const out = J(`import judging_fish as JF
+JF.SP = {'s1': {'id': 's1', 'name': 'Fishus fishii'}}
+JF.ENTRY = {}
+JF.CUR = {}
+JF.CAND = {'s1': [{'f': 'fish-s1-cand-1', 'o': 'obs1'}, {'f': 'fish-s1-cand-2', 'o': 'obs1'}]}
+J = lambda k: {'code': 'p1g0sm14', 'keep': k}
+# fish-s1-cand-9 was judged, then a refill left it out of the candidate list (its observation is gone at the source).
+JF.load = lambda p, d=None: {'photos': {'fish-s1-cand-1': J('best'), 'fish-s1-cand-2': J('dup'), 'fish-s1-cand-9': J('best')}} if p.startswith('judging/fish/') else d
+E, j = JF.check('s1')
+print(json.dumps([E, sorted(j['photos']), JF.stale('s1', JF.load('judging/fish/s1.json'))]))`);
+  const [E, kept, stale] = out;
+  assert.deepStrictEqual(E, [], 'a stale photo is no "not a candidate" error and its best counts for no observation');
+  assert.deepStrictEqual(kept, ['fish-s1-cand-1', 'fish-s1-cand-2'], 'the checked judgement no longer holds it');
+  assert.deepStrictEqual(stale, ['fish-s1-cand-9']);
+});
+
+test('judging_fish.py import: the stale photo leaves the judging file and data/suggest.json, the rest is kept (REE-382)', () => {
+  const out = J(`import judging_fish as JF, tempfile, os, io, contextlib
+d = tempfile.mkdtemp()
+os.makedirs(os.path.join(d, 'judging', 'fish')); os.makedirs(os.path.join(d, 'data'))
+J = lambda k: {'code': 'p1g0sm14', 'keep': k}
+json.dump({'photos': {'fish-s1-cand-1': J('best'), 'fish-s1-cand-9': J('best')}}, open(os.path.join(d, 'judging', 'fish', 's1.json'), 'w'), indent=1)
+json.dump({'fish': {'fish-s1-cand-1': {'old': 1}, 'fish-s1-cand-9': {'old': 1}, 'fish-s2-cand-5': {'keep': 1}}, 'by': {}}, open(os.path.join(d, 'data', 'suggest.json'), 'w'))
+JF.P = lambda *a: os.path.join(d, *a)
+JF.SP = {'s1': {'id': 's1', 'name': 'Fishus fishii'}}
+JF.ENTRY = {}
+JF.CUR = {}
+JF.CAND = {'s1': [{'f': 'fish-s1-cand-1', 'o': 'obs1'}]}
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        JF.cmd_import(['s1'], False, 'test')
+except SystemExit:
+    pass
+S = json.load(open(os.path.join(d, 'data', 'suggest.json')))
+jf = json.load(open(os.path.join(d, 'judging', 'fish', 's1.json')))
+print(json.dumps([sorted(S['fish']), sorted(jf['photos']), S['by']['s1']['fish']['n']]))`);
+  assert.deepStrictEqual(out, [['fish-s1-cand-1', 'fish-s2-cand-5'], ['fish-s1-cand-1'], 1]);
+});
+
+test('judging_fish.py: a structurally broken judging file is reported, never a crash of --check or the import (REE-382, Codex review)', () => {
+  const out = J(`import judging_fish as JF, tempfile, os, io, contextlib
+d = tempfile.mkdtemp()
+os.makedirs(os.path.join(d, 'judging', 'fish')); os.makedirs(os.path.join(d, 'data'))
+J = lambda k: {'code': 'p1g0sm14', 'keep': k}
+for sid, body in (('s1', {'photos': None}), ('s2', [1]), ('s3', {'photos': {'fish-s3-cand-1': J('best')}})):
+    json.dump(body, open(os.path.join(d, 'judging', 'fish', sid + '.json'), 'w'))
+JF.P = lambda *a: os.path.join(d, *a)
+JF.SP = {s: {'id': s, 'name': 'Fishus fishii'} for s in ('s1', 's2', 's3')}
+JF.ENTRY = {}
+JF.CUR = {}
+JF.CAND = {s: [{'f': f'fish-{s}-cand-1', 'o': 'obs1'}] for s in ('s1', 's2', 's3')}
+buf = io.StringIO()
+code = None
+try:
+    with contextlib.redirect_stdout(buf):
+        JF.cmd_import(['s1', 's2', 's3'], True, 'test')
+except SystemExit as e:
+    code = e.code
+print(json.dumps([code, buf.getvalue()]))`);
+  const [code, text] = out;
+  assert.strictEqual(code, 1);
+  assert.match(text, /s1: must be/);
+  assert.match(text, /s2: must be/);
+  assert.match(text, /2 fail: s1, s2|1 species file\(s\) pass, 2 fail/);
+});
+
+test('judging_fish.py prune: a teaching entry id or a scientific name resolves to its species, as for sheets and the import (REE-382, Codex review)', () => {
+  const out = J(`import judging_fish as JF, tempfile, os, io, contextlib
+d = tempfile.mkdtemp()
+os.makedirs(os.path.join(d, 'judging', 'fish')); os.makedirs(os.path.join(d, 'data'))
+J = lambda k: {'code': 'p1g0sm14', 'keep': k}
+for s in ('s1', 's2'):
+    json.dump({'photos': {f'fish-{s}-cand-1': J('best'), f'fish-{s}-cand-9': J('best')}}, open(os.path.join(d, 'judging', 'fish', s + '.json'), 'w'))
+json.dump({'fish': {}, 'by': {}}, open(os.path.join(d, 'data', 'suggest.json'), 'w'))
+JF.P = lambda *a: os.path.join(d, *a)
+JF.SP = {'s1': {'id': 's1', 'name': 'Fishus fishii'}, 's2': {'id': 's2', 'name': 'Fishus other'}}
+JF.TEACH = {'t1': {'id': 't1', 'species': ['s1']}}
+JF.CAND = {s: [{'f': f'fish-{s}-cand-1', 'o': 'obs1'}] for s in ('s1', 's2')}
+with contextlib.redirect_stdout(io.StringIO()):
+    JF.cmd_prune(['t1'])
+    JF.cmd_prune(['Fishus other'])
+print(json.dumps([sorted(json.load(open(os.path.join(d, 'judging', 'fish', s + '.json')))['photos']) for s in ('s1', 's2')]))`);
+  assert.deepStrictEqual(out, [['fish-s1-cand-1'], ['fish-s2-cand-1']]);
+});
+
+test('judging_fish.py prune: drops only the stale photos, even from a species with photos still to judge (REE-382)', () => {
+  const out = J(`import judging_fish as JF, tempfile, os, io, contextlib
+d = tempfile.mkdtemp()
+os.makedirs(os.path.join(d, 'judging', 'fish')); os.makedirs(os.path.join(d, 'data'))
+J = lambda k: {'code': 'p1g0sm14', 'keep': k}
+json.dump({'photos': {'fish-s1-cand-1': J('best'), 'fish-s1-cand-9': J('best')}}, open(os.path.join(d, 'judging', 'fish', 's1.json'), 'w'), indent=1)
+json.dump({'fish': {'fish-s1-cand-1': {'old': 1}, 'fish-s1-cand-9': {'old': 1}}, 'by': {'s1': {'fish': {'n': 2}}}}, open(os.path.join(d, 'data', 'suggest.json'), 'w'))
+JF.P = lambda *a: os.path.join(d, *a)
+JF.CAND = {'s1': [{'f': 'fish-s1-cand-1', 'o': 'obs1'}, {'f': 'fish-s1-cand-2', 'o': 'obs2'}]}  # cand-2 is not judged yet
+with contextlib.redirect_stdout(io.StringIO()):
+    JF.cmd_prune(['s1'])
+S = json.load(open(os.path.join(d, 'data', 'suggest.json')))
+jf = json.load(open(os.path.join(d, 'judging', 'fish', 's1.json')))
+print(json.dumps([S['fish'], sorted(jf['photos']), S['by']]))`);
+  assert.deepStrictEqual(out, [{'fish-s1-cand-1': {old: 1}}, ['fish-s1-cand-1'], {s1: {fish: {n: 2}}}]);
 });
 
 test('the other photos of an observation already held take half a photo each (Q226); --topup brings those of the old limit to a full species, asking by id (Codex review #715)', () => {

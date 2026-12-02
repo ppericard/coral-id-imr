@@ -27,6 +27,14 @@ const ADMIN_HITS = [];
 // with nothing when the test ends. The server holds them, not a Playwright route: see test 9.
 let HOLD = null;
 const HELD = [];
+// Test 14 (REE-340): while CACHE is set every file but the page itself is served as a CDN serves it: a one-hour HTTP cache
+// (a second visit, a second fetch of a photo: real cache hits, transferSize 0) and an ETag (what the app fetches with a
+// revalidation, data.json and the curation, is answered 304: headers only, no sample of the line).
+let CACHE = false;
+const cached = (u, body) =>
+  CACHE && u !== '/' && u !== '/index.html'
+    ? {'Cache-Control': 'max-age=3600', ETag: `"${require('crypto').createHash('md5').update(body).digest('hex')}"`}
+    : {};
 // Test 6b (REE-339): the files this server answers 503 while FAIL matches their path (the fish datasets), and every
 // request it cuts off while OFFLINE is set (the line is down: the page and the service worker both see it).
 let FAIL = null,
@@ -63,11 +71,16 @@ const server = http.createServer((req, res) => {
             : b;
     // Text files gzipped when the browser accepts it, as the real host serves them (GitHub Pages): on the throttled
     // lines below, the start-up time is what a player waits, not what an uncompressed data.json would cost.
+    const head = cached(u, body);
+    if (head.ETag && req.headers['if-none-match'] === head.ETag) {
+      res.writeHead(304, head);
+      return res.end();
+    }
     if (/^(text\/|application\/(json|manifest)|image\/svg)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-      res.writeHead(200, {'Content-Type': type, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding'});
+      res.writeHead(200, {'Content-Type': type, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', ...head});
       return res.end(zlib.gzipSync(body));
     }
-    res.writeHead(200, {'Content-Type': type});
+    res.writeHead(200, {'Content-Type': type, ...head});
     res.end(body);
   });
 });
@@ -98,6 +111,8 @@ const server = http.createServer((req, res) => {
 //    step 2 of Photos out of the repo, the admin's crop previews too); R2 out of reach, they come from their online
 //    original or the site at once (page and service worker), and the worker keeps them offline under either address;
 //    R2 switched off (PHOTO_BASE ''), from their online original or the site.
+// 14. Auto photo quality follows the line (REE-340): fast then slow in one visit, a slow launch from the HTTP cache (a cache
+//    hit is no sample), slow then fast, over local mirror photos; the explicit Full and Saver choices stay as chosen.
 // Speed numbers are measured by tools/perf.js, not here. Locally: node tests/net.smoke.js
 (async () => {
   await slot('net.smoke');
@@ -1814,6 +1829,275 @@ const server = http.createServer((req, res) => {
     if (out.length) fails.push(`A local copy's request to the sheet left the page: ${out.slice(0, 3).join(' | ').slice(0, 300)}`);
     await bw.close();
   }
+  // 14. Auto photo quality follows the line (REE-340), on local mirror photos (img/, the site's own copies) and a real HTTP
+  // cache, in a browser that reaches nothing but this server (the host resolver, not a route: a route would switch the
+  // cache off). One device (one context, one storage), the same photos in each run: fast then slow in one visit; the
+  // next visit from the cache on the slow line (the saved estimate kept, photos already held are zero-byte hits, no
+  // sample); then the line is fast again; the explicit Full and Saver choices throughout. The estimate, not the first
+  // question's pick, is what is checked: the first photos of a visit are chosen before any new sample (they cost a
+  // slow line the wait the issue described). Then, in the same real page, the cases a real line cannot be made to give on
+  // demand (a 304, a header-only reply, a photo origin that hides its timing, an hour passing): the app's own functions
+  // on a made-up Resource Timing and clock; and the saved estimate read at launch, alive, expired, or an old bare number.
+  {
+    const bl = introsOn(await chromium.launch({args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']}));
+    const tiny = fs
+      .readdirSync(path.join(ROOT, 'img'))
+      .filter(f => /-s\.webp$/.test(f))
+      .sort()
+      .map(f => [`img/${f}`, fs.statSync(path.join(ROOT, 'img', f)).size]);
+    // Two sets of mirror photos nothing else asks for here (the quiz takes 960 px files on this screen): about 120 KB
+    // each, for the slow line and for the fast one.
+    const take = () => {
+      const S = [];
+      for (let kb = 0; kb < 120000 && tiny.length;) {
+        const [u, n] = tiny.shift();
+        S.push(u);
+        kb += n;
+      }
+      return S;
+    };
+    const SLOW_SET = take(),
+      FAST_SET = take();
+    const LINE = {slow: 10750, fast: -1}; // bytes/s: 86 kbit/s (REE-324's emulated field line), and none
+    CACHE = true;
+    const ctx = await bl.newContext({viewport: {width: 390, height: 800}, deviceScaleFactor: 2, serviceWorkers: 'block'});
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('reefid-tour', '1');
+        localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
+      } catch (e) {}
+    });
+    const line = async (p, bps) => {
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send('Network.enable');
+      const set = k =>
+        cdp.send('Network.emulateNetworkConditions', {
+          offline: false,
+          downloadThroughput: LINE[k],
+          uploadThroughput: LINE[k],
+          latency: k === 'slow' ? 50 : 0
+        });
+      await set(bps);
+      return set;
+    };
+    // Fetches the files (the page's own requests, on the line it is on now), then reads the app's estimate once its
+    // 2 s throttle (linkMeasure) has passed.
+    const load = async (p, urls) => {
+      await p.evaluate(U => Promise.all(U.map(u => fetch(u).then(r => r.arrayBuffer()))), urls);
+      await p.waitForTimeout(2100);
+      return p.evaluate(() => ({bps: linkMeasure(), saver: saver(), fit: fit(390), pq: PQ}));
+    };
+    const ONE = (s, m) => `${m}: ${JSON.stringify(s)}`;
+    // Visit 1: a fast line. The page's own files (scripts, data: ~800 KB) are the sample.
+    const p1 = await ctx.newPage(),
+      errs = [];
+    p1.on('pageerror', e => errs.push(e.message));
+    await p1.goto(base + '#coral/practice/quiz');
+    await ready(p1);
+    await p1.waitForTimeout(2100);
+    const v1 = await p1.evaluate(() => ({bps: linkMeasure(), saver: saver(), fit: fit(390)}));
+    if (!(v1.bps > 5e5) || v1.saver || v1.fit === 's') fails.push(ONE(v1, 'Fast first visit did not keep the big files'));
+    // The line drops to 86 kbit/s in this visit: 120 KB of specimens cross it. The page's average since its start (~1 MB over
+    // a few seconds, then 120 KB over ~11 s) would still read fast; the newest transfers read slow.
+    await line(p1, 'slow');
+    const v2 = await load(p1, SLOW_SET);
+    if (!(v2.bps > 0 && v2.bps < 5e5) || !v2.saver || v2.fit !== 's')
+      fails.push(ONE(v2, 'Fast then slow in one visit: Auto did not follow the line'));
+    await p1.close();
+    // Visit 2: the slow line from the start, the page's files from the cache (zero-byte). The saved slow estimate stands.
+    const p2 = await ctx.newPage();
+    p2.on('pageerror', e => errs.push(e.message));
+    const set2 = await line(p2, 'slow');
+    await p2.goto(base + '#coral/practice/quiz', {waitUntil: 'commit'});
+    await p2.waitForFunction(() => window.APP_READY && document.querySelector('#view .qstage img'), null, {timeout: 120000});
+    const first = await p2.evaluate(() => ({
+      saver: saver(),
+      imgs: [...document.querySelectorAll('#view .qstage img')].map(i => i.getAttribute('src'))
+    }));
+    if (!first.saver) fails.push(ONE(first, 'Slow launch from the cache lost the saved slow estimate'));
+    // Photos already held come from the cache: zero bytes, instant. They are not a fast line.
+    const held = await load(p2, SLOW_SET);
+    const zero = await p2.evaluate(
+      U =>
+        U.map(u =>
+          performance
+            .getEntriesByType('resource')
+            .filter(e => e.name.endsWith(u))
+            .map(e => e.transferSize)
+        ),
+      SLOW_SET
+    );
+    if (!zero.every(a => a.length > 0 && a.every(n => n === 0)))
+      fails.push(
+        `The fixture's second fetch of the photos was not a cache hit (transferSize ${JSON.stringify(zero)}): the HTTP cache is off`
+      );
+    if (!held.saver || !(held.bps > 0 && held.bps < 5e5)) fails.push(ONE(held, 'Cache hits were taken for a fast line'));
+    // Explicit choices ignore the line, the estimate staying what it is.
+    const choose = async q => {
+      await p2.evaluate(q => (PQ = q), q);
+      return p2.evaluate(() => ({fit: fit(390), saver: saver()}));
+    };
+    const full = await choose('full'),
+      sav = await choose('saver');
+    if (full.fit !== '') fails.push(ONE(full, 'Full on a slow line did not keep the 1600 px files'));
+    if (sav.fit !== 's') fails.push(ONE(sav, 'Saver on a slow line did not take the 480 px files'));
+    await choose('auto');
+    // Visit 2 goes on a fast line (the player is back on Wi-Fi): new photos cross it at once.
+    await set2('fast');
+    const v3 = await load(p2, FAST_SET);
+    if (!(v3.bps > 5e5) || v3.saver || v3.fit === 's') fails.push(ONE(v3, 'Slow then fast: Auto kept the slow estimate'));
+    const sav2 = await choose('saver'),
+      full2 = await choose('full');
+    if (sav2.fit !== 's') fails.push(ONE(sav2, 'Saver on a fast line did not take the 480 px files'));
+    if (full2.fit !== '') fails.push(ONE(full2, 'Full on a fast line did not take the 1600 px files'));
+    // The saved estimate at launch (each a new page on the device's storage, the page's own files from the cache so no
+    // sample of its own): alive and slow, alive and fast, expired, and the bare number older apps saved.
+    const reopen = async val => {
+      await p2.evaluate(v => localStorage.setItem('reefid-link', v), JSON.stringify(val));
+      const p = await ctx.newPage();
+      await p.goto(base + '#coral/progress');
+      await ready(p);
+      const r = await p.evaluate(() => ({
+        bps: linkMeasure(),
+        saver: saver(),
+        // what crossed the line at this launch (a sample of its own would replace the saved estimate)
+        net: performance
+          .getEntriesByType('resource')
+          .filter(e => e.transferSize > 0)
+          .map(e => `${e.name.split('/').pop().slice(0, 30)}:${e.transferSize}`)
+          .slice(0, 6)
+      }));
+      await p.close();
+      return r;
+    };
+    const AGO = ms => Date.now() - ms;
+    const slowAlive = await reopen({b: 90000, t: AGO(60000)}),
+      fastAlive = await reopen({b: 9e6, t: AGO(60000)}),
+      stale = await reopen({b: 90000, t: AGO(2 * 36e5)}),
+      oldFast = await reopen({b: 9e6, t: AGO(2 * 36e5)}),
+      bare = await reopen(90000);
+    if (slowAlive.bps !== 90000 || !slowAlive.saver) fails.push(ONE(slowAlive, 'A slow estimate a minute old was not kept at launch'));
+    if (fastAlive.bps !== 9e6 || fastAlive.saver) fails.push(ONE(fastAlive, 'A fast estimate a minute old was not kept at launch'));
+    for (const [k, s] of Object.entries({stale, oldFast, bare}))
+      if (s.bps !== 0 || s.saver) fails.push(ONE(s, `An expired (or undated) estimate (${k}) still decided at launch`));
+    // Made-up Resource Timing and clock, on the app's own linkMeasure and saver (nothing sent, nothing downloaded).
+    const syn = await p2.evaluate(() => {
+      const O = performance.timeOrigin,
+        now0 = Date.now,
+        out = {};
+      let E = [],
+        T = 0;
+      performance.getEntriesByType = t => (t === 'resource' ? E : Object.getPrototypeOf(performance).getEntriesByType.call(performance, t));
+      Date.now = () => O + T;
+      const reset = () => (
+        (E = []),
+        (T = 0),
+        (linkBps = 0),
+        (linkT = 0),
+        (linkAt = 0),
+        (PQ = 'auto'),
+        localStorage.removeItem('reefid-link')
+      );
+      // A transfer of kb KB begun `from` ms after navigation, arriving at kbps kbit/s.
+      const x = (from, kb, kbps, o = {}) =>
+        E.push({
+          responseStart: from,
+          responseEnd: from + (kb * 8000) / kbps,
+          encodedBodySize: kb * 1000,
+          transferSize: kb * 1000 + 300,
+          ...o
+        });
+      const at = ms => ((T = ms), saver());
+      try {
+        // no sample: 40 cache hits (zero-byte), 20 304s, 20 header-only replies, 20 from a photo origin that hides its timing
+        reset();
+        for (let i = 0; i < 40; i++) x(100 + i * 5, 50, 1e9, {transferSize: 0});
+        for (let i = 0; i < 20; i++) x(1000 + i * 50, 50, 1e9, {transferSize: 300});
+        for (let i = 0; i < 20; i++) x(2500 + i * 50, 0, 1e9, {transferSize: 400, encodedBodySize: 0});
+        for (let i = 0; i < 20; i++) E.push({responseStart: 0, responseEnd: 900 + i, encodedBodySize: 0, transferSize: 0});
+        out.noSample = [at(30000), linkBps, localStorage.getItem('reefid-link')];
+        // fast, then slow in one visit: 2 MB in 2 s, then two 30 KB photos at 86 kbit/s
+        reset();
+        x(0, 2000, 8000);
+        out.fast = [at(2500), linkBps];
+        x(3000, 30, 86);
+        x(6000, 30, 86);
+        out.fastThenSlow = [at(10000), linkBps];
+        // slow, then fast: 60 KB at 86 kbit/s, then four 40 KB photos at 8 Mbit/s; cache hits after them change nothing
+        reset();
+        x(0, 60, 86);
+        out.slow = [at(8000), linkBps];
+        for (let i = 0; i < 4; i++) x(9000 + i * 400, 40, 8000);
+        out.slowThenFast = [at(12000), linkBps];
+        reset();
+        x(0, 60, 86);
+        at(8000);
+        for (let i = 0; i < 40; i++) x(9000 + i * 5, 50, 1e9, {transferSize: 0});
+        for (let i = 0; i < 20; i++) x(9300 + i * 20, 50, 1e9, {transferSize: 300});
+        out.slowThenCached = [at(12000), linkBps];
+        // an hour passing: the estimate goes (in the page too), the transfers older than that are no sample
+        reset();
+        x(0, 60, 86);
+        at(8000);
+        out.hourBefore = [at(36e5 - 1000), linkBps];
+        out.hourAfter = [at(36e5 + 20000), linkBps];
+        reset();
+        x(0, 800, 8000);
+        out.oldTransfers = [at(2 * 36e5), linkMeasure()];
+        // under LINK.MIN (40 KB) nothing is concluded
+        reset();
+        x(0, 30, 86);
+        out.underMin = [at(4000), linkBps];
+        // the browser's data saver still decides; Full and Saver chosen ignore the estimate
+        reset();
+        x(0, 60, 86);
+        at(8000);
+        PQ = 'full';
+        out.fullSlow = [saver(), fit(390)];
+        PQ = 'saver';
+        out.saverSlow = [saver(), fit(390)];
+        reset();
+        x(0, 800, 8000);
+        at(2000);
+        PQ = 'saver';
+        out.saverFast = [saver(), fit(390)];
+        PQ = 'full';
+        out.fullFast = [saver(), fit(390)];
+      } finally {
+        delete performance.getEntriesByType;
+        Date.now = now0;
+        PQ = 'auto';
+        linkBps = 0;
+        linkT = 0;
+        linkAt = 0;
+        localStorage.removeItem('reefid-link');
+      }
+      return out;
+    });
+    const S = JSON.stringify,
+      bad = (k, ok, why) => ok || fails.push(`Line estimate, made-up timing: ${why} (${k}: ${S(syn[k])})`);
+    bad(
+      'noSample',
+      syn.noSample[0] === false && syn.noSample[1] === 0 && syn.noSample[2] === null,
+      'a cache hit, 304, header-only or hidden reply was taken for a sample'
+    );
+    bad('fast', syn.fast[0] === false && syn.fast[1] > 5e6, 'a fast line did not read fast');
+    bad('fastThenSlow', syn.fastThenSlow[0] === true && syn.fastThenSlow[1] < 5e5, 'fast then slow in one visit kept the fast estimate');
+    bad('slow', syn.slow[0] === true && syn.slow[1] < 2e5, 'a slow line did not read slow');
+    bad('slowThenFast', syn.slowThenFast[0] === false, 'slow then fast in one visit kept the slow estimate');
+    bad('slowThenCached', syn.slowThenCached[0] === true && syn.slowThenCached[1] === syn.slow[1], 'cache hits changed a slow estimate');
+    bad('hourBefore', syn.hourBefore[0] === true, 'the estimate went before its hour');
+    bad('hourAfter', syn.hourAfter[0] === false && syn.hourAfter[1] === 0, 'an estimate an hour old still decided');
+    bad('oldTransfers', syn.oldTransfers[1] === 0, 'transfers of two hours ago made an estimate');
+    bad('underMin', syn.underMin[1] === 0, 'under 40 KB made an estimate');
+    bad('fullSlow', syn.fullSlow[0] === false && syn.fullSlow[1] === '', 'Full on a slow estimate did not keep 1600 px');
+    bad('saverSlow', syn.saverSlow[0] === true && syn.saverSlow[1] === 's', 'Saver on a slow estimate did not take 480 px');
+    bad('saverFast', syn.saverFast[0] === true && syn.saverFast[1] === 's', 'Saver on a fast estimate did not take 480 px');
+    bad('fullFast', syn.fullFast[0] === false && syn.fullFast[1] === '', 'Full on a fast estimate did not keep 1600 px');
+    if (errs.length) fails.push('Line estimate: ' + errs.slice(0, 3).join(' | '));
+    CACHE = false;
+    await bl.close();
+  }
   await b.close();
   server.close();
   if (fails.length) {
@@ -1821,7 +2105,7 @@ const server = http.createServer((req, res) => {
     process.exit(1);
   }
   console.log(
-    'Poor connection OK: start-up without curation.json, planned and preloaded questions, photo fallback and skip, kept leaderboard, photos dropped on leaving a page, service worker install with retries, photo sizes, start-up retries, new versions without a manual reload (without a service worker too), load order and links straight to a page, photos from R2 with the online original or the site as the fallback, the "photo missing" tile.'
+    'Poor connection OK: start-up without curation.json, planned and preloaded questions, photo fallback and skip, kept leaderboard, photos dropped on leaving a page, service worker install with retries, photo sizes, start-up retries, new versions without a manual reload (without a service worker too), load order and links straight to a page, photos from R2 with the online original or the site as the fallback, the "photo missing" tile, Auto photo quality following the line.'
   );
 })().catch(e => {
   console.error(e);
