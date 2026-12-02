@@ -32,7 +32,7 @@ The same in every run, for each subject:
 | Subject | Rows | Players replayed | Answers replayed | Unit records | Saved copies | Copy keys checked | Log units checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Corals | 5,363 | 18 | 5,363 | 567 | 19 | 13,198 | 29,648 |
-| Fish | 3,537 | 9 | 3,527 (10 surprise cards are not replayed) | 402 | 10 | 10,688 | 19,627 |
+| Fish | 3,537 | 9 | 3,527 (10 surprise cards are not replayed) | 402 | 10 | 10,688 | 19,687 (with the surprise cards') |
 | Sea slugs | 168 | 2 | 168 | 33 | 2 | 662 | 936 |
 
 The rows per subject confirm the plan's order of the switches (§2.2): the sea slugs, then the fish, then the corals.
@@ -70,6 +70,14 @@ holds the same on a synthetic extract.
 - No sea slug answer was logged in the scheme's form yet, so the real log does not exercise a new app's rows; §4 A3-A6
   cover them on synthetic data in #1714 and #1722.
 - Achievements are derived by the app from the record B1 compares; they were not recomputed. §4 B5 (step 8) is not built.
+
+## After #1722 merged (2026-12-03)
+
+#1722 merged at 03:33 Manila; the Deploy log shows v256 deployed and answering at 03:35. The Answers tab then held
+9,165 rows, the last at 2026-12-02 23:33: the 97 rows after the extract are all corals, so there is no fish row since the
+switch, and no fish row in the scheme's form yet. The fish's check was run again on `main` with #1722 merged, after
+Codex's findings on this PR (B4 now reads the surprise cards' rows too, and a player one side does not replay counts
+as a difference): the switch off then on, and `b47d8924` against it. Both pass, with the counts above.
 
 ## Verdict
 

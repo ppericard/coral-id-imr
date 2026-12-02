@@ -229,6 +229,42 @@ test('check.js: a saved copy with a key no table knows is reported (B4)', () => 
   assert.strictEqual(summary.pass, false);
 });
 
+// Codex, PR #1728: B4 checks every row the log holds, a surprise card's too, which the replay leaves out.
+test('check.js: a surprise card’s row is checked by B4 though the replay leaves it out', () => {
+  const X = fixture(),
+    w = answers('P1', 'seaslug', 1, 3000)[0];
+  w[2] = w[3] = 'g:Nopea';
+  w[5] = 'wink';
+  w[7] = 'wink1';
+  X.answers.push(w);
+  const {summary} = K.check({extract: X, switched: 'seaslug', before: ROOT});
+  assert.deepStrictEqual(summary.subjects.seaslug.logUnits.unknown, {'seaslug:genus:Nopea': 2});
+  assert.strictEqual(summary.pass, false);
+});
+
+// Codex, PR #1728: a player whose rows one side loses is a difference, not a player left out of the comparison.
+test('check.js: a player one side does not replay is a difference (B1, B3)', () => {
+  const plant = "{ const f = subjRows_; subjRows_ = sid => f(sid).filter(r => !(sid === 'seaslug' && String(r[0]) === 'P2')); }";
+  const {result, summary} = K.check({extract: fixture(), switched: 'seaslug', before: ROOT, plant});
+  const s = summary.subjects.seaslug;
+  assert.strictEqual(summary.pass, false);
+  assert.deepStrictEqual([s.replays.compared, s.replays.equal, s.holdsDiffer], [3, 2, 1]);
+  assert.deepStrictEqual(
+    result.subjects.seaslug.diffs.map(d => [d.player, d.missing]),
+    [['P2', 'after']]
+  );
+});
+
+// Codex, PR #1728: an extract of the Answers tab alone (extract.js allows it) is checked, its copies counted as none.
+test('check.js: an extract without saved copies or accounts runs the replay checks', () => {
+  const X = fixture();
+  X.ras = X.progress = null;
+  const {summary} = K.check({extract: X, switched: 'seaslug', before: ROOT});
+  assert.strictEqual(summary.pass, true, JSON.stringify(summary));
+  assert.deepStrictEqual(summary.subjects.seaslug.copies, {copies: 0, keys: 0, unknown: {}, differFromReplay: 0});
+  assert.strictEqual(summary.subjects.seaslug.replays.equal, 3);
+});
+
 test('recDiff: the units that differ, each with its fields', () => {
   assert.deepStrictEqual(K.recDiff({a: {ok: 1, ko: 0}, b: {ok: 1}}, {a: {ok: 2, ko: 0}, c: {ok: 1}}), [
     {unit: 'a', fields: ['ok']},

@@ -37,11 +37,12 @@ lacks).
   entry table, then the alias table), per unit and for `~level`, with the same row count and learned set (`mx`); mapped
   back (`idDown`), as an app that does not name the subject gets it, it equals the one before too.
 - **B2**, the others: replays and holds byte for byte the same.
+- In B1 to B3, a player that only one side replays is a difference.
 - **B3**: the pooled statistics (`photos`, `gd`, `conf`, `mem`, `memn`, `fmt`, `skip`, the ratings) equal after the
   mapping; each hold equal; the board's order, % and level equal.
 - **B4**, after the switch: every unit key of every saved copy (progress and its `conf`, `off`, `fc`, `fo` maps, the
   first-meeting cards, the custom quiz) and every unit the log names (Genus shown, Answered, Choices, a duel's Mode,
-  Offered) is a unit of its subject through the tables, or a known non-unit key (`~level`, a `_` feat). Counted besides:
+  Offered; a surprise card's row too, which the replay leaves out) is a unit of its subject through the tables, or a known non-unit key (`~level`, a `_` feat). Counted besides:
   rows, players and copies per subject; copies whose answer counts differ from the replay; players whose board % or
   level the replay would move (rule D9).
 

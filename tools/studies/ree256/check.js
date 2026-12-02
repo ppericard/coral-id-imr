@@ -219,7 +219,10 @@ function compute(sd, frozen, boardUnits) {
   });
   out.copies = D;
   out.log = {};
-  subjects.forEach(sid => (out.log[sid] = J(ctx.subjRows_(sid))));
+  // every row of the subject in the form the sheet keeps it in, a surprise card's too, which the replay leaves out
+  // (Code.gs ROWS_ALL_, as answerRows_ read it)
+  ctx.answerRows_();
+  subjects.forEach(sid => (out.log[sid] = J(ev(`ROWS_ALL_.filter(r => CORE_.rowSubject(r) === ${JSON.stringify(sid)})`))));
   return out;
 }
 
@@ -252,13 +255,24 @@ function judge(B, A, sw, Cm, X) {
     const b = B[sid],
       a = A[sid],
       on = sid === sw,
-      r = {rows: rowsBy[sid] || 0, players: Object.keys(a.players).length, diffs: []};
+      // every player either side replays (by the name's lower case, as the sheet matches names): one that a side does not
+      // replay is a difference, never a player left out (Codex, PR #1728)
+      lc = P => Object.fromEntries(Object.entries(P).map(([k, v]) => [k.toLowerCase(), {name: k, ...v}])),
+      PA = lc(a.players),
+      PB = lc(b.players),
+      keys = [...new Set([...Object.keys(PB), ...Object.keys(PA)])],
+      r = {rows: rowsBy[sid] || 0, players: keys.length, diffs: []};
     // the replays (B1 for the subject switched, B2 for the others)
     let eq = 0,
       back = 0;
-    Object.keys(a.players).forEach(p => {
-      const pa = a.players[p],
-        pb = b.players[p] || {};
+    keys.forEach(k => {
+      const p = (PA[k] || PB[k]).name,
+        pa = PA[k],
+        pb = PB[k];
+      if (!pa || !pb) {
+        r.diffs.push({player: p, missing: pa ? 'before' : 'after', n: [pb ? pb.n : null, pa ? pa.n : null], units: []});
+        return;
+      }
       if (on) {
         const mapped = Cm.idReplay({rec: pb.rec}, up).rec;
         const d = recDiff(mapped, pa.rec),
@@ -273,7 +287,7 @@ function judge(B, A, sw, Cm, X) {
     });
     const recs = Object.values(a.players);
     r.replays = {
-      compared: recs.length,
+      compared: keys.length,
       equal: eq,
       ...(on ? {mappedBackEqual: back} : {}),
       // what was compared: the answers replayed and the unit records made, over every player (the "after" side)
@@ -282,8 +296,8 @@ function judge(B, A, sw, Cm, X) {
       none: recs.filter(x => !x.rec).length
     };
     // the holds (B3)
-    const hd = Object.keys(a.players).filter(p => !bytes(a.players[p].hold, (b.players[p] || {}).hold));
-    r.holds = {compared: Object.keys(a.players).length, differ: hd.length, who: hd};
+    const hd = keys.filter(k => !PA[k] || !PB[k] || !bytes(PA[k].hold, PB[k].hold)).map(k => (PA[k] || PB[k]).name);
+    r.holds = {compared: keys.length, differ: hd.length, who: hd};
     // the pooled statistics (B3), frozen for the replay at the "before" side's
     const sb = pickStats(on ? Cm.idStats(J(b.stats), up) : b.stats),
       sa = pickStats(a.stats);
@@ -353,7 +367,8 @@ function judge(B, A, sw, Cm, X) {
   });
   // the players whose saved copy differs from the replay of their log (the "before" side), by each unit's answer counts
   subjects.forEach(sid => {
-    const c = copies[sid] || {copies: 0, differ: [], players: []},
+    // (no saved copy of the subject, or none at all: an extract of the Answers tab alone, Codex on PR #1728)
+    const c = copies[sid] || {copies: 0, keys: 0, unknown: {}, differ: [], players: []},
       n = x => (x && typeof x === 'object' ? (Number(x.ok) || 0) + (Number(x.ko) || 0) : 0);
     const byLc = Object.fromEntries(Object.keys(B[sid].players).map(k => [k.toLowerCase(), B[sid].players[k]]));
     c.players.forEach(p => {
