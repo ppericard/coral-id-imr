@@ -577,6 +577,82 @@
   "fish-s632-cand-588725873": {
    "code": "p1g2bm11",
    "keep": "best"
+  },
+  "fish-s632-cand-769855863": {
+   "code": "p1g0sm13",
+   "keep": "best",
+   "bb": [
+    0.35,
+    0.1,
+    0.55,
+    0.65
+   ]
+  },
+  "fish-s632-cand-592208228": {
+   "code": "d1g0sl14",
+   "keep": "best"
+  },
+  "fish-s632-cand-615999488": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.15,
+    0.35,
+    0.75,
+    0.65
+   ]
+  },
+  "fish-s632-cand-583861102": {
+   "code": "o1g2ml12",
+   "keep": "best"
+  },
+  "fish-s632-cand-489029574": {
+   "code": "p1g0sm14",
+   "keep": "best",
+   "bb": [
+    0.3,
+    0.4,
+    0.65,
+    0.65
+   ]
+  },
+  "fish-s632-cand-489030150": {
+   "code": "p1g0sm14",
+   "keep": "alt",
+   "bb": [
+    0.3,
+    0.15,
+    0.65,
+    0.5
+   ]
+  },
+  "fish-s632-cand-489030681": {
+   "code": "p1g0sm14",
+   "keep": "dup",
+   "bb": [
+    0.4,
+    0.3,
+    0.7,
+    0.5
+   ]
+  },
+  "fish-s632-cand-489029829": {
+   "code": "p1g0ss13",
+   "keep": "dup"
+  },
+  "fish-s632-cand-642463323": {
+   "code": "p1g2ss1w2",
+   "keep": "best"
+  },
+  "fish-s632-cand-259019893": {
+   "code": "p1g0sm13",
+   "keep": "best",
+   "bb": [
+    0.35,
+    0.25,
+    0.6,
+    0.65
+   ]
   }
  }
 }

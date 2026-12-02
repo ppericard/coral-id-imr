@@ -525,6 +525,57 @@ the pair is missing, before it took the easier of the two, and before the photos
 since the simulator cannot see the mechanism. The simulator cannot decide this change (rule L11); the real log
 above and real use, the change being one switch (`REACH` 0), decide.
 
+### Selection in shadow
+
+On every ordinary draw the device also computes what two candidate selectors would have chosen among the same offers, and
+the chance of the question it serves (REE-377; Pierre, 2026-12-02 07:28 Manila, decisions 3 and 5 of the REE-374
+comparison: «3 ok», «5 ok»; the design is [the note](reviews/2026-12-02-selection-record-design.md)). Nothing is served from
+it and nothing is logged yet: the game keeps asking what the draw above chose, and the record stays in memory on the
+question (`quiz.js` `planPhoto`: `sl`, with `po`, the served offer's chance). The sheet part, the record's place in the
+log, is the note's step 2.
+
+- **Where.** The ordinary draw of the photo quiz only: not a unit's cards or its first question, a comeback, an exam
+  question, the custom quiz, nor an Again, a duel or a Find the X. `model.js` `shadowDraw`; `SHADOW` 0 turns it off.
+- **Pure.** It reads the player's state and the draw's views, writes no seen mark, no `lastQs`, no queue and no key, and draws
+  its numbers from a generator of its own (`seededRng`), seeded by the answers count and the unit served, never
+  `Math.random`: the served sequence on a seed is the same with it on or off. Both selectors read `lastQs` as it stood before
+  the served choice put its own unit there (`planPhoto` takes the copy), so the served unit is held back only if it was
+  already among the last four.
+- **The offers, the same for both.** Up to `SHADOW_K` (6) units of the list the draw chose among, drawn without
+  replacement by their reach (`reachOf`, which the draw just computed: `weighted` keeps it in `DRAWN`) after the rank share
+  (`shareW`); the units at their exam are left out; the served unit comes on top. Up to 4 complete questions each: its
+  easiest and hardest (`lo` as above, now naming its photos for their memory; `drawPhotos` `sq`: `hi` the same rule the other
+  way, and every observation's question) and `SHADOW_OBS` (2) observations at random, each at the mean of its views' photos, in the format the schedule gives the unit at its ability
+  (2 plausible choices while it gets fewer than 2 traps, else 4; `reachOf`'s). The served question is one more offer, with
+  its real photos and choices. At most 29 offers.
+- **The chance of an offer** (`fullP`): the scorer's expectation with the format's offset, `g + (1 − g)·R·σ(θ − d − m + o)`:
+  the unit's ability, the question's difficulty and photo memory (`famOf`), the format's guess rate and offset. The offer
+  predictor sets the personal mix-up cost to 0 (a candidate has no choices yet). The served question's planned chance `pp` has
+  every term (`plannedP`, built by `scoreInputs`, so no term is counted twice); `pd` is the scorer's `e` with its offset as
+  `holdE` reads a logged row, taken when the answer is scored (`quiz.js` `answer`).
+- **The aim.** T is `aimP`; while the opening hold eases, T' is T moved up on log-odds by the hold's ease, to T + 0.10 at
+  most (`ta`). Both selectors read T'.
+- **A, the soft reach weight** (`selectA`). An offer weighs `exp(−z²/2)`, z its distance from T' in logits over its photos'
+  width (`calSd`), on both sides; a unit weighs its best offer × `1 + 1/√(1 + m)` (m: its answers) × 0.1 if asked in the last
+  four; a unit is drawn by that weight, then its offer by its own.
+- **B, the bracket** (`selectB`). Among the offers within T ± 0.10 one below T' and one at or above it are drawn, each by the
+  same lift and hold-back, and the one above is taken with the chance (T' − pL)/(pH − pL): the expected chance is T'. When it
+  cannot bracket, `fb` says why: `one` (one side of the band only: the closest to T' on it), `near` (none in the band, some
+  within T ± 0.20: the closest), `hard` (all below: the likeliest), `easy` (all above: the least likely), `gap` (extremes on
+  both sides, never paired: the safer). The sample is bounded, so these mean none among the offers sampled, not none legal. The
+  `near` case and its 0.20 are this build's reading of the note's "none in the band: the closest" (a band widened once).
+- **The record** (`selRec`; keys `v t ta r pp pd wa sa sb fb pl`, in that order, a key with no value left out). `v` is `SEL_V`,
+  raised by one whenever the served policy or a selector changes; `sa`, `sb`: `[unit, chance]`; `pl`: 8 characters of a hash
+  of the sorted units in play (`poolStamp`), which moves only when a setting changes the pool. Only the ordinary draw has it
+  in this step; `r` is `draw`.
+- **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
+  computed; nothing grows with the history or the photos, but the once-a-data-version `drawPhotos` fill now also lists each
+  unit's observations. `tools/answercost.js` holds every ceiling of `tools/answercost-budget.json` as it stands; if one fails,
+  `SHADOW_K` comes down first.
+- **The question and the checks** (rule L11): none of this changes a served question, so there is no mechanics simulation;
+  the regression is the same-seed answers of `tools/learnsim.js` before and after, the unit tests (`tests/shadow.test.js`) and
+  the answer cost. What the log will show, and how it is read (rule L12), is the note's section 6.
+
 ### Which genus comes next: the progressive path
 
 New units open by the player's results, never by a coded track (rule L3). A photo-quiz question may open a unit (its

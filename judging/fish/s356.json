@@ -239,6 +239,20 @@
   "fish-s356-cand-141107733": {
    "code": "p1d1sl13",
    "keep": "best"
+  },
+  "fish-s356-cand-511241293": {
+   "code": "p1g0sl1aw3",
+   "keep": "best"
+  },
+  "fish-s356-cand-599753085": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.25,
+    0.75,
+    0.85
+   ]
   }
  }
 }

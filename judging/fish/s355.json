@@ -151,6 +151,18 @@
   "fish-s355-cand-471390316": {
    "code": "p1d1sl13",
    "keep": "dup"
+  },
+  "fish-s355-cand-439063097": {
+   "code": "d1g1ml13",
+   "keep": "best"
+  },
+  "fish-s355-cand-439063151": {
+   "code": "o0g1ml12",
+   "keep": "alt"
+  },
+  "fish-s355-cand-439063217": {
+   "code": "o1g1ml12",
+   "keep": "alt"
   }
  }
 }
