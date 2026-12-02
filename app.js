@@ -4329,6 +4329,11 @@ const curIn = c => (c && typeof c === 'object' ? idsOfFile(c, 'curation.json', t
 // the scheme (coral:genus:Acropora), its record carrying its name; a genus's bare name is read nowhere else. FLAT: that subject.
 const FLAT = SUBJECTS.find(S => S.flat);
 const rawIn = d => (d && typeof d === 'object' ? idsOfFile(d, 'data.json', true) : d);
+// picks.json (the suggested featured photos, {feat: {genus: {view: [photo]}}}, empty today) by the genera's units.
+const picksIn = k =>
+  k && k.feat && typeof k.feat === 'object'
+    ? {...k, feat: Object.fromEntries(Object.entries(k.feat).map(([g, v]) => [unitIn(FLAT, g), v]))}
+    : k;
 const curPublished = () => {
   const kept = store.get(CUR_LAST, null);
   if (kept && kept.genera) {
@@ -4420,7 +4425,7 @@ const SETUP = {
     FORMS = f;
     CFMAP = f.cf;
     AUTOQ = q.q || {};
-    PICKS = k;
+    PICKS = picksIn(k);
     CALSET = cs || {};
     build();
     loadStats();

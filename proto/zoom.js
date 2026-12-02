@@ -32,7 +32,10 @@ LAB.add({
         return L[alt % L.length];
       });
     const stage = n => `<div class="zstage" id="zstage">${photos(n)
-      .map((p, i) => `<img src="${img(p)}" alt="${esc(game ? 'Coral to identify' : n)}, ${steps[i][1].toLowerCase()} view" data-i="${i}">`)
+      .map(
+        (p, i) =>
+          `<img src="${img(p)}" alt="${esc(game ? 'Coral to identify' : unameT(n))},${steps[i][1].toLowerCase()} view" data-i="${i}">`
+      )
       .join('')}
       <div class="zbadge" id="zbadge"></div></div>`;
     // v runs from 0 (colony) to 2 (corallites); neighbouring photos cross-fade and grow as if zooming.
