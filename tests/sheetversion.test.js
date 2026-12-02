@@ -936,6 +936,12 @@ test('a comment that a reader of the text takes as meaning, a script that cannot
     ['*/ 1; }', '*/ 1; }\n/* never closed', /could not be read with certainty/],
     // A slash that starts a line after a value: a division, or a regular expression after a statement; never guessed.
     ['return 1;', 'return 1\n  / 2;', /could not be read with certainty/],
+    // A slash after "++", "}", a word that is a keyword or a name, or "1.": a division or a regular expression, never
+    // guessed (Codex review #1729: `x++ / /a[//]b/` read as a regular expression hid `//]b/` as a comment).
+    ['return 1;', 'let x = 1; return x++ / /a[//]b/.test("a/b");', /could not be read with certainty/],
+    ['return 1;', 'return ({a: 1}.a, {a: 1} / /a[//]b/.test(1));', /could not be read with certainty/],
+    ['return 1;', 'var await = 2; return await / /a[//]b/.test(1);', /could not be read with certainty/],
+    ['return 1;', 'return 1./ /a[//]b/.test(1);', /could not be read with certainty/],
     ['// Example: const VERSION = 999;\n', '', /drops, edits or moves names const VERSION/],
     ['VERSION 7 (2026-11-08)', 'VERSION 7 (2026-11-09)', /the header's history line changed/]
   ]) {
@@ -943,6 +949,16 @@ test('a comment that a reader of the text takes as meaning, a script that cannot
     try {
       r.edit('tools/sync/Code.gs', from, to);
       fails(r.check(), why);
+    } finally {
+      r.done();
+    }
+  }
+  // Codex review #1729, as found: on main, `x++ / /a[//]b/` read as a regular expression hid `//]b/` as a comment.
+  for (const line of ['let x = 1; const y = x++ / /a[//]b/.test("a/b");', 'const z = {a: 1} / /a[//]b/.test("a/b");']) {
+    const r = repo({...SHORT, 'tools/sync/Code.gs': line1(7, '2026-11-08') + BODY + line + '\n'});
+    try {
+      r.edit('tools/sync/Code.gs', ']b/', ']c/');
+      fails(r.check(), /could not be read with certainty/);
     } finally {
       r.done();
     }

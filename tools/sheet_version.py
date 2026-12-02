@@ -187,12 +187,20 @@ def write_digest(root='.'):
 # Comments only (rule D3; Pierre, 2026-11-26 17:24, REE-234): a Code.gs change that leaves it identical once its comments
 # are stripped needs no new VERSION. The comparison reads the script as JavaScript (strings, templates, regular
 # expressions, comments); whatever it cannot read with certainty counts as a code change, and the PR then adds its
-# changes file as before.
-# Words after which a slash starts a regular expression, not a division.
-RE_AFTER = frozenset('return typeof instanceof in of new delete void throw case do else yield await debugger break continue'.split())
+# changes file as before. A slash is read by what comes before it: after a value (a name, a number, a string, a
+# template, a regular expression, ")" or "]") a division; after an operator, a keyword below, "(", "{" or a control
+# keyword's ")" a regular expression; after anything that can be either ("}", "++", "--", a word that is a keyword or a
+# name, a line break after a value) it is never guessed: the script cannot be read with certainty.
+# Keywords after which a slash starts a regular expression (unless written after "." as a property name).
+RE_AFTER = frozenset('return typeof instanceof in new delete void throw case do else debugger break continue'.split())
+# Words that are a keyword in one place and a name in another (an operand or the end of one): a slash after them is
+# never guessed.
+EITHER = frozenset(('yield', 'await', 'of'))
 # Keywords whose parentheses are followed by a statement, so a slash after their ")" starts a regular expression
 # (`for await (` too).
 CONTROL = frozenset(('if', 'while', 'for', 'with'))
+# After these, a slash is a division.
+VALUE = ('word', 'prop', 'val', ')', ']')
 # Comments that some reader of the text takes as meaning: the self-update and this tool (the first `const VERSION = N;`,
 # `MANIFEST_SHA256`, `function autoUpdate(`), tools/sync_core.py (the markers around core.js) and Apps Script itself
 # (the @OnlyCurrentDoc annotations). Adding, dropping, editing or moving a comment that names one is never "comments only".
@@ -262,8 +270,8 @@ def stripped(src):
     out, notes = [], []
     size = 0  # the length of the code so far
     gap = ''  # the run since the last token: '' (none), ' ' or '\n'
-    kind = ''  # the last token's kind: '' (start), 'word', 'kw' (a word a regular expression may follow), 'val',
-    # ')c' (the end of a control keyword's parentheses), or the punctuator itself
+    kind = ''  # the last token's kind: '' (start), 'word', 'prop' (a word after "."), 'kw' (RE_AFTER), 'either'
+    # (EITHER), 'val', ')c' (the end of a control keyword's parentheses), '++' (or "--"), or the punctuator itself
     words = ['', '']  # the last two tokens, to tell `for await (`
     parens, braces = [], []  # each open "(": opened by a control keyword?; each open template "${": its "{" depth
     i, n = 0, len(src)
@@ -323,24 +331,35 @@ def stripped(src):
                 braces.append(0)
             put(src[i:j], 'val' if closed else '(')
             i = j
-        elif c == '/' and kind not in ('word', 'val', ')', ']'):
-            j = _regex(src, i)  # after an operator, a keyword, "{", "}" or a control's ")": a regular expression
+        elif c == '/' and kind in ('either', '}', '++', '.'):
+            return None  # a division or a regular expression: never guessed
+        elif c == '/' and kind in VALUE:
+            if gap == '\n':
+                return None  # a division at the start of a line, or a regular expression after a statement the line ended
+            put('/', '/')
+            i += 1
+        elif c == '/':
+            j = _regex(src, i)  # after an operator, a keyword, "(", "{" or a control's ")": a regular expression
             if j is None:
                 return None
             put(src[i:j], 'val')
             i = j
-        elif c == '/' and gap == '\n':
-            return None  # a division at the start of a line, or a regular expression after a statement the line ended
+        elif two in ('++', '--'):
+            put(two, '++')  # postfix (the end of a value) or prefix (the start of one)
+            i += 2
+        elif src.startswith('...', i):
+            put('...', '...')  # a spread: a value follows, never a property name
+            i += 3
         else:
             m = WORD.match(src, i)
             if m:
                 w = m.group(0)
-                put(w, 'kw' if w in RE_AFTER else 'word')
+                put(w, 'prop' if kind == '.' else 'either' if w in EITHER else 'kw' if w in RE_AFTER else 'word')
                 i = m.end()
                 continue
             k = c
             if c == '(':
-                parens.append(kind in ('word', 'kw') and (words[1] in CONTROL or words == ['for', 'await']))
+                parens.append((kind == 'word' and words[1] in CONTROL) or (kind == 'either' and words == ['for', 'await']))
             elif c == ')':
                 if not parens:
                     return None
