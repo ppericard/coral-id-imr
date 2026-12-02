@@ -48,6 +48,7 @@ test('sync: the merge keeps the more recent selection of each subject and leaves
     ctx = {
       SUBJECTS: C.SUBJECTS,
       subjKey: C.subjKey,
+      unitIn: C.unitIn, // (a subject switched to the id scheme takes the selection's units into it)
       store: {get: (k, d) => (k in mem ? mem[k] : d), set: (k, v) => (mem[k] = v)},
       d: {}
     };

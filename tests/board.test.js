@@ -232,17 +232,19 @@ test('the fish board: the replay of the log as the app adopts it, no floor (Q330
     s = loadCodeGs({fetch: f.fetch});
   play(s, 'Ana', '1234', {});
   s.ctx.autoUpdate();
-  const high = FIX.fish.saved,
+  // (the fish are kept and computed in the id scheme, step 6b: the fixtures as the sheet keeps them, keptFix)
+  const K = keptFix(S),
+    high = K.saved,
     rec = C.replayProgress(
-      FIX.fish.answers('anafish').map(a => C.logRow(a, 'ana')),
+      FIX.fish.answers('anafish').map(a => C.logRow(C.renameLogEntry(S, a), 'ana')),
       // the variant table the sheet made and keeps (Code.gs subjVar_, from the cache: nothing fetched again)
-      {gen: C.treeReplayGen(JSON.parse(FJSON)), vars: s.ctx.subjVar_('fish')}
+      {gen: C.treeReplayGen(C.idsOfFile(JSON.parse(FJSON), 'fish.json')), vars: s.ctx.subjVar_('fish')}
     ).ana.P,
     M = C.replayAdopted(rec, high, C.rvOf('fish'));
   assert.deepStrictEqual(keptOf(s, 'fish', 'Ana'), rec, "the sheet's replay, not floored");
-  assert.deepStrictEqual(board(s, S), [['Ana', C.pctOf(M, FUNITS), null]]);
+  assert.deepStrictEqual(board(s, S), [['Ana', C.pctOf(M, K.units), null]]);
   // A unit the log has no answer on, with answers saved (the Angelfishes): its answers go (rule D9).
-  FUNITS.filter(u => high[u] && !rec[u] && (high[u].ok || high[u].ko)).forEach(u => assert.ok(!M[u], u));
+  K.units.filter(u => high[u] && !rec[u] && (high[u].ok || high[u].ko)).forEach(u => assert.ok(!M[u], u));
 });
 
 // "Learned" asks each variant group (a fish rules version): the sheet's replay
@@ -252,12 +254,15 @@ test('Learned and the variant groups on the fish board: a mark without each grou
   const S = C.subjectOf('fish'),
     f = withAll(),
     s = loadCodeGs({fetch: f.fetch}),
+    K = keptFix(S), // (the fish are kept and computed in the id scheme, step 6b)
+    D = C.unitIn(S, 'f:Damselfishes'),
     T = s.ctx.subjVar_('fish'),
-    U = T['f:Damselfishes'],
+    U = T[D],
     juv = U.v.find(x => x[1] !== 'ph')[0],
     phs = U.v.find(x => x[1] === 'ph')[0],
     at = Date.UTC(2026, 10, 8), // learned after every answer of the log: no miss after it takes the mark (replayedOf lm)
-    learned = {...FIX.fish.saved, 'f:Damselfishes': {...FIX.fish.saved['f:Damselfishes'], mx: at}},
+    learned = {...FIX.fish.saved, 'f:Damselfishes': {...FIX.fish.saved['f:Damselfishes'], mx: at}}, // as an app sends it
+    learnedK = C.renameUnits(S, learned), // as the sheet keeps it
     // Ana's answers on photos with no variant; Ben's the same, his first two right ones on a juvenile and a male photo.
     send = (name, pin, A) => {
       const r = s.post({
@@ -277,29 +282,29 @@ test('Learned and the variant groups on the fish board: a mark without each grou
     FIX.fish.answers('benfish').map((a, i) => (i < 2 ? {...a, ph: i ? phs : juv} : a))
   );
   // Before the trigger: both learned on the board, as their saved copies (behind the current fish rules) say.
-  const pct = P => C.pctOf(P, FUNITS);
+  const pct = P => C.pctOf(P, K.units);
   assert.deepStrictEqual(
     board(s, S).map(r => r[1]),
-    [pct(learned), pct(learned)]
+    [pct(learnedK), pct(learnedK)]
   );
   // The trigger makes the replays: neither player reconnects.
   s.ctx.autoUpdate();
   clearBoards(s);
-  const M = name => C.replayAdopted(keptOf(s, 'fish', name), learned, C.rvOf('fish')),
+  const M = name => C.replayAdopted(keptOf(s, 'fish', name), learnedK, C.rvOf('fish')),
     rows = Object.fromEntries(board(s, S).map(r => [r[0], r[1]]));
-  assert.deepStrictEqual(keptOf(s, 'fish', 'Ana')['f:Damselfishes'].vl, ['juv', 'ph'], 'no group right in her log');
-  assert.ok(!M('Ana')['f:Damselfishes'].mx, 'Ana: the mark taken away by the replay');
+  assert.deepStrictEqual(keptOf(s, 'fish', 'Ana')[D].vl, ['juv', 'ph'], 'no group right in her log');
+  assert.ok(!M('Ana')[D].mx, 'Ana: the mark taken away by the replay');
   assert.deepStrictEqual(
-    M('Ana')['f:Damselfishes'].ex,
+    M('Ana')[D].ex,
     {k: C.MX_EXAM.n, t: C.MX_EXAM.typed, v: [], ts: at, at: 0},
     'her exam kept as passed but for the groups'
   );
   assert.strictEqual(rows.Ana, pct(M('Ana')), 'her board follows without her reconnecting');
-  assert.ok(!('vl' in keptOf(s, 'fish', 'Ben')['f:Damselfishes']), 'each group right in his log');
-  assert.strictEqual(M('Ben')['f:Damselfishes'].mx, at, 'Ben keeps his mark');
+  assert.ok(!('vl' in keptOf(s, 'fish', 'Ben')[D]), 'each group right in his log');
+  assert.strictEqual(M('Ben')[D].mx, at, 'Ben keeps his mark');
   assert.strictEqual(rows.Ben, pct(M('Ben')));
   // The same answers but for the photos: only her learned mark makes the difference.
-  assert.strictEqual(M('Ben')['f:Damselfishes'].ok, M('Ana')['f:Damselfishes'].ok);
+  assert.strictEqual(M('Ben')[D].ok, M('Ana')[D].ok);
   assert.ok(rows.Ana < rows.Ben, `Ana ${rows.Ana} under Ben ${rows.Ben}`);
 });
 

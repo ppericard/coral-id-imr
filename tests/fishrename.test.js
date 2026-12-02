@@ -7,7 +7,9 @@ const test = require('node:test'),
   path = require('path');
 const C = require('../core.js');
 const F = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fish.json'), 'utf8'));
-const S = C.SUBJECTS.find(x => x.renamed),
+// The entry table in its own right: the fish's, before the id scheme chains behind it (REE-256 step 6b: SUBJECTS fish renamed
+// scheme; tests/idswitchfish.test.js has the two chained, t01 → f:Damselfishes → fish:family:Damselfishes).
+const S = (F0 => ({...F0, renamed: {...F0.renamed, scheme: undefined}}))(C.subjectOf('fish')),
   SP = new Map(F.species.map(s => [s.id, s])),
   FAM = new Map(F.families.map(f => [f.id, f]));
 
