@@ -88,16 +88,15 @@ test("the tab's time text is a real instant: the spreadsheet's clock, tz hours a
 });
 
 test('starts: read from the RAs and Progress data tabs as Code.gs reads them, or from a map of records', () => {
-  const data = (start, reset, intro) =>
+  const data = (start, reset) =>
     JSON.stringify({
       ...(start ? {'reefid-sync-coral-start': JSON.stringify(start)} : {}),
-      ...(reset ? {'reefid-sync-coral-reset': JSON.stringify(reset)} : {}),
-      ...(intro ? {'reefid-sync-coral-intro': JSON.stringify(intro)} : {})
+      ...(reset ? {'reefid-sync-coral-reset': JSON.stringify(reset)} : {})
     });
   const ras = {
     values: [
       ['Name', 'Updated', 'Learned', 'Seen', 'Total', 'Review first', 'Code hash', 'Data'],
-      ['Made Up One', '', '', '', '', '', '', data(KNOW, '2026-12-01T01:00:00.000Z', {Bbb: [5, 0, T0, 'c', 5]})],
+      ['Made Up One', '', '', '', '', '', '', data(KNOW, '2026-12-01T01:00:00.000Z')],
       ['made up two', '', '', '', '', '', '', '@Progress data'],
       ['Made Up Three', '', '', '', '', '', '', '{"no":"start"}'],
       ['Made Up Four', '', '', '', '', '', '', 'not json'],
@@ -114,37 +113,20 @@ test('starts: read from the RAs and Progress data tabs as Code.gs reads them, or
       ]
     };
   const S = R.startsFrom([ras, pd]);
-  // The intro map (the units opened: a card, the first cards, Open all, or closed again) comes with the record.
-  assert.deepStrictEqual(S.get('made up one'), {
-    start: KNOW,
-    reset: Date.parse('2026-12-01T01:00:00.000Z'),
-    intro: {Bbb: [5, 0, T0, 'c', 5]}
-  });
+  assert.deepStrictEqual(S.get('made up one'), {start: KNOW, reset: Date.parse('2026-12-01T01:00:00.000Z')});
   assert.strictEqual(S.get('made up two').start.c, 'imr');
   assert.strictEqual(S.get('made up two').reset, 0);
-  assert.deepStrictEqual(S.get('made up three'), {start: null, reset: 0, intro: {}});
+  assert.deepStrictEqual(S.get('made up three'), {start: null, reset: 0});
   assert.ok(!S.has('made up four'), 'data that does not read: no record');
   assert.strictEqual(S.get('made up five').start.c, 'know', 'the Progress data row wins');
   // The older name of the reset key is read first, as Code.gs dataKey_.
   const [oldReset, newReset] = R.DATA_KEYS.reset,
-    [oldIntro, newIntro] = R.DATA_KEYS.intro,
-    old = R.dataOf(
-      JSON.stringify({
-        [oldReset]: '"2026-11-30T00:00:00Z"',
-        [newReset]: '"2026-12-01T00:00:00Z"',
-        [oldIntro]: JSON.stringify({Aaa: [1, 1, 0, 's', 1]}),
-        [newIntro]: JSON.stringify({Bbb: [1, 1, 0, 's', 1]})
-      })
-    );
+    old = R.dataOf(JSON.stringify({[oldReset]: '"2026-11-30T00:00:00Z"', [newReset]: '"2026-12-01T00:00:00Z"'}));
   assert.strictEqual(old.reset, Date.parse('2026-11-30T00:00:00Z'));
-  assert.deepStrictEqual(Object.keys(old.intro), ['Aaa']);
-  // A map of records, by name, or {start, reset, intro}.
-  const M = R.startsFrom([
-    {'Made Up One': KNOW, 'Made Up Two': {start: KNOW, reset: '2026-12-01T01:00:00Z', intro: {Bbb: [1, 1, 0, 's', 1]}}, Bad: 5}
-  ]);
-  assert.deepStrictEqual(M.get('made up one'), {start: KNOW, reset: 0, intro: {}});
+  // A map of records, by name, or {start, reset}.
+  const M = R.startsFrom([{'Made Up One': KNOW, 'Made Up Two': {start: KNOW, reset: '2026-12-01T01:00:00Z'}, Bad: 5}]);
+  assert.deepStrictEqual(M.get('made up one'), {start: KNOW, reset: 0});
   assert.strictEqual(M.get('made up two').reset, Date.parse('2026-12-01T01:00:00Z'));
-  assert.deepStrictEqual(Object.keys(M.get('made up two').intro), ['Bbb']);
   assert.ok(!M.has('bad'));
 });
 
@@ -294,9 +276,6 @@ test("reach: the tool runs model.js's own code (a changed rule there is read, a 
     assert.ok(['Bbb', 'Ccc'].includes(on.pickWith(['Bbb', 'Ccc'], f, g - 1e-9)));
     assert.strictEqual(on.pickWith(['Bbb', 'Ccc'], f, g + 1e-9), null);
   }
-  // drawW is model.js's too: 1 - x c, the chance to recognise an average photo, how sure the Elo is.
-  const w = on.drawW('Bbb');
-  assert.ok(Math.abs(w - (1 - ((1 / (1 + Math.exp(1.2))) * 8) / (8 + C.ELO.n))) < 1e-12, String(w));
 });
 
 test("--log end to end: the history changes the figures, the tab's order does not, and no name is printed", () => {
@@ -318,17 +297,17 @@ test("--log end to end: the history changes the figures, the tab's order does no
     withS.players.map(p => p.start),
     [true, false]
   );
-  // P2 has no record: their figures do not move. P1's reach moves, as their abilities do.
+  // P2 has no record: their figures do not move. P1's abilities move with their history (the prior steps them).
   assert.deepStrictEqual(withS.players[1].recs, without.players[1].recs);
-  const reach = r => r.players[0].recs.map(c => c.reach);
-  assert.notDeepStrictEqual(reach(withS), reach(without));
+  const th = r => r.players[0].recs.map(c => c.th);
+  assert.notDeepStrictEqual(th(withS), th(without));
   assert.ok(
     withS.players[0].recs.some(c => c.contrast && c.gate !== null),
     'Agains and duels carry their gate'
   );
   assert.ok(withS.players[0].recs.some(c => c.fk === 'qduel') && withS.players[0].recs.some(c => c.fk === 'again'));
-  // The pooled gate bands hold every Again and duel; there are no pooled draw bands (each player's draw figures stand alone).
-  assert.ok(!('bands' in withS.pooled));
+  // The pooled gate bands hold every Again and duel; the draw's figures (share, out-of-reach counts) are not read here.
+  assert.ok(!('bands' in withS.pooled) && !('draw' in withS.players[0]));
   assert.strictEqual(withS.pooled.con.length, withS.players.flatMap(p => p.recs.filter(c => c.contrast)).length);
   // The tab's order: an offline batch sent late (here, the first half of the answers after the second) changes nothing.
   const shuffled = readLogOf([HEAD, ...one.slice(30), ...two, ...one.slice(0, 30)]);
@@ -340,7 +319,7 @@ test("--log end to end: the history changes the figures, the tab's order does no
   const rep = R.reportLog(withS, {starts: true});
   assert.ok(/P1: 60 answers/.test(rep) && /P2 \(no first-launch record\): 55 answers/.test(rep), rep);
   assert.ok(!/zed|madeup|yan|notreal/i.test(rep), 'no name in the report');
-  assert.ok(!/Pooled draw/.test(rep), 'the draw is not pooled across players');
+  assert.ok(!/Pooled draw|draw questions out of reach|draw on out of reach/.test(rep), 'no draw figure: REE-377 reads it from its record');
   assert.ok(/1 of the 2 players reported have a record/.test(rep));
   assert.ok(/No --starts: every player replayed as new to corals/.test(R.reportLog(without, {})));
   // --from: only players who started at or after a time (the first one's first answer is at minute 0).
@@ -348,9 +327,6 @@ test("--log end to end: the history changes the figures, the tab's order does no
   assert.strictEqual(R.readLog({...base, from: R.timeOf(text(0), 8)}).players.length, 2);
   // --min: a player with fewer answers than the minimum is left out.
   assert.strictEqual(R.readLog({...base, min: 58}).players.length, 1);
-  // --units: the units at the end, with their ability and reach.
-  const u = R.readLog({...base, units: true}).players[0].units;
-  assert.ok(u.length >= 3 && u.every(x => isFinite(x.ability) && x.reach > 0 && x.reach <= 1));
 });
 
 // A made-up player's run over the routes a question can come by: the photo quiz's draw (mode quiz), an Again (quiz, 2
@@ -375,7 +351,7 @@ const routes = () => {
 };
 const readOne = (rows, extra = {}) => R.readLog({V: [HEAD, ...rows], lo: LO, stats: STATS, data: DATA, tz: 8, min: 0, ...extra});
 
-test("the routes: a Duel-tab or live answer is replayed but is no draw question and no contrast gate; the draw's window takes the draw's route only", () => {
+test('the routes: a Duel-tab or live answer is replayed (it moves the progress) but is no contrast question and has no gate', () => {
   const res = readOne(routes()),
     recs = res.players[0].recs;
   assert.deepStrictEqual(
@@ -387,44 +363,13 @@ test("the routes: a Duel-tab or live answer is replayed but is no draw question 
     recs.map(c => c.contrast),
     [false, false, true, false, false, false, false, true, false, false, false, false]
   );
-  // The per-player draw figures hold the draw questions on a unit already answered, nothing else.
-  const draws = recs.filter(c => c.route === 'draw' && !c.fresh).length;
-  assert.ok(draws < recs.filter(c => !c.fresh && !c.contrast).length, 'the Duel tab, live and custom answers are among the others');
-  assert.ok(new RegExp(`draw questions out of reach \\d+ of ${draws} `).test(R.reportLog(res, {})));
   // Their answers are still in the progress: the Duel tab's answer on Ddd makes Ddd a unit already answered when it is drawn.
+  assert.strictEqual(recs[4].fresh, true);
   assert.strictEqual(recs[6].fresh, false);
-  // The repeat window (model.js lastQs) before each answer: the draw's route (and the duel slipped in, which takes the place
-  // of the unit drawn) update it; an Again, the Duel tab and the live game do not.
+  // Only the gate questions carry a gate; the pair of the Again and the duel slipped in is read in its own format.
   assert.deepStrictEqual(
-    recs.map(c => c.last),
-    [
-      [],
-      ['Aaa'],
-      ['Aaa', 'Bbb'],
-      ['Aaa', 'Bbb'],
-      ['Aaa', 'Bbb', 'Ccc'],
-      ['Aaa', 'Bbb', 'Ccc'],
-      ['Aaa', 'Bbb', 'Ccc'],
-      ['Aaa', 'Bbb', 'Ccc', 'Ddd'],
-      ['Bbb', 'Ccc', 'Ddd', 'Aaa'],
-      ['Ccc', 'Ddd', 'Aaa', 'Bbb'],
-      ['Ddd', 'Aaa', 'Bbb', 'Ccc'],
-      ['Aaa', 'Bbb', 'Ccc', 'Aaa']
-    ]
-  );
-});
-
-test('the draw share is read where the app drew: not before an Again, a Duel-tab or a live question', () => {
-  const res = readOne(routes()),
-    recs = res.players[0].recs;
-  // The weighted draw ran before a draw question and before a duel slipped in (drawn, then replaced), with two units met at
-  // least: answers 3, 6, 7, 9, 10 and 11 of the run above; not before the Again, the Duel tab, live or custom ones.
-  assert.strictEqual(res.players[0].draw.before.length, 6);
-  assert.strictEqual(res.players[0].draw.after.length, 6);
-  assert.deepStrictEqual(
-    recs.map(c => c.drew),
-    [true, true, false, true, false, false, true, true, false, true, true, true],
-    'the routes the weighted draw ran before'
+    recs.map(c => c.gate !== null),
+    recs.map(c => c.contrast)
   );
 });
 
@@ -462,42 +407,6 @@ test('a deleted account\'s answers ("~deleted <id>", kept for the photo statisti
   // Case-blind, as the sheet's names are; a name that only contains the word is a player.
   assert.deepStrictEqual(R.logPlayers([HEAD, ...player('~DELETED 9', 25, 3)], {tz: 8}), []);
   assert.strictEqual(R.logPlayers([HEAD, ...player('Not ~deleted 9', 25, 3)], {tz: 8}).length, 1);
-});
-
-// A player's run for the draw pool: easy units answered in the quiz, then a hard unit (Bbb, easiest question far above the
-// target) answered only in a live game, which keeps it closed (model.js introLive) until its card opens it.
-const pool = () => {
-  const rows = [];
-  const add = (m, unit, mode, choices) => rows.push(tab('Made Up One', m, unit, unit, 1, mode, choices));
-  add(0, 'Aaa', 'quiz|k4');
-  add(1, 'Ccc', 'quiz|k4');
-  add(2, 'Aaa', 'quiz|k4');
-  add(3, 'Bbb', 'live', 'Bbb Ccc'); // 3: live only, a hard unit, locked
-  add(4, 'Ccc', 'quiz|k4'); // 4: a draw question: the pool is Aaa and Ccc
-  add(5, 'Aaa', 'quiz|k4');
-  add(7, 'Ccc', 'quiz|k4'); // 6: after Bbb's card at minute 5.5: the pool holds Bbb
-  add(8, 'Aaa', 'quiz|k4');
-  return rows;
-};
-const HARD = {...LO, Bbb: [2.5, 0.7]}; // Bbb: its easiest question far above the target at a beginner's ability
-test('the replayed draw pool is the units the player has unlocked: a unit answered only live stays out until its card', () => {
-  const read = (rows, intro) =>
-    readOne(rows, {lo: HARD, ...(intro ? {starts: R.startsFrom([{'made up one': {start: null, reset: 0, intro}}])} : {})}).players[0].recs;
-  const closed = read(pool());
-  // The live answer on Bbb is in the progress, but Bbb is locked: no share of the draw sits on it.
-  assert.strictEqual(closed[4].share[0], 0, 'Bbb is not in the pool');
-  // Its card opened it at minute 5.5 (the intro map of the player's saved data: kind c, with its time): from then it is drawn.
-  const opened = read(pool(), {Bbb: [4, 0, T0 + 5.5 * 60000, 'c', 4]});
-  assert.strictEqual(opened[4].share[0], 0, 'before the card');
-  assert.ok(opened[6].share[0] > 0.1, `after the card: ${opened[6].share[0]}`);
-  // A closed mark (kind b, a live game's or One at a time's) opens nothing.
-  assert.strictEqual(read(pool(), {Bbb: [4, 0, 0, 'b']})[6].share[0], 0);
-  // An answer in the quiz (the draw route) is a unit opened: Bbb answered there counts from then on.
-  const quizzed = pool();
-  quizzed[3] = tab('Made Up One', 3, 'Bbb', 'Bbb', 1, 'quiz|k4');
-  assert.ok(read(quizzed)[4].share[0] > 0.05);
-  // No share is read where no draw ran.
-  assert.strictEqual(closed[3].share, null);
 });
 
 test('--log from the command line, with files: the tool reads exported files only, and never the network', () => {

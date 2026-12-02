@@ -3,7 +3,7 @@
 //   node tools/reachsim.js --sim before.json after.json     two tools/learnsim.js --out files on the same seeds (the app
 //                                                           before, with --root, and after): per profile
 //   node tools/reachsim.js --log answers.json --lo lo.json --stats stats.json [--starts tab.json ...] [--data data.json]
-//                          [--from TIME] [--tz 8] [--min 20] [--units]
+//                          [--from TIME] [--tz 8] [--min 20]
 //                                                           the real answer log, replayed one answer at a time (rule L12)
 //
 // --sim, per profile, mean over the runs: the right % in each block of 50 answers and the aim then (model.js aimP); the
@@ -28,37 +28,31 @@
 //   --tz          the hours the tab's time text is ahead of UTC (the spreadsheet's time zone, Asia/Taipei: 8, no daylight
 //                 saving), so that an answer's time is a real instant, comparable with the first-launch history's.
 //   --from TIME   only players whose first coral answer is at or after TIME (the tab's time text, '2026-12-01 12:00').
-//   --min N       only players with N answers at least (20); --units: each player's units at the end.
+//   --min N       only players with N answers at least (20).
 // Each player's answers go in time order (a stable sort: a batch an offline device sent late sits after newer answers in
 // the tab), each answer once by its id (Code.gs onceById_), those after the player's last progress reset only, through
 // core.js replayProgress one answer at a time from the state before it, with that player's starts: the first-launch
-// answer's prior at that moment (core.js startPriorAt) steps every ability, as the app's own does. Before each answer, the
-// reach is model.js's own reachOf, its code run on the replayed state (reachReader: the abilities, the unit's easiest
-// question from --lo, the format offsets from --stats; REACH, FORMAT, aimOff, shaky and level are model.js's, not copies):
-// - a draw question: the reach of the unit asked, in the draw's format;
-// - an Again or a duel slipped in (quiz formats again, qduel): the chance reachPick gives the pair, the best reach of its two
-//   units in the question's own format, and the reach of the unit asked.
-// Every answer moves the replayed progress, but a question counts as the draw's only by the route it came by (routeOf): the
-// photo quiz's weighted draw (draw), not the custom quiz (drawn among the player's selection), the Duel tab (planDuel) or the
-// live game (liveLog), which choose their questions apart from it and have no gate. The repeat window (model.js lastQs, the last
-// 4 drawn) takes the draw, custom and duel-slipped-in answers, never an Again (it returns before the draw), the Duel tab or
-// live; the draw's share is read before a draw question and a duel slipped in only.
-// It prints, per player: the answers, the right %; the draw questions on units out of reach (reach < 0.5) and their right %; the
-// draw's share on units out of reach before the rule (the draw weight, model.js drawW, x 0.1 for the last 4 drawn) and after
-// it (x the reach); the Agains and duels (share, right %, others' right %), the gate's mean and the right % where it is at
-// or over 0.5 and under; a hindsight right % (arithmetic, not a replay). Then, pooled, the Agains and duels by their gate,
-// with the full expectation: the logged e with the format's offset added back inside the sigmoid and the comeback's recall R
-// (scoring record) outside it, as core.js scoreAnswer has it. The draw's figures are not pooled across players (that reading
-// is REE-377's own); each record keeps its reach, share, route and window for it.
-// The draw's pool is the units the player has opened (model.js introduced): a unit only a live game answered stays closed
-// (introLive) until its card, which the saved intro map (the RAs and Progress data tabs) dates. Players named "~deleted <id>"
-// (a deleted account's answers, kept for the photo statistics) are no player.
-// One-step and model-based: the draw is read on the state the player was in, not on what they would have answered.
-// Limits: the exam is not replayed (a unit's exam question is outside the reach rule); the learned mark (mx) is not either
-// (replayedOf takes it from the saved copy), which can make a learned unit look shaky; the photo ratings are those served
-// now (--stats), not the ones of the answer's time; an Again or duel whose pair is of the mimicry class bypasses the gate in
-// the app (quiz.js mim, REE-378 part 2) and is counted in it here; the app plans questions up to AHEAD ahead, the replay
-// reads the state just before the answer.
+// answer's prior at that moment (core.js startPriorAt) steps every ability, as the app's own does. Before each Again or duel
+// slipped in (quiz formats again, qduel; the route is the Mode's, routeOf), the gate is model.js's own: the chance reachPick
+// gives the pair, the best reach of its two units in the question's own format, from reachOf run on the replayed state
+// (reachReader: the abilities, the unit's easiest question from --lo, the format offsets from --stats; REACH, FORMAT,
+// aimOff, shaky and level are model.js's, not copies). The Duel tab, the live game and the custom quiz's plain questions
+// choose apart from the draw and have no gate. Players named "~deleted <id>" (a deleted account's answers, kept for the
+// photo statistics) are no player.
+// It prints, per player: the answers, the right % (on units already answered); the Agains and duels (share, right %, the
+// other answers' right %), the gate's mean and the right % where it is at or over 0.5 and under; a hindsight right %
+// (arithmetic, not a replay). Then, pooled over every player, the Agains and duels by their gate, with the full expectation:
+// the logged e with the format's offset added back inside the sigmoid and the comeback's recall R (scoring record) outside
+// it, as core.js scoreAnswer has it.
+// Not here: the draw's figures (the share of the draw on units out of reach before and after the rule, the draw questions
+// out of reach). They need the pool the draw chose among, its repeat window and its route, which the log never held and the
+// tool would re-derive case by case; they come from REE-377's logged selection record (the W27 design note of REE-378,
+// #1708, step R1). The code that read them is on the branch claude/ree-378-drawshare.
+// One-step and model-based: the gate is read on the state the player was in.
+// Limits: the exam is not replayed; the learned mark (mx) is not either (replayedOf takes it from the saved copy), which can
+// make a learned unit look shaky; the photo ratings are those served now (--stats), not the ones of the answer's time; an
+// Again or duel whose pair is of the mimicry class bypasses the gate in the app (quiz.js mim, REE-378 part 2) and is counted
+// in it here; the app plans questions up to AHEAD ahead, the replay reads the state just before the answer.
 const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
@@ -236,28 +230,21 @@ const jparse = s => {
     return undefined;
   }
 };
-// rename-app: keep-begin (the keys under their older names first, as Code.gs DATA_KEYS_ and dataKey_ read them)
-const DATA_KEYS = {reset: ['imr-coral-reset', 'reefid-sync-coral-reset'], intro: ['imr-coral-intro', 'reefid-sync-coral-intro']};
+// rename-app: keep-begin (the reset key under its older name first, as Code.gs DATA_KEYS_ and dataKey_ read it)
+const DATA_KEYS = {reset: ['imr-coral-reset', 'reefid-sync-coral-reset']};
 // rename-app: keep-end
 const keyed = (d, [older, newer]) => (d[older] !== undefined ? d[older] : d[newer]);
-// The intro map (model.js introMap: {unit: [answers when shown, 1 if ready at once, time shown, kind, the answer clock]},
-// kind s, c or a: opened by a card, the first cards or Open all; b: closed, by One at a time or a live game's answer on a
-// unit not opened), as an object, {} when it does not read.
-const introOf = x => {
-  const m = jparse(x);
-  return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
-};
 function dataOf(json) {
   const d = jparse(json);
   if (!d || typeof d !== 'object') return null;
   const o = jparse(d['reefid-sync-coral-start'] || 'null'),
     r = jparse(keyed(d, DATA_KEYS.reset) || '""');
-  return {start: o && typeof o === 'object' ? o : null, reset: typeof r === 'string' && r ? Date.parse(r) || 0 : 0, intro: introOf(keyed(d, DATA_KEYS.intro))};
+  return {start: o && typeof o === 'object' ? o : null, reset: typeof r === 'string' && r ? Date.parse(r) || 0 : 0};
 }
-// The players' saved data from exports of the sheet, as a Map by lower-case name: {start, reset, intro}. A file is a Sheets
-// values reply of the RAs tab (the data in column H, '@Progress data' when it is too long to sit there) or of the Progress data
-// tab (the data in the columns from C on, joined), whose rows win as in Code.gs; or a map {name: record} (or {name: {start,
-// reset, intro}}) of first-launch records. Several files merge, a later one over an earlier.
+// The players' saved data from exports of the sheet, as a Map by lower-case name: {start, reset}. A file is a Sheets values
+// reply of the RAs tab (the data in column H, '@Progress data' when it is too long to sit there) or of the Progress data tab
+// (the data in the columns from C on, joined), whose rows win as in Code.gs; or a map {name: record} (or {name: {start,
+// reset}}) of first-launch records. Several files merge, a later one over an earlier.
 function startsFrom(files) {
   const ras = new Map(),
     big = new Map(),
@@ -277,12 +264,7 @@ function startsFrom(files) {
     } else if (J && typeof J === 'object')
       Object.entries(J).forEach(([k, v]) => {
         if (!v || typeof v !== 'object') return;
-        plain.set(
-          lc(k),
-          'start' in v || 'reset' in v || 'intro' in v
-            ? {start: v.start || null, reset: v.reset ? Date.parse(v.reset) || 0 : 0, intro: introOf(v.intro)}
-            : {start: v, reset: 0, intro: {}}
-        );
+        plain.set(lc(k), 'start' in v || 'reset' in v ? {start: v.start || null, reset: v.reset ? Date.parse(v.reset) || 0 : 0} : {start: v, reset: 0});
       });
   });
   const out = new Map(plain);
@@ -293,7 +275,7 @@ function startsFrom(files) {
   return out;
 }
 
-// model.js's own reach (reachOf, drawW, and the contrast gate's reachPick) run on a replayed state: its code blocks cut
+// model.js's own reach (reachOf, and the contrast gate's reachPick) run on a replayed state: its code blocks cut
 // from model.js and run in a vm, with what the page holds stubbed from the replay: the progress P, the abilities (core.js
 // abilityOf with the prior the first-launch history gives then and the unit a species starts from), each unit's easiest
 // question (lo: {unit: [d, sd, dOne, sdOne] | null}, drawPhotos), the format offsets (stats.fmt, pfmt) and the genus offsets
@@ -341,7 +323,7 @@ function reachReader(o = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext('Math.random = () => rnd();', ctx);
-  vm.runInContext(src + '\nthis.M = {reachOf, reachPick, drawW, aimP, REACH, setLast: L => (lastQs = L)};', ctx);
+  vm.runInContext(src + '\nthis.M = {reachOf, reachPick, REACH};', ctx);
   const M = ctx.M;
   return {
     // The state the next answer is read on: the progress P and the first-launch answer's prior then.
@@ -350,15 +332,12 @@ function reachReader(o = {}) {
       ctx.prior = prior;
     },
     ability: n => ctx.ability(n),
-    aim: () => M.aimP(),
     // The reach of unit n for a question in format f ('' the draw's: its most generous format; 'again', 'qduel').
     reach: (n, f = '') => M.reachOf(n, ctx.ability(n), ctx.drawPhotos, f),
     // The chance reachPick gives a contrast question on the units L in format f: the best reach among them.
     gate: (L, f) => Math.max(...L.map(n => M.reachOf(n, ctx.ability(n), ctx.drawPhotos, f))),
     // model.js reachPick itself, on a chosen random draw (a test's cross-check of gate).
     pickWith: (L, f, r) => ((ctx.rnd = () => r), M.reachPick(L, f)),
-    drawW: n => M.drawW(n, ctx.ability(n)),
-    setLast: L => M.setLast(L),
     REACH: M.REACH
   };
 }
@@ -416,9 +395,6 @@ function routeOf(mode, nch) {
   if (nch === 2 && fk === 'qduel') return 'qduel';
   return /^quiz\|s(\||$)/.test(m) ? 'custom' : 'draw';
 }
-// The routes that move the repeat window (nextTarget), and those before which the weighted draw ran.
-const WINDOW = ['draw', 'custom', 'qduel'],
-  DREW = ['draw', 'qduel'];
 const LOG_SC = C.LOG_SC;
 
 // The answer's full expectation: the logged e is g + (1 - g) R sig(S (th - dm)) (core.js scoreAnswer: g the guess rate, R the
@@ -434,7 +410,7 @@ function fullExpectation(e, k, sc, df) {
 }
 
 // The log's replay and readings. o: V (the tab's values), lo, stats, data (data.json), starts (startsFrom's map, none: every
-// player new to corals), from (ms), tz, min, units. Returns {players: [{label, answers, recs, ...}], pooled, ...}.
+// player new to corals), from (ms), tz, min. Returns {players: [{label, answers, recs, ...}], pooled, ...}.
 function readLog(o) {
   const st = o.stats || {},
     fmt = st.fmt || {},
@@ -451,91 +427,29 @@ function readLog(o) {
     if (pl.L.length < (o.min === undefined ? 20 : o.min)) return;
     const start = (starts.get(pl.key) || {}).start || null;
     if (start) out.withStart++;
-    const recs = [],
-      draw = {before: [], after: []},
-      last = [];
-    // Which units the player has opened (model.js introduced: not closed, and asked or in the intro map). A live game's answer
-    // on a unit the path has not opened counts as evidence and keeps it closed (introLive, rule L4): an answer given by any
-    // other route is a unit the quiz asked, so opened; else the saved intro map says, by its entry's time: opened by a card,
-    // the first cards or Open all (kind s, c or a, from its time on), never a closed mark (kind b). The saved map is the
-    // last state: a unit closed again by One at a time is read by its answers, a limit; without a saved map, by its answers.
-    const intro = (starts.get(pl.key) || {}).intro || {},
-      normal = new Set(),
-      opened = (n, t) => {
-        const e = intro[n];
-        return normal.has(n) || (Array.isArray(e) && e[3] !== 'b' && !(Number(e[2]) > t));
-      };
-    const state = replayPlayer(pl.L, start, opts, (r, P, prior) => {
+    const recs = [];
+    replayPlayer(pl.L, start, opts, (r, P, prior) => {
       reader.at(P, prior);
-      const t = r[2],
-        chs = String(r[10]).split(/\s+/).filter(Boolean),
+      const chs = String(r[10]).split(/\s+/).filter(Boolean),
         fk = C.fmtOf(r[5], chs.length),
         route = routeOf(r[5], chs.length),
-        contrast = route === 'again' || route === 'qduel',
-        // The units the draw can ask: answered, and opened (see opened below), not merely given an answer by a live game.
-        met = Object.keys(P).filter(n => n !== C.LEVEL && (P[n].ok || 0) + (P[n].ko || 0) > 0 && n in lo && opened(n, r[1])),
-        fresh = !((P[t] || {}).ok || (P[t] || {}).ko),
-        drew = DREW.includes(route);
-      reader.setLast(last.slice());
-      // The draw as it stood before the answer, read where the app drew (before a draw question, or a duel slipped in; not
-      // before an Again, the Duel tab or the live game): each unit in the pool weighs drawW (x 0.1 among the last 4 drawn)
-      // before the rule, x its reach after it.
-      const wb = {},
-        R = {};
-      met.forEach(n => {
-        wb[n] = reader.drawW(n) * (last.includes(n) ? 0.1 : 1);
-        R[n] = reader.reach(n, '');
-      });
-      const tb = met.reduce((a, n) => a + wb[n], 0),
-        ta = met.reduce((a, n) => a + wb[n] * R[n], 0);
-      let share = null;
-      if (drew && met.length >= 2 && tb > 0 && ta > 0) {
-        share = [met.filter(n => R[n] < OUT).reduce((a, n) => a + wb[n], 0) / tb, met.filter(n => R[n] < OUT).reduce((a, n) => a + wb[n] * R[n], 0) / ta];
-        draw.before.push(share[0]);
-        draw.after.push(share[1]);
-      }
+        contrast = route === 'again' || route === 'qduel';
       recs.push({
-        t,
+        t: r[2],
         ok: r[4],
         fk,
         route,
         contrast,
-        fresh,
-        drew,
-        share,
-        last: last.slice(),
+        fresh: !((P[r[2]] || {}).ok || (P[r[2]] || {}).ko),
+        th: reader.ability(r[2]), // the unit asked, its ability before the answer (the prior of the history steps it)
         e: fullExpectation(r[7], C.kOf(r[5], r[10]), r[LOG_SC], C.fmtOff(fmt, fk)),
-        // The unit's reach in the question's own format; for a contrast question, the pair's gate too.
-        reach: reader.reach(t, contrast ? fk : ''),
-        gate: contrast ? reader.gate(chs, fk) : null,
-        aim: reader.aim()
+        // The pair's gate (reachPick) of an Again or a duel slipped in, in the question's own format.
+        gate: contrast ? reader.gate(chs, fk) : null
       });
-      // The repeat window (model.js lastQs, the last 4 drawn) is moved by nextTarget only: a draw question, the custom quiz's
-      // and the duel slipped in (which takes the place of the unit drawn). Not an Again, which returns before the draw,
-      // nor the Duel tab or the live game, which choose their questions apart from it.
-      if (WINDOW.includes(route)) {
-        last.push(t);
-        if (last.length > 4) last.shift();
-      }
-      if (route !== 'live') normal.add(t);
     });
-    const P = state && state.p ? state.p.P : {};
-    let units = null;
-    if (o.units) {
-      const lastT = pl.L.length ? pl.L[pl.L.length - 1][1] : 0;
-      reader.at(P, C.startPriorAt(start, lastT));
-      units = Object.keys(P)
-        .filter(n => n !== C.LEVEL && n in lo)
-        .sort((a, b) => (P[b].ok || 0) + (P[b].ko || 0) - (P[a].ok || 0) - (P[a].ko || 0))
-        .map(n => {
-          const x = recs.filter(c => c.t === n);
-          return {n, answers: x.length, right: mean(x.map(c => c.ok)), expected: mean(x.filter(c => c.e !== null).map(c => c.e)), ability: reader.ability(n), reach: reader.reach(n, '')};
-        });
-    }
-    out.players.push({label: 'P' + (pi + 1), answers: pl.L.length, start: !!start, recs, draw, units});
+    out.players.push({label: 'P' + (pi + 1), answers: pl.L.length, start: !!start, recs});
   });
-  // Only the Agains and duels are pooled, by their gate (every player has the same gate rule); the draw's figures stay per
-  // player: pooling them across players is a reading of its own (REE-377).
+  // The Agains and duels pooled over every player, by their gate (every player has the same gate rule).
   out.pooled = {con: out.players.flatMap(p => p.recs.filter(c => c.contrast))};
   return out;
 }
@@ -555,23 +469,17 @@ function reportLog(res, o = {}) {
       ? `First-launch history (starts): ${res.withStart} of the ${res.players.length} players reported have a record; the others replay with the default player's prior, as the sheet does.`
       : 'No --starts: every player replayed as new to corals (prior 0), which lowers the abilities of a player who answered otherwise.'
   );
-  lines.push(`Reach: model.js reachOf (REACH ${res.reach}), one answer at a time on the state before it; out of reach: reach < ${OUT}.`);
-  lines.push('Per player: answers; answers on a unit already answered and their right %; the draw questions among them that were on units');
-  lines.push("out of reach, and their right %; the draw's share on units out of reach, before -> after the rule; the Agains and duels slipped");
-  lines.push("in (share, right %, the other answers' right %), the gate's mean (reachPick: the best reach of the pair, in the question's format)");
-  lines.push('and the right % where it is >= 0.5 and under.\n');
+  lines.push(`Gate: model.js reachOf (REACH ${res.reach}) through reachPick, one answer at a time on the state before it; out of reach: gate < ${OUT}.`);
+  lines.push('Per player: answers; answers on a unit already answered and their right %; the Agains and duels slipped in (share, right %,');
+  lines.push("the other answers' right %), the gate's mean (the best reach of the pair, in the question's format) and the right % where it is");
+  lines.push(">= 0.5 and under. The draw's own figures are not read here: they come from REE-377's logged selection record.\n");
   res.players.forEach(p => {
     const A = p.recs.filter(c => !c.fresh),
-      D = A.filter(c => c.route === 'draw'),
-      out = D.filter(c => c.reach < OUT),
       con = p.recs.filter(c => c.contrast),
       rest = p.recs.filter(c => !c.contrast),
       cOk = con.filter(c => c.gate >= OUT),
       cLo = con.filter(c => c.gate < OUT);
-    lines.push(
-      `${p.label}${p.start || !o.starts ? '' : ' (no first-launch record)'}: ${p.answers} answers; on a unit already answered ${A.length}, right ${pc(mean(A.map(c => c.ok)))}; ` +
-        `draw questions out of reach ${out.length} of ${D.length} (${pc(out.length / D.length)}), right ${pc(mean(out.map(c => c.ok)))}; draw on out of reach ${pc(mean(p.draw.before))} -> ${pc(mean(p.draw.after))}`
-    );
+    lines.push(`${p.label}${p.start || !o.starts ? '' : ' (no first-launch record)'}: ${p.answers} answers; on a unit already answered ${A.length}, right ${pc(mean(A.map(c => c.ok)))}`);
     lines.push(
       `    Again and duels ${con.length} (${pc(con.length / p.answers)}), right ${pc(mean(con.map(c => c.ok)))}, others right ${pc(mean(rest.map(c => c.ok)))}; ` +
         `gate mean ${pc(mean(con.map(c => c.gate)))}; right where the gate is >= 0.5: ${pc(mean(cOk.map(c => c.ok)))} (${cOk.length}), under: ${pc(mean(cLo.map(c => c.ok)))} (${cLo.length})`
@@ -581,9 +489,6 @@ function reportLog(res, o = {}) {
     const restR = mean(rest.map(c => c.ok)),
       hs = (rest.reduce((a, c) => a + c.ok, 0) + con.reduce((a, c) => a + c.gate * c.ok + (1 - c.gate) * restR, 0)) / p.answers;
     if (con.length) lines.push(`    hindsight: right ${pc(mean(p.recs.map(c => c.ok)))} -> about ${pc(hs)} (contrast questions kept at their gate's chance)`);
-    (p.units || []).forEach(u =>
-      lines.push(`    ${u.n.padEnd(16)} ${String(u.answers).padStart(3)} right ${pc(u.right)} expected ${pc(u.expected)}  ability ${f2(u.ability)} reach ${f2(u.reach)}`)
-    );
   });
   const PC = res.pooled.con;
   lines.push(
@@ -598,7 +503,6 @@ function reportLog(res, o = {}) {
   );
   return lines.join('\n');
 }
-const f2 = x => (isFinite(x) ? x.toFixed(2) : '-');
 
 function log() {
   const J = JSON.parse(fs.readFileSync(arg('log'), 'utf8')),
@@ -613,8 +517,7 @@ function log() {
       starts: files.length ? startsFrom(files.map(f => JSON.parse(fs.readFileSync(f, 'utf8')))) : null,
       from: from ? timeOf(from, tz) : 0,
       tz,
-      min: arg('min') === null ? undefined : Number(arg('min')),
-      units: process.argv.includes('--units')
+      min: arg('min') === null ? undefined : Number(arg('min'))
     });
   console.log(reportLog(res, {fromText: from, starts: files.length > 0}));
 }
