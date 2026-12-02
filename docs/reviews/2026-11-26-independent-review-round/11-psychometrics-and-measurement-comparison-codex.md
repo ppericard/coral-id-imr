@@ -1,0 +1,13 @@
+# Codex comparison 11: psychometrics and measurement
+
+Linear: REE-331. Translated into English from the French Linear document "Comparaison indépendante Codex · REE-331 · Psychometrics and measurement".
+
+**Independent reading by Codex.** [G3P](<https://docs.google.com/document/d/1q4xZcgk9AmyBaBr5C19beZtZ2ajO2P8ZsjYU2RbhBNM/edit>) and [L2Q](<https://docs.google.com/document/d/1WYCHTW-_NZosRwDLc_iLvLoiixAk9tW20G2A15VXMio/edit>) concern [commit 7cbd546](<https://github.com/ppericard/coral-id-imr/tree/7cbd5460db89b42e5d711f56ca8b098a4241440c>). The mentions of trials, sample sizes and observations below refer to the conditions described by their authors.
+
+### Two experiments on different objects, one interpretation limit
+
+G3P shows that the internal probability of success in free typing and the displayed gauge take different values on the same synthetic history: 19.90% against 9.11% after three answers in its example. L2Q shows that a gauge can move from 9% to 67% for a simulated learner whose competence stays fixed, because evidence accumulates. The numbers are not two measures of the same effect. Together they motivate an immediate decision: present the gauge as progress towards a practice milestone and explicitly keep "not tested". An estimate of success on another task would need its own calibration.
+
+L2Q brings out a second trap for the trainer: when the difficulty offered rises with the level, the slope of success over the course of practice changes. In its adaptive generator, an imposed slope of 0.55 is estimated between 0.16 and 0.34 depending on the scenario. This is a recovery error on simulation, not a measure of real learning. Add adaptive selection to the test bench, describe the limits of the admin view and avoid making it promise a causal measure.
+
+**Proposed validation.** Separate adaptive practice from a short external test of comparable difficulty, on observations absent from training; keep first attempt, cues used, coarse or uncertain answer and delayed follow-up. For IMR, evaluate agreement on a set of follow-up points, also examining false alarms and the impact of errors on the work, with raters independent of the score. Compare people and uncertainty between them. G3P finds that 26 of the 40 genera on the IMR list have no specifically reserved observation for the synthetic identities examined. Another ordinary photo may nonetheless be new. This sets a coverage limit, without measuring the repetition rate of exams actually taken. [REE-58](<https://linear.app/reef-id/issue/REE-58>), [REE-319](<https://linear.app/reef-id/issue/REE-319>), [REE-320](<https://linear.app/reef-id/issue/REE-320>).

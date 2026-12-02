@@ -148,9 +148,15 @@ Each photo exists in 1600, 960 (`-m`), 480 (`-s`) and 240 px (`-t`) ([photos.md 
   on Android), or, once the app has measured the line itself, when it is under 500 kbit/s (`LINK.SLOW`). The browser's
   estimate only counts before a measure: on the field link it did not flag the line, and Safari and Firefox have no such
   API. The measure (`linkMeasure`, `LINK`) is the bytes the page got from the network over the time spent receiving them
-  (Resource Timing; overlapping downloads counted once, cached files not at all), once 40 KB are in; it is kept in
-  `reefid-link` for a launch served from the cache. A 480 px photo on a large desktop screen is a real loss, so a fast
-  line keeps the bigger files.
+  (Resource Timing; overlapping downloads counted once), taken from the newest transfers only (`LINK.SPAN`, 150 KB, once
+  40 KB are in), so a line that changes during a visit shows within a few files. A file that crossed no line is no sample: a
+  cache hit (`transferSize` 0), a 304 or a header-only reply, and a photo origin that does not expose its timing (no
+  `Timing-Allow-Origin`; then only the site's own files measure). It is kept in `reefid-link` as `{b, t}` (bit/s, and when
+  its newest sample ended) for a launch served from the cache, and dropped `LINK.TTL` (one hour) after that sample, so a
+  line left behind does not decide for the next one: with no estimate, Auto is as for a new player (the browser's report,
+  else the box). An estimate saved as a bare number before REE-340 is dropped. Saver and Full, once chosen, never read it. A
+  480 px photo on a large desktop screen is a real loss, so a fast line keeps the bigger files. Tests:
+  `tests/net.smoke.js` 14 (fast then slow, slow then fast, a cache hit, in Chromium; the saved estimate; made-up timings).
 - **Full** always loads 1600 px for big photos.
 
 ## A photo that fails

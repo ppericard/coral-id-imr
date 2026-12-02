@@ -15,7 +15,7 @@ const {loadCodeGs} = require('./gas.js');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const quiz = read('quiz.js');
-const WALE = 'f:WhaleSharks';
+const WALE = 'fish:family:WhaleSharks';
 const TOK = 'ghp_write000000000000000000';
 
 // quiz.js's winkAnswer and logAnswer on stubs: the fish subject, the device's storage, signed in (SYNC) or not.
@@ -30,7 +30,7 @@ function page({signedIn = false} = {}) {
       unitIn: C.unitIn,
       rankOf: () => '',
       unitRankOf: C.unitRankOf,
-      unitName: n => ({[WALE]: 'Whale Sharks', 'f:Damselfishes': 'Damselfishes'})[n] || '',
+      unitName: n => ({[WALE]: 'Whale Sharks', 'fish:family:Damselfishes': 'Damselfishes'})[n] || '',
       speciesShown: L => (L.length ? 'Rhincodon typus' : ''),
       SYNC: signedIn ? {name: 'P1', log: []} : null,
       SYNC_URL: 'https://example.invalid/exec', // never fetched: logAnswer only queues
@@ -69,10 +69,14 @@ test('a wink answer: one entry, marked, with what was shown and answered, nothin
   assert.strictEqual(a.m, 'wink');
   assert.strictEqual(a.m, C.WINK_MODE);
   assert.strictEqual(a.g, WALE);
-  assert.strictEqual(a.a, 'f:Damselfishes', 'the absurd choice t01 under its family id (core.js renamedId)');
+  assert.strictEqual(
+    a.a,
+    'fish:family:Damselfishes',
+    'the absurd choice t01 under its family id in the scheme (core.js unitIn: renamedId, then idUp)'
+  );
   assert.strictEqual(a.ok, 0);
   assert.strictEqual(a.ph, PH.f);
-  assert.strictEqual(a.ch, CH.map(x => C.renamedId(C.subjectOf('fish'), x)).join(' '));
+  assert.strictEqual(a.ch, CH.map(x => C.unitIn(C.subjectOf('fish'), x)).join(' '));
   assert.ok(!a.ch.split(' ').some(x => /^t\d/.test(x)), 'no old entry id: ' + a.ch);
   assert.strictEqual(a.s, 'fish');
   assert.strictEqual(a.rk, C.subjectOf('fish').rank);
@@ -84,7 +88,7 @@ test('a wink answer: one entry, marked, with what was shown and answered, nothin
   assert.strictEqual(typeof a.tz, 'number');
   assert.match(a.id, /^[a-z][a-z0-9]{15}$/, 'its attempt id (core.js answerId)');
   assert.strictEqual(a.cv, 'cfish1', 'the content version of the units in force (quiz.js cvField)');
-  assert.deepStrictEqual({...a.cx}, {b: '900-abc1234', r: C.rvOf('fish'), f: C.ANS_FMT}, 'its Context (quiz.js cxField)');
+  assert.deepStrictEqual({...a.cx}, {b: '900-abc1234', r: C.rvOf('fish'), f: 2}, 'its Context (quiz.js cxField)');
   assert.deepStrictEqual(
     JSON.parse(JSON.stringify(a.of)),
     [['t', WALE, PH.f], ...a.ch.split(' ').map(n => ['c', n, 'c'])],
@@ -121,7 +125,7 @@ test('a wink answer takes the normal answer path: the account queue, or LOG0 and
 
 test('core: the marker and the subject readers', () => {
   const wk = {s: 'fish', m: 'wink', g: WALE},
-    fq = {s: 'fish', m: 'quiz', g: 'f:Damselfishes'},
+    fq = {s: 'fish', m: 'quiz', g: 'fish:family:Damselfishes'},
     cq = {m: 'quiz', g: 'Acropora'};
   assert.strictEqual(C.winkEntry(wk), true);
   assert.strictEqual(C.winkEntry(fq), false);
@@ -157,11 +161,11 @@ const WINKS = [
     id: 'w1',
     t: '2026-11-01T00:30:00Z',
     g: WALE,
-    a: 'f:Damselfishes',
+    a: 'fish:family:Damselfishes',
     ok: 0,
     m: 'wink',
     ph: 'pic-1',
-    ch: `${WALE} f:Damselfishes`,
+    ch: `${WALE} fish:family:Damselfishes`,
     s: 'fish'
   },
   {id: 'w2', t: '2026-11-01T00:31:00Z', g: 'Acropora', a: 'Montipora', ok: 0, m: 'wink', ph: 'pic-0', ch: 'Acropora Montipora'}
@@ -184,7 +188,7 @@ test('the sheet logs a wink answer as one Answers row, Mode wink', () => {
   const [r] = w;
   assert.strictEqual(r[col('Name')], 'Ana');
   assert.strictEqual(r[col('Genus shown')], WALE);
-  assert.strictEqual(r[col('Answered')], 'f:Damselfishes');
+  assert.strictEqual(r[col('Answered')], 'fish:family:Damselfishes');
   assert.strictEqual(r[col('Right')], 0);
   assert.strictEqual(r[col('Photos')], 'pic-1');
   assert.strictEqual(r[col('Id')], 'w1');

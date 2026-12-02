@@ -96,7 +96,9 @@ and what is read from it, while its stored text stays the same: `reefid-sheet-v`
 task asks the storage for the text (`keyGet`) and compares it; the task's later reads trust that comparison (`app.js`
 `freshSeen`, `freshNow`: the mark ends with the task's microtasks), unless this tab wrote the key since. Every write of
 the app page calls `app.js` `storeWrote`: `store.set`, `store.drop` (a removal), `store.raw` (a text written as it is:
-`progress.js` `loadData`, the settings kept as plain text) and `sync.js` `keptPush`; `tests/kept.test.js` fails on a
+`progress.js` `loadData`, the settings kept as plain text) and `sync.js` `keptPush`; `store.set` tells it the text it
+stored, so a record's key stored again with the same text moves no version (`app.js` `REC_TEXT`, docs/spec/model.md "The
+state version and its views"); `tests/kept.test.js` fails on a
 `localStorage` write in the page's scripts that goes round them. The key moves of `core.js` (`migrateStorage`,
 `migrateRoutes`) run first, before any read. Another tab's write is seen by the next task's first read: within a task
 the page's storage changes only by its own writes (Chromium applies another tab's change from a message, a task of its
@@ -136,15 +138,20 @@ have moved.
 units spelt `subject:rank:Key`, so the ids this device stores for it move **once**, as `migrateRoutes` does (Pierre,
 2026-12-01 13:48, REE-369), at the first start of the app that knows the switch, before anything reads them and before the
 first sync, through the subject's alias table (`core.js` `unitIn`, `renameUnits`, `renameLogEntry`): the progress, the
-first-meeting cards, the custom quiz's list and each pending question's units (the unit asked and the choices, the pair an Again
-or a Look-alike names, each Find the X tile's unit) and its key, a pair's duel holding the pair (`quiz-duel|a|b`)
-(`app.js` `unitsRenamed`, `unitJobs`; `tests/idswitchdevice.test.js` scans every store for an id of the old form),
+first-meeting cards, the custom quiz's list, the surprise cards met (the fish's `reefid-sync-fish-wink`, keyed by unit: the
+earlier count stays when two keys reach one unit) and each pending question's units (the unit asked and the choices, the pair an
+Again or a Look-alike names, each Find the X tile's unit) and its key, a pair's duel holding the pair (`quiz-duel|a|b`)
+(`app.js` `unitsRenamed`, `unitJobs`; `tests/idswitchdevice.test.js` and `tests/idswitchfish.test.js` scan every store for an
+id of the old form, and the second lists every per-subject store the sign-out clears with the reason each is moved or holds
+no unit), for the fish the entries of the first IMR course too (`t01` → `fish:family:Damselfishes`, through the entry table in
+front of the alias table),
 then the answers queued (the account's log, `reefid-log0`, `reefid-anonq`), the answers kept for a restore (`reefid-acked`),
 the sign-in record's copies (the progress as last sent or received, the text of a send on its way, the copy a light save's
 delta is against), the anonymous base and the pooled statistics kept from the sheet (`sync.js` `storesIn`). Each store is
 read back moved before the subject is marked in `reefid-ids-moved` (a list of subject ids, on the device only); a store
 that cannot be written leaves it unmarked and it is tried again at the next start. Once marked, the device never reads the old
-form of that subject again (`renameUnits(…, false)` reads the entry table alone). What the sheet sends is translated whatever
+form of that subject again (`unitIn(…, false)`, `renameUnits(…, false)`: nothing for a switched subject, its entry table's
+answer being an old id too; a subject not switched reads its entry table as it did). What the sheet sends is translated whatever
 the device did: a copy or a replay that reaches the app in the old ids (a script that does not hold the subject in the
 scheme yet) is mapped before it is merged or adopted (`sync.js` `mergeSubject`, `replayAdoptS`).
 

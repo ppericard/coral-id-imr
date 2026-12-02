@@ -71,6 +71,16 @@ list is the PR's without a change to `trusted_root`.
 Code.gs PRs first, one at a time: `bash tools/queue/seqver.sh N1 N2`. The rest after them:
 `bash tools/queue/afterall.sh N3 N4`. Start each in the background (`run_in_background`).
 
+**Start every `fifoq.sh` and `nightq.sh` wave with the longest background limit** (Claude Code `timeout` 7200000 ms; the
+default 30 minutes is not enough). A wave waits behind every earlier wave, then for each PR's checks and for the train's
+CI, so it can be killed mid-wait (REE-350, 2026-11-27 07:32: `fifoq.sh 1626` died at the default limit while
+`train.py` waited for CI; nothing merged, and its `train/*` branch stayed on origin). The same holds for `seqver.sh`,
+`chainq.sh`, `afterver.sh` and `afterall.sh`, which wait for other waves and then run `nightq.sh` or `seqver.sh`.
+
+A cut wave's `train/*` branch is stale, not a blocker: the next `tools/train.py` names the earlier `train/*` branches on
+origin, never waits for their CI, reuses nothing from them, never deletes one (the weekly clean does, after two days)
+and takes a free branch name when an orphan holds its own. Relaunch the wave; it needs no cleanup first.
+
 Several waves at once: start each as `bash tools/queue/fifoq.sh N…` instead, from the main checkout, one call per wave
 as its PRs come. They run one wave at a time, the oldest call first, so no wave stops with "main moved" because another
 trained first. A wave that waits for its turn holds back those behind it, and a PR in it that is not ready is waited

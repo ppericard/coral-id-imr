@@ -117,11 +117,11 @@ const fishEntry = id => ({
   t: '2026-11-03T06:00:00.000Z',
   s: 'fish',
   rk: 'family',
-  g: 'f:Damselfishes',
-  a: 'f:Wrasses',
+  g: 'fish:family:Damselfishes',
+  a: 'fish:family:Wrasses',
   ok: 0,
   m: 'quiz|c',
-  ch: 'f:Damselfishes f:Wrasses'
+  ch: 'fish:family:Damselfishes fish:family:Wrasses'
 });
 const log = [
   entry('a1', G[0], G[1]),
@@ -172,23 +172,29 @@ const stored = () => ({
     sbase: progress,
     spending: copyText,
     base: {Acropora: {ok: 1, ko: 0}},
-    fbase: {'f:Damselfishes': {ok: 1, ko: 0}},
+    fbase: {'fish:family:Damselfishes': {ok: 1, ko: 0}},
     sd: {
       rev: 3,
       d: {
         'reefid-sync-seaslug-progress': copyText,
         'reefid-sync-coral-progress': '{"Acropora":{"ok":1,"ko":0}}',
-        'reefid-sync-fish-progress': '{"f:Damselfishes":{"ok":1,"ko":0}}'
+        'reefid-sync-fish-progress': '{"fish:family:Damselfishes":{"ok":1,"ko":0}}'
       }
     },
     srv: 3
   },
   'reefid-sync-coral-progress': {Acropora: {ok: 4, ko: 0}, '~level': {ok: 4, ko: 0, th: 0.1}},
-  'reefid-sync-fish-progress': {'f:Damselfishes': {ok: 3, ko: 1, conf: {'f:Wrasses': 1}}, '~level': {ok: 3, ko: 1, th: 0.1}},
-  'reefid-sync-fish-intro': {'f:Damselfishes': [3, 1, 1000, 's', 3]},
-  'reefid-sync-fish-custom': {g: ['f:Damselfishes'], t: 2},
-  'reefid-fish-pending': {quiz: {t: 'f:Damselfishes', c: ['f:Damselfishes', 'f:Wrasses']}},
-  'reefid-photo-stats': {t: 1, v: 245, photos: {}, conf: {}}
+  'reefid-sync-fish-progress': {
+    'fish:family:Damselfishes': {ok: 3, ko: 1, conf: {'fish:family:Wrasses': 1}},
+    '~level': {ok: 3, ko: 1, th: 0.1}
+  },
+  'reefid-sync-fish-intro': {'fish:family:Damselfishes': [3, 1, 1000, 's', 3]},
+  'reefid-sync-fish-custom': {g: ['fish:family:Damselfishes'], t: 2},
+  'reefid-fish-pending': {quiz: {t: 'fish:family:Damselfishes', c: ['fish:family:Damselfishes', 'fish:family:Wrasses']}},
+  'reefid-photo-stats': {t: 1, v: 245, photos: {}, conf: {}},
+  // the fish's switch (step 6b, tests/idswitchfish.test.js) has moved this device's fish stores already: they are in the
+  // scheme above and marked, so they are among the stores the sea slugs' move leaves byte for byte
+  'reefid-ids-moved': ['fish']
 });
 const SEA = [
   'reefid-sync-seaslug-progress',
@@ -221,7 +227,7 @@ test('an old device at its first start with the switch: every store of the sea s
   // every sea slug store holds the scheme's ids and no other
   const acc = d.get('reefid-account');
   assert.ok(d.moved(C.subjectOf('seaslug')), 'marked done');
-  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['fish', 'seaslug'], 'the fish’s mark kept, the sea slugs’ added');
   for (const k of SEA) {
     const t = d.raw(k);
     assert.ok(t.includes('seaslug:'), k + ' holds the scheme’s ids');
@@ -307,24 +313,25 @@ test('moved once: marked in reefid-ids-moved, and an old state found later is ne
   d.start();
   assert.deepStrictEqual(d.get('reefid-sync-seaslug-progress'), {'g:Nembrotha': rec(1, 0)}, 'the old form is no longer moved');
   assert.strictEqual(d.get('reefid-log0')[0].g, G[0]);
-  // the entry table alone is read (renameUnits with scheme false): the fish's old entries still move at every start
-  assert.deepStrictEqual(Object.keys(C.renameUnits(C.subjectOf('fish'), {t01: rec(1, 0)}, false)), ['f:Damselfishes']);
+  // nothing is read in an old form from a moved device, the fish's entry table (t01 → f:Damselfishes) included: its answer is
+  // an old id too (REE-256 step 6b; before the fish's switch the entry table was read at every start)
+  assert.deepStrictEqual(Object.keys(C.renameUnits(C.subjectOf('fish'), {t01: rec(1, 0)}, false)), ['t01']);
   // a device with nothing stored is marked done at its first start: it has nothing to move
   const e = device({});
   e.start();
-  assert.deepStrictEqual(e.get('reefid-ids-moved'), ['seaslug']);
+  assert.deepStrictEqual(e.get('reefid-ids-moved'), ['fish', 'seaslug']);
 });
 
 test('a store that cannot be written leaves the move unmarked, and the next start finishes it', () => {
   const d = device(stored(), ['reefid-log0']);
   d.start();
-  assert.strictEqual(d.get('reefid-ids-moved'), null, 'not marked: a store still holds an old id');
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['fish'], 'not marked: a store still holds an old id');
   assert.ok(!d.moved(C.subjectOf('seaslug')));
   assert.ok(!oldIds(d.raw('reefid-sync-seaslug-progress')), 'the stores that could be written are moved');
   assert.strictEqual(d.get('reefid-log0')[0].g, G[0], 'the one that could not stays as it was, nothing lost');
   d.refuse.clear(); // the storage has room again: the next start
   d.start();
-  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['fish', 'seaslug']);
   assert.strictEqual(d.get('reefid-log0')[0].g, 'seaslug:genus:Chromodoris');
   // the progress moved at the first start is not moved twice (the same ids)
   assert.ok(!oldIds(d.raw('reefid-sync-seaslug-progress')));
@@ -335,13 +342,13 @@ test('a device with only part of the stores (signed out, no queue): the move run
   d.start();
   assert.deepStrictEqual(Object.keys(d.get('reefid-sync-seaslug-progress')), ['seaslug:genus:Chromodoris']);
   assert.strictEqual(d.get('reefid-log0')[0].a, 'seaslug:genus:Hypselodoris');
-  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['fish', 'seaslug']);
   assert.strictEqual(d.get('reefid-account'), null, 'no account made');
 });
 
 test('the request names the subjects the app holds in the scheme (idform), on every request that carries units (A3)', () => {
-  assert.strictEqual(C.idformParam(), '&idform=seaslug');
-  assert.deepStrictEqual(C.idformField(), {idform: ['seaslug']});
+  assert.strictEqual(C.idformParam(), '&idform=fish,seaslug');
+  assert.deepStrictEqual(C.idformField(), {idform: ['fish', 'seaslug']});
   // every request the sheet answers with units names them: the load, the save, the anonymous send, the subject's statistics, the live game
   for (const m of [
     "['idform', idSwitchedList().join(',')]", // the load's pairs: its GET query or its POST body

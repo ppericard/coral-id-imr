@@ -60,6 +60,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 |---|---|---|
 | 2026-12-03 | [Sea slug basics earns an achievement, "Horns to gills"](2026-12-03-seaslug-basics-achievement.md) | #1735 |
 | 2026-12-02 | [Cards seen and comparisons opened: a log in the sheet, joined to the answers by device](2026-12-02-cards-seen-log.md) | #1703 |
+| 2026-12-02 | [The fish's units are spelt subject:rank:Key; the old IMR entries stay chained in front, the device moves its ids once](2026-12-02-fish-id-switch.md) | #1722 |
 | 2026-12-02 | [The opening hold reads the full prediction, the format offset included](2026-12-02-hold-reads-full-prediction.md) | #1706 |
 | 2026-12-02 | [The sea slugs' species achievements: two more rungs, at 5 and 25 species at Advanced, beside 1, 10 and 50](2026-12-02-seaslug-species-ladder.md) | #1707 |
 | 2026-12-02 | [Selection in shadow: both candidate selectors run on the device, in memory; the log record comes with the sheet step](2026-12-02-selection-in-shadow.md) | #1720 |

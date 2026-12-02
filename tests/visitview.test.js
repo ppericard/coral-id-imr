@@ -29,6 +29,8 @@ const parts = ({app, model, quiz}) => [
   cut(app, 'let TREEU = null,', 'const treeBuild = () => {', {file: 'app.js'}),
   cut(app, 'const treeOf = id =>', '// The units of every tree subject loaded made again', {file: 'app.js'}),
   cut(app, 'const SUBJ_HOOKS = [];', '// The subject switch (docs/DESIGN.md', {file: 'app.js'}),
+  // the header pill's redraw (progress.js showProg, stubbed below: it reads the state view, as the real one does)
+  cut(app, 'const prog = () =>', 'showProg();\n', {through: 1, file: 'app.js'}),
   // model.js: each unit's difficulty (its memo GDIFF), the intro map read (INTROS), the subject hook and its memos
   'let GDIFF = {}, GDV = null, INTROS = null, HOLDS = 0, CB = null, lastQs = [], last = null;',
   cut(model, 'const genusDiff = n => {', '// Shaky:', {file: 'model.js'}),
@@ -75,13 +77,12 @@ function page(check, S = SRC, micro = false) {
       store: null,
       sKey: null,
       qLoad: null,
-      prog: () => {},
       calcs
     };
   const names = Object.keys(stubs),
     make = vm.runInContext(
       `(function (${names.join(', ')}) {\n` +
-        `const BUILDS = {n: 0}, DSTAT = {x: 0}, RECS = new Map(), N = {names: 0, intro: 0};\n` +
+        `const BUILDS = {n: 0}, DSTAT = {x: 0}, RECS = new Map(), N = {names: 0, intro: 0, pill: false};\n` +
         // the records as stored, each read a copy (the app parses the stored text); the intro map's reads counted
         `store = {get: (k, d) => (/-intro$/.test(k) && N.intro++, RECS.has(k) ? JSON.parse(RECS.get(k)) : d)};\n` +
         `sKey = k => subjKey(SUBJ.id, k);\n` +
@@ -109,16 +110,27 @@ function page(check, S = SRC, micro = false) {
         `const dx = dataViewBy('dx', k => truth('x' + k));\n` +
         // a state view reads the intro map through its memo, as model.js cardsCalc does
         `const sv = stateViewBy('sv', k => (calcs.push('s' + k), JSON.stringify([SUBJ.id, P, Q, JSON.stringify(introMap()), localStorage.getItem(startKey(SUBJ.id)), truth(k)])));\n` +
-        `return {dv, dw, dx, sv, truth, struth, inSubject, treeWith, treeAt, treeOf, stateBump, N, introMap,\n` +
+        // the pill: progress.js showProg reads the units met and the header's number from the state views (here one, 'pill'),
+        // for the cases that ask (N.pill): a visit's end redraws it, whatever the visit
+        `const showProg = () => void (N.pill && sv('pill'));\n` +
+        `return {dv, dw, dx, sv, truth, struth, inSubject, treeWith, treeAt, treeOf, stateBump, N, introMap, prog, storeWrote,\n` +
         `  gd: n => [GDV !== DATA_V || !(n in GDIFF), genusDiff(n), Math.round(dnum(n) * 100) / 100],\n` +
         `  tn: () => [typeNames(), nameList()], intro: () => RECS.get(sKey('intro')) || '{}',\n` +
         `  write: () => (DSTAT.x++, stateBump()), stale: id => (treeOf(id).stale = true),\n` +
         // a record written through the store (its key: storeWrote), or in P as the merge writes it (stateBump('rec'))
         `  writeKey: (id, name, v) => (RECS.set(subjKey(id, name), JSON.stringify(v)), storeWrote(subjKey(id, name))),\n` +
+        // a record stored by store.set, which tells storeWrote its text: the first-launch record is read from the device
+        `  storeText: (id, name, v) => {\n` +
+        `    const k = subjKey(id, name), t = JSON.stringify(v);\n` +
+        `    RECS.set(k, t);\n` +
+        `    if (name === 'start') localStorage.setItem(k, t);\n` +
+        `    storeWrote(k, t);\n` +
+        `  },\n` +
         `  writeP: () => ((P.w = (P.w || 0) + 1), RECS.set(sKey('progress'), JSON.stringify(P)), stateBump('rec')),\n` +
         `  otherTab: id => localStorage.setItem(startKey(id), JSON.stringify({c: 'imr', t: ++BUILDS.n})),\n` +
         // another tab's write of a subject's intro map: the stored text alone, no storeWrote in this page
         `  otherIntro: id => RECS.set(subjKey(id, 'intro'), JSON.stringify({Tab: [++BUILDS.n, 1, 0, 'c']})),\n` +
+        `  pill: on => (N.pill = on), vers: () => [STATE_V, DATA_V],\n` +
         `  raw: id => (treeOf(id).TREERAW = {}), at: () => TREE_AT, onScreen: id => (SUBJ = subjectOf(id)), dver: () => DATA_V};\n})`,
       vm.createContext({})
     );
@@ -177,8 +189,13 @@ function fishPage(check, S, micro) {
   pg.T.treeAt('fish'); // built, in force
   pg.T.writeKey('fish', 'intro', {Chromis: [1, 1, 0, 's']});
   pg.T.writeKey('coral', 'intro', {Acropora: [2, 1, 0, 's']});
+  // each subject's progress as stored last (store.set: a sync's merge stores it again, as it was, at every sync)
+  pg.T.storeText('fish', 'progress', FISH_PROG);
+  pg.T.storeText('fish', 'intro', {Chromis: [1, 1, 0, 's']});
+  pg.T.storeText('coral', 'progress', {Acropora: {ok: 2}});
   return pg;
 }
+const FISH_PROG = {Chromis: {ok: 1}};
 
 // The visits, each with what the subject on screen keeps after it (every other thing is made again): D its data views,
 // S its state view, G each unit's difficulty, T the typed names, I the intro map: not read again by the reads after the
@@ -225,10 +242,53 @@ const CASES = [
     ALL,
     pg => pg.T.treeWith('seaslug', () => pg.T.inSubject('coral', () => (visitRead(pg, 'both'), pg.T.writeP())))
   ],
-  // One slot a view: a view the visit itself reads holds the visited subject's values after it, so the subject on
-  // screen's are made again at their next read (a sync's visits read no view: tools/answercost.js --syncs); the versions
-  // came back, so the memos are put back.
-  ['a visit that reads the views of the subject on screen', 'GTI', pg => pg.T.inSubject('coral', () => readAll(pg, 'the corals visited'))],
+  // Two slots a view (the version before is kept, app.js verView, keyView): the views a visit reads (a sync's summary reads
+  // the corals' scores) hold the visited subject's values, and the subject on screen's are still there when its version
+  // comes back.
+  ['a visit that reads the views', ALL, pg => pg.T.inSubject('coral', () => readAll(pg, 'the corals visited'))],
+  // A second visit that reads views takes the place of the first's version in the slot kept, so with two visits that read
+  // them the subject on screen's are made again (the limit of two slots; a sync's visits read the corals' scores only).
+  [
+    'two visits that read the views',
+    'GTI',
+    pg => (
+      pg.T.inSubject('coral', () => readAll(pg, 'the corals visited')),
+      pg.T.inSubject('seaslug', () => readAll(pg, 'the sea slugs visited'))
+    )
+  ],
+  // A visit whose merge redraws the header pill (sync.js mergeSubject's prog(), app.js save): not while the visit is under
+  // way, so the views it would read for the visited subject never take the place of the subject on screen's (REE-300).
+  [
+    'a visit that redraws the header pill',
+    ALL,
+    pg => (
+      pg.T.pill(true),
+      pg.T.inSubject('coral', () => (visitRead(pg, 'visited'), pg.T.writeKey('coral', 'progress', {Acropora: {ok: 3}}), pg.T.prog()))
+    )
+  ],
+  [
+    'nested visits that redraw the header pill',
+    ALL,
+    pg => (
+      pg.T.pill(true),
+      pg.T.inSubject('coral', () => (pg.T.inSubject('seaslug', () => pg.T.prog()), pg.T.prog(), visitRead(pg, 'outer')))
+    )
+  ],
+  // A record stored again as this tab stored it last (store.set tells storeWrote the text): no input changed, whatever
+  // the subject on screen's own merge stores at every sync (REE-300); any other text, or the text of before, is a write.
+  ['the subject on screen’s progress stored again as it was', ALL, pg => pg.T.storeText('fish', 'progress', FISH_PROG)],
+  [
+    'the subject on screen’s progress stored again as it was, in a visit',
+    ALL,
+    pg => pg.T.inSubject('coral', () => (visitRead(pg, 'visited'), pg.T.storeText('fish', 'progress', FISH_PROG)))
+  ],
+  [
+    'the subject on screen’s progress stored with another text, then as it was',
+    'DGTI',
+    pg => (pg.T.storeText('fish', 'progress', {Chromis: {ok: 2}}), pg.T.storeText('fish', 'progress', FISH_PROG))
+  ],
+  ['the subject on screen’s progress stored with another text', 'DGTI', pg => pg.T.storeText('fish', 'progress', {Chromis: {ok: 2}})],
+  ['the subject on screen’s intro map stored again as it was', ALL, pg => pg.T.storeText('fish', 'intro', {Chromis: [1, 1, 0, 's']})],
   // A record of the subject on screen written during the visit: the state version and the intro map read are new.
   [
     'a visit that writes the subject on screen’s intro map',
@@ -283,7 +343,38 @@ const CASES = [
   ['a data write, then a visit before any read', 'TI', pg => (pg.T.write(), pg.T.inSubject('coral', () => visitRead(pg, 'visited')))]
 ];
 
+// The versions a record stored moves (app.js storeWrote): the same text as this tab stored under that key last moves none,
+// any other text moves the state version alone, and the one before it again is another text now; a write that told no
+// text (storeWrote(k)) is always a write, and forgets the text.
+function storedAgain(check, S, micro) {
+  const {T} = page(check, S, micro),
+    st = (id, name, v) => {
+      const a = T.vers();
+      T.storeText(id, name, v);
+      const b = T.vers();
+      return [b[0] - a[0], b[1] - a[1]];
+    };
+  for (const name of ['progress', 'quiz', 'intro']) {
+    const X = {a: 1},
+      Y = {a: 2},
+      id = 'fish',
+      w = `${name}: `;
+    assert.deepStrictEqual(st(id, name, X), [1, 0], `${w}the first text stored is a write (no data bump)`);
+    assert.deepStrictEqual(st(id, name, X), [0, 0], `${w}the same text again is none`);
+    assert.deepStrictEqual(st(id, name, Y), [1, 0], `${w}another text is a write`);
+    assert.deepStrictEqual(st(id, name, Y), [0, 0], `${w}the new text again is none`);
+    assert.deepStrictEqual(st(id, name, X), [1, 0], `${w}the text before is another text now`);
+    // each subject's own text for its own key
+    assert.deepStrictEqual(st('coral', name, X), [1, 0], `${w}the same text under another subject's key is a write`);
+    // a write that told no text forgets it
+    const a = T.vers();
+    T.writeKey(id, name, X);
+    assert.deepStrictEqual([T.vers()[0] - a[0], T.vers()[1] - a[1]], [1, 0], `${w}a write of no known text is a write`);
+    assert.deepStrictEqual(st(id, name, X), [1, 0], `${w}the same text after a write of no known text is a write`);
+  }
+}
 function cases(check, S, micro) {
+  storedAgain(check, S, micro);
   // A version is never handed out twice: a view read during a visit (at the visit's version) and read again only after
   // k real writes is a computation now, whatever k.
   for (let k = 1; k <= 6; k++) {
@@ -411,6 +502,45 @@ test('mutation: the rules that keep or drop the views and the memos, each broken
       "      if (back.state && INTROS === null && m.t !== null && JSON.stringify(introMap()) !== m.t) stateBump('rec', null);",
       '      if (back.state && INTROS === null && m.t !== null) introMap();'
     ],
+    // REE-300 (sync): the views keep the version before, as the subject on screen's after a visit that read views
+    ['a view of the version before not kept', 'app', '      if (pat !== t) {\n        pat = at;', '      if (true) {\n        pat = at;'],
+    [
+      'a view of one argument keeping one version',
+      'app',
+      'return (read = withFn(k => {\n    const t = now();\n    if (at !== t) {\n      const old = PM;\n      PM = M;\n      M = old;\n      if (pat !== t) M.clear();',
+      'return (read = withFn(k => {\n    const t = now();\n    if (at !== t) {\n      const old = PM;\n      PM = M;\n      M = old;\n      M.clear();'
+    ],
+    // REE-300 (sync): the pill not redrawn in a visit, a record stored again as it was
+    [
+      'the pill redrawn during a visit',
+      'app',
+      'const prog = () => SUBJ_VISIT === 0 && typeof showProg',
+      'const prog = () => typeof showProg'
+    ],
+    [
+      'any text stored again taken for the one before',
+      'app',
+      "const same = typeof text === 'string' && REC_TEXT.get(k) === text;",
+      "const same = typeof text === 'string';"
+    ],
+    [
+      'the text stored never remembered',
+      'app',
+      "if (typeof text === 'string') REC_TEXT.set(k, text);\n    else REC_TEXT.delete(k);",
+      "if (typeof text !== 'string') REC_TEXT.delete(k);"
+    ],
+    [
+      'the text kept through a write that told none',
+      'app',
+      "if (typeof text === 'string') REC_TEXT.set(k, text);\n    else REC_TEXT.delete(k);",
+      "if (typeof text === 'string') REC_TEXT.set(k, text);"
+    ],
+    [
+      'the first text stored kept as the one before',
+      'app',
+      "if (typeof text === 'string') REC_TEXT.set(k, text);\n    else REC_TEXT.delete(k);",
+      "if (typeof text !== 'string') REC_TEXT.delete(k);\n    else if (!REC_TEXT.has(k)) REC_TEXT.set(k, text);"
+    ],
     ['a difficulty put back for a version left before the visit', 'model', '      if (m.GDV === m.dv) ((GDIFF', '      if (true) ((GDIFF'],
     [
       'the memos never put back',
@@ -468,4 +598,54 @@ test('the subject in force read: nobody when SUBJ is not declared, any other err
     'a TypeError reading the subject is thrown'
   );
   assert.deepStrictEqual([...run("const SUBJ = {id: 'coral'};").go()], [1, 'coral'], 'a subject: its own');
+});
+
+// A recalculation that changed no record writes no input of the views (model.js mxRecalc, memRecalcAll): a sync's merge
+// of the subject on screen runs it at every sync (REE-300). One that changed a record, or whose function says nothing, does.
+test('a recalculation that changed no record bumps nothing; one that changed a record does', () => {
+  const run = model => {
+    const bumps = [],
+      ctx = {
+        P: {u: {ok: 6, ko: 2, pg: 0.6, ps: {a: [1, 0]}}, v: {ok: 1, ko: 0, pm: 1}},
+        LEVEL: '_level',
+        memRecalc: C.memRecalc,
+        pmem: () => C.MEM.PRIOR,
+        save: () => {},
+        stateBump: (...a) => bumps.push(a.join()),
+        bumps
+      };
+    vm.createContext(ctx);
+    vm.runInContext(
+      [
+        cut(model, 'const MXL = {KEY', 'function mxLost(', {file: 'model.js'}),
+        cut(model, 'function memRecalcAll() {', '\n}\n', {through: 1, file: 'model.js'}),
+        'this.go = {mxRecalc, memRecalcAll};'
+      ].join('\n'),
+      ctx
+    );
+    const n = () => ctx.bumps.length,
+      out = [];
+    out.push(ctx.go.memRecalcAll(), n()); // the old record u marked now
+    out.push(ctx.go.memRecalcAll(), n()); // every record marked: nothing
+    ctx.go.mxRecalc(() => false);
+    out.push(n()); // a function that says it changed nothing
+    ctx.go.mxRecalc(() => {});
+    out.push(n()); // one that says nothing (sync.js's replay, quiz.js's answer): changed
+    ctx.go.mxRecalc(() => true);
+    out.push(n());
+    return out;
+  };
+  assert.deepStrictEqual(
+    run(SRC.model),
+    [true, 1, false, 1, 1, 2, 3],
+    'bumps: the first recalculation, none after it, then by the function'
+  );
+  for (const [what, from, to] of [
+    ['a recalculation that changed nothing bumping', 'const changed = fn() !== false;', 'const changed = (fn(), true);'],
+    ['a function that says nothing taken as no change', 'const changed = fn() !== false;', 'const changed = !!fn();'],
+    ['memRecalcAll saying nothing', '    return ch; // false: no record recalculated\n', '']
+  ]) {
+    assert.strictEqual(SRC.model.split(from).length, 2, `${what}: the mutated text occurs once`);
+    assert.notDeepStrictEqual(run(SRC.model.replace(from, to)), [true, 1, false, 1, 1, 2, 3], `${what}: caught`);
+  }
 });

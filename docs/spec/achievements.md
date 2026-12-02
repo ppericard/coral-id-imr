@@ -185,7 +185,8 @@ with tier 4 after the quiz and its next photos.
 
 **The fish score's tree.** The app sends its tree with a save (`summary.boards {fish: {f, s}}`) and `board_` ranks by
 `treeScore` over it (an older app's list read as before). The sheet keeps the tree in chunks (`BOARD_CHUNK_`), up to
-`BOARD_TREE_MAX_` = 50,000 characters, so one entry per species fits (`Code.gs` `boardTreePut_`, `boardTreeGet_`,
+`BOARD_TREE_MAX_` = 100,000 characters (50,000 until the fish were kept in the id scheme, REE-256 step 6b: the fish's own tree,
+the one the sheet makes, is 33,553 characters in the ids before it and 53,368 in the scheme's), so one entry per species fits (`Code.gs` `boardTreePut_`, `boardTreeGet_`,
 each chunk and the whole tree checked both ways, a refused or unreadable tree logged in the Deploy log, `boardLog_`).
 Every save reply carries `bt`,
 the checksum of the tree the sheet holds, and the app sends the tree only when it changed or the sheet holds another

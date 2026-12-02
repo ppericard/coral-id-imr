@@ -444,20 +444,26 @@ const savedUpToDate = {
   'reefid-sync-fish-progress': '{}',
   'reefid-sync-fish-rv': JSON.stringify(FRV)
 };
+// The fish are kept and computed in the id scheme (REE-256 step 6b): the files as the sheet reads them (core.js idsOfFile), the
+// log in the scheme's ids, and the structure stamp over them; the replay an app that names no subject is given is in the ids
+// from before the scheme (oldRec), the one the Replayed tab keeps in the scheme's.
+const FK = C.idsOfFile(F, 'fish.json'),
+  PAIRSK = C.idsOfFile(PAIRS, 'curation.json'),
+  CURK = C.idsOfFile(CUR, 'curation.json'),
+  varsK = (c, A) => S.replayed.vars(A, [FK, PHJ, GMJ, c], S),
+  rowsK = (L, who) => L.map(a => C.logRow(C.renameLogEntry(S, a), who)),
+  oldRec = rec => C.idReplay({rec}, C.idDown).rec;
 
 test('the sheet: a structure Publish replays a player whose rules are applied, its undo gives the same record back', () => {
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),
     L = fishLog('a'),
-    want0 = C.replayProgress(
-      L.map(a => C.logRow(a, 'ana')),
-      {gen: C.treeReplayGen(F), vars: varsOf(CUR, F)}
-    ).ana.P,
-    want1 = C.replayProgress(
-      L.map(a => C.logRow(a, 'ana')),
-      {gen: C.treeReplayGen(C.contentApply(S, F, PAIRS)), vars: varsOf(PAIRS, C.contentApply(S, F, PAIRS))}
-    ).ana.P,
-    st1 = C.structStamp(S, F, PAIRS),
+    want0 = C.replayProgress(rowsK(L, 'ana'), {gen: C.treeReplayGen(FK), vars: varsK(CURK, FK)}).ana.P,
+    want1 = C.replayProgress(rowsK(L, 'ana'), {
+      gen: C.treeReplayGen(C.contentApply(S, FK, PAIRSK)),
+      vars: varsK(PAIRSK, C.contentApply(S, FK, PAIRSK))
+    }).ana.P,
+    st1 = C.structStamp(S, FK, PAIRSK),
     save = x => s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: [], rv: C.RV, rvs: {fish: FRV}, ...x});
   s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: L, rv: C.RV});
   assert.ok(st1 && JSON.stringify(want1) !== JSON.stringify(want0), 'the pairs move the bars');
@@ -469,20 +475,20 @@ test('the sheet: a structure Publish replays a player whose rules are applied, i
   const r1 = save({sts: {fish: ''}, stn: {fish: st1}});
   assert.ok(r1.replays && r1.replays.fish, 'replayed under the new structure');
   assert.deepStrictEqual([r1.replays.fish.rv, r1.replays.fish.st, r1.replays.fish.n], [FRV, st1, L.length]);
-  assert.deepStrictEqual(r1.replays.fish.rec, want1);
+  assert.deepStrictEqual(r1.replays.fish.rec, oldRec(want1));
   const T = s.sheets['Replayed Fish'],
     row = Array.from(T.rows[1]);
   assert.ok(String(row[3]).endsWith('~' + st1), 'the stamp in the cache identity, no new column');
   assert.deepStrictEqual(Array.from(T.rows[0]), ['Name', 'Rules', 'Rows', 'Since', 'Updated', 'Record']);
   // Applied: nothing more; a device still on the old stamp: the same record, from the tab.
   assert.ok(!save({sts: {fish: st1}}).replays);
-  assert.deepStrictEqual(save({sts: {fish: ''}}).replays.fish.rec, want1);
+  assert.deepStrictEqual(save({sts: {fish: ''}}).replays.fish.rec, oldRec(want1));
   // The undo (read at the trigger's next run): the stamp empty again, the replay the first record exactly.
   m.cur = CUR;
   s.ctx.subjStRefresh_();
   const r2 = save({sts: {fish: st1}});
   assert.ok(r2.replays && !('st' in r2.replays.fish));
-  assert.deepStrictEqual(r2.replays.fish.rec, want0);
+  assert.deepStrictEqual(r2.replays.fish.rec, oldRec(want0));
   assert.strictEqual(String(Array.from(T.rows[1])[3]).indexOf('~'), -1, 'the row back as a row from before');
   // fish.json read once per structure (the units under the curation's fingerprint), the curation at each refresh.
   assert.ok(m.n.fish <= 3 && m.n.cur >= 2);
@@ -491,7 +497,7 @@ test('the sheet: a structure Publish replays a player whose rules are applied, i
 test('the sheet: a device saying a stamp it does not hold makes it read the curation again, at most once a minute', () => {
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),
-    st1 = C.structStamp(S, F, PAIRS);
+    st1 = C.structStamp(S, FK, PAIRSK);
   s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: fishLog('b'), rv: C.RV});
   const save = x => s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: [], rv: C.RV, rvs: {fish: FRV}, ...x});
   assert.ok(!save({sts: {fish: ''}}).replays);
@@ -529,7 +535,7 @@ test('rule D8: the trigger replays under the new structure a player who never re
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),
     L = fishLog('d'),
-    st1 = C.structStamp(S, F, PAIRS);
+    st1 = C.structStamp(S, FK, PAIRSK);
   s.post({name: 'Ben', pin: '1234', data: savedUpToDate, summary: {}, answers: L, rv: C.RV});
   assert.strictEqual(s.ctx.boardWarm_(), 0, 'up to date: nothing to make');
   m.cur = PAIRS;
@@ -541,10 +547,10 @@ test('rule D8: the trigger replays under the new structure a player who never re
   assert.ok(String(row[3]).endsWith('~' + st1));
   assert.deepStrictEqual(
     JSON.parse(row.slice(5).join('')),
-    C.replayProgress(
-      L.map(a => C.logRow(a, 'ben')),
-      {gen: C.treeReplayGen(C.contentApply(S, F, PAIRS)), vars: varsOf(PAIRS, C.contentApply(S, F, PAIRS))}
-    ).ben.P
+    C.replayProgress(rowsK(L, 'ben'), {
+      gen: C.treeReplayGen(C.contentApply(S, FK, PAIRSK)),
+      vars: varsK(PAIRSK, C.contentApply(S, FK, PAIRSK))
+    }).ben.P
   );
   assert.strictEqual(s.ctx.boardWarm_(), 0, 'made once');
   // His own app adopted it (its saved data says the stamp): nothing more to make.
@@ -654,9 +660,9 @@ test('rule D8: the board ranks by the tree the sheet makes under the structure i
 test('the sheet: the replay units over one cache value are kept in parts; the stamp is read from the cache alone', () => {
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch, cacheMax: 100 * 1024}),
-    st1 = C.structStamp(S, F, PAIRS),
-    gen1 = C.treeReplayGen(C.contentApply(S, F, PAIRS)),
-    key = () => Object.keys(s.cache).filter(k => k.startsWith('sgen5:fish:') && !k.includes('#'));
+    st1 = C.structStamp(S, FK, PAIRSK),
+    gen1 = C.treeReplayGen(C.contentApply(S, FK, PAIRSK)),
+    key = () => Object.keys(s.cache).filter(k => k.startsWith('sgen5:fish~s:') && !k.includes('#'));
   assert.ok(JSON.stringify({gen: gen1, st: st1}).length > 100 * 1024, 'over one cache value');
   assert.strictEqual(s.ctx.subjStKept_('fish'), null, 'nothing cached yet: no stamp, nothing fetched');
   assert.strictEqual(m.n.fish, 0);
@@ -674,7 +680,7 @@ test('the sheet: the replay units over one cache value are kept in parts; the st
   assert.strictEqual(m.n.fish, n1, 'from the cache');
   assert.strictEqual(JSON.stringify(x), JSON.stringify({gen: gen1, st: st1}));
   // A part gone: read as missing (never a part for the whole), made again at the next call.
-  const k = key().find(k => k.endsWith(':' + C.structFp(S, PAIRS)));
+  const k = key().find(k => k.endsWith(':' + C.structFp(S, PAIRSK)));
   delete s.cache[k + '#1'];
   assert.strictEqual(s.ctx.subjStKept_('fish'), null);
   assert.strictEqual(s.ctx.subjRpl_('fish').st, st1);

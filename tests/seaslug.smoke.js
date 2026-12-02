@@ -468,10 +468,10 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     );
     // The switch to the fish and back: each tree in force in turn.
     await p.evaluate(() => setSubject(SUBJECTS.find(S => S.hash === 'fish/').id));
-    await p.waitForFunction(() => TREE_AT === SUBJ.id && TREEU && TREEU.gen['f:Damselfishes'], null, {timeout: 30000});
+    await p.waitForFunction(() => TREE_AT === SUBJ.id && TREEU && TREEU.gen['fish:family:Damselfishes'], null, {timeout: 30000});
     await p.evaluate(() => setSubject(SUBJECTS.find(S => S.hash === 'seaslug/').id));
     await p.waitForFunction(
-      chromo => TREE_AT === SUBJ.id && TREEU && TREEU.gen[chromo] && !TREEU.gen['f:Damselfishes'],
+      chromo => TREE_AT === SUBJ.id && TREEU && TREEU.gen[chromo] && !TREEU.gen['fish:family:Damselfishes'],
       up('f:Chromodorididae'),
       {timeout: 30000}
     );

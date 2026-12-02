@@ -235,6 +235,18 @@
   "fish-s553-cand-599106442": {
    "code": "p1g0sl14",
    "keep": "best"
+  },
+  "fish-s553-cand-471544840": {
+   "code": "o0g0sm1jw2",
+   "keep": "best"
+  },
+  "fish-s553-cand-767454158": {
+   "code": "p1d1mm1a2",
+   "keep": "best",
+   "unsure": [
+    "code"
+   ],
+   "note": "full size: likely aquarium: leather corals, purple coralline rock, dim blue light; flag a"
   }
  }
 }
