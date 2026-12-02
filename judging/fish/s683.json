@@ -176,6 +176,28 @@
   "fish-s683-cand-524346549": {
    "code": "o1d1sm12",
    "keep": "dup"
+  },
+  "fish-s683-cand-19201741": {
+   "code": "o0g0sl13",
+   "keep": "best"
+  },
+  "fish-s683-cand-62101190": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.08,
+    0.15,
+    0.95,
+    0.95
+   ]
+  },
+  "fish-s683-cand-474251805": {
+   "code": "p1g2ml12",
+   "keep": "best"
+  },
+  "fish-s683-cand-583833981": {
+   "code": "o0g1ms11",
+   "keep": "best"
   }
  }
 }

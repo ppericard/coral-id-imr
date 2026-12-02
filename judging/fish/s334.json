@@ -151,6 +151,24 @@
   "fish-s334-cand-508567649": {
    "code": "p1g1msx1",
    "keep": "best"
+  },
+  "fish-s334-cand-455241544": {
+   "code": "p1g2mm12",
+   "keep": "best"
+  },
+  "fish-s334-cand-342636423": {
+   "code": "p1g1mlo3",
+   "keep": "best"
+  },
+  "fish-s334-cand-349415539": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.15,
+    0.42,
+    0.88,
+    0.72
+   ]
   }
  }
 }

@@ -243,6 +243,24 @@
   "fish-s243-cand-458942298": {
    "code": "p1g1sm14",
    "keep": "best"
+  },
+  "fish-s243-cand-271280651": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "bb": [
+    0.25,
+    0.33,
+    0.68,
+    0.65
+   ]
+  },
+  "fish-s243-cand-271280643": {
+   "code": "o1g1sl13",
+   "keep": "alt"
+  },
+  "fish-s243-cand-468469757": {
+   "code": "p1g1bs11",
+   "keep": "best"
   }
  }
 }
