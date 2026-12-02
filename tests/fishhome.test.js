@@ -20,7 +20,9 @@ function app({cached = false} = {}) {
     window: {caches: {}},
     caches: {match: u => Promise.resolve(cached && /fish-game\.json/.test(u) ? {} : undefined)},
     domRecalcAll: () => builds.push('recalc'),
-    treeGameRead: require('../core.js').treeGameRead // the file's records whole (its short form)
+    treeGameRead: require('../core.js').treeGameRead, // the file's records whole (its short form)
+    subjectOf: require('../core.js').subjectOf, // treeIn: a file read in the form its subject's units are spelt in
+    idsOfFile: require('../core.js').idsOfFile
   };
   vm.createContext(ctx);
   // Two tree subjects (app.js UNITS get): the fish, in force, and a second one (the sea slugs' shape: no first photos).
