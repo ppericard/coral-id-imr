@@ -1,6 +1,6 @@
 # The species' group exam: the species of a family or a genus learned together once every box is ticked
 
-Date: 2026-12-02. PR: #1722. Rules or docs touched: L9, L11, D4, S1; docs/LEARNING.md "The species' group exam"; docs/FISH_PATH.md; docs/spec/model.md; docs/spec/fish-game.md; docs/reviews/2026-11-23-fish-species-exams-design.md §3 (step 2); REE-27.
+Date: 2026-12-02. PR: #1726. Rules or docs touched: L9, L11, D4, S1; docs/LEARNING.md "The species' group exam"; docs/FISH_PATH.md; docs/spec/model.md; docs/spec/fish-game.md; docs/reviews/2026-11-23-fish-species-exams-design.md §3 (step 2); REE-27.
 
 ## Context
 
