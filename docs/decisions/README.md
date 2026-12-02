@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-02 | [Within reach: a unit, an Again or a duel the player cannot answer near the aim is set aside, softly](2026-12-02-within-reach.md) | #1701 |
 | 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |
 | 2026-12-01 | [Photo checks: one admin screen to exclude or move the photos an agent proposes, applied at once](2026-12-01-photo-checks-screen.md) | #1692 |
 | 2026-11-30 | [Coverage, every subject: the usable observations held (Obs. Dauin and Own)](2026-11-30-coverage-usable-observations.md) | #1660 |
