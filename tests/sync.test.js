@@ -1538,10 +1538,16 @@ test('"By genus": unknown genera in a save are ignored, the grid never grows pas
 test('board (v95): each subject its own board, by its % over the units its apps sent, then its level; the corals as before', () => {
   const s = seed();
   const fish = (P, coral = 3) => ({...prog(coral), 'reefid-sync-fish-progress': JSON.stringify(P)});
-  const units = ['f:Chaetodontidae', 'f:Pomacanthidae', 'f:Labridae', 'f:Acanthuridae'];
+  const units = ['fish:family:Chaetodontidae', 'fish:family:Pomacanthidae', 'fish:family:Labridae', 'fish:family:Acanthuridae'];
   const lvl = th => ({ok: 220, ko: 30, th});
   // No units sent yet (an older app): fish players listed with no % (–), never the corals' Progress column.
-  s.post({name: 'Ana', pin: '1234', data: fish({'f:Labridae': {ok: 3, ko: 1, pg: 0.4}}), summary: {pct: 41.6, board: 1}, answers: []});
+  s.post({
+    name: 'Ana',
+    pin: '1234',
+    data: fish({'fish:family:Labridae': {ok: 3, ko: 1, pg: 0.4}}),
+    summary: {pct: 41.6, board: 1},
+    answers: []
+  });
   assert.deepStrictEqual(s.get({board: '1', s: 'fish'}).rows, [['Ana', null, null]], 'no units kept yet');
   Object.keys(s.cache).forEach(k => delete s.cache[k]);
   // Ana: two families mastered, Elo from 250 answers. Ben: the same %, a higher level. Ana B: opted out (her coral choice
@@ -1549,18 +1555,22 @@ test('board (v95): each subject its own board, by its % over the units its apps 
   s.post({
     name: 'Ana',
     pin: '1234',
-    data: fish({'f:Chaetodontidae': {ok: 9, ko: 0, mx: 1}, 'f:Pomacanthidae': {ok: 9, ko: 0, mx: 1}, '~level': lvl(0.5)}),
+    data: fish({
+      'fish:family:Chaetodontidae': {ok: 9, ko: 0, mx: 1},
+      'fish:family:Pomacanthidae': {ok: 9, ko: 0, mx: 1},
+      '~level': lvl(0.5)
+    }),
     summary: {pct: 41.6, board: 1, boards: {fish: units, coral: ['Acropora'], nope: ['x']}},
     answers: []
   });
   s.post({
     name: 'Ben',
     pin: '1111',
-    data: fish({'f:Labridae': {ok: 9, ko: 0, mx: 1}, 'f:Acanthuridae': {ok: 9, ko: 0, mx: 1}, '~level': lvl(1.5)}, 0),
+    data: fish({'fish:family:Labridae': {ok: 9, ko: 0, mx: 1}, 'fish:family:Acanthuridae': {ok: 9, ko: 0, mx: 1}, '~level': lvl(1.5)}, 0),
     summary: {pct: 2, board: 1, boards: {fish: ['=SUM(A1)', ...units]}},
     answers: []
   });
-  s.post({name: 'Ana B', pin: '5678', data: fish({'f:Labridae': {ok: 9, ko: 0, mx: 1}}), summary: {board: 0}, answers: []});
+  s.post({name: 'Ana B', pin: '5678', data: fish({'fish:family:Labridae': {ok: 9, ko: 0, mx: 1}}), summary: {board: 0}, answers: []});
   s.post({name: 'Cy', pin: '2222', data: prog(5), summary: {pct: 60, board: 1}, answers: [ans('cy1')]});
   assert.strictEqual(
     s.props.BOARD_UNITS_fish,
@@ -1595,7 +1605,7 @@ test('board (v95): each subject its own board, by its % over the units its apps 
   );
   s.post({userBoard: 'Ben', hide: true, token: TOK});
   assert.ok(!s.cache['board15:coral'] && !s.cache['board15:fish'], 'every board cache dropped');
-  s.post({name: 'Ana', pin: '1234', data: fish({'f:Labridae': {ok: 1, ko: 0, pg: 0.1}}), summary: {board: 1}, answers: []});
+  s.post({name: 'Ana', pin: '1234', data: fish({'fish:family:Labridae': {ok: 1, ko: 0, pg: 0.1}}), summary: {board: 1}, answers: []});
   assert.deepStrictEqual(
     s.get({board: '1', s: 'fish'}).rows.map(r => r[0]),
     ['Ana'],
@@ -1614,11 +1624,11 @@ test('board (v101): a subject with a global score ranks by core.js treeScore ove
   // Two families (the common one weighs 3, the rare one 1), one genus unit under the common one.
   const tree = {
     f: [
-      ['f:Pomacentridae', 3, 1],
-      ['f:Gobiidae', 1, 3]
+      ['fish:family:Pomacentridae', 3, 1],
+      ['fish:family:Gobiidae', 1, 3]
     ],
     s: [
-      [3, 'g:Chromis', '', [], 1],
+      [3, 'fish:genus:Chromis', '', [], 1],
       [1, '', '', [], 3]
     ]
   };
@@ -1626,14 +1636,14 @@ test('board (v101): a subject with a global score ranks by core.js treeScore ove
   s.post({
     name: 'Ana',
     pin: '1234',
-    data: fish({'f:Gobiidae': {ok: 9, ko: 0, mx: 1}, '~level': lvl(1)}),
+    data: fish({'fish:family:Gobiidae': {ok: 9, ko: 0, mx: 1}, '~level': lvl(1)}),
     summary: {board: 1, boards: {fish: tree}},
     answers: []
   });
   s.post({
     name: 'Ben',
     pin: '1111',
-    data: fish({'f:Pomacentridae': {ok: 9, ko: 0, mx: 1}, 'g:Chromis': {ok: 9, ko: 0, mx: 1}, '~level': lvl(0.5)}),
+    data: fish({'fish:family:Pomacentridae': {ok: 9, ko: 0, mx: 1}, 'fish:genus:Chromis': {ok: 9, ko: 0, mx: 1}, '~level': lvl(0.5)}),
     summary: {board: 1},
     answers: []
   });
@@ -1653,16 +1663,22 @@ test('board (v101): a subject with a global score ranks by core.js treeScore ove
     name: 'Ana',
     pin: '1234',
     data: fish({}),
-    summary: {board: 1, boards: {fish: {f: [['f:Gobiidae', 1, 1]], s: [[1, 'g:X', '', ['n:1', 'n:2', 'n:3', 'n:4'], 1]]}}},
+    summary: {board: 1, boards: {fish: {f: [['fish:family:Gobiidae', 1, 1]], s: [[1, 'g:X', '', ['n:1', 'n:2', 'n:3', 'n:4'], 1]]}}},
     answers: []
   });
   assert.strictEqual(kept(), JSON.stringify(tree), 'a formula-like unit or 4 common names: refused');
-  s.post({name: 'Ana', pin: '1234', data: fish({}), summary: {board: 1, boards: {fish: ['f:Pomacentridae', 'f:Gobiidae']}}, answers: []});
+  s.post({
+    name: 'Ana',
+    pin: '1234',
+    data: fish({}),
+    summary: {board: 1, boards: {fish: ['fish:family:Pomacentridae', 'fish:family:Gobiidae']}},
+    answers: []
+  });
   assert.strictEqual(kept(), JSON.stringify(tree), 'an older app list: the tree kept');
   // Before any tree, a list is kept and read (an app from before the score).
   const t = seed();
-  t.post({name: 'Cy', pin: '2222', data: fish({}), summary: {board: 1, boards: {fish: ['f:Pomacentridae']}}, answers: []});
-  assert.strictEqual(t.props.BOARD_UNITS_fish, JSON.stringify(['f:Pomacentridae']));
+  t.post({name: 'Cy', pin: '2222', data: fish({}), summary: {board: 1, boards: {fish: ['fish:family:Pomacentridae']}}, answers: []});
+  assert.strictEqual(t.props.BOARD_UNITS_fish, JSON.stringify(['fish:family:Pomacentridae']));
 });
 
 test('board (v20): an admin hides a player from the leaderboard; their own syncs never bring them back', () => {
@@ -3202,9 +3218,11 @@ test('sheet replays per subject: the fish replay is the log alone, not floored a
   const r = s.post({name: 'Ana', pin: '1234', data, summary: {}, answers: F, rvs: {fish: 0}});
   assert.deepStrictEqual(r.replays.fish.rec, raw, "the log's replay, the saved bars not in it");
   const T = s.sheets['Replayed Fish'];
-  assert.deepStrictEqual(JSON.parse(T.rows[1].slice(5).join('')), raw, 'kept as the record alone');
+  // (kept in the form the sheet keeps the fish in, the scheme's: REE-256 step 6b; the reply to an app that names none is in the old ids)
+  const rawK = C.idReplay({rec: raw}, id => C.idUp(id, 'fish')).rec;
+  assert.deepStrictEqual(JSON.parse(T.rows[1].slice(5).join('')), rawK, 'kept as the record alone');
   // A record kept as {P, F} (an older script's floored one) for today's rules, rows and reset: read as its P.
-  T.rows[1].splice(5, T.rows[1].length - 5, JSON.stringify({P: raw, F: high}));
+  T.rows[1].splice(5, T.rows[1].length - 5, JSON.stringify({P: rawK, F: high}));
   const r2 = s.post({name: 'Ana', pin: '1234', data, summary: {}, answers: [], rvs: {fish: 0}});
   assert.deepStrictEqual(r2.replays.fish.rec, raw);
 });
@@ -3704,7 +3722,14 @@ test('v60 Answers: Subject, Rank, Taxon shown, Taxon answered, Species shown; re
       ans('f1'), // an older app: no subject, a coral genus answer
       ans('f2', {s: 'coral', rk: 'genus', ty: 'Acropra', tr: 1}),
       fishAns('f3'),
-      fishAns('f4', {g: 'g:Chromis', a: 'g:Dascyllus', rk: 'genus', tn: 'Chromis', ta: 'Dascyllus', m: 'quiz-duel|g:Chromis|g:Dascyllus'}),
+      fishAns('f4', {
+        g: 'fish:genus:Chromis',
+        a: 'fish:genus:Dascyllus',
+        rk: 'genus',
+        tn: 'Chromis',
+        ta: 'Dascyllus',
+        m: 'quiz-duel|fish:genus:Chromis|fish:genus:Dascyllus'
+      }),
       fishAns('f5', {s: '=x', rk: 'Bad rank', tn: '=HYPERLINK("x")', sp: '+1'})
     ]
   });
@@ -3720,12 +3745,16 @@ test('v60 Answers: Subject, Rank, Taxon shown, Taxon answered, Species shown; re
   assert.deepStrictEqual(R[2].slice(17, 22), ['fish', 'family', 'Damselfishes', 'Moorish Idol', 'Pomacentrus moluccensis']);
   assert.deepStrictEqual(
     [R[2][2], R[2][3], R[2][11]],
-    ['f:Damselfishes', 'f:MoorishIdol', 'f:Damselfishes f:MoorishIdol f:Wrasses g:Chromis'],
+    [
+      'fish:family:Damselfishes',
+      'fish:family:MoorishIdol',
+      'fish:family:Damselfishes fish:family:MoorishIdol fish:family:Wrasses fish:genus:Chromis'
+    ],
     'the units, old entry ids renamed to their families'
   );
   assert.deepStrictEqual(
     [R[3][2], R[3][3], R[3][5], R[3][18], R[3][19]],
-    ['g:Chromis', 'g:Dascyllus', 'quiz-duel|g:Chromis|g:Dascyllus', 'genus', 'Chromis']
+    ['fish:genus:Chromis', 'fish:genus:Dascyllus', 'quiz-duel|fish:genus:Chromis|fish:genus:Dascyllus', 'genus', 'Chromis']
   );
   // Nothing that is not a subject id, a rank word or a name is stored (no formula either).
   assert.deepStrictEqual(R[4].slice(17, 20), ['coral', 'genus', '']);
@@ -3789,10 +3818,10 @@ test('v170 Answers: Species shown keeps a species with no name yet (Goniobranchu
       slug('n10', 'Goniobranchus sp. 5 =1+1'),
       // a fish species unit (core.js treeSpUnits: s: and the species id) and its photo's species
       fishAns('n11', {
-        g: 's:s091',
-        a: 's:s084',
-        ch: 's:s091 s:s084 s:s102',
-        m: 'quiz-duel|s:s091|s:s084',
+        g: 'fish:species:s091',
+        a: 'fish:species:s084',
+        ch: 'fish:species:s091 fish:species:s084 fish:species:s102',
+        m: 'quiz-duel|fish:species:s091|fish:species:s084',
         rk: 'species',
         tn: 'Blue-green chromis',
         ta: 'Black-axil chromis',
@@ -3810,10 +3839,10 @@ test('v170 Answers: Species shown keeps a species with no name yet (Goniobranchu
   assert.deepStrictEqual(
     [2, 3, 5, 11, 17, 18, 19, 20, 21].map(i => row('n11')[i]),
     [
-      's:s091',
-      's:s084',
-      'quiz-duel|s:s091|s:s084',
-      's:s091 s:s084 s:s102',
+      'fish:species:s091',
+      'fish:species:s084',
+      'quiz-duel|fish:species:s091|fish:species:s084',
+      'fish:species:s091 fish:species:s084 fish:species:s102',
       'fish',
       'species',
       'Blue-green chromis',
@@ -3833,7 +3862,7 @@ test('v170 Answers: Species shown keeps a species with no name yet (Goniobranchu
     // (the sea slugs' units are logged in the scheme's spelling: their switch; the admin reads either, idin.js)
     ['seaslug:genus:Goniobranchus', 'seaslug:genus:Goniobranchus', 'seaslug-goniobranchus-sp5-cand-2617827']
   );
-  assert.deepStrictEqual([srv('n4')[21], srv('n11')[2], srv('n11')[21]], ['', 's:s091', 'Chromis viridis']);
+  assert.deepStrictEqual([srv('n4')[21], srv('n11')[2], srv('n11')[21]], ['', 'fish:species:s091', 'Chromis viridis']);
 });
 
 test('v170 Answers: every species name of the game files is kept in Species shown', () => {
@@ -3926,9 +3955,9 @@ test('v69 fish units: old entry ids logged as families (one map per row), report
       fishAns('u1', {g: 't13', a: 't13', ok: 1, ch: 't13 t01 t02 t03', tn: 'Groupers', ta: 'Groupers', sp: 'Diploprion bifasciatum'}),
       fishAns('u2', {g: 't01', a: 't13', ch: 't13 t01', m: 'quiz-duel|t01|t13', ta: 'Groupers'}),
       fishAns('u3', {
-        g: 'f:Soapfishes',
-        a: 'f:Groupers',
-        ch: 'f:Soapfishes f:Groupers',
+        g: 'fish:family:Soapfishes',
+        a: 'fish:family:Groupers',
+        ch: 'fish:family:Soapfishes fish:family:Groupers',
         tn: 'Soapfishes',
         ta: 'Groupers',
         sp: 'Diploprion bifasciatum'
@@ -3940,24 +3969,24 @@ test('v69 fish units: old entry ids logged as families (one map per row), report
     R = A.rows.slice(1),
     cols = r => [r[2], r[3], r[5], r[11], r[19], r[20]];
   assert.deepStrictEqual(cols(R[0]), [
-    'f:Soapfishes',
-    'f:Soapfishes',
+    'fish:family:Soapfishes',
+    'fish:family:Soapfishes',
     'quiz',
-    'f:Soapfishes f:Damselfishes f:Butterflyfishes f:Angelfishes',
+    'fish:family:Soapfishes fish:family:Damselfishes fish:family:Butterflyfishes fish:family:Angelfishes',
     'Soapfishes',
     'Soapfishes'
   ]);
   assert.deepStrictEqual(cols(R[1]), [
-    'f:Damselfishes',
-    'f:Groupers',
-    'quiz-duel|f:Damselfishes|f:Groupers',
-    'f:Groupers f:Damselfishes',
+    'fish:family:Damselfishes',
+    'fish:family:Groupers',
+    'quiz-duel|fish:family:Damselfishes|fish:family:Groupers',
+    'fish:family:Groupers fish:family:Damselfishes',
     'Damselfishes',
     'Groupers'
   ]);
   assert.deepStrictEqual(
     cols(R[2]),
-    ['f:Soapfishes', 'f:Groupers', 'quiz', 'f:Soapfishes f:Groupers', 'Soapfishes', 'Groupers'],
+    ['fish:family:Soapfishes', 'fish:family:Groupers', 'quiz', 'fish:family:Soapfishes fish:family:Groupers', 'Soapfishes', 'Groupers'],
     'new ids as they come'
   );
   assert.strictEqual(R[3][2], 'Acropora', 'a coral row untouched');
@@ -3968,21 +3997,31 @@ test('v69 fish units: old entry ids logged as families (one map per row), report
   [R[1][2], R[1][3], R[1][5]] = ['t01', 't13', 'quiz-duel|t01|t13'];
   s.post({rname: 'Ana', rpin: '1234', reports: [rep('r1', {g: 't13', a: 't01', fix: ''})]});
   const P = s.sheets.Reports;
-  assert.deepStrictEqual(P.rows[1].slice(4, 6), ['f:Groupers', 'f:Damselfishes'], 'the units of a report renamed as they come');
+  assert.deepStrictEqual(
+    P.rows[1].slice(4, 6),
+    ['f:Groupers', 'f:Damselfishes'],
+    'the units of a report renamed as they come (the Reports tab keeps the ids before the scheme, as the admin reads them)'
+  );
   P.rows[1][4] = 't13';
   assert.strictEqual(
     vm.runInContext('ONCE_.fishunits()', s.ctx),
     'units renamed (fish entries → families): Answers 2 fish rows, Reports 1 cell'
   );
+  // (the one-shot goes through renameLogEntry: the Answers rows come out in the scheme; the Reports tab keeps the ids before it,
+  // as the admin reads them)
   assert.deepStrictEqual(cols(R[0]), [
-    'f:Soapfishes',
-    'f:Soapfishes',
+    'fish:family:Soapfishes',
+    'fish:family:Soapfishes',
     'quiz',
-    'f:Soapfishes f:Damselfishes f:Butterflyfishes f:Angelfishes',
+    'fish:family:Soapfishes fish:family:Damselfishes fish:family:Butterflyfishes fish:family:Angelfishes',
     'Soapfishes',
     'Soapfishes'
   ]);
-  assert.deepStrictEqual(cols(R[1]).slice(0, 3), ['f:Damselfishes', 'f:Groupers', 'quiz-duel|f:Damselfishes|f:Groupers']);
+  assert.deepStrictEqual(cols(R[1]).slice(0, 3), [
+    'fish:family:Damselfishes',
+    'fish:family:Groupers',
+    'quiz-duel|fish:family:Damselfishes|fish:family:Groupers'
+  ]);
   assert.strictEqual(P.rows[1][4], 'f:Groupers');
   assert.strictEqual(R[3][2], 'Acropora');
   assert.strictEqual(R[3][15], typed0, 'a typed answer kept as it was stored (only the renamed columns are written: Codex review #654)');

@@ -389,6 +389,11 @@
    "code": "p1g1sso2",
    "keep": "dup",
    "phase": "terminal"
+  },
+  "fish-s190-cand-344578892": {
+   "code": "p1g1mm14",
+   "keep": "best",
+   "phase": "terminal"
   }
  }
 }

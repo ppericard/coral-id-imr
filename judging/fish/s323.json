@@ -203,6 +203,20 @@
   "fish-s323-cand-722248431": {
    "code": "o1g1smo3",
    "keep": "dup"
+  },
+  "fish-s323-cand-748520706": {
+   "code": "o1g1sl13",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.15,
+    0.8,
+    0.9
+   ]
+  },
+  "fish-s323-cand-748520770": {
+   "code": "p1g1mm13",
+   "keep": "alt"
   }
  }
 }

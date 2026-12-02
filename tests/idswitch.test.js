@@ -31,12 +31,12 @@ const RAW = {f: J('seaslug.json'), gm: J('seaslug-game.json'), cur: J('curation.
 const NEWF = C.idsOfFile(RAW.f, 'seaslug.json');
 const units = F => C.treeGen(F, {}, undefined, C.unitRankOf(SS));
 
-test('the switch is data: SUBJECTS renamed scheme, on the sea slugs alone', () => {
-  assert.deepStrictEqual(C.idSwitchedList(), ['seaslug']);
+test('the switch is data: SUBJECTS renamed scheme, on the sea slugs (6a) and the fish (6b), the corals not yet', () => {
+  assert.deepStrictEqual(C.idSwitchedList(), ['fish', 'seaslug']);
   assert.strictEqual(C.idSwitched('seaslug'), true);
-  for (const id of ['coral', 'fish', 'nope', undefined]) assert.strictEqual(C.idSwitched(id), false, String(id));
+  for (const id of ['coral', 'nope', undefined]) assert.strictEqual(C.idSwitched(id), false, String(id));
   assert.strictEqual(C.ansFmtOf(SS), 2, 'record format 2 for its answers');
-  assert.strictEqual(C.ansFmtOf(FSUBJ), C.ANS_FMT);
+  assert.strictEqual(C.ansFmtOf(FSUBJ), 2, 'and the fish’s, from step 6b');
   assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), C.ANS_FMT);
   assert.deepStrictEqual(C.ctxOf('b1', 7, SS), {b: 'b1', r: 7, f: 2});
   assert.deepStrictEqual(C.ctxOf('b1', 7), {b: 'b1', r: 7, f: C.ANS_FMT});
@@ -50,9 +50,10 @@ test('idKept: the form each subject is kept in; idAsk: the form of the asker', (
   assert.strictEqual(C.idKept('g:Goniobranchus', 'seaslug'), 'seaslug:genus:Goniobranchus');
   assert.strictEqual(C.idKept('seaslug:genus:Goniobranchus', 'seaslug'), 'seaslug:genus:Goniobranchus', 'idempotent');
   assert.strictEqual(C.idKept('seaslug:genus:Goniobranchus'), 'seaslug:genus:Goniobranchus', 'it names its subject');
-  assert.strictEqual(C.idKept('g:Goniobranchus', 'fish'), 'g:Goniobranchus', 'another subject: as it is');
+  assert.strictEqual(C.idKept('g:Goniobranchus', 'coral'), 'g:Goniobranchus', 'a subject not switched: as it is');
   assert.strictEqual(C.idKept('g:Goniobranchus'), 'g:Goniobranchus', 'no subject: the corals, as it is');
-  assert.strictEqual(C.idKept('fish:genus:Chromis'), 'g:Chromis', 'an id of an unswitched subject goes to the form kept: the old one');
+  assert.strictEqual(C.idKept('fish:genus:Chromis'), 'fish:genus:Chromis', 'the fish’s are kept in the scheme too, from step 6b');
+  assert.strictEqual(C.idKept('coral:genus:Acropora'), 'Acropora', 'an id of an unswitched subject goes to the form kept: the old one');
   assert.strictEqual(C.idKept('coral:genus:Acropora', 'coral'), 'Acropora');
   for (const x of ['~level', '', 'quiz-duel', '_sbasics']) assert.strictEqual(C.idKept(x, 'seaslug'), x, x);
   assert.deepStrictEqual([C.idKept(5, 'seaslug'), C.idKept(null, 'seaslug')], [5, null]);
@@ -62,8 +63,9 @@ test('idKept: the form each subject is kept in; idAsk: the form of the asker', (
   assert.strictEqual(named('seaslug:genus:X', 'seaslug'), 'seaslug:genus:X');
   assert.strictEqual(none('seaslug:genus:X', 'seaslug'), 'g:X', 'an app that does not name the subject: the ids of before the scheme');
   assert.strictEqual(none('g:X', 'seaslug'), 'g:X');
-  assert.strictEqual(none('g:X', 'fish'), 'g:X', 'a subject not switched, not named: as it is');
-  assert.strictEqual(C.idAsk(['fish'])('g:X', 'fish'), 'fish:genus:X', 'named though not switched: the scheme, as step 4');
+  assert.strictEqual(none('g:X', 'coral'), 'g:X', 'a subject not switched, not named: as it is');
+  assert.strictEqual(C.idAsk(['coral'])('Acropora', 'coral'), 'coral:genus:Acropora', 'named though not switched: the scheme, as step 4');
+  assert.strictEqual(none('fish:genus:X', 'fish'), 'g:X', 'the fish, an app that does not name them: the ids of before the scheme');
 });
 
 test('the sea slugs’ files read as the scheme’s: every unit id spelt subject:rank:Key, and the file as it was when mapped back', () => {
@@ -81,20 +83,25 @@ test('the sea slugs’ files read as the scheme’s: every unit id spelt subject
   assert.deepStrictEqual(mapIds(G, down), RAW.gm);
   // the curation: its sea slug part in the scheme's spelling, the rest as it is
   const K = C.idsOfFile(RAW.cur, 'curation.json');
-  assert.deepStrictEqual(K.fish, RAW.cur.fish);
+  assert.deepStrictEqual(mapIds(K.fish, down), RAW.cur.fish, 'the fish’s part is in the scheme too (step 6b)');
   assert.deepStrictEqual(K.genera, RAW.cur.genera);
   assert.deepStrictEqual(mapIds(K.seaslug, down), RAW.cur.seaslug);
   const flags = Object.values(K.seaslug.flag || {});
   assert.ok(flags.length && flags.every(f => /^seaslug:(family|genus):/.test(f.unit)), 'the flags name their unit in the scheme');
   const Ko = C.idsOfFile(RAW.cur, 'curation.json', true);
-  assert.strictEqual(Ko.fish, RAW.cur.fish, 'own: what is not the subject’s is the very same object');
+  assert.strictEqual(Ko.genera, RAW.cur.genera, 'own: what is not a switched subject’s is the very same object');
   assert.deepStrictEqual(Ko.seaslug, K.seaslug);
-  // the others are read as they were: the same object when nothing moves
-  for (const f of ['data.json', 'fish.json', 'fish-game.json', 'fish-photos.json']) {
+  // the others are read as they were: the same object when nothing moves (the fish’s files read in the scheme, step 6b)
+  for (const f of ['data.json']) {
     const x = J(f);
     assert.strictEqual(C.idsOfFile(x, f), x, f);
     assert.strictEqual(C.idsOfFile(x, f, true), x, f);
   }
+  for (const f of ['fish-game.json', 'fish-photos.json']) {
+    const x = J(f);
+    assert.strictEqual(C.idsOfFile(x, f), x, f + ': keyed by entries and species, no id of the fish to move');
+  }
+  assert.notStrictEqual(C.idsOfFile(J('fish.json'), 'fish.json'), J('fish.json'));
 });
 
 // Codex, PR #1714: an edit the admin published keeps its place under the scheme. A keyed slot's name holds a unit id
@@ -125,9 +132,9 @@ test('the curation’s keyed slots (lsrc/<unit>) read in the scheme: a published
   // read back in the old ids (the sheet and the admin read the file so): the file as it was written
   assert.deepStrictEqual(mapIds(got, down), cur);
   assert.strictEqual(C.idsOfFile(got, 'curation.json', true), got, 'idempotent (the app’s read)');
-  // the other subjects' slots, and any slot name that holds no unit, as they are
-  const fish = {fish: {content: {nodes: {'f:Damselfishes': {'look/f:Angelfishes': {v: 'x'}, cues: {v: ['a/b:c']}}}}}};
-  assert.strictEqual(C.idsOfFile(fish, 'curation.json', true), fish, 'own: the fish’s part untouched');
+  // a subject not switched (the corals’ part, at the top level), and any slot name that holds no unit, as they are
+  const coral = {content: {nodes: {Acropora: {'look/Montipora': {v: 'x'}, cues: {v: ['a/b:c']}}}}};
+  assert.strictEqual(C.idsOfFile(coral, 'curation.json', true), coral, 'own: the corals’ part untouched');
 });
 
 test('its units, the replay’s units and the leaderboard tree: the old ones mapped, nothing else moves (A1)', () => {
@@ -151,17 +158,19 @@ test('its units, the replay’s units and the leaderboard tree: the old ones map
   }
   assert.deepStrictEqual(C.treeReplayGen(NEWF, 'genus'), mapIds(C.treeReplayGen(RAW.f, 'genus'), up), 'the replay’s units');
   assert.deepStrictEqual(C.treeBoardTree(NEWF), C.idBoard(C.treeBoardTree(RAW.f), up), 'the leaderboard tree');
-  // the species level as a fish unit keeps its form: the fish file reads as it did
+  // the fish file as the admin and the tools read it (raw, in the old ids: the spelling is the file’s own, idSubjectOf) gives
+  // the old units; the app and the sheet read it through idsOfFile, in the scheme (tests/idswitchfish.test.js)
   const fish = J('fish.json'),
     FU = C.treeSpUnits(fish, units2(fish), 'sci');
   assert.ok(
     FU.every(u => /^sci:/.test(u.id)),
-    'the fish’s species units are the old ones'
+    'the fish file as it is written: the species units are the old ones'
   );
   assert.strictEqual(C.spUnitId('sci', 's119434'), 'sci:s119434');
   assert.strictEqual(C.spUnitId('sci', 's119434', 'seaslug'), 'seaslug:sciname:s119434');
   assert.strictEqual(C.spUnitId('sci', 'x:goniobranchus-sp5', 'seaslug'), 'seaslug:sciname:xgoniobranchussp5');
-  assert.strictEqual(C.spUnitId('cn', 's091', 'fish'), 's:s091', 'a subject not switched: the old spelling');
+  assert.strictEqual(C.spUnitId('cn', 's091', 'coral'), 's:s091', 'a subject not switched: the old spelling');
+  assert.strictEqual(C.spUnitId('cn', 's091', 'fish'), 'fish:species:s091', 'the fish’s, from step 6b');
   // levels read from either spelling
   assert.deepStrictEqual(
     [
@@ -206,8 +215,10 @@ test('renameUnits and renameLogEntry: the sea slugs’ records and answers in th
   // an old and a new record of one unit (an old and a new app saved in turn): the busier one stays
   const both = C.renameUnits(SS, {'g:Goniobranchus': {ok: 5, ko: 0}, 'seaslug:genus:Goniobranchus': {ok: 2, ko: 0}});
   assert.deepStrictEqual(both, {'seaslug:genus:Goniobranchus': {ok: 5, ko: 0}});
-  const f = {'f:Damselfishes': {ok: 1, ko: 0}};
-  assert.strictEqual(C.renameUnits(FSUBJ, f), f, 'the fish: the very same object');
+  const f = {Acropora: {ok: 1, ko: 0}};
+  assert.strictEqual(C.renameUnits(C.subjectOf('coral'), f), f, 'the corals, not switched: the very same object');
+  const fo = {'f:Damselfishes': {ok: 1, ko: 0}};
+  assert.deepStrictEqual(Object.keys(C.renameUnits(FSUBJ, fo)), ['fish:family:Damselfishes'], 'the fish, switched in step 6b');
   // once a device has moved its ids (scheme false): the sea slugs' old ids are left as they are, never read again
   const old = {'g:Goniobranchus': {ok: 1, ko: 0}};
   assert.strictEqual(C.renameUnits(SS, old, false), old);
@@ -223,8 +234,12 @@ test('renameUnits and renameLogEntry: the sea slugs’ records and answers in th
   });
   const done = C.renameLogEntry(SS, a);
   assert.strictEqual(C.renameLogEntry(SS, done), done, 'idempotent');
-  const fa = {id: 'a2', s: 'fish', g: 'f:Damselfishes', a: 'f:Wrasses', m: 'quiz', ch: 'f:Damselfishes f:Wrasses'};
-  assert.strictEqual(C.renameLogEntry(FSUBJ, fa), fa, 'the fish: the very same entry');
+  const fa = {id: 'a2', g: 'Acropora', a: 'Montipora', m: 'quiz', ch: 'Acropora Montipora'};
+  assert.strictEqual(C.renameLogEntry(C.subjectOf('coral'), fa), fa, 'the corals: the very same entry');
+  assert.strictEqual(
+    C.renameLogEntry(FSUBJ, {id: 'a2', s: 'fish', g: 'f:Damselfishes', a: 'f:Wrasses', m: 'quiz', ch: 'f:Damselfishes f:Wrasses'}).g,
+    'fish:family:Damselfishes'
+  );
 });
 
 test('an answer-log row of a switched subject is read in the scheme, any other as it is', () => {
@@ -259,8 +274,10 @@ test('an answer-log row of a switched subject is read in the scheme, any other a
   );
   assert.strictEqual(C.idRowKept(k), k, 'idempotent: the same row');
   assert.strictEqual(s[2], 'g:A', 'never changed in place');
-  const f = row('fish', 'g:A', 'g:B', 'quiz', 'g:A g:B');
-  assert.strictEqual(C.idRowKept(f), f);
+  const f = row('fish', 'fish:genus:A', 'fish:genus:B', 'quiz', 'fish:genus:A fish:genus:B');
+  assert.strictEqual(C.idRowKept(f), f, 'the fish’s, in the scheme already (step 6b)');
+  const fo = row('fish', 'g:A', 'g:B', 'quiz', 'g:A g:B');
+  assert.deepStrictEqual([C.idRowKept(fo)[2], C.idRowKept(fo)[11]], ['fish:genus:A', 'fish:genus:A fish:genus:B']);
   const c = row('', 'Acropora', 'Montipora', 'quiz', 'Acropora Montipora');
   assert.strictEqual(C.idRowKept(c), c);
   const short = ['Ana', '', 'g:A'];
@@ -305,10 +322,22 @@ test('addresses: every page key of the sea slugs round-trips through routeOut an
     n++;
   });
   assert.ok(n > 100, String(n));
-  // the corals and the fish: addresses unchanged by the switch (the same function, nothing named)
-  const fish = C.subjectOf('fish');
-  for (const k of ['g-f:Damselfishes', 'g-g:Chromis', 'cmp-g:Chromis|g:Naso', 'quiz-duel|f:Wrasses|f:Anthias', 'g-s:Chromis ternatensis'])
-    assert.strictEqual(C.routeIn(C.routeOut(k, fish)).key, k, k);
+  // the fish (switched in step 6b, tests/idswitchfish.test.js): the address of a key in the old ids is the one it always had,
+  // and opens the page key with its units in the scheme; the corals’: nothing named, nothing moved
+  const fish = C.subjectOf('fish'),
+    FOFF = {...fish, renamed: {...fish.renamed, scheme: undefined}},
+    K = x => C.unitIn(fish, x);
+  for (const [k, want] of [
+    ['g-f:Damselfishes', 'g-' + K('f:Damselfishes')],
+    ['g-g:Chromis', 'g-' + K('g:Chromis')],
+    ['cmp-g:Chromis|g:Naso', 'cmp-' + K('g:Chromis') + '|' + K('g:Naso')],
+    ['quiz-duel|f:Wrasses|f:Anthias', 'quiz-duel|' + K('f:Wrasses') + '|' + K('f:Anthias')],
+    ['g-s:Chromis ternatensis', 'g-s:Chromis ternatensis']
+  ]) {
+    assert.strictEqual(C.routeOut(k, fish), C.routeOut(k, FOFF), 'the address of ' + k + ' is the one it had');
+    assert.strictEqual(C.routeIn(C.routeOut(k, fish)).key, want, k);
+    assert.strictEqual(C.routeOut(want, fish), C.routeOut(k, FOFF), 'a key in the scheme gives that address');
+  }
   assert.strictEqual(C.routeOut('g-Acropora'), C.routeOut('g-Acropora', {...C.subjectOf('coral')}));
 });
 // a page key with its units in the old spelling, as a bookmark or an old link made it

@@ -221,9 +221,12 @@ test('the id scheme (REE-256): the sea slugs’ species are seaslug:sciname:Key,
   assert.ok(C.bxSpecies('seaslug:sciname:s119434'));
   assert.ok(C.bxSpecies('seaslug:sciname:xgoniobranchussp5'));
   ['seaslug:genus:Goniobranchus', 'seaslug:family:Chromodorididae'].forEach(id => assert.ok(!C.bxSpecies(id), id));
-  // the fish are still in the form from before the scheme (their step comes later): both spellings are read the same way
-  assert.ok(!C.idSwitched('fish'), 'the fish are not switched yet: s: and sci: ids');
-  assert.ok(C.bxSpecies('s:s091') && C.bxSpecies('sci:s091'));
+  // the fish are in the scheme too since step 6b: fish:species:s091 (by common name) and fish:sciname:s091 (by scientific name),
+  // their genera and families not; both spellings are read the same way
+  assert.ok(C.idSwitched('fish'), 'the fish are switched: fish:species: and fish:sciname: ids');
+  assert.ok(C.bxSpecies('fish:species:s091') && C.bxSpecies('fish:sciname:s091'));
+  ['fish:genus:Chromis', 'fish:family:Damselfishes'].forEach(id => assert.ok(!C.bxSpecies(id), id));
+  assert.ok(C.bxSpecies('s:s091') && C.bxSpecies('sci:s091'), 'the spelling from before the scheme');
 });
 
 test('a sea slug species replays its box under the scheme’s ids, as under the old ones', () => {
@@ -277,10 +280,11 @@ test('the box survives the id move of a switched subject: a record keeps it unde
 
 test('the boxes are a new rules version of each subject with species units (rule D5), no card (rule D6)', () => {
   ['fish', 'seaslug'].forEach(id => {
+    // (the boxes' version, whichever later ones follow it: the fish's 11 and the sea slugs' 7 are the id scheme's, REE-256)
     const L = C.rvsOf(id),
-      last = L[L.length - 1];
-    assert.ok(/hidden checklist/.test(last.why), id);
-    assert.strictEqual(last.msg, null, id + ': silent');
-    assert.strictEqual(last.v, L.length, id + ': numbered from 1 with no gap');
+      box = L.find(x => /hidden checklist/.test(x.why));
+    assert.ok(box, id);
+    assert.strictEqual(box.msg, null, id + ': silent');
+    L.forEach((x, i) => assert.strictEqual(x.v, i + 1, id + ': numbered from 1 with no gap'));
   });
 });
