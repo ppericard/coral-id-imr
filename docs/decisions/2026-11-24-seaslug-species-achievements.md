@@ -40,4 +40,4 @@ At Advanced, as Q262 names a fish species by its scientific name. None rests on 
 - No rules or progress version (rule D5): achievements are tested in the app; `Code.gs` carries the copy.
 - Existing sea slug players get any they already meet at their next sea slug answer.
 
-Changed by: [2026-12-02-seaslug-species-thresholds.md](2026-12-02-seaslug-species-thresholds.md) (`sssp10` and `sssp50` ask 5 and 25 species, after the timing Pierre asked for, 2026-11-26).
+Changed by: [2026-12-02-seaslug-species-ladder.md](2026-12-02-seaslug-species-ladder.md) (two more rungs, `sssp5` and `sssp25`, after the timing Pierre asked for, 2026-11-26; `sssp10` and `sssp50` keep their counts).

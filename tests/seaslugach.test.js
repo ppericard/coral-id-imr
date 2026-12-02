@@ -54,21 +54,25 @@ function snapOf(lv, pct = 0, spLv = null) {
   return {snap: JSON.parse(JSON.stringify(ctx.achSnap({}))), X, slate, sp, stars};
 }
 
-test('the species achievements: species at Advanced by their scientific names (1, 5, 25) and every star', () => {
+test('the species achievements: species at Advanced by their scientific names (1, 5, 10, 25, 50) and every star', () => {
   const A2 = id => L.find(a => a.id === id),
     snap = o => ({total: 78, met: 0, q: [0, 0, 0], learned: 0, pct: 0, sets: {}, setsAdv: {}, top: null, ...o});
   assert.deepStrictEqual(
     L.filter(a => a.icon === '🏷️').map(a => [a.id, a.tier]),
     [
       ['sssp1', 1],
+      ['sssp5', 1],
       ['sssp10', 2],
+      ['sssp25', 2],
       ['sssp50', 3]
     ]
   );
   [
     ['sssp1', 1],
-    ['sssp10', 5],
-    ['sssp50', 25]
+    ['sssp5', 5],
+    ['sssp10', 10],
+    ['sssp25', 25],
+    ['sssp50', 50]
   ].forEach(([id, k]) => {
     const a = A2(id);
     assert.ok(!a.test(snap({})) && !a.test(snap({setsAdv: {ssp: k - 1}})), id + ' below ' + k);
@@ -83,7 +87,7 @@ test('the species achievements: species at Advanced by their scientific names (1
   assert.ok(!st.test(snap({})) && !st.test(snap({top: {total: 0, adv: 0}})), 'none while the species level is off');
   assert.ok(!st.test(snap({top: {total: 21, adv: 20}})) && st.test(snap({top: {total: 21, adv: 21}})));
   // none rests on genera learned: nothing takes them back
-  ['sssp1', 'sssp10', 'sssp50', 'ssstars'].forEach(id => assert.ok(!C.ACH_LEARN.includes(id), id));
+  ['sssp1', 'sssp5', 'sssp10', 'sssp25', 'sssp50', 'ssstars'].forEach(id => assert.ok(!C.ACH_LEARN.includes(id), id));
   // the stars as the description names them: no count written in it (the set is Pierre's to edit, Q369 (c))
   assert.ok(!/\d/.test(st.desc), st.desc);
 });
@@ -101,22 +105,28 @@ test('the sea slug snapshot: the species at Advanced and the stars, from seaslug
   assert.strictEqual(g.stars.length, sf.size);
   assert.ok(sf.size >= 20, String(sf.size));
   assert.deepStrictEqual(g.snap.top, {total: sf.size, adv: 0});
-  ['sssp1', 'sssp10', 'sssp50', 'ssstars'].forEach(id => assert.ok(!gotG.has(id), id));
-  // 5 species at Advanced, none of them a star: sssp1 and sssp10, not sssp50; 4: not sssp10; 25: sssp50, 24: not
+  ['sssp1', 'sssp5', 'sssp10', 'sssp25', 'sssp50', 'ssstars'].forEach(id => assert.ok(!gotG.has(id), id));
+  // k species at Advanced, none of them a star (the others at Open Water): the rungs of the ladder 1, 5, 10, 25 and 50
   const nonStar = g.sp.filter(n => !g.stars.includes(n)),
-    at = (L0, k) => n => (L0.slice(0, k).includes(n) ? 3 : 2);
-  const s5 = snapOf(() => 3, 45, at(nonStar, 5)),
-    s4 = snapOf(() => 3, 45, at(nonStar, 4)),
-    s25 = snapOf(() => 3, 45, at(nonStar, 25)),
-    s24 = snapOf(() => 3, 45, at(nonStar, 24));
-  assert.strictEqual(s5.snap.setsAdv.ssp, 5);
-  assert.strictEqual(s5.snap.sets.ssp, g.sp.length, 'the others at Open Water');
-  const got = k => new Set(C.newAch(k.snap, {}, L)),
-    got5 = got(s5),
-    got4 = got(s4);
-  assert.ok(got5.has('sssp1') && got5.has('sssp10') && !got5.has('sssp50'));
-  assert.ok(got4.has('sssp1') && !got4.has('sssp10'));
-  assert.ok(got(s25).has('sssp50') && !got(s24).has('sssp50'));
+    at = (L0, k) => n => (L0.slice(0, k).includes(n) ? 3 : 2),
+    rungs = k => {
+      const s = snapOf(() => 3, 45, at(nonStar, k));
+      assert.strictEqual(s.snap.setsAdv.ssp, k);
+      assert.strictEqual(s.snap.sets.ssp, g.sp.length, 'the others at Open Water');
+      return C.newAch(s.snap, {}, L).filter(id => /^sssp/.test(id));
+    };
+  [
+    [0, []],
+    [1, ['sssp1']],
+    [4, ['sssp1']],
+    [5, ['sssp1', 'sssp5']],
+    [9, ['sssp1', 'sssp5']],
+    [10, ['sssp1', 'sssp5', 'sssp10']],
+    [24, ['sssp1', 'sssp5', 'sssp10']],
+    [25, ['sssp1', 'sssp5', 'sssp10', 'sssp25']],
+    [49, ['sssp1', 'sssp5', 'sssp10', 'sssp25']],
+    [50, ['sssp1', 'sssp5', 'sssp10', 'sssp25', 'sssp50']]
+  ].forEach(([k, want]) => assert.deepStrictEqual(rungs(k), want, k + ' species at Advanced'));
   // every star at Advanced but one: not yet; every one: Star struck
   const allStars = snapOf(
       () => 3,
@@ -134,7 +144,7 @@ test('the sea slug snapshot: the species at Advanced and the stars, from seaslug
 });
 
 test('sea slug achievements: their own ids, a modest list, plain and well-formed', () => {
-  assert.ok(L.length >= 10 && L.length <= 24, String(L.length));
+  assert.ok(L.length >= 10 && L.length <= 26, String(L.length));
   const ids = [...C.ACH, ...C.FISH_ACH, ...L].map(a => a.id);
   assert.strictEqual(new Set(ids).size, ids.length, 'one id per achievement across subjects');
   L.forEach(a => {
@@ -211,9 +221,21 @@ test('none on an empty snapshot, every one at full marks, the levels and groups 
   // Advanced on every genus, nothing learned, 45%: not the Divemaster, Instructor or 50% ones
   const adv = snapOf(() => 3, 45).snap,
     got = new Set(C.newAch(adv, {}, L));
-  ['ssmetall', 'ssq80', 'ssfam5', 'ssc1adv', 'ssnudi', 'ssother', 'sspct40', 'sssp1', 'sssp50', 'ssstars'].forEach(id =>
-    assert.ok(got.has(id), id)
-  );
+  [
+    'ssmetall',
+    'ssq80',
+    'ssfam5',
+    'ssc1adv',
+    'ssnudi',
+    'ssother',
+    'sspct40',
+    'sssp1',
+    'sssp5',
+    'sssp10',
+    'sssp25',
+    'sssp50',
+    'ssstars'
+  ].forEach(id => assert.ok(got.has(id), id));
   ['ssq95', 'sslearn1', 'sspct50'].forEach(id => assert.ok(!got.has(id), id));
   // 65%: the 60% one, not the 70% one
   const hi = new Set(C.newAch(snapOf(() => 3, 65).snap, {}, L));
