@@ -224,10 +224,12 @@ function leastRecent(L, photosOf, ages = seenAges()) {
 // What reads the same for every photo of the unit is read once (calU, photoDiffOf, setFiles), and each photo's answers
 // (nAnswers) once for its three factors: a fish family's first draw in a visit weighed its thousand photos or more.
 // lo, one: the easiest questions the unit can give, its reach read from them (reachOf), {d, sd}, null with no photo; per
-// observation as a question shows it and the scorer counts it (quiz.js solo), the lowest d. lo: the mean of the easiest
-// photo of each view a question shows together (wide and closer; a two-level unit's wide and close-up; sd the mean of
-// their widths), else (a view missing, or one view only: the fish) its easiest photo PICKD.SINGLE harder. one: its
-// easiest photo alone, PICKD.SINGLE harder, the single-view question, which reachOf reads only where it can be drawn.
+// observation as a question shows it and the scorer counts it (quiz.js solo), the lowest d. lo: the question showing the
+// views together, on the views photoSet scores and shows it with (shownViews): both, the mean of each one's easiest
+// photo (sd the mean of their widths); one of them, its easiest photo PICKD.SINGLE harder (shown alone: a colony with
+// wide and corallites photos shows its wide one, the corallites as the hint); none (a corallites photo only), no such
+// question. one: its easiest photo of any view alone, PICKD.SINGLE harder, the single-view question, which reachOf reads
+// only where it can be drawn.
 const drawPhotosCalc = n => {
   const g = GX(n),
     two = g.levels === 2,
@@ -261,20 +263,28 @@ const drawPhotosCalc = n => {
       best.set(p.o || p.f, o);
     }
   }
-  const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
+  const shownV = shownViews(two);
   let lo = null,
     one = null;
   best.forEach(o => {
-    const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
+    const L = shownV.filter(v => o[v]).map(v => o[v]),
       e = Object.values(o).reduce((a, x) => (!a || x.d < a.d ? x : a), null),
       s = {d: e.d + PICKD.SINGLE, sd: e.sd},
-      q = L ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length} : s;
-    if (!lo || q.d < lo.d) lo = q;
+      q =
+        L.length > 1
+          ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length}
+          : L.length
+            ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd}
+            : null;
+    if (q && (!lo || q.d < lo.d)) lo = q;
     if (!one || s.d < one.d) one = s;
   });
   return {pics, d, lo, one};
 };
 const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
+// The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
+// of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
+const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
 // k: the question's plausible choices (plausibleK; 2 for an Again or a duel, Infinity typed), so the photo is aimed for
@@ -284,7 +294,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
-  const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
+  const shownV = shownViews(two);
   // The unit's photos by view and each photo's data values (drawPhotos), read once for the whole draw.
   const {pics: base, d: D} = drawPhotos(n);
   // all: every photo the unit may show, before keep (the variants' count of observations at full weight, below).

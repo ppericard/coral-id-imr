@@ -770,7 +770,7 @@ const R_FORMAT = reachCut('const FORMAT = [', 'const singleP = '),
   R_DRAW = reachCut('let lastQs = [];', '// Progressive path (Pierre'),
   R_WEIGHTED = reachCut('function weighted(list) {', '\n}\n', {through: 1}),
   R_WPICK = reachCut('function wpick(L, f) {', '\n}\n', {through: 1}),
-  R_CALC = reachCut('const drawPhotosCalc = n => {', '\n};\n', {through: 1});
+  R_CALC = reachCut('const drawPhotosCalc = n => {', '\n};\n', {through: 1}) + reachCut('const shownViews = ', ';\n', {through: 1});
 
 // th: each genus's ability; lo: each genus's easiest photo {d, sd} (null: none); level: the global level (the aim);
 // fmt: the per-format offsets served; exam: genera whose exam is on, ready true or false; P: the records.
@@ -1008,10 +1008,29 @@ test("drawPhotosCalc keeps the unit's easiest question (lo): a colony's shown vi
   assert.ok(near(out.one.d, -1) && near(out.one.sd, 0.7), JSON.stringify(out.one));
   ph.wide[1].d = -0.2;
   ph.medium[0].d = 0.1;
-  // B's corallites photo alone is easier than A's pair once it is easy enough: 0.2 + SINGLE = 0.7 > -0.05; at -0.8, -0.3.
+  // B, a colony with a corallites photo only: a question showing the views together never draws it (photoSet scores it
+  // on the shown views, wide and closer: none), so it is no lo; alone, -0.8 + SINGLE = -0.3, it is one.
   ph.macro[0].d = -0.8;
   out = ctx.calc('A');
-  assert.ok(near(out.lo.d, -0.3) && near(out.lo.sd, 1.1), JSON.stringify(out.lo));
+  assert.ok(near(out.lo.d, -0.05), JSON.stringify(out.lo));
+  assert.ok(near(out.one.d, -0.3) && near(out.one.sd, 1.1), JSON.stringify(out.one));
+  // A colony with its wide and corallites photos but no closer one (Codex on #1701): photoSet shows its wide photo alone
+  // and keeps the corallites as the hint, so lo reads the wide photo alone, +2 + SINGLE, never the corallites at -2.
+  // Beside it colony X, colony and closer views at +3: the lowest of the two questions, W's.
+  const W = {
+    wide: [
+      {f: 'w9', o: 'W', d: 2},
+      {f: 'x1', o: 'X', d: 3}
+    ],
+    medium: [{f: 'x2', o: 'X', d: 3}],
+    macro: [{f: 'c9', o: 'W', d: -2}]
+  };
+  const keep = {...ph};
+  Object.assign(ph, W);
+  out = ctx.calc('W');
+  assert.ok(near(out.lo.d, 2.5), JSON.stringify(out.lo));
+  assert.ok(near(out.one.d, -1.5), JSON.stringify(out.one));
+  Object.assign(ph, keep);
   // Colony A without its closer view: one view alone, SINGLE harder.
   ph.medium = [];
   ph.macro = [];

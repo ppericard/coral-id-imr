@@ -406,9 +406,11 @@ the draw asked it more, the photo was still too hard, each miss lowered the abil
 
 - **The rule** (`model.js` `reachOf`, read by `weight`): the target a question on the unit aims its photo at, ability −
   `aimOff(k, df)` ("One difficulty controller"), against the difficulty of its easiest question (`drawPhotos` `lo`): per
-  observation, as a question shows it and the scorer counts it, the mean of the easiest photo of each view shown together
-  (a coral's colony and closer view; a two-level genus's colony and close-up), else its easiest photo `PICKD.SINGLE`
-  harder (a fish, a colony with a view missing); the lowest over the observations. Its easiest photo alone, `PICKD.SINGLE`
+  observation, as a question showing its views together shows it and the scorer counts it, on the views `photoSet` scores
+  and shows it with (`model.js` `shownViews`, one place for both: a coral's colony and closer view, a two-level genus's
+  colony and close-up): both, the mean of each one's easiest photo; one (a fish, a colony with the other missing; a
+  colony with colony and corallites photos shows its colony photo, the corallites as the hint), that view's easiest
+  photo alone, `PICKD.SINGLE` harder; none (corallites only), no such question; the lowest over the observations. Its easiest photo alone, `PICKD.SINGLE`
   harder (`one`), counts too where a single-view question can be drawn: single views at the unit's ability (`FORMAT`), or
   a calibration question on a unit held (met, not shaky); never for a beginner on a shaky unit. When even that
   question sits above the target, no photo brings the chance up to the aim. The factor is the photo draw's own targeting

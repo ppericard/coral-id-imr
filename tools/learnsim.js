@@ -607,8 +607,8 @@ function play(cfg) {
     // Within reach (model.js reachOf; docs/LEARNING.md "Within reach", REE-373), read the same way on any version of the
     // app (--root: one without reachOf too): exp(-z^2 / 2), z how far the unit's easiest question sits above the target of
     // its most generous format (2 plausible choices under 2 traps, else 4, with the format's offset), over its width. The
-    // easiest question (loOf) as model.js drawPhotosCalc lo makes it (the views shown together; one view alone where a
-    // colony lacks the pair; the single-view option model.js reachOf adds where it can be drawn is left out), from the
+    // easiest question (loOf) as model.js drawPhotosCalc lo makes it (on the views a question showing them together shows:
+    // both, their mean; one, alone; the single-view option model.js reachOf adds where it can be drawn is left out), from the
     // draw's data any version has (drawPhotos pics, d). Each question's [unit asked, its reach, right 1 / 0, the aim (aimP), the units met under REACH_OUT, its
     // kind: 'a' an Again, 'd' a duel slipped in, '' else] (in --out: reach), for tools/reachsim.js. An app without the
     // draw's data (drawPhotos: the older app tools/answercost.js plays, --root) has no measure: loOf and reachAt null.
@@ -628,9 +628,8 @@ function play(cfg) {
       const shownV = two ? ['wide', 'macro'] : ['wide', 'medium'];
       let lo = null;
       best.forEach(o => {
-        const L = shownV.every(v => o[v]) ? shownV.map(v => o[v]) : null,
-          one = L ? null : Object.values(o).reduce((a, e) => (!a || e.d < a.d ? e : a), null),
-          q = L ? {d: mean(L.map(e => e.d)), sd: mean(L.map(e => e.sd))} : one ? {d: one.d + PICKD.SINGLE, sd: one.sd} : null;
+        const L = shownV.filter(v => o[v]).map(v => o[v]),
+          q = L.length > 1 ? {d: mean(L.map(e => e.d)), sd: mean(L.map(e => e.sd))} : L.length ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd} : null;
         if (q && (!lo || q.d < lo.d)) lo = q;
       });
       return lo;
