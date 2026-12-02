@@ -1,6 +1,6 @@
 # The fish's units are spelt subject:rank:Key; the old IMR entries stay chained in front, the device moves its ids once
 
-Date: 2026-12-02. PR: #1720. Rules or docs touched: docs/spec/sync.md "Unit ids in both forms", docs/spec/data.md "Unit ids and the registry", docs/spec/storage.md "Moving data written under older names", docs/spec/subjects.md, docs/spec/answer.md "Record formats", docs/reviews/2026-11-23-one-id-scheme.md §3 row 6b, rule W3.
+Date: 2026-12-02. PR: #1722. Rules or docs touched: docs/spec/sync.md "Unit ids in both forms", docs/spec/data.md "Unit ids and the registry", docs/spec/storage.md "Moving data written under older names", docs/spec/subjects.md, docs/spec/answer.md "Record formats", docs/reviews/2026-11-23-one-id-scheme.md §3 row 6b, rule W3.
 
 ## Context
 
