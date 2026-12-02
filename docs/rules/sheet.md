@@ -66,9 +66,9 @@ the live `v` about 15 minutes after the train that merged it, and the sheet's "D
   `python3 tools/sheet_version.py --check` accepts it ("comments only"); a comment changed in a `core/*.js` part reaches
   `Code.gs` through `sync_core.py --fix` and counts the same. The check reads the script as JavaScript: whatever it
   cannot read with certainty counts as a code change and asks for the changes file as before, and so do a changed
-  line 1 and a changed comment naming what a reader of the text takes as meaning (`const VERSION`, `MANIFEST_SHA256`,
-  `function autoUpdate(`, the `core.js` markers, `@OnlyCurrentDoc`). Such a change reaches the live script with the next
-  version installed. The integrator also groups `Code.gs` and `core.js` changes into fewer trains, so one install
+  line 1 and a comment naming what a reader of the text takes as meaning (`const VERSION`, `MANIFEST_SHA256`,
+  `function autoUpdate(`, the `core.js` markers, `@OnlyCurrentDoc`) added, dropped, edited or moved. Such a change
+  reaches the live script with the next version installed. The integrator also groups `Code.gs` and `core.js` changes into fewer trains, so one install
   carries several of them. *Why:* Apps Script keeps at most 200 versions of a script and each install saves one; the
   script stopped at v218 when they ran out (REE-234).
 - **The script installs from the `release` branch, not from `main`** (Pierre, 2026-11-18, review R5 question h).

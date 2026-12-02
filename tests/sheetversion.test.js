@@ -871,6 +871,11 @@ const SCRIPT = [
   String.raw`function h(a, b){ if (a) /re\//.test(b); }`,
   'function g(){ return /*',
   '*/ 1; }',
+  // A regular expression after a statement a line break ended, and after `for await (…)` (Codex review #1729).
+  'function k(v){ debugger',
+  String.raw`/a[//]b/.test(v); }`,
+  String.raw`async function q(y){ for await (const x of y) /a\//.test(x); }`,
+  '// Example: const VERSION = 999;',
   ''
 ].join('\n');
 const commented = () => repo({...SHORT, 'tools/sync/Code.gs': line1(7, '2026-11-08') + BODY + SCRIPT});
@@ -906,7 +911,10 @@ test('comment marks inside a string, a template or a regular expression are code
     [String.raw`/re\//`, String.raw`/rf\//`],
     // A comment holding a line break ends the return there; one without it does not (JavaScript inserts the semicolon).
     ['return /*\n*/ 1;', 'return /* */ 1;'],
-    ['return 1;', 'return 2; // and a comment']
+    ['return 1;', 'return 2; // and a comment'],
+    ['b/.test(v)', 'c/.test(v)'],
+    ['//]b/.test(v);', '//]b/.test(w);'],
+    [String.raw`/a\//.test(x)`, String.raw`/a\//.tests(x)`]
   ]) {
     const r = commented();
     try {
@@ -926,6 +934,9 @@ test('a comment that a reader of the text takes as meaning, a script that cannot
     ['// trailing', '// END core.js', /names END core\.js/],
     ['// Setup', '/** @OnlyCurrentDoc */\n// Setup', /names OnlyCurrentDoc/],
     ['*/ 1; }', '*/ 1; }\n/* never closed', /could not be read with certainty/],
+    // A slash that starts a line after a value: a division, or a regular expression after a statement; never guessed.
+    ['return 1;', 'return 1\n  / 2;', /could not be read with certainty/],
+    ['// Example: const VERSION = 999;\n', '', /drops, edits or moves names const VERSION/],
     ['VERSION 7 (2026-11-08)', 'VERSION 7 (2026-11-09)', /the header's history line changed/]
   ]) {
     const r = commented();
@@ -935,6 +946,16 @@ test('a comment that a reader of the text takes as meaning, a script that cannot
     } finally {
       r.done();
     }
+  }
+  // Moved above the real line, the same comment would be the first `const VERSION = N;` the self-update reads (Codex
+  // review #1729): the same comments, but not in the same places.
+  const r = commented();
+  try {
+    r.edit('tools/sync/Code.gs', '// Example: const VERSION = 999;\n', '');
+    r.edit('tools/sync/Code.gs', '// Setup', '// Example: const VERSION = 999;\n// Setup');
+    fails(r.check(), /moves names const VERSION/);
+  } finally {
+    r.done();
   }
 });
 

@@ -44,7 +44,8 @@ head, and merges.
 - a PR with no Code.gs change: no changes file, VERSION and line 1 untouched, HISTORY.md's versions as on the base, no
   gate above VERSION; the same for a PR that changes Code.gs's comments only (Pierre, 2026-11-26 17:24, REE-234):
   Code.gs identical to the base's once its comments are stripped (comments_only: read as JavaScript, any doubt is a
-  code change, and so is a changed comment that names what a reader of the text takes as meaning, MEANT);
+  code change, and so is a comment naming what a reader of the text takes as meaning, MEANT, added, dropped, edited or
+  moved);
 - --main (main itself, or a merge train about to become main): no changes file left, no gate above VERSION and no bare
   placeholder, whatever the base.
 
@@ -57,7 +58,6 @@ its changes file as for any Code.gs change; nothing else about the digest is ass
 Standard library only, one file: the merge train runs main's copy alone (python3 -I, from a temporary folder).
 """
 import argparse, hashlib, os, re, subprocess, sys
-from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -189,15 +189,18 @@ def write_digest(root='.'):
 # expressions, comments); whatever it cannot read with certainty counts as a code change, and the PR then adds its
 # changes file as before.
 # Words after which a slash starts a regular expression, not a division.
-RE_AFTER = frozenset('return typeof instanceof in of new delete void throw case do else yield await'.split())
-# Keywords whose parentheses are followed by a statement, so a slash after their ")" starts a regular expression.
+RE_AFTER = frozenset('return typeof instanceof in of new delete void throw case do else yield await debugger break continue'.split())
+# Keywords whose parentheses are followed by a statement, so a slash after their ")" starts a regular expression
+# (`for await (` too).
 CONTROL = frozenset(('if', 'while', 'for', 'with'))
 # Comments that some reader of the text takes as meaning: the self-update and this tool (the first `const VERSION = N;`,
 # `MANIFEST_SHA256`, `function autoUpdate(`), tools/sync_core.py (the markers around core.js) and Apps Script itself
-# (the @OnlyCurrentDoc annotations). A change that adds, drops or edits a comment naming one is never "comments only".
+# (the @OnlyCurrentDoc annotations). Adding, dropping, editing or moving a comment that names one is never "comments only".
 MEANT = ('const VERSION', 'MANIFEST_SHA256', 'function autoUpdate(', 'BEGIN core.js', 'END core.js', 'OnlyCurrentDoc')
-NEWLINES = '\n\r  '
-WORD = re.compile(r'[\w$\u0080-￿]+')
+NEWLINES = '\n\r' + chr(0x2028) + chr(0x2029)  # JavaScript's line terminators
+BOM = chr(0xFEFF)  # a space to JavaScript
+WORD = re.compile(r'[\w$]+|[^\x00-\x7f\s]+')  # a name, a keyword or a number; other non-ASCII text, read as one word
+FLAGS = re.compile(r'[\w$]*')  # a regular expression's flags
 
 
 def _quoted(src, i, q):
@@ -247,29 +250,33 @@ def _regex(src, i):
         elif c == '[':
             cls = True
         elif c == '/':
-            m = WORD.match(src, j + 1)
-            return m.end() if m else j + 1
+            return FLAGS.match(src, j + 1).end()
         j += 1
     return None
 
 
 def stripped(src):
-    """(the code of a script with its comments stripped, its comments) or None when it cannot be read with certainty.
-    The code keeps every token as written; each run of spaces and comments between two tokens becomes one space, or one
-    line break when it holds one (a line break can end a statement in JavaScript)."""
+    """(the code of a script with its comments stripped, its comments as [(where in that code, text)]) or None when it
+    cannot be read with certainty. The code keeps every token as written; each run of spaces and comments between two
+    tokens becomes one space, or one line break when it holds one (a line break can end a statement in JavaScript)."""
     out, notes = [], []
+    size = 0  # the length of the code so far
     gap = ''  # the run since the last token: '' (none), ' ' or '\n'
-    prev = ''  # the last token's kind: '' (start), 'word', 'kw' (a word a regular expression may follow), 'val',
+    kind = ''  # the last token's kind: '' (start), 'word', 'kw' (a word a regular expression may follow), 'val',
     # ')c' (the end of a control keyword's parentheses), or the punctuator itself
+    words = ['', '']  # the last two tokens, to tell `for await (`
     parens, braces = [], []  # each open "(": opened by a control keyword?; each open template "${": its "{" depth
     i, n = 0, len(src)
 
-    def put(tok, kind):
-        nonlocal gap, prev
+    def put(tok, k):
+        nonlocal gap, kind, size
         if gap and out:
             out.append(gap)
+            size += 1
         out.append(tok)
-        gap, prev = '', kind
+        size += len(tok)
+        words[:] = [words[1], tok]
+        gap, kind = '', k
 
     def space(text):
         nonlocal gap
@@ -277,9 +284,9 @@ def stripped(src):
 
     while i < n:
         c, two = src[i], src[i : i + 2]
-        if c.isspace() or c == '﻿':
+        if c.isspace() or c == BOM:
             j = i
-            while j < n and (src[j].isspace() or src[j] == '﻿'):
+            while j < n and (src[j].isspace() or src[j] == BOM):
                 j += 1
             space(src[i:j])
             i = j
@@ -287,14 +294,14 @@ def stripped(src):
             j = i
             while j < n and src[j] not in NEWLINES:
                 j += 1
-            notes.append(src[i:j])
+            notes.append((size, src[i:j]))
             space(' ')
             i = j
         elif two == '/*':
             j = src.find('*/', i + 2)
             if j < 0:
                 return None
-            notes.append(src[i : j + 2])
+            notes.append((size, src[i : j + 2]))
             space(src[i : j + 2])
             i = j + 2
         elif src.startswith('<!--', i) or src.startswith('-->', i):
@@ -316,12 +323,14 @@ def stripped(src):
                 braces.append(0)
             put(src[i:j], 'val' if closed else '(')
             i = j
-        elif c == '/' and prev not in ('word', 'val', ')', ']'):
+        elif c == '/' and kind not in ('word', 'val', ')', ']'):
             j = _regex(src, i)  # after an operator, a keyword, "{", "}" or a control's ")": a regular expression
             if j is None:
                 return None
             put(src[i:j], 'val')
             i = j
+        elif c == '/' and gap == '\n':
+            return None  # a division at the start of a line, or a regular expression after a statement the line ended
         else:
             m = WORD.match(src, i)
             if m:
@@ -329,18 +338,18 @@ def stripped(src):
                 put(w, 'kw' if w in RE_AFTER else 'word')
                 i = m.end()
                 continue
-            kind = c
+            k = c
             if c == '(':
-                parens.append(prev == 'word' and out[-1] in CONTROL)
+                parens.append(kind in ('word', 'kw') and (words[1] in CONTROL or words == ['for', 'await']))
             elif c == ')':
                 if not parens:
                     return None
-                kind = ')c' if parens.pop() else ')'
+                k = ')c' if parens.pop() else ')'
             elif c == '{' and braces:
                 braces[-1] += 1
             elif c == '}' and braces:
                 braces[-1] -= 1
-            put(c, kind)
+            put(c, k)
             i += 1
     if parens or braces:
         return None
@@ -355,10 +364,13 @@ def comments_only(base_src, src):
         return 'the script could not be read with certainty'
     if a[0] != b[0]:
         return 'its code changed, not only its comments'
-    was, now = Counter(a[1]), Counter(b[1])
-    meant = sorted({w for t in (was - now) + (now - was) for w in MEANT if w in t})
-    if meant:
-        return 'a comment it changes names %s, which a reader of the text takes as meaning' % ', '.join(meant)
+    # The comments that name a meaning, each with where it stands in the code: one added, dropped, edited or moved
+    # (a reader takes the first `const VERSION = N;` it finds) is never comments only.
+    meant = lambda notes: [(at, t) for at, t in notes if any(w in t for w in MEANT)]
+    was, now = meant(a[1]), meant(b[1])
+    if was != now:
+        names = sorted({w for _, t in set(was) ^ set(now) or set(was + now) for w in MEANT if w in t})
+        return 'a comment it adds, drops, edits or moves names %s, which a reader of the text takes as meaning' % ', '.join(names)
     return None
 
 
