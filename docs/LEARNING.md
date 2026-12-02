@@ -387,11 +387,116 @@ Which unit a question asks (`model.js` `drawW`, `weight`): drawW = 1 − x · c,
 to recognise an average photo of it, c = m / (m + `ELO.n`) how sure the Elo is after m answers. Never asked: 1; badly
 known or barely measured: near 1; known and measured: near 1 − x. A unit ready for its next exam question weighs 1, one
 whose exam waits between two questions × 0.05; one asked in the last 4 questions × 0.1, and the same unit never twice
-in a row while others exist, short of ten draws in a row falling on it (`model.js` `nextTarget`).
+in a row while others exist, short of ten draws in a row falling on it (`model.js` `nextTarget`). Outside the exam the
+weight is also multiplied by the unit's reach ("Within reach", below).
 
 **"Review"** (`model.js` `level`, `shownLevel`): a shaky unit is marked Review, with an amber dot, only once it has
 `REVIEW_MIN` (5) answers; before, it is still Learning, so a first session's misses do not read as failures. The game
-gives a shaky unit more questions either way.
+gives a shaky unit more questions either way, as long as it is within reach.
+
+### Within reach
+
+A unit the player cannot answer near the aim yet, whatever photo is picked, is set aside softly, and the questions go
+to the units they can answer (REE-373; Pierre, 2026-12-02 ~05:58 Manila: «si on n'a pas de photos faciles pour ces
+genres, ben, il faut pas proposer ces genres dans le quiz. Il faut travailler sur les genres qui sont faciles, même si
+ces genres-là sont ouverts. Pour moi, le moteur de dynamique de difficulté, il devrait s'adapter à ce cas-là»). Before
+it, `drawW` gave a unit known badly the most weight; once a beginner's ability on a unit fell below its easiest photo,
+the draw asked it more, the photo was still too hard, each miss lowered the ability again, and the spiral went on
+(cohort of 2026-12-01, player P1: 78 of 202 answers on 7 such genera at 59% right).
+
+- **The rule** (`model.js` `reachOf`, read by `weight`): the target a question on the unit aims its photo at, ability −
+  `aimOff(k, df)` ("One difficulty controller"), against the difficulty of its easiest question (`drawPhotos` `lo`): per
+  observation, as a question showing its views together shows it and the scorer counts it, on the views `photoSet` scores
+  and shows it with (`model.js` `shownViews`, one place for both: a coral's colony and closer view, a two-level genus's
+  colony and close-up): both, the mean of each one's easiest photo; one (a fish, a colony with the other missing; a
+  colony with colony and corallites photos shows its colony photo, the corallites as the hint), that view's easiest
+  photo alone, `PICKD.SINGLE` harder; none (corallites only), no such question; the lowest over the observations. Its easiest photo alone, `PICKD.SINGLE`
+  harder (`one`), counts too where a single-view question can be drawn: single views at the unit's ability (`FORMAT`), or
+  a calibration question on a unit held (met, not shaky); never for a beginner on a shaky unit. When even that
+  question sits above the target, no photo brings the chance up to the aim. The factor is the photo draw's own targeting
+  weight, exp(−z²/2), z the distance above the target over the photos' width (`calSd`): 1 at the target or below it,
+  about half at 0.8 logits above it for well-rated photos, 0.02 at 2 logits.
+  The rule borrows the photo draw's width (`PICKD.SIGMA`, `CAL.U`) and adds no value of its own; `REACH` (1) raises the
+  factor to its power, and 0 turns the rule off.
+- **The format** is the most generous a question on the unit could have at its ability (`FORMAT`): 2 plausible choices
+  with the `k2` offset while it gets fewer than 2 traps, else 4 with `k4`. The opening hold's ease and the start's lean
+  are left out: they lower a question's target on purpose, and would set more units aside.
+- **Soft, and how a unit comes back.** Never 0: a unit set aside is still asked now and then. It comes back as its
+  ability rises, which the global level lifts while the player answers the other units (`core.js` `levelMove`), or as
+  its photos' ratings move. The opening path is unchanged.
+- **Every path checked.** The draw (`weighted`) and the custom quiz (`customDraw`) read `weight`; a comeback draws in its
+  half of the units through it too (`comebackOf`, then `nextTarget`). The exam's own weight (1 when ready, × 0.05 while it
+  waits) is unchanged: a unit at its exam is within reach. A unit opened on its card and not asked yet (`openDue`) is
+  asked once, as before. The rank share (`sharesNow`, `shareRoom`) still reads `drawW`. The opening hold reads the logged e,
+  which leaves the format's offset out ("Per-format offsets"; the cohort reading of 2026-12-01, point d): unchanged
+  here, a separate question.
+- **The contrast questions** ("One contrast queue": an Again after a mix-up, a duel slipped in) follow the same rule
+  (`model.js` `reachPick`), each in its own format and offset (`again`, `qduel`): the question is asked with the chance
+  of the best reach of its pair's units, on a unit drawn by its reach. Otherwise the Again's pair waits in its place in
+  the queue and the next pair due is tried; with none asked, this question may be a duel or a Find the X (a pair waiting
+  out of reach holds neither back, where any pair queued did) or goes to the draw, and the waiting pair is tried again
+  at the next question. A duel out of reach is not asked this time. Both units within reach: asked as before. A pair of
+  the mimicry class (its Again or duel shows the pair's species, `mimKeep`) is asked as before, outside the gate: its reach
+  would have to read only the photos `mimKeep` allows (a follow-up). Why: the REE-374 study measured the Again as the path that presses
+  most (9 to 31% of a player's answers; for P1 24%, at 54% right, against 78% outside them): every mix-up queues an
+  Again 2 questions later whatever its chance, and its own offset (`again`) is about a logit smaller than a plain
+  2-choice question's (`k2`; the players find an Again harder than other 2-choice questions), so its photo must be
+  about a logit easier, which a weak unit's photos often do not offer.
+- **What the sheet replays**: nothing here. The draw is the app's; the sheet's replay scores the answers given, so no
+  sheet change (rules D3, D4) and no rules version (rule D5).
+
+**The question** (rule L11, mechanics): with a unit, an Again or a duel set aside while its best question is out of
+reach, does a struggling beginner's right rate come back near the aim, without leaving units out for good?
+
+**The real log** (rule L12; read-only, the Answers tab to 2026-12-01 23:13 Manila; read by a one-off script outside
+this change's tools, whose replay is a follow-up of REE-373; one-step and model-based: the draw is replayed on the state
+each player was in before each answer, in time order, not on what they would have answered next). Its limits, which
+the follow-up removes: every player replayed as "new to corals" (without their first-launch history, `core.js`
+`replayProgress` `starts`), which lowers the abilities of a player who answered otherwise; each unit's easiest question
+taking one view alone in every case (the rule now takes it only where that format can be drawn, so for a beginner it
+sets a little more aside than these figures say); the mimicry class's Agains and duels counted in the gate, which they
+now bypass.
+
+| | Answers | Right | Agains and duels: share, right | Their gate (`reachPick`): mean; right at ≥ 0.5 / < 0.5 | Draw on units out of reach, before → after | Hindsight right |
+| --- | ---: | ---: | --- | --- | --- | ---: |
+| P1 (cohort of 2026-12-01) | 203 | 72% | 28%, 60% (others 77%) | 72%; 70% (43) / 29% (14) | 5% → 2% | about 75% |
+| P2 | 89 | 81% | 22%, 75% | 100% | 0% → 0% | 80% |
+| P3 | 135 | 81% | 19%, 85% | 100% | 0% → 0% | 83% |
+| Every coral player (20) | 4,111 on a unit already answered | | 885, 79% | 89%; by gate ≥ 0.9: 82% (682), 0.5 to 0.9: 74% (122), < 0.5: 58% (81) | | |
+
+Units asked by their reach, every player: within (≥ 0.9) 3,540 answers, right 84% (full expectation 82%); 0.5 to 0.9:
+453, 73% (73%); out (< 0.5): 118, 67% (67%). The reach reads real difficulty, but few answers fall on units out of
+reach: by the engine's own numbers only one of P1's 16 units was out of reach at the end (Millepora 0.39; Pocillopora
+0.51 and Montipora 0.57 just above), while three units P1 got wrong (Galaxea, Alveopora, Pocillopora) were predicted at
+0.74 to 0.77 (the REE-374 study, section 4.5). "Hindsight right": each contrast question kept with its gate's chance, the rest taken at the
+player's right rate on the other questions; arithmetic, not a replay. Where the change acts on P1: the Again gate (about
++3 points), far more than the draw (the expected right rate of the next question 81% → 82%).
+
+**Simulated** (`tools/learnsim.js` with the photo statistics served on 2026-12-02, 300 questions, the app of origin/main
+against this one; `tools/reachsim.js --sim`). The default profiles (beginner, lectureRA, strongRA, spotty; 3 seeds) stay
+near the aim with almost no unit out of reach (at most 1% of the answers), every arm alike, and a positive control (the
+draw pushed towards units out of reach) did not move them: the simulator cannot see the mechanism with them. A
+struggling beginner (`slowBeginner`, learning a quarter as fast; 5 seeds), right % over the run and by 50 answers
+against the aim of 85%:
+
+| Arm | Right | By 50 answers | Agains and duels: share, right | Answers on units out of reach |
+| --- | ---: | --- | --- | ---: |
+| origin/main | 73% | 62 73 75 77 76 74 | 29%, 82% | 4% |
+| the draw's reach only | 74% | 63 75 74 78 76 75 | 30%, 84% | 2% |
+| the contrast gate only | 74% | 65 66 75 82 76 77 | 28%, 87% | 2% |
+| both (this change) | 73% | 65 72 71 79 76 75 | 29%, 84% | 2% |
+| positive control | 72% | 63 73 73 79 72 75 | 30%, 84% | 5% |
+
+(The two arms with the gate as built: a waiting Again holds back neither a duel nor a Find the X. Before that fix, the
+gate cut the Agains and duels to 24 to 25% of the answers, the duels held back behind a waiting Again.) The arms differ
+by a point or two, inside the seeds' spread; the control moved the answers out of reach (4% → 5%) and the right rate
+(73% → 72%) only slightly. The simulated learner fails every unit alike rather than a few units past their easiest
+photos, and its Agains are easier for it than its other questions (82% against 69%), the opposite of P1's (54% against
+78%), so it does not reproduce the spiral; no unit was left out for good (an episode out of reach ended back within
+reach after a median of 2 to 5 answers). These runs read the easiest question as a pair of views or one view where
+the pair is missing, before it took the easier of the two, and before the photos' time terms were served; not run again,
+since the simulator cannot see the mechanism. The simulator cannot decide this change (rule L11); the real log
+above and real use, the change being one switch (`REACH` 0), decide.
 
 ### Which genus comes next: the progressive path
 
@@ -585,12 +690,16 @@ The "Again: A or B?" after a mix-up and the look-alike duels slipped into the ph
 2-choice contrast of a look-alike pair, under one rule (`quiz.js` `CONTRAST = {P: 0.1, GAP: 2, Q: 3}`):
 
 - A mix-up in the photo quiz queues its pair (`quiz.js` `rematchAdd`: up to `CONTRAST.Q` pairs, the oldest first; a pair
-  already waiting is not queued twice; with the queue full a new mix-up waits for its next miss). Its **Again** comes
-  `CONTRAST.GAP` questions after the mix-up, on a unit of the pair met and ready.
-- With nothing queued, a question becomes a **duel** with the chance `CONTRAST.P`, on a pair picked as the Duel tab picks
+  already waiting is not queued twice; with the queue full the oldest pair waiting out of reach gives its place, and with
+  none waiting a new mix-up waits for its next miss). Its **Again** comes
+  `CONTRAST.GAP` questions after the mix-up, on a unit of the pair met and ready, when it is within reach ("Within
+  reach": `model.js` `reachPick`); else the pair waits in its place, the next pair due is tried, and it is tried again at
+  the next question.
+- With nothing queued (or only pairs waiting out of reach), a question becomes a **duel** with the chance `CONTRAST.P`, on a pair picked as the Duel tab picks
   (`quiz.js` `duelPick`: the player's own mix-ups still made weigh × 3, pairs players often confuse and the classic
   look-alikes × 2), both units met and ready, never the pair of the previous contrast question. Not when the question
-  opens a unit, not in a comeback. Logged `quiz|d|k2`.
+  opens a unit, not in a comeback, and only when within reach (`reachPick`, as the Again; else no duel this time).
+  Logged `quiz|d|k2`.
 - Two contrast questions are at least `CONTRAST.GAP` questions apart. Duels come from the first answers on.
 
 **"Again: A or B?" rated as 2 choices**: an Again or a duel is scored with k = 2 (logged `|k2`), its photo aimed for the
