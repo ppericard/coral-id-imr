@@ -20,6 +20,7 @@
 // with --pierre-go on a GitHub runner (GITHUB_ACTIONS=true); elsewhere the command to dispatch it is printed.
 //   node tools/learnsim.js --world rated [--app truth|own|sheet] ...  the rated world (tools/ratedworld.js); --app sheet
 //                          [--times rho25|rho0|views|fast] [--every 25] [--gap -0.22]: the sheet's photo Elo
+//                          [--draw one[,floor][,memt][,noref]|none] [--easenoise 0.6]: the one draw's arms, the weak-ease world (REE-245)
 // --ach: the answer at which each achievement first came, median per profile (rule L8).
 // --live N: N live-game answers on units the path has not opened, before the first question (rule L4: they count and
 // open nothing); --liveoff records them nowhere (the live mode's version 1), the learner taught the same: the two arms of
@@ -234,6 +235,22 @@ const SEEDS = Number(arg('seeds', 5)),
   // --coralsd: the corals' genus spread in the rated world (default tools/ratedworld.js RATED.CORAL_GD, 0.286; 0.37 the
   // sensitivity variant).
   CORALSD = Number(arg('coralsd', 0)) || null,
+  // --draw one[,floor][,memt][,noref] | none (the rated world, REE-245): the switches of model.js ONE, the one draw at every
+  // level (off in the app, so main's draw by default): one turns it on; floor keeps the draw's floor; memt makes the targeting
+  // read the photo memory; noref drops the reference-level bonus; none is today's draw with RARE alone taken out (the positive
+  // control). --easenoise X: the noise of the judged ease in the world (tools/ratedworld.js RATED.EASE.NOISE, 0.35; 0.6 is
+  // REE-85's weak ease, a within-family slope of about -0.19 a point).
+  DRAWX = (() => {
+    const t = arg('draw', '')
+      .split(',')
+      .filter(Boolean);
+    const bad = t.filter(x => !['one', 'none', 'floor', 'memt', 'noref'].includes(x));
+    if (bad.length) throw new Error(`--draw: one, none, floor, memt, noref (not ${bad.join(', ')})`);
+    if (t.includes('none') && t.length > 1) throw new Error('--draw none stands alone (the positive control)');
+    if (t.length && !t.includes('none') && !t.includes('one')) throw new Error('--draw floor, memt and noref are arms of one: --draw one,floor');
+    return Object.fromEntries([...(t.includes('one') ? [['on', true]] : []), ...(t.includes('none') ? [['none', true]] : []), ...(t.includes('floor') ? [['floor', true]] : []), ...(t.includes('memt') ? [['memT', true]] : []), ...(t.includes('noref') ? [['ref', false]] : [])]);
+  })(),
+  EASENOISE = arg('easenoise', null) === null ? null : Number(arg('easenoise', null)),
   // --app sheet: the rated world's players, one per profile, play one world in turn and the
   // app reads the sheet's photo Elo replayed on their own log (tools/ratedworld.js runPop); --times the case of the
   // simulated seconds (rho25, rho0, views, fast), --every the rounds between two refreshes of the ratings served.
@@ -243,6 +260,8 @@ const SEEDS = Number(arg('seeds', 5)),
   // difficulty on the question (the real log: -0.22, LEARNING.md "Response time: genus and photo"); 0 by default.
   GAPX = Number(arg('gap', 0));
 if (!['app', 'rated'].includes(WORLD)) throw new Error('--world app or rated');
+if (WORLD !== 'rated' && (Object.keys(DRAWX).length || EASENOISE !== null)) throw new Error('--draw and --easenoise: the rated world only (--world rated)');
+if (EASENOISE !== null && !(EASENOISE >= 0 && isFinite(EASENOISE))) throw new Error('--easenoise X: the noise of the judged ease, 0 or more');
 // --budget MIN (rule L11): minutes of compute, 40 at most (the default), the run stopping there with what it has, marked
 // cut; --per-job SEC: a job's measured time at the full length, instead of the short calibration run that estimates it;
 // --pierre-go "Q number or message, date" (the reference of his go): level 3 (over 20 seeds, or over 10,000 answers in the rated world) runs only with
@@ -1371,7 +1390,7 @@ async function run(browser, base, name, seed, n = QN) {
     // string fails JSON.parse and anonId would make a random one).
     localStorage.setItem('reefid-anon-id', JSON.stringify(aid));
     localStorage.setItem('reefid-sync-subject', JSON.stringify(subj));
-    // The sync script version the app last saw (sync.js sheetV), for the gates above the floor (core.js SHEET_FLOOR).
+    // The sync script version the app last saw (sync.js sheetV; core.js SHEET_FLOOR is the least it reads).
     localStorage.setItem('reefid-sheet-v', String(sv));
     localStorage.setItem(`reefid-sync-${subj}-start`, '{"c":"new","t":1}');
     if (st)
@@ -1792,7 +1811,7 @@ function openTable(runs) {
         return null;
       }
     })();
-    return require('./ratedworld.js').main({budget: new CB.Budget(BUDGET_MIN), perJob: PERJOB, go: PIERRE_GO, subject: SUBJECT, profiles: NAMES, seeds: SEEDS, seed0: SEED0, N: QN, workers: WORKERS, dist: DIST, app: APPK, beyond: BEYOND, learner: LEARN, coralSd: CORALSD, out: OUT, commit, times: TIMESK, every: EVERY, gap: GAPX, calib: CALIBX, spknow: SPKNOW, live: LIVEN, liveOff: LIVEOFF});
+    return require('./ratedworld.js').main({budget: new CB.Budget(BUDGET_MIN), perJob: PERJOB, go: PIERRE_GO, subject: SUBJECT, profiles: NAMES, seeds: SEEDS, seed0: SEED0, N: QN, workers: WORKERS, dist: DIST, app: APPK, beyond: BEYOND, learner: LEARN, coralSd: CORALSD, out: OUT, commit, times: TIMESK, every: EVERY, gap: GAPX, calib: CALIBX, spknow: SPKNOW, live: LIVEN, liveOff: LIVEOFF, draw: DRAWX, easeNoise: EASENOISE});
   }
   await require('../tests/slot.js')('tools/learnsim.js'); // one Playwright run per 2 cores on this machine (tests/slot.js)
   const budget = new CB.Budget(BUDGET_MIN), // the clock starts with the compute (the slot is held), the calibration included

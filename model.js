@@ -18,6 +18,42 @@ const PICKD = {P: TARGET_P, AIM, SIGMA: 0.7, VARIETY: 3, FLOOR: 0.05, SINGLE: DO
 // The factor applies to the choice of the observation (by the hard share of its weight) and of its photo. Photos with
 // no judged ease (every coral photo) are never capped. docs/LEARNING.md "Rarely under ease 4 before Open Water".
 const RARE = {E: 4, FEW: 12, SHARE: 0.1};
+// One draw at every level (docs/reviews/2026-11-24-one-draw-at-every-level.md, REE-245): a switch, OFF, so today's draw is
+// unchanged and nothing here runs until a later PR turns it on, after the declared level-2 simulation is read. Pierre,
+// 2026-11-24 13:50: one continuous mechanism at every level, no phase. On, photoSet has no RARE (no cap, no Open Water
+// switch, no keep, no rare clause of whole), no variety lift (the raise of the best PICKD.VARIETY observations) and no
+// floor (drawFloor), and each observation's score is divided by the pool's density at its difficulty (densOf: w = T / rho
+// x M), so the draw picks a difficulty first and then a photo. The arms of the simulation (tools/learnsim.js --draw):
+//   floor - the floor stays (the variety lift still goes), for the exposure that rates photos;
+//   memT  - the targeting reads a photo with the player's memory of it (its difficulty plus the memory's offset, as the player
+//           expects it) and the memory factor goes (Pierre, 2026-11-24 14:47: test it as an arm); the never-seen bonus stays;
+//   ref   - false: no calib.ref bonus for a reference-level photo never seen (the one ease threshold left in the draw);
+//   none  - not the one draw: today's draw with RARE alone taken out and nothing in its place, the simulation's positive
+//           control (a known harm for a beginner); never on in the app.
+const ONE = {on: false, floor: false, memT: false, ref: true, none: false};
+// The pool's density at each observation's difficulty (the one draw's rho): for each observation of L ({d, s, c}: its
+// difficulty estimate, the targeting's width for it, how much it counts: its variants factor), the sum over every
+// observation j of c_j exp(-((d - d_j) / s) ^ 2 / 2), itself included. Observations with the same (d, s) are summed once
+// (the fish's judged-ease prior gives a handful of values), the rest in order of d, stopping where the Gaussian is nil.
+// Returns a function of an observation of L.
+function densOf(L) {
+  const G = new Map();
+  L.forEach(o => {
+    const g = G.get(o.d + '|' + o.s);
+    if (g) g.c += o.c;
+    else G.set(o.d + '|' + o.s, {d: o.d, s: o.s, c: o.c});
+  });
+  const A = [...G.values()].sort((a, b) => a.d - b.d),
+    r = new Map(),
+    reach = 7; // exp(-24.5) of the peak
+  A.forEach((g, i) => {
+    let t = g.c;
+    for (let j = i - 1; j >= 0 && g.d - A[j].d <= reach * g.s; j--) t += A[j].c * Math.exp(-0.5 * ((g.d - A[j].d) / g.s) ** 2);
+    for (let j = i + 1; j < A.length && A[j].d - g.d <= reach * g.s; j++) t += A[j].c * Math.exp(-0.5 * ((A[j].d - g.d) / g.s) ** 2);
+    r.set(g.d + '|' + g.s, t);
+  });
+  return o => r.get(o.d + '|' + o.s);
+}
 // How hard a photo of ease e counts under the cap, 0 to 1, from the eases of the observations the draw can show at full
 // weight (each by its easiest such photo; eo, easiest first). Every observation at ease RARE.E or more rotates, and at
 // least the RARE.FEW easiest: the observations at the last ease taken (b) share what is left of the RARE.FEW equally,
@@ -277,6 +313,9 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
     need.flatMap(v => pics(v, true)),
     D
   );
+  // The one draw's memory arm (ONE.memT): the targeting reads a photo seen with its memory, its difficulty plus the bucket's
+  // offset (negative: easier), in place of the memory factor.
+  const memT = ONE.on && ONE.memT;
   const h = [...recent(n).slice(-5)],
     hot = h.length ? h.filter(x => x === '1').length / h.length : 0.5;
   // Before Open Water, the hard photos' factor (RARE, rareCap below; 1 otherwise) and how hard each photo counts (0 to 1).
@@ -285,16 +324,16 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
   // off: extra difficulty when the colony only has one view, so the question will show it alone (SINGLE).
   const w = (p, off = 0) => {
     const e = D.get(p),
-      x = (e.d + off - tgt) / e.sd,
-      k = mem[p.o || p.f];
+      k = mem[p.o || p.f],
+      x = (e.d + off + (memT && k ? pm[memBucket(k)] : 0) - tgt) / e.sd;
     let r = Math.exp((-x * x) / 2) * e.cb * (held && Math.abs(x) <= 1 ? e.sb : 1);
     // Photo memory (docs/LEARNING.md "Photo memory"): a photo already shown weighs e^offset of its memory bucket (core.js
     // MEM, the subject's pmem), dividing out the odds memory adds to a right answer on it: soft, the least remembered
     // come first. A reference-level photo never seen (core.js refLevel: judged ease 4 or 5 with the reference look,
     // whatever its source) weighs the subject's calibration ref times more (SUBJECTS calib: 3 for fish, 1 for the
     // corals), whoever took it: no photo weighs more for its source (rule P1).
-    if (!k) r *= (1 + 1.5 * hot) * (e.ref ? cal.ref : 1);
-    else r *= Math.exp(pm[memBucket(k)]);
+    if (!k) r *= (1 + 1.5 * hot) * (e.ref && ONE.ref ? cal.ref : 1);
+    else if (!memT) r *= Math.exp(pm[memBucket(k)]);
     if (V.on) r *= V.f(p);
     return hardF < 1 ? r * (1 - hard(p) * (1 - hardF)) : r;
   };
@@ -331,6 +370,24 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
     return m * (calQ ? 1 : cov) * (ro.includes(k) ? 0.15 : 1);
   };
   const sc = Object.fromEntries(keys.map(k => [k, score(k)]));
+  // The one draw (ONE.on): each observation's weight divided by the density of the pool at its difficulty (densOf), so the
+  // draw chooses how hard first, by the targeting, then which observation at that difficulty. d: the mean difficulty of its
+  // photos (with the memory's offset in the memT arm), s: the width of its first photo, c: its variants factor.
+  if (ONE.on) {
+    const L = keys
+        .filter(k => sc[k] > 0)
+        .map(k => {
+          const ps = phs[k];
+          return {
+            k,
+            d: ps.reduce((t, p) => t + D.get(p).d, 0) / ps.length + (memT && mem[k] ? pm[memBucket(mem[k])] : 0),
+            s: D.get(ps[0]).sd,
+            c: phMul(k)
+          };
+        }),
+      rho = densOf(L);
+    L.forEach(o => (sc[o.k] /= rho(o)));
+  }
   // Rarely under ease 4 before Open Water (RARE): each observation's hard part, the share of its photos' weight under
   // the bar, each photo by how hard it counts (rareHard; its photo is drawn on those weights); the cap itself comes last,
   // below. The RARE.FEW easiest are observations the draw can show at full weight, each by its easiest such photo: a
@@ -343,7 +400,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
         .filter(Boolean)
         .sort((a, b) => b - a),
     es = ease(keys.flatMap(ph)),
-    rare = es.length > 0 && rareOn(n) && genScore(n) + 1e-9 < LV_AT[0],
+    rare = !ONE.on && !ONE.none && es.length > 0 && rareOn(n) && genScore(n) + 1e-9 < LV_AT[0],
     hs = {};
   if (rare) {
     const eo = ease(keys.filter(k => sc[k] > 0 && phMul(k) >= 1).map(k => ({e: Math.max(0, ...ease(ph(k).filter(p => V.f(p) >= 1)))}))),
@@ -372,17 +429,19 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
   if (live.some(whole) && ![...fresh].some(whole)) leastRecent(live.filter(whole), k => phs[k]).forEach(k => fresh.add(k));
   live.forEach(k => fresh.has(k) || (sc[k] = 0));
   const top = Math.max(0, ...Object.values(sc));
-  keys
-    .filter(k => sc[k] > 0)
-    .sort((a, b) => sc[b] - sc[a])
-    .slice(0, PICKD.VARIETY)
-    .forEach(k => {
-      if (!ro.includes(k)) sc[k] = Math.max(sc[k], 0.5 * top * phMul(k));
-    });
+  if (!ONE.on)
+    keys
+      .filter(k => sc[k] > 0)
+      .sort((a, b) => sc[b] - sc[a])
+      .slice(0, PICKD.VARIETY)
+      .forEach(k => {
+        if (!ro.includes(k)) sc[k] = Math.max(sc[k], 0.5 * top * phMul(k));
+      });
   const floor = drawFloor(keys.length);
-  keys.forEach(k => {
-    if (sc[k] > 0) sc[k] = Math.max(sc[k], floor * top * phMul(k));
-  });
+  if (!ONE.on || ONE.floor)
+    keys.forEach(k => {
+      if (sc[k] > 0) sc[k] = Math.max(sc[k], floor * top * phMul(k));
+    });
   // Rarely under ease 4 before Open Water (RARE): last, so neither the variety nor the floor lifts the hard ones back.
   if (rare) {
     hardF = rareCap(keys, sc, k => hs[k]);
@@ -1983,12 +2042,11 @@ function memRecalcAll() {
 const OWN_STATS = 'reefid-photo-stats-';
 let PBASE = store.get('reefid-photo-stats', {}) || {};
 // The photos' time terms (core.js PTIME, ptimeInto: a photo's ?stats=1 entry's 6th to 8th numbers; docs/LEARNING.md "The
-// photo's time term"), every subject's joined as the ratings are, read only from a reply of the script that serves them
-// (PTIME_SHEET, rule D4: ptmOf), {} otherwise.
+// photo's time term"), every subject's joined as the ratings are (ptmOf).
 let PTM = {};
-const ptmOf = (ph, v) => {
+const ptmOf = ph => {
   const o = {};
-  if (Number(v) >= PTIME_SHEET && ph && typeof ph === 'object')
+  if (ph && typeof ph === 'object')
     Object.keys(ph).forEach(f => {
       if (Array.isArray(ph[f]) && ph[f].length >= 8) o[f] = ph[f].slice(5, 8);
     });
@@ -2003,7 +2061,7 @@ function statsJoin(base = PBASE) {
   PSTAT = join(PBASE.photos || {}, 'photos');
   PCONF = join(PBASE.conf || {}, 'conf');
   PGD = join(gdOf(PBASE), 'gd');
-  PTM = Object.assign(ptmOf(PBASE.photos, PBASE.v), ...own.map(o => ptmOf(o.photos, o.v)));
+  PTM = Object.assign(ptmOf(PBASE.photos), ...own.map(o => ptmOf(o.photos)));
   GDIFF = {}; // genus difficulties follow the new photo stats and confusions
   if (typeof stateBump === 'function') stateBump(); // the photo statistics: an input of the views (app.js)
 }

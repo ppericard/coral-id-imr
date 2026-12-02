@@ -57,9 +57,9 @@
   // the families of the slate on the trunk, each weighted by the sum of its species' weights (rankWeights over
   // fish.json present.dauinU); on the branches every species of those families with its units, its genus when the game
   // has it as a unit (treeGenSets), the species with no unit of their own packed by genus and circle, the circle the
-  // family's. on: the species level on (sync.js speciesOn; rule D4): each species with a common-name unit (treeSpUnits)
+  // family's. on: the species level on: each species with a common-name unit (treeSpUnits)
   // has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species is packed. sci: the scientific
-  // species level on (SCI_SHEET; rule D4): each species with a scientific unit has an entry of its own, that unit in
+  // species level on: each species with a scientific unit has an entry of its own, that unit in
   // the scientific place, its common-name unit as above (none: null), so a player with none of them answered scores
   // what the tree without them gives.
   function treeScoreTree(X, F, on, sci) {

@@ -555,19 +555,14 @@ const eloLine = G => {
 // (docs/decisions/2026-11-18-decisions-from-comments-3.md).
 // One leaderboard per subject, never a merged ranking (core.js SUBJECTS board): the page shows the subject on screen's
 // (boardSubj), the first subject's for one without a leaderboard. The first one's is GET ?board=1; another's adds
-// &s=<id>. A subject whose board needs a later script (SUBJECTS boardSheet) waits for it, since an older script answers
-// with the first one's (rule D4). Each subject's board is cached apart (subjDev).
+// &s=<id>. Each subject's board is cached apart (subjDev).
 const BOARD_C = 'board-cache';
 const board0 = () => SUBJECTS.find(x => x.board);
-// The script version that serves subject S's board: its own when it names one (core.js SUBJECTS boardSheet: the sea slugs',
-// SEASLUGRP_SHEET), else any.
-const boardV = S => Number(S && S.boardSheet) || 0;
-// A board reply to show: the first subject's from any script, another's only from its version (boardV; tests/gates.test.js).
-const boardOk = (j, first, S) => !!j && j.ok === true && Array.isArray(j.rows) && (first || Number(j.v) >= boardV(S));
-// A subject's board is live once the sheet serves it (rule D4): the first one's always, another's from its version
-// (boardV; sync.js sheetV, the version of the last reply). Until then the subject has none: the page shows the first
+// A board reply to show.
+const boardOk = j => !!j && j.ok === true && Array.isArray(j.rows);
+// A subject's board is live when it has one (SUBJECTS board). A subject with none has no board: the page shows the first
 // subject's board, no rank on My progress, no announcement.
-const boardLive = S => !!S && !!S.board && (S === board0() || (typeof sheetV === 'function' && sheetV() >= boardV(S)));
+const boardLive = S => !!S && !!S.board;
 const boardSubj = () => (boardLive(SUBJ) ? SUBJ : board0());
 const boardAt = {},
   boardP = {};
@@ -586,7 +581,7 @@ const loadBoard = (S = boardSubj()) => {
     boardAt[k] = Date.now();
     boardP[k] = sheetFetch(SYNC_URL + '?board=1' + (first ? '' : '&s=' + encodeURIComponent(k)))
       .then(r => r.json())
-      .then(j => (boardOk(j, first, S) ? j : {err: j && (j.v < 14 || !first) ? 'old' : 'na'}))
+      .then(j => (boardOk(j) ? j : {err: j && (j.v < 14 || !first) ? 'old' : 'na'}))
       .catch(() => ({err: 'offline'}))
       .then(j => {
         if (!j.err)
@@ -598,31 +593,29 @@ const loadBoard = (S = boardSubj()) => {
   return boardP[k];
 };
 const boardMe = rows => (SYNC && SYNC.name ? rows.findIndex(r => String(r[0]).toLowerCase() === SYNC.name.trim().toLowerCase()) : -1);
-// Staff and cohort boards (docs/ARCHITECTURE.md): a reply from SCOPES_SHEET splits the one ranking (Code.gs board_):
+// Staff and cohort boards (docs/ARCHITECTURE.md): a reply splits the one ranking (Code.gs board_):
 // rows, the general board without the staff; staff, the trainers'; cohorts, [{n, rows}], each cohort's members but the
 // staff. The page shows the player's own cohort first, then the staff, then the general board; the other cohorts behind a
-// discreet "Other cohorts" fold (docs/decisions/2026-11-18-decisions-from-comments-3.md). An older reply: one board.
-const SCOPES_SHEET = 171;
+// discreet "Other cohorts" fold (docs/decisions/2026-11-18-decisions-from-comments-3.md). A reply with no staff: one board.
 // The player's cohort: its display name, '' for none, null when this account was never told (sync.js groupsSeen).
 const myCohort = () => {
   const o = store.get(COHORT_KEY, null);
   return SYNC && o && typeof o.c === 'string' && String(o.n).toLowerCase() === SYNC.name.trim().toLowerCase() ? o.c : null;
 };
-// Player groups, any number per player (docs/ARCHITECTURE.md): a reply from GROUPS_SHEET carries groups, [{id, n, rows}]
+// Player groups, any number per player (docs/ARCHITECTURE.md): a reply carries groups, [{id, n, rows}]
 // every group with a board, newest first (Code.gs board_), and rows, the general board without the members of an apart
 // group. The page shows the player's own groups' boards first, each under its name, then All players; every other group's
 // behind a closed "Other groups" (an empty one left out).
-const GROUPS_SHEET = 179;
 // The ids of the player's groups, null when this account was never told (sync.js groupsSeen).
 const myGroups = () => {
   const o = store.get(GROUPS_KEY, null);
   return SYNC && o && Array.isArray(o.ids) && String(o.n).toLowerCase() === SYNC.name.trim().toLowerCase() ? o.ids : null;
 };
 // The boards of a reply, in the page's order: {top: [{k, t, rows}], others: [{k, t, rows}], more: the fold's title}; one
-// untitled board before SCOPES_SHEET, or when there is no other board to show.
+// untitled board when the reply has neither groups nor staff, or when there is no other board to show.
 function boardScopes(B) {
   const one = {top: [{k: 'all', t: '', rows: B.rows}], others: []};
-  if (Number(B.v) >= GROUPS_SHEET && Array.isArray(B.groups)) {
+  if (Array.isArray(B.groups)) {
     const G = B.groups.filter(g => g && typeof g.n === 'string' && Array.isArray(g.rows)),
       m = myGroups(),
       // Never told (a reply before the account's first load): the boards that list the player.
@@ -637,7 +630,7 @@ function boardScopes(B) {
           more: 'Other groups'
         };
   }
-  if (!(Number(B.v) >= SCOPES_SHEET) || !Array.isArray(B.staff)) return one;
+  if (!Array.isArray(B.staff)) return one;
   const C = (Array.isArray(B.cohorts) ? B.cohorts : []).filter(c => c && typeof c.n === 'string' && Array.isArray(c.rows)),
     m = myCohort(),
     // Never told (a reply before the account's first load): the cohort whose board lists the player.

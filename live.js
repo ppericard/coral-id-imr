@@ -10,9 +10,6 @@
 // and are logged only if the player signs in on the end screen.
 
 // pure: begin
-// The sync script version that serves the live mode (rule D4): main's VERSION + 1 when written (tools/sheet_version.py
-// --assign sets it at merge). A reply of an older script turns the mode off with a line, nothing sent again.
-const LIVEGAME_SHEET = 172;
 // Polling: a student every 2 s, the trainer every 1.5 s, neither once the game ended. Defaults and choices of the
 // trainer's setup. TRAPS: the look-alike traps among the 3 wrong choices (model.js distractors). WAIT: one call's limit.
 const LIVE = {POLL: 2000, HOST: 1500, WAIT: 15000, NQ: [5, 10, 15, 20], LIM: [10, 20, 30], N0: 10, LIM0: 20, TRAPS: 2};
@@ -248,11 +245,9 @@ function qrSvg(m, label) {
 }
 // pure: end
 
-// A reply of a script that serves the live mode (rule D4).
-const liveFrom = j => !!j && Number(j.v) >= LIVEGAME_SHEET;
 // The channel: one call at a time from this page (a student's poll and answer never cross), each a POST to the sync
-// script through sheetFetch (a local copy or a test never reaches the real sheet: rule D1). Every reply is checked for the
-// script's version (sheetSeen, LIVEGAME_SHEET).
+// script through sheetFetch (a local copy or a test never reaches the real sheet: rule D1). Every reply says the
+// script's version (sheetSeen).
 const LIVE_CH = (() => {
   let q = Promise.resolve();
   const one = body =>
@@ -261,8 +256,7 @@ const LIVE_CH = (() => {
       new Promise((ok, no) => setTimeout(() => no(new Error('no answer')), LIVE.WAIT))
     ]).then(j => {
       if (typeof sheetSeen === 'function') sheetSeen(j);
-      if (!liveFrom(j)) return {ok: false, error: 'old'};
-      return j;
+      return j || {ok: false, error: 'net'};
     });
   const call = body => (q = q.catch(() => {}).then(() => one(body).catch(() => ({ok: false, error: 'net'}))));
   return {
@@ -294,7 +288,6 @@ const liveOn = h => {
   return h === 'host' ? k === 'live-host' : k === 'live' || k.startsWith('live|');
 };
 const LIVE_ERR = {
-  old: 'Live games are not available yet. Try again in a few minutes.',
   net: 'No connection. Trying again…',
   gone: 'This game has ended or the code is wrong.',
   full: 'This game is full.',
@@ -440,7 +433,7 @@ function livePoll() {
   if (!LV || !liveOn()) return;
   LIVE_CH.poll({code: LV.code, pid: LV.pid, pk: LV.pk, hx: LV.hx}).then(j => {
     if (!LV || !liveOn()) return;
-    if (!j.ok && ['gone', 'input', 'old'].includes(j.error)) {
+    if (!j.ok && ['gone', 'input'].includes(j.error)) {
       liveSet(LIVE_KEY.ME, null);
       return liveJoin('', liveErr(j.error));
     }
@@ -809,7 +802,7 @@ function hostPoll() {
 function hostReply(j) {
   if (!LH || !liveOn('host')) return;
   clearTimeout(LHT);
-  if (!j.ok && ['gone', 'old'].includes(j.error)) {
+  if (!j.ok && j.error === 'gone') {
     liveSet(LIVE_KEY.HOST, null);
     return hostSetup(liveErr(j.error));
   }
@@ -857,7 +850,7 @@ function hostAct(act) {
 function hostSend(act, q) {
   hostCall(act, q).then(j => {
     if (!LH) return;
-    if (j.ok || ['gone', 'old'].includes(j.error)) return hostReply(j);
+    if (j.ok || j.error === 'gone') return hostReply(j);
     if (j.error === 'phase') return hostPoll();
     // Not applied (no connection, a question refused): the screen drawn again with its buttons and the reason, and the
     // polling goes on; a poll that finds the action applied after all moves on by itself.

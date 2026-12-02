@@ -2861,3 +2861,12 @@ his remarks that answer no question are left out (the report keeps them).
   graduates into the quiz, with Astra's levels (depth and name form chosen by the engine, each step weighing at most
   1/depth), one Answers row per step, through the observe-only week like the others. Applied: REE-362,
   docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+
+## 2026-12-02
+
+- **05:35, the gate floor's three days (REE-256).** «il faut changer cette règle sur la vérification de la version du
+  script. Ça n'a aucun sens d'attendre 3 jours. Donc oui, tu vas faire ta recommandation.» Decided (the recommendation he
+  followed): the floor `SHEET_FLOOR` is a script version confirmed live, meaning the sheet's Deploy log shows its deploy
+  and a serving check OK (#1630's check), not one merged three days before; the three days came from an agent (#1076,
+  architecture review 2026-11-18 R3), never from Pierre. No test or tool checked the three days. Applied: REE-256,
+  `core/rules.js` (the floor's comment), `docs/spec/sync.md`, #1686.

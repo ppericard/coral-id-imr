@@ -330,10 +330,7 @@ function liveModule() {
   vm.createContext(ctx);
   const pure = /\/\/ pure: begin[\s\S]*?\/\/ pure: end/.exec(src);
   assert.ok(pure, 'live.js keeps its pure helpers between "// pure: begin" and "// pure: end"');
-  vm.runInContext(
-    pure[0] + '\nthis.X = {LIVEGAME_SHEET, liveCode, liveShares, liveMissed, qrMake, qrEc, qrFormat, qrLayout, qrSvg, QRV, qrMasks};',
-    ctx
-  );
+  vm.runInContext(pure[0] + '\nthis.X = {liveCode, liveShares, liveMissed, qrMake, qrEc, qrFormat, qrLayout, qrSvg, QRV, qrMasks};', ctx);
   return ctx.X;
 }
 
@@ -443,10 +440,8 @@ test('live.js: the QR code encoder (Reed-Solomon, format bits, layout) reads bac
   const svg = X.qrSvg(X.qrMake('abc'), 'QR');
   assert.ok(/^<svg class="qr" viewBox="0 0 29 29"/.test(svg) && svg.includes('fill="#fff"') && svg.includes('<path d="M'));
 });
-test('live.js: the gate is main’s script version + 1 or more; codes, shares and the most-missed questions', () => {
+test('live.js: codes, shares and the most-missed questions', () => {
   const X = liveModule();
-  const v = Number(/const VERSION = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'tools/sync/Code.gs'), 'utf8'))[1]);
-  assert.ok(X.LIVEGAME_SHEET > 161 && X.LIVEGAME_SHEET <= v + 1, `LIVEGAME_SHEET ${X.LIVEGAME_SHEET}, VERSION ${v}`);
   assert.strictEqual(X.liveCode(' 123 456 '), '123456');
   assert.strictEqual(X.liveCode('12345'), '');
   assert.deepStrictEqual(X.liveShares([3, 1, 0, 4], 8), [38, 13, 0, 50]);

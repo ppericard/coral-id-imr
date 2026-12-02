@@ -41,8 +41,8 @@ report. The admin's To do, where reports are listed with the other items, is
   `rs`), and again at each sign-out, whatever another tab wrote. If the device refuses the rewrite, the queue is dropped
   rather than keep a code, and the queue's copy under its name before the app's rename (a migration that could not write
   it) goes with it. `tests/reportcreds.test.js`.
-- **A screenshot or photo** (optional, one a report; "Screenshot or photo" under the note): offered only from the
-  sheet script version that keeps it (`REPIMG_SHEET`, rule D4). The app reduces it on the phone (about 800 px, JPEG,
+- **A screenshot or photo** (optional, one a report; "Screenshot or photo" under the note): offered
+  always (no gate left). The app reduces it on the phone (about 800 px, JPEG,
   no EXIF or GPS) and sends it with the report to the sheet's `Report images` tab; it is held in memory, never in the
   queue, so a report sent offline goes without it and the dialog says so. Pierre reads it when he handles the report
   and it is then deleted: [spec/sync.md › Report images](sync.md#report-images).

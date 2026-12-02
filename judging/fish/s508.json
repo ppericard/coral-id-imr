@@ -190,6 +190,14 @@
     0.75
    ],
    "note": "crop: the wrasse above leaves the frame (Q430)"
+  },
+  "fish-s508-cand-764173613": {
+   "code": "o1d2bs11",
+   "keep": "best"
+  },
+  "fish-s508-cand-708440257": {
+   "code": "p1g1ssk2",
+   "keep": "best"
   }
  }
 }

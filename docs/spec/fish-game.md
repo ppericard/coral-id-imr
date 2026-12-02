@@ -64,8 +64,7 @@ Pierre's ★ Cover of the unit while in play (`coverP`), else one of the wink's 
 IMR sub-entry's cues when one names it (else its own ID marks,
 [fish-sheets.md](fish-sheets.md#genus-presentation-and-id-marks)), its species and the family's photos of them) to
 `TREEU.gen`, and `TREEU.sci` lists them; the admin's `treeGen` is
-unchanged. The genera of circles 2 and 3 are in the game once the sheet replays them (`sciNow`, `sync.js` `generaOn`,
-rule D4). Tests: `tests/fishunits.test.js`.
+unchanged. The genera of circles 2 and 3 are in the game (`sciNow`; no gate left, `core.js` `SHEET_FLOOR`). Tests: `tests/fishunits.test.js`.
 
 - **An opt-in set** of the fish (`sci`, `SUBJECTS` fish `optin`): offered once a family is at Advanced, the What I
   learn card's Scientific names row any time ([below](#the-what-i-learn-card-names-rows)). `units()` is the genera of
@@ -90,10 +89,9 @@ rule D4). Tests: `tests/fishunits.test.js`.
 Pierre, 2026-11-18 (Q396, Q400 D, Q401 A, Q402 A, Q404 A); decision record
 [2026-11-18-what-i-learn-names-rows](../decisions/2026-11-18-what-i-learn-names-rows.md). A subject declares its names rows in one
 place, `app.js` `UNITS[id].learn`: `{name, line(), when(), self(), k}`, `k` the opt-in set the row switches (in
-`SUBJECTS` `optin`, so the choice syncs and merges). The fish: Common names (`sp`, shown from `SPECIES_SHEET`) and
-Scientific names (`sci`: the genera, and through `sciUp` their species); the sea slugs: Species (`ssp`, shown from
-`SCI_SHEET`); the corals: none, so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds (rule
-D4). The fish's welcome sets these rows once, in its names step right after the first-launch question
+`SUBJECTS` `optin`, so the choice syncs and merges). The fish: Common names (`sp`) and
+Scientific names (`sci`: the genera, and through `sciUp` their species); the sea slugs: Species (`ssp`); the corals: none,
+so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds, when a row has one. The fish's welcome sets these rows once, in its names step right after the first-launch question
 ([cards.md](cards.md#the-names-step-at-the-welcome): `UNITS[id].namesStep`, `namesSet`).
 
 - **A row's state** (`rowOn`): on while not turned off on the card (`Q[k + 'O']`) and either turned on (`Q[k]` true) or
@@ -143,8 +141,8 @@ docs/FISH_PATH.md "Unlock rules", docs/LEARNING.md "Fish: the species level, ste
   `question`, `.csn`; `app.js` `uplain`: a unit with `sci` is upright). Typed answers read every listed and regional name
   as the unit's (`UNITS` fish `names`, `cnTypeNames`). `model.js` `choiceKeys` keeps a wrong choice off any listed name
   of the target.
-- **Score and gate**: the tree with the species (`TREEU.treeSp`, `treeScoreTree(X, F, true)`) only when `app.js` `spOn`
-  (`sync.js` `speciesOn`: `TREE_SHEET` and `SPECIES_SHEET`, rule D4). The sheet's replay lists the species units with
+- **Score**: the tree with the species (`TREEU.treeSp`, `treeScoreTree(X, F, true)`, inside `treeSci`; no gate
+  left). The sheet's replay lists the species units with
   their `from` (`core.js` `treeReplayGen`), so a species picked wrongly and a species' start replay as the game scores
   them.
 - **Rest**: the first species card carries the milestone line (the set's `card`, a function of the unit). The
@@ -187,8 +185,8 @@ subjects, one code path (rule S1): `core.js` `SUBJECTS` `names` says which kinds
   Another species' common name, a genus or a family is no answer: the nudge says which (`app.js` `sciSay`, `typeBind`
   `say`). On the other questions their scientific names stay out of `quiz.js` `typeKind` (the name index says them).
 - **Sheet**: a unit opens its species' sheet (`core.js` `routeOut` `learn/species/sci:s091`, `treeSheets` `spOf`).
-- **Score and gate**: `TREEU.treeSci` (`treeScoreTree(X, F, true, true)`, equal to `core.js` `treeBoardTree`) and the
-  set's units only once `app.js` `sciSpOn` (`sync.js` `sciOn`: `SCI_SHEET`, rule D4), for both subjects.
+- **Score**: `TREEU.treeSci` (`treeScoreTree(X, F, true, true)`, equal to `core.js` `treeBoardTree`) and the set's
+  units (`app.js` `sciSpAll`), for both subjects; no gate left.
 - **Rest**: the first species' card (`SCI_SP` `card`, `UNITS` `sciCard`, in each subject's words). My progress shows the
   species met in their own section (`progress.js` `boardParts`, the set). The achievements fspsci1 (`achSnap`
   `setsAdv.ssp`), fboth25 (`achSnap` `both`, `achBoth`), fdauin20 (`achSnap` `top`, `UNITS` fish `top`, `app.js` `sciTop`)

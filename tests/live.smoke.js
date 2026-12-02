@@ -19,7 +19,6 @@ const {chromium} = require('./calm.js');
 const slot = require('./slot.js');
 const {loadCodeGs} = require('./gas.js');
 const ROOT = path.join(__dirname, '..');
-const LIVEGAME_SHEET = Number(/const LIVEGAME_SHEET = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'live.js'), 'utf8'))[1]);
 const SHOTS = process.env.SHOTS || '';
 // The last update note (progress.js RECALC): seen already, so no card covers the game (a player closes it).
 const RECALC_LAST = [...fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8').matchAll(/^\s+id: '([a-z0-9-]+)',$/gm)]
@@ -66,8 +65,8 @@ s.post({name: 'Pat', pin: '1234', data: {}, summary: {}, answers: []});
 const sheet = (url, body) => {
   const u = new URL(url),
     j = body ? s.post(JSON.parse(body)) : s.get(Object.fromEntries(u.searchParams));
-  // The replies say the script serves the live mode (this branch's script is that version once assigned: rule D3).
-  return JSON.parse(JSON.stringify({...j, v: Math.max(LIVEGAME_SHEET, Number(j.v) || 0)}));
+  // The replies say the script's version (every reply carries v: Code.gs json_).
+  return JSON.parse(JSON.stringify({...j, v: Number(j.v) || 0}));
 };
 
 async function page(b, base, w, init) {
