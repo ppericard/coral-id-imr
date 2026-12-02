@@ -301,27 +301,28 @@ test('answers: each spelling is logged as the same rows, in the form the sheet k
   );
   assert.strictEqual(get('c2', 'Mode'), 'quiz-duel|Acropora|Montipora');
   assert.strictEqual(get('c4', 'Answered'), '');
-  assert.deepStrictEqual([get('f1', 'Genus shown'), get('f1', 'Answered')], ['f:Damselfishes', 'f:Butterflyfishes']);
-  assert.strictEqual(get('f2', 'Mode'), 'quiz-duel|g:Chromis|f:Wrasses');
+  // the fish and the sea slugs are kept in the scheme's spelling (their switches: tests/idswitchfishsheet.test.js,
+  // tests/idswitchsheet.test.js)
+  assert.deepStrictEqual([get('f1', 'Genus shown'), get('f1', 'Answered')], ['fish:family:Damselfishes', 'fish:family:Butterflyfishes']);
+  assert.strictEqual(get('f2', 'Mode'), 'quiz-duel|fish:genus:Chromis|fish:family:Wrasses');
   assert.deepStrictEqual(
     [get('f3', 'Genus shown'), get('f3', 'Answered'), get('f3', 'Choices')],
-    ['s:s091', 'sci:s091', 's:s091 sci:s091']
+    ['fish:species:s091', 'fish:sciname:s091', 'fish:species:s091 fish:sciname:s091']
   );
   assert.strictEqual(
     get('f3', 'Offered'),
     JSON.stringify([
-      ['a', 'sci:s091', 'sc'],
-      ['d', 's:s091', 'fi102'],
+      ['a', 'fish:sciname:s091', 'sc'],
+      ['d', 'fish:species:s091', 'fi102'],
       ['r', 'species:sci', 'names']
     ])
   );
-  // the sea slugs are kept in the scheme's spelling (their switch: tests/idswitchsheet.test.js)
   assert.deepStrictEqual(
     [get('s1', 'Genus shown'), get('s2', 'Genus shown'), get('s2', 'Answered')],
     ['seaslug:family:Chromodorididae', 'seaslug:species:xgoniobranchussp5', 'seaslug:sciname:xgoniobranchussp5']
   );
   assert.strictEqual(get('s1', 'Choices'), 'seaslug:family:Chromodorididae seaslug:genus:Goniobranchus seaslug:sciname:s119434');
-  assert.ok(!/(coral|fish):(family|genus|species|sciname):/.test(JSON.stringify(A.rows)), 'no id of the new form is stored for the others');
+  assert.ok(!/coral:(family|genus|species|sciname):/.test(JSON.stringify(A.rows)), 'no id of the new form is stored for the corals');
 });
 
 test('a save: the saved copy, the summary and the leaderboard units are stored as the same, whichever the spelling', () => {
@@ -334,11 +335,19 @@ test('a save: the saved copy, the summary and the leaderboard units are stored a
   const [old, neu, mixed] = FORMS.map(run);
   sameState(neu, old, 'new');
   sameState(mixed, old, 'mixed');
-  const saved = old.get({name: 'Ana', pin: '1234'}).data;
+  // (an app that names the subjects it holds in the scheme is answered in the form kept)
+  const saved = old.get({name: 'Ana', pin: '1234', idform: 'fish,seaslug'}).data;
   assert.deepStrictEqual(Object.keys(JSON.parse(saved['reefid-sync-coral-progress'])), ['Acropora', 'Montipora', '~level']);
-  assert.deepStrictEqual(Object.keys(JSON.parse(saved['reefid-sync-fish-progress'])), ['f:Damselfishes', 'sci:s091', '~level']);
-  assert.deepStrictEqual(JSON.parse(saved['reefid-sync-fish-progress'])['f:Damselfishes'].conf, {'f:Butterflyfishes': 1});
-  assert.deepStrictEqual(JSON.parse(saved['reefid-sync-fish-custom']).g, ['f:Damselfishes', 'f:Wrasses']);
+  // (the fish are kept in the scheme: step 6b)
+  assert.deepStrictEqual(Object.keys(JSON.parse(saved['reefid-sync-fish-progress'])), [
+    'fish:family:Damselfishes',
+    'fish:sciname:s091',
+    '~level'
+  ]);
+  assert.deepStrictEqual(JSON.parse(saved['reefid-sync-fish-progress'])['fish:family:Damselfishes'].conf, {
+    'fish:family:Butterflyfishes': 1
+  });
+  assert.deepStrictEqual(JSON.parse(saved['reefid-sync-fish-custom']).g, ['fish:family:Damselfishes', 'fish:family:Wrasses']);
   const bg = old.sheets['By genus'];
   assert.deepStrictEqual(bg.rows[0].slice(0, 2), ['Name', 'Learned']);
   assert.ok(
@@ -347,7 +356,7 @@ test('a save: the saved copy, the summary and the leaderboard units are stored a
   );
   assert.strictEqual(old.sheets.RAs.rows[1][5], 'Acropora, Montipora', 'the review list, in the old form');
   assert.deepStrictEqual(JSON.parse(old.props.BOARD_UNITS_seaslug), ['seaslug:family:Chromodorididae', 'seaslug:genus:Goniobranchus']);
-  assert.strictEqual(old.ctx.boardUnits_({id: 'fish'}).f[0][0], 'f:Damselfishes');
+  assert.strictEqual(old.ctx.boardUnits_({id: 'fish'}).f[0][0], 'fish:family:Damselfishes');
   // a copy that holds a unit under both forms keeps the record with more answers, and adds its count maps
   const both = loadCodeGs();
   both.post({
@@ -361,8 +370,8 @@ test('a save: the saved copy, the summary and the leaderboard units are stored a
     },
     summary: {}
   });
-  assert.deepStrictEqual(JSON.parse(both.get({name: 'Bea', pin: '1234'}).data['reefid-sync-fish-progress']), {
-    'f:Wrasses': {ok: 5, ko: 1, conf: {'f:Damselfishes': 3}}
+  assert.deepStrictEqual(JSON.parse(both.get({name: 'Bea', pin: '1234', idform: 'fish'}).data['reefid-sync-fish-progress']), {
+    'fish:family:Wrasses': {ok: 5, ko: 1, conf: {'fish:family:Damselfishes': 3}}
   });
 });
 
@@ -670,14 +679,15 @@ test('replies, an app that names the subjects: the new form, and idDown of it is
   );
 });
 
-test('the leaderboard tree the sheet makes for the fish: past the stored size cap in the new form, it is stored and its checksum is the app’s', () => {
-  // The fish's whole tree is 33,553 characters in the form the sheet keeps and 53,368 in the new one, over the 50,000 the
-  // sheet accepts (BOARD_TREE_MAX_): it is checked in the form kept, and the checksum an app compares is of its own text.
+test('the leaderboard tree the sheet makes for the fish: past the old stored size cap in the scheme, it is stored and its checksum is the app’s', () => {
+  // The fish's whole tree is 33,553 characters in the ids in use before the scheme and 53,368 in the scheme's, over the
+  // 50,000 the sheet accepted until the fish were kept in the scheme (BOARD_TREE_MAX_ is 100,000 since step 6b): it is
+  // checked in the form kept (the scheme's), and the checksum an app compares is of its own text.
   const S = C.subjectOf('fish'),
     old = S.replayed.tree(C.contentApply(S, J('fish.json'), {content: {}})),
     neu = C.idBoard(old, id => C.idUp(id, 'fish')),
     size = T => JSON.stringify({f: T.f, s: T.s}).length;
-  assert.ok(size(old) < 50000 && size(neu) > 50000, size(old) + ' and ' + size(neu) + ' characters');
+  assert.ok(size(old) < 50000 && size(neu) > 50000 && size(neu) < 100000, size(old) + ' and ' + size(neu) + ' characters');
   const run = (T, ask) => {
     const s = loadCodeGs(),
       save = () =>
@@ -691,7 +701,8 @@ test('the leaderboard tree the sheet makes for the fish: past the stored size ca
   assert.strictEqual(n.r.bt.fish, sumOf(neu), 'the checksum of the tree as the app sent it');
   assert.strictEqual(n.again.bt.fish, n.r.bt.fish);
   sameState(n.s, o.s, 'the tree is kept in the form kept');
-  assert.deepStrictEqual(copy(n.s.ctx.boardUnits_({id: 'fish'})), copy(old));
+  assert.deepStrictEqual(copy(n.s.ctx.boardUnits_({id: 'fish'})), copy(neu), 'the scheme’s, from either app');
+  assert.strictEqual(o.r.bt.fish, sumOf(old), 'an app that names no subject is told the checksum of its own spelling');
   // an app that names no subject and sends the new form is told the checksum of what the sheet holds, as before
   assert.strictEqual(run(neu).r.bt.fish, sumOf(old));
 });

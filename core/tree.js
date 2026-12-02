@@ -301,7 +301,9 @@
   function treeGen(F, photos, sheet, unit) {
     const gen = {},
       sp = new Map((F.species || []).map(s => [s.id, s])),
-      start = new Set((F.start || []).map(id => FISH_RENAMED.ids[id] || id)),
+      // the IMR entries' families (FISH_RENAMED), spelt as the file's own ids are (a file in the scheme: idUp)
+      fam0 = (sub => id => (sub && FISH_RENAMED.ids[id] ? idUp(FISH_RENAMED.ids[id], sub) : FISH_RENAMED.ids[id]))(idSubjectOf(F)),
+      start = new Set((F.start || []).map(id => fam0(id) || id)),
       gens = new Map((F.genera || []).map(g => [g.id, g]));
     // The game photos by family: a photo goes to its species' family (fish-photos.json lists them by old entry id).
     const famOf = new Map();
@@ -325,7 +327,7 @@
         // A genus-level photo (gl, sp its genus id) goes to its genus's family, and plays for its genus unit only
         // (treeGenUnits), never for a species.
         const gl = p && p.gl && gens.get(p.sp),
-          fid = gl ? gl.family : famOf.get(p && p.sp) || (sp.has(p && p.sp) ? null : FISH_RENAMED.ids[tid]);
+          fid = gl ? gl.family : famOf.get(p && p.sp) || (sp.has(p && p.sp) ? null : fam0(tid));
         if (fid) (byFam[fid] = byFam[fid] || []).push(p);
       })
     );
@@ -1518,6 +1520,7 @@
   const idMergeRec = (a, b) =>
     (Number(b && b.ok) || 0) + (Number(b && b.ko) || 0) > (Number(a && a.ok) || 0) + (Number(a && a.ko) || 0) ? b : a;
   const idMergeNum = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a + b : a);
+  const idMergeMin = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.min(a, b) : a);
   // An object keyed by units with its keys mapped by f(key), in order. Two keys that reach one unit (a copy that holds both
   // forms of it) meet in merge(first, second).
   function idKeys(o, f, merge = a => a) {
@@ -1565,7 +1568,7 @@
     SUBJECTS.forEach(S => {
       if (only && !only.includes(S.id)) return;
       const g = id => f(id, S.id);
-      ['progress', 'intro', 'custom'].forEach(k => {
+      ['progress', 'intro', 'custom', 'wink'].forEach(k => {
         const key = subjKey(S.id, k);
         [key, keyLegacy(key)].forEach(name => {
           if (!name || typeof d[name] !== 'string') return;
@@ -1576,7 +1579,13 @@
             return;
           }
           const w =
-            k === 'custom' ? (isObj(v) && Array.isArray(v.g) && idList(v.g, g) !== v.g ? {...v, g: idList(v.g, g)} : v) : idUnits(v, g);
+            k === 'custom'
+              ? isObj(v) && Array.isArray(v.g) && idList(v.g, g) !== v.g
+                ? {...v, g: idList(v.g, g)}
+                : v
+              : k === 'wink'
+                ? idKeys(v, g, idMergeMin) // the surprise cards met: {unit: answer count when shown}, the earlier count kept
+                : idUnits(v, g);
           if (w !== v) (out = out || {...d})[name] = JSON.stringify(w);
         });
       });

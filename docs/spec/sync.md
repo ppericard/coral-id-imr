@@ -308,17 +308,21 @@ block it for 10 minutes (`wait`), and answers are logged before the progress is 
 
 The plan is [one id scheme](../reviews/2026-11-23-one-id-scheme.md) §2.2. The ids of the scheme (`fish:family:Damselfishes`,
 see [data.md](data.md#unit-ids-and-the-registry)) are read beside the ids in use before it (`f:Damselfishes`). A subject
-is **switched** to the scheme by its `SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`; the sea slugs, step 6a);
+is **switched** to the scheme by its `SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`; the sea slugs, step 6a, and
+the fish, step 6b);
 the sheet keeps and computes in the scheme's ids for a switched subject and in the old ones for every other
 (`idKept`), so a subject's storage, replays, statistics and log are in the form it is switched to.
 
 - **What it receives is brought to the form it keeps** (`core.js` `idKept(id, subject)`: an id of the scheme says its
   subject, an old one is read with the subject it comes from, the corals' when blank; `idDown` and `idUp` underneath),
   whoever sent it, in any mix: an answer's units (`g`, `a`, `ch`, a duel's `m`, the units of `of`: `idEntry`),
-  a save's saved copy (each subject's progress with the maps inside its records, first-meeting cards and custom list, under
-  the key's name and the one from before the rename: `idCopy`), its summary (`genera`, `review`, the leaderboard units or
+  a save's saved copy (each subject's progress with the maps inside its records, first-meeting cards, custom list and
+  surprise cards met (`wink`, keyed by unit, the earlier count kept), under the key's name and the one from before the
+  rename: `idCopy`), its summary (`genera`, `review`, the leaderboard units or
   tree of each subject: `idSummary`, `idBoard`), a report's units (`idReport`), the live game's choice ids (`lvQ_`), an
-  admin merge's copy, and every content file read from `main` (`mainJson_`: `data.json`, `fish.json`, `seaslug.json`,
+  admin merge's copy, an answer on an old IMR entry of the fish (`t01`, which an old app may still send: `renameLogEntry`
+  takes it to its family, the species shown picking it for `t13` and `t46`, in the scheme), and every content file read
+  from `main` (`mainJson_`: `data.json`, `fish.json`, `seaslug.json`,
   the game files, `curation.json`; `idsOfFile` maps each whole string that is an id, in keys, values and the halves of a
   pair `A|B`, a switched subject's own files and its part of `curation.json` to the scheme's spelling and the others to the
   old one, and returns the file itself when no id moves). A save's delta (`dz`) is applied to the saved copy as the app
@@ -330,7 +334,7 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   read in the scheme (`idRowKept`: the tab keeps the rows as they were logged, an old row is read as the scheme's, so the
   replays, the pooled statistics and their fold, the hold's ids and the exposure see one form), and what it caches for the
   subject (its units, tree, variant table, pools, pooled statistics) is keyed with the form (`ckey_`), so nothing cached
-  before a switch is read after it. Its rules version moves with the switch (`SEASLUG_RVS` 7, no rule change), so the
+  before a switch is read after it. Its rules version moves with the switch (`SEASLUG_RVS` 7, `FISH_RVS` 11: no rule change), so the
   replays kept are made again under the scheme and each device adopts its replay once, silently (rules D5, D6, D8).
 - **What it answers is given in the form of its asker** (`idAsk`). An app that names a subject in the request's `idform`
   (`POST {…, idform: ['seaslug']}`, `GET ?…&idform=seaslug`; `core.js` `idForm`: the subjects `SUBJECTS` knows) is answered
@@ -344,9 +348,16 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   so it has one form.
 - **No gate** (rule D4): the switch waits for this script's predecessor, the version that reads both forms and answers
   `idform` (v245, live when the switch merged: the order is the gate), and a script from before it ignores the field as
-  any it does not know. The device's side is in [storage.md](storage.md).
-- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js` (the sea slugs' switch, the
-  script run with the switch off and on), `tests/idswitch.test.js` (the engine, the routes).
+  any it does not know. The fish's switch (step 6b) adds no field and no call: it is the same script, the fish's entry in
+  `SUBJECTS` now saying `scheme`. An app of 6b that meets the script of 6a in a deploy window is answered in the scheme
+  for the fish it names (step 4's `idform`), a replay under the older rules version is not adopted (`replayAdoptS`: only a
+  version newer than the one applied) and the player's progress follows at the script's next update, as for every rules
+  version.
+  The device's side is in [storage.md](storage.md).
+- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js` and
+  `tests/idswitchfishsheet.test.js` (the sea slugs' and the fish's switch, the script run with the switch off and on),
+  `tests/idswitch.test.js` (the engine, the routes), `tests/idswitchfish.test.js` (the closing scan of the device's stores,
+  the fish's content and copies).
 
 ### The lean answer log
 
