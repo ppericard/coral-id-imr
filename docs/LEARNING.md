@@ -490,7 +490,7 @@ it shows.
   `INTRO.HOLD` or more. A run of misses adds up however long it lasts; right answers pay it back by what they beat the
   expectation by; the slack keeps a player the game slightly overrates from being held for good. One per subject, kept
   on the device (`reefid-hold`, `reefid-fish-hold`…) and, signed in, rebuilt by the sheet from every answer of that
-  subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject from `sync.js` `HOLDS_SHEET`,
+  subject since its last reset (`model.js` `holdSync`, the sheet's `hold_`; every subject, from v211,
   the real-log check in [its record](decisions/2026-11-20-one-hold-path-app.md)). While it is on the questions are easier ("Easier questions when a run goes wrong").
 - **"I've had the IMR lecture": Open all** (`model.js` `introAll`): on the first cards and in My progress, one tap
   opens every unit the lecture teaches (`UNITS` core: the corals' slate, the fish circle 1) without cards; the bonus
@@ -1114,7 +1114,7 @@ One unit per species (`core.js` `treeSpUnits`), named by its common names: the m
 player at IMR), any listed or regional name right when typed. For each family at Advanced, its species met and the next
 one in the family's commonness order open (`app.js` `spPlay`; fish.json `cmi`; the next four while the level opens its
 group: "A level opens in a group"), at the opening's usual pace and within the rank share. A species never answered starts from its family's ability; it has no mastery exam (`noex`), so its bar
-tops out at 95%. On only once the sheet replays the species units (`sync.js` `SPECIES_SHEET`, rule D4).
+tops out at 95%. On (the sheet replays the species units; no gate left).
 
 ### Species by their scientific names (step 2)
 
@@ -1128,7 +1128,7 @@ comes later). A question's choices and typed names stay among the scientific nam
 schedule on the unit's own bar: the common name under each scientific name below Open Water, the share of scientific
 names alone rising from 0 to 1 up to Advanced, then alone; typed, the usual typed share (`app.js` `sciShow`; starting
 values). Typed, the species' own common name or its genus alone is a smaller fault (Q394 A: `app.js` `sciPart`, `core.js`
-`PART`), never a gain. On only once the sheet replays them (`sync.js` `SCI_SHEET`, rule D4), both subjects.
+`PART`), never a gain. On (the sheet replays them; no gate left), both subjects.
 
 ### The rank share
 
@@ -1224,7 +1224,7 @@ re-run on 2026-11-23 are in [the review](reviews/2026-11-23-fish-sim-typed-bug-i
 
 **Sea slug achievements**: the same kinds over the sea slugs' genera, families, taxonomic groups and first circle, and
 their % every 10 points up to 100% (`core.js` `SEASLUG_ACH`); their species by their scientific names at Advanced (1, 10
-and 50), and every star at Advanced (Q369 (c)). Their timing was measured with the real game, sheet at `SCI_SHEET`
+and 50), and every star at Advanced (Q369 (c)). Their timing was measured with the real game, sheet at v198
 ([decision record](decisions/2026-11-24-seaslug-species-achievements.md)).
 
 ## Pooled statistics: photo difficulty and confusions
@@ -1326,7 +1326,7 @@ players of its level are. Decision record: docs/decisions/2026-11-21-photo-time-
   (every rating answer, on the photo Elo's own expectation), I₀ = `PDIFF.W` answers at the game's target. An expert's
   right answer brings almost no information, so a photo answered only by players who never miss keeps its term; a photo
   whose rating has learned from misses lets it go.
-- **Served** as the 6th to 8th numbers of the photo's `?stats=1` entry, from sheet `PTIME_SHEET` (rule D4; docs/spec/sync.md
+- **Served** as the 6th to 8th numbers of the photo's `?stats=1` entry, from sheet v213 (docs/spec/sync.md
   "Pooled photo statistics"). The draw's targeting, the scoring's d0 (logged in each answer's scoring record), the mastery
   exam's hardest photo and the fish cards' photo order read it through `photoDiff`; the counts (`nAnswers`, the hard-photo
   achievement) do not. The time term alone (not the enlargement term) also nets a right answer's time weight, which
@@ -1388,7 +1388,7 @@ the one reported, against the same `main` files.
   online, as the app would have read it.
 
 **The app world** (level 1's leg; `node tools/learnsim.js --stats` (the corals' statistics rebuilt from the real log with
-the terms, at `PTIME_SHEET`) `--truth gen`, the four profiles, 300 questions; before = `main`). 5 seeds: nothing
+the terms, at v213) `--truth gen`, the four profiles, 300 questions; before = `main`). 5 seeds: nothing
 breached, 7 cells unclear; one step up to 20 seeds (two looks): nothing breached, 4 cells unclear (the beginner's true
 knowledge at 300, −0.011 [−0.024]; the beginner's first Open Water, +15 answers [+49]; the lecture and strong RAs'
 longest plateau, +3 and +1 answers): "the measure cannot tell". The fish cannot run there: learnsim feeds only the
@@ -1409,7 +1409,7 @@ docs/decisions/2026-11-21-rt-net-photo.md. Code: `core.js` `rtWeight` (its `ti`)
   fade, no V(L) (they turn the terms into a difficulty), no enlargement term (a rate, not seconds). Symmetric: a fast
   answer on a photo fast for everyone earns less. A miss, a typed answer, an answer without seconds: w 1 as before.
 - **Logged and replayed.** The game nets by the terms it holds (`PTM`) and logs the term in the scoring record (`i`,
-  kept even at 0), only from sheet `RTNET_SHEET` (rule D4). The full replay takes the logged term, else the photos'
+  kept even at 0), from sheet v217 (no gate left). The full replay takes the logged term, else the photos'
   terms served when it replays (`replayProgress` photos: the corals' replays in `Code.gs` `rplMake_`, `replayedAll_`,
   the admin), so every coral answer of the log is netted, silently (rule D6). The device's own answers replayed on top
   of the sheet's replay (`sync.js`) are passed no photos yet: a pending answer logged before the gate replays there at 0,
@@ -1444,7 +1444,7 @@ docs/decisions/2026-11-21-rt-net-photo.md. Code: `core.js` `rtWeight` (its `ti`)
 - **Equivalence.** With no terms passed and none logged, the replay of every player of the log (corals, fish, sea
   slugs; the corals also with the sheet's other numbers) is identical to `main`'s.
 - **The app world** (level 1; `node tools/learnsim.js --stats` (the corals' statistics rebuilt from the real log with
-  the terms, at `RTNET_SHEET`) `--truth gen`, the default profiles, 5 seeds, 300 questions; before = `main`): its
+  the terms, at v217) `--truth gen`, the default profiles, 5 seeds, 300 questions; before = `main`): its
   simulated seconds do not depend on the photo, so it can show only that no learning path breaks, never a gain. One
   look, guardrails only (declared): no path breaks; held everywhere but the beginner's E = bar − D* at 300 answers,
   −0.508 → −0.461 (+0.047, bound +0.082 against a margin of +0.030): breached on the side the margin guards, though the
@@ -1548,7 +1548,7 @@ without `s`). The app reads:
   follow their players' answers: a pair seeded from iNaturalist's identifications (`model.js` `dataSeed`) that is offered
   together often and seldom mixed up falls under `CONF.TRAP` and stops being a look-alike. Their memory and format
   offsets stay the prior and none (`pmem`, `pfmt`), as the sheet's replay of them reads none.
-- **The fish's** (`SUBJECTS` `fish` `stats`, from sheet v189: `core.js` `FISHST_SHEET`), the same way. Rows are rated
+- **The fish's** (`SUBJECTS` `fish` `stats`, from sheet v189), the same way. Rows are rated
   at the rank each question asked, so `PGD` holds one offset per unit id (`f:`, `g:`, `s:`). Their memory and format
   offsets stay the prior and none (`pmem`, `pfmt`): using them would move the replayed progress (rule D5). The sheet
   replays a fish answer from its logged scoring record (`core.js` `scoreRec`), whatever the statistics

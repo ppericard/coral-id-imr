@@ -265,61 +265,21 @@
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
-  // The gate floor (rule D4): a sheet script version already confirmed live, at least three days before it was set
-  // here, never the version the app is built against (Pages deploys on a push to main, the script only at its next
-  // self-update, so the build's VERSION can run ahead of the live script). The app reads the script version as at least
-  // this (sync.js sheetV), also before any reply (a new device, an offline first launch), and no gate is left at or
-  // below it (tests/gates.test.js lists those removed). Raised by hand in a PR, to a version merged at least three days
-  // before (tools/sync/Code.gs VERSION's git log); never above main's VERSION (the ratchet in tests/gates.test.js). Not a
-  // gate: tools/sheet_version.py leaves it alone.
-  const SHEET_FLOOR = 131;
-  // The sync script version that replays a subject's progress under the content editor's structure (Code.gs subjGen_
-  // applies curation.json's circles and pairs, replays_ replays when the structure stamp a device applied is not its
-  // own). The app lays the structure over its units, sends its stamps and adopts a replay made under a new stamp only
-  // once the script's replies say v >= STRUCT_SHEET (rule D4); below, it applies the text slots alone (app.js treeBuild,
-  // sync.js stsAsk, replayAdoptS).
-  const STRUCT_SHEET = 146;
-  // The sync script version that replays the subject it rates photos for (SUBJECTS replay: the corals) under its content
-  // editor's look-alike pairs (Code.gs gen_ and replay_ under curation.json's pairs, keyed by the structure stamp). That
-  // subject's SUBJECTS structure sheet; a subject that names none, STRUCT_SHEET.
-  const PAIRS_SHEET = 163;
-  const structSheet = S => (S && S.structure && typeof S.structure.sheet === 'function' ? S.structure.sheet() : STRUCT_SHEET);
-  // The sync script version that stores the photo a Find the X answer tapped (Code.gs: Answers Photo answered, the
-  // entry's pa). An answer goes to the sheet with pa only once the script's replies say v >= PA_SHEET; below, the copy
-  // sent leaves it out (the queue keeps it), so an older script gets what it knows (rule D4). sync.js sends every answer
-  // through it, a save's and an anonymous send's.
-  const PA_SHEET = 141;
-  // The sync script version that stores an answer's content version (Code.gs: Answers Content version, the entry's cv;
-  // docs/ROADMAP.md "Content versions and duplicate-safe answers"). Sent with cv only once the script's replies say
-  // v >= CV_SHEET; below, the copy sent leaves it out (the queue keeps it), as for pa (rule D4).
-  const CV_SHEET = 178;
-  // The sync script version that stores an answer's Context (Code.gs: Answers Context, the entry's cx: ctxOf) and its
-  // Offered (Code.gs: Answers Offered, the entry's of: offerOf; docs/decisions/2026-11-27-answers-context-offered-columns.md).
-  // Sent with them only once the script's replies say v >= the gate; below, the copy sent leaves them out (the queue
-  // keeps them), as for pa and cv (rule D4).
-  const CX_SHEET = 239;
-  const OF_SHEET = 239;
-  // The fields a version gate trims from the copy sent (docs/spec/answer.md "How each sheet version trims an answer").
-  const LOG_GATES = [
-    ['pa', PA_SHEET],
-    ['cv', CV_SHEET],
-    ['cx', CX_SHEET],
-    ['of', OF_SHEET]
-  ];
-  const logOut = (a, v) => {
-    // (a reply with no version, NaN, is below every gate)
-    const out = a ? LOG_GATES.filter(([k, g]) => a[k] !== undefined && !(Number(v) >= g)).map(([k]) => k) : [];
-    if (!out.length) return a;
-    const o = {...a};
-    out.forEach(k => delete o[k]);
-    return o;
-  };
+  // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
+  // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
+  // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
+  // 2026-12-02). The app reads the script version as at least this (sync.js sheetV), also before any reply (a new device,
+  // an offline first launch), and no gate is left at or below it (tests/gates.test.js lists those removed). Raised by
+  // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
+  // leaves it alone.
+  const SHEET_FLOOR = 245;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
   // that means "not recorded then" from one that means "none".
   const ANS_FMT = 1;
-  // An answer's Context (the Answers' Context, docs/spec/answer.md): what produced it on the device, b the app build
+  // An answer's Context (the Answers' Context, docs/spec/answer.md; docs/decisions/2026-11-27-answers-context-offered-columns.md,
+  // with the Offered, offerOf): what produced it on the device, b the app build
   // that recorded it (sync.js appVer: "<build>-<hash>"; left out on a copy that has none), r the rules version of its
   // subject the device scored it under (rvOf), f the record format (ANS_FMT). The script adds its own version (v) when
   // it logs it (Code.gs context_). ctxRec: the same, each field checked, as the sheet keeps it ({} when none holds).

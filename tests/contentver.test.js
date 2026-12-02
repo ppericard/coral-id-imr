@@ -2,8 +2,8 @@ require('./slot.js').testGuard();
 // Content versions and duplicate-safe answers (ROADMAP; Pierre, 2026-11-18: "Bonne idée. A implémenter rapidement parce
 // que le contenu évolue vite"). Each logged answer carries the content version its subject's units were built from on the
 // device (core.js contentVersion, app.js contentVer: the data files' versions, the subject's part of the curation, the
-// structure stamp), kept in the Answers tab's last column, Content version, sent only from CV_SHEET (core.js logOut, rule
-// D4); and its id is its attempt id (core.js answerId; live.js liveAid), which the sheet logs once whatever the retries.
+// structure stamp), kept in the Answers tab's last column, Content version, sent whole with the
+// answer (rule D4: no gate left, core.js SHEET_FLOOR); and its id is its attempt id (core.js answerId; live.js liveAid), which the sheet logs once whatever the retries.
 // Every sheet check runs on the in-memory sheet (tests/gas.js, rule D1).
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -97,25 +97,11 @@ test('the app: every answer logged gets its attempt id from answerId (live: live
   // live.js logs through quiz.js recordAnswer: no log row of its own.
   assert.strictEqual((live.match(/^\s+\.\.\.cvField\(\)$/gm) || []).length, 0);
   assert.ok(live.includes('recordAnswer({'));
-  // Both of sync.js's sends go through logOut (core.js: cv left out below CV_SHEET).
+  // Both of sync.js's sends carry the queue as it is: no gate trims cv (core.js SHEET_FLOOR is past the version that stores it).
   const sync = read('sync.js');
-  assert.ok(sync.includes('answers: log.map(a => logOut(a, sheetV())),'));
-  assert.ok(sync.includes('anonAnswers: batch.map(a => logOut(a, sheetV())),'));
-});
-
-test('core.js logOut: cv only from CV_SHEET, pa only from PA_SHEET, each on its own; the queued entry untouched', () => {
-  const a = {id: 'a1', m: 'quiz|f', pa: 'fi2', cv: 'cabc'},
-    keys = v => Object.keys(C.logOut(a, v)).sort();
-  assert.ok(C.PA_SHEET < C.CV_SHEET);
-  assert.deepStrictEqual(keys(undefined), ['id', 'm']);
-  assert.deepStrictEqual(keys(C.PA_SHEET - 1), ['id', 'm']);
-  assert.deepStrictEqual(keys(C.PA_SHEET), ['id', 'm', 'pa']);
-  assert.deepStrictEqual(keys(C.CV_SHEET - 1), ['id', 'm', 'pa']);
-  assert.strictEqual(C.logOut(a, C.CV_SHEET), a);
-  assert.deepStrictEqual(a, {id: 'a1', m: 'quiz|f', pa: 'fi2', cv: 'cabc'});
-  // The gate is main's script version + 1 when written (rule D4; tools/sheet_version.py --assign moves it at merge).
-  const v = Number(/const VERSION = (\d+);/.exec(read('tools/sync/Code.gs'))[1]);
-  assert.ok(C.CV_SHEET > 176 && C.CV_SHEET <= v + 1, `CV_SHEET ${C.CV_SHEET}, VERSION ${v}`);
+  assert.ok(sync.includes('answers: log,'));
+  assert.ok(sync.includes('anonAnswers: batch,'));
+  assert.ok(!('logOut' in C));
 });
 
 // ---- The content version ----

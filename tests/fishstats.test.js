@@ -1,7 +1,6 @@
 require('./slot.js').testGuard();
 // The fish read their own pooled statistics in the app: core.js SUBJECTS fish stats makes the app ask
-// for ?stats=1&s=fish (sync.js loadOwnStats) and join the reply to the corals' (model.js statsJoin), from the script
-// version that ships this (FISHST_SHEET, rule D4). The fish's photo memory and format offsets stay the prior and none, and
+// for ?stats=1&s=fish (sync.js loadOwnStats) and join the reply to the corals' (model.js statsJoin). The fish's photo memory and format offsets stay the prior and none, and
 // their replay reads no pooled number. Against the in-memory sheet (tests/gas.js): nothing reaches the real one (rule D1).
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -61,7 +60,6 @@ function app(sheetVersion, reply) {
       SUBJ: FISH,
       SYNC_URL: 'https://sheet.invalid/exec',
       sheetV: () => sheetVersion,
-      PTIME_SHEET: C.PTIME_SHEET,
       appVer: () => 1,
       rankPhotos: () => {},
       store: {get: (k, d) => (k in kept ? plain(kept[k]) : d), set: (k, v) => (kept[k] = plain(v))},
@@ -82,9 +80,9 @@ function app(sheetVersion, reply) {
 const tick = () => new Promise(r => setImmediate(r));
 
 test('the app reads the fish’s own statistics from the script that serves this: kept, joined to the corals’, nothing else moves', async () => {
-  const V = FISH.stats,
+  const V = C.SHEET_FLOOR,
     s = sheet();
-  assert.strictEqual(V, C.FISHST_SHEET);
+  assert.strictEqual(FISH.stats, true);
   ['Ana', 'Ben'].forEach((n, j) => s.post({name: n, pin: '123' + j, data: {}, summary: {}, answers: fish(n + 'f')}));
   const reply = {...s.get({stats: '1', s: 'fish', av: '1'}), v: V};
   assert.strictEqual(reply.s, 'fish');
@@ -108,18 +106,11 @@ test('the app reads the fish’s own statistics from the script that serves this
   // the fish's reply carries photo memory and format offsets too: neither is kept (the prior and none, model.js pmem, pfmt)
   assert.ok(!('mem' in A.kept['reefid-photo-stats-fish']) && !('fmt' in A.kept['reefid-photo-stats-fish']));
 
-  // an older script (before FISHST_SHEET): nothing asked, nothing kept
-  A = app(V - 1, reply);
-  A.M.loadOwnStats();
-  await tick();
-  assert.strictEqual(A.asked.length, 0);
-  assert.ok(!('reefid-photo-stats-fish' in A.kept));
-  // a reply that does not name the fish (a script that answers with the corals'), or from an older one: not kept
+  // a reply that does not name the fish (a script that answers with the corals'): not kept
   for (const r of [
     {...reply, s: undefined},
     {...reply, s: 'coral'},
-    {...reply, s: 'seaslug'},
-    {...reply, v: V - 1}
+    {...reply, s: 'seaslug'}
   ]) {
     A = app(V, r);
     A.M.loadOwnStats();

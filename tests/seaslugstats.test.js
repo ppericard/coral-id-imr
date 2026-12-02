@@ -182,7 +182,6 @@ function app(sheetVersion, reply) {
       slateGenera: () => [...X.c1, ...X.c2, ...X.c3],
       bonusList: () => [],
       sheetV: () => sheetVersion,
-      PTIME_SHEET: C.PTIME_SHEET,
       appVer: () => 1,
       rankPhotos: () => {},
       store: {get: (k, d) => (k in kept ? plain(kept[k]) : d), set: (k, v) => (kept[k] = plain(v))},
@@ -206,12 +205,12 @@ const tick = () => new Promise(r => setImmediate(r));
 
 test('the app reads the sea slugs’ own statistics from the script that pools them: a seeded look-alike told apart drops', async () => {
   const [a, b] = PAIR,
-    V = SEA.stats,
+    V = C.SHEET_FLOOR,
     s = sheet();
   ['Ana', 'Ben'].forEach((n, j) => s.post({name: n, pin: '123' + j, data: {}, summary: {}, answers: slug(n + 's')}));
-  // the reply of the script this change ships in (its VERSION is assigned at merge: SEASLUGST_SHEET)
+  // the reply of the script at the floor
   const reply = {...s.get({stats: '1', s: 'seaslug', av: '1'}), v: V};
-  assert.strictEqual(V, C.SEASLUGST_SHEET);
+  assert.strictEqual(SEA.stats, true);
   // before: a seed of the subject's data, on the declared prior (no answer of theirs pooled)
   let A = app(V, reply);
   assert.ok(A.M.isDataLook(a, b), 'a data look-alike from the start');
@@ -230,17 +229,10 @@ test('the app reads the sea slugs’ own statistics from the script that pools t
     Object.entries(coral0[k]).forEach(([x, v]) => assert.deepStrictEqual(J[k][x], v, `${k} ${x}: the corals' as before`))
   );
   assert.ok(Object.keys(J.PSTAT).some(f => f.startsWith('seaslug-')) && J.PGD[a]);
-  // an older script (before SEASLUGST_SHEET): nothing asked, the seed stays
-  A = app(V - 1, reply);
-  A.M.loadOwnStats();
-  await tick();
-  assert.strictEqual(A.asked.length, 0);
-  assert.ok(A.M.isDataLook(a, b));
-  // a reply that does not name the sea slugs (a script that answers with the corals'), or from an older one: not kept
+  // a reply that does not name the sea slugs (a script that answers with the corals'): not kept
   for (const r of [
     {...reply, s: undefined},
-    {...reply, s: 'coral'},
-    {...reply, v: V - 1}
+    {...reply, s: 'coral'}
   ]) {
     A = app(V, r);
     A.M.loadOwnStats();
@@ -249,6 +241,6 @@ test('the app reads the sea slugs’ own statistics from the script that pools t
     assert.strictEqual(A.asked.length, 1);
     assert.ok(!('reefid-photo-stats-seaslug' in A.kept) && A.M.isDataLook(a, b), JSON.stringify({s: r.s, v: r.v}));
   }
-  // the fish read theirs from a version of their own (tests/fishstats.test.js), never the sea slugs'
-  assert.ok(TREEU.pool && TREEU.stats > SEA.stats);
+  // the fish read theirs as their own (tests/fishstats.test.js), never the sea slugs'
+  assert.ok(TREEU.pool && TREEU.stats === true);
 });

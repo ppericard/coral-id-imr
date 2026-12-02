@@ -15,7 +15,7 @@ each place where today's code breaks it (last section).
 2. **Queued**: `quiz.js` `logAnswer`: the account's queue `SYNC.log` when signed in, else `LOG0` (kept until sign-in) and
    `ANONQ` (to send); each keeps the last 2,000.
 3. **Sent**: `sync.js` `syncOnce` (a save: the whole queue, `answers`) or `sendAnon` (`anonAnswers`, 100 a request), each
-   answer through `core.js` `logOut` (below), with `av`, `rv` (and `rvs`, `sts`), `pt` and `dev`.
+   answer as queued (below), with `av`, `rv` (and `rvs`, `sts`), `pt` and `dev`.
 4. **Logged**: `Code.gs` `doPost_` → `freshAnswers_` → `logAnswers_` (a save after the code check; `anon_` for an
    anonymous send): one Answers row per new id, under the account's name or `~anon <device id>`.
 5. **Replayed**: `Code.gs` `replay_` (`rowOf_`) → `core.js` `replayProgress`, in time order, over the player's rows of one
@@ -170,17 +170,11 @@ recorded then" from one that means "none".
 
 ## How each sheet version trims an answer
 
-- **The app trims to the version the sheet says** (rule D4): `logOut` leaves out a field the sheet's version does not
-  store yet, in the copy sent only; the queue keeps it. Today: `pa` from `PA_SHEET` (141), `cv` from `CV_SHEET` (178),
-  `cx` from `CX_SHEET` (v239), `of` from `OF_SHEET` (v239).
-  The version read is the last `v` a reply said (the photo statistics, a load's, a save's or an anonymous send's reply),
-  never below `SHEET_FLOOR` (`sync.js` `sheetV`), so a field gated at or below the floor is never trimmed and its gate is
-  removed (`tests/gates.test.js`). A field trimmed is gone for that answer: the acknowledgement drops the entry that held
-  it.
-- **Never trimmed for want of a version** (REE-351): a save reads the version from the load before it (`syncOnce`), so
-  a device that has seen no reply yet still sends what its sheet stores; an anonymous send, which no load precedes,
-  holds a batch holding a field the floor trims until a reply has said a version (`sendAnon`, `sheetKnown`), and the
-  photo statistics' reply (`loadStats`) then sends it.
+- **The app sends every field** (rule D4): no gate trims the copy sent now. `pa`, `cv`, `cx` and `of` were each sent
+  only from the sheet version that stored them (`PA_SHEET` 141, `CV_SHEET` 178, `CX_SHEET` and `OF_SHEET` v239), by
+  a function of `core.js` that left the copy sent without them; the gate floor `SHEET_FLOOR` (`sync.js` `sheetV`, never
+  below it) rose to 245 (REE-256), so each gate and that function were removed (rule W3, `tests/gates.test.js`). The queue
+  is sent as it is, a save's and an anonymous send's. A new field above the floor adds its gate again, with such a trim.
 - **The sheet keeps what it knows**: `logAnswers_` reads only the keys of the table above and checks each; an unknown
   key, or an unknown key of the scoring record, is dropped without a gate. So a new field needs a gate only when the app
   must know it was kept.
@@ -192,7 +186,8 @@ recorded then" from one that means "none".
 Four different signals meet in one answer, none of them a version of the answer itself:
 
 1. **The sheet script's `VERSION`**, the `v` of every reply (rule D3): what the app reads as `sheetV`.
-2. **The gates** `*_SHEET` (rule D4), with the floor `SHEET_FLOOR`: which fields the copy sent may carry.
+2. **The gates** `*_SHEET` (rule D4), with the floor `SHEET_FLOOR` (245): which fields the copy sent may carry; none is
+   left above the floor.
 3. **The rules versions** per subject (`core.js` `RVS`, `FISH_RVS`, `SEASLUG_RVS`; rule D5): the `rv` a request says and
    a replay carries, which decides whether a replay is sent and adopted.
 4. **The content version** `cv` of each answer: the content its units were built from on the device. Logged only: the

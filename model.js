@@ -1979,12 +1979,11 @@ function memRecalcAll() {
 const OWN_STATS = 'reefid-photo-stats-';
 let PBASE = store.get('reefid-photo-stats', {}) || {};
 // The photos' time terms (core.js PTIME, ptimeInto: a photo's ?stats=1 entry's 6th to 8th numbers; docs/LEARNING.md "The
-// photo's time term"), every subject's joined as the ratings are, read only from a reply of the script that serves them
-// (PTIME_SHEET, rule D4: ptmOf), {} otherwise.
+// photo's time term"), every subject's joined as the ratings are (ptmOf).
 let PTM = {};
-const ptmOf = (ph, v) => {
+const ptmOf = ph => {
   const o = {};
-  if (Number(v) >= PTIME_SHEET && ph && typeof ph === 'object')
+  if (ph && typeof ph === 'object')
     Object.keys(ph).forEach(f => {
       if (Array.isArray(ph[f]) && ph[f].length >= 8) o[f] = ph[f].slice(5, 8);
     });
@@ -1999,7 +1998,7 @@ function statsJoin(base = PBASE) {
   PSTAT = join(PBASE.photos || {}, 'photos');
   PCONF = join(PBASE.conf || {}, 'conf');
   PGD = join(gdOf(PBASE), 'gd');
-  PTM = Object.assign(ptmOf(PBASE.photos, PBASE.v), ...own.map(o => ptmOf(o.photos, o.v)));
+  PTM = Object.assign(ptmOf(PBASE.photos), ...own.map(o => ptmOf(o.photos)));
   GDIFF = {}; // genus difficulties follow the new photo stats and confusions
   if (typeof stateBump === 'function') stateBump(); // the photo statistics: an input of the views (app.js)
 }

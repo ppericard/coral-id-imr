@@ -1181,8 +1181,7 @@ async function overlays(b, base) {
       fails.push(`Two reports from one answer: ${JSON.stringify({again, sent})}`);
     await c.close();
   }
-  // A picture with a report (Pierre, 2026-11-21, Q446): the dialog offers the input only once the sheet script has the
-  // version that keeps it (rule D4); a big picture is reduced on the device to a JPEG of at most 800 px on its long side
+  // A picture with a report (Pierre, 2026-11-21, Q446): the dialog offers the input (no gate left); a big picture is reduced on the device to a JPEG of at most 800 px on its long side
   // and about 100 kB, held in memory for its report (never in the queue); offline or not an image, the report goes
   // without it and says so.
   {
@@ -1219,12 +1218,9 @@ async function overlays(b, base) {
         window.__repbtn = b;
       });
     };
-    // an older script: no input, the dialog as before
-    await dlg(1);
-    if (await p.$('#repdlg input[name="img"]')) fails.push('Report picture: the input shows before the script keeps it (rule D4)');
-    await p.click('#repdlg [value="cancel"]');
-    // the script keeps it: pick a big picture
+    // the dialog always offers the input (no gate left): pick a big picture
     await dlg(99999);
+    if (!(await p.$('#repdlg input[name="img"]'))) fails.push('Report picture: no input in the dialog');
     await p.setInputFiles('#repdlg input[name="img"]', {name: 'shot.png', mimeType: 'image/png', buffer: png});
     await p.waitForFunction(() => /Picture ready/.test(document.querySelector('#repdlg .repimgst').textContent), null, {timeout: 15000});
     if (!(await p.isVisible('#repdlg .repimgbox img'))) fails.push('Report picture: no thumbnail after picking one');
@@ -1675,8 +1671,7 @@ const SHEET = () => {
       return body.dname === 'Anna' && body.dpin === '1234' ? {ok: true, deleted: true, v: 58} : {ok: false, error: 'pin', v: 58};
     if (body) return body.name ? {ok: true, log: true, rev: 4} : {ok: false, error: 'input'};
     // test-sheet-board: the leaderboard rows the stub serves (GET ?board=1), for the one-level check below.
-    // test-sheet-scopes: what a sheet from progress.js SCOPES_SHEET adds (v, staff, cohorts; Code.gs board_); from
-    // GROUPS_SHEET, groups.
+    // test-sheet-scopes: what the sheet adds to a board (v, staff, cohorts, groups; Code.gs board_).
     if (q.get('board') && localStorage.getItem('test-sheet-board'))
       return {
         ok: true,
@@ -2249,11 +2244,10 @@ async function signin(base) {
       if (rows.join('|') !== 'Elo 1300|Elo 1080') fails.push('one level: the board shows ' + rows.join(' | '));
     }
   );
-  // Staff and cohort boards (sheet SCOPES_SHEET): Anna's cohort's board first (its name as its
+  // Staff and cohort boards: Anna's cohort's board first (its name as its
   // heading, her row marked there and on the general board), then the staff's, then all players'; the other cohorts in
-  // the "Other cohorts" fold, closed; My progress ranks her on her cohort's board. A reply from the version before: the
-  // one board, untitled, as before.
-  for (const v of ['before', 'from'])
+  // the "Other cohorts" fold, closed; My progress ranks her on her cohort's board.
+  for (const v of ['from'])
     await run(
       () => {
         localStorage.setItem('reefid-tour', '"done"');
@@ -2271,7 +2265,7 @@ async function signin(base) {
         );
       },
       async p => {
-        const N = await p.evaluate(() => SCOPES_SHEET);
+        const N = await p.evaluate(() => SHEET_FLOOR);
         await p.evaluate(
           ([v]) =>
             localStorage.setItem(
@@ -2291,7 +2285,7 @@ async function signin(base) {
                 ]
               })
             ),
-          [v === 'from' ? N : N - 1]
+          [N]
         );
         await p.evaluate(() => go('progress'));
         await p.waitForSelector('#pbrank:not([hidden])', {timeout: 8000});
@@ -2310,16 +2304,13 @@ async function signin(base) {
           ]),
           wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
         }));
-        const want =
-          v === 'from'
-            ? {
-                rank: '#2',
-                heads: ['RA Test 2026', 'Staff', 'All players'],
-                lists: [['Cohort Q', 'Anna*'], ['Staff S'], ['Other P', 'Cohort Q', 'Anna*']],
-                more: [[false, 'Other cohorts', 'RA Later 2026']],
-                wide: false
-              }
-            : {rank: '#3', heads: [], lists: [['Other P', 'Cohort Q', 'Anna*']], more: [], wide: false};
+        const want = {
+          rank: '#2',
+          heads: ['RA Test 2026', 'Staff', 'All players'],
+          lists: [['Cohort Q', 'Anna*'], ['Staff S'], ['Other P', 'Cohort Q', 'Anna*']],
+          more: [[false, 'Other cohorts', 'RA Later 2026']],
+          wide: false
+        };
         if (JSON.stringify({rank, ...B}) !== JSON.stringify(want))
           fails.push(`scoped boards (${v} v${N}): ${JSON.stringify({rank, ...B})}`);
         // The general board's help says what is true since #1113 (no "Apart"): everyone is on it, whatever their groups.
@@ -2328,11 +2319,10 @@ async function signin(base) {
           fails.push(`board help text (${v}): ${help.slice(0, 400)}`);
       }
     );
-  // Player groups' boards (sheet GROUPS_SHEET): the boards of Anna's own groups first (by the ids her
+  // Player groups' boards: the boards of Anna's own groups first (by the ids her
   // account's last load named: reefid-groups ids), each under its name, then All players; every other group's behind the
-  // closed "Other groups", an empty one left out; My progress ranks her on the first board that lists her. A reply from the
-  // version before carries no groups: the one board, untitled, as before.
-  for (const v of ['before', 'from'])
+  // closed "Other groups", an empty one left out; My progress ranks her on the first board that lists her.
+  for (const v of ['from'])
     await run(
       () => {
         localStorage.setItem('reefid-tour', '"done"');
@@ -2350,7 +2340,7 @@ async function signin(base) {
         );
       },
       async p => {
-        const N = await p.evaluate(() => GROUPS_SHEET);
+        const N = await p.evaluate(() => SHEET_FLOOR);
         await p.evaluate(
           ([v, on]) =>
             localStorage.setItem(
@@ -2375,7 +2365,7 @@ async function signin(base) {
                   : {})
               })
             ),
-          [v === 'from' ? N : N - 1, v === 'from']
+          [N, true]
         );
         await p.evaluate(() => go('progress'));
         await p.waitForSelector('#pbrank:not([hidden])', {timeout: 8000});
@@ -2394,19 +2384,16 @@ async function signin(base) {
           ]),
           wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
         }));
-        const want =
-          v === 'from'
-            ? {
-                rank: '#2',
-                heads: ['RA Test 2026', 'All players'],
-                lists: [
-                  ['Cohort Q', 'Anna*'],
-                  ['Other P', 'Cohort Q', 'Anna*']
-                ],
-                more: [[false, 'Other groups', 'Staff']],
-                wide: false
-              }
-            : {rank: '#3', heads: [], lists: [['Other P', 'Cohort Q', 'Anna*']], more: [], wide: false};
+        const want = {
+          rank: '#2',
+          heads: ['RA Test 2026', 'All players'],
+          lists: [
+            ['Cohort Q', 'Anna*'],
+            ['Other P', 'Cohort Q', 'Anna*']
+          ],
+          more: [[false, 'Other groups', 'Staff']],
+          wide: false
+        };
         if (JSON.stringify({rank, ...B}) !== JSON.stringify(want)) fails.push(`group boards (${v} v${N}): ${JSON.stringify({rank, ...B})}`);
       }
     );
@@ -5120,8 +5107,6 @@ async function pagesVisit(b, base) {
       visit: /^[a-z0-9]{8}$/.test(e.vi || ''),
       small: JSON.stringify(e).length < 1200 && !/https?:|\.webp|\.jpg/.test(JSON.stringify(e)),
       noName: !('name' in e) && !('ename' in e),
-      // No screen before the sheet keeps it (sync.js VIEWPORT_SHEET, rule D4): the summary as it was.
-      noScreen: !('vp' in e),
       sent: !posts.length
     };
     if (Object.values(want).some(x => !x)) fails.push(`pages summary (phone): ${JSON.stringify({want, e})}`);
@@ -5156,16 +5141,15 @@ async function pagesVisit(b, base) {
       fails.push(`pages summary, sheet in a new tab: ${JSON.stringify({Q, target, posts})}`);
     await c.close();
   }
-  // From the sheet version that keeps it (sync.js VIEWPORT_SHEET), the summary carries the screen,
-  // rounded (core.js viewportOf): this 390 x 800 window at pixel ratio 1, portrait, band 361-390. Queued, never sent.
+  // The summary carries the screen, rounded (core.js viewportOf): this 390 x 800 window at pixel ratio 1, portrait, band
+  // 361-390. Queued, never sent.
   {
-    const N = Number(/const VIEWPORT_SHEET = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8'))[1]),
-      [c, p, posts] = await open(390, N);
+    const [c, p, posts] = await open(390, 0);
     await p.waitForTimeout(1100);
     await hide(p);
     const e = (await queued(p))[0] || {};
     if (JSON.stringify(e.vp) !== JSON.stringify({w: 390, h: 800, d: 1, o: 'p', b: 1}) || posts.length)
-      fails.push(`pages summary, the screen from v${N}: ${JSON.stringify({vp: e.vp, posts})}`);
+      fails.push(`pages summary, the screen: ${JSON.stringify({vp: e.vp, posts})}`);
     await c.close();
   }
   // A summary queued for one player is sent only under that player: queued signed out, it becomes
@@ -5632,6 +5616,11 @@ async function fishBasicsCheck(b, base) {
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('.unlock.startq', {timeout: 15000}).catch(() => fails.push('Fish basics: the welcome question is not asked'));
     await p.click('.unlock.startq [data-start="new"]').catch(() => {});
+    // the names step comes first (the species level has no gate left), then the basics offer
+    await p
+      .waitForSelector('.unlock.namesq [data-names="common"]', {timeout: 10000})
+      .catch(() => fails.push('new to reef fish: no names step'));
+    await p.click('.unlock.namesq [data-names="common"]').catch(() => {});
     await p.waitForSelector('.unlock.basicsq', {timeout: 10000}).catch(() => fails.push('new to reef fish: no Fish basics offer'));
     const offer = await p.evaluate(() => {
       const d = document.querySelector('.unlock.basicsq');
@@ -6878,8 +6867,7 @@ async function subjTour(b, base) {
   }
   // 5. The fish names step (app.js UNITS namesStep; Pierre, 2026-11-04): after "I know reef fish well" a forced step, one more
   // step in the count, whose answer sets the What I learn rows when the tour closes (held until then); Back shows it marked
-  // and a changed answer replaces it; changed to "I'm at IMR" it goes, nothing written; a device that has not heard the
-  // sheet (rule D4) gets no step.
+  // and a changed answer replaces it; changed to "I'm at IMR" it goes, nothing written.
   {
     const [c, p] = await open('names');
     await tap(p, '#tour [data-pick="fish"]', 'step');
@@ -6966,19 +6954,6 @@ async function subjTour(b, base) {
       .catch(() => fails.push('names step, IMR: Escape kept the tour'));
     const q3 = await p.evaluate(() => ['sp', 'spO', 'sci', 'sciO', 'sciT', 'spT'].map(k => (k in Q ? Q[k] : null)));
     if (q3.some(x => x !== null)) fails.push(`names step: changed to IMR, but written ${JSON.stringify(q3)}`);
-    await c.close();
-  }
-  {
-    // A device that has not heard the sheet script at the species level: one row on offer, no choice, the tour as before.
-    const [c, p] = await open('all');
-    await tap(p, '#tour [data-pick="fish"]', 'names step, old sheet');
-    await p
-      .waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#tour [data-start]'), null, {timeout: 30000})
-      .catch(() => {});
-    await tap(p, '#tour [data-start="know"]', 'names step, old sheet');
-    await p.waitForTimeout(600);
-    const s = await bub(p);
-    if (!s || s.n !== '3 / 8' || !/, any time$/.test(s.h)) fails.push(`names step, sheet not heard: ${JSON.stringify(s && [s.n, s.h])}`);
     await c.close();
   }
   if (errs.length) fails.push(`subject tour: page errors ${errs.slice(0, 3).join(' | ')}`);

@@ -162,11 +162,11 @@ function unitsOf(subject) {
       slate: [...X.c1, ...X.c2, ...X.c3],
       extra: X.sci,
       setK: 'sci',
-      // the species units (app.js treeGenera X.spl), in play as the app has them with the species level on (sheetV 1000):
+      // the species units (app.js treeGenera X.spl), in play as the app has them (the species level has no gate left):
       // a family's from its Advanced, one at a time in its order (app.js spPlay); the score's tree with them
       sp: X.spl || [],
       // the species by their scientific names (app.js treeGenera X.ssl, sciPlay): a genus's from its Advanced, one at a
-      // time in its order, its genus in play; the score's tree with them (treeSci), as the app has it with SCI_SHEET
+      // time in its order, its genus in play; the score's tree with them (treeSci), as the app has it
       ssp: X.ssl || [],
       rec: n => X.gen[n],
       views: n => ({wide: X.gen[n].views.wide || []}),
@@ -345,7 +345,6 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
     // app.js openOf: a closed mark (a live answer's, model.js introLive) opens no part
     openShut: n => U.c3.includes(n) && beyond !== 'yes' && !U.c3.some(u => u in ctx.introMap() && ctx.introMap()[u][3] !== 'b'),
     headScore,
-    sheetV: () => 1000,
     shuffle: a => {
       for (let i = a.length - 1; i > 0; i--) {
         const j = Math.floor(ctx.Math.random() * (i + 1));
@@ -929,7 +928,7 @@ function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject,
     const st = sheetStats(log);
     pls.forEach(pl => {
       pl.ctx.__st = st;
-      vm.runInContext('PSTAT = __st.photos; PTM = ptmOf(__st.photos, PTIME_SHEET); PGD = __st.gd; PMEM = memOf(__st.mem); GDIFF = {};', pl.ctx);
+      vm.runInContext('PSTAT = __st.photos; PTM = ptmOf(__st.photos); PGD = __st.gd; PMEM = memOf(__st.mem); GDIFF = {};', pl.ctx);
     });
   };
   for (let i = 0; i < N; i++) {
