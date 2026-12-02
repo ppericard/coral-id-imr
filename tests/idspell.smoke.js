@@ -355,7 +355,7 @@ async function playAdmin(b, base, subj, fails) {
         fails.push(`${subj}: the checks do not catch a miss: ${self}`);
 
       // 1. The quiz: every unit in play met, half of them known (typed answers, duels and Find the X come), 60 answers
-      // right and wrong, each question and its feedback checked.
+      // right and wrong (more until each format has come, below), each question and its feedback checked.
       miss(
         'quiz',
         await p.evaluate(() => {
@@ -369,7 +369,15 @@ async function playAdmin(b, base, subj, fails) {
           closeCards();
           dropPlans();
           const fmts = {};
-          for (let i = 0; i < 60; i++) {
+          // Find the X where the subject has tiles (UNITS tiles: not the corals)
+          const tiled = UNITS[SUBJ.id].tiles && pool().some(n => UNITS[SUBJ.id].tiles(n).length);
+          // The draw is random: 60 questions are asked at least, then more, one at a time, until each format the check below
+          // wants has come (a typed question needs a known unit and comes with the chance of its progress, so a run of 60
+          // missed it in 1 to 4 sea slug runs of 100; train run 46860401176), at most MAXQ in all.
+          const MAXQ = 600,
+            met = () => fmts.taxon && fmts.choices4 && fmts.typed0 && (!tiled || Object.keys(fmts).some(k => k.startsWith('find')));
+          let asked = 0;
+          for (let i = 0; i < 60 || (!met() && i < MAXQ); i++, asked++) {
             FIND.P = i % 4 === 0 ? 1 : 0.05;
             NEXTQ = null;
             twoAt = -Infinity;
@@ -388,10 +396,8 @@ async function playAdmin(b, base, subj, fails) {
           }
           if (!fmts.taxon) out.push("no answer's feedback named the photo's species");
           delete fmts.taxon;
-          // Find the X where the subject has tiles (UNITS tiles: not the corals)
-          const tiled = UNITS[SUBJ.id].tiles && pool().some(n => UNITS[SUBJ.id].tiles(n).length);
-          if (tiled && !Object.keys(fmts).some(k => k.startsWith('find'))) out.push('no Find the X question came');
-          if (!['choices4', 'typed0'].every(k => fmts[k])) out.push(`formats met: ${Object.keys(fmts)}`);
+          if (tiled && !Object.keys(fmts).some(k => k.startsWith('find'))) out.push(`no Find the X question came in ${asked}`);
+          if (!['choices4', 'typed0'].every(k => fmts[k])) out.push(`formats met in ${asked} questions: ${Object.keys(fmts)}`);
           return out;
         })
       );
