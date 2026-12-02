@@ -40,10 +40,13 @@ const units = (e = entry()) => ({
   's:s1': {name: 'S1', rank: 'species', family: 'f:A', views: {wide: LA.filter(p => p.sp === 's1')}},
   's:s2': {name: 'S2', rank: 'species', family: 'f:B', views: {wide: LB.filter(p => p.sp === 's2')}}
 });
-// model.js from varHome to mimPairs (the variants, the class's draw and its drills), plausibleK, mimTrap and pgLook, with
-// the game around them stubbed: bars by unit (genScore), the units met, the confusion scores by unit.
+// model.js from varHome to mimPairs (the variants, the class's draw and its drills), the draw's data of a unit
+// (drawPhotosCalc, easiestOf), plausibleK, mimTrap and pgLook, with the game around them stubbed: bars by unit
+// (genScore), the units met, the confusion scores by unit, a photo's difficulty (its `d`, else 0).
 function model(G, {bar = {}, met = () => true, conf = {}} = {}) {
   const code = [
+    cut(MSRC, 'const drawPhotosCalc = n => {', 'const shownViews = ', {file: 'model.js'}),
+    cut(MSRC, 'const shownViews = ', ';\n', {through: 1, file: 'model.js'}),
     cut(MSRC, 'const varHome = n => {', '\n  return out;\n}\n', {through: 1, file: 'model.js'}),
     cut(MSRC, 'const plausibleK = ', '\n}\n', {through: 1, file: 'model.js'}),
     cut(MSRC, 'const pgLook = ', '\nfunction pgWeight(', {file: 'model.js'})
@@ -59,9 +62,19 @@ function model(G, {bar = {}, met = () => true, conf = {}} = {}) {
     varRamp: C.varRamp,
     genScore: n => bar[n] || 0,
     introduced: met,
-    PICKD: {VARIETY: 3},
+    PICKD: {VARIETY: 3, SINGLE: 0.5},
     gamePics: (n, v) => (v === 'wide' ? G[n].views.wide : []),
     gamePhotoOk: () => true,
+    // the draw's data of a unit (drawPhotosCalc): each photo rated by its `d`
+    calU: () => 1,
+    photoDiffOf: () => ({}),
+    setFiles: () => new Set(),
+    nAnswers: () => 0,
+    photoDiff: (n, p) => p.d || 0,
+    calSd: () => 0.7,
+    calBonus: () => 1,
+    setBonus: () => 1,
+    refLevel: () => false,
     choiceKey: n => (G[n] || {}).name || n,
     confOf: (t, n) => conf[n] ?? 0.1,
     confusable: (t, n) => (conf[n] ?? 0.1) >= 0.2,
@@ -69,7 +82,8 @@ function model(G, {bar = {}, met = () => true, conf = {}} = {}) {
     imrFormsOf: () => [],
     CONF: {TRAP: 0.2}
   };
-  const out = '\nreturn {mimUnit, mimMix, drawHas, mimSide, mimKeep, mimPairs, plausibleK, mimTrap, pgLook};',
+  const out =
+      '\nreturn {mimUnit, mimMix, drawHas, mimSide, mimKeep, mimDrill, mimDrills, mimPairs, plausibleK, mimTrap, pgLook, drawPhotos};',
     make = new Function(...Object.keys(stubs), code + out);
   return make(...Object.values(stubs));
 }
@@ -339,8 +353,8 @@ test('rematchAdd: a mix-up on a photo of the class keeps its pair’s id for its
 });
 
 test('the duels and the Again draw the pair’s species through photoSet’s keep (quiz.js)', () => {
-  assert.ok(QSRC.includes("photoSet(t, null, Math.log(R) + ease, 2, 'again', mimKeep(mim, pair, t))"));
-  assert.ok(QSRC.includes('k = mimKeep(pair.mim, pair, t); // a pair of the mimicry class (duelPick): its species'));
+  assert.ok(QSRC.includes("photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null)"));
+  assert.ok(QSRC.includes('const k = drill ? drill[t].keep : null;'));
   assert.ok(QSRC.includes("photoSet(t, null, ease, 2, 'qduel', k)]"));
   assert.ok(QSRC.includes("holdEase(), 2, 'duel', mimKeep(pair.mim, pair, t))"));
   assert.ok(QSRC.includes('...mimPairs(list, m => mimSeen(m.pair.id))'));
