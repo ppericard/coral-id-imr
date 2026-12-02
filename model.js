@@ -279,12 +279,55 @@ const drawPhotosCalc = n => {
     if (q && (!lo || q.d < lo.d)) lo = q;
     if (!one || s.d < one.d) one = s;
   });
-  return {pics, d, lo, one};
+  return {pics, d, lo, one, sq: shadowQs(pics, d, two)};
 };
 const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
 // The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
 // of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
 const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
+// The questions the shadow selectors offer (docs/LEARNING.md "Selection in shadow"; shadowDraw), per unit, by the rule of
+// lo (one question per observation, as it is shown and scored): each shown view at one of its photos, the mean of their
+// difficulties (and widths), a single shown view PICKD.SINGLE harder, none where no shown view has a photo. Each question
+// is {d, sd, ph}: ph the photos whose memory the prediction reads (famOf). lo: the easiest question, each view at its
+// easiest photo, the lowest over the observations (the question drawPhotos lo holds, with its photos); hi: the hardest,
+// each view at its hardest photo, the highest; oq: every observation at the mean of each view's photos, so a random
+// observation is one index. null, null and [] with no question.
+const shadowQs = (pics, d, two) => {
+  const sv = shownViews(two),
+    obs = new Map();
+  for (const v of sv)
+    for (const p of pics[v] || []) {
+      const e = d.get(p),
+        k = p.o || p.f,
+        o = obs.get(k) || {},
+        x = o[v] || (o[v] = {lo: p, hi: p, s: 0, sd: 0, ps: []});
+      if (e.d < d.get(x.lo).d) x.lo = p;
+      if (e.d > d.get(x.hi).d) x.hi = p;
+      x.s += e.d;
+      x.sd += e.sd;
+      x.ps.push(p);
+      obs.set(k, o);
+    }
+  let lo = null,
+    hi = null;
+  const oq = [],
+    mean = L => L.reduce((t, x) => t + x, 0) / L.length;
+  obs.forEach(o => {
+    const L = sv.filter(v => o[v]).map(v => o[v]);
+    if (!L.length) return;
+    const one = L.length === 1 ? PICKD.SINGLE : 0,
+      at = f => {
+        const ps = L.map(f);
+        return {d: mean(ps.map(p => d.get(p).d)) + one, sd: mean(ps.map(p => d.get(p).sd)), ph: ps};
+      },
+      a = at(x => x.lo),
+      b = at(x => x.hi);
+    if (!lo || a.d < lo.d) lo = a;
+    if (!hi || b.d > hi.d) hi = b;
+    oq.push({d: mean(L.map(x => x.s / x.ps.length)) + one, sd: mean(L.map(x => x.sd / x.ps.length)), ph: L.flatMap(x => x.ps)});
+  });
+  return {lo, hi, oq};
+};
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
 // k: the question's plausible choices (plausibleK; 2 for an Again or a duel, Infinity typed), so the photo is aimed for
@@ -781,10 +824,17 @@ const reachPick = (L, f) => {
   const r = L.map(n => reachOf(n, ability(n), drawPhotos, f));
   return L.length && Math.random() < Math.max(...r) ? wpick(L, n => r[L.indexOf(n)]) : null;
 };
-const weight = (n, dp = drawPhotos) => {
+// rc: a Map that takes the unit's reach (a unit at its exam has none), for the shadow's shortlist (DRAWN, shadowDraw).
+const weight = (n, dp = drawPhotos, rc = null) => {
   const th = ability(n),
-    w1 = drawW(n, th),
-    w = examOn(n) ? (examReady(n) ? 1 : w1 * 0.05) : w1 * reachOf(n, th, dp);
+    w1 = drawW(n, th);
+  let w;
+  if (examOn(n)) w = examReady(n) ? 1 : w1 * 0.05;
+  else {
+    const r = reachOf(n, th, dp);
+    if (rc) rc.set(n, r);
+    w = w1 * r;
+  }
   return lastQs.includes(n) ? w * 0.1 : w;
 };
 // Progressive path (Pierre's rule: docs/LEARNING.md "Which genus comes next: the progressive path", "One opening rule").
@@ -1960,13 +2010,17 @@ function answeredAt(s, good, now = Date.now()) {
   if (P[LEVEL]) P[LEVEL].at = Math.max(Number(P[LEVEL].at) || 0, now);
   if (typeof stateBump === 'function') stateBump('rec'); // the records: an input of the views (app.js)
 }
+// DRAWN: the list the last draw weighed and each unit's reach in it, which the shadow's shortlist reads again (shadowDraw).
+let DRAWN = null;
 function weighted(list) {
   // The draw's data read once for the loop (drawPhotos.fn: nothing is written during it); the rank share (SHARE).
   const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
+    rc = new Map(),
     w = shareW(
       list,
-      list.map(n => weight(n, dp))
+      list.map(n => weight(n, dp, rc))
     );
+  DRAWN = {list, rc};
   const t = w.reduce((a, x) => a + x, 0);
   let r = Math.random() * t;
   for (let i = 0; i < list.length; i++) {
@@ -1985,6 +2039,244 @@ function nextTarget(list, draw = weighted) {
   last = n;
   lastQs = [...lastQs, n].slice(-4);
   return n;
+}
+// Question selection in shadow (docs/LEARNING.md "Selection in shadow"; docs/reviews/2026-12-02-selection-record-design.md).
+// On each ordinary draw the device also computes what two candidate selectors would have chosen among the same offers, and
+// the chance of the question served, and keeps them in a record on the question (quiz.js planPhoto): the soft reach weight
+// (selector A) and the bracket around the aim (selector B). Nothing is served from it: the selectors read the player's state
+// and the draw's views, write nothing (no seen mark, no lastQs, no queue, no key), and draw their random numbers from a
+// generator of their own, so the served sequence on a seed is the same with SHADOW on or off. SHADOW 0 turns it off.
+// SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes.
+const SHADOW = 1;
+const SEL_V = 1;
+// SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
+// beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
+// of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
+const SHADOW_K = 6;
+const SHADOW_OBS = 2;
+const SHADOW_BAND = 0.1;
+const SHADOW_WIDE = 0.2;
+// The full prediction of a question: its plausible choices k (the guess rate 1 / k; Infinity typed, none), the recall R of a
+// comeback, the player's ability th against the question's difficulty dm (photo, photo memory, mix-ups) with the format's
+// offset df (core.js scoreAnswer's expectation, the format offset added: core.js holdE reads a logged row the same way).
+const fullP = (th, dm, df = 0, k = 4, R = 1) => 1 / k + (1 - 1 / k) * R * sig(th - dm + df);
+// A seeded generator (mulberry32) from a number; a number from a text (hash53).
+const seededRng = seed => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+const seedOf = text => parseInt(hash53(text).slice(0, 6), 36);
+// The index drawn with a chance proportional to the weights w (uniform when none is positive).
+const rngIdx = (w, rng) => {
+  const t = w.reduce((a, x) => a + Math.max(0, x), 0);
+  if (!(t > 0)) return Math.floor(rng() * w.length);
+  let r = rng() * t;
+  for (let i = 0; i < w.length; i++) if (w[i] > 0 && (r -= w[i]) <= 0) return i;
+  return w.length - 1;
+};
+// The pool's stamp (the record's pl): 8 characters of a hash of the sorted units the ordinary draw may choose from after the
+// player's settings (app.js pool), kept per list (the pool is one array until the state version moves).
+const POOLSTAMPS = new WeakMap();
+const poolStamp = play => {
+  if (!POOLSTAMPS.has(play))
+    POOLSTAMPS.set(
+      play,
+      hash53([...play].sort().join('\n'))
+        .slice(-8)
+        .padStart(8, '0')
+    );
+  return POOLSTAMPS.get(play);
+};
+// The aim both selectors read: T, the aim at the player's level (aimP), and T', which the opening hold's ease moves up on
+// log-odds, to T + SHADOW_BAND at most (eased: only then is it recorded as the temporary aim).
+const shadowAim = () => {
+  const T = aimP(),
+    e = holdEase();
+  return e < 0 ? {T, Tp: Math.min(T + SHADOW_BAND, sig(Math.log(T / (1 - T)) - e)), eased: true} : {T, Tp: T, eased: false};
+};
+// The chance an offer would have: unit n at ability th, question q ({d, sd, ph}), k plausible choices, format offset df. The
+// offer predictor is fullP with the personal mix-up cost 0 (a candidate has no choices drawn yet, and that cost depends on
+// them: confTerm), every other term the scorer's. x is the logit the aim is compared on (shadowOffers, aimLogit).
+const shadowOffer = (n, th, q, k, df, srv = false) => {
+  const dm = q.d + famOf(n, q.ph);
+  return {n, p: fullP(th, dm, df, k), x: th - dm + df, g: 1 / k, sd: q.sd, srv};
+};
+// The logit of the aim T in an offer's format: the chance T is 1/k + (1 - 1/k) sig(x).
+const aimLogit = (T, g) => {
+  const y = (Math.min(0.999, Math.max(g + 0.001, T)) - g) / (1 - g);
+  return Math.log(y / (1 - y));
+};
+// The offers of unit n, up to 2 + SHADOW_OBS complete questions, as shown: its easiest, its hardest and SHADOW_OBS
+// observations drawn at random (shadowQs), each in the format the schedule gives the unit at its ability (as reachOf): 2
+// plausible choices while it gets fewer than 2 traps, else 4. dp: drawPhotos, or its lookup for a loop.
+const shadowOffers = (n, dp, rng) => {
+  const S = (dp(n) || {}).sq;
+  if (!S || !S.lo) return [];
+  const th = ability(n),
+    few = formatAt(th)[0] < 2,
+    k = few ? 2 : 4,
+    df = fmtOff(pfmt(), few ? 'k2' : 'k4'),
+    rest = S.oq.map((x, i) => i),
+    qs = [S.lo, S.hi];
+  for (let i = 0; i < SHADOW_OBS && rest.length; i++) qs.push(S.oq[rest.splice(Math.floor(rng() * rest.length), 1)[0]]);
+  return qs.map(q => shadowOffer(n, th, q, k, df));
+};
+// The units the offers come from: up to SHADOW_K of the draw's units, drawn without replacement with a chance proportional
+// to their reach after the rank share (shareW), the units at their exam left out (they have no reach in rc), and the served
+// unit t on top whatever the draw gave it.
+const shadowUnits = (list, t, rc, rng) => {
+  const L = list.filter(n => rc.has(n)),
+    w = shareW(
+      L,
+      L.map(n => rc.get(n))
+    ),
+    out = [];
+  for (let i = 0; i < SHADOW_K && L.length; i++) {
+    const j = rngIdx(w, rng);
+    out.push(L[j]);
+    L.splice(j, 1);
+    w.splice(j, 1);
+  }
+  return out.includes(t) ? out : [...out, t];
+};
+// What a unit weighs in both selectors beyond its offers' chances: the lift of a unit with few answers m, 1 + 1 / sqrt(1 +
+// m), and the hold-back of a unit asked in the last four questions (last4: lastQs as the draw found it, before the served
+// choice), as weight does.
+const shadowUnitW = (n, last4) => {
+  const s = P[n] || {},
+    m = (s.ok || 0) + (s.ko || 0);
+  return (1 + 1 / Math.sqrt(1 + m)) * (last4.includes(n) ? 0.1 : 1);
+};
+// Selector A, the soft reach weight: an offer weighs the photo draw's targeting weight exp(-z^2 / 2), z its distance from the
+// aim T' in logits over its width, on both sides; a unit weighs its best offer times shadowUnitW; a unit is drawn by that
+// weight, then its offer by its own. ow: each offer's weight, units and uw: the units and their weights.
+const selectA = (offers, Tp, last4, rng) => {
+  const ow = offers.map(o => Math.exp(-(((o.x - aimLogit(Tp, o.g)) / o.sd) ** 2) / 2)),
+    units = [...new Set(offers.map(o => o.n))],
+    uw = units.map(n => Math.max(...ow.filter((x, i) => offers[i].n === n)) * shadowUnitW(n, last4)),
+    n = units[rngIdx(uw, rng)],
+    mine = offers.map((o, i) => i).filter(i => offers[i].n === n);
+  return {
+    offer:
+      offers[
+        mine[
+          rngIdx(
+            mine.map(i => ow[i]),
+            rng
+          )
+        ]
+      ],
+    ow,
+    units,
+    uw
+  };
+};
+// Selector B, the bracket: among the offers within T +- SHADOW_BAND, one below T' (L) and one at or above it (H) are drawn,
+// each by shadowUnitW, and H is taken with the chance (T' - pL) / (pH - pL), else L, so the expected chance is T'. When the
+// band cannot bracket, fb says why and the offer is: one (one side only) the closest to T' on it; near (none in the band,
+// some within SHADOW_WIDE of T) the closest to T'; with none there, hard (all below) the likeliest, easy (all above) the
+// least likely, gap (extremes on both sides, never paired) the likeliest, the safer. The sample is bounded, so these say
+// "none among the offers sampled".
+const selectB = (offers, T, Tp, last4, rng) => {
+  const within = h => offers.filter(o => Math.abs(o.p - T) <= h + 1e-9),
+    // the closest to T' among L, ties at random
+    closest = L => {
+      const d = L.map(o => Math.abs(o.p - Tp)),
+        m = Math.min(...d),
+        tie = L.filter((o, i) => d[i] <= m + 1e-12);
+      return tie[Math.floor(rng() * tie.length)];
+    },
+    band = within(SHADOW_BAND),
+    lows = band.filter(o => o.p < Tp),
+    highs = band.filter(o => o.p >= Tp);
+  if (lows.length && highs.length) {
+    const L =
+        lows[
+          rngIdx(
+            lows.map(o => shadowUnitW(o.n, last4)),
+            rng
+          )
+        ],
+      H =
+        highs[
+          rngIdx(
+            highs.map(o => shadowUnitW(o.n, last4)),
+            rng
+          )
+        ],
+      ph = (Tp - L.p) / (H.p - L.p);
+    return {offer: rng() < ph ? H : L, fb: '', mix: {L, H, ph}};
+  }
+  if (lows.length || highs.length) return {offer: closest(lows.length ? lows : highs), fb: 'one'};
+  const wide = within(SHADOW_WIDE);
+  if (wide.length) return {offer: closest(wide), fb: 'near'};
+  const below = offers.filter(o => o.p < T),
+    above = offers.filter(o => o.p > T),
+    safe = offers.reduce((a, o) => (o.p > a.p ? o : a)),
+    risky = offers.reduce((a, o) => (o.p < a.p ? o : a));
+  return below.length && above.length ? {offer: safe, fb: 'gap'} : below.length ? {offer: safe, fb: 'hard'} : {offer: risky, fb: 'easy'};
+};
+// The question served, as the scorer will see it, from the planned one: the unit t asked, its choices chs (none typed), the
+// plausible choices k (Infinity typed) and the photos shown. pp: its full prediction (every term of the scorer's expectation,
+// the format offset added); po: the offer predictor's (the same with the mix-up cost 0), th and d (photo and memory) its
+// terms, df the format's offset. scoreInputs builds the scorer's inputs, so a term is never counted twice.
+const plannedP = (t, chs, k, typed, shown) => {
+  const mq = 'quiz' + (k < 4 ? '|k' + k : '') + (typed ? '|t' : ''),
+    x = scoreInputs(
+      {t, c: t, ok: true, k, chs, seen: shown, unseen: null, fx: null, R: 1, Rc: 1, mq, timed: false},
+      {unit: GX, single: PICKD.SINGLE, photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ: () => 0, pfmt}
+    ),
+    th = ability(t),
+    d = x.d0 + x.fam;
+  return {pp: fullP(th, d + x.cf, x.df, k), po: fullP(th, d, x.df, k), th, d, df: x.df};
+};
+// The selection record's keys in their order (docs/reviews/2026-12-02-selection-record-design.md section 2.1): v the policy
+// version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the prediction as scored, wa an Again's
+// waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the pool's stamp. A key with no value is left out.
+const SEL_KEYS = ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl'];
+const selRec = o => Object.fromEntries(SEL_KEYS.filter(k => o[k] !== undefined && o[k] !== '').map(k => [k, o[k]]));
+const r2 = x => Math.round(x * 100) / 100;
+// The shadow of one ordinary draw (quiz.js planPhoto): t the unit served, list the units the draw chose among (the list
+// nextTarget got), play the units in play (app.js pool), at the answers count the question shows at, last4 lastQs before the
+// served choice, shown, chs, k, typed the served question's photos, choices, plausible choices and format. null when off.
+// {rec, po, ...}: the record (route draw) and the served offer's chance, and for a test the offers and each selector's reply.
+// The shortlist reads the reach the draw just computed (DRAWN), else computes it; the random numbers are seeded from the
+// answers count and the served unit.
+function shadowDraw({t, list, play, at, last4, shown, chs, k, typed}) {
+  if (!SHADOW || !shown.length) return null;
+  const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
+    rc = DRAWN && DRAWN.list === list ? DRAWN.rc : list.reduce((m, n) => (weight(n, dp, m), m), new Map()),
+    rng = seededRng(seedOf(`${SUBJ.id}|${at}|${t}|${SEL_V}`)),
+    {T, Tp, eased} = shadowAim(),
+    sv = plannedP(t, chs, k, typed, shown),
+    served = {
+      n: t,
+      p: sv.po,
+      x: sv.th - sv.d + sv.df,
+      g: 1 / k,
+      sd: shown.reduce((a, p) => a + calSd(p), 0) / shown.length,
+      srv: true
+    },
+    offers = [...shadowUnits(list, t, rc, rng).flatMap(n => shadowOffers(n, dp, rng)), served],
+    A = selectA(offers, Tp, last4, rng),
+    B = selectB(offers, T, Tp, last4, rng),
+    rec = selRec({
+      v: SEL_V,
+      t: r2(T),
+      ta: eased ? r2(Tp) : undefined,
+      r: 'draw',
+      pp: r2(sv.pp),
+      sa: [A.offer.n, r2(A.offer.p)],
+      sb: [B.offer.n, r2(B.offer.p)],
+      fb: B.fb,
+      pl: poolStamp(play)
+    });
+  return {rec, po: sv.po, offers, A, B};
 }
 // Player ability per genus (s.th), on the photo difficulty's scale (0 = an average photo): an Elo step after each answer
 // with a volatility (Glicko-2): core.js ELO, abilityOf, eloStep, shared with the sheet's replay. A genus never answered

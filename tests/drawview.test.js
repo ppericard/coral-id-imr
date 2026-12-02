@@ -770,7 +770,10 @@ const R_FORMAT = reachCut('const FORMAT = [', 'const singleP = '),
   R_DRAW = reachCut('let lastQs = [];', '// Progressive path (Pierre'),
   R_WEIGHTED = reachCut('function weighted(list) {', '\n}\n', {through: 1}),
   R_WPICK = reachCut('function wpick(L, f) {', '\n}\n', {through: 1}),
-  R_CALC = reachCut('const drawPhotosCalc = n => {', '\n};\n', {through: 1}) + reachCut('const shownViews = ', ';\n', {through: 1});
+  R_CALC =
+    reachCut('const drawPhotosCalc = n => {', '\n};\n', {through: 1}) +
+    reachCut('const shownViews = ', ';\n', {through: 1}) +
+    reachCut('const shadowQs = ', '\n};\n', {through: 1});
 
 // th: each genus's ability; lo: each genus's easiest photo {d, sd} (null: none); level: the global level (the aim);
 // fmt: the per-format offsets served; exam: genera whose exam is on, ready true or false; P: the records.

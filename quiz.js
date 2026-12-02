@@ -1010,7 +1010,7 @@ function recordAnswer({
   // progress.js (tier 4, index.html) may come after the first answers of a first visit: its start-up check (achCheck)
   // then counts what they earned.
   if (typeof achAfter === 'function') achAfter(good, seenPh, cur);
-  return {res, s, h0};
+  return {res, s, h0, sc: ans.sc};
 }
 // tap: a Find the X's photo tapped (question), logged as pa; null for any other question. lost: the photos of ph not in
 // when answering (question go: failed for good, or the hint opened and still loading), not seen.
@@ -1085,7 +1085,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // tiles (fx) and its prompt's name, a label alone; any other question's names as its buttons showed them (sci: the
   // display of a species asked by its scientific name).
   const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null;
-  const {h0} = recordAnswer({
+  const {h0, res, sc} = recordAnswer({
     cur,
     mq,
     target,
@@ -1109,6 +1109,10 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   });
   // (exq, above: never from the custom quiz.)
   EXAMQ = null;
+  // The question's selection record, kept in memory (model.js shadowDraw), takes the prediction as scored (pd): the scorer's
+  // e with the format's offset, as the hold reads a logged row (core.js holdE), to 0.01.
+  if (photoQuiz(cur) && SHOWNQ && SHOWNQ.sl && SHOWNQ[1] === target && typeof res.e === 'number')
+    SHOWNQ.sl = selRec({...SHOWNQ.sl, pd: Math.round(100 * holdE(res.e, mq, chs.join(' '), sc)) / 100});
   // The Duel tab's relief card (reliefShow): this answer took the hold's sum across INTRO.HOLD, from below.
   if (cur.startsWith('quiz-duel')) DUELRUN = reliefNote(DUELRUN, h0, HOLDS);
   $v.querySelectorAll('.qstage .qph').forEach((f, k) => f.insertAdjacentHTML('beforeend', photoSrc(ph[k])));
@@ -3174,10 +3178,12 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // With the first cards, the question is on one of them; with a card of its own, on a genus already met. A genus opened
   // in the last OPEN.WIN answers and not asked yet is asked once ready (due), so the opening's pace is the ceiling's
   // (openPace holds the next card until then), not the luck of the draw.
-  const due = start || warm ? [] : openDue(at, list, soon);
-  const t = sel
-    ? nextTarget(warm ? warmL : sel, customDraw)
-    : nextTarget(start ? cards : warm ? warmL : due.length ? due : met.length ? met : list);
+  const due = start || warm ? [] : openDue(at, list, soon),
+    // The units the ordinary draw chooses among, and the last four questions as it finds them (the shadow selectors, below,
+    // read them before the served choice puts its own unit among them: model.js shadowDraw).
+    from = start ? cards : warm ? warmL : due.length ? due : met.length ? met : list,
+    last4 = lastQs.slice();
+  const t = sel ? nextTarget(warm ? warmL : sel, customDraw) : nextTarget(from);
   if (sel && !introduced(t)) cards = [t];
   // A look-alike duel slipped into the photo quiz (docs/LEARNING.md "Look-alike duels slipped into the photo quiz"): the
   // contrast queue's (CONTRAST, above) when no mix-up is queued, or only pairs waiting out of reach (held). Not when the
@@ -3260,6 +3266,28 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   if (typed) q.typed = 1;
   if (warm) Object.assign(q, {warm: 1, cb: Math.round(R * 1000) / 1000});
   if (sel) q.custom = 1;
+  // The selection in shadow (docs/LEARNING.md "Selection in shadow"): on the ordinary draw only, the record of what two
+  // candidate selectors would have chosen and the chance of this question, kept on the question (sl; po: the offer
+  // predictor's chance of it). Nothing here changes the question; a failure costs the player nothing.
+  if (!sel && !warm && !ex && !cards.length && !due.length) {
+    try {
+      const typedQ = !!typed,
+        sh = shadowDraw({
+          t,
+          list: from,
+          play,
+          at,
+          last4,
+          shown: set.shown || [],
+          chs: typedQ ? [] : chm,
+          k: typedQ ? TYPED.k : Math.min(chm.length, q[5] || chm.length),
+          typed: typedQ
+        });
+      if (sh) Object.assign(q, {sl: sh.rec, po: sh.po});
+    } catch (e) {
+      console.error('selection shadow', e);
+    }
+  }
   return q;
 }
 // fresh: the Duel tab's page has just been opened (app.js route: from another page, a reload, a link to another pair), a

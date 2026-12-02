@@ -262,6 +262,7 @@ const server = http.createServer((req, res) => {
       P[LEVEL] = {ok: 300, ko: 60, th: 1};
       stateBump('rec');
       const n = {hi: 0, hiT: 0, lo: 0, loT: 0};
+      let shadowed = 0;
       for (let i = 0; i < 300; i++) {
         NEXTQ = null;
         rematch = [];
@@ -274,8 +275,30 @@ const server = http.createServer((req, res) => {
         if (ty !== dom || ty !== !!TYPEDQ) fails.push(`typed question ${g}: planned ${ty}, form on screen ${dom}`);
         if (genScore(g) >= 0.85) (n.hi++, (n.hiT += ty)); // a genus near its exam (89% at the start)
         if (genScore(g) < TYPED.from) (n.lo++, (n.loT += ty)); // a beginner's genus (24% at the start), still under TYPED.from
+        const sl0 = SHOWNQ.sl;
         say(g);
+        // The selection in shadow (model.js shadowDraw, docs/LEARNING.md "Selection in shadow"): the ordinary draw keeps its
+        // record on the question, the answer adds pd; never on a card, an exam, a comeback, an Again, a duel or a Find the X.
+        if (sl0) {
+          shadowed++;
+          const r = SHOWNQ.sl,
+            bad = [SHOWNQ.intro, SHOWNQ.warm, SHOWNQ.again, SHOWNQ.auto, SHOWNQ.findx, SHOWNQ[4].exam].some(Boolean);
+          if (
+            bad ||
+            r.v !== SEL_V ||
+            r.r !== 'draw' ||
+            typeof r.pp !== 'number' ||
+            typeof r.pd !== 'number' ||
+            Math.abs(r.pp - r.pd) > 0.02 ||
+            !(r.sa && typeof r.sa[0] === 'string' && r.sa[1] > 0 && r.sa[1] < 1) ||
+            !(r.sb && typeof r.sb[0] === 'string' && r.sb[1] > 0 && r.sb[1] < 1) ||
+            !/^[0-9a-z]{8}$/.test(r.pl) ||
+            Object.keys(r).join() !== SEL_KEYS.filter(k => k in r).join()
+          )
+            fails.push(`selection record of ${g}: ${JSON.stringify(r)}${bad ? ' on a question that is no ordinary draw' : ''}`);
+        }
       }
+      if (shadowed < 100) fails.push(`selection in shadow: ${shadowed} of 300 questions carry a record`);
       if (!n.hiT || n.hiT > 0.8 * n.hi || n.loT || n.lo < 50)
         fails.push(`typed questions: ${n.hiT} of ${n.hi} on genera from 85%, ${n.loT} of ${n.lo} on genera under ${100 * TYPED.from}%`);
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
