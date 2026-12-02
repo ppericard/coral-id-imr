@@ -596,6 +596,25 @@ print(json.dumps([code, buf.getvalue()]))`);
   assert.match(text, /2 fail: s1, s2|1 species file\(s\) pass, 2 fail/);
 });
 
+test('judging_fish.py prune: a teaching entry id or a scientific name resolves to its species, as for sheets and the import (REE-382, Codex review)', () => {
+  const out = J(`import judging_fish as JF, tempfile, os, io, contextlib
+d = tempfile.mkdtemp()
+os.makedirs(os.path.join(d, 'judging', 'fish')); os.makedirs(os.path.join(d, 'data'))
+J = lambda k: {'code': 'p1g0sm14', 'keep': k}
+for s in ('s1', 's2'):
+    json.dump({'photos': {f'fish-{s}-cand-1': J('best'), f'fish-{s}-cand-9': J('best')}}, open(os.path.join(d, 'judging', 'fish', s + '.json'), 'w'))
+json.dump({'fish': {}, 'by': {}}, open(os.path.join(d, 'data', 'suggest.json'), 'w'))
+JF.P = lambda *a: os.path.join(d, *a)
+JF.SP = {'s1': {'id': 's1', 'name': 'Fishus fishii'}, 's2': {'id': 's2', 'name': 'Fishus other'}}
+JF.TEACH = {'t1': {'id': 't1', 'species': ['s1']}}
+JF.CAND = {s: [{'f': f'fish-{s}-cand-1', 'o': 'obs1'}] for s in ('s1', 's2')}
+with contextlib.redirect_stdout(io.StringIO()):
+    JF.cmd_prune(['t1'])
+    JF.cmd_prune(['Fishus other'])
+print(json.dumps([sorted(json.load(open(os.path.join(d, 'judging', 'fish', s + '.json')))['photos']) for s in ('s1', 's2')]))`);
+  assert.deepStrictEqual(out, [['fish-s1-cand-1'], ['fish-s2-cand-1']]);
+});
+
 test('judging_fish.py prune: drops only the stale photos, even from a species with photos still to judge (REE-382)', () => {
   const out = J(`import judging_fish as JF, tempfile, os, io, contextlib
 d = tempfile.mkdtemp()

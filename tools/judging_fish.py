@@ -420,7 +420,9 @@ def cmd_prune(names):
     """Drops the stale judged photos (stale) of the species (every judging file when none) from their judging file and from
     data/suggest.json, whatever else the file still lacks (a species with photos waiting to be judged cannot be imported
     yet, but its stale ones can go): nothing else is touched (REE-382)."""
-    if not names and os.path.isdir(P(JDIR)):
+    if names:
+        names = ids(names)  # a teaching entry or a scientific name gives its species, as for sheets and the import
+    elif os.path.isdir(P(JDIR)):
         names = sorted(x[:-5] for x in os.listdir(P(JDIR)) if x.endswith(".json"))
     S = load("data/suggest.json", {}) or {}
     Sf = S.get(SUBJECT) or {}
