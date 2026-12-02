@@ -1427,7 +1427,9 @@ predate the fix of REE-249 (no right typed answer recorded, so no fish exam coul
 re-run on 2026-11-23 are in [the review](reviews/2026-11-23-fish-sim-typed-bug-inventory.md).
 
 **Sea slug achievements**: the same kinds over the sea slugs' genera, families, taxonomic groups and first circle, and
-their % every 10 points up to 100% (`core.js` `SEASLUG_ACH`); their species by their scientific names at Advanced (1, 5,
+their % every 10 points up to 100% (`core.js` `SEASLUG_ACH`); ssbasics "Horns to gills" (Sea slug basics done, one 📖 bronze
+by the rule of fbasics: earned when the module's four steps are seen, never after a number of answers or an amount of
+time; [decision record](decisions/2026-12-03-seaslug-basics-achievement.md)); their species by their scientific names at Advanced (1, 5,
 10, 25 and 50), and every star at Advanced (Q369 (c)). Their timing was measured in the real game with the simulated learners
 (`tools/learnsim.js --subject seaslug --ach`), a model of a learner, not real players
 ([decision record](decisions/2026-12-02-seaslug-species-ladder.md), first list:

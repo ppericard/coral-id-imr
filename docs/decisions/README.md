@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-03 | [Sea slug basics earns an achievement, "Horns to gills"](2026-12-03-seaslug-basics-achievement.md) | #1735 |
 | 2026-12-02 | [Cards seen and comparisons opened: a log in the sheet, joined to the answers by device](2026-12-02-cards-seen-log.md) | #1703 |
 | 2026-12-02 | [The opening hold reads the full prediction, the format offset included](2026-12-02-hold-reads-full-prediction.md) | #1706 |
 | 2026-12-02 | [The sea slugs' species achievements: two more rungs, at 5 and 25 species at Advanced, beside 1, 10 and 50](2026-12-02-seaslug-species-ladder.md) | #1707 |
