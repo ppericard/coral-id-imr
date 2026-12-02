@@ -173,7 +173,8 @@ The data views:
 - the photo draw's data per unit (`model.js` `drawPhotos`, `drawPhotosCalc`): the photos each view of the unit may
   show, and each photo's difficulty (`photoDiff`), its targeting's width (`calSd`), its calibration factors (`calBonus`,
   `setBonus`), whether it is a reference-level photo (`refLevel`), its variant kind and its mimicry entry, and the
-  unit's easiest questions (`lo`, `one`: `easiestOf`, also read over a mimicry drill's photos, `mimDrill`). `photoSet`
+  unit's easiest questions (`lo`, `one`: `easiestOf`, also read over a mimicry drill's photos, `mimDrill`), and the
+  questions the shadow selectors offer beside `lo` (`sq`: `shadowQs`, docs/LEARNING.md "Selection in shadow"). `photoSet`
   reads it once per draw and `varOf` takes its kinds; the player's part of a weight (the target, the memory, the
   variants' ramps, the window of recent photos) is computed at each draw. The inputs include the subject's calibration
   and the calibration set (`app.js` `build` bumps after it is read). The reads that are the same for every photo of the
