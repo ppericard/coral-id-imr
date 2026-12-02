@@ -391,7 +391,8 @@ tunes a value on today's players (REE-55) or spends the exam reserve (Q385).
 - **Benefits.** The mid-level player's new units start with fewer traps and easier photos until breadth is there.
   The declared answer weighs more while breadth is small, which is its role (rule L10). A placement test taken gives
   breadth at once (its answers count as evidence on locked units, rule L4), so the fast lane and the cautious start
-  fit together. No new constant.
+  fit together. No new constant; `START.N` (10) would then count units where it counts answers today, and whether
+  10 is still the right starting value belongs to the design note (a starting value from logic, REE-55).
 - **Risks.** A real expert who answered "new" waits for breadth before every new unit starts hard: slower by one or
   two easy questions a unit over the first ten to twenty units [inference, not measured]. This is the «freiner les
   vrais experts» side, bounded by the first-launch answer and the test. It changes the ability a replay rebuilds, so
@@ -462,7 +463,8 @@ Pierre's reading of rule L8 (REE-164 is the neighbouring issue).
   2. **Its re-offer card** (Pierre, 2026-11-23 21:22: conditions to define, among them a success well above the aim
      and the one-tap answers) reads the player's own words first: "Bored", "Too easy", "Want harder photos? Yes"
      (`core/pulse.js`). The measured "ahead" of option B is the second trigger. "Too hard" leads to the existing
-     gentle offer (the basics, a lower start), not to the test.
+     gentle offer (the basics, a lower start), not to the test. That offer exists for the corals only today (the
+     level-change cards are off in fish and sea slugs, `startFb` false).
   3. **What its result sets**: the first-launch variables (rule L10), and, with option A, the breadth its answers
      bring.
 - **Label: taken** (adaptive placement, decided) **and adapted** (chosen difficulty, section 5.5; boredom, 5.4).
@@ -474,8 +476,9 @@ Pierre's reading of rule L8 (REE-164 is the neighbouring issue).
 
 ### F. Questions that do not count
 
-- **What exists** [code]: three treatments. Never counted (the wink). Observed, then counted (a new format's first
-  period). Counted as evidence, never as the path (the placement test, a live game: rule L4).
+- **What exists**: three treatments. Never counted (the wink) [code]. Observed, then counted (a new format's first
+  period) [decided: 2026-12-01 19:43, REE-362; not checked in the code]. Counted as evidence, never as the path (a
+  live game today, the placement test once built: rule L4) [rule].
 - **Recommended.** No fourth treatment and no probe now. A future need picks one of the three.
 - **Open.** Whether Q385 («Je pensais qu'on gardait des photos pour la fin») is about the reserve's photos only is
   still Pierre's to say. His condition of 2026-11-23 about the local success rate is recorded as not settled
@@ -516,12 +519,14 @@ and nothing after); harder questions at a fixed rate; evidence-only probes insid
 **A mechanics question for option A**, for a simulation, named before any run: *with a new unit starting from the
 level by units answered, does a learner who knows some groups of units and not the others stop collapsing when units
 of the other groups open, and how many answers later does a uniform expert reach look-alike traps on a new unit?*
-The simulator has such a learner (`tools/learnprof.js` `spotty`, `strongBack`) and experts. Failure-sized thresholds
-to declare first: the spotty learner more than 10 points under the aim over 50 answers after openings where today's
-start is too; a unit that never reaches traps; the expert's first trap on a new unit more than 5 answers later.
-Both learners (item and count). It decides mechanics only.
+The simulator has such a learner for the corals (`tools/learnprof.js` `spotty`, `strongBack`) and experts.
+Failure-sized thresholds to declare first: the spotty learner more than 10 points under the aim over 50 answers after
+openings where today's start is too; a unit that never reaches traps; the expert's first trap on a new unit more than
+5 answers later. Both learners (item and count). If today's start does not make the spotty learner fall in the first
+place, the run says "the simulator cannot see this" and stops (rule L11). It decides mechanics only.
 
-**The real log, when the selection record is in it** (REE-377), read per player and by subject, descriptive:
+**The real log**, read per player and by subject, descriptive. Reading 2 waits for the selection record (REE-377).
+Readings 1, 3, 4 and 5 need no new field and could be made on today's log; this study did not make them (section 2).
 
 1. **New units**: the first 5 answers on each newly opened unit, right against the served prediction, by the number
    of units the level rested on at the opening. This is the measure of section 4.4's step 2. It says whether option A
@@ -531,7 +536,8 @@ Both learners (item and count). It decides mechanics only.
 4. **Pace**: the shown % at 100, 200 and 400 answers, by first-launch answer and subject; the typed share once the
    trial runs.
 5. **The players' own words**: the one-tap answers already in the Events tab (a few hundred rows), by subject and by
-   the level and recent right rate each row carries. Never read so far for this question; no new logging needed.
+   the level and recent right rate each row carries. Study B read them to 2026-11-25; its summary on REE-191 gives no
+   figure by level. No new logging needed.
 
 **The gate** for each reversible build is a Data issue in REE-304's form (about 1,500 answers from at least 5 players
 new since the change, 100 each), its reading declared in advance. The effect question (do players stay, do they
