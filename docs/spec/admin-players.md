@@ -504,6 +504,11 @@ page in `core.js` `SUBJECTS` admin pages (the shared core part's own lane).
   than `CARDS.LEAD` (2 minutes) earlier, is left out of before (the page offers the comparison after a wrong answer,
   so it would read as an improvement on its own). Only a device with questions on both sides counts, the pooled rows
   and each pair's.
+- **Left out**: the players and devices left out of the statistics (Players › List › Leave out; the player list's ids, else
+  the answer read's `excluded`), as the Analyses report does (`analysis.js` `leftOut`), and the Cards rows of a device whose
+  every answer is theirs (`cardsLeftOut`). The tab is read as its newest `CARDS.READ` = 10,000 rows: a read that comes back
+  nearly full (`cardsCut`) leaves out of both tables the devices whose first row read is within `CARDS.GRACE` (a week) of
+  the oldest row read, since their first card or first opening may be older, and the page says how many.
 - **What it can conclude** (rule A5): descriptive, no verdict, never what a card or a comparison caused (who reads a
   card or opens a comparison is not random, and answers improve with time). Each table says *Not enough data yet* with
   its thresholds until they are met: `CARDS.FIRST` = 30 first answers in each row; `CARDS.PAIR_DEVS` = 5 devices and

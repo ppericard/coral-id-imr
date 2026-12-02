@@ -9,7 +9,7 @@ const test = require('node:test'),
   path = require('path');
 const ROOT = path.join(__dirname, '..'),
   C = require('../core.js'),
-  {CARDS, cardsParse, cardsRead} = require('../admin-cards.js'),
+  {CARDS, cardsParse, cardsRead, cardsCut, cardsLeftOut} = require('../admin-cards.js'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   // the text of a source from a to the next b (both must be there, a once): the wiring checks read the page's source as text
   between = (s, a, b) => {
@@ -246,6 +246,69 @@ test('no log yet reads as nothing, and any rows that are not rows are left out',
   assert.deepStrictEqual(R.pairs, []);
   const Q = cardsRead([null, 3, [], ['x']], null, 'coral');
   assert.strictEqual(Q.nCard, 0);
+});
+
+test('the players and devices left out of the statistics are left out, and the Cards rows of a device that is wholly theirs', () => {
+  const D = 'devaaaaa1',
+    E = 'devbbbbb2',
+    F = 'devccccc3';
+  const C0 = cardsParse([ev(min(1), D, 'card', 'Acropora'), ev(min(2), E, 'card', 'Acropora'), ev(min(3), F, 'card', 'Acropora')]);
+  const A = [
+    ans('out1', min(5), 'Acropora', 'Acropora', D), // D: only an excluded player's
+    ans('out1', min(6), 'Acropora', 'Acropora', E), // E: an excluded player's and another's
+    ans('p2', min(7), 'Acropora', 'Acropora', E),
+    ans('p3', min(8), 'Acropora', 'Acropora', F)
+  ];
+  const L = cardsLeftOut(A, C0, ['out1']);
+  assert.deepStrictEqual(
+    L.rows.map(r => r[0]),
+    ['p2', 'p3']
+  );
+  assert.deepStrictEqual(L.cards.map(c => c.dev).sort(), [E, F]);
+  const R = cardsRead(L.rows, L.cards, 'coral');
+  assert.deepStrictEqual([R.nCard, R.devs, R.first.with.n], [2, 2, 2]);
+  // nothing left out: the rows and the cards as they came
+  const N = cardsLeftOut(A, C0, []);
+  assert.strictEqual(N.rows, A);
+  assert.strictEqual(N.cards, C0);
+  assert.strictEqual(cardsLeftOut(A, C0, undefined).rows, A);
+});
+
+test('a read that fills the Cards window leaves out the devices that may have begun before it', () => {
+  const day = 864e5,
+    T = Date.UTC(2026, 11, 2),
+    rows = [];
+  // not cut: under 90% of the rows the script serves
+  for (let i = 0; i < CARDS.READ * 0.9 - 1; i++) rows.push(ev(T + i, 'devaaaaa1', 'card', 'Acropora'));
+  assert.strictEqual(cardsCut(rows), 0);
+  assert.strictEqual(cardsCut(null), 0);
+  rows.push(ev(T - 5, 'devaaaaa1', 'card', 'Acropora'));
+  assert.strictEqual(cardsCut(rows), T - 5, 'the oldest row read');
+  // near the oldest row (an old device, its first rows probably cut) or later (a device that began in the window)
+  const OLD = 'devoldold1',
+    NEW = 'devnewnew2',
+    from = T;
+  const C0 = cardsParse([
+    ev(from + day, OLD, 'card', 'Acropora'),
+    ev(from + day + 60e3, OLD, 'cmp', 'Acropora|Montipora'),
+    ev(from + 20 * day, NEW, 'card', 'Acropora'),
+    ev(from + 20 * day + 60e3, NEW, 'cmp', 'Acropora|Montipora')
+  ]);
+  const A = [];
+  for (const [d, t0] of [
+    [OLD, from + day],
+    [NEW, from + 20 * day]
+  ]) {
+    A.push(ans('p' + d, t0 + 30e3, 'Acropora', 'Acropora', d, {ch: 'Acropora Montipora'}));
+    A.push(ans('p' + d, t0 + 120e3, 'Acropora', 'Acropora', d, {ch: 'Acropora Montipora'}));
+  }
+  const whole = cardsRead(A, C0, 'coral');
+  assert.deepStrictEqual([whole.first.with.n, whole.cmp.devs, whole.left], [2, 2, 0]);
+  const cut = cardsRead(A, C0, 'coral', from);
+  assert.deepStrictEqual([cut.first.with.n, cut.first.none.n, cut.cmp.devs, cut.cmp.na, cut.left], [1, 0, 1, 1, 1]);
+  assert.strictEqual(cut.pairs.length, 1, 'the old device opens no pair here');
+  // the Cards figures still count what was read
+  assert.deepStrictEqual([cut.nCard, cut.nCmp, cut.devs], [2, 2, 2]);
 });
 
 test('the page: in Learning after Stops, drawn by renderCards from its own read, corals only, its help as the constants', () => {

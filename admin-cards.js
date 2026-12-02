@@ -22,9 +22,33 @@
   // DEV: the index of the Device in a readAnswers row asked with devs (Code.gs answers_; 24 is the replay rows' answer id).
   // FIRST: the first answers each group needs before the two are put side by side; PAIR_DEVS and PAIR_OFFERS: the devices,
   // and the offers on each side of the opening, a comparison needs. LEAD: how soon after a mix-up an opening is taken to
-  // follow it. SHOW: the rows of a table before "more".
-  const CARDS = {DEV: 25, FIRST: 30, PAIR_DEVS: 5, PAIR_OFFERS: 50, LEAD: 120000, SHOW: 12};
+  // follow it. SHOW: the rows of a table before "more". READ: the rows readEvents serves of the Cards tab (Code.gs CARDS_READ,
+  // the newest); a read that fills it (cardsCut) may have lost the rows that began a device's log, so a device whose first row
+  // read is within GRACE (a week) of the oldest row read is left out (its first card or opening may be older).
+  const CARDS = {DEV: 25, FIRST: 30, PAIR_DEVS: 5, PAIR_OFFERS: 50, LEAD: 120000, SHOW: 12, READ: 10000, GRACE: 7 * 864e5};
   const SEP = '\u0000';
+  // The time of the oldest row of a Cards read when the read is cut (the tab holds more than it served: nearly READ rows
+  // came, some archived devices' rows being left out of them), else 0: the log is whole.
+  const cardsCut = rows => {
+    const L = (Array.isArray(rows) ? rows : []).filter(r => Array.isArray(r) && isFinite(Number(r[1])));
+    return L.length >= CARDS.READ * 0.9 ? Math.min(...L.map(r => Number(r[1]))) : 0;
+  };
+  // The answers and the Cards rows without the players and devices the admin left out of the statistics (Players' Leave out:
+  // readAnswers excluded, the player list's excluded; the rows' first column, as analysis.js leftOut), and without the
+  // Cards rows of a device whose every answer is one of theirs. rows: every row of the answer log read with devices (every
+  // subject's), C: cardsParse's rows.
+  function cardsLeftOut(rows, C, excluded) {
+    const sx = new Set(Array.isArray(excluded) ? excluded : []),
+      R = Array.isArray(rows) ? rows : [];
+    if (!sx.size) return {rows: R, cards: C};
+    const out = new Set(),
+      kept = new Set();
+    R.forEach(r => {
+      const d = r && r[CARDS.DEV];
+      if (typeof d === 'string' && d) (sx.has(r[0]) ? out : kept).add(d);
+    });
+    return {rows: R.filter(r => !(r && sx.has(r[0]))), cards: C.filter(c => !out.has(c.dev) || kept.has(c.dev))};
+  }
   // The rows of the Cards tab as readEvents serves them ([id, time ms, device, kind, message, where, page, detail, app,
   // browser]) as {t, dev, k: 'card' | 'cmp', s: subject, u: the unit | a, b: the pair, smaller first, st}. An older script
   // answers the Events tab to cards: 1, which holds neither kind: nothing comes out. Units read as the sheet keeps them (idIn).
@@ -70,7 +94,7 @@
   //   {nCard, nCmp, devs, joined, since, first: {with, none, ready, need}, units: [{u, devs, n, ok, exp, en}],
   //    cmp: {nb, mb, na, ma, devs, units, ready}, pairs: [{a, b, devs, both, nb, mb, na, ma}]}
   // where a group is {n: first answers, ok, oke (right among those with an expectation), exp, en (answers with one), devs}.
-  function cardsRead(A, C, sid) {
+  function cardsRead(A, C, sid, from = 0) {
     const rows = (Array.isArray(A) ? A : [])
         .filter(r => Array.isArray(r) && r[0] && r[2] && typeof r[1] === 'number')
         .sort((x, y) => x[1] - y[1]),
@@ -83,6 +107,9 @@
     L.forEach(c => {
       if (!W0.has(c.dev) || c.t < W0.get(c.dev)) W0.set(c.dev, c.t);
     });
+    // from (cardsCut): the devices that may have begun before the rows read are left out of both descriptions
+    const skip = new Set();
+    if (from) W0.forEach((w, d) => w <= from + CARDS.GRACE && skip.add(d));
     mine.forEach(c => {
       if (!since || c.t < since) since = c.t;
       if (c.k !== 'card') return;
@@ -107,7 +134,7 @@
     });
     firstOf.forEach(r => {
       const d = r[CARDS.DEV];
-      if (typeof d !== 'string' || !d || !W0.has(d) || r[1] < W0.get(d)) return;
+      if (typeof d !== 'string' || !d || !W0.has(d) || skip.has(d) || r[1] < W0.get(d)) return;
       const c = cardAt.get(d + SEP + r[2]);
       if (c == null || c > r[1]) return gadd(none, r);
       gadd(withC, r);
@@ -123,6 +150,7 @@
       .filter(c => c.k === 'cmp')
       .forEach(c => {
         const k = c.dev + SEP + c.a + SEP + c.b;
+        if (skip.has(c.dev)) return;
         if (!open.has(k) || c.t < open.get(k).t) open.set(k, c);
       });
     const P = new Map(),
@@ -202,10 +230,11 @@
         units: cmp.units,
         ready: cmp.devs.size >= CARDS.PAIR_DEVS && cmp.nb >= CARDS.PAIR_OFFERS && cmp.na >= CARDS.PAIR_OFFERS
       },
-      pairs
+      pairs,
+      left: skip.size
     };
   }
-  const API = {CARDS, cardsParse, cardsRead};
+  const API = {CARDS, cardsParse, cardsRead, cardsCut, cardsLeftOut};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);
@@ -214,15 +243,22 @@
 const CARDS_PAGE = 'analyses/learning/cards';
 // The Cards log joined to the answers: CRD (admin.js loadCards) holds the Cards tab's rows and the answer log read with
 // devices; read once for each subject on screen (CRD.res).
+// The players and devices left out of the statistics (Players › List › Leave out) are left out, as the Analyses report does
+// (analysis.js leftOut): the player list's ids when loaded (the freshest after a Leave out), else the answer read's. The
+// reading is kept for the subject and the ids it was made with.
 function cardsOf(S) {
-  const r = (CRD.res = CRD.res || {});
-  return (r[S.id] =
-    r[S.id] ||
-    cardsRead(
-      subjRows(CRD.ans, S.id).filter(x => !goneRow(x)),
+  const r = (CRD.res = CRD.res || {}),
+    ex = (typeof USERS !== 'undefined' && USERS && Array.isArray(USERS.excluded) && USERS.excluded) || CRD.excluded || [],
+    k = S.id + '|' + ex.join(',');
+  if (!r[k]) {
+    const L = cardsLeftOut(
+      CRD.ans.filter(x => !goneRow(x)),
       cardsParse(CRD.cards),
-      S.id
-    ));
+      ex
+    );
+    r[k] = cardsRead(subjRows(L.rows, S.id), L.cards, S.id, cardsCut(CRD.cards));
+  }
+  return r[k];
 }
 function renderCards() {
   status();
@@ -321,6 +357,10 @@ function renderCards() {
         ? tbl(['Pair', 'n:Devices', 'n:Mixed up before', 'n:Mixed up after'], pRows, pRows.length > CARDS.SHOW)
         : '<p class="note">None opened yet.</p>'
     }</section>`;
-  $v.innerHTML = head(R.since ? dateText(R.since, 'dm') : '') + kp + `<div class="adm-sgrid">${firstSec}${unitSec}${cmpSec}</div>`;
+  // a read that filled the Cards tab's window: the devices whose log may begin before it are left out of both tables
+  const cut = R.left
+    ? `<p class="note">${R.left} ${R.left === 1 ? 'device' : 'devices'} left out: the log's oldest rows are past the ${n(CARDS.READ)} read.</p>`
+    : '';
+  $v.innerHTML = head(R.since ? dateText(R.since, 'dm') : '') + kp + cut + `<div class="adm-sgrid">${firstSec}${unitSec}${cmpSec}</div>`;
   bind();
 }
