@@ -47,10 +47,12 @@ spelling is the build's, as the Context's was: docs/decisions/2026-11-27-answers
 | `sa` | selector A's shadow choice: `[unit, predicted chance]` | route `draw`, shadow on | section 3.3 | the comparison (section 6, M1) |
 | `sb` | selector B's shadow choice after its lottery: `[unit, predicted chance]` | route `draw`, shadow on | section 3.3 | the comparison |
 | `fb` | why B could not bracket: `one` (one side of the band only), `near` (none in the band: the closest), `hard` (all below the band: the likeliest), `easy` (all above: the least likely), `gap` (only extremes on both sides: the safer) | route `draw`, when B fell back | section 3.3 | B's cost (section 6, G1) |
+| `pl` | the pool's stamp: 8 characters of a hash of the sorted ids of the units the ordinary draw may choose from, after the player's settings (the units in play, `app.js` `poolCalc`, with the levels `bonusSet` adds) | route `draw` | the planner, once per state version | G2 counts only stretches with one stamp, so a unit taken out by the player's settings is never read as one a selector neglected |
 
-- **Two keys beyond decision 5's list: `sa` and `sb`** [inference]. Decision 3 chooses by measurement between the two
-  shadow selectors; without their choices in the log nothing can be measured. Each is two values, the unit and its
-  predicted chance. Section 7 puts them to Pierre in the exact list, so the scope stays his (REE-353).
+- **Three keys beyond decision 5's list: `sa`, `sb` and `pl`** [inference]. Decision 3 chooses by measurement between
+  the two shadow selectors; without their choices in the log nothing can be measured. Each is two values, the unit and
+  its predicted chance. `pl` lets the coverage guardrail (G2) tell a pool the player changed from a unit a selector left
+  out. Section 7 puts them to Pierre in the exact list, so the scope stays his (REE-353).
 - **Left out of study B's record** (trimmed): the counts on each side of the band, the candidate range, the finalists'
   summary, the mixing probability, the chance floor and the score definition. No measure of section 6 reads them, and
   the chance floor and format are already in Mode and Scoring [code: docs/spec/answer.md].
@@ -58,7 +60,7 @@ spelling is the build's, as the Context's was: docs/decisions/2026-11-27-answers
   Mode), and the scoring inputs (Scoring) [code: docs/spec/answer.md "The fields"]. The mix-ups that queue an Again are
   rows answered wrong with Answered set, so a pair that never comes back shows as a mix-up with no later Again on it
   [inference]; no waiting-pair count is needed.
-- **Size** [inference]: about 100 characters on a coral answer, about 160 with the long ids REE-311 plans (33
+- **Size** [inference]: about 115 characters on a coral answer, about 175 with the long ids REE-311 plans (33
   characters each). The sheet caps the object at 400 characters and writes nothing when it fails its check (section 4.3).
 
 ### 2.2 Where it lives
@@ -97,7 +99,8 @@ study B starts with the ordinary quiz too.
    observation as a question shows it, in the format the schedule gives the unit at its ability (as `reachOf`: 2
    plausible choices while fewer than 2 traps, else 4; all views). The view gets one list per unit of each observation's
    question difficulty, built once per data version beside `lo`, so a random pick is one index [inference].
-3. **The served question** is one of the offers, with its own `pp` (3.5).
+3. **The served question** is one of the offers, its chance by the same offer predictor as the others (3.5), not its
+   `pp`, so every offer the selectors compare is predicted one way.
 
 So both selectors choose among at most 7 units × 4 offers + 1 = 29 offers.
 
@@ -110,6 +113,10 @@ Each offer has a predicted chance p (3.5). Both selectors read the same aim T' (
   best of its offers × the lift for units with few answers, study A's starting form `1 + 1/√(1 + m)`, × 0.1 if asked in
   the last 4 (as `weight`). A unit is drawn by that weight, then its offer by its own weight. `sa` = that offer's unit
   and p.
+- **"The last 4" is read before the served choice.** `model.js` `nextTarget` appends the unit it draws to `lastQs` at
+  once [code], so a shadow run after it would hold the served unit back as if asked just before. `planPhoto` copies
+  `lastQs` before the served choice and both selectors read that copy: the served unit is held back only if it was
+  already among the last 4 questions [inference].
 - **B, study B's bracket** [adapted from study B section 3, items 3 and 4]. The band is [T − 0.10, T + 0.10]. Among the offers in the
   band, one below T' (pL) and one at or above it (pH) are drawn, each by the same lift as A, ties at random. H is taken
   with chance (T' − pL)/(pH − pL), else L, so the expected chance is T'. Fallbacks, from study B section 3, item 4: one side only,
@@ -136,9 +143,14 @@ the hold is fed, and `v` tells the eras apart.
 - **The served question (`pp`)** takes every term [inference: the plan holds its photos, format and choices]: its photos, the photo memory, the mix-up cost of the choices drawn,
   the recall. `pd` is the same quantity from the scorer at the answer (`e` with `o`); a test holds `pp = pd` when nothing
   changed between plan and screen.
-- **The other offers** take the photo's difficulty and width, the photo memory (one lookup in the seen-photo map
-  `photoSet` reads) and the format offset. They leave out the personal mix-up cost, which depends on choices not drawn
-  for them. That bias is the same for A and B [inference].
+- **The offer predictor** is the same function with the personal mix-up term c set to 0: a candidate has no choices
+  drawn, and the mix-up cost depends on them (`quiz.js` `confTerm`, which `recordAnswer` adds to the served question)
+  [code]. Each offer takes its photo's difficulty and width, the photo memory (one lookup in the seen-photo map
+  `photoSet` reads), its format's guess rate and offset. Every offer, the served one included, is predicted this way, so
+  A and B compare like with like [inference].
+- **Both predictors are validated** (section 6, M0). The offer predictor of a served question is its full prediction
+  with Scoring's `c` set to 0: the logged row holds every other term (Ability, Mode's plausible choices, Scoring's `d`,
+  `f`, `o`, `r`), as study A §13 rebuilt it [code]. So no field is added for it.
 - **"Checked" means measured, now.** In shadow, `pp` is computed and logged for every served question; no question is
   refused for it, since the game keeps serving today's choice [decided: REE-377 "Outcome"]. Study B's review asks that
   "the release decision turn on the predicted chance of the question actually served" [cited: the review's
@@ -158,7 +170,7 @@ the hold is fed, and `v` tells the eras apart.
   The added work does not grow with the history or the number of photos: no pass over a unit's photos, which is
   `photoSet`'s cost on a fish family.
 - **The rule for the build**: `tools/answercost.js` in CI passes every ceiling of `tools/answercost-budget.json` as it
-  stands; no ceiling is raised. If one fails, `SHADOW_K` comes down first. The record adds about 100 characters to each
+  stands; no ceiling is raised. If one fails, `SHADOW_K` comes down first. The record adds about 115 characters to each
   queued answer, so the storage ceilings (`setChars`, `getChars`) are held too.
 - **Switch**: `SHADOW` (`model.js`), 0 turns the shadow off; the record then keeps `v`, `t`, `ta`, `r`, `pp`, `pd`,
   `wa`.
@@ -203,7 +215,7 @@ through the same functions. Declared difference: none. Its tests run on all thre
 | Step | What | Files (W27 lane) | Waits for |
 | --- | --- | --- | --- |
 | 0 | REE-373 merged (`reachOf`, `drawPhotos` `lo`), then REE-376 (the full prediction, the hold) | `model.js`, `quiz.js`, `Code.gs` | their own PRs |
-| 1 | **The shadow on the device.** `hi` and the per-observation list in `drawPhotos`; the shortlist, the offers, selectors A and B, the full prediction for `pp`; `SEL_V`, `SHADOW`; the record built and put in the answer's entry as `sl` (sent untrimmed to today's script, which drops a key it does not know: nothing logged yet). docs/LEARNING.md section "Selection in shadow" (rule W19). Tests: purity (same served sequence and same state on a seed, shadow on and off); the bracket's expected chance equals T'; each fallback; A's weights; `pp = pd` when nothing changes; all three subjects. Checks: regression only (rule L11: the served questions do not change, so no mechanics simulation), the answer cost in CI | `model.js`, `quiz.js` | step 0 |
+| 1 | **The shadow on the device.** `hi` and the per-observation list in `drawPhotos`; the shortlist, the offers, selectors A and B on a copy of `lastQs` taken before the served choice, the offer predictor and the full prediction for `pp`; the pool stamp `pl`; `SEL_V`, `SHADOW`; the record built and put in the answer's entry as `sl` (sent untrimmed to today's script, which drops a key it does not know: nothing logged yet). docs/LEARNING.md section "Selection in shadow" (rule W19). Tests: purity (same served sequence and same state on a seed, shadow on and off); the bracket's expected chance equals T'; each fallback; A's weights; the served unit not held back by its own draw; `pp = pd` when nothing changes; the offer predictor of a served question equal to its rebuild from the logged row; `pl` moving when a setting changes the pool and only then; all three subjects. Checks: regression only (rule L11: the served questions do not change, so no mechanics simulation), the answer cost in CI | `model.js`, `quiz.js` | step 0 |
 | 2 | **The record in the log.** `selRec`, `SL_SHEET` in `LOG_GATES`, `ANS_FMT` + 1, Context `s` or the new column; the changes file; docs/spec/answer.md and docs/spec/sync.md "The Answers tab"; a decision record. Tests: `tests/answercontract.test.js` (replay unchanged with `sl`; a bad record written blank), the gate test, `tests/gas.js` | `core/rules.js`, `core.js`, `Code.gs` | Pierre's answer (section 7); REE-362's P2 if open on the same files |
 | 3 | **The Data issue** with the reading of section 6 declared, opened when step 2 merges (rule L11) | Linear | step 2 |
 | 4 | **The reading** at its gate, then Pierre chooses | none | step 3's gate |
@@ -227,12 +239,14 @@ fish and sea slugs are read apart, and decided only when each reaches the gate a
 
 **The unit is the player** (rules L11, L12): each measure per player, then the median across players.
 
-- **M0, the precondition: is the prediction calibrated where the selectors differ?** On every served question,
-  `pd` against Right, in five bands (under 0.65, 0.65–0.75, 0.75–0.85, 0.85–0.95, over 0.95), with each player's right
-  − predicted and the log-loss. A band that holds 10% or more of either selector's choices must be validated: at least
-  100 served questions in it (pooled), missing by 0.10 or less. If such a band has fewer than 100 served questions, or
-  misses by more, the predictions the A/B comparison rests on are not checked there, and the comparison (M1, M2 and the
-  decision rule below) says "the measure cannot tell" [starting values].
+- **M0, the precondition: is the prediction calibrated where the selectors differ?** Two predictors, each on every
+  served question against Right, in five bands (under 0.65, 0.65–0.75, 0.75–0.85, 0.85–0.95, over 0.95), with each
+  player's right − predicted and the log-loss: the full prediction `pd`, and the offer predictor the selectors use
+  (section 3.5: `pd`'s terms with Scoring's `c` at 0), the bands of the latter being the ones that count for the
+  comparison. A band of the offer predictor that holds 10% or more of either selector's choices must be validated: at
+  least 100 served questions in it (pooled), missing by 0.10 or less. If such a band has fewer than 100 served
+  questions, or misses by more, the predictions the A/B comparison rests on are not checked there, and the comparison
+  (M1, M2 and the decision rule below) says "the measure cannot tell" [starting values].
 - **M1, the primary: the tail share.** For each player, the share of `draw` turns where the selector's choice has a
   predicted chance outside [T − 0.10, T + 0.10]: for A (`sa`), for B (`sb`), and for the served question (`pp`). The
   paired difference A − B per player, tested one-sided with a sign-flip test across players [method: rule L11 "Real
@@ -240,8 +254,10 @@ fish and sea slugs are read apart, and decided only when each reaches the gate a
 - **M2, the gap**: each selector's mean predicted chance minus T', per player. B is built to land on T' when it
   brackets; A's gap shows whether its soft form drifts.
 - **G1, B's cost**: the share of B's turns with `fb`, by reason (an upper bound: section 3.3).
-- **G2, coverage**: per player, the units of the pool that a selector never chooses over 200 consecutive `draw`
-  turns while they stay in the pool (study A §11's threshold) [starting value].
+- **G2, coverage**: per player, within each stretch of at least 200 consecutive `draw` turns that share one pool
+  stamp `pl` (the player's settings did not change the pool), the units one selector or the served draw chose at least
+  once that the other selector never chose (study A §11's threshold) [starting value]. A stretch shorter than 200 turns
+  is not read. Units no one chose are not visible in the log and are not counted [inference].
 - **Described, not decided on**: the served tail share (today's draw, or REE-373's); how often `sa`, `sb` and the
   served unit agree; `pd − pp`; the Agains' waiting age `wa` and the mix-ups never asked again; the turns with `ta`.
 
@@ -265,12 +281,13 @@ follows; that one is not designed here.
 
 The keys, inside one JSON object: `v` policy version; `t` target; `ta` temporary aim; `r` route; `pp` planning predicted
 chance; `pd` served predicted chance; `wa` an Again's waiting age; `sa` selector A's shadow choice (unit, chance); `sb`
-selector B's shadow choice (unit, chance); `fb` B's fallback reason. Eight come from decision 5; `sa` and `sb` are added
-because decision 3's measurement reads them (section 2.1).
+selector B's shadow choice (unit, chance); `fb` B's fallback reason; `pl` the pool's stamp. Eight come from decision 5;
+`sa` and `sb` are added because decision 3's measurement reads them, `pl` because the coverage guardrail does
+(section 2.1).
 
 - **(a) In the Context column**, as a key `s`. No new column, as REE-362 does for its group id. **Recommended.**
 - **(b) In a new column "Selection"**, at the end of the Answers tab, after Offered.
-- **(c) Either, without `sa` and `sb`.** Then decision 3 cannot be measured on the log (section 6 needs them).
+- **(c) Either, without `sa`, `sb` and `pl`.** Then decision 3 cannot be measured on the log (section 6 needs them).
 
 Until he answers, step 1 (the device) can be built; step 2 (the sheet) waits.
 
