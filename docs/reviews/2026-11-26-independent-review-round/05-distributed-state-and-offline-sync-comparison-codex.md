@@ -1,0 +1,13 @@
+# Codex comparison 05: distributed state and offline synchronisation
+
+Linear: REE-325. Translated into English from the French Linear document "Comparaison indépendante Codex · REE-325 · Distributed state and offline synchronisation".
+
+**Independent reading by Codex.** [B3V](<https://docs.google.com/document/d/1HaWWy5t1WDoSop_v7gnnchGkiFAaTVNNrwrEy9SVUSc/edit>) and [X4P](<https://docs.google.com/document/d/1jM72w5ALLS79azk9uQTs1WdFYBTdhEvQIjanc2H_pCo/edit>) concern [commit 7cbd546](<https://github.com/ppericard/coral-id-imr/tree/7cbd5460db89b42e5d711f56ca8b098a4241440c>). The mentions of trials, sample sizes and observations below refer to the conditions described by their authors.
+
+### Where the two trials place the loss
+
+The server deduplicates identified attempts and replay converges in the ordinary scenarios tested by X4P. Yet both reports find a local truncation at 2,000 pending answers and a write failure on the device that can stay silent. They test the same code: the two observations reinforce the diagnosis, without allowing an estimate of how many learners are affected. B3V adds a loss with two already-loaded tabs that successively rewrite the same account object. Its trial uses two JavaScript contexts and a shared storage. X4P contributes a Chromium test of saturated storage and a case of a badly ordered reset between two clocks. These mechanisms come before, or bypass, the server's protections.
+
+**First slice common to both architectures.** Persist each attempt under its identifier, by local transaction, then show a faithful status. Release only acknowledged identifiers and cap the size of network batches, keeping the remainder locally. Import and verify the old queues before removing them; handle old tabs and devices that come back late. Acceptance trials on fictional data: two tabs, saturated quota, closing before acknowledgement, lost acknowledgement, long queue then reconnection; finally compare the sets of identifiers and the replayed progressions. Pedagogical feedback can continue without tracking if the choice is made visible.
+
+X4P proposes to keep the whole log on the device to remove a second merge logic. B3V recommends a transactional queue and a simpler server contract. Keeping *all* the history locally changes retention and erasure on a shared device. I would choose the queue first; evaluate the full log only if its simplification benefit justifies that responsibility. Represent resets and their logical order separately. The historical fix [REE-293](<https://linear.app/reef-id/issue/REE-293>), already finished, concerns late duplicates: do not reopen it for these losses before sending. Link to the state design of [REE-265](<https://linear.app/reef-id/issue/REE-265>).
