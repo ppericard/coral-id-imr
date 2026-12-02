@@ -37,20 +37,39 @@ const text = m => {
 let seq = 0;
 const tab = (name, m, unit, answered, right, mode = 'quiz|k4', choices = 'Aaa Bbb Ccc Ddd', over = {}) => {
   const r = new Array(29).fill('');
-  Object.assign(r, {0: name, 1: text(m), 2: unit, 3: answered, 4: right ? '1' : '0', 5: mode, 6: `${unit}-p${seq % 7}.jpg`, 7: `id${++seq}`, 8: '0.6', 9: '0', 10: '', 11: choices, 12: '5'}, over);
+  Object.assign(
+    r,
+    {
+      0: name,
+      1: text(m),
+      2: unit,
+      3: answered,
+      4: right ? '1' : '0',
+      5: mode,
+      6: `${unit}-p${seq % 7}.jpg`,
+      7: `id${++seq}`,
+      8: '0.6',
+      9: '0',
+      10: '',
+      11: choices,
+      12: '5'
+    },
+    over
+  );
   return r;
 };
 const HEAD = ['Name', 'Time', 'Genus shown', 'Answered', 'Right', 'Mode', 'Photos', 'Id', 'Expected', 'Ability'];
 // A made-up player's answers: a fixed pseudo-random run over the units, every 6th an Again, every 11th a duel slipped in.
 function player(name, n, seed = 7) {
   let s = seed;
-  const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647),
+  const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647,
     U = ['Aaa', 'Bbb', 'Ccc', 'Ddd'],
     rows = [];
   for (let i = 0; i < n; i++) {
     const u = U[Math.floor(rnd() * 4)],
       ok = rnd() < 0.7;
-    if (i % 6 === 5) rows.push(tab(name, i * 2, u, ok ? u : u === 'Aaa' ? 'Bbb' : 'Aaa', ok, 'quiz', `${u} ${u === 'Aaa' ? 'Bbb' : 'Aaa'}`));
+    if (i % 6 === 5)
+      rows.push(tab(name, i * 2, u, ok ? u : u === 'Aaa' ? 'Bbb' : 'Aaa', ok, 'quiz', `${u} ${u === 'Aaa' ? 'Bbb' : 'Aaa'}`));
     else if (i % 11 === 10) rows.push(tab(name, i * 2, u, ok ? u : 'Ccc', ok, 'quiz|d|k2', `${u} Ccc`));
     else rows.push(tab(name, i * 2, u, ok ? u : 'Ccc', ok));
   }
@@ -58,7 +77,7 @@ function player(name, n, seed = 7) {
 }
 const KNOW = {c: 'know', at: 0, t: T0 - 60000, via: 'card'};
 
-test('the tab\'s time text is a real instant: the spreadsheet\'s clock, tz hours ahead of UTC', () => {
+test("the tab's time text is a real instant: the spreadsheet's clock, tz hours ahead of UTC", () => {
   assert.strictEqual(R.timeOf('2026-12-01 14:05', 8), Date.UTC(2026, 11, 1, 6, 5));
   assert.strictEqual(R.timeOf('2026-12-01 14:05:30', 8), Date.UTC(2026, 11, 1, 6, 5, 30));
   assert.strictEqual(R.timeOf('2026-12-01 14:05', 0), Date.UTC(2026, 11, 1, 14, 5));
@@ -122,17 +141,30 @@ test('the players: coral rows only, each id once, after the last reset, in time 
       tab('Made Up Two', 5, 'Aaa', 'Aaa', 1)
     ];
   const P = R.logPlayers([HEAD, ...rows], {tz: 8});
-  assert.deepStrictEqual(P.map(p => p.key), ['made up two', 'made up one'], 'by first answer');
+  assert.deepStrictEqual(
+    P.map(p => p.key),
+    ['made up two', 'made up one'],
+    'by first answer'
+  );
   const one = P.find(p => p.key === 'made up one');
-  assert.deepStrictEqual(one.L.map(r => r[2]), ['Aaa', 'Aaa', 'Ccc', 'Bbb']);
-  assert.deepStrictEqual(one.L.map(r => r[1]), [30, 40, 40, 50].map(m => T0 + m * 60000));
+  assert.deepStrictEqual(
+    one.L.map(r => r[2]),
+    ['Aaa', 'Aaa', 'Ccc', 'Bbb']
+  );
+  assert.deepStrictEqual(
+    one.L.map(r => r[1]),
+    [30, 40, 40, 50].map(m => T0 + m * 60000)
+  );
   // A progress reset: the answers before it are not the replay's (Code.gs rplMake_ since).
   const S = new Map([['made up one', {start: null, reset: T0 + 35 * 60000}]]),
     after = R.logPlayers([HEAD, ...rows], {tz: 8, starts: S}).find(p => p.key === 'made up one');
-  assert.deepStrictEqual(after.L.map(r => r[2]), ['Aaa', 'Ccc', 'Bbb']);
+  assert.deepStrictEqual(
+    after.L.map(r => r[2]),
+    ['Aaa', 'Ccc', 'Bbb']
+  );
 });
 
-test('one answer at a time with starts gives the full replay\'s state; without them the replay is of a player new to corals', () => {
+test("one answer at a time with starts gives the full replay's state; without them the replay is of a player new to corals", () => {
   const rows = player('Made Up One', 40),
     L = R.logPlayers([HEAD, ...rows], {tz: 8})[0].L,
     opts = {gen: GEN, fmt: FMT};
@@ -153,14 +185,20 @@ test('one answer at a time with starts gives the full replay\'s state; without t
     b = stepped(KNOW).P;
   assert.notDeepStrictEqual(th(a), th(b));
   // The prior each answer is read with is the history's at that answer's time: 0 before the first launch answer, then 'know''s.
-  assert.deepStrictEqual(stepped(KNOW).seen, L.map(() => C.startPriorAt(KNOW, T0)));
+  assert.deepStrictEqual(
+    stepped(KNOW).seen,
+    L.map(() => C.startPriorAt(KNOW, T0))
+  );
   assert.ok(C.startPriorAt(KNOW, T0) > 1);
   assert.strictEqual(stepped(null).seen[0], 0);
   const later = {c: 'know', at: 0, t: T0 + 20 * 60000, via: 'card'}, // chosen 20 minutes into the player's answers
     seen = stepped(later).seen;
   assert.strictEqual(seen[0], 0);
   assert.strictEqual(seen[seen.length - 1], C.startPriorAt(later, Infinity));
-  assert.deepStrictEqual(seen, L.map(r => C.startPriorAt(later, r[1])));
+  assert.deepStrictEqual(
+    seen,
+    L.map(r => C.startPriorAt(later, r[1]))
+  );
 });
 
 // The reach of a unit on a made-up state: the tool's reading against the formula, written out here.
@@ -170,7 +208,7 @@ const aimOff = (aim, k, df) => {
   },
   reachFormula = (th, lo, aim, k, df) => Math.exp(-Math.pow(Math.max(0, lo[0] - th + aimOff(aim, k, df)) / lo[1], 2) / 2);
 
-test('reach: model.js reachOf on the replayed state, in the question\'s own format', () => {
+test("reach: model.js reachOf on the replayed state, in the question's own format", () => {
   const P = {[C.LEVEL]: {th: 0}, Aaa: {ok: 2, ko: 6, th: -1.2}, Bbb: {ok: 2, ko: 6, th: -1.2}, Ccc: {ok: 1, ko: 0, th: -1.2}},
     aim = C.aimOf(0),
     rd = R.reachReader({lo: {...LO, Ccc: [0.9, 0.7]}, stats: STATS, gen: GEN});
@@ -204,7 +242,10 @@ test('reach: the easiest photo of any view alone counts only where that format c
   shaky.at(P, 0);
   held.at(P, 0);
   assert.ok(Math.abs(shaky.reach('Aaa') - reachFormula(-1.2, LO.Aaa, aim, 2, 1.19)) < 1e-12, 'a shaky unit at a beginner level: the pair');
-  assert.ok(Math.abs(held.reach('Aaa') - reachFormula(-1.2, [LO.Aaa[2], LO.Aaa[3]], aim, 2, 1.19)) < 1e-12, 'held: its calibration questions show one view');
+  assert.ok(
+    Math.abs(held.reach('Aaa') - reachFormula(-1.2, [LO.Aaa[2], LO.Aaa[3]], aim, 2, 1.19)) < 1e-12,
+    'held: its calibration questions show one view'
+  );
   assert.ok(held.reach('Aaa') >= shaky.reach('Aaa'));
   // Single views drawn at the ability (FORMAT: from 0.54 on): they count, held or not.
   const hi = R.reachReader({lo: {Aaa: [3, 0.7, -1, 0.7]}, stats: STATS, gen: GEN});
@@ -216,7 +257,7 @@ test('reach: the easiest photo of any view alone counts only where that format c
   assert.ok(Math.abs(two.reach('Aaa') - reachFormula(-1.2, [LO.Aaa[0], LO.Aaa[1]], aim, 2, 1.19)) < 1e-12);
 });
 
-test('reach: the tool runs model.js\'s own code (a changed rule there is read, a copy would not follow), and its gate is reachPick\'s', () => {
+test("reach: the tool runs model.js's own code (a changed rule there is read, a copy would not follow), and its gate is reachPick's", () => {
   const P = {[C.LEVEL]: {th: 0}, Bbb: {ok: 2, ko: 6, th: -1.2}, Ccc: {ok: 2, ko: 6, th: -1.2}},
     on = R.reachReader({lo: LO, stats: STATS, gen: GEN}),
     off = R.reachReader({lo: LO, stats: STATS, gen: GEN, model: MODEL.replace('const REACH = 1;', 'const REACH = 0;')});
@@ -236,10 +277,10 @@ test('reach: the tool runs model.js\'s own code (a changed rule there is read, a
   }
   // drawW is model.js's too: 1 - x c, the chance to recognise an average photo, how sure the Elo is.
   const w = on.drawW('Bbb');
-  assert.ok(Math.abs(w - (1 - (1 / (1 + Math.exp(1.2)) * 8) / (8 + C.ELO.n))) < 1e-12, String(w));
+  assert.ok(Math.abs(w - (1 - ((1 / (1 + Math.exp(1.2))) * 8) / (8 + C.ELO.n))) < 1e-12, String(w));
 });
 
-test('--log end to end: the history changes the figures, the tab\'s order does not, and no name is printed', () => {
+test("--log end to end: the history changes the figures, the tab's order does not, and no name is printed", () => {
   const one = player('Zed Madeup', 60, 11),
     two = player('Yan Notreal', 55, 5),
     tabRows = [...one, ...two],
@@ -248,15 +289,24 @@ test('--log end to end: the history changes the figures, the tab\'s order does n
     starts = R.startsFrom([{'zed madeup': KNOW}]);
   const without = R.readLog(base),
     withS = R.readLog({...base, starts});
-  assert.deepStrictEqual(without.players.map(p => p.label), ['P1', 'P2']);
+  assert.deepStrictEqual(
+    without.players.map(p => p.label),
+    ['P1', 'P2']
+  );
   assert.strictEqual(without.withStart, 0);
   assert.strictEqual(withS.withStart, 1);
-  assert.deepStrictEqual(withS.players.map(p => p.start), [true, false]);
+  assert.deepStrictEqual(
+    withS.players.map(p => p.start),
+    [true, false]
+  );
   // P2 has no record: their figures do not move. P1's reach moves, as their abilities do.
   assert.deepStrictEqual(withS.players[1].recs, without.players[1].recs);
   const reach = r => r.players[0].recs.map(c => c.reach);
   assert.notDeepStrictEqual(reach(withS), reach(without));
-  assert.ok(withS.players[0].recs.some(c => c.contrast && c.gate !== null), 'Agains and duels carry their gate');
+  assert.ok(
+    withS.players[0].recs.some(c => c.contrast && c.gate !== null),
+    'Agains and duels carry their gate'
+  );
   assert.ok(withS.players[0].recs.some(c => c.fk === 'qduel') && withS.players[0].recs.some(c => c.fk === 'again'));
   // The pooled bands hold the draw's questions on a unit already answered; the contrast questions go by their gate.
   const draws = withS.players.flatMap(p => p.recs.filter(c => !c.fresh && !c.contrast)).length,
@@ -296,7 +346,22 @@ test('--log from the command line, with files: the tool reads exported files onl
     starts: w('starts.json', {'Zed Madeup': KNOW})
   };
   const run = extra =>
-    require('child_process').execFileSync(process.execPath, [path.join(ROOT, 'tools', 'reachsim.js'), '--log', files.log, '--lo', files.lo, '--stats', files.stats, '--data', files.data, ...extra], {encoding: 'utf8'});
+    require('child_process').execFileSync(
+      process.execPath,
+      [
+        path.join(ROOT, 'tools', 'reachsim.js'),
+        '--log',
+        files.log,
+        '--lo',
+        files.lo,
+        '--stats',
+        files.stats,
+        '--data',
+        files.data,
+        ...extra
+      ],
+      {encoding: 'utf8'}
+    );
   const a = run([]),
     b = run(['--starts', files.starts]);
   assert.ok(/P1: 40 answers/.test(a) && /P1: 40 answers/.test(b));
@@ -305,5 +370,7 @@ test('--log from the command line, with files: the tool reads exported files onl
   assert.ok(!/zed|madeup/i.test(a + b));
   fs.rmSync(dir, {recursive: true});
   // Reading files is all it does (rule D1): no network module, no request, no sheet address, no name.
-  assert.ok(!/require\('(https?|net|tls|dgram|child_process)'\)|fetch\(|XMLHttpRequest|script\.google|docs\.google|spreadsheets/.test(TOOL));
+  assert.ok(
+    !/require\('(https?|net|tls|dgram|child_process)'\)|fetch\(|XMLHttpRequest|script\.google|docs\.google|spreadsheets/.test(TOOL)
+  );
 });
