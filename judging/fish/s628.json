@@ -215,6 +215,20 @@
   "fish-s628-cand-757742693": {
    "code": "p1g0sm14",
    "keep": "dup"
+  },
+  "fish-s628-cand-465076523": {
+   "code": "o1g0sm13",
+   "keep": "best",
+   "bb": [
+    0.35,
+    0.25,
+    0.7,
+    0.75
+   ]
+  },
+  "fish-s628-cand-465076514": {
+   "code": "o1d0sm12",
+   "keep": "alt"
   }
  }
 }
