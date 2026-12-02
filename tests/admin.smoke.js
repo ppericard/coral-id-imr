@@ -15,9 +15,9 @@ const SHEETS_ALL = [
   'All 24 46% 85 46%'
 ].join(' | ');
 // The Analyses views the fish and the sea slugs do not list yet (core.js SUBJECTS admin), the one exception to "no line on
-// what is not there" on their side: Learning › Trajectories (REE-23) waits for the PR that holds core.js (rule W27); the
-// follow-up that lists it there empties this list.
-const NOT_YET = ['Learning › Trajectories'];
+// what is not there" on their side: Learning › Trajectories (REE-23) and Learning › Cards (REE-41) wait for the PR that holds
+// core.js (rule W27); the follow-up that lists them there empties this list. In the order of the Learning tab's views.
+const NOT_YET = ['Learning › Trajectories', 'Learning › Cards'];
 const notYet = (subject, text) => !text || text === `Not for ${subject} yet: ${NOT_YET.join(', ')}.`;
 const TYPES = {
   '.html': 'text/html',
