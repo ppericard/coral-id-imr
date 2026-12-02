@@ -639,10 +639,11 @@ function play(cfg) {
   // The session's window of photos shown (model.js SEENQ): start-up's question went into it, unseeded.
   if (typeof SEENQ !== 'undefined') SEENQ = [];
   store.set(INTRO.OFFER.KEY, null);
-  // --openall: the app's expectation of each answer (the e the opening hold gets).
+  // --openall: the app's expectation of each answer (the e the opening hold gets: quiz.js hands holdStep the whole entry,
+  // which model.js holdRead reads, REE-376).
   let lastE = null;
   const hs0 = holdStep;
-  holdStep = (e, good) => ((lastE = e), hs0(e, good));
+  holdStep = (a, good) => ((lastE = a && typeof a === 'object' ? holdRead(a) : a), hs0(a, good));
   const oa = {at: null, set: [], back: null, ans: []};
   // The first-launch question (--choice), answered before the first question; the first answers measured, and the
   // fallback card that may follow them.
