@@ -27,14 +27,14 @@ prompts the app shows around a game, some of them kept with the progress, are in
 
 A feature that needs sheet script version N turns on only when the script's replies say `v` ≥ N (rule D4): a gate is a
 `const X_SHEET = N` in the app's code. Gates stop at `core.js` `SHEET_FLOOR`, a script version already confirmed live:
-it is set only to a version merged at least three days before, never to the build's `VERSION`, because Pages deploys
-before the script updates itself. `sync.js` `sheetV` reads the script's version as at least the floor, also before any
+it is set only to a version confirmed live (the sheet's Deploy log shows its deploy and a serving check OK; Pierre,
+2026-12-02), never to the build's `VERSION`, because Pages deploys before the script updates itself. `sync.js` `sheetV` reads the script's version as at least the floor, also before any
 reply, so a new device or an offline first launch plays today's rules. Answers are never sent trimmed for want of a
-version (REE-351): a save reads it from the load before it, and an anonymous send holds a batch with a field the floor
-trims until a reply has said one ([answer.md](answer.md)). Every gate at or below the floor is deleted with
+version ([answer.md](answer.md)). Every gate at or below the floor is deleted with
 its old branch: `tests/gates.test.js` lists the gates and fails on one at or below the floor, or on a floor above
-`VERSION`; `tools/sheet_version.py` never moves the floor. A gate this file names (`PA_SHEET`, `CV_SHEET`, `STRUCT_SHEET`,
-`PAIRS_SHEET`, `VIEWPORT_SHEET`, `LIVEGAME_SHEET`) is one of those still above it.
+`VERSION`; `tools/sheet_version.py` never moves the floor. The floor is 245 (REE-256, the version that reads both forms of a
+unit id): every gate that stood between 131 and 245 is gone, and with them the old-sheet fallbacks (rule W3), so this
+file names none; a script older than 245 no longer works with the app.
 
 ### The code is never in a URL
 
@@ -85,7 +85,7 @@ record in a new tab.
 |---|---|
 | `RAs` | One row per player: name, the hidden code hash and the saved data as JSON (column H) |
 | `Progress data` | Name, revision, the saved data in 45,000-character chunks (a cell holds at most 50,000); `RAs` column H keeps the JSON when it fits, else `@Progress data` |
-| `By genus` | The corals' progress per player and genus, written at each save that carries a summary's `genera`: its columns are the script's own, never the client's (`Code.gs` `scale_`, `core.js` `gameOf` over data.json: the global scale, the slate then the bonus genera, rule L6), each filled from the summary's status for it, any other key ignored, the grid widened to that scale at most, nothing written while data.json cannot be read (the app sends the scale's genera from `SCALE_SHEET`, the slate's to an older script); its header row is the list of genera the corals' leaderboard counts |
+| `By genus` | The corals' progress per player and genus, written at each save that carries a summary's `genera`: its columns are the script's own, never the client's (`Code.gs` `scale_`, `core.js` `gameOf` over data.json: the global scale, the slate then the bonus genera, rule L6), each filled from the summary's status for it, any other key ignored, the grid widened to that scale at most, nothing written while data.json cannot be read (the app sends the scale's genera); its header row is the list of genera the corals' leaderboard counts |
 | `Answers` | One row per answer (below) |
 | `Activity` | A QUERY per player over the Answers tab; it counts every subject's answers |
 | `Reports` | One row per report or feedback: time, reporter, verified, reason, expected, answered, suggested genus, note, mode (game, photo, sheet or page), photos, where, id, image (the report's id when a picture is attached, else empty; from v212) |
@@ -128,7 +128,7 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   term, look-alike test, recalls, the corallites hint revealed after the answer, the format's offset `o`, the kind of a
   smaller fault `z`: `cn` a common name typed for a species' scientific name, `g` its genus alone, `core.js` `PART`,
   Q394 A; a miss weighed half or a quarter, never a gain; the photos' time term `i` a right answer's time was netted of,
-  `core.js` `rtWeight` ti, kept even at 0, from sheet `RTNET_SHEET`: a row without it is netted by the terms served
+  `core.js` `rtWeight` ti, kept even at 0: a row without it is netted by the terms served
   when it is replayed, LEARNING.md "The player's time net of the photo's"); read by its
   name (`SC_COL`, column W); `readAnswers` index 22, an object, and the same index in the replay's rows (`rowOf_`,
   `logRow`, `core.js` `LOG_SC`); blank when the app sent none (LEARNING.md "One scorer").
@@ -142,30 +142,26 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   (`devBlank_`, rule D7); gone with them on a delete of everything. `tests/devanswers.test.js`, `tests/adopt.test.js`.
 - **Photo answered**: the file stem of the photo a Find the X answer tapped (`pa`, right answers included), so a view
   of the fish species taken for another family can read it through `fish-game.json`; checked as Photos are (`PH`, 400
-  characters), else blank; blank for every other answer. Sent only once the replies say `v` ≥ `core.js` `PA_SHEET`,
-  the copy sent leaving it out before and the queue keeping it (`logOut`, `sync.js`, rule D4). Logged only; it names no
-  one, so it travels with its row. `tests/findxlog.test.js`.
+  characters), else blank; blank for every other answer. Sent with the answer, as queued (no gate: `core.js`
+  `SHEET_FLOOR`). Logged only; it names no one, so it travels with its row. `tests/findxlog.test.js`.
 - **Content version**: a short id of the content the answer's subject was built from on the device, the entry's `cv`
   (`core.js` `contentVersion`): the versions of the data files its units were built from, as fetched (the deploy's
   `?v=` hash from `tools/stamp_versions.py`, kept by `app.js` `okJson` on what it read under a symbol; a hash of the
   content for a file fetched without one, the sea slugs', and for what the app makes from one, `FORMS`, `AUTOQ`:
   `fileVer`), its part of the curation the units were built under (`curPart`: a tree subject's own key and the shared
   `exclude`; the corals' the root without the other subjects' keys, so another subject's Publish leaves it as it is)
-  and the structure stamp in force (`''` on the base's circles and pairs, and while the sheet does not replay under the
-  structure yet, which the units then do not follow). So it changes whenever the photos in play, the units, the
+  and the structure stamp in force (`''` on the base's circles and pairs). So it changes whenever the photos in play, the units, the
   structure or the curation do, and a text edit in a data file changes it too; it starts with a letter so the sheet
   never reads it as a number. Made once per build at the subject's first answer (`app.js` `contentVer`, from the
   inputs `build` and `treeBuild` keep on the units they make, `DATA` and a tree subject's `TREEU`, as a property no copy
   or key list meets: `cvIn`), on the device, because the copy in force is the device's (a kept curation, a draft
-  preview). 'c' and up to 15 lower-case letters and digits, else blank. Sent only once the replies say `v` ≥ `core.js`
-  `CV_SHEET` (`logOut`, rule D4). Logged only; a reader takes it by name and accepts a blank. `tests/contentver.test.js`.
+  preview). 'c' and up to 15 lower-case letters and digits, else blank. Sent with the answer, as queued. Logged only; a reader takes it by name and accepts a blank. `tests/contentver.test.js`.
 - **Context** (from v239; REE-311 point 8, Pierre, 2026-11-27): what produced the answer, a JSON object, the entry's
   `cx` (`quiz.js` `cxField`, `core.js` `ctxOf`) with each field that checks (`core.js` `ctxRec`): `b` the app build that
   recorded it (`sync.js` `appVer`), `r` the rules version of its subject the device scored it under (`rvOf`), `f` the
   record format (`core.js` `ANS_FMT`), then `v`, the script's own `VERSION`, added by `context_` for every answer it
   logs (one sent without `cx` included): `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`. Rows logged before the column
-  stay blank, never filled in. Sent only once the replies say `v` ≥ `core.js` `CX_SHEET` (`logOut`, rule D4). Logged
-  only. The keys, the record formats and their history: [answer.md](answer.md#context).
+  stay blank, never filled in. Sent with the answer, as queued. Logged only. The keys, the record formats and their history: [answer.md](answer.md#context).
 - **Offered** (from v239; REE-26 point 11(b), Pierre, 2026-11-27): every stimulus the question showed, with its role,
   one rule for every format (4 choices, duel, Again, Find the X, live, surprise card, typed): a JSON list in the order
   shown, each item `[role, unit, what]`, the entry's `of` (`core.js` `offerOf`): `t` a photo of the unit asked, `d` a
@@ -174,7 +170,7 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   with the other under it: `quiz.js` `nameForm`); `r` a typed answer's option set as a rule (`[r, class, names]`).
   Checked by `core.js` `offerRec`, sized for the long readable ids to come (REE-311 point 9): at most 12 items, a unit or
   a photo at most 80 characters, the cell at most 2,000; blank when one item fails, never a part of what was shown.
-  Sent only once the replies say `v` ≥ `core.js` `OF_SHEET` (`logOut`, rule D4). Logged only; no reader takes it yet.
+  Sent with the answer, as queued. Logged only; no reader takes it yet.
   Per format, with examples: [answer.md](answer.md#offered). `tests/answercontract.test.js`.
 
 **Id** is the answer's attempt id (`core.js` `answerId`: the time in base 36 and 8 characters of the device's crypto, 16
@@ -349,8 +345,7 @@ plain values one column per key, in an order that keeps each object's own (the s
 `core.js` `rowsUnpack`) into exactly the rows the plain reply holds, the same values and the same JSON, key order
 included, so no page reads anything else; a reply it cannot read leaves no rows (error `lean`: the pages show no log, as
 for any unreadable reply, never a part of it).
-- **Gate** (rule D4): the request always asks; an older script ignores `lean` and sends `rows`, read as before. A reply is
-  read as lean only from `LEAN_SHEET` (`admin.js` `leanOn`). A request without `lean` (`tools/analyses.js`, an older admin,
+- **No gate left**: the request always asks, and a reply that holds `lean` is read as lean (`admin.js` `leanIn`). A request without `lean` (`tools/analyses.js`, an older admin,
   the tools that read a saved reply) gets `rows` as before. Nothing stored changes, nor any other reply; `readLive` sends
   its 50 rows as they are.
 - **Measured** (`tools/ansize.js`, made-up logs of `tests/anslog.js` through the script on the tests' stub): at 7,700
@@ -363,7 +358,7 @@ for any unreadable reply, never a part of it).
 ## Report images
 
 A screenshot or photo attached to a report (Pierre, 2026-11-21, Q446; [decision](../decisions/2026-11-21-report-image.md)).
-Gate: the app offers it from script v212 (`sync.js` `REPIMG_SHEET`, rule D4).
+No gate left: the app always offers it (the script kept it from v212).
 
 - **The app** (`sync.js` `repImgReduce`): the player picks a file in the report dialog; a canvas re-encodes it to a JPEG
   of at most 800 px on the long side, quality 0.6 (smaller steps if it is still over 180 kB), which drops the EXIF and
@@ -620,7 +615,7 @@ carries `holds`, `{subject: {h, ids}}`, each subject's hold over its own answers
 `hold` and `holdIds` too, and a request without `light` gets those two alone, as before. Cached per player and subject
 (`hold~<subject>:` and the name) until answers are logged or moved for that name. The app adopts each subject's own
 (`sync.js` `holdOf`, `holdAdopt`, as that subject, [record](../decisions/2026-11-20-one-hold-path-app.md)) from `holds`
-once the reply's script is at `HOLDS_SHEET` (rule D4); before it, or in a reply without `holds`, the replay subject's
+when the reply carries them; in a reply without `holds`, the replay subject's
 alone from `hold` and `holdIds`, the other subjects keeping the device's; a subject the reply leaves out keeps the
 device's too. The app (`sync.js` `mergeSaved` for each subject it merges, every subject after a save, then `model.js`
 `holdSync`) adds the answers of that subject the sheet has not confirmed yet (`SYNC.log`, without the `|w` ones and
@@ -703,7 +698,7 @@ app's `treeGen` and `treeGenera` build them (`tests/fishreplay.test.js`), cached
 subject with `SUBJECTS` `offsets` only: the corals); every fish answer is logged with its scoring record and replays as
 the game scored it.
 
-**The species by their scientific names** (v198; the app opens them from `SCI_SHEET`, rule D4;
+**The species by their scientific names** (v198;
 docs/reviews/2026-11-18-species-step2-plan.md): both subjects' units also hold one unit per species under a genus
 unit, `sci:` and the species id in letters and digits (`core.js` `LEVELS`, `spUnitId`, `treeSpUnits` `'sci'`:
 `sci:s091`, `sci:xgoniobranchussp5`), with the other scientific species of its family as its look-alikes, its family's
@@ -754,8 +749,7 @@ scientific species; the units are about 560 KB for the fish and 100 KB for the s
 trigger reads the curation again before the leaderboard's replays (`subjStRefresh_`), and a device whose units hold a
 stamp the sheet does not (`stn`, `sn_fish`) makes it read it at once, at most once a minute (`subjStSeen_`).
 
-The app says the stamp its progress was replayed with (`sts: {fish: stamp}`, `st_fish`; `sync.js` `stsAsk`, from
-`STRUCT_SHEET`); when it is not the sheet's, the sheet replays the log at the same rules version, and the reply says the
+The app says the stamp its progress was replayed with (`sts: {fish: stamp}`, `st_fish`; `sync.js` `stsAsk`); when it is not the sheet's, the sheet replays the log at the same rules version, and the reply says the
 stamp (`st`, left out when `''`). The app adopts it as a replay (`replayAdoptS`: the same rules version under another
 stamp; no card, rule D6) and keeps the stamp with its progress data (`reefid-sync-fish-st`, `stKey`: held as a key from
 its first request, `''` for the base's, so its saves always say it; a whole copy saved without it keeps another
@@ -786,7 +780,7 @@ its units come the same way: `subjGen_` through `subjRpl_` (`data.json` with the
 coral `replayed` `gen`: `core.js` `genLooks`, cached as `sgen2:coral:<fingerprint>`, the curation's entries as
 `scur1:coral`), refreshed by the same trigger (`subjStRefresh_`), and none while the curation cannot be read. The app
 says its coral stamp on a load (`st_coral`, `sn_coral`), a save and an anonymous send (`sts.coral`, `stn.coral`;
-`sync.js` `stsAsk`, from `core.js` `PAIRS_SHEET`); `stMain_` reads it for `replay_`, which replays at the same rules
+`sync.js` `stsAsk`); `stMain_` reads it for `replay_`, which replays at the same rules
 version when it is not the sheet's, keys the Replayed tab's Since cell by it (`rplSince_`) and says it in the reply
 (`replay.st`, left out when `''`); the app adopts it as the fish's (`replayAdoptS`, `reefid-sync-coral-st`). The
 leaderboard's replays (`boardRpl_`) and the admin's Players (`replayedAll_`) read the same stamp. `data.json` is thus
@@ -851,8 +845,7 @@ step (`statsStep_`, `statsOut_`; `core.js` `fmtPoint` and `fmtFit` for the forma
 
 **The photos' time terms.** A photo with a time term carries three more numbers in its `photos` entry, after the five:
 the time term, the enlargement term and the information its rating has gathered (`core.js` `ptimeInto`, `ptimeOut`;
-LEARNING.md "The photo's time term"); a photo with neither term keeps its five. The app reads them from a reply of
-`core.js` `PTIME_SHEET` or later (`model.js` `ptmOf`, rule D4). The corals' full replays read the time term too
+LEARNING.md "The photo's time term"); a photo with neither term keeps its five. The app reads them from every `?stats=1` reply (`model.js` `ptmOf`). The corals' full replays read the time term too
 (`replayProgress` photos: a right answer's time netted of it, LEARNING.md "The player's time net of the photo's"). On the real log of 2026-11-20 they add about 25% to the
 corals' `photos` (79 to 99 KB) and 19% to the fish's.
 
@@ -888,7 +881,7 @@ the log marks every subject's fold; a delete, merge or archive blanks every one.
   (`pmem`, `pfmt`), as the sheet's replay of them reads none.
 - The fish's rows are rated at the rank each question asked (a family or a species unit as the "genus" of the
   hierarchical photo Elo, its pairs among the choices offered). **The app reads the fish's own** from v189, the same
-  way (`SUBJECTS` `fish` `stats`, `core.js` `FISHST_SHEET`; stored as `reefid-photo-stats-fish`): their photo ratings,
+  way (`SUBJECTS` `fish` `stats`; stored as `reefid-photo-stats-fish`): their photo ratings,
   unit offsets and pairs join the corals' in `PSTAT`, `PGD`, `PCONF` under keys of their own (photo ids, `f:`, `g:`, `s:`
   unit ids), so the fish draw, traps and look-alikes follow their players' answers. A photo shown at several ranks is
   rated under the last unit that rated it, which every reply names as each photo's 5th element from v189 (`statsOut_`,
@@ -968,7 +961,7 @@ player before (`P[g].ok + ko`).
 
 **The summary.** When the app is hidden (`visibilitychange`), `pagesSend` queues one `pages` event with the summary
 (`r`, `g`, capped at 30 pages and 30 genera), the visit id `vi` (random per page load), the answers so far `na`
-(`answersSoFar`), the screen `vp` once the replies say `v` ≥ `sync.js` `VIEWPORT_SHEET` (`viewportOn`, rule D4) and,
+(`answersSoFar`), the screen `vp` (`sync.js` `pagesScreen`) and,
 once the answers' feedback was shown, the four feedback-sheet numbers `fb` (ARCHITECTURE.md "The More counter"); then it
 starts a fresh tally (coming back adds another summary with the same `vi`; the page still in view counts 0 times).
 `pagehide` does the same, for a browser that closes or reloads a page without a hidden event first; after a hidden
@@ -1113,7 +1106,7 @@ signed in or with a nickname.
   answer that never reached the script is sent again at the next poll while the question is open (`liveRecon`); a
   reveal and an answer never cross on the script (both under its lock: `lvHost_`, `lvAnswer_`).
 - A trainer's reloaded game loads its own subject's data first, whatever the header shows (`hostData`).
-- Gated on the script's version in every reply (`LIVEGAME_SHEET`, rule D4). `tests/liveclass.test.js`,
+- No gate left: every call goes to the script. `tests/liveclass.test.js`,
   `tests/live.smoke.js`.
 
 ## Player groups

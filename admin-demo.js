@@ -16,8 +16,7 @@
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648,
     pick = L => L[Math.floor(rnd() * L.length)],
     // The script version the demo answers as: the gate floor (core.js SHEET_FLOOR, the oldest script the app and the admin
-    // still know), or a newer one with ?demo&v=N, for the gates above it (tests/admin.smoke.js: the admin then does what
-    // it did before that version; rule D4). A version below the floor answers as the floor.
+    // still know), or a newer one with ?demo&v=N. A version below the floor answers as the floor.
     V = Math.max(SHEET_FLOOR, Number((/[?&]v=(\d+)/.exec(location.search) || [])[1]) || 0),
     ok = o => new Response(JSON.stringify({v: V, ...o}), {status: 200, headers: {'Content-Type': 'application/json'}});
   // Made-up players: [name, skill 0-1, answers, days ago of the first and last answer]. Two names of one person
@@ -1080,48 +1079,39 @@
         });
       });
     }
-    // The Alerts tab (Code.gs readAlerts_, admin.js ALERTS_SHEET): [time ms, text], newest first, made-up ids only; the
+    // The Alerts tab (Code.gs readAlerts_, admin.js loadAlerts): [time ms, text], newest first, made-up ids only; the
     // last line is older than the page's 30 days, so it is left out.
     const alerts = [
       [NOW - 2 * 3600e3, 'limit reached: a:demoanon07 (600 per 6 h)'],
       [NOW - 26 * 3600e3, 'limit reached: n:Dm0Ab3Xy (3000 per 6 h)'],
-      [NOW - 3 * DAY, 'photos not of the unit shown: Dm9Zq2Lk (4 of 10 answers)'],
+      [NOW - 3 * DAY, 'photos not of the unit shown: Dm9Xk2Lk (4 of 10 answers)'],
       [NOW - 5 * DAY, 'limit reached: newacct (40 per 6 h)'],
       [NOW - 9 * DAY, 'left out of the statistics: device Dm1Wc8Rt signed in as Dm0Ab3Xy, left out too'],
       [NOW - 40 * DAY, 'limit reached: anon (6000 per 6 h)']
     ];
-    // Sheet GROUPADM_SHEET (Code.gs groupDo_): two made-up groups, a staff board and a cohort, each player's gids.
-    // From RIGHTSADM_SHEET (Code.gs groupDo_ rights, roff): a third group, Trainers, that carries rights; Ana in it, Ben
-    // in it with a code changed since (rights off); Ana on the admin list (roles_).
-    const rightsV = V >= RIGHTSADM_SHEET,
-      gdefs = [
-        {id: 'g:demo0001', n: 'Staff', board: 1, beta: '', at: NOW - 5 * DAY, rights: []},
-        {id: 'g:demo0002', n: 'RA November 2026', board: 1, beta: '', at: NOW - DAY, rights: []},
-        ...(rightsV
-          ? [
-              {
-                id: 'g:demo0003',
-                n: 'Trainers',
-                board: 0,
-                beta: '',
-                at: NOW - 3 * DAY,
-                rights: ['live@instance:imr', 'cohorts@instance:imr']
-              }
-            ]
-          : [])
-      ];
+    // (Code.gs groupDo_): two made-up groups, a staff board and a cohort, each player's gids; (Code.gs groupDo_ rights,
+    // roff) a third group, Trainers, that carries rights; Ana in it, Ben in it with a code changed since (rights off); Ana
+    // on the admin list (roles_).
+    const gdefs = [
+      {id: 'g:demo0001', n: 'Staff', board: 1, beta: '', at: NOW - 5 * DAY, rights: []},
+      {id: 'g:demo0002', n: 'RA November 2026', board: 1, beta: '', at: NOW - DAY, rights: []},
+      {
+        id: 'g:demo0003',
+        n: 'Trainers',
+        board: 0,
+        beta: '',
+        at: NOW - 3 * DAY,
+        rights: ['live@instance:imr', 'cohorts@instance:imr']
+      }
+    ];
     [
       ['Ana Demo', 'g:demo0001'],
       ['Mara Demo', 'g:demo0002'],
       ['Test Demo', 'g:demo0002'],
-      ...(rightsV
-        ? [
-            ['Ana Demo', 'g:demo0003'],
-            ['Ben Demo', 'g:demo0003']
-          ]
-        : [])
+      ['Ana Demo', 'g:demo0003'],
+      ['Ben Demo', 'g:demo0003']
     ].forEach(([n, g]) => users[n.toLowerCase()] && (users[n.toLowerCase()].gids = [...(users[n.toLowerCase()].gids || []), g]));
-    if (rightsV && users['ben demo']) users['ben demo'].roff = ['g:demo0003'];
+    if (users['ben demo']) users['ben demo'].roff = ['g:demo0003'];
     S = {
       rows,
       frows,
@@ -1140,7 +1130,7 @@
       pools: {},
       excluded: [],
       gdefs,
-      admins: rightsV ? ['Ana Demo'] : []
+      admins: ['Ana Demo']
     };
     S.alerts = alerts;
     // Code.gs pools_: each subject's game photos per unit, from the real public files its SUBJECTS pool names.
@@ -1329,11 +1319,11 @@
   }
   // ?stats=1&s=<subject> (Code.gs statsSubjects_): a subject with ratings of its own (core.js SUBJECTS stats) from the script
   // version that serves them, rated from its made-up answers (S.fana: the report's, on its units' photos), the reply naming
-  // its subject; an older script (?demo&v=N) answers with the corals' ratings, as the real one does.
+  // its subject.
   function ownStats(id) {
     const X = SUBJECTS.find(x => x.id === id),
       L = S.fana[id];
-    if (!X || !X.stats || V < X.stats || !L) return stats();
+    if (!X || !X.stats || !L) return stats();
     const rows = L.map(r => [aid(r[0]), ...r.slice(1)]);
     return {ok: true, s: id, photos: eloOf(rows), conf: {}, gd: genusOffsetsOf(rows)};
   }
@@ -1371,10 +1361,9 @@
         reports: 0,
         size: JSON.stringify(u.data).length,
         groups: (u.groups || []).slice(),
-        // COHORT_SHEET (Code.gs users_): the player's cohort; GROUPADM_SHEET: the ids of their groups instead
-        ...(V >= GROUPADM_SHEET ? {gids: (u.gids || []).slice()} : V >= COHORT_SHEET ? {cohort: u.cohort || ''} : {}),
-        // RIGHTSADM_SHEET: their rights groups whose membership holds another code (rights off)
-        ...(V >= RIGHTSADM_SHEET ? {roff: (u.roff || []).filter(g => (u.gids || []).includes(g))} : {})
+        // The ids of their groups, and their rights groups whose membership holds another code (rights off)
+        gids: (u.gids || []).slice(),
+        roff: (u.roff || []).filter(g => (u.gids || []).includes(g))
       };
     });
     const days = {},
@@ -1449,12 +1438,10 @@
       removed: S.removed.slice().reverse(),
       archived,
       excluded: S.excluded.slice(),
-      ...(V >= GROUPADM_SHEET
-        ? {groupDefs: S.gdefs.map(d => (V >= RIGHTSADM_SHEET ? {...d, rights: d.rights.slice()} : (({rights, ...x}) => x)(d)))}
-        : {})
+      groupDefs: S.gdefs.map(d => ({...d, rights: d.rights.slice()}))
     };
   }
-  // RIGHTSADM_SHEET (Code.gs mergePlan_): what merging a into b changes; join, a's groups without rights b is not in;
+  // (Code.gs mergePlan_): what merging a into b changes; join, a's groups without rights b is not in;
   // drop, a's groups with rights; admin, 1 when a is on the admin list.
   function mergePlan(a, b) {
     const R = id => ((S.gdefs.find(d => d.id === id) || {}).rights || []).length > 0,
@@ -1466,19 +1453,19 @@
     };
   }
   function users(p) {
-    if (p.mergePlan && V >= RIGHTSADM_SHEET) {
+    if (p.mergePlan) {
       const a = S.users[lc((p.mergePlan || {}).from)],
         b = S.users[lc((p.mergePlan || {}).into)];
       if (!a || !b || a === b) return {ok: false, error: 'user'};
       return {ok: true, ...mergePlan(a, b)};
     }
-    // Sheet GROUPADM_SHEET (Code.gs userGroup, groupDo_): players in or out of any group; a group made, renamed, set or
-    // deleted (an empty one only).
-    if (V >= GROUPADM_SHEET && (p.userGroup || p.groupMake || p.groupEdit || p.groupDrop)) {
+    // (Code.gs userGroup, groupDo_): players in or out of any group; a group made, renamed, set or deleted (an empty one
+    // only).
+    if (p.userGroup || p.groupMake || p.groupEdit || p.groupDrop) {
       const gd = id => S.gdefs.find(d => d.id === id),
         mem = id => Object.values(S.users).filter(u => (u.gids || []).includes(id)),
-        // RIGHTSADM_SHEET: a group that carries rights (Code.gs groupDo_, rightsWrite_)
-        rg = d => V >= RIGHTSADM_SHEET && d && d.rights && d.rights.length > 0,
+        // A group that carries rights (Code.gs groupDo_, rightsWrite_)
+        rg = d => d && d.rights && d.rights.length > 0,
         // window.DEMO_FAIL = 'server' (tests/admin.smoke.js): the next rights change's Audit rows fail, so nothing is
         // saved, as Code.gs answers then (rightsWrite_: one write); its retry makes it.
         part = () =>
@@ -1522,11 +1509,11 @@
               .trim();
       if (!n || n.length > 40) return {ok: false, error: 'name'};
       if (S.gdefs.some(d => d !== cur && lc(d.n) === lc(n))) return {ok: false, error: 'exists'};
-      // RIGHTSADM_SHEET: the whole list of rights, each a RIGHTS entry at the instance; a first right refused while the
-      // group has members (Code.gs groupDo_).
+      // The whole list of rights, each a RIGHTS entry at the instance; a first right refused while the group has members
+      // (Code.gs groupDo_).
       const was = cur ? cur.rights || [] : [],
         RS = ['players', 'settings', 'grant', 'content', 'live', 'cohorts'].map(r => r + '@instance:imr'),
-        rights = o.rights === undefined || V < RIGHTSADM_SHEET ? was : o.rights;
+        rights = o.rights === undefined ? was : o.rights;
       if (!Array.isArray(rights) || rights.some(e => !RS.includes(e))) return {ok: false, error: 'input'};
       if (!was.length && rights.length && cur && mem(cur.id).length) return {ok: false, error: 'members'};
       // Give rights given: asked to confirm first, with how many members would hold it (Code.gs groupDo_ 'confirm').
@@ -1545,36 +1532,6 @@
       });
       if (!cur) S.gdefs.push(d);
       return {ok: true, group: {...d}};
-    }
-    // COHORT_SHEET: a cohort (Code.gs userGroup with cohort, cohortId_): one cohort per player, a new name makes it.
-    if (p.userGroup && p.cohort != null && V >= COHORT_SHEET) {
-      const c = String(p.cohort).replace(/\s+/g, ' ').trim(),
-        L = Array.isArray(p.userGroup) ? p.userGroup : [p.userGroup];
-      if (!c || c.length > 40) return {ok: false, error: 'group'};
-      if (!Array.isArray(p.userGroup) && !S.users[lc(L[0])]) return {ok: false, error: 'user'};
-      let n = 0;
-      L.forEach(x => {
-        const u = S.users[lc(x)];
-        if (!u || (u.cohort === c) === !!p.on) return;
-        u.cohort = p.on ? c : '';
-        n++;
-      });
-      return {ok: true, cohort: c, n, members: Object.values(S.users).filter(u => u.cohort === c).length};
-    }
-    // A beta subject's group (Code.gs groupSet_): players in or out, existing players only, each once.
-    if (p.userGroup) {
-      const g = String(p.group || ''),
-        L = Array.isArray(p.userGroup) ? p.userGroup : [p.userGroup];
-      if (!SUBJECTS.some(x => subjGroup(x) && x.id === g)) return {ok: false, error: 'group'};
-      if (!Array.isArray(p.userGroup) && !S.users[lc(L[0])]) return {ok: false, error: 'user'};
-      let n = 0;
-      L.forEach(x => {
-        const u = S.users[lc(x)];
-        if (!u || (u.groups || []).includes(g) === !!p.on) return;
-        u.groups = p.on ? [...(u.groups || []), g] : u.groups.filter(y => y !== g);
-        n++;
-      });
-      return {ok: true, group: g, n, members: Object.values(S.users).filter(u => (u.groups || []).includes(g)).length};
     }
     // Archive (the record moves apart, Board -2, out of every beta group).
     if (p.userArchive) {
@@ -1652,11 +1609,11 @@
       b.data = m.data;
       b.rev++;
       if (a.groups) b.groups = [...new Set([...(b.groups || []), ...a.groups])]; // the merged name's beta groups join
-      // GROUPADM_SHEET: every group of the merged name joins; from RIGHTSADM_SHEET only those without rights, the rights
-      // groups and the admin list dropped (Code.gs mergePlan_)
+      // Only the groups of the merged name without rights join; the rights groups and the admin list dropped (Code.gs
+      // mergePlan_)
       const plan = mergePlan(a, b);
-      if (a.gids) b.gids = [...new Set([...(b.gids || []), ...(V >= RIGHTSADM_SHEET ? plan.join : a.gids)])];
-      if (V >= RIGHTSADM_SHEET) S.admins = S.admins.filter(x => lc(x) !== lc(a.name));
+      if (a.gids) b.gids = [...new Set([...(b.gids || []), ...plan.join])];
+      S.admins = S.admins.filter(x => lc(x) !== lc(a.name));
       b.updated = Date.now();
       let answers = 0,
         reports = 0;
@@ -1664,7 +1621,7 @@
       S.reports.forEach(r => lc(r[2]) === lc(a.name) && ((r[2] = b.name), reports++));
       delete S.users[lc(a.name)];
       S.removed.push({name: a.name, into: b.name, time: Date.now()});
-      return {ok: true, rev: b.rev, answers, reports, ...(V >= RIGHTSADM_SHEET ? plan : {})};
+      return {ok: true, rev: b.rev, answers, reports, ...plan};
     }
     return userList();
   }
@@ -1769,32 +1726,28 @@
       if (p.readReports) return ok({ok: true, rows: S.reports.map(r => r.slice())});
       // pages: 1 reads the Pages tab.
       if (p.readEvents) return ok({ok: true, rows: (p.pages ? S.pages : S.events).map(r => r.slice())});
-      // The Alerts tab (admin.js ALERTS_SHEET): an older script takes it for a progress write without a name ('input').
-      if (p.readAlerts) return ok(V >= ALERTS_SHEET ? {ok: true, rows: S.alerts.map(r => r.slice())} : {ok: false, error: 'input'});
-      // The infrastructure numbers (admin.js INFRA_SHEET, Code.gs readInfra_): made-up figures, one past 70% of its limit.
+      // The Alerts tab (admin.js loadAlerts).
+      if (p.readAlerts) return ok({ok: true, rows: S.alerts.map(r => r.slice())});
+      // The infrastructure numbers (admin.js loadInfra, Code.gs readInfra_): made-up figures, one past 70% of its limit.
       if (p.readInfra)
-        return ok(
-          V >= INFRA_SHEET
-            ? {
-                ok: true,
-                cells: {total: 7400000, limit: 10000000, tabs: 31, top: [['Answers', 150000, 26]]},
-                answers: {rows: 41000, cols: 18, cells: 3900000},
-                tim: {
-                  days: 7,
-                  ops: [
-                    {op: 'read Answers', n: 1200, p50: 1400, p90: 2100, max: 5200},
-                    {op: 'save', n: 9800, p50: 600, p90: 900, max: 4100}
-                  ]
-                },
-                backup: {saved: NOW - 3 * DAY, last: {at: NOW - 3 * DAY, ok: true, text: 'saved reef-id-sheet-2026-11-15.xlsx'}}
-              }
-            : {ok: false, error: 'input'}
-        );
-      // The admin asks for the log lean (admin.js leanOn): served so from LEAN_SHEET, as Code.gs answers_ does (core.js
-      // rowsPack); its rows otherwise.
+        return ok({
+          ok: true,
+          cells: {total: 7400000, limit: 10000000, tabs: 31, top: [['Answers', 150000, 26]]},
+          answers: {rows: 41000, cols: 18, cells: 3900000},
+          tim: {
+            days: 7,
+            ops: [
+              {op: 'read Answers', n: 1200, p50: 1400, p90: 2100, max: 5200},
+              {op: 'save', n: 9800, p50: 600, p90: 900, max: 4100}
+            ]
+          },
+          backup: {saved: NOW - 3 * DAY, last: {at: NOW - 3 * DAY, ok: true, text: 'saved reef-id-sheet-2026-11-15.xlsx'}}
+        });
+      // The admin asks for the log lean (admin.js leanIn): served so, as Code.gs answers_ does (core.js rowsPack); its rows
+      // otherwise.
       if (p.readAnswers) {
         const a = answers(),
-          lean = p.lean && V >= LEAN_SHEET ? rowsPack(a.rows) : null;
+          lean = p.lean ? rowsPack(a.rows) : null;
         if (lean) {
           a.lean = lean;
           delete a.rows;
@@ -1817,12 +1770,14 @@
         p.userStart ||
         p.statsExclude ||
         p.userGroup ||
-        ((p.groupMake || p.groupEdit || p.groupDrop) && V >= GROUPADM_SHEET) ||
-        (p.mergePlan && V >= RIGHTSADM_SHEET)
+        p.groupMake ||
+        p.groupEdit ||
+        p.groupDrop ||
+        p.mergePlan
       )
         return ok(users(p));
-      // RIGHTSADM_SHEET (Code.gs roles_ {roles: 1}): the admin list.
-      if (p.roles && V >= RIGHTSADM_SHEET)
+      // (Code.gs roles_ {roles: 1}): the admin list.
+      if (p.roles)
         return ok({
           ok: true,
           grants: S.admins.map(name => ({name, id: aid(name), role: 'admin', scope: 'platform', since: NOW - 30 * DAY}))

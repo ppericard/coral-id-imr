@@ -1723,7 +1723,14 @@ const shared = p => SHARED.includes(p);
 // Coverage › Rights (renderRights); To do › Alerts (renderAlerts: the sheet's Alerts tab, about no subject).
 // Photo stats › Taxa (admin-taxa.js): the taxa out of play and why, from what the admin holds for each subject.
 // To do › Reviews (admin-reviews.js): its sets hold items of any subject, each named; a set's page sits under it.
-const EVERY = ['inbox/coverage/rights', 'inbox/todo/alerts', 'photos/stats/taxa', 'photos/stats/difficulty', 'inbox/todo/reviews'];
+const EVERY = [
+  'inbox/coverage/rights',
+  'inbox/todo/alerts',
+  'photos/stats/taxa',
+  'photos/stats/difficulty',
+  'inbox/todo/reviews',
+  'inbox/todo/photo-checks'
+];
 // A view with work of its own (options.live): had by a subject of its rank while live() says it has work, whatever
 // SUBJECTS admin pages lists; drawn by options.draw once on screen, work or not (render), so its last answer never
 // lands on "Not for … yet" (Photo review › Light proposals, admin-light.js; Cover proposals, admin-covers.js). draw()
@@ -1795,7 +1802,10 @@ const GROUPS = [
           ['points', 'Points'],
           // The review sets: a chosen sample of what the AIs and rules decided alone, checked by hand (admin-reviews.js;
           // docs/spec/reviews.md); every subject's (EVERY), as a set holds items of several subjects.
-          ['reviews', 'Reviews']
+          ['reviews', 'Reviews'],
+          // The game photos an agent proposes to exclude or move, one screen, applied at once (admin-checks.js;
+          // docs/spec/photo-checks.md); every subject's (EVERY), as a set holds photos of several subjects.
+          ['photo-checks', 'Photo checks']
         ]
       ],
       [
@@ -2066,9 +2076,11 @@ function navs(tn) {
           ? ` ${ptOpen()}`
           : h === 'inbox/todo/reviews' && typeof rvOpen === 'function' && rvOpen()
             ? ` ${rvOpen()}` // the review sets still open: on this view only, never the Inbox's count (R4)
-            : OV[h]
-              ? ` ⚠ ${OV[h]}`
-              : '',
+            : h === 'inbox/todo/photo-checks' && typeof chkOpen === 'function' && chkOpen()
+              ? ` ${chkOpen()}` // the photo checks' proposals not done yet: on this view only
+              : OV[h]
+                ? ` ⚠ ${OV[h]}`
+                : '',
     tcnt = t => (t[0] === 'inbox/todo' && th ? ` (${th})` : t[0] === 'inbox/coverage' && OV.n ? ' ⚠' : '');
   const sw = $('subj');
   if (sw && SUBJECTS.length > 1) {
@@ -2154,6 +2166,7 @@ const modeKey = () =>
                 'inbox/todo/health': 'health',
                 'inbox/todo/points': 'points',
                 'inbox/todo/reviews': 'reviews',
+                'inbox/todo/photo-checks': 'checks',
                 'inbox/coverage/games': 'cov',
                 'inbox/coverage/sheets-id-key': 'kcov',
                 'inbox/coverage/rights': 'rights',
@@ -4219,6 +4232,9 @@ function render() {
         ? renderRvSet(cur.slice(RV_R.length))
         : renderRvList()
       : addEventListener('load', () => render(), {once: true});
+  // To do › Photo checks (admin-checks.js), drawn once its script is in when opened from its address.
+  if (cur === 'inbox/todo/photo-checks')
+    return typeof renderChecks === 'function' ? renderChecks() : addEventListener('load', () => render(), {once: true});
   // Game coverage with the Where to look banner above it (folded, open in full with ?look=all: lookAll): one page for
   // every subject, its rows and columns from the subject's builder (COV_BUILD).
   if (cur === 'inbox/coverage/games') return renderCov(ASUBJ);
@@ -4228,7 +4244,7 @@ function render() {
   if (cur === 'players/visits')
     return typeof renderVisits === 'function' ? renderVisits() : addEventListener('load', () => render(), {once: true});
   if (cur === 'players/list') return renderUsers(); // its own tab: managing players, not only stats
-  if (cur === 'players/groups') return renderGroups(); // the player groups (sheet GROUPADM_SHEET)
+  if (cur === 'players/groups') return renderGroups(); // the player groups
   // A journey opened from its address can be drawn before admin-journey.js is in (a read answered while it downloads).
   if (playerPage(cur) && typeof renderJourney !== 'function') return addEventListener('load', () => render(), {once: true});
   if (cur.startsWith('players/list/journey/')) return renderJourney(cur.slice('players/list/journey/'.length)); // one player's path (admin-journey.js)
@@ -4762,13 +4778,11 @@ const HELP = {
   kcov: `<p>What the genus sheets and the Coral ID Key can draw from, per genus and view (a sheet shows the first 6 photos of a view, the Coral ID Key the 3 featured plus up to ${CAP.inat} more, whoever took them): the ${ORG.short} genera and the book's other genera seen at Dauin (Not ${ORG.short}). Every photo of the view counts (field and ${ORG.lecture} photos), except hidden and multi-coral ones. Big number = photos, small = distinct colonies with a photo that is not Poor; the colour follows those good colonies (as on Games). Forms = growth forms seen on Colony and Close-up photos; Species = distinct species named on the photos (hover for the list). Order: Thinnest, Thickest (to prune), A–Z; or click Colony, Close-up or Corallites to sort by that view (again to reverse). A dark outline marks a Key-only genus's Colony or Close-up cell at its cap (${CAP.sheet} colonies in the games' count, as many as a sheet and the Coral ID Key show), an orange one a cell over it. Click a row to open the genus.</p>${XCOV_HELP}`,
   rights: `<p>The rights each photo comes with, for a later commercial version (licence study, 8 Nov 2026). Each photo tile shows its class: <b>own</b> your photos (whatever their licence), <b>open</b> CC0 or CC BY, <b>NC</b> the rest (CC BY-NC, share-alike, or no licence read), <b>${ORG.short}</b> ${ORG.lecture} photos, <b>book</b> the Coral Finder book (none since 8 Nov 2026); hover it for the licence. <b>Ready</b> = commercial-ready: own + open, the only ones a paid app could use. Corals: every photo a genus page lists now (field and ${ORG.lecture} photos, not hidden), per genus or per species (the species named on the photo; <i>genus only</i> for the photos named to the genus, the ${ORG.lecture} ones among them). Fish: the photos in play, per family, genus or species. A class no photo has gets no column. <b>Least ready</b> first (the lowest share, then the most photos), or the <b>List</b> order. Click a row to open its genus or family. Information only: nothing is moved or left out for it; between photos otherwise equal, the open ones already come first (the licence tie-break, Q270). Coverage › Games shows the total in one line.</p>`,
   cov: `<p><b>Rights</b> (the first line): the photos commercial-ready (yours, CC0 or CC BY) out of every photo of the genus pages, and each rights class; the link opens Coverage › Rights.</p><p><b>Where to look</b> (the banner above the grid): the genus and view cells most worth a candidate search now, most reasons first; hover one for its reasons, click it to open the genus; <b>All N</b> opens the full list (reasons, filters, sort; see its own help), <b>Fold</b> closes it.</p><p>Game photos per genus and view, for every genus a game can ask (the ${ORG.slate}, Millepora and the bonus genera): what the quiz and the other games can draw from. Field and ${ORG.lecture} photos (no multi-coral, hidden or sheet-only photo; Poor photos count, the players' answers rate how hard they are; a Colony photo counts whatever its growth form). Big number = photos, small = distinct colonies when fewer. The "excl." line under it counts the photos of that view left out of games and why: multi-coral (several corals in the photo), sheet only, removed. The colour follows the colonies: dark red none, red 1-2 (thin: RAs may learn the photos instead of the genus), orange 3-4, light green 5-7, green 8 or more. The bar shows where the photos come from (${ORG.short}, Pierre, iNat Dauin, Philippines, elsewhere), the + count the candidates waiting. A dark outline marks a full cell (${CELL_MAX} colonies, the cap: its candidates wait outside the Candidates queue), an orange one a cell over the cap (prune it by adding a better photo there: the swiper then asks which colony to replace). Order: Thinnest (least covered first), Thickest (most photos first, to prune over-covered genera), Lecture; or click Colony, Close-up or Corallites to sort by that view (again to reverse). Click a row to open the genus.</p>${XCOV_HELP}`,
-  // A getter: GROUPADM_SHEET is declared further down this file.
   get groups() {
-    return `<p>Every group of players, the newest first (sheet v${GROUPADM_SHEET}; Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b> (sheet v${RIGHTSADM_SHEET}): a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Not done, or saved in part</b>: its Audit record failed; <b>Try again</b> sends the same change again (from the sheet version that writes a change and its record together, nothing was saved). <b>Give rights</b> is given on its own and asks first, naming how many members would hold it. A change that would leave ${ORG.short} with no admin or no manager (Manage players, Settings and Give rights together) is not done: give the rights to someone else first. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
+    return `<p>Every group of players, the newest first (Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b>: a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Not done, or saved in part</b>: its Audit record failed; <b>Try again</b> sends the same change again (from the sheet version that writes a change and its record together, nothing was saved). <b>Give rights</b> is given on its own and asks first, naming how many members would hold it. A change that would leave ${ORG.short} with no admin or no manager (Manage players, Settings and Give rights together) is not done: give the rights to someone else first. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
   },
-  // A getter: GROUPADM_SHEET is declared further down this file.
   get users() {
-    return `<p>Everyone who signed in to save their progress, by name (needs the sync sheet script v11 and this page's GitHub token: names are only shown to admins). <b>One list for every subject</b>: the same page on the Corals and the Fish side (the switch is greyed here; the other pages stay on the side it shows). Click a column title to sort by it, again to reverse; "you" marks the name synced in this browser; a greyed name (muted, italic) is hidden from the leaderboard. A long name or value ends in "…" so the table stays narrow: hover it for the whole text. <b>Last</b> = their last activity, to the minute: their last answer in any subject or, when it is later, the last time they opened the app (a <b>visit</b>, from the pages-opened summaries: a player who only reads the Key never answers, and still counts as active, as in <b>Active 7 d</b>; their row's bar gives their visits, time on screen and the pages with most time); <b>now</b> (green) = a last answer less than ${RECENT.NOW} minutes ago, then "12 min ago", "3 h ago" (today), "yesterday 18:40" ("yest. 18:40" on a phone), then the date (hover for the date and time); times are 24 h; sorted by its exact time, most recent first by default (one tap on Last brings that back). How quickly answers reach the sheet: see Activity's help. <b>Devices</b> = the devices they opened the app on (from the pages-opened summaries, sheet v30); <b>Groups</b> = the groups they are in. Then <b>one group of columns per subject</b>: <b>Answers</b>, <b>Right</b> (every game), <b>Last</b> answer and <b>Sessions</b> in that subject (answers less than ${HEALTH.GAP} minutes apart; small: their median length); <b>Photos</b> and <b>Spread</b> (sheet v81; the photo exposure study of 2026-11-06): <b>Photos</b> = Seen %, the game photos they have been shown out of the game photos of the units they have met (it grows with the answers: a busy player looks good); <b>Spread</b> = Spread %, the one to act on: in time order, of their questions on a unit that still had colonies (one observation, all its views) they had never been shown, the share that showed one; 100% = no colony came back while an unseen one was left; low Spread = the draw turns round a few colonies; both computed by the sheet (hover a cell for its counts); <b>Progress</b> (the corals: replayed from every answer in the log with the current rules, what the app will show the player; <b>↻ saved 44%</b> beside one = what the copy saved in the sheet still says: the player has not opened the app since a recalculation, or their last answers are not saved yet). Everything else about a player is on their <b>Journey</b> (Journey → under the row; it opens on the subject they played last, its own Corals | Fish at the top): their Elo, quiz and duel right shares, days, sessions, units met and learned, games, mix-ups. Click a row for the Journey and the account tools; their reports count shows there too (To do › Reports lists them), and each subject's Progress and Learned as on their Journey (the fish's: the fish % their app shows, read from their saved copy when the row opens). <b>Not signed in</b>: answers of devices that never signed in, by anonymous id, per subject; they count in Activity. The answers an account deleted with its answers kept left behind are no player: they only rate photo difficulty and confusions (sheet v55), never listed here, in Activity, Health, a Journey or the Analyses' per-player results. Tick test runs or junk and <b>Delete the answers of the selected ids</b> (permanent, asks first; sheet v17). <b>Leave out</b> (a player's bar, or a device's Statistics column; sheet v115): their answers no longer rate the photos, confusions and formats, and the Analyses leave them out; their own progress, level and leaderboard place stay, and they stay listed, marked <b>out</b>; <b>Count again</b> undoes it. For a player or device that passes the trust rule without really playing (a bot reading the right answers). Photo difficulty and confusions count only players whose answers are clearly above chance (10 answers or more), signed in or not (sheet v18), each answer weighing more as the player's level settles, repeats against what they remember of the photo (sheet v17).</p><p><b>Merge into</b>: one person signed in under two names (a typo, a second phone). Their progress is combined (answers add up), their answers and reports move to the name kept, and the other name is deleted. <b>Delete…</b> shows two choices, no default (sheet v55): <b>Delete everything</b> (a test account, or a player who asked: their answers and reports go too) or <b>Delete, keep answers anonymously</b> (their answers stay without the name, only for photo difficulty; their reports stay too, read "from a removed account" in the Inbox, never thanked). Either way the account, its progress, page summaries, groups and its name in the logs go; only its line under <b>Removed</b> stays. Both are permanent and ask first. <b>Archive…</b> (sheet v58): a record kept apart under another name ("Pierre-test"), out of normal operation: no player row, leaderboard, achievement share or group; its answers only rate the photos; listed read-only under <b>Archived</b> (its Journey, Delete); its devices are told it is archived, and the name is free to start fresh. Players can also delete their own account in the app (About › Delete my account, sheet v58): everything goes, as <b>Delete everything</b>. A phone still signed in with a removed name is told to sign out; someone new can still pick that name with another code.</p><p><b>Starting answer</b> (sheet v99): under a player's row, their answer to each subject's first-launch question ("How well do you know corals?") and its history: date, answer, how it was given (welcome tour, card, fallback card, inferred, or changed by you). <b>Change…</b> lists the answers; pick one, then <b>Change</b> (or Cancel). The new answer is added to the history, never replacing it, and goes to their phones at their next sync; it sets the level their new genera start from from now on (earlier answers keep the level they had). The level card can still come, as after an answer given in the app: it counts only the answers after your change (from 40 of them). A subject they have not answered shows nothing: the app asks them.</p><p><b>Groups</b> (sheet v${GROUPADM_SHEET}; a player is in any number of them): their groups as chips in their bar, <b>×</b> takes them out of one, <b>+ Add to a group</b> puts them in one (one click each, no confirmation); <b>Groups</b> lists them. Every group, its settings and its members are on <b>Players › Groups</b>. From sheet v${RIGHTSADM_SHEET}, a group that carries rights has a key on its chip (asked first when you add them to it), and <b>Rights:</b> sums up the rights the player holds. A merge joins the merged name's groups to the kept one's; an archive or a delete takes the player out of every group. From sheet v${RIGHTSADM_SHEET} a merge drops the merged name's groups that carry rights and its place on the admin list, never moving them: <b>Merge into</b> lists first what changes to the groups and the rights. Before that sheet version: the subject's <b>Beta group</b> (Add / Remove, Add all, Remove all) and the <b>Cohort</b> select, as before.</p>`;
+    return `<p>Everyone who signed in to save their progress, by name (needs the sync sheet script v11 and this page's GitHub token: names are only shown to admins). <b>One list for every subject</b>: the same page on the Corals and the Fish side (the switch is greyed here; the other pages stay on the side it shows). Click a column title to sort by it, again to reverse; "you" marks the name synced in this browser; a greyed name (muted, italic) is hidden from the leaderboard. A long name or value ends in "…" so the table stays narrow: hover it for the whole text. <b>Last</b> = their last activity, to the minute: their last answer in any subject or, when it is later, the last time they opened the app (a <b>visit</b>, from the pages-opened summaries: a player who only reads the Key never answers, and still counts as active, as in <b>Active 7 d</b>; their row's bar gives their visits, time on screen and the pages with most time); <b>now</b> (green) = a last answer less than ${RECENT.NOW} minutes ago, then "12 min ago", "3 h ago" (today), "yesterday 18:40" ("yest. 18:40" on a phone), then the date (hover for the date and time); times are 24 h; sorted by its exact time, most recent first by default (one tap on Last brings that back). How quickly answers reach the sheet: see Activity's help. <b>Devices</b> = the devices they opened the app on (from the pages-opened summaries, sheet v30); <b>Groups</b> = the groups they are in. Then <b>one group of columns per subject</b>: <b>Answers</b>, <b>Right</b> (every game), <b>Last</b> answer and <b>Sessions</b> in that subject (answers less than ${HEALTH.GAP} minutes apart; small: their median length); <b>Photos</b> and <b>Spread</b> (sheet v81; the photo exposure study of 2026-11-06): <b>Photos</b> = Seen %, the game photos they have been shown out of the game photos of the units they have met (it grows with the answers: a busy player looks good); <b>Spread</b> = Spread %, the one to act on: in time order, of their questions on a unit that still had colonies (one observation, all its views) they had never been shown, the share that showed one; 100% = no colony came back while an unseen one was left; low Spread = the draw turns round a few colonies; both computed by the sheet (hover a cell for its counts); <b>Progress</b> (the corals: replayed from every answer in the log with the current rules, what the app will show the player; <b>↻ saved 44%</b> beside one = what the copy saved in the sheet still says: the player has not opened the app since a recalculation, or their last answers are not saved yet). Everything else about a player is on their <b>Journey</b> (Journey → under the row; it opens on the subject they played last, its own Corals | Fish at the top): their Elo, quiz and duel right shares, days, sessions, units met and learned, games, mix-ups. Click a row for the Journey and the account tools; their reports count shows there too (To do › Reports lists them), and each subject's Progress and Learned as on their Journey (the fish's: the fish % their app shows, read from their saved copy when the row opens). <b>Not signed in</b>: answers of devices that never signed in, by anonymous id, per subject; they count in Activity. The answers an account deleted with its answers kept left behind are no player: they only rate photo difficulty and confusions (sheet v55), never listed here, in Activity, Health, a Journey or the Analyses' per-player results. Tick test runs or junk and <b>Delete the answers of the selected ids</b> (permanent, asks first; sheet v17). <b>Leave out</b> (a player's bar, or a device's Statistics column; sheet v115): their answers no longer rate the photos, confusions and formats, and the Analyses leave them out; their own progress, level and leaderboard place stay, and they stay listed, marked <b>out</b>; <b>Count again</b> undoes it. For a player or device that passes the trust rule without really playing (a bot reading the right answers). Photo difficulty and confusions count only players whose answers are clearly above chance (10 answers or more), signed in or not (sheet v18), each answer weighing more as the player's level settles, repeats against what they remember of the photo (sheet v17).</p><p><b>Merge into</b>: one person signed in under two names (a typo, a second phone). Their progress is combined (answers add up), their answers and reports move to the name kept, and the other name is deleted. <b>Delete…</b> shows two choices, no default (sheet v55): <b>Delete everything</b> (a test account, or a player who asked: their answers and reports go too) or <b>Delete, keep answers anonymously</b> (their answers stay without the name, only for photo difficulty; their reports stay too, read "from a removed account" in the Inbox, never thanked). Either way the account, its progress, page summaries, groups and its name in the logs go; only its line under <b>Removed</b> stays. Both are permanent and ask first. <b>Archive…</b> (sheet v58): a record kept apart under another name ("Pierre-test"), out of normal operation: no player row, leaderboard, achievement share or group; its answers only rate the photos; listed read-only under <b>Archived</b> (its Journey, Delete); its devices are told it is archived, and the name is free to start fresh. Players can also delete their own account in the app (About › Delete my account, sheet v58): everything goes, as <b>Delete everything</b>. A phone still signed in with a removed name is told to sign out; someone new can still pick that name with another code.</p><p><b>Starting answer</b> (sheet v99): under a player's row, their answer to each subject's first-launch question ("How well do you know corals?") and its history: date, answer, how it was given (welcome tour, card, fallback card, inferred, or changed by you). <b>Change…</b> lists the answers; pick one, then <b>Change</b> (or Cancel). The new answer is added to the history, never replacing it, and goes to their phones at their next sync; it sets the level their new genera start from from now on (earlier answers keep the level they had). The level card can still come, as after an answer given in the app: it counts only the answers after your change (from 40 of them). A subject they have not answered shows nothing: the app asks them.</p><p><b>Groups</b> (a player is in any number of them): their groups as chips in their bar, <b>×</b> takes them out of one, <b>+ Add to a group</b> puts them in one (one click each, no confirmation); <b>Groups</b> lists them. Every group, its settings and its members are on <b>Players › Groups</b>. A group that carries rights has a key on its chip (asked first when you add them to it), and <b>Rights:</b> sums up the rights the player holds. A merge joins the merged name's groups to the kept one's; an archive or a delete takes the player out of every group. A merge drops the merged name's groups that carry rights and its place on the admin list, never moving them: <b>Merge into</b> lists first what changes to the groups and the rights.</p>`;
   },
   // A getter: SESS (the session summary's thresholds) is in admin-journey.js, loaded after this file.
   get stats() {
@@ -5680,9 +5694,7 @@ function loadEvents(force) {
 // The sheet's Alerts tab (ROADMAP "Security follow-ups"; docs/SECURITY.md): what the sync script wrote there by itself, a cap reached (Code.gs over_, the first refusal of each
 // 6-hour window), answers with photos of another unit (photoCheck_) and a device left out of the statistics that signed
 // in. Rows [time ms, text], newest first, the last 3000, a name served as its admin id (Code.gs readAlerts_). Admin token
-// only; from sheet ALERTS_SHEET (rule D4): an older script answers 'input', and the page says which version it waits for.
-const ALERTS_SHEET = 152;
-const alertsOn = j => !!j && Number(j.v) >= ALERTS_SHEET;
+// only.
 let ALS = null,
   alsAt = 0;
 function loadAlerts(force) {
@@ -5695,16 +5707,7 @@ function loadAlerts(force) {
       .then(j => {
         if (!fresh()) return ALS;
         alsAt = Date.now();
-        return (ALS =
-          alertsOn(j) && j.ok && j.rows
-            ? {rows: j.rows}
-            : {
-                err: !alertsOn(j)
-                  ? `Sheet script v${ALERTS_SHEET} not running yet (it updates itself within 15 minutes)`
-                  : j.error === 'token'
-                    ? 'Token refused'
-                    : 'Not available'
-              });
+        return (ALS = j && j.ok && j.rows ? {rows: j.rows} : {err: j && j.error === 'token' ? 'Token refused' : 'Not available'});
       })
       .catch(() => (fresh() ? (ALS = {err: 'Offline'}) : ALS))
   );
@@ -6214,13 +6217,10 @@ function bindAlerts() {
 // The infrastructure numbers to watch before the platform outgrows its free tiers (docs/PAGES.md "Infrastructure
 // health"), the card above the Alerts list: the sheet's cells against Google's 10 million, the Answers tab, the slowest
 // operations of the Timings tab (their 90th percentile against 5 s, Code.gs TIM.SLOW), and the pCloud backup's
-// age. Code.gs readInfra_: counts, fixed tab names and times only. Admin token only; from sheet INFRA_SHEET (rule D4): an
-// older script answers 'input'. A row past 70 % of its limit is flagged (the same as tools/health.py and tools/brief.py:
-// tests/infra.test.js). The Pages site's size and R2's storage are not in the sheet: they come from GitHub with the same
-// token (the tree of main, as tools/health.py sums it, and tools/infra.json, R2's figure measured by hand), so a script
-// before INFRA_SHEET still shows them.
-const INFRA_SHEET = 180;
-const infraOn = j => !!j && Number(j.v) >= INFRA_SHEET;
+// age. Code.gs readInfra_: counts, fixed tab names and times only. Admin token only. A row past 70 % of its limit is
+// flagged (the same as tools/health.py and tools/brief.py: tests/infra.test.js). The Pages site's size and R2's storage
+// are not in the sheet: they come from GitHub with the same token (the tree of main, as tools/health.py sums it, and
+// tools/infra.json, R2's figure measured by hand).
 const INFRA = {WARN: 0.7, SLOW: 5000, BACKUP_DAYS: 8};
 const infraFmt = (u, n) => (u === 'ms' ? (n / 1000).toFixed(1) + ' s' : n >= 1e5 ? (n / 1e6).toFixed(2) + ' M' : String(n));
 // Rows of the card from a readInfra reply: {label, text, share (of the limit, null when there is none), warn}.
@@ -6308,12 +6308,9 @@ function loadInfra() {
       if (!fresh()) return INF;
       return (INF = !j
         ? {err: 'Offline', rows: repo}
-        : infraOn(j) && j.ok
+        : j.ok
           ? {rows: [...infraRows(j, Date.now()), ...repo]}
-          : // an older script than INFRA_SHEET (rule D4): no line, the repository's numbers alone
-            infraOn(j)
-            ? {err: 'Not available', rows: repo}
-            : {rows: repo});
+          : {err: 'Not available', rows: repo});
     })
   );
 }
@@ -10544,15 +10541,12 @@ function sheetEarly(h) {
   need.forEach(k => Promise.resolve(go[k]()).catch(() => {}));
 }
 // The answer log in its lean form (rule D4; Code.gs answers_ with lean, core.js rowsPack): about half the bytes of its
-// rows, the largest wait of the admin's opening on a phone. The read always asks for it (an older script ignores the
-// field and sends rows as before); a reply is read as lean only from the script version that serves it, and comes back
-// as exactly the rows it stands for (rowsUnpack), so no page reads anything else.
-const LEAN_SHEET = 232;
-const leanOn = j => !!j && !!j.lean && Number(j.v) >= LEAN_SHEET;
+// rows, the largest wait of the admin's opening on a phone. The read always asks for it; a reply comes back as exactly
+// the rows it stands for (rowsUnpack), so no page reads anything else.
 // The rows of a readAnswers reply j, in place: its lean form read back into j.rows (dropped once read); one it cannot read
 // leaves no rows (error 'lean'), so the pages show no log, as for any unreadable reply, never a part of it.
 function leanIn(j) {
-  if (!leanOn(j)) return;
+  if (!j || !j.lean) return;
   try {
     j.rows = rowsUnpack(j.lean);
   } catch (e) {
@@ -11395,20 +11389,10 @@ function startBlock(u) {
     });
   return rows.some(Boolean) ? `<div class="adm-ustart">${rows.join('')}</div>` : '';
 }
-// Cohorts and staff (sheet COHORT_SHEET: each cohort its own leaderboard, the staff the trainer's rights): a player's
-// Cohort select in their bar (one cohort each; New cohort… names a new
-// one, its display name free text; Code.gs userGroup with cohort) and Staff, the trainer role of the instance (roleGrant,
-// roleRevoke). Each has its own leaderboard in the app; the staff leave the others.
-const COHORT_SHEET = 171;
-const cohortOn = () => (USERS.v || 0) >= COHORT_SHEET && !groupsOn();
-// Player groups (sheet GROUPADM_SHEET; a player in any number of groups; "Staff" is not a role): one model for the beta
-// groups, the cohorts and the staff (Code.gs
-// groupDo_). A player's bar shows their groups as chips, × takes them out, "+ Add to a group" puts them in one; Players ›
-// Groups lists every group with its settings (Board, Beta) and members, makes, renames and deletes an empty one.
-// From RIGHTSADM_SHEET a group may carry rights (below); the admin list stays apart, read-only. From an older script,
-// the beta group and the cohort (no Staff toggle at any version).
-const GROUPADM_SHEET = 179;
-const groupsOn = () => (USERS.v || 0) >= GROUPADM_SHEET;
+// Player groups (a player in any number of groups; "Staff" is not a role): one model for the beta groups, the cohorts and
+// the staff (Code.gs groupDo_). A player's bar shows their groups as chips, × takes them out, "+ Add to a group" puts them
+// in one; Players › Groups lists every group with its settings (Board, Beta) and members, makes, renames and deletes an
+// empty one. A group may carry rights (below); the admin list stays apart, read-only.
 // The one Groups write on its way (rule W27: one at a time on the whole page, of any kind: a group made, renamed, set or
 // deleted, a right given or taken away, a player in or out), kept outside the page and the players list: {gid: its
 // group, rights: the list sent when it changes the rights, else absent}, or null. From the request until the players are
@@ -11443,26 +11427,17 @@ function gLock() {
   gBusy(rPend.gid);
   $v.querySelectorAll('.adm-groups button, .adm-groups select, [data-gnew], [data-ugout], [data-ugadd]').forEach(x => (x.disabled = true));
 }
-const cohortsOf = () => [...new Set((USERS.users || []).map(u => u.cohort).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-// A subject newer than the groups (SUBJECTS sheet: the sea slugs) waits for the script version that knows it (rule D4).
-const groupOn = (S = ASUBJ) => subjGroup(S) && (USERS.v || 0) >= (S.sheet || 0) && !groupsOn();
-const inGroup = (u, S = ASUBJ) => (u.groups || []).includes(S.id);
-// A player's groups by name (the Groups column): their groups from GROUPADM_SHEET; before, the subjects' beta groups and
-// the cohort.
+// A player's groups by name (the Groups column).
 const groupNames = u =>
-  groupsOn()
-    ? (u.gids || [])
-        .map(gdefOf)
-        .filter(Boolean)
-        .map(d => d.n)
-    : [...(u.groups || []).map(g => subjectOf(g).name), u.cohort].filter(Boolean);
-// Groups that carry rights (sheet RIGHTSADM_SHEET: a group's rights, each player's roff, the merge plan, the admin
-// list and the server answer of a rights change; Code.gs groupDo_, rightsWrite_, mergePlan_, roles_). A rights group shows
-// its rights as chips in words, a key beside its name, and comes first; it takes one player at a time, after one
-// confirm naming its rights (no Add all, no Remove all); a member whose code changed since they were added holds none of
-// its rights ("rights off"). Below the version, the page as before. Decision: docs/decisions/2026-11-19-groups-carry-rights.md.
-const RIGHTSADM_SHEET = 204;
-const rightsOn = () => (USERS.v || 0) >= RIGHTSADM_SHEET;
+  (u.gids || [])
+    .map(gdefOf)
+    .filter(Boolean)
+    .map(d => d.n);
+// Groups that carry rights (a group's rights, each player's roff, the merge plan, the admin list and the server answer of a
+// rights change; Code.gs groupDo_, rightsWrite_, mergePlan_, roles_). A rights group shows its rights as chips in words, a
+// key beside its name, and comes first; it takes one player at a time, after one confirm naming its rights (no Add all, no
+// Remove all); a member whose code changed since they were added holds none of its rights ("rights off"). Decision:
+// docs/decisions/2026-11-19-groups-carry-rights.md.
 // Each right a group may carry (Code.gs RIGHTS, in its order) in words; every one at the instance's scope.
 const RIGHT_WORDS = {
   players: 'Manage players',
@@ -11478,7 +11453,7 @@ const rightWord = e => {
   const [r, at] = String(e).split('@');
   return Object.prototype.hasOwnProperty.call(RIGHT_WORDS, r) ? RIGHT_WORDS[r] + (at && at !== RIGHT_AT ? ` (${at})` : '') : String(e);
 };
-const grights = d => (rightsOn() && d && Array.isArray(d.rights) ? d.rights : []);
+const grights = d => (d && Array.isArray(d.rights) ? d.rights : []);
 const isRightsG = d => grights(d).length > 0;
 const rightsOff = (u, gid) => (u.roff || []).includes(gid);
 const KEY_SVG =
@@ -11564,9 +11539,8 @@ function bindGNote() {
   const x = $v.querySelector('[data-gnote-no]');
   if (x) x.onclick = () => ((gNote = null), render());
 }
-// A player's groups in their bar: a chip each (× takes them out) and the groups they are not in yet. From
-// RIGHTSADM_SHEET a rights group's chip carries the key ("rights off" when the code changed), and a line sums up the
-// rights the player holds.
+// A player's groups in their bar: a chip each (× takes them out) and the groups they are not in yet. A rights group's chip
+// carries the key ("rights off" when the code changed), and a line sums up the rights the player holds.
 function ugChips(u) {
   const mine = (u.gids || []).map(gdefOf).filter(Boolean),
     rest = gdefs().filter(d => !(u.gids || []).includes(d.id)),
@@ -11608,23 +11582,21 @@ function memberSet(names, gid, on) {
     })
     .catch(() => (toast('Not done (offline).'), gReread()));
 }
-// Players › Groups (sheet GROUPADM_SHEET): every group, the newest first, with its settings and members. New group asks
+// Players › Groups: every group, the newest first, with its settings and members. New group asks
 // a name; Rename too; Board one click each way; Beta a list of the subjects that open to a group; Add all and
 // Remove all ask first (bulk, rule A2); Delete only an empty group, one click (nothing to lose).
 function renderGroups() {
   status();
   const head = `<div class="adm-shead"><button type="button" class="adm-fchip plain" data-uload title="Reload">↻</button>${
-    USERS && !USERS.err && groupsOn() ? ' <button type="button" class="adm-fchip" data-gnew>New group</button>' : ''
+    USERS && !USERS.err ? ' <button type="button" class="adm-fchip" data-gnew>New group</button>' : ''
   }</div>`;
   if (!USERS) {
     $v.innerHTML = head + '<p class="note">Loading…</p>';
     loadUsers().then(() => cur === 'players/groups' && render());
     return bindGroups();
   }
-  if (USERS.err || !groupsOn()) {
-    $v.innerHTML =
-      head +
-      `<p class="${USERS.err ? 'warn' : 'note'}">${USERS.err || `Groups need the sheet script v${GROUPADM_SHEET} (live: v${USERS.v || '?'}).`}</p>`;
+  if (USERS.err) {
+    $v.innerHTML = head + `<p class="warn">${USERS.err}</p>`;
     return bindGroups();
   }
   const U = USERS.users,
@@ -11639,10 +11611,9 @@ function renderGroups() {
             `<button type="button" data-gset="${esc(id)}" data-k="${k}" data-val="${v}" aria-pressed="${!!on === !!v}">${w}</button>`
         )
         .join('')}</span>`;
-  // From RIGHTSADM_SHEET, a group's Rights row: a chip per right (× takes it away) and "+ Add a right"; a group with
+  // A group's Rights row: a chip per right (× takes it away) and "+ Add a right"; a group with
   // members and no rights takes none (Code.gs 'members': their memberships hold no code hash).
   const rightsRow = (d, M) => {
-    if (!rightsOn()) return '';
     const R = grights(d),
       rest = Object.keys(RIGHT_WORDS)
         .map(r => r + '@' + RIGHT_AT)
@@ -11706,7 +11677,6 @@ function renderGroups() {
 // The admin list (Code.gs roles_ {roles: 1}), outside the groups and read-only here (never edited from this page): read once per players
 // load, kept on USERS so a reload reads it again.
 function adminsLine() {
-  if (!rightsOn()) return '';
   const U = USERS;
   if (!U.admins) {
     U.admins = {wait: 1};
@@ -11818,7 +11788,7 @@ function bindGroups() {
         memberSet(sel.value, sel.dataset.gjoin, true);
       })
   );
-  // A group's rights (RIGHTSADM_SHEET): the whole list sent, built from the one the page read (Code.gs groupEdit rights),
+  // A group's rights: the whole list sent, built from the one the page read (Code.gs groupEdit rights),
   // the card greyed until the sheet answers, then everything read again (rightsPost).
   // One Groups write at a time on the whole page (rule W27): while one is on its way (rPend) no other is sent, so none
   // goes out built from a list that lacks it.
@@ -11961,21 +11931,7 @@ function renderUsers() {
       <span>${u.board === -1 ? 'Hidden from the leaderboard' : u.board === 0 ? 'Off the leaderboard (their choice)' : 'On the leaderboard'} <button type="button" class="adm-fchip" data-uboard="${esc(u.name)}" data-hide="${u.board === -1 ? 0 : 1}">${u.board === -1 ? 'Show' : 'Hide'}</button></span>
       ${u.id ? `<span>${isExcl(u.id) ? 'Out of the statistics' : 'In the statistics'} ${exclBtn(u.id)}</span>` : ''}
       ${u.reports ? `<span>${u.reports} report${u.reports === 1 ? '' : 's'}</span>` : ''}
-      ${SUBJECTS.filter(S => groupOn(S))
-        .map(
-          S =>
-            `<span>${inGroup(u, S) ? 'In' : 'Not in'} the ${esc(S.name)} beta <button type="button" class="adm-fchip" data-ugroup="${esc(u.name)}" data-gid="${esc(S.id)}" data-on="${inGroup(u, S) ? 0 : 1}">${inGroup(u, S) ? 'Remove' : 'Add'}</button></span>`
-        )
-        .join('')}
-      ${
-        cohortOn()
-          ? `<label>Cohort <select data-ucohort="${esc(u.name)}"><option value="">None</option>${[
-              ...new Set([...cohortsOf(), u.cohort].filter(Boolean))
-            ]
-              .map(c => `<option value="${esc(c)}"${c === u.cohort ? ' selected' : ''}>${esc(c)}</option>`)
-              .join('')}<option value="+">New cohort…</option></select></label>`
-          : ''
-      }${groupsOn() ? ugChips(u) : ''}
+      ${ugChips(u)}
       <label>Merge into <select data-umerge="${esc(u.name)}"><option value="">…</option>${opts(u.name)}</select></label>
       <button type="button" class="adm-fchip" data-uarch="${esc(u.name)}">Archive…</button>
       ${
@@ -12014,16 +11970,6 @@ function renderUsers() {
     u.by === 'visit'
       ? `<span class="adm-ago" data-t="${u.at}" title="${esc(dateText(u.at, 'dmhm'))}">${agoText(u.at)}</span> <small class="adm-seen" title="Opened the app, no answer since">visit</small>`
       : ago(u.at);
-  // Each beta group's line above the table (groupOn): how many players are in it, Add all for the others and Remove all
-  // for those in it.
-  const gLine = SUBJECTS.filter(S => subjGroup(S) && !groupsOn())
-    .map(S => {
-      if (!groupOn(S))
-        return `<p class="note">The ${esc(S.name)} beta group needs the sheet script v${S.sheet || 0} (live: v${USERS.v || '?'}).</p>`;
-      const out = U.filter(u => !inGroup(u, S)).length;
-      return `<p class="adm-ugroup"><span>${esc(S.name)} beta: <b>${U.length - out}</b> of ${U.length} players</span>${out ? ` <button type="button" class="adm-fchip" data-ugall="${esc(S.id)}">Add all ${out}</button>` : ''}${U.length - out ? ` <button type="button" class="adm-fchip" data-ugnone="${esc(S.id)}">Remove all ${U.length - out}</button>` : ''}</p>`;
-    })
-    .join('');
   $v.innerHTML =
     head +
     kpis([
@@ -12035,12 +11981,6 @@ function renderUsers() {
     ]) +
     (U.some(u => !u.id) ? `<p class="note">Level shows once the sheet script v13 is live (it adds each player's anonymous id).</p>` : '') +
     alikeLine(USERS) +
-    gLine +
-    (cohortOn() && U.some(u => u.cohort)
-      ? `<p class="adm-ugroup adm-ucoh"><span>${cohortsOf()
-          .map(c => `${esc(c)}: <b>${U.filter(u => u.cohort === c).length}</b>`)
-          .join(' · ')}</span></p>`
-      : '') +
     (!U.length
       ? '<p class="note">Nobody has signed in yet.</p>'
       : `
@@ -12164,57 +12104,7 @@ function bindUsers() {
           .catch(() => (toast('Not done (offline).'), render()));
       })
   );
-  // The beta group (groupOn): one player in or out (one click, no confirmation: Remove undoes Add), or every
-  // player not in it yet (Add all, confirmed: a bulk action). Only the group changes; the player's app follows at its next
-  // load or save.
-  // The group id is taken when the request leaves: the admin may switch subjects before it returns.
-  const group = (names, on, msg, gid = ASUBJ.id) =>
-    userPost({userGroup: names, group: gid, on})
-      .then(j => {
-        if (!j || !j.ok) return toast(`Not done (${(j && j.error) || 'offline'}).`);
-        const L = new Set((Array.isArray(names) ? names : [names]).map(x => x.toLowerCase()));
-        USERS.users.forEach(u => {
-          if (!L.has(u.name.toLowerCase())) return;
-          const g = (u.groups || []).filter(x => x !== gid);
-          u.groups = on ? [...g, gid] : g;
-        });
-        toast(msg);
-        render();
-      })
-      .catch(() => toast('Not done (offline).'));
-  $v.querySelectorAll('[data-ugroup]').forEach(
-    b =>
-      (b.onclick = () => {
-        const name = b.dataset.ugroup,
-          on = b.dataset.on === '1',
-          S = subjectOf(b.dataset.gid);
-        group(name, on, on ? `"${name}" added to the ${S.name} beta.` : `"${name}" removed from the ${S.name} beta.`, S.id);
-      })
-  );
-  // A cohort (cohortOn): one player in one cohort, or in none; New cohort… asks its name (free text, the
-  // name players see above its leaderboard). One change each, no confirmation: the select takes it back (rule A2).
-  $v.querySelectorAll('[data-ucohort]').forEach(
-    sel =>
-      (sel.onchange = () => {
-        const name = sel.dataset.ucohort,
-          u = USERS.users.find(x => x.name === name) || {},
-          was = u.cohort || '';
-        let c = sel.value;
-        if (c === '+')
-          c = (prompt('New cohort: its name, as players will see it above its leaderboard', '') || '').replace(/\s+/g, ' ').trim();
-        if (c.length > 40) return (toast('A cohort name has 40 characters at most.'), render());
-        if (c === was || (!c && sel.value === '+')) return render();
-        userPost(c ? {userGroup: name, cohort: c, on: true} : {userGroup: name, cohort: was, on: false})
-          .then(j => {
-            if (!j || !j.ok) return (toast(`Not done (${(j && j.error) || 'offline'}).`), render());
-            u.cohort = c;
-            toast(c ? `"${name}" in ${c}.` : `"${name}" in no cohort.`);
-            render();
-          })
-          .catch(() => (toast('Not done (offline).'), render()));
-      })
-  );
-  // A player's groups (sheet GROUPADM_SHEET): × takes them out of one, "+ Add to a group" puts them in one; one change
+  // A player's groups: × takes them out of one, "+ Add to a group" puts them in one; one change
   // each, no confirmation (rule A2: the chip and the list undo each other), but a group that carries rights, which asks
   // first (giveOk).
   $v.querySelectorAll('[data-ugout]').forEach(
@@ -12234,38 +12124,6 @@ function bindUsers() {
       })
   );
   bindGNote();
-  $v.querySelectorAll('[data-ugall]').forEach(
-    ga =>
-      (ga.onclick = () => {
-        const S = subjectOf(ga.dataset.ugall),
-          L = USERS.users.filter(u => !inGroup(u, S)).map(u => u.name);
-        if (
-          !L.length ||
-          !confirm(
-            `Add all ${L.length} players not in it yet to the ${S.name} beta?\n\n${S.name} opens in the app for them at their next sync. Players who sign up later are not in it.`
-          )
-        )
-          return;
-        group(L, true, `${L.length} players added to the ${S.name} beta.`, S.id);
-      })
-  );
-  // Remove all: every player in the group out of it (confirmed: a bulk action, as Add all; it undoes an Add all made by
-  // mistake). You keep the subject (the admin is never in a group: subjOpen).
-  $v.querySelectorAll('[data-ugnone]').forEach(
-    gn =>
-      (gn.onclick = () => {
-        const S = subjectOf(gn.dataset.ugnone),
-          L = USERS.users.filter(u => inGroup(u, S)).map(u => u.name);
-        if (
-          !L.length ||
-          !confirm(
-            `Remove all ${L.length} players from the ${S.name} beta?\n\n${S.name} closes in the app for them at their next sync; their progress in it is kept. You can add them again.`
-          )
-        )
-          return;
-        group(L, false, `${L.length} players removed from the ${S.name} beta.`, S.id);
-      })
-  );
   // Archive: keep a record apart under an archive name ("Pierre-test"), out of normal operation (Board -2: no
   // leaderboard, no achievement share, no beta group, no player row; the Archived fold below). The old name is free again: its devices are told the record was archived and
   // offered to sign out (sync.js archivedOf), then its owner may sign in under it and start empty.
@@ -12302,30 +12160,23 @@ function bindUsers() {
         const from = s.dataset.umerge,
           into = s.value;
         if (!into) return;
-        // From RIGHTSADM_SHEET the warning first reads what the merge changes to the groups and the rights (Code.gs
-        // mergePlan_): the groups the kept name joins, the rights groups dropped with their rights, the
-        // admin list left. Not read, no merge.
-        const plan = rightsOn()
-          ? userPost({mergePlan: {from, into}}).then(j => (j && j.ok ? j : Promise.reject(j)))
-          : Promise.resolve(null);
+        // The warning first reads what the merge changes to the groups and the rights (Code.gs mergePlan_): the groups the
+        // kept name joins, the rights groups dropped with their rights, the admin list left. Not read, no merge.
+        const plan = userPost({mergePlan: {from, into}}).then(j => (j && j.ok ? j : Promise.reject(j)));
         s.disabled = true;
         plan
           .then(P => {
             s.disabled = false;
             const gn = id => (gdefOf(id) || {n: id}).n,
-              lines = !P
-                ? []
-                : [
-                    P.join && P.join.length ? `"${into}" joins: ${P.join.map(gn).join(', ')}.` : '',
-                    P.drop && P.drop.length
-                      ? `"${from}" leaves, its rights not moved: ${P.drop.map(id => `${gn(id)} (${grights(gdefOf(id)).map(rightWord).join(', ') || 'rights'})`).join('; ')}.`
-                      : '',
-                    P.admin ? `"${from}" leaves the admin list.` : ''
-                  ].filter(Boolean);
+              lines = [
+                P.join && P.join.length ? `"${into}" joins: ${P.join.map(gn).join(', ')}.` : '',
+                P.drop && P.drop.length
+                  ? `"${from}" leaves, its rights not moved: ${P.drop.map(id => `${gn(id)} (${grights(gdefOf(id)).map(rightWord).join(', ') || 'rights'})`).join('; ')}.`
+                  : '',
+                P.admin ? `"${from}" leaves the admin list.` : ''
+              ].filter(Boolean);
             return confirm(
-              `Merge "${from}" into "${into}"?\n\nTheir progress is combined under "${into}", every answer and report of "${from}" is moved to "${into}", and "${from}" is deleted. This cannot be undone.${
-                P ? `\n\nGroups and rights: ${lines.length ? '\n' + lines.join('\n') : 'nothing changes.'}` : ''
-              }`
+              `Merge "${from}" into "${into}"?\n\nTheir progress is combined under "${into}", every answer and report of "${from}" is moved to "${into}", and "${from}" is deleted. This cannot be undone.\n\nGroups and rights: ${lines.length ? '\n' + lines.join('\n') : 'nothing changes.'}`
             );
           })
           .catch(j => {
@@ -13683,16 +13534,15 @@ function diffMain() {
     bind: () => {}
   };
 }
-// A subject's own ratings (S.stats: the sheet script version that serves them, rule D4), read once (OWNST) as the app reads
-// them (sync.js loadOwnStats): a reply that names the subject (s) and comes from that version or later; an older script
-// answers &s= with the corals' ratings. ownRead(j, S): {photos: {f: [difficulty, weighed answers, weighed right, answers,
+// A subject's own ratings (S.stats), read once (OWNST) as the app reads them (sync.js loadOwnStats): a reply that names
+// the subject (s). ownRead(j, S): {photos: {f: [difficulty, weighed answers, weighed right, answers,
 // the unit whose offset the difficulty carries]}, gd: {unit: [offset, weighed answers]}, v}, or {old: true, v, err}.
 // Pure: tests/ownstats.test.js.
 const OWNST = {};
 function ownRead(j, S) {
   if (!j) return {old: true, err: 'offline'};
   if (!j.ok) return {old: true, v: j.v, err: 'script'};
-  if (j.s !== S.id || !(Number(j.v) >= S.stats)) return {old: true, v: j.v, err: 'script'};
+  if (j.s !== S.id) return {old: true, v: j.v, err: 'script'};
   return {photos: j.photos || {}, gd: j.gd || {}, v: j.v};
 }
 function loadOwnStats(S) {
@@ -13772,9 +13622,7 @@ function diffOwn(S, here) {
       delete tried.stats;
     }
     return say(
-      O.err === 'script'
-        ? `Sheet script v${esc(O.v || '?')}: ${esc(S.name)} ratings need v${S.stats}.`
-        : `${esc(S.name)} photo ratings: offline.`
+      O.err === 'script' ? `Sheet script v${esc(O.v || '?')}: ${esc(S.name)} ratings not served.` : `${esc(S.name)} photo ratings: offline.`
     );
   }
   const R = unitRegOf(S);

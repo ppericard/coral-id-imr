@@ -564,8 +564,12 @@ function viewGenus(name) {
     return s ? [...s.feat, ...s.more] : [];
   };
   const flat = VIEWS.flatMap(([v]) => inView(v).map(p => ({...p, genus: name, view: g.levels === 2 && v === 'macro' ? 'close' : v})));
-  const cv = cover(g),
-    ci = cv ? flat.findIndex(x => x.f === cv.f) : -1;
+  const cv = cover(g);
+  // The hero is the genus's cover, chosen among all its photos; the strips show six at most per view. A cover outside
+  // them still opens in the viewer: the list holds every photo the page shows, the hero first.
+  if (cv && !flat.some(x => x.f === cv.f))
+    flat.unshift({...cv, genus: name, view: g.levels === 2 && cv.view === 'macro' ? 'close' : cv.view});
+  const ci = cv ? flat.findIndex(x => x.f === cv.f) : -1;
   const rows = VIEWS.filter(([v]) => !(g.levels === 2 && !inView(v).length))
     .map(([v, label]) => {
       const list = inView(v);

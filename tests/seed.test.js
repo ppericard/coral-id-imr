@@ -196,8 +196,8 @@ test("the app shows the 🌱 after the admin's name, outside its text, on the ro
   (html.match(/<b class="bname">.*?<\/b>/g) || []).forEach(b => assert.ok(!b.includes(SEED), b));
 });
 
-test("the staff and cohort boards (sheet v171): the mark on every board, a cohort's name escaped as a player's", () => {
-  const N = Number(/const SCOPES_SHEET = (\d+);/.exec(read('progress.js'))[1]),
+test("the staff and cohort boards: the mark on every board, a cohort's name escaped as a player's", () => {
+  const N = C.SHEET_FLOOR,
     html = paint([['Cy', 60, null]], N, {staff: [['Ana B.', 80, 1.2, 1]], cohorts: [{n: '<i>RA</i> & co', rows: [['Cy', 60, null]]}]}),
     mark = C.markHtml();
   assert.ok(
@@ -215,8 +215,8 @@ test("the staff and cohort boards (sheet v171): the mark on every board, a cohor
   assert.ok(!html.includes('<i>'), 'no markup from a cohort name');
 });
 
-test("the player groups' boards (sheet GROUPS_SHEET): the mark on every board, a group's name escaped as a player's", () => {
-  const N = Number(/const GROUPS_SHEET = (\d+);/.exec(read('progress.js'))[1]),
+test("the player groups' boards: the mark on every board, a group's name escaped as a player's", () => {
+  const N = C.SHEET_FLOOR,
     html = paint([['Cy', 60, null]], N, {
       groups: [
         {id: 'g:1', n: 'Staff', rows: [['Ana B.', 80, 1.2, 1]]},

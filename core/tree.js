@@ -436,7 +436,7 @@
   // tests/fishreplay.test.js checks it against the app's units. unit 'genus' (the sea slugs): the genus units treeGen
   // plays from the start (treeGenUnits), and no scientific genera or common-name species units.
   // Both: the species by their scientific names (treeSpUnits 'sci', under their genus units), so the sheet replays an
-  // answer on one as the game scores it (SCI_SHEET; docs/reviews/2026-11-18-species-step2-plan.md §2.6).
+  // answer on one as the game scores it (docs/reviews/2026-11-18-species-step2-plan.md §2.6).
   function treeReplayGen(F, unit) {
     const X = treeGen(F || {}, {}, undefined, unit),
       out = {},
@@ -531,10 +531,10 @@
   // the scientific genera), from fish.json alone. The sync sheet ranks the fish leaderboard by it, made with its replay's
   // units under the structure in force (SUBJECTS replayed tree; Code.gs subjRpl_, board_), so a circle Publish moves the
   // board's weights with the replays, whether a device saves or not. tests/structure.test.js checks it is the app's
-  // tree, with and without a structure edit. With the species units (SPECIES_SHEET; app.js treeSp), a player with no
+  // tree, with and without a structure edit. With the species units (app.js treeSp), a player with no
   // species unit gets the same % on either tree (the few species whose common and cn fields disagree move the raw score
   // by about 1e-6).
-  // With the scientific species (SCI_SHEET; treeScoreTree sci): every species with a scientific unit has its own entry,
+  // With the scientific species (treeScoreTree sci): every species with a scientific unit has its own entry,
   // that unit in its scientific place; a player with no such unit answered gets the same % as on the tree without them.
   function treeBoardTree(F) {
     const X = treeGen(F || {}, {});

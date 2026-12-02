@@ -1,6 +1,6 @@
 require('./slot.js').testGuard();
 // The leaderboard tree kept in chunks, sent only when it changed (docs/reviews/2026-11-14-species-step1.md (c) A):
-// Code.gs boardTreePut_, boardTreeGet_, boardUnitsSave_'s bt, boardLog_; sync.js TREE_SHEET, boardUnits, treesSeen.
+// Code.gs boardTreePut_, boardTreeGet_, boardUnitsSave_'s bt, boardLog_; sync.js boardUnits, treesSeen.
 // The sync script runs on an in-memory sheet (tests/gas.js, whose script properties throw over 9 kB as Apps Script's
 // do), the app's own sync code on stubs (tests/syncpage.js): nothing leaves this process (rule D1).
 const test = require('node:test'),
@@ -11,7 +11,7 @@ const test = require('node:test'),
 const C = require('../core.js');
 const {page, withData, loadCodeGs} = require('./syncpage.js');
 
-const TREE = Number(/const TREE_SHEET = (\d+);/.exec(fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8'))[1]);
+const TREE = C.SHEET_FLOOR; // the script version the app reads: the floor, which keeps the tree in chunks
 const K = C.subjectOf('fish').score;
 const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m);
 const sumOf = T => C.dataSum({t: JSON.stringify({f: T.f, s: T.s})});
@@ -204,7 +204,7 @@ function app(s, v, tree) {
 const only1st = b => b.fish[0] && !b.fish.slice(1).some(Boolean);
 const none = b => !b.fish.some(Boolean);
 
-test('the app, from TREE_SHEET: the tree goes with one save, then again only once it changed or the sheet holds another', async () => {
+test('the app: the tree goes with one save, then again only once it changed or the sheet holds another', async () => {
   const s = loadCodeGs(withData()),
     T = bigTree(30000),
     A = app(s, TREE, T);
@@ -213,7 +213,7 @@ test('the app, from TREE_SHEET: the tree goes with one save, then again only onc
   same(b1[0].fish, T, 'the first save carries it');
   assert.ok(none(await A.turn('b2')), 'unchanged: left out of boards');
   same(A.store.get('reefid-board-trees', null), {fish: {h: sumOf(T), t: sumOf(T)}});
-  // Another app sends its own (an app from before TREE_SHEET does with every save): the next reply says so, and the save
+  // Another app sends its own (an app from before the chunked tree did with every save): the next reply says so, and the save
   // after it sends this device's tree again.
   save(s, {fish: small}, 'Ben', '1111');
   assert.ok(none(await A.turn('b3')));
@@ -227,7 +227,7 @@ test('the app, from TREE_SHEET: the tree goes with one save, then again only onc
   same(s.ctx.boardUnits_({id: 'fish'}), A.tree);
 });
 
-test('the app, from TREE_SHEET: a tree the sheet refused is not sent again until it changes; a reply without bt sends it again', async () => {
+test('the app: a tree the sheet refused is not sent again until it changes; a reply without bt sends it again', async () => {
   const s = loadCodeGs(withData()),
     bad = bigTree(20000);
   bad.s[7][3] = ['=SUM(A1)'];
@@ -244,15 +244,4 @@ test('the app, from TREE_SHEET: a tree the sheet refused is not sent again until
   assert.ok(only1st(await A.turn('c4')), 'no bt in the reply: sent again');
   assert.ok(none(await A.turn('c5')));
   same(s.ctx.boardUnits_({id: 'fish'}), A.tree);
-});
-
-test('the app, before TREE_SHEET: the tree goes with every save, as before, and nothing is kept on the device', async () => {
-  const s = loadCodeGs(withData()),
-    T = bigTree(8000),
-    A = app(s, TREE - 1, T);
-  for (const id of ['d1', 'd2', 'd3']) {
-    const b = await A.turn(id);
-    b.forEach(x => same(x.fish, T));
-  }
-  assert.strictEqual(A.store.get('reefid-board-trees', null), null);
 });

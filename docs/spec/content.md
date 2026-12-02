@@ -114,9 +114,8 @@ own writer).
   changes it), else a short hash (`hash53`) of the canonical circles and pairs in force (`structCanon`). The app, the
   admin and the sheet compute it with this one function (the players' copy gives the sheet's), and it is never stored
   in `curation.json`.
-- **The app** lays the structure over its units only once a reply says the sync script replays under it (`core.js`
-  `STRUCT_SHEET`, rule D4; `app.js` `treeBuild`, `TREEON`, `TREEST`; the units are made again at the next page change
-  when a reply crosses it, `structSeen`); before, the text slots alone.
+- **The app** lays the structure over its units (no gate left: `core.js` `SHEET_FLOOR` is past the script that replays
+  under it; `app.js` `treeBuild`, `TREEST`).
 - **The sheet** replays under it ([sync.md › Other subjects' replays](sync.md#other-subjects-replays)).
 - **The agents' photo tools** read the circles in force (`tools/fish_inforce.py` `in_force`, the circle part of
   `treeStructure`, read from `curation.json`, never written; `tests/structure.test.js` checks the two agree):
@@ -171,8 +170,7 @@ section 6, "Not in this design"); the pairs are.
   reference, or move it to another lecture group (the one most of its look-alikes are in): it still opens after the
   surveyed look-alikes its card names.
 - **The coral replay** under the pairs in force: `SUBJECTS` coral `replayed` `gen` (`core.js` `genLooks`, the units the
-  sheet built from `data.json` before) and its stamp, gated by `core.js` `PAIRS_SHEET` (`structSheet`; the fish keep
-  `STRUCT_SHEET`): [sync.md › Other subjects' replays](sync.md#other-subjects-replays). The pairs count where an answer
+  sheet built from `data.json` before) and its stamp: [sync.md › Other subjects' replays](sync.md#other-subjects-replays). The pairs count where an answer
   carries no scoring record (the rows from before sheet v61: the known mix-ups' look-alike prior and the look-alike test
   rebuilt from the units).
 
@@ -193,7 +191,7 @@ a specialist source names).
   look-alikes stay the players' answers' to drop.
 - No circles: a genus's circle is its best species', from the build.
 - The app lays the pairs over its units and says their stamp (`UNITS` seaslug `st`, read with its own tree in force:
-  `sync.js` `stNow`, `app.js` `treeWith`), gated by `core.js` `SEASLUGPAIRS_SHEET` (rule D4); the sheet's replay is the
+  `sync.js` `stNow`, `app.js` `treeWith`); the sheet's replay is the
   fish's (`Code.gs` `subjRpl_` over `seaslug.json`, its `SUBJECTS` `replayed` `file`).
 - The admin's Structure box is on every genus page (no Circle), and Tag… › Any look-alike lists the genus pairs
   (`admin.js` `fuFilters`, the pair rows of the declared rank).

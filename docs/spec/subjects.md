@@ -265,7 +265,7 @@ device): the sync's summary and merge, sign-in, sign-out. While a visit runs (`S
   are replayed from their own answers with their own rules versions and keys (`SUBJECTS` `replayed`, `FISH_RVS`,
   `SEASLUG_RVS`; `reefid-sync-fish-rv`): [sync.md › Other subjects' replays](sync.md#other-subjects-replays). The
   sheet computes every replayed subject's opening hold (`holds`) and the app adopts each subject's own (`sync.js`
-  `holdOf`, `holdAdopt`, as that subject; from `HOLDS_SHEET`, before it the corals' alone). The
+  `holdOf`, `holdAdopt`, as that subject; a reply without `holds` gives the corals' alone). The
   one-tap question, the apology card and the update notes are the engine's, in every subject (a note about one subject
   names it, `RECALC.L` `subj`). At sign-in every subject takes the account's copy as its merge baseline, played on
   the device or not. A wink is decided before a question is taken or chosen (`quizPhoto`), so planned questions and
@@ -284,7 +284,7 @@ device): the sync's summary and merge, sign-in, sign-out. While a visit runs (`S
 - **Opening** (`SUBJECTS` `open`, `core.js` `subjGroup`): `open: 'group'` opens the subject to the admin and to the
   players of a group that opens it ([the beta group](#the-beta-group)); no field or `open: 'all'` (all three subjects
   now) opens it to every player, signed out included. `subjGroup(S)` (`S.open === 'group'`) is what `app.js`
-  `subjOpen`, `sync.js` `groupsSeen`, `admin.js` `groupOn`, `admin-demo.js` and `Code.gs` `groupIds_` read. Opening a
+  `subjOpen`, `sync.js` `groupsSeen`, `admin-demo.js` and `Code.gs` `groupIds_` read. Opening a
   subject to everyone is the one field `open: 'all'`, the *beta* label kept or not on its own; the sheet then stops
   reporting that subject's group and refuses to change it, its rows kept in the Groups tab, so a return to `'group'`
   finds the same members. A player who may not open a subject (`subjOpen(S)` = not `subjGroup(S)`, or `IS_ADMIN`, or in
@@ -311,11 +311,8 @@ in no group); `subjGroups()` reads it. A script that sends no `groups` changes n
 (`subjAt`), the saved choice and the progress kept. Signed out, nobody is in a group. Players who sign up later are not
 in a group until added.
 
-The admin sets the groups on Players › Groups ([admin-players.md › Groups](admin-players.md#groups)). Before the script
-with group settings, the Players list of a subject that opens to a group (`groupOn`) shows a **Beta** column (In / –),
-"In the Fish beta · Remove" / "Not in the Fish beta · Add" on the row's bar (one click, no confirmation) and above the
-table "Fish beta: N of M players · Add all K · Remove all J" (each confirmed: a bulk action); a subject newer than the
-groups (`SUBJECTS` `sheet`: the sea slugs) gets a note until the script knows it. Tests: `tests/sync.test.js` (the tab,
+The admin sets the groups on Players › Groups ([admin-players.md › Groups](admin-players.md#groups)). The Players list
+has no beta line of its own (it had one before the script with group settings, removed with the gate floor, REE-256). Tests: `tests/sync.test.js` (the tab,
 the replies, rename / merge / delete carrying the memberships), `tests/playergroups.test.js`, `tests/fish.smoke.js`
 (the app with a sheet stub), `tests/admin.smoke.js` (the Players pages).
 

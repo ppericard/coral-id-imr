@@ -2,7 +2,7 @@ require('./slot.js').testGuard();
 // One logged answer, end to end (docs/spec/answer.md; REE-284, the A27/F27 reconciliation's item 2): the written contract
 // of an answer checked through the real code of every stage, on synthetic answers and the in-memory sheet (tests/gas.js;
 // rule D1, nothing leaves this process). The device's recorder (quiz.js recordAnswer, logAnswer, winkAnswer, run from
-// their source, model.js stubbed, core.js's scorer for real), the sender (sync.js syncOnce: logOut on every answer), the
+// their source, model.js stubbed, core.js's scorer for real), the sender (sync.js syncOnce: every answer as queued), the
 // sheet's intake (Code.gs doPost_, freshAnswers_, logAnswers_), its replay (replay_, core.js replayProgress) and the
 // device's adoption (sync.js replayAdoptS, core.js replayAdopted, rule D9). The field table of docs/spec/answer.md is read
 // here: a field added to an answer, a column or a replayed field needs its row there. A test named GAP pins today's
@@ -96,7 +96,7 @@ function recorder(SUBJ, SYNC, extra = {}) {
     pgLook: () => false,
     startP: zero,
     genusDiff: t => GD[t] || 0,
-    photoTimeQ: () => undefined, // no photo time term (quiz.js photoTimeQ before RTNET_SHEET)
+    photoTimeQ: () => undefined, // no photo time term (quiz.js photoTimeQ: stubbed)
     varRight() {},
     EXAM: {n: 5},
     TYPED: {exam: 2},
@@ -359,22 +359,10 @@ test('the field table of docs/spec/answer.md names every key the producers build
     [],
     'keys these synthetic answers do not exercise'
   );
-  // The fields a version gate trims (core.js logOut below every gate), named in the contract with their gates.
-  const full = Object.assign({}, ...SYNC.log);
-  const trimmed = Object.keys(full).filter(k => !(k in C.logOut(full, 0)));
-  eq(trimmed.sort(), ['cv', 'cx', 'of', 'pa']);
-  for (const [k, g] of [
-    ['pa', 'PA_SHEET'],
-    ['cv', 'CV_SHEET'],
-    ['cx', 'CX_SHEET'],
-    ['of', 'OF_SHEET']
-  ])
-    // (a gate this branch adds is above main's VERSION, and the spec names it by the placeholder until the integrator
-    // assigns it: rule D3)
-    assert.ok(
-      [C[g], 'v' + C[g], ...(C[g] > VERSION ? ['v' + 'NEXT'] : [])].some(n => SPEC.includes('`' + k + '` from `' + g + '` (' + n + ')')),
-      `docs/spec/answer.md names ${k}'s gate ${g} ${C[g]}`
-    );
+  // No version gate trims a field of the copy sent: the floor is the version that stores them all (core.js SHEET_FLOOR), and
+  // the spec says so.
+  assert.ok(!('logOut' in C), 'no logOut: the queue is sent as it is');
+  assert.ok(SPEC.includes('The app sends every field'), 'docs/spec/answer.md says no gate trims the copy sent');
 });
 
 test('one answer end to end: built, queued, sent, logged, replayed and adopted with the same fields and the same id', async () => {
@@ -495,32 +483,7 @@ test('a resend after a lost reply is logged once; the acknowledgement drops from
   assert.strictEqual(R.filter(r => r[H.indexOf('Name')] === '~anon abcdefghij').length, 0);
 });
 
-test('an older sheet: the copy sent leaves out the fields above its version, the queue keeps them; the script keeps only the fields it knows', async () => {
-  for (const [v, out] of [
-    [C.CX_SHEET - 1, ['cx', 'of']],
-    [C.CV_SHEET - 1, ['cv', 'cx', 'of']],
-    [C.PA_SHEET - 1, ['cv', 'cx', 'of', 'pa']]
-  ]) {
-    const s = loadCodeGs(withData()),
-      SYNC = {name: 'Ana', pin: '1234', log: []};
-    coralAnswers(recorder(CORAL(), SYNC));
-    const queue = copy(SYNC.log),
-      A = app({sheet: s, SYNC, v});
-    await A.syncPush();
-    assert.strictEqual(A.sheetV(), Math.max(v, C.SHEET_FLOOR));
-    const [body] = saves(A);
-    const drop = a => Object.fromEntries(Object.entries(a).filter(([k]) => !out.includes(k)));
-    eq(body.answers, queue.map(drop), `v ${v}`);
-    assert.ok(queue.some(a => a.pa) && queue.every(a => a.cv && a.cx && a.of), 'the queue held them until the sheet confirmed');
-    const {H, byId} = answersTab(s);
-    for (const a of queue) {
-      assert.strictEqual(byId(a.id)[H.indexOf('Content version')], out.includes('cv') ? '' : a.cv);
-      assert.strictEqual(byId(a.id)[H.indexOf('Photo answered')], out.includes('pa') ? '' : a.pa || '');
-      // (this in-memory sheet is today's script answering as an older one: it still writes its own version)
-      assert.strictEqual(byId(a.id)[H.indexOf('Context')], JSON.stringify({v: VERSION}), 'the app part trimmed');
-      assert.strictEqual(byId(a.id)[H.indexOf('Offered')], '');
-    }
-  }
+test('the script keeps only the fields it knows', async () => {
   // A field this script does not know (an app ahead of it), and one its scoring record does not: the same row as without.
   const SYNC = {name: 'Ana', pin: '1234', log: []};
   coralAnswers(recorder(CORAL(), SYNC));
@@ -707,9 +670,9 @@ test('GAP: a queue past 2,000 answers drops its oldest, never sent (quiz.js logA
 });
 
 const settle = () => new Promise(r => setImmediate(r)).then(() => new Promise(r => setImmediate(r)));
-test('a device that has seen no version yet: the load before its save says it, so pa and cv go and are stored; an anonymous send waits for it (REE-351)', async () => {
+test('a device that has seen no version yet sends its answers whole, a save and an anonymous send (REE-351)', async () => {
   // A new device whose photo statistics' reply (sync.js loadStats, sheetSeen) has not come: sheetV is the floor until a
-  // reply says the version. The load before the save is read for it (syncOnce), so nothing is trimmed for want of it.
+  // reply says the version. Nothing is trimmed for want of it: the floor is the version that stores every field.
   const s = loadCodeGs(withData()),
     SYNC = {name: 'Ana', pin: '1234', log: []};
   coralAnswers(recorder(CORAL(), SYNC));
@@ -726,26 +689,16 @@ test('a device that has seen no version yet: the load before its save says it, s
     assert.strictEqual(byId(a.id)[H.indexOf('Content version')], a.cv);
     assert.strictEqual(byId(a.id)[H.indexOf('Photo answered')], a.pa || '');
   }
-  // Not signed in: no load comes first, so the anonymous send holds the answers that carry a field the floor trims
-  // until a reply says the version (the photo statistics', loadStats), then sends them whole.
+  // Not signed in: no load comes first, and the anonymous send goes at once, whole, whatever version is known.
   const s2 = loadCodeGs(withData()),
     AN = {name: '', pin: '', log: []};
   coralAnswers(recorder(CORAL(), AN));
-  const later = [],
-    B = app({
-      sheet: s2,
-      seen: false,
-      ls: {'reefid-anon-id': JSON.stringify('abcdefghij'), 'reefid-anonq': JSON.stringify(AN.log)},
-      extra: {performance: {now: () => 0}, setTimeout: f => (later.push(f), 0)}
-    });
-  B.sendAnon();
-  await settle();
-  eq(B.sent, [], 'held: nothing sent before a version is known');
-  eq(B.store.get('reefid-anonq', []), AN.log, 'kept');
-  B.loadStats();
-  await settle();
-  assert.strictEqual(B.sheetV(), SAYS, 'the photo statistics say the version');
-  assert.ok(later.includes(B.ctx.sendAnon), 'and send what was held (anonSoon)');
+  const B = app({
+    sheet: s2,
+    seen: false,
+    ls: {'reefid-anon-id': JSON.stringify('abcdefghij'), 'reefid-anonq': JSON.stringify(AN.log)},
+    extra: {performance: {now: () => 0}, setTimeout: f => 0}
+  });
   B.sendAnon();
   await settle();
   const sent = B.sent.find(b => Array.isArray(b.anonAnswers));
@@ -901,10 +854,10 @@ test('the Context and Offered columns link their decision record, not dated hist
   assert.ok(SPEC.includes(name), 'docs/spec/answer.md links the record');
   assert.ok(!/Pierre,\s*2026-11-27/.test(SPEC), 'docs/spec/answer.md quotes no dated decision');
   const rules = read('core/rules.js'),
-    from = rules.indexOf("The sync script version that stores an answer's Context"),
-    gate = rules.indexOf('const CX_SHEET'),
-    note = rules.slice(from, gate);
-  assert.ok(from > 0 && gate > from, 'the gate comment is found');
-  assert.ok(note.includes(name), 'core/rules.js links the record at the gates');
-  assert.ok(!/Pierre|2026-11-27/.test(note.replace(name, '')), 'the gate comment carries no dated quote');
+    from = rules.indexOf("An answer's Context (the Answers' Context"),
+    end = rules.indexOf('const CX_B'),
+    note = rules.slice(from, end);
+  assert.ok(from > 0 && end > from, 'the Context comment is found');
+  assert.ok(note.includes(name), 'core/rules.js links the record at the Context');
+  assert.ok(!/Pierre|2026-11-27/.test(note.replace(name, '')), 'the Context comment carries no dated quote');
 });
