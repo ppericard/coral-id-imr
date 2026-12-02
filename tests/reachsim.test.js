@@ -120,7 +120,7 @@ test('starts: read from the RAs and Progress data tabs as Code.gs reads them, or
   assert.ok(!S.has('made up four'), 'data that does not read: no record');
   assert.strictEqual(S.get('made up five').start.c, 'know', 'the Progress data row wins');
   // The older name of the reset key is read first, as Code.gs dataKey_.
-  const old = R.dataOf(JSON.stringify({'imr-coral-reset': '"2026-11-30T00:00:00Z"', 'reefid-sync-coral-reset': '"2026-12-01T00:00:00Z"'}));
+  const old = R.dataOf(JSON.stringify({[R.RESET_KEYS[0]]: '"2026-11-30T00:00:00Z"', [R.RESET_KEYS[1]]: '"2026-12-01T00:00:00Z"'}));
   assert.strictEqual(old.reset, Date.parse('2026-11-30T00:00:00Z'));
   // A map of records, by name, or {start, reset}.
   const M = R.startsFrom([{'Made Up One': KNOW, 'Made Up Two': {start: KNOW, reset: '2026-12-01T01:00:00Z'}, Bad: 5}]);

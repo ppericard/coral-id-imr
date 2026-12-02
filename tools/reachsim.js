@@ -226,11 +226,14 @@ const jparse = s => {
     return undefined;
   }
 };
+// rename-app: keep-begin (the reset key under its older name first, as Code.gs DATA_KEYS_ and dataKey_ read it)
+const RESET_KEYS = ['imr-coral-reset', 'reefid-sync-coral-reset'];
+// rename-app: keep-end
 function dataOf(json) {
   const d = jparse(json);
   if (!d || typeof d !== 'object') return null;
   const o = jparse(d['reefid-sync-coral-start'] || 'null'),
-    r = jparse((d['imr-coral-reset'] !== undefined ? d['imr-coral-reset'] : d['reefid-sync-coral-reset']) || '""');
+    r = jparse((d[RESET_KEYS[0]] !== undefined ? d[RESET_KEYS[0]] : d[RESET_KEYS[1]]) || '""');
   return {start: o && typeof o === 'object' ? o : null, reset: typeof r === 'string' && r ? Date.parse(r) || 0 : 0};
 }
 // The players' saved data from exports of the sheet, as a Map by lower-case name: {start, reset}. A file is a Sheets values
@@ -561,4 +564,4 @@ if (require.main === module) {
   } else if (arg('log')) log();
   else console.log('usage: node tools/reachsim.js --sim before.json after.json | --log answers.json --lo lo.json --stats stats.json [--starts tab.json]');
 }
-module.exports = {timeOf, rowOf, onceById, dataOf, startsFrom, reachReader, replayPlayer, logPlayers, readLog, reportLog, OUT};
+module.exports = {RESET_KEYS, timeOf, rowOf, onceById, dataOf, startsFrom, reachReader, replayPlayer, logPlayers, readLog, reportLog, OUT};
