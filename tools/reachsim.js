@@ -1,7 +1,10 @@
-// Within reach (model.js reachOf; docs/LEARNING.md "Within reach"; REE-373): the simulated readings of the change.
+// Within reach (model.js reachOf; docs/LEARNING.md "Within reach"; REE-373, REE-378): the readings of the change, offline.
 //
 //   node tools/reachsim.js --sim before.json after.json     two tools/learnsim.js --out files on the same seeds (the app
 //                                                           before, with --root, and after): per profile
+//   node tools/reachsim.js --log answers.json --lo lo.json --stats stats.json [--starts tab.json ...] [--data data.json]
+//                          [--from TIME] [--tz 8] [--min 20] [--units]
+//                                                           the real answer log, replayed one answer at a time (rule L12)
 //
 // --sim, per profile, mean over the runs: the right % in each block of 50 answers and the aim then (model.js aimP); the
 // share of answers on a unit out of reach (its reach under OUT when asked: learnsim reach); the units met out of reach;
@@ -9,10 +12,49 @@
 // it is back within reach, the median over the episodes that ended and the share that ended before the run did; the
 // units met and learned at the last checkpoint.
 //
-// The real log's one-step replay (rule L12) is a follow-up of REE-373: it must replay each player's first-launch history
-// as the sheet does (core.js replayProgress starts); LEARNING.md "Within reach" keeps the figures read outside this tool.
+// --log: the faithful replay of the real log, read only (rule L12; the tool never talks to the sheet, it reads files
+// exported from it, rule D1; it prints pseudonyms P1, P2... by first answer, never a name, rule D2).
+//   answers.json  the Answers tab as a Sheets values reply ({values: [[header], ...rows]}) or the rows alone.
+//   --starts      the players' first-launch history ("starts", core.js replayProgress), as the sheet's own replay passes it
+//                 (Code.gs replay_, startOf_): a Sheets values reply of the RAs tab and/or the Progress data tab (each
+//                 player's saved data, from which the first-launch record and the progress reset are read as Code.gs
+//                 does), or a map {name: record} of records; repeat --starts for several files. A player with no record
+//                 replays as the sheet replays one, with the default player's prior (0): the tool says how many that is.
+//                 Without --starts every player is replayed as new to corals (the earlier tool's limit).
+//   --lo          each unit's easiest question, learnsim --out reachLo ({unit: [d, sd, dOne, sdOne]}): the app's draw data.
+//   --stats       the served ?stats=1 reply (learnsim --stats): the format offsets (fmt), genus offsets (gd), photo memory,
+//                 mix-ups and photo time terms the replay takes.
+//   --data        data.json (the units' look-alikes and families), the repo's by default.
+//   --tz          the hours the tab's time text is ahead of UTC (the spreadsheet's time zone, Asia/Taipei: 8, no daylight
+//                 saving), so that an answer's time is a real instant, comparable with the first-launch history's.
+//   --from TIME   only players whose first coral answer is at or after TIME (the tab's time text, '2026-12-01 12:00').
+//   --min N       only players with N answers at least (20); --units: each player's units at the end.
+// Each player's answers go in time order (a stable sort: a batch an offline device sent late sits after newer answers in
+// the tab), each answer once by its id (Code.gs onceById_), those after the player's last progress reset only, through
+// core.js replayProgress one answer at a time from the state before it, with that player's starts: the first-launch
+// answer's prior at that moment (core.js startPriorAt) steps every ability, as the app's own does. Before each answer, the
+// reach is model.js's own reachOf, its code run on the replayed state (reachReader: the abilities, the unit's easiest
+// question from --lo, the format offsets from --stats; REACH, FORMAT, aimOff, shaky and level are model.js's, not copies):
+// - a draw question: the reach of the unit asked, in the draw's format;
+// - an Again or a duel slipped in (quiz formats again, qduel): the chance reachPick gives the pair, the best reach of its two
+//   units in the question's own format, and the reach of the unit asked.
+// It prints, per player: the answers, the right %; the answers on units out of reach (reach < 0.5) and their right %; the
+// draw's share on units out of reach before the rule (the draw weight, model.js drawW, x 0.1 for the last 4 asked) and after
+// it (x the reach); the Agains and duels (share, right %, others' right %), the gate's mean and the right % where it is at
+// or over 0.5 and under; a hindsight right % (arithmetic, not a replay). Then, pooled, the Agains and duels by their gate and
+// the draw questions by the reach of the unit asked.
+// One-step and model-based: the draw is read on the state the player was in, not on what they would have answered.
+// Limits: the exam is not replayed (a unit's exam question is outside the reach rule); the learned mark (mx) is not either
+// (replayedOf takes it from the saved copy), which can make a learned unit look shaky; the photo ratings are those served
+// now (--stats), not the ones of the answer's time; an Again or duel whose pair is of the mimicry class bypasses the gate in
+// the app (quiz.js mim, REE-378 part 2) and is counted in it here; the app plans questions up to AHEAD ahead, the replay
+// reads the state just before the answer.
 const fs = require('fs'),
-  path = require('path');
+  path = require('path'),
+  vm = require('vm');
+const C = require('../core.js');
+const {idRowsIn} = require('../idin.js');
+const cut = require('../tests/block.js');
 
 const OUT = 0.5, // a unit is out of reach under this (learnsim REACH_OUT): about 0.8 logits above the target
   BLOCK = 50;
@@ -134,7 +176,389 @@ function sim(files) {
   });
 }
 
-if (process.argv.includes('--sim')) {
-  const i = process.argv.indexOf('--sim');
-  sim(process.argv.slice(i + 1).filter(a => !a.startsWith('--')));
-} else console.log('usage: node tools/reachsim.js --sim before.json after.json');
+// ---- --log: the real log, one answer at a time
+
+const argAll = k => process.argv.reduce((L, a, i, A) => (a === '--' + k && A[i + 1] && !A[i + 1].startsWith('--') ? [...L, A[i + 1]] : L), []);
+const arg = (k, d = null) => argAll(k)[0] ?? d;
+const lc = s => String(s).toLowerCase(),
+  sig = x => 1 / (1 + Math.exp(-x)),
+  logit = p => Math.log(p / (1 - p));
+
+// The tab's time text ('2026-12-01 14:05', to the minute, in the spreadsheet's clock: tz hours ahead of UTC) as the real
+// instant it is, in ms; a number is ms already, a text that holds its own zone is read as it says.
+function timeOf(x, tz = 8) {
+  if (typeof x === 'number') return x;
+  const s = String(x === undefined || x === null ? '' : x).trim(),
+    m = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(:\d\d(?:\.\d+)?)?$/.exec(s);
+  if (m) return Date.parse(`${m[1]}T${m[2]}${m[3] || ':00'}Z`) - tz * 3600000;
+  return Date.parse(s) || 0;
+}
+
+// The sheet's Answers row (values, strings) as a replay row (Code.gs rowOf_).
+const SC_COL = 22;
+const num = x => (x === '' || x === null || x === undefined || !isFinite(Number(x)) ? null : Number(x));
+const rowOf = (who, r, tz = 8) => {
+  const row = [who, timeOf(r[1], tz), String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5] || ''), String(r[6] || ''), num(r[8]), num(r[9]), num(r[10]), String(r[11] || ''), null, num(r[12])];
+  while (row.length < C.LOG_SC) row.push(null);
+  row.push(C.scoreRec(r[SC_COL]));
+  while (row.length < C.LOG_RID) row.push(null);
+  row.push(String(r[7] || ''));
+  return row;
+};
+// Each id once, the first row of it in the tab's order (Code.gs onceById_); a row with no id is kept.
+const onceById = rs => {
+  const got = new Set();
+  return rs.filter(r => {
+    const k = String(r[7] || '');
+    if (!k) return true;
+    if (got.has(k)) return false;
+    got.add(k);
+    return true;
+  });
+};
+
+// A player's first-launch record and progress reset in their saved data (Code.gs startOf_ and resetOf_, the corals': the
+// keys reefid-sync-coral-start and -reset, the reset under its older name first). null: no saved data that reads.
+const jparse = s => {
+  try {
+    return typeof s === 'string' ? JSON.parse(s) : s;
+  } catch (e) {
+    return undefined;
+  }
+};
+function dataOf(json) {
+  const d = jparse(json);
+  if (!d || typeof d !== 'object') return null;
+  const o = jparse(d['reefid-sync-coral-start'] || 'null'),
+    r = jparse((d['imr-coral-reset'] !== undefined ? d['imr-coral-reset'] : d['reefid-sync-coral-reset']) || '""');
+  return {start: o && typeof o === 'object' ? o : null, reset: typeof r === 'string' && r ? Date.parse(r) || 0 : 0};
+}
+// The players' saved data from exports of the sheet, as a Map by lower-case name: {start, reset}. A file is a Sheets values
+// reply of the RAs tab (the data in column H, '@Progress data' when it is too long to sit there) or of the Progress data tab
+// (the data in the columns from C on, joined), whose rows win as in Code.gs; or a map {name: record} (or {name: {start,
+// reset}}) of first-launch records. Several files merge, a later one over an earlier.
+function startsFrom(files) {
+  const ras = new Map(),
+    big = new Map(),
+    plain = new Map();
+  files.forEach(J => {
+    const V = Array.isArray(J) ? J : J && Array.isArray(J.values) ? J.values : null;
+    if (V) {
+      const progress = V[0] && String(V[0][1]) === 'Revision';
+      V.slice(V[0] && V[0][0] === 'Name' ? 1 : 0).forEach(r => {
+        if (!r || !r[0]) return;
+        if (progress) big.set(lc(r[0]), r.slice(2).map(String).join(''));
+        else {
+          const h = String(r[7] || '');
+          if (h && h !== '@Progress data') ras.set(lc(r[0]), h);
+        }
+      });
+    } else if (J && typeof J === 'object')
+      Object.entries(J).forEach(([k, v]) => {
+        if (!v || typeof v !== 'object') return;
+        plain.set(lc(k), 'start' in v || 'reset' in v ? {start: v.start || null, reset: v.reset ? Date.parse(v.reset) || 0 : 0} : {start: v, reset: 0});
+      });
+  });
+  const out = new Map(plain);
+  new Set([...ras.keys(), ...big.keys()]).forEach(k => {
+    const x = dataOf(big.has(k) ? big.get(k) : ras.get(k));
+    if (x) out.set(k, x);
+  });
+  return out;
+}
+
+// model.js's own reach (reachOf, drawW, and the contrast gate's reachPick) run on a replayed state: its code blocks cut
+// from model.js and run in a vm, with what the page holds stubbed from the replay: the progress P, the abilities (core.js
+// abilityOf with the prior the first-launch history gives then and the unit a species starts from), each unit's easiest
+// question (lo: {unit: [d, sd, dOne, sdOne] | null}, drawPhotos), the format offsets (stats.fmt, pfmt) and the genus offsets
+// (stats.gd, PGD). REACH, FORMAT, formatAt, aimP, aimOff, shaky, level, OPEN, genusDiff are model.js's; a change to them is
+// read here with no change to this tool. o.model: another source of model.js (a test's mutant).
+function reachReader(o = {}) {
+  const model = o.model || fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8'),
+    pick = (a, b, x) => cut(model, a, b, {file: 'model.js', ...x}),
+    lo = o.lo || {},
+    st = o.stats || {},
+    gen = o.gen || {};
+  const src = [
+    pick('const OPEN = {', ';\n', {through: 1}),
+    pick('const FORMAT = [', 'const singleP = '),
+    pick('const aimP = () => ', '// The schedule of the format (step 1)'),
+    pick('let GDIFF = {};', '// Shaky: met, not mastered'),
+    pick('const shaky = n => {', '\n};\n', {through: 1}),
+    pick('function level(n) {', '\n}\n', {through: 1}),
+    pick('let lastQs = [];', '// Progressive path (Pierre'),
+    pick('function wpick(L, f) {', '\n}\n', {through: 1})
+  ].join('\n');
+  const q = x => (Array.isArray(x) && x.length >= 2 ? {d: x[0], sd: x[1]} : null),
+    data = n => {
+      const x = lo[n];
+      return {lo: q(x), one: x && x.length >= 4 ? q(x.slice(2)) : null};
+    };
+  const ctx = {
+    P: {},
+    prior: 0,
+    LEVEL: C.LEVEL,
+    PICKD: {P: C.TARGET_P, AIM: C.AIM},
+    aimOf: C.aimOf,
+    fmtOff: C.fmtOff,
+    pfmt: () => st.fmt || {},
+    sig,
+    ELO: C.ELO,
+    PGD: st.gd || {},
+    ability: n => C.abilityOf(ctx.P, n, ctx.prior, (gen[n] || {}).from),
+    drawPhotos: Object.assign(n => data(n), {fn: () => data}),
+    shareW: (list, ws) => ws,
+    examOn: () => false, // the exam is not replayed
+    examReady: () => false,
+    pick: L => L[Math.floor(Math.random() * L.length)],
+    rnd: () => Math.random()
+  };
+  vm.createContext(ctx);
+  vm.runInContext('Math.random = () => rnd();', ctx);
+  vm.runInContext(src + '\nthis.M = {reachOf, reachPick, drawW, aimP, REACH, setLast: L => (lastQs = L)};', ctx);
+  const M = ctx.M;
+  return {
+    // The state the next answer is read on: the progress P and the first-launch answer's prior then.
+    at(P, prior = 0) {
+      ctx.P = P || {};
+      ctx.prior = prior;
+    },
+    ability: n => ctx.ability(n),
+    aim: () => M.aimP(),
+    // The reach of unit n for a question in format f ('' the draw's: its most generous format; 'again', 'qduel').
+    reach: (n, f = '') => M.reachOf(n, ctx.ability(n), ctx.drawPhotos, f),
+    // The chance reachPick gives a contrast question on the units L in format f: the best reach among them.
+    gate: (L, f) => Math.max(...L.map(n => M.reachOf(n, ctx.ability(n), ctx.drawPhotos, f))),
+    // model.js reachPick itself, on a chosen random draw (a test's cross-check of gate).
+    pickWith: (L, f, r) => ((ctx.rnd = () => r), M.reachPick(L, f)),
+    drawW: n => M.drawW(n, ctx.ability(n)),
+    setLast: L => M.setLast(L),
+    REACH: M.REACH
+  };
+}
+
+// One player's replay, an answer at a time: onStep(row, P, prior, i) before each answer, with the progress P before it
+// and the prior the first-launch history gives at its time (core.js startPriorAt); then core.js replayProgress with that
+// history as starts ('p' is the replay id) steps the state by the answer. Returns the state after the last answer.
+function replayPlayer(L, start, opts, onStep) {
+  let state = null;
+  L.forEach((r, i) => {
+    const P = state && state.p ? state.p.P : {};
+    onStep(r, P, C.startPriorAt(start, r[1]), i);
+    state = C.replayProgress([r], {...opts, start: state || undefined, starts: start ? {p: start} : {}});
+  });
+  return state;
+}
+
+// The players of the Answers tab (a Sheets values reply, or its rows), coral rows only: [{key, first, L}] in time order of
+// their first answer: L the replay rows (after the last progress reset, each id once, in time order: a stable sort), first
+// the time of their first answer. starts: startsFrom's map.
+function logPlayers(V, {tz = 8, starts = new Map()} = {}) {
+  const H = V[0][0] === 'Name' ? 1 : 0,
+    rows = idRowsIn(C.subjRows(V.slice(H))),
+    by = new Map();
+  rows.forEach(r => (by.has(lc(r[0])) ? by.get(lc(r[0])).push(r) : by.set(lc(r[0]), [r])));
+  return [...by]
+    .map(([key, R], order) => {
+      const reset = (starts.get(key) || {}).reset || 0,
+        times = R.map(r => timeOf(r[1], tz)).filter(x => x);
+      return {
+        key,
+        order,
+        first: times.length ? Math.min(...times) : 0,
+        L: onceById(R.filter(r => timeOf(r[1], tz) > reset))
+          .map(r => rowOf('p', r, tz))
+          .sort((a, b) => a[1] - b[1])
+      };
+    })
+    .sort((a, b) => a.first - b.first || a.order - b.order);
+}
+
+// The log's replay and readings. o: V (the tab's values), lo, stats, data (data.json), starts (startsFrom's map, none: every
+// player new to corals), from (ms), tz, min, units. Returns {players: [{label, answers, recs, ...}], pooled, ...}.
+function readLog(o) {
+  const st = o.stats || {},
+    fmt = st.fmt || {},
+    lo = o.lo,
+    starts = o.starts || new Map(),
+    gen = Object.fromEntries(Object.entries((o.data || {}).gen || {}).map(([n, g]) => [n, {look: g.look || [], fam: g.fam, from: g.from}])),
+    reader = reachReader({lo, stats: st, gen, model: o.model}),
+    opts = {gen, mem: st.mem, conf: st.conf, fmt, gd: st.gd, photos: st.photos},
+    all = logPlayers(o.V, {tz: o.tz, starts}),
+    players = all.filter(p => p.first >= (o.from || 0));
+  const out = {players: [], withStart: 0, seen: players.length, reach: reader.REACH};
+  players.forEach((pl, pi) => {
+    // Pseudonyms by first answer among the players read (never a name).
+    if (pl.L.length < (o.min === undefined ? 20 : o.min)) return;
+    const start = (starts.get(pl.key) || {}).start || null;
+    if (start) out.withStart++;
+    const recs = [],
+      draw = {before: [], after: []},
+      last = [];
+    const state = replayPlayer(pl.L, start, opts, (r, P, prior) => {
+      reader.at(P, prior);
+      const t = r[2],
+        chs = String(r[10]).split(/\s+/).filter(Boolean),
+        fk = C.fmtOf(r[5], chs.length),
+        contrast = /^quiz/.test(r[5]) && (fk === 'again' || fk === 'qduel') && chs.length === 2,
+        met = Object.keys(P).filter(n => n !== C.LEVEL && (P[n].ok || 0) + (P[n].ko || 0) > 0 && n in lo),
+        fresh = !((P[t] || {}).ok || (P[t] || {}).ko);
+      reader.setLast(last.slice());
+      // The draw as it stood before the answer: each unit met weighs drawW (x 0.1 among the last 4 asked) before the
+      // rule, x its reach after it.
+      const wb = {},
+        R = {};
+      met.forEach(n => {
+        wb[n] = reader.drawW(n) * (last.includes(n) ? 0.1 : 1);
+        R[n] = reader.reach(n, '');
+      });
+      const tb = met.reduce((a, n) => a + wb[n], 0),
+        ta = met.reduce((a, n) => a + wb[n] * R[n], 0);
+      if (met.length >= 2 && tb > 0 && ta > 0) {
+        draw.before.push(met.filter(n => R[n] < OUT).reduce((a, n) => a + wb[n], 0) / tb);
+        draw.after.push(met.filter(n => R[n] < OUT).reduce((a, n) => a + wb[n] * R[n], 0) / ta);
+      }
+      // The answer's full expectation: the logged e (without its format's offset) with the offset added back.
+      const k = C.kOf(r[5], r[10]),
+        df = C.fmtOff(fmt, fk),
+        g = k === Infinity ? 0 : 1 / k,
+        y = r[7] !== null && r[7] > g ? Math.min(0.999, (r[7] - g) / (1 - g)) : null,
+        e = y === null ? null : g + (1 - g) * sig(logit(Math.max(0.001, y)) + df);
+      recs.push({
+        t,
+        ok: r[4],
+        fk,
+        contrast,
+        fresh,
+        e,
+        // The unit's reach in the question's own format; for a contrast question, the pair's gate too.
+        reach: reader.reach(t, contrast ? fk : ''),
+        gate: contrast ? reader.gate(chs, fk) : null,
+        aim: reader.aim()
+      });
+      last.push(t);
+      if (last.length > 4) last.shift();
+    });
+    const P = state && state.p ? state.p.P : {};
+    let units = null;
+    if (o.units) {
+      const lastT = pl.L.length ? pl.L[pl.L.length - 1][1] : 0;
+      reader.at(P, C.startPriorAt(start, lastT));
+      units = Object.keys(P)
+        .filter(n => n !== C.LEVEL && n in lo)
+        .sort((a, b) => (P[b].ok || 0) + (P[b].ko || 0) - (P[a].ok || 0) - (P[a].ko || 0))
+        .map(n => {
+          const x = recs.filter(c => c.t === n);
+          return {n, answers: x.length, right: mean(x.map(c => c.ok)), expected: mean(x.filter(c => c.e !== null).map(c => c.e)), ability: reader.ability(n), reach: reader.reach(n, '')};
+        });
+    }
+    out.players.push({label: 'P' + (pi + 1), answers: pl.L.length, start: !!start, recs, draw, units});
+  });
+  out.pooled = {
+    con: out.players.flatMap(p => p.recs.filter(c => c.contrast)),
+    bands: {hi: [], mid: [], out: []}
+  };
+  // The draw's questions (not the Agains and duels, which have their gate) on a unit already answered, by their reach.
+  out.players.forEach(p =>
+    p.recs.filter(c => !c.fresh && !c.contrast).forEach(c => out.pooled.bands[c.reach < OUT ? 'out' : c.reach < 0.9 ? 'mid' : 'hi'].push(c))
+  );
+  return out;
+}
+
+const gateBands = [
+  [0.9, 1.01],
+  [0.5, 0.9],
+  [0, 0.5]
+];
+// The report of readLog's result, as lines of text.
+function reportLog(res, o = {}) {
+  const lines = [],
+    N = res.seen;
+  lines.push(`Within reach on the real log: coral answers${o.fromText ? ` of the players who started at ${o.fromText} or later` : ''}, ${N} players read.`);
+  lines.push(
+    o.starts
+      ? `First-launch history (starts): ${res.withStart} of the ${res.players.length} players reported have a record; the others replay with the default player's prior, as the sheet does.`
+      : 'No --starts: every player replayed as new to corals (prior 0), which lowers the abilities of a player who answered otherwise.'
+  );
+  lines.push(`Reach: model.js reachOf (REACH ${res.reach}), one answer at a time on the state before it; out of reach: reach < ${OUT}.`);
+  lines.push('Per player: answers; answers on a unit already answered and their right %; the draw questions among them that were on units');
+  lines.push("out of reach, and their right %; the draw's share on units out of reach, before -> after the rule; the Agains and duels slipped");
+  lines.push("in (share, right %, the other answers' right %), the gate's mean (reachPick: the best reach of the pair, in the question's format)");
+  lines.push('and the right % where it is >= 0.5 and under.\n');
+  res.players.forEach(p => {
+    const A = p.recs.filter(c => !c.fresh),
+      D = A.filter(c => !c.contrast),
+      out = D.filter(c => c.reach < OUT),
+      con = p.recs.filter(c => c.contrast),
+      rest = p.recs.filter(c => !c.contrast),
+      cOk = con.filter(c => c.gate >= OUT),
+      cLo = con.filter(c => c.gate < OUT);
+    lines.push(
+      `${p.label}${p.start || !o.starts ? '' : ' (no first-launch record)'}: ${p.answers} answers; on a unit already answered ${A.length}, right ${pc(mean(A.map(c => c.ok)))}; ` +
+        `draw questions out of reach ${out.length} of ${D.length} (${pc(out.length / D.length)}), right ${pc(mean(out.map(c => c.ok)))}; draw on out of reach ${pc(mean(p.draw.before))} -> ${pc(mean(p.draw.after))}`
+    );
+    lines.push(
+      `    Again and duels ${con.length} (${pc(con.length / p.answers)}), right ${pc(mean(con.map(c => c.ok)))}, others right ${pc(mean(rest.map(c => c.ok)))}; ` +
+        `gate mean ${pc(mean(con.map(c => c.gate)))}; right where the gate is >= 0.5: ${pc(mean(cOk.map(c => c.ok)))} (${cOk.length}), under: ${pc(mean(cLo.map(c => c.ok)))} (${cLo.length})`
+    );
+    // Hindsight arithmetic, not a replay: each contrast question kept with its gate's chance, the rest of it taken at the
+    // player's right rate on the other questions.
+    const restR = mean(rest.map(c => c.ok)),
+      hs = (rest.reduce((a, c) => a + c.ok, 0) + con.reduce((a, c) => a + c.gate * c.ok + (1 - c.gate) * restR, 0)) / p.answers;
+    if (con.length) lines.push(`    hindsight: right ${pc(mean(p.recs.map(c => c.ok)))} -> about ${pc(hs)} (contrast questions kept at their gate's chance)`);
+    (p.units || []).forEach(u =>
+      lines.push(`    ${u.n.padEnd(16)} ${String(u.answers).padStart(3)} right ${pc(u.right)} expected ${pc(u.expected)}  ability ${f2(u.ability)} reach ${f2(u.reach)}`)
+    );
+  });
+  const PC = res.pooled.con;
+  lines.push(
+    `\nAgain and duels pooled: ${PC.length}, right ${pc(mean(PC.map(c => c.ok)))}; the gate's mean ${pc(mean(PC.map(c => c.gate)))}; by gate: ` +
+      gateBands
+        .map(([a, b]) => {
+          const L = PC.filter(c => c.gate >= a && c.gate < b),
+            E = L.filter(c => c.e !== null);
+          return `[${a}, ${Math.min(1, b)}) ${L.length} right ${pc(mean(L.map(c => c.ok)))} expected ${pc(mean(E.map(c => c.e)))}`;
+        })
+        .join('; ')
+  );
+  lines.push('\nPooled draw questions on a unit already answered, by the reach of the unit asked: answers, right %, the full expectation (logged e with its format offset), aim.');
+  [
+    ['within (>= 0.9)', 'hi'],
+    ['0.5 to 0.9', 'mid'],
+    ['out (< 0.5)', 'out']
+  ].forEach(([lab, k]) => {
+    const L = res.pooled.bands[k],
+      E = L.filter(c => c.e !== null);
+    lines.push(`  ${lab.padEnd(16)} ${String(L.length).padStart(5)}  right ${pc(mean(L.map(c => c.ok)))}  expected ${pc(mean(E.map(c => c.e)))}  aim ${pc(mean(L.map(c => c.aim)))}`);
+  });
+  return lines.join('\n');
+}
+const f2 = x => (isFinite(x) ? x.toFixed(2) : '-');
+
+function log() {
+  const J = JSON.parse(fs.readFileSync(arg('log'), 'utf8')),
+    tz = Number(arg('tz', 8)),
+    from = arg('from', ''),
+    files = argAll('starts'),
+    res = readLog({
+      V: Array.isArray(J) ? J : J.values,
+      lo: JSON.parse(fs.readFileSync(arg('lo'), 'utf8')),
+      stats: JSON.parse(fs.readFileSync(arg('stats'), 'utf8')),
+      data: JSON.parse(fs.readFileSync(arg('data', path.join(__dirname, '..', 'data.json')), 'utf8')),
+      starts: files.length ? startsFrom(files.map(f => JSON.parse(fs.readFileSync(f, 'utf8')))) : null,
+      from: from ? timeOf(from, tz) : 0,
+      tz,
+      min: arg('min') === null ? undefined : Number(arg('min')),
+      units: process.argv.includes('--units')
+    });
+  console.log(reportLog(res, {fromText: from, starts: files.length > 0}));
+}
+
+if (require.main === module) {
+  if (process.argv.includes('--sim')) {
+    const i = process.argv.indexOf('--sim');
+    sim(process.argv.slice(i + 1).filter(a => !a.startsWith('--')));
+  } else if (arg('log')) log();
+  else console.log('usage: node tools/reachsim.js --sim before.json after.json | --log answers.json --lo lo.json --stats stats.json [--starts tab.json]');
+}
+module.exports = {timeOf, rowOf, onceById, dataOf, startsFrom, reachReader, replayPlayer, logPlayers, readLog, reportLog, OUT};
