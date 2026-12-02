@@ -288,10 +288,11 @@ const easiestOf = (pics, d, two, ok = null) => {
       s = {d: e.d + PICKD.SINGLE, sd: e.sd},
       q =
         L.length > 1
-          ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length, ph}
+          ? {d: L.reduce((t, x) => t + x.d, 0) / L.length, sd: L.reduce((t, x) => t + x.sd, 0) / L.length}
           : L.length
-            ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd, ph}
+            ? {d: L[0].d + PICKD.SINGLE, sd: L[0].sd}
             : null;
+    if (q) q.ph = ph;
     if (q && (!lo || q.d < lo.d)) lo = q;
     if (!one || s.d < one.d) one = s;
   });

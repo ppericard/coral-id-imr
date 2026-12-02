@@ -4,19 +4,15 @@ require('./slot.js').testGuard();
 // selectors would have chosen among the same offers, and the chance of the question served, and keeps them in a record on
 // the question; nothing is served from it and nothing is logged. model.js in a vm on the real units of the corals and the
 // fish (tools/ratedworld.js engine: model.js unchanged, the app's globals written there), and the sea slugs' subject
-// settings on the fish world (the sea slugs play the fish engine, rule S1); the selectors on made-up offers; quiz.js
-// planPhoto on stubs. Made-up players and numbers only: nothing reaches the real sheet (rule D1), no real name (rule D2).
+// settings on the fish world (the sea slugs play the fish engine, rule S1); the selectors on made-up offers. Where quiz.js
+// planPhoto runs the shadow, and the snapshot of lastQs it hands over, are read in the real page (tests/draw.smoke.js).
+// Made-up players and numbers only: nothing reaches the real sheet (rule D1), no real name (rule D2).
 const test = require('node:test'),
   assert = require('node:assert'),
-  fs = require('fs'),
-  path = require('path'),
   vm = require('vm');
 const C = require('../core.js'),
-  RW = require('../tools/ratedworld.js'),
-  cut = require('./block.js');
+  RW = require('../tools/ratedworld.js');
 
-const ROOT = path.join(__dirname, '..'),
-  QSRC = fs.readFileSync(path.join(ROOT, 'quiz.js'), 'utf8');
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 
 // The engine of a subject on a seed's world, a player part-way in: twelve units met, each with answers and an ability, the
@@ -430,98 +426,6 @@ test('the shortlist: up to SHADOW_K units drawn by their reach after the rank sh
   );
   assert.deepStrictEqual([...few].sort(), ['a', 'b']);
   assert.ok(freq(100, g => S.shadowUnits(list, 'u9', rc, g).includes('u15')) < 0.25, 'a unit out of reach is rarely drawn');
-});
-
-// ---- quiz.js planPhoto: where the shadow runs, and what it reads
-function plan({warm = false, cards = [], due = [], ex = false, shadow = true}) {
-  const calls = [],
-    units = ['A', 'B', 'C', 'D', 'E'],
-    ctx = {
-      pool: () => units,
-      customSel: () => null,
-      CUSTOM_H: 'practice/custom/play',
-      holdEase: () => 0,
-      CONTRAST: {GAP: 2, P: 0},
-      rustNow: () => {},
-      introStart: () => [],
-      noOpen: () => false,
-      introReady: () => true,
-      introduced: n => !cards.includes(n),
-      cbIn: () => warm,
-      comebackOf: l => (warm ? l.slice(0, 2) : null),
-      introHold: () => false,
-      openPace: () => true,
-      openRight: () => true,
-      mayOpen: () => true,
-      openFresh: L => (cards.length ? L : []),
-      openChance: () => 1,
-      openPick: L => L[0],
-      openGroup: () => cards,
-      lvlNeed: () => 0,
-      rankKind: () => '',
-      openDue: () => due,
-      duelPick: () => null,
-      planFind: () => null,
-      examReady: () => ex,
-      examSet: () => ({shown: [{f: 'x'}], exam: true}),
-      examTyped: () => false,
-      recallAt: () => 1,
-      trapsFor: () => 3,
-      distractors: (t, list) => list.filter(n => n !== t).slice(0, 3),
-      typedP: () => 0,
-      TYPED: {k: Infinity},
-      confusable: () => true,
-      plausibleK: () => 4,
-      confTerm: () => 0,
-      photoSet: () => ({shown: [{f: 'p'}]}),
-      cover: () => null,
-      GX: () => ({}),
-      mimUnit: () => null,
-      mimTrap: (t, ch) => ch,
-      choiceNames: () => false,
-      SUBJ: {one: 'genus'},
-      shuffle: L => L,
-      shadowDraw: a => (calls.push(a), shadow ? {rec: {v: 1, r: 'draw'}, po: 0.5} : null),
-      Math: Object.assign(Object.create(Math), {random: () => 0})
-    };
-  vm.createContext(ctx);
-  vm.runInContext(
-    'let rematch = [], twoAt = -Infinity, twoPair = "", last = "", lastQs = ["Z", "Y"], SHOWNQ = null, NEXTQ = null;\n' +
-      // the model.js nextTarget: the unit drawn is put among the last four at once
-      'function nextTarget(L) { const n = L[L.length - 1]; last = n; lastQs = [...lastQs, n].slice(-4); return n; }\n' +
-      cut(QSRC, "function planPhoto(cur = 'quiz', at = answersSoFar()) {", '\n}\n', {through: 1, file: 'quiz.js'}) +
-      '\nthis.planPhoto = planPhoto; this.getLast = () => lastQs;',
-    ctx
-  );
-  return {q: ctx.planPhoto('quiz', 10), calls, ctx};
-}
-
-test('planPhoto: the shadow runs once on the ordinary draw, on the list the draw chose among and lastQs as the draw found it, and keeps its record on the question', () => {
-  const {q, calls, ctx} = plan({});
-  assert.strictEqual(calls.length, 1);
-  const a = calls[0];
-  assert.strictEqual(a.t, q[1]);
-  assert.deepStrictEqual([...a.list], ['A', 'B', 'C', 'D', 'E']);
-  assert.deepStrictEqual([...a.last4], ['Z', 'Y'], 'the snapshot before the served choice: not the served unit');
-  assert.ok(!a.last4.includes(q[1]) && [...ctx.getLast()].includes(q[1]), 'while lastQs itself holds it now');
-  assert.strictEqual(a.at, 10);
-  assert.deepStrictEqual([...a.play], ['A', 'B', 'C', 'D', 'E']);
-  assert.strictEqual(a.k, 4);
-  assert.strictEqual(a.typed, false);
-  assert.deepStrictEqual([...a.chs].sort(), [...q[2]].sort());
-  assert.deepStrictEqual(q.sl, {v: 1, r: 'draw'});
-  assert.strictEqual(q.po, 0.5);
-  // the question is what it was without the shadow
-  const off = plan({shadow: false});
-  assert.strictEqual(off.q.sl, undefined);
-  assert.deepStrictEqual([off.q[1], [...off.q[2]], off.q[3]], [q[1], [...q[2]], q[3]]);
-});
-
-test('planPhoto: no shadow on a unit’s first cards or its first question, a comeback or an exam question', () => {
-  assert.strictEqual(plan({cards: ['A'], due: []}).calls.length, 0, 'a card of the path');
-  assert.strictEqual(plan({due: ['B']}).calls.length, 0, 'the question a unit opened owes');
-  assert.strictEqual(plan({warm: true}).calls.length, 0, 'a comeback question');
-  assert.strictEqual(plan({ex: true}).calls.length, 0, 'an exam question');
 });
 
 test('model.js: the draw hands its units’ reach to the shadow (DRAWN), the shadow never calls the draw', () => {

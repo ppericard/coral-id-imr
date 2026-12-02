@@ -263,10 +263,22 @@ const server = http.createServer((req, res) => {
       stateBump('rec');
       const n = {hi: 0, hiT: 0, lo: 0, loT: 0};
       let shadowed = 0;
+      // The shadow reads lastQs as the draw found it (quiz.js planPhoto: the copy taken before the served choice), so the unit
+      // served is never held back by its own draw: the arguments it was called with are kept.
+      const sd0 = window.shadowDraw,
+        shadowArgs = [];
+      window.shadowDraw = a => (shadowArgs.push(a), sd0(a));
       for (let i = 0; i < 300; i++) {
         NEXTQ = null;
         rematch = [];
+        const lq0 = [...lastQs],
+          c0 = shadowArgs.length;
         quizPhoto();
+        if (shadowArgs.length === c0 + 1) {
+          const a = shadowArgs[c0];
+          if (JSON.stringify(a.last4) !== JSON.stringify(lq0) || !lastQs.includes(a.t) || !a.list.includes(a.t))
+            fails.push(`the shadow of ${a.t}: last4 ${a.last4} (lastQs before the draw ${lq0}; after it ${lastQs})`);
+        }
         document.querySelectorAll('.unlock').forEach(x => x.remove());
         const g = SHOWNQ[1],
           ty = !!SHOWNQ.typed,
@@ -298,7 +310,9 @@ const server = http.createServer((req, res) => {
             fails.push(`selection record of ${g}: ${JSON.stringify(r)}${bad ? ' on a question that is no ordinary draw' : ''}`);
         }
       }
+      window.shadowDraw = sd0;
       if (shadowed < 100) fails.push(`selection in shadow: ${shadowed} of 300 questions carry a record`);
+      if (shadowArgs.length < shadowed) fails.push(`selection in shadow: ${shadowArgs.length} calls for ${shadowed} records`);
       if (!n.hiT || n.hiT > 0.8 * n.hi || n.loT || n.lo < 50)
         fails.push(`typed questions: ${n.hiT} of ${n.hi} on genera from 85%, ${n.loT} of ${n.lo} on genera under ${100 * TYPED.from}%`);
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
