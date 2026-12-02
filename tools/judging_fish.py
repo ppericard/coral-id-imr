@@ -285,8 +285,10 @@ def stale(sid, j):
     """The judged photos of species sid that have left the candidate list altogether (REE-382): a refill rebuilds the list
     from iNaturalist, so a photo whose observation was lost at the source (no longer Research Grade, taxon changed, deleted)
     drops out of it. Not Pierre's decision (that stays in the list, see check's `decided`): nothing to judge or import."""
+    if not isinstance(j, dict) or not isinstance(j.get("photos"), dict):
+        return []  # a structural error, which check reports; nothing to drop
     have = {p["f"] for p in CAND.get(sid, [])}
-    return [f for f in (j or {}).get("photos", {}) if f not in have]
+    return [f for f in j["photos"] if f not in have]
 
 
 def check(sid):
@@ -425,7 +427,7 @@ def cmd_prune(names):
     n = 0
     for sid in names:
         j = load(f"{JDIR.replace(os.sep, '/')}/{sid}.json")
-        g = stale(sid, j) if isinstance(j, dict) and isinstance(j.get("photos"), dict) else []
+        g = stale(sid, j)
         if not g:
             continue
         write_judging(sid, {**j, "photos": {f: x for f, x in j["photos"].items() if f not in g}})
