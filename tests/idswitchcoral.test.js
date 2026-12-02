@@ -565,7 +565,8 @@ test('every per-subject store of the app is moved or holds no unit id (the list 
   // The stores of the app that are no subject’s hold no unit either, or the sheet translates what they carry:
   const GLOBAL = {
     'reefid-reports': 'the report queue: a report’s units are translated on receipt (the sheet’s idReport), the reports sent soon',
-    'reefid-evq': 'the events queue: page keys of what was done, a log never read back as a unit',
+    'reefid-evq':
+      'the events queue: page keys of what was done, a log never read back as a unit; the pages summary keeps the genus sheets by name as the address spells them (core.js PAGES.GENUS), as sync.js pvGenus reads them',
     'reefid-board-trees': 'the checksums of the leaderboard trees sent',
     'reefid-sync-ach': 'achievement ids and their times',
     'reefid-mx-lost': 'learned marks taken away: never written while MXL.QUIET (model.js), moved by no subject',

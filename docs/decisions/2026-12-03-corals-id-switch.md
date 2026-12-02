@@ -27,7 +27,7 @@ The one id scheme plan (REE-256) moves every subject's unit ids to `subject:rank
 ## Not moved, on purpose
 
 - `reefid-mx-lost` and the told `mx:` tokens, as in steps 6a and 6b: they hold unit ids across subjects, and `MXL.QUIET` keeps the store unwritten.
-- The report queue (`reefid-reports`: translated on receipt by the sheet, `idReport`), the events queue, and the Reports, Pages and Events tabs (the sheet's keeping of those stays in the ids of before, step 6a's call).
+- The report queue (`reefid-reports`: translated on receipt by the sheet, `idReport`), the events queue, and the Reports, Pages and Events tabs (the sheet's keeping of those stays in the ids of before, step 6a's call). The pages summary keeps the genus sheets by name, as the address spells them (`PAGES.GENUS`): `pvGenus` reads the name from the page key (`idDown`), and the answered-before flag looks the genus up by its id.
 - `curation.json` and the content files themselves (bare names until step 10; a PR never writes the curation, rule A1).
 
 ## Consequences

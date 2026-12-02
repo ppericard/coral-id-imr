@@ -385,7 +385,8 @@
     }
   ];
   const PROFKIND = {flabello: 'flabello', hydno: 'hydno', nowall: 'nowall'};
-  const arrOf = n => ARR.filter(a => a.genera.includes(n) || (a.small || []).includes(n));
+  // (this module's own lists hold genus names; a unit the Lab hands in, spelt subject:rank:Key, is taken down to its name)
+  const arrOf = n => ARR.filter(a => a.genera.includes(idDown(n)) || (a.small || []).includes(idDown(n)));
 
   // Concepts: one idea each, a small drawing, rings on real macro photos [file, genus, [x %, y %, r % of width], note].
   // A definition the glossary already holds (data.json terms: [term, definition, source, plain]) is read from there, so the
@@ -627,7 +628,7 @@
           if (type === 'con') {
             // Its photos too only of genera unlocked (lab.js labPlay: each one names its genus after the answer).
             const L = labPlay(),
-              pool = shots.filter(x => L.includes(x.s[1]));
+              pool = shots.filter(x => L.includes(labU(x.s[1])));
             // Genera unlocked, but none with a ringed photo yet: say so, and where to go.
             if (!pool.length) {
               if (labNone(box)) return;
