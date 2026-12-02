@@ -22,23 +22,34 @@ const fish = P => ({
 const keys = s => Object.keys(s.props).filter(k => k.startsWith('BOARD_UNITS_fish@'));
 const logRows = s => (s.sheets['Deploy log'] ? s.sheets['Deploy log'].rows.slice(1).map(r => String(r[1])) : []);
 const fresh = s => Object.keys(s.cache).forEach(k => delete s.cache[k]);
-// A tree of at least `chars` characters, one entry and one unit per species, as the species level will send.
+// A tree of at least `chars` characters, one entry and one unit per species, as the species level will send. The fish's units
+// are spelt in the id scheme (REE-256 step 6b): the longer ids make the tree longer than it was, and the sheet keeps it as sent.
 function bigTree(chars) {
-  const f = Array.from({length: 60}, (_, i) => ['f:Family' + i, 1 + (i % 7), 1 + (i % 3)]),
+  const f = Array.from({length: 60}, (_, i) => ['fish:family:Family' + i, 1 + (i % 7), 1 + (i % 3)]),
     s = [];
   for (let i = 0; JSON.stringify({f, s}).length < chars; i++)
-    s.push([Math.round(1e4 / (1 + i)) / 1e4, 'g:Genus' + (i % 200), '', ['s' + (1000 + i) + ':speciesname' + i], 1 + (i % 3)]);
+    s.push([Math.round(1e4 / (1 + i)) / 1e4, 'fish:genus:Genus' + (i % 200), '', ['s' + (1000 + i) + ':speciesname' + i], 1 + (i % 3)]);
   return {f, s};
 }
-const small = {f: [['f:Family0', 3, 1]], s: [[3, 'g:Genus0', '', null, 1]]};
+// A tree over the sheet's size cap with fewer than the 1500 entries it allows: long ids (a unit is at most 64 characters).
+function hugeTree(chars) {
+  const f = [['fish:family:Family0', 1, 1]],
+    s = [],
+    k = 'X'.repeat(30);
+  for (let i = 0; JSON.stringify({f, s}).length < chars; i++)
+    s.push([1, 'fish:genus:Genus' + k + i, '', ['fish:species:s' + k + 'abcdefghij' + i], 1]);
+  return {f, s};
+}
+const small = {f: [['fish:family:Family0', 3, 1]], s: [[3, 'fish:genus:Genus0', '', null, 1]]};
 const P = {
-  'f:Family0': {ok: 9, ko: 0, mx: 1},
-  'g:Genus0': {ok: 9, ko: 0, mx: 1},
+  'fish:family:Family0': {ok: 9, ko: 0, mx: 1},
+  'fish:genus:Genus0': {ok: 9, ko: 0, mx: 1},
   's1000:speciesname0': {ok: 9, ko: 0, mx: 1},
   '~level': {ok: 220, ko: 30, th: 1}
 };
 const save = (s, boards, name = 'Ana', pin = '1234') =>
-  s.post({name, pin, data: fish(P), summary: {board: 1, ...(boards ? {boards} : {})}, answers: []});
+  // (an app that holds the fish in the id scheme says so: idform, as sync.js sends it, and its tree's checksum is the one it sent)
+  s.post({name, pin, data: fish(P), summary: {board: 1, ...(boards ? {boards} : {})}, answers: [], idform: C.idSwitchedList()});
 
 test('the sheet: a 30,000-character tree is kept in chunks under the 9 kB limit, read back whole, and ranks the board', () => {
   const s = loadCodeGs(),
@@ -67,19 +78,20 @@ test('the sheet: a 30,000-character tree is kept in chunks under the 9 kB limit,
   same(s.ctx.boardUnits_({id: 'fish'}), small);
   // A save without a tree still says which tree the sheet holds; a list from an app before the score never replaces it.
   same(save(s, null).bt, {fish: sumOf(small)});
-  same(save(s, {fish: ['f:Family0', 'f:Family1']}).bt, {fish: sumOf(small)});
+  same(save(s, {fish: ['fish:family:Family0', 'fish:family:Family1']}).bt, {fish: sumOf(small)});
   same(s.ctx.boardUnits_({id: 'fish'}), small);
   assert.deepStrictEqual(logRows(s), [], 'nothing logged');
 });
 
-// The species level's own tree (core.js treeScoreTree with the species on, one unit per species: s:s091): the sheet keeps
-// it, reads it back whole and ranks the board by treeScore over it, the species' common names counted.
+// The species level's own tree (core.js treeScoreTree with the species on, one unit per species: fish:species:s091): the
+// sheet keeps it, reads it back whole and ranks the board by treeScore over it, the species' common names counted. The file
+// as the app reads it, in the id scheme (core.js idsOfFile).
 test('the sheet: the species level’s tree, on the real fish.json, is kept, read back and ranks the board', () => {
   const s = loadCodeGs(),
-    F = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fish.json'), 'utf8')),
+    F = C.idsOfFile(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fish.json'), 'utf8')), 'fish.json'),
     T = C.treeScoreTree(C.treeGen(F, {}), F, true),
     units = T.s.flatMap(e => e[3] || []);
-  assert.ok(units.length > 600 && units.every(u => /^s:s\d+$/.test(u)), units.length + ' species units');
+  assert.ok(units.length > 600 && units.every(u => /^fish:species:s\d+$/.test(u)), units.length + ' species units');
   const r = save(s, {fish: T});
   assert.strictEqual(r.ok, true);
   same(r.bt, {fish: sumOf(T)});
@@ -89,7 +101,7 @@ test('the sheet: the species level’s tree, on the real fish.json, is kept, rea
   const Q = {[T.f[0][0]]: {ok: 9, ko: 0, mx: 1}, [units[0]]: {ok: 9, ko: 0, mx: 1}, '~level': {ok: 220, ko: 30, th: 1}},
     want = C.treeScore(Q, T, K).pct;
   assert.ok(want > C.treeScore({[T.f[0][0]]: Q[T.f[0][0]]}, T, K).pct);
-  s.post({name: 'Bea', pin: '1234', data: fish(Q), summary: {board: 1, boards: {fish: T}}, answers: []});
+  s.post({name: 'Bea', pin: '1234', data: fish(Q), summary: {board: 1, boards: {fish: T}}, answers: [], idform: C.idSwitchedList()});
   assert.ok(s.get({board: '1', s: 'fish'}).rows.some(x => x[0] === 'Bea' && x[1] === want));
 });
 
@@ -98,7 +110,7 @@ test('the sheet: a tree an older script kept as one JSON text is read as before,
   s.props.BOARD_UNITS_fish = JSON.stringify(small);
   same(s.ctx.boardUnits_({id: 'fish'}), small);
   same(save(s, null).bt, {fish: sumOf(small)}, 'its checksum, as if kept in chunks');
-  same(save(s, {fish: ['f:Family0']}).bt, {fish: sumOf(small)}, 'a list never replaces it');
+  same(save(s, {fish: ['fish:family:Family0']}).bt, {fish: sumOf(small)}, 'a list never replaces it');
   same(s.get({board: '1', s: 'fish'}).rows, [['Ana', C.treeScore(P, small, K).pct, 1]]);
   const T = bigTree(20000);
   same(save(s, {fish: T}).bt, {fish: sumOf(T)});
@@ -122,8 +134,8 @@ test('the sheet: a malformed tree or chunk is refused, the board keeps or drops 
     ['Leaderboard (fish): a tree sent was refused (species entry 400 malformed); the board keeps the one it holds'],
     'logged once, not with every save'
   );
-  save(s, {fish: bigTree(51000)});
-  assert.match(logRows(s)[1], /^Leaderboard \(fish\): a tree sent was refused \(\d+ characters \(at most 50000\)\)/);
+  save(s, {fish: hugeTree(101000)});
+  assert.match(logRows(s)[1], /^Leaderboard \(fish\): a tree sent was refused \(\d+ characters \(at most 100000\)\)/);
   same(s.ctx.boardUnits_({id: 'fish'}), T);
   // Kept: a chunk altered by hand. The board reads no tree (no %, as before any was sent), and says why in the log.
   const k1 = 'BOARD_UNITS_fish@' + sum + '#1',
@@ -132,7 +144,7 @@ test('the sheet: a malformed tree or chunk is refused, the board keeps or drops 
   fresh(s);
   same(s.get({board: '1', s: 'fish'}).rows, [['Ana', null, 1]]);
   assert.match(logRows(s)[2], /^Leaderboard \(fish\): the kept tree cannot be read \(chunk 1 malformed\)/);
-  s.props[k1] = good.replace('"g:', '"g:X');
+  s.props[k1] = good.replace('"fish:genus:', '"fish:genus:X');
   fresh(s);
   assert.strictEqual(s.ctx.boardUnits_({id: 'fish'}).length, 0);
   assert.match(logRows(s)[3], /cannot be read \(checksum differs\)/, 'well formed, but not the tree the key names');
@@ -183,7 +195,7 @@ test('the sheet: a tree replaced while the board reads it is read whole, the new
 const acct = () => ({name: 'Ana', pin: '1234', log: [], base: {}});
 function app(s, v, tree) {
   const A = page(s, {v, SYNC: acct()});
-  A.ctx.UNITS = {fish: {tree: () => A.tree, slate: () => ['f:Family0']}};
+  A.ctx.UNITS = {fish: {tree: () => A.tree, slate: () => ['fish:family:Family0']}};
   A.tree = tree;
   // One answer and its sync: the boards of each save it made (the first sync's save adopts the log's replay, then saves
   // again at once: sync.js syncOnce), and whether each carried the fish tree.

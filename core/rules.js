@@ -221,6 +221,13 @@
       why: "The species' hidden checklist (REE-27, Q395; Pierre, 2026-11-26 13:38 Manila, (g): «ok. A ce stade c'est moins grave qu'on ralentisse un peu»): the sheet's replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another (replayProgress, bxStep). No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 11,
+      at: '2026-12-02',
+      why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6b; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»), as the sea slugs' rules version 7: the fish's units are fish:family:Damselfishes, fish:genus:Naso, fish:species:s091 and fish:sciname:s091 in the replay, the saved copies and the log it reads (every row of either spelling, and of the first course's entries t01 to t63, is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list

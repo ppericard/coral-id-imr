@@ -258,8 +258,8 @@ test('what the script keeps: the scheme’s ids for the sea slugs, the old ones 
   }
   assert.deepStrictEqual(
     [rowsOf(rows.old, 'coral')[0][2], rowsOf(rows.old, 'fish')[0][2], rowsOf(rows.old, 'fish')[0][11]],
-    ['Acropora', 'f:Damselfishes', 'f:Damselfishes f:Wrasses'],
-    'the corals’ and the fish’s ids are the old ones'
+    ['Acropora', 'fish:family:Damselfishes', 'fish:family:Damselfishes fish:family:Wrasses'],
+    'the corals’ ids are the old ones, the fish’s the scheme’s (their own switch, step 6b: tests/idswitchfishsheet.test.js)'
   );
   // Offered: the units of its items in the scheme, its roles untouched
   const of = JSON.parse(ref[0][H('Offered')]);
