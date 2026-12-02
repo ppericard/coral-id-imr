@@ -394,6 +394,15 @@
    "code": "p1g1mm14",
    "keep": "best",
    "phase": "terminal"
+  },
+  "fish-s190-cand-344578870": {
+   "code": "p1g1mm13",
+   "keep": "alt",
+   "phase": "terminal"
+  },
+  "fish-s190-cand-344578905": {
+   "code": "o1g1mso2",
+   "keep": "alt"
   }
  }
 }
