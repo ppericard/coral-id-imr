@@ -735,10 +735,9 @@ const drawW = (n, th = ability(n)) => {
     m = (s.ok || 0) + (s.ko || 0);
   return 1 - (sig(th - genusDiff(n)) * m) / (m + ELO.n);
 };
-// Within reach (docs/LEARNING.md "Within reach"; Pierre, 2026-12-02, REE-373: «si on n'a pas de photos faciles pour ces
-// genres, [...] il faut pas proposer ces genres dans le quiz. Il faut travailler sur les genres qui sont faciles, même si
-// ces genres-là sont ouverts»). The target a question on n aims its photo at (photoSet: ability - aimOff, its format's
-// offset taken) against the difficulty of n's easiest question, its easiest photos the draw may show as a question
+// Within reach (docs/LEARNING.md "Within reach"; the decision: docs/decisions/2026-12-02-within-reach.md): a unit with no
+// question near the aim for this player is not forced on them. The target a question on n aims its photo at (photoSet:
+// ability - aimOff, its format's offset taken) against the difficulty of n's easiest question, its easiest photos the draw may show as a question
 // shows them (drawPhotos lo): when even that question sits above the target, the best chance this player has on n is
 // under the aim, and no photo can bring it up. The factor is the photo draw's own targeting weight, exp(-z^2 / 2), z its
 // distance above the target in its targeting width (calSd), raised to REACH (one switch: 0 turns it off, 1 the photo
