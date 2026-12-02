@@ -11,11 +11,18 @@ grew so much that longer runs did not fit the 40-minute cap.
 
 ## Decision
 
-Pierre, 2026-11-26 17:46 Manila: «ok», to the recommendation: keep the four names and the 1-species threshold, lower the
-10 and the 50 after a timing on the app (rule L8). The timing showed the 10 and the 50 come late (below), and Pierre
-changed the way to meet it: 2026-12-02 14:37 Manila, «Et pourquoi on ne rajoute juste pas des succès à 5, 10, 25 et 50
-espèces?». So `sssp10` and `sssp50` keep their counts, 10 and 50, and their names ("Species sleuth", "Fifty shades of
-slug"), and two achievements are added:
+What Pierre said, and no more:
+
+- 2026-11-26 17:46 Manila, «ok», to the recommendation: keep the four names and the 1-species threshold, and lower the
+  10 and the 50 thresholds after a timing on the app (rule L8). That approval stands; this record does not withdraw it.
+- 2026-12-02 14:37 Manila, a question, not a decision: «Et pourquoi on ne rajoute juste pas des succès à 5, 10, 25 et 50
+  espèces?». The integrator told him in the chat what it would build, and he did not object (not a confirmation either).
+
+The integrator's call, reversible and easy to correct: add `sssp5` and `sssp25` and keep `sssp10` and `sssp50` at
+10 and 50 with their names ("Species sleuth", "Fifty shades of slug"), instead of lowering the two. It serves Pierre's
+aim of November (species achievements that come earlier) with earlier rungs, and it renames and moves nothing that a
+player may have earned. If Pierre prefers the lowered counts he approved on 2026-11-26, the two new ones come out and
+the 10 and 50 ask 5 and 25 (a three-line change). Two achievements are added:
 
 | Id | Name | Condition | Tier |
 |---|---|---|---|
