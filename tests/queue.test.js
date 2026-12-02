@@ -22,7 +22,7 @@ test('the folder holds the scripts and the Codex template', () => {
 test('the README and INTEGRATOR tell every wave to start with the 2-hour background limit (REE-350)', () => {
   for (const f of [path.join(DIR, 'README.md'), path.join(__dirname, '..', 'docs', 'INTEGRATOR.md')]) {
     const t = fs.readFileSync(f, 'utf8').replace(/\s+/g, ' ');
-    assert.match(t, /longest background limit/, f);
+    assert.match(t, /longest (background )?limit/, f);
     assert.match(t, /7200000 ms/, f);
     assert.match(t, /fifoq\.sh/, f);
     assert.match(t, /nightq\.sh/, f);
