@@ -195,6 +195,18 @@
   "fish-s049-cand-15550703": {
    "code": "o1g3ml12",
    "keep": "best"
+  },
+  "fish-s049-cand-467146985": {
+   "code": "p1d2mls2",
+   "keep": "alt"
+  },
+  "fish-s049-cand-467146984": {
+   "code": "p1d2mls2",
+   "keep": "dup"
+  },
+  "fish-s049-cand-467146989": {
+   "code": "p1d2mls2",
+   "keep": "best"
   }
  }
 }

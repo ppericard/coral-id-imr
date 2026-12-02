@@ -151,6 +151,24 @@
   "fish-s655-cand-411823152": {
    "code": "p1g2bsx1",
    "keep": "dup"
+  },
+  "fish-s655-cand-769998973": {
+   "code": "o1g0sm13",
+   "keep": "best",
+   "bb": [
+    0.45,
+    0.4,
+    0.7,
+    0.65
+   ]
+  },
+  "fish-s655-cand-769998991": {
+   "code": "h1g0sms3",
+   "keep": "alt"
+  },
+  "fish-s655-cand-440620449": {
+   "code": "p1g1mm1c2",
+   "keep": "best"
   }
  }
 }

@@ -251,7 +251,7 @@ test('the genus card: its marks under a label naming their sources, its presenta
 });
 
 test('the sheet: genMarks on the one sheet the genus opens, each line with its source numbers', () => {
-  const T = C.treeSheets(F);
+  const T = C.treeSheets(C.idsOfFile(F, 'fish.json')); // (the file as the app reads it: its units in the scheme, step 6b)
   const c2 = {
     treeGo: id =>
       T.go(
@@ -274,8 +274,10 @@ test('the sheet: genMarks on the one sheet the genus opens, each line with its s
     ].join('\n'),
     c2
   );
-  const g = FG.Cheilinus,
-    h = c2.genMarks(g, 'g:Cheilinus');
+  // (the genera as the app holds them: the file read through idsOfFile, their ids in the scheme, step 6b)
+  const FGN = Object.fromEntries(C.idsOfFile(F, 'fish.json').genera.map(x => [x.name, x])),
+    g = FGN.Cheilinus,
+    h = c2.genMarks(g, g.id);
   assert.ok(h.includes(g.plain) && g.marks.every(m => h.includes(m)), 'plain and every mark');
   assert.strictEqual(
     (h.match(/class="srcn"/g) || []).length,
@@ -283,20 +285,17 @@ test('the sheet: genMarks on the one sheet the genus opens, each line with its s
     'one number per source of each line'
   );
   assert.ok(h.includes('https://www.fao.org/4/y0870e/y0870e02.pdf'));
-  assert.strictEqual(c2.genMarks(g, 'f:Wrasses'), '', 'never on a sheet the genus does not open');
+  assert.strictEqual(c2.genMarks(g, 'fish:family:Wrasses'), '', 'never on a sheet the genus does not open');
   // Marks the content editor gave (the sea slugs' content marks) on a genus with no source of its own: his source, no empty
   // Sources line.
-  const e = c2.genMarks(
-    {...g, plain: '', marks: ['A made-up mark'], msrc: [], mby: {}, esrc: {marks: {t: 'Made-up source'}}},
-    'g:Cheilinus'
-  );
+  const e = c2.genMarks({...g, plain: '', marks: ['A made-up mark'], msrc: [], mby: {}, esrc: {marks: {t: 'Made-up source'}}}, g.id);
   assert.ok(e.includes('Source: Made-up source') && !e.includes('Sources:'));
   // A one-species genus: on its species' sheet (Gomphosus varius).
-  assert.ok(c2.genMarks(FG.Gomphosus, 's:Gomphosus varius').includes(FG.Gomphosus.marks[0]));
-  assert.strictEqual(c2.genMarks(FG.Chromis, 'g:Chromis'), '', 'an IMR genus without marks: its IMR cues only');
+  assert.ok(c2.genMarks(FGN.Gomphosus, 's:Gomphosus varius').includes(FG.Gomphosus.marks[0]));
+  assert.strictEqual(c2.genMarks(FGN.Chromis, FGN.Chromis.id), '', 'an IMR genus without marks: its IMR cues only');
   // An IMR genus with marks (Naso): its marks with their FAO sources, never labelled IMR's; its page prints the IMR
   // cues' box first, then them.
-  const n = c2.genMarks(FG.Naso, 'g:Naso');
+  const n = c2.genMarks(FGN.Naso, FGN.Naso.id);
   assert.ok(FG.Naso.marks.every(m => n.includes(m)) && n.includes('y0870e29.pdf') && !/IMR/.test(n));
   // the genus page: the cues are in its hero part, the marks its genusMarks part, declared after it (app.js UNITS sheetParts)
   const tg = block(LEARN, 'function treeGenus(g) {', '\n}\n'),

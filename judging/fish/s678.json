@@ -175,6 +175,22 @@
   "fish-s678-cand-631275918": {
    "code": "p1g2mm12",
    "keep": "best"
+  },
+  "fish-s678-cand-759584981": {
+   "code": "o1g2mmk1",
+   "keep": "alt"
+  },
+  "fish-s678-cand-759585017": {
+   "code": "o1g2mmo2",
+   "keep": "alt"
+  },
+  "fish-s678-cand-759585018": {
+   "code": "p1g2mmo2",
+   "keep": "best"
+  },
+  "fish-s678-cand-759585019": {
+   "code": "p1g2mms2",
+   "keep": "alt"
   }
  }
 }

@@ -136,7 +136,8 @@ test('a second tree subject loads into its own state; treeAt swaps the trees in 
   await tick();
   assert.strictEqual(two, null, 'not in force: no units made yet');
   assert.deepStrictEqual(J(A.M.TREEU), {at: 'fish', gm: 1}, "the fish's units untouched");
-  assert.strictEqual(A.M.TREERAW.f, FJ);
+  // (the fish file as the app reads it: its units in the scheme, app.js treeIn, REE-256 step 6b)
+  assert.deepStrictEqual(J(A.M.TREERAW.f), {families: [{id: 'fish:family:A'}]});
   A.M.treeAt('two');
   assert.strictEqual(A.M.AT, 'two');
   assert.deepStrictEqual(J(A.M.TREEU), {at: 'two', gm: 1}, 'made on coming in force');

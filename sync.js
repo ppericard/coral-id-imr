@@ -730,11 +730,19 @@ function mergeSaved(j) {
     if (typeof startResume === 'function') setTimeout(startResume, 0);
   }
 }
+// A saved copy ({key: the JSON text of its value}) with the units of each subject switched to the id scheme in the spelling they
+// have now (core.js idCopy, unitIn: an old IMR entry to its family first, then the scheme's spelling); the very object when
+// none moves.
+const unitsOfCopy = d => idCopy(d, (id, sid) => unitIn(subjectOf(sid), id), idSwitchedList());
 function mergeSavedIn(j) {
   // The saved copy is the one this device saved or loaded last: the sheet's revision counts every write, any app's.
   const mine = typeof j.rev === 'number' && j.rev === SYNC.srv;
   if (typeof j.rev === 'number') SYNC.srv = j.rev; // the sheet's revision this merge is based on (sent back as at)
-  const d = j.data || {};
+  // The copy's units in the spelling each switched subject's have now (core.js idCopy, unitIn: the progress, the first-meeting
+  // cards, the custom quiz and the surprise cards met): a copy a script that does not hold the subject in the scheme yet kept, in a
+  // deploy window, or one that still holds an old IMR entry (t01), is mapped, never stored in an old form (this device moves its
+  // ids once). The very object when nothing moves.
+  const d = unitsOfCopy(j.data || {});
   // The leaderboard choice made on another device, if more recent than this one's (else this one's goes with the next send).
   try {
     const rb = JSON.parse(d[BOARD] || 'null');
@@ -2158,7 +2166,9 @@ function signIn(name, pin, j) {
     // and its structure stamps likewise (stKey)
     [RVK, ...rpSubjects().map(rvKey), ...SUBJECTS.filter(S => S.structure).map(stKey)].forEach(k => store.drop(k));
   } catch (e) {}
-  loadData(Object.fromEntries(Object.entries(j.data || {}).filter(([k]) => !(k in M))));
+  // (the account's copy in the spelling each switched subject's units have now: unitsOfCopy; a subject this device never played
+  // takes it as it is, and this device moves its ids once)
+  loadData(Object.fromEntries(Object.entries(unitsOfCopy(j.data || {})).filter(([k]) => !(k in M))));
   // Answers played here without an account (the log, or sent anonymously: SYNC.anon) join the account's log with the
   // first save: no rules version applied, so that save gets the replay of the whole log (none adopted before: SYNC.anon).
   if (anon || SYNC.anon)

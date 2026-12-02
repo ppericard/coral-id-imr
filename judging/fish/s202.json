@@ -332,6 +332,27 @@
    "code": "p1g1slo3",
    "keep": "best",
    "phase": "terminal"
+  },
+  "fish-s202-cand-748248907": {
+   "code": "p1g2ml13",
+   "keep": "best",
+   "phase": "terminal"
+  },
+  "fish-s202-cand-621704439": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "phase": "terminal",
+   "bb": [
+    0.25,
+    0.3,
+    0.8,
+    0.6
+   ]
+  },
+  "fish-s202-cand-643268281": {
+   "code": "p1g1ml13",
+   "keep": "best",
+   "phase": "terminal"
   }
  }
 }
