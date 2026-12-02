@@ -10578,12 +10578,12 @@ function loadStats(ratingsOnly) {
       .catch(() => ({}));
   // Per-player numbers (the answer log, players' levels) only with this page's GitHub token, by POST; the caller's own
   // name and code go as aname/apin (never name/pin, which an older script would take for a progress write). An older
-  // script answers 'input' to those POSTs: fall back to its public GETs.
+  // script answers 'input' to those POSTs: fall back to its public GETs, which never carry the name and code (a URL
+  // keeps them, REE-371; the script's GET ?answers=1 answers 'token' and reads neither).
   const post = b =>
     sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({...b, token: TOKEN})})
       .then(r => r.json())
       .catch(() => ({}));
-  const who = me && sy.pin ? `&name=${encodeURIComponent(me)}&pin=${encodeURIComponent(sy.pin)}` : '';
   const old = (j, q) => (j && j.error === 'input' ? get(q) : j);
   // The answer log and the photo ratings are two reads, each reused while on its way (sheetRead): a page drawn again
   // before they are in, or another page asking for them, starts no second read.
@@ -10606,7 +10606,7 @@ function loadStats(ratingsOnly) {
     : sheetRead('ans', fresh =>
         Promise.all([
           TOKEN
-            ? post({readAnswers: 1, lean: 1, ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j => old(j, '?answers=1' + who))
+            ? post({readAnswers: 1, lean: 1, ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j => old(j, '?answers=1'))
             : {ok: false, error: 'token'},
           digest,
           // The answer log is published with the photo ratings, never before them: the pages that

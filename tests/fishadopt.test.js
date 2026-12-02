@@ -155,7 +155,7 @@ function app({ls = {}, SYNC = null, sheet = null} = {}) {
       progData +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {replayAdopt, replaysAdopt, rvApplied, rvKey, syncGet, syncPush, syncPull, sendAnon, store};',
+      '\nbindSync = () => {};\nthis.A = {replayAdopt, replaysAdopt, rvApplied, rvKey, syncGet, syncPush, syncPull, sendAnon, store};\nverSeen = true;', // a visit that has heard the script: no version probe before a load (sync.js loadProbe)
     ctx
   );
   const A = ctx.A;

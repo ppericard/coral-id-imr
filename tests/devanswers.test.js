@@ -2,7 +2,8 @@ require('./slot.js').testGuard();
 // The device on every answer: the Answers tab's last column, Device, holds
 // the anonymous id of the device that sent the answer (sync.js devId, the Device of its Events and Pages rows), for a
 // signed-in player's save and an anonymous send alike; an older app sends none and its rows are logged without; no
-// reader serves it or counts differently with it; a deleted account's kept answers lose it (rule D7).
+// reader serves it unless asked (readAnswers devs: tests/cardslog.test.js) or counts differently with it; a deleted
+// account's kept answers lose it (rule D7).
 const test = require('node:test'),
   assert = require('node:assert'),
   vm = require('vm');

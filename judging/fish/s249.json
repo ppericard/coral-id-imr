@@ -78,7 +78,8 @@
   },
   "fish-s249-cand-719527218": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s249-cand-661875739": {
    "code": "p1g2sm13",
@@ -90,7 +91,8 @@
   },
   "fish-s249-cand-705849077": {
    "code": "p1g1sm14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "female"
   },
   "fish-s249-cand-fb-Oxcel_u0": {
    "code": "p1g0sl14",
@@ -110,7 +112,8 @@
   },
   "fish-s249-cand-458140383": {
    "code": "o1g0sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "female"
   },
   "fish-s249-cand-62234470": {
    "code": "o1g0sl14",
@@ -138,7 +141,8 @@
   },
   "fish-s249-cand-256072834": {
    "code": "p1g0sl15",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   }
  }
 }

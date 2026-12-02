@@ -36,6 +36,37 @@ its old branch: `tests/gates.test.js` lists the gates and fails on one at or bel
 unit id): every gate that stood between 131 and 245 is gone, and with them the old-sheet fallbacks (rule W3), so this
 file names none; a script older than 245 no longer works with the app.
 
+### The code is never in a URL
+
+A learner's name and 4-digit code are the whole login, so no request the app sends carries them in an address, where a
+browser history, a proxy or the script's execution log can keep them (REE-371; [SECURITY.md](../SECURITY.md)). Every
+other request that names an account already carries them in a POST body (`rname` / `rpin`, `ename` / `epin`, `dname` /
+`dpin`, `lname` / `lpin`, `aname` / `apin`). The load was the last, a `GET ?name=&pin=` (`light`, the replay and the
+held copy as further parameters): from `LOADPOST_SHEET` it is `POST {ld: 1, gname, gpin, …}` with the same parameters
+as strings (`Code.gs` `loadPost_`, then `loadReq_`, which a GET's query reaches as well, so the two forms cannot
+differ). `gname` and `gpin` are not `name` and `pin`: a script from before the form finds no `name`, answers `input` and
+writes nothing (`tests/loadpost.test.js`).
+- **The gate (rule D4).** `sync.js` `syncGet` sends the POST once `sheetV()` ≥ `LOADPOST_SHEET`, the GET below it. The
+  version stored by an earlier visit is not proof either way (the script may have been replaced since, every device
+  holds the old version at the moment of the deploy, and a script restored from a backup to an older version answers
+  the POST `input`): a visit that has had no reply yet first asks `GET ?av=` with no name or code (`loadProbe`: the
+  reply is `input` with `v`), once, and a probe that fails fails the load as any network failure, so a script that
+  reads the body is never sent the code in a URL (rule W3) and one that does not never meets the POST. Only a script
+  below the gate, or one that answers no version, is sent the GET.
+- **When the floor passes `LOADPOST_SHEET`** (`SHEET_FLOOR` set to it or above, at least three days after the merge,
+  above): the gate goes with its old branch, as every gate at or below the floor does. `syncGet` is the POST alone and
+  `loadProbe`, `loadPairs`' GET and `loadPostOn` are deleted; in `Code.gs`, `doGet_` stops loading by name (a `GET
+  ?name=&pin=` answers `input` like any GET with no known parameter) and `loadReq_` is `loadPost_`'s alone. That
+  deletion is the PR's of whoever raises the floor, with its changes file; `tests/loadpost.test.js` then loses its
+  GET cases, and its source scan (no `pin=` in a URL of the app) loses its one allowed line.
+- **Nothing else keeps a URL with a code.** The admin page's old fallback GET (`?answers=1&name=&pin=`, for a script
+  that answers `input` to the POST) sent the caller's code in a query the script never read (`GET ?answers=1` answers
+  `token`): it goes without the name and code. History entries the app makes are its own routes (`app.js`
+  `hrFull`, `pushState` / `replaceState`: hash, path and search of the page, never the sheet's address); the service
+  worker answers its own origin only (`sw.js` leaves another origin's requests to the browser, so the script's
+  addresses are never in its caches); the page URL carries no code (`location` holds only routes). The browser's
+  own HTTP cache may keep a GET it made before this change; the POST form leaves none.
+
 ### Where the player meets it
 
 The header's "Sign in" button (`#signb`, shown by `showProg()` while signed out, or as "Not saved" when `syncTrouble()`,
@@ -61,6 +92,7 @@ record in a new tab.
 | `Report images` | One row per picture a player attached to a report (below): id, time, player, type, bytes, the image in base64 chunks |
 | `Events` | The app's events (below) |
 | `Pages` | The pages-opened summaries, same columns as Events (below) |
+| `Cards` | The cards seen and comparisons opened, same columns as Events (below, "Cards seen") |
 | `Replayed`, `Replayed Fish`, one per replayed subject | The full replays kept per player (below) |
 | `Stats`, `Stats Fish`, `Stats Sea slugs` | The pooled photo statistics' snapshot, one tab per subject with game photos (below) |
 | `Timings` | How long the script's operations take; no player data (below) |
@@ -106,7 +138,10 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   script before v228, which the admin reads as none (`admin.js` `typedText`; no gate, rule D4). Nothing else reads it.
 - **Device**: the anonymous id of the device that sent the answer (`sync.js` `devId`, the Device of its Events and Pages
   rows): one `dev` per save or anonymous send, written in each of its rows by `logAnswers_` (`dev_`: 8 to 16 lower-case
-  letters and digits, else blank), signed in or not. Served by no reader (`readAnswers` stops at index 23). Kept
+  letters and digits, else blank), signed in or not. Served only to a request with `devs: 1` (`readAnswers`, from
+  `vNEXT`), at index 25 (index 24 stays null: it is the replay rows' answer id, `core.js` `LOG_RID`); every other
+  reader stops at index 23, and the rows of a request without `devs` are as before. It joins an answer to the Cards
+  tab's events ("Cards seen" below). Kept
   through a claim at sign-in, a rename and a merge; blanked when a delete keeps the answers as `~deleted <id>`
   (`devBlank_`, rule D7); gone with them on a delete of everything. `tests/devanswers.test.js`, `tests/adopt.test.js`.
 - **Photo answered**: the file stem of the photo a Find the X answer tapped (`pa`, right answers included), so a view
@@ -232,9 +267,12 @@ header and would reach the app as a network failure. A save's hold, groups and r
 released.
 
 - `POST` the progress and the answer log (a save; below).
-- `GET ?name=&pin=` a load: the saved data, `hold` and `holdIds` (below; with `light`, every replayed subject's in
+- `POST {ld: 1, gname, gpin, av, rv, …}` a load (since `LOADPOST_SHEET`; below, "The code is never in a URL"): the
+  saved data, `hold` and `holdIds` (below; with `light`, every replayed subject's in
   `holds` too), and, when the request's `rv` is below the
   script's rules version, `replay` (below).
+- `GET ?name=&pin=&…` the same load, the form of an app from before `LOADPOST_SHEET`: both forms are read by one
+  function (`Code.gs` `loadReq_`) and answer alike. The app sends it only to a script below the gate.
 - `GET ?stats=1` the photo statistics: `photos`, `conf`, the photo memory offsets `mem` with their answers `memn`, the
   genus offsets `gd` of the hierarchical photo Elo (`{genus: [offset, weighed answers]}`, `photos` carrying each photo's
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
@@ -256,7 +294,7 @@ released.
   hash and never stores it. That permission (`script.external_request`) is not asked by a redeploy nor by running
   `doGet`: it is granted once by running, in the editor, a function that calls `UrlFetchApp` (such as one holding
   `UrlFetchApp.fetch('https://api.github.com')`) and accepting the prompt.
-- `POST {readEvents: 1, token}` the Events tab; with `pages: 1` the Pages tab (below).
+- `POST {readEvents: 1, token}` the Events tab; with `pages: 1` the Pages tab, with `cards: 1` the Cards tab (below).
 - `POST {readAlerts: 1, token}` the Alerts tab for admins only, as `readEvents`: `[time ms, text]`, newest first, the
   last 3000; the per-name cap's `n:<name>` served as the name's admin id; a line that names an account or a device
   served only while its admin id is a live account's or a device's still not signed in (rule D7: a deleted, merged or
@@ -886,8 +924,9 @@ delete, merge or archive, or rows 2 and 4 from two runs). The other subjects' re
 ## Events and pages
 
 The app queues events (`ev`, `reefid-evq`) and sends them in batches (`sync.js` `evBatch`, `sendEvents`). The sheet's
-`events_` keeps only the kinds it knows (`EVK`: `err`, `photo`, `sync`, `pulse`, `load`, `pages`, `fromhome`) in the
-Events tab, whose admin read (`readEvents`) is the last 3,000 rows. Like every request, never sent from a local copy.
+`events_` keeps only the kinds it knows (`EVK`: `err`, `photo`, `sync`, `pulse`, `load`, `pages`, `fromhome`, `card`,
+`cmp`) in the Events tab, whose admin read (`readEvents`) is the last 3,000 rows; the summaries of `pages` and the
+cards-seen log (`card`, `cmp`) have a tab of their own each. Like every request, never sent from a local copy.
 
 - **An event id is logged once.** Each event carries an id whose first 8 base36 characters are its creation time
   (`Date.now()`, `sync.js` `ev`). `events_` skips an id already in its tab (Events, or Pages for `pages` events). It
@@ -911,6 +950,36 @@ Events tab, whose admin read (`readEvents`) is the last 3,000 rows. Like every r
   player saw the loading bar, whether the welcome tour ran this visit; the tour's own steps are not counted). The `load`
   event's `nx` (the first page after the first page drawn) is close, but is lost when that event leaves first (at the
   first quiz photo or after 3 minutes) and counts the tour's steps. `tests/fromhome.test.js`, `tests/sync.test.js`.
+
+### Cards seen
+
+Which first-meeting cards a device was shown and which comparisons it opened, so a view can read what a player had been
+shown before the answers that followed (REE-41; `docs/decisions/2026-12-02-cards-seen-log.md`). Two event kinds:
+- `card`: `quiz.js` `introShow` sends it each time a first-meeting card is shown (`ev('card', {msg: unit, s: subject,
+  st: 1 for the first cards of the path})`), never the Lab's cards page, which records nothing.
+- `cmp`: `learn.js` `viewCompare` sends it when a comparison opens (`msg`: the two units, smaller first, joined by `|`;
+  `s`: the subject), whatever opened it.
+
+The sheet keeps them in the **Cards** tab, same columns as Events (`events_`, `cardClean_`): Message the unit, or the
+pair with each unit as the sheet keeps it (`core.js` `idIn`, at most 64 characters, only the characters of an id), Detail
+`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; a message that reads as no unit is dropped. The tab
+is apart from Events so the 3,000-row window of the Errors page is never pushed out. `readEvents` with `cards: 1` serves
+the last 10,000 rows (`CARDS_READ`), newest first, as the Pages read does, audited as `readCards` under the players right.
+- **The join**: a Cards row's Device is the Device of the answers that device sent (`readAnswers` with `devs: 1`, index 25).
+  A Cards row names a device, never a player, and follows the answers by device as Pages follows them by player (rule
+  D7). Deleting an account, with its answers or keeping them, and the admin's `anonDelete` read the devices of the
+  answers before they go and delete the Cards rows of the devices no answer left in the tab was sent from (`devsOf_`,
+  `cardsDrop_`; a device that another player's or an anonymous answer still comes from keeps its rows, which follow those
+  answers); the kept answers also lose their Device (`devBlank_`). An archived record's devices are left out of the
+  `cards: 1` read (`cardsHidden_`), unless a live answer also comes from the device; a merge or a rename keeps the Device,
+  so the rows follow the account. On the device, signing out or deleting the account drops the log still queued
+  (`signOutClear`), as it drops the pages summaries.
+- **Budgets, so errors are never crowded out**: the app queues the log from `CARDS_SHEET` (`sync.js`), at most `EV_LOG_MAX`
+  (30) distinct a visit (a unit's card, a pair's comparison, once each) on top of `EV_MAX`, and its queue drops the log's
+  oldest events first when it holds 50. The sheet counts them apart (300 a device and 6,000 in all every 6 hours: over
+  the cap the log is dropped and the request's other events are kept, an Alerts line says it); the errors keep their own
+  200 and 3,000. An older script answers the events as unknown kinds, which it ignores (`EVK`), so nothing is lost or
+  shown wrong before the gate. `tests/cardslog.test.js`, `tests/sync.test.js`.
 
 ### Pages opened
 
@@ -1296,6 +1365,12 @@ are lost. Recovery time: not measurable here
   scored live. `tests/statsfold.test.js` checks that the pooled statistics' snapshot serves exactly what `stats_` makes
   from the whole log, after every run, at any number of rows a run and through each rebuild cause, and that a deleted
   account leaves nothing in it. The other test files are named with each part above.
+- `tests/loadpost.test.js` (REE-371, "The code is never in a URL"): the app's own sync code on the in-memory sheet with
+  made-up accounts. The script answers the load's POST form exactly as its GET form (no account, a wrong or bad code,
+  the account, numbers and lists in the body, the failed-code counter shared); no request URL of a page at or above
+  `LOADPOST_SHEET` holds a name or a code, also when its stored version is older than the script's (the probe) or the
+  probe fails; below the gate, or with no version in the replies, the load is the GET as before; a script from before
+  answers the body `input` and writes nothing; a scan of the app's files finds no other URL built with a code.
 - `tests/pages.smoke.js` signs in against a sync script answered inside the page (a wrapped `fetch`, the script's hosts
   mapped to 127.0.0.1: nothing reaches the sheet): a name taken with another code, "Is it you?" on a device with answers
   of its own and on a fresh one, No (nothing saved or sent), Yes (signed in and merged), a new name (no question), and

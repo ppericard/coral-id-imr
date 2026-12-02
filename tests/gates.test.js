@@ -40,7 +40,7 @@ const fn = (file, from, to, name, ctx) => {
 };
 
 // gate name -> (v, N) => whether the feature it guards is on for a reply of script version v (N: the gate's version, as
-// the source says it). None now: the floor is at the version live (SHEET_FLOOR), and every gate at or below it was
+// the source says it). The floor is at the version live (SHEET_FLOOR), and every gate at or below it was
 // removed with its old branch (REE-256, rule W3). A new gate adds its entry here.
 const GATES = {
   // The opening hold reads each answer's full prediction, the logged e with its format offset (model.js holdRead, core.js
@@ -55,7 +55,14 @@ const GATES = {
     const x = read({e: 0.8, m: 'quiz|k2', ch: 'A B C D', sc: {d: 0.1, o: 1.23}});
     assert.ok(x === 0.8 || x === 0.9185, String(x));
     return x !== 0.8;
-  }
+  },
+  // The log of cards seen and comparisons opened (events card and cmp, sync.js cardsOn; Code.gs cardClean_, REE-41): queued
+  // from the version that keeps them; before, and with no version, nothing is queued (tests/cardslog.test.js).
+  CARDS_SHEET: (v, N) => fn('sync.js', 'const cardsOn = ', '\n', 'cardsOn', {sheetV: () => v, CARDS_SHEET: N})(),
+  // The load of an account by POST, its name and code in the body and never in a URL (sync.js loadPostOn, syncGet; Code.gs
+  // loadPost_; REE-371): from the version that reads it; before, and with no version, the GET as before
+  // (tests/loadpost.test.js runs both forms against the script).
+  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})()
 };
 
 // The two patterns that find a gate still find one (the table and the ratchet below hold nothing to find otherwise).

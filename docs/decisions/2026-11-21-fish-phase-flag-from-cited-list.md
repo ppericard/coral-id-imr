@@ -123,16 +123,50 @@ configuration was measured (docs/INTEGRATOR.md "A large judging or boxing pass i
     tag was dropped: 0 of 44 wrong.
   - Against the observers' sex annotations: 163 of 167 agree.
   - Every unit of these 27 species already had a sex or colour phase photo in play: no new variant group.
-- **Left**: the 25 species that would gain a new variant group (654 photos); 45 photos of *Ostracion cubicus* and
-  *Antennarius striatus*, whose judging files #1402 held (merged since).
-  - The 384 reference photos with no candidate copy have no phase field in `tools/fish_judge.json`, so a judged phase
-    cannot be written for them yet.
+- **Batch 4** (2026-12-02): the 25 species held because a first tag gives a unit a new variant group, and *Ostracion
+  cubicus* and *Antennarius striatus* (#1402). Pierre, 2026-12-01 20:05 Manila, on writing their tags: «pour la
+  question 3, je vais suivre ta recommandation, donc écrire les marques»; 2026-12-02 05:39, the reading pass (rule P7):
+  «l'accord pour la passe de lecture, écrire les marques, oui»; 06:42: «tu peux aussi lancer les étapes de jugement
+  dont on a parlé, que j'ai déjà validées».
+  - Recounted first: 671 photos in play with a candidate judgement, no juvenile flag and no phase (625 of the 25
+    species, 46 of the two others; *Iniistius dea* has none, its 13 photos in play are juveniles). The batches before
+    read the same set: in play, no juvenile flag.
+  - The same reading (30 tiles of 260 px, read species by species with its quotes), 30 sheets; 44 close calls settled
+    on the 960 px files (640 px each). **83 phases written** in 15 judging files (male 62, subadult 12, female 9), then
+    `judging_fish.py codes` (only `ph` changed in `data/suggest.json`, for 83 photos, the pass of 15 species dated),
+    `one` and `rep` (nothing to change).
+  - Drift, the rule written before the draw: 20 tags (21%, so that 5% is one whole tag), drawn at random among the tags
+    never looked at at 960 px, re-read blind on 12 tiles of 480 px after a gap; accepted at 1 wrong tag or fewer. The
+    first sample: 16 the same, 4 abstentions; settled at 960 px, 1 wrong (a *Thalassoma jansenii* read female: yellow
+    bands behind its white one, the quote's male) and 3 undecided. So every tag of the classes behind them was looked
+    at at 960 px: the other *T. jansenii* females (one more male, two undecided), the *Petroscirtes variabilis* females
+    (one undecided: yellow-olive, not the quote's sea-green) and the *Naso annulatus* subadults (all five have the long
+    horn the tiles hid: the striped tail does not tell a subadult, and the species joins `untagged`). Undecided tags
+    were dropped, wrong ones corrected. A second sample of 20, never a photo seen before: 20 the same. Pooled after the
+    fixes: 1 of 40 wrong.
+  - Against the observers' sex annotations: 2 of 2 agree (few of these photos carry one).
+  - Untagged from a tile, and why: `judging/fish-phase-rejudge.json` `untagged` (9 species added: *Naso annulatus*,
+    *N. brevirostris*, *Oplopomus oplopomus*, *Caranx sexfasciatus*, *Coris batuensis*, *Parapercis cylindrica*,
+    *P. xanthozona*, *Vanderhorstia ambanoro*, *Antennarius striatus*). *Monotaxis grandoculis* and *Plectorhinchus
+    vittatus* were read and got no tag: no photo showed the quote's stage clearly. *Ostracion cubicus* gets subadults
+    only: its sex quote names no colour.
+  - New variant groups (Q391 b): 21 units gain their first sex or colour phase group: 14 species, 6 genera (*Labropsis*,
+    *Novaculoides*, *Petroscirtes*, *Platax*, *Plectorhinchus*, *Pomacanthus*) and one family (Spadefishes). The
+    family-level units of the 2026-11-21 list (Emperors, Surgeonfishes) gain none, their species' photos having no tag.
+  - "Learned" marks that move: none. Read from the sync sheet (read-only) on 2026-12-02: no player holds a fish
+    Learned mark (the saved progress's `mx`, Progress data; the RAs tab's Learned column is 0 for every player), so the
+    replay takes none away. In the Answers tab, 7 of the 9 players with fish answers answered on these units (72
+    answers on the Spadefishes, 2 on *Pomacanthus*): the new groups will ask them a right answer on a variant before
+    a mark there.
+- **Left**: the 384 reference photos with no candidate copy have no phase field in `tools/fish_judge.json`, so a
+  judged phase cannot be written for them yet.
 
 ## Consequences
 
 - The draw, the ease and "Learned" do not read the flag. They read the photo's phase (`core.js` `varKindOf`), which
   this change leaves as it is. The re-judge adds phases; check each batch's units for a new variant group first.
-- The rest of the re-judge goes on in batches as above (REE-52).
+- With batch 4, the bulk list of 2026-11-21 is read (REE-52). Photos that came into play since, on species read
+  before, were not checked here; the reference photos with no candidate copy are left (above).
 - `core.js` `phaseKind`'s comment and `Code.gs`'s copy still name only the dimorph entries. `core.js` was held by
   another PR; the comment is corrected with its next change.
 - The admin's Phase row still shows only for an entry with IMR phase lines or `dimorph` (`admin-fish.js`, `admin.js`

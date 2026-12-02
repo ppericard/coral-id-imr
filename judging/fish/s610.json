@@ -146,7 +146,8 @@
   },
   "fish-s610-cand-40574363": {
    "code": "p0g1ml12",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s610-cand-550270695": {
    "code": "p1g0sl14",
@@ -188,7 +189,8 @@
   },
   "fish-s610-cand-503011050": {
    "code": "o1g1sl13",
-   "keep": "best"
+   "keep": "best",
+   "phase": "male"
   },
   "fish-s610-cand-460421088": {
    "code": "o1g1sl13",

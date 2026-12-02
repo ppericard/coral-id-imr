@@ -135,7 +135,7 @@ function app({fail = () => undefined} = {}) {
       /const loadData = [\s\S]*?;\n/.exec(prog)[0] +
       /const progData = [\s\S]*?\n};\n/.exec(prog)[0] +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {syncPush, store, SAVE, EVQ};',
+      '\nbindSync = () => {};\nthis.A = {syncPush, store, SAVE, EVQ};\nverSeen = true;', // a visit that has heard the script: no version probe before a load (sync.js loadProbe)
     ctx
   );
   const A = ctx.A;

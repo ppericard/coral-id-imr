@@ -38,9 +38,13 @@ function storage(init = {}) {
 // version v (core.js SHEET_FLOOR by default; Code.gs's VERSION is assigned at merge, rule D3). net(kind, body, n): what
 // the n-th request gets instead of the sheet's reply (an Error to throw, a reply object), or undefined for the sheet's;
 // lost(kind, body, n): the sheet applies it, then the reply never comes. url: the sheet's address (app.js SYNC_URL), another
-// one for a sheet restored from its backup (sync.js ACKED).
+// one for a sheet restored from its backup (sync.js ACKED). heard: this visit has had a reply from the script (sync.js
+// verSeen), so a load below the POST gate is not preceded by its version probe (tests/loadpost.test.js sets it false).
 const URL0 = 'https://script.google.com/macros/s/test/exec';
-function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, lost = () => false, zip = true, url = URL0} = {}) {
+function page(
+  s,
+  {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, lost = () => false, zip = true, url = URL0, heard = true} = {}
+) {
   const prog = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'),
     appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     groups = /const GROUPS_KEY = [\s\S]*?\nconst subjOpen = .*\n/.exec(appjs)[0],
@@ -50,7 +54,7 @@ function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, l
       post = !!(o && o.body),
       body = post ? bodyOf(o.body) : Object.fromEntries(url.searchParams),
       n = reqs.length,
-      r = {kind: post ? 'post' : 'get', body, raw: post ? o.body : '', up: String(u).length + (post ? o.body.length : 0)};
+      r = {kind: post ? 'post' : 'get', url: String(u), body, raw: post ? o.body : '', up: String(u).length + (post ? o.body.length : 0)};
     reqs.push(r);
     const f = net(r.kind, body, n);
     if (f instanceof Error) return Promise.reject(f);
@@ -126,7 +130,8 @@ function page(s, {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, l
       /const progData = [\s\S]*?\n};\n/.exec(prog)[0] +
       groups +
       fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') +
-      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend, sendReports, signOutClear, repQueue, repScrub, repImgPend};',
+      '\nbindSync = () => {};\nthis.A = {syncPush, syncPull, syncGet, sheetV, store, rvApplied, saveWait, SAVE_WAIT, setSaveMs: x => (saveMs = x), ACKED, ackedOf, anonResend, sendReports, signOutClear, repQueue, repScrub, repImgPend};' +
+      (heard ? '\nverSeen = true;' : ''),
     ctx
   );
   const A = ctx.A;
