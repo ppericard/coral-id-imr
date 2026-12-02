@@ -335,6 +335,26 @@
   "fish-s230-cand-334470725": {
    "code": "p1g1slo3",
    "keep": "best"
+  },
+  "fish-s230-cand-769849459": {
+   "code": "p1g1sss2",
+   "keep": "best"
+  },
+  "fish-s230-cand-673173037": {
+   "code": "p1g0sm1j4",
+   "keep": "best"
+  },
+  "fish-s230-cand-673173055": {
+   "code": "p1g0ss1j3",
+   "keep": "alt"
+  },
+  "fish-s230-cand-610786221": {
+   "code": "p1g1sm1j3",
+   "keep": "best"
+  },
+  "fish-s230-cand-610787541": {
+   "code": "p1g2ss1j2",
+   "keep": "alt"
   }
  }
 }

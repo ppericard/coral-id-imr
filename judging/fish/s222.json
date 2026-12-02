@@ -312,6 +312,17 @@
    "code": "p1g1bl12",
    "keep": "best",
    "phase": "female"
+  },
+  "fish-s222-cand-444668519": {
+   "code": "p1g0sl1w5",
+   "keep": "best",
+   "phase": "female",
+   "bb": [
+    0.22,
+    0.38,
+    0.81,
+    0.68
+   ]
   }
  }
 }

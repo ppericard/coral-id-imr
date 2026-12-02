@@ -143,6 +143,32 @@
    "code": "p1g0sl15",
    "keep": "best",
    "phase": "male"
+  },
+  "fish-s249-cand-767252049": {
+   "code": "p0g1mm1c2",
+   "keep": "best"
+  },
+  "fish-s249-cand-387630407": {
+   "code": "p1g0slk3",
+   "keep": "best"
+  },
+  "fish-s249-cand-117744743": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.0,
+    0.33,
+    0.93,
+    0.8
+   ]
+  },
+  "fish-s249-cand-267318483": {
+   "code": "p1g1ss13",
+   "keep": "best"
+  },
+  "fish-s249-cand-267318467": {
+   "code": "o1g1ss12",
+   "keep": "alt"
   }
  }
 }
