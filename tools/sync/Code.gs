@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 248 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 249 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 248;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 249;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -146,7 +146,8 @@ function writeData_(name, json, rev){
 // Per-player numbers are admin-only (the public leaderboard names players: a public per-id ability or answer log could
 // be matched to a name): POST {readStats: 1, token} → stats_ with ras; POST {readAnswers: 1, token, aname, apin} →
 // answers_ (aname/apin, never name/pin: an older script must not take it for a progress write). GET ?answers=1 → 'token'.
-// GET ?name=…&pin=… → the saved progress for that RA, if the code matches, and their opening hold (hold_).
+// GET ?name=…&pin=… → the saved progress for that RA, if the code matches, and their opening hold (hold_). Since v249
+// also POST {ld: 1, gname, gpin, …} (loadPost_): the same reply with the code in the body, not in a URL (REE-371).
 // Every reply is the script's own JSON. An exception thrown out of doGet / doPost (the script lock not had in time, a
 // Sheets timeout or quota, a script error) would make Apps Script answer with its HTML error page, which carries no
 // CORS header: the browser hides it and the app sees a network failure. It is caught and answered as {ok: false,
@@ -241,7 +242,15 @@ function doGet_(e){
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
-  const {name, pin} = clean_(e.parameter);
+  return loadReq_(e.parameter, form);
+}
+// The load of a player's saved copy, from its request's parameters par: a GET's query (GET ?name=&pin=…, which puts the
+// code in a URL, where a history, a proxy or the execution log can keep it) or a POST's body (loadPost_), as the same
+// strings: one reading, so the two forms answer alike. The GET form stays only for the apps from before v249, as long as
+// the app's gate LOADPOST_SHEET (sync.js) exists (rules D4, W3); once SHEET_FLOOR passes v249 the gate goes with that
+// branch, and doGet_ stops loading by name (REE-371). form: the subjects whose ids the app holds in the new form (idform).
+function loadReq_(par, form){
+  const {name, pin} = clean_(par);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
   const sh = sheet_('RAs', HEAD), r = find_(sh, name);
   // No account: taken says why a new account under this name would be refused (nameIssue_), so the app's form says it
@@ -251,19 +260,31 @@ function doGet_(e){
   if (blocked_(name)) return json_({ok: false, error: 'wait'});
   const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0];
   if (row[6] !== hash_(name, pin)) { failed_(name); return json_({ok: false, error: 'pin'}); }
-  if (!e.parameter.av) oldApp_('load', name);  // only for a real account with its code
+  if (!par.av) oldApp_('load', name);  // only for a real account with its code
   // The other subjects' replays (replays_), each asked by its own rules version (rv_fish) and structure stamps (st_fish,
   // the one applied; sn_fish, the units' when another: replays_ sx). The subject replayed here says its stamps the same
   // way (st_coral, sn_coral: stMain_), its rules version as rv.
   const rvs = {}, sts = {}, stn = {};
   [CORE_.replaySubject()].concat(CORE_.replayedSubjects()).forEach(id => {
-    if (id !== CORE_.replaySubject() && e.parameter['rv_' + id] !== undefined) rvs[id] = Number(e.parameter['rv_' + id]);
-    if (e.parameter['st_' + id] !== undefined) sts[id] = String(e.parameter['st_' + id]);
-    if (e.parameter['sn_' + id] !== undefined) stn[id] = String(e.parameter['sn_' + id]);
+    if (id !== CORE_.replaySubject() && par['rv_' + id] !== undefined) rvs[id] = Number(par['rv_' + id]);
+    if (par['st_' + id] !== undefined) sts[id] = String(par['st_' + id]);
+    if (par['sn_' + id] !== undefined) stn[id] = String(par['sn_' + id]);
   });
-  const have = e.parameter.have !== undefined && e.parameter.have !== '' ? Number(e.parameter.have) : NaN;
+  const have = par.have !== undefined && par.have !== '' ? Number(par.have) : NaN;
   TIM_.op = 'load';  // timed (timEnd_)
-  return json_(load_(name, row, {pt: Number(e.parameter.pt), rv: e.parameter.rv !== undefined ? Number(e.parameter.rv) : undefined, rvs: rvs, sts: sts, stn: stn, have: have, light: !!e.parameter.light, form: form}));
+  return json_(load_(name, row, {pt: Number(par.pt), rv: par.rv !== undefined ? Number(par.rv) : undefined, rvs: rvs, sts: sts, stn: stn, have: have, light: !!par.light, form: form}));
+}
+// POST {ld: 1, gname, gpin, av, rv, rv_<subject>, st_<subject>, sn_<subject>, pt, light, have, idform} → the load of the
+// account (loadReq_), as GET ?name=&pin=… answers it, the code in the body and never in a URL (REE-371). gname and gpin
+// are named so (never name/pin) that an older script, which reads a body's name and pin as a progress save, finds none
+// and answers 'input': the app sends this form only once a reply says a script that reads it (LOADPOST_SHEET). The other
+// fields are the GET's parameters, read as the strings a query gives (a number or a flag in the body is its string).
+function loadPost_(p){
+  const par = {};
+  Object.keys(p).forEach(k => { if (k !== 'ld' && k !== 'gname' && k !== 'gpin' && /^(string|number|boolean)$/.test(typeof p[k])) par[k] = String(p[k]); });
+  par.name = typeof p.gname === 'string' ? p.gname : '';
+  par.pin = typeof p.gpin === 'string' || typeof p.gpin === 'number' ? String(p.gpin) : '';
+  return loadReq_(par, CORE_.idForm(p.idform));  // a list or a comma string, as a save's body (doPost_)
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
@@ -339,6 +360,7 @@ function doPost_(e){
   else if (p && p.lt && typeof p.lt === 'object') p = p.lt;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return json_({ok: false, error: 'input'});
   if (typeof p.lv === 'string') return json_(lv_(p));  // the live mode (lv_), never a progress save
+  if (p.ld) return loadPost_(p);  // the load of an account, its code in the body (loadPost_, REE-371): its reply is made (json_) already
   if (Array.isArray(p.anonAnswers) && !p.av) oldApp_('anonymous answers', '~anon ' + String(p.anon || '').slice(0, 16));
   if (Array.isArray(p.anonAnswers)) return json_(anon_(p));  // players not signed in (see anon_)
   if (Array.isArray(p.reports)) return json_(logReports_(p));

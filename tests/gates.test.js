@@ -40,9 +40,14 @@ const fn = (file, from, to, name, ctx) => {
 };
 
 // gate name -> (v, N) => whether the feature it guards is on for a reply of script version v (N: the gate's version, as
-// the source says it). None now: the floor is at the version live (SHEET_FLOOR), and every gate at or below it was
+// the source says it). The floor is at the version live (SHEET_FLOOR), and every gate at or below it was
 // removed with its old branch (REE-256, rule W3). A new gate adds its entry here.
-const GATES = {};
+const GATES = {
+  // The load of an account by POST, its name and code in the body and never in a URL (sync.js loadPostOn, syncGet; Code.gs
+  // loadPost_; REE-371): from the version that reads it; before, and with no version, the GET as before
+  // (tests/loadpost.test.js runs both forms against the script).
+  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})()
+};
 
 // The two patterns that find a gate still find one (the table and the ratchet below hold nothing to find otherwise).
 test('the gate patterns: a constant named *_SHEET, a version in a comma list or an object field, never SHEET_FLOOR', () => {
