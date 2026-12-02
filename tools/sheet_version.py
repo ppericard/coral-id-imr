@@ -487,8 +487,9 @@ def assign(root='.', date=None, dry=False, base=None):
         edits[f] = BARE.sub(lambda m: 'v%d' % n if m.group(0) == TOKEN else m.group(0), body)
         said.append('%s: %d x %s -> v%d' % (f, k, TOKEN, n))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from sync_core import HEAD as C_HEAD, BEGIN as C_BEGIN, END as C_END, TAIL as C_TAIL, PARTS_DIR, PARTS, block, join
-    rels = [PARTS_DIR + '/' + p for p in PARTS]
+    from sync_core import HEAD as C_HEAD, BEGIN as C_BEGIN, END as C_END, TAIL as C_TAIL, PARTS_DIR, PARTS_FILE, load_parts, block, join
+    # The parts are the PR's own list (core/parts.txt, checked by sync_core.load_parts), so a PR that adds a part is joined too.
+    rels = [PARTS_DIR + '/' + p for p in load_parts(root)] if os.path.exists(os.path.join(root, PARTS_FILE)) else []
     if any(r in edits for r in rels):
         # core.js is its parts joined (tools/sync_core.py): written again from the edited parts.
         edits['core.js'] = join([edits.get(r, read(r, root)) for r in rels])
