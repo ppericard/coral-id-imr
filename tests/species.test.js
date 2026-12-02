@@ -143,7 +143,8 @@ test('the score tree: off as before (no species unit); on, every species unit on
   // the same total weight, every circle
   const sum = T => Math.round(T.s.reduce((t, e) => t + e[0], 0) * 100);
   assert.ok(Math.abs(sum(on) - sum(off)) <= 2);
-  // fits the sheet's chunked tree (Code.gs BOARD_TREE_MAX_ 50,000; its unit pattern)
+  // fits the sheet's chunked tree (Code.gs BOARD_TREE_MAX_, 100,000 since the fish are in the id scheme and 50,000 before, which
+  // this tree in the old ids fits; its unit pattern)
   assert.ok(JSON.stringify(on).length < 50000, String(JSON.stringify(on).length));
   assert.ok(names.every(n => /^[A-Za-z][A-Za-z0-9: -]{0,39}$/.test(n)));
   // anchors (docs/FISH_PATH.md "My progress (fish)"): families 50, families and every common name 89, and every genus

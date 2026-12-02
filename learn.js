@@ -1082,7 +1082,10 @@ const famUnit = fid => {
   const R = SUBJ.renamed || {};
   return GX(fid)
     ? fid
-    : Object.keys(R.ids || {}).find(t => (R.ids[t] === fid || Object.values((R.split || {})[t] || {}).includes(fid)) && GX(t)) || '';
+    : // (the entry table's families in the spelling the units have: core.js unitIn)
+      Object.keys(R.ids || {}).find(
+        t => (unitIn(SUBJ, R.ids[t]) === fid || Object.values((R.split || {})[t] || {}).some(x => unitIn(SUBJ, x) === fid)) && GX(t)
+      ) || '';
 };
 // "Opened for me": a species counts as opened once its family is at Advanced, the level at which a family's
 // species open (docs/FISH_PATH.md "Unlock rules"), once its scientific genus is met, or once its own unit is met (the
@@ -1104,15 +1107,17 @@ let treeMine = true;
 const treeShown = () => {
   const T = ftree(),
     split = (SUBJ.renamed || {}).split || {},
+    // (an entry split into two families: its families in the spelling the units have, core.js unitIn)
+    fams = u => Object.values(split[u] || {}).map(x => unitIn(SUBJ, x)),
     on = new Set(
       SETS()
         .filter(S => Q[S.k])
         .flatMap(S => S.units())
-        .flatMap(u => [sheetIdOf(SUBJ, u), ...Object.values(split[u] || {})])
+        .flatMap(u => [sheetIdOf(SUBJ, u), ...fams(u)])
     ),
     wink = new Set(((TREEU && TREEU.winks) || []).map(n => sheetIdOf(SUBJ, n))),
     // Every circle is on the path: the families of the slate, an entry split into two families included.
-    path = new Set(UNITS[SUBJ.id].slate().flatMap(u => [sheetIdOf(SUBJ, u), ...Object.values(split[u] || {})]));
+    path = new Set(UNITS[SUBJ.id].slate().flatMap(u => [sheetIdOf(SUBJ, u), ...fams(u)]));
   return T.order.filter(id => !wink.has(id) && (T.fam[id].circle === 1 || path.has(id) || on.has(id)));
 };
 const fishIsWink = id => ((TREEU && TREEU.winks) || []).some(n => sheetIdOf(SUBJ, n) === id);

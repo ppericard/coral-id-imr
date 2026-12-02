@@ -297,12 +297,14 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
     r = s.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [...fish, ...slug]});
   assert.ok(r.ok, JSON.stringify(r).slice(0, 200));
   const rows = s.sheets.Answers.rows.slice(1);
-  // the sea slugs' units are kept in the scheme's spelling (their switch), the fish's as they are
+  // the sea slugs' and the fish's units are kept in the scheme's spelling (their switches, steps 6a and 6b)
   const S5 = id => C.idUp(id, 'seaslug'),
-    slugK = slug.map(a => C.idEntry(a, S5));
+    F5 = id => C.idUp(id, 'fish'),
+    slugK = slug.map(a => C.idEntry(a, S5)),
+    fishK = fish.map(a => C.idEntry(a, F5));
   assert.deepStrictEqual(
     rows.map(x => [x[2], x[3]]),
-    [...fish, ...slugK].map(a => [a.g, a.a]),
+    [...fishK, ...slugK].map(a => [a.g, a.a]),
     'the units shown and given kept'
   );
   const SC = require('vm').runInContext('SC_COL', s.ctx); // the Scoring column (a const: not on the context)
@@ -311,7 +313,7 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
   // its replay units hold them (Code.gs subjGen_, made from fish.json under the curation in force)
   const G = s.ctx.subjGen_('fish'),
     SG = s.ctx.subjGen_('seaslug');
-  assert.deepStrictEqual(G[A.id].from, A.genus);
+  assert.deepStrictEqual(G[F5(A.id)].from, F5(A.genus));
   assert.deepStrictEqual(SG[S5(sp5.id)].from, S5('g:Goniobranchus'));
   // the replays served at the next load: as core.js replays the same answers with those units
   const g = s.get({name: 'Ana', pin: '1234', rv: '0', rv_fish: '0', rv_seaslug: '0'}),
@@ -320,8 +322,11 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
         L.map(a => C.logRow(a, 'p')),
         {gen, vars}
       ).p.P;
-  assert.deepStrictEqual(g.replays.fish.rec, JSON.parse(JSON.stringify(want(fish, G, s.ctx.subjVar_('fish')))));
   // (an app that names no subject is answered in the ids of before the scheme)
+  assert.deepStrictEqual(
+    g.replays.fish.rec,
+    C.idReplay({rec: JSON.parse(JSON.stringify(want(fishK, G, s.ctx.subjVar_('fish'))))}, C.idDown).rec
+  );
   assert.deepStrictEqual(
     g.replays.seaslug.rec,
     C.idReplay({rec: JSON.parse(JSON.stringify(want(slugK, SG, s.ctx.subjVar_('seaslug'))))}, C.idDown).rec

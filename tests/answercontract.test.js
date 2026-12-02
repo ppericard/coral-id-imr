@@ -172,16 +172,19 @@ const CORAL_Q = [
 const coralAnswers = (D, from = 0) => CORAL_Q.forEach((q, i) => D.recordAnswer({...q, at: at(from + i)}));
 // A fish answer (the names at its rank and the species shown, tn ta sp) and a surprise card's (winkAnswer), in the same
 // account's queue: every subject's answers go one way (quiz.js logAnswer).
-const FAM = ['f:Damselfishes', 'f:Wrasses', 'f:Gobies', 'f:Blennies'];
+// (the fish's units are spelt in the id scheme since step 6b of REE-256)
+const FAM = ['fish:family:Damselfishes', 'fish:family:Wrasses', 'fish:family:Gobies', 'fish:family:Blennies'];
 function fishAnswers(SYNC) {
   const F = recorder(C.subjectOf('fish'), SYNC, {
     rankOf: () => 'family',
     uplain: () => true, // a fish family: its common name, upright
-    unitName: n => n.slice(2),
+    unitName: n => C.idParts(n).key,
     speciesShown: () => 'Chromis ternatensis'
   });
   F.recordAnswer({cur: 'quiz', mq: 'quiz', target: FAM[0], c: FAM[1], k: 4, chs: FAM, ph: ph('fi100200300'), tm: {rt: 3.1}, at: at(3)});
-  F.logAnswer(F.winkAnswer('f:Groupers', 'f:Groupers', ['f:Groupers', ...FAM.slice(1)], {f: 'fi100200301'}, {rt: 2}));
+  F.logAnswer(
+    F.winkAnswer('fish:family:Groupers', 'fish:family:Groupers', ['fish:family:Groupers', ...FAM.slice(1)], {f: 'fi100200301'}, {rt: 2})
+  );
   return F;
 }
 
@@ -533,13 +536,14 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
   );
   eq(typed.of, [T('Pocillopora', 'pocillopora-wide-3'), ['r', 'genus', 'names']], 'typed: the option set as its rule');
   eq(sci.of, [T('Acropora', 'acropora-wide-1'), ['r', 'species:sci', 'names']], 'a species typed by its scientific name');
-  eq(fish.of, [T('f:Damselfishes', 'fi100200300'), ...Cs(FAM, 'c')], 'a fish family by its common name');
-  eq(wink.of, [T('f:Groupers', 'fi100200301'), ...Cs(['f:Groupers', ...FAM.slice(1)], 'c')], 'a surprise card');
+  eq(fish.of, [T('fish:family:Damselfishes', 'fi100200300'), ...Cs(FAM, 'c')], 'a fish family by its common name');
+  eq(wink.of, [T('fish:family:Groupers', 'fi100200301'), ...Cs(['fish:family:Groupers', ...FAM.slice(1)], 'c')], 'a surprise card');
   eq(duel.of, [T('Porites', 'porites-wide-2'), ...Cs(['Porites', 'Montipora'], 's')], 'a duel');
   eq(live.of, [T('Acropora', 'acropora-wide-1'), ...Cs(CH, 'c')], 'a live answer, its form as given');
   for (const a of [quiz, find, typed, duel, live, sci])
     eq(a.cx, {b: '900-abc1234', r: C.rvOf('coral'), f: C.ANS_FMT}, 'the build, the coral rules version, the format');
-  for (const a of [fish, wink]) eq(a.cx, {b: '900-abc1234', r: C.rvOf('fish'), f: C.ANS_FMT}, "the fish's own rules version");
+  // (record format 2: the fish's units are spelt in the id scheme, ansFmtOf)
+  for (const a of [fish, wink]) eq(a.cx, {b: '900-abc1234', r: C.rvOf('fish'), f: 2}, "the fish's own rules version");
   assert.notStrictEqual(C.rvOf('fish'), C.rvOf('coral'), 'two rules versions told apart');
   for (const a of SYNC.log) assert.ok(C.offerRec(a.of), `${a.m}: the sheet keeps it whole`);
   // Logged: the Context with the script's version added, the Offered as sent.
