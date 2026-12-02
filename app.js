@@ -225,14 +225,26 @@ function freshNow() {
 const freshSeen = k => FRESH.get(k) === FRESH_T;
 // A write of k by this tab, whatever wrote it: its text is compared again at the next read, and the text of the key k
 // is an old name of (core.js keyRename: keyGet reads the old name while the new one is absent); an input of the views
-// bumps the state version (STATE_KEYS).
-function storeWrote(k) {
+// bumps the state version (STATE_KEYS), unless it is a record's key stored again with the text this tab stored under it
+// last (REC_TEXT; text: what store.set wrote, none for any other writer): the views read the records in memory, written
+// to the device as they change (each such change bumped on its own), and a first-launch record as stored, compared again
+// at the next read (stateNow), so the same text again is no change of an input. A sync's merge stores the subject on
+// screen's records at every sync, changed or not (REE-300).
+const REC_TEXT = new Map();
+function storeWrote(k, text) {
   for (const n of [k, typeof keyRename === 'function' && keyRename(k)])
     if (n) {
       FRESH.delete(n);
       if (STATE_LIVE.includes(n)) STATE_AT = -1;
     }
-  if (STATE_KEYS.has(k)) stateBump(REC_KEYS.has(k) ? 'rec' : undefined, REC_KEYS.get(k));
+  if (!STATE_KEYS.has(k)) return;
+  if (REC_KEYS.has(k)) {
+    const same = typeof text === 'string' && REC_TEXT.get(k) === text;
+    if (typeof text === 'string') REC_TEXT.set(k, text);
+    else REC_TEXT.delete(k);
+    if (same) return;
+  }
+  stateBump(REC_KEYS.has(k) ? 'rec' : undefined, REC_KEYS.get(k));
 }
 // Two inputs are read from storage at every use, kept parsed while their text stays the same (sync.js keptBy): the
 // sheet's version (sheetV) and a subject's first-launch record (model.js imrSaid, startV). Their stored text is compared
@@ -299,18 +311,29 @@ const viewFail = m => {
 };
 const viewDiff = (kind, name) =>
   viewFail(`${kind} view ${name}: the value kept differs from a computation now (an input written without stateBump?)`);
-// f's value kept while now() (the version) stays the same.
+// f's value kept while now() (the version) stays the same, and the one before it as well (pat, pv): a visit to another
+// subject (inSubject) reads the views for the visited subject's version, then puts the subject on screen's back, whose
+// version now() reads as the one before the visit again (DATA_AS, STATE_AS); its value is still there (REE-300). A version
+// handed out is a function of the inputs alone, so the value kept for it is the one f would give when it comes back.
 // point: its readers check each value they read instead (the units met, model.js introduced: a record written by hand
 // for another key, a smoke's P[LEVEL], changes no value read), so VIEW_CHECK does not compare the whole value.
 function verView(kind, name, f, now, point = false) {
   let at = -1,
-    v;
+    pat = -1,
+    v,
+    pv;
   return () => {
     const t = now();
     if (at !== t) {
-      v = f();
-      at = t;
-      return v;
+      if (pat !== t) {
+        pat = at;
+        pv = v;
+        v = f();
+        at = t;
+        return v;
+      }
+      // the version before, read again: its value back, the one now kept in its place
+      [at, v, pat, pv] = [pat, pv, at, v];
     }
     if (VIEW_CHECK.on && !point && !viewSame(v, f())) viewDiff(kind, name);
     return v;
@@ -330,18 +353,38 @@ const dataNow = () => (stateNow(), DATA_V === DATA_AS.v ? DATA_AS.k : DATA_V);
 // then a value kept in it is a lookup; any other read (a value not kept yet, VIEW_CHECK on, a newer version read since)
 // goes through the view. The reads stay anonymous closures, as every view's (the answer cost counts named calls).
 const withFn = (read, fn) => ((read.fn = fn), read);
+// The values of the version before are kept too (PM, pat), as verView's: a version read again after a visit finds its
+// values; the values of any older version are dropped. The version change is written out in both reads (a function would
+// be counted by the answer cost at every one): the version before read again swaps the two maps, any other starts the
+// older map over.
 function keyView(kind, name, f, now) {
   let at = -1,
+    pat = -1,
+    M = new Map(),
+    PM = new Map(),
     read = null;
-  const M = new Map();
   const fn = () => {
     const t = now();
-    if (at !== t) ((at = t), M.clear());
+    if (at !== t) {
+      const old = PM;
+      PM = M;
+      M = old;
+      if (pat !== t) M.clear();
+      pat = at;
+      at = t;
+    }
     return k => (at === t && !VIEW_CHECK.on && M.has(k) ? M.get(k) : read(k));
   };
   return (read = withFn(k => {
     const t = now();
-    if (at !== t) ((at = t), M.clear());
+    if (at !== t) {
+      const old = PM;
+      PM = M;
+      M = old;
+      if (pat !== t) M.clear();
+      pat = at;
+      at = t;
+    }
     if (!M.has(k)) {
       const v = f(k);
       if (at === t) M.set(k, v);
@@ -370,10 +413,14 @@ const store = {
     }
   },
   set(k, v) {
+    let text;
     try {
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
-    storeWrote(k); // an input of the views bumps the version
+      text = JSON.stringify(v);
+      localStorage.setItem(k, text);
+    } catch (e) {
+      text = undefined; // not stored: the write counts as any other
+    }
+    storeWrote(k, text); // an input of the views bumps the version
   },
   // localStorage.removeItem(k), which throws as it does (a caller's try decides what follows).
   drop(k) {
@@ -2213,8 +2260,10 @@ const save = () => {
   syncSoon();
 };
 // The header progress pill (showProg, progress.js): that file comes in tier 4 (index.html), after the quiz on a first
-// visit, so the pill keeps its 0% until then.
-const prog = () => typeof showProg === 'function' && showProg();
+// visit, so the pill keeps its 0% until then. Not during a visit to another subject (SUBJ_VISIT): it would show that
+// subject's pill, which inSubject paints over with the subject on screen's as it comes back, and the views it reads for
+// it would take the place of the subject on screen's (one value a view), made again at the next read (REE-300).
+const prog = () => SUBJ_VISIT === 0 && typeof showProg === 'function' && showProg();
 // A unit's record, made empty at its first use (a record made: an input of the views, stateBump).
 const st = n => P[n] || ((P[n] = {ok: 0, ko: 0, streak: 0}), typeof stateBump === 'function' && stateBump('rec'), P[n]);
 const qLoad = () => {

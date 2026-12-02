@@ -36,7 +36,10 @@ nothing is re-run):
 4. Rechecks the heads and main, pushes a new branch train/<UTC time> and waits for the Checks and Smokes workflows (their
    `push: train/*` trigger). Red, or an expected job missing or skipped: nothing is merged; it names the jobs (never
    re-run them, rule W23). The branch stays; the weekly "Clean branches and Actions" workflow (.github/workflows/clean.yml)
-   deletes it after two days.
+   deletes it after two days. A cut run (a killed queue wave, REE-350) leaves its branch the same way, with no merge:
+   every train/* branch already on origin is stale to the next train, which only ever acts on the branch it pushes
+   itself, by that branch's own commit. It says how many there are, never waits for their CI, never reuses one, never
+   deletes one, and takes a free name when its own is taken.
 5. Green: squash-merges each PR through the API in order, at the head the train tested, titled "<title> (#N)". Before
    each merge main must be where the train left it (its base, then the previous merge): if a Publish, an Action or
    another merge landed meanwhile, it stops, and the PRs not merged yet go in a new train.
@@ -134,6 +137,27 @@ def api(path, method='GET', **fields):
     if r.returncode:
         raise Stop('gh api %s %s: %s' % (method, path, (r.stdout + r.stderr).strip()[:300]))
     return json.loads(r.stdout) if r.stdout.strip() else {}
+
+
+def earlier_trains(top):
+    """The train/* branches already on origin, [(name, sha)], or None when origin cannot be listed (never a reason to stop:
+    the push is the real check). A branch a killed run left (REE-350), one a red train left, and one a green train left
+    cannot be told apart from git alone, and need not be: all are stale, none is the next train's."""
+    try:
+        out = git('ls-remote', '--heads', 'origin', 'refs/heads/train/*', cwd=top)
+    except Stop:
+        return None
+    return [(ref[len('refs/heads/'):], sha) for sha, ref in (l.split('\t', 1) for l in out.splitlines() if '\t' in l)]
+
+
+def own_branch(stamp, suffix, taken):
+    """This train's branch name: train/<UTC time>, then any reuse suffix; with -2, -3… after the time when an earlier
+    train already holds the name (two in one second), so a push is never refused for a name an orphan holds."""
+    name, k = 'train/%s%s' % (stamp, suffix), 1
+    while name in taken:
+        k += 1
+        name = 'train/%s-%d%s' % (stamp, k, suffix)
+    return name
 
 
 def main_sha():
@@ -307,7 +331,14 @@ def run(numbers, dry, expected_sha=None):
         plan = train_reuse.decide(api, git, repo=REPO, top=top, prs=prs, base=base, train=train, tree=tree, want=want,
                                   sheet_checked=sheet_checked)
         say(plan.audit())
-        want, branch = plan.want(want), branch + plan.suffix()
+        want = plan.want(want)
+        old = earlier_trains(top)
+        if old is None:
+            say('Earlier train branches not listed (origin did not answer): the push below decides.')
+        elif old:
+            say('%d earlier train branch%s on origin (a cut or finished train, REE-350): stale, ignored, never waited for or reused; the weekly clean deletes them. Newest: %s.'
+                % (len(old), '' if len(old) == 1 else 'es', ', '.join('%s (%s)' % (n, sha[:7]) for n, sha in sorted(old, reverse=True)[:3])))
+        branch = own_branch(stamp, plan.suffix(), {n for n, _ in old or []})
         if dry:
             say('Dry run: would push %s, wait for %s on it, then squash-merge %s in this order, compare main\'s tree and move %s to the commit main ends on.'
                 % (branch, ' and '.join(WORKFLOWS), ', '.join('#%s' % n for n, _, _ in prs), RELEASE))
