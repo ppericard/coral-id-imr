@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 249 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 250 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 249;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 250;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -1137,7 +1137,7 @@ const anonFlag_ = (w, arch) => (String(w).indexOf('~anon ') === 0 ? 1 : String(w
 //   refused before it (23, rejectedOut_: a list of strings, null when none, absent from a script before v228). In the oldest rows
 //   expected, ability and new photos are null, choices (the genera offered, space-separated) '', seconds and enlarged
 //   null; the UTC offset (minutes east of UTC on the player's device) is null only when an app sent none.
-// q.devs (a reader of the cards-seen log, vNEXT): each row ends with its Device at index 25, the anonymous id of
+// q.devs (a reader of the cards-seen log, v250): each row ends with its Device at index 25, the anonymous id of
 // the device that sent the answer, '' for none (rows logged before the column, a deleted account's answers: devBlank_);
 // index 24 stays null: it is the replay rows' answer id (core.js LOG_RID), which a row read here never carries. The
 // Cards tab's rows (readEvents cards: 1) carry the same id, so a reader joins what a device was shown to what it answered.
@@ -2785,7 +2785,7 @@ function analysesDo_(p){
 // and to its first photo, nx = next page, bps = line in kbit/s, kb = KB downloaded, sw = served by the offline copy,
 // sv = Saver, th = theme, w = window width, st = installed as an app rather than in a browser tab), 'pages' (see
 // evWho_ and pagesClean: in the Pages tab, Message = the admin's id of the player, Detail = the cleaned summary), and the
-// cards-seen log (vNEXT): 'card' (a first-meeting card shown: msg = the unit, s = the subject, st = 1 for the first cards
+// cards-seen log (v250): 'card' (a first-meeting card shown: msg = the unit, s = the subject, st = 1 for the first cards
 // of the path) and 'cmp' (a comparison opened: msg = the two units, smaller first, joined by |, s = the subject), in the
 // Cards tab with the same columns, Message and Detail as cardClean_ keeps them (docs/spec/sync.md "Cards seen").
 // Every event also carries
@@ -2956,7 +2956,7 @@ function events_(p){
 // POST {readEvents: 1, token} → {ok, rows: [[id, time ms, device, kind, message, where, page, detail, app, browser]]},
 // newest first, the last 3000. Admins only (gate_), like the reports. With pages: 1, the Pages tab instead, the
 // last PAGES_READ rows: one a visit, kept apart so that errors and load times never push them out of the window. With
-// cards: 1, the Cards tab, the last CARDS_READ rows (vNEXT): the cards seen and comparisons opened, Message the unit
+// cards: 1, the Cards tab, the last CARDS_READ rows (v250): the cards seen and comparisons opened, Message the unit
 // or the pair, Device the key that joins them to the answers (readAnswers with devs).
 function readEvents_(token, pages, cards){
   if (!gate_(token, 'players', cards ? 'readCards' : pages ? 'readPages' : 'readEvents')) return {ok: false, error: 'token'};
