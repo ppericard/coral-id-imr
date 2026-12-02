@@ -159,7 +159,11 @@ function fixture(extra = {}) {
   return {answers: A, ras, progress, byGenus: ['Name', 'Learned', ...UNITS.coral.map(x => x.u)]};
 }
 
-test('check.js: the sea slugs switched off then on in one checkout: B1 to B4 pass, the corals and the fish byte for byte (B2)', () => {
+// The subjects main has switched (6a, 6b), and the one left (the corals, 6c's): read from core.js, so the test follows main.
+const SWITCHED = C.idSwitchedList(),
+  LEFT = ['coral', 'fish', 'seaslug'].filter(k => !SWITCHED.includes(k));
+
+test('check.js: the sea slugs switched off then on in one checkout: B1 to B4 pass, the others byte for byte (B2)', () => {
   const {result, summary} = K.check({extract: fixture(), switched: 'seaslug', before: ROOT});
   const s = summary.subjects;
   assert.strictEqual(summary.pass, true, JSON.stringify(summary));
@@ -182,8 +186,27 @@ test('check.js: the sea slugs switched off then on in one checkout: B1 to B4 pas
   // the full result holds the pseudonyms; the summary none
   assert.ok(Object.keys(result.subjects.seaslug.diffs).length === 0);
   assert.ok(!/P1|P2|P3/.test(JSON.stringify(summary)), 'the printed summary names no player');
-  // a checkout that does not switch the subject asked for: refused
-  assert.throws(() => K.check({extract: fixture(), switched: 'fish', before: ROOT}), /does not switch fish/);
+  // a checkout that does not switch the subject asked for: refused (the corals until step 6c)
+  LEFT.forEach(k => assert.throws(() => K.check({extract: fixture(), switched: k, before: ROOT}), new RegExp('does not switch ' + k)));
+});
+
+test('check.js: the fish switched off then on in one checkout (6b): B1 to B4 pass, the others byte for byte (B2)', t => {
+  if (!SWITCHED.includes('fish')) return t.skip('main does not switch the fish');
+  const {summary} = K.check({extract: fixture(), switched: 'fish', before: ROOT});
+  const s = summary.subjects;
+  assert.strictEqual(summary.pass, true, JSON.stringify(summary));
+  assert.deepStrictEqual(
+    ['coral', 'fish', 'seaslug'].map(k => [s[k].check, s[k].replays.compared, s[k].replays.equal]),
+    [
+      ['B2', 3, 3],
+      ['B1', 3, 3],
+      ['B2', 3, 3]
+    ]
+  );
+  assert.strictEqual(s.fish.replays.mappedBackEqual, 3);
+  assert.ok(s.fish.replays.records >= 4 * 3);
+  assert.deepStrictEqual([s.fish.copies.unknown, s.fish.logUnits.unknown], [{}, {}]);
+  assert.deepStrictEqual(s.fish.board, {listed: 2, equal: true});
 });
 
 test('check.js: a planted id bug on the switched side stops the switch, naming the units (B1, B3, B4)', () => {
