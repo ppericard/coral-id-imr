@@ -7972,8 +7972,16 @@ async function lazyPart(b, base, fails) {
       if (cd.ids) fails.push(`${w}px Cards: a device id or a player's name on the page`);
       if (cd.wide > 0) fails.push(`${w}px Cards: page ${cd.wide} px wider than the window`);
       if (!cd.since) fails.push(`${w}px Cards: no start date`);
-      // the page asked for its own two reads (the log, the answers with devices), not the whole answer log twice
-      if (cd.calls.filter(k => k === 'cards').length !== 1) fails.push(`${w}px Cards: reads ${JSON.stringify(cd.calls)}`);
+      // the page made its own reads (the log, with the answers with devices), and drawn again after another page it makes none
+      // (kept 5 minutes)
+      const reads = () => p.evaluate(() => window.DEMO_CALLS.filter(c => c.k === 'cards').length),
+        r1 = await reads();
+      await go('analyses/learning/stops');
+      await go('analyses/learning/cards');
+      await p
+        .waitForFunction(() => document.querySelector('#view [data-cards]'), null, {timeout: 20000})
+        .catch(() => fails.push(`${w}px Cards: not drawn again`));
+      if (!r1 || (await reads()) !== r1) fails.push(`${w}px Cards: reads ${r1}, then ${await reads()} after leaving and coming back`);
     }
     // Fish admin at parity (Pierre, 2026-11-08: "j'ai besoin d'avoir les outils pour pouvoir continuer d'avancer"): Stops
     // and Health follow the Corals | Fish switch (rule A4). With the demo's fish answers (the script of today: its three
