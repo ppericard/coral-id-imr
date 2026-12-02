@@ -150,7 +150,8 @@
   },
   "fish-s480-cand-167696877": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "subadult"
   },
   "fish-s480-cand-167697079": {
    "code": "p1g1sms3",
@@ -278,7 +279,8 @@
   },
   "fish-s480-cand-422855438": {
    "code": "p1g1sl14",
-   "keep": "best"
+   "keep": "best",
+   "phase": "subadult"
   }
  }
 }
