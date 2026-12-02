@@ -44,3 +44,5 @@ Choices made while building, none decided with Pierre, each easy to change (inte
   (`sameDifferent`).
 - Left, for when Pierre has judged it by taps: slipping it into the quiz as a one-question format with its own scoring
   and log format (a 2-choice answer, an offset), the fish `subject` frames for its photos, the fish and sea slug stats.
+
+Changed by: [2026-12-01-lab-duels-favour-confusions.md](2026-12-01-lab-duels-favour-confusions.md) (the pair comes from the quiz's duel draw, which favours what players confuse, not uniformly from the declared pairs).

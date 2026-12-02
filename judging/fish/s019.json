@@ -181,6 +181,22 @@
   "fish-s019-cand-623149281": {
    "code": "p1g0sm14",
    "keep": "best"
+  },
+  "fish-s019-cand-765485720": {
+   "code": "p1d1bm1j1",
+   "keep": "best"
+  },
+  "fish-s019-cand-764534146": {
+   "code": "p1d2mss2",
+   "keep": "best"
+  },
+  "fish-s019-cand-620810071": {
+   "code": "p1g1ml13",
+   "keep": "best"
+  },
+  "fish-s019-cand-620810070": {
+   "code": "p0g1ml13",
+   "keep": "alt"
   }
  }
 }

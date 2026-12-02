@@ -42,6 +42,12 @@ builders from `origin/main`'s reviewed copy over the PR's data (`trusted_root` i
 the way the session hooks run main's `tools/brief.py`. A PR that changes one of these tools is checked by main's copy
 until it merges.
 
+So a trusted tool takes from the PR whatever a PR may change in its own area as data it checks, never as a list kept in
+the tool: `sync_core.py` reads the core parts from the PR's `core/parts.txt` (REE-365), accepting only plain part names,
+each once, each the plain file of that name in `core/` (no path, no link). A PR that adds, renames or removes a core part
+changes that list in the same PR, and main's tool joins exactly those parts. The queue links `core/` as a whole, so the
+list is the PR's without a change to `trusted_root`.
+
 ## Follow-ups (cut from the PR under rule W27; none is a one-line fix)
 
 - **A security alert needs an explicit answer.** `headfind.py` counts a person's later issue comment as the answer

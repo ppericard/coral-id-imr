@@ -159,6 +159,24 @@
   "fish-s296-cand-214950": {
    "code": "p1g1sss2",
    "keep": "best"
+  },
+  "fish-s296-cand-472303757": {
+   "code": "p1g0smo3",
+   "keep": "best"
+  },
+  "fish-s296-cand-437506765": {
+   "code": "p0g0sms2",
+   "keep": "best"
+  },
+  "fish-s296-cand-613039731": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.15,
+    0.8,
+    0.75
+   ]
   }
  }
 }

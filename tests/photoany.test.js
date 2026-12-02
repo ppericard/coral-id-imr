@@ -105,6 +105,24 @@ test('photoAny: true exactly when photoSet shows a photo, on units of every shap
   assert.ok(kinds.yes > 50 && kinds.no > 50, JSON.stringify(kinds));
 });
 
+// Pierre, 2026-12-01 (REE-366): a colony photo whose growth form is not visible ('x') is in the game, in a genus with
+// several growth forms as in one with a single form; photoAny and photoSet both show it.
+test('a Colony photo with growth form x is in the game, whatever the genus’s forms (REE-366)', () => {
+  for (const forms of [1, 2, 3]) {
+    const U = {a: {levels: 3, views: {wide: [{f: 'only-x', form: 'x', e: 2}]}, forms}};
+    const E = engine(U, new Set());
+    assert.strictEqual(E.photoAny('a'), true, `${forms} form(s): photoAny`);
+    for (let k = 0; k < 4; k++)
+      assert.strictEqual(
+        E.photoSet('a')
+          .shown.map(p => p.f)
+          .join(),
+        'only-x',
+        `${forms} form(s): photoSet`
+      );
+  }
+});
+
 // Rule P1 (Pierre, 2026-11-18: no source priority): a photo never weighs more in the draw for who took it. The same unit
 // drawn from the same seed with some photos marked as IMR lecture photos or Pierre's own, and with none marked, shows
 // exactly the same photos in the same order (the corals' draw, where a never-seen IMR or own photo weighed × 1.3).

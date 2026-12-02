@@ -1213,7 +1213,9 @@ function sessionSummary(id, L, name, o = {}) {
       ...(F.best >= SESS.RUN ? [[null, `<li><b>${F.best} right</b> in a row</li>`]] : []),
       ...(F.end >= SESS.END ? [[null, `<li><b>Ended</b> on ${F.end} misses in a row</li>`]] : [])
     ],
-    link = name ? `#players/list/journey/${encodeURIComponent(name)}` : `#players/list/anon/${encodeURIComponent(id)}`;
+    link = name
+      ? `#${ASUBJ.hash}players/list/journey/${encodeURIComponent(name)}`
+      : `#${ASUBJ.hash}players/list/anon/${encodeURIComponent(id)}`;
   return `<div class="adm-sess" data-sess>
     <p class="adm-sesssum">${said.join(' ')}</p>
     ${kpis([

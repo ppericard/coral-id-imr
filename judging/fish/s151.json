@@ -323,6 +323,18 @@
   "fish-s151-cand-125218793": {
    "code": "p1g2sms3",
    "keep": "dup"
+  },
+  "fish-s151-cand-548064955": {
+   "code": "p1g1mls2",
+   "keep": "alt"
+  },
+  "fish-s151-cand-548064945": {
+   "code": "p1g1mls2",
+   "keep": "dup"
+  },
+  "fish-s151-cand-548064956": {
+   "code": "p1g1mls2",
+   "keep": "dup"
   }
  }
 }

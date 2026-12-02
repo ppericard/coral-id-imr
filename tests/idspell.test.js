@@ -96,3 +96,13 @@ test("the admin's files: the trees, candidates, duplicates and suggestions move 
   const demo = S.files['/admin-demo.js'];
   assert.ok(demo.includes(`'f:${S.MARK}Damselfishes'`) && !demo.includes("'f:Damselfishes'"));
 });
+
+// The demo's made-up Alerts lines are shown on the admin at the gate floor (no gate hides them any more), where the smoke
+// reads the throw-away mark in the page's text as an id shown as a name: no made-up id of theirs may hold it by chance.
+test('the demo’s made-up alert lines hold no text that looks like the throw-away mark', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'admin-demo.js'), 'utf8'),
+    from = src.indexOf('const alerts = ['),
+    lines = src.slice(from, src.indexOf('];', from));
+  assert.ok(from > 0 && /limit reached/.test(lines));
+  assert.ok(!lines.includes(S.MARK), `an alert line holds "${S.MARK}"`);
+});

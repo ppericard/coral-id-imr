@@ -439,3 +439,75 @@ test('unopen, firstGen and firstSp read from a run', () => {
   assert.strictEqual(L.MEASURES.firstSp.get({...run, expo: run.expo.slice(0, 2)}), null);
   assert.strictEqual(L.MEASURES.firstGen.get({kinds: {Acropora: 'genus'}, expo: [['Acropora']]}), null, 'the corals: none');
 });
+
+// The one draw's measures (REE-245): zone and tooHard from the rated world's per-question true success, photos rated per
+// 1,000 answers on the players of a seed pooled.
+test('zone, tooHard and the photos rated per 1,000 answers', () => {
+  const run = {zq: [0.85, 0.75, 0.4, 0.9], za: [0.85, 0.85, 0.85, 0.85]};
+  close(L.zone(run, 4), (0 + 0.1 + 0.45 + 0.05) / 4);
+  close(L.zone(run, 2), 0.05);
+  close(L.tooHard(run, 4), 1 / 4);
+  close(L.MEASURES.zone.get(run, 3), (0.1 + 0.45) / 3);
+  assert.strictEqual(L.zone({}, 4), null, 'a file without them');
+  // The same questions on the engine's guess rate (zk): the sensitivity.
+  const rk = {...run, zk: [0.9, 0.8, 0.45, 0.9]};
+  close(L.MEASURES.zoneK.get(rk, 4), (0.05 + 0.05 + 0.4 + 0.05) / 4);
+  close(L.MEASURES.tooHardK.get(rk, 4), 1 / 4);
+  assert.strictEqual(L.MEASURES.zoneK.get(run, 4), null, 'a file without zk');
+  assert.strictEqual(L.tooHard({zq: [0.5], za: []}, 1), null, 'unequal logs');
+  // Rated: each photo's pooled answers up to RATE.N, as photos' worth of rating, per 1,000 answers of the pooled runs.
+  const N = L.RATE.N,
+    A = {
+      expo: [
+        ['u', 'o1', 'p1'],
+        ['u', 'o2', 'p2']
+      ]
+    },
+    B = {
+      expo: [
+        ['u', 'o1', 'p1'],
+        ['u', 'o3', 'p3']
+      ]
+    };
+  close(L.ratedOf([A, B], 2), (1000 * (2 / N + 1 / N + 1 / N)) / 4 / 1, 1e-9); // p1 twice, p2, p3 once each: 4 of 4 answers
+  close(L.ratedOf([A], 2), (1000 * 2) / N / 2);
+  assert.strictEqual(L.ratedOf([A], 3), null, 'a run shorter than the checkpoint');
+  // The photos beyond RATE.N answers add nothing.
+  const many = {expo: Array.from({length: 2 * N}, () => ['u', 'o', 'p'])};
+  close(L.ratedOf([many], 2 * N), (1000 * 1) / (2 * N));
+  // The guardrails the one draw adds (Pierre, 2026-11-24 14:47 «oui»).
+  const G = m => L.GUARDRAILS.find(g => g.m === m);
+  assert.deepStrictEqual([G('tooHard').harm, G('tooHard').abs, G('tooHard').cps], [1, 0.02, [300]]);
+  assert.deepStrictEqual([G('near').harm, G('near').abs], [1, 0.03]);
+  assert.deepStrictEqual([G('perPhoto').harm, G('perPhoto').rel], [1, 0.05]);
+  assert.deepStrictEqual([L.SEED_GUARDRAILS[0].m, L.SEED_GUARDRAILS[0].harm, L.SEED_GUARDRAILS[0].rel], ['rated', -1, 0.05]);
+});
+
+test('compare: the seed-level guardrail pools the profiles of a seed and judges the fall against a twentieth of the before mean', () => {
+  // Two profiles x 6 seeds x 300 answers on distinct photos before; after, the second profile cycles over 4 photos.
+  const runs = (shared, withZ) => {
+    const R = [];
+    ['beginner', 'expert'].forEach((p, pi) => {
+      for (let s = 1; s <= 6; s++)
+        R.push({
+          profile: p,
+          seed: s,
+          rows: [{q: 300}],
+          expo: Array.from({length: 300}, (_, i) => ['u', `o${i}`, shared && pi ? `p${s}-${i % 4}` : `p${pi}-${s}-${i}`]),
+          ...(withZ ? {zq: Array(300).fill(0.8), za: Array(300).fill(0.85)} : {})
+        });
+    });
+    return {subject: 'fish', seeds: 6, seed0: 0, questions: 300, checkpoints: [300], world: 'rated', runs: R};
+  };
+  const R = L.compare(runs(false, true), runs(true, true), {primary: {at: ['zone', 300], dir: 'down'}});
+  const G = R.seedGuards.find(g => g.m === 'rated').at[0];
+  assert.strictEqual(G.n, 6);
+  close(G.before, 200);
+  assert.ok(G.after < 200 * 0.95, `${G.after}`);
+  assert.strictEqual(G.verdict, 'breached');
+  close(G.margin, -10);
+  assert.strictEqual(R.primary.m, 'zone');
+  assert.match(L.report(R), /Photos rated per 1,000 answers/);
+  // Equal files: held.
+  assert.strictEqual(L.compare(runs(false), runs(false)).seedGuards[0].at[0].verdict, 'held');
+});

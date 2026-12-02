@@ -9,7 +9,7 @@ const test = require('node:test'),
 const C = require('../core.js');
 const F = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fish.json'), 'utf8'));
 const FISH = C.SUBJECTS.find(s => s.sheets),
-  CORAL = C.SUBJECTS.find(s => !s.hash);
+  CORAL = C.SUBJECTS.find(s => s.id === 'coral');
 
 test('a fish sheet address names its rank: family, genus or species, and back', () => {
   const P = [
@@ -23,10 +23,13 @@ test('a fish sheet address names its rank: family, genus or species, and back', 
     const r = C.routeIn('#' + h);
     assert.deepStrictEqual([r.S, r.key], [FISH, k], h);
   }
-  // The corals' genus sheet is as it was; a fish word means nothing without the fish prefix, nor a coral word with it.
-  assert.strictEqual(C.routeOut('g-Acropora', CORAL), 'learn/genus/Acropora');
-  assert.strictEqual(C.routeIn('#learn/genus/Acropora').key, 'g-Acropora');
+  // The corals' genus sheet is under the corals' prefix; a fish word means nothing without the fish prefix, nor a coral
+  // word with it, and the corals' old address, with no prefix, names no sheet.
+  assert.strictEqual(C.routeOut('g-Acropora', CORAL), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'g-Acropora');
+  assert.strictEqual(C.routeIn('#learn/genus/Acropora').key, null);
   assert.strictEqual(C.routeIn('#learn/family/Damselfishes').key, null);
+  assert.strictEqual(C.routeIn('#coral/learn/family/Damselfishes').key, null);
   assert.strictEqual(C.routeIn('#fish/learn/genera').key, null);
   assert.ok(FISH.pages.includes('sheet'));
 });

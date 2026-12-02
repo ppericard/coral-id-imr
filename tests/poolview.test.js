@@ -51,9 +51,8 @@ function page(W, check) {
       keyGet: C.keyGet,
       keyRename: C.keyRename,
       GX: n => W.U[n],
-      // read once by each computation of photoAny: W.computed counts them
-      imrFormsOf: n => ((W.computed = (W.computed || 0) + 1), Array.from({length: W.U[n].forms}, (_, i) => 'f' + i)),
-      gamePics: (n, v) => W.U[n].views[v] || [],
+      // the Colony view is read once, first, by each computation of photoAny: W.computed counts them
+      gamePics: (n, v) => ((W.computed = (W.computed || 0) + (v === 'wide' ? 1 : 0)), W.U[n].views[v] || []),
       gamePhotoOk: (n, p) => !W.refused.has(p.f),
       slateGenera: () => [...W.slate],
       bonusList: () => [...W.bonus]

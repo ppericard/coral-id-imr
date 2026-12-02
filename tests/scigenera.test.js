@@ -273,23 +273,17 @@ test('every circle: the genera of circles 2 and 3 are units as circle 1’s are'
   });
 });
 
-// Rule D4: the genera of circles 2 and 3 open, and are offered as choices, only once the sheet replays them (sync.js
-// generaOn, GENERA_SHEET); before, circle 1's alone; every one where sync.js is not loaded.
-test('the gate: the genera of circles 2 and 3 from the sheet that replays them (rule D4)', () => {
-  const now = on => {
-    const c = {TREEU: X, GX: n => X.gen[n], ...(on === undefined ? {} : {generaOn: () => on})};
-    vm.createContext(c);
-    vm.runInContext(
-      block(APP, 'const sciNowCalc = ', ': [];\n', {through: 1, file: 'app.js'}).replace('const sciNowCalc', 'this.sciNow'),
-      c
-    );
-    return plain(c.sciNow());
-  };
-  assert.deepStrictEqual(now(true), plain(X.sci));
-  assert.deepStrictEqual(now(undefined), plain(X.sci));
-  assert.deepStrictEqual(now(false), plain(X.sci.filter(n => X.gen[n].circle === 1)));
+// The genera of circles 2 and 3 open, and are offered as choices, with no gate left (core.js SHEET_FLOOR is past the sheet
+// that replays them): every genus of the tree's sci set is in the game.
+test('the genera of circles 2 and 3 are in the game now, through no gate', () => {
+  const c = {TREEU: X, GX: n => X.gen[n]};
+  vm.createContext(c);
+  vm.runInContext(
+    block(APP, 'const sciNowCalc = ', ': []);\n', {through: 1, file: 'app.js'}).replace('const sciNowCalc', 'this.sciNow'),
+    c
+  );
+  assert.deepStrictEqual(plain(c.sciNow()), plain(X.sci));
   const set = block(APP, "k: 'sci',", 'page: false', {file: 'app.js'});
   assert.ok(/all: \(\) => sciNow\(\)/.test(set) && (set.match(/sciOpen\(sciNow\(\)/g) || []).length === 2, 'the set reads it');
-  const S = src('sync.js');
-  assert.ok(/const GENERA_SHEET = \d+;/.test(S) && S.includes('const generaOn = () => sheetV() >= GENERA_SHEET;'));
+  assert.ok(!/generaOn|GENERA_SHEET/.test(src('sync.js') + APP));
 });

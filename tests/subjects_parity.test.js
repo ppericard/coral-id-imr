@@ -54,34 +54,6 @@ const DIFFERENCES = [
     why: "circle 3's threshold, for the subjects that have circles; the corals are a flat list with none",
     src: 'core.js',
     says: 'The circle thresholds of the tree subjects'
-  },
-  {
-    path: 'stats',
-    has: ['fish', 'seaslug'],
-    why: "the sheet script version from which the app reads this subject's own pooled statistics (rule D4); the corals' are the plain ?stats=1 reply, no gate",
-    src: D4,
-    says: 'The app never gets ahead of the sheet script'
-  },
-  {
-    path: 'sheet',
-    has: ['seaslug'],
-    why: 'the sheet script version that knows the subject (rule D4); a version gate exists only where a script version was needed',
-    src: D4,
-    says: 'The app never gets ahead of the sheet script'
-  },
-  {
-    path: 'replayed.sheet',
-    has: ['seaslug'],
-    why: "the sheet script version that replays the sea slugs' progress (rule D4)",
-    src: D4,
-    says: 'The app never gets ahead of the sheet script'
-  },
-  {
-    path: 'boardSheet',
-    has: ['seaslug'],
-    why: "the sheet script version that serves the sea slugs' leaderboard (rule D4)",
-    src: D4,
-    says: 'The app never gets ahead of the sheet script'
   }
 ];
 // A subject that lacks a state or a count of the budget, with its reason: [subject, the state or count (as budgetItems

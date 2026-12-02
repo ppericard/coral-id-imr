@@ -22,17 +22,17 @@ const TYPES = {
 };
 // Every address (#section/page/thing in the words on screen).
 const ROUTES = [
-  'learn/genera',
-  'learn/genus/Acropora',
-  'learn/look-alikes',
-  'learn/compare/Pocillopora/Stylophora',
-  'practice/quiz',
-  'practice/duels',
-  'practice/custom',
-  'practice/custom/play',
-  'practice/memory',
-  'identify/key',
-  'progress',
+  'coral/learn/genera',
+  'coral/learn/genus/Acropora',
+  'coral/learn/look-alikes',
+  'coral/learn/compare/Pocillopora/Stylophora',
+  'coral/practice/quiz',
+  'coral/practice/duels',
+  'coral/practice/custom',
+  'coral/practice/custom/play',
+  'coral/practice/memory',
+  'coral/identify/key',
+  'coral/progress',
   'leaderboard',
   'leaderboard/achievements',
   'tools',
@@ -41,13 +41,13 @@ const ROUTES = [
   'tools/matrixgame',
   'tools/lifestages', // the corals have no list of documented phases: not offered, the address goes to the Tools page
   'tools/downtree', // the corals have no rank below the genus: not offered, the address goes to the Tools page
-  'learn/basics/walls',
-  'learn/basics/words',
+  'coral/learn/basics/walls',
+  'coral/learn/basics/words',
   'about',
   'tools/cards',
   'tools/cards/update',
-  'practice/duels/Foo/Bar',
-  'learn/genus/%E0'
+  'coral/practice/duels/Foo/Bar',
+  'coral/learn/genus/%E0'
 ]; // the last two are malformed links: they must not crash a page
 
 const server = http.createServer((req, res) => {
@@ -138,14 +138,14 @@ async function overlays(b, base) {
     const [c, p] = await open({viewport: {width: 390, height: 800}, intro: true}, seen);
     await p.goto(base);
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
-    await p.evaluate(() => (location.hash = 'practice/quiz'));
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.intro', {timeout: 5000}).catch(() => {});
     await p.click('.unlock.intro .next'); // card 2 of 4
     await p.goBack();
     await p.waitForTimeout(500);
     await p.keyboard.press('Enter'); // a card's keys left behind would move on to a card no longer there
     const r = await p.evaluate(() => ({h: location.hash, cards: document.querySelectorAll('.unlock').length}));
-    await p.evaluate(() => (location.hash = 'practice/quiz'));
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.intro', {timeout: 5000}).catch(() => {});
     const kick = await p.evaluate(() => document.querySelector('.unlock.intro .ulkick')?.textContent);
     if (r.h !== '' || r.cards || !/1 of 2/.test(kick || '')) fails.push(`card after Back from the quiz: ${JSON.stringify({...r, kick})}`);
@@ -154,7 +154,7 @@ async function overlays(b, base) {
   // C1: an achievement toast never shows over a card: it waits for the card to close (both orders).
   {
     const [c, p] = await open({viewport: {width: 390, height: 800}, intro: true}, seen);
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('.unlock.intro', {timeout: 5000}).catch(() => {});
     const t = () => p.evaluate(() => [!!document.querySelector('.unlock'), !!document.querySelector('.achpop')]);
@@ -228,7 +228,7 @@ async function overlays(b, base) {
       localStorage.getItem('reefid-sync-coral-progress') ||
         localStorage.setItem('reefid-sync-coral-progress', JSON.stringify({Acropora: {ok: 3, ko: 1, h: '1101'}}));
     });
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await qa.ready(p);
     const CASES = [
@@ -416,7 +416,7 @@ async function overlays(b, base) {
         document.querySelector('.unlock.intro').ulClose();
         return t;
       });
-      await p.evaluate(() => (location.hash = 'learn/genus/Millepora'));
+      await p.evaluate(() => (location.hash = 'coral/learn/genus/Millepora'));
       await p.waitForSelector('.sheet .warn');
       const s = await p.evaluate(() => document.querySelector('.sheet .warn').textContent);
       for (const [k, t] of [
@@ -431,7 +431,7 @@ async function overlays(b, base) {
   // C6: Escape closes an enlarged photo and the answer keys 1-4 still work on that question (desktop).
   {
     const [c, p] = await open({viewport: {width: 1280, height: 860}}, seen);
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('#view .qph .zoom');
     await qa.ready(p); // its photos in (quiz.js qGate: the keys answer only an open question)
@@ -491,7 +491,7 @@ async function overlays(b, base) {
       {viewport: {width: 390, height: 844}},
       () => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}'))
     );
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     const seenP = [],
       toastAt = new Set(), // the answers that came with an achievement toast (it holds a prompt due then)
@@ -605,7 +605,7 @@ async function overlays(b, base) {
     [1280, 800]
   ]) {
     const [c, p] = await open({viewport: {width: vw, height: vh}}, seen);
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     const asked = [],
       WAYS = ['tap', 'notnow', 'tap', 'esc'],
@@ -725,7 +725,7 @@ async function overlays(b, base) {
         await p.mouse.click(...shown.at[k]);
       } else if (way === 'notnow') await p.click('.unlock.pulsecard .pulsex');
       else if (way === 'esc') await p.keyboard.press('Escape');
-      else await p.evaluate(() => (location.hash = 'progress'));
+      else await p.evaluate(() => (location.hash = 'coral/progress'));
       await p.waitForTimeout(300);
       const after = await p.evaluate(
         sel =>
@@ -743,7 +743,7 @@ async function overlays(b, base) {
       const ev = (await pev()).slice(before).map(x => ({r: x.r, src: x.src, m: x.m, lv: typeof x.lv}));
       asked.push({...shown, at: undefined, it, way, tap, early, waited, enter, after, ev, n0: before});
       if (way === 'leave') {
-        await p.evaluate(() => (location.hash = 'practice/quiz'));
+        await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
         await drawn(p);
       }
     }
@@ -771,7 +771,7 @@ async function overlays(b, base) {
           enterN: x.enter.n === x.n0 + 1,
           enterHit: x.enter.hit,
           closed: !x.after.up,
-          after: x.way === 'leave' ? x.after.h === '#progress' : x.after.next,
+          after: x.way === 'leave' ? x.after.h === '#coral/progress' : x.after.next,
           events: x.ev.map(e => e.r).join() === want(x).join(),
           eventFields: !x.ev.some(e => e.src !== x.q || e.m !== 'quiz' || e.lv !== 'number'),
           notRepeated: !(k && x.q === asked[k - 1].q)
@@ -790,7 +790,7 @@ async function overlays(b, base) {
   // prefers-reduced-motion; Next is there and focused at once. A new player's first question: always the choices.
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const [c, p] = await open({viewport: {width: 1280, height: 800}, reducedMotion}, seen);
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await qa.ready(p);
     const r = await p.evaluate(() => {
@@ -825,7 +825,7 @@ async function overlays(b, base) {
         localStorage.setItem('reefid-custom-view', '"az"'); // the A-Z view an older device kept
       }
     });
-    await p.goto(base + '#practice/custom');
+    await p.goto(base + '#coral/practice/custom');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('.cqtile');
     const state = () =>
@@ -931,7 +931,7 @@ async function overlays(b, base) {
       }, i);
       asked.push(r.t);
       modes.push(r.m);
-      if (r.h !== '#practice/custom/play') fails.push(`custom quiz: question ${i + 1} on ${r.h}`);
+      if (r.h !== '#coral/practice/custom/play') fails.push(`custom quiz: question ${i + 1} on ${r.h}`);
       await p.click('#next');
     }
     if (asked.some(g => !looks.includes(g)) || modes.some(m => !/^quiz\|s(\||$)/.test(m || '')))
@@ -1059,7 +1059,7 @@ async function overlays(b, base) {
       await p.waitForTimeout(300);
       return p.evaluate(() => JSON.parse(localStorage.getItem('reefid-reports') || '[]').pop() || null);
     };
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await qa.ready(p);
     // The corallites hint, when the question has one: its photo is one of those shown, so it goes too.
@@ -1070,7 +1070,7 @@ async function overlays(b, base) {
       shown: [...document.querySelectorAll('#view .qstage img[data-f]')].map(i => i.dataset.f)
     }));
     const r = await feedback();
-    if (!r || !q.now || r.m !== 'page' || !r.g || r.g !== q.now.g || !r.ph || r.ph !== q.shown.join(' ') || r.w !== 'practice/quiz')
+    if (!r || !q.now || r.m !== 'page' || !r.g || r.g !== q.now.g || !r.ph || r.ph !== q.shown.join(' ') || r.w !== 'coral/practice/quiz')
       fails.push(`Send feedback from a game: ${JSON.stringify({r, q, hint})}`);
     await p.evaluate(() => (location.hash = 'about'));
     await p.waitForSelector('#view [data-rep]', {timeout: 10000}).catch(() => {});
@@ -1094,7 +1094,7 @@ async function overlays(b, base) {
       localStorage.setItem('reefid-nudge', '1');
       localStorage.setItem('reefid-recalc', '"typed-questions-2026-11"');
     });
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await qa.ready(p);
     const r = await p.evaluate(
@@ -1155,7 +1155,7 @@ async function overlays(b, base) {
       localStorage.setItem('reefid-nudge', '1');
       localStorage.setItem('reefid-recalc', '"typed-questions-2026-11"');
     });
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await qa.ready(p);
     await p.evaluate(() => smokeAnswer(false));
@@ -1181,8 +1181,7 @@ async function overlays(b, base) {
       fails.push(`Two reports from one answer: ${JSON.stringify({again, sent})}`);
     await c.close();
   }
-  // A picture with a report (Pierre, 2026-11-21, Q446): the dialog offers the input only once the sheet script has the
-  // version that keeps it (rule D4); a big picture is reduced on the device to a JPEG of at most 800 px on its long side
+  // A picture with a report (Pierre, 2026-11-21, Q446): the dialog offers the input (no gate left); a big picture is reduced on the device to a JPEG of at most 800 px on its long side
   // and about 100 kB, held in memory for its report (never in the queue); offline or not an image, the report goes
   // without it and says so.
   {
@@ -1219,12 +1218,9 @@ async function overlays(b, base) {
         window.__repbtn = b;
       });
     };
-    // an older script: no input, the dialog as before
-    await dlg(1);
-    if (await p.$('#repdlg input[name="img"]')) fails.push('Report picture: the input shows before the script keeps it (rule D4)');
-    await p.click('#repdlg [value="cancel"]');
-    // the script keeps it: pick a big picture
+    // the dialog always offers the input (no gate left): pick a big picture
     await dlg(99999);
+    if (!(await p.$('#repdlg input[name="img"]'))) fails.push('Report picture: no input in the dialog');
     await p.setInputFiles('#repdlg input[name="img"]', {name: 'shot.png', mimeType: 'image/png', buffer: png});
     await p.waitForFunction(() => /Picture ready/.test(document.querySelector('#repdlg .repimgst').textContent), null, {timeout: 15000});
     if (!(await p.isVisible('#repdlg .repimgbox img'))) fails.push('Report picture: no thumbnail after picking one');
@@ -1287,7 +1283,7 @@ async function overlays(b, base) {
   // only with a note, several reports on one photo count once; the learning count on #ach leaves them out.
   {
     const [c, p] = await open({viewport: {width: 390, height: 800}}, seen);
-    await p.goto(base + '#learn/genus/Acropora');
+    await p.goto(base + '#coral/learn/genus/Acropora');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('.repline [data-rep]', {timeout: 10000}).catch(() => {});
     // One report through the dialog: kind of report, note, then Send; returns the toast's title (or '' with none).
@@ -1358,7 +1354,7 @@ async function overlays(b, base) {
       localStorage.setItem('reefid-nudge', '1');
       localStorage.setItem('reefid-account', JSON.stringify({name: 'Testa', pin: '1234', err: 'gone', into: ''}));
     });
-    await p.goto(base + '#learn/genus/Acropora');
+    await p.goto(base + '#coral/learn/genus/Acropora');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.evaluate(() => {
       const b = document.createElement('button');
@@ -1499,7 +1495,7 @@ async function overlays(b, base) {
   {
     const [c, p] = await helpedCtx(null, {_v: 2});
     const card = cardOf(p);
-    await p.goto(base + '#learn/genera');
+    await p.goto(base + '#coral/learn/genera');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForTimeout(500);
     await p.evaluate(() => {
@@ -1521,7 +1517,7 @@ async function overlays(b, base) {
   {
     const [c, p] = await helpedCtx(null, {_v: 2, _rep: ['smk1']});
     const card = cardOf(p);
-    await p.goto(base + '#practice/quiz');
+    await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await qa.ready(p, {timeout: 15000});
     // The thanks is due once curation.json is in (Pierre's Done): on a slow runner it can come after the first answer,
@@ -1675,8 +1671,7 @@ const SHEET = () => {
       return body.dname === 'Anna' && body.dpin === '1234' ? {ok: true, deleted: true, v: 58} : {ok: false, error: 'pin', v: 58};
     if (body) return body.name ? {ok: true, log: true, rev: 4} : {ok: false, error: 'input'};
     // test-sheet-board: the leaderboard rows the stub serves (GET ?board=1), for the one-level check below.
-    // test-sheet-scopes: what a sheet from progress.js SCOPES_SHEET adds (v, staff, cohorts; Code.gs board_); from
-    // GROUPS_SHEET, groups.
+    // test-sheet-scopes: what the sheet adds to a board (v, staff, cohorts, groups; Code.gs board_).
     if (q.get('board') && localStorage.getItem('test-sheet-board'))
       return {
         ok: true,
@@ -2249,11 +2244,10 @@ async function signin(base) {
       if (rows.join('|') !== 'Elo 1300|Elo 1080') fails.push('one level: the board shows ' + rows.join(' | '));
     }
   );
-  // Staff and cohort boards (sheet SCOPES_SHEET): Anna's cohort's board first (its name as its
+  // Staff and cohort boards: Anna's cohort's board first (its name as its
   // heading, her row marked there and on the general board), then the staff's, then all players'; the other cohorts in
-  // the "Other cohorts" fold, closed; My progress ranks her on her cohort's board. A reply from the version before: the
-  // one board, untitled, as before.
-  for (const v of ['before', 'from'])
+  // the "Other cohorts" fold, closed; My progress ranks her on her cohort's board.
+  for (const v of ['from'])
     await run(
       () => {
         localStorage.setItem('reefid-tour', '"done"');
@@ -2271,7 +2265,7 @@ async function signin(base) {
         );
       },
       async p => {
-        const N = await p.evaluate(() => SCOPES_SHEET);
+        const N = await p.evaluate(() => SHEET_FLOOR);
         await p.evaluate(
           ([v]) =>
             localStorage.setItem(
@@ -2291,7 +2285,7 @@ async function signin(base) {
                 ]
               })
             ),
-          [v === 'from' ? N : N - 1]
+          [N]
         );
         await p.evaluate(() => go('progress'));
         await p.waitForSelector('#pbrank:not([hidden])', {timeout: 8000});
@@ -2310,16 +2304,13 @@ async function signin(base) {
           ]),
           wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
         }));
-        const want =
-          v === 'from'
-            ? {
-                rank: '#2',
-                heads: ['RA Test 2026', 'Staff', 'All players'],
-                lists: [['Cohort Q', 'Anna*'], ['Staff S'], ['Other P', 'Cohort Q', 'Anna*']],
-                more: [[false, 'Other cohorts', 'RA Later 2026']],
-                wide: false
-              }
-            : {rank: '#3', heads: [], lists: [['Other P', 'Cohort Q', 'Anna*']], more: [], wide: false};
+        const want = {
+          rank: '#2',
+          heads: ['RA Test 2026', 'Staff', 'All players'],
+          lists: [['Cohort Q', 'Anna*'], ['Staff S'], ['Other P', 'Cohort Q', 'Anna*']],
+          more: [[false, 'Other cohorts', 'RA Later 2026']],
+          wide: false
+        };
         if (JSON.stringify({rank, ...B}) !== JSON.stringify(want))
           fails.push(`scoped boards (${v} v${N}): ${JSON.stringify({rank, ...B})}`);
         // The general board's help says what is true since #1113 (no "Apart"): everyone is on it, whatever their groups.
@@ -2328,11 +2319,10 @@ async function signin(base) {
           fails.push(`board help text (${v}): ${help.slice(0, 400)}`);
       }
     );
-  // Player groups' boards (sheet GROUPS_SHEET): the boards of Anna's own groups first (by the ids her
+  // Player groups' boards: the boards of Anna's own groups first (by the ids her
   // account's last load named: reefid-groups ids), each under its name, then All players; every other group's behind the
-  // closed "Other groups", an empty one left out; My progress ranks her on the first board that lists her. A reply from the
-  // version before carries no groups: the one board, untitled, as before.
-  for (const v of ['before', 'from'])
+  // closed "Other groups", an empty one left out; My progress ranks her on the first board that lists her.
+  for (const v of ['from'])
     await run(
       () => {
         localStorage.setItem('reefid-tour', '"done"');
@@ -2350,7 +2340,7 @@ async function signin(base) {
         );
       },
       async p => {
-        const N = await p.evaluate(() => GROUPS_SHEET);
+        const N = await p.evaluate(() => SHEET_FLOOR);
         await p.evaluate(
           ([v, on]) =>
             localStorage.setItem(
@@ -2375,7 +2365,7 @@ async function signin(base) {
                   : {})
               })
             ),
-          [v === 'from' ? N : N - 1, v === 'from']
+          [N, true]
         );
         await p.evaluate(() => go('progress'));
         await p.waitForSelector('#pbrank:not([hidden])', {timeout: 8000});
@@ -2394,19 +2384,16 @@ async function signin(base) {
           ]),
           wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
         }));
-        const want =
-          v === 'from'
-            ? {
-                rank: '#2',
-                heads: ['RA Test 2026', 'All players'],
-                lists: [
-                  ['Cohort Q', 'Anna*'],
-                  ['Other P', 'Cohort Q', 'Anna*']
-                ],
-                more: [[false, 'Other groups', 'Staff']],
-                wide: false
-              }
-            : {rank: '#3', heads: [], lists: [['Other P', 'Cohort Q', 'Anna*']], more: [], wide: false};
+        const want = {
+          rank: '#2',
+          heads: ['RA Test 2026', 'All players'],
+          lists: [
+            ['Cohort Q', 'Anna*'],
+            ['Other P', 'Cohort Q', 'Anna*']
+          ],
+          more: [[false, 'Other groups', 'Staff']],
+          wide: false
+        };
         if (JSON.stringify({rank, ...B}) !== JSON.stringify(want)) fails.push(`group boards (${v} v${N}): ${JSON.stringify({rank, ...B})}`);
       }
     );
@@ -2952,14 +2939,14 @@ async function startSmoke(b, base) {
     if (!/Coral basics/.test(last || '')) fails.push(`tour, new to corals: last button "${last}"`);
     await p.click('#tour .tnext');
     await p
-      .waitForFunction(() => location.hash.startsWith('#learn/basics') && document.querySelector('.bx'), null, {timeout: 15000})
+      .waitForFunction(() => location.hash.startsWith('#coral/learn/basics') && document.querySelector('.bx'), null, {timeout: 15000})
       .catch(() => {});
     const at = await p.evaluate(() => ({
       h: location.hash,
       tour: !!document.getElementById('tour'),
       tab: document.querySelector('#modes [aria-current]')?.textContent
     }));
-    if (!at.h.startsWith('#learn/basics') || at.tour || !/basics/i.test(at.tab || ''))
+    if (!at.h.startsWith('#coral/learn/basics') || at.tour || !/basics/i.test(at.tab || ''))
       fails.push(`tour, new to corals: not on Coral basics in Learn: ${JSON.stringify(at)}`);
     await c.close();
   }
@@ -2967,7 +2954,7 @@ async function startSmoke(b, base) {
   // "Start the quiz" goes on to the first cards.
   {
     const [c, p] = await open(() => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-nudge', '1')));
-    await p.evaluate(() => (location.hash = 'practice/quiz'));
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.startq', {timeout: 8000}).catch(() => {});
     const card = await p.evaluate(() => ({
       opts: document.querySelectorAll('.unlock.startq [data-start]').length,
@@ -2980,7 +2967,7 @@ async function startSmoke(b, base) {
     await p.waitForTimeout(400);
     const esc = await p.evaluate(() => ({h: location.hash, card: !!document.querySelector('.unlock')}));
     if (esc.h !== '' || esc.card) fails.push(`question card, Escape: ${JSON.stringify(esc)}`);
-    await p.evaluate(() => (location.hash = 'practice/quiz'));
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.startq [data-start="new"]', {timeout: 8000}).catch(() => fails.push('question card not asked again'));
     await p.click('.unlock.startq [data-start="new"]');
     await p.waitForSelector('.unlock.basicsq', {timeout: 5000}).catch(() => fails.push('new to corals: no Coral basics offer'));
@@ -3000,7 +2987,7 @@ async function startSmoke(b, base) {
       ([n, th]) => {
         P['~level'] = {ok: n - 10, ko: 10, th, at: Date.now()};
         stateBump();
-        location.hash = 'practice/quiz';
+        location.hash = 'coral/practice/quiz';
       },
       [n, th]
     );
@@ -3019,7 +3006,7 @@ async function startSmoke(b, base) {
       localStorage.setItem('reefid-nudge', '1');
       localStorage.setItem('reefid-sync-coral-start', JSON.stringify({c: 'know', t: 1, at: 0, via: 'tour', n: 0, s: 0, fb: {}, h: []}));
     });
-    await p.evaluate(() => (location.hash = 'practice/quiz'));
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.intro', {timeout: 8000}).catch(() => {});
     while (await p.$('.unlock.intro')) await p.click('.unlock.intro .ulbtns .next:not(.sec)');
     const due = await p.evaluate(() => {
@@ -3092,8 +3079,8 @@ async function startSmoke(b, base) {
       () => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}')),
       {width: 1280, height: 860}
     );
-    const home = await p.evaluate(() => !!document.querySelector('.hdoor.learn .hdnew a[href="#learn/basics"]'));
-    await p.evaluate(() => (location.hash = 'learn/genera'));
+    const home = await p.evaluate(() => !!document.querySelector('.hdoor.learn .hdnew a[href="#coral/learn/basics"]'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await p.waitForSelector('#azgrid .card', {timeout: 8000});
     const g = await p.evaluate(() => ({
       tabs: [...document.querySelectorAll('#modes a')].map(a => a.getAttribute('href')),
@@ -3101,12 +3088,12 @@ async function startSmoke(b, base) {
       link: !!document.querySelector('#azgrid a.bxcard')
     }));
     if (!home) fails.push('Home: no "New to corals?" line for a new player');
-    if (g.tabs[0] !== '#learn/basics' || !/^0\s*Coral basics/.test(g.first || '') || !g.link)
+    if (g.tabs[0] !== '#coral/learn/basics' || !/^0\s*Coral basics/.test(g.first || '') || !g.link)
       fails.push(`Learn path: ${JSON.stringify(g)}`);
     // The Genera card always opens step 1, in both views; the Basics tab resumes at the last step seen.
     for (const v of ['photos', 'tips']) {
       if (v === 'tips') {
-        await p.evaluate(() => (location.hash = 'learn/genera'));
+        await p.evaluate(() => (location.hash = 'coral/learn/genera'));
         await drawn(p);
       }
       // No step seen yet: Colony is the next stop, worded "Start: Colony", the others not reached.
@@ -3145,10 +3132,10 @@ async function startSmoke(b, base) {
       await p.evaluate(() => (document.querySelector('#azgrid a.bxcard') || document.querySelector('#azgrid .bxtip a')).click());
       await drawn(p);
       const at = await p.evaluate(() => ({h: location.hash, step: document.querySelector('.bx-t small')?.textContent}));
-      if (at.h !== '#learn/basics/colony' || at.step !== 'Step 1 of 7')
+      if (at.h !== '#coral/learn/basics/colony' || at.step !== 'Step 1 of 7')
         fails.push(`Genera (${v}): the Coral basics card does not open step 1 ${JSON.stringify(at)}`);
     }
-    await p.evaluate(() => (location.hash = 'learn/genera'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await drawn(p);
     // The ID tips view: each genus one card that opens its sheet (idtips.js listCard, shared with the fish and sea slugs;
     // Pierre, 2026-11-20): one link, its name, stretched over the card; its look-alikes' Compare links above it.
@@ -3184,7 +3171,7 @@ async function startSmoke(b, base) {
     await p.evaluate(() => {
       document.querySelector('[data-gv="photos"]').click();
       localStorage.setItem('reefid-basics', JSON.stringify({seen: {colony: 1, polyp: 1, corallite: 1, septa: 1}, last: 'septa'}));
-      document.querySelector('#modes a[href="#learn/basics"]').click();
+      document.querySelector('#modes a[href="#coral/learn/basics"]').click();
     });
     await drawn(p);
     const tab = await p.evaluate(() => document.querySelector('.bx-t small')?.textContent);
@@ -3195,7 +3182,7 @@ async function startSmoke(b, base) {
     await p.waitForSelector('.labhub', {timeout: 15000}).catch(() => {});
     const lab = await p.evaluate(() => ({
       tile: !!document.querySelector('.labhub a[href="#tools/basics"]'),
-      kept: !!document.querySelector('.labgrad a[href="#learn/basics"]')
+      kept: !!document.querySelector('.labgrad a[href="#coral/learn/basics"]')
     }));
     if (lab.tile || !lab.kept) fails.push(`Tools page: Coral basics ${JSON.stringify(lab)}`);
     // A Tools address of a tool that graduated (it lives in its section now) opens the Tools page (no old address kept,
@@ -3205,7 +3192,7 @@ async function startSmoke(b, base) {
       .waitForFunction(() => location.hash === '#tools' && document.querySelector('.labhub'), null, {timeout: 8000})
       .catch(() => fails.push('#tools/basics/septa does not open the Tools page'));
     // A glossary term (an underlined word of the ID tips, a genus sheet) links to its Coral basics step.
-    await p.evaluate(() => (location.hash = 'learn/genus/Astrea'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genus/Astrea'));
     await p.waitForSelector('.gt[data-gt="Septa"], .gt', {timeout: 8000});
     const term = await p.evaluate(() => {
       const t = document.querySelector('.gt[data-gt="Septa"]') || document.querySelector('.gt');
@@ -3213,13 +3200,13 @@ async function startSmoke(b, base) {
       const a = document.querySelector('.gpop:not([hidden]) a.gbx');
       return {term: t.dataset.gt, href: a && a.getAttribute('href')};
     });
-    if (!term.href || !/^#(learn\/basics|tools\/anatomy)/.test(term.href))
+    if (!term.href || !/^#(coral\/learn\/basics|tools\/anatomy)/.test(term.href))
       fails.push(`glossary term without its Coral basics link: ${JSON.stringify(term)}`);
     // Done: every step seen (the walls step, its four types).
     const done = await p.evaluate(async () => {
       const ids = ['colony', 'polyp', 'corallite', 'septa', 'teeth', 'walls', 'forms'];
       for (const id of ids) {
-        location.hash = 'learn/basics/' + id;
+        location.hash = 'coral/learn/basics/' + id;
         await new Promise(r => setTimeout(r, 150));
         if (id === 'walls') for (const b of [...document.querySelectorAll('.bx-wtabs [data-w]')]) b.click();
       }
@@ -3231,7 +3218,7 @@ async function startSmoke(b, base) {
     await p.evaluate(() => (location.hash = ''));
     await p.waitForSelector('.hdoor.learn', {timeout: 8000});
     if (await p.$('.hdoor.learn .hdnew')) fails.push('Home: the Coral basics line stays once it is done');
-    await p.evaluate(() => (location.hash = 'learn/genera'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await p.waitForSelector('#azgrid .bxcard', {timeout: 8000});
     if (!(await p.evaluate(() => /Done/.test(document.querySelector('#azgrid .bxcard small').textContent))))
       fails.push('Genera: Coral basics not shown as done');
@@ -3254,7 +3241,7 @@ async function startSmoke(b, base) {
     await p.waitForFunction(() => window.APP_READY && document.querySelector('#view .hdoors'), null, {timeout: 30000});
     const home = await p.evaluate(() => !!document.querySelector('#view .hdnew, #view .hdnewk'));
     if (home !== (c0 === 'new')) fails.push(`start "${c0}": Home's Coral basics line ${home ? 'shown' : 'missing'}`);
-    await p.evaluate(() => (location.hash = 'practice/quiz'));
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.intro', {timeout: 15000}).catch(() => {});
     const box = await p.evaluate(() => !!document.querySelector('.unlock.intro .ulall'));
     if (box !== (c0 !== 'new')) fails.push(`start "${c0}": the first cards' Open all box ${box ? 'shown' : 'missing'}`);
@@ -3301,7 +3288,7 @@ async function tipsCheck(b, base) {
   // take. An achievement the decisive answer earns (Explorer at the 10th genus met, Look-alike slayer on a duel won)
   // rightly holds the tip (never over a toast: checked with the zoom tip), so that Next would bring none, by the draw's
   // luck (REE-301). The steps clear a toast left from before the answer; this one comes with the answer itself.
-  const open = async (w, h, u, at = '#practice/quiz', intro = false, x = {}) => {
+  const open = async (w, h, u, at = '#coral/practice/quiz', intro = false, x = {}) => {
     // x.touch: a touch screen (no hover, a coarse pointer), as a phone or a tablet reports itself.
     const c = await b.newContext({
       viewport: {width: w, height: h},
@@ -3507,7 +3494,7 @@ async function tipsCheck(b, base) {
     // The Duel tab (one progression path, rule L4: its duels draw only genera unlocked and bring no card): at an armed
     // break the tip comes, and no card after it.
     {
-      const [c, p, errs] = await open(w, h, {q: 60, z: 0}, '#practice/duels'); // q 60: any break will do; every genus met
+      const [c, p, errs] = await open(w, h, {q: 60, z: 0}, '#coral/practice/duels'); // q 60: any break will do; every genus met
       // The hold already on: these misses never take it across INTRO.HOLD, so the Duel tab's relief card (checked in
       // duelReliefCheck) does not take the break before the tip.
       await p.evaluate(() => (HOLDS = 9));
@@ -3564,12 +3551,16 @@ async function tipsCheck(b, base) {
         await p.click('.tipcard [data-b="1"]');
         // The page is drawn (the open is counted when its route runs, after the address changes).
         await p
-          .waitForFunction(() => location.hash === '#practice/custom' && JSON.parse(localStorage.getItem('reefid-tips')).u.c === 1, null, {
-            timeout: 5000
-          })
+          .waitForFunction(
+            () => location.hash === '#coral/practice/custom' && JSON.parse(localStorage.getItem('reefid-tips')).u.c === 1,
+            null,
+            {
+              timeout: 5000
+            }
+          )
           .catch(() => {});
         const st = await tips(p);
-        if ((await p.evaluate(() => location.hash)) !== '#practice/custom' || st.u.c !== 1 || (st.s.custom || []).length !== 1)
+        if ((await p.evaluate(() => location.hash)) !== '#coral/practice/custom' || st.u.c !== 1 || (st.s.custom || []).length !== 1)
           fails.push(`${W} custom tip Show me: ${JSON.stringify({hash: await p.evaluate(() => location.hash), st})}`);
       }
       if (errs.length) fails.push(`${W} custom tip: page errors ${errs.slice(0, 3).join(' | ')}`);
@@ -3605,12 +3596,16 @@ async function tipsCheck(b, base) {
           fails.push(`${W} duels tip card: ${JSON.stringify(k)}`);
         await p.click('.tipcard [data-b="1"]');
         await p
-          .waitForFunction(() => location.hash === '#practice/duels' && JSON.parse(localStorage.getItem('reefid-tips')).u.d >= 1, null, {
-            timeout: 5000
-          })
+          .waitForFunction(
+            () => location.hash === '#coral/practice/duels' && JSON.parse(localStorage.getItem('reefid-tips')).u.d >= 1,
+            null,
+            {
+              timeout: 5000
+            }
+          )
           .catch(() => {});
         const st = await tips(p);
-        if ((await p.evaluate(() => location.hash)) !== '#practice/duels' || !(st.u.d >= 1) || (st.s.duels || []).length !== 1)
+        if ((await p.evaluate(() => location.hash)) !== '#coral/practice/duels' || !(st.u.d >= 1) || (st.s.duels || []).length !== 1)
           fails.push(`${W} duels tip Show me: ${JSON.stringify({hash: await p.evaluate(() => location.hash), st})}`);
       }
       if (errs.length) fails.push(`${W} duels tip: page errors ${errs.slice(0, 3).join(' | ')}`);
@@ -3662,7 +3657,7 @@ async function tipsCheck(b, base) {
         await p.click('.tipcard [data-b="1"]');
         await p
           .waitForFunction(
-            () => location.hash === '#practice/custom' && document.querySelector('[data-cv="mix"][aria-pressed="true"]'),
+            () => location.hash === '#coral/practice/custom' && document.querySelector('[data-cv="mix"][aria-pressed="true"]'),
             null,
             {
               timeout: 5000
@@ -3675,7 +3670,7 @@ async function tipsCheck(b, base) {
             mix: !!document.querySelector('[data-cv="mix"][aria-pressed="true"]'),
             groups: document.querySelectorAll('.cqg').length
           }));
-        if (view.hash !== '#practice/custom' || !view.mix || !view.groups || !(st.u.m >= 1) || (st.s.mixups || []).length !== 1)
+        if (view.hash !== '#coral/practice/custom' || !view.mix || !view.groups || !(st.u.m >= 1) || (st.s.mixups || []).length !== 1)
           fails.push(`${W} mix-ups tip Show me: ${JSON.stringify({view, st})}`);
       }
       if (errs.length) fails.push(`${W} mix-ups tip: page errors ${errs.slice(0, 3).join(' | ')}`);
@@ -3686,7 +3681,7 @@ async function tipsCheck(b, base) {
     // speaks the subject's own words (UNITS basics), fits the screen; Show me opens Coral basics (its page records the step it
     // opens, which ends the audience); the tip is marked shown and logged.
     {
-      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#practice/quiz', false, {s: {}});
+      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#coral/practice/quiz', false, {s: {}});
       let r = {};
       for (let i = 0; i < 12 && !r.next; i++) r = await play(p);
       if (!r.next) fails.push(`${W} basics tip: not shown to a "new" player who never opened Coral basics`);
@@ -3713,7 +3708,7 @@ async function tipsCheck(b, base) {
         await p.waitForFunction(() => [...document.querySelectorAll('.tipcard [data-b]')].every(x => !x.disabled), null, {timeout: 5000});
         await p.click('.tipcard [data-b="1"]');
         await p
-          .waitForFunction(() => location.hash.startsWith('#learn/basics') && document.querySelector('.bx-step, .bx'), null, {
+          .waitForFunction(() => location.hash.startsWith('#coral/learn/basics') && document.querySelector('.bx-step, .bx'), null, {
             timeout: 8000
           })
           .catch(() => {});
@@ -3724,7 +3719,7 @@ async function tipsCheck(b, base) {
               .filter(x => /^tip:/.test(x.src || ''))
               .map(x => `${x.k}:${x.src}:${x.r}`)
           );
-        if (!at.hash.startsWith('#learn/basics') || !at.rec || !at.rec.last || (st.s.basics || []).length !== 1)
+        if (!at.hash.startsWith('#coral/learn/basics') || !at.rec || !at.rec.last || (st.s.basics || []).length !== 1)
           fails.push(`${W} basics tip Show me: ${JSON.stringify({at, st})}`);
         if (ev.join() !== 'pulse:tip:basics:shown,pulse:tip:basics:show') fails.push(`${W} basics tip events: ${JSON.stringify(ev)}`);
       }
@@ -3757,7 +3752,7 @@ async function tipsCheck(b, base) {
       ],
       [{q: 5, z: 3, c: 1, d: 1, m: 1}, {s: {}}]
     ]) {
-      const [c, p] = await open(w, h, u, '#practice/quiz', false, x);
+      const [c, p] = await open(w, h, u, '#coral/practice/quiz', false, x);
       let n = 0;
       for (let i = 0; i < 12; i++) if ((await play(p)).next) n++;
       if (n) fails.push(`${W} basics tip shown to ${JSON.stringify({u, x})}`);
@@ -3801,7 +3796,7 @@ async function tipsCheck(b, base) {
         if (!k.dis) fails.push(`${W} identify tip: its buttons take a tap at once`);
         await p.waitForFunction(() => [...document.querySelectorAll('.tipcard [data-b]')].every(x => !x.disabled), null, {timeout: 5000});
         await p.click('.tipcard [data-b="1"]');
-        await p.waitForFunction(() => location.hash.startsWith('#identify/key'), null, {timeout: 8000}).catch(() => {});
+        await p.waitForFunction(() => location.hash.startsWith('#coral/identify/key'), null, {timeout: 8000}).catch(() => {});
         await p.waitForFunction(() => JSON.parse(localStorage.getItem('reefid-tips')).u.i === 1, null, {timeout: 8000}).catch(() => {});
         const st = await tips(p),
           hash = await p.evaluate(() => location.hash),
@@ -3810,7 +3805,7 @@ async function tipsCheck(b, base) {
               .filter(x => /^tip:/.test(x.src || ''))
               .map(x => `${x.k}:${x.src}:${x.r}:${x.m}`)
           );
-        if (!hash.startsWith('#identify/key') || st.u.i !== 1 || (st.s.identify || []).length !== 1)
+        if (!hash.startsWith('#coral/identify/key') || st.u.i !== 1 || (st.s.identify || []).length !== 1)
           fails.push(`${W} identify tip Show me: ${JSON.stringify({hash, st})}`);
         if (ev.join() !== 'pulse:tip:identify:shown:home,pulse:tip:identify:show:home')
           fails.push(`${W} identify tip events: ${JSON.stringify(ev)}`);
@@ -3841,7 +3836,7 @@ async function tipsCheck(b, base) {
       await c.close();
     }
     {
-      const [c, p] = await open(w, h, {q: 200, z: 3, c: 1, d: 1, m: 1, i: 0}, '#progress', false);
+      const [c, p] = await open(w, h, {q: 200, z: 3, c: 1, d: 1, m: 1, i: 0}, '#coral/progress', false);
       await p.waitForSelector('.tipcard', {timeout: 10000}).catch(() => {});
       const t = await p.evaluate(() => (document.querySelector('.tipcard h3') || {}).textContent);
       if (t !== 'Stuck on a coral? Try the Coral ID Key') fails.push(`${W} identify tip on My progress: ${JSON.stringify(t)}`);
@@ -3853,7 +3848,7 @@ async function tipsCheck(b, base) {
       [{q: 400, z: 3, c: 1, d: 1, m: 1, i: 1}, {}, ''],
       [{q: 199, z: 3, c: 1, d: 1, m: 1, i: 0}, {}, ''],
       [{q: 400, z: 3, c: 1, d: 1, m: 1, i: 0}, {v: {n: 12, tip: 1}}, ''],
-      [{q: 400, z: 3, c: 1, d: 1, m: 1, i: 0}, {}, '#learn/genera']
+      [{q: 400, z: 3, c: 1, d: 1, m: 1, i: 0}, {}, '#coral/learn/genera']
     ]) {
       const [c, p] = await open(w, h, u, at, false, x);
       await p.waitForTimeout(3500);
@@ -3861,7 +3856,7 @@ async function tipsCheck(b, base) {
       await c.close();
     }
     {
-      const [c, p] = await open(w, h, {q: 400, z: 3, c: 1, d: 1, m: 1, i: 0}, '#practice/quiz', false);
+      const [c, p] = await open(w, h, {q: 400, z: 3, c: 1, d: 1, m: 1, i: 0}, '#coral/practice/quiz', false);
       let n = 0;
       for (let i = 0; i < 12; i++) if ((await play(p)).next) n++;
       if (n) fails.push(`${W} identify tip shown at a break of the Quiz`);
@@ -3900,7 +3895,7 @@ async function tipsCheck(b, base) {
       return null;
     };
     {
-      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#practice/quiz', false, {
+      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], hint: [0, 0]},
         toasts: false
       });
@@ -3956,7 +3951,7 @@ async function tipsCheck(b, base) {
       await c.close();
     }
     {
-      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#practice/quiz', false, {
+      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], hint: [0, 0]},
         toasts: false
       });
@@ -3980,7 +3975,9 @@ async function tipsCheck(b, base) {
     }
     // Not for these: two in a row (k 2, and no typed answer), the Duel tab (no typed question).
     {
-      const [c, p] = await open(w, h, {q: 60, z: 3, c: 1, d: 1, m: 1, k: 2}, '#practice/quiz', false, {s: {basics: [0, 0], hint: [0, 0]}});
+      const [c, p] = await open(w, h, {q: 60, z: 3, c: 1, d: 1, m: 1, k: 2}, '#coral/practice/quiz', false, {
+        s: {basics: [0, 0], hint: [0, 0]}
+      });
       let n = 0;
       for (let i = 0; i < 12; i++) if ((await play(p)).next) n++;
       if (n) fails.push(`${W} typed tip shown to a player with two "I don't know" in a row`);
@@ -4030,7 +4027,7 @@ async function tipsCheck(b, base) {
       return {hinted, up: !!(await p.$('.tipcard'))};
     };
     {
-      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, w: 9}, '#practice/quiz', false, {
+      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, w: 9}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], typed: [0, 0]},
         toasts: false
       });
@@ -4095,7 +4092,7 @@ async function tipsCheck(b, base) {
     // Opened by the player's own tap: counted once (u.h 1) and not as a miss with the link closed (w stays), and the tip never
     // comes after it, however many more misses.
     {
-      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, w: 12}, '#practice/quiz', false, {
+      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, w: 12}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], typed: [0, 0]}
       });
       let opened = 0,
@@ -4153,7 +4150,7 @@ async function tipsCheck(b, base) {
       return has ? !!(await p.$('.tipcard')) : null;
     };
     {
-      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, p: 29}, '#practice/quiz', false, {
+      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, p: 29}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], typed: [0, 0], hint: [0, 0]},
         toasts: false
       });
@@ -4208,7 +4205,7 @@ async function tipsCheck(b, base) {
     // How each answer is counted: a number key is u.y, a real mouse click u.p, a script's click (smokeAnswer) neither; the
     // first number key ends the audience at once, with 40 clicks behind it.
     {
-      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#practice/quiz', false, {
+      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], typed: [0, 0], hint: [0, 0]}
       });
       const seen = [];
@@ -4227,7 +4224,7 @@ async function tipsCheck(b, base) {
       await c.close();
     }
     {
-      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, p: 40}, '#practice/quiz', false, {
+      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, p: 40}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], typed: [0, 0], hint: [0, 0]}
       });
       // A number key at the 41st answer: the player knows the keys, so no card now nor at the clicks after it.
@@ -4240,7 +4237,7 @@ async function tipsCheck(b, base) {
     }
     // A touch screen: the key marks are hidden, a tap counts nowhere, and the tip never comes, however many answers.
     {
-      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, p: 40}, '#practice/quiz', false, {
+      const [c, p] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1, p: 40}, '#coral/practice/quiz', false, {
         s: {basics: [0, 0], typed: [0, 0], hint: [0, 0]},
         touch: true
       });
@@ -4312,7 +4309,7 @@ async function customLeftCheck(b, base) {
     const p = await c.newPage(),
       errs = [];
     p.on('pageerror', e => errs.push(String(e)));
-    await p.goto(base + '#practice/custom/play');
+    await p.goto(base + '#coral/practice/custom/play');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     return [c, p, errs];
   };
@@ -4394,7 +4391,7 @@ async function customLeftCheck(b, base) {
         await p.click('.leftcard [data-b="2"]'); // waits for the button to take taps (TIP.WAIT)
         await p.waitForSelector('#view .q:not(.done)', {timeout: 10000}).catch(() => {});
         const h1 = await p.evaluate(() => location.hash);
-        if (h1 !== '#practice/custom/play' || (await p.$('.leftcard'))) fails.push(`${W} Keep drilling went to ${h1}`);
+        if (h1 !== '#coral/practice/custom/play' || (await p.$('.leftcard'))) fails.push(`${W} Keep drilling went to ${h1}`);
         let again = 0;
         for (let i = 0; i < 4; i++) if ((await play(p)).next) again++;
         if (again) fails.push(`${W} shown again (${again} times)`);
@@ -4402,10 +4399,11 @@ async function customLeftCheck(b, base) {
         if (e.join() !== 'shown,keep') fails.push(`${W} events ${JSON.stringify(e)}`);
       } else {
         await p.click('.leftcard [data-b="1"]');
-        await p.waitForFunction(() => location.hash === '#practice/quiz', null, {timeout: 5000}).catch(() => {});
+        await p.waitForFunction(() => location.hash === '#coral/practice/quiz', null, {timeout: 5000}).catch(() => {});
         const e = await evs(p),
           h1 = await p.evaluate(() => location.hash);
-        if (h1 !== '#practice/quiz' || e.join() !== 'shown,quiz') fails.push(`${W} Go to the Quiz: ${h1}, events ${JSON.stringify(e)}`);
+        if (h1 !== '#coral/practice/quiz' || e.join() !== 'shown,quiz')
+          fails.push(`${W} Go to the Quiz: ${h1}, events ${JSON.stringify(e)}`);
       }
     }
     if (errs.length) fails.push(`${W} page errors: ${errs.slice(0, 3).join(' | ')}`);
@@ -4460,7 +4458,7 @@ async function customLeftCheck(b, base) {
 // a duel aims lower while the hold is on (quiz.js planDuel, model.js holdEase). Returns the failures.
 async function duelReliefCheck(b, base) {
   const fails = [],
-    PAIR = '#practice/duels/Pocillopora/Stylophora';
+    PAIR = '#coral/practice/duels/Pocillopora/Stylophora';
   const open = async (w, h, at = PAIR) => {
     const c = await b.newContext({viewport: {width: w, height: h}, serviceWorkers: 'block'});
     await c.route(
@@ -4643,12 +4641,12 @@ async function duelReliefCheck(b, base) {
           back: [...document.querySelectorAll('#view [data-duelback]')]
             .filter(x => x.getClientRects().length)
             .map(x => x.textContent + (x.closest('.duelband') ? ' (band)' : x.matches('.next.cmpfab') ? ' (floating)' : ' (inline)')),
-          drill: !!document.querySelector('#view a[href^="#practice/duels"]')
+          drill: !!document.querySelector('#view a[href^="#coral/practice/duels"]')
         }));
         // Desktop (from 1024 px): the light band under the page bar; phones and tablets: the floating button.
         const desk = w >= 1024;
         if (
-          at.h !== '#learn/compare/Pocillopora/Stylophora' ||
+          at.h !== '#coral/learn/compare/Pocillopora/Stylophora' ||
           !at.cmp ||
           at.back.join() !== (desk ? 'Back to the duel (band)' : 'Back to the duel (floating)') ||
           at.drill ||
@@ -4709,7 +4707,7 @@ async function duelReliefCheck(b, base) {
         if (n) fails.push(`${W} back to the duel (${way}): a new run, ${n} card(s)`);
         if (way === 'browser') {
           // Opened from another page with the hold still on: a new run, no crossing, no card.
-          await p.evaluate(() => (location.hash = 'learn/genera'));
+          await p.evaluate(() => (location.hash = 'coral/learn/genera'));
           await p.waitForTimeout(400);
           await p.evaluate(h => (location.hash = h), PAIR);
           await p.waitForTimeout(400);
@@ -4719,11 +4717,11 @@ async function duelReliefCheck(b, base) {
           if (m || (await p.evaluate(() => !introHold() || DUELRUN.shown)))
             fails.push(`${W} a new run with the hold already on: ${m} card(s)`);
           // The comparison opened any other way: no way back, Drill this pair as always.
-          await p.evaluate(() => (location.hash = 'learn/compare/Pocillopora/Stylophora'));
+          await p.evaluate(() => (location.hash = 'coral/learn/compare/Pocillopora/Stylophora'));
           await p.waitForTimeout(400);
           const o = await p.evaluate(() => ({
             back: document.querySelectorAll('#view [data-duelback]').length,
-            drill: !!document.querySelector('#view a[href^="#practice/duels"]')
+            drill: !!document.querySelector('#view a[href^="#coral/practice/duels"]')
           }));
           if (o.back || !o.drill) fails.push(`${W} a comparison opened another way: ${JSON.stringify(o)}`);
         }
@@ -4733,7 +4731,7 @@ async function duelReliefCheck(b, base) {
     }
     // Mix in other genera; a toast up at the Next holds the card for the next break of the run.
     {
-      const [c, p, errs] = await open(w, h, '#practice/duels');
+      const [c, p, errs] = await open(w, h, '#coral/practice/duels');
       await p.evaluate(() => (HOLDS = INTRO.HOLD - 0.05));
       const held = await play(p, {toast: true});
       if (held.next) fails.push(`${W} shown over an achievement toast`);
@@ -4747,7 +4745,7 @@ async function duelReliefCheck(b, base) {
           sel => ({h: location.hash, q: !!document.querySelector(sel), card: !!document.querySelector('.reliefcard')}),
           qa.SEL
         );
-        if (at.h !== '#practice/quiz' || at.card) fails.push(`${W} Mix in other genera: ${JSON.stringify(at)}`);
+        if (at.h !== '#coral/practice/quiz' || at.card) fails.push(`${W} Mix in other genera: ${JSON.stringify(at)}`);
         const ev = await evs(p);
         if (ev.join() !== 'pulse:shown:quiz-duel,pulse:mix:quiz-duel') fails.push(`${W} mix events: ${JSON.stringify(ev)}`);
       }
@@ -4756,7 +4754,7 @@ async function duelReliefCheck(b, base) {
     }
     // Never in the photo quiz.
     {
-      const [c, p] = await open(w, h, '#practice/quiz');
+      const [c, p] = await open(w, h, '#coral/practice/quiz');
       await p.evaluate(() => (HOLDS = INTRO.HOLD - 0.05));
       let n = 0;
       for (let i = 0; i < 3; i++) {
@@ -4800,7 +4798,7 @@ async function duelReliefCheck(b, base) {
         await p.mouse.click(o.x, o.y);
         await p.waitForTimeout(400);
         const a = await p.evaluate(() => ({h: decodeURIComponent(location.hash), back: !!DUELBACK}));
-        if (!o.settings || a.h !== '#learn/compare/Pocillopora/Stylophora' || !a.back)
+        if (!o.settings || a.h !== '#coral/learn/compare/Pocillopora/Stylophora' || !a.back)
           fails.push(`${W} a tap on the settings pop-up over Back to the duel: ${JSON.stringify({...o, ...a})}`);
       }
     }
@@ -4995,7 +4993,7 @@ async function credits(b, base) {
         })
       );
       if (!gn) fails.push('no genus sheet shows a lecture photo traced to Corals of the World');
-      await p.evaluate(n => (location.hash = 'learn/genus/' + n), gn || 'Acropora');
+      await p.evaluate(n => (location.hash = 'coral/learn/genus/' + n), gn || 'Acropora');
       await drawn(p);
       const lc = await p.evaluate(() => {
         const F = [...document.querySelectorAll('#view figure figcaption')].filter(x => /IMR lecture/.test(x.textContent));
@@ -5007,7 +5005,7 @@ async function credits(b, base) {
       if (!lc.some(x => / \/ Corals of the World$/.test(x.link) && /slide \d+ · /.test(x.t)))
         fails.push(`${gn} sheet: no lecture photo credited to its photographer and page ${JSON.stringify(lc)}`);
     }
-    await p.evaluate(() => (location.hash = 'learn/genus/Acropora'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genus/Acropora'));
     await drawn(p);
     await p.click('#help');
     await p.waitForTimeout(150);
@@ -5067,29 +5065,31 @@ async function pagesVisit(b, base) {
       return [c, p, posts];
     },
     answer = async p => {
-      await p.evaluate(() => (location.hash = 'practice/quiz'));
+      await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
       await qa.ready(p, {timeout: 20000});
       await p.waitForTimeout(1200);
       await p.evaluate(() => smokeAnswer(false));
-      await p.waitForSelector('#after h3 a[href^="#learn/genus/"]');
-      return p.$eval('#after h3 a[href^="#learn/genus/"]', a => decodeURIComponent(a.getAttribute('href').slice('#learn/genus/'.length)));
+      await p.waitForSelector('#after h3 a[href^="#coral/learn/genus/"]');
+      return p.$eval('#after h3 a[href^="#coral/learn/genus/"]', a =>
+        decodeURIComponent(a.getAttribute('href').slice('#coral/learn/genus/'.length))
+      );
     };
   // A phone: the quiz, the feedback's sheet (same tab), Genera, another sheet.
   {
     const [c, p, posts] = await open(390, 30);
     const target = await answer(p);
-    await p.click('#after h3 a[href^="#learn/genus/"]');
-    await p.waitForFunction(g => location.hash === '#learn/genus/' + encodeURIComponent(g), target);
+    await p.click('#after h3 a[href^="#coral/learn/genus/"]');
+    await p.waitForFunction(g => location.hash === '#coral/learn/genus/' + encodeURIComponent(g), target);
     await p.waitForTimeout(1500);
-    await p.evaluate(() => (location.hash = 'learn/genera'));
-    await p.waitForSelector('#view a[href^="#learn/genus/"]');
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
+    await p.waitForSelector('#view a[href^="#coral/learn/genus/"]');
     const other = await p.$$eval(
-      '#view a[href^="#learn/genus/"]',
-      (L, t) => L.map(a => decodeURIComponent(a.getAttribute('href').slice('#learn/genus/'.length))).find(g => g !== t),
+      '#view a[href^="#coral/learn/genus/"]',
+      (L, t) => L.map(a => decodeURIComponent(a.getAttribute('href').slice('#coral/learn/genus/'.length))).find(g => g !== t),
       target
     );
-    await p.click(`#view a[href="#learn/genus/${other}"]`);
-    await p.waitForFunction(g => location.hash === '#learn/genus/' + g, other);
+    await p.click(`#view a[href="#coral/learn/genus/${other}"]`);
+    await p.waitForFunction(g => location.hash === '#coral/learn/genus/' + g, other);
     await p.waitForTimeout(1200);
     if ((await queued(p)).length) fails.push('pages summary queued before the app was left');
     await hide(p);
@@ -5107,8 +5107,6 @@ async function pagesVisit(b, base) {
       visit: /^[a-z0-9]{8}$/.test(e.vi || ''),
       small: JSON.stringify(e).length < 1200 && !/https?:|\.webp|\.jpg/.test(JSON.stringify(e)),
       noName: !('name' in e) && !('ename' in e),
-      // No screen before the sheet keeps it (sync.js VIEWPORT_SHEET, rule D4): the summary as it was.
-      noScreen: !('vp' in e),
       sent: !posts.length
     };
     if (Object.values(want).some(x => !x)) fails.push(`pages summary (phone): ${JSON.stringify({want, e})}`);
@@ -5132,7 +5130,7 @@ async function pagesVisit(b, base) {
   {
     const [c, p, posts] = await open(1280, 30);
     const target = await answer(p);
-    const [tab] = await Promise.all([c.waitForEvent('page'), p.click('#after h3 a[href^="#learn/genus/"]')]);
+    const [tab] = await Promise.all([c.waitForEvent('page'), p.click('#after h3 a[href^="#coral/learn/genus/"]')]);
     tab.on('pageerror', e => fails.push(`pages summary: new tab page error: ${e.message}`));
     await tab.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await tab.waitForTimeout(1200);
@@ -5143,16 +5141,15 @@ async function pagesVisit(b, base) {
       fails.push(`pages summary, sheet in a new tab: ${JSON.stringify({Q, target, posts})}`);
     await c.close();
   }
-  // From the sheet version that keeps it (sync.js VIEWPORT_SHEET), the summary carries the screen,
-  // rounded (core.js viewportOf): this 390 x 800 window at pixel ratio 1, portrait, band 361-390. Queued, never sent.
+  // The summary carries the screen, rounded (core.js viewportOf): this 390 x 800 window at pixel ratio 1, portrait, band
+  // 361-390. Queued, never sent.
   {
-    const N = Number(/const VIEWPORT_SHEET = (\d+);/.exec(fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8'))[1]),
-      [c, p, posts] = await open(390, N);
+    const [c, p, posts] = await open(390, 0);
     await p.waitForTimeout(1100);
     await hide(p);
     const e = (await queued(p))[0] || {};
     if (JSON.stringify(e.vp) !== JSON.stringify({w: 390, h: 800, d: 1, o: 'p', b: 1}) || posts.length)
-      fails.push(`pages summary, the screen from v${N}: ${JSON.stringify({vp: e.vp, posts})}`);
+      fails.push(`pages summary, the screen: ${JSON.stringify({vp: e.vp, posts})}`);
     await c.close();
   }
   // A summary queued for one player is sent only under that player: queued signed out, it becomes
@@ -5199,7 +5196,7 @@ async function pagesVisit(b, base) {
   {
     const [c, p] = await open(390, 0);
     await answer(p);
-    await p.click('#after h3 a[href^="#learn/genus/"]');
+    await p.click('#after h3 a[href^="#coral/learn/genus/"]');
     await p.waitForTimeout(800);
     await hide(p);
     if (!(await queued(p)).length) fails.push('pages summary not queued before any reply (the gate floor)');
@@ -5239,7 +5236,7 @@ async function basicsFit(b, base) {
           'reefid-basics',
           JSON.stringify(s === 'walls' ? {walls: {separate: 1, shared: 1, valleys: 1, nowall: 1}} : {})
         );
-        location.hash = 'learn/basics/' + s;
+        location.hash = 'coral/learn/basics/' + s;
       }, st);
       await p.waitForSelector('.bx-q .choice, .bx-q .bx-tap', {timeout: 15000});
       const r = await p.evaluate(st => {
@@ -5391,7 +5388,7 @@ async function fishKeyCheck(b, base) {
     await p.keyboard.press('/');
     const foc = await p.evaluate(() => document.activeElement && document.activeElement.id);
     if (foc !== 'fkq') fails.push(`${W} "/" does not focus the search (${foc})`);
-    await p.evaluate(() => (location.hash = 'progress'));
+    await p.evaluate(() => (location.hash = 'coral/progress'));
     await p.waitForFunction(() => window.ROUTED === 'progress', null, {timeout: 10000}).catch(() => {});
     await p.keyboard.press('/');
     await p.waitForFunction(() => window.ROUTED === 'genera', null, {timeout: 10000}).catch(() => fails.push(`${W} "/" after leaving`));
@@ -5619,6 +5616,11 @@ async function fishBasicsCheck(b, base) {
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('.unlock.startq', {timeout: 15000}).catch(() => fails.push('Fish basics: the welcome question is not asked'));
     await p.click('.unlock.startq [data-start="new"]').catch(() => {});
+    // the names step comes first (the species level has no gate left), then the basics offer
+    await p
+      .waitForSelector('.unlock.namesq [data-names="common"]', {timeout: 10000})
+      .catch(() => fails.push('new to reef fish: no names step'));
+    await p.click('.unlock.namesq [data-names="common"]').catch(() => {});
     await p.waitForSelector('.unlock.basicsq', {timeout: 10000}).catch(() => fails.push('new to reef fish: no Fish basics offer'));
     const offer = await p.evaluate(() => {
       const d = document.querySelector('.unlock.basicsq');
@@ -5674,7 +5676,7 @@ async function basicsTeach(b, base) {
       await p.evaluate(
         ([s, v]) => {
           localStorage.setItem('reefid-basics', JSON.stringify(v));
-          location.hash = 'learn/basics/' + s;
+          location.hash = 'coral/learn/basics/' + s;
         },
         [st, seen]
       );
@@ -5848,11 +5850,11 @@ async function basicsTeach(b, base) {
       fails.push(`${W} forms: the enlarged example has no genus or credit: "${cap}"`);
     await p.click('#lightbox [data-x]').catch(() => {});
     // Words lists Costae and opens step 4.
-    await p.evaluate(() => (location.hash = 'learn/basics/words'));
+    await p.evaluate(() => (location.hash = 'coral/learn/basics/words'));
     await p.waitForSelector('.bx-words', {timeout: 5000});
     const cw = await p.evaluate(() =>
       [...document.querySelectorAll('.bx-words dt a')].some(
-        a => a.textContent === 'Costae' && a.getAttribute('href') === '#learn/basics/septa'
+        a => a.textContent === 'Costae' && a.getAttribute('href') === '#coral/learn/basics/septa'
       )
     );
     if (!cw) fails.push(`${W} words: no Costae entry linking to step 4`);
@@ -5938,7 +5940,7 @@ async function newPlayer(b, base) {
     fails.push(`new player, ${at}: a card that does not close ${JSON.stringify(await over())}`);
     return false;
   };
-  if (!(await p.evaluate(() => location.hash === '#practice/quiz'))) await p.evaluate(() => (location.hash = 'practice/quiz'));
+  if (!(await p.evaluate(() => location.hash === '#coral/practice/quiz'))) await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
   for (let i = 1; i <= 30; i++) {
     if (!(await close(`before answer ${i}`))) break;
     const q = await qa.ready(p, {timeout: 15000, optional: true});
@@ -5946,6 +5948,51 @@ async function newPlayer(b, base) {
       if (await close(`question ${i}`)) continue;
       fails.push(`new player: no question to answer at ${i} ${JSON.stringify(await over())}`);
       break;
+    }
+    // REE-70, finding 5: a question with two views (a coral's colony and close-up) has the visible switch under the strip on a
+    // phone; a tap on the second brings its photo to the middle and presses it.
+    if (!seen.views && (await p.evaluate(() => document.querySelectorAll('#view .q:not(.done) .qstage > .qph').length)) > 1) {
+      seen.views = 1;
+      const sw = await p.evaluate(() => {
+        const s = document.querySelector('#view .q .qviews'),
+          b = s && [...s.querySelectorAll('button')];
+        return s && getComputedStyle(s).display !== 'none'
+          ? {
+              n: b.length,
+              names: b.map(x => x.textContent),
+              on: b.map(x => x.getAttribute('aria-pressed')),
+              h: Math.round(s.getBoundingClientRect().height)
+            }
+          : null;
+      });
+      if (!sw) fails.push(`new player: question ${i} shows two photos on a phone and no view switch`);
+      else {
+        if (sw.names[0] !== 'Colony' || sw.names[1] !== 'Close-up') fails.push(`new player: view switch names ${JSON.stringify(sw.names)}`);
+        if (sw.on[0] !== 'true' || sw.on[1] !== 'false') fails.push(`new player: view switch starts on ${JSON.stringify(sw.on)}`);
+        if (sw.h < 44) fails.push(`new player: view switch ${sw.h}px tall, under 44 px`);
+        await p.click('#view .qviews [data-qv="1"]');
+        const moved = await p
+          .waitForFunction(
+            () => {
+              const s = document.querySelector('#view .q .qstage'),
+                b = [...document.querySelectorAll('#view .qviews button')];
+              return s.scrollLeft > 20 && b[1].getAttribute('aria-pressed') === 'true' && b[0].getAttribute('aria-pressed') === 'false';
+            },
+            null,
+            {timeout: 5000}
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        if (!moved) fails.push('new player: a tap on Close-up did not bring the close-up photo in and press it');
+        await p.click('#view .qviews [data-qv="0"]');
+        await p
+          .waitForFunction(() => document.querySelector('#view .qviews [data-qv="0"]').getAttribute('aria-pressed') === 'true', null, {
+            timeout: 5000
+          })
+          .catch(() => fails.push('new player: a tap on Colony did not press it'));
+      }
     }
     // Clicked in the page: an achievement toast may lie over a button for a few seconds (a player taps through it).
     await p.evaluate(i => smokeAnswer(i % 4 !== 0), i); // mostly right, as a new player
@@ -5965,6 +6012,31 @@ async function newPlayer(b, base) {
     await p.evaluate(h => (location.hash = h), addr(h));
     await p.waitForSelector('#view > *', {timeout: 10000}).catch(() => {});
     await close(`#${h}`);
+    // REE-70, finding 4: My progress opens with one "Next step" line (Review first, else Practice), a link of 44 px at least,
+    // above the board on a phone.
+    if (h === 'progress') {
+      const ns = await p.evaluate(() => {
+        const a = document.querySelector('#view .pnext'),
+          r = a && a.getBoundingClientRect(),
+          board = document.querySelector('#view .pgwrap');
+        return a
+          ? {
+              href: a.getAttribute('href'),
+              text: a.textContent,
+              h: Math.round(r.height),
+              above: r.bottom <= board.getBoundingClientRect().top + 1
+            }
+          : null;
+      });
+      if (!ns) fails.push('new player: My progress has no "Next step" line');
+      else {
+        if (!/Next step/.test(ns.text) || !/(Review|Practice)/.test(ns.text))
+          fails.push(`new player: next step line reads ${JSON.stringify(ns.text)}`);
+        if (!ns.href || ns.href === '#') fails.push(`new player: next step line has no link ${JSON.stringify(ns)}`);
+        if (ns.h < 44) fails.push(`new player: next step line ${ns.h}px tall, under 44 px`);
+        if (!ns.above) fails.push('new player: next step line is not above the board');
+      }
+    }
   }
   if (!seen.tour || !seen.genus) fails.push(`new player: the tour and the first genus cards should both have come ${JSON.stringify(seen)}`);
   const n = await p.evaluate(() => answersSoFar());
@@ -6185,7 +6257,7 @@ async function onePath(b, base) {
   const p = await c.newPage(),
     errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto(base + '#practice/duels');
+  await p.goto(base + '#coral/practice/duels');
   await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
   const asked = new Set();
   let cards = 0;
@@ -6243,7 +6315,7 @@ async function onePath(b, base) {
   if (cards || out.length || met.length !== MET.length || [...asked].some(n => STAR.includes(n)))
     fails.push(`one path, Duel tab: ${JSON.stringify({cards, out, met: met.length})}`);
   // "Drill this pair" on a pair not unlocked: an unlocked duel instead, no card.
-  await p.evaluate(() => (location.hash = 'practice/duels/Acropora/Montipora'));
+  await p.evaluate(() => (location.hash = 'coral/practice/duels/Acropora/Montipora'));
   await qa.ready(p, {timeout: 10000, optional: true});
   const dr = await p.evaluate(() => ({
     // answer.js: a duel: two choices
@@ -6252,12 +6324,12 @@ async function onePath(b, base) {
   }));
   if (dr.card || dr.cs.some(n => !MET.includes(n))) fails.push(`one path, a link to a pair not unlocked: ${JSON.stringify(dr)}`);
   // Memory (Practice, #pairs): only the genera unlocked (4 pairs, 8 cards at Medium).
-  await p.evaluate(() => (location.hash = 'practice/memory'));
+  await p.evaluate(() => (location.hash = 'coral/practice/memory'));
   await p.waitForSelector('#view .pcard', {timeout: 15000}).catch(() => {});
   const mem = await p.evaluate(() => document.querySelectorAll('#view .pcard').length);
   if (mem !== 2 * MET.length) fails.push(`one path, Memory: ${mem} cards, expected ${2 * MET.length}`);
   // The custom quiz's selection: only the genera unlocked.
-  await p.evaluate(() => (location.hash = 'practice/custom'));
+  await p.evaluate(() => (location.hash = 'coral/practice/custom'));
   await p.waitForSelector('#view .cqtile', {timeout: 15000}).catch(() => {});
   const cq = await p.evaluate(() => [...document.querySelectorAll('#view .cqtile')].map(x => x.dataset.g));
   if (cq.length !== MET.length || cq.some(n => !MET.includes(n)))
@@ -6413,13 +6485,13 @@ async function namesCheck(b, base) {
     const p = await c.newPage(),
       errs = [];
     p.on('pageerror', e => errs.push(e.message));
-    await p.goto(base + '#practice/duels/Pocillopora/Stylophora');
+    await p.goto(base + '#coral/practice/duels/Pocillopora/Stylophora');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     for (const [pair, alike] of [
       [['Pocillopora', 'Stylophora'], true],
       [['Favites', 'Pocillopora'], false]
     ]) {
-      await p.evaluate(P => (location.hash = `practice/duels/${P.join('/')}`), pair);
+      await p.evaluate(P => (location.hash = `coral/practice/duels/${P.join('/')}`), pair);
       if (!(await qa.ready(p, {timeout: 10000, optional: true}))) {
         fails.push(`similar names ${w}: no duel ${pair.join('/')}`);
         continue;
@@ -6795,8 +6867,7 @@ async function subjTour(b, base) {
   }
   // 5. The fish names step (app.js UNITS namesStep; Pierre, 2026-11-04): after "I know reef fish well" a forced step, one more
   // step in the count, whose answer sets the What I learn rows when the tour closes (held until then); Back shows it marked
-  // and a changed answer replaces it; changed to "I'm at IMR" it goes, nothing written; a device that has not heard the
-  // sheet (rule D4) gets no step.
+  // and a changed answer replaces it; changed to "I'm at IMR" it goes, nothing written.
   {
     const [c, p] = await open('names');
     await tap(p, '#tour [data-pick="fish"]', 'step');
@@ -6883,19 +6954,6 @@ async function subjTour(b, base) {
       .catch(() => fails.push('names step, IMR: Escape kept the tour'));
     const q3 = await p.evaluate(() => ['sp', 'spO', 'sci', 'sciO', 'sciT', 'spT'].map(k => (k in Q ? Q[k] : null)));
     if (q3.some(x => x !== null)) fails.push(`names step: changed to IMR, but written ${JSON.stringify(q3)}`);
-    await c.close();
-  }
-  {
-    // A device that has not heard the sheet script at the species level: one row on offer, no choice, the tour as before.
-    const [c, p] = await open('all');
-    await tap(p, '#tour [data-pick="fish"]', 'names step, old sheet');
-    await p
-      .waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#tour [data-start]'), null, {timeout: 30000})
-      .catch(() => {});
-    await tap(p, '#tour [data-start="know"]', 'names step, old sheet');
-    await p.waitForTimeout(600);
-    const s = await bub(p);
-    if (!s || s.n !== '3 / 8' || !/, any time$/.test(s.h)) fails.push(`names step, sheet not heard: ${JSON.stringify(s && [s.n, s.h])}`);
     await c.close();
   }
   if (errs.length) fails.push(`subject tour: page errors ${errs.slice(0, 3).join(' | ')}`);
@@ -7132,7 +7190,7 @@ async function installCheck(b, base) {
   // iPhone Safari: never on a quiz question; on Home, the steps with their icons; Got it: never again. ⚙ shows the steps
   // again, without marking anything.
   {
-    const [c, p, errs] = await open({ios: true, hash: '#practice/quiz'});
+    const [c, p, errs] = await open({ios: true, hash: '#coral/practice/quiz'});
     await qa.ready(p, {timeout: 15000, optional: true});
     if (!(await none(p))) fails.push('install, iPhone: the card over a quiz question');
     await p.evaluate(() => (location.hash = '#home'));
@@ -7204,7 +7262,7 @@ async function noUpscaleCheck(b, base) {
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     let measured = 0;
     for (const g of ['Tubastraea', 'Stylophora', 'Pocillopora', 'Anacropora']) {
-      await p.evaluate(g => (location.hash = 'learn/genus/' + g), g);
+      await p.evaluate(g => (location.hash = 'coral/learn/genus/' + g), g);
       await drawn(p);
       const sh = await p.evaluate(async () => {
         const nat = f =>
@@ -7516,7 +7574,7 @@ const PARTS = [
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     if (errs.length) fails.push(`${w}px start: ${errs.join(' | ')}`);
     // The plain sentence: on a genus sheet, right after the photo and before the ID tips, with no label.
-    await p.evaluate(() => (location.hash = 'learn/genus/Goniastrea'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genus/Goniastrea'));
     await drawn(p);
     const pl = await p.evaluate(() => {
       const e = document.querySelector('#view .sheet .plainw'),
@@ -7555,6 +7613,26 @@ const PARTS = [
       !rt.links.every(u => /^https:\/\//.test(u))
     )
       fails.push(`${w}px genus sheet name roots: ${JSON.stringify(rt)}`);
+    // The hero photo of every genus sheet opens in the viewer, whichever photo is the genus's cover: a cover outside the
+    // six photos a view shows was not in the viewer's list, and tapping it threw "reading 'view'" (REE-372). Once, at the
+    // first width: the list does not depend on it.
+    if (w === ws[0]) {
+      const heroBad = [];
+      for (const n of await p.evaluate(() => [...Object.keys(DATA.gen), ...Object.keys((DATA.x || {}).gen || {})])) {
+        errs.length = 0;
+        await p.evaluate(n => (location.hash = 'coral/learn/genus/' + n), n);
+        await drawn(p);
+        if (!(await p.$('#view .sheet .hero-ph'))) continue; // a genus with no photo has no hero
+        await p.evaluate(() => document.querySelector('#view .sheet .hero-ph').click()); // the first-launch tour dims the page
+        const shown = await p.evaluate(
+          () => !document.getElementById('lightbox').hidden && !!document.querySelector('#lightbox .lb-in img')
+        );
+        if (!shown || errs.length) heroBad.push(`${n}: ${shown ? 'opened' : 'not opened'}${errs.length ? ' ' + errs[0] : ''}`);
+        await p.evaluate(() => document.querySelector('#lightbox [data-x]')?.click());
+        await p.waitForTimeout(150); // the viewer's history entry goes back before the next address is set
+      }
+      if (heroBad.length) fails.push(`${w}px genus sheet hero photo: ${heroBad.length} genera, ${heroBad.slice(0, 3).join(' | ')}`);
+    }
     // The tool is the Coral ID Key: "Coral Finder" on a page (help, folds and pop-ups included)
     // only names the book, cited by page (Coral Finder p. 63, Same Coral Finder box: …, p. 47-56), as the 2022 book,
     // "the Coral Finder book" or one of its terms (tests/idkey.test.js checks the code's strings).
@@ -7688,8 +7766,14 @@ const PARTS = [
       ['home', ''],
       ['credits', ''],
       ['idkey|form=B', ''],
-      ['learn/genus', '#learn/genera'],
-      ['practice/nothing', '#practice/quiz'],
+      ['learn/genus', '#coral/learn/genera'],
+      // The corals' addresses of before their prefix (REE-256, rule W3: no old address is read): the section's own page
+      ['learn/genus/Acropora', '#coral/learn/genera'],
+      ['practice/quiz', '#coral/practice/quiz'],
+      ['practice/custom', '#coral/practice/quiz'],
+      ['identify/key?form=B', '#coral/identify/key'],
+      ['progress', '#coral/progress'],
+      ['practice/nothing', '#coral/practice/quiz'],
       ['tools/nothing', '#tools'],
       ['leaderboard/nothing', '#leaderboard'],
       ['fish/practice/quiz', '#fish/practice/quiz'],
@@ -7709,10 +7793,10 @@ const PARTS = [
     await p.waitForFunction(() => SUBJ.id === 'coral' && window.APP_READY, null, {timeout: 15000}).catch(() => {});
     // Deep links opened straight (a bookmark, a link from the admin): the page and what it is about.
     for (const [h, sel, key] of [
-      ['learn/compare/Pocillopora/Stylophora', '.ctx-pair', 'cmp-Pocillopora|Stylophora'],
-      ['learn/genus/Porites', '.ctx-t i', 'g-Porites'],
-      ['identify/key?form=B', '#view', 'idkey|form=B'],
-      ['learn/basics/septa', '.bx', 'basics|septa'],
+      ['coral/learn/compare/Pocillopora/Stylophora', '.ctx-pair', 'cmp-Pocillopora|Stylophora'],
+      ['coral/learn/genus/Porites', '.ctx-t i', 'g-Porites'],
+      ['coral/identify/key?form=B', '#view', 'idkey|form=B'],
+      ['coral/learn/basics/septa', '.bx', 'basics|septa'],
       ['tools/anatomy', '#labroot', 'lab-anatomy'],
       ['leaderboard/achievements', '#view', 'ach']
     ]) {
@@ -7731,13 +7815,13 @@ const PARTS = [
       key: /Open the Coral ID Key/.test(document.body.textContent)
     }));
     if (hk.cf || !hk.key) fails.push(`${w}px Home: the tool is not the Coral ID Key ${JSON.stringify(hk)}`);
-    await p.evaluate(() => (location.hash = 'identify/key'));
+    await p.evaluate(() => (location.hash = 'coral/identify/key'));
     await p.waitForSelector('.ikstart', {timeout: 15000}).catch(() => {});
     const kt = await p.evaluate(() => (document.querySelector('#view h2') || {}).textContent || '');
     if (kt !== 'Coral ID Key') fails.push(`${w}px #idkey: its title is "${kt}"`);
     // Glossary words: the Genera cards' tips are glossed, and the lecture group titles are no
     // glossary word (they looked tappable and did nothing); a term in a card opens its definition, not the sheet.
-    await p.evaluate(() => (location.hash = 'learn/genera'));
+    await p.evaluate(() => (location.hash = 'coral/learn/genera'));
     await drawn(p);
     const gl = await p.evaluate(() => {
       const t = document.querySelector('#view .card .gt');
@@ -7749,9 +7833,9 @@ const PARTS = [
         h: location.hash
       };
     });
-    if (gl.titles || !gl.cards || !gl.def || gl.h !== '#learn/genera') fails.push(`${w}px Genera glossary: ${JSON.stringify(gl)}`);
+    if (gl.titles || !gl.cards || !gl.def || gl.h !== '#coral/learn/genera') fails.push(`${w}px Genera glossary: ${JSON.stringify(gl)}`);
     // The Coral ID Key's "on the slate" count is the app's (slateGenera: Millepora in), not a count of its own.
-    await p.evaluate(() => (location.hash = 'identify/key'));
+    await p.evaluate(() => (location.hash = 'coral/identify/key'));
     // The Coral ID Key's own files may still be on their way (its tier, app.js need): wait for its start screen, not a fixed time.
     await p.waitForSelector('#view [data-show]', {timeout: 15000}).catch(() => {});
     const fd = await p.evaluate(() => [document.querySelector('[data-show]')?.textContent || '', slateGenera().length]);
@@ -7800,7 +7884,7 @@ const PARTS = [
       const q2 = await c2.newPage(),
         e2 = [];
       q2.on('pageerror', e => e2.push(e.message));
-      await q2.goto(base + '#practice/quiz');
+      await q2.goto(base + '#coral/practice/quiz');
       await q2.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
       // A player starting from zero first meets INTRO.START genera on cards, one after the other ("1 of 4"), and the
       // first question is about one of them, its choices among them.
@@ -7875,7 +7959,7 @@ const PARTS = [
       // answer.js: a new player's first question: choices
       const ch = await q2.evaluate(() => [...document.querySelectorAll('#view [data-c]')].map(b => b.dataset.c));
       // My progress offers to open every genus (RAs who had the lecture and skipped the button on the first cards).
-      await q2.evaluate(() => (location.hash = 'progress'));
+      await q2.evaluate(() => (location.hash = 'coral/progress'));
       await q2.waitForSelector('#openall', {timeout: 5000}).catch(() => {});
       if (!(await q2.$('#openall'))) fails.push(`${w}px My progress: no button to open all genera`);
       // My progress: the player's card (ring + badge) above the board on phones, Slate by default,
@@ -7912,7 +7996,7 @@ const PARTS = [
             [...Object.keys(require('../data.json').gen), 'Millepora']
           );
           const px = await cx.newPage();
-          await px.goto(base + '#progress');
+          await px.goto(base + '#coral/progress');
           await px.waitForSelector('#view .pslate .ps', {timeout: 15000}).catch(() => {});
           const cut = await px.evaluate(() =>
             [...document.querySelectorAll('#view .pslate .ps i')].filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.textContent)
@@ -7937,7 +8021,7 @@ const PARTS = [
       const mc = await q2.evaluate(() => {
         const n = slateGenera().length,
           met = slateGenera().filter(introduced),
-          tile = document.querySelector(`#view a[href="#learn/genus/${encodeURIComponent(met[0])}"]`);
+          tile = document.querySelector(`#view a[href="#coral/learn/genus/${encodeURIComponent(met[0])}"]`);
         return {
           badge: (document.querySelector('#view .pbadge .pbunl') || {}).textContent || '',
           met: met.length,
@@ -8001,7 +8085,7 @@ const PARTS = [
       // to go back to one at a time after Open all (model.js backDue: this player's answers fall below expectation):
       // answered Keep them all.
       await q2.evaluate(() => (bonusSet(false), introBack(true)));
-      await q2.evaluate(() => (location.hash = 'practice/quiz'));
+      await q2.evaluate(() => (location.hash = 'coral/practice/quiz'));
       await drawn(q2);
       // The Open all box: on the first cards, except for a player who answered "I'm new to corals".
       const boxWanted = await q2.evaluate(() => (startOf() || {}).c !== 'new');
@@ -8016,31 +8100,31 @@ const PARTS = [
       else if (!ch.every(c => seen.some(s => s.name === c)))
         fails.push(`${w}px first question not among the first cards: ${ch.join(', ')}`);
       // Back closes an enlarged photo and stays on the page.
-      await q2.evaluate(() => (location.hash = 'learn/genus/Porites'));
+      await q2.evaluate(() => (location.hash = 'coral/learn/genus/Porites'));
       await drawn(q2);
       await q2.evaluate(() => document.querySelector('#view .zoom').click());
       await q2.waitForTimeout(300);
       await q2.goBack();
       await q2.waitForTimeout(400);
       const lbb = await q2.evaluate(() => ({open: !document.getElementById('lightbox').hidden, h: location.hash}));
-      if (lbb.open || lbb.h !== '#learn/genus/Porites') fails.push(`${w}px Back with an enlarged photo: ${JSON.stringify(lbb)}`);
+      if (lbb.open || lbb.h !== '#coral/learn/genus/Porites') fails.push(`${w}px Back with an enlarged photo: ${JSON.stringify(lbb)}`);
       // A sheet opened by a link in a fresh tab: after a photo was enlarged and closed, its Back button still leads to
       // Genera (history.length counts the photo's entry too).
       const q3 = await c2.newPage();
-      await q3.goto(base + '#learn/genus/Porites');
+      await q3.goto(base + '#coral/learn/genus/Porites');
       await q3.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
       await q3.evaluate(() => document.querySelector('#view .zoom').click());
       await q3.waitForTimeout(300);
       await q3.click('#lightbox [data-x]');
       await q3.waitForTimeout(400);
       await q3.click('[data-back]');
-      await left(q3, '#learn/genus/Porites');
+      await left(q3, '#coral/learn/genus/Porites');
       const bk = await q3.evaluate(() => location.hash);
-      if (bk !== '#learn/genera') fails.push(`${w}px Back on a linked sheet after a photo: ${bk}`);
+      if (bk !== '#coral/learn/genera') fails.push(`${w}px Back on a linked sheet after a photo: ${bk}`);
       // A reload with a photo enlarged: its history entry is stepped over, so the sheet's Back returns to the quiz.
-      await q3.evaluate(() => (location.hash = 'practice/quiz'));
+      await q3.evaluate(() => (location.hash = 'coral/practice/quiz'));
       await drawn(q3);
-      await q3.evaluate(() => (location.hash = 'learn/genus/Porites'));
+      await q3.evaluate(() => (location.hash = 'coral/learn/genus/Porites'));
       await drawn(q3);
       await q3.evaluate(() => document.querySelector('#view .zoom').click());
       await q3.waitForTimeout(300);
@@ -8048,11 +8132,11 @@ const PARTS = [
       await q3.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
       await q3.waitForTimeout(300);
       await q3.click('[data-back]');
-      await left(q3, '#learn/genus/Porites');
+      await left(q3, '#coral/learn/genus/Porites');
       const bl = await q3.evaluate(() => location.hash);
-      if (bl !== '#practice/quiz') fails.push(`${w}px Back after a reload with a photo enlarged: ${bl}`);
+      if (bl !== '#coral/practice/quiz') fails.push(`${w}px Back after a reload with a photo enlarged: ${bl}`);
       // Forward onto a closed photo's entry is stepped over too: the sheet's Back then returns to the quiz.
-      await q3.evaluate(() => (location.hash = 'learn/genus/Porites'));
+      await q3.evaluate(() => (location.hash = 'coral/learn/genus/Porites'));
       await drawn(q3);
       await q3.evaluate(() => document.querySelector('#view .zoom').click());
       await q3.waitForTimeout(300);
@@ -8061,23 +8145,23 @@ const PARTS = [
       await q3.goForward();
       await q3.waitForTimeout(500);
       await q3.click('[data-back]');
-      await left(q3, '#learn/genus/Porites');
+      await left(q3, '#coral/learn/genus/Porites');
       const bf = await q3.evaluate(() => location.hash);
-      if (bf !== '#practice/quiz') fails.push(`${w}px Back after Forward onto a closed photo: ${bf}`);
+      if (bf !== '#coral/practice/quiz') fails.push(`${w}px Back after Forward onto a closed photo: ${bf}`);
       // From the quiz to a sheet, then a reload: the sheet's Back still returns to the quiz.
-      await q3.evaluate(() => (location.hash = 'practice/quiz'));
+      await q3.evaluate(() => (location.hash = 'coral/practice/quiz'));
       await drawn(q3);
-      await q3.evaluate(() => (location.hash = 'learn/genus/Porites'));
+      await q3.evaluate(() => (location.hash = 'coral/learn/genus/Porites'));
       await drawn(q3);
       await q3.reload();
       await q3.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
       await q3.click('[data-back]');
-      await left(q3, '#learn/genus/Porites');
+      await left(q3, '#coral/learn/genus/Porites');
       const bq = await q3.evaluate(() => location.hash);
-      if (bq !== '#practice/quiz') fails.push(`${w}px Back on a sheet after a reload: ${bq}`);
+      if (bq !== '#coral/practice/quiz') fails.push(`${w}px Back on a sheet after a reload: ${bq}`);
       await q3.close();
       // Coral ID Key: the "Compare A and B" button is readable (its text was the colour of its background).
-      await q2.evaluate(() => (location.hash = 'identify/key?form=M'));
+      await q2.evaluate(() => (location.hash = 'coral/identify/key?form=M'));
       // Waits on the Coral ID Key's state, not on time: its list drawn, then each Compare taken (aria-pressed), then the link.
       await q2.waitForSelector('#view [data-cmpk]', {timeout: 15000}).catch(() => {});
       for (const k of [0, 2]) {
@@ -8113,7 +8197,7 @@ const PARTS = [
       }
       await qt.click('#tour [data-start="imr"]'); // the first-launch question
       await qt.waitForTimeout(400);
-      for (let k = 0; k < 6 && (await qt.evaluate(() => location.hash !== '#practice/quiz')); k++) {
+      for (let k = 0; k < 6 && (await qt.evaluate(() => location.hash !== '#coral/practice/quiz')); k++) {
         await qt.keyboard.press('ArrowRight');
         await qt.waitForTimeout(400);
       }
@@ -8127,7 +8211,8 @@ const PARTS = [
           step: document.querySelector('#tour .tstep')?.textContent
         };
       });
-      if (under.hash !== '#practice/quiz' || !under.card || under.shown) fails.push(`tour over the first cards: ${JSON.stringify(under)}`);
+      if (under.hash !== '#coral/practice/quiz' || !under.card || under.shown)
+        fails.push(`tour over the first cards: ${JSON.stringify(under)}`);
       // The quiz's answer keys never answer the question under the tour.
       // answer.js: the key under the tour answers nothing
       await qt.keyboard.press('1');
@@ -8174,7 +8259,7 @@ const PARTS = [
         () => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}'))
       );
       const qb = await cb.newPage();
-      await qb.goto(base + '#practice/quiz');
+      await qb.goto(base + '#coral/practice/quiz');
       await qb.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
       await qb.waitForSelector('#view [data-q]', {timeout: 10000});
       await qb.waitForTimeout(400);
@@ -8206,7 +8291,7 @@ const PARTS = [
         () => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}'))
       );
       const qz = await cz.newPage();
-      await qz.goto(base + '#learn/genus/Acropora');
+      await qz.goto(base + '#coral/learn/genus/Acropora');
       await qz.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
       await qz.waitForTimeout(800);
       const pic = await qz.evaluateHandle(() =>
@@ -8265,7 +8350,7 @@ const PARTS = [
             localStorage.setItem('reefid-nudge', '1');
           });
           const p = await c.newPage();
-          await p.goto(base + '#practice/quiz');
+          await p.goto(base + '#coral/practice/quiz');
           await p.waitForFunction(() => window.APP_READY && document.querySelector('#view .qph'), null, {timeout: 30000});
           return [c, p];
         };
@@ -8327,7 +8412,7 @@ const PARTS = [
         r.reload = await hintNot(p);
         await nextQ(p);
         r.after = await hintNot(p);
-        await p.evaluate(() => (location.hash = 'learn/genus/Acropora'));
+        await p.evaluate(() => (location.hash = 'coral/learn/genus/Acropora'));
         await p.waitForSelector('#view .hero-ph');
         r.sheet = await marks(p);
         // mark: the number of photo buttons without the mark or the label (0 = all have them; -1 = no photo found).

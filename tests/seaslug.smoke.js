@@ -231,7 +231,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
             .map(x => x.rk)
         )
       ],
-      // no opt-in set: only its species by their scientific names (app.js SCI_SP, no switch), empty below SCI_SHEET
+      // no opt-in set: only its species by their scientific names (app.js SCI_SP, no switch)
       sets: SETS()
         .map(S => S.k + ':' + (S.all ? S.all().length : 0))
         .join(','),
@@ -242,7 +242,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     check(units.length && units.every(n => c1.has(n)), `2: the sea-slug progress: ${pr.s}`);
     check(!pr.f.some(n => gens.has(n) || fams.has(n)), `2: sea-slug units in the fish progress: ${pr.f}`);
     check(pr.rk.length === 1 && pr.rk[0] === 'genus', `2: the answers are not logged at the genus: ${pr.rk}`);
-    check(pr.sets === 'ssp:0', `2: the sea slugs have an opt-in set, or their species open below SCI_SHEET: ${pr.sets}`);
+    check(/^ssp:[1-9]\d*$/.test(pr.sets), `2: the sea slugs have an opt-in set, or no species by their scientific names: ${pr.sets}`);
     check(pr.slate === F.genera.length && pr.met > 3, `2: the slate ${pr.slate} (of ${F.genera.length} genera), ${pr.met} met`);
     // Before circle 3 (Pierre, 2026-11-20: «Ya pas de carte avant de passer au cercle suivant pour les nudibranches?»):
     // every genus of circles 1 and 2 met and asked, circle 3 under its gate, the all-met card says what comes next in the
@@ -460,8 +460,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await p.waitForFunction(() => TREE_AT === SUBJ.id && TREEU && TREEU.gen['f:Chromodorididae'] && !TREEU.gen['f:Damselfishes'], null, {
       timeout: 30000
     });
-    // Its leaderboard (core.js SUBJECTS seaslug board, boardSheet): asked as &s=seaslug and shown only
-    // from the script that serves it (SEASLUGRP_SHEET, rule D4), the corals' board before; its replay's units, the app's
+    // Its leaderboard (core.js SUBJECTS seaslug board): asked as &s=seaslug and shown (no gate left); its replay's units, the app's
     // (UNITS gen, read with its own tree in force: sync.js rpUnits). The sheet's replies are fixtures inside the page's
     // fetch (rule D1).
     //
@@ -474,8 +473,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await p.waitForFunction(() => HAVE >= 4, null, {timeout: 30000});
     const sb = await p.evaluate(async () => {
       const s0 = window.SHEET_STUB,
-        asked = [],
-        sv0 = store.get(SHEETV, 0);
+        asked = [];
       await Promise.all(Object.values(boardP));
       Object.keys(boardP).forEach(k => delete boardP[k]);
       Object.keys(boardAt).forEach(k => delete boardAt[k]);
@@ -493,30 +491,18 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
         return text();
       };
       try {
-        store.set(SHEETV, SEASLUGRP_SHEET - 1);
         go('board');
-        const before = await shown(),
-          live0 = boardLive(SUBJ),
-          rp0 = rpOn(SUBJ, sheetV()),
-          asked0 = asked.splice(0);
-        store.set(SHEETV, SEASLUGRP_SHEET);
-        Object.keys(boardP).forEach(k => delete boardP[k]);
-        viewBoard();
-        const after = await shown();
+        const after = await shown(),
+          rp = rpOn(SUBJ);
         // its replay's units from its own tree, whichever subject is on screen
         const units = inSubject('coral', () => rpUnits(subjectOf('seaslug')));
-        return {before, live0, rp0, asked0, after, asked, live1: boardLive(SUBJ), units: !!units && !!units['g:Chromodoris']};
+        return {rp, after, asked, live: boardLive(SUBJ), units: !!units && !!units['g:Chromodoris']};
       } finally {
         window.SHEET_STUB = s0;
-        store.set(SHEETV, sv0);
       }
     });
     check(
-      !sb.live0 && !sb.rp0 && /Coral P/.test(sb.before) && sb.asked0.every(a => a === 'board=1'),
-      `2: before its script, no sea slug board: ${JSON.stringify(sb)}`
-    );
-    check(
-      sb.live1 && /Slug P/.test(sb.after) && /41%/.test(sb.after) && sb.asked.every(a => a === 'board=1&s=seaslug'),
+      sb.live && sb.rp && /Slug P/.test(sb.after) && /41%/.test(sb.after) && sb.asked.every(a => a === 'board=1&s=seaslug'),
       `2: the sea slug board: ${JSON.stringify(sb)}`
     );
     check(sb.units, '2: its replay units read with its own tree in force');
@@ -619,8 +605,8 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
   // 4. Odd one out (proto/oddone.js, the Lab) on the sea slugs, as tests/fish.smoke.js oddOne plays it on the fish: the genera of
   // three declared look-alike pairs unlocked and one genus with none among them, every other genus locked; the photos stubbed (its
   // tiles are its choices). 24 rounds: four photos, three observations of one genus and one of another, all unlocked, all different
-  // observations (rule P4); the odd one a declared look-alike of the genus shown three times whenever one is unlocked, any unlocked
-  // genus else; the tile ticked is the odd one and the verdict true to the tile tapped; no progress, log or answer count changes;
+  // observations (rule P4); the odd one always a look-alike of the genus shown three times (the quiz's duel draw, quiz.js
+  // duelPick), the genus with no look-alike never drawn; the tile ticked is the odd one and the verdict true to the tile tapped; no progress, log or answer count changes;
   // one screen before the answer, after it and with More open at 390 and 1280 px.
   {
     const {ctx, p, errs} = await page(b, base, () => {
@@ -692,6 +678,8 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
           before = rec(),
           pairs = UNITS[SUBJ.id].pairs(),
           met = unlocked(),
+          allPairs = [...pairs, ...dataLooks(met), ...mimPairs(met)],
+          alone = met.find(n => !allPairs.some(([a, c]) => (a === n && met.includes(c)) || (c === n && met.includes(a)))),
           find = f => {
             for (const n of pool())
               for (const v of ['wide', 'medium', 'macro']) {
@@ -726,9 +714,11 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
             `round ${i + 1}: a genus not unlocked: ${units}`
           );
           ok(new Set(L.map(x => x.p.o || x.p.f)).size === 4, `round ${i + 1}: one observation twice`);
-          const looks = met.filter(o => pairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
-          if (looks.length) ok(looks.includes(odd), `round ${i + 1}: ${odd} is no declared look-alike of ${maj}, among ${looks}`);
-          kinds.add(looks.length ? 'look' : 'any');
+          // the pair is the quiz's duel draw (quiz.js duelPick): a declared look-alike, or one of the data's
+          const looks = met.filter(o => allPairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
+          ok(looks.includes(odd), `round ${i + 1}: ${odd} is no look-alike of ${maj}, among ${looks}`);
+          ok(odd !== alone && maj !== alone, `round ${i + 1}: ${alone}, a genus with no look-alike, was drawn`);
+          kinds.add(`${maj}>${odd}`);
           places.add(by[odd][0]);
           const tap = i % 4;
           document.querySelector(`${sel}[data-c="${tap}"]`).click();
@@ -742,7 +732,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
           );
           document.getElementById('next').click();
         }
-        ok(kinds.size === 2, `kinds seen (a look-alike, any genus): ${[...kinds]}`);
+        ok(kinds.size >= 3, `look-alike pairs seen (either way round): ${[...kinds]}`);
         ok(places.size === 4, `places of the odd one: ${[...places]}`);
         ok(rec() === before, 'playing it changed the record, log or answer count');
         ok(unlocked().length === met.length && met.every(n => introduced(n)), 'playing it opened a unit');
@@ -817,7 +807,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
   }
 
   // 5b. Down the tree (proto/downtree.js, the Lab) on the sea slugs, whose tree has a family that is structure only (Codex review
-  // #1387): their genera and species (the sheet's SCI_SHEET) unlocked, the photos stubbed; tests/downtree.check.js plays the rounds:
+  // #1387): their genera and species unlocked, the photos stubbed; tests/downtree.check.js plays the rounds:
   // every walk starts at a genus, never at the family, and is two steps.
   {
     const {ctx, p, errs} = await page(b, base, () => {
@@ -842,7 +832,6 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await ready(p);
     const n = await p.evaluate(() => {
       document.querySelectorAll('.unlock').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
-      store.set(SHEETV, SCI_SHEET);
       const G = pool()
           .filter(n => ['wide', 'medium', 'macro'].some(v => gamePics(n, v).length))
           .slice(0, 12),

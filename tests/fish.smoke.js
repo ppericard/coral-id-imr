@@ -176,7 +176,7 @@ async function findTheX(b, base, errs) {
   });
   const q = await c.newPage();
   q.on('pageerror', e => errs.push(`find the X: ${e.message}`));
-  await q.goto(base + '#practice/quiz');
+  await q.goto(base + '#fish/practice/quiz');
   await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .q'), null, {
     timeout: 30000
   });
@@ -245,7 +245,7 @@ async function findTheX(b, base, errs) {
         ok(a.g === t && a.a === pick && a.ok === (pick === t ? 1 : 0), 'unit shown, unit of the photo tapped');
         ok(a.ph === set.shown[0].f && a.ph === set.find.find(x => x.n === t).p.f, `its photo: ${a.ph}`);
         ok(a.ch === ch.join(' '), `the four units: ${a.ch}`);
-        // the photo tapped (the queue keeps it whatever the sheet's version: core.js logOut strips it at the send)
+        // the photo tapped (the queue keeps it, and sends it)
         ok(a.pa === set.find.find(x => x.n === pick).p.f, `the photo tapped: ${a.pa}`);
         ok(a.e > 0.25 && a.e < 1, `expected ${a.e} over 1 in 4`);
         // timed from its gate (smokeAnswer counted the four tiles in, then tapped): a few tenths at most
@@ -324,7 +324,7 @@ async function findTheX(b, base, errs) {
   return r.map(m => `find the X: ${m}`);
 }
 // (11b) Find the X on the species (REE-63): the species by their common names and by their scientific names, both levels on
-// (SPECIES_SHEET, SCI_SHEET: rule D4), every family at Advanced so their species are in play, met. FIND.P is 1 for the run:
+// (no gate left), every family at Advanced so their species are in play, met. FIND.P is 1 for the run:
 // a species asked (rank species) comes with three species of its own kind of name, each its own unit with a tile, never a
 // family, a genus or the other kind of name; logged quiz|f at the rank species (a scientific name's with no |sc or |so);
 // the question is kept when the player leaves and comes back (the pending question: its four tiles are back, unanswered).
@@ -348,7 +348,7 @@ async function findTheXSpecies(b, base, errs) {
   });
   const q = await c.newPage();
   q.on('pageerror', e => errs.push(`find the X species: ${e.message}`));
-  await q.goto(base + '#practice/quiz');
+  await q.goto(base + '#fish/practice/quiz');
   await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .q'), null, {
     timeout: 30000
   });
@@ -357,7 +357,6 @@ async function findTheXSpecies(b, base, errs) {
     const fails = [],
       ok = (x, m) => x || fails.push(m),
       closeCards = () => document.querySelectorAll('.unlock').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
-    store.set(SHEETV, Math.max(SPECIES_SHEET, SCI_SHEET));
     Q.sci = true;
     stateBump();
     // every family at Advanced and met: their genera and species come into play, as the scientific names and the
@@ -590,8 +589,8 @@ async function sameDifferent(b, base, errs) {
       if (same) ok(a.p.o !== c.p.o || !a.p.o, `round ${i + 1}: one observation twice (${a.p.o})`);
       else
         ok(
-          pairs.some(([x, y]) => (x === a.n && y === c.n) || (x === c.n && y === a.n)),
-          `round ${i + 1}: ${a.n} and ${c.n} are no declared pair`
+          [...pairs, ...dataLooks(met), ...mimPairs(met)].some(([x, y]) => (x === a.n && y === c.n) || (x === c.n && y === a.n)),
+          `round ${i + 1}: ${a.n} and ${c.n} are no look-alike pair (the quiz's duel draw: declared, the data's, the mimicry class's)`
         );
       kinds.add(same ? 'same' : 'diff');
       document.querySelector(`#view .sdq [data-sd="${i % 3 ? 'same' : 'diff'}"]`).click();
@@ -626,8 +625,8 @@ async function sameDifferent(b, base, errs) {
 // (14) Odd one out (proto/oddone.js, the Lab) on the fish: the families of three declared look-alike pairs unlocked, and one
 // family with no look-alike among them, every other family locked; the photos stubbed (its tiles are its choices). 40 rounds:
 // four photos of three observations of one family and one of another, all unlocked and all different observations (rule P4);
-// the odd one a declared look-alike of the family shown three times whenever one is unlocked, any unlocked family else; both
-// cases and every place come; the tile of the odd one is the one ticked and the verdict true to the tile tapped; the answers
+// the odd one always a look-alike of the family shown three times (the quiz's duel draw, quiz.js duelPick), the family with no
+// look-alike never drawn; several pairs and every place come; the tile of the odd one is the one ticked and the verdict true to the tile tapped; the answers
 // change no progress, log or answer count and open no family (untimed, no effect on progress); one screen before the answer, after
 // it and with More open at 390 and 1280 px.
 async function oddOne(b, base, errs) {
@@ -699,6 +698,8 @@ async function oddOne(b, base, errs) {
       before = rec(),
       pairs = UNITS[SUBJ.id].pairs(),
       met = unlocked(),
+      allPairs = [...pairs, ...dataLooks(met), ...mimPairs(met)],
+      alone = met.find(n => !allPairs.some(([a, c]) => (a === n && met.includes(c)) || (c === n && met.includes(a)))),
       // The family a photo file belongs to, and the photo's record, among every family of the game.
       find = f => {
         for (const n of Object.keys(TREEU.gen)) {
@@ -735,9 +736,11 @@ async function oddOne(b, base, errs) {
         `round ${i + 1}: a family not unlocked: ${units}`
       );
       ok(new Set(L.map(x => x.p.o || x.p.f)).size === 4, `round ${i + 1}: one observation twice`);
-      const looks = met.filter(o => pairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
-      if (looks.length) ok(looks.includes(odd), `round ${i + 1}: ${odd} is no declared look-alike of ${maj}, among ${looks}`);
-      kinds.add(looks.length ? 'look' : 'any');
+      // the pair is the quiz's duel draw (quiz.js duelPick): a declared look-alike, or one of the data's or the mimicry class's
+      const looks = met.filter(o => allPairs.some(([a, c]) => (a === maj && c === o) || (c === maj && a === o)));
+      ok(looks.includes(odd), `round ${i + 1}: ${odd} is no look-alike of ${maj}, among ${looks}`);
+      ok(odd !== alone && maj !== alone, `round ${i + 1}: ${alone}, a family with no look-alike, was drawn`);
+      kinds.add(`${maj}>${odd}`);
       places.add(by[odd][0]);
       const tap = i % 4;
       document.querySelector(`${sel}[data-c="${tap}"]`).click();
@@ -751,7 +754,7 @@ async function oddOne(b, base, errs) {
       );
       document.getElementById('next').click();
     }
-    ok(kinds.size === 2, `kinds seen (a look-alike, any family): ${[...kinds]}`);
+    ok(kinds.size >= 3, `look-alike pairs seen (either way round): ${[...kinds]}`);
     ok(places.size === 4, `places of the odd one: ${[...places]}`);
     ok(rec() === before, 'playing it changed the record, log or answer count');
     ok(unlocked().length === met.length && met.every(n => introduced(n)), 'playing it opened a unit');
@@ -942,9 +945,8 @@ async function downTree(b, base, errs) {
     names: document.querySelectorAll('#view .dtq .dtans [data-n]').length
   }));
   if (none.names || !/Meet a few in the quiz first/.test(none.note)) fails.push(`families alone: ${JSON.stringify(none)}`);
-  // Their genera and species too (the species level is on from the sheet's SCI_SHEET).
+  // Their genera and species too (the species level is on: no gate left).
   const n = await q.evaluate(() => {
-    store.set(SHEETV, SCI_SHEET);
     Q.sci = true;
     stateBump();
     const F = pool().filter(n => !rankOf(n) && isOpenFam(n)),
@@ -1199,7 +1201,7 @@ async function freshSeed(b, base, errs, seed, fresh) {
   }, seed);
   const q = await c6.newPage();
   q.on('pageerror', e => errs.push(`new player ${seed}: ${e.message}`));
-  await q.goto(base + '#practice/quiz');
+  await q.goto(base + '#fish/practice/quiz');
   await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .q'), null, {
     timeout: 30000
   });
@@ -1497,9 +1499,8 @@ async function freshSeed(b, base, errs, seed, fresh) {
 
 // (10b) The names step on the welcome card (app.js UNITS namesStep, quiz.js namesAskShow; Pierre, 2026-11-04): after "How well do
 // you know reef fish?" a player who is not at IMR is asked which names to learn, on its own card (not the question's), and
-// each answer sets the What I learn rows; "I'm at IMR" is not asked; a device that has not heard the sheet script at the
-// species level (rule D4) is not asked; Escape leaves the record as it plays. Cases: [welcome answer, sheet version heard,
-// names answer or 'esc', the rows after: [Common names on, Scientific names on]].
+// each answer sets the What I learn rows; "I'm at IMR" is not asked; Escape leaves the record as it plays. Cases: [welcome
+// answer, sheet version heard, names answer or 'esc', the rows after: [Common names on, Scientific names on]].
 async function namesCard(b, base, errs) {
   const fails = [];
   const cases = [
@@ -1507,8 +1508,7 @@ async function namesCard(b, base, errs) {
     ['know', 300, 'both', [true, true]],
     ['new', 300, 'common', [true, false]],
     ['know', 300, 'esc', [true, false]],
-    ['imr', 300, null, [true, true]],
-    ['new', 0, null, [true, false]]
+    ['imr', 300, null, [true, true]]
   ];
   for (const [pick, v, names, want] of cases) {
     const tag = `names step ${pick}/${v}/${names}`;
@@ -1531,7 +1531,7 @@ async function namesCard(b, base, errs) {
     }, v);
     const q = await c.newPage();
     q.on('pageerror', e => errs.push(`${tag}: ${e.message}`));
-    await q.goto(base + '#practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY && document.querySelector('.unlock.startq'), null, {timeout: 30000});
     await q.click(`.unlock.startq [data-start="${pick}"]`);
     await q
@@ -1615,7 +1615,7 @@ async function quizAndProgress(b, base, errs) {
   }, CORAL);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto(base + '#practice/quiz');
+  await p.goto(base + '#fish/practice/quiz');
   await p.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU, null, {timeout: 30000});
   await qa.install(p);
   const out = await p.evaluate(() => {
@@ -2027,6 +2027,12 @@ async function quizAndProgress(b, base, errs) {
     // The Scientific names offer due (a family at Advanced): it says what is next, the card waits for it. Answered, still
     // no card right after a first "Not now" on circle 3: its offer comes back.
     const sq = Q.sci;
+    // The Common names row off (no gate hides the species level now): the species of a family at Advanced would be units
+    // still to meet, and this scenario is about the families and the circles.
+    const spq = [Q.sp, Q.spO];
+    Q.sp = false;
+    Q.spO = true;
+    stateBump();
     ok(!bonusOfferDue() || !allMetDue(), 'all met: never while the Scientific names offer is due');
     Q.sci = false; // the offer answered
     ok(!allMetDue(), 'all met: no card after a first Not now on circle 3 ' + JSON.stringify(allMetDue()));
@@ -2084,6 +2090,9 @@ async function quizAndProgress(b, base, errs) {
       sq === undefined ? delete Q.sci : (Q.sci = sq);
       stateBump();
     }
+    spq[0] === undefined ? delete Q.sp : (Q.sp = spq[0]);
+    spq[1] === undefined ? delete Q.spO : (Q.spO = spq[1]);
+    stateBump();
     // Back as it was: the answers, the floor, the prompt spacing, the cards seen.
     am.forEach(([n, s]) => (s ? (P[n] = s) : delete P[n]));
     faDrop(P);
@@ -2123,11 +2132,15 @@ async function quizAndProgress(b, base, errs) {
     // The scientific genera (app.js treeGenera, docs/FISH_PATH.md "Levels", branch B): one unit per genus of the
     // species of each family in play, in every circle, never two families; offered once a family is
     // at Advanced, a family's genera in play only from its Advanced; their questions and typed answers among genera only,
-    // a family's among families; never a duel pair. Circles 2 and 3's from GENERA_SHEET (rule D4), circle 1's before.
+    // a family's among families; never a duel pair. Every circle's (no gate left).
     const sci = SETS().find(S => S.k === 'sci'),
       G = TREEU.sci,
-      slate = [...TREEU.c1, ...TREEU.c2, ...TREEU.c3],
-      gv0 = store.get(SHEETV, 0);
+      slate = [...TREEU.c1, ...TREEU.c2, ...TREEU.c3];
+    // The Common names row off until the species level below (no gate hides it now): a family at Advanced would bring its
+    // species by common name into the pool, and these checks are about the genera.
+    Q.sp = false;
+    Q.spO = true;
+    stateBump();
     ok(G.length > 200 && G.every(n => GX(n).rank === 'genus' && slate.includes(GX(n).parent)), 'sci: genera of the families in play');
     ok(
       [1, 2, 3].every(c => G.some(n => GX(n).circle === c && GX(GX(n).parent).circle === c)),
@@ -2138,19 +2151,12 @@ async function quizAndProgress(b, base, errs) {
         new Set(G.map(n => GX(n).name)).size === G.length,
       'sci: a genus in one family only'
     );
-    store.set(SHEETV, GENERA_SHEET - 1);
-    ok(
-      !generaOn() && sci.all().length === G.filter(n => GX(n).circle === 1).length && !setOf('g:Aeoliscus'),
-      'sci: circle 1’s alone below GENERA_SHEET'
-    );
-    ok(!typeMatch('Aeoliscus', 'genus'), 'sci: no typed name of theirs below GENERA_SHEET (Codex review #1067)');
-    store.set(SHEETV, GENERA_SHEET);
-    ok((typeMatch('Aeoliscus', 'genus') || {}).g === 'g:Aeoliscus', 'sci: typed, from GENERA_SHEET');
+    ok(sci.all().length === G.length && !!setOf('g:Aeoliscus'), 'sci: every circle’s genera, no gate left');
+    ok((typeMatch('Aeoliscus', 'genus') || {}).g === 'g:Aeoliscus', 'sci: typed');
     ok(
       G.every(n => isBonus(n) && setOf(n) === sci),
       'sci: every genus in its set, opened or not'
     );
-    store.set(SHEETV, gv0); // the version the smoke runs at (no species unit in the draw below)
     TREEU.c1.forEach(n => pgAt(n, 0.2));
     ok(!sci.units().length, 'sci: no genus in play before a family is at Advanced');
     // The boundary: at Open Water nothing, at Advanced the family's
@@ -2346,22 +2352,17 @@ async function quizAndProgress(b, base, errs) {
     delete Q.sciO;
     stateBump();
     bonusSet(false, 'sci');
+    delete Q.sp;
+    delete Q.spO;
+    stateBump();
     route();
     // The species level, step 1 (docs/reviews/2026-11-14-species-step1.md):
-    // off below SPECIES_SHEET (rule D4); on, a family at Advanced (the Spadefishes, above) brings its species one at a
+    // no gate left; a family at Advanced (the Spadefishes, above) brings its species one at a
     // time, the first in its order, labelled by the player's first common name, the scientific name under each choice.
     {
       const spS = SETS().find(S => S.k === 'sp'),
-        v0 = store.get(SHEETV, 0),
         own = TREEU.spl.filter(n => GX(n).parent === 'f:Spadefishes' && photoAny(n));
-      store.set(SHEETV, SPECIES_SHEET - 1);
-      ok(
-        !spOn() && !spS.auto().length && !pool().some(n => rankOf(n) === 'species') && UNITS.fish.tree() === TREEU.tree,
-        'species: off below SPECIES_SHEET'
-      );
-      ok(!learnRows().some(r => r.k === 'sp'), 'species: no Common names row below SPECIES_SHEET');
-      store.set(SHEETV, SPECIES_SHEET);
-      ok(spOn() && UNITS.fish.tree() === TREEU.treeSp, 'species: on from SPECIES_SHEET, the tree with the species units');
+      ok(UNITS.fish.tree() === TREEU.treeSci, 'species: the tree with the species units');
       const L = spS.auto(),
         t = own[0];
       ok(
@@ -2389,7 +2390,7 @@ async function quizAndProgress(b, base, errs) {
         store.set(INTRO.KEY, m);
         ok(!G.some(introduced), 'species: the group taken back for the checks below');
       }
-      // The What I learn card's Common names row (Q404 A): no row below SPECIES_SHEET (rule D4); on with no switch tapped;
+      // The What I learn card's Common names row (Q404 A): on with no switch tapped;
       // off, the species stop being asked (their bars kept, Q402 A); on again, back.
       const cr = () => learnRows().find(r => r.k === 'sp');
       ok(cr() && rowOn(cr()), 'species: the card shows Common names, on');
@@ -2430,11 +2431,10 @@ async function quizAndProgress(b, base, errs) {
       ok(!typeMatch(GX(t).name) || typeMatch(GX(t).name).g !== t, 'species: a family question never reads it as a species');
       // its sheet: the species' own (core.js treeSheets go)
       ok(treeSheets(TREEF).go(t) === 's:' + GX(t).sci, 'species: its unit opens its species sheet');
-      store.set(SHEETV, v0);
       dropPlans();
       route();
     }
-    // The species by their scientific names (the species step 2 plan, #1273): off below SCI_SHEET (rule D4); on, a
+    // The species by their scientific names (the species step 2 plan, #1273): no gate left; a
     // scientific genus in play at Advanced brings its first species through pool(), its card marks the milestone, its
     // wrong choices are scientific names, a choice answered logs |sc or |so at the rank species, its genus alone typed is a
     // smaller fault (Q394: the scoring record's z), its unit opens its species' sheet.
@@ -2445,24 +2445,15 @@ async function quizAndProgress(b, base, errs) {
       stateBump();
       pgAt('f:Spadefishes', 0.9);
       const S2 = SETS().find(S => S.k === 'ssp'),
-        v0 = store.get(SHEETV, 0),
         g = pool().find(n => rankOf(n) === 'genus' && TREEU.ssl.some(u => GX(u).parent === n && photoAny(u))),
         logged = () => (SYNC ? SYNC.log : store.get(LOG0, [])).slice(-1)[0] || {};
-      store.set(SHEETV, SCI_SHEET - 1);
-      ok(!sciSpOn() && !S2.all().length && !S2.auto().length && UNITS.fish.tree() !== TREEU.treeSci, 'sci species: off below SCI_SHEET');
-      store.set(SHEETV, SCI_SHEET);
       ok(!!g, 'sci species: a scientific genus in play');
       if (g) {
         pgAt(g, 0.9);
         const L = S2.auto(),
           t = L[0];
         ok(
-          sciSpOn() &&
-            UNITS.fish.tree() === TREEU.treeSci &&
-            L.length >= 1 &&
-            L.length <= 4 &&
-            L.every(n => GX(n).parent === g) &&
-            pool().includes(t),
+          UNITS.fish.tree() === TREEU.treeSci && L.length >= 1 && L.length <= 4 && L.every(n => GX(n).parent === g) && pool().includes(t),
           'sci species: its genus at Advanced brings its first species, four while the level opens its group: ' + L
         );
         ok(/unlocked scientific names/.test(introCard(t).body), 'sci species: its card marks the milestone');
@@ -2497,7 +2488,6 @@ async function quizAndProgress(b, base, errs) {
       }
       Q.sci = q0;
       stateBump();
-      store.set(SHEETV, v0);
       dropPlans();
       route();
     }
@@ -2634,7 +2624,7 @@ async function uiAndAccess(b, base, errs) {
     if (!h0.fits) ui.push(`${width}px Home with the subject row: more than one screen ${JSON.stringify(h0)}`);
     // Learn: the header switch shows there, in its place (next to the logo, one line, clear of the controls), and the
     // header and its items do not move between Home and Learn.
-    await q.evaluate(() => (location.hash = '#learn/genera'));
+    await q.evaluate(() => (location.hash = '#coral/learn/genera'));
     await q.waitForFunction(() => window.ROUTED === 'genera' && document.querySelector('#view .gdiv'), null, {timeout: 15000});
     const l0 = await look();
     if (l0.chip !== 'coral*,fish' || !l0.shown || !l0.named || !l0.nextToLogo || !l0.clear || !l0.inLine || l0.hdr[0] !== l0.hdr[1])
@@ -2771,7 +2761,7 @@ async function uiAndAccess(b, base, errs) {
     // rule S3), in the key's order, only those that hold a family of the slate (every circle),
     // each under its number and title as the key prints them, every family under its own group; the key credited in full
     // under the list.
-    await q.evaluate(() => (location.hash = '#learn/genera'));
+    await q.evaluate(() => (location.hash = '#fish/learn/families'));
     await q.waitForFunction(() => document.querySelector('#view .gdiv'), null, {timeout: 15000});
     const fam = await q.evaluate(() => {
       const K = TREEU.key || {},
@@ -3157,7 +3147,7 @@ async function uiAndAccess(b, base, errs) {
     });
     if (!/^Juvenile: Orange-yellow with vertical white bands/.test(jl.text) || jl.src < 1 || !jl.after)
       ui.push(`${width}px the species sheet's juvenile line: ${JSON.stringify(jl)}`);
-    await q.evaluate(() => (location.hash = '#practice/quiz'));
+    await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
     await q.waitForFunction(() => document.querySelector('#view .q'), null, {timeout: 15000});
     // The first-meeting cards over the first question: closed one by one with their own button.
     for (let i = 0; i < 8 && (await q.$('.unlock')); i++) await q.click('.unlock .next:not(.sec)');
@@ -3302,7 +3292,7 @@ async function uiAndAccess(b, base, errs) {
     )
       ui.push(`${width}px a shared name typed: ${JSON.stringify(shared)}`);
     await wide('the answer');
-    await q.evaluate(() => (location.hash = '#progress'));
+    await q.evaluate(() => (location.hash = '#fish/progress'));
     await q.waitForFunction(() => document.querySelector('#view .pgame'), null, {timeout: 15000});
     await wide('My progress');
     // The bar's note names the subject's unit (SUBJECTS one), never "genus" on fish.
@@ -3516,7 +3506,7 @@ async function uiAndAccess(b, base, errs) {
     await wide('the fish achievements');
     // A wink, made due at this count (the first threshold moved here, none shown yet).
     const wk = await q.evaluate(() => {
-      location.hash = '#practice/quiz';
+      location.hash = '#fish/practice/quiz';
       return new Promise(ok =>
         setTimeout(() => {
           document.querySelectorAll('.unlock').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
@@ -3532,7 +3522,7 @@ async function uiAndAccess(b, base, errs) {
     if (!wk.wink || wk.seen !== 1) ui.push(`${width}px wink: ${JSON.stringify(wk)}`);
     await wide('a wink');
     // Back to the corals through the header switch: one click, no menu.
-    await q.evaluate(() => (location.hash = '#practice/quiz'));
+    await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
     await q.waitForFunction(() => document.querySelector('#view .q'), null, {timeout: 15000});
     for (let i = 0; i < 8 && (await q.$('.unlock')); i++) await q.click('.unlock .next:not(.sec)');
     await q.click('#subjc [data-subj="coral"]');
@@ -3568,7 +3558,7 @@ async function uiAndAccess(b, base, errs) {
     // dark, the question unanswered and answered (Next on screen). The sync is stubbed in memory only after the answer
     // (rule D1: no call to the sheet).
     for (const theme of ['light', 'dark']) {
-      await q.evaluate(() => (location.hash = '#practice/quiz'));
+      await q.evaluate(() => (location.hash = '#coral/practice/quiz'));
       // A card due is out of the way first: the start question (answered by its first choice), then any other.
       await q.waitForFunction(() => document.querySelector('.unlock.startq, #view .q'), null, {timeout: 15000});
       if (await q.$('.unlock.startq [data-start]'))
@@ -3607,7 +3597,7 @@ async function uiAndAccess(b, base, errs) {
           childList: true,
           subtree: true
         });
-        location.hash = '#practice/quiz'; // a question opens under it: taken away, not told, never painted over it
+        location.hash = '#coral/practice/quiz'; // a question opens under it: taken away, not told, never painted over it
         for (let i = 0; i < 40 && !document.querySelector('#view .q'); i++) await wait(100);
         r.over = over;
         r.pulled = !toast().length && !store.get('reefid-board-told', 0);
@@ -3796,7 +3786,7 @@ async function uiAndAccess(b, base, errs) {
     if (door.title !== 'Identify a fish' || door.links !== '#fish/identify/key' || door.coral || !door.soon)
       ui.push(`${width}px Home's Identify door, Fish on: ${JSON.stringify(door)}`);
     await wide('Home, Fish on');
-    await q.evaluate(() => (location.hash = '#identify/key'));
+    await q.evaluate(() => (location.hash = '#fish/identify/key'));
     await q.waitForFunction(() => window.ROUTED === 'fishkey', null, {timeout: 15000}).catch(() => {});
     const f = await page();
     if (
@@ -3829,7 +3819,7 @@ async function uiAndAccess(b, base, errs) {
       )
       .catch(() => {});
     const c = await page();
-    if (c.hash !== '#identify/key' || c.soon || !/Coral ID Key|growth form/i.test(c.text))
+    if (c.hash !== '#coral/identify/key' || c.soon || !/Coral ID Key|growth form/i.test(c.text))
       ui.push(`${width}px corals chosen on the Fish ID Key: ${JSON.stringify({...c, text: c.text.slice(0, 160)})}`);
     // The Fish ID Key's address with the corals on: the address says its subject, so Fish comes on screen (a fish page
     // can be linked).
@@ -3844,11 +3834,11 @@ async function uiAndAccess(b, base, errs) {
     const f2 = await page();
     if (f2.hash !== '#fish/identify/key' || !f2.soon)
       ui.push(`${width}px Fish chosen on the Coral ID Key: ${JSON.stringify({...f2, text: ''})}`);
-    await q.evaluate(() => (location.hash = '#identify/key?form=B'));
+    await q.evaluate(() => (location.hash = '#coral/identify/key?form=B'));
     await q.waitForFunction(() => SUBJ.id === 'coral', null, {timeout: 15000}).catch(() => {});
     await q.waitForTimeout(400);
     const d = await page();
-    if (d.subj !== 'coral' || !d.hash.startsWith('#identify/key?form=B') || d.soon)
+    if (d.subj !== 'coral' || !d.hash.startsWith('#coral/identify/key?form=B') || d.soon)
       ui.push(`${width}px a Coral ID Key link with Fish on: ${JSON.stringify({...d, text: ''})}`);
     // REE-211: the corals' Identify door has no "soon" tag (their key is built).
     await q.evaluate(() => (location.hash = '#home'));
@@ -3859,10 +3849,10 @@ async function uiAndAccess(b, base, errs) {
     }));
     if (!ct.door || ct.tag) ui.push(`${width}px Home's Identify door, Coral on, has a "soon" tag: ${JSON.stringify(ct)}`);
     // A fish page linked straight (the subject prefix in the app's addresses): a new tab on a fish
-    // address opens that page with Fish on screen; a coral address without a prefix keeps the subject chosen there.
+    // address opens that page with Fish on screen.
     for (const [h, key] of [
       ['fish/practice/quiz', 'quiz'],
-      ['fish/learn/' + C.SUBJECTS.find(x => x.hash).many, 'genera']
+      ['fish/learn/' + C.SUBJECTS.find(x => x.id === 'fish').many, 'genera']
     ]) {
       const q5 = await c5.newPage();
       await q5.goto(base + '#' + h);
@@ -3899,7 +3889,7 @@ async function uiAndAccess(b, base, errs) {
     }));
     if (nh.hidden !== 'hidden' || !nh.row || nh.over > 0) ui.push(`${width}px admin header on Home: ${JSON.stringify(nh)}`);
     // Another page (Learn): the header's control.
-    await q.evaluate(() => (location.hash = '#learn/genera'));
+    await q.evaluate(() => (location.hash = '#coral/learn/genera'));
     await q.waitForFunction(() => window.ROUTED === 'genera' && document.querySelector('#view .gdiv'), null, {timeout: 15000});
     // Signed out, the two sides do not fit beside the Sign in pill: one chip with the subject on screen, one click to the
     // other ([data-flip]); signed in, the two sides.
@@ -4305,7 +4295,7 @@ async function mainScenarios(b, base, errs) {
     if (Number(r.fishHold || 0) !== 0 || Number(r.coralHold) !== 5)
       rv.push(`the sheet's hold went to the wrong subject: ${JSON.stringify(r)}`);
     // (3) A wink with questions planned and a mix-up queued: neither is taken.
-    await q.evaluate(() => (location.hash = '#practice/quiz'));
+    await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
     await q.waitForSelector('#view .q');
     const w = await q.evaluate(
       () =>
@@ -4354,15 +4344,15 @@ async function mainScenarios(b, base, errs) {
         '#' +
           C.routeOut(
             'genera',
-            C.SUBJECTS.find(s => s.hash)
+            C.SUBJECTS.find(s => s.id === 'fish')
           )
     )
       rv.push(`Fish chosen on a coral genus sheet: ${JSON.stringify(ex)}`);
     await c3.close();
   }
-  // (6b) From the script that serves each subject's own opening hold (sync.js HOLDS_SHEET, holdOf; Code.gs holdsInto_),
-  // each subject takes its own from holds: the fish's here, the corals' under their key, the fish's in force on screen
-  // (model.js HOLDS). Before that script, the stub above (v 29): the corals' alone, the fish keeping the device's.
+  // (6b) From the script that serves each subject's own opening hold (sync.js holdOf; Code.gs holdsInto_), each subject
+  // takes its own from holds: the fish's here, the corals' under their key, the fish's in force on screen (model.js
+  // HOLDS).
   {
     const c6 = await b.newContext({viewport: {width: 1280, height: 800}, serviceWorkers: 'block'});
     await c6.route(
@@ -4387,10 +4377,10 @@ async function mainScenarios(b, base, errs) {
         'reefid-sync-fish-progress': JSON.stringify(F)
       };
       const H = {hold: 5, holdIds: [], holds: {coral: {h: 5, ids: []}, fish: {h: 2, ids: []}}};
-      // HOLDS_SHEET: sync.js's, read when the app asks (after it has loaded).
+      // SHEET_FLOOR: core.js's, read when the app asks (after it has loaded).
       window.SHEET_STUB = (url, o) => {
         const reply = o && o.method === 'POST' ? {ok: true, log: true, rev: 3, ...H} : {ok: true, found: true, data, rev: 2, ...H};
-        return Promise.resolve({json: () => Promise.resolve({...reply, v: HOLDS_SHEET})});
+        return Promise.resolve({json: () => Promise.resolve({...reply, v: SHEET_FLOOR})});
       };
     });
     const q = await c6.newPage();
@@ -4494,19 +4484,21 @@ async function mainScenarios(b, base, errs) {
       } catch (e) {}
     });
     const q = await c4.newPage();
-    await q.goto(base + '#practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     const a = await q.evaluate(() => ({subj: SUBJ.id, fish: !!TREEU, cached: !!TREEP}));
     // A link to a fish page while fish.json still fails: the corals' page, never stuck on Loading.
     await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
-    await q.waitForFunction(() => location.hash === '#practice/quiz' && window.ROUTED === 'quiz', null, {timeout: 15000}).catch(() => {});
+    await q
+      .waitForFunction(() => location.hash === '#coral/practice/quiz' && window.ROUTED === 'quiz', null, {timeout: 15000})
+      .catch(() => {});
     const dl = await q.evaluate(() => ({
       hash: location.hash,
       subj: SUBJ.id,
       routed: window.ROUTED,
       loading: /Loading/.test(document.getElementById('view').innerText)
     }));
-    if (dl.hash !== '#practice/quiz' || dl.subj !== 'coral' || dl.routed !== 'quiz' || dl.loading)
+    if (dl.hash !== '#coral/practice/quiz' || dl.subj !== 'coral' || dl.routed !== 'quiz' || dl.loading)
       rv.push(`a fish link while fish.json fails: ${JSON.stringify(dl)}`);
     fail = false;
     const b2 = await q.evaluate(() =>
@@ -4565,7 +4557,7 @@ async function mainScenarios(b, base, errs) {
     });
     const q = await c7.newPage();
     q.on('pageerror', e => errs.push(`welcome ${pick}: ${e.message}`));
-    await q.goto(base + '#practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY && document.querySelector('.unlock.startq'), null, {timeout: 30000});
     const card = await q.evaluate(() => {
       const d = document.querySelector('.unlock.startq');
@@ -4589,6 +4581,11 @@ async function mainScenarios(b, base, errs) {
     )
       welcome.push(`welcome card: ${JSON.stringify(card)}`);
     await q.click(`.unlock.startq [data-start="${pick}"]`);
+    // the names step comes after every answer but "I'm at IMR" (no gate left: the species level is always on)
+    if (pick !== 'imr') {
+      await q.waitForSelector('.unlock.namesq [data-names="common"]', {timeout: 10000});
+      await q.click('.unlock.namesq [data-names="common"]');
+    }
     // "I'm new to reef fish": Fish basics offered first, then the quiz; the other answers go straight on.
     await q.waitForFunction(() => document.querySelector('#view .q, .unlock.basicsq'), null, {timeout: 15000}).catch(() => {});
     const after = await q.evaluate(() => ({
@@ -4752,7 +4749,7 @@ async function mainScenarios(b, base, errs) {
     });
     const q = await cf.newPage();
     q.on('pageerror', e => errs.push(`flag: ${e.message}`));
-    await q.goto(base + '#practice/quiz');
+    await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY && SUBJ.id === 'fish' && document.querySelector('#view .qph img'), null, {
       timeout: 30000
     });

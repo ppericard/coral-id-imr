@@ -378,6 +378,18 @@
   "fish-s162-cand-465630832": {
    "code": "p1g0mms3",
    "keep": "dup"
+  },
+  "fish-s162-cand-756242501": {
+   "code": "p1g1sso3",
+   "keep": "best"
+  },
+  "fish-s162-cand-756245590": {
+   "code": "p1g0smo4",
+   "keep": "best"
+  },
+  "fish-s162-cand-756245597": {
+   "code": "o1g0smo3",
+   "keep": "alt"
   }
  }
 }

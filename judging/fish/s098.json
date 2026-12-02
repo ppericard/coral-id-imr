@@ -239,6 +239,34 @@
   "fish-s098-cand-209292284": {
    "code": "o1g1sm13",
    "keep": "dup"
+  },
+  "fish-s098-cand-170969818": {
+   "code": "o1g2mlo2",
+   "keep": "best"
+  },
+  "fish-s098-cand-596885263": {
+   "code": "p1g1ms12",
+   "keep": "best"
+  },
+  "fish-s098-cand-424355710": {
+   "code": "d1g1ms1a2",
+   "keep": "best",
+   "unsure": [
+    "code"
+   ],
+   "note": "pale fish lying on the bottom, seen from the surface: possibly dead, coded a (out)"
+  },
+  "fish-s098-cand-416609221": {
+   "code": "p1g1mmo3",
+   "keep": "alt"
+  },
+  "fish-s098-cand-416609545": {
+   "code": "p1g1mlo3",
+   "keep": "best"
+  },
+  "fish-s098-cand-627149602": {
+   "code": "p1g0sl1a3",
+   "keep": "best"
   }
  }
 }

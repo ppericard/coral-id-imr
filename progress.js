@@ -142,6 +142,16 @@ const trickyHTML = (L, name, link) =>
         return href ? `<a class="chip" href="${href}" title="${t}">${inner}</a>` : `<span class="chip" title="${t}">${inner}</span>`;
       }).join('')}</p></div>`
     : '';
+// The next step, one line above the board (REE-70, finding 4; Pierre, 2026-11-26: «ok» to a "next step" line at the top of
+// My progress): after about 30 answers a player saw a 1% ring and a slate of "?" tiles, with Review first below it on a
+// phone. Review first when a unit needs it (the first of the list under the board, the one the player mixes up most:
+// weak, sorted by weight), else Practice. One tap: the unit's page, or the quiz. weak: the units to review, first first;
+// name: a unit's name in the subject's words (uname); link: a unit's page; quiz: the quiz's address. Pure on its inputs
+// (tests/nextstep.test.js).
+const nextStepHtml = (weak, name, link, quiz) =>
+  `<a class="pnext" href="${weak.length ? link(weak[0]) : quiz}"><small>Next step</small><b>${weak.length ? `Review ${name(weak[0])}` : 'Practice'}</b>${
+    weak.length > 1 ? `<span>+${weak.length - 1} more</span>` : ''
+  }<i aria-hidden="true">›</i></a>`;
 function quizBoard() {
   const list = slateGenera(),
     // A unit's page: its genus sheet, or the subject's list when it has no sheets (fish); a pair's comparison, when the
@@ -274,7 +284,7 @@ function quizBoard() {
   }
   <p class="lede"><b>In detail</b>: each ${SUBJ.one} has its own photo difficulty, recomputed after every answer: it starts with the best photos, right answers bring harder ones, a mistake eases them off, and new photos keep coming in at every level. The % is how many of the ${SUBJ.one}'s photos you would name right, one photo alone with no choices, judged only from your own answers on that ${SUBJ.one}: a right answer on a hard photo, or typed, raises it most; one among 2 easy choices, a little; a mistake lowers it, less when the photo was harder than your level. Your older answers fade as you improve, so a ${SUBJ.one} learned late catches up. A ${SUBJ.one} you have not answered stays at 0, however well you do on the others. ${Math.round(100 * DOM.EX)}% (Divemaster), once it has been asked beside each of its look-alikes, opens its mastery exam; Instructor means the exam is passed too.</p>
   <p class="lede"><b>Your tricky pairs</b>: the pairs of ${SUBJ.many} you mix up most, from your own answers alone, once you have mixed a pair up ${TRICKY.MIN} times ("3 of 5": mixed up 3 times in 5 questions that offered both). A pair you now tell apart sinks below the others. ${SUBJ.pages.includes('cmp') ? 'Tap one to see the two side by side. ' : ''}Ask yourself what tells the two apart for you.</p>
-  <div class="pgame pboard">${badge(ring, headPct(scaleUnits()), lvSummary(list))}${learnCard()}<div class="pgwrap"></div>
+  <div class="pgame pboard">${badge(ring, headPct(scaleUnits()), lvSummary(list))}${learnCard()}${nextStepHtml(weak, uname, href, esc(hr('quiz')))}<div class="pgwrap"></div>
   <aside class="gside">
     <div class="plvl" role="list" aria-label="Learning level">${STEPS.map(([k, t]) => `<span role="listitem" class="s${k}" title="${t}: ${nst(k)} ${SUBJ.many}">${lvIcon(k)}<b>${nst(k)}</b><small>${t}</small></span>`).join('')}<span role="listitem" class="pl-rev weak${count('weak') ? '' : ' zero'}" title="To review: ${count('weak')} ${SUBJ.many}"><b>${count('weak')}</b><small>Review</small></span></div>
     <p class="plvlnote"><span class="pbar"></span> = how close each ${SUBJ.one} is to Instructor</p>
@@ -430,7 +440,7 @@ const boardParts = (BA, sets = SETS(), on = S => !!Q[S.k], rk = rankOf, seen = n
 // its set is off, and those are not in play). quizBoard builds each tile's level and step from this list, so every tile
 // drawn has one.
 const boardTiles = (list, BA, SECT) => [...list, ...BA, ...SECT.flatMap(x => x.L)].filter((n, i, all) => all.indexOf(n) === i);
-// Header progress pill: always in view; the page itself is #progress.
+// Header progress pill: always in view; the page itself is #coral/progress.
 function showProg() {
   if (!DATA) return;
   const n = slateGenera(),
@@ -545,19 +555,14 @@ const eloLine = G => {
 // (docs/decisions/2026-11-18-decisions-from-comments-3.md).
 // One leaderboard per subject, never a merged ranking (core.js SUBJECTS board): the page shows the subject on screen's
 // (boardSubj), the first subject's for one without a leaderboard. The first one's is GET ?board=1; another's adds
-// &s=<id>. A subject whose board needs a later script (SUBJECTS boardSheet) waits for it, since an older script answers
-// with the first one's (rule D4). Each subject's board is cached apart (subjDev).
+// &s=<id>. Each subject's board is cached apart (subjDev).
 const BOARD_C = 'board-cache';
 const board0 = () => SUBJECTS.find(x => x.board);
-// The script version that serves subject S's board: its own when it names one (core.js SUBJECTS boardSheet: the sea slugs',
-// SEASLUGRP_SHEET), else any.
-const boardV = S => Number(S && S.boardSheet) || 0;
-// A board reply to show: the first subject's from any script, another's only from its version (boardV; tests/gates.test.js).
-const boardOk = (j, first, S) => !!j && j.ok === true && Array.isArray(j.rows) && (first || Number(j.v) >= boardV(S));
-// A subject's board is live once the sheet serves it (rule D4): the first one's always, another's from its version
-// (boardV; sync.js sheetV, the version of the last reply). Until then the subject has none: the page shows the first
+// A board reply to show.
+const boardOk = j => !!j && j.ok === true && Array.isArray(j.rows);
+// A subject's board is live when it has one (SUBJECTS board). A subject with none has no board: the page shows the first
 // subject's board, no rank on My progress, no announcement.
-const boardLive = S => !!S && !!S.board && (S === board0() || (typeof sheetV === 'function' && sheetV() >= boardV(S)));
+const boardLive = S => !!S && !!S.board;
 const boardSubj = () => (boardLive(SUBJ) ? SUBJ : board0());
 const boardAt = {},
   boardP = {};
@@ -576,7 +581,7 @@ const loadBoard = (S = boardSubj()) => {
     boardAt[k] = Date.now();
     boardP[k] = sheetFetch(SYNC_URL + '?board=1' + (first ? '' : '&s=' + encodeURIComponent(k)))
       .then(r => r.json())
-      .then(j => (boardOk(j, first, S) ? j : {err: j && (j.v < 14 || !first) ? 'old' : 'na'}))
+      .then(j => (boardOk(j) ? j : {err: j && (j.v < 14 || !first) ? 'old' : 'na'}))
       .catch(() => ({err: 'offline'}))
       .then(j => {
         if (!j.err)
@@ -588,31 +593,29 @@ const loadBoard = (S = boardSubj()) => {
   return boardP[k];
 };
 const boardMe = rows => (SYNC && SYNC.name ? rows.findIndex(r => String(r[0]).toLowerCase() === SYNC.name.trim().toLowerCase()) : -1);
-// Staff and cohort boards (docs/ARCHITECTURE.md): a reply from SCOPES_SHEET splits the one ranking (Code.gs board_):
+// Staff and cohort boards (docs/ARCHITECTURE.md): a reply splits the one ranking (Code.gs board_):
 // rows, the general board without the staff; staff, the trainers'; cohorts, [{n, rows}], each cohort's members but the
 // staff. The page shows the player's own cohort first, then the staff, then the general board; the other cohorts behind a
-// discreet "Other cohorts" fold (docs/decisions/2026-11-18-decisions-from-comments-3.md). An older reply: one board.
-const SCOPES_SHEET = 171;
+// discreet "Other cohorts" fold (docs/decisions/2026-11-18-decisions-from-comments-3.md). A reply with no staff: one board.
 // The player's cohort: its display name, '' for none, null when this account was never told (sync.js groupsSeen).
 const myCohort = () => {
   const o = store.get(COHORT_KEY, null);
   return SYNC && o && typeof o.c === 'string' && String(o.n).toLowerCase() === SYNC.name.trim().toLowerCase() ? o.c : null;
 };
-// Player groups, any number per player (docs/ARCHITECTURE.md): a reply from GROUPS_SHEET carries groups, [{id, n, rows}]
+// Player groups, any number per player (docs/ARCHITECTURE.md): a reply carries groups, [{id, n, rows}]
 // every group with a board, newest first (Code.gs board_), and rows, the general board without the members of an apart
 // group. The page shows the player's own groups' boards first, each under its name, then All players; every other group's
 // behind a closed "Other groups" (an empty one left out).
-const GROUPS_SHEET = 179;
 // The ids of the player's groups, null when this account was never told (sync.js groupsSeen).
 const myGroups = () => {
   const o = store.get(GROUPS_KEY, null);
   return SYNC && o && Array.isArray(o.ids) && String(o.n).toLowerCase() === SYNC.name.trim().toLowerCase() ? o.ids : null;
 };
 // The boards of a reply, in the page's order: {top: [{k, t, rows}], others: [{k, t, rows}], more: the fold's title}; one
-// untitled board before SCOPES_SHEET, or when there is no other board to show.
+// untitled board when the reply has neither groups nor staff, or when there is no other board to show.
 function boardScopes(B) {
   const one = {top: [{k: 'all', t: '', rows: B.rows}], others: []};
-  if (Number(B.v) >= GROUPS_SHEET && Array.isArray(B.groups)) {
+  if (Array.isArray(B.groups)) {
     const G = B.groups.filter(g => g && typeof g.n === 'string' && Array.isArray(g.rows)),
       m = myGroups(),
       // Never told (a reply before the account's first load): the boards that list the player.
@@ -627,7 +630,7 @@ function boardScopes(B) {
           more: 'Other groups'
         };
   }
-  if (!(Number(B.v) >= SCOPES_SHEET) || !Array.isArray(B.staff)) return one;
+  if (!Array.isArray(B.staff)) return one;
   const C = (Array.isArray(B.cohorts) ? B.cohorts : []).filter(c => c && typeof c.n === 'string' && Array.isArray(c.rows)),
     m = myCohort(),
     // Never told (a reply before the account's first load): the cohort whose board lists the player.

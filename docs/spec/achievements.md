@@ -186,10 +186,9 @@ with tier 4 after the quiz and its next photos.
 `BOARD_TREE_MAX_` = 50,000 characters, so one entry per species fits (`Code.gs` `boardTreePut_`, `boardTreeGet_`,
 each chunk and the whole tree checked both ways, a refused or unreadable tree logged in the Deploy log, `boardLog_`).
 Every save reply carries `bt`,
-the checksum of the tree the sheet holds, and from a reply with `v` ≥ `sync.js` `TREE_SHEET` the app sends the tree only
-when it changed or the sheet holds another (`treesSeen`, `reefid-board-trees` on the device; with every save before).
-The species units open only from `TREE_SHEET` and `SPECIES_SHEET` (`sync.js` `speciesOn`, rule D4); the tree then holds
-one entry per species with a listed name, its unit `s:s091` as its common names (`core.js` `treeScoreTree` on). The
+the checksum of the tree the sheet holds, and the app sends the tree only when it changed or the sheet holds another
+(`treesSeen`, `reefid-board-trees` on the device). The species units are in the game (no gate left, `core.js`
+`SHEET_FLOOR`); the tree holds one entry per species with a listed name, its unit `s:s091` as its common names (`core.js` `treeScoreTree` on). The
 sheet's own copy of each subject's tree: [sync.md › The leaderboard's tree](sync.md#full-replay).
 
 **On the board by default.** Signed-in players appear by default; ⚙ Leaderboard On/Off (`reefid-sync-board` = `{v, t}`,
@@ -211,10 +210,10 @@ name's ellipsis; title and label "Admin"), on the board and on the account line 
 load reply only, never a light save's own copy; `markMine`, `reefid-amark` under the account's name, cleared at
 sign-out and by a load that finds no account under the name). No step for the admin: the account's name is unchanged.
 
-**Group boards** ("Player groups" in [sync.md](sync.md#player-groups)). From a reply with `v` ≥ `GROUPS_SHEET`
-(`progress.js` `boardScopes`, rule D4) the page shows the boards of the player's own groups first (each under its
+**Group boards** ("Player groups" in [sync.md](sync.md#player-groups)). From a reply with `groups`
+(`progress.js` `boardScopes`) the page shows the boards of the player's own groups first (each under its
 name; `myGroups`, the load reply's `gids` kept as `reefid-groups` `ids`), then **All players** (everyone), each its own
 list with the player's row marked; every other group's board in a closed **Other groups** fold (`.bmore`; an empty one
-left out). My progress's rank is the player's place on the first of them that lists them. From `SCOPES_SHEET` to
-`GROUPS_SHEET` - 1: the player's cohort, **Staff**, **All players**, **Other cohorts**. An older reply, or no other
+left out). My progress's rank is the player's place on the first of them that lists them. A reply with `staff` and
+no `groups`: the player's cohort, **Staff**, **All players**, **Other cohorts**. A reply with neither, or no other
 board: the one board, untitled.

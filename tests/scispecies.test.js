@@ -27,7 +27,7 @@ const FISH = C.subjectOf('fish'),
   SEA = C.subjectOf('seaslug');
 
 // app.js's own code on stubs: treeGenera, the species' rules (sciPlay, kindOf, kindRank, rankOf, sciShow, sciPart...).
-function appOf(subj, X0, Fx, {sheet = 1000, bar = {}, met = new Set()} = {}) {
+function appOf(subj, X0, Fx, {bar = {}, met = new Set()} = {}) {
   const ctx = {
     DOM: {EX: 0.9},
     LV_AT: [0.5, 0.8, 0.85],
@@ -42,7 +42,6 @@ function appOf(subj, X0, Fx, {sheet = 1000, bar = {}, met = new Set()} = {}) {
     typeNormAll: C.typeNormAll,
     SUBJ: subj,
     UNITS: {[subj.id]: {norm: C.typeNormAll}},
-    sciOn: () => sheet >= 198, // sync.js sciOn: SCI_SHEET
     genScore: n => bar[n] || 0,
     introduced: n => met.has(n),
     photoAny: n => !!(ctx.TREEU.gen[n] && ctx.TREEU.gen[n].views.wide.length),
@@ -58,7 +57,7 @@ function appOf(subj, X0, Fx, {sheet = 1000, bar = {}, met = new Set()} = {}) {
       block(APP, 'function sciPlay(', '\n}\n', {through: 1, file: 'app.js'}),
       block(APP, 'const kindOf = n =>', '// The scientific genera in play', {file: 'app.js'}),
       block(APP, 'const rankOf = n => {', '\n};\n', {through: 1, file: 'app.js'}),
-      block(APP, 'const sciSpOn = () =>', '// The units in play a species by its scientific name', {file: 'app.js'}),
+      block(APP, 'const sciSpAll = () =>', '// The units in play a species by its scientific name', {file: 'app.js'}),
       'const GX = n => TREEU.gen[n];',
       'this.A = {treeGenera, sciPlay, kindOf, kindRank, rankOf, sciSpAll, sciStars, sciTypeNames, sciShow, sciPart, SCISHOW};'
     ].join('\n'),
@@ -152,7 +151,7 @@ test('the sea slugs: the scientific species of every genus, no common-name unit,
   );
 });
 
-test('sciPlay: nothing while off or with the genus out of play; from the genus at Advanced, in its order: four while the level opens its group, then one at a time', () => {
+test('sciPlay: nothing with the genus out of play; from the genus at Advanced, in its order: four while the level opens its group, then one at a time', () => {
   const g = 'g:Chromis',
     L = X.ssl,
     own = L.filter(n => X.gen[n].parent === g && X.gen[n].views.wide.length),
@@ -160,18 +159,16 @@ test('sciPlay: nothing while off or with the genus out of play; from the genus a
     met = new Set(),
     bar = {[g]: 0.85},
     up = new Set([g]),
-    open = (on = true, u = up) => [
+    open = (u = up) => [
       ...A.sciPlay(
         L,
         n => bar[n] || 0,
         n => met.has(n),
-        u,
-        on
+        u
       )
     ];
   assert.ok(own.length >= 6, String(own.length));
-  assert.deepStrictEqual(open(false), []);
-  assert.deepStrictEqual(open(true, new Set()), [], 'its genus not in play (the scientific names turned off)');
+  assert.deepStrictEqual(open(new Set()), [], 'its genus not in play (the scientific names turned off)');
   // the level holds fewer than INTRO.START species met: the next four (app.js lvlNext; a level opens in a group, rule L4)
   assert.deepStrictEqual(open(), order.slice(0, 4), "the genus's first species first");
   met.add(order[0]);
@@ -181,7 +178,7 @@ test('sciPlay: nothing while off or with the genus out of play; from the genus a
   assert.deepStrictEqual(open(), order.slice(0, 5));
   bar[g] = 0.79;
   assert.deepStrictEqual(open(), order.slice(0, 4), 'under Advanced: the species met stay, no new one');
-  assert.deepStrictEqual(open(true, new Set()), [], 'a genus out of play: its species met stop being asked (Q402 A)');
+  assert.deepStrictEqual(open(new Set()), [], 'a genus out of play: its species met stop being asked (Q402 A)');
   // a threshold of its own (shareAt) wins over Advanced
   X.gen[g].shareAt = 0.7;
   assert.deepStrictEqual(open(), order.slice(0, 5));
@@ -195,13 +192,11 @@ test('sciPlay: nothing while off or with the genus out of play; from the genus a
   );
 });
 
-test('the gate (rule D4): before the sheet replays them, no unit of the level, no typed name; the score tree follows', () => {
-  const off = appOf(FISH, fishX0(), F, {sheet: 197}),
-    on = appOf(FISH, fishX0(), F, {sheet: 198});
-  assert.deepStrictEqual([...off.sciSpAll()], []);
+test('the level has no gate left: every unit of the level and its typed names; the score tree follows', () => {
+  const on = appOf(FISH, fishX0(), F);
   assert.strictEqual(on.sciSpAll().length, on.X.ssl.length);
-  // UNITS fish tree: the tree with the scientific species once on (treeSci), treeBoardTree's
-  assert.match(APP, /tree: \(\) => \(TREEU \? \(sciSpOn\(\) \? TREEU\.treeSci : spOn\(\) \? TREEU\.treeSp : TREEU\.tree\) : null\)/);
+  // UNITS fish tree: the tree with the scientific species (treeSci), treeBoardTree's
+  assert.match(APP, /tree: \(\) => \(TREEU \? TREEU\.treeSci : null\)/);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(on.X.treeSci)), JSON.parse(JSON.stringify(C.treeBoardTree(F))));
   // The set's all and the typed names read sciSpAll; the fish's and the sea slugs' sets hold it
   assert.match(APP, /\n  all: \(\) => sciSpAll\(\),\n/);
@@ -213,16 +208,13 @@ test('the gate (rule D4): before the sheet replays them, no unit of the level, n
   assert.match(sea, /\n {4}top: \(\) => sciStars\(sciSpAll\(\)\),\n/);
 });
 
-test("the sea slugs' stars (sciStars): every species seaslug.json marks a star, by its scientific name; none while the level is off", () => {
+test("the sea slugs' stars (sciStars): every species seaslug.json marks a star, by its scientific name", () => {
   const S = appOf(SEA, seaX0(), SF);
   S.ctx.TREEU.sps = Object.fromEntries(SF.species.map(x => [x.id, x]));
   const want = SF.species.filter(s => s.star).map(s => C.spUnitId('sci', s.id)),
     got = [...S.sciStars(S.sciSpAll())];
   assert.ok(want.length >= 20, String(want.length));
   assert.deepStrictEqual([...got].sort(), [...want].sort());
-  const off = appOf(SEA, seaX0(), SF, {sheet: 197});
-  off.ctx.TREEU.sps = S.ctx.TREEU.sps;
-  assert.deepStrictEqual([...off.sciStars(off.sciSpAll())], [], 'no stars below SCI_SHEET');
 });
 
 test('sciShow: with the common name under it below Open Water, alone from Advanced, by a rising chance between', () => {

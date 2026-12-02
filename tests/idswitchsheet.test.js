@@ -338,6 +338,24 @@ test('a sheet switched in the middle of its life: its log and copies from before
   assert.strictEqual(vm.runInContext("subjSt_('seaslug')", x.ctx), vm.runInContext("subjSt_('seaslug')", ref.ctx));
 });
 
+test('the load by POST names the subject too (idform in the body): the same reply as the GET (REE-371)', () => {
+  const s = sheet(true);
+  save(s, 'Ana', answers('Ana', 0, 20, neu), neu, true);
+  const pairs = {av: '1', rv: '0', rv_seaslug: '0', light: '1', pt: '0', idform: 'seaslug'};
+  const g = s.get({name: 'Ana', pin: '1234', ...pairs}),
+    p = s.post({ld: 1, gname: 'Ana', gpin: '1234', ...pairs});
+  same(p, g, 'the POST and the GET');
+  assert.ok(
+    Object.keys(replayOf(p).rec).every(k => k === '~level' || /^seaslug:/.test(k)),
+    'in the scheme'
+  );
+  const old = s.post({ld: 1, gname: 'Ana', gpin: '1234', ...{...pairs, idform: undefined}});
+  assert.ok(
+    Object.keys(replayOf(old).rec).every(k => k === '~level' || /^[fgs]c?i?:/.test(k)),
+    'an app that names none: the old ids'
+  );
+});
+
 test('an old app and a new app on one account, in turn: one stored copy, each answered in its own form, no answer counted twice or lost (A6)', () => {
   const x = sheet(true),
     ref = sheet(false);

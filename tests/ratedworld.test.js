@@ -291,6 +291,47 @@ test('a run: the same seed gives the same run, and learncmp reads every measure 
   assert.deepStrictEqual(a.knows.sort(), X.c1.slice().sort());
 });
 
+// REE-245: the run logs the true success q and the aim a of every question (zone, tooHard); --draw sets model.js ONE in the
+// run's vm, off by default; the weak-ease world changes the judged ease and nothing else of the world.
+test('the one draw study: per-question truth, the draw switch in the vm, the weak-ease world', () => {
+  const base = {profile: 'beginner', seed: 5, N: 60, cps: [60]},
+    a = RW.runOne(X, base),
+    b = RW.runOne(X, {...base, draw: {on: true}}),
+    none = RW.runOne(X, {...base, draw: {none: true}});
+  [a, b].forEach(r => {
+    assert.strictEqual(r.zq.length, 60);
+    assert.strictEqual(r.za.length, 60);
+    assert.strictEqual(r.zk.length, 60);
+    // What the learner does (it guesses among every choice shown) is never above the engine's rate (among the plausible ones).
+    assert.ok(
+      r.zq.every((q, i) => q <= r.zk[i] + 1e-9),
+      'zq at most zk'
+    );
+    assert.ok(r.zq.every(q => q > 0 && q < 1) && r.za.every(x => x >= 0.75 && x <= 0.85), 'a chance, and the aim of the global level');
+    assert.ok(L.MEASURES.zone.get(r, 60) > 0 && L.MEASURES.tooHard.get(r, 60) >= 0);
+  });
+  assert.deepStrictEqual(RW.runOne(X, base).zq, a.zq, 'the same seed, the same questions');
+  assert.notDeepStrictEqual(b.expo, a.expo, 'the switch on draws other photos');
+  assert.notDeepStrictEqual(none.expo, a.expo, 'RARE taken out draws other photos');
+  assert.strictEqual(RW.runOne(X, {...base, draw: {}}).expo.join(), a.expo.join(), 'an empty switch is main');
+  // The switch is the vm's own: the next run without it is main again.
+  assert.strictEqual(RW.runOne(X, base).expo.join(), a.expo.join());
+  // The weak-ease world: the same photos' difficulty, other judged eases.
+  const e0 = RW.RATED.EASE.NOISE;
+  try {
+    RW.runOne(X, {...base, N: 2, cps: [2], easeNoise: 0.6});
+    assert.strictEqual(RW.RATED.EASE.NOISE, 0.6, 'a run takes the noise it is given');
+    const W = RW.world(X, 5);
+    RW.runOne(X, {...base, N: 2, cps: [2]});
+    assert.strictEqual(RW.RATED.EASE.NOISE, e0, 'and the next run without one takes the default back');
+    const V = RW.world(X, 5);
+    assert.deepStrictEqual(W.eps, V.eps, 'the same photos');
+    assert.notDeepStrictEqual(W.ease, V.ease, 'other judged eases');
+  } finally {
+    RW.RATED.EASE.NOISE = e0;
+  }
+});
+
 test('the profiles’ species on the real units: the cheatsheet’s 24, the first of the families known; off as before', () => {
   const U = RW.unitsOf('fish'),
     run = (profile, o = {}) => RW.runOne(X, {profile, seed: 1, N: 1, cps: [1], ...o}).spKnows.sort(),

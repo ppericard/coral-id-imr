@@ -2,7 +2,7 @@ require('./slot.js').testGuard();
 // A Find the X's photo tapped in the log: the Answers tab's last column, Photo
 // answered, holds the file stem of the photo the player tapped (quiz.js answer pa), so the species taken for another
 // family can be read from it (fish-game.json); checked as Photos; blank for any other answer and the rows logged
-// without it; sent only from PA_SHEET (core.js logOut, sync.js, rule D4); information only: no score, replay or reader
+// without it; sent whole (core.js SHEET_FLOOR, rule D4); information only: no score, replay or reader
 // reads it. Every check runs on the in-memory sheet (tests/gas.js, rule D1).
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -163,7 +163,7 @@ test('Code.gs: information only: no reader serves it, nothing the script compute
   );
 });
 
-test('the app: quiz.js logs the tile tapped as pa, only for a Find the X; sync.js sends every answer through logOut', () => {
+test('the app: quiz.js logs the tile tapped as pa, only for a Find the X; sync.js sends every answer as queued', () => {
   const quiz = read('quiz.js'),
     sync = read('sync.js');
   // go(): the photo of the tile whose unit was given (the four units are distinct), null for any other question.
@@ -172,12 +172,10 @@ test('the app: quiz.js logs the tile tapped as pa, only for a Find the X; sync.j
   assert.ok(quiz.includes('function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = []) {'));
   assert.ok(quiz.includes('...(tap && tap.f ? {pa: tap.f} : {})'));
   // Both sends: a save's answers and an anonymous batch; nothing else in sync.js sends answers.
-  assert.ok(sync.includes('answers: log.map(a => logOut(a, sheetV())),'));
-  assert.ok(sync.includes('anonAnswers: batch.map(a => logOut(a, sheetV())),'));
+  assert.ok(sync.includes('answers: log,'));
+  assert.ok(sync.includes('anonAnswers: batch,'));
   assert.strictEqual((sync.match(/^\s+(answers|anonAnswers): /gm) || []).length, 2);
-  // Below PA_SHEET the copy sent has no pa; from it, the entry as it is.
-  const a = fx('a1');
-  assert.ok(!('pa' in C.logOut(a, C.PA_SHEET - 1)) && !('pa' in C.logOut(a, 0)));
-  assert.strictEqual(C.logOut(a, C.PA_SHEET), a);
-  assert.strictEqual(a.pa, 'fi201', 'the queue keeps it');
+  // No gate trims pa: the copy sent is the entry as it is (core.js SHEET_FLOOR is past the version that stores it).
+  assert.ok(!('logOut' in C));
+  assert.strictEqual(fx('a1').pa, 'fi201', 'the queue holds it');
 });

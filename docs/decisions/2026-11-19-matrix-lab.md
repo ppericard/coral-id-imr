@@ -56,3 +56,6 @@ Choices made while building, none decided with Pierre, each easy to change (inte
   left, format `mx` with one offset, never in the exam, seconds logged but unweighted: rule L2), the sheet's `mx` logging, the
   thresholds of a unit that plays only with 6 eligible observations (family) or 3 (species), species units, the life stages
   variant (ROADMAP "Life stages matched"), and the `labFit` of the one-row-of-four layout that Odd one out and Matrix each carry.
+
+Changed by: [2026-11-30-matrix-four-links.md](2026-11-30-matrix-four-links.md) (no feedback before the fourth link; each link in
+its own colour and shape; the verdict at the fourth).

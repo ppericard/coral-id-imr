@@ -297,6 +297,14 @@
    "code": "p1g0slo4",
    "keep": "best",
    "phase": "female"
+  },
+  "fish-s259-cand-421489265": {
+   "code": "o1g1sm13",
+   "keep": "best"
+  },
+  "fish-s259-cand-421489278": {
+   "code": "o1g1sm13",
+   "keep": "alt"
   }
  }
 }

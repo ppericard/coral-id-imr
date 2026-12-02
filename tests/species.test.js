@@ -40,7 +40,7 @@ vm.runInContext(
     block(src('app.js'), 'function lvlNext(', '\n}\n', {through: 1, file: 'app.js'}),
     block(src('app.js'), 'const metCount = ', '\n};\n', {through: 1, file: 'app.js'}),
     block(src('app.js'), 'const kidsCalc = ', '// The species units in play', {file: 'app.js'}),
-    block(src('app.js'), 'function spPlay(L, score, met, on) {', '\n}\n', {through: 1, file: 'app.js'}),
+    block(src('app.js'), 'function spPlay(L, score, met) {', '\n}\n', {through: 1, file: 'app.js'}),
     'const GX = n => GXS[n];',
     'this.T = {treeGenera, spPlay};'
   ].join('\n'),
@@ -95,22 +95,20 @@ test('the species units: one per species with a listed common name, in a family 
   );
 });
 
-test('spPlay: nothing while off; a family at Advanced brings its species, the most met first: four while the level opens its group, then one at a time', () => {
+test('spPlay: a family at Advanced brings its species, the most met first: four while the level opens its group, then one at a time', () => {
   const fam = 'f:Butterflyfishes',
     L = X.spl,
     own = L.filter(n => X.gen[n].parent === fam && X.gen[n].views.wide.length),
     met = new Set(),
     at = {[fam]: 0.85};
-  const open = (on = true) => [
+  const open = () => [
     ...ctx.T.spPlay(
       L,
       n => at[n] || 0,
-      n => met.has(n),
-      on
+      n => met.has(n)
     )
   ];
   assert.ok(own.length > 5, String(own.length));
-  assert.deepStrictEqual(open(false), []);
   // the level holds fewer than INTRO.START species met: the next four, so a group of close ones can open (model.js
   // openFresh, openGroup; rule L4)
   assert.deepStrictEqual(open(), own.slice(0, 4));

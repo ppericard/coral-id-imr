@@ -197,7 +197,7 @@ what it shows, where the first look-alikes of My mix-ups come from, and its grou
 in its family's group), the sea slugs' families (`unitsByParent`, as the Genera page groups them). The ? text adds
 `customPlayLede` to each subject's help.
 
-**The selection screen** (`#practice/custom`): every unit in play (the slate, and the bonus genera when on: `pool()`) as
+**The selection screen** (`#coral/practice/custom`): every unit in play (the slate, and the bonus genera when on: `pool()`) as
 a small photo with its name, in three views (a switch, `reefid-custom-view2`, this device, kept across subjects; the older key
 `reefid-custom-view` is dropped once): the subject's groups by default (the corals': the lecture's groups, in IMR order,
 All / None per group),
@@ -211,7 +211,7 @@ stay; a `reefid-sync` key: it travels with the progress, `sync.js` `mergeSavedIn
 when newer, `signOutClear` clears every subject's) and preselected next time. A sheet script older than the app needs
 nothing: it stores every `reefid-sync` key as sent (rule D4).
 
-**The quiz** (`#practice/custom/play`; without a valid selection it goes back to the selection screen): `quizPhoto(cur)`
+**The quiz** (`#coral/practice/custom/play`; without a valid selection it goes back to the selection screen): `quizPhoto(cur)`
 / `planPhoto(cur)` with the selection, the same question screen. `planPhoto('quiz-custom|play')` draws the unit among
 the selection with the usual `weight()` and no opening path (no first cards, no opening chance, `openChance`, no hold,
 no visit floor; a unit not met yet is asked with its card, `introShow(L, true, 'c', false)`: ready at once, no Open all
@@ -302,7 +302,7 @@ Coral genera off the IMR list but common at Dauin, an opt-in set (`BONUS` in `co
   or the units unlocked.
 - **Where they show.** My progress shows them after the slate genera in all three views once on (the photo wall: tiles
   tagged "Bonus"; Slate: a strip under the slate; Groups: a "+" row). Their ID tips are labelled "ID tips (Coral Finder
-  p. …)", never IMR. `#learn/compare/A/B` accepts them (`UNITS` `inGame`, `gameGenus()`). A two-level bonus genus counts its `medium`
+  p. …)", never IMR. `#coral/learn/compare/A/B` accepts them (`UNITS` `inGame`, `gameGenus()`). A two-level bonus genus counts its `medium`
   photos as close-ups in games (Sandalolitha). Their game photos (Millepora's too): Research Grade only (`p.gid` = not
   Research Grade, set by `tools/apply_bonus.py`), Pierre's own always, never multi-coral. Memory (Lab `pairs`) does not
   use them.

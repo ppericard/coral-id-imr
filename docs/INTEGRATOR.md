@@ -49,7 +49,7 @@ permission mode, also called auto ("Habits" below).
 | | **auto** | **pilote** |
 | --- | --- | --- |
 | Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
-| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the others disabled, not deleted; the session wakes on Pierre's messages and queue results |
+| Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the check-in is not re-armed, and a wake left over is deleted, not kept disabled (Pierre, 2026-12-01 13:50: «Ils peuvent surtout être supprimés»); the session wakes on Pierre's messages and queue results |
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
 | Questions | In both summaries: the three most blocking, each with its context, then the offer of a longer series, no cap ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
 | Alerts | The sheet's Alerts tab, read by the integrator, in the common base of both summaries | The same |
@@ -288,7 +288,11 @@ the reviewer needs from them into the issue description, in a collapsible "comme
 a cross check of every Claude report on the question (sources checked, the strongest counter-argument, up to three
 missed risks), which the integrator puts in the Drive folder beforehand as anonymous copies ("study A", "study B"). The integrator
 compares the reports with their authors hidden, since it is Claude ([red team note](reviews/2026-11-25-red-team-passes.md)),
-and shows Pierre where they agree and differ; he settles the differences.
+and shows Pierre where they agree and differ; he settles the differences. The authors are hidden from the comparer
+only, never from Pierre: once the comparison is written, the integrator adds the key (which letter is which model, and
+which model compared) at the top of the comparison document and of its Linear comment, and names the author of each
+position whenever it presents them to him (Pierre, 2026-12-01 14:46: «Moi j'ai pas besoin de voir les modèles
+anonymisés.... Au contraire, ça m'aiderait de savoir qui a dit quoi»).
 
 For a whole-project [independent review round](reference/independent-reviews.md), use one mandate per reviewer
 and collect the first-pass reports before circulating material for the cross-check.

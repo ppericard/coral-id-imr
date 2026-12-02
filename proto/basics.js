@@ -3,7 +3,8 @@
 // observer's only where none shows the point) or a drawing of ours, one plain sentence and an optional one-question
 // check. Nothing is forced: every step can be skipped, the checks are optional, and nothing here is shown to a player who
 // did not open it (IMR RAs stay the main audience).
-// Routes: #learn/basics (resume), #learn/basics/<step id>, #learn/basics/<glossary term> (e.g. /Septa), #learn/basics/words.
+// Routes: #coral/learn/basics (resume), #coral/learn/basics/<step id>, #coral/learn/basics/<glossary term> (e.g. /Septa),
+// #coral/learn/basics/words.
 // The first step of the Learn path ("0 · Coral basics" before the genus sheets, the first Learn tab); the Tools page
 // keeps a link (proto/lab.js GRADUATED).
 // Done (completion is recognised): every step seen (the walls step: its four wall types), the checks

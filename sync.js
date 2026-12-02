@@ -107,10 +107,6 @@ function loadStats() {
     .then(r => r.json())
     .then(j => {
       sheetSeen(j);
-      if (anonHeld && sheetKnown()) {
-        anonHeld = false;
-        anonSoon(); // the anonymous answers held for it (sendAnon)
-      }
       if (j && j.ok && j.photos) {
         const st = {
           t: Date.now(),
@@ -134,16 +130,16 @@ function loadStats() {
     .catch(() => {});
 }
 // The subject on screen's own pooled statistics (core.js SUBJECTS stats: the sea slugs; Code.gs statsServed_), so its
-// draw, traps and data look-alikes follow its players' answers: from a script that serves them (S.stats, rule D4), a
-// reply that names that subject (s) only; kept here and joined to the corals' (model.js OWN_STATS, statsJoin).
+// draw, traps and data look-alikes follow its players' answers: a reply that names that subject (s) only; kept here and
+// joined to the corals' (model.js OWN_STATS, statsJoin).
 const ownStatsAt = {};
 function loadOwnStats(S = SUBJ) {
-  if (!SYNC_URL || !S || !S.stats || sheetV() < S.stats) return;
+  if (!SYNC_URL || !S || !S.stats) return;
   ownStatsAt[S.id] = Date.now();
   sheetFetch(`${SYNC_URL}?stats=1&s=${encodeURIComponent(S.id)}&av=${appVer()}${idformParam()}`)
     .then(r => r.json())
     .then(j => {
-      if (!j || !j.ok || !j.photos || j.s !== S.id || !(Number(j.v) >= S.stats)) return;
+      if (!j || !j.ok || !j.photos || j.s !== S.id) return;
       store.set(OWN_STATS + S.id, {t: Date.now(), v: j.v, s: j.s, photos: j.photos, conf: j.conf || {}, ...(j.gd ? {gd: j.gd} : {})});
       statsJoin();
       if (typeof rankPhotos === 'function') rankPhotos();
@@ -157,18 +153,14 @@ if (typeof SUBJ_HOOKS !== 'undefined')
   });
 // The genera of the global progress (app.js scaleUnits: the corals' one 45-genus scale, the slate then the bonus
 // genera, rule L6): the sheet's "By genus" columns and the leaderboard % follow them (Code.gs board_ ranks over the
-// tab's header); Learned, seen, total and review stay the slate's, as My progress counts them. Only from SCALE_SHEET,
-// the script that widens the tab's grid before writing a longer header (rule D4: an older one fails the save of a
-// summary wider than the tab); before it, the slate's, as before.
-const SCALE_SHEET = 221;
-const scaleSent = () => (sheetV() >= SCALE_SHEET ? scaleUnits() : slateGenera());
+// tab's header); Learned, seen, total and review stay the slate's, as My progress counts them.
 // The first leaderboard's subject (core.js SUBJECTS board: corals), whatever the subject on screen; the others' units
 // in boards.
 function syncSummary() {
   const B = SUBJECTS.find(x => x.board);
   if (B && B !== SUBJ) return inSubject(B.id, syncSummary);
   const n = slateGenera(),
-    all = scaleSent(),
+    all = scaleUnits(),
     genera = Object.fromEntries(all.map(x => [x, level(x)[0]]));
   return {
     learned: n.filter(x => genera[x] === 'ok').length,
@@ -183,7 +175,7 @@ function syncSummary() {
 }
 // The units each other leaderboard counts (SUBJECTS board after the first; Code.gs boardUnitsSave_): {id: its slate as
 // My progress counts it}, none for a subject not loaded here. A subject with a global score (the fish) sends its tree
-// (Code.gs board_, core.js treeScore); from TREE_SHEET only when not kept there already (treeKept, treesSeen).
+// (Code.gs board_, core.js treeScore), only when not kept there already (treeKept, treesSeen).
 const boardUnits = () =>
   Object.fromEntries(
     SUBJECTS.filter((S, i, a) => S.board && S !== a.find(x => x.board))
@@ -192,34 +184,14 @@ const boardUnits = () =>
           // its own units, whichever tree subject is on screen (app.js treeWith: the sea slugs' in force would give theirs)
           own = f => (typeof treeWith === 'function' ? treeWith(S.id, f) : f()),
           T = U && S.score && U.tree ? own(() => U.tree()) : null;
-        if (T && treeOn() && treeKept(S.id, T)) return [S.id, null];
+        if (T && treeKept(S.id, T)) return [S.id, null];
         return [S.id, T || (U ? own(() => U.slate()) : [])];
       })
       .filter(([, u]) => u && (Array.isArray(u) ? u.length : (u.f || []).length))
   );
-// The leaderboard trees on the sheet (TREE_SHEET; Code.gs boardUnitsSave_ bt): {id: {h: this device's tree's checksum
-// when a save carried it, t: the sheet's checksum of the tree it held in that save's reply}}, on this device whatever the
-// account (one tree per subject for the whole sheet).
-const TREE_SHEET = 143;
-const treeOn = () => sheetV() >= TREE_SHEET;
-// The fish species level (docs/reviews/2026-11-14-species-step1.md): its units open, and count in the global score and
-// its leaderboard tree (app.js UNITS fish tree), only once the sheet keeps the tree in chunks (treeOn) and replays the
-// species units as the game scores them (SPECIES_SHEET: core.js treeReplayGen); before, they stay closed (rule D4). The
-// one predicate every species rule reads.
-const SPECIES_SHEET = 161;
-const speciesOn = () => treeOn() && sheetV() >= SPECIES_SHEET;
-// The scientific genera of circles 2 and 3 (core.js treeGenSets; docs/FISH_PATH.md): they open, and count among the
-// genera a question offers, only once the sheet replays them as the game scores them and its board tree holds them
-// (GENERA_SHEET: core.js treeReplayGen, treeBoardTree, treeVarTable); before, circle 1's alone (rule D4). The one
-// predicate (app.js sciNow).
-const GENERA_SHEET = 176;
-const generaOn = () => sheetV() >= GENERA_SHEET;
-// The species by their scientific names, the fish's and the sea slugs' (docs/reviews/2026-11-18-species-step2-plan.md
-// §2.2): they may open, and count in the global score, only once the sheet replays them as the game scores them, a
-// smaller fault included (SCI_SHEET: core.js treeReplayGen, treeSpUnits 'sci', PART; its leaderboard tree with them,
-// treeBoardTree); before, they stay closed (rule D4). The one predicate the app's species rules will read (its app PR).
-const SCI_SHEET = 198;
-const sciOn = () => sheetV() >= SCI_SHEET;
+// The leaderboard trees on the sheet (Code.gs boardUnitsSave_ bt): {id: {h: this device's tree's checksum when a save
+// carried it, t: the sheet's checksum of the tree it held in that save's reply}}, on this device whatever the account (one
+// tree per subject for the whole sheet).
 const TREES = 'reefid-board-trees';
 const treeSums = new WeakMap();
 const treeSum = T => {
@@ -230,12 +202,12 @@ const treeKept = (id, T) => {
   const k = (store.get(TREES, {}) || {})[id];
   return !!k && k.h === treeSum(T);
 };
-// A save's reply (j.bt from TREE_SHEET), sent: {id: the checksum of each tree that save carried}. A tree carried is
+// A save's reply (j.bt), sent: {id: the checksum of each tree that save carried}. A tree carried is
 // kept as sent, whether the sheet took it or refused it (a refused one is in its Deploy log; it would only be refused
 // again); a subject whose tree the sheet now holds differs from the one it held when this device last sent (another
 // app sent its own) is sent again with the next save. A reply without bt changes nothing: what was carried goes again.
 function treesSeen(j, sent) {
-  if (!j || !(Number(j.v) >= TREE_SHEET) || !j.bt || typeof j.bt !== 'object') return;
+  if (!j || !j.bt || typeof j.bt !== 'object') return;
   const K = {...(store.get(TREES, {}) || {})};
   Object.keys(j.bt).forEach(id => {
     const t = String(j.bt[id]);
@@ -250,17 +222,70 @@ function treesSeen(j, sent) {
 // instead; light: the hold's ids from pt only (Code.gs hold_).
 const syncGet = (a = SYNC, info = {}) => {
   const sd = sdOf(a);
-  return sheetCall(
-    `${SYNC_URL}?name=${encodeURIComponent(a.name)}&pin=${encodeURIComponent(a.pin)}&av=${appVer()}&rv=${rvAsk()}${rvsParam()}${ptParam(a.log)}&light=1${sd ? '&have=' + a.srv : ''}${idformParam()}`,
-    undefined,
-    info,
-    'load'
-  ).then(j => {
-    if (j && j.data) j.data = keysIn(j.data);
-    if (j && j.ok && j.found && j.same && !j.data) j.data = sd ? {...sd} : null;
-    return j;
-  });
+  return loadProbe(info)
+    .then(() => {
+      const L = loadPairs(a, sd);
+      // The account's name and code in the body of a POST from LOADPOST_SHEET (Code.gs loadPost_), never in a URL; an
+      // older script reads the GET as before (rule D4).
+      return loadPostOn()
+        ? sheetCall(
+            SYNC_URL,
+            {
+              method: 'POST',
+              body: JSON.stringify({ld: 1, gname: a.name, gpin: a.pin, ...Object.fromEntries(L.map(([k, v]) => [k, String(v)]))})
+            },
+            info,
+            'load'
+          )
+        : sheetCall(
+            `${SYNC_URL}?name=${encodeURIComponent(a.name)}&pin=${encodeURIComponent(a.pin)}${L.map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('')}`,
+            undefined,
+            info,
+            'load'
+          );
+    })
+    .then(j => {
+      if (j && j.data) j.data = keysIn(j.data);
+      if (j && j.ok && j.found && j.same && !j.data) j.data = sd ? {...sd} : null;
+      return j;
+    });
 };
+// The load's parameters as [key, value] pairs: the GET's query, the POST's body (Code.gs loadReq_ reads them alike).
+const loadPairs = (a, sd) => [
+  ['av', appVer()],
+  ['rv', rvAsk()],
+  ...rvsPairs(),
+  ...ptPairs(a.log),
+  ['light', 1],
+  ...(sd ? [['have', a.srv]] : []),
+  // the subjects whose units this app holds in the scheme (core.js idformParam, as a pair: the load is a GET or a POST)
+  ...(idSwitchedList().length ? [['idform', idSwitchedList().join(',')]] : [])
+];
+// REE-371: a load carries the account's name and 4-digit code, the whole login, which in a URL can be kept by a browser's
+// history, a proxy or the script's execution log; from LOADPOST_SHEET they travel in a POST body instead (syncGet; Code.gs
+// loadPost_). Rule D4: only once a reply of this visit says a script that reads it, else the GET as before, silently. The
+// version stored by an earlier visit proves nothing, either way: the script may have been replaced since (every device
+// holds the old version at the moment of a deploy) or restored from a backup to an older one, whose answer to the POST
+// is 'input'. A visit with no reply yet asks the script's version first, with no name or code (loadProbe, once), so a
+// script that reads the body is never sent the code in a URL (rule W3) and one that does not never meets the POST.
+// When SHEET_FLOOR passes this version the gate, the GET and the probe go.
+const LOADPOST_SHEET = 249;
+const loadPostOn = () => sheetV() >= LOADPOST_SHEET;
+let verSeen = false, // a reply of this visit said the script's version (sheetSeen)
+  probeP = null;
+function loadProbe(info) {
+  if (verSeen) return Promise.resolve();
+  // Any GET with no name answers 'input' with the script's v; av keeps it from being counted for an old app. A failed
+  // probe is a failed try of the sync, reported as one (info: the step 'probe').
+  if (!probeP)
+    probeP = sheetCall(`${SYNC_URL}?av=${appVer()}`, undefined, info || {}, 'probe')
+      .then(j => void sheetSeen(j))
+      .catch(x => {
+        probeP = null; // asked again by the next load
+        throw x;
+      });
+  return probeP;
+}
 // Lighter saves on slow lines (docs/ARCHITECTURE.md "Lighter saves on slow lines"): the saved copy held at the revision
 // merged against (SYNC.sd {rev, d}, as a load serves it; sdSeen, sdSaved) lets a save send only the delta (core.js
 // dataDelta, dataSum; else 'delta': all again), gzipped (zipOk), with no load first (skipPull; else 'stale' + the load).
@@ -310,11 +335,10 @@ async function lightBody(me, o) {
 // then rvNotice's cards). The version applied (RVK) travels with the progress.
 const RVK = 'reefid-sync-coral-rv';
 // The other subjects the sheet replays (SUBJECTS replayed: fish, sea slugs), each with its own version applied (rvKey,
-// travelling as RVK does; asked as rv_<subject>), adopted as the corals' (replayAdoptS) from the script that replays it
-// (SUBJECTS replayed sheet, rule D4; before, the plain merge).
+// travelling as RVK does; asked as rv_<subject>), adopted as the corals' (replayAdoptS).
 const rpSubjects = () => SUBJECTS.filter(S => !S.replay && S.replayed);
 const rvKey = S => (!S || S.replay ? RVK : subjKey(S.id, 'rv'));
-const rpOn = (S, v) => !!S && (!!S.replay || (!!S.replayed && Number(v) >= (Number(S.replayed.sheet) || 0)));
+const rpOn = S => !!S && (!!S.replay || !!S.replayed);
 const rvApplied = S => Number(store.get(rvKey(S), 0)) || 0;
 // The rules version a request says: the one applied here, or 0 while the sheet's log may hold answers this device's
 // merge baseline lacks (SYNC.lg: set by a refused save the sheet logged, or by fateUnknown: no reply, a timeout, a
@@ -330,7 +354,7 @@ function fateUnknown(me) {
 // logs, those whose id it takes (core.js logIdOk); they leave the queue L, never an answer queued while the send was on
 // its way. An entry with another id, or none, is never logged: it stays queued and goes again with the next sends, at
 // most REFUSED.TRIES sends in all (counted by id under key k), then leaves the queue with an Events line, never
-// silently. sent: the entries that send carried (the queue's own, before logOut). Returns the queue left.
+// silently. sent: the entries that send carried (the queue's own). Returns the queue left.
 const REFUSED = {KEY: 'reefid-refused', ANON: 'reefid-anon-refused', TRIES: 3};
 function logAcked(L, sent, k) {
   const ok = new Set(sent.filter(x => x && logIdOk(x.id)).map(x => x.id)),
@@ -462,22 +486,20 @@ const rpVars = S => {
   if (!U || !U.vars) return null;
   return typeof treeWith === 'function' ? treeWith(S.id, () => U.vars(S)) : U.vars(S);
 };
-// The other subjects' versions a request says, each only once a reply said the script replays it (sheetV), so an older
-// script is never asked for a replay the app would not adopt, and once its units are in (the replay waits for them).
+// The other subjects' versions a request says, once their units are in (the replay waits for them).
 const rvsAsk = () =>
   Object.fromEntries(
     rpSubjects()
-      .filter(S => rpOn(S, sheetV()) && rpUnits(S))
+      .filter(S => rpOn(S) && rpUnits(S))
       .map(S => [S.id, rvAsk(S)])
   );
 // The structure stamps (core.js structStamp; docs/reviews/2026-11-14-sheet-overlay-design.md): a subject whose circles
 // and pairs the content editor may change (SUBJECTS structure) keeps the stamp it was last replayed with (stKey, '' for
 // the base's, travelling as rv does) and says it (sts); another stamp on the sheet brings a replay, its st adopted with
-// it (replayAdoptS). From STRUCT_SHEET only (rule D4); before, the units hold the text slots alone (app.js treeBuild).
+// it (replayAdoptS).
 const stKey = S => subjKey(S.id, 'st');
 const stApplied = S => String(store.get(stKey(S), '') || '');
-// Each subject from its own script version (core.js structSheet: the fish's STRUCT_SHEET, the corals' PAIRS_SHEET).
-const stOn = (S, v) => !!S && !!S.structure && rpOn(S, v) && Number(v) >= structSheet(S);
+const stOn = S => !!S && !!S.structure && rpOn(S);
 // Read with its own tree in force (app.js treeWith), whichever tree subject is on screen: a tree subject's st reads the
 // globals of the tree in force.
 const stNow = S =>
@@ -488,21 +510,21 @@ const stNow = S =>
 // the subjects asked and the corals once DATA is in (Code.gs stMain_). The stamp applied is stored ('' when none) so every
 // save says it: else another device's stamp would sit beside this progress (keepSubjectKeys) and fool mergeSubject stOff.
 const stsAsk = rv => {
-  const L = [...SUBJECTS.filter(S => S.replay && typeof DATA !== 'undefined' && DATA), ...rpSubjects().filter(S => S.id in rv)].filter(S =>
-    stOn(S, sheetV())
+  const L = [...SUBJECTS.filter(S => S.replay && typeof DATA !== 'undefined' && DATA), ...rpSubjects().filter(S => S.id in rv)].filter(
+    stOn
   );
   L.forEach(S => store.get(stKey(S), null) === null && store.set(stKey(S), ''));
   const stn = Object.fromEntries(L.filter(S => stNow(S) !== stApplied(S)).map(S => [S.id, stNow(S)]));
   return L.length ? {sts: Object.fromEntries(L.map(S => [S.id, stApplied(S)])), ...(Object.keys(stn).length ? {stn} : {})} : {};
 };
-const rvsParam = () => {
+const rvsPairs = () => {
   const rv = rvsAsk(),
     st = stsAsk(rv);
   return [
-    ...Object.entries(rv).map(([k, v]) => `&rv_${encodeURIComponent(k)}=${v}`),
-    ...Object.entries(st.sts || {}).map(([k, v]) => `&st_${encodeURIComponent(k)}=${encodeURIComponent(v)}`),
-    ...Object.entries(st.stn || {}).map(([k, v]) => `&sn_${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-  ].join('');
+    ...Object.entries(rv).map(([k, v]) => [`rv_${k}`, v]),
+    ...Object.entries(st.sts || {}).map(([k, v]) => [`st_${k}`, v]),
+    ...Object.entries(st.stn || {}).map(([k, v]) => [`sn_${k}`, v])
+  ];
 };
 // (the request field idform, core.js idformParam and idformField, goes with every request that carries units: the load, the
 // save, the anonymous send, a subject's statistics, the live game; the sheet answers the subjects it names in the scheme)
@@ -521,17 +543,14 @@ function pendingFrom(q) {
   });
   return isFinite(t) ? t : null;
 }
-const ptParam = q => (pendingFrom(q) === null ? '' : `&pt=${pendingFrom(q)}`);
+const ptPairs = q => (pendingFrom(q) === null ? [] : [['pt', pendingFrom(q)]]);
 // cut: the reset time the request was sent with ('' for none). A reset made here meanwhile: the replay is not adopted
 // (nor its version marked); the next reply brings it from the new reset. A load needs none (mergeSaved returns first).
 // Each subject's own opening hold in a reply (holds, {subject: {h, ids}}: Code.gs holdsInto_, each over that subject's
-// answers since its own reset), from HOLDS_SHEET (rule D4: the script carries holds from v210; the gate is the version of
-// this app's own change, set at merge). Before it, or in a reply without holds, the replay subject's alone (hold,
-// holdIds), the other subjects keeping this device's. A subject the reply leaves out keeps this device's.
-const HOLDS_SHEET = 211;
-const holdsOn = v => Number(v) >= HOLDS_SHEET;
+// answers since its own reset). In a reply without holds, the replay subject's alone (hold, holdIds), the other subjects
+// keeping this device's. A subject the reply leaves out keeps this device's.
 const holdOf = (j, S) => {
-  const H = j && holdsOn(j.v) && j.holds && typeof j.holds === 'object' ? j.holds : null,
+  const H = j && j.holds && typeof j.holds === 'object' ? j.holds : null,
     x = H ? H[S.id] : j && S.replay ? {h: j.hold, ids: j.holdIds} : null;
   return x && typeof x === 'object' && typeof x.h === 'number' ? x : null;
 };
@@ -576,14 +595,14 @@ function replayAdoptS(S, rp, pending, v, cut, pre) {
   if (S && S !== SUBJ) return inSubject(S.id, () => replayAdoptS(S, rp, pending, v, cut));
   if (!S) return false;
   pending = subjEntries(pending, SUBJ.id); // this device's queued answers of that subject on top, never another's
-  if (!rpOn(S, v)) return false;
+  if (!rpOn(S)) return false;
   if (!rp || typeof rp.rv !== 'number' || !rp.rec || typeof rp.rec !== 'object') return false;
   // Every record in the spelling this subject's units have (core.js unitIn): a replay that reaches this app in the ids of
   // before the scheme (a script that does not hold the subject in it yet, in a deploy window) is mapped before it is adopted.
   if (S.renamed && S.renamed.scheme) rp = idReplay(rp, id => unitIn(S, id));
   // The structure stamp it was made under ('' for the base's structure, also when the reply has none), null for a subject
-  // with no structure or a script before STRUCT_SHEET.
-  const stamp = stOn(S, v) ? String(rp.st || '') : null;
+  // with no structure.
+  const stamp = stOn(S) ? String(rp.st || '') : null;
   // A newer version, the same one under another structure (stsAsk), or the same one asked again for answers logged from
   // a refused save (rvAsk).
   if (rp.rv < rvApplied(S) || (rp.rv === rvApplied(S) && !lgFor(S) && (stamp === null || stamp === stApplied(S)))) return false;
@@ -756,15 +775,15 @@ function mergeSubject(j, d, S, mine) {
   const pre = typeof slateGenera === 'function' ? headOf(P) : undefined;
   // A subject whose progress the sheet replays under this app's rules (the corals; fish from its script, rpOn): its
   // rules version applied (rvKey) and its replay (rpOf) take part in the merge below; any other, the plain merge.
-  const RO = rpOn(S, j.v),
+  const RO = rpOn(S),
     RK = rvKey(S),
     rpS = rpOf(j, S);
-  // A saved copy replayed under another structure than this device's (stKey; STRUCT_SHEET): neither is the other's
+  // A saved copy replayed under another structure than this device's (stKey): neither is the other's
   // older or newer version of one history, so it is never merged into this one (its units' records were made under
   // other circles and pairs: a family in no circle would get its records back), and the replay of the whole log is asked
   // for again (the rules version back to 0, as for a copy under older rules), whose adoption sets the stamp in force.
   const stOff = (() => {
-    if (!RO || !stOn(S, j.v)) return false;
+    if (!RO || !stOn(S)) return false;
     try {
       return String(JSON.parse(d[stKey(S)] || '""') || '') !== stApplied(S);
     } catch (e) {
@@ -995,9 +1014,8 @@ function syncOnce(tries = 0, pulled = null) {
   return (pulled || mine ? Promise.resolve(pulled || mine) : syncGet(me, info))
     .then(j => {
       if (SYNC !== me) return null;
-      // The script that answered the load, read before the save is made (REE-351): a device that had seen no version yet
-      // (its photo statistics' reply not come) would otherwise send its answers trimmed at the floor (logOut), and the
-      // acknowledgement would drop the fields left out for good.
+      // The script that answered the load, read before the save is made (REE-351), so the save reads the version that
+      // answered (nd, nz: a refusal kept until the script changes).
       if (!mine && j && j.v) sheetSeen(j);
       if (!j.ok) return j;
       if (archivedOf(j, me)) return {ok: false, error: 'archived'}; // nothing pushed: the record is not re-created
@@ -1029,11 +1047,11 @@ function syncOnce(tries = 0, pulled = null) {
           pin: me.pin,
           ...what,
           summary: syncSummary(),
-          answers: log.map(a => logOut(a, sheetV())), // a Find the X's photo tapped only from PA_SHEET (core.js logOut)
+          answers: log,
           av: appVer(), // the app's version
           rv: rvAsk(), // the rules version applied here (an older one gets the full replay back)
           ...(Object.keys(rvs).length ? {rvs} : {}), // the other subjects' (Code.gs replays_)
-          ...stsAsk(rvs), // and their structure stamps (STRUCT_SHEET)
+          ...stsAsk(rvs), // and their structure stamps
           ...idformField(), // the subjects whose units this save and its reply hold in the scheme's spelling
           ...(pendingFrom(log) === null ? {} : {pt: pendingFrom(log)}), // the replay's ids cover every answer sent (pendingFrom)
           // First send after signing in: the answers this device sent anonymously move to this name.
@@ -1045,8 +1063,8 @@ function syncOnce(tries = 0, pulled = null) {
           ...(log.length || rs.length ? {dev: devId()} : {}), // the device of its answers
           light: 1
         };
-      // After the queue, the confirmed answers sent again to a restored sheet (ACKED), through logOut as well.
-      if (rs.length) o.answers = o.answers.concat(rs.map(a => logOut(a, sheetV())));
+      // After the queue, the confirmed answers sent again to a restored sheet (ACKED).
+      if (rs.length) o.answers = o.answers.concat(rs);
       // The leaderboard trees this save carries, by their checksums (treesSeen, from the reply).
       trees = Object.fromEntries(
         Object.entries(o.summary.boards || {})
@@ -1123,7 +1141,7 @@ function syncOnce(tries = 0, pulled = null) {
           me.log = (me.log || []).filter(x => !(x && done.has(x.id)));
         }
         groupsSeen(j, me.name); // the beta groups, as the load's reply
-        treesSeen(j, trees); // the leaderboard trees the sheet now holds (TREE_SHEET)
+        treesSeen(j, trees); // the leaderboard trees the sheet now holds
         saveOk(me); // a run of failed tries ends here
         // Each subject's hold on the sheet over every answer now logged, in time order, plus any answer given while this
         // send was on its way; none for a subject reset here since the send (its reset as sent: cut, cuts).
@@ -1344,10 +1362,61 @@ const genusOfPhoto = f => {
   }
   return '';
 };
-// Each report keeps who sent it (rn, rp: the sync account or the name typed, at the time of sending), so a report
-// retried after another player signs in is never credited to them. One batch per sender, at most 50 (the script's cap).
+// Each report keeps who sent it, so a report retried after another player signs in is never credited to them: rn, the
+// account's name or the name typed; rs: 1 when it was sent signed in; ra, the account generation. The queue is
+// localStorage, so it never holds the account's code (REE-336: the code with the name is the whole login, readable
+// from the device after a sign-out). The code of the account signed in now goes with a batch of its own reports only
+// (repPin), when it is sent; a report whose sender is not signed in any more goes with its name, unverified, as a
+// typed name does (Code.gs Verified 0).
+const repLcn = x =>
+  String(x || '')
+    .trim()
+    .toLowerCase();
+const REPK = 'reefid-reports';
+// The queue as stored, without any code: entries queued before REE-336 carried it (rp). Such an entry keeps the fact
+// that it was sent signed in (rs), and loses the code at once (the first thing this file does, then each sign-out).
+// The queue may still sit under its name before the rename (a migration that could not write it, core.js keyBefore,
+// which store.get reads): that copy goes once the scrubbed one is written. If the device refuses the rewrite, the queue
+// goes whole, under every name, rather than keep a code.
+const repHasCode = L => L.some(x => x && typeof x === 'object' && 'rp' in x);
+function repScrub() {
+  const L = store.get(REPK, []),
+    olds = withOldNames([REPK]).filter(k => k !== REPK),
+    drop = ks =>
+      ks.forEach(k => {
+        try {
+          store.drop(k);
+        } catch (e) {}
+      });
+  let rest = false;
+  try {
+    rest = olds.some(k => localStorage.getItem(k) !== null);
+  } catch (e) {}
+  if (!repHasCode(L) && !rest) return L;
+  store.set(
+    REPK,
+    L.map(x => {
+      if (!x || typeof x !== 'object' || !('rp' in x)) return x;
+      const {rp, ...y} = x;
+      return rp ? {...y, rs: 1} : y;
+    })
+  );
+  drop(repHasCode(store.get(REPK, [])) ? [REPK, ...olds] : olds);
+  return store.get(REPK, []);
+}
+// The code a queued report is verified with: the signed-in account's, only for a report it sent signed in (rs), under the
+// same name and the same generation of it (ra, known on both sides: a name now held by another account, or a report
+// whose generation is unknown, is never verified by this one's code). Anyone else's report, or one sent by name alone, has none.
+const repPin = x =>
+  SYNC && SYNC.pin && SYNC.acct && x && x.rs && x.ra === SYNC.acct && repLcn(SYNC.name) === repLcn(x.rn) ? String(SYNC.pin) : '';
+// A report added to the queue (at most 200), as the dialog sends it: r its fields, typed the name typed when signed out.
+function repQueue(r, typed) {
+  const who = SYNC ? {rn: SYNC.name, rs: 1, ...(SYNC.acct ? {ra: SYNC.acct} : {})} : {rn: typed};
+  store.set(REPK, [...store.get(REPK, []), {...who, ...r}].slice(-200));
+}
+// One batch per sender, at most 50 (the script's cap).
 function sendReports() {
-  const L = store.get('reefid-reports', []);
+  const L = repScrub();
   // An image waits in memory for its report only (never in the queue, which is localStorage): one whose report left the
   // queue (the account deleted, the report sent) goes with it.
   Object.keys(repImgPend).forEach(id => L.some(x => x.id === id) || delete repImgPend[id]);
@@ -1356,7 +1425,7 @@ function sendReports() {
     first = batch;
   sheetFetch(SYNC_URL, {
     method: 'POST',
-    body: JSON.stringify({rname: first[0].rn || '', rpin: first[0].rp || '', ...(first[0].ra ? {racct: first[0].ra} : {}), reports})
+    body: JSON.stringify({rname: first[0].rn || '', rpin: repPin(first[0]), ...(first[0].ra ? {racct: first[0].ra} : {}), reports})
   })
     .then(r => r.json())
     .then(j => {
@@ -1373,10 +1442,7 @@ function sendReports() {
 }
 // A screenshot or photo sent with a report (Pierre, 2026-11-21, Q446): the player picks one in the report dialog, the app
 // reduces it on the device (about 800 px on the long side, JPEG, quality 0.6: a canvas re-encode, which drops the EXIF and
-// the GPS) and the script keeps it in its "Report images" tab (Code.gs REPIMG). From REPIMG_SHEET only (rule D4); before,
-// the dialog has no such input.
-const REPIMG_SHEET = 212;
-const repImgOn = () => sheetV() >= REPIMG_SHEET;
+// the GPS) and the script keeps it in its "Report images" tab (Code.gs REPIMG).
 // The sizes tried in turn until the JPEG is small enough (REPIMG.MAX bytes decoded, under the script's 200,000), and the
 // longest side of each; a photo of any size ends at about 60-120 kB at the first.
 const REPIMG = {
@@ -1398,11 +1464,11 @@ const repImgPend = {};
 // (it weighs as much as many reports). A report keeps the account generation it was written under (ra): a record archived
 // since, its name taken again, never gets it under the new account.
 function repBatch(L, pend) {
-  const k = x => JSON.stringify([x.rn || '', x.rp || '', x.ra || '']),
+  const k = x => JSON.stringify([x.rn || '', x.rs ? 1 : 0, x.ra || '']),
     first = L.filter(x => k(x) === k(L[0])).slice(0, 50),
     j = first.findIndex(x => pend[x.id]),
     batch = j < 0 ? first : first.slice(0, Math.max(j, 1));
-  return {batch, reports: batch.map(({rn, rp, ra, ...x}) => (pend[x.id] ? {...x, img: pend[x.id]} : x))};
+  return {batch, reports: batch.map(({rn, rs, rp, ra, ...x}) => (pend[x.id] ? {...x, img: pend[x.id]} : x))};
 }
 // The picked file as a JPEG {d: base64, bytes, url} or null (not an image the browser reads, or too large at every
 // size). createImageBitmap applies the photo's own rotation; the canvas is painted white first (a transparent PNG).
@@ -1448,6 +1514,7 @@ async function repImgReduce(file) {
   }
   return null;
 }
+repScrub(); // a queue from before REE-336 loses its codes now, not when the first send runs
 window.addEventListener('online', sendReports);
 setTimeout(sendReports, 4000);
 document.addEventListener(
@@ -1480,13 +1547,9 @@ function reportDialog(c, btn) {
     <label class="repf" data-for="wrong">Right ${esc(SUBJ.one)}, if you know<input name="fix" list="repgen" autocomplete="off" maxlength="60" placeholder="e.g. ${esc(names.find(n => n !== unameT(c.g)) || '')}"></label>
     <datalist id="repgen">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <label class="repf"><span>Note <small>(optional)</small></span><textarea name="note" rows="2" maxlength="1000"></textarea></label>
-    ${
-      repImgOn()
-        ? `<div class="repf repimg"><label><span>Screenshot or photo <small>(optional)</small></span><input type="file" name="img" accept="image/*"></label>
+    <div class="repf repimg"><label><span>Screenshot or photo <small>(optional)</small></span><input type="file" name="img" accept="image/*"></label>
       <div class="repimgbox" hidden><img alt="Your picture, reduced" width="72" height="72"><button type="button" class="linkish" data-rm>Remove</button></div>
-      <small class="repimgst" role="status"></small></div>`
-        : ''
-    }
+      <small class="repimgst" role="status"></small></div>
     ${SYNC ? '' : `<label class="repf">Your name<input name="who" maxlength="40" autocomplete="name" value="${esc(store.get('reefid-report-name', ''))}"></label>`}
     <div class="repbtns"><button type="button" class="next sec" value="cancel">Cancel</button><button type="submit" class="next" value="send">Send</button></div>
   </form>`;
@@ -1552,20 +1615,19 @@ function reportDialog(c, btn) {
     e.preventDefault();
     if (f.who) store.set('reefid-report-name', f.who.value.trim());
     const why = f.why.value;
-    const who = SYNC ? {rn: SYNC.name, rp: SYNC.pin, ...(SYNC.acct ? {ra: SYNC.acct} : {})} : {rn: f.who.value.trim()},
-      r = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        t: new Date().toISOString(),
-        why,
-        g: c.g || '',
-        a: c.a || '',
-        ph: (c.ph || []).join(' '),
-        m: c.m || kind,
-        w: where,
-        fix: why === 'wrong' ? f.fix.value.trim() : '',
-        note: f.note.value.trim()
-      };
-    store.set('reefid-reports', [...store.get('reefid-reports', []), {...who, ...r}].slice(-200));
+    const r = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      t: new Date().toISOString(),
+      why,
+      g: c.g || '',
+      a: c.a || '',
+      ph: (c.ph || []).join(' '),
+      m: c.m || kind,
+      w: where,
+      fix: why === 'wrong' ? f.fix.value.trim() : '',
+      note: f.note.value.trim()
+    };
+    repQueue(r, f.who ? f.who.value.trim() : '');
     // Offline, the report is queued as it is, without the picture (it would not survive the queue: localStorage).
     const lost = pic && (navigator.onLine === false || !SYNC_URL);
     if (pic && !lost) repImgPend[r.id] = {t: 'image/jpeg', d: pic.d};
@@ -1616,8 +1678,7 @@ const anonId = () => {
   return id;
 };
 let anonTimer = 0,
-  anonBusy = false,
-  anonHeld = false; // a send held for want of a script version (sendAnon), sent once loadStats has one
+  anonBusy = false;
 // Catch-up, for answers played without a name that never reached the sheet. Once per ANON_RESEND.ID,
 // every answer this device played without an account (LOG0: up to 2000, kept until sign-in) is queued again for the
 // sheet, which skips the ones it already has (by answer id) and adds the rest under this device's anonymous id. Bump the
@@ -1660,12 +1721,8 @@ const anonSoon = () => {
   anonTimer = setTimeout(sendAnon, ANON_SEND.MS);
 };
 function sendAnon() {
-  const q = keptGet(ANONQ, []); // read only (keptGet): sliced, its answers copied by logOut
+  const q = keptGet(ANONQ, []); // read only (keptGet): sliced
   if (SYNC || !SYNC_URL || LOCAL || anonBusy || !q.length) return;
-  // Held until a reply has said the script's version (REE-351) when an answer of the batch holds a field the floor
-  // trims (logOut): sent before, it would go trimmed and the acknowledgement would drop that field for good. The photo
-  // statistics' reply says the version (loadStats, at launch and every 10 minutes), then sends what was held.
-  if (!sheetKnown() && q.slice(0, 100).some(a => logOut(a, sheetV()) !== a)) return void (anonHeld = true);
   const batch = q.slice(0, 100),
     cut = store.get('reefid-sync-coral-reset', '') || '', // the replay's cutoff, as sent (replayAdopt)
     sk = startKey(replaySubject()), // the replayed subject's first-launch answer (the replay's)
@@ -1693,7 +1750,7 @@ function sendAnon() {
     // start: the first-launch answer (model.js startSet), whose prior the replay applies, likewise.
     body: JSON.stringify({
       anon: who,
-      anonAnswers: batch.map(a => logOut(a, sheetV())), // a Find the X's photo tapped only from PA_SHEET (core.js logOut)
+      anonAnswers: batch,
       av: appVer(),
       rv: rvApplied(),
       ...(Object.keys(rvs).length ? {rvs} : {}), // the other subjects' (Code.gs replays_)
@@ -1855,7 +1912,7 @@ let pvLast = null,
 // The script version of a reply (every reply carries v), remembered for the next visits.
 // The beta groups the sheet says this player is in (groups, [] for none; none in the reply changes nothing, rule D4),
 // kept under the account's name (GROUPS_KEY). A change shows at once (showSubj; a subject lost reloads on the corals);
-// live: false when the app reloads anyway (signIn). Also the cohort (COHORT_KEY) and, from GROUPS_SHEET, every group's id
+// live: false when the app reloads anyway (signIn). Also the cohort (COHORT_KEY) and every group's id
 // (gids), whose boards come first (progress.js myCohort, myGroups).
 const COHORT_KEY = 'reefid-cohort';
 function groupsSeen(j, name, live = true) {
@@ -1901,8 +1958,8 @@ function repsSeen(j) {
 // Kept on the device; without notes the card has no PS.
 const NOTES_KEY = 'reefid-sheet-notes';
 function sheetSeen(j) {
+  if (j && Number(j.v) > 0) verSeen = true; // a reply of this visit (loadProbe)
   if (j && Number(j.v) > 0 && Number(j.v) !== Number(store.get(SHEETV, 0))) store.set(SHEETV, Number(j.v));
-  if (typeof structSeen === 'function') structSeen(); // app.js: the units made again under the structure (STRUCT_SHEET)
   notesSeen(j);
 }
 // Kept before a replay is adopted (mergeSavedIn, the save reply): the card it brings shows its PS at once.
@@ -1914,8 +1971,6 @@ function notesSeen(j) {
 // offline first launch plays today's rules, never those of a script long replaced.
 // The full replay checks each reply's own v (replayAdopt).
 const sheetV = () => keptBy(SHEETV, 0, 'sheetV', v => Math.max(Number(v) || 0, SHEET_FLOOR)); // read once (keptBy)
-// Whether a reply ever said the version (sheetSeen), not the floor alone: an anonymous send waits for it (sendAnon).
-const sheetKnown = () => Number(keptGet(SHEETV, 0)) > 0;
 // The genus of a page key, or of a link's address ('#…', core.js routeIn).
 const pvGenus = h => {
   const g = String(h || '').startsWith('#') ? routeIn(h).key || '' : String(h || ''),
@@ -1958,11 +2013,9 @@ function pagesRoute(h) {
     pre: SUBJ.pv // a fish page is named fish.<page> (core.js pageName)
   });
 }
-// The screen it was sent from, rounded (core.js VIEWPORT, viewportOf): only once the sheet script keeps it (rule D4).
-const VIEWPORT_SHEET = 177;
-const viewportOn = () => sheetV() >= VIEWPORT_SHEET;
+// The screen it was sent from, rounded (core.js VIEWPORT, viewportOf).
 const pagesScreen = () => {
-  const vp = viewportOn() ? viewportOf(window.innerWidth, window.innerHeight, window.devicePixelRatio) : null;
+  const vp = viewportOf(window.innerWidth, window.innerHeight, window.devicePixelRatio);
   return vp ? {vp} : {};
 };
 // The feedback sheet's tally (core.js PAGES.FB; quiz.js fbShown, fbMoreBind, fbEnd): one count into the visit's summary, which
@@ -2160,6 +2213,7 @@ function signinNudge(once = true, play = !once) {
 function signOutClear(all) {
   const me = SYNC;
   SYNC = null;
+  repScrub(); // the queue never keeps the code of an account signed out (REE-336), whatever wrote it
   // The reports queued under an account the sheet removed or archived (not merged:
   // the sheet credits those to the name it joined) are never sent under its name; after a self-deletion, every one.
   const lcn = x =>
@@ -2509,6 +2563,5 @@ function viewDeleteAccount(h) {
   };
   step1();
 }
-// The functions the views read (speciesOn, generaOn, sciOn, keptBy) are here now: a view made before this file came
-// (app.js stateView) is made again.
+// The functions the views read (keptBy) are here now: a view made before this file came (app.js stateView) is made again.
 if (typeof stateBump === 'function') stateBump();

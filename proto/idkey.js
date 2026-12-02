@@ -4,7 +4,7 @@
 // Clues rank, they never eliminate: a clue can be wrong or misjudged (size, shape), so a genus that misses one
 // clue stays in view under "One clue off", and a size one class away counts as half a match.
 // It replaced the growth-form key and the corallite filters in Identify (#key, #key-tr, #k-, #l- redirect here).
-// State lives in the hash (#identify/key?<state>), so a reload or a shared link keeps the shortlist.
+// State lives in the hash (#coral/identify/key?<state>), so a reload or a shared link keeps the shortlist.
 LAB.add({
   id: 'idkey',
   icon: '⌕',

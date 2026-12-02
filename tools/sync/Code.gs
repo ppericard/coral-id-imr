@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 245 (2026-12-01). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 249 (2026-12-02). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 245;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 249;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -146,7 +146,8 @@ function writeData_(name, json, rev){
 // Per-player numbers are admin-only (the public leaderboard names players: a public per-id ability or answer log could
 // be matched to a name): POST {readStats: 1, token} → stats_ with ras; POST {readAnswers: 1, token, aname, apin} →
 // answers_ (aname/apin, never name/pin: an older script must not take it for a progress write). GET ?answers=1 → 'token'.
-// GET ?name=…&pin=… → the saved progress for that RA, if the code matches, and their opening hold (hold_).
+// GET ?name=…&pin=… → the saved progress for that RA, if the code matches, and their opening hold (hold_). Since v249
+// also POST {ld: 1, gname, gpin, …} (loadPost_): the same reply with the code in the body, not in a URL (REE-371).
 // Every reply is the script's own JSON. An exception thrown out of doGet / doPost (the script lock not had in time, a
 // Sheets timeout or quota, a script error) would make Apps Script answer with its HTML error page, which carries no
 // CORS header: the browser hides it and the app sees a network failure. It is caught and answered as {ok: false,
@@ -241,7 +242,15 @@ function doGet_(e){
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
-  const {name, pin} = clean_(e.parameter);
+  return loadReq_(e.parameter, form);
+}
+// The load of a player's saved copy, from its request's parameters par: a GET's query (GET ?name=&pin=…, which puts the
+// code in a URL, where a history, a proxy or the execution log can keep it) or a POST's body (loadPost_), as the same
+// strings: one reading, so the two forms answer alike. The GET form stays only for the apps from before v249, as long as
+// the app's gate LOADPOST_SHEET (sync.js) exists (rules D4, W3); once SHEET_FLOOR passes v249 the gate goes with that
+// branch, and doGet_ stops loading by name (REE-371). form: the subjects whose ids the app holds in the new form (idform).
+function loadReq_(par, form){
+  const {name, pin} = clean_(par);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
   const sh = sheet_('RAs', HEAD), r = find_(sh, name);
   // No account: taken says why a new account under this name would be refused (nameIssue_), so the app's form says it
@@ -251,19 +260,31 @@ function doGet_(e){
   if (blocked_(name)) return json_({ok: false, error: 'wait'});
   const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0];
   if (row[6] !== hash_(name, pin)) { failed_(name); return json_({ok: false, error: 'pin'}); }
-  if (!e.parameter.av) oldApp_('load', name);  // only for a real account with its code
+  if (!par.av) oldApp_('load', name);  // only for a real account with its code
   // The other subjects' replays (replays_), each asked by its own rules version (rv_fish) and structure stamps (st_fish,
   // the one applied; sn_fish, the units' when another: replays_ sx). The subject replayed here says its stamps the same
   // way (st_coral, sn_coral: stMain_), its rules version as rv.
   const rvs = {}, sts = {}, stn = {};
   [CORE_.replaySubject()].concat(CORE_.replayedSubjects()).forEach(id => {
-    if (id !== CORE_.replaySubject() && e.parameter['rv_' + id] !== undefined) rvs[id] = Number(e.parameter['rv_' + id]);
-    if (e.parameter['st_' + id] !== undefined) sts[id] = String(e.parameter['st_' + id]);
-    if (e.parameter['sn_' + id] !== undefined) stn[id] = String(e.parameter['sn_' + id]);
+    if (id !== CORE_.replaySubject() && par['rv_' + id] !== undefined) rvs[id] = Number(par['rv_' + id]);
+    if (par['st_' + id] !== undefined) sts[id] = String(par['st_' + id]);
+    if (par['sn_' + id] !== undefined) stn[id] = String(par['sn_' + id]);
   });
-  const have = e.parameter.have !== undefined && e.parameter.have !== '' ? Number(e.parameter.have) : NaN;
+  const have = par.have !== undefined && par.have !== '' ? Number(par.have) : NaN;
   TIM_.op = 'load';  // timed (timEnd_)
-  return json_(load_(name, row, {pt: Number(e.parameter.pt), rv: e.parameter.rv !== undefined ? Number(e.parameter.rv) : undefined, rvs: rvs, sts: sts, stn: stn, have: have, light: !!e.parameter.light, form: form}));
+  return json_(load_(name, row, {pt: Number(par.pt), rv: par.rv !== undefined ? Number(par.rv) : undefined, rvs: rvs, sts: sts, stn: stn, have: have, light: !!par.light, form: form}));
+}
+// POST {ld: 1, gname, gpin, av, rv, rv_<subject>, st_<subject>, sn_<subject>, pt, light, have, idform} → the load of the
+// account (loadReq_), as GET ?name=&pin=… answers it, the code in the body and never in a URL (REE-371). gname and gpin
+// are named so (never name/pin) that an older script, which reads a body's name and pin as a progress save, finds none
+// and answers 'input': the app sends this form only once a reply says a script that reads it (LOADPOST_SHEET). The other
+// fields are the GET's parameters, read as the strings a query gives (a number or a flag in the body is its string).
+function loadPost_(p){
+  const par = {};
+  Object.keys(p).forEach(k => { if (k !== 'ld' && k !== 'gname' && k !== 'gpin' && /^(string|number|boolean)$/.test(typeof p[k])) par[k] = String(p[k]); });
+  par.name = typeof p.gname === 'string' ? p.gname : '';
+  par.pin = typeof p.gpin === 'string' || typeof p.gpin === 'number' ? String(p.gpin) : '';
+  return loadReq_(par, CORE_.idForm(p.idform));  // a list or a comma string, as a save's body (doPost_)
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
@@ -345,6 +366,7 @@ function doPost_(e){
   else if (p && p.lt && typeof p.lt === 'object') p = p.lt;
   if (!p || typeof p !== 'object' || Array.isArray(p)) return json_({ok: false, error: 'input'});
   if (typeof p.lv === 'string') return json_(lv_(p));  // the live mode (lv_), never a progress save
+  if (p.ld) return loadPost_(p);  // the load of an account, its code in the body (loadPost_, REE-371): its reply is made (json_) already
   if (Array.isArray(p.anonAnswers) && !p.av) oldApp_('anonymous answers', '~anon ' + String(p.anon || '').slice(0, 16));
   if (Array.isArray(p.anonAnswers)) return json_(anon_(p));  // players not signed in (see anon_)
   if (Array.isArray(p.reports)) return json_(logReports_(p));
@@ -672,7 +694,7 @@ function hold_(name, since, pt, light, sid){
 }
 // The holds a load or save reply carries (load_, doPost_): holds, {subject: {h, ids}} for every subject the sheet
 // replays, each since its own reset; a subject that fails is left out (the app keeps its own). The replay subject's is
-// also hold and holdIds, which an app before HOLDS_SHEET reads alone (sync.js holdOf, holdAdopt: each subject adopts
+// also hold and holdIds, which an app before the holds reads alone (sync.js holdOf, holdAdopt: each subject adopts
 // its own from holds). holds only for a light request
 // (every app since the lighter saves): an older app never reads it, and its non-light ids (the last HOLD.IDS of each
 // subject) would add several KB to each of its replies.
@@ -899,8 +921,7 @@ function rplPut_(sh, at, key, top, n, sinceCell, rec){
 // data (signed in), or the device's (alt: {reset: {subject: ISO time}, start: {subject: record}}, an anonymous send).
 // Under a script lock of its own (held: the caller holds it already, anon_). Returns {subject: {rv, n, rec, ids, fp}}
 // or null when none was replayed; a subject that fails is left out (the app keeps its own and asks again).
-// sx {sts, stn}: the structure stamps the app says for a subject with a structure (sync.js stsAsk, core.js
-// STRUCT_SHEET): the one its progress was replayed with (sts), the one of the units it holds when another (stn: the
+// sx {sts, stn}: the structure stamps the app says for a subject with a structure (sync.js stsAsk): the one its progress was replayed with (sts), the one of the units it holds when another (stn: the
 // curation read again at once, subjStSeen_). A subject whose stamp here is not the one applied there is replayed too, at
 // its rules version, and its replay says the stamp (st, when not ''). An app that sends no sts: by rules version alone.
 function replays_(key, data, rvs, pt, alt, held, sx){
@@ -1341,7 +1362,7 @@ function statsStep_(S, m, tr, ex, idx){
 // What a fold serves: {ok, photos: {file: [difficulty, weighed answers, weighed right, answers, unit]}, conf, mem, memn, gd,
 // fmt}, the public ?stats=1 reply (stats_ adds ras and skip for the admin). A photo with a time term carries three more
 // numbers (core.js ptimeInto: the time term, the enlargement term, the information), which the app adds to the photo's
-// difficulty (model.js photoDiff) from this version (core.js PTIME_SHEET).
+// difficulty (model.js photoDiff).
 // [difficulty, weighed answers, weighed right, answers, unit]: the 4th is the plain count of the answers that rated the
 // photo, for the admin's filters (a photo answered once weighs under 1). The difficulty served is the photo's total, its
 // genus's offset + its residual; gd the offsets. The 5th, the unit whose offset is in that total (PG): a photo shared by
@@ -4444,11 +4465,27 @@ function replayedAll_(users, dcol){
 // green train tested, never a commit that reached main without the train
 // (the admin's Publish, the Candidate photos workflow). While the branch does not exist (GitHub answers 404 for it, and
 // only for that) the script reads main, so the first update that reads release cannot lose its way; any other answer
-// (a 5xx, a rate limit, no network) is a failed read, never a reason to take main's code. One branch per run: the
-// manifest comes from the branch that answered for Code.gs. The data files the script reads (data.json, curation.json,
-// the fish files) stay on main: they are data, and the admin's Publish and the photo workflow are how they change.
+// (a 5xx, a rate limit, no network) is a failed read, never a reason to take main's code. One branch per run, and the
+// manifest must be the one this code was released with (REE-349): Code.gs names the SHA-256 of its commit's
+// tools/sync/appsscript.json (MANIFEST_SHA256, below; tools/check_versions.py fails a commit where they differ), and a
+// run that installs reads both files from the branch and installs only when the manifest it read has that digest. A train
+// that moves the branch between the two reads makes them differ: nothing is installed, one Deploy log line says so, and
+// the next run reads both again. No API is asked, and the up-to-date runs read Code.gs alone. The data files the script
+// reads (data.json, curation.json, the fish files) stay on main: they are data, and the admin's Publish and the photo
+// workflow are how they change.
+// An install saves at most one Apps Script version (REE-349, REE-234): the number is kept in AUTO_SAVED once saved, and
+// the runs that finish an interrupted deployment reuse it instead of saving another, so a deployment call that keeps
+// failing cannot use up the 200 versions Google keeps (about 96 runs a day).
 const SELF_BRANCH = 'release', SELF_FALLBACK = 'main';
+const MANIFEST_SHA256 = 'c64a6ab200671b2e20e8da042237b373b288a5fd7e09b08420db591f32f7cd9d';  // tools/sync/appsscript.json: python3 tools/sheet_version.py --digest
 const selfRaw_ = branch => 'https://raw.githubusercontent.com/' + REPO + '/' + branch + '/tools/sync/';
+// The SHA-256 of a text, as 64 lower-case hex digits (of its UTF-8 bytes).
+const selfDigest_ = text => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+// The version saved for the update in progress, from AUTO_SAVED {v, ver}: the version deployed and the Apps Script version
+// number saved for it; null when none.
+function selfSavedGet_(){
+  try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty('AUTO_SAVED') || 'null'); return s && typeof s.v === 'number' && typeof s.ver === 'number' ? s : null; } catch (e) { return null; }
+}
 // Run once by hand: makes the trigger, then checks right away that the Apps Script API answers this script (a project
 // whose hidden Cloud project can't use the API fails here, with what to do, instead of at the first real update).
 function installAutoUpdate(){
@@ -4476,25 +4513,54 @@ function autoUpdate_(){
     if (src.getResponseCode() === 404) { branch = SELF_FALLBACK; src = get('Code.gs'); }
     if (src.getResponseCode() !== 200) return 'github ' + src.getResponseCode();
     const code = src.getContentText(), m = /const VERSION = (\d+);/.exec(code), v = m ? Number(m[1]) : 0;
+    let man = null;
     // AUTO_PENDING: a version whose code is already in place but whose deployment did not finish (a failed /versions or
     // /deployments call). The code running now is then that version, so it must finish the deployment, not skip it.
     const props = PropertiesService.getScriptProperties(), pending = Number(props.getProperty('AUTO_PENDING') || 0);
     if (v <= VERSION && !pending) { try { once_(log); } finally { boardWarmRun_(log); statsFoldRun_(log); selfVersionsRun_(log); selfServeRun_(log); } return 'up to date (v' + VERSION + ')'; }
     if (v > VERSION && code.indexOf('function autoUpdate(') < 0) { log('v' + v + ' not installed: it has no autoUpdate'); return 'skipped'; }
-    const man = get('appsscript.json'), api = selfApi_;
+    if (v > VERSION) {
+      // The manifest this code was released with (REE-349): install only when the manifest read has the digest the code
+      // names; a branch that moved between the two reads fails that, and the next run reads both again.
+      const want = /^const MANIFEST_SHA256 = '([0-9a-f]{64})';/m.exec(code);
+      if (!want) { log('v' + v + ' not installed: it names no manifest digest (MANIFEST_SHA256)'); return 'skipped'; }
+      man = get('appsscript.json');
+      const mc = man.getResponseCode();
+      if (mc !== 200) { log('v' + v + ' not installed: GitHub answered ' + mc + ' for appsscript.json; the next run asks again'); return 'github ' + mc; }
+      const got = selfDigest_(man.getContentText());
+      if (got !== want[1]) {
+        log('v' + v + ' not installed: the manifest read (' + got.slice(0, 7) + ') is not the one this code names (' + want[1].slice(0, 7) + '), the branch moved between the two reads; the next run reads both again');
+        return 'not installed (manifest does not match)';
+      }
+    }
+    const api = selfApi_;
+    let saved = selfSavedGet_(), ver = null, reused = false;
     if (v > VERSION) {
       const files = api('get', '/content').files || [], js = files.filter(f => f.type === 'SERVER_JS');
       if (js.length !== 1) { log('v' + v + ' not installed: expected one script file, found ' + js.length); return 'skipped'; }
       props.setProperty('AUTO_PENDING', String(v));
+      props.deleteProperty('AUTO_SAVED');  // a version saved for earlier code is not this code's
+      saved = null;
       api('put', '/content', {files: files.map(f => ({name: f.name, type: f.type,
-        source: f.type === 'SERVER_JS' ? code : f.name === 'appsscript' && man.getResponseCode() === 200 ? man.getContentText() : f.source}))});
+        source: f.type === 'SERVER_JS' ? code : f.name === 'appsscript' ? man.getContentText() : f.source}))});
     }
-    const dv = Math.max(v, pending), ver = api('post', '/versions', {description: 'v' + dv + ' from GitHub ' + branch});
+    const dv = Math.max(v, pending);
+    // An update already saved as an Apps Script version (the deployment failed after it) is deployed again from that
+    // version, never saved again: a failing deployment would otherwise save one version every run. A version a person
+    // deleted since (404) is saved again.
+    if (saved && saved.v === dv && VERSION === dv) {
+      try { api('get', '/versions/' + saved.ver); ver = {versionNumber: saved.ver}; reused = true; }
+      catch (e) { if (e.status !== 404) throw e; props.deleteProperty('AUTO_SAVED'); }
+    }
+    if (!ver) {
+      ver = api('post', '/versions', {description: 'v' + dv + ' from GitHub ' + branch});
+      props.setProperty('AUTO_SAVED', JSON.stringify({v: dv, ver: ver.versionNumber}));
+    }
     const deps = (api('get', '/deployments').deployments || []).filter(d => d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
     const before = deps.map(d => d.deploymentConfig.versionNumber);  // what they served until now (selfServeStart_)
     deps.forEach(d => api('put', '/deployments/' + d.deploymentId, {deploymentConfig: {versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'v' + dv + ' (auto)'}}));
-    props.deleteProperty('AUTO_PENDING');
-    log('deployed v' + dv + ' as version ' + ver.versionNumber + ' (' + deps.length + ' web app deployment' + (deps.length === 1 ? '' : 's') + ')' + (v > VERSION ? '' : ', finishing an interrupted update') + ', from ' + branch);
+    props.deleteProperty('AUTO_PENDING'); props.deleteProperty('AUTO_SAVED');
+    log('deployed v' + dv + ' as version ' + ver.versionNumber + ' (' + deps.length + ' web app deployment' + (deps.length === 1 ? '' : 's') + ')' + (v > VERSION ? '' : ', finishing an interrupted update' + (reused ? ' (version already saved)' : '')) + ', from ' + branch);
     try { selfVersionsSave_(selfVersionsCount_(), log); } catch (e) { log('version count: ' + e.message); selfVersionsFailed_(); }  // the deploy itself is done; the up-to-date runs try again
     let served = false;
     try { served = selfServeStart_(dv, ver.versionNumber, deps, before, log); } catch (e) { log('serving check: ' + e.message); }
@@ -5579,36 +5645,6 @@ const CORE_ = (function () { const module = {exports: {}};
       'f:RequiemSharks': 'Requiem Sharks'
     }
   };
-  // The sync script version that knows the sea-slug subject (rule D4): its group (Code.gs groupIds_) can be set from the
-  // admin's Players page from it (admin.js groupOn, SUBJECTS sheet).
-  const SEASLUG_SHEET = 151;
-  // The sync script version that replays the sea slugs' progress and serves their leaderboard (rule D4; SUBJECTS seaslug
-  // replayed sheet, boardSheet): the app adopts their replay (sync.js rpOn) and shows their board (progress.js boardLive)
-  // only from it. An older script answers &s=seaslug with the corals' board, never shown as the sea slugs'.
-  const SEASLUGRP_SHEET = 164;
-  // The sync script version that pools the sea slugs' own answer statistics (rule D4; SUBJECTS seaslug pool, stats): its
-  // ?stats=1&s=seaslug serves their photo ratings, genus offsets and confusions, the reply naming its subject (s). The app
-  // asks for and reads them only from it (sync.js loadOwnStats); an older script answers &s=seaslug with the corals'.
-  const SEASLUGST_SHEET = 167;
-  // The sync script version that replays the sea slugs' progress under the content editor's look-alike pairs (rule D4;
-  // SUBJECTS seaslug structure sheet; docs/ARCHITECTURE.md "The content editor's edits"): its replay's units from
-  // seaslug.json with curation.json's seaslug pairs laid over it, keyed by the structure stamp (Code.gs subjRpl_). The app
-  // adopts a replay under a new stamp only from it (structSheet, sync.js stOn).
-  const SEASLUGPAIRS_SHEET = 174;
-  // The sync script version from which the app reads the fish's own pooled statistics (rule D4; SUBJECTS fish stats): the
-  // script already serves them (?stats=1&s=fish: photo ratings, unit offsets and pairs, rated at the rank each question
-  // asked, the reply naming its subject), and the app asks for them and keeps a reply only from a script reporting this
-  // version or later, so one it has not seen answer, or an older one, changes nothing.
-  const FISHST_SHEET = 189;
-  // The sync script version that serves the photos' time terms (rule D4; PTIME, ptimeInto: three more numbers in a photo's
-  // ?stats=1 entry): the app reads them only from a reply of this version or later (model.js ptmOf), so with an older
-  // script every photo's difficulty stays as it was.
-  const PTIME_SHEET = 213;
-  // The sync script version whose replay nets a right answer's time of its photos' time term (rtWeight ti, rules version
-  // 13) and keeps the term in the scoring record (scoreRec i): the app nets it, and logs it, only with this script or
-  // later (quiz.js ptNetOn), so an older script, which would drop the field and replay without it, never meets an
-  // answer the app weighed otherwise.
-  const RTNET_SHEET = 217;
   // The circle thresholds of the tree subjects (SUBJECTS gate; app.js treeGate): circle 3 at circle 1's Entries component
   // 55%, which simulated players reach at a 50% plain mean (docs/LEARNING.md "Fish: the global score, built"); without
   // that score, the plain mean.
@@ -5707,7 +5743,7 @@ const CORE_ = (function () { const module = {exports: {}};
       card: 'genus',
       lecture: `the ${ORG.short} coral lecture`,
       pv: '',
-      hash: '',
+      hash: 'coral/',
       zoom: 'the corallites, the detail that often tells look-alikes apart',
       views: [
         ['wide', 'Colony'],
@@ -5760,12 +5796,11 @@ const CORE_ = (function () { const module = {exports: {}};
       },
       // The structure its content editor may change: its look-alike pairs between genera (look: a list of genus names;
       // the pair key a|b, v 1 or null), laid over data.json by structApply (genStructure); no circles. hold: the
-      // withdrawals the ★ rule refuses (starHold, rule L5), never applied, shown as held on the admin's pages. sheet: the
-      // sync script that replays the progress under it (rule D4). A change replays every player's progress (structStamp).
+      // withdrawals the ★ rule refuses (starHold, rule L5), never applied, shown as held on the admin's pages. A change
+      // replays every player's progress (structStamp).
       structure: {
         pairs: {rank: 'genus', slot: 'look', hold: (R, P) => starHold(R, P), held: '★ rule'},
-        apply: (R, X) => genStructure(R, X),
-        sheet: () => PAIRS_SHEET
+        apply: (R, X) => genStructure(R, X)
       },
       // The units its replay reads (core.js replayProgress gen: each genus's look-alikes and family), from data.json (gen
       // and x.gen): what the sheet builds its coral replay from under the structure in force (Code.gs subjRpl_, gen_).
@@ -5852,11 +5887,11 @@ const CORE_ = (function () { const module = {exports: {}};
         vars: (F, Fs, S) => treeVarTable(F, Fs, S)
       },
       pool: {files: ['fish.json', 'fish-photos.json', 'fish-game.json', 'curation.json'], of: 'entries', as: ['f', 'ph', 'gm', 'cur']},
-      // The app reads its pooled statistics from the script that serves them (FISHST_SHEET; rule D4): photo ratings, unit
-      // offsets and pair counts at the rank asked, so its draw, traps and look-alikes follow its players' answers. Its
-      // photo memory and format offsets stay the prior and none (model.js pmem, pfmt), and its replay reads no pooled
-      // number: a row carries the scoring record it was scored with.
-      stats: FISHST_SHEET,
+      // The app reads its pooled statistics (rule D4): photo ratings, unit offsets and pair counts at the rank asked, so its
+      // draw, traps and look-alikes follow its players' answers. Its photo memory and format offsets stay the prior and
+      // none (model.js pmem, pfmt), and its replay reads no pooled number: a row carries the scoring record it was scored
+      // with.
+      stats: true,
       // Its own achievements (FISH_ACH), in the shared record under ids of their own, never counted in the corals'.
       ach: true,
       achs: () => FISH_ACH,
@@ -6053,9 +6088,8 @@ const CORE_ = (function () { const module = {exports: {}};
         line: '<b>Sea slugs are in beta</b>: nudibranchs and other sea slugs of the Philippines, by their scientific names, iNaturalist photos for now. Feedback welcome.'
       },
       // Open to every player, signed out included, the beta label kept (docs/ARCHITECTURE.md "Subjects"). 'group' would
-      // close it to its group again. sheet: the sync script version that knows this subject (Code.gs groupIds_; rule D4).
+      // close it to its group again.
       open: 'all',
-      sheet: SEASLUG_SHEET,
       views: [['wide', 'Photo']],
       // Its genera are its units from the start. ssp: its species by their scientific names, on unless turned off on the
       // What I learn card (app.js UNITS seaslug learn).
@@ -6075,25 +6109,23 @@ const CORE_ = (function () { const module = {exports: {}};
       renamed: {ids: {}, scheme: true},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
-      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. sheet: the script version that replays it (rule D4).
-      // No tree: its board ranks by the genera's mean, its headline %.
+      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. No tree: its board ranks by the genera's mean, its
+      // headline %.
       replay: false,
       replayed: {
         file: 'seaslug.json',
-        sheet: SEASLUGRP_SHEET,
         gen: F => treeReplayGen(F, 'genus'),
         rvs: () => SEASLUG_RVS
       },
-      // Its own leaderboard, shown to those who see the subject, from the script that serves it (boardSheet; progress.js
-      // boardLive): by its % then its Elo, its players behind its rules ranked by their replay (Code.gs board_; rule D8).
+      // Its own leaderboard, shown to those who see the subject (progress.js boardLive): by its % then its Elo, its players
+      // behind its rules ranked by their replay (Code.gs board_; rule D8).
       board: true,
-      boardSheet: SEASLUGRP_SHEET,
       // Its game photos: its tree, its game file and its part of curation.json (treeCur), its genera the units, as the
       // app builds them, so the sheet pools its own answer statistics (Code.gs statsSubjects_: "Stats Sea slugs",
-      // ?stats=1&s=seaslug). stats: the app reads them from the script that serves them (rule D4), so a data look-alike
-      // seeded from iNaturalist (model.js dataSeed) is dropped once the players tell the pair apart.
+      // ?stats=1&s=seaslug). stats: the app reads them (sync.js loadOwnStats), so a data look-alike seeded from
+      // iNaturalist (model.js dataSeed) is dropped once the players tell the pair apart.
       pool: {files: ['seaslug.json', 'seaslug-game.json', 'curation.json'], of: 'entries', as: ['f', 'gm', 'cur']},
-      stats: SEASLUGST_SHEET,
+      stats: true,
       // Its Analyses report, by genus: photos 'judged', its photos' judged ease, phase and framing from its game file
       // (analysis.js photoMetaFish), as the fish's.
       analyses: {photos: 'judged'},
@@ -6140,12 +6172,10 @@ const CORE_ = (function () { const module = {exports: {}};
       // over seaslug.json by structApply (srcsStructure: both genera's look and lsrc lines, an added pair out of dlook).
       // The genera of a family stay each other's look-alikes whatever is withdrawn (treeGenUnits); the data look-alikes
       // (dlook) are the players' answers' to drop (model.js dataSeed); no circles (a genus's circle is its best species',
-      // from the build). sheet: the sync script that replays under them (rule D4). A change replays every player's
-      // progress (structStamp).
+      // from the build). A change replays every player's progress (structStamp).
       structure: {
         pairs: {rank: 'genus', slot: 'look'},
-        apply: (F, X) => srcsStructure(F, X),
-        sheet: () => SEASLUGPAIRS_SHEET
+        apply: (F, X) => srcsStructure(F, X)
       },
       progress: ['photos'],
       // No IMR content: no "I'm at IMR" answer.
@@ -6760,7 +6790,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // tests/fishreplay.test.js checks it against the app's units. unit 'genus' (the sea slugs): the genus units treeGen
   // plays from the start (treeGenUnits), and no scientific genera or common-name species units.
   // Both: the species by their scientific names (treeSpUnits 'sci', under their genus units), so the sheet replays an
-  // answer on one as the game scores it (SCI_SHEET; docs/reviews/2026-11-18-species-step2-plan.md §2.6).
+  // answer on one as the game scores it (docs/reviews/2026-11-18-species-step2-plan.md §2.6).
   function treeReplayGen(F, unit) {
     const X = treeGen(F || {}, {}, undefined, unit),
       out = {},
@@ -6877,10 +6907,10 @@ const CORE_ = (function () { const module = {exports: {}};
   // the scientific genera), from fish.json alone. The sync sheet ranks the fish leaderboard by it, made with its replay's
   // units under the structure in force (SUBJECTS replayed tree; Code.gs subjRpl_, board_), so a circle Publish moves the
   // board's weights with the replays, whether a device saves or not. tests/structure.test.js checks it is the app's
-  // tree, with and without a structure edit. With the species units (SPECIES_SHEET; app.js treeSp), a player with no
+  // tree, with and without a structure edit. With the species units (app.js treeSp), a player with no
   // species unit gets the same % on either tree (the few species whose common and cn fields disagree move the raw score
   // by about 1e-6).
-  // With the scientific species (SCI_SHEET; treeScoreTree sci): every species with a scientific unit has its own entry,
+  // With the scientific species (treeScoreTree sci): every species with a scientific unit has its own entry,
   // that unit in its scientific place; a player with no such unit answered gets the same % as on the tree without them.
   function treeBoardTree(F) {
     const X = treeGen(F || {}, {});
@@ -8417,12 +8447,11 @@ const CORE_ = (function () { const module = {exports: {}};
   // It reads v and src only (players get the curation without was, t and by: tools/curplay.py). An edited record carries
   // esrc {slot: {t, u}}, the sources given, shown with the slot. Called by the app before the units are made (app.js
   // treeBuild) and by the admin, to show what is in force.
-  // The structure first (structApply: the circles and pairs, so the words of a pair added land on its line), unless o says
-  // structure: false (the app before the sheet script that replays under it: rule D4, STRUCT_SHEET); the text slots are
-  // then read against it (a pair withdrawn: its words' slot is orphaned, kept and not applied).
+  // The structure first (structApply: the circles and pairs, so the words of a pair added land on its line); the text slots
+  // are then read against it (a pair withdrawn: its words' slot is orphaned, kept and not applied).
   // The species' own lists of common names (treeCnApply) go over the rest, on every path this function takes.
-  function contentApply(S, R, cur, o) {
-    if (!(o && o.structure === false)) R = structApply(S, R, cur);
+  function contentApply(S, R, cur) {
+    R = structApply(S, R, cur);
     return treeCnApply(S, contentText(S, R, cur), cur);
   }
   // The text slots' edits over built file R (contentApply, the structure already in R).
@@ -10791,9 +10820,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // the families of the slate on the trunk, each weighted by the sum of its species' weights (rankWeights over
   // fish.json present.dauinU); on the branches every species of those families with its units, its genus when the game
   // has it as a unit (treeGenSets), the species with no unit of their own packed by genus and circle, the circle the
-  // family's. on: the species level on (sync.js speciesOn; rule D4): each species with a common-name unit (treeSpUnits)
+  // family's. on: the species level on: each species with a common-name unit (treeSpUnits)
   // has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species is packed. sci: the scientific
-  // species level on (SCI_SHEET; rule D4): each species with a scientific unit has an entry of its own, that unit in
+  // species level on: each species with a scientific unit has an entry of its own, that unit in
   // the scientific place, its common-name unit as above (none: null), so a player with none of them answered scores
   // what the tree without them gives.
   function treeScoreTree(X, F, on, sci) {
@@ -12352,61 +12381,21 @@ const CORE_ = (function () { const module = {exports: {}};
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
-  // The gate floor (rule D4): a sheet script version already confirmed live, at least three days before it was set
-  // here, never the version the app is built against (Pages deploys on a push to main, the script only at its next
-  // self-update, so the build's VERSION can run ahead of the live script). The app reads the script version as at least
-  // this (sync.js sheetV), also before any reply (a new device, an offline first launch), and no gate is left at or
-  // below it (tests/gates.test.js lists those removed). Raised by hand in a PR, to a version merged at least three days
-  // before (tools/sync/Code.gs VERSION's git log); never above main's VERSION (the ratchet in tests/gates.test.js). Not a
-  // gate: tools/sheet_version.py leaves it alone.
-  const SHEET_FLOOR = 131;
-  // The sync script version that replays a subject's progress under the content editor's structure (Code.gs subjGen_
-  // applies curation.json's circles and pairs, replays_ replays when the structure stamp a device applied is not its
-  // own). The app lays the structure over its units, sends its stamps and adopts a replay made under a new stamp only
-  // once the script's replies say v >= STRUCT_SHEET (rule D4); below, it applies the text slots alone (app.js treeBuild,
-  // sync.js stsAsk, replayAdoptS).
-  const STRUCT_SHEET = 146;
-  // The sync script version that replays the subject it rates photos for (SUBJECTS replay: the corals) under its content
-  // editor's look-alike pairs (Code.gs gen_ and replay_ under curation.json's pairs, keyed by the structure stamp). That
-  // subject's SUBJECTS structure sheet; a subject that names none, STRUCT_SHEET.
-  const PAIRS_SHEET = 163;
-  const structSheet = S => (S && S.structure && typeof S.structure.sheet === 'function' ? S.structure.sheet() : STRUCT_SHEET);
-  // The sync script version that stores the photo a Find the X answer tapped (Code.gs: Answers Photo answered, the
-  // entry's pa). An answer goes to the sheet with pa only once the script's replies say v >= PA_SHEET; below, the copy
-  // sent leaves it out (the queue keeps it), so an older script gets what it knows (rule D4). sync.js sends every answer
-  // through it, a save's and an anonymous send's.
-  const PA_SHEET = 141;
-  // The sync script version that stores an answer's content version (Code.gs: Answers Content version, the entry's cv;
-  // docs/ROADMAP.md "Content versions and duplicate-safe answers"). Sent with cv only once the script's replies say
-  // v >= CV_SHEET; below, the copy sent leaves it out (the queue keeps it), as for pa (rule D4).
-  const CV_SHEET = 178;
-  // The sync script version that stores an answer's Context (Code.gs: Answers Context, the entry's cx: ctxOf) and its
-  // Offered (Code.gs: Answers Offered, the entry's of: offerOf; docs/decisions/2026-11-27-answers-context-offered-columns.md).
-  // Sent with them only once the script's replies say v >= the gate; below, the copy sent leaves them out (the queue
-  // keeps them), as for pa and cv (rule D4).
-  const CX_SHEET = 239;
-  const OF_SHEET = 239;
-  // The fields a version gate trims from the copy sent (docs/spec/answer.md "How each sheet version trims an answer").
-  const LOG_GATES = [
-    ['pa', PA_SHEET],
-    ['cv', CV_SHEET],
-    ['cx', CX_SHEET],
-    ['of', OF_SHEET]
-  ];
-  const logOut = (a, v) => {
-    // (a reply with no version, NaN, is below every gate)
-    const out = a ? LOG_GATES.filter(([k, g]) => a[k] !== undefined && !(Number(v) >= g)).map(([k]) => k) : [];
-    if (!out.length) return a;
-    const o = {...a};
-    out.forEach(k => delete o[k]);
-    return o;
-  };
+  // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
+  // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
+  // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
+  // 2026-12-02). The app reads the script version as at least this (sync.js sheetV), also before any reply (a new device,
+  // an offline first launch), and no gate is left at or below it (tests/gates.test.js lists those removed). Raised by
+  // hand in a PR; never above main's VERSION (the ratchet in tests/gates.test.js). Not a gate: tools/sheet_version.py
+  // leaves it alone.
+  const SHEET_FLOOR = 245;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
   // that means "not recorded then" from one that means "none".
   const ANS_FMT = 1;
-  // An answer's Context (the Answers' Context, docs/spec/answer.md): what produced it on the device, b the app build
+  // An answer's Context (the Answers' Context, docs/spec/answer.md; docs/decisions/2026-11-27-answers-context-offered-columns.md,
+  // with the Offered, offerOf): what produced it on the device, b the app build
   // that recorded it (sync.js appVer: "<build>-<hash>"; left out on a copy that has none), r the rules version of its
   // subject the device scored it under (rvOf), f the record format (ANS_FMT). The script adds its own version (v) when
   // it logs it (Code.gs context_). ctxRec: the same, each field checked, as the sheet keeps it ({} when none holds).
@@ -13048,7 +13037,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // width band of its short side (b: how many BANDS edges it is above: 0 ≤360, 1 361-390, 2 391-414, 3 415-600, 4 more),
   // taken on the device from the exact width, since a 10 px grid cannot keep the edges (a 393 px phone rounds to 390).
   // Coarse on purpose (no fingerprinting beyond what a summary already says): nothing exact leaves the device, and the
-  // sheet rounds and clamps again (pagesClean). Sent only once the sheet keeps it (sync.js VIEWPORT_SHEET, rule D4).
+  // sheet rounds and clamps again (pagesClean).
   const VIEWPORT = {
     STEP: 10,
     MAX: 10000, // px, either side
@@ -13073,10 +13062,11 @@ const CORE_ = (function () { const module = {exports: {}};
   }
   // routes: begin
   // The app's addresses (docs/spec/front-end.md "Addresses and routing"; docs/ARCHITECTURE.md "Pages and routing"):
-  // #<section>/<page>[/<thing>…][?filters], in the words on screen; a subject other than the corals puts its prefix
-  // first (SUBJECTS hash) on the pages of the sections that follow the subject (ROUTE_SUBJ). Inside, the app names a
+  // #<section>/<page>[/<thing>…][?filters], in the words on screen; every subject puts its prefix first (SUBJECTS hash:
+  // coral/, fish/, seaslug/) on the pages of the sections that follow the subject (ROUTE_SUBJ). Inside, the app names a
   // page by its page key ('genera', 'g-Acropora', 'cmp|A|B'…); routeOut and routeIn translate one into the other, here
-  // only. No old address is read (rule W3): routeIn gives an unknown one no key.
+  // only. No old address is read (rule W3): routeIn gives an unknown one no key, the corals' former bare ones
+  // (#practice/quiz, before #coral/practice/quiz; Pierre, 2026-12-01 13:45) included.
   const ROUTE_SUBJ = ['learn', 'practice', 'identify', 'progress'];
   // A section's own page, for its bare address (#learn) and an unknown address inside it (the header tabs' targets).
   const ROUTE_FIRST = {
@@ -13110,7 +13100,8 @@ const CORE_ = (function () { const module = {exports: {}};
     'live-host': 'live/host'
   };
   const routeEnc = x => encodeURIComponent(x).replace(/%2C/g, ',');
-  const routeSubj0 = () => SUBJECTS.find(s => !s.hash) || SUBJECTS[0];
+  // The subject an address that names none stands for: the corals, the registry's first.
+  const routeSubj0 = () => SUBJECTS[0];
   // The units a page key holds against the ids an address spells. An address keeps the ids as they were before a subject was
   // switched to the scheme (SUBJECTS renamed scheme: #seaslug/learn/genus/Goniobranchus, #seaslug/learn/compare/g:A/g:B), so
   // a bookmark of today opens the same page: routeOut writes a unit id of S in the old spelling (a sheet id too: the species
@@ -13223,8 +13214,9 @@ const CORE_ = (function () { const module = {exports: {}};
       } else if (s0 === 'live' && s1 === 'host' && n === 2) return 'live-host';
       return null;
     })();
-    // A section that follows the subject is the only place a subject prefix means something.
-    if (key != null && Sx && !ROUTE_SUBJ.includes(s0)) return out(null);
+    // A section that follows the subject is the only place a subject prefix means something, and the only place one is
+    // needed: with none, its address is an old one (#practice/quiz), read as no page.
+    if (key != null && !Sx === ROUTE_SUBJ.includes(s0)) return out(null);
     return out(key);
   }
   // The page name of a page key, logged in the visit summary ('pages') and used for the photo size per page:
@@ -13702,20 +13694,6 @@ const CORE_ = (function () { const module = {exports: {}};
     RVS,
     RV,
     SHEET_FLOOR,
-    SEASLUGRP_SHEET,
-    SEASLUGST_SHEET,
-    SEASLUGPAIRS_SHEET,
-    FISHST_SHEET,
-    PTIME_SHEET,
-    RTNET_SHEET,
-    STRUCT_SHEET,
-    PAIRS_SHEET,
-    structSheet,
-    PA_SHEET,
-    CV_SHEET,
-    CX_SHEET,
-    OF_SHEET,
-    logOut,
     ANS_FMT,
     ctxOf,
     ansFmtOf,

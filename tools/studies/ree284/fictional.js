@@ -407,10 +407,10 @@ const markersIn = text => [...MARKERS.filter(([, re]) => re.test(text)).map(([n]
       fails.push(`the play hides navigator.webdriver (${F.network.local.webdriver}): only the origin sub-test may`);
     const ROUTES = [
       ['home', ''],
-      ['genera', '#learn/genera'],
-      ['sheet', '#learn/genus/' + A.E.genera[0]],
-      ['quiz', '#practice/quiz'],
-      ['progress', '#progress'],
+      ['genera', '#coral/learn/genera'],
+      ['sheet', '#coral/learn/genus/' + A.E.genera[0]],
+      ['quiz', '#coral/practice/quiz'],
+      ['progress', '#coral/progress'],
       ['leaderboard', '#leaderboard'],
       ['about', '#about'],
       ['tools', '#tools']
@@ -528,7 +528,7 @@ const markersIn = text => [...MARKERS.filter(([, re]) => re.test(text)).map(([n]
       theme: document.documentElement.dataset.theme,
       stub: window.PROBE_STUB
     }));
-    await lp.evaluate(() => (location.hash = '#learn/genera'));
+    await lp.evaluate(() => (location.hash = '#coral/learn/genera'));
     await lp.waitForTimeout(1200);
     const legText = await textOf(lp);
     F.legacy = {

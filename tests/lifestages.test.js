@@ -1,7 +1,8 @@
 require('./slot.js').testGuard();
 // Life stages matched (proto/lifestages.js): the drawing, run in Node on stubs as tests/oddone.test.js runs Odd one out's. It asks
 // only about the phases the cited list documents (fish-phases.json), one pair of stages per round, the right photo among three
-// of the stage to find, the two wrong ones of other species (the same family first), four different observations. The page is
+// of the stage to find, the two wrong ones of other species of a look-alike pair of families (the quiz's own duel draw, quiz.js
+// duelPick, run for real below on a fixture player: it favours what players confuse), four different observations. The page is
 // untimed and changes no progress: its code, and the shared helpers it uses (proto/lab.js labShots, labSheet), never call the
 // quiz's recorders. Rule S1: no subject is named in it.
 const test = require('node:test');
@@ -22,6 +23,8 @@ vm.runInContext(
     '\nthis.pairs = LS_PAIRS; this.sourced = lsSourced; this.index = lsIndex; this.plan = lsPlan; this.photos = lsPhotos; this.quote = lsQuote;',
   ctx
 );
+const realDuel = require('./labduel.js'),
+  {stub, key: pairKey} = realDuel;
 const copy = x => JSON.parse(JSON.stringify(x));
 const {sourced, index, plan, photos, quote} = ctx;
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -66,7 +69,7 @@ test('the index keeps a species the list documents with a photo in two documente
   assert.strictEqual(ix.get('A').n, 'u1');
 });
 
-// A world: four families' worth of species with female and male photos, one with a juvenile too.
+// A world: four species with female, male and juvenile photos, two in each of two families, u1 and u2, which are look-alikes.
 const world = () => {
   const items = [];
   ['A', 'B', 'C', 'E'].forEach((sp, i) => {
@@ -75,13 +78,17 @@ const world = () => {
   });
   return index(items, PH);
 };
+const unitsOf = ix => [...new Set([...ix.values()].map(e => e.n))];
+// The pair draw of the page on a stand-in (quiz.js duelPick's contract): the families of the index, the look-alike pairs given.
+const duel = (ix, pairs, rnd) => stub(unitsOf(ix), pairs, undefined, rnd);
+const U12 = [['u1', 'u2']];
 
 test('a round: a species with two documented stages, the stage shown before the stage to find, two other species showing it', () => {
   const ix = world(),
     rnd = seeded(5),
     seen = new Set();
   for (let k = 0; k < 400; k++) {
-    const p = plan(ix, rnd);
+    const p = plan(ix, duel(ix, U12, rnd), rnd);
     assert.ok(['juvenile|female', 'juvenile|male', 'female|male'].includes(`${p.ref}|${p.tgt}`), `${p.ref} to ${p.tgt}`);
     const have = ph => !!ix.get(p.sp).ph[ph];
     assert.ok(have(p.ref) && have(p.tgt));
@@ -93,29 +100,100 @@ test('a round: a species with two documented stages, the stage shown before the 
   assert.ok(seen.size >= 6, `the same pair or place every time: ${seen.size}`);
 });
 
-test('the other species are those of its unit first (look-alikes, one family), then any other', () => {
-  const ix = world(),
-    rnd = seeded(8);
-  for (let k = 0; k < 300; k++) {
-    const p = plan(ix, rnd),
+test('the other species are of the look-alike pair only: one of the other family first, never a family beside it, with no look-alike', () => {
+  // u3 holds species too but is no look-alike of u1 or u2: none of its species is ever shown or a wrong choice
+  const items = [];
+  ['A', 'B', 'C', 'E', 'F', 'G'].forEach((sp, i) => {
+    const n = i < 2 ? 'u1' : i < 4 ? 'u2' : 'u3';
+    ['female', 'male', 'juvenile'].forEach(p => items.push(ph(sp, p, 1, n), ph(sp, p, 2, n)));
+  });
+  const ix = index(items, {...PH, F: {juv: 1, sex: 1}, G: {juv: 1, sex: 1}}),
+    rnd = seeded(8),
+    units = new Set();
+  for (let k = 0; k < 400; k++) {
+    const p = plan(ix, duel(ix, U12, rnd), rnd),
       mine = ix.get(p.sp).n,
-      same = [...ix].filter(([o, x]) => o !== p.sp && x.n === mine && x.ph[p.tgt]).length;
-    const inUnit = p.others.filter(o => ix.get(o).n === mine).length;
-    assert.strictEqual(inUnit, Math.min(2, same), `${p.sp}: ${p.others} (${same} in its unit)`);
+      other = mine === 'u1' ? 'u2' : 'u1';
+    [p.sp, ...p.others].forEach(o => units.add(ix.get(o).n));
+    assert.ok(
+      p.others.some(o => ix.get(o).n === other),
+      `${p.sp}: ${p.others} holds none of the look-alike family ${other}`
+    );
   }
+  assert.deepStrictEqual([...units].sort(), ['u1', 'u2'], 'a species of a family outside the pair');
 });
 
-test('nothing to ask without two other species showing the stage to find (a new player), or with no species at all', () => {
-  assert.strictEqual(plan(new Map()), null);
+test('nothing to ask without a look-alike pair of two families, each with a species to set against (a new player), or with no species', () => {
+  assert.strictEqual(plan(new Map(), stub([], U12)), null);
   const two = index([...['A', 'B'].flatMap(sp => [ph(sp, 'female', 1), ph(sp, 'male', 1)])], PH);
-  assert.strictEqual(plan(two), null, 'two species: one wrong choice only');
-  // three species, but the third has no male: a male to find has one wrong choice only
+  assert.strictEqual(plan(two, duel(two, U12)), null, 'two species of one family: no pair of families');
+  // a pair of families but one species each: one wrong choice only
+  const one = index([ph('A', 'female', 1, 'u1'), ph('A', 'male', 1, 'u1'), ph('B', 'female', 1, 'u2'), ph('B', 'male', 1, 'u2')], PH);
+  assert.strictEqual(plan(one, duel(one, U12)), null, 'two species: one wrong choice only');
+  // three species of a family and one of its look-alike, which has no male: a male to find has no wrong choice of the look-alike,
+  // so only the look-alike's species is asked, for its female (never the three species of the one family set against each other)
   const three = index(
-    [...['A', 'B'].flatMap(sp => [ph(sp, 'female', 1), ph(sp, 'male', 1)]), ph('E', 'juvenile', 1), ph('E', 'female', 1)],
+    [
+      ...['B', 'E', 'C'].flatMap(sp => [ph(sp, 'female', 1, 'u1'), ph(sp, 'male', 1, 'u1')]),
+      ph('A', 'juvenile', 1, 'u2'),
+      ph('A', 'female', 1, 'u2')
+    ],
     PH
   );
-  const p = plan(three, seeded(1));
-  assert.ok(p === null || p.tgt === 'female', 'a male asked with one other male only');
+  for (let k = 0; k < 50; k++) {
+    const p = plan(three, duel(three, U12), seeded(k + 1));
+    assert.ok(p && p.sp === 'A' && p.tgt === 'female' && p.ref === 'juvenile', `${p && p.sp} asked for its ${p && p.tgt}`);
+  }
+  // families with no pair between them, whatever they hold: nothing
+  assert.strictEqual(plan(world(), duel(world(), [])), null);
+  assert.strictEqual(plan(world(), duel(world(), [['u1', 'u3']])), null);
+});
+
+test('a pair drawn is one that plans: the plan hands the draw a keep that leaves out a pair with nothing to ask', () => {
+  const one = index([ph('A', 'female', 1, 'u1'), ph('A', 'male', 1, 'u1'), ph('B', 'female', 1, 'u2'), ph('B', 'male', 1, 'u2')], PH);
+  let keep = null;
+  assert.strictEqual(
+    plan(one, k => ((keep = k), null)),
+    null
+  );
+  assert.strictEqual(keep(['u1', 'u2']), false);
+  assert.strictEqual(keep(['u1', 'u1']), false);
+  let keep2 = null;
+  plan(world(), k => ((keep2 = k), null));
+  assert.strictEqual(keep2(['u1', 'u2']), true);
+});
+
+// The pair is the quiz's own duel draw (quiz.js duelPick), run for real on a fixture player: it mixes up the families u1 and u2 (5
+// times, and the pooled score says players do too), u5 and u6 are a classic look-alike pair, u3 and u4 are declared and nothing
+// more. Life stages matched sets u1's species against u2's far more often than u3's against u4's, u5's against u6's in between.
+test('it favours what this player mixes up: the own mix-up pair comes up more than an unrelated one', () => {
+  const items = [],
+    fams = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6'];
+  fams.forEach(n =>
+    ['x', 'y'].forEach(s => ['female', 'male', 'juvenile'].forEach(p => items.push(ph(n + s, p, 1, n), ph(n + s, p, 2, n))))
+  );
+  const ix = index(items, Object.fromEntries(fams.flatMap(n => ['x', 'y'].map(s => [n + s, {juv: 1, sex: 1}])))),
+    pairs = [
+      ['u1', 'u2'],
+      ['u3', 'u4'],
+      ['u5', 'u6']
+    ],
+    duelReal = realDuel(
+      block,
+      read('quiz.js'),
+      {pairs, mixed: {[pairKey('u1', 'u2')]: 5}, confusable: [pairKey('u1', 'u2')], classic: [pairKey('u5', 'u6')]},
+      7
+    ),
+    group = n => (n < 'u3' ? 'u1u2' : n < 'u5' ? 'u3u4' : 'u5u6'),
+    rnd = seeded(11),
+    n = {u1u2: 0, u3u4: 0, u5u6: 0};
+  for (let k = 0; k < 3000; k++) {
+    const p = plan(ix, keep => duelReal(unitsOf(ix), keep), rnd);
+    assert.strictEqual(new Set([p.sp, ...p.others].map(o => group(ix.get(o).n))).size, 1, `${p.sp} ${p.others}: two pairs mixed`);
+    n[group(ix.get(p.sp).n)]++;
+  }
+  assert.ok(n.u1u2 > n.u3u4 * 2, `own mix-up ${n.u1u2} against unrelated ${n.u3u4}`);
+  assert.ok(n.u1u2 > n.u5u6 && n.u5u6 > n.u3u4, `3 : 2 : 1 expected: ${JSON.stringify(n)}`);
 });
 
 // A photo source on stubs: photo(sp, ph, not) as the page's, from the index.
@@ -126,7 +204,7 @@ test('the four photos: the stage shown, then the three to choose from with the r
   const ix = world(),
     rnd = seeded(3);
   for (let k = 0; k < 200; k++) {
-    const p = plan(ix, rnd),
+    const p = plan(ix, duel(ix, U12, rnd), rnd),
       ph4 = copy(photos(p, ix, source(ix), key));
     assert.strictEqual(ph4.length, 4);
     assert.strictEqual(ph4[0].sp, p.sp);
@@ -141,7 +219,7 @@ test('the four photos: the stage shown, then the three to choose from with the r
 
 test('a species with no photo to match: no round (the caller draws another plan)', () => {
   const ix = world(),
-    p = plan(ix, seeded(2));
+    p = plan(ix, duel(ix, U12), seeded(2));
   assert.strictEqual(
     photos(p, ix, (sp, phase) => (sp === p.sp && phase === p.tgt ? null : {o: sp + phase, f: sp, sp, ph: phase}), key),
     null
@@ -168,9 +246,12 @@ test('the page is untimed and changes no progress: it never calls the quiz recor
       'recordAnswer',
       'logAnswer',
       'seenAdd',
-      'duelPick',
       'dataLooks',
       'mimPairs',
+      'mixedUp',
+      'confusable',
+      'isClassic',
+      'confOf',
       'introAdd',
       'qclockArm',
       'qclockGo',
@@ -180,6 +261,9 @@ test('the page is untimed and changes no progress: it never calls the quiz recor
     ])
       assert.ok(!new RegExp(`\\b${f.replace('.', '\\.')}\\(`).test(code), `${what} calls ${f}`);
   const code = strip(SRC);
+  // The families are set against each other by the quiz's own duel draw (rule S1), in the game alone.
+  assert.ok(!/\bduelPick\(/.test(strip(SHARED)), 'proto/lab.js draws a pair');
+  assert.match(code, /duelPick\(units, keep\)/, "the quiz's own duel draw over the families of the index");
   assert.match(code, /unlocked\(\)/, 'the units the player has unlocked (rule L4)');
   assert.match(code, /labShots\(/, "the draw's own photo choice, through the shared source");
   assert.match(code, /UNITS\[SUBJ\.id\]\.phases\(\)/, 'the list of documented phases of the subject on screen');

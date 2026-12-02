@@ -1,7 +1,7 @@
 require('./slot.js').testGuard();
 // The picture a player can attach to a report (Pierre, 2026-11-21, Q446; docs/spec/sync.md "Report images"): the sheet
 // script keeps it in the "Report images" tab (Code.gs, against the in-memory sheet: rule D1), the app reduces it on the
-// device and sends it only when the script is new enough (sync.js, rule D4), and the integrator reads it with
+// device and sends it (sync.js; no gate left, core.js SHEET_FLOOR), and the integrator reads it with
 // tools/report_image.js. The reduction itself (a canvas) runs in the page smoke (tests/pages.smoke.js).
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -318,20 +318,13 @@ test('tools/report_image.js: lists, decodes with its checks, names the range to 
 
 // The app's half (sync.js).
 const app = () => {
-  const code = block(syncSrc, 'const REPIMG_SHEET = ', '// The picked file as a JPEG', {file: 'sync.js'});
-  return new Function('sheetV', code + '; return {REPIMG_SHEET, repImgOn, REPIMG, repImgSize, repImgPend, repBatch};');
+  const code = block(syncSrc, 'const REPIMG = {', '// The picked file as a JPEG', {file: 'sync.js'});
+  return new Function('sheetV', code + '; return {REPIMG, repImgSize, repImgPend, repBatch};');
 };
 
-test('sync.js (rule D4): the picture input waits for the script version it needs', () => {
-  const {REPIMG_SHEET} = app()(() => 0);
-  assert.ok(Number.isInteger(REPIMG_SHEET) && REPIMG_SHEET > 0);
-  let v = REPIMG_SHEET - 1;
-  const {repImgOn} = app()(() => v);
-  assert.strictEqual(repImgOn(), false, 'an older script: no input, the dialog as before');
-  v = REPIMG_SHEET;
-  assert.strictEqual(repImgOn(), true);
-  assert.ok(/repImgOn\(\)\s*\? `<div class="repf repimg">/.test(syncSrc), 'the dialog draws the input only through the gate');
-  assert.ok(/const REPIMG_SHEET = \d+;/.test(syncSrc));
+test('sync.js: the dialog draws the picture input, through no gate (the script keeps the picture from SHEET_FLOOR)', () => {
+  assert.ok(/<div class="repf repimg">/.test(syncSrc), 'the dialog draws the input');
+  assert.ok(!/repImgOn|REPIMG_SHEET/.test(syncSrc), 'no gate left');
 });
 
 test('sync.js: the reduction targets about 800 px on the long side, never enlarged, then smaller until it fits the cap', () => {
@@ -350,7 +343,7 @@ test('sync.js: the reduction targets about 800 px on the long side, never enlarg
 
 test('sync.js: a report with a picture goes alone in its request, the others as before; the queue holds no picture', () => {
   const {repBatch} = app()(() => 0);
-  const q = (id, who = 'Ana') => ({id, rn: who, rp: '1234', ra: 'g1', why: 'photo'});
+  const q = (id, who = 'Ana') => ({id, rn: who, rs: 1, ra: 'g1', why: 'photo'});
   const pend = {r3: {t: 'image/jpeg', d: 'QUJD'}};
   const L = [q('r1'), q('r2'), q('r3'), q('r4')];
   let b = repBatch(L, pend);
@@ -359,7 +352,7 @@ test('sync.js: a report with a picture goes alone in its request, the others as 
     ['r1', 'r2'],
     'the batch stops before the picture'
   );
-  assert.ok(b.reports.every(x => !('img' in x) && !('rn' in x) && !('rp' in x) && !('ra' in x)));
+  assert.ok(b.reports.every(x => !('img' in x) && !('rn' in x) && !('rs' in x) && !('rp' in x) && !('ra' in x)));
   b = repBatch(L.slice(2), pend);
   assert.deepStrictEqual(
     b.batch.map(x => x.id),
@@ -371,9 +364,7 @@ test('sync.js: a report with a picture goes alone in its request, the others as 
   assert.strictEqual(b.batch.length, 50);
   assert.ok(b.batch.every(x => x.rn === 'Ana'));
   // the queue itself never stores the picture: the dialog writes the report without it and the picture goes to repImgPend
-  const sub = block(syncSrc, "store.set('reefid-reports', [...store.get('reefid-reports', []), {...who, ...r}]", '// Offline, the report', {
-    file: 'sync.js'
-  });
+  const sub = block(syncSrc, 'function repQueue(', '\n}\n', {file: 'sync.js'});
   assert.ok(!/img|pic/.test(sub), 'the queued report is the text alone');
   assert.ok(/repImgPend\[r\.id\] = /.test(syncSrc));
   assert.ok(/navigator\.onLine === false \|\| !SYNC_URL/.test(syncSrc), 'offline: no picture kept for later');

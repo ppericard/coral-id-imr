@@ -194,6 +194,36 @@
     0.9
    ],
    "note": "crop: the small damselfish above leaves the frame (Q430)"
+  },
+  "fish-s100-cand-350283771": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.35,
+    0.35,
+    0.85,
+    0.75
+   ]
+  },
+  "fish-s100-cand-350283770": {
+   "code": "p1g0sl14",
+   "keep": "alt",
+   "bb": [
+    0.12,
+    0.25,
+    0.85,
+    0.75
+   ]
+  },
+  "fish-s100-cand-555768326": {
+   "code": "p1g0sm14",
+   "keep": "best",
+   "bb": [
+    0.3,
+    0.3,
+    0.8,
+    0.58
+   ]
   }
  }
 }

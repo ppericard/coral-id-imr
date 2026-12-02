@@ -1,7 +1,8 @@
 require('./slot.js').testGuard();
 // Odd one out (proto/oddone.js): the drawing, run in Node on stubs as tests/samediff.test.js runs Same or different?'s. Rule L4:
-// only units the player has unlocked; the intruder is one of the shown unit's declared look-alikes when one is unlocked, else
-// any unlocked unit with another label; the four photos are three observations of one unit and one of the intruder, in one view
+// only units the player has unlocked; the shown unit and its intruder are the two units of a look-alike pair of the quiz's own
+// duel draw (quiz.js duelPick, run for real below on a fixture player: it favours what players confuse), never an unrelated
+// unit; the four photos are three observations of one unit and one of the intruder, in one view
 // and framed alike (rule P4's multi-photo case). The page is untimed and changes no progress: its code, and the shared helpers
 // it uses (proto/lab.js labShots, labSheet), never call the quiz's recorders.
 const test = require('node:test');
@@ -27,7 +28,10 @@ function load(extra = {}) {
   return ctx;
 }
 const {plan, photos} = load();
-const ok = () => true;
+const realDuel = require('./labduel.js'),
+  {stub, key} = realDuel;
+const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const group = u => ('AB'.includes(u) ? 'AB' : 'CD'.includes(u) ? 'CD' : 'EF');
 // Declared pairs of a made-up subject: A-B and B-C (a chain), D-E, and F-G.
 const PAIRS = [
   ['A', 'B'],
@@ -37,54 +41,94 @@ const PAIRS = [
 ];
 const declared = (a, b) => PAIRS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
-test('only unlocked units; the intruder is a declared look-alike of the shown unit whenever one is unlocked', () => {
+test('only unlocked units; the shown unit and its intruder are the two units of a look-alike pair, in either order', () => {
   const met = ['A', 'B', 'D', 'F', 'X']; // C, E, G locked; X in no pair
-  const seen = new Set();
+  const seen = new Set(),
+    at = new Set();
   for (let k = 0; k < 800; k++) {
-    const p = plan(met, PAIRS, ok);
+    const p = plan(stub(met, PAIRS));
     assert.ok(met.includes(p.maj) && met.includes(p.odd), `a locked unit: ${p.maj} ${p.odd}`);
     assert.notStrictEqual(p.maj, p.odd);
     assert.ok(p.at >= 0 && p.at <= 3 && Number.isInteger(p.at), `the place ${p.at}`);
-    const unlockedLooks = met.filter(o => declared(p.maj, o));
-    if (unlockedLooks.length) assert.ok(unlockedLooks.includes(p.odd), `${p.maj}: ${p.odd} is not one of its look-alikes ${unlockedLooks}`);
-    seen.add(p.maj);
-  }
-  // X has no declared look-alike: it is still shown (else any unlocked unit is the intruder), and so is every other unit.
-  assert.deepStrictEqual([...seen].sort(), ['A', 'B', 'D', 'F', 'X']);
-});
-
-test('a unit with no unlocked look-alike gets any other unlocked unit; the intruder place is never fixed', () => {
-  const odd = new Set(),
-    at = new Set();
-  for (let k = 0; k < 600; k++) {
-    const p = plan(['A', 'X', 'Y'], PAIRS, ok); // A-B needs B: none of the three has a look-alike unlocked
-    odd.add(`${p.maj}>${p.odd}`);
+    assert.ok(declared(p.maj, p.odd), `${p.maj} and ${p.odd} are no look-alike pair`);
+    seen.add(`${p.maj}>${p.odd}`);
     at.add(p.at);
   }
-  assert.deepStrictEqual([...odd].sort(), ['A>X', 'A>Y', 'X>A', 'X>Y', 'Y>A', 'Y>X']);
-  assert.deepStrictEqual([...at].sort(), [0, 1, 2, 3]);
+  // A-B either way round; D and F have no partner unlocked, X no look-alike at all: none of them is ever shown or an intruder.
+  assert.deepStrictEqual([...seen].sort(), ['A>B', 'B>A']);
+  assert.deepStrictEqual([...at].sort(), [0, 1, 2, 3], 'the intruder place is never fixed');
 });
 
-test('two labels only: a unit one label names with the shown unit is never its intruder (the labels check is the caller)', () => {
+test('no unrelated unit as the intruder: a unit with no unlocked look-alike is never drawn, and nothing is asked when none has one', () => {
+  assert.strictEqual(plan(stub(['A', 'X', 'Y'], PAIRS)), null); // A-B needs B: none of the three has a look-alike unlocked
+  assert.strictEqual(plan(stub(['A', 'Z'], [])), null, 'no pair at all: no game, never two units at random');
+  const odd = new Set();
+  for (let k = 0; k < 400; k++) {
+    const p = plan(stub(['A', 'B', 'C', 'X', 'Y'], PAIRS));
+    odd.add(`${p.maj}>${p.odd}`);
+  }
+  assert.deepStrictEqual([...odd].sort(), ['A>B', 'B>A', 'B>C', 'C>B']);
+});
+
+test('two labels only: a unit one label names with the shown unit is never its intruder (the labels check is the draw, duelPick)', () => {
   const apart = (a, b) => !((a === 'A' && b === 'B') || (a === 'B' && b === 'A'));
   for (let k = 0; k < 300; k++) {
-    const p = plan(['A', 'B', 'C'], PAIRS, apart);
+    const p = plan(stub(['A', 'B', 'C'], PAIRS, apart));
     assert.ok(apart(p.maj, p.odd), `${p.maj} and ${p.odd} carry one label`);
-    // B-C is the declared pair that stays, and A has only C left whatever its look-alikes
-    if (p.maj === 'A') assert.strictEqual(p.odd, 'C');
   }
-  assert.strictEqual(plan(['A', 'B'], PAIRS, apart), null, 'the only two units carry one label');
+  assert.strictEqual(plan(stub(['A', 'B'], PAIRS, apart)), null, 'the only two units carry one label');
 });
 
 test('fewer than two units, or none with another label: nothing to ask (a new player)', () => {
-  assert.strictEqual(plan([], PAIRS, ok), null);
-  assert.strictEqual(plan(['A'], PAIRS, ok), null);
-  assert.strictEqual(plan(['A', 'A'], PAIRS, ok), null, 'one unit twice is one unit');
+  assert.strictEqual(plan(stub([], PAIRS)), null);
+  assert.strictEqual(plan(stub(['A'], PAIRS)), null);
+  assert.strictEqual(plan(stub(['A', 'B'], PAIRS, () => false)), null);
+});
+
+test('a pair of one unit twice is never asked: the plan hands the draw a keep that refuses it', () => {
+  let keep = null;
   assert.strictEqual(
-    plan(['A', 'B'], PAIRS, () => false),
+    plan(k => ((keep = k), null)),
     null
   );
-  assert.notStrictEqual(plan(['A', 'Z'], [], ok), null, 'no declared pair at all still plays on two units');
+  assert.strictEqual(keep(['A', 'A']), false);
+  assert.strictEqual(keep(['A', 'B']), true);
+});
+
+// The pair is the quiz's own duel draw (quiz.js duelPick), run for real on a fixture player: it mixes up A and B (5 times, and the
+// pooled score says players do too), E and F are a classic look-alike pair, C and D are declared and nothing more. Odd one out sets
+// A against B (either way round) far more often than C against D, and E against F in between: the duel's weights (own mix-ups x3,
+// pairs players confuse or classic x2, the rest x1).
+test('it favours what this player mixes up: the own mix-up pair comes up more than an unrelated one', () => {
+  const quizSrc = read('quiz.js'),
+    units = ['A', 'B', 'C', 'D', 'E', 'F'],
+    duel = realDuel(
+      block,
+      quizSrc,
+      {
+        pairs: [
+          ['A', 'B'],
+          ['C', 'D'],
+          ['E', 'F']
+        ],
+        mixed: {[key('A', 'B')]: 5},
+        confusable: [key('A', 'B')],
+        classic: [key('E', 'F')]
+      },
+      7
+    ),
+    rnd = seeded(11),
+    n = {AB: 0, CD: 0, EF: 0},
+    shown = new Set();
+  for (let k = 0; k < 3000; k++) {
+    const p = plan(keep => duel(units, keep), rnd);
+    assert.strictEqual(group(p.maj), group(p.odd), `${p.maj} against ${p.odd}: two pairs mixed`);
+    n[group(p.maj)]++;
+    shown.add(p.maj);
+  }
+  assert.ok(n.AB > n.CD * 2, `own mix-up ${n.AB} against unrelated ${n.CD}`);
+  assert.ok(n.AB > n.EF && n.EF > n.CD, `3 : 2 : 1 expected: ${JSON.stringify(n)}`);
+  assert.deepStrictEqual([...shown].sort(), units, 'every unit of a pair is still shown, the unrelated pair included');
 });
 
 // A stub photo source: unit -> photos {f, o (observation), sdv (view), xc (the fish's square cut)}, drawn as lab.js labShots does.
@@ -212,9 +256,12 @@ test('the page is untimed and changes no progress: it never calls the quiz recor
       'recordAnswer',
       'logAnswer',
       'seenAdd',
-      'duelPick',
       'dataLooks',
       'mimPairs',
+      'mixedUp',
+      'confusable',
+      'isClassic',
+      'confOf',
       'introAdd',
       'qclockArm',
       'qclockGo',
@@ -224,11 +271,13 @@ test('the page is untimed and changes no progress: it never calls the quiz recor
     ])
       assert.ok(!new RegExp(`\\b${f.replace('.', '\\.')}\\(`).test(code), `${what} calls ${f}`);
   const code = strip(SRC);
-  assert.match(code, /UNITS\[SUBJ\.id\]\.pairs\(\)/, 'the declared pairs of the subject on screen');
+  // The pair is the quiz's own duel draw (rule S1), in the game alone: the shared helpers draw no pair.
+  assert.ok(!/\bduelPick\(/.test(strip(SHARED)), 'proto/lab.js draws a pair');
+  assert.ok(!/UNITS\[SUBJ\.id\]\.pairs\(\)/.test(code), 'the declared pairs alone');
+  assert.match(code, /duelPick\(units, keep\)/, "the quiz's own duel draw over the unlocked units");
   assert.match(code, /\bunlocked\(\)/, 'the units the player has unlocked (rule L4)');
   assert.match(code, /labShots\(/, "the draw's own photo choice, through the shared source");
   assert.match(strip(SHARED), /photoSet\(/, "the draw's own photo choice");
-  assert.match(code, /choiceNames\(/, 'one label for two units is no intruder');
   // The subject on screen, never a subject's name (rule S1).
   assert.ok(!/['"](fish|coral|seaslug|corals)['"]|SUBJECTS\[|SUBJ\.id\s*[=!]==/.test(code), 'proto/oddone.js tests which subject it runs');
   // Nothing named before the answer: no unit in an alt or aria-label of a tile, and no figcaption before go().

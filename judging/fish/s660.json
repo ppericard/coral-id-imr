@@ -91,6 +91,14 @@
   "fish-s660-cand-452996033": {
    "code": "h0g1sm1c1",
    "keep": "best"
+  },
+  "fish-s660-cand-762750370": {
+   "code": "p1g0sl1a3",
+   "keep": "best"
+  },
+  "fish-s660-cand-762750388": {
+   "code": "p1g0sl1a3",
+   "keep": "dup"
   }
  }
 }

@@ -104,10 +104,10 @@ test("treeReplayGen at the genus: the app's sea slug units, from seaslug.json al
   assert.ok(!Object.keys(got).some(id => id.startsWith('s:')), 'no common-name species unit');
   assert.strictEqual(X.ssl.length, SF.species.length, 'every sea slug species by its scientific name');
   assert.ok(X.gen['sci:xgoniobranchussp5'] && X.gen['sci:xgoniobranchussp5'].parent === 'g:Goniobranchus');
-  // its file named, its pool's first too (Code.gs subjFile_), its board from the version that replays it
+  // its file named, its pool's first too (Code.gs subjFile_), its own board
   assert.strictEqual(S.replayed.file, 'seaslug.json');
   assert.strictEqual(S.pool.files[0], S.replayed.file);
-  assert.ok(S.board && S.boardSheet === S.replayed.sheet && S.replayed.sheet > C.SHEET_FLOOR);
+  assert.ok(S.board && !('boardSheet' in S) && !('sheet' in S.replayed));
 });
 
 test('treeReplayGen: nothing from an empty fish.json', () => {

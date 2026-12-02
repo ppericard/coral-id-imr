@@ -58,6 +58,10 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |
+| 2026-12-01 | [Photo checks: one admin screen to exclude or move the photos an agent proposes, applied at once](2026-12-01-photo-checks-screen.md) | #1692 |
+| 2026-11-30 | [Coverage, every subject: the usable observations held (Obs. Dauin and Own)](2026-11-30-coverage-usable-observations.md) | #1660 |
+| 2026-11-30 | [Matrix: four links, then the verdict; the per-pair feedback of the Lab prototype is gone](2026-11-30-matrix-four-links.md) | #1677 |
 | 2026-11-30 | [The admin's Reviews page: review sets checked by hand, a disagree corrects the decision](2026-11-30-reviews-page.md) | #1659 |
 | 2026-11-27 | [Answers tab: Context and Offered columns, with the record format stamped in Context](2026-11-27-answers-context-offered-columns.md) | #1644 |
 | 2026-11-27 | [Find the X: a wrong tap is a miss on the unit asked and a mix-up of the pair, never the tapped unit given](2026-11-27-find-the-x-wrong-tap.md) | #1663 |
@@ -66,6 +70,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-11-26 | [Fish families are named in English, even in the French chat](2026-11-26-fish-families-in-english.md) | #1617 |
 | 2026-11-26 | [Keep the independent review method in the repository](2026-11-26-independent-review-rounds.md) | #1622 |
 | 2026-11-26 | [Judged ease within its unit only: a photo's prior centred on its unit's mean ease, a unit's difficulty its offset](2026-11-26-judged-ease-within-unit.md) | #1571 |
+| 2026-11-26 | [My progress gets a "Next step" line and the phone quiz a Colony / Close-up switch (REE-70)](2026-11-26-next-step-and-views-switch.md) | #1688 |
 | 2026-11-26 | ["Not now" always gets a when; Scheduled is a date; a trigger must be sure to come](2026-11-26-not-now-gets-a-when.md) | #1609 |
 | 2026-11-26 | [Alpha: the effort of a refactor is never an argument](2026-11-26-refactor-effort-no-argument.md) | #1619 |
 | 2026-11-26 | [Rights: roles, groups and assignments, each scoped to the instance or a list of subjects](2026-11-26-roles-groups-assignments.md) | #1615 |

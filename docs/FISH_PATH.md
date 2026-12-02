@@ -69,7 +69,7 @@ is the design's shorthand, and internal identifiers may keep it.
   none) are units as circle 1's: the same opening (the family's Advanced, the offer or the switch), sibling genera as
   look-alikes, the family's line and circle, the genus credit in the score, the replay, the board and the achievements that
   count genera (`core.js` `treeGenSets`, read by `app.js` `treeGenera`, `treeReplayGen`, `treeVarTable`; fish rules
-  version 4; opened from the sheet that replays them, `sync.js` `GENERA_SHEET`). No IMR genus outside circle 1 (the IMR
+  version 4; no gate left, `core.js` `SHEET_FLOOR`). No IMR genus outside circle 1 (the IMR
   sub-entries are circle 1's); each has its sourced presentation and most their ID marks since #1074 (Pierre's option C:
   the content before the merge; ROADMAP "Fish genera need a presentation and ID cues"). The species step 2 rule follows simply: a species' scientific
   name comes after its genus, in every circle (Q397). docs/LEARNING.md "Fish: scientific genera".
@@ -299,8 +299,9 @@ The first fish questions must be easy and readable. Two decisions, each built in
   - **No exam yet** (`noex`): the bar tops out at 95%.
   - **The milestone**: a line on the first species card ("Your first species name").
   - **Achievements**: fsp1, fsp10, fsp50.
-  - **The gate**: on only once the sheet keeps the tree in chunks and replays the species units (`sync.js` `speciesOn`:
-    `TREE_SHEET` and `SPECIES_SHEET`; rule D4). Until then the species are not opened and the score's tree is the one of before.
+  - **The gate**: none left. It was on only once the sheet kept the tree in chunks and replayed the species units
+    (`sync.js` `speciesOn`, v143 and v161, rule D4); `core.js` `SHEET_FLOOR` (245) is past both, so the species are always
+    opened and the score's tree holds them.
   - **Not built**: a wrong pick of another family's species counting against both families ("Questions and choices at
     the species level"). Added later, it needs a fish rules version (`FISH_RVS`).
 

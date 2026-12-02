@@ -1,7 +1,7 @@
 // Lab: a playground of visual, interactive prototypes. Each prototype lives in its own proto/<id>.js
 // and registers itself with LAB.add(). Routes: #tools (hub), #tools/<id>, #tools/<id>/<arg>.
 // A prototype that graduates moves to a site section (see GRADUATED) and gets its address there (core.js routeOut: its page
-// key is its id, e.g. basics → #learn/basics).
+// key is its id, e.g. basics → #coral/learn/basics).
 // Stamped at deploy (tools/stamp_versions.py: one hash of the Lab files), never edited: browsers never mix new and old files.
 const LAB_V = 84;
 // One SVG icon set for the Tools hub (one weight and size, unlike Unicode glyphs).

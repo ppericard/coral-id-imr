@@ -41,7 +41,7 @@ const MQ = {phone: '(max-width:599.98px)', stack: '(max-width:1023.98px)', touch
 const isPhone = () => matchMedia(MQ.phone).matches;
 const isStacked = () => matchMedia(MQ.stack).matches; // phone + tablet: games and side panels go to one column
 // Addresses (docs/ARCHITECTURE.md "Pages and routing"): #<section>/<page>/<thing>?<filters> in the words on screen, the
-// subject's prefix first for a subject other than the corals (#fish/practice/quiz). The code names a page by its page key
+// subject's prefix first, the corals' too (#coral/practice/quiz, #fish/practice/quiz). The code names a page by its page key
 // ('genera', 'g-Acropora', 'quiz-duel|A|B'…); core.js routeIn and routeOut translate, here only (hashNow, hr).
 // The address on screen read (core.js routeIn: split before decoding, so a malformed %-escape does not throw).
 // The subject's Identify tool (UNITS identify), '' for a subject with no key built: its Home has the one door, it has no
@@ -913,19 +913,15 @@ let RAW,
 // kept out of DATA.gen so games, quizzes, progress and the Genera pages never see them.
 let XON = store.get('reefid-idkey-x', true);
 // data.json with the content editor's edits laid over it (core.js contentApply; docs/ARCHITECTURE.md "The content
-// editor's edits"): the text slots always, his pairs once the sheet replays under them (structOn, rule D4). DATAST: the
-// units' structure stamp ('' without), DATAON: whether they were made under it.
-let DATAST = '',
-  DATAON = false;
+// editor's edits"): his text slots, circles and pairs. DATAST: the units' structure stamp ('' without).
+let DATAST = '';
 function build() {
   GDIFF = {};
   NEXTQ = null; // a question planned on the old curation could show a photo it now excludes or moves
   // the flat subject (SUBJECTS flat: the corals), whose content slots apply to data.json
   const S = SUBJECTS.find(x => x.flat),
-    on = structOn(S),
-    d = structuredClone(contentApply(S, RAW, CUR, {structure: on}));
-  DATAON = on;
-  DATAST = on ? structStamp(S, RAW, CUR) : '';
+    d = structuredClone(contentApply(S, RAW, CUR));
+  DATAST = structStamp(S, RAW, CUR);
   // An edited ID tip's source, shown under the tips wherever they are (tipsList qsrc; rule C2).
   [d.gen, (d.x || {}).gen].forEach(G => Object.values(G || {}).forEach(tipsEdited));
   applyCuration(d, CUR);
@@ -1248,7 +1244,7 @@ function treeGenera(X, F) {
     return u.id;
   });
   // core.js: the tree of the fish global score, without the species units, with those by common name (UNITS fish tree:
-  // spOn) and with those by scientific name too (sciSpOn)
+  // the species) and with those by scientific name too (UNITS fish tree: treeSci)
   X.tree = treeScoreTree(X, F);
   X.treeSp = treeScoreTree(X, F, true);
   X.treeSci = treeScoreTree(X, F, true, true);
@@ -1293,9 +1289,8 @@ const sciKidsCalc = L =>
 const sciKids = typeof dataViewBy === 'function' ? dataViewBy('sciKids', sciKidsCalc) : sciKidsCalc;
 // The species units in play (the sp set): from L (TREEU.spl), for each family at Advanced (score, LV_AT[1]), its species
 // met and the next in its commonness order (fish.json cmi; lvlNext: the next ones while the level opens its group); how
-// often is the rank share's (model.js SHARE, shareRoom). on: the species level is on (spOn); off, none.
-function spPlay(L, score, met, on) {
-  if (!on) return [];
+// often is the rank share's (model.js SHARE, shareRoom).
+function spPlay(L, score, met) {
   const m = metCount(L, met);
   return kidsOf(L).flatMap(([p, U]) => [...U.filter(met), ...(score(p) >= LV_AT[1] ? lvlNext(U, m(), met) : [])]);
 }
@@ -1305,10 +1300,8 @@ function spPlay(L, score, met, on) {
 // species list: the family's commonness order for a fish genus, the circles' popularity for a sea slug genus; lvlNext:
 // the next ones while the level opens its group). A parent
 // out of play (its set turned off) brings none, its species met included: the level stops being asked, their bars kept
-// (Q402 A). How often is the rank share's (model.js SHARE, shareRoom), from the parent's level. on: the level is on
-// (sciSpOn, rule D4); off, none.
-function sciPlay(L, score, met, up, on) {
-  if (!on) return [];
+// (Q402 A). How often is the rank share's (model.js SHARE, shareRoom), from the parent's level.
+function sciPlay(L, score, met, up) {
   const m = metCount(L, met);
   return sciKids(L).flatMap(([p, O]) => {
     if (!up.has(p)) return [];
@@ -1466,14 +1459,9 @@ const treeTaxon = (R, p, imr) => {
 // The player answered "I'm at IMR" to the fish (model.js imrSaid: whatever the answer now), for cnFirst; false
 // where model.js is not loaded.
 const imrNow = () => typeof imrSaid === 'function' && !!imrSaid();
-// The fish species level on (sync.js speciesOn, rule D4); false where sync.js is not loaded.
-const spOn = () => typeof speciesOn === 'function' && !!speciesOn();
-// The species by their scientific names on (sync.js sciOn, rule D4: the sheet replays them, the fish's and the sea
-// slugs' in one script version, SCI_SHEET); false where sync.js is not loaded. sciSpAll: every such unit of the subject
-// in force (TREEU.ssl) while on, none while off: the set's all (setOf, rankUnits, the board, the achievements), its typed
-// names.
-const sciSpOn = () => typeof sciOn === 'function' && !!sciOn();
-const sciSpAll = () => (TREEU && sciSpOn() ? TREEU.ssl || [] : []);
+// sciSpAll: every species unit by its scientific name of the subject in force (TREEU.ssl), the fish's and the sea slugs':
+// the set's all (setOf, rankUnits, the board, the achievements), its typed names.
+const sciSpAll = () => (TREEU ? TREEU.ssl || [] : []);
 // The names a player may type for the species by their scientific names L (unit ids), for core.js typeMatchIn: its own
 // name, and the WoRMS name when another (rule S2: alt), read as its unit; never a common name nor its genus alone (a
 // smaller fault, sciPart).
@@ -1555,14 +1543,13 @@ const sciUpCalc = () =>
   new Set([...slateGenera(), ...SETS().flatMap(S => (S.k === SCI_SP.k ? [] : [...(Q[S.k] ? setUnits(S) : []), ...autoOf(S)]))]);
 // The species by their scientific names, for every subject that asks them (SUBJECTS names 'sci'; UNITS sets: the
 // fish's, the sea slugs'): no offer and no switch of its own (the fish's come with their scientific genera, Q404 A's
-// names row; every sea slug player's); auto: sciPlay, once the level is on (sciSpOn, rule D4); all: every such unit
+// names row; every sea slug player's); auto: sciPlay; all: every such unit
 // (setOf, rankUnits, My progress's section, the achievements). They count in the fish % (core.js treeScore S).
 const SCI_SP = {
   k: 'ssp',
   all: () => sciSpAll(),
   units: () => [],
-  auto: () =>
-    TREEU && sciSpOn() && typeof genScore === 'function' ? sciPlay(TREEU.ssl || [], genScore, introducedFn(), sciUp(), true) : [],
+  auto: () => (TREEU && typeof genScore === 'function' ? sciPlay(TREEU.ssl || [], genScore, introducedFn(), sciUp()) : []),
   due: () => false,
   page: false, // not on the families page
   kick: 'Scientific names',
@@ -1576,12 +1563,9 @@ const SCI_SP = {
   // (UNITS sciCard).
   card: n => ((TREEU.ssl || []).some(o => o !== n && introduced(o)) ? '' : UNITS[SUBJ.id].sciCard || '')
 };
-// The scientific genera in the game now (TREEU.sci, the sci set): every circle's once the sheet replays them (sync.js
-// generaOn, rule D4), circle 1's alone before; every one where sync.js is not loaded (the
-// tools that run the app's units alone). A view of the data version (dataView: the tree and the sheet's version are its
-// inputs): sciNowCalc computes it.
-const sciNowCalc = () =>
-  TREEU ? (TREEU.sci || []).filter(n => (GX(n).circle || 1) < 2 || typeof generaOn !== 'function' || !!generaOn()) : [];
+// The scientific genera in the game now (TREEU.sci, the sci set): every circle's. A view of the data version (dataView:
+// the tree is its input): sciNowCalc computes it.
+const sciNowCalc = () => (TREEU ? TREEU.sci || [] : []);
 const sciNow = dataView('sciNow', sciNowCalc);
 // A coral photo's taxon: its iNaturalist species (t), only within the genus asked n (a photo moved keeps its old name)
 // and when sure: Research Grade (no gid) or Pierre's own (rule S2). The corals have no common names.
@@ -1613,27 +1597,24 @@ const GX = n => DATA.gen[n] || ((DATA.x || {}).gen || {})[n] || (TREEU ? TREEU.g
 const onList = n => !!DATA.gen[n];
 // Fish (core.js treeGen over fish.json and the photos), fetched when first needed: fish-game.json (the photos in play)
 // and fish-photos.json (the first photos, the sheet-only ones), kept under the curation (core.js treePhotos), so TREEU
-// is made again with it (treeBuild). TREEF: fish.json with the editor's edits (contentApply; his circles and pairs from
-// structOn, rule D4); TREEST, TREEON as DATAST, DATAON. Every tree subject (UNITS get: the fish, the sea slugs) has its
+// is made again with it (treeBuild). TREEF: fish.json with the editor's edits (contentApply; his circles and pairs);
+// TREEST as DATAST. Every tree subject (UNITS get: the fish, the sea slugs) has its
 // own copy (TREE_OF); these globals are the one in force (TREE_AT, treeAt), the last tree subject's on the corals.
 let TREEU = null,
   TREEP = null,
   TREEH = null,
   TREERAW = null,
   TREEF = null,
-  TREEST = '',
-  TREEON = false;
+  TREEST = '';
 let TREE_AT = null;
 const TREE_OF = {};
 const treeBuild = () => {
   // the tree subject in force (TREE_AT): its content slots apply to it, and its part of the curation (core.js treeCur)
   const S = SUBJECTS.find(x => x.id === TREE_AT),
     {ph, gm} = TREERAW,
-    on = structOn(S),
     C = treeCur(S, CUR),
-    f = (TREEF = contentApply(S, TREERAW.f, CUR, {structure: on}));
-  TREEON = on;
-  TREEST = on ? structStamp(S, TREERAW.f, CUR) : '';
+    f = (TREEF = contentApply(S, TREERAW.f, CUR));
+  TREEST = structStamp(S, TREERAW.f, CUR);
   // this player's reserve out of every unit's views, once the cards are chosen (reserveOn)
   // its units at its unit rank, with the kinds of name its species are asked by (SUBJECTS names: treeGenera kinds)
   const X = Object.assign(treeGen(f, treePhotos(ph.photos, gm.photos, C), ph.sheet, unitRankOf(S)), {kinds: S.names || []});
@@ -1703,17 +1684,16 @@ function mimLay(X, f) {
   Object.entries(by).forEach(([id, L]) => (X.gen[id].mim = L));
 }
 // A tree subject's own state (the globals' names), made on first use; the globals from the state in force and back.
-const treeOf = id =>
-  TREE_OF[id] || (TREE_OF[id] = {id, TREEU: null, TREEP: null, TREEH: null, TREERAW: null, TREEF: null, TREEST: '', TREEON: false});
+const treeOf = id => TREE_OF[id] || (TREE_OF[id] = {id, TREEU: null, TREEP: null, TREEH: null, TREERAW: null, TREEF: null, TREEST: ''});
 // swap: another tree put in force as it was kept (treeAt), nothing written (swapBump); else its state written (treeSet).
 function treePull(swap) {
-  if (TREE_AT) ({TREEU, TREEP, TREEH, TREERAW, TREEF, TREEST, TREEON} = treeOf(TREE_AT));
+  if (TREE_AT) ({TREEU, TREEP, TREEH, TREERAW, TREEF, TREEST} = treeOf(TREE_AT));
   // the tree in force: an input of the views
   if (swap && typeof swapBump === 'function') swapBump();
   else if (typeof stateBump === 'function') stateBump();
 }
 function treePush() {
-  if (TREE_AT) Object.assign(treeOf(TREE_AT), {TREEU, TREEP, TREEH, TREERAW, TREEF, TREEST, TREEON});
+  if (TREE_AT) Object.assign(treeOf(TREE_AT), {TREEU, TREEP, TREEH, TREERAW, TREEF, TREEST});
 }
 // Subject id's tree in force (subjectLoad, inSubject): nothing for a subject with none (the corals). Its units are made
 // here when its data came while another was in force, or a curation came since (stale).
@@ -1753,19 +1733,6 @@ function treeBuildAll() {
       if (TREERAW) (treeBuild(), treePush());
     } else if (T.TREERAW) T.stale = true;
   });
-}
-// Whether the script replays subject S's progress under its structure (core.js structSheet: the corals' and the fish's
-// own versions).
-const structOn = S => typeof sheetV === 'function' && sheetV() >= structSheet(S);
-// A reply from the script that replays under the structure, the units made before it without the structure the curation
-// holds (sync.js sheetSeen): made again at the next page change, as a new curation is (CUR_NEW). The corals' (data.json:
-// build) and the fish's (treeBuild) each against their own version.
-function structSeen() {
-  if (CUR_NEW) return;
-  // the corals' against their version, the tree subject in force (TREE_AT) against its own
-  const K = SUBJECTS.find(x => x.flat),
-    F = SUBJECTS.find(x => x.id === TREE_AT);
-  if ((RAW && DATAON !== structOn(K) && structFp(K, CUR)) || (F && TREERAW && TREEON !== structOn(F) && structFp(F, CUR))) CUR_NEW = CUR;
 }
 // Pierre's choices per fish unit (docs/ARCHITECTURE.md "Pierre's choices per family in the app"; curation.json fish
 // genera {id: {cover, feat, ok}}) on the built units X: ★ Cover, the card's photo (coverP) while in play (by treePid),
@@ -2645,8 +2612,8 @@ const UNITS = {
     // The tile photos of unit n (Find the X, quiz.js planPhoto): none, so the corals never play it (coral photos do not
     // read as small thumbnails).
     tiles: () => [],
-    // The Learn page (#learn/genera): the list (learn.js viewList, one page for every subject), and a genus's sheet
-    // (#learn/genus/Acropora).
+    // The Learn page (#coral/learn/genera): the list (learn.js viewList, one page for every subject), and a genus's sheet
+    // (#coral/learn/genus/Acropora).
     list: () => viewList(),
     sheet: n => viewGenus(n),
     // The sections of its genus sheet, in their order (learn.js sheetBody): the summary line, the warning (a benthic, a
@@ -2758,10 +2725,8 @@ const UNITS = {
     // calibrated (docs/FISH_PATH.md). The answer's variables and the window are kept as they are.
     startFb: false,
     // The tree of its global score (core.js treeScoreTree, SUBJECTS fish score, treeScore).
-    // With the species units once the species level is on (spOn; rule D4: the sheet keeps the tree in chunks and replays
-    // them), and those by scientific name once their level is (sciSpOn: SCI_SHEET, core.js treeBoardTree with them), read
-    // when used, so the tree follows the sheet's version as its replies come.
-    tree: () => (TREEU ? (sciSpOn() ? TREEU.treeSci : spOn() ? TREEU.treeSp : TREEU.tree) : null),
+    // With the species units, by common name and by scientific name (core.js treeBoardTree with them).
+    tree: () => (TREEU ? TREEU.treeSci : null),
     // Its variant table as the sheet's replay reads it (SUBJECTS replayed vars, on TREEF), for the answers replayed here
     // (sync.js rpVars). Null until fish-game.json is in: made on the first photos it would clear groups the sheet left.
     vars: S =>
@@ -2923,13 +2888,13 @@ const UNITS = {
       },
       // The species by their common names (docs/FISH_PATH.md "Unlock rules", branch A): no offer; its switch is the What I
       // learn card's Common names row (learn, below), on unless turned off there; auto: spPlay, once the species level is
-      // on (spOn, rule D4); all: every species unit (setOf, rankUnits). They count in the fish % (the common names,
+      // on; all: every species unit (setOf, rankUnits). They count in the fish % (the common names,
       // core.js treeScore C).
       {
         k: 'sp',
         all: () => (TREEU ? TREEU.spl || [] : []),
         units: () => [],
-        auto: () => (TREEU && typeof genScore === 'function' ? spPlay(TREEU.spl || [], genScore, introducedFn(), spOn()) : []),
+        auto: () => (TREEU && typeof genScore === 'function' ? spPlay(TREEU.spl || [], genScore, introducedFn()) : []),
         due: () => false,
         page: false, // not on the families page
         kick: 'Species',
@@ -2983,7 +2948,6 @@ const UNITS = {
     learn: [
       {
         name: 'Common names',
-        when: () => spOn(),
         self: () => true,
         line: () => 'Species by their common names. A family’s come as you reach Advanced on it.',
         k: 'sp'
@@ -2992,7 +2956,7 @@ const UNITS = {
         name: 'Scientific names',
         self: () => imrNow(),
         line: () =>
-          `${sciSpOn() ? 'Genera, then their species' : 'Genera'}, by their scientific names. A family’s genera come as you reach Advanced on it${imrNow() ? `, the ${ORG.course}’s from Open Water` : ''}.`,
+          `Genera, then their species, by their scientific names. A family’s genera come as you reach Advanced on it${imrNow() ? `, the ${ORG.course}’s from Open Water` : ''}.`,
         // An IMR player who has not turned the set on: the IMR genera alone come (sciOpen auto).
         part: () => `The ${ORG.course}’s genera only, from Open Water. On: every family’s genera, as you reach Advanced on it.`,
         k: 'sci'
@@ -3171,7 +3135,6 @@ const UNITS = {
     learn: [
       {
         name: 'Species',
-        when: () => sciSpOn(),
         self: () => true,
         line: () => 'Species by their scientific names. A genus’s come as you reach Advanced on it.',
         k: 'ssp'
@@ -3232,7 +3195,7 @@ function learnSet(k, on) {
 }
 // The names step at the welcome (UNITS namesStep; Pierre, 2026-11-04): asked after the first-launch answer c, in the tour and on
 // its card, unless that answer skips it or the player said "I'm at IMR" (imrNow: an answer given earlier here counts), every
-// row it sets is on offer (learnRows: the species level, rule D4) and no row was chosen yet (Q404 A: the players who already
+// row it sets is on offer (learnRows) and no row was chosen yet (Q404 A: the players who already
 // play keep what they have).
 const namesDecl = () => UNITS[SUBJ.id].namesStep || null;
 const namesKeys = () => Object.keys(namesDecl().opts[0].rows);
@@ -3647,7 +3610,7 @@ const MODES = {
   ],
   practice: [
     // "Quiz", not "Photo → genus" (a general quiz: typed answers and duels slipped in); the
-    // ids and routes stay (#practice/quiz, quiz|… in the answer log). Phones: "Duels", so the four tabs fit 360 px without
+    // ids and routes stay (#coral/practice/quiz, quiz|… in the answer log). Phones: "Duels", so the four tabs fit 360 px without
     // scrolling: Quiz, Custom quiz, Duels, Memory take 262 of 328 px there; "Look-alike duels" would leave 2 px.
     ['quiz', 'Quiz', 'Name the genus'],
     ['quiz-custom', 'Custom quiz', 'The quiz on the genera you pick'],
@@ -3993,9 +3956,10 @@ function route() {
   // (old links are not translated: rule W3).
   if (r.key == null) return void location.replace(hrFull(r.fall, subjOpen(r.S) ? r.S : SUBJ));
   const h = r.key;
-  // A subject's address (#fish/…) on a page that follows the subject: that subject comes on screen (setSubject routes
-  // again), or the corals' page when the player may not open it. An address without a prefix shows the subject chosen.
-  if (!r.bare && r.S !== SUBJ && ROUTE_SUBJ.includes(r.sec)) {
+  // A subject's address (#fish/…, #coral/…) on a page that follows the subject: that subject comes on screen (setSubject
+  // routes again), or the corals' page when the player may not open it. Such a page has no address without a prefix
+  // (routeIn gives it no key: an old address, rule W3).
+  if (r.S !== SUBJ && ROUTE_SUBJ.includes(r.sec)) {
     // Its data not loaded (fish.json or fish-photos.json failed): the page for the subject on screen, never a page stuck
     // on Loading (the start-up load falls back to the corals the same way).
     if (subjOpen(r.S)) return void setSubject(r.S.id).catch(() => location.replace(hrFull(subjPage(h), SUBJ)));
@@ -4005,9 +3969,9 @@ function route() {
   const sp = subjPage(h);
   if (sp !== h) {
     // A genus sheet or a comparison of another subject (opened from Identify, the Coral ID Key, with Fish chosen), or a
-    // link into another subject's Identify tool with its clues (#identify/key?form=…): that subject
-    // comes on screen (setSubject routes again), never the subject's list or tool instead. A bare Identify address opens
-    // the subject's own tool.
+    // link into another subject's Identify tool with its clues (#coral/identify/key?form=…): that subject
+    // comes on screen (setSubject routes again), never the subject's list or tool instead. An Identify address with no
+    // clues opens the subject's own tool.
     const S =
       (/^(g|cmp)-./.test(h) && SUBJECTS.find(x => subjOpen(x) && subjHas(x, h))) ||
       (sectionOf(h) === 'identify' && h.includes('|') && SUBJECTS.find(x => subjOpen(x) && keyOf(x) === modeOf(h)));

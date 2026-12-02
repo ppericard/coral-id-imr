@@ -82,6 +82,11 @@ the live `v` about 15 minutes after the train that merged it, and the sheet's "D
   `python3 tools/sync_core.py --fix` (it writes `core.js` from the parts, or carries an edit made in `core.js` back into
   its part, then the copy in `Code.gs`) and add the changes file (CI runs `--check`), so the live script always runs the
   app's engine.
+- **A PR that adds, renames or removes a core part changes `core/parts.txt` in the same PR** (the parts and their order:
+  one plain name a line, `#` for a comment), then runs `--fix` as above. The queue runs main's `sync_core.py` on the PR's
+  checkout (`trusted_root`), and that tool reads the list from the PR and accepts only plain names of plain files in
+  `core/`, each once; a part named in the tool itself could never follow such a PR (REE-365). It needs no PR of its
+  own first, and no change to a tool.
 - If you change the Elo in `stats_`, change its copy `eloOf()` in `core.js` too (with the photo memory estimate `MEM`
   and the per-unit offsets of the hierarchical photo Elo, `GENUS_K`, `genusOffsetsOf`), and likewise the pair counts
   `conf` in `stats_` and `confusionOf()` (`tests/core.test.js` checks both agree).

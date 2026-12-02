@@ -27,7 +27,7 @@
   // width band of its short side (b: how many BANDS edges it is above: 0 ≤360, 1 361-390, 2 391-414, 3 415-600, 4 more),
   // taken on the device from the exact width, since a 10 px grid cannot keep the edges (a 393 px phone rounds to 390).
   // Coarse on purpose (no fingerprinting beyond what a summary already says): nothing exact leaves the device, and the
-  // sheet rounds and clamps again (pagesClean). Sent only once the sheet keeps it (sync.js VIEWPORT_SHEET, rule D4).
+  // sheet rounds and clamps again (pagesClean).
   const VIEWPORT = {
     STEP: 10,
     MAX: 10000, // px, either side

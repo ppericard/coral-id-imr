@@ -136,16 +136,14 @@ test('pagesClean (the sheet side): known shapes only, numbers clamped, no free t
   assert.strictEqual(Object.keys(C.pagesClean({g: many}).g).length, C.PAGES.GEN);
 });
 
-// The summary the app sends (sync.js pagesSend): the screen, rounded, inside it once the sheet keeps it (VIEWPORT_SHEET,
-// rule D4); before, the summary without it. No other field is added.
-test('pagesSend: the rounded screen in the summary from VIEWPORT_SHEET, the summary without it before', () => {
+// The summary the app sends (sync.js pagesSend): the screen, rounded, inside it. No other field is added.
+test('pagesSend: the rounded screen in the summary', () => {
   const fs = require('fs'),
     path = require('path'),
     vm = require('vm'),
     block = require('./block.js'),
     src = fs.readFileSync(path.join(__dirname, '..', 'sync.js'), 'utf8'),
-    N = Number(/const VIEWPORT_SHEET = (\d+);/.exec(src)[1]),
-    run = v => {
+    run = () => {
       const sent = [],
         ctx = {
           window: {innerWidth: 393, innerHeight: 659.5, devicePixelRatio: 2.625, navigator: {userAgent: 'secret UA'}},
@@ -155,14 +153,11 @@ test('pagesSend: the rounded screen in the summary from VIEWPORT_SHEET, the summ
           PVI: 'visit0001',
           answersSoFar: () => 12,
           pvOwner: () => 'a:dev0000001',
-          ev: (k, o) => sent.push([k, o]),
-          // The gate and the script version the app last saw, as sync.js has them (sheetV: 0 before any reply).
-          VIEWPORT_SHEET: N,
-          sheetV: () => Number(v) || 0
+          ev: (k, o) => sent.push([k, o])
         };
       vm.createContext(ctx);
       vm.runInContext(
-        block(src, 'const viewportOn = ', '\nfunction pagesSend() {', {file: 'sync.js'}) +
+        block(src, 'const pagesScreen = ', '\nfunction pagesSend() {', {file: 'sync.js'}) +
           block(src, 'function pagesSend() {', '\n}\n', {through: 1, file: 'sync.js'}) +
           '\npagesSend();',
         ctx
@@ -170,15 +165,9 @@ test('pagesSend: the rounded screen in the summary from VIEWPORT_SHEET, the summ
       return sent;
     };
   const base = {vi: 'visit0001', na: 12, r: {'practice.quiz': [1, 30]}, g: {}, o: 'a:dev0000001'};
-  assert.deepStrictEqual(plain(run(N)), [['pages', {...base, vp: {w: 390, h: 660, d: 2.6, o: 'p', b: 2}}]]);
-  assert.deepStrictEqual(plain(run(N + 3)), [['pages', {...base, vp: {w: 390, h: 660, d: 2.6, o: 'p', b: 2}}]]);
-  assert.deepStrictEqual(plain(run(N - 1)), [['pages', base]], 'an older script: the summary as before');
-  // No gate on the Pages tab: a summary is always sent, without the screen below VIEWPORT_SHEET, also before any reply
-  // (no version known yet).
-  assert.deepStrictEqual(plain(run(1)), [['pages', base]], 'an old script: the summary, no screen');
-  assert.deepStrictEqual(plain(run(undefined)), [['pages', base]], 'no version yet: the summary, no screen');
+  assert.deepStrictEqual(plain(run()), [['pages', {...base, vp: {w: 390, h: 660, d: 2.6, o: 'p', b: 2}}]]);
   // What the sheet keeps of it is what was sent (pagesClean takes the app's rounded values as they are).
-  const [[, sent]] = run(N);
+  const [[, sent]] = run();
   assert.deepStrictEqual(plain(C.pagesClean(sent)).vp, sent.vp);
   assert.ok(!/secret UA/.test(JSON.stringify(sent)), 'no user agent in the summary');
 });
@@ -205,15 +194,13 @@ test('pagehide queues the summary once: alone, after the hidden event, and after
       PVI: 'visit0001',
       pvOwner: () => 'a:dev0000001',
       ev: (k, o) => sent.push(plain(o)),
-      VIEWPORT_SHEET: 1e9,
-      sheetV: () => 0,
       loadSend: () => {},
       sendAnon: () => {},
       sendEvents: () => {}
     };
   vm.createContext(ctx);
   vm.runInContext(
-    block(src, 'const viewportOn = ', '\nfunction pagesSend() {', {file: 'sync.js'}) +
+    block(src, 'const pagesScreen = ', '\nfunction pagesSend() {', {file: 'sync.js'}) +
       block(src, 'function pagesSend() {', '\n}\n', {through: 1, file: 'sync.js'}) +
       block(
         src,

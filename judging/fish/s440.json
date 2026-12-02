@@ -191,6 +191,22 @@
   "fish-s440-cand-362528261": {
    "code": "d1g1sm13",
    "keep": "best"
+  },
+  "fish-s440-cand-594820523": {
+   "code": "h0g0slk2",
+   "keep": "best"
+  },
+  "fish-s440-cand-659583935": {
+   "code": "p1g0sm1j4",
+   "keep": "best"
+  },
+  "fish-s440-cand-659583966": {
+   "code": "p0g1mm1j2",
+   "keep": "alt"
+  },
+  "fish-s440-cand-659583988": {
+   "code": "p0g1mm1j2",
+   "keep": "dup"
   }
  }
 }

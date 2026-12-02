@@ -24,8 +24,8 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   `what`, `several` (the report dialog's reason for a photo with more than one in frame), `card` (the kind of its
   cards: `app.js` `CARD_KINDS` gives its emoji), `lecture` (where its content comes from), `zoom` (what an enlarged
   photo shows: the "Did you know?" zoom tip's words, `tips.js`); `pv` and `hash`, the prefix of its page-view names
-  (`pageName`) and of its addresses in the app and the admin (`routeOut`, `routeIn`, `admin.js` `subjOfHash`) (`''`
-  for the corals, `fish/`, `seaslug/`); `icon`, its icon in the subject switches, the app's and the admin's (`app.js`
+  (`pageName`) and of its addresses in the app and the admin (`routeOut`, `routeIn`, `admin.js` `subjOfHash`) (`pv`
+  `''` for the corals, `hash` `coral/`, `fish/`, `seaslug/`: every subject has one, REE-256); `icon`, its icon in the subject switches, the app's and the admin's (`app.js`
   `subjIcon`: an SVG inside a 24 px viewBox, one set);
 - `views`: the corals' colony, close-up and corallites (`wide`, `medium`, `macro`), one photo (`wide`) for the others;
 - `optin`, the opt-in sets whose choices sync: the corals' `bon` (the bonus genera), the fish's `sci` (the scientific
@@ -213,9 +213,9 @@ Identify shows the current subject's tool only, `UNITS[id].identify`: the corals
 `MODES` `identify`. **A subject with no key built declares none** (the sea slugs: no `identify`; `app.js` `keyOf` reads
 it, `''` for none): Home is the Learn door alone (`.hdoors.one`), it has no Identify tab (`showSubj` hides
 `[data-tab=identify]`), and an Identify address opens its Home, so a player never meets a page that says "coming soon"
-or "not yet" ([decision](../decisions/2026-11-20-no-key-no-door.md)). `subjPage` sends a bare Identify address to the subject's own tool (a subject
+or "not yet" ([decision](../decisions/2026-11-20-no-key-no-door.md)). `subjPage` sends the Identify page key to the subject's own tool (a subject
 switched on Identify shows its own), and `route` hands a link into another subject's tool with its clues
-(`#identify/key?form=…`) to that subject, as it does a genus sheet. Home's Identify door follows the subject (for the
+(`#coral/identify/key?form=…`) to that subject, as it does a genus sheet. Home's Identify door follows the subject (for the
 fish a fish photo, "Identify a fish", the Fish ID Key). `tests/fish.smoke.js` checks both ways. The Tools that ask about
 a unit, or draw the look-alikes, follow the subject on screen (Same or different?, Odd one out, Matrix, Type the genus, Blur
 reveal, the Look-alike web: [the Lab](basics.md#the-lab-protolabjs)); the ones that read the corallite traits stay the
@@ -268,12 +268,12 @@ device): the sync's summary and merge, sign-in, sign-out. While a visit runs (`S
   are replayed from their own answers with their own rules versions and keys (`SUBJECTS` `replayed`, `FISH_RVS`,
   `SEASLUG_RVS`; `reefid-sync-fish-rv`): [sync.md › Other subjects' replays](sync.md#other-subjects-replays). The
   sheet computes every replayed subject's opening hold (`holds`) and the app adopts each subject's own (`sync.js`
-  `holdOf`, `holdAdopt`, as that subject; from `HOLDS_SHEET`, before it the corals' alone). The
+  `holdOf`, `holdAdopt`, as that subject; a reply without `holds` gives the corals' alone). The
   one-tap question, the apology card and the update notes are the engine's, in every subject (a note about one subject
   names it, `RECALC.L` `subj`). At sign-in every subject takes the account's copy as its merge baseline, played on
   the device or not. A wink is decided before a question is taken or chosen (`quizPhoto`), so planned questions and
   the Again / duel spacing wait.
-- **Sheets across subjects**: a genus sheet or comparison (`#learn/genus/…`, `#cmp-…`) opened with a subject that has
+- **Sheets across subjects**: a genus sheet or comparison (`#coral/learn/genus/…`, `#coral/learn/compare/…`) opened with a subject that has
   none (from the Coral ID Key with Fish chosen) switches to the subject that has it (`route`, `setSubject`); the other
   way, a subject chosen by the player on such a page opens its section's page for that subject (`setSubject`,
   `subjPage`), not the hand-off back.
@@ -287,14 +287,15 @@ device): the sync's summary and merge, sign-in, sign-out. While a visit runs (`S
 - **Opening** (`SUBJECTS` `open`, `core.js` `subjGroup`): `open: 'group'` opens the subject to the admin and to the
   players of a group that opens it ([the beta group](#the-beta-group)); no field or `open: 'all'` (all three subjects
   now) opens it to every player, signed out included. `subjGroup(S)` (`S.open === 'group'`) is what `app.js`
-  `subjOpen`, `sync.js` `groupsSeen`, `admin.js` `groupOn`, `admin-demo.js` and `Code.gs` `groupIds_` read. Opening a
+  `subjOpen`, `sync.js` `groupsSeen`, `admin-demo.js` and `Code.gs` `groupIds_` read. Opening a
   subject to everyone is the one field `open: 'all'`, the *beta* label kept or not on its own; the sheet then stops
   reporting that subject's group and refuses to change it, its rows kept in the Groups tab, so a return to `'group'`
   finds the same members. A player who may not open a subject (`subjOpen(S)` = not `subjGroup(S)`, or `IS_ADMIN`, or in
   its group) is never in it: at start-up a saved choice of it opens the corals (`subjAt`, its files not even fetched),
   `setSubject` and `route`'s hand-off never pick it; the saved choice (`reefid-sync-subject`) and its progress stay as
   they are (still synced and merged through `inSubject`), back on screen once the player may open it. A tree subject has
-  addresses of its own (`#fish/learn/families`, `#fish/practice/quiz`: ARCHITECTURE "Pages and routing"), so a link
+  addresses of its own (`#fish/learn/families`, `#fish/practice/quiz`, like the corals' `#coral/practice/quiz`:
+  ARCHITECTURE "Pages and routing"), so a link
   opens it for the players who may. Tests: `tests/subjects.test.js`, `tests/sync.test.js` and `tests/adopt.test.js` (the
   groups and the app's replies, on a subject set back to `'group'`), `tests/fish.smoke.js` (a signed-out player
   switches to Fish, plays, reloads, signs in in no group and switches back; `core.js` served with fish set back to
@@ -313,11 +314,8 @@ in no group); `subjGroups()` reads it. A script that sends no `groups` changes n
 (`subjAt`), the saved choice and the progress kept. Signed out, nobody is in a group. Players who sign up later are not
 in a group until added.
 
-The admin sets the groups on Players › Groups ([admin-players.md › Groups](admin-players.md#groups)). Before the script
-with group settings, the Players list of a subject that opens to a group (`groupOn`) shows a **Beta** column (In / –),
-"In the Fish beta · Remove" / "Not in the Fish beta · Add" on the row's bar (one click, no confirmation) and above the
-table "Fish beta: N of M players · Add all K · Remove all J" (each confirmed: a bulk action); a subject newer than the
-groups (`SUBJECTS` `sheet`: the sea slugs) gets a note until the script knows it. Tests: `tests/sync.test.js` (the tab,
+The admin sets the groups on Players › Groups ([admin-players.md › Groups](admin-players.md#groups)). The Players list
+has no beta line of its own (it had one before the script with group settings, removed with the gate floor, REE-256). Tests: `tests/sync.test.js` (the tab,
 the replies, rename / merge / delete carrying the memberships), `tests/playergroups.test.js`, `tests/fish.smoke.js`
 (the app with a sheet stub), `tests/admin.smoke.js` (the Players pages).
 

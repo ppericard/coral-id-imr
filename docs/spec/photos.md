@@ -240,8 +240,8 @@ commit, so no Publish is lost), then:
      observations of its curated photos there). They are counted as the admin's `gamePool` counts them, one rule mirrored
      in `colonies()`: the `data.json` views with the curation's `move`, `hide`, `add` and `out`, views as `viewOf` (medium
      joins Colony only for a genus switched to 2 levels by the curation), no sheet-only (`use: 'ref'`), extra,
-     multi-coral, book or excluded photo, and in Colony no photo whose growth form is not visible unless the genus has
-     one form. `tests/pages.smoke.js` checks that the admin and the script agree on the real data, genus by genus. Needs
+     multi-coral, book or excluded photo; a Colony photo counts whatever its growth form, "not visible" included
+     (Pierre, 2026-12-01, REE-366). `tests/pages.smoke.js` checks that the admin and the script agree on the real data, genus by genus. Needs
      ID colonies count, as in the admin's `gamePool` for a genus that is not played; a waiting candidate counts only when
      its guessed view is one of those two and still lacks colonies, as the admin's swiper shows it, so a full view's
      candidates never hold the room another view needs. A genus that lacks none is not refilled (no iNaturalist

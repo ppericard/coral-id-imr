@@ -22,6 +22,34 @@ vulnerability reporting, enabled), never in a public issue.
 No personal data beyond a chosen name is collected (no e-mail, no password; the 4-digit code is stored hashed), so a
 leak of the Sheet would expose little.
 
+**A learner's code on the device** (REE-336, found by the independent review of 2026-11-26). A learner's name and 4-digit
+code are the whole login: with them anyone can read the account's progress and settings, overwrite them, and delete the
+account (`selfDelete`). The code is kept in `localStorage` (`reefid-account`) while signed in, which an ordinary
+sign-out clears. The report queue (`reefid-reports`) used to keep the code beside each report sent signed in, so a
+report interrupted before its send left the code readable on a shared phone after the sign-out (and a restart): the
+next person with the device could sign in as that learner. Now the queue holds the sender's name, a signed-in mark and
+the account generation, never the code; the code is added from the account signed in at the moment of sending, for
+that account's own reports only, and a queue from before the change is scrubbed at start-up and at each sign-out
+(`sync.js` `repScrub`, `repPin`; `tests/reportcreds.test.js`, with made-up accounts on the in-memory sheet). After a
+sign-out no code is in `localStorage` or `sessionStorage`; IndexedDB and the caches hold none (the learner files never
+store an account there; the service worker caches its own origin only, not the sheet script's). A report left behind
+is delivered by its name, unverified, so the sign-out costs only the "Your feedback helped" notice for that report.
+Not covered: someone with access to the disk or the browser while the learner is signed in.
+
+**A learner's code in no URL** (REE-371). The load of an account (sign-in, the pull at each visit, a save's first load)
+used to be `GET ?name=&pin=`: the name and code in a URL, which a browser history, a proxy or the script's execution log
+can keep. From `LOADPOST_SHEET` the app sends it as `POST {ld: 1, gname, gpin, …}` and the script reads it there
+(`Code.gs` `loadPost_`); every other request that names an account was already a POST. The app sends the POST only once
+a reply of the visit says a script that reads it, asking the script's version first, with no name or code, when it has
+heard none (`sync.js` `loadProbe`), so a script that reads the body is never sent the code in an address; an older
+script still gets the GET until the floor passes the gate (the GET and its gate then go: [spec/sync.md](spec/sync.md)
+"The code is never in a URL"). The admin page's fallback GET no longer carries the caller's name and code (the script
+never read them there). No history entry, cache or service-worker entry holds a sheet address: the app's history entries
+are its own routes and the worker leaves another origin's requests to the browser. Tested on the in-memory sheet:
+`tests/loadpost.test.js`. Left: a GET a device made before this change may sit in the browser's own HTTP cache or a
+proxy's log, and the script's own execution log keeps the GETs older apps still send until they update (their code is
+as exposed as it was).
+
 ## The Candidate photos workflow's push to `main`
 
 `.github/workflows/approved-photos.yml` downloads and decodes files from the internet (photos and JSON from iNaturalist

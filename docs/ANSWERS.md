@@ -2399,7 +2399,7 @@ entry is a paraphrase and says so. A few early answers were given only in the ch
   REE-147: «Ok pour y réfléchir, mais pour moi c'était plus un mode spécifique "Time attack" qui peut être inclu dans
   le quiz général, et apparaitre de temps en temps comme les autres + Un jeu à part qui ne fait que du time attack»
   (17:46). REE-70: «ok» to (4) and (5), and «T'as vérifié que c'était toujours valable encore maintenant?» (the build
-  starts from screenshots of today's app). Applied: Linear REE-229, REE-32, REE-56, REE-228, REE-147, REE-70.
+  starts from screenshots of today's app). Applied: Linear REE-229, REE-32, REE-56, REE-228, REE-147, REE-70 (#1688).
 - **17:51, the studies of the architecture and the market (REE-287, REE-284, REE-283, REE-285, REE-286).** REE-287:
   «Option A», two full blind passes on the five missions. REE-284: «ok», a first Claude pass at the next session.
   REE-283: «ok», after the Red Team reports of REE-290 and REE-292. REE-285: «ok», an Astra desk-research pass.
@@ -2702,3 +2702,188 @@ order. The 09:41 answers are quoted from the REE-357 comment of that time; the 0
   the sheet still translates the old ids it receives, for good (2026-11-27 ~08:43, «oui», unchanged). A phone that has
   not moved its ids and meets the new app moves them at its first start. Applied: the plan's §5 (both entries), the sea
   slugs' switch (REE-256 step 6a: `sync.js` `storesIn`, `app.js` `unitsRenamed`, marked in `reefid-ids-moved`).
+- **11:16-11:18, Matrix in the Lab: no answer before the fourth link (REE-67, REE-7).** After trying the prototype:
+  «ce qui me gêne, c'est qu'on donne la réponse dès le premier clic. Pour moi il faut attendre que la personne ait fait
+  les 4 clics. Donc potentiellement avec 4 couleurs différentes d'ailleurs pour montrer les liens avant de dire si c'est
+  bon ou si c'est pas bon, parce que sinon en fait la difficulté diminue au fur et à mesure qu'on répond». Decided: the
+  per-pair feedback agreed in Q321 is replaced, in the Lab prototype: each link shows in its own colour, nothing is
+  judged until the fourth link, then the round says which links are right and wrong. Applied: #1677
+  (docs/decisions/2026-11-30-matrix-four-links.md, which amends 2026-11-19-matrix-lab.md; `proto/matrixgame.js`). The
+  main quiz is untouched; Matrix does not graduate (U13).
+
+## 2026-12-01
+
+- **13:36, launching it (REE-67).** To launching the build of the entry above (2026-11-30, 11:16-11:18) now: «ok».
+  Applied: #1677.
+
+## 2026-12-01
+
+- **13:42 and 13:45, the corals' addresses take the `coral/` prefix, and no old bare address is read (REE-256).** At
+  13:42, on the corals' addresses having no subject prefix when the fish's and the sea slugs' have one: «URLs????».
+  At 13:45, on keeping the old bare addresses working beside the new ones: «Non !!!!!!!!!! C'est pas la règle !!!!!!
+  Tu veux toujours faire une exception et c'est justement pour ça qu'il y a une règle!!!!!!!!!!! En alpha on s'en fout de
+  perdre des anciens liens !!!!!!!!!!!!!!!!!», and on when: «Si, maintenant !». Decided: every subject has its prefix,
+  the corals' too (`#coral/practice/quiz`, `#coral/learn/genus/Acropora`, the admin's `#coral/inbox/todo/reports`); an
+  old address with no prefix opens no coral page (rule W3: no redirect, no alias, no exception) and lands where any
+  unknown address lands, the section's own page, with no error; built now. Amends the "Addresses stay as they are" of
+  the one-id-scheme plan (§2.1, 2026-11-23). Applied: REE-256's PR (core `SUBJECTS` `hash`, `routeIn`, the admin's
+  address prefix, docs/spec/front-end.md "Addresses and routing", docs/reviews/2026-11-23-one-id-scheme.md §2.1).
+- **19:58, rule L8 and answer speed (REE-147).** On why L8 forbids time: «Cette règle, elle était là pour éviter […]
+  une situation à la Duolingo où on cherche à faire à valoriser le fait que les gens reviennent. […] pour l'instant, il
+  faut qu'effectivement, on puisse reformuler la question, la règle, et permettre ce genre de défi basé sur la vitesse.
+  En sachant que, comme ce sont des défis basés sur la vitesse, et des modes de jeu basés sur la vitesse, ils doivent
+  forcément être traités de manière un petit peu différente, notamment sur les calculs, la calcul difficulté, et puis
+  surtout sur ce qu'on en tire comme conclusion derrière.» Decided: L8 forbids rewarding time spent or days played;
+  answer speed is not "time spent", so a speed challenge or speed game mode is allowed, treated apart in the difficulty
+  computation and in what is concluded from its answers (kept apart from the response-time signal, REE-16). L1 is
+  unchanged. Applied: rules/learning.md L8, REE-147, #1682.
+- **19:58, typed answers keyed on each unit's ability (REE-191).** On the studies' first trial: «je suis d'accord avec
+  un essai automatique réversible. C'est une bonne idée.» Decided: the typed-answers trial keyed on each unit's ability
+  runs automatically and is reversible (option 1a of study B, a2 of study A; not the opt-in first of the outside
+  review). Applied: REE-191.
+- **19:58, the placement test is built now (REE-112).** On why it waits for 50 calibration photos: «Pourquoi on attend?
+  [...] il y a de quoi déjà fabriquer un premier test, même s'il est imparfait, mais il y a de quoi fabriquer un
+  premier test, qu'il soit explicite ou caché de toute façon. Donc si tu attends une réponse de ma part, oui, on peut
+  abaisser l'objectif à 10 réponses par photo.» Decided: a first, imperfect placement test is built now from the
+  difficulty already estimated; the calibration target drops to 10 answers a photo if anything still waits on it.
+  Replaces the data gate of 2026-11-18. Applied: REE-112.
+Words recovered through REE-307. The archived integrator sessions quoted them from their own transcripts, with the
+transcripts' Manila times, in their reports on Linear REE-307 of 2026-11-26. They add his words to earlier entries and
+correct those entries' times; they decide nothing new, and the earlier entries stay as written. A player's pseudonym and
+his remarks that answer no question are left out (the report keeps them).
+
+- **Recovered words, 2026-11-09 13:54, Q324-Q328.** «Question 325, ok pour tes recommandations. Question 324, ok, pour
+  refaire les simulations en ajoutant les faits. Question 326, ok pour toutes tes recommandations. Question 327, ok pour
+  toutes tes recommandations. Question 328. En fait, je crois que je préfère juste l'emoji feuille. Avec les deux
+  petites feuilles. Du coup, bah, il faut juste que moi je prenne l'emoji avec les petites feuilles et que j'empêche
+  tous les autres joueurs d'utiliser la même chose.» One message: the entries of 2026-11-09 "14:05, Q325", "14:05,
+  Q328", "14:35, Q326", "14:35, Q327" and "Q324" were all answered at 13:54. Applied: #826, #829, #830, #831, #832,
+  #835, #836, #844, #845.
+- **Recovered words, 2026-11-09 14:20, Q328 corrected.** «L'emoji, ça fait pas partie de mon nom d'utilisateur. C'est
+  pour moi. Tu le rattaches à mon indicatif de joueur en tant qu'admin unique et seul, et tu me rajoutes l'emoji à la
+  fin. Me fais pas me reconnecter sur tous mes devices, et de toute façon ne me fais pas devoir rentrer un username avec
+  l'emoji […] Donc il faut que ça soit rajouté en plus, pas facilement, automatiquement». Decides: the 🌱 is added to his
+  name automatically, tied to his player handle as the only admin; his username is unchanged and he signs in again
+  nowhere. Amends "14:05, Q328" of 2026-11-09. Applied: #841, #845.
+- **Recovered words, 2026-11-09 14:22-14:26, Q329, Q330.** 14:22: «Question 329, ok pour ta recommandation. Pour la
+  question 330, ok, pour la règle D9, l'exception pour les joueurs qui avaient joué avant que la feuille n'enregistre un
+  sujet, non. Soit on a réussi à récupérer ce qu'ils avaient écrit, joué, et on l'a enregistré dans la feuille, soit on
+  dégage ces réponses qui ne sont pas dans le journal. Donc, Non, les progrès poissons, ils peuvent reculer. […] On
+  recalcule. Si les progrès ont besoin d'être recalculés, on les recalcule et on met à jour partout. Et sans prévenir.
+  […] il faut juste mettre à jour le calcul et puis basta, on va pas faire un message d'excuse à chaque fois.» 14:26:
+  «Oui, on a dit qu'on remettait à jour les progrès sans envoyer de carte d'excuses. On remet à jour tout le monde. Vu
+  que de toute façon, maintenant, on se base sur ce qui est dans la feuille comme faisant foi». The entries "14:45,
+  Q329" and "14:45, Q330" of 2026-11-09 were answered at 14:22. Applied: #837, #840, #842, #845, rules/sheet.md D9.
+- **Recovered words, 2026-11-09 14:57-16:13, Q331, Q332, Q333.** 14:57, Q331: «Sinon, les textes, oui, ok pour les
+  textes» (his question on Razorfish in the same message is a question, not an answer). Q332, same message: «c'est pas
+  moi qui dit qu'un genre masqué comme appris perd cette marque à cause d'un calcul ne doit jamais disparaître en
+  silence. C'est un agent qui a réécrit ça. […] Non, pour l'instant, on va supprimer. On la supprime aussi. Donc on
+  supprime tout. Là, on rend tout silencieux pour l'instant.» 14:59, Q333: «Donc, question 333, oui, a priori, c'est ce
+  que tu sembles lui proposer, c'est la version stricte.» 15:00: «On va pas pénaliser quelqu'un qui connaît justement le
+  nom du genre, voire le nom de l'espèce. Mais par contre, il faut pénaliser les erreurs.» 16:13: «Platax Batavianus, ça
+  doit pas être compté juste pour toutes les photos de Spadefish. Si la règle elle est la même partout, ça compte juste
+  pour une photo de son espèce ou de son genre.» The entries "15:40, Q332" and the "~15:45" of Q319, Q331 and Q333
+  (2026-11-09) were answered at 14:57 and 14:59. Applied: #834, #840, #845, #953, #954, rules/sheet.md D6.
+- **Recovered words, 2026-11-09 13:58-14:03, PRs on main.** 13:58: «On fait des PR. On ne change pas une branche par par
+  main. Je suis pas d'accord. On fait des PR sur main. Tu te débrouilles, tu fais proprement les choses.» 14:03: «Ne
+  crée pas des situations qui vont créer des conflits au moment du merge». Adds his words and time to "PRs on main, one
+  topic at a time" of 2026-11-09. Applied: rules/ship.md W27 (#843, #845).
+- **Recovered words, 2026-11-09 16:08, Q334.** «Et pour 798, oui, il faut pousser, il faut... Comme tu as mélangé trop
+  de choses dans une pull request, ben maintenant c'est le bordel. Donc il faut merger ce qui peut l'être et séparer ce
+  qui doit être séparé. Et quitte à avoir une pull request qui est retravaillée derrière, mais de manière séparément.»
+  The entry "16:10, Q334" of 2026-11-09 was answered at 16:08. Applied: #798, #1078, #845.
+- **Recovered words, 2026-11-09 16:18-16:19, Q335 and Rule 0.** 16:18: «Ok, on va la fermer sans fusionner, mais par
+  contre, il faut garder l'idée dans roadmap. Et par contre, il faut fusionner ce qui peut l'être s'il y a eu des
+  corrections […] il faut garder une forme de résumé de ce qu'on a fait avec cette PR pour qu'on n'ait pas, qu'on la
+  refasse pas à chaque fois.» 16:19, on Rule 0: «La règle à 16h30, c'est on n'ouvre plus de nouveaux trucs. […] si les
+  questions elles visent à clôturer des sujets qui sont en cours, tu as le droit de me poser des nouvelles questions.»
+  The entry "16:25, Q335" of 2026-11-09 was answered at 16:18; "Rule 0, read right" was changed on 2026-11-15, as that
+  entry says. Applied: #844, #845; AGENTS.md Rule 0 (#845).
+- **Recovered words, 2026-11-09 16:38, Q336.** «Question 336, OK pour la formulation.» The entry "16:50, Q336" of
+  2026-11-09 was answered at 16:38. Applied: #839, #846, #845.
+- **Recovered words, 2026-11-19 05:06, #1121's two CodeQL alerts.** «Ok, bah du coup tu notes que on prendra l'option
+  1.» Option 1: fix the code (the photo address told by its parsed URL's host, `new URL(u).hostname`) rather than
+  dismiss the two "incomplete URL substring sanitization" alerts on `core.js` `photoFallback` and `photoRetry`, as
+  #1121's comment of 2026-11-19 05:06 Manila records. Applied: #1187, #1121.
+- **Recovered words, 2026-11-19 05:13, Q412.** «Ok, pour la question 412, on peut merger tel quel.» Adds his words to
+  "05:13, Q412" of 2026-11-19. Applied: #1130.
+- **Recovered words, 2026-11-19 05:17, who writes the handover.** «Non, mets à jour toi le statut, c'est à toi de faire
+  la passation, pas à moi.» A no: the integrator updates STATUS and writes the handover, not Pierre. The report gives
+  the topic (handovers), not the question it answered. Applied: no doc change (docs/INTEGRATOR.md "Habits", a handover
+  about every 90 minutes, already has the integrator refresh STATUS).
+- **13:20, a colony identified on iNat is in the game whatever its growth form (REE-366).** On the Colony photos left
+  out of the game because their growth form is "form not visible" (`x`) in a genus with several IMR growth forms:
+  «Et surtout, si la colonie a été identifiée sur iNat elle devrait être dans notre jeu!!!! La littérature scientifique a
+  déjà établie que la forme de croissance était un mauvais indicateur pour un genre. A la limite qu'on ne le mette pas
+  dans la clé d'identification ok, mais dans le jeu elles doivent y être. Le (mauvais) jugement de nos agents ne doit
+  pas empêcher une observation d'être présente sur ce critère». Every usable colony photo is in the game, `x` included,
+  whatever the genus's forms (the single-form exception, no longer needed, goes with the rule); the form still
+  illustrates a form where it is shown as one (the Coral ID Key and Coral Finder boxes, the same-form pairing of the
+  quiz's mix-up photos: `x` matches nothing). The calibration set (`tools/calibset.js`) is a selection, not presence, and
+  keeps excluding `x`. Applied: REE-366 (`model.js` photoSet, photoAny and examPics; `admin.js` `gamePool`;
+  `tools/fetch_local.py` `colonies()`; `docs/spec/photos.md`; `docs/LEARNING.md` "Views"; `tests/genera.test.js`).
+- **15:47, REE-362's comparison (A = Fable, B = Astra): naming credit only where the player names something.** «ok» to
+  (c): on the formats where the player names nothing (Same or different?, Odd one out, Life stages) only the pair is
+  credited now; a unit's naming credit comes only if the real log later shows it helps. Odd one out's target unit then
+  does not change scoring. Applied: REE-362.
+- **15:47, a false alarm needs a name given: exception or general rule?** Pierre asked: «A ton avis? Est-ce que mon ok
+  doit s'appliquer comme une exception ou comme un fonctionnement général?» The integrator's answer: general, by L2's
+  own definition (a false alarm needs the player to have given B's name, so an answer that names nothing is never one,
+  on any unit, in every format, present and future); the integrator's call, applying an existing rule (AGENTS.md "The
+  rules"). Applied: rules/learning.md L2 (one clarifying sentence), REE-362, #1678.
+- **15:47, REE-362: a Matrix per-link weight below 1.** «ok» to a Matrix per-link weight below 1, about 0.74, as a
+  starting value. Applied: REE-362.
+- **19:43, REE-362's comparison, decision 7: the log's shape (A = Fable, B = Astra).** «je suis assez d'accord avec
+  Fable pour le coup, c'est-à-dire une ligne par réponse avec une identification de groupe commun à la partie. À mon
+  avis, ça sera plus simple à analyser.» Decided: (a), one Answers row per response with a group id shared by the round.
+  Applied: REE-362, docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+- **19:43, REE-362's comparison, decision 8: an observation phase that counts nothing.** «ok pour une phase observée
+  sans compter, il faudra quand même que ça soit pas très long cette phase, donc il faut très rapidement qu'on confronte
+  ce qu'on aurait calculé avec la réalité, et donc pour calibrer assez rapidement les jeux, quitte à les mettre en,
+  vraiment en activité, en circulation, même pas très bien calibré, mais à un moment donné ça serait quand même bien
+  qu'ils puissent contribuer réellement au calcul des progrès, des difficultés et tout ça, mais donc pour l'instant oui,
+  on peut observer sans compter. Au maximum, on se donne une semaine.» Decided: a separate observe-only route that moves
+  nothing in progress, exams, marks, runs, false-alarm counts or variant groups, one week at most after a format goes
+  live; then predicted and real success are compared and the format counts, even roughly calibrated (the integrator's
+  reading, REE-362 comment of 19:43). Applied: REE-362, docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+- **19:43, REE-362's comparison, decision 5: when Life stages appears.** «Dans un monde idéal, en fait, j'aimerais juste
+  que les questions de Live Stages aient une difficulté calculée et que, en fait, elles commencent à apparaître lorsque la
+  difficulté correspond à ce qui est permissible pour le joueur. […] En pratique, oui, il faudra peut-être mettre des
+  seuils, surtout au début, mais il ne faut pas que ça soit des seuils qui soient quand même trop contraignants […] je
+  préférais que au début on montre le jeu à des joueurs qui sont un peu moins forts, quitte à ce qu'ils se plantent de
+  temps en temps […] Parce que si on met des seuils trop hauts, trop contraignants, ben en fait personne ne va jamais
+  vraiment y jouer. […] pourquoi pas aussi, pour ce jeu aussi, hein, être plutôt dans une phase de observer sans compter,
+  où en fait on les pénalise pas pour des erreurs dans ce mode de jeu, mais au moins on commence à avoir des vrais
+  retours.» Decided (the integrator's reading, REE-362 comment of 19:43): neither study's hard gate; Life stages goes
+  through the engine's ordinary difficulty targeting (its computed difficulty against the player's level), with at most
+  a permissive starting gate, observe-only first like the other formats. Applied: REE-362,
+  docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+- **19:49, REE-362's comparison, decision 9: the share of the quiz.** «ok pour l'instant, 5% par mode, un plafond à 30%
+  comme valeur de départ.» Decided: each format at 0.05 in the contrast slot, the slot capped at 0.30, both starting
+  values. His view on the longer term, recorded as a view, not a rule: «À mon avis, à terme, il faudra que la diversité
+  soit plus importante que ça. Ce que tu appelles les questions normales, c'est juste un mode de jeu parmi d'autres, à mon
+  sens. Ce qui risque de changer beaucoup, c'est que les difficultés a priori des modes de jeu sont pas forcément les
+  mêmes, et donc forcément il y a des modes de jeu qui sont plus faciles que d'autres et donc qui arriveront plus
+  rapidement au début que d'autres modes de jeu potentiellement plus difficiles et qui arriveront plus tard.» Applied:
+  REE-362, docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+- **19:49, REE-362's comparison, decisions 6 and 10: the prior's form and the starting values.** «je suis d'accord avec
+  ta recommandation, c'est-à-dire qu'on applique la méthode de Fable, mais on calcule et on enregistre aussi celle
+  d'Astra, et comme ça on verra à l'observation en réalité ce que ça va donner, et laquelle est la plus pertinente. Bonne
+  idée.» Decided: Fable's product over the photos decides; Astra's role-weighted mean is computed and logged beside it;
+  the observation week compares them on the real log; every value (the Matrix forced miss at half, the Life stages
+  gate's threshold, Astra's −ln 2 and role halves, the shares) stays a starting value. Applied: REE-362,
+  docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+- **19:49, REE-362's comparison, decision 4: Down the tree (rule U13).** «pour down the tree, je vais suivre ta
+  recommandation». Decided (the recommendation he followed, as the REE-362 comment of 19:49 reads it): Down the tree
+  graduates into the quiz, with Astra's levels (depth and name form chosen by the engine, each step weighing at most
+  1/depth), one Answers row per step, through the observe-only week like the others. Applied: REE-362,
+  docs/reviews/2026-12-01-compound-formats-plan.md, #1681.
+
+## 2026-12-02
+
+- **05:35, the gate floor's three days (REE-256).** «il faut changer cette règle sur la vérification de la version du
+  script. Ça n'a aucun sens d'attendre 3 jours. Donc oui, tu vas faire ta recommandation.» Decided (the recommendation he
+  followed): the floor `SHEET_FLOOR` is a script version confirmed live, meaning the sheet's Deploy log shows its deploy
+  and a serving check OK (#1630's check), not one merged three days before; the three days came from an agent (#1076,
+  architecture review 2026-11-18 R3), never from Pierre. No test or tool checked the three days. Applied: REE-256,
+  `core/rules.js` (the floor's comment), `docs/spec/sync.md`, #1686.

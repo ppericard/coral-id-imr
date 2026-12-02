@@ -243,6 +243,7 @@ test("trusted_root: main's code runs on the PR's data, and its writes land in th
       `import os\nROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nprint('${who}')\nprint(open(os.path.join(ROOT, 'tools', 'data.txt')).read())\nopen(os.path.join(ROOT, 'out.txt'), 'w').write('written by ${who}')\n`;
     w('tools/probe.py', probe('main'));
     w('tools/data.txt', 'main data');
+    w('core/parts.txt', 'keys.js\n');
     w('out.txt', 'old');
     w('.gitattributes', '/tools/ export-ignore\n'); // as in the repository: git archive would skip tools/
     g('add', '-A');
@@ -252,17 +253,18 @@ test("trusted_root: main's code runs on the PR's data, and its writes land in th
     w('tools/probe.py', probe('PR'));
     w('tools/data.txt', 'PR data');
     w('extra.txt', 'new');
+    w('core/parts.txt', 'keys.js\nids.js\n'); // a PR that adds a core part: main's sync_core.py reads this list (REE-365)
     w('tools/sneaky.so', 'x'); // anything Python could import is never linked as data
     w('tools/sneaky.pyc', 'x');
     g('add', '-A');
     const script = path.join(d, 'run.sh');
     fs.writeFileSync(
       script,
-      `. "${path.join(DIR, 'lib.sh')}"\ncd "${d}" || exit 1\nneed_trusted\npython3 -E "$T/tools/probe.py"\ncat "$T/extra.txt"\nls "$T/tools" | tr '\\n' ' '\n`
+      `. "${path.join(DIR, 'lib.sh')}"\ncd "${d}" || exit 1\nneed_trusted\npython3 -E "$T/tools/probe.py"\ncat "$T/extra.txt"\ncat "$T/core/parts.txt"\nls "$T/tools" | tr '\\n' ' '\n`
     );
     const r = spawnSync('bash', [script], {encoding: 'utf8', env: {...process.env, QUEUE_DIR: path.join(d, 'qd'), REPO_DIR: d}});
     assert.strictEqual(r.status, 0, r.stderr);
-    assert.strictEqual(r.stdout, 'main\nPR data\nnewdata.txt probe.py ');
+    assert.strictEqual(r.stdout, 'main\nPR data\nnewkeys.js\nids.js\ndata.txt probe.py ');
     assert.strictEqual(fs.readFileSync(path.join(d, 'out.txt'), 'utf8'), 'written by main');
     assert.deepStrictEqual(fs.readdirSync(path.join(d, 'qd')), [], 'the shadow root is removed on exit');
   });

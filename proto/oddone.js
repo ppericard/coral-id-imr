@@ -1,27 +1,24 @@
 // Odd one out: four photos, three of one unit (three observations of it) and one of another, the intruder; the player taps
 // the intruder. Untimed, nothing scored, logged or saved (the Tools, rule U13: it graduates only with Pierre's OK). It runs
 // on the subject on screen (rule S1) as Same or different? does (proto/samediff.js): the units are those the player has
-// unlocked (model.js unlocked, rule L4), the intruder one of the shown unit's declared look-alikes (app.js UNITS pairs, never
-// the data's: model.js dataLooks) when one is unlocked, else any unlocked unit; the photos the draw's own (lab.js labShots:
-// model.js photoSet, as the duels'), the feedback the quiz's (quiz.js fbLine). The screen is Find the X's: four square tiles
-// (app.css .fxt, quiz.js fitStage), each the button of its own photo.
+// unlocked (model.js unlocked, rule L4), the shown unit and its intruder the two units of a look-alike pair drawn by the
+// quiz's own duel draw (quiz.js duelPick: this player's own mix-ups first, then the pairs players often confuse and the
+// classic look-alikes, then the declared ones); the photos the draw's own (lab.js labShots: model.js photoSet, as the
+// duels'), the feedback the quiz's (quiz.js fbLine). The screen is Find the X's: four square tiles (app.css .fxt, quiz.js
+// fitStage), each the button of its own photo.
 // Pure drawing (tests/oddone.test.js runs it in Node on stubs): ooPlan and ooPhotos; the page is below.
 
-// What to ask. units: the unlocked units; pairs: the declared look-alike pairs [a, b]; apart(a, b): the two units carry two
-// labels (an intruder that one label names with the others would have no right answer). The unit shown three times is any
-// unit with another to set against it; its intruder is one of its declared look-alikes when one of them is unlocked, else any
-// other unlocked unit. So the look-alikes come first without being the only ones, and a new player with two units still
-// plays. `at`: the intruder's place among the four (0 to 3), so no place is always right. Null with fewer than two units.
-function ooPlan(units, pairs, apart, rnd = Math.random) {
-  const pick = L => L[Math.floor(rnd() * L.length)],
-    met = [...new Set(units)],
-    others = m => met.filter(o => o !== m && apart(m, o)),
-    L = met.filter(m => others(m).length);
-  if (!L.length) return null;
-  const maj = pick(L),
-    rest = others(maj),
-    look = rest.filter(o => pairs.some(([a, b]) => (a === maj && b === o) || (a === o && b === maj)));
-  return {maj, odd: pick(look.length ? look : rest), at: Math.floor(rnd() * 4)};
+// What to ask. pickPair(keep): a look-alike pair [a, b] of two unlocked units that carry two labels (an intruder that one
+// label names with the others would have no right answer), or null; the page gives it quiz.js duelPick over the unlocked
+// units, so units players confuse come up together more often than units that merely differ. A coin says which of the pair is
+// shown three times; the other is its intruder. Never an unrelated unit: with no look-alike pair unlocked (a new player)
+// there is nothing to ask. `at`: the intruder's place among the four (0 to 3), so no place is always right.
+function ooPlan(pickPair, rnd = Math.random) {
+  const pair = pickPair(([a, b]) => a !== b);
+  if (!pair) return null;
+  const flip = rnd() < 0.5,
+    [maj, odd] = flip ? [pair[1], pair[0]] : pair;
+  return {maj, odd, at: Math.floor(rnd() * 4)};
 }
 // The four photos of a plan, the intruder at its place: photo(n, want) gives a photo of unit n or null (lab.js labShots).
 // Three observations of the shown unit (rule P4: a multi-photo format shows different observations), then one of the
@@ -50,17 +47,16 @@ LAB.add({
   blurb: 'Four photos, three of one kind and one look-alike: tap the odd one out. A quick untimed drill, no score.',
   // Said with the subject's own word (SUBJ.one), at the time the page is drawn.
   get lede() {
-    return `Four photos: three show the same ${SUBJ.one}, one a different ${SUBJ.one}, often a look-alike. Tap the odd one out, then see which is which. Untimed; nothing here counts toward your progress.`;
+    return `Four photos: three show the same ${SUBJ.one}, one a look-alike ${SUBJ.one}. Tap the odd one out, then see which is which. Untimed; nothing here counts toward your progress.`;
   },
   render(root) {
     // The photo source of the Lab's photo games (lab.js labShots): the draw's own choice, the last rounds' photos left out.
     const {photo, seen} = labShots(12);
     const round = () => {
-      const units = unlocked(),
-        pairs = UNITS[SUBJ.id].pairs();
+      const units = unlocked();
       let planned = false;
       for (let i = 0; i < 12; i++) {
-        const plan = ooPlan(units, pairs, (a, b) => !choiceNames(a, b) && !choiceNames(b, a));
+        const plan = ooPlan(keep => duelPick(units, keep));
         if (!plan) break;
         planned = true;
         const ph = ooPhotos(plan, photo);

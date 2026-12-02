@@ -392,7 +392,7 @@ once a player uses it, how often is their choice. A small generic system with ni
   Card: "Did you know?", "Practise the genera you mix up" (the
   subject's own word, `SUBJECTS` `many`), "Look-alike duels show photos of one of two look-alike genera and ask which one
   it is. The ones you still mix up come up most." (the Duel tab's own pick, `duelPick`), **Show me** (opens the
-  Duel tab, `#practice/duels`) and **Got it**.
+  Duel tab, `#coral/practice/duels`) and **Got it**.
 - **The My mix-ups tip** (`id` `mixups`, tip (c) of [REE-13](https://linear.app/reef-id/issue/REE-13)): for a player
   with 100 questions or more here who has mixed up **at least 2 pairs** of units `TIPR.MIX` (3) times or more (the pairs
   the view's own `mixEdges` weigh, both ways added, read at the break from the player's record, `b.mix`: counted only while
@@ -430,7 +430,7 @@ once a player uses it, how often is their choice. A small generic system with ni
   shows over them; `CARDS_SAID` waits for it. No moment to prefer (any visit from 200 questions); twice at most, the
   second 150 questions after the first; the visit rules are those above (no floor on a page, one tip a visit, the time
   stamped). Card: "Did you know?", "Stuck on a coral? Try the Coral ID Key" (`UNITS` `idtip` `ask` and `name`), the
-  `lo` line and "It is under Identify, any time.", **Show me** (opens the key, `#identify/key`) and **Got it**, which
+  `lo` line and "It is under Identify, any time.", **Show me** (opens the key, `#coral/identify/key`) and **Got it**, which
   leaves the page as it is (no redraw, no next question). Logged as the others (`m` is `home` or `progress`). The log
   cannot say who opened the key before the counter existed, so `i` counts from the device on, plus a choice the key saved
   ([record](../decisions/2026-11-21-tip-e-identify.md)).
@@ -489,12 +489,12 @@ once a player uses it, how often is their choice. A small generic system with ni
 ## The Duel tab's relief card
 
 LEARNING.md "The Duel tab when the hold sets in"; `quiz.js` `DUELRUN`, `reliefNote`, `reliefDue`, `reliefArm`,
-`reliefShow`. The first time in a duel run (`#practice/duels` or `#practice/duels/A/B`, from the moment the page is
+`reliefShow`. The first time in a duel run (`#coral/practice/duels` or `#coral/practice/duels/A/B`, from the moment the page is
 opened, `app.js` `route` passing `quizDuel` whether it was just opened, until it is left; Next and Keep drilling stay in
 it) that an answer takes the opening hold's sum (`HOLDS`, `holdStep`) from below `INTRO.HOLD` to it or more, the next
 break at Next (`breakArm`) shows a card (`cardShow` kind `tip`, `.reliefcard`): "Tough pair today", "Take a step back?",
-one line, **Mix in other genera** (the main button, `#practice/quiz`; the subject's word for its units, "families" for
-the fish), **Compare them** (`#learn/compare/A/B`, the duel's two genera; only for a subject with the Compare page,
+one line, **Mix in other genera** (the main button, `#coral/practice/quiz`; the subject's word for its units, "families" for
+the fish), **Compare them** (`#coral/learn/compare/A/B`, the duel's two genera; only for a subject with the Compare page,
 `SUBJECTS` `pages` `cmp`, and the line then leaves out "seeing these two side by side"), a quiet **Keep drilling**
 (`.linkish.reliefx`, the next duel; Escape too).
 
@@ -530,7 +530,7 @@ in the Quiz (LEARNING.md "Custom quiz"; `quiz.js` `LEFTN`, `leftStep`, `leftNote
   is on the Quiz opens nothing new for a while, so the card waits for it to end).
 - **The card**, at the next break at Next (`breakArm`; `cardShow` kind `tip`, `.leftcard`): "New genera", "13 new genera
   are waiting in the Quiz" (the subject's `one` / `many`: "1 new family is waiting…"), one line, **Go to the Quiz** (the
-  main button, `#practice/quiz`) and **Keep drilling** (the next question; Escape too). Nothing to open: no card, the
+  main button, `#coral/practice/quiz`) and **Keep drilling** (the next question; Escape too). Nothing to open: no card, the
   count goes on.
 - **Once ever per subject**: marked when shown on this device (`shown`) and, signed in, for the account (`core.js`
   `TOLD` token `left:<subject>`, `sync.js` `toldAdd` / `toldHas`); signed in, it waits for the visit's first sync to have

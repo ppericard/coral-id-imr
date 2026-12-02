@@ -36,6 +36,10 @@ progress). For B it is a false alarm, not a failure to recognise a photo of B: i
 traps, rule L7). It does **not** move **B's ability (Elo)**: standard Elo learner models update only the item asked
 (Pelánek et al. 2017), and on the real answers a false alarm on B did not make the next B photo harder
 (docs/LEARNING.md "The genus wrongly given in the Elo").
+A false alarm needs the player to have given B's name: a tap on a photo, a choice between "same" and "different", or
+any answer that names nothing is never a false alarm on any unit, in every format, present and future (a clarification
+of the rule as written, not a new rule; the [2026-11-27 Find the X decision](../decisions/2026-11-27-find-the-x-wrong-tap.md)
+corrected a misapplication of it).
 **In the domain-score bar** (rules version 9) the false alarm counts through signal detection theory, not as a miss on
 B's own photos: B's bar is its domain score from B's own photos less B's false-alarm rate (the times B was named for
 another unit's photo over the questions where B could have been named), the two-high-threshold corrected recognition
@@ -46,7 +50,10 @@ right answers). As a full miss in the domain-score bar it took units a player kn
 nothing, and that's not true", Pierre); as a false-alarm rate it keeps the over-claim in check (simulated, +3 points at
 most on the path) without that.
 *Source:* Pierre, by 2026-11-01; ability, 2026-11-03; wording clarified and made subject-neutral, 2026-11-06; the bar's
-signal detection correction, 2026-11-06 (Q163, Q174).
+signal detection correction, 2026-11-06 (Q163, Q174); the clarification on answers that name nothing, Pierre,
+2026-12-01 15:47 Manila: «A ton avis? Est-ce que mon ok doit s'appliquer comme une exception ou comme un
+fonctionnement général?» and the integrator's answer: general, by L2's own definition (integrator's call: applying an
+existing rule, AGENTS.md "The rules").
 
 ### L3
 
@@ -133,11 +140,21 @@ and fish's easy choices and seed look-alikes, 2026-11-06 (Q170).
 
 ### L8
 
-**Achievements reward learning, never time**: unlocked by learning milestones (quarters of the way to learned, units
-learned, progress, runs of right answers, duels, corallites for corals, hard photos, Elo), never by time spent or days played;
-spread out so the first come within a few dozen questions (`core.js` `ACH`; check a new one's timing with the real game
-before adding it).
-*Source:* Pierre, 2026-11-01; subject-neutral wording, 2026-11-06.
+**Achievements reward learning, never time spent or days played**: unlocked by learning milestones (quarters of the way
+to learned, units learned, progress, runs of right answers, duels, corallites for corals, hard photos, Elo), never by
+time spent or days played; spread out so the first come within a few dozen questions (`core.js` `ACH`; check a new one's
+timing with the real game before adding it).
+- **Answer speed is not "time spent."** A speed challenge or a speed game mode is allowed. A speed format is treated
+  apart: in the difficulty computation, and in what is concluded from its answers (kept apart from the response-time
+  signal of rule L1, REE-16).
+*Why:* the rule is there to avoid a Duolingo-style game that rewards people for coming back, not to forbid asking
+for quick answers.
+*Source:* Pierre, 2026-11-01; subject-neutral wording, 2026-11-06; answer speed, 2026-12-01 19:58 (REE-147): «Cette
+règle, elle était là pour éviter […] une situation à la Duolingo où on cherche à faire à valoriser le fait que les gens
+reviennent. […] pour l'instant, il faut qu'effectivement, on puisse reformuler la question, la règle, et permettre ce
+genre de défi basé sur la vitesse. En sachant que, comme ce sont des défis basés sur la vitesse, et des modes de jeu
+basés sur la vitesse, ils doivent forcément être traités de manière un petit peu différente, notamment sur les calculs,
+la calcul difficulté, et puis surtout sur ce qu'on en tire comme conclusion derrière.»
 
 ### L9
 

@@ -183,6 +183,20 @@ test('the page’s clock is virtual: it stands still between the tool’s ticks,
   assert.match(src, /__tick\(6000\), document\.getElementById\('next'\)/, 'a pause before Next');
 });
 
+test('signed in, the tip timer (the machine’s clock) has fired before the first answer, so its event draws no number inside a window (REE-265)', () => {
+  const src = read('tools/answercost.js'),
+    at = src.indexOf("typeof tipOutT === 'undefined' || !tipOutT");
+  assert.ok(at > 0, 'the tool waits for quiz.js tipOutT to be 0 when signed in');
+  assert.ok(src.indexOf('for (let i = 0; i < o.warm; i++) await oneAnswer(p, i, [])') > at, 'before the warm-up and the counted answers');
+  assert.ok(src.indexOf('syncs.push({') < at, 'after the syncs, whose redraws start the timer over');
+  assert.match(
+    read('quiz.js'),
+    /let tipOutT = 0;[\s\S]{0,400}tipOutT = setTimeout\([\s\S]{0,400}\}, TIP\.OUT\)/,
+    'the app still starts it on a real timer'
+  );
+  assert.match(read('sync.js'), /const id = Date\.now\(\)\.toString\(36\) \+ Math\.random\(\)/, 'an event id still draws from Math.random');
+});
+
 test('a comeback state: the clock a break later, no warm-up, only the comeback’s answers counted, each taken alone', () => {
   const src = read('tools/answercost.js');
   assert.match(src, /states\[i\]\.back \? \{clock: BACK, warm: 0\} : \{\}/, 'the clock BACK after the last answer, no warm-up');

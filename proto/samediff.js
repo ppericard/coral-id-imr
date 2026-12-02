@@ -1,20 +1,21 @@
-// Same or different?: two photos, either of one unit (two observations of it) or of the two units of a declared look-alike
-// pair; the player taps Same or Different. Untimed, nothing scored, logged or saved (the Tools, rule U13: it graduates only
-// with Pierre's OK). It runs on the subject on screen (rule S1): the units are those the player has unlocked (model.js
-// unlocked, rule L4), the pairs the subject's declared look-alikes (app.js UNITS pairs, never the data's: model.js
-// dataLooks), the photos the draw's own (model.js photoSet, as the duels'), the feedback the quiz's (quiz.js fbLine).
+// Same or different?: two photos, either of one unit (two observations of it) or of the two units of a look-alike pair; the
+// player taps Same or Different. Untimed, nothing scored, logged or saved (the Tools, rule U13: it graduates only with
+// Pierre's OK). It runs on the subject on screen (rule S1): the units are those the player has unlocked (model.js unlocked,
+// rule L4), the pair the quiz's own duel draw (quiz.js duelPick: this player's own mix-ups first, then the pairs players
+// often confuse and the classic look-alikes, then the declared ones), the photos the draw's own (model.js photoSet, as the
+// duels'), the feedback the quiz's (quiz.js fbLine).
 // Pure drawing (tests/samediff.test.js runs it in Node on stubs): sdPlan and sdPhotos; the page is below.
 
-// What to ask. units: the unlocked units; pairs: the declared look-alike pairs [a, b]; apart(a, b): the two units carry
-// two labels (a pair one label names would have no right answer). A declared pair is drawn first, then a coin: Different
-// shows its two units, Same shows two observations of one of them. So a unit with a look-alike is asked both ways and the
-// pair never gives the answer away. Null when no declared pair has both units unlocked (a new player). {same, units}:
-// units has one unit for Same, two for Different, in the order of the sides.
-function sdPlan(units, pairs, apart, rnd = Math.random) {
-  const met = new Set(units),
-    L = pairs.filter(([a, b]) => a !== b && met.has(a) && met.has(b) && apart(a, b));
-  if (!L.length) return null;
-  const [a, b] = L[Math.floor(rnd() * L.length)],
+// What to ask. pickPair(keep): a look-alike pair [a, b] of two unlocked units that carry two labels (a pair one label names
+// would have no right answer), or null; the page gives it quiz.js duelPick over the unlocked units, so a pair players confuse
+// comes up more often than one that merely differs. The pair is drawn first, then a coin: Different shows its two units, Same
+// shows two observations of one of them. So a unit with a look-alike is asked both ways and the pair never gives the answer
+// away. Null when no pair has both units unlocked (a new player). {same, units}: units has one unit for Same, two for
+// Different, in the order of the sides.
+function sdPlan(pickPair, rnd = Math.random) {
+  const pair = pickPair(([a, b]) => a !== b);
+  if (!pair) return null;
+  const [a, b] = pair,
     flip = rnd() < 0.5,
     two = flip ? [b, a] : [a, b];
   return rnd() < 0.5 ? {same: false, units: two} : {same: true, units: [two[0]]};
@@ -44,10 +45,9 @@ LAB.add({
     // The photo source of the Lab's photo games (lab.js labShots): the draw's own choice, the last few shown left out.
     const {photo, seen} = labShots();
     const round = () => {
-      const units = unlocked(),
-        pairs = UNITS[SUBJ.id].pairs();
+      const units = unlocked();
       for (let i = 0; i < 12; i++) {
-        const plan = sdPlan(units, pairs, (a, b) => !choiceNames(a, b) && !choiceNames(b, a));
+        const plan = sdPlan(keep => duelPick(units, keep));
         if (!plan) break;
         const ph = sdPhotos(plan, photo);
         if (ph) return {...plan, ph};

@@ -428,6 +428,7 @@ function question(cur, target, choices, prompt, set, kq) {
   QOPEN = true; // a question waits for its answer: no reload for a new version until Next (app.js UPDATED)
   const qrep = (QREP = {g: target, ph: (fx ? fx.map(x => x.p) : ph).map(p => p.f).filter(Boolean), el: $v.querySelector('.q')});
   bindQuizNav(cur);
+  viewSwitch();
   fitStage();
   qclockArm(true);
   // Answered only once what it shows is in (qGate, REE-338), its clock starting then: a photo still loading is a
@@ -445,6 +446,7 @@ function question(cur, target, choices, prompt, set, kq) {
     if (him) imWatch(him);
     qrep.ph = [...qrep.ph, set.hint.f].filter(Boolean); // its photos as shown
     if (hb) hb.remove();
+    viewSwitch();
     fitStage();
     // Phones show the photos as a swipe strip: bring the corallites in (else only a sliver shows at the edge). Only the
     // strip scrolls, never the page.
@@ -503,6 +505,7 @@ function question(cur, target, choices, prompt, set, kq) {
     if (!R.length || !st) return;
     st.insertAdjacentHTML('beforeend', R.map((p, k) => fig(p, ph.length + k, ph.length + R.length)).join(''));
     qrep.ph = [...qrep.ph, ...R.map(p => p.f)].filter(Boolean);
+    viewSwitch(); // the views just added get their buttons
     fitStage();
   };
   let tm0 = null; // the clock read when a typed answer's retype was asked (typeBind o.close): the seconds of the recognition
@@ -576,6 +579,62 @@ function question(cur, target, choices, prompt, set, kq) {
 }
 // The quiz stage fills the window below the header, so photos, choices and feedback fit without scrolling.
 // The photos then take the grid (columns x rows) that shows them largest at 4:3.
+// The views of a question's photos as a visible switch under the phone's photo strip (REE-70, finding 5; Pierre,
+// 2026-11-26: «ok» to a "Colony / Close-up" switch): the next photo only peeked in as a strip at the edge until swiped (wanted,
+// rule U6), and a new RA did not see it was there. One button per photo, named by the photo's own caption (VIEW_LABEL, so
+// whatever views a subject declares: a one-view subject has no caption and no switch); a tap brings that photo to the
+// middle of the strip, a swipe moves the pressed one. Phones only (app.css .qviews: tablets and desktop show the views side
+// by side).
+const viewSwitchHtml = (names, at = 0) =>
+  names.length < 2 || names.some(n => !n)
+    ? ''
+    : names.map((n, i) => `<button type="button" data-qv="${i}" aria-pressed="${i === at}">${esc(n)}</button>`).join('');
+// The photo whose centre is nearest the middle of the strip.
+const viewAt = (centres, mid) => centres.reduce((b, c, i) => (Math.abs(c - mid) < Math.abs(centres[b] - mid) ? i : b), 0);
+function viewSwitch() {
+  const q = $v.querySelector('.q'),
+    st = q && q.querySelector('.qstage');
+  if (!st || st.classList.contains('qvs') || st.classList.contains('qfx')) return;
+  const figs = [...st.querySelectorAll(':scope > .qph')],
+    names = figs.map(f => ((f.querySelector('figcaption') || {}).textContent || '').trim());
+  let sw = q.querySelector('.qviews');
+  const html = viewSwitchHtml(names);
+  if (!html) {
+    st.qvSync = null;
+    return sw && sw.remove();
+  }
+  if (!sw) {
+    sw = document.createElement('div');
+    sw.className = 'qviews seg';
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Photo view');
+    st.after(sw);
+  }
+  const rect = e => e.getBoundingClientRect(),
+    now = () =>
+      viewAt(
+        figs.map(f => rect(f).left + rect(f).width / 2),
+        rect(st).left + rect(st).width / 2
+      ),
+    mark = at => sw.querySelectorAll('[data-qv]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === at)));
+  sw.innerHTML = viewSwitchHtml(names, now());
+  sw.onclick = e => {
+    const b = e.target.closest('[data-qv]'),
+      f = b && figs[+b.dataset.qv];
+    if (!f) return;
+    mark(+b.dataset.qv);
+    st.scrollBy({
+      left: rect(f).left + rect(f).width / 2 - (rect(st).left + rect(st).width / 2),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+  };
+  // The strip's scroll moves the pressed button; the hint's photo, added later, calls this again with its three photos.
+  st.qvSync = () => mark(now());
+  if (!st.dataset.qv) {
+    st.dataset.qv = '1';
+    st.addEventListener('scroll', () => st.qvSync && st.qvSync(), {passive: true});
+  }
+}
 function fitStage() {
   const q = $v.querySelector('.q');
   if (!q) return;
@@ -591,10 +650,13 @@ function fitStage() {
   if (isStacked()) {
     const side = q.querySelector('.qside'),
       aft = q.classList.contains('done') && document.getElementById('after');
+    // The view switch under the stage (viewSwitch) takes its own row and the grid's gap: the stage gives up that much.
+    const sw = q.querySelector('.qviews'),
+      swh = sw && getComputedStyle(sw).display !== 'none' ? sw.offsetHeight + 10 : 0;
     st.style.height =
       aft && getComputedStyle(aft).position === 'fixed'
-        ? Math.max(120, aft.getBoundingClientRect().top - st.getBoundingClientRect().top - 8) + 'px'
-        : Math.max(180, parseFloat(q.style.getPropertyValue('--qh')) - (side ? side.offsetHeight : 240) - 10) + 'px';
+        ? Math.max(120, aft.getBoundingClientRect().top - st.getBoundingClientRect().top - 8 - swh) + 'px'
+        : Math.max(180, parseFloat(q.style.getPropertyValue('--qh')) - (side ? side.offsetHeight : 240) - 10 - swh) + 'px';
     // Find the X: its 2 x 2 square tiles need no more height than the stage's width (no empty band under them).
     if (fxs && !aft) st.style.height = Math.min(parseFloat(st.style.height), st.clientWidth + 8) + 'px';
   } else st.style.height = '';
@@ -752,16 +814,12 @@ function fitTiles(grid, gap, dims) {
 addEventListener('resize', () => document.querySelectorAll('.pgrid.fit').forEach(g => fitTiles(g)));
 // The player's time net of the photo's (core.js rtWeight ti, ptimeQ; docs/LEARNING.md "The player's time net of the
 // photo's"): a question's time term, the mean of its photos' served time terms (model.js PTM; a photo without one: 0),
-// which the scorer takes off a right answer's z and the scoring record keeps (i). Only with a script whose replay does
-// the same (core.js RTNET_SHEET, rule D4); otherwise undefined: the answer weighs and is logged as before.
-const ptNetOn = () => typeof sheetV === 'function' && sheetV() >= RTNET_SHEET;
+// which the scorer takes off a right answer's z and the scoring record keeps (i).
 const photoTimeQ = ph =>
-  ptNetOn()
-    ? ptimeQ(
-        ph.map(p => p.f),
-        f => (PTM[f] || [])[0]
-      )
-    : undefined;
+  ptimeQ(
+    ph.map(p => p.f),
+    f => (PTM[f] || [])[0]
+  );
 // One answer recorder (docs/spec/quiz.md "What each mode counts"): what every counted answer does to the player's record
 // and the answer log, whatever its game: the photo quiz, the custom quiz and the Duel tab (answer, below) and a live game
 // (live.js liveLog). No screen: the caller keeps its own (the feedback, the prompts, the session's tally).
@@ -839,7 +897,7 @@ function recordAnswer({
     p: startP(),
     sec: tm.rt,
     // The answer time weighs the steps (core.js rtWeight), as the sheet's replay does, net of the photos' time term
-    // (photoTimeQ above: the photos d0 averages; logged in sc as i; undefined before the script that replays it).
+    // (photoTimeQ above: the photos d0 averages; logged in sc as i).
     timed: true,
     ti: photoTimeQ(seenPh),
     // The format's offset (core.js fmtOff; 0 before the first ?stats=1 reply), logged in sc (o) with the rest.
@@ -925,7 +983,7 @@ function recordAnswer({
     th: th0,
     // What the game scored this answer with (core.js scoreLog: photo difficulty, memory, mix-ups, look-alike test,
     // recalls, the hint revealed after it), so the full replay scores it the same (core.js replayProgress; the Answers
-    // column Scoring). Code.gs logAnswers_ keeps only the fields it knows, so a new field needs no *_SHEET gate (rule D4).
+    // column Scoring). Code.gs logAnswers_ keeps only the fields it knows, so a new field needs no sheet version gate (rule D4).
     sc: scoreLog(q, res),
     nw,
     // Seconds to answer (they weighed the steps above: rtWeight; the replay reads them back from the log) and a photo
@@ -953,14 +1011,12 @@ function recordAnswer({
     ...(unitName(target) ? {tn: unitName(target)} : {}),
     ...(unitName(c) ? {ta: unitName(c)} : {}),
     ...(spShown ? {sp: spShown} : {}),
-    // A Find the X's photo tapped (the Answers' Photo answered): sent only from PA_SHEET (core.js logOut, sync.js), the
-    // queue keeps it until then (rule D4). Information only: no score, replay or rule reads it.
+    // A Find the X's photo tapped (the Answers' Photo answered). Information only: no score, replay or rule reads it.
     ...(tap && tap.f ? {pa: tap.f} : {}),
     // What produced it (the Answers' Context: the app build, the subject's rules version, the record format; cxField) and
     // every stimulus the question showed with its role (the Answers' Offered, core.js offerOf: the photos of the unit
     // asked, a Find the X's name asked and its tiles, the names offered with the form each showed in, a typed answer's
-    // option set as its rule). Sent only from CX_SHEET and OF_SHEET (core.js logOut, rule D4); logged only: no score,
-    // replay or rule reads them.
+    // option set as its rule). Logged only: no score, replay or rule reads them.
     ...cxField(),
     of: offerOf({
       t: target,
@@ -971,8 +1027,7 @@ function recordAnswer({
       rule: tq ? (rankOf(target) || unitRankOf(SUBJ)) + (kindOf(target) ? ':' + kindOf(target) : '') : ''
     }),
     // The content version its subject's units were made from (app.js contentVer, core.js contentVersion; the Answers'
-    // Content version): sent only from CV_SHEET (core.js logOut, sync.js), the queue keeps it until then (rule D4). No
-    // score, replay or rule reads it.
+    // Content version). No score, replay or rule reads it.
     ...cvField()
   };
   // The opening hold's record (model.js holdStep), every answer with the expectation it really had: the comeback's
@@ -1194,7 +1249,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   const nb = document.getElementById('next');
   nb.focus({preventScroll: true});
   nb.onclick = route;
-  // Chosen now, photos fetched while the feedback is read (planNext). A fixed duel pair (#practice/duels/A/B) is cheap anyway.
+  // Chosen now, photos fetched while the feedback is read (planNext). A fixed duel pair (#coral/practice/duels/A/B) is cheap anyway.
   setTimeout(() => hashNow() === cur && planNext(cur), 50);
   // The out-of-game prompts take turns (promptOk), never with a card or an achievement toast, nor with the mastery toast
   // due in a moment.
@@ -3282,7 +3337,7 @@ function duelPick(list, keep = () => true) {
 }
 function planDuel(a, b) {
   // Only the genera the player has unlocked (model.js unlocked: one progression path for every game): the Duel tab opens
-  // none. A pair from a link (#practice/duels/A/B, "Drill this pair") must name two unlocked genera with game photos, and
+  // none. A pair from a link (#coral/practice/duels/A/B, "Drill this pair") must name two unlocked genera with game photos, and
   // not two of one label (choiceNames, as duelPick); anything else gets a normal duel.
   // Null when no look-alike pair is unlocked yet.
   const list = unlocked();
@@ -3379,7 +3434,7 @@ function reliefShow(cur, pair) {
   });
   setTimeout(() => d.querySelectorAll('[data-b], [data-keep]').forEach(b => (b.disabled = false)), TIP.WAIT);
 }
-// Custom quiz (docs/ARCHITECTURE.md "Custom quiz"): #practice/custom the selection screen, CUSTOM_H the quiz, the photo
+// Custom quiz (docs/ARCHITECTURE.md "Custom quiz"): #coral/practice/custom the selection screen, CUSTOM_H the quiz, the photo
 // quiz on the genera picked but the mastery exam (model.js CUSTOM, customDraw). The selection ({g, t}) syncs, the latest
 // winning (sync.js mergeSaved); its answers count as photo-quiz ones, logged quiz|s….
 const CUSTOM_H = 'quiz-custom|play';

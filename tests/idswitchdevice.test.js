@@ -331,7 +331,7 @@ test('the request names the subjects the app holds in the scheme (idform), on ev
   assert.deepStrictEqual(C.idformField(), {idform: ['seaslug']});
   // every request the sheet answers with units names them: the load, the save, the anonymous send, the subject's statistics, the live game
   for (const m of [
-    "&light=1${sd ? '&have=' + a.srv : ''}${idformParam()}",
+    "['idform', idSwitchedList().join(',')]", // the load's pairs: its GET query or its POST body
     '...idformField(), // the subjects whose units this save',
     '...idformField(), // the subjects whose replay comes back',
     '&av=${appVer()}${idformParam()}`)'

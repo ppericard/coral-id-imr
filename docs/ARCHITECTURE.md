@@ -68,7 +68,7 @@ helpers, the Settings and the install card; [spec/model.md](spec/model.md), the 
 the Lab and the basics modules; [spec/service-worker.md](spec/service-worker.md); the cards around a game are
 [spec/cards.md](spec/cards.md).
 
-- **Pages and routing** (`app.js`), **Addresses**, **A subject other than the corals puts its prefix first**, the page
+- **Pages and routing** (`app.js`), **Addresses**, **Every subject puts its prefix first**, the page
   table and the old addresses: [front-end.md › Addresses](spec/front-end.md#addresses-and-routing-appjs-corejs),
   [the pages](spec/front-end.md#the-pages).
   - **About and credits**, **Delete my account**, **Quiz**: [front-end.md › The pages](spec/front-end.md#the-pages).
@@ -276,7 +276,7 @@ logic, pure); `taxtree.js` (the generic tree); `idin.js` (the unit ids of what t
 [spec/data.md](spec/data.md#unit-ids-and-the-registry)); `admin-fish.js`, `admin-coraltree.js`, `admin-content.js`,
 `admin-covers.js`, `admin-light.js` (the Tree tab, the content editor's boxes, the proposals); `admin-journey.js`,
 `admin-visits.js`, `admin-heatmap.js`, `admin-analyses.js` (players and analyses); `admin-taxa.js` (Photo stats › Taxa); `points.js` and `data/points.json` (the
-points to handle); `reviews.js`, `admin-reviews.js` and `data/reviews/` (To do › Reviews, [spec/reviews.md](spec/reviews.md)); `admin-demo.js` (`?demo`). `analysis.js`, `admin-analyses.js` and `admin-demo.js` are
+points to handle); `reviews.js`, `admin-reviews.js` and `data/reviews/` (To do › Reviews, [spec/reviews.md](spec/reviews.md)); `checks.js`, `admin-checks.js` and `data/photo-checks.json` (To do › Photo checks, [spec/photo-checks.md](spec/photo-checks.md)); `admin-demo.js` (`?demo`). `analysis.js`, `admin-analyses.js` and `admin-demo.js` are
 fetched when a page needs them (`lazyLoad`; [spec/admin.md](spec/admin.md) "What the first page waits for").
 
 **How it connects.** It reads the site's data files and `curation.json` (Data files), the sync sheet with its admin token

@@ -29,7 +29,6 @@ function seaslugU() {
       typeNormAll: C.typeNormAll,
       SUBJ: SEA,
       UNITS: {seaslug: {norm: C.typeNormAll}},
-      sciOn: () => true,
       Math: Object.create(Math)
     });
   const treeGenera = vm.runInContext(

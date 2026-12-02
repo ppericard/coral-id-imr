@@ -38,6 +38,15 @@ Integrator's calls (an implementation detail, easy to correct):
 - `core/` is left out of the published site (`.gitattributes` export-ignore) and of Prettier (formatted through
   `core.js`); `core.js` is marked generated (collapsed in GitHub diffs).
 
+## Amendment (2026-12-02, REE-365, integrator's call: a tool detail)
+
+The list of parts moved out of `tools/sync_core.py` (`PARTS`) into the data file `core/parts.txt`, read by the tool from
+the checkout it runs on. The queue runs main's copy of the tool on a PR (`trusted_root`), so a list inside the tool could not
+follow a PR that adds, renames or removes a part, and the version step failed (#1669). The tool accepts only plain part
+names, each once, each the plain file of that name in `core/` (no path, no link), so a PR cannot widen what main's tool
+trusts: it only chooses which of its own `core/*.js` are joined, and in what order. Rule D3 says so. Where this record says
+"the order `tools/sync_core.py` `PARTS` gives", read `core/parts.txt`.
+
 ## Consequences
 
 - No player sees a change, and nothing the sheet runs changes: `core.js` and `Code.gs` are byte-identical to `main`, so

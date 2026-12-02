@@ -14,9 +14,8 @@ const F = read('fish.json'),
 test('registry: one id per subject, keys reefid-sync-<id>-<name>, device keys unchanged for the corals', () => {
   const ids = C.SUBJECTS.map(s => s.id);
   assert.deepStrictEqual(ids, ['coral', 'fish', 'seaslug']);
-  // the sea slugs (study §9 step 5): a beta subject open to every player, on the sheet version that knows it (rule D4)
+  // the sea slugs (study §9 step 5): a beta subject open to every player
   assert.ok(!C.subjGroup(C.subjectOf('seaslug')) && C.subjectOf('seaslug').beta);
-  assert.ok(C.subjectOf('seaslug').sheet > C.STRUCT_SHEET);
   assert.strictEqual(C.subjKey('seaslug', 'progress'), 'reefid-sync-seaslug-progress');
   assert.strictEqual(C.subjDev('seaslug', 'comeback'), 'reefid-seaslug-comeback');
   assert.strictEqual(C.subjectOf('fish').id, 'fish');

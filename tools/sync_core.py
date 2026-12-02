@@ -11,10 +11,10 @@ to it. Run from the repo root.
     python3 tools/sync_core.py --cut     # carries core.js into the parts whatever changed (the parts' own edits are lost)
     python3 tools/sync_core.py --join    # writes core.js from the parts whatever changed (core.js's own edits are lost)
     python3 tools/sync_core.py --where N # the part, and its line, that holds core.js line N
-    python3 tools/sync_core.py --list    # the parts, in order
+    python3 tools/sync_core.py --list    # the parts, in order (core/parts.txt)
 
 The parts (architecture review of 2026-11-18, R6; step 4 of its migration path): core.js is one function, so each part
-is a slice of its body, in the order PARTS gives, and the wrapper (its first three lines and its last) lives here, so every
+is a slice of its body, in the order core/parts.txt gives, and the wrapper (its first three lines and its last) lives here, so every
 part parses on its own. core.js is generated and committed, byte for byte the parts joined: the pages, the service worker,
 the deploy's stamps and minifying, the tools and the tests keep loading core.js, and a split moves code without changing a
 byte of what the browsers or the sheet run. Write in the part (--where names it); an edit made in core.js instead is
@@ -26,38 +26,25 @@ be the same file. The script updates itself from GitHub by installing Code.gs al
 into it rather than added as a second file. The copy sits between the BEGIN and END markers, unchanged, inside a function
 that gives it a `module` of its own: core.js then exports to module.exports (as in Node) instead of adding its names to the
 script's globals, where some (TRUST, PHOTO_W, MEM, PLAYER0) are Code.gs's own constants. Code.gs reaches it as CORE_.
+
+The parts and their order are the data file core/parts.txt, not a list in this tool (REE-365). The merge queue runs main's
+copy of this tool on a PR's data (tools/queue/lib.sh trusted_root), so a list inside the tool could not follow a PR that adds,
+renames or removes a part: the check failed on every such PR. The file is read from the PR's checkout, and the tool, which
+stays main's reviewed code, takes from it only what it checks: whole lines, each one plain part name (lower-case letters
+and .js, never a path), each once, each the plain file of that name in core/ (never a link, which could carry a file from
+outside the checkout into core.js). What the PR chooses is only which of its own core/*.js files are joined, and in what
+order: files it could already change, and core.js is checked against exactly those. A list the tool does not accept stops it
+with the reason, and nothing is written.
 """
-import argparse, os, subprocess, sys
+import argparse, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORE = 'core.js'
 PARTS_DIR = 'core'
-# core.js's parts, in order (core/<name>): each a run of whole statements of the one function's body.
-PARTS = [
-    'keys.js',  # the app's name (ORG) and the storage keys: their prefixes, the names before the rename, their migration
-    'delta.js',  # lighter saves: a player's data as a delta and its checksum (dataDelta, dataPatch, dataSum, hash53); the lean answer log (rowsPack, rowsUnpack)
-    'subjects.js',  # the subject registry (SUBJECTS, FISH_RENAMED) and what reads it
-    'tree.js',  # the tree subjects' build (treeGen and its helpers), genera by name, renamed unit ids
-    'content.js',  # the content editor's edits, the structure (circles, look-alike pairs)
-    'merge.js',  # merges: a saved copy's subjects, the curation draft, two admin tabs, two devices, two accounts
-    'elo.js',  # who rates the photos (trust), the photos' Elo and memory, the pooled confusions
-    'apology.js',  # the apology card, reserved names and the admin mark, the shared admin draft (takeTab)
-    'curation.js',  # Pierre's curation applied and the photos per context (applyCuration, applySlots)
-    'start.js',  # the global level, the first-launch question, an existing account at sign-in, common first
-    'achievements.js',  # the achievement lists, photo contributions, the answers to reports (helped), their merge
-    'score.js',  # the former moving average, the domain-score bar
-    'photos.js',  # the genera the games play, photos on R2 and out of the repo, a photo's retry
-    'typing.js',  # typed answers: their normalising and fuzzy matching
-    'ability.js',  # what one answer proves, ability per unit (Elo), response time, the one scorer
-    'rules.js',  # the rules versions (RVS), gates on the sheet script's version, answer ids, the content version
-    'replay.js',  # the full replay (replayProgress)
-    'pages.js',  # pages opened in a visit: what the summary counts, the screen it was sent from
-    'routes.js',  # the app's addresses (routeOut, routeIn, page names) and the move from the old ones
-    'visits.js',  # the visit summary: page names read back, the tally, its owner, what the sheet keeps
-    'pulse.js',  # the one-tap question's bank
-    'stats.js',  # quantile and distOf (admin Photo stats)
-    'exports.js',  # the exports (CORE): module.exports in Node and the sheet script, the page's globals in a browser
-]
+# core.js's parts, in order (core/<name>): each a run of whole statements of the one function's body. Named, a comment each,
+# in PARTS_FILE (see the docstring: a PR that adds, renames or removes a part changes that file).
+PARTS_FILE = PARTS_DIR + '/parts.txt'
+PART_NAME = re.compile(r'[a-z]+\.js')
 # The wrapper around the parts: core.js's first three lines and its last.
 OPEN = ("// Pure functions shared by the app (app.js), the admin (admin.js) and the tests (node --test tests/*.test.js).\n"
         "// No DOM, no globals of the app: in the browser they become globals (classic script), in Node module.exports.\n"
@@ -77,15 +64,65 @@ def block(core):
 
 
 def join(parts):
-    """core.js from the texts of its parts, in PARTS order."""
+    """core.js from the texts of its parts, in the order of core/parts.txt."""
     return OPEN + ''.join(parts) + CLOSE
+
+
+def parse_names(text):
+    """(the part names core/parts.txt holds, what is wrong with them): a name a line, a # starts a comment, blank lines
+    are skipped. A name is lower-case letters and .js (never a path), and given once. Nothing here touches a file."""
+    names, bad = [], []
+    for n, line in enumerate(text.split('\n'), 1):
+        name = line.split('#', 1)[0].strip()
+        if not name:
+            continue
+        if not PART_NAME.fullmatch(name):
+            bad.append('%s line %d: %r is not a part name (lower-case letters and .js, one per line)' % (PARTS_FILE, n, name))
+        elif name in names:
+            bad.append('%s line %d: %s twice' % (PARTS_FILE, n, name))
+        names.append(name)
+    if not names and not bad:
+        bad.append('%s names no part' % PARTS_FILE)
+    return names, bad
+
+
+def load_parts(root=ROOT):
+    """The parts' names, in order, from core/parts.txt in root: the PR's own list when the merge queue runs main's copy of this
+    tool on a PR's checkout (see the docstring). Exits with every reason when the list or a file it names is not accepted."""
+    path = os.path.join(root, PARTS_FILE)
+    if os.path.islink(path) or not os.path.exists(path):
+        sys.exit('✗ %s: missing (or a link): the parts and their order are listed there, one name a line' % PARTS_FILE)
+    names, bad = parse_names(open(path, encoding='utf-8').read())
+    for name in names:
+        if not PART_NAME.fullmatch(name):
+            continue
+        rel = PARTS_DIR + '/' + name
+        p = os.path.join(root, rel)
+        if os.path.islink(p):
+            bad.append('%s: %s is not a plain file (a link)' % (PARTS_FILE, rel))
+        elif not os.path.exists(p):
+            bad.append('%s: no such file %s' % (PARTS_FILE, rel))
+        elif not os.path.isfile(p):
+            bad.append('%s: %s is not a plain file' % (PARTS_FILE, rel))
+    if bad:
+        sys.exit('✗ ' + '\n✗ '.join(bad))
+    return names
+
+
+def head_names(root):
+    """The part names the list had at HEAD, or None (no git, no list yet, or one that was not accepted)."""
+    text = at_head(PARTS_FILE, root)
+    if text is None:
+        return None
+    names, bad = parse_names(text)
+    return None if bad else names
 
 
 def first_line(text):
     return text.split('\n', 1)[0] + '\n'
 
 
-def cut(core, parts):
+def cut(core, names, parts):
     """core.js's text back into its parts: cut at the first line of each part after the first (as `parts` begin), each
     found exactly once in core.js. Exits with the reason when core.js cannot be cut so."""
     if not core.startswith(OPEN) or not core.endswith(CLOSE):
@@ -93,7 +130,7 @@ def cut(core, parts):
     body = core[len(OPEN):len(core) - len(CLOSE)]
     lines = body.splitlines(keepends=True)
     at = []
-    for name, text in zip(PARTS[1:], parts[1:]):
+    for name, text in zip(names[1:], parts[1:]):
         line = first_line(text)
         hits = [i for i, l in enumerate(lines) if l == line]
         if len(hits) != 1:
@@ -123,34 +160,34 @@ def merging(root):
                           capture_output=True).returncode == 0
 
 
-def problems(core, parts, root):
+def problems(core, names, parts, root):
     """What --check refuses about core.js and its parts (the copy in Code.gs aside)."""
     out = []
     there = sorted(f for f in os.listdir(os.path.join(root, PARTS_DIR)) if f.endswith('.js'))
-    extra = [f for f in there if f not in PARTS]
+    extra = [f for f in there if f not in names]
     if extra:
-        out.append('core/%s not in tools/sync_core.py PARTS: core.js would leave it out' % ', core/'.join(extra))
+        out.append('core/%s not in core/parts.txt: core.js would leave it out' % ', core/'.join(extra))
     if core != join(parts):
-        out.append('core.js is not its parts joined (core/*.js, tools/sync_core.py PARTS): core.js is generated, write in the'
+        out.append('core.js is not its parts joined (core/*.js, in the order of core/parts.txt): core.js is generated, write in the'
                    ' part (--where N names the one holding core.js line N); python3 tools/sync_core.py --fix carries an edit'
                    ' made in core.js back into its part')
     else:
         lines = core.splitlines(keepends=True)
-        for name, text in zip(PARTS, parts):
+        for name, text in zip(names, parts):
             if not text or not text.endswith('\n'):
                 out.append('core/%s: a part is whole lines, at least one' % name)
-            elif name != PARTS[0] and lines.count(first_line(text)) != 1:
+            elif name != names[0] and lines.count(first_line(text)) != 1:
                 out.append('core/%s: its first line is not unique in core.js, so --fix could not cut an edit of core.js back'
                            ' there: start the part on a line found once (its own comment)' % name)
     return out
 
 
-def where(n, parts):
+def where(n, names, parts):
     """(part name, its line) of core.js line n, or None for the wrapper's lines."""
     k = n - OPEN.count('\n')
     if k < 1:
         return None
-    for name, text in zip(PARTS, parts):
+    for name, text in zip(names, parts):
         c = text.count('\n')
         if k <= c:
             return name, k
@@ -171,30 +208,35 @@ def main():
     a = ap.parse_args()
     root = a.root
     path = lambda rel: os.path.join(root, rel)
+    names = load_parts(root)
     if a.list:
-        print('\n'.join(PARTS_DIR + '/' + p for p in PARTS))
+        print('\n'.join(PARTS_DIR + '/' + p for p in names))
         return
     read = lambda rel: open(path(rel), encoding='utf-8').read()
-    parts = [read(os.path.join(PARTS_DIR, p)) for p in PARTS]
+    parts = [read(os.path.join(PARTS_DIR, p)) for p in names]
     core = read(CORE)
     if a.where is not None:
-        w = where(a.where, parts)
+        w = where(a.where, names, parts)
         print('core/%s:%d' % w if w else 'core.js line %d is the wrapper: tools/sync_core.py OPEN or CLOSE' % a.where)
         return
     write = a.fix or a.cut or a.join
     if write and core != join(parts):
         # Which side holds the edit, against HEAD: never guessed when both could (nothing is overwritten silently).
-        rels = [PARTS_DIR + '/' + p for p in PARTS]
-        head_core, head_parts = at_head(CORE, root), [at_head(r, root) for r in rels]
-        core_edited, parts_edited = core != head_core, parts != head_parts
-        head_ok = head_core is not None and None not in head_parts and join(head_parts) == head_core
+        # The parts are those of the list now and, to compare, those of the list HEAD had (a PR that adds, renames or removes
+        # a part edits the list: an edit of the parts side, not of core.js).
+        rels = [PARTS_DIR + '/' + p for p in names]
+        old = head_names(root)
+        head_core = at_head(CORE, root)
+        head_parts = None if old is None else [at_head(PARTS_DIR + '/' + p, root) for p in old]
+        core_edited, parts_edited = core != head_core, old != names or parts != head_parts
+        head_ok = head_core is not None and head_parts is not None and None not in head_parts and join(head_parts) == head_core
         # A merge: each side kept core.js and its parts in step (--check), so the merged core.js holds both sides'
         # edits, and the parts may lack one that a side made in core.js alone (a branch from before the parts): carried
         # back into them.
         if a.cut or (not a.join and core_edited and (not parts_edited or merging(root))):
             if any(l.startswith(('<<<<<<< ', '>>>>>>> ')) for l in core.splitlines()):
                 sys.exit('✗ core.js holds conflict markers: settle them first')
-            new = cut(core, parts)
+            new = cut(core, names, parts)
             for r, old, text in zip(rels, parts, new):
                 if text != old:
                     open(path(r), 'w', encoding='utf-8').write(text)
@@ -212,7 +254,7 @@ def main():
             sys.exit('✗ core.js and its parts both changed since HEAD: python3 tools/sync_core.py --cut carries core.js'
                      ' into the parts (their own edits are lost), --join writes core.js from the parts (its own edits are'
                      ' lost)')
-    bad = problems(core, parts, root)
+    bad = problems(core, names, parts, root)
     if bad:
         sys.exit('✗ ' + '\n✗ '.join(bad))
     gs = read(GS)
