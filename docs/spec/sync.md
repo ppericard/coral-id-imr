@@ -192,8 +192,8 @@ gentle restart (logged on one day only, left out of the hold); `|h` a photo of t
 trial (`model.js` `TYPED_TRIAL`; information only, no score or replay reads it); `|kN` the
 number of plausible choices (always last but `|t` and `|x`); `|t` a typed question (the player typed the unit: rated
 with no guess rate, `guess_` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
-empty); `|x` a mastery exam question. `|u`, an ultimate exam question, is read by `core.js` `fmtOf` as its own format
-`ultimate` (no question logs it yet). What each mode counts: [quiz.md](quiz.md#what-each-mode-counts).
+empty); `|x` a mastery exam question. `|u`, an ultimate exam question (`quiz.js` `quizUltimate`; before `|kN`),
+is read by `core.js` `fmtOf` as its own format `ultimate` (a typed one reads `typed`). What each mode counts: [quiz.md](quiz.md#what-each-mode-counts).
 
 ### Every subject's answers
 

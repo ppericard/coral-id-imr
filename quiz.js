@@ -842,7 +842,8 @@ const photoTimeQ = ph =>
 // (live.js liveLog). No screen: the caller keeps its own (the feedback, the prompts, the session's tally).
 // cur: the game; mq: the mode logged; target, c: the unit shown and the one given ('' none); k: the plausible choices,
 // chs: the choices offered ([] typed); ph: the photos shown (a corallites hint included), unseen: the hint left closed;
-// cor: a corallites photo in view; exq: a mastery exam question; tq: the typed question (TYPEDQ); warm: a comeback
+// cor: a corallites photo in view; exq: a mastery exam question; uq: an ultimate exam question (quizUltimate: its count
+// moves, model.js ultAnswer, and ur in the reply says 'pass', 'fail' or 'run'); tq: the typed question (TYPEDQ); warm: a comeback
 // question, R and Rc its recalls (1 otherwise); mu: the unit a photo of the mimicry class resembles; tm: {rt, zm} the
 // seconds and a photo enlarged; id, at: the attempt id and time (answerId and now by default); tap: a Find the X's photo
 // tapped; fx: a Find the X's tiles ([{n, p}], its choices: SHOWNQ[4].find), null for any other question; lost: the photos
@@ -861,6 +862,7 @@ function recordAnswer({
   unseen = null,
   cor = false,
   exq = false,
+  uq = false,
   tq = null,
   warm = false,
   R = 1,
@@ -1054,13 +1056,15 @@ function recordAnswer({
   // Every subject's answers go to the sheet, each subject's counted in its own opening hold and replay (Code.gs
   // subjRows_, holdsInto_; sync.js holdAdopt, replayAdoptS), never in another subject's.
   logAnswer(ans);
+  // An ultimate exam question (uq): its count, its end (model.js ultAnswer: passed, um; failed, a newer ux), saved with the rest.
+  const ur = uq ? ultAnswer(good) : '';
   save();
   // Achievements on the photos seen before answering: a corallites hint left closed is not one. The runs and Sharp eye
   // count in the photo quiz only (progress.js achRunIn), so a live answer neither extends nor breaks a run.
   // progress.js (tier 4, index.html) may come after the first answers of a first visit: its start-up check (achCheck)
   // then counts what they earned.
   if (typeof achAfter === 'function') achAfter(good, seenPh, cur);
-  return {res, s, h0, sc: ans.sc};
+  return {res, s, h0, sc: ans.sc, ur};
 }
 // tap: a Find the X's photo tapped (question), logged as pa; null for any other question. lost: the photos of ph not in
 // when answering (question go: failed for good, or the hint opened and still loading), not seen.
@@ -1106,7 +1110,10 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
         : null,
     mu = mimUnit(target, seenPh[0]) || (fd ? fd.n : null);
   // No exam question in the custom quiz.
-  const exq = EXAMQ === target && cur !== CUSTOM_H;
+  const exq = EXAMQ === target && cur !== CUSTOM_H,
+    // An ultimate exam question (quizUltimate), on the Quiz page only.
+    uq = ULTQ === target && cur === 'quiz' && ultRun();
+  ULTQ = null;
   // The mode's suffixes (docs/spec/sync.md "Mode"), the sheet reading |kN at the end:
   // |x: a mastery exam question (never |kN: an exam has every trap);
   // |kN: a photo-quiz question with fewer than 4 choices ("Again: A or B?"), rated as N choices;
@@ -1132,6 +1139,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     // |e: a question whose typed chance came from the typed trial (model.js TYPED_TRIAL: a unit the player is strong on
     // before its bar reaches TYPED.from), typed or not, so the log counts the players it reached; information only, before |kN.
     (trial ? '|e' : '') +
+    // |u: an ultimate exam question (quizUltimate; core.js fmtOf 'ultimate'), before |kN, counted like any answer.
+    (uq ? '|u' : '') +
     (k < (photoQuiz(cur) ? 4 : nc) ? '|k' + k : '') +
     // |t: a typed question (TYPED), never with |kN; the sheet rates it with no guess rate (Code.gs guess_). Its
     // answer a is the genus read ('' for "I don't know"), the raw text goes in ty; it offered no choices (ch empty).
@@ -1141,7 +1150,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // tiles (fx) and its prompt's name, a label alone; any other question's names as its buttons showed them (sci: the
   // display of a species asked by its scientific name).
   const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null;
-  const {h0, res, sc} = recordAnswer({
+  const {h0, res, sc, ur} = recordAnswer({
     cur,
     mq,
     target,
@@ -1152,6 +1161,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     unseen,
     cor,
     exq,
+    uq,
     tq,
     warm,
     R: warm && typeof SHOWNQ.cb === 'number' ? SHOWNQ.cb : 1,
@@ -1210,7 +1220,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
       fitStage();
     }
     // Every mix-up of the photo quiz (and of the custom quiz), a contrast question's too (CONTRAST: one queue, one gap).
-    if (photoQuiz(cur))
+    // Not the ultimate exam's: nothing comes between its questions.
+    if (photoQuiz(cur) && !uq)
       again = rematchAdd(
         [target, c],
         answersSoFar() - 1,
@@ -1271,6 +1282,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   const nb = document.getElementById('next');
   nb.focus({preventScroll: true});
   nb.onclick = route;
+  // The ultimate exam: its bar's counts, its end at Next; nothing is planned or armed between its questions.
+  if (uq) return ultAfter(ur);
   // Chosen now, photos fetched while the feedback is read (planNext). A fixed duel pair (#coral/practice/duels/A/B) is cheap anyway.
   setTimeout(() => hashNow() === cur && planNext(cur), 50);
   // The out-of-game prompts take turns (promptOk), never with a card or an achievement toast, nor with the mastery toast
@@ -2632,6 +2645,8 @@ const prefetched = () => new Promise(ok => (pfWait.push(ok), pump()));
 // the genera met are open: they are recorded as they show, and a plan made meanwhile would deal them again.
 function planNext(cur) {
   if ((!photoQuiz(cur) && cur !== 'quiz-duel') || document.querySelector('.unlock.intro')) return;
+  // The ultimate exam draws its own questions, one at a time (quizUltimate).
+  if (cur === 'quiz' && typeof ultRun === 'function' && ultRun()) return;
   // The custom quiz needs its selection (a link to it without one opens the selection screen).
   if (cur === CUSTOM_H && !customSel()) return;
   const o = $v.querySelector('.q:not(.done)') ? 1 : 0;
@@ -2670,6 +2685,8 @@ const takePlan = cur => {
 let SHOWNQ = null; // the photo-quiz question on screen (planNext)
 function quizPhoto(cur = 'quiz') {
   typeNamesSoon(); // the typed names' index, built ahead when idle, whatever this shows (a question, a wink, a card)
+  // The ultimate exam, while the player plays it (ultRun): its own questions on the Quiz page, nothing else.
+  if (cur === 'quiz' && ultRun()) return quizUltimate();
   // The first-launch question first (model.js startOf): a player with no answer to it (tour skipped, or an existing
   // player) is asked on a card before the next quiz question; from CHOICE.ASK answers on it is inferred, silently.
   // A question shown and not answered (the player went to Learn and came back, or reloaded) comes back as it was, before
@@ -2724,6 +2741,84 @@ function quizPhoto(cur = 'quiz') {
   else if (!noOpen() && promptOk() && noticesReady() && bonusBackDue()) (promptMark(), bonusBackShow());
   zoomHint(); // once per device, never over a card or offer shown just above
   topUp(); // the questions after this one, chosen while it is played (planNext)
+}
+// The ultimate exam's session (model.js ultState, ultQuestion, ultAnswer; docs/decisions/2026-12-03-ultimate-exam-app.md):
+// announced, started or resumed from My progress (progress.js ultCard: ultGo), played on the Quiz page, one question after
+// the other, with nothing else between them (no card, duel, Again, wink, tip or prompt). Leaving the Quiz page stops it
+// (app.js route: ultKeep), and so does a reload: what was answered is kept on the level record (ux), and My progress
+// resumes it. ULTRUN: the subject whose exam is played (s), whether it is on (on), and the question shown and not answered
+// yet (q, with the exam's start and count it was drawn at: it comes back as it was on a return within this visit, so
+// leaving is no way past a question). ULTQ: the unit whose exam question is on screen (read by answer).
+let ULTRUN = null,
+  ULTQ = null;
+const ultRun = () => !!ULTRUN && ULTRUN.on && ULTRUN.s === SUBJ.id;
+// My progress's Start or Resume: a new exam when it is open, then its questions on the Quiz page.
+function ultGo() {
+  if (ultState() === 'open' && ultStart()) save();
+  if (ultState() !== 'run') return quizBoard();
+  ULTRUN = {s: SUBJ.id, q: ULTRUN && ULTRUN.s === SUBJ.id ? ULTRUN.q : null, on: true};
+  if (hashNow() === 'quiz') route();
+  else location.hash = hr('quiz');
+}
+// app.js route: any page but the Quiz stops the exam (its answers kept, the question left kept for Resume).
+const ultKeep = h => h === 'quiz' || !ULTRUN || (ULTRUN.on = false);
+// Its words (S: the SUBJECTS record), for the card on My progress and the exam's own lines.
+const ultWhat = S => `everything you know of the ${String(S.name || S.many).toLowerCase()}`;
+const ultBar = x =>
+  `<p class="ultbar"><b>Ultimate exam</b> <span>Question ${Math.min(ULTX.n, (x.k || 0) + 1)} of ${ULTX.n}</span> <span>${ultMiss(x)} of ${ULTX.miss} misses</span> <a href="${esc(hr('progress'))}">Pause</a></p>`;
+function quizUltimate() {
+  const st = ultState();
+  if (st !== 'run') return ultEnd(st);
+  // The question left unanswered comes back: the same exam at the same count, its unit still in play.
+  const x = ultOf();
+  let q = ULTRUN.q;
+  if (!q || q.t0 !== x.t0 || q.k !== x.k || !pool().includes(q.t) || !introduced(q.t)) {
+    q = ultQuestion();
+    ULTRUN.q = q && {...q, t0: x.t0, k: x.k};
+  }
+  if (!q) {
+    ULTRUN = null; // nothing to ask (no photo at all): the quiz goes on
+    return quizPhoto('quiz');
+  }
+  // None of the photo quiz's own questions is on screen: nothing of theirs is read at the answer.
+  PENDQ = null;
+  SHOWNQ = null;
+  AUTOD = false;
+  FINDX = false;
+  PENDSCI = null;
+  const one = GX(q.t).one || SUBJ.one;
+  question('quiz', q.t, q.ch, q.typed ? `Which ${one}? Type it` : `Which ${one}?`, q.set, 0);
+  ULTQ = q.t;
+  const top = $v.querySelector('.qtop');
+  if (top) top.insertAdjacentHTML('afterbegin', ultBar(ultOf()));
+}
+// After an answer (answer): the bar's counts as they are now; once the exam is over, Next leads to its end (ultEnd).
+function ultAfter(r) {
+  ULTRUN && (ULTRUN.q = null);
+  const b = $v.querySelector('.ultbar'),
+    x = ultOf();
+  if (b && x) {
+    b.querySelector('span').textContent = `${Math.min(ULTX.n, x.k || 0)} of ${ULTX.n} answered`;
+    b.querySelectorAll('span')[1].textContent = `${ultMiss(x)} of ${ULTX.miss} misses`;
+  }
+  if (r === 'pass' || r === 'fail') {
+    const nb = document.getElementById('next');
+    if (nb) nb.textContent = 'See the result';
+  }
+}
+// The end: passed, failed (its wait), or nothing to play any more (the quiz). The exam stops there.
+function ultEnd(st) {
+  const x = ultOf() || {},
+    S = SUBJ;
+  ULTRUN = null;
+  if (st !== 'passed' && st !== 'wait') return quizPhoto('quiz');
+  const pass = st === 'passed',
+    k = x.k || 0;
+  $v.innerHTML = `<div class="ultend${pass ? ' ok' : ''}"><p class="kick">Ultimate exam</p><h2>${pass ? 'Passed' : `${ultMiss(x)} misses: the exam stops here`}</h2>
+    <p>${pass ? `${x.ok || 0} of ${k} right on ${ultWhat(S)}. Your ${esc(S.name.toLowerCase())} % is now ${headPct()}%.` : `${x.ok || 0} of ${k} right: more than ${ULTX.miss} misses. Try again on My progress after ${ULTX.wait} more answers in the Quiz, while your ${esc(S.name.toLowerCase())} % stays at ${ULT.cap}%.`}</p>
+    <p class="ultgo"><a class="next" href="${esc(hr('progress'))}">My progress</a> <a class="linkish" href="${esc(hr('quiz'))}" id="ultquiz">Back to the Quiz</a></p></div>`;
+  const b = document.getElementById('ultquiz');
+  if (b) b.onclick = e => (e.preventDefault(), quizPhoto('quiz'));
 }
 // The first-launch question's cards (core.js CHOICE; docs/ARCHITECTURE.md "First-launch question"): asked on a card when
 // the quiz opens with no answer yet (the tour asks it first); from CHOICE.ASK answers on, inferred (startInfer), never asked.

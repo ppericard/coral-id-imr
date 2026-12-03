@@ -19,6 +19,8 @@
 //   late (and fish.json in between), rebuilt once the data is in, with no page error, Fish kept, as on a plain load;
 // - a cold first launch (no fish-game.json cached): Home drawn from fish-photos.json's first photos, nothing asked of
 //   iNaturalist or FishBase (coldHome);
+// - the ultimate exam: offered on My progress at 99%, played on the Quiz page (|u), paused and resumed, failed at its 8th
+//   miss, passed at its 150th answer (ultimateExam);
 // iNaturalist photos are not fetched (every other host is aborted): the logic only. Needs Playwright, like
 // draw.smoke.js. Locally: node tests/fish.smoke.js
 // A page key's address (core.js routeOut), for the corals.
@@ -156,6 +158,181 @@ async function coldHome(b, base, errs) {
 // one; four square tiles (fish-game.json xc), the families' buttons, no name buttons; the right tile and the wrong one
 // marked once answered; logged quiz|f with the unit's own photo, the four units as choices, the unit of the photo
 // tapped and that photo (pa); scored as a 4-choice answer (its expectation over 1 in 4). With FIND.P back at 0 none comes.
+// The ultimate exam (REE-27 step 4; model.js ultState, quiz.js quizUltimate, progress.js ultCard): every unit of the score
+// tree learned, the % before its cap 100 and shown 99; My progress offers it; Start brings its questions on the Quiz page,
+// each logged |u, its bar counting them; Pause (another page) stops it, its answers kept, and Resume brings the question
+// left back; the 8th miss ends it, a newer ux marked failed, and it waits; the 150th answer with 7 misses or fewer passes
+// it (um), the % 100; Back to the Quiz plays the quiz as before.
+async function ultimateExam(b, base, errs) {
+  const c = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
+  await c.route(
+    u => !u.href.startsWith(base),
+    r => r.abort()
+  );
+  await c.addInitScript(() => {
+    try {
+      if (!sessionStorage.getItem('fish-ult')) {
+        sessionStorage.setItem('fish-ult', '1');
+        localStorage.setItem('reefid-tour', '"done"');
+        localStorage.setItem('reefid-sync-subject', '"fish"');
+        localStorage.setItem('reefid-sync-fish-start', '{"c":"know","t":1}');
+      }
+    } catch (e) {}
+    let s = 777;
+    Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  });
+  await c.addInitScript(qa.PAGE);
+  const q = await c.newPage(),
+    fails = [];
+  q.on('pageerror', e => errs.push(`ultimate exam: ${e.message}`));
+  await q.goto(base + '#fish/progress');
+  await q.waitForFunction(() => window.APP_READY && typeof TREEU === 'object' && TREEU && document.querySelector('#view .pboard'), null, {
+    timeout: 30000
+  });
+  const step = async (fn, arg) => {
+    const r = await q.evaluate(fn, arg);
+    (r || []).forEach(m => fails.push(m));
+  };
+  // Every unit of the tree met and learned.
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      T = UNITS.fish.tree(),
+      L = [...new Set([...T.f.map(e => e[0]), ...T.s.flatMap(([, g, sp, nm]) => [g, sp, ...(nm || [])])].filter(Boolean))];
+    ok(ultState() === 'closed', `nothing learned: ${ultState()}`);
+    ok(!document.querySelector('[data-ult]'), 'no card before');
+    bonusSet(true, 'sci');
+    introAdd(L, false);
+    L.forEach(n => Object.assign(st(n), {ok: 5, ko: 0, h: '11111', mx: Date.now()}));
+    stateBump();
+    ok(ultState() === 'closed', 'no level record yet (no answer): closed');
+    P[LEVEL] = {ok: 8000, ko: 400, th: 2};
+    stateBump();
+    save();
+    quizBoard();
+    const h = headScore();
+    ok(h.pre >= ULT.cap && h.pct === ULT.cap, `the % before the cap ${h.pre}, shown ${h.pct}`);
+    ok(ultState() === 'open', `open: ${ultState()}`);
+    const card = document.querySelector('.pultm');
+    ok(card && card.offsetParent && /150 hard questions/.test(card.textContent), 'the card on My progress (phone)');
+    ok(!document.querySelector('.pults').offsetParent, 'its desktop copy hidden on a phone');
+    return out;
+  });
+  await q.click('.pultm [data-ult]');
+  await q.waitForFunction(() => location.hash === '#fish/practice/quiz' && document.querySelector('#view .q .ultbar'), null, {
+    timeout: 15000
+  });
+  // The first question: logged |u, counted.
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      log0 = store.get(LOG0, []).length,
+      bar = document.querySelector('.ultbar').textContent;
+    ok(/Question 1 of 150/.test(bar) && /0 of 7 misses/.test(bar), `the bar: ${bar}`);
+    ok(!SHOWNQ, 'no photo-quiz question on screen');
+    const a = smokeAnswer(),
+      log = store.get(LOG0, []);
+    ok(log.length === log0 + 1 && /\|u(\||$)/.test(log[log.length - 1].m), `logged |u: ${(log[log.length - 1] || {}).m}`);
+    ok(P[LEVEL].ux.k === 1 && P[LEVEL].ux.ok === 1, `counted: ${JSON.stringify(P[LEVEL].ux)}`);
+    ok(/1 of 150 answered/.test(document.querySelector('.ultbar').textContent), 'the bar after');
+    ok(a.t && UNITS.fish.inGame(a.t), a.t);
+    return out;
+  });
+  // Next: the second question; Pause leaves it on screen unanswered, Resume brings it back.
+  await q.click('#next');
+  await q.waitForFunction(() => /Question 2 of 150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
+    timeout: 15000
+  });
+  const t2 = await q.evaluate(() => qNow().g);
+  await q.click('.ultbar a');
+  await q.waitForFunction(() => location.hash === '#fish/progress' && document.querySelector('.pultm [data-ult]'), null, {timeout: 15000});
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      card = document.querySelector('.pultm').textContent;
+    ok(!ultRun(), 'paused');
+    ok(/1 of 150 answered, 0 of 7 misses/.test(card) && /Resume/.test(card), `the card: ${card}`);
+    return out;
+  });
+  await q.click('.pultm [data-ult]');
+  await q.waitForFunction(() => /Question 2 of 150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
+    timeout: 15000
+  });
+  if ((await q.evaluate(() => qNow().g)) !== t2) fails.push('the question left unanswered comes back');
+  // 8 misses: the exam stops, a newer ux marked failed, and it waits.
+  for (let i = 0; i < 8; i++) {
+    if (i) {
+      await q.click('#next');
+      await q.waitForFunction(
+        n => new RegExp(`Question ${n} of 150`).test((document.querySelector('.ultbar') || {}).textContent || ''),
+        i + 2,
+        {
+          timeout: 15000
+        }
+      );
+    }
+    await q.evaluate(() => smokeAnswer(false));
+  }
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      x = P[LEVEL].ux;
+    ok(x.e === 'f' && x.k === 9 && x.ok === 1, `failed: ${JSON.stringify(x)}`);
+    ok(ultState() === 'wait', ultState());
+    ok(document.getElementById('next').textContent === 'See the result', 'Next says the result');
+    return out;
+  });
+  await q.click('#next');
+  await q.waitForFunction(() => document.querySelector('#view .ultend'), null, {timeout: 15000});
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      t = document.querySelector('.ultend').textContent;
+    ok(/8 misses/.test(t) && /after 100 more answers/.test(t), `the end: ${t}`);
+    ok(!ultRun(), 'over');
+    return out;
+  });
+  // A pass: an exam at its 150th question, answered right.
+  await step(() => {
+    P[LEVEL].ok += 100;
+    // The misses above took a few marks (these made-up records keep none through a miss): learned again.
+    const T = UNITS.fish.tree();
+    [...T.f.map(e => e[0]), ...T.s.flatMap(([, g, sp, nm]) => [g, sp, ...(nm || [])])]
+      .filter(Boolean)
+      .forEach(n => (st(n).mx = Date.now()));
+    const now = Date.now();
+    P[LEVEL].ux = {t0: now, k: 149, ok: 143, ts: now, at: tally()};
+    stateBump();
+    save();
+    location.hash = hr('progress');
+    return [];
+  });
+  await q.waitForFunction(
+    () => /149 of 150 answered, 6 of 7 misses/.test((document.querySelector('.pultm') || {}).textContent || ''),
+    null,
+    {
+      timeout: 15000
+    }
+  );
+  await q.click('.pultm [data-ult]');
+  await q.waitForFunction(() => /Question 150 of 150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
+    timeout: 15000
+  });
+  await q.evaluate(() => smokeAnswer());
+  await q.click('#next');
+  await q.waitForFunction(() => document.querySelector('#view .ultend.ok'), null, {timeout: 15000});
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m);
+    ok(P[LEVEL].um > 0 && P[LEVEL].ux.e === 'p', `passed: ${JSON.stringify(P[LEVEL].ux)} ${P[LEVEL].um}`);
+    ok(headPct() === 100 && /100%/.test(document.querySelector('.ultend').textContent), `the % ${headPct()}`);
+    document.getElementById('ultquiz').click();
+    ok(document.querySelector('#view .q') && !document.querySelector('.ultbar'), 'Back to the Quiz: the quiz as before');
+    return out;
+  });
+  await c.close();
+  return fails.map(m => `ultimate exam: ${m}`);
+}
 async function findTheX(b, base, errs) {
   const c = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
   await c.route(
@@ -4540,6 +4717,8 @@ async function mainScenarios(b, base, errs) {
   }
   // (11) Find the X: findTheX, above.
   const fx = [...(await findTheX(b, base, errs)), ...(await findTheXSpecies(b, base, errs))];
+  // (22) The ultimate exam: ultimateExam, above.
+  const ue = await ultimateExam(b, base, errs);
   // (13) Same or different?: sameDifferent, above.
   const sd = await sameDifferent(b, base, errs);
   // (14) Odd one out: oddOne, above.
@@ -4898,6 +5077,7 @@ async function mainScenarios(b, base, errs) {
   return [
     ...rv,
     ...fx,
+    ...ue,
     ...sd,
     ...oo,
     ...mx,

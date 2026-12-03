@@ -349,6 +349,7 @@ test('answer: the mode says the display (|sc, |so) before |kN; the scoring recor
           tq: null,
           sci: null,
           exq: false,
+          uq: false, // no ultimate exam question (quiz.js answer; |u)
           cur: 'quiz',
           ph: [],
           ...o

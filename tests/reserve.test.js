@@ -371,6 +371,7 @@ test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; 
           tq: null,
           sci: null, // no species by its scientific name (quiz.js answer SCIQ)
           exq: false,
+          uq: false, // no ultimate exam question (quiz.js answer; |u)
           cur: 'quiz',
           ph: [{f: 'h0', ho: 1}],
           ...o

@@ -1889,6 +1889,8 @@ function clockMarks() {
   let m = 0;
   const up = x => typeof x === 'number' && isFinite(x) && x > m && (m = x);
   Object.keys(typeof P === 'object' && P ? P : {}).forEach(n => n !== LEVEL && P[n] && P[n].ex && up(P[n].ex.at));
+  // the ultimate exam's last answer or failure (ux.at: ultAnswer), whose wait counts on the clock
+  if (typeof P === 'object' && P && P[LEVEL] && P[LEVEL].ux) up(P[LEVEL].ux.at);
   if (typeof introMap === 'function') Object.values(introMap()).forEach(e => Array.isArray(e) && up(introMark(e)));
   if (typeof winkSeen === 'function') Object.values(winkSeen()).forEach(up);
   if (typeof opensNow === 'function' && typeof Q === 'object' && Q) opensNow().forEach(S => up(Q[S.k + 'A']));
@@ -2755,6 +2757,144 @@ const examReady = n => {
   const last = Math.max(-Infinity, ...(GX(n).sibs || []).map(m => ((P[m] || {}).ex || {at: -Infinity}).at));
   return grpNext(n) === n && tally() - last >= EXAM.gap;
 };
+// The ultimate exam (REE-27 step 4; docs/reviews/2026-11-23-fish-species-exams-design.md §4; the decision:
+// docs/decisions/2026-12-03-ultimate-exam-app.md). A subject with a score tree (core.js treeScore: its credit is its
+// species', so it reaches species) shows at most ULT.cap until it is passed (core.js ultPct). It is announced: it opens on
+// My progress once the % before the cap (treeScore pre) is ULT.cap or more, the player starts it there, can stop (leave
+// the page) and resume; ULTX.n questions, at most ULTX.miss misses, stopping at the miss after that, when failing is
+// certain. Its state is on the level record (core.js merge.js ultKeep): ux {t0 its start, k answered, ok right, ts the
+// last change, at the answer clock then, e 'f' failed or 'p' passed}, never deleted (a merge keeps the later ts: a failure
+// or a new start is a newer ux), and um, the time it was passed. After a failure it opens again ULTX.wait answers later on
+// the answer clock (tally). Keyed on the subject's score tree, never on its name (rule S1): the sea slugs have none yet.
+// Starting values, the integrator's calls (design note §8): the wait, the photo band (ULTX.band, the quantiles of the unit's
+// rated difficulty), the draw by the score's weights with each family once, typed at the unit's usual share.
+const ULTX = {n: 150, miss: 7, wait: 100, band: [0.5, 0.9]};
+const ultTree = () => {
+  const U = typeof UNITS === 'object' ? UNITS[SUBJ.id] : null;
+  return SUBJ.score && U && U.tree ? U.tree() : null;
+};
+const ultOf = () => (P[LEVEL] || {}).ux || null;
+const ultMiss = x => Math.max(0, ((x && x.k) || 0) - ((x && x.ok) || 0));
+// 'off' (no score tree), 'passed' (um), 'run' (under way), 'wait' (failed, ULTX.wait answers not past), 'open' (the % before
+// the cap at ULT.cap or more), else 'closed'.
+function ultState() {
+  if (!ultTree()) return 'off';
+  const L = P[LEVEL] || {},
+    x = L.ux;
+  if (L.um) return 'passed';
+  if (x && !x.e) return 'run';
+  if (x && x.e === 'f' && tally() - (Number(x.at) || 0) < ULTX.wait) return 'wait';
+  const h = headScore();
+  // (its state lives on the level record, which the first answer makes: core.js scoreAnswer)
+  return h && h.pre >= ULT.cap && P[LEVEL] ? 'open' : 'closed';
+}
+// The answers left before it opens again after a failure (0 when it is not waiting).
+const ultWait = () => (ultState() === 'wait' ? Math.max(1, ULTX.wait - (tally() - (Number(ultOf().at) || 0))) : 0);
+// Started (My progress's Start): a new ux, the last failure's replaced by a newer one. False when it is not open.
+function ultStart() {
+  if (ultState() !== 'open') return false;
+  const now = Date.now();
+  P[LEVEL].ux = {t0: now, k: 0, ok: 0, ts: now, at: tally()};
+  if (typeof stateBump === 'function') stateBump('rec');
+  return true;
+}
+// After an ultimate question was answered and recorded (quiz.js answer, the rated world): 'pass', 'fail' or 'run'.
+function ultAnswer(good) {
+  const x = ultOf();
+  if (ultState() !== 'run') return '';
+  const now = Date.now(),
+    y = {...x, k: (x.k || 0) + 1, ok: (x.ok || 0) + (good ? 1 : 0), ts: now, at: tally()};
+  if (ultMiss(y) > ULTX.miss) y.e = 'f';
+  else if (y.k >= ULTX.n) ((y.e = 'p'), (P[LEVEL].um = now));
+  P[LEVEL].ux = y;
+  if (typeof stateBump === 'function') stateBump('rec');
+  return y.e === 'p' ? 'pass' : y.e === 'f' ? 'fail' : 'run';
+}
+// The units it asks, with their weights: every unit of the score tree the player has met and has in play, each weighted as
+// the score weighs it (core.js treeScoreTree: rankWeights over the species seen near Dauin), a family by its species, a
+// genus by its species, a species's units by its own. fam: whether it is a family (asked at least once each).
+function ultUnits() {
+  const T = ultTree();
+  if (!T) return [];
+  const play = new Set(pool()),
+    met = introducedFn(),
+    w = new Map(),
+    fam = new Set(),
+    add = (n, x) => n && play.has(n) && met(n) && w.set(n, (w.get(n) || 0) + x);
+  (T.f || []).forEach(([u, x]) => (add(u, x), fam.add(u)));
+  (T.s || []).forEach(([x, g, sp, names]) => {
+    add(g, x);
+    add(sp, x);
+    (names || []).forEach(n => add(n, x / names.length));
+  });
+  return [...w].map(([n, x]) => ({n, w: x, fam: fam.has(n)}));
+}
+// Its photos of unit n: one photo alone (examPics: never a photo of several, this player's reserve among them) whose rated
+// difficulty lies within the unit's ULTX.band quantiles (hard but recognisable: design note §4); then, as the mastery exam
+// draws (examSet), this player's reserved observations never shown, else any observation never shown, else the least seen
+// (an exam may reuse seen photos). [] when the unit has no such photo.
+function ultPics(n) {
+  const {two, need, pics} = examPics(n),
+    lab = v => (two && v === 'macro' ? 'close' : v),
+    L = need.flatMap(v => pics(v).map(p => ({...p, view: lab(v)})));
+  if (!L.length) return [];
+  const d = new Map(L.map(p => [p, photoDiff(n, p)])),
+    ds = [...d.values()].sort((a, b) => a - b),
+    q = x => ds[Math.min(ds.length - 1, Math.floor(x * (ds.length - 1) + 0.5))],
+    [lo, hi] = [q(ULTX.band[0]), q(ULTX.band[1])],
+    band = L.filter(p => d.get(p) >= lo - 1e-9 && d.get(p) <= hi + 1e-9);
+  const B = band.length ? band : L,
+    ps = (P[n] || {}).ps || {},
+    seen = shownAll(),
+    obs = p => p.o || p.f,
+    seenObs = new Set(B.filter(p => seen.has(p.f) || (ps[p.f] || [0])[0]).map(obs)),
+    never = p => !seen.has(p.f) && !(ps[p.f] || [0])[0] && !seenObs.has(obs(p)),
+    held = B.filter(p => p.ho && never(p)),
+    fresh = B.filter(never);
+  return held.length
+    ? held
+    : fresh.length
+      ? fresh
+      : B.slice()
+          .sort((a, b) => (ps[a.f] || [0])[0] - (ps[b.f] || [0])[0])
+          .slice(0, 3);
+}
+// The unit of question k (0 from the first) of the exam started at t0: ULTX.n slots, the families' spread evenly among them
+// in an order of their own for this exam (core.js hash53 of t0 and the unit, so a resumed exam keeps it), each asked once;
+// every other question drawn by the units' weights, never one of the last 4 asked (ultLast) while another is left.
+// skip: units with no photo to ask.
+let ultLast = [];
+function ultUnit(k, t0, skip = new Set()) {
+  const W = ultUnits().filter(u => !skip.has(u.n)),
+    key = new Map(W.filter(u => u.fam).map(u => [u.n, hash53(t0 + '|' + u.n)])),
+    F = [...key.keys()].sort((a, b) => (key.get(a) < key.get(b) ? -1 : 1)),
+    j = Math.ceil((k * F.length) / ULTX.n);
+  if (j < F.length && Math.floor((j * ULTX.n) / F.length) === k) return F[j];
+  const R = W.filter(u => !ultLast.includes(u.n));
+  return (R.length ? R : W).length ? wpick(R.length ? R : W, u => u.w).n : '';
+}
+// The next question: {t, set, typed, ch} (set as examSet's: one photo, no hint; ch the choices with every trap, as the
+// mastery exam's; typed at the unit's usual share, typedP), or null when nothing can be asked. quiz.js shows it, the rated
+// world plays it; the answer is logged |u (quiz.js answer; core.js fmtOf 'ultimate').
+function ultQuestion() {
+  const x = ultOf();
+  if (ultState() !== 'run') return null;
+  const skip = new Set();
+  for (let i = 0; i < 20; i++) {
+    const t = ultUnit(x.k || 0, x.t0 || x.ts || 0, skip);
+    if (!t) return null;
+    const L = ultPics(t);
+    if (!L.length) {
+      skip.add(t);
+      continue;
+    }
+    ultLast = [...ultLast.filter(n => n !== t), t].slice(-4);
+    const typed = Math.random() < typedP(t),
+      ch = typed ? [] : shuffle([t, ...distractors(t, pool(), 3, introducedFn())]);
+    return {t, set: {shown: [pick(L)], hint: null, reveal: [], ult: 1, ...(typed ? {typed: 1} : {})}, typed, ch};
+  }
+  return null;
+}
 // A learned genus stays learned through one miss and is lost on a second one before right answers bring it back up
 // (core.js keepsMark: the domain score at DOM.KEEP or above, about one miss below the exam's entry; a record not rebuilt
 // yet, s.pg at PROG.M × (1 − PROG.A)), so a single slip does not take it away.

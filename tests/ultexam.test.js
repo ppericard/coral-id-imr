@@ -1,0 +1,212 @@
+require('./slot.js').testGuard();
+// The ultimate exam in the app (REE-27 step 4; Q395; docs/reviews/2026-11-23-fish-species-exams-design.md section 4;
+// docs/decisions/2026-12-03-ultimate-exam-app.md): announced (Pierre, (c), 2026-11-26), ULTX.n questions with at most
+// ULTX.miss misses ((d), 2026-11-26), keyed on the subject's score tree (rule S1). model.js ultState, ultStart, ultAnswer,
+// ultUnits, ultPics, ultUnit, ultQuestion, run whole in the rated world's vm on the fish world (quiz.js and the rated world
+// call the same functions); quiz.js logs its answers |u.
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('fs'),
+  path = require('path'),
+  vm = require('vm');
+const C = require('../core.js'),
+  RW = require('../tools/ratedworld.js'),
+  cut = require('./block.js');
+
+const ROOT = path.join(__dirname, '..'),
+  read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  L = C.LEVEL,
+  J = JSON.stringify;
+const run = (e, js) => {
+  const r = vm.runInContext(js, e.ctx);
+  return Array.isArray(r) ? [...r] : r && typeof r === 'object' ? JSON.parse(J(r)) : r;
+};
+// The fish world, its score tree's units, and a progress where every one of them is learned (the % before the cap: 100).
+let FISH = null;
+const fish = () => {
+  const U = RW.unitsOf('fish'),
+    e = RW.engine(U, RW.world(U, 1), {seed: 1}),
+    units = new Set();
+  U.tree.f.forEach(([u]) => units.add(u));
+  U.tree.s.forEach(([, g, sp, names]) => [g, sp, ...(names || [])].filter(Boolean).forEach(n => units.add(n)));
+  e.ctx.unameT = x => x;
+  e.ctx.Q[U.setK] = true; // the scientific names on (app.js UNITS fish sets)
+  return {e, U, units: [...units]};
+};
+const learned = ({e, units}) => {
+  units.forEach(n => (e.ctx.P[n] = {ok: 5, ko: 0, mx: 1}));
+  e.ctx.P[L] = {ok: 5000, ko: 100, th: 2};
+};
+// One answer as quiz.js recordAnswer has it: the level's count moves (the answer clock, tally), then ultAnswer.
+const answer = (e, good) => {
+  e.ctx.P[L][good ? 'ok' : 'ko']++;
+  return run(e, `ultAnswer(${good})`);
+};
+
+test('the states: closed below the cap, open from it, started, under way; off with no score tree (rule S1)', () => {
+  const F = fish();
+  assert.strictEqual(run(F.e, 'ultState()'), 'closed', 'nothing learned');
+  assert.strictEqual(run(F.e, 'ultStart()'), false, 'not open: nothing starts');
+  learned(F);
+  assert.strictEqual(run(F.e, 'headScore().pre'), 100);
+  assert.strictEqual(run(F.e, 'headScore().pct'), 99, 'shown at the cap (core.js ultPct)');
+  assert.strictEqual(run(F.e, 'ultState()'), 'open');
+  assert.strictEqual(run(F.e, 'ultStart()'), true);
+  const x = F.e.ctx.P[L].ux;
+  assert.deepStrictEqual(Object.keys(x).sort(), ['at', 'k', 'ok', 't0', 'ts']);
+  assert.strictEqual(x.k, 0);
+  assert.strictEqual(x.at, run(F.e, 'tally()'), 'its time on the answer clock');
+  assert.strictEqual(run(F.e, 'ultState()'), 'run');
+  assert.strictEqual(run(F.e, 'ultStart()'), false, 'one at a time');
+  // An exam under way goes on whatever the % does meanwhile.
+  F.units.slice(0, 400).forEach(n => delete F.e.ctx.P[n].mx);
+  assert.ok(run(F.e, 'headScore().pre') < 99);
+  assert.strictEqual(run(F.e, 'ultState()'), 'run');
+  // No score tree, no ultimate exam: the sea slugs (their % is their genera's mean) and the corals.
+  for (const s of ['seaslug', 'coral']) {
+    const U = RW.unitsOf(s),
+      e = RW.engine(U, RW.world(U, 1), {seed: 1});
+    assert.strictEqual(run(e, 'ultState()'), 'off', s);
+    assert.strictEqual(run(e, 'ultStart()'), false, s);
+    assert.strictEqual(run(e, 'ultQuestion()'), null, s);
+  }
+});
+
+test('the length: passed at ULTX.n answers with at most ULTX.miss misses; um set, the % at 100, ux kept', () => {
+  const F = fish();
+  learned(F);
+  run(F.e, 'ultStart()');
+  assert.deepStrictEqual(run(F.e, '[ULTX.n, ULTX.miss]'), [150, 7], 'Pierre, (d), 2026-11-26 17:29');
+  for (let i = 0; i < 149; i++) assert.strictEqual(answer(F.e, i >= 7), 'run', `answer ${i + 1}`);
+  assert.strictEqual(F.e.ctx.P[L].ux.k, 149);
+  assert.strictEqual(F.e.ctx.P[L].ux.ok, 142);
+  assert.ok(!F.e.ctx.P[L].um);
+  assert.strictEqual(answer(F.e, true), 'pass', '150 answered, 7 misses');
+  assert.ok(F.e.ctx.P[L].um > 0, 'um: the time it was passed');
+  assert.strictEqual(F.e.ctx.P[L].ux.e, 'p', 'ux is never deleted: the passed one stays');
+  assert.strictEqual(run(F.e, 'ultState()'), 'passed');
+  assert.strictEqual(run(F.e, 'headScore().pct'), 100);
+  assert.strictEqual(answer(F.e, true), '', 'nothing counts once passed');
+  assert.strictEqual(F.e.ctx.P[L].ux.k, 150);
+});
+
+test('a failure: the miss after ULTX.miss stops it (a newer ux, never deleted); it opens again ULTX.wait answers later', () => {
+  const F = fish();
+  learned(F);
+  run(F.e, 'ultStart()');
+  const t0 = F.e.ctx.P[L].ux.t0;
+  for (let i = 0; i < 20; i++) answer(F.e, true);
+  for (let i = 0; i < 7; i++) assert.strictEqual(answer(F.e, false), 'run', `miss ${i + 1}`);
+  assert.strictEqual(answer(F.e, false), 'fail', 'the 8th miss: failing is certain');
+  const x = F.e.ctx.P[L].ux;
+  assert.deepStrictEqual([x.k, x.ok, x.e, x.t0], [28, 20, 'f', t0]);
+  assert.ok(!F.e.ctx.P[L].um);
+  assert.strictEqual(run(F.e, 'ultState()'), 'wait');
+  assert.strictEqual(run(F.e, 'ultWait()'), 100);
+  assert.strictEqual(run(F.e, 'ultStart()'), false);
+  assert.strictEqual(run(F.e, 'headScore().pct'), 99, 'still at the cap');
+  // The wait counts on the answer clock, which a mark synced from another device moves too (model.js clockMarks).
+  F.e.ctx.P[L].ok += 99;
+  assert.strictEqual(run(F.e, 'ultWait()'), 1);
+  assert.ok(run(F.e, 'clockMarks()') >= x.at, 'ux.at is a mark of the clock');
+  F.e.ctx.P[L].ok += 1;
+  assert.strictEqual(run(F.e, 'ultState()'), 'open');
+  F.e.ctx.CLOCK.t += 60000;
+  assert.strictEqual(run(F.e, 'ultStart()'), true);
+  const y = F.e.ctx.P[L].ux;
+  assert.deepStrictEqual([y.k, y.ok, y.e], [0, 0, undefined], 'a new exam: a newer ux');
+  assert.ok(y.ts > x.ts && y.t0 > x.t0, 'later: a merge keeps it (core.js merge.js ultKeep)');
+  // Below the cap after a failure, it waits for the % too.
+  for (let i = 0; i < 8; i++) answer(F.e, false);
+  F.e.ctx.P[L].ok += 100;
+  F.units.forEach(n => delete F.e.ctx.P[n].mx);
+  assert.strictEqual(run(F.e, 'ultState()'), 'closed');
+});
+
+test('what it asks: each family once in its slots, the rest by the score weights, units met in play, one photo in the band', () => {
+  const F = fish();
+  learned(F);
+  run(F.e, 'ultStart()');
+  const W = run(F.e, 'ultUnits()'),
+    fams = W.filter(u => u.fam).map(u => u.n),
+    tree = new Set(F.units);
+  assert.strictEqual(fams.length, F.U.tree.f.length, 'every family of the tree, met');
+  assert.ok(W.every(u => tree.has(u.n) && u.w > 0));
+  const t0 = F.e.ctx.P[L].ux.t0,
+    slot = k => run(F.e, `ultUnit(${k}, ${t0})`),
+    S = Array.from({length: 150}, (_, k) => slot(k)),
+    asked = S.filter(n => fams.includes(n));
+  assert.deepStrictEqual([...new Set(asked)].sort(), [...fams].sort(), 'each family at least once');
+  // A family's slot gives the same family whenever the exam is resumed (its order hashed from t0); another exam another order.
+  const fk = Array.from({length: 150}, (_, k) => k).filter(k => Math.floor((Math.ceil((k * fams.length) / 150) * 150) / fams.length) === k);
+  assert.strictEqual(fk.length, fams.length);
+  fk.forEach(k => assert.strictEqual(slot(k), S[k], `slot ${k}`));
+  assert.notDeepStrictEqual(
+    fk.map(k => run(F.e, `ultUnit(${k}, ${t0 + 1})`)),
+    fk.map(k => S[k]),
+    'another exam, another order'
+  );
+  // A question: a unit of the tree, its choices of its class with every trap, one photo alone of the unit.
+  for (let i = 0; i < 30; i++) {
+    const q = run(F.e, 'ultQuestion()');
+    assert.ok(tree.has(q.t), q.t);
+    assert.strictEqual(q.set.shown.length, 1);
+    assert.strictEqual(q.set.ult, 1);
+    assert.ok(!q.set.exam, 'no mastery exam question');
+    if (q.typed) assert.deepStrictEqual([q.ch, q.set.typed], [[], 1]);
+    else assert.ok(q.ch.includes(q.t) && q.ch.length === 4, J(q.ch));
+    // The band: between the unit's median and 90th percentile of rated difficulty (or the least seen of it, Q395's reuse).
+    const all = run(F.e, `examPics(${J(q.t)}).need.flatMap(examPics(${J(q.t)}).pics)`).map(p => run(F.e, `photoDiff(${J(q.t)}, ${J(p)})`));
+    all.sort((a, b) => a - b);
+    const qt = x => all[Math.min(all.length - 1, Math.floor(x * (all.length - 1) + 0.5))],
+      d = run(F.e, `photoDiff(${J(q.t)}, ${J(q.set.shown[0])})`);
+    assert.ok(d >= qt(0.5) - 1e-9 && d <= qt(0.9) + 1e-9, `${q.t}: ${d} in [${qt(0.5)}, ${qt(0.9)}]`);
+    answer(F.e, true);
+  }
+});
+
+test('the app: quiz.js logs |u before |kN, plays it on the Quiz page only, stops on any other page; My progress offers it', () => {
+  const Q = read('quiz.js'),
+    A = read('app.js'),
+    G = read('progress.js');
+  assert.ok(
+    /\(uq \? '\|u' : ''\) \+\s*\(k < \(photoQuiz\(cur\) \? 4 : nc\) \? '\|k' \+ k : ''\)/.test(Q),
+    'the mode: |u, then |kN at the end'
+  );
+  // The mode as answer builds it (its own expression, run on the question's inputs).
+  const mq = cut(Q, '  const mq =\n', ';\n', {through: 1, file: 'quiz.js'}) + 'mq;',
+    mode = o =>
+      vm.runInContext(
+        mq,
+        vm.createContext({
+          modeBase: cur => cur,
+          photoQuiz: cur => cur === 'quiz',
+          ...{AUTOD: false, FINDX: false, warm: false, trial: false, k: 4, nc: 4, tq: null, sci: null, exq: false, ph: []},
+          cur: 'quiz',
+          uq: true,
+          ...o
+        })
+      );
+  assert.strictEqual(mode({}), 'quiz|u');
+  assert.strictEqual(mode({ph: [{f: 'h0', ho: 1}]}), 'quiz|h|u', 'a reserved photo');
+  assert.strictEqual(mode({k: 3}), 'quiz|u|k3', '|kN stays at the end');
+  assert.strictEqual(mode({k: Infinity, tq: {}}), 'quiz|u|t', 'typed');
+  assert.strictEqual(mode({uq: false}), 'quiz', 'any other question as before');
+  assert.strictEqual(C.fmtOf('quiz|u'), 'ultimate');
+  assert.strictEqual(C.fmtOf('quiz|h|u'), 'ultimate');
+  assert.strictEqual(C.fmtOf('quiz|u|t'), 'typed', 'a typed one reads typed (step 3)');
+  assert.ok(/const ur = uq \? ultAnswer\(good\) : '';\s*save\(\);/.test(Q), 'counted, then saved with the answer');
+  assert.ok(/if \(cur === 'quiz' && ultRun\(\)\) return quizUltimate\(\);/.test(Q));
+  assert.ok(/if \(typeof ultKeep === 'function'\) ultKeep\(h\);/.test(A), 'app.js route stops it on another page');
+  assert.ok(/ultCard\('m'\)/.test(G) && /ultCard\('s'\)/.test(G) && /\[data-ult\]/.test(G));
+});
+
+test('rule S1: the ultimate exam names no subject; keyed on the score tree', () => {
+  const M = read('model.js'),
+    a = M.indexOf('// The ultimate exam (REE-27 step 4'),
+    b = M.indexOf('// A learned genus stays learned through one miss');
+  assert.ok(a > 0 && b > a);
+  const src = M.slice(a, b);
+  assert.ok(!/['"](fish|seaslug|coral)['"]/.test(src), 'no subject named');
+  assert.ok(/SUBJ\.score && U && U\.tree/.test(src), 'the score tree');
+});
