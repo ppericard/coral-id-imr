@@ -2900,3 +2900,14 @@ his remarks that answer no question are left out (the report keeps them).
   at a time, assigned at merge (`tools/queue/seqver.sh`). The second half, the split restarting (`model.js`, `quiz.js`,
   `app.js`), is REE-284's own work, not this entry's. Applied: rules/ship.md W27, tools/queue (`uptodate.sh`,
   `assignver.sh`, `resolve_gs.py`), docs/decisions/2026-12-02-w27-by-part.md, #1711.
+
+## 2026-12-03
+
+- **08:05-08:07, the corals' judged ease and its grid (REE-386).** «Du coup ça serait quoi la grille? Les critères de
+  photographie sont les même non?», then «ok» to the integrator's answer (as the REE-386 description records it). Decided:
+  the corals get a judged ease 1 to 5 on the same grid as the fish and the sea slugs, the nine criteria of REE-275's "What
+  makes a 5" (pose by body shape, whole, key characters, sharp, size, natural colours, light, background, one subject);
+  seven are the same for every subject, two follow the subject and the view (the reference pose; the key characters: the
+  growth form and the corallite structure). Not decided here: the judging pass over the coral photos in play, which needs
+  his explicit OK with the count (rule P7). Applied: REE-386, `judging/GRID.md`, `judging/BRIEF.md` "Ease: 1 to 5",
+  `tools/fish_judge.py` `RUBRICS`, `docs/decisions/2026-12-03-coral-ease-grid.md`, #1749.

@@ -293,6 +293,57 @@ a sure judgment they contradict (a Good photo under 1000 px or among the 5% soft
 5% sharpest), which then goes to Pierre with the reason, and they order the sure adds of a full cell (sharper first
 within a quality).
 
+## Ease: 1 to 5 (the same grid as the fish and the sea slugs)
+
+Pierre, 2026-12-03 08:05-08:07 (REE-386): the corals get a judged ease from 1 to 5 on the grid every subject shares,
+[GRID.md](GRID.md): the nine criteria of REE-275's "What makes a 5", the five levels, the code's shape and the caps are
+written there once. This section holds only the coral lines. **The rubric is not in use yet**: no photo is judged on it
+(a pass over more than 100 photos needs Pierre's OK, rule P7), the quality 1-3 above stays what the app reads until the
+draw reads the ease, and the judging file does not take a code yet (`judging/schema.json`, `tools/judging_cand.py`).
+`tools/fish_judge.py` `RUBRICS` `"coral"` holds the code and its caps.
+
+**The two criteria that follow the subject and the view**
+
+- **Reference pose** (`p`; `o` when the photo is off it):
+  - Colony view (`wide`): the whole colony showing its growth form, close enough to read the form (the tips of a
+    branching colony, the edge and stalk of a table, the plates of a foliose one).
+  - Close-up (`medium`) and Corallites (`macro`): corallites readable, the surface facing the camera, walls and septa
+    in view.
+  - A mushroom coral (growth form `U`, one free-living polyp), in any view: the one whole polyp from above, its mouth
+    and septa visible.
+  - `o`: seen at an angle that foreshortens the form or the corallites (a colony edge-on or from low down so its tips
+    or top are lost, corallites at a grazing angle, a mushroom coral from the side). It caps nothing: it is one
+    shortfall, mild when the form or the corallites still read, strong when they do not.
+- **Key characters**: the growth form and the corallite structure, plain to see. Polyps or vesicles covering the
+  corallites hide them: a strong shortfall, except in the "extended by day" genera (`polyps`, above), where polyps out are
+  how the genus is seen and cost nothing here (the fish's typical look, Q456, applied to a genus). Sediment, algae or a
+  veil over the surface hide them too. This criterion has no tag: it moves the ease.
+
+**The code** (the fish's seven positions, coral letters; [GRID.md](GRID.md) "The code")
+
+| Position | Tag | Values |
+| --- | --- | --- |
+| 1 | pose | `p` reference pose, `o` off it |
+| 2 | whole | `1` the whole of what the pose asks for is in the frame; `0` partial: the colony or the polyp cut by the frame or hidden by a diver, a fish or another coral, or the corallites that carry the reading cut |
+| 3 | light | `g` good: the coral well lit, its colours visible, whatever the background; `d` dim: the coral itself poorly or unevenly lit |
+| 4 | colour loss | `0` none, `1` slight, `2` strong (the warm colours mostly gone), `3` monochrome; the water's effect, read on the colours shown: a pale or bleached live colony shows its own colour, which is not a loss |
+| 5 | clarity | `s` the finest structures (septa and teeth, corallite walls, pores) crisp across the main subject, as quality Good's tests 1 and 2; `m` soft, or sharp on a part only; `b` smeared by motion, shake or a whole-frame veil |
+| 6 | size | `l` the subject (the colony, the corallite field, the polyp) spans a third of the frame's width or more; `m` a sixth to a third; `s` under a sixth |
+| 7 | count | `1` one coral; `s` several of one kind (a group of the same mushroom coral), the subject obvious; `o` other corals at the edges, partial or small, the main coral in the middle filling most of the frame; `k` another coral that could be named instead; `x` the subject is not obvious |
+| flag | `w` | a visible watermark or text: caps nothing |
+| last | ease | 1 to 5 |
+
+The count follows rule P3: `k` and `x` are the photos marked `multi` above, which stay out of the games.
+
+**Ease.** The levels of [GRID.md](GRID.md) "The five levels", read for corals: a **5** is the reference pose for its view
+and form, whole, good light, sharp, large or medium, one coral, growth form and corallites plain, a clean background;
+every one met is a 5. A mild shortfall costs one level: a slight oblique, dim light, a slight colour loss, a busy
+background (other corals, a diver, clutter at the edges), a medium-small subject, a partial colony. **Caps** (the tool
+applies them): `x`, colour loss `3` and `b` at most 2; colour loss `2` at most 3; a partial subject `0` at most 4;
+nothing else caps. The quality calibration above (dark or blue water, a diver, a half-filled frame, warm light) was for
+the fine-detail rating and holds for the clarity tag only: light, colour loss, background and size cost ease in their
+own tags, as for the fish.
+
 ## Fish candidates
 
 The fish candidates (`data/fish-cand.json`) are judged on the fish rubric, visual criteria only:
