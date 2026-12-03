@@ -1,6 +1,6 @@
 # Rule W27: a sheet script part is a lane once cut; a player file's part only once it takes its subject explicitly and a test with several subjects covers it
 
-Date: 2026-12-03. PR: #1740. Rules or docs touched: rule W27 (docs/rules/ship.md), docs/ANSWERS.md.
+Date: 2026-12-03. PR: #1748. Rules or docs touched: rule W27 (docs/rules/ship.md), docs/ANSWERS.md.
 
 ## Context
 

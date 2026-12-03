@@ -159,7 +159,7 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
 overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
-empêche de les mettre à jour toutefois», #1740).
+empêche de les mettre à jour toutefois», #1748).
 
 ### W13
 
@@ -467,4 +467,4 @@ answers where the guardrails read 3,000, and misread requests were built twice; 
 on a handful of PRs. *Source:* Pierre, 2026-11-09; the agent cap lifted and the ask-back, 2026-11-18 (rules audit decisions 1 and 2); no
 fixed number of Codex rounds, reworded 2026-11-21 (#1355); the shared core counted part by part, «ok pour la règle W27
 par partie», Pierre, 2026-12-02 15:12 (REE-284); when a cut part becomes a lane, «ok» to Q1, Pierre, 2026-12-03 08:34
-(REE-380, #1740).
+(REE-380, #1748).

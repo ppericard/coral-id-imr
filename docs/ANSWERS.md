@@ -2925,7 +2925,7 @@ his remarks that answer no question are left out (the report keeps them).
      the player is warned before it is reached, and nothing is lost silently. Applied: REE-284.
   3. A lockfile for the CI tools: «ok. Il faut pas que ça empêche de les mettre à jour toutefois», A, with his
      condition: the lockfile must not stop the tools from being updated. No bundler now. Applied: rules/ship.md W12
-     (the line on `package.json`, for this lockfile only), #1740; the lockfile itself is a later PR.
+     (the line on `package.json`, for this lockfile only), #1748; the lockfile itself is a later PR.
   4. The content-pack format: «ok», B: wait for a second organisation or a decision that needs it. Applied: REE-284.
 - **08:31, REE-284's open point 5.** «oui» to C (REE-284 comment of 08:31): a fork against a hosted service waits until
   an organisation asks. The order of REE-31 and REE-172 is the integrator's call (he asked «Pourquoi tu me demandes en
@@ -2934,4 +2934,4 @@ his remarks that answer no question are left out (the report keeps them).
   Decided: (a) the parts of the sheet script's own code are each a lane as soon as their byte-identical cut merges; (b)
   a part of `model.js`, `quiz.js`, `app.js` or `sync.js` becomes its own lane only once it takes its subject explicitly
   and a test with several subjects covers its boundary; until then those files keep one lane each. Applied: rules/ship.md
-  W27, docs/decisions/2026-12-03-w27-cut-part-lanes.md, #1740.
+  W27, docs/decisions/2026-12-03-w27-cut-part-lanes.md, #1748.
