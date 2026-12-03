@@ -82,7 +82,8 @@ test('idform: the subjects a request names, once each, those SUBJECTS knows', ()
 // ---- the receive side ----
 
 // The sheet's state as text: every tab's cells (a time or a formula by its kind), the script properties. The account's
-// generation (_acct) and the Events tab's own rows (an old app's line, made with the clock) are left out.
+// generation (_acct), the random salt and key of a stored code (Code.gs codeWrap_) and the Events tab's own rows (an old
+// app's line, made with the clock) are left out.
 const isDate = v => Object.prototype.toString.call(v) === '[object Date]';
 const stateOf = s =>
   JSON.parse(
@@ -93,7 +94,9 @@ const stateOf = s =>
           .map(([n, sh]) => [n, sh.rows.map(r => (r || []).map(v => (isDate(v) ? 'date' : v && v.formula ? {formula: v.formula} : v)))])
       ),
       props: {...s.props, ANON_SALT: undefined}
-    }).replace(/_acct\\":\\"[a-f0-9]{12}/g, '_acct')
+    })
+      .replace(/_acct\\":\\"[a-f0-9]{12}/g, '_acct')
+      .replace(/k1\$(\d+)\$[0-9a-f]{32}\$[0-9a-f]{64}/g, 'k1$$$1')
   );
 // The same state, tab by tab (so a difference names the tab).
 function sameState(a, b, msg) {

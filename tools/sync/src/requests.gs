@@ -114,8 +114,8 @@ function loadReq_(par, form){
   // before signing in. An app from before it signs in, and its first save is refused (doPost_).
   if (!r) { const g = gone_(name, pin), t = g ? '' : nameIssue_(sh, CORE_.nameClean(name));
     return json_(g ? {ok: false, error: 'gone', into: g.into} : t ? {ok: true, found: false, taken: t} : {ok: true, found: false}); }
-  // acct: the generation this device holds (a POST's body only; an app that sends it keeps loading while wrong codes
-  // typed elsewhere hold the name's other source: failKey_).
+  // acct: the generation this device holds (in a POST's body, as a GET's query); an app that sends it keeps loading while
+  // wrong codes typed elsewhere hold the name's other source (failKey_).
   const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0], src = srcOf_(row, par.acct);
   if (blocked_(name, src)) return json_({ok: false, error: 'wait'});
   if (!codeOk_(row[6], name, pin)) { failed_(name, src); return json_({ok: false, error: 'pin'}); }
