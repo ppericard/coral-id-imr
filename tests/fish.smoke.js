@@ -212,6 +212,9 @@ async function ultimateExam(b, base, errs) {
     quizBoard();
     const h = headScore();
     ok(h.pre >= ULT.cap && h.pct === ULT.cap, `the % before the cap ${h.pre}, shown ${h.pct}`);
+    // My progress's three bars, in the fish's words (progress.js scoreBars: SUBJECTS many and names)
+    const bars = [...document.querySelectorAll('#view .pbadge .pbars small')].map(x => x.textContent).join(',');
+    ok(bars === 'Families,Common names,Scientific names', `the bars: ${bars}`);
     ok(ultState() === 'open', `open: ${ultState()}`);
     const card = document.querySelector('.pult');
     ok(card && card.offsetParent && /150 hard questions/.test(card.textContent), 'the card on My progress (phone)');

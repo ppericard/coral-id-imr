@@ -4,7 +4,9 @@
 // The progress board fits one screen: the slate's covers in slate order beside a side column (overall ring, what to
 // review first, mix-ups). Signing in, backup and reset live in the header and ⚙, never around the board.
 // A subject with a global score (core.js SUBJECTS score) shows its parts under the name, from the ring's own computation
-// (model.js headScore, core.js treeScore): families, species by common name, species by scientific name.
+// (model.js headScore, core.js treeScore): its units of the start, the trunk (SUBJECTS many: the fish's Families, the sea
+// slugs' Genera), its species by common name where the subject asks them (SUBJECTS names 'cn': the sea slugs ask none, so
+// they have no such bar, always at 0), its species by scientific name.
 const barsRow = (rows, label) =>
   `<div class="pbars" role="list" aria-label="${label}">${rows
     .map(([t, x]) => {
@@ -12,12 +14,12 @@ const barsRow = (rows, label) =>
       return `<span role="listitem" title="${t}: ${v}%"><small>${t}</small><span class="bar"><span style="width:${v}%"></span></span><b>${v}%</b></span>`;
     })
     .join('')}</div>`;
-const scoreBars = H =>
+const scoreBars = (H, S = SUBJ) =>
   H
     ? barsRow(
         [
-          ['Families', H.entries],
-          ['Common names', H.common],
+          [S.many[0].toUpperCase() + S.many.slice(1), H.entries],
+          ...((S.names || ['cn', 'sci']).includes('cn') ? [['Common names', H.common]] : []),
           ['Scientific names', H.S]
         ],
         'Your progress in parts'

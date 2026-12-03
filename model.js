@@ -2765,7 +2765,7 @@ const examReady = n => {
 // certain. Its state is on the level record (core.js merge.js ultKeep): ux {t0 its start, k answered, ok right, ts the
 // last change, at the answer clock then, e 'f' failed or 'p' passed}, never deleted (a merge keeps the later ts: a failure
 // or a new start is a newer ux), and um, the time it was passed. After a failure it opens again ULTX.wait answers later on
-// the answer clock (tally). Keyed on the subject's score tree, never on its name (rule S1): the sea slugs have none yet.
+// the answer clock (tally). Keyed on the subject's score tree, never on its name (rule S1): the fish and the sea slugs.
 // Starting values, the integrator's calls (design note §8): the wait, the photo band (ULTX.band, the quantiles of the unit's
 // rated difficulty), the draw by the score's weights with each family once, typed at the unit's usual share.
 const ULTX = {n: 150, miss: 7, wait: 100, band: [0.5, 0.9]};

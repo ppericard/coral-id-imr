@@ -1484,7 +1484,9 @@ at the subject's unit rank (the fish's families, the sea slugs' 78 genera), and 
 it names one (`present.area`, the sea slugs' observers over the Philippines), as the commonness `cm` does. The sea slugs'
 206 species have no common name (Q369), so each is credited S alone; their genus counts on the trunk and as the half
 credit of its species, so their Genera component equals their Entries one. Every genus and no species gives 79%
-(√0.625, Q257), every genus and species 100% before the cap. **The ultimate exam's cap** (Q395; [the decision](decisions/2026-12-03-ultimate-exam-core.md)): the % shown
+(√0.625, Q257), every genus and species 100% before the cap. It is their headline %, their board's and the admin's
+([the switch](decisions/2026-12-04-seaslug-score-switch.md): `app.js` `TREE_UNITS` `tree` for every tree subject), with
+two bars on My progress, Genera and Scientific names. **The ultimate exam's cap** (Q395; [the decision](decisions/2026-12-03-ultimate-exam-core.md)): the % shown
 stops at 99 (`core.js` `ULT.cap`, `ultPct`) until the ultimate exam is passed (the level record's `um`); once passed it is
 100 while the rounded score stays at 99 or more, and the score itself below that. `treeScore` `pre` keeps the % before
 the cap. The merges of two devices and two accounts keep the larger `um` and the `ux` (the exam under way) with the later
@@ -1492,7 +1494,7 @@ the cap. The merges of two devices and two accounts keep the larger `um` and the
 
 **The ultimate exam** ([the decision](decisions/2026-12-03-ultimate-exam-app.md); `model.js` `ultState`, `ultQuestion`,
 `ultAnswer`; `quiz.js` `quizUltimate`; `progress.js` `ultCard`). Every subject with a score tree has one (rule S1: keyed on
-the tree, never on a name; the sea slugs' app has no tree yet). It is announced: once the % before the cap (`pre`) is 99 or more,
+the tree, never on a name: the fish and the sea slugs). It is announced: once the % before the cap (`pre`) is 99 or more,
 My progress shows its card, and the player starts it there. Its questions come one after the other on the Quiz page,
 with nothing between them (no card, duel, Again, wink, tip or prompt); any other page, or a reload, stops it, and the card
 resumes it, the question left unanswered coming back within the visit. `ULTX.n` (150) questions, at most `ULTX.miss` (7)
