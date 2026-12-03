@@ -30,9 +30,10 @@ updates:
         patterns: ['*']
     open-pull-requests-limit: 2
   # tools/ci/package.json and package-lock.json (Prettier, Playwright, terser: what the CI workflows npm ci). A bump
-  # replaces the lockfile too; the PR then needs tools/stack.json's item (and, for terser, TERSER in tools/minify.js)
-  # bumped by hand, which `python3 tools/stack_check.py --check` and tests/minify.test.js fail on until it is
-  # (docs/rules/ship.md W9, W12).
+  # replaces the lockfile too, and tools/stack_check.py reads these versions from package.json (no second copy in
+  # tools/stack.json). A Playwright bump needs nothing more. Two bumps are red on purpose until a person has read what
+  # they change: terser (TERSER in tools/minify.js; it changes the served bytes) and Prettier (the docs that name its
+  # version; it may change the output, rule W13). docs/rules/ship.md W9, W12.
   - package-ecosystem: npm
     directory: /tools/ci
     schedule:

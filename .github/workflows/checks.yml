@@ -60,7 +60,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           cp "$GITHUB_WORKSPACE/tools/ci/package.json" "$GITHUB_WORKSPACE/tools/ci/package-lock.json" .
           npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
-      - name: Formatting (Prettier 3.10.1; .prettierrc.json, .prettierignore)
+      - name: Formatting (Prettier of tools/ci; .prettierrc.json, .prettierignore)
         run: |
           "$RUNNER_TEMP/pw/node_modules/.bin/prettier" --check "*.js" "*.css" "proto/*.js" "proto/*.css" "tests/*.js"
       - name: JS syntax

@@ -1,12 +1,14 @@
 {
   "about": [
     "The technology stack's pins, one item per tool, runtime, image, data snapshot or external API the repository chooses a version of",
-    "and no package manager tracks (Pierre, 2026-11-05: the whole stack on the latest stable; rule W9; the npm tools of CI sit in",
-    "tools/ci/package.json and its lockfile, which Dependabot updates, rule W12: bump the version here too in that PR). Bump a version",
+    "and no package manager tracks (Pierre, 2026-11-05: the whole stack on the latest stable; rule W9). The npm tools of CI are the",
+    "exception: their version is read from tools/ci/package.json (version_from below), which Dependabot updates (rule W12), so a bump",
+    "there needs no edit here. Bump a version",
     "here and at every place its pins name, in the same PR: python3 tools/stack_check.py --check (CI, Checks job) fails when they",
     "disagree; python3 tools/stack_check.py --latest looks each item up at its source and lists what is behind (the session brief",
     "shows it once a day). GitHub Actions versions are Dependabot's (.github/dependabot.yml), not listed here.",
-    "Item fields: id, name, version (what the repository uses), pins (where it is written), latest (where stack_check.py looks up the",
+    "Item fields: id, name, version (what the repository uses; or version_from: {file, json} = a JSON file and the dotted key holding an",
+    "exact version, read in its place), pins (where it is written; may be empty), latest (where stack_check.py looks up the",
     "latest stable: a kind it knows plus its parameters; compare = major | minor | exact), lookup (the page a person reads), why.",
     "A pin: files (globs from the repository root) with pattern ({v} stands for the version; every match must equal version, or one",
     "of also, and min matches at least, default 1), or contains / lacks (text the files must or must not hold). optional: the files",
@@ -43,37 +45,32 @@
     {
       "id": "prettier",
       "name": "Prettier",
-      "version": "3.10.1",
+      "version_from": {"file": "tools/ci/package.json", "json": "dependencies.prettier"},
       "pins": [
-        {"files": ["tools/ci/package.json"], "pattern": "\"prettier\": \"{v}\""},
-        {"files": [".github/workflows/*.yml", "AGENTS.md", "docs/*.md", "docs/rules/*.md", "tools/*.py"], "pattern": "prettier@{v}", "min": 3},
-        {"files": [".github/workflows/checks.yml"], "pattern": "(Prettier {v};"},
+        {"files": ["AGENTS.md", "docs/*.md", "docs/rules/*.md", "tools/*.py"], "pattern": "prettier@{v}", "min": 3},
         {"files": ["AGENTS.md", "docs/rules/*.md"], "pattern": "with Prettier {v}"}
       ],
       "latest": {"kind": "npm", "package": "prettier", "compare": "exact"},
       "lookup": "https://www.npmjs.com/package/prettier?activeTab=versions",
-      "why": "CI installs it from tools/ci/package-lock.json (rule W12); by hand, npx --yes prettier@<version>. A new major reformats the code: one commit, listed in .git-blame-ignore-revs."
+      "why": "The version is tools/ci/package.json's (rule W12; CI runs it from the lockfile, Dependabot bumps it); by hand, npx --yes prettier@<version>. The pins left are the docs that name it, kept on purpose: a bump may change the output, and rule W13 then asks for the syntax-tree comparison and one reformat commit (a new major: listed in .git-blame-ignore-revs), so a bump PR stays red until a person has read those docs."
     },
     {
       "id": "playwright",
       "name": "Playwright (smoke tests, Chromium)",
-      "version": "1.65.1",
-      "pins": [{"files": ["tools/ci/package.json"], "pattern": "\"playwright\": \"{v}\""}],
+      "version_from": {"file": "tools/ci/package.json", "json": "dependencies.playwright"},
+      "pins": [],
       "latest": {"kind": "npm", "package": "playwright", "compare": "exact"},
       "lookup": "https://playwright.dev/docs/release-notes",
-      "why": "npm ci from tools/ci/package-lock.json on CI (the deploy too: its staged copy's smoke); the browser cache key is a hash of that lockfile, so a bump needs no workflow edit."
+      "why": "The version is tools/ci/package.json's (rule W12): npm ci from its lockfile on CI (the deploy too: its staged copy's smoke), bumped by Dependabot. The browser cache key is a hash of that lockfile, so a bump needs no other edit and no pin is left here."
     },
     {
       "id": "terser",
       "name": "terser (the deploy's minifier)",
-      "version": "5.51.4",
-      "pins": [
-        {"files": ["tools/ci/package.json"], "pattern": "\"terser\": \"{v}\""},
-        {"files": ["tools/minify.js"], "pattern": "const TERSER = '{v}';"}
-      ],
+      "version_from": {"file": "tools/ci/package.json", "json": "dependencies.terser"},
+      "pins": [{"files": ["tools/minify.js"], "pattern": "const TERSER = '{v}';"}],
       "latest": {"kind": "npm", "package": "terser", "compare": "exact"},
       "lookup": "https://github.com/terser/terser/blob/master/CHANGELOG.md",
-      "why": "npm ci from tools/ci/package-lock.json at deploy and for the staged smoke (tools/minify.js checks the version it finds, so a Dependabot bump of the lockfile fails there until TERSER follows). A new version changes the served bytes, so every minified file's ?v= and sw.js V with them: the staged smoke plays it first."
+      "why": "The version is tools/ci/package.json's (rule W12; Dependabot bumps it, npm ci at deploy and for the staged smoke). The one pin left is TERSER in tools/minify.js, kept on purpose: tools/minify.js checks the version it finds, and a new version changes the served bytes (every minified file's ?v= and sw.js V with them), so a bump PR stays red until a person has bumped TERSER and the staged smoke has played the result."
     },
     {
       "id": "pillow",

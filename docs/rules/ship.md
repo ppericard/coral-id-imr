@@ -83,18 +83,20 @@ needs a written reason next to the pin.
 
 **Keeping the stack current:**
 - Every version the repo pins that no package manager tracks lives in `tools/stack.json` (Node and Python in CI, through
-  `actions/setup-node` and `actions/setup-python`, never the image's own; Prettier, Playwright and terser, in the
-  `tools/ci` lockfile; the runner image by its
+  `actions/setup-node` and `actions/setup-python`, never the image's own; the runner image by its
   name, `runs-on: ubuntu-26.04`, never `ubuntu-latest`); a bump updates `stack.json` in the same PR, the same value in
   every workflow; `python3 tools/stack_check.py --check` runs in CI. Run `--latest` at least weekly (the brief shows its
-  count daily).
+  count daily). Prettier, Playwright and terser are the exception: their version is the one in `tools/ci/package.json`
+  (rule W12), which `stack.json` reads (`version_from`) and does not copy.
 - Dependabot (`.github/dependabot.yml`) proposes the GitHub Actions, `tools/requirements.txt` and `tools/ci` (the npm
   tools of CI: Prettier, Playwright, terser; rule W12) bumps, one grouped PR a
   week at most per ecosystem. The integrator merges them once every check is green, up to date and squash-merged, with no
   Codex loop for a pure version bump, after reading the release notes of any new major (renamed inputs, permissions,
-  the Pages artifact) and adapting the workflows in the same PR; for pip and `tools/ci` it bumps `stack.json` too (and for
-  terser `TERSER` in `tools/minify.js`; for Prettier the docs that name the version, and a reformat if its output
-  changed, with the comparison of rule W13: `stack_check.py --check` and the formatting check fail until done). The PR runs only
+  the Pages artifact) and adapting the workflows in the same PR; for pip it bumps `stack.json` too. A `tools/ci` bump
+  needs no edit of `stack.json`: a Playwright bump needs nothing more and arrives green. Two bumps arrive red on purpose,
+  until a person has read what they change: terser (`TERSER` in `tools/minify.js`, since it changes the served bytes;
+  `stack_check.py --check` fails until it follows) and Prettier (the docs that name its version, and a reformat if its
+  output changed, with the comparison of rule W13: `stack_check.py --check` and the formatting check fail until done). The PR runs only
   `checks.yml` and `smokes.yml`: after the merge, watch the next run of each workflow that runs on `main` only (Deploy Pages at once;
   Candidate photos, Photos to R2, Analyses report at their next run) and fix forward.
 - Patch and minor bumps, and runtime or action majors, with green checks and identical outputs are the integrator's
