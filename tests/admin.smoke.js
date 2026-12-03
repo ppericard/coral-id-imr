@@ -123,6 +123,20 @@ const toastLog = p =>
     mo.observe(document.body, {childList: true});
   });
 const toastsOf = p => p.evaluate(() => window.__toasts || []);
+// Publish asks in the page (admin-publish.js pubAsk), not in a browser dialog: its sheet's text is what a dialog's message was
+// (kept in `said` when given, one entry a Publish), read before the answer, which is Publish (publishGo) or Cancel
+// (`[data-pub-cancel]`). The sheet may wait for the files that name a subject's units and photos: up to 30 s.
+const publishAsk = async (p, said) => {
+  await p.click('#save');
+  await p.waitForSelector('.adm-pub-sheet', {timeout: 30000});
+  const t = await p.evaluate(() => document.querySelector('.adm-pub-sheet').innerText);
+  if (said) said.push(t);
+  return t;
+};
+const publishGo = async (p, said) => {
+  await publishAsk(p, said);
+  await p.click('[data-pub-go]');
+};
 // A page settled: no demo call in flight (admin-demo.js DEMO_PENDING, which must exist and be 0: a page whose demo is not
 // loaded yet is not settled) and no "Loading…" on the view, for three frames in a row (as settle() below), then `tail` ms;
 // else a failure, "<label>: never settled" (20 s). One sample of DEMO_PENDING === 0 is not enough: a write's answer and the
@@ -1458,7 +1472,7 @@ async function lazyPart(b, base, fails) {
           // then read from every text the toast showed (toastLog), not polled on screen, where another toast can replace it.
           await toastLog(q);
           const t0 = Date.now();
-          await q.click('#save');
+          await publishGo(q, dlg);
           await q
             .waitForFunction(
               ([g, s]) => {
@@ -9295,7 +9309,7 @@ async function lazyPart(b, base, fails) {
         const sum = await lq.evaluate(() => pubSummary());
         if (!/^2 fish light proposals accepted$/m.test(sum) || !/^1 fish light proposal kept as it was$/m.test(sum))
           le.push(`Publish summary ${JSON.stringify(sum)}`);
-        await lq.click('#save');
+        await publishGo(lq, dlg);
         await lq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => le.push('Publish: no "Published" toast'));
@@ -9309,6 +9323,234 @@ async function lazyPart(b, base, fails) {
           le.push(`published ${JSON.stringify({kept: pub.kept, tags: LP.map(x => pub.tags[x.photo])})}`);
         if (le.length) fails.push(`Light proposals: ${le.slice(0, 4).join(' | ')}`);
         await lc.close();
+      }
+      // Publish's review (admin-publish.js; REE-356, Pierre, 2026-11-29 06:41: «je lis à peine ce que valide ce bouton»): a draft
+      // holding each kind of change the review lists (photos excluded, Not this species, photos moved, put back, covers, reports
+      // marked, and a kind it only counts), in a context of its own, at a phone's width and at 1280. The sheet lists each kind
+      // under its heading, the riskiest first, a row with its unit, what changes and the photo's id; the counts of the other
+      // kinds follow under "Also" and the listed kinds are not counted twice; a text that is not ours is shown as text; Cancel
+      // and Escape send nothing and give the focus back; a second click opens no second sheet; Publish sends it all.
+      for (const rw of [390, 1280]) {
+        const rc = await b.newContext({viewport: {width: rw, height: 800}, serviceWorkers: 'block'});
+        await rc.route(
+          u => !u.href.startsWith(base),
+          r => r.abort()
+        );
+        const rq = await rc.newPage(),
+          re = [];
+        rq.on('pageerror', e => re.push(e.message));
+        await rq.goto(base + 'admin.html?demo#fish/photos/tree/key/' + encodeURIComponent('k:3'));
+        await rq
+          .waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && document.querySelector('.adm-tcard'), null, {timeout: 90000})
+          .catch(() => re.push('the family page never drew'));
+        // The data that name the units and photos, read as the review itself reads them (the reports and the fish files)
+        await rq.evaluate(() => Promise.all([fishLoad(true), loadReports(), unitAdmin(FISHS)]));
+        const plan = await rq.evaluate(() => {
+          const gs = Object.keys(DATA.gen).filter(n => photos(n).length >= 4),
+            P = n => photos(n).map(p => p.f),
+            [g1, g2] = gs,
+            G1 = P(g1),
+            G2 = P(g2), // read before the draft changes: a photo sent away leaves photos(n)
+            ex = [G1[0], ...gs.slice(2, 10).map(n => P(n)[0])],
+            C = TLOAD[FISHS.id].C,
+            R = unitRegOf(FISHS),
+            sp = Object.keys(C.cand).filter(s => C.cand[s].length >= 3 && C.species[s]),
+            [s1, s2] = sp,
+            FL = C.cand[s1].map(p => p.f),
+            fam = Object.values(R.ph)[0],
+            reps = REPS.rows
+              .filter(r => !repHandled(r[0]))
+              .slice(0, 3)
+              .map(r => String(r[0])),
+            kept = Object.keys(SAVED.exclude || {})[0],
+            nm = n => unameT(n);
+          // a text that is not ours, as an exclusion's reason: it must show as text
+          DRAFT.exclude = {...DRAFT.exclude, ...Object.fromEntries(ex.map(f => [f, 'excluded'])), [ex[1]]: '<i id="pubx">x</i>'};
+          if (kept) delete DRAFT.exclude[kept];
+          DRAFT.genera[g1] = {...DRAFT.genera[g1], cover: G1.find(f => f !== (SAVED.genera[g1] || {}).cover && !ex.includes(f))};
+          const view = photos(g2).find(p => p.base !== 'macro' && !G2.slice(0, 3).includes(p.f));
+          DRAFT.genera[g2] = {
+            ...DRAFT.genera[g2],
+            out: {[G2[0]]: 'cmp', [G2[1]]: g1},
+            move: {...(DRAFT.genera[g2] || {}).move, [view.f]: 'macro'}
+          };
+          DRAFT.quality = {...DRAFT.quality, [G2[2]]: 1};
+          reps.forEach((id, i) => {
+            const {seen, reps: m} = repStatusSet(DRAFT, id, ['done', 'wait', 'drop'][i]);
+            seen ? (DRAFT.seen = seen) : delete DRAFT.seen;
+            m ? (DRAFT.reps = m) : delete DRAFT.reps;
+          });
+          DRAFT.fish = {
+            ...DRAFT.fish,
+            exclude: {...(DRAFT.fish || {}).exclude, [FL[0]]: 'excluded'},
+            out: {...(DRAFT.fish || {}).out, [FL[1]]: s2, [FL[2]]: 'x'},
+            genera: {...(DRAFT.fish || {}).genera, [s2]: {cover: C.cand[s2][0].f}, [fam.entry]: {cover: fam.f}}
+          };
+          saveDraft();
+          render();
+          return {
+            ex,
+            kept,
+            g1,
+            g2,
+            cover: DRAFT.genera[g1].cover,
+            outs: [G2[0], G2[1]],
+            moved: view.f,
+            fish: {ex: FL[0], to: FL[1], none: FL[2], s1, s2, cover2: C.cand[s2][0].f, fam: fam.entry, famCover: fam.f},
+            names: {g1: nm(g1), g2: nm(g2), g3: nm(gs[2]), s1: C.species[s1].name, s2: C.species[s2].name},
+            reps
+          };
+        });
+        const ids = {
+          ex: [...plan.ex, plan.fish.ex],
+          not: [plan.fish.to, plan.fish.none],
+          mv: [...plan.outs, plan.moved],
+          back: plan.kept ? [plan.kept] : [],
+          cv: [plan.cover, plan.fish.cover2, plan.fish.famCover],
+          rp: plan.reps.map(x => 'Report ' + x)
+        };
+        const said = [],
+          sheet = () =>
+            rq.evaluate(() => ({
+              groups: Object.fromEntries(
+                [...document.querySelectorAll('.adm-pub-g[data-pub]')].map(g => [
+                  g.dataset.pub,
+                  [...g.querySelectorAll('.adm-pub-row')].map(r => ({
+                    id: r.querySelector('code').textContent,
+                    unit: r.querySelector('b').textContent,
+                    what: r.querySelector('span').textContent,
+                    img: !!r.querySelector('img')
+                  }))
+                ])
+              ),
+              order: [...document.querySelectorAll('.adm-pub-g[data-pub]')].map(g => g.dataset.pub),
+              more: [...document.querySelectorAll('.adm-pub-g details summary')].map(s => s.textContent),
+              also: (document.querySelector('.adm-pub-g[data-pub="also"] pre') || {}).textContent || '',
+              injected: !!document.getElementById('pubx'),
+              wide: document.documentElement.scrollWidth - innerWidth,
+              sheet: (r => ({top: r.top, bottom: r.bottom, left: r.left, right: r.right}))(
+                document.querySelector('.adm-pub-sheet').getBoundingClientRect()
+              ),
+              btns: ['[data-pub-go]', '[data-pub-cancel]'].map(s => {
+                const r = document.querySelector(s).getBoundingClientRect();
+                return {top: r.top, bottom: r.bottom, h: r.height};
+              }),
+              inert: !!document.getElementById('save').closest('[inert]'),
+              vh: innerHeight,
+              vw: innerWidth
+            }));
+        await publishAsk(rq, said);
+        const s = await sheet(),
+          kinds = ['ex', 'not', 'mv', 'back', 'cv', 'rp'].filter(k => ids[k].length);
+        if (JSON.stringify(s.order) !== JSON.stringify([...kinds, 'also'])) re.push(`order ${JSON.stringify(s.order)}`);
+        for (const k of kinds) {
+          const got = (s.groups[k] || []).map(r => r.id).sort();
+          if (JSON.stringify(got) !== JSON.stringify([...ids[k]].sort()))
+            re.push(`${k}: rows ${JSON.stringify(got)} for ${JSON.stringify(ids[k])}`);
+        }
+        const row = (k, id) => (s.groups[k] || []).find(r => r.id === id) || {unit: '', what: ''},
+          has = (r, u, w) => r.unit.startsWith(u) && w.test(r.what);
+        // each row: the unit it concerns, what happens to the photo, and a photo (every kind but a report: its photo may be unread)
+        const bad = [
+          [row('ex', plan.ex[0]), plan.names.g1, /^Excluded$/],
+          [row('ex', plan.ex[1]), plan.names.g3, /^Excluded: <i id="pubx">x<\/i>$/],
+          [row('ex', plan.fish.ex), plan.names.s1, /^Excluded$/],
+          [row('not', plan.fish.to), plan.names.s1, new RegExp('^Sent to ' + plan.names.s2.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')],
+          [row('not', plan.fish.none), plan.names.s1, /^No game species$/],
+          [row('mv', plan.outs[0]), plan.names.g2, /^Moved to look-alike comparison$/],
+          [row('mv', plan.outs[1]), plan.names.g2, new RegExp('^Sent to ' + plan.names.g1)],
+          [row('mv', plan.moved), plan.names.g2, /^Moved to Corallites$/],
+          [row('cv', plan.cover), plan.names.g1, /^New cover$/],
+          [row('cv', plan.fish.cover2), plan.names.s2, /^Cover set$/],
+          ...(plan.kept ? [[row('back', plan.kept), '', /^Exclusion lifted$/]] : []),
+          [row('rp', 'Report ' + plan.reps[0]), '', /^Marked Done$/],
+          [row('rp', 'Report ' + plan.reps[1]), '', /^Marked Stand-by$/],
+          [row('rp', 'Report ' + plan.reps[2]), '', /^Marked Dismissed$/]
+        ].filter(([r, u, w]) => !has(r, u, w));
+        if (bad.length) re.push(`rows ${JSON.stringify(bad.map(([r]) => r))}`);
+        if (Object.entries(s.groups).some(([k, L]) => k !== 'rp' && L.some(r => !r.img))) re.push('a row without its photo');
+        // the second rank of the exclusions (ten in all): the first eight, the rest behind "and N more"
+        if (!s.more.includes(`and ${ids.ex.length - 8} more`)) re.push(`more ${JSON.stringify(s.more)} for ${ids.ex.length} exclusions`);
+        // the listed kinds are not counted twice; the others are counted under Also; pubSummary() keeps every kind
+        if (!/^1 quality rating$/m.test(s.also) || /exclusion|report status|cover|photo removed|not this species/.test(s.also))
+          re.push(`also ${JSON.stringify(s.also)}`);
+        const all = await rq.evaluate(() => pubSummary());
+        if (!/^\d+ exclusions$/m.test(all) || !/^3 report statuses$/m.test(all) || !/^\d+ fish photos? removed$/m.test(all))
+          re.push(`pubSummary ${JSON.stringify(all)}`);
+        if (s.injected) re.push('a text that is not ours was read as HTML');
+        if (!s.inert) re.push('the page under the sheet is not out of reach');
+        if (s.wide > 0) re.push(`the page scrolls sideways by ${s.wide}px`);
+        if (s.sheet.left < 0 || s.sheet.right > s.vw + 1 || s.sheet.bottom > s.vh + 1 || s.sheet.top < 0)
+          re.push(`the sheet leaves the screen ${JSON.stringify(s.sheet)}`);
+        if (s.btns.some(x => x.top < 0 || x.bottom > s.vh + 1 || x.h < 40)) re.push(`the buttons ${JSON.stringify(s.btns)}`);
+        if (process.env.SHOTS) await rq.screenshot({path: require('path').join(process.env.SHOTS, `publish-review-${rw}.png`)});
+        // The draft under the sheet does not move while it is open: Undo (Ctrl+Z) never reaches it, and a draft that changed
+        // anyway (a background run, another tab) is listed again at Publish, never sent unseen
+        const jd = () => rq.evaluate(() => JSON.stringify(DRAFT)),
+          d0 = await jd();
+        if (!(await rq.evaluate(() => HIST.length))) re.push('no step to undo: the key check proves nothing');
+        await rq.keyboard.press('Control+z');
+        if ((await jd()) !== d0) re.push('Undo reached the draft under the sheet');
+        await rq.evaluate(() => (DRAFT.exclude = {...DRAFT.exclude, 'late-photo': 'excluded'}));
+        await rq.click('[data-pub-go]');
+        const late = await rq.evaluate(() => ({
+          open: !!document.querySelector('.adm-pub'),
+          listed: !!document.querySelector('.adm-pub') && document.querySelector('.adm-pub').textContent.includes('late-photo')
+        }));
+        if (!late.open || !late.listed) re.push(`a draft changed under the sheet was not listed again ${JSON.stringify(late)}`);
+        await rq.evaluate(() => {
+          const E = {...DRAFT.exclude};
+          delete E['late-photo'];
+          DRAFT.exclude = E;
+        });
+        // Cancel, Escape: nothing sent, the draft kept, the focus back on Publish
+        const sent = () => rq.evaluate(() => Object.keys(SAVED.exclude || {}).length + Object.keys(SAVED.reps || {}).length);
+        const n0 = await sent();
+        await rq.click('[data-pub-cancel]');
+        let st = await rq.evaluate(() => ({
+          open: !!document.querySelector('.adm-pub'),
+          focus: document.activeElement.id,
+          inert: !!document.querySelector('[inert]')
+        }));
+        if (st.open || st.focus !== 'save' || st.inert || (await sent()) !== n0) re.push(`Cancel ${JSON.stringify(st)}`);
+        await publishAsk(rq);
+        await rq.keyboard.press('Escape');
+        st = await rq.evaluate(() => ({
+          open: !!document.querySelector('.adm-pub'),
+          focus: document.activeElement.id,
+          inert: !!document.querySelector('[inert]')
+        }));
+        if (st.open || st.focus !== 'save' || st.inert || (await sent()) !== n0) re.push(`Escape ${JSON.stringify(st)}`);
+        // a second click while the sheet is on its way opens no second one
+        await rq.evaluate(() => {
+          save();
+          save();
+        });
+        await rq.waitForSelector('.adm-pub-sheet', {timeout: 30000});
+        await rq.waitForTimeout(300);
+        if ((await rq.evaluate(() => document.querySelectorAll('.adm-pub').length)) !== 1) re.push('a second click opened a second sheet');
+        await rq.click('[data-pub-cancel]');
+        // Publish sends it all (the demo keeps it in memory)
+        await toastLog(rq);
+        await publishGo(rq);
+        await rq
+          .waitForFunction(() => /^Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 20000})
+          .catch(() => re.push('no "Published" toast'));
+        const pub = await rq.evaluate(
+          ([p]) => ({
+            ex: p.ex.every(f => f in (SAVED.exclude || {})),
+            kept: !p.kept || (SAVED.exclude || {})[p.kept] === undefined,
+            cover: SAVED.genera[p.g1].cover === p.cover,
+            out: (SAVED.genera[p.g2].out || {})[p.outs[1]] === p.g1,
+            fish: (SAVED.fish.exclude || {})[p.fish.ex] === 'excluded' && SAVED.fish.out[p.fish.none] === 'x',
+            reps: p.reps.every(id => repStatus(SAVED, id) !== 'open'),
+            clean: !document.querySelector('.adm-pub') && !!document.getElementById('save').disabled
+          }),
+          [plan]
+        );
+        if (Object.values(pub).some(x => !x)) re.push(`published ${JSON.stringify(pub)}`);
+        if (re.length) fails.push(`${rw}px Publish's review: ${re.slice(0, 4).join(' | ')}`);
+        await rc.close();
       }
       // The sea slugs' admin photo pages (2026-11-17; Pierre: "Tu peux compléter tout ce qui manque pour les
       // nudibranches?"): Photos › Tree on their tree, the fish's photo tools on their own part of the curation (admin.js
@@ -9684,7 +9926,7 @@ async function lazyPart(b, base, fails) {
         await cwait(() => /No cover proposal left/.test(document.getElementById('view').textContent));
         const sum = await cq.evaluate(() => pubSummary());
         if (!/^1 fish cover proposal kept as it was$/m.test(sum)) ce.push(`Publish summary ${JSON.stringify(sum)}`);
-        await cq.click('#save');
+        await publishGo(cq, dlg);
         await cq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => ce.push('Publish: no "Published" toast'));
@@ -9867,7 +10109,7 @@ async function lazyPart(b, base, fails) {
         // Publish: counted per rank, the published fish part holds the two edits and no empty map.
         const sum = await sq.evaluate(() => pubSummary());
         if (!/^2 fish family sheet edits$/m.test(sum)) se.push(`Publish summary ${JSON.stringify(sum)}`);
-        await sq.click('#save');
+        await publishGo(sq, dlg);
         await sq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => se.push('Publish: no "Published" toast'));
@@ -9978,7 +10220,7 @@ async function lazyPart(b, base, fails) {
         // Publish: counted, and the published fish part carries the exception and no empty map.
         const sum = await sq.evaluate(() => pubSummary());
         if (!/^1 fish name exception$/m.test(sum)) se.push(`Publish summary ${JSON.stringify(sum)}`);
-        await sq.click('#save');
+        await publishGo(sq);
         await sq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => se.push('Publish: no "Published" toast'));
@@ -10089,7 +10331,7 @@ async function lazyPart(b, base, fails) {
         await swait(() => document.querySelector('#view .adm-ccn .is-fresh'));
         const sum = await sq.evaluate(() => pubSummary());
         if (!/^1 fish common name list$/m.test(sum)) se.push(`Publish summary ${JSON.stringify(sum)}`);
-        await sq.click('#save');
+        await publishGo(sq);
         await sq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => se.push('Publish: no "Published" toast'));
@@ -10357,7 +10599,7 @@ async function lazyPart(b, base, fails) {
         const sum = await sq.evaluate(() => pubSummary());
         if (!/^1 fish circle edit$/m.test(sum) || !/^2 fish look-alike pair edits$/m.test(sum))
           se.push(`Publish summary ${JSON.stringify(sum)}`);
-        await sq.click('#save');
+        await publishGo(sq, dlg);
         await sq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => se.push('Publish: no "Published" toast'));
@@ -10528,7 +10770,7 @@ async function lazyPart(b, base, fails) {
         const sum = await sq.evaluate(() => pubSummary());
         if (!/^1 coral genus sheet edit$/m.test(sum) || !/^1 coral look-alike pair edit$/m.test(sum))
           se.push(`Publish summary ${JSON.stringify(sum)}`);
-        await sq.click('#save');
+        await publishGo(sq, dlg);
         await sq
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 15000})
           .catch(() => se.push('Publish: no "Published" toast'));
@@ -11511,22 +11753,16 @@ async function lazyPart(b, base, fails) {
             r5.out !== 270
           )
             fails.push(`${w}px Rotate: fish ${JSON.stringify(r5)}`);
-          // Publish's confirm lists both (refused here: the Publish below sends them).
-          const m = await p.evaluate(() => {
-            const c = window.confirm;
-            let m = null;
-            window.confirm = x => ((m = x), false);
-            document.getElementById('save').click();
-            window.confirm = c;
-            return m;
-          });
+          // Publish's review lists both (cancelled here: the Publish below sends them).
+          const m = await publishAsk(p);
+          await p.click('[data-pub-cancel]');
           if (!/^1 rotation$/m.test(m || '') || !/^1 fish photo rotation$/m.test(m || ''))
             fails.push(`${w}px Rotate: Publish's summary ${JSON.stringify(m)}`);
         } else fails.push(`${w}px Rotate: no fish candidate with the Crop tool`);
       }
       errs.length = 0;
       if (await p.isEnabled('#save')) {
-        await p.click('#save');
+        await publishGo(p);
         await p
           .waitForFunction(() => /Published/.test((document.querySelector('.adm-toast') || {}).textContent || ''), null, {timeout: 10000})
           .catch(() => fails.push(`${w}px Publish: no "Published" toast`));

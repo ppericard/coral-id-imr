@@ -689,6 +689,143 @@ body.adm-dragging * {
   box-shadow: var(--shadow-hover);
   font-size: 0.9rem;
 }
+/* Publish's review (admin-publish.js, REE-356): a sheet from the bottom on a phone, a centred card from 600 px; the buttons stay
+   in reach under the scrolling list. Removals (a photo leaving play) carry the --bad rule; one hue, one meaning. */
+.adm-pub {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.adm-pub-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 92dvh;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--r) var(--r) 0 0;
+  box-shadow: var(--shadow-hover);
+  outline: 0;
+}
+.adm-pub-sheet h2 {
+  margin: 0;
+  padding: 14px 16px 10px;
+  font-size: var(--fs-l);
+  line-height: 1.2;
+  border-bottom: 1px solid var(--line);
+}
+.adm-pub-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 8px;
+}
+.adm-pub-note {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: var(--fs-s);
+}
+.adm-pub-g h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding-left: 10px;
+  border-left: 4px solid var(--line);
+  font-size: var(--fs-m);
+}
+.adm-pub-g.out h3 {
+  border-left-color: var(--bad);
+  color: var(--bad);
+}
+.adm-pub-g h3 small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+.adm-pub-g ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-pub-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.adm-pub-row img,
+.adm-pub-none {
+  width: 64px;
+  height: 48px;
+  border-radius: var(--r-xs);
+  object-fit: cover;
+  background: var(--surface-2);
+}
+.adm-pub-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.adm-pub-row b small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.adm-pub-row span {
+  font-size: var(--fs-s);
+}
+.adm-pub-row code {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.adm-pub-g details summary {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm-pub-g pre {
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  font: inherit;
+  font-size: var(--fs-s);
+  white-space: pre-wrap;
+}
+.adm-pub-foot {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.adm-pub-foot .next {
+  flex: 1;
+  align-self: auto;
+  text-align: center;
+}
+@media (min-width: 600px) {
+  .adm-pub {
+    align-items: center;
+  }
+  .adm-pub-sheet {
+    border-radius: var(--r);
+  }
+}
 .lb-cap code {
   font-size: 0.75rem;
   opacity: 0.8;
