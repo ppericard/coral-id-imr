@@ -6546,6 +6546,94 @@ html.touring .unlock {
   width: 100%;
   text-align: center;
 }
+/* The ultimate exam's card on My progress (progress.js ultCard): under the player's card, in the board's column on phones
+   and tablets; on desktop in the side column's grid row under it, the What I learn card and the side column a row lower
+   (the player's card's placement below, .pboard > .pbadge). */
+.pult {
+  margin-top: 0;
+}
+@media (min-width: 1024px) {
+  .pgame.pboard:has(> .pult) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .pgame.pboard:has(> .pult):has(> .wil) {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .pboard > .pult {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pboard:has(> .pult) > .wil {
+    grid-row: 3;
+  }
+  .pboard:has(> .pult) > .pgwrap {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .pboard:has(> .pult) > .gside {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .pboard:has(> .pult):has(> .wil) > .pgwrap {
+    grid-row: 1 / span 4;
+  }
+  .pboard:has(> .pult):has(> .wil) > .gside {
+    grid-row: 4;
+  }
+}
+/* Its line over each of its questions (quiz.js ultBar): what it is, the question, the misses, Pause. A line of its own
+   above the prompt. */
+.ultbar {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-size: var(--fs-s);
+}
+.ultbar span {
+  color: var(--muted);
+}
+.ultbar a {
+  margin-left: auto;
+  padding: 6px 0;
+}
+/* Its end (quiz.js ultEnd): passed, or stopped at too many misses. */
+.ultend {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 20px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.ultend.ok {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.ultend .kick {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ultend h2 {
+  margin: 4px 0 8px;
+}
+.ultend .ultgo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 16px 0 0;
+}
 /* The progress ring in a medallion (app.js cardRing): the % now strong, a former % faint behind it. */
 .ulring {
   width: 80px;
