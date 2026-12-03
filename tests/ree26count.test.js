@@ -107,18 +107,23 @@ test('count.js: a learned mark is lost once, as quiz.js drops s.mx; a later fals
     row(90, U[1], U[3], U, 'quiz')
   ];
   const caps = K.capture(ROOT, {answers: [LOG.slice(), ...ex], progress: null});
-  // the setting the case needs: the bar back above DOM.KEEP before the second false alarm, under it after
-  const bars = [];
+  // the setting the case needs: the bar back above DOM.KEEP before the second false alarm, under it after. The replay's
+  // rows hold each unit in the id the sheet keeps it in (the corals' id scheme since REE-256 step 6c): read through
+  // core.js unitIn, as the replay keys its records.
+  const idOf = u => C.unitIn(C.subjectOf('coral'), u),
+    [u0, u1, u3] = [U[0], U[1], U[3]].map(x => idOf(x.u)),
+    bars = [];
   const out = K.count(caps, C, R => {
     const f = K.instrument(C, SRC);
     return f({
       before: (id, r, P, i) => R.before(id, r, P, i),
       after: (id, r, P, i) => {
         R.after(id, r, P, i);
-        if (i.t === U[0].u || i.t === U[1].u) bars.push(C.barOf(P[U[3].u], P, U[3].u));
+        if (i.t === u0 || i.t === u1) bars.push(C.barOf(P[u3], P, u3));
       }
     });
   });
+  assert.strictEqual(bars.length, 10, 'the bar read after both false alarms and the 8 clean offers between them');
   const s = out.subjects.coral;
   assert.strictEqual(s.exams.passed, 1);
   assert.ok(
