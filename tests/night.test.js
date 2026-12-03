@@ -41,7 +41,7 @@ const report = snap => {
 };
 const NIGHT = {start: '2026-11-17T17:30:00+08:00', end: '2026-11-18T04:00:00+08:00'};
 
-test('a night with work: merged PRs and their agent time, red trains, what is still open and why, the queue', () => {
+test('a night with work: merged PRs and their agent time, red trains, what is still open and why', () => {
   const out = report({
     ...NIGHT,
     merged: [
@@ -53,9 +53,7 @@ test('a night with work: merged PRs and their agent time, red trains, what is st
       {branch: 'train/20261117-1200', conclusion: 'success', failed: []},
       {branch: 'train/20261117-1300', conclusion: 'failure', failed: ['Smokes: failure']}
     ],
-    opened: [{n: 1061, title: 'Sea slug editor', why: 'needs-pierre, green'}],
-    queue: ['Fish basics (#1108)', 'Sea slug achievements 60-100%'],
-    prs: {1108: 'open, checks running'}
+    opened: [{n: 1061, title: 'Sea slug editor', why: 'needs-pierre, green'}]
   });
   assert.match(out, /^Night Tue 17 Nov 17:30 → Wed 18 Nov 04:00 \(Manila\)/);
   assert.match(out, /Merged: 3 PRs, 2\.5 h of agent time/);
@@ -63,17 +61,17 @@ test('a night with work: merged PRs and their agent time, red trains, what is st
   assert.match(out, /#1060 Docs \(agent time not measured\)/);
   assert.match(out, /Trains: 2 run, 1 red\n {2}train\/20261117-1300: Smokes: failure/);
   assert.match(out, /Opened and still open: 1\n {2}#1061 Sea slug editor: needs-pierre, green/);
-  assert.match(out, /Night queue: 2 items, 1 started/);
-  assert.match(out, /Fish basics \(#1108\) \[#1108 open, checks running\]/);
-  assert.match(out, /Sea slug achievements 60-100% \[NOT STARTED\]/);
+  // The night's launches are Linear's (REE-389): the report points there and reads no STATUS section.
+  assert.match(out, /^Launches: .* in Linear \(not read here\)$/m);
+  assert.doesNotMatch(out, /Night queue|STATUS/);
   assert.doesNotMatch(out, /Nothing merged/);
 });
 
-test('an empty night says so, and a missing queue is named', () => {
-  const out = report({...NIGHT, merged: [], trains: [], opened: [], queue: null, prs: {}});
+test('an empty night says so; a snapshot saved with the old queue keys reports the same', () => {
+  const out = report({...NIGHT, merged: [], trains: [], opened: []});
   assert.match(out, /Merged: 0 PRs\n/);
-  assert.match(out, /Night queue: none written in docs\/STATUS\.md/);
   assert.match(out, /⚠ Nothing merged and no PR opened during the night\./);
+  assert.strictEqual(report({...NIGHT, merged: [], trains: [], opened: [], queue: ['Fish basics (#1108)'], prs: {}}), out);
 });
 
 // Codex review #1117: a busy night has more than 100 workflow runs; every page is read.
@@ -91,16 +89,6 @@ night.gh = lambda path: pages[int(path.rsplit('=', 1)[1])]
 early = night.gh_all('x?per_page=100', stop=lambda p: p['i'] >= 99)
 print(json.dumps([len(all_runs), calls_all, len(early)]))`);
   assert.deepStrictEqual(JSON.parse(out), [201, 3, 100]);
-});
-
-test('the queue is read from STATUS "## Night queue", "None" meaning empty', () => {
-  const q = s => JSON.parse(py(`print(json.dumps(night.queue(${JSON.stringify(s)})))`));
-  assert.deepStrictEqual(q('# Status\n\n## Night queue\n\n- Fish basics (#1108)\n- Sea slug\n  achievements\n\n## Last stop\n\nx\n'), [
-    'Fish basics (#1108)',
-    'Sea slug achievements'
-  ]);
-  assert.deepStrictEqual(q('## Night queue\n\n- None\n'), []);
-  assert.strictEqual(q('## Now\n\nx\n'), null);
 });
 
 test('legacy --night-due reports uncertainty without touching a marker or demanding the report', t => {

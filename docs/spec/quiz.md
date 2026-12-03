@@ -61,10 +61,14 @@ Free-text answers: `model.js` `TYPED`, `typedP`, `examTyped`; `quiz.js` `typeFor
   `typedShare(genScore(g), TYPED)`: none below `TYPED.from`, then a straight line between the points `TYPED.at`
   ([progress, share]), flat after the last; never a comeback question, an Again or a duel. **Every tunable number is in
   `TYPED`** (`from`, `at`, `exam`, and `k` = Infinity: no guess rate); its values are placeholders from the learnsim
-  study, to be retuned.
+  study, to be retuned. **The trial** (`TYPED_TRIAL`, REE-381): a unit with `right` (2) right answers and an ability of
+  `ability` (1.5) or more is asked typed with the chance `share` (0.3) where its bar gives less, `typedP` being the larger
+  of the two (`typedTrial` says when the trial is what raised it); one switch, `on`, gives the bar's share alone.
 - **Matching.** The answer is matched with a light spelling tolerance (1 edit up to 6 letters, 2 beyond; a swap of two
   letters is one) against every unit the app knows and their old names ("formerly X" in their own lines); a word that
-  is no unit, or as close to two, is no answer (the player is asked to check the spelling).
+  is no unit, or as close to two, is no answer (the player is asked to check the spelling). The index of those names
+  (`typeNames`, kept per data, subject, curation and the subject's `namesKey`) is built ahead in idle time whenever the photo
+  quiz shows something and finds it out of date (`quizPhoto`, `typeNamesSoon`), so a typed answer does not pay its build.
 - **Another rank or a common name.** On a question below the subject's rank (a fish scientific genus), a text that
   reads as another rank's name or a common name is told so instead of the spelling message (`core.js` `typeElse`,
   `quiz.js` `typeKind`, `typeKindMsg`, `app.js` `UNITS` fish `typeOther`: the scientific genus names of fish.json, never
@@ -92,7 +96,9 @@ Free-text answers: `model.js` `TYPED`, `typedP`, `examTyped`; `quiz.js` `typeFor
   meanwhile. A close typo of another unit is a wrong answer (`'other'`). The mastery exam's typed questions and Tools ›
   Type the genus take the same step.
 - **Logged** with the answer: `ty` (the raw text first typed, every typed answer) and `tr` (the step's outcome), the
-  Answers tab's Typed and Retyped right columns; the mode `quiz|t` (`quiz|t|x` in the exam).
+  Answers tab's Typed and Retyped right columns; the mode `quiz|t` (`quiz|t|x` in the exam). Every question whose typed
+  chance came from the trial, typed or not, carries `|e` in its mode (`quiz|e`, `quiz|e|t`), so the log counts the players
+  the trial reached and how often it typed them ([sync.md](sync.md) "Mode").
 - **Scoring** (`answer`): k infinite, so the Elo expectation has no 1/k floor (the ability, the global level, the logged
   `e`, the opening hold); a right answer counts in full in the progress (`pgWeight`: every unit, look-alikes included,
   was a possible answer), a miss weighs what it proves (`pgMissW`); a unit typed by mistake counts against both units,
@@ -242,7 +248,8 @@ comeback question, a mastery exam question). One engine (`quiz.js` `PEND`, `pend
 - **Kept** by `quizPhoto` and `quizDuel` when the question shows (`pendShow`), in the device key `reefid-<dev>pending`
   (`{game: record}`, `pendKey`; the corals' `reefid-pending`): never synced, cleared at sign-out and account deletion
   (`sync.js` `signOutClear`, rule D7), at most `PEND.MAX` games. The record holds units, choices, photo files with their
-  view and the format's flags (its kind, the typed, exam, custom and comeback marks, the pair's order, and for a species
+  view and the format's flags (its kind, the typed, exam, custom and comeback marks, the typed trial's, `tr`, so the
+  answer is still logged `|e`, the pair's order, and for a species
   asked by its scientific name the names' display, `sv`: `sciShow` draws it at random, so it is drawn once and comes
   back as it was, never a second look at the common names): never HTML, a prompt or a photo record. `answer` ends it (`go`: any answer, "I don't know" included), so an answered question is
   never kept, reloaded after its feedback or not.

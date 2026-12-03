@@ -4,6 +4,9 @@
 # Earlier guesses (forms.json, quality.json) are left out on purpose, so the judge looks at each photo afresh.
 # Usage: python3 tools/judging_manifest.py   (from the repo root; re-run after curation.json or data.json change)
 import json, os, sys
+import cliargs  # strict arguments: it takes none, --help prints this header and exits 0, anything else exits 2 (REE-385)
+_USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:5] if l.startswith('# '))
+if cliargs.parse(sys.argv[1:], _USAGE)[0]: cliargs.usage_error(_USAGE, 'This tool takes no argument')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 J = lambda p: json.load(open(os.path.join(ROOT, p)))

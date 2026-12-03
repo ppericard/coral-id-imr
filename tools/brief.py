@@ -499,6 +499,8 @@ def infra_line(snap, ago=None):
 
 
 def status_notes():
+    """The last question number and the last reports and events check, from docs/STATUS.md: the integrator's short
+    entry point, which keeps only what Linear cannot hold (REE-389)."""
     try:
         text = open(os.path.join(ROOT, 'docs/STATUS.md'), encoding='utf8').read()
     except OSError:
@@ -845,7 +847,7 @@ def brief(short, at):
     # Where to start (Project Home, Drive): in the short brief its own line right after the time line, and the PRs and
     # branches share one line to keep the 5-line cut.
     tl = tracker_line()
-    # STATUS holds the last number and may hold parked questions. Linear holds the open decisions.
+    # STATUS holds only the last number; the questions themselves are on their Linear issues (REE-389).
     number = 'last number Q%s' % q_last if q_last is not None else 'last number unknown'
     q = 'Questions for Pierre: Linear Decisions for Pierre · %s (docs/STATUS.md)' % number
     lines += [q + ' · ' + remind] if short else [q, 'Players: ' + remind]

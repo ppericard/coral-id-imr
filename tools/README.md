@@ -52,7 +52,7 @@ Conventions that hold across them:
 | `agent_guard.py` | The same on Agent: refuses a launch without `model` and `effort`; logs each |
 | `issue_guard.py` | The same on Linear's `save_issue`: refuses a new issue whose description has no `Searched:` line |
 | `instr_log.py` | Session hooks log which instruction files reached which agent, and why |
-| `night.py` | The night report: what the agents did from 17:30 to 04:00 Manila (PRs merged with their agent time, trains, PRs left open, the night queue) |
+| `night.py` | The night report: what the agents did from 17:30 to 04:00 Manila (PRs merged with their agent time, trains, PRs left open; the night's launches are in Linear) |
 | `effort.py` | Measures the agent time of merged PRs, so an estimate cites comparable ones; `--check FILE.md` checks a study |
 | `asked.py` | Searches the answers ledger, the rules and the decision records before any question to Pierre |
 | `answers_check.py` | Every ledger answer names its doc; nothing answered is cited as waiting (the docs test) |
