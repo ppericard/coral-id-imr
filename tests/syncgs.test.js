@@ -39,6 +39,9 @@ function withCopy(fn) {
     fs.copyFileSync(path.join(ROOT, GS), path.join(d, GS));
     fs.cpSync(path.join(ROOT, SRC), path.join(d, SRC), {recursive: true});
     fs.cpSync(path.join(ROOT, 'core'), path.join(d, 'core'), {recursive: true});
+    // the copy starts with head.gs's version record as Code.gs's (on a train it may lag: --fix sets it, rule D3)
+    const r = gs(d, '--fix');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     return fn(d);
   } finally {
     fs.rmSync(d, {recursive: true, force: true});
@@ -78,16 +81,29 @@ test('every part is non-empty whole lines, begins on a line found once in Code.g
   });
 });
 
+// The version record (rule D3): line 1 and `const VERSION = N;` are Code.gs's, assigned on main by the version queue, and
+// head.gs holds a copy (tools/sync_gs.py with_version): the parts are read from this tree, with Code.gs's record in them.
+const LINE1 =
+  /^\/\/ IMR Reef ID: progress sync for the RAs, stored in this Google Sheet\. VERSION \d+ \(\d{4}-\d\d-\d\d\)\. History: tools\/sync\/HISTORY\.md in the repository\.$/;
+const withVersion = (text, code) => {
+  const l1 = code.split('\n')[0],
+    v = (code.match(/^const VERSION = \d+;/m) || [])[0];
+  let t = text;
+  if (LINE1.test(l1) && LINE1.test(t.split('\n')[0])) t = l1 + t.slice(t.indexOf('\n'));
+  if (v) t = t.replace(/^const VERSION = \d+;/m, v);
+  return t;
+};
+
 test('the join is byte-identical: the parts in order, then the core block, are Code.gs', () => {
   const code = read(ROOT, GS);
-  const own = NAMES.map(n => read(ROOT, SRC + '/' + n)).join('');
+  const own = withVersion(NAMES.map(n => read(ROOT, SRC + '/' + n)).join(''), code);
   assert.ok(code.startsWith(own), 'the parts are the code before the block');
   const rest = code.slice(own.length);
   assert.ok(rest.startsWith(HEAD) && rest.endsWith(END + 'return module.exports; })();\n'), 'then the core block, which ends the file');
   assert.strictEqual(Buffer.compare(Buffer.from(own + rest, 'utf-8'), fs.readFileSync(path.join(ROOT, GS))), 0);
   // VERSION and line 1 sit in head.gs, the first part; MANIFEST_SHA256 in selfupdate.gs (rule D3; sheet_version.py)
   const head = read(ROOT, SRC + '/head.gs');
-  assert.ok(head.startsWith(code.split('\n')[0] + '\n'));
+  assert.match(head.split('\n')[0], LINE1);
   assert.match(head, /^const VERSION = \d+;/m);
   assert.match(read(ROOT, SRC + '/selfupdate.gs'), /^const MANIFEST_SHA256 = '[0-9a-f]{64}';/m);
   assert.strictEqual(
@@ -97,6 +113,47 @@ test('the join is byte-identical: the parts in order, then the core block, are C
     SRC + '/head.gs'
   );
 });
+
+// #1762's red train (2026-12-03): main took v259 through the version queue while the branch waited, so the merged tree
+// held Code.gs at v259 and the branch's head.gs at v258. The version record is Code.gs's (rule D3): that tree passes, says
+// the copy lags, and --fix writes the copy; any other difference in head.gs is still refused.
+test('a version assigned on main while the branch waits: Code.gs keeps the record, head.gs lags with a note, --fix sets it', () =>
+  withCopy(d => {
+    const s = read(d, GS),
+      head = read(d, SRC + '/head.gs'),
+      v = Number(s.match(/^const VERSION = (\d+);/m)[1]);
+    const bumped = s
+      .replace(/^(\/\/ IMR Reef ID: .*? VERSION )\d+ \(\d{4}-\d\d-\d\d\)/, `$1${v + 1} (2099-01-02)`)
+      .replace(/^const VERSION = \d+;/m, `const VERSION = ${v + 1};`);
+    assert.notStrictEqual(bumped, s);
+    write(d, GS, bumped); // as git merges main's Code.gs beside the branch's head.gs
+    const r = gs(d, '--check');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(
+      r.stdout,
+      new RegExp(`note: tools/sync/src/head\\.gs still holds an older copy of the version record[^\\n]*const VERSION = ${v + 1};`)
+    );
+    assert.strictEqual(read(d, SRC + '/head.gs'), head, '--check writes nothing');
+    const f = gs(d, '--fix');
+    assert.strictEqual(f.status, 0, f.stdout + f.stderr);
+    assert.match(f.stdout, /tools\/sync\/src\/head\.gs: its version record set to/);
+    assert.strictEqual(read(d, GS), bumped, 'Code.gs keeps the assigned version');
+    assert.match(read(d, SRC + '/head.gs'), new RegExp(`^const VERSION = ${v + 1};`, 'm'));
+    assert.ok(read(d, SRC + '/head.gs').startsWith(bumped.split('\n')[0] + '\n'));
+    assert.doesNotMatch(gs(d, '--check').stdout, /note:/);
+    // only the version record: any other line of head.gs that differs is still refused
+    write(d, SRC + '/head.gs', read(d, SRC + '/head.gs').replace('const SALT', '// added\nconst SALT'));
+    assert.match(gs(d, '--check').stderr, /tools\/sync\/src\/head\.gs line \d+/);
+    // the other way (the queue keeps the branch's Code.gs on a conflict; the merged head.gs holds main's newer record):
+    // Code.gs behind its parts is refused, and --fix gives it the newer record, never the older
+    write(d, SRC + '/head.gs', read(d, SRC + '/head.gs').replace('// added\nconst SALT', 'const SALT'));
+    write(d, GS, s);
+    const behind = gs(d, '--check');
+    assert.notStrictEqual(behind.status, 0);
+    assert.match(behind.stderr, /first differs at line 1 \(tools\/sync\/src\/head\.gs line 1\)/);
+    assert.strictEqual(gs(d, '--fix').status, 0);
+    assert.strictEqual(read(d, GS), bumped, 'the newer version record, from head.gs');
+  }));
 
 test('the check writes nothing: Code.gs, the parts and core/ are as they were', () =>
   withCopy(d => {

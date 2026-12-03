@@ -207,6 +207,8 @@ const coreRepo = (d, pr, main, opts = {}) => {
   g('push', '-q', 'origin', 'claude/part');
   g('checkout', '-q', 'main');
   for (const [f, s] of Object.entries(main)) w(f, s);
+  // main's assign (sheet_version.py --assign) writes the version record in Code.gs, which holds it (rule D3), and head.gs
+  if (opts.mainEditsGs) w('tools/sync/Code.gs', opts.mainEditsGs(fs.readFileSync(path.join(repo, 'tools/sync/Code.gs'), 'utf8')));
   run(repo, 'python3', '-E', 'tools/sync_core.py', '--fix');
   run(repo, 'python3', '-E', 'tools/sync_gs.py', '--fix');
   g('add', '-A');
@@ -252,7 +254,8 @@ const TWO_GS_PARTS = [
   {
     'tools/sync/src/two.gs': '// part two, changed on main\nfunction two() {}\n\n',
     'tools/sync/src/head.gs': HDR + '6 (y).\nconst VERSION = 6;\n'
-  }
+  },
+  {mainEditsGs: s => s.replace(HDR + '5 (x).\nconst VERSION = 5;\n', HDR + '6 (y).\nconst VERSION = 6;\n')}
 ];
 
 for (const script of ['uptodate.sh', 'assignver.sh'])

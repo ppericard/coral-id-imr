@@ -35,7 +35,10 @@ written with `tools/datajson.py`.
   two tools chain: a core part changed, `sync_core.py --fix` (core.js and the block); a sheet part changed,
   `sync_gs.py --fix` (all of `Code.gs`); each `--check` needs the other's files in step. `sheet_version.py --assign` and
   `--digest` write their lines (line 1 and `VERSION` in `head.gs`, `MANIFEST_SHA256` in `selfupdate.gs`) into the parts
-  as well as `Code.gs`. The deployed script stays one file and the self-update is unchanged.
+  as well as `Code.gs`. The version record (line 1, `const VERSION`) only goes up (rule D3): the join takes the newer
+  of `Code.gs`'s and `head.gs`'s, so `head.gs`'s copy lagging a version `main` assigned meanwhile passes `--check` with a
+  note (the merge train merges a PR as it is) and `--fix` sets it; the queue's merge, which keeps the branch's
+  `Code.gs` on a conflict, takes `main`'s from the merged `head.gs`. The deployed script stays one file and the self-update is unchanged.
 - **`photos.py`**: the four photo sizes (`SIZES`, `save()`, `remove()`) and where a photo lives (`online()`: on R2 only;
   `gitonly()`: in git; `every()`; `path()`: a local file, copied from R2 when need be; `url()`); run alone it fills the
   missing smaller files of `img/`; `--check` (CI), `--r2-list` (for `r2_sync.sh`).

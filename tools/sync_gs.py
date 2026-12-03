@@ -23,7 +23,9 @@ Write in the part (--where N names the one holding Code.gs line N), then --fix. 
 core part runs python3 tools/sync_core.py --fix (core.js, and the block in Code.gs), a change to a sheet part runs this
 --fix (all of Code.gs from both lists); each --check passes only when the other's files agree too, so CI runs both. Rule
 D3 is unchanged: line 1 and `const VERSION` sit in head.gs, the first part, and only tools/sheet_version.py --assign
-changes them, at merge; it writes Code.gs's new text through its parts (write_text below), as --digest does for
+changes them, at merge. That version record only goes up, and the join takes the newer of Code.gs's and head.gs's (wanted),
+so a version assigned on main while a PR waits leaves the PR's head.gs a copy behind in the merged tree, which passes with
+a note, and --fix writes the copy (the merge train merges a PR as it is, with no regeneration); it writes Code.gs's new text through its parts (write_text below), as --digest does for
 MANIFEST_SHA256 (selfupdate.gs). --cut is the way back for an edit made in Code.gs itself (a branch from before the cut, or
 a habit): it cuts Code.gs's own code at the first line of each part, which --check keeps unique in Code.gs.
 
@@ -107,6 +109,47 @@ def joined(parts):
     return join_parts([text for _, text in parts])
 
 
+# The version record (rule D3): line 1's version and date, and `const VERSION = N;`. Code.gs holds the one that is assigned
+# (tools/sheet_version.py --assign, the queue's mainver.py, the self-update reads it there), and head.gs a copy of it.
+# The join takes the newer of the two (wanted), so a version assigned on main while a branch waits never makes the merged
+# Code.gs "not its parts" (the merge train merges the PR as it is: REE-380, #1762's red train of 2026-12-03); --fix,
+# --cut and --assign write the copy in head.gs again, and --check says when that copy lags.
+LINE1 = re.compile(r'^// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet\. VERSION \d+ \(\d{4}-\d\d-\d\d\)\.'
+                   r' History: tools/sync/HISTORY\.md in the repository\.$')
+VERSION_LINE = re.compile(r'^const VERSION = \d+;', re.M)
+
+
+def version_record(text):
+    """(line 1 when it is the short header, the `const VERSION = N;` it holds first), each None when absent."""
+    first = text.split('\n', 1)[0]
+    m = VERSION_LINE.search(text)
+    return (first if LINE1.match(first) else None), (m.group(0) if m else None)
+
+
+def with_version(text, gs):
+    """text (the parts joined, or a part) with Code.gs's version record in place of its own, where both have one."""
+    (l1, v), (t1, tv) = version_record(gs), version_record(text)
+    if l1 and t1:
+        text = l1 + text[len(t1):]
+    if v and tv:
+        text = VERSION_LINE.sub(lambda m: v, text, count=1)
+    return text
+
+
+def version_of(text):
+    m = VERSION_LINE.search(text)
+    return int(m.group(0)[len('const VERSION = '):-1]) if m else -1
+
+
+def wanted(parts, gs):
+    """Code.gs as its parts make it, with the newer of the two version records, Code.gs's on a tie. VERSION only ever goes
+    up (rule D3), and either copy can be the one left behind by a merge: head.gs in the merge train (a version assigned on
+    main while the PR waited), Code.gs in the queue (its branch's side taken on a conflict, the merged head.gs holding
+    main's). tools/sheet_version.py --check still holds the record to its base."""
+    own = joined(parts)
+    return with_version(own, own if version_of(own) > version_of(gs) else gs)
+
+
 def first_line(text):
     return text.split('\n', 1)[0] + '\n'
 
@@ -167,8 +210,8 @@ def problems(root):
     part it comes from)."""
     parts = sources(root)
     out = part_problems(root, parts)
-    want = joined(parts)
     gs = read(root, GS)
+    want = wanted(parts, gs)
     if gs != want:
         if split(gs)[0] is None:
             out.append(split(gs)[2])
@@ -251,15 +294,25 @@ def main():
         bad = part_problems(co, parts)
         if bad:
             sys.exit('✗ ' + '\n✗ '.join(bad) + '\n✗ nothing written')
-        want, gs = joined(parts), read(co, GS)
+        gs = read(co, GS)
+        want = wanted(parts, gs)
         if gs != want:
             n, has, _ = first_diff(gs, want)
             open(os.path.join(root, GS), 'w', encoding='utf-8').write(want)
             print('%s written from its parts. It differed first at line %d (%s), where it had %r: an edit made in %s itself is'
                   ' replaced (git diff %s shows it; --cut carries one into its part)' % (GS, n, at(n, parts), has[:100], GS, GS))
+        for name, text in parts[:-1]:  # the copy of the version record in its part (head.gs) follows Code.gs's
+            new = with_version(text, want)
+            if new != text:
+                open(os.path.join(root, name), 'w', encoding='utf-8').write(new)
+                print('%s: its version record set to %s\'s (%s)' % (name, GS, version_record(want)[1]))
     bad = problems(co)
     if bad:
         sys.exit('✗ ' + '\n✗ '.join(bad))
+    lag = [n for n, t in sources(co)[:-1] if with_version(t, read(co, GS)) != t]
+    if lag:
+        print('note: %s still holds an older copy of the version record than %s (%s, rule D3: Code.gs holds the assigned one);'
+              ' python3 tools/sync_gs.py --fix writes it' % (', '.join(lag), GS, version_record(read(co, GS))[1]))
     parts = sources(co)
     print('%s is its source parts joined, byte for byte (%d parts and the core block, %d bytes): OK' % (
         GS, len(parts) - 1, len(joined(parts).encode('utf-8'))))

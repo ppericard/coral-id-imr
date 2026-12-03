@@ -89,7 +89,9 @@ the live `v` about 15 minutes after the train that merged it, and the sheet's "D
 - `Code.gs` is generated (REE-380): the script's own code is written in its parts, `tools/sync/src/*.gs` (the order in
   `tools/sync/src/parts.txt`; `python3 tools/sync_gs.py --where N` names the part holding `Code.gs` line N), then
   `python3 tools/sync_gs.py --fix` writes `Code.gs` from them (CI runs `--check`). Line 1 and `VERSION` sit in
-  `head.gs`, and `--assign` writes them there and in `Code.gs`; the deployed script stays one file.
+  `head.gs`, and `--assign` writes them there and in `Code.gs`; the deployed script stays one file. `VERSION`
+  only goes up, and the join takes the newer of the two copies of those lines, so a version assigned on `main` while a
+  PR waits leaves that PR's `head.gs` copy behind without failing its check (it says so; `--fix` sets the copy).
 - `Code.gs` embeds `core.js` between `// BEGIN core.js` and `// END core.js` (reached as `CORE_`; the sheet replays each
   player's progress with it). `core.js` is built from its parts, `core/*.js`: write the change in its part
   (`python3 tools/sync_core.py --where N` names the part holding `core.js` line N), then run
