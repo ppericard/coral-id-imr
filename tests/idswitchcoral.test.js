@@ -1065,9 +1065,9 @@ test('addresses: a genus’s page key and an address round-trip through routeOut
   let n = 0;
   for (const u of units) {
     const bare = C.idDown(u),
-      addr = C.routeOut('g-' + u, CS);
+      addr = C.routeOut('sheet-' + u, CS);
     assert.strictEqual(addr, 'coral/learn/genus/' + bare, u);
-    assert.strictEqual(C.routeIn('#' + addr).key, 'g-' + u, 'back to the page key in the scheme: ' + u);
+    assert.strictEqual(C.routeIn('#' + addr).key, 'sheet-' + u, 'back to the page key in the scheme: ' + u);
     n++;
   }
   assert.ok(n > 60);

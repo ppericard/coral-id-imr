@@ -28,9 +28,13 @@ the corals' page for a player who may not open it (`subjOpen`); switching the su
 address, below). The corals took theirs on 2026-12-01 (Pierre, 13:45: «En alpha on s'en fout de perdre des anciens
 liens»); the admin's addresses carry the same prefix (`#coral/inbox/todo/reports`).
 
-**Page keys.** Inside, the code names a page by its page key (`genera`, `g-Acropora`, `cmp|A|B`, `cmp-A|B`,
-`quiz-duel|A|B`, `idkey|form=B;box=B1`, `lab-anatomy|arr|x`): the vocabulary of `MODES`, `SUBJECTS` `pages` and the
-answer modes, which the sheet parses and which do not change. `core.js` `routeOut` (key → address) and `routeIn`
+**Page keys.** Inside, the code names a page by its page key (`units`, `sheet-coral:genus:Acropora`, `cmp|A|B`,
+`cmp-A|B`, `quiz-duel|A|B`, `idkey|form=B;box=B1`, `lab-anatomy|arr|x`): the vocabulary of `MODES`, `SUBJECTS` `pages`
+and the answer modes, which the sheet parses and which do not change. A page every subject has is named for the
+concept, never for one subject's rank (rules S1 and W3; Pierre, 2026-12-03 06:10 Manila, «Est-ce que ce sont bien des
+noms adaptés au niveau de généricité du concept qu'ils manipulent?»): `units` is the list of units (the corals'
+genera, the fish's families, the sea slugs' genera) and `sheet-<unit id>` a unit's sheet. The address keeps the
+subject's own words (`#coral/learn/genera`, `#fish/learn/families`, `SUBJECTS` `one` and `many`), as the screen does. `core.js` `routeOut` (key → address) and `routeIn`
 (address → key; the filters split off the raw hash before each segment is decoded, so a separator inside a thing stays
 in it) translate, and nothing else does: `app.js` `hashNow()` (the key on screen), `hr(k)` (a link; the first subject
 that has the page when the one on screen does not), `hrFull`, `go(k)`. `tests/routes.test.js` checks every key both
@@ -44,7 +48,10 @@ of before 2026-12-01, which had no prefix: `#learn/genus/Acropora` opens the Gen
 `#practice/quiz` the Quiz, `#progress` My progress, with no error and no redirect to the page they named.
 
 **Page names.** The page name logged and used for the photo sizes is the address's section and page (`core.js`
-`pageName`: `learn.genus`, `practice.duels`, `identify.key`, `tools.anatomy`, `fish.practice.quiz`).
+`pageName`: `learn.units`, `learn.sheet`, `practice.duels`, `identify.key`, `tools.anatomy`, `fish.practice.quiz`; the
+page of a rank is named for the concept, the same for every subject: `fish.learn.sheet` is a fish family, genus or
+species sheet alike). The rows already in the sheet's Pages tab under the former names, `learn.genera` and
+`learn.genus`, are data: they are not rewritten and nothing reads them under those names.
 
 ## The pages
 

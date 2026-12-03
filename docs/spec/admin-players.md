@@ -451,8 +451,9 @@ both, `healthBad()` and `healthGenera()` shared with the red line of To do › A
 never send feedback, so the admin reads what the logged answers already say. No new data, anonymous ids only, counts.
 One role per admin page: Health (To do: is something wrong?) keeps what needs action, Stops (Analyses › Learning: what we
 learn) the rest. On a subject other than the corals: its answers (`rowsOf`), its units by name (`repUnit`; a fish species unit by its scientific name), its sheets
-opened from its sheet page (`fish.learn.genus` for a family, genus or species sheet alike, since `core.js` `pageName`
-logs every sheet in the corals' words; `sheetVisit`), the corals' from the summary's genera.
+opened from its sheet page (`fish.learn.sheet` for a family, genus or species sheet alike, since `core.js` `pageName`
+logs every sheet under the one name of the concept; `sheetVisit`: a row logged before as `fish.learn.genus` is not
+counted), the corals' from the summary's genera.
 
 - **Health's photos**: the fish's (and the sea slugs') from `fishAdmin` with every tool of their family's page
   (`fishRepTile`), as the corals' with their genus page's (`coralRepTile`; the To do tiles' grid, one a row on a phone),

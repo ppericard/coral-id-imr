@@ -6381,7 +6381,7 @@ async function lazyPart(b, base, fails) {
           !/Learn/.test(sa.t) ||
           !/4 visits recorded/.test(sa.t) ||
           !/Quiz \(Fish\) 7 min \(2×\)/.test(sa.t) || // a fish page (fish.practice.quiz) read back in its words, with its subject
-          /practice\.quiz|learn\.genera?\b/.test(sa.t) // never a raw page key
+          /practice\.quiz|learn\.(units|sheet)\b/.test(sa.t) // never a raw page key
         )
           fails.push(`${w}px journey sheets (Ana): ${JSON.stringify(sa)}`);
         await go('players/list/journey/' + encodeURIComponent('Dio Demo'));

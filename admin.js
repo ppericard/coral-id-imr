@@ -3029,7 +3029,7 @@ const TREE_BUILD = {
           }
         ),
         imr: {on: x => !!x.slate, tip: {all: 'Every genus', imr: `The ${ORG.slate}`}},
-        preview: (sel, n) => (n.genus ? `./?draft#${routeOut('g-' + sel)}` : './?draft'),
+        preview: (sel, n) => (n.genus ? `./?draft#${routeOut('sheet-' + sel)}` : './?draft'),
         // A genus: its cover and why, what it needs and every tool of the former Photos › Genera › Live page (the shared
         // node-photos section's live part, admin-nodephotos.js coralLive: the tools in the bar, the views' grids,
         // Candidates and Not this genus in the body), under its Structure and Sheet; a cover is a genus's
@@ -4436,7 +4436,7 @@ function pointerDrag(tiles, hover, drop, cancel) {
 // traced says "source unknown".
 const inatObs = p => /^https:\/\/(www\.)?inaturalist\.org\/observations\//.test(p.o || '');
 const lbCap = (n, p, what) =>
-  `${GX(n) ? `<a href="./?draft#${routeOut('g-' + n)}" target="_blank" rel="noopener" title="Genus sheet">${uname(n)}</a>` : `<i>${esc(n || '')}</i>`}${what ? ` · ${esc(what)}` : ''} · ${
+  `${GX(n) ? `<a href="./?draft#${routeOut('sheet-' + n)}" target="_blank" rel="noopener" title="Genus sheet">${uname(n)}</a>` : `<i>${esc(n || '')}</i>`}${what ? ` · ${esc(what)}` : ''} · ${
     p.imr
       ? `${ORG.lectureRef}, slide ${esc(p.slide)} · ${p.pg ? `<a class="lb-src" href="${esc(p.pg)}" target="_blank" rel="noopener" title="Open the page that credits it">${esc(p.a || '')} ↗</a>` : 'source unknown'}`
       : `${inatObs(p) && p.t ? `<i>${esc(p.t)}</i> · ` : ''}${esc(p.a || '')}`
@@ -5852,9 +5852,9 @@ const XP_BANDS = [
 // sheetsbysubj: begin
 // The sheets a subject's players read and the pages its visits show (Stops, per subject: the Corals | Fish switch, rule
 // A4). The corals' genus sheets are counted from the summary's genera (g: core.js PAGES.GENUS keeps coral genus names
-// only); another subject's from its sheet page (its page prefix SUBJECTS pv + 'learn.genus'). A page name is in the
-// corals' words whatever the subject (core.js pageName: a page's identity), so a fish family, genus or species sheet
-// (g-f:…, g-g:…, g-s:…) is always logged 'fish.learn.genus': one name for its sheets of every rank, no count per rank
+// only); another subject's from its sheet page (its page prefix SUBJECTS pv + 'learn.sheet'). A page name is the
+// concept's whatever the subject (core.js pageName: a page's identity), so a fish family, genus or species sheet
+// (sheet-f:…, sheet-g:…, sheet-s:…) is always logged 'fish.learn.sheet': one name for its sheets of every rank, no count per rank
 // (tests/health.test.js checks pageName). One visit summary x: null when the visit showed none of the subject's pages (a
 // fish visit for the corals' Stops is still a visit: the corals have no prefix), else [times a sheet was opened, seconds
 // on them].
@@ -5872,7 +5872,7 @@ const sheetWord = S => (S.sheets ? Object.keys(S.sheets) : [S.one]),
     if (sheetsByUnit(S)) return Object.values(x.g || {}).reduce((a, v) => [a[0] + v[0], a[1] + v[1]], [0, 0]);
     const R = x.r || {};
     if (!Object.keys(R).some(k => k.startsWith(S.pv))) return null;
-    const v = R[S.pv + 'learn.genus'];
+    const v = R[S.pv + 'learn.sheet'];
     return v ? [v[0], v[1]] : [0, 0];
   };
 // The column of the units a subject's questions ask (Stops' last shown): Genus; the fish "Family", or "Family or genus"
