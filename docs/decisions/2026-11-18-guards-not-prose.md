@@ -43,3 +43,5 @@ généralement à 5h du mat".
   on `main` and a session has fetched it.
 - The integrator writes STATUS "## Night queue" at 17:30, in place of "Parked after hours". An item gets its PR
   number once started.
+
+Changed by: [2026-12-03-project-state-in-linear.md](2026-12-03-project-state-in-linear.md) (no Night queue in STATUS: the night's launches are in Linear).

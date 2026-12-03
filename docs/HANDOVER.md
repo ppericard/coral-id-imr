@@ -2,7 +2,9 @@
 
 What has no other home: the working copy, the hosting settings, the sheet script's setup and redeploy, the external
 resources and the one-time setups only Pierre can do. Read [`AGENTS.md`](../AGENTS.md) first (Rule 0, the merge
-contract, the rules every task holds), then [`STATUS.md`](STATUS.md) for where things stand. Where things are: the
+contract, the rules every task holds), then [Project Home](https://linear.app/reef-id/document/project-home-reef-id-d5a0fef1ecbc)
+for where things stand: Linear's views and the handover issue, which holds the order to resume in.
+[`STATUS.md`](STATUS.md) keeps the work mode and the resume notes. Where things are: the
 documentation map of [`README.md`](../README.md), the files in [`ARCHITECTURE.md`](ARCHITECTURE.md) and
 [`DATA.md`](DATA.md), the scripts in [`tools/README.md`](../tools/README.md).
 
