@@ -7,6 +7,8 @@ from datajson import load_all, dump_all, curated
 from fetch_local import drop_share_alike
 
 if __name__ == '__main__':
+    import sys, cliargs  # strict arguments (REE-385)
+    cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_no_share_alike.py   (no argument: writes data/cand.json)')
     d = load_all()
     gone = drop_share_alike(d, curated())
     dump_all(d)

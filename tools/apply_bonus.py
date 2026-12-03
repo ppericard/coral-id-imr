@@ -8,8 +8,10 @@ from those that became Research Grade since. It also moves the bonus genera's ph
 x.gen[g].more, as tools/apply_multi.py does for the slate genera: games skip them; Pierre's curation "single" restores one.
 Re-runnable: python3 tools/apply_bonus.py
 """
-import json, re
-import inat  # the one paced, retried iNaturalist client (rule C7): 200 observations a request, about one a second
+import json, re, sys
+import cliargs  # strict arguments (REE-385): --help prints the usage, an unknown flag exits 2, both before any request or write
+cliargs.parse_none(sys.argv[1:],__doc__ + '\n    python3 tools/apply_bonus.py   (no argument: asks iNaturalist, writes data.json)')
+import inat # the one paced, retried iNaturalist client (rule C7): 200 observations a request, about one a second
 from datajson import dump  # the one data.json layout (one genus per line)
 from genera import lists  # core.js BENTHIC + BONUS, defined once
 
