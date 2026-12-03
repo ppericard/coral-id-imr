@@ -534,7 +534,9 @@ The fish content and photos themselves: [fish.md](fish.md), [fish-photos.md](fis
   (`data/seaslug-cand.json`) and rubric (`judging/SEASLUG.md`; `fish_judge.py` `RUBRICS`), files
   `judging/seaslug/<taxon id>.json`, imported into `data/suggest.json` `seaslug`. Arguments are strict
   (`--check`, `--by`, `--subject` and the commands in its docstring only; `--help` exits 0, anything else unknown exits 2,
-  nothing written; the bare call and `[id ...]` still import).
+  nothing written; the bare call and `[id ...]` still import). The corals' ease rubric
+  (`judging/BRIEF.md` "Ease: 1 to 5", the shared grid `judging/GRID.md`) has its `fish_judge.py` `RUBRICS` entry
+  `"coral"`: its code and caps for `cap` and `with_flag`; no judging file or import takes a coral code yet.
 - **`fish_draw_sim.js`**: the fish draw's easy share in the real app: `model.js` `photoSet` drawn per entry and stage of
   a player's level, the share of photos under ease 4 (`--photos FILE`, `--calib JSON`, `--entries`, `--draws`;
   Playwright, in the machine slot); [LEARNING.md](../LEARNING.md) "The fish draw in big pools".

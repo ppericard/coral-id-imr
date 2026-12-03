@@ -10,7 +10,8 @@ again after a re-judge); its admin pages and auto-sort come later (ROADMAP "More
 Files: the judgements are `judging/seaslug/<taxon id>.json` (one per species, the key of `data/seaslug-cand.json`: its
 iNaturalist taxon id); `python3 tools/judging_fish.py --subject seaslug` draws the sheets, checks the files and imports
 them into `data/suggest.json` `"seaslug"`; the code and its caps are `tools/fish_judge.py` `RUBRICS` `"seaslug"` (one tool for
-both subjects, `--subject` choosing). Tests: `tests/seaslugjudge.test.js`.
+both subjects, `--subject` choosing). Tests: `tests/seaslugjudge.test.js`. What the three subjects' grids share, the
+corals' included, is written once in [GRID.md](GRID.md).
 
 ## Genus-level candidates and the species with no name yet
 

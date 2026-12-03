@@ -703,7 +703,8 @@ const DOC_MARKS = {
   'docs/reference/lit-componential-difficulty.md': [36, 700],
   'docs/reference/lit-photo-memory.md': [30, 470],
   'docs/reference/lit-response-time.md': [37, 870],
-  'judging/BRIEF.md': [24, 190],
+  'judging/BRIEF.md': [29, 300], // + "Ease: 1 to 5" for the corals, 2026-12-03 (REE-386); its code table's rows are long
+  'judging/GRID.md': [7, 300], // new, 2026-12-03: the 1 to 5 grid the three subjects share (REE-386)
   'judging/FISH.md': [47, 520],
   'judging/PROMPT.md': [3, 160],
   'judging/SEASLUG.md': [17, 500],
