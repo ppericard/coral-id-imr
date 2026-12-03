@@ -12,6 +12,11 @@ tools/sync/changes/<branch>.md (one entry, tools/sync/changes/README.md); where 
 version they write the placeholder v + NEXT, and a new gate on the script's version (`const X_SHEET = N;` in the app's
 files, rule D4) takes main's VERSION + 1. So two open PRs never collide on the number.
 
+Code.gs is generated (REE-380): its own code is written in tools/sync/src/*.gs, in the order of tools/sync/src/parts.txt,
+and joined with the core block by tools/sync_gs.py. The rules below still read Code.gs, which holds every line they read.
+Line 1 and `const VERSION` sit in the first part, tools/sync/src/head.gs, and MANIFEST_SHA256 in selfupdate.gs: --assign
+and --digest write Code.gs's new text and carry it into those parts (gs_edits), so Code.gs stays its parts joined.
+
 The history of the versions lives in tools/sync/HISTORY.md (Pierre, 2026-11-18: "Pourquoi? Juste pourquoi?", about a line 1
 tens of thousands of characters long in the Apps Script editor): newest first, one `## v<N> (<date>)` heading per version
 and its entry under it. Line 1 is short, and only the version and its date change:
@@ -68,6 +73,9 @@ DIGEST_LINE = re.compile(r"^const MANIFEST_SHA256 = '[0-9a-f]{64}';", re.M)
 DIGEST = re.compile(r"^const MANIFEST_SHA256 = '([0-9a-f]{64})';", re.M)
 CHANGES = 'tools/sync/changes'
 HIST = 'tools/sync/HISTORY.md'
+# The sheet script's own code in parts (REE-380): Code.gs is generated from them (tools/sync_gs.py), so --assign and
+# --digest write their lines in the parts too (gs_edits).
+SRC_LIST = 'tools/sync/src/parts.txt'
 TOKEN = 'v' + 'NEXT'  # spelled apart so this file never holds the placeholder itself
 LINE1 = '// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION %d (%s). History: tools/sync/HISTORY.md in the repository.'
 SHORT = re.compile(r'^// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet\. VERSION (?P<n>\d+) \((?P<date>\d{4}-\d\d-\d\d)\)\. History: tools/sync/HISTORY\.md in the repository\.$')
@@ -180,8 +188,25 @@ def write_digest(root='.'):
     new = DIGEST_LINE.sub("const MANIFEST_SHA256 = '%s';" % want, src, count=1)
     if new == src:
         return '%s: MANIFEST_SHA256 already %s' % (GS, want[:12])
-    open(os.path.join(root, GS), 'w', encoding='utf-8').write(new)
-    return '%s: MANIFEST_SHA256 set to %s (add the changes file: the script must be installed to take the manifest)' % (GS, want[:12])
+    edits = gs_edits(new, root)
+    for f, body in edits.items():
+        open(os.path.join(root, f), 'w', encoding='utf-8').write(body)
+    return '%s: MANIFEST_SHA256 set to %s%s (add the changes file: the script must be installed to take the manifest)' % (
+        GS, want[:12], ''.join(', in %s' % f for f in sorted(edits) if f != GS))
+
+
+def gs_edits(text, root='.'):
+    """{path: text} that writes Code.gs's new text: Code.gs itself and, when the sheet script is built from its parts
+    (tools/sync/src/parts.txt, REE-380: Code.gs is generated, tools/sync_gs.py), each part the new text changes, cut as
+    tools/sync_gs.py --cut does: line 1 and VERSION land in tools/sync/src/head.gs, MANIFEST_SHA256 in selfupdate.gs, and
+    Code.gs stays its parts joined. Exits, writing nothing, when the text cannot be cut into the parts. Only --assign and
+    --digest call it: --check never imports another file (the merge train runs main's copy of this file alone)."""
+    out = {GS: text}
+    if os.path.exists(os.path.join(root, SRC_LIST)):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import sync_gs
+        out.update(sync_gs.cut_text(sync_gs.checkout(root), text))
+    return out
 
 
 # Comments only (rule D3; Pierre, 2026-11-26 17:24, REE-234): a Code.gs change that leaves it identical once its comments
@@ -721,6 +746,10 @@ def assign(root='.', date=None, dry=False, base=None):
     nh = header(edits[GS])
     if nh is None or nh[3] or nh[:2] != (n, date) or hist_problems(nh, n, edits[HIST]) or unfold(hist_parse(edits[HIST])[0], hist_parse(hist)[0]) is None:
         sys.exit('✗ %s, %s: what --assign writes is not what --check accepts: nothing written' % (GS, HIST))
+    # Code.gs is its parts joined (tools/sync_gs.py): line 1 and VERSION are written in the part that holds them.
+    parts = gs_edits(edits[GS], root)
+    said += ['%s: its lines of the new %s written in it (Code.gs is its parts joined)' % (f, GS) for f in sorted(parts) if f != GS]
+    edits.update(parts)
     if not dry:
         for f, body in edits.items():
             open(os.path.join(root, f), 'w', encoding='utf-8').write(body)
