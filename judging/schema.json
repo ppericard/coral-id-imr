@@ -113,6 +113,11 @@
           ],
           "description": "3 Good, 2 Fair, 1 Poor."
         },
+        "code": {
+          "type": "string",
+          "pattern": "^[po][01][gd][0-3][smb][lms][1sokx]w?[1-5]$",
+          "description": "The ease code on the 1-5 grid (judging/GRID.md, judging/BRIEF.md \"Ease: 1 to 5\"; tools/fish_judge.py RUBRICS \"coral\"), as typed, before the caps. Used so far by the calibration batch's judging/coral-ease-calibration.json only: tools/judging_import.py does not accept it in judging/out/ files until the full pass's import (REE-386)."
+        },
         "view": {
           "enum": [
             "wide",
@@ -136,6 +141,7 @@
               "form",
               "polyps",
               "quality",
+              "code",
               "view",
               "genus",
               "multi"
