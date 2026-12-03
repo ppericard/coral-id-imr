@@ -2423,6 +2423,7 @@ function pendRec(cur, q) {
     re,
     fd,
     ty: set.typed ? 1 : 0,
+    tr: q.trial ? 1 : 0, // the typed trial's question (model.js TYPED_TRIAL), logged |e when answered
     ex: set.exam ? 1 : 0,
     cu: q.custom ? 1 : 0,
     wm: q.warm ? Number(q.cb) || 1 : 0,
@@ -2484,6 +2485,7 @@ function pendBuild(cur, r) {
     r.kind === 'again' ? {again: 1, pr} : {},
     r.kind === 'look' ? {auto: pr.slice().sort().join('|'), pr} : {},
     r.cu ? {custom: 1} : {},
+    r.tr ? {trial: 1} : {},
     r.wm ? {warm: 1, cb: Number(r.wm) || 1} : {},
     r.sv === 'sc' || r.sv === 'so' ? {sv: r.sv} : {}
   );
