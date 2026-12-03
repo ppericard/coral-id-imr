@@ -296,7 +296,9 @@ The first fish questions must be easy and readable. Two decisions, each built in
     four can, shown as first cards, then one at a time (docs/LEARNING.md "A level opens in a group"); the same for the
     scientific genera and the species by their scientific names.
   - **Start**: a species never answered starts from its family's ability (`core.js` `abilityOf` from, the replay too).
-  - **No exam yet** (`noex`): the bar tops out at 95%.
+  - **The exam**: none of its own (`noex`); a species is learned through its family's group exam (docs/LEARNING.md "The
+    species' group exam", Q395): a hidden box per species, ticked by right answers on two different days, and the species of
+    the family at the exam's entry learned together once every box is ticked. Before it, the bar tops out at 95%.
   - **The milestone**: a line on the first species card ("Your first species name").
   - **Achievements**: fsp1, fsp10, fsp50.
   - **The gate**: none left. It was on only once the sheet kept the tree in chunks and replayed the species units
@@ -364,7 +366,8 @@ For a player learning both names (a player learning one kind sees only that one)
   name against the Latin name (a species whose Latin name is hard moves to Latin later).
 - The same display applies to the four choices and to the feedback. The feedback always shows both names.
 - **The species exams** (Pierre, 2026-11-17 and 2026-11-18, Q395; open question 5): a family exam at species level kept by a hidden
-  checklist, and an ultimate exam, the only way from 99% to 100% ([species step 2 plan](reviews/2026-11-18-species-step2-plan.md) §3).
+  checklist (built: docs/LEARNING.md "The species' group exam"), and an ultimate exam, the only way from 99% to 100%
+  (not built; [species step 2 plan](reviews/2026-11-18-species-step2-plan.md) §3).
 - The display is logged (a mode suffix), so the sheet and the admin can rate the formats apart once fish answers are logged.
 - **Milestones celebrated** (Pierre, 2026-11-04): two moves each get a milestone card, like the existing major achievement toasts and
   cards: (1) the first unlock of species names, even if it concerns only one or two entries at first (species names open entry by entry,

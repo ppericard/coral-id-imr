@@ -101,6 +101,10 @@ function recorder(SUBJ, SYNC, extra = {}) {
     EXAM: {n: 5},
     TYPED: {exam: 2},
     examPassed: () => false,
+    // model.js: a species' box and group exam (these answers' units are families and corals: none)
+    boxQual: () => false,
+    boxAnswer() {},
+    grpLearn: () => [],
     mxKept: () => true,
     speciesShown: () => '',
     rankOf: () => '',

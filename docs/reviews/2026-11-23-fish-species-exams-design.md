@@ -237,7 +237,9 @@ cited PRs (`tools/effort.py --estimate`).
    docs/LEARNING.md "Full replay". Check level 0 (the bars do not move), plus a read-only count on
    the real log of the boxes it would tick (aggregates, rule L12). Comparable to #1187, #1265, #1346, #1369 and #1433:
    median 43 min (range 24 min to 45 min).
-2. **The species exam in the app (engine L)**: `app.js` (species units: `exam: 'group'` instead of `noex`; the help
+2. **The species exam in the app (engine L)** (built, REE-27 step 2, [the decision](../decisions/2026-12-02-species-group-exam.md):
+   it keeps `noex` beside `exam: 'group'`, so no core part moved and `reserveOf` is unchanged; (b) dropped the minimum of 3
+   questions): `app.js` (species units: `exam: 'group'` instead of `noex`; the help
    texts), `core/tree.js` (`reserveOf` skips `exam: 'group'` units, so the reserve's unit predicate is unchanged;
    section 6; with `core.js` and `Code.gs`, so this step takes the `core.js` lane too), `tests/reserve.test.js`
    (`reserveOf`'s output for every subject identical with the step's unit records and with `main`'s), `model.js` (`examOn` and `examReady` for a group, the next species, `EXAM.min`, `examTyped` with the

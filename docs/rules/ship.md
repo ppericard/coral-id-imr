@@ -127,7 +127,8 @@ answers the sync script and GitHub calls in memory; nothing is sent, Publish is 
 prefixed `demo:`). Use it for screenshots and to test an admin change; when you change a sync reply or an admin call,
 keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js` (every `tests/*.test.js` under `node --test`, in the
 machine slot: rule W24; Node only, no npm) and the Playwright
-smokes (`tests/*.smoke.js`; CI installs Playwright in a temporary folder: never add a `package.json`); add a case when
+smokes (`tests/*.smoke.js`; CI installs Playwright in a temporary folder: never add a `package.json`, except with a lockfile for the CI tools in a
+tools folder, which must not stop them from being updated); add a case when
 you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A smoke
 waits for and answers a quiz question only through `tests/answer.js`** (`qa.ready(p)`, then `smokeAnswer(right | unit)`
 in the page): it answers whatever format is shown (the choices, a typed question, a fish surprise) and fails at once
@@ -157,7 +158,8 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 *Source:* repository practice, by 2026-11-01; hooks, 2026-11-05; docs-only PRs skip the smokes, Pierre, 2026-11-08
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
-overlays smoke on #855).
+overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
+empêche de les mettre à jour toutefois», #1748).
 
 ### W13
 
@@ -435,6 +437,10 @@ back leaves the PR.** The integrator holds to these, each checked before it laun
   conflict on them is resolved by regenerating them (`python3 tools/sync_core.py --fix`; the queue's `uptodate.sh` and
   `assignver.sh` do it), not by holding the lane. The sheet script `VERSION` stays one at a time, assigned at merge by
   the train (`tools/queue/seqver.sh`, rule D3).
+- **When a cut part becomes a lane.** The parts of the sheet script's own hand-written code are each a lane as soon as
+  their byte-identical cut merges. A part of `model.js`, `quiz.js`, `app.js` or `sync.js` becomes its own lane only
+  once it takes its subject explicitly and a test with several subjects covers its boundary; until then those files
+  keep one lane each.
 - **A PR that waits only for Pierre does not hold its files** (Pierre, 2026-11-25, REE-244). While it carries
   `needs-pierre`, the other PRs on the same sensitive files go ahead, one at a time as above. When he answers, it
   merges `main` (never a rebase), resolves its conflicts, takes its sheet VERSION at its own merge, and passes the
@@ -460,4 +466,5 @@ conflicts and red trains, one PR (#798) went through six Codex rounds in a day, 
 answers where the guardrails read 3,000, and misread requests were built twice; more than half of a week's quota went
 on a handful of PRs. *Source:* Pierre, 2026-11-09; the agent cap lifted and the ask-back, 2026-11-18 (rules audit decisions 1 and 2); no
 fixed number of Codex rounds, reworded 2026-11-21 (#1355); the shared core counted part by part, «ok pour la règle W27
-par partie», Pierre, 2026-12-02 15:12 (REE-284).
+par partie», Pierre, 2026-12-02 15:12 (REE-284); when a cut part becomes a lane, «ok» to Q1, Pierre, 2026-12-03 08:34
+(REE-380, #1748).

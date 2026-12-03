@@ -197,7 +197,11 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // Its third wave (65 candidates): 3 more juveniles in play with a card (2 emperor angelfish, the observer's stage; 1
   // Arothron stellatus, read on the photo), each beside an adult of its species, and 22 more juveniles with no card, on
   // species with no source saying the young differ.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1286, juvOff: 2164, subOn: 22, subOff: 0, noAdult: 0});
+  // Its fourth wave (61 candidates): 4 more juveniles in play with a card (1 Dascyllus trimaculatus and 1 Ostracion
+  // cubicus, the observer's stage; 1 Platax pinnatus and 1 Gnathanodon speciosus school, read on the photo), each beside
+  // an adult of its species, and 5 more juveniles with no card (the observer's stage), on species with no source saying
+  // the young differ.
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1290, juvOff: 2169, subOn: 22, subOff: 0, noAdult: 0});
   // the 22 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips, the 6 of the held species and
   // the second wave's Platax pinnatus; their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');
