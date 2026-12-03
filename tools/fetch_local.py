@@ -320,6 +320,7 @@ def main():
     PLAN = '--plan' in given
     d = load_all()
     if '--tidy' in given:
+        if pos or vals or given - {'--tidy'}: cliargs.usage_error(USAGE, '--tidy stands alone: no genus and no other option')
         # Offline, no iNaturalist: the Candidate photos workflow runs it last, before its commit, so a Publish with
         # exclusions or un-added candidates leaves data.json and data/cand.json consistent.
         dump_all(tidy(d))
