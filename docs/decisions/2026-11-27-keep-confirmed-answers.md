@@ -26,6 +26,10 @@ Integrator's calls (2026-11-30), easy to correct (device-only, no stored format 
   again.
 - While answers wait to be sent again, Sign out asks the second click it asks for unsaved answers.
 - Progress recovery after the resend is cut to REE-364 (rule W27: Codex findings came back on it three rounds running).
+  Built there (integrator's call, 2026-12-04, easy to correct, device-only): the restore signal, read before the load,
+  marks each subject the sheet replays in `reefid-acked` (`p`, lapsing after 14 days); a marked subject asks for and
+  adopts the replay of its whole log, and its mark goes when it adopts one from a request that left nothing to send
+  again; the saves that follow an adoption have their own allowance, so a 2,000-answer resend ends with a progress save.
 
 Out of scope: the 2,000-answer queue cap (the offline guarantee is a question waiting for Pierre, REE-284), two tabs
 writing over each other's queue and a failed browser write (REE-335's other findings), the backup's schedule (REE-337).
@@ -34,7 +38,8 @@ writing over each other's queue and a failed browser write (REE-335's other find
 
 - `sync.js` keeps `reefid-acked` per account (dropped at sign-out, rule D7) and `reefid-anon-url`; nothing changes for
   the players, on screen or in play. An Events line says when a device sends answers again.
-- The resend brings the log back; the progress catches up at the next replay; REE-364 makes it immediate (cut from
-  this PR by the integrator, 2026-11-30, rule W27).
+- The resend brings the log back; the progress catches up with the replay of the restored log right after it (REE-364,
+  cut from this PR by the integrator, 2026-11-30, rule W27; built in its own PR). A restore that keeps the old address
+  gives no signal; a restore epoch said by the sheet is a later option (a script change and a gate, rule D4).
 - Gap 8 narrows to answers on devices not opened again, older than 14 days, or a restore that keeps the old address.
 - Tested by `tests/acked.test.js`, on synthetic players and the in-memory sheet (rule D1).

@@ -292,10 +292,18 @@ function loadProbe(info) {
 // dataDelta, dataSum; else 'delta': all again), gzipped (zipOk), with no load first (skipPull; else 'stale' + the load).
 const sdOf = me =>
   me && me.sd && typeof me.srv === 'number' && me.sd.rev === me.srv && me.sd.d && typeof me.sd.d === 'object' ? me.sd.d : null;
-// A sync still loads first on the page's first sync (repsPulled), with answers logged from a refused save (lg) or
-// anonymous ones (anon), with no account generation (acct), or after a send whose reply never came (base[1]: only a load
-// tells whether it was saved).
-const skipPull = me => repsPulled && !!sdOf(me) && !!me.acct && !me.lg && !me.anon && !SUBJECTS.some(S => me[S.base[1]]);
+// A sync still loads first on the page's first sync (repsPulled), with answers logged from a refused save (lg) or a
+// recovery replay due after a restore (lgFor: its load brings the replay its merge adopts), or anonymous ones (anon),
+// with no account generation (acct), or after a send whose reply never came (base[1]: only a load tells whether it was
+// saved).
+const skipPull = me =>
+  repsPulled &&
+  !!sdOf(me) &&
+  !!me.acct &&
+  !me.lg &&
+  !me.anon &&
+  !SUBJECTS.some(S => me[S.base[1]]) &&
+  !(me === SYNC && SUBJECTS.some(S => rpOn(S) && lgFor(S)));
 // The saved copy a load's reply holds (the copy, or this device's own when same).
 function sdSeen(me, j) {
   if (!j || !j.ok) return;
@@ -345,7 +353,17 @@ const rvApplied = S => Number(store.get(rvKey(S), 0)) || 0;
 // merge baseline lacks (SYNC.lg: set by a refused save the sheet logged, or by fateUnknown: no reply, a timeout, a
 // script failure; another device may have saved over that copy since): the plain merge would count them twice, so every
 // request asks for the replay until a save carries them (syncOnce).
-const lgFor = () => !!(SYNC && SYNC.lg);
+// Or subject S's recovery replay after a restore (ACKED p, REE-364): the log the restored sheet holds once the confirmed
+// answers are sent again is the reference (rule D9), so S asks for its replay and adopts it at the same version until it
+// adopts one made with nothing left to send again (ackedClear). Only once S's units are in (the corals' data.json,
+// another subject's rpUnits), as rvsAsk asks: a subject never opened on this device keeps its plain merge, its mark
+// waiting. S: the corals when not given (rvAsk(), the request's unprefixed rv).
+const lgFor = S => {
+  if (!SYNC) return false;
+  if (SYNC.lg) return true;
+  const X = S || SUBJECTS.find(x => x.replay);
+  return ackedMark(SYNC, X) && (X.replay ? typeof DATA !== 'undefined' && !!DATA : !!rpUnits(X));
+};
 function fateUnknown(me) {
   if (SYNC !== me) return;
   me.lg = 1;
@@ -389,25 +407,50 @@ function logAcked(L, sent, k) {
 // At most ACKED.MAX in all (r first), as LOG0 keeps; a storage that refuses it keeps the newer half, then nothing.
 // A save carries r beside the queue, ACKED.BATCH at a time and never past the ACKED.SEND the sheet logs from one send
 // (Code.gs logAnswers_); one answered busy (the sheet's cap on new answers, Code.gs over_) holds the resend ACKED.HOLD.
+// The recovery replay (REE-364): p, {subject: time set}, marks each subject the sheet replays whose progress must be
+// replayed from the restored log (lgFor: rules version 0 asked, the replay adopted at the same version), set on the
+// restore signal, cleared when that subject adopts a replay made once r was all sent (ackedClear), read no longer
+// ACKED.DAYS after it was set. AGAIN: the saves that follow an adoption in one sync (syncOnce), enough for a full r sent
+// ACKED.BATCH a save and the save of the progress that last replay leaves.
 const ACKED = {KEY: 'reefid-acked', ANON: 'reefid-anon-url', DAYS: 14, MAX: 2000, BATCH: 500, SEND: 2000, HOLD: 6 * 36e5};
+ACKED.AGAIN = Math.ceil(ACKED.MAX / ACKED.BATCH) + 1;
 const ackedName = x =>
   String(x || '')
     .trim()
     .toLowerCase();
+// The marks p of a stored record still read (set within ACKED.DAYS, for a subject the sheet replays), in a new object.
+const ackedMarks = p => {
+  const old = Date.now() - ACKED.DAYS * 864e5,
+    out = {};
+  if (p && typeof p === 'object' && !Array.isArray(p))
+    SUBJECTS.filter(rpOn).forEach(S => {
+      const t = Object.prototype.hasOwnProperty.call(p, S.id) ? Number(p[S.id]) : NaN;
+      if (t >= old) out[S.id] = t;
+    });
+  return out;
+};
 // The record of me's account, the answers confirmed more than ACKED.DAYS ago left out; an empty one for another account.
 function ackedOf(me) {
   const R = keptGet(ACKED.KEY, null),
     old = Date.now() - ACKED.DAYS * 864e5,
     kept = L => (Array.isArray(L) ? L.filter(x => Array.isArray(x) && Number(x[0]) >= old && x[1] && logIdOk(x[1].id)) : []);
-  if (!R || typeof R !== 'object' || ackedName(R.n) !== ackedName(me.name)) return {n: me.name, u: '', L: [], r: [], h: 0};
-  return {n: me.name, u: typeof R.u === 'string' ? R.u : '', L: kept(R.L), r: kept(R.r), h: Number(R.h) || 0};
+  if (!R || typeof R !== 'object' || ackedName(R.n) !== ackedName(me.name)) return {n: me.name, u: '', L: [], r: [], h: 0, p: {}};
+  return {n: me.name, u: typeof R.u === 'string' ? R.u : '', L: kept(R.L), r: kept(R.r), h: Number(R.h) || 0, p: ackedMarks(R.p)};
 }
+// Subject S's recovery replay still due for me's account (p), read without the answers (lgFor reads it at every request).
+const ackedMark = (me, S) => {
+  const R = keptGet(ACKED.KEY, null);
+  return !!R && typeof R === 'object' && ackedName(R.n) === ackedName(me.name) && !!S && S.id in ackedMarks(R.p);
+};
 // The restore signal: the answers kept under another address go to r (an Events line says how many), and the record
-// names this one, so they go again once. A record that names no address yet takes this one.
+// names this one, so they go again once; every subject the sheet replays is marked for its recovery replay (p), the
+// answers kept or not. A record that names no address yet takes this one.
 function ackedMoved(R) {
   if (R.u === SYNC_URL) return false;
-  const was = R.u;
+  const was = R.u,
+    now = Date.now();
   R.u = SYNC_URL;
+  if (was) SUBJECTS.filter(rpOn).forEach(S => (R.p[S.id] = now));
   if (!was || !R.L.length) return !!was;
   const ids = new Set(R.r.map(x => x[1].id));
   R.r = [...R.r, ...R.L.filter(x => !ids.has(x[1].id))];
@@ -417,11 +460,12 @@ function ackedMoved(R) {
 }
 function ackedSet(R) {
   const room = ACKED.MAX - Math.min(ACKED.MAX, R.r.length);
+  const p = R.p && Object.keys(R.p).length ? {p: R.p} : {}; // (a few subjects: never what the storage refuses)
   let r = R.r.slice(-ACKED.MAX),
     L = room > 0 ? R.L.slice(-room) : []; // (slice(-0) would keep every one)
   for (let i = 0; i < 3; i++) {
     try {
-      return store.raw(ACKED.KEY, JSON.stringify({n: R.n, u: R.u, L, r, ...(R.h ? {h: R.h} : {})}));
+      return store.raw(ACKED.KEY, JSON.stringify({n: R.n, u: R.u, L, r, ...(R.h ? {h: R.h} : {}), ...p}));
     } catch (e) {
       L = L.slice(Math.ceil(L.length / 2));
       r = r.slice(Math.ceil(r.length / 2));
@@ -432,7 +476,7 @@ function ackedSet(R) {
   } catch (e) {}
 }
 // The answers a save of the queue q carries again (none while held), after the restore signal is read. They bring the
-// log back; the progress catches up at the next replay (REE-364 makes it immediate).
+// log back; the progress catches up with the replay of that save's reply (p, ackedClear).
 function ackedBatch(me, q) {
   const R = ackedOf(me);
   if (ackedMoved(R)) ackedSet(R);
@@ -470,6 +514,24 @@ function ackedHold(me) {
 function ackedDue(me) {
   const R = ackedOf(me);
   return (R.u !== SYNC_URL && !!R.u && R.L.length > 0) || (R.r.length > 0 && R.h <= Date.now());
+}
+// The restore signal read before a load (syncOnce, syncPull), so the load already asks each marked subject's replay
+// (rvAsk, rvsAsk) and its merge adopts it (mergeSubject), whether or not answers were kept.
+function ackedSignal(me) {
+  const R = ackedOf(me);
+  if (ackedMoved(R)) ackedSet(R);
+}
+// Nothing left to send again once the answers sent have reached the sheet: r all in sent (a load sends none).
+function ackedSent(me, sent) {
+  const ids = new Set((sent || []).map(a => a && a.id));
+  return ackedOf(me).r.every(x => ids.has(x[1].id));
+}
+// Subject S's recovery replay adopted, from a request sent once r held nothing it did not carry (done): its mark goes.
+function ackedClear(me, S) {
+  const R = ackedOf(me);
+  if (!(S.id in R.p)) return;
+  delete R.p[S.id];
+  ackedSet(R);
 }
 let ackedTimer = 0;
 const rvAsk = S => (lgFor(S) ? 0 : rvApplied(S));
@@ -569,20 +631,25 @@ function holdAdopt(S, j, log, cut) {
   if (typeof holdSync === 'function') holdSync(x.h, subjEntries(log, S.id), x.ids, j && j.v);
 }
 // The corals' replay (SUBJECTS replay), adopted as that subject whatever is on screen; the others' by replaysAdopt.
-function replayAdopt(rp, pending, v, cut, pre) {
+// done: the request left nothing to send again (ackedSent), so an adoption ends that subject's recovery replay.
+function replayAdopt(rp, pending, v, cut, pre, done) {
   return replayAdoptS(
     SUBJECTS.find(x => x.replay),
     rp,
     pending,
     v,
     cut,
-    pre
+    pre,
+    done
   );
 }
 // Every other subject's replay a reply carries (rpOf), each as itself; cuts: their resets as the request carried them
 // (rpCuts). True when one was adopted.
-function replaysAdopt(j, pending, cuts) {
-  return rpSubjects().reduce((a, S) => replayAdoptS(S, rpOf(j, S), pending, j && j.v, cuts ? cuts[S.id] : undefined) || a, false);
+function replaysAdopt(j, pending, cuts, done) {
+  return rpSubjects().reduce(
+    (a, S) => replayAdoptS(S, rpOf(j, S), pending, j && j.v, cuts ? cuts[S.id] : undefined, undefined, done) || a,
+    false
+  );
 }
 // The headline % of a progress record of the subject on screen (model.js headPct: its global score, else the mean of
 // its units' bars), for the recalculation card.
@@ -592,9 +659,9 @@ const headOf = X => {
     L = typeof scaleUnits === 'function' ? scaleUnits() : [];
   return T ? treeScore(X, T, SUBJ.score).pct : pctOf(X, L);
 };
-function replayAdoptS(S, rp, pending, v, cut, pre) {
+function replayAdoptS(S, rp, pending, v, cut, pre, done) {
   sheetSeen({v});
-  if (S && S !== SUBJ) return inSubject(S.id, () => replayAdoptS(S, rp, pending, v, cut));
+  if (S && S !== SUBJ) return inSubject(S.id, () => replayAdoptS(S, rp, pending, v, cut, undefined, done));
   if (!S) return false;
   pending = subjEntries(pending, SUBJ.id); // this device's queued answers of that subject on top, never another's
   if (!rpOn(S)) return false;
@@ -685,6 +752,9 @@ function replayAdoptS(S, rp, pending, v, cut, pre) {
     if (typeof stateBump === 'function') stateBump('rec'); // P refilled in place: an input of the views (app.js)
     clockTick(); // and right after: the log's count the clock's baseline before another answer is counted
     store.set(rvKey(S), rp.rv);
+    // The recovery replay after a restore (ACKED p) ends with the first one adopted from a request that left nothing to
+    // send again: the log it replays holds every answer kept (REE-364).
+    if (done && SYNC) ackedClear(SYNC, S);
     if (stamp !== null) store.set(stKey(S), stamp); // the structure it was replayed under ('' for the base's)
     // The merge baseline (mergeSaved) becomes the shared history: the sheet's replay itself (core.js replayBase), never
     // mixed with this device's answers the sheet has not counted yet, which stay this device's own (P minus the base) and
@@ -724,9 +794,10 @@ const copy = o => JSON.parse(JSON.stringify(o));
 // Once everything is merged, a first-launch question card left waiting gets the answer given on another device and the
 // quiz goes on (model.js startResume), never inside the merge, where the quiz would draw on the progress and cards from
 // before it.
-function mergeSaved(j) {
+// done: the load was sent with nothing to send again (ACKED r empty), so its replay ends a recovery replay (replayAdoptS).
+function mergeSaved(j, done) {
   try {
-    return mergeSavedIn(j);
+    return mergeSavedIn(j, done);
   } finally {
     if (typeof startResume === 'function') setTimeout(startResume, 0);
   }
@@ -735,7 +806,7 @@ function mergeSaved(j) {
 // have now (core.js idCopy, unitIn: an old IMR entry to its family first, then the scheme's spelling); the very object when
 // none moves.
 const unitsOfCopy = d => idCopy(d, (id, sid) => unitIn(subjectOf(sid), id), idSwitchedList());
-function mergeSavedIn(j) {
+function mergeSavedIn(j, done) {
   // The saved copy is the one this device saved or loaded last: the sheet's revision counts every write, any app's.
   const mine = typeof j.rev === 'number' && j.rev === SYNC.srv;
   if (typeof j.rev === 'number') SYNC.srv = j.rev; // the sheet's revision this merge is based on (sent back as at)
@@ -772,14 +843,14 @@ function mergeSavedIn(j) {
   SUBJECTS.forEach((S, i) => {
     const pk = subjKey(S.id, 'progress');
     if (i && !(pk in d)) return;
-    inSubject(S.id, () => mergeSubject(j, d, S, mine));
+    inSubject(S.id, () => mergeSubject(j, d, S, mine, done));
   });
   showBon(); // ⚙'s opt-in switches, from the subject on screen's settings
 }
 // One subject's part of mergeSaved, run as the current subject: SYNC[S.base[0]] is its progress as last sent or received,
 // SYNC[S.base[1]] what a send on its way held (core.js SUBJECTS base: SYNC.base and SYNC.pending for the corals).
-// mine: the saved copy is the one this device saved or loaded last (mergeSaved).
-function mergeSubject(j, d, S, mine) {
+// mine: the saved copy is the one this device saved or loaded last (mergeSaved); done: as mergeSaved's.
+function mergeSubject(j, d, S, mine, done) {
   const [BK, PK] = S.base;
   // The % shown before this sync, for the recalculation card (replayAdopt).
   const pre = typeof slateGenera === 'function' ? headOf(P) : undefined;
@@ -861,7 +932,7 @@ function mergeSubject(j, d, S, mine) {
     if (typeof memRecalcAll === 'function') memRecalcAll(); // a record pulled from before the photo memory (model.js)
     if (typeof domRecalcAll === 'function') domRecalcAll(); // a non-replayed subject's units pulled under the moving average (model.js)
     notesSeen(j);
-    if (RO) replayAdoptS(S, rpS, SYNC.log, j.v, undefined, pre); // the sheet's full replay, when newer than the one applied here
+    if (RO) replayAdoptS(S, rpS, SYNC.log, j.v, undefined, pre, done); // the sheet's full replay, when newer than the one applied here
     clockSeen();
     prog();
     return;
@@ -874,9 +945,10 @@ function mergeSubject(j, d, S, mine) {
   const rvSaved = RO ? Number(d[RK]) || 0 : Infinity;
   // Answers this device had logged from a refused save (SYNC.lg): another device may have saved them already, in its
   // replay of the log, and the merge would add them again as this device's own. The replay of the log, which the load
-  // asked for (rvAsk), counts every one once: adopted, it replaces the merge; without it, the merge as usual.
+  // asked for (rvAsk), counts every one once: adopted, it replaces the merge; without it, the merge as usual. Likewise
+  // after a restore (ACKED p): the restored copy merged would leave out the answers confirmed since its backup (REE-364).
   notesSeen(j);
-  const recovered = !!(RO && lgFor(S) && rpS && replayAdoptS(S, rpS, SYNC.log, j.v, undefined, pre));
+  const recovered = !!(RO && lgFor(S) && rpS && replayAdoptS(S, rpS, SYNC.log, j.v, undefined, pre, done));
   // That replay not adoptable yet (units not in, no replay in the reply, an older queued answer): no merge, which would
   // count those answers again until the next replay; version 0 until the replay comes.
   const waitRp = RO && lgFor(S) && !recovered;
@@ -904,7 +976,7 @@ function mergeSubject(j, d, S, mine) {
   if (typeof memRecalcAll === 'function') memRecalcAll(); // a record pulled from before the photo memory (model.js)
   if (typeof domRecalcAll === 'function') domRecalcAll(); // a non-replayed subject's units pulled under the moving average (model.js)
   notesSeen(j);
-  if (RO) replayAdoptS(S, rpS, SYNC.log, j.v, undefined, pre); // the sheet's full replay, when newer than the one applied here
+  if (RO) replayAdoptS(S, rpS, SYNC.log, j.v, undefined, pre, done); // the sheet's full replay, when newer than the one applied here
   clockSeen();
   prog();
 }
@@ -1013,11 +1085,16 @@ const acctChanged = (j, me) => {
 const archivedOf = (j, me) => !!(j && j.ok && ((!j.found && typeof me.srv === 'number' && me.srv > 0) || acctChanged(j, me)));
 // at = the sheet revision merged against: another device's write in between gets 'stale' (the answers logged all the
 // same) and the pull-merge-send runs again, at most twice. pulled: the load a 'stale' reply carried. Without a load
-// (skipPull), the copy held here is merged as the load would bring it (mergeSaved: mine).
-function syncOnce(tries = 0, pulled = null) {
+// (skipPull), the copy held here is merged as the load would bring it (mergeSaved: mine). ad: the saves made so far in
+// this sync because a replay adopted from a reply left progress unsaved (at most ACKED.AGAIN).
+function syncOnce(tries = 0, pulled = null, ad = 0) {
   const me = SYNC,
     info = {}; // what this try's requests did (sheetCall), for a failed save's report
-  let rev, sent, log, rs, cut, cuts, rvs, X, sumX, base, trees;
+  let rev, sent, log, rs, cut, cuts, rvs, X, sumX, base, trees, all;
+  // The restore signal before the load, so the load asks for each marked subject's recovery replay (ACKED p, REE-364),
+  // which ends there only when nothing was left to send again.
+  ackedSignal(me);
+  const none = ackedSent(me, []);
   const mine = !pulled && skipPull(me) ? {ok: true, found: true, rev: me.srv, data: {...sdOf(me)}, acct: me.acct, v: sheetV()} : null;
   // If the device is disconnected or switched to another account meanwhile, drop this sync.
   // A name the admin removed or merged answers 'gone' (with the name it joined): recorded below, no send.
@@ -1031,7 +1108,7 @@ function syncOnce(tries = 0, pulled = null) {
       if (archivedOf(j, me)) return {ok: false, error: 'archived'}; // nothing pushed: the record is not re-created
       groupsSeen(j, me.name); // the beta groups first: they never depend on the merge
       if (!mine) markSeen(j, me.name); // the admin's mark, from a real load reply only
-      if (j.found) mergeSaved(j);
+      if (j.found) mergeSaved(j, none);
       sdSeen(me, j);
       if (!mine) repsSeen(j); // the player's reports, after the merge: their thanks on another device came with it
       rev = me.rev;
@@ -1043,6 +1120,7 @@ function syncOnce(tries = 0, pulled = null) {
       rvs = rvsAsk();
       log = me.log || [];
       rs = ackedBatch(me, log); // confirmed answers sent again to a restored sheet (ACKED), after the queue's
+      all = ackedSent(me, [...log, ...rs]); // and none left to send again after them (replayAdoptS done)
       SUBJECTS.forEach(S => (me[S.base[1]] = pd0[subjKey(S.id, 'progress')] || ''));
       store.set('reefid-account', me);
       const pd = (progData()['reefid-sync-coral-progress'] || '').length;
@@ -1101,7 +1179,7 @@ function syncOnce(tries = 0, pulled = null) {
         else ((me.nd = sheetV()), delete me.sd);
         SUBJECTS.forEach(S => delete me[S.base[1]]);
         store.set('reefid-account', me);
-        return syncOnce(tries + 1).then(r => {
+        return syncOnce(tries + 1, null, ad).then(r => {
           throw {retried: r};
         });
       }
@@ -1126,7 +1204,7 @@ function syncOnce(tries = 0, pulled = null) {
         // A light save's stale reply holds the load (Code.gs load_): merged as the load's reply, no load of its own.
         const ld = typeof j.found === 'boolean' ? {...j, ok: true} : null;
         if (ld) (delete ld.error, delete ld.log, ld.data && (ld.data = keysIn(ld.data)));
-        return syncOnce(tries + 1, ld).then(r => {
+        return syncOnce(tries + 1, ld, ad).then(r => {
           throw {retried: r};
         });
       }
@@ -1161,15 +1239,22 @@ function syncOnce(tries = 0, pulled = null) {
         notesSeen(j);
         // A save sent with answers logged from a refused one (lg: it asked from version 0) gets the replay of the whole log,
         // those answers in it: adopted as the recovery its load could not adopt (an answer queued here older than the
-        // log's last one), before the flag goes.
-        const adopted = replayAdopt(j.replay, me.log, j.v, cut) | replaysAdopt(j, me.log, cuts);
+        // log's last one), before the flag goes. After a restore, a subject's recovery replay (ACKED p) is adopted here
+        // too, and ends once this save left nothing to send again and the sheet logged it (done).
+        const done = !!j.log && all,
+          adopted = replayAdopt(j.replay, me.log, j.v, cut, undefined, done) | replaysAdopt(j, me.log, cuts, done);
         delete me.lg; // the saved copy now holds the answers it lacked
         delete me.lgOk; // an older app's per-subject flag (lgFor reads lg)
         // A replay adopted from a save's reply left the saved copy at the older version, which other devices would take for
-        // an older app's and replay again in turn (mergeSaved): saved again at once (bounded by tries; dirty if it fails).
-        if (adopted) me.dirty = true;
+        // an older app's and replay again in turn (mergeSaved), or with the progress it replays not saved yet: saved again
+        // at once (dirty if it fails), only when the data it left differs from the data this save sent, so a replay asked
+        // again at every save (a recovery replay whose resend is held, ACKED.HOLD) never chains saves. Its own allowance
+        // (ad, ACKED.AGAIN), whatever the tries this save used: a full resend, ACKED.BATCH a save, each one's replay
+        // adopted, still ends with the save of the progress it leaves (REE-364).
+        const unsaved = !!adopted && dataSum(progData()) !== sumX;
+        if (unsaved) me.dirty = true;
         store.set('reefid-account', me);
-        if (adopted && tries < 3) return syncOnce(tries + 1);
+        if (unsaved && ad < ACKED.AGAIN) return syncOnce(0, null, ad + 1);
         // More confirmed answers to send again, after a save that logged: the next batch soon, a save of its own.
         clearTimeout(ackedTimer);
         if (j.log && ackedDue(me)) ackedTimer = setTimeout(syncPush, SAVE_WAIT.MS);
@@ -1281,6 +1366,12 @@ function syncPull() {
   if (syncing) return syncing;
   const me = SYNC,
     before = JSON.stringify(P);
+  // The restore signal before the load, as syncOnce: a restore with no answer kept to send again comes here, its
+  // recovery replay asked by this load and, adopted with nothing left to send again, saved at once (syncSoon below).
+  ackedSignal(me);
+  const none = ackedSent(me, []),
+    marks = () => Object.keys(ackedOf(me).p).length,
+    m0 = marks();
   pulledAt = Date.now();
   syncing = syncGet(me)
     .then(j => {
@@ -1299,10 +1390,12 @@ function syncPull() {
         rv0 = rvNow();
       groupsSeen(j, me.name); // the beta groups first, as syncOnce
       markSeen(j, me.name);
-      if (j.found) mergeSaved(j);
+      if (j.found) mergeSaved(j, none);
       sdSeen(me, j); // the copy merged, for the lighter saves
       repsSeen(j); // the player's reports, as syncOnce
-      if (rvNow().some((v, i) => v < rv0[i])) syncSoon(); // a saved copy under older rules (mergeSaved): the save brings the replay again
+      // A saved copy under older rules (mergeSaved): the save brings the replay again. A recovery replay adopted
+      // (ackedClear): the progress it replays is saved, for the other devices.
+      if (rvNow().some((v, i) => v < rv0[i]) || marks() < m0) syncSoon();
       delete me.err;
       me.last = new Date().toISOString();
       store.set('reefid-account', me);
