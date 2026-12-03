@@ -7437,6 +7437,19 @@ async function lazyPart(b, base, fails) {
         await p.keyboard.press('Enter');
         if (await sess()) fails.push(`${w}px Recent sessions: Enter did not fold the summary`);
       }
+      // A tap on the row's own player link opens the Journey: the row's tap handler returns nothing, so the link's default
+      // action runs (a handler returning false cancels it). The taps on the row elsewhere unfolded and folded it above.
+      const sl = '[data-recent] tr[data-sopen] a[href*="players/list/"]';
+      const slh = await p.$eval(sl, a => a.getAttribute('href')).catch(() => '');
+      if (!slh) fails.push(`${w}px Recent sessions: no player link on a row`);
+      else {
+        await p.click(sl);
+        await p.waitForFunction(h => location.hash === h, slh, {timeout: 10000}).catch(() => {});
+        const slj = await p.evaluate(() => location.hash);
+        if (slj !== slh || !/\/journey\//.test(slj))
+          fails.push(`${w}px Recent sessions: the player's link did not open the Journey (${slj}, expected ${slh})`);
+        await go('players/activity');
+      }
     }
     // Activity over time (Pierre, 2026-11-04: "who plays and how much"): answers, active players and new players per day,
     // week or month (the switch), and the play hours (24 bars).
@@ -9141,6 +9154,17 @@ async function lazyPart(b, base, fails) {
         // A visitor's name opens their Journey.
         const jl = await p.$eval('[data-visits="visitors"] a[href*="players/list/"]', a => a.getAttribute('href')).catch(() => '');
         if (!jl) fails.push(`${w}px Visits: no Journey link`);
+        else {
+          // A real tap on it lands on the Journey (the row's tap handler returns nothing, so the link is not cancelled); the
+          // tap on the row elsewhere unfolded the visitor above.
+          await p.click('[data-visits="visitors"] tr[data-vopen] a[href*="players/list/"]');
+          await p.waitForFunction(h => location.hash === h, jl, {timeout: 10000}).catch(() => {});
+          const vj = await p.evaluate(() => location.hash);
+          // (a device with no name opens its own page, players/list/anon/<id>, a named visitor's, players/list/journey/<name>)
+          if (vj !== jl || vj === '#players/visits')
+            fails.push(`${w}px Visits: the visitor's link did not open the Journey (${vj}, expected ${jl})`);
+          await go('players/visits');
+        }
         // Subject: Fish alone, its visits with its own pages in its words, its Key, no genus sheets, no page marked (one
         // subject); on All visits Ana's visit in both, marked with both; the corals alone as the page was per subject.
         const vf = await click('subj', 'fish');
@@ -9557,6 +9581,9 @@ async function lazyPart(b, base, fails) {
         if (s.sheet.left < 0 || s.sheet.right > s.vw + 1 || s.sheet.bottom > s.vh + 1 || s.sheet.top < 0)
           re.push(`the sheet leaves the screen ${JSON.stringify(s.sheet)}`);
         if (s.btns.some(x => x.top < 0 || x.bottom > s.vh + 1 || x.h < 40)) re.push(`the buttons ${JSON.stringify(s.btns)}`);
+        // "and N more" opens: the sheet's backdrop handler returns nothing, so the click's default toggle is not cancelled
+        await rq.click('.adm-pub-g details summary');
+        if (!(await rq.$eval('.adm-pub-g details', d => d.open))) re.push('"and N more" did not open');
         if (process.env.SHOTS) await rq.screenshot({path: require('path').join(process.env.SHOTS, `publish-review-${rw}.png`)});
         // The draft under the sheet does not move while it is open: Undo (Ctrl+Z) never reaches it, and a draft that changed
         // anyway (a background run, another tab) is listed again at Publish, never sent unseen

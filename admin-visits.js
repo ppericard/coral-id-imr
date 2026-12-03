@@ -726,7 +726,10 @@ function bindVisits() {
       const back = [...$v.querySelectorAll('[data-vopen]')].find(x => x.dataset.vopen === k);
       if (back) back.focus({preventScroll: true});
     };
-    tr.onclick = e => !e.target.closest('a, button') && flip();
+    // No value returned: a false would cancel the visitor's link inside the row.
+    tr.onclick = e => {
+      if (!e.target.closest('a, button')) flip();
+    };
     tr.onkeydown = e => {
       if (e.target === tr && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
