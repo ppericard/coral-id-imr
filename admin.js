@@ -12443,7 +12443,10 @@ function bindSess() {
       SOPEN.has(k) ? SOPEN.delete(k) : SOPEN.add(k);
       render();
     };
-    tr.onclick = e => !e.target.closest('a, button') && flip();
+    // No value returned: a false would cancel the player's link inside the row.
+    tr.onclick = e => {
+      if (!e.target.closest('a, button')) flip();
+    };
     tr.onkeydown = e => {
       if (e.target === tr && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
