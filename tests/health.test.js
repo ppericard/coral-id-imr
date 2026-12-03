@@ -101,7 +101,7 @@ test('healthBad, the session summary and the demo all use the one rule', () => {
 
 // Fish admin at parity: Stops follows the Corals | Fish switch. The sheets a subject's players opened: the corals'
 // genus sheets from the summary's genera, the fish's from its sheet page, a visit with no fish page not a fish visit. A
-// page name is in the corals' words (core.js pageName), so a fish sheet of every rank is logged fish.learn.genus: the
+// page name is the concept's (core.js pageName), so a fish sheet of every rank is logged fish.learn.sheet: the
 // fixture holds what is really logged.
 test("Stops' sheets opened, per subject: the corals' genera, the fish's sheet pages", () => {
   const C = require('../core.js'),
@@ -119,10 +119,10 @@ test("Stops' sheets opened, per subject: the corals' genera, the fish's sheet pa
   );
   assert.match(stopWord(fish), /^Family/);
   const coralVisit = {
-      r: {'learn.genus': [2, 40], 'practice.quiz': [1, 300]},
+      r: {'learn.sheet': [2, 40], 'practice.quiz': [1, 300]},
       g: {Acropora: [2, 30, 'quiz', 1], Porites: [1, 10, 'list', 0]}
     },
-    fishVisit = {r: {'fish.learn.genus': [3, 70], 'fish.practice.quiz': [1, 200]}, g: {}},
+    fishVisit = {r: {'fish.learn.sheet': [3, 70], 'fish.practice.quiz': [1, 200]}, g: {}},
     fishQuiz = {r: {'fish.practice.quiz': [1, 200]}, g: {}};
   assert.deepStrictEqual(sheetVisit(coralVisit, coral), [3, 40]);
   assert.deepStrictEqual(sheetVisit(fishVisit, coral), [0, 0], 'a fish visit is a visit for the corals, as before: no genus sheet');
@@ -131,9 +131,9 @@ test("Stops' sheets opened, per subject: the corals' genera, the fish's sheet pa
   assert.deepStrictEqual(sheetVisit(fishQuiz, fish), [0, 0], 'a fish visit with no sheet opened');
   // what the app logs for a fish sheet of each rank (app.js: pageName(h, SUBJ.pv)): the one name sheetVisit reads
   Object.entries(fish.sheets).forEach(([w, pre]) =>
-    assert.strictEqual(C.pageName('g-' + pre + 'Xus', fish.pv), fish.pv + 'learn.genus', `a fish ${w} sheet's page name`)
+    assert.strictEqual(C.pageName('sheet-' + pre + 'Xus', fish.pv), fish.pv + 'learn.sheet', `a fish ${w} sheet's page name`)
   );
-  assert.strictEqual(C.pageName('g-Acropora', coral.pv), 'learn.genus');
+  assert.strictEqual(C.pageName('sheet-Acropora', coral.pv), 'learn.sheet');
 });
 
 // Health on the fish side (fish admin at parity): the fish photos everyone misses, counted on their answers (the sheet

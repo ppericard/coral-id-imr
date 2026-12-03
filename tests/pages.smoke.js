@@ -5069,7 +5069,7 @@ async function credits(b, base) {
   // The header fits one line at 360 and 320 px, signed out (the Sign in pill shown): no sideways scroll.
   for (const w of [320, 360]) {
     const [c, p] = await open(w, 640);
-    for (const hash of ['', 'genera', 'about']) {
+    for (const hash of ['', 'units', 'about']) {
       await p.evaluate(x => (location.hash = x), addr(hash));
       await drawn(p);
       const r = await p.evaluate(() => ({
@@ -5226,7 +5226,7 @@ async function pagesVisit(b, base) {
     const want = {
       one: Q.length === 1,
       pages:
-        ['home', 'practice.quiz', 'learn.genus', 'learn.genera'].every(k => e.r && e.r[k] && e.r[k][0] >= 1) && e.r['learn.genus'][0] === 2,
+        ['home', 'practice.quiz', 'learn.sheet', 'learn.units'].every(k => e.r && e.r[k] && e.r[k][0] >= 1) && e.r['learn.sheet'][0] === 2,
       quizTime: !!(e.r && e.r['practice.quiz'] && e.r['practice.quiz'][1] >= 1),
       sheets: !!(e.g && Object.keys(e.g).length === 2),
       fromQuiz: !!(e.g && e.g[target] && e.g[target][2] === 'quiz' && e.g[target][3] === 1 && e.g[target][1] >= 1),
@@ -5287,7 +5287,7 @@ async function pagesVisit(b, base) {
     const [c, p] = await open(390, 30);
     const r = await p.evaluate(() => {
       const pq = () => JSON.parse(localStorage.getItem('reefid-evq') || '[]').filter(x => x.k === 'pages');
-      pagesRoute('genera');
+      pagesRoute('units');
       pagesSend();
       const a0 = pq().map(x => x.o);
       signIn('Ana', '1234', {found: false});
@@ -5519,7 +5519,7 @@ async function fishKeyCheck(b, base) {
     await p.evaluate(() => (location.hash = 'coral/progress'));
     await p.waitForFunction(() => window.ROUTED === 'progress', null, {timeout: 10000}).catch(() => {});
     await p.keyboard.press('/');
-    await p.waitForFunction(() => window.ROUTED === 'genera', null, {timeout: 10000}).catch(() => fails.push(`${W} "/" after leaving`));
+    await p.waitForFunction(() => window.ROUTED === 'units', null, {timeout: 10000}).catch(() => fails.push(`${W} "/" after leaving`));
     if (errs.length) fails.push(`${W} page errors: ${errs.slice(0, 3).join(' | ')}`);
     await c.close();
   }
@@ -6136,7 +6136,7 @@ async function newPlayer(b, base) {
     await p.evaluate(() => document.getElementById('next')?.click());
   }
   await close('after 30 answers');
-  for (const h of ['progress', 'genera']) {
+  for (const h of ['progress', 'units']) {
     await p.evaluate(h => (location.hash = h), addr(h));
     await p.waitForSelector('#view > *', {timeout: 10000}).catch(() => {});
     await close(`#${h}`);
@@ -7893,7 +7893,7 @@ const PARTS = [
     // else Home, the address replaced; a fish address opens Fish (open to every player; a subject a player may not open
     // gives the corals' page: tests/fish.smoke.js).
     for (const [from, to] of [
-      ['g-Acropora', ''],
+      ['sheet-Acropora', ''],
       ['quiz', ''],
       ['home', ''],
       ['credits', ''],
@@ -7934,7 +7934,7 @@ const PARTS = [
     // Deep links opened straight (a bookmark, a link from the admin): the page and what it is about.
     for (const [h, sel, key] of [
       ['coral/learn/compare/Pocillopora/Stylophora', '.ctx-pair', `cmp-${CG('Pocillopora')}|${CG('Stylophora')}`],
-      ['coral/learn/genus/Porites', '.ctx-t i', `g-${CG('Porites')}`],
+      ['coral/learn/genus/Porites', '.ctx-t i', `sheet-${CG('Porites')}`],
       ['coral/identify/key?form=B', '#view', 'idkey|form=B'],
       ['coral/learn/basics/septa', '.bx', 'basics|septa'],
       ['tools/anatomy', '#labroot', 'lab-anatomy'],

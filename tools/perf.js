@@ -236,7 +236,7 @@ localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
   h2.close();
 }
 // Page keys, opened by their addresses (core.js routeOut, the URL refonte).
-const PAGES = ['genera', 'g-Acropora', 'quiz', 'progress', 'board', 'ach', 'idkey', 'lab', 'home'];
+const PAGES = ['units', 'sheet-Acropora', 'quiz', 'progress', 'board', 'ach', 'idkey', 'lab', 'home'];
 const s1 = ms => (ms / 1000).toFixed(1) + ' s';
 const ms = x => Math.round(x) + ' ms';
 

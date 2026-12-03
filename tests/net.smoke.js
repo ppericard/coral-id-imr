@@ -840,7 +840,7 @@ const server = http.createServer((req, res) => {
   for (const [h, sel] of [
     ['quiz', qa.SEL],
     ['progress', '#view .pring'],
-    ['genera', '#view .card'],
+    ['units', '#view .card'],
     ['cmp', '#view .lkmain'],
     ['lab', '#view .lab a']
   ]) {
@@ -897,7 +897,7 @@ const server = http.createServer((req, res) => {
     await p.waitForSelector('#view .pring', {timeout: 20000}).catch(() => fails.push('learn.js held: My progress did not open'));
     const late = await p.evaluate(() => typeof viewList);
     if (late !== 'undefined') fails.push(`learn.js held: it ran all the same (${late})`);
-    await go('genera');
+    await go('units');
     await p
       .waitForSelector('#view .boot', {timeout: 5000})
       .catch(() => fails.push('learn.js held: the Genera page did not show the loading bar while it waits'));
@@ -916,7 +916,7 @@ const server = http.createServer((req, res) => {
     let up = false,
       seen = 0;
     await ctx.route(/\/learn\.js\?v=/, r => (up ? r.fallback() : (seen++, r.abort())));
-    await p.goto(base + '#' + require('../core.js').routeOut('genera'), {waitUntil: 'commit'});
+    await p.goto(base + '#' + require('../core.js').routeOut('units'), {waitUntil: 'commit'});
     const shown = await p
       .waitForSelector('#tierwarn:not([hidden]) button', {timeout: 30000})
       .then(() => p.evaluate(() => ({late: typeof viewList, text: document.getElementById('tierwarn').textContent})))

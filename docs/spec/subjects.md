@@ -41,9 +41,10 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   a board (`Code.gs` `board_`, `&s=<id>`) ranks by the subject's % then its Elo; `boardSheet`, the sync script from
   which a subject's board is served when later than the first boards (the sea slugs'; `progress.js` `boardLive`, rule
   D4);
-- `pages`, its Learn and Practice pages: the corals' `basics`, `genera`, `sheet` (a genus sheet), `cmp`, `quiz`,
-  `quiz-custom`, `quiz-duel`, `pairs`; the fish's `basics`, `genera`, `sheet` (its family, genus and species sheets),
-  `cmp`, `quiz`, `quiz-custom`, `quiz-duel` and `pairs`; the sea slugs' `genera`, `sheet`, `cmp`, `quiz`, `quiz-custom`, `quiz-duel`, `pairs`. `closed`: each `MODES` Learn or
+- `pages`, its Learn and Practice pages (named for the concept, not for a subject's rank): the corals' `basics`, `units`
+  (the list of units), `sheet` (a genus sheet), `cmp`, `quiz`,
+  `quiz-custom`, `quiz-duel`, `pairs`; the fish's `basics`, `units`, `sheet` (its family, genus and species sheets),
+  `cmp`, `quiz`, `quiz-custom`, `quiz-duel` and `pairs`; the sea slugs' `units`, `sheet`, `cmp`, `quiz`, `quiz-custom`, `quiz-duel`, `pairs`. `closed`: each `MODES` Learn or
   Practice page a subject lacks, with its reason (`tests/subjects.test.js`; ROADMAP "Every game mode for every
   subject"). `basics` names the basics module's feat (`_basics`, `_fbasics`, `_sbasics`);
 - `sheets` (the fish and the sea slugs): the address word of each rank of its sheets and the prefix of their ids,

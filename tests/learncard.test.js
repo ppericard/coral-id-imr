@@ -71,7 +71,7 @@ test('a Learn list card is one link to its sheet, its name, over the whole card;
     const L = links(h),
       sheet = L.filter(a => a.includes('class="tipsheet"'));
     assert.strictEqual(sheet.length, 1, h);
-    assert.match(sheet[0], /href="#g-[^"]+"/);
+    assert.match(sheet[0], /href="#sheet-[^"]+"/);
     assert.match(sheet[0], /<b><i>[^<]+<\/i><\/b>/, 'the link holds the name');
     assert.ok(h.startsWith('<article class="tipg lcard">'), h);
     // the chevron, decorative

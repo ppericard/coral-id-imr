@@ -11,8 +11,8 @@ test('page names: the address without its things, genus sheets, look-alikes, hom
   const N = C.pageName;
   assert.strictEqual(N(''), 'home');
   assert.strictEqual(N('#home'), 'home');
-  assert.strictEqual(N('g-Acropora'), 'learn.genus');
-  assert.strictEqual(N('g-%E0'), 'learn.genus');
+  assert.strictEqual(N('sheet-Acropora'), 'learn.sheet');
+  assert.strictEqual(N('sheet-%E0'), 'learn.sheet');
   assert.strictEqual(N('cmp'), 'learn.look-alikes');
   assert.strictEqual(N('cmp|Pocillopora|Stylophora'), 'learn.look-alikes');
   assert.strictEqual(N('cmp-Pocillopora|Stylophora'), 'learn.compare');
@@ -34,16 +34,16 @@ test('page names carry the subject on screen: fish.<page>, the corals plain', ()
   assert.strictEqual(N('quiz', F), 'fish.practice.quiz');
   assert.strictEqual(N('', F), 'fish.home');
   assert.strictEqual(N('progress', F), 'fish.progress');
-  assert.strictEqual(N('genera', F), 'fish.learn.genera');
+  assert.strictEqual(N('units', F), 'fish.learn.units');
   assert.strictEqual(N('x'.repeat(39), F), 'fish.other');
   assert.strictEqual(N('quiz', ''), 'practice.quiz');
   assert.strictEqual(N('quiz'), 'practice.quiz');
   const S = C.pagesNew();
   C.pagesOpen(S, 'quiz', 1e6);
   C.pagesOpen(S, 'quiz', 1e6 + 2000, {pre: F});
-  C.pagesOpen(S, 'genera', 1e6 + 5000, {pre: F});
+  C.pagesOpen(S, 'units', 1e6 + 5000, {pre: F});
   const sum = C.pagesTake(S, 1e6 + 6000);
-  assert.deepStrictEqual(plain(sum.r), {'practice.quiz': [1, 2], 'fish.practice.quiz': [1, 3], 'fish.learn.genera': [1, 1]});
+  assert.deepStrictEqual(plain(sum.r), {'practice.quiz': [1, 2], 'fish.practice.quiz': [1, 3], 'fish.learn.units': [1, 1]});
   assert.deepStrictEqual(plain(C.pagesClean(sum).r), plain(sum.r));
   assert.deepStrictEqual(C.pageSubj('fish.practice.quiz'), ['fish', 'practice.quiz']);
   assert.deepStrictEqual(C.pageSubj('practice.quiz'), ['coral', 'practice.quiz']);
@@ -54,7 +54,7 @@ test('page names carry the subject on screen: fish.<page>, the corals plain', ()
 test('how a sheet was reached: quiz, learn, progress, other', () => {
   const F = C.pageFrom;
   assert.deepStrictEqual(
-    ['quiz', 'quiz-custom|play', 'quiz-duel', 'genera', 'g-Porites', 'cmp', 'cmp-A|B', 'progress', 'ach', 'idkey', '', 'lab'].map(F),
+    ['quiz', 'quiz-custom|play', 'quiz-duel', 'units', 'sheet-Porites', 'cmp', 'cmp-A|B', 'progress', 'ach', 'idkey', '', 'lab'].map(F),
     ['quiz', 'quiz', 'quiz', 'learn', 'learn', 'learn', 'learn', 'progress', 'progress', 'other', 'other', 'other']
   );
 });
@@ -64,33 +64,33 @@ test('the summary counts openings and seconds in view, keeps how each sheet was 
   let t = 1e6;
   C.pagesOpen(S, '', t); // home, 5 s
   C.pagesOpen(S, 'quiz', (t += 5000)); // quiz, 60 s
-  C.pagesOpen(S, 'g-Acropora', (t += 60000), {genus: 'Acropora', from: 'quiz', asked: true}); // 20 s
+  C.pagesOpen(S, 'sheet-Acropora', (t += 60000), {genus: 'Acropora', from: 'quiz', asked: true}); // 20 s
   C.pagesOpen(S, 'quiz', (t += 20000)); // quiz again, 30 s, of which 10 s hidden
   C.pagesStop(S, (t += 20000));
   t += 10000; // hidden: not counted
   C.pagesResume(S, t);
-  C.pagesOpen(S, 'genera', (t += 10000)); // 4 s
-  C.pagesOpen(S, 'g-Porites', (t += 4000), {genus: 'Porites', from: 'learn', asked: false}); // 7 s
-  C.pagesOpen(S, 'g-Acropora', (t += 7000), {genus: 'Acropora', from: 'learn', asked: true}); // 3.4 s
+  C.pagesOpen(S, 'units', (t += 10000)); // 4 s
+  C.pagesOpen(S, 'sheet-Porites', (t += 4000), {genus: 'Porites', from: 'learn', asked: false}); // 7 s
+  C.pagesOpen(S, 'sheet-Acropora', (t += 7000), {genus: 'Acropora', from: 'learn', asked: true}); // 3.4 s
   const out = C.pagesTake(S, (t += 3400));
   assert.deepStrictEqual(plain(out), {
-    r: {'practice.quiz': [2, 90], 'learn.genus': [3, 30], home: [1, 5], 'learn.genera': [1, 4]},
+    r: {'practice.quiz': [2, 90], 'learn.sheet': [3, 30], home: [1, 5], 'learn.units': [1, 4]},
     // Acropora: opened twice, from the quiz first (the origin of its first opening is kept), already asked.
     g: {Acropora: [2, 23, 'quiz', 1], Porites: [1, 7, 'learn', 0]}
   });
   // A fresh tally for the rest of the visit: the page in view goes on, with no new opening.
   C.pagesResume(S, t);
   const more = C.pagesTake(S, (t += 2000));
-  assert.deepStrictEqual(plain(more), {r: {'learn.genus': [0, 2]}, g: {Acropora: [0, 2, 'quiz', 1]}});
+  assert.deepStrictEqual(plain(more), {r: {'learn.sheet': [0, 2]}, g: {Acropora: [0, 2, 'quiz', 1]}});
   assert.strictEqual(C.pagesTake(S, t), null, 'nothing new: no summary');
 });
 
 test('a page opened while the app is hidden counts its opening, not its time; a genus not named is not a sheet', () => {
   const S = C.pagesNew();
-  C.pagesOpen(S, 'g-Acropora', 0, {genus: 'Acropora', hidden: true});
-  C.pagesOpen(S, 'g-%E0', 9000, {genus: null});
-  C.pagesOpen(S, 'g-acropora', 9000, {genus: 'acropora'});
-  assert.deepStrictEqual(plain(C.pagesTake(S, 12000)), {r: {'learn.genus': [3, 3]}, g: {Acropora: [1, 0, 'other', 0]}});
+  C.pagesOpen(S, 'sheet-Acropora', 0, {genus: 'Acropora', hidden: true});
+  C.pagesOpen(S, 'sheet-%E0', 9000, {genus: null});
+  C.pagesOpen(S, 'sheet-acropora', 9000, {genus: 'acropora'});
+  assert.deepStrictEqual(plain(C.pagesTake(S, 12000)), {r: {'learn.sheet': [3, 3]}, g: {Acropora: [1, 0, 'other', 0]}});
 });
 
 test('capped: at most PAGES.GEN genera and PAGES.ROUTES pages, the most opened first; seconds capped', () => {
@@ -98,7 +98,7 @@ test('capped: at most PAGES.GEN genera and PAGES.ROUTES pages, the most opened f
     G = Array.from({length: 40}, (_, i) => 'Genus' + String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + Math.floor(i / 26)));
   let t = 0;
   G.forEach((g, i) => {
-    for (let k = 0; k < (i === 39 ? 3 : 1); k++) C.pagesOpen(S, 'g-' + g, (t += 1000), {genus: g, from: 'learn'});
+    for (let k = 0; k < (i === 39 ? 3 : 1); k++) C.pagesOpen(S, 'sheet-' + g, (t += 1000), {genus: g, from: 'learn'});
   });
   for (let i = 0; i < 40; i++) C.pagesOpen(S, 'lab-tool' + i, (t += 1000));
   C.pagesOpen(S, 'quiz', (t += 1000));
@@ -107,7 +107,7 @@ test('capped: at most PAGES.GEN genera and PAGES.ROUTES pages, the most opened f
   assert.ok(out.g[G[39]], 'the genus opened most is kept');
   assert.strictEqual(out.g[G[39]][0], 3);
   assert.strictEqual(Object.keys(out.r).length, C.PAGES.ROUTES);
-  assert.strictEqual(out.r['learn.genus'][0], 42);
+  assert.strictEqual(out.r['learn.sheet'][0], 42);
   assert.strictEqual(out.r['practice.quiz'][1], C.PAGES.MAXS);
   assert.ok(JSON.stringify(out).length < 3000, 'small');
 });
@@ -117,13 +117,13 @@ test('pagesClean (the sheet side): known shapes only, numbers clamped, no free t
     vi: 'ab12cd34',
     na: 57.4,
     // As the sheet gets it, from JSON: "__proto__" is an own key there, and is dropped.
-    r: JSON.parse('{"quiz": [3, 125.6], "g-x": [1, 2], "=HYPERLINK(1)": [1, 1], "genus": [-2, 1e9], "bad": "x", "__proto__": [1, 1]}'),
+    r: JSON.parse('{"quiz": [3, 125.6], "sheet-x": [1, 2], "=HYPERLINK(1)": [1, 1], "genus": [-2, 1e9], "bad": "x", "__proto__": [1, 1]}'),
     g: {Acropora: [2, 30, 'quiz', 1], Porites: [1, 5, 'evil', 'yes'], acropora: [1, 1, 'quiz', 0], 'Bad Name': [1, 1]},
     note: 'free text dropped',
     photo: 'https://example.org/x.jpg'
   });
   assert.deepStrictEqual(plain(x), {
-    r: {quiz: [3, 126], 'g-x': [1, 2], genus: [0, 86400]},
+    r: {quiz: [3, 126], 'sheet-x': [1, 2], genus: [0, 86400]},
     g: {Acropora: [2, 30, 'quiz', 1], Porites: [1, 5, 'other', 1]},
     vi: 'ab12cd34',
     na: 57
@@ -230,13 +230,13 @@ test('pagehide queues the summary once: alone, after the hidden event, and after
   sent.length = 0;
   ctx.document.visibilityState = 'visible';
   on.visibilitychange();
-  C.pagesOpen(ctx.PV, 'genera', now);
+  C.pagesOpen(ctx.PV, 'units', now);
   now += 4000;
   hide();
   on.pagehide();
   assert.deepStrictEqual(
     sent.map(x => x.r),
-    [{'learn.genera': [1, 4]}],
+    [{'learn.units': [1, 4]}],
     'hidden then pagehide: one summary'
   );
   // Back in view for 3 s, then pagehide alone: only those 3 s, the page still in view counted 0 times.
@@ -246,7 +246,7 @@ test('pagehide queues the summary once: alone, after the hidden event, and after
   on.pagehide();
   assert.deepStrictEqual(
     sent.map(x => x.r),
-    [{'learn.genera': [1, 4]}, {'learn.genera': [0, 3]}]
+    [{'learn.units': [1, 4]}, {'learn.units': [0, 3]}]
   );
   assert.ok(sent.every(x => x.vi === 'visit0001'));
 });

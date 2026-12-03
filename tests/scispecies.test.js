@@ -441,11 +441,11 @@ test('a species by its scientific name opens its species sheet: its address and 
     [FISH, F, sci('Chromis ternatensis'), 'Chromis ternatensis'],
     [SEA, SF, 'sci:xgoniobranchussp5', 'Goniobranchus sp. 5']
   ].forEach(([S, Fx, n, name]) => {
-    const out = C.routeOut('g-' + n, S);
+    const out = C.routeOut('sheet-' + n, S);
     assert.match(out, /learn\/species\//, out);
-    const back = C.routeIn('#' + out).key; // g-<the sheet id>, learn.js treeGo reads it after g-
-    assert.ok(back.startsWith('g-'), back);
-    assert.strictEqual(C.treeSheets(Fx).go(C.sheetIdOf(S, back.slice(2))), 's:' + name, back);
+    const back = C.routeIn('#' + out).key; // sheet-<the sheet id>, learn.js treeGo reads it after sheet-
+    assert.ok(back.startsWith('sheet-'), back);
+    assert.strictEqual(C.treeSheets(Fx).go(C.sheetIdOf(S, back.slice(6))), 's:' + name, back);
   });
   // through app.js hr: sheetIdOf owns a sci unit for its subject (its species sheet's id), never the corals'
   [
@@ -455,10 +455,10 @@ test('a species by its scientific name opens its species sheet: its address and 
     const id = C.sheetIdOf(S, n);
     // (the sea slugs' units are spelt in the scheme: their sheet id is the species prefix and that unit, the address the old one)
     assert.strictEqual(id, 's:' + (C.idSwitched(S.id) ? C.idUp(n, S.id) : n));
-    assert.match(C.routeOut('g-' + id, S), /learn\/species\/sci/);
+    assert.match(C.routeOut('sheet-' + id, S), /learn\/species\/sci/);
   });
   // a common-name unit's address is as before
-  assert.match(C.routeOut('g-' + C.spUnitId('cn', byName('Chromis ternatensis').id), FISH), /learn\/species\/s091$/);
+  assert.match(C.routeOut('sheet-' + C.spUnitId('cn', byName('Chromis ternatensis').id), FISH), /learn\/species\/s091$/);
 });
 
 test('the achievements: fspsci1, fboth25, fdauin20 on the scientific bars at Advanced, fpct70 on the score', () => {

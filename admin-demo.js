@@ -672,9 +672,9 @@
             r: {
               home: [1, 4 + Math.round(prnd() * 10)],
               'practice.quiz': [1 + nG, 300 + Math.round(prnd() * 900)],
-              ...(nG ? {'learn.genus': [nG, 60]} : {}),
+              ...(nG ? {'learn.sheet': [nG, 60]} : {}),
               // Ana's last visit went on with Fish on screen (core.js pageName: fish.<page>).
-              ...(name === 'Ana Demo' && v === 3 ? {'fish.practice.quiz': [2, 420], 'fish.learn.genera': [1, 35]} : {})
+              ...(name === 'Ana Demo' && v === 3 ? {'fish.practice.quiz': [2, 420], 'fish.learn.units': [1, 35]} : {})
             },
             g,
             vi: 'demovi' + pi,
@@ -685,12 +685,12 @@
     });
     pages.push(
       pageRow(pi++, NOW - 3 * 3600e3, aid('~anon demo0'), {
-        r: {'practice.quiz': [2, 200], 'learn.genus': [1, 25]},
+        r: {'practice.quiz': [2, 200], 'learn.sheet': [1, 25]},
         g: {[G[0]]: [1, 25, 'quiz', 1]},
         vi: 'demovianon',
         na: 8
       }),
-      pageRow(pi++, NOW - 4 * 3600e3, '', {r: {home: [1, 3], 'learn.genera': [1, 40]}, g: {}, vi: 'demovinoid', na: 120})
+      pageRow(pi++, NOW - 4 * 3600e3, '', {r: {home: [1, 3], 'learn.units': [1, 40]}, g: {}, vi: 'demovinoid', na: 120})
     );
     // Players › Visits (docs/ARCHITECTURE.md): visits without a game and visitors who never answered, over the
     // last 5 weeks, each on a device of its own with its browser and a load row (Events) giving its window width, whether
@@ -768,7 +768,7 @@
             g[x] = g[x] || [0, 0, from, 1];
             g[x][0]++;
             g[x][1] += sec;
-            add(P, 'learn.genus', 1, sec);
+            add(P, 'learn.sheet', 1, sec);
           };
           if (prof === 'ra') {
             add(P, 'home', 1, vint(5, 30));
@@ -791,16 +791,16 @@
             p0 = v === 1 ? 'identify.key' : 'home';
             if (p0 === 'home') add(P, 'home', 1, vint(5, 25));
             add(P, 'identify.key', vint(1, 3), vint(240, 900));
-            if (v === 2) add(P, 'learn.genera', 1, vint(30, 90));
+            if (v === 2) add(P, 'learn.units', 1, vint(30, 90));
           } else if (prof === 'second') {
             p0 = 'fish.home';
             add(P, 'fish.home', 1, vint(10, 40));
-            add(P, 'fish.learn.genera', 1, vint(40, 160));
-            add(P, 'fish.learn.genus', vint(1, 3), vint(60, 300));
+            add(P, 'fish.learn.units', 1, vint(40, 160));
+            add(P, 'fish.learn.sheet', vint(1, 3), vint(60, 300));
             if (vr() < 0.5) add(P, 'fish.identify.key', 1, vint(30, 120));
           } else {
             add(P, 'home', 1, vint(10, 70));
-            if (vr() < 0.7) add(P, 'learn.genera', 1, vint(30, 160));
+            if (vr() < 0.7) add(P, 'learn.units', 1, vint(30, 160));
             if (vr() < 0.4) add(P, 'learn.basics', 1, vint(90, 420));
             if (vr() < 0.5) sheet('learn');
             if (vr() < 0.3) add(P, 'about', 1, vint(15, 90));

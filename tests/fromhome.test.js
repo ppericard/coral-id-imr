@@ -41,7 +41,7 @@ test('Home drawn, then the quiz: one event, its page, the seconds on Home, the t
   A.fromHome('quiz', 2);
   assert.deepStrictEqual(A.sent, [['fromhome', {to: 'quiz', s: 12.5, w: 1, tr: 0}]]);
   A.routeFrom = 'home';
-  A.fromHome('genera', 2);
+  A.fromHome('units', 2);
   assert.strictEqual(A.sent.length, 1, 'once a visit');
 });
 
@@ -49,7 +49,7 @@ test('nothing while Home was never drawn, from another page, or towards Home', (
   const A = app();
   A.fromHome('quiz', 2); // a link straight to the quiz: Home never drawn
   A.homeDrawn();
-  A.routeFrom = 'genera';
+  A.routeFrom = 'units';
   A.fromHome('quiz', 2);
   A.routeFrom = 'home';
   A.fromHome('home', 1);

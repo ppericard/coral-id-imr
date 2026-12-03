@@ -256,13 +256,13 @@ let vAll = false; // every visitor listed, not only the most recent
 const VKIND = {in: 'Signed in', anon: 'Not signed in', never: 'Never answered'},
   VDEV = {phone: 'Phone', tablet: 'Tablet', computer: 'Computer'},
   VFROM = ['quiz', 'learn', 'progress', 'other'];
-// A page of subject S, in its words (S: SUBJECTS; core.js pageName names a page in the corals' words).
+// A page of subject S, in its words (S: SUBJECTS; core.js pageName names a page for the concept, whatever the subject).
 function vPage(p, S) {
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1),
     L = {
       home: 'Home',
-      'learn.genera': cap(S.many),
-      'learn.genus': S.sheets ? 'Sheets' : cap(S.one) + ' sheets',
+      'learn.units': cap(S.many),
+      'learn.sheet': S.sheets ? 'Sheets' : cap(S.one) + ' sheets',
       'learn.look-alikes': 'Look-alikes',
       'learn.compare': 'Compare',
       'learn.basics': S.what + ' basics',
@@ -292,8 +292,8 @@ const VSECS = [
 ];
 const VORDER = [
   'home',
-  'learn.genera',
-  'learn.genus',
+  'learn.units',
+  'learn.sheet',
   'learn.look-alikes',
   'learn.compare',
   'learn.basics',
@@ -587,7 +587,7 @@ function renderVisits() {
   const GS0 = SUBJECTS.find(S => S.replay);
   const sheets =
     GS0 && (VF.subj === 'all' || VF.subj === GS0.id)
-      ? `<section class="adm-scard adm-hsec" data-visits="sheets"><h3>${esc(vPage('learn.genus', GS0))} <small>${GL.length} ${esc(GS0.many)}</small></h3><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>${esc(
+      ? `<section class="adm-scard adm-hsec" data-visits="sheets"><h3>${esc(vPage('learn.sheet', GS0))} <small>${GL.length} ${esc(GS0.many)}</small></h3><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>${esc(
           GS0.one.charAt(0).toUpperCase() + GS0.one.slice(1)
         )}</th><th class="n">Opened</th><th></th><th class="n">Visitors</th><th class="n">Time</th><th title="How the sheet was reached most often">From</th></tr></thead><tbody>${
           gRows || '<tr><td colspan="6" class="note">None.</td></tr>'
@@ -677,7 +677,7 @@ function renderVisits() {
                   x =>
                     `<tr><td>${vWhen(x.t)}</td><td>${vMins(x.s)}</td><td>${vMarks(x)}</td><td>${Object.entries(x.P)
                       .sort((a, b) => b[1][1] - a[1][1])
-                      .map(([p, [n, s]]) => `${vLab(p)} <small>${pageSubj(p)[1] === 'learn.genus' ? n + ' · ' : ''}${vMins(s)}</small>`)
+                      .map(([p, [n, s]]) => `${vLab(p)} <small>${pageSubj(p)[1] === 'learn.sheet' ? n + ' · ' : ''}${vMins(s)}</small>`)
                       .join(' · ')}${
                       Object.keys(x.G).length
                         ? ` <span class="adm-vwho">(${Object.keys(x.G)

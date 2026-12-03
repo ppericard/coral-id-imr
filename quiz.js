@@ -1325,7 +1325,7 @@ function fbBody(target, c, good, idk, again, ph, read, step, tx, chs = [], rep =
     named = inner =>
       fish
         ? `<b>${inner}</b>${ven ? ` <span class="ven">${esc(ven)}</span>` : ''} <small>${esc(altName(g.fam))}</small>${isBonus(target) ? ` <small>· ${esc(setOf(target).tag)}</small>` : ''}`
-        : `<a href="${esc(hr('g-' + target))}"${sheetTab()}>${inner}</a>${isBenthic(target) ? ` (fire coral, ${ORG.benthic})` : g.x ? ` (bonus, not on the ${ORG.list})` : g.n ? '' : ' (★ not surveyed)'}`,
+        : `<a href="${esc(hr('sheet-' + target))}"${sheetTab()}>${inner}</a>${isBenthic(target) ? ` (fire coral, ${ORG.benthic})` : g.x ? ` (bonus, not on the ${ORG.list})` : g.n ? '' : ' (★ not surveyed)'}`,
     name = named(uname(target)),
     // The verdict, one line. A retype still wrong: "✓ Yes, but not quite: it's spelled X", the same link, its wrong
     // letters marked (an old name typed: that name, then the unit); the words in normal weight and the name in bold, so

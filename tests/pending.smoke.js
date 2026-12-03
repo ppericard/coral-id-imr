@@ -143,7 +143,7 @@ async function keep(p, S, label, at, kept) {
   if (!ok(a && !a.done, `${label}: no question on screen`)) return null;
   if (!(await started(p))) fails.push(`${label}: the clock never started (its photos are not in: ${await photosWhy(p)})`);
   await p.waitForTimeout(2000); // looked at for a while
-  await go(p, S, 'genera');
+  await go(p, S, 'units');
   const rec = (await stored(p, key))[kept];
   ok(rec && rec.t === a.t, `${label}: the question is kept when the player leaves (${JSON.stringify(rec)})`);
   ok(rec && rec.rt > 0, `${label}: the seconds looked at it are kept (rt ${rec && rec.rt})`);
@@ -225,11 +225,11 @@ async function more(p, S, L) {
   {
     {
       // a photo hidden since: another question, quietly (an answered one is left first: Learn and back draws the next)
-      await go(p, S, 'genera');
+      await go(p, S, 'units');
       await go(p, S, 'quiz');
       await qa.ready(p);
       const k = C.subjDev(S.id, 'pending');
-      await go(p, S, 'genera');
+      await go(p, S, 'units');
       await p.evaluate(key => {
         const o = JSON.parse(localStorage.getItem(key));
         o.quiz.sh[0][0] = 'gone-from-the-data.webp';
@@ -294,7 +294,7 @@ async function more(p, S, L) {
       await qa.ready(p);
       await keep(p, S, `${L} custom`, 'quiz-custom|play', 'quiz-custom|play');
       const cu = await look(p);
-      await go(p, S, 'genera');
+      await go(p, S, 'units');
       await p.evaluate(t => {
         const sel = unlocked().filter(n => n !== t);
         localStorage.setItem(CUSTOM.KEY, JSON.stringify({g: sel.slice(0, 3)}));
