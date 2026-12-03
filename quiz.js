@@ -2689,6 +2689,7 @@ const takePlan = cur => {
 let SHOWNQ = null; // the photo-quiz question on screen (planNext)
 function quizPhoto(cur = 'quiz') {
   typeNamesSoon(); // the typed names' index, built ahead when idle, whatever this shows (a question, a wink, a card)
+  if (typeof huntSoon === 'function') huntSoon(); // the subject's hunts' data, the same (app.js)
   // The ultimate exam, while the player plays it (ultRun): its own questions on the Quiz page, nothing else.
   if (cur === 'quiz' && ultRun()) return quizUltimate();
   // The first-launch question first (model.js startOf): a player with no answer to it (tour skipped, or an existing
