@@ -1115,4 +1115,7 @@ test('the tables and pages that write a genus by its name read it in the spellin
     'ID key tray: names shown, ids in the address'
   );
   assert.ok(key.includes("S.cmp[0] ? unameT(S.cmp[0]) : ''"), 'ID key tray: the first pick by its name');
+  // the feature matrix's "in some X too" (proto/matrix.js moreIn): the other genus by its name. The class as a whole is guarded in the
+  // browser: tests/idvisible.js reads every page of tests/pages.smoke.js for a unit's id shown as a name.
+  assert.ok(text('proto/matrix.js').includes('(in some ${unameT(b)} too)'), 'feature matrix: the other genus by its name');
 });

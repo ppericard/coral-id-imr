@@ -56,7 +56,7 @@ LAB.add({
     const moreIn = (a, b) =>
       trAll(DATA.gen[a])
         .filter(id => trHas(DATA.gen[a], id) > trHas(DATA.gen[b], id))
-        .map(id => (trHas(DATA.gen[b], id) ? `${trName(id)} (in some ${b} too)` : trLabel(DATA.gen[a], id)));
+        .map(id => (trHas(DATA.gen[b], id) ? `${trName(id)} (in some ${unameT(b)} too)` : trLabel(DATA.gen[a], id)));
     const info = () => {
       const el = root.querySelector('#mxinfo');
       if (!focus) {

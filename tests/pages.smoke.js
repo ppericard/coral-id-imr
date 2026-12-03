@@ -9,6 +9,10 @@ const http = require('http'),
   fs = require('fs'),
   path = require('path'),
   {execFileSync} = require('child_process');
+// Every page of every context has the text on show read for a unit's id (tests/idvisible.js; tests/calm.js adds it); asked
+// before the browser starts.
+process.env.REEFID_IDVISIBLE = '1';
+const IDV = require('./idvisible.js');
 const {chromium} = require('./calm.js'); // playwright; contexts in reduced motion by default
 const slot = require('./slot.js');
 const qa = require('./answer.js'); // waits for and answers the question on screen, whatever its format
@@ -4819,6 +4823,118 @@ async function duelReliefCheck(b, base) {
   }
   return fails;
 }
+// A unit's id is never shown as a name (REE-256 step 6c: the Coral ID Key's tray, the memory cards, the ID tips, the anatomy
+// lightbox and the feature matrix each showed coral:genus:Acropora, found one by one in review). Every context of this smoke has
+// the text on show read after each change of the page (tests/idvisible.js), and the hits fail the smoke at its end. This part
+// walks every page that names a genus with its controls, so the text that only a click draws is read too: the Tools pages and
+// each tool's genus picks, Memory, the Coral ID Key and its tray, the units list, the ID tips, the sheets and the Compare pages;
+// on each page, up to eight of its buttons are pressed one after the other (a click that leaves the page ends the run there).
+async function idVisible(b, base) {
+  const fails = [];
+  for (const w of [390, 1280]) {
+    const c = await b.newContext({viewport: {width: w, height: 800}, serviceWorkers: 'block'});
+    await c.route(
+      u => !u.href.startsWith(base),
+      r => r.abort()
+    );
+    await c.addInitScript(TIPS_OFF);
+    await c.addInitScript(() => {
+      try {
+        localStorage.setItem('reefid-tour', '"done"');
+        localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
+        localStorage.setItem('reefid-nudge', '1');
+      } catch (e) {} // a new tab's first about:blank has no storage
+    });
+    const p = await c.newPage();
+    p.on('pageerror', e => fails.push(`${w}px id walk: page error: ${e.message}`));
+    await p.goto(base);
+    await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
+    const hop = async h => {
+      await p.evaluate(h => (location.hash = h), h);
+      await drawn(p);
+    };
+    // The nth to (n-1)th element of a selector pressed in turn, the page read after each (it may redraw: asked again each time).
+    const poke = async (sel, n = 3) => {
+      for (let i = 0; i < n; i++) {
+        const done = await p
+          .evaluate(
+            ([sel, i]) => {
+              const e = document.querySelectorAll(sel)[i];
+              if (!e) return false;
+              e.click();
+              return true;
+            },
+            [sel, i]
+          )
+          .catch(() => false);
+        if (!done) break;
+        await p.waitForTimeout(100);
+        await p.keyboard.press('Escape').catch(() => {});
+        await IDV.scanNow(p);
+      }
+    };
+    const BTN = '#view button:not([disabled]):not([data-back]):not(.zoom)';
+    const walk = async (h, ...more) => {
+      await hop(h);
+      await IDV.scanNow(p);
+      for (const [sel, n] of more) {
+        await poke(sel, n);
+        await drawn(p);
+      }
+      await poke(BTN, 8);
+      await drawn(p);
+      await poke('#view .zoom, #view [data-z]', 2); // a photo enlarged: its lightbox reads the unit too (Escape closes it)
+    };
+    const T = await p.evaluate(() => ({
+      traits: DATA.traits.flatMap(t => t.opts).map(o => o.id),
+      some: (() => {
+        const n = Object.keys(DATA.gen).find(k => (DATA.gen[k].trs || []).length);
+        return n && [n, DATA.gen[n].trs[0]];
+      })(),
+      names: Object.keys(DATA.gen)
+    }));
+    // The Tools page and every tool, each with its genus picks.
+    await walk('tools');
+    await hop('tools/matrix');
+    await poke('[data-row]', 6);
+    if (T.some) {
+      await p.evaluate(n => document.querySelector(`[data-row="${n}"]`) && document.querySelector(`[data-row="${n}"]`).click(), T.some[0]);
+      await p.waitForTimeout(100);
+      await IDV.scanNow(p);
+    }
+    await poke('[data-col]', 3);
+    await walk('tools/elim', ['[data-t]', 4], ['#elimm', 1], ['[data-pick]', 2], ['.etile', 3]);
+    for (const id of [...T.traits.slice(0, 3), ...(T.some ? [T.some[1]] : [])]) await walk('tools/gallery/' + id);
+    await walk('tools/zoom', ['#zrand', 2], ['[data-g]', 3], ['[data-go]', 2], ['[data-c]', 2]);
+    await walk('tools/spot', ['[data-o]', 3], ['#spn', 1], ['[data-c]', 3], ['#spn', 1], ['[data-o]', 3]);
+    await hop('tools/size');
+    await p.evaluate(() => {
+      const r = document.querySelector('#rr');
+      if (r) for (const v of [0, 250, 600, 1000]) ((r.value = v), r.dispatchEvent(new Event('input', {bubbles: true})));
+    });
+    await IDV.scanNow(p);
+    await walk('tools/map', ['[data-m]', 3], ['[data-lk]', 3], ['[data-g]', 3], ['[data-n]', 3], ['.mgroup', 3]);
+    await walk('tools/anatomy', ['[data-t]', 3], ['[data-a]', 3]);
+    await walk('tools/anatomy/drill', ['[data-t]', 3], ['[data-c]', 3], ['#a2next', 1], ['[data-c]', 3], ['[data-a]', 3]);
+    await walk('tools/cards', ['[data-open]', 3]);
+    for (const t of ['tools/samediff', 'tools/oddone', 'tools/matrixgame', 'tools/basics', 'tools/basics/septa']) await walk(t);
+    // Practice and Identify.
+    await walk('coral/practice/memory', ['#view button', 8]);
+    await hop('coral/identify/key?form=M');
+    await p.waitForSelector('#view [data-cmpk]', {timeout: 15000}).catch(() => {});
+    await poke('[data-cmpk]', 3);
+    await poke('[data-out]', 2);
+    await walk('coral/identify/key');
+    // Learn: the units list (its ID tips view), a few sheets, the look-alikes and a Compare page.
+    await walk('coral/learn/genera');
+    for (const n of T.names.slice(0, 4)) await walk('coral/learn/genus/' + n.replace(/^coral:genus:/, ''));
+    await walk('coral/learn/look-alikes');
+    await walk('coral/learn/compare/Pocillopora/Stylophora');
+    await walk('coral/progress');
+    await c.close();
+  }
+  return fails;
+}
 async function credits(b, base) {
   const fails = [],
     BOOK = /Coral Finder|Kelley|BYOGUIDES/i;
@@ -7491,7 +7607,8 @@ async function comparedLayoutCheck(b, base) {
 // (namesCheck) and Your tricky pairs on My progress (trickyCheck); subjtour: the subject to start with in
 // the tour, for a player with one subject and with two (subjTour), and no tour arrow over page text (tourArrowsCheck); install: the offer to install the app (installCheck);
 // fishkey: the Fish ID Key in the Lab (fishKeyCheck); noupscale: an IMR lecture photo never drawn past its own pixels
-// (noUpscaleCheck).
+// (noUpscaleCheck); idvisible: every page that names a genus walked with its controls, no unit's id shown as a name (idVisible; the
+// same check reads every page of every part, tests/idvisible.js).
 const PARTS = [
     'main',
     'overlays',
@@ -7510,7 +7627,8 @@ const PARTS = [
     'notices',
     'install',
     'fishkey',
-    'noupscale'
+    'noupscale',
+    'idvisible'
   ],
   WIDTHS = [390, 1280];
 
@@ -7519,7 +7637,7 @@ const PARTS = [
       main: ['main', 'tips', 'onepath', 'names', 'newplayer'],
       overlays: ['overlays'],
       more: ['relief', 'start', 'signin', 'replay', 'notices'],
-      rest: ['basics', 'credits', 'visit', 'subjtour', 'install', 'fishkey', 'noupscale']
+      rest: ['basics', 'credits', 'visit', 'subjtour', 'install', 'fishkey', 'noupscale', 'idvisible']
     }),
     ws = slot.widths(WIDTHS);
   await slot('pages.smoke');
@@ -8528,11 +8646,14 @@ print(json.dumps({g: {v: fl.colonies(g, G, d.get('cand') or {}, cur, fl.excluded
   if (run.has('install')) for (const f of await installCheck(b, base)) fails.push(f);
   if (run.has('fishkey')) for (const f of await fishKeyCheck(b, base)) fails.push(f);
   if (run.has('noupscale')) for (const f of await noUpscaleCheck(b, base)) fails.push(f);
+  if (run.has('idvisible')) for (const f of await idVisible(b, base)) fails.push(f);
   await b.close();
   if (run.has('signin')) for (const f of await signin(base)) fails.push(f);
   if (run.has('replay')) for (const f of await replayAdoptCheck(base)) fails.push(f);
   if (run.has('notices')) for (const f of await noticesAfterSync(base)) fails.push(f);
   server.close();
+  // A unit's id on show anywhere, in any context of this run (tests/idvisible.js): it is shown by its name (unameT).
+  [...new Set(IDV.hits)].slice(0, 20).forEach(h => fails.push(`a unit's id shown as a name: ${h}`));
   if (fails.length) {
     console.error('Page errors:\n' + fails.join('\n'));
     process.exit(1);
