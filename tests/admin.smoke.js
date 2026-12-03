@@ -8060,14 +8060,39 @@ async function lazyPart(b, base, fails) {
           ids: /\bdv[a-z0-9]{7}x\b|Demo\b/.test(V.innerText),
           calls: window.DEMO_CALLS.filter(c => c.k === 'cards' || c.k === 'answers').map(c => c.k),
           wide: document.documentElement.scrollWidth - innerWidth,
-          since: (V.querySelector('.adm-shead small') || {}).innerText
+          since: (V.querySelector('.adm-shead small') || {}).innerText,
+          // The devices and the devices with answers of the demo's state now, counted from the two reads the page holds (REE-391):
+          // a device is one the Cards tab logged a card or an opening on for this subject; it has answers when a row of the
+          // answer log (an account not deleted, this subject's) carries it. The players' part deletes accounts, whose cards
+          // stay and whose answers go, so a whole run has fewer devices with answers than the demo at the start.
+          exp: (() => {
+            const devs = new Set(cardsParse(CRD.cards).filter(c => c.s === ASUBJ.id).map(c => c.dev)),
+              ans = new Set(
+                subjRows(
+                  CRD.ans.filter(x => !goneRow(x)),
+                  ASUBJ.id
+                )
+                  .filter(r => r[0] && r[2] && typeof r[1] === 'number' && typeof r[CARDS.DEV] === 'string' && r[CARDS.DEV])
+                  .map(r => r[CARDS.DEV])
+              );
+            return {devs: devs.size, joined: [...devs].filter(d => ans.has(d)).length};
+          })()
         };
       });
       const num = i => Number((cd.kp[i] || '').replace(/[^\d]/g, '') || -1);
       if (cd.secs !== 'first units cmp') fails.push(`${w}px Cards: sections ${JSON.stringify(cd)}`);
-      // the demo's log: cards and comparisons of several devices, every device with answers
-      if (!(num(0) > 40) || !(num(1) > 5) || !(num(2) >= 5) || num(3) !== num(2))
-        fails.push(`${w}px Cards: figures ${JSON.stringify(cd.kp)}`);
+      // the demo's log: cards and comparisons of several devices, the devices and the devices with answers as the state now has
+      // them (every device with answers when the players' part has not run before this: it deletes accounts)
+      if (
+        !(num(0) > 40) ||
+        !(num(1) > 5) ||
+        !(num(2) >= 5) ||
+        num(2) !== cd.exp.devs ||
+        num(3) !== cd.exp.joined ||
+        !(num(3) > 0) ||
+        (!run.has('players') && num(3) !== num(2))
+      )
+        fails.push(`${w}px Cards: figures ${JSON.stringify({kp: cd.kp, exp: cd.exp})}`);
       if (cd.first.length !== 2 || !/^After its card \d+ \d+% \d+% [+−\d]/.test(cd.first[0]) || !/^No card logged \d+/.test(cd.first[1]))
         fails.push(`${w}px Cards: first answers ${JSON.stringify(cd.first)}`);
       if (!cd.units || !cd.pairs) fails.push(`${w}px Cards: units ${cd.units}, pairs ${cd.pairs}`);
