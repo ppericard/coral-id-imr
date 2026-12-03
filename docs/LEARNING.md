@@ -292,7 +292,8 @@ value, 0, for a format with `FMT.N` answers or more; `core.js` `FMT = {N: 20, SD
 together on the real log, the two are not identifiable (their estimates correlate at −0.9, the 2-choice guess rate runs
 off to 0.87 and its offset to minus infinity). The logged e stays the app's expectation before the offset, so the fit
 always reads the same quantity. The format
-of an answer comes from its mode and choices (`core.js` `fmtOf`: `k4`, `k3`, `k2`, `again`, `qduel`, `find`, `typed`, `exam`…;
+of an answer comes from its mode and choices (`core.js` `fmtOf`: `k4`, `k3`, `k2`, `again`, `qduel`, `find`, `typed`, `exam`,
+`ultimate` for an ultimate exam question `|u`…;
 a format absent counts 0, `core.js` `fmtOff`). The ability steps expect the question with its format's offset, and the
 photo's aim takes it (`aimOff(k, df)`), so a 2-choice question that is right more often than 1 in 2 explains no longer
 over-credits the ability. Each subject the sheet does not rate (`SUBJECTS` `offsets` false) scores and aims with every
@@ -1477,7 +1478,11 @@ scientific name's bar, `half` × its genus's bar), credit = a C + b S + (1 − a
 weighted mean + (1 − `entries`) × the mean credit; shown as 100 × raw^`pow`. `core.js` `score: {entries: 0.25, a: 11 /
 15, b: 0.8, half: 0.5, pow: 0.5}`. A species with no common name at all counts its scientific value alone. Every unit
 keeps its own bar; this only adds them up. The leaderboard ranks by it, and the circle-3 gate reads its circle-1 Entries
-component.
+component. **The ultimate exam's cap** (Q395; [the decision](decisions/2026-12-03-ultimate-exam-core.md)): the % shown
+stops at 99 (`core.js` `ULT.cap`, `ultPct`) until the ultimate exam is passed (the level record's `um`); once passed it is
+100 while the rounded score stays at 99 or more, and the score itself below that. `treeScore` `pre` keeps the % before
+the cap. The merges of two devices and two accounts keep the larger `um` and the `ux` (the exam under way) with the later
+`ts` (`core.js` `ultKeep`).
 
 **Fish: the global score, simulated**: the simulations that set its entries' share and its pace are in the
 [notebook](archive/learning-notebook.md).

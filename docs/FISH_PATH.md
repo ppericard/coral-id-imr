@@ -367,7 +367,8 @@ For a player learning both names (a player learning one kind sees only that one)
 - The same display applies to the four choices and to the feedback. The feedback always shows both names.
 - **The species exams** (Pierre, 2026-11-17 and 2026-11-18, Q395; open question 5): a family exam at species level kept by a hidden
   checklist (built: docs/LEARNING.md "The species' group exam"), and an ultimate exam, the only way from 99% to 100%
-  (not built; [species step 2 plan](reviews/2026-11-18-species-step2-plan.md) §3).
+  (its cap on the % built: docs/LEARNING.md "Fish: the global score, built"; the exam itself not built yet;
+  [species step 2 plan](reviews/2026-11-18-species-step2-plan.md) §3).
 - The display is logged (a mode suffix), so the sheet and the admin can rate the formats apart once fish answers are logged.
 - **Milestones celebrated** (Pierre, 2026-11-04): two moves each get a milestone card, like the existing major achievement toasts and
   cards: (1) the first unlock of species names, even if it concerns only one or two entries at first (species names open entry by entry,

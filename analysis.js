@@ -499,8 +499,8 @@
     return n >= 2 && n < 4 ? 1 / n : 0.25;
   };
   // Question formats (quiz.js logs them in the mode): typed (|t), the Duel tab (quiz-duel…), a look-alike duel in the
-  // quiz (|d), a Find the X (|f: one name, four photos), an exam question (|x), "Again: A or B?" after a mix-up (2
-  // choices, plain quiz), 4 choices of which N plausible (|kN), 4 plausible choices.
+  // quiz (|d), a Find the X (|f: one name, four photos), an ultimate exam question (|u), a mastery exam question (|x),
+  // "Again: A or B?" after a mix-up (2 choices, plain quiz), 4 choices of which N plausible (|kN), 4 plausible choices.
   const FORMATS = [
     ['k4', '4 choices'],
     ['k3', '4 shown, 3 plausible'],
@@ -510,6 +510,7 @@
     ['find', 'Find the X'],
     ['duel', 'Duel tab'],
     ['exam', 'Exam'],
+    ['ultimate', 'Ultimate exam'],
     ['typed', 'Typed']
   ];
   function fmtOf(m, nch) {
@@ -517,6 +518,7 @@
     if (m.indexOf('quiz-duel') === 0) return 'duel';
     if (/\|d(\||$)/.test(m)) return 'qduel';
     if (/\|f(\||$)/.test(m)) return 'find';
+    if (/\|u(\||$)/.test(m)) return 'ultimate';
     if (/\|x(\||$)/.test(m)) return 'exam';
     if (nch === 2) return 'again';
     const k = /\|k(\d)/.exec(m);
@@ -4244,6 +4246,7 @@
     find: 'Find the X (one name, 4 photos)',
     duel: 'Duel tab (2 choices)',
     exam: 'Mastery exam question',
+    ultimate: 'Ultimate exam question',
     typed: 'Typed answer (no choices)'
   };
   const PLAIN = {
