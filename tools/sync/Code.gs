@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 257 (2026-12-03). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 258 (2026-12-03). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -74,7 +74,7 @@ function sheet_(name, head){
 function hash_(name, pin){
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + '|' + name.toLowerCase() + '|' + pin));
 }
-const VERSION = 257;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 258;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -10803,7 +10803,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // Learning milestones only, never time (rule L8), tested on the sea slug snapshot (progress.js achSnap: met, q, learned
   // over its genera; circ, each circle's genera; fam, its families with every genus at Advanced or above; tax, each
   // taxonomic group of the tree's taxa, its genera met and at Advanced or above; pct, its headline %; setsAdv.ssp, its
-  // species at Advanced or above by their scientific names; top, its stars), in the shared record
+  // species at Advanced or above by their scientific names; top, its stars; basics, Sea slug basics done), in the shared record
   // under ids starting with ss. SEA_NUDI: the nudibranchs' taxonomic groups (seaslug.json taxa groups 1 and 2,
   // Nudibranchia · Doridina and · Cladobranchia; tests/seaslugach.test.js checks it against the file).
   const SEA_NUDI = [1, 2],
@@ -10811,6 +10811,18 @@ const CORE_ = (function () { const module = {exports: {}};
     seaPct = (id, p, name, tier) => [id, name, p + '% sea slug progress', tier, '📈', s => s.pct >= p],
     seaSp = (id, k, name, desc, tier) => [id, name, desc, tier, '🏷️', s => ((s.setsAdv || {}).ssp || 0) >= k];
   const SEASLUG_ACH = [
+    // Sea slug basics done: every step of the module seen (proto/seaslugbasics.js; its feat SUBJECTS seaslug basics.feat,
+    // read by progress.js achSnap as the fish's and the corals' are), the twin of the fish's "Fin to tail" (fbasics) and the
+    // corals' "Coral basics" (one 📖 bronze). Earned by finishing the module (four steps), never after a number of answers
+    // or an amount of time (rule L8); not in ACH_LEARN (nothing takes it back).
+    [
+      'ssbasics',
+      'Horns to gills',
+      'You know what to look at first on a sea slug: rhinophores, gills and cerata, and the groups they tell apart',
+      1,
+      '📖',
+      s => s.basics
+    ],
     ['ssmet5', 'Slug spotter', 'Met 5 sea slug genera', 1, '🧭', s => s.met >= 5],
     ['ssmetall', 'Muck stick', 'Met every sea slug genus in the game', 2, '🧭', s => s.total && s.met >= s.total],
     ['ssq50', 'Rhinophore reader', '10 genera at Open Water level or above (50%+)', 1, '🌱', s => s.q[0] >= 10],
