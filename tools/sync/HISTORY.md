@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v259 (2026-12-03)
+
+The embedded `core.js` names the pages every subject has for the concept, not for the corals' rank (REE-256, REE-384; Pierre, 2026-12-03 06:10 Manila: «Est-ce que ce sont bien des noms adaptés au niveau de généricité du concept qu'ils manipulent?»): `pageName` logs the list of units `learn.units` and a unit's sheet `learn.sheet` (a coral genus, a fish family, genus or species, a sea slug genus alike), where it logged `learn.genera` and `learn.genus`; the page keys are `units` and `sheet-<unit>` (`routeOut`, `routeIn`), and `pageRename` and `routeRename` carry the old names for a device's own data (rule W3: the app moves its stored data once). The script stores and serves what it did: `pagesClean` keeps a page name by its pattern, so it keeps the new ones as they come, and the rows already in the Pages tab are left as they are
+
 ## v258 (2026-12-03)
 
 The embedded `core.js` gives the sea slugs an achievement for Sea slug basics (REE-228; Pierre, 2026-11-26 17:46 Manila, «ok», the same rule as Fish basics' "Fin to tail"): `SEASLUG_ACH` gains `ssbasics`, "Horns to gills", one bronze, earned when the module's done feat `_sbasics` is held. No progress moves: no rules version, no gate on the script's version. The script only carries the id: `achs_` counts any saved id of `[a-z0-9]{1,20}`, so the leaderboard's achievement shares count `ssbasics` once a player's record holds it, and an app without it is unaffected
