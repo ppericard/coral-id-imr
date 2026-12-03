@@ -1,6 +1,7 @@
 # Sheet script changes waiting for their version
 
-A PR that changes `tools/sync/Code.gs` (a `core.js` change does too, through `tools/sync_core.py --fix`) never edits
+A PR that changes `tools/sync/Code.gs` (a part of it, `tools/sync/src/*.gs`, through `tools/sync_gs.py --fix`; a
+`core.js` change does too, through `tools/sync_core.py --fix`) never edits
 `const VERSION`, line 1 nor `tools/sync/HISTORY.md` (rule D3, docs/rules/sheet.md). It adds **one file here**, named after
 its branch (`claude/fish-score` → `claude-fish-score.md`): the history entry, one paragraph in English, what the
 script now does and why, with Pierre's decision and its date, as the entries of `tools/sync/HISTORY.md` read (backticks

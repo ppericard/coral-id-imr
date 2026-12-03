@@ -1235,7 +1235,8 @@
   // page, detail, app, browser]), made up from the signed-in demo players' answers by a hash of the name, no random draw (the
   // rest of the demo stays as it is): a card shown 20 s before each player's first answer on a genus, but not for every third
   // genus (so the page has its "no card logged" row), and a comparison opened 30 s after each player's first three mix-ups.
-  // The log is taken to have started before every demo answer.
+  // The log is taken to have started before every demo answer. Every subject's answers have their own cards and openings (the
+  // subject in the row's detail, as quiz.js introCard and learn.js viewCompare log it), on the player's one device.
   function cardRows() {
     const h = s => {
         let x = 2166136261;
@@ -1258,25 +1259,28 @@
       '190',
       'Chrome 140 mobile'
     ];
-    [...S.rows]
-      .filter(r => !/^~/.test(r[0]))
-      .sort((a, b) => a[1] - b[1])
-      .forEach(r => {
+    // every subject's answers: the corals' (S.rows) and the other subjects' (S.frows, the subject at index 18), each subject's
+    // cards and openings counted on their own, on the one device a player has
+    [...S.rows.map(r => [r, replaySubject()]), ...S.frows.map(r => [r, r[18]])]
+      .filter(([r]) => !/^~/.test(r[0]))
+      .sort((a, b) => a[0][1] - b[0][1])
+      .forEach(([r, sj]) => {
         const [name, t, g, a, ok] = r,
-          k = name + '|' + g;
+          k = name + '|' + g,
+          who = name + '|' + sj;
         if (!seen.has(k)) {
           seen.add(k);
-          const n = (met.get(name) || 0) + 1;
-          met.set(name, n);
-          if (h(k) % 3) out.push(row(t - 20e3, name, 'card', g, {s: replaySubject(), st: n <= 4 ? 1 : 0}));
+          const n = (met.get(who) || 0) + 1;
+          met.set(who, n);
+          if (h(k) % 3) out.push(row(t - 20e3, name, 'card', g, {s: sj, st: n <= 4 ? 1 : 0}));
         }
         if (!ok && a && a !== g) {
           const p = [g, a].sort().join('|'),
-            o = opened.get(name) || new Set();
+            o = opened.get(who) || new Set();
           if (o.size < 3 && !o.has(p)) {
             o.add(p);
-            opened.set(name, o);
-            out.push(row(t + 30e3, name, 'cmp', p, {s: replaySubject()}));
+            opened.set(who, o);
+            out.push(row(t + 30e3, name, 'cmp', p, {s: sj}));
           }
         }
       });

@@ -490,8 +490,17 @@ Cards tab (`readEvents` with `cards: 1`, the last 10,000 rows) joined by device 
 `devs: 1`, index 25). It does not read `ANS`: the page makes its own two reads (`loadCards`, kept 5 minutes, an error
 30 s; `sheetAgain('ans')` and `sheetAgain('cards')` drop the join, so a delete or a merge reads it again, rule D7) and
 the log's rows come through `idIn` as the answers do. A script before v250 answers the Events tab to `cards: 1` and
-sends no device: no row of either kind reads, nothing joins. The corals only, until the fish and the sea slugs list the
-page in `core.js` `SUBJECTS` admin pages (the shared core part's own lane).
+sends no device: no row of either kind reads, nothing joins. **Every subject's** (rule S1), through the one code path:
+the Corals | Fish | Sea slugs switch picks the subject, `cardsRead` reads that subject's rows (`subjRows`, the Cards
+rows' `s`) and nothing in it depends on the subject but its id. The page is in `admin.js` `EVERY` (the pages every
+subject has, as Photo stats › Taxa), so no subject's `SUBJECTS` admin `pages` lists it. One read of the two tabs serves
+the three subjects; each subject's figures are drawn from it (`cardsOf`, kept for the subject and the left-out ids).
+The subject's own words: the headings say its unit (*First answers on a genus*, on the fish *on a family or genus*,
+`SUBJECTS` `analyses.one` else `one`), the table of units its plural (*Genera*, *Families and genera*) and its column
+`stopWord`, and each unit is named as `repUnit` names it for that subject (a fish family, genus or species by its name,
+a sea slug genus by its name), never by its id. The corals and the sea slugs ask genera, the fish families, genera and
+species units; the demo's other subjects have a few players each, so their tables say *Not enough data yet* with
+their thresholds.
 - **Figures**: the cards shown and comparisons opened, the devices of the log, those with answers.
 - **First answers on a genus**: each player's first answer on a genus (any device) kept when it was given on a device
   whose log was already running (its first Cards row of any subject is the start of its window), in two rows: after its
@@ -515,9 +524,12 @@ page in `core.js` `SUBJECTS` admin pages (the shared core part's own lane).
   its thresholds until they are met: `CARDS.FIRST` = 30 first answers in each row; `CARDS.PAIR_DEVS` = 5 devices and
   `CARDS.PAIR_OFFERS` = 50 questions on each side. No player and no device id is shown (a Cards row names a device, never
   a player, rule D2).
-- Works in `?demo` (`admin-demo.js` `cardRows`: a card before each signed-in demo player's first answer on a genus but
-  every third, a comparison after their first three mix-ups; one device a player). Tested in `tests/cardsview.test.js`
-  (`cardsParse`, `cardsRead`) and `tests/admin.smoke.js`.
+- Works in `?demo` (`admin-demo.js` `cardRows`: for each subject's answers, a card before each signed-in demo player's
+  first answer on a unit but every third, a comparison after their first three mix-ups there; one device a player, the
+  subject in each row's detail). Tested in `tests/cardsview.test.js` (`cardsParse`, `cardsRead`) and
+  `tests/admin.smoke.js` (the three subjects at 390 and 1280 px: sections, figures from the demo's state, the subject's
+  words, no device id, no name, no unit's id, no coral genus on another subject's page, dark, no sideways scroll, one
+  read for the three).
 
 ### Confusions: Analyses › Difficulty › Pairs
 

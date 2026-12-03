@@ -15,9 +15,10 @@ const SHEETS_ALL = [
   'All 24 46% 85 46%'
 ].join(' | ');
 // The Analyses views the fish and the sea slugs do not list yet (core.js SUBJECTS admin), the one exception to "no line on
-// what is not there" on their side: Learning › Trajectories (REE-23) and Learning › Cards (REE-41) wait for the PR that holds
-// core.js (rule W27); the follow-up that lists them there empties this list. In the order of the Learning tab's views.
-const NOT_YET = ['Learning › Trajectories', 'Learning › Cards'];
+// what is not there" on their side: Learning › Trajectories (REE-23) waits for the PR that holds core.js (rule W27); the
+// follow-up that lists it there empties this list. Learning › Cards (REE-41) is every subject's (admin.js EVERY). In the order
+// of the Learning tab's views.
+const NOT_YET = ['Learning › Trajectories'];
 const notYet = (subject, text) => !text || text === `Not for ${subject} yet: ${NOT_YET.join(', ')}.`;
 const TYPES = {
   '.html': 'text/html',
@@ -3868,7 +3869,8 @@ async function lazyPart(b, base, fails) {
               LIVE_STATS
             ]);
             if (
-              H.length !== 15 ||
+              H.length !== 16 ||
+              !H.includes('analyses/learning/cards') ||
               !H.includes('analyses/difficulty/photos') ||
               ['analyses/learning/stops', 'analyses/difficulty/pairs', 'analyses/difficulty/heatmap', 'analyses/learning/answer-log'].some(
                 h => !H.includes(h)
@@ -3975,7 +3977,7 @@ async function lazyPart(b, base, fails) {
               TABS.filter(t => t[3] === 'analyses').flatMap(t => t[2].map(([h]) => h).filter(h => hasPage(subjectOf('seaslug'), h))),
               LIVE_STATS
             ]);
-            if (H.length !== 15) fe.push(`sea slug views ${H.join(' ')}`);
+            if (H.length !== 16 || !H.includes('analyses/learning/cards')) fe.push(`sea slug views ${H.join(' ')}`);
             for (const h of H.filter(h => !LV.includes(h))) {
               at = await look('seaslug/' + h);
               if (at.none || !/^Sea slugs: /.test(at.badge) || at.ids.length || at.coral || at.wide > 0)
@@ -8032,87 +8034,152 @@ async function lazyPart(b, base, fails) {
       if (hs.sheets.join(' | ') !== SHEETS_ALL) fails.push(`${w}px Stops genus sheets: ${JSON.stringify(hs.sheets)}`);
     }
     // Learning › Cards (REE-41; admin-cards.js): the Cards log joined to the answers by device, from the demo's made-up log (admin-demo.js
-    // cardRows: a card before each signed-in player's first answer on a genus but every third, a comparison after their
-    // first three mix-ups, one device a player). Its own read (the Cards tab and the answer log with devices, not ANS), the
-    // three sections, the figures and the first genus; no device id and no player on screen; each table's line of what it can
-    // conclude while a threshold is not met (rule A5); the fish and the sea slugs do not have it yet.
+    // cardRows: for each subject, a card before each signed-in player's first answer on a unit but every third, a comparison
+    // after their first three mix-ups there, one device a player), for every subject through the one code path (rule S1;
+    // admin.js EVERY): the corals', the fish's and the sea slugs', each on its own side of the switch. One read (the Cards tab
+    // and the answer log with devices, not ANS) serves the three, the three sections, the figures and the first unit; the
+    // subject's own words for its units; no device id, no player and no unit's id on screen; each table's line of what it can
+    // conclude while a threshold is not met (rule A5); dark as the theme sets it.
     {
-      await go('analyses/learning/cards');
-      await p
-        .waitForFunction(
-          () => document.querySelector('#view [data-cards]') && !/Loading/.test(document.getElementById('view').innerText),
-          null,
-          {
-            timeout: 20000
-          }
-        )
-        .catch(() => {});
-      const cd = await p.evaluate(() => {
-        const V = document.getElementById('view'),
-          kp = [...V.querySelectorAll('.adm-kpis > div')].map(d => d.innerText.replace(/\s+/g, ' ').trim());
-        return {
-          secs: [...V.querySelectorAll('[data-cards]')].map(s => s.dataset.cards).join(' '),
-          kp,
-          first: [...V.querySelectorAll('[data-cards="first"] tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
-          units: V.querySelectorAll('[data-cards="units"] tbody tr').length,
-          pairs: V.querySelectorAll('[data-cards="cmp"] tbody tr').length,
-          notes: [...V.querySelectorAll('p.note')].map(n => n.innerText.trim()),
-          ids: /\bdv[a-z0-9]{7}x\b|Demo\b/.test(V.innerText),
-          calls: window.DEMO_CALLS.filter(c => c.k === 'cards' || c.k === 'answers').map(c => c.k),
-          wide: document.documentElement.scrollWidth - innerWidth,
-          since: (V.querySelector('.adm-shead small') || {}).innerText,
-          // The devices and the devices with answers of the demo's state now, counted from the two reads the page holds (REE-391):
-          // a device is one the Cards tab logged a card or an opening on for this subject; it has answers when a row of the
-          // answer log (an account not deleted, this subject's) carries it. The players' part deletes accounts, whose cards
-          // stay and whose answers go, so a whole run has fewer devices with answers than the demo at the start.
-          exp: (() => {
-            const devs = new Set(
-                cardsParse(CRD.cards)
-                  .filter(c => c.s === ASUBJ.id)
-                  .map(c => c.dev)
-              ),
-              ans = new Set(
-                subjRows(
-                  CRD.ans.filter(x => !goneRow(x)),
-                  ASUBJ.id
-                )
-                  .filter(r => r[0] && r[2] && typeof r[1] === 'number' && typeof r[CARDS.DEV] === 'string' && r[CARDS.DEV])
-                  .map(r => r[CARDS.DEV])
-              );
-            return {devs: devs.size, joined: [...devs].filter(d => ans.has(d)).length};
-          })()
-        };
-      });
-      const num = i => Number((cd.kp[i] || '').replace(/[^\d]/g, '') || -1);
-      if (cd.secs !== 'first units cmp') fails.push(`${w}px Cards: sections ${JSON.stringify(cd)}`);
-      // the demo's log: cards and comparisons of several devices, the devices and the devices with answers as the state now has
-      // them (every device with answers when the players' part has not run before this: it deletes accounts)
-      if (
-        !(num(0) > 40) ||
-        !(num(1) > 5) ||
-        !(num(2) >= 5) ||
-        num(2) !== cd.exp.devs ||
-        num(3) !== cd.exp.joined ||
-        !(num(3) > 0) ||
-        (!run.has('players') && num(3) !== num(2))
-      )
-        fails.push(`${w}px Cards: figures ${JSON.stringify({kp: cd.kp, exp: cd.exp})}`);
-      if (cd.first.length !== 2 || !/^After its card \d+ \d+% \d+% [+−\d]/.test(cd.first[0]) || !/^No card logged \d+/.test(cd.first[1]))
-        fails.push(`${w}px Cards: first answers ${JSON.stringify(cd.first)}`);
-      if (!cd.units || !cd.pairs) fails.push(`${w}px Cards: units ${cd.units}, pairs ${cd.pairs}`);
-      if (cd.ids) fails.push(`${w}px Cards: a device id or a player's name on the page`);
-      if (cd.wide > 0) fails.push(`${w}px Cards: page ${cd.wide} px wider than the window`);
-      if (!cd.since) fails.push(`${w}px Cards: no start date`);
-      // the page made its own reads (the log, with the answers with devices), and drawn again after another page it makes none
-      // (kept 5 minutes)
+      // the subject's words for its units, as the headings and the column say them (core.js SUBJECTS one, many, analyses one, many)
+      const CW = {
+        coral: ['genus', 'Genera', 'Genus'],
+        fish: ['family or genus', 'Families and genera', 'Family or genus'],
+        seaslug: ['genus', 'Genera', 'Genus']
+      };
       const reads = () => p.evaluate(() => window.DEMO_CALLS.filter(c => c.k === 'cards').length),
-        r1 = await reads();
+        r0 = await reads(),
+        shown = {};
+      for (const sj of Object.keys(CW)) {
+        const [one, many, col] = CW[sj],
+          tag = `${w}px ${sj} Cards`;
+        await go(`${sj}/analyses/learning/cards`);
+        await p
+          .waitForFunction(
+            // drawn, and drawn again once the subject's registry (its units' names) is in
+            () => document.querySelector('#view [data-cards]') && !/Loading/.test(document.getElementById('view').innerText) && reg(ASUBJ),
+            null,
+            {
+              timeout: 20000
+            }
+          )
+          .catch(() => {});
+        await settle();
+        const cd = await p.evaluate(() => {
+          const V = document.getElementById('view'),
+            kp = [...V.querySelectorAll('.adm-kpis > div')].map(d => d.innerText.replace(/\s+/g, ' ').trim()),
+            // the names the subject's registry gives its units (a fish family "Moorish Idol", not its id's key "MoorishIdol")
+            R = reg(ASUBJ) || {},
+            names = new Set([...Object.values(R.gen || {}), ...Object.values(R.spu || {})].map(g => g.name));
+          return {
+            subj: ASUBJ.id,
+            // the units the page names that the registry does not
+            // (the tables of units: the genera after their card and the pairs, whose first column is not blank)
+            unnamed: [...V.querySelectorAll('[data-cards] table')]
+              .filter(t => t.querySelector('th').textContent.trim())
+              .flatMap(t => [...t.querySelectorAll('tbody tr td:first-child')])
+              .flatMap(t => t.textContent.split(' / '))
+              .map(t => t.trim())
+              .filter(t => !names.has(t)),
+            tabs: [...document.querySelectorAll('#subnav a')].map(a => a.textContent.trim()),
+            secs: [...V.querySelectorAll('[data-cards]')].map(s => s.dataset.cards).join(' '),
+            heads: [...V.querySelectorAll('[data-cards] h3')].map(h => h.textContent.trim()),
+            col: ((V.querySelector('[data-cards="units"] thead th') || {}).textContent || '').trim(),
+            kp,
+            first: [...V.querySelectorAll('[data-cards="first"] tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
+            units: V.querySelectorAll('[data-cards="units"] tbody tr').length,
+            pairs: V.querySelectorAll('[data-cards="cmp"] tbody tr').length,
+            notes: [...V.querySelectorAll('p.note')].map(n => n.innerText.trim()),
+            // a device's id, a demo player's name, a unit's id (the scheme's subject:rank:Key, or before it f:, g:, s:)
+            ids: /\bdv[a-z0-9]{7}x\b|Demo\b|\b(?:coral|fish|seaslug):[a-z]+:|(?:^|[^\w])[fgs]:\w/.test(V.innerText),
+            // a coral genus on the other subjects' pages
+            other: ASUBJ.id !== 'coral' && Object.keys(DATA.gen).some(g => new RegExp(`\\b${g}\\b`).test(V.innerText)),
+            notfor: /Not for .* yet/.test(document.getElementById('subnav').innerText + V.innerText),
+            calls: window.DEMO_CALLS.filter(c => c.k === 'cards' || c.k === 'answers').map(c => c.k),
+            wide: document.documentElement.scrollWidth - innerWidth,
+            since: (V.querySelector('.adm-shead small') || {}).innerText,
+            // The devices and the devices with answers of the demo's state now, counted from the two reads the page holds (REE-391):
+            // a device is one the Cards tab logged a card or an opening on for this subject; it has answers when a row of the
+            // answer log (an account not deleted, this subject's) carries it. The players' part deletes accounts, whose cards
+            // stay and whose answers go, so a whole run has fewer devices with answers than the demo at the start.
+            exp: (() => {
+              const devs = new Set(
+                  cardsParse(CRD.cards)
+                    .filter(c => c.s === ASUBJ.id)
+                    .map(c => c.dev)
+                ),
+                ans = new Set(
+                  subjRows(
+                    CRD.ans.filter(x => !goneRow(x)),
+                    ASUBJ.id
+                  )
+                    .filter(r => r[0] && r[2] && typeof r[1] === 'number' && typeof r[CARDS.DEV] === 'string' && r[CARDS.DEV])
+                    .map(r => r[CARDS.DEV])
+                );
+              return {devs: devs.size, joined: [...devs].filter(d => ans.has(d)).length};
+            })()
+          };
+        });
+        const num = i => Number((cd.kp[i] || '').replace(/[^\d]/g, '') || -1);
+        shown[sj] = cd.kp.join(' | ');
+        if (cd.subj !== sj) fails.push(`${tag}: the page is the ${cd.subj}'s`);
+        // the tab lists the view for the subject, and no line says it is not there
+        if (!cd.tabs.includes('Cards') || cd.notfor)
+          fails.push(`${tag}: not offered ${JSON.stringify({tabs: cd.tabs, notfor: cd.notfor})}`);
+        if (cd.secs !== 'first units cmp') fails.push(`${tag}: sections ${JSON.stringify(cd)}`);
+        // the subject's own words for its units, in the headings and the column
+        if (cd.heads.join(' | ') !== `First answers on a ${one} | ${many} after their card | After a comparison` || cd.col !== col)
+          fails.push(`${tag}: words ${JSON.stringify({heads: cd.heads, col: cd.col})}`);
+        // the demo's log: cards and comparisons of several devices, the devices and the devices with answers as the state now has
+        // them (every device with answers when the players' part has not run before this: it deletes accounts); the corals' the
+        // most, the other subjects' a few players each
+        const [mc, mo, md] = sj === 'coral' ? [41, 5, 5] : [1, 1, 2];
+        if (
+          !(num(0) >= mc) ||
+          !(num(1) >= mo) ||
+          !(num(2) >= md) ||
+          num(2) !== cd.exp.devs ||
+          num(3) !== cd.exp.joined ||
+          !(num(3) > 0) ||
+          (!run.has('players') && num(3) !== num(2))
+        )
+          fails.push(`${tag}: figures ${JSON.stringify({kp: cd.kp, exp: cd.exp})}`);
+        if (cd.first.length !== 2 || !/^After its card \d+ [\d–]/.test(cd.first[0]) || !/^No card logged \d+/.test(cd.first[1]))
+          fails.push(`${tag}: first answers ${JSON.stringify(cd.first)}`);
+        if (sj === 'coral' && !/^After its card \d+ \d+% \d+% [+−\d]/.test(cd.first[0]))
+          fails.push(`${tag}: first answers' figures ${JSON.stringify(cd.first)}`);
+        if (!cd.units || !cd.pairs) fails.push(`${tag}: units ${cd.units}, pairs ${cd.pairs}`);
+        // each table says what it takes while its threshold is not met (rule A5)
+        if (!cd.notes.some(n => /^Not enough data yet: .* first answers after a card/.test(n)))
+          if (sj !== 'coral') fails.push(`${tag}: notes ${JSON.stringify(cd.notes)}`);
+        if (cd.ids) fails.push(`${tag}: a device id, a player's name or a unit's id on the page`);
+        if (cd.unnamed.length) fails.push(`${tag}: units not named as the registry names them ${JSON.stringify(cd.unnamed.slice(0, 5))}`);
+        if (cd.other) fails.push(`${tag}: a coral genus on the page`);
+        if (cd.wide > 0) fails.push(`${tag}: page ${cd.wide} px wider than the window`);
+        if (!cd.since) fails.push(`${tag}: no start date`);
+        const dk = await darkCards(p, '.adm-scard');
+        if (dk) fails.push(`${tag}: still light in dark: ${dk}`);
+        // SHOTS: the page in light and dark (2x, rule W17)
+        if (process.env.SHOTS)
+          for (const th of ['light', 'dark']) {
+            await p.evaluate(t => (document.documentElement.dataset.theme = t), th);
+            await p.screenshot({path: require('path').join(process.env.SHOTS, `cards-${sj}-${w}-${th}.png`), fullPage: true});
+          }
+        await p.evaluate(() => (document.documentElement.dataset.theme = 'light'));
+      }
+      // the subjects have their own figures (the page follows the switch, it does not draw the corals' three times)
+      if (new Set(Object.values(shown)).size !== 3) fails.push(`${w}px Cards: the same figures for every subject ${JSON.stringify(shown)}`);
+      // the page made its own reads (the log, with the answers with devices): one for the three subjects, and drawn again after
+      // another page it makes none (kept 5 minutes)
+      const r1 = await reads();
+      // (none when an earlier part of this run had read them: the read is kept 5 minutes)
+      if (!r1 || r1 - r0 > 1) fails.push(`${w}px Cards: ${r1 - r0} reads for the three subjects`);
       await go('analyses/learning/stops');
       await go('analyses/learning/cards');
       await p
         .waitForFunction(() => document.querySelector('#view [data-cards]'), null, {timeout: 20000})
         .catch(() => fails.push(`${w}px Cards: not drawn again`));
-      if (!r1 || (await reads()) !== r1) fails.push(`${w}px Cards: reads ${r1}, then ${await reads()} after leaving and coming back`);
+      if ((await reads()) !== r1) fails.push(`${w}px Cards: reads ${r1}, then ${await reads()} after leaving and coming back`);
     }
     // Fish admin at parity (Pierre, 2026-11-08: "j'ai besoin d'avoir les outils pour pouvoir continuer d'avancer"): Stops
     // and Health follow the Corals | Fish switch (rule A4). With the demo's fish answers (the script of today: its three

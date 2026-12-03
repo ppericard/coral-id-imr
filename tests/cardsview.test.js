@@ -311,7 +311,7 @@ test('a read that fills the Cards window leaves out the devices that may have be
   assert.deepStrictEqual([cut.nCard, cut.nCmp, cut.devs], [2, 2, 2]);
 });
 
-test('the page: in Learning after Stops, drawn by renderCards from its own read, corals only, its help as the constants', () => {
+test('the page: in Learning after Stops, drawn by renderCards from its own read, every subject has it, its help as the constants', () => {
   const js = read('admin.js'),
     html = read('admin.html'),
     card = read('admin-cards.js');
@@ -320,11 +320,14 @@ test('the page: in Learning after Stops, drawn by renderCards from its own read,
   assert.match(between(js, 'const LIVE_STATS = [', '];'), /'analyses\/learning\/cards'/);
   assert.match(js, /if \(cur === 'analyses\/learning\/cards'\)\n\s*return typeof renderCards === 'function'/);
   assert.match(js, /'analyses\/learning\/cards': 'statscards'/);
-  // the corals' admin pages are every page; the fish and the sea slugs list theirs, and this one is not in them yet
+  // every subject has the page, through the one list of the pages every subject has (admin.js EVERY, as Photo stats › Taxa), so
+  // no subject's admin pages repeat it: the corals have every page (no list), the fish and the sea slugs list theirs without it
+  assert.match(between(js, 'const EVERY = [', '];'), /'analyses\/learning\/cards'/, 'Cards is in EVERY');
   C.SUBJECTS.filter(S => S.admin.pages).forEach(S =>
-    assert.ok(!S.admin.pages.some(p => 'analyses/learning/cards'.startsWith(p)), `${S.id} lists Cards`)
+    assert.ok(!S.admin.pages.some(p => 'analyses/learning/cards'.startsWith(p)), `${S.id} repeats Cards in its admin pages`)
   );
   assert.ok(!C.SUBJECTS[0].admin.pages, 'the corals have every page');
+  assert.ok(C.SUBJECTS.filter(S => S.admin.pages).length >= 2, 'the fish and the sea slugs list their pages');
   // the help says the numbers the page uses
   const help = between(js, 'statscards: `', '`,\n  fcand');
   assert.ok(help.includes(`${CARDS.FIRST} first answers in each row`), 'FIRST');

@@ -41,6 +41,8 @@
     rankWeights,
     treeScoreTree,
     treeScore,
+    ULT,
+    ultPct,
     DOM,
     DOM_PRIOR,
     domP,

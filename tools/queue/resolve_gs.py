@@ -4,6 +4,9 @@ embedded core.js block (sync_core.py --fix regenerates it). Any other conflict i
 file is left untouched and the exit status is 1 ("needs a hand"); main's whole file is never taken (it wiped #1285's code).
 --core-only settles the core.js block alone (uptodate.sh: a branch update assigns no VERSION, so a conflict on the version
 lines is left to a person). The block is generated, so a conflict there is regenerated, never held (rule W27).
+Since the cut of the sheet script's own code into tools/sync/src/*.gs (REE-380), Code.gs itself is generated: the queue
+writes it again from the merged parts when the branch kept it so (lib.sh gs_generated), and this is run on a sheet part
+instead (assignver.sh), where the version lines (head.gs) are the only hunks it settles.
 Usage: python3 -I resolve_gs.py [--core-only] PATH"""
 import re
 import sys
