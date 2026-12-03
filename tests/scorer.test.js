@@ -317,7 +317,8 @@ test('recordAnswer: a corallites hint left closed, or a photo not in, enters nei
       fmtOff: () => 0,
       pfmt: () => ({}),
       fmtOf: C.fmtOf,
-      genusDiff: () => 0
+      genusDiff: () => 0,
+      boxQual: () => false // model.js: a species' box (a coral genus has none)
     };
     vm.createContext(env);
     return vm.runInContext(

@@ -56,6 +56,9 @@ const GATES = {
     assert.ok(x === 0.8 || x === 0.9185, String(x));
     return x !== 0.8;
   },
+  // The species' group exams (model.js examsOn, grpOn; REE-27 step 2): from the script that replays the species' boxes; before,
+  // and with no version, a species has no exam (tests/speciesexam.test.js holds the rest).
+  EXAMS_SHEET: (v, N) => fn('model.js', 'const examsOn = ', '\n', 'examsOn', {sheetV: () => (v === undefined ? 0 : v), EXAMS_SHEET: N})(),
   // The log of cards seen and comparisons opened (events card and cmp, sync.js cardsOn; Code.gs cardClean_, REE-41): queued
   // from the version that keeps them; before, and with no version, nothing is queued (tests/cardslog.test.js).
   CARDS_SHEET: (v, N) => fn('sync.js', 'const cardsOn = ', '\n', 'cardsOn', {sheetV: () => v, CARDS_SHEET: N})(),
