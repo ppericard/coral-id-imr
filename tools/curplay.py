@@ -112,7 +112,11 @@ def read(root, cur):
 
 
 def main(argv):
-    root = argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is read or written
+    pos, _, _ = cliargs.parse(argv[1:], __doc__)
+    if len(pos) > 1 or (pos and not os.path.isdir(pos[0])):
+        cliargs.usage_error(__doc__, f'Not a directory: {pos[-1]!r}' if pos else None)
+    root = pos[0] if pos else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     with open(os.path.join(root, 'curation.json'), encoding='utf-8') as fh:
         cur = json.load(fh)
     s = slim(read(root, cur))
