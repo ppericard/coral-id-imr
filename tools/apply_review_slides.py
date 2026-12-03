@@ -2,7 +2,9 @@
 # and restores the lecture's own wording for Goniastrea's bleached look. Run once: python3 tools/apply_review_slides.py
 # The lecture cues live in the IMR instance's coral layer (tools/instances/imr/coral.json): written there, then laid
 # on data.json.
-import json
+import json, sys
+import cliargs  # strict arguments (REE-385)
+cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_review_slides.py   (no argument: writes the coral layer and data.json review slides)')
 from datajson import dump  # the one data.json layout (one genus per line)
 from instance import coral_compose, load_layer, write_layer  # the IMR instance's coral layer
 P='data.json'; lay=load_layer('coral'); G=lay['gen']

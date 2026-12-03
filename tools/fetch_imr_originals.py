@@ -106,10 +106,12 @@ def make(f, url, cr, ro, px, crop, rot, cache, out):
 
 
 def main():
-    args = sys.argv[1:]
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before any request or write
+    pos, args, vals = cliargs.parse(sys.argv[1:], __doc__, flags=('--plan',), valued=('--out', '--cache'))
+    if pos: cliargs.usage_error(__doc__, f'Unexpected argument {pos[0]!r}')
     todo = plan()
-    out = args[args.index('--out') + 1] if '--out' in args else os.path.join(ROOT, 'r2-upload')
-    cache = args[args.index('--cache') + 1] if '--cache' in args else DEFAULT_CACHE
+    out = vals.get('--out', os.path.join(ROOT, 'r2-upload'))
+    cache = vals.get('--cache', DEFAULT_CACHE)
     if '--plan' in args:
         urls = sorted({u for _, u, *_ in todo})
         print(f'{len(todo)} photos from {len(urls)} pictures of {HOST}; about {len(urls) * PAUSE:.0f} s at one request every {PAUSE:.0f} s')
