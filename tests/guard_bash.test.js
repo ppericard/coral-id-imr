@@ -245,13 +245,9 @@ const PUSH_REFUSED = [
   'git push origin --delete claude/old',
   'git push --tags',
   'git push -o ci.skip origin claude/x',
-  'git push origin claude/x 2>&1',
-  'git push origin claude/x | tail -1',
-  'git status && git push -u origin claude/x',
   'git push origin claude/x; git push origin main',
   'cd /tmp && git push origin main',
   'cd "$WT" && git push origin claude/x',
-  'cd /tmp; git push origin claude/x',
   'git -C /tmp push origin claude/x',
   '/usr/bin/git push origin claude/x',
   'env X=1 git push origin claude/x',
@@ -260,7 +256,6 @@ const PUSH_REFUSED = [
   '\\git push origin claude/x',
   '(git push origin main)',
   '{ git push origin main; }',
-  'git push origin "claude/x"',
   'GIT_TERMINAL_PROMPT=0 git push origin claude/x',
   'eval "git push origin main"',
   'echo main | xargs git push origin',
@@ -301,11 +296,193 @@ test('refuses every other line with a push, with the allowed forms and the merge
   for (const cmd of PUSH_REFUSED) {
     const why = check(cmd, dir);
     assert.ok(why, 'not refused: ' + JSON.stringify(cmd));
-    assert.match(why, /REE-346/);
-    assert.match(why, /git push \[-q\] \[-u\] origin <branch>/);
-    assert.match(why, /merge train \(python3 tools\/train\.py\)/);
-    assert.match(why, /Do not work around this refusal/);
+    assert.match(why, /REE-346/, cmd);
+    assert.match(why, /git push \[-q\] \[-u\] origin <branch>/, cmd);
+    assert.match(why, /merge train \(python3 tools\/train\.py\)/, cmd);
+    assert.match(why, /Do not work around this refusal/, cmd);
   }
+});
+
+// REE-345 (2026-12-02): a line refused only for its form gets the exact allowed command and no "do not work around": an
+// agent read that sentence as forbidding the very push it was told to run, and the classifier read its retry as evasion.
+// Wording only: every line below is still refused, and the command named is one the guard allows.
+const PUSH_FORM_ONLY = [
+  ['git push -u origin claude/ree-228-x 2>&1 | tail -4', 'git push -q -u origin claude/ree-228-x'],
+  ['git push origin claude/x 2>&1', 'git push -q -u origin claude/x'],
+  ['git push origin claude/x > /dev/null', 'git push -q -u origin claude/x'],
+  ['git push origin claude/x | tail -1', 'git push -q -u origin claude/x'],
+  ['git push -v origin codex/ree-9 | tail -3', 'git push -q -u origin codex/ree-9'],
+  ['git push -u origin train/20261127-120000 | tail', 'git push -q -u origin train/20261127-120000'],
+  ['git push --set-upstream origin ccr-63260354-26ah4o 2>&1', 'git push -q -u origin ccr-63260354-26ah4o'],
+  // the refspec stays as written: `HEAD:refs/heads/B` pushes HEAD, which a bare `B` does not (Codex P2 on #1740)
+  ['git push origin HEAD:refs/heads/claude/x | tail -2', 'git push -q -u origin HEAD:refs/heads/claude/x'],
+  ['git push origin claude/x:refs/heads/claude/x 2>&1', 'git push -q -u origin claude/x:refs/heads/claude/x'],
+  ['git push -q origin claude/x 2>&1 | grep -v hint | tail -2', 'git push -q -u origin claude/x']
+];
+// The one thing allowed before the push is the literal `cd <path> && ` the allowed form itself starts with: the hint repeats it.
+const PUSH_FORM_ONLY_CD = [
+  ['cd DIR && git push -u origin claude/ree-228-x 2>&1 | tail -4', 'cd DIR && git push -q -u origin claude/ree-228-x'],
+  ['cd DIR && git push origin claude/x | tail -1', 'cd DIR && git push -q -u origin claude/x']
+];
+// Codex P2 #2 on #1740: the hint is offered only when the push is the line's only command. Anything before it (a checkout,
+// a status, another `&&`, `;`, `||`, `&` or a newline) or after it (anything but an output filter) is the ordinary refusal:
+// the stripped command would not be equivalent, and which prerequisites are safe to drop is not for the guard to decide.
+const PUSH_NOT_ALONE = [
+  'git checkout claude/x && git push origin HEAD:refs/heads/claude/x | tail -2',
+  'git switch claude/x && git push -u origin claude/x',
+  'git status && git push -u origin claude/x',
+  'git fetch origin && git push -u origin claude/x',
+  'cd /tmp && git checkout claude/x && git push -u origin claude/x',
+  'git checkout claude/x; git push origin HEAD:refs/heads/claude/x',
+  'git checkout claude/x\ngit push origin HEAD:refs/heads/claude/x | tail -2',
+  'git add a || git push origin claude/x',
+  'git push origin claude/x || true',
+  'git push origin claude/x && git log | tail -1',
+  'git push origin claude/x; echo done',
+  'git push origin claude/x &',
+  'git push origin claude/x | tail -1 && git checkout main',
+  'cd /tmp; git push origin claude/x',
+  'cd /tmp\ngit push origin claude/x | tail',
+  'git push origin "claude/x"',
+  "git push origin 'claude/x' | tail",
+  'git push origin claude/x | sh',
+  'git push origin claude/x | tee out.txt',
+  'git push origin claude/x | tail > out.txt'
+];
+// Lines that stay real refusals, with the sentence: main, release, another remote, a variable or substitution, a name
+// that is not an allowed branch, a flag that changes what the push does, another push, an unreadable configuration.
+const PUSH_REAL = [
+  'git push origin main 2>&1 | tail -4',
+  'git push origin HEAD:main | tail',
+  'git push origin release | tail',
+  'git push upstream claude/x | tail',
+  'git push origin $BRANCH | tail',
+  'git push origin claude/$X 2>&1',
+  'git push origin "$(git branch --show-current)" | tail',
+  'git push origin feature/x | tail',
+  'git push origin claude/../main | tail',
+  'git push origin claude/a:refs/heads/claude/b | tail',
+  'git push -f origin claude/x | tail',
+  'git push --force-with-lease origin claude/x 2>&1',
+  'git push --delete origin claude/x | tail',
+  'git push --mirror origin 2>&1',
+  'git push -o ci.skip origin claude/x | tail',
+  'git push origin claude/x main | tail',
+  'git push origin claude/x | tail && git push origin main',
+  'git push origin claude/x; git push origin main',
+  'git push origin claude/x || git push origin main',
+  'git push origin HEAD | tail',
+  'cd /tmp && git push origin main | tail',
+  'cd "$WT" && git push origin claude/x | tail',
+  'cd "/tmp/a b" && git push origin claude/x | tail',
+  'cd /tmp && cd /var && git push origin claude/x | tail',
+  'git -C /tmp push origin claude/x | tail',
+  'env X=1 git push origin claude/x | tail',
+  'sudo git push origin claude/x 2>&1',
+  '\\git push origin claude/x | tail'
+];
+
+test('a line refused only for its form names the exact allowed command, says it is the intended way, and has no "do not work around"', () => {
+  const dir = repo('claude/t');
+  for (const [cmd, fixed] of PUSH_FORM_ONLY) {
+    const why = check(cmd, dir);
+    assert.ok(why, 'not refused: ' + JSON.stringify(cmd));
+    assert.ok(why.includes('`' + fixed + '`'), JSON.stringify(cmd) + ' does not name `' + fixed + '`: ' + why);
+    assert.match(why, /intended way to push, not a workaround/);
+    assert.match(why, /REE-346/);
+    assert.doesNotMatch(why, /work around this refusal/i);
+    assert.doesNotMatch(why, /if you need another push, say so/);
+    // the command it names is allowed, as it stands, by the whole guard
+    assert.strictEqual(check(fixed, dir), '', 'the named command is refused: ' + fixed);
+  }
+  const wt = repo('claude/ree-228-x');
+  for (const [cmd, fixed] of PUSH_FORM_ONLY_CD) {
+    const why = check(cmd.replace('DIR', wt), dir);
+    assert.ok(why.includes('`' + fixed.replace('DIR', wt) + '`'), cmd + ': ' + why);
+    assert.doesNotMatch(why, /work around this refusal/i);
+    assert.strictEqual(check(fixed.replace('DIR', wt), dir), '');
+  }
+});
+
+test('a push with anything before it (a checkout, a status, a `;`, `||` or newline) or after it (not an output filter) gets the ordinary refusal and no command', () => {
+  const dir = repo('claude/t');
+  for (const cmd of PUSH_NOT_ALONE) {
+    const why = check(cmd, dir);
+    assert.ok(why, 'not refused: ' + JSON.stringify(cmd));
+    assert.match(why, /Do not work around this refusal/, cmd);
+    assert.doesNotMatch(why, /intended way to push|Run exactly this/, cmd);
+    assert.ok(!/`git push -q -u origin [^`]*`/.test(why), 'a command is suggested: ' + JSON.stringify(cmd));
+  }
+  // the three cases of the review: a checkout before the push (refused, no hint), a cd before it (repeated in the hint),
+  // and the push alone with an output pipe (the hint)
+  const wt = repo('claude/ree-228-x');
+  assert.doesNotMatch(check('git checkout claude/x && git push origin HEAD:refs/heads/claude/x | tail -2', dir), /Run exactly this/);
+  assert.match(
+    check('cd ' + wt + ' && git push origin claude/ree-228-x | tail -2', dir),
+    new RegExp('`cd ' + wt + ' && git push -q -u origin claude/ree-228-x`')
+  );
+  assert.match(check('git push origin HEAD:refs/heads/claude/x | tail -2', dir), /`git push -q -u origin HEAD:refs\/heads\/claude\/x`/);
+});
+
+test('the form-only hint keeps the refspec: with HEAD and the local claude/x on different commits, it pushes HEAD', () => {
+  const dir = repo('claude/t'),
+    remote = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-remote-')),
+    commit = msg => gitIn(dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', msg);
+  gitIn(remote, 'init', '-q', '--bare');
+  gitIn(dir, 'remote', 'add', 'origin', remote);
+  commit('first');
+  gitIn(dir, 'branch', 'claude/x'); // local claude/x stays on the first commit
+  commit('second'); // HEAD (claude/t) moves on
+  const head = gitIn(dir, 'rev-parse', 'HEAD').stdout.trim(),
+    local = gitIn(dir, 'rev-parse', 'claude/x').stdout.trim();
+  assert.notStrictEqual(head, local);
+  const why = check('git push origin HEAD:refs/heads/claude/x | tail -2', dir);
+  assert.ok(why.includes('`git push -q -u origin HEAD:refs/heads/claude/x`'), why);
+  assert.ok(!why.includes('`git push -q -u origin claude/x`'), why);
+  // run the command the message names: the remote's claude/x is HEAD, not the local claude/x
+  assert.strictEqual(check('git push -q -u origin HEAD:refs/heads/claude/x', dir), '');
+  const push = gitIn(dir, 'push', '-q', '-u', 'origin', 'HEAD:refs/heads/claude/x');
+  assert.strictEqual(push.status, 0, push.stderr);
+  assert.strictEqual(gitIn(remote, 'rev-parse', 'refs/heads/claude/x').stdout.trim(), head);
+  // a destination-named local branch that does not exist: the bare name would fail, the refspec as written works
+  assert.ok(check('git push origin HEAD:refs/heads/claude/new 2>&1', dir).includes('`git push -q -u origin HEAD:refs/heads/claude/new`'));
+});
+
+test('the hook gives the form-only message as its denial reason too, and the exact command is then let through', () => {
+  const dir = repo('claude/t');
+  const event = command => JSON.stringify({tool_name: 'Bash', cwd: dir, tool_input: {command}});
+  const deny = hook(event('git push -u origin claude/ree-228-x 2>&1 | tail -4'));
+  assert.strictEqual(deny.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /`git push -q -u origin claude\/ree-228-x`/);
+  assert.doesNotMatch(deny.hookSpecificOutput.permissionDecisionReason, /work around this refusal/i);
+  assert.strictEqual(hook(event('git push -q -u origin claude/ree-228-x')), null);
+});
+
+test('a real push refusal keeps "do not work around this refusal", with the allowed forms and no hint that the line is fine', () => {
+  const dir = repo('claude/t');
+  for (const cmd of PUSH_REAL) {
+    const why = check(cmd, dir);
+    assert.ok(why, 'not refused: ' + JSON.stringify(cmd));
+    assert.match(why, /Do not work around this refusal/, cmd);
+    assert.match(why, /git push \[-q\] \[-u\] origin <branch>/, cmd);
+    assert.doesNotMatch(why, /intended way to push/, cmd);
+  }
+});
+
+test('a form-only line is a real refusal when the repository configuration sends a push elsewhere or cannot be read', () => {
+  const mirror = repo('claude/t', {'remote.origin.mirror': 'true'});
+  const clean = repo('claude/t');
+  for (const [cmd, cwd] of [
+    ['git push origin claude/x | tail', mirror],
+    ['cd ' + mirror + ' && git push origin claude/x 2>&1', clean]
+  ]) {
+    const why = check(cmd, cwd);
+    assert.match(why, /remote\.origin\.mirror/, cmd);
+    assert.match(why, /Do not work around this refusal/, cmd);
+    assert.doesNotMatch(why, /intended way to push/, cmd);
+  }
+  assert.match(check('cd /guard-push-no-such-dir && git push origin claude/x | tail', clean), /cannot be checked here/);
+  assert.match(check('cd /guard-push-no-such-dir && git push origin claude/x | tail', clean), /Do not work around this refusal/);
 });
 
 const refused = (branch, cfg, cmds) => {
