@@ -77,6 +77,44 @@ test('count.js: on a synthetic extract, the false alarms, the forced one, the ba
   assert.ok(!/P1/.test(JSON.stringify(out)), 'no pseudonym in the output');
 });
 
+test('count.js: an exam passes as model.js examPassed passes it (5 right, 2 of them typed); until then a false alarm ends it', () => {
+  // U0: 40 right answers, then 5 exam questions right but none typed: not passed (quiz.js keeps asking), and a false alarm
+  // on U0 ends it. U3: 5 exam questions right, 2 of them typed: passed.
+  const ex = [
+    ...Array.from({length: 40}, (_, i) => row(i, U[0], U[0], U, 'quiz')),
+    ...Array.from({length: 5}, (_, i) => row(50 + i, U[0], U[0], U, 'quiz|x')),
+    row(60, U[1], U[0], U, 'quiz'),
+    ...Array.from({length: 3}, (_, i) => row(70 + i, U[3], U[3], U, 'quiz|x')),
+    ...Array.from({length: 2}, (_, i) => row(80 + i, U[3], U[3], [], 'quiz|t|x'))
+  ];
+  const s = K.count(K.capture(ROOT, {answers: [LOG.slice(), ...ex], progress: null}), C, K.instrument(C, SRC)).subjects.coral;
+  assert.deepStrictEqual(
+    {started: s.exams.started, passed: s.exams.passed, endFA: s.exams.endFA, endMiss: s.exams.endMiss, open: s.exams.open},
+    {started: 2, passed: 1, endFA: 1, endMiss: 0, open: 0}
+  );
+});
+
+test('count.js: the fish picks across families count every rank below the family, the scientific name included', () => {
+  const sci = 'fish:sciname:',
+    fam = 'fish:family:';
+  assert.strictEqual((C.idParts(sci + 'Aa') || {}).rank, 'sciname', 'a scientific-name species id');
+  const gen = {
+      [sci + 'Aa']: {fam: fam + 'F1'},
+      [sci + 'Ab']: {fam: fam + 'F1'},
+      [sci + 'Ba']: {fam: fam + 'F2'},
+      [sci + 'Bb']: {fam: fam + 'F2'}
+    },
+    chs = Object.keys(gen).join(' '),
+    R = [
+      ['P1', 1, sci + 'Aa', sci + 'Aa', 1, 'quiz', 'p1', 0.8, 1, 0, chs, null, 3],
+      ['P1', 2, sci + 'Aa', sci + 'Ab', 0, 'quiz', 'p1', 0.8, 1, 0, chs, null, 3],
+      ['P1', 3, sci + 'Aa', sci + 'Ba', 0, 'quiz', 'p2', 0.8, 1, 0, chs, null, 3]
+    ],
+    o = {gen};
+  const out = K.count([{sid: 'fish', rows: R, o, res: JSON.parse(JSON.stringify(C.replayProgress(R, o)))}], C, K.instrument(C, SRC));
+  assert.deepStrictEqual(out.subjects.fish.fishCrossFamily.sciname, {rows: 3, wrong: 2, cross: 1});
+});
+
 test('count.js refuses an extract or an output inside the repository (rule D2)', () => {
   const r = spawnSync(process.execPath, [path.join(DIR, 'count.js'), path.join(ROOT, 'x.json'), path.join(os.tmpdir(), 'o.json')], {
     encoding: 'utf8'

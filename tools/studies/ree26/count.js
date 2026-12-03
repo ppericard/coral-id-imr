@@ -164,7 +164,7 @@ function newSubj() {
     under16: {records: 0, players: new Set()},
     withFA: 0,
     checked: 0,
-    crossFamily: {genus: {rows: 0, wrong: 0, cross: 0}, species: {rows: 0, wrong: 0, cross: 0}}
+    crossFamily: {genus: {rows: 0, wrong: 0, cross: 0}, species: {rows: 0, wrong: 0, cross: 0}, sciname: {rows: 0, wrong: 0, cross: 0}}
   };
 }
 
@@ -210,6 +210,11 @@ function count(caps, C, replayOf) {
       };
     };
     const dsOf = x => (x && typeof x.ds === 'number' && x.dp ? x.ds : null);
+    // The variant groups unit n still needs a right answer on (model.js varLeft: core.js varLeftOf at the unit's bar),
+    // from the subject's variant table the replay was given (o.vars; none for the corals).
+    const V = cap.o.vars || {},
+      varsLeft = (P, n) =>
+        Object.prototype.hasOwnProperty.call(V, n) ? C.varLeftOf(V[n], C.barOf(P[n], P, n), (P[n] || {}).ps || {}).length : 0;
     const bars = (P, p, n, less) => {
       const ds = dsOf(P[n]);
       if (ds === null) return Object.fromEntries(EST.map(e => [e, C.barOf(P[n], P, n)]));
@@ -250,8 +255,9 @@ function count(caps, C, replayOf) {
           if (!i.ok) S.fxWrong++;
         }
         if (!i.ok && i.c && i.c !== i.t) S.wrong++;
+        // the fish ranks below the family: genus, species by its common name (species) or its scientific name (sciname)
         const rank = (C.idParts(i.t) || {}).rank;
-        if (cap.sid === 'fish' && (rank === 'genus' || rank === 'species')) {
+        if (cap.sid === 'fish' && Object.prototype.hasOwnProperty.call(S.crossFamily, rank)) {
           const x = S.crossFamily[rank];
           x.rows++;
           if (!i.ok && i.c && i.c !== i.t) {
@@ -319,17 +325,24 @@ function count(caps, C, replayOf) {
             p.exam[c] = null;
           }
         }
-        // the unit asked: its exam (|x questions: rule L9, 5 right in a row), and the exam's entry closed by an own miss
+        // the unit asked: its exam (|x questions, rule L9) passed as model.js examPassed passes it: MX_EXAM.n right
+        // (quiz.js holds the count there), MX_EXAM.typed of them typed, and no variant group left (core.js varLeftOf on
+        // the subject's variant table, at the unit's bar, from the photos the replay holds as answered right); until
+        // then quiz.js keeps asking, and a miss or a false alarm still ends it
         if (/\|x(\||$)/.test(i.mode)) {
           S.exam.questions++;
           S.exam.players.add(id);
-          const x = p.exam[i.t] || (p.exam[i.t] = {n: 0, ok: 0});
+          const x = p.exam[i.t] || (p.exam[i.t] = {n: 0, ok: 0, t: 0});
           if (!x.n) S.exam.started++;
           x.n++;
-          if (i.ok && ++x.ok >= C.MX_EXAM.n) {
-            S.exam.passed++;
-            p.passed.add(i.t);
-            p.exam[i.t] = null;
+          if (i.ok) {
+            x.ok = Math.min(C.MX_EXAM.n, x.ok + 1);
+            if (typed) x.t++;
+            if (x.ok >= C.MX_EXAM.n && x.t >= C.MX_EXAM.typed && !varsLeft(P, i.t)) {
+              S.exam.passed++;
+              p.passed.add(i.t);
+              p.exam[i.t] = null;
+            }
           }
         }
         if (!i.ok) {

@@ -24,17 +24,20 @@ It runs in seconds (no machine slot needed).
 - The bar points each takes off the unit named at its row, split by the unit's history: its first offer as a possible
   answer for another unit's photo, under 16 offers, never asked itself before.
 - The exams it ends (an exam in course: an `|x` question on the unit since the last end) and the exam entries (85%) and
-  learned marks it closes, against those an own miss ends.
+  learned marks it closes, against those an own miss ends. An exam passes as `model.js` `examPassed` passes it: 5 right,
+  2 of them typed, and no variant group left (`core.js` `varLeftOf` on the subject's variant table, at the unit's bar).
 - At the end of the log, each record's lasting cost: its bar without its false alarms less its bar; and the share of that
   cost due to the false alarms made before the unit was asked, or on its first offer.
 - Five estimators of the false-alarm rate on the same rows, the bars recomputed from the record's own domain score:
   today's (false alarms / offers, `core.js` `faOf`); study B's prior of 8 clean offers with forced picks exempt; each of
   B's two parts alone; study A's weighting of each false alarm and each offer by (e − g) / (1 − g), e the logged
   expectation, g the guess rate (`core.js` `guessOf`).
-- The fish's wrong genus and species picks that cross a family (study A's figure, study B's count 4).
+- The fish's wrong picks that cross a family, per rank asked: genus, species by common name, species by scientific name
+  (`sciname`) (study A's figure, study B's count 4).
 
 **What it cannot see.** The exam is not replayed (the sheet takes it from the saved copy): it is read from the `|x`
-questions alone. The pooled statistics are rebuilt from the extract, not the live Stats tabs. A's weights use the
-game's expectation, not what the player knew.
+questions alone, and a species' group exam (`model.js` `grpPassed`) is read as the species' own. The pooled statistics
+are rebuilt from the extract, not the live Stats tabs. A's weights use the game's expectation, not what the player knew.
 
-Tests: `tests/ree26count.test.js` (a synthetic extract: the copy equals `replayProgress`, the counts, the refusals).
+Tests: `tests/ree26count.test.js` (a synthetic extract: the copy equals `replayProgress`, the counts, the exam's pass,
+the scientific-name picks, the refusals).
