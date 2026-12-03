@@ -42,10 +42,13 @@ function storage(init = {}) {
 // lost(kind, body, n): the sheet applies it, then the reply never comes. url: the sheet's address (app.js SYNC_URL), another
 // one for a sheet restored from its backup (sync.js ACKED). heard: this visit has had a reply from the script (sync.js
 // verSeen), so a load below the POST gate is not preceded by its version probe (tests/loadpost.test.js sets it false).
+// units: {subject: () => its replay's units, null while not in} for the other subjects the sheet replays (app.js UNITS
+// gen, with an empty variant table once in), and a subject switch that really switches (app.js inSubject: SUBJ, its
+// progress P and its keys), as tests/fishadopt.test.js runs it; without it, the corals alone (tests/subj.stub.js).
 const URL0 = 'https://script.google.com/macros/s/test/exec';
 function page(
   s,
-  {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, lost = () => false, zip = true, url = URL0, heard = true} = {}
+  {v = SV, SYNC = null, P = {}, ls = {}, net = () => undefined, lost = () => false, zip = true, url = URL0, heard = true, units = null} = {}
 ) {
   const prog = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'),
     appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
@@ -124,10 +127,37 @@ function page(
     showBon: () => {},
     prog: () => {}
   };
+  if (units) {
+    const ls0 = ctx.localStorage,
+      get = (k, d) => (ls0.getItem(k) === null ? d : JSON.parse(ls0.getItem(k)));
+    // (slate: the units a save's summary reports, none here, as tests/fishadopt.test.js)
+    ctx.UNITS = {
+      coral: {slate: () => []},
+      ...Object.fromEntries(Object.entries(units).map(([id, gen]) => [id, {slate: () => [], gen, vars: () => (gen() ? {} : null)}]))
+    };
+    ctx.sKey = name => C.subjKey(ctx.SUBJ.id, name);
+    ctx.sDev = name => C.subjDev(ctx.SUBJ.id, name);
+    ctx.inSubject = (id, fn) => {
+      const S = C.subjectOf(id);
+      if (S === ctx.SUBJ) return fn();
+      const was = ctx.SUBJ,
+        wasP = ctx.P;
+      ls0.setItem(C.subjKey(was.id, 'progress'), JSON.stringify(wasP));
+      ctx.SUBJ = S;
+      ctx.P = get(C.subjKey(id, 'progress'), {}) || {};
+      try {
+        return fn();
+      } finally {
+        ls0.setItem(C.subjKey(id, 'progress'), JSON.stringify(ctx.P));
+        ctx.SUBJ = was;
+        ctx.P = wasP;
+      }
+    };
+  }
   vm.createContext(ctx);
   vm.runInContext(
     `const store = {get(k, d) { const v = keyGet(localStorage, k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};
-     const save = () => store.set('reefid-sync-coral-progress', P);\n` +
+     const save = () => store.set(subjKey(SUBJ.id, 'progress'), P);\n` +
       /const loadData = [\s\S]*?;\n/.exec(prog)[0] +
       /const progData = [\s\S]*?\n};\n/.exec(prog)[0] +
       groups +
