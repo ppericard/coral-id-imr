@@ -1034,6 +1034,7 @@ function migr(A, {fish = true, coralPct = 30, fishPct = 45} = {}) {
       P: {},
       achUnseen: () => [],
       achDot: () => {},
+      huntsOf: () => [], // progress.js, after the part cut here: the subject's hunts, none in this world
       store: {get: (k, d) => (k in saved ? JSON.parse(saved[k]) : d), set: (k, v) => (saved[k] = JSON.stringify(v))}
     };
   const ids = s => (s === 'fish' && !ctx.treePhotoIn ? [] : Object.keys(lv[s]));
