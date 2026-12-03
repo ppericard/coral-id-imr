@@ -471,7 +471,8 @@ test('CI runs every count in one job of the smokes workflow, side by side with t
   for (const re of [
     /runs-on: [^\n]+/,
     /node-version: '\d+'/,
-    /playwright@[\d.]+/,
+    /npm ci [^\n]+/,
+    /cache-dependency-path: [^\n]+/,
     /key: ms-playwright-[^\n]+/,
     /npx playwright install chromium/
   ])

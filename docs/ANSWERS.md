@@ -2950,3 +2950,11 @@ his remarks that answer no question are left out (the report keeps them).
   no longer refreshed with each sweep (2026-11-26, 06:28). Closes after a real handover, one week on. Applied:
   AGENTS.md, docs/INTEGRATOR.md, tools/checkin.md, docs/HANDOVER.md, docs/STATUS.md, tools/night.py,
   tools/answers_check.py, docs/decisions/2026-12-03-project-state-in-linear.md, Linear REE-389, #1747.
+- **10:43, the corals' judging pass (REE-386; the P7 request for 1,663 photos).** «Oui, plutôt», to the integrator's
+  question «je lance la passe de jugement sur les coraux en jeu ?» (as the REE-386 comment of 10:43 records it). Decided
+  (the recommendation he followed): a calibration batch of about 150 photos first, compared with his quality 1-3, which
+  981 of the photos carry; if it fits, the rest in 3 or 4 batches of at most 400. It runs once the rubric has merged, and
+  its agreement with his quality 1-3 is reported to him with the numbers before the other batches start. It adds to the
+  08:05-08:07 entry above (the grid), whose rubric it judges on. Applied: REE-386, the rubric PR #1749
+  (`judging/GRID.md`, `judging/BRIEF.md` "Ease: 1 to 5", `tools/fish_judge.py` `RUBRICS`,
+  `docs/decisions/2026-12-03-coral-ease-grid.md`); the passes are their own PRs under rule P7.

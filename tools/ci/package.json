@@ -1,0 +1,11 @@
+{
+  "name": "reefid-ci-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The npm tools the CI workflows run, pinned with package-lock.json (rule W12). Not the app: the app has no build and no package.json of its own.",
+  "dependencies": {
+    "playwright": "1.65.1",
+    "prettier": "3.10.1",
+    "terser": "5.51.4"
+  }
+}
