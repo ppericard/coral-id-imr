@@ -314,8 +314,9 @@ const PUSH_FORM_ONLY = [
   ['git push -v origin codex/ree-9 | tail -3', 'git push -q -u origin codex/ree-9'],
   ['git push -u origin train/20261127-120000 | tail', 'git push -q -u origin train/20261127-120000'],
   ['git push --set-upstream origin ccr-63260354-26ah4o 2>&1', 'git push -q -u origin ccr-63260354-26ah4o'],
-  ['git push origin HEAD:refs/heads/claude/x | tail -2', 'git push -q -u origin claude/x'],
-  ['git push origin claude/x:refs/heads/claude/x 2>&1', 'git push -q -u origin claude/x'],
+  // the refspec stays as written: `HEAD:refs/heads/B` pushes HEAD, which a bare `B` does not (Codex P2 on #1740)
+  ['git push origin HEAD:refs/heads/claude/x | tail -2', 'git push -q -u origin HEAD:refs/heads/claude/x'],
+  ['git push origin claude/x:refs/heads/claude/x 2>&1', 'git push -q -u origin claude/x:refs/heads/claude/x'],
   ['git push origin "claude/x"', 'git push -q -u origin claude/x'],
   ['git status && git push -u origin claude/x', 'git push -q -u origin claude/x'],
   ['git push origin claude/x || true', 'git push -q -u origin claude/x']
@@ -378,6 +379,30 @@ test('a line refused only for its form names the exact allowed command, says it 
     assert.doesNotMatch(why, /work around this refusal/i);
     assert.strictEqual(check(fixed.replace('DIR', wt), dir), '');
   }
+});
+
+test('the form-only hint keeps the refspec: with HEAD and the local claude/x on different commits, it pushes HEAD', () => {
+  const dir = repo('claude/t'),
+    remote = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-remote-')),
+    commit = msg => gitIn(dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', msg);
+  gitIn(remote, 'init', '-q', '--bare');
+  gitIn(dir, 'remote', 'add', 'origin', remote);
+  commit('first');
+  gitIn(dir, 'branch', 'claude/x'); // local claude/x stays on the first commit
+  commit('second'); // HEAD (claude/t) moves on
+  const head = gitIn(dir, 'rev-parse', 'HEAD').stdout.trim(),
+    local = gitIn(dir, 'rev-parse', 'claude/x').stdout.trim();
+  assert.notStrictEqual(head, local);
+  const why = check('git push origin HEAD:refs/heads/claude/x | tail -2', dir);
+  assert.ok(why.includes('`git push -q -u origin HEAD:refs/heads/claude/x`'), why);
+  assert.ok(!why.includes('`git push -q -u origin claude/x`'), why);
+  // run the command the message names: the remote's claude/x is HEAD, not the local claude/x
+  assert.strictEqual(check('git push -q -u origin HEAD:refs/heads/claude/x', dir), '');
+  const push = gitIn(dir, 'push', '-q', '-u', 'origin', 'HEAD:refs/heads/claude/x');
+  assert.strictEqual(push.status, 0, push.stderr);
+  assert.strictEqual(gitIn(remote, 'rev-parse', 'refs/heads/claude/x').stdout.trim(), head);
+  // a destination-named local branch that does not exist: the bare name would fail, the refspec as written works
+  assert.ok(check('git push origin HEAD:refs/heads/claude/new 2>&1', dir).includes('`git push -q -u origin HEAD:refs/heads/claude/new`'));
 });
 
 test('the hook gives the form-only message as its denial reason too, and the exact command is then let through', () => {

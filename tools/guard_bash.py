@@ -401,8 +401,9 @@ def form_only_command(command, cwd=None):
             positional.append(w.text)
     if len(positional) != 2 or positional[0] != 'origin' or not set(flags) <= PLAIN_PUSH_FLAGS:
         return None
-    branch, directory = plain_branch(positional[1]), None
-    if not branch:
+    # The refspec stays as written: `HEAD:refs/heads/B` pushes HEAD, which `B` does not (Codex P2 on #1740).
+    refspec, directory = positional[1], None
+    if not plain_branch(refspec):
         return None
     for k, cmd in enumerate(cmds):
         texts = [w.text for w in cmd]
@@ -414,7 +415,7 @@ def form_only_command(command, cwd=None):
             directory = texts[1]
         elif mentions_push(' '.join(shlex.quote(t) for t in texts), cwd):
             return None
-    out = ('cd %s && ' % directory if directory else '') + 'git push -q -u origin ' + branch
+    out = ('cd %s && ' % directory if directory else '') + 'git push -q -u origin ' + refspec
     return (out, directory) if ALLOWED_PUSH.fullmatch(out) else None
 
 
