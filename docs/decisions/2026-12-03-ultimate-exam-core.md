@@ -1,6 +1,6 @@
 # The ultimate exam in the shared core: the % stops at 99 until it is passed, its answers have their own format
 
-Date: 2026-12-03. PR: #NNNN. Rules or docs touched: D3, D4, D5, S1; docs/LEARNING.md "Fish: the global score, built" and "Per-format offsets"; docs/spec/fish-game.md "The fish global score"; docs/spec/sync.md "Mode"; docs/FISH_PATH.md; docs/reviews/2026-11-23-fish-species-exams-design.md §9 (step 3); REE-27.
+Date: 2026-12-03. PR: #1759. Rules or docs touched: D3, D4, D5, S1; docs/LEARNING.md "Fish: the global score, built" and "Per-format offsets"; docs/spec/fish-game.md "The fish global score"; docs/spec/sync.md "Mode"; docs/FISH_PATH.md; docs/reviews/2026-11-23-fish-species-exams-design.md §9 (step 3); REE-27.
 
 ## Context
 
