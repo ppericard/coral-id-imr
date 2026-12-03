@@ -880,6 +880,19 @@ function achSnap(A = store.get(ACHK, {}) || {}) {
     fb: Array.isArray(A._fb) ? A._fb.length : 0
   };
 }
+// The snapshot every list is tested on: achSnap's counts and, for a subject that declares them and whose hunt data is built
+// (UNITS hunt: null until app.js huntOf has built it in idle time), the hunts' part (core.js huntSnap) and its usual suspects
+// (huntDef usual: the species most seen near Dauin by common name). Kept out of achSnap, which every subject's counts read.
+function achNow(A) {
+  const s = achSnap(A),
+    U = UNITS[SUBJ.id],
+    D = U && U.hunt ? U.hunt() : null;
+  if (!D) return s;
+  const lv = lvSteps();
+  s.hunt = huntSnap(D, P, lv);
+  s.usual = D.usual.length ? {total: D.usual.length, adv: D.usual.filter(n => lv(n) >= 3).length} : null;
+  return s;
+}
 // Full recount, once per device and record version (progress and achievements recalculated for everyone: docs/LEARNING.md,
 // docs/decisions/2026-11-18-decisions-from-comments-3.md): every achievement of every subject is tested again on that subject's progress with the current rules
 // (core.js achRecount); those still met keep their date, the others go, as do ids no list holds. Feats (runs,
@@ -895,8 +908,20 @@ const ACHS = () => SUBJECTS.find(x => x.ach).id,
   achReady = () =>
     !!(typeof DATA === 'object' && DATA && DATA.gen) &&
     achList().length > 0 &&
+    huntReady() && // its hunts' data, built in idle time: a recount before it would drop the hunts earned
     (typeof domRecalcAll !== 'function' || (domRecalcAll(), true)),
-  achOwn = S => S.achs().filter(a => a.kind !== 'contrib');
+  achOwn = S => [...S.achs().filter(a => a.kind !== 'contrib'), ...huntsOf(S)];
+// Whether the subject in force has its hunts' data, or declares none (UNITS hunt gives null until app.js huntOf has built it).
+const huntReady = () => {
+  const U = UNITS[SUBJ.id];
+  return !(U && U.hunt) || U.hunt() !== null;
+};
+// The hunts' data just built (app.js huntSoon): a recount that waited for it runs, and the achievements page on screen draws
+// its Hunts section. The check itself comes with the next answer.
+function achHuntReady() {
+  achPending();
+  if (typeof hashNow === 'function' && hashNow() === 'ach') viewAch();
+}
 function achMigrate() {
   const A = store.get(ACHK, null);
   if (A && A._v === ACH_V) return;
@@ -907,7 +932,7 @@ function achMigrate() {
   SUBJECTS.filter(S => S.ach).forEach((S, i) =>
     inSubject(S.id, () => {
       const list = [...achOwn(S), ...(i ? [] : ACH_CONTRIB)];
-      if (achReady()) return achRecount(B, A, list, achSnap(B), t);
+      if (achReady()) return achRecount(B, A, list, achNow(B), t);
       held[S.id] = Object.fromEntries(list.filter(a => A && A[a.id]).map(a => [a.id, A[a.id]]));
     })
   );
@@ -930,7 +955,7 @@ function achPending(only) {
     inSubject(id, () => {
       if (!achReady()) return void (left[id] = old);
       const A = store.get(ACHK, {}) || {};
-      achRecount(A, old, achOwn(S), achSnap(A), Date.now());
+      achRecount(A, old, achOwn(S), achNow(A), Date.now());
       store.set(ACHK, A);
       done = true;
     });
@@ -957,7 +982,7 @@ function achCheck(silent) {
   achPending(SUBJ.id); // a recount waiting for this subject's data first: what it keeps is not new
   const had = store.get(ACHK, null),
     A = had || {},
-    ids = newAch(achSnap(A), A, achTests());
+    ids = newAch(achNow(A), A, achTests());
   if (!ids.length) {
     if (!had) store.set(ACHK, A);
     return achDot();
@@ -1031,13 +1056,21 @@ function achCard(a) {
 // first one's): the count on the badge and on #ach, so one subject's achievements never count in another's. The
 // Contributions (kind 'contrib') are one family for every subject (core.js ACH_CONTRIB), never in that count, listed in
 // their own section. achTests: what a check tests, the subject's learning ones and the Contributions.
-const achSubj = () => (SUBJ.ach ? SUBJ : subjectOf(ACHS())),
+// The hunts (kind 'hunt', core.js huntBuild) are a section of their own: never in the badge's count (ACH_L), tested at each
+// check (achTests) and listed apart on #ach (ACH_H), from the data the subject declares (UNITS hunt, achPre: the start of
+// its achievements' ids); none before its tree is in.
+const huntsOf = S => {
+    const U = UNITS[S.id];
+    return U && U.hunt ? huntFor(S.id, U.hunt(), achPre(S)) : [];
+  },
+  achSubj = () => (SUBJ.ach ? SUBJ : subjectOf(ACHS())),
   ACH_L = () =>
     achSubj()
       .achs()
-      .filter(a => a.kind !== 'contrib'),
+      .filter(a => a.kind === 'learn'),
+  ACH_H = () => huntsOf(achSubj()),
   ACH_C = () => ACH_CONTRIB,
-  achTests = () => [...ACH_L(), ...ACH_C()];
+  achTests = () => [...ACH_L(), ...ACH_H(), ...ACH_C()];
 // Families: the icons of one kind of milestone (genus progress, learned, Elo).
 const ACH_FAM = {'🌿': '🌱', '🪸': '🌱', '🐠': '🌱', '🐌': '🌱', '👑': '🎓', '🌟': '⭐'},
   achFam = a => ACH_FAM[a.icon] || a.icon;
@@ -1308,6 +1341,7 @@ const loadAchs = () => {
 // Earned first, newest first; then the others, the most often earned first (the next within reach); each with the share
 // of players holding it, as on Steam.
 function viewAch() {
+  if (typeof huntSoon === 'function') huntSoon(); // the hunts' data, if the quiz has not asked for it (app.js)
   const A = store.get(ACHK, {}) || {},
     fresh = new Set(achShown());
   // Seen now: the quiet ones shown here lose their dot, and keep a "New" tag on this visit.
@@ -1326,6 +1360,9 @@ function viewAch() {
       left = ACH_L()
         .filter(a => !A[a.id])
         .sort((x, y) => (pc(y) || 0) - (pc(x) || 0)),
+      hunts = ACH_H(),
+      hgot = hunts.filter(a => A[a.id]).sort((x, y) => A[y.id] - A[x.id]),
+      hleft = hunts.filter(a => !A[a.id]).sort((x, y) => (pc(y) || 0) - (pc(x) || 0)),
       fb = Array.isArray(A._fb) ? A._fb.length : 0,
       thx = Array.isArray(A._thx) ? A._thx.length : 0;
     const share = a => {
@@ -1339,6 +1376,13 @@ function viewAch() {
     $v.innerHTML = `${UNITS[achSubj().id].achHelp ? UNITS[achSubj().id].achHelp() : `<p class="lede">Achievements mark milestones of your learning: genera met, genera at each level (Open Water, Advanced, Divemaster, Instructor), your overall progress, runs of right answers, look-alike duels, corallites, hard photos and your Elo (from ${ELO_MIN} answers). Runs and hard photos are earned in the Quiz only (not in the Custom quiz or the Look-alike duels). Never time spent. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback): one per photo, and an "Other" report with a note; they never count in your progress. The share of players counts everyone who signed in.</p>`}
   <div class="board">${boardTabs('ach')}<h2 class="btitle">${got.length}/${ACH_L().length} earned</h2>
   <ul class="achl">${got.map(a => card(a, true)).join('')}${left.map(a => card(a, false)).join('')}</ul>
+  ${
+    hunts.length
+      ? `<h2 class="btitle bsec">Hunts <small>${hgot.length}/${hunts.length} earned · not in the badge</small></h2>
+  <p class="lede">Harder, specific goals, kept apart from the list above. A look-alike pair is hunted once you name both species at Advanced level, get ${HUNT.FILES} photos of each right and have not mixed them up. Where the species have them, so are those whose young or sexes look nothing alike, and the rare finds.</p>
+  <ul class="achl">${hgot.map(a => card(a, true)).join('')}${hleft.map(a => card(a, false)).join('')}</ul>`
+      : ''
+  }
   <h2 class="btitle bsec">Contributions <small>${fb ? `${fb} report${fb > 1 ? 's' : ''} sent` : 'reports and feedback you send'}${thx ? ` · ${thx} handled` : ''}</small></h2>
   <ul class="achl">${ACH_C()
     .map(a => card(a, !!A[a.id]))

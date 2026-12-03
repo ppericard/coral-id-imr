@@ -1,6 +1,6 @@
 # The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject
 
-Date: 2026-12-04. PR: #1771. Rules or docs touched: S1, D4, D5, L12; docs/LEARNING.md "Fish: the global score, built"; docs/spec/seaslugs.md; REE-27.
+Date: 2026-12-04. PR: #1777. Rules or docs touched: S1, D4, D5, L12; docs/LEARNING.md "Fish: the global score, built"; docs/spec/seaslugs.md; REE-27.
 
 ## Context
 

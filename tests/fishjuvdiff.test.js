@@ -112,7 +112,17 @@ test('no effect on the game: only the juvenile card reads jd, never the draw, th
       .map(f => 'tools/' + f)
   ].filter(f => !['quiz.js', 'tools/build_fish.py'].includes(f));
   assert.ok(files.includes('model.js') && files.includes('core.js') && files.includes('tools/fish_game.py'));
-  for (const f of files) assert.ok(!READ.test(src(f)), `${f} reads jd`);
+  // The one other reader is the hunts' Baby faces (core.js huntDef: which species count), an achievement that never touches the
+  // draw, the ease or the judging; its function is left out of core.js, and the rest of core.js still must not read jd.
+  const own = f => {
+    const t = src(f),
+      a = f === 'core.js' ? t.indexOf('  function huntDef(') : -1,
+      z = a < 0 ? -1 : t.indexOf("  // The snapshot's hunt part", a);
+    assert.ok(f !== 'core.js' || (a > 0 && z > a), 'core.js huntDef found');
+    return a < 0 ? t : t.slice(0, a) + t.slice(z);
+  };
+  assert.ok(/\.jd\b/.test(src('core.js')), 'huntDef reads jd, the one place in core.js');
+  for (const f of files) assert.ok(!READ.test(own(f)), `${f} reads jd`);
 });
 
 // Every photo in play through the gate: the photos of its species in play are the pool its adult is taken from.

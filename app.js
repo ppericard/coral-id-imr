@@ -1660,6 +1660,39 @@ const SCI_SP = {
 // the tree is its input): sciNowCalc computes it.
 const sciNowCalc = () => (TREEU ? TREEU.sci || [] : []);
 const sciNow = dataView('sciNow', sciNowCalc);
+// What the subject in force declares for its hunts (core.js huntDef: the species look-alike pairs, the young that look
+// different, the phases, the species least seen near Dauin). Reading every species' photos, building it costs more than an
+// answer should pay, so it is built in small idle slices (core.js huntSteps, idleSoon), asked for when the photo quiz shows
+// something (quiz.js quizPhoto, as the typed names' index) or the achievements page is drawn (progress.js viewAch), never at
+// start-up. Kept per subject for its tree and its file, and null until built: no hunt is tested, nor lost, meanwhile
+// (progress.js achNow, huntReady). A slice stops at the idle deadline (8 ms without one), so a sheet reply or a tap is never
+// kept waiting; a tree made again meanwhile starts the build over. Its data is the same whatever the answers.
+const HUNT_OF = {};
+let HUNT_SOON = 0,
+  HUNT_JOB = null;
+function huntSoon() {
+  if (HUNT_SOON || !TREEU || !TREEF || typeof idleSoon !== 'function') return;
+  if (HUNT_OF[TREE_AT] && HUNT_OF[TREE_AT].u === TREEU && HUNT_OF[TREE_AT].f === TREEF) return;
+  HUNT_SOON = idleSoon(dl => {
+    HUNT_SOON = 0;
+    const id = TREE_AT;
+    if (!id || !TREEU || !TREEF || (HUNT_OF[id] && HUNT_OF[id].u === TREEU && HUNT_OF[id].f === TREEF)) return;
+    if (!HUNT_JOB || HUNT_JOB.id !== id || HUNT_JOB.u !== TREEU || HUNT_JOB.f !== TREEF)
+      HUNT_JOB = {id, u: TREEU, f: TREEF, g: huntSteps(TREEF, TREEU)};
+    const t0 = performance.now();
+    let r;
+    do r = HUNT_JOB.g.next();
+    while (!r.done && (dl && typeof dl.timeRemaining === 'function' ? dl.timeRemaining() > 2 : performance.now() - t0 < 8));
+    if (!r.done) return void huntSoon();
+    HUNT_OF[id] = {u: HUNT_JOB.u, f: HUNT_JOB.f, v: r.value};
+    HUNT_JOB = null;
+    if (typeof achHuntReady === 'function') achHuntReady();
+  });
+}
+const huntOf = () => {
+  const H = TREE_AT && HUNT_OF[TREE_AT];
+  return H && H.u === TREEU && H.f === TREEF ? H.v : null;
+};
 // A coral photo's taxon: its iNaturalist species (t), only within the genus asked n (a photo moved keeps its old name)
 // and when sure: Research Grade (no gid) or Pierre's own (rule S2). The corals have no common names.
 const coralTaxon = (p, n) => {
@@ -2527,6 +2560,8 @@ const TREE_UNITS = {
   core: () => (TREEU ? TREEU.c1 : []),
   // Its circles, for the achievements that read them (progress.js achSnap circ; core.js FISH_ACH, SEASLUG_ACH).
   circles: () => (TREEU ? [TREEU.c1, TREEU.c2, TREEU.c3] : []),
+  // Its hunts' data (core.js huntDef; progress.js achSnap hunt, ACH_H), the same rule for every tree subject.
+  hunt: () => huntOf(),
   // Circle 2 once every circle-1 unit was asked, circle 3 at its gate (treeGate, treeC3).
   gate: treeGate,
   // How a Memory pair is made (proto/pairs.js MEMORY): two photos of one unit that show it differently (one view per unit:

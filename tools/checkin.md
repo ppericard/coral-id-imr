@@ -25,7 +25,8 @@ live signals.
    on that lane. A list of your own that is exhausted is not an empty queue. The brief's other signals are work too:
    branches with work and no PR (rule W6), docs past their size mark, outdated stack items. A judging or re-judging
    pass over more than 100 photos waits for Pierre's explicit OK ([rule P7](../docs/rules/photos.md#p7)).
-4. **Sweep, at each wake,** in the same turn as steps 1-3. One Sonnet agent re-checks every open issue that carries a reason, against what merged, what closed and
+4. **Sweep, at each wake,** in the same turn as steps 1-3. One Sonnet agent, launched with a description starting
+   "Sweep" (the brief finds the last sweep by it), re-checks every open issue that carries a reason, against what merged, what closed and
    what Pierre answered since the last sweep. A label is a claim, not a reason: the sweep checks that the condition
    behind it still holds today: a blocked-by relation to an open issue or PR, a Scheduled date not passed, or a Waits
    on label whose stated condition is still unmet (Data: the gate measured again today; Pierre (action) and External:
