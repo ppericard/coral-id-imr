@@ -2556,6 +2556,8 @@ function pendShow(cur, q, kept) {
 function pendDone() {
   if (PENDQ) pendDrop(PENDQ.cur, PENDQ.key);
   PENDQ = null;
+  // The ultimate exam's question left (quizUltimate) likewise: one whose photo failed is drawn again, never shown again.
+  if (typeof ULTRUN !== 'undefined' && ULTRUN) ULTRUN.q = null;
 }
 // The seconds looked at the question on screen, written when the player leaves the page (app.js route), hides it or closes it.
 // A clock not started yet (no photo in: qclockRead is null) leaves what the record holds, the seconds a kept question

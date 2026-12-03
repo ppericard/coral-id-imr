@@ -10,8 +10,7 @@ const test = require('node:test'),
   path = require('path'),
   vm = require('vm');
 const C = require('../core.js'),
-  RW = require('../tools/ratedworld.js'),
-  cut = require('./block.js');
+  RW = require('../tools/ratedworld.js');
 
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
@@ -165,6 +164,30 @@ test('what it asks: each family once in its slots, the rest by the score weights
   }
 });
 
+test('its photos: an observation with a photo shown, in the band or not, is no fresh one', () => {
+  const F = fish();
+  learned(F);
+  const pics = n => run(F.e, `ultPics(${J(n)})`),
+    all = n => run(F.e, `(({need, pics}) => need.flatMap(pics))(examPics(${J(n)}))`);
+  // A unit with an observation whose photos fall in and out of the band, and other fresh observations in the band.
+  let hit = null;
+  for (const n of F.units) {
+    const A = all(n),
+      B = new Set(pics(n).map(p => p.f)),
+      by = {};
+    A.forEach(p => (by[p.o || p.f] = [...(by[p.o || p.f] || []), p]));
+    const o = Object.keys(by).find(k => by[k].some(p => B.has(p.f)) && by[k].some(p => !B.has(p.f)));
+    if (o && B.size > by[o].filter(p => B.has(p.f)).length) {
+      hit = {n, inB: by[o].filter(p => B.has(p.f)).map(p => p.f), out: by[o].find(p => !B.has(p.f)).f};
+      break;
+    }
+  }
+  assert.ok(hit, 'such a unit in the fish world');
+  F.e.ctx.P[hit.n].ps = {[hit.out]: [1, 1]};
+  const now = pics(hit.n).map(p => p.f);
+  assert.ok(now.length && hit.inB.every(f => !now.includes(f)), `${hit.n}: ${hit.inB} held back as seen`);
+});
+
 test('the app: quiz.js logs |u before |kN, plays it on the Quiz page only, stops on any other page; My progress offers it', () => {
   const Q = read('quiz.js'),
     A = read('app.js'),
@@ -173,31 +196,15 @@ test('the app: quiz.js logs |u before |kN, plays it on the Quiz page only, stops
     /\(uq \? '\|u' : ''\) \+\s*\(k < \(photoQuiz\(cur\) \? 4 : nc\) \? '\|k' \+ k : ''\)/.test(Q),
     'the mode: |u, then |kN at the end'
   );
-  // The mode as answer builds it (its own expression, run on the question's inputs).
-  const mq = cut(Q, '  const mq =\n', ';\n', {through: 1, file: 'quiz.js'}) + 'mq;',
-    mode = o =>
-      vm.runInContext(
-        mq,
-        vm.createContext({
-          modeBase: cur => cur,
-          photoQuiz: cur => cur === 'quiz',
-          ...{AUTOD: false, FINDX: false, warm: false, trial: false, k: 4, nc: 4, tq: null, sci: null, exq: false, ph: []},
-          cur: 'quiz',
-          uq: true,
-          ...o
-        })
-      );
-  assert.strictEqual(mode({}), 'quiz|u');
-  assert.strictEqual(mode({ph: [{f: 'h0', ho: 1}]}), 'quiz|h|u', 'a reserved photo');
-  assert.strictEqual(mode({k: 3}), 'quiz|u|k3', '|kN stays at the end');
-  assert.strictEqual(mode({k: Infinity, tq: {}}), 'quiz|u|t', 'typed');
-  assert.strictEqual(mode({uq: false}), 'quiz', 'any other question as before');
+  // The mode as answer builds it, run on the question's inputs: tests/reserve.test.js (its |h, |kN, |t order).
   assert.strictEqual(C.fmtOf('quiz|u'), 'ultimate');
   assert.strictEqual(C.fmtOf('quiz|h|u'), 'ultimate');
   assert.strictEqual(C.fmtOf('quiz|u|t'), 'typed', 'a typed one reads typed (step 3)');
   assert.ok(/const ur = uq \? ultAnswer\(good\) : '';\s*save\(\);/.test(Q), 'counted, then saved with the answer');
   assert.ok(/if \(cur === 'quiz' && ultRun\(\)\) return quizUltimate\(\);/.test(Q));
   assert.ok(/if \(typeof ultKeep === 'function'\) ultKeep\(h\);/.test(A), 'app.js route stops it on another page');
+  // A question whose photo failed ("Another question": app.js calls pendDone) is drawn again, never shown again.
+  assert.ok(/function pendDone\(\) \{[^}]*ULTRUN\.q = null;\s*\}/.test(Q), 'pendDone drops the question left');
   assert.ok(/lvSummary\(list\)\)\}\$\{ultCard\(\)\}/.test(G) && /\[data-ult\]/.test(G), "My progress's card, under the player's card");
 });
 

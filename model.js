@@ -2847,7 +2847,8 @@ function ultPics(n) {
     ps = (P[n] || {}).ps || {},
     seen = shownAll(),
     obs = p => p.o || p.f,
-    seenObs = new Set(B.filter(p => seen.has(p.f) || (ps[p.f] || [0])[0]).map(obs)),
+    // an observation is seen when any of its photos was, in the band or not (as examSet reads the whole unit)
+    seenObs = new Set(L.filter(p => seen.has(p.f) || (ps[p.f] || [0])[0]).map(obs)),
     never = p => !seen.has(p.f) && !(ps[p.f] || [0])[0] && !seenObs.has(obs(p)),
     held = B.filter(p => p.ho && never(p)),
     fresh = B.filter(never);

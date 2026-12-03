@@ -382,6 +382,11 @@ test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; 
   assert.strictEqual(mode({tq: {}, exq: true}), 'quiz|h|t|x');
   assert.strictEqual(mode({exq: true}), 'quiz|h|x');
   assert.strictEqual(mode({ph: [{f: 'p0'}]}), 'quiz', 'a practice photo: as before');
+  // An ultimate exam question (quiz.js quizUltimate): |u after |h, before |kN, which stays last but |t.
+  assert.strictEqual(mode({uq: true}), 'quiz|h|u');
+  assert.strictEqual(mode({uq: true, k: 3}), 'quiz|h|u|k3');
+  assert.strictEqual(mode({uq: true, tq: {}, k: Infinity}), 'quiz|h|u|t');
+  assert.strictEqual(mode({uq: true, ph: [{f: 'p0'}]}), 'quiz|u');
   const gs = read('tools/sync/Code.gs'),
     guess_ = vm.runInNewContext('(' + /const guess_ = (\([\s\S]*?\n\});/.exec(gs)[1].replace(/;$/, '') + ')');
   for (const [m, ch] of [
