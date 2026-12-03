@@ -297,3 +297,30 @@ test('jOptin: the fish opt-in choices of a saved copy: on, declined, never offer
   assert.deepStrictEqual(jOptin(q, CORAL), []);
   assert.deepStrictEqual(jOptin({bon: true, bonT: 1}, CORAL), [[1, 'Bonus genera', 'on']]);
 });
+
+// The Journey's "most time on" line names a page in the subject's words, as Players > Visits does (vPage in
+// admin-visits.js), never by the raw page key ("learn.genera", "learn.genus"): Pierre, 2026-12-03.
+test('pageLabel: a page in the subject words, the subject suffix kept for a page prefix', () => {
+  const vsrc = fs.readFileSync(path.join(__dirname, '..', 'admin-visits.js'), 'utf8'),
+    coral = {id: 'coral', pv: '', name: 'Coral', many: 'genera', one: 'genus', what: 'Coral'},
+    fish = {id: 'fish', pv: 'fish.', name: 'Fish', many: 'families', one: 'family', what: 'Fish', sheets: 1},
+    pageLabel = new Function(
+      'pageSubj',
+      'subjectOf',
+      'esc',
+      block(vsrc, 'function vPage(p, S)', '\n}\n', {through: true, file: 'admin-visits.js'}) +
+        cut('const pageLabel', '\n  };', {through: true}) +
+        '\nreturn pageLabel;'
+    )(
+      k => (k.startsWith('fish.') ? ['fish', k.slice(5)] : ['coral', k]),
+      id => (id === 'fish' ? fish : coral),
+      s => String(s)
+    );
+  assert.strictEqual(pageLabel('practice.quiz'), 'Quiz');
+  assert.strictEqual(pageLabel('learn.genera'), 'Genera');
+  assert.strictEqual(pageLabel('learn.genus'), 'Genus sheets');
+  assert.strictEqual(pageLabel('progress'), 'My progress');
+  assert.strictEqual(pageLabel('identify.key'), 'Coral ID Key');
+  assert.strictEqual(pageLabel('fish.learn.genera'), 'Families (Fish)');
+  assert.strictEqual(pageLabel('fish.practice.quiz'), 'Quiz (Fish)');
+});
