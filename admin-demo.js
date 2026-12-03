@@ -1688,13 +1688,25 @@
     return userList();
   }
   // The published curation.json, as the GitHub contents API gives it; Publish replaces it here, in memory only.
+  // The demo starts with no review answers (curation.json `review`): the live file holds Pierre's real answers to the review
+  // sets, which must never change what the demo or a test starts from (rule D1's spirit; the smoke seeds its own).
+  const demoCur = text => {
+    try {
+      const J = JSON.parse(text);
+      if (!J || typeof J !== 'object' || !('review' in J)) return text;
+      delete J.review;
+      return JSON.stringify(J, null, 2) + '\n';
+    } catch (e) {
+      return text;
+    }
+  };
   let CUR = null,
     SHA = 1;
   const b64 = s => btoa(unescape(encodeURIComponent(s)));
   async function github(path, opts) {
     if (path === '' || path === '/') return ok({full_name: 'demo', permissions: {push: true}});
     if (/^\/contents\/curation\.json/.test(path)) {
-      if (CUR === null) CUR = await real('curation.json', {cache: 'no-cache'}).then(r => (r.ok ? r.text() : '{}'));
+      if (CUR === null) CUR = await real('curation.json', {cache: 'no-cache'}).then(r => (r.ok ? r.text().then(demoCur) : '{}'));
       if ((opts.method || 'GET') === 'PUT') {
         const b = JSON.parse(opts.body);
         CUR = decodeURIComponent(escape(atob(b.content)));
@@ -1847,6 +1859,11 @@
       return ok({ok: false, error: 'demo'});
     }
     if (/^https?:/.test(url) && !url.startsWith(location.origin)) return Promise.reject(new TypeError('Blocked in demo mode'));
+    // The admin's own read of the published curation when no token is set (admin.js loadSaved): the same, without the answers.
+    if (/(^|\/)curation\.json(\?|$)/.test(url)) {
+      const r = await real(u, opts);
+      return r.ok ? new Response(demoCur(await r.text()), {status: 200, headers: {'Content-Type': 'application/json'}}) : r;
+    }
     return real(u, opts);
   };
   // Calls in flight through the demo (its sync script and GitHub answers, and the site's own files): tests/admin.smoke.js

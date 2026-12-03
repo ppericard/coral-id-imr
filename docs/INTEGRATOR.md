@@ -172,6 +172,9 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   repository's narrow allow rules pass before it. **No permission prompts for Pierre.** Use Write and Edit for files.
   Use the host's file-editing tools in other environments. Write a script with the editing tool and run it by name.
   The Bash guard (`tools/guard_bash.py`) refuses forms that embed code in shell commands or edit files in place.
+  A push that is the line's only command, refused only for a pipe, redirection or extra flag, gets the exact allowed
+  command and "the intended way, not a workaround"; the "do not work around" sentence stays for every other refusal
+  (another command on the line, main, release, another remote, a variable, another branch name; REE-345, 2026-12-02).
   `permissions.deny` in `.claude/settings.json` holds two hard limits (REE-345; Pierre, 2026-12-03 08:37 Manila: «ok»):
   a plain `git push` to `main` or `release`, and every write tool of the Google Sheets connector (a one-off sheet write
   needs his explicit permission). The merge train pushes from its own process, and GitHub's rulesets already cover

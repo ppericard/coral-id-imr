@@ -50,6 +50,9 @@ the issue's Agent notes, never retyped here. A new line for every agent goes int
 - Open the PR from `.github/pull_request_template.md`, with `Linear: REE-N` and, for a partial PR, "Part of REE-N" (never
   a bare closing reference). Open it ready, not draft, once it is built (rule W6): the queue turns a PR to draft and
   back to ready itself when Codex's security review needs it, so do not.
+- Push with exactly `git push -q -u origin <branch>`, alone on its line (after `cd <worktree> && ` at most), never followed
+  by a pipe or redirection: the Bash guard refuses any other form, and when it names this command, running it is the
+  intended way, not a workaround.
 - Bring a PR up to date by merging `origin/main` into it, never a rebase or a force-push (rule W18).
 - After every push, comment `@codex review` (rule W23). Fix each finding with a test that fails first, or answer with
   the reason it does not apply. Reply on its thread, and resolve the thread only after its fix is pushed: resolving first
