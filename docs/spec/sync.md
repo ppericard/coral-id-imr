@@ -326,8 +326,9 @@ were upgraded and what one hash cost on Apps Script, then once "codes: every sto
 the account's generation (`acct` on a save or a load's body, `dacct`, `eacct`, `racct`: known only to a device that
 signed in with the right code) is source `g`; any other is source `x`. After 5 wrong codes from one source within 10
 minutes, that source waits 10 minutes for that name (`wait`); the other goes on, so wrong codes typed anywhere else never
-stop the devices signed in to the account. The app sends `acct` on its saves, deletes, events and reports; a load sends
-it once the app does (a load without it is source `x`).
+stop the devices signed in to the account. The app sends it on its saves, deletes, events and reports, and on a load's
+POST body (`sync.js` `syncGet`, since REE-31 step 2; no gate: a script that does not read it ignores it). A load without
+it (a first sign-in, an older app, the GET form) is source `x`.
 
 ### Unit ids in both forms
 

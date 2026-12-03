@@ -227,13 +227,21 @@ const syncGet = (a = SYNC, info = {}) => {
     .then(() => {
       const L = loadPairs(a, sd);
       // The account's name and code in the body of a POST from LOADPOST_SHEET (Code.gs loadPost_), never in a URL; an
-      // older script reads the GET as before (rule D4).
+      // older script reads the GET as before (rule D4). acct: the account's generation this device was given at its
+      // sign-in, so wrong codes typed elsewhere for the name never hold its loads (Code.gs failKey_, srcOf_; REE-31
+      // step 2). No gate: a script that does not read it ignores it, as any field it does not know.
       return loadPostOn()
         ? sheetCall(
             SYNC_URL,
             {
               method: 'POST',
-              body: JSON.stringify({ld: 1, gname: a.name, gpin: a.pin, ...Object.fromEntries(L.map(([k, v]) => [k, String(v)]))})
+              body: JSON.stringify({
+                ld: 1,
+                gname: a.name,
+                gpin: a.pin,
+                ...(a.acct ? {acct: a.acct} : {}),
+                ...Object.fromEntries(L.map(([k, v]) => [k, String(v)]))
+              })
             },
             info,
             'load'
