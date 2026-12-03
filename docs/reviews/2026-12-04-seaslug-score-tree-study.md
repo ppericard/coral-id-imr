@@ -10,9 +10,22 @@ on the files or the real log), **from the code** (read in the code), or **infere
 same constants. Its trunk would be the sea slugs' genera, the units they play from the start, and its branches their 206
 species by their scientific names. On today's log it lowers nobody's %: both players with sea slug answers go up
 (**measured**: 0% to 7% and 11% to 44%). The ultimate exam then comes to the sea slugs with no code of its own, since it
-is keyed on the tree. Doing it now is the cheapest moment, because a switch can only lower the % of a player whose genera
-are strong and whose species are weak, and today there is none (section 2). A floor (B) would protect nobody today, and
-waiting (C) gains nothing that content needs (section 1) while it makes a later drop more likely.
+is keyed on the tree.
+
+**A future player could drop at the switch, and by more than a first reading suggests** (section 2.2, corrected after
+Codex's review of #1766). The tree weighs genera unevenly, so the plain mean of the genera (today's %) and the tree's
+weighted mean can disagree a lot.
+
+- A player who knows the light genera but not the heavy ones would lose up to **34 points** (**measured**, the worst
+  case of the search).
+- Along the game's own opening order, a drop starts only after 61 genera and is at most 21 points. Species learned
+  shrink it.
+
+So the switch should happen before such a player exists, and one condition is added to A. **Part 2 replays the real
+sea slug log again on the day it merges** (rule L12). If any player would drop, option B (a floor at the switch) becomes
+a question for Pierre before part 2 merges.
+
+Waiting (C) gains nothing that content needs (section 1), while it makes such players more likely.
 
 One point is the integrator's to watch, not Pierre's. As built for the fish, the ultimate exam would give the sea slugs
 about **84% of its 150 questions on genera** (**from the code**, section 3.4), against 58% families for the fish.
@@ -135,19 +148,71 @@ What else moves for these two, **measured** or **from the code**:
 
 ### 2.2 Who would drop, and when
 
-**Measured with `core.js`**, on synthetic players with every genus at one bar and no species learned:
+**Two averages of the genera.** Today's % is their **plain mean**: each of the 78 genera counts 1/78. The tree's Genera
+component is their **weighted mean**: each genus weighs the sum of its species' weights (section 1.3), and 5 genera
+carry 41% of it.
 
-| Genera's bar | 10% | 30% | 50% | 60% | 62.5% | 70% | 80% | 90% | 95% | 100% |
+With no species learned, the % with the tree is 100 × (0.625 × the weighted mean)^0.5, since the Scientific names
+component is then half the weighted mean (**from the code**). So whether a player drops depends on which genera they
+know, not only on how many.
+
+**Even bars**, every genus at the same bar, no species (**measured with `core.js`**). The two means are then equal.
+
+| Every genus's bar | 10% | 30% | 50% | 60% | 62.5% | 70% | 80% | 90% | 95% | 100% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | % today | 10 | 30 | 50 | 60 | 62 | 70 | 80 | 90 | 95 | 100 |
 | % with the tree | 25 | 43 | 56 | 61 | 62 | 66 | 71 | 75 | 77 | 79 |
 
-The crossover is at **62.5%**. A player whose genera average more than that, with few species, would drop at the switch,
-by up to 21 points at 100%. Below it, the tree raises the %.
+The crossover at **62.5%** and the 21-point drop at 100% hold **for even bars only**.
 
-The drop can only happen at the switch: once on the tree, the % follows the tree. So every month spent waiting can only
-add players above the crossover (inference). Today there are none (Q155: Pierre prefers progress that moves too slowly
-over progress that drops).
+**Uneven bars.** I searched synthetic players with `core.js` `treeScore` and `pctOf` on the tree of section 1.3. Each
+genus or species was learned (`mx`) or not, unless the line says otherwise. All figures are **measured**.
+
+| Profile | % today (plain mean) | % with the tree | Change |
+| --- | ---: | ---: | ---: |
+| The worst case: the lightest genera learned first, 70 of 78 learned, no species | 90 | 56 | **−34** |
+| Every genus but the 5 heaviest, no species (Codex's example) | 94 | 61 | −33 |
+| Every genus but the 10 heaviest, no species | 87 | 54 | −33 |
+| Circle 3 only, no species (not reachable in play: circle 3 opens after circle 1) | 41 | 29 | −12 |
+| Every genus, no species | 100 | 79 | −21 |
+| Circles 1 and 2, no species | 59 | 74 | +15 |
+| Circle 1 only, no species | 31 | 65 | +34 |
+| The heaviest 7 genera only | 9 | 55 | +46 |
+
+How I searched (the script stays outside the repo, as for the rest):
+
+- **The bound.** I learned the genera from the lightest up, k = 0 to 78. For a given number of genera learned, this
+  gives the lowest weighted mean, so the largest drop of any player who learns whole genera and no species. On that path
+  a drop starts at **12 genera** (15% today, 14% with the tree) and peaks at **34 points** at 70 genera.
+- **The game's own order.** Circle by circle, the commonest genus first within a circle, as the game opens them, with
+  each learned genus's first species learned at a share of 0, 25% or 50%:
+
+  | Share of species learned | First drop | Largest drop |
+  | --- | --- | --- |
+  | 0 | at 61 genera (78% to 77%) | 21 points, at all 78 |
+  | 25% | at 69 genera | 12 points |
+  | 50% | at 74 genera | 5 points |
+
+- **Random orders.** 2,000 players per line (seeded), each learning a random set of k genera, k uniform from 1 to 78:
+
+  | Species learned | Players who drop | Their drop: median | 90th percentile | Most |
+  | --- | ---: | ---: | ---: | ---: |
+  | None | 39% | 10 | 19 | 25 |
+  | Each with chance 25% | 29% | 8 | 15 | 18 |
+  | Each with chance 50% | 21% | 5 | 10 | 15 |
+
+  With partial bars (0.3 to 1 on a random set) and no species, 7% drop, by at most 6 points.
+
+**What it means** (inference):
+
+- The drop can only happen at the switch: once on the tree, the % follows the tree.
+- Today's two players go up (section 2.1, **measured**).
+- A future player whose progress is uneven, strong on the many light genera and weak on the few heavy ones, with few
+  species, could drop by up to 34 points.
+- A player who follows the game's order would drop late, and by less. The game opens the commonest genera first, and
+  they are the heavy ones.
+- So every month spent waiting adds a chance of such a player (Q155: Pierre prefers progress that moves too slowly over
+  progress that drops). Hence the check at merge in the recommendation.
 
 ### 2.3 The other side of Q155
 
@@ -197,7 +262,8 @@ avoids it without a gate (inference).
    **Players see nothing yet:** the app sends no sea slug tree until part 2. About 2.5 h of agent time, as the
    fish's cap in the same lanes took (#1759, measured 2.4 h by `tools/effort.py`).
 2. **The app** (the `app.js` and `progress.js` lane), after part 1's script is live: `UNITS.seaslug` `tree`, My
-   progress's bars and their ? text, the smoke (`tests/seaslug.smoke.js` My progress), the decision record. **This is
+   progress's bars and their ? text, the smoke (`tests/seaslug.smoke.js` My progress), the decision record, and the real
+   log replayed on its merge day, with every sea slug player's % today against the tree's (section 2.2). **This is
    the switch:** the % above, the ultimate exam card at 99%, the board. At most about 2.5 h, smaller than the fish's
    exam in the app (#1763, measured 2.5 h).
 3. **Optional, the `model.js` lane**: the exam's mix below, a one-line rule and its test. Under 2 h, as a comparable
@@ -222,14 +288,19 @@ to correct, as with the fish's 57%.
 
 | Option | What players see | For | Against |
 | --- | --- | --- | --- |
-| **A. The tree now (recommended)** | P1 0 → 7%, P2 11 → 44% (**measured**); later, the % as the fish's; the ultimate exam at 99% | S1 with no exception; carries out (e) as decided; nobody drops today; the exam needs no code of its own | A big one-time rise for P2 (section 2.3); the exam's mix is genus-heavy until 3.4's fix |
-| **B. The tree with a floor** | The same today: the floor binds nobody (**measured**) | Would protect a genus-strong player, should one appear before the switch | A floor fixed at the switch is a stored per-player field, costly to undo and Pierre's, for no player today. A permanent max(tree, genera's mean) is two formulas (L11): genera alone would reach 99 and open a species exam, the reverse of Q257's condition |
-| **C. Wait for more species content** | Nothing changes; no ultimate exam for the sea slugs | None found: every species already has 12+ photos in play and its unit | Each month can add players above the 62.5% crossover, who would then drop at the switch (Q155) |
+| **A. The tree now (recommended), with the check at merge** | P1 0 → 7%, P2 11 → 44% (**measured**); later, the % as the fish's; the ultimate exam at 99% | S1 with no exception; carries out (e) as decided; nobody drops today; the exam needs no code of its own | A big one-time rise for P2 (section 2.3); a future uneven player could drop up to 34 points at the switch (section 2.2), hence the replay on merge day; the exam's mix is genus-heavy until 3.4's fix |
+| **B. The tree with a floor at the switch** | Today, the same as A: the floor binds nobody (**measured**) | The only protection for a player who would drop at the switch. The search shows such a player is possible with uneven progress (up to 34 points), so B is a real fallback, not an empty one | A stored per-player value (the % at the switch, kept until the tree passes it): a data format, costly to undo, Pierre's call. Not worth building for no player, so it is A's fallback: the replay on merge day decides. A permanent max(tree, plain mean) stays rejected: two formulas (L11), and genera alone would reach 99 and open a species exam, against Q257's condition |
+| **C. Wait for more species content** | Nothing changes; no ultimate exam for the sea slugs | None found: every species already has 12+ photos in play and its unit | Each month adds a chance of an uneven, genus-strong player who would drop at the switch, by up to 34 points (Q155) |
 | **D. The cap and the exam on today's headline, no tree** | No % change; the exam opens at 99% of the genera's mean | No drop, ever | An exception in the exam's keying (S1); the % would reach 99 with no species at all, against (e)'s «toutes les matières où on va jusqu'à l'espèce»; the genera's own exams already give 100% |
 
-**Recommended: A**, as the two PRs of section 3.3, with 3.4's fix as the integrator's call. Nothing here is a question
-for Pierre: (e) is his decision, S1 and Q257/Q258 decide the shape, and the % rises for every player measured. After
-the switch merges, Pierre is told in one line (the fish's switch was silent, Q253).
+**Recommended: A**, as the two PRs of section 3.3, with 3.4's fix as the integrator's call, on one condition: **part 2
+replays the real sea slug log on the day it merges** (section 2.2).
+
+- If nobody would drop, nothing here is a question for Pierre: (e) is his decision, S1 and Q257/Q258 decide the shape,
+  and the % rises for every player measured. After the switch merges, Pierre is told in one line (the fish's switch was
+  silent, Q253).
+- If anyone would drop, part 2 waits. The question to Pierre is then B: a floor at the switch, or the drop accepted,
+  with the players and their points.
 
 ## How this was measured
 
@@ -242,7 +313,8 @@ the switch merges, Pierre is told in one line (the fish's switch was silent, Q25
   - the content counts;
   - the tree of section 1.3, built from `treeGen`, `treeSpUnits` and `rankWeights`;
   - `pctOf` and `treeScore` per player;
-  - the synthetic grid;
+  - the synthetic grid, even bars;
+  - the search over uneven synthetic players of section 2.2 (a second script, seed 20261204, no player data);
   - the ceilings, with every unit that has a photo in play learned;
   - the exam's mix by `ultUnits`'s arithmetic.
 
