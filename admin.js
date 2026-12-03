@@ -7094,30 +7094,18 @@ const sortKeys = o =>
     .reduce((m, k) => ((m[k] = o[k]), m), {});
 /* ---------- Look-alikes ("mont": montages): one photo pair per classic look-alike pair (curation.json "mont" {"A|B": {v, a, b}}) ---------- */
 // Same pairs, order and automatic pick as the site (app.js classics / montage): pairs a source compares in so many words.
-// (written with the genus names; the pair's key has its units in the spelling they have, core.js unitIn, REE-256 step 6c)
-const MONT_V = Object.fromEntries(
-  Object.entries({
-    'Pocillopora|Stylophora': 'medium',
-    'Acropora|Anacropora': 'medium',
-    'Acropora|Cyphastrea': 'medium',
-    'Acropora|Echinopora': 'medium',
-    'Goniopora|Porites': 'medium',
-    'Danafungia|Fungia': 'medium',
-    'Fungia|Lithophyllon': 'medium',
-    'Danafungia|Lithophyllon': 'medium'
-  }).map(([k, v]) => [
-    k
-      .split('|')
-      .map(n =>
-        unitIn(
-          SUBJECTS.find(S => S.flat),
-          n
-        )
-      )
-      .join('|'),
-    v
-  ])
-);
+// (keyed by the genus names: the admin reads data.json as it is, bare names until step 10, and classicPairsOf keys its pairs
+// by them; the site's table in learn.js is spelt in the data's spelling, REE-256 step 6c)
+const MONT_V = {
+  'Pocillopora|Stylophora': 'medium',
+  'Acropora|Anacropora': 'medium',
+  'Acropora|Cyphastrea': 'medium',
+  'Acropora|Echinopora': 'medium',
+  'Goniopora|Porites': 'medium',
+  'Danafungia|Fungia': 'medium',
+  'Fungia|Lithophyllon': 'medium',
+  'Danafungia|Lithophyllon': 'medium'
+};
 // The base's classic pairs (admin-content.js classicPairsOf), for the Tree's Look-alikes filter, which lists the pairs
 // he withdrew too (so a ↺ is reached); the page below reads the pairs in force (montPairs).
 const classicPairs = () => classicPairsOf(DATA.gen);
