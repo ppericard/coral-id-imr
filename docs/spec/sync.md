@@ -1031,8 +1031,9 @@ the page actually drawn, not a link that sent on; pure functions in `core.js` `P
 `pagesOpen`, `pagesStop`, `pagesResume`, `pagesTake`, `pagesSummary`). Per page name (`home`, `practice.quiz`,
 `practice.custom`, `learn.units`, `learn.sheet`, `learn.look-alikes`, `learn.compare`, `identify.key`, `progress`,
 `leaderboard.achievements`, `tools.…`: the address's section and page, its things and filters dropped, a page every
-subject has named for the concept (REE-256); the rows logged before hold older names, `learn.genera`, `learn.genus`,
-`genus`, `quiz`…, which stay as logged: nothing reads them) it counts the times opened and the seconds
+subject has named for the concept (REE-256); the rows logged before as `learn.genera` and `learn.genus` were renamed
+once by `ONCE_` `pagenames` (the keys of `r` in each Pages row's Detail, the subject's prefix kept; `g` untouched), and
+the oldest rows still hold older names, `genus`, `quiz`…, which stay as logged) it counts the times opened and the seconds
 on screen (only while the app is visible). A page drawn with another subject than the corals on screen carries that
 subject's prefix (`core.js` `SUBJECTS` `pv`: `fish.practice.quiz`, `fish.home`…, `pageName(h, pre)`; the corals' is
 empty), and switching the subject on the same page closes one page and opens the other (`pagesRoute` keys on the hash

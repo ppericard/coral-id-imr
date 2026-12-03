@@ -51,7 +51,8 @@ of before 2026-12-01, which had no prefix: `#learn/genus/Acropora` opens the Gen
 `pageName`: `learn.units`, `learn.sheet`, `practice.duels`, `identify.key`, `tools.anatomy`, `fish.practice.quiz`; the
 page of a rank is named for the concept, the same for every subject: `fish.learn.sheet` is a fish family, genus or
 species sheet alike). The rows already in the sheet's Pages tab under the former names, `learn.genera` and
-`learn.genus`, are data: they are not rewritten and nothing reads them under those names.
+`learn.genus`, were renamed once by the sheet script (`ONCE_` `pagenames`, the subject's prefix kept); nothing reads the
+former names.
 
 ## The pages
 

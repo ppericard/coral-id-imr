@@ -4897,8 +4897,40 @@ const ONCE_ = {
   // backuptwice-migration: begin
   // The backup's single weekly trigger replaced by its two (installBackup); an Alerts line says what to delete by hand if
   // one cannot be removed.
-  backuptwice: () => installBackup()
+  backuptwice: () => installBackup(),
   // backuptwice-migration: end
+  // pagenames-migration: begin
+  // The pages every subject has are named for the concept (REE-256; core.js pageName): the Pages tab's rows logged
+  // learn.genera and learn.genus (the corals' rank) read learn.units and learn.sheet, the subject's prefix kept
+  // (fish.learn.genus becomes fish.learn.sheet, seaslug.learn.genera seaslug.learn.units), so the admin's Stops and
+  // Journey count the earlier openings. Only the keys of r in a row's Detail change (two keys that become one add their
+  // counts); the genus sheets' g, the other pages, the other columns and a row with no old name are not touched, so a
+  // second run changes nothing.
+  pagenames: () => {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PAGES_TAB), col = EVH.indexOf('Detail') + 1;
+    if (!sh || sh.getLastRow() < 2) return 'page names: no Pages rows';
+    const NEW = {'learn.genera': 'learn.units', 'learn.genus': 'learn.sheet'}, pvs = CORE_.SUBJECTS.map(S => S.pv);
+    const rename = k => { const pv = pvs.find(p => k.startsWith(p) && Object.prototype.hasOwnProperty.call(NEW, k.slice(p.length))); return pv === undefined ? k : pv + NEW[k.slice(pv.length)]; };
+    const n = sh.getLastRow() - 1, rg = sh.getRange(2, col, n, 1), v = rg.getValues(); let rows = 0, keys = 0;
+    const nv = v.map(c => {
+      const s = String(c[0]);
+      if (s.indexOf('learn.gen') < 0) return [c[0]];
+      let d = null; try { d = JSON.parse(s); } catch (e) {}
+      if (!d || typeof d !== 'object' || !d.r || typeof d.r !== 'object' || Array.isArray(d.r)) return [c[0]];
+      const r = {}; let k = 0;
+      Object.keys(d.r).forEach(key => {
+        const m = rename(key), a = r[m], b = d.r[key];
+        if (m !== key) k++;
+        r[m] = Array.isArray(a) && Array.isArray(b) ? [a[0] + b[0], a[1] + b[1]] : b;
+      });
+      if (!k) return [c[0]];
+      rows++; keys += k;
+      return [JSON.stringify({...d, r})];
+    });
+    if (rows) rg.setValues(nv);
+    return 'page names: ' + keys + ' key' + (keys === 1 ? '' : 's') + ' renamed in ' + rows + ' of ' + n + ' Pages row' + (n === 1 ? '' : 's');
+  }
+  // pagenames-migration: end
 };
 // The leaderboard's replays (boardWarm_, rule D8) at each run of the trigger that finds the script up to date (so by the
 // code installed), after the one-shot migrations, even when one fails (it is tried again at the next run); the Deploy log says how many were made, only when some were, and a failure.
