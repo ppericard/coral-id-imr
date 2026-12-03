@@ -72,7 +72,7 @@ const tipCard = n =>
     '',
     lookOf(n).length
       ? `<p class="note">Don't confuse with ${lookOf(n)
-          .map(b => `<a href="${esc(hr('cmp-' + n + '|' + b))}"><i>${esc(b)}</i></a>`)
+          .map(b => `<a href="${esc(hr('cmp-' + n + '|' + b))}"><i>${esc(unameT(b))}</i></a>`)
           .join(', ')}</p>`
       : ''
   );

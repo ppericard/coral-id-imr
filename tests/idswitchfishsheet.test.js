@@ -294,7 +294,7 @@ test('what the script keeps: the scheme’s ids for the fish, the old ones for t
     ['Soapfishes', 'Damselfishes'],
     'the names the entry table gives'
   );
-  assert.strictEqual(rowsOf(rows.old, 'coral')[0][2], 'Acropora', 'the corals’ ids are the old ones');
+  assert.strictEqual(rowsOf(rows.old, 'coral')[0][2], 'coral:genus:Acropora', 'the corals’ ids are the scheme’s too (step 6c)');
   // Offered: the units of its items in the scheme, its roles untouched
   const of = JSON.parse(ref[0][H('Offered')]);
   assert.deepStrictEqual(
@@ -312,7 +312,7 @@ test('what the script keeps: the scheme’s ids for the fish, the old ones for t
     'fish:family:WhaleSharks',
     'fish:family:Threshersharks'
   ]);
-  assert.ok(Object.keys(JSON.parse(copies[0]['reefid-sync-coral-progress'])).includes('Acropora'));
+  assert.ok(Object.keys(JSON.parse(copies[0]['reefid-sync-coral-progress'])).includes('coral:genus:Acropora'), 'the corals’ too (step 6c)');
   const tree = k => vm.runInContext('boardUnits_(CORE_.subjectOf("fish"))', rows[k].ctx);
   assert.deepStrictEqual(
     copy(tree('old')),
@@ -462,7 +462,7 @@ test('a unit’s caches are keyed apart by the form it is kept in: nothing cache
   assert.ok(
     Object.keys(x.cache)
       .filter(k => /^(sgen|stree|svar|scur)/.test(k) && /coral/.test(k))
-      .every(k => !/~s/.test(k)),
-    'the corals’ keys do not move'
+      .every(k => /~s/.test(k)),
+    'the corals’ keys, in the scheme already (step 6c), are as they were'
   );
 });

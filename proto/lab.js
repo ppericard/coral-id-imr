@@ -135,13 +135,20 @@ const labNone = el => {
   el.innerHTML = `<p class="note">This game asks about the genera you have met. Meet a few in the quiz first.</p><p><a class="next" href="${esc(hr('quiz'))}">Play the quiz</a></p>`;
   return true;
 };
-const genLink = n => hr('g-' + n);
+// A genus the Lab names by its bare name (the anatomy and basics lists) or by its unit (the games, from labNames): its unit, which
+// the page keys, GX and the photos read; the scheme's spelling is idempotent (core.js unitIn).
+const labU = n =>
+  unitIn(
+    SUBJECTS.find(S => S.flat),
+    n
+  );
+const genLink = n => hr('g-' + labU(n));
 const labFams = () => [...new Set(Object.values(DATA.gen).map(g => g.fam))].sort();
 // Mid-tone hues read on both light and dark backgrounds.
 const famColor = f => `hsl(${Math.round((labFams().indexOf(f) * 360) / labFams().length + 190) % 360} 58% 50%)`;
 const igColor = n => (n ? `hsl(${groupHue(n)} 55% 52%)` : 'hsl(0 0% 55%)'); // same colours as the rest of the app
 const viewPhoto = (n, v) => {
-  const g = GX(n);
+  const g = GX(labU(n));
   return (g.views[v] || [])[0] || (g.views.macro || [])[0] || cover(g);
 };
 const thumbSrc = (n, v = 'macro', size = 's') => img(viewPhoto(n, v), size);

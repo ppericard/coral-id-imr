@@ -79,7 +79,7 @@ LAB.add({
           .map(x => trLabel(g, x))
           .map(esc)
           .join(' · ')}</p><div class="choices col">${labChoices(t, 4)
-          .map(n => `<button type="button" class="choice" data-c="${esc(n)}">${esc(n)}</button>`)
+          .map(n => `<button type="button" class="choice" data-c="${esc(n)}">${esc(unameT(n))}</button>`)
           .join('')}</div><div id="spres"></div>`;
         q.querySelectorAll('[data-c]').forEach(
           b =>
@@ -88,7 +88,7 @@ LAB.add({
               q.dataset.done = '1';
               q.querySelectorAll('[data-c]').forEach(x => x.classList.add(x.dataset.c === t ? 'right' : x === b ? 'wrong' : 'off'));
               q.querySelector('#spres').innerHTML =
-                `<p class="${b.dataset.c === t ? 'ok' : 'ko'}"><a href="${genLink(t)}"><i>${esc(t)}</i></a>: ${whyLine(t)}</p><button type="button" class="next" id="spn">New photo</button>`;
+                `<p class="${b.dataset.c === t ? 'ok' : 'ko'}"><a href="${genLink(t)}"><i>${esc(unameT(t))}</i></a>: ${whyLine(t)}</p><button type="button" class="next" id="spn">New photo</button>`;
               q.querySelector('#spn').onclick = round;
             })
         );

@@ -15,7 +15,8 @@ const TOK = 'ghp_write000000000000000000'; // an admin's token, as tests/gas.js 
 const acct = () => ({name: 'Ana', pin: '1234', log: [], base: {}});
 const rowsOf = s => (s.sheets.Answers ? s.sheets.Answers.rows : [[]]).slice(1).filter(r => r[0] === 'Ana').length;
 const total = P => Object.keys(P || {}).reduce((t, g) => (g === C.LEVEL ? t : t + (P[g].ok || 0) + (P[g].ko || 0)), 0);
-const saved = s => C.keysIn(s.get({name: 'Ana', pin: '1234'}).data);
+// (the copy as an app that holds the corals in the scheme reads it, step 6c: it names them)
+const saved = s => C.keysIn(s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data);
 const savedTotal = s => total(JSON.parse(saved(s)['reefid-sync-coral-progress'] || '{}'));
 // Progress on every genus (played before signing in), so the whole data is a few KB.
 const bigP = () =>
@@ -29,14 +30,17 @@ const kinds = (A, from = 0) => A.reqs.slice(from).map(r => r.kind);
 
 test('core.js: a delta rebuilds the data it was made from, its checksum blind to key order, and a wrong base fails', () => {
   const base = {
-      'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 1, ko: 0, h: '1'}, Porites: {ok: 2, ko: 1, ps: {a: [1, 1]}}}),
+      'reefid-sync-coral-progress': JSON.stringify({
+        'coral:genus:Acropora': {ok: 1, ko: 0, h: '1'},
+        'coral:genus:Porites': {ok: 2, ko: 1, ps: {a: [1, 1]}}
+      }),
       'reefid-sync-board': '1',
       'reefid-sync-gone': '"x"'
     },
     now = {
       'reefid-sync-coral-progress': JSON.stringify({
-        Acropora: {ok: 2, ko: 0, h: '11'},
-        Porites: {ok: 2, ko: 1, ps: {a: [1, 1]}},
+        'coral:genus:Acropora': {ok: 2, ko: 0, h: '11'},
+        'coral:genus:Porites': {ok: 2, ko: 1, ps: {a: [1, 1]}},
         Favia: {ok: 1}
       }),
       'reefid-sync-board': '0',
@@ -50,7 +54,11 @@ test('core.js: a delta rebuilds the data it was made from, its checksum blind to
     'reefid-sync-new'
   ]);
   assert.strictEqual(dz['reefid-sync-gone'], null);
-  assert.deepStrictEqual(Object.keys(dz['reefid-sync-coral-progress'].p), ['Acropora', 'Favia'], 'only the records that changed');
+  assert.deepStrictEqual(
+    Object.keys(dz['reefid-sync-coral-progress'].p),
+    ['coral:genus:Acropora', 'Favia'],
+    'only the records that changed'
+  );
   const back = C.dataPatch(base, dz);
   assert.strictEqual(C.dataSum(back), C.dataSum(now));
   const shuffled = {
@@ -58,44 +66,63 @@ test('core.js: a delta rebuilds the data it was made from, its checksum blind to
     'reefid-sync-board': '0',
     'reefid-sync-coral-progress': JSON.stringify({
       Favia: {ok: 1},
-      Porites: {ps: {a: [1, 1]}, ko: 1, ok: 2},
-      Acropora: {h: '11', ko: 0, ok: 2}
+      'coral:genus:Porites': {ps: {a: [1, 1]}, ko: 1, ok: 2},
+      'coral:genus:Acropora': {h: '11', ko: 0, ok: 2}
     })
   };
   assert.strictEqual(C.dataSum(shuffled), C.dataSum(now), 'the same data in another key order');
   assert.ok(C.sameText(shuffled['reefid-sync-coral-progress'], now['reefid-sync-coral-progress']));
   assert.notStrictEqual(C.dataSum({...now, 'reefid-sync-board': '1'}), C.dataSum(now));
-  const other = {...base, 'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 5}})};
+  const other = {...base, 'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 5}})};
   assert.notStrictEqual(C.dataSum(C.dataPatch(other, dz)), C.dataSum(now), 'a delta on another copy does not give the data');
   assert.strictEqual(C.dataPatch({'reefid-sync-coral-progress': '"text"'}, dz), null, 'a patch on a key that is no object');
 });
 
 test('the sheet: a light save rebuilds the copy from a delta, adds the old names, says its checksum; a delta that does not fit writes and logs nothing', () => {
   const s = loadCodeGs(),
-    X = {'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 1, ko: 0}}), 'reefid-sync-board': '1'},
-    r = s.post({lt: {light: 1, name: 'Ana', pin: '1234', data: X, summary: {}, answers: []}});
+    X = {'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 1, ko: 0}}), 'reefid-sync-board': '1'},
+    // (the requests of an app that holds the corals in the scheme name them: idform, step 6c; the checksum and the delta are of the
+    // copy as that app holds it)
+    r = s.post({lt: {light: 1, name: 'Ana', pin: '1234', data: X, summary: {}, answers: [], idform: ['coral']}});
   assert.deepStrictEqual([r.ok, r.rev, r.sum], [true, 1, C.dataSum(X)]);
-  const raw = s.get({name: 'Ana', pin: '1234'}).data;
+  const raw = s.get({name: 'Ana', pin: '1234', idform: 'coral'}).data;
   assert.strictEqual(
     raw[C.keyLegacy('reefid-sync-coral-progress')],
     X['reefid-sync-coral-progress'],
     'the old name, for an app before the rename'
   );
-  const X2 = {...X, 'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 2, ko: 0}, Porites: {ok: 0, ko: 1}})},
+  const X2 = {
+      ...X,
+      'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 2, ko: 0}, 'coral:genus:Porites': {ok: 0, ko: 1}})
+    },
     dz = C.dataDelta(X, X2),
-    a1 = qa('d1', 'Acropora', 1, T(1));
-  const bad = s.post({lt: {light: 1, name: 'Ana', pin: '1234', dz, sum: C.dataSum(X), at: 1, summary: {}, answers: [a1]}});
+    a1 = qa('d1', 'coral:genus:Acropora', 1, T(1));
+  const bad = s.post({
+    lt: {light: 1, name: 'Ana', pin: '1234', dz, sum: C.dataSum(X), at: 1, summary: {}, answers: [a1], idform: ['coral']}
+  });
   assert.deepStrictEqual([bad.ok, bad.error, bad.log], [false, 'delta', undefined]);
   assert.strictEqual(rowsOf(s), 0, 'nothing logged: the answers go again with the whole data');
-  const z = zlib.gzipSync(JSON.stringify({light: 1, name: 'Ana', pin: '1234', dz, sum: C.dataSum(X2), at: 1, summary: {}, answers: [a1]}));
+  const z = zlib.gzipSync(
+    JSON.stringify({light: 1, name: 'Ana', pin: '1234', dz, sum: C.dataSum(X2), at: 1, summary: {}, answers: [a1], idform: ['coral']})
+  );
   const ok = s.post({z: z.toString('base64')});
   assert.deepStrictEqual([ok.ok, ok.rev, ok.sum, rowsOf(s)], [true, 2, C.dataSum(X2), 1]);
-  assert.strictEqual(C.dataSum(saved(s)), C.dataSum(X2));
+  assert.strictEqual(C.dataSum(saved(s)), C.dataSum(X2), 'the copy stored, as the app that holds the corals in the scheme reads it');
   assert.deepStrictEqual(s.post({z: 'bm90IGd6aXA='}), {ok: false, error: 'zip', v: ok.v}, 'a body it cannot read');
   // A delta against an older revision is never applied: stale before anything is logged (the answers go again with the
   // save that follows), with the load of the copy there (a light save only).
   const st = s.post({
-    lt: {light: 1, name: 'Ana', pin: '1234', dz, sum: C.dataSum(X2), at: 1, summary: {}, answers: [qa('d2', 'Porites', 0, T(2))]}
+    lt: {
+      light: 1,
+      name: 'Ana',
+      pin: '1234',
+      dz,
+      sum: C.dataSum(X2),
+      at: 1,
+      summary: {},
+      answers: [qa('d2', 'coral:genus:Porites', 0, T(2))],
+      idform: ['coral']
+    }
   });
   assert.deepStrictEqual([st.ok, st.error, st.log, st.found, st.rev, rowsOf(s)], [false, 'stale', undefined, true, 2, 1]);
   assert.strictEqual(C.dataSum(C.keysIn(st.data)), C.dataSum(X2), 'the copy another device wrote');
@@ -106,8 +133,8 @@ test('the sheet: a light save rebuilds the copy from a delta, adds the old names
 
 test('the sheet: a stale light save reads its own row before the lock goes, so an admin delete then never sends another player’s copy', () => {
   const s = loadCodeGs(),
-    mine = {'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 1, ko: 0}})},
-    other = {'reefid-sync-coral-progress': JSON.stringify({Porites: {ok: 99, ko: 0}})};
+    mine = {'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 1, ko: 0}})},
+    other = {'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Porites': {ok: 99, ko: 0}})};
   s.post({name: 'Ana', pin: '1234', data: mine, summary: {}, answers: []});
   s.post({name: 'Ana', pin: '1234', data: mine, summary: {}, answers: [], at: 1});
   s.post({name: 'Ben', pin: '5678', data: other, summary: {}, answers: []});
@@ -122,11 +149,11 @@ test('the sheet: a stale light save reads its own row before the lock goes, so a
 
 test('the sheet: a refused delta counts nothing toward the answer cap; the whole save that follows counts its answers once', () => {
   const s = loadCodeGs(),
-    X = {'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 1, ko: 0}})},
+    X = {'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 1, ko: 0}})},
     cap = () => Number(Object.entries(s.cache).find(([k]) => /^cap:n:ana:\d+$/.test(k))?.[1] || 0);
   s.post({lt: {light: 1, name: 'Ana', pin: '1234', data: X, summary: {}, answers: []}});
-  const A = [1, 2, 3].map(i => qa('c' + i, 'Acropora', 1, T(i))),
-    X2 = {'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 4, ko: 0}})};
+  const A = [1, 2, 3].map(i => qa('c' + i, 'coral:genus:Acropora', 1, T(i))),
+    X2 = {'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 4, ko: 0}})};
   const bad = s.post({lt: {light: 1, name: 'Ana', pin: '1234', dz: C.dataDelta(X, X2), sum: 'wrong', at: 1, summary: {}, answers: A}});
   assert.deepStrictEqual([bad.error, cap(), rowsOf(s)], ['delta', 0, 0]);
   const ok = s.post({lt: {light: 1, name: 'Ana', pin: '1234', data: X2, at: 1, summary: {}, answers: A}});
@@ -135,7 +162,7 @@ test('the sheet: a refused delta counts nothing toward the answer cap; the whole
 
 test('the sheet: a load of the copy the device already holds comes back without it; the light hold names only the answers from pt', () => {
   const s = loadCodeGs(),
-    A = Array.from({length: 30}, (_, i) => qa('h' + i, 'Acropora', i % 3, T(i)));
+    A = Array.from({length: 30}, (_, i) => qa('h' + i, 'coral:genus:Acropora', i % 3, T(i)));
   s.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': '{}'}, summary: {}, answers: A});
   const full = s.get({name: 'Ana', pin: '1234'});
   assert.ok(full.data && !full.same && full.holdIds.length === 30, 'an app before v116: the copy and the last ids');
@@ -153,13 +180,13 @@ test('one device: after the visit’s first sync, each answer is one save, of wh
     s = loadCodeGs(withData()),
     A = page(s, {SYNC: acct(), P: big});
   A.store.set('reefid-sync-coral-progress', big);
-  for (let i = 0; i < 6; i++) A.play('a' + i, i % 2 ? 'Porites' : 'Acropora', i !== 3);
+  for (let i = 0; i < 6; i++) A.play('a' + i, i % 2 ? 'coral:genus:Porites' : 'coral:genus:Acropora', i !== 3);
   await A.syncPush(); // the visit's first sync: a load (the replay of the log comes with the save's reply), then a save
   assert.deepStrictEqual(kinds(A).slice(0, 2), ['get', 'post']);
   assert.ok(/^\{"z":/.test(A.reqs[1].raw) && A.reqs[1].body.data, 'the whole data, gzipped: a new account');
   const from = A.reqs.length;
   for (let i = 6; i < 12; i++) {
-    A.play('a' + i, ['Acropora', 'Porites', 'Montipora'][i % 3], i % 4 !== 0);
+    A.play('a' + i, ['coral:genus:Acropora', 'coral:genus:Porites', 'coral:genus:Montipora'][i % 3], i % 4 !== 0);
     await A.syncPush();
   }
   assert.deepStrictEqual(kinds(A, from), new Array(6).fill('post'), 'one request per answer, no load');
@@ -198,7 +225,7 @@ test('two devices: a save after the other device wrote is answered stale with th
   for (let i = 0; i < 8; i++) {
     const D = i % 2 ? B : A,
       from = D.reqs.length;
-    D.play('t' + i, i % 3 ? 'Porites' : 'Acropora', i % 4 !== 1);
+    D.play('t' + i, i % 3 ? 'coral:genus:Porites' : 'coral:genus:Acropora', i % 4 !== 1);
     await D.syncPush();
     if (i >= 2) {
       const k = kinds(D, from);
@@ -225,7 +252,7 @@ test('a script that cannot read the gzip, or a delta that does not fit: the same
   A.play('z0');
   await A.syncPush();
   for (let i = 1; i < 4; i++) {
-    A.play('z' + i, 'Porites');
+    A.play('z' + i, 'coral:genus:Porites');
     await A.syncPush();
   }
   assert.strictEqual(zipped, 1);
@@ -233,7 +260,7 @@ test('a script that cannot read the gzip, or a delta that does not fit: the same
   assert.ok(A.reqs.slice(-1).every(r => /^\{"lt":/.test(r.raw)));
   // A copy held here that is not the sheet's (made up): its delta is refused, the copy loaded again, saved in full.
   const from = A.reqs.length;
-  A.play('z9', 'Montipora', 0);
+  A.play('z9', 'coral:genus:Montipora', 0);
   A.ctx.SYNC.sd.d = {...A.ctx.SYNC.sd.d, 'reefid-sync-coral-progress': JSON.stringify(A.ctx.P)}; // as if the sheet had this answer
   await A.syncPush();
   assert.deepStrictEqual(kinds(A, from).slice(0, 3), ['post', 'get', 'post']);
@@ -273,12 +300,12 @@ test('a save whose reply never came, though the sheet wrote it: the next sync lo
     const A = page(s, {v, SYNC: acct(), lost: (k, b, n) => n === lose});
     A.play('l0');
     await A.syncPush();
-    A.play('l1', 'Porites');
+    A.play('l1', 'coral:genus:Porites');
     lose = A.reqs.length; // the save (light: no load before it)
     await A.syncPush();
     assert.ok(A.ctx.SYNC.fail && A.ctx.SYNC.log.length === 1, `v${v}: the answer waits, its fate unknown here`);
     const from = A.reqs.length;
-    A.play('l2', 'Montipora', 0);
+    A.play('l2', 'coral:genus:Montipora', 0);
     await A.syncPush();
     assert.strictEqual(A.reqs[from].kind, 'get', `v${v}: a load first, to find what the lost save did`);
     await A.syncPull();
@@ -299,16 +326,16 @@ test('a save whose reply never came, then another device saved over it: its answ
     A.play('w0');
     await A.syncPush();
     await B.syncPull();
-    A.play('w1', 'Porites');
-    A.play('w2', 'Porites', 0);
+    A.play('w1', 'coral:genus:Porites');
+    A.play('w2', 'coral:genus:Porites', 0);
     lose = A.reqs.length; // the save (light: no load before it)
     await A.syncPush();
     assert.ok(A.ctx.SYNC.fail && A.ctx.SYNC.log.length === 2 && rowsOf(s) === 3, `v${v}: logged and written, the reply lost`);
     const unknown = A.ctx.SYNC.lg; // its fate unknown here
     await B.syncPull(); // the other device loads the copy the lost save wrote
-    B.play('w3', 'Montipora');
+    B.play('w3', 'coral:genus:Montipora');
     await B.syncPush(); // and saves over it
-    A.play('w4', 'Acropora', 0);
+    A.play('w4', 'coral:genus:Acropora', 0);
     await A.syncPush();
     await A.syncPull();
     await B.syncPull();
@@ -317,7 +344,11 @@ test('a save whose reply never came, then another device saved over it: its answ
       [5, 5, 5, 5, 0, false],
       `v${v}: every answer once`
     );
-    assert.strictEqual((A.ctx.P.Porites.ok || 0) + (A.ctx.P.Porites.ko || 0), 2, `v${v}: the lost save's two answers, once`);
+    assert.strictEqual(
+      (A.ctx.P['coral:genus:Porites'].ok || 0) + (A.ctx.P['coral:genus:Porites'].ko || 0),
+      2,
+      `v${v}: the lost save's two answers, once`
+    );
     assert.strictEqual(unknown, 1, `v${v}: the replay asked for, the save's fate unknown`);
   }
 });
@@ -335,7 +366,7 @@ test('a slow line: the next save waits longer, counted from the first change; a 
 test('property: light devices, an older app, refusals, failed requests and lost replies: every device ends with the rows of the log', async () => {
   let seed = 11;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  const G = ['Acropora', 'Porites', 'Montipora', 'Pocillopora'];
+  const G = ['coral:genus:Acropora', 'coral:genus:Porites', 'coral:genus:Montipora', 'coral:genus:Pocillopora'];
   // Each run three light devices on the account (the classic flow went with its gate, core.js SHEET_FLOOR).
   const MIX = [[SV, SV, SV]];
   for (let run = 0; run < 60; run++) {

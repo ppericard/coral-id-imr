@@ -121,7 +121,7 @@ recorded then" from one that means "none".
   rows before it carry none, their era read from the fields present.
 - **2** (the subject's switch to the id scheme, REE-256): the unit fields (`g`, `a`, `ch`, a duel's `m`, the units of
   `of`) are spelt `subject:rank:Key` (`seaslug:genus:Chromodoris`). Per subject: `core.js` `ansFmtOf` gives 2 to a
-  subject whose `SUBJECTS` entry says `renamed.scheme` (the sea slugs from step 6a, the fish from step 6b) and `ANS_FMT` (1) to any other.
+  subject whose `SUBJECTS` entry says `renamed.scheme` (the sea slugs from step 6a, the fish from step 6b, the corals from step 6c) and `ANS_FMT` (1) to any other.
   A row's ids are told by their shape: the sheet logs a switched subject's answer in the scheme whoever sent it (an old
   app's are translated on receipt, and carry format 1) and reads a row logged before the switch (the old ids) as the
   scheme's, so both are read.

@@ -385,7 +385,8 @@
     }
   ];
   const PROFKIND = {flabello: 'flabello', hydno: 'hydno', nowall: 'nowall'};
-  const arrOf = n => ARR.filter(a => a.genera.includes(n) || (a.small || []).includes(n));
+  // (this module's own lists hold genus names; a unit the Lab hands in, spelt subject:rank:Key, is taken down to its name)
+  const arrOf = n => ARR.filter(a => a.genera.includes(idDown(n)) || (a.small || []).includes(idDown(n)));
 
   // Concepts: one idea each, a small drawing, rings on real macro photos [file, genus, [x %, y %, r % of width], note].
   // A definition the glossary already holds (data.json terms: [term, definition, source, plain]) is read from there, so the
@@ -553,7 +554,7 @@
 
   /* ---------- views ---------- */
   const photoOf = (file, genus) => {
-    const g = DATA.gen[genus];
+    const g = DATA.gen[labU(genus)];
     return {...((g && allPhotos(g).find(p => p.f === file)) || {f: file}), genus};
   };
   const ringed = (
@@ -563,11 +564,11 @@
     note,
     k,
     edit
-  ) => `<figure class="ringed"><button type="button" class="rphoto" data-k="${k}" aria-label="${esc(genus)}, enlarge photo"><img src="${img({f: file}, fit(Math.min(innerWidth, 800)))}" alt="${esc(genus)} corallites${ring ? ', a ring marks the feature' : ''}" loading="lazy">${ring ? `<span class="ring" style="left:${ring[0]}%;top:${ring[1]}%;width:${ring[2] * 2}%" aria-hidden="true"></span>` : ''}</button>
-    <figcaption><a href="${genLink(genus)}"><i>${esc(genus)}</i></a> · ${esc(note)}${edit ? `<br><code class="a2xy" data-xy="${k}">tap the photo for x, y</code>` : ''}</figcaption></figure>`;
+  ) => `<figure class="ringed"><button type="button" class="rphoto" data-k="${k}" aria-label="${esc(unameT(genus))}, enlarge photo"><img src="${img({f: file}, fit(Math.min(innerWidth, 800)))}" alt="${esc(unameT(genus))} corallites${ring ? ', a ring marks the feature' : ''}" loading="lazy">${ring ? `<span class="ring" style="left:${ring[0]}%;top:${ring[1]}%;width:${ring[2] * 2}%" aria-hidden="true"></span>` : ''}</button>
+    <figcaption><a href="${genLink(genus)}"><i>${esc(unameT(genus))}</i></a> · ${esc(note)}${edit ? `<br><code class="a2xy" data-xy="${k}">tap the photo for x, y</code>` : ''}</figcaption></figure>`;
   const gthumb = (n, list, note, here) => {
     list.push({...viewPhoto(n, 'macro'), genus: n, view: 'macro'});
-    return `<figure class="a2g"><button type="button" data-z="${list.length - 1}"><img src="${thumbSrc(n)}" alt="${esc(n)} corallites" loading="lazy"></button><figcaption><a href="${genLink(n)}"><i>${esc(n)}</i></a>${note ? `<small>${esc(note)}</small>` : ''}${
+    return `<figure class="a2g"><button type="button" data-z="${list.length - 1}"><img src="${thumbSrc(n)}" alt="${esc(unameT(n))} corallites" loading="lazy"></button><figcaption><a href="${genLink(n)}"><i>${esc(unameT(n))}</i></a>${note ? `<small>${esc(note)}</small>` : ''}${
       arrOf(n).filter(a => a !== here).length
         ? `<small class="also">also: ${arrOf(n)
             .filter(a => a !== here)
@@ -627,7 +628,7 @@
           if (type === 'con') {
             // Its photos too only of genera unlocked (lab.js labPlay: each one names its genus after the answer).
             const L = labPlay(),
-              pool = shots.filter(x => L.includes(x.s[1]));
+              pool = shots.filter(x => L.includes(labU(x.s[1])));
             // Genera unlocked, but none with a ringed photo yet: say so, and where to go.
             if (!pool.length) {
               if (labNone(box)) return;
@@ -681,7 +682,7 @@
                     .querySelectorAll('[data-a]')
                     .forEach(x => x.classList.add(right.some(r => r.id === x.dataset.a) ? 'right' : x === b ? 'wrong' : 'off'));
                   box.querySelector('.a2fb').innerHTML =
-                    `${ok ? '<b class="ok">Right.</b>' : '<b class="ko">No.</b>'} <a href="${genLink(n)}"><i>${esc(n)}</i></a>: ${right.map(x => `<a href="${esc(hr('lab-anatomy|arr|' + x.id))}">${esc(x.name)}</a>`).join(' or ')}${right.length > 1 ? ' (this genus shows both)' : ''}. ${esc(DATA.gen[n].sum || '')}`;
+                    `${ok ? '<b class="ok">Right.</b>' : '<b class="ko">No.</b>'} <a href="${genLink(n)}"><i>${esc(unameT(n))}</i></a>: ${right.map(x => `<a href="${esc(hr('lab-anatomy|arr|' + x.id))}">${esc(x.name)}</a>`).join(' or ')}${right.length > 1 ? ' (this genus shows both)' : ''}. ${esc(DATA.gen[n].sum || '')}`;
                   list[0].genus = n;
                   root.querySelector('#a2score').textContent = `${score.ok} / ${score.n}`;
                 })

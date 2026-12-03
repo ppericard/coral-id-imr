@@ -45,7 +45,16 @@ test('the longest ids today are stored whole, as before', () => {
   const [r] = logged([ans('c1', {g: id, a: id, m: 'quiz-duel|' + id + '|' + id, ch: six})]);
   assert.deepStrictEqual([r.g, r.a, r.m, r.ch], [id, id, 'quiz-duel|' + id + '|' + id, six]);
   const [old] = logged([ans('c2', {m: 'quiz', ch: 'Acropora Montipora Porites Pocillopora'})]);
-  assert.deepStrictEqual([old.g, old.a, old.m, old.ch], ['Acropora', 'Acropora', 'quiz', 'Acropora Montipora Porites Pocillopora']);
+  // (the corals' bare names, kept in the scheme since step 6c: 'coral:genus:Acropora' is 21 characters, four choices 91 characters)
+  assert.deepStrictEqual(
+    [old.g, old.a, old.m, old.ch],
+    [
+      'coral:genus:Acropora',
+      'coral:genus:Acropora',
+      'quiz',
+      'coral:genus:Acropora coral:genus:Montipora coral:genus:Porites coral:genus:Pocillopora'
+    ]
+  );
 });
 
 test('a unit: 64 characters kept, 65 written blank and never cut (Genus shown, Answered)', () => {
@@ -93,7 +102,7 @@ test('the Choices: 800 characters kept, 801 written blank; 12 ids of 64 are whol
 test('one cell over its cap leaves the others of its row, and the row, logged', () => {
   const [r] = logged([ans('o1', {g: of(65), ch: of(801, ''), m: of(201, 'quiz-'), a: 'Montipora'})]);
   assert.deepStrictEqual([r.g, r.ch, r.m], ['', '', ''], 'each over its cap, blank');
-  assert.strictEqual(r.a, 'Montipora', 'the answered unit within its cap');
+  assert.strictEqual(r.a, 'coral:genus:Montipora', 'the answered unit within its cap');
   assert.strictEqual(r.id, 'o1', 'the row is still logged');
 });
 

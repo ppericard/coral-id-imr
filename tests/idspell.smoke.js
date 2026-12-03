@@ -438,6 +438,18 @@ async function playAdmin(b, base, subj, fails) {
       );
       for (const [a, c] of pairs) miss('compare', await hop(`cmp-${a}|${c}`));
 
+      // 3b. The corals' Coral ID Key with two genera picked for Compare: its tray names them (REE-256 step 6c: the tray showed
+      // the scheme's id, found in review, as the memory cards and the anatomy lightbox before it).
+      if (subj === 'coral') {
+        miss('identify key', await hop('idkey|form=M'));
+        await p.waitForSelector('#view button[data-cmpk]', {timeout: 15000});
+        for (const k of [0, 2]) await p.evaluate(k => document.querySelectorAll('#view button[data-cmpk]')[k].click(), k);
+        await p.waitForSelector('.ikcmp .next', {timeout: 5000});
+        miss('identify key tray', await p.evaluate(() => idCheck('identify key tray')));
+        // (the Lab tools are not played here: their tables name a genus and read its unit with labU, which takes the Key to be
+        // the name, as every coral's is; a throw-away Key would fail there by design. tests/pages.smoke.js plays them.)
+      }
+
       // 4. My progress, and Home.
       miss('my progress', await hop('progress'));
       await p.evaluate(() => (location.hash = '#' + (SUBJ.hash || '')));
