@@ -17,8 +17,9 @@ const S = C.subjectOf('seaslug'),
 
 // progress.js achSnap over the sea slugs' units (core.js treeGen at the genus, as the app's), each genus at level lv(n);
 // their species by their scientific names (core.js treeSpUnits 'sci', the app's set UNITS sets, its key ssp) at the
-// level spLv(n) of their unit (the genus's level unless said), and their stars (seaslug.json star: UNITS top).
-function snapOf(lv, pct = 0, spLv = null) {
+// level spLv(n) of their unit (the genus's level unless said), and their stars (seaslug.json star: UNITS top); A is the
+// synced achievements record (the done feats).
+function snapOf(lv, pct = 0, spLv = null, A = {}) {
   const X = C.treeGen(SF, {}, undefined, C.unitRankOf(S)),
     slate = [...X.c1, ...X.c2, ...X.c3],
     U = C.treeSpUnits(SF, X, 'sci'),
@@ -51,8 +52,31 @@ function snapOf(lv, pct = 0, spLv = null) {
     ctx
   );
   // out of the page's realm, so its arrays compare as plain ones
-  return {snap: JSON.parse(JSON.stringify(ctx.achSnap({}))), X, slate, sp, stars};
+  return {snap: JSON.parse(JSON.stringify(ctx.achSnap(A))), X, slate, sp, stars};
 }
+
+// Sea slug basics done (REE-228; Pierre, 2026-11-26 17:46 Manila, «ok»: the rule of Fish basics' "Fin to tail"): the done
+// feat of the subject on screen (SUBJECTS basics.feat, _sbasics), read by the one achSnap every subject shares, earns one
+// bronze 📖, first in the list; the fish's and the corals' feats never cross, and nothing but finishing the module earns it.
+test('Sea slug basics done: one bronze, earned by its own feat alone (the fish basics rule)', () => {
+  const a = L.find(x => x.id === 'ssbasics');
+  assert.ok(a && L[0] === a, 'first in the list, as Fin to tail is the fish list’s');
+  assert.deepStrictEqual([a.tier, a.icon, a.kind], [1, '📖', 'learn']);
+  assert.ok(!C.ACH_LEARN.includes('ssbasics'), 'rests on no learned mark: nothing takes it back');
+  assert.ok(!a.test({}) && !a.test({basics: false}) && a.test({basics: true}));
+  // the real snapshot: the sea slugs' feat only; the fish's, the corals' and every other feat leave it locked
+  const got = A => C.newAch(snapOf(() => 0, 0, null, A).snap, {}, L);
+  assert.deepStrictEqual(got({}), [], 'nothing without the feat');
+  assert.deepStrictEqual(got({_fbasics: 1, _basics: 1, fbasics: 1, basics: 1}), [], 'the fish’s and the corals’ do not cross');
+  assert.deepStrictEqual(got({_sbasics: 1}), ['ssbasics'], 'the feat alone, no answer needed');
+  // the same engine for the three subjects: each list's basics achievement reads the same snapshot field
+  assert.deepStrictEqual(
+    [C.ACH, C.FISH_ACH, L].map(list => list.filter(x => x.icon === '📖' && x.test.toString() === a.test.toString()).map(x => x.id)),
+    [['basics'], ['fbasics'], ['ssbasics']]
+  );
+  // never time (rule L8)
+  assert.ok(!/\b(day|days|week|hour|minute|time spent|streak)\b/i.test(a.desc), a.desc);
+});
 
 test('the species achievements: species at Advanced by their scientific names (1, 5, 10, 25, 50) and every star', () => {
   const A2 = id => L.find(a => a.id === id),
@@ -144,7 +168,7 @@ test('the sea slug snapshot: the species at Advanced and the stars, from seaslug
 });
 
 test('sea slug achievements: their own ids, a modest list, plain and well-formed', () => {
-  assert.ok(L.length >= 10 && L.length <= 26, String(L.length));
+  assert.ok(L.length >= 10 && L.length <= 27, String(L.length));
   const ids = [...C.ACH, ...C.FISH_ACH, ...L].map(a => a.id);
   assert.strictEqual(new Set(ids).size, ids.length, 'one id per achievement across subjects');
   L.forEach(a => {
@@ -211,7 +235,7 @@ test('the sea slug snapshot: genera, families and taxonomic groups from seaslug.
 
 test('none on an empty snapshot, every one at full marks, the levels and groups each where they belong', () => {
   const none = snapOf(() => 0).snap,
-    all = snapOf(() => 5, 100).snap;
+    all = snapOf(() => 5, 100, null, {_sbasics: 1}).snap;
   assert.deepStrictEqual(C.newAch(none, {}, L), [], 'nothing for opening the app');
   assert.deepStrictEqual(
     C.newAch(all, {}, L),

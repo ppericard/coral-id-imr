@@ -32,7 +32,7 @@ content editor sets them replay with them (`SUBJECTS` `structure`).
 replay (`Code.gs` `board_`, `boardWarm_`; rule D8), by their % (the genera's mean: no `score`), then Elo. Both the replay
 and the board are on (`SUBJECTS` `replayed`; `sync.js` `rpOn`; no gate left: `core.js` `SHEET_FLOOR`).
 
-**Their achievements** (`core.js` `SEASLUG_ACH`, ids `ss…`, 26): genera met, genera at each level, families with every
+**Their achievements** (`core.js` `SEASLUG_ACH`, ids `ss…`, 27): Sea slug basics done (`ssbasics`, "Horns to gills"), genera met, genera at each level, families with every
 genus at Advanced, the nudibranch groups (`SEA_NUDI`) and the others, the first circle at Advanced, their % every 10
 points to 100, and the species by their scientific names at Advanced (1, 5, 10, 25 and 50: `sssp1`, `sssp5`, `sssp10`, `sssp25`, `sssp50`) and
 every star at Advanced (`ssstars`). They read `progress.js` `achSnap`'s `fam` (units grouped by their `parent`, each group
