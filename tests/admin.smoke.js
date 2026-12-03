@@ -4673,6 +4673,9 @@ async function lazyPart(b, base, fails) {
         rl.inbox.replace(/\s*⚠$/, '') !== (rl.all ? `Inbox (${rl.all})` : 'Inbox')
       )
         fails.push(`${w}px Reviews: the list ${JSON.stringify(rl)}`);
+      // The demo starts with no review answers whatever the live curation.json holds (Pierre's real ones: admin-demo.js demoCur).
+      const rv0 = await p.evaluate(() => JSON.stringify((DRAFT || {}).review || {}) + JSON.stringify((SAVED || {}).review || {}));
+      if (rv0 !== '{}{}') fails.push(`${w}px Reviews: the demo did not start from empty answers ${rv0.slice(0, 120)}`);
       if (rl.cut.length) fails.push(`${w}px Reviews: To do's views cut ${JSON.stringify(rl.cut)}`);
       if (rl.wide > 0) fails.push(`${w}px Reviews: list ${rl.wide} px wider than the window`);
       await p.click('[data-rv="what-makes-a-5"]');
