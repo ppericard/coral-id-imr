@@ -40,7 +40,8 @@ only, never time or days played (rule L8):
   same `achBasics()`; one 📖 bronze, first in the list), genera met, genera at each level, families with every genus at Advanced, the taxonomic
   groups (the nudibranchs first), the first circle, the sea slug % every 10 points, the species at Advanced by their
   scientific names (`achSnap` `setsAdv.ssp`) and the stars among them (`achSnap` `top`: `UNITS.seaslug` `top`, the species
-  `seaslug.json` marks `star`).
+  `seaslug.json` marks `star`). Its ? text (`UNITS.seaslug` `achHelp`) ends the list with "and Sea slug basics done", as the
+  fish's ends with "and Fish basics done".
 
 The runs and Sharp eye count only in the normal photo quiz (its Again, typed questions and slipped-in duels included),
 never in the custom quiz, the Duel tab or a live game: an answer there neither extends nor breaks the run
