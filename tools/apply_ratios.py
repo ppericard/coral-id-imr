@@ -5,7 +5,9 @@ up front to pick side by side or stacked (designer re-review 2026-11-01). Re-run
 skipped and keep the `ar` they have, or none (the app then assumes 4:3): the photos that live on R2 only (Photos out of
 the repo) got theirs from tools/fetch_approved.py when it downloaded them. Run after adding photos: python3 tools/apply_ratios.py
 """
-import json, os
+import json, os, sys
+import cliargs  # strict arguments (REE-385)
+cliargs.parse_none(sys.argv[1:],__doc__ + '\n    python3 tools/apply_ratios.py   (no argument: writes data.json ar)')
 from datajson import dump  # the one data.json layout (one genus per line)
 from PIL import Image
 

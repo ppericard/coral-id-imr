@@ -57,6 +57,16 @@ DAUIN_CAP, PH_CAP, WORLD_CAP, PER_OBS = 15, 6, 6, 12
 # One-off backlog runs, mainly for the genera that lack photos:
 #   python3 tools/fetch_local.py --dauin 30 --ph 20 --ph-all [Genus...]
 # --dauin / --ph raise the caps (observations waiting), --ph-all fetches Philippines candidates whatever the Dauin count.
+USAGE = '''usage: python3 tools/fetch_local.py [Genus ...] [--plan | --tidy] [--own] [--dauin N] [--ph N] [--ph-all]
+  no argument     refill the coral candidates from iNaturalist (every genus), then tidy and write data.json / data/cand.json
+  Genus ...       only these genera (names as in data.json)
+  --plan          offline: print what a run would refill, as JSON; nothing written
+  --tidy          offline: only tidy the photo lists (restored and excluded photos, share-alike candidates)
+  --own           Pierre's own observations only
+  --dauin N       Dauin observations waiting per genus at most (default 15)
+  --ph N          Philippines observations waiting at most (default 6)
+  --ph-all        Philippines candidates whatever the Dauin count
+  -h, --help      this usage, nothing is read, fetched or written'''
 def flag(name, default):
     a = sys.argv
     return int(a[a.index(name) + 1]) if name in a else default
@@ -301,11 +311,15 @@ def tidy(d, gone=None):
 
 
 def main():
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before iNaturalist, any read or write
+    pos, given, vals = cliargs.parse(sys.argv[1:], USAGE, flags=('--ph-all', '--plan', '--tidy', '--own'), valued=('--dauin', '--ph'))
+    for k, v in vals.items():
+        if not v.isdigit(): cliargs.usage_error(USAGE, f'{k} needs a whole number, not {v!r}')
     DAUIN_CAP_, PH_CAP_ = flag('--dauin', DAUIN_CAP), flag('--ph', PH_CAP)
-    PH_ALL = '--ph-all' in sys.argv
-    PLAN = '--plan' in sys.argv
+    PH_ALL = '--ph-all' in given
+    PLAN = '--plan' in given
     d = load_all()
-    if '--tidy' in sys.argv:
+    if '--tidy' in given:
         # Offline, no iNaturalist: the Candidate photos workflow runs it last, before its commit, so a Publish with
         # exclusions or un-added candidates leaves data.json and data/cand.json consistent.
         dump_all(tidy(d))
@@ -314,7 +328,8 @@ def main():
     # The Coral Finder's extra genera (data.json x, tools/build_extra.py) get candidates too.
     GEN = {**d['gen'], **((d.get('x') or {}).get('gen') or {})}
     KEY_ONLY = set(key_only(d))
-    ONLY = {a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in ('--dauin', '--ph')}
+    ONLY = set(pos)
+    if ONLY - set(GEN): cliargs.usage_error(USAGE, f'Unknown genus: {", ".join(sorted(ONLY - set(GEN)))}')
     used = {p.get('o') for g in GEN.values() for L in [*g['views'].values(), *(g.get('more') or {}).values()] for p in L}
     usedp = {re.sub(r'\D', '', p['f'].split('-')[-1]) for g in GEN.values() for L in [*g['views'].values(), *(g.get('more') or {}).values()] for p in L}
     cand = d.get("cand") or {}

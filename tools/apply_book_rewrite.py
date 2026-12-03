@@ -47,9 +47,12 @@ if __name__ == '__main__':
     sys.path.insert(0, HERE)
     from datajson import dump
     path = os.path.join(HERE, '..', 'data.json')
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is read or written
+    pos, given, _ = cliargs.parse(sys.argv[1:], __doc__, flags=('--check',))
+    if pos: cliargs.usage_error(__doc__, f'Unexpected argument {pos[0]!r}')
     d = json.load(open(path))
-    n, done = rewrite(d, check='--check' in sys.argv)
-    if '--check' in sys.argv:
+    n, done = rewrite(d, check='--check' in given)
+    if '--check' in given:
         print(f'{n} texts still worded like the book, {done} reworded')
         sys.exit(1 if n else 0)
     dump(d, path)

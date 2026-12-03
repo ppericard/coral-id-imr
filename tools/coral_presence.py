@@ -91,7 +91,13 @@ def write(sp):
 
 
 def main():
-    a = sys.argv[1:]
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before any request or write
+
+    pos, a, _ = cliargs.parse(sys.argv[1:], __doc__, flags=("--offline", "--refresh"))
+    if pos:
+        cliargs.usage_error(__doc__, f"Unexpected argument {pos[0]!r}")
+    if len(a) > 1:
+        cliargs.usage_error(__doc__, "--offline and --refresh exclude each other")
     net = Net("--offline" in a, "--refresh" in a)
     try:
         sp = build(net)

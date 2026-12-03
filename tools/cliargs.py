@@ -21,6 +21,14 @@ def usage_error(usage, message=None):
     sys.exit(2)
 
 
+def parse_none(argv, usage):
+    """For a tool that takes no argument at all (its bare call is its only action): -h / --help exit 0, anything else
+    (a flag or a word) prints the usage on stderr and exits 2, before the tool does anything."""
+    rest, _, _ = parse(argv, usage)
+    if rest:
+        usage_error(usage, f"Unexpected argument {rest[0]!r}")
+
+
 def parse(argv, usage, flags=(), valued=()):
     """(positionals, flags given, {valued flag: its value}) of argv (sys.argv[1:]).
 
