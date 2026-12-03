@@ -1,6 +1,6 @@
 # Sea slug basics earns an achievement, "Horns to gills"
 
-Date: 2026-12-03. PR: #1735. Rules or docs touched: L8, S1, D5; `core/achievements.js` `SEASLUG_ACH`, docs/spec/achievements.md, docs/spec/seaslugs.md, docs/spec/basics.md, docs/LEARNING.md "Fish achievements, around the global score".
+Date: 2026-12-03. PR: #1746. Rules or docs touched: L8, S1, D5; `core/achievements.js` `SEASLUG_ACH`, docs/spec/achievements.md, docs/spec/seaslugs.md, docs/spec/basics.md, docs/LEARNING.md "Fish achievements, around the global score".
 
 ## Context
 
