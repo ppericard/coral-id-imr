@@ -94,6 +94,41 @@ test('count.js: an exam passes as model.js examPassed passes it (5 right, 2 of t
   );
 });
 
+test('count.js: a learned mark is lost once, as quiz.js drops s.mx; a later false alarm cannot take it again', () => {
+  // U3 learned (40 right, then its exam: 5 right, 2 typed). A false alarm on its first offer takes the bar under DOM.KEEP:
+  // the mark is lost. Eight clean offers bring the bar back above it, with no new exam; a second false alarm takes it under
+  // again, but there is no mark left to lose.
+  const ex = [
+    ...Array.from({length: 40}, (_, i) => row(i, U[3], U[3], U, 'quiz')),
+    ...Array.from({length: 3}, (_, i) => row(50 + i, U[3], U[3], U, 'quiz|x')),
+    ...Array.from({length: 2}, (_, i) => row(60 + i, U[3], U[3], [], 'quiz|t|x')),
+    row(70, U[0], U[3], U, 'quiz'),
+    ...Array.from({length: 8}, (_, i) => row(80 + i, U[0], U[0], U, 'quiz')),
+    row(90, U[1], U[3], U, 'quiz')
+  ];
+  const caps = K.capture(ROOT, {answers: [LOG.slice(), ...ex], progress: null});
+  // the setting the case needs: the bar back above DOM.KEEP before the second false alarm, under it after
+  const bars = [];
+  const out = K.count(caps, C, R => {
+    const f = K.instrument(C, SRC);
+    return f({
+      before: (id, r, P, i) => R.before(id, r, P, i),
+      after: (id, r, P, i) => {
+        R.after(id, r, P, i);
+        if (i.t === U[0].u || i.t === U[1].u) bars.push(C.barOf(P[U[3].u], P, U[3].u));
+      }
+    });
+  });
+  const s = out.subjects.coral;
+  assert.strictEqual(s.exams.passed, 1);
+  assert.ok(
+    bars[0] < C.DOM.KEEP && bars[8] >= C.DOM.KEEP && bars[9] < C.DOM.KEEP,
+    'under, back above, under again: ' + bars.map(b => b.toFixed(3))
+  );
+  assert.strictEqual(s.learnedMarkLostByFalseAlarm.current, 1);
+  assert.strictEqual(s.learnedMarkLostByOwnMiss.current, 0);
+});
+
 test('count.js: the fish picks across families count every rank below the family, the scientific name included', () => {
   const sci = 'fish:sciname:',
     fam = 'fish:family:';

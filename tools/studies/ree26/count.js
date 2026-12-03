@@ -157,6 +157,7 @@ function newSubj() {
     neverAsked: {rows: 0, players: new Set(), units: new Set()},
     entry: per(() => ({byFA: 0, byFAforced: 0, byMiss: 0})),
     keep: per(() => 0),
+    keepMiss: per(() => 0),
     exam: {questions: 0, players: new Set(), started: 0, passed: 0, endMiss: 0, endFA: 0, endFAforced: 0, open: 0},
     end: per(() => []),
     endNever: [],
@@ -186,7 +187,7 @@ function count(caps, C, replayOf) {
       st = Object.create(null),
       ps = id =>
         st[id] ||
-        (st[id] = {asked: new Set(), off: {}, woff: {}, fa: {}, faF: {}, wfa: {}, tyN: {}, tyW: {}, tyOwnN: {}, tyOwnW: {}, faNever: {}, faFirst: {}, exam: {}, passed: new Set()});
+        (st[id] = {asked: new Set(), off: {}, woff: {}, fa: {}, faF: {}, wfa: {}, tyN: {}, tyW: {}, tyOwnN: {}, tyOwnW: {}, faNever: {}, faFirst: {}, exam: {}, learned: Object.fromEntries(EST.map(e => [e, new Set()]))});
     // n's offers as faOf counts them (offered among the choices, or a typed question on another unit of its rank),
     // weighed by A's w when w is true.
     const opOf = (p, n, w) => {
@@ -308,7 +309,11 @@ function count(caps, C, replayOf) {
               S.entry[est].byFA++;
               if (forced) S.entry[est].byFAforced++;
             }
-            if (p.passed.has(c) && pre.c[est] >= DOM.KEEP - 1e-9 && post[est] < DOM.KEEP - 1e-9) S.keep[est]++;
+            // the learned mark, as quiz.js drops s.mx at a miss (mxKept): held while the bar stays at DOM.KEEP or above
+            if (p.learned[est].has(c) && post[est] < DOM.KEEP - 1e-9) {
+              p.learned[est].delete(c);
+              S.keep[est]++;
+            }
           });
           [
             [pre.cOffers === 0, S.firstOffer],
@@ -340,7 +345,7 @@ function count(caps, C, replayOf) {
             if (typed) x.t++;
             if (x.ok >= C.MX_EXAM.n && x.t >= C.MX_EXAM.typed && !varsLeft(P, i.t)) {
               S.exam.passed++;
-              p.passed.add(i.t);
+              EST.forEach(est => p.learned[est].add(i.t));
               p.exam[i.t] = null;
             }
           }
@@ -350,10 +355,16 @@ function count(caps, C, replayOf) {
             S.exam.endMiss++;
             p.exam[i.t] = null;
           }
-          if (dsOf(P[i.t]) !== null) {
-            const post = bars(P, p, i.t);
-            EST.forEach(est => pre.t[est] >= DOM.EX - 1e-9 && post[est] < DOM.EX - 1e-9 && S.entry[est].byMiss++);
-          }
+          const post = bars(P, p, i.t);
+          EST.forEach(est => {
+            if (dsOf(P[i.t]) !== null && pre.t[est] >= DOM.EX - 1e-9 && post[est] < DOM.EX - 1e-9) S.entry[est].byMiss++;
+            // an own miss that leaves the bar under DOM.KEEP takes the learned mark away (quiz.js mxKept), so a later
+            // false alarm cannot take it a second time
+            if (p.learned[est].has(i.t) && post[est] < DOM.KEEP - 1e-9) {
+              p.learned[est].delete(i.t);
+              S.keepMiss[est]++;
+            }
+          });
         }
         p.asked.add(i.t);
       }
@@ -400,6 +411,7 @@ function count(caps, C, replayOf) {
       dropAtTheRow: per(S.drop, D => Object.fromEntries(Object.entries(D).map(([k, v]) => [k, pts(v)]))),
       examEntryClosed: per(S.entry, x => x),
       learnedMarkLostByFalseAlarm: S.keep,
+      learnedMarkLostByOwnMiss: S.keepMiss,
       exams: {...S.exam, players: S.exam.players.size},
       endOfLog: {
         recordsWithFalseAlarm: S.withFA,

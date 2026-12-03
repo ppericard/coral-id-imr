@@ -17,7 +17,7 @@ for (const [sid, S] of Object.entries(O.subjects)) {
     for (const [k, v] of Object.entries(D)) console.log(`    ${k.padEnd(12)} ${line(v)}`);
   }
   for (const [e, v] of Object.entries(S.examEntryClosed))
-    console.log(`  exam entry (85%) closed, ${e.padEnd(8)}: by a false alarm ${v.byFA} (forced ${v.byFAforced}), by an own miss ${v.byMiss}; learned mark lost by a false alarm ${S.learnedMarkLostByFalseAlarm[e]}`);
+    console.log(`  exam entry (85%) closed, ${e.padEnd(8)}: by a false alarm ${v.byFA} (forced ${v.byFAforced}), by an own miss ${v.byMiss}; learned mark lost by a false alarm ${S.learnedMarkLostByFalseAlarm[e]}, by an own miss ${S.learnedMarkLostByOwnMiss[e]}`);
   console.log(`  exams ${JSON.stringify(S.exams)}`);
   const E = S.endOfLog;
   console.log(`  end of log: records with a false alarm ${E.recordsWithFalseAlarm}, under 16 offers ${JSON.stringify(E.under16Offers)}`);

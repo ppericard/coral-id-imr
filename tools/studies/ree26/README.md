@@ -26,6 +26,8 @@ It runs in seconds (no machine slot needed).
 - The exams it ends (an exam in course: an `|x` question on the unit since the last end) and the exam entries (85%) and
   learned marks it closes, against those an own miss ends. An exam passes as `model.js` `examPassed` passes it: 5 right,
   2 of them typed, and no variant group left (`core.js` `varLeftOf` on the subject's variant table, at the unit's bar).
+  The learned mark is held per estimator from the pass until a miss or a false alarm leaves the bar under `DOM.KEEP`
+  (`quiz.js` drops `s.mx` there), so a mark is lost once.
 - At the end of the log, each record's lasting cost: its bar without its false alarms less its bar; and the share of that
   cost due to the false alarms made before the unit was asked, or on its first offer.
 - Five estimators of the false-alarm rate on the same rows, the bars recomputed from the record's own domain score:
