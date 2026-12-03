@@ -86,6 +86,10 @@ a note on the item; **Context** (folded): why it was picked, its weight, the jud
 held at the bottom of the screen: ‹, **Agree with all** (every line left blank agrees, then the next item waiting), **Skip**
 (the next waiting, unanswered), ›. Keys: A, ← →. From 900 px the photo is on the left and the lines on the right. Opened
 with no `?item=`, it shows the first item waiting and writes its address, so the item stays while it is answered.
+A set holds every subject's items, and an item's page sits under **its own subject** (its `SUBJECTS` hash in the address and
+the subject switch, read from the item's `subject`): opening an item, or stepping to one, of another subject than the one on
+screen replaces the address in place and switches with it (`rvHref`, `renderRvSet`; integrator's call, 2026-12-03, after a
+sea slug was shown under Corals). The list of sets stays under the subject on screen.
 
 **Not blind**: he asked for the pre-judgement on screen (2026-11-24 14:56), so the agreement it gives is a ceiling of a
 blind one (anchoring); the presses of Agree with all are counted apart from line-by-line answers (`revCounts`).

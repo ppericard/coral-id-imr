@@ -1,0 +1,13 @@
+# Codex comparison 12: field identification, taxonomy and scientific curation
+
+Linear: REE-332. Translated into English from the French Linear document "Comparaison indépendante Codex · REE-332 · Field identification, taxonomy and scientific curation".
+
+**Independent reading by Codex.** [D9Y](<https://docs.google.com/document/d/1s49XHfGJQMWkM82cpd9OZJmXEZbtbsrOpmftLg_Z2LA/edit>) and [K9H](<https://docs.google.com/document/d/1KEtKInV-WBFoY3vg41vzKY_wHpYBE5hC_dnnf0o362g/edit>) concern [commit 7cbd546](<https://github.com/ppericard/coral-id-imr/tree/7cbd5460db89b42e5d711f56ca8b098a4241440c>). The mentions of trials, sample sizes and observations below refer to the conditions described by their authors.
+
+### Favour the scientific decision the content serves
+
+K9H finds a solid curation system (sources, traced conflicts, identified drafts), but a thin base of colonies and diagnostic views for some corals. A sample of 110 sheets judged free of obvious error by this reader does not demonstrate the correctness of every cue. D9Y finds precisely one cue to revise: the broad yellow border attributed to *Chromodoris dianae* matches neither the comparative description examined nor the six evenly spaced previews in its check. These six photos are neither a random sample nor a re-identification of the animals. The case is enough to send the cue and the close pair to a specialist; it does not establish an error rate for the catalogue.
+
+D9Y finds two family discrepancies among 66 coral genera between map and tree (*Pachyseris*, *Plerogyra*), plus a spelling variation already accounted for. K9H also flags a fish name attribution whose reference has evolved. Both reports converge on a model and display correction: preserve the course name, make the authority and date of the reference name visible, and treat a disputed match as a sourced assertion. The reference tree, the visual key and the teaching vocabulary answer distinct tasks.
+
+**First scientific work.** Prepare a bounded batch around the confusions whose explanation is actually shown, with the image, the supposed character, its visibility and the source. Check blind with a specialist; allow a coarser rank or "character not visible". Count independent biological observations and diversity of views. Check the denominator according to whether the study counts field observations, the game bank, the course photos or only reserved observations. The thresholds of colonies and sample sizes proposed by K9H are leads to adapt to the human work available. No global change to curation is authorised by this comparison. [REE-252](<https://linear.app/reef-id/issue/REE-252>), [REE-319](<https://linear.app/reef-id/issue/REE-319>).
