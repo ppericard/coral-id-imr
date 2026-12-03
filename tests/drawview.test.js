@@ -787,7 +787,8 @@ function reachModel({
   P = {},
   reach = null,
   one = {},
-  held = {}
+  held = {},
+  seed = null
 } = {}) {
   // one: each unit's easiest photo alone, SINGLE harder (drawPhotos one); held: the units met and not shaky (model.js
   // level, shaky), whose calibration questions show one view alone.
@@ -822,6 +823,14 @@ function reachModel({
     R_WEIGHTED +
     R_WPICK;
   ctx.pick = L => L[Math.floor(Math.random() * L.length)];
+  // seed: the draw's random stream fixed (REE-392). The real code's Math.random is the vm context's own (reachPick's
+  // gate in model.js, wpick), so it is replaced there, with this file's seeded stream (rng).
+  if (seed !== null) {
+    const r = rng(seed);
+    ctx.seeded = r;
+    ctx.pick = L => L[Math.floor(r() * L.length)];
+    vm.runInContext('Math.random = seeded;', ctx);
+  }
   vm.runInContext(src + '\nthis.M = {reachOf, reachPick, weight, weighted, drawW, aimOff, REACH, setLast: L => (lastQs = L)};', ctx);
   ctx.M.reads = ctx.reads;
   return ctx.M;
@@ -1267,10 +1276,10 @@ test('an Again or a duel on a mimicry pair goes through the reach gate, on the d
 // draw: lo -3) and only hard photos of the species the pair shows (the drill's view: lo 3.5), so their Again and slipped duel
 // must wait, as any pair out of reach does, hold back nothing, and come back as the ability rises (model.js reachPick on the
 // drills of mimDrills; the drills' own views are tests/mimreach.test.js).
-function codexPlanner(o, th = 0, hard = 3.5) {
+function codexPlanner(o, th = 0, hard = 3.5, seed = null) {
   const hardView = {lo: {d: hard, sd: 0.7}, one: null};
   return contrastPlanner({
-    gate: reachModel({th: {A: th, B: th, C: 0, D: 0}}),
+    gate: reachModel({th: {A: th, B: th, C: 0, D: 0}, seed}),
     views: {A: hardView, B: hardView, C: hardView, D: hardView},
     ...o
   });
@@ -1301,14 +1310,41 @@ test('a mimicry Again out of reach waits, holds nothing back, and comes back wit
 });
 test('a mimicry Again comes back as the ability rises: asked once its photos are within reach', () => {
   // The class's photos at 1.8 logits: out of reach at ability 0, within reach at 3
-  let {plan, M} = codexPlanner({}, 0, 1.8);
-  M.queue([{...MIM1}]);
-  assert.strictEqual(plan(10), null);
-  ({plan, M} = codexPlanner({}, 3, 1.8));
-  M.queue([{...MIM1}]);
-  const q = plan(10);
-  assert.ok(q && q.again && ['A', 'B'].includes(q[1]), 'back within reach: ' + JSON.stringify(q));
-  assert.deepStrictEqual([...M.left()], []);
+  // The gate (model.js reachPick) is a draw by design: a question is asked with the chance max(reach) of its units, so out of
+  // reach it still gets through now and then (about 0.2%). One draw would test the seed's luck, not that rate (REE-392): so the
+  // test draws N times from the seeded stream (rng; deterministic) and checks the share asked against max(reach), within 5
+  // binomial sigmas + 1 asked (a miss by chance: under 1 in 100,000 per seed, and any seed passes: 1, 2, 42, 12345).
+  const N = 2000,
+    hardView = {lo: {d: 1.8, sd: 0.7}, one: null},
+    reachAt = th => reachModel({th: {A: th, B: th}}).reachOf('A', th, () => hardView, 'again'),
+    bound = p => 5 * Math.sqrt(N * p * (1 - p)) + 1,
+    asked = (th, seed) => {
+      const {plan, M} = codexPlanner({}, th, 1.8, seed);
+      let n = 0,
+        first = null;
+      for (let i = 0; i < N; i++) {
+        M.queue([{...MIM1}]);
+        const q = plan(10);
+        if (q) {
+          n++;
+          first = first || q;
+          assert.ok(q.again && ['A', 'B'].includes(q[1]), 'an Again on the pair: ' + JSON.stringify(q));
+          assert.deepStrictEqual([...M.left()], [], 'asked, it leaves the queue');
+        } else assert.deepStrictEqual([...M.left()], ['A|B'], 'waiting, it stays in its place');
+      }
+      return {n, first};
+    };
+  const pOut = reachAt(0),
+    pIn = reachAt(3);
+  assert.ok(pOut < 0.01 && pIn > 0.99, `out of reach ${pOut}, within reach ${pIn}`);
+  for (const seed of [1, 2, 42, 12345]) {
+    const out = asked(0, seed),
+      inn = asked(3, seed);
+    assert.ok(Math.abs(out.n - N * pOut) <= bound(pOut), `seed ${seed}, out of reach: ${out.n} of ${N} asked, expected ${N * pOut}`);
+    assert.ok(Math.abs(inn.n - N * pIn) <= bound(pIn), `seed ${seed}, within reach: ${inn.n} of ${N} asked, expected ${N * pIn}`);
+    assert.ok(inn.n - out.n > N * 0.9, 'back within reach: asked far more than out of reach');
+    assert.ok(inn.first, 'back within reach');
+  }
 });
 test('the planner’s mimicry calls are seen by mutants: the old bypass and a call with no drill ask the Again out of reach', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
