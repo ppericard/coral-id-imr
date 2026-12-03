@@ -330,7 +330,10 @@ signed in with the right code) is source `g`; any other is source `x`. After 5 w
 minutes, that source waits 10 minutes for that name (`wait`); the other goes on, so wrong codes typed anywhere else never
 stop the devices signed in to the account. The app sends it on its saves, deletes, events and reports, and on a load's
 POST body (`sync.js` `syncGet`, since REE-31 step 2; no gate: a script that does not read it ignores it). A load without
-it (a first sign-in, an older app, the GET form) is source `x`.
+it (a first sign-in, an older app, the GET form) is source `x`. A name with no account is checked against its Removed
+rows only (`gone_`, a slow hash a row): its tries are source `x` too, a code that matches none of its rows a wrong one,
+and while that source waits nothing is hashed (load, save, self-delete; a report then has no reporter). A name with no
+Removed row counts nothing.
 
 ### Unit ids in both forms
 
