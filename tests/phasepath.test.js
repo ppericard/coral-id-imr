@@ -248,7 +248,7 @@ test('one rule for every subject (rule S1): a coral pool, with no photo judged a
 // exam step (cut out here and run as the game runs it) restarts it at a miss.
 const quiz = require('fs').readFileSync(require('path').join(__dirname, '..', 'quiz.js'), 'utf8');
 const examStep = new Function(
-  's, good, exq, tq, ph, EXAM, TYPED, tally, examPassed, target, unameT, achPop', // tally: model.js's answer clock
+  's, good, exq, tq, ph, EXAM, TYPED, tally, examPassed, target, unameT, achPop, grpOf', // tally: model.js's answer clock; grpOf: a species' group exam
   require('./block.js')(quiz, '  if (!good) delete s.ex;\n', '    } else s.ex = ex;\n  }\n', {through: 1, file: 'quiz.js'})
 );
 const examPool = () => {
@@ -295,7 +295,21 @@ test('the exam is passed only with each variant group right; a miss restarts it'
   const L = examPool(),
     E = engine('fish', L, {score: 0.86, juv: {cls: 'C'}}),
     s = E.P.u,
-    step = (good, f, typed) => [s, good, true, typed, [{f, view: 'wide'}], E.EXAM, E.TYPED, () => 100, E.examPassed, 'u', x => x, () => {}],
+    step = (good, f, typed) => [
+      s,
+      good,
+      true,
+      typed,
+      [{f, view: 'wide'}],
+      E.EXAM,
+      E.TYPED,
+      () => 100,
+      E.examPassed,
+      'u',
+      x => x,
+      () => {},
+      () => null
+    ],
     run = (good, f, typed = false) => {
       if (good) s.ps = {...(s.ps || {}), [f]: [1, 1]};
       examStep(...step(good, f, typed));

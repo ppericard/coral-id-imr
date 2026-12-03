@@ -270,6 +270,19 @@
   "fish-s213-cand-760870275": {
    "code": "p1g2bs11",
    "keep": "dup"
+  },
+  "fish-s213-cand-31040435": {
+   "code": "o1g2bm12",
+   "keep": "best",
+   "phase": "male"
+  },
+  "fish-s213-cand-760870288": {
+   "code": "p1g2ml13",
+   "keep": "alt"
+  },
+  "fish-s213-cand-760870271": {
+   "code": "p1g2mso1",
+   "keep": "dup"
   }
  }
 }

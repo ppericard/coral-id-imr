@@ -122,7 +122,9 @@ docs/FISH_PATH.md "Unlock rules", docs/LEARNING.md "Fish: the species level, ste
   play, never a wink family's, in each family's species order (the commonness order, `cmi`), the order they open in
   (`s:` + its id, `s:s091`; its family's other species as `look`; `from` its family). `app.js` `treeGenera` builds each
   record: `rank: 'species'`, `one: 'species'`, `parent` and `from` its family, its family's group and forms, `decl` (the
-  species its record's `look` names: none for the fish), `noex`, its family's photos of that species, `sci` its
+  species its record's `look` names: none for the fish), `noex` (no exam of its own, and out of the reserve's unit list),
+  `exam: 'group'` and `sibs` (the species of its family: its group, LEARNING.md "The species' group exam"), its family's
+  photos of that species, `sci` its
   scientific name, `also` its listed names, `name` the player's first common name (a getter, `cnFirst`). `TREEU.spl`
   lists them.
 - **Opening** (the species): the set `sp` in `UNITS` fish `sets` (`auto` only: no offer, no switch). `app.js` `spPlay`
@@ -136,7 +138,7 @@ docs/FISH_PATH.md "Unlock rules", docs/LEARNING.md "Fish: the species level, ste
   of the game, is never touched (the slate, the coral bonus genera, the sea slugs' genera, whose family is only their
   structure); nor are `app.js` `shareFree`'s (an IMR player's IMR genera; the set turned on by hand early). `model.js`
   `ability` and `quiz.js` `answer` pass `from`, so a species never answered starts from its family (`core.js`
-  `abilityOf`); `model.js` `examOn` skips a `noex` unit.
+  `abilityOf`); `model.js` `examOn` skips a `noex` unit that is not `exam: 'group'`.
 - **Display and typing**: a choice shows its common name, the scientific name in small type under it (`quiz.js`
   `question`, `.csn`; `app.js` `uplain`: a unit with `sci` is upright). Typed answers read every listed and regional name
   as the unit's (`UNITS` fish `names`, `cnTypeNames`). `model.js` `choiceKeys` keeps a wrong choice off any listed name
@@ -162,7 +164,8 @@ subjects, one code path (rule S1): `core.js` `SUBJECTS` `names` says which kinds
   and the sheet's replay (`treeReplayGen`) read this one list (`sci:` + the species id in letters and digits:
   `sci:s091`, `sci:xgoniobranchussp5`; the other scientific species of its family as `look`; `from` its genus). `app.js`
   `treeGenera` builds each record for a subject with `sci` in its names (`X.kinds`): `kind: 'sci'`, `rank: 'species'`,
-  `name` its scientific name, `parent` and `from` its genus, its genus's group and forms, `noex`, its genus's photos of
+  `name` its scientific name, `parent` and `from` its genus, its genus's group and forms, `noex`, `exam: 'group'` and
+  `sibs` (the species of its genus), its genus's photos of
   that species (never a genus-level `gl` photo), `cn` the player's first common name (a getter; '' for the sea slugs),
   `names` its own and its WoRMS name. `TREEU.ssl` lists them. The common-name units carry `kind: 'cn'`; the app's units
   equal the sheet's replay units, both subjects (`tests/fishreplay.test.js`).
