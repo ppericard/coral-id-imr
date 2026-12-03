@@ -69,4 +69,7 @@ def files():
 
 
 if __name__ == '__main__':
-    files() if '--files' in sys.argv else seed()
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before git or any write
+    pos, given, _ = cliargs.parse(sys.argv[1:], __doc__, flags=('--files',))
+    if pos: cliargs.usage_error(__doc__, f'Unexpected argument {pos[0]!r}')
+    files() if '--files' in given else seed()

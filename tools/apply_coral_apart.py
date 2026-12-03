@@ -159,14 +159,17 @@ def listing(d, A):
 
 
 def main():
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is read or written
+    pos, given, _ = cliargs.parse(sys.argv[1:], __doc__, flags=('--list', '--check'))
+    if pos: cliargs.usage_error(__doc__, f'Unexpected argument {pos[0]!r}')
     A = json.load(open(SRC, encoding='utf-8')) if os.path.exists(SRC) else {}
     d = load(PATH)
-    if '--list' in sys.argv[1:]:
+    if '--list' in given:
         return listing(d, A)
     before = json.dumps(d, ensure_ascii=False, sort_keys=True)
     d = applied(d, A)
     same = json.dumps(d, ensure_ascii=False, sort_keys=True) == before
-    if '--check' in sys.argv[1:]:
+    if '--check' in given:
         if not same:
             sys.exit('data.json ap/apsrc differ from tools/coral_apart.json: run python3 tools/apply_coral_apart.py')
         print('data.json ap/apsrc as tools/coral_apart.json gives them')

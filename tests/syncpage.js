@@ -8,7 +8,9 @@ const C = require('../core.js');
 const {loadCodeGs, bodyOf} = require('./gas.js');
 
 const ROOT = path.join(__dirname, '..'),
-  DATA = require('../data.json'),
+  // the corals' data as the app holds it (core.js idsOfFile: each genus its unit in the scheme, REE-256 step 6c); DJSON is the file
+  // as the sheet reads it from GitHub
+  DATA = C.idsOfFile(require('../data.json'), 'data.json', true),
   DJSON = fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'),
   CJSON = fs.readFileSync(path.join(ROOT, 'curation.json'), 'utf8'),
   SV = C.SHEET_FLOOR; // the replies' script version by default: the gate floor, the oldest script the app still knows
@@ -138,7 +140,7 @@ function page(
   A.ctx = ctx;
   A.reqs = reqs;
   // One answer played here, as quiz.js answer leaves it: the record moved, the answer queued, a save due.
-  A.play = (id, g = 'Acropora', ok = 1, t = T(n++)) => {
+  A.play = (id, g = 'coral:genus:Acropora', ok = 1, t = T(n++)) => {
     const P = ctx.P,
       x = (P[g] = P[g] || {ok: 0, ko: 0, h: ''});
     x[ok ? 'ok' : 'ko']++;
@@ -156,11 +158,11 @@ const qa = (id, g, ok, t) => ({
   id,
   t,
   g,
-  a: ok ? g : g === 'Acropora' ? 'Montipora' : 'Acropora',
+  a: ok ? g : g === 'coral:genus:Acropora' ? 'coral:genus:Montipora' : 'coral:genus:Acropora',
   ok: ok ? 1 : 0,
   m: 'quiz',
-  ph: g.toLowerCase() + '-wide-1',
-  ch: 'Acropora Montipora Porites Pocillopora',
+  ph: C.idDown(g).toLowerCase() + '-wide-1',
+  ch: ['Acropora', 'Montipora', 'Porites', 'Pocillopora'].map(n => C.idUp(n, 'coral')).join(' '),
   e: 0.8,
   th: 1,
   nw: 1

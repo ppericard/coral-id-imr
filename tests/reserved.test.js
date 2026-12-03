@@ -25,12 +25,12 @@ const fetch = url =>
     : /\/main\/curation\.json$/.test(url)
       ? {getResponseCode: () => 200, getContentText: () => CJSON}
       : null;
-const prog = n => ({'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: n, ko: 0}})});
+const prog = n => ({'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: n, ko: 0}})});
 const qa = (id, i) => ({
   id,
   t: new Date(Date.UTC(2026, 10, 3, 6, 0, i)).toISOString(),
-  g: 'Acropora',
-  a: i % 4 === 3 ? 'Montipora' : 'Acropora',
+  g: 'coral:genus:Acropora',
+  a: i % 4 === 3 ? 'coral:genus:Montipora' : 'coral:genus:Acropora',
   ok: i % 4 === 3 ? 0 : 1,
   m: 'quiz',
   ph: 'acropora-wide-' + (i % 5),
@@ -86,14 +86,14 @@ test('the sheet refuses a new account or an archive under a reserved name; an ac
   // Another name still makes an account.
   assert.strictEqual(s.post({name: 'Ana B.', pin: '1234', data: prog(1), summary: {}, answers: []}).ok, true);
   // The account named valueOf: loads, saves (any capitalisation, as every name), and its wrong code is still refused.
-  const g = s.get({name: 'VALUEOF', pin: '1234'});
+  const g = s.get({name: 'VALUEOF', pin: '1234', idform: 'coral'}); // (an app that holds the corals in the scheme, step 6c)
   assert.strictEqual(g.found, true);
   assert.deepStrictEqual(g.data, prog(2));
   assert.deepStrictEqual(g.groups, []);
   const w = s.post({name: 'valueOf', pin: '1234', data: prog(5), summary: {}, answers: [qa('v99', 30)], at: g.rev});
   assert.strictEqual(w.ok, true, JSON.stringify(w));
   assert.strictEqual(w.rev, g.rev + 1);
-  assert.deepStrictEqual(s.get({name: 'valueOf', pin: '1234'}).data, prog(5));
+  assert.deepStrictEqual(s.get({name: 'valueOf', pin: '1234', idform: 'coral'}).data, prog(5));
   assert.strictEqual(s.post({name: 'valueOf', pin: '9999', data: {}, summary: {}, answers: []}).error, 'pin');
   // The admin's archive: never under a reserved name (nothing moved), always from one.
   ['constructor', 'Archived toString'].forEach(into => {
@@ -160,7 +160,7 @@ test('players named like Object.prototype members: every admin read, group and c
     assert.strictEqual(x.answers, 14, x.name);
     assert.strictEqual(x.days, 1, x.name);
     assert.deepStrictEqual(x.recent, [14, 11], x.name);
-    assert.deepStrictEqual(x.mix, [['Acropora', 'Montipora', 3]], x.name);
+    assert.deepStrictEqual(x.mix, [['coral:genus:Acropora', 'coral:genus:Montipora', 3]], x.name);
     assert.deepStrictEqual(x.groups, [], x.name);
     assert.ok(Array.isArray(x.rp) && x.rp.length === 3 && x.rp.every(v => typeof v === 'number' && isFinite(v)), x.name);
   });
@@ -204,8 +204,8 @@ test('core.js maps by player: trustOf, playSplit, levelMargin (eloReplay) and ex
     Array.from({length: n}, (_, i) => [
       w,
       1e12 + i,
-      'Acropora',
-      'Acropora',
+      'coral:genus:Acropora',
+      'coral:genus:Acropora',
       1,
       'quiz',
       'acropora-wide-' + (i % 3),
@@ -224,7 +224,7 @@ test('core.js maps by player: trustOf, playSplit, levelMargin (eloReplay) and ex
   assert.ok(['__proto__', 'constructor', 'ana'].every(w => Object.prototype.hasOwnProperty.call(m, w) && isFinite(m[w])));
   const E = C.exposureOf(
     L.map(r => r.slice(0, 7)),
-    {Acropora: [['acropora-wide-0'], ['acropora-wide-1'], ['acropora-wide-2']]}
+    {'coral:genus:Acropora': [['acropora-wide-0'], ['acropora-wide-1'], ['acropora-wide-2']]}
   );
   ['__proto__', 'constructor', 'ana'].forEach(w => assert.deepStrictEqual(E[w], E.ana, w));
   assert.strictEqual(Object.keys(Object.prototype).length, 0);

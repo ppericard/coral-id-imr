@@ -2537,7 +2537,12 @@ async function quizAndProgress(b, base, errs) {
   // Back to corals: the coral slate and its progress.
   const back = await p.evaluate(async () => {
     await setSubject('coral');
-    return {subj: SUBJ.id, slate: slateGenera().length, ac: (P.Acropora || {}).ok, fish: localStorage.getItem('reefid-sync-subject')};
+    // (the corals' progress is keyed by their units, coral:genus:Acropora since REE-256 step 6c; the seed above moved at start)
+    const ac = unitIn(
+      SUBJECTS.find(S => S.flat),
+      'Acropora'
+    );
+    return {subj: SUBJ.id, slate: slateGenera().length, ac: (P[ac] || {}).ok, fish: localStorage.getItem('reefid-sync-subject')};
   });
   if (back.subj !== 'coral' || back.slate < 39 || back.ac !== 3 || back.fish !== '"coral"')
     out.push('switch back to corals: ' + JSON.stringify(back));
@@ -4019,7 +4024,8 @@ async function uiAndAccess(b, base, errs) {
       const g = await q.evaluate(() => ({
         subj: SUBJ.id,
         fish: !!TREEU,
-        units: slateGenera().every(n => !(GX(n) || {}).name)
+        // the slate is the corals' units (coral:genus:Key since REE-256 step 6c; their records used to be the ones with no name of their own)
+        units: slateGenera().every(n => /^coral:genus:/.test(n))
       }));
       if (g.subj !== 'coral' || g.fish || !g.units) ui.push(`${width}px ${user}, #${hash} after asking for Fish: ${JSON.stringify(g)}`);
     }

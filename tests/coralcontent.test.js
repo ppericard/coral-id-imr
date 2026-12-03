@@ -308,7 +308,8 @@ test('the sheet: a coral pair Publish replays a player whose rules are applied, 
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),
     L = coralLog('a'),
-    st1 = C.structStamp(S, D, PAIRS),
+    // (the stamp of the structure as the app and the sheet read the files: the corals' units in the scheme, step 6c)
+    st1 = C.structStamp(S, C.idsOfFile(D, 'data.json', true), C.idsOfFile(PAIRS, 'curation.json', true)),
     save = x => s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: [], rv: C.RV, ...x});
   s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: L, rv: C.RV});
   // No edit: an app that says the empty stamp gets nothing (no replay at the deploy); an older app (no sts) neither.
@@ -362,7 +363,7 @@ test('rule D8: the trigger replays under the new pairs a coral player who never 
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),
     L = coralLog('d'),
-    st1 = C.structStamp(S, D, PAIRS);
+    st1 = C.structStamp(S, C.idsOfFile(D, 'data.json', true), C.idsOfFile(PAIRS, 'curation.json', true));
   s.post({name: 'Ben', pin: '1234', data: savedUpToDate, summary: {}, answers: L, rv: C.RV});
   const n0 = s.ctx.boardWarm_();
   m.cur = PAIRS;

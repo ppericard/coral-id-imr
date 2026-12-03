@@ -475,6 +475,21 @@ cards met (`wink`, keyed by unit) join the stores the move and the saved copy's 
 and lists every per-subject store the sign-out clears, so a new store of unit ids fails there. Step 6b waits, per the
 table, for 6a live and its check on a fresh extract clean: the integrator confirms both before the merge.
 
+**Step 6c, as built (2026-12-03; [record](../decisions/2026-12-03-corals-id-switch.md)).** The corals' switch is 6a's, one field
+(`SUBJECTS` coral `renamed.scheme`) and `RVS` 18, with what is the corals' own: their old ids are bare names, so a flat
+subject's alias table takes only a capitalised word for a unit (a mode's `quiz|c|d`, a role or a feat is never one), and
+their content files, which hold bare names no colon tells from the text around them, are read by their own names
+(`idsFlat`, `idsFlatCur`; each genus record gains its `name`), the files themselves keeping the names until step 10. The
+sheet's first path is covered the same way: the corals' caches (`gen1`, `slate1`, `scale1`, the statistics' `stats17`) are
+keyed apart (`ckey_`), the summary's genera are the corals' (`sumSubj_`), the `By genus` tab keeps its names as its header,
+and `calibration-set.json` is rewritten by `tools/calibset.js` in the scheme. Its closing scan
+(`tests/idswitchcoral.test.js`) runs the move over a device holding every kind of record the corals keep (the queues with
+every suffix of a mode, a typed answer and its names, the sign-in record under both key names, the plain pooled statistics,
+the pending questions) and asserts no bare genus name is left, with the other two subjects' stores byte for byte;
+`tests/idswitchcoralsheet.test.js` runs the script with the corals' switch off and on, and lists every place a genus name is
+met in `data.json`. Step 6c waits, per the table, for 6b live and its check clean: the integrator runs the §4 B checks
+(`tools/studies/ree256/`) on a fresh extract once v256 serves, before the merge.
+
 ## 4. Tests that prove nothing is lost
 
 Rule D1: no test reaches the real sheet. Rule D2: real names never enter the repository.

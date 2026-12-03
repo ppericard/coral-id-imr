@@ -221,17 +221,19 @@ const server = http.createServer((req, res) => {
       const gd = {},
         pd = {},
         cf = {};
-      [...new Set([...slateGenera(), ...BONUS])]
+      [...new Set([...slateGenera(), ...(typeof flatUnits === 'function' ? flatUnits(BONUS) : BONUS)])]
         .filter(n => GX(n))
         .forEach(n => {
-          gd[n] = genusDiff(n);
+          // keyed as the rows are (idRowsIn: the names of before the scheme; tools/rtdecomp.py joins the two); an older app has no idDown
+          const key = typeof idDown === 'function' ? idDown(n) : n;
+          gd[key] = genusDiff(n);
           // the two highest pooled confusion scores (openconf; genusDiff has no confusion part)
           const cs = slateGenera()
             .filter(x => x !== n)
             .map(x => pooledConf(n, x))
             .sort((a, b) => b - a)
             .slice(0, 2);
-          cf[n] = cs.length ? cs.reduce((a, x) => a + x, 0) / cs.length : 0;
+          cf[key] = cs.length ? cs.reduce((a, x) => a + x, 0) / cs.length : 0;
           VIEWS.forEach(([v]) => gamePics(n, v).forEach(ph => (pd[ph.f] = photoDiff(n, ph))));
         });
       return {gd, pd, cf, conftrap: CONF.TRAP, openconf: 0};

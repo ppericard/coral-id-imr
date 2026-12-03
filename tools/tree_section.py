@@ -422,16 +422,19 @@ def stale(subject):
 
 
 def main(argv):
-    if argv[:1] == ['--print']:  # --print SUBJECT [SOURCE.json ...]: the section on stdout, from these files (tests)
-        if len(argv) < 2 or argv[1] not in SUBJECTS:
-            sys.exit('tree_section: --print needs a subject (%s)' % ', '.join(SUBJECTS))
-        sys.stdout.write(render(build(argv[1], argv[2:] or None)))
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is read or written
+
+    pos, given, _ = cliargs.parse(argv, __doc__, flags=('--check', '--print'))
+    if '--print' in given:  # --print SUBJECT [SOURCE.json ...]: the section on stdout, from these files (tests)
+        if argv[:1] != ['--print'] or len(given) > 1 or not pos or pos[0] not in SUBJECTS:
+            cliargs.usage_error(__doc__, 'tree_section: --print comes first and needs a subject (%s)' % ', '.join(SUBJECTS))
+        sys.stdout.write(render(build(pos[0], pos[1:] or None)))
         return 0
-    check = '--check' in argv
-    subjects = [a for a in argv if not a.startswith('-')] or list(SUBJECTS)
+    check = '--check' in given
+    subjects = pos or list(SUBJECTS)
     unknown = [s for s in subjects if s not in SUBJECTS]
     if unknown:
-        sys.exit('tree_section: unknown subject %s (known: %s)' % (', '.join(unknown), ', '.join(SUBJECTS)))
+        cliargs.usage_error(__doc__, 'tree_section: unknown subject %s (known: %s)' % (', '.join(unknown), ', '.join(SUBJECTS)))
     if check:
         bad = [(s, stale(s)) for s in subjects if stale(s)]
         for s, why in bad:

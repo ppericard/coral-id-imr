@@ -17,7 +17,7 @@ LAB.add({
       <div><div class="elimgrid" id="elimgrid">${labNames()
         .map(
           n =>
-            `<a class="etile" href="${genLink(n)}" data-n="${esc(n)}"><img src="${thumbSrc(n)}" alt="${esc(n)} corallites" loading="lazy"><span><i>${esc(n)}</i>${DATA.gen[n].n ? '' : ' ★'}</span></a>`
+            `<a class="etile" href="${genLink(n)}" data-n="${esc(n)}"><img src="${thumbSrc(n)}" alt="${esc(unameT(n))} corallites" loading="lazy"><span><i>${esc(unameT(n))}</i>${DATA.gen[n].n ? '' : ' ★'}</span></a>`
         )
         .join('')}</div>
       <div id="elimres"></div></div></div>`;
@@ -48,7 +48,7 @@ LAB.add({
       cands.forEach(x => root.querySelector(`[data-t="${x.o.id}"]`).classList.add('best'));
       // Each suggestion shows which of the remaining genera have the feature and which don't (thumbnails while few are left).
       const side = (L, label) =>
-        `<span class="esplit"><small>${label} · ${L.length}</small>${left.length <= 12 ? L.map(n => `<img src="${thumbSrc(n)}" alt="${esc(n)}" title="${esc(n)}">`).join('') : ''}</span>`;
+        `<span class="esplit"><small>${label} · ${L.length}</small>${left.length <= 12 ? L.map(n => `<img src="${thumbSrc(n)}" alt="${esc(unameT(n))}" title="${esc(unameT(n))}">`).join('') : ''}</span>`;
       root.querySelector('#elimhint').innerHTML =
         left.length > 1 && cands.length
           ? `<b>Next question to ask</b>: the features below cut the ${left.length} remaining genera most evenly, so whatever the answer, you rule out the most. Look for it on your coral and tap it.
@@ -100,8 +100,8 @@ LAB.add({
             miss = DATA.gen[mystery].tr.filter(id => !sel.has(id)).map(trName),
             wrong = [...sel].filter(id => !trHas(DATA.gen[mystery], id)).map(trName);
           root.querySelector('#elimres').innerHTML =
-            `<p class="${ok ? 'ok' : 'ko'}"><b>${ok ? 'Right' : 'Not quite'}</b>: it was <a href="${genLink(mystery)}"><i>${esc(mystery)}</i></a>.</p>
-        ${wrong.length ? `<p class="note">Ticked but not true for ${esc(mystery)}: ${wrong.map(esc).join(', ')}.</p>` : ''}${miss.length ? `<p class="note">Its features you didn't tick: ${miss.map(esc).join(', ')}.</p>` : ''}
+            `<p class="${ok ? 'ok' : 'ko'}"><b>${ok ? 'Right' : 'Not quite'}</b>: it was <a href="${genLink(mystery)}"><i>${esc(unameT(mystery))}</i></a>.</p>
+        ${wrong.length ? `<p class="note">Ticked but not true for ${esc(unameT(mystery))}: ${wrong.map(esc).join(', ')}.</p>` : ''}${miss.length ? `<p class="note">Its features you didn't tick: ${miss.map(esc).join(', ')}.</p>` : ''}
         <p>${whyLine(mystery)}</p><button type="button" class="next" id="elimnext">Another mystery photo</button>`;
           root.querySelectorAll('.etile').forEach(x => x.classList.toggle('answer', x.dataset.n === mystery));
           root.querySelector('#elimnext').onclick = () => root.querySelector('#elimm').click();

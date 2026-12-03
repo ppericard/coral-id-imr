@@ -258,8 +258,8 @@ test('what the script keeps: the scheme’s ids for the sea slugs, the old ones 
   }
   assert.deepStrictEqual(
     [rowsOf(rows.old, 'coral')[0][2], rowsOf(rows.old, 'fish')[0][2], rowsOf(rows.old, 'fish')[0][11]],
-    ['Acropora', 'fish:family:Damselfishes', 'fish:family:Damselfishes fish:family:Wrasses'],
-    'the corals’ ids are the old ones, the fish’s the scheme’s (their own switch, step 6b: tests/idswitchfishsheet.test.js)'
+    ['coral:genus:Acropora', 'fish:family:Damselfishes', 'fish:family:Damselfishes fish:family:Wrasses'],
+    'the corals’ ids and the fish’s are the scheme’s (their own switches, steps 6c and 6b: tests/idswitchcoralsheet.test.js, tests/idswitchfishsheet.test.js)'
   );
   // Offered: the units of its items in the scheme, its roles untouched
   const of = JSON.parse(ref[0][H('Offered')]);
@@ -274,7 +274,7 @@ test('what the script keeps: the scheme’s ids for the sea slugs, the old ones 
     for (const key of Object.keys(copies[0]).filter(k => k !== '_acct'))
       assert.strictEqual(copies[c][key], copies[0][key], ['', 'new', 'mixed'][c] + ': ' + key);
   assert.ok(Object.keys(JSON.parse(copies[0]['reefid-sync-seaslug-progress'])).every(k => k === '~level' || /^seaslug:/.test(k)));
-  assert.ok(Object.keys(JSON.parse(copies[0]['reefid-sync-coral-progress'])).includes('Acropora'));
+  assert.ok(Object.keys(JSON.parse(copies[0]['reefid-sync-coral-progress'])).includes('coral:genus:Acropora'), 'the corals’ too (step 6c)');
   const tree = k => vm.runInContext('boardUnits_(CORE_.subjectOf("seaslug"))', rows[k].ctx);
   assert.deepStrictEqual(
     copy(tree('old')),
@@ -464,7 +464,7 @@ test('a unit’s caches are keyed apart by the form it is kept in: nothing cache
   assert.ok(
     Object.keys(x.cache)
       .filter(k => /^(sgen|stree|svar|scur)/.test(k) && /fish|coral/.test(k))
-      .every(k => !/~s/.test(k)),
-    'the others’ keys do not move'
+      .every(k => /~s/.test(k)),
+    'the others’ keys, in the scheme already (steps 6b and 6c), are as they were'
   );
 });

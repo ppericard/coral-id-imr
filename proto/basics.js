@@ -35,9 +35,15 @@
     valleys: {g: 'Platygyra', f: 'platygyra-macro-745204314', h: 768}
   };
   // The photo object of data.json (credit, observation) for the enlarged view.
+  // (its genus named by name, as this module's lists do: the unit is that name in the scheme, core.js unitIn)
+  const U = n =>
+    unitIn(
+      SUBJECTS.find(S => S.flat),
+      n
+    );
   const pobj = s => {
-    const g = DATA.gen[s.g];
-    return {...((g && [...allPhotos(g), ...(DATA.course[s.g] || [])].find(p => p.f === s.f)) || {f: s.f}), genus: s.g};
+    const g = DATA.gen[U(s.g)];
+    return {...((g && [...allPhotos(g), ...(DATA.course[U(s.g)] || [])].find(p => p.f === s.f)) || {f: s.f}), genus: s.g};
   };
   const pctX = (x, b) => (((x - b[0]) / b[2]) * 100).toFixed(2) + '%';
   const pctY = (y, b) => (((y - b[1]) / b[3]) * 100).toFixed(2) + '%';
@@ -383,7 +389,7 @@
       ]
     ]
   ];
-  const known = (g, f) => !!DATA.gen[g] && [...allPhotos(DATA.gen[g]), ...(DATA.course[g] || [])].some(p => p.f === f);
+  const known = (g, f) => !!DATA.gen[U(g)] && [...allPhotos(DATA.gen[U(g)]), ...(DATA.course[U(g)] || [])].some(p => p.f === f);
   const FORM_CHECK = [
     ['B', 'Stylophora', 'stylophora-wide-746236515'],
     ['F', 'Montipora', 'montipora-wide-745675047'],

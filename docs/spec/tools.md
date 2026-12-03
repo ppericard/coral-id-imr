@@ -485,6 +485,16 @@ subject is a test case, not the definition of the target.
   prints the usage on stderr and exits 2. Both come before anything is read or written: the bare call is a write (the
   import) only when it is a bare call, never by fall-through. `tests/toolargs.test.js` runs each on a scratch copy and
   asserts `data/` and `judging/` unchanged.
+  **The same for every `apply_*.py`, `fetch_approved.py`, `fetch_imr_originals.py`, `fetch_local.py`, `commonness.py`,
+  `coral_presence.py`, `curplay.py`, `photo_metrics.py`, `r2_move.py` and `tree_section.py`** (REE-385, second part):
+  `--help` exits 0, and an unknown flag, a stray word (a genus or subject that does not exist, a directory that is not
+  one) or a value flag with no value exits 2, before anything is read, fetched, written or deleted. The `apply_*.py`
+  one-shots take no argument besides the `--check`, `--list` or `--files` their header names; `fetch_local.py` takes
+  `[Genus ...]`, `--plan`, `--tidy`, `--own`, `--dauin N`, `--ph N` and `--ph-all`; `fetch_approved.py` takes `--games`,
+  `--fish`, `--all-remote-unused` and `--out DIR`; `r2_move.py` lists by default (read only, no network) and only
+  `--verify` (network) and `--apply` (deletes from `img/`) go further. `fetch_fish.py`, `fetch_fishbase.py` and
+  `fetch_seaslugs.py` were argparse already (strict). `tests/toolargs2.test.js` runs all of them on a scratch copy and
+  asserts every file unchanged and no network connection opened (a `sitecustomize` refuses and logs any socket connect).
 - **`excluded.py`, `data/excluded.json`**: shared helper for the excluded photos: imports skip them, `drop_excluded` keeps
   what it removes in `data/excluded.json`, `restore_unexcluded` puts back what Pierre restored
   ([photos.md › Excluded photos](photos.md#excluded-photos)). `apply_excluded_archive.py` seeds `data/excluded.json` from git

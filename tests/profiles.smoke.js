@@ -229,7 +229,8 @@ const server = http.createServer((req, res) => {
     // not met yet, which only the opening draws (openPick, when a question opens one: model.js openChance); the genus
     // draw of the questions themselves never asks them before their card; off, never drawn. Every slate genus met and
     // half way (nothing shaky: the opening is wide open), none of the bonus genera met.
-    const B = BONUS.filter(n => GX(n));
+    // (the app's bonus units: core.js BONUS is the genus names, BONUS_U the corals' units in the scheme, REE-256 step 6c)
+    const B = BONUS_U.filter(n => GX(n));
     if (B.length) {
       P = {};
       stateBump();
@@ -244,6 +245,7 @@ const server = http.createServer((req, res) => {
       out.bonusPick = B.includes(openPick([...G, ...B].filter(n => !introduced(n))));
       out.bonusOff = (bonusSet(false), pool().filter(isBonus).length);
     }
+    out.bonusN = B.length; // the check below fails when no bonus genus was found, instead of passing as skipped
     // Online calibration (CAL): on a genus the player holds, a photo nobody has answered yet comes up more often than its
     // rated twins (made-up ratings at each photo's own prior difficulty: its genus offset, model.js photoDiff).
     {
@@ -341,6 +343,7 @@ const server = http.createServer((req, res) => {
   for (const [k, v] of Object.entries(R))
     if (v.early && v.early.length) fails.push(`${k}: ${v.early.join(', ')} at 95% before being asked beside a look-alike`);
   // Nothing shaky: the opening chance is 1 (its pace is then openPace's: at most OPEN.MAX genera in OPEN.WIN answers).
+  if (!R.bonusN) fails.push('no bonus genus found among the app’s units (BONUS_U)');
   if (R.bonusOpen !== 1 || !R.bonusPick || R.bonusOff)
     fails.push(`bonus genera not met: opening chance ${R.bonusOpen} (1 expected), opened: ${R.bonusPick}; off: ${R.bonusOff} in the pool`);
   if (!(R.cal.with > 1.3 * Math.max(10, R.cal.without)))

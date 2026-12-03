@@ -168,8 +168,12 @@ test('a left-out or flagged answer moves no photo difficulty and adds no genus o
   const st = fresh(s);
   assert.strictEqual(st.skip.photos, 12, "Tom's Porites answers are flagged");
   assert.deepStrictEqual(st.photos['acropora-wide-1'], want.photos['acropora-wide-1']);
-  assert.ok(!('Zzz' in st.gd), 'no genus offset for the left-out answers');
-  assert.deepStrictEqual(Object.keys(st.gd), ['Acropora'], 'Porites rated by no answer: no offset');
+  assert.ok(!('Zzz' in st.gd) && !('coral:genus:Zzz' in st.gd), 'no genus offset for the left-out answers');
+  assert.deepStrictEqual(
+    Object.keys(st.gd),
+    ['coral:genus:Acropora'],
+    'Porites rated by no answer: no offset (the corals’ units are the scheme’s: step 6c)'
+  );
 });
 
 // P2-3 and P2-4: the real game pools, read from this checkout as the script reads them from GitHub main, against the
@@ -427,13 +431,13 @@ test('unchecked stats made under the lock are never served as checked by the pub
   // A fish photo under a coral genus, then a replay under the lock: its stats are made with no pool, and cached.
   s.post({name: 'Bot', pin: '3333', data: {}, summary: {}, answers: run('b', {ph: bfly}), rv: 0});
   assert.ok(!s.cache['pool4fish~s'], 'nothing fetched under the lock');
-  assert.strictEqual(JSON.parse(s.cache.stats17).chk, 0, 'cached as unchecked');
-  assert.strictEqual(rated(JSON.parse(s.cache.stats17), bfly), 12);
+  assert.strictEqual(JSON.parse(s.cache['stats17:coral~s']).chk, 0, 'cached as unchecked');
+  assert.strictEqual(rated(JSON.parse(s.cache['stats17:coral~s']), bfly), 12);
   // The public stats: the pools read, the ratings checked, cached as checked.
   const pub = s.get({stats: '1'});
   assert.strictEqual(rated(pub, bfly), 0, 'the fish photo under a coral genus rates nothing');
   assert.match(String(s.cache['pool4fish~s']), /^#\d+$/);
-  assert.strictEqual(JSON.parse(s.cache.stats17).chk, 1);
+  assert.strictEqual(JSON.parse(s.cache['stats17:coral~s']).chk, 1);
   assert.strictEqual(rated(s.post({readStats: 1, token: TOK}), bfly), 0);
   // A replay under the lock now takes the checked stats from the cache.
   const before = JSON.stringify(n);

@@ -28,8 +28,9 @@ test('a fish sheet address names its rank: family, genus or species, and back', 
   }
   // The corals' genus sheet is under the corals' prefix; a fish word means nothing without the fish prefix, nor a coral
   // word with it, and the corals' old address, with no prefix, names no sheet.
-  assert.strictEqual(C.routeOut('g-Acropora', CORAL), 'coral/learn/genus/Acropora');
-  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'g-Acropora');
+  // (the corals' page key holds the unit in the scheme since step 6c; the address keeps the name)
+  assert.strictEqual(C.routeOut('g-coral:genus:Acropora', CORAL), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'g-coral:genus:Acropora');
   assert.strictEqual(C.routeIn('#learn/genus/Acropora').key, null);
   assert.strictEqual(C.routeIn('#learn/family/Damselfishes').key, null);
   assert.strictEqual(C.routeIn('#coral/learn/family/Damselfishes').key, null);
