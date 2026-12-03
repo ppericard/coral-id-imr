@@ -1660,6 +1660,39 @@ const SCI_SP = {
 // the tree is its input): sciNowCalc computes it.
 const sciNowCalc = () => (TREEU ? TREEU.sci || [] : []);
 const sciNow = dataView('sciNow', sciNowCalc);
+// What the subject in force declares for its hunts (core.js huntDef: the species look-alike pairs, the young that look
+// different, the phases, the species least seen near Dauin). Reading every species' photos, building it costs more than an
+// answer should pay, so it is built in small idle slices (core.js huntSteps, idleSoon), asked for when the photo quiz shows
+// something (quiz.js quizPhoto, as the typed names' index) or the achievements page is drawn (progress.js viewAch), never at
+// start-up. Kept per subject for its tree and its file, and null until built: no hunt is tested, nor lost, meanwhile
+// (progress.js achNow, huntReady). A slice stops at the idle deadline (8 ms without one), so a sheet reply or a tap is never
+// kept waiting; a tree made again meanwhile starts the build over. Its data is the same whatever the answers.
+const HUNT_OF = {};
+let HUNT_SOON = 0,
+  HUNT_JOB = null;
+function huntSoon() {
+  if (HUNT_SOON || !TREEU || !TREEF || typeof idleSoon !== 'function') return;
+  if (HUNT_OF[TREE_AT] && HUNT_OF[TREE_AT].u === TREEU && HUNT_OF[TREE_AT].f === TREEF) return;
+  HUNT_SOON = idleSoon(dl => {
+    HUNT_SOON = 0;
+    const id = TREE_AT;
+    if (!id || !TREEU || !TREEF || (HUNT_OF[id] && HUNT_OF[id].u === TREEU && HUNT_OF[id].f === TREEF)) return;
+    if (!HUNT_JOB || HUNT_JOB.id !== id || HUNT_JOB.u !== TREEU || HUNT_JOB.f !== TREEF)
+      HUNT_JOB = {id, u: TREEU, f: TREEF, g: huntSteps(TREEF, TREEU)};
+    const t0 = performance.now();
+    let r;
+    do r = HUNT_JOB.g.next();
+    while (!r.done && (dl && typeof dl.timeRemaining === 'function' ? dl.timeRemaining() > 2 : performance.now() - t0 < 8));
+    if (!r.done) return void huntSoon();
+    HUNT_OF[id] = {u: HUNT_JOB.u, f: HUNT_JOB.f, v: r.value};
+    HUNT_JOB = null;
+    if (typeof achHuntReady === 'function') achHuntReady();
+  });
+}
+const huntOf = () => {
+  const H = TREE_AT && HUNT_OF[TREE_AT];
+  return H && H.u === TREEU && H.f === TREEF ? H.v : null;
+};
 // A coral photo's taxon: its iNaturalist species (t), only within the genus asked n (a photo moved keeps its old name)
 // and when sure: Research Grade (no gid) or Pierre's own (rule S2). The corals have no common names.
 const coralTaxon = (p, n) => {
@@ -2514,6 +2547,8 @@ const TREE_UNITS = {
   core: () => (TREEU ? TREEU.c1 : []),
   // Its circles, for the achievements that read them (progress.js achSnap circ; core.js FISH_ACH, SEASLUG_ACH).
   circles: () => (TREEU ? [TREEU.c1, TREEU.c2, TREEU.c3] : []),
+  // Its hunts' data (core.js huntDef; progress.js achSnap hunt, ACH_H), the same rule for every tree subject.
+  hunt: () => huntOf(),
   // Circle 2 once every circle-1 unit was asked, circle 3 at its gate (treeGate, treeC3).
   gate: treeGate,
   // How a Memory pair is made (proto/pairs.js MEMORY): two photos of one unit that show it differently (one view per unit:
@@ -3213,7 +3248,7 @@ const UNITS = {
     lede: 'The sea slug genera, by their scientific names, in their families. Photos: iNaturalist.',
     // The achievements page's ? text (progress.js viewAch).
     achHelp: () =>
-      `<p class="lede">Achievements mark milestones of your sea slug learning: genera met, genera at each level (Open Water, Advanced, Divemaster, Instructor), families with every genus at Advanced, the nudibranch genera and those of the other groups, the genera the quiz opens first at Advanced, your sea slug % every 10 points, and the species at Advanced by their scientific names, the stars among them. Never time spent. They are the sea slugs’ own: your coral and fish achievements are on their own sides. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback); they never count in your progress. The share of players counts everyone who signed in.</p>`,
+      `<p class="lede">Achievements mark milestones of your sea slug learning: genera met, genera at each level (Open Water, Advanced, Divemaster, Instructor), families with every genus at Advanced, the nudibranch genera and those of the other groups, the genera the quiz opens first at Advanced, your sea slug % every 10 points, and the species at Advanced by their scientific names, the stars among them, and Sea slug basics done. Never time spent. They are the sea slugs’ own: your coral and fish achievements are on their own sides. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback); they never count in your progress. The share of players counts everyone who signed in.</p>`,
     listBy: 'family',
     progHelp: () =>
       `<p class="lede"><b>To learn a sea slug genus</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a genus back, for the genus you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. A <b>species</b> has no exam of its own: from the same entry, right answers on two different days (some of them slipped unannounced into the quiz) tick it off a hidden checklist, and the species of its genus that are at that point become Instructors together once every one is ticked and at least ${TYPED.exam} typed answers of their exam were right. A <b>?</b> tile is a genus you have not met yet: it shows once it opens. The sea slugs have their own leaderboard and achievements.</p>`,

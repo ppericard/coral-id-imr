@@ -595,7 +595,8 @@ test('replies, an app that names no subject: byte for byte the reply it always h
     Object.keys(o.statsFish.photos).length > 0 && Object.keys(o.statsFish.conf).length > 0 && Object.keys(o.statsFish.gd).length > 0,
     'statistics to compare'
   );
-  assert.deepStrictEqual(o.save.bt, {fish: sumOf(treeOf(speller('old')))});
+  // (the sea slugs have a score too: their checksum, '' while no app sent them a tree)
+  assert.deepStrictEqual(o.save.bt, {fish: sumOf(treeOf(speller('old'))), seaslug: ''});
   assert.ok(!/(coral|fish|seaslug):(family|genus|species|sciname):/.test(JSON.stringify(o)), 'no id of the new form in any reply');
 });
 
@@ -651,7 +652,7 @@ test('replies, an app that names the subjects: the new form, and idDown of it is
   }
   // the checksums: the copy and the leaderboard tree as the app holds them
   assert.strictEqual(n.light.sum, C.dataSum(copyOf(speller('new'))));
-  assert.deepStrictEqual(n.save.bt, {fish: sumOf(treeOf(speller('new')))});
+  assert.deepStrictEqual(n.save.bt, {fish: sumOf(treeOf(speller('new'))), seaslug: ''});
   assert.notStrictEqual(n.save.bt.fish, old.out.save.bt.fish);
   // the hold carries no unit
   assert.deepStrictEqual([n.save.hold, n.save.holdIds, n.light.holds], [old.out.save.hold, old.out.save.holdIds, old.out.light.holds]);

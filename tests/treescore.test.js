@@ -1,7 +1,7 @@
 require('./slot.js').testGuard();
-// The fish global score (its formula, the commonness weights and the square-root display; docs/FISH_PATH.md "My
-// progress (fish)"): core.js rankWeights, treeScore and treeScoreTree, and the
-// subject's constants (SUBJECTS fish score).
+// The global score of the tree subjects (its formula, the commonness weights and the square-root display; docs/FISH_PATH.md
+// "My progress (fish)"): core.js rankWeights, treeScore and treeScoreTree, and the subjects' constants (SUBJECTS score,
+// core.js TREE_SCORE). The fish's tree, families on the trunk; the sea slugs', their genera on the trunk.
 const test = require('node:test');
 const assert = require('node:assert');
 const C = require('../core.js');
@@ -183,4 +183,151 @@ test('treeScoreTree on fish.json: every family of the slate, every game species 
   assert.strictEqual(C.treeScore(all, Tr, K).pct, Math.round(100 * Math.sqrt(0.25 + 0.75 * 0.8 * 0.5 * gw)));
   assert.strictEqual(gw, 1, 'every species under a genus unit');
   assert.strictEqual(C.treeScore(all, Tr, K).pct, 74);
+});
+
+// ---- The trunk at the unit rank (docs/decisions/2026-12-04-seaslug-score-tree-core.md) ----
+
+// The units the trees are made over as the sheet makes them (core.js treeBoardTree): treeGen's at the unit rank, with the
+// replay's genera and species units. The app's own tree is this one (tests/structure.test.js, with app.js treeGenera).
+const boardUnits = (F, unit) => {
+  const X = C.treeGen(F, {}, undefined, unit);
+  return {...X, gen: {...C.treeReplayGen(F, unit), ...X.gen}};
+};
+
+// The function as it was when the trunk was the families of the slate and the weights near Dauin, kept word for word as
+// the fish's reference: the generalisation must leave the fish's trees as they were, entry by entry, weight by weight.
+function fishTreeBefore(X, F, on, sci) {
+  const own = sci ? new Set(C.treeSpUnits(F, X, 'sci').map(u => u.s.id)) : null,
+    sp = new Map((F.species || []).map(s => [s.id, s])),
+    fam = new Map((F.families || []).map(f => [f.id, f])),
+    fams = [...X.c1, ...X.c2, ...X.c3].filter(id => fam.has(id)),
+    L = fams.flatMap(id => (fam.get(id).species || []).filter(x => sp.has(x)).map(x => [sp.get(x), id])),
+    w = C.rankWeights(L.map(([s]) => (s.present || {}).dauinU || 0)),
+    fw = {},
+    pack = new Map(),
+    r4 = x => Math.round(x * 1e4) / 1e4,
+    circ = id => X.gen[id].circle || 1,
+    sub = C.idSubjectOf(F);
+  L.forEach(([s, id], i) => {
+    fw[id] = (fw[id] || 0) + w[i];
+    const g = s.genus && X.gen[s.genus] ? s.genus : '',
+      cn = on && (s.cn || []).length ? C.spUnitId('cn', s.id, sub) : '';
+    if (own && own.has(s.id)) {
+      const u = C.spUnitId('sci', s.id, sub);
+      return pack.set(u, [w[i], g, u, cn ? [cn] : on || !s.common ? null : [], circ(id)]);
+    }
+    if (cn) return pack.set(cn, [w[i], g, '', [cn], circ(id)]);
+    const named = on ? false : !!s.common,
+      key = g + '|' + circ(id) + '|' + named,
+      e = pack.get(key) || [0, g, '', named ? [] : null, circ(id)];
+    e[0] += w[i];
+    pack.set(key, e);
+  });
+  return {f: fams.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
+}
+
+test('the fish: every tree is the one it was before the trunk read the unit rank, entry by entry and weight by weight', () => {
+  // fish.json as the app reads it and as the sheet reads it (core.js idsOfFile: the scheme's ids)
+  [F, C.idsOfFile(F, 'fish.json')].forEach(Fx => {
+    const X = boardUnits(Fx);
+    // the three trees (app.js treeGenera: tree, treeSp, treeSci; UNITS fish tree and the board's are treeSci)
+    [
+      [false, false],
+      [true, false],
+      [true, true]
+    ].forEach(([on, sci]) => {
+      const now = C.treeScoreTree(X, Fx, on, sci),
+        was = fishTreeBefore(X, Fx, on, sci);
+      assert.strictEqual(now.f.length, 65, 'the 65 families in play on the trunk');
+      assert.deepStrictEqual(now, was, `on ${on}, sci ${sci}`);
+    });
+    // the board's tree as the sheet makes it (SUBJECTS fish replayed tree)
+    assert.deepStrictEqual(C.treeBoardTree(Fx), fishTreeBefore(X, Fx, true, true));
+    assert.deepStrictEqual(C.subjectOf('fish').replayed.tree(Fx), C.treeBoardTree(Fx));
+    assert.strictEqual(C.treeBoardTree(Fx).s.length, 662);
+  });
+  // the fish's constants, which the sea slugs share (core.js TREE_SCORE)
+  assert.deepStrictEqual(K, {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5});
+});
+
+// The sea slugs (seaslug.json, as the sheet reads it): their genera, the units they play from the start, on the trunk.
+const SS = C.idsOfFile(require('../seaslug.json'), 'seaslug.json'),
+  SK = C.subjectOf('seaslug').score;
+
+test('the sea slugs: 78 genera on the trunk, 206 species credited S, weights over their area', () => {
+  assert.strictEqual(SK, K, "the fish's constants, one set");
+  const T = C.treeBoardTree(SS, 'genus'),
+    sum = a => a.reduce((t, x) => t + x, 0),
+    gid = new Set(SS.genera.map(g => g.id));
+  // The trunk: every genus of the game once, at its circle (its best species').
+  assert.strictEqual(T.f.length, 78);
+  assert.ok(T.f.every(([u]) => gid.has(u)));
+  assert.deepStrictEqual(
+    [1, 2, 3].map(c => T.f.filter(e => e[2] === c).length),
+    [24, 22, 32]
+  );
+  // The branches: each species once, by its scientific-name unit under its genus, no common name at all (null): its
+  // credit is S, the larger of its own bar and half its genus's.
+  const sp = new Map(SS.species.map(s => [s.id, s]));
+  assert.strictEqual(T.s.length, 206);
+  assert.strictEqual(new Set(T.s.map(e => e[2])).size, 206);
+  T.s.forEach(([, g, u, names]) => {
+    const s = SS.species.find(x => C.spUnitId('sci', x.id, C.idSubjectOf(SS)) === u);
+    assert.ok(s && names === null && g === s.genus, u);
+  });
+  // The weights: each species by its distinct observers over the Philippines (present.area), never near Dauin (none has
+  // dauinU: all would weigh the same); a genus weighs the sum of its species'.
+  assert.ok(SS.area && SS.species.every(s => !(s.present || {}).dauinU));
+  const ids = SS.species.map(s => s.id),
+    w = C.rankWeights(ids.map(id => sp.get(id).present.area)),
+    wOf = new Map(ids.map((id, i) => [id, w[i]]));
+  assert.ok(new Set(w).size > 20, 'weights by commonness, not equal');
+  near(sum(T.f.map(e => e[1])), sum(w), 0.01);
+  near(sum(T.s.map(e => e[0])), sum(w), 0.01);
+  SS.genera.forEach(g => near(T.f.find(e => e[0] === g.id)[1], sum(g.species.map(id => wOf.get(id))), 1e-3));
+  // The ceiling: every genus and every species learned gives 100 before the cap (99 shown until the ultimate exam).
+  const units = [...T.f.map(e => e[0]), ...T.s.map(e => e[2])],
+    all = C.treeScore(Object.fromEntries(units.map(u => [u, {mx: 1}])), T, SK);
+  assert.deepStrictEqual([all.pre, all.pct], [100, 99]);
+  // Q257: the genera alone stay under the level: every genus learned and no species gives √0.625, 79%.
+  const gen = C.treeScore(Object.fromEntries(T.f.map(e => [e[0], {mx: 1}])), T, SK);
+  assert.deepStrictEqual([gen.pct, gen.S, gen.scientific, gen.entries], [79, 0.5, 0, 1]);
+  // One rank does both jobs: the Genera component is the Entries one, for any bars (up to the weights' rounding to 1e-4).
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 20; i++) {
+    const P = Object.fromEntries(T.f.map(e => [e[0], {ok: 5, ko: 1, dp: C.DOM_PRIOR, ds: rnd()}])),
+      R = C.treeScore(P, T, SK);
+    near(R.genera, R.entries, 1e-4);
+    Object.values(R.by).forEach(o => near(o.genera, o.entries, 1e-4));
+  }
+});
+
+test('the sea slugs: their declaration is the tree at their unit rank; the trees without species units pack them by genus', () => {
+  assert.deepStrictEqual(C.subjectOf('seaslug').replayed.tree(SS), C.treeBoardTree(SS, 'genus'));
+  // without the scientific species: the species packed by genus and circle, the trunk the same
+  const X = boardUnits(SS, 'genus');
+  [false, true].forEach(on => {
+    const T = C.treeScoreTree(X, SS, on);
+    assert.deepStrictEqual(T.f, C.treeBoardTree(SS, 'genus').f);
+    assert.ok(T.s.length && T.s.every(e => e[2] === '' && e[1]));
+  });
+});
+
+// Synthetic players with every genus at one bar and no species (the study's crossover, docs/reviews/2026-12-04-seaslug-
+// score-tree-study.md §2.2): the tree raises the genera's mean below 62.5%, lowers it above (√0.625 b = b at b = 0.625),
+// by 21 points at 100%.
+test('the sea slugs: every genus at one bar, no species: the tree against the genera mean, crossover at 62.5%', () => {
+  const T = C.treeBoardTree(SS, 'genus'),
+    slate = T.f.map(e => e[0]),
+    at = b => Object.fromEntries(slate.map(u => [u, b === 1 ? {ok: 9, ko: 0, mx: 1} : {ok: 5, ko: 1, dp: C.DOM_PRIOR, ds: b}])),
+    grid = [0.1, 0.3, 0.5, 0.6, 0.625, 0.7, 0.8, 0.9, 0.95, 1],
+    today = grid.map(b => C.pctOf(at(b), slate)),
+    tree = grid.map(b => C.treeScore(at(b), T, SK).pct);
+  assert.deepStrictEqual(today, [10, 30, 50, 60, 63, 70, 80, 90, 95, 100]);
+  assert.deepStrictEqual(tree, [25, 43, 56, 61, 63, 66, 71, 75, 77, 79]);
+  grid.forEach((b, i) => {
+    near(C.treeScore(at(b), T, SK).raw, 0.625 * b, 1e-9);
+    assert.ok(b < 0.625 ? tree[i] >= today[i] : b > 0.625 ? tree[i] < today[i] : tree[i] === today[i], String(b));
+  });
 });

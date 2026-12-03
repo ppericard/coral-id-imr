@@ -598,6 +598,36 @@ test("treeBoardTree is the app's own score tree (app.js UNITS tree), with and wi
   assert.deepStrictEqual([T0.f.find(x => x[0] === C3)[2], T1.f.find(x => x[0] === C3)[2]], [1, 3]);
 });
 
+// The sea slugs' tree (docs/decisions/2026-12-04-seaslug-score-tree-core.md): the same function at their unit rank, their
+// genera on the trunk, is the tree their app makes from its own units (app.js treeGenera at the genus, treeSci), in the ids
+// the app holds and in those the sheet reads (core.js idsOfFile), under the structure published.
+test("treeBoardTree at the sea slugs' unit rank is their app's own tree, and their declaration", () => {
+  const SEA = C.subjectOf('seaslug'),
+    raw = JSON.parse(src('seaslug.json')),
+    ctx = {
+      DOM: {EX: 0.9},
+      easyCover: C.easyCover,
+      treeScoreTree: C.treeScoreTree,
+      treeSpUnits: C.treeSpUnits,
+      treeGenSets: C.treeGenSets,
+      rankWeights: C.rankWeights,
+      ORG: C.ORG
+    };
+  vm.createContext(ctx);
+  vm.runInContext(
+    block(src('app.js'), 'function treeGenera(X, F) {', '\n}\n', {through: 1, file: 'app.js'}) + '\nthis.treeGenera = treeGenera;',
+    ctx
+  );
+  [raw, C.idsOfFile(raw, 'seaslug.json')].forEach(R => {
+    const A = C.contentApply(SEA, R, CUR),
+      X = ctx.treeGenera(C.treeGen(A, {}, undefined, C.unitRankOf(SEA)), A),
+      T = C.treeBoardTree(A, 'genus');
+    assert.deepStrictEqual(T, C.treeScoreTree(X, A, true, true));
+    assert.deepStrictEqual(SEA.replayed.tree(A), T);
+    assert.deepStrictEqual([T.f.length, T.s.length], [78, 206]);
+  });
+});
+
 test('rule D8: the board ranks by the tree the sheet makes under the structure in force, with no device saving', () => {
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),

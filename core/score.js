@@ -54,21 +54,30 @@
     return w;
   }
   // The tree of a subject's global score (treeScore, SUBJECTS score; docs/LEARNING.md "Fish: the global score, built"):
-  // the families of the slate on the trunk, each weighted by the sum of its species' weights (rankWeights over
-  // fish.json present.dauinU); on the branches every species of those families with its units, its genus when the game
-  // has it as a unit (treeGenSets), the species with no unit of their own packed by genus and circle, the circle the
-  // family's. on: the species level on: each species with a common-name unit (treeSpUnits)
-  // has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species is packed. sci: the scientific
-  // species level on: each species with a scientific unit has an entry of its own, that unit in
-  // the scientific place, its common-name unit as above (none: null), so a player with none of them answered scores
-  // what the tree without them gives.
+  // on the trunk, the units the game plays from the start, at the subject's unit rank (treeGen X.unit: the families of
+  // the fish, the genera of the sea slugs), each weighted by the sum of its species' weights (rankWeights over the
+  // distinct observers of each species: present.area over the tree's own area when it names one, F.area, as the
+  // commonness cm reads it; else present.dauinU, near Dauin); on the branches every species of those units with its
+  // units, its genus when the game has it as a unit (treeGenSets), the species with no unit of their own packed by genus
+  // and circle, the circle the trunk unit's. A trunk unit's species are those it plays when it lists them (a genus unit,
+  // treeGenUnits: its species in a circle), else its record's in F. on: the species level on: each species with a
+  // common-name unit (treeSpUnits) has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species
+  // is packed. sci: the scientific species level on: each species with a scientific unit has an entry of its own, that
+  // unit in the scientific place, its common-name unit as above (none: null, its credit its scientific value alone), so
+  // a player with none of them answered scores what the tree without them gives. The fish's tree is the one it was
+  // before the trunk read the unit rank (tests/treescore.test.js).
   function treeScoreTree(X, F, on, sci) {
     const own = sci ? new Set(treeSpUnits(F, X, 'sci').map(u => u.s.id)) : null,
       sp = new Map((F.species || []).map(s => [s.id, s])),
-      fam = new Map((F.families || []).map(f => [f.id, f])),
-      fams = [...X.c1, ...X.c2, ...X.c3].filter(id => fam.has(id)),
-      L = fams.flatMap(id => (fam.get(id).species || []).filter(x => sp.has(x)).map(x => [sp.get(x), id])),
-      w = rankWeights(L.map(([s]) => (s.present || {}).dauinU || 0)),
+      rec = new Map(((X.unit === 'genus' ? F.genera : F.families) || []).map(r => [r.id, r])),
+      trunk = [...X.c1, ...X.c2, ...X.c3].filter(id => rec.has(id)),
+      spOf = id => (X.gen[id] && Array.isArray(X.gen[id].species) ? X.gen[id].species : rec.get(id).species) || [],
+      L = trunk.flatMap(id =>
+        spOf(id)
+          .filter(x => sp.has(x))
+          .map(x => [sp.get(x), id])
+      ),
+      w = rankWeights(L.map(([s]) => (s.present || {})[F.area ? 'area' : 'dauinU'] || 0)),
       fw = {},
       pack = new Map(),
       r4 = x => Math.round(x * 1e4) / 1e4,
@@ -92,7 +101,7 @@
       e[0] += w[i];
       pack.set(key, e);
     });
-    return {f: fams.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
+    return {f: trunk.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
   }
   // A subject's global score and its components, from one computation (docs/LEARNING.md "Fish: the global score,
   // built"; docs/spec/fish-game.md "The fish global score"); every unit keeps its own bar (scoreOf), this only adds

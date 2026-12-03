@@ -537,6 +537,8 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       `2: the achievements page: ${ach.n} ${ach.head}`
     );
     check(/sea slug learning/.test(ach.help || '') && !/Fish whisperer|Course director/.test(ach.text), '2: its own ? text and list');
+    // REE-228: its ? text names Sea slug basics done, as the fish's names Fish basics done (the list holds ssbasics, first)
+    check(/and Sea slug basics done\./.test(ach.help || '') && !/Fish basics/.test(ach.help || ''), '2: its ? text names Sea slug basics');
     // REE-300: a visit that writes only the visited subject's records keeps the subject on screen's state version (app.js
     // dataBack), which holds only if no state view reads another subject's records. Each other subject visited as a
     // sync's merge writes it (a unit's record stored, a unit opened in its intro map, its settings stored), then every

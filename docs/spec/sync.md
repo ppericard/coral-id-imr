@@ -550,7 +550,8 @@ The device keeps the saved copy at the revision it merged against (`SYNC.sd` `{r
 key names, no `_acct`; `sdSeen` after a load, `sdSaved` after a save, checked against the reply's `sum`). Then:
 
 1. **No load before a save** (`skipPull`) when the copy is held at `SYNC.srv`, the account's generation is known, no
-   answers are logged from a refused save (`lg`), no anonymous answers wait to move, no send's reply is missing, and it
+   answers are logged from a refused save (`lg`) nor is a recovery replay due after a restore (below, "Confirmed answers
+   kept"), no anonymous answers wait to move, no send's reply is missing, and it
    is not the page's first sync (which still loads: `repsPulled`). The held copy is merged as a load would have brought
    it (unchanged: `mine`). If another device saved since, the save's `at` gets `stale` with the load itself (`Code.gs`
    `load_`, read once the lock is released), before anything is counted or logged, and the app merges it and saves again
@@ -585,7 +586,8 @@ in `SAVE.TIMEOUT`, a reply that is not the sheet's JSON) or the script failed in
 and written it and another device saved over it since, so a plain merge could count its answers twice; the replay of
 the log counts each once by its id. A subject whose replay that load cannot adopt (no replay in the reply, an answer
 queued here older than the log's last one, the fish units not in yet) waits instead of merging, its rules version back
-to 0 (`mergeSubject` `waitRp`). Tested in `tests/lightsave.test.js` (with a property test of light devices, a classic
+to 0 (`mergeSubject` `waitRp`). A subject's recovery replay after a restore takes the same path (below, "Confirmed
+answers kept"). Tested in `tests/lightsave.test.js` (with a property test of light devices, a classic
 one and an older app on one account); the harness is `tests/syncpage.js`.
 
 ### A save that fails
@@ -616,26 +618,41 @@ one and an older app on one account); the harness is `tests/syncpage.js`.
 A sheet restored from its backup has lost every answer confirmed since that backup, and the queue drops an answer once
 the sheet confirms it. So each device keeps the answers the sheet confirmed for about 14 days and sends them again, once,
 to a restored sheet (Pierre, 2026-11-27, REE-335; [decision](../decisions/2026-11-27-keep-confirmed-answers.md)).
-`sync.js` `ACKED`, `ackedBatch`, `ackedAdd`, `anonMoved`; `tests/acked.test.js`.
+`sync.js` `ACKED`, `ackedBatch`, `ackedAdd`, `ackedSignal`, `ackedClear`, `anonMoved`; `tests/acked.test.js`.
 
 - **Kept**: a reply that says `log` puts the answers of that send whose id the sheet takes in `reefid-acked`, a record
-  of this device only, for the account signed in: `{n, u, L, r, h}`, `n` the name, `u` the sheet's address that
+  of this device only, for the account signed in: `{n, u, L, r, h, p}`, `n` the name, `u` the sheet's address that
   confirmed them (`app.js` `SYNC_URL`), `L` the answers, each `[time confirmed, answer as queued]`. One confirmed more
   than `ACKED.DAYS` (14) ago is no longer read, nor written again. At most `ACKED.MAX` (2,000, as `LOG0` keeps); a
   storage that refuses the record keeps its newer half, then nothing (the queue's own record matters more). Read again
   and written at once at each confirmation, so another tab's confirmed answers stay in it.
 - **The restore signal is a new address**: a restored sheet is a new spreadsheet with a new script, deployed at a new
-  `/exec` address that the app's `SYNC_URL` then names ([BACKUP.md](../BACKUP.md) "Restore", step 5). The next save
-  (the start-up sync makes one) finds the record under another address: its answers move to `r`, an Events line says
-  `sheet address changed: N confirmed answers to send again`, and the record names the new address, so they go once.
+  `/exec` address that the app's `SYNC_URL` then names ([BACKUP.md](../BACKUP.md) "Restore", step 5). The next sync
+  reads the signal before its load (`ackedSignal`, in `syncOnce` and `syncPull`) and finds the record under another
+  address: its answers move to `r`, an Events line says `sheet address changed: N confirmed answers to send again`, the
+  record names the new address, so they go once, and every subject the sheet replays is marked for its recovery replay
+  (below), answers kept or not.
 - **Sent again**: each save carries, after the whole queue, up to `ACKED.BATCH` (500) of `r`, never more than the 2,000
   answers the sheet logs from one send (`ACKED.SEND`, `Code.gs` `logAnswers_`), and the next batch follows a save that
   leaves some (`ackedDue`, also read by `syncPull`). The sheet logs only the ids it does not hold (`freshAnswers_`,
   `newIds_`): an answer the backup kept is neither logged nor counted twice, nor counted by the cap of 3,000 new answers
   per name every 6 hours. A save with a batch answered `busy` (that cap) holds the resend `ACKED.HOLD` (6 hours), so
   the next tries carry the queue alone. Once confirmed by the new address an answer is kept again, from that time.
-- **The progress**: the resend brings the log back; the progress catches up at the next replay (rule D9); REE-364
-  makes it immediate. Until then the progress is the one the first load merged with the backup's older saved copy.
+- **The progress catches up right after the resend** (REE-364, the integrator's call: device-only, no stored format on
+  the sheet). The first load's three-way merge with the backup's older copy would leave out every answer confirmed
+  since that backup, and nothing would raise the count until a later replay. So the signal marks each subject the sheet
+  replays (corals, fish, sea slugs) in the record, `p: {subject: time set}`, read no longer than `ACKED.DAYS` after it
+  was set. While its mark holds, a subject asks for the replay of its whole log (rules version 0: `lgFor`, `rvAsk`,
+  `rvsAsk`), every sync loads first (`skipPull`), its merge adopts that replay instead of merging (`mergeSubject`
+  `recovered`, else `waitRp`), and a save's reply replay is adopted at the same version (`replayAdoptS`); the sheet
+  replays a save after logging its answers (`Code.gs` `doPost_`), so the reply of the save that carries the last batch
+  holds them all (rule D9). The mark goes (`ackedClear`) only when that subject adopts a replay from a request that
+  left nothing to send again: a load sent with `r` empty, or a save that carried every answer left in `r` and whose
+  reply says `log`. A subject whose units are not in yet (another subject's `rpUnits`: one not opened on this device)
+  is not asked, keeps its plain merge and keeps its mark until they are. A save whose reply's replay leaves the data
+  other than the data it sent is followed at once by another (`syncOnce`), at most `ACKED.AGAIN` (5) in one sync, so
+  2,000 answers sent 500 a save end with the save of the progress the last replay gives; a replay that changes nothing
+  (a resend held after `busy`) brings no further save. A pull that adopts one asks for a save (`syncSoon`).
 - **Not signed in**: `LOG0` already keeps every answer played on the device until sign-in. On a new address
   (`reefid-anon-url`, the one this device last knew; `anonMoved`, at start-up), those played in the last 14 days and not
   queued are put back in `ANONQ`, once, with an Events line. A device that knew no address yet takes this one.
@@ -643,7 +660,8 @@ to a restored sheet (Pierre, 2026-11-27, REE-335; [decision](../decisions/2026-1
   another name is never read or sent. While answers are still to send again, Sign out asks a second click, as for
   unsaved answers (`bindSync`). A deleted or merged account's device is told `gone` and asked to sign out.
 - No script change and no gate: the sheet already skips the ids it holds. A restore that keeps the address (a partial
-  restore of a tab into the live sheet, BACKUP.md step 6) gives no signal.
+  restore of a tab into the live sheet, BACKUP.md step 6) gives no signal: a restore epoch said by the sheet would cover
+  it, a later option that needs a script change and a gate (rule D4).
 
 ## One-time notices after the first sync
 
@@ -760,7 +778,8 @@ Progress).
   exception is the copy this device saved or loaded last, unchanged since (the reply's `rev` is still `SYNC.srv`;
   `mergeSaved` `mine`): already part of its progress, it is never merged nor taken for an older app's.
 - A replay adopted from a save's reply is followed at once by one more save carrying the adopted version (`syncOnce`),
-  so the saved copy reaches the rules version and the replays stop.
+  so the saved copy reaches the rules version and the replays stop; only when the data it leaves differs from the data
+  that save sent, at most `ACKED.AGAIN` (5) such saves in one sync, whatever retries each used (REE-364).
 - A reset this device made that the sheet's copy lacks, or a reset from another device while answers after it are unsent
   here, also sends the rules version back to 0, so the save that follows brings the replay since the reset.
 
@@ -846,12 +865,14 @@ the circles' parts of the score and the path move in the app (`tests/structure.t
 the fish's `core.js` `treeBoardTree`, `treeScoreTree` over `treeGen`'s families and `treeReplayGen`'s genera, the app's
 own `UNITS` tree; with the species level, the app's species tree `treeSp`, `treeScoreTree` on; with the scientific
 species, `treeScoreTree` `sci`: each species its own entry with its `sci:` unit in the scientific place, about 33,600
-characters and 662 entries, a player with none answered at the same %) from the same file and
-curation, checked as a tree an app sends (`boardTreeOk_`) and kept as `stree4:fish:<fingerprint>` (made again when it
+characters and 662 entries, a player with none answered at the same %; the sea slugs', `treeBoardTree` at their unit
+rank, their 78 genera on the trunk and 206 species entries) from the same file and
+curation, checked as a tree an app sends (`boardTreeOk_`) and kept as `stree4:<subject>:<fingerprint>` (made again when it
 is missing beside cached units). `board_` ranks by it, from the cache only (`subjTreeKept_`), so the board's weights per
 family and circle follow a circle Publish within the trigger's 15 minutes, whether a device saves or not, and a device
 still on the old units cannot send the old tree back into force. When it is not cached, the board takes the tree the
-apps sent (`boardUnits_`). The apps keep sending theirs (no gate).
+apps sent (`boardUnits_`). The apps keep sending theirs (no gate). A subject whose apps send a list of units, not a tree
+(the sea slugs' apps today), is ranked by that list's mean, and a list never replaces a tree kept (`boardUnitsSave_`).
 
 **The corals too.** The subject the sheet replays (`SUBJECTS` `replay`) declares a structure (its look-alike pairs), so
 its units come the same way: `subjGen_` through `subjRpl_` (`data.json` with the curation's pairs laid over it, `SUBJECTS`

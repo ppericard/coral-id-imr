@@ -1046,6 +1046,19 @@ function sessProg(id, all, L, S, PG) {
 // The summary drawn under a session's row (admin.js recentSessions): id the player's anonymous id, L the session's
 // answers, name the player's name when signed in (their saved copy: cards, offer, achievements, learned genera).
 // o (a Journey's sessions): user, the player (an archived record too), all, their rows in time order.
+// An achievement by its id for the session summary. A hunt is named by its subject's file (core.js huntNames, registered by
+// admin.js fishLoad), which this page does not otherwise read: read once for an id nothing names yet, and the page drawn again.
+const JNAMED = {};
+function jAch(k) {
+  const a = achFind(k);
+  if (a) return a;
+  const S = TREES.find(T => T.ach && achPre(T) && k.startsWith(achPre(T)));
+  if (S && !JNAMED[S.id]) {
+    JNAMED[S.id] = 1;
+    fishLoad(false, S).then(() => typeof render === 'function' && render());
+  }
+  return null;
+}
 function sessionSummary(id, L, name, o = {}) {
   // The subject on screen's answers, saved copy and replay (admin.js unitsOf, savedFor, progOf); before its units are read
   // (fishAdmin), its answers only.
@@ -1098,7 +1111,7 @@ function sessionSummary(id, L, name, o = {}) {
   if (F.end >= SESS.END) said.push(`Ended on ${F.end} misses in a row.`);
   if (F.ach && F.ach.length)
     said.push(
-      F.ach.length === 1 ? `Unlocked “${esc((achFind(F.ach[0]) || {}).title || F.ach[0])}”.` : `Unlocked ${F.ach.length} achievements.`
+      F.ach.length === 1 ? `Unlocked “${esc((jAch(F.ach[0]) || {}).title || F.ach[0])}”.` : `Unlocked ${F.ach.length} achievements.`
     );
 
   // The chart: right answers over the session's last SESS.WIN against the expected, a dot at each new genus's first
@@ -1176,7 +1189,7 @@ function sessionSummary(id, L, name, o = {}) {
         ? wait
         : F.ach && F.ach.length
           ? `<ul class="adm-jcards">${F.ach
-              .map(k => achFind(k))
+              .map(k => jAch(k))
               .filter(Boolean)
               .map(a => `<li title="${esc(a.desc)}">${a.icon} ${esc(a.title)}</li>`)
               .join('')}</ul>`

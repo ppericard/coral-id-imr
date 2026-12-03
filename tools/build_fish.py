@@ -1158,7 +1158,8 @@ def phase_sources(o, path=None):
 def lookalikes(o, path=None):
     """The species look-alike pairs and the species whose look varies by region (tools/fish_lookalikes.json, hand-kept,
     every statement with its source and quote), checked and written into fish.json: o["lookalikes"], each {id, a, b, kind,
-    st, says [{t, u}], marks [{side, t, src [{t, u}]}]}, read by app.js mimLay (the draw's mimicry class, model.js
+    st, hunt {name, desc} (optional: the pair's hunt achievement, core.js huntDef), says [{t, u}], marks [{side, t,
+    src [{t, u}]}]}, read by app.js mimLay (the draw's mimicry class, model.js
     mimOf, and its card, quiz.js mimShow); and each regional species' region {why, src [{t, u}]}, which keeps its photos
     taken outside the region off the cards. A mark is our words, short, with no digit (a count is never a photo cue) and
     never the word mimic (a resemblance is a source's claim, said in its own quote). Both species are in the game."""
@@ -1212,7 +1213,15 @@ def lookalikes(o, path=None):
             marks.append({"side": m["side"], "t": t, "src": refs(f"{i} mark", m.get("src"), False)})
         if not marks:
             sys.exit(f"{p.name} {i}: at least one sourced mark")
+        # the pair's hunt achievement (docs/spec/achievements.md "Hunts"): its name and its plain description, optional
+        # (a pair with none gets a wording from the species' names)
+        hunt = r.get("hunt")
+        if hunt is not None:
+            n, d = str((hunt or {}).get("name", "")).strip(), str((hunt or {}).get("desc", "")).strip()
+            if set(hunt) != {"name", "desc"} or not n or not d or len(n) > 32 or len(d) > 140:
+                sys.exit(f"{p.name} {i}: hunt gives a name (32 characters at most) and a desc (140 at most)")
         pairs.append({"id": i, "a": r["a"], "b": r["b"], "kind": r["kind"], "st": {"a": st["a"], "b": st["b"]},
+                      **({"hunt": {"name": n, "desc": d}} if hunt is not None else {}),
                       "says": says, "marks": marks})
     for s in o["species"]:
         s.pop("region", None)

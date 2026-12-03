@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 260 (2026-12-03). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 262 (2026-12-04). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -240,7 +240,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 260;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 262;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -5980,6 +5980,11 @@ const CORE_ = (function () { const module = {exports: {}};
   // 55%, which simulated players reach at a 50% plain mean (docs/LEARNING.md "Fish: the global score, built"); without
   // that score, the plain mean.
   const TREE_GATE = {c3: {entries: 0.55, mean: 0.5}};
+  // The constants of the tree subjects' global score (SUBJECTS score; core.js treeScore; docs/LEARNING.md "Fish: the
+  // global score, built"): the trunk's share (entries), the common and scientific names' blend (a, b), the genus credit
+  // (half) and the display's power (pow). One set for every subject with a score tree (rule S1): the fish's, which the
+  // sea slugs take with their genera on the trunk (docs/decisions/2026-12-04-seaslug-score-tree-core.md).
+  const TREE_SCORE = {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5};
   // The Learn and Practice pages the tree subjects do not have yet, each with its reason (SUBJECTS closed): the plan that
   // opens them is docs/reviews/2026-11-19-modes-every-subject.md.
   const CLOSED_TREE = {};
@@ -6248,7 +6253,7 @@ const CORE_ = (function () { const module = {exports: {}};
       // Its global score (docs/FISH_PATH.md "My progress (fish)"): treeScore over its tree (app.js UNITS fish tree), shown
       // as its headline % (model.js headPct) with its components (My progress's bars). The one switch: without it the
       // headline is the families' mean (progPct), and the rules that read it follow (app.js treeGate).
-      score: {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5},
+      score: TREE_SCORE,
       // Reference-level photos first in the draw, never only them; the judged ease's prior at the shared weight
       // (CALIB.ease). u 0.25: an unanswered photo's prior trusted to 0.5 logit, the photos' own spread around their unit
       // (0.5 squared); pool 30, a species' candidate cap, so a pool of 1,000 photos favours its easy ones as a pool of 30
@@ -6452,17 +6457,24 @@ const CORE_ = (function () { const module = {exports: {}};
       renamed: {ids: {}, scheme: true},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
-      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. No tree: its board ranks by the genera's mean, its
-      // headline %.
+      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. tree: its leaderboard's tree as the sheet makes it,
+      // its genera on the trunk (treeBoardTree at its unitRank; Code.gs subjRpl_, board_), as the fish's.
       replay: false,
       replayed: {
         file: 'seaslug.json',
         gen: F => treeReplayGen(F, 'genus'),
-        rvs: () => SEASLUG_RVS
+        rvs: () => SEASLUG_RVS,
+        tree: F => treeBoardTree(F, 'genus')
       },
       // Its own leaderboard, shown to those who see the subject (progress.js boardLive): by its % then its Elo, its players
       // behind its rules ranked by their replay (Code.gs board_; rule D8).
       board: true,
+      // Its global score, the fish's (TREE_SCORE): treeScore over its tree, its 78 genera on the trunk and its species by
+      // their scientific names on the branches, each credited its scientific value alone (treeScoreTree; docs/decisions/
+      // 2026-12-04-seaslug-score-tree-core.md). Its headline and its board stay the genera's mean while its apps have no
+      // tree for it (app.js UNITS seaslug tree) and send the board its genera (Code.gs board_ ranks by a list it keeps);
+      // once they send a tree, the board ranks by the one the sheet makes (replayed tree), as the fish's.
+      score: TREE_SCORE,
       // Its game photos: its tree, its game file and its part of curation.json (treeCur), its genera the units, as the
       // app builds them, so the sheet pools its own answer statistics (Code.gs statsSubjects_: "Stats Sea slugs",
       // ?stats=1&s=seaslug). stats: the app reads them (sync.js loadOwnStats), so a data look-alike seeded from
@@ -7248,18 +7260,19 @@ const CORE_ = (function () { const module = {exports: {}};
     });
     return out;
   }
-  // The tree of the fish global score as the app makes it (app.js UNITS tree: treeScoreTree over treeGen's families and
-  // the scientific genera), from fish.json alone. The sync sheet ranks the fish leaderboard by it, made with its replay's
-  // units under the structure in force (SUBJECTS replayed tree; Code.gs subjRpl_, board_), so a circle Publish moves the
-  // board's weights with the replays, whether a device saves or not. tests/structure.test.js checks it is the app's
-  // tree, with and without a structure edit. With the species units (app.js treeSp), a player with no
-  // species unit gets the same % on either tree (the few species whose common and cn fields disagree move the raw score
-  // by about 1e-6).
+  // The tree of a subject's global score as the app makes it (app.js UNITS tree: treeScoreTree over treeGen's units and
+  // its genera), from its tree file alone. unit: the rank of the game's units (SUBJECTS unitRank, as treeGen and
+  // treeReplayGen take it): the fish's families, the sea slugs' genera, on the trunk. The sync sheet ranks the subject's
+  // leaderboard by it, made with its replay's units under the structure in force (SUBJECTS replayed tree; Code.gs
+  // subjRpl_, board_), so a Publish of its structure moves the board's weights with the replays, whether a device saves
+  // or not. tests/structure.test.js checks it is the app's tree, with and without a structure edit. With the species
+  // units (app.js treeSp), a player with no species unit gets the same % on either tree (the few species whose common
+  // and cn fields disagree move the raw score by about 1e-6).
   // With the scientific species (treeScoreTree sci): every species with a scientific unit has its own entry,
   // that unit in its scientific place; a player with no such unit answered gets the same % as on the tree without them.
-  function treeBoardTree(F) {
-    const X = treeGen(F || {}, {});
-    return treeScoreTree({...X, gen: {...treeReplayGen(F), ...X.gen}}, F || {}, true, true);
+  function treeBoardTree(F, unit) {
+    const X = treeGen(F || {}, {}, undefined, unit);
+    return treeScoreTree({...X, gen: {...treeReplayGen(F, unit), ...X.gen}}, F || {}, true, true);
   }
   // The fish structure in force (SUBJECTS fish structure apply; docs/spec/content.md "Structure: circles and look-alike
   // pairs", The fish): fish.json F with the content editor's circles and pairs X ({circle: Map family id -> 1, 2, 3 or
@@ -11050,6 +11063,17 @@ const CORE_ = (function () { const module = {exports: {}};
       3,
       '🗺️',
       s => !!(s.top && s.top.total && s.top.adv >= s.top.total)
+    ],
+    // The twenty species most seen around Dauin across every circle (the species snapshot's usual, from huntDef), each at
+    // Advanced level or above by its common name: the fish's other half of Dauin's top, beside the circle-1 one by
+    // scientific names above (docs/decisions/2026-12-04-fish-hunts.md).
+    [
+      'fusual',
+      'Usual suspects',
+      "Dauin's 20 most seen species, whatever their circle, at Advanced level or above by their common names",
+      3,
+      '🗺️',
+      s => !!(s.usual && s.usual.total && s.usual.adv >= s.usual.total)
     ]
   ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
   // The sea slug achievements, modelled on FISH_ACH over the sea slugs' own structure: genera met, genera at each level,
@@ -11155,14 +11179,291 @@ const CORE_ = (function () { const module = {exports: {}};
       s => !!(s.top && s.top.total && s.top.adv >= s.top.total)
     ]
   ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
+  // The hunts (kind 'hunt'; docs/spec/achievements.md "Hunts", docs/decisions/2026-12-04-fish-hunts.md): harder, specific
+  // learning milestones kept apart from the subject's list and out of the badge's count. One rule for every tree subject,
+  // reading what its data declares (rule S1): a hunt for each declared species look-alike pair, for the young that look
+  // nothing like the adult, for the sexes and colour phases, and for the species least seen near Dauin. A subject that
+  // declares none of a kind gets none of it, and no subject is named here.
+  // huntDef(F, X) is the declared data as plain values, from a subject's file F (fish.json with the editor's edits) and its
+  // units X (app.js treeGenera): pairs [{key, name, desc, circle, a, b}], with a and b {units: {cn, sci} (the species'
+  // units by kind of name), files (the distinct photos of the stage that resembles)}; young [{units, files}] (a source says
+  // the young look clearly different; their juvenile photos); phased [{units, ph: [files, files]}] (the two phases with the
+  // most photos among the sexes and colour phases); rare [{units}] (the HUNT.RARE species seen by the fewest observers near
+  // Dauin, of those seen there); usual [unit] (the HUNT.USUAL species by common name seen by the most). Null without data.
+  const HUNT = {FILES: 3, YOUNG: 2, PHASE: 2, PAIRS: 5, BABY: [10, 30], PHASED: 10, USUAL: 20, RARE: 10};
+  // The pairs a subject's file declares, each unordered pair once, from its file alone (ok(id) keeps the species that may
+  // be hunted: the ones with a unit): the pairs of F.lookalikes, each with its words in hunt, then the species' own look
+  // rows; [{key, name, desc, circle, a, b, st: {a, b}}], a side with no stage given counting every photo. The id of an
+  // achievement is 20 lowercase letters and digits at most (the sheet counts only those, achs_): a pair's key is its own
+  // id when it fits, else a hash of its two species. Without hunt words, a plain wording from the species' names.
+  function huntPairs(F, ok = () => true) {
+    const by = new Map(((F && F.species) || []).map(s => [s.id, s])),
+      out = [],
+      seen = new Set();
+    const add = (a, b, key, st, hunt) => {
+      const k = [a, b].sort().join('-');
+      if (a === b || seen.has(k) || !by.has(a) || !by.has(b) || !ok(a) || !ok(b)) return;
+      seen.add(k);
+      const nm = id => {
+        const s = by.get(id);
+        return (((s.cn || [])[0] || [])[0] || s.common || s.name) + '';
+      };
+      out.push({
+        key: /^[a-z0-9]{1,12}$/.test(key) ? key : hash53(k).slice(0, 10),
+        name: (hunt && hunt.name) || `${nm(a)} or ${nm(b)}`,
+        desc: (hunt && hunt.desc) || `You tell the ${nm(a)} from the ${nm(b)}`,
+        circle: Math.max(by.get(a).circle || 1, by.get(b).circle || 1),
+        a,
+        b,
+        st: {a: st.a, b: st.b}
+      });
+    };
+    ((F && F.lookalikes) || []).forEach(r => add(r.a, r.b, String(r.id || '').toLowerCase(), r.st || {}, r.hunt));
+    ((F && F.species) || []).forEach(s =>
+      (s.look || []).forEach(row => {
+        const o = Array.isArray(row) ? row[0] : row;
+        if (typeof o === 'string') add(s.id, o, '', {}, null);
+      })
+    );
+    return out;
+  }
+  // huntSteps is huntDef as a generator that yields every few species, so the app builds it in small idle slices (app.js
+  // huntSoon) instead of one long task; huntDef runs it to its end.
+  function huntDef(F, X) {
+    const g = huntSteps(F, X);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
+  }
+  function* huntSteps(F, X) {
+    if (!F || !X || !X.gen) return null;
+    const by = new Map((F.species || []).map(s => [s.id, s])),
+      units = {},
+      fams = {};
+    [
+      ['cn', X.spl],
+      ['sci', X.ssl]
+    ].forEach(([k, L]) =>
+      (L || []).forEach(u => {
+        const g = X.gen[u];
+        if (g && g.sp) (units[g.sp] = units[g.sp] || {})[k] = u;
+      })
+    );
+    // The photos of a species by file, with their phase: its units' views and its family's (the family's others are the
+    // species' own photos taken as the family's), and the player's reserve (heldOf), which the views leave out.
+    const lists = g =>
+      g
+        ? [
+            ...Object.values(g.views || {})
+              .filter(Array.isArray)
+              .flat(),
+            ...heldOf(g)
+          ]
+        : [];
+    const famPics = fid =>
+      fams[fid] ||
+      (fams[fid] = (() => {
+        const out = {};
+        lists(X.gen[fid]).forEach(p => p && p.f && p.sp && (out[p.sp] = out[p.sp] || new Map()).set(p.f, phaseOf(p)));
+        return out;
+      })());
+    // A species' photos are its family's own (the fish); a species whose family unit holds none (the sea slugs' units start at
+    // the genus) takes them from its units' views. Read once each.
+    const kept = new Map();
+    const photos = id => {
+      if (kept.has(id)) return kept.get(id);
+      const base = (by.get(id) || {}).family && famPics(by.get(id).family)[id],
+        out = new Map(base || []);
+      if (!out.size)
+        Object.values(units[id] || {}).forEach(u => lists(X.gen[u]).forEach(p => p && p.f && p.sp === id && out.set(p.f, phaseOf(p))));
+      kept.set(id, out);
+      return out;
+    };
+    const files = (id, stage) => [...photos(id)].filter(([, ph]) => stage !== 'juvenile' || ph === 'juvenile').map(([f]) => f);
+    const named = id => !!units[id] && by.has(id);
+    // The pairs: a species' declared look-alikes (fish.json lookalikes, each with its words in hunt, and the species' own
+    // look rows), each unordered pair once; a side with no stage given counts every photo.
+    const pairs = huntPairs(F, named).map(p => ({
+      key: p.key,
+      name: p.name,
+      desc: p.desc,
+      circle: p.circle,
+      a: {units: units[p.a], files: files(p.a, p.st.a)},
+      b: {units: units[p.b], files: files(p.b, p.st.b)}
+    }));
+    const young = [],
+      phased = [];
+    let n = 0;
+    for (const s of F.species || []) {
+      if (!named(s.id)) continue;
+      if (++n % 8 === 0) yield;
+      if (s.jd && s.jd.d === true) {
+        const f = files(s.id, 'juvenile');
+        if (f.length >= HUNT.YOUNG) young.push({units: units[s.id], files: f});
+      }
+      const ph = {};
+      [...photos(s.id)].forEach(([f, p]) => p && p !== 'juvenile' && (ph[p] = ph[p] || []).push(f));
+      const top = Object.values(ph)
+        .sort((x, y) => y.length - x.length)
+        .slice(0, 2);
+      if (top.length === 2 && top.every(L => L.length >= HUNT.PHASE)) phased.push({units: units[s.id], ph: top});
+    }
+    // the observers near Dauin and the commonness index of each species with a unit and the rank, read once each
+    const ranked = (F.species || [])
+      .filter(s => named(s.id) && typeof (s.present || {}).dauinU === 'number')
+      .map(s => ({id: s.id, n: s.present.dauinU, c: s.cmi || 0}));
+    const rare = ranked
+      .filter(x => x.n >= 1)
+      .sort((x, y) => x.n - y.n || x.c - y.c)
+      .slice(0, HUNT.RARE)
+      .map(x => ({units: units[x.id]}));
+    const usual = ranked
+      .filter(x => units[x.id].cn)
+      .sort((x, y) => y.n - x.n || y.c - x.c)
+      .slice(0, HUNT.USUAL)
+      .map(x => units[x.id].cn);
+    return {pairs, young, phased, rare, usual};
+  }
+  // The snapshot's hunt part, from the definition D, the player's progress P ({unit: record}) and the levels lv (unit ->
+  // lvStep): which pairs are hunted, whether one was hunted after a mix-up, and the counts the other hunts read. A species is
+  // named at Advanced (level 3) by either of its names. A photo counts as right once in any unit's record (a family, a genus
+  // or a species question: the photo is the same). A pair is hunted when both species are named, HUNT.FILES photos of the
+  // stage that resembles are right on each side, and the player's own record shows no mix-up still standing: on each kind of
+  // name, the pair offered together and mixed up so that confScore reaches CONF.TRAP, on the prior of a declared look-alike
+  // (CONF.LOOK, never the pooled score, which moves with other players' answers), and at least one kind clean, which takes
+  // 5 offers together. Everything reads the player's record, so a recount gives what play gave.
+  function huntSnap(D, P, lv) {
+    if (!D) return null;
+    const right = new Set();
+    Object.values(P || {}).forEach(
+      s => s && typeof s.ps === 'object' && s.ps && Object.keys(s.ps).forEach(f => Array.isArray(s.ps[f]) && s.ps[f][1] > 0 && right.add(f))
+    );
+    const adv = x => Object.values(x.units).some(u => lv(u) >= 3),
+      got = L => L.filter(f => right.has(f)).length,
+      confs = p => ['cn', 'sci'].filter(k => p.a.units[k] && p.b.units[k]).map(k => pairConf(P || {}, p.a.units[k], p.b.units[k]));
+    const hunted = p => {
+      if (!adv(p.a) || !adv(p.b) || got(p.a.files) < HUNT.FILES || got(p.b.files) < HUNT.FILES) return false;
+      const C = confs(p),
+        bad = c => confScore(c, CONF.LOOK) >= CONF.TRAP - 1e-9; // 4 offers give exactly CONF.TRAP: the pair is not yet cleared
+      return C.some(c => !bad(c)) && !C.some(c => c[1] > 0 && bad(c));
+    };
+    const pairs = {};
+    let n = 0,
+      fool = false;
+    D.pairs.forEach(p => {
+      if (!(pairs[p.key] = hunted(p))) return;
+      n++;
+      if (confs(p).some(c => c[1] > 0)) fool = true;
+    });
+    return {
+      pairs,
+      n,
+      fool,
+      young: D.young.filter(x => adv(x) && got(x.files) >= HUNT.YOUNG).length,
+      phased: D.phased.filter(x => adv(x) && x.ph.every(L => got(L) >= HUNT.PHASE)).length,
+      rare: {total: D.rare.length, adv: D.rare.filter(adv).length}
+    };
+  }
+  // The hunts of a subject as achievements, ids from its prefix pre (the ids of its other achievements start with it),
+  // from its definition D: each pair's hunt, then the hunts that read a count (each only for a subject whose data gives
+  // enough for it: HUNT.PAIRS pairs for the two over pairs, the species the young and phase hunts count, HUNT.RARE rare
+  // species). Tier 2 where every species of the pair is in the first circle, else 3.
+  function huntBuild(D, pre) {
+    if (!D) return [];
+    const out = [];
+    const mk = (id, title, desc, tier, icon, test) => out.push({id: pre + id, title, desc, tier, icon, test, kind: 'hunt'});
+    D.pairs.forEach(p => mk('h' + p.key, p.name, p.desc, p.circle > 1 ? 3 : 2, '🎯', s => !!(s.hunt && s.hunt.pairs[p.key])));
+    if (D.pairs.length >= HUNT.PAIRS) {
+      mk(
+        'hunt' + HUNT.PAIRS,
+        'Look-alike hunter',
+        `${HUNT.PAIRS} look-alike pairs hunted: both species at Advanced level, ${HUNT.FILES} photos of each right, never mixed up`,
+        3,
+        '🎯',
+        s => !!(s.hunt && s.hunt.n >= HUNT.PAIRS)
+      );
+      mk('hfool', 'Fool me once', 'You hunted a pair you had mixed up before', 2, '🎯', s => !!(s.hunt && s.hunt.fool));
+    }
+    [
+      ['hjuv' + HUNT.BABY[0], 'Baby faces', HUNT.BABY[0], 2],
+      ['hjuv' + HUNT.BABY[1], 'Growing pains', HUNT.BABY[1], 3]
+    ].forEach(
+      ([id, title, k, tier]) =>
+        D.young.length >= k &&
+        mk(
+          id,
+          title,
+          `${k} species at Advanced level or above whose young look nothing like the adult, with ${HUNT.YOUNG} photos of their young right`,
+          tier,
+          '🐣',
+          s => !!(s.hunt && s.hunt.young >= k)
+        )
+    );
+    if (D.phased.length >= HUNT.PHASED)
+      mk(
+        'hph' + HUNT.PHASED,
+        'Two-tone',
+        `${HUNT.PHASED} species at Advanced level or above, with ${HUNT.PHASE} photos right of each of their two main colour phases (the sexes, for most)`,
+        2,
+        '🎭',
+        s => !!(s.hunt && s.hunt.phased >= HUNT.PHASED)
+      );
+    if (D.rare.length >= HUNT.RARE)
+      mk(
+        'hrare',
+        'Rare finds',
+        `The ${HUNT.RARE} species seen by the fewest observers near Dauin, among those seen there, each at Advanced level or above by a common or a scientific name`,
+        3,
+        '🔭',
+        s => !!(s.hunt && s.hunt.rare.total && s.hunt.rare.adv >= s.hunt.rare.total)
+      );
+    return out;
+  }
+  // A subject's hunts by its id, kept as built from D (huntFor) so the pop-ups and the admin find them by id (achFind).
+  const HUNT_REG = {};
+  function huntFor(id, D, pre) {
+    const r = HUNT_REG[id];
+    if (r && r.D === D && r.pre === pre) return r.list;
+    const list = huntBuild(D, pre);
+    if (D) HUNT_REG[id] = {D, pre, list};
+    else delete HUNT_REG[id];
+    return list;
+  }
+  // The start of a subject's achievement ids (the fish's f, the sea slugs' ss): what its list's ids share.
+  const achPre = S => {
+    const L = S.achs().map(a => a.id);
+    return L.reduce((p, id) => {
+      let i = 0;
+      while (i < p.length && p[i] === id[i]) i++;
+      return p.slice(0, i);
+    }, L[0] || '');
+  };
+  // The names of a subject's hunts from its file alone, with no units or photos, for a place that only names an achievement
+  // by its id (the admin's Journey): the pairs it declares and the hunts that read a count, as if the subject had enough
+  // species for them (an id nobody holds is never asked for). Registered apart, so the app's own hunts (huntFor) win.
+  const HUNT_NAMES = {};
+  function huntNames(id, F, pre) {
+    HUNT_NAMES[id] = huntBuild(
+      {
+        pairs: huntPairs(F),
+        young: new Array(HUNT.BABY[1]),
+        phased: new Array(HUNT.PHASED),
+        rare: new Array(HUNT.RARE)
+      },
+      pre
+    );
+  }
   // The Contributions (kind 'contrib') are one family for every subject, listed with the corals' (ACH) and shown on every
-  // subject's page; achFind: an achievement of any list by its id (the corals', then each subject's own: SUBJECTS achs).
+  // subject's page; achFind: an achievement of any list by its id (the corals', then each subject's own: SUBJECTS achs, then
+  // the hunts built so far, then those named from a file alone).
   const ACH_CONTRIB = ACH.filter(a => a.kind === 'contrib');
   const achFind = id =>
-    [ACH, ...SUBJECTS.filter(S => S.ach && S.achs() !== ACH).map(S => S.achs())].reduce(
-      (x, L) => x || L.find(a => a.id === id) || null,
-      null
-    );
+    [
+      ACH,
+      ...SUBJECTS.filter(S => S.ach && S.achs() !== ACH).map(S => S.achs()),
+      ...Object.values(HUNT_REG).map(r => r.list),
+      ...Object.values(HUNT_NAMES)
+    ].reduce((x, L) => x || L.find(a => a.id === id) || null, null);
   // Reports that count for the Contributions: every report sent (game, enlarged photo, genus
   // sheet, Send feedback), signed in or not; one per photo: a report on photos already in a counted report does not count
   // again (several reports on one photo count once); an "Other" report counts only with a note. A counted report goes into
@@ -11367,21 +11668,30 @@ const CORE_ = (function () { const module = {exports: {}};
     return w;
   }
   // The tree of a subject's global score (treeScore, SUBJECTS score; docs/LEARNING.md "Fish: the global score, built"):
-  // the families of the slate on the trunk, each weighted by the sum of its species' weights (rankWeights over
-  // fish.json present.dauinU); on the branches every species of those families with its units, its genus when the game
-  // has it as a unit (treeGenSets), the species with no unit of their own packed by genus and circle, the circle the
-  // family's. on: the species level on: each species with a common-name unit (treeSpUnits)
-  // has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species is packed. sci: the scientific
-  // species level on: each species with a scientific unit has an entry of its own, that unit in
-  // the scientific place, its common-name unit as above (none: null), so a player with none of them answered scores
-  // what the tree without them gives.
+  // on the trunk, the units the game plays from the start, at the subject's unit rank (treeGen X.unit: the families of
+  // the fish, the genera of the sea slugs), each weighted by the sum of its species' weights (rankWeights over the
+  // distinct observers of each species: present.area over the tree's own area when it names one, F.area, as the
+  // commonness cm reads it; else present.dauinU, near Dauin); on the branches every species of those units with its
+  // units, its genus when the game has it as a unit (treeGenSets), the species with no unit of their own packed by genus
+  // and circle, the circle the trunk unit's. A trunk unit's species are those it plays when it lists them (a genus unit,
+  // treeGenUnits: its species in a circle), else its record's in F. on: the species level on: each species with a
+  // common-name unit (treeSpUnits) has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species
+  // is packed. sci: the scientific species level on: each species with a scientific unit has an entry of its own, that
+  // unit in the scientific place, its common-name unit as above (none: null, its credit its scientific value alone), so
+  // a player with none of them answered scores what the tree without them gives. The fish's tree is the one it was
+  // before the trunk read the unit rank (tests/treescore.test.js).
   function treeScoreTree(X, F, on, sci) {
     const own = sci ? new Set(treeSpUnits(F, X, 'sci').map(u => u.s.id)) : null,
       sp = new Map((F.species || []).map(s => [s.id, s])),
-      fam = new Map((F.families || []).map(f => [f.id, f])),
-      fams = [...X.c1, ...X.c2, ...X.c3].filter(id => fam.has(id)),
-      L = fams.flatMap(id => (fam.get(id).species || []).filter(x => sp.has(x)).map(x => [sp.get(x), id])),
-      w = rankWeights(L.map(([s]) => (s.present || {}).dauinU || 0)),
+      rec = new Map(((X.unit === 'genus' ? F.genera : F.families) || []).map(r => [r.id, r])),
+      trunk = [...X.c1, ...X.c2, ...X.c3].filter(id => rec.has(id)),
+      spOf = id => (X.gen[id] && Array.isArray(X.gen[id].species) ? X.gen[id].species : rec.get(id).species) || [],
+      L = trunk.flatMap(id =>
+        spOf(id)
+          .filter(x => sp.has(x))
+          .map(x => [sp.get(x), id])
+      ),
+      w = rankWeights(L.map(([s]) => (s.present || {})[F.area ? 'area' : 'dauinU'] || 0)),
       fw = {},
       pack = new Map(),
       r4 = x => Math.round(x * 1e4) / 1e4,
@@ -11405,7 +11715,7 @@ const CORE_ = (function () { const module = {exports: {}};
       e[0] += w[i];
       pack.set(key, e);
     });
-    return {f: fams.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
+    return {f: trunk.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
   }
   // A subject's global score and its components, from one computation (docs/LEARNING.md "Fish: the global score,
   // built"; docs/spec/fish-game.md "The fish global score"); every unit keeps its own bar (scoreOf), this only adds
@@ -14467,6 +14777,15 @@ const CORE_ = (function () { const module = {exports: {}};
     SEASLUG_ACH,
     SEA_NUDI,
     ACH_CONTRIB,
+    HUNT,
+    huntDef,
+    huntSteps,
+    huntSnap,
+    huntBuild,
+    huntFor,
+    huntPairs,
+    huntNames,
+    achPre,
     achFind,
     newAch,
     achRecount,
