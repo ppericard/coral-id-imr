@@ -13,8 +13,9 @@
 //    comparison after a wrong answer, so keeping it would read as an improvement by itself.
 // It describes what followed; it never says what a card or a comparison caused (the players who read them are not the
 // others, and the answers also improve with time). A Cards row names a device, never a player, and nothing here names one:
-// no player, no device id on screen (rule D2, D7). The corals only, until the fish and sea slug pages list it in core.js
-// SUBJECTS admin pages (the core part's own lane).
+// no player, no device id on screen (rule D2, D7). Every subject's, through this one code path (rule S1; admin.js EVERY):
+// the Corals | Fish | Sea slugs switch picks the subject, whose own units (SUBJECTS one, many, analyses one, many) and names
+// (repUnit) the page uses; nothing in cardsRead depends on the subject but its id.
 //
 // The pure part (cardsParse, cardsRead, CARDS) runs in Node too: tests/cardsview.test.js.
 (function (root) {
@@ -290,8 +291,13 @@ function renderCards() {
     bind();
     return;
   }
+  // the subject's registry names its units (a fish family by its name, not by its id's key): read once, then drawn again
+  if (!reg(S)) regLoad(S).then(() => cur === here && reg(S) && render());
   const R = cardsOf(S),
     FIRST = CARDS.FIRST,
+    // the subject's own words for its units: "genus" / "genera" (the corals, the sea slugs), "family or genus" / "families and
+    // genera" (the fish: its questions ask families, genera and species units)
+    one = ((S.analyses && S.analyses.one) || S.one).toLowerCase(),
     n = x => x.toLocaleString(),
     rate = (a, m) => (m ? pct(a, m) : '–'),
     tbl = (cols, rows, tall) =>
@@ -320,7 +326,7 @@ function renderCards() {
     fnote = R.first.ready
       ? ''
       : `<p class="note">Not enough data yet: ${R.first.with.n} first answers after a card and ${R.first.none.n} with no card logged, ${FIRST} of each needed.</p>`,
-    firstSec = `<section class="adm-scard wide" data-cards="first"><h3>First answers on a genus</h3>${fnote}${
+    firstSec = `<section class="adm-scard wide" data-cards="first"><h3>First answers on a ${esc(one)}</h3>${fnote}${
       R.first.with.n + R.first.none.n
         ? tbl(
             ['', 'n:First answers', 'n:Right', 'n:Expected', 'n:Right − expected'],
@@ -330,10 +336,10 @@ function renderCards() {
     }</section>`,
     uRows = R.units.map(
       u =>
-        `<tr><td>${repUnit(u.u, true)}</td><td class="n">${u.n}</td><td class="n">${rate(u.ok, u.n)}</td><td>${sbar(u.ok, u.n || 1)}</td></tr>`
+        `<tr><td>${repUnit(u.u, true, S)}</td><td class="n">${u.n}</td><td class="n">${rate(u.ok, u.n)}</td><td>${sbar(u.ok, u.n || 1)}</td></tr>`
     ),
     unitSec = R.units.length
-      ? `<section class="adm-scard wide" data-cards="units"><h3>Genera after their card</h3>${tbl(
+      ? `<section class="adm-scard wide" data-cards="units"><h3>${esc(manyWord(S))} after their card</h3>${tbl(
           [stopWord(S), 'n:First answers', 'n:Right', ''],
           uRows,
           uRows.length > CARDS.SHOW
@@ -346,7 +352,7 @@ function renderCards() {
     crow = (t, m, o) => `<tr><td>${t}</td><td class="n">${o}</td><td class="n">${m}</td><td class="n">${rate(m, o)}</td></tr>`,
     pRows = R.pairs.map(
       p =>
-        `<tr><td>${repUnit(p.a, true)} / ${repUnit(p.b, true)}</td><td class="n">${p.devs}</td><td class="n">${p.both ? `${p.mb}/${p.nb}` : '–'}</td><td class="n">${p.both ? `${p.ma}/${p.na}` : '–'}</td></tr>`
+        `<tr><td>${repUnit(p.a, true, S)} / ${repUnit(p.b, true, S)}</td><td class="n">${p.devs}</td><td class="n">${p.both ? `${p.mb}/${p.nb}` : '–'}</td><td class="n">${p.both ? `${p.ma}/${p.na}` : '–'}</td></tr>`
     ),
     cmpSec = `<section class="adm-scard wide" data-cards="cmp"><h3>After a comparison</h3>${cnote}${
       C.units
