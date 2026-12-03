@@ -309,21 +309,21 @@ test('addresses: every page key of the sea slugs round-trips through routeOut an
   const N = units(NEWF),
     names = Object.keys(N.gen),
     sheets = C.treeSheets(NEWF),
-    reach = key => sheets.go(C.sheetIdOf(SS, key.slice(2)));
+    reach = key => sheets.go(C.sheetIdOf(SS, key.slice(6)));
   const keys = [];
-  names.forEach(u => keys.push('g-' + C.sheetIdOf(SS, u)));
+  names.forEach(u => keys.push('sheet-' + C.sheetIdOf(SS, u)));
   // the sheet ids a species opens: by name, and by its scientific unit
   Object.values(sheets.sp)
     .slice(0, 40)
     .forEach(s => {
-      keys.push('g-' + sheets.go(C.sheetIdOf(SS, C.spUnitId('sci', s.id, 'seaslug'))));
-      keys.push('g-' + C.sheetIdOf(SS, C.spUnitId('sci', s.id, 'seaslug')));
+      keys.push('sheet-' + sheets.go(C.sheetIdOf(SS, C.spUnitId('sci', s.id, 'seaslug'))));
+      keys.push('sheet-' + C.sheetIdOf(SS, C.spUnitId('sci', s.id, 'seaslug')));
     });
   const g = names.filter(n => N.gen[n].rank === 'genus' || /:genus:/.test(n));
   for (let i = 0; i + 1 < Math.min(g.length, 30); i++) {
     keys.push('cmp-' + g[i] + '|' + g[i + 1], 'cmp|' + g[i] + '|' + g[i + 1], 'quiz-duel|' + g[i] + '|' + g[i + 1]);
   }
-  keys.push('genera', 'quiz', 'cmp', 'quiz-duel', 'progress');
+  keys.push('units', 'quiz', 'cmp', 'quiz-duel', 'progress');
   let n = 0;
   keys.forEach(k => {
     const oldK = oldKey(k),
@@ -334,7 +334,7 @@ test('addresses: every page key of the sea slugs round-trips through routeOut an
     const back = C.routeIn(addr);
     assert.strictEqual(back.S.id, 'seaslug');
     // a species' sheet id is spelt as the sheet knows it (s:<its scientific unit>, in either spelling): the page it opens is the one
-    if (/^g-s:/.test(k)) assert.strictEqual(reach(back.key), reach(k), 'the address opens the same sheet as ' + k + ' (' + addr + ')');
+    if (/^sheet-s:/.test(k)) assert.strictEqual(reach(back.key), reach(k), 'the address opens the same sheet as ' + k + ' (' + addr + ')');
     else assert.strictEqual(back.key, k, 'the address opens the page key ' + k + ' (' + addr + ')');
     // idempotent: the address of an old key under the switch is the same
     assert.strictEqual(C.routeOut(oldK, SS), addr, 'an old key too');
@@ -347,28 +347,28 @@ test('addresses: every page key of the sea slugs round-trips through routeOut an
     FOFF = {...fish, renamed: {...fish.renamed, scheme: undefined}},
     K = x => C.unitIn(fish, x);
   for (const [k, want] of [
-    ['g-f:Damselfishes', 'g-' + K('f:Damselfishes')],
-    ['g-g:Chromis', 'g-' + K('g:Chromis')],
+    ['sheet-f:Damselfishes', 'sheet-' + K('f:Damselfishes')],
+    ['sheet-g:Chromis', 'sheet-' + K('g:Chromis')],
     ['cmp-g:Chromis|g:Naso', 'cmp-' + K('g:Chromis') + '|' + K('g:Naso')],
     ['quiz-duel|f:Wrasses|f:Anthias', 'quiz-duel|' + K('f:Wrasses') + '|' + K('f:Anthias')],
-    ['g-s:Chromis ternatensis', 'g-s:Chromis ternatensis']
+    ['sheet-s:Chromis ternatensis', 'sheet-s:Chromis ternatensis']
   ]) {
     assert.strictEqual(C.routeOut(k, fish), C.routeOut(k, FOFF), 'the address of ' + k + ' is the one it had');
     assert.strictEqual(C.routeIn(C.routeOut(k, fish)).key, want, k);
     assert.strictEqual(C.routeOut(want, fish), C.routeOut(k, FOFF), 'a key in the scheme gives that address');
   }
   // the corals (switched in step 6c, tests/idswitchcoral.test.js): the address keeps the bare name, the page key holds the unit
-  assert.strictEqual(C.routeOut('g-coral:genus:Acropora'), 'coral/learn/genus/Acropora');
-  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'g-coral:genus:Acropora');
+  assert.strictEqual(C.routeOut('sheet-coral:genus:Acropora'), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'sheet-coral:genus:Acropora');
 });
 // a page key with its units in the old spelling, as a bookmark or an old link made it
 function oldKey(k) {
   const [b, ...a] = k.split('|');
   const dn = x => C.idDown(x);
-  if (b.startsWith('g-')) {
-    const id = b.slice(2),
+  if (b.startsWith('sheet-')) {
+    const id = b.slice(6),
       q = SS.sheets.species;
-    return 'g-' + (id.startsWith(q) && C.idParts(id.slice(q.length)) ? q + dn(id.slice(q.length)) : dn(id));
+    return 'sheet-' + (id.startsWith(q) && C.idParts(id.slice(q.length)) ? q + dn(id.slice(q.length)) : dn(id));
   }
   if (b.startsWith('cmp-')) return ['cmp-' + dn(b.slice(4)), ...a.map(dn)].join('|');
   if (b === 'cmp' || b === 'quiz-duel') return [b, ...a.map(dn)].join('|');

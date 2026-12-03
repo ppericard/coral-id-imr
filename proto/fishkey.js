@@ -174,12 +174,12 @@ LAB.add({
         : '<span class="fkth fknone" aria-hidden="true"></span>';
     };
     const spRow = (s, fam) =>
-      `<li class="fksp" data-sp="${esc(s.id)}">${thumbOf(s)}<div class="fkt"><b class="fkname"><i>${esc(s.name)}</i></b>${s.now && s.now !== s.name ? `<span class="fkworms">WoRMS: <i>${esc(s.now)}</i></span>` : ''}<span class="fkmeta">${s.common ? esc(s.common) + ' · ' : ''}PDF p. ${esc(s.pdf)}${fam.sheet ? ` · <a href="${esc(hr('g-s:' + s.name, S))}">Sheet</a>` : ''}</span></div></li>`;
+      `<li class="fksp" data-sp="${esc(s.id)}">${thumbOf(s)}<div class="fkt"><b class="fkname"><i>${esc(s.name)}</i></b>${s.now && s.now !== s.name ? `<span class="fkworms">WoRMS: <i>${esc(s.now)}</i></span>` : ''}<span class="fkmeta">${s.common ? esc(s.common) + ' · ' : ''}PDF p. ${esc(s.pdf)}${fam.sheet ? ` · <a href="${esc(hr('sheet-s:' + s.name, S))}">Sheet</a>` : ''}</span></div></li>`;
     const gHead = g => (g.n ? `<span class="gn" style="--g:${groupHue(g.n)}">${g.n}</span> ${esc(g.title)}` : 'Not in a group of the key');
     const famBlock = f => {
       const multi = f.gens.length > 1;
       return `<section class="fkfam" id="fk-${esc(f.id.replace(/[^\w-]/g, '_'))}" data-fam="${esc(f.id)}">
-        <h4><span class="fkfn">${esc(f.name)}</span> <span class="fksci">${f.sci.map(esc).join(', ')}${f.secs.length ? ` · PDF: ${f.secs.map(esc).join(', ')}` : ''}</span>${f.sheet ? ` <a class="fksheet" href="${esc(hr('g-' + f.id, S))}">Sheet</a>` : ''}</h4>
+        <h4><span class="fkfn">${esc(f.name)}</span> <span class="fksci">${f.sci.map(esc).join(', ')}${f.secs.length ? ` · PDF: ${f.secs.map(esc).join(', ')}` : ''}</span>${f.sheet ? ` <a class="fksheet" href="${esc(hr('sheet-' + f.id, S))}">Sheet</a>` : ''}</h4>
         ${f.gens
           .map(
             g =>

@@ -24,12 +24,12 @@ vm.runInContext(cut(progress, /const nextStepHtml = [\s\S]*?\n  \}<i aria-hidden
 vm.runInContext(cut(quiz, /const viewSwitchHtml = [\s\S]*?\n\/\/ The photo whose centre[^\n]*\nconst viewAt = [^\n]*\n/), ctx);
 
 const name = n => `<i>${n}</i>`,
-  link = n => `#g-${n}`,
+  link = n => `#sheet-${n}`,
   step = weak => vm.runInContext('nextStepHtml', ctx)(weak, name, link, '#quiz');
 
 test('the next step is Review first when a unit needs it: a link to its page, the first of the list', () => {
   const h = step(['Acropora']);
-  assert.match(h, /href="#g-Acropora"/);
+  assert.match(h, /href="#sheet-Acropora"/);
   assert.match(h, /<small>Next step<\/small>/);
   assert.match(h, /<b>Review <i>Acropora<\/i><\/b>/);
   assert.doesNotMatch(h, /more/, 'one unit: nothing more to count');
@@ -37,7 +37,7 @@ test('the next step is Review first when a unit needs it: a link to its page, th
 
 test('with several units to review, the line names the first and counts the others', () => {
   const h = step(['Porites', 'Acropora', 'Favia']);
-  assert.match(h, /href="#g-Porites"/);
+  assert.match(h, /href="#sheet-Porites"/);
   assert.match(h, /<b>Review <i>Porites<\/i><\/b>/);
   assert.match(h, /<span>\+2 more<\/span>/);
 });

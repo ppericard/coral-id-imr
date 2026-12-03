@@ -677,7 +677,7 @@
       // (basics.feat), read by app.js basicsDone; a subject whose pages hold no 'basics' has none.
       // Every game mode opens to every subject (Pierre, 2026-11-19, Q437): a Learn or Practice page a subject lacks is
       // named in its `closed` with the reason, the one place that says why (tests/subjects.test.js).
-      pages: ['basics', 'genera', 'sheet', 'cmp', 'quiz', 'quiz-custom', 'quiz-duel', 'pairs'],
+      pages: ['basics', 'units', 'sheet', 'cmp', 'quiz', 'quiz-custom', 'quiz-duel', 'pairs'],
       closed: {},
       basics: {feat: '_basics'},
       // The text slots its content editor may edit on a genus sheet (docs/ARCHITECTURE.md "The content editor's edits"),
@@ -825,7 +825,7 @@
       gate: TREE_GATE,
       // basics: Fish basics (proto/fishbasics.js), step 0 of the Learn path, with its own record (reefid-fish-basics)
       // and done feat. quiz-duel: the Duel tab on its look-alike pairs (app.js UNITS pairs).
-      pages: ['basics', 'genera', 'sheet', 'cmp', 'quiz', 'quiz-custom', 'quiz-duel', 'pairs'],
+      pages: ['basics', 'units', 'sheet', 'cmp', 'quiz', 'quiz-custom', 'quiz-duel', 'pairs'],
       closed: CLOSED_TREE,
       basics: {feat: '_fbasics'},
       // Its sheets (learn.js viewTreeSheet; docs/reviews/2026-11-05-fish-sheets-study.md, option B): one per family of the
@@ -1050,7 +1050,7 @@
       gate: TREE_GATE,
       // basics: Sea slug basics (proto/seaslugbasics.js), step 0 of the Learn path, with its own record
       // (reefid-seaslug-basics) and done feat.
-      pages: ['basics', 'genera', 'sheet', 'cmp', 'quiz', 'quiz-custom', 'quiz-duel', 'pairs'],
+      pages: ['basics', 'units', 'sheet', 'cmp', 'quiz', 'quiz-custom', 'quiz-duel', 'pairs'],
       closed: CLOSED_TREE,
       basics: {feat: '_sbasics'},
       sheets: {family: 'f:', genus: 'g:', species: 's:'},
@@ -8341,13 +8341,14 @@
   // The app's addresses (docs/spec/front-end.md "Addresses and routing"; docs/ARCHITECTURE.md "Pages and routing"):
   // #<section>/<page>[/<thing>…][?filters], in the words on screen; every subject puts its prefix first (SUBJECTS hash:
   // coral/, fish/, seaslug/) on the pages of the sections that follow the subject (ROUTE_SUBJ). Inside, the app names a
-  // page by its page key ('genera', 'g-Acropora', 'cmp|A|B'…); routeOut and routeIn translate one into the other, here
+  // page by its page key ('units', 'sheet-coral:genus:Acropora', 'cmp|A|B'…: a page every subject has is named for the
+  // concept, never for one subject's rank; the address keeps the subject's own words); routeOut and routeIn translate one into the other, here
   // only. No old address is read (rule W3): routeIn gives an unknown one no key, the corals' former bare ones
   // (#practice/quiz, before #coral/practice/quiz; Pierre, 2026-12-01 13:45) included.
   const ROUTE_SUBJ = ['learn', 'practice', 'identify', 'progress'];
   // A section's own page, for its bare address (#learn) and an unknown address inside it (the header tabs' targets).
   const ROUTE_FIRST = {
-    learn: 'genera',
+    learn: 'units',
     practice: 'quiz',
     identify: 'idkey',
     progress: 'progress',
@@ -8396,13 +8397,13 @@
       [b, ...a] = s.split('|');
     let p, q;
     if (!s || s === 'home') return '';
-    if (b === 'genera' && !a.length) p = 'learn/' + S.many;
-    else if (b.startsWith('g-') && b.length > 2 && !a.length) {
+    if (b === 'units' && !a.length) p = 'learn/' + S.many;
+    else if (b.startsWith('sheet-') && b.length > 6 && !a.length) {
       // A subject with sheets at several ranks (SUBJECTS sheets: fish families, genera, species) names the rank of the
-      // sheet from its id's prefix (g-f:Damselfishes: #fish/learn/family/Damselfishes); any other sheet is its unit's.
+      // sheet from its id's prefix (sheet-f:Damselfishes: #fish/learn/family/Damselfishes); any other sheet is its unit's.
       // A species by its scientific name (sci:s091: LEVELS sci) opens its species' sheet, its unit id kept after the
       // prefix (#fish/learn/species/sci:s091; treeSheets spOf reads it back).
-      const id = routeDown(S, b.slice(2)),
+      const id = routeDown(S, b.slice(6)),
         w =
           Object.keys(S.sheets || {}).find(x => id.startsWith(S.sheets[x]) && id.length > S.sheets[x].length) ||
           (levelOf(id) === 'sci' && (S.sheets || {}).species ? 'species' : undefined);
@@ -8466,9 +8467,9 @@
           const e = kv.some(x => /^edit(=|$)/.test(x));
           return ['basics', ...r, ...(e ? ['edit'] : [])].join('|');
         }
-        if (s1 === S.many && n === 2) return 'genera';
-        if (S.sheets && S.sheets[s1] && n === 3) return 'g-' + routeUp(S, S.sheets[s1] + r[0]);
-        if (s1 === S.one && n === 3) return 'g-' + routeUp(S, r[0]);
+        if (s1 === S.many && n === 2) return 'units';
+        if (S.sheets && S.sheets[s1] && n === 3) return 'sheet-' + routeUp(S, S.sheets[s1] + r[0]);
+        if (s1 === S.one && n === 3) return 'sheet-' + routeUp(S, r[0]);
         if (s1 === 'look-alikes' && (n === 2 || n === 4)) return ['cmp', ...r.map(x => routeUp(S, x))].join('|');
         if (s1 === 'compare' && n === 4) return 'cmp-' + routeUp(S, r[0]) + '|' + routeUp(S, r[1]);
       } else if (s0 === 'practice') {
@@ -8497,15 +8498,20 @@
     return out(key);
   }
   // The page name of a page key, logged in the visit summary ('pages') and used for the photo size per page:
-  // its address's section and page, its things and filters dropped ('learn.genus', 'learn.look-alikes',
-  // 'practice.duels', 'identify.key', 'tools.anatomy', 'leaderboard.achievements', 'progress', 'home'), in the corals'
-  // words whatever the subject (a page's identity). pre: the prefix of the subject on screen (SUBJECTS pv): a page drawn
+  // its address's section and page, its things and filters dropped ('learn.units', 'learn.sheet', 'learn.look-alikes',
+  // 'practice.duels', 'identify.key', 'tools.anatomy', 'leaderboard.achievements', 'progress', 'home'), whatever the
+  // subject (a page's identity). A page every subject has is named for the concept, not for a subject's rank: the list of
+  // units is 'learn.units' (its address says the subject's words, genera, families), a unit's sheet 'learn.sheet' (a
+  // genus, a family or a species alike). pre: the prefix of the subject on screen (SUBJECTS pv): a page drawn
   // with Fish on screen is 'fish.<page>' ('fish.practice.quiz', 'fish.home'). '.' and '-' are in PAGES.RE: the sheet
   // (pagesClean) keeps these names as they come.
   function pageName(h, pre = '') {
     const s = String(h == null ? '' : h).replace(/^#/, ''),
-      p = routeOut(s, Object.assign({}, routeSubj0(), {hash: ''})),
+      S0 = routeSubj0(),
+      p = routeOut(s, Object.assign({}, S0, {hash: ''})),
       seg = p == null ? null : p.split('?')[0].split('/');
+    // The corals' words in the address (S0 many, one) are the page's own: the concept's names stand for them.
+    if (seg && seg[0] === 'learn') seg[1] = seg[1] === S0.many ? 'units' : seg[1] === S0.one ? 'sheet' : seg[1];
     let n = !s || s === 'home' ? 'home' : !seg ? 'other' : seg.slice(0, 2).join('.');
     if (!PAGES.RE.test(n)) n = 'other';
     if (!pre) return n;
@@ -8515,22 +8521,29 @@
   // routes-migration: begin
   // The data written under the old addresses and page names (before the current URL scheme), moved once
   // (rule W3: no old address is read anywhere else; the app moves its own stored data at start-up, migrateRoutes; the
-  // sheet moves its rows once, Code.gs ONCE_ in its own PR). The old addresses were today's page keys, so routeOut is
-  // their translation. Delete this with its callers once every device and the sheet have moved.
+  // sheet moves its rows once, Code.gs ONCE_ in its own PR). The old addresses were the page keys of their day, so routeOut
+  // is their translation (through KEY_OLD for the keys named for the corals' rank, genera and g-<genus>). Delete this with
+  // its callers once every device and the sheet have moved.
+  // A page key from before the units' and sheets' own names ('genera', 'g-Acropora') to today's ('units', 'sheet-Acropora').
+  const KEY_OLD = s => (s === 'genera' ? 'units' : s.startsWith('g-') && s.length > 2 ? 'sheet-' + s.slice(2) : s);
   // An old address (the raw hash, without '#') to its new one; a new or unknown one is left as it is.
   const routeRename = h => {
     const s = String(h == null ? '' : h).replace(/^#/, ''),
-      n = s === 'home' ? 'home' : routeOut(s === 'quiz-board' ? 'progress' : s === 'credits' ? 'about' : s);
+      n = s === 'home' ? 'home' : routeOut(KEY_OLD(s === 'quiz-board' ? 'progress' : s === 'credits' ? 'about' : s));
     return n == null ? s : n;
   };
-  // An old page name (genus, compare, lookalikes, quiz, fish.quiz, lab-anatomy…) to its new one (learn.genus,
-  // learn.compare, learn.look-alikes, practice.quiz, fish.practice.quiz, tools.anatomy); a new one is left as it is.
-  const PAGE_OLD = {genus: 'g-x', compare: 'cmp-x|y', lookalikes: 'cmp'};
+  // An old page name (genus, compare, lookalikes, quiz, fish.quiz, lab-anatomy…) to its new one (learn.sheet,
+  // learn.compare, learn.look-alikes, practice.quiz, fish.practice.quiz, tools.anatomy); a new one is left as it is. The
+  // names of the scheme before the neutral ones, learn.genera and learn.genus (the corals' rank for the page of every
+  // subject), go to learn.units and learn.sheet, with the prefix of their subject kept.
+  const PAGE_OLD = {genera: 'units', genus: 'sheet-x', compare: 'cmp-x|y', lookalikes: 'cmp'};
+  const PAGE_RANK = {'learn.genera': 'learn.units', 'learn.genus': 'learn.sheet'};
   function pageRename(n) {
     const s = String(n == null ? '' : n),
       S = SUBJECTS.find(x => x.pv && s.startsWith(x.pv)),
       pre = S ? S.pv : '',
       b = s.slice(pre.length);
+    if (Object.prototype.hasOwnProperty.call(PAGE_RANK, b)) return pre + PAGE_RANK[b];
     if (
       /^(learn|practice|identify|leaderboard|tools)\./.test(b) ||
       ['home', 'progress', 'about', 'other', 'tools', 'leaderboard'].includes(b)
@@ -8541,13 +8554,16 @@
     return m === pre + 'other' ? s : m;
   }
   // This device's data under the old names (app.js and admin.js at start-up, after migrateStorage): the photo size per page
-  // (reefid-sync-size, keyed by page name: genera, genus, pair, idkey, lab-gallery, lab-elim; tips dropped), the events
+  // (reefid-sync-size, keyed by page name: learn.genera, learn.genus, genera, genus, pair, idkey, lab-gallery, lab-elim;
+  // tips dropped), the events
   // still queued (reefid-evq: each one's address, a visit summary's page names), the photos flagged (reefid-photo-flags:
   // where they were seen). Idempotent (a value the sheet sends back from an older device is moved at the next start).
-  // Returns the keys it wrote.
+  // Returns the keys it wrote. The names of the latest scheme come first: their value wins over an older name's.
   const SIZE_OLD = {
-    genera: 'learn.genera',
-    genus: 'learn.genus',
+    'learn.genera': 'learn.units',
+    'learn.genus': 'learn.sheet',
+    genera: 'learn.units',
+    genus: 'learn.sheet',
     pair: 'learn.compare',
     idkey: 'identify.key',
     'lab-gallery': 'tools.gallery',
@@ -8621,7 +8637,7 @@
   function pageFrom(h) {
     const n = pageName(h);
     if (/^practice\.(quiz|custom|duels)$/.test(n)) return 'quiz';
-    if (/^learn\.(genera|genus|compare|look-alikes)$/.test(n) || n === 'practice.memory') return 'learn';
+    if (/^learn\.(units|sheet|compare|look-alikes)$/.test(n) || n === 'practice.memory') return 'learn';
     if (/^(progress|leaderboard)/.test(n)) return 'progress';
     return 'other';
   }
@@ -8649,7 +8665,7 @@
   function pagesOpen(S, h, now, o = {}) {
     pagesStop(S, now);
     const n = pageName(h, o.pre),
-      g = n === 'learn.genus' && PAGES.GENUS.test(String(o.genus || '')) ? o.genus : null;
+      g = n === 'learn.sheet' && PAGES.GENUS.test(String(o.genus || '')) ? o.genus : null;
     (S.r[n] = S.r[n] || [0, 0])[0]++;
     if (g) (S.g[g] = S.g[g] || [0, 0, PAGES.FROM.includes(o.from) ? o.from : 'other', o.asked ? 1 : 0])[0]++;
     S.cur = {n, g, from: g ? S.g[g][2] : '', asked: g ? S.g[g][3] : 0};

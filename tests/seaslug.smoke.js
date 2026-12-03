@@ -326,7 +326,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await p.waitForFunction(n => (document.querySelector('#view') || {}).innerText.includes(n), fam.name, {timeout: 15000});
     const fv = await p.evaluate(() => (document.querySelector('#view .fn-v') || {}).textContent || '');
     check(fv === enFirst(fam), `2: the family sheet's English name: "${fv}"`);
-    const gs = await p.evaluate(g => hr('g-' + treeGo(g)), up(F.genera[0].id));
+    const gs = await p.evaluate(g => hr('sheet-' + treeGo(g)), up(F.genera[0].id));
     await p.goto(base + gs);
     await p.waitForFunction(n => (document.querySelector('#view') || {}).innerText.includes(n), F.genera[0].name, {timeout: 15000});
     // Its sourced ID marks (tools/seaslug_cues.json; study §9 step 7), each line with its source's number, and the sheet in
@@ -385,7 +385,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       ['g:Goniobranchus', 'Hexabranchus', /iNaturalist identifications/],
       ['g:Hexabranchus', 'Hypselodoris', /Sea Slug Forum message 'Juvenile Hexabranchus from Philippines'/]
     ]) {
-      await p.goto(base + (await p.evaluate(x => hr('g-' + treeGo(x)), g)));
+      await p.goto(base + (await p.evaluate(x => hr('sheet-' + treeGo(x)), g)));
       const cards = () => p.evaluate(() => [...document.querySelectorAll('#view .hubsec .lt')].map(a => a.innerText.replace(/\s+/g, ' '))),
         ok = await p
           .waitForFunction(
@@ -407,7 +407,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     // A species with English names: its sheet gives them, with their sources under More details.
     const spn = F.species.find(s => (s.en || []).length > 1);
     if (spn) {
-      await p.goto(base + (await p.evaluate(n => hr('g-s:' + n), spn.name)));
+      await p.goto(base + (await p.evaluate(n => hr('sheet-s:' + n), spn.name)));
       await p.waitForFunction(n => (document.querySelector('#view .fn-t') || {}).textContent === n, spn.name, {timeout: 15000});
       const sv = await p.evaluate(() => ({
         v: (document.querySelector('#view .fn-v') || {}).textContent || '',
@@ -424,7 +424,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     // it has no English name.
     const inf = F.species.find(s => s.inf);
     if (inf) {
-      await p.goto(base + (await p.evaluate(n => hr('g-s:' + n), inf.name)));
+      await p.goto(base + (await p.evaluate(n => hr('sheet-s:' + n), inf.name)));
       await p.waitForFunction(n => (document.querySelector('#view .fn-t') || {}).innerText === n, `${inf.name} (${inf.src})`, {
         timeout: 15000
       });
@@ -1020,7 +1020,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       home && home.href === '#seaslug/learn/basics' && /New to sea slugs\?/.test(home.text),
       `${W} Home's line ${JSON.stringify(home)}`
     );
-    await p.evaluate(() => (location.hash = hr('genera')));
+    await p.evaluate(() => (location.hash = hr('units')));
     await p.waitForSelector('.gbasics .bxcard, .gbasics .bxtip', {timeout: 20000}).catch(() => fails.push(`${W} no Sea slug basics block`));
     const card = await p.evaluate(() => {
       const s = document.querySelector('.gbasics');

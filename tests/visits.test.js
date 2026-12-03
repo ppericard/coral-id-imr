@@ -41,7 +41,7 @@ test('devClass: a phone by its browser, a tablet by its window width (Q304), a c
 
 test('visitGame: the Practice pages only (Q302), never the Lab', () => {
   for (const p of ['practice.quiz', 'practice.custom', 'practice.duels', 'practice.memory']) assert.ok(ctx.visitGame(p), p);
-  for (const p of ['tools', 'tools.anatomy', 'learn.genus', 'identify.key', 'progress', 'home']) assert.ok(!ctx.visitGame(p), p);
+  for (const p of ['tools', 'tools.anatomy', 'learn.sheet', 'identify.key', 'progress', 'home']) assert.ok(!ctx.visitGame(p), p);
 });
 
 // Ana (signed in, answered) plays the quiz in one visit and reads a sheet in another, sent in two parts; a device not
@@ -54,25 +54,25 @@ const named = new Map([
   answered = new Set(['aidana', 'aidanon']),
   ROWS = [
     row(at(2, 9), 'devana', 'aidana', 'v1', {home: [1, 10], 'practice.quiz': [1, 600]}),
-    row(at(3, 20), 'devana', 'aidana', 'v2', {home: [1, 5], 'learn.genus': [2, 100]}, {Acropora: [2, 100, 'learn', 1]}),
+    row(at(3, 20), 'devana', 'aidana', 'v2', {home: [1, 5], 'learn.sheet': [2, 100]}, {Acropora: [2, 100, 'learn', 1]}),
     row(
       at(3, 20, 30),
       'devana',
       'aidana',
       'v2',
-      {'learn.genus': [5, 140], progress: [1, 60]},
+      {'learn.sheet': [5, 140], progress: [1, 60]},
       {Porites: [1, 40, 'progress', 0], Acropora: [4, 100, 'quiz', 1]}
     ),
     row(at(4, 11), 'devanon', 'aidanon', 'v3', {'identify.key': [1, 300]}, {}, 'Samsung 27 mobile'),
     row(at(5, 14), 'devkai', 'aidkai', 'v4', {'identify.key': [2, 900], 'tools.anatomy': [1, 120]}, {}, 'Chrome 140'),
-    row(at(6, 15), 'devipad', 'aidnew', 'v5', {home: [1, 20], 'learn.genera': [1, 60]}, {}, 'Safari 18'),
+    row(at(6, 15), 'devipad', 'aidnew', 'v5', {home: [1, 20], 'learn.units': [1, 60]}, {}, 'Safari 18'),
     row(at(7, 8), 'devx', '', 'v6', {home: [1, 3]}),
     row(at(7, 9), 'devfish', 'aidnew2', 'v7', {'fish.home': [1, 10], 'fish.practice.quiz': [1, 200]}),
     row(at(8, 9), 'devboth', 'aidnew3', 'v8', {home: [1, 10], 'fish.practice.quiz': [1, 200]})
   ],
   LOADS = [
     {t: at(2, 9) - 200e3, dev: 'devana', w: 390, st: 1, p0: 'home'},
-    {t: at(3, 20) - 30e3, dev: 'devana', w: 390, st: 0, p0: 'learn.genus'},
+    {t: at(3, 20) - 30e3, dev: 'devana', w: 390, st: 0, p0: 'learn.sheet'},
     {t: at(5, 14) + 500, dev: 'devkai', w: 1440, st: 0, p0: 'identify.key'},
     {t: at(6, 15) - 60e3, dev: 'devipad', w: 820, st: 1, p0: 'home'},
     {t: at(1, 15), dev: 'devipad', w: 820, st: 1, p0: 'home'}, // another day: no visit of its own here
@@ -88,7 +88,7 @@ test('visitsOf: one visit per visitor and visit id, every subject, its parts add
     'the Fish-only visit v7 is listed too, once'
   );
   const v2 = by.v2;
-  eq(J(v2.P), {home: [1, 5], 'learn.genus': [7, 240], progress: [1, 60]});
+  eq(J(v2.P), {home: [1, 5], 'learn.sheet': [7, 240], progress: [1, 60]});
   // Each summary says how it reached a sheet: the parts' counts are kept per source.
   eq(J(v2.G), {Acropora: [6, 200, {learn: 2, quiz: 4}], Porites: [1, 40, {progress: 1}]});
   assert.strictEqual(v2.s, 305);
@@ -155,7 +155,7 @@ test('visitsOf: the load row of the visit gives its first page and installed; th
       ['v5', 'home', 1, 'tablet'],
       ['v4', 'identify.key', 0, 'computer'],
       ['v3', null, 0, 'phone'], // the device's only load row is from hours before: not joined, the device's habit
-      ['v2', 'learn.genus', 0, 'phone'],
+      ['v2', 'learn.sheet', 0, 'phone'],
       ['v1', 'home', 1, 'phone']
     ]
   );
@@ -256,17 +256,17 @@ test('visitPeriods: per day or week (from Monday), gaps filled, with and without
 test("visitsOf: a load row sent after a visit's first summary is the next visit's", () => {
   const R = [
       row(at(9, 10, 10), 'devq', 'aidq', 'w1', {home: [1, 60], 'identify.key': [1, 360]}),
-      row(at(9, 10, 20), 'devq', 'aidq', 'w2', {'learn.genera': [1, 500]})
+      row(at(9, 10, 20), 'devq', 'aidq', 'w2', {'learn.units': [1, 500]})
     ],
     L = [
       {t: at(9, 10, 3), dev: 'devq', w: 390, st: 0, p0: 'home'},
-      {t: at(9, 10, 10) + 30e3, dev: 'devq', w: 390, st: 1, p0: 'learn.genera'}
+      {t: at(9, 10, 10) + 30e3, dev: 'devq', w: 390, st: 1, p0: 'learn.units'}
     ],
     W = ctx.visitsOf(R, {split, loads: L});
   eq(
     W.map(v => [v.k, v.p0, v.inst]),
     [
-      ['aidq|w2', 'learn.genera', 1],
+      ['aidq|w2', 'learn.units', 1],
       ['aidq|w1', 'home', 0]
     ]
   );

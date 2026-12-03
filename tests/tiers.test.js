@@ -123,7 +123,7 @@ test('app.js pageTier: each page’s tier holds the script that draws it', () =>
   for (const h of ['', 'home', 'about', 'delete-account']) assert.strictEqual(pageTier(h), 1, h);
   for (const h of ['quiz', 'quiz-duel', 'quiz-custom', 'progress', 'board', 'ach', 'live'])
     assert.ok(pageTier(h) >= scripts['quiz.js'] && pageTier(h) >= scripts['progress.js'] && pageTier(h) < scripts['learn.js'], h);
-  for (const h of ['genera', 'g-Acropora', 'cmp', 'cmp|Pocillopora|Stylophora', 'cmp-Pocillopora|Stylophora'])
+  for (const h of ['units', 'sheet-Acropora', 'cmp', 'cmp|Pocillopora|Stylophora', 'cmp-Pocillopora|Stylophora'])
     assert.strictEqual(pageTier(h), scripts['learn.js'], h);
   for (const h of ['lab', 'lab-idkey', 'idkey', 'pairs', 'basics']) assert.strictEqual(pageTier(h), scripts['proto/lab.js'], h);
 });

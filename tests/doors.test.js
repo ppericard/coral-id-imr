@@ -53,7 +53,7 @@ function app({subj = 'coral', hash = '', data = false} = {}) {
     scrollTo: (x, y) => ((ctx.scrollY = y), log.push('scroll ' + y)),
     document: {getElementById: () => null},
     hashNow: () => ctx.hash,
-    pageTier: h => (!h || h === 'home' ? 1 : /^(quiz|genera|progress)/.test(h) ? 2 : 5),
+    pageTier: h => (!h || h === 'home' ? 1 : /^(quiz|units|progress)/.test(h) ? 2 : 5),
     need: n => (log.push('need ' + n), Promise.resolve()),
     bootMax: n => 10 * n,
     resetHelp: () => (log.push('resetHelp'), (ctx.$helpbox.hidden = true)),
@@ -147,7 +147,7 @@ test('the data in, the address sent elsewhere by route(): nothing restored', () 
   const A = app();
   A.M.beforeData();
   A.scrollY = 240;
-  A.route = () => ((A.hash = 'genera'), (A.scrollY = 0));
+  A.route = () => ((A.hash = 'units'), (A.scrollY = 0));
   A.M.homeAgain();
   assert.strictEqual(A.scrollY, 0);
 });

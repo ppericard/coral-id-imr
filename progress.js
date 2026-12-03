@@ -156,7 +156,7 @@ function quizBoard() {
   const list = slateGenera(),
     // A unit's page: its genus sheet, or the subject's list when it has no sheets (fish); a pair's comparison, when the
     // subject has that page ('' otherwise).
-    href = n => esc(hr(SUBJ.pages.includes('sheet') ? `g-${n}` : 'genera')),
+    href = n => esc(hr(SUBJ.pages.includes('sheet') ? `sheet-${n}` : 'units')),
     hrefPair = (a, b) => (SUBJ.pages.includes('cmp') ? esc(hr(`cmp-${a}|${b}`)) : '');
   // The units of the opt-in sets in play (bonusList), kept out of the ring and the counts, split by rank (boardParts):
   // the ones at the slate's own rank (the coral bonus genera) follow it in its grid (BO); every other set has its own
@@ -235,13 +235,13 @@ function quizBoard() {
       const ps = n =>
         myst(n)
           ? mystA('ps', `<b>${GX(n).n ? GX(n).n + '.' : isBenthic(n) ? 'F' : '★'}</b><i>?</i>`, n)
-          : `<a class="ps ${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${isBenthic(n) ? `Fire coral, on the ${ORG.benthic}. ` : ''}${tip(n)}"${fill(n)}><b>${GX(n).n ? GX(n).n + '.' : isBenthic(n) ? 'F' : '★'}</b><i${unameT(n).length >= 13 ? ' class="lg"' : ''}>${esc(unameT(n))}</i>${pct(n)}</a>`;
+          : `<a class="ps ${lv[n][0]} s${st[n]}" href="${esc(hr('sheet-' + n))}" title="${isBenthic(n) ? `Fire coral, on the ${ORG.benthic}. ` : ''}${tip(n)}"${fill(n)}><b>${GX(n).n ? GX(n).n + '.' : isBenthic(n) ? 'F' : '★'}</b><i${unameT(n).length >= 13 ? ' class="lg"' : ''}>${esc(unameT(n))}</i>${pct(n)}</a>`;
       // Bonus genera: one strip across both columns under the slate, so the board still fits one screen.
       const rows = Math.max(L.length, R.length + (S.length ? S.length + 1 : 0));
       const bx = BO.map(n =>
         myst(n)
           ? mystA('ps bonus', '<b>+</b><i>?</i>', n)
-          : `<a class="ps ${lv[n][0]} s${st[n]} bonus" href="${esc(hr('g-' + n))}" title="Bonus genus, not on the ${ORG.list}. ${tip(n)}"><b>+</b><i${unameT(n).length >= 13 ? ' class="lg"' : ''}>${esc(unameT(n))}</i>${pct(n)}</a>`
+          : `<a class="ps ${lv[n][0]} s${st[n]} bonus" href="${esc(hr('sheet-' + n))}" title="Bonus genus, not on the ${ORG.list}. ${tip(n)}"><b>+</b><i${unameT(n).length >= 13 ? ' class="lg"' : ''}>${esc(unameT(n))}</i>${pct(n)}</a>`
       ).join('');
       // The left column padded to the row count, so 21 always starts the right column, even when the right one (with
       // Millepora) is the longer.
@@ -258,13 +258,13 @@ function quizBoard() {
               ? ['F', `${ORG.benthic}, not a hard coral`]
               : ['★', 'Not covered in the lecture'];
         return `<div class="pgr" style="--g:${gr ? groupHue(gr.n) : 200}"><span class="gn" title="${t}">${mk}</span><span class="pgt">${t}</span>
-        <span class="pseg">${L.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${tip(n)}"${fill(n)}>${uname(n)}${pct(n)}</a>`)).join('')}</span><small>${L.filter(n => lv[n][0] === 'ok').length}/${L.length}</small></div>`;
+        <span class="pseg">${L.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('sheet-' + n))}" title="${tip(n)}"${fill(n)}>${uname(n)}${pct(n)}</a>`)).join('')}</span><small>${L.filter(n => lv[n][0] === 'ok').length}/${L.length}</small></div>`;
       })
       .join('')}
       ${
         BO.length
           ? `<div class="pgr pgbonus"><span class="gn" title="Bonus genera, not on the ${ORG.list}">+</span><span class="pgt">Bonus: not on the ${ORG.list}</span>
-        <span class="pseg">${BO.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('g-' + n))}" title="${tip(n)}">${uname(n)}${pct(n)}</a>`)).join('')}</span><small>${BO.filter(n => lv[n][0] === 'ok').length}/${BO.length}</small></div>`
+        <span class="pseg">${BO.map(n => (myst(n) ? mystA('', '<i>?</i>', n) : `<a class="${lv[n][0]} s${st[n]}" href="${esc(hr('sheet-' + n))}" title="${tip(n)}">${uname(n)}${pct(n)}</a>`)).join('')}</span><small>${BO.filter(n => lv[n][0] === 'ok').length}/${BO.length}</small></div>`
           : ''
       }</div>`
   };

@@ -2005,8 +2005,8 @@ const sheetV = () => keptBy(SHEETV, 0, 'sheetV', v => Math.max(Number(v) || 0, S
 // summary keeps coral genus names, core.js PAGES.GENUS; step 6c: the unit in the data is spelt subject:rank:Key, pvUnit).
 const pvGenus = h => {
   const g = String(h || '').startsWith('#') ? routeIn(h).key || '' : String(h || ''),
-    n = idDown(g.slice(2)); // (a page key holds the unit as the page does: the name, whatever the data's spelling)
-  return g.startsWith('g-') && DATA && GX(pvUnit(n)) ? n : null;
+    n = idDown(g.slice(6)); // (a page key holds the unit as the page does: the name, whatever the data's spelling)
+  return g.startsWith('sheet-') && DATA && GX(pvUnit(n)) ? n : null;
 };
 const pvUnit = n =>
   unitIn(
@@ -2018,7 +2018,7 @@ const pvUnit = n =>
 document.addEventListener(
   'click',
   e => {
-    const a = e.target && e.target.closest ? e.target.closest(`a[href^="${hr('g-x').slice(0, -1)}"]`) : null;
+    const a = e.target && e.target.closest ? e.target.closest(`a[href^="${hr('sheet-x').slice(0, -1)}"]`) : null;
     if (a) store.set(PVLINK, {g: pvGenus(a.getAttribute('href')), from: pageFrom(hashNow()), t: Date.now()});
   },
   true

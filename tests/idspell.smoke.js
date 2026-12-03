@@ -420,7 +420,7 @@ async function playAdmin(b, base, subj, fails) {
 
       // 3. Learn: the units page, every unit's sheet (the slate's, and at every rank up to 40 others), the look-alikes and
       // the Compare page of each declared pair (up to 30).
-      miss('units page', await hop('genera'));
+      miss('units page', await hop('units'));
       const units = await p.evaluate(() => {
         const G = SUBJ.id === 'coral' ? {...DATA.gen, ...((DATA.x || {}).gen || {})} : TREEU.gen,
           by = {};
@@ -428,7 +428,7 @@ async function playAdmin(b, base, subj, fails) {
         const slate = UNITS[SUBJ.id].slate();
         return [...new Set([...slate, ...Object.values(by).flatMap(L => L.filter((x, i) => i % Math.ceil(L.length / 40) === 0))])];
       });
-      for (const n of units) miss('sheet', await hop('g-' + n));
+      for (const n of units) miss('sheet', await hop('sheet-' + n));
       miss('look-alikes', await hop('cmp'));
       const pairs = await p.evaluate(() =>
         (UNITS[SUBJ.id].pairs ? UNITS[SUBJ.id].pairs() : [])
