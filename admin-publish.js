@@ -168,7 +168,10 @@ async function pubAsk(note) {
     others.forEach(x => (x.inert = true));
     document.body.append(o);
     document.addEventListener('keydown', key, true);
-    o.onclick = e => e.target === o && end(false);
+    // A click outside the sheet cancels; no value returned, as a false would cancel the "and N more" toggle inside it.
+    o.onclick = e => {
+      if (e.target === o) end(false);
+    };
     o.querySelector('[data-pub-cancel]').onclick = () => end(false);
     // A draft that changed since the list was drawn (a background run, another tab) is listed again, not sent unseen
     o.querySelector('[data-pub-go]').onclick = () => {
