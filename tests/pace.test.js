@@ -438,9 +438,9 @@ test('the Duel tab relief card: back from its comparison, the same run goes on; 
   assert.strictEqual(D.run(), shownRun);
   // Another page in between: the way back is dropped, the duel opened again is a new run.
   D.set(shownRun, {h: duel, cmp, run: shownRun, d: 3});
-  D.keep('genera');
+  D.keep('units');
   assert.strictEqual(D.backFor(cmp), null);
-  D.quizDuel('A', 'B', true, 'genera');
+  D.quizDuel('A', 'B', true, 'units');
   assert.deepStrictEqual({...D.run()}, {up: 0, shown: 0});
   // The duel opened fresh from anywhere else than its comparison: a new run, nothing logged.
   D.set(shownRun, {h: duel, cmp, run: shownRun, d: 3});

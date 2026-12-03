@@ -42,7 +42,7 @@ const isPhone = () => matchMedia(MQ.phone).matches;
 const isStacked = () => matchMedia(MQ.stack).matches; // phone + tablet: games and side panels go to one column
 // Addresses (docs/ARCHITECTURE.md "Pages and routing"): #<section>/<page>/<thing>?<filters> in the words on screen, the
 // subject's prefix first, the corals' too (#coral/practice/quiz, #fish/practice/quiz). The code names a page by its page key
-// ('genera', 'g-Acropora', 'quiz-duel|A|B'…); core.js routeIn and routeOut translate, here only (hashNow, hr).
+// ('units', 'sheet-coral:genus:Acropora', 'quiz-duel|A|B'…); core.js routeIn and routeOut translate, here only (hashNow, hr).
 // The address on screen read (core.js routeIn: split before decoding, so a malformed %-escape does not throw).
 // The subject's Identify tool (UNITS identify), '' for a subject with no key built: its Home has the one door, it has no
 // Identify tab, and an Identify address opens its Home (subjPage). routeIn needs a name for the address, so a subject
@@ -60,8 +60,8 @@ const hashNow = () => {
 // one of S's sheets (core.js sheetIdOf: f:Damselfishes), its link built from that id's one spelling (t01 renamed).
 const subjHas = (S, k) => {
   const t = sectionOf(k),
-    m = k.startsWith('g-') ? 'sheet' : modeOf(k);
-  if (m === 'sheet') return S.pages.includes(m) && sheetIdOf(S, k.slice(2)) != null;
+    m = k.startsWith('sheet-') ? 'sheet' : modeOf(k);
+  if (m === 'sheet') return S.pages.includes(m) && sheetIdOf(S, k.slice(6)) != null;
   // A comparison is S's only when both its units are S's (a coral pair with Fish chosen is the corals': like a sheet).
   if (k.startsWith('cmp-'))
     return (
@@ -75,7 +75,7 @@ const subjHas = (S, k) => {
 };
 const hr = (k, S = SUBJ) => {
   const T = subjHas(S, k) ? S : SUBJECTS.find(x => subjHas(x, k)) || S;
-  return '#' + (routeOut(k.startsWith('g-') ? 'g-' + (sheetIdOf(T, k.slice(2)) || k.slice(2)) : k, T) || '');
+  return '#' + (routeOut(k.startsWith('sheet-') ? 'sheet-' + (sheetIdOf(T, k.slice(6)) || k.slice(6)) : k, T) || '');
 };
 // The full URL of page key k: Home is the page's clean URL, with no '#'.
 const hrFull = (k, S = SUBJ) => (routeOut(k, S) ? hr(k, S) : location.pathname + location.search);
@@ -2142,7 +2142,7 @@ document.addEventListener('keydown', e => {
 // units is a page the subject lacks, as a sheet of another subject's unit is.
 const subjPage = h => {
   const tab = sectionOf(h),
-    m = h.startsWith('g-') ? 'sheet' : modeOf(h);
+    m = h.startsWith('sheet-') ? 'sheet' : modeOf(h);
   if (tab === 'identify') return m === keyOf(SUBJ) ? h : keyOf(SUBJ);
   if (m === 'sheet' && subjHas(SUBJ, h)) return h;
   if (
@@ -2250,10 +2250,10 @@ function card(name, group) {
   const im = p
     ? `<img class="ph" src="${img(p, 's')}" srcset="${srcset(p)}" data-sz="card" sizes="${sizesFor('card')}" alt="" loading="lazy">`
     : `<span class="ph none">no photo</span>`;
-  return `<a class="card${ig ? ' grp' : ''}" href="${esc(hr('g-' + name))}"${ig ? ` style="--g:${groupHue(ig.n)}"` : ''}>${im}${ig && group === true ? `<span class="ig" title="${ORG.short} confusion group ${ig.n}: ${esc(ig.t)}">Group ${ig.n}</span>` : ''}<span class="cap">${uname(name)}<small>${g.x ? `<b class="ikxtag">Not on ${ORG.list}</b> · ` : g.n ? 'No. ' + g.n + ' · ' : g.ig || !starNote(name) ? '<b class="star">★ not surveyed</b> · ' : `<b class="star">${starNote(name)}</b> · `}${esc(altName(g.fam))}</small><p>${gloss(tipsText(g), undefined, true)}</p></span></a>`;
+  return `<a class="card${ig ? ' grp' : ''}" href="${esc(hr('sheet-' + name))}"${ig ? ` style="--g:${groupHue(ig.n)}"` : ''}>${im}${ig && group === true ? `<span class="ig" title="${ORG.short} confusion group ${ig.n}: ${esc(ig.t)}">Group ${ig.n}</span>` : ''}<span class="cap">${uname(name)}<small>${g.x ? `<b class="ikxtag">Not on ${ORG.list}</b> · ` : g.n ? 'No. ' + g.n + ' · ' : g.ig || !starNote(name) ? '<b class="star">★ not surveyed</b> · ' : `<b class="star">${starNote(name)}</b> · `}${esc(altName(g.fam))}</small><p>${gloss(tipsText(g), undefined, true)}</p></span></a>`;
 }
 function bindCards(root = $v) {
-  root.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => go('g-' + b.dataset.g)));
+  root.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => go('sheet-' + b.dataset.g)));
 }
 function bindGo(root = $v) {
   root.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => go(b.dataset.go)));
@@ -3568,8 +3568,8 @@ function go(h) {
 // Photo size (small / medium / large), remembered per page in localStorage (key reefid-sync-size).
 // Each page reads :root[data-size] in its own CSS; pages where it means nothing (games that fill the screen,
 // home, progress) hide the S/M/L buttons, keeping their room so the header never changes size.
-// Keyed by page name (core.js pageName: learn.genera, learn.genus, learn.compare…).
-const SIZE_PAGES = ['learn.genera', 'learn.genus', 'learn.compare', 'identify.key', 'tools.gallery', 'tools.elim'];
+// Keyed by page name (core.js pageName: learn.units, learn.sheet, learn.compare…).
+const SIZE_PAGES = ['learn.units', 'learn.sheet', 'learn.compare', 'identify.key', 'tools.gallery', 'tools.elim'];
 const pageKey = () => pageName(hashNow());
 function sizePrefs() {
   try {
@@ -3578,9 +3578,9 @@ function sizePrefs() {
     return {};
   }
 }
-// Default M, except Genera (S: more genera per screen, groups easier to compare).
+// Default M, except the list of units (S: more units per screen, groups easier to compare).
 function photoSize() {
-  return sizePrefs()[pageKey()] || (pageKey() === 'learn.genera' ? 's' : 'm');
+  return sizePrefs()[pageKey()] || (pageKey() === 'learn.units' ? 's' : 'm');
 }
 const SIZES = {
   // Measured on 390 to 1920 px windows: S 170-194 px, M 356-415, L 356 on phones and 615-631 above.
@@ -3703,7 +3703,7 @@ const MODES = {
     // Coral basics (proto/basics.js), graduated from the Lab: step 0 of the Learn path; Fish basics
     // (proto/fishbasics.js) is the same tab for the fish (subjWords: the subject's name for it, UNITS basics).
     ['basics', '<span class="wide">Coral basics</span><span class="narrow">Basics</span>', 'The words of the ID tips, one step at a time'],
-    ['genera', 'Genera', 'Every genus, as photos or ID tips'],
+    ['units', 'Genera', 'Every genus, as photos or ID tips'],
     ['cmp', 'Look-alikes', 'Classic look-alikes, one pair per screen']
   ],
   practice: [
@@ -3725,7 +3725,7 @@ const MODES = {
 const MODE_LABEL = {learn: 'Learn tools', identify: 'Ways to identify', practice: 'Practice modes'};
 // Which tab of MODES a hash belongs to: key leaves and groups count as the key, genus sheets as Genera, pairs as Look-alikes.
 function modeOf(h) {
-  return h.startsWith('g-') ? 'genera' : h.startsWith('cmp') ? 'cmp' : h.split('|')[0];
+  return h.startsWith('sheet-') ? 'units' : h.startsWith('cmp') ? 'cmp' : h.split('|')[0];
 }
 function sectionOf(h) {
   if (!h || h === 'home') return 'home';
@@ -3751,17 +3751,17 @@ function ctxBar(h) {
   if (h === 'about') return `${back}<h2 class="ctx-t">About and credits</h2>`;
   if (h.startsWith('delete-account')) return `${back}<h2 class="ctx-t">Delete my account</h2>`;
   // A subject's own sheet bar (UNITS bar: the fish family, genus and species sheets), else the coral genus sheet's.
-  const ub = h.startsWith('g-') && UNITS[SUBJ.id].bar ? UNITS[SUBJ.id].bar(h.slice(2)) : '';
+  const ub = h.startsWith('sheet-') && UNITS[SUBJ.id].bar ? UNITS[SUBJ.id].bar(h.slice(6)) : '';
   if (ub) return back + ub;
-  if (h.startsWith('g-') && GX(h.slice(2))) {
-    const n = h.slice(2),
+  if (h.startsWith('sheet-') && GX(h.slice(6))) {
+    const n = h.slice(6),
       g = GX(n),
       L = g.x ? Object.keys(DATA.x.gen) : generaOrder(),
       i = L.indexOf(n);
     const prev = L[(i - 1 + L.length) % L.length],
       next = L[(i + 1) % L.length];
     return `${back}<h2 class="ctx-t">${uname(n)}<small>${isBenthic(n) ? ORG.benthic : g.x ? `Not on ${ORG.list}` : g.n ? 'No. ' + g.n : '<b class="star">★</b> not surveyed'} · ${esc(altName(g.fam))}</small></h2>
-      <span class="pn"><a href="${esc(hr('g-' + prev))}" title="Previous: ${esc(unameT(prev))} (←)" aria-label="Previous genus: ${esc(unameT(prev))}">‹</a><a href="${esc(hr('g-' + next))}" title="Next: ${esc(unameT(next))} (→)" aria-label="Next genus: ${esc(unameT(next))}">›</a></span>`;
+      <span class="pn"><a href="${esc(hr('sheet-' + prev))}" title="Previous: ${esc(unameT(prev))} (←)" aria-label="Previous genus: ${esc(unameT(prev))}">‹</a><a href="${esc(hr('sheet-' + next))}" title="Next: ${esc(unameT(next))} (→)" aria-label="Next genus: ${esc(unameT(next))}">›</a></span>`;
   }
   const [a, b] = h.startsWith('cmp-') ? h.slice(4).split('|') : [];
   if (a && GX(a) && GX(b) && UNITS[SUBJ.id].inGame(a) && UNITS[SUBJ.id].inGame(b))
@@ -3778,7 +3778,7 @@ function showModes(tab, h) {
     $modes.querySelector('[data-back]').onclick = () =>
       pageDepth > 0
         ? history.back()
-        : go(h.startsWith('g-') ? 'genera' : h === 'about' ? '' : h.startsWith('delete-account') ? 'about' : 'cmp');
+        : go(h.startsWith('sheet-') ? 'units' : h === 'about' ? '' : h.startsWith('delete-account') ? 'about' : 'cmp');
     return;
   }
   // A section with a single tool needs no tab bar. Learn and Practice show the subject's pages only (SUBJECTS pages),
@@ -4071,7 +4071,7 @@ function route() {
     // comes on screen (setSubject routes again), never the subject's list or tool instead. An Identify address with no
     // clues opens the subject's own tool.
     const S =
-      (/^(g|cmp)-./.test(h) && SUBJECTS.find(x => subjOpen(x) && subjHas(x, h))) ||
+      (/^(sheet|cmp)-./.test(h) && SUBJECTS.find(x => subjOpen(x) && subjHas(x, h))) ||
       (sectionOf(h) === 'identify' && h.includes('|') && SUBJECTS.find(x => subjOpen(x) && keyOf(x) === modeOf(h)));
     if (S && S !== SUBJ) return void setSubject(S.id).catch(() => location.replace(hrFull(sp)));
     return void location.replace(hrFull(sp));
@@ -4082,13 +4082,13 @@ function route() {
   // Genera list → a genus sheet → back: the list opens where it was left, not at the top of a long list. The genus at the
   // top of the screen is kept when leaving it (not the scroll: the photos above it are not
   // loaded yet on the way back), and brought back to the same place only when coming back from a sheet.
-  if (routeFrom === 'genera') {
-    const a = [...$v.querySelectorAll(`a[href^="${hr('g-x').slice(0, -1)}"]`)].find(
+  if (routeFrom === 'units') {
+    const a = [...$v.querySelectorAll(`a[href^="${hr('sheet-x').slice(0, -1)}"]`)].find(
       x => x.getBoundingClientRect().top > $hdr.getBoundingClientRect().bottom
     );
     generaY = a ? [a.getAttribute('href'), a.getBoundingClientRect().top] : null;
   }
-  const fromSheet = routeFrom.startsWith('g-');
+  const fromSheet = routeFrom.startsWith('sheet-');
   // A card (.unlock: new genus, bonus genus, back to one at a time, sign-in) belongs to the page it opened on: leaving that
   // page (Back, a tab, a link) closes it and its keys (else phone Back from the quiz leaves the card over Home). A redraw
   // of the same page keeps it. First-meeting cards are met when shown: the rest come next time.
@@ -4124,7 +4124,7 @@ function route() {
     fsj = home && fa && fa.closest && fa.closest('#view .hsubj, #subjc') ? fa.dataset.subj || SUBJ.id : '';
   if (home) subjMenu(false);
   $subjc.toggleAttribute('data-home', home);
-  if (h.startsWith('g-')) UNITS[SUBJ.id].sheet(h.slice(2));
+  if (h.startsWith('sheet-')) UNITS[SUBJ.id].sheet(h.slice(6));
   else if (h === 'cmp' || h.startsWith('cmp|')) {
     const [, a, b] = h.split('|');
     viewLookalikes(a, b);
@@ -4157,7 +4157,7 @@ function route() {
     const b = $v.querySelector(`.hsubj [data-subj="${fsj}"]`);
     if (b) b.focus({preventScroll: true});
   }
-  if (h === 'genera' && fromSheet && generaY) {
+  if (h === 'units' && fromSheet && generaY) {
     const a = $v.querySelector(`a[href="${CSS.escape(generaY[0])}"]`);
     if (a) window.scrollTo(0, a.getBoundingClientRect().top - generaY[1]);
   }
@@ -4300,13 +4300,13 @@ document.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
   const q = document.getElementById('q');
-  if (q && hashNow() === 'genera') {
+  if (q && hashNow() === 'units') {
     q.focus();
     q.select();
     return;
   }
   wantSearch = true;
-  go('genera');
+  go('units');
 });
 // Desktop: ← / → go to the previous / next genus on a sheet (the arrows of the page bar), without reaching for the mouse.
 document.addEventListener('keydown', e => {
@@ -4506,7 +4506,7 @@ const STARTED = new Promise(r => (started = r)),
       ? 1
       : /^(quiz|progress|board|ach|live)/.test(h)
         ? 2
-        : /^(genera|g-|cmp)/.test(h)
+        : /^(units|sheet-|cmp)/.test(h)
           ? 3
           : 5,
   // Steps of the loading bar for a page of tier n: its scripts, and data.json.

@@ -142,7 +142,7 @@ const labU = n =>
     SUBJECTS.find(S => S.flat),
     n
   );
-const genLink = n => hr('g-' + labU(n));
+const genLink = n => hr('sheet-' + labU(n));
 const labFams = () => [...new Set(Object.values(DATA.gen).map(g => g.fam))].sort();
 // Mid-tone hues read on both light and dark backgrounds.
 const famColor = f => `hsl(${Math.round((labFams().indexOf(f) * 360) / labFams().length + 190) % 360} 58% 50%)`;

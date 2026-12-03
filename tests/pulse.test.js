@@ -166,7 +166,7 @@ test('spacing: first at PULSE.FIRST answers, then every PULSE.EVERY, longer afte
   assert.strictEqual(Q.pulseDue(), true);
   assert.strictEqual(Q.pulseDue('quiz-duel|Porites|Goniopora'), true);
   assert.strictEqual(Q.pulseDue('quiz-custom|play'), true, 'the custom quiz is a photo quiz');
-  for (const h of ['dquiz', 'type', 'g-Porites', 'home']) assert.strictEqual(Q.pulseDue(h), false, h);
+  for (const h of ['dquiz', 'type', 'sheet-Porites', 'home']) assert.strictEqual(Q.pulseDue(h), false, h);
   for (const s of ['#tour', '.unlock']) {
     c.onScreen = new Set([s]);
     assert.strictEqual(Q.pulseDue(), false, s);

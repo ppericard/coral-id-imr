@@ -106,7 +106,7 @@
       page = String(w || ''),
       R = page ? C.routeIn(page) : null,
       inSubj = !!R && !R.bare,
-      fromPage = R && inSubj && R.key && R.key.startsWith('g-') && R.key.length > 2 ? R.key.slice(2) : '',
+      fromPage = R && inSubj && R.key && R.key.startsWith('sheet-') && R.key.length > 6 ? R.key.slice(6) : '',
       unit = unitOf(g) || unitOf(fromPage),
       photos = String(ph || '')
         .split(/\s+/)

@@ -9,7 +9,7 @@
   function pageFrom(h) {
     const n = pageName(h);
     if (/^practice\.(quiz|custom|duels)$/.test(n)) return 'quiz';
-    if (/^learn\.(genera|genus|compare|look-alikes)$/.test(n) || n === 'practice.memory') return 'learn';
+    if (/^learn\.(units|sheet|compare|look-alikes)$/.test(n) || n === 'practice.memory') return 'learn';
     if (/^(progress|leaderboard)/.test(n)) return 'progress';
     return 'other';
   }
@@ -37,7 +37,7 @@
   function pagesOpen(S, h, now, o = {}) {
     pagesStop(S, now);
     const n = pageName(h, o.pre),
-      g = n === 'learn.genus' && PAGES.GENUS.test(String(o.genus || '')) ? o.genus : null;
+      g = n === 'learn.sheet' && PAGES.GENUS.test(String(o.genus || '')) ? o.genus : null;
     (S.r[n] = S.r[n] || [0, 0])[0]++;
     if (g) (S.g[g] = S.g[g] || [0, 0, PAGES.FROM.includes(o.from) ? o.from : 'other', o.asked ? 1 : 0])[0]++;
     S.cur = {n, g, from: g ? S.g[g][2] : '', asked: g ? S.g[g][3] : 0};

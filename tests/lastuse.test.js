@@ -34,7 +34,7 @@ test('useOf: a player who only used the Key is active, with the last visit, the 
       row(at(3, 9), 'p1', 'v1', {home: [1, 20], 'identify.key': [2, 400]}),
       // the same visit, sent again after the app was left and opened (one visit id, two rows)
       row(at(3, 10), 'p1', 'v1', {'identify.key': [1, 200]}),
-      row(at(5, 14), 'p1', 'v2', {home: [1, 10], 'identify.key': [1, 600], 'learn.genus': [1, 30]}),
+      row(at(5, 14), 'p1', 'v2', {home: [1, 10], 'identify.key': [1, 600], 'learn.sheet': [1, 30]}),
       row(at(5, 15), 'p1', 'v3', {'identify.key': [1, 100]})
     ]);
   eq(s, {
@@ -45,7 +45,7 @@ test('useOf: a player who only used the Key is active, with the last visit, the 
     pages: [
       {p: 'identify.key', n: 5, s: 1300},
       {p: 'home', n: 2, s: 30},
-      {p: 'learn.genus', n: 1, s: 30}
+      {p: 'learn.sheet', n: 1, s: 30}
     ]
   });
 });
