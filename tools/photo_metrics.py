@@ -101,7 +101,17 @@ def calib():
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before the machine slot, any download or write
+    USAGE = '''usage: python3 tools/photo_metrics.py [--live | --cand | --calib | --prune]
+  no argument  measure the live photos and every waiting iNaturalist candidate, write data/metrics.json
+  --live       live photos only (no iNaturalist download)
+  --cand       candidates only
+  --calib      print how each metric ranks the photos the admin rated (writes nothing)
+  --prune      measure nothing: rewrite data/metrics.json without the photos gone for good
+  -h, --help   this usage, nothing is read, fetched or written'''
+    pos, given, _ = cliargs.parse(sys.argv[1:], USAGE, flags=('--live', '--cand', '--calib', '--prune'))
+    if pos: cliargs.usage_error(USAGE, f'Unexpected argument {pos[0]!r}')
+    a = sorted(given)
     if '--prune' not in a:
         import slot; slot.guard('tools/photo_metrics.py')  # one heavy run at a time on the machine (rule W24)
     if '--calib' in a: calib(); sys.exit(0)

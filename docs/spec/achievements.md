@@ -31,11 +31,13 @@ only, never time or days played (rule L8):
   corallites alone; right on a photo most players miss (`PSTAT`: half or fewer of its 5+ answers right) shown alone
   (Sharp eye); Elo 1100-1400 (the device's global level, from `ELO_MIN` = 200 answers); an IMR group fully learned; a
   bonus genus met; Coral basics done (every step seen: `proto/basics.js` calls `achBasics()`, which sets the feat
-  `_basics`);
+  `_basics`; `achSnap`'s `basics` reads the feat of the subject on screen, `SUBJECTS` `basics.feat`, so the three subjects'
+  basics achievements are one mechanism and never cross);
 - the fish's (`FISH_ACH`): families met, the families at each level, Instructor, the circles at Advanced, the global
   fish score every 10 points, the scientific genera at Open Water and Advanced, species by their common names and by their
   scientific names, Fish basics done (fbasics, "Fin to tail": the fish's feat `_fbasics`, set by the same `achBasics()`);
-- the sea slugs' (`SEASLUG_ACH`): genera met, genera at each level, families with every genus at Advanced, the taxonomic
+- the sea slugs' (`SEASLUG_ACH`): Sea slug basics done (`ssbasics`, "Horns to gills": the sea slugs' feat `_sbasics`, set by the
+  same `achBasics()`; one 📖 bronze, first in the list), genera met, genera at each level, families with every genus at Advanced, the taxonomic
   groups (the nudibranchs first), the first circle, the sea slug % every 10 points, the species at Advanced by their
   scientific names (`achSnap` `setsAdv.ssp`) and the stars among them (`achSnap` `top`: `UNITS.seaslug` `top`, the species
   `seaslug.json` marks `star`).
