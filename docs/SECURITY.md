@@ -22,7 +22,7 @@ vulnerability reporting, enabled), never in a public issue.
 No personal data beyond a chosen name is collected (no e-mail, no password; the 4-digit code is stored hashed), so a
 leak of the Sheet would expose little.
 
-**The stored code** (sheet vNEXT; REE-31 step 2, Pierre 2026-12-03 08:27 Manila, REE-284 point 1, «ok» to A: the name and
+**The stored code** (sheet v263; REE-31 step 2, Pierre 2026-12-03 08:27 Manila, REE-284 point 1, «ok» to A: the name and
 code stay, hardened). Before, the sheet held SHA-256 of a salt every account shared, the name and the code: from a copy
 of the sheet (a leaked backup, someone with the spreadsheet open) every account's code came back in a few milliseconds,
 one table for all of them. Now each cell is PBKDF2-HMAC-SHA256 with a salt of the account's own and 20,000 iterations
@@ -157,7 +157,7 @@ read-only summariser ([INTEGRATOR.md "Integrator startup"](INTEGRATOR.md#integra
 - **Strict input**: every field is filtered (genus names, modes, photo ids, choices by pattern and length); text that
   could be read as a spreadsheet formula is neutralised (`safe_`).
 - **Code per name**: a name's progress can only be written with its code; 5 wrong codes from one source make that source
-  wait 10 minutes for the name, and the devices that hold the account's generation go on (vNEXT, "The stored code"
+  wait 10 minutes for the name, and the devices that hold the account's generation go on (v263, "The stored code"
   above).
 - **Caps per 6 hours** (`over_`): 100 answers per anonymous request; 600 per anonymous id and 6000 for all anonymous
   players (counted by answer, not by request: since 2026-11-08 a device not signed in sends each answer about 3 s after

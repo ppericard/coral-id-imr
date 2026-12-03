@@ -309,7 +309,7 @@ released.
 **Hardening**: user strings never become formulas (`safe_`), answer fields are pattern-checked, and answers are logged
 before the progress is written.
 
-**The stored code** (from vNEXT; REE-31 step 2, Pierre 2026-12-03 08:27 Manila, REE-284 point 1, «ok» to A). The `RAs`
+**The stored code** (from v263; REE-31 step 2, Pierre 2026-12-03 08:27 Manila, REE-284 point 1, «ok» to A). The `RAs`
 tab's Code hash is `k1$<N>$<salt>$<key>`: PBKDF2-HMAC-SHA256 (RFC 8018) of the code's fast hash (`hash_`, SHA-256 of
 `SALT|name|code`), with a random salt of the account's own (32 hex digits) and N iterations (`KDF.N`, 20,000), the
 32-byte key in hex (`codeWrap_`, `pbkdf2_` in plain JavaScript, two SHA-256 blocks an iteration). The cell is still the
@@ -324,7 +324,7 @@ run stopped between two writes is finished by the next and no copy is split from
 the hashes made outside the script lock (at most 30 s a run) and written under a short one. The Deploy log says how many
 were upgraded and what one hash cost on Apps Script, then once "codes: every stored code is in the slow form".
 
-**Wrong codes** (from vNEXT): counted per name and per source, each apart (`failKey_`, `srcOf_`). A request that carries
+**Wrong codes** (from v263): counted per name and per source, each apart (`failKey_`, `srcOf_`). A request that carries
 the account's generation (`acct` on a save or a load's body, `dacct`, `eacct`, `racct`: known only to a device that
 signed in with the right code) is source `g`; any other is source `x`. After 5 wrong codes from one source within 10
 minutes, that source waits 10 minutes for that name (`wait`); the other goes on, so wrong codes typed anywhere else never
