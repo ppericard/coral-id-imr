@@ -8,7 +8,9 @@
 #   C Columns -> S Submassive (IMR: "form thick columns / lobes / fingers"), F -> U Mushroom (free-living genera only),
 #   x -> x, L -> polyps flag only, B -> B but marked unsure (could be Tabulate or Submassive).
 # P, S, M are ambiguous (Encrusting/Foliose/Tabulate, Massive/Submassive, ...) and get no guess.
-import json, os
+import json, os, sys
+import cliargs  # strict arguments (REE-385)
+cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_imr_forms.py   (no argument: writes forms.json)')
 P = lambda f: os.path.join(os.path.dirname(__file__), '..', f)
 F = json.load(open(P('forms.json')))
 FORMS = [

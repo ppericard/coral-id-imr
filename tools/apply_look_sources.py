@@ -3,7 +3,9 @@
 # the same IMR lecture group. Run once: python3 tools/apply_look_sources.py
 # The lecture's pairs (its words, its groups) are the IMR instance's layer since 2026-11-19 (tools/instances/imr/coral.json
 # pairs): dump() lays them on again, so a re-run gives the same data.json.
-import json
+import json, sys
+import cliargs  # strict arguments (REE-385)
+cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_look_sources.py   (no argument: writes data.json look-alike sources)')
 from datajson import dump  # the one data.json layout (one genus per line)
 P='data.json'; d=json.load(open(P)); G=d['gen']
 TEXT={('Leptoria','Platygyra'):'IMR Lecture 6: Leptoria "could be confused for Platygyra"',

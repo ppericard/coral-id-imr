@@ -119,4 +119,9 @@ def main():
 
 
 if __name__ == "__main__":
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before any request or write
+
+    _pos, _given, _ = cliargs.parse(sys.argv[1:], __doc__, flags=("--dry",))
+    if _pos:
+        cliargs.usage_error(__doc__, f"Unexpected argument {_pos[0]!r}")
     main()

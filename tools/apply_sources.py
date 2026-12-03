@@ -1,6 +1,8 @@
 # Ties the corallite clues and the glossary to the IMR lecture and the Coral Finder (no invented classes).
 # Run once on data.json: python3 tools/apply_sources.py
-import json
+import json, sys
+import cliargs  # strict arguments (REE-385)
+cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_sources.py   (no argument: writes data.json corallite clue and glossary sources)')
 from datajson import dump  # the one data.json layout (one genus per line)
 P='data.json'
 d=json.load(open(P))

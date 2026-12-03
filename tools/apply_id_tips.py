@@ -4,7 +4,9 @@
 # A line with a third column, "Coral Finder", is a genus the lecture slides do not cover: its tips are condensed from its
 # Coral Finder criteria, so they stay in data.json and it also gets gen[g]['tl'], the heading every tips box shows ("ID tips
 # (Coral Finder p. 66)", its book pages from gen[g]['pages']), never the IMR heading (rules C1, C2).
-import json, os
+import json, os, sys
+import cliargs  # strict arguments (REE-385)
+cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_id_tips.py   (no argument: writes the coral layer and data.json qt from tools/id_tips.txt)')
 from datajson import dump  # the one data.json layout (one genus per line)
 from instance import coral_compose, load_layer, write_layer  # the IMR instance's coral layer
 H = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(H, '..', 'data.json')

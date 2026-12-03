@@ -53,6 +53,9 @@ def apply(d, X, S):
 
 
 def main():
+    import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is read or written
+    pos, given, _ = cliargs.parse(sys.argv[1:], __doc__, flags=('--check',))
+    if pos: cliargs.usage_error(__doc__, f'Unexpected argument {pos[0]!r}')
     S = json.load(open(SRC))
     d = load()
     X = load(GONE) if os.path.exists(GONE) else None

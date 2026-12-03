@@ -29,6 +29,8 @@ def drop_book(d):
 
 
 if __name__ == '__main__':
+    import sys, cliargs  # strict arguments (REE-385)
+    cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_no_book.py   (no argument: writes data.json and data/cand.json)')
     d = load_all()
     n = drop_book(d)
     dump_all(d)
