@@ -7,7 +7,13 @@ Bash and Python helpers that carry PRs to a green merge train (rule W26) while t
 - `QUEUE_REPO` (default `ppericard/coral-id-imr`), `REPO_DIR` (default: the main checkout this folder belongs to).
 - `QUEUE_TRAILERS`: commit trailers for `assignver.sh`'s commit (default: none).
 
-Update worktrees go to `.claude/worktrees/` (rule W22, git-ignored).
+Update worktrees go to `.claude/worktrees/` (rule W22, git-ignored). When worktrees already hold a PR's branch,
+`uptodate.sh` and `assignver.sh` use one, chosen the same way every time (`lib.sh` `branch_worktree`: the first in path
+order with no local changes to tracked files). If every one has local changes they say so, list them and leave them
+alone; if none holds the branch they make their own (`up<N>`, `av<N>`).
+
+`prstate.sh`'s checks field reads `N runs, P pending, 0 failed`, or `N runs, P pending, failed: name, name` when some
+check failed; `nightq.sh` skips a PR on the names after `failed: `.
 
 | Script | What it does |
 |---|---|

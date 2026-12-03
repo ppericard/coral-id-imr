@@ -554,7 +554,8 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
   merges `main` in the PR's own worktree and pushes whatever the agent has committed there (#1348's cut was pushed
   before its agent's tests). A second worktree on the same branch (`git checkout -B` elsewhere) leaves the first with a
   stale index that the queue reads as "local changes": confirm the files equal an older commit of the branch, then
-  restore them or remove that worktree.
+  restore them or remove that worktree. With several worktrees on the branch the queue takes the first clean one in
+  path order, and only when all have local changes does it stop and list them (2026-12-04, #1765).
 - **The main checkout must sit on `main`**: `train.py` runs from it, and an agent once left it detached on an old
   commit, so the trains ran an old `train.py`. `git checkout main && git pull` before starting a wave.
 - **Shared scratch scripts get overwritten**: an agent rewrote the integrator's push helper for its own branch. Keep
