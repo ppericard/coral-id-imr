@@ -115,10 +115,13 @@ test('minify: the scripts it takes, the references it counts', () => {
 });
 
 test('the workflows: terser pinned as in tools/minify.js; the deploy builds, plays the copy, then uploads', () => {
-  for (const f of ['pages.yml', 'smokes.yml']) {
-    const pins = [...yml(f).matchAll(/terser@([\d.]+)/g)].map(m => m[1]);
-    assert.ok(pins.length && pins.every(v => v === M.TERSER), `${f}: terser@${pins} vs tools/minify.js ${M.TERSER}`);
-  }
+  // The pin is tools/ci's package.json and its lockfile (rule W12); the workflows that minify install from them.
+  const ci = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'ci', 'package.json'), 'utf8')),
+    lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'ci', 'package-lock.json'), 'utf8'));
+  assert.strictEqual(ci.dependencies.terser, M.TERSER, 'tools/ci/package.json vs tools/minify.js');
+  assert.strictEqual(lock.packages['node_modules/terser'].version, M.TERSER, 'tools/ci/package-lock.json vs tools/minify.js');
+  for (const f of ['pages.yml', 'smokes.yml'])
+    assert.match(yml(f), /npm ci --ignore-scripts [^\n]*\n/, `${f}: installs the CI tools with npm ci from the lockfile`);
   const p = yml('pages.yml'),
     at = s => {
       const i = p.indexOf(s);

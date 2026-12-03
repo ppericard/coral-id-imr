@@ -1,8 +1,11 @@
 # Keeps the GitHub Actions in .github/workflows/ on their latest major (rule W9, docs/rules/ship.md; Node 20 actions were
-# forced onto Node 24 before the bump of 2026-11-05) and the Python packages of tools/requirements.txt (Pillow) on their
-# latest stable. Prettier, Playwright, Node, Python, the runner image and the rest stay hand-bumped: their pins live in
-# tools/stack.json (python3 tools/stack_check.py --latest says what is behind; no package.json, Pierre's rule). One
-# grouped PR a week at most per ecosystem; who merges it: AGENTS.md "Working mode" (Dependabot PRs).
+# forced onto Node 24 before the bump of 2026-11-05), the Python packages of tools/requirements.txt (Pillow) and the npm
+# tools of CI in tools/ci (Prettier, Playwright, terser) on their latest stable. Node, Python, the runner image and the
+# rest stay hand-bumped: their pins live in tools/stack.json (python3 tools/stack_check.py --latest says what is behind).
+# Rule W12 (docs/rules/ship.md): "never add a `package.json`, except with a lockfile for the CI tools in a tools folder,
+# which must not stop them from being updated" (Pierre, 2026-12-03, REE-284 point 3: «Il faut pas que ça empêche de les
+# mettre à jour toutefois»): the npm block below is that update path. One grouped PR a week at most per ecosystem; who
+# merges it: AGENTS.md "Working mode" (Dependabot PRs).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -24,5 +27,18 @@ updates:
       day: monday
     groups:
       python:
+        patterns: ['*']
+    open-pull-requests-limit: 2
+  # tools/ci/package.json and package-lock.json (Prettier, Playwright, terser: what the CI workflows npm ci). A bump
+  # replaces the lockfile too; the PR then needs tools/stack.json's item (and, for terser, TERSER in tools/minify.js)
+  # bumped by hand, which `python3 tools/stack_check.py --check` and tests/minify.test.js fail on until it is
+  # (docs/rules/ship.md W9, W12).
+  - package-ecosystem: npm
+    directory: /tools/ci
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      ci-tools:
         patterns: ['*']
     open-pull-requests-limit: 2

@@ -22,7 +22,7 @@
 //   named, the learned-based badge taken back and kept so through a merge, never again after a reload or the next
 //   answers; a drop at a pull shown at once, after a card already open; learned with s.pg: nothing; due at the same
 //   load as an update note (RECALC), the note first, then this card, neither lost.
-// Like pages.smoke.js it needs Playwright (CI installs it in a temporary folder; no package.json). Locally:
+// Like pages.smoke.js it needs Playwright (CI installs it in a temporary folder with npm ci, from tools/ci; no package.json at the root). Locally:
 // node tests/draw.smoke.js
 const http = require('http'),
   fs = require('fs'),

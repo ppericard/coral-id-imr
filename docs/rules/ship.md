@@ -83,14 +83,18 @@ needs a written reason next to the pin.
 
 **Keeping the stack current:**
 - Every version the repo pins that no package manager tracks lives in `tools/stack.json` (Node and Python in CI, through
-  `actions/setup-node` and `actions/setup-python`, never the image's own; Prettier, Playwright, the runner image by its
+  `actions/setup-node` and `actions/setup-python`, never the image's own; Prettier, Playwright and terser, in the
+  `tools/ci` lockfile; the runner image by its
   name, `runs-on: ubuntu-26.04`, never `ubuntu-latest`); a bump updates `stack.json` in the same PR, the same value in
   every workflow; `python3 tools/stack_check.py --check` runs in CI. Run `--latest` at least weekly (the brief shows its
   count daily).
-- Dependabot (`.github/dependabot.yml`) proposes the GitHub Actions and `tools/requirements.txt` bumps, one grouped PR a
+- Dependabot (`.github/dependabot.yml`) proposes the GitHub Actions, `tools/requirements.txt` and `tools/ci` (the npm
+  tools of CI: Prettier, Playwright, terser; rule W12) bumps, one grouped PR a
   week at most per ecosystem. The integrator merges them once every check is green, up to date and squash-merged, with no
   Codex loop for a pure version bump, after reading the release notes of any new major (renamed inputs, permissions,
-  the Pages artifact) and adapting the workflows in the same PR; for pip it bumps `stack.json` too. The PR runs only
+  the Pages artifact) and adapting the workflows in the same PR; for pip and `tools/ci` it bumps `stack.json` too (and for
+  terser `TERSER` in `tools/minify.js`; for Prettier the docs that name the version, and a reformat if its output
+  changed, with the comparison of rule W13: `stack_check.py --check` and the formatting check fail until done). The PR runs only
   `checks.yml` and `smokes.yml`: after the merge, watch the next run of each workflow that runs on `main` only (Deploy Pages at once;
   Candidate photos, Photos to R2, Analyses report at their next run) and fix forward.
 - Patch and minor bumps, and runtime or action majors, with green checks and identical outputs are the integrator's
@@ -127,8 +131,9 @@ answers the sync script and GitHub calls in memory; nothing is sent, Publish is 
 prefixed `demo:`). Use it for screenshots and to test an admin change; when you change a sync reply or an admin call,
 keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js` (every `tests/*.test.js` under `node --test`, in the
 machine slot: rule W24; Node only, no npm) and the Playwright
-smokes (`tests/*.smoke.js`; CI installs Playwright in a temporary folder: never add a `package.json`, except with a lockfile for the CI tools in a
-tools folder, which must not stop them from being updated); add a case when
+smokes (`tests/*.smoke.js`; CI installs Playwright with `npm ci` from the lockfile in `tools/ci`, in a temporary folder: never add
+a `package.json`, except with a lockfile for the CI tools in a tools folder, which must not stop them from being updated:
+Dependabot watches it, W9); add a case when
 you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A smoke
 waits for and answers a quiz question only through `tests/answer.js`** (`qa.ready(p)`, then `smokeAnswer(right | unit)`
 in the page): it answers whatever format is shown (the choices, a typed question, a fish surprise) and fails at once
@@ -165,7 +170,7 @@ empêche de les mettre à jour toutefois», #1748).
 
 **Format JS and CSS with Prettier 3.10.1** and `.prettierrc.json` (print width 140): app, admin, Lab, tests; not
 `tools/`, HTML or JSON. Before pushing: `npx --yes prettier@3.10.1 --write "*.js" "*.css" "proto/*.js" "proto/*.css"
-"tests/*.js"` (no package.json); the PR check fails otherwise. After a formatter upgrade, compare the syntax trees before
+"tests/*.js"` (CI runs the lockfile's copy, `tools/ci`); the PR check fails otherwise. After a formatter upgrade, compare the syntax trees before
 and after, and run it until the files stop changing (Prettier 3.3.3, picked from memory, dropped array elements inside
 a template literal in `proto/anatomy.js`, found by an AST comparison on 2026-11-01). `.git-blame-ignore-revs` lists the
 reformatting commits (`git config blame.ignoreRevsFile .git-blame-ignore-revs` once for local blame).

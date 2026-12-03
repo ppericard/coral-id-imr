@@ -1,7 +1,8 @@
 {
   "about": [
     "The technology stack's pins, one item per tool, runtime, image, data snapshot or external API the repository chooses a version of",
-    "and no package manager tracks (Pierre, 2026-11-05: the whole stack on the latest stable; rule W9). Bump a version",
+    "and no package manager tracks (Pierre, 2026-11-05: the whole stack on the latest stable; rule W9; the npm tools of CI sit in",
+    "tools/ci/package.json and its lockfile, which Dependabot updates, rule W12: bump the version here too in that PR). Bump a version",
     "here and at every place its pins name, in the same PR: python3 tools/stack_check.py --check (CI, Checks job) fails when they",
     "disagree; python3 tools/stack_check.py --latest looks each item up at its source and lists what is behind (the session brief",
     "shows it once a day). GitHub Actions versions are Dependabot's (.github/dependabot.yml), not listed here.",
@@ -44,37 +45,35 @@
       "name": "Prettier",
       "version": "3.10.1",
       "pins": [
-        {"files": [".github/workflows/*.yml", "AGENTS.md", "docs/*.md", "docs/rules/*.md", "tools/*.py"], "pattern": "prettier@{v}", "min": 4},
+        {"files": ["tools/ci/package.json"], "pattern": "\"prettier\": \"{v}\""},
+        {"files": [".github/workflows/*.yml", "AGENTS.md", "docs/*.md", "docs/rules/*.md", "tools/*.py"], "pattern": "prettier@{v}", "min": 3},
         {"files": [".github/workflows/checks.yml"], "pattern": "(Prettier {v};"},
         {"files": ["AGENTS.md", "docs/rules/*.md"], "pattern": "with Prettier {v}"}
       ],
       "latest": {"kind": "npm", "package": "prettier", "compare": "exact"},
       "lookup": "https://www.npmjs.com/package/prettier?activeTab=versions",
-      "why": "Run with npx (no package.json, Pierre's rule). A new major reformats the code: one commit, listed in .git-blame-ignore-revs."
+      "why": "CI installs it from tools/ci/package-lock.json (rule W12); by hand, npx --yes prettier@<version>. A new major reformats the code: one commit, listed in .git-blame-ignore-revs."
     },
     {
       "id": "playwright",
       "name": "Playwright (smoke tests, Chromium)",
       "version": "1.65.1",
-      "pins": [
-        {"files": [".github/workflows/smokes.yml", ".github/workflows/learncheck.yml", ".github/workflows/pages.yml"], "pattern": "playwright@{v}", "min": 3},
-        {"files": [".github/workflows/smokes.yml", ".github/workflows/learncheck.yml", ".github/workflows/pages.yml"], "pattern": "ms-playwright-${{ runner.os }}-{v}", "min": 3}
-      ],
+      "pins": [{"files": ["tools/ci/package.json"], "pattern": "\"playwright\": \"{v}\""}],
       "latest": {"kind": "npm", "package": "playwright", "compare": "exact"},
       "lookup": "https://playwright.dev/docs/release-notes",
-      "why": "npm install into a temporary folder on CI (the deploy too: its staged copy's smoke); the browser cache key carries the same version."
+      "why": "npm ci from tools/ci/package-lock.json on CI (the deploy too: its staged copy's smoke); the browser cache key is a hash of that lockfile, so a bump needs no workflow edit."
     },
     {
       "id": "terser",
       "name": "terser (the deploy's minifier)",
       "version": "5.51.4",
       "pins": [
-        {"files": [".github/workflows/pages.yml", ".github/workflows/smokes.yml"], "pattern": "terser@{v}", "min": 2},
+        {"files": ["tools/ci/package.json"], "pattern": "\"terser\": \"{v}\""},
         {"files": ["tools/minify.js"], "pattern": "const TERSER = '{v}';"}
       ],
       "latest": {"kind": "npm", "package": "terser", "compare": "exact"},
       "lookup": "https://github.com/terser/terser/blob/master/CHANGELOG.md",
-      "why": "npm install into a temporary folder at deploy and for the staged smoke (tools/minify.js checks the version it finds). A new version changes the served bytes, so every minified file's ?v= and sw.js V with them: the staged smoke plays it first."
+      "why": "npm ci from tools/ci/package-lock.json at deploy and for the staged smoke (tools/minify.js checks the version it finds, so a Dependabot bump of the lockfile fails there until TERSER follows). A new version changes the served bytes, so every minified file's ?v= and sw.js V with them: the staged smoke plays it first."
     },
     {
       "id": "pillow",
