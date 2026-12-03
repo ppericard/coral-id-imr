@@ -13,24 +13,24 @@ const FISH = C.SUBJECTS.find(s => s.sheets),
 
 test('a fish sheet address names its rank: family, genus or species, and back', () => {
   const P = [
-    ['g-f:Damselfishes', 'fish/learn/family/Damselfishes'],
-    ['g-f:CoralBreams', 'fish/learn/family/CoralBreams'],
-    ['g-g:Chromis', 'fish/learn/genus/Chromis'],
-    ['g-s:Chromis ternatensis', 'fish/learn/species/Chromis%20ternatensis']
+    ['sheet-f:Damselfishes', 'fish/learn/family/Damselfishes'],
+    ['sheet-f:CoralBreams', 'fish/learn/family/CoralBreams'],
+    ['sheet-g:Chromis', 'fish/learn/genus/Chromis'],
+    ['sheet-s:Chromis ternatensis', 'fish/learn/species/Chromis%20ternatensis']
   ];
   // (the address keeps the ids before the scheme; the page key it opens holds the unit in the scheme, REE-256 step 6b)
   for (const [k, h] of P) {
     assert.strictEqual(C.routeOut(k, FISH), h, k);
     const r = C.routeIn('#' + h),
-      want = 'g-' + C.unitIn(FISH, k.slice(2));
+      want = 'sheet-' + C.unitIn(FISH, k.slice(6));
     assert.deepStrictEqual([r.S, r.key], [FISH, want], h);
     assert.strictEqual(C.routeOut(want, FISH), h, 'a key in the scheme gives the same address');
   }
   // The corals' genus sheet is under the corals' prefix; a fish word means nothing without the fish prefix, nor a coral
   // word with it, and the corals' old address, with no prefix, names no sheet.
   // (the corals' page key holds the unit in the scheme since step 6c; the address keeps the name)
-  assert.strictEqual(C.routeOut('g-coral:genus:Acropora', CORAL), 'coral/learn/genus/Acropora');
-  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'g-coral:genus:Acropora');
+  assert.strictEqual(C.routeOut('sheet-coral:genus:Acropora', CORAL), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeIn('#coral/learn/genus/Acropora').key, 'sheet-coral:genus:Acropora');
   assert.strictEqual(C.routeIn('#learn/genus/Acropora').key, null);
   assert.strictEqual(C.routeIn('#learn/family/Damselfishes').key, null);
   assert.strictEqual(C.routeIn('#coral/learn/family/Damselfishes').key, null);

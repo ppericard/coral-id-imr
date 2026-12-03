@@ -262,8 +262,8 @@ const LIST_BUILD = {
       qi.onkeydown = e => {
         if (e.key !== 'Enter') return;
         const q = qi.value.trim().toLowerCase(),
-          L = [...document.querySelectorAll(`#azgrid a[href^="${hr('g-x').slice(0, -1)}"]`)];
-        const name = a => unameT((routeIn(a.getAttribute('href')).key || '').slice(2)).toLowerCase();
+          L = [...document.querySelectorAll(`#azgrid a[href^="${hr('sheet-x').slice(0, -1)}"]`)];
+        const name = a => unameT((routeIn(a.getAttribute('href')).key || '').slice(6)).toLowerCase();
         const a = L.find(x => name(x).startsWith(q)) || L.find(x => name(x).includes(q)) || L[0];
         if (a) {
           e.preventDefault();
@@ -723,7 +723,7 @@ function lookHub(name) {
     ${L.map(n => {
       const m = mixedUp(name, n),
         side = onList(name) && onList(n);
-      return `<a class="lt" href="${esc(hr(side ? `cmp-${name}|${n}` : `g-${n}`))}">${m ? `<span class="pmix">you mixed them up ×${m}</span>` : ''}${viewShot(n, cmpView)}<span>${uname(n)}<span class="psum">${esc(tipsText(GX(n)))}</span>${(GX(name).lsrc || {})[n] ? `<small class="lsrc">${esc(GX(name).lsrc[n] + esrcT(GX(name), 'lsrc/' + n))}</small>` : D.has(n) ? '<small class="lsrc">Often mixed up by players</small>' : ''}<b class="cmpgo">${side ? 'Compare side by side →' : 'Open the sheet →'}</b></span></a>`;
+      return `<a class="lt" href="${esc(hr(side ? `cmp-${name}|${n}` : `sheet-${n}`))}">${m ? `<span class="pmix">you mixed them up ×${m}</span>` : ''}${viewShot(n, cmpView)}<span>${uname(n)}<span class="psum">${esc(tipsText(GX(n)))}</span>${(GX(name).lsrc || {})[n] ? `<small class="lsrc">${esc(GX(name).lsrc[n] + esrcT(GX(name), 'lsrc/' + n))}</small>` : D.has(n) ? '<small class="lsrc">Often mixed up by players</small>' : ''}<b class="cmpgo">${side ? 'Compare side by side →' : 'Open the sheet →'}</b></span></a>`;
     }).join('')}</div>
     ${cmpShots([name])}`;
 }
@@ -852,7 +852,7 @@ function viewLookalikes(a, b) {
     // A unit's tips under its name, with the source its label names where it has one (a tree subject's marks and cues
     // carry theirs: tipsLabel; the corals' lecture tips are the pair's source, said above).
     const tip = (n, g) =>
-      `<div class="lktip"><a href="${esc(hr('g-' + n))}">${uname(n)}</a>${UNITS[SUBJ.id].cmp.clues(g) ? ` ${esc(tipsText(g))}${tipSrc(g)}` : ' <small>No ID marks written for it yet.</small>'}</div>`;
+      `<div class="lktip"><a href="${esc(hr('sheet-' + n))}">${uname(n)}</a>${UNITS[SUBJ.id].cmp.clues(g) ? ` ${esc(tipsText(g))}${tipSrc(g)}` : ' <small>No ID marks written for it yet.</small>'}</div>`;
     const deck = L.map(
       (d, k) =>
         `<a class="lkd${k === i ? ' on' : ''}${mix(d) ? ' mix' : ''}" href="${esc(hr('cmp|' + d.A + '|' + d.B))}" title="${esc(unameT(d.A))} or ${esc(unameT(d.B))}"><span><img ${thumb(d.pa, '64px')} alt="" loading="lazy"><img ${thumb(d.pb, '64px')} alt="" loading="lazy"></span><small>${esc(unameT(d.A))} / ${esc(unameT(d.B))}</small></a>`
@@ -956,7 +956,7 @@ function viewCompare(a, b) {
   // What the subject says of a unit besides its tips is in UNITS cmp (the corals' tag, group line and Coral ID Key criteria;
   // the tree subjects' own line, no criteria).
   const col = (n, g) =>
-    `<div class="cmpcol"><h3>${uname(n)}${U.cmp.tag(n, g)} <a class="linkish cmpsheet" href="${esc(hr('g-' + n))}">Sheet ›</a></h3>${U.cmp.line(g) ? `<p class="note">${U.cmp.line(g)}</p>` : ''}${U.cmp.clues(g) ? `<div class="tipbox fbtips">${g.qt ? `<p class="label">${tipsLabel(g)}</p>` : ''}${tipsList(g, 'imrfb')}</div>` : '<p class="note">No ID marks written for it yet.</p>'}${U.cmp.more(g)}</div>`;
+    `<div class="cmpcol"><h3>${uname(n)}${U.cmp.tag(n, g)} <a class="linkish cmpsheet" href="${esc(hr('sheet-' + n))}">Sheet ›</a></h3>${U.cmp.line(g) ? `<p class="note">${U.cmp.line(g)}</p>` : ''}${U.cmp.clues(g) ? `<div class="tipbox fbtips">${g.qt ? `<p class="label">${tipsLabel(g)}</p>` : ''}${tipsList(g, 'imrfb')}</div>` : '<p class="note">No ID marks written for it yet.</p>'}${U.cmp.more(g)}</div>`;
   // A subject with one view shows one photo a side, the pair's own pick (montage: the admin's, else the first adult photo of
   // each), the same one as its Look-alikes deck.
   const multi = SUBJ.views.length > 1,
@@ -1164,7 +1164,7 @@ function treeBar(id) {
         ? `<span class="pn">${[L[(j - 1 + L.length) % L.length], L[(j + 1) % L.length]]
             .map(
               (x, k) =>
-                `<a href="${esc(hr('g-' + spSheet(x)))}" title="${k ? 'Next' : 'Previous'}: ${esc(x.name)} (${k ? '→' : '←'})" aria-label="${k ? 'Next' : 'Previous'} species: ${esc(x.name)}">${k ? '›' : '‹'}</a>`
+                `<a href="${esc(hr('sheet-' + spSheet(x)))}" title="${k ? 'Next' : 'Previous'}: ${esc(x.name)} (${k ? '→' : '←'})" aria-label="${k ? 'Next' : 'Previous'} species: ${esc(x.name)}">${k ? '›' : '‹'}</a>`
             )
             .join('')}</span>`
         : ''
@@ -1179,7 +1179,7 @@ function treeBar(id) {
         ? `<span class="pn">${[G[(j - 1 + G.length) % G.length], G[(j + 1) % G.length]]
             .map(
               (n, k) =>
-                `<a href="${esc(hr('g-' + n))}" title="${k ? 'Next' : 'Previous'}: ${esc(T.gen[n].name)} (${k ? '→' : '←'})" aria-label="${k ? 'Next' : 'Previous'} genus: ${esc(T.gen[n].name)}">${k ? '›' : '‹'}</a>`
+                `<a href="${esc(hr('sheet-' + n))}" title="${k ? 'Next' : 'Previous'}: ${esc(T.gen[n].name)} (${k ? '→' : '←'})" aria-label="${k ? 'Next' : 'Previous'} genus: ${esc(T.gen[n].name)}">${k ? '›' : '‹'}</a>`
             )
             .join('')}</span>`
         : ''
@@ -1193,7 +1193,7 @@ function treeBar(id) {
         : `<span class="pn">${[L[(i - 1 + L.length) % L.length], L[(i + 1) % L.length]]
             .map(
               (n, k) =>
-                `<a href="${esc(hr('g-' + n))}" title="${k ? 'Next' : 'Previous'}: ${esc(T.fam[n].name)} (${k ? '→' : '←'})" aria-label="${k ? 'Next' : 'Previous'} family: ${esc(T.fam[n].name)}">${k ? '›' : '‹'}</a>`
+                `<a href="${esc(hr('sheet-' + n))}" title="${k ? 'Next' : 'Previous'}: ${esc(T.fam[n].name)} (${k ? '→' : '←'})" aria-label="${k ? 'Next' : 'Previous'} family: ${esc(T.fam[n].name)}">${k ? '›' : '‹'}</a>`
             )
             .join('')}</span>`;
   return `<h2 class="ctx-t">${esc(f.name)}<small>${esc(famSci(f))}${f.group ? ' · group ' + f.group : ''}</small></h2>${nav}`;
@@ -1214,7 +1214,7 @@ function viewTreeSheet(id) {
   if (!f || fishIsWink(f.id)) return UNITS[SUBJ.id].list();
   const sp = T.spOf(to),
     at = T.gen[to] || sp ? to : f.id;
-  if (at !== id) return void location.replace(hrFull('g-' + at));
+  if (at !== id) return void location.replace(hrFull('sheet-' + at));
   sp ? treeSpecies(sp) : T.gen[at] ? treeGenus(T.gen[at]) : treeFamily(f);
 }
 // A fish genus's name roots (fish.json root, rootLine) on the one sheet the genus opens (treeSheets go,
@@ -1321,7 +1321,7 @@ const spNamesLine = s => {
 const spAlso = s => {
   const first = spCommon(s),
     T = ftree(),
-    sp = o => (T.spOf(o.id) ? `<a href="${esc(hr('g-' + spSheet(o)))}"><i>${esc(o.name)}</i></a>` : `<i>${esc(o.name)}</i>`);
+    sp = o => (T.spOf(o.id) ? `<a href="${esc(hr('sheet-' + spSheet(o)))}"><i>${esc(o.name)}</i></a>` : `<i>${esc(o.name)}</i>`);
   return cnAlso(s, Object.values((TREEU && TREEU.sps) || {}))
     .map(([n, L]) => `<p class="fn-g">${n === first ? 'Also used for' : `“${esc(n)}” is also used for`} ${L.map(sp).join(', ')}</p>`)
     .join('');
@@ -1355,7 +1355,7 @@ const spLinks = s => {
   ].join(' · ');
 };
 const treeTile = s =>
-  `<a class="ftile" href="${esc(hr('g-' + spSheet(s)))}">${spPic(s)}<span class="fcap">${spNameH(s)}${spCommon(s) ? `<span>${esc(spCommon(s))}</span>` : ''}${
+  `<a class="ftile" href="${esc(hr('sheet-' + spSheet(s)))}">${spPic(s)}<span class="fcap">${spNameH(s)}${spCommon(s) ? `<span>${esc(spCommon(s))}</span>` : ''}${
     s.now && s.now !== s.name ? `<small>now <i>${esc(s.now)}</i> in WoRMS</small>` : ''
   }${s.cs ? `<small><b class="star">★</b> ${ORG.short} most sighted #${s.cs}</small>` : ''}</span></a>`;
 // Every species of a list, the "Opened for me" filter first (on by default).
@@ -1374,7 +1374,7 @@ function treeGenusRow(g, flat) {
   if (L.length === 1) {
     const s = L[0],
       p = spPhoto(s);
-    return `<a class="frow" href="${esc(hr('g-' + spSheet(s)))}"><span class="fstack one">${p ? `<img ${thumb(p, '120px')} alt="" loading="lazy">` : noFish()}</span><span class="ftxt"><i>${esc(s.name)}</i>${spCommon(s) ? `<span>${esc(spCommon(s))}</span>` : ''}<small><i>${esc(g.name)}</i>: its only species here${g.imr ? ` · ${ORG.short} entry: ${esc(g.imr)}` : ''}</small></span><span class="fgo" aria-hidden="true">›</span></a>`;
+    return `<a class="frow" href="${esc(hr('sheet-' + spSheet(s)))}"><span class="fstack one">${p ? `<img ${thumb(p, '120px')} alt="" loading="lazy">` : noFish()}</span><span class="ftxt"><i>${esc(s.name)}</i>${spCommon(s) ? `<span>${esc(spCommon(s))}</span>` : ''}<small><i>${esc(g.name)}</i>: its only species here${g.imr ? ` · ${ORG.short} entry: ${esc(g.imr)}` : ''}</small></span><span class="fgo" aria-hidden="true">›</span></a>`;
   }
   // His genus cover leads the stack, then the first photo of its other species.
   const gc = genCover(g),
@@ -1386,7 +1386,7 @@ function treeGenusRow(g, flat) {
             .map(spPhoto)
         ]
       : L.slice(0, 4).map(spPhoto);
-  return `<a class="frow" href="${esc(hr('g-' + g.id))}"><span class="fstack">${P.map(p => (p ? `<img ${thumb(p, '60px')} alt="" loading="lazy">` : noFish())).join('')}</span><span class="ftxt"><i>${esc(g.name)}</i>${g.common || vernFirst(g.id) ? `<span>${esc(g.common || capFirst(vernFirst(g.id)))}</span>` : ''}<span>${L.length} species · ${L.filter(spOpen).length} opened for me</span>${g.imr ? `<small>${ORG.short} entry: ${esc(g.imr)}</small>` : ''}</span><span class="fgo" aria-hidden="true">›</span></a>`;
+  return `<a class="frow" href="${esc(hr('sheet-' + g.id))}"><span class="fstack">${P.map(p => (p ? `<img ${thumb(p, '60px')} alt="" loading="lazy">` : noFish())).join('')}</span><span class="ftxt"><i>${esc(g.name)}</i>${g.common || vernFirst(g.id) ? `<span>${esc(g.common || capFirst(vernFirst(g.id)))}</span>` : ''}<span>${L.length} species · ${L.filter(spOpen).length} opened for me</span>${g.imr ? `<small>${ORG.short} entry: ${esc(g.imr)}</small>` : ''}</span><span class="fgo" aria-hidden="true">›</span></a>`;
 }
 // The family ID marks and the behaviour, habitat and size lines, written in our words from the sources the family lists
 // (tools/fish_sheets.json, built into fish.json: marks, life, msrc), published at once (docs/ARCHITECTURE.md), with
@@ -1517,7 +1517,7 @@ function treeFamily(f) {
   const lookCard = ([o, t, src]) => {
     const p = cover(o),
       m = u ? mixedUp(u, o) : 0;
-    return `<a class="lt" href="${esc(hr('g-' + o))}">${m ? `<span class="pmix">you mixed them up ×${m}</span>` : ''}${p ? `<img ${thumb(p, '(max-width: 599.98px) 50vw, 240px')} alt="${esc(T.fam[o].name)}" loading="lazy">` : noFish()}<span><b>${esc(T.fam[o].name)}</b><small>${esc(famSci(T.fam[o]))}</small>${t ? `<span class="psum">${esc(t)}</span>` : ''}<small class="lsrc">${esc(src)}</small><b class="cmpgo">Open the sheet →</b></span></a>`;
+    return `<a class="lt" href="${esc(hr('sheet-' + o))}">${m ? `<span class="pmix">you mixed them up ×${m}</span>` : ''}${p ? `<img ${thumb(p, '(max-width: 599.98px) 50vw, 240px')} alt="${esc(T.fam[o].name)}" loading="lazy">` : noFish()}<span><b>${esc(T.fam[o].name)}</b><small>${esc(famSci(T.fam[o]))}</small>${t ? `<span class="psum">${esc(t)}</span>` : ''}<small class="lsrc">${esc(src)}</small><b class="cmpgo">Open the sheet →</b></span></a>`;
   };
   // F6 / F7: the genus rows; a family with one genus lists its species here (no genus page: the study's recommendation).
   const gsec =
@@ -1598,7 +1598,7 @@ function treeGenusLookCard(g, T, [o, src]) {
   const x = T.gen[o],
     p = genCover(x) || nodeCover(genSpecies(x)),
     m = GX(g.id) ? mixedUp(g.id, o) : 0;
-  return `<a class="lt" href="${esc(hr('g-' + o))}">${m ? `<span class="pmix">you mixed them up ×${m}</span>` : ''}${p ? `<img ${thumb(p, '(max-width: 599.98px) 50vw, 240px')} alt="${esc(x.name)}" loading="lazy">` : noFish()}<span><i>${esc(x.name)}</i><small>${genSpecies(x).length} species · ${esc((T.fam[x.family] || {}).name || '')}</small><small class="lsrc">${esc(src)}</small><b class="cmpgo">Open →</b></span></a>`;
+  return `<a class="lt" href="${esc(hr('sheet-' + o))}">${m ? `<span class="pmix">you mixed them up ×${m}</span>` : ''}${p ? `<img ${thumb(p, '(max-width: 599.98px) 50vw, 240px')} alt="${esc(x.name)}" loading="lazy">` : noFish()}<span><i>${esc(x.name)}</i><small>${genSpecies(x).length} species · ${esc((T.fam[x.family] || {}).name || '')}</small><small class="lsrc">${esc(src)}</small><b class="cmpgo">Open →</b></span></a>`;
 }
 // The look-alikes of a genus with no page of its own (treeSheets go: the sheet it opens is page, its family's or its one
 // species'), shown on that sheet: [[genus id, source line]], none for a genus with its own page.
@@ -1630,7 +1630,7 @@ function treeGenus(g) {
   if (hero) flat.push(hero);
   const card = x => {
     const p = cover(x);
-    return `<a class="lt" href="${esc(hr('g-' + x.id))}">${p ? `<img ${thumb(p, '(max-width: 599.98px) 50vw, 240px')} alt="${esc(x.name)}" loading="lazy">` : noFish()}<span><i>${esc(x.name)}</i><small>${genSpecies(x).length} species${x.imr ? ` · ${ORG.short} entry: ` + esc(x.imr) : ''}</small><span class="psum">${esc(x.cues.join(' · '))}</span><small class="lsrc">${ORG.fishPres}${x.sl ? ', ' + slideLine(x.sl) : ''}${esc(esrcT(x, 'cues'))}</small><b class="cmpgo">Open →</b></span></a>`;
+    return `<a class="lt" href="${esc(hr('sheet-' + x.id))}">${p ? `<img ${thumb(p, '(max-width: 599.98px) 50vw, 240px')} alt="${esc(x.name)}" loading="lazy">` : noFish()}<span><i>${esc(x.name)}</i><small>${genSpecies(x).length} species${x.imr ? ` · ${ORG.short} entry: ` + esc(x.imr) : ''}</small><span class="psum">${esc(x.cues.join(' · '))}</span><small class="lsrc">${ORG.fishPres}${x.sl ? ', ' + slideLine(x.sl) : ''}${esc(esrcT(x, 'cues'))}</small><b class="cmpgo">Open →</b></span></a>`;
   };
   // Its look-alikes beyond those (treeGenusLooks), each with its source.
   const looks = treeGenusLooks(g, T).filter(([o]) => !sib.some(x => x.id === o));
@@ -1639,7 +1639,7 @@ function treeGenus(g) {
     'sheet fsheet',
     sheetBody('genus', {
       names: () =>
-        `<div class="fnames"><p class="fn-t"><i>${esc(g.name)}</i></p>${g.common ? `<p class="fn-s">${esc(g.common)}${g.cinf ? ' <span>· inferred from its species’ names</span>' : ''}</p>` : vernHead(g.id)}<p class="${g.common || vernOf(g.id).length ? 'fn-g' : 'fn-s'}">${L.length} species · in <a href="${esc(hr('g-' + f.id))}">${esc(f.name)}</a>${g.imr ? ` <span>· ${ORG.short} entry: ${esc(g.imr)}</span>` : ''}</p></div>`,
+        `<div class="fnames"><p class="fn-t"><i>${esc(g.name)}</i></p>${g.common ? `<p class="fn-s">${esc(g.common)}${g.cinf ? ' <span>· inferred from its species’ names</span>' : ''}</p>` : vernHead(g.id)}<p class="${g.common || vernOf(g.id).length ? 'fn-g' : 'fn-s'}">${L.length} species · in <a href="${esc(hr('sheet-' + f.id))}">${esc(f.name)}</a>${g.imr ? ` <span>· ${ORG.short} entry: ${esc(g.imr)}</span>` : ''}</p></div>`,
       prog: () => (GX(g.id) ? myProg(g.id) : ''),
       hero: () => {
         const tips = (g.cues || []).length ? cuesBox(g, `ID tips (IMR${g.imr ? ', ' + esc(g.imr) : ''})`, esc(slideLine(g.sl))) : '';
@@ -1732,7 +1732,7 @@ function treeSpecies(s) {
       names: () =>
         `<div class="fnames"><p class="fn-t">${spNameH(s)}</p>${vernOf(s.id).length ? vernHead(s.id) : spCommon(s) ? `<p class="fn-s">${esc(spCommon(s))}</p>` : ''}${spAlso(s)}${s.now && s.now !== s.name ? `<p class="fn-g">now <i>${esc(s.now)}</i> in WoRMS</p>` : ''}</div>`,
       badges: () =>
-        `<p class="fbadges"><a class="chip" href="${esc(hr('g-' + f.id))}">${esc(f.name)}</a>${g ? `<a class="chip" href="${esc(hr('g-' + gto))}"><i>${esc(g.name)}</i>${g.common ? ' · ' + esc(g.common) : ''}</a>` : ''}${s.cs ? `<span class="chip"><b class="star">★</b> ${ORG.short} most sighted #${s.cs}</span>` : ''}${s.pdf ? `<span class="chip">On the ${ORG.short} reference list</span>` : ''}<span class="chip">${(s.present || {}).near ? 'Confirmed near Dauin' : 'Not confirmed near Dauin'}</span></p>`,
+        `<p class="fbadges"><a class="chip" href="${esc(hr('sheet-' + f.id))}">${esc(f.name)}</a>${g ? `<a class="chip" href="${esc(hr('sheet-' + gto))}"><i>${esc(g.name)}</i>${g.common ? ' · ' + esc(g.common) : ''}</a>` : ''}${s.cs ? `<span class="chip"><b class="star">★</b> ${ORG.short} most sighted #${s.cs}</span>` : ''}${s.pdf ? `<span class="chip">On the ${ORG.short} reference list</span>` : ''}<span class="chip">${(s.present || {}).near ? 'Confirmed near Dauin' : 'Not confirmed near Dauin'}</span></p>`,
       facts: () => spFacts(s),
       note: () => treeNote(s),
       genusMarks: () => genMarks(g, spSheet(s)),

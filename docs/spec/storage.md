@@ -126,8 +126,9 @@ default page (no redirect); `tests/idkey.test.js` checks that no code names the 
 
 **The addresses' data move** (rule W3): `core.js` `migrateRoutes`, run by the app and the admin at start-up after
 `migrateStorage`, moves this device's data once from the old page names and addresses: the photo size per page
-(`reefid-sync-size`, keyed by page name: `genera`, `genus`, `pair`, `idkey`, `lab-gallery`, `lab-elim` become
-`learn.genera`, `learn.genus`, `learn.compare`, `identify.key`, `tools.gallery`, `tools.elim`; `tips` dropped), the
+(`reefid-sync-size`, keyed by page name: `learn.genera`, `learn.genus`, `genera`, `genus`, `pair`, `idkey`,
+`lab-gallery`, `lab-elim` become `learn.units`, `learn.sheet`, `learn.compare`, `identify.key`, `tools.gallery`,
+`tools.elim`; `tips` dropped; the latest name's value wins), the
 events still queued (`reefid-evq`: each one's address, a visit summary's page names) and the photos flagged
 (`reefid-photo-flags`: where they were seen); idempotent. The translations (`routeRename`: an old address to its new one;
 `pageRename`: an old page name to its new one) sit between `routes-migration: begin` / `end` markers, for the sheet's

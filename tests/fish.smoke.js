@@ -2649,7 +2649,7 @@ async function uiAndAccess(b, base, errs) {
     // Learn: the header switch shows there, in its place (next to the logo, one line, clear of the controls), and the
     // header and its items do not move between Home and Learn.
     await q.evaluate(() => (location.hash = '#coral/learn/genera'));
-    await q.waitForFunction(() => window.ROUTED === 'genera' && document.querySelector('#view .gdiv'), null, {timeout: 15000});
+    await q.waitForFunction(() => window.ROUTED === 'units' && document.querySelector('#view .gdiv'), null, {timeout: 15000});
     const l0 = await look();
     if (l0.chip !== 'coral*,fish' || !l0.shown || !l0.named || !l0.nextToLogo || !l0.clear || !l0.inLine || l0.hdr[0] !== l0.hdr[1])
       ui.push(`${width}px header switch on Learn, Corals on: ${JSON.stringify(l0)}`);
@@ -2873,7 +2873,7 @@ async function uiAndAccess(b, base, errs) {
       tips: !!document.querySelector('#view .tipbox .idtips li'),
       rows: document.querySelectorAll('#view .frow').length,
       bar: (document.querySelector('#modes .ctx-t') || {}).textContent || '',
-      old: hr('g-t02'),
+      old: hr('sheet-t02'),
       wide: document.documentElement.scrollWidth <= innerWidth
     }));
     if (!/^#fish\/learn\/family\/\w+$/.test(sh.hash) || !sh.title || !sh.sci || !sh.tips || !sh.rows || !sh.bar.includes(sh.title))
@@ -3876,7 +3876,7 @@ async function uiAndAccess(b, base, errs) {
     // address opens that page with Fish on screen.
     for (const [h, key] of [
       ['fish/practice/quiz', 'quiz'],
-      ['fish/learn/' + C.SUBJECTS.find(x => x.id === 'fish').many, 'genera']
+      ['fish/learn/' + C.SUBJECTS.find(x => x.id === 'fish').many, 'units']
     ]) {
       const q5 = await c5.newPage();
       await q5.goto(base + '#' + h);
@@ -3914,7 +3914,7 @@ async function uiAndAccess(b, base, errs) {
     if (nh.hidden !== 'hidden' || !nh.row || nh.over > 0) ui.push(`${width}px admin header on Home: ${JSON.stringify(nh)}`);
     // Another page (Learn): the header's control.
     await q.evaluate(() => (location.hash = '#coral/learn/genera'));
-    await q.waitForFunction(() => window.ROUTED === 'genera' && document.querySelector('#view .gdiv'), null, {timeout: 15000});
+    await q.waitForFunction(() => window.ROUTED === 'units' && document.querySelector('#view .gdiv'), null, {timeout: 15000});
     // Signed out, the two sides do not fit beside the Sign in pill: one chip with the subject on screen, one click to the
     // other ([data-flip]); signed in, the two sides.
     for (const signed of [false, true]) {
@@ -4018,7 +4018,7 @@ async function uiAndAccess(b, base, errs) {
     await wide('Tools');
     // Asked for anyway: a switch (an old page's button, the console), then the Learn and Practice pages.
     await q.evaluate(() => setSubject('fish'));
-    for (const hash of ['genera', 'quiz']) {
+    for (const hash of ['units', 'quiz']) {
       await q.evaluate(x => (location.hash = '#' + x), addr(hash));
       await q.waitForTimeout(600);
       const g = await q.evaluate(() => ({
@@ -4348,7 +4348,7 @@ async function mainScenarios(b, base, errs) {
     );
     if (!w.wink || !w.kept || !w.rm) rv.push(`a wink took a planned question or the spacing: ${JSON.stringify(w)}`);
     // (4) A coral genus sheet and a comparison with Fish chosen.
-    for (const h of ['g-Acropora', 'cmp-Acropora|Montipora']) {
+    for (const h of ['sheet-Acropora', 'cmp-Acropora|Montipora']) {
       await q.evaluate(() => setSubject('fish'));
       await q.evaluate(x => (location.hash = '#' + x), addr(h));
       await q.waitForTimeout(800);
@@ -4368,7 +4368,7 @@ async function mainScenarios(b, base, errs) {
       ex.hash !==
         '#' +
           C.routeOut(
-            'genera',
+            'units',
             C.SUBJECTS.find(s => s.id === 'fish')
           )
     )
