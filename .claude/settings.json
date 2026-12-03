@@ -18,6 +18,31 @@
       "mcp__Google_Drive__update_file",
       "mcp__Google_Drive__copy_file",
       "mcp__Google_Drive__trash_file"
+    ],
+    "deny": [
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main)",
+      "Bash(git push *:main *)",
+      "Bash(git push *:refs/heads/main)",
+      "Bash(git push *:refs/heads/main *)",
+      "Bash(git push * refs/heads/main)",
+      "Bash(git push * refs/heads/main *)",
+      "Bash(git push * release)",
+      "Bash(git push * release *)",
+      "Bash(git push *:release)",
+      "Bash(git push *:release *)",
+      "Bash(git push *:refs/heads/release)",
+      "Bash(git push *:refs/heads/release *)",
+      "Bash(git push * refs/heads/release)",
+      "Bash(git push * refs/heads/release *)",
+      "mcp__Google_Sheets__append_values",
+      "mcp__Google_Sheets__batch_clear_values",
+      "mcp__Google_Sheets__copy_sheet_to_another_spreadsheet",
+      "mcp__Google_Sheets__insert_dimension",
+      "mcp__Google_Sheets__update_formulas",
+      "mcp__Google_Sheets__update_spreadsheet",
+      "mcp__Google_Sheets__update_values"
     ]
   },
   "hooks": {
