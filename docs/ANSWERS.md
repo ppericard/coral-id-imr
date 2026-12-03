@@ -2903,11 +2903,43 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-03
 
-- **08:05-08:07, the corals' judged ease and its grid (REE-386).** «Du coup ça serait quoi la grille? Les critères de
-  photographie sont les même non?», then «ok» to the integrator's answer (as the REE-386 description records it). Decided:
-  the corals get a judged ease 1 to 5 on the same grid as the fish and the sea slugs, the nine criteria of REE-275's "What
-  makes a 5" (pose by body shape, whole, key characters, sharp, size, natural colours, light, background, one subject);
-  seven are the same for every subject, two follow the subject and the view (the reference pose; the key characters: the
-  growth form and the corallite structure). Not decided here: the judging pass over the coral photos in play, which needs
-  his explicit OK with the count (rule P7). Applied: REE-386, `judging/GRID.md`, `judging/BRIEF.md` "Ease: 1 to 5",
-  `tools/fish_judge.py` `RUBRICS`, `docs/decisions/2026-12-03-coral-ease-grid.md`, #1749.
+- **07:49, the species' group exam and rule L9 (REE-27, step 2).** «ok» to B (REE-27 comment of 07:49). Decided: rule
+  L9 is kept for the group exam: a group passes only once at least 2 of its exam answers were typed and right, which
+  adds a few questions for some groups (option A, amending L9 for the group exam, is not taken). Applied: REE-27, #1726
+  (amended to B); rule L9 unchanged.
+- **08:05-08:07, the corals' judged ease (REE-386).** «Du coup ça serait quoi la grille? Les critères de photographie
+  sont les même non?», then «ok». Decided (what he said «ok» to, as REE-386's description records it): coral photos get
+  the same judged ease 1-5 as fish and sea slugs, with the nine criteria of REE-275's "What makes a 5"; two of them, the
+  reference pose and the key characters, follow the subject and the view. The corals' quality 1-3 and the parity
+  exception in `tests/subjects_parity.test.js` go. Applied: REE-386 (the rubric PR and the judging pass to come; the
+  pass over more than 100 photos still needs his P7 OK with the count).
+- **08:07, the Publish summary's layout (REE-356).** «En pratique je ne vais probablement quasiment jamais lire en
+  détail. C'est juste en passant que je vais pouvoir identifier des erreurs. Dans tous les cas c'est pas une
+  fonctionnalité hyper critique». Decided: #1730's layout goes as built, one line per change, removals first, 8 per kind
+  then "and N more"; no per-line opt-out (Cancel and fixing the draft stay the way); the grouping by unit above 8 is not
+  built. Applied: REE-356, #1730.
+- **08:27, REE-284's open points 1 to 4 (the French dossier).** As the REE-284 comment of 08:27 records them:
+  1. The credential for accounts that hold rights: «ok» to A. The name and code stay (Q423), hardened: a salt per
+     account, a slow hash, and a wrong code never locks the name for everyone. Applied: REE-284; REE-31 steps 2 and 3.
+  2. The offline guarantee: «ok. Normalement tout le monde joue en ligne en pratique», A. The 2,000-answer cap stays;
+     the player is warned before it is reached, and nothing is lost silently. Applied: REE-284.
+  3. A lockfile for the CI tools: «ok. Il faut pas que ça empêche de les mettre à jour toutefois», A, with his
+     condition: the lockfile must not stop the tools from being updated. No bundler now. Applied: rules/ship.md W12
+     (the line on `package.json`, for this lockfile only), #1748; the lockfile itself is a later PR.
+  4. The content-pack format: «ok», B: wait for a second organisation or a decision that needs it. Applied: REE-284.
+- **08:31, REE-284's open point 5.** «oui» to C (REE-284 comment of 08:31): a fork against a hosted service waits until
+  an organisation asks. The order of REE-31 and REE-172 is the integrator's call (he asked «Pourquoi tu me demandes en
+  mode auto?»): REE-31 now, REE-172 after. Applied: REE-284.
+- **08:34, when a cut part becomes a W27 lane (REE-380, Q1 of the comparison of 08:35).** «ok» to Q1 as recommended.
+  Decided: (a) the parts of the sheet script's own code are each a lane as soon as their byte-identical cut merges; (b)
+  a part of `model.js`, `quiz.js`, `app.js` or `sync.js` becomes its own lane only once it takes its subject explicitly
+  and a test with several subjects covers its boundary; until then those files keep one lane each. Applied: rules/ship.md
+  W27, docs/decisions/2026-12-03-w27-cut-part-lanes.md, #1748.
+- **10:43, the corals' judging pass (REE-386; the P7 request for 1,663 photos).** «Oui, plutôt», to the integrator's
+  question «je lance la passe de jugement sur les coraux en jeu ?» (as the REE-386 comment of 10:43 records it). Decided
+  (the recommendation he followed): a calibration batch of about 150 photos first, compared with his quality 1-3, which
+  981 of the photos carry; if it fits, the rest in 3 or 4 batches of at most 400. It runs once the rubric has merged, and
+  its agreement with his quality 1-3 is reported to him with the numbers before the other batches start. It adds to the
+  08:05-08:07 entry above (the grid), whose rubric it judges on. Applied: REE-386, the rubric PR #1749
+  (`judging/GRID.md`, `judging/BRIEF.md` "Ease: 1 to 5", `tools/fish_judge.py` `RUBRICS`,
+  `docs/decisions/2026-12-03-coral-ease-grid.md`); the passes are their own PRs under rule P7.

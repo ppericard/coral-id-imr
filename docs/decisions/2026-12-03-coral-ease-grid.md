@@ -36,9 +36,14 @@ How this PR writes it down is the integrator's call, easy to correct:
 
 ## Consequences
 
-- The rubric is written and tested (`tests/coraljudge.test.js`); no photo is judged on it. The judging pass over the coral
-  photos in play needs Pierre's explicit OK with the count (rule P7; REE-386).
+- The rubric is written and tested (`tests/coraljudge.test.js`); no photo is judged on it yet. Pierre gave his P7 OK for
+  the pass over the 1,663 coral photos in play on 2026-12-03 10:43 («Oui, plutôt», REE-386): a calibration batch of about
+  150 photos first, compared with his quality 1-3, then the rest in 3 or 4 batches of at most 400; it starts once this
+  rubric has merged.
 - The corals' quality 1-3 stays what the app reads until the draw and difficulty code reads the coral ease.
-- Still to do, each waiting for an open PR's files or for the OK: the draw and difficulty code reading the coral ease
+- Where a coral photo's ease is stored follows rule S1, as the fish's and the sea slugs': judging files, an import into
+  `data/suggest.json` under a `coral` key, the admin's reading with his own adds kept (rule A1); the pass's import PR
+  builds it (REE-386, the integrator's comment of 2026-12-03 10:36).
+- Still to do, each waiting for an open PR's files or for the pass: the draw and difficulty code reading the coral ease
   (`model.js`, `quiz.js`, `app.js`, `core/*`), removing the parity exception in `tests/subjects_parity.test.js`, and the
   coral judging file's code field (`judging/schema.json`, `tools/judging_cand.py`).

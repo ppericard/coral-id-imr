@@ -59,6 +59,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-12-03 | [Corals get a judged ease 1 to 5 on the grid the fish and sea slugs share: the nine criteria, one shared section](2026-12-03-coral-ease-grid.md) | #1749 |
+| 2026-12-03 | [Rule W27: a sheet script part is a lane once cut; a player file's part only once it takes its subject explicitly and a test with several subjects covers it](2026-12-03-w27-cut-part-lanes.md) | #1748 |
 | 2026-12-02 | [Cards seen and comparisons opened: a log in the sheet, joined to the answers by device](2026-12-02-cards-seen-log.md) | #1703 |
 | 2026-12-02 | [The fish's units are spelt subject:rank:Key; the old IMR entries stay chained in front, the device moves its ids once](2026-12-02-fish-id-switch.md) | #1722 |
 | 2026-12-02 | [The opening hold reads the full prediction, the format offset included](2026-12-02-hold-reads-full-prediction.md) | #1706 |
