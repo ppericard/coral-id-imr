@@ -1,0 +1,27 @@
+# The sheet script's own code, in order (tools/sync/src/<name>): each part whole lines, joined by tools/sync_gs.py into
+# tools/sync/Code.gs, which then ends with the generated core.js block (tools/sync_core.py). Code.gs is generated and
+# committed: write in a part (python3 tools/sync_gs.py --where N names the part holding Code.gs line N), then
+# python3 tools/sync_gs.py --fix. One name per line (lower-case letters and .gs), then a # comment if you like. Each part
+# is a lane of its own (rule W27). A PR that adds, renames or removes a part changes this list with it: main's tool reads
+# it from the PR (REE-380, as core/parts.txt: REE-365).
+head.gs  # line 1 and VERSION (assigned at merge, rule D3), the tabs and their columns, names and codes, a player's progress row
+requests.gs  # the web app's doors: doGet, doPost and their errors, the script lock, the Timings tab, the load and the save (doPost_)
+answers.gs  # a light save, the answer log written (logAnswers_), the opening hold, the Answers tab read once a request
+replay.gs  # the full replay of a player's progress and the other subjects' replays (replay_, replays_, subjRpl_), their tabs
+readlog.gs  # anonymous ids (aid_), the answer log read out (readAnswers: answers_), the live list (live_), abilities_
+stats.gs  # the photos' Elo, trust and memory over the answer log (stats_), the pooled stats built incrementally (statsFold_)
+reports.gs  # players' reports on a photo and their images (logReports_, repImg*)
+rights.gs  # the admin token (isAdmin_), roles and rights (can_, gate_), the Audit tab, rights changes (rightsWrite_), roles_
+live.gs  # the live mode (lv*: a trainer and a group answer the same photo)
+analyses.gs  # the admin's Inbox read (reports_) and the Analyses report (analyses_)
+events.gs  # events, cards and pages sent by the app, old apps, the admin's Alerts and Infrastructure reads
+board.gs  # the leaderboard (board_, its trees and units, its warming), the admin's account claim, achievements' shares (achs_)
+removed.gs  # the admin's user calls (described at its head), the Removed tab, archives, a name's rows dropped or relabelled
+groups.gs  # player groups and their settings, the groups and rights migrations, a merge's plan (mergePlan_)
+deletion.gs  # the Stats excluded tab, an account deleted (deleteAccount_, selfDelete_), its reports and log lines made anonymous
+users.gs  # the admin's Players calls (users_, usersDo_)
+pools.gs  # the game photos (pools_) and what reads them: photo exposure, the photo check of an answer, every player's replay
+selfupdate.gs  # the self-update from GitHub (autoUpdate, MANIFEST_SHA256), its Apps Script versions and serving check
+once.gs  # one-shot data migrations (ONCE_, once_)
+anon.gs  # players who never sign in (anon_), the rate limit (over_)
+backup.gs  # the backup to pCloud, onOpen, the spreadsheet as xlsx

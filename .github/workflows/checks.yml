@@ -79,9 +79,10 @@ jobs:
       - name: Photo sizes (every photo in 1600, 960, 480 and 240 px, tools/photos.py)
         run: |
           python3 tools/photos.py --check
-      - name: core.js embedded in the sync script (tools/sync_core.py; the sheet replays progress with the app's engine)
+      - name: core.js embedded in the sync script (tools/sync_core.py; the sheet replays progress with the app's engine), Code.gs its parts joined (tools/sync_gs.py)
         run: |
           python3 tools/sync_core.py --check
+          python3 tools/sync_gs.py --check
       - name: The rename to IMR Reef ID is complete (tools/rename_app.py; an old name kept on purpose carries rename-app keep)
         run: |
           python3 tools/rename_app.py --check

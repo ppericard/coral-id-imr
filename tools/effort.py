@@ -51,7 +51,7 @@ def file_kind(path):
         return 'study'
     if path.startswith('docs/') or path in ('AGENTS.md', 'CLAUDE.md', 'README.md', 'LICENSE'):
         return 'docs'
-    if path.endswith('Code.gs'):
+    if path.endswith('.gs'):  # Code.gs and its parts, tools/sync/src/*.gs (tools/sync_gs.py, REE-380)
         return 'sheet'
     if path in ENGINE_FILES or path.startswith('core/'):  # core/: core.js's parts (tools/sync_core.py)
         return 'engine'
