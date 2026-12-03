@@ -177,6 +177,10 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   A push that is the line's only command, refused only for a pipe, redirection or extra flag, gets the exact allowed
   command and "the intended way, not a workaround"; the "do not work around" sentence stays for every other refusal
   (another command on the line, main, release, another remote, a variable, another branch name; REE-345, 2026-12-02).
+  `permissions.deny` in `.claude/settings.json` holds two hard limits (REE-345; Pierre, 2026-12-03 08:37 Manila: «ok»):
+  a plain `git push` to `main` or `release`, and every write tool of the Google Sheets connector (a one-off sheet write
+  needs his explicit permission). The merge train pushes from its own process, and GitHub's rulesets already cover
+  force-push and deletion. `tests/settings_deny.test.js` keeps both lists.
   A routine command refused by the classifier gets a narrow allow rule proposed once. GitHub chores stay with the integrator.
 - **The integrator delegates every task it can, small ones included** (Pierre, 2026-11-29 06:34: «j'aimerais que tu
   évites de faire des tâches toi-même, même si ça prend peu de temps, parce que ça a tendance à charger des choses dans
