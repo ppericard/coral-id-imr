@@ -238,7 +238,7 @@ it outgrows its free tiers. Code: `.github/workflows/health.yml`, `tools/health.
 | Sheet response times | 5 s (`Code.gs` `TIM.SLOW`, our own budget, not a quota) | the same: the Timings tab's last 7 days, per operation, weighted p50, p90 and max |
 
 - **R2 is measured by hand**: no read-only token exists in CI (the R2 keys the workflows hold upload photos, and their scope is
-  still unchecked: docs/STATUS.md "Pierre's hands"), and a key that can write is not given to an hourly job. To measure: the
+  still unchecked), and a key that can write is not given to an hourly job. To measure: the
   Cloudflare dashboard, R2, the photo bucket, Metrics (storage); then change `tools/infra.json` (`bytes` and `at` together).
   Last figure: 7.5 GB on 2026-11-24 (Pierre's dashboard reading; the photo capacity study, `docs/reviews/2026-11-24-photo-capacity.md` §2), 15% of the 50 GB limit.
   **The limit is 50 GB, not the free tier's 10 GB** (`LIMITS` in `tools/health.py`, the admin card in `admin.js`): Cloudflare

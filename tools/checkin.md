@@ -33,10 +33,11 @@ live signals.
    Todo. It moves to Todo each issue whose reason no longer holds, with one line naming
    what unblocked it, and reports the newly ready issues. It launches nothing, merges nothing and settles no open question. The integrator then launches the ready
    issues.
-5. **Upkeep.** Linear states for what moved. STATUS is refreshed with each sweep, right after its result, so both
-   keep the same rhythm of about 90 minutes ([Habits](../docs/INTEGRATOR.md#habits)).
-6. **Questions outside Linear.** A question for Pierre found anywhere else (the repo, a PR, STATUS, a note, a
-   scratchpad) goes into Linear's Decisions for Pierre, with its context; sorting comes later (REE-297 C4; Pierre,
+5. **Gaps only.** Each issue is updated when its work changes, not here ([Habits](../docs/INTEGRATOR.md#habits),
+   REE-389). The check-in looks only for gaps between Linear, the agents and the PRs (an agent or a PR whose issue's
+   state or next action does not say so) and fixes each on its issue. STATUS is not rewritten here.
+6. **Questions outside Linear.** A question for Pierre found anywhere else (the repo, a PR, a note, a scratchpad) goes
+   to its issue with the Decision for Pierre label and its context; sorting comes later (REE-297 C4; Pierre,
    2026-11-29 06:10: «le minimum c'est que les choses soient écrites dans le linéaire»).
 7. **Recovery incidents.** If recovery exposed a new failure, record the evidence on its current open owning issue.
    A routine compaction needs no entry.
