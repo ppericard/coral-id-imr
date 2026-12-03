@@ -14,6 +14,11 @@ import json, os, sys, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
+import cliargs  # strict arguments: --help and an unknown flag never reach the import (REE-385)
+if __name__ == '__main__':
+    # Parsed before anything is read: --help prints the usage and exits 0, an unknown flag prints it and exits 2.
+    USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:12] if l.startswith('# ') or l == '#')
+    REST, FLAGS, VALS = cliargs.parse(sys.argv[1:], USAGE, flags=('--check',), valued=('--by',))
 def load(p, d=None):
     try: return json.load(open(P(p)))
     except FileNotFoundError: return d
@@ -106,12 +111,11 @@ def check(n):
     return E, W, j
 
 def main():
-    a = sys.argv[1:]
-    only_check = '--check' in a
-    by = a[a.index('--by') + 1] if '--by' in a else 'astra'
-    names = [x for x in a if not x.startswith('--') and x != by] or [n for n in GEN if os.path.exists(P('judging', 'out', f'{n}.json'))]
+    only_check = '--check' in FLAGS
+    by = VALS.get('--by', 'astra')
+    names = REST or [n for n in GEN if os.path.exists(P('judging', 'out', f'{n}.json'))]
     unknown = [n for n in names if n not in GEN]
-    if unknown: sys.exit(f'Unknown genus: {unknown}')
+    if unknown: cliargs.usage_error(USAGE, f'Unknown genus: {unknown}')
     if not names: sys.exit('Nothing in judging/out/ yet.')
     ok, bad = {}, []
     for n in names:

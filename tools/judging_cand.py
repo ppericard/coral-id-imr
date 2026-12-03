@@ -29,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 sys.path.insert(0, P('tools'))
 from datajson import load_all
+import cliargs  # strict arguments: --help and an unknown flag never reach the import (REE-385)
 
 def load(p, d=None):
     try: return json.load(open(P(p)))
@@ -283,8 +284,15 @@ def cmd_todo():
 
 if __name__ == '__main__':
     a = sys.argv[1:]
-    BY = a[a.index('--by') + 1] if '--by' in a else 'claude'
-    rest = [x for x in a if not x.startswith('--') and x != BY]
+    # Strict arguments (REE-385, tools/cliargs.py): --help prints the usage and exits 0; an unknown flag, a mistyped command
+    # or an unknown genus prints it and exits 2: none of them reaches the import, which writes data/suggest.json.
+    USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:24] if l.startswith('# ') or l == '#')
+    rest, flags, vals = cliargs.parse(a, USAGE, flags=('--check',), valued=('--by',))
+    BY = vals.get('--by', 'claude')
+    if rest[:1] == ['big'] and len(rest) != 2 or rest[:1] == ['detail'] and len(rest) < 2:
+        cliargs.usage_error(USAGE, f'{rest[0]} needs a photo id')
+    if rest[:1] not in (['sheets'], ['big'], ['detail'], ['todo']) and [n for n in rest if n not in D['gen']]:
+        cliargs.usage_error(USAGE, f'Unknown command or genus {[n for n in rest if n not in D["gen"]][0]!r}')
     if rest[:1] in (['sheets'], ['detail']):
         import slot; slot.guard('tools/judging_cand.py')  # one heavy run at a time on the machine (rule W24)
     if rest[:1] == ['sheets']: cmd_sheets(rest[1:] or [n for n in D['gen'] if cands(n)])
