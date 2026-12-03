@@ -20,8 +20,14 @@ const run = (e, js) => {
   const r = vm.runInContext(js, e.ctx);
   return Array.isArray(r) ? [...r] : r && typeof r === 'object' ? JSON.parse(J(r)) : r;
 };
+// A function of the vm's (fn: a literal name, or a literal expression of one) on values passed as they are, never written
+// into the code: call(e, 'ultPics', n).
+const call = (e, fn, ...a) => {
+  e.ctx.__args = a;
+  return run(e, `(${fn})(...__args)`);
+};
+const unitPics = (e, n) => call(e, 'n => (({need, pics}) => need.flatMap(pics))(examPics(n))', n);
 // The fish world, its score tree's units, and a progress where every one of them is learned (the % before the cap: 100).
-let FISH = null;
 const fish = () => {
   const U = RW.unitsOf('fish'),
     e = RW.engine(U, RW.world(U, 1), {seed: 1}),
@@ -39,7 +45,7 @@ const learned = ({e, units}) => {
 // One answer as quiz.js recordAnswer has it: the level's count moves (the answer clock, tally), then ultAnswer.
 const answer = (e, good) => {
   e.ctx.P[L][good ? 'ok' : 'ko']++;
-  return run(e, `ultAnswer(${good})`);
+  return call(e, 'ultAnswer', good);
 };
 
 test('the states: closed below the cap, open from it, started, under way; off with no score tree (rule S1)', () => {
@@ -132,7 +138,7 @@ test('what it asks: each family once in its slots, the rest by the score weights
   assert.strictEqual(fams.length, F.U.tree.f.length, 'every family of the tree, met');
   assert.ok(W.every(u => tree.has(u.n) && u.w > 0));
   const t0 = F.e.ctx.P[L].ux.t0,
-    slot = k => run(F.e, `ultUnit(${k}, ${t0})`),
+    slot = k => call(F.e, 'ultUnit', k, t0),
     S = Array.from({length: 150}, (_, k) => slot(k)),
     asked = S.filter(n => fams.includes(n));
   assert.deepStrictEqual([...new Set(asked)].sort(), [...fams].sort(), 'each family at least once');
@@ -141,7 +147,7 @@ test('what it asks: each family once in its slots, the rest by the score weights
   assert.strictEqual(fk.length, fams.length);
   fk.forEach(k => assert.strictEqual(slot(k), S[k], `slot ${k}`));
   assert.notDeepStrictEqual(
-    fk.map(k => run(F.e, `ultUnit(${k}, ${t0 + 1})`)),
+    fk.map(k => call(F.e, 'ultUnit', k, t0 + 1)),
     fk.map(k => S[k]),
     'another exam, another order'
   );
@@ -155,10 +161,10 @@ test('what it asks: each family once in its slots, the rest by the score weights
     if (q.typed) assert.deepStrictEqual([q.ch, q.set.typed], [[], 1]);
     else assert.ok(q.ch.includes(q.t) && q.ch.length === 4, J(q.ch));
     // The band: between the unit's median and 90th percentile of rated difficulty (or the least seen of it, Q395's reuse).
-    const all = run(F.e, `examPics(${J(q.t)}).need.flatMap(examPics(${J(q.t)}).pics)`).map(p => run(F.e, `photoDiff(${J(q.t)}, ${J(p)})`));
+    const all = unitPics(F.e, q.t).map(p => call(F.e, 'photoDiff', q.t, p));
     all.sort((a, b) => a - b);
     const qt = x => all[Math.min(all.length - 1, Math.floor(x * (all.length - 1) + 0.5))],
-      d = run(F.e, `photoDiff(${J(q.t)}, ${J(q.set.shown[0])})`);
+      d = call(F.e, 'photoDiff', q.t, q.set.shown[0]);
     assert.ok(d >= qt(0.5) - 1e-9 && d <= qt(0.9) + 1e-9, `${q.t}: ${d} in [${qt(0.5)}, ${qt(0.9)}]`);
     answer(F.e, true);
   }
@@ -171,23 +177,23 @@ test('no unit twice within 5 questions, a family whose slot comes soon included;
   const asked = [];
   for (let i = 0; i < 150; i++) {
     const q = run(F.e, 'ultQuestion()');
-    run(F.e, `seenAdd([null, ${J(q.t)}, ${J(q.ch)}, '', ${J(q.set)}])`); // shown (quiz.js question)
+    call(F.e, 'seenAdd', [null, q.t, q.ch, '', q.set]); // shown (quiz.js question)
     asked.push(q.t);
     answer(F.e, true);
   }
   asked.forEach((t, i) => assert.ok(!asked.slice(Math.max(0, i - 4), i).includes(t), `${t} at ${i + 1} and within the 4 before`));
   // A photo just shown is not drawn again while another is left (model.js leastRecent over SEENQ, as examSet).
-  const n = F.units.find(m => run(F.e, `ultPics(${J(m)})`).length >= 2),
-    p = run(F.e, `ultPics(${J(n)})`)[0];
-  run(F.e, `seenAdd([null, ${J(n)}, [], '', {shown: [${J(p)}]}])`);
-  assert.ok(!run(F.e, `ultPics(${J(n)})`).some(x => x.f === p.f || (p.o && x.o === p.o)), `${n}: ${p.f} held back`);
+  const n = F.units.find(m => call(F.e, 'ultPics', m).length >= 2),
+    p = call(F.e, 'ultPics', n)[0];
+  call(F.e, 'seenAdd', [null, n, [], '', {shown: [p]}]);
+  assert.ok(!call(F.e, 'ultPics', n).some(x => x.f === p.f || (p.o && x.o === p.o)), `${n}: ${p.f} held back`);
 });
 
 test('its photos: an observation with a photo shown, in the band or not, is no fresh one', () => {
   const F = fish();
   learned(F);
-  const pics = n => run(F.e, `ultPics(${J(n)})`),
-    all = n => run(F.e, `(({need, pics}) => need.flatMap(pics))(examPics(${J(n)}))`);
+  const pics = n => call(F.e, 'ultPics', n),
+    all = n => unitPics(F.e, n);
   // A unit with an observation whose photos fall in and out of the band, and other fresh observations in the band.
   let hit = null;
   for (const n of F.units) {
