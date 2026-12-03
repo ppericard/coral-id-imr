@@ -116,6 +116,10 @@ The switch **adds no number**: it turns on, for two more subjects, a fit the cor
 - **On balance the switch moves the fish away from hand-set values** [inference]: today their memory is the
   hand-set prior alone, and their format offsets the structural 0. After it, both come from their own answers, shrunk
   by two hand-set prior scales and cut by one hand-set threshold, as the corals' are now.
+- **Numbers this note proposes: none.** No gate, threshold or count is added for the build or after it: the checks are
+  regression only, and a later calibration reading reports the model's own uncertainty (section 7). An earlier draft
+  proposed a Data issue gate of about 1,500 fish answers from at least 5 players with at least 100 each; it was a set of
+  hand-set thresholds and is withdrawn (integrator's review of #1773, on Pierre's words of 2026-12-04).
 - **Not counted above**: which players' answers enter the fit (`trustOf`, `TRUST`) is hand-set too, but it already
   decides the fish's photo ratings today and the switch does not change it [code].
 - **`FMT.N` is the clearest "seuil en dur"** [inference]: a format with 19 answers counts 0 and with 20 its estimate; the
@@ -187,10 +191,13 @@ live script serves the per-subject `mem` and `fmt`.
   Any player who moves is listed by pseudonym in the report to the integrator, never in the repo.
 - **Calibration, descriptive, PR 2**: the 2026-11-21 note's leave-one-player-out table re-run with the rows logged
   since, by format and level band. Reported, not a gate and not a reason (section 1).
-- **After the switch, a Data issue** (rule L11 "While the real log cannot judge yet"): fish answers scored with their
-  own offsets (`o` in the record), right against expected, overall and by format, with players as the unit. Gate
-  proposed: about 1,500 such fish answers from at least 5 players with at least 100 each (REE-304's form). Declared
-  reading: the logged expectation with `o` (`holdE`) against the answers, per player.
+- **After the switch: no Data issue and no gate.** The build's question is regression (decided 2026-11-26, section 1),
+  so no later reading decides anything about it, and nothing waits for a count of answers. A calibration reading made
+  later (fish answers scored with their own offsets, `o` in the record, right against `holdE`'s expectation, by format,
+  players as the unit) reports each fitted offset with the model's own uncertainty, not against a count: the
+  curvature `fmtFit` already sums (`h`, prior included) gives each offset's standard error 1/√h, and the share of `h`
+  that comes from the prior (1/`FMT.SD`² over `h`) says how far the prior still holds the offset [inference from the
+  code of `fmtFit`].
 - **How the log is read**: through the Sheets connector `get_values`, read-only, the Answers columns the check needs
   (Time, Right, Mode, Expected, Choices, Subject, Scoring; the player column only to separate players), in row windows:
   the tab holds about 10,000 rows, too many to read whole in one agent's context [measured: rows to 10,046 on
@@ -229,15 +236,17 @@ prior and gives the hold, reach and shadow selection calibrated fish predictions
 fish. Removing `FMT.N` and deriving `FMT.SD` and `MEM.N` belongs to the whole fit (rule S1), not to the fish's switch,
 and changes the corals' scoring, so it carries its own design, rules version and Pierre's yes (section 4).
 
-## 10. Question for Pierre (under Rule 0)
+## 10. Questions for Pierre
 
-**Should the fish switch wait until the hand-set numbers are out of the offsets' fit?** Options: (a) no, build the
-switch now and remove `FMT.N` and the hand-set prior scales in their own change, for every subject (option C); (b) yes,
-wait (option D); (c) fold the threshold's removal into the switch (option B). *Recommendation: (a).*
+None in this note. Whether the switch waits for the hand-set numbers to leave the fit is settled as the integrator's
+call (below). The follow-up issue's design goes to Pierre when it is ready, since it changes the corals' scoring.
 
 ## Integrator's calls (easy to correct, stated, not asked)
 
-- The two-PR order (plumbing first, then the switch), the sea slugs carried along, no card for the rules versions, the
-  proposed Data issue gate, and this note's reading of the 2026-12-04 words' scope (section 1).
+- **The order: the switch first, the hand-set numbers removed in their own change, for every subject (option C)**
+  (integrator's call, 2026-12-04, on #1773's review). The switch is decided (2026-11-26) and adds no number; removing
+  the hand-set numbers already in the fit is a separate change that applies to every subject.
+- The two-PR order (plumbing first, then the switch), the sea slugs carried along, no card for the rules versions, no
+  Data issue or gate after the switch (section 7), and this note's reading of the 2026-12-04 words' scope (section 1).
 - Opening the follow-up issue (option C's second step); its build changes the corals' scoring, so its design goes to
   Pierre before it is built.
