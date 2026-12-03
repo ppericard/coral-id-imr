@@ -207,6 +207,16 @@
   "fish-s055-cand-350751816": {
    "code": "p1g1ml1j3",
    "keep": "best"
+  },
+  "fish-s055-cand-767085796": {
+   "code": "p1g1sl1w4",
+   "keep": "best",
+   "bb": [
+    0.05,
+    0.3,
+    0.8,
+    0.75
+   ]
   }
  }
 }

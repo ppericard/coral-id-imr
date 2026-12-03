@@ -245,6 +245,10 @@
   "fish-s623-cand-709690410": {
    "code": "p1d2ml12",
    "keep": "dup"
+  },
+  "fish-s623-cand-516403077": {
+   "code": "p1d2bm1j1",
+   "keep": "best"
   }
  }
 }

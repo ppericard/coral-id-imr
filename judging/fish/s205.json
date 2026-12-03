@@ -447,6 +447,11 @@
    "code": "o1g1slo3",
    "keep": "alt",
    "phase": "terminal"
+  },
+  "fish-s205-cand-609782936": {
+   "code": "p1g1slo3",
+   "keep": "best",
+   "phase": "terminal"
   }
  }
 }
