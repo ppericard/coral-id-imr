@@ -12,9 +12,9 @@ It lists:
   head's checks going green), with the total;
 - the merge trains run and the red ones (tools/train.py; never re-run, rule W23);
 - the PRs opened during the night and still open, with what holds each (needs-pierre, its checks);
-- the night queue the integrator wrote in docs/STATUS.md "## Night queue" at 17:30: each item that names no PR (#N) did
-  not start, and an item that names one shows that PR's state.
-Read-only: GitHub through `gh api` (REST), docs/STATUS.md from the checkout. It never prints a player's name.
+- a pointer to the night's launches, which Linear holds (docs/INTEGRATOR.md "Linear"; REE-389): the script never
+  queries Linear.
+Read-only: GitHub through `gh api` (REST). It never prints a player's name.
 """
 import argparse
 import json
@@ -28,7 +28,6 @@ from datetime import datetime, timedelta, timezone
 REPO = 'ppericard/coral-id-imr'
 MANILA = timezone(timedelta(hours=8))
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 EVENING, MORNING = (17, 30), (4, 0)  # Rule 0's 17:30 and 04:00: his day starts with his first message after 04:00 (2026-11-19)
 
 
@@ -47,21 +46,6 @@ def parse(iso):
 
 def hours(minutes):
     return '%d min' % round(minutes) if minutes < 90 else '%.1f h' % (minutes / 60)
-
-
-def queue(status_text):
-    """The bullets of STATUS "## Night queue" (None when there is no such section)."""
-    m = re.search(r'^## Night queue\n(.*?)(?=^## |\Z)', status_text or '', re.M | re.S)
-    if not m:
-        return None
-    items, cur = [], None
-    for line in m.group(1).splitlines():
-        if re.match(r'^\s*(?:[-*]|\d+\.) ', line):
-            cur = re.sub(r'^\s*(?:[-*]|\d+\.) ', '', line).strip()
-            items.append(cur)
-        elif cur is not None and line.strip():
-            items[-1] += ' ' + line.strip()
-    return [i for i in items if not re.fullmatch(r'(?i)none\.?', i)]
 
 
 def checks_state(runs):
@@ -96,7 +80,7 @@ def shown(entry, limit):
 
 def report(snap):
     """The report's lines from a snapshot: {start, end, merged: [{n, title, author, agent_min}], trains: [{branch,
-    conclusion, failed}], opened: [{n, title, author, why}], queue: [str] | None, prs: {n: state}}. An outside author's
+    conclusion, failed}], opened: [{n, title, author, why}]}. An outside author's
     title is not kept in the snapshot (`title` None)."""
     start, end = datetime.fromisoformat(snap['start']), datetime.fromisoformat(snap['end'])
     out = ['Night %s → %s (Manila)' % (start.strftime('%a %d %b %H:%M'), end.strftime('%a %d %b %H:%M'))]
@@ -113,16 +97,7 @@ def report(snap):
     out.append('Opened and still open: %d' % len(opened))
     for o in opened:
         out.append('  #%s %s: %s' % (o['n'], shown(o, 70), o['why']))
-    q = snap.get('queue')
-    if q is None:
-        out.append('Night queue: none written in docs/STATUS.md ("## Night queue", written at 17:30)')
-    else:
-        started = [i for i in q if re.search(r'#\d+', i)]
-        out.append('Night queue: %d item%s, %d started' % (len(q), '' if len(q) == 1 else 's', len(started)))
-        for i in q:
-            nums = re.findall(r'#(\d+)', i)
-            state = '; '.join('#%s %s' % (n, snap.get('prs', {}).get(n, 'state unknown')) for n in nums) or 'NOT STARTED'
-            out.append('  %s [%s]' % (i[:90], state))
+    out.append("Launches: the issues launched and those left open with their reason are in Linear (not read here)")
     if not merged and not opened:
         out.append('⚠ Nothing merged and no PR opened during the night.')
     return out
@@ -184,8 +159,6 @@ def snapshot(now):
     for p in open_prs:
         held = ['needs-pierre'] if any(l['name'] == 'needs-pierre' for l in p.get('labels', [])) else []
         prs[str(p['number'])] = 'open, ' + ', '.join(held + [states[p['number']]])
-    for p in closed:
-        prs.setdefault(str(p['number']), 'merged' if p.get('merged_at') else 'closed unmerged')
     opened = [{'n': p['number'], 'title': None if outside(login(p)) else p['title'], 'author': login(p),
                'why': prs[str(p['number'])][len('open, '):]}
               for p in open_prs if inside(p.get('created_at'))]
@@ -198,12 +171,8 @@ def snapshot(now):
             elif r.get('conclusion') not in ('success', 'skipped', 'neutral'):
                 t['conclusion'] = 'failure'
                 t['failed'].append('%s: %s' % (r['name'], r.get('conclusion')))
-    try:
-        status = open(os.path.join(ROOT, 'docs', 'STATUS.md'), encoding='utf-8').read()
-    except OSError:
-        status = ''
     return {'start': start.isoformat(), 'end': end.isoformat(), 'merged': merged, 'trains': list(trains.values()),
-            'opened': opened, 'queue': queue(status), 'prs': prs}
+            'opened': opened}
 
 
 def main():
