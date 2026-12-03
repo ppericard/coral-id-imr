@@ -1,5 +1,5 @@
 # The Playwright smoke tests, one job per smoke file, in parallel on separate runners (pages, fish and admin in
-# groups), installing Playwright with npm into a temporary folder; the repo keeps no package.json. Where the browser
+# groups), installing Playwright with npm ci from the lockfile in tools/ci (rule W12). Where the browser
 # matrix runs (rule W12; Pierre, 2026-11-26, REE-121 (b) and (d)):
 # - a pull request: never on its head (d); the "browser scope" job's `if:` below keeps it off, and the agent runs the
 #   one smoke part its change touches locally (rule W14). A PR that changes only docs skips this whole workflow
@@ -140,28 +140,34 @@ jobs:
             what: Built copy test (the site as the deploy builds it, scripts minified; each subject's Home and a question, the Lab, the admin, the worker)
     steps:
       - uses: actions/checkout@v7
+      # The npm tools come from tools/ci/package-lock.json (rule W12), and npm's download cache is kept under a key of
+      # that lockfile: a run whose lockfile did not change takes no tarball from the registry.
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+          cache: npm
+          cache-dependency-path: tools/ci/package-lock.json
       # The checks and tests run python3: pinned, not the image's own (3.14 on Ubuntu 26.04, 3.12 on 24.04); the latest
       # stable (rule W9), the same in every workflow.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.15'
-      # The Chromium download (~170 MB) is kept between runs; the key follows the Playwright pin below.
+      # The Chromium download (~170 MB) is kept between runs; the key follows the lockfile, so a Playwright bump (a
+      # Dependabot PR on tools/ci) gets its own browser with no edit here.
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-1.65.1
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('tools/ci/package-lock.json') }}
       # Chromium only, without --with-deps: on ubuntu-26.04 its apt step installed nine font
       # packages and no library (the image has Chromium's libraries), about 10 s a job. The pages draw their text in
       # their own fonts (fonts/, app.css @font-face). If Chromium one day fails to start for a missing library, put
       # --with-deps back.
       # terser too (about a second): the staged smoke builds the site as the deploy does (tools/build_site.py, tools/minify.js).
-      - name: Install Playwright and terser (temporary folder, nothing added to the repo)
+      - name: Install Playwright and terser (npm ci from the tools/ci lockfile, in a temporary folder)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm install --no-save --no-audit --no-fund playwright@1.65.1 terser@5.51.4
+          cp "$GITHUB_WORKSPACE/tools/ci/package.json" "$GITHUB_WORKSPACE/tools/ci/package-lock.json" .
+          npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
           npx playwright install chromium
       - name: ${{ matrix.what }}
         env:
@@ -193,14 +199,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+          cache: npm
+          cache-dependency-path: tools/ci/package-lock.json
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-1.65.1
-      - name: Install Playwright (temporary folder, nothing added to the repo)
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('tools/ci/package-lock.json') }}
+      - name: Install Playwright (npm ci from the tools/ci lockfile, in a temporary folder)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm install --no-save --no-audit --no-fund playwright@1.65.1
+          cp "$GITHUB_WORKSPACE/tools/ci/package.json" "$GITHUB_WORKSPACE/tools/ci/package-lock.json" .
+          npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
           npx playwright install chromium
       - name: Work of one answer against the budget (fish, corals, sea slugs; 50, 500 and 3,000 answers; in a session and back)
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/answercost.js --budget tools/answercost-budget.json

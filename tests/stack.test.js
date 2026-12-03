@@ -81,6 +81,45 @@ test('--check: every match of a pattern must equal the version, in every file it
   assert.match(ahead.stdout, /^prettier: AGENTS\.md:1 has 3\.9\.10, tools\/stack\.json says 3\.9\.11$/m);
 });
 
+test('--check: version_from reads an exact version from a JSON file, so a bump there needs no edit of stack.json', () => {
+  const pkg = deps => JSON.stringify({dependencies: deps}),
+    from = (id, pins) => {
+      const {version, ...rest} = item(id, '', pins);
+      return {...rest, version_from: {file: 'tools/ci/package.json', json: 'dependencies.' + id}};
+    };
+  const docs = {'AGENTS.md': 'Run `npx --yes prettier@3.9.10 --check`.\n'},
+    items = [from('prettier', [{files: ['AGENTS.md'], pattern: 'prettier@{v}'}]), from('playwright', [])];
+  const ok = check(repo({...docs, 'tools/ci/package.json': pkg({prettier: '3.9.10', playwright: '1.65.1'})}, items));
+  assert.strictEqual(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /2 items, 1 pins: consistent/);
+
+  // Playwright bumped in package.json alone (no pin names it): still consistent, a Dependabot bump arrives green.
+  const bumped = check(repo({...docs, 'tools/ci/package.json': pkg({prettier: '3.9.10', playwright: '1.66.0'})}, items));
+  assert.strictEqual(bumped.status, 0, bumped.stdout);
+
+  // A pin that stays (the docs that name Prettier) fails on a bump, and says whose version it is.
+  const red = check(repo({...docs, 'tools/ci/package.json': pkg({prettier: '3.9.11', playwright: '1.65.1'})}, items));
+  assert.strictEqual(red.status, 1, red.stdout);
+  assert.match(red.stdout, /^prettier: AGENTS\.md:1 has 3\.9\.10, tools\/ci\/package\.json says 3\.9\.11$/m);
+
+  // A range, a missing key or a missing file is a failure with its reason, never a silent pass.
+  for (const [files, re] of [
+    [
+      {'tools/ci/package.json': pkg({prettier: '^3.9.10', playwright: '1.65.1'})},
+      /prettier: tools\/ci\/package\.json dependencies\.prettier is '\^3\.9\.10', not an exact version/
+    ],
+    [
+      {'tools/ci/package.json': pkg({prettier: '3.9.10'})},
+      /playwright: version_from tools\/ci\/package\.json dependencies\.playwright not read/
+    ],
+    [{}, /prettier: version_from tools\/ci\/package\.json dependencies\.prettier not read/]
+  ]) {
+    const r = check(repo({...docs, ...files}, items));
+    assert.strictEqual(r.status, 1, r.stdout);
+    assert.match(r.stdout, re);
+  }
+});
+
 test('--check: also, optional, contains and lacks; a missing file, an unknown kind or a bad pattern fail', () => {
   const files = {
     'tools/a.py': "U = 'https://api.inaturalist.org/v1/taxa'\nV = 'https://api.inaturalist.org/v2/taxa'\n",
