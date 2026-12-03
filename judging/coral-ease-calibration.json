@@ -1,0 +1,735 @@
+{
+ "_doc": [
+  "REE-386 calibration batch: the coral photos judged blind on the 1-5 ease grid (judging/GRID.md, judging/BRIEF.md \"Ease: 1 to 5\"), before any comparison with Pierre's quality 1-3. Pierre's P7 OK, 2026-12-03 10:43 Manila: this batch only.",
+  "The sample: tools/studies/ree386/sample.js (seed 20261203), the coral photos in play that carry his quality. The report: docs/reviews/2026-12-03-coral-ease-calibration.md.",
+  "photos: {photo: {view, code, unsure, note}}; code as typed, the coral rubric (tools/fish_judge.py RUBRICS \"coral\"), before the tool's caps; unsure [\"code\"] names the doubtful tag in the note. Not imported: the import into data/suggest.json comes with the full pass."
+ ],
+ "seed": 20261203,
+ "photos": {
+  "plerogyra-cand-580521239": {
+   "view": "macro",
+   "code": "p1g1sl14",
+   "note": "Vesicles out (by-day genus, no cost); slight blue cast at left"
+  },
+  "astreopora-cand-269667853": {
+   "view": "wide",
+   "code": "p1d0ml13",
+   "note": "Foliose plates read; dim flash light, corallites soft at 100%"
+  },
+  "pocillopora-cand-47520486": {
+   "view": "medium",
+   "code": "p1g0ml1w4",
+   "note": "Corallites and verrucae read but soft at 100%; watermark"
+  },
+  "lithophyllon-macro-746237703": {
+   "view": "macro",
+   "code": "o0g0sl13",
+   "note": "Septa crisp but grazing angle and one part of the polyp: the mushroom pose read for a macro"
+  },
+  "duncanopsammia-cand-595463425": {
+   "view": "medium",
+   "code": "p1g1mmo2",
+   "unsure": [
+    "code"
+   ],
+   "note": "Unsure: count. Small Duncanopsammia column on another polyp-covered coral; cast, soft"
+  },
+  "goniastrea-cand-746237358": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa plain, facing the camera"
+  },
+  "pachyseris-cand-710949483": {
+   "view": "medium",
+   "code": "p1g0slo4",
+   "note": "Valleys and septa crisp; other corals at the top edge"
+  },
+  "lithophyllon-cand-66646142": {
+   "view": "wide",
+   "code": "p1g1ml13",
+   "note": "Whole polyp from above but a 551 px file, green water, soft"
+  },
+  "astreopora-cand-725536633": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Conical corallites read; soft at 100%, sediment specks"
+  },
+  "turbinaria-cand-598194702": {
+   "view": "medium",
+   "code": "p1g0ml13",
+   "note": "Corallites read; soft at 100%, rubble filling the left third"
+  },
+  "seriatopora-cand-600516986": {
+   "view": "wide",
+   "code": "p0d1mlo2",
+   "note": "Thicket cut by the frame, dim, cyan cast, soft, other corals around"
+  },
+  "pectinia-cand-467331307": {
+   "view": "wide",
+   "code": "p1d1ml12",
+   "note": "Colony shape reads; dim green water, soft"
+  },
+  "pleuractis-cand-262213713": {
+   "view": "wide",
+   "code": "p1g0sl14",
+   "note": "Whole polyp from above, septa crisp; busy rubble around"
+  },
+  "tubastraea-cand-278812097": {
+   "view": "macro",
+   "code": "p0g0ml13",
+   "note": "Tentacles out (by-day genus, no cost); sharp on the top right only, polyps cut"
+  },
+  "ctenactis-cand-713784329": {
+   "view": "macro",
+   "code": "o0g0sl12",
+   "unsure": [
+    "code"
+   ],
+   "note": "Unsure: pose. Septa with tentacles over them, low angle, part of the polyp: mushroom pose read for a macro"
+  },
+  "porites-cand-746236405": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites crisp on a branch tip, facing the camera"
+  },
+  "acropora-cand-27992961": {
+   "view": "wide",
+   "code": "p0g0mlo3",
+   "note": "Table form reads; cut at the right, soft at 100%, a fish in view"
+  },
+  "lobophyllia-cand-269473184": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Valleys read under flash; a small sea star on it, other corals around"
+  },
+  "anacropora-cand-445465025": {
+   "view": "wide",
+   "code": "p0g0ml13",
+   "note": "Pale branching thicket filling the frame, edges not shown, soft"
+  },
+  "fungia-cand-633453525": {
+   "view": "macro",
+   "code": "p0g1sl13",
+   "note": "Septa and mouth crisp from above, one part of the polyp; slight blue cast"
+  },
+  "merulina-cand-607143562": {
+   "view": "medium",
+   "code": "p1g1ml13",
+   "note": "Ridges read; green cast, soft at 100%"
+  },
+  "dipsastraea-cand-713113335": {
+   "view": "medium",
+   "code": "p1g0slo4",
+   "note": "Corallites crisp; another coral in the top left corner"
+  },
+  "sandalolitha-cand-262212916": {
+   "view": "wide",
+   "code": "p1d0ml13",
+   "note": "Whole polyp from above; dim, soft, sediment specks"
+  },
+  "leptoseris-cand-716183938": {
+   "view": "macro",
+   "code": "p1g0sl1w5",
+   "note": "Septa and corallites crisp, facing the camera; watermark"
+  },
+  "porites-cand-437174104": {
+   "view": "medium",
+   "code": "p1g1mlo2",
+   "note": "Magenta cast, polyps out over the corallites, soft"
+  },
+  "pavona-cand-311709999": {
+   "view": "macro",
+   "code": "p1g0ml13",
+   "note": "Corallites read; oversharpened halos, uneven light with a dark band"
+  },
+  "mycedium-cand-269474254": {
+   "view": "medium",
+   "code": "p1g0ml14",
+   "note": "Corallites on the plates read under flash; soft at 100%"
+  },
+  "fungia-cand-184568548": {
+   "view": "macro",
+   "code": "p0g0sl14",
+   "note": "Septal teeth crisp from above; one part of the polyp"
+  },
+  "isopora-cand-260174906": {
+   "view": "medium",
+   "code": "p1d0ml13",
+   "note": "Branch surface and corallites read; dim, soft"
+  },
+  "lithophyllon-macro-746236865": {
+   "view": "macro",
+   "code": "o0g0sl13",
+   "note": "Septa crisp but at a grazing angle, one part of the polyp"
+  },
+  "montipora-cand-269472740": {
+   "view": "medium",
+   "code": "o1d1ml12",
+   "note": "A colony seen from the side: the corallites do not read; dim blue water"
+  },
+  "acropora-cand-609323663": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Axial and radial corallites crisp on the branch tips"
+  },
+  "diploastrea-cand-713115591": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Domed corallites and septa crisp, facing the camera"
+  },
+  "turbinaria-cand-713117204": {
+   "view": "macro",
+   "code": "o1g0ml12",
+   "note": "Corallite cones at a grazing angle, polyps out over the openings, sharp on a band only"
+  },
+  "herpolitha-cand-262213483": {
+   "view": "wide",
+   "code": "p1g0ml13",
+   "note": "Whole elongate polyp from above; soft at 100%, busy rubble"
+  },
+  "danafungia-cand-484777746": {
+   "view": "wide",
+   "code": "p1g0ml1w3",
+   "note": "Whole polyp from above; soft at 100%, busy rubble; watermark"
+  },
+  "fungia-cand-269732683": {
+   "view": "wide",
+   "code": "p1g0sl15",
+   "note": "Whole polyp from above, septa crisp under flash"
+  },
+  "platygyra-cand-248775465": {
+   "view": "wide",
+   "code": "p1g1ml13",
+   "note": "Whole colony from above; green cast, soft at 100%"
+  },
+  "pocillopora-cand-269293138": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Branching colony with verrucae; a Porites at the lower left"
+  },
+  "ctenactis-cand-262218385": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Whole elongate polyp, septa crisp; another coral at the top edge"
+  },
+  "tubastraea-cand-47588265": {
+   "view": "macro",
+   "code": "p1g0sl1w4",
+   "note": "Polyps out (by-day genus); busy rubble around; watermark"
+  },
+  "astreopora-cand-605674076": {
+   "view": "medium",
+   "code": "p1g0ml13",
+   "note": "Corallite field reads; soft, sediment and white patches at the top"
+  },
+  "echinopora-cand-745206506": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Raised corallites crisp along the branch"
+  },
+  "danafungia-cand-576424251": {
+   "view": "macro",
+   "code": "p0g0sl14",
+   "note": "Septa and mouth crisp from above; one part of the polyp"
+  },
+  "halomitra-cand-479237072": {
+   "view": "wide",
+   "code": "p0g2ml12",
+   "note": "Polyp from above, cut at the top; strong cyan cast, soft"
+  },
+  "hydnophora-cand-260155545": {
+   "view": "medium",
+   "code": "p1g0ml14",
+   "note": "Hydnophores read on the branches under flash; soft at 100%"
+  },
+  "goniastrea-cand-746237419": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa crisp on the lobes"
+  },
+  "mycedium-cand-655353744": {
+   "view": "wide",
+   "code": "p0g0mlo2",
+   "note": "Foliose colony cut by the frame; soft, busy reef and a feather star"
+  },
+  "pachyseris-cand-89709405": {
+   "view": "wide",
+   "code": "p1g0mlo3",
+   "note": "Ridges read; soft at 100%, busy reef around"
+  },
+  "lobophyllia-cand-596085999": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Whole meandroid colony from above, valleys crisp; other corals around"
+  },
+  "favites-cand-616646748": {
+   "view": "wide",
+   "code": "p1g1ml12",
+   "note": "Whole massive colony from the side; grey-green cast, soft, busy rubble"
+  },
+  "hydnophora-cand-261938914": {
+   "view": "wide",
+   "code": "p0d0ml12",
+   "note": "Branching colony at night, cut at the bottom; dim on the colony, soft"
+  },
+  "herpolitha-cand-466162070": {
+   "view": "wide",
+   "code": "p1d1ml12",
+   "note": "Whole elongate polyp from above; dim blue-grey water, soft"
+  },
+  "dipsastraea-cand-746238014": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Corallites and septa read; soft at 100%"
+  },
+  "diploastrea-cand-582867265": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa crisp, facing the camera"
+  },
+  "merulina-cand-260007385": {
+   "view": "wide",
+   "code": "p1g0sl15",
+   "note": "Whole colony under flash, ridges crisp on a dark background"
+  },
+  "seriatopora-cand-600516979": {
+   "view": "wide",
+   "code": "p0d1mlo2",
+   "note": "Thicket cut by the frame, dim, cyan cast, soft, busy reef"
+  },
+  "heliofungia-cand-604393486": {
+   "view": "wide",
+   "code": "p1g1mlo2",
+   "note": "Tentacles out (by-day genus); blue cast, soft, other mushroom corals in view"
+  },
+  "fungia-cand-746238064": {
+   "view": "wide",
+   "code": "p1g0sl14",
+   "note": "Whole polyp from above, septa crisp; busy rubble around"
+  },
+  "merulina-cand-91232487": {
+   "view": "medium",
+   "code": "p1g0sl1w5",
+   "note": "Ridged fronds crisp, filling the frame; watermark"
+  },
+  "leptoria-cand-745205356": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Valleys and septa crisp on the lobes"
+  },
+  "danafungia-cand-262212237": {
+   "view": "wide",
+   "code": "p1g0sl14",
+   "note": "Whole polyp from above, septa crisp; busy rubble around"
+  },
+  "dipsastraea-cand-566690147": {
+   "view": "wide",
+   "code": "p1g0sl1w5",
+   "note": "Whole colony at night under flash, corallites crisp; watermark"
+  },
+  "goniopora-cand-723807515": {
+   "view": "medium",
+   "code": "p1d0ml13",
+   "note": "Polyps out (by-day genus); dark on the right, soft"
+  },
+  "dipsastraea-cand-110608800": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa crisp, facing the camera"
+  },
+  "dipsastraea-cand-713113316": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa crisp"
+  },
+  "echinopora-cand-260204394": {
+   "view": "wide",
+   "code": "p0g0slo3",
+   "note": "Corallites crisp under flash; colony cut, busy with black coral and feather stars"
+  },
+  "cyphastrea-cand-566693045": {
+   "view": "medium",
+   "code": "p1g0ml1w3",
+   "note": "Small corallites read; soft, dark patches and algae threads; watermark"
+  },
+  "hydnophora-cand-445454403": {
+   "view": "wide",
+   "code": "p0g1mlo2",
+   "note": "Pale branching colony cut at the bottom; cast, soft, fish around"
+  },
+  "seriatopora-cand-654080": {
+   "view": "medium",
+   "code": "p1g1slo3",
+   "note": "Corallite rows crisp on the branches; green cast, a damselfish in view"
+  },
+  "montipora-cand-697691508": {
+   "view": "macro",
+   "code": "o1g1mlo2",
+   "note": "A plate colony at a distance for a Corallites view: the corallites barely read; blue cast"
+  },
+  "echinopora-cand-745675991": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Branches with corallites crisp"
+  },
+  "turbinaria-cand-611606940": {
+   "view": "macro",
+   "code": "p1g1ml13",
+   "note": "Corallite field reads; greenish cast, soft, debris specks"
+  },
+  "montipora-cand-596512561": {
+   "view": "wide",
+   "code": "p0g0slow3",
+   "note": "Plates crisp under flash; colony cut at the top right, busy reef; watermark in the corner"
+  },
+  "lobophyllia-cand-661979683": {
+   "view": "medium",
+   "code": "p1g1bl12",
+   "note": "Fleshy polyps under a milky veil, soft"
+  },
+  "cyphastrea-cand-357894527": {
+   "view": "wide",
+   "code": "p0g1mlo2",
+   "note": "767 px file, odd cast, soft; other corals at the left"
+  },
+  "merulina-cand-488111018": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Ridges and septa read; soft at 100%"
+  },
+  "porites-cand-461415421": {
+   "view": "wide",
+   "code": "p1g1ml13",
+   "note": "Whole massive colony from above, but a 448 px file; green water"
+  },
+  "goniopora-cand-626565085": {
+   "view": "medium",
+   "code": "p1g0sls4",
+   "unsure": [
+    "code"
+   ],
+   "note": "Unsure: count. Polyps out (by-day genus); two colonies, a brown one behind the grey one"
+  },
+  "echinopora-cand-745675922": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and costae crisp on the branch"
+  },
+  "turbinaria-cand-437171645": {
+   "view": "macro",
+   "code": "p1g0ml13",
+   "note": "Corallites read but very shallow focus: sharp on a small part only"
+  },
+  "seriatopora-cand-60884063": {
+   "view": "wide",
+   "code": "p1g0sl1w4",
+   "note": "Whole branching colony under flash, crisp; busy reef, clownfish; watermark"
+  },
+  "pectinia-cand-745205097": {
+   "view": "macro",
+   "code": "p1g0ml13",
+   "note": "Septa read; soft at 100%, shallow focus"
+  },
+  "cyphastrea-cand-460472574": {
+   "view": "macro",
+   "code": "p1g2ml13",
+   "note": "Corallites read; strong green cast, soft"
+  },
+  "leptoria-cand-745205376": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Whole colony, valleys crisp; busy reef around"
+  },
+  "tubastraea-cand-352427885": {
+   "view": "medium",
+   "code": "p1g0slx2",
+   "unsure": [
+    "code"
+   ],
+   "note": "Unsure: count. Tubastraea half hidden by a crinoid that takes the eye"
+  },
+  "stylophora-cand-379868168": {
+   "view": "medium",
+   "code": "p1g0ml13",
+   "note": "Polyps out over corallites, shallow focus, sharp on one branch"
+  },
+  "isopora-cand-260174893": {
+   "view": "wide",
+   "code": "p1d0slo3",
+   "note": "Whole colony read; dim, other corals and soft coral around"
+  },
+  "pocillopora-cand-100930200": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Colony with verrucae crisp; busy reef around"
+  },
+  "leptoria-cand-711355630": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Valleys and septa crisp, the surface facing the camera"
+  },
+  "lobophyllia-cand-609326193": {
+   "view": "macro",
+   "code": "p1g1sl14",
+   "note": "Fleshy corallites with spines crisp; slight cast"
+  },
+  "plerogyra-cand-576329901": {
+   "view": "wide",
+   "code": "p0d0ml12",
+   "note": "Vesicles out (by-day genus); colony cut at the right, dim, soft"
+  },
+  "platygyra-cand-722712905": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Valleys and septa crisp, the surface filling the frame"
+  },
+  "mycedium-cand-39390717": {
+   "view": "medium",
+   "code": "p1g1ml13",
+   "note": "Corallites read; cyan cast, soft at 100%"
+  },
+  "platygyra-cand-745206034": {
+   "view": "macro",
+   "code": "p1g0bl12",
+   "note": "Out of focus across the frame: septa barely read"
+  },
+  "alveopora-cand-262228951": {
+   "view": "medium",
+   "code": "p1g0sl14",
+   "note": "Polyps out (by-day genus); busy rubble and sediment around"
+  },
+  "leptoria-cand-745204425": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Valleys and septal teeth crisp"
+  },
+  "pachyseris-cand-488111218": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Ridges and septa crisp on the frond"
+  },
+  "favites-cand-190545677": {
+   "view": "medium",
+   "code": "p1g1sl14",
+   "note": "Corallites crisp; slight cyan cast"
+  },
+  "millepora-cand-47823094": {
+   "view": "wide",
+   "code": "p1g2mm12",
+   "note": "Colony in murky cyan water at a distance; soft, the form barely reads"
+  },
+  "turbinaria-cand-311286597": {
+   "view": "wide",
+   "code": "p0g1mlo2",
+   "note": "Plates cut at the edges; blue cast, soft, busy reef and fish"
+  },
+  "mycedium-cand-745676492": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Corallites read; soft at 100%, shallow focus"
+  },
+  "porites-cand-175097109": {
+   "view": "wide",
+   "code": "p0d2mlo2",
+   "note": "Massive colony in dim cyan water, cut by the frame; soft, other corals around"
+  },
+  "turbinaria-cand-611590580": {
+   "view": "medium",
+   "code": "p1g0sl14",
+   "note": "Corallites crisp; busy algae around"
+  },
+  "diploastrea-cand-437170234": {
+   "view": "macro",
+   "code": "p1g0sl1w5",
+   "note": "Corallites and septa crisp under flash; watermark"
+  },
+  "pavona-cand-745206243": {
+   "view": "wide",
+   "code": "p0g0sl14",
+   "note": "Columnar colony, columns crisp; cut by the frame"
+  },
+  "pleuractis-cand-230327690": {
+   "view": "wide",
+   "code": "p1d0sl13",
+   "note": "Whole polyp from above, septa crisp; dim, sediment on it"
+  },
+  "seriatopora-cand-129402662": {
+   "view": "medium",
+   "code": "p1g1slo3",
+   "note": "Branches with corallites crisp; green cast, a school of fish across the top"
+  },
+  "acropora-cand-57688277": {
+   "view": "medium",
+   "code": "p1g0ml13",
+   "note": "Branches with corallites read, but a 715 px file"
+  },
+  "turbinaria-cand-611590558": {
+   "view": "wide",
+   "code": "p1g0slo4",
+   "note": "Corallite field crisp, colony whole; another coral at the top left"
+  },
+  "lobophyllia-cand-611576068": {
+   "view": "medium",
+   "code": "p1g0sl14",
+   "note": "Fleshy valleys with tentacles crisp; dim at the edges"
+  },
+  "heliopora-cand-464890309": {
+   "view": "medium",
+   "code": "p0g1mlo2",
+   "note": "Smooth lobes in a hazy frame, a white veil at the bottom; corallites barely read"
+  },
+  "dipsastraea-cand-761575955": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa crisp"
+  },
+  "acropora-macro-745206285": {
+   "view": "macro",
+   "code": "p1g0ml13",
+   "note": "Corallites read; soft, shallow focus on the tips"
+  },
+  "echinopora-cand-269515173": {
+   "view": "wide",
+   "code": "p1d0ml14",
+   "note": "Whole foliose colony; dim, soft at 100%"
+  },
+  "galaxea-cand-345337372": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Corallites with septa read; soft at 100%"
+  },
+  "dipsastraea-cand-606648845": {
+   "view": "medium",
+   "code": "p1g1bl12",
+   "note": "Murky green water, blurred; corallites hard to read, algae over the surface"
+  },
+  "platygyra-cand-437170003": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Valleys and septa crisp"
+  },
+  "turbinaria-cand-595763949": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Corallites read; soft at 100%, algae at the edges"
+  },
+  "platygyra-cand-195943488": {
+   "view": "medium",
+   "code": "p1g1sl14",
+   "note": "Valleys and septa crisp; cyan cast"
+  },
+  "duncanopsammia-cand-724871517": {
+   "view": "macro",
+   "code": "p1g0ml14",
+   "note": "Polyps out (by-day genus); shallow focus, sharp on a strip"
+  },
+  "danafungia-cand-738673702": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Septa and mouth crisp from above under flash"
+  },
+  "porites-cand-606657996": {
+   "view": "medium",
+   "code": "p1g0mlo3",
+   "note": "Corallite field reads; soft, a Christmas tree worm in the centre"
+  },
+  "dipsastraea-cand-765978167": {
+   "view": "macro",
+   "code": "p1g0sl15",
+   "note": "Corallites and septa crisp"
+  },
+  "herpolitha-cand-611198028": {
+   "view": "wide",
+   "code": "p1g2ml12",
+   "note": "Tentacles out over the polyp; strong cyan cast, soft; the polyp's outline barely reads"
+  },
+  "echinopora-cand-745205445": {
+   "view": "medium",
+   "code": "p0g0slo4",
+   "note": "Branching thicket, branches crisp; edges not in frame, fish in view"
+  },
+  "mycedium-cand-270746517": {
+   "view": "wide",
+   "code": "p1g0ml13",
+   "note": "Foliose plates under flash; the surface busy, soft at 100%"
+  },
+  "goniopora-cand-46494036": {
+   "view": "macro",
+   "code": "p1g0sl1w4",
+   "note": "Polyps out (by-day genus), crisp; watermark; the skeleton hidden"
+  },
+  "pocillopora-wide-374959119": {
+   "view": "medium",
+   "code": "o1g1mlo2",
+   "note": "A colony at a distance for a Close-up: corallites do not read; blue water, soft, fish"
+  },
+  "heliofungia-cand-269395768": {
+   "view": "wide",
+   "code": "p1g0sl14",
+   "note": "Tentacles out (by-day genus), crisp under flash; the polyp's rim hidden by them"
+  },
+  "favites-cand-336735940": {
+   "view": "wide",
+   "code": "p1g1ml13",
+   "note": "Encrusting colony among algae; a 1193 px file, soft, slight cast"
+  },
+  "diploastrea-cand-661962440": {
+   "view": "medium",
+   "code": "o1g1sl14",
+   "note": "Corallite domes crisp, seen at a slight angle; slight grey cast"
+  },
+  "goniastrea-cand-260382189": {
+   "view": "wide",
+   "code": "p1g0sl15",
+   "note": "Whole colony under flash, corallites crisp on a dark background"
+  },
+  "leptoseris-cand-607291455": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Septa and corallite centres crisp"
+  },
+  "duncanopsammia-cand-611581793": {
+   "view": "wide",
+   "code": "p1d0sl14",
+   "unsure": [
+    "code"
+   ],
+   "note": "Unsure: form. Whole vase colony; dim water around it"
+  },
+  "lithophyllon-cand-746237727": {
+   "view": "macro",
+   "code": "o0g0sl13",
+   "note": "Septa crisp but at a grazing angle, one part of the polyp"
+  },
+  "hydnophora-cand-745205822": {
+   "view": "medium",
+   "code": "p1g0ml13",
+   "note": "Branching surface; hydnophores small and soft at 100%, busy"
+  },
+  "pectinia-cand-710949998": {
+   "view": "medium",
+   "code": "p1g0sl14",
+   "note": "Ridges and septa crisp; slightly dim"
+  },
+  "porites-cand-269733482": {
+   "view": "wide",
+   "code": "p1d0ml13",
+   "note": "Whole massive colony at night; dim, corallites soft"
+  },
+  "halomitra-cand-269394064": {
+   "view": "wide",
+   "code": "p1g0sl14",
+   "note": "Whole polyp from above under flash, septa read; busy reef around"
+  },
+  "astreopora-cand-566693071": {
+   "view": "medium",
+   "code": "p1g0sl15",
+   "note": "Corallites crisp, filling the frame"
+  },
+  "cyphastrea-cand-260362796": {
+   "view": "medium",
+   "code": "p1g0sl14",
+   "note": "Corallites crisp under flash; dark busy background"
+  }
+ }
+}
