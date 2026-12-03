@@ -22,6 +22,24 @@ vulnerability reporting, enabled), never in a public issue.
 No personal data beyond a chosen name is collected (no e-mail, no password; the 4-digit code is stored hashed), so a
 leak of the Sheet would expose little.
 
+**The stored code** (sheet vNEXT; REE-31 step 2, Pierre 2026-12-03 08:27 Manila, REE-284 point 1, «ok» to A: the name and
+code stay, hardened). Before, the sheet held SHA-256 of a salt every account shared, the name and the code: from a copy
+of the sheet (a leaked backup, someone with the spreadsheet open) every account's code came back in a few milliseconds,
+one table for all of them. Now each cell is PBKDF2-HMAC-SHA256 with a salt of the account's own and 20,000 iterations
+(docs/spec/sync.md "The stored code"): no table serves two accounts, and every guess costs 20,000 iterations, in the
+script as on a copy. **What it does not do:** a code has 10,000 values. Measured on 2026-12-03 on this repository's
+shared 4-core machine, Node's native PBKDF2 takes about 3.6 ms for 20,000 iterations, so trying every code of one account
+on one CPU core takes about 36 s (half that on average), and a GPU much less: against a copy of the sheet the slow hash
+turns microseconds into seconds or minutes per account, it does not make a 4-digit code safe. Who can open the sheet and
+its backups stays the protection. A longer secret for the accounts that hold
+rights is REE-172's question. The iterations are in each cell, so a later version can raise them without asking anyone
+to sign in again. **Wrong codes** never lock a name for everyone any more: they are counted per source (a device that
+holds the account's generation, or any other request), 5 within 10 minutes, so wrong codes typed elsewhere stop only
+their own source (docs/spec/sync.md "Wrong codes"). Apps Script gives a web app no caller address, and a device id is
+the sender's own word (anyone can send another), so the source is what the request proves. What remains: while someone
+types wrong codes for a name, a device that does not hold the generation (a new phone; a load from an app that does not
+send it) waits the 10 minutes, as every device did before.
+
 **A learner's code on the device** (REE-336, found by the independent review of 2026-11-26). A learner's name and 4-digit
 code are the whole login: with them anyone can read the account's progress and settings, overwrite them, and delete the
 account (`selfDelete`). The code is kept in `localStorage` (`reefid-account`) while signed in, which an ordinary
@@ -138,7 +156,9 @@ read-only summariser ([INTEGRATOR.md "Integrator startup"](INTEGRATOR.md#integra
 
 - **Strict input**: every field is filtered (genus names, modes, photo ids, choices by pattern and length); text that
   could be read as a spreadsheet formula is neutralised (`safe_`).
-- **Code per name**: a name's progress can only be written with its code; 5 wrong codes lock the name for 10 minutes.
+- **Code per name**: a name's progress can only be written with its code; 5 wrong codes from one source make that source
+  wait 10 minutes for the name, and the devices that hold the account's generation go on (vNEXT, "The stored code"
+  above).
 - **Caps per 6 hours** (`over_`): 100 answers per anonymous request; 600 per anonymous id and 6000 for all anonymous
   players (counted by answer, not by request: since 2026-11-08 a device not signed in sends each answer about 3 s after
   it, `sync.js` `anonSoon`, instead of 10 at a time); 3000 answers per name; 40 new accounts; 300 report requests; 6 report images per player and 120 in all, each 200,000 bytes at most (an image over a cap is not kept, its report is: spec/sync.md "Report images"); 200 events per device and 3000 in all (v19 error reports and one-tap answers, `events_`, 50 per request). Over a cap the script writes nothing and

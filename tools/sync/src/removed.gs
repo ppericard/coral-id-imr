@@ -32,11 +32,12 @@ function liveRows_(live){
 }
 // The archived names, lower case: their answers are flagged 2 (readAnswers) and rate the photos only (stats_).
 const archivedSet_ = () => new Set(liveRows_(false).map(r => lc_(r[0])));
-function gone_(name, h){
+function gone_(name, pin){
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Removed');
   if (!sh || sh.getLastRow() < 2) return null;
   const k = name.toLowerCase(), rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
-  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).toLowerCase() === k && rows[i][1] === h) return {into: String(rows[i][2] || '')};
+  // The code checked against each row of the name (its stored cell: codeOk_), the newest first.
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).toLowerCase() === k && codeOk_(rows[i][1], name, pin)) return {into: String(rows[i][2] || '')};
   return null;
 }
 const lc_ = x => String(x == null ? '' : x).trim().toLowerCase();

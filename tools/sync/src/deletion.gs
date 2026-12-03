@@ -69,14 +69,15 @@ function selfDelete_(p){
   if (!name || !/^\d{4}$/.test(pin)) return {ok: false, error: 'input'};
   const lock = lock_();
   try {
-    if (blocked_(name)) return {ok: false, error: 'wait'};
+    // The source of its wrong codes: the generation it sends (dacct; srcOf_).
+    const ra = sheet_('RAs', HEAD), r = find_(ra, name), row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null, src = srcOf_(row, p.dacct);
+    if (blocked_(name, src)) return {ok: false, error: 'wait'};
     if (over_('selfdel', 30) || over_('sd:' + aid_(name), 3)) return {ok: false, error: 'busy'};
-    const ra = sheet_('RAs', HEAD), r = find_(ra, name), h = hash_(name, pin);
     // Already deleted (a retry after a lost reply): done. Merged meanwhile: nothing was deleted, the
     // data is the joined name's now; the app says so and the player deletes that account.
-    if (!r) { const g = gone_(name, h); return !g ? {ok: false, error: 'user'} : g.into ? {ok: false, error: 'gone', into: g.into} : {ok: true, deleted: true, answers: 0, reports: 0}; }
-    const row = ra.getRange(r, 1, 1, HEAD.length).getValues()[0];
-    if (row[6] !== h) { failed_(name); return {ok: false, error: 'pin'}; }
+    if (!r) { const g = gone_(name, pin); return !g ? {ok: false, error: 'user'} : g.into ? {ok: false, error: 'gone', into: g.into} : {ok: true, deleted: true, answers: 0, reports: 0}; }
+    if (!codeOk_(row[6], name, pin)) { failed_(name, src); return {ok: false, error: 'pin'}; }
+    const h = row[6];  // the account's stored cell, kept in its Removed row (gone_ checks a code against it)
     if (archived_(row)) return {ok: false, error: 'user'};
     // The generation the device saved under (dacct, sync.js acct): another one means the name was taken again after an
     // archive; this device's account is not this one, so nothing is deleted.
