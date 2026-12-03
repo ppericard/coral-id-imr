@@ -5,8 +5,9 @@
 //
 //   NODE_PATH=<folder>/node_modules node tools/minify.js DIR
 //
-// terser, pinned at TERSER below, is installed by the workflow into a temporary folder (npm install --no-save
-// terser@<TERSER>), never into the repository (no package.json). Every script at DIR's root and in DIR/proto is minified
+// terser, pinned at TERSER below, is installed by the workflow into a temporary folder (npm ci from the lockfile in
+// tools/ci, which pins the same version), never into the repository's own tree (the app has no package.json: rule W12).
+// Every script at DIR's root and in DIR/proto is minified
 // in place with terser's default compress and mangle (never toplevel or module: the scripts are classic scripts that
 // share their top-level names, and the pages and the smokes call them by name), the original quotes kept (quote_style 3:
 // tools/check_versions.py reads app.js's fetches in single quotes), with a source map beside it (<file>.map, its source
@@ -95,12 +96,12 @@ async function main() {
   try {
     terser = require('terser');
   } catch (e) {
-    console.error(`minify: terser not found; install it outside the repository: npm install --no-save terser@${TERSER}, then NODE_PATH`);
+    console.error(`minify: terser not found; install it outside the repository: npm ci in a copy of tools/ci (terser ${TERSER}), then NODE_PATH`);
     return 1;
   }
   const v = require('terser/package.json').version;
   if (v !== TERSER) {
-    console.error(`minify: terser ${v} found, ${TERSER} pinned (tools/minify.js TERSER and the workflows' install agree)`);
+    console.error(`minify: terser ${v} found, ${TERSER} pinned (tools/minify.js TERSER and tools/ci/package.json agree)`);
     return 1;
   }
   const {rows, fails} = await minify(dir, terser);

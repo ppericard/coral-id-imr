@@ -343,6 +343,7 @@ test('answer: the mode says the display (|sc, |so) before |kN; the scoring recor
           AUTOD: false,
           FINDX: false,
           warm: false,
+          trial: false, // the typed trial's question (quiz.js answer; |e)
           k: 4,
           nc: 4,
           tq: null,

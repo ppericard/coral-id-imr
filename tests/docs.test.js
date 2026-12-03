@@ -459,7 +459,6 @@ const ID_DOCS = [
 ];
 // A path is the span as written; a pair is "<file> <name>" as written; prefix: every path starting with the key.
 const ID_ALLOW = [
-  {key: 'package.json', why: 'named to say it must never exist (rule W12)'},
   {key: 'curation-play.json', why: 'written at deploy and by the smokes, git-ignored (tools/curplay.py)'},
   {key: 'tools/.cache/', prefix: true, why: 'git-ignored: what the tools cache on the machine that ran them'},
   {key: 'docs/reviews/2026-11-09-admin-signout-seal.md', why: 'the note lives on the branch claude/admin-signout-seal only (INTEGRATOR)'},

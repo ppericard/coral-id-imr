@@ -91,6 +91,9 @@ function make(kind, cur = 'quiz') {
         q('A', ['B', 'A', 'C', 'D'], 'Which genus?', {shown: [ph('A', 'wide', 'wide')], hint: null, reveal: [ph('A', 'macro', 'macro')]}),
       two: () => q('B', ['B', 'A', 'C', 'D'], 'Which genus?', {shown: [ph('B', 'wide', 'wide'), ph('B', 'macro', 'close')], hint: null}),
       type: () => q('A', ['A', 'B', 'C', 'D'], 'Which genus? Type it', {...one('A'), typed: 1}),
+      // the typed trial's questions (model.js TYPED_TRIAL; q.trial, logged |e), typed or not
+      trial: () => Object.assign(q('A', ['A', 'B', 'C', 'D'], 'Which genus? Type it', {...one('A'), typed: 1}), {trial: 1}),
+      trialc: () => Object.assign(q('A', ['B', 'A', 'C', 'D'], 'Which genus?', one('A'), 3), {trial: 1}),
       exam: () => q('C', ['A', 'B', 'C', 'D'], 'Which genus?', {shown: [ph('C', 'wide', 'wide')], hint: null, reveal: [], exam: true}),
       again: () => Object.assign(q('B', ['B', 'A'], 'Again: A or B?', one('B')), {again: 1, pr: ['A', 'B']}),
       look: () => Object.assign(q('B', ['B', 'A'], 'Look-alikes: A or B?', one('B')), {auto: 'A|B', pr: ['A', 'B']}),
@@ -119,6 +122,8 @@ test('a kept question comes back as it was: every format, its flags, photos and 
     single: 'quiz',
     two: 'quiz',
     type: 'quiz',
+    trial: 'quiz',
+    trialc: 'quiz',
     exam: 'quiz',
     again: 'quiz',
     look: 'quiz',
@@ -135,6 +140,46 @@ test('a kept question comes back as it was: every format, its flags, photos and 
     const back = w.L.pendBuild(cur, JSON.parse(JSON.stringify(r)));
     assert.ok(back, kind + ': built again');
     assert.strictEqual(flat(back), flat(q), kind);
+  }
+});
+
+// The typed trial (model.js TYPED_TRIAL): a trial question kept, built again after a reload or a return, and answered is
+// logged |e as when it was first shown (quiz.js answer reads SHOWNQ.trial into its mode), typed (|e|t) or not.
+test('a typed trial question kept and built again is answered with |e in its mode', () => {
+  const trialAt = SRC.match(/\n\s+trial = (!!\(photoQuiz\(cur\) && SHOWNQ && SHOWNQ\.trial\)),\n/);
+  assert.ok(trialAt, 'quiz.js answer: the trial read from the question on screen');
+  const mq = block(SRC, '  const mq =\n', ';\n', {through: 1, file: 'quiz.js'}) + 'mq;';
+  const mode = (back, typed) =>
+    vm.runInContext(
+      `const trial = ${trialAt[1]};\n` + mq,
+      vm.createContext({
+        cur: 'quiz',
+        SHOWNQ: back,
+        modeBase: cur => cur,
+        photoQuiz: cur => cur === 'quiz',
+        AUTOD: false,
+        FINDX: false,
+        warm: false,
+        k: 4,
+        nc: 4,
+        tq: typed ? {} : null,
+        sci: null,
+        exq: false,
+        ph: []
+      })
+    );
+  for (const [kind, typed, want] of [
+    ['trial', true, 'quiz|e|t'],
+    ['trialc', false, 'quiz|e'],
+    ['type', true, 'quiz|t'],
+    ['which', false, 'quiz']
+  ]) {
+    const w = world(),
+      q = make(kind),
+      back = w.L.pendBuild('quiz', JSON.parse(JSON.stringify(w.L.pendRec('quiz', q))));
+    assert.ok(back, kind);
+    assert.strictEqual(!!back.trial, !!q.trial, `${kind}: the trial flag kept`);
+    assert.strictEqual(mode(back, typed), want, kind);
   }
 });
 

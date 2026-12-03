@@ -480,7 +480,11 @@ subject is a test case, not the definition of the target.
 - **`find_dups.py`**: near-duplicates → `data/dups.json` (run it again after adding photos).
 - **`tag_origin.py`**: the `loc` tag (`dauin` / `ph` / `world`) on iNaturalist photos.
 - **`judging_manifest.py`, `judging_import.py`, `judging_cand.py`**: the outside photo-judging agent's package
-  (`judging/`); `--check` validates.
+  (`judging/`); `--check` validates. **Strict arguments** (REE-385, `cliargs.py`; also `judging_fish.py`, `cand_gaps.py`):
+  `-h` / `--help` print the usage and exit 0; an unknown flag, a mistyped command or genus, or a `--by` with no value
+  prints the usage on stderr and exits 2. Both come before anything is read or written: the bare call is a write (the
+  import) only when it is a bare call, never by fall-through. `tests/toolargs.test.js` runs each on a scratch copy and
+  asserts `data/` and `judging/` unchanged.
 - **`excluded.py`, `data/excluded.json`**: shared helper for the excluded photos: imports skip them, `drop_excluded` keeps
   what it removes in `data/excluded.json`, `restore_unexcluded` puts back what Pierre restored
   ([photos.md › Excluded photos](photos.md#excluded-photos)). `apply_excluded_archive.py` seeds `data/excluded.json` from git
@@ -528,7 +532,9 @@ The fish content and photos themselves: [fish.md](fish.md), [fish-photos.md](fis
 - **`judging_fish.py`**: the fish candidate pass on the fish rubric (`judging/FISH.md` "Candidates"): contact sheets,
   `--check`, the import into `data/suggest.json` `fish`. `--subject seaslug` runs the same pass on the sea slugs' candidates
   (`data/seaslug-cand.json`) and rubric (`judging/SEASLUG.md`; `fish_judge.py` `RUBRICS`), files
-  `judging/seaslug/<taxon id>.json`, imported into `data/suggest.json` `seaslug`. The corals' ease rubric
+  `judging/seaslug/<taxon id>.json`, imported into `data/suggest.json` `seaslug`. Arguments are strict
+  (`--check`, `--by`, `--subject` and the commands in its docstring only; `--help` exits 0, anything else unknown exits 2,
+  nothing written; the bare call and `[id ...]` still import). The corals' ease rubric
   (`judging/BRIEF.md` "Ease: 1 to 5", the shared grid `judging/GRID.md`) has its `fish_judge.py` `RUBRICS` entry
   `"coral"`: its code and caps for `cap` and `with_flag`; no judging file or import takes a coral code yet.
 - **`fish_draw_sim.js`**: the fish draw's easy share in the real app: `model.js` `photoSet` drawn per entry and stage of
