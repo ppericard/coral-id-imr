@@ -35,7 +35,7 @@ only, never time or days played (rule L8):
   basics achievements are one mechanism and never cross);
 - the fish's (`FISH_ACH`): families met, the families at each level, Instructor, the circles at Advanced, the global
   fish score every 10 points, the scientific genera at Open Water and Advanced, species by their common names and by their
-  scientific names, Fish basics done (fbasics, "Fin to tail": the fish's feat `_fbasics`, set by the same `achBasics()`);
+  scientific names, Dauin's top species (circle 1 by scientific names, every circle by common names), Fish basics done (fbasics, "Fin to tail": the fish's feat `_fbasics`, set by the same `achBasics()`);
 - the sea slugs' (`SEASLUG_ACH`): Sea slug basics done (`ssbasics`, "Horns to gills": the sea slugs' feat `_sbasics`, set by the
   same `achBasics()`; one 📖 bronze, first in the list), genera met, genera at each level, families with every genus at Advanced, the taxonomic
   groups (the nudibranchs first), the first circle, the sea slug % every 10 points, the species at Advanced by their
@@ -105,6 +105,47 @@ by how many players hold them (the next within reach first), each with the share
 sheet's `GET ?achs=1`: `{n, counts}` from each player's saved `reefid-sync-ach`, counts only; `loadAchs()`, kept 5
 minutes in memory). The leaderboard and the achievement shares are also kept on the device (`reefid-achs-cache`),
 drawn at once, then refreshed.
+
+## Hunts
+
+A third kind (`kind: 'hunt'`): harder, specific learning milestones, kept apart from the subject's list, never counted in the
+badge's or `#ach`'s "earned / total" (`progress.js` `ACH_L` is the `learn` kind alone) and listed in a section of their own
+on `#leaderboard/achievements` between the learning list and the Contributions (`ACH_H`, with its own count), every hunt
+visible from the start. They are tested at each check with the rest (`achTests`) and pop up as any achievement (the first of
+a family, the top tier: 🎯 pairs and the two over them, 🐣 the young, 🎭 the phases, 🔭 rare finds).
+
+**One rule for every tree subject, reading what its data declares** (rule S1; `core.js` `huntDef`, `huntSnap`, `huntBuild`,
+`huntFor`): `UNITS` `hunt` (`app.js` `huntOf`, from the subject's file with the editor's edits and its units) and `achPre`
+(the start of its achievements' ids) give the definition; no subject is named in the code, and a subject that declares none
+of a kind gets none of it. The ids are at most 20 lowercase letters and digits, as the sheet counts only those (`Code.gs`
+`achs_`).
+
+- **A pair hunt** for each declared species look-alike pair: the pairs of `fish.json` `lookalikes` (whatever their kind) and
+  the species' own `look` rows (the sea slugs'), each unordered pair once, both species with a unit. It is hunted when both
+  species are named at Advanced (80%+) by either their common or their scientific name; at least `HUNT.FILES` (3) photos
+  of the class right on each side (distinct files right in any unit's record, a family, genus or species question alike; the
+  class is the stage that resembles, `st`, juvenile photos only or every photo); and the pair is not a known mix-up for the
+  player: on each kind of name, `confScore(pairConf(P, a, b), CONF.LOOK) < CONF.TRAP` for at least one kind (which takes 5
+  offers together) and no kind with a mix-up standing. The prior is the declared look-alike's, never the pooled score, so a
+  recount gives what play gave. The name and the plain description sit with the pair in the data (`tools/fish_lookalikes.json`
+  `hunt`, built into `fish.json`); a pair with none gets a wording from the species' names (the sea slugs' today). Tier 2
+  when every species is in circle 1, else 3.
+- **Look-alike hunter** (5 pairs hunted, tier 3) and **Fool me once** (a hunted pair that was mixed up before, tier 2), for a
+  subject declaring at least 5 pairs.
+- **Baby faces** (10) and **Growing pains** (30): species named at Advanced whose young a source says look clearly different
+  (`fish.json` species `jd.d`), with 2 juvenile photos right.
+- **Two-tone** (10): species named at Advanced with 2 photos right of each of their two most photographed sex or colour
+  phases (a photo's `ph`).
+- **Rare finds**: the 10 species seen by the fewest observers near Dauin (`present.dauinU` of 1 or more; ties by the
+  commonness index, the least common first), each named at Advanced by either name. For a subject whose species carry that rank.
+- **Usual suspects** is not a hunt: `fusual`, in the fish's general list beside Local legend, the 20 species most seen near
+  Dauin across every circle (`present.dauinU`, ties by the commonness index), each named at Advanced by its common name
+  (`achSnap` `usual`).
+
+Everything is read from the player's record as it is (`achSnap` `hunt`: `huntSnap` over the progress and the levels), so no
+new synced field, no rules version and no `ACH_V` raise: a hunt added or a list changed is tested at the next check, and a
+recount gives what play gave. The lists follow the data: a pair added to the file later is a new hunt, a pair removed leaves
+at the next recount.
 
 ## Your feedback helped
 

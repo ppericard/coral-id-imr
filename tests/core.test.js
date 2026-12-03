@@ -540,8 +540,8 @@ test('achievements: unique ids, tiers 1-3; a snapshot unlocks only what it meets
 test('fish achievements: ids apart from the corals, each reachable, none for nothing', () => {
   const {ACH, FISH_ACH, SEASLUG_ACH, ACH_CONTRIB, ACH_LEARN, achFind, newAch, achRevoke, SUBJECTS} = require('../core.js');
   // the fish set's 33 less the one that waits for the ultimate exam (fpct100): fsp1, fsp10 and fsp50 came with the species
-  // level's step 1, fspsci1, fboth25, fdauin20 and fpct70 with step 2, fbasics with Fish basics
-  assert.strictEqual(FISH_ACH.length, 32, String(FISH_ACH.length));
+  // level's step 1, fspsci1, fboth25, fdauin20 and fpct70 with step 2, fbasics with Fish basics, fusual with the hunts
+  assert.strictEqual(FISH_ACH.length, 33, String(FISH_ACH.length));
   assert.ok(achFind('fbasics') && !ACH_LEARN.includes('fbasics') && FISH_ACH[0].id === 'fbasics');
   const ids = [...ACH, ...FISH_ACH, ...SEASLUG_ACH].map(a => a.id);
   assert.strictEqual(new Set(ids).size, ids.length, 'one id per achievement across subjects');
@@ -592,6 +592,7 @@ test('fish achievements: ids apart from the corals, each reachable, none for not
     setsAdv: {sci: 130, sp: 659, ssp: 662},
     both: 659,
     top: {total: 20, adv: 20},
+    usual: {total: 20, adv: 20},
     basics: true,
     fb: 0
   };

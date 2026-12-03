@@ -19,7 +19,7 @@ const S = C.subjectOf('seaslug'),
 // their species by their scientific names (core.js treeSpUnits 'sci', the app's set UNITS sets, its key ssp) at the
 // level spLv(n) of their unit (the genus's level unless said), and their stars (seaslug.json star: UNITS top); A is the
 // synced achievements record (the done feats).
-function snapOf(lv, pct = 0, spLv = null, A = {}) {
+function snapOf(lv, pct = 0, spLv = null, A = {}, {P = {}, hunt = null} = {}) {
   const X = C.treeGen(SF, {}, undefined, C.unitRankOf(S)),
     slate = [...X.c1, ...X.c2, ...X.c3],
     U = C.treeSpUnits(SF, X, 'sci'),
@@ -31,7 +31,7 @@ function snapOf(lv, pct = 0, spLv = null, A = {}) {
     ctx = {
       ...C,
       SUBJ: S,
-      P: {},
+      P,
       LEVEL: '~level',
       ELO_MIN: 200,
       GX: n => X.gen[n],
@@ -43,7 +43,15 @@ function snapOf(lv, pct = 0, spLv = null, A = {}) {
       introduced: () => false,
       eloScore: () => 0,
       headPct: () => pct,
-      UNITS: {seaslug: {core: () => X.c1, circles: () => [X.c1, X.c2, X.c3], sets: [{k: 'ssp', all: () => sp}], top: () => stars}},
+      UNITS: {
+        seaslug: {
+          core: () => X.c1,
+          circles: () => [X.c1, X.c2, X.c3],
+          sets: [{k: 'ssp', all: () => sp}],
+          top: () => stars,
+          ...(hunt ? {hunt: () => hunt(X, U)} : {})
+        }
+      },
       store: {get: (k, d) => d, set: () => {}}
     };
   vm.createContext(ctx);
@@ -269,4 +277,41 @@ test('none on an empty snapshot, every one at full marks, the levels and groups 
     nudi = snapOf(n => (C.SEA_NUDI.includes(X.gen[X.gen[n].parent].tg) ? 3 : 1)).snap,
     g2 = new Set(C.newAch(nudi, {}, L));
   assert.ok(g2.has('ssnudi') && !g2.has('ssother'));
+});
+
+// The hunts (REE-56; core.js huntDef, progress.js achSnap hunt): the sea slugs' three declared pairs are pair hunts by the
+// one rule, tested on the player's own record; a subject with no Dauin rank has no usual suspects (snapshot usual null).
+test('the sea slug snapshot: its declared pairs are hunted on the player record (achSnap hunt)', () => {
+  const photos = id => Array.from({length: 3}, (_, i) => ({f: `${id}-${i}.webp`, sp: id}));
+  const def = (X, U) => {
+    const gen = {...X.gen},
+      ssl = U.map(u => u.id);
+    U.forEach(u => (gen[u.id] = {sp: u.s.id, views: {wide: photos(u.s.id)}}));
+    return C.huntDef(SF, {gen, spl: [], ssl});
+  };
+  const D = def(C.treeGen(SF, {}, undefined, C.unitRankOf(S)), C.treeSpUnits(SF, C.treeGen(SF, {}, undefined, C.unitRankOf(S)), 'sci'));
+  assert.strictEqual(D.pairs.length, 3);
+  const first = D.pairs[0],
+    ua = first.a.units.sci,
+    ub = first.b.units.sci,
+    right = [...first.a.files, ...first.b.files],
+    P = {[ua]: {ps: Object.fromEntries(right.map(f => [f, [1, 1]])), off: {[ub]: 6}}};
+  const adv = new Set([ua, ub]),
+    snap = (record, lv) =>
+      snapOf(
+        n => (lv.has(n) ? 3 : 1),
+        0,
+        n => (lv.has(n) ? 3 : 1),
+        {},
+        {P: record, hunt: def}
+      ).snap;
+  const s = snap(P, adv);
+  assert.strictEqual(s.hunt.n, 1, 'the one pair named, with 3 photos right on each side and 6 offers together');
+  assert.strictEqual(s.hunt.pairs[first.key], true);
+  assert.strictEqual(s.usual, null, 'no Dauin rank: no usual suspects');
+  assert.strictEqual(snap(P, new Set([ua])).hunt.n, 0, 'one side not named');
+  assert.strictEqual(snap({}, adv).hunt.n, 0, 'nothing answered');
+  assert.strictEqual(snapOf(() => 3).snap.hunt, null, 'a subject that gives no hunt data: no hunt part');
+  const L = C.huntBuild(D, 'ss');
+  assert.deepStrictEqual(C.newAch(s, {}, L), ['ssh' + first.key], 'the pair hunt is earned, the other two not');
 });

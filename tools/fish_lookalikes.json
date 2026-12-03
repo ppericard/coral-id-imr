@@ -1,5 +1,5 @@
 {
- "about": "Hand-kept: the fish look-alike pairs between species and the species whose look varies by region, each statement with its source and a quote of what was read (rule C2). tools/build_fish.py (lookalikes) checks it and writes fish.json pairs and species region. A pair: id, a and b (species ids of fish.json), kind (resembles: a source says a resembles b; confused: a plain confusion), st (the stage of each side that resembles: juvenile or all), says (the sources that state the resemblance, each with its quote), marks (what tells them apart on a photo, in our words, each on its side a or b with its sources and the quote it rests on; no digit, never the word mimic). regional: species id -> why (our words) and src (sources with quotes). src: the sources by key, t its title and u its address. Read 2026-11-18. Study: docs/reviews/2026-11-18-classic-lookalike-pairs.md.",
+ "about": "Hand-kept: the fish look-alike pairs between species and the species whose look varies by region, each statement with its source and a quote of what was read (rule C2). tools/build_fish.py (lookalikes) checks it and writes fish.json pairs and species region. A pair: id, a and b (species ids of fish.json), kind (resembles: a source says a resembles b; confused: a plain confusion), st (the stage of each side that resembles: juvenile or all), hunt (optional: the name and the plain description of the pair's hunt achievement), says (the sources that state the resemblance, each with its quote), marks (what tells them apart on a photo, in our words, each on its side a or b with its sources and the quote it rests on; no digit, never the word mimic). regional: species id -> why (our words) and src (sources with quotes). src: the sources by key, t its title and u its address. Read 2026-11-18. Study: docs/reviews/2026-11-18-classic-lookalike-pairs.md.",
  "src": {
   "randall2005-304": {"t": "Randall 2005, A review of mimicry in marine fishes, Zoological Studies 44(3), p. 304", "u": "https://zoolstud.sinica.edu.tw/Journals/44.3/299.pdf"},
   "randall2005-317": {"t": "Randall 2005, A review of mimicry in marine fishes, Zoological Studies 44(3), p. 317", "u": "https://zoolstud.sinica.edu.tw/Journals/44.3/299.pdf"},
@@ -25,6 +25,7 @@
  },
  "pairs": [
   {"id": "M1", "a": "s035", "b": "s027", "kind": "resembles", "st": {"a": "juvenile", "b": "all"},
+   "hunt": {"name": "Angel in disguise", "desc": "You tell the juvenile Pacific mimic surgeon from the Pearl-scaled angelfish"},
    "says": [
     {"src": "fb-pyroferus", "q": "Juveniles mimic Centropyge spp."},
     {"src": "am-vrolikii", "q": "The Pearlscale Angelfish resembles the juvenile Mimic Surgeonfish, Acanthurus pyroferus"},
@@ -35,6 +36,7 @@
     {"side": "a", "t": "A scalpel on the tail base, as every surgeonfish", "src": ["imr-surgeonfish", "fb-pyroferus"], "q": "Scalpel on the tail base (caudal peduncle) (IMR); caudal spine socket with a narrow black margin (FishBase)"}
    ]},
   {"id": "M2", "a": "s553", "b": "s362", "kind": "resembles", "st": {"a": "all", "b": "all"},
+   "hunt": {"name": "Toby or not toby", "desc": "You tell the Mimic filefish from the Black-saddled toby"},
    "says": [
     {"src": "fb-prionurus", "q": "Mimic the poisonous puffer, Canthigaster valentini which it greatly resembles."},
     {"src": "randall2005-317", "q": "The Indo-Pacific filefish Paraluteres prionurus (Fig. 89) also mimics Canthigaster valentini"},
@@ -46,6 +48,7 @@
     {"side": "a", "t": "A round dark blotch above the start of the anal fin", "src": ["fb-prionurus"], "q": "normally with a round dark blotch above origin of anal fin"}
    ]},
   {"id": "M3", "a": "s485", "b": "s272", "kind": "resembles", "st": {"a": "all", "b": "all"},
+   "hunt": {"name": "Spot the fake", "desc": "You tell the False cleanerfish from the Bluestreak cleaner wrasse"},
    "says": [
     {"src": "fb-taeniatus", "q": "Bears an amazing resemblance to the cleaner wrasse, Labroides dimidiatus."},
     {"src": "randall2005-322", "q": "The Mimic Blenny matches the color the Cleaner Wrasse of the same size as it grows."}
@@ -56,6 +59,7 @@
     {"side": "b", "t": "A black stripe from the eye to the tail's edge, widening toward the tail", "src": ["am-dimidiatus"], "q": "There is a black stripe from the eye to the caudal fin margin. The stripe widens posteriorly."}
    ]},
   {"id": "M4", "a": "s322", "b": "s272", "kind": "resembles", "st": {"a": "juvenile", "b": "juvenile"},
+   "hunt": {"name": "Fangs for nothing", "desc": "You tell the young Bluestriped fangblenny from the young Bluestreak cleaner wrasse"},
    "says": [
     {"src": "fb-rhinorhynchos", "q": "Juveniles mimic the cleaner wrasse Labroides dimidiatus"},
     {"src": "randall2005-323", "q": "Moland and Jones (2004) found 92% of mimetic P. rhinorhinchos closely associated with juvenile L. dimidiatus."}
@@ -64,6 +68,7 @@
     {"side": "b", "t": "Its young: black, with a bright blue stripe along the back", "src": ["randall2005-322"], "q": "Juveniles of Labroides dimidiatus are black except for a bright blue dorsal stripe, and they gradually change to the adult pattern with growth."}
    ]},
   {"id": "M5", "a": "s484", "b": "s319", "kind": "resembles", "st": {"a": "all", "b": "all"},
+   "hunt": {"name": "Blenny for your thoughts", "desc": "You tell the Shorthead sabretooth blenny from the Linespot fangblenny"},
    "says": [
     {"src": "fb-breviceps", "q": "Highly variable in color and mimics Meiacanthus species"},
     {"src": "fb-grammistes", "q": "Several geographical variations and is mimicked by another blenny Petroscirtes breviceps"}
@@ -73,6 +78,7 @@
     {"side": "b", "t": "Thin lines along the body that end in spots at the tail base", "src": ["fb-grammistes"], "q": "Identified by the lined pattern on the body that ends in spots on the tail-fin base"}
    ]},
   {"id": "M6", "a": "s138", "b": "s319", "kind": "resembles", "st": {"a": "juvenile", "b": "all"},
+   "hunt": {"name": "Monocle on", "desc": "You tell the young Bridled monocle bream from the Linespot fangblenny"},
    "says": [
     {"src": "foa-bilineata", "q": "Juveniles mimic the Linespot Fangblenny, Meiacanthus grammistes which has venomous fangs."}
    ],
@@ -82,6 +88,7 @@
     {"side": "b", "t": "Thin lines along the body that end in spots at the tail base", "src": ["fb-grammistes"], "q": "Identified by the lined pattern on the body that ends in spots on the tail-fin base"}
    ]},
   {"id": "M7", "a": "s627", "b": "s340", "kind": "resembles", "st": {"a": "juvenile", "b": "juvenile"},
+   "hunt": {"name": "Jailbreak", "desc": "You tell the young Convict blenny from the young Striped eel catfish"},
    "says": [
     {"src": "fb-leucotaenia", "q": "Juveniles resemble the venomous striped catfish Plotosus lineatus."},
     {"src": "randall2005-304", "q": "Schooling juveniles of the Convictfish Pholidichthys leucotaenia (Fig. 27) look very much like schools of the juvenile venomous catfish Plotosus lineatus (Fig. 28)."},

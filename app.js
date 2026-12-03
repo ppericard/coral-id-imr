@@ -1660,6 +1660,9 @@ const SCI_SP = {
 // the tree is its input): sciNowCalc computes it.
 const sciNowCalc = () => (TREEU ? TREEU.sci || [] : []);
 const sciNow = dataView('sciNow', sciNowCalc);
+// What the subject in force declares for its hunts (core.js huntDef: the species look-alike pairs, the young that look
+// different, the phases, the species least seen near Dauin), null before its tree is in. A view of the data version.
+const huntOf = dataView('hunt', () => (TREEU && TREEF ? huntDef(TREEF, TREEU) : null));
 // A coral photo's taxon: its iNaturalist species (t), only within the genus asked n (a photo moved keeps its old name)
 // and when sure: Research Grade (no gid) or Pierre's own (rule S2). The corals have no common names.
 const coralTaxon = (p, n) => {
@@ -2514,6 +2517,8 @@ const TREE_UNITS = {
   core: () => (TREEU ? TREEU.c1 : []),
   // Its circles, for the achievements that read them (progress.js achSnap circ; core.js FISH_ACH, SEASLUG_ACH).
   circles: () => (TREEU ? [TREEU.c1, TREEU.c2, TREEU.c3] : []),
+  // Its hunts' data (core.js huntDef; progress.js achSnap hunt, ACH_H), the same rule for every tree subject.
+  hunt: () => huntOf(),
   // Circle 2 once every circle-1 unit was asked, circle 3 at its gate (treeGate, treeC3).
   gate: treeGate,
   // How a Memory pair is made (proto/pairs.js MEMORY): two photos of one unit that show it differently (one view per unit:
@@ -2735,6 +2740,8 @@ const UNITS = {
   },
   fish: {
     ...TREE_UNITS,
+    // The start of its achievements' ids (core.js FISH_ACH), the hunts' too (core.js huntBuild).
+    achPre: 'f',
     // The Fish ID Key, coming soon (home.js viewFishKey; ROADMAP "Fish ID Key for EventMeasure").
     identify: 'fishkey',
     // emkey: its species are those of the Fish ID Key for EventMeasure, in the Lab (proto/fishkey.js) until Pierre's OK
@@ -3072,6 +3079,7 @@ const UNITS = {
   // only, scientific names only, no IMR content.
   seaslug: {
     ...TREE_UNITS,
+    achPre: 'ss', // the start of its achievements' ids (core.js SEASLUG_ACH), the hunts' too
     // No `identify`: no key is built for the sea slugs, so Home has the one door and there is no Identify tab (keyOf).
     // Its basics module's words (as the fish's: proto/seaslugbasics.js, learn.js BASICS_TRAIL_S). offer is for the
     // first-launch answer "new" and lo, all for the "lower" card: the sea slugs have neither yet (no first-launch

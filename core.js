@@ -5618,6 +5618,17 @@
       3,
       '🗺️',
       s => !!(s.top && s.top.total && s.top.adv >= s.top.total)
+    ],
+    // The twenty species most seen around Dauin across every circle (the species snapshot's usual, from huntDef), each at
+    // Advanced level or above by its common name: the fish's other half of Dauin's top, beside the circle-1 one by
+    // scientific names above (docs/decisions/2026-12-04-fish-hunts.md).
+    [
+      'fusual',
+      'Usual suspects',
+      "Dauin's 20 most seen species, whatever their circle, at Advanced level or above by their common names",
+      3,
+      '🗺️',
+      s => !!(s.usual && s.usual.total && s.usual.adv >= s.usual.total)
     ]
   ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
   // The sea slug achievements, modelled on FISH_ACH over the sea slugs' own structure: genera met, genera at each level,
@@ -5723,11 +5734,228 @@
       s => !!(s.top && s.top.total && s.top.adv >= s.top.total)
     ]
   ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
+  // The hunts (kind 'hunt'; docs/spec/achievements.md "Hunts", docs/decisions/2026-12-04-fish-hunts.md): harder, specific
+  // learning milestones kept apart from the subject's list and out of the badge's count. One rule for every tree subject,
+  // reading what its data declares (rule S1): a hunt for each declared species look-alike pair, for the young that look
+  // nothing like the adult, for the sexes and colour phases, and for the species least seen near Dauin. A subject that
+  // declares none of a kind gets none of it, and no subject is named here.
+  // huntDef(F, X) is the declared data as plain values, from a subject's file F (fish.json with the editor's edits) and its
+  // units X (app.js treeGenera): pairs [{key, name, desc, circle, a, b}], with a and b {units: {cn, sci} (the species'
+  // units by kind of name), files (the distinct photos of the stage that resembles)}; young [{units, files}] (a source says
+  // the young look clearly different; their juvenile photos); phased [{units, ph: [files, files]}] (the two phases with the
+  // most photos among the sexes and colour phases); rare [{units}] (the HUNT.RARE species seen by the fewest observers near
+  // Dauin, of those seen there); usual [unit] (the HUNT.USUAL species by common name seen by the most). Null without data.
+  const HUNT = {FILES: 3, YOUNG: 2, PHASE: 2, PAIRS: 5, BABY: [10, 30], PHASED: 10, USUAL: 20, RARE: 10};
+  function huntDef(F, X) {
+    if (!F || !X || !X.gen) return null;
+    const by = new Map((F.species || []).map(s => [s.id, s])),
+      units = {},
+      fams = {};
+    [
+      ['cn', X.spl],
+      ['sci', X.ssl]
+    ].forEach(([k, L]) =>
+      (L || []).forEach(u => {
+        const g = X.gen[u];
+        if (g && g.sp) (units[g.sp] = units[g.sp] || {})[k] = u;
+      })
+    );
+    // The photos of a species by file, with their phase: its units' views and its family's (the family's others are the
+    // species' own photos taken as the family's), and the player's reserve (heldOf), which the views leave out.
+    const lists = g =>
+      g
+        ? [
+            ...Object.values(g.views || {})
+              .filter(Array.isArray)
+              .flat(),
+            ...heldOf(g)
+          ]
+        : [];
+    const famPics = fid =>
+      fams[fid] ||
+      (fams[fid] = (() => {
+        const out = {};
+        lists(X.gen[fid]).forEach(p => p && p.f && p.sp && (out[p.sp] = out[p.sp] || new Map()).set(p.f, phaseOf(p)));
+        return out;
+      })());
+    const photos = id => {
+      const out = new Map(((by.get(id) || {}).family && famPics(by.get(id).family)[id]) || []);
+      Object.values(units[id] || {}).forEach(u => lists(X.gen[u]).forEach(p => p && p.f && p.sp === id && out.set(p.f, phaseOf(p))));
+      return out;
+    };
+    const files = (id, stage) => [...photos(id)].filter(([, ph]) => stage !== 'juvenile' || ph === 'juvenile').map(([f]) => f);
+    const named = id => !!units[id] && by.has(id);
+    // The pairs: a species' declared look-alikes (fish.json lookalikes, each with its words in hunt, and the species' own
+    // look rows), each unordered pair once; a side with no stage given counts every photo.
+    const pairs = [],
+      seen = new Set();
+    const add = (a, b, key, st, hunt) => {
+      const k = [a, b].sort().join('-');
+      if (a === b || seen.has(k) || !named(a) || !named(b)) return;
+      seen.add(k);
+      const nm = id => {
+        const s = by.get(id);
+        return (((s.cn || [])[0] || [])[0] || s.common || s.name) + '';
+      };
+      // the id of an achievement is 20 lowercase letters and digits at most (the sheet counts only those, achs_): a pair's
+      // own id when it fits, else a hash of its two species
+      pairs.push({
+        key: /^[a-z0-9]{1,12}$/.test(key) ? key : hash53(k).slice(0, 10),
+        name: (hunt && hunt.name) || `${nm(a)} or ${nm(b)}`,
+        desc: (hunt && hunt.desc) || `You tell the ${nm(a)} from the ${nm(b)}`,
+        circle: Math.max(by.get(a).circle || 1, by.get(b).circle || 1),
+        a: {units: units[a], files: files(a, st.a)},
+        b: {units: units[b], files: files(b, st.b)}
+      });
+    };
+    (F.lookalikes || []).forEach(r => add(r.a, r.b, String(r.id || '').toLowerCase(), r.st || {}, r.hunt));
+    (F.species || []).forEach(s =>
+      (s.look || []).forEach(row => {
+        const o = Array.isArray(row) ? row[0] : row;
+        if (typeof o === 'string') add(s.id, o, '', {}, null);
+      })
+    );
+    const young = [],
+      phased = [];
+    (F.species || []).forEach(s => {
+      if (!named(s.id)) return;
+      if (s.jd && s.jd.d === true) {
+        const f = files(s.id, 'juvenile');
+        if (f.length >= HUNT.YOUNG) young.push({units: units[s.id], files: f});
+      }
+      const ph = {};
+      [...photos(s.id)].forEach(([f, p]) => p && p !== 'juvenile' && (ph[p] = ph[p] || []).push(f));
+      const top = Object.values(ph)
+        .sort((x, y) => y.length - x.length)
+        .slice(0, 2);
+      if (top.length === 2 && top.every(L => L.length >= HUNT.PHASE)) phased.push({units: units[s.id], ph: top});
+    });
+    const seenBy = s => (typeof (s.present || {}).dauinU === 'number' ? s.present.dauinU : null),
+      cmi = s => s.cmi || 0,
+      inGame = (F.species || []).filter(s => named(s.id) && seenBy(s) !== null);
+    const rare = inGame
+      .filter(s => seenBy(s) >= 1)
+      .sort((x, y) => seenBy(x) - seenBy(y) || cmi(x) - cmi(y))
+      .slice(0, HUNT.RARE)
+      .map(s => ({units: units[s.id]}));
+    const usual = inGame
+      .filter(s => units[s.id].cn)
+      .sort((x, y) => seenBy(y) - seenBy(x) || cmi(y) - cmi(x))
+      .slice(0, HUNT.USUAL)
+      .map(s => units[s.id].cn);
+    return {pairs, young, phased, rare, usual};
+  }
+  // The snapshot's hunt part, from the definition D, the player's progress P ({unit: record}) and the levels lv (unit ->
+  // lvStep): which pairs are hunted, whether one was hunted after a mix-up, and the counts the other hunts read. A species is
+  // named at Advanced (level 3) by either of its names. A photo counts as right once in any unit's record (a family, a genus
+  // or a species question: the photo is the same). A pair is hunted when both species are named, HUNT.FILES photos of the
+  // stage that resembles are right on each side, and the player's own record shows no mix-up still standing: on each kind of
+  // name, the pair offered together and mixed up so that confScore reaches CONF.TRAP, on the prior of a declared look-alike
+  // (CONF.LOOK, never the pooled score, which moves with other players' answers), and at least one kind clean, which takes
+  // 5 offers together. Everything reads the player's record, so a recount gives what play gave.
+  function huntSnap(D, P, lv) {
+    if (!D) return null;
+    const right = new Set();
+    Object.values(P || {}).forEach(
+      s => s && typeof s.ps === 'object' && s.ps && Object.keys(s.ps).forEach(f => Array.isArray(s.ps[f]) && s.ps[f][1] > 0 && right.add(f))
+    );
+    const adv = x => Object.values(x.units).some(u => lv(u) >= 3),
+      got = L => L.filter(f => right.has(f)).length,
+      confs = p => ['cn', 'sci'].filter(k => p.a.units[k] && p.b.units[k]).map(k => pairConf(P || {}, p.a.units[k], p.b.units[k]));
+    const hunted = p => {
+      if (!adv(p.a) || !adv(p.b) || got(p.a.files) < HUNT.FILES || got(p.b.files) < HUNT.FILES) return false;
+      const C = confs(p),
+        bad = c => confScore(c, CONF.LOOK) >= CONF.TRAP - 1e-9; // 4 offers give exactly CONF.TRAP: the pair is not yet cleared
+      return C.some(c => !bad(c)) && !C.some(c => c[1] > 0 && bad(c));
+    };
+    const pairs = {};
+    let n = 0,
+      fool = false;
+    D.pairs.forEach(p => {
+      if (!(pairs[p.key] = hunted(p))) return;
+      n++;
+      if (confs(p).some(c => c[1] > 0)) fool = true;
+    });
+    return {
+      pairs,
+      n,
+      fool,
+      young: D.young.filter(x => adv(x) && got(x.files) >= HUNT.YOUNG).length,
+      phased: D.phased.filter(x => adv(x) && x.ph.every(L => got(L) >= HUNT.PHASE)).length,
+      rare: {total: D.rare.length, adv: D.rare.filter(adv).length}
+    };
+  }
+  // The hunts of a subject as achievements, ids from its prefix pre (the ids of its other achievements start with it),
+  // from its definition D: each pair's hunt, then the hunts that read a count (each only for a subject whose data gives
+  // enough for it: HUNT.PAIRS pairs for the two over pairs, the species the young and phase hunts count, HUNT.RARE rare
+  // species). Tier 2 where every species of the pair is in the first circle, else 3.
+  function huntBuild(D, pre) {
+    if (!D) return [];
+    const out = [];
+    const mk = (id, title, desc, tier, icon, test) => out.push({id: pre + id, title, desc, tier, icon, test, kind: 'hunt'});
+    D.pairs.forEach(p => mk('h' + p.key, p.name, p.desc, p.circle > 1 ? 3 : 2, '🎯', s => !!(s.hunt && s.hunt.pairs[p.key])));
+    if (D.pairs.length >= HUNT.PAIRS) {
+      mk(
+        'hunt' + HUNT.PAIRS,
+        'Look-alike hunter',
+        `${HUNT.PAIRS} look-alike pairs hunted: both species at Advanced level, ${HUNT.FILES} photos of each right, never mixed up`,
+        3,
+        '🎯',
+        s => !!(s.hunt && s.hunt.n >= HUNT.PAIRS)
+      );
+      mk('hfool', 'Fool me once', 'You hunted a pair you had mixed up before', 2, '🎯', s => !!(s.hunt && s.hunt.fool));
+    }
+    [
+      ['hjuv' + HUNT.BABY[0], 'Baby faces', HUNT.BABY[0], 2],
+      ['hjuv' + HUNT.BABY[1], 'Growing pains', HUNT.BABY[1], 3]
+    ].forEach(
+      ([id, title, k, tier]) =>
+        D.young.length >= k &&
+        mk(
+          id,
+          title,
+          `${k} species at Advanced level or above whose young look nothing like the adult, with ${HUNT.YOUNG} photos of their young right`,
+          tier,
+          '🐣',
+          s => !!(s.hunt && s.hunt.young >= k)
+        )
+    );
+    if (D.phased.length >= HUNT.PHASED)
+      mk(
+        'hph' + HUNT.PHASED,
+        'Two-tone',
+        `${HUNT.PHASED} species at Advanced level or above, with ${HUNT.PHASE} photos right of each of their two main colour phases (the sexes, for most)`,
+        2,
+        '🎭',
+        s => !!(s.hunt && s.hunt.phased >= HUNT.PHASED)
+      );
+    if (D.rare.length >= HUNT.RARE)
+      mk(
+        'hrare',
+        'Rare finds',
+        `The ${HUNT.RARE} species seen by the fewest observers near Dauin, among those seen there, each at Advanced level or above by a common or a scientific name`,
+        3,
+        '🔭',
+        s => !!(s.hunt && s.hunt.rare.total && s.hunt.rare.adv >= s.hunt.rare.total)
+      );
+    return out;
+  }
+  // A subject's hunts by its id, kept as built from D (huntFor) so the pop-ups and the admin find them by id (achFind).
+  const HUNT_REG = {};
+  function huntFor(id, D, pre) {
+    const r = HUNT_REG[id];
+    if (r && r.D === D && r.pre === pre) return r.list;
+    const list = huntBuild(D, pre);
+    if (D) HUNT_REG[id] = {D, pre, list};
+    else delete HUNT_REG[id];
+    return list;
+  }
   // The Contributions (kind 'contrib') are one family for every subject, listed with the corals' (ACH) and shown on every
-  // subject's page; achFind: an achievement of any list by its id (the corals', then each subject's own: SUBJECTS achs).
+  // subject's page; achFind: an achievement of any list by its id (the corals', then each subject's own: SUBJECTS achs, then
+  // the hunts built so far).
   const ACH_CONTRIB = ACH.filter(a => a.kind === 'contrib');
   const achFind = id =>
-    [ACH, ...SUBJECTS.filter(S => S.ach && S.achs() !== ACH).map(S => S.achs())].reduce(
+    [ACH, ...SUBJECTS.filter(S => S.ach && S.achs() !== ACH).map(S => S.achs()), ...Object.values(HUNT_REG).map(r => r.list)].reduce(
       (x, L) => x || L.find(a => a.id === id) || null,
       null
     );
@@ -9035,6 +9263,11 @@
     SEASLUG_ACH,
     SEA_NUDI,
     ACH_CONTRIB,
+    HUNT,
+    huntDef,
+    huntSnap,
+    huntBuild,
+    huntFor,
     achFind,
     newAch,
     achRecount,
