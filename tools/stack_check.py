@@ -15,7 +15,9 @@
 
 Pierre, 2026-11-05: the whole stack stays on the latest stable versions (rule W9). Standard library only. A
 lookup that fails (no network, a page that changed) is reported as "unknown" with its reason, never a crash. The hosts
-are fixed here; tools/stack.json only names a kind and its parameters (a package, a dataset).
+are fixed here; tools/stack.json only names a kind and its parameters (a package, a dataset). An item's version is either
+written in tools/stack.json or, with version_from, read from a JSON file a package manager keeps (tools/ci/package.json:
+Dependabot bumps it, REE-284, rule W12), so that a bump there needs no edit of tools/stack.json.
 """
 
 import argparse
@@ -42,13 +44,38 @@ UA = 'coral-id-imr stack_check (+https://github.com/ppericard/coral-id-imr)'
 # --- --check: the pins in the repository equal tools/stack.json ----------------------------------------------------------
 
 
-def load(root, ref=None):
+def read_text(root, rel, ref=None):
+    """A repository file's text, from the working tree or from a git ref."""
     if ref:
-        r = subprocess.run(['git', '-C', str(root), 'show', '%s:%s' % (ref, STACK)], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(['git', '-C', str(root), 'show', '%s:%s' % (ref, rel)], capture_output=True, text=True, timeout=5)
         if r.returncode:
-            raise ValueError('not in %s' % ref)
-        return json.loads(r.stdout)
-    return json.loads((Path(root) / STACK).read_text(encoding='utf8'))
+            raise ValueError('%s not in %s' % (rel, ref))
+        return r.stdout
+    return (Path(root) / rel).read_text(encoding='utf8')
+
+
+def resolve_versions(root, stack, ref=None):
+    """An item with version_from ({"file": "tools/ci/package.json", "json": "dependencies.playwright"}) takes its version from
+    that JSON file, where a package manager (Dependabot) bumps it: tools/stack.json holds no second copy. The value must be an
+    exact version (a range would say nothing about what CI runs)."""
+    for item in stack.get('items', []):
+        src = item.get('version_from')
+        if not src:
+            continue
+        try:
+            node = json.loads(read_text(root, src['file'], ref))
+            for key in src['json'].split('.'):
+                node = node[key]
+        except (OSError, KeyError, TypeError, ValueError) as e:
+            raise ValueError('%s: version_from %s %s not read (%s)' % (item.get('id', '?'), src.get('file'), src.get('json'), e))
+        if not isinstance(node, str) or not re.fullmatch(VER, node):
+            raise ValueError('%s: %s %s is %r, not an exact version' % (item.get('id', '?'), src['file'], src['json'], node))
+        item['version'] = node
+    return stack
+
+
+def load(root, ref=None):
+    return resolve_versions(root, json.loads(read_text(root, STACK, ref)), ref)
 
 
 def pattern_re(pattern):
@@ -82,8 +109,15 @@ def check_pin(root, item, pin):
                     n += 1
                     if m.group(1) not in ok:
                         probs.append(
-                            '%s: %s:%d has %s, tools/stack.json says %s'
-                            % (item['id'], f.relative_to(root).as_posix(), i, m.group(1), item['version'])
+                            '%s: %s:%d has %s, %s says %s'
+                            % (
+                                item['id'],
+                                f.relative_to(root).as_posix(),
+                                i,
+                                m.group(1),
+                                item['version_from']['file'] if item.get('version_from') else STACK,
+                                item['version'],
+                            )
                         )
         if n < pin.get('min', 1):
             probs.append('%s: %r found %d times in %s, at least %d expected' % (item['id'], pin['pattern'], n, where, pin.get('min', 1)))

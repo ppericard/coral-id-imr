@@ -1,6 +1,6 @@
 // Page smoke test: serves the site locally, opens the main routes in Chromium at phone
 // and desktop widths, and fails on any page error. Not a node --test file: it needs Playwright, which CI installs with
-// npm into a temporary folder (no package.json in this repo). Locally: node tests/pages.smoke.js (Playwright installed).
+// npm ci, from the lockfile in tools/ci, into a temporary folder (no package.json at the root). Locally: node tests/pages.smoke.js (Playwright installed).
 // A page key's address (core.js routeOut; the test names pages by key where a list reads better).
 const addr = k => require('../core.js').routeOut(k) ?? k;
 // A coral genus's id: the corals' units are spelt subject:rank:Key since step 6c (REE-256); in the page, unitIn(FLAT, name).

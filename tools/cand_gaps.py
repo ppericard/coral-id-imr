@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import cliargs  # noqa: E402  strict arguments (REE-385)
 from datajson import load_all  # noqa: E402  (data.json + data/cand.json, as fetch_local.py reads them)
 from excluded import excluded, set_aside  # noqa: E402  (photos the admin excluded for good, set aside by the pre-sort)
 from genera import game_genera  # noqa: E402  (core.js gameOf: the slate, Millepora, the bonus genera)
@@ -82,10 +83,14 @@ def dauin_n(g):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    # Strict arguments (REE-385, tools/cliargs.py): --help prints the usage and exits 0; an unknown flag or a MIN that is
+    # not a number prints it and exits 2, before the iNaturalist requests.
+    args, flags, _ = cliargs.parse(sys.argv[1:], __doc__, flags=("--offline",))
+    if len(args) > 1 or (args and not args[0].isdigit()):
+        cliargs.usage_error(__doc__, f"MIN is a number of candidates, not {' '.join(args)!r}")
     m = int(args[0]) if args else 5
     rows = [(g, n, v, None) for g, n, v in short(m)]
-    if "--offline" not in sys.argv:
+    if "--offline" not in flags:
         rows = [(g, n, v, findable(g)) for g, n, v, _ in rows]
         dry = [g for g, _, _, f in rows if not sum(f)]
         rows = [r for r in rows if sum(r[3])]
