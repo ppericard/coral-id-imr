@@ -15,6 +15,9 @@ pass and the full replay (`core.js` `replayProgress`); the modes and suffixes lo
 differences and their reasons (sources, and those left to fix: [the modes audit](../reviews/2026-11-19-modes-audit.md)):
 
 - **Exam** (`|x`): silent, never in the custom quiz (rule L9).
+- **Ultimate exam** (`|u`; `quiz.js` `quizUltimate`, docs/LEARNING.md "Fish: the global score, built"): announced,
+  started from My progress, played on the Quiz page with nothing between its questions (no card, duel, Again, wink, tip
+  or prompt, no question planned ahead), stopped by any other page; scored, logged and counted like any quiz answer.
 - **Custom quiz** (`quiz|s`): no exam, opening, run or Sharp eye (below).
 - **Duel tab** (`quiz-duel`): no run or Sharp eye; out of the admin's quiz success rate (`core.js` `playSplit`). Every
   subject has it (`UNITS` `pairs`, `duelLede`).

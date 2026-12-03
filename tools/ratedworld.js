@@ -385,8 +385,9 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
   );
   // A level opens in a group (model.js openFresh, openGroup, levelTop, lvlNeed; rule L4): an app without them opens one
   // unit at a time, within the rank share (shareRoom), as before. __groups: INTRO.START where the app has them (spUnits).
-  // The species' group exam and box (model.js grpOf, boxQual, boxAnswer, grpLearn): none in an app without them.
-  ['openFresh', 'openGroup', 'levelTop', 'lvlNeed', 'rankKind', 'grpOf', 'boxQual', 'boxAnswer', 'grpLearn', 'examOn'].forEach(
+  // The species' group exam and box (model.js grpOf, boxQual, boxAnswer, grpLearn), the ultimate exam (ultState, ultStart,
+  // ultQuestion, ultAnswer): none in an app without them.
+  ['openFresh', 'openGroup', 'levelTop', 'lvlNeed', 'rankKind', 'grpOf', 'boxQual', 'boxAnswer', 'grpLearn', 'examOn', 'ultState', 'ultStart', 'ultQuestion', 'ultAnswer'].forEach(
     k => (M[k] = vm.runInContext(`typeof ${k} === 'function' ? ${k} : null`, ctx))
   );
   ctx.__groups = M.openGroup ? M.INTRO.START : 0;
@@ -542,6 +543,10 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     blk = {n: 0, ok: 0};
   // the questions of the exam, and those that showed a reserved photo (model.js examSet: an exam question on one)
   const qs = {exam: 0, held: 0, heldOk: 0};
+  // The ultimate exam (step): the answers at which it opened (started), passed and failed; last, the % shown after the
+  // answer before; on, one under way.
+  const ult = {open: [], pass: [], fail: [], last: 0, on: false};
+  qs.ult = ult;
   // quiz.js introStart: the first cards, INTRO.START units of the slate (not a set's), easiest and most common first; else
   // the rest of a level's group (model.js levelTop), in an app that opens a level in a group.
   const introStart = list => {
@@ -575,11 +580,20 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     // declined (names common); the coral bonus genera once every slate genus is met, accepted (as learnsim).
     if (ctx.Q[U.setK] === undefined && (U.subject === 'fish' ? slate.some(n => M.genScore(n) >= M.LV_AT[1]) : slate.every(n => M.askedOpen(n) && M.introduced(n))))
       ctx.Q[U.setK] = prof.names !== 'common';
+    // The ultimate exam (model.js ultState, ultStart, ultQuestion; quiz.js quizUltimate): the player starts it as soon as My
+    // progress offers it and plays it through, nothing else between its questions; read only once the % shown reaches its
+    // cap (the treeScore of the answer before), or while one is under way. An app without it: none.
+    if (M.ultState && (ult.last >= C.ULT.cap || ult.on)) {
+      const st = M.ultState();
+      if (st === 'open' && M.ultStart()) ult.open.push(i + 1);
+      ult.on = M.ultState() === 'run';
+    }
+    const uq = ult.on ? M.ultQuestion() : null;
     // The first cards, else a card when the path allows one (quiz.js planPhoto).
-    let cards = introStart(list),
+    let cards = uq ? [] : introStart(list),
       start = cards.length > 0;
     const met = list.filter(M.introReady);
-    if (!start && met.length && !M.introHold() && M.openPace(at, []) && M.openRight(at)) {
+    if (!uq && !start && met.length && !M.introHold() && M.openPace(at, []) && M.openRight(at)) {
       const fresh = openable(list); // the rank share (model.js SHARE), a level's group (openFresh)
       if (fresh.length && ctx.Math.random() < M.openChance(list)) {
         const u = M.openPick(fresh, list);
@@ -590,11 +604,15 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     }
     if (cards.length) M.introAdd(cards, start);
     cards.forEach(n => teach(n));
-    const due = start ? [] : M.openDue(at, list),
-      t = M.nextTarget(start ? cards : due.length ? due : met.length ? met : list);
+    const due = start || uq ? [] : M.openDue(at, list),
+      t = uq ? uq.t : M.nextTarget(start ? cards : due.length ? due : met.length ? met : list);
     if (c3.met === null && U.c3.some(M.introduced)) c3.met = i + 1;
-    // The question: an exam question when its unit is ready for one, else the photo quiz's; typed or among choices.
-    const {exam, typed, chs, k, set} = question(M, ctx, G, t, {list, cards, start}),
+    // The question: an exam question when its unit is ready for one, else the photo quiz's; typed or among choices. An
+    // ultimate exam question as model.js ultQuestion draws it (every trap; typed at the unit's share).
+    if (uq) M.seenAdd([null, t, uq.ch, '', uq.set]);
+    const {exam, typed, chs, k, set} = uq
+        ? {exam: false, typed: uq.typed, chs: uq.typed ? [] : uq.ch, k: uq.typed ? M.TYPED.k : uq.ch.length, set: uq.set}
+        : question(M, ctx, G, t, {list, cards, start}),
       same = typedOthers(G, list, t, M.introduced),
       ph = set.shown || [];
     if (!ph.length) throw new Error(`no photo for ${t} at answer ${i + 1} (exam ${exam}, typed ${typed}, k ${k}): ${JSON.stringify(set).slice(0, 200)}`);
@@ -660,6 +678,11 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     // The species' boxes and the group's exam (quiz.js recordAnswer: core.js bxStep, model.js grpPassed).
     if (M.boxAnswer) M.boxAnswer(t, ok, bxQ, !ok && G[c] ? c : '', ctx.CLOCK.t);
     if (ok && M.grpLearn && M.grpLearn(t).length) qs.groups = (qs.groups || 0) + 1;
+    // The ultimate exam's count and end (quiz.js recordAnswer: model.js ultAnswer, after the answer is scored).
+    if (uq) {
+      const r = M.ultAnswer(ok);
+      if (r === 'pass' || r === 'fail') ((ult[r].push(i + 1)), (ult.on = false));
+    }
     // The learner learns: by the number of answers, or by the answer (ITEM).
     if (learner === 'item') {
       teach(t, ok ? 1 : ITEM.MISS);
@@ -675,6 +698,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       if (!(n in advAt) && b >= M.LV_AT[1]) advAt[n] = i + 1;
     });
     const sp = shown();
+    ult.last = sp;
     if (sp > plat.best) ((plat.best = sp), (plat.since = 0));
     else plat.max = Math.max(plat.max, ++plat.since);
     // The global level (P['~level'].th) every LV_EVERY answers (for a rule keyed on the level).

@@ -258,7 +258,9 @@ cited PRs (`tools/effort.py --estimate`).
    `core/merge.js` (`ux`, `um`), `core.js`, `Code.gs`, a changes file, `tests/subject-neutral.test.js` (any declared
    exception), tests of the cap on the board and in the app. Check level
    0 (nobody is at 99%). Comparable to #1187, #1227, #1299, #1369 and #1445: median 24 min (range 24 min to 5.4 h).
-4. **The ultimate exam in the app (feature M)**: `progress.js` (its card), `quiz.js` (the session, `|u`, the result),
+4. **The ultimate exam in the app (feature M)** (built, REE-27 step 4, [the decision](../decisions/2026-12-03-ultimate-exam-app.md):
+   (d) made it 150 questions with at most 7 misses; no core part moved, so no changes file; it plays on the Quiz page, as
+   `core/routes.js` was another PR's lane): `progress.js` (its card), `quiz.js` (the session, `|u`, the result),
    `model.js` (its draw and photo band), `app.css`, tests, docs (LEARNING.md, spec/quiz.md, FISH_PATH.md). Check level
    1 from a progress built at 99%, and screenshots at 390 px (rule W17). Comparable to #1204, #1284, #1407, #1411 and
    #1423: median 1.7 h (range 84 min to 2.4 h).
