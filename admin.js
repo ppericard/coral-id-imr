@@ -8712,18 +8712,26 @@ const nDiff = (a, b) =>
 // own choices (Photos › Tree: cover, featured, Validated; its part's genera), then the covers of the narrower ranks ("fish
 // family", "fish genus cover", "fish species cover"), picked on the same page (the same map, under the genus's 'g:' id or
 // the species' id); its flags, rotations, look-alike pairs (Photos › Look-alikes: its part's mont) and auto-sort decisions.
-const treeSummary = S => {
+// rest: without the kinds Publish's review lists line by line (admin-publish.js: removals, Not this species, covers).
+const treeSummary = (S, rest) => {
   const k = S.admin.cur,
     D = DRAFT[k] || {},
     V = SAVED[k] || {},
-    w = S.card;
+    w = S.card,
+    // a unit's choices but its cover, the units with no other choice left out
+    noCover = m =>
+      Object.fromEntries(
+        Object.entries(m || {})
+          .map(([x, e]) => [x, Object.fromEntries(Object.entries(e || {}).filter(([c]) => c !== 'cover'))])
+          .filter(([, e]) => Object.keys(e).length)
+      );
   return [
     [nDiff(D.add, V.add), `${w} photo in play`, `${w} photos in play`],
-    [nDiff(D.exclude, V.exclude), `${w} photo removed`, `${w} photos removed`],
+    [rest ? 0 : nDiff(D.exclude, V.exclude), `${w} photo removed`, `${w} photos removed`],
     [nDiff(D.seen, V.seen), `${w} photo set aside`, `${w} photos set aside`],
-    [nDiff(D.out, V.out), `${w} photo not this species`, `${w} photos not this species`],
+    [rest ? 0 : nDiff(D.out, V.out), `${w} photo not this species`, `${w} photos not this species`],
     ...ranksOf(S).map((r, i) => {
-      const pick = m => Object.fromEntries(Object.entries(m || {}).filter(([x]) => fuRankOf(S, x) === r));
+      const pick = m => Object.fromEntries(Object.entries((rest ? noCover : x => x)(m) || {}).filter(([x]) => fuRankOf(S, x) === r));
       return [nDiff(pick(D.genera), pick(V.genera)), i ? `${w} ${r} cover` : `${w} ${r}`, i ? '' : `${w} ${r.replace(/y$/, 'ie')}s`];
     }),
     [nDiff(D.flag, V.flag), `${w} triage flag`],
@@ -8734,7 +8742,9 @@ const treeSummary = S => {
     [nDiff(...[D, V].map(c => untimed(Object.assign({}, ...Object.values(c.auto || {}))))), `${w} auto-sort decision`]
   ];
 };
-function pubSummary() {
+// rest: only the kinds Publish's review does not list line by line (admin-publish.js pubChanges: photos excluded, photos moved,
+// Not this species, covers, reports marked); the review shows them under "Also". Without it, every kind (the tests', the old text).
+function pubSummary(rest) {
   const W = {
     feat: 'featured',
     cover: 'cover',
@@ -8748,11 +8758,11 @@ function pubSummary() {
   const L = [
     [nDiff(DRAFT.quality, SAVED.quality), 'quality rating'],
     [nDiff(DRAFT.gf, SAVED.gf), 'growth form'],
-    [nDiff(DRAFT.exclude, SAVED.exclude), 'exclusion'],
+    [rest ? 0 : nDiff(DRAFT.exclude, SAVED.exclude), 'exclusion'],
     [nDiff(seenOf(DRAFT, 'cand'), seenOf(SAVED, 'cand')), 'candidate review'],
     [nDiff(seenOf(DRAFT, ''), seenOf(SAVED, '')) + nDiff(DRAFT.use, SAVED.use), 'triage suggestion'],
     // A report's status (Done, Stand-by, Dismissed, Reopen): one per report whose status changed.
-    [repsChangedN(), 'report status', 'report statuses'],
+    [rest ? 0 : repsChangedN(), 'report status', 'report statuses'],
     [nDiff(DRAFT.flag, SAVED.flag), 'triage flag'],
     [nDiff(DRAFT.crop, SAVED.crop), 'crop'],
     [nDiff(DRAFT.rot, SAVED.rot), 'rotation'],
@@ -8765,7 +8775,7 @@ function pubSummary() {
     // Each tree subject's part (curation.json "fish", "seaslug": SUBJECTS admin.cur), in its words (SUBJECTS card): the
     // photos in play, set aside or marked Not this, its choices per rank, its flags, rotations, look-alike pairs, and the
     // auto-sort's decisions.
-    ...TREES.flatMap(treeSummary),
+    ...TREES.flatMap(S => treeSummary(S, rest)),
     // The light re-judge's proposals answered (Photo review › Light proposals, admin-light.js): accepted, kept.
     ...(typeof lightSummary === 'function' ? lightSummary() : []),
     // The cover proposals answered Keep mine (Photo review › Cover proposals, admin-covers.js); an Accept is a cover above.
@@ -8778,14 +8788,17 @@ function pubSummary() {
   ]
     .filter(([c]) => c)
     .map(([c, t, ts]) => `${c} ${c > 1 ? ts || t + 's' : t}`);
-  const G = changed().map(n => {
-    const a = DRAFT.genera[n] || {},
-      b = SAVED.genera[n] || {};
-    return `${n}: ${[...new Set([...Object.keys(a), ...Object.keys(b)])]
-      .filter(k => !same(a[k], b[k]))
-      .map(k => W[k] || k)
-      .join(', ')}`;
-  });
+  const G = changed()
+    .map(n => {
+      const a = DRAFT.genera[n] || {},
+        b = SAVED.genera[n] || {};
+      // rest: a genus's cover, view moves and Not this genus are in the review's lists, not here
+      const K = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
+        k => !same(a[k], b[k]) && !(rest && ['cover', 'move', 'out'].includes(k))
+      );
+      return K.length ? `${n}: ${K.map(k => W[k] || k).join(', ')}` : '';
+    })
+    .filter(Boolean);
   return [
     ...L,
     ...(G.length
@@ -8821,7 +8834,7 @@ async function save() {
   if (!(ch.length || q || x || fm || fl || sg || cd || mt || cr || ro || sn || tl || au || fi.length || pt || rv || rp || co) || !TOKEN)
     return;
   // One confirmation, saying so when the structure changes (stChanged): never a second dialog.
-  if (!confirm(`Publish to the public site?\n\n${stChanged() ? ST_PUBLISH + '\n\n' : ''}${pubSummary()}`)) return;
+  if (!(await pubAsk(stChanged() ? ST_PUBLISH : ''))) return;
   const b = $('save');
   b.disabled = true;
   b.textContent = 'Publishing…';

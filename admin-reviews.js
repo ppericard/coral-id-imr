@@ -39,7 +39,10 @@ const rvSets = () => (RVS ? RVS.ids.map(id => RVS.sets[id]) : []),
   // The sets still open (an item not answered): the view's count (R4: on this view only).
   rvOpen = () => rvSets().filter(J => revCounts(J, DRAFT && DRAFT.review).open).length,
   rvSubj = it => SUBJECTS.find(s => s.id === it.subject),
-  rvHref = (J, it) => '#' + ASUBJ.hash + RV_R + encodeURIComponent(J.id) + (it ? '?item=' + encodeURIComponent(it.id) : ''),
+  // An item's page sits under the item's own subject (its prefix, and so the subject switch: Pierre, 2026-12-03, a sea slug
+  // shown under Corals); the set's own address, with no item, under the subject on screen. The subject is read from the item.
+  rvHref = (J, it) =>
+    '#' + ((it && rvSubj(it)) || ASUBJ).hash + RV_R + encodeURIComponent(J.id) + (it ? '?item=' + encodeURIComponent(it.id) : ''),
   rvBack = () => '#' + ASUBJ.hash + 'inbox/todo/reviews';
 // What a correction writes in the item's subject's part of the curation, per data shape (treeShape: the flat corals, the
 // tree subjects): fix(P, it, v) writes his value v. A correction is withdrawn with the admin's Undo, which gives the draft
@@ -181,7 +184,14 @@ function renderRvSet(id) {
       return `<div class="adm-rvline${v === 0 ? ' off' : ''}" data-k="${esc(l.k)}"><div class="adm-rvlt">${mark}<span><b>${esc((crit[l.k] || {}).name || l.k)}</b> ${esc(sym[l.m] ? l.t || '' : l.m)}${l.by && l.by !== 'tag' ? ` <small class="adm-rvby">${esc(l.by)}</small>` : ''}</span></div>${rvSeg(a, l.k, (crit[l.k] || {}).name || l.k)}${v === 0 ? rvWordIn(a, l.k, 'Why (a word)') : ''}</div>`;
     };
   // The item opened with no ?item= (the first one waiting) stays on screen while it is answered: its address names it.
-  if (want !== it.id) history.replaceState(null, '', rvHref(J, it));
+  // An item of another subject than the one on screen (the set holds every subject's): its address is replaced in place by
+  // the item's own, and the admin is put on that subject (hash and switch) before the page is drawn.
+  const own = rvSubj(it);
+  if (want !== it.id || (own && own !== ASUBJ)) history.replaceState(null, '', rvHref(J, it));
+  if (own && own !== ASUBJ) {
+    readHash();
+    return render();
+  }
   $v.innerHTML = `<article class="adm-rv" data-rvset="${esc(J.id)}" data-item="${esc(it.id)}">
     <div class="adm-ptbar adm-rvbar"><a class="adm-link" href="${esc(rvBack())}">‹ Reviews</a><b>${esc(J.name)}</b><span class="adm-src">${i + 1} / ${L.length}</span><small>${c.done} answered</small></div>
     <div class="adm-rvbody">
@@ -252,7 +262,11 @@ function renderRvSet(id) {
       pend = [x.dataset.rvw, x.value];
       write();
     };
-    x.onkeydown = e => e.key === 'Enter' && x.blur();
+    // A block, not `=> e.key === 'Enter' && x.blur()`: an on* property handler that returns false cancels the event, and
+    // that returned false for every key but Enter, so no letter reached the field.
+    x.onkeydown = e => {
+      if (e.key === 'Enter') x.blur();
+    };
   });
   $v.querySelector('[data-rvall]').onclick = () => {
     rvWrite(J, it, A => revAll(A, it, t()));
