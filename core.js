@@ -3966,6 +3966,17 @@
     return {draft, share: canon(draft) !== canon(other), changed: canon(draft) !== canon(mine)};
   }
 
+  // The ultimate exam on the level record (score.js ultPct; docs/decisions/2026-12-03-ultimate-exam-core.md), in a merge of
+  // two devices or two accounts: o, the merged record; x and y, the two sides. um, the time it was passed: the larger, so
+  // a pass is never lost; ux, the exam under way: the one with the later time (ts), whichever side answered more.
+  function ultKeep(o, x, y) {
+    const um = Math.max(Number(x.um) || 0, Number(y.um) || 0),
+      ux = [x.ux, y.ux].filter(isObj).sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))[0];
+    if (um) o.um = um;
+    else delete o.um;
+    if (ux) o.ux = JSON.parse(JSON.stringify(ux));
+    else delete o.ux;
+  }
   // Two devices on one account (app.js mergeSaved): three-way merge of the per-genus progress. B = the record as last
   // sent or received, P = this device, R = the record just pulled. Counts add up (R + P - B), so neither side's answers
   // are lost or counted twice; the latest local state wins for the per-genus model when this device answered since B.
@@ -4025,6 +4036,7 @@
       });
       if (l.cor || r.cor) out.cor = 1;
       if (l.du || r.du) out.du = 1;
+      ultKeep(out, l, r);
       // Mix-ups (conf: genus answered instead) and offers (off: genus offered as a wrong choice) add up across devices, and
       // so do the global level's answer times (rt, rtWeight: how many timed answers took each tenth of a second) and a
       // Find the X's share of the mix-ups and offers (fc, fo: core.js faOf takes them out of the false-alarm rate).
@@ -4211,6 +4223,7 @@
       else delete o.ps;
       if (x.cor || y.cor) o.cor = 1;
       if (x.du || y.du) o.du = 1;
+      ultKeep(o, x, y);
       if (o.ok + o.ko || o.h) P[g] = o;
     });
     return P;
@@ -4238,13 +4251,16 @@
   // Question formats (analysis.js FORMATS, whose fmtOf this is: tests/analysis.test.js checks both agree), from the mode
   // quiz.js logs and the number of choices shown: typed (|t), the Duel tab (quiz-duel…), a look-alike duel in the quiz
   // (|d), a Find the X (|f: one name, four photos; its own offset, the one its photo is aimed with, quiz.js planFind),
-  // an exam question (|x), "Again: A or B?" (2 choices), 4 shown of which 3 or 2 plausible (|k3, |k2), 4 plausible.
+  // an ultimate exam question (|u: its photos in a band of their own, so its own offset;
+  // docs/decisions/2026-12-03-ultimate-exam-core.md), a mastery exam question (|x), "Again: A or B?" (2 choices), 4 shown
+  // of which 3 or 2 plausible (|k3, |k2), 4 plausible.
   function fmtOf(m, nch) {
     m = String(m || '');
     if (TYPED_RE.test(m)) return 'typed';
     if (m.indexOf('quiz-duel') === 0) return 'duel';
     if (/\|d(\||$)/.test(m)) return 'qduel';
     if (/\|f(\||$)/.test(m)) return 'find';
+    if (/\|u(\||$)/.test(m)) return 'ultimate';
     if (/\|x(\||$)/.test(m)) return 'exam';
     if (nch === 2) return 'again';
     const k = /\|k(\d)/.exec(m);
@@ -5967,7 +5983,8 @@
   // entries, a, b, half, pow). Returns {pct (the % shown, 0-100, rounded), raw, entries (the families), genera (each
   // weighted by its species), common (C over the species), scientific (the species' own, no genus credit), S (the genus
   // credit included), credit, each a weighted mean from 0 to 1; by: the same per circle; units: every unit of the tree
-  // with its own bar}. A rule that reads a score reads one of these (app.js treeGate: by[1].entries).
+  // with its own bar; pre: the % before the ultimate exam's cap (ultPct), which pct is}. A rule that reads a score reads
+  // one of these (app.js treeGate: by[1].entries).
   function treeScore(P, T, K) {
     const F = (T && T.f) || [],
       S = (T && T.s) || [],
@@ -6021,8 +6038,17 @@
     const R = out(all);
     R.by = Object.fromEntries(Object.entries(by).map(([c, o]) => [c, out(o)]));
     R.units = units; // every unit of the tree with its own bar (scoreOf), the per-unit level of each part
+    // The tree's credit is its species', so its subject reaches species: its % waits for the ultimate exam (ultPct).
+    R.pre = R.pct;
+    R.pct = ultPct(R.pre, P);
     return R;
   }
+  // The ultimate exam's cap (docs/decisions/2026-12-03-ultimate-exam-core.md): a subject whose global score reaches species
+  // shows at most ULT.cap until its ultimate exam is passed (the level record's um, the time it was passed); once passed,
+  // 100 while the rounded score stays at ULT.cap or more, the score itself below that. pct: the % before the cap; P: the
+  // player's progress in that subject. The app, the sheet's board and the achievements read it through treeScore.
+  const ULT = {cap: 99};
+  const ultPct = (pct, P) => (((P || {})[LEVEL] || {}).um ? (pct >= ULT.cap ? 100 : pct) : Math.min(pct, ULT.cap));
 
   // The domain-score bar (docs/LEARNING.md "The domain-score bar", which gives the model, its sources and each DOM
   // constant): a unit's bar is the share of all its possible photos the player would name right, one photo alone with
@@ -8883,6 +8909,8 @@
     rankWeights,
     treeScoreTree,
     treeScore,
+    ULT,
+    ultPct,
     DOM,
     DOM_PRIOR,
     domP,
