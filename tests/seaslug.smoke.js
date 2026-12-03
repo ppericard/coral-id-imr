@@ -1141,11 +1141,16 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
         fin: !!st.fin,
         seen: Object.keys(st.seen || {}).length,
         feat: !!a._sbasics,
+        ach: !!a.ssbasics, // earned with the last step (Horns to gills), no answer needed
+        achOthers: !!a.basics || !!a.fbasics,
         others: !!a._basics || !!a._fbasics || !!localStorage.getItem('reefid-basics') || !!localStorage.getItem('reefid-fish-basics'),
         done: basicsDone()
       };
     });
-    check(done.fin && done.seen === STEPS.length && done.feat && done.done && !done.others, `${W} done: ${JSON.stringify(done)}`);
+    check(
+      done.fin && done.seen === STEPS.length && done.feat && done.ach && done.done && !done.others && !done.achOthers,
+      `${W} done: ${JSON.stringify(done)}`
+    );
     await p.evaluate(() => (location.hash = 'home'));
     await p.waitForSelector('.hdoor.learn', {timeout: 15000});
     check(!(await p.$('.hdoor.learn .hdnew, .hdoor.learn .hdnewk')), `${W} the Home line stays once Sea slug basics is done`);

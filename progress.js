@@ -1061,7 +1061,8 @@ function achAfter(good, ph, cur) {
 }
 // A subject's basics module done (Coral basics, Fish basics: proto/basics.js seenStep): a one-off feat of the record, synced
 // with it, so the Home line and the first-launch offers know on every device (app.js basicsDone). Each subject has its own
-// (SUBJECTS basics.feat). The corals' feat also grants the achievement "Coral basics", the fish's "Fin to tail" (fbasics); the sea slugs' has none.
+// (SUBJECTS basics.feat). Each feat grants its subject's achievement through achSnap's `basics`: the corals' "Coral basics", the
+// fish's "Fin to tail" (fbasics), the sea slugs' "Horns to gills" (ssbasics); one engine, no branch by subject (rule S1).
 function achBasics(feat = (SUBJ.basics || {}).feat || '_basics') {
   if (!store.get(ACHK, null)) achCheck(true);
   const A = store.get(ACHK, {}) || {};

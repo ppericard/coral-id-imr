@@ -297,9 +297,12 @@ within a quality).
 
 Pierre, 2026-12-03 08:05-08:07 (REE-386): the corals get a judged ease from 1 to 5 on the grid every subject shares,
 [GRID.md](GRID.md): the nine criteria of REE-275's "What makes a 5", the five levels, the code's shape and the caps are
-written there once. This section holds only the coral lines. **The rubric is not in use yet**: no photo is judged on it
-(a pass over more than 100 photos needs Pierre's OK, rule P7), the quality 1-3 above stays what the app reads until the
-draw reads the ease, and the judging file does not take a code yet (`judging/schema.json`, `tools/judging_cand.py`).
+written there once. This section holds only the coral lines. **The rubric is not in use yet**: only the calibration
+batch of 142 photos is judged on it (`judging/coral-ease-calibration.json`, the report
+[docs/reviews/2026-12-03-coral-ease-calibration.md](../docs/reviews/2026-12-03-coral-ease-calibration.md); a pass over more
+than 100 photos needs Pierre's OK, rule P7), the quality 1-3 above stays what the app reads until the draw reads the
+ease, and `judging/schema.json` has the `code` field but the import does not take it yet (`tools/judging_import.py`,
+`tools/judging_cand.py`).
 `tools/fish_judge.py` `RUBRICS` `"coral"` holds the code and its caps.
 
 **The two criteria that follow the subject and the view**
