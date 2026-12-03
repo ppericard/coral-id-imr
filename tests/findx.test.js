@@ -312,6 +312,7 @@ test('logged with its own mode: quiz|f (custom quiz quiz|s|f), never |kN, |d or 
         tq: null,
         sci: null, // no species by its scientific name (quiz.js answer SCIQ)
         exq: false,
+        uq: false, // no ultimate exam question (quiz.js answer; |u)
         ph: [],
         ...o
       })

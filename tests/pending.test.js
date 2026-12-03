@@ -165,6 +165,7 @@ test('a typed trial question kept and built again is answered with |e in its mod
         tq: typed ? {} : null,
         sci: null,
         exq: false,
+        uq: false, // no ultimate exam question (quiz.js answer; |u)
         ph: []
       })
     );
