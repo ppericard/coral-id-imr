@@ -2538,7 +2538,10 @@ async function quizAndProgress(b, base, errs) {
   const back = await p.evaluate(async () => {
     await setSubject('coral');
     // (the corals' progress is keyed by their units, coral:genus:Acropora since REE-256 step 6c; the seed above moved at start)
-    const ac = unitIn(SUBJECTS.find(S => S.flat), 'Acropora');
+    const ac = unitIn(
+      SUBJECTS.find(S => S.flat),
+      'Acropora'
+    );
     return {subj: SUBJ.id, slate: slateGenera().length, ac: (P[ac] || {}).ok, fish: localStorage.getItem('reefid-sync-subject')};
   });
   if (back.subj !== 'coral' || back.slate < 39 || back.ac !== 3 || back.fish !== '"coral"')
