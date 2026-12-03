@@ -15,6 +15,9 @@ const TREE = C.SHEET_FLOOR; // the script version the app reads: the floor, whic
 const K = C.subjectOf('fish').score;
 const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m);
 const sumOf = T => C.dataSum({t: JSON.stringify({f: T.f, s: T.s})});
+// A save reply's bt: the checksum of the tree the sheet holds for each subject with a score (SUBJECTS score), '' for none.
+// Here only the fish send a tree; the sea slugs' apps have none yet.
+const bt = sum => ({fish: sum, seaslug: ''});
 const fish = P => ({
   'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 3, ko: 0}}),
   'reefid-sync-fish-progress': JSON.stringify(P)
@@ -59,7 +62,7 @@ test('the sheet: a 30,000-character tree is kept in chunks under the 9 kB limit,
   assert.ok(json.length >= 30000 && json.length < 30200 && T.s.length < 1500, json.length + ' characters');
   const r = save(s, {fish: T});
   assert.strictEqual(r.ok, true);
-  same(r.bt, {fish: sum}, 'the reply names the tree the sheet now holds');
+  same(r.bt, bt(sum), 'the reply names the tree the sheet now holds');
   const n = keys(s).length;
   assert.ok(n >= 4, n + ' chunks');
   assert.strictEqual(s.props.BOARD_UNITS_fish, '@' + n + ' ' + sum, "the subject's key points at them");
@@ -71,14 +74,14 @@ test('the sheet: a 30,000-character tree is kept in chunks under the 9 kB limit,
   // The same tree again writes nothing; a smaller one replaces it, and the big one's chunks go.
   const board = () => JSON.stringify(Object.entries(s.props).filter(([k]) => k.startsWith('BOARD_UNITS_')));
   const before = board();
-  same(save(s, {fish: T}).bt, {fish: sum});
+  same(save(s, {fish: T}).bt, bt(sum));
   assert.strictEqual(board(), before, 'unchanged');
-  same(save(s, {fish: small}).bt, {fish: sumOf(small)});
+  same(save(s, {fish: small}).bt, bt(sumOf(small)));
   same(keys(s), ['BOARD_UNITS_fish@' + sumOf(small) + '#0'], 'one chunk left, the new tree’s');
   same(s.ctx.boardUnits_({id: 'fish'}), small);
   // A save without a tree still says which tree the sheet holds; a list from an app before the score never replaces it.
-  same(save(s, null).bt, {fish: sumOf(small)});
-  same(save(s, {fish: ['fish:family:Family0', 'fish:family:Family1']}).bt, {fish: sumOf(small)});
+  same(save(s, null).bt, bt(sumOf(small)));
+  same(save(s, {fish: ['fish:family:Family0', 'fish:family:Family1']}).bt, bt(sumOf(small)));
   same(s.ctx.boardUnits_({id: 'fish'}), small);
   assert.deepStrictEqual(logRows(s), [], 'nothing logged');
 });
@@ -94,7 +97,7 @@ test('the sheet: the species level’s tree, on the real fish.json, is kept, rea
   assert.ok(units.length > 600 && units.every(u => /^fish:species:s\d+$/.test(u)), units.length + ' species units');
   const r = save(s, {fish: T});
   assert.strictEqual(r.ok, true);
-  same(r.bt, {fish: sumOf(T)});
+  same(r.bt, bt(sumOf(T)));
   same(s.ctx.boardUnits_({id: 'fish'}), T, 'read back whole');
   assert.deepStrictEqual(logRows(s), [], 'nothing refused');
   // a player with a family learned and a species at Advanced: the board's % is My progress's, the species counted
@@ -109,11 +112,11 @@ test('the sheet: a tree an older script kept as one JSON text is read as before,
   const s = loadCodeGs();
   s.props.BOARD_UNITS_fish = JSON.stringify(small);
   same(s.ctx.boardUnits_({id: 'fish'}), small);
-  same(save(s, null).bt, {fish: sumOf(small)}, 'its checksum, as if kept in chunks');
-  same(save(s, {fish: ['fish:family:Family0']}).bt, {fish: sumOf(small)}, 'a list never replaces it');
+  same(save(s, null).bt, bt(sumOf(small)), 'its checksum, as if kept in chunks');
+  same(save(s, {fish: ['fish:family:Family0']}).bt, bt(sumOf(small)), 'a list never replaces it');
   same(s.get({board: '1', s: 'fish'}).rows, [['Ana', C.treeScore(P, small, K).pct, 1]]);
   const T = bigTree(20000);
-  same(save(s, {fish: T}).bt, {fish: sumOf(T)});
+  same(save(s, {fish: T}).bt, bt(sumOf(T)));
   assert.match(s.props.BOARD_UNITS_fish, /^@\d+ /);
   same(s.ctx.boardUnits_({id: 'fish'}), T);
 });
@@ -126,8 +129,8 @@ test('the sheet: a malformed tree or chunk is refused, the board keeps or drops 
   // Sent: one malformed species entry deep in the tree (a formula-like unit), or a tree over the cap.
   const bad = JSON.parse(JSON.stringify(T));
   bad.s[400][3] = ['=SUM(A1)'];
-  same(save(s, {fish: bad}).bt, {fish: sum}, 'refused: the sheet still holds the tree it had');
-  same(save(s, {fish: bad}).bt, {fish: sum});
+  same(save(s, {fish: bad}).bt, bt(sum), 'refused: the sheet still holds the tree it had');
+  same(save(s, {fish: bad}).bt, bt(sum));
   same(s.ctx.boardUnits_({id: 'fish'}), T, 'kept');
   assert.deepStrictEqual(
     logRows(s),
@@ -153,10 +156,10 @@ test('the sheet: a malformed tree or chunk is refused, the board keeps or drops 
   assert.match(logRows(s)[4], /cannot be read \(a chunk missing\)/);
   assert.strictEqual(logRows(s).length, 5);
   // An app sends the same tree again (its key still names it): the save writes it again, whole, a chunk gone or altered.
-  same(save(s, {fish: T}).bt, {fish: sum});
+  same(save(s, {fish: T}).bt, bt(sum));
   same(s.ctx.boardUnits_({id: 'fish'}), T);
   s.props[k1] = '{"f":[],"s":[[1,"=SUM(A1)","",null,1]]}';
-  same(save(s, {fish: T}).bt, {fish: sum});
+  same(save(s, {fish: T}).bt, bt(sum));
   same(s.ctx.boardUnits_({id: 'fish'}), T);
   assert.strictEqual(s.props[k1], good);
 });

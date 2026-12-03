@@ -5773,6 +5773,11 @@ const CORE_ = (function () { const module = {exports: {}};
   // 55%, which simulated players reach at a 50% plain mean (docs/LEARNING.md "Fish: the global score, built"); without
   // that score, the plain mean.
   const TREE_GATE = {c3: {entries: 0.55, mean: 0.5}};
+  // The constants of the tree subjects' global score (SUBJECTS score; core.js treeScore; docs/LEARNING.md "Fish: the
+  // global score, built"): the trunk's share (entries), the common and scientific names' blend (a, b), the genus credit
+  // (half) and the display's power (pow). One set for every subject with a score tree (rule S1): the fish's, which the
+  // sea slugs take with their genera on the trunk (docs/decisions/2026-12-04-seaslug-score-tree-core.md).
+  const TREE_SCORE = {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5};
   // The Learn and Practice pages the tree subjects do not have yet, each with its reason (SUBJECTS closed): the plan that
   // opens them is docs/reviews/2026-11-19-modes-every-subject.md.
   const CLOSED_TREE = {};
@@ -6041,7 +6046,7 @@ const CORE_ = (function () { const module = {exports: {}};
       // Its global score (docs/FISH_PATH.md "My progress (fish)"): treeScore over its tree (app.js UNITS fish tree), shown
       // as its headline % (model.js headPct) with its components (My progress's bars). The one switch: without it the
       // headline is the families' mean (progPct), and the rules that read it follow (app.js treeGate).
-      score: {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5},
+      score: TREE_SCORE,
       // Reference-level photos first in the draw, never only them; the judged ease's prior at the shared weight
       // (CALIB.ease). u 0.25: an unanswered photo's prior trusted to 0.5 logit, the photos' own spread around their unit
       // (0.5 squared); pool 30, a species' candidate cap, so a pool of 1,000 photos favours its easy ones as a pool of 30
@@ -6245,17 +6250,24 @@ const CORE_ = (function () { const module = {exports: {}};
       renamed: {ids: {}, scheme: true},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
-      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. No tree: its board ranks by the genera's mean, its
-      // headline %.
+      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. tree: its leaderboard's tree as the sheet makes it,
+      // its genera on the trunk (treeBoardTree at its unitRank; Code.gs subjRpl_, board_), as the fish's.
       replay: false,
       replayed: {
         file: 'seaslug.json',
         gen: F => treeReplayGen(F, 'genus'),
-        rvs: () => SEASLUG_RVS
+        rvs: () => SEASLUG_RVS,
+        tree: F => treeBoardTree(F, 'genus')
       },
       // Its own leaderboard, shown to those who see the subject (progress.js boardLive): by its % then its Elo, its players
       // behind its rules ranked by their replay (Code.gs board_; rule D8).
       board: true,
+      // Its global score, the fish's (TREE_SCORE): treeScore over its tree, its 78 genera on the trunk and its species by
+      // their scientific names on the branches, each credited its scientific value alone (treeScoreTree; docs/decisions/
+      // 2026-12-04-seaslug-score-tree-core.md). Its headline and its board stay the genera's mean while its apps have no
+      // tree for it (app.js UNITS seaslug tree) and send the board its genera (Code.gs board_ ranks by a list it keeps);
+      // once they send a tree, the board ranks by the one the sheet makes (replayed tree), as the fish's.
+      score: TREE_SCORE,
       // Its game photos: its tree, its game file and its part of curation.json (treeCur), its genera the units, as the
       // app builds them, so the sheet pools its own answer statistics (Code.gs statsSubjects_: "Stats Sea slugs",
       // ?stats=1&s=seaslug). stats: the app reads them (sync.js loadOwnStats), so a data look-alike seeded from
@@ -7041,18 +7053,19 @@ const CORE_ = (function () { const module = {exports: {}};
     });
     return out;
   }
-  // The tree of the fish global score as the app makes it (app.js UNITS tree: treeScoreTree over treeGen's families and
-  // the scientific genera), from fish.json alone. The sync sheet ranks the fish leaderboard by it, made with its replay's
-  // units under the structure in force (SUBJECTS replayed tree; Code.gs subjRpl_, board_), so a circle Publish moves the
-  // board's weights with the replays, whether a device saves or not. tests/structure.test.js checks it is the app's
-  // tree, with and without a structure edit. With the species units (app.js treeSp), a player with no
-  // species unit gets the same % on either tree (the few species whose common and cn fields disagree move the raw score
-  // by about 1e-6).
+  // The tree of a subject's global score as the app makes it (app.js UNITS tree: treeScoreTree over treeGen's units and
+  // its genera), from its tree file alone. unit: the rank of the game's units (SUBJECTS unitRank, as treeGen and
+  // treeReplayGen take it): the fish's families, the sea slugs' genera, on the trunk. The sync sheet ranks the subject's
+  // leaderboard by it, made with its replay's units under the structure in force (SUBJECTS replayed tree; Code.gs
+  // subjRpl_, board_), so a Publish of its structure moves the board's weights with the replays, whether a device saves
+  // or not. tests/structure.test.js checks it is the app's tree, with and without a structure edit. With the species
+  // units (app.js treeSp), a player with no species unit gets the same % on either tree (the few species whose common
+  // and cn fields disagree move the raw score by about 1e-6).
   // With the scientific species (treeScoreTree sci): every species with a scientific unit has its own entry,
   // that unit in its scientific place; a player with no such unit answered gets the same % as on the tree without them.
-  function treeBoardTree(F) {
-    const X = treeGen(F || {}, {});
-    return treeScoreTree({...X, gen: {...treeReplayGen(F), ...X.gen}}, F || {}, true, true);
+  function treeBoardTree(F, unit) {
+    const X = treeGen(F || {}, {}, undefined, unit);
+    return treeScoreTree({...X, gen: {...treeReplayGen(F, unit), ...X.gen}}, F || {}, true, true);
   }
   // The fish structure in force (SUBJECTS fish structure apply; docs/spec/content.md "Structure: circles and look-alike
   // pairs", The fish): fish.json F with the content editor's circles and pairs X ({circle: Map family id -> 1, 2, 3 or
@@ -11160,21 +11173,30 @@ const CORE_ = (function () { const module = {exports: {}};
     return w;
   }
   // The tree of a subject's global score (treeScore, SUBJECTS score; docs/LEARNING.md "Fish: the global score, built"):
-  // the families of the slate on the trunk, each weighted by the sum of its species' weights (rankWeights over
-  // fish.json present.dauinU); on the branches every species of those families with its units, its genus when the game
-  // has it as a unit (treeGenSets), the species with no unit of their own packed by genus and circle, the circle the
-  // family's. on: the species level on: each species with a common-name unit (treeSpUnits)
-  // has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species is packed. sci: the scientific
-  // species level on: each species with a scientific unit has an entry of its own, that unit in
-  // the scientific place, its common-name unit as above (none: null), so a player with none of them answered scores
-  // what the tree without them gives.
+  // on the trunk, the units the game plays from the start, at the subject's unit rank (treeGen X.unit: the families of
+  // the fish, the genera of the sea slugs), each weighted by the sum of its species' weights (rankWeights over the
+  // distinct observers of each species: present.area over the tree's own area when it names one, F.area, as the
+  // commonness cm reads it; else present.dauinU, near Dauin); on the branches every species of those units with its
+  // units, its genus when the game has it as a unit (treeGenSets), the species with no unit of their own packed by genus
+  // and circle, the circle the trunk unit's. A trunk unit's species are those it plays when it lists them (a genus unit,
+  // treeGenUnits: its species in a circle), else its record's in F. on: the species level on: each species with a
+  // common-name unit (treeSpUnits) has an entry of its own, [weight, genus, '', [its unit], circle]; off, every species
+  // is packed. sci: the scientific species level on: each species with a scientific unit has an entry of its own, that
+  // unit in the scientific place, its common-name unit as above (none: null, its credit its scientific value alone), so
+  // a player with none of them answered scores what the tree without them gives. The fish's tree is the one it was
+  // before the trunk read the unit rank (tests/treescore.test.js).
   function treeScoreTree(X, F, on, sci) {
     const own = sci ? new Set(treeSpUnits(F, X, 'sci').map(u => u.s.id)) : null,
       sp = new Map((F.species || []).map(s => [s.id, s])),
-      fam = new Map((F.families || []).map(f => [f.id, f])),
-      fams = [...X.c1, ...X.c2, ...X.c3].filter(id => fam.has(id)),
-      L = fams.flatMap(id => (fam.get(id).species || []).filter(x => sp.has(x)).map(x => [sp.get(x), id])),
-      w = rankWeights(L.map(([s]) => (s.present || {}).dauinU || 0)),
+      rec = new Map(((X.unit === 'genus' ? F.genera : F.families) || []).map(r => [r.id, r])),
+      trunk = [...X.c1, ...X.c2, ...X.c3].filter(id => rec.has(id)),
+      spOf = id => (X.gen[id] && Array.isArray(X.gen[id].species) ? X.gen[id].species : rec.get(id).species) || [],
+      L = trunk.flatMap(id =>
+        spOf(id)
+          .filter(x => sp.has(x))
+          .map(x => [sp.get(x), id])
+      ),
+      w = rankWeights(L.map(([s]) => (s.present || {})[F.area ? 'area' : 'dauinU'] || 0)),
       fw = {},
       pack = new Map(),
       r4 = x => Math.round(x * 1e4) / 1e4,
@@ -11198,7 +11220,7 @@ const CORE_ = (function () { const module = {exports: {}};
       e[0] += w[i];
       pack.set(key, e);
     });
-    return {f: fams.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
+    return {f: trunk.map(id => [id, r4(fw[id] || 0), circ(id)]), s: [...pack.values()].map(e => [r4(e[0]), ...e.slice(1)])};
   }
   // A subject's global score and its components, from one computation (docs/LEARNING.md "Fish: the global score,
   // built"; docs/spec/fish-game.md "The fish global score"); every unit keeps its own bar (scoreOf), this only adds

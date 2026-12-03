@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-04 | [The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank](2026-12-04-seaslug-score-tree-core.md) | #0 |
 | 2026-12-03 | [Corals get a judged ease 1 to 5 on the grid the fish and sea slugs share: the nine criteria, one shared section](2026-12-03-coral-ease-grid.md) | #1749 |
 | 2026-12-03 | [The corals' units are spelt subject:rank:Key; their bare names are read by their own names, the device moves its ids once](2026-12-03-corals-id-switch.md) | #1737 |
 | 2026-12-03 | [The project's state lives in Linear; STATUS keeps only what Linear cannot hold](2026-12-03-project-state-in-linear.md) | #1747 |
