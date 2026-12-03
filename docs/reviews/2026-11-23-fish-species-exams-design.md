@@ -251,7 +251,9 @@ cited PRs (`tools/effort.py --estimate`).
    draw, rule L11): the rated world, fish, 10 seeds, within the 40-minute cap; primary declared first (the answers from
    a species' entry to Learned); then the app world. Comparable to #1267, #1277, #1279, #1301 and #1331: median 6.6 h
    (range 5.0 h to 13.0 h), the check included.
-3. **The ultimate exam in `core.js` (engine+sheet S)**: `core/score.js` (`treeScore`'s cap), `core/subjects.js`
+3. **The ultimate exam in `core.js` (engine+sheet S)** (built, REE-27 step 3, [the decision](../decisions/2026-12-03-ultimate-exam-core.md):
+   the cap is on for every score tree, which always reaches species, so `core/subjects.js` gained no `ultimate`; the sea
+   slugs have no score tree, so their % is not capped yet): `core/score.js` (`treeScore`'s cap), `core/subjects.js`
    (`ultimate` on by default for a subject that reaches species, per (e)), `core/elo.js` (`fmtOf` reads `|u`),
    `core/merge.js` (`ux`, `um`), `core.js`, `Code.gs`, a changes file, `tests/subject-neutral.test.js` (any declared
    exception), tests of the cap on the board and in the app. Check level

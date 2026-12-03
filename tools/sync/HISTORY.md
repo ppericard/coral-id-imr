@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v259 (2026-12-03)
+
+The embedded `core.js` caps the global score of a subject whose score reaches species at 99% until its ultimate exam is passed (REE-27 step 3, Q395; Pierre, 2026-11-18, «oui», and 2026-11-26 13:38 Manila, (e) «Same thing. Sauf exception justifiée», (f) «C'est du détail d'implémentation»): `treeScore` returns the capped `pct` and the % before the cap, `pre`; with the level record's `um` (the time the exam was passed) the % is 100 while the rounded score stays at 99 or more. The fish leaderboard (`board_`) ranks by it. `fmtOf` reads an ultimate exam question (`|u`) as its own format, `ultimate`, so the format fit (`stats_` `fmt`) gives it an offset of its own. The merges of two devices and two accounts keep the larger `um` and the later `ux` (the exam under way). No replay moves, so no rules version; no player is above 99% before the cap (docs/decisions/2026-12-03-ultimate-exam-core.md)
+
 ## v258 (2026-12-03)
 
 The embedded `core.js` gives the sea slugs an achievement for Sea slug basics (REE-228; Pierre, 2026-11-26 17:46 Manila, «ok», the same rule as Fish basics' "Fin to tail"): `SEASLUG_ACH` gains `ssbasics`, "Horns to gills", one bronze, earned when the module's done feat `_sbasics` is held. No progress moves: no rules version, no gate on the script's version. The script only carries the id: `achs_` counts any saved id of `[a-z0-9]{1,20}`, so the leaderboard's achievement shares count `ssbasics` once a player's record holds it, and an app without it is unaffected
