@@ -73,6 +73,17 @@
     return {draft, share: canon(draft) !== canon(other), changed: canon(draft) !== canon(mine)};
   }
 
+  // The ultimate exam on the level record (score.js ultPct; docs/decisions/2026-12-03-ultimate-exam-core.md), in a merge of
+  // two devices or two accounts: o, the merged record; x and y, the two sides. um, the time it was passed: the larger, so
+  // a pass is never lost; ux, the exam under way: the one with the later time (ts), whichever side answered more.
+  function ultKeep(o, x, y) {
+    const um = Math.max(Number(x.um) || 0, Number(y.um) || 0),
+      ux = [x.ux, y.ux].filter(isObj).sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))[0];
+    if (um) o.um = um;
+    else delete o.um;
+    if (ux) o.ux = JSON.parse(JSON.stringify(ux));
+    else delete o.ux;
+  }
   // Two devices on one account (app.js mergeSaved): three-way merge of the per-genus progress. B = the record as last
   // sent or received, P = this device, R = the record just pulled. Counts add up (R + P - B), so neither side's answers
   // are lost or counted twice; the latest local state wins for the per-genus model when this device answered since B.
@@ -132,6 +143,7 @@
       });
       if (l.cor || r.cor) out.cor = 1;
       if (l.du || r.du) out.du = 1;
+      ultKeep(out, l, r);
       // Mix-ups (conf: genus answered instead) and offers (off: genus offered as a wrong choice) add up across devices, and
       // so do the global level's answer times (rt, rtWeight: how many timed answers took each tenth of a second) and a
       // Find the X's share of the mix-ups and offers (fc, fo: core.js faOf takes them out of the false-alarm rate).
@@ -318,6 +330,7 @@
       else delete o.ps;
       if (x.cor || y.cor) o.cor = 1;
       if (x.du || y.du) o.du = 1;
+      ultKeep(o, x, y);
       if (o.ok + o.ko || o.h) P[g] = o;
     });
     return P;

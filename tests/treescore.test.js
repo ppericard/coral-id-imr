@@ -52,7 +52,9 @@ test('treeScore: the anchors of Q242 (√ of 25 / 55 / 80 / 85 / 90 / 100%)', ()
   assert.strictEqual(pct(know('f', 'com')), 89, 'every common name: √0.80');
   assert.strictEqual(pct(know('f', 'sci')), 92, 'every scientific name: √0.85');
   assert.strictEqual(pct(know('f', 'g', 'com')), 95, 'every common name and every genus: √0.90');
-  assert.strictEqual(pct(know('f', 'g', 'sci', 'com')), 100, 'both names of every species');
+  // Both names of every species: 100 before the cap, shown 99 until the ultimate exam is passed (tests/ultimate.test.js).
+  assert.strictEqual(C.treeScore(know('f', 'g', 'sci', 'com'), T, K).pre, 100, 'both names of every species');
+  assert.strictEqual(pct(know('f', 'g', 'sci', 'com')), 99, 'both names of every species, the ultimate exam not passed');
   near(C.treeScore(know('f', 'com'), T, K).raw, 0.8);
   near(C.treeScore(know('f', 'sci'), T, K).raw, 0.85);
 });
@@ -87,7 +89,7 @@ test('treeScore: a species with no common name at all (Q247) has no common branc
       ]
     },
     R = C.treeScore({'f:A': {mx: 1}, 's:1': {mx: 1}, 's:2': {mx: 1}, 'n:1': {mx: 1}}, U, K);
-  assert.strictEqual(R.pct, 100, 'everything known: 100%');
+  assert.strictEqual(R.pre, 100, 'everything known: 100% before the ultimate exam’s cap');
   near(R.common, 1, 1e-12); // over the one species that has a common name
   const Q = C.treeScore({'n:1': {mx: 1}}, U, K);
   near(Q.common, 1, 1e-12);

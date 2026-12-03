@@ -102,7 +102,8 @@
   // entries, a, b, half, pow). Returns {pct (the % shown, 0-100, rounded), raw, entries (the families), genera (each
   // weighted by its species), common (C over the species), scientific (the species' own, no genus credit), S (the genus
   // credit included), credit, each a weighted mean from 0 to 1; by: the same per circle; units: every unit of the tree
-  // with its own bar}. A rule that reads a score reads one of these (app.js treeGate: by[1].entries).
+  // with its own bar; pre: the % before the ultimate exam's cap (ultPct), which pct is}. A rule that reads a score reads
+  // one of these (app.js treeGate: by[1].entries).
   function treeScore(P, T, K) {
     const F = (T && T.f) || [],
       S = (T && T.s) || [],
@@ -156,8 +157,17 @@
     const R = out(all);
     R.by = Object.fromEntries(Object.entries(by).map(([c, o]) => [c, out(o)]));
     R.units = units; // every unit of the tree with its own bar (scoreOf), the per-unit level of each part
+    // The tree's credit is its species', so its subject reaches species: its % waits for the ultimate exam (ultPct).
+    R.pre = R.pct;
+    R.pct = ultPct(R.pre, P);
     return R;
   }
+  // The ultimate exam's cap (docs/decisions/2026-12-03-ultimate-exam-core.md): a subject whose global score reaches species
+  // shows at most ULT.cap until its ultimate exam is passed (the level record's um, the time it was passed); once passed,
+  // 100 while the rounded score stays at ULT.cap or more, the score itself below that. pct: the % before the cap; P: the
+  // player's progress in that subject. The app, the sheet's board and the achievements read it through treeScore.
+  const ULT = {cap: 99};
+  const ultPct = (pct, P) => (((P || {})[LEVEL] || {}).um ? (pct >= ULT.cap ? 100 : pct) : Math.min(pct, ULT.cap));
 
   // The domain-score bar (docs/LEARNING.md "The domain-score bar", which gives the model, its sources and each DOM
   // constant): a unit's bar is the share of all its possible photos the player would name right, one photo alone with

@@ -202,8 +202,9 @@ docs/FISH_PATH.md "My progress (fish)", docs/LEARNING.md "Fish: the global score
 one computation over the subject's tree (`core.js` `treeScoreTree`, built with `TREEU`, `UNITS.fish.tree()`: the
 families with their weight and circle, the species packed by genus while they have no unit of their own, `null` common
 names for a species with none) with the subject's constants (`SUBJECTS` fish `score`, the one switch): the % shown
-(`pct`), `raw`, the components (`entries`, `genera`, `common`, `scientific`, `S`, `credit`), the same per circle (`by`)
-and every unit's own bar (`units`). Species weights: `core.js` `rankWeights` (1/√ of the rank by observers near Dauin,
+(`pct`, at most 99 until the ultimate exam is passed: `core.js` `ultPct`), the % before that cap (`pre`), `raw`, the
+components (`entries`, `genera`, `common`, `scientific`, `S`, `credit`), the same per circle (`by`) and every unit's own
+bar (`units`). Species weights: `core.js` `rankWeights` (1/√ of the rank by observers near Dauin,
 `present.dauinU`, ties sharing their mean rank). The tree is sent to the sheet, which ranks the fish leaderboard by it.
 `model.js` `headScore` and `headPct` give the headline (the header pill, My progress's ring and its three bars
 `progress.js` `scoreBars`, the fish % achievements, the update card, the leaderboard); `progPct` stays the plain mean of
