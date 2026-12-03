@@ -207,6 +207,16 @@
   "fish-s434-cand-553221137": {
    "code": "o1g1ml1c2",
    "keep": "best"
+  },
+  "fish-s434-cand-420725435": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "bb": [
+    0.15,
+    0.2,
+    1.0,
+    0.9
+   ]
   }
  }
 }
