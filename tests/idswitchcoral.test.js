@@ -736,6 +736,109 @@ test('the curation’s coral part (genera, mont, the content editor’s nodes an
   assert.deepStrictEqual(C.idsFlatCur(NEWC, C.idDown).genera, RAW.cur.genera, 'a round trip is the file');
 });
 
+// Found in review (Codex, 3bc5cbe): a "Not this → another genus" transfer names its destination as a VALUE (genera[g].out
+// {photo: genus | 'cmp'}), which a conversion of the keys alone left bare, so applyCuration dropped the photo instead of
+// moving it. The proof is on the real files: every genus's photos after applyCuration, with the transfers of the published
+// curation (none today) and one made-up transfer out of every genus (a photo of each place: view, more, course, candidate,
+// and one to the comparison images), are the same before and after the switch, under the id mapping.
+test('curation: every genus’s photos after applyCuration are the same before and after the switch, every “Not this” transfer included', () => {
+  const clone = x => JSON.parse(JSON.stringify(x)),
+    names = Object.keys(RAW.d.gen),
+    cur = clone(RAW.cur);
+  cur.genera = cur.genera || {};
+  let made = 0;
+  names.forEach((n, i) => {
+    const g = RAW.d.gen[n],
+      to = names[(i + 1) % names.length],
+      to2 = names[(i + 2) % names.length],
+      first = L => (Array.isArray(L) && L[0] ? L[0].f : null),
+      views = ['wide', 'medium', 'macro'].map(v => first((g.views || {})[v])).filter(Boolean),
+      more = ['wide', 'medium', 'macro'].map(v => first((g.more || {})[v])).filter(Boolean),
+      mine = {};
+    const put = (f, dest) => {
+      if (f && !mine[f] && !(cur.exclude || {})[f]) {
+        mine[f] = dest;
+        made++;
+      }
+    };
+    put(views[0], to);
+    put(views[1], 'cmp');
+    put(more[0], to2);
+    put(first((RAW.d.course || {})[n]), to);
+    put(first((RAW.d.cand || {})[n]), to2);
+    cur.genera[n] = {...(cur.genera[n] || {}), out: {...((cur.genera[n] || {}).out || {}), ...mine}};
+  });
+  assert.ok(made > names.length, 'the made-up transfers cover every place a photo is');
+  const sig = (d, k) => {
+    const g = d.gen[k];
+    const fs = L => (L || []).map(p => p.f);
+    return {
+      views: Object.fromEntries(Object.entries(g.views || {}).map(([v, L]) => [v, fs(L)])),
+      more: Object.fromEntries(Object.entries(g.more || {}).map(([v, L]) => [v, fs(L)])),
+      feat: g.feat || null,
+      cover: g.coverP ? g.coverP.f : null,
+      levels: g.levels || null,
+      course: (d.course[k] || []).map(p => [p.f, p.v]),
+      cand: fs((d.cand || {})[k])
+    };
+  };
+  const run = (data, curation) => {
+    const d = clone(data);
+    C.applyCuration(d, curation);
+    return d;
+  };
+  const before = run(RAW.d, cur),
+    after = run(NEWD, C.idsOfFile(cur, 'curation.json', true));
+  names.forEach(n => assert.deepStrictEqual(sig(after, up(n)), sig(before, n), n + ': its photos after applyCuration'));
+  // the comparison images: the same photos, each for the genera it came from, in the scheme's spelling
+  const cmp = d => (d.cmp || []).map(p => [p.f, (p.g || []).map(x => (NAMES.has(x) ? up(x) : x))]);
+  assert.deepStrictEqual(cmp(after), cmp(before), 'the comparison images');
+  // the test is not vacuous: photos did move to another genus, and out of the published curation's own transfers (none today) too
+  const moved = names.filter(n => sig(before, n).views.wide.length !== (RAW.d.gen[n].views.wide || []).length);
+  assert.ok(moved.length > 10, 'transfers changed the lists');
+  // a transfer’s destination is mapped, 'cmp' stays, the photo's key too
+  const k = names.find(n => cur.genera[n].out && Object.values(cur.genera[n].out).includes('cmp'));
+  const got = C.idsOfFile(cur, 'curation.json', true),
+    out = got.genera[up(k)].out;
+  assert.ok(Object.values(out).includes('cmp'), "'cmp' stays");
+  assert.ok(
+    Object.values(out).every(v => v === 'cmp' || /^coral:genus:/.test(v)),
+    'a destination is a unit of the scheme'
+  );
+  assert.strictEqual(C.idsOfFile(got, 'curation.json', true).genera[up(k)].out, out, 'idempotent');
+  // the sheet's reading (the others through idIn too) agrees, and the round trip is the file
+  assert.deepStrictEqual(C.idsOfFile(cur, 'curation.json').genera, got.genera);
+  assert.deepStrictEqual(C.idsFlatCur(got, C.idDown).genera, cur.genera, 'a round trip is the file');
+});
+
+// Found in review (Codex, 3bc5cbe): tools/learnsim.js --truth file.json carries its genus offsets (gd) keyed by the genus names,
+// which the app's units no longer are. The truth is read in the app's form where play() takes it (an older app has no unitIn).
+test('learnsim --truth: the file’s genus offsets are read in the app’s units, an older app keeps the names', () => {
+  // (the one statement of play() that reads the truth, run on its own: learnsim needs a browser, so it cannot be imported; it is
+  // found by its text, and the test fails at once when it is not, as tests/block.js would, which the block ratchet forbids here)
+  const vm = require('vm'),
+    src = text('tools/learnsim.js'),
+    found = /const truth =\n[^;]*;\n/.exec(src);
+  assert.ok(found && src.indexOf(found[0]) === src.lastIndexOf(found[0]), 'play() reads cfg.truth through one `const truth =` statement');
+  const code = found[0];
+  const run = ctx => vm.runInNewContext(`const truth0 = T0;\n${code}\ntruth`, ctx);
+  const T0 = {photos: {'a-1': 0.5}, gd: {Acropora: 1.5, Porites: -0.5}, sd: 0.4};
+  const got = run({T0, unitIn: C.unitIn, SUBJ: CS});
+  // (made in another realm: compared as plain objects)
+  const plain = o => JSON.parse(JSON.stringify(o));
+  assert.deepStrictEqual(plain(got.gd), {[up('Acropora')]: 1.5, [up('Porites')]: -0.5});
+  assert.deepStrictEqual(plain(got.photos), T0.photos);
+  assert.strictEqual(got.sd, 0.4);
+  // a truth already in the scheme stays, a truth with no gd is as it is
+  assert.deepStrictEqual(plain(run({T0: {gd: {[up('Acropora')]: 2}}, unitIn: C.unitIn, SUBJ: CS}).gd), {[up('Acropora')]: 2});
+  const nogd = {photos: {}};
+  assert.strictEqual(run({T0: nogd, unitIn: C.unitIn, SUBJ: CS}), nogd);
+  // an older app (--root): no unitIn, the names are its units
+  assert.strictEqual(run({T0, SUBJ: CS}), T0);
+  // the --met table finds a genus by its name among the app's units
+  assert.ok(/metOf = \(r, g\) =>/.test(src) && src.includes("u.split(':').pop() === g"), '--met names a genus, metAt is keyed by units');
+});
+
 test('the slate, the benthic genus and the bonus genera are the same set in the scheme (core.js slateOf, gameOf, flatUnits)', () => {
   assert.deepStrictEqual(C.slateOf(NEWD), C.slateOf(RAW.d).map(up));
   assert.deepStrictEqual(C.gameOf(NEWD), C.gameOf(RAW.d).map(up));

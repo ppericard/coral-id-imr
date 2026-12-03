@@ -361,9 +361,16 @@ const server = http.createServer((req, res) => {
 // One player, inside the page: the app's globals (P, quizPhoto, photoDiff, pooledConf, ...) are in scope.
 function play(cfg) {
   const clk0 = performance.now(); // the run's clock in the page, for the budget's plan (clock, below)
-  const {prof, seed, N, cps, dumpAt, L, breaks, after, openall, back, truth, rton, choice, fallback, vars} = cfg,
+  const {prof, seed, N, cps, dumpAt, L, breaks, after, openall, back, truth: truth0, rton, choice, fallback, vars} = cfg,
     ACHT = cfg.ach,
     BEYOND = cfg.beyond;
+  // --truth file.json: its genus offsets (gd) are keyed as the file was written (the genus names), the app's units in the form
+  // it spells them (core.js unitIn: coral:genus:Acropora since REE-256 step 6c; an id already of the scheme stays; an older
+  // app, run with --root, has no unitIn and its units are the names), so the keys are read in the app's form here.
+  const truth =
+    truth0 && truth0.gd && typeof unitIn === 'function' && typeof SUBJ === 'object'
+      ? {...truth0, gd: Object.fromEntries(Object.entries(truth0.gd).map(([g, d]) => [unitIn(SUBJ, g), d]))}
+      : truth0;
   // The subject's draw calibration overridden (--calib), and the corals' bonus genera only on the corals (--subject).
   if (cfg.calib && Object.keys(cfg.calib).length) {
     SUBJ.calib = {...(SUBJ.calib || {}), ...cfg.calib};
@@ -1925,10 +1932,15 @@ function openTable(runs) {
   // First met, per genus of --met: median question over every run, a run where it was not met counting as after QN.
   console.log(`\nFirst met (median question over the runs; >${QN}: not met in half of them or more; met in n runs):`);
   for (const name of NAMES) {
+    // (metAt is keyed by the app's units, --met names a genus: the unit whose Key is that name, coral:genus:Acropora, REE-256 6c)
     const R = runs.filter(r => r.profile === name),
+      metOf = (r, g) => {
+        const at = r.metAt || {};
+        return at[g] ?? at[Object.keys(at).find(u => u.split(':').pop() === g)];
+      },
       cell = g => {
-        const m = med(R.map(r => (r.metAt || {})[g] ?? Infinity));
-        return `${g} ${m === Infinity ? '>' + QN : m} (${R.filter(r => (r.metAt || {})[g]).length}/${R.length})`;
+        const m = med(R.map(r => metOf(r, g) ?? Infinity));
+        return `${g} ${m === Infinity ? '>' + QN : m} (${R.filter(r => metOf(r, g)).length}/${R.length})`;
       };
     console.log(`  ${name}: ${MET.map(cell).join(', ')}`);
   }

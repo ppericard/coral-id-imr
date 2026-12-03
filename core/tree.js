@@ -1825,8 +1825,9 @@
   }
   // The units a flat subject's part of curation.json keys (at the top level, SUBJECTS admin cur ''), mapped by f: genera
   // {genus: record}, mont {"A|B": the look-alike pick}, and the content editor's edits, content {nodes: {genus: {slot: entry}},
-  // pairs: {"A|B": entry}}, a keyed slot's name holding its unit after the slash (lsrc/Montipora). Every other member is keyed
-  // by a photo or a report. The very object when no key moves.
+  // pairs: {"A|B": entry}}, a keyed slot's name holding its unit after the slash (lsrc/Montipora). The one member that holds a
+  // unit as a value is a genus's "Not this" transfers (genera[g].out {photo: 'cmp' | genus}, outOf); every other member is
+  // keyed by a photo or a report (flag.genus is a name to show, never a unit). The very object when no key or value moves.
   function idsFlatCur(v, f) {
     if (!isObj(v)) return v;
     const pair = k => String(k).split('|').map(f).join('|'),
@@ -1838,7 +1839,31 @@
     const set = (k, x) => {
       if (x !== v[k]) (out = out || {...v})[k] = x;
     };
-    set('genera', idKeys(v.genera, f));
+    // A genus's "Not this" transfers (genera[g].out {photo: 'cmp' | the genus it goes to}) name their destination as a VALUE,
+    // so they move with the keys, 'cmp' (the look-alike comparison images) staying: applyCuration finds the destination by
+    // the app's unit (REE-256 step 6c, Codex review). Every other member of a genus record holds photos and views.
+    const outOf = r => {
+      if (!isObj(r) || !isObj(r.out)) return r;
+      let o = null;
+      Object.keys(r.out).forEach(p => {
+        const t = r.out[p],
+          x = typeof t === 'string' && t !== 'cmp' ? f(t) : t;
+        if (x !== t) idPut((o = o || {...r.out}), p, x);
+      });
+      return o ? {...r, out: o} : r;
+    };
+    let genera = v.genera;
+    if (isObj(genera)) {
+      let ch = false;
+      const inner = {};
+      Object.keys(genera).forEach(g => {
+        const r = outOf(genera[g]);
+        if (r !== genera[g]) ch = true;
+        idPut(inner, g, r);
+      });
+      genera = idKeys(ch ? inner : genera, f);
+    }
+    set('genera', genera);
     set('mont', idKeys(v.mont, pair));
     const c = v.content;
     if (isObj(c)) {
