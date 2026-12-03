@@ -571,3 +571,48 @@ test('the replay reads pooled statistics for a subject with offsets only, its ow
   assert.strictEqual(run('__asked.length'), 0, 'none asked');
   assert.notDeepStrictEqual(off, on, 'the pooled statistics move the record');
 });
+
+// The sea slugs' score tree in the sheet (docs/decisions/2026-12-04-seaslug-score-tree-core.md), through the paths the fish
+// use, none of them naming a subject: the sheet makes it from seaslug.json (SUBJECTS seaslug replayed tree, Code.gs subjRpl_);
+// while the apps send the board their genera (no app has a sea slug tree yet), it ranks by the genera's mean, as before; once
+// an app sends a tree, by the tree the sheet makes, and a list from an older app never replaces it (boardUnitsSave_, board_).
+test('the sea slugs: the board ranks by the genera sent, then by the tree the sheet makes once an app sends one', () => {
+  const S = C.subjectOf('seaslug'),
+    f = withAll(),
+    s = loadCodeGs({fetch: f.fetch}),
+    T = C.treeBoardTree(C.contentApply(S, C.idsOfFile(JSON.parse(SJSON), 'seaslug.json'), JSON.parse(CJSON)), 'genus'),
+    // two genera learned, and one species of the first by its scientific name
+    P = {'g:Chromodoris': {ok: 9, ko: 0, mx: 1}, 'g:Hypselodoris': {ok: 9, ko: 0, mx: 1}, 'sci:s119434': {ok: 9, ko: 0, mx: 1}},
+    K = C.renameUnits(S, P),
+    data = dataOf({seaslug: P}, Object.fromEntries(BOARDED.map(x => [x.id, C.rvOf(x.id)]))),
+    save = b => s.post({name: 'Ana', pin: '1234', data, summary: {board: 1, boards: {seaslug: b}}, answers: []}),
+    pct = () => (clearBoards(s), board(s, S).find(r => r[0] === 'Ana')[1]),
+    mean = C.pctOf(
+      K,
+      SUNITS.map(u => C.unitIn(S, u))
+    ),
+    tree = C.treeScore(K, T, S.score).pct;
+  assert.ok(K['seaslug:sciname:s119434'] && T.f.length === 78 && T.s.length === 206, 'the tree in the ids the sheet keeps');
+  assert.notStrictEqual(mean, tree);
+  // Today's apps: the genera, by their mean; the sheet holds no tree for them (bt '').
+  let r = save(SUNITS);
+  assert.ok(r.ok && !r.replays, JSON.stringify(r).slice(0, 200));
+  assert.strictEqual(r.bt.seaslug, '');
+  assert.strictEqual(pct(), mean);
+  // The 15-minute trigger makes the sheet's tree from seaslug.json: the board stays on the genera the apps send.
+  const n0 = f.n.seaslug;
+  s.ctx.subjStRefresh_();
+  assert.ok(f.n.seaslug > n0, 'seaslug.json read');
+  assert.ok(
+    Object.keys(s.cache).some(k => k.startsWith('stree4:seaslug')),
+    'its tree kept'
+  );
+  assert.strictEqual(pct(), mean);
+  // An app with a tree (the switch): the board ranks by the sheet's tree, which is the app's.
+  r = save(T);
+  assert.ok(r.ok && r.bt.seaslug, 'the checksum of the tree kept');
+  assert.strictEqual(pct(), tree);
+  // An older app's list never replaces it.
+  save(SUNITS);
+  assert.strictEqual(pct(), tree);
+});

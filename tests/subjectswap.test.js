@@ -123,8 +123,8 @@ test('the subjects the swap reaches: what core.js SUBJECTS says the sync visits 
   );
   assert.deepStrictEqual(
     S.filter(x => x.score).map(x => x.id),
-    ['fish'],
-    'one subject has a global score: boardUnits sends its tree, the others’ slate'
+    TREES,
+    'the tree subjects have a global score: boardUnits sends the tree their app gives (the fish’s), else their slate (the sea slugs’: no app tree yet)'
   );
   assert.deepStrictEqual(
     S.filter(x => x.structure).map(x => x.id),

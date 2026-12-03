@@ -1475,10 +1475,16 @@ sum of its species'. The species with no unit of their own are packed by genus a
 same score, a shorter tree for the sheet); with the scientific species level on, those that leave a pack round their
 weights apart by about 1e-6 of the raw score. Per species: C = the mean of its common names' bars, S = max(its
 scientific name's bar, `half` × its genus's bar), credit = a C + b S + (1 − a − b) C S; raw = `entries` × the families'
-weighted mean + (1 − `entries`) × the mean credit; shown as 100 × raw^`pow`. `core.js` `score: {entries: 0.25, a: 11 /
-15, b: 0.8, half: 0.5, pow: 0.5}`. A species with no common name at all counts its scientific value alone. Every unit
+weighted mean + (1 − `entries`) × the mean credit; shown as 100 × raw^`pow`. `core.js` `TREE_SCORE`: `{entries: 0.25, a:
+11 / 15, b: 0.8, half: 0.5, pow: 0.5}`. A species with no common name at all counts its scientific value alone. Every unit
 keeps its own bar; this only adds them up. The leaderboard ranks by it, and the circle-3 gate reads its circle-1 Entries
-component. **The ultimate exam's cap** (Q395; [the decision](decisions/2026-12-03-ultimate-exam-core.md)): the % shown
+component. **The same tree for every subject with species units** (rule S1;
+[the sea slugs'](decisions/2026-12-04-seaslug-score-tree-core.md)): the trunk is the units the game plays from the start,
+at the subject's unit rank (the fish's families, the sea slugs' 78 genera), and the weights read the tree's own area when
+it names one (`present.area`, the sea slugs' observers over the Philippines), as the commonness `cm` does. The sea slugs'
+206 species have no common name (Q369), so each is credited S alone; their genus counts on the trunk and as the half
+credit of its species, so their Genera component equals their Entries one. Every genus and no species gives 79%
+(√0.625, Q257), every genus and species 100% before the cap. **The ultimate exam's cap** (Q395; [the decision](decisions/2026-12-03-ultimate-exam-core.md)): the % shown
 stops at 99 (`core.js` `ULT.cap`, `ultPct`) until the ultimate exam is passed (the level record's `um`); once passed it is
 100 while the rounded score stays at 99 or more, and the score itself below that. `treeScore` `pre` keeps the % before
 the cap. The merges of two devices and two accounts keep the larger `um` and the `ux` (the exam under way) with the later
@@ -1486,7 +1492,7 @@ the cap. The merges of two devices and two accounts keep the larger `um` and the
 
 **The ultimate exam** ([the decision](decisions/2026-12-03-ultimate-exam-app.md); `model.js` `ultState`, `ultQuestion`,
 `ultAnswer`; `quiz.js` `quizUltimate`; `progress.js` `ultCard`). Every subject with a score tree has one (rule S1: keyed on
-the tree, never on a name; the sea slugs have none yet). It is announced: once the % before the cap (`pre`) is 99 or more,
+the tree, never on a name; the sea slugs' app has no tree yet). It is announced: once the % before the cap (`pre`) is 99 or more,
 My progress shows its card, and the player starts it there. Its questions come one after the other on the Quiz page,
 with nothing between them (no card, duel, Again, wink, tip or prompt); any other page, or a reload, stops it, and the card
 resumes it, the question left unanswered coming back within the visit. `ULTX.n` (150) questions, at most `ULTX.miss` (7)

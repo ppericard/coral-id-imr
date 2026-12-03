@@ -820,12 +820,14 @@ the circles' parts of the score and the path move in the app (`tests/structure.t
 the fish's `core.js` `treeBoardTree`, `treeScoreTree` over `treeGen`'s families and `treeReplayGen`'s genera, the app's
 own `UNITS` tree; with the species level, the app's species tree `treeSp`, `treeScoreTree` on; with the scientific
 species, `treeScoreTree` `sci`: each species its own entry with its `sci:` unit in the scientific place, about 33,600
-characters and 662 entries, a player with none answered at the same %) from the same file and
-curation, checked as a tree an app sends (`boardTreeOk_`) and kept as `stree4:fish:<fingerprint>` (made again when it
+characters and 662 entries, a player with none answered at the same %; the sea slugs', `treeBoardTree` at their unit
+rank, their 78 genera on the trunk and 206 species entries) from the same file and
+curation, checked as a tree an app sends (`boardTreeOk_`) and kept as `stree4:<subject>:<fingerprint>` (made again when it
 is missing beside cached units). `board_` ranks by it, from the cache only (`subjTreeKept_`), so the board's weights per
 family and circle follow a circle Publish within the trigger's 15 minutes, whether a device saves or not, and a device
 still on the old units cannot send the old tree back into force. When it is not cached, the board takes the tree the
-apps sent (`boardUnits_`). The apps keep sending theirs (no gate).
+apps sent (`boardUnits_`). The apps keep sending theirs (no gate). A subject whose apps send a list of units, not a tree
+(the sea slugs' apps today), is ranked by that list's mean, and a list never replaces a tree kept (`boardUnitsSave_`).
 
 **The corals too.** The subject the sheet replays (`SUBJECTS` `replay`) declares a structure (its look-alike pairs), so
 its units come the same way: `subjGen_` through `subjRpl_` (`data.json` with the curation's pairs laid over it, `SUBJECTS`

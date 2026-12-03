@@ -117,6 +117,11 @@
   // 55%, which simulated players reach at a 50% plain mean (docs/LEARNING.md "Fish: the global score, built"); without
   // that score, the plain mean.
   const TREE_GATE = {c3: {entries: 0.55, mean: 0.5}};
+  // The constants of the tree subjects' global score (SUBJECTS score; core.js treeScore; docs/LEARNING.md "Fish: the
+  // global score, built"): the trunk's share (entries), the common and scientific names' blend (a, b), the genus credit
+  // (half) and the display's power (pow). One set for every subject with a score tree (rule S1): the fish's, which the
+  // sea slugs take with their genera on the trunk (docs/decisions/2026-12-04-seaslug-score-tree-core.md).
+  const TREE_SCORE = {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5};
   // The Learn and Practice pages the tree subjects do not have yet, each with its reason (SUBJECTS closed): the plan that
   // opens them is docs/reviews/2026-11-19-modes-every-subject.md.
   const CLOSED_TREE = {};
@@ -385,7 +390,7 @@
       // Its global score (docs/FISH_PATH.md "My progress (fish)"): treeScore over its tree (app.js UNITS fish tree), shown
       // as its headline % (model.js headPct) with its components (My progress's bars). The one switch: without it the
       // headline is the families' mean (progPct), and the rules that read it follow (app.js treeGate).
-      score: {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5},
+      score: TREE_SCORE,
       // Reference-level photos first in the draw, never only them; the judged ease's prior at the shared weight
       // (CALIB.ease). u 0.25: an unanswered photo's prior trusted to 0.5 logit, the photos' own spread around their unit
       // (0.5 squared); pool 30, a species' candidate cap, so a pool of 1,000 photos favours its easy ones as a pool of 30
@@ -589,17 +594,24 @@
       renamed: {ids: {}, scheme: true},
       // Its progress replayed by the sheet from its own answers, as the fish's (Code.gs replays_; rules D5, D8, D9): its
       // units from seaslug.json, the genera played from the start (treeReplayGen at its unitRank), its own rules versions
-      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. No tree: its board ranks by the genera's mean, its
-      // headline %.
+      // (SEASLUG_RVS), its records in the "Replayed Sea slugs" tab. tree: its leaderboard's tree as the sheet makes it,
+      // its genera on the trunk (treeBoardTree at its unitRank; Code.gs subjRpl_, board_), as the fish's.
       replay: false,
       replayed: {
         file: 'seaslug.json',
         gen: F => treeReplayGen(F, 'genus'),
-        rvs: () => SEASLUG_RVS
+        rvs: () => SEASLUG_RVS,
+        tree: F => treeBoardTree(F, 'genus')
       },
       // Its own leaderboard, shown to those who see the subject (progress.js boardLive): by its % then its Elo, its players
       // behind its rules ranked by their replay (Code.gs board_; rule D8).
       board: true,
+      // Its global score, the fish's (TREE_SCORE): treeScore over its tree, its 78 genera on the trunk and its species by
+      // their scientific names on the branches, each credited its scientific value alone (treeScoreTree; docs/decisions/
+      // 2026-12-04-seaslug-score-tree-core.md). Its headline and its board stay the genera's mean while its apps have no
+      // tree for it (app.js UNITS seaslug tree) and send the board its genera (Code.gs board_ ranks by a list it keeps);
+      // once they send a tree, the board ranks by the one the sheet makes (replayed tree), as the fish's.
+      score: TREE_SCORE,
       // Its game photos: its tree, its game file and its part of curation.json (treeCur), its genera the units, as the
       // app builds them, so the sheet pools its own answer statistics (Code.gs statsSubjects_: "Stats Sea slugs",
       // ?stats=1&s=seaslug). stats: the app reads them (sync.js loadOwnStats), so a data look-alike seeded from
