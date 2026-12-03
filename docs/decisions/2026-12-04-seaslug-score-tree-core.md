@@ -1,6 +1,6 @@
 # The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank
 
-Date: 2026-12-04. PR: #0. Rules or docs touched: S1, D3, D4, D5; docs/LEARNING.md "Fish: the global score, built"; docs/spec/seaslugs.md; docs/spec/sync.md "Other subjects' replays"; REE-27.
+Date: 2026-12-04. PR: #1768. Rules or docs touched: S1, D3, D4, D5; docs/LEARNING.md "Fish: the global score, built"; docs/spec/seaslugs.md; docs/spec/sync.md "Other subjects' replays"; REE-27.
 
 ## Context
 
