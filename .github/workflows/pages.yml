@@ -68,20 +68,24 @@ jobs:
           # The same commit as an annotation of the job, which Health reads (tools/health.py check_deploy, REE-279) to say
           # which commits of main this deploy did not hold: the checkout is main as it stands when the job starts.
           echo "::notice title=published-source::$(git rev-parse HEAD)"
-      # The build tools, in a temporary folder (nothing added to the repo, no package.json): terser for tools/minify.js
-      # (pinned there too), Playwright for the staged copy's smoke. The Chromium download is kept between runs, as in
-      # smokes.yml.
+      # The build tools, from the lockfile in tools/ci (rule W12), installed in a temporary folder: terser for
+      # tools/minify.js (pinned there too), Playwright for the staged copy's smoke. npm's download cache and the
+      # Chromium download are kept between runs, as in smokes.yml. This run is on main, where the caches are saved
+      # that the PRs and trains read.
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+          cache: npm
+          cache-dependency-path: tools/ci/package-lock.json
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-1.65.1
-      - name: Install terser and Playwright (temporary folder, nothing added to the repo)
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('tools/ci/package-lock.json') }}
+      - name: Install terser and Playwright (npm ci from the tools/ci lockfile, in a temporary folder)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm install --no-save --no-audit --no-fund terser@5.51.4 playwright@1.65.1
+          cp "$GITHUB_WORKSPACE/tools/ci/package.json" "$GITHUB_WORKSPACE/tools/ci/package-lock.json" .
+          npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
           npx playwright install chromium
       # The build, on the staged copy only (tools/build_site.py): the players' curation
       # (curation-play.json, what the app reads of curation.json; curation.json itself served unchanged, for the admin),
