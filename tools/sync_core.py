@@ -35,6 +35,10 @@ and .js, never a path), each once, each the plain file of that name in core/ (ne
 outside the checkout into core.js). What the PR chooses is only which of its own core/*.js files are joined, and in what
 order: files it could already change, and core.js is checked against exactly those. A list the tool does not accept stops it
 with the reason, and nothing is written.
+
+The join is one function for any parts list (REE-380 step 1): join_parts(parts, head, tail), with load_parts reading a list
+file the same way for another directory, list file and name pattern; core.js is join() (OPEN and CLOSE around the parts), and
+tools/sync_gs.py joins the sheet script's parts the same way and checks tools/sync/Code.gs against them, read-only.
 """
 import argparse, os, re, subprocess, sys
 
@@ -63,47 +67,56 @@ def block(core):
     return HEAD + BEGIN + core + ('' if core.endswith('\n') else '\n') + END + TAIL
 
 
+def join_parts(parts, head='', tail=''):
+    """The one join: head, the texts of the parts in order, tail. core.js is it with OPEN and CLOSE around the parts of
+    core/parts.txt; any other parts list (tools/sync_gs.py: the sheet script) is it with its own head and tail. Nothing is
+    added between parts: each part is whole lines, so the join is byte for byte what the parts hold."""
+    return head + ''.join(parts) + tail
+
+
 def join(parts):
     """core.js from the texts of its parts, in the order of core/parts.txt."""
-    return OPEN + ''.join(parts) + CLOSE
+    return join_parts(parts, OPEN, CLOSE)
 
 
-def parse_names(text):
-    """(the part names core/parts.txt holds, what is wrong with them): a name a line, a # starts a comment, blank lines
-    are skipped. A name is lower-case letters and .js (never a path), and given once. Nothing here touches a file."""
+def parse_names(text, listfile=PARTS_FILE, pattern=PART_NAME):
+    """(the part names a list file (core/parts.txt) holds, what is wrong with them): a name a line, a # starts a comment,
+    blank lines are skipped. A name is lower-case letters and .js (never a path), and given once. Nothing here touches a
+    file. listfile and pattern are core/parts.txt and PART_NAME unless another parts list is read."""
     names, bad = [], []
     for n, line in enumerate(text.split('\n'), 1):
         name = line.split('#', 1)[0].strip()
         if not name:
             continue
-        if not PART_NAME.fullmatch(name):
-            bad.append('%s line %d: %r is not a part name (lower-case letters and .js, one per line)' % (PARTS_FILE, n, name))
+        if not pattern.fullmatch(name):
+            bad.append('%s line %d: %r is not a part name (lower-case letters and .js, one per line)' % (listfile, n, name))
         elif name in names:
-            bad.append('%s line %d: %s twice' % (PARTS_FILE, n, name))
+            bad.append('%s line %d: %s twice' % (listfile, n, name))
         names.append(name)
     if not names and not bad:
-        bad.append('%s names no part' % PARTS_FILE)
+        bad.append('%s names no part' % listfile)
     return names, bad
 
 
-def load_parts(root=ROOT):
+def load_parts(root=ROOT, directory=PARTS_DIR, listfile=PARTS_FILE, pattern=PART_NAME):
     """The parts' names, in order, from core/parts.txt in root: the PR's own list when the merge queue runs main's copy of this
-    tool on a PR's checkout (see the docstring). Exits with every reason when the list or a file it names is not accepted."""
-    path = os.path.join(root, PARTS_FILE)
+    tool on a PR's checkout (see the docstring). Exits with every reason when the list or a file it names is not accepted.
+    The defaults are core's; another parts list gives its directory, its list file and its name pattern."""
+    path = os.path.join(root, listfile)
     if os.path.islink(path) or not os.path.exists(path):
-        sys.exit('✗ %s: missing (or a link): the parts and their order are listed there, one name a line' % PARTS_FILE)
-    names, bad = parse_names(open(path, encoding='utf-8').read())
+        sys.exit('✗ %s: missing (or a link): the parts and their order are listed there, one name a line' % listfile)
+    names, bad = parse_names(open(path, encoding='utf-8').read(), listfile, pattern)
     for name in names:
-        if not PART_NAME.fullmatch(name):
+        if not pattern.fullmatch(name):
             continue
-        rel = PARTS_DIR + '/' + name
+        rel = directory + '/' + name
         p = os.path.join(root, rel)
         if os.path.islink(p):
-            bad.append('%s: %s is not a plain file (a link)' % (PARTS_FILE, rel))
+            bad.append('%s: %s is not a plain file (a link)' % (listfile, rel))
         elif not os.path.exists(p):
-            bad.append('%s: no such file %s' % (PARTS_FILE, rel))
+            bad.append('%s: no such file %s' % (listfile, rel))
         elif not os.path.isfile(p):
-            bad.append('%s: %s is not a plain file' % (PARTS_FILE, rel))
+            bad.append('%s: %s is not a plain file' % (listfile, rel))
     if bad:
         sys.exit('✗ ' + '\n✗ '.join(bad))
     return names

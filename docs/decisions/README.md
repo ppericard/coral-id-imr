@@ -58,12 +58,14 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-03 | [Rule W27: a sheet script part is a lane once cut; a player file's part only once it takes its subject explicitly and a test with several subjects covers it](2026-12-03-w27-cut-part-lanes.md) | #1748 |
 | 2026-12-02 | [Cards seen and comparisons opened: a log in the sheet, joined to the answers by device](2026-12-02-cards-seen-log.md) | #1703 |
 | 2026-12-02 | [The fish's units are spelt subject:rank:Key; the old IMR entries stay chained in front, the device moves its ids once](2026-12-02-fish-id-switch.md) | #1722 |
 | 2026-12-02 | [The opening hold reads the full prediction, the format offset included](2026-12-02-hold-reads-full-prediction.md) | #1706 |
 | 2026-12-02 | [The sea slugs' species achievements: two more rungs, at 5 and 25 species at Advanced, beside 1, 10 and 50](2026-12-02-seaslug-species-ladder.md) | #1707 |
 | 2026-12-02 | [Selection in shadow: both candidate selectors run on the device, in memory; the log record comes with the sheet step](2026-12-02-selection-in-shadow.md) | #1720 |
 | 2026-12-02 | [The species' hidden checklist: a box per species, ticked on right answers on two different days, kept by the replay](2026-12-02-species-box.md) | #1718 |
+| 2026-12-02 | [The species' group exam: the species of a family or a genus learned together once every box is ticked](2026-12-02-species-group-exam.md) | #1726 |
 | 2026-12-02 | [Rule W27 by part: each core/*.js part is its own lane; core.js and Code.gs's copy are regenerated on a conflict](2026-12-02-w27-by-part.md) | #1711 |
 | 2026-12-02 | [Within reach: a unit, an Again or a duel the player cannot answer near the aim is set aside, softly](2026-12-02-within-reach.md) | #1701 |
 | 2026-12-01 | [The Lab's look-alike games draw their pair through the quiz's duel draw, so they favour what players confuse](2026-12-01-lab-duels-favour-confusions.md) | #1676 |

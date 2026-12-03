@@ -34,8 +34,9 @@ const ROOT = path.join(__dirname, '..'),
 const REF = `const introduced0 = n => !closed(n) && (asked(n) || n in introMap());
 const genScore0 = n => scoreOf(P[n], P, n);
 const examOn0 = n => {
-  const s = P[n] || {};
-  return !s.mx && !(GX(n) || {}).noex && examOpen(s, P, n) && !lookLeft(n).length && (!!s.ex || !matesLeft(n).length);
+  const s = P[n] || {},
+    g = GX(n) || {};
+  return !s.mx && (!g.noex || grpOn(g)) && examOpen(s, P, n) && !lookLeft(n).length && (!!s.ex || !matesLeft(n).length);
 };
 const cbPlay0 = () => [...slateGenera(), ...bonusList()].filter(n => !closed(n));
 const cbGenera0 = () => cbPlay0().filter(n => (P[n] || {}).ok > 0);

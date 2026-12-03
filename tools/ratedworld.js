@@ -245,9 +245,12 @@ const photoGen = (seed, f, salt = 'photo ') => gen((seed * 2654435761) ^ idHash(
 // The study's switches of a job (learnsim --draw, --easenoise), set by runOne and runPop before the world and the engine are
 // made: draw, the fields of model.js ONE (the one draw, REE-245) to set in the app's vm (none: today's draw); easeNoise, the
 // judged ease's noise in the world (RATED.EASE.NOISE).
-const STUDY = {draw: null, ease0: RATED.EASE.NOISE};
+// perDay: the clock moves a day every perDay answers (0: no day passes; learnsim --per-day), for what needs days: the species'
+// boxes tick on right answers on two different days (core.js bxStep), so a species' group exam (model.js grpPassed) can pass.
+const STUDY = {draw: null, ease0: RATED.EASE.NOISE, perDay: 0};
 function study(j) {
   STUDY.draw = j.draw && Object.keys(j.draw).length ? j.draw : null;
+  STUDY.perDay = Number(j.perDay) > 0 ? Math.floor(Number(j.perDay)) : 0;
   RATED.EASE.NOISE = j.easeNoise !== undefined && j.easeNoise !== null ? j.easeNoise : STUDY.ease0;
 }
 const piOf = seed => RATED.PI * normal(gen((seed * 2246822519) ^ 0x3c6ef372));
@@ -382,7 +385,10 @@ function engine(U, W, {app = 'truth', seed = 1, beyond = '', calib = null, id = 
   );
   // A level opens in a group (model.js openFresh, openGroup, levelTop, lvlNeed; rule L4): an app without them opens one
   // unit at a time, within the rank share (shareRoom), as before. __groups: INTRO.START where the app has them (spUnits).
-  ['openFresh', 'openGroup', 'levelTop', 'lvlNeed', 'rankKind'].forEach(k => (M[k] = vm.runInContext(`typeof ${k} === 'function' ? ${k} : null`, ctx)));
+  // The species' group exam and box (model.js grpOf, boxQual, boxAnswer, grpLearn): none in an app without them.
+  ['openFresh', 'openGroup', 'levelTop', 'lvlNeed', 'rankKind', 'grpOf', 'boxQual', 'boxAnswer', 'grpLearn', 'examOn'].forEach(
+    k => (M[k] = vm.runInContext(`typeof ${k} === 'function' ? ${k} : null`, ctx))
+  );
   ctx.__groups = M.openGroup ? M.INTRO.START : 0;
   Object.assign(ctx, {introduced: M.introduced, asked: M.asked, askedOpen: M.askedOpen, introMap: M.introMap, imrSaid: M.imrSaid, genScore: M.genScore, LV_AT: M.LV_AT});
   // Told the truth: every photo's and unit's difficulty as the world has it. photoDiff (a function declaration, so on
@@ -463,8 +469,8 @@ const typedOthers = (G, list, t, met) =>
 // 'item' (the gain depends on the answer, as learnsim's item learner: a miss teaches MISS times more, the unit wrongly
 // given PICKED, a card as one right answer).
 const ITEM = {MISS: 1.5, PICKED: 0.5};
-function runOne(U, {profile, seed, N, cps, photos = 'normal', app = 'truth', beyond = '', learner = 'count', subject, coralSd, keep = false, calib = null, spknow = true, live = 0, liveOff = false, draw = null, easeNoise = null}) {
-  study({draw, easeNoise});
+function runOne(U, {profile, seed, N, cps, photos = 'normal', app = 'truth', beyond = '', learner = 'count', subject, coralSd, keep = false, calib = null, spknow = true, live = 0, liveOff = false, draw = null, easeNoise = null, perDay = null}) {
+  study({draw, easeNoise, perDay});
   if (subject) U = unitsOf(subject);
   if (!U.slate) U = unitsOfX(U);
   const W = world(U, seed, photos, coralSd ? {coralSd} : {}),
@@ -532,6 +538,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
     plat = {best: 0, since: 0, max: 0},
     lv = [];
   let rights = 0,
+    nAns = 0,
     blk = {n: 0, ok: 0};
   // the questions of the exam, and those that showed a reserved photo (model.js examSet: an exam question on one)
   const qs = {exam: 0, held: 0, heldOk: 0};
@@ -555,7 +562,8 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
   // Below the subject's base level (a class of its own: app.js kindRank), for the measure of the choices (uo).
   const below = n => !!ctx.kindRank(n);
   const P = () => ctx.P,
-    tick = () => (ctx.CLOCK.t += 10000), // each question, quiz or live, 10 s after the one before (engine CLOCK)
+    // each question, quiz or live, 10 s after the one before (engine CLOCK); a day more every STUDY.perDay answers
+    tick = () => (ctx.CLOCK.t += 10000 + (STUDY.perDay && ++nAns % STUDY.perDay === 0 ? 864e5 : 0)),
     shown = () => (U.tree ? C.treeScore(ctx.P, U.tree, ctx.SUBJ.score).pct : M.progPct(slate));
   // One answer. Its bars read P's false-alarm counters (core.js faOf: the scan's values, kept by scoreAnswer, so a
   // read is O(1) whatever the run's length).
@@ -626,6 +634,8 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       // sex or colour phase; model.js varKind), for learncmp's phEasy and phOther
       Math.max(0, ...ph.map(p => C.VAR_KINDS.indexOf(M.varKind(t, p))))
     ]);
+    // A species' box (quiz.js recordAnswer: core.js bxStep), read before the scorer moves the bar and the photo memory.
+    const bxQ = M.boxQual ? M.boxQual(t, ok, exam, ph.map(p => p.f)) : false;
     const q = scoreQ(M, ctx, G, {t, c, ok, k, chs, seen: ph});
     const res = C.scoreAnswer(P(), q);
     if (typeof res.e === 'number') M.holdStep(res.e, ok); // the opening hold (quiz.js answer)
@@ -641,11 +651,15 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
       ex.t = (ex.t || 0) + (typed ? 1 : 0);
       ex.v = [...new Set([...(ex.v || []), ph[0].view].filter(Boolean))]; // the views the exam showed (examSet)
       ex.at = M.tally(); // on the answer clock (model.js tally), as quiz.js answer keeps it
-      if (M.examPassed(t, ex)) ((s.mx = 1), delete s.ex);
+      if (M.grpOf && M.grpOf(t)) s.ex = ex; // a species: its group's exam, passed below
+      else if (M.examPassed(t, ex)) ((s.mx = 1), delete s.ex);
       else s.ex = ex;
     }
     if (!ok && G[c] && P()[c]) delete P()[c].ex;
     if (!ok) [t, ...(G[c] ? [c] : [])].forEach(n => P()[n] && P()[n].mx && !M.mxKept(n) && delete P()[n].mx);
+    // The species' boxes and the group's exam (quiz.js recordAnswer: core.js bxStep, model.js grpPassed).
+    if (M.boxAnswer) M.boxAnswer(t, ok, bxQ, !ok && G[c] ? c : '', ctx.CLOCK.t);
+    if (ok && M.grpLearn && M.grpLearn(t).length) qs.groups = (qs.groups || 0) + 1;
     // The learner learns: by the number of answers, or by the answer (ITEM).
     if (learner === 'item') {
       teach(t, ok ? 1 : ITEM.MISS);
@@ -693,6 +707,10 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
                 met: Lm.length,
                 ow: L.filter(n => M.genScore(n) + 1e-9 >= M.LV_AT[0]).length,
                 adv: L.filter(n => M.genScore(n) + 1e-9 >= M.LV_AT[1]).length,
+                // at the exam's entry (model.js examOn), the species' boxes ticked (bx 1) and the units learned (s.mx)
+                ex: L.filter(n => M.introduced(n) && M.examOn && M.examOn(n)).length,
+                box: L.filter(n => (P()[n] || {}).bx === 1).length,
+                lrn: L.filter(n => (P()[n] || {}).mx).length,
                 dStar: mean(dm),
                 over: mean(Lm.map((n, j) => M.genScore(n) - dm[j]))
               }
@@ -880,8 +898,8 @@ function rateErr(st, TW, W) {
 // seconds, gap their knowledge-gap term (secOf), every the rounds between two refreshes of the ratings served. Returns
 // {runs: one per player (runOne's), pop: {seed, times, gap, rho (beta against d), at: [{q, err, errW, corr, gdErr,
 // photos}]}}; keep: also the log, the world W and its seconds TW (an app world's stats and truth from a population).
-function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject, coralSd, profiles, times = 'rho25', every = 25, keep = false, beyond = '', gap = 0, calib = null, spknow = true, draw = null, easeNoise = null}) {
-  study({draw, easeNoise});
+function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject, coralSd, profiles, times = 'rho25', every = 25, keep = false, beyond = '', gap = 0, calib = null, spknow = true, draw = null, easeNoise = null, perDay = null}) {
+  study({draw, easeNoise, perDay});
   if (subject) U = unitsOf(subject);
   if (!U.slate) U = unitsOfX(U);
   // The corals only: the sheet rates the replayed subject's photos (Code.gs stats_), and a fish photo
@@ -938,10 +956,10 @@ async function main(o) {
   if (pop && o.live) throw new Error('--live: not with --app sheet (the population runs no live answers); use --app truth or own');
   // --app sheet: one job per seed, the whole population (runPop); else one per (profile, seed).
   for (let s = o.seed0 + 1; s <= o.seed0 + o.seeds; s++)
-    if (pop) jobs.push({pop: 1, subject: o.subject, seed: s, N: o.N, cps, photos: o.dist, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, profiles: o.profiles, times: o.times, every: o.every, gap: o.gap || 0, calib: o.calib || null, spknow: o.spknow !== false, draw: o.draw || null, easeNoise: o.easeNoise ?? null});
+    if (pop) jobs.push({pop: 1, subject: o.subject, seed: s, N: o.N, cps, photos: o.dist, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, profiles: o.profiles, times: o.times, every: o.every, gap: o.gap || 0, calib: o.calib || null, spknow: o.spknow !== false, draw: o.draw || null, easeNoise: o.easeNoise ?? null, perDay: o.perDay ?? null});
     else
       for (const profile of o.profiles)
-        jobs.push({subject: o.subject, profile, seed: s, N: o.N, cps, photos: o.dist, app: o.app, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, calib: o.calib || null, spknow: o.spknow !== false, live: o.live || 0, liveOff: !!o.liveOff, draw: o.draw || null, easeNoise: o.easeNoise ?? null});
+        jobs.push({subject: o.subject, profile, seed: s, N: o.N, cps, photos: o.dist, app: o.app, beyond: o.beyond, learner: o.learner, coralSd: o.coralSd, calib: o.calib || null, spknow: o.spknow !== false, live: o.live || 0, liveOff: !!o.liveOff, draw: o.draw || null, easeNoise: o.easeNoise ?? null, perDay: o.perDay ?? null});
   const runs = [],
     planned = jobs.length,
     budget = o.budget || new CB.Budget(), // learnsim's clock, started when the slot was held
