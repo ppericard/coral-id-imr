@@ -5,9 +5,11 @@
   python3 tools/brief.py --short   5 lines at most (the SessionStart hook in .claude/settings.json)
   python3 tools/brief.py --time    one line: Manila time and the Rule 0 window (the UserPromptSubmit hook; offline)
   --time --night-due               legacy hook flag: report that the first message and delivery status are unknown
-  python3 tools/brief.py --checkin what every `send_later` check-in runs (REE-244): the time line, Linear's Next view
-                                   link (count unknown: no Linear access), open PRs, the merge queue and its log's
-                                   last line, today's agent launches, then tools/checkin.md
+  python3 tools/brief.py --checkin what every `send_later` check-in runs (REE-244): the time line, then in mode auto a
+                                   warning for the last agent launch and for the last sweep when older than one check-in
+                                   interval (REE-302), Linear's open-issue views (every column; count unknown: no Linear
+                                   access), open PRs, the merge queue and its log's last line, today's agent launches,
+                                   the time of the last launch and of the last sweep, then tools/checkin.md
   --at HH:MM                      pretend it is that Manila time (tests)
 
 It prints the Manila time and the Rule 0 window (AGENTS.md Rule 0), the open PRs (checks, the needs-pierre label, age),
@@ -510,16 +512,22 @@ def status_notes():
     return (last.group(1) if last else None), (checked.group(1).strip() if checked else None)
 
 
-def work_mode():
-    """The work mode Pierre set, from the `Mode:` line of docs/STATUS.md (docs/INTEGRATOR.md "Work modes"): 'auto' or
-    'pilote'; none written, or unreadable, means pilote."""
+def mode_name():
+    """The work mode Pierre set, from the `Mode:` line of docs/STATUS.md (docs/INTEGRATOR.md "Work modes"): 'auto',
+    'pilote', or None when none is written or the file is unreadable (which means pilote)."""
     try:
         text = open(os.path.join(ROOT, 'docs/STATUS.md'), encoding='utf8').read()
     except OSError:
         text = ''
     m = re.search(r'^Mode: (auto|pilote)\b', text, re.M)
-    if m:
-        return 'Mode: %s (docs/STATUS.md)' % m.group(1)
+    return m.group(1) if m else None
+
+
+def work_mode():
+    """The mode line: 'Mode: auto (docs/STATUS.md)'; none written, or unreadable, means pilote."""
+    name = mode_name()
+    if name:
+        return 'Mode: %s (docs/STATUS.md)' % name
     return 'Mode: pilote (no mode line in docs/STATUS.md: pilote until Pierre says otherwise)'
 
 
@@ -538,20 +546,33 @@ def tracker_line():
 # --- The check-in (REE-244) ----------------------------------------------------------------------------------------------
 # The integrator's `send_later` check-ins drive its nights. Their prompt is one fixed line that runs `--checkin`, which
 # prints the live signals and then tools/checkin.md, the reviewed text of what every check-in does. The work's source
-# is Linear's Next view: the brief has no Linear credentials, so it gives the view's link and never a count.
+# is every open issue of Linear's team REE, whatever its column: the brief has no Linear credentials, so it gives the
+# views' links and never a count.
 
 CHECKIN = 'tools/checkin.md'
 NEXT_LABEL = 'Next (ready to start)'  # the Next view's link text in INTEGRATOR.md "Linear"
+NOW_LABEL = 'Now'
+TEAM_VIEWS = ('active', 'backlog')  # the link texts in docs/ROADMAP.md: together, every open issue of team REE
+
+
+def md_link(path, section, label):
+    """The URL of the markdown link `label` in the file `path` (in its `## section` when given), or None."""
+    try:
+        text = open(os.path.join(ROOT, path), encoding='utf8').read()
+        if section:
+            text = re.search(r'^## %s\n(.*?)(?=^## |\Z)' % re.escape(section), text, re.M | re.S).group(1)
+        return re.search(r'\[%s\]\((https://[^)\s]+)\)' % re.escape(label), text).group(1)
+    except (OSError, AttributeError):
+        return None
 
 
 def next_line():
-    try:
-        text = open(os.path.join(ROOT, 'docs/INTEGRATOR.md'), encoding='utf8').read()
-        sec = re.search(r'^## Linear\n(.*?)(?=^## |\Z)', text, re.M | re.S).group(1)
-        url = re.search(r'\[%s\]\((https://[^)\s]+)\)' % re.escape(NEXT_LABEL), sec).group(1)
-    except (OSError, AttributeError):
-        url = 'link in docs/INTEGRATOR.md "Linear"'
-    return 'Linear Next view: %s · Todo count unknown: open the view (the brief has no Linear access)' % url
+    """Step 3 of tools/checkin.md is every open issue, whatever its column, never the Todo view alone: the team's
+    active and backlog views (docs/ROADMAP.md), then the Now and Next saved views (docs/INTEGRATOR.md "Linear")."""
+    views = ['%s %s' % (k, md_link('docs/ROADMAP.md', None, k) or '?') for k in TEAM_VIEWS]
+    views += ['%s %s' % (k, md_link('docs/INTEGRATOR.md', 'Linear', l) or '?') for k, l in (('Now', NOW_LABEL), ('Next', NEXT_LABEL))]
+    return ('Linear open issues: every one, whatever its column (Backlog, Todo, In Progress, In Review), not Todo alone: '
+            'step 3 of tools/checkin.md · views %s · count unknown (the brief has no Linear access)' % ' · '.join(views))
 
 
 # A queue or train process itself, not a shell whose command line merely names it: the program, then the script, then
@@ -614,6 +635,9 @@ def checkin(at):
         pool.shutdown(wait=False, cancel_futures=True)
     lines.append(queue_line())
     lines.append((launches(at) or 'Agent launches today: none logged') + ' · running agents: your task list (not visible here)')
+    info, warns = launch_signals(at)
+    lines += info
+    lines[1:1] = warns  # right after the time line: the omissions they name are the ones that cost a night (REE-302)
     try:
         text = open(os.path.join(ROOT, CHECKIN), encoding='utf8').read().strip()
     except OSError:
@@ -645,33 +669,95 @@ def drift_note(files):
             'into it unless that is the point (a trial)' % ', '.join(files))
 
 
-def launches(at):
-    """Today's Agent launches (Manila) as one line, or None when none was logged. Never raises."""
+def launch_log():
+    """Every logged Agent launch as (Manila datetime, entry), oldest first, or None when the log cannot be read.
+    Lines that do not parse are skipped. Never raises."""
     try:
         r = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--git-common-dir'], capture_output=True, text=True, timeout=3)
         path = os.environ.get('AGENT_LOG') or (os.path.join(os.path.abspath(os.path.join(ROOT, r.stdout.strip())), LAUNCH_LOG)
                                                if r.returncode == 0 else None)
-        day = manila_now(at).date()
-        ok, refused = {}, 0
+        rows = []
         with open(path, encoding='utf8') as f:
             for line in f:
                 try:
                     e = json.loads(line)
-                    if datetime.fromisoformat(e['t']).astimezone(MANILA).date() != day:
-                        continue
-                except (ValueError, KeyError, TypeError):
+                    rows.append((datetime.fromisoformat(e['t']).astimezone(MANILA), e))
+                except (ValueError, KeyError, TypeError, AttributeError):
                     continue
-                if not e.get('ok'):
-                    refused += 1
-                    continue
-                k = '%s/%s' % (e.get('model') or ('fork' if e.get('type') == 'fork' else '?'), e.get('effort') or '-')
-                ok[k] = ok.get(k, 0) + 1
     except (OSError, TypeError, subprocess.TimeoutExpired):
         return None
+    return sorted(rows, key=lambda row: row[0])
+
+
+def launches(at):
+    """Today's Agent launches (Manila) as one line, or None when none was logged. Never raises."""
+    rows = launch_log()
+    if rows is None:
+        return None
+    day = manila_now(at).date()
+    ok, refused = {}, 0
+    for t, e in rows:
+        if t.date() != day:
+            continue
+        if not e.get('ok'):
+            refused += 1
+            continue
+        k = '%s/%s' % (e.get('model') or ('fork' if e.get('type') == 'fork' else '?'), e.get('effort') or '-')
+        ok[k] = ok.get(k, 0) + 1
     if not ok and not refused:
         return None
     dist = ', '.join('%s %d' % kv for kv in sorted(ok.items(), key=lambda kv: (-kv[1], kv[0])))
     return 'Agent launches today: %d (%s)%s' % (sum(ok.values()), dist or 'none', '; %d refused' % refused if refused else '')
+
+
+# The check-in's own period is read from the one place that states it: "every N minutes day and night" in tools/checkin.md.
+SWEEP_MARK = 'Sweep'  # a sweep agent's launch description starts with it (tools/checkin.md step 4)
+
+
+def interval_minutes():
+    """The check-in interval in minutes, from tools/checkin.md; None when that file or the phrase is missing."""
+    try:
+        text = open(os.path.join(ROOT, CHECKIN), encoding='utf8').read()
+        return int(re.search(r'every (\d+) minutes day and night', text).group(1))
+    except (OSError, AttributeError, ValueError):
+        return None
+
+
+def since(seconds):
+    m = int(max(0, seconds) // 60)
+    return '%dm' % m if m < 120 else '%dh%02dm' % (m // 60, m % 60) if m < 48 * 60 else '%dd' % (m // 1440)
+
+
+def launch_signals(at, mode=None):
+    """(lines, warnings): the time and age of the last Agent launch and of the last sweep (an allowed launch whose
+    description starts with SWEEP_MARK), from the agent guard's log, whatever the day. In mode auto, a warning when one
+    is older than a check-in interval, or absent from a readable log: nothing in the printed signals showed the skipped
+    steps 3 and 4 of tools/checkin.md on the night of 2026-12-03/04 (REE-302, REE-244). Never raises."""
+    mode = mode or mode_name()
+    rows = launch_log()
+    if rows is None:
+        return ['Last agent launch: none logged · last sweep: none logged (no launch log)'], []
+    now = manila_now(at)
+    ok = [(t, e) for t, e in rows if e.get('ok')]
+    interval = interval_minutes()
+    lines, warns = [], []
+    for name, found, what, fix in (
+        ('Last agent launch', ok, 'agent launched',
+         'do step 3 of tools/checkin.md now (every open issue, whatever its column) and launch the ready work'),
+        ('Last sweep', [(t, e) for t, e in ok if str(e.get('desc') or '').startswith(SWEEP_MARK)], 'sweep',
+         'launch the step-4 Sonnet agent now, with a description starting "%s"' % SWEEP_MARK),
+    ):
+        if found:
+            t = found[-1][0]
+            age = (now - t).total_seconds()
+            lines.append('%s: %s (%s ago)' % (name, t.strftime('%a %d %b %H:%M'), since(age)))
+        else:
+            age = None
+            lines.append('%s: none in the launch log' % name)
+        if mode == 'auto' and interval and (age is None or age > interval * 60):
+            gap = since(age) if age is not None else 'as long as the launch log goes back'
+            warns.append('⚠ No %s for %s, more than one check-in interval (%d min): %s' % (what, gap, interval, fix))
+    return lines, warns
 
 
 MARKS_SRC = 'tests/docs.test.js'  # its DOC_MARKS block, RECORD_MARK and CHANGE_MARK (docs/decisions/2026-11-19-doc-size-marks.md)
@@ -862,6 +948,11 @@ def brief(short, at):
         lines[-1] += ' · ' + al
     elif al:
         lines.append(al)
+    ls_info, ls_warn = launch_signals(at)
+    if short:
+        lines[0] += ''.join(' · ' + w for w in ls_warn)  # only the warnings, on the line that always survives the cut
+    else:
+        lines += ls_info + ls_warn
     # Docs past their size mark (tests/docs.test.js DOC_MARKS): a warning, never a block; in the short brief on the last line.
     ml = marks_line(past_marks(), short)
     if ml and short:
