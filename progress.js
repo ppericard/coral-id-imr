@@ -831,7 +831,6 @@ function achSnap(A = store.get(ACHK, {}) || {}) {
     G = P[LEVEL],
     U = UNITS[SUBJ.id],
     C = U.core ? U.core() : [],
-    hunted = U.hunt ? U.hunt() : null,
     at = (list, k) => list.filter(n => lv(n) >= k).length;
   const groups = {},
     byUp = {},
@@ -874,14 +873,23 @@ function achSnap(A = store.get(ACHK, {}) || {}) {
     // The subject's top species (UNITS top: the fish's 20 circle-1 species most seen near Dauin, Q261; the sea slugs'
     // stars), each by its scientific name: how many, how many at Advanced or above; null for a subject without.
     top: U.top ? (L => ({total: L.length, adv: at(L, 3)}))(U.top()) : null,
-    // The hunts' part (core.js huntSnap, from what the subject declares: UNITS hunt) and its usual suspects (the species
-    // most seen near Dauin by common name, huntDef usual): null for a subject without.
-    hunt: huntSnap(hunted, P, lv),
-    usual: hunted && hunted.usual.length ? {total: hunted.usual.length, adv: at(hunted.usual, 3)} : null,
     // The subject's own basics feat (SUBJECTS basics.feat: _basics, _fbasics, _sbasics), read in the subject on screen.
     basics: !!A[(SUBJ.basics || {}).feat || '_basics'],
     fb: Array.isArray(A._fb) ? A._fb.length : 0
   };
+}
+// The snapshot every list is tested on: achSnap's counts and, for a subject that declares them and whose hunt data is built
+// (UNITS hunt: null until app.js huntOf has built it in idle time), the hunts' part (core.js huntSnap) and its usual suspects
+// (huntDef usual: the species most seen near Dauin by common name). Kept out of achSnap, which every subject's counts read.
+function achNow(A) {
+  const s = achSnap(A),
+    U = UNITS[SUBJ.id],
+    D = U && U.hunt ? U.hunt() : null;
+  if (!D) return s;
+  const lv = lvSteps();
+  s.hunt = huntSnap(D, P, lv);
+  s.usual = D.usual.length ? {total: D.usual.length, adv: D.usual.filter(n => lv(n) >= 3).length} : null;
+  return s;
 }
 // Full recount, once per device and record version (progress and achievements recalculated for everyone: docs/LEARNING.md,
 // docs/decisions/2026-11-18-decisions-from-comments-3.md): every achievement of every subject is tested again on that subject's progress with the current rules
@@ -898,8 +906,20 @@ const ACHS = () => SUBJECTS.find(x => x.ach).id,
   achReady = () =>
     !!(typeof DATA === 'object' && DATA && DATA.gen) &&
     achList().length > 0 &&
+    huntReady() && // its hunts' data, built in idle time: a recount before it would drop the hunts earned
     (typeof domRecalcAll !== 'function' || (domRecalcAll(), true)),
   achOwn = S => [...S.achs().filter(a => a.kind !== 'contrib'), ...huntsOf(S)];
+// Whether the subject in force has its hunts' data, or declares none (UNITS hunt gives null until app.js huntOf has built it).
+const huntReady = () => {
+  const U = UNITS[SUBJ.id];
+  return !(U && U.hunt) || U.hunt() !== null;
+};
+// The hunts' data just built (app.js huntSoon): a recount that waited for it runs, and the achievements page on screen draws
+// its Hunts section. The check itself comes with the next answer.
+function achHuntReady() {
+  achPending();
+  if (typeof hashNow === 'function' && hashNow() === 'ach') viewAch();
+}
 function achMigrate() {
   const A = store.get(ACHK, null);
   if (A && A._v === ACH_V) return;
@@ -910,7 +930,7 @@ function achMigrate() {
   SUBJECTS.filter(S => S.ach).forEach((S, i) =>
     inSubject(S.id, () => {
       const list = [...achOwn(S), ...(i ? [] : ACH_CONTRIB)];
-      if (achReady()) return achRecount(B, A, list, achSnap(B), t);
+      if (achReady()) return achRecount(B, A, list, achNow(B), t);
       held[S.id] = Object.fromEntries(list.filter(a => A && A[a.id]).map(a => [a.id, A[a.id]]));
     })
   );
@@ -933,7 +953,7 @@ function achPending(only) {
     inSubject(id, () => {
       if (!achReady()) return void (left[id] = old);
       const A = store.get(ACHK, {}) || {};
-      achRecount(A, old, achOwn(S), achSnap(A), Date.now());
+      achRecount(A, old, achOwn(S), achNow(A), Date.now());
       store.set(ACHK, A);
       done = true;
     });
@@ -960,7 +980,7 @@ function achCheck(silent) {
   achPending(SUBJ.id); // a recount waiting for this subject's data first: what it keeps is not new
   const had = store.get(ACHK, null),
     A = had || {},
-    ids = newAch(achSnap(A), A, achTests());
+    ids = newAch(achNow(A), A, achTests());
   if (!ids.length) {
     if (!had) store.set(ACHK, A);
     return achDot();
@@ -1319,6 +1339,7 @@ const loadAchs = () => {
 // Earned first, newest first; then the others, the most often earned first (the next within reach); each with the share
 // of players holding it, as on Steam.
 function viewAch() {
+  if (typeof huntSoon === 'function') huntSoon(); // the hunts' data, if the quiz has not asked for it (app.js)
   const A = store.get(ACHK, {}) || {},
     fresh = new Set(achShown());
   // Seen now: the quiet ones shown here lose their dot, and keep a "New" tag on this visit.

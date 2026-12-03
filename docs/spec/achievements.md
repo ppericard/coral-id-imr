@@ -140,9 +140,12 @@ of a kind gets none of it. The ids are at most 20 lowercase letters and digits, 
   commonness index, the least common first), each named at Advanced by either name. For a subject whose species carry that rank.
 - **Usual suspects** is not a hunt: `fusual`, in the fish's general list beside Local legend, the 20 species most seen near
   Dauin across every circle (`present.dauinU`, ties by the commonness index), each named at Advanced by its common name
-  (`achSnap` `usual`).
+  (`achNow` `usual`).
 
-Everything is read from the player's record as it is (`achSnap` `hunt`: `huntSnap` over the progress and the levels), so no
+The hunts' data is built in idle time for each tree made (`app.js` `huntSoon`, `huntOf`: null until then, so no hunt is tested
+or lost meanwhile, and a recount waits for it: `progress.js` `huntReady`), never in an answer. The snapshot the lists are
+tested on is `achNow`: `achSnap`'s counts, untouched, plus the hunts' part (`hunt`, `huntSnap` over the progress and the
+levels) and `usual` once the data is built. Everything is read from the player's record as it is, so no
 new synced field, no rules version and no `ACH_V` raise: a hunt added or a list changed is tested at the next check, and a
 recount gives what play gave. The lists follow the data: a pair added to the file later is a new hunt, a pair removed leaves
 at the next recount.

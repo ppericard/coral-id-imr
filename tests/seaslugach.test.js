@@ -56,11 +56,11 @@ function snapOf(lv, pct = 0, spLv = null, A = {}, {P = {}, hunt = null} = {}) {
     };
   vm.createContext(ctx);
   vm.runInContext(
-    cut(fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'), 'const achList = ', '\n// Full recount') + '\nthis.achSnap = achSnap;',
+    cut(fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'), 'const achList = ', '\n// Full recount') + '\nthis.achNow = achNow;',
     ctx
   );
   // out of the page's realm, so its arrays compare as plain ones
-  return {snap: JSON.parse(JSON.stringify(ctx.achSnap(A))), X, slate, sp, stars};
+  return {snap: JSON.parse(JSON.stringify(ctx.achNow(A))), X, slate, sp, stars};
 }
 
 // Sea slug basics done (REE-228; Pierre, 2026-11-26 17:46 Manila, «ok»: the rule of Fish basics' "Fin to tail"): the done
@@ -279,9 +279,9 @@ test('none on an empty snapshot, every one at full marks, the levels and groups 
   assert.ok(g2.has('ssnudi') && !g2.has('ssother'));
 });
 
-// The hunts (REE-56; core.js huntDef, progress.js achSnap hunt): the sea slugs' three declared pairs are pair hunts by the
+// The hunts (REE-56; core.js huntDef, progress.js achNow hunt): the sea slugs' three declared pairs are pair hunts by the
 // one rule, tested on the player's own record; a subject with no Dauin rank has no usual suspects (snapshot usual null).
-test('the sea slug snapshot: its declared pairs are hunted on the player record (achSnap hunt)', () => {
+test('the sea slug snapshot: its declared pairs are hunted on the player record (achNow hunt)', () => {
   const photos = id => Array.from({length: 3}, (_, i) => ({f: `${id}-${i}.webp`, sp: id}));
   const def = (X, U) => {
     const gen = {...X.gen},
@@ -311,7 +311,7 @@ test('the sea slug snapshot: its declared pairs are hunted on the player record 
   assert.strictEqual(s.usual, null, 'no Dauin rank: no usual suspects');
   assert.strictEqual(snap(P, new Set([ua])).hunt.n, 0, 'one side not named');
   assert.strictEqual(snap({}, adv).hunt.n, 0, 'nothing answered');
-  assert.strictEqual(snapOf(() => 3).snap.hunt, null, 'a subject that gives no hunt data: no hunt part');
+  assert.ok(!('hunt' in snapOf(() => 3).snap), 'a subject that gives no hunt data (or not yet): no hunt part, the counts as before');
   const L = C.huntBuild(D, 'ss');
   assert.deepStrictEqual(C.newAch(s, {}, L), ['ssh' + first.key], 'the pair hunt is earned, the other two not');
 });

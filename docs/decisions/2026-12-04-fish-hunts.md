@@ -51,6 +51,9 @@ The integrator's calls, easy to correct (the design note's section 9 left them t
   `core.js` copy carries the code (a changes file, rule D3); it only counts the new ids.
 - `fish.json` `lookalikes` gains the optional `hunt` of each pair, written by `tools/build_fish.py` from
   `tools/fish_lookalikes.json`.
+- The hunts' data is built in idle time, not in an answer (answer cost: building it from every species' photos took about
+  100,000 calls, which the first answer paid), and the hunts are tested on `achNow`, not on `achSnap`, whose counts the
+  rated-world tests compare with the code before.
 - `tests/fishjuvdiff.test.js` lets `huntDef` read `jd` (Baby faces), the one reader besides the juvenile card; the draw, the
   ease and the judging still never read it.
 - Timing (rule L8): see the PR; the hard combinations from the players' confusions (design note 4.4) stay for later.

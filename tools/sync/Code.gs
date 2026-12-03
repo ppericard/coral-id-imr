@@ -10984,7 +10984,15 @@ const CORE_ = (function () { const module = {exports: {}};
   // most photos among the sexes and colour phases); rare [{units}] (the HUNT.RARE species seen by the fewest observers near
   // Dauin, of those seen there); usual [unit] (the HUNT.USUAL species by common name seen by the most). Null without data.
   const HUNT = {FILES: 3, YOUNG: 2, PHASE: 2, PAIRS: 5, BABY: [10, 30], PHASED: 10, USUAL: 20, RARE: 10};
+  // huntSteps is huntDef as a generator that yields every few species, so the app builds it in small idle slices (app.js
+  // huntSoon) instead of one long task; huntDef runs it to its end.
   function huntDef(F, X) {
+    const g = huntSteps(F, X);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
+  }
+  function* huntSteps(F, X) {
     if (!F || !X || !X.gen) return null;
     const by = new Map((F.species || []).map(s => [s.id, s])),
       units = {},
@@ -11016,9 +11024,16 @@ const CORE_ = (function () { const module = {exports: {}};
         lists(X.gen[fid]).forEach(p => p && p.f && p.sp && (out[p.sp] = out[p.sp] || new Map()).set(p.f, phaseOf(p)));
         return out;
       })());
+    // A species' photos are its family's own (the fish); a species whose family unit holds none (the sea slugs' units start at
+    // the genus) takes them from its units' views. Read once each.
+    const kept = new Map();
     const photos = id => {
-      const out = new Map(((by.get(id) || {}).family && famPics(by.get(id).family)[id]) || []);
-      Object.values(units[id] || {}).forEach(u => lists(X.gen[u]).forEach(p => p && p.f && p.sp === id && out.set(p.f, phaseOf(p))));
+      if (kept.has(id)) return kept.get(id);
+      const base = (by.get(id) || {}).family && famPics(by.get(id).family)[id],
+        out = new Map(base || []);
+      if (!out.size)
+        Object.values(units[id] || {}).forEach(u => lists(X.gen[u]).forEach(p => p && p.f && p.sp === id && out.set(p.f, phaseOf(p))));
+      kept.set(id, out);
       return out;
     };
     const files = (id, stage) => [...photos(id)].filter(([, ph]) => stage !== 'juvenile' || ph === 'juvenile').map(([f]) => f);
@@ -11055,8 +11070,10 @@ const CORE_ = (function () { const module = {exports: {}};
     );
     const young = [],
       phased = [];
-    (F.species || []).forEach(s => {
-      if (!named(s.id)) return;
+    let n = 0;
+    for (const s of F.species || []) {
+      if (!named(s.id)) continue;
+      if (++n % 8 === 0) yield;
       if (s.jd && s.jd.d === true) {
         const f = files(s.id, 'juvenile');
         if (f.length >= HUNT.YOUNG) young.push({units: units[s.id], files: f});
@@ -11067,20 +11084,21 @@ const CORE_ = (function () { const module = {exports: {}};
         .sort((x, y) => y.length - x.length)
         .slice(0, 2);
       if (top.length === 2 && top.every(L => L.length >= HUNT.PHASE)) phased.push({units: units[s.id], ph: top});
-    });
-    const seenBy = s => (typeof (s.present || {}).dauinU === 'number' ? s.present.dauinU : null),
-      cmi = s => s.cmi || 0,
-      inGame = (F.species || []).filter(s => named(s.id) && seenBy(s) !== null);
-    const rare = inGame
-      .filter(s => seenBy(s) >= 1)
-      .sort((x, y) => seenBy(x) - seenBy(y) || cmi(x) - cmi(y))
+    }
+    // the observers near Dauin and the commonness index of each species with a unit and the rank, read once each
+    const ranked = (F.species || [])
+      .filter(s => named(s.id) && typeof (s.present || {}).dauinU === 'number')
+      .map(s => ({id: s.id, n: s.present.dauinU, c: s.cmi || 0}));
+    const rare = ranked
+      .filter(x => x.n >= 1)
+      .sort((x, y) => x.n - y.n || x.c - y.c)
       .slice(0, HUNT.RARE)
-      .map(s => ({units: units[s.id]}));
-    const usual = inGame
-      .filter(s => units[s.id].cn)
-      .sort((x, y) => seenBy(y) - seenBy(x) || cmi(y) - cmi(x))
+      .map(x => ({units: units[x.id]}));
+    const usual = ranked
+      .filter(x => units[x.id].cn)
+      .sort((x, y) => y.n - x.n || y.c - x.c)
       .slice(0, HUNT.USUAL)
-      .map(s => units[s.id].cn);
+      .map(x => units[x.id].cn);
     return {pairs, young, phased, rare, usual};
   }
   // The snapshot's hunt part, from the definition D, the player's progress P ({unit: record}) and the levels lv (unit ->
@@ -14512,6 +14530,7 @@ const CORE_ = (function () { const module = {exports: {}};
     ACH_CONTRIB,
     HUNT,
     huntDef,
+    huntSteps,
     huntSnap,
     huntBuild,
     huntFor,

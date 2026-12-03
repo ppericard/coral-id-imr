@@ -153,6 +153,7 @@
     ACH_CONTRIB,
     HUNT,
     huntDef,
+    huntSteps,
     huntSnap,
     huntBuild,
     huntFor,
