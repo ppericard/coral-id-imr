@@ -8,6 +8,7 @@ reference photos it puts in play (ref_play: cap, then its judged_sure), tools/ju
 Until 2026-11-15 this script also wrote them into the stopgap list of fish-photos.json (retired: every fish
 photo in play is on R2, fish-game.json). The sea slugs' rubric (judging/SEASLUG.md) is the same code with its own
 differences (RUBRICS; cap and with_flag take the subject): tools/judging_fish.py --subject seaslug judges their candidates.
+The corals' rubric (judging/BRIEF.md "Ease: 1 to 5", judging/GRID.md) has its RUBRICS entry; no pass runs on it yet.
 This script:
   - prints the summary of the photos in play (fish-game.json): counts per tag, very easy photos (ease 4-5) per entry,
     circle-1 entries short of them (the circles in force: the content editor's moves in curation.json laid over
@@ -57,6 +58,14 @@ RUBRICS = {
     "seaslug": {"code": re.compile(r"^([pohtdv])([01])([gd])([0-3])([smb])([lms])([1sokx])([jcawf]*)([1-5])$"),
                 "flags": "jcawf", "count": NEW_COUNT, "views3": "v", "views4": "ht", "part4": True, "blur2": "b",
                 "typical": "0c"},
+    # The corals' rubric (judging/BRIEF.md "Ease: 1 to 5", judging/GRID.md): the same seven positions, so core.js refScore and
+    # refLevel read a coral code as they read the others. The pose is the reference or off it (p, o: a coral has no head-on,
+    # rear or top view, so nothing caps by view), light g or d, the flag w only (no juvenile, camouflage nor out-of-water flag:
+    # a coral out of the water is excluded, never judged). The caps are the shared ones: x, colour loss 3 and blur b at most 2,
+    # colour loss 2 at most 3, a partial subject at most 4. No judging file takes a coral code yet; only cap and with_flag
+    # read this entry until the pass's tooling lands (REE-386).
+    "coral": {"code": re.compile(r"^([po])([01])([gd])([0-3])([smb])([lms])([1sokx])([w]*)([1-5])$"),
+              "flags": "w", "count": NEW_COUNT, "views3": "", "views4": "", "part4": True, "blur2": "b", "typical": "0"},
 }
 
 
