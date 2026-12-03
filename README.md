@@ -52,7 +52,8 @@ the sheet off (the error "local copy: the sheet is off"), so tests answer it wit
 ## Test
 
 CI ([checks.yml](.github/workflows/checks.yml), [smokes.yml](.github/workflows/smokes.yml); Node 26, Python 3.15,
-Playwright 1.65.1; no `package.json`) runs what you can run by hand:
+Playwright 1.65.1, Prettier and terser pinned by the lockfile in [tools/ci](tools/ci/package.json); the app itself has no
+`package.json` and no build: rule W12) runs what you can run by hand:
 
 ```sh
 node tests/run.js                 # the fast tier: the unit tests without the `// @slow` ones, through the machine slot

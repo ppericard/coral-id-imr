@@ -50,7 +50,9 @@ test('Playwright is installed for every world, Chromium for the app world only',
   const i = Y.indexOf('- name: Install Playwright'),
     block = Y.slice(i, Y.indexOf('\n      - ', i + 1));
   assert.doesNotMatch(block, /^\s+if:/m);
-  assert.match(step('Install Playwright'), /npm install .*playwright@/);
+  // From the lockfile of the CI tools (rule W12), taken from the commit the workflow runs on, not from before or after.
+  assert.match(step('Install Playwright'), /npm ci --ignore-scripts /);
+  assert.match(step('Install Playwright'), /ci-lock\/tools\/ci\/package-lock\.json/);
   assert.match(step('Install Playwright'), /if \[ "\$WORLD" != rated \]; then npx playwright install --with-deps chromium; fi/);
 });
 
