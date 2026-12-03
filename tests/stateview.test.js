@@ -115,6 +115,7 @@ function pages(W, check) {
       startEventsOf: C.startEventsOf,
       SHEET_FLOOR: C.SHEET_FLOOR,
       BONUS: C.BONUS,
+      BONUS_U: C.BONUS, // (app.js: the same genera by their ids; this made-up world names its genera by their names)
       LV_AT,
       INTRO: {START: W.START},
       window: {VIEW_CHECK_ON: check},

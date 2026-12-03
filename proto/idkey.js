@@ -344,7 +344,7 @@ LAB.add({
           k = L.length > 8 ? 7 : 8;
         return (
           L.slice(0, k)
-            .map(n => `<img src="${thumb(n, v)}" alt="${esc(n)}" title="${esc(n)}" loading="lazy">`)
+            .map(n => `<img src="${thumb(n, v)}" alt="${esc(unameT(n))}" title="${esc(unameT(n))}" loading="lazy">`)
             .join('') + (L.length > k ? `<span class="ikplus">+${L.length - k}</span>` : '')
         );
       };
@@ -363,14 +363,14 @@ LAB.add({
         mode = lay === 'auto' ? (left.length <= 12 ? 'mosaic' : 'cover') : lay;
       const ph = (n, p, v) => {
         flat.push({...p, genus: n, view: v});
-        return `<button type="button" class="zoom ikph" data-z="${flat.length - 1}"><img src="${img(p, 's')}" srcset="${srcset(p)}" sizes="(max-width:700px) 50vw, 360px" alt="${esc(n)}, ${esc(VIEW_LABEL[v] || v)}" loading="lazy"></button>`;
+        return `<button type="button" class="zoom ikph" data-z="${flat.length - 1}"><img src="${img(p, 's')}" srcset="${srcset(p)}" sizes="(max-width:700px) 50vw, 360px" alt="${esc(unameT(n))}, ${esc(VIEW_LABEL[v] || v)}" loading="lazy"></button>`;
       };
       const tools = n =>
-        `<span class="iktools"><button type="button" class="chip" data-out="${esc(n)}" title="Rule out ${esc(n)}">Rule out</button>${notIMR(n) ? '' : `<button type="button" class="chip" data-cmpk="${esc(n)}" aria-pressed="${S.cmp.includes(n)}">Compare</button>`}</span>`;
+        `<span class="iktools"><button type="button" class="chip" data-out="${esc(n)}" title="Rule out ${esc(unameT(n))}">Rule out</button>${notIMR(n) ? '' : `<button type="button" class="chip" data-cmpk="${esc(n)}" aria-pressed="${S.cmp.includes(n)}">Compare</button>`}</span>`;
       // Clicking a genus name opens it in place (all its photos, bigger, with the ID cues); the sheet is a small link.
       const isX = n => S.open.has('x:' + n);
       const head = n =>
-        `<span class="ikhead"><button type="button" class="ikname" data-x="${esc(n)}" aria-expanded="${isX(n)}"><i>${esc(n)}</i></button><a class="iksheetl" href="${genLink(n)}" title="Open the ${esc(n)} sheet">Sheet ↗</a></span><small>${notIMR(n) ? `<b class="ikxtag">${xtag(n)}</b>` : tag(n)} · ${esc(altName(G[n].fam))}${G[n].ig ? ` · ${ORG.short} group ${G[n].ig}` : ''}</small>`;
+        `<span class="ikhead"><button type="button" class="ikname" data-x="${esc(n)}" aria-expanded="${isX(n)}"><i>${esc(unameT(n))}</i></button><a class="iksheetl" href="${genLink(n)}" title="Open the ${esc(unameT(n))} sheet">Sheet ↗</a></span><small>${notIMR(n) ? `<b class="ikxtag">${xtag(n)}</b>` : tag(n)} · ${esc(altName(G[n].fam))}${G[n].ig ? ` · ${ORG.short} group ${G[n].ig}` : ''}</small>`;
       // Many varied examples at a glance, as on the paper Coral Finder's pages: cover first, then round-robin over
       // colony / closer / corallites (featured photos lead each view), a different observation each time when possible.
       // With one view picked, only that view's photos (all views when the genus has none of it).
@@ -489,9 +489,9 @@ LAB.add({
         ${any ? nextChecks(F, left.length ? left : close) : ''}
         ${left.length ? `${hd}<div class="${mode === 'mosaic' ? 'ikrows' : mode === 'sheet' ? 'iksheets' : 'ikgrid'}">${left.map(n => (isX(n) && mode === 'mosaic' ? big(n) : mode === 'mosaic' ? mosaic(n) : mode === 'sheet' ? sheet(n) : tile(n))).join('')}</div>` : `<p class="note">No ${XON ? '' : ORG.short + ' '}genus fits every clue: one of them may be wrong. Check the closest genera below.</p>`}
         ${close.length ? (foldOff ? `<details class="ikoff"><summary class="ikgrp">${close.length} genera one clue off <small>in case a clue was misjudged</small></summary><div class="ikgrid">${close.map(n => tile(n, true)).join('')}</div></details>` : `<h3 class="ikgrp">One clue off <span class="ikn">${close.length}</span> <small>in case a clue was misjudged</small></h3><div class="ikgrid">${close.map(n => tile(n, true)).join('')}</div>`) : ''}
-        ${rest.length ? `<details class="ikrest"><summary>${rest.length} other genera <small>two clues off or more</small></summary><p class="ikchosen">${rest.map(n => `<a class="chip" href="${genLink(n)}"><img src="${thumb(n, 'macro')}" alt=""><i>${esc(n)}</i></a>`).join('')}</p></details>` : ''}
-        ${near.length ? `<p class="iknear"><span class="label">Also check these look-alikes</span>${near.map(n => `<a class="chip" href="${notIMR(n) || notIMR(left[0]) ? genLink(n) : hr(`cmp-${left[0]}|${n}`)}"${(G[left[0]].lsrc || {})[n] ? ` title="${esc(G[left[0]].lsrc[n])}"` : ''}><img src="${thumb(n, 'macro')}" alt=""><i>${esc(n)}</i></a>`).join('')}</p>` : ''}
-        ${S.out.size ? `<p class="ikouts"><span class="label">Ruled out</span>${[...S.out].map(n => `<button type="button" class="chip" data-back="${esc(n)}" title="Bring back"><i>${esc(n)}</i> ↺</button>`).join('')}</p>` : ''}`;
+        ${rest.length ? `<details class="ikrest"><summary>${rest.length} other genera <small>two clues off or more</small></summary><p class="ikchosen">${rest.map(n => `<a class="chip" href="${genLink(n)}"><img src="${thumb(n, 'macro')}" alt=""><i>${esc(unameT(n))}</i></a>`).join('')}</p></details>` : ''}
+        ${near.length ? `<p class="iknear"><span class="label">Also check these look-alikes</span>${near.map(n => `<a class="chip" href="${notIMR(n) || notIMR(left[0]) ? genLink(n) : hr(`cmp-${left[0]}|${n}`)}"${(G[left[0]].lsrc || {})[n] ? ` title="${esc(G[left[0]].lsrc[n])}"` : ''}><img src="${thumb(n, 'macro')}" alt=""><i>${esc(unameT(n))}</i></a>`).join('')}</p>` : ''}
+        ${S.out.size ? `<p class="ikouts"><span class="label">Ruled out</span>${[...S.out].map(n => `<button type="button" class="chip" data-back="${esc(n)}" title="Bring back"><i>${esc(unameT(n))}</i> ↺</button>`).join('')}</p>` : ''}`;
       $main.querySelectorAll('[data-z]').forEach(b => (b.onclick = () => zoom(flat, Number(b.dataset.z))));
       const off = $main.querySelector('.ikoff');
       if (off) off.ontoggle = () => (off.open ? S.open.add('off') : S.open.delete('off'));
@@ -969,7 +969,7 @@ LAB.add({
     };
     // Shortlist card: closer view and corallites side by side, big enough to compare at a glance.
     const genCard = n =>
-      `<button type="button" class="ikgc" data-gx="${esc(n)}"><span class="ikgp"><img src="${thumb(n, 'medium')}" alt="" loading="lazy"><img src="${thumb(n, 'macro')}" alt="" loading="lazy"></span><i>${esc(n)}</i></button>`;
+      `<button type="button" class="ikgc" data-gx="${esc(n)}"><span class="ikgp"><img src="${thumb(n, 'medium')}" alt="" loading="lazy"><img src="${thumb(n, 'macro')}" alt="" loading="lazy"></span><i>${esc(unameT(n))}</i></button>`;
     function drawStart(F) {
       const pool = names.filter(n => !S.out.has(n)),
         left = pool.filter(n => pen(n, F) === 0);
@@ -1070,8 +1070,8 @@ LAB.add({
       $cmp.hidden = !S.cmp.length;
       $cmp.innerHTML =
         S.cmp.length === 2
-          ? `<a class="next" href="${esc(hr('cmp-' + S.cmp[0] + '|' + S.cmp[1]))}">Compare <i>${esc(S.cmp[0])}</i> and <i>${esc(S.cmp[1])}</i> side by side →</a><button type="button" class="chip" data-cx>Clear</button>`
-          : `<span><i>${esc(S.cmp[0] || '')}</i> picked: tap Compare on a second genus.</span><button type="button" class="chip" data-cx>Clear</button>`;
+          ? `<a class="next" href="${esc(hr('cmp-' + S.cmp[0] + '|' + S.cmp[1]))}">Compare <i>${esc(unameT(S.cmp[0]))}</i> and <i>${esc(unameT(S.cmp[1]))}</i> side by side →</a><button type="button" class="chip" data-cx>Clear</button>`
+          : `<span><i>${esc(S.cmp[0] ? unameT(S.cmp[0]) : '')}</i> picked: tap Compare on a second genus.</span><button type="button" class="chip" data-cx>Clear</button>`;
       const x = $cmp.querySelector('[data-cx]');
       if (x)
         x.onclick = () => {

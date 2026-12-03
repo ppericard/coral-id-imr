@@ -28,7 +28,7 @@ LAB.add({
       ${rows
         .map(n => {
           const [a, b] = span(n);
-          return `<a class="rrow rgen" href="${genLink(n)}" data-n="${esc(n)}" data-a="${a}" data-b="${b}"><span class="rname"><img src="${thumbSrc(n)}" alt="" loading="lazy"><i>${esc(n)}</i></span><div class="rtrack"><span class="rbar" style="left:${X(a)};width:calc(${X(b)} - ${X(a)});background:${famColor(DATA.gen[n].fam)}"></span></div></a>`;
+          return `<a class="rrow rgen" href="${genLink(n)}" data-n="${esc(n)}" data-a="${a}" data-b="${b}"><span class="rname"><img src="${thumbSrc(n)}" alt="" loading="lazy"><i>${esc(unameT(n))}</i></span><div class="rtrack"><span class="rbar" style="left:${X(a)};width:calc(${X(b)} - ${X(a)});background:${famColor(DATA.gen[n].fam)}"></span></div></a>`;
         })
         .join('')}
       <div class="rcursor" id="rcur"><span id="rcurl"></span></div>
@@ -49,7 +49,7 @@ LAB.add({
         if (ok) fit.push(e.dataset.n);
       });
       root.querySelector('#rfit').innerHTML =
-        `<b>${fit.length} genera fit</b><span class="rfitlist">${fit.map(n => `<a href="${genLink(n)}"><img src="${thumbSrc(n)}" alt="" loading="lazy"><i>${esc(n)}</i></a>`).join('')}</span>`;
+        `<b>${fit.length} genera fit</b><span class="rfitlist">${fit.map(n => `<a href="${genLink(n)}"><img src="${thumbSrc(n)}" alt="" loading="lazy"><i>${esc(unameT(n))}</i></a>`).join('')}</span>`;
     };
     r.oninput = set;
     set();

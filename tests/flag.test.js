@@ -46,7 +46,8 @@ const FISHD = {
     t01: {id: 't01', views: {wide: [ph('fi123', {sp: 's091'}), ph('fbabc', {sp: 's066'})]}}
   }
 };
-const U = unitsOf({DATA, VIEWS: [['wide'], ['medium'], ['macro']], TREEU: FISHD, treePid: C.treePid});
+// (the corals' ids are spelt subject:rank:Key since step 6c; unameT gives the name the flag records, here the key itself)
+const U = unitsOf({DATA, VIEWS: [['wide'], ['medium'], ['macro']], TREEU: FISHD, treePid: C.treePid, unameT: n => n});
 
 test('flag: a photo is named by its data-f, else by its file under img/', () => {
   assert.strictEqual(

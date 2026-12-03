@@ -21,7 +21,18 @@ const DATA = require('../data.json'),
   CORAL = Date.UTC(2026, 10, 1, 9, 47), // the coral log's first answer
   TREEU = Date.UTC(2026, 10, 6, 5, 7), // the fish log's first answer
   H = 3600000;
-const G = ['Acropora', 'Porites', 'Montipora', 'Pocillopora', 'Favites', 'Fungia', 'Goniopora', 'Turbinaria', 'Pavona', 'Galaxea'];
+const G = [
+  'coral:genus:Acropora',
+  'coral:genus:Porites',
+  'coral:genus:Montipora',
+  'coral:genus:Pocillopora',
+  'Favites',
+  'Fungia',
+  'coral:genus:Goniopora',
+  'Turbinaria',
+  'Pavona',
+  'Galaxea'
+];
 const FU = ['f:Damselfishes', 'f:Butterflyfishes', 'f:Angelfishes', 'f:Wrasses', 'f:Groupers'];
 // A replayable answer (the app's log entry: photos, choices, e and th), at time t (ms).
 const ans = (id, g, ok, t, units = G) => ({
@@ -78,7 +89,7 @@ test('small excesses on some units (one to three answers counted twice): correct
   const A = Array.from({length: 40}, (_, i) => ans('e' + i, G[i % 8], i % 5 !== 0, CORAL + 72 * H + i * 30000)),
     rep = replay(A, GEN),
     once = C.replayedOf(rep, {}, C.RV),
-    plus = {Acropora: 1, Porites: 3, Fungia: 2},
+    plus = {'coral:genus:Acropora': 1, 'coral:genus:Porites': 3, Fungia: 2},
     saved = inflate(once, (u, r) => (plus[u] ? [(r.ok || 0) + plus[u], r.ko || 0] : null)),
     M = C.replayAdopted(rep.P, saved, C.RV);
   assert.strictEqual(total(saved), 46);
@@ -128,8 +139,8 @@ test('a unit the log has no answer on: its answers on the device go; a unit with
 // A player with no answer in the log at all (an empty replay) keeps no unit with answers and no
 // ability; the level, as a unit, goes when it counts answers (rules version 15), stays when it counts none.
 test('an empty replay: every unit with answers goes, the level with its count and ability too', () => {
-  const M = C.replayAdopted({}, {'~level': {ok: 17, ko: 0, th: 2, vr: 0.1}, Acropora: {ok: 17, ko: 0, h: '11111'}}, 2);
-  assert.ok(!M.Acropora);
+  const M = C.replayAdopted({}, {'~level': {ok: 17, ko: 0, th: 2, vr: 0.1}, 'coral:genus:Acropora': {ok: 17, ko: 0, h: '11111'}}, 2);
+  assert.ok(!M['coral:genus:Acropora']);
   assert.ok(!(C.LEVEL in M), 'its 17 answers in no log: dropped');
   const Z = C.replayAdopted({}, {'~level': {ok: 0, ko: 0, th: 2, h: ''}}, 2);
   assert.deepStrictEqual(Z[C.LEVEL], {ok: 0, ko: 0, h: ''}, 'no answer either: kept, none of the log fields');
@@ -140,14 +151,14 @@ test('an empty replay: every unit with answers goes, the level with its count an
 // merge with a device that adopted the same replay counts each answer once.
 test('an empty replay with an unsent answer: the baseline keeps no level, the next merge counts each answer once', () => {
   const shared = {'~level': {ok: 3, ko: 0, th: 1}},
-    here = {'~level': {ok: 4, ko: 0, th: 1}, Acropora: {ok: 1, ko: 0, h: '1'}}, // one answer not sent yet
-    mine = replay([ans('e0', 'Acropora', 1, CORAL + 48 * H)], GEN).P, // replayed on top of the empty replay
+    here = {'~level': {ok: 4, ko: 0, th: 1}, 'coral:genus:Acropora': {ok: 1, ko: 0, h: '1'}}, // one answer not sent yet
+    mine = replay([ans('e0', 'coral:genus:Acropora', 1, CORAL + 48 * H)], GEN).P, // replayed on top of the empty replay
     M = C.replayAdopted(mine, here, 2),
     B = C.replayBase({}, M, 2, shared);
   assert.strictEqual(n(M[C.LEVEL]), 1, 'the unsent answer only');
   assert.ok(!B[C.LEVEL], "no baseline level: the shared copy's 3 answers are in no log");
   // Another device adopted the same replay, then saved one answer of its own.
-  const there = replay([ans('e1', 'Porites', 1, CORAL + 49 * H)], GEN).P,
+  const there = replay([ans('e1', 'coral:genus:Porites', 1, CORAL + 49 * H)], GEN).P,
     merged = C.mergeProgress(B, M, there);
   assert.strictEqual(n(merged[C.LEVEL]), 2, 'every answer once');
 });
@@ -155,24 +166,27 @@ test('an empty replay with an unsent answer: the baseline keeps no level, the ne
 // A unit whose shared answers are not in the log is discarded from the merge baseline
 // too, so this device's unsent answer on it survives the next merge with a device that already adopted.
 test("a unit absent from the log: no baseline record, this device's unsent answer survives the next merge", () => {
-  const rec = {'~level': {ok: 1, ko: 0, th: 1}, Porites: {ok: 1, ko: 0, h: '1'}},
-    shared = {'~level': {ok: 3, ko: 0, th: 1}, Acropora: {ok: 3, ko: 0, h: '111'}},
-    M = {...C.replayAdopted(rec, shared, 2), Acropora: {ok: 1, ko: 0, h: '1'}}, // the unsent answer put back on top
+  const rec = {'~level': {ok: 1, ko: 0, th: 1}, 'coral:genus:Porites': {ok: 1, ko: 0, h: '1'}},
+    shared = {'~level': {ok: 3, ko: 0, th: 1}, 'coral:genus:Acropora': {ok: 3, ko: 0, h: '111'}},
+    M = {...C.replayAdopted(rec, shared, 2), 'coral:genus:Acropora': {ok: 1, ko: 0, h: '1'}}, // the unsent answer put back on top
     B = C.replayBase(rec, M, 2, shared);
-  assert.ok(!B.Acropora, 'no baseline for a unit the log has no answer on');
+  assert.ok(!B['coral:genus:Acropora'], 'no baseline for a unit the log has no answer on');
   const R = C.replayAdopted(rec, shared, 2), // another device already adopted: no Acropora
     merged = C.mergeProgress(B, M, R);
-  assert.strictEqual(n(merged.Acropora), 1, 'the unsent answer is kept once');
+  assert.strictEqual(n(merged['coral:genus:Acropora']), 1, 'the unsent answer is kept once');
 });
 
 // The level as one rule: over a doubled save every progress field of the level (ability,
 // typed opportunities, answer times) and its answer count are the log's, in the record adopted and in its merge baseline
 // (rules version 15; the checkpoints count on their own answer clock, model.js tally).
 test("the level over a doubled save: the log's ability, typed opportunities, times and count", () => {
-  const rec = {'~level': {ok: 10, ko: 0, th: 1, vr: 0.2, tyk: {f: 10}, rt: {n: 10, s: 30}}, Acropora: {ok: 5, ko: 0, h: '11111', ty: 5}},
+  const rec = {
+      '~level': {ok: 10, ko: 0, th: 1, vr: 0.2, tyk: {f: 10}, rt: {n: 10, s: 30}},
+      'coral:genus:Acropora': {ok: 5, ko: 0, h: '11111', ty: 5}
+    },
     saved = {
       '~level': {ok: 20, ko: 0, th: 2, vr: 0.1, lt: 5, tyk: {f: 20}, rt: {n: 20, s: 60}},
-      Acropora: {ok: 10, ko: 0, h: '1111111111', ty: 10}
+      'coral:genus:Acropora': {ok: 10, ko: 0, h: '1111111111', ty: 10}
     },
     M = C.replayedOf({P: rec}, saved, 2),
     B = C.replayBase(rec, M, 2, saved);

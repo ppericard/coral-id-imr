@@ -103,7 +103,8 @@ function loadStats() {
   if (!SYNC_URL || !DATA) return;
   statsAt = Date.now();
   const me = LOCAL ? '' : `&dev=${devId()}&up=${Math.round(performance.now() / 60000)}`;
-  sheetFetch(`${SYNC_URL}?stats=1&av=${appVer()}${me}`)
+  // (idformParam: the subjects whose units this app holds in the scheme, the corals' among them, so the statistics come in it)
+  sheetFetch(`${SYNC_URL}?stats=1&av=${appVer()}${me}${idformParam()}`)
     .then(r => r.json())
     .then(j => {
       sheetSeen(j);
@@ -2000,12 +2001,18 @@ function notesSeen(j) {
 // offline first launch plays today's rules, never those of a script long replaced.
 // The full replay checks each reply's own v (replayAdopt).
 const sheetV = () => keptBy(SHEETV, 0, 'sheetV', v => Math.max(Number(v) || 0, SHEET_FLOOR)); // read once (keptBy)
-// The genus of a page key, or of a link's address ('#…', core.js routeIn).
+// The genus of a page key, or of a link's address ('#…', core.js routeIn), by its name as the address spells it (the pages
+// summary keeps coral genus names, core.js PAGES.GENUS; step 6c: the unit in the data is spelt subject:rank:Key, pvUnit).
 const pvGenus = h => {
   const g = String(h || '').startsWith('#') ? routeIn(h).key || '' : String(h || ''),
-    n = g.slice(2);
-  return g.startsWith('g-') && DATA && GX(n) ? n : null;
+    n = idDown(g.slice(2)); // (a page key holds the unit as the page does: the name, whatever the data's spelling)
+  return g.startsWith('g-') && DATA && GX(pvUnit(n)) ? n : null;
 };
+const pvUnit = n =>
+  unitIn(
+    SUBJECTS.find(S => S.flat),
+    n
+  );
 // A link to a genus sheet remembers the page it was clicked on: the quiz feedback opens the sheet in a new tab on a
 // computer (quiz.js sheetTab), a new visit that has no page before it.
 document.addEventListener(
@@ -2033,7 +2040,7 @@ function pagesRoute(h) {
       store.drop(PVLINK);
     } catch (e) {}
   }
-  const s = genus && P[genus];
+  const s = genus && P[pvUnit(genus)];
   pagesOpen(PV, h, Date.now(), {
     genus,
     from,

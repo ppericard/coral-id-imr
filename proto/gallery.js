@@ -18,7 +18,7 @@ LAB.add({
     const tiles = (L, off) =>
       L.map(
         (n, i) =>
-          `<button type="button" data-z="${i + off}" class="galtile"><img src="${thumbSrc(n, 'macro', document.documentElement.dataset.size === 'l' ? 'l' : 's')}" alt="${esc(n)} corallites" loading="lazy"><i>${esc(n)}</i></button>`
+          `<button type="button" data-z="${i + off}" class="galtile"><img src="${thumbSrc(n, 'macro', document.documentElement.dataset.size === 'l' ? 'l' : 's')}" alt="${esc(unameT(n))} corallites" loading="lazy"><i>${esc(unameT(n))}</i></button>`
       ).join('');
     root.querySelector('#galbody').innerHTML =
       `${cur.src ? `<p class="note">Source: ${esc(cur.src)}</p>` : ''}<div class="galcols"><section><h3 class="galh yes">With ${esc(cur.t.toLowerCase())} <small>${yes.length}</small></h3><div class="galgrid">${tiles(yes, 0)}</div></section>

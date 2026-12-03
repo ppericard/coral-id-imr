@@ -440,12 +440,12 @@ test('the 15-minute trigger folds and logs the build; ?stats=1 then serves the s
   }
   assert.ok(k > 1, 'several runs at 120 rows a run');
   // ?stats=1 the corals', &s=fish the fish's, each from its snapshot; a subject without photos: the corals'.
-  assert.deepStrictEqual(pub(s.get({stats: 1})), full(s));
+  assert.deepStrictEqual(pub(s.get({stats: 1, idform: 'coral'})), full(s)); // (in the form the sheet keeps the corals in, step 6c)
   assert.ok(s.cache[run(s, 'statsCacheKey_()')], 'served from the snapshot, cached');
   assert.deepStrictEqual(pub(s.get({stats: 1, s: 'fish', idform: 'fish'})), full(s, 'fish'));
   assert.ok(s.cache[run(s, "statsCacheKey_('fish')")]);
   assert.notDeepStrictEqual(full(s, 'fish'), full(s));
-  assert.deepStrictEqual(pub(s.get({stats: 1, s: 'nothing'})), full(s));
+  assert.deepStrictEqual(pub(s.get({stats: 1, s: 'nothing', idform: 'coral'})), full(s));
   // The rest of the trigger's run still happens: a run already long leaves the fold to the next one.
   run(s, 'STATS.UNTIL = -1');
   const before = JSON.stringify([s.sheets.Stats.rows, s.sheets['Stats Fish'].rows]);
@@ -471,7 +471,7 @@ test('an old snapshot, another version or the switch off: ?stats=1 makes the who
   assert.deepStrictEqual(pub(s.get({stats: 1, s: 'fish', idform: 'fish'})), full(s, 'fish'));
   run(s, 'STATS.ON = false');
   assert.strictEqual(snap(s), null);
-  assert.deepStrictEqual(pub(s.get({stats: 1})), full(s));
+  assert.deepStrictEqual(pub(s.get({stats: 1, idform: 'coral'})), full(s));
 });
 
 test('a tab as narrow as a new one gets the columns a longer snapshot needs', () => {
@@ -663,16 +663,18 @@ test("the replays read the snapshot: each player's record and the admin's list a
   const {s, now} = adminLog(37);
   // The replay's units and the slate (data.json, cached as gen_ and slate_ read them: the units under the content
   // editor's pairs, none here, through subjRpl_'s cache, design note v2 step 8).
-  s.cache['scur1:coral'] = JSON.stringify({fp: '', c: {}});
-  s.cache['sgen5:coral:'] = JSON.stringify({
+  // (under the keys of the form the sheet keeps the corals in, the scheme's, and with their units in it: step 6c)
+  const U = n => 'coral:genus:' + n;
+  s.cache['scur1:coral~s'] = JSON.stringify({fp: '', c: {}});
+  s.cache['sgen5:coral~s:'] = JSON.stringify({
     gen: {
-      Acropora: {look: ['Porites'], fam: 'Acroporidae'},
-      Porites: {look: ['Acropora']},
-      Favia: {fam: 'Merulinidae'}
+      [U('Acropora')]: {look: [U('Porites')], fam: 'Acroporidae'},
+      [U('Porites')]: {look: [U('Acropora')]},
+      [U('Favia')]: {fam: 'Merulinidae'}
     },
     st: ''
   });
-  s.cache.slate1 = JSON.stringify(G);
+  s.cache['slate1:coral~s'] = JSON.stringify(G.map(U));
   // Answers the replay rates with the pooled stats: logged with the expectation and the ability (e, th), as the app does.
   const R = rng(41);
   for (const w of [WHO[0], WHO[1], WHO[5]])
@@ -691,7 +693,7 @@ test("the replays read the snapshot: each player's record and the admin's list a
   // Both with the whole log (the switch off), each read counted.
   const whole = () => {
     run(s, 'STATS.ON = false');
-    delete s.cache.stats17;
+    delete s.cache['stats17:coral~s'];
     run(s, 'ROWS_ = null');
     let B, M;
     assert.ok(

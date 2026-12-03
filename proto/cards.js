@@ -3,7 +3,10 @@
 // that builder, nothing recorded: the cards the app shows (sign-in, achievement, note) are the real ones; the others
 // carry sample copy and numbers (an offer here never opens a genus). #tools/cards/<kind> opens one. Admin only in the hub.
 (function () {
-  const GENUS = 'Acropora';
+  const GENUS = unitIn(
+    SUBJECTS.find(S => S.flat),
+    'Acropora'
+  ); // (the unit: coral:genus:Acropora)
   const sample = {
     apology: () =>
       cardShow({
@@ -60,12 +63,12 @@
         note: 'My progress can open them all again, any time.'
       }),
     bonus: () => {
-      const L = BONUS.filter(x => GX(x));
+      const L = flatUnits(BONUS).filter(x => GX(x));
       cardShow({
         kind: 'bonus',
         kick: 'Every genus of the slate met',
         title: `${L.length} more genera?`,
-        body: `<p>Not on the ${ORG.short} coral list, but common at Dauin: you may meet them on dives and in ReefCloud photos.</p>${bonusThumbs(L)}<p class="ulnote">${L.map(x => `<i>${esc(x)}</i>`).join(', ')}</p>`,
+        body: `<p>Not on the ${ORG.short} coral list, but common at Dauin: you may meet them on dives and in ReefCloud photos.</p>${bonusThumbs(L)}<p class="ulnote">${L.map(x => `<i>${esc(unameT(x))}</i>`).join(', ')}</p>`,
         primary: {text: 'Add them'},
         secondary: {text: 'Not now'},
         esc: 2,
