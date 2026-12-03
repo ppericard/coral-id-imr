@@ -66,7 +66,9 @@ Free-text answers: `model.js` `TYPED`, `typedP`, `examTyped`; `quiz.js` `typeFor
   of the two (`typedTrial` says when the trial is what raised it); one switch, `on`, gives the bar's share alone.
 - **Matching.** The answer is matched with a light spelling tolerance (1 edit up to 6 letters, 2 beyond; a swap of two
   letters is one) against every unit the app knows and their old names ("formerly X" in their own lines); a word that
-  is no unit, or as close to two, is no answer (the player is asked to check the spelling).
+  is no unit, or as close to two, is no answer (the player is asked to check the spelling). The index of those names
+  (`typeNames`, kept per data, subject, curation and the subject's `namesKey`) is built ahead in idle time whenever the photo
+  quiz shows something and finds it out of date (`quizPhoto`, `typeNamesSoon`), so a typed answer does not pay its build.
 - **Another rank or a common name.** On a question below the subject's rank (a fish scientific genus), a text that
   reads as another rank's name or a common name is told so instead of the spelling message (`core.js` `typeElse`,
   `quiz.js` `typeKind`, `typeKindMsg`, `app.js` `UNITS` fish `typeOther`: the scientific genus names of fish.json, never

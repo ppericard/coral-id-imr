@@ -402,7 +402,9 @@ are unchanged until they too reach the thresholds: the unit's own estimate takes
 *What is logged.* Every question whose typed chance came from the trial, typed or not, carries `|e` in its mode (`quiz.js`
 `answer`, `q.trial`; `quiz|e`, `quiz|e|t`): the players who entered the trial are those with an `|e` row, and a trial
 question is typed with the chance 0.3, so the `|e` rows say how often it typed them. Information only: no score, replay or
-rule reads it, and the sheet keeps the mode whole (no sheet change, `docs/spec/sync.md` "Mode").
+rule reads it, and the sheet keeps the mode whole (no sheet change, `docs/spec/sync.md` "Mode"). An exam question is never
+flagged `|e` (its chance is `examTyped`'s): exam typed rows, a species' group exam's included (rule L9), rise with the
+trial through `typedP`, but are not among the `|e` rows the reading below counts.
 
 *The question the first log reading answers (rule L11, an effect question, so no simulation decides it).* When a player is
 strong on a unit and meets typed questions on it sooner, does she stay at her aim (right minus expected on the typed trial

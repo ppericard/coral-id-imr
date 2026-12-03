@@ -3,21 +3,25 @@ require('./slot.js').testGuard();
 // record P, the unit's ability and bar). A unit the player has answered right twice and whose ability is 1.5 or more
 // gets 30% typed questions where its bar gives less; every other unit, a beginner's above all, keeps the bar's share;
 // switched off, the bar's share alone as before; the same rule for every unit, whatever its subject or rank (rule S1).
+// An exam question is never |e, and a group exam's forced typed question stays forced. quiz.js's typed names' index,
+// which the typed answers the trial adds would build, is built ahead in idle time (typeNamesSoon), never in an answer.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
-const {typedShare} = require('../core.js');
-
-// The span of model.js the test runs, its markers checked (no block(): rule REE-352's ratchet).
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8'),
-  FROM = 'const TYPED = {',
-  TO = '// An exam question is typed while',
-  I = SRC.indexOf(FROM),
-  J = SRC.indexOf(TO, I);
-assert.ok(I >= 0 && SRC.indexOf(FROM, I + 1) < 0 && J > I, 'model.js: the typed block moved');
-const BLOCK = SRC.slice(I, J);
+const C = require('../core.js'),
+  {typedShare} = C;
+// The spans of model.js and quiz.js the tests run, their markers checked (no block(): rule REE-352's ratchet): from the
+// one `from` to the first `to` after it (through: to the end of `to`).
+const span = (src, from, to, file, through = false) => {
+  const i = src.indexOf(from),
+    j = src.indexOf(to, i + from.length);
+  assert.ok(i >= 0 && src.indexOf(from, i + 1) < 0 && j > i, `${file}: ${JSON.stringify(from)} moved`);
+  return src.slice(i, through ? j + to.length : j);
+};
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8');
+const BLOCK = span(SRC, 'const TYPED = {', '// An exam question is typed while', 'model.js');
 // bar: each unit's progress (genScore), th: its own ability estimate (s.th, put in its record P[n]). The read that leans on the
 // global level (ability) is stubbed far above the threshold: the trial must not read it.
 function model({P = {}, bar = {}, th = {}} = {}) {
@@ -108,4 +112,120 @@ test('the question carries the trial: quiz.js logs |e before |kN and answers rea
   assert.ok(/trial = !!\(photoQuiz\(cur\) && SHOWNQ && SHOWNQ\.trial\)/.test(QUIZ));
   const i = QUIZ.indexOf("(trial ? '|e' : '')");
   assert.ok(i > 0 && i < QUIZ.indexOf("(k < (photoQuiz(cur) ? 4 : nc) ? '|k' + k : '')"), '|e comes before |kN');
+  // An exam question is never |e: its typed chance is examTyped's (tp 0), whatever the trial gives its unit.
+  assert.ok(
+    /tp = warm \|\| ex \? 0 : typedP\(t\),\n\s*trial = tp > 0 && typedTrial\(t\)/.test(QUIZ),
+    'an exam question never carries the trial'
+  );
+});
+
+// model.js examTyped, run with typedP and the group exam's reads stubbed: a species' group exam (rule L9) that still lacks
+// its typed answers once everything else is done is asked typed whatever the draw, the trial on or off; otherwise the
+// draw against typedP, which the trial raises.
+function exam({group, done = false, typed = 0, p = 0, draw = 0.99, ex} = {}) {
+  const ctx = {
+    P: ex ? {a: {ex}} : {},
+    TYPED: {exam: 2},
+    EXAM: {n: 5},
+    typedP: () => p,
+    grpOf: () => (group ? 'G' : null),
+    grpSet: () => 'S',
+    grpDone: () => done,
+    grpTyped: () => typed,
+    Math: {random: () => draw}
+  };
+  vm.createContext(ctx);
+  vm.runInContext(span(SRC, 'const examTyped = n => {', '\n};\n', 'model.js', true) + '\nthis.examTyped = examTyped;', ctx);
+  return ctx.examTyped('a');
+}
+
+test("a group exam's forced typed question stays forced, whatever the trial gives", () => {
+  for (const p of [0, 0.3]) {
+    assert.strictEqual(exam({group: true, done: true, typed: 1, p}), true, `forced, typedP ${p}`);
+    assert.strictEqual(exam({group: true, done: true, typed: 2, p}), false, `its typed answers in: the draw, typedP ${p}`);
+  }
+  assert.strictEqual(exam({group: true, done: false, p: 0.3, draw: 0.2}), true, 'otherwise the draw against typedP (the trial raises it)');
+  assert.strictEqual(exam({group: true, done: false, p: 0, draw: 0.2}), false);
+  assert.strictEqual(exam({ex: {k: 3, t: 0}, p: 0}), true, "a genus's exam still forced when the typed answers fill the questions left");
+});
+
+// quiz.js typeNames: the index of every name a player may type, built once per key (the data, the subject, the
+// curation, the subject's names key) and kept. Its build is the heaviest part of a fish page's first typed answer, so
+// the photo quiz asks for it ahead, in idle time (quizPhoto, typeNamesSoon). Run here on stubs: the idle queue held by the test, the
+// subject's names() counted.
+const QUIZ_SRC = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
+function names() {
+  const idle = [],
+    N = {builds: 0, key: 'k1'};
+  const ctx = {
+    N,
+    idle,
+    DATA: {},
+    CUR: {},
+    SUBJ: {id: 'fish'},
+    UNITS: {
+      fish: {
+        names: () => (N.builds++, [{k: C.typeNorm('Chromis'), g: 'chromis', old: ''}]),
+        namesKey: () => N.key,
+        norm: C.typeNorm
+      }
+    },
+    kindRank: () => '',
+    typeMatchIn: C.typeMatchIn,
+    typeDigits: () => true,
+    idleSoon: f => idle.push(f)
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    'let TYPEN = null;\n' +
+      span(QUIZ_SRC, 'const typeNames = () => {', '// A name told apart by its number', 'quiz.js') +
+      '\nthis.Q = {typeNamesSoon, typeMatch, idleRun: () => idle.splice(0).forEach(f => f({timeRemaining: () => 50}))};',
+    ctx
+  );
+  return {...ctx.Q, N, idle, ctx};
+}
+
+test('the typed names are built in idle time: once that step has run, an answer builds nothing', () => {
+  const Q = names();
+  Q.typeNamesSoon(); // the photo quiz shows something (quizPhoto)
+  assert.strictEqual(Q.idle.length, 1, 'one idle task asked');
+  assert.strictEqual(Q.N.builds, 0, 'nothing built when it is asked');
+  Q.idleRun();
+  assert.strictEqual(Q.N.builds, 1, 'built in the idle step');
+  const m = Q.typeMatch('Chromis'); // a typed answer
+  assert.strictEqual(m && m.g, 'chromis');
+  Q.typeMatch('Chromiss');
+  assert.strictEqual(Q.N.builds, 1, 'the answers built nothing');
+  // the next questions find it held: no idle work asked
+  Q.typeNamesSoon();
+  assert.strictEqual(Q.idle.length, 0);
+});
+
+test('without the idle step, the first typed answer pays the build (what the step moves out of the answer)', () => {
+  const Q = names();
+  Q.typeMatch('Chromis');
+  assert.strictEqual(Q.N.builds, 1);
+});
+
+test('one idle task at a time, and a new one when the key moves (data, curation, names key)', () => {
+  const Q = names();
+  Q.typeNamesSoon();
+  Q.typeNamesSoon();
+  assert.strictEqual(Q.idle.length, 1, 'a second question before the idle step asks nothing more');
+  Q.idleRun();
+  for (const move of [() => (Q.N.key = 'k2'), () => (Q.ctx.DATA = {}), () => (Q.ctx.CUR = {})]) {
+    const b = Q.N.builds;
+    move();
+    Q.typeNamesSoon();
+    assert.strictEqual(Q.idle.length, 1, 'out of date: asked again');
+    Q.idleRun();
+    assert.strictEqual(Q.N.builds, b + 1);
+    Q.typeMatch('Chromis');
+    assert.strictEqual(Q.N.builds, b + 1, 'the answer after it builds nothing');
+  }
+});
+
+test('the photo quiz asks for the typed names ahead first, whatever it then shows (a wink or a card returns early)', () => {
+  const q = span(QUIZ_SRC, "function quizPhoto(cur = 'quiz') {", '\n}\n', 'quiz.js', true);
+  assert.ok(/^function quizPhoto\(cur = 'quiz'\) \{\n  typeNamesSoon\(\);/.test(q), 'typeNamesSoon on the first line of quizPhoto');
 });

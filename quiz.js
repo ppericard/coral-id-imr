@@ -62,13 +62,30 @@ const TYPEDQ_RJ = 10; // the refused texts a typed answer logs at most (typeBind
 // Every name a player may type: every genus the app knows (the slate's and the extra ones) and their old names.
 // For fish, every teaching entry and the other names it goes by (core.js treeTypeNames), read as whole names.
 const typeNames = () => {
-  // read again when the data, the subject, Pierre's curation (its names: curation.json fish.names) or the subject's own
-  // key (UNITS namesKey: the fish genera in the game, app.js sciNow) changes
-  const c = typeof CUR === 'undefined' ? null : CUR,
-    k = UNITS[SUBJ.id].namesKey ? UNITS[SUBJ.id].namesKey() : '';
-  if (!TYPEN || TYPEN.d !== DATA || TYPEN.s !== SUBJ || TYPEN.c !== c || TYPEN.k !== k)
-    TYPEN = {d: DATA, s: SUBJ, c, k, L: UNITS[SUBJ.id].names()};
+  const K = typeNamesKey();
+  if (!typeNamesHeld(K)) TYPEN = {...K, L: UNITS[SUBJ.id].names()};
   return TYPEN.L;
+};
+// The names are read again when the data, the subject, Pierre's curation (its names: curation.json fish.names) or the
+// subject's own key (UNITS namesKey: the fish genera in the game, app.js sciNow) changes.
+const typeNamesKey = () => ({
+  d: DATA,
+  s: SUBJ,
+  c: typeof CUR === 'undefined' ? null : CUR,
+  k: UNITS[SUBJ.id].namesKey ? UNITS[SUBJ.id].namesKey() : ''
+});
+const typeNamesHeld = K => !!TYPEN && TYPEN.d === K.d && TYPEN.s === K.s && TYPEN.c === K.c && TYPEN.k === K.k;
+// The index built ahead, in idle time (app.js idleSoon), whenever the photo quiz shows something and finds it out of
+// date (quizPhoto: a question, a wink or a card): building it reads every name the subject knows (a fish page: tens of
+// thousands of calls), which a typed answer would otherwise pay on the first typed question of a page or after a change
+// of its key. A typed answer then finds it ready.
+let TYPEN_SOON = 0;
+const typeNamesSoon = () => {
+  if (TYPEN_SOON || typeof idleSoon !== 'function' || typeNamesHeld(typeNamesKey())) return;
+  TYPEN_SOON = idleSoon(() => {
+    TYPEN_SOON = 0;
+    typeNames();
+  });
 };
 // rk: the class of the unit asked (app.js kindRank: its rank and its kind of name): a typed answer is read among the
 // names of that class only (a fish scientific genus, Chromis, against the genera; the IMR sub-entry Chromis names the
@@ -2650,6 +2667,7 @@ const takePlan = cur => {
 };
 let SHOWNQ = null; // the photo-quiz question on screen (planNext)
 function quizPhoto(cur = 'quiz') {
+  typeNamesSoon(); // the typed names' index, built ahead when idle, whatever this shows (a question, a wink, a card)
   // The first-launch question first (model.js startOf): a player with no answer to it (tour skipped, or an existing
   // player) is asked on a card before the next quiz question; from CHOICE.ASK answers on it is inferred, silently.
   // A question shown and not answered (the player went to Learn and came back, or reloaded) comes back as it was, before
