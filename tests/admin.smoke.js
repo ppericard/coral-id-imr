@@ -4673,6 +4673,9 @@ async function lazyPart(b, base, fails) {
         rl.inbox.replace(/\s*⚠$/, '') !== (rl.all ? `Inbox (${rl.all})` : 'Inbox')
       )
         fails.push(`${w}px Reviews: the list ${JSON.stringify(rl)}`);
+      // The demo starts with no review answers whatever the live curation.json holds (Pierre's real ones: admin-demo.js demoCur).
+      const rv0 = await p.evaluate(() => JSON.stringify((DRAFT || {}).review || {}) + JSON.stringify((SAVED || {}).review || {}));
+      if (rv0 !== '{}{}') fails.push(`${w}px Reviews: the demo did not start from empty answers ${rv0.slice(0, 120)}`);
       if (rl.cut.length) fails.push(`${w}px Reviews: To do's views cut ${JSON.stringify(rl.cut)}`);
       if (rl.wide > 0) fails.push(`${w}px Reviews: list ${rl.wide} px wider than the window`);
       await p.click('[data-rv="what-makes-a-5"]');
@@ -4683,6 +4686,7 @@ async function lazyPart(b, base, fails) {
             r = nav ? nav.getBoundingClientRect() : {top: 1e9, bottom: 1e9};
           return {
             hash: location.hash,
+            subj: (document.querySelector('#subj [aria-pressed="true"]') || {}).dataset?.subj || '',
             item: (document.querySelector('[data-rvset]') || {}).dataset?.item || '',
             dec: ((document.querySelector('.adm-rvdec .adm-rvlt') || {}).textContent || '').trim(),
             lines: document.querySelectorAll('.adm-rvline:not(.adm-rvdec)').length,
@@ -4694,8 +4698,16 @@ async function lazyPart(b, base, fails) {
           };
         });
       const r0 = await rv();
+      // An item's page is under the item's own subject (its prefix and the switch), whichever subject the set was opened
+      // from: the list above was the corals', and a set holds every subject's items (Pierre, 2026-12-03: a sea slug under
+      // Corals). The subject is read from the item (rule S1).
+      const own0 = await p.evaluate(() => {
+        const S = SUBJECTS.find(s => s.id === RVS.sets['what-makes-a-5'].items[0].subject);
+        return {id: S.id, hash: '#' + S.hash + 'inbox/todo/reviews/what-makes-a-5?item=1'};
+      });
+      if (r0.subj !== own0.id) fails.push(`${w}px Reviews: item 1's subject is not the one on the switch ${JSON.stringify({r0, own0})}`);
       if (
-        r0.hash !== '#coral/inbox/todo/reviews/what-makes-a-5?item=1' ||
+        r0.hash !== own0.hash ||
         r0.item !== '1' ||
         !/^Ease [45]/.test(r0.dec) ||
         r0.lines !== 9 ||
@@ -4706,6 +4718,46 @@ async function lazyPart(b, base, fails) {
       )
         fails.push(`${w}px Reviews: What makes a 5, item 1 ${JSON.stringify(r0)}`);
       if (r0.wide > 0) fails.push(`${w}px Reviews: a set's page ${r0.wide} px wider than the window`);
+      // An item of another subject, opened from the corals' Inbox (a coral address), lands on its own subject's address with
+      // that subject on the switch; stepping to the next item of another subject switches with it; the set's list stays
+      // reachable from there (every subject's To do › Reviews).
+      {
+        const x = await p.evaluate(() => {
+          const L = RVS.sets['what-makes-a-5'].items,
+            o = L.find(it => it.subject !== L[0].subject),
+            S = o && SUBJECTS.find(s => s.id === o.subject);
+          return o
+            ? {
+                item: o.id,
+                id: S.id,
+                hash: '#' + S.hash + 'inbox/todo/reviews/what-makes-a-5?item=' + o.id,
+                step:
+                  L[1].subject !== L[0].subject &&
+                  '#' + SUBJECTS.find(s => s.id === L[1].subject).hash + 'inbox/todo/reviews/what-makes-a-5?item=2'
+              }
+            : null;
+        });
+        if (!x) fails.push(`${w}px Reviews: What makes a 5 holds one subject only, the cross-subject check has nothing to open`);
+        else {
+          await go('inbox/todo/reviews');
+          await p.evaluate(h => (location.hash = h), `#coral/inbox/todo/reviews/what-makes-a-5?item=${x.item}`);
+          await settle();
+          const r1 = await rv();
+          if (r1.subj !== x.id || r1.hash !== x.hash || r1.item !== x.item || r1.view !== 'inbox/todo/reviews')
+            fails.push(`${w}px Reviews: an item of another subject opened from the corals' Inbox ${JSON.stringify({r1, x})}`);
+          await go('inbox/todo/reviews/what-makes-a-5?item=1');
+          if (x.step) {
+            await p.click('[data-rvgo="1"]');
+            await settle();
+            const r2 = await rv();
+            if (r2.item !== '2' || r2.subj === r0.subj || r2.hash !== x.step)
+              fails.push(`${w}px Reviews: stepping to an item of another subject kept the subject ${JSON.stringify({r2, r0})}`);
+            await go('inbox/todo/reviews/what-makes-a-5?item=1');
+          }
+          const back = await rv();
+          if (back.subj !== r0.subj || back.item !== '1') fails.push(`${w}px Reviews: back on item 1 ${JSON.stringify({back, r0})}`);
+        }
+      }
       if (once) {
         const st = () =>
           p.evaluate(() => {
@@ -4740,6 +4792,28 @@ async function lazyPart(b, base, fails) {
         await settle();
         s = await st();
         if (s.a || s.ease !== null) fails.push(`${w}px Reviews: three Undos did not clear the answer ${JSON.stringify(s)}`);
+        // The words are typed with real keys, not set by a script: the "Why (a word)" a Disagree opens and the Note take every
+        // letter, and Enter leaves the field and writes it (REE-357: an onkeydown that returned false cancelled each key).
+        await p.click('.adm-rvline:not(.adm-rvdec) [data-ok="0"]');
+        const wf = p.locator('.adm-rvline:not(.adm-rvdec) [data-rvw]').first(),
+          nf = p.locator('[data-rvw=""]');
+        await wf.click();
+        await p.keyboard.type('sharp edge');
+        const wv = await wf.inputValue();
+        await p.keyboard.press('Enter');
+        await nf.click();
+        await p.keyboard.type('de profil');
+        const nv = await nf.inputValue();
+        await p.keyboard.press('Enter');
+        const ww = await p.evaluate(() => (((DRAFT.review || {})['what-makes-a-5'] || {})['1'] || {}).w || {});
+        if (wv !== 'sharp edge' || nv !== 'de profil' || Object.values(ww).sort().join('|') !== 'de profil|sharp edge')
+          fails.push(`${w}px Reviews: words typed with the keys did not reach the fields or the draft ${JSON.stringify({wv, nv, ww})}`);
+        for (let n = 0; n < 3; n++) {
+          await p.click('#undo');
+          await settle();
+        }
+        s = await st();
+        if (s.a) fails.push(`${w}px Reviews: Undo did not clear the words ${JSON.stringify(s)}`);
         // An ease the auto-sort wrote (its log code lists e): Undo after the correction gives back its value and its log
         // code, so the newer judged ease still reads through (the safety net, rule A2; Codex, #1659).
         const lg = () =>
