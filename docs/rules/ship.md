@@ -57,8 +57,8 @@ its scope, later amendments and whether it still applies; a decision that settle
 again; on incomplete or contradictory evidence, say what is unsure, leave that point open and go on with the work
 already allowed.
 - **Questions, the details** (AGENTS.md "Working with Pierre"): keep open decisions in Linear's Decisions for Pierre
-  with the number if any, context, question, recommendation and PR. During Rule 0's quiet window, they wait there too;
-  STATUS only lists them by issue and may be incomplete. Past numbers stay as they are. When asking, include enough
+  with the number if any, context, question, recommendation and PR. During Rule 0's quiet window, they wait there too.
+  Past numbers stay as they are. When asking, include enough
   context for Pierre to place the question.
 *Source:* Pierre, 2026-11-01 (fix by default; work autonomously); the questions, 2026-11-08; the ledger, 2026-11-19; a hit as
 evidence, 2026-11-21 (#1361).
@@ -101,8 +101,8 @@ needs a written reason next to the pin.
 ### W10
 
 **Never list Pierre's curation choices item by item** (which photo, which candidate, which pair, content choices): not
-in status messages, not in ROADMAP. **Reminders of what only he can do live where he reads them when he wants**: STATUS
-"Pierre's hands" (later the admin's To do › Points). In the chat, a reminder is given once, when it is useful and
+in status messages, not in ROADMAP. **Reminders of what only he can do live where he reads them when he wants**: their
+Linear issue, labelled Pierre (action) (REE-389; later the admin's To do › Points). In the chat, a reminder is given once, when it is useful and
 related to the work at hand (e.g. "these units are short of photos", "these 31 photos are out of the presence rule"),
 never repeated or nagged. The points to settle (rule C5: IMR trainer questions, content questions, in `data/points.json`)
 stay: he asked for that list.

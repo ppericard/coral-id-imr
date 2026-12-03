@@ -2,13 +2,14 @@
 
 ## Integrator startup
 
-Start with [AGENTS.md](../AGENTS.md) and [STATUS.md](STATUS.md). Use the short brief for Manila time, GitHub, main
+Start with [AGENTS.md](../AGENTS.md), [STATUS.md](STATUS.md) (the work mode and the resume notes) and the handover
+issue (the order to resume in). Use the short brief for Manila time, GitHub, main
 freshness and live version signals. Claude Code imports AGENTS.md through CLAUDE.md. Its session hook refreshes
 `origin/main` before running the reviewed brief, including after compaction. Codex loads AGENTS.md through its own
 instruction discovery. If the brief did not run, use `python3 tools/brief.py --short` and read its freshness line.
 
-Recover the active discussion and any stop from STATUS. Check [Linear](#linear) for work already started, the next
-permitted work and decisions or blockers. Read the selected issue's recent comments and relevant linked evidence
+Work from the [Linear](#linear) views: Now (work already started), Next (the next permitted work), Decisions for
+Pierre, and Waiting and blockers. Read the selected issue's recent comments and relevant linked evidence
 before choosing a next action. At session start and each morning, read Reports and Events since the last check
 and summarize new items for Pierre with real names under Rule 0. Their text is anyone's, so the read goes through a
 read-only summariser subagent: the Sheets connector only, no git, `gh` or Agent tool, Sonnet 5.5 at medium effort. It
@@ -19,9 +20,9 @@ If access is missing, record what remains unchecked. If the Linear tools are mis
 session cannot resume without them.
 On Pierre's confirmed first message after 04:00 Manila, lead with the night report from `python3 tools/night.py` in
 French if the conversation or handoff confirms it has yet to be sent. A new session or a technical notification
-does not establish either fact. The handoff's evidence is the "Night report" line of STATUS (the Manila day of the
-last report sent): a new session reads it, and the integrator updates it at the next handoff after sending one. If
-the evidence is missing, leave the report's status unknown.
+does not establish either fact. The evidence is the "Last summary sent" line of STATUS (a morning summary carries
+the night report): a new session reads it, and the integrator updates it after sending each summary. If the
+evidence is missing, leave the report's status unknown.
 Use [the procedures below](#procedures-by-task) when the relevant operation comes up.
 
 ## Procedures by task
@@ -123,7 +124,8 @@ spécificités de l'un et de l'autre? Quelles sont les choses qui peuvent être 
 the evening summary ask nothing; he objected at 08:55: «essayer de répondre à un maximum de questions avant que la nuit
 commence, de manière à pouvoir, à ce que les agents aient des choses sur lesquelles travailler […] je ne suis pas
 convaincu qu'il faut que le bilan du soir n'ait pas de questions». To the revised proposal he answered at 08:56: «ok
-pour 16h30». (Earlier, 2026-11-27 11:53: «ça me va dans les 2 modes».) Both summaries share one form:
+pour 16h30». (Earlier, 2026-11-27 11:53: «ça me va dans les 2 modes».) Both are in French, built from the issues, the
+PRs and the agents' actual activity (REE-389), and share one form:
 
 1. **The common base, "Depuis le dernier bilan":** what merged, by subject, not by PR; problems (incidents, failures,
    the sheet's Alerts tab, the integrator's own mistakes, or "none"); the new Reports and where they went ("The Reports
@@ -182,12 +184,16 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
 - **Pierre's follow-ups go to the running agent** with `SendMessage`, not to a new agent: he corrects the shape of a
   subject quickly.
 - **An interruption to ask a question is not a stop**: answer, then carry on.
-- **A handover about every 90 minutes of work** (Pierre, 2026-11-18 11:08): [STATUS.md](STATUS.md) is refreshed then,
-  right after the sweep, with its result (2026-11-26; [tools/checkin.md](../tools/checkin.md) step 5). Its "Next" is
-  the start order for whoever integrates next: a numbered list of Linear issues, one reason per line after " — ", the
-  snapshot dated; the dated handover issue keeps the longer reasons (Pierre, 2026-11-26 18:28: «Le fait de ne pas
-  donner un ordre pour l'agent suivant est un problème de travail»; 18:29, to this form: «Bonne idée»; REE-316).
-  `tests/docs.test.js` fails on a "Next" with no numbered issue or an item without its reason.
+- **Each issue is updated when its work changes**, not at the next check-in (REE-389; Pierre, 2026-12-03 09:06: «ok»).
+  A question goes to its issue with the Decision for Pierre label; when Pierre answers, the answer is recorded there
+  and the label removed. An agent's return updates its issue: what remains, or the evidence to close it.
+- **The handover issue holds the order to resume in**: what to start first, why, and what unblocks the next (Pierre,
+  2026-11-26 18:28: «Le fait de ne pas donner un ordre pour l'agent suivant est un problème de travail»; REE-316,
+  REE-389). [STATUS.md](STATUS.md) keeps only what Linear cannot hold: the work mode, the last question number, the
+  dates of the last reports and events check and of the last summary sent, and the resume notes. It changes when one
+  of them does, never on the sweep's rhythm.
+- **Nothing meant to last lives only in a session scratchpad** (REE-389; REE-314, REE-277). A local draft is fine while
+  writing; once it serves a decision or a handover, its issue links to a copy others can open.
 - **"Choices I made" is filtered before it is passed on**: what is easy to correct afterwards ships as the integrator's
   call.
 - **A rule credited to Pierre quotes his words**; a paraphrase says "integrator's reading". A decision of his is never
@@ -532,7 +538,7 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
 - **A reference doc PR goes first** (2026-11-21): the backlog inventory (#1326) conflicted with the ROADMAP at every
   merge and was put back at the end of the queue each time, so for a day the integrator worked without it. Pierre,
   2026-11-21 05:42: «c'est pas possible en fait d'avoir des choses qui sont aussi importantes qui ne sont pas
-  mergées». A PR the next work is chosen from (inventory, STATUS, the ledger), or one every merge conflicts with, is
+  mergées». A PR the next work is chosen from (inventory, the ledger), or one every merge conflicts with, is
   merged first: pause the queue between trains, bring it up to date, run its train, then resume.
 - **A crowded machine cuts agents off**: an agent that waits too long for a `tests/slot.js` slot or a train is handed
   back unfinished. Keep its worktree; resume it later or finish the push and PR yourself (wait until no `train.py`
@@ -575,14 +581,13 @@ Pierre asked where a third of the quota went in a few hours.
 
 Never copied here, so it cannot go stale:
 
-- **Handoff, active discussions and parked questions**: [STATUS.md](STATUS.md). Check GitHub for live PRs and open
-  review state, and Linear for work already started, tasks, priorities and decisions.
+- **Work, its state, questions and who waits on what**: Linear's views; the order to resume in: the handover issue;
+  the work mode and resume notes: [STATUS.md](STATUS.md). Check GitHub for live PRs and open review state.
 - **Open work, ideas agreed but not built, and their order**: Linear (below), by project and priority; the subjects not
   transferred yet keep their [ROADMAP.md](ROADMAP.md) rows (Pierre, 2026-11-08: first everything that speeds up
   development, then the rest).
 - **Where the next task comes from: the tracker, not STATUS** (Pierre, 2026-11-20 16:44, then of the ROADMAP; Linear
-  since 2026-11-21). STATUS "Next" points to the tracker: the start order as numbered Linear issues, a reason on each
-  line ("Habits", REE-316). At every check-in, and whenever agents finish, go through the Todo
+  since 2026-11-21). At every check-in, and whenever agents finish, go through the Todo
   issues (and the rows not transferred) and launch every one that is decided (his words, or an integrator's call) and
   blocked by no open PR's file (rule W27).
 - **Why something is as it is**: the rule's *Source* line, then [decisions/](decisions/README.md), then the LEARNING.md
@@ -658,8 +663,8 @@ Desktop must be able to pick up the work; they read GitHub, Drive and Linear, ne
 
   Backlog holds only issues with one of these reasons; an open issue without one goes to Todo. Every Todo issue not
   assigned to him and not in progress has an agent, High first, evenings and nights included (Rule 0 stops questions,
-  not work). A lane held by a PR that waits for Pierre is raised to him the same working day. A "Next" list in STATUS
-  is never a substitute for launching. Launch agents from the main checkout: an agent starts in the integrator's
+  not work). A lane held by a PR that waits for Pierre is raised to him the same working day. The handover issue's
+  order is never a substitute for launching. Launch agents from the main checkout: an agent starts in the integrator's
   current directory, and one started inside a PR's worktree takes it over.
 - **"Not now" always gets a when** (Pierre, 2026-11-26; [decision](decisions/2026-11-26-not-now-gets-a-when.md)): a "not now" from Pierre means not at this moment, never
   "later, without a date". The integrator asks when: an hour, a day, a week, a month, several months; the issue gets
@@ -682,7 +687,7 @@ Desktop must be able to pick up the work; they read GitHub, Drive and Linear, ne
   Study, Idea, Waits on and Parked as named. **Scheduled** (Pierre, 2026-11-22;
   [decision](decisions/2026-11-22-scheduled-tasks.md)): a task
   that only needs to come back on a date goes to Backlog with this label and its due date (a trigger that is not a
-  date follows "Not now" above); it stays out of every list, report, STATUS and question to Pierre
+  date follows "Not now" above); it stays out of every list, report and question to Pierre
   until then. The integrator checks Scheduled issues at each session start and brings one back to Todo, telling Pierre
   once, when the date comes (14 days before a due date: integrator's call) or the trigger happens.
 - **The free plan**: 250 active issues (archived ones unlimited). Basic (USD 10 a user a month, billed yearly) only if

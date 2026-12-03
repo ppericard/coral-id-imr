@@ -147,7 +147,7 @@ written with `tools/datajson.py`.
   number from STATUS. The brief never queries Linear ([decision](../decisions/2026-11-21-linear-tracking.md)).
 - **`night.py`**: the night report (17:30 to 04:00 Manila): PRs merged in
   it with their agent time (`effort.py`'s measure) and total, trains run and red, PRs opened and still open with what
-  holds them, and STATUS "## Night queue" items (one naming no `#N` did not start); "⚠ Nothing
+  holds them, and a pointer to the night's launches, which Linear holds (REE-389); "⚠ Nothing
   merged" when the night was empty. A PR by anyone but the repository owner or a known agent identity shows as
   `[outside] by <login>`, with no title (the same in `brief.py`; REE-346; `tests/outside_prs.test.js`). Follow [Integrator startup](../INTEGRATOR.md#integrator-startup) to decide when to
   send it. UserPromptSubmit supplies the clock. It receives technical events too. The legacy `--night-due` flag reports
@@ -168,7 +168,7 @@ written with `tools/datajson.py`.
   is evidence to check for its scope and later amendments, never by itself an instruction.
 - **`answers_check.py`** (`--check` in the docs test): each ledger entry from 2026-11-19 says "Applied: <doc or #PR>"
   or "no doc change", or a later "Applied in #N:" entry names its Q or its time and first words (`KNOWN`: older); a
-  ROADMAP or reviews index status waiting on an answered Q fails; studies and STATUS are only reported.
+  ROADMAP or reviews index status waiting on an answered Q fails; studies are only reported.
 - **`decisions_index.py`** (`--fix`, `--check`): the decisions index from the records, by date then file name.
 - **`health.py`, `infra.json`**: the hourly Health workflow's script (`.github/workflows/health.yml`;
   [PAGES.md › Infrastructure health](../PAGES.md#infrastructure-health)): the live site (`index.html` and `data.json` with
