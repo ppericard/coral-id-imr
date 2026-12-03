@@ -435,7 +435,8 @@ function loadReq_(par, form){
   const sh = sheet_('RAs', HEAD), r = find_(sh, name);
   // No account: taken says why a new account under this name would be refused (nameIssue_), so the app's form says it
   // before signing in. An app from before it signs in, and its first save is refused (doPost_).
-  if (!r) { const g = gone_(name, pin), t = g ? '' : nameIssue_(sh, CORE_.nameClean(name));
+  if (!r) { const g = gone_(name, pin, true), t = g ? '' : nameIssue_(sh, CORE_.nameClean(name));  // throttled (gone_)
+    if (g && g.wait) return json_({ok: false, error: 'wait'});
     return json_(g ? {ok: false, error: 'gone', into: g.into} : t ? {ok: true, found: false, taken: t} : {ok: true, found: false}); }
   // acct: the generation this device holds (in a POST's body, as a GET's query); an app that sends it keeps loading while
   // wrong codes typed elsewhere hold the name's other source (failKey_).
@@ -596,7 +597,8 @@ function doPost_(e){
     if (r && !codeOk_(row0[6], name, pin)) { failed_(name, src); return json_({ok: false, error: 'pin'}); }
     // A name the admin removed or merged, with its old code: no new account. Answers of a merged name go to the name it
     // joined; the app then asks the player to sign out (and to sign in under the other name).
-    const g = r ? null : gone_(name, pin);
+    const g = r ? null : gone_(name, pin, true);  // no account: throttled as source 'x' (gone_)
+    if (g && g.wait) return json_({ok: false, error: 'wait'});
     if (g) { if (g.into) logAnswers_(g.into, p.answers, null, p.dev); return json_({ok: false, error: 'gone', into: g.into, log: !!g.into}); }
     // The generation the device saved under (acct, sync.js), checked under the lock before
     // anything is logged or written: no account of the name any more, or another generation of it (archived, the name
@@ -1964,10 +1966,13 @@ function logReports_(p){
     // joined (a merge, Verified 1), or under no name at all (deleted, Verified 0), never under the removed name.
     // The removal is checked whatever the code throttle says: a throttled name verifies nothing, but
     // a removed account's name and code still never put the removed name on a report.
-    // The source of its wrong codes: the generation it was queued under (racct; srcOf_).
-    if (name && /^\d{4}$/.test(pin)) { const g = gone_(name, pin), ra = sheet_('RAs', HEAD), r = find_(ra, name),
+    // The source of its wrong codes: the generation it was queued under (racct; srcOf_). A name with no account is
+    // checked against its Removed rows as source 'x' (gone_ throttled): while that source waits, nothing is verified and
+    // the report has no reporter, never the removed name. (A name with an account: the reports' own cap bounds these.)
+    if (name && /^\d{4}$/.test(pin)) { const ra = sheet_('RAs', HEAD), r = find_(ra, name), g = gone_(name, pin, !r),
         row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null, src = srcOf_(row, p.racct);
-      if (blocked_(name, src)) { if (g) { who = g.into; ok = 0; } }
+      if (g && g.wait) { who = ''; ok = 0; }
+      else if (blocked_(name, src)) { if (g) { who = g.into; ok = 0; } }
       else {
         if (row && codeOk_(row[6], name, pin)) ok = 1;
         else if (g) { who = g.into; ok = g.into ? 1 : 0; } else if (r) failed_(name, src); } }
@@ -3763,12 +3768,23 @@ function liveRows_(live){
 }
 // The archived names, lower case: their answers are flagged 2 (readAnswers) and rate the photos only (stats_).
 const archivedSet_ = () => new Set(liveRows_(false).map(r => lc_(r[0])));
-function gone_(name, pin){
+// A removed account's name and code: {into} (the name it joined, '' after a delete), or null. throttle: the name has no
+// account, so its codes are checked against the Removed rows only, as source 'x' of the wrong-code throttle (failKey_):
+// {wait: true} while that source waits, before any row is read or hashed, and a code that matches none of the name's
+// rows counts as a wrong one (a name with no Removed row counts nothing). Each row checked costs a slow hash (codeOk_),
+// so these tries are limited as every other.
+function gone_(name, pin, throttle){
+  if (throttle && blocked_(name, 'x')) return {wait: true};
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Removed');
   if (!sh || sh.getLastRow() < 2) return null;
   const k = name.toLowerCase(), rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+  let seen = 0;
   // The code checked against each row of the name (its stored cell: codeOk_), the newest first.
-  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).toLowerCase() === k && codeOk_(rows[i][1], name, pin)) return {into: String(rows[i][2] || '')};
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).toLowerCase() === k) {
+    seen++;
+    if (codeOk_(rows[i][1], name, pin)) return {into: String(rows[i][2] || '')};
+  }
+  if (throttle && seen) failed_(name, 'x');
   return null;
 }
 const lc_ = x => String(x == null ? '' : x).trim().toLowerCase();
@@ -4209,7 +4225,7 @@ function selfDelete_(p){
     if (over_('selfdel', 30) || over_('sd:' + aid_(name), 3)) return {ok: false, error: 'busy'};
     // Already deleted (a retry after a lost reply): done. Merged meanwhile: nothing was deleted, the
     // data is the joined name's now; the app says so and the player deletes that account.
-    if (!r) { const g = gone_(name, pin); return !g ? {ok: false, error: 'user'} : g.into ? {ok: false, error: 'gone', into: g.into} : {ok: true, deleted: true, answers: 0, reports: 0}; }
+    if (!r) { const g = gone_(name, pin, true); return !g ? {ok: false, error: 'user'} : g.wait ? {ok: false, error: 'wait'} : g.into ? {ok: false, error: 'gone', into: g.into} : {ok: true, deleted: true, answers: 0, reports: 0}; }
     if (!codeOk_(row[6], name, pin)) { failed_(name, src); return {ok: false, error: 'pin'}; }
     const h = row[6];  // the account's stored cell, kept in its Removed row (gone_ checks a code against it)
     if (archived_(row)) return {ok: false, error: 'user'};

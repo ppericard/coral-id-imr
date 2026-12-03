@@ -75,7 +75,7 @@ function selfDelete_(p){
     if (over_('selfdel', 30) || over_('sd:' + aid_(name), 3)) return {ok: false, error: 'busy'};
     // Already deleted (a retry after a lost reply): done. Merged meanwhile: nothing was deleted, the
     // data is the joined name's now; the app says so and the player deletes that account.
-    if (!r) { const g = gone_(name, pin); return !g ? {ok: false, error: 'user'} : g.into ? {ok: false, error: 'gone', into: g.into} : {ok: true, deleted: true, answers: 0, reports: 0}; }
+    if (!r) { const g = gone_(name, pin, true); return !g ? {ok: false, error: 'user'} : g.wait ? {ok: false, error: 'wait'} : g.into ? {ok: false, error: 'gone', into: g.into} : {ok: true, deleted: true, answers: 0, reports: 0}; }
     if (!codeOk_(row[6], name, pin)) { failed_(name, src); return {ok: false, error: 'pin'}; }
     const h = row[6];  // the account's stored cell, kept in its Removed row (gone_ checks a code against it)
     if (archived_(row)) return {ok: false, error: 'user'};

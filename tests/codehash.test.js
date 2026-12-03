@@ -137,6 +137,32 @@ test('a self-delete with the generation goes on while wrong codes hold the other
   assert.ok(s.post({selfDelete: 1, dname: 'Ana', dpin: PIN, dacct: acct, av: 't'}).deleted);
 });
 
+test('a removed name (Removed rows, no account): wrong codes count as source x and wait; no slow hash while it waits', () => {
+  const s = loadCodeGs();
+  ['Dee', 'Eve'].forEach(n => assert.ok(save(s, n).ok));
+  assert.ok(s.post({selfDelete: 1, dname: 'Dee', dpin: PIN, av: 't'}).deleted);
+  assert.ok(s.post({selfDelete: 1, dname: 'Eve', dpin: PIN, av: 't'}).deleted);
+  assert.strictEqual(load(s, 'Dee').error, 'gone', 'its right code still says gone');
+  run(s, 'var PBN_ = 0; pbkdf2_ = (f => (...a) => (PBN_++, f(...a)))(pbkdf2_)');
+  for (let i = 0; i < 5; i++) assert.strictEqual(load(s, 'Dee', {}, '000' + i).found, false, 'a wrong code: no account');
+  assert.strictEqual(run(s, 'PBN_'), 5, 'one slow hash a try (one Removed row)');
+  // The source waits: every door of a name with no account, the right code included; nothing more is hashed.
+  assert.strictEqual(load(s, 'Dee').error, 'wait');
+  assert.strictEqual(s.post({ld: 1, gname: 'Dee', gpin: PIN, av: 't'}).error, 'wait');
+  assert.strictEqual(save(s, 'Dee').error, 'wait');
+  assert.strictEqual(s.post({selfDelete: 1, dname: 'Dee', dpin: PIN, av: 't'}).error, 'wait');
+  assert.ok(s.post({rname: 'Dee', rpin: PIN, reports: [{id: 'r1', why: 'wrong', t: Date.now()}]}).ok);
+  const rep = (s.sheets.Reports ? s.sheets.Reports.rows.slice(1) : []).filter(r => r && r[0]);
+  assert.ok(rep.length && rep.every(r => r[1] !== 'Dee'), 'a report never goes under the removed name');
+  assert.strictEqual(run(s, 'PBN_'), 5, 'no slow hash while it waits');
+  assert.ok(Object.keys(s.cache).includes('pinfail:x:dee'));
+  // Another removed name and a name never used are untouched; a name never used counts nothing.
+  assert.strictEqual(load(s, 'Eve').error, 'gone');
+  for (let i = 0; i < 6; i++) assert.strictEqual(load(s, 'Zed', {}, '000' + i).found, false);
+  assert.strictEqual(load(s, 'Zed').found, false);
+  assert.ok(!Object.keys(s.cache).includes('pinfail:x:zed'));
+});
+
 test('the migration: every old-form cell upgraded in place with its copies, the same code still signs in, rights and marks kept', () => {
   const s = loadCodeGs();
   ['Ana', 'Ben', 'Cy', 'Dee'].forEach(n => assert.ok(save(s, n).ok));

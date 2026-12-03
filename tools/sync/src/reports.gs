@@ -73,10 +73,13 @@ function logReports_(p){
     // joined (a merge, Verified 1), or under no name at all (deleted, Verified 0), never under the removed name.
     // The removal is checked whatever the code throttle says: a throttled name verifies nothing, but
     // a removed account's name and code still never put the removed name on a report.
-    // The source of its wrong codes: the generation it was queued under (racct; srcOf_).
-    if (name && /^\d{4}$/.test(pin)) { const g = gone_(name, pin), ra = sheet_('RAs', HEAD), r = find_(ra, name),
+    // The source of its wrong codes: the generation it was queued under (racct; srcOf_). A name with no account is
+    // checked against its Removed rows as source 'x' (gone_ throttled): while that source waits, nothing is verified and
+    // the report has no reporter, never the removed name. (A name with an account: the reports' own cap bounds these.)
+    if (name && /^\d{4}$/.test(pin)) { const ra = sheet_('RAs', HEAD), r = find_(ra, name), g = gone_(name, pin, !r),
         row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null, src = srcOf_(row, p.racct);
-      if (blocked_(name, src)) { if (g) { who = g.into; ok = 0; } }
+      if (g && g.wait) { who = ''; ok = 0; }
+      else if (blocked_(name, src)) { if (g) { who = g.into; ok = 0; } }
       else {
         if (row && codeOk_(row[6], name, pin)) ok = 1;
         else if (g) { who = g.into; ok = g.into ? 1 : 0; } else if (r) failed_(name, src); } }

@@ -32,12 +32,23 @@ function liveRows_(live){
 }
 // The archived names, lower case: their answers are flagged 2 (readAnswers) and rate the photos only (stats_).
 const archivedSet_ = () => new Set(liveRows_(false).map(r => lc_(r[0])));
-function gone_(name, pin){
+// A removed account's name and code: {into} (the name it joined, '' after a delete), or null. throttle: the name has no
+// account, so its codes are checked against the Removed rows only, as source 'x' of the wrong-code throttle (failKey_):
+// {wait: true} while that source waits, before any row is read or hashed, and a code that matches none of the name's
+// rows counts as a wrong one (a name with no Removed row counts nothing). Each row checked costs a slow hash (codeOk_),
+// so these tries are limited as every other.
+function gone_(name, pin, throttle){
+  if (throttle && blocked_(name, 'x')) return {wait: true};
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Removed');
   if (!sh || sh.getLastRow() < 2) return null;
   const k = name.toLowerCase(), rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+  let seen = 0;
   // The code checked against each row of the name (its stored cell: codeOk_), the newest first.
-  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).toLowerCase() === k && codeOk_(rows[i][1], name, pin)) return {into: String(rows[i][2] || '')};
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).toLowerCase() === k) {
+    seen++;
+    if (codeOk_(rows[i][1], name, pin)) return {into: String(rows[i][2] || '')};
+  }
+  if (throttle && seen) failed_(name, 'x');
   return null;
 }
 const lc_ = x => String(x == null ? '' : x).trim().toLowerCase();
