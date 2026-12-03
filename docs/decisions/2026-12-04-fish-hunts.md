@@ -1,6 +1,6 @@
 # The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects
 
-Date: 2026-12-04. PR: #0. Rules or docs touched: L8, S1, D3; `core.js` `huntDef`, `huntSnap`, `huntBuild`, `huntFor`, `FISH_ACH` `fusual`, spec/achievements.md "Hunts", LEARNING.md "Fish achievements", `tools/fish_lookalikes.json` `hunt`; Linear REE-56.
+Date: 2026-12-04. PR: #1769. Rules or docs touched: L8, S1, D3; `core.js` `huntDef`, `huntSnap`, `huntBuild`, `huntFor`, `FISH_ACH` `fusual`, spec/achievements.md "Hunts", LEARNING.md "Fish achievements", `tools/fish_lookalikes.json` `hunt`; Linear REE-56.
 
 ## Context
 
@@ -51,4 +51,6 @@ The integrator's calls, easy to correct (the design note's section 9 left them t
   `core.js` copy carries the code (a changes file, rule D3); it only counts the new ids.
 - `fish.json` `lookalikes` gains the optional `hunt` of each pair, written by `tools/build_fish.py` from
   `tools/fish_lookalikes.json`.
+- `tests/fishjuvdiff.test.js` lets `huntDef` read `jd` (Baby faces), the one reader besides the juvenile card; the draw, the
+  ease and the judging still never read it.
 - Timing (rule L8): see the PR; the hard combinations from the players' confusions (design note 4.4) stay for later.
