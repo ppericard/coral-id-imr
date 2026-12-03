@@ -172,7 +172,8 @@ Pierre's, on REE-337:
 - **Gap 8.** The recovery point is the last backup (twice a week), up to 4 days. The answers confirmed after it come
   back from the devices: each keeps the answers the sheet confirmed for about 14 days and sends them again once the app
   names the new `/exec` address of step 5 ([spec/sync.md](spec/sync.md) "Confirmed answers kept"; the sheet skips those
-  it holds); the progress catches up at the next replay (REE-364 makes it immediate). Lost still: those of a device not
+  it holds); the device's progress catches up with the replay of the restored log right after that resend, each subject
+  once its units are in (REE-364). Lost still: those of a device not
   opened again, and any restore that keeps the old address (step 6). The recovery time is not measured: the import, the
   redeploy and the `SYNC_URL` change are outside the rehearsal's local doubles.
 
