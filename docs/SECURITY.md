@@ -413,7 +413,7 @@ its free tiers.
   are public: statuses, versions and sizes only. The public request it makes to the script is the app's own `?stats=1`, with an
   `av` that is no build number, so the script writes nothing for it. Nothing public tells when the backup last ran: the
   check says so. Giving it the admin token (as `INFRA_TOKEN`) is Pierre's decision, not made.
-- **R2** has no read-only token in CI (the keys the workflows hold can write, scope unchecked: STATUS "Pierre's hands"); its size
+- **R2** has no read-only token in CI (the keys the workflows hold can write, scope unchecked); its size
   is measured by hand (`tools/infra.json`).
 
 ## If it happens

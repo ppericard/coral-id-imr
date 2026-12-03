@@ -2935,6 +2935,21 @@ his remarks that answer no question are left out (the report keeps them).
   a part of `model.js`, `quiz.js`, `app.js` or `sync.js` becomes its own lane only once it takes its subject explicitly
   and a test with several subjects covers its boundary; until then those files keep one lane each. Applied: rules/ship.md
   W27, docs/decisions/2026-12-03-w27-cut-part-lanes.md, #1748.
+- **09:06, the project's state lives in Linear; STATUS keeps only what Linear cannot hold (REE-389).** Asked: «on
+  adopte REE-389 avec les ajustements d'Astra ?», the integrator recommending yes. «ok». Decided: REE-389's proposal
+  (STATUS keeps the work mode, the link to Project Home and the session's resume notes, with no Now, Next, Questions
+  or Hands section and no rewrite at each sweep; the integrator works from the Linear views; nothing meant to last
+  lives only in a scratchpad) with Astra's adjustments (its outside view on REE-389, 2026-12-03 08:57): each issue is
+  updated when its work changes; a question goes to its issue with the Decision for Pierre label, and his answer is
+  recorded there and the label removed; the check-in only looks for gaps between Linear, the agents and the PRs; the
+  handover issue holds the order to resume in; both summaries stay, in French, built from the issues, the PRs and the
+  agents' actual activity; a local draft is fine while writing, and once a dossier serves a decision or a handover its
+  issue links to it; `tools/night.py` and `tools/answers_check.py` follow. The last question number and the dates of
+  the last reports and events check and of the last summary stay in STATUS (the integrator's call, said in the
+  question). The start order moves from STATUS "Next" to the handover issue (2026-11-26, 18:26-18:29), and STATUS is
+  no longer refreshed with each sweep (2026-11-26, 06:28). Closes after a real handover, one week on. Applied:
+  AGENTS.md, docs/INTEGRATOR.md, tools/checkin.md, docs/HANDOVER.md, docs/STATUS.md, tools/night.py,
+  tools/answers_check.py, docs/decisions/2026-12-03-project-state-in-linear.md, Linear REE-389, #1747.
 - **10:43, the corals' judging pass (REE-386; the P7 request for 1,663 photos).** «Oui, plutôt», to the integrator's
   question «je lance la passe de jugement sur les coraux en jeu ?» (as the REE-386 comment of 10:43 records it). Decided
   (the recommendation he followed): a calibration batch of about 150 photos first, compared with his quality 1-3, which

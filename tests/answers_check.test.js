@@ -95,7 +95,7 @@ test('every "#…" after "Applied" is a PR number', () => {
   assert.strictEqual(r.status, 0, r.out);
 });
 
-test('a ROADMAP or reviews status waiting on an answered question fails; a study line and STATUS are shown only', () => {
+test('a ROADMAP or reviews status waiting on an answered question fails; a study line is shown only', () => {
   const answers = ledger('- **06:00, Q904.** OK. Applied: #1.', '- **06:10, Q905.** Not answered: no context. Applied: no doc change.');
   const roadmap = s => '| Item | Source | Status |\n|---|---|---|\n| **Thing** | Q904 decided | ' + s + ' |\n';
   const fail = check({'docs/ANSWERS.md': answers, 'docs/ROADMAP.md': roadmap('Waiting on Pierre (Q904)')});
@@ -111,8 +111,8 @@ test('a ROADMAP or reviews status waiting on an answered question fails; a study
   });
   assert.strictEqual(shown.status, 0, shown.out);
   assert.match(shown.out, /^look +docs\/reviews\/2026-11-18-study\.md:3: .*Q904/m);
-  assert.match(shown.out, /^look +docs\/STATUS\.md:3: Q904 is listed open/m);
-  assert.ok(!/Q905 is listed/.test(shown.out), shown.out);
+  // Open questions live in Linear (REE-389): STATUS is no longer read, even if it still lists one.
+  assert.ok(!/STATUS/.test(shown.out), shown.out);
 });
 
 test('from 2026-11-19 21:00, an entry naming a ROADMAP item says the ROADMAP or a PR after "Applied"', () => {
