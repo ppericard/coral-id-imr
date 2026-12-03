@@ -23,6 +23,7 @@ function setup({checkin = true, log = '17:35 #12 open abc1234 merge=clean\n18:02
   fs.mkdirSync(path.join(root, 'tools'));
   fs.mkdirSync(queue);
   fs.copyFileSync(path.join(ROOT, 'docs/INTEGRATOR.md'), path.join(root, 'docs/INTEGRATOR.md'));
+  fs.copyFileSync(path.join(ROOT, 'docs/ROADMAP.md'), path.join(root, 'docs/ROADMAP.md'));
   if (checkin) fs.copyFileSync(path.join(ROOT, 'tools/checkin.md'), path.join(root, 'tools/checkin.md'));
   if (log !== null) fs.writeFileSync(path.join(queue, 'nightq.log'), log);
   // A PATH with python3, git and pgrep only: gh is never found, wherever the machine keeps it (CI has it in /usr/bin).
@@ -36,14 +37,15 @@ function setup({checkin = true, log = '17:35 #12 open abc1234 merge=clean\n18:02
 }
 
 // The way a check-in may run it: the script on stdin, the checkout in CLAUDE_PROJECT_DIR, no gh, no network.
-const run = (s, ...a) => {
-  const r = spawnSync(path.join(s.bin, 'python3'), ['-I', '-', '--checkin', ...a], {
+// s.log names a fake agent-launch log (tools/agent_guard.py's format); without one the log does not exist.
+const exec = (s, flag, ...a) => {
+  const r = spawnSync(path.join(s.bin, 'python3'), ['-I', '-', flag, ...a], {
     input: read('tools/brief.py'),
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: s.root,
       QUEUE_DIR: s.queue,
-      AGENT_LOG: path.join(s.queue, 'none.jsonl'),
+      AGENT_LOG: s.log || path.join(s.queue, 'none.jsonl'),
       HTTPS_PROXY: 'http://127.0.0.1:9',
       https_proxy: 'http://127.0.0.1:9',
       GH_TOKEN: '',
@@ -56,16 +58,47 @@ const run = (s, ...a) => {
   assert.strictEqual(r.status, 0, r.stderr);
   return r.stdout;
 };
+const run = (s, ...a) => exec(s, '--checkin', ...a);
 
-test('--checkin: the time line, the Next view link with an unknown count, PRs, queue, launches, then tools/checkin.md', () => {
+// A fake launch log: each entry is [HH:MM Manila today, description, extra fields]; the status is given in `mode`.
+const MANILA_DAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const utc = hm => new Date(`${MANILA_DAY}T${hm}:00+08:00`).toISOString().replace('.000Z', '+00:00');
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmt = hm => {
+  const d = new Date(`${MANILA_DAY}T00:00:00Z`);
+  return `${WEEKDAY[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, '0')} ${MONTH[d.getUTCMonth()]} ${hm}`;
+};
+function withLog(s, entries, mode) {
+  s.log = path.join(s.queue, 'launches.jsonl');
+  fs.writeFileSync(
+    s.log,
+    entries.map(([hm, desc, more]) => JSON.stringify({t: utc(hm), model: 'sonnet', effort: 'high', desc, ok: true, ...more})).join('\n') +
+      '\n'
+  );
+  if (mode) fs.writeFileSync(path.join(s.root, 'docs/STATUS.md'), `# Status\n\nMode: ${mode} (Pierre, a date)\n`);
+  return s;
+}
+
+test('--checkin: the time line, every open issue (not Todo alone), PRs, queue, launches, then tools/checkin.md', () => {
   const s = setup();
   const out = run(s, '--at', '22:10');
   const [head, text] = out.split('\n\n# Check-in\n\n');
   const lines = head.split('\n');
   assert.match(lines[0], /^Manila \w{3} \d\d \w{3} 22:10 · quiet: after 17:30 \(Rule 0\)/);
   const sec = read('docs/INTEGRATOR.md').split('\n## Linear\n')[1];
-  const next = sec.match(/\[Next \(ready to start\)\]\((https:\/\/linear\.app\/reef-id\/view\/[0-9a-f-]{36})\)/)[1];
-  assert.strictEqual(lines[1], `Linear Next view: ${next} · Todo count unknown: open the view (the brief has no Linear access)`);
+  const view = label =>
+    sec.match(new RegExp(`\\[${label}( \\(ready to start\\))?\\]\\((https://linear\\.app/reef-id/view/[0-9a-f-]{36})\\)`))[2];
+  const team = k => `https://linear.app/reef-id/team/REE/${k}`;
+  assert.ok(read('docs/ROADMAP.md').includes(`[active](${team('active')})`), 'the team views come from ROADMAP');
+  assert.ok(read('docs/ROADMAP.md').includes(`[backlog](${team('backlog')})`));
+  assert.strictEqual(
+    lines[1],
+    'Linear open issues: every one, whatever its column (Backlog, Todo, In Progress, In Review), not Todo alone: step 3 of tools/checkin.md' +
+      ` · views active ${team('active')} · backlog ${team('backlog')} · Now ${view('Now')} · Next ${view('Next')}` +
+      ' · count unknown (the brief has no Linear access)'
+  );
+  assert.doesNotMatch(lines[1], /Todo count unknown|Next view/);
   assert.strictEqual(lines[2], 'PRs: not listed (gh not found)');
   // The processes are the machine's: only their form is checked here; the log is the fixture's.
   assert.match(
@@ -73,7 +106,8 @@ test('--checkin: the time line, the Next view link with an unknown count, PRs, q
     /^Queue: nightq\.sh (on #\d+(, #\d+)*|not running|unknown) · train\.py (on #\d+(, #\d+)*|not running|unknown) · log \d+m ago: 18:02 #12 trained abc1234$/
   );
   assert.strictEqual(lines[4], 'Agent launches today: none logged · running agents: your task list (not visible here)');
-  assert.strictEqual(lines.length, 5, head);
+  assert.strictEqual(lines[5], 'Last agent launch: none logged · last sweep: none logged (no launch log)');
+  assert.strictEqual(lines.length, 6, head);
   assert.strictEqual('# Check-in\n\n' + text.trim(), read('tools/checkin.md').trim(), 'the reviewed text, verbatim');
   // REE-318: the rendered body no longer sends agents to the closed REE-230 trial.
   assert.doesNotMatch(text, /\bREE-230\b/);
@@ -90,6 +124,107 @@ test('--checkin: the work mode from docs/STATUS.md on the time line; none writte
   fs.writeFileSync(path.join(s.root, 'docs/STATUS.md'), '# Status\n\nMode: pilote (Pierre, a date)\n');
   assert.match(run(s).split('\n')[0], / · Mode: pilote \(docs\/STATUS\.md\)$/);
   assert.match(read('docs/STATUS.md'), /^Mode: (auto|pilote)\b/m, 'the real STATUS states the mode');
+});
+
+// REE-302 / REE-244, night of 2026-12-03/04: the check-ins skipped steps 3 and 4 and nothing printed showed it. The
+// brief prints the time of the last launch and of the last sweep (an allowed launch whose description starts with
+// "Sweep") from the launch log, and in mode auto warns when either is older than the check-in interval, which it reads
+// from tools/checkin.md ("every 90 minutes day and night") and does not repeat as a constant.
+test('--checkin: the last launch and the last sweep with their age; a sweep is found by its description', () => {
+  const s = withLog(
+    setup(),
+    [
+      ['17:00', 'Fix the draw (REE-1)'],
+      ['20:00', 'Sweep of 20:00'],
+      ['21:30', 'Not a Sweep, one that merely says so'],
+      ['22:05', 'Sweep refused', {ok: false}]
+    ],
+    'auto'
+  );
+  const lines = run(s, '--at', '22:10').split('\n\n# Check-in\n\n')[0].split('\n');
+  const last = lines.filter(l => /^Last (agent launch|sweep): /.test(l));
+  assert.deepStrictEqual(last, [`Last agent launch: ${fmt('21:30')} (40m ago)`, `Last sweep: ${fmt('20:00')} (2h10m ago)`]);
+  // The sweep is 130 min old, past the 90 of tools/checkin.md: one warning, right after the time line; the launch is fine.
+  const warns = lines.filter(l => l.startsWith('⚠'));
+  assert.strictEqual(warns.length, 1, lines.join('\n'));
+  assert.match(
+    warns[0],
+    /^⚠ No sweep for 2h10m, more than one check-in interval \(90 min\): launch the step-4 Sonnet agent now, with a description starting "Sweep"$/
+  );
+  assert.strictEqual(lines.indexOf(warns[0]), 1);
+});
+
+test('--checkin: no agent launched for more than one interval warns in mode auto, with the interval read from checkin.md', () => {
+  const s = withLog(
+    setup(),
+    [
+      ['19:00', 'Sweep of 19:00'],
+      ['19:05', 'Fix the draw']
+    ],
+    'auto'
+  );
+  let lines = run(s, '--at', '22:10').split('\n');
+  assert.match(
+    lines[1],
+    /^⚠ No agent launched for 3h05m, more than one check-in interval \(90 min\): do step 3 of tools\/checkin\.md now \(every open issue, whatever its column\) and launch the ready work$/
+  );
+  assert.match(lines[2], /^⚠ No sweep for 3h10m, more than one check-in interval \(90 min\): /);
+  // The interval is the one tools/checkin.md states: change it there and the warning follows.
+  const f = path.join(s.root, 'tools/checkin.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf-8').replace('every 90 minutes day and night', 'every 200 minutes day and night'));
+  lines = run(s, '--at', '22:10').split('\n');
+  assert.ok(!lines.some(l => l.startsWith('⚠')), 'within 200 minutes: no warning');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf-8').replace('every 200 minutes day and night', 'every 60 minutes day and night'));
+  assert.match(run(s, '--at', '22:10'), /more than one check-in interval \(60 min\)/);
+  // No interval to read: no warning rather than an invented constant.
+  fs.writeFileSync(f, 'Nothing here.\n');
+  assert.ok(!run(s, '--at', '22:10').includes('⚠'));
+  // checkin.md is the only place that names 90 minutes for this: brief.py has no such number.
+  assert.doesNotMatch(read('tools/brief.py'), /\b90\b|5400/);
+});
+
+test('--checkin: no warning in pilote or without a mode, none when nothing was ever launched, a log without a sweep warns in auto', () => {
+  const old = [
+    ['10:00', 'Sweep of 10:00'],
+    ['10:05', 'Fix the draw']
+  ];
+  for (const mode of ['pilote', null]) {
+    const out = run(withLog(setup(), old, mode), '--at', '22:10');
+    assert.ok(!out.includes('⚠'), mode);
+    assert.match(out, /^Last agent launch: .* \(12h05m ago\)$/m);
+  }
+  // A readable log that holds launches but no sweep: in mode auto the sweep is overdue, said without a time.
+  const s = withLog(setup(), [['22:00', 'Fix the draw']], 'auto');
+  const out = run(s, '--at', '22:10');
+  assert.match(out, /^Last sweep: none in the launch log$/m);
+  assert.match(out, /^⚠ No sweep for as long as the launch log goes back, more than one check-in interval \(90 min\): /m);
+  assert.ok(!/^⚠ No agent launched/m.test(out), 'a launch 10 minutes ago is fine');
+  // No log at all cannot show an omission: said, no warning.
+  const none = setup();
+  fs.writeFileSync(path.join(none.root, 'docs/STATUS.md'), 'Mode: auto\n');
+  const o2 = run(none, '--at', '22:10');
+  assert.match(o2, /^Last agent launch: none logged · last sweep: none logged \(no launch log\)$/m);
+  assert.ok(!o2.includes('⚠'));
+});
+
+test('--short carries only the warnings, on its time line; the full brief carries the two lines', () => {
+  const s = withLog(setup(), [['19:00', 'Fix the draw']], 'auto');
+  const short = exec(s, '--short', '--at', '22:10').trim().split('\n');
+  assert.ok(short.length <= 5);
+  assert.match(
+    short[0],
+    /^Manila .* 22:10 · .* · ⚠ No agent launched for 3h10m, more than one check-in interval \(90 min\): .* · ⚠ No sweep for /
+  );
+  assert.ok(!short.slice(1).join('\n').includes('Last agent launch'), 'no info line in the short brief');
+  const full = exec(s, '--at', '22:10').split('\n');
+  assert.ok(
+    full.some(l => l === `Last agent launch: ${fmt('19:00')} (3h10m ago)`),
+    full.join('\n')
+  );
+  assert.ok(full.includes('Last sweep: none in the launch log'));
+  // Not in auto: the short time line stays as it was.
+  const calm = withLog(setup(), [['19:00', 'Fix the draw']], 'pilote');
+  assert.ok(!exec(calm, '--short', '--at', '22:10').includes('⚠'));
 });
 
 test('--checkin never invents: no log, no checkin.md, each said in its line', () => {
