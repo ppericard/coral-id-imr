@@ -186,7 +186,8 @@ and reports every failing one. Locally, run what your change can break, once:
 - **Fast tier, before each push** (about 1-2 min): `npx --yes prettier@3.10.1 --check` on the changed `.js`/`.css`;
   `node --check` on the changed JS; `python3 tools/check_versions.py` (consistency, and the sheet's changes file: never
   bump a number, rules W15 and D3);
-  `python3 tools/datajson.py --check`; `python3 tools/sync_core.py --check`; `node tests/run.js` (rule W24) **without
+  `python3 tools/datajson.py --check`; `python3 tools/sync_core.py --check`; `python3 tools/sync_gs.py --check`;
+  `node tests/run.js` (rule W24) **without
   the slow statistical tests tagged `slow`** (CI and the merge train run them); then **the one smoke part your change
   touches** (below). Docs-only changes: no smoke.
 - **Full tier**: CI on the PR (Checks and `answer cost`; the browser matrix on the train only, rule W12) and on the merge
@@ -437,13 +438,17 @@ back leaves the PR.** The integrator holds to these, each checked before it laun
 - **Each agent is on one PR or one study with one subject**; a finished agent is stopped, not kept waiting. Heavy
   agents (simulations, smoke runs, long test suites) share the machine through `tests/slot.js` (rule W24). Branches:
   rule W22.
-- **No two open PRs on the same sensitive file at once**: the hand-written code of `Code.gs` (one lane), each part of
-  the shared core, `core/*.js` (each part its own lane), `sync.js` and `model.js`. The second waits until the first is
-  merged, then starts from `main`. Before launching, the integrator checks the files of the open PRs that do not wait
-  for Pierre. `core.js` and the copy of it embedded in `Code.gs` are generated from the parts: they hold no lane, and a
-  conflict on them is resolved by regenerating them (`python3 tools/sync_core.py --fix`; the queue's `uptodate.sh` and
-  `assignver.sh` do it), not by holding the lane. The sheet script `VERSION` stays one at a time, assigned at merge by
-  the train (`tools/queue/seqver.sh`, rule D3).
+- **No two open PRs on the same sensitive file at once**: each part of the sheet script's own code,
+  `tools/sync/src/*.gs` (each part its own lane, in the order of `tools/sync/src/parts.txt`: `head.gs`, `requests.gs`,
+  `answers.gs`, `replay.gs`, `readlog.gs`, `stats.gs`, `reports.gs`, `rights.gs`, `live.gs`, `analyses.gs`,
+  `events.gs`, `board.gs`, `removed.gs`, `groups.gs`, `deletion.gs`, `users.gs`, `pools.gs`, `selfupdate.gs`,
+  `once.gs`, `anon.gs`, `backup.gs`), each part of the shared core, `core/*.js` (each part its own lane), `sync.js` and
+  `model.js`. The second waits until the first is merged, then starts from `main`. Before launching, the integrator
+  checks the files of the open PRs that do not wait for Pierre. `Code.gs`, `core.js` and the copy of `core.js`
+  embedded in `Code.gs` are generated from the parts: they hold no lane, and a conflict on them is resolved by
+  regenerating them (`python3 tools/sync_core.py --fix`, then `python3 tools/sync_gs.py --fix`; the queue's
+  `uptodate.sh` and `assignver.sh` do it), not by holding the lane. The sheet script `VERSION` stays one at a time,
+  assigned at merge by the train (`tools/queue/seqver.sh`, rule D3); it sits in `head.gs`, which `--assign` writes.
 - **When a cut part becomes a lane.** The parts of the sheet script's own hand-written code are each a lane as soon as
   their byte-identical cut merges. A part of `model.js`, `quiz.js`, `app.js` or `sync.js` becomes its own lane only
   once it takes its subject explicitly and a test with several subjects covers its boundary; until then those files

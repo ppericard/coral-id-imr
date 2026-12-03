@@ -26,6 +26,16 @@ written with `tools/datajson.py`.
   that the copy is current (`--check`, CI): the sheet script replays progress with the app's own engine
   ([sync.md › Full replay](sync.md#full-replay)); after a `--fix`, rule D3. `core.js` is built from `core/*.js`, the parts
   that `core/parts.txt` names in order (a PR that adds, renames or removes one edits that list; the tool checks it, REE-365).
+- **`sync_gs.py`**: builds the deployed sheet script, `tools/sync/Code.gs`, from its parts (REE-380): the script's own
+  code in `tools/sync/src/*.gs`, in the order `tools/sync/src/parts.txt` gives (read as `core/parts.txt` is), then the
+  core block made straight from `core/*.js`. `--check` (CI) fails, writing nothing, when `Code.gs` is not those parts
+  joined byte for byte, naming the first line that differs and its part; `--fix` writes `Code.gs` from the parts (an
+  edit made in `Code.gs` itself is replaced, and it says where); `--cut` carries such an edit back into its part;
+  `--where N` names the part holding `Code.gs` line N (or the `core.js` line, for the block); `--list` the parts. The
+  two tools chain: a core part changed, `sync_core.py --fix` (core.js and the block); a sheet part changed,
+  `sync_gs.py --fix` (all of `Code.gs`); each `--check` needs the other's files in step. `sheet_version.py --assign` and
+  `--digest` write their lines (line 1 and `VERSION` in `head.gs`, `MANIFEST_SHA256` in `selfupdate.gs`) into the parts
+  as well as `Code.gs`. The deployed script stays one file and the self-update is unchanged.
 - **`photos.py`**: the four photo sizes (`SIZES`, `save()`, `remove()`) and where a photo lives (`online()`: on R2 only;
   `gitonly()`: in git; `every()`; `path()`: a local file, copied from R2 when need be; `url()`); run alone it fills the
   missing smaller files of `img/`; `--check` (CI), `--r2-list` (for `r2_sync.sh`).

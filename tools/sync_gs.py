@@ -1,39 +1,78 @@
 #!/usr/bin/env python3
-"""Read-only check that the deployed sheet script, tools/sync/Code.gs, is its source parts joined, byte for byte. Run from
-the repo root (or anywhere: it finds the repo from its own place).
+"""Builds the deployed sheet script, tools/sync/Code.gs, from its source parts and checks it byte for byte. Run from the
+repo root (or anywhere: it finds the repo from its own place).
 
     python3 tools/sync_gs.py           # same as --check
-    python3 tools/sync_gs.py --check   # fails, writing nothing, when Code.gs is not its parts joined
+    python3 tools/sync_gs.py --check   # fails, writing nothing, when Code.gs is not its parts joined (CI)
+    python3 tools/sync_gs.py --fix     # writes Code.gs from its parts (an edit made in Code.gs itself is replaced: it says where)
+    python3 tools/sync_gs.py --cut     # carries an edit made in Code.gs's own code back into its part (the parts' own edits are lost)
+    python3 tools/sync_gs.py --where N # the part, and its line, that holds Code.gs line N
     python3 tools/sync_gs.py --list    # the parts, in order
 
-REE-380, step 1 (the blind comparison of studies A and B, 2026-12-03): the sheet stays one deployed Code.gs (the self-update
-installs one file, tools/sync/Code.gs autoUpdate), built from separate source parts and checked byte for byte, as core.js is
-(tools/sync_core.py). The join is sync_core.py's own function (join_parts), not a copy: any parts list is joined with it.
+REE-380 (the blind comparison of studies A and B, 2026-12-03; step 1 #1745, step 2 the cut): the sheet stays one deployed
+Code.gs, because the self-update installs one file (autoUpdate, unchanged), and that file is generated and committed, as
+core.js is (tools/sync_core.py). Its parts, in order:
+- the sheet script's own code, cut into tools/sync/src/*.gs along its seams, in the order tools/sync/src/parts.txt gives
+  (each part whole lines; each a lane of its own, rule W27: Pierre, 2026-12-03 08:34, Q1 (a));
+- then the generated core block (tools/sync_core.py block: the parts of core/parts.txt joined into core.js, in the wrapper
+  that gives the copy a module of its own), built here straight from core/*.js, so this check also stands when core.js is
+  stale. The block ends Code.gs: nothing is written after it.
+The join is sync_core.py's own function (join_parts), not a copy.
 
-For now the sheet script's parts are two: the hand-written code (the text of Code.gs outside the core block, which the sheet
-script's authors still edit in Code.gs itself) and the generated core block (tools/sync_core.py block: the parts of
-core/parts.txt joined into core.js, in the wrapper that gives the copy a module of its own). This check builds the block
-straight from core/*.js, not from core.js, so it also stands when core.js is stale; it fails when the block is not the one
-the parts make, when a marker is missing or given twice, or when the hand-written text holds another copy of the block. It
-passes on main as it stands. It cannot say that the hand-written part is whole: that part is Code.gs's own text until it is
-cut into tools/sync/src/*.gs, a later step; sources() below is the one function that changes then (the hand-written parts
-come from a list, as core's do).
+Write in the part (--where N names the one holding Code.gs line N), then --fix. How the two tools chain: a change to a
+core part runs python3 tools/sync_core.py --fix (core.js, and the block in Code.gs), a change to a sheet part runs this
+--fix (all of Code.gs from both lists); each --check passes only when the other's files agree too, so CI runs both. Rule
+D3 is unchanged: line 1 and `const VERSION` sit in head.gs, the first part, and only tools/sheet_version.py --assign
+changes them, at merge; it writes Code.gs's new text through its parts (write_text below), as --digest does for
+MANIFEST_SHA256 (selfupdate.gs). --cut is the way back for an edit made in Code.gs itself (a branch from before the cut, or
+a habit): it cuts Code.gs's own code at the first line of each part, which --check keeps unique in Code.gs.
 
-It never writes: tools/sync_core.py --fix writes the block (and core.js); this tool only says whether Code.gs holds it.
+The parts list is read the way core's is (sync_core.load_parts, REE-365): from the PR's own checkout, one plain part name a
+line (lower-case letters and .gs), each once, each a plain file of tools/sync/src (never a link). The merge queue runs
+main's copy of this tool on a shadow root whose data files are links into the PR's checkout (tools/queue/lib.sh
+trusted_root): the files are then read in the checkout Code.gs's link points into (checkout below), where links are refused.
 """
-import argparse, os, sys
+import argparse, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sync_core import BEGIN, END, GS, HEAD, PARTS_DIR, ROOT, TAIL, block, join, join_parts, load_parts
 
 MARK_OPEN, MARK_CLOSE = HEAD + BEGIN, END + TAIL
+SRC = 'tools/sync/src'
+SRC_LIST = SRC + '/parts.txt'
+SRC_NAME = re.compile(r'[a-z]+\.gs')
+CORE_NAME = 'the core block (core/*.js joined: tools/sync_core.py block)'
+
+
+def checkout(root):
+    """The checkout the sheet script's files are read in: root, or, when Code.gs there is a link (the merge queue's shadow
+    root, tools/queue/lib.sh trusted_root: a link to the same path in the PR's checkout), the checkout it points into. One
+    hop only; Code.gs there must be a plain file."""
+    p = os.path.join(root, GS)
+    if os.path.islink(p):
+        t, tail = os.readlink(p), os.sep + GS
+        if not (os.path.isabs(t) and t.endswith(tail)):
+            sys.exit('✗ %s is a link that does not point to %s in a checkout' % (GS, GS))
+        root = t[:-len(tail)]
+    if os.path.islink(os.path.join(root, GS)) or not os.path.isfile(os.path.join(root, GS)):
+        sys.exit('✗ %s: missing, or not a plain file' % GS)
+    return root
+
+
+def read(root, rel):
+    return open(os.path.join(root, rel), encoding='utf-8').read()
 
 
 def core_parts(root):
     """core.js's parts: (names, texts), the PR's own core/parts.txt as sync_core.py reads it."""
     names = load_parts(root)
-    texts = [open(os.path.join(root, PARTS_DIR, n), encoding='utf-8').read() for n in names]
-    return names, texts
+    return names, [read(root, os.path.join(PARTS_DIR, n)) for n in names]
+
+
+def own_parts(root):
+    """The sheet script's own code: (names, texts), in the order of tools/sync/src/parts.txt."""
+    names = load_parts(root, SRC, SRC_LIST, SRC_NAME)
+    return names, [read(root, SRC + '/' + n) for n in names]
 
 
 def split(gs):
@@ -54,19 +93,33 @@ def split(gs):
 
 
 def sources(root):
-    """The sheet script's source parts, in order, as (name, text): the hand-written code before the core block, the core block
-    the parts of core/parts.txt make, the hand-written code after it (none today: the block ends Code.gs). Exits with the
-    reason when Code.gs's markers are not where they must be. Only the hand-written texts are read from Code.gs; when they move
-    to tools/sync/src/*.gs this reads them from there (sync_core.load_parts takes the directory and the list file)."""
-    gs = open(os.path.join(root, GS), encoding='utf-8').read()
-    before, held, after = split(gs)
-    if before is None:
-        sys.exit('✗ ' + after)
-    if BEGIN in before or BEGIN in after:
-        sys.exit('✗ %s: another copy of the core block sits in its hand-written code' % GS)
-    core = join(core_parts(root)[1])
-    return [('the hand-written code (Code.gs outside the core block)', before), ('the core block (core/*.js joined: sync_core.py block)', block(core)),
-            ('the hand-written code after the core block', after)]
+    """The sheet script's source parts, in order, as (name, text): each part of tools/sync/src/parts.txt, then the core block
+    the parts of core/parts.txt make. root is the checkout (checkout())."""
+    names, texts = own_parts(root)
+    out = [(SRC + '/' + n, t) for n, t in zip(names, texts)]
+    for _, t in out:
+        if BEGIN in t or END in t:
+            sys.exit('✗ %s: a part holds a core.js marker: the core block is generated after the parts, never written in one' % SRC)
+    return out + [(CORE_NAME, block(join(core_parts(root)[1])))]
+
+
+def joined(parts):
+    return join_parts([text for _, text in parts])
+
+
+def first_line(text):
+    return text.split('\n', 1)[0] + '\n'
+
+
+def where(n, parts):
+    """(part name, its line) of Code.gs line n as the parts make it, or None past the end."""
+    k = n
+    for name, text in parts:
+        c = text.count('\n')
+        if k <= c:
+            return name, k
+        k -= c
+    return None
 
 
 def first_diff(a, b):
@@ -79,34 +132,137 @@ def first_diff(a, b):
     return n, la[n - 1] if n <= len(la) else '(end of file)', lb[n - 1] if n <= len(lb) else '(end of file)'
 
 
+def at(n, parts):
+    """Where Code.gs line n comes from, said for a person: a part and its line, or core.js's line in the block."""
+    w = where(n, parts)
+    if not w:
+        return 'past the end of the parts'
+    k = w[1] - MARK_OPEN.count('\n')
+    if w[0] == CORE_NAME and 1 <= k <= parts[-1][1].count('\n') - MARK_OPEN.count('\n') - MARK_CLOSE.count('\n'):
+        return 'the core block: core.js line %d, python3 tools/sync_core.py --where %d names its part' % (k, k)
+    return '%s line %d' % w
+
+
+def part_problems(root, parts):
+    """What is wrong with the parts themselves (--fix writes nothing then): a .gs file the list leaves out, a part that is
+    not whole lines, or whose first line is not found once in their join (--cut could not cut there)."""
+    out = []
+    names = [n for n, _ in parts[:-1]]
+    extra = sorted(f for f in os.listdir(os.path.join(root, SRC)) if f.endswith('.gs') and SRC + '/' + f not in names)
+    if extra:
+        out.append('%s not in %s: Code.gs would leave it out' % (', '.join(SRC + '/' + f for f in extra), SRC_LIST))
+    want = joined(parts)
+    lines = want.splitlines(keepends=True)
+    for i, (name, text) in enumerate(parts[:-1]):
+        if not text or not text.endswith('\n'):
+            out.append('%s: a part is whole lines, at least one' % name)
+        elif i and lines.count(first_line(text)) != 1:
+            out.append('%s: its first line is not unique in Code.gs, so --cut could not carry an edit of Code.gs back there:'
+                       ' start the part on a line found once (its own comment)' % name)
+    return out
+
+
 def problems(root):
-    """What --check refuses: Code.gs is not its source parts joined (the line it first differs at)."""
+    """What --check refuses: part_problems, and Code.gs that is not its parts joined (the line it first differs at, and the
+    part it comes from)."""
     parts = sources(root)
-    want = join_parts([text for _, text in parts])
-    gs = open(os.path.join(root, GS), encoding='utf-8').read()
-    if gs == want:
-        return []
-    n, has, wants = first_diff(gs, want)
-    return ['%s is not its source parts joined (%s): it first differs at line %d, it has %r and the parts make %r: the core block is'
-            ' generated, run python3 tools/sync_core.py --fix and add tools/sync/changes/<branch>.md (rule D3); write the rest in'
-            ' Code.gs outside the block' % (GS, ' + '.join(name for name, _ in parts), n, has[:100], wants[:100])]
+    out = part_problems(root, parts)
+    want = joined(parts)
+    gs = read(root, GS)
+    if gs != want:
+        if split(gs)[0] is None:
+            out.append(split(gs)[2])
+        n, has, wants = first_diff(gs, want)
+        out.append('%s is not its source parts joined (%s + the core block): it first differs at line %d (%s), it has %r and'
+                   ' the parts make %r. Code.gs is generated: write in the part, then python3 tools/sync_gs.py --fix; an edit made'
+                   ' in Code.gs itself goes into its part with --cut; a core part changed: python3 tools/sync_core.py --fix.'
+                   ' A sheet change adds tools/sync/changes/<branch>.md (rule D3)'
+                   % (GS, SRC_LIST, n, at(n, parts), has[:100], wants[:100]))
+    return out
+
+
+def cut_text(root, gs):
+    """{part path: new text} for the parts whose text changes when the text gs of Code.gs is carried into them: its own code
+    (before the core block) cut at the first line of each part after the first, each found once, in order. The core block
+    is core's (tools/sync_core.py), never carried. Exits with the reason, writing nothing, when gs cannot be cut so."""
+    if any(l.startswith(('<<<<<<< ', '>>>>>>> ')) for l in gs.splitlines()):
+        sys.exit('✗ %s holds conflict markers: settle them first' % GS)
+    before, _, after = split(gs)
+    if before is None:
+        sys.exit('✗ ' + after)
+    if after:
+        sys.exit('✗ %s: text after the core block: the block ends Code.gs, write that code in a part' % GS)
+    parts = sources(root)[:-1]
+    lines = before.splitlines(keepends=True)
+    cuts = []
+    for name, text in parts[1:]:
+        line = first_line(text)
+        hits = [i for i, l in enumerate(lines) if l == line]
+        if len(hits) != 1:
+            sys.exit('✗ %s: the first line of %s is found %d times in its own code, so it cannot be cut there: make the change'
+                     ' in the part itself' % (GS, name, len(hits)))
+        if cuts and hits[0] <= cuts[-1]:
+            sys.exit('✗ %s: the first line of %s comes before the part ahead of it: make the change in the parts' % (GS, name))
+        cuts.append(hits[0])
+    bounds = [0] + cuts + [len(lines)]
+    new = [''.join(lines[a:b]) for a, b in zip(bounds, bounds[1:])]
+    return {name: text for (name, old), text in zip(parts, new) if text != old}
+
+
+def write_text(root, gs):
+    """Code.gs's new text gs written, with each part it changes (tools/sheet_version.py --assign and --digest: line 1,
+    VERSION and MANIFEST_SHA256 go into the parts that hold them). Returns the lines saying what changed. root may be the
+    merge queue's shadow root: the parts are read in the checkout, written through root."""
+    co = checkout(root)
+    edits = cut_text(co, gs)
+    for rel, text in edits.items():
+        open(os.path.join(root, rel), 'w', encoding='utf-8').write(text)
+    open(os.path.join(root, GS), 'w', encoding='utf-8').write(gs)
+    return ['%s: written from %s' % (rel, GS) for rel in sorted(edits)]
 
 
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--check', action='store_true')
+    g.add_argument('--fix', action='store_true')
+    g.add_argument('--cut', action='store_true')
+    g.add_argument('--where', type=int, metavar='N')
     g.add_argument('--list', action='store_true')
     ap.add_argument('--root', default=ROOT, help=argparse.SUPPRESS)
     a = ap.parse_args()
+    root = a.root
+    co = checkout(root)
     if a.list:
-        print('\n'.join(name for name, _ in sources(a.root)))
+        print('\n'.join(name for name, _ in sources(co)))
         return
-    bad = problems(a.root)
+    if a.where is not None:
+        print(at(a.where, sources(co)))
+        return
+    if a.cut:
+        edits = cut_text(co, read(co, GS))
+        for rel, text in edits.items():
+            open(os.path.join(root, rel), 'w', encoding='utf-8').write(text)
+            print('%s carried back into %s' % (GS, rel))
+        if not edits:
+            print('%s: its own code is already in its parts' % GS)
+    elif a.fix:
+        parts = sources(co)
+        bad = part_problems(co, parts)
+        if bad:
+            sys.exit('✗ ' + '\n✗ '.join(bad) + '\n✗ nothing written')
+        want, gs = joined(parts), read(co, GS)
+        if gs != want:
+            n, has, _ = first_diff(gs, want)
+            open(os.path.join(root, GS), 'w', encoding='utf-8').write(want)
+            print('%s written from its parts. It differed first at line %d (%s), where it had %r: an edit made in %s itself is'
+                  ' replaced (git diff %s shows it; --cut carries one into its part)' % (GS, n, at(n, parts), has[:100], GS, GS))
+    bad = problems(co)
     if bad:
         sys.exit('✗ ' + '\n✗ '.join(bad))
-    parts = sources(a.root)
-    print('%s is its source parts joined, byte for byte (%d parts, %d bytes): OK' % (GS, len(parts), len(join_parts([t for _, t in parts]).encode('utf-8'))))
+    parts = sources(co)
+    print('%s is its source parts joined, byte for byte (%d parts and the core block, %d bytes): OK' % (
+        GS, len(parts) - 1, len(joined(parts).encode('utf-8'))))
 
 
 if __name__ == '__main__':

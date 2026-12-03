@@ -25,6 +25,7 @@ Conventions that hold across them:
 | `datajson.py` | The one writer of `data.json` and `data/cand.json` (one genus per line); `--check` is the layout check. **CI** |
 | `tree_section.py` | The builds' generic `tree` section: each subject's Key and WoRMS classifications, written to `data/<subject>-tree.json` for the admin's Tree tab; `--check` fails on a section out of date with its sources (`tests/treesection.test.js`). The builds that write a source run it |
 | `sync_core.py` | Copies `core.js` into `sync/Code.gs`; `--check` fails when the copy is stale, `--fix` rewrites it. **CI** |
+| `sync_gs.py` | Builds `sync/Code.gs` from its parts, `sync/src/*.gs` (in the order of `sync/src/parts.txt`), then the core block; `--check` fails when it is not their join byte for byte, `--fix` writes it, `--cut` carries an edit of `Code.gs` back into its part, `--where N` names the part of line N. **CI** |
 | `units.js` | Builds the unit registry `data/units.json` from the content files and the file before it, through `core.js` `idUp`; never drops an entry; `--check` fails on a unit with no entry (`tests/units.test.js`) |
 | `sheet_version.py` | The sheet script's version rules; `--assign` gives the next version at merge (the integrator); `--digest` writes the manifest's digest into `Code.gs` (a PR that changes `tools/sync/appsscript.json`) |
 | `stack.json`, `stack_check.py` | The pins of the whole stack (runtimes, tools, APIs); `--check` offline is **CI**, `--latest` lists what is behind |
@@ -64,7 +65,8 @@ Conventions that hold across them:
 
 | Tool | What it does |
 |---|---|
-| `sync/Code.gs` | The Google Apps Script behind the sheet. Never edit `VERSION`, its first line or `HISTORY.md` in a PR (rule D3) |
+| `sync/Code.gs` | The Google Apps Script behind the sheet, one deployed file, generated from its parts by `sync_gs.py`: never edit it, nor `VERSION`, its first line or `HISTORY.md` in a PR (rule D3) |
+| `sync/src/*.gs`, `sync/src/parts.txt` | The sheet script's own code in parts, each a lane (rule W27), and their order: write here, then `python3 tools/sync_gs.py --fix` |
 | `sync/HISTORY.md`, `sync/changes/` | The script's version history, and the entry a PR adds for its change ([README](sync/changes/README.md)) |
 | `sync/appsscript.json` | The script's manifest and its scopes |
 | `analyses.js` | The admin's Analyses report on the answer log, stored in the sheet; run by the Analyses workflow |
