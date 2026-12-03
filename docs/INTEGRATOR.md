@@ -172,6 +172,9 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   repository's narrow allow rules pass before it. **No permission prompts for Pierre.** Use Write and Edit for files.
   Use the host's file-editing tools in other environments. Write a script with the editing tool and run it by name.
   The Bash guard (`tools/guard_bash.py`) refuses forms that embed code in shell commands or edit files in place.
+  A push line refused only for its form (origin, a literal agent branch, but a pipe, redirection or extra flag) gets the
+  exact allowed command and "the intended way, not a workaround"; the "do not work around" sentence stays for real
+  refusals (main, release, another remote, a variable, another branch name; REE-345, 2026-12-02).
   A routine command refused by the classifier gets a narrow allow rule proposed once. GitHub chores stay with the integrator.
 - **The integrator delegates every task it can, small ones included** (Pierre, 2026-11-29 06:34: «j'aimerais que tu
   évites de faire des tâches toi-même, même si ça prend peu de temps, parce que ça a tendance à charger des choses dans

@@ -125,7 +125,10 @@ written with `tools/datajson.py`.
   origin <branch>`, `… origin HEAD:refs/heads/<branch>` or `… origin <branch>:refs/heads/<branch>`, with `<branch>` a
   literal `claude/*`, `codex/*`, `train/*` or `ccr-*` name, and only when the repository configures no
   `remote.origin.push`, `remote.origin.mirror` or local `push.default` (a configuration it cannot read refuses; REE-346,
-  REE-345). The merge train needs no exception: `tools/train.py` pushes from its own process, not through Bash. The guard
+  REE-345). A line refused only for its form (origin and a literal branch, but a pipe, redirection, plain extra flag or
+  another command) gets a message that names the exact allowed command (`git push -q -u origin <branch>`, with the
+  `cd <path> && ` of the line) and says running it is the intended way; the "do not work around" sentence is kept for
+  real refusals. The wording changes, not what is allowed. The merge train needs no exception: `tools/train.py` pushes from its own process, not through Bash. The guard
   is a seat belt: the protection of `main` and `release` is server-side (REE-72's release ruleset, REE-345's deny rules,
   Pierre's). `--check 'CMD'` by hand; `tests/guard_bash.test.js`.
 - **`agent_guard.py`**: the same on Agent: refuses a launch without `model` or `effort` (a fork passes), naming the
