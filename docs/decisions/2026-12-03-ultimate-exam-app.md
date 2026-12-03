@@ -43,7 +43,7 @@ The integrator's calls, easy to correct, made while building:
 - **The stored shape**: `ux = {t0, k, ok, ts, at, e}`, `e` `'f'` (failed) or `'p'` (passed); `t0`, its start, orders its
   families; a new try is a newer `ux`, never a deleted one; `um`, the time it was passed.
 - **The words**: the card ("The ultimate exam. Your fish % stops at 99% until you pass it…"), the bar ("Ultimate exam ·
-  Question 38 of 150 · 2 of 7 misses · Pause"), the end ("Passed", or "8 misses: the exam stops here"), the help text. No
+  Question 38/150 · 2/7 misses · Pause"), the end ("Passed", or "8 misses: the exam stops here"), the help text. No
   toast at the pass: the end screen says it, and fpct100 (step 5) will.
 
 ## Consequences

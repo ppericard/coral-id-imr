@@ -198,7 +198,7 @@ test('the app: quiz.js logs |u before |kN, plays it on the Quiz page only, stops
   assert.ok(/const ur = uq \? ultAnswer\(good\) : '';\s*save\(\);/.test(Q), 'counted, then saved with the answer');
   assert.ok(/if \(cur === 'quiz' && ultRun\(\)\) return quizUltimate\(\);/.test(Q));
   assert.ok(/if \(typeof ultKeep === 'function'\) ultKeep\(h\);/.test(A), 'app.js route stops it on another page');
-  assert.ok(/ultCard\('m'\)/.test(G) && /ultCard\('s'\)/.test(G) && /\[data-ult\]/.test(G));
+  assert.ok(/lvSummary\(list\)\)\}\$\{ultCard\(\)\}/.test(G) && /\[data-ult\]/.test(G), "My progress's card, under the player's card");
 });
 
 test('rule S1: the ultimate exam names no subject; keyed on the score tree', () => {

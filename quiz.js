@@ -2765,7 +2765,7 @@ const ultKeep = h => h === 'quiz' || !ULTRUN || (ULTRUN.on = false);
 // Its words (S: the SUBJECTS record), for the card on My progress and the exam's own lines.
 const ultWhat = S => `everything you know of the ${String(S.name || S.many).toLowerCase()}`;
 const ultBar = x =>
-  `<p class="ultbar"><b>Ultimate exam</b> <span>Question ${Math.min(ULTX.n, (x.k || 0) + 1)} of ${ULTX.n}</span> <span>${ultMiss(x)} of ${ULTX.miss} misses</span> <a href="${esc(hr('progress'))}">Pause</a></p>`;
+  `<p class="ultbar"><b>Ultimate exam</b> <span>Question ${Math.min(ULTX.n, (x.k || 0) + 1)}/${ULTX.n}</span> <span>${ultMiss(x)}/${ULTX.miss} misses</span> <a href="${esc(hr('progress'))}">Pause</a></p>`;
 function quizUltimate() {
   const st = ultState();
   if (st !== 'run') return ultEnd(st);
@@ -2798,8 +2798,8 @@ function ultAfter(r) {
   const b = $v.querySelector('.ultbar'),
     x = ultOf();
   if (b && x) {
-    b.querySelector('span').textContent = `${Math.min(ULTX.n, x.k || 0)} of ${ULTX.n} answered`;
-    b.querySelectorAll('span')[1].textContent = `${ultMiss(x)} of ${ULTX.miss} misses`;
+    b.querySelector('span').textContent = `${Math.min(ULTX.n, x.k || 0)}/${ULTX.n} answered`;
+    b.querySelectorAll('span')[1].textContent = `${ultMiss(x)}/${ULTX.miss} misses`;
   }
   if (r === 'pass' || r === 'fail') {
     const nb = document.getElementById('next');

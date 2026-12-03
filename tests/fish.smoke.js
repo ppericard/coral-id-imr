@@ -213,12 +213,12 @@ async function ultimateExam(b, base, errs) {
     const h = headScore();
     ok(h.pre >= ULT.cap && h.pct === ULT.cap, `the % before the cap ${h.pre}, shown ${h.pct}`);
     ok(ultState() === 'open', `open: ${ultState()}`);
-    const card = document.querySelector('.pultm');
+    const card = document.querySelector('.pult');
     ok(card && card.offsetParent && /150 hard questions/.test(card.textContent), 'the card on My progress (phone)');
-    ok(!document.querySelector('.pults').offsetParent, 'its desktop copy hidden on a phone');
+    ok(card.previousElementSibling && card.previousElementSibling.classList.contains('pbadge'), 'right under the player card');
     return out;
   });
-  await q.click('.pultm [data-ult]');
+  await q.click('.pult [data-ult]');
   await q.waitForFunction(() => location.hash === '#fish/practice/quiz' && document.querySelector('#view .q .ultbar'), null, {
     timeout: 15000
   });
@@ -228,34 +228,34 @@ async function ultimateExam(b, base, errs) {
       ok = (x, m) => x || out.push(m),
       log0 = store.get(LOG0, []).length,
       bar = document.querySelector('.ultbar').textContent;
-    ok(/Question 1 of 150/.test(bar) && /0 of 7 misses/.test(bar), `the bar: ${bar}`);
+    ok(/Question 1\/150/.test(bar) && /0\/7 misses/.test(bar), `the bar: ${bar}`);
     ok(!SHOWNQ, 'no photo-quiz question on screen');
     const a = smokeAnswer(),
       log = store.get(LOG0, []);
     ok(log.length === log0 + 1 && /\|u(\||$)/.test(log[log.length - 1].m), `logged |u: ${(log[log.length - 1] || {}).m}`);
     ok(P[LEVEL].ux.k === 1 && P[LEVEL].ux.ok === 1, `counted: ${JSON.stringify(P[LEVEL].ux)}`);
-    ok(/1 of 150 answered/.test(document.querySelector('.ultbar').textContent), 'the bar after');
+    ok(/1\/150 answered/.test(document.querySelector('.ultbar').textContent), 'the bar after');
     ok(a.t && UNITS.fish.inGame(a.t), a.t);
     return out;
   });
   // Next: the second question; Pause leaves it on screen unanswered, Resume brings it back.
   await q.click('#next');
-  await q.waitForFunction(() => /Question 2 of 150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
+  await q.waitForFunction(() => /Question 2\/150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
     timeout: 15000
   });
   const t2 = await q.evaluate(() => qNow().g);
   await q.click('.ultbar a');
-  await q.waitForFunction(() => location.hash === '#fish/progress' && document.querySelector('.pultm [data-ult]'), null, {timeout: 15000});
+  await q.waitForFunction(() => location.hash === '#fish/progress' && document.querySelector('.pult [data-ult]'), null, {timeout: 15000});
   await step(() => {
     const out = [],
       ok = (x, m) => x || out.push(m),
-      card = document.querySelector('.pultm').textContent;
+      card = document.querySelector('.pult').textContent;
     ok(!ultRun(), 'paused');
     ok(/1 of 150 answered, 0 of 7 misses/.test(card) && /Resume/.test(card), `the card: ${card}`);
     return out;
   });
-  await q.click('.pultm [data-ult]');
-  await q.waitForFunction(() => /Question 2 of 150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
+  await q.click('.pult [data-ult]');
+  await q.waitForFunction(() => /Question 2\/150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
     timeout: 15000
   });
   if ((await q.evaluate(() => qNow().g)) !== t2) fails.push('the question left unanswered comes back');
@@ -264,7 +264,7 @@ async function ultimateExam(b, base, errs) {
     if (i) {
       await q.click('#next');
       await q.waitForFunction(
-        n => new RegExp(`Question ${n} of 150`).test((document.querySelector('.ultbar') || {}).textContent || ''),
+        n => new RegExp(`Question ${n}/150`).test((document.querySelector('.ultbar') || {}).textContent || ''),
         i + 2,
         {
           timeout: 15000
@@ -308,14 +308,14 @@ async function ultimateExam(b, base, errs) {
     return [];
   });
   await q.waitForFunction(
-    () => /149 of 150 answered, 6 of 7 misses/.test((document.querySelector('.pultm') || {}).textContent || ''),
+    () => /149 of 150 answered, 6 of 7 misses/.test((document.querySelector('.pult') || {}).textContent || ''),
     null,
     {
       timeout: 15000
     }
   );
-  await q.click('.pultm [data-ult]');
-  await q.waitForFunction(() => /Question 150 of 150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
+  await q.click('.pult [data-ult]');
+  await q.waitForFunction(() => /Question 150\/150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
     timeout: 15000
   });
   await q.evaluate(() => smokeAnswer());

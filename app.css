@@ -6546,20 +6546,39 @@ html.touring .unlock {
   width: 100%;
   text-align: center;
 }
-/* The ultimate exam's card on My progress (progress.js ultCard): under the player's card on phones and tablets (pultm),
-   heading the side column on desktop (pults), as the next-step line gives way there. */
+/* The ultimate exam's card on My progress (progress.js ultCard): under the player's card, in the board's column on phones
+   and tablets; on desktop in the side column's grid row under it, the What I learn card and the side column a row lower
+   (the player's card's placement below, .pboard > .pbadge). */
 .pult {
   margin-top: 0;
 }
-.pults {
-  display: none;
-}
 @media (min-width: 1024px) {
-  .pultm {
-    display: none;
+  .pgame.pboard:has(> .pult) {
+    grid-template-rows: auto auto 1fr;
   }
-  .pults {
-    display: block;
+  .pgame.pboard:has(> .pult):has(> .wil) {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .pboard > .pult {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pboard:has(> .pult) > .wil {
+    grid-row: 3;
+  }
+  .pboard:has(> .pult) > .pgwrap {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .pboard:has(> .pult) > .gside {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .pboard:has(> .pult):has(> .wil) > .pgwrap {
+    grid-row: 1 / span 4;
+  }
+  .pboard:has(> .pult):has(> .wil) > .gside {
+    grid-row: 4;
   }
 }
 /* Its line over each of its questions (quiz.js ultBar): what it is, the question, the misses, Pause. A line of its own
