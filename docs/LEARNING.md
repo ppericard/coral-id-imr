@@ -385,6 +385,49 @@ answers it still needs fill the questions left, else with the unit's usual share
 ability more and a miss less. Never a comeback question, an Again or a duel. A name typed within the tolerance but not
 exactly is right; the player retypes it once (the spelling step, `quiz.js`), which changes no grading.
 
+**The trial: typed questions keyed on the unit's own ability** (REE-381; Pierre, 2026-12-01 19:58 Manila, on the studies
+of REE-191: «je suis d'accord avec un essai automatique réversible. C'est une bonne idée.»). The bar is the slowest
+number a unit has, so a player who is strong on a unit meets typed questions on it late (typed questions were 0-7% of any
+real player's answers: study B of REE-191, 2026-11-27). The share therefore also reads the unit's own ability, which moves with every answer: a unit with at
+least `TYPED_TRIAL.right` (2) right answers and an own ability `s.th` of `TYPED_TRIAL.ability` (1.5) or more is asked typed
+with the chance `TYPED_TRIAL.share` (0.3) where its bar gives less (`model.js` `typedP`: the larger of the two; the bar's
+share goes on as before, and the exam's `examTyped` reads `typedP` as it did). Starting values from logic, not fitted
+(REE-55): 1.5 is where an average photo is named right 82% of the time, 2 right answers the least a unit's own answers can
+claim, 30% the share a unit gets at 80% on the bar. It is **automatic** (nothing to opt into), keyed on one unit's own
+answers and on no subject or rank (rule S1), and **reversible**: `TYPED_TRIAL.on` false gives the bar's share alone, the
+code of before, with no rules version (rule D5: the replay reads the logged `|t`, never the chance). A beginner's units
+are unchanged until they too reach the thresholds: the unit's own estimate takes in the global level at its next own step
+(`core.js` `eloStep`, `levelMove`), so a beginner who rises fast reaches them early; the trial is for units, not players.
+
+*What is logged.* Every question whose typed chance came from the trial, typed or not, carries `|e` in its mode (`quiz.js`
+`answer`, `q.trial`; `quiz|e`, `quiz|e|t`): the players who entered the trial are those with an `|e` row, and a trial
+question is typed with the chance 0.3, so the `|e` rows say how often it typed them. Information only: no score, replay or
+rule reads it, and the sheet keeps the mode whole (no sheet change, `docs/spec/sync.md` "Mode"). An exam question is never
+flagged `|e` (its chance is `examTyped`'s): exam typed rows, a species' group exam's included (rule L9), rise with the
+trial through `typedP`, but are not among the `|e` rows the reading below counts.
+
+*The question the first log reading answers (rule L11, an effect question, so no simulation decides it).* When a player is
+strong on a unit and meets typed questions on it sooner, does she stay at her aim (right minus expected on the typed trial
+questions near 0), or does the typed format discourage her, above all the players who cross the thresholds early (a unit
+right 3 of 3 on a global level that rose fast, which the simulator shows in every beginner run, by answer 14 to 80)?
+
+*The reading (rule L12, declared before running).* A read-only replay of the sheet's Answers tab (the connector, outside the
+repo), players as the unit, per subject. (1) The players entered: those with an `|e` row, and their first one's answer
+number. (2) For each, right − expected on their `|e|t` rows (the expectation with the format offset, `sc.o`), against their
+own other typed rows and their four-choice rows, and their right % on the 50 answers before and after entering (blocks of
+20 against the aim, `core.js` `AIM`). (3) The share of `|e` rows typed, which should be 0.3 and is checked first: another
+value is a bug. **Gate:** at least 5 players entered, each with 100 answers after entering (the form of rule L11's default,
+about 1,500 answers); by 2026-12-31 whatever the log holds is read and said not to judge. **Against the trial** (to Pierre):
+the typed trial questions' right − expected under −0.10 for half of the entered players, or a player whose right % falls
+under her aim by 10 points or more in the 50 answers after entering; then `on: false` is one constant.
+
+*Expected direction and cost, from the arithmetic and one same-seed run* (3 seeds × 400 coral answers, the four profiles,
+the item learner: exploration, not a gate, rule L11; the simulator models no spelling or recall): the typed share of all
+answers rises from 0.3 / 0.7 / 1.8 / 4.8% to 2.4 / 6.4 / 9.2 / 17.9% (beginner, lectureRA, strongRA, expert), the right %
+moves by −0.1 / −0.4 / −0.3 / −0.4 points, and the `|e` rows are typed 30% of the time. With the switch off the answers are
+identical to main's, row for row. A typed question costs the player a few seconds (typing, the retype step) and, when the
+name is not remembered, a miss that weighs little (`pgMissW`).
+
 ### One draw weight
 
 Which unit a question asks (`model.js` `drawW`, `weight`): drawW = 1 − x · c, x = σ(ability − genus offset) the chance
