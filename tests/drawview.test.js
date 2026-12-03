@@ -787,7 +787,8 @@ function reachModel({
   P = {},
   reach = null,
   one = {},
-  held = {}
+  held = {},
+  seed = null
 } = {}) {
   // one: each unit's easiest photo alone, SINGLE harder (drawPhotos one); held: the units met and not shaky (model.js
   // level, shaky), whose calibration questions show one view alone.
@@ -822,6 +823,14 @@ function reachModel({
     R_WEIGHTED +
     R_WPICK;
   ctx.pick = L => L[Math.floor(Math.random() * L.length)];
+  // seed: the draw's random stream fixed (REE-392). The real code's Math.random is the vm context's own (reachPick's
+  // gate in model.js, wpick), so it is replaced there, with this file's seeded stream (rng).
+  if (seed !== null) {
+    const r = rng(seed);
+    ctx.seeded = r;
+    ctx.pick = L => L[Math.floor(r() * L.length)];
+    vm.runInContext('Math.random = seeded;', ctx);
+  }
   vm.runInContext(src + '\nthis.M = {reachOf, reachPick, weight, weighted, drawW, aimOff, REACH, setLast: L => (lastQs = L)};', ctx);
   ctx.M.reads = ctx.reads;
   return ctx.M;
@@ -1267,10 +1276,10 @@ test('an Again or a duel on a mimicry pair goes through the reach gate, on the d
 // draw: lo -3) and only hard photos of the species the pair shows (the drill's view: lo 3.5), so their Again and slipped duel
 // must wait, as any pair out of reach does, hold back nothing, and come back as the ability rises (model.js reachPick on the
 // drills of mimDrills; the drills' own views are tests/mimreach.test.js).
-function codexPlanner(o, th = 0, hard = 3.5) {
+function codexPlanner(o, th = 0, hard = 3.5, seed = null) {
   const hardView = {lo: {d: hard, sd: 0.7}, one: null};
   return contrastPlanner({
-    gate: reachModel({th: {A: th, B: th, C: 0, D: 0}}),
+    gate: reachModel({th: {A: th, B: th, C: 0, D: 0}, seed}),
     views: {A: hardView, B: hardView, C: hardView, D: hardView},
     ...o
   });
@@ -1301,10 +1310,13 @@ test('a mimicry Again out of reach waits, holds nothing back, and comes back wit
 });
 test('a mimicry Again comes back as the ability rises: asked once its photos are within reach', () => {
   // The class's photos at 1.8 logits: out of reach at ability 0, within reach at 3
-  let {plan, M} = codexPlanner({}, 0, 1.8);
+  // The gate (model.js reachPick) is a draw: out of reach it still lets a question through about 0.2% of the time (35 in
+  // 20,000 unseeded runs). Seeded (REE-392; rng, 12345: a first value far from 0, which a small seed lacks), the
+  // outcome is fixed.
+  let {plan, M} = codexPlanner({}, 0, 1.8, 12345);
   M.queue([{...MIM1}]);
   assert.strictEqual(plan(10), null);
-  ({plan, M} = codexPlanner({}, 3, 1.8));
+  ({plan, M} = codexPlanner({}, 3, 1.8, 12345));
   M.queue([{...MIM1}]);
   const q = plan(10);
   assert.ok(q && q.again && ['A', 'B'].includes(q[1]), 'back within reach: ' + JSON.stringify(q));
