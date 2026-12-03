@@ -1532,7 +1532,13 @@ fboth25 "Bilingual", 25 species by both names; fdauin20 "Local legend", Dauin's 
 Q262), and fbasics "Fin to tail" (Fish basics done, one 📖 bronze like the corals' Coral basics; earned when the last of the
 module's six steps is seen (27 screens, 21 taps on Next, measured on the real page at 390 and 1280 px), never after a
 number of answers or an amount of time; its name, tier and words are the
-integrator's call, easy to correct). Still to come: fpct100 (with the ultimate exam, Q395). Only those that rest on learned marks (`core.js`
+integrator's call, easy to correct); fusual "Usual suspects" (Q261: the 20 species most seen near Dauin across every circle,
+by their common names at Advanced). Still to come: fpct100 (with the ultimate exam, Q395). **The hunts**
+([spec/achievements.md](spec/achievements.md#hunts), [the decision](decisions/2026-12-04-fish-hunts.md)): a separate,
+harder set outside the badge's count, one rule for every tree subject over what its data declares: a hunt for each declared
+species look-alike pair (the fish's seven, the sea slugs' three), Look-alike hunter, Fool me once, Baby faces and Growing pains
+(the young that look nothing like the adult), Two-tone (the sexes and colour phases) and Rare finds (the ten species seen by the
+fewest observers near Dauin). Only those that rest on learned marks (`core.js`
 `ACH_LEARN`) are ever taken back, and only when a recalculation takes the mark away. **Fish achievements, simulated**:
 their timing was simulated with the real game; the runs are in the [notebook](archive/learning-notebook.md). Those runs
 predate the fix of REE-249 (no right typed answer recorded, so no fish exam could pass); the timings up to 1,500 answers
