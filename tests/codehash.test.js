@@ -109,9 +109,23 @@ test('wrong codes typed elsewhere never stop the devices signed in to the accoun
   // Another account is never touched.
   assert.ok(save(s, 'Ben').ok);
   assert.strictEqual(load(s, 'Ben').found, true);
-  // Both waits end after 10 minutes (the cache entry's time).
+  // Both waits end after 10 minutes (the cache entry's time); each key names its source.
   const keys = Object.keys(s.cache).filter(k => k.startsWith('pinfail:'));
-  assert.deepStrictEqual(keys.sort(), ['pinfail:ana', 'pinfail:g:ana']);
+  assert.deepStrictEqual(keys.sort(), ['pinfail:g:ana', 'pinfail:x:ana']);
+});
+
+test("a name holding ':' never shares a source's counter with another name (g:Ana's wrong codes never hold Ana's devices)", () => {
+  const s = loadCodeGs();
+  ['Ana', 'g:Ana'].forEach(n => assert.ok(save(s, n).ok));
+  const acct = load(s, 'Ana').acct;
+  for (let i = 0; i < 5; i++) {
+    load(s, 'g:Ana', {}, '000' + i);
+    load(s, 'Ana', {}, '000' + i);
+  }
+  assert.strictEqual(load(s, 'g:Ana').error, 'wait');
+  assert.strictEqual(load(s, 'Ana').error, 'wait');
+  assert.strictEqual(load(s, 'Ana', {acct}).found, true, "Ana's devices go on");
+  assert.ok(save(s, 'Ana', {acct}).ok);
 });
 
 test('a self-delete with the generation goes on while wrong codes hold the other source', () => {
@@ -168,6 +182,40 @@ test('the migration: every old-form cell upgraded in place with its copies, the 
   oldForm(s, 'Cy');
   assert.match(codesRun(s)[0], /^codes: 1 of 1 /);
   assert.strictEqual(load(s, 'Cy').found, true);
+});
+
+test('a migration run stopped between two writes is finished by the next with the same cell: no copy split from its account', () => {
+  const s = loadCodeGs();
+  ['Ana', 'Ben'].forEach(n => (save(s, n), oldForm(s, n)));
+  const tr = confirmed(s, {groupMake: {n: 'Trainers', rights: ['live@' + IMR]}, token: TOK}).group.id;
+  assert.strictEqual(s.post({userGroup: 'Ana', group: tr, on: true, token: TOK}).n, 1);
+  assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
+  assert.ok(can(s, 'Ana', 'live') && can(s, 'Ben', 'grant', 'platform'));
+  // The Groups tab's write fails once, as a Sheets timeout: the RAs tab is written, its copies are not.
+  const sh = s.sheets.Groups,
+    range = sh.getRange;
+  let fail = 1;
+  sh.getRange = (r, ...a) => {
+    const g = range(r, ...a),
+      set = g.setValues;
+    if (r > 1)
+      g.setValues = v => {
+        if (fail-- > 0) throw new Error('Service Spreadsheets timed out while accessing document');
+        return set(v);
+      };
+    return g;
+  };
+  assert.match(codesRun(s)[0], /^codes: failed, tried again at the next run: Service Spreadsheets timed out/);
+  assert.match(cell(s, 'Ana'), K1, 'the RAs tab was written');
+  assert.ok(!can(s, 'Ana', 'live'), 'meanwhile the membership holds the old value');
+  assert.match(codesRun(s)[0], /^codes: \d+ of \d+ stored codes of the old form upgraded/);
+  assert.ok(
+    tab(s, 'Groups').some(r => r[1] === 'Ana' && String(r[3]) === cell(s, 'Ana')),
+    'the same cell as the account'
+  );
+  assert.ok(can(s, 'Ana', 'live'), "Ana's right back");
+  assert.ok(can(s, 'Ben', 'grant', 'platform'));
+  ['Ana', 'Ben'].forEach(n => assert.strictEqual(load(s, n).found, true));
 });
 
 test('the migration in batches: at most CODES.MS of hashing a run, the rest at the next; a busy lock writes nothing', () => {

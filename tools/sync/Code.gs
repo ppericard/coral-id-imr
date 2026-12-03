@@ -147,11 +147,11 @@ function pbkdf2_(pw, salt, n){
   }
   return Array.from(T, w => ('0000000' + (w >>> 0).toString(16)).slice(-8)).join('');
 }
-// The stored form of a code's fast hash old (hash_): a new salt each time, so no two accounts share a cell. n: the
-// iterations (KDF.N).
-function codeWrap_(old, n){
-  const N = n || KDF.N, salt = Utilities.getUuid().replace(/-/g, '').toLowerCase();
-  return [KDF.TAG, N, salt, pbkdf2_(old, salt, N)].join('$');
+// The stored form of a code's fast hash old (hash_): a new random salt each time, so no two accounts share a cell. n:
+// the iterations (KDF.N); salt: a given one (32 hex digits: the migration's, codeSaltOf_).
+function codeWrap_(old, n, salt){
+  const N = n || KDF.N, s = salt || Utilities.getUuid().replace(/-/g, '').toLowerCase();
+  return [KDF.TAG, N, s, pbkdf2_(old, s, N)].join('$');
 }
 // A new account's cell, from its name and code.
 const codeMake_ = (name, pin) => codeWrap_(hash_(name, pin));
@@ -188,7 +188,11 @@ const codeOf_ = (row, name, pin) => (row && codeOk_(row[6], name, pin) ? row[6] 
 // copy of one: the Groups and Roles tabs' Code hash, the Removed tab's, ADMIN_ACCT), the slow forms made outside the
 // lock for at most CODES.MS, then written under a short lock, each value to its one new cell wherever it is (what is
 // bound to an account stays bound to it); a cell that no longer holds the value read (a save, a removal in between) is
-// left as it now is. A copy whose account is gone gets a cell of its own, which no code matches, as before. The Deploy
+// left as it now is. The new cell of an old value is the same at every run (codeSaltOf_: its salt a keyed digest of
+// that value, the key the script's own secret ANON_SALT), so a run stopped between two writes (the RAs tab written, the
+// Groups tab not) is finished by the next one with the same cell, never another: no copy is ever split from its
+// account, and nothing needs keeping between runs. A copy whose account is gone gets a cell of its own, which no code
+// matches, as before. The Deploy
 // log says how many were upgraded and what one hash cost here; once none is left, it says so once (CODES.DONE). It never
 // holds a code, a hash or a name. A sheet restored from an older backup brings old cells back: the next run upgrades
 // them. Remove this block, its line in autoUpdate_ and codeOk_'s old-form line once the Deploy log has said "codes:
@@ -197,6 +201,10 @@ const CODES = {MS: 30000, LOCK: 10000, DONE: 'CODES_DONE'};
 const codesTabs_ = () => [['RAs', 7], ['Removed', 2], [GROUPS.TAB, 4], [ROLES.TAB, 5]];
 // A cell of the old form, as its value (the text mark safe_ may add left out); '' for a slow one or a blank.
 const codeOld_ = c => { const x = String(c == null ? '' : c).replace(/^'/, ''); return x && x.indexOf(KDF.TAG + '$') !== 0 ? x : ''; };
+// The migration's salt for an old value: 32 hex digits of SHA-256 of ANON_SALT (anonSalt_, secret, the deployment's own)
+// and that value. One per account (the value holds its name), the same at every run; unknown to anyone without the
+// script's properties, so no table made in advance serves it.
+const codeSaltOf_ = old => Array.from(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, anonSalt_() + '|codes|' + old)).slice(0, 16).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 function codesRead_(){
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   return codesTabs_().map(([t, col]) => { const sh = ss.getSheetByName(t); return sh && sh.getLastRow() > 1 && sh.getLastColumn() >= col ? {sh: sh, col: col, v: sh.getRange(2, col, sh.getLastRow() - 1, 1).getValues()} : null; }).filter(Boolean);
@@ -214,7 +222,7 @@ function codesRun_(log){
     pr.deleteProperty(CODES.DONE);
     const map = Object.create(null), t0 = Date.now();
     let n = 0;
-    for (let i = 0; i < todo.length && (!n || Date.now() - t0 < CODES.MS); i++, n++) map[todo[i]] = codeWrap_(todo[i]);
+    for (let i = 0; i < todo.length && (!n || Date.now() - t0 < CODES.MS); i++, n++) map[todo[i]] = codeWrap_(todo[i], KDF.N, codeSaltOf_(todo[i]));
     const ms = Math.round((Date.now() - t0) / n), lock = LockService.getScriptLock();
     if (!lock.tryLock(CODES.LOCK)) { log('codes: the script lock was busy, nothing written; tried again at the next run'); return 0; }
     let w = 0;
@@ -281,8 +289,9 @@ const protoRow_ = r => [2, 3, 5, 6, 11].some(i => r[i] != null && r[i] !== '' &&
 // any other request. After 5 wrong codes from one source within 10 minutes, that source waits 10 minutes for that name
 // (10,000 codes can't be tried); the other source goes on, so wrong codes typed anywhere else never stop the devices
 // already signed in to the account. Apps Script gives a web app no caller address, and a device id is the sender's
-// own word, so the source is what the request proves, not where it comes from. src omitted: 'x'.
-const failKey_ = (name, src) => 'pinfail:' + (src === 'g' ? 'g:' : '') + name.toLowerCase();
+// own word, so the source is what the request proves, not where it comes from. src omitted: 'x'. The key always names
+// its source before the name (a name may hold ':', so 'g:ana' must never be another name's key).
+const failKey_ = (name, src) => 'pinfail:' + (src === 'g' ? 'g' : 'x') + ':' + name.toLowerCase();
 const blocked_ = (name, src) => Number(CacheService.getScriptCache().get(failKey_(name, src)) || 0) >= 5;
 function failed_(name, src){ const c = CacheService.getScriptCache(), k = failKey_(name, src); c.put(k, String(Number(c.get(k) || 0) + 1), 600); }
 // The account's generation (_acct) as its saved data holds it (row: its RAs row), '' when it has none.

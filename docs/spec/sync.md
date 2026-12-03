@@ -318,7 +318,9 @@ compared as it is. Every check of a typed code goes through `codeOk_`, which rea
 right code is remembered in the script cache for 6 hours under a digest of the cell and the fast hash (never the code
 or the name), so a device's saves after its load do not pay the slow hash again. **Old cells**: an account's cell of
 the old form (the fast hash itself) still signs in, and the 15-minute trigger upgrades every one in place (`codesRun_`:
-the slow form of that same hash, so the same code signs in and nobody is locked out), every copy to the same new cell,
+the slow form of that same hash, so the same code signs in and nobody is locked out), every copy to the same new cell
+(its salt a keyed digest of the old value, the key the script's secret `ANON_SALT`: the same cell at every run, so a
+run stopped between two writes is finished by the next and no copy is split from its account; `codeSaltOf_`),
 the hashes made outside the script lock (at most 30 s a run) and written under a short one. The Deploy log says how many
 were upgraded and what one hash cost on Apps Script, then once "codes: every stored code is in the slow form".
 
