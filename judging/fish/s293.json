@@ -145,6 +145,16 @@
   "fish-s293-cand-154274017": {
    "code": "p1g0smk3",
    "keep": "best"
+  },
+  "fish-s293-cand-187842569": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.15,
+    0.3,
+    0.85,
+    0.7
+   ]
   }
  }
 }
