@@ -1,4 +1,6 @@
 """Put main's line 1 and `const VERSION` line into the branch's Code.gs, keeping the branch's code.
+Code.gs is generated from tools/sync/src/*.gs (REE-380): assignver.sh runs sheet_version.py --assign right after, which
+writes Code.gs's next VERSION and line 1 into the part that holds them (head.gs), these two lines included.
 Usage (in the worktree): python3 -I mainver.py MAIN_CODE_GS_PATH tools/sync/Code.gs"""
 import re
 import sys
