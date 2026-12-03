@@ -1,6 +1,6 @@
 # The ultimate exam in the app: announced on My progress at 99%, 150 questions on the Quiz page, at most 7 misses
 
-Date: 2026-12-03. PR: #0. Rules or docs touched: L9, L11, D3, D4, D5, S1; docs/LEARNING.md "Fish: the global score, built"; docs/spec/quiz.md; docs/spec/sync.md "Mode"; docs/FISH_PATH.md; docs/reviews/2026-11-23-fish-species-exams-design.md §9 (step 4); REE-27.
+Date: 2026-12-03. PR: #1763. Rules or docs touched: L9, L11, D3, D4, D5, S1; docs/LEARNING.md "Fish: the global score, built"; docs/spec/quiz.md; docs/spec/sync.md "Mode"; docs/FISH_PATH.md; docs/reviews/2026-11-23-fish-species-exams-design.md §9 (step 4); REE-27.
 
 ## Context
 
