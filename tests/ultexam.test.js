@@ -164,6 +164,25 @@ test('what it asks: each family once in its slots, the rest by the score weights
   }
 });
 
+test('no unit twice within 5 questions, a family whose slot comes soon included; no photo of the session window again', () => {
+  const F = fish();
+  learned(F);
+  run(F.e, 'ultStart()');
+  const asked = [];
+  for (let i = 0; i < 150; i++) {
+    const q = run(F.e, 'ultQuestion()');
+    run(F.e, `seenAdd([null, ${J(q.t)}, ${J(q.ch)}, '', ${J(q.set)}])`); // shown (quiz.js question)
+    asked.push(q.t);
+    answer(F.e, true);
+  }
+  asked.forEach((t, i) => assert.ok(!asked.slice(Math.max(0, i - 4), i).includes(t), `${t} at ${i + 1} and within the 4 before`));
+  // A photo just shown is not drawn again while another is left (model.js leastRecent over SEENQ, as examSet).
+  const n = F.units.find(m => run(F.e, `ultPics(${J(m)})`).length >= 2),
+    p = run(F.e, `ultPics(${J(n)})`)[0];
+  run(F.e, `seenAdd([null, ${J(n)}, [], '', {shown: [${J(p)}]}])`);
+  assert.ok(!run(F.e, `ultPics(${J(n)})`).some(x => x.f === p.f || (p.o && x.o === p.o)), `${n}: ${p.f} held back`);
+});
+
 test('its photos: an observation with a photo shown, in the band or not, is no fresh one', () => {
   const F = fish();
   learned(F);
@@ -204,7 +223,12 @@ test('the app: quiz.js logs |u before |kN, plays it on the Quiz page only, stops
   assert.ok(/if \(cur === 'quiz' && ultRun\(\)\) return quizUltimate\(\);/.test(Q));
   assert.ok(/if \(typeof ultKeep === 'function'\) ultKeep\(h\);/.test(A), 'app.js route stops it on another page');
   // A question whose photo failed ("Another question": app.js calls pendDone) is drawn again, never shown again.
-  assert.ok(/function pendDone\(\) \{[^}]*ULTRUN\.q = null;\s*\}/.test(Q), 'pendDone drops the question left');
+  // Only the exam's own question on screen (its bar): another game's answer leaves a paused exam question alone.
+  assert.ok(
+    /function pendDone\(\) \{[^}]*ULTRUN && \$v\.querySelector\('\.q \.ultbar'\)\) ULTRUN\.q = null;\s*\}/.test(Q),
+    'pendDone drops the exam question on screen only'
+  );
+  assert.ok(/EXAMQ = set\.exam \? target : null;\s*ULTQ = null;/.test(Q), 'every question shown clears ULTQ');
   assert.ok(/lvSummary\(list\)\)\}\$\{ultCard\(\)\}/.test(G) && /\[data-ult\]/.test(G), "My progress's card, under the player's card");
 });
 

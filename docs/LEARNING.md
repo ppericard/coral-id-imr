@@ -1495,9 +1495,11 @@ misses: it fails at the 8th miss, when failing is certain, and passes at the 150
 more. What it asks: every unit of the tree the player has met and has in play (families, scientific genera, species by
 each name they learn); each family once, in slots spread evenly over the 150 in an order of the exam's own (`core.js`
 `hash53` of its start, so a resumed exam keeps it); every other question drawn by the score's weights (`ultUnits`:
-`rankWeights` over the species seen near Dauin, a family or a genus by its species), never one of the last 4 asked. Its
-photo: one alone (`examPics`, the reserve among them), its rated difficulty between the unit's median and 90th percentile
-(`ULTX.band`), then the reserve never shown, else never shown, else the least seen (`ultPics`). Choices with every trap,
+`rankWeights` over the species seen near Dauin, a family or a genus by its species), never one of the last 4 asked nor a
+family whose slot comes in the next 4. Its photo: one alone (`examPics`, the reserve among them), its rated difficulty
+between the unit's median and 90th percentile (`ULTX.band`), none of the session's window (`leastRecent`, as `examSet`),
+then the reserve never shown, else never shown (an observation with any photo shown is seen), else the least seen
+(`ultPics`). Choices with every trap,
 as the mastery exam's; typed at the unit's usual share (`typedP`). Each answer counts like any answer, logged `|u` (its
 own format, `ultimate`), and a miss takes a box or a mark as any miss does. State on the level record: `ux = {t0, k, ok,
 ts, at, e}` (`e` `'f'` failed, `'p'` passed; never deleted, a new try is a newer `ux`) and `um`, the time it was passed.

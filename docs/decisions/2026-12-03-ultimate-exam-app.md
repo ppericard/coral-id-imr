@@ -37,7 +37,7 @@ The integrator's calls, easy to correct, made while building:
   clock (design note §4), while the % before the cap is still 99 or more.
 - **What it asks**: every unit of the score tree the player has met and has in play; each family once, in slots spread
   evenly over the 150, in an order of the exam's own; every other question by the score's weights, never one of the last
-  4 asked. Its photo is one alone, between the unit's median and 90th percentile of rated difficulty, the reserve never
+  4 asked nor a family whose slot comes in the next 4; no photo of the session's window while another is left. Its photo is one alone, between the unit's median and 90th percentile of rated difficulty, the reserve never
   shown first, then never shown, then the least seen. Choices with every trap, as the mastery exam's. Typed at the unit's
   usual share.
 - **The stored shape**: `ux = {t0, k, ok, ts, at, e}`, `e` `'f'` (failed) or `'p'` (passed); `t0`, its start, orders its

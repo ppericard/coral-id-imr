@@ -2843,7 +2843,8 @@ function ultPics(n) {
     q = x => ds[Math.min(ds.length - 1, Math.floor(x * (ds.length - 1) + 0.5))],
     [lo, hi] = [q(ULTX.band[0]), q(ULTX.band[1])],
     band = L.filter(p => d.get(p) >= lo - 1e-9 && d.get(p) <= hi + 1e-9);
-  const B = band.length ? band : L,
+  // Never a photo, or a sibling of one, in the session's window (SEENQ) while another is left, as examSet.
+  const B = leastRecent(band.length ? band : L, p => [p]),
     ps = (P[n] || {}).ps || {},
     seen = shownAll(),
     obs = p => p.o || p.f,
@@ -2862,16 +2863,20 @@ function ultPics(n) {
 }
 // The unit of question k (0 from the first) of the exam started at t0: ULTX.n slots, the families' spread evenly among them
 // in an order of their own for this exam (core.js hash53 of t0 and the unit, so a resumed exam keeps it), each asked once;
-// every other question drawn by the units' weights, never one of the last 4 asked (ultLast) while another is left.
-// skip: units with no photo to ask.
+// every other question drawn by the units' weights, never one of the last 4 asked (ultLast) nor a family whose slot comes
+// in the next 4, while another is left. skip: units with no photo to ask.
 let ultLast = [];
 function ultUnit(k, t0, skip = new Set()) {
   const W = ultUnits().filter(u => !skip.has(u.n)),
     key = new Map(W.filter(u => u.fam).map(u => [u.n, hash53(t0 + '|' + u.n)])),
     F = [...key.keys()].sort((a, b) => (key.get(a) < key.get(b) ? -1 : 1)),
-    j = Math.ceil((k * F.length) / ULTX.n);
-  if (j < F.length && Math.floor((j * ULTX.n) / F.length) === k) return F[j];
-  const R = W.filter(u => !ultLast.includes(u.n));
+    slot = i => {
+      const j = Math.ceil((i * F.length) / ULTX.n);
+      return j < F.length && Math.floor((j * ULTX.n) / F.length) === i ? F[j] : '';
+    };
+  if (slot(k)) return slot(k);
+  const soon = [1, 2, 3, 4].map(i => slot(k + i)).filter(Boolean),
+    R = W.filter(u => !ultLast.includes(u.n) && !soon.includes(u.n));
   return (R.length ? R : W).length ? wpick(R.length ? R : W, u => u.w).n : '';
 }
 // The next question: {t, set, typed, ch} (set as examSet's: one photo, no hint; ch the choices with every trap, as the

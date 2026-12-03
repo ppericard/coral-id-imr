@@ -411,6 +411,7 @@ function question(cur, target, choices, prompt, set, kq) {
   // Its photos join the session's window (model.js SEENQ): not drawn again in the next questions while another is left.
   seenAdd([cur, target, choices, prompt, set]);
   EXAMQ = set.exam ? target : null;
+  ULTQ = null; // an ultimate exam question says so once shown (quizUltimate)
   TYPEDQ = set.typed ? {t: target, m: null, text: ''} : null;
   const ph = set.shown,
     lab = SUBJ.views.length > 1 ? VIEW_LABEL : {}; // one view (fish): no caption
@@ -2556,8 +2557,9 @@ function pendShow(cur, q, kept) {
 function pendDone() {
   if (PENDQ) pendDrop(PENDQ.cur, PENDQ.key);
   PENDQ = null;
-  // The ultimate exam's question left (quizUltimate) likewise: one whose photo failed is drawn again, never shown again.
-  if (typeof ULTRUN !== 'undefined' && ULTRUN) ULTRUN.q = null;
+  // The ultimate exam's question on screen (quizUltimate: its bar) likewise: answered, or its photo failed, it is drawn
+  // again; another game's question leaves the exam's question left alone.
+  if (typeof ULTRUN !== 'undefined' && ULTRUN && $v.querySelector('.q .ultbar')) ULTRUN.q = null;
 }
 // The seconds looked at the question on screen, written when the player leaves the page (app.js route), hides it or closes it.
 // A clock not started yet (no photo in: qclockRead is null) leaves what the record holds, the seconds a kept question
