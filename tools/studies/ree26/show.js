@@ -22,6 +22,15 @@ for (const [sid, S] of Object.entries(O.subjects)) {
   const E = S.endOfLog;
   console.log(`  end of log: records with a false alarm ${E.recordsWithFalseAlarm}, under 16 offers ${JSON.stringify(E.under16Offers)}`);
   for (const [e, v] of Object.entries(E.cost)) console.log(`    lasting cost, ${e.padEnd(8)} ${line(v)}`);
+  if (E.costWithoutFalseAlarm)
+    for (const [e, v] of Object.entries(E.costWithoutFalseAlarm))
+      if (v.moved) console.log(`    cost on records with no false alarm, ${e.padEnd(8)} ${line(v)}`);
+  if (S.ebPrior)
+    for (const [k, f] of Object.entries(S.ebPrior))
+      if (f) console.log(`  ${k === 'fa' ? 'EB ' : 'GEB'} prior: mu ${f.mu.toFixed(4)}, M ${f.M.toFixed(2)} offers, from ${f.records} records${f.edge ? ' (on a search bound)' : ''}`);
+  if (S.ownAnswersRightLessExpected)
+    for (const [e, v] of Object.entries(S.ownAnswersRightLessExpected))
+      console.log(`  own answers, right - expected, ${e.padEnd(8)}: flagged n ${v.flagged.n} mean ${v.flagged.mean}; clear n ${v.clear.n} mean ${v.clear.mean}; rate-weighted ${v.rateWeighted}`);
   console.log(`    of the false alarms made before the unit was asked: ${line(E.costOfThoseBeforeTheUnitWasAsked)}`);
   console.log(`    of the false alarms made on a first offer:         ${line(E.costOfThoseOnAFirstOffer)}`);
   if (S.fishCrossFamily) console.log(`  fish, wrong picks across families ${JSON.stringify(S.fishCrossFamily)}`);

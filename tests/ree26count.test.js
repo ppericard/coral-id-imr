@@ -75,6 +75,56 @@ test('count.js: on a synthetic extract, the false alarms, the forced one, the ba
   assert.ok(D.B.all.sum <= D.current.all.sum + 1e-9);
   assert.ok(s.endOfLog.cost.B.sum <= s.endOfLog.cost.current.sum + 1e-9);
   assert.ok(!/P1/.test(JSON.stringify(out)), 'no pseudonym in the output');
+  // G: the forced pick's false alarm is its whole chance share (as B's exemption); the free one keeps 1 - 1/3 of itself,
+  // so G's end cost is 2/3 of the exemption's (same offers). AE: A's weights with the forced pick exempt, at most A's.
+  const cost = s.endOfLog.cost;
+  assert.ok(
+    cost.Bexempt.sum > 0 && Math.abs(cost.G.sum - (2 / 3) * cost.Bexempt.sum) < 2e-3,
+    `G ${cost.G.sum}, Bexempt ${cost.Bexempt.sum}`
+  );
+  assert.ok(cost.AE.sum <= cost.A.sum + 1e-9);
+  assert.strictEqual(cost.EB.sum, 0, 'EB without a fitted prior reads 0');
+});
+
+test('count.js: G spreads each wrong answer by chance over the other plausible choices (guessCredit)', () => {
+  const sum = v => v.reduce((t, [, x]) => t + x, 0);
+  // 4 choices, all plausible: each of the 3 others 1/3
+  assert.deepStrictEqual(K.guessCredit('a', 'b', ['a', 'b', 'c', 'd'], 4), [
+    ['b', 1 / 3],
+    ['c', 1 / 3],
+    ['d', 1 / 3]
+  ]);
+  // "Again": 2 choices, the one picked takes the whole wrong answer: B's forced-pick exemption, as a special case
+  assert.deepStrictEqual(K.guessCredit('a', 'b', ['a', 'b'], 2), [['b', 1]]);
+  // 4 shown, 2 plausible (|k2): the one picked was the other plausible one
+  assert.deepStrictEqual(K.guessCredit('a', 'c', ['a', 'b', 'c', 'd'], 2), [
+    ['b', 0],
+    ['c', 1],
+    ['d', 0]
+  ]);
+  // 4 shown, 3 plausible: the pick 1/2, the 2 others 1/4 each; always 1 in all
+  const k3 = K.guessCredit('a', 'c', ['a', 'b', 'c', 'd'], 3);
+  assert.deepStrictEqual(k3, [
+    ['b', 0.25],
+    ['c', 0.5],
+    ['d', 0.25]
+  ]);
+  assert.strictEqual(sum(k3), 1);
+  // typed (no choices, g = 0) and a pick outside the choices: no chance share
+  assert.deepStrictEqual(K.guessCredit('a', 'b', [], Infinity), []);
+  assert.deepStrictEqual(K.guessCredit('a', 'e', ['a', 'b', 'c', 'd'], 4), []);
+});
+
+test('count.js: EB fits a beta-binomial prior on the pooled records (ebFit)', () => {
+  // no spread beyond the binomial's: the weight goes to the search's top, the mean to the pooled rate
+  const flat = Array.from({length: 40}, () => [2, 20]),
+    f = K.ebFit(flat);
+  assert.ok(Math.abs(f.mu - 0.1) < 0.01 && f.M > 1e4 && f.edge, JSON.stringify(f));
+  // half the records at 0 of 20, half at 8 of 20: a wide spread, a small weight (the beta's mass near 0 pulls the mean
+  // under the pooled 0.2)
+  const wide = K.ebFit([...Array.from({length: 20}, () => [0, 20]), ...Array.from({length: 20}, () => [8, 20])]);
+  assert.ok(wide.mu > 0.1 && wide.mu < 0.25 && wide.M < 10 && !wide.edge, JSON.stringify(wide));
+  assert.strictEqual(K.ebFit([[0, 0]]), null);
 });
 
 test('count.js: an exam passes as model.js examPassed passes it (5 right, 2 of them typed); until then a false alarm ends it', () => {
