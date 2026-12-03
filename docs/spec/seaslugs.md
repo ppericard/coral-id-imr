@@ -29,8 +29,17 @@ in force, `treeWith`): [sync.md › Other subjects' replays](sync.md#other-subje
 content editor sets them replay with them (`SUBJECTS` `structure`).
 
 **Their board** (`board`: `progress.js` `boardLive`) ranks a player behind its rules by their
-replay (`Code.gs` `board_`, `boardWarm_`; rule D8), by their % (the genera's mean: no `score`), then Elo. Both the replay
+replay (`Code.gs` `board_`, `boardWarm_`; rule D8), by their %, then Elo. Both the replay
 and the board are on (`SUBJECTS` `replayed`; `sync.js` `rpOn`; no gate left: `core.js` `SHEET_FLOOR`).
+
+**Their score tree** ([the decision](../decisions/2026-12-04-seaslug-score-tree-core.md); `SUBJECTS` seaslug `score`,
+`replayed` `tree`): the fish's global score with the fish's constants (`core.js` `TREE_SCORE`), their 78 genera on the
+trunk and their 206 species by their scientific names on the branches, each credited its scientific value alone (no
+common name: Q369), each weighted by its distinct observers over the Philippines (`present.area`), a genus by the sum of
+its species' (`core.js` `treeScoreTree`, `treeBoardTree` at their `unitRank`; docs/LEARNING.md "Fish: the global score,
+built"). The sheet makes it from `seaslug.json` with their replay's units. Their app has no tree yet (`app.js`
+`UNITS.seaslug`): their headline is still the genera's mean (`model.js` `progPct`), and so is their board, which ranks by
+the genera the apps send until an app sends a tree.
 
 **Their achievements** (`core.js` `SEASLUG_ACH`, ids `ss…`, 27): Sea slug basics done (`ssbasics`, "Horns to gills"), genera met, genera at each level, families with every
 genus at Advanced, the nudibranch groups (`SEA_NUDI`) and the others, the first circle at Advanced, their % every 10

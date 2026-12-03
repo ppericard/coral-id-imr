@@ -43,10 +43,10 @@ const DIFFERENCES = [
   {path: 'calib.pool', has: ['fish', 'seaslug'], why: CALIB_WHY, src: LEARNING, says: "The corals' photos carry no judged ease"},
   {
     path: 'score',
-    has: ['fish'],
-    why: "the global score tree of a subject with a species unit; the sea slugs have no score tree and no species unit (their headline is the genera's mean), the corals are a flat list",
-    src: 'docs/decisions/2026-11-18-seaslug-achievements-high.md',
-    says: 'the sea slugs have no score tree and no species unit'
+    has: ['fish', 'seaslug'],
+    why: 'the global score tree of a subject with species units, its units of the start on the trunk and its species on the branches; the corals are a flat list of genera with no species unit',
+    src: 'docs/decisions/2026-12-04-seaslug-score-tree-core.md',
+    says: 'the corals stay the exception, a flat list of genera'
   },
   {
     path: 'gate',

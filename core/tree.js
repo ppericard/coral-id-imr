@@ -551,18 +551,19 @@
     });
     return out;
   }
-  // The tree of the fish global score as the app makes it (app.js UNITS tree: treeScoreTree over treeGen's families and
-  // the scientific genera), from fish.json alone. The sync sheet ranks the fish leaderboard by it, made with its replay's
-  // units under the structure in force (SUBJECTS replayed tree; Code.gs subjRpl_, board_), so a circle Publish moves the
-  // board's weights with the replays, whether a device saves or not. tests/structure.test.js checks it is the app's
-  // tree, with and without a structure edit. With the species units (app.js treeSp), a player with no
-  // species unit gets the same % on either tree (the few species whose common and cn fields disagree move the raw score
-  // by about 1e-6).
+  // The tree of a subject's global score as the app makes it (app.js UNITS tree: treeScoreTree over treeGen's units and
+  // its genera), from its tree file alone. unit: the rank of the game's units (SUBJECTS unitRank, as treeGen and
+  // treeReplayGen take it): the fish's families, the sea slugs' genera, on the trunk. The sync sheet ranks the subject's
+  // leaderboard by it, made with its replay's units under the structure in force (SUBJECTS replayed tree; Code.gs
+  // subjRpl_, board_), so a Publish of its structure moves the board's weights with the replays, whether a device saves
+  // or not. tests/structure.test.js checks it is the app's tree, with and without a structure edit. With the species
+  // units (app.js treeSp), a player with no species unit gets the same % on either tree (the few species whose common
+  // and cn fields disagree move the raw score by about 1e-6).
   // With the scientific species (treeScoreTree sci): every species with a scientific unit has its own entry,
   // that unit in its scientific place; a player with no such unit answered gets the same % as on the tree without them.
-  function treeBoardTree(F) {
-    const X = treeGen(F || {}, {});
-    return treeScoreTree({...X, gen: {...treeReplayGen(F), ...X.gen}}, F || {}, true, true);
+  function treeBoardTree(F, unit) {
+    const X = treeGen(F || {}, {}, undefined, unit);
+    return treeScoreTree({...X, gen: {...treeReplayGen(F, unit), ...X.gen}}, F || {}, true, true);
   }
   // The fish structure in force (SUBJECTS fish structure apply; docs/spec/content.md "Structure: circles and look-alike
   // pairs", The fish): fish.json F with the content editor's circles and pairs X ({circle: Map family id -> 1, 2, 3 or
