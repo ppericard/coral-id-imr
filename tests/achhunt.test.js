@@ -368,6 +368,37 @@ test('the real files: fish.json pairs carry their words, seaslug.json look rows 
   assert.strictEqual(dup.size, L.length + LS.length + C.ACH.length + C.FISH_ACH.length + C.SEASLUG_ACH.length, 'every id once');
 });
 
+// The admin's Journey names a hunt by its id from the subject's file alone (core.js huntNames, registered by admin.js
+// fishLoad), with no units or photos: the pairs it declares, and the hunts that read a count.
+test('a hunt is named from the file alone: huntNames, achPre, achFind', () => {
+  assert.deepStrictEqual(
+    ['coral', 'fish', 'seaslug'].map(id => C.achPre(C.subjectOf(id))),
+    ['', 'f', 'ss'],
+    'the start of each subject’s ids'
+  );
+  const FF = json('fish.json'),
+    SRC = json('tools/fish_lookalikes.json');
+  assert.strictEqual(C.achFind('fhm1'), null, 'nothing names it yet');
+  C.huntNames('fish', FF, 'f');
+  SRC.pairs.forEach(r => assert.strictEqual((C.achFind('fh' + r.id.toLowerCase()) || {}).title, r.hunt.name, r.id));
+  ['fhunt5', 'fhfool', 'fhjuv10', 'fhjuv30', 'fhph10', 'fhrare'].forEach(id =>
+    assert.ok(C.achFind(id) && C.achFind(id).kind === 'hunt', id)
+  );
+  const SS = json('seaslug.json');
+  C.huntNames('seaslug', SS, 'ss');
+  C.huntPairs(SS).forEach(p => assert.ok(C.achFind('ssh' + p.key), p.key));
+  assert.strictEqual(C.huntPairs(SS).length, 3);
+  // the app's own list, once built, wins over the names from the file
+  const w = world({
+    species: {a: {photos: [[3, '']]}, b: {photos: [[3, '']]}},
+    lookalikes: [{id: 'M1', a: 'a', b: 'b', st: {a: 'all', b: 'all'}}]
+  });
+  assert.strictEqual(C.huntFor('fish', w.D, 'f').find(a => a.id === 'fhm1').title, 'Fish a or Fish b');
+  assert.strictEqual(C.achFind('fhm1').title, 'Fish a or Fish b');
+  C.huntFor('fish', null, 'f');
+  assert.strictEqual(C.achFind('fhm1').title, SRC.pairs[0].hunt.name, 'back to the file’s names once the app’s list is dropped');
+});
+
 // Usual suspects (Q261): the 20 species most seen near Dauin across every circle, by common name, in the general list.
 test('Usual suspects is in the fish list: every one named at Advanced, never on an empty or missing part', () => {
   const U = C.FISH_ACH.find(a => a.id === 'fusual');

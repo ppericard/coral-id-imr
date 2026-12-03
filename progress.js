@@ -1059,7 +1059,7 @@ function achCard(a) {
 // its achievements' ids); none before its tree is in.
 const huntsOf = S => {
     const U = UNITS[S.id];
-    return U && U.hunt ? huntFor(S.id, U.hunt(), U.achPre || '') : [];
+    return U && U.hunt ? huntFor(S.id, U.hunt(), achPre(S)) : [];
   },
   achSubj = () => (SUBJ.ach ? SUBJ : subjectOf(ACHS())),
   ACH_L = () =>

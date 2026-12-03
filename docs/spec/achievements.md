@@ -115,10 +115,11 @@ visible from the start. They are tested at each check with the rest (`achTests`)
 a family, the top tier: 🎯 pairs and the two over them, 🐣 the young, 🎭 the phases, 🔭 rare finds).
 
 **One rule for every tree subject, reading what its data declares** (rule S1; `core.js` `huntDef`, `huntSnap`, `huntBuild`,
-`huntFor`): `UNITS` `hunt` (`app.js` `huntOf`, from the subject's file with the editor's edits and its units) and `achPre`
-(the start of its achievements' ids) give the definition; no subject is named in the code, and a subject that declares none
-of a kind gets none of it. The ids are at most 20 lowercase letters and digits, as the sheet counts only those (`Code.gs`
-`achs_`).
+`huntFor`): `UNITS` `hunt` (`app.js` `huntOf`, from the subject's file with the editor's edits and its units) gives the
+definition and `achPre` (what the ids of its list share: f, ss) the start of the ids; no subject is named in the code, and a
+subject that declares none of a kind gets none of it. The ids are at most 20 lowercase letters and digits, as the sheet counts
+only those (`Code.gs` `achs_`). The admin's Journey names a hunt by its id from the subject's file alone (`huntNames`, called
+by `admin.js` `fishLoad`; `admin-journey.js` `jAch` reads the file once for an id nothing names yet).
 
 - **A pair hunt** for each declared species look-alike pair: the pairs of `fish.json` `lookalikes` (whatever their kind) and
   the species' own `look` rows (the sea slugs'), each unordered pair once, both species with a unit. It is hunted when both

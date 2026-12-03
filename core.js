@@ -5759,6 +5759,42 @@
   // most photos among the sexes and colour phases); rare [{units}] (the HUNT.RARE species seen by the fewest observers near
   // Dauin, of those seen there); usual [unit] (the HUNT.USUAL species by common name seen by the most). Null without data.
   const HUNT = {FILES: 3, YOUNG: 2, PHASE: 2, PAIRS: 5, BABY: [10, 30], PHASED: 10, USUAL: 20, RARE: 10};
+  // The pairs a subject's file declares, each unordered pair once, from its file alone (ok(id) keeps the species that may
+  // be hunted: the ones with a unit): the pairs of F.lookalikes, each with its words in hunt, then the species' own look
+  // rows; [{key, name, desc, circle, a, b, st: {a, b}}], a side with no stage given counting every photo. The id of an
+  // achievement is 20 lowercase letters and digits at most (the sheet counts only those, achs_): a pair's key is its own
+  // id when it fits, else a hash of its two species. Without hunt words, a plain wording from the species' names.
+  function huntPairs(F, ok = () => true) {
+    const by = new Map(((F && F.species) || []).map(s => [s.id, s])),
+      out = [],
+      seen = new Set();
+    const add = (a, b, key, st, hunt) => {
+      const k = [a, b].sort().join('-');
+      if (a === b || seen.has(k) || !by.has(a) || !by.has(b) || !ok(a) || !ok(b)) return;
+      seen.add(k);
+      const nm = id => {
+        const s = by.get(id);
+        return (((s.cn || [])[0] || [])[0] || s.common || s.name) + '';
+      };
+      out.push({
+        key: /^[a-z0-9]{1,12}$/.test(key) ? key : hash53(k).slice(0, 10),
+        name: (hunt && hunt.name) || `${nm(a)} or ${nm(b)}`,
+        desc: (hunt && hunt.desc) || `You tell the ${nm(a)} from the ${nm(b)}`,
+        circle: Math.max(by.get(a).circle || 1, by.get(b).circle || 1),
+        a,
+        b,
+        st: {a: st.a, b: st.b}
+      });
+    };
+    ((F && F.lookalikes) || []).forEach(r => add(r.a, r.b, String(r.id || '').toLowerCase(), r.st || {}, r.hunt));
+    ((F && F.species) || []).forEach(s =>
+      (s.look || []).forEach(row => {
+        const o = Array.isArray(row) ? row[0] : row;
+        if (typeof o === 'string') add(s.id, o, '', {}, null);
+      })
+    );
+    return out;
+  }
   // huntSteps is huntDef as a generator that yields every few species, so the app builds it in small idle slices (app.js
   // huntSoon) instead of one long task; huntDef runs it to its end.
   function huntDef(F, X) {
@@ -5815,34 +5851,14 @@
     const named = id => !!units[id] && by.has(id);
     // The pairs: a species' declared look-alikes (fish.json lookalikes, each with its words in hunt, and the species' own
     // look rows), each unordered pair once; a side with no stage given counts every photo.
-    const pairs = [],
-      seen = new Set();
-    const add = (a, b, key, st, hunt) => {
-      const k = [a, b].sort().join('-');
-      if (a === b || seen.has(k) || !named(a) || !named(b)) return;
-      seen.add(k);
-      const nm = id => {
-        const s = by.get(id);
-        return (((s.cn || [])[0] || [])[0] || s.common || s.name) + '';
-      };
-      // the id of an achievement is 20 lowercase letters and digits at most (the sheet counts only those, achs_): a pair's
-      // own id when it fits, else a hash of its two species
-      pairs.push({
-        key: /^[a-z0-9]{1,12}$/.test(key) ? key : hash53(k).slice(0, 10),
-        name: (hunt && hunt.name) || `${nm(a)} or ${nm(b)}`,
-        desc: (hunt && hunt.desc) || `You tell the ${nm(a)} from the ${nm(b)}`,
-        circle: Math.max(by.get(a).circle || 1, by.get(b).circle || 1),
-        a: {units: units[a], files: files(a, st.a)},
-        b: {units: units[b], files: files(b, st.b)}
-      });
-    };
-    (F.lookalikes || []).forEach(r => add(r.a, r.b, String(r.id || '').toLowerCase(), r.st || {}, r.hunt));
-    (F.species || []).forEach(s =>
-      (s.look || []).forEach(row => {
-        const o = Array.isArray(row) ? row[0] : row;
-        if (typeof o === 'string') add(s.id, o, '', {}, null);
-      })
-    );
+    const pairs = huntPairs(F, named).map(p => ({
+      key: p.key,
+      name: p.name,
+      desc: p.desc,
+      circle: p.circle,
+      a: {units: units[p.a], files: files(p.a, p.st.a)},
+      b: {units: units[p.b], files: files(p.b, p.st.b)}
+    }));
     const young = [],
       phased = [];
     let n = 0;
@@ -5981,15 +5997,41 @@
     else delete HUNT_REG[id];
     return list;
   }
+  // The start of a subject's achievement ids (the fish's f, the sea slugs' ss): what its list's ids share.
+  const achPre = S => {
+    const L = S.achs().map(a => a.id);
+    return L.reduce((p, id) => {
+      let i = 0;
+      while (i < p.length && p[i] === id[i]) i++;
+      return p.slice(0, i);
+    }, L[0] || '');
+  };
+  // The names of a subject's hunts from its file alone, with no units or photos, for a place that only names an achievement
+  // by its id (the admin's Journey): the pairs it declares and the hunts that read a count, as if the subject had enough
+  // species for them (an id nobody holds is never asked for). Registered apart, so the app's own hunts (huntFor) win.
+  const HUNT_NAMES = {};
+  function huntNames(id, F, pre) {
+    HUNT_NAMES[id] = huntBuild(
+      {
+        pairs: huntPairs(F),
+        young: new Array(HUNT.BABY[1]),
+        phased: new Array(HUNT.PHASED),
+        rare: new Array(HUNT.RARE)
+      },
+      pre
+    );
+  }
   // The Contributions (kind 'contrib') are one family for every subject, listed with the corals' (ACH) and shown on every
   // subject's page; achFind: an achievement of any list by its id (the corals', then each subject's own: SUBJECTS achs, then
-  // the hunts built so far).
+  // the hunts built so far, then those named from a file alone).
   const ACH_CONTRIB = ACH.filter(a => a.kind === 'contrib');
   const achFind = id =>
-    [ACH, ...SUBJECTS.filter(S => S.ach && S.achs() !== ACH).map(S => S.achs()), ...Object.values(HUNT_REG).map(r => r.list)].reduce(
-      (x, L) => x || L.find(a => a.id === id) || null,
-      null
-    );
+    [
+      ACH,
+      ...SUBJECTS.filter(S => S.ach && S.achs() !== ACH).map(S => S.achs()),
+      ...Object.values(HUNT_REG).map(r => r.list),
+      ...Object.values(HUNT_NAMES)
+    ].reduce((x, L) => x || L.find(a => a.id === id) || null, null);
   // Reports that count for the Contributions: every report sent (game, enlarged photo, genus
   // sheet, Send feedback), signed in or not; one per photo: a report on photos already in a counted report does not count
   // again (several reports on one photo count once); an "Other" report counts only with a note. A counted report goes into
@@ -9309,6 +9351,9 @@
     huntSnap,
     huntBuild,
     huntFor,
+    huntPairs,
+    huntNames,
+    achPre,
     achFind,
     newAch,
     achRecount,

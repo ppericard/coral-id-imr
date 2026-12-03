@@ -7566,6 +7566,7 @@ async function fishLoad(withGame, S = FISHS) {
           // {photo: the key of its candidate list in the file}: its pass's entry in data/suggest.json "by" (passAt)
           key: Object.fromEntries(Object.entries(C.cand || {}).flatMap(([k, L]) => (L || []).map(p => [p.f, k])))
         };
+        if (S.ach) huntNames(S.id, F, achPre(S)); // its hunts by their ids, for the Journey (core.js huntNames)
         if (S === FISHS) FISHC = T.C;
       }));
   if (withGame && !T.C.plays)
