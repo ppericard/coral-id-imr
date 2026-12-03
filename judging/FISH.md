@@ -13,7 +13,7 @@ into `data/suggest.json`, and `python3 tools/fish_judge.py` prints the summary o
 Until 2026-11-15 it also wrote them into the stopgap list of `fish-photos.json` (remote iNaturalist photos, retired).
 `tests/fish.test.js` checks that every code is valid, that the caps below hold and that every circle-1 entry has 5 very
 easy photos in play. The sea slugs' rubric, [SEASLUG.md](SEASLUG.md), adapts this one on the same tools (`--subject
-seaslug`).
+seaslug`). What the three subjects' grids share, the corals' included, is written once in [GRID.md](GRID.md).
 
 ## How to look
 

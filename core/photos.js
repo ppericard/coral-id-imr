@@ -9,13 +9,26 @@
   const BENTHIC = ['Millepora'],
     BONUS = ['Isopora', 'Leptoseris', 'Heliopora', 'Sandalolitha', 'Pleuractis'];
   const xGen = d => (d && d.x && d.x.gen) || {};
+  // The two lists above name genera as the file's genus names are written (bare: the tools and the admin read data.json so).
+  // A d in the scheme's spelling (the app's and the sheet's, REE-256 step 6c: coral:genus:Millepora) is asked by the same names
+  // spelt as its own keys are (idUp), the first key telling which spelling d holds.
+  const nameIn = d => {
+    const k = Object.keys((d && d.gen) || {})[0],
+      p = k ? idParts(k) : null;
+    return p ? n => idUp(n, p.subject) : n => n;
+  };
+  // A list of those names as the flat subject's units are spelt now (unitIn: coral:genus:Millepora once the subject is switched):
+  // what the app, which holds the units, tests a unit against.
+  const flatUnits = L => (S => L.map(n => unitIn(S, n)))(SUBJECTS.find(x => x.flat));
   function slateOf(d) {
-    const X = xGen(d);
-    return [...Object.keys((d && d.gen) || {}).filter(n => !X[n]), ...BENTHIC.filter(n => X[n])];
+    const X = xGen(d),
+      up = nameIn(d);
+    return [...Object.keys((d && d.gen) || {}).filter(n => !X[n]), ...BENTHIC.map(up).filter(n => X[n])];
   }
   function gameOf(d) {
-    const X = xGen(d);
-    return [...slateOf(d), ...BONUS.filter(n => X[n])];
+    const X = xGen(d),
+      up = nameIn(d);
+    return [...slateOf(d), ...BONUS.map(up).filter(n => X[n])];
   }
   // The game photos of a subject's units, for the sheet's photo exposure per player (docs/LEARNING.md "Photo exposure";
   // docs/reviews/2026-11-06-photo-exposure-study.md), as its games can draw them: SUBJECTS pool names the site's files a

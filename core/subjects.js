@@ -221,6 +221,13 @@
       optin: ['bon'],
       rank: 'genus',
       flat: true,
+      // Switched to the id scheme (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6c, as the sea slugs' 6a and the fish's 6b):
+      // its units are spelt coral:genus:Acropora in the app, its stores and the sheet's computing; its alias table is ID_ALIASES
+      // (core.js idUp: a flat subject's old ids are its bare names, the key a capitalised word), which every old id goes through
+      // (unitIn: renameUnits, renameLogEntry; the sheet's idKept). No old entry to rename: ids stays {}. Its content files keep
+      // the bare names until the builders move (idsOfFile reads them as the scheme's: core.js idsFlat), its addresses keep their
+      // prefix and the bare name (coral/learn/genus/Acropora: routeOut, routeIn translate).
+      renamed: {ids: {}, scheme: true},
       replay: true,
       offsets: true,
       anonBase: true,

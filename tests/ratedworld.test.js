@@ -528,11 +528,23 @@ test('the sheet mode: a population logs its answers with seconds, the ratings it
   assert.strictEqual(c.pop.gap, -0.22);
   const at = a.pop.at[0];
   assert.ok(at.q === 30 && at.photos > 10 && at.err > 0 && at.gdErr > 0, JSON.stringify(at));
-  // The sheet's rating reads no seconds: the times' case and gap leave the answers as they are.
-  assert.deepStrictEqual(
-    c.runs.map(r => r.expo),
-    a.runs.map(r => r.expo)
+  // The sheet's rating reads no seconds: the same log with other seconds gives the same ratings and genus offsets (core.js
+  // eloOf, genusOffsetsOf). Only a photo's time term moves with them (core.js ptimeInto, the numbers after the fifth), which
+  // the app adds to the photo's difficulty (model.js photoDiff, PTM): so the photos drawn after a refresh may differ with
+  // the times' case (on main, seed 3's beginner from answer 56), and the answers are not compared across it.
+  const k = RW.runPop(null, {...o, keep: true}),
+    other = k.log.map(r => r.map((x, i) => (i === 12 ? Math.round((x * 3 + 2) * 10) / 10 : x))),
+    rated = log => {
+      const st = RW.sheetStats(log);
+      return {photos: Object.fromEntries(Object.entries(st.photos).map(([f, x]) => [f, x.slice(0, 5)])), gd: st.gd};
+    };
+  assert.ok(
+    other.some((r, i) => r[12] !== k.log[i][12]),
+    'other seconds'
   );
+  assert.deepStrictEqual(rated(other), rated(k.log));
+  assert.notDeepStrictEqual(RW.sheetStats(other).photos, RW.sheetStats(k.log).photos, 'the time terms read the seconds');
+  assert.deepStrictEqual(k.runs, a.runs, 'keep changes nothing');
   // The ratings served: the sheet's replay (core.js eloOf, genusOffsetsOf, photoMemOf).
   const log = [['p1', 1, 'Acropora', 'Acropora', 1, 'quiz|k4', 'x', null, null, null, 'Acropora Porites', 0, 3, 0]],
     s = RW.sheetStats(log);

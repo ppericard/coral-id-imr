@@ -179,11 +179,11 @@ test('eloOf gives the same photo ratings as Code.gs stats_', () => {
     }
   const T = {token: 'ghp_write000000000000000000'},
     rows = s.post({readAnswers: 1, ...T}).rows,
-    st = s.get({stats: '1'});
+    st = s.get({stats: '1', idform: 'coral'}); // (the rows are served as the tab keeps them: the corals' scheme, step 6c)
   assert.deepStrictEqual(eloOf(rows), st.photos);
   // The genus offsets of the hierarchical photo Elo, the same in the sheet and the admin's replay.
   assert.deepStrictEqual(genusOffsetsOf(rows), st.gd);
-  assert.deepStrictEqual(Object.keys(st.gd).sort(), ['Acropora', 'Favia', 'Porites']);
+  assert.deepStrictEqual(Object.keys(st.gd).sort(), ['coral:genus:Acropora', 'coral:genus:Favia', 'coral:genus:Porites']);
   assert.ok(
     Object.values(st.gd).some(o => o[0] !== 0),
     'the answers moved the genus offsets'
@@ -208,7 +208,7 @@ test('eloOf gives the same photo ratings as Code.gs stats_', () => {
     [P.MIN_P, P.MIN_N] = [2, 20];
     vm.runInContext('CORE_.PTIME.MIN_P = 2; CORE_.PTIME.MIN_N = 20; ROWS_ = null;', s.ctx);
     delete s.cache[vm.runInContext('statsKey17_()', s.ctx)];
-    assert.deepStrictEqual(eloOf(rows), s.get({stats: '1'}).photos);
+    assert.deepStrictEqual(eloOf(rows), s.get({stats: '1', idform: 'coral'}).photos);
   } finally {
     [P.MIN_P, P.MIN_N] = keep;
   }
@@ -243,12 +243,15 @@ test('confusionOf counts the same pairs as Code.gs stats_ conf, and keeps the di
   }
   const rows = s.post({readAnswers: 1, token: 'ghp_write000000000000000000'}).rows,
     C = confusionOf(rows);
-  assert.deepStrictEqual(C.pair, s.get({stats: '1'}).conf);
+  assert.deepStrictEqual(C.pair, s.get({stats: '1', idform: 'coral'}).conf);
   assert.strictEqual(rows[0][10], '');
   assert.ok(Object.keys(C.old).length === 0 || Object.values(C.old).every(v => v > 0));
-  const [off, mix] = C.pair['Acropora|Montipora'],
-    d1 = C.dir['Acropora|Montipora'] || [0, 0],
-    d2 = C.dir['Montipora|Acropora'] || [0, 0];
+  // (the rows hold the corals in the scheme, step 6c)
+  const AM = 'coral:genus:Acropora|coral:genus:Montipora',
+    MA = 'coral:genus:Montipora|coral:genus:Acropora';
+  const [off, mix] = C.pair[AM],
+    d1 = C.dir[AM] || [0, 0],
+    d2 = C.dir[MA] || [0, 0];
   assert.deepStrictEqual([d1[0] + d2[0], d1[1] + d2[1]], [off, mix]);
 });
 
@@ -273,14 +276,17 @@ test('a typed miss counts in the pooled pairs as offered once and mixed up, in c
   send('Bob', 'Favites', 'Pavona', 'quiz|t'); // untrusted: nothing
   const rows = s.post({readAnswers: 1, token: 'ghp_write000000000000000000'}).rows,
     C = confusionOf(rows);
-  assert.deepStrictEqual(C.pair, s.get({stats: '1'}).conf, 'the same pooled pairs in the admin and the sheet');
-  assert.deepStrictEqual(C.pair['Acropora|Montipora'], [2, 2]);
-  assert.deepStrictEqual(C.pair['Favites|Pavona'], [1, 0], "an untrusted player's typed miss counts nowhere");
-  assert.deepStrictEqual(C.pair['Pavona|Porites'], [13, 1], 'twelve offers beside Porites shown, one mixed up beside Pavona shown');
-  assert.ok(!('Acropora|Montipora' in C.dir) && !('Montipora|Acropora' in C.dir), 'the direction counts the choices only');
+  assert.deepStrictEqual(C.pair, s.get({stats: '1', idform: 'coral'}).conf, 'the same pooled pairs in the admin and the sheet');
+  // (the rows hold the corals in the scheme, step 6c)
+  const U = n => 'coral:genus:' + n,
+    pr = (a, b) => U(a) + '|' + U(b);
+  assert.deepStrictEqual(C.pair[pr('Acropora', 'Montipora')], [2, 2]);
+  assert.deepStrictEqual(C.pair[pr('Favites', 'Pavona')], [1, 0], "an untrusted player's typed miss counts nowhere");
+  assert.deepStrictEqual(C.pair[pr('Pavona', 'Porites')], [13, 1], 'twelve offers beside Porites shown, one mixed up beside Pavona shown');
+  assert.ok(!(pr('Acropora', 'Montipora') in C.dir) && !(pr('Montipora', 'Acropora') in C.dir), 'the direction counts the choices only');
   assert.deepStrictEqual(
     {...C.old},
-    {'Acropora|Montipora': 1, 'Montipora|Acropora': 1},
+    {[pr('Acropora', 'Montipora')]: 1, [pr('Montipora', 'Acropora')]: 1},
     'the typed mix-ups stay among those with no choices'
   );
   // confAdd alone: no unit shown, nothing; a miss with no choices and no |t (the oldest rows) is no pair.
@@ -1511,7 +1517,7 @@ test('a typed answer (quiz|t) has no guess rate, in core.js and in the sheet (v2
       ]
     });
   const rows = s.post({readAnswers: 1, token: 'ghp_write000000000000000000'}).rows;
-  assert.deepStrictEqual(eloOf(rows), s.get({stats: '1'}).photos);
+  assert.deepStrictEqual(eloOf(rows), s.get({stats: '1', idform: 'coral'}).photos);
 });
 
 // Admin Photo stats › Overview: quantiles linear between neighbours, the spread of a list (median, middle half, range, mean).

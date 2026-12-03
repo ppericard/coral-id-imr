@@ -375,13 +375,22 @@ Run by hand without `--others`, it reads his too.
 ## Unit ids and the registry
 
 The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Each subject switches in a step of its own, by its
-`SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`): the sea slugs have (step 6a) and the fish have (step 6b), the
-corals keep the ids in use before the scheme until their step. A switched subject's units are spelt in the scheme in the
+`SUBJECTS` entry's `renamed.scheme` (`core.js` `idSwitched`): the sea slugs have (step 6a), the fish have (step 6b) and the
+corals have (step 6c). A switched subject's units are spelt in the scheme in the
 app and in the sheet's keeping and computing; the content files keep the old ids until the builders move (step 10), and
-are read as the scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn` and `curIn`, the
+are read as the scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn`, `rawIn` and `curIn`, the
 sheet's `mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`); the admin's
 published edits move with them, the unit after the slash of a keyed slot's name included (`lsrc/g:Nembrotha`,
-`look/f:Angelfishes`), so an edit still finds its line. The fish's old IMR entries (`t01`..., `SUBJECTS` `renamed` `ids`
+`look/f:Angelfishes`, `lsrc/Montipora`), so an edit still finds its line. **The corals' are bare names** (`Acropora`),
+which no prefix tells from the words around them (a mode's suffixes `quiz|c|d|h`, a role, a feat, a typed text), so for a flat
+subject: `idUp` takes only a capitalised word for a genus (`ID_ALIASES` `flat`), and its content is read by its own names:
+`data.json` through `idsFlatData` (a string is a unit when it is exactly one of the keys of `gen` and `x.gen`, in keys,
+lists, pair keys `A|B`; not a photo's taxon `t`, nor `spell` and `terms`; each record then carries its `name`, the key it had,
+since the id's Key only spells it) and the corals' part of `curation.json`, at its top, through `idsFlatCur` (`genera`,
+`mont`, the content editor's `nodes` and `pairs`); `tests/idswitchcoral.test.js` lists every path a genus name is met at in
+`data.json`, so a new one fails there. `core.js` `slateOf` and `gameOf` read `BENTHIC` and `BONUS` (bare names, which
+`tools/genera.py` reads) in the spelling of the data they are given; `flatUnits` spells them as the app's units are. The
+fish's old IMR entries (`t01`..., `SUBJECTS` `renamed` `ids`
 and `split`, still the keys of `fish-photos.json` and `fish-game.json` and the values of `fish.json` `start`) are not
 units: they stay a step of their own in front of the scheme's table (`core.js` `unitIn`: `renamedId`, then `idUp`, so `t01`
 is `fish:family:Damselfishes` and `t13` with a Diploprion shown `fish:family:Soapfishes`), read wherever an old app may

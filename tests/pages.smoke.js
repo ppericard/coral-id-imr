@@ -1,12 +1,18 @@
 // Page smoke test: serves the site locally, opens the main routes in Chromium at phone
 // and desktop widths, and fails on any page error. Not a node --test file: it needs Playwright, which CI installs with
-// npm into a temporary folder (no package.json in this repo). Locally: node tests/pages.smoke.js (Playwright installed).
+// npm ci, from the lockfile in tools/ci, into a temporary folder (no package.json at the root). Locally: node tests/pages.smoke.js (Playwright installed).
 // A page key's address (core.js routeOut; the test names pages by key where a list reads better).
 const addr = k => require('../core.js').routeOut(k) ?? k;
+// A coral genus's id: the corals' units are spelt subject:rank:Key since step 6c (REE-256); in the page, unitIn(FLAT, name).
+const CG = n => `coral:genus:${n}`;
 const http = require('http'),
   fs = require('fs'),
   path = require('path'),
   {execFileSync} = require('child_process');
+// Every page of every context has the text on show read for a unit's id (tests/idvisible.js; tests/calm.js adds it); asked
+// before the browser starts.
+process.env.REEFID_IDVISIBLE = '1';
+const IDV = require('./idvisible.js');
 const {chromium} = require('./calm.js'); // playwright; contexts in reduced motion by default
 const slot = require('./slot.js');
 const qa = require('./answer.js'); // waits for and answers the question on screen, whatever its format
@@ -192,14 +198,14 @@ async function overlays(b, base) {
     // come from iNaturalist, cut off like every outside host) never shows a broken-image icon: neither while it is asked
     // from R2 once more (app.js photoFail, core.js PHOTO_RETRY: R2 still on, as before any photo of the visit failed
     // there; the pages smoke caught one there on CI) nor when it comes from the site (R2 off) and gives up.
-    const off = await p.evaluate(() => BENTHIC[0]),
+    const off = await p.evaluate(() => BENTHIC_U[0]), // (by its id, step 6c)
       offF = await p.evaluate(n => cover(GX(n)).f, off);
     await c.route(
       u => u.pathname.includes(`/img/${offF}`),
       r => r.abort()
     );
     for (const r2 of [true, false]) {
-      await p.evaluate(r2 => ((R2 = r2), introShow([BENTHIC[0]], false)), r2);
+      await p.evaluate(r2 => ((R2 = r2), introShow([BENTHIC_U[0]], false)), r2);
       // Checked as it fails and through its retries: each 100 ms for 2.5 s (past PHOTO_RETRY and the first card retry).
       let bad = 0;
       for (let t = 0; t < 25; t++) {
@@ -248,7 +254,7 @@ async function overlays(b, base) {
           })
       ],
       ['tip', () => backShow()],
-      ['tip', () => reliefShow('quiz-duel', ['Pocillopora', 'Stylophora'])],
+      ['tip', () => reliefShow('quiz-duel', [unitIn(FLAT, 'Pocillopora'), unitIn(FLAT, 'Stylophora')])],
       ['bonus', () => bonusOfferShow()],
       ['feature', () => (store.set(RECALC.KEY, RECALC.L[RECALC.L.length - 2].id), recalcNotice())],
       ['account', () => signinNudge(false, false)],
@@ -386,7 +392,7 @@ async function overlays(b, base) {
       bon: Q.bon,
       pct: progPct(),
       n: slateGenera().length,
-      mill: genScore('Millepora') > 0
+      mill: genScore(unitIn(FLAT, 'Millepora')) > 0
     }));
     // Latest first: the typed-questions announcement, then Millepora, then the moving average if missed.
     const want = recalc ? 2 : 3;
@@ -411,7 +417,7 @@ async function overlays(b, base) {
     if (!recalc) {
       // Millepora met on its card (a slate genus: a card like the others) and its sheet: the warning.
       const w = await p.evaluate(() => {
-        introShow(['Millepora'], false);
+        introShow([unitIn(FLAT, 'Millepora')], false);
         const t = document.querySelector('.unlock.intro .warn')?.textContent || '';
         document.querySelector('.unlock.intro').ulClose();
         return t;
@@ -848,21 +854,22 @@ async function overlays(b, base) {
     const m0 = await state();
     // A player who mixed Pocillopora up with Stylophora 4 times and Seriatopora with Stylophora 3 times.
     await p.evaluate(() => {
-      P.Pocillopora = {...(P.Pocillopora || {}), ok: 3, ko: 4, conf: {Stylophora: 4}};
-      P.Seriatopora = {...(P.Seriatopora || {}), ok: 2, ko: 3, conf: {Stylophora: 3}};
+      const [po, se, st] = ['Pocillopora', 'Seriatopora', 'Stylophora'].map(n => unitIn(FLAT, n));
+      P[po] = {...(P[po] || {}), ok: 3, ko: 4, conf: {[st]: 4}};
+      P[se] = {...(P[se] || {}), ok: 2, ko: 3, conf: {[st]: 3}};
     });
     await p.click('[data-cv="prog"]');
     const g0 = await state();
     await p.click('[data-cv="mix"]');
     const m1 = await state();
     await p.click('[data-cv="imr"]');
-    for (const g of ['Acropora', 'Pocillopora', 'Porites']) await p.click(`.cqtile[data-g="${g}"]`);
+    for (const g of ['Acropora', 'Pocillopora', 'Porites']) await p.click(`.cqtile[data-g="${CG(g)}"]`);
     const s1 = await state();
     await p.click('[data-clear]');
     const s2 = await state();
-    await p.selectOption('#cqlk', 'Pocillopora');
+    await p.selectOption('#cqlk', CG('Pocillopora'));
     const s3 = await state(),
-      looks = await p.evaluate(() => cqLooks('Pocillopora', pool()).sort());
+      looks = await p.evaluate(() => cqLooks(unitIn(FLAT, 'Pocillopora'), pool()).sort());
     await p.fill('#cqq', 'acro');
     const s5 = await state();
     await p.click('[data-cv="mix"]'); // the view kept after the reload
@@ -871,7 +878,7 @@ async function overlays(b, base) {
     await p.waitForSelector('.cqtile');
     const s6 = await state();
     const all = L => [...new Set(L)].sort().join(),
-      trio = s0.play.filter(n => ['Pocillopora', 'Stylophora', 'Seriatopora'].includes(n)); // a cluster in the game's order
+      trio = s0.play.filter(n => ['Pocillopora', 'Stylophora', 'Seriatopora'].map(CG).includes(n)); // a cluster in the game's order
     if (
       s0.view !== 'imr' ||
       s0.heads.length < 5 || // the IMR lecture groups, every genus in play in view, the first group in the IMR order
@@ -890,10 +897,10 @@ async function overlays(b, base) {
       !g0.heads.some(h => /^(To review|Learning)$/.test(h)) ||
       g0.wide ||
       m1.note ||
-      m1.heads[0] !== `${trio.join(' · ')} 7 mix-ups` ||
+      m1.heads[0] !== `${trio.map(n => n.split(':').pop()).join(' · ')} 7 mix-ups` ||
       m1.first.join() !== trio.join() ||
       m1.wide ||
-      s1.on.join() !== 'Acropora,Pocillopora,Porites' ||
+      s1.on.join() !== ['Acropora', 'Pocillopora', 'Porites'].map(CG).join() ||
       !s1.start ||
       s1.n !== '3 genera' ||
       s2.on.length ||
@@ -901,7 +908,7 @@ async function overlays(b, base) {
       s3.on.join() !== looks.join() ||
       looks.length < 2 ||
       s5.shown.some(g => !/acro/i.test(g)) ||
-      !s5.shown.includes('Acropora') ||
+      !s5.shown.includes(CG('Acropora')) ||
       s6.view !== 'mix' ||
       s6.on.join() !== looks.join() ||
       !s6.start
@@ -1960,7 +1967,7 @@ async function signin(base) {
         name: (document.querySelector('.signnudge input[name=n]') || {}).value,
         hint: (document.querySelector('.signnudge [role=status]') || {}).textContent
       }));
-      if (s.sync || s.posts.length || s.log0 !== 3 || Object.keys(s.prog).join() !== 'Porites' || s.prog.Porites.ok !== 3)
+      if (s.sync || s.posts.length || s.log0 !== 3 || Object.keys(s.prog).join() !== CG('Porites') || s.prog[CG('Porites')].ok !== 3)
         fails.push(`sign-in: "No, it's someone else" changed this device or sent progress: ${JSON.stringify(s).slice(0, 200)}`);
       if (back.focus !== 'n' || back.name !== 'Anna' || !/Anna B\./.test(back.hint || ''))
         fails.push(`sign-in: after "No", not back on the name with the hint: ${JSON.stringify(back)}`);
@@ -1976,7 +1983,14 @@ async function signin(base) {
         .catch(() => {});
       s = await state(p);
       const sy = JSON.parse(s.sync || 'null');
-      if (!sy || sy.name !== 'Anna' || !s.prog.Porites || !s.prog.Acropora || (s.prog['~level'] || {}).ok !== 200 || !s.posts.length)
+      if (
+        !sy ||
+        sy.name !== 'Anna' ||
+        !s.prog[CG('Porites')] ||
+        !s.prog[CG('Acropora')] ||
+        (s.prog['~level'] || {}).ok !== 200 ||
+        !s.posts.length
+      )
         fails.push(
           `sign-in: "Yes, it's me" did not sign in and merge: ${JSON.stringify({sync: !!sy, prog: Object.keys(s.prog), posts: s.posts.length})}`
         );
@@ -2066,9 +2080,9 @@ async function signin(base) {
       if (s.old.length) fails.push('rename: old keys left on the device: ' + s.old.join(', '));
       if (!s.account || s.account.name !== 'Anna' || s.signb)
         fails.push('rename: a device signed in before the rename is no longer signed in');
-      if ((s.prog.Porites || {}).ok !== 3)
+      if ((s.prog[CG('Porites')] || {}).ok !== 3)
         fails.push("rename: this device's progress was not kept: " + JSON.stringify(s.prog).slice(0, 120));
-      if ((s.prog.Acropora || {}).ok !== 30) fails.push("rename: the account's progress saved under the old names was not read");
+      if ((s.prog[CG('Acropora')] || {}).ok !== 30) fails.push("rename: the account's progress saved under the old names was not read");
       if (s.theme !== 'dark') fails.push(`rename: the theme saved under the old name is not applied (${s.theme})`);
       // The save is a light one: the new names only, the sheet adds the old-name copies (Code.gs lightData_).
       if (!s.sent.includes('reefid-sync-coral-progress') || s.sent.some(k => k.startsWith('imr-')) || s.sent.includes('reefid-account'))
@@ -2609,23 +2623,23 @@ async function replayAdoptCheck(base) {
       card: !!document.querySelector('.rvmsg'),
       text: [...document.querySelectorAll('.rvmsg p:not(.ulkick)')].map(e => e.textContent).join(' '),
       rvm: JSON.parse(localStorage.getItem('reefid-rv-msg') || '{}'),
-      pct: genScore('Acropora')
+      pct: genScore(unitIn(FLAT, 'Acropora'))
     }));
-    const a = s.P.Acropora || {};
+    const a = s.P[CG('Acropora')] || {};
     const bar = r => (typeof r.pg === 'number' ? r.pg : r.ds);
     if (!(Math.abs(bar(a) - bar(all.Acropora)) < 1e-9) || a.ok !== 2 || a.ko !== 1 || a.th !== all.Acropora.th)
       fails.push(
         `replay: the device did not end with the replayed record and its own answer on top: ${JSON.stringify(a)} vs ${all.Acropora.pg}`
       );
     if (a.rv !== C.RV || a.pm !== 1 || s.rv !== String(C.RV)) fails.push(`replay: rules version not recorded: ${s.rv} ${a.rv} ${a.pm}`);
-    if (!s.P.Porites || s.P.Porites.dd !== 1 || s.P.Porites.pg !== all.Porites.pg)
+    if (!s.P[CG('Porites')] || s.P[CG('Porites')].dd !== 1 || s.P[CG('Porites')].pg !== all.Porites.pg)
       fails.push('replay: the days answered right were not kept');
     if ((s.P['~level'] || {}).ok !== 3 || (s.P['~level'] || {}).th !== all['~level'].th) fails.push('replay: global level not replayed');
     if (Math.abs(s.pct - C.scoreOf(all.Acropora)) > 1e-9) fails.push('replay: the bar does not show the replayed progress');
     const gets = s.log.filter(x => x.get),
       last = s.log.filter(x => x.post && x.data).pop();
     if (!gets.length || gets[0].rv !== '0') fails.push(`replay: the first load did not say rv 0: ${JSON.stringify(gets[0])}`);
-    if (!last || Math.abs(JSON.parse(last.data).Acropora.pg - all.Acropora.pg) > 1e-9)
+    if (!last || Math.abs(JSON.parse(last.data)[CG('Acropora')].pg - all.Acropora.pg) > 1e-9)
       fails.push('replay: the adopted progress was not sent');
     if (s.pending) fails.push('replay: its own answer was not sent');
     // The card of the jump from version 0 (rules version 9's apology, core.js RV_SORRY, alone in it: it says more) is due
@@ -2655,7 +2669,8 @@ async function replayAdoptCheck(base) {
       P: JSON.parse(localStorage.getItem('reefid-sync-coral-progress')),
       log: JSON.parse(localStorage.getItem('test-sheet-log'))
     }));
-    if (Math.abs(t.P.Acropora.pg - all.Acropora.pg) > 1e-9) fails.push(`replay: adopted again at the next load: ${t.P.Acropora.pg}`);
+    if (Math.abs(t.P[CG('Acropora')].pg - all.Acropora.pg) > 1e-9)
+      fails.push(`replay: adopted again at the next load: ${t.P[CG('Acropora')].pg}`);
     if (!t.log.some(x => x.get && x.rv === String(C.RV)))
       fails.push(`replay: the next load did not say rv ${C.RV}: ${JSON.stringify(t.log)}`);
     await c.close();
@@ -3881,7 +3896,7 @@ async function tipsCheck(b, base) {
           achBusy = false;
           // answer.js: only asks whether the question is typed, to choose what to answer; smokeAnswer answers it
           const typed = !!document.querySelector('#view .q:not(.done) .tyform');
-          smokeAnswer(typed && text ? (qNow().g === 'Acropora' ? 'Porites' : 'Acropora') : false);
+          smokeAnswer(typed && text ? (qNow().g === unitIn(FLAT, 'Acropora') ? unitIn(FLAT, 'Porites') : unitIn(FLAT, 'Acropora')) : false);
           document.getElementById('next').click();
           return typed;
         }, text);
@@ -4561,14 +4576,15 @@ async function duelReliefCheck(b, base) {
       // harder by PICKD.SINGLE).
       const aim = await p.evaluate(() => {
         const P0 = JSON.stringify(P);
-        ['Pocillopora', 'Stylophora'].forEach(n => (P[n] = {...(P[n] || {}), ok: 10, ko: 2, h: '1101101111', th: 1, pg: 0.5}));
+        const [po, st] = ['Pocillopora', 'Stylophora'].map(n => unitIn(FLAT, n));
+        [po, st].forEach(n => (P[n] = {...(P[n] || {}), ok: 10, ko: 2, h: '1101101111', th: 1, pg: 0.5}));
         faDrop(P);
         stateBump();
         const d = h => {
           HOLDS = h;
           let s = 0;
           for (let i = 0; i < 300; i++) {
-            const q = planDuel('Pocillopora', 'Stylophora'),
+            const q = planDuel(po, st),
               L = q[4].shown;
             s += (L.length === 1 ? PICKD.SINGLE : 0) + L.reduce((t, x) => t + photoDiff(q[1], x), 0) / L.length;
           }
@@ -4803,6 +4819,118 @@ async function duelReliefCheck(b, base) {
       }
     }
     if (errs.length) fails.push(`${W} page errors: ${errs.slice(0, 3).join(' | ')}`);
+    await c.close();
+  }
+  return fails;
+}
+// A unit's id is never shown as a name (REE-256 step 6c: the Coral ID Key's tray, the memory cards, the ID tips, the anatomy
+// lightbox and the feature matrix each showed coral:genus:Acropora, found one by one in review). Every context of this smoke has
+// the text on show read after each change of the page (tests/idvisible.js), and the hits fail the smoke at its end. This part
+// walks every page that names a genus with its controls, so the text that only a click draws is read too: the Tools pages and
+// each tool's genus picks, Memory, the Coral ID Key and its tray, the units list, the ID tips, the sheets and the Compare pages;
+// on each page, up to eight of its buttons are pressed one after the other (a click that leaves the page ends the run there).
+async function idVisible(b, base) {
+  const fails = [];
+  for (const w of [390, 1280]) {
+    const c = await b.newContext({viewport: {width: w, height: 800}, serviceWorkers: 'block'});
+    await c.route(
+      u => !u.href.startsWith(base),
+      r => r.abort()
+    );
+    await c.addInitScript(TIPS_OFF);
+    await c.addInitScript(() => {
+      try {
+        localStorage.setItem('reefid-tour', '"done"');
+        localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
+        localStorage.setItem('reefid-nudge', '1');
+      } catch (e) {} // a new tab's first about:blank has no storage
+    });
+    const p = await c.newPage();
+    p.on('pageerror', e => fails.push(`${w}px id walk: page error: ${e.message}`));
+    await p.goto(base);
+    await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
+    const hop = async h => {
+      await p.evaluate(h => (location.hash = h), h);
+      await drawn(p);
+    };
+    // The nth to (n-1)th element of a selector pressed in turn, the page read after each (it may redraw: asked again each time).
+    const poke = async (sel, n = 3) => {
+      for (let i = 0; i < n; i++) {
+        const done = await p
+          .evaluate(
+            ([sel, i]) => {
+              const e = document.querySelectorAll(sel)[i];
+              if (!e) return false;
+              e.click();
+              return true;
+            },
+            [sel, i]
+          )
+          .catch(() => false);
+        if (!done) break;
+        await p.waitForTimeout(100);
+        await p.keyboard.press('Escape').catch(() => {});
+        await IDV.scanNow(p);
+      }
+    };
+    const BTN = '#view button:not([disabled]):not([data-back]):not(.zoom)';
+    const walk = async (h, ...more) => {
+      await hop(h);
+      await IDV.scanNow(p);
+      for (const [sel, n] of more) {
+        await poke(sel, n);
+        await drawn(p);
+      }
+      await poke(BTN, 8);
+      await drawn(p);
+      await poke('#view .zoom, #view [data-z]', 2); // a photo enlarged: its lightbox reads the unit too (Escape closes it)
+    };
+    const T = await p.evaluate(() => ({
+      traits: DATA.traits.flatMap(t => t.opts).map(o => o.id),
+      some: (() => {
+        const n = Object.keys(DATA.gen).find(k => (DATA.gen[k].trs || []).length);
+        return n && [n, DATA.gen[n].trs[0]];
+      })(),
+      names: Object.keys(DATA.gen)
+    }));
+    // The Tools page and every tool, each with its genus picks.
+    await walk('tools');
+    await hop('tools/matrix');
+    await poke('[data-row]', 6);
+    if (T.some) {
+      await p.evaluate(n => document.querySelector(`[data-row="${n}"]`) && document.querySelector(`[data-row="${n}"]`).click(), T.some[0]);
+      await p.waitForTimeout(100);
+      await IDV.scanNow(p);
+    }
+    await poke('[data-col]', 3);
+    await walk('tools/elim', ['[data-t]', 4], ['#elimm', 1], ['[data-pick]', 2], ['.etile', 3]);
+    for (const id of [...T.traits.slice(0, 3), ...(T.some ? [T.some[1]] : [])]) await walk('tools/gallery/' + id);
+    await walk('tools/zoom', ['#zrand', 2], ['[data-g]', 3], ['[data-go]', 2], ['[data-c]', 2]);
+    await walk('tools/spot', ['[data-o]', 3], ['#spn', 1], ['[data-c]', 3], ['#spn', 1], ['[data-o]', 3]);
+    await hop('tools/size');
+    await p.evaluate(() => {
+      const r = document.querySelector('#rr');
+      if (r) for (const v of [0, 250, 600, 1000]) ((r.value = v), r.dispatchEvent(new Event('input', {bubbles: true})));
+    });
+    await IDV.scanNow(p);
+    await walk('tools/map', ['[data-m]', 3], ['[data-lk]', 3], ['[data-g]', 3], ['[data-n]', 3], ['.mgroup', 3]);
+    await walk('tools/anatomy', ['[data-t]', 3], ['[data-a]', 3]);
+    await walk('tools/anatomy/drill', ['[data-t]', 3], ['[data-c]', 3], ['#a2next', 1], ['[data-c]', 3], ['[data-a]', 3]);
+    await walk('tools/cards', ['[data-open]', 3]);
+    for (const t of ['tools/samediff', 'tools/oddone', 'tools/matrixgame', 'tools/basics', 'tools/basics/septa']) await walk(t);
+    // Practice and Identify.
+    await walk('coral/practice/memory', ['#view button', 8]);
+    await hop('coral/identify/key?form=M');
+    await p.waitForSelector('#view [data-cmpk]', {timeout: 15000}).catch(() => {});
+    await poke('[data-cmpk]', 3);
+    await poke('[data-out]', 2);
+    await walk('coral/identify/key');
+    // Learn: the units list (its ID tips view), a few sheets, the look-alikes and a Compare page.
+    await walk('coral/learn/genera');
+    for (const n of T.names.slice(0, 4)) await walk('coral/learn/genus/' + n.replace(/^coral:genus:/, ''));
+    await walk('coral/learn/look-alikes');
+    await walk('coral/learn/compare/Pocillopora/Stylophora');
+    await walk('coral/progress');
     await c.close();
   }
   return fails;
@@ -6239,8 +6367,9 @@ async function oddOneCheck(p, w, fails) {
 // them only. Returns the failures.
 async function onePath(b, base) {
   const fails = [],
-    MET = ['Pocillopora', 'Stylophora', 'Favites', 'Dipsastraea'],
-    STAR = ['Duncanopsammia', 'Alveopora', 'Merulina', 'Cyphastrea', 'Halomitra'],
+    MET = ['Pocillopora', 'Stylophora', 'Favites', 'Dipsastraea'], // (an older device's record, in names: the app moves it)
+    MID = MET.map(CG), // the same, as the page holds them
+    STAR = ['Duncanopsammia', 'Alveopora', 'Merulina', 'Cyphastrea', 'Halomitra'].map(CG),
     c = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block', intro: true});
   await c.route(
     u => !u.href.startsWith(base),
@@ -6311,7 +6440,7 @@ async function onePath(b, base) {
     r.cs.forEach(n => asked.add(n));
   }
   const met = await p.evaluate(() => slateGenera().filter(introduced));
-  const out = [...asked].filter(n => !MET.includes(n));
+  const out = [...asked].filter(n => !MID.includes(n));
   if (cards || out.length || met.length !== MET.length || [...asked].some(n => STAR.includes(n)))
     fails.push(`one path, Duel tab: ${JSON.stringify({cards, out, met: met.length})}`);
   // "Drill this pair" on a pair not unlocked: an unlocked duel instead, no card.
@@ -6322,7 +6451,7 @@ async function onePath(b, base) {
     cs: [...document.querySelectorAll('#view .q:not(.done) [data-c]')].map(x => x.dataset.c),
     card: !!document.querySelector('.unlock.intro')
   }));
-  if (dr.card || dr.cs.some(n => !MET.includes(n))) fails.push(`one path, a link to a pair not unlocked: ${JSON.stringify(dr)}`);
+  if (dr.card || dr.cs.some(n => !MID.includes(n))) fails.push(`one path, a link to a pair not unlocked: ${JSON.stringify(dr)}`);
   // Memory (Practice, #pairs): only the genera unlocked (4 pairs, 8 cards at Medium).
   await p.evaluate(() => (location.hash = 'coral/practice/memory'));
   await p.waitForSelector('#view .pcard', {timeout: 15000}).catch(() => {});
@@ -6332,7 +6461,7 @@ async function onePath(b, base) {
   await p.evaluate(() => (location.hash = 'coral/practice/custom'));
   await p.waitForSelector('#view .cqtile', {timeout: 15000}).catch(() => {});
   const cq = await p.evaluate(() => [...document.querySelectorAll('#view .cqtile')].map(x => x.dataset.g));
-  if (cq.length !== MET.length || cq.some(n => !MET.includes(n)))
+  if (cq.length !== MET.length || cq.some(n => !MID.includes(n)))
     fails.push(`one path, custom quiz offers ${cq.length}: ${cq.slice(0, 6).join(', ')}`);
   // The Tools' games (proto/*.js, lab.js labPlay): each round's photo is of a genus unlocked, 6 rounds each. The reference
   // tools keep every genus (not checked here).
@@ -6389,7 +6518,7 @@ async function onePath(b, base) {
         }, sel))
       );
     }
-    const out = seen.filter(n => n !== '(turned)' && !MET.includes(n));
+    const out = seen.filter(n => n !== '(turned)' && !MID.includes(n));
     if (!seen.length || out.length) labOut[h + (start ? ' ' + start : '')] = {photos: seen.length, out: out.slice(0, 3)};
   }
   if (Object.keys(labOut).length) fails.push(`one path, Tools games: ${JSON.stringify(labOut)}`);
@@ -6514,8 +6643,9 @@ async function namesCheck(b, base) {
           next: nb.bottom <= innerHeight && nb.top >= 0
         };
       });
-      const want = alike ? `Similar names: ${r.t} / ${r.given}` : null;
-      if (r.fmt !== 'choices' || !pair.includes(r.t) || !pair.includes(r.given) || r.t === r.given)
+      // (the question's ids are the scheme's; the line shows the names)
+      const want = alike ? `Similar names: ${String(r.t).split(':').pop()} / ${String(r.given).split(':').pop()}` : null;
+      if (r.fmt !== 'choices' || !pair.map(CG).includes(r.t) || !pair.map(CG).includes(r.given) || r.t === r.given)
         fails.push(`similar names ${w}: not a mix-up of the duel ${pair.join('/')} ${JSON.stringify(r)}`);
       else if (r.text !== want) fails.push(`similar names ${w}, ${pair.join('/')}: line ${JSON.stringify(r.text)}, expected ${want}`);
       else if (alike && (r.its.length !== 2 || r.its.some(n => n < 1) || +r.bold < 600 || r.vs[0] !== 'vs ndiff'))
@@ -7477,7 +7607,8 @@ async function comparedLayoutCheck(b, base) {
 // (namesCheck) and Your tricky pairs on My progress (trickyCheck); subjtour: the subject to start with in
 // the tour, for a player with one subject and with two (subjTour), and no tour arrow over page text (tourArrowsCheck); install: the offer to install the app (installCheck);
 // fishkey: the Fish ID Key in the Lab (fishKeyCheck); noupscale: an IMR lecture photo never drawn past its own pixels
-// (noUpscaleCheck).
+// (noUpscaleCheck); idvisible: every page that names a genus walked with its controls, no unit's id shown as a name (idVisible; the
+// same check reads every page of every part, tests/idvisible.js).
 const PARTS = [
     'main',
     'overlays',
@@ -7496,7 +7627,8 @@ const PARTS = [
     'notices',
     'install',
     'fishkey',
-    'noupscale'
+    'noupscale',
+    'idvisible'
   ],
   WIDTHS = [390, 1280];
 
@@ -7505,7 +7637,7 @@ const PARTS = [
       main: ['main', 'tips', 'onepath', 'names', 'newplayer'],
       overlays: ['overlays'],
       more: ['relief', 'start', 'signin', 'replay', 'notices'],
-      rest: ['basics', 'credits', 'visit', 'subjtour', 'install', 'fishkey', 'noupscale']
+      rest: ['basics', 'credits', 'visit', 'subjtour', 'install', 'fishkey', 'noupscale', 'idvisible']
     }),
     ws = slot.widths(WIDTHS);
   await slot('pages.smoke');
@@ -7583,7 +7715,7 @@ const PARTS = [
         after = (a, b) => !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       return {
         text: e ? e.textContent : '',
-        want: DATA.gen.Goniastrea.plain,
+        want: DATA.gen[unitIn(FLAT, 'Goniastrea')].plain,
         afterPhoto: after(ph, e),
         beforeTips: after(e, tips),
         label: !!(e && e.querySelector('b'))
@@ -7801,8 +7933,8 @@ const PARTS = [
     await p.waitForFunction(() => SUBJ.id === 'coral' && window.APP_READY, null, {timeout: 15000}).catch(() => {});
     // Deep links opened straight (a bookmark, a link from the admin): the page and what it is about.
     for (const [h, sel, key] of [
-      ['coral/learn/compare/Pocillopora/Stylophora', '.ctx-pair', 'cmp-Pocillopora|Stylophora'],
-      ['coral/learn/genus/Porites', '.ctx-t i', 'g-Porites'],
+      ['coral/learn/compare/Pocillopora/Stylophora', '.ctx-pair', `cmp-${CG('Pocillopora')}|${CG('Stylophora')}`],
+      ['coral/learn/genus/Porites', '.ctx-t i', `g-${CG('Porites')}`],
       ['coral/identify/key?form=B', '#view', 'idkey|form=B'],
       ['coral/learn/basics/septa', '.bx', 'basics|septa'],
       ['tools/anatomy', '#labroot', 'lab-anatomy'],
@@ -7867,7 +7999,7 @@ const PARTS = [
       await p.evaluate(id => (location.hash = 'tools/gallery/' + id), SOME[1]);
       await p.waitForSelector('#view .galh', {timeout: 15000}).catch(() => {});
       const gs = await p.evaluate(
-        n => [...document.querySelectorAll('.galh.some + .galgrid i')].map(e => e.textContent).includes(n),
+        n => [...document.querySelectorAll('.galh.some + .galgrid i')].map(e => e.textContent).includes(unameT(n)),
         SOME[0]
       );
       if (!gs) fails.push(`${w}px Feature gallery: ${SOME[0]} not in the "In some species" row of ${SOME[1]}`);
@@ -8029,7 +8161,7 @@ const PARTS = [
       const mc = await q2.evaluate(() => {
         const n = slateGenera().length,
           met = slateGenera().filter(introduced),
-          tile = document.querySelector(`#view a[href="#coral/learn/genus/${encodeURIComponent(met[0])}"]`);
+          tile = document.querySelector(`#view a[href="#coral/learn/genus/${encodeURIComponent(idDown(met[0]))}"]`);
         return {
           badge: (document.querySelector('#view .pbadge .pbunl') || {}).textContent || '',
           met: met.length,
@@ -8066,7 +8198,7 @@ const PARTS = [
           counts: Object.fromEntries(Object.entries(views).map(([k, L]) => [k, L.length])),
           named: Object.values(views)
             .flat()
-            .filter(t => t.href || t.img || names.some(n => t.text.includes(n))).length,
+            .filter(t => t.href || t.img || names.some(n => t.text.includes(unameT(n)))).length,
           imr
         };
       });
@@ -8105,7 +8237,7 @@ const PARTS = [
       // "Tap an underlined word" is said once, on the first card with one.
       else if (seen.filter(c => c.hint).length !== +seen.some(c => c.gt) || seen.findIndex(c => c.hint) !== seen.findIndex(c => c.gt))
         fails.push(`${w}px first cards, the tap-a-word line: ${JSON.stringify(seen.map(c => [c.gt, c.hint]))}`);
-      else if (!ch.every(c => seen.some(s => s.name === c)))
+      else if (!ch.every(c => seen.some(s => s.name === String(c).split(':').pop())))
         fails.push(`${w}px first question not among the first cards: ${ch.join(', ')}`);
       // Back closes an enlarged photo and stays on the page.
       await q2.evaluate(() => (location.hash = 'coral/learn/genus/Porites'));
@@ -8184,6 +8316,18 @@ const PARTS = [
         return n ? [c.color, c.backgroundColor] : null;
       });
       if (!cc || cc[0] === cc[1]) fails.push(`${w}px Coral ID Key compare button unreadable: ${JSON.stringify(cc)}`);
+      // the tray shows the two genera by their names, never a unit's id (REE-256 step 6c, Codex review); its address keeps the ids
+      const tray = await q2.evaluate(() => {
+        const n = document.querySelector('.ikcmp .next');
+        return n ? {text: n.textContent, href: n.getAttribute('href')} : null;
+      });
+      if (
+        !tray ||
+        /\b\w+:\w+:/.test(tray.text) ||
+        !/^Compare \S+ and \S+ side by side/.test(tray.text) ||
+        !/^#coral\/learn\/compare\//.test(tray.href)
+      )
+        fails.push(`${w}px Coral ID Key compare tray: ${JSON.stringify(tray)}`);
       const other = e2.filter(e => !/smoke test error/.test(e));
       if (other.length) fails.push(`${w}px quiz: ${other.slice(0, 3).join(' | ')}`);
       await c2.close();
@@ -8502,11 +8646,14 @@ print(json.dumps({g: {v: fl.colonies(g, G, d.get('cand') or {}, cur, fl.excluded
   if (run.has('install')) for (const f of await installCheck(b, base)) fails.push(f);
   if (run.has('fishkey')) for (const f of await fishKeyCheck(b, base)) fails.push(f);
   if (run.has('noupscale')) for (const f of await noUpscaleCheck(b, base)) fails.push(f);
+  if (run.has('idvisible')) for (const f of await idVisible(b, base)) fails.push(f);
   await b.close();
   if (run.has('signin')) for (const f of await signin(base)) fails.push(f);
   if (run.has('replay')) for (const f of await replayAdoptCheck(base)) fails.push(f);
   if (run.has('notices')) for (const f of await noticesAfterSync(base)) fails.push(f);
   server.close();
+  // A unit's id on show anywhere, in any context of this run (tests/idvisible.js): it is shown by its name (unameT).
+  [...new Set(IDV.hits)].slice(0, 20).forEach(h => fails.push(`a unit's id shown as a name: ${h}`));
   if (fails.length) {
     console.error('Page errors:\n' + fails.join('\n'));
     process.exit(1);

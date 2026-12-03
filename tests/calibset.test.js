@@ -108,7 +108,8 @@ test('the real file: its rule, slate genera only, unique members, about TARGET',
     all = Object.values(J[T.SUBJECT]).flat();
   assert.deepStrictEqual(J.rule, T.RULE);
   assert.strictEqual(J.v, 1);
-  Object.keys(J[T.SUBJECT]).forEach(g => assert.ok(slate.has(g), g));
+  // (the genera are keyed in the scheme since step 6c, as the app and the sheet keep them: docIn reads them as the names the slate is)
+  Object.keys(J[T.SUBJECT]).forEach(g => assert.ok(C.idParts(g) && slate.has(C.idDown(g)), g));
   assert.strictEqual(new Set(all).size, all.length);
   // TARGET, a few more once a genus's count fell with its members kept (sticky).
   assert.ok(all.length > 0 && all.length <= T.TARGET + 10, String(all.length));

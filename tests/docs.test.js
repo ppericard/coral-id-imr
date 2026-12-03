@@ -43,97 +43,27 @@ test('the docs never tell a PR to bump version numbers by hand', () => {
     assert.ok(!/check_versions\.py --fix|--no-base|`--fix` bumps|so bump `\?v=`/.test(read(f)), f + ': a manual version bump');
 });
 
-// docs/STATUS.md is the one place for where things stand, written by the integrator only and overwritten, never
-// appended, so it must stay short; the retired evening log's name must not come back anywhere (the archive and the
-// copied reviews are history and keep their words).
+// docs/STATUS.md is the integrator's short entry point, written by the integrator only and overwritten, never appended.
+// It keeps only what Linear cannot hold (REE-389; Pierre, 2026-12-03 09:06 Manila: «ok»): the work mode, the last
+// question number, the dates of the last reports and events check and of the last summary sent, and the resume notes.
+// The sections that repeated Linear's views (Now, Next, Questions for Pierre, Pierre's hands, Parked after hours) and
+// the Night queue stay out. The retired evening log's name must not come back anywhere (the archive and the copied
+// reviews are history and keep their words).
 const STATUS = read('docs/STATUS.md');
 
-test('docs/STATUS.md exists and has its sections; past its line mark it warns', t => {
+test('docs/STATUS.md keeps only what Linear cannot hold; past its line mark it warns', t => {
   const lines = STATUS.split('\n').length;
-  if (lines > 100) warnMark(t, 'docs/STATUS.md has ' + lines + ' lines, past its mark of 100 (it is overwritten, never appended)');
-  assert.match(STATUS, /^Last checked: reports and events: .+$/m, 'docs/STATUS.md: the "Last checked: reports and events" line');
-  for (const h of ['Now', 'Next', 'Questions for Pierre', "Pierre's hands", 'Parked after hours', 'Last stop'])
-    assert.ok(new RegExp('^## ' + h + '$', 'm').test(STATUS), 'docs/STATUS.md: section "## ' + h + '" missing');
-});
-
-// STATUS "Next" is the start order for the next integrator (REE-316; Pierre, 2026-11-26 18:29: «Bonne idée»): a
-// numbered list, each item naming a Linear issue (plain REE-N or a Markdown link) and giving its reason after " — ".
-// Only the "## Next" section is read, up to the next level-two heading; a wrapped line joins the item above it.
-const nextSection = doc => {
-  const m = /^## Next[ \t]*$/m.exec(doc);
-  if (!m) return null;
-  const rest = doc.slice(m.index + m[0].length);
-  const end = /^## /m.exec(rest);
-  return end ? rest.slice(0, end.index) : rest;
-};
-const nextOrderProblems = doc => {
-  const sec = nextSection(doc);
-  if (sec === null) return ['no "## Next" section'];
-  const items = [],
-    bad = [];
-  let open = false;
-  for (const line of sec.split('\n')) {
-    if (/^\d+\.\s/.test(line)) {
-      items.push(line.replace(/^\d+\.\s+/, ''));
-      open = true;
-    } else if (open && /^\s+\S/.test(line)) items[items.length - 1] += ' ' + line.trim();
-    else if (/^\s*[-*+]\s/.test(line)) {
-      bad.push('an unnumbered entry: ' + line.trim());
-      open = false;
-    } else if (line.trim()) open = false;
-  }
-  if (!items.length) bad.push('no numbered item naming an issue');
-  items.forEach((it, i) => {
-    const cut = it.indexOf(' — ');
-    const head = cut < 0 ? it : it.slice(0, cut);
-    if (!/\bREE-\d+\b/.test(head)) bad.push('item ' + (i + 1) + ' names no issue (REE-N) before its reason');
-    if (cut < 0 || !/\w/.test(it.slice(cut + 3))) bad.push('item ' + (i + 1) + ' has no reason after " — "');
-  });
-  return bad;
-};
-
-test('docs/STATUS.md "Next" is a numbered start order: an issue and a reason per item', () => {
-  assert.deepStrictEqual(nextOrderProblems(STATUS), [], 'docs/STATUS.md "## Next"');
-});
-
-test('the "Next" check: what passes and what fails', () => {
-  const doc = next =>
-    '# Status\n\n## Now\n\n- Main is green; REE-1 waits.\n\n## Next\n\n' + next + '\n## Questions for Pierre\n\n- None.\n';
-  // Passes: a Markdown issue link, a wrapped reason, prose before the list, bullets outside Next.
-  assert.deepStrictEqual(
-    nextOrderProblems(
-      doc(
-        'The order as of 2026-11-27, from REE-312.\n\n' +
-          '1. [REE-310](https://linear.app/reef-id/issue/REE-310) Apply the outside review — Pierre is waiting for the\n' +
-          '   corrected feedback document, before he sends it.\n' +
-          '2. REE-121, REE-229: the dev cycle — approved; it also tests the trial (2026-11-26).\n'
-      )
-    ),
-    []
-  );
-  // Fails: the unordered form of 2026-11-26 (themes as bullets, no order, no first step).
-  const old =
-    'Start the next session with REE-312, which lists them all:\n\n' +
-    '- **Decided work to launch** (section 2): the species exams (REE-27), memory and format offsets (REE-55).\n' +
-    '- **Studies** (section 3): REE-26, REE-191, REE-91.\n';
-  assert.ok(nextOrderProblems(doc(old)).includes('no numbered item naming an issue'));
-  assert.ok(nextOrderProblems(doc(old)).some(p => p.startsWith('an unnumbered entry')));
-  // Fails: a numbered issue under "Now" only.
-  const nowOnly = '# Status\n\n## Now\n\n1. REE-5 — first.\n\n## Next\n\nSee Linear.\n\n## Last stop\n';
-  assert.deepStrictEqual(nextOrderProblems(nowOnly), ['no numbered item naming an issue']);
-  // Fails: an issue without a reason; two items where only the first has one; a numbered item with no issue.
-  assert.deepStrictEqual(nextOrderProblems(doc('1. REE-7 Build the exams.\n')), ['item 1 has no reason after " — "']);
-  assert.deepStrictEqual(nextOrderProblems(doc('1. REE-7 Build — decided.\n2. REE-8 Study — \n')), ['item 2 has no reason after " — "']);
-  assert.deepStrictEqual(nextOrderProblems(doc('1. Tidy the docs — they drift.\n')), ['item 1 names no issue (REE-N) before its reason']);
-  assert.deepStrictEqual(nextOrderProblems('# Status\n\n## Now\n'), ['no "## Next" section']);
-});
-
-test('question numbers never go back: the last number covers every open question', () => {
-  const m = /Last question number: Q(\d+)/.exec(STATUS);
-  assert.ok(m, 'docs/STATUS.md: the line "Last question number: Qn" is missing');
-  const sec = /^## Questions for Pierre\n([\s\S]*?)(?=^## )/m.exec(STATUS)[1];
-  for (const q of sec.matchAll(/^- \*\*Q(\d+)/gm))
-    assert.ok(Number(q[1]) <= Number(m[1]), 'Q' + q[1] + ' is above the last question number Q' + m[1]);
+  if (lines > 40) warnMark(t, 'docs/STATUS.md has ' + lines + ' lines, past its mark of 40 (it is overwritten, never appended)');
+  for (const [re, what] of [
+    [/^Mode: (auto|pilote)\b/m, 'the "Mode:" line'],
+    [/^Last checked: reports and events: .+$/m, 'the "Last checked: reports and events" line'],
+    [/^Last summary sent: .+$/m, 'the "Last summary sent" line'],
+    [/^Last question number: Q\d+$/m, 'the line "Last question number: Qn"'],
+    [/^## Resume notes$/m, 'the section "## Resume notes"']
+  ])
+    assert.match(STATUS, re, 'docs/STATUS.md: ' + what + ' is missing');
+  for (const h of ['Now', 'Next', 'Questions for Pierre', "Pierre's hands", 'Parked after hours', 'Night queue'])
+    assert.ok(!new RegExp('^## ' + h + '\\b', 'm').test(STATUS), 'docs/STATUS.md: "## ' + h + '" is held in Linear (REE-389)');
 });
 
 test('no reference to the retired evening log', () => {
@@ -529,7 +459,6 @@ const ID_DOCS = [
 ];
 // A path is the span as written; a pair is "<file> <name>" as written; prefix: every path starting with the key.
 const ID_ALLOW = [
-  {key: 'package.json', why: 'named to say it must never exist (rule W12)'},
   {key: 'curation-play.json', why: 'written at deploy and by the smokes, git-ignored (tools/curplay.py)'},
   {key: 'tools/.cache/', prefix: true, why: 'git-ignored: what the tools cache on the machine that ran them'},
   {key: 'docs/reviews/2026-11-09-admin-signout-seal.md', why: 'the note lives on the branch claude/admin-signout-seal only (INTEGRATOR)'},
@@ -724,7 +653,7 @@ const DOC_MARKS = {
   'docs/GLOSSARY.md': [8, 130],
   'docs/PAGES.md': [25, 1280],
   'docs/SECURITY.md': [32, 1370],
-  'docs/STATUS.md': [8, 130],
+  'docs/STATUS.md': [3, 130], // lowered when cut to what Linear cannot hold (REE-389)
   'docs/spec/admin.md': [32, 380],
   'docs/spec/admin-photos.md': [35, 140],
   'docs/spec/admin-players.md': [48, 190],
@@ -774,7 +703,8 @@ const DOC_MARKS = {
   'docs/reference/lit-componential-difficulty.md': [36, 700],
   'docs/reference/lit-photo-memory.md': [30, 470],
   'docs/reference/lit-response-time.md': [37, 870],
-  'judging/BRIEF.md': [24, 190],
+  'judging/BRIEF.md': [29, 300], // + "Ease: 1 to 5" for the corals, 2026-12-03 (REE-386); its code table's rows are long
+  'judging/GRID.md': [7, 300], // new, 2026-12-03: the 1 to 5 grid the three subjects share (REE-386)
   'judging/FISH.md': [47, 520],
   'judging/PROMPT.md': [3, 160],
   'judging/SEASLUG.md': [17, 500],

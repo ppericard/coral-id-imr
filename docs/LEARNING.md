@@ -385,6 +385,49 @@ answers it still needs fill the questions left, else with the unit's usual share
 ability more and a miss less. Never a comeback question, an Again or a duel. A name typed within the tolerance but not
 exactly is right; the player retypes it once (the spelling step, `quiz.js`), which changes no grading.
 
+**The trial: typed questions keyed on the unit's own ability** (REE-381; Pierre, 2026-12-01 19:58 Manila, on the studies
+of REE-191: «je suis d'accord avec un essai automatique réversible. C'est une bonne idée.»). The bar is the slowest
+number a unit has, so a player who is strong on a unit meets typed questions on it late (typed questions were 0-7% of any
+real player's answers: study B of REE-191, 2026-11-27). The share therefore also reads the unit's own ability, which moves with every answer: a unit with at
+least `TYPED_TRIAL.right` (2) right answers and an own ability `s.th` of `TYPED_TRIAL.ability` (1.5) or more is asked typed
+with the chance `TYPED_TRIAL.share` (0.3) where its bar gives less (`model.js` `typedP`: the larger of the two; the bar's
+share goes on as before, and the exam's `examTyped` reads `typedP` as it did). Starting values from logic, not fitted
+(REE-55): 1.5 is where an average photo is named right 82% of the time, 2 right answers the least a unit's own answers can
+claim, 30% the share a unit gets at 80% on the bar. It is **automatic** (nothing to opt into), keyed on one unit's own
+answers and on no subject or rank (rule S1), and **reversible**: `TYPED_TRIAL.on` false gives the bar's share alone, the
+code of before, with no rules version (rule D5: the replay reads the logged `|t`, never the chance). A beginner's units
+are unchanged until they too reach the thresholds: the unit's own estimate takes in the global level at its next own step
+(`core.js` `eloStep`, `levelMove`), so a beginner who rises fast reaches them early; the trial is for units, not players.
+
+*What is logged.* Every question whose typed chance came from the trial, typed or not, carries `|e` in its mode (`quiz.js`
+`answer`, `q.trial`; `quiz|e`, `quiz|e|t`): the players who entered the trial are those with an `|e` row, and a trial
+question is typed with the chance 0.3, so the `|e` rows say how often it typed them. Information only: no score, replay or
+rule reads it, and the sheet keeps the mode whole (no sheet change, `docs/spec/sync.md` "Mode"). An exam question is never
+flagged `|e` (its chance is `examTyped`'s): exam typed rows, a species' group exam's included (rule L9), rise with the
+trial through `typedP`, but are not among the `|e` rows the reading below counts.
+
+*The question the first log reading answers (rule L11, an effect question, so no simulation decides it).* When a player is
+strong on a unit and meets typed questions on it sooner, does she stay at her aim (right minus expected on the typed trial
+questions near 0), or does the typed format discourage her, above all the players who cross the thresholds early (a unit
+right 3 of 3 on a global level that rose fast, which the simulator shows in every beginner run, by answer 14 to 80)?
+
+*The reading (rule L12, declared before running).* A read-only replay of the sheet's Answers tab (the connector, outside the
+repo), players as the unit, per subject. (1) The players entered: those with an `|e` row, and their first one's answer
+number. (2) For each, right − expected on their `|e|t` rows (the expectation with the format offset, `sc.o`), against their
+own other typed rows and their four-choice rows, and their right % on the 50 answers before and after entering (blocks of
+20 against the aim, `core.js` `AIM`). (3) The share of `|e` rows typed, which should be 0.3 and is checked first: another
+value is a bug. **Gate:** at least 5 players entered, each with 100 answers after entering (the form of rule L11's default,
+about 1,500 answers); by 2026-12-31 whatever the log holds is read and said not to judge. **Against the trial** (to Pierre):
+the typed trial questions' right − expected under −0.10 for half of the entered players, or a player whose right % falls
+under her aim by 10 points or more in the 50 answers after entering; then `on: false` is one constant.
+
+*Expected direction and cost, from the arithmetic and one same-seed run* (3 seeds × 400 coral answers, the four profiles,
+the item learner: exploration, not a gate, rule L11; the simulator models no spelling or recall): the typed share of all
+answers rises from 0.3 / 0.7 / 1.8 / 4.8% to 2.4 / 6.4 / 9.2 / 17.9% (beginner, lectureRA, strongRA, expert), the right %
+moves by −0.1 / −0.4 / −0.3 / −0.4 points, and the `|e` rows are typed 30% of the time. With the switch off the answers are
+identical to main's, row for row. A typed question costs the player a few seconds (typing, the retype step) and, when the
+name is not remembered, a miss that weighs little (`pgMissW`).
+
 ### One draw weight
 
 Which unit a question asks (`model.js` `drawW`, `weight`): drawW = 1 − x · c, x = σ(ability − genus offset) the chance
@@ -937,7 +980,8 @@ Instructor once the exam is passed (learned, `s.mx`). `model.js` `LV_AT = [0.5, 
 **The mastery exam** (rule L9; `model.js` `EXAM = {n: 5, gap: 8}`, `examOn`, `examReady`, `examSet`). It opens on a
 unit once its bar (H − FA) reaches `DOM.EX`, it has been compared with each of its declared look-alikes the player can be
 asked, either way, offered together or mixed up (pair coverage: `core.js` `looksLeft`, `model.js` `examLooks`), and its
-confusion-group partners that can open are met; a unit whose record says `noex` (a fish species) has none. Then
+confusion-group partners that can open are met; a unit whose record says `noex` has none of its own (a species has its
+group's: "The species' group exam"). Then
 `EXAM.n` questions on it are slipped into the photo quiz, unannounced and counted nowhere on screen, at least
 `EXAM.gap` other answers apart (recognition, not short-term memory). Each is as hard as the game gets: one photo alone,
 the hardest of its view, the views taking turns, 3 look-alike traps; an observation of the player's reserve never shown
@@ -1317,8 +1361,43 @@ where both arms got there by 3,000 answers, the IMR genera reach Open Water 500-
 One unit per species (`core.js` `treeSpUnits`), named by its common names: the main name shown (the IMR name for a
 player at IMR), any listed or regional name right when typed. For each family at Advanced, its species met and the next
 one in the family's commonness order open (`app.js` `spPlay`; fish.json `cmi`; the next four while the level opens its
-group: "A level opens in a group"), at the opening's usual pace and within the rank share. A species never answered starts from its family's ability; it has no mastery exam (`noex`), so its bar
-tops out at 95%. On (the sheet replays the species units; no gate left).
+group: "A level opens in a group"), at the opening's usual pace and within the rank share. A species never answered starts from its family's ability; it has no mastery exam of its own (`noex`): it is learned
+through its family's group exam ("The species' group exam"), and its bar tops out at 95% until then. On (the sheet replays
+the species units; no gate left).
+
+### The species' group exam
+
+A species unit (`app.js` `treeGenera`: `exam: 'group'`, with `noex` kept for the reserve's unit list, and `sibs`) has no
+exam of its own: it is learned with the other species under its parent, the family for the common names, the genus for the
+scientific ones, the fish's and the sea slugs' alike (rule S1: one engine; the corals have no species). Q395; the design:
+[the species exams](reviews/2026-11-23-fish-species-exams-design.md) §3; the decision:
+[the species group exam](decisions/2026-12-02-species-group-exam.md). `model.js` `grpSet`, `grpNext`, `grpNeeds`,
+`grpPassed`, `examOn`, `examReady`, `examTyped`; `quiz.js` `recordAnswer`.
+
+- **The set** is the group's species at their entry (`examOn`: the bar at `DOM.EX`, pair coverage, the confusion group
+  met, not learned): a species that reaches its entry joins it, one learned leaves it (the rolling set, Pierre, 2026-11-26).
+- **The questions**: the exam asks the species of the set that still need it, one at a time, the least recently asked
+  first (`s.ex.at`), at least `EXAM.gap` answers apart for the whole group, on the answer clock. A species needs it while
+  its box is not ticked and no qualifying answer waits on today (a second right answer the same day would tick nothing), or
+  while a variant group has no right answer (`varLeft`, Q391 b). Each question is the mastery exam's: one photo alone,
+  reserve first, then never shown, then least seen (`examSet`), asked unannounced and logged `|x`; it is typed at the unit's
+  usual share (`typedP`). Such a question ticks the box whatever its photo (the box's rule above). Once every box is
+  ticked and no variant group is left, but the group lacks its typed answers (below), the exam goes on with typed questions
+  (`grpNext` asks the species asked least recently, `examTyped` types the question), the gap as for any.
+- **The pass**: every species of the set has its box ticked, no variant group is left, and at least `TYPED.exam` (2) of
+  the group's exam answers were typed and right (rule L9 kept for the group exam, Pierre, 2026-12-03 07:49 Manila: «ok»;
+  `grpPassed`, `grpTyped`: the typed answers kept on the set's `s.ex.t`, checked after each right answer on a species of
+  the group). The whole set is then learned together (`s.mx`, 100%, Instructor), with one toast for the group. There is
+  no minimum number of questions beyond that (Pierre, 2026-11-26: «ok»): a box needs right answers on two different days,
+  which already proves memory. A miss on a species unticks its box and ends its `s.ex`, its typed answers with it; the
+  rest of the exam goes on, and a learned species keeps or loses its mark as any unit's (`keepsMark`).
+- **The bar** moves as a unit's does: each right exam question fills a fifth of what is left (`s.ex.k`), learned makes
+  it 100%.
+- **The gate** (rule D4): the exam waits for the sheet script that replays the boxes (`model.js` `EXAMS_SHEET`, v255,
+  `examsOn`); before it a species has no exam, as before. The reserve is unchanged (`core.js` `reserveOf` still skips
+  `noex` units).
+- **The simulation**: the rated world moves a day every `--per-day N` answers (`tools/ratedworld.js`; none by default),
+  for the boxes need days; it keeps the box and the group's pass as `quiz.js` does.
 
 ### Species by their scientific names (step 2)
 
@@ -1327,8 +1406,8 @@ species by its scientific name (`sci:s091`), a tree of its own beside the common
 pédagogiques indépendants"). It hangs from its genus (Q397): for each genus in play at Advanced, its species met and the
 next one in the genus's order open (`app.js` `sciPlay`; the next four while the level opens its group), within the rank
 share at the genus level; a genus out of play
-brings none, their bars kept (Q402 A). A species never answered starts from its genus's ability; no exam yet (`noex`, Q395
-comes later). A question's choices and typed names stay among the scientific names (`app.js` `kindRank`). The display
+brings none, their bars kept (Q402 A). A species never answered starts from its genus's ability; no exam of its own (`noex`): its genus's group exam
+("The species' group exam", Q395). A question's choices and typed names stay among the scientific names (`app.js` `kindRank`). The display
 schedule on the unit's own bar: the common name under each scientific name below Open Water, the share of scientific
 names alone rising from 0 to 1 up to Advanced, then alone; typed, the usual typed share (`app.js` `sciShow`; starting
 values). Typed, the species' own common name or its genus alone is a smaller fault (Q394 A: `app.js` `sciPart`, `core.js`
@@ -1885,8 +1964,9 @@ replay".
   Advanced (`BOX.AT`, 0.8) or above before the answer; or an exam question (`|x`), whatever its photo. A miss on the
   species, shown or given as the answer for another, unticks it and drops a first day waiting. Stored as 1 (ticked) or
   -(day + 2) (one qualifying answer on that day), absent otherwise. A day is the calendar day at UTC+8 (`BOX.TZ`, Dauin's),
-  never the device's, so the sheet and every device read the same one. No bar moves and nothing reads the box yet: the
-  species exam that asks the unticked species comes with the exam itself.
+  never the device's, so the sheet and every device read the same one. The device keeps the same box at each answer
+  (`quiz.js` `recordAnswer`, with the replay's own `bxStep`; the replay is the reference); the group exam reads it ("The
+  species' group exam").
 - **Rules versions** (`core.js` `RVS` for the corals, `FISH_RVS`, `SEASLUG_RVS`; rule D5): every change to a progress
   rule appends `{v, at, why, msg}`; a change to how `Code.gs` `stats_` computes what the corals' replay reads from it
   (`mem`, `conf`, `fmt`, `gd`, the photos' time terms) is one. A version is not a frozen engine: the sheet always replays with the code's

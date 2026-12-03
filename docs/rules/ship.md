@@ -57,8 +57,8 @@ its scope, later amendments and whether it still applies; a decision that settle
 again; on incomplete or contradictory evidence, say what is unsure, leave that point open and go on with the work
 already allowed.
 - **Questions, the details** (AGENTS.md "Working with Pierre"): keep open decisions in Linear's Decisions for Pierre
-  with the number if any, context, question, recommendation and PR. During Rule 0's quiet window, they wait there too;
-  STATUS only lists them by issue and may be incomplete. Past numbers stay as they are. When asking, include enough
+  with the number if any, context, question, recommendation and PR. During Rule 0's quiet window, they wait there too.
+  Past numbers stay as they are. When asking, include enough
   context for Pierre to place the question.
 *Source:* Pierre, 2026-11-01 (fix by default; work autonomously); the questions, 2026-11-08; the ledger, 2026-11-19; a hit as
 evidence, 2026-11-21 (#1361).
@@ -83,14 +83,20 @@ needs a written reason next to the pin.
 
 **Keeping the stack current:**
 - Every version the repo pins that no package manager tracks lives in `tools/stack.json` (Node and Python in CI, through
-  `actions/setup-node` and `actions/setup-python`, never the image's own; Prettier, Playwright, the runner image by its
+  `actions/setup-node` and `actions/setup-python`, never the image's own; the runner image by its
   name, `runs-on: ubuntu-26.04`, never `ubuntu-latest`); a bump updates `stack.json` in the same PR, the same value in
   every workflow; `python3 tools/stack_check.py --check` runs in CI. Run `--latest` at least weekly (the brief shows its
-  count daily).
-- Dependabot (`.github/dependabot.yml`) proposes the GitHub Actions and `tools/requirements.txt` bumps, one grouped PR a
+  count daily). Prettier, Playwright and terser are the exception: their version is the one in `tools/ci/package.json`
+  (rule W12), which `stack.json` reads (`version_from`) and does not copy.
+- Dependabot (`.github/dependabot.yml`) proposes the GitHub Actions, `tools/requirements.txt` and `tools/ci` (the npm
+  tools of CI: Prettier, Playwright, terser; rule W12) bumps, one grouped PR a
   week at most per ecosystem. The integrator merges them once every check is green, up to date and squash-merged, with no
   Codex loop for a pure version bump, after reading the release notes of any new major (renamed inputs, permissions,
-  the Pages artifact) and adapting the workflows in the same PR; for pip it bumps `stack.json` too. The PR runs only
+  the Pages artifact) and adapting the workflows in the same PR; for pip it bumps `stack.json` too. A `tools/ci` bump
+  needs no edit of `stack.json`: a Playwright bump needs nothing more and arrives green. Two bumps arrive red on purpose,
+  until a person has read what they change: terser (`TERSER` in `tools/minify.js`, since it changes the served bytes;
+  `stack_check.py --check` fails until it follows) and Prettier (the docs that name its version, and a reformat if its
+  output changed, with the comparison of rule W13: `stack_check.py --check` and the formatting check fail until done). The PR runs only
   `checks.yml` and `smokes.yml`: after the merge, watch the next run of each workflow that runs on `main` only (Deploy Pages at once;
   Candidate photos, Photos to R2, Analyses report at their next run) and fix forward.
 - Patch and minor bumps, and runtime or action majors, with green checks and identical outputs are the integrator's
@@ -101,8 +107,8 @@ needs a written reason next to the pin.
 ### W10
 
 **Never list Pierre's curation choices item by item** (which photo, which candidate, which pair, content choices): not
-in status messages, not in ROADMAP. **Reminders of what only he can do live where he reads them when he wants**: STATUS
-"Pierre's hands" (later the admin's To do › Points). In the chat, a reminder is given once, when it is useful and
+in status messages, not in ROADMAP. **Reminders of what only he can do live where he reads them when he wants**: their
+Linear issue, labelled Pierre (action) (REE-389; later the admin's To do › Points). In the chat, a reminder is given once, when it is useful and
 related to the work at hand (e.g. "these units are short of photos", "these 31 photos are out of the presence rule"),
 never repeated or nagged. The points to settle (rule C5: IMR trainer questions, content questions, in `data/points.json`)
 stay: he asked for that list.
@@ -127,7 +133,9 @@ answers the sync script and GitHub calls in memory; nothing is sent, Publish is 
 prefixed `demo:`). Use it for screenshots and to test an admin change; when you change a sync reply or an admin call,
 keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js` (every `tests/*.test.js` under `node --test`, in the
 machine slot: rule W24; Node only, no npm) and the Playwright
-smokes (`tests/*.smoke.js`; CI installs Playwright in a temporary folder: never add a `package.json`); add a case when
+smokes (`tests/*.smoke.js`; CI installs Playwright with `npm ci` from the lockfile in `tools/ci`, in a temporary folder: never add
+a `package.json`, except with a lockfile for the CI tools in a tools folder, which must not stop them from being updated:
+Dependabot watches it, W9); add a case when
 you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A smoke
 waits for and answers a quiz question only through `tests/answer.js`** (`qa.ready(p)`, then `smokeAnswer(right | unit)`
 in the page): it answers whatever format is shown (the choices, a typed question, a fish surprise) and fails at once
@@ -157,13 +165,14 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 *Source:* repository practice, by 2026-11-01; hooks, 2026-11-05; docs-only PRs skip the smokes, Pierre, 2026-11-08
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
-overlays smoke on #855).
+overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
+empêche de les mettre à jour toutefois», #1748).
 
 ### W13
 
 **Format JS and CSS with Prettier 3.10.1** and `.prettierrc.json` (print width 140): app, admin, Lab, tests; not
 `tools/`, HTML or JSON. Before pushing: `npx --yes prettier@3.10.1 --write "*.js" "*.css" "proto/*.js" "proto/*.css"
-"tests/*.js"` (no package.json); the PR check fails otherwise. After a formatter upgrade, compare the syntax trees before
+"tests/*.js"` (CI runs the lockfile's copy, `tools/ci`); the PR check fails otherwise. After a formatter upgrade, compare the syntax trees before
 and after, and run it until the files stop changing (Prettier 3.3.3, picked from memory, dropped array elements inside
 a template literal in `proto/anatomy.js`, found by an AST comparison on 2026-11-01). `.git-blame-ignore-revs` lists the
 reformatting commits (`git config blame.ignoreRevsFile .git-blame-ignore-revs` once for local blame).
@@ -435,6 +444,10 @@ back leaves the PR.** The integrator holds to these, each checked before it laun
   conflict on them is resolved by regenerating them (`python3 tools/sync_core.py --fix`; the queue's `uptodate.sh` and
   `assignver.sh` do it), not by holding the lane. The sheet script `VERSION` stays one at a time, assigned at merge by
   the train (`tools/queue/seqver.sh`, rule D3).
+- **When a cut part becomes a lane.** The parts of the sheet script's own hand-written code are each a lane as soon as
+  their byte-identical cut merges. A part of `model.js`, `quiz.js`, `app.js` or `sync.js` becomes its own lane only
+  once it takes its subject explicitly and a test with several subjects covers its boundary; until then those files
+  keep one lane each.
 - **A PR that waits only for Pierre does not hold its files** (Pierre, 2026-11-25, REE-244). While it carries
   `needs-pierre`, the other PRs on the same sensitive files go ahead, one at a time as above. When he answers, it
   merges `main` (never a rebase), resolves its conflicts, takes its sheet VERSION at its own merge, and passes the
@@ -460,4 +473,5 @@ conflicts and red trains, one PR (#798) went through six Codex rounds in a day, 
 answers where the guardrails read 3,000, and misread requests were built twice; more than half of a week's quota went
 on a handful of PRs. *Source:* Pierre, 2026-11-09; the agent cap lifted and the ask-back, 2026-11-18 (rules audit decisions 1 and 2); no
 fixed number of Codex rounds, reworded 2026-11-21 (#1355); the shared core counted part by part, «ok pour la règle W27
-par partie», Pierre, 2026-12-02 15:12 (REE-284).
+par partie», Pierre, 2026-12-02 15:12 (REE-284); when a cut part becomes a lane, «ok» to Q1, Pierre, 2026-12-03 08:34
+(REE-380, #1748).

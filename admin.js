@@ -7094,6 +7094,8 @@ const sortKeys = o =>
     .reduce((m, k) => ((m[k] = o[k]), m), {});
 /* ---------- Look-alikes ("mont": montages): one photo pair per classic look-alike pair (curation.json "mont" {"A|B": {v, a, b}}) ---------- */
 // Same pairs, order and automatic pick as the site (app.js classics / montage): pairs a source compares in so many words.
+// (keyed by the genus names: the admin reads data.json as it is, bare names until step 10, and classicPairsOf keys its pairs
+// by them; the site's table in learn.js is spelt in the data's spelling, REE-256 step 6c)
 const MONT_V = {
   'Pocillopora|Stylophora': 'medium',
   'Acropora|Anacropora': 'medium',
@@ -12441,7 +12443,10 @@ function bindSess() {
       SOPEN.has(k) ? SOPEN.delete(k) : SOPEN.add(k);
       render();
     };
-    tr.onclick = e => !e.target.closest('a, button') && flip();
+    // No value returned: a false would cancel the player's link inside the row.
+    tr.onclick = e => {
+      if (!e.target.closest('a, button')) flip();
+    };
     tr.onkeydown = e => {
       if (e.target === tr && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();

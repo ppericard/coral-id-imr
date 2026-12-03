@@ -311,6 +311,16 @@
   "fish-s130-cand-653662434": {
    "code": "p0g0sl1a3",
    "keep": "best"
+  },
+  "fish-s130-cand-625680330": {
+   "code": "p1g1sl1ja3",
+   "keep": "best",
+   "note": "In a clear measuring box out of the sea."
+  },
+  "fish-s130-cand-625680359": {
+   "code": "p1g1sl1ja3",
+   "keep": "alt",
+   "note": "In a clear measuring box out of the sea, a ruler beside it."
   }
  }
 }

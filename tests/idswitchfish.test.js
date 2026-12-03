@@ -130,7 +130,17 @@ const log = [
   entry('a4', SCI, SCI2, {rk: 'species', m: 'quiz|c'}),
   entry('w1', WINKS[0], FAM[1], {m: 'wink', ch: [WINKS[0], FAM[1], FAM[2], GEN[0]].join(' ')}), // a surprise card's answer
   slugEntry('s1'),
-  {id: 'c1', t: '2026-11-03T06:00:00.000Z', g: 'Acropora', a: 'Montipora', ok: 0, m: 'quiz', ph: 'ac-1', ch: 'Acropora Montipora'}
+  // (a coral answer, in the scheme: the corals' switch, step 6c, has moved this device's coral stores already)
+  {
+    id: 'c1',
+    t: '2026-11-03T06:00:00.000Z',
+    g: 'coral:genus:Acropora',
+    a: 'coral:genus:Montipora',
+    ok: 0,
+    m: 'quiz',
+    ph: 'ac-1',
+    ch: 'coral:genus:Acropora coral:genus:Montipora'
+  }
 ];
 const copyText = JSON.stringify(progress);
 const PH = [['fish-1', 'wide']];
@@ -162,14 +172,14 @@ const stored = () => ({
     conf: {[FAM[0] + '|' + FAM[1]]: [5, 1], [SCI + '|' + SCI2]: [2, 1]},
     gd: {[FAM[0]]: [0.1, 3], [GEN[0]]: [0.2, 1]}
   },
-  'reefid-anon-base': {Acropora: {ok: 1, ko: 0}}, // the corals' alone (SUBJECTS anonBase)
+  'reefid-anon-base': {'coral:genus:Acropora': {ok: 1, ko: 0}}, // the corals' alone (SUBJECTS anonBase)
   'reefid-account': {
     name: 'Ana',
     pin: '1234',
     log,
     fbase: progress,
     fpending: copyText,
-    base: {Acropora: {ok: 1, ko: 0}},
+    base: {'coral:genus:Acropora': {ok: 1, ko: 0}},
     sbase: {'seaslug:genus:A': {ok: 1, ko: 0}},
     sd: {
       rev: 3,
@@ -178,13 +188,13 @@ const stored = () => ({
         'reefid-sync-fish-intro': '{"f:Damselfishes":[3,1,1000,"s",3]}',
         'reefid-sync-fish-custom': '{"g":["f:Damselfishes","s:s091"],"t":5}',
         'reefid-sync-fish-wink': '{"f:WhaleSharks":210}',
-        'reefid-sync-coral-progress': '{"Acropora":{"ok":1,"ko":0}}',
+        'reefid-sync-coral-progress': '{"coral:genus:Acropora":{"ok":1,"ko":0}}',
         'reefid-sync-seaslug-progress': '{"seaslug:genus:A":{"ok":1,"ko":0}}'
       }
     },
     srv: 3
   },
-  'reefid-sync-coral-progress': {Acropora: {ok: 4, ko: 0}, '~level': {ok: 4, ko: 0, th: 0.1}},
+  'reefid-sync-coral-progress': {'coral:genus:Acropora': {ok: 4, ko: 0}, '~level': {ok: 4, ko: 0, th: 0.1}},
   'reefid-sync-seaslug-progress': {
     'seaslug:genus:Chromodoris': {ok: 3, ko: 1, conf: {'seaslug:genus:Nembrotha': 1}},
     '~level': {ok: 3, ko: 1, th: 0.1}
@@ -194,7 +204,7 @@ const stored = () => ({
   'reefid-seaslug-pending': {quiz: {t: 'seaslug:genus:Chromodoris', c: ['seaslug:genus:Chromodoris', 'seaslug:genus:Nembrotha']}},
   'reefid-photo-stats-seaslug': {t: 1, v: 245, s: 'seaslug', photos: {}, conf: {'seaslug:genus:A|seaslug:genus:B': [1, 1]}, gd: {}},
   'reefid-photo-stats': {t: 1, v: 245, photos: {}, conf: {}},
-  'reefid-ids-moved': ['seaslug'] // the sea slugs' ids moved by the app of step 6a
+  'reefid-ids-moved': ['seaslug', 'coral'] // the sea slugs' ids moved by the app of step 6a, the corals' by that of step 6c
 });
 // the fish's stores, the ones the move must leave with no old fish id
 const FISH = [
@@ -274,7 +284,11 @@ test('after the move no old fish id is left in any store: the scan of every stri
   const others = Object.fromEntries(OTHERS.map(k => [k, d.raw(k)]));
   d.start();
   assert.ok(d.moved(FS), 'marked done');
-  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug', 'fish'], 'the sea slugs’ mark kept, the fish’s added');
+  assert.deepStrictEqual(
+    d.get('reefid-ids-moved'),
+    ['seaslug', 'coral', 'fish'],
+    'the sea slugs’ and the corals’ marks kept, the fish’s added'
+  );
   const left = [];
   for (const k of FISH) leftOver(fishPart(k, d.get(k)), k, left);
   assert.deepStrictEqual(left, [], 'old ids left after the move');
@@ -421,19 +435,19 @@ test('moved once: marked in reefid-ids-moved beside the sea slugs’, and an old
   // a device with nothing stored is marked done at its first start: it has nothing to move
   const e = device({});
   e.start();
-  assert.deepStrictEqual(e.get('reefid-ids-moved'), ['fish', 'seaslug']);
-  // a device that moved neither: both, in the registry's order
+  assert.deepStrictEqual(e.get('reefid-ids-moved'), ['coral', 'fish', 'seaslug']);
+  // a device that moved none: all, in the registry's order
   const b = device({...stored(), 'reefid-ids-moved': undefined});
   b.localStorage.removeItem('reefid-ids-moved');
   b.start();
-  assert.deepStrictEqual(b.get('reefid-ids-moved'), ['fish', 'seaslug']);
+  assert.deepStrictEqual(b.get('reefid-ids-moved'), ['coral', 'fish', 'seaslug']);
 });
 
 test('a store that cannot be written leaves the fish unmarked, and the next start finishes it', () => {
   const d = device(stored(), ['reefid-sync-fish-wink']);
   d.start();
   assert.ok(!d.moved(FS), 'not marked: a store still holds an old id');
-  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug']);
+  assert.deepStrictEqual(d.get('reefid-ids-moved'), ['seaslug', 'coral']);
   assert.deepStrictEqual(Object.keys(d.get('reefid-sync-fish-wink')), WINKS, 'the one that could not stays as it was, nothing lost');
   assert.ok(!leftOver(d.get('reefid-sync-fish-progress')).length, 'the stores that could be written are moved');
   d.refuse.clear();
@@ -456,7 +470,7 @@ test('the app and the sync call the engine as this test does', () => {
       'reefid-sync-fish-progress': '{"t01":{"ok":10,"ko":2},"g:Naso":{"ok":1,"ko":0}}',
       'reefid-sync-fish-intro': '{"f:Wrasses":[3,1,1000,"s",3]}',
       'reefid-sync-fish-wink': '{"f:WhaleSharks":300}',
-      'reefid-sync-coral-progress': '{"Acropora":{"ok":1,"ko":0}}'
+      'reefid-sync-coral-progress': '{"coral:genus:Acropora":{"ok":1,"ko":0}}'
     },
     got = map(old);
   assert.deepStrictEqual(Object.keys(JSON.parse(got['reefid-sync-fish-progress'])), ['fish:family:Damselfishes', 'fish:genus:Naso']);
@@ -538,16 +552,15 @@ test('the fish’s files read as the scheme’s: every unit id spelt subject:ran
   // (today no photo of either file is genus-level; one that is names its genus by id, which the file’s read moves with the rest)
   const gl = {photos: {t01: [{f: 'x', gl: 1, sp: 'g:Dascyllus'}]}};
   assert.strictEqual(C.idsOfFile(gl, 'fish-game.json').photos.t01[0].sp, 'fish:genus:Dascyllus');
-  // the curation: its fish part in the scheme, the corals’ and the sea slugs’ as they are
+  // the curation: its fish part in the scheme (the corals’ part, at the top level, is read in the scheme too since step 6c:
+  // tests/idswitchcoral.test.js)
   const K = C.idsOfFile(RAW.cur, 'curation.json');
-  assert.deepStrictEqual(K.genera, RAW.cur.genera);
+  assert.deepStrictEqual(
+    Object.keys(K.genera),
+    Object.keys(RAW.cur.genera).map(id => C.idUp(id, 'coral'))
+  );
   assert.deepStrictEqual(mapIds(K.fish, C.idDown), RAW.cur.fish);
   assert.deepStrictEqual(K.seaslug, C.idsOfFile(RAW.cur, 'curation.json', true).seaslug);
-  // the others are read as they were
-  for (const f of ['data.json']) {
-    const x = J(f);
-    assert.strictEqual(C.idsOfFile(x, f), x, f);
-  }
 });
 
 test('the curation’s keyed slots of the fish (look/<unit>, apart/<unit>) read in the scheme: a published edit still applies (A1)', () => {
@@ -593,7 +606,7 @@ test('the sheet’s copies: a saved copy, a summary, a board and a replay in the
     'reefid-sync-fish-intro': '{"f:Damselfishes":[3,1,1000,"s",3]}',
     'reefid-sync-fish-custom': '{"g":["f:Damselfishes","s:s091"],"t":5}',
     'reefid-sync-fish-wink': '{"f:WhaleSharks":210,"f:Threshersharks":410}',
-    'reefid-sync-coral-progress': '{"Acropora":{"ok":1,"ko":0}}'
+    'reefid-sync-coral-progress': '{"coral:genus:Acropora":{"ok":1,"ko":0}}'
   };
   const kept = C.idCopy(d, C.idKept),
     ask = C.idAsk(['fish']);
@@ -649,7 +662,8 @@ test('an answer-log row of the fish is read in the scheme, the others as they ar
   assert.strictEqual(C.idRowKept(k), k, 'idempotent');
   const s = row('seaslug', 'seaslug:genus:A', 'seaslug:genus:B', 'quiz', 'seaslug:genus:A');
   assert.strictEqual(C.idRowKept(s), s);
-  const c = row('', 'Acropora', 'Montipora', 'quiz', 'Acropora Montipora');
+  // (the corals’ are read in the scheme too, since step 6c: tests/idswitchcoral.test.js)
+  const c = row('', 'coral:genus:Acropora', 'coral:genus:Montipora', 'quiz', 'coral:genus:Acropora coral:genus:Montipora');
   assert.strictEqual(C.idRowKept(c), c);
 });
 
@@ -681,12 +695,12 @@ test('treeSheets: every unit of the fish in the scheme reaches the sheet its old
     assert.ok(T1.go(C.sheetIdOf(FS, u)), u);
 });
 
-test('the switch is data: SUBJECTS renamed scheme on the fish and the sea slugs, record format 2, a rules version of its own, no rule change', () => {
-  assert.deepStrictEqual(C.idSwitchedList(), ['fish', 'seaslug']);
+test('the switch is data: SUBJECTS renamed scheme on the fish (as on the sea slugs and the corals), record format 2, a rules version of its own, no rule change', () => {
+  assert.deepStrictEqual(C.idSwitchedList(), ['coral', 'fish', 'seaslug']);
   assert.strictEqual(C.idSwitched('fish'), true);
-  assert.strictEqual(C.idSwitched('coral'), false);
+  assert.strictEqual(C.idSwitched('coral'), true);
   assert.strictEqual(C.ansFmtOf(FS), 2);
-  assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), C.ANS_FMT);
+  assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), 2);
   assert.deepStrictEqual(C.ctxOf('b1', 7, FS), {b: 'b1', r: 7, f: 2});
   const L = C.rvsOf('fish'),
     v = L.find(x => /subject:rank:Key/.test(x.why));

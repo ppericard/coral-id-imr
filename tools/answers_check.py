@@ -15,7 +15,7 @@
    saying "Not answered") must not be cited as still waiting. Fails: a docs/ROADMAP.md or docs/reviews/README.md table
    row whose status cell (the last) says "Waiting on Pierre", "for Pierre" or "Open question" and names that number.
    Shown, never failing: a line of a study (docs/reviews/*.md, history that keeps its words) with such a phrase and
-   number, and a question of docs/STATUS.md "Questions for Pierre" (the integrator's file).
+   number. Open questions live in Linear, which this offline check does not read (REE-389).
 3. The ROADMAP holds every decision: an entry from 2026-11-19 21:00 on (ROADMAP_SINCE; the head's time) that names a
    ROADMAP item, a row's bold title of three words or more or an inventory ID ("inventory C12"), says after "Applied"
    the ROADMAP, the PR that changed the row (#1234) or the subject's Linear issue (REE-12), and never "(to update)" or "(to do)" there; a later "Applied in
@@ -251,16 +251,6 @@ def check_waiting(root, done):
                     qs = waiting_qs(line, done)
                     if qs:
                         warns.append('%s:%d: says it waits on Pierre and names %s, answered' % (rel, n, cite(qs)))
-    p = os.path.join(root, 'docs', 'STATUS.md')
-    if os.path.exists(p):
-        text = open(p, encoding='utf-8').read()
-        sec = re.search(r'^## Questions for Pierre\n(.*?)(?=^## )', text, re.M | re.S)
-        if sec:
-            start = text[: sec.start(1)].count('\n') + 1
-            for i, line in enumerate(sec.group(1).split('\n')):
-                m = re.match(r'- \*\*Q(\d+)', line)
-                if m and int(m.group(1)) in done:
-                    warns.append('docs/STATUS.md:%d: Q%s is listed open, answered (docs/ANSWERS.md:%d)' % (start + i, m.group(1), done[int(m.group(1))]))
     return fails, warns
 
 

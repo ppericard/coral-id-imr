@@ -1043,7 +1043,19 @@ function treeGenera(X, F) {
   const names = X.kinds || ['cn', 'sci'],
     gens = new Map((F.genera || []).map(g => [g.id, g])),
     atGenus = X.unit === 'genus',
-    sci = [];
+    sci = [],
+    // The species units L (ids) of one kind, each told its group: sibs, every species unit under its parent (the family for
+    // the common names, the genus for the scientific ones), in L's order, one array a parent. The group's exam reads it
+    // (model.js grpSet; docs/reviews/2026-11-23-fish-species-exams-design.md §3).
+    groupKin = (X, L) => {
+      const by = new Map();
+      L.forEach(id => {
+        const p = X.gen[id].parent;
+        if (!by.has(p)) by.set(p, []);
+        by.get(p).push(id);
+      });
+      L.forEach(id => (X.gen[id].sibs = by.get(X.gen[id].parent)));
+    };
   // A family IMR gives no cue for (circles 2-3, the Soapfishes): its ID marks (fish.json marks, our own words from the
   // sources it lists, msrc: tools/fish_sheets.json) show where the IMR cues show (the feedback, the first-meeting card,
   // the families page, the cards), under a label naming those sources, never as IMR's (docs/ARCHITECTURE.md "Subjects").
@@ -1202,7 +1214,7 @@ function treeGenera(X, F) {
   // The fish species level, step 1 (docs/ARCHITECTURE.md "Fish species, step 1: by common name"): one unit per species
   // with a listed common name (core.js treeSpUnits: s:s091), its scientific name in small type under each choice. In its
   // record: from, a never-answered species starting at its family's ability (core.js abilityOf); decl, the species its record's
-  // look names (core.js spDecl: none for the fish; the other pairs come from the players' mix-ups); noex (no exam yet: its bar tops at 95%); name, the player's first common name
+  // look names (core.js spDecl: none for the fish; the other pairs come from the players' mix-ups); noex (no exam of its own, and out of the reserve's unit list: core.js reserveOf); exam: 'group' (its family's species exam, with sibs: the species of its family; model.js grpSet, docs/reviews/2026-11-23-fish-species-exams-design.md §3); name, the player's first common name
   // (cnFirst, read when shown); also, every listed name (model.js choiceKeys). X.spl: every species unit, families' order.
   const imr = () => typeof imrNow === 'function' && imrNow(),
     first = s => (typeof cnFirst === 'function' ? cnFirst(s, imr()) : ((s.cn || [])[0] || [])[0]) || s.common || s.name;
@@ -1249,18 +1261,20 @@ function treeGenera(X, F) {
       cm: Math.round(Math.sqrt((s.present || {}).dauin || 0)),
       levels: 1,
       noex: 1,
+      exam: 'group',
       views: {wide},
       names: []
     };
     if (wide.length) X.gen[u.id].cover = easyCover(wide).f;
     return u.id;
   });
+  groupKin(X, X.spl);
   // The species by their scientific names (docs/reviews/2026-11-18-species-step2-plan.md §2.1; Q397, Q398): one unit per
   // species under a genus unit (core.js treeSpUnits 'sci': sci:s091, sci:xgoniobranchussp5), for a subject that asks its
   // species by their scientific names (SUBJECTS names). In its record: name, its scientific name (the PDF's for the fish,
   // WoRMS's for the sea slugs); kind 'sci', which keeps its choices and typed answers among its own kind (kindOf);
   // parent and from, its genus (the scientific tree, never its common-name unit: two independent trees); its genus's
-  // photos of that species, never a genus-level one (gl); noex (no exam: the species exams come later, Q395); cn, the
+  // photos of that species, never a genus-level one (gl); noex (no exam of its own, and out of the reserve's unit list); exam: 'group' (its genus's species exam, with sibs: the species of its genus; Q395); cn, the
   // player's first common name (read when shown), information only, under the scientific name while the display schedule
   // says so (sciShow) and in the feedback; names, the names typed for it: its own and the WoRMS name (rule S2); src, a
   // species with no name yet's source. X.ssl: every one, in the families' order.
@@ -1313,6 +1327,7 @@ function treeGenera(X, F) {
       cm: Math.round(Math.sqrt((s.present || {})[F.area ? 'area' : 'dauin'] || 0)),
       levels: 1,
       noex: 1,
+      exam: 'group',
       views: {wide},
       names: [...new Set([s.name, s.now].filter(Boolean))],
       ...(s.inf && s.src ? {src: s.src} : {})
@@ -1320,6 +1335,7 @@ function treeGenera(X, F) {
     if (wide.length) X.gen[u.id].cover = easyCover(wide).f;
     return u.id;
   });
+  groupKin(X, X.ssl);
   // core.js: the tree of the fish global score, without the species units, with those by common name (UNITS fish tree:
   // the species) and with those by scientific name too (UNITS fish tree: treeSci)
   X.tree = treeScoreTree(X, F);
@@ -2312,7 +2328,10 @@ let session = {ok: 0, n: 0, h: []},
   duelPair = null;
 // Millepora (fire coral, a hydrozoan): not on the IMR coral list but on its benthic slate, so a slate genus like the
 // others, its data in data.json "x" (Coral Finder tips, Research Grade photos). BENTHIC and BONUS: core.js (slateOf).
-const isBenthic = n => !onList(n) && BENTHIC.includes(n) && !!GX(n);
+// (core.js flatUnits: those names as the corals' units are spelt, coral:genus:Millepora)
+const BENTHIC_U = flatUnits(BENTHIC),
+  BONUS_U = flatUnits(BONUS);
+const isBenthic = n => !onList(n) && BENTHIC_U.includes(n) && !!GX(n);
 // What each subject's units are, UNITS[id] (core.js SUBJECTS holds the rest of the taxon model; the tree subjects'
 // entries start from TREE_UNITS, their shared members):
 //   load(S)     its data before its pages open (the corals: data.json; a tree subject: treeLoad)
@@ -2632,10 +2651,10 @@ const UNITS = {
     photo: f => {
       for (const [n, g] of Object.entries(DATA.gen)) {
         for (const [v] of VIEWS) {
-          if ([...(g.views[v] || []), ...((g.more || {})[v] || [])].some(p => p.f === f)) return {id: f, genus: n, view: v};
+          if ([...(g.views[v] || []), ...((g.more || {})[v] || [])].some(p => p.f === f)) return {id: f, genus: unameT(n), view: v};
         }
         const c = (DATA.course[n] || []).find(p => p.f === f);
-        if (c) return {id: f, genus: n, view: c.v};
+        if (c) return {id: f, genus: unameT(n), view: c.v};
       }
       return null;
     },
@@ -2651,7 +2670,7 @@ const UNITS = {
     // genera with the slate look-alike the Coral Finder names.
     pairs: () => [
       ...pairs(),
-      ...[...BENTHIC, ...BONUS]
+      ...[...BENTHIC_U, ...BONUS_U]
         .filter(b => GX(b))
         .flatMap(b =>
           GX(b)
@@ -2702,7 +2721,7 @@ const UNITS = {
     sets: [
       {
         k: 'bon',
-        units: () => BONUS.filter(n => GX(n)),
+        units: () => BONUS_U.filter(n => GX(n)),
         due: () => slateGenera().every(n => askedOpen(n) && introduced(n)), // a genus closed (model.js introBack, introLive) waits for its card and its question
         kick: 'Every genus of the slate met',
         title: n => `${n} more genera?`,
@@ -2915,7 +2934,7 @@ const UNITS = {
       `<p class="lede">Achievements mark milestones of your fish learning: families met (those of the ${ORG.course}, then every family in the game), families at each level (Open Water, Advanced, Divemaster, Instructor), the ${ORG.course}’s families and those beyond it at Advanced, your fish % every 10 points, scientific genus names and species named by their common names and by their scientific names, and Fish basics done. Never time spent. They are the fish's own: your coral achievements are on the Corals side. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback); they never count in your progress. The share of players counts everyone who signed in.</p>`,
     // My progress's ? text (progress.js quizBoard).
     progHelp: () =>
-      `<p class="lede"><b>To learn a fish family</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a family back, for the family you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. <b>Your fish %</b> covers the whole path: the families (alone, up to 50%), then the species by their common and scientific names; a scientific genus you know counts as half the scientific name of each of its species. The species most met around Dauin count most, and the % rises fast at first, then slower and slower. The three bars under your name show the parts: Families, Common names, Scientific names. You start with the families of the ${ORG.short} survey; more families open as you go. A <b>?</b> tile is a family you have not met yet: it shows once it opens. The surprise cards don't count. The fish have their own leaderboard and achievements.</p>`,
+      `<p class="lede"><b>To learn a fish family</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a family back, for the family you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. A <b>species</b> has no exam of its own: from the same entry, right answers on two different days (some of them slipped unannounced into the quiz) tick it off a hidden checklist, and the species of its family or genus that are at that point become Instructors together once every one is ticked and at least ${TYPED.exam} typed answers of their exam were right. <b>Your fish %</b> covers the whole path: the families (alone, up to 50%), then the species by their common and scientific names; a scientific genus you know counts as half the scientific name of each of its species. The species most met around Dauin count most, and the % rises fast at first, then slower and slower. The three bars under your name show the parts: Families, Common names, Scientific names. You start with the families of the ${ORG.short} survey; more families open as you go. A <b>?</b> tile is a family you have not met yet: it shows once it opens. The surprise cards don't count. The fish have their own leaderboard and achievements.</p>`,
     // The quiz's ? text (quiz.js gameHelp).
     // cur: the game on screen (the Duel tab opens with its own paragraph, quiz.js duelLede).
     help: cur => `${
@@ -3197,7 +3216,7 @@ const UNITS = {
       `<p class="lede">Achievements mark milestones of your sea slug learning: genera met, genera at each level (Open Water, Advanced, Divemaster, Instructor), families with every genus at Advanced, the nudibranch genera and those of the other groups, the genera the quiz opens first at Advanced, your sea slug % every 10 points, and the species at Advanced by their scientific names, the stars among them. Never time spent. They are the sea slugs’ own: your coral and fish achievements are on their own sides. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback); they never count in your progress. The share of players counts everyone who signed in.</p>`,
     listBy: 'family',
     progHelp: () =>
-      `<p class="lede"><b>To learn a sea slug genus</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a genus back, for the genus you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. A <b>?</b> tile is a genus you have not met yet: it shows once it opens. The sea slugs have their own leaderboard and achievements.</p>`,
+      `<p class="lede"><b>To learn a sea slug genus</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a genus back, for the genus you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. A <b>species</b> has no exam of its own: from the same entry, right answers on two different days (some of them slipped unannounced into the quiz) tick it off a hidden checklist, and the species of its genus that are at that point become Instructors together once every one is ticked and at least ${TYPED.exam} typed answers of their exam were right. A <b>?</b> tile is a genus you have not met yet: it shows once it opens. The sea slugs have their own leaderboard and achievements.</p>`,
     help: cur => `${
       String(cur || '').startsWith('quiz-duel')
         ? duelLede('the look-alikes a specialist source names')
@@ -4401,6 +4420,15 @@ let CUR_KEPT = false;
 // (core.js idsOfFile), the rest as it is; the same file the sheet's replay reads (Code.gs mainJson_), so the structure
 // stamps agree.
 const curIn = c => (c && typeof c === 'object' ? idsOfFile(c, 'curation.json', true) : c);
+// The flat subject's data.json in the form its units are spelt in (core.js idsOfFile, idsFlatData): each genus's key its id in
+// the scheme (coral:genus:Acropora), its record carrying its name; a genus's bare name is read nowhere else. FLAT: that subject.
+const FLAT = SUBJECTS.find(S => S.flat);
+const rawIn = d => (d && typeof d === 'object' ? idsOfFile(d, 'data.json', true) : d);
+// picks.json (the suggested featured photos, {feat: {genus: {view: [photo]}}}, empty today) by the genera's units.
+const picksIn = k =>
+  k && k.feat && typeof k.feat === 'object'
+    ? {...k, feat: Object.fromEntries(Object.entries(k.feat).map(([g, v]) => [unitIn(FLAT, g), v]))}
+    : k;
 const curPublished = () => {
   const kept = store.get(CUR_LAST, null);
   if (kept && kept.genera) {
@@ -4492,7 +4520,7 @@ const SETUP = {
     FORMS = f;
     CFMAP = f.cf;
     AUTOQ = q.q || {};
-    PICKS = k;
+    PICKS = picksIn(k);
     CALSET = cs || {};
     build();
     loadStats();
@@ -4630,9 +4658,11 @@ Promise.all([
   // The subject's own data (fish: fish.json): if it cannot come, the app opens on the first subject (corals).
   (UNITS[SUBJ.id].home || UNITS[SUBJ.id].load)(SUBJ).catch(() => subjectLoad(SUBJECTS[0]))
 ])
-  .then(([d, c, dc]) => {
-    Object.entries(dc).forEach(([g, L]) => {
+  .then(([d0, c, dc]) => {
+    const d = rawIn(d0);
+    Object.entries(dc).forEach(([g0, L]) => {
       const C = (d.cand = d.cand || {}),
+        g = unitIn(FLAT, g0), // (the draft's candidates by genus name: the units of the preview are the scheme's)
         have = new Set((C[g] || []).map(p => p.f));
       C[g] = [...(C[g] || []), ...L.filter(p => !have.has(p.f))];
     });
@@ -4698,7 +4728,7 @@ function curRefresh() {
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.gen) {
-              RAW = d;
+              RAW = rawIn(d);
               CUR_NEW = m; // rebuilt at the next page change, with the photo in
             }
           });

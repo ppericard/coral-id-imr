@@ -52,7 +52,8 @@ the sheet off (the error "local copy: the sheet is off"), so tests answer it wit
 ## Test
 
 CI ([checks.yml](.github/workflows/checks.yml), [smokes.yml](.github/workflows/smokes.yml); Node 26, Python 3.15,
-Playwright 1.65.1; no `package.json`) runs what you can run by hand:
+Playwright 1.65.1, Prettier and terser pinned by the lockfile in [tools/ci](tools/ci/package.json); the app itself has no
+`package.json` and no build: rule W12) runs what you can run by hand:
 
 ```sh
 node tests/run.js                 # the fast tier: the unit tests without the `// @slow` ones, through the machine slot
@@ -71,7 +72,7 @@ Pierre Pericard owns it and works with AI coding agents. One **integrator** star
 subagents, each on its own branch and PR, and merges them through a green **merge train** (`tools/train.py`) under a
 written contract. Pierre's standing rules have stable IDs. [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is
 made. Start with [AGENTS.md](AGENTS.md) for the role, task and applicable rules. A successor integrator uses
-[Integrator startup](docs/INTEGRATOR.md#integrator-startup) and the handoff in [docs/STATUS.md](docs/STATUS.md).
+[Integrator startup](docs/INTEGRATOR.md#integrator-startup), Linear's handover issue and [docs/STATUS.md](docs/STATUS.md).
 
 ## Documentation map
 
@@ -82,7 +83,7 @@ made. Start with [AGENTS.md](AGENTS.md) for the role, task and applicable rules.
 | [docs/rules/](docs/rules/README.md) | Pierre's standing rules, one file per theme |
 | [docs/decisions/](docs/decisions/README.md) | Decision records: what was decided, when, in Pierre's words; the index |
 | [docs/ANSWERS.md](docs/ANSWERS.md) | Pierre's answers, append-only: search it before asking him anything |
-| [docs/STATUS.md](docs/STATUS.md) | Where things stand now (the integrator's only) |
+| [docs/STATUS.md](docs/STATUS.md) | The integrator's short entry point: the work mode, resume notes, the last question number and check dates (the state itself is in Linear) |
 | [docs/INTEGRATOR.md](docs/INTEGRATOR.md), [docs/HANDOVER.md](docs/HANDOVER.md) | Running the work day to day; setting up, the sheet script's redeploy and what lives outside GitHub |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | The project's own words: unit, circle, slate, look-alike pair, replay, train… |
 | [docs/DATA.md](docs/DATA.md) | Each data file: what it holds, who writes it, who reads it |

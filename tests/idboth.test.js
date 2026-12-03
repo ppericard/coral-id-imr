@@ -286,20 +286,22 @@ test('answers: each spelling is logged as the same rows, in the form the sheet k
   const A = old.sheets.Answers,
     H = n => colOf(old, 'Answers', n);
   assert.strictEqual(A.rows.length, 10);
-  // the old spelling is what the log holds, whichever the app sent
+  // the scheme's spelling is what the log holds, whichever the app sent (the corals' too, from step 6c:
+  // tests/idswitchcoralsheet.test.js)
   const row = id => A.rows.find(r => r[H('Id')] === id),
     get = (id, n) => row(id)[H(n)];
-  assert.strictEqual(get('c1', 'Choices'), 'Acropora Montipora Porites Pocillopora');
+  assert.strictEqual(get('c1', 'Choices'), 'coral:genus:Acropora coral:genus:Montipora coral:genus:Porites coral:genus:Pocillopora');
   assert.strictEqual(
     get('c1', 'Offered'),
     JSON.stringify([
-      ['t', 'Acropora', 'acropora-wide-1'],
-      ['c', 'Acropora', 's'],
-      ['c', 'Montipora', 's'],
+      ['t', 'coral:genus:Acropora', 'acropora-wide-1'],
+      ['c', 'coral:genus:Acropora', 's'],
+      ['c', 'coral:genus:Montipora', 's'],
       ['r', 'genus', 'names']
     ])
   );
-  assert.strictEqual(get('c2', 'Mode'), 'quiz-duel|Acropora|Montipora');
+  assert.strictEqual(get('c2', 'Mode'), 'quiz-duel|coral:genus:Acropora|coral:genus:Montipora');
+  assert.strictEqual(get('c3', 'Mode'), 'quiz|t', 'a mode’s word is no unit');
   assert.strictEqual(get('c4', 'Answered'), '');
   // the fish and the sea slugs are kept in the scheme's spelling (their switches: tests/idswitchfishsheet.test.js,
   // tests/idswitchsheet.test.js)
@@ -322,7 +324,7 @@ test('answers: each spelling is logged as the same rows, in the form the sheet k
     ['seaslug:family:Chromodorididae', 'seaslug:species:xgoniobranchussp5', 'seaslug:sciname:xgoniobranchussp5']
   );
   assert.strictEqual(get('s1', 'Choices'), 'seaslug:family:Chromodorididae seaslug:genus:Goniobranchus seaslug:sciname:s119434');
-  assert.ok(!/coral:(family|genus|species|sciname):/.test(JSON.stringify(A.rows)), 'no id of the new form is stored for the corals');
+  assert.ok(!/[ |"]Acropora[ |"]/.test(JSON.stringify(A.rows.map(r => r.slice(2, 12)))), 'no bare name is stored for the corals');
 });
 
 test('a save: the saved copy, the summary and the leaderboard units are stored as the same, whichever the spelling', () => {
@@ -354,7 +356,11 @@ test('a save: the saved copy, the summary and the leaderboard units are stored a
     bg.rows[1].some(v => v === 'OK' || v === 'ok' || (typeof v === 'string' && v.length > 0 && v !== 'Ana')),
     'the genera of the summary filled'
   );
-  assert.strictEqual(old.sheets.RAs.rows[1][5], 'Acropora, Montipora', 'the review list, in the old form');
+  assert.strictEqual(
+    old.sheets.RAs.rows[1][5],
+    'coral:genus:Acropora, coral:genus:Montipora',
+    'the review list, in the form kept (the corals’, from step 6c)'
+  );
   assert.deepStrictEqual(JSON.parse(old.props.BOARD_UNITS_seaslug), ['seaslug:family:Chromodorididae', 'seaslug:genus:Goniobranchus']);
   assert.strictEqual(old.ctx.boardUnits_({id: 'fish'}).f[0][0], 'fish:family:Damselfishes');
   // a copy that holds a unit under both forms keeps the record with more answers, and adds its count maps

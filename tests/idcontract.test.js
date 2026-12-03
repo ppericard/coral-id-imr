@@ -203,7 +203,7 @@ test('every id the content refers to (looks, sources, pairs, slates, calibration
         ...gens.flatMap(g => g.look || []),
         ...gens.flatMap(g => Object.keys(g.lsrc || {})),
         ...Object.keys(cur.mont || {}).flatMap(k => k.split('|')),
-        ...Object.keys(cal.coral || {}),
+        ...Object.keys(cal.coral || {}).map(C.idDown), // (written in the scheme since step 6c: read as the names the lists below are)
         ...C.BENTHIC,
         ...C.BONUS,
         ...Object.keys(cur.genera || {})

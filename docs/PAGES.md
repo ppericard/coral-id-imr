@@ -238,7 +238,7 @@ it outgrows its free tiers. Code: `.github/workflows/health.yml`, `tools/health.
 | Sheet response times | 5 s (`Code.gs` `TIM.SLOW`, our own budget, not a quota) | the same: the Timings tab's last 7 days, per operation, weighted p50, p90 and max |
 
 - **R2 is measured by hand**: no read-only token exists in CI (the R2 keys the workflows hold upload photos, and their scope is
-  still unchecked: docs/STATUS.md "Pierre's hands"), and a key that can write is not given to an hourly job. To measure: the
+  still unchecked), and a key that can write is not given to an hourly job. To measure: the
   Cloudflare dashboard, R2, the photo bucket, Metrics (storage); then change `tools/infra.json` (`bytes` and `at` together).
   Last figure: 7.5 GB on 2026-11-24 (Pierre's dashboard reading; the photo capacity study, `docs/reviews/2026-11-24-photo-capacity.md` §2), 15% of the 50 GB limit.
   **The limit is 50 GB, not the free tier's 10 GB** (`LIMITS` in `tools/health.py`, the admin card in `admin.js`): Cloudflare
@@ -272,7 +272,8 @@ only, with `tools/build_site.py` (the staged smoke runs the same script, so a PR
 
 Then `tests/staged.smoke.js` plays the copy (each subject's Home and one question, the Lab, the admin demo, the service
 worker's shell), every other host refused, before `upload-pages-artifact`. It adds about a minute to a deploy. Locally:
-`npm install --no-save --prefix <folder> terser@<version>`, then
+`npm install --no-save --prefix <folder> terser@<version>` (the version of `tools/ci/package.json`; CI runs `npm ci`
+on a copy of that folder, so it gets the lockfile's exact tree), then
 `NODE_PATH=<folder>/node_modules node tests/slot.js -- node tests/staged.smoke.js` (it builds a copy of `HEAD`).
 
 Sizes (2026-11-18, gzip -9): the player's scripts, tiers 1 and 2, 464 KB → 177 KB (tier 1, what Home waits for,

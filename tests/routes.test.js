@@ -22,15 +22,16 @@ const PAIRS = [
   ['basics|words', 'learn/basics/words'],
   ['basics|walls|top|edit', 'learn/basics/walls/top?edit=1'],
   ['genera', 'learn/genera'],
-  ['g-Acropora', 'learn/genus/Acropora'],
+  // (the page key holds the corals' units in the scheme, step 6c; the address keeps the bare names)
+  ['g-coral:genus:Acropora', 'learn/genus/Acropora'],
   ['cmp', 'learn/look-alikes'],
-  ['cmp|Pocillopora|Stylophora', 'learn/look-alikes/Pocillopora/Stylophora'],
-  ['cmp-Pocillopora|Stylophora', 'learn/compare/Pocillopora/Stylophora'],
+  ['cmp|coral:genus:Pocillopora|coral:genus:Stylophora', 'learn/look-alikes/Pocillopora/Stylophora'],
+  ['cmp-coral:genus:Pocillopora|coral:genus:Stylophora', 'learn/compare/Pocillopora/Stylophora'],
   ['quiz', 'practice/quiz'],
   ['quiz-custom', 'practice/custom'],
   ['quiz-custom|play', 'practice/custom/play'],
   ['quiz-duel', 'practice/duels'],
-  ['quiz-duel|Favia|Dipsastraea', 'practice/duels/Favia/Dipsastraea'],
+  ['quiz-duel|coral:genus:Favia|coral:genus:Dipsastraea', 'practice/duels/Favia/Dipsastraea'],
   ['pairs', 'practice/memory'],
   ['idkey', 'identify/key'],
   ['idkey|form=B;box=B1;not=wall.plo,sep.x', 'identify/key?form=B&box=B1&not=wall.plo,sep.x'],
@@ -63,7 +64,7 @@ test('every page key has its address in the words on screen, and back', () => {
   }
   assert.strictEqual(C.routeOut('home'), '');
   assert.strictEqual(C.routeOut('quiz'), 'coral/practice/quiz');
-  assert.strictEqual(C.routeOut('g-Acropora'), 'coral/learn/genus/Acropora');
+  assert.strictEqual(C.routeOut('g-coral:genus:Acropora'), 'coral/learn/genus/Acropora');
   assert.strictEqual(C.routeOut('idkey|form=B;box=B1'), 'coral/identify/key?form=B&box=B1');
 });
 
@@ -108,7 +109,19 @@ test('every page key of every subject round-trips through routeOut and routeIn',
       assert.notStrictEqual(a, null, `${S.id} out ${k}`);
       const r = C.routeIn('#' + a, tool);
       // (a subject switched to the id scheme has its units in the page key spelt in it, its addresses the old ids: REE-256 6a)
-      const want = C.idSwitched(S.id) && k.startsWith('g-') ? 'g-' + C.unitIn(S, k.slice(2)) : k;
+      // (the corals' too, step 6c: the units of a sheet, a compare page, a look-alike pair and a duel)
+      const want = !C.idSwitched(S.id)
+        ? k
+        : k.startsWith('g-')
+          ? 'g-' + C.unitIn(S, k.slice(2))
+          : /^(cmp|cmp-|quiz-duel)\|?/.test(k) && k.includes('|')
+            ? k
+                .split('|')
+                .map((x, i) =>
+                  i === 0 && !x.startsWith('cmp-') ? x : x.startsWith('cmp-') ? 'cmp-' + C.unitIn(S, x.slice(4)) : C.unitIn(S, x)
+                )
+                .join('|')
+            : k;
       assert.strictEqual(r.key, want, `${S.id} ${k} -> #${a}`);
       // Under the subject's prefix exactly when the page's section follows the subject.
       const follows = C.ROUTE_SUBJ.includes(C.routeOut(k, S).replace(S.hash, '').split(/[/?]/)[0]);

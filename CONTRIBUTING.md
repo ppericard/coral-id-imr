@@ -62,8 +62,8 @@ For a person, Codex, ChatGPT or any agent that reads GitHub, Drive and Linear bu
 you need is in those three places; if it is not, say so on the issue.
 
 1. Read [AGENTS.md](AGENTS.md), then [the agent brief](tools/agent-brief.md): the lines every launched agent is told.
-2. Find who integrates now in [docs/STATUS.md](docs/STATUS.md) "Now", with what is in flight and any area another team
-   is working in. Only the integrator merges.
+2. Find what is in flight, and any area another team is working in, in Linear's Now view and the open PRs. Only the
+   integrator merges.
 3. Find work from [Project Home](https://linear.app/reef-id/document/project-home-reef-id-d5a0fef1ecbc) (the Next view),
    or take the issue you were given. Read its description and every comment, and reconcile them with the code and the
    open PRs.

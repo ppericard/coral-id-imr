@@ -23,8 +23,9 @@
    "keep": "best"
   },
   "fish-s325-cand-690187825": {
-   "code": "p1g1ss12",
-   "keep": "best"
+   "code": "p1g1ss1j2",
+   "keep": "best",
+   "note": "no annotation; juvenile by the photo, per the cited phase list (FishBase): \"Juveniles bright yellow with black spots\""
   },
   "fish-s325-cand-556422215": {
    "code": "p1g1ss1j2",
@@ -151,12 +152,14 @@
    "keep": "dup"
   },
   "fish-s325-cand-756921935": {
-   "code": "o1g1sm13",
-   "keep": "best"
+   "code": "o1g1sm1j3",
+   "keep": "best",
+   "note": "no annotation; juvenile by the photo, per the cited phase list (FishBase): \"Juveniles bright yellow with black spots\""
   },
   "fish-s325-cand-756921940": {
-   "code": "p1g1sm13",
-   "keep": "alt"
+   "code": "p1g1sm1j3",
+   "keep": "alt",
+   "note": "no annotation; juvenile by the photo, per the cited phase list (FishBase): \"Juveniles bright yellow with black spots\""
   },
   "fish-s325-cand-733710165": {
    "code": "p1g0sm1j4",
@@ -167,8 +170,9 @@
    "keep": "best"
   },
   "fish-s325-cand-333252188": {
-   "code": "p1g0sl14",
-   "keep": "best"
+   "code": "p1g0sl1j4",
+   "keep": "best",
+   "note": "no annotation; juvenile by the photo, per the cited phase list (FishBase): \"Juveniles bright yellow with black spots\""
   },
   "fish-s325-cand-484735493": {
    "code": "p1g0sm1j4",
@@ -203,8 +207,9 @@
    "keep": "best"
   },
   "fish-s325-cand-498555487": {
-   "code": "p1g1ss13",
-   "keep": "best"
+   "code": "p1g1ss1j3",
+   "keep": "best",
+   "note": "observer's recorded stage: iNat juvenile (annotation prevails)"
   },
   "fish-s325-cand-725752232": {
    "code": "o1g0sl14",
@@ -296,6 +301,10 @@
   },
   "fish-s325-cand-22383985": {
    "code": "p1g0sm1j4",
+   "keep": "best"
+  },
+  "fish-s325-cand-345654497": {
+   "code": "h1g0sl1j4",
    "keep": "best"
   }
  }

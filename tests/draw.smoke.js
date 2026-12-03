@@ -22,7 +22,7 @@
 //   named, the learned-based badge taken back and kept so through a merge, never again after a reload or the next
 //   answers; a drop at a pull shown at once, after a card already open; learned with s.pg: nothing; due at the same
 //   load as an update note (RECALC), the note first, then this card, neither lost.
-// Like pages.smoke.js it needs Playwright (CI installs it in a temporary folder; no package.json). Locally:
+// Like pages.smoke.js it needs Playwright (CI installs it in a temporary folder with npm ci, from tools/ci; no package.json at the root). Locally:
 // node tests/draw.smoke.js
 const http = require('http'),
   fs = require('fs'),
@@ -101,7 +101,7 @@ const server = http.createServer((req, res) => {
     const fails = [],
       RUNS = 30,
       key = x => x.o || x.f,
-      bonus = BONUS.filter(n => GX(n));
+      bonus = BONUS_U.filter(n => GX(n)); // (the bonus genera by their ids, step 6c)
     const genera = [...slateGenera(), ...bonus];
     let draws = 0;
     // Player levels on every genus: new, beginner, middle, strong (ability th on the photo-difficulty scale).
@@ -131,8 +131,10 @@ const server = http.createServer((req, res) => {
     }
     // Answer choices, from the slate list, at each number of traps.
     const list = slateGenera();
-    if (!list.includes('Millepora') || list.length !== Object.keys(DATA.gen).length + 1 || pool().some(isBonus))
-      fails.push(`slate genera: ${list.length}, Millepora ${list.includes('Millepora')}, bonus genera in the pool before any choice`);
+    // (the corals' ids are spelt subject:rank:Key since step 6c: a name is spelt in the data's form with unitIn)
+    const MILLE = unitIn(FLAT, 'Millepora');
+    if (!list.includes(MILLE) || list.length !== Object.keys(DATA.gen).length + 1 || pool().some(isBonus))
+      fails.push(`slate genera: ${list.length}, Millepora ${list.includes(MILLE)}, bonus genera in the pool before any choice`);
     for (const t of list)
       for (const traps of [0, 1, 2, 3])
         for (let i = 0; i < 10; i++) {
@@ -261,7 +263,7 @@ const server = http.createServer((req, res) => {
       ]);
       P[LEVEL] = {ok: 300, ko: 60, th: 1};
       stateBump('rec');
-      const n = {hi: 0, hiT: 0, lo: 0, loT: 0};
+      const n = {hi: 0, hiT: 0, lo: 0, loT: 0, trial: 0};
       let shadowed = 0;
       // The shadow reads lastQs as the draw found it (quiz.js planPhoto: the copy taken before the served choice), so the unit
       // served is never held back by its own draw: the arguments it was called with are kept.
@@ -286,7 +288,15 @@ const server = http.createServer((req, res) => {
           dom = !!document.querySelector('#view .tyform') && !document.querySelector('#view [data-c]');
         if (ty !== dom || ty !== !!TYPEDQ) fails.push(`typed question ${g}: planned ${ty}, form on screen ${dom}`);
         if (genScore(g) >= 0.85) (n.hi++, (n.hiT += ty)); // a genus near its exam (89% at the start)
-        if (genScore(g) < TYPED.from) (n.lo++, (n.loT += ty)); // a beginner's genus (24% at the start), still under TYPED.from
+        // A beginner's genus (24% at the start), still under TYPED.from: never typed but by the typed trial (model.js
+        // TYPED_TRIAL: 2 right answers and an own ability of 1.5, which the 300 answers here can bring a genus to), which flags the
+        // question (q.trial, logged |e) and only on a genus whose own record qualifies.
+        if (genScore(g) < TYPED.from) {
+          n.lo++;
+          const s = P[g] || {};
+          if (ty && !(SHOWNQ.trial && TYPED_TRIAL.on && (s.ok || 0) >= TYPED_TRIAL.right && s.th >= TYPED_TRIAL.ability)) n.loT++;
+        }
+        if (SHOWNQ.trial) n.trial++;
         const sl0 = SHOWNQ.sl;
         say(g);
         // The selection in shadow (model.js shadowDraw, docs/LEARNING.md "Selection in shadow"): the ordinary draw keeps its
@@ -313,6 +323,9 @@ const server = http.createServer((req, res) => {
       window.shadowDraw = sd0;
       if (shadowed < 100) fails.push(`selection in shadow: ${shadowed} of 300 questions carry a record`);
       if (shadowArgs.length < shadowed) fails.push(`selection in shadow: ${shadowArgs.length} calls for ${shadowed} records`);
+      // The genera at 75% on the bar with an own ability of 1.5 (the hi ones here) are the trial's: their questions carry it.
+      if (TYPED_TRIAL.on && !n.trial)
+        fails.push('typed trial: no question flagged in 300 on genera with 20 right answers and an ability of 1.5');
       if (!n.hiT || n.hiT > 0.8 * n.hi || n.loT || n.lo < 50)
         fails.push(`typed questions: ${n.hiT} of ${n.hi} on genera from 85%, ${n.loT} of ${n.lo} on genera under ${100 * TYPED.from}%`);
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
@@ -329,11 +342,13 @@ const server = http.createServer((req, res) => {
         fails.push('no typed question in 200');
       };
       let g = typedQ();
+      // The text a player types is the genus's name (unameT); its id is the scheme's (subject:rank:Key since step 6c).
+      let nm = unameT(g);
       // answer.js: a typed question drawn above (typedQ)
       const f = () => document.querySelector('#view .tyform'),
         // two different neighbouring letters swapped, from the third on (Millepora's "ll" swapped is no typo)
-        sw = [...g].findIndex((x, i) => i >= 2 && g[i + 1] && x !== g[i + 1]),
-        typo = g.slice(0, sw) + g[sw + 1] + g[sw] + g.slice(sw + 2),
+        sw = [...nm].findIndex((x, i) => i >= 2 && nm[i + 1] && x !== nm[i + 1]),
+        typo = nm.slice(0, sw) + nm[sw + 1] + nm[sw] + nm.slice(sw + 2),
         a0 = answersSoFar();
       f().querySelector('input').value = 'xyzcoral';
       f().requestSubmit();
@@ -362,7 +377,7 @@ const server = http.createServer((req, res) => {
       if (!retryOn()) fails.push(`a close typo "${typo}" of ${g}: no retype asked (${f().querySelector('.tymsg').textContent})`);
       // Retyped exactly: the answer (the first reading, right), the plain "✓ Yes, it's X" (no mistake left to point out)
       // in one line, the raw text and the step logged.
-      f().querySelector('input').value = g;
+      f().querySelector('input').value = nm;
       f().requestSubmit();
       let l = logged();
       if (
@@ -381,7 +396,7 @@ const server = http.createServer((req, res) => {
       const h1 = document.querySelector('#after .fb h3');
       if (
         !h1 ||
-        !h1.textContent.startsWith(`✓ Yes, it's ${g}`) ||
+        !h1.textContent.startsWith(`✓ Yes, it's ${nm}`) ||
         h1.classList.contains('tystep') ||
         document.querySelector('#after .tyread')
       )
@@ -390,8 +405,9 @@ const server = http.createServer((req, res) => {
       // Retyped wrong again: still right (grading unchanged), one line "✓ Yes, but not quite: it's spelled X" in place of
       // "Yes, it's X", X the same link to the genus sheet, its wrong letters marked.
       g = typedQ();
-      const sw2 = [...g].findIndex((x, i) => i >= 2 && g[i + 1] && x !== g[i + 1]),
-        typo2 = g.slice(0, sw2) + g[sw2 + 1] + g[sw2] + g.slice(sw2 + 2),
+      nm = unameT(g);
+      const sw2 = [...nm].findIndex((x, i) => i >= 2 && nm[i + 1] && x !== nm[i + 1]),
+        typo2 = nm.slice(0, sw2) + nm[sw2 + 1] + nm[sw2] + nm.slice(sw2 + 2),
         a1 = answersSoFar();
       f().querySelector('input').value = typo2;
       f().requestSubmit();
@@ -404,7 +420,7 @@ const server = http.createServer((req, res) => {
         fails.push(`typed answer "${typo2}" retyped wrong logged ${JSON.stringify(l)}, recent ${P[g].h}`);
       if (
         !rd ||
-        !rd.textContent.startsWith(`✓ Yes, but not quite: it's spelled ${g}`) ||
+        !rd.textContent.startsWith(`✓ Yes, but not quite: it's spelled ${nm}`) ||
         !rd.classList.contains('ok') ||
         !rd.classList.contains('tystep') ||
         getComputedStyle(rd).fontWeight !== '400' ||
@@ -417,9 +433,10 @@ const server = http.createServer((req, res) => {
         fails.push(`a retype still wrong: feedback ${rd && rd.innerHTML}, field ${document.querySelector('#tyin').className}`);
       // Show me skips the retype: right, never a miss, the step logged as not retyped.
       g = typedQ();
+      nm = unameT(g);
       const a2 = answersSoFar(),
-        sw3 = [...g].findIndex((x, i) => i >= 2 && g[i + 1] && x !== g[i + 1]);
-      f().querySelector('input').value = g.slice(0, sw3) + g[sw3 + 1] + g[sw3] + g.slice(sw3 + 2);
+        sw3 = [...nm].findIndex((x, i) => i >= 2 && nm[i + 1] && x !== nm[i + 1]);
+      f().querySelector('input').value = nm.slice(0, sw3) + nm[sw3 + 1] + nm[sw3] + nm.slice(sw3 + 2);
       f().requestSubmit();
       if (!f().classList.contains('retry')) fails.push(`a close typo of ${g}: no retype asked`);
       f().querySelector('[data-idk]').click();
@@ -428,9 +445,10 @@ const server = http.createServer((req, res) => {
         fails.push(`Show me on ${g}: logged ${JSON.stringify(l)}`);
       // An exact answer asks nothing and logs no step.
       g = typedQ();
+      nm = unameT(g);
       say(g);
       l = logged();
-      if (l.a !== g || !l.ok || l.ty !== g || 'tr' in l) fails.push(`an exact typed answer logged ${JSON.stringify(l)}`);
+      if (l.a !== g || !l.ok || l.ty !== nm || 'tr' in l) fails.push(`an exact typed answer logged ${JSON.stringify(l)}`);
       g = typedQ();
       const other = hi.find(x => x !== g),
         h0 = (P[other].h || '').length,
@@ -481,11 +499,13 @@ const server = http.createServer((req, res) => {
     stateBump('rec');
     faDrop(P);
     stateBump('rec');
-    answer('quiz', 'Porites' === t ? 'Acropora' : 'Porites', t, photoSet(t).shown, false, null);
+    const PORITES = unitIn(FLAT, 'Porites'),
+      ACROPORA = unitIn(FLAT, 'Acropora');
+    answer('quiz', PORITES === t ? ACROPORA : PORITES, t, photoSet(t).shown, false, null);
     if (P[t].ex) fails.push(`${t}: a miss did not end the exam`);
     // Mastery holds only while the genus stays known: misses that bring it under 95% take it away.
     // Misses on its easiest photos (a random set could be the hardest, where a miss says little).
-    const wrong = 'Porites' === t ? 'Acropora' : 'Porites',
+    const wrong = PORITES === t ? ACROPORA : PORITES,
       pics = Object.values(DATA.gen[t].views)
         .flat()
         .sort((a, b) => photoDiff(t, a) - photoDiff(t, b));
@@ -1360,7 +1380,7 @@ const server = http.createServer((req, res) => {
       // asked only after its card; their answers never move the progress; Off takes them out again, progress kept.
       bonusSet(true);
       {
-        const B = BONUS.filter(n => GX(n)),
+        const B = BONUS_U.filter(n => GX(n)),
           cards = [];
         if (!B.every(n => pool().includes(n)) || B.some(introduced)) fails.push('bonus genera on: not in the pool as genera not met');
         for (let i = 0; i < 150; i++) {
@@ -1549,8 +1569,8 @@ const server = http.createServer((req, res) => {
     // selection when it has 4 genera or more, and a 2-genus selection is topped up with genera unlocked only: to 4 for
     // the strong player, not at all for the new one; the photo quiz's offers never show there.
     {
-      const sel4 = ['Pocillopora', 'Stylophora', 'Seriatopora', 'Acropora', 'Porites'],
-        sel2 = ['Fungia', 'Danafungia'];
+      const sel4 = ['Pocillopora', 'Stylophora', 'Seriatopora', 'Acropora', 'Porites'].map(n => unitIn(FLAT, n)),
+        sel2 = ['Fungia', 'Danafungia'].map(n => unitIn(FLAT, n));
       for (const strong of [false, true])
         for (const sel of [sel4, sel2]) {
           P = strong ? Object.fromEntries(genera.map(n => [n, {ok: 20, ko: 2, h: '1111011111', th: 2, pg: 0.7}])) : {};

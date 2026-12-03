@@ -615,6 +615,20 @@
   "fish-s342-cand-2994945": {
    "code": "p1g2bl12",
    "keep": "best"
+  },
+  "fish-s342-cand-37815492": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.2,
+    0.75,
+    0.75
+   ]
+  },
+  "fish-s342-cand-485220757": {
+   "code": "p1g1ml14",
+   "keep": "best"
   }
  }
 }

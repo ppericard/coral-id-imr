@@ -21,6 +21,7 @@
 //   node tools/learnsim.js --world rated [--app truth|own|sheet] ...  the rated world (tools/ratedworld.js); --app sheet
 //                          [--times rho25|rho0|views|fast] [--every 25] [--gap -0.22]: the sheet's photo Elo
 //                          [--draw one[,floor][,memt][,noref]|none] [--easenoise 0.6]: the one draw's arms, the weak-ease world (REE-245)
+//                          [--per-day 60]: the rated world's clock moves a day every 60 answers (the species exams, REE-27)
 // --ach: the answer at which each achievement first came, median per profile (rule L8).
 // --live N: N live-game answers on units the path has not opened, before the first question (rule L4: they count and
 // open nothing); --liveoff records them nowhere (the live mode's version 1), the learner taught the same: the two arms of
@@ -251,6 +252,9 @@ const SEEDS = Number(arg('seeds', 5)),
     return Object.fromEntries([...(t.includes('one') ? [['on', true]] : []), ...(t.includes('none') ? [['none', true]] : []), ...(t.includes('floor') ? [['floor', true]] : []), ...(t.includes('memt') ? [['memT', true]] : []), ...(t.includes('noref') ? [['ref', false]] : [])]);
   })(),
   EASENOISE = arg('easenoise', null) === null ? null : Number(arg('easenoise', null)),
+  // --per-day N: the rated world's clock moves a day every N answers (the species' boxes tick on right answers on two
+  // different days, core.js bxStep; the species' group exams, model.js grpPassed, need them); 0 by default, no day passing.
+  PERDAY = arg('per-day', null) === null ? null : Number(arg('per-day', null)),
   // --app sheet: the rated world's players, one per profile, play one world in turn and the
   // app reads the sheet's photo Elo replayed on their own log (tools/ratedworld.js runPop); --times the case of the
   // simulated seconds (rho25, rho0, views, fast), --every the rounds between two refreshes of the ratings served.
@@ -262,6 +266,7 @@ const SEEDS = Number(arg('seeds', 5)),
 if (!['app', 'rated'].includes(WORLD)) throw new Error('--world app or rated');
 if (WORLD !== 'rated' && (Object.keys(DRAWX).length || EASENOISE !== null)) throw new Error('--draw and --easenoise: the rated world only (--world rated)');
 if (EASENOISE !== null && !(EASENOISE >= 0 && isFinite(EASENOISE))) throw new Error('--easenoise X: the noise of the judged ease, 0 or more');
+if (PERDAY !== null && (WORLD !== 'rated' || !(PERDAY >= 0 && Number.isInteger(PERDAY)))) throw new Error('--per-day N: a whole number of answers a day, the rated world only');
 // --budget MIN (rule L11): minutes of compute, 40 at most (the default), the run stopping there with what it has, marked
 // cut; --per-job SEC: a job's measured time at the full length, instead of the short calibration run that estimates it;
 // --pierre-go "Q number or message, date" (the reference of his go): level 3 (over 20 seeds, or over 10,000 answers in the rated world) runs only with
@@ -356,17 +361,27 @@ const server = http.createServer((req, res) => {
 // One player, inside the page: the app's globals (P, quizPhoto, photoDiff, pooledConf, ...) are in scope.
 function play(cfg) {
   const clk0 = performance.now(); // the run's clock in the page, for the budget's plan (clock, below)
-  const {prof, seed, N, cps, dumpAt, L, breaks, after, openall, back, truth, rton, choice, fallback, vars} = cfg,
+  const {prof, seed, N, cps, dumpAt, L, breaks, after, openall, back, truth: truth0, rton, choice, fallback, vars} = cfg,
     ACHT = cfg.ach,
     BEYOND = cfg.beyond;
+  // --truth file.json: its genus offsets (gd) are keyed as the file was written (the genus names), the app's units in the form
+  // it spells them (core.js unitIn: coral:genus:Acropora since REE-256 step 6c; an id already of the scheme stays; an older
+  // app, run with --root, has no unitIn and its units are the names), so the keys are read in the app's form here.
+  const truth =
+    truth0 && truth0.gd && typeof unitIn === 'function' && typeof SUBJ === 'object'
+      ? {...truth0, gd: Object.fromEntries(Object.entries(truth0.gd).map(([g, d]) => [unitIn(SUBJ, g), d]))}
+      : truth0;
   // The subject's draw calibration overridden (--calib), and the corals' bonus genera only on the corals (--subject).
   if (cfg.calib && Object.keys(cfg.calib).length) {
     SUBJ.calib = {...(SUBJ.calib || {}), ...cfg.calib};
     if (typeof stateBump === 'function') stateBump(); // the subject's calibration: an input of the data views (app.js)
   }
-  const BON = SUBJ.id === 'coral' && typeof BONUS !== 'undefined' ? BONUS : [];
+  // (as the corals' units are spelt in the app: core.js flatUnits, REE-256 step 6c)
+  // (an older app, run with --root, has none: its units are the names)
+  const FU = L => (typeof flatUnits === 'function' ? flatUnits(L) : L);
+  const BON = SUBJ.id === 'coral' && typeof BONUS !== 'undefined' ? FU(BONUS) : [];
   // the benthic genera on the slate (core.js BENTHIC: Millepora), by their keys there, not a name written here
-  const BEN = SUBJ.id === 'coral' && typeof BENTHIC !== 'undefined' ? BENTHIC : [];
+  const BEN = SUBJ.id === 'coral' && typeof BENTHIC !== 'undefined' ? FU(BENTHIC) : [];
   // The fish surprise questions (quiz.js winkDue, from answer 300) count in nothing: left out of the measured path.
   if (typeof winkDue === 'function') winkDue = () => null;
   const field = cfg.learner === 'field',
@@ -646,7 +661,7 @@ function play(cfg) {
     REACH_OUT = 0.5,
     reachQ = [],
     POOL = Object.fromEntries(
-      SL.concat(BONUS).map(g => [
+      SL.concat(FU(BONUS)).map(g => [
         g,
         [...new Map(VIEWS.flatMap(([v]) => gamePics(g, v).filter(p => gamePhotoOk(g, p))).map(p => [p.f, okey(p)])).entries()]
       ])
@@ -1821,7 +1836,7 @@ function openTable(runs) {
         return null;
       }
     })();
-    return require('./ratedworld.js').main({budget: new CB.Budget(BUDGET_MIN), perJob: PERJOB, go: PIERRE_GO, subject: SUBJECT, profiles: NAMES, seeds: SEEDS, seed0: SEED0, N: QN, workers: WORKERS, dist: DIST, app: APPK, beyond: BEYOND, learner: LEARN, coralSd: CORALSD, out: OUT, commit, times: TIMESK, every: EVERY, gap: GAPX, calib: CALIBX, spknow: SPKNOW, live: LIVEN, liveOff: LIVEOFF, draw: DRAWX, easeNoise: EASENOISE});
+    return require('./ratedworld.js').main({budget: new CB.Budget(BUDGET_MIN), perJob: PERJOB, go: PIERRE_GO, subject: SUBJECT, profiles: NAMES, seeds: SEEDS, seed0: SEED0, N: QN, workers: WORKERS, dist: DIST, app: APPK, beyond: BEYOND, learner: LEARN, coralSd: CORALSD, out: OUT, commit, times: TIMESK, every: EVERY, gap: GAPX, calib: CALIBX, spknow: SPKNOW, live: LIVEN, liveOff: LIVEOFF, draw: DRAWX, easeNoise: EASENOISE, perDay: PERDAY});
   }
   await require('../tests/slot.js')('tools/learnsim.js'); // one Playwright run per 2 cores on this machine (tests/slot.js)
   const budget = new CB.Budget(BUDGET_MIN), // the clock starts with the compute (the slot is held), the calibration included
@@ -1917,10 +1932,15 @@ function openTable(runs) {
   // First met, per genus of --met: median question over every run, a run where it was not met counting as after QN.
   console.log(`\nFirst met (median question over the runs; >${QN}: not met in half of them or more; met in n runs):`);
   for (const name of NAMES) {
+    // (metAt is keyed by the app's units, --met names a genus: the unit whose Key is that name, coral:genus:Acropora, REE-256 6c)
     const R = runs.filter(r => r.profile === name),
+      metOf = (r, g) => {
+        const at = r.metAt || {};
+        return at[g] ?? at[Object.keys(at).find(u => u.split(':').pop() === g)];
+      },
       cell = g => {
-        const m = med(R.map(r => (r.metAt || {})[g] ?? Infinity));
-        return `${g} ${m === Infinity ? '>' + QN : m} (${R.filter(r => (r.metAt || {})[g]).length}/${R.length})`;
+        const m = med(R.map(r => metOf(r, g) ?? Infinity));
+        return `${g} ${m === Infinity ? '>' + QN : m} (${R.filter(r => metOf(r, g)).length}/${R.length})`;
       };
     console.log(`  ${name}: ${MET.map(cell).join(', ')}`);
   }

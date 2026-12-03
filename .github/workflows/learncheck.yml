@@ -139,20 +139,29 @@ jobs:
         with:
           ref: ${{ inputs.before }}
           path: before
+      # The lockfile of the CI tools (rule W12), from the commit this workflow runs on, not from `before` or `after`
+      # (either may predate tools/ci).
+      - uses: actions/checkout@v7
+        with:
+          path: ci-lock
+          sparse-checkout: tools/ci
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
-      # Playwright as the smokes install it (a temporary folder, the same pin): the package for every world (learnsim
+          cache: npm
+          cache-dependency-path: ci-lock/tools/ci/package-lock.json
+      # Playwright as the smokes install it (a temporary folder, the same lockfile): the package for every world (learnsim
       # loads it before it reads --world), Chromium for the app world only.
       - uses: actions/cache@v6
         if: inputs.world != 'rated'
         with:
           path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-1.65.1
-      - name: Install Playwright (temporary folder, nothing added to the repo)
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('ci-lock/tools/ci/package-lock.json') }}
+      - name: Install Playwright (npm ci from the tools/ci lockfile, in a temporary folder)
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm install --no-save --no-audit --no-fund playwright@1.65.1
+          cp "$GITHUB_WORKSPACE/ci-lock/tools/ci/package.json" "$GITHUB_WORKSPACE/ci-lock/tools/ci/package-lock.json" .
+          npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
           if [ "$WORLD" != rated ]; then npx playwright install --with-deps chromium; fi
       # One deadline for the whole check, set here, before the first run (the setup is not compute). Each run: the equal
       # share of CAP_MIN (or the budget input), less if the deadline is nearer; learnsim's --budget leaves a minute

@@ -42,7 +42,7 @@ const gameHelp = cur =>
     cur.startsWith('quiz-duel')
       ? ''
       : `
-  <p class="lede"><b>Typed questions</b>: once you know a genus well (from ${Math.round(100 * TYPED.from)}%), some of its questions ask you to type its name instead of picking it, more and more as it gets closer to learned: that is how you will name corals on a dive or in ReefCloud. Old names are accepted, and a small typo still counts as right, but you retype the name once to learn its spelling; <b>I don't know</b> shows the answer (it counts as a miss). A typed right answer counts in full, as much as a pick against its look-alikes: there is nothing to guess from.</p>`
+  <p class="lede"><b>Typed questions</b>: once you know a genus well (from ${Math.round(100 * TYPED.from)}%${TYPED_TRIAL.on ? ', or sooner when you keep getting it right' : ''}), some of its questions ask you to type its name instead of picking it, more and more as it gets closer to learned: that is how you will name corals on a dive or in ReefCloud. Old names are accepted, and a small typo still counts as right, but you retype the name once to learn its spelling; <b>I don't know</b> shows the answer (it counts as a miss). A typed right answer counts in full, as much as a pick against its look-alikes: there is nothing to guess from.</p>`
   }`;
 let EXAMQ = null; // the genus whose exam question is on screen (set by question, read by answer)
 // The question on screen, for Send feedback (app.js helpEnd: feedback sent from a game carries the question's unit and
@@ -62,13 +62,30 @@ const TYPEDQ_RJ = 10; // the refused texts a typed answer logs at most (typeBind
 // Every name a player may type: every genus the app knows (the slate's and the extra ones) and their old names.
 // For fish, every teaching entry and the other names it goes by (core.js treeTypeNames), read as whole names.
 const typeNames = () => {
-  // read again when the data, the subject, Pierre's curation (its names: curation.json fish.names) or the subject's own
-  // key (UNITS namesKey: the fish genera in the game, app.js sciNow) changes
-  const c = typeof CUR === 'undefined' ? null : CUR,
-    k = UNITS[SUBJ.id].namesKey ? UNITS[SUBJ.id].namesKey() : '';
-  if (!TYPEN || TYPEN.d !== DATA || TYPEN.s !== SUBJ || TYPEN.c !== c || TYPEN.k !== k)
-    TYPEN = {d: DATA, s: SUBJ, c, k, L: UNITS[SUBJ.id].names()};
+  const K = typeNamesKey();
+  if (!typeNamesHeld(K)) TYPEN = {...K, L: UNITS[SUBJ.id].names()};
   return TYPEN.L;
+};
+// The names are read again when the data, the subject, Pierre's curation (its names: curation.json fish.names) or the
+// subject's own key (UNITS namesKey: the fish genera in the game, app.js sciNow) changes.
+const typeNamesKey = () => ({
+  d: DATA,
+  s: SUBJ,
+  c: typeof CUR === 'undefined' ? null : CUR,
+  k: UNITS[SUBJ.id].namesKey ? UNITS[SUBJ.id].namesKey() : ''
+});
+const typeNamesHeld = K => !!TYPEN && TYPEN.d === K.d && TYPEN.s === K.s && TYPEN.c === K.c && TYPEN.k === K.k;
+// The index built ahead, in idle time (app.js idleSoon), whenever the photo quiz shows something and finds it out of
+// date (quizPhoto: a question, a wink or a card): building it reads every name the subject knows (a fish page: tens of
+// thousands of calls), which a typed answer would otherwise pay on the first typed question of a page or after a change
+// of its key. A typed answer then finds it ready.
+let TYPEN_SOON = 0;
+const typeNamesSoon = () => {
+  if (TYPEN_SOON || typeof idleSoon !== 'function' || typeNamesHeld(typeNamesKey())) return;
+  TYPEN_SOON = idleSoon(() => {
+    TYPEN_SOON = 0;
+    typeNames();
+  });
 };
 // rk: the class of the unit asked (app.js kindRank: its rank and its kind of name): a typed answer is read among the
 // names of that class only (a fish scientific genus, Chromis, against the genera; the IMR sub-entry Chromis names the
@@ -871,6 +888,14 @@ function recordAnswer({
     if (given) memRecalc(st(c), pmem());
   });
   const nw = seenPh.filter(p => !(s.ps || {})[p.f]).length;
+  // A species' box (model.js boxQual): whether this right answer qualifies, read before the scorer moves the bar and the
+  // photo memory, as the replay reads them.
+  const bxQ = boxQual(
+    target,
+    good,
+    exq,
+    seenPh.map(p => p.f)
+  );
   // One scorer (core.js scoreAnswer; docs/LEARNING.md "One scorer"): the question as the game had it (core.js scoreInputs
   // builds it from the question and the model's reads below, and says what each input is), logged as its scoring record
   // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
@@ -901,7 +926,9 @@ function recordAnswer({
     ex.t = (ex.t || 0) + (tq ? 1 : 0);
     ex.v = [...new Set([...ex.v, ph[0].view])];
     ex.at = tally(); // on the answer clock (model.js tally, examReady)
-    if (examPassed(target, ex)) {
+    // A species has no exam of its own: its group's, passed below (model.js grpPassed); its s.ex keeps the clock and the bar.
+    if (grpOf(target)) s.ex = ex;
+    else if (examPassed(target, ex)) {
       s.mx = Date.now(); // learned, and when (the admin's player journey; an old record's 1 is still truthy)
       delete s.ex;
       setTimeout(
@@ -923,7 +950,30 @@ function recordAnswer({
   // back, for the genus shown and for the one answered (mxKept). Only at a miss, as the full replay's lm (a mark the
   // replay kept with its bar under DOM.KEEP must not go at a right answer).
   if (!good) [target, ...(given ? [c] : [])].forEach(n => P[n] && P[n].mx && !mxKept(n) && delete P[n].mx);
+  // The species' boxes as the full replay keeps them (core.js replayProgress bxStep: the log is the reference, the next replay
+  // gives the same): the species shown, and a species given as the answer for another, unticked by the miss.
+  boxAnswer(target, good, bxQ, given ? c : '', at ? Date.parse(at) : Date.now());
   if (typeof stateBump === 'function') stateBump('rec');
+  // A species' group exam (model.js grpLearn): a right answer that leaves every species of the group at its entry with its
+  // box ticked and no variant group left passes it, and the whole set is learned together, with one toast for the group.
+  if (good) {
+    const won = grpLearn(target);
+    if (won.length) {
+      if (typeof stateBump === 'function') stateBump('rec');
+      const by = (GX(target) || {}).kind === 'sci' ? 'scientific' : 'common';
+      setTimeout(
+        () =>
+          typeof achPop === 'function' &&
+          achPop({
+            tier: 3,
+            icon: '🎓',
+            title: `${unameT(GX(target).parent)}: ${won.length} species learned`,
+            desc: `Species exam passed: ${won.length === 1 ? 'a species' : `${won.length} species`} learned by ${by} name, each right on two different days`
+          }),
+        600
+      );
+    }
+  }
   // Answer log for the RA sheet: kept until the sheet confirms it (capped), so an answer is never logged twice or lost offline.
   // Not signed in yet: the answers wait on this device (LOG0) and join the log when the player signs in (signIn), so the
   // sheet's Answers tab also gets what was played before the account existed.
@@ -1044,6 +1094,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // the chance the player had, so a miss the rust explains weighs less (pgMissW), and the expectation logged and fed to
   // the opening hold is the one the question really had.
   const warm = !!(photoQuiz(cur) && SHOWNQ && SHOWNQ.warm),
+    // The typed trial's question (q.trial, set where the question is drawn), logged |e below.
+    trial = !!(photoQuiz(cur) && SHOWNQ && SHOWNQ.trial),
     seenPh = ph.filter(p => p !== unseen && !lost.includes(p)),
     // The unit the photo of the mimicry class resembles (model.js mimUnit): a look-alike among the choices (pgLook), and
     // given instead, the mix-up its Again drills on the pair's species (rematchAdd). In a Find the X, the decoy tile of
@@ -1062,7 +1114,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // |f: a Find the X (docs/LEARNING.md "Find the X slipped into the fish quiz"): ph its own photo only, ch the four
   //   photos' units, a and pa the unit and the photo tapped;
   // |c: a comeback question (model.js comebackOf), in the hold with its own e (|w: the old gentle restart, old rows);
-  // |s: the custom quiz, right after quiz: rated as the photo quiz, told apart by the admin.
+  // |s: the custom quiz, right after quiz: rated as the photo quiz, told apart by the admin;
+  // |e: a question whose typed chance came from the typed trial (model.js TYPED_TRIAL), typed or not.
   const mq =
     modeBase(cur) +
     (photoQuiz(cur) && AUTOD ? '|d' : '') +
@@ -1076,6 +1129,9 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     // |sc, |so: a species asked by its scientific name with choices, shown with its common name underneath (sc) or alone
     // (so) (SCIQ, app.js sciShow); information only, before |kN.
     (sci ? '|' + sci.v : '') +
+    // |e: a question whose typed chance came from the typed trial (model.js TYPED_TRIAL: a unit the player is strong on
+    // before its bar reaches TYPED.from), typed or not, so the log counts the players it reached; information only, before |kN.
+    (trial ? '|e' : '') +
     (k < (photoQuiz(cur) ? 4 : nc) ? '|k' + k : '') +
     // |t: a typed question (TYPED), never with |kN; the sheet rates it with no guess rate (Code.gs guess_). Its
     // answer a is the genus read ('' for "I don't know"), the raw text goes in ty; it offered no choices (ch empty).
@@ -2367,6 +2423,7 @@ function pendRec(cur, q) {
     re,
     fd,
     ty: set.typed ? 1 : 0,
+    tr: q.trial ? 1 : 0, // the typed trial's question (model.js TYPED_TRIAL), logged |e when answered
     ex: set.exam ? 1 : 0,
     cu: q.custom ? 1 : 0,
     wm: q.warm ? Number(q.cb) || 1 : 0,
@@ -2428,6 +2485,7 @@ function pendBuild(cur, r) {
     r.kind === 'again' ? {again: 1, pr} : {},
     r.kind === 'look' ? {auto: pr.slice().sort().join('|'), pr} : {},
     r.cu ? {custom: 1} : {},
+    r.tr ? {trial: 1} : {},
     r.wm ? {warm: 1, cb: Number(r.wm) || 1} : {},
     r.sv === 'sc' || r.sv === 'so' ? {sv: r.sv} : {}
   );
@@ -2611,6 +2669,7 @@ const takePlan = cur => {
 };
 let SHOWNQ = null; // the photo-quiz question on screen (planNext)
 function quizPhoto(cur = 'quiz') {
+  typeNamesSoon(); // the typed names' index, built ahead when idle, whatever this shows (a question, a wink, a card)
   // The first-launch question first (model.js startOf): a player with no answer to it (tour skipped, or an existing
   // player) is asked on a card before the next quiz question; from CHOICE.ASK answers on it is inferred, silently.
   // A question shown and not answered (the player went to Learn and came back, or reloaded) comes back as it was, before
@@ -3238,7 +3297,11 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     // Typed (model.js TYPED): with the genus's typed share, from its progress (never on a genus under TYPED.from: no
     // draw is spent there, so a beginner's questions are unchanged); an exam question as examTyped says. Never a
     // comeback question (the player's usual choices), an Again or a duel (2 choices by design).
-    typed = !warm && (ex ? examTyped(t) : typedP(t) > 0 && Math.random() < typedP(t)),
+    // The typed trial (model.js TYPED_TRIAL): a unit the player is strong on is asked typed before its bar says so; the
+    // question carries it (trial, logged |e) so the log can count who the trial reached and how often it typed them.
+    tp = warm || ex ? 0 : typedP(t),
+    trial = tp > 0 && typedTrial(t),
+    typed = !warm && (ex ? examTyped(t) : tp > 0 && Math.random() < tp),
     // The difficulty controller (model.js PICKD.P, aimOff): the photo aimed for the target in this format, its guess
     // rate from the choices really shown: from 2 traps every choice counts; in the custom quiz the look-alikes among
     // the choices decide (4 unrelated genera picked are no 4-choice question). A typed answer has none.
@@ -3267,6 +3330,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     ];
   if (cards.length) Object.assign(q, {intro: cards, start}, lvl ? {lvl: 1} : {});
   if (typed) q.typed = 1;
+  if (trial) q.trial = 1;
   if (warm) Object.assign(q, {warm: 1, cb: Math.round(R * 1000) / 1000});
   if (sel) q.custom = 1;
   // The selection in shadow (docs/LEARNING.md "Selection in shadow"): on the ordinary draw only, the record of what two
