@@ -39,6 +39,18 @@ trusted_root() {
   [ -d "$wt/tools/.cache" ] && ln -sfn "$wt/tools/.cache" "$t/tools/.cache"  # build_fish's cache of fetched pages (untracked)
   echo "$t"
 }
+# gs_generated: does the current directory (a PR checkout, before its merge of main) keep tools/sync/Code.gs its parts
+# joined (main's tools/sync_gs.py --check, REE-380)? Then Code.gs is regenerated from the merged parts after the merge, a
+# conflict in it included, as the core block is; a branch that edited Code.gs itself, or one from before the cut, is not,
+# and its Code.gs stays with resolve_gs.py and the checks ("needs a hand").
+gs_generated() {
+  local g s
+  g=$(trusted_root "$PWD") || return 1
+  python3 -E "$g/tools/sync_gs.py" --check >/dev/null 2>&1
+  s=$?
+  rm -rf "$g"
+  return $s
+}
 # need_trusted: set T to the trusted root of the current directory (a PR checkout) once, removed when the script exits.
 need_trusted() { [ -n "${T:-}" ] || { T=$(trusted_root "$PWD") || exit 1; trap 'rm -rf "$T"' EXIT; }; }
 # running NAME|NAME...: is a queue script of that name running? (matches the bash process, never a waiter's own line)

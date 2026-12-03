@@ -38,7 +38,9 @@ with the reason, and nothing is written.
 
 The join is one function for any parts list (REE-380 step 1): join_parts(parts, head, tail), with load_parts reading a list
 file the same way for another directory, list file and name pattern; core.js is join() (OPEN and CLOSE around the parts), and
-tools/sync_gs.py joins the sheet script's parts the same way and checks tools/sync/Code.gs against them, read-only.
+tools/sync_gs.py joins the sheet script's parts (tools/sync/src/*.gs, then this block) the same way into tools/sync/Code.gs
+(REE-380 step 2). --fix here writes core.js and the block in Code.gs; tools/sync_gs.py --fix writes all of Code.gs from both
+lists of parts. A core part changed: this --fix is enough; a sheet part changed: tools/sync_gs.py --fix.
 """
 import argparse, os, re, subprocess, sys
 
