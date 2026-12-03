@@ -29,8 +29,9 @@ const ctx = {
   cover: g => (g.qt ? {f: 'x'} : null),
   thumb: p => `src="${p.f}.webp"`,
   uname: n => `<i>${(GEN[n] && GEN[n].name) || n}</i>`,
+  unameT: n => (GEN[n] && GEN[n].name) || n.replace(/^coral:genus:/, ''),
   hr: k => '#' + k,
-  lookOf: n => (n === 'Porites' ? ['Montipora', 'Goniopora'] : []),
+  lookOf: n => (n === 'Porites' ? ['coral:genus:Montipora', 'coral:genus:Goniopora'] : []),
   glossAll: L => L.map(x => `<span class="gt" tabindex="0" role="button" data-gt="t">${x}</span>`),
   gloss: x => x,
   esrcHtml: s => s.t,
@@ -79,6 +80,11 @@ test('a Learn list card is one link to its sheet, its name, over the whole card;
     L.filter(a => !a.includes('class="tipsheet"')).forEach(a => assert.match(a, /href="#cmp-/));
   }
   assert.strictEqual(links(cards()[0]).length, 3, 'the coral card: its sheet and its two Compare pages');
+  // the look-alikes are shown by their names; the comparison links keep the ids (REE-256 step 6c, Codex review)
+  const note = tipCard('Porites');
+  assert.ok(note.includes('<i>Montipora</i>') && note.includes('<i>Goniopora</i>'), 'look-alikes by their names');
+  assert.ok(!/<i>[^<]*coral:genus:/.test(note), 'no scheme id shown');
+  assert.ok(note.includes('#cmp-Porites|coral:genus:Montipora'), 'the link keeps the id');
   // the stretched link and what sits above it
   assert.match(css, /\.lcard \.tipsheet::after \{[^}]*position: absolute;[^}]*inset: 0;/);
   assert.match(css, /\.lcard a:not\(\.tipsheet\),\n\.lcard \[data-gt\] \{[^}]*z-index: 1;/);

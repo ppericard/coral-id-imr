@@ -71,7 +71,7 @@ test('a confirmed answer is kept about 14 days, then dropped; never the answers 
   const s = loadCodeGs(withData()),
     A = page(s, {SYNC: acct()});
   A.play('k1');
-  A.play('k2', 'Porites', 0);
+  A.play('k2', 'coral:genus:Porites', 0);
   await A.syncPush();
   eq(idsOf(s), ['k1', 'k2']);
   eq(A.ctx.SYNC.log.length, 0, 'the queue drops them once confirmed');
@@ -81,7 +81,11 @@ test('a confirmed answer is kept about 14 days, then dropped; never the answers 
     R.L.every(x => Math.abs(x[0] - Date.now()) < 60e3),
     'with the time they were confirmed'
   );
-  assert.strictEqual(R.L[0][1].ch, 'Acropora Montipora Porites Pocillopora', 'the answer whole, as it was queued');
+  assert.strictEqual(
+    R.L[0][1].ch,
+    ['Acropora', 'Montipora', 'Porites', 'Pocillopora'].map(n => 'coral:genus:' + n).join(' '),
+    'the answer whole, as it was queued'
+  );
   // 13.9 and 14.1 days later: the older one goes at the next write, the other stays.
   aged(A, [14.1 * DAY, 13.9 * DAY]);
   eq(
@@ -104,9 +108,9 @@ test('a restored sheet gets the answers confirmed since its backup again, once, 
   A.play('r1');
   await A.syncPush();
   const snap = snapshot(s); // the backup: r1 in it
-  A.play('r2', 'Porites');
+  A.play('r2', 'coral:genus:Porites');
   await A.syncPush();
-  A.play('r3', 'Montipora', 0);
+  A.play('r3', 'coral:genus:Montipora', 0);
   await A.syncPush();
   eq(idsOf(s), ['r1', 'r2', 'r3']);
   eq(keptIds(A), ['r1', 'r2', 'r3']);
@@ -148,12 +152,12 @@ test('a restart before the confirmation: the answer goes again, is logged once a
   const A = page(s, {SYNC: acct(), lost: (k, b, n) => n === lose});
   A.play('s0');
   await A.syncPush();
-  A.play('s1', 'Porites');
+  A.play('s1', 'coral:genus:Porites');
   lose = A.reqs.length; // the save: logged on the sheet, its reply never comes
   await A.syncPush();
   eq([idsOf(s), A.ctx.SYNC.log.map(a => a.id), keptIds(A)], [['s0', 's1'], ['s1'], ['s0']], 'still queued here');
   // Another answer queued, then the app closed before any send (the account record as syncSoon stores it).
-  A.play('s2', 'Montipora', 0);
+  A.play('s2', 'coral:genus:Montipora', 0);
   A.store.set('reefid-account', A.ctx.SYNC);
   const B = restart(A, s);
   await B.syncPull();
@@ -167,7 +171,7 @@ test('the resend goes a batch at a time beside the queue, never past what one se
   A.play('b0');
   await A.syncPush();
   // 1,200 answers confirmed by the old address, none of them on the restored sheet.
-  const many = Array.from({length: 1200}, (_, i) => [Date.now() - DAY, qa('m' + i, 'Acropora', 1, T(1000 + i))]);
+  const many = Array.from({length: 1200}, (_, i) => [Date.now() - DAY, qa('m' + i, 'coral:genus:Acropora', 1, T(1000 + i))]);
   A.store.set(KEY, {...rec(A), L: [...rec(A).L, ...many]});
   const s2 = restoreOf(snapshot(s));
   // The sheet over its cap on new answers: the save with a batch is refused, the next tries go without it.
@@ -204,7 +208,7 @@ test('the resend goes a batch at a time beside the queue, never past what one se
   assert.strictEqual(got.filter(id => /^m/.test(id)).length, 1200);
   // A queue already near what one send logs: the batch only fills the room left.
   const D = restart(B, s2, {url: 'https://script.google.com/macros/s/again/exec'});
-  D.ctx.SYNC.log = Array.from({length: 1800}, (_, i) => qa('w' + i, 'Acropora', 1, T(5000 + i)));
+  D.ctx.SYNC.log = Array.from({length: 1800}, (_, i) => qa('w' + i, 'coral:genus:Acropora', 1, T(5000 + i)));
   await D.syncPush();
   const first = sentIds(D.reqs.find(r => r.kind === 'post'));
   assert.strictEqual(first.length, D.ACKED.SEND, 'the queue and 200 of the kept: 2,000 in all');
@@ -212,7 +216,7 @@ test('the resend goes a batch at a time beside the queue, never past what one se
 
 test('the record never holds more than ACKED.MAX, a full backlog still held after a busy included', async () => {
   const s = loadCodeGs(withData()),
-    full = Array.from({length: 2000}, (_, i) => [Date.now() - DAY, qa('h' + i, 'Acropora', 1, T(100 + i))]),
+    full = Array.from({length: 2000}, (_, i) => [Date.now() - DAY, qa('h' + i, 'coral:genus:Acropora', 1, T(100 + i))]),
     A = page(s, {SYNC: acct(), ls: {[KEY]: JSON.stringify({n: 'Ana', u: URL0, L: [], r: full, h: Date.now() + 36e5})}});
   A.play('n1');
   await A.syncPush();
@@ -226,7 +230,7 @@ test('the record is the account’s: another account’s is never sent, sign-out
     A = page(s, {
       SYNC: acct(),
       url: URL2,
-      ls: {[KEY]: JSON.stringify({n: 'Ben', u: URL0, L: [[Date.now(), qa('x1', 'Acropora', 1, T(1))]], r: []})}
+      ls: {[KEY]: JSON.stringify({n: 'Ben', u: URL0, L: [[Date.now(), qa('x1', 'coral:genus:Acropora', 1, T(1))]], r: []})}
     });
   A.play('a1');
   await A.syncPush();
@@ -257,7 +261,7 @@ test('the record is the account’s: another account’s is never sent, sign-out
 test('signed out: on a new address, the answers played here in the last 14 days are queued again, once', () => {
   const s = loadCodeGs(withData()),
     now = Date.now(),
-    a = (id, ago) => qa(id, 'Acropora', 1, new Date(now - ago).toISOString()),
+    a = (id, ago) => qa(id, 'coral:genus:Acropora', 1, new Date(now - ago).toISOString()),
     log0 = [a('o1', 20 * DAY), a('o2', 3 * DAY), a('o3', DAY), a('o4', 0)];
   const ls = {'reefid-log0': JSON.stringify(log0), 'reefid-anonq': JSON.stringify([log0[3]]), 'reefid-anon-resent': '"2026-11-03"'};
   // No address known yet (the first start with this code): it takes this one, nothing queued.

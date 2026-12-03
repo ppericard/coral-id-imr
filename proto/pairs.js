@@ -93,10 +93,10 @@ const MEMORY = {
         {n, v: 'macro'}
       ],
       face: (c, size) =>
-        `<img src="${thumbSrc(c.n, c.v, size)}" alt="${esc(c.n)}, ${c.v === 'wide' ? 'colony' : 'corallites'}"><small>${c.v === 'wide' ? 'Colony' : DATA.gen[c.n].levels === 2 ? 'Close-up' : 'Corallites'}</small><b><i>${esc(c.n)}</i></b>`,
-      aria: c => `${c.n}, ${c.v === 'wide' ? 'colony' : 'corallites'}`,
+        `<img src="${thumbSrc(c.n, c.v, size)}" alt="${esc(unameT(c.n))}, ${c.v === 'wide' ? 'colony' : 'corallites'}"><small>${c.v === 'wide' ? 'Colony' : DATA.gen[c.n].levels === 2 ? 'Close-up' : 'Corallites'}</small><b><i>${esc(unameT(c.n))}</i></b>`,
+      aria: c => `${unameT(c.n)}, ${c.v === 'wide' ? 'colony' : 'corallites'}`,
       credit: c => (typeof photoSrc === 'function' ? photoSrc(viewPhoto(c.n, c.v)) : ''),
-      said: n => `<p><a href="${genLink(n)}"><i>${esc(n)}</i></a>: ${esc(tipsText(DATA.gen[n]))}</p>`,
+      said: n => `<p><a href="${genLink(n)}"><i>${esc(unameT(n))}</i></a>: ${esc(tipsText(DATA.gen[n]))}</p>`,
       photo: c => (viewPhoto(c.n, c.v) || {}).f,
       seen: () => {}
     })

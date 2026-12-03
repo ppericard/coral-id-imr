@@ -65,11 +65,15 @@ test('sync: the merge keeps the more recent selection of each subject and leaves
     [ck]: JSON.stringify({g: ['Favites', 'Porites'], t: 9}),
     [fk]: JSON.stringify({g: ['a', 'b'], t: 3})
   });
-  assert.deepStrictEqual(plain(mem[ck].g), ['Favites', 'Porites'], 'a newer selection of the account replaces this device’s');
+  assert.deepStrictEqual(
+    plain(mem[ck].g),
+    ['coral:genus:Favites', 'coral:genus:Porites'],
+    'a newer selection of the account replaces this device’s, its units taken into the scheme (step 6c)'
+  );
   assert.deepStrictEqual(plain(mem[fk].g), ['a', 'b'], 'the fish selection arrives under its own key');
   assert.ok(!(sk in mem), 'a subject the copy lacks is left alone');
   run({[ck]: JSON.stringify({g: ['x', 'y'], t: 2}), [fk]: 'not json'});
-  assert.deepStrictEqual(plain(mem[ck].g), ['Favites', 'Porites'], 'an older one never wins');
+  assert.deepStrictEqual(plain(mem[ck].g), ['coral:genus:Favites', 'coral:genus:Porites'], 'an older one never wins');
   assert.deepStrictEqual(plain(mem[fk].g), ['a', 'b'], 'a broken value changes nothing');
 });
 

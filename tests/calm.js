@@ -36,6 +36,9 @@ const calm = b => {
     const c = await nc({reducedMotion: 'reduce', ...o});
     await c.addInitScript({path: LIGHTSTUB});
     await c.addInitScript({path: FACHECK});
+    // A smoke that asks (REEFID_IDVISIBLE=1: tests/pages.smoke.js) has the text on every page of every context read for a unit's id
+    // shown as a name (tests/idvisible.js); what it finds is in idvisible.hits, which that smoke fails on at its end.
+    if (process.env.REEFID_IDVISIBLE) await require('./idvisible.js').install(c);
     return c;
   };
   return b;

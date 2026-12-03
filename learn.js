@@ -750,16 +750,30 @@ function classics() {
 // (curation.json "mont" {"A|B": {v, a, b}}) wins; otherwise the view the comparison is about (most pairs are told apart
 // on the corallites; these on the closer view) and, in that view, the two photos that come first (IMR, then curated)
 // with the same growth form.
-const MONT_V = {
-  'Pocillopora|Stylophora': 'medium',
-  'Acropora|Anacropora': 'medium',
-  'Acropora|Cyphastrea': 'medium',
-  'Acropora|Echinopora': 'medium',
-  'Goniopora|Porites': 'medium',
-  'Danafungia|Fungia': 'medium',
-  'Fungia|Lithophyllon': 'medium',
-  'Danafungia|Lithophyllon': 'medium'
-};
+// (written with the genus names; the pair's key has its units in the spelling they have, core.js unitIn, REE-256 step 6c)
+const MONT_V = Object.fromEntries(
+  Object.entries({
+    'Pocillopora|Stylophora': 'medium',
+    'Acropora|Anacropora': 'medium',
+    'Acropora|Cyphastrea': 'medium',
+    'Acropora|Echinopora': 'medium',
+    'Goniopora|Porites': 'medium',
+    'Danafungia|Fungia': 'medium',
+    'Fungia|Lithophyllon': 'medium',
+    'Danafungia|Lithophyllon': 'medium'
+  }).map(([k, v]) => [
+    k
+      .split('|')
+      .map(n =>
+        unitIn(
+          SUBJECTS.find(S => S.flat),
+          n
+        )
+      )
+      .join('|'),
+    v
+  ])
+);
 // The admin can hide a comparison until good examples exist (curation.json "mont" {"A|B": {hide: true}}, admin
 // Montages), and pick "all" as the view to pair photos of nearby zoom levels.
 // A subject with one view (SUBJECTS views: the fish, the sea slugs) has no view to pick: its entry's v is a phase, as the
