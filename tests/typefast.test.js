@@ -401,6 +401,190 @@ function treeNameIndexRef(F, cur) {
   return out;
 }
 
+// The build of the typed names and of their index before it read each name once (REE-381): every name through
+// typeNormAll and typeForms at each use, typeKnown's own bookkeeping of the entries made (keep, own, seen, have) beside
+// treeTypeNames's, treeNameIndex reading Pierre's word for each name. Kept word for word (the names in their original
+// form), run inside core.js's source in place of the new ones.
+function treeTypeNamesMain(gen, drop = '', known = []) {
+  const out = [],
+    at = new Map(),
+    add = (k, g, x, i, oft, sc) => {
+      if (!k) return;
+      let G = at.get(k);
+      if (!G) at.set(k, (G = new Map()));
+      const o = G.get(g);
+      if (o) return typeWiden(o, sc);
+      const e = {k, g, old: i ? x : '', alt: i ? 1 : 0, nm: x, ...(oft ? {oft} : {}), ...(sc ? {sc} : {})};
+      out.push(e);
+      G.set(g, e);
+    },
+    scOf = (g, x) => (g.scopes || {})[x],
+    oftOf = (g, k) => (g.oft || []).find(([, o]) => typeNormAll(o) === k);
+  Object.values(gen || {}).forEach(g =>
+    (g.names || [g.name]).forEach((x, i) => {
+      const k = typeNormAll(x);
+      add(k, g.id, x, i, oftOf(g, k), scOf(g, x));
+    })
+  );
+  const d = typeNormAll(drop);
+  if (!d) return out;
+  const cut = new RegExp("^([A-Za-z][A-Za-z '-]*?)[ -]*" + d + '(?:es)?$', 'i'),
+    short = out
+      .map(o => {
+        const x = o.old && typeNormAll(o.old) === o.k ? o.old : (gen[o.g].names || [gen[o.g].name])[0],
+          m = String(x || '').match(cut),
+          k = m ? typeNormAll(m[1]) : '';
+        const one = o.k.endsWith(d + 'es') ? [o.k.slice(0, -2), x.replace(/es$/i, '')] : o.k.endsWith(d) ? [o.k + 'es', x + 'es'] : null;
+        return m && k.length >= 3 && k !== o.k
+          ? [
+              {k, g: o.g, x: m[1].trim(), oft: o.oft, sc: o.sc},
+              {k: k + 's', g: o.g, x: m[1].trim() + 's', oft: o.oft, sc: o.sc},
+              ...(one ? [{k: one[0], g: o.g, x: one[1].trim(), own: !o.old, oft: o.oft, sc: o.sc}] : [])
+            ]
+          : [];
+      })
+      .flat(),
+    near = (a, b) => typeDist(a, b) <= TYPE.tol(Math.min(a.length, b.length));
+  const byLen = new Map(),
+    bits = new Map(),
+    reach = new Map(),
+    lensNear = n => {
+      if (reach.has(n)) return reach.get(n);
+      const ms = [...byLen.keys()].map(m => [m, TYPE.tol(Math.min(m, n))]).filter(([m, t]) => Math.abs(m - n) <= t);
+      reach.set(n, ms);
+      return ms;
+    },
+    clash = s => {
+      const a = bits.get(s.k);
+      for (const [m, t] of lensNear(s.k.length))
+        for (const [k, gs] of byLen.get(m)) {
+          if (!(gs.size > 1 || !gs.has(s.g))) continue;
+          let x = a & ~bits.get(k),
+            y = bits.get(k) & ~a;
+          for (let i = 0; i < t; i++) ((x &= x - 1), (y &= y - 1));
+          if (!x && !y && near(s.k, k)) return true;
+        }
+      return false;
+    };
+  [...out, ...short].forEach(o => {
+    if (!byLen.has(o.k.length)) byLen.set(o.k.length, new Map());
+    const L = byLen.get(o.k.length);
+    if (!L.has(o.k)) {
+      L.set(o.k, new Set());
+      let b = 0;
+      for (let i = 0; i < o.k.length; i++) b |= 1 << (o.k.charCodeAt(i) % 32);
+      bits.set(o.k, b);
+    }
+    L.get(o.k).add(o.g);
+  });
+  short.filter(s => !clash(s)).forEach(s => add(s.k, s.g, s.x, s.own ? 0 : 1, s.oft, s.sc));
+  Object.values(gen || {})
+    .filter(g => !g.rank)
+    .forEach(g =>
+      (g.names || [g.name]).forEach(
+        (x, i) =>
+          !(g.sciNames || []).includes(x) &&
+          typeForms(x).forEach(y => add(typeNormAll(y), g.id, y, i, oftOf(g, typeNormAll(x)), scOf(g, x)))
+      )
+    );
+  typeKnown(out, known);
+  typeOff(out, known);
+  return out;
+}
+function typeOffMain(out, known) {
+  (known || [])
+    .filter(e => e.off)
+    .forEach(e => {
+      const ks = new Set([e.x, ...typeForms(e.x)].map(typeNormAll));
+      for (let i = out.length - 1; i >= 0; i--) if (out[i].g === e.off && ks.has(out[i].k)) out.splice(i, 1);
+      ks.forEach(k => !out.some(o => o.k === k && o.known) && out.push({k, g: '', old: e.x, alt: 1, known: 1, w: 1}));
+    });
+}
+function typeKnownMain(out, known) {
+  const have = new Set(out.filter(o => !o.known).map(o => o.k)),
+    seen = new Set(out.map(o => o.k + '|' + o.g)),
+    own = new Map(),
+    keep = o => {
+      if (o.known) return;
+      let G = own.get(o.k);
+      if (!G) own.set(o.k, (G = new Map()));
+      if (!G.has(o.g)) G.set(o.g, o);
+    };
+  out.forEach(keep);
+  (known || [])
+    .filter(e => e.g)
+    .forEach(e =>
+      [e.x, ...(['ss', 'gs'].includes(e.vr) ? [] : typeForms(e.x))].forEach(y => {
+        const k = typeNormAll(y);
+        if (k.length < 3) return;
+        if (seen.has(k + '|' + e.g)) {
+          const G = own.get(k),
+            o = G && G.get(e.g);
+          if (o && e.oft && !o.oft) o.oft = e.oft;
+          if (o) typeWiden(o, e.sc);
+          return;
+        }
+        seen.add(k + '|' + e.g);
+        have.add(k);
+        const n = {
+          k,
+          g: e.g,
+          old: y,
+          alt: 1,
+          vr: e.vr,
+          ...(e.n ? {n: e.n, of: e.of} : {}),
+          ...(e.oft ? {oft: e.oft} : {}),
+          ...(e.sc ? {sc: e.sc} : {})
+        };
+        out.push(n);
+        keep(n);
+      })
+    );
+  (known || [])
+    .filter(e => !e.g)
+    .forEach(({x, w}) =>
+      [x, ...typeForms(x)].forEach(y => {
+        const k = typeNormAll(y);
+        if (k.length >= 3 && !have.has(k)) (have.add(k), out.push({k, g: '', old: y, alt: 1, known: 1, ...(w ? {w: 1} : {})}));
+      })
+    );
+}
+function treeNameIndexMain(F, cur) {
+  const out = [],
+    fam = new Map(((F && F.families) || []).map(f => [f.id, f])),
+    C = Object.fromEntries(Object.entries(cur || {}).map(([x, v]) => [typeNormAll(x), v || {}])),
+    put = (x, g, vr, n, of, sc) => {
+      if (!x || !fam.has(g)) return;
+      const c = (C[typeNormAll(x)] || {})[g];
+      if (c === 'off') return out.push({x, g: '', vr: 'w', w: 1, off: g});
+      const o = c === 'often' && fam.get(g) ? [fam.get(g).name, x] : null,
+        whole = ['on', 'often'].includes(c);
+      out.push({x, g, vr, ...(n ? {n, of} : {}), ...(o ? {oft: o} : {}), ...(sc && sc.length && !whole ? {sc} : {})});
+    };
+  const game = ((F && F.species) || []).filter(s => s.circle && !s.out && s.family);
+  game.forEach(s => {
+    [...(s.cn || []), ...(s.cnr || [])].forEach(L => L.forEach(x => put(x, s.family, 'sp', 0, 0, [s.id])));
+    [s.name, s.now].forEach(x => put(x, s.family, 'ss', 0, 0, [s.id]));
+  });
+  const inGame = new Set(game.map(s => s.genus));
+  ((F && F.genera) || [])
+    .filter(g => inGame.has(g.id))
+    .forEach(g => (put(g.name, g.family, 'gs', 0, 0, g.species), put(g.common, g.family, 'gc', 0, 0, g.species)));
+  ((F && F.vn) || []).forEach(([x, owners]) => {
+    const P = C[typeNormAll(x)] || {};
+    (owners || []).forEach(([g, r, n, of, sp]) => {
+      const c = P[g];
+      put(x, g, 'k', n, of, c === 'on' || c === 'often' ? null : sp);
+    });
+  });
+  Object.entries(cur || {}).forEach(([x, v]) =>
+    Object.entries(v || {}).forEach(([g, c]) => {
+      if ((c === 'on' || c === 'often') && !out.some(e => e.g === g && typeNormAll(e.x) === typeNormAll(x))) put(x, g, 'cur');
+    })
+  );
+  return out;
+}
+
 // core.js's source with some of its functions replaced (by a reference, or a mutant of the new one; {name: source}),
 // loaded as a module.
 const CORE_SRC = fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'),
@@ -415,7 +599,18 @@ const CORE_SRC = fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'),
   },
   asIn = (f, name) => '  ' + f.toString().replace(f.name, name) + '\n',
   // the code before: typeKnown and treeNameIndex as they were, with either reading of treeTypeNames
-  BEFORE = {typeKnown: asIn(typeKnownRef, 'typeKnown'), treeNameIndex: asIn(treeNameIndexRef, 'treeNameIndex')};
+  BEFORE = {
+    typeKnown: asIn(typeKnownRef, 'typeKnown'),
+    typeOff: asIn(typeOffMain, 'typeOff'),
+    treeNameIndex: asIn(treeNameIndexRef, 'treeNameIndex')
+  },
+  // the whole build as it was before each name was read once (REE-381)
+  MAIN = {
+    treeTypeNames: asIn(treeTypeNamesMain, 'treeTypeNames'),
+    typeKnown: asIn(typeKnownMain, 'typeKnown'),
+    typeOff: asIn(typeOffMain, 'typeOff'),
+    treeNameIndex: asIn(treeNameIndexMain, 'treeNameIndex')
+  };
 
 // A made-up tree whose short forms often fall within the tolerance of another unit's name or short form: names of a
 // few letters at every length around the tolerance's step (6 / 7 letters), some the same stem as another unit's, some
@@ -547,7 +742,10 @@ test('treeTypeNames: the names of the readings before, in their order, on every 
     ["a unit's key not kept (read twice)", 'G.set(g, e);', ''],
     ['an index name a unit has: no entry found', 'o = G && G.get(e.g);', 'o = undefined;', 'typeKnown'],
     ["an index name a unit has: another unit's entry", 'o = G && G.get(e.g);', 'o = G && G.values().next().value;', 'typeKnown'],
-    ['an index name added: not kept for the next', 'keep(n);', '', 'typeKnown']
+    ['an index name added: not kept for the next', 'G.set(e.g, n);', '', 'typeKnown'],
+    ['an index name added: its key not kept', 'if (!G) at.set(k, (G = new Map()));', 'G = G || new Map();', 'typeKnown'],
+    ['a known word taking the key of a unit name', '!at.has(k) && !loose.has(k)', '!loose.has(k)', 'typeKnown'],
+    ['a known word taken twice', '!at.has(k) && !loose.has(k)', '!at.has(k)', 'typeKnown']
   ].forEach(([what, from, to, fn = 'treeTypeNames']) => {
     const src = fn === 'typeKnown' ? TK : TTN;
     assert.strictEqual(src.split(from).length, 2, `${what}: ${from} occurs once in ${fn}`);
@@ -611,7 +809,12 @@ test('treeNameIndex: the index of the code before, with and without exceptions; 
   // word again and drops the species of a name on or often (whole), so a word read wrong or not at all gives the same index.
   const TNI = fnOf('treeNameIndex');
   [
-    ["Pierre's word read for another family", 'const c = (C[typeNormAll(x)] || {})[g];', "const c = (C[typeNormAll(x)] || {})[''];"],
+    [
+      "Pierre's word read for another family",
+      'const c = any ? (C[nrm(x)] || none)[g] : undefined;',
+      "const c = any ? (C[nrm(x)] || none)[''] : undefined;"
+    ],
+    ["Pierre's words never read", 'const c = any ?', 'const c = false ?'],
     ['off never read', "if (c === 'off')", "if (c === 'of')"],
     ['often not the whole family', "whole = ['on', 'often'].includes(c)", "whole = ['on'].includes(c)"]
   ].forEach(([what, from, to]) => {
@@ -622,4 +825,82 @@ test('treeNameIndex: the index of the code before, with and without exceptions; 
       `mutant not caught: ${what}`
     );
   });
+});
+
+// The typed names of every subject's real data, as the app builds them (the name index, then the units' names), are
+// entry for entry, key for key and in the same order those of the build before each name was read once (REE-381): the
+// common names (the fish families, their other names, the index's species names and genus common names) and the scientific
+// ones (the fish genera and the index's species and genus names, the sea slugs' genera and species, the corals' genera),
+// with the subject's word dropped and without, with no exceptions, the real ones (curation.json) and made-up ones.
+test('typed names and their index: the build of main entry for entry, on the real data of every subject', () => {
+  seed = 99;
+  const SL = read('seaslug.json'),
+    CUR = read('curation.json'),
+    X = C.treeGen(F, {}, {}),
+    sp = new Map(F.species.map(s => [s.id, s])),
+    genera = [];
+  F.genera.forEach(G => {
+    const L = (G.species || []).map(id => sp.get(id)).filter(s => s && s.circle === 1);
+    if (L.length && X.gen[G.family] && X.gen[G.family].circle === 1)
+      ((X.gen[G.id] = {id: G.id, name: G.name, rank: 'genus', names: [G.name]}), genera.push(G.id));
+  });
+  const familyUnits = sci =>
+      Object.fromEntries(Object.entries(X.gen).filter(([n, g]) => g.rank !== 'species' && (g.rank !== 'genus' || sci.has(n)))),
+    some = new Set(genera.filter(() => rnd() < 0.5)),
+    names = [...F.species.flatMap(s => [...(s.cn || []).flat(), s.name]), ...F.genera.flatMap(g => [g.name, g.common])].filter(Boolean),
+    fams = F.families.map(f => f.id),
+    curs = [
+      undefined,
+      (CUR.fish || {}).names,
+      {razorfish: {'f:Wrasses': 'off', 'f:Shrimpfishes': 'often'}, Tuskfish: {'f:Wrasses': 'on'}, Chromis: {'f:Damselfishes': 'often'}},
+      ...Array.from({length: 6}, () =>
+        Object.fromEntries(
+          Array.from({length: 1 + Math.floor(rnd() * 25)}, () => [
+            pick(names),
+            Object.fromEntries([[pick(fams), pick(['off', 'on', 'often'])]])
+          ])
+        )
+      )
+    ],
+    wordDrop = C.subjectOf('fish').typeDrop,
+    slugAll = C.treeGen(SL, {}, undefined, 'genus').gen,
+    slugGenera = Object.fromEntries(Object.entries(slugAll).filter(([, g]) => g.rank !== 'species')),
+    corals = Object.fromEntries(Object.keys(D.gen).map(n => [n, {id: n, name: n, rank: 'genus'}]));
+  // the units, the word to drop and the file the index is read from (none: no index), each with its name
+  const cases = [
+    ...curs.flatMap((cur, i) =>
+      [
+        ['fish families (common names)', familyUnits(new Set())],
+        ['fish families and some genera', familyUnits(some)],
+        ['fish families and every genus (scientific names)', familyUnits(new Set(genera))]
+      ].flatMap(([what, units]) => [
+        [`${what}, exceptions ${i}`, units, wordDrop, F, cur],
+        [`${what}, exceptions ${i}, no word dropped`, units, '', F, cur]
+      ])
+    ),
+    ['fish, no index', familyUnits(new Set(genera)), wordDrop, null, undefined],
+    ['sea slugs, genera', slugGenera, C.subjectOf('seaslug').typeDrop || '', null, undefined],
+    ['sea slugs, genera and species', slugAll, C.subjectOf('seaslug').typeDrop || '', null, undefined],
+    ['sea slugs, a word dropped', slugAll, 'doris', null, undefined],
+    ['sea slugs, a word dropped, the sea slugs file as an index', slugGenera, 'doris', SL, {}],
+    ['corals', corals, C.subjectOf('coral').typeDrop || '', null, undefined],
+    ['corals, a word dropped', corals, 'pora', null, undefined]
+  ];
+  const build = (M, [, units, drop, R, cur]) => M.treeTypeNames(units, drop, R ? M.treeNameIndex(R, cur) : []),
+    old = coreWith(MAIN),
+    seen = new Set();
+  cases.forEach(c => {
+    const want = build(old, c),
+      got = build(C, c);
+    assert.ok(want.length > 0, c[0]);
+    assert.deepStrictEqual(got, want, c[0]);
+    // the order of the keys of each entry too (the entries are read as written out)
+    assert.deepStrictEqual(JSON.stringify(got), JSON.stringify(want), c[0] + ' (written out)');
+    // building again from the same arguments gives the same (nothing is kept from one build to the next)
+    assert.deepStrictEqual(build(C, c), want, c[0] + ' (again)');
+    want.forEach(e => seen.add(e.known ? 'known' : e.vr || (e.alt ? 'other name' : 'own name')));
+  });
+  // every kind of entry is met: the units' own names and their other names, the index's roles (a species' common name,
+  // a species' scientific name, a genus's, a genus's common name, a kind word) and the words owned by none
+  ['own name', 'other name', 'sp', 'ss', 'gs', 'gc', 'k', 'known'].forEach(w => assert.ok(seen.has(w), `${w} not met`));
 });

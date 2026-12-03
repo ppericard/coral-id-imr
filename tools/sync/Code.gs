@@ -7536,6 +7536,16 @@ const CORE_ = (function () { const module = {exports: {}};
       .toLowerCase()
       .normalize('NFD')
       .replace(/[^a-z]/g, '');
+  // A text function read once per distinct text, for one build of the typed names or of their index (the same names recur
+  // across units, species and the index): the same reading as f, which must give a value other than undefined.
+  const typeMemo = f => {
+    const m = new Map();
+    return s => {
+      let v = m.get(s);
+      if (v === undefined) m.set(s, (v = f(s)));
+      return v;
+    };
+  };
   // Every name a player may type for the fish entries gen (treeGen; docs/FISH_PATH.md "Typed family names",
   // docs/spec/fish.md "The name index"): [{k, g, old, alt}], old = the name typed when it is not the entry's own (read
   // as the entry), alt marks those as other names, not old ones; a name two entries share names both (typeMatchIn
@@ -7545,6 +7555,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // names below the entries, read as the entry they lift to, and the words owned by none, read as such ({known}).
   function treeTypeNames(gen, drop = '', known = []) {
     const out = [],
+      // each name read once, in each number (typeMemo)
+      nrm = typeMemo(typeNormAll),
+      forms = typeMemo(typeForms),
       // each key of a unit once: key → unit → its entry in out
       at = new Map(),
       // sc: the species a name designates when it names part of the unit only; one key of a unit read by two
@@ -7560,22 +7573,22 @@ const CORE_ = (function () { const module = {exports: {}};
         G.set(g, e);
       },
       scOf = (g, x) => (g.scopes || {})[x],
-      oftOf = (g, k) => (g.oft || []).find(([, o]) => typeNormAll(o) === k);
+      oftOf = (g, k) => (g.oft || []).find(([, o]) => nrm(o) === k);
     Object.values(gen || {}).forEach(g =>
       (g.names || [g.name]).forEach((x, i) => {
-        const k = typeNormAll(x);
+        const k = nrm(x);
         add(k, g.id, x, i, oftOf(g, k), scOf(g, x));
       })
     );
-    const d = typeNormAll(drop);
+    const d = nrm(drop);
     if (!d) return out;
     const cut = new RegExp("^([A-Za-z][A-Za-z '-]*?)[ -]*" + d + '(?:es)?$', 'i'),
       short = out
         .map(o => {
           // a unit's own name (old '') is never read from old: an empty name is no key
-          const x = o.old && typeNormAll(o.old) === o.k ? o.old : (gen[o.g].names || [gen[o.g].name])[0],
+          const x = o.old && nrm(o.old) === o.k ? o.old : (gen[o.g].names || [gen[o.g].name])[0],
             m = String(x || '').match(cut),
-            k = m ? typeNormAll(m[1]) : '';
+            k = m ? nrm(m[1]) : '';
           // the short form and its plural, and the name's own plural or singular ("Triggers", "Triggerfishes",
           // "Frogfish": plain right answers, not spellings to fix)
           const one = o.k.endsWith(d + 'es') ? [o.k.slice(0, -2), x.replace(/es$/i, '')] : o.k.endsWith(d) ? [o.k + 'es', x + 'es'] : null;
@@ -7636,13 +7649,11 @@ const CORE_ = (function () { const module = {exports: {}};
       .filter(g => !g.rank)
       .forEach(g =>
         (g.names || [g.name]).forEach(
-          (x, i) =>
-            !(g.sciNames || []).includes(x) &&
-            typeForms(x).forEach(y => add(typeNormAll(y), g.id, y, i, oftOf(g, typeNormAll(x)), scOf(g, x)))
+          (x, i) => !(g.sciNames || []).includes(x) && forms(x).forEach(y => add(nrm(y), g.id, y, i, oftOf(g, nrm(x)), scOf(g, x)))
         )
       );
-    typeKnown(out, known);
-    typeOff(out, known);
+    typeKnown(out, known, at, nrm, forms);
+    typeOff(out, known, nrm, forms);
     return out;
   }
   // One key of a unit read by two names: the wider of the two (no sc: the whole unit; else the species of both).
@@ -7654,47 +7665,38 @@ const CORE_ = (function () { const module = {exports: {}};
   // Pierre's 'off' (curation.json fish.names, treeNameIndex: {x, off: family id}), applied once every name is in: no name
   // of that family, in either number, reads x any more, whatever brought it (a genus's common name, the family's own,
   // Chromis); the name is known (another unit's names, at any rank, still read before it: typeMatchIn).
-  function typeOff(out, known) {
+  function typeOff(out, known, nrm, forms) {
     (known || [])
       .filter(e => e.off)
       .forEach(e => {
-        const ks = new Set([e.x, ...typeForms(e.x)].map(typeNormAll));
+        const ks = new Set([e.x, ...forms(e.x)].map(nrm));
         for (let i = out.length - 1; i >= 0; i--) if (out[i].g === e.off && ks.has(out[i].k)) out.splice(i, 1);
         ks.forEach(k => !out.some(o => o.k === k && o.known) && out.push({k, g: '', old: e.x, alt: 1, known: 1, w: 1}));
       });
   }
   // The name index (treeNameIndex) into the typed names: a name with an owner, read as that family ({k, g, old, alt: 1,
   // vr: its role, n, of: how many of the family's species carry it; oft for a name Pierre marks "often"), in both numbers
-  // for a word; a name with none, known ({k, g: '', known: 1, w: 1 for a word}), only where it is no unit's name.
-  function typeKnown(out, known) {
-    const have = new Set(out.filter(o => !o.known).map(o => o.k)),
-      seen = new Set(out.map(o => o.k + '|' + o.g)),
-      // the first entry of a key and unit that is no known word (key → unit → entry), kept as out grows
-      own = new Map(),
-      keep = o => {
-        if (o.known) return;
-        let G = own.get(o.k);
-        if (!G) own.set(o.k, (G = new Map()));
-        if (!G.has(o.g)) G.set(o.g, o);
-      };
-    out.forEach(keep);
+  // for a word; a name with none, known ({k, g: '', known: 1, w: 1 for a word}), only where it is no unit's name. at is
+  // treeTypeNames's map of the entries it made (key → unit → entry), which holds every name of a unit and takes the
+  // index's own; nrm and forms are its readings of a name (typeMemo).
+  function typeKnown(out, known, at, nrm, forms) {
+    // the keys the known words owned by no unit have taken (a key a unit names is no known word's)
+    const loose = new Set();
     (known || [])
       .filter(e => e.g)
       .forEach(e =>
-        [e.x, ...(['ss', 'gs'].includes(e.vr) ? [] : typeForms(e.x))].forEach(y => {
-          const k = typeNormAll(y);
+        [e.x, ...(['ss', 'gs'].includes(e.vr) ? [] : forms(e.x))].forEach(y => {
+          const k = nrm(y);
           if (k.length < 3) return;
-          if (seen.has(k + '|' + e.g)) {
+          let G = at.get(k);
+          const o = G && G.get(e.g);
+          if (o) {
             // already a name of that unit (Tang, Chromis): Pierre's "often" still applies to it, and
             // the wider reading holds
-            const G = own.get(k),
-              o = G && G.get(e.g);
-            if (o && e.oft && !o.oft) o.oft = e.oft;
-            if (o) typeWiden(o, e.sc);
+            if (e.oft && !o.oft) o.oft = e.oft;
+            typeWiden(o, e.sc);
             return;
           }
-          seen.add(k + '|' + e.g);
-          have.add(k);
           const n = {
             k,
             g: e.g,
@@ -7706,15 +7708,17 @@ const CORE_ = (function () { const module = {exports: {}};
             ...(e.sc ? {sc: e.sc} : {})
           };
           out.push(n);
-          keep(n);
+          if (!G) at.set(k, (G = new Map()));
+          G.set(e.g, n);
         })
       );
     (known || [])
       .filter(e => !e.g)
       .forEach(({x, w}) =>
-        [x, ...typeForms(x)].forEach(y => {
-          const k = typeNormAll(y);
-          if (k.length >= 3 && !have.has(k)) (have.add(k), out.push({k, g: '', old: y, alt: 1, known: 1, ...(w ? {w: 1} : {})}));
+        [x, ...forms(x)].forEach(y => {
+          const k = nrm(y);
+          if (k.length >= 3 && !at.has(k) && !loose.has(k))
+            (loose.add(k), out.push({k, g: '', old: y, alt: 1, known: 1, ...(w ? {w: 1} : {})}));
         })
       );
   }
@@ -7756,11 +7760,16 @@ const CORE_ = (function () { const module = {exports: {}};
   function treeNameIndex(F, cur) {
     const out = [],
       fam = new Map(((F && F.families) || []).map(f => [f.id, f])),
-      C = Object.fromEntries(Object.entries(cur || {}).map(([x, v]) => [typeNormAll(x), v || {}])),
-      // Pierre's word on name x for family g, the name read once
+      // each name read once
+      nrm = typeMemo(typeNormAll),
+      C = Object.fromEntries(Object.entries(cur || {}).map(([x, v]) => [nrm(x), v || {}])),
+      // Pierre's words on a name ({family id: word}) are read only when there are exceptions: none, no name is read for them
+      any = Object.keys(C).length > 0,
+      none = {},
+      // Pierre's word on name x for family g
       put = (x, g, vr, n, of, sc) => {
         if (!x || !fam.has(g)) return;
-        const c = (C[typeNormAll(x)] || {})[g];
+        const c = any ? (C[nrm(x)] || none)[g] : undefined;
         if (c === 'off') return out.push({x, g: '', vr: 'w', w: 1, off: g});
         const o = c === 'often' && fam.get(g) ? [fam.get(g).name, x] : null,
           // Pierre's on or often gives the name to the whole family, whatever part it named
@@ -7779,7 +7788,7 @@ const CORE_ = (function () { const module = {exports: {}};
     // A kind word designates the species that carry it ("razorfish" on a cleaner wrasse is a mistake); Pierre's
     // on or often gives it to the whole family.
     ((F && F.vn) || []).forEach(([x, owners]) => {
-      const P = C[typeNormAll(x)] || {};
+      const P = (any && C[nrm(x)]) || none;
       (owners || []).forEach(([g, r, n, of, sp]) => {
         const c = P[g];
         put(x, g, 'k', n, of, c === 'on' || c === 'often' ? null : sp);
@@ -7788,7 +7797,7 @@ const CORE_ = (function () { const module = {exports: {}};
     // Pierre's own names (on), the index's or not.
     Object.entries(cur || {}).forEach(([x, v]) =>
       Object.entries(v || {}).forEach(([g, c]) => {
-        if ((c === 'on' || c === 'often') && !out.some(e => e.g === g && typeNormAll(e.x) === typeNormAll(x))) put(x, g, 'cur');
+        if ((c === 'on' || c === 'often') && !out.some(e => e.g === g && nrm(e.x) === nrm(x))) put(x, g, 'cur');
       })
     );
     return out;

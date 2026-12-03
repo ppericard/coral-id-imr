@@ -227,6 +227,10 @@ or a PDF species whose family is in no circle, is out of the game (`out` says wh
   family not designating the photo is a mistake with no unit given (`quiz.js` `typeUnit`); a name several families share
   is right on each that it designates (`typeMatchIn` `shared`). Feedback lines: `quiz.js` `typeRead` (`typeSays`,
   `typeWhose`; "…, not this one.").
+- One build of the index (`treeNameIndex`) and of the typed names (`treeTypeNames`, with `typeKnown` and `typeOff`) reads
+  each distinct name once (`typeMemo` over `typeNormAll` and `typeForms`), Pierre's exceptions only when there are some,
+  and `typeKnown` extends the map of entries `treeTypeNames` made instead of keeping a copy. `tests/typefast.test.js`
+  keeps the build before and compares it entry for entry on every subject's real names.
 
 ## Commonness
 
