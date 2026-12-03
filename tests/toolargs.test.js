@@ -1,3 +1,4 @@
+require('./slot.js').testGuard();
 // Strict arguments for the judging and import tools (REE-385). `python3 tools/judging_fish.py --help` once ran the stock
 // import and rewrote data/suggest.json (an unknown flag fell through to the default action, a write). Every tool whose bare
 // call writes now answers -h / --help with its usage (exit 0) and an unknown flag or command with its usage (exit 2), before
