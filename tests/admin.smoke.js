@@ -8066,7 +8066,11 @@ async function lazyPart(b, base, fails) {
           // answer log (an account not deleted, this subject's) carries it. The players' part deletes accounts, whose cards
           // stay and whose answers go, so a whole run has fewer devices with answers than the demo at the start.
           exp: (() => {
-            const devs = new Set(cardsParse(CRD.cards).filter(c => c.s === ASUBJ.id).map(c => c.dev)),
+            const devs = new Set(
+                cardsParse(CRD.cards)
+                  .filter(c => c.s === ASUBJ.id)
+                  .map(c => c.dev)
+              ),
               ans = new Set(
                 subjRows(
                   CRD.ans.filter(x => !goneRow(x)),
