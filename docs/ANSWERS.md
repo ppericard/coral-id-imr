@@ -2917,4 +2917,4 @@ his remarks that answer no question are left out (the report keeps them).
   question). The start order moves from STATUS "Next" to the handover issue (2026-11-26, 18:26-18:29), and STATUS is
   no longer refreshed with each sweep (2026-11-26, 06:28). Closes after a real handover, one week on. Applied:
   AGENTS.md, docs/INTEGRATOR.md, tools/checkin.md, docs/HANDOVER.md, docs/STATUS.md, tools/night.py,
-  tools/answers_check.py, Linear REE-389.
+  tools/answers_check.py, docs/decisions/2026-12-03-project-state-in-linear.md, Linear REE-389, #1747.

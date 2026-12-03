@@ -27,3 +27,5 @@ sections, the records and the rules' *Source* lines.
 
 The ledger only grows (its size budget in `tests/docs.test.js` says so). A PR that records an answer touches the ledger
 and the doc the answer changes; STATUS's "Questions for Pierre" keeps only open questions.
+
+Changed by: [2026-12-03-project-state-in-linear.md](2026-12-03-project-state-in-linear.md) (open questions live on their Linear issues; STATUS has no questions section).
