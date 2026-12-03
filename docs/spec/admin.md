@@ -49,7 +49,7 @@ photo, from the report), **Pairs** (live from the answer log, `statsConf`) and *
 `admin-heatmap.js` `statsHeat`; one map per rank asked); Learning's Practice, After a break, Sessions, **Profiles**
 (player profiles, from the report), **Answer log** (live: learning curve, calibration, conditions, genera, mix-ups) and
 **Stops** (live: where players stop, genus sheets opened) and **Cards** (live: the cards seen and comparisons opened,
-joined to the answers by device; the corals only for now).
+joined to the answers by device; every subject's, each on its side of the switch, in its own units).
 
 What each page shows: Inbox and Players in [admin-players.md](admin-players.md); Photos in
 [admin-photos.md](admin-photos.md) and [admin-tree.md](admin-tree.md); the Analyses views read from the stored report in
