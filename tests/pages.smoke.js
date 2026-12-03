@@ -8198,6 +8198,18 @@ const PARTS = [
         return n ? [c.color, c.backgroundColor] : null;
       });
       if (!cc || cc[0] === cc[1]) fails.push(`${w}px Coral ID Key compare button unreadable: ${JSON.stringify(cc)}`);
+      // the tray shows the two genera by their names, never a unit's id (REE-256 step 6c, Codex review); its address keeps the ids
+      const tray = await q2.evaluate(() => {
+        const n = document.querySelector('.ikcmp .next');
+        return n ? {text: n.textContent, href: n.getAttribute('href')} : null;
+      });
+      if (
+        !tray ||
+        /\b\w+:\w+:/.test(tray.text) ||
+        !/^Compare \S+ and \S+ side by side/.test(tray.text) ||
+        !/^#coral\/learn\/compare\//.test(tray.href)
+      )
+        fails.push(`${w}px Coral ID Key compare tray: ${JSON.stringify(tray)}`);
       const other = e2.filter(e => !/smoke test error/.test(e));
       if (other.length) fails.push(`${w}px quiz: ${other.slice(0, 3).join(' | ')}`);
       await c2.close();

@@ -1070,8 +1070,8 @@ LAB.add({
       $cmp.hidden = !S.cmp.length;
       $cmp.innerHTML =
         S.cmp.length === 2
-          ? `<a class="next" href="${esc(hr('cmp-' + S.cmp[0] + '|' + S.cmp[1]))}">Compare <i>${esc(S.cmp[0])}</i> and <i>${esc(S.cmp[1])}</i> side by side →</a><button type="button" class="chip" data-cx>Clear</button>`
-          : `<span><i>${esc(S.cmp[0] || '')}</i> picked: tap Compare on a second genus.</span><button type="button" class="chip" data-cx>Clear</button>`;
+          ? `<a class="next" href="${esc(hr('cmp-' + S.cmp[0] + '|' + S.cmp[1]))}">Compare <i>${esc(unameT(S.cmp[0]))}</i> and <i>${esc(unameT(S.cmp[1]))}</i> side by side →</a><button type="button" class="chip" data-cx>Clear</button>`
+          : `<span><i>${esc(S.cmp[0] ? unameT(S.cmp[0]) : '')}</i> picked: tap Compare on a second genus.</span><button type="button" class="chip" data-cx>Clear</button>`;
       const x = $cmp.querySelector('[data-cx]');
       if (x)
         x.onclick = () => {

@@ -1107,4 +1107,12 @@ test('the tables and pages that write a genus by its name read it in the spellin
   const pairs = text('proto/pairs.js');
   assert.ok(pairs.includes('<i>${esc(unameT(c.n))}</i>') && pairs.includes('aria: c => `${unameT(c.n)}'), 'memory card: name shown');
   assert.ok(text('idtips.js').includes('<i>${esc(unameT(b))}</i>'), 'ID tips: look-alike by its name');
+  // the Coral ID Key's comparison tray (proto/idkey.js drawCmp): the genera picked are shown by their names, the address keeps the ids
+  const key = text('proto/idkey.js');
+  assert.ok(
+    key.includes('<i>${esc(unameT(S.cmp[0]))}</i> and <i>${esc(unameT(S.cmp[1]))}</i>') &&
+      key.includes("hr('cmp-' + S.cmp[0] + '|' + S.cmp[1])"),
+    'ID key tray: names shown, ids in the address'
+  );
+  assert.ok(key.includes("S.cmp[0] ? unameT(S.cmp[0]) : ''"), 'ID key tray: the first pick by its name');
 });
