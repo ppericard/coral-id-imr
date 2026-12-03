@@ -306,6 +306,7 @@ test('logged with its own mode: quiz|f (custom quiz quiz|s|f), never |kN, |d or 
         AUTOD: false,
         FINDX: false,
         warm: false,
+        trial: false, // the typed trial's question (quiz.js answer; |e)
         k: 4,
         nc: 4,
         tq: null,

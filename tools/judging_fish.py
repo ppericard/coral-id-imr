@@ -60,6 +60,7 @@ import urllib.request
 from collections import Counter, OrderedDict, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cliargs  # noqa: E402  strict arguments: --help and an unknown flag never reach the import (REE-385)
 from fish_judge import RUBRICS, cap, phase_flag, typical_now  # noqa: E402  the rubrics' codes and caps, one for game photos and candidates
 from fish_game import box_in, box_ok  # noqa: E402  the fish's box, as the tile tool reads it
 # A box narrower or shorter than this share of the photo is a mistake, not an animal (the tile needs 320 px of the original).
@@ -640,16 +641,33 @@ def cmd_todo():
 
 
 def args(a):
-    """(rest, by, subject) of the command line: the values of --by and --subject are theirs, never a species id."""
-    val = {k: a[a.index(k) + 1] for k in ("--by", "--subject") if k in a and a.index(k) + 1 < len(a)}
-    taken = {a.index(k) + 1 for k in val}
-    rest = [x for i, x in enumerate(a) if not x.startswith("--") and i not in taken]
+    """(rest, by, subject) of the command line, strictly (REE-385: tools/cliargs.py): -h and --help print the usage and
+    exit 0, an unknown flag or a flag with no value prints it and exits 2, both before anything is read or written. The
+    values of --by and --subject are theirs, never a species id."""
+    rest, _, val = cliargs.parse(a, __doc__, flags=("--check",), valued=("--by", "--subject"))
+    if val.get("--subject", "fish") not in SUBJECTS:
+        cliargs.usage_error(__doc__, f"Unknown subject {val['--subject']!r}: one of {', '.join(SUBJECTS)}")
     return rest, val.get("--by", "claude"), val.get("--subject", "fish")
+
+
+COMMANDS = ("sheets", "big", "todo", "prune", "rep", "codes", "one", "watermark")
+
+
+def known_ids(rest):
+    """Whether every word of rest names a species, a teaching entry or a scientific name of the subject in use (use())."""
+    names = {s.get("name") for s in SP.values()}
+    return all(x in SP or x in TEACH or x in names for x in rest)
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     rest, BY, subj = args(a)
+    if rest[:1] == ["big"] and len(rest) != 2:
+        cliargs.usage_error(__doc__, "big takes one photo")
+    if rest[:1] and rest[0] not in COMMANDS:
+        use(subj)  # the species of the subject, to tell a mistyped command from an id
+        if not known_ids(rest):
+            cliargs.usage_error(__doc__, f"Unknown command or species {next(x for x in rest if not known_ids([x]))!r}")
     if subj != "fish":
         if rest[:1] and rest[0] in ("rep", "one", "watermark"):
             sys.exit(f"{rest[0]}: the fish only (reference photos, the one-judgement copies and the watermark list are theirs)")

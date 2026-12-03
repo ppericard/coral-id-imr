@@ -44,17 +44,25 @@ jobs:
           fetch-depth: 2
       - name: Tested commit
         run: echo "::notice title=tested commit::commit=$(git rev-parse HEAD) tree=$(git rev-parse 'HEAD^{tree}')"
+      # Prettier comes from tools/ci/package-lock.json (rule W12), with npm's download cache kept under a key of that lockfile.
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+          cache: npm
+          cache-dependency-path: tools/ci/package-lock.json
       # The checks and tests run python3: pinned, not the image's own (3.14 on Ubuntu 26.04, 3.12 on 24.04); the latest
       # stable (rule W9), the same in every workflow.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.15'
-      - name: Formatting (Prettier 3.10.1; .prettierrc.json, .prettierignore)
+      - name: Install the CI npm tools (npm ci from the tools/ci lockfile, in a temporary folder)
         run: |
-          npx --yes prettier@3.10.1 --check "*.js" "*.css" "proto/*.js" "proto/*.css" "tests/*.js"
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          cp "$GITHUB_WORKSPACE/tools/ci/package.json" "$GITHUB_WORKSPACE/tools/ci/package-lock.json" .
+          npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+      - name: Formatting (Prettier of tools/ci; .prettierrc.json, .prettierignore)
+        run: |
+          "$RUNNER_TEMP/pw/node_modules/.bin/prettier" --check "*.js" "*.css" "proto/*.js" "proto/*.css" "tests/*.js"
       - name: JS syntax
         run: |
           for f in *.js proto/*.js tests/*.js tools/*.js tools/og/*.js; do node --check "$f" || exit 1; done

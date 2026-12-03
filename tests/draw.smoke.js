@@ -22,7 +22,7 @@
 //   named, the learned-based badge taken back and kept so through a merge, never again after a reload or the next
 //   answers; a drop at a pull shown at once, after a card already open; learned with s.pg: nothing; due at the same
 //   load as an update note (RECALC), the note first, then this card, neither lost.
-// Like pages.smoke.js it needs Playwright (CI installs it in a temporary folder; no package.json). Locally:
+// Like pages.smoke.js it needs Playwright (CI installs it in a temporary folder with npm ci, from tools/ci; no package.json at the root). Locally:
 // node tests/draw.smoke.js
 const http = require('http'),
   fs = require('fs'),
@@ -261,7 +261,7 @@ const server = http.createServer((req, res) => {
       ]);
       P[LEVEL] = {ok: 300, ko: 60, th: 1};
       stateBump('rec');
-      const n = {hi: 0, hiT: 0, lo: 0, loT: 0};
+      const n = {hi: 0, hiT: 0, lo: 0, loT: 0, trial: 0};
       let shadowed = 0;
       // The shadow reads lastQs as the draw found it (quiz.js planPhoto: the copy taken before the served choice), so the unit
       // served is never held back by its own draw: the arguments it was called with are kept.
@@ -286,7 +286,15 @@ const server = http.createServer((req, res) => {
           dom = !!document.querySelector('#view .tyform') && !document.querySelector('#view [data-c]');
         if (ty !== dom || ty !== !!TYPEDQ) fails.push(`typed question ${g}: planned ${ty}, form on screen ${dom}`);
         if (genScore(g) >= 0.85) (n.hi++, (n.hiT += ty)); // a genus near its exam (89% at the start)
-        if (genScore(g) < TYPED.from) (n.lo++, (n.loT += ty)); // a beginner's genus (24% at the start), still under TYPED.from
+        // A beginner's genus (24% at the start), still under TYPED.from: never typed but by the typed trial (model.js
+        // TYPED_TRIAL: 2 right answers and an own ability of 1.5, which the 300 answers here can bring a genus to), which flags the
+        // question (q.trial, logged |e) and only on a genus whose own record qualifies.
+        if (genScore(g) < TYPED.from) {
+          n.lo++;
+          const s = P[g] || {};
+          if (ty && !(SHOWNQ.trial && TYPED_TRIAL.on && (s.ok || 0) >= TYPED_TRIAL.right && s.th >= TYPED_TRIAL.ability)) n.loT++;
+        }
+        if (SHOWNQ.trial) n.trial++;
         const sl0 = SHOWNQ.sl;
         say(g);
         // The selection in shadow (model.js shadowDraw, docs/LEARNING.md "Selection in shadow"): the ordinary draw keeps its
@@ -313,6 +321,9 @@ const server = http.createServer((req, res) => {
       window.shadowDraw = sd0;
       if (shadowed < 100) fails.push(`selection in shadow: ${shadowed} of 300 questions carry a record`);
       if (shadowArgs.length < shadowed) fails.push(`selection in shadow: ${shadowArgs.length} calls for ${shadowed} records`);
+      // The genera at 75% on the bar with an own ability of 1.5 (the hi ones here) are the trial's: their questions carry it.
+      if (TYPED_TRIAL.on && !n.trial)
+        fails.push('typed trial: no question flagged in 300 on genera with 20 right answers and an ability of 1.5');
       if (!n.hiT || n.hiT > 0.8 * n.hi || n.loT || n.lo < 50)
         fails.push(`typed questions: ${n.hiT} of ${n.hi} on genera from 85%, ${n.loT} of ${n.lo} on genera under ${100 * TYPED.from}%`);
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.

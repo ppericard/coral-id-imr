@@ -283,6 +283,7 @@ function plan({traps = 1, typed = false, ex = null, metB = true, photo = {f: 'j'
       unlocked: L => L,
       distractors: () => ['f:C', 'f:D', 'f:E'],
       typedP: () => (typed ? 1 : 0),
+      typedTrial: () => false,
       TYPED: {k: Infinity},
       confusable: (t, n) => n === 'f:C',
       plausibleK: M.plausibleK,
