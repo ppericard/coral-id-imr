@@ -25,7 +25,6 @@ only a real refusal tells the agent not to work around it (REE-345, 2026-12-02).
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 
@@ -196,14 +195,15 @@ PUSH_WAY_OUT = (
     '(python3 tools/train.py), which pushes from its own process. Do not work around this refusal with another shell form, '
     'wrapper or tool: if you need another push, say so in your report.'
 )
-# A refusal for the form only (REE-345, 2026-12-02): the line pushes origin to one literal claude/*, codex/*, train/* or ccr-*
-# branch and the push command is plain, but the line has a pipe, a redirection, a harmless extra flag or another command.
+# A refusal for the form only (REE-345, 2026-12-02): the line is just a push of origin to one literal claude/*, codex/*,
+# train/* or ccr-* branch (after at most the literal `cd <path> && `), but with a pipe into an output filter, a redirection
+# or a harmless extra flag. A line with any other command before or after the push is an ordinary refusal.
 # Nothing is wrong with the push: the message gives the exact allowed command, and says that running it is the intended
 # way. An agent once read the "do not work around" sentence as forbidding that very command, and the permission
 # classifier read its retry as evasion. This changes only the wording: what the guard allows is ALLOWED_PUSH above.
 PUSH_FORM_ONLY = (
-    "Refused by the project's Bash guard (tools/guard_bash.py; REE-346, REE-345): this line does more than push (a pipe, "
-    'a redirection, an extra flag or another command), and a line with a git push is allowed only as exactly the push. '
+    "Refused by the project's Bash guard (tools/guard_bash.py; REE-346, REE-345): this line is only a push, but with more "
+    'than the push itself (a pipe, a redirection or an extra flag), and a line with a git push is allowed only as exactly the push. '
     'The push itself is fine. Run exactly this, alone on its line, with nothing after it: `%s`. Running it is the intended '
     'way to push, not a workaround for this refusal; `-q` already keeps the output short, so no pipe is needed. '
     'main and release are moved only by the merge train (python3 tools/train.py).'
@@ -211,7 +211,7 @@ PUSH_FORM_ONLY = (
 PUSH_WORD = re.compile(r'(?<![\w-])(?:push|send-pack)(?![\w-])')
 # Flags that change nothing about where a push goes: a line carrying only these is a form-only refusal.
 PLAIN_PUSH_FLAGS = {'-q', '-u', '-v', '-qu', '-uq', '--quiet', '--set-upstream', '--verbose', '--progress', '--no-progress'}
-REDIRECTION = re.compile(r'(?:\d*|&)(?:>>?|<)')
+OUTPUT_FILTERS = {'tail', 'head', 'cat', 'grep', 'wc'}  # what a form-only push line may pipe its output into
 
 
 class Word(tuple):
@@ -377,44 +377,46 @@ def plain_branch(ref):
     return None
 
 
-def form_only_command(command, cwd=None):
-    """The exact allowed command for a line refused only for its form, or None for a refusal that is more than that: the
-    line has exactly one push, a plain `git push [flags] origin <refspec>` (plain flags, redirections and quotes aside)
-    of a literal branch, no word the shell expands, no other push, and at most one `cd <literal path>` before it. Only
-    wording: the line stays refused, and the command it names goes through the whole guard when it is run."""
-    cmds = shell_commands(command)
-    if any(w.dynamic for cmd in cmds for w in cmd):
+def form_only_command(command):
+    """The exact allowed command for a line refused only for its form, or None for any other refusal. Narrow on purpose
+    (Codex P2 #2 on #1740: no classifying of which commands before a push are safe to drop). The line is one line, and the
+    push is its only command: at most the literal `cd <path> && ` that the allowed form itself starts with (the hint
+    repeats it), then `git push [plain flags] [redirections] origin <literal refspec>`, then only output filters piped
+    after it (`| tail -2`). A `&&`, `;`, `||`, `&`, a newline, a quote or any expansion anywhere, or any other command
+    before or after the push, gives None: the ordinary refusal, with no command suggested. Only wording: the line stays
+    refused, and the command it names goes through the whole guard when it is run."""
+    m = re.fullmatch(r'(?:cd (?P<dir>[A-Za-z0-9._/-]+) && )?(?P<rest>git push\b.*)', command.strip(), re.S)
+    if not m:
         return None
-    pushes = [k for k, c in enumerate(cmds) if len(c) > 1 and c[0].text == 'git' and c[1].text == 'push' and not (c[0].quoted or c[1].quoted)]
-    if len(pushes) != 1:
+    rest = re.sub(r'(?<!\S)\d*>&\d+(?!\S)', '', m.group('rest'))  # `2>&1`: the one use of `&` that is not a command
+    if re.search(r'[&;\n\r`$(){}*?\[\]\\\'"<!#~]', rest):
         return None
+    parts = rest.split('|')
+    for sink in parts[1:]:  # an output pipe only: tail, head, cat, grep, wc
+        words = sink.split()
+        if not words or words[0] not in OUTPUT_FILTERS or '>' in sink:
+            return None
+    tokens = parts[0].split()
     flags, positional, k = [], [], 2
-    words = cmds[pushes[0]]
-    while k < len(words):
-        w = words[k]
+    while k < len(tokens):
+        t = tokens[k]
         k += 1
-        if not w.quoted and REDIRECTION.match(w.text):
-            k += REDIRECTION.fullmatch(w.text) is not None  # `> out`: the next word is its target
-        elif w.text.startswith('-') and not w.quoted:
-            flags.append(w.text)
+        if re.fullmatch(r'\d*>>?', t):  # `> out`: the next token is its target
+            if k >= len(tokens) or not re.fullmatch(r'[\w./-]+', tokens[k]):
+                return None
+            k += 1
+        elif re.fullmatch(r'\d*>>?[\w./-]+', t):
+            pass
+        elif t.startswith('-'):
+            flags.append(t)
         else:
-            positional.append(w.text)
+            positional.append(t)
     if len(positional) != 2 or positional[0] != 'origin' or not set(flags) <= PLAIN_PUSH_FLAGS:
         return None
     # The refspec stays as written: `HEAD:refs/heads/B` pushes HEAD, which `B` does not (Codex P2 on #1740).
-    refspec, directory = positional[1], None
+    refspec, directory = positional[1], m.group('dir')
     if not plain_branch(refspec):
         return None
-    for k, cmd in enumerate(cmds):
-        texts = [w.text for w in cmd]
-        if k == pushes[0]:
-            continue
-        if texts[0] == 'cd':
-            if directory or k > pushes[0] or len(cmd) != 2 or cmd[1].quoted or not re.fullmatch(r'[A-Za-z0-9._/-]+', texts[1]):
-                return None
-            directory = texts[1]
-        elif mentions_push(' '.join(shlex.quote(t) for t in texts), cwd):
-            return None
     out = ('cd %s && ' % directory if directory else '') + 'git push -q -u origin ' + refspec
     return (out, directory) if ALLOWED_PUSH.fullmatch(out) else None
 
@@ -427,7 +429,7 @@ def push_reason(command, cwd=None):
         m = ALLOWED_PUSH.fullmatch(command.strip())
         if not m:
             try:
-                fixed = form_only_command(command, cwd)
+                fixed = form_only_command(command)
             except Exception:  # a bug in the hint: the plain refusal
                 fixed = None
             if fixed:
