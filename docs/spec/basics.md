@@ -258,6 +258,10 @@ sources' old group names (Notaspidea, Anaspidea) are said as theirs; the groups'
 named are the game's; no species is in a cue line, the only species on screen being in the source lines, the titles of
 the fact sheets read, each a species of the game (rule C6).
 
+**Done** = the four steps seen: the feat `_sbasics` also earns the achievement `ssbasics` ("Horns to gills", one 📖 bronze)
+on the sea slug side, as Fish basics earns "Fin to tail" and Coral basics its own
+([decision](../decisions/2026-12-03-seaslug-basics-achievement.md); [achievements.md](achievements.md#achievements)).
+
 **Tests**: `tests/seaslugbasics.test.js` (content, sources, line lengths, the genera, wiring, Basics open) and
 `tests/seaslug.smoke.js` part 7 (390 and 1280 px: the card, the Home line, every view's drawing within 45% of a phone's
 height, and on a phone the picker, figure and sentence with its source, and the answered check, each within the room

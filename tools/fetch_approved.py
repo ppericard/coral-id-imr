@@ -12,6 +12,16 @@
 # curation.json publish (with --games, below). Option --all-remote-unused makes the candidates nobody added remote again
 # (r: 1; their files stay on R2, unused: nothing is deleted from the bucket).
 import json, os, sys, urllib.request, urllib.parse, concurrent.futures as cf
+import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before the machine slot, any request or write
+USAGE = '''usage: python3 tools/fetch_approved.py [--games] [--fish] [--all-remote-unused] [--out DIR]
+  no argument: download the photos the admin added or recropped (candidates, site photos, IMR lecture originals) into DIR
+  --games               also the remote photos of the extra genera the games use
+  --fish                also the fish photos the admin put in play, and fish-game.json
+  --all-remote-unused   make the candidates nobody added remote again
+  --out DIR             where the files go (default r2-upload/)
+  -h, --help            this usage, nothing is read, fetched or written'''
+POS, ARGS, ARGV = cliargs.parse(sys.argv[1:], USAGE, flags=('--games', '--fish', '--all-remote-unused'), valued=('--out',))
+if POS: cliargs.usage_error(USAGE, f'Unexpected argument {POS[0]!r}')
 from datajson import load_all, dump_all  # data.json + data/cand.json (candidates waiting live in data/cand.json)
 from PIL import Image
 import photos  # the four photo sizes
@@ -41,7 +51,7 @@ if '--games' in sys.argv:
              if p.get('r') and p['f'] not in excl and p.get('src') and id(p) not in seen]
 # Only iNaturalist photo hosts (rule L8): this runs in a GitHub Action that can write to main.
 HOSTS = ('inaturalist-open-data.s3.amazonaws.com', 'static.inaturalist.org')
-OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'r2-upload'
+OUT = ARGV.get('--out', 'r2-upload')
 os.makedirs(OUT, exist_ok=True)
 def get(p):
     host = urllib.parse.urlsplit(p['src']).hostname or ''

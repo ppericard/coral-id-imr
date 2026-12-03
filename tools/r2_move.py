@@ -16,7 +16,17 @@ import collections, concurrent.futures as cf, hashlib, json, os, re, sys, urllib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import photos
 
-arg = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
+import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is listed, fetched or deleted
+USAGE = '''usage: python3 tools/r2_move.py [--verify | --apply] [--files PATH] [--img DIR]
+  no argument    list what leaves img/ and what stays (read only, no network)
+  --verify       also check every file that would leave is on R2, byte for byte (network)
+  --apply        verify, then delete from img/ the files R2 holds identically
+  --files PATH   with --verify: write the img/ paths R2 holds identically to PATH
+  --img DIR      a full checkout's img/ (default: this repository's)
+  -h, --help     this usage, nothing is listed, fetched or deleted'''
+_pos, _given, _vals = cliargs.parse(sys.argv[1:], USAGE, flags=('--verify', '--apply'), valued=('--files', '--img'))
+if _pos: cliargs.usage_error(USAGE, f'Unexpected argument {_pos[0]!r}')
+arg = _vals.get
 IMG = arg('--img') or photos.IMG
 
 

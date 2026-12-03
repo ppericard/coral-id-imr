@@ -112,4 +112,6 @@ def main():
 
 
 if __name__ == '__main__':
+    import cliargs  # strict arguments (REE-385)
+    cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_plain_sheets.py   (no argument: writes data.json plain)')
     main()

@@ -112,4 +112,6 @@ def main():
 
 
 if __name__ == '__main__':
+    import sys, cliargs  # strict arguments (REE-385)
+    cliargs.parse_none(sys.argv[1:],'usage: python3 tools/apply_favites.py   (no argument: writes the coral layer and data.json)')
     main()
