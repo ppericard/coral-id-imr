@@ -52,7 +52,7 @@ the sheet off (the error "local copy: the sheet is off"), so tests answer it wit
 ## Test
 
 CI ([checks.yml](.github/workflows/checks.yml), [smokes.yml](.github/workflows/smokes.yml); Node 26, Python 3.15,
-Playwright 1.65.1, Prettier and terser pinned by the lockfile in [tools/ci](tools/ci/package.json); the app itself has no
+Playwright 1.65.2, Prettier and terser pinned by the lockfile in [tools/ci](tools/ci/package.json); the app itself has no
 `package.json` and no build: rule W12) runs what you can run by hand:
 
 ```sh
@@ -60,7 +60,7 @@ node tests/run.js                 # the fast tier: the unit tests without the `/
 node tests/run.js --all           # every unit test (what CI and the merge train run)
 node tests/pages.smoke.js         # Playwright smokes, one file each: pages, draw, fish, seaslug, admin, live, net, profiles, staged
 python3 tools/check_versions.py   # also: tools/datajson.py --check, tools/sync_core.py --check
-npx --yes prettier@3.10.1 --check "*.js" "*.css" "proto/*.js" "proto/*.css" "tests/*.js"
+npx --yes prettier@3.10.2 --check "*.js" "*.css" "proto/*.js" "proto/*.css" "tests/*.js"
 ```
 
 Every heavy run (a Playwright smoke, a full unit run) first takes a slot from `tests/slot.js`, so several agents can share
