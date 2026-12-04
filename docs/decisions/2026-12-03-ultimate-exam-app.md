@@ -57,3 +57,6 @@ The integrator's calls, easy to correct, made while building:
   record as it comes.
 - `tools/ratedworld.js` plays the exam as soon as it opens (`qs.ult`: the answers at which it opened, passed and failed).
 - Tests: `tests/ultexam.test.js`; the fish smoke's "ultimate exam" (start, pause, resume, a failure, a pass).
+
+Changed by: [2026-12-04-ultimate-exam-trunk-genus.md](2026-12-04-ultimate-exam-trunk-genus.md) (a genus on the trunk, the
+sea slugs', weighs its species once in the draw).

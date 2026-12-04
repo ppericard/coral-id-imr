@@ -201,6 +201,9 @@
       ['male', 'Male']
     ]
   });
+  // The instance's course file (REE-294 (b); tools/instance.json layer.course): the references of the lecture's photos,
+  // {course, cmp}, served beside data.json. Its readers lay it on data.json when data.json lacks them (core.js withCourse).
+  const COURSE_FILE = 'instances/imr/course.json';
   const SUBJECTS = [
     {
       id: 'coral',
@@ -236,7 +239,8 @@
       replay: true,
       offsets: true,
       anonBase: true,
-      pool: {files: ['data.json', 'curation.json'], of: 'slots'},
+      // (the course file: the lecture's photos are game photos too, laid on data.json when it lacks them: POOLS slots)
+      pool: {files: ['data.json', 'curation.json', COURSE_FILE], of: 'slots'},
       ach: true,
       // Its achievements (core.js ACH; a function: the list is defined below) and whether its answers keep the feats of the
       // shared record (runs, corallites, hard photos: progress.js achAfter).

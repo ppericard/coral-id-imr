@@ -4,14 +4,14 @@ was launched, or no sweep ran, within one check-in interval (REE-244, REE-302). 
 nothing and ran no sweep although tools/checkin.md steps 3 and 4 require both; the brief's printed warning could be
 read past, so this one holds the turn instead.
 
-It reuses tools/brief.py's own logic, nothing parsed twice: the work mode (`mode_name`, the `Mode:` line of
-docs/STATUS.md), the agent guard's launch log (`launch_log`), and the warnings `launch_signals` prints, which compare
+It reuses tools/brief.py's own logic, nothing parsed twice: the work mode (`mode_name`, the git-ignored
+`.claude/work-mode` that tools/mode.py writes), the agent guard's launch log (`launch_log`), and the warnings `launch_signals` prints, which compare
 the last allowed launch and the last sweep (a launch whose description starts "Sweep") with the interval read from
 tools/checkin.md. The guard blocks exactly when the brief warns.
 
 It lets the stop through:
 - on any event other than the main agent's Stop (a subagent's own stop is SubagentStop, never held);
-- in mode pilote, or with no mode written (pilote);
+- in mode pilote, or with no `.claude/work-mode` (pilote); a switch is read at the next stop, no PR needed;
 - in a session that has launched no agent from its main thread (no entry with its session id and no `by` in the log):
   only the integrator launches agents, and another session in this checkout is not its check-in;
 - when a tool it needs is missing: the launch log cannot be read, brief.py cannot be loaded, or tools/checkin.md
@@ -39,7 +39,7 @@ import sys
 BRIEF = 'tools/brief.py'
 ESCAPE = re.compile(r'^[ \t]*No launch possible:[ \t]*\S', re.M)
 
-WHY = ('Held by the stop guard (tools/stop_guard.py), mode auto (docs/STATUS.md):\n%s\n'
+WHY = ('Held by the stop guard (tools/stop_guard.py), mode auto (.claude/work-mode):\n%s\n'
        'Do steps 3 and 4 of tools/checkin.md now, before ending this turn: list every open issue, whatever its column; '
        'launch the ready work, toward about 4 agents at work; launch the step-4 Sonnet agent with a description '
        'starting "%s". If no launch is possible, write one line starting "No launch possible:" with the reason, then '

@@ -118,7 +118,7 @@ let DCACHE = null;
 function coralUnits() {
   if (DCACHE) return DCACHE;
   const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
-    d = J('data.json'),
+    d = C.withCourse(J('data.json'), J(C.COURSE_FILE)), // the course file laid on where data.json lacks it (REE-294 (b))
     CUR = J('curation.json'),
     fj = J('forms.json'),
     autoq = J('quality.json').q || {},
