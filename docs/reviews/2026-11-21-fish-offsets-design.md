@@ -1,5 +1,10 @@
 # Fish photo memory and format offsets in the app: design note (REE-55)
 
+> **Brought up to date on 2026-12-04:** [2026-12-04-fish-offsets-build-design.md](2026-12-04-fish-offsets-build-design.md).
+> Section 7's question was settled by Pierre on 2026-11-26 (option A: the `offsets` exception removed); the checks are
+> regression only (no level-2 run), and the build's lanes and order are in the new note's section 6. This note keeps
+> its words.
+
 **Status: design only (docs).** Nothing is built. Written on `origin/main` 2026-11-21 (Manila evening). Read-only
 checks on the real log are aggregates only; the extract and the scripts stayed in the session's scratchpad (rule D2).
 ROADMAP "Fish confusion at several ranks" (REE-55), decided with the fish confusion study (Q123 a-o yes, Pierre,

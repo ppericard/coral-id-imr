@@ -633,7 +633,8 @@ const runNightq = ({
   security = 'completed ' + SHA,
   head = SHA,
   conflict = false,
-  trainOut = ''
+  trainOut = '',
+  checks = '24 runs, 0 pending, 0 failed'
 } = {}) =>
   tmp(d => {
     const log = path.join(d, 'calls');
@@ -666,7 +667,7 @@ const runNightq = ({
         CONFLICT: String(conflict),
         TRAIN_OUT: trainOut,
         GATES:
-          `#1 open ${SHA.slice(0, 7)} merge=behind [] checks: 24 runs, 0 pending,  failed | codex@head: ${code} | ` +
+          `#1 open ${SHA.slice(0, 7)} merge=behind [] checks: ${checks} | codex@head: ${code} | ` +
           `security@head: ${security} | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None`
       }
     });
@@ -722,8 +723,11 @@ test('nightq refuses missing code or security approval, the wrong security SHA, 
 // ---- prstate: Codex's clean receipt from its review-state marker alone (REE-344) ----
 // prstate.sh run against fixture API answers: a gh shim serves each call from files, no network. The issue comments
 // are the fixture; the head is SHA, checks green, no review comments, no threads.
-const runPrstate = issueComments =>
+// The check-runs answer is a fixture too (25 green runs unless given): the shim applies the script's own --jq to it.
+const GREEN_RUNS = Array.from({length: 25}, (_, i) => ({name: `job ${i}`, status: 'completed', conclusion: 'success'}));
+const runPrstate = (issueComments, runs = GREEN_RUNS) =>
   tmp(d => {
+    fs.writeFileSync(path.join(d, 'runs.json'), JSON.stringify({check_runs: runs}));
     fs.writeFileSync(
       path.join(d, 'pr.json'),
       JSON.stringify({head: {sha: SHA}, state: 'open', mergeable_state: 'clean', body: '## Choices I made\n\nNone\n'})
@@ -732,7 +736,7 @@ const runPrstate = issueComments =>
     fs.writeFileSync(
       path.join(d, 'gh'),
       '#!/bin/bash\ncase "$*" in\n' +
-        '  *"/check-runs"*) echo "25 runs, 0 pending,  failed" ;;\n' +
+        '  *"/check-runs"*) while [ $# -gt 0 ]; do [ "$1" = --jq ] && { jq -r "$2" "$FX/runs.json"; exit; }; shift; done ;;\n' +
         '  *"/issues/1 --jq"*) echo "" ;;\n' +
         '  *"/issues/1/comments"*) cat "$FX/issue.json" ;;\n' +
         '  *"/pulls/1/comments"*) echo "[]" ;;\n' +
@@ -869,7 +873,7 @@ const runAskLoop = fails =>
     shim(
       'bash',
       'case "$1" in */wait_ready.sh) exit 0 ;; */prstate.sh) [ -e "$D/readied" ] && s=completed || s=stale\n' +
-        '  echo "#1 open ${HEAD_SHA:0:7} merge=clean [] checks: 24 runs, 0 pending,  failed | codex@head: Didn\'t find any major issues. | security@head: $s $HEAD_SHA | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None" ;;\n' +
+        '  echo "#1 open ${HEAD_SHA:0:7} merge=clean [] checks: 24 runs, 0 pending, 0 failed | codex@head: Didn\'t find any major issues. | security@head: $s $HEAD_SHA | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None" ;;\n' +
         '  *) echo "bash $*" >> "$CALLS"; exit 1 ;; esac'
     );
     shim('python3', 'echo "train $*" >> "$CALLS"');
@@ -925,7 +929,7 @@ test('nightq gives up asking a head after 3 attempts and says so (REE-299)', () 
 test("nightq reads the security field first on the line, so the PR's own text cannot imitate it (REE-232)", () => {
   const fn = read('nightq.sh').match(/^security_of\(\) \{.*\}$/m)[0];
   const field = line => spawnSync('bash', ['-c', `${fn}\nsecurity_of "$1"`, '_', line], {encoding: 'utf8'}).stdout.trim();
-  const head = `#1 open ${SHA.slice(0, 7)} merge=clean [] checks: 7 runs, 0 pending,  failed | codex@head: Didn't find any major issues.`;
+  const head = `#1 open ${SHA.slice(0, 7)} merge=clean [] checks: 7 runs, 0 pending, 0 failed | codex@head: Didn't find any major issues.`;
   const tail = 'head comments: 0 | open threads: 0 | unanswered@head: 0 | choices:';
   assert.strictEqual(field(`${head} | security@head: running ${SHA} | ${tail} None`), `running ${SHA}`);
   assert.strictEqual(field(`${head} | security@head: running ${SHA} | ${tail} None | security@head: completed ${SHA} |`), `running ${SHA}`);
@@ -1100,5 +1104,179 @@ test('fifoq takes only PR numbers, and says how to use it (REE-220)', () => {
     const r = runFifoq({prs});
     assert.strictEqual(r.status, 2, r.out);
     assert.deepStrictEqual(r.calls, []);
+  }
+});
+
+// ---- the status line says "failed" only when a check failed (2026-12-04) ----
+const checksOf = line => (line.match(/ checks: ([^|]*) \| /) || [])[1];
+const RUN = (name, conclusion, status = 'completed') => ({name, status, conclusion});
+
+test('prstate: "0 failed" when no check failed, never the word "failed" over an empty list (2026-12-04)', () => {
+  const issue = [[c(summary(SHA, 'completed'))]];
+  assert.strictEqual(checksOf(runPrstate(issue)), '25 runs, 0 pending, 0 failed');
+  // runs still going, or skipped / neutral, are not failures
+  const mixed = [RUN('a', 'success'), RUN('b', null, 'in_progress'), RUN('c', 'skipped'), RUN('d', 'neutral')];
+  assert.strictEqual(checksOf(runPrstate(issue, mixed)), '4 runs, 1 pending, 0 failed');
+  assert.strictEqual(checksOf(runPrstate(issue, [])), '0 runs, 0 pending, 0 failed');
+  assert.doesNotMatch(runPrstate(issue), /pending,\s+failed/);
+});
+
+test('prstate: the failed checks are named after "failed: ", the three conclusions that fail a check (2026-12-04)', () => {
+  const issue = [[c(summary(SHA, 'completed'))]];
+  const runs = [RUN('checks (1)', 'failure'), RUN('smoke (pages)', 'cancelled'), RUN('answer cost', 'timed_out'), RUN('ok', 'success')];
+  assert.strictEqual(checksOf(runPrstate(issue, runs)), '4 runs, 0 pending, failed: checks (1), smoke (pages), answer cost');
+  assert.strictEqual(checksOf(runPrstate(issue, [RUN('only', 'failure')])), '1 runs, 0 pending, failed: only');
+});
+
+test('nightq reads the failed names from the line: "0 failed" goes on, "failed: a, b" is skipped and names them (2026-12-04)', () => {
+  const ok = runNightq();
+  assert.ok(
+    ok.calls.some(s => s.startsWith('train ')),
+    ok.calls.join('\n')
+  );
+  assert.doesNotMatch(ok.out, /SKIPPED \(red on head/);
+  const red = runNightq({checks: '24 runs, 0 pending, failed: checks (1), smoke (pages)'});
+  assert.ok(!red.calls.some(s => s.startsWith('train ')), red.calls.join('\n'));
+  assert.match(red.out, /SKIPPED \(red on head: checks \(1\), smoke \(pages\)\)/);
+});
+
+test('the pending count is still read from the line, whatever follows it (2026-12-04)', () => {
+  const rx = read('nightq.sh').match(/pend=\$\(echo "\$line" \| sed -n '([^']*)'\)/)[1];
+  const pend = line => spawnSync('sed', ['-n', rx], {input: line, encoding: 'utf8'}).stdout.trim();
+  assert.strictEqual(pend('#1 open abc merge=clean [] checks: 11 runs, 3 pending, 0 failed | codex@head: none'), '3');
+  assert.strictEqual(pend('#1 open abc merge=clean [] checks: 11 runs, 0 pending, failed: a, b | codex@head: none'), '0');
+});
+
+test('the recovered scripts, which grep the prstate line, read the new wording (2026-12-04)', () => {
+  for (const f of ['readytrain.sh', 'trainq.sh']) {
+    const t = read(path.join('recovered', f));
+    assert.match(t, / 0 pending, 0 failed \| codex@head/, f);
+    assert.doesNotMatch(t, /pending,\s+failed/, f);
+  }
+});
+
+// ---- one worktree per branch (2026-12-04: #1765, two worktrees on the branch, "version step needs a hand") ----
+// A real throw-away repository with a bare origin, the PR branch checked out in two worktrees (git allows the second only
+// with --force: an old agent's whose HEAD followed the branch, and a newer one). Shim for gh only: no network.
+const BR = 'feat/x';
+const git = (cwd, ...args) => {
+  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', ...args], {
+    cwd,
+    encoding: 'utf8'
+  });
+  assert.strictEqual(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+};
+const twoWorktrees = fn =>
+  tmp(d => {
+    const origin = path.join(d, 'origin.git'),
+      repo = path.join(d, 'repo'),
+      a = path.join(d, 'wt-a'),
+      b = path.join(d, 'wt-b');
+    git(d, 'init', '-q', '--bare', origin);
+    git(d, 'clone', '-q', origin, repo);
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+    git(repo, 'add', 'a.txt');
+    git(repo, 'commit', '-q', '-m', 'one');
+    git(repo, 'branch', '-M', 'main');
+    git(repo, 'push', '-q', 'origin', 'main');
+    git(repo, 'push', '-q', 'origin', `main:refs/heads/${BR}`);
+    git(repo, 'fetch', '-q', 'origin');
+    git(repo, 'worktree', 'add', '-q', a, '-b', BR, `origin/${BR}`);
+    git(repo, 'worktree', 'add', '-q', '--force', b, BR);
+    const bin = path.join(d, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(
+      path.join(bin, 'gh'),
+      `#!/bin/bash\ncase "$*" in *"--jq .head.ref") echo ${BR} ;; *) echo "gh $*" >> "$CALLS" ;; esac\n`,
+      {
+        mode: 0o755
+      }
+    );
+    return fn({d, repo, a, b, bin});
+  });
+const wtEnv = x => ({
+  ...process.env,
+  PATH: x.bin + path.delimiter + process.env.PATH,
+  REPO_DIR: x.repo,
+  QUEUE_DIR: path.join(x.d, 'q'),
+  QUEUE_REPO: 'o/r',
+  CALLS: path.join(x.d, 'calls'),
+  LIB: path.join(DIR, 'lib.sh')
+});
+const pick = x => {
+  const f = path.join(x.d, 'pick.sh');
+  fs.writeFileSync(f, '. "$LIB"\ncd "$REPO_DIR"\nbranch_worktree "$1"\necho "rc=$?"\n');
+  const out = spawnSync('/bin/bash', [f, BR], {encoding: 'utf8', env: wtEnv(x)}).stdout;
+  const rc = Number(out.match(/rc=(\d)\n$/)[1]);
+  return {
+    rc,
+    paths: out
+      .replace(/rc=\d\n$/, '')
+      .split('\n')
+      .filter(Boolean)
+  };
+};
+const dirty = w => fs.appendFileSync(path.join(w, 'a.txt'), 'local edit\n');
+
+test('branch_worktree: one path, the first clean worktree in path order, the same every time (2026-12-04)', () =>
+  twoWorktrees(x => {
+    assert.deepStrictEqual(pick(x), {rc: 0, paths: [x.a]});
+    assert.deepStrictEqual(pick(x), {rc: 0, paths: [x.a]}, 'deterministic');
+    // an untracked file is not a local change (the scripts only look at tracked files)
+    fs.writeFileSync(path.join(x.a, 'scratch.txt'), 'x\n');
+    assert.deepStrictEqual(pick(x), {rc: 0, paths: [x.a]});
+    // the first one has local changes: the clean one is taken
+    dirty(x.a);
+    assert.deepStrictEqual(pick(x), {rc: 0, paths: [x.b]});
+    // a worktree whose folder was removed is skipped
+    fs.rmSync(x.a, {recursive: true, force: true});
+    assert.deepStrictEqual(pick(x), {rc: 0, paths: [x.b]});
+  }));
+
+test('branch_worktree: none clean reports them all (status 2); none at all is status 1 (2026-12-04)', () =>
+  twoWorktrees(x => {
+    dirty(x.a);
+    dirty(x.b);
+    assert.deepStrictEqual(pick(x), {rc: 2, paths: [x.a, x.b]});
+    // a branch no worktree holds
+    git(x.a, 'checkout', '-q', '--', 'a.txt');
+    git(x.b, 'checkout', '-q', '--', 'a.txt');
+    git(x.a, 'checkout', '-q', '--detach');
+    git(x.b, 'checkout', '-q', '--detach');
+    assert.deepStrictEqual(pick(x), {rc: 1, paths: []});
+  }));
+
+test('assignver.sh and uptodate.sh: two worktrees on the branch no longer stop them; all dirty is said and left alone (2026-12-04)', () => {
+  for (const [script, ok] of [
+    ['uptodate.sh', /#7: already holds origin\/main/],
+    ['assignver.sh', /#7: no changes file: nothing to assign/]
+  ]) {
+    twoWorktrees(x => {
+      const run = () => spawnSync('/bin/bash', [path.join(DIR, script), '7'], {encoding: 'utf8', timeout: 30000, env: wtEnv(x), cwd: x.d});
+      const r = run();
+      assert.doesNotMatch(r.stderr, /too many arguments/, `${script}: ${r.stderr}`);
+      assert.match(r.stdout, ok, `${script}: ${r.stdout}${r.stderr}`);
+      dirty(x.a);
+      assert.match(run().stdout, ok, `${script}: the clean one is used`);
+      dirty(x.b);
+      const bad = run();
+      assert.strictEqual(bad.status, 1, `${script}: ${bad.stdout}${bad.stderr}`);
+      assert.ok(bad.stdout.includes(`#7: every worktree of ${BR} has local changes, left alone: ${x.a} ${x.b}`), bad.stdout);
+      assert.ok(!fs.existsSync(path.join(x.repo, '.claude')), 'no extra worktree is made when the branch has its own');
+    });
+  }
+});
+
+test('no queue script lists the branch worktrees by hand: lib.sh branch_worktree is the one place (2026-12-04)', () => {
+  for (const f of sh) {
+    const t = read(f);
+    if (f === 'lib.sh') assert.match(t, /^branch_worktree\(\) \{/m);
+    else assert.doesNotMatch(t, /worktree list/, f);
+  }
+  for (const f of ['assignver.sh', 'uptodate.sh']) assert.match(read(f), /wt=\$\(branch_worktree "\$ref"\); rc=\$\?/, f);
+  const tools = path.join(__dirname, '..', 'tools');
+  for (const f of fs.readdirSync(tools).filter(f => f.endsWith('.sh'))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(tools, f), 'utf8'), /worktree list/, f);
   }
 });

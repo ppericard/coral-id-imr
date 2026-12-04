@@ -156,6 +156,12 @@ written with `tools/datajson.py`.
   holding "linear"): refuses a new issue (no `id`; an update passes) whose description has no line
   `Searched: <what> — <what was found>`, and says where to search and to fold into an existing issue instead.
   `--check JSON`; `tests/issue_guard.test.js`.
+- **`stop_guard.py`**: a Stop hook (REE-244): in mode auto, holds the turn of a session that has launched agents from its
+  main thread while `brief.py` warns that the last launch or the last sweep is older than the interval of
+  `tools/checkin.md` (the brief's own mode, launch log and warnings, loaded from main). It lets the stop through in
+  pilote, for a subagent or another session, when a tool is missing (no launch log, no brief, no interval) or on its own
+  error, and after a hold when the last message has a line "No launch possible:" with a reason. No counter: the log is
+  read again at each stop. `tests/stop_guard.test.js`; the hook command in `tests/hooks.test.js`.
 - **`instr_log.py`**: the core trial's log (#1200 §3), `claude-instructions.jsonl` in the git common dir: InstructionsLoaded,
   SessionStart and SubagentStart hooks note which file loaded for which agent and why (with its hash and core line);
   SubagentStart gives the Manila time and main's core line. Missing tools and recording failures are surfaced.

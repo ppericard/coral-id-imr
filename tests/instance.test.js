@@ -930,3 +930,39 @@ print(json.dumps(out))`)
     'the sandbox never touches the real files'
   );
 });
+
+// The inputs about the lecture photos alone are the IMR layer's, beside course.json and imr_sources.json (REE-294 (b): the
+// lecture photos' references in their own file in the IMR layer, traced photos included; decision record
+// docs/decisions/2026-11-26-lecture-inputs-layer.md): the traced photos' frames, the lecture's comparison list, and the
+// first build's view and extra-photo lists. Moving them changes no built file: each tool that reads one, run in its check
+// mode, finds data.json, data/excluded.json and the course layer as they are.
+const LECTURE_INPUTS = ['imr_frames.json', 'lecture_cmp.tsv', 'course_views.txt', 'lecture_more.tsv'];
+test('course: the lecture photos’ inputs are the IMR layer’s, none left in tools/; the tools that read them change no built file', () => {
+  const dir = path.dirname(INST.layer.course);
+  for (const f of LECTURE_INPUTS) {
+    assert.ok(fs.existsSync(path.join(ROOT, dir, f)), `${dir}/${f}: in the IMR layer`);
+    assert.ok(!fs.existsSync(path.join(ROOT, 'tools', f)), `tools/${f}: not left in the shared tools`);
+  }
+  // The lecture's comparison list gives the lecture's cmp records, in data.json and in the course layer alike.
+  const rows = fs
+    .readFileSync(path.join(ROOT, dir, 'lecture_cmp.tsv'), 'utf8')
+    .split('\n')
+    .filter(l => l.trim() && !l.startsWith('#'))
+    .map(l => l.split('\t'))
+    .map(([f, g, cap]) => ({f, g: g.split(','), cap}));
+  const pick = L => L.filter(r => r.imr).map(({f, g, cap}) => ({f, g, cap}));
+  assert.deepStrictEqual(pick(RAW.cmp), rows, 'data.json');
+  assert.deepStrictEqual(pick(CO.cmp), rows, 'the course layer');
+  const files = ['data.json', 'data/excluded.json', INST.layer.course, 'fish.json'],
+    before = files.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  for (const tool of ['tools/apply_cmp.py', 'tools/apply_imr_originals.py', 'tools/apply_imr_sources.py', 'tools/datajson.py']) {
+    const r = run([tool, '--check']);
+    assert.strictEqual(r.status, 0, `${tool} --check: ${r.out}`);
+  }
+  assert.strictEqual(run(['tools/fetch_imr_originals.py', '--plan']).status, 0, 'every frame names a traced original');
+  assert.deepStrictEqual(
+    files.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')),
+    before,
+    'the built files, byte for byte'
+  );
+});
