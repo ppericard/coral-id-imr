@@ -53,6 +53,24 @@ gs_generated() {
 }
 # need_trusted: set T to the trusted root of the current directory (a PR checkout) once, removed when the script exits.
 need_trusted() { [ -n "${T:-}" ] || { T=$(trusted_root "$PWD") || exit 1; trap 'rm -rf "$T"' EXIT; }; }
+# branch_worktree REF: print the one worktree to work a PR branch in (run from any worktree of the repository). Several
+# worktrees can hold the same branch (an old agent's, whose HEAD followed the branch, and a newer one): taken in path
+# order, the first with no local changes to tracked files, so the choice is the same every time and never two paths
+# (#1765, 2026-12-04: `cd` of two paths failed). Status 0: its path. Status 1: none holds the branch (print nothing; the
+# caller adds its own). Status 2: every one has local changes, left alone (print their paths, one per line). A listed
+# worktree whose folder is gone is skipped.
+branch_worktree() {
+  local w s dirty=
+  while IFS= read -r w; do
+    [ -d "$w" ] || continue
+    # a status that cannot be read is not clean
+    if s=$(git -C "$w" status --porcelain --untracked-files=no 2>/dev/null) && [ -z "$s" ]; then echo "$w"; return 0; fi
+    dirty="$dirty$w"$'\n'
+  done < <(git worktree list --porcelain | awk -v b="refs/heads/$1" '/^worktree /{w=substr($0,10)} $0=="branch "b{print w}' | LC_ALL=C sort)
+  [ -z "$dirty" ] && return 1
+  printf '%s' "$dirty"
+  return 2
+}
 # running NAME|NAME...: is a queue script of that name running? (matches the bash process, never a waiter's own line)
 running() { pgrep -f "^bash (.*/)?($1)\.sh" >/dev/null; }
 # train_running: is a merge train running?

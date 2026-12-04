@@ -24,6 +24,14 @@ method = a[a.index('-X') + 1] if '-X' in a else 'GET'
 fields = dict(a[i + 1].split('=', 1) for i, x in enumerate(a) if x == '-f')
 open(os.environ['FAKE_GH_LOG'], 'a').write(method + ' ' + path + '\n')
 g = lambda *c: subprocess.run(['git', '-C', origin, *c], capture_output=True, text=True, check=True).stdout.strip()
+# flaky: {path regex: [message, times]}: the first <times> calls on a matching path fail with <message> on stderr (exit 1),
+# as gh does on a 502 or a dropped connection; the state remembers how many were spent.
+for pat, (msg, times) in st.get('flaky', {}).items():
+    if re.search(pat, path) and st.setdefault('spent', {}).get(pat, 0) < times:
+        st['spent'][pat] = st['spent'].get(pat, 0) + 1
+        json.dump(st, open(st_path, 'w'))
+        sys.stderr.write(msg + '\n')
+        sys.exit(1)
 def out(o):
     print(json.dumps(o))
     sys.exit(0)
@@ -1029,6 +1037,109 @@ test("GitHub's filtered run lookup lags (REE-383): the unfiltered recent runs, m
     assert.doesNotMatch(r.stdout, /filtered run lookup missed/);
   } finally {
     h.done();
+  }
+});
+
+// 2026-12-04, 08:35 Manila: one `GET actions/runs/<id>/jobs` answered "HTTP 502 Server Error" while the train waited for CI,
+// and the watcher gave up on a train that was not red. A read GitHub or the network failed to answer is asked again.
+test("a 502 on one read of the train's CI is retried with a logged backoff, and the train goes on to merge", () => {
+  const f = fixture();
+  try {
+    f.setState({
+      flaky: {'actions/runs/12/jobs': ['gh: HTTP 502: Server Error (https://api.github.com/repos/o/r/actions/runs/12/jobs)', 1]}
+    });
+    const r = f.trainEnv({TRAIN_RETRY_DELAY: '0'}, '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Train green\.[\s\S]*Merged #1/);
+    assert.strictEqual(
+      (
+        r.stdout.match(
+          /^gh api GET actions\/runs\/12\/jobs\?per_page=100 failed \(gh: HTTP 502: Server Error[^\n]*; retry 1 of 5 in 0s$/gm
+        ) || []
+      ).length,
+      1,
+      r.stdout
+    );
+    assert.strictEqual(f.calls().filter(c => c === 'GET actions/runs/12/jobs?per_page=100').length >= 2, true, f.calls().join('\n'));
+  } finally {
+    f.done();
+  }
+  // a dropped connection and a 503 on the run lookup, twice in a row: two retries, the delay doubling
+  const g = fixture();
+  try {
+    g.setState({
+      flaky: {
+        '^actions/runs\\?head_sha': ['Get "https://api.github.com/x": read tcp 1.2.3.4:443: connection reset by peer', 1],
+        '^pulls/1$': ['HTTP 503 Service Unavailable', 2]
+      }
+    });
+    const r = g.trainEnv({TRAIN_RETRY_DELAY: '0.01'}, '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(
+      r.stdout,
+      /GET pulls\/1 failed \(HTTP 503 Service Unavailable\); retry 1 of 5 in 0\.01s\n[^\n]*GET pulls\/1 failed[^\n]*retry 2 of 5 in 0\.02s/
+    );
+    assert.match(r.stdout, /connection reset by peer\); retry 1 of 5/);
+    assert.match(r.stdout, /Merged #1/);
+  } finally {
+    g.done();
+  }
+});
+
+test('a read that keeps failing stops the train after its retries, nothing merged', () => {
+  const f = fixture();
+  try {
+    const main = f.og('rev-parse', 'main');
+    f.setState({flaky: {'actions/runs/12/jobs': ['gh: HTTP 502: Server Error', 99]}});
+    const r = f.trainEnv({TRAIN_RETRY_DELAY: '0', TRAIN_RETRIES: '2'}, '1');
+    assert.notStrictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout + r.stderr, /gh api GET actions\/runs\/12\/jobs\?per_page=100: gh: HTTP 502: Server Error/);
+    assert.strictEqual((r.stdout.match(/retry \d of 2 in 0s/g) || []).length, 2, r.stdout);
+    assert.strictEqual(f.calls().filter(c => c === 'GET actions/runs/12/jobs?per_page=100').length, 3, 'the call and two retries');
+    assert.ok(!f.calls().some(c => c.startsWith('PUT')));
+    assert.strictEqual(f.og('rev-parse', 'main'), main);
+  } finally {
+    f.done();
+  }
+});
+
+test('an answer that says no is not retried, a red job still stops (rule W23), and the merge PUT is never repeated', () => {
+  // a 404 is an answer
+  const a = fixture();
+  try {
+    a.setState({flaky: {'actions/runs/12/jobs': ['gh: Not Found (HTTP 404)', 1]}});
+    const r = a.trainEnv({TRAIN_RETRY_DELAY: '0'}, '1');
+    assert.notStrictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /retry \d of/);
+    assert.strictEqual(a.calls().filter(c => c === 'GET actions/runs/12/jobs?per_page=100').length, 1);
+  } finally {
+    a.done();
+  }
+  // a 502 on the way to a red train: the retry is logged and the red job still stops it, no merge
+  const b = fixture();
+  try {
+    b.setState({
+      train_runs: b.runs('failure'),
+      jobs: {12: [{name: 'smoke (fish)', conclusion: 'failure'}]},
+      flaky: {'actions/runs/12/jobs': ['gh: HTTP 502: Server Error', 1]}
+    });
+    const r = b.trainEnv({TRAIN_RETRY_DELAY: '0'}, '1');
+    assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /retry 1 of 5[\s\S]*the train is red or incomplete, nothing merged[\s\S]*Smokes › smoke \(fish\): failure/);
+    assert.ok(!b.calls().some(c => c.startsWith('PUT')));
+  } finally {
+    b.done();
+  }
+  // the merge itself (a PUT) is sent once, even when it fails with a 502
+  const c = fixture();
+  try {
+    c.setState({flaky: {'pulls/1/merge': ['gh: HTTP 502: Server Error', 1]}});
+    const r = c.trainEnv({TRAIN_RETRY_DELAY: '0'}, '1');
+    assert.notStrictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.strictEqual(c.calls().filter(x => x === 'PUT pulls/1/merge').length, 1, c.calls().join('\n'));
+    assert.doesNotMatch(r.stdout, /retry \d of/);
+  } finally {
+    c.done();
   }
 });
 

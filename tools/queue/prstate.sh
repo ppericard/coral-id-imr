@@ -12,7 +12,9 @@ for n in "$@"; do
   st=$(echo "$j" | jq -r .state)
   ms=$(echo "$j" | jq -r .mergeable_state)
   labels=$(gh api $R/issues/$n --jq '[.labels[].name]|join(",")')
-  checks=$(gh api "$R/commits/$sha/check-runs?per_page=100" --jq '[.check_runs[]] as $c | "\($c|length) runs, \([$c[]|select(.status!="completed")]|length) pending, \([$c[]|select(.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out")|.name]|join("+")) failed"')
+  # "N runs, P pending, 0 failed" when none failed; "N runs, P pending, failed: a, b" when some did (never the word
+  # "failed" with an empty list, which reads like a failure: 2026-12-04). nightq.sh reads the names after "failed: ".
+  checks=$(gh api "$R/commits/$sha/check-runs?per_page=100" --jq '[.check_runs[]] as $c | [$c[]|select(.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out")|.name] as $f | "\($c|length) runs, \([$c[]|select(.status!="completed")]|length) pending, \(if ($f|length)==0 then "0 failed" else "failed: " + ($f|join(", ")) end)"')
   short=${sha:0:10}
   # every page of the issue comments (a receipt can sit past the first 100), then the latest one for this head
   ok=1  # any page that could not be read leaves unanswered@head at "?", which nightq.sh treats as not clean

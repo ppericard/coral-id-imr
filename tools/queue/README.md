@@ -7,7 +7,13 @@ Bash and Python helpers that carry PRs to a green merge train (rule W26) while t
 - `QUEUE_REPO` (default `ppericard/coral-id-imr`), `REPO_DIR` (default: the main checkout this folder belongs to).
 - `QUEUE_TRAILERS`: commit trailers for `assignver.sh`'s commit (default: none).
 
-Update worktrees go to `.claude/worktrees/` (rule W22, git-ignored).
+Update worktrees go to `.claude/worktrees/` (rule W22, git-ignored). When worktrees already hold a PR's branch,
+`uptodate.sh` and `assignver.sh` use one, chosen the same way every time (`lib.sh` `branch_worktree`: the first in path
+order with no local changes to tracked files). If every one has local changes they say so, list them and leave them
+alone; if none holds the branch they make their own (`up<N>`, `av<N>`).
+
+`prstate.sh`'s checks field reads `N runs, P pending, 0 failed`, or `N runs, P pending, failed: name, name` when some
+check failed; `nightq.sh` skips a PR on the names after `failed: `.
 
 | Script | What it does |
 |---|---|
@@ -33,6 +39,11 @@ conflict resolution or VERSION assignment creates a new head, it needs its own c
 
 For a head with absent or stale security review, `nightq.sh` uses the existing draft/ready fallback after checks,
 once per head, a failed call logged and retried a minute later, 3 attempts per head (REE-299). A running, failed, unreadable or flagged review cannot pass, and an author's draft is never picked up.
+
+`tools/train.py`'s GitHub reads (GET) that fail with a 5xx or a connection error are asked again, 5 times with a 5 s
+delay that doubles (`TRAIN_RETRIES`, `TRAIN_RETRY_DELAY`), each retry logged; a 4xx answer, the merge PUT and a red job are
+never retried (a red train stops, rule W23). Before this, one "HTTP 502" while waiting for CI stopped a green train
+(#1765, 2026-12-04 08:35 Manila).
 
 ## Trusted tools
 
