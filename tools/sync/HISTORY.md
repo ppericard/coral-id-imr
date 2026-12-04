@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v266 (2026-12-04)
+
+The embedded `core.js` rewords the sea slugs' last achievement, `sspct100` "Every last slug": "100% sea slug progress: you passed the ultimate exam", hidden on the achievements page until it is earned behind a hint of its own, as the fish's `fpct100` (Pierre, 2026-11-26 13:38 Manila, on the ultimate exam announced: «Il peut même être visualisé sous la forme d'un succès caché mais avec un hover text un peu mystérieux ^^»; (e), the same day: «Same thing. Sauf exception justifiée»). The sea slugs' app now plays their score tree (REE-27 part 2), so `achTop` makes their 100% achievement the ultimate exam's pass, as the fish's; its test is unchanged. `treeScore` gives a unit with no record 0 without calling `scoreOf` (whose answer it was already), and takes an optional reader of the bars, which the app uses and the script does not: the board's % is the same, with less work. No progress moves, no rules version and no gate: the script only counts each saved record's achievement ids (`achs_`), and the id is the same
+
 ## v265 (2026-12-04)
 
 The embedded `core.js` gives the corals' content editor a "Tell apart" slot, as the fish's (REE-61; question (d) of `docs/reviews/2026-11-18-feedback-sheet-study.md` asked for the coral lines to be "reviewed by you in the admin as the fish's 'Tell apart'", and Pierre answered on 2026-11-18, «ok pour les 6 recommandations»): `SUBJECTS` coral `content` genus gains `ap/<other genus>`, a keyed text slot at the pairs `tools/apply_coral_apart.py` wrote a line for, and `contentText` joins an edit's source to the line's own sources (`cite`: `apsrc`, rule C2). Text slots move no progress and the script reads none of them (the structure stamp and the replay read the pairs only), so no rules version and no gate on the script's version
