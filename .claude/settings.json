@@ -124,6 +124,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; S=\"$(git show origin/main:tools/stop_guard.py </dev/null 2>/dev/null)\"; [ -z \"$S\" ] || python3 -I -c \"$S\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

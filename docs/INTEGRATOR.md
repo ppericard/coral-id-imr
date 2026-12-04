@@ -169,7 +169,9 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   "Work modes" above). Its prompt is the one line
   "Check-in: run `python3 tools/brief.py --checkin` and follow it", never a list of items, so a compaction or a new
   session keeps the same driver ([tools/checkin.md](../tools/checkin.md), REE-244). An agent waiting on a permission prompt is reported to
-  Pierre in one line and told how to do without it.
+  Pierre in one line and told how to do without it. A Stop hook, `tools/stop_guard.py`, holds the integrator's turn in
+  mode auto while the brief warns that the last agent launch or the last sweep is older than one interval (REE-244,
+  REE-302): the turn ends once steps 3 and 4 are done, or with one line "No launch possible: <reason>" after a hold.
 - **The Claude Code session runs in auto mode** (Pierre, 2026-11-12). A classifier judges each command, and the
   repository's narrow allow rules pass before it. **No permission prompts for Pierre.** Use Write and Edit for files.
   Use the host's file-editing tools in other environments. Write a script with the editing tool and run it by name.

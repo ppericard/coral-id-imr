@@ -45,3 +45,6 @@ live signals.
 8. **Rule 0.** Read the time line above. In quiet hours ask Pierre nothing; questions wait in Linear's Decisions for Pierre
    view. Work goes on.
 9. **Re-arm.** End the turn with the next `send_later`, 90 minutes on, carrying the same one line.
+
+In mode auto a Stop hook (`tools/stop_guard.py`) holds the turn open while the last agent launch or the last sweep is
+older than one interval: do steps 3 and 4, or write one line "No launch possible: <reason>".
