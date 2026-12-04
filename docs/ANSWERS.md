@@ -2958,3 +2958,44 @@ his remarks that answer no question are left out (the report keeps them).
   08:05-08:07 entry above (the grid), whose rubric it judges on. Applied: REE-386, the rubric PR #1749
   (`judging/GRID.md`, `judging/BRIEF.md` "Ease: 1 to 5", `tools/fish_judge.py` `RUBRICS`,
   `docs/decisions/2026-12-03-coral-ease-grid.md`); the passes are their own PRs under rule P7.
+
+## 2026-12-04
+
+- **15:24, mode pilote (REE-312).** To the new integrator session: «You are the new integrator, in pilot mode for
+  now». Decided: the work mode is pilote (docs/INTEGRATOR.md "Work modes"), until Pierre switches it; it replaces the
+  mode auto of 2026-12-01 13:48. Applied: docs/STATUS.md (`Mode: pilote`), Linear REE-312.
+- **15:33, the `release` ruleset (REE-72).** To the integrator's proposal «REE-72 : un ruleset sur la branche release»:
+  «Existe déjà....». Checked by the integrator through the GitHub REST API (2026-12-04): a ruleset "release" on
+  `refs/heads/release`, active, with the rules `deletion` and `non_fast_forward`, as `main`'s; this is the ruleset he
+  reported done on 2026-11-27 10:53 («fait»). Not decided by this answer: the narrower ruleset that would restrict
+  updates of `release` to the merge identity, which stays open in docs/SECURITY.md. Applied: docs/SECURITY.md,
+  docs/HANDOVER.md "Protect main" item 3, Linear REE-72.
+- **15:33, Q459 (REE-229, P2a after its one-week trial: option 2).** «ok» to the integrator's recommendation, option 2
+  of the day-7 report (REE-229 comment of 2026-12-03 23:38 UTC). Decided: for agents that open a PR, the agent builds,
+  tests, opens a ready PR, asks `@codex review` and hands back at once; the integrator resumes the same agent
+  (`SendMessage`) on a finding, a red check or a conflict, and names a replacement from the issue, PR and head only if
+  the agent cannot be resumed; subagents still never merge and every merge gate is unchanged. With two additions: (a)
+  the queue's skip and a red train are the notice, and the integrator sends each to the author at the same check-in;
+  (b) each resume and each replacement gets one line on the issue. It ends the trial of 2026-11-26 17:40. Applied:
+  AGENTS.md "Working mode", docs/INTEGRATOR.md "Habits", tools/agent-brief.md "Push and review" and "Report",
+  docs/decisions/2026-12-04-hand-back-at-pr-open.md, Linear REE-229.
+- **15:33, Q460 (REE-31 step 3: the storage and the migration of roles and assignments).** «ok» to the recommendations
+  of the REE-31 comment of 2026-12-04 02:34 UTC (10:35 Manila). Decided: Q1 (A), two new tabs, `Role defs` (Role id,
+  Name, Rights, Added) and `Assignments` (Group or Account, Role, Scope, Since, Code hash), the old Rights column and
+  the Roles tab's rows kept and read by nothing; Q2 (A), the admin list stays in the Roles tab, apart from roles; Q3,
+  Manager is fixed (not editable or deletable), and a group holding `grant` without exactly Manager's rights is
+  migrated to a normal role with its exact rights; Q5b, yes, a role may be given to one person, with Audit rows; Q7,
+  the migration writes the Audit rows `role <id> (migration)`, `assign <role> <holder> (migration)` and one
+  `snapshot (migration)` per account holding a right. Q4, Q5a and Q6 stay the integrator's calls as that comment
+  writes them. Applied: docs/decisions/2026-11-26-roles-groups-assignments.md (amendment), Linear REE-31; the build of
+  step 3 is proposed to him in mode pilote before it starts.
+- **15:33, Q461 (REE-265, round 2 of the incremental state).** «ok» to (a′) one log with a send cursor instead of two
+  copies, inside the blocks move, and (b′) the hold's fold over each save's own rows now, rather than with Q352, kept
+  in a new tab (as recommended in #1776's note). Applied: Linear REE-265; the build is proposed to him in mode pilote
+  before it starts.
+- **15:33, the pilote proposal and the clean-up lists.** To the integrator's numbered pilote proposal of nine tasks:
+  «ok». To the 17 branches with no PR: «A faire» (integrator's reading, as the REE-72 comment of 15:36 records it: an
+  inventory of them now; a deletion comes back to him with the list). To the three outdated stack items: «A mettre à
+  jour». To the docs past their size mark: «Probablement une grosse passe globale de nettoyage / homogénéisation à
+  faire», an observation with "probablement", recorded as said and not a decision: no pass is decided or scheduled by
+  it. Applied: no doc change (the integrator's launches in mode pilote, Linear REE-312 and REE-72).

@@ -33,8 +33,11 @@ truth.
 
 **One integrator.** The main agent of the integration session keeps the current understanding, discusses tradeoffs
 with Pierre, synthesizes research, delegates, checks and merges. In mode auto it orders and launches decided work without
-waiting unless a real dependency prevents it. Each subagent builds, tests and runs the review loop in its own worktree,
-branch and PR. Subagents never merge. Use [the shipping rules](docs/rules/ship.md) and the applicable
+waiting unless a real dependency prevents it. Each subagent builds and tests in its own worktree, branch and PR. One
+that opens a PR opens it ready, asks `@codex review` and hands back at once. The integrator resumes the same agent
+(`SendMessage`) on a finding, a red check or a conflict, and names a replacement from the issue, PR and head only if it
+cannot be resumed (Pierre, 2026-12-04, Q459). Subagents never merge, and every merge gate below stands. Use
+[the shipping rules](docs/rules/ship.md) and the applicable
 [integration procedures](docs/INTEGRATOR.md#integrator-startup).
 
 - **Two work modes, set by Pierre** (2026-11-27): **auto** and **pilote**. In auto, the integrator launches all
