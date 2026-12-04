@@ -171,6 +171,56 @@ test('what it asks: each family once in its slots, the rest by the score weights
   }
 });
 
+// The weights by the tree's shape, one rule (rule S1; docs/reviews/2026-12-04-seaslug-score-tree-study.md §3.4): a trunk
+// unit by its own weight, a genus off the trunk by its species', a species's units by its own; a genus on the trunk (the
+// sea slugs' tree: their genera are the trunk and each species' genus place) takes its species' weight once, never twice.
+test("its weights: a trunk unit by its own, once, when it is also its species' genus (the sea slugs' tree's shape)", () => {
+  const F = fish();
+  learned(F);
+  const weights = () => new Map(run(F.e, 'ultUnits()').map(u => [u.n, u])),
+    near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} against ${b}`),
+    T = F.U.tree,
+    fams = new Set(T.f.map(([u]) => u));
+  // The fish's tree: families on the trunk, genera only in their species' genus place, never one on the trunk.
+  assert.ok(
+    T.s.every(([, g]) => !fams.has(g)),
+    "no fish genus on the trunk: the fish's weights are the same"
+  );
+  const W = weights(),
+    off = new Map();
+  T.s.forEach(([x, g]) => g && off.set(g, (off.get(g) || 0) + x));
+  T.f.forEach(([u, x]) => W.has(u) && near(W.get(u).w, x, u));
+  assert.ok(
+    off.size > 10 && [...off].every(([g, x]) => !W.has(g) || Math.abs(W.get(g).w - x) < 1e-9),
+    'a genus off the trunk: its species'
+  );
+  // A tree of the sea slugs' shape from the fish world's own units: its genera on the trunk, each weighing its species'.
+  const G = new Map();
+  T.s.forEach(([x, g, , , c]) => g && W.has(g) && G.set(g, [g, (G.has(g) ? G.get(g)[1] : 0) + x, c || 1]));
+  const S = T.s.filter(([, g]) => G.has(g));
+  assert.ok(G.size > 10 && S.length > G.size, 'genera with their species, in play and met');
+  F.e.ctx.UNITS.fish.tree = () => ({f: [...G.values()], s: S});
+  const V = weights();
+  G.forEach(([g, x]) => {
+    assert.ok(V.get(g) && V.get(g).fam, `${g}: a trunk unit, asked once in its slot`);
+    near(V.get(g).w, x, `${g}: its species' weight once`);
+  });
+  // Their species keep their own; the genera's share of the weights is a half, not 2/3 (the study's 84% of questions).
+  S.forEach(
+    ([x, , sp]) =>
+      sp &&
+      V.has(sp) &&
+      near(
+        V.get(sp).w,
+        S.filter(e => e[2] === sp).reduce((t, e) => t + e[0], 0),
+        sp
+      )
+  );
+  const sum = f => [...V.values()].filter(f).reduce((t, u) => t + u.w, 0),
+    share = sum(u => u.fam) / sum(() => true);
+  assert.ok(share < 0.55, `the genera's share of the weights: ${share}`);
+});
+
 test('no unit twice within 5 questions, a family whose slot comes soon included; no photo of the session window again', () => {
   const F = fish();
   learned(F);
