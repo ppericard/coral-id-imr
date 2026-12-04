@@ -16,6 +16,8 @@ const ROOT = path.join(__dirname, '..');
 const PHOTOS = [
   {f: 'imr1', source: 'imr', status: 'live'},
   {f: 'imr2', source: 'imr', status: 'live'},
+  {f: 'imr-p1_i1', source: 'imr', status: 'live'},
+  {f: 'imrl-p1_g1', source: 'imr', status: 'live'},
   {f: 'pierre1', source: 'pierre', status: 'live'},
   {f: 'inat1', source: 'inat-dauin', status: 'live'},
   {f: 'inat2', source: 'inat-philippines', status: 'live'},
@@ -154,4 +156,63 @@ test('find_dups.py uses it, and no longer ranks a photo by its source', () => {
   assert.doesNotMatch(src, /get\('imr'\)|get\('own'\)|IMR first/);
   const imp = fs.readFileSync(path.join(ROOT, 'tools', 'judging_import.py'), 'utf8');
   assert.doesNotMatch(imp, /IMR first/);
+});
+
+// P1: IMR photos are never auto-rated Poor. The app (core.js autoQ) and the admin (admin.js autoQ) already read an IMR
+// photo's automatic 1 as 2; the two writers of quality.json now never write it (tools/autoq.py).
+const poor = {imr: {'imr-p1_i1': {quality: 1}, 'imrl-p1_g1': {quality: 1}, inat1: {quality: 1}}};
+
+test('autoq.cap: an automatic Poor is Fair for an IMR lecture photo, as the app and the admin read it, and only for it', () => {
+  const ex = [
+    ['imr-p12_i8', 1, 2],
+    ['imrl-p10_g42', 1, 2],
+    ['imr-p12_i8', 2, 2],
+    ['imr-p12_i8', 3, 3],
+    ['inat-123-1', 1, 1],
+    ['acropora-cf-2-00', 1, 1]
+  ];
+  const out = py(`from autoq import cap\nprint(json.dumps([cap(f, q) for f, q, _ in json.load(sys.stdin)]))`, JSON.stringify(ex));
+  assert.deepStrictEqual(
+    out,
+    ex.map(x => x[2])
+  );
+  // the same id test as the readers' (core.js, admin.js)
+  const rule = /\/\^imrl\?-\/\.test\(f\)/;
+  assert.match(fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8'), rule);
+  assert.match(fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'), rule);
+  assert.match(fs.readFileSync(path.join(ROOT, 'tools', 'autoq.py'), 'utf8'), /\^imrl\?-/);
+});
+
+test('the import warns of an IMR photo rated Poor and writes it as Fair; another photo keeps its Poor', () => {
+  const r = check({over: poor.imr});
+  assert.strictEqual(r.status, 0, r.text);
+  assert.match(r.text, /warning: Acropora\/imr-p1_i1: an IMR lecture photo is never auto-rated Poor/);
+  assert.match(r.text, /warning: Acropora\/imrl-p1_g1: /);
+  assert.doesNotMatch(r.text, /Acropora\/inat1: an IMR/);
+  const dir = scratch({over: poor.imr});
+  try {
+    const i = run(dir, 'Acropora');
+    assert.strictEqual(i.status, 0, i.stdout + i.stderr);
+    const read = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const q = read('quality.json').q;
+    assert.deepStrictEqual([q['imr-p1_i1'], q['imrl-p1_g1'], q.inat1, q.imr1], [2, 2, 1, 3]);
+    const sq = read('data/suggest.json').quality;
+    assert.deepStrictEqual([sq['imr-p1_i1'], sq['imrl-p1_g1'], sq.inat1], [2, 2, 1]);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('photo_quality.py caps its ratings last, after every source of them, and the written quality.json holds no IMR Poor', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'tools', 'photo_quality.py'), 'utf8');
+  const cap = src.indexOf('Q = {f: autoq.cap(f, q) for f, q in Q.items()}');
+  assert.ok(cap > 0, 'the cap is applied');
+  assert.ok(cap > src.lastIndexOf('Q.update('), 'after the measured, the by-eye and the agent ratings');
+  assert.ok(cap < src.indexOf("json.dump({'v': 1, 'q': Q}"), 'before quality.json is written');
+  // the committed file is what that run writes: no automatic Poor for an IMR lecture photo
+  const Q = JSON.parse(fs.readFileSync(path.join(ROOT, 'quality.json'), 'utf8')).q;
+  assert.deepStrictEqual(
+    Object.keys(Q).filter(f => /^imrl?-/.test(f) && Q[f] === 1),
+    []
+  );
 });

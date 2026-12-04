@@ -492,7 +492,8 @@ subject is a test case, not the definition of the target.
   predicates (`fetch_local.accepted`, `fetch_fish.usable_obs`, `fish_refs.passes`, `fetch_seaslugs.usable` and
   `usable_gl`) and writes the report (markdown), the failing photos (tab-separated) and the figures (JSON) in DIR. It writes nowhere else and exits 1 only
   when the run cannot be trusted; `tests/photo_recheck.test.js` keeps it so.
-- **`photo_quality.py`**: the automatic quality rating → `quality.json`.
+- **`photo_quality.py`**: the automatic quality rating → `quality.json`. Rule P1: never Poor for an IMR lecture photo
+  (`autoq.py`, also applied by `judging_import.py`; the app and the admin read it so too); the measures stay as they are.
 - **`photo_metrics.py`**: objective metrics (sharpness, size, colour cast) of live photos and iNaturalist candidates →
   `data/metrics.json`, the auto-sort's tie-breakers and sanity flags (`--live`, `--cand`, `--calib` against Pierre's ratings).
 - **`photo_measure.py`**: [measured.md](measured.md).

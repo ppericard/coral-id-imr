@@ -17,6 +17,7 @@ import json, os, sys, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
+import autoq  # never Poor for an IMR lecture photo (rule P1)
 import cliargs  # strict arguments: --help and an unknown flag never reach the import (REE-385)
 if __name__ == '__main__':
     # Parsed before anything is read: --help prints the usage and exits 0, an unknown flag prints it and exits 2.
@@ -69,6 +70,7 @@ def check(n):
         if 'form' not in x and 'form' not in p.get('pierre', {}): E.append(f'{at}: form missing')
         if fo: pass
         elif x.get('quality') not in (1, 2, 3) and 'quality' not in p.get('pierre', {}): E.append(f'{at}: quality must be 1, 2 or 3')
+        elif x.get('quality') == 1 and autoq.is_imr(f): W.append(f'{at}: an IMR lecture photo is never auto-rated Poor (rule P1): imported as Fair (2)')
         if not fo and x.get('view') not in views: E.append(f'{at}: view must be one of {views}' + (' (two-view genus: no medium)' if len(views) == 2 and x.get('view') == 'medium' else ''))
         g = x.get('genus')
         if g is not None:
@@ -170,7 +172,8 @@ def imp(ok, by):
                 # The admin's own form or polyps choice (curation.json gf) wins in the admin and the app, part by part.
                 F['gf'][f] = x['form'] + ('p' if x.get('polyps') else '')
                 (unsure.add if u & {'form', 'polyps'} else unsure.discard)(f)
-            if 'quality' in x and 'quality' not in me: Q['q'][f] = S['quality'][f] = x['quality']
+            # Rule P1: an automatic rating never calls an IMR lecture photo Poor (tools/autoq.py): the agent's 1 is kept as 2.
+            if 'quality' in x and 'quality' not in me: Q['q'][f] = S['quality'][f] = autoq.cap(f, x['quality'])
             s = {}
             if x['view'] != p['view'] and p['status'] == 'live': s['view'] = x['view']
             if x.get('genus') and 'genus' not in me and not me.get('hidden'): s['genus'] = x['genus']
