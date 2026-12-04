@@ -37,8 +37,8 @@ this plan's own reasoning, to be tested. No player is named (rule D2).
    comparable systems do) and seven structural studies (the objective and its measures; the tree; the specimen and the
    photo; memory and re-exposure; formats, alternatives and evidence; the path; the selection policy).
 3. **The order** (section 7): the surveys first, in parallel, then five structural studies in parallel, then two
-   forks put to Pierre, then the path and the policy, then the synthesis. Astra's side is one chat that Pierre launches
-   once, with one prompt (appendix A). The shadow measurement of REE-377 keeps running throughout.
+   forks put to Pierre, then the path, then the policy, then the synthesis. Astra's side is one chat that Pierre
+   launches once, with one prompt (appendix A). The shadow measurement of REE-377 keeps running throughout.
 4. **Four questions for Pierre** (section 8): the size of the decomposition; when he settles the forks; which standing
    rules the studies may challenge; an interim fix for the missed photos that come back. A fifth, an outside measure
    of learning, he answered at 20:54: no.
@@ -47,9 +47,10 @@ this plan's own reasoning, to be tested. No player is named (rule D2).
 
 - **Linear** (2026-12-04, 19:40 to 21:00 Manila): REE-395 twice (before and after the scope change) with its
   comments, the integrator's view of 19:45 and Pierre's answers of 20:54 on this plan's first version included;
-  REE-374's comments of 2026-12-02 to 12-04; the descriptions of REE-26, REE-28, REE-55, REE-83, REE-101, REE-105, REE-136, REE-191, REE-245, REE-248, REE-252, REE-257, REE-362,
-  REE-377 and REE-393. Other issues named below (REE-27, REE-78, REE-112, REE-194, REE-253, REE-255, REE-373, REE-386)
-  are cited from those texts and were not opened.
+  REE-374's comments of 2026-12-02 to 12-04; the descriptions of REE-26, REE-28, REE-55, REE-83, REE-101, REE-105,
+  REE-136, REE-191, REE-245, REE-248, REE-252, REE-257, REE-362, REE-377 and REE-393. Other issues named below
+  (REE-27, REE-78, REE-112, REE-194, REE-253, REE-255, REE-373, REE-386) are cited from those texts and were not
+  opened.
 - **Docs**: AGENTS.md, docs/INTEGRATOR.md "Which models carry a study", rules L1 to L15 and S1 to S3, docs/LEARNING.md
   ("What each number measures" to "Selection in shadow", "Comeback after a break", "One contrast queue", the species
   level, "The rank share", "A level opens in a group", "Pooled statistics" to "Photo memory"), the REE-374 study
@@ -421,7 +422,7 @@ reading before the first commit is left out, and it is the longer part of a stud
   Pierre.
 - **Depends on** S1, S2, S5. **Feeds** S7 and the synthesis.
 
-### S7. The selection policy: the next question or series (Fable and Astra, second wave)
+### S7. The selection policy: the next question or series (Fable and Astra, second wave, after S6)
 
 - **Question.** Given the prediction, the objective and the path, by what rule is the next question, or the next few,
   drawn?
@@ -464,16 +465,18 @@ document says later what each becomes.
    between them are carried by section 5's notation and by each study's list of what it assumes of the others.
 3. **Astra's side, one chat** [Pierre, 20:54: «Il faut que tu me donnes un prompt pour un chat dans ChatGPT ou dans
    Codex qui lui lancera 8 sous-agents»]. Pierre pastes appendix A's prompt once, as soon as this plan is on `main`.
-   The chat launches its own sub-agents: S1 to S5 in parallel, then S6 and S7 on its own first five, then its own
-   synthesis, eight in all, each blind to the Claude side. Its cross checks come last, one per anonymous copy of a
-   Claude study found in the Drive folder; for a copy that is not there yet it says so, and "continue" in the same chat
-   runs it later. Astra cannot wait for Pierre's answer on the forks in the middle of one run, so its S6, S7 and
+   The chat launches its own sub-agents: S1 to S5 in parallel, then S6 on its own first five, then S7 on those and on
+   its S6, then its own synthesis, eight in all, each blind to the Claude side. Its cross checks come last, one per
+   anonymous copy of a Claude study found in the Drive folder; for a copy that is not there yet it says so, and
+   "continue" in the same chat runs it later. Astra cannot wait for Pierre's answer on the forks in the middle of one run, so its S6, S7 and
    synthesis follow its own S1 and S2 and say what would change under the other branch.
 4. **Comparisons**, one per sub-study, authors hidden from the comparer (INTEGRATOR "Astra"). Each lists where the two
    passes agree, where they differ, and whether a difference blocks the Claude side's second wave.
 5. **Two forks to Pierre** before the Claude side's second wave (section 8, question 2): the form of the objective
    (S1) and the form of the tree (S2, F1). Everything else waits for the synthesis.
-6. **Wave 2, in parallel:** S6 and S7 by Fable, given the first wave, its comparisons and Pierre's two answers.
+6. **Wave 2, in turn:** S6 by Fable, given the first wave, its comparisons and Pierre's two answers; then S7, given
+   the same and S6. The policy chooses among the questions the path leaves, so it cannot start before the path is
+   written.
 7. **The synthesis**: the reference document, with the six points of REE-395's mandate. Fable writes its own from the
    sub-studies, their comparisons and Pierre's answers; Astra's is the one its chat wrote, blind. Its rule for what
    enters:
@@ -630,8 +633,9 @@ the plan's section 6:
 - S1 to S5 together, each working alone: S1 the objective and how learning and engagement are measured; S2 the tree,
   at any depth; S3 the specimen and the photo, atypical ones and poor observation conditions included; S4 memory,
   spacing and what comes back after a miss; S5 formats, alternatives and what an answer proves.
-- Then S6 (the path) and S7 (the selection policy), each given your own S1 to S5. They follow your S1 and S2 on the
-  form of the objective and the form of the tree, and say what would change under the other branch.
+- Then S6 (the path), given your own S1 to S5. Then S7 (the selection policy), given your own S1 to S5 and your S6:
+  S7 starts only once S6 is written. Both follow your S1 and S2 on the form of the objective and the form of the tree,
+  and say what would change under the other branch.
 
 STAGE 2, THE SYNTHESIS
 One sub-agent, given your seven studies, writes the engine's reference model: the six points listed in REE-395 under
