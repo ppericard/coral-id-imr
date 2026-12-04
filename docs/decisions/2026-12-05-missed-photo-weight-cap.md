@@ -1,6 +1,6 @@
 # The missed-photo weight in the draw capped at 1: a photo already shown never weighs more than with no memory
 
-Date: 2026-12-05. PR: #NNNN. Rules or docs touched: L11, L12; docs/LEARNING.md "What a question shows", "Selection in shadow", "Photo memory"; REE-374, REE-395, REE-377.
+Date: 2026-12-05. PR: #1816. Rules or docs touched: L11, L12; docs/LEARNING.md "What a question shows", "Selection in shadow", "Photo memory"; REE-374, REE-395, REE-377.
 
 ## Context
 
