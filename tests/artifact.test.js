@@ -41,6 +41,8 @@ test('docs, tests, tools, judging and the repository config stay out of the site
     'sw.js',
     'app.js',
     'data.json',
+    // the instance's course file, served beside data.json (core.js COURSE_FILE; REE-294 (b))
+    'instances/imr/course.json',
     'curation.json',
     'proto/lab.js',
     '.nojekyll',
