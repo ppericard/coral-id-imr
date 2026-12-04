@@ -4,7 +4,9 @@
 // The progress board fits one screen: the slate's covers in slate order beside a side column (overall ring, what to
 // review first, mix-ups). Signing in, backup and reset live in the header and ⚙, never around the board.
 // A subject with a global score (core.js SUBJECTS score) shows its parts under the name, from the ring's own computation
-// (model.js headScore, core.js treeScore): families, species by common name, species by scientific name.
+// (model.js headScore, core.js treeScore): its units of the start, the trunk (SUBJECTS many: the fish's Families, the sea
+// slugs' Genera), its species by common name where the subject asks them (SUBJECTS names 'cn': the sea slugs ask none, so
+// they have no such bar, always at 0), its species by scientific name.
 const barsRow = (rows, label) =>
   `<div class="pbars" role="list" aria-label="${label}">${rows
     .map(([t, x]) => {
@@ -12,12 +14,12 @@ const barsRow = (rows, label) =>
       return `<span role="listitem" title="${t}: ${v}%"><small>${t}</small><span class="bar"><span style="width:${v}%"></span></span><b>${v}%</b></span>`;
     })
     .join('')}</div>`;
-const scoreBars = H =>
+const scoreBars = (H, S = SUBJ) =>
   H
     ? barsRow(
         [
-          ['Families', H.entries],
-          ['Common names', H.common],
+          [S.many[0].toUpperCase() + S.many.slice(1), H.entries],
+          ...((S.names || ['cn', 'sci']).includes('cn') ? [['Common names', H.common]] : []),
           ['Scientific names', H.S]
         ],
         'Your progress in parts'
@@ -875,6 +877,9 @@ function achSnap(A = store.get(ACHK, {}) || {}) {
     top: U.top ? (L => ({total: L.length, adv: at(L, 3)}))(U.top()) : null,
     // The subject's own basics feat (SUBJECTS basics.feat: _basics, _fbasics, _sbasics), read in the subject on screen.
     basics: !!A[(SUBJ.basics || {}).feat || '_basics'],
+    // Its ultimate exam passed (the level record's um, model.js ultAnswer), which earns its 100% (core.js achTop); null for a
+    // subject without one (no score tree in play: model.js ultTree, as ultState 'off').
+    ult: typeof ultTree === 'function' && ultTree() ? !!(G && G.um) : null,
     fb: Array.isArray(A._fb) ? A._fb.length : 0
   };
 }
@@ -1367,8 +1372,12 @@ function viewAch() {
       const p = pc(a);
       return p == null ? '' : `<span class="achp">${p < 1 && p > 0 ? '<1' : Math.round(p)}% of players</span>`;
     };
-    const card = (a, on) =>
-      `<li class="achc${on ? ' on' : ''}${fresh.has(a.id) ? ' new' : ''} t${a.tier}"><span class="achic" aria-hidden="true">${a.icon}</span><span><b>${esc(a.title)} ${on ? TIER[a.tier] : ''}</b><small>${esc(a.desc)}${on ? ` · ${new Date(A[a.id]).toLocaleDateString([], {day: 'numeric', month: 'short'})}` : ''}</small>${share(a)}</span></li>`;
+    // A hidden achievement not earned yet (core.js ACH hint: fpct100) shows "Hidden achievement", ❔ and its hint, also
+    // as the hover text, instead of its title, icon and description.
+    const card = (a, on) => {
+      const hid = !on && a.hint;
+      return `<li class="achc${on ? ' on' : ''}${hid ? ' hid' : ''}${fresh.has(a.id) ? ' new' : ''} t${a.tier}"${hid ? ` title="${esc(a.hint)}"` : ''}><span class="achic" aria-hidden="true">${hid ? '❔' : a.icon}</span><span><b>${hid ? 'Hidden achievement' : esc(a.title)} ${on ? TIER[a.tier] : ''}</b><small>${esc(hid ? a.hint : a.desc)}${on ? ` · ${new Date(A[a.id]).toLocaleDateString([], {day: 'numeric', month: 'short'})}` : ''}</small>${share(a)}</span></li>`;
+    };
     // The Contributions apart, below the learning ones, in their order (1st, 5th, 10th report), with the count so far.
     // The ? text: the subject's own (UNITS achHelp), else the corals' words below.
     $v.innerHTML = `${UNITS[achSubj().id].achHelp ? UNITS[achSubj().id].achHelp() : `<p class="lede">Achievements mark milestones of your learning: genera met, genera at each level (Open Water, Advanced, Divemaster, Instructor), your overall progress, runs of right answers, look-alike duels, corallites, hard photos and your Elo (from ${ELO_MIN} answers). Runs and hard photos are earned in the Quiz only (not in the Custom quiz or the Look-alike duels). Never time spent. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback): one per photo, and an "Other" report with a note; they never count in your progress. The share of players counts everyone who signed in.</p>`}

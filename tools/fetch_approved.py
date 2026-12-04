@@ -60,7 +60,7 @@ def get(p):
     # The shape from the 480 px file, as tools/apply_ratios.py measures it (it only sees the files in img/).
     p['ar'] = photos.write(im, p['f'], OUT, CROP.get(p['f']), ROT.get(p['f']))
     return p
-# The IMR lecture photos traced to their Corals of the World original (data.json course: src, cr, ro; tools/imr_frames.json):
+# The IMR lecture photos traced to their Corals of the World original (data.json course: src, cr, ro; tools/instances/imr/imr_frames.json):
 # redone from the original when their framing in force changes, Pierre's crop and rotation (photos.lecture_frame: his crop
 # entry, [0, 0, 1, 1] for Full photo, with his rotation from curation.json rot alone) over how the lecture framed them. Not
 # through HOSTS (iNaturalist's): tools/fetch_imr_originals.py fetches them, from coralsoftheworld.org only, one request every

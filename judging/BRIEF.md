@@ -187,25 +187,29 @@ file `{"note": ..., "scope": "forms", "photos": {...}}` (the pass of 2026-11-05:
 
 Near-identical photos of one colony, by the shared definition ("Candidate pass" `keep`): a burst or the same framing,
 with nothing new to see; another zoom, framing, angle or pose is not a duplicate. Give the one
-to keep and the ones to drop. Keep order: IMR photo first, then Pierre's, then the better quality. Never drop an
-IMR photo in favour of a non-IMR one. Pierre hides the drops himself, one by one.
+to keep and the ones to drop. Keep the one that teaches the genus best on its own qualities (the features shown
+plainly, then the better quality), whoever took it: no source priority, IMR's and Pierre's own included (rule P1,
+`docs/rules/photos.md`). Pierre hides the drops himself, one by one.
 
 ### `featured`: up to 3 photos per view, best first
 
 The photos that best teach the genus in that view.
-- Priority (Pierre's rule): **IMR photos first, then Pierre's own, then other iNaturalist observers**; within a
-  source, Good before Fair. A Fair IMR photo can beat a Good iNat photo if it shows the features well.
+- **No source priority** (rule P1, `docs/rules/photos.md`): lead with the easiest, most reference-like photos (the
+  genus's features shown plainly, sharp, good light, true colours), whoever took them, IMR's and Pierre's own included;
+  then Good before Fair. An IMR or Pierre photo comes first only when it is itself among the easiest. Between photos
+  otherwise equal, the licence decides last: CC0, CC BY and Pierre's own before CC BY-NC (P1's tie-break).
 - Only live photos (or candidates you also list in `add`), never `multi`, never a duplicate
   you drop, and different colonies when possible.
 - Prefer photos that show what the IMR cues describe.
-- The first Closer featured IMR photo becomes the genus cover by default: a mid-distance view, never macro, with
-  no distractions.
+- The first Closer featured photo becomes the genus cover when Pierre has picked none (`app.js` `cover`): a
+  mid-distance view, never macro, with no distractions.
 
 ### `add`: candidates worth adding
 
-Candidates (`status: "candidate"`) Pierre should approve, in the view you gave them. Pierre's rule: IMR and his own
-photos are always used; others only fill gaps. So suggest iNaturalist candidates only for a view with fewer than
-3 Good or Fair live photos (Dauin first, then Philippines, then elsewhere), up to 3 per view.
+Candidates (`status: "candidate"`) Pierre should approve, in the view you gave them. Suggest candidates only for a
+view with fewer than 3 Good or Fair live photos (Dauin first, then Philippines, then elsewhere), up to 3 per view,
+chosen on their own qualities whoever took them: a photo's source is never a reason to add it or to leave it out
+(rule P1; IMR's and Pierre's own are always evaluated, never added for their source).
 
 ## Candidate pass (`judging/cand/<Genus>.json`, `tools/judging_cand.py`)
 

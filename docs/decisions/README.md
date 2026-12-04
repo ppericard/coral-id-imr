@@ -59,6 +59,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |
+| 2026-12-04 | [The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject](2026-12-04-seaslug-score-switch.md) | #1781 |
 | 2026-12-04 | [The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank](2026-12-04-seaslug-score-tree-core.md) | #1768 |
 | 2026-12-03 | [Corals get a judged ease 1 to 5 on the grid the fish and sea slugs share: the nine criteria, one shared section](2026-12-03-coral-ease-grid.md) | #1749 |
 | 2026-12-03 | [The corals' units are spelt subject:rank:Key; their bare names are read by their own names, the device moves its ids once](2026-12-03-corals-id-switch.md) | #1737 |
@@ -89,6 +90,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-11-26 | [Fish families are named in English, even in the French chat](2026-11-26-fish-families-in-english.md) | #1617 |
 | 2026-11-26 | [Keep the independent review method in the repository](2026-11-26-independent-review-rounds.md) | #1622 |
 | 2026-11-26 | [Judged ease within its unit only: a photo's prior centred on its unit's mean ease, a unit's difficulty its offset](2026-11-26-judged-ease-within-unit.md) | #1571 |
+| 2026-11-26 | [The lecture photos' tool inputs move into the IMR layer; rule C8 (3) names the instance's reference list](2026-11-26-lecture-inputs-layer.md) | #1784 |
 | 2026-11-26 | [My progress gets a "Next step" line and the phone quiz a Colony / Close-up switch (REE-70)](2026-11-26-next-step-and-views-switch.md) | #1688 |
 | 2026-11-26 | ["Not now" always gets a when; Scheduled is a date; a trigger must be sure to come](2026-11-26-not-now-gets-a-when.md) | #1609 |
 | 2026-11-26 | [Alpha: the effort of a refactor is never an argument](2026-11-26-refactor-effort-no-argument.md) | #1619 |

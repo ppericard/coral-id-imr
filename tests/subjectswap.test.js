@@ -76,6 +76,7 @@ function world(on) {
     },
     seaslug: {
       slate: () => [seen('seaslug slate')],
+      tree: () => ({f: [seen('seaslug tree')], s: []}),
       gen: () => ({gen: seen('seaslug gen')}),
       vars: S => ({vars: seen('seaslug vars of ' + S.id)}),
       st: () => seen('seaslug st')
@@ -124,7 +125,7 @@ test('the subjects the swap reaches: what core.js SUBJECTS says the sync visits 
   assert.deepStrictEqual(
     S.filter(x => x.score).map(x => x.id),
     TREES,
-    'the tree subjects have a global score: boardUnits sends the tree their app gives (the fish’s), else their slate (the sea slugs’: no app tree yet)'
+    'the tree subjects have a global score: boardUnits sends the tree their app gives (app.js TREE_UNITS tree), else their slate'
   );
   assert.deepStrictEqual(
     S.filter(x => x.structure).map(x => x.id),
@@ -138,7 +139,7 @@ for (const on of IDS) {
     const w = world(on);
     const sum = w.ctx.syncSummary();
     const visit = on === 'coral' ? [] : [`inSubject coral (on screen: ${on})`];
-    // the corals first (a visit, from any other subject), then the fish's tree, then the sea slugs' slate: in SUBJECTS order
+    // the corals first (a visit, from any other subject), then the fish's tree, then the sea slugs' tree: in SUBJECTS order
     assert.deepStrictEqual(w.swaps, [...visit, `treeWith fish (tree in force: ${w.at0})`, `treeWith seaslug (tree in force: ${w.at0})`]);
     assert.deepStrictEqual(
       w.reads,
@@ -148,8 +149,8 @@ for (const on of IDS) {
     assert.deepStrictEqual(Object.keys(sum.boards), TREES, 'a board for each other subject, none for the corals');
     assert.deepStrictEqual(
       JSON.parse(JSON.stringify(sum.boards)),
-      {fish: {f: ['fish tree as coral, tree fish'], s: []}, seaslug: ['seaslug slate as coral, tree seaslug']},
-      'the fish send their tree (global score), the sea slugs their slate, each read with its own tree in force'
+      {fish: {f: ['fish tree as coral, tree fish'], s: []}, seaslug: {f: ['seaslug tree as coral, tree seaslug'], s: []}},
+      'the fish and the sea slugs send their tree (global score), each read with its own tree in force'
     );
     w.back();
   });

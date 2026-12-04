@@ -687,8 +687,12 @@
       basics: {feat: '_basics'},
       // The text slots its content editor may edit on a genus sheet (docs/ARCHITECTURE.md "The content editor's edits"),
       // laid over data.json by contentApply: one rank, the genus, its records in data.json gen and x.gen, by name.
-      // lsrc/<other genus> is one look-alike line, at the pairs the base holds only (a new pair is structure). keep:
-      // hidden, the field stays empty ([] or ''), as every genus record holds it (contentPut).
+      // lsrc/<other genus> is one look-alike line, at the pairs the base holds only (a new pair is structure). ap/<other
+      // genus> is one tell-apart line, the fish's "Tell apart" (fish.json apart): the words that describe the other genus,
+      // as tools/apply_coral_apart.py writes them, at the pairs that have one only (a pair without a line gets one in
+      // tools/coral_apart.json, with its sources: rule C2); cite: the edit's source joins the line's own (apsrc), which
+      // the quiz feedback and the Compare page show with it (quiz.js pairLine; REE-61). keep: hidden, the field stays
+      // empty ([] or ''), as every genus record holds it (contentPut).
       content: {
         genus: {
           at: ['gen', 'x.gen'],
@@ -700,6 +704,7 @@
             {k: 'sum', n: 'Summary', t: 'text', keep: 1},
             {k: 'crit', n: 'Coral ID Key criteria', t: 'list', keep: 1},
             {k: 'lsrc', n: 'Look-alike', t: 'text', map: 1},
+            {k: 'ap', n: 'Tell apart', t: 'text', map: 1, cite: 'apsrc'},
             {k: 'check', n: `To check with an ${ORG.trainer}`, t: 'text'},
             {k: 'info', n: 'Other sources', t: 'list'}
           ]
@@ -3550,6 +3555,14 @@
       contentPut(x.sp, r, x.key, x.e.v);
       const s = contentSrc(x.e.src);
       if (s) r.esrc = {...(r.esrc || {}), [x.slot]: s};
+      // A keyed slot whose lines carry their sources in a map of texts beside them (SUBJECTS content slots cite: the
+      // corals' tell-apart lines, data.json apsrc): the edit's source joins the line's own, so whatever reads the line
+      // with its sources shows it (rule C2), as the fish's apart lines carry it (app.js treeBuild apsrc).
+      if (s && x.sp.cite && x.key != null && x.e.v != null) {
+        const was = isObj(r[x.sp.cite]) ? r[x.sp.cite] : {},
+          own = typeof was[x.key] === 'string' ? was[x.key] : '';
+        r[x.sp.cite] = {...was, [x.key]: [own, s.t].filter(Boolean).join('; ')};
+      }
     });
     return out;
   }
@@ -5471,7 +5484,26 @@
   // q: [genera at Open Water (>= 50%), Advanced (>= 80%), Divemaster (>= 85%, DOM.EX) or above; model.js MASTERY],
   // learned (Instructor), pct, streak (best run of right answers), duel, cor, hard, elo (0 until progress.js ELO_MIN),
   // group (an IMR lecture group fully learned), bonus (bonus genera met), basics (Coral basics done), fb (reports
-  // counted, contribAdd)}.
+  // counted, contribAdd), ult (whether the subject's ultimate exam is passed, null for a subject without one)}. An optional
+  // eighth field, hint, hides an achievement until it is earned: its list shows "Hidden achievement" and the hint instead
+  // of its title and description (progress.js viewAch).
+  // achTop: one rule for every subject's 100% achievement (pct100, fpct100, sspct100; rule S1). A subject with an ultimate
+  // exam (the snapshot's ult a boolean: its score tree in play, model.js ultTree) earns it exactly when the exam is passed
+  // (the level record's um, model.js ultAnswer): that exam is the only way from 99% to 100% (Q395, Pierre, 2026-11-18:
+  // «oui»; score.js ultPct). The pass itself is tested, not the %: an exam goes on whatever the % does meanwhile, so it can
+  // pass with the % before the cap under 99, and the % shown is then under 100. A subject without one (ult null: the corals, a flat list of genera with no species; a tree subject whose tree is
+  // not in play yet) earns it on its own terms, rest(s).
+  const achTop = rest => s => (typeof s.ult === 'boolean' ? s.ult : !!rest(s));
+  const achOf = ([id, title, desc, tier, icon, test, kind = 'learn', hint]) => ({
+    id,
+    title,
+    desc,
+    tier,
+    icon,
+    test,
+    kind,
+    ...(hint ? {hint} : {})
+  });
   const ACH = [
     ['met10', 'Explorer', 'Met 10 genera', 1, '🧭', s => s.met >= 10],
     ['met20', 'Wide eyes', 'Met 20 genera', 1, '🧭', s => s.met >= 20],
@@ -5494,7 +5526,7 @@
     ['pct25', 'A quarter', '25% progress', 2, '📈', s => s.pct >= 25],
     ['pct50', 'Half the slate', '50% progress', 2, '📈', s => s.pct >= 50],
     ['pct75', 'Three quarters', '75% progress', 3, '📈', s => s.pct >= 75],
-    ['pct100', 'Complete', '100% progress', 3, '📈', s => s.pct >= 100],
+    ['pct100', 'Complete', '100% progress', 3, '📈', achTop(s => s.pct >= 100)],
     ['run10', 'On a roll', '10 right in a row in the Quiz: your eye is getting sharp', 1, '🔥', s => s.streak >= 10],
     ['run25', 'Unstoppable', '25 right in a row in the Quiz: a sharp eye', 2, '🔥', s => s.streak >= 25],
     ['duel', 'Look-alike slayer', 'You told two look-alikes apart', 1, '⚔️', s => s.duel],
@@ -5516,7 +5548,7 @@
     ['fb1', 'First feedback', 'You sent your first report. Every report is read: thank you!', 1, '💬', s => s.fb >= 1, 'contrib'],
     ['fb5', 'Helping hand', '5 reports sent: you are making the app better', 2, '💬', s => s.fb >= 5, 'contrib'],
     ['fb10', 'Co-author', '10 reports sent: the app owes you a lot', 3, '💬', s => s.fb >= 10, 'contrib']
-  ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
+  ].map(achOf);
   // The fish achievements (docs/LEARNING.md "Fish achievements, around the global score"). Learning milestones only
   // (rule L8), tested on the fish snapshot (progress.js achSnap: the same fields over the fish slate; core = the IMR
   // course's families; circ = each circle's families, Advanced or above counted; sets.sci = scientific genera at Open
@@ -5591,6 +5623,20 @@
     // 70% needs the species by their scientific names (families, genera and common names top out lower; Q259-Q264, the
     // name Q299).
     ['fpct70', 'Twilight zone', '70% fish progress', 3, '📈', s => s.pct >= 70],
+    // 100%, "Fish god" (Q395, «oui», REE-30; the name: docs/FISH_PATH.md, 2026-11-04, every name of every species): earned
+    // exactly when the ultimate exam is passed (achTop), the only way from 99% to 100%. Hidden until then, with a
+    // mysterious hint (Pierre, 2026-11-26 13:38 Manila, on the exam announced: «Il peut même être visualisé sous la forme
+    // d'un succès caché mais avec un hover text un peu mystérieux ^^»). Not in ACH_LEARN: a pass is never taken back.
+    [
+      'fpct100',
+      'Fish god',
+      '100% fish progress: you passed the ultimate exam',
+      3,
+      '🔱',
+      achTop(s => s.pct >= 100),
+      'learn',
+      'Past 99%, one last trial waits in the deep. Few divers have ever come back from it.'
+    ],
     // The scientific genera (an opt-in set, SUBJECTS optin sci).
     [
       'fsci5',
@@ -5643,7 +5689,7 @@
       '🗺️',
       s => !!(s.usual && s.usual.total && s.usual.adv >= s.usual.total)
     ]
-  ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
+  ].map(achOf);
   // The sea slug achievements, modelled on FISH_ACH over the sea slugs' own structure: genera met, genera at each level,
   // families with every genus at Advanced, the taxonomic groups (the nudibranchs first), the first circle, the sea slug %
   // every 10 points, the species by their scientific names.
@@ -5719,15 +5765,20 @@
     seaPct('sspct70', 70, 'Muck magnet', 3),
     seaPct('sspct80', 80, 'Slug savant', 3),
     seaPct('sspct90', 90, 'Nudibranch nerd', 3),
-    // 100% shows rounded (77 genera learned and one at 95% make 100), so it also asks every genus learned;
-    // it rests on genera learned, so ACH_LEARN takes it back with a learned mark.
+    // 100%: every subject's 100% follows one rule (achTop). The sea slugs' app plays their score tree
+    // (docs/decisions/2026-12-04-seaslug-score-switch.md), so their ultimate exam earns it, as the fish's earns fpct100,
+    // hidden until then behind a hint, as fpct100 (the same words of Pierre's, for every subject that reaches species).
+    // Without their tree in play (ult null), its own terms: 100% rounded with every genus learned (77 learned and one at
+    // 95% make 100). In ACH_LEARN: one earned on those terms goes with a learned mark; a pass never goes (um stays).
     [
       'sspct100',
       'Every last slug',
-      '100% sea slug progress: every genus learned',
+      '100% sea slug progress: you passed the ultimate exam',
       3,
       '📈',
-      s => s.pct >= 100 && s.total > 0 && s.learned >= s.total
+      achTop(s => s.pct >= 100 && s.total > 0 && s.learned >= s.total),
+      'learn',
+      'Past 99%, one last trial waits under the last ledge. Few slug hunters have ever come back from it.'
     ],
     // The species by their scientific names (a genus at Advanced brings its own), each named once its bar reaches
     // Advanced, as the fish's fspsci1 (decision: docs/decisions/2026-11-24-seaslug-species-achievements.md). Species bars
@@ -5746,7 +5797,7 @@
       '✨',
       s => !!(s.top && s.top.total && s.top.adv >= s.top.total)
     ]
-  ].map(([id, title, desc, tier, icon, test, kind = 'learn']) => ({id, title, desc, tier, icon, test, kind}));
+  ].map(achOf);
   // The hunts (kind 'hunt'; docs/spec/achievements.md "Hunts", docs/decisions/2026-12-04-fish-hunts.md): harder, specific
   // learning milestones kept apart from the subject's list and out of the badge's count. One rule for every tree subject,
   // reading what its data declares (rule S1): a hunt for each declared species look-alike pair, for the young that look
@@ -6294,8 +6345,10 @@
   // weighted by its species), common (C over the species), scientific (the species' own, no genus credit), S (the genus
   // credit included), credit, each a weighted mean from 0 to 1; by: the same per circle; units: every unit of the tree
   // with its own bar; pre: the % before the ultimate exam's cap (ultPct), which pct is}. A rule that reads a score reads
-  // one of these (app.js treeGate: by[1].entries).
-  function treeScore(P, T, K) {
+  // one of these (app.js treeGate: by[1].entries). bar(k), optional: unit k's bar in P as scoreOf gives it, read from where
+  // the caller keeps it (the app: model.js genScore, a view of the state version that its other readers share). A unit
+  // with no record in P is 0 with no call: most of a tree's units are not met, and an answer recomputes the score.
+  function treeScore(P, T, K, bar) {
     const F = (T && T.f) || [],
       S = (T && T.s) || [],
       k = K || {},
@@ -6304,7 +6357,8 @@
       half = k.half,
       we = k.entries,
       units = {},
-      m = k => (k ? (k in units ? units[k] : (units[k] = scoreOf((P || {})[k], P, k))) : 0),
+      recOf = k => (P || {})[k],
+      m = k => (k ? (k in units ? units[k] : (units[k] = !recOf(k) ? 0 : bar ? bar(k) : scoreOf(recOf(k), P, k))) : 0),
       acc = () => ({fw: 0, f: 0, sw: 0, cw: 0, c: 0, sc: 0, S: 0, cr: 0, gw: 0, g: 0}),
       all = acc(),
       by = {},

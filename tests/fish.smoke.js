@@ -212,12 +212,35 @@ async function ultimateExam(b, base, errs) {
     quizBoard();
     const h = headScore();
     ok(h.pre >= ULT.cap && h.pct === ULT.cap, `the % before the cap ${h.pre}, shown ${h.pct}`);
+    // My progress's three bars, in the fish's words (progress.js scoreBars: SUBJECTS many and names)
+    const bars = [...document.querySelectorAll('#view .pbadge .pbars small')].map(x => x.textContent).join(',');
+    ok(bars === 'Families,Common names,Scientific names', `the bars: ${bars}`);
     ok(ultState() === 'open', `open: ${ultState()}`);
     const card = document.querySelector('.pult');
     ok(card && card.offsetParent && /150 hard questions/.test(card.textContent), 'the card on My progress (phone)');
     ok(card.previousElementSibling && card.previousElementSibling.classList.contains('pbadge'), 'right under the player card');
+    // fpct100 "Fish god" (REE-30): not at 99%, the exam not passed, whatever else every unit learned earns.
+    achCheck(true);
+    const A = store.get(ACHK, {}) || {};
+    ok(A.fpct70 && !A.fpct100, `at 99%: fpct70 ${!!A.fpct70}, fpct100 ${!!A.fpct100}`);
+    ok(achSnap(A).ult === false, `the snapshot: the exam not passed (${achSnap(A).ult})`);
     return out;
   });
+  // The achievements page: fpct100 hidden, its hint in its place (and as the hover text).
+  await q.evaluate(() => (location.hash = hr('ach')));
+  await q.waitForFunction(() => document.querySelector('#view .achl .achc.hid'), null, {timeout: 15000});
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      H = [...document.querySelectorAll('#view .achc.hid')],
+      t = document.querySelector('#view .achl').textContent;
+    ok(H.length === 1 && /Hidden achievement/.test(H[0].textContent) && /❔/.test(H[0].textContent), `one hidden: ${H.length}`);
+    ok(H[0].title && H[0].title === achFind('fpct100').hint && H[0].textContent.includes(H[0].title), 'its hint, shown and as hover text');
+    ok(!/Fish god/.test(t) && !t.includes(achFind('fpct100').desc), 'its name and words kept hidden');
+    location.hash = hr('progress');
+    return out;
+  });
+  await q.waitForFunction(() => document.querySelector('.pult [data-ult]'), null, {timeout: 15000});
   await q.click('.pult [data-ult]');
   await q.waitForFunction(() => location.hash === '#fish/practice/quiz' && document.querySelector('#view .q .ultbar'), null, {
     timeout: 15000
@@ -290,6 +313,7 @@ async function ultimateExam(b, base, errs) {
       t = document.querySelector('.ultend').textContent;
     ok(/8 misses/.test(t) && /after 100 more answers/.test(t), `the end: ${t}`);
     ok(!ultRun(), 'over');
+    ok(!(store.get(ACHK, {}) || {}).fpct100, 'a failed exam earns no fpct100');
     return out;
   });
   // A pass: an exam at its 150th question, answered right.
@@ -318,7 +342,14 @@ async function ultimateExam(b, base, errs) {
   await q.waitForFunction(() => /Question 150\/150/.test((document.querySelector('.ultbar') || {}).textContent || ''), null, {
     timeout: 15000
   });
+  // fpct100 comes with the answer that passes the exam (quiz.js recordAnswer: ultAnswer, then achAfter's check), not one
+  // before: the 149th answer was in, it was not earned.
+  await step(() => (!(store.get(ACHK, {}) || {}).fpct100 ? [] : ['fpct100 before the pass']));
   await q.evaluate(() => smokeAnswer());
+  await step(() => {
+    const A = store.get(ACHK, {}) || {};
+    return A.fpct100 > 0 && P[LEVEL].um > 0 ? [] : [`fpct100 at the pass: ${A.fpct100} (um ${P[LEVEL].um})`];
+  });
   await q.click('#next');
   await q.waitForFunction(() => document.querySelector('#view .ultend.ok'), null, {timeout: 15000});
   await step(() => {
@@ -328,6 +359,18 @@ async function ultimateExam(b, base, errs) {
     ok(headPct() === 100 && /100%/.test(document.querySelector('.ultend').textContent), `the % ${headPct()}`);
     document.getElementById('ultquiz').click();
     ok(document.querySelector('#view .q') && !document.querySelector('.ultbar'), 'Back to the Quiz: the quiz as before');
+    return out;
+  });
+  // Earned, the achievements page names it: its title, its icon and words, no hidden card left.
+  await q.evaluate(() => (location.hash = hr('ach')));
+  await q.waitForFunction(() => document.querySelector('#view .achl .achc.on'), null, {timeout: 15000});
+  await step(() => {
+    const out = [],
+      ok = (x, m) => x || out.push(m),
+      a = achFind('fpct100'),
+      c = [...document.querySelectorAll('#view .achc.on')].find(e => e.textContent.includes(a.title));
+    ok(c && c.textContent.includes(a.desc) && c.textContent.includes(a.icon), 'Fish god shown, earned');
+    ok(!document.querySelector('#view .achc.hid'), 'no hidden card left');
     return out;
   });
   await c.close();

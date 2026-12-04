@@ -1,23 +1,14 @@
 require('./slot.js').testGuard();
-// Players › Visits (one page for every subject): admin-visits.js visitsOf (the
+// Players › Visits (one page for every subject): admin-visits-pure.js visitsOf (the
 // visits from the Pages rows, each marked with its subjects, joined to their load row, who answered and who signed in),
 // devClass (phone, tablet, computer), visitsPick (the filters, Subject among them), visitPeriods (per day or week) and
 // visitKpis, on made-up rows.
 const test = require('node:test'),
-  assert = require('node:assert'),
-  fs = require('fs'),
-  path = require('path'),
-  vm = require('vm'),
-  block = require('./block');
-const src = fs.readFileSync(path.join(__dirname, '..', 'admin-visits.js'), 'utf8'),
-  ctx = {};
-vm.runInNewContext(
-  block(src, '// visits: begin', '// visits: end', {file: 'admin-visits.js'}) +
-    '\n;Object.assign(this, {VISITS, devClass, visitsOf, visitSubj, visitorSubj, visitsPick, visitPeriods, visitKpis, visitGame, SCREEN_BANDS, screenBand, screensOf});',
-  ctx
-);
+  assert = require('node:assert');
+// The pure part of the page, imported (admin-visits-pure.js), as the tests below read it from ctx.
+const ctx = require('../admin-visits-pure.js');
 const J = x => JSON.parse(JSON.stringify(x)),
-  // The vm's arrays are another realm's: compared as plain data.
+  // Compared as plain data.
   eq = (a, b, m) => assert.deepStrictEqual(J(a), J(b), m),
   at = (d, h = 10, m = 0) => new Date(2026, 10, d, h, m).getTime(),
   // A page name's subject and page (core.js pageSubj: a fish page is fish.<page>).
