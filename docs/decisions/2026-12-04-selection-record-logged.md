@@ -1,4 +1,4 @@
-# The selection record on every route, logged in the Answers' Context as s: no new column, no gate, no rules version
+# The selection record on every route, logged in the Answers' Context as s: no new column, no version gate, no rules version
 
 Date: 2026-12-04. PR: #1789. Rules or docs touched: D3, D4, D5, L11, L12, S1; docs/LEARNING.md "Selection in shadow", docs/spec/answer.md "Context" and "Record formats", docs/spec/sync.md "The Answers tab", docs/spec/quiz.md "The pending question"; REE-377, REE-374.
 
@@ -24,11 +24,9 @@ Nothing could be measured until the record reached the log. [The design note](..
   field needs one only when the app must know it was kept, and this one need not. The row's Context `v` says which script
   logged it.
 - **Record format 3** (`core.js` `SEL_FMT`), so a reader tells an answer with no record from one logged before it.
-- **The reading's gate is not built.** The note's section 6 sets one of hand-set sizes ("about 1,500 draw answers from at
-  least 5 players with 100 or more each"). Pierre, 2026-12-04 06:16 Manila, said of another hand-set number (REE-26's
-  option B): «C'est quoi ces seuils arbitraires en dur?????? Pas du tout l'esprit de l'app. On cherche justement à s'en
-  débarasser». The integrator applies it to this gate (its call, in the launch of this step): when the log holds enough
-  is left to REE-393's data-derived approach, and no number is built here.
+- **The reading is unchanged** (rule L12): the note's section 6, its predeclared gate and decision rule included, as
+  REE-377's design note (#1696) set them. This PR builds no reading. The gate's "Context `v` ≥ `SL_SHEET`" reads as the
+  script that keeps the record (v267), since no `SL_SHEET` app gate is built (above).
 
 ## Consequences
 

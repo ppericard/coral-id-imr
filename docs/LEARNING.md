@@ -622,8 +622,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   number, so the questions and every value logged but `sl` are the same with the record or without it
   (`tests/draw.smoke.js`). Logged only: the replay never reads it, so no rules version (rule D5). Other games (live, a
   surprise card) have no record.
-- **The reading** (rule L12) is the note's section 6, without its gate of a hand-set size: when the log holds enough is
-  left to REE-393's data-derived approach ([the decision](decisions/2026-12-04-selection-record-logged.md)).
+- **The reading** (rule L12) is the note's section 6, its gate included; its "Context `v` ≥ `SL_SHEET`" is the script
+  that keeps the record, v267, since no app gate is built ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
   computed; nothing grows with the history or the photos, but the once-a-data-version `drawPhotos` fill now also lists each
   unit's observations. `tools/answercost.js` holds every ceiling of `tools/answercost-budget.json` as it stands; if one fails,
