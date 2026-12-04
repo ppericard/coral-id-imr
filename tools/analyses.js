@@ -24,6 +24,8 @@ const A = require('../analysis.js'),
   {idRowsIn} = require('../idin.js');
 const ROOT = path.join(__dirname, '..');
 const rd = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+// data.json as the app reads it: the instance's course file laid on where it lacks the lecture's records (REE-294 (b)).
+const rdData = () => C.withCourse(rd('data.json'), rd(C.COURSE_FILE));
 const MAX = 2400000; // under the sheet's 2.5 MB cap (Code.gs AN_MAX)
 
 // The photos' features from the public files of this checkout, for a subject whose analyses read them (core.js SUBJECTS
@@ -40,7 +42,7 @@ const metaOf = (subject = C.replaySubject()) => {
       k === 'judged'
         ? {ph: {}, fph: A.photoMetaFish(C.treeGameRead(rd(S.admin.files.gm)))}
         : k
-          ? {ph: A.photoMeta(rd('data.json'), rd('curation.json'), rd('quality.json'), rd('data/metrics.json'))}
+          ? {ph: A.photoMeta(rdData(), rd('curation.json'), rd('quality.json'), rd('data/metrics.json'))}
           : {ph: {}};
   // mod: the common-name modifier words of the species units a tree subject asks by their common name (analysis.js
   // modMeta, from its tree file), for Confusions' shared-word effect; none where no species has a common name
@@ -227,7 +229,7 @@ if (require.main === module) {
       return;
     }
     let rows;
-    if (argv.includes('--demo')) rows = A.demoLog(rd('data.json'), Date.now() - 3 * 864e5, {cur: rd('curation.json'), qual: rd('quality.json'), met: rd('data/metrics.json')});
+    if (argv.includes('--demo')) rows = A.demoLog(rdData(), Date.now() - 3 * 864e5, {cur: rd('curation.json'), qual: rd('quality.json'), met: rd('data/metrics.json')});
     else if (arg('--in')) {
       const J = JSON.parse(fs.readFileSync(arg('--in'), 'utf8'));
       rows = idRowsIn(C.subjRows(Array.isArray(J) ? J : J.rows, subject));

@@ -154,7 +154,9 @@ was kept. One answer's whole path, as one contract with its field table: [answer
 - **Content version**: a short id of the content the answer's subject was built from on the device, the entry's `cv`
   (`core.js` `contentVersion`): the versions of the data files its units were built from, as fetched (the deploy's
   `?v=` hash from `tools/stamp_versions.py`, kept by `app.js` `okJson` on what it read under a symbol; a hash of the
-  content for a file fetched without one, the sea slugs', and for what the app makes from one, `FORMS`, `AUTOQ`:
+  content for a file fetched without one, the sea slugs', and for what the app makes from one, `FORMS`, `AUTOQ`; the
+  corals' `data.json` with the instance's course file laid on, where `data.json` lacks the lecture's records, has both
+  versions, `data.json`'s and the course file's, `app.js` `courseIn`, so `data.json` alone keeps today's:
   `fileVer`), its part of the curation the units were built under (`curPart`: a tree subject's own key and the shared
   `exclude`; the corals' the root without the other subjects' keys, so another subject's Publish leaves it as it is)
   and the structure stamp in force (`''` on the base's circles and pairs). So it changes whenever the photos in play, the units, the

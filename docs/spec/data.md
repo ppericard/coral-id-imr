@@ -471,7 +471,8 @@ and step 5); the content editor's edits are the third layer, in `curation.json` 
 ([content.md](content.md)), never at build. `tools/instance.json` names the instance (`id` `imr`, `name`), its `centre`,
 the identification `key` in force there (the deployment's choice, not the organisation's content: rule S3) and its
 `layer` files, one per subject (the `SUBJECTS` key) and one for the lecture's photo references (`course`). Today the IMR
-instance's, in `tools/instances/imr/`:
+instance's, in `tools/instances/imr/`, but for `course.json`, which is served beside `data.json` from `instances/imr/`
+(the site leaves `tools/` out):
 
 - **`fish.json`**: `start` (the starter core), `look` (the declared look-alike groups of families), `nodes` {teaching
   node or sub-entry id: `circle`, `src`, `sign`, `name`, `fam` and `pdf` (nodes only; a sub-entry has `name`), `sl`,
@@ -534,8 +535,20 @@ instance's, in `tools/instances/imr/`:
   The slate as data the core reads is not built: it would change a format the core, the sheet script and the tools follow.
 - **`course.json`**: `course` {genus: [photo record]} and `cmp` [record], the references of the IMR lecture's photos:
   `data.json` `course` (118 records over 34 genera, each `imr: true`, with `slide` and `v`, and the credit `a` and `pg`
-  once traced) and the lecture's `cmp` record (`imr: true`). The photos stay in `img/` and on R2, and the records stay in
-  `data.json` where the core, the app, the admin and the tools read them. The layer file is where they are edited, through
+  once traced) and the lecture's `cmp` record (`imr: true`). The photos stay in `img/` and on R2. **Served in its own file
+  (REE-294 (b), Pierre, 2026-11-26), in two steps.** Step S1: `instances/imr/course.json` (`core.js` `COURSE_FILE`, the
+  same path in `tools/instance.json` `layer.course`) is served beside `data.json`, and every reader lays it on `data.json`
+  where `data.json` lacks the records, through one shared function, `core.js` `withCourse` (`courseLacks`: no `course`
+  map, or no `cmp` record with `imr: true`; `courseLoad`: a page fetches the file only then): the app at load and when it
+  fetches `data.json` again (so the Lab and `tools/perf.js` read the same `DATA`), the admin (so `admin-nodephotos.js` and
+  `analysis.js` too), the sheet's photo pool (`SUBJECTS` coral `pool` names the file: `POOLS` slots; the sheet reads it from
+  `main` like `data.json`, its genus names spelt as `data.json`'s keys are there) and the Node tools that build the
+  games' photos (`tools/game_forms.js`, `tools/calibset.js`, `tools/ratedworld.js`, `tools/analyses.js`). The file's
+  records go where `data.json` has always had them (`course` after `traits`, the lecture's `cmp` records before the
+  sources'), so the result equals today's `data.json` (`tests/coursefile.test.js`, key order included). `data.json` still
+  carries its copy, so nothing changes yet. Step S2, once the sheet reports the script version of S1: `datajson.dump`
+  stops writing the copy, and players see the same data. The PWA keeps the file offline (`sw.js` `SHELL`). Until S2 the
+  records also stay in `data.json`. The layer file is where they are edited, through
   the tools that have always written `data.json`: `tools/datajson.py` `dump()` writes the `course` and the lecture's `cmp`
   records it changes from the `data.json` on disk to the layer file and `data.json` gets the same (so about fifteen
   `tools/apply_*.py` and the other writers do not change; one that reads `data.json` itself and leaves them alone does not
@@ -563,7 +576,7 @@ instance's, in `tools/instances/imr/`:
 - **Not in the layer yet** (easy to move later): the fish teaching tree (ids, sub-entry ids, order) and its WoRMS
   mapping (`ref`, `not`), which identify the entries and place every species (the layer holds fields of an entry the
   base names, never an entry; the mapping is ours); the lecture photos' own file that only an IMR edition loads (decided,
-  REE-294 (b), not built: the records stay in `data.json`, laid from `course.json`); and the coral slate as data the core reads (the starred
+  REE-294 (b); step S1 built, the readers lay `course.json` on; step S2, `data.json` without its copy, not built); and the coral slate as data the core reads (the starred
   genera's rule, Millepora, the bonus genera, `app.js` `slateGenera()`: declared and checked above, not read). The course's
   words in the code (the IMR course, the IMR lecture, the IMR fish presentation...) are not layer content: they are
   `core.js` `ORG` fields ([storage.md › The app's name](storage.md#the-apps-name)), and the data's values that hold
