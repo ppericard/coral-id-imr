@@ -3,7 +3,7 @@ Corals of the World captures replaced by their originals", Pierre, 2026-11-18, "
 
 The 86 lecture photos traced to Corals of the World (tools/instances/imr/imr_sources.json, found "original") are screenshots of that
 site's pictures. Each original is downloaded once from the species page's picture (source.image), cut and turned as the
-lecture framed it (tools/imr_frames.json: cr, ro; rule: the crop first, then the turn, tools/photos.py turn), and written in
+lecture framed it (tools/instances/imr/imr_frames.json: cr, ro; rule: the crop first, then the turn, tools/photos.py turn), and written in
 the four sizes (tools/photos.py save) under the same file name, so curation and the players' records keep their key.
 The files go to --out DIR (default r2-upload/, gitignored), never to img/: the photo has an online original, so it lives
 on R2 only; .github/workflows/reefid-originals.yml uploads that folder (tools/r2_sync.sh DIR).
@@ -14,7 +14,7 @@ run of this tool never puts the lecture's framing back over his crop.
 
 One request every 2 seconds, a generic User-Agent, public pages only (rule C7's spirit; the site's terms allow
 non-commercial use with the citation the credit gives). A download is kept in --cache DIR (default tools/.cache/cotw,
-gitignored) and never fetched twice. A picture whose size is not the one tools/imr_frames.json recorded (cut as the lecture
+gitignored) and never fetched twice. A picture whose size is not the one tools/instances/imr/imr_frames.json recorded (cut as the lecture
 framed it) stops that photo: the site changed it, and neither the lecture's crop nor Pierre's, drawn on the original he saw,
 would fit.
 
@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import photos  # noqa: E402
 
 SRC = os.path.join(ROOT, 'tools', 'instances', 'imr', 'imr_sources.json')
-FRAMES = os.path.join(ROOT, 'tools', 'imr_frames.json')
+FRAMES = os.path.join(ROOT, 'tools', 'instances', 'imr', 'imr_frames.json')
 CUR = os.path.join(ROOT, 'curation.json')
 HOST = 'www.coralsoftheworld.org'
 UA = {'User-Agent': 'photo-fetch/1.0 (training app; paced)'}
@@ -39,14 +39,14 @@ _last = [0.0]  # when the last request went out: one every PAUSE seconds, whoeve
 
 
 def plan():
-    """[(photo, picture address, cr, ro, px)] for every photo in tools/imr_frames.json, in file-name order."""
+    """[(photo, picture address, cr, ro, px)] for every photo in tools/instances/imr/imr_frames.json, in file-name order."""
     S = json.load(open(SRC))['photos']
     F = json.load(open(FRAMES))['photos']
     out = []
     for f in sorted(F):
         s = (S.get(f) or {}).get('source')
         if not s or S[f].get('found') != 'original':
-            raise SystemExit(f'{f}: in tools/imr_frames.json but not traced to an original in tools/instances/imr/imr_sources.json')
+            raise SystemExit(f'{f}: in tools/instances/imr/imr_frames.json but not traced to an original in tools/instances/imr/imr_sources.json')
         u = urllib.parse.urlsplit(s['image'])
         if u.scheme != 'https' or u.hostname != HOST:
             raise SystemExit(f"{f}: not a {HOST} picture address: {s['image']}")
@@ -97,7 +97,7 @@ def make(f, url, cr, ro, px, crop, rot, cache, out):
         return None, f'{f}: {url} is not a readable picture ({e})'
     cut = photos.turn(im, cr, ro)
     if list(cut.size) != list(px):
-        return None, f'{f}: the picture is {im.size}, the cut is {cut.size}, tools/imr_frames.json says {px}'
+        return None, f'{f}: the picture is {im.size}, the cut is {cut.size}, tools/instances/imr/imr_frames.json says {px}'
     c, r = photos.lecture_frame(f, cr, ro, crop, rot)
     try:
         return photos.write(im, f, out, c, r), (c, r)
