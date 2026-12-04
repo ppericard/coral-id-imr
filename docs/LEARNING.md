@@ -1540,7 +1540,8 @@ passed (the snapshot's `ult`, from the level record's `um`: `progress.js` `achSn
 hidden achievement with a mysterious hint until then (Pierre, 2026-11-26 13:38 Manila, «un succès caché mais avec un hover
 text un peu mystérieux»; `core.js` `ACH` `hint`, `progress.js` `viewAch`). Every subject's 100% achievement follows that one
 rule (`core.js` `achTop`, rule S1): the ultimate exam where the subject has one, else its own terms (the corals' `pct100`,
-a flat list with no species; the sea slugs' `sspct100`, until their app plays their score tree). Its timing is the exam's
+a flat list with no species); the sea slugs' `sspct100` "Every last slug" is their ultimate exam's, hidden with a hint of
+its own, since their app plays their score tree. Its timing is the exam's
 (rule L8): checked in the real app by the fish smoke's "ultimate exam" (not at 99% with every unit learned, not after a
 failed exam, not before the 150th answer, at the answer that passes it). **The hunts**
 ([spec/achievements.md](spec/achievements.md#hunts), [the decision](decisions/2026-12-04-fish-hunts.md)): a separate,

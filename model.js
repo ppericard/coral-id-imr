@@ -2996,11 +2996,13 @@ const progPct = (L = slateGenera()) => Math.round((100 * L.reduce((t, n) => t + 
 // (core.js treeScore over its tree, app.js UNITS tree); null otherwise.
 // The sheet ranks the leaderboard by it (Code.gs board_), so the leaderboard and My progress show one scale.
 // In the app, a view of the state version (app.js stateView): headScoreCalc computes it once per version for its readers
-// (the header pill, My progress, the circle-3 gate app.js treeC3, the achievements); its readers never change it.
+// (the header pill, My progress, the circle-3 gate app.js treeC3, the achievements); its readers never change it. Each
+// unit's bar is read through genScore, the view the draw and the levels already compute in the same version, so an
+// answer computes a met unit's bar once (core.js treeScore bar).
 const headScoreCalc = () => {
   const U = typeof UNITS === 'object' ? UNITS[SUBJ.id] : null,
     T = SUBJ.score && U && U.tree ? U.tree() : null;
-  return T ? treeScore(P, T, SUBJ.score) : null;
+  return T ? treeScore(P, T, SUBJ.score, genScore) : null;
 };
 const headScore = typeof stateView === 'function' ? stateView('headScore', headScoreCalc) : headScoreCalc;
 // The headline % (the header pill, My progress's ring, the achievements, the update card): the subject's global score,

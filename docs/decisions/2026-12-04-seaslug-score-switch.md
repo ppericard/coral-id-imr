@@ -1,6 +1,6 @@
 # The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject
 
-Date: 2026-12-04. PR: #1781. Rules or docs touched: S1, D4, D5, L12; docs/LEARNING.md "Fish: the global score, built"; docs/spec/seaslugs.md; REE-27.
+Date: 2026-12-04. PR: #1781. Rules or docs touched: S1, D3, D4, D5, L12; docs/LEARNING.md "Fish: the global score, built"; docs/spec/seaslugs.md; docs/spec/achievements.md; tools/answercost-budget.json; REE-27.
 
 ## Context
 
@@ -37,8 +37,18 @@ The integrator's calls (easy to correct), under rule S1:
 - Their app sends the board its tree (`sync.js` `boardUnits`), so the board ranks by the tree the sheet makes, which the
   admin's Players page already reads (`admin.js` `unitPct`). The three agree (`tests/structure.test.js`,
   `tests/seaslug.smoke.js`).
-- P2 earns `sspct20`, `sspct30` and `sspct40` at their next sea slug answer; nothing is taken back.
-- No rules version (rule D5): the replay never reads the score, so no replayed record moves. No sheet change and no
-  gate (rule D4): the script carrying part 1 (v261) is live.
+- P2 earns `sspct20`, `sspct30` and `sspct40` at their next sea slug answer; nothing is taken back. Their 100%,
+  `sspct100` "Every last slug", is now their ultimate exam's pass (`core.js` `achTop`, as the fish's `fpct100`), reworded
+  and hidden behind a hint until earned, as `fpct100` (Pierre, 2026-11-26 13:38 Manila: «un succès caché mais avec un
+  hover text un peu mystérieux»).
+- Its cost (`tools/answercost.js`): each answer recomputes the score, and `treeScore` called `scoreOf` for every unit of
+  the tree, met or not, apart from the bars the app had already computed. It now gives a unit with no record 0 with no
+  call and reads the met units' bars through `model.js` `genScore`, the state version's view the draw and the levels
+  share (`treeScore` `bar`). The score is the same (`tests/treescore.test.js`). The sea slugs' counts stay within their
+  ceilings, and the fish's `scoreOf` and `faOf` fall (about 1,700 calls an answer to 70 to 292), so their ceilings are
+  tightened.
+- No rules version (rule D5): the replay never reads the score, so no replayed record moves. No gate (rule D4): the
+  script carrying part 1 (v261) is live. The embedded core changes (`sspct100`'s words, `treeScore`'s fewer calls), so
+  the script takes a new version at merge, with its changes file; the board's % is the same.
 - Left to the integrator: the ultimate exam's mix for the sea slugs (about 84% genera as built; the study's section 3.4
   gives a subject-neutral fix in `model.js` `ultUnits`).
