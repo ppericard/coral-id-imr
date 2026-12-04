@@ -130,8 +130,15 @@ species the player then meets repeats sooner. The change:
 - So the reserve takes a photo from a player only while that player's practice has another new photo of that species to
   show instead. «Seulement si elle est possible» is decided per player, per species and per view, by the player's own
   play, with no threshold.
-- A member taken back is practice: its answer is not logged `|h`. `|h` keeps one meaning, an exam answer on a member
-  never shown before, which is what the transfer analysis (REE-58) reads as a clean held-out answer.
+- A member taken back is practice: its answer is not logged `|h` (the practice copy has no `ho` mark). `|h` keeps
+  today's meaning, which is membership, not freshness: an answer whose photo is one of the player's members, logged by
+  `quiz.js` from the held copy's `ho` mark [read]. Even today an exam answer can carry `|h` on a member already shown:
+  `examSet`'s third and fourth pools (the least seen) draw from the held copies too, so a member answered wrong at an
+  earlier exam can be asked again [read, `model.js` `examSet`]. With the take-back this also happens to a member
+  practice took back, once an exam has no never-shown photo left. So `|h` alone is not a clean held-out answer: the
+  analysis that needs one (REE-58, section 7 reading 2) keeps only the `|h` answers whose observation appears in none of
+  that player's earlier answers in the log. The tag's meaning, and so the log's format, stay as they are [read: Codex on
+  #1790].
 - The other formats that read the views (Memory, the multi-photo formats, the cards and sheets) keep reading the views,
   unchanged. The take-back is for the photo quiz's practice draw, the one that prefers photos the player has not seen
   (`colonyMem`, "Photo memory"); extending it to another format is the build's call.
@@ -236,8 +243,9 @@ inference per player. Reading 1 and 2 can be read today as a baseline; all four 
    observations shown in practice before the first exam question on that species (or by the end of the log), against
    the species' "practice keeps" under A. The share of player-species pairs where practice would have taken the members
    back before the exam. Expected direction: small for the fish, larger for the sea slugs [guess].
-2. **What the exam asks** (is the exam honest?): per exam answer, whether its photo was a member never shown (`|h`), any
-   never-shown photo, or one already shown; per subject and per kind of exam (unit exam, group exam). Today's baseline,
+2. **What the exam asks** (is the exam honest?): per exam answer, whether its photo was a member never shown (`|h`, its
+   observation in none of that player's earlier answers: `|h` marks membership, not freshness, section 4.3),
+   any other never-shown photo, or one already shown; per subject and per kind of exam (unit exam, group exam). Today's baseline,
    then after: more `|h` and fewer repeats for the corals and the sea slugs, whose units mostly have no pool today
    [inferred].
 3. **How many exam questions a pass takes** (the value of section 4.1): per player and exam, the exam questions asked
@@ -290,7 +298,7 @@ never at the game's expense, the fallback he named) and adds no number. PR 1 (th
 under any answer but B and Z, so it does not wait; PR 2 (the size) is built on his answer.
 
 The integrator's calls, easy to correct, recorded in the PRs: the dealing order of a unit exam's 5 questions, the hash
-order kept, `|h` kept for the exam alone, the other formats left on the views, the exclusions kept.
+order kept, `|h` kept for the exam alone with its meaning (membership) unchanged, the other formats left on the views, the exclusions kept.
 
 ## 10. Build plan, by lane (rule W27)
 
