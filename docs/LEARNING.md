@@ -1535,7 +1535,14 @@ Q262), and fbasics "Fin to tail" (Fish basics done, one 📖 bronze like the cor
 module's six steps is seen (27 screens, 21 taps on Next, measured on the real page at 390 and 1280 px), never after a
 number of answers or an amount of time; its name, tier and words are the
 integrator's call, easy to correct); fusual "Usual suspects" (Q261: the 20 species most seen near Dauin across every circle,
-by their common names at Advanced). Still to come: fpct100 (with the ultimate exam, Q395). **The hunts**
+by their common names at Advanced); fpct100 "Fish god" (REE-30; Q395, «oui»), earned exactly when the ultimate exam is
+passed (the snapshot's `ult`, from the level record's `um`: `progress.js` `achSnap`), never by the % alone, and shown as a
+hidden achievement with a mysterious hint until then (Pierre, 2026-11-26 13:38 Manila, «un succès caché mais avec un hover
+text un peu mystérieux»; `core.js` `ACH` `hint`, `progress.js` `viewAch`). Every subject's 100% achievement follows that one
+rule (`core.js` `achTop`, rule S1): the ultimate exam where the subject has one, else its own terms (the corals' `pct100`,
+a flat list with no species; the sea slugs' `sspct100`, until their app plays their score tree). Its timing is the exam's
+(rule L8): checked in the real app by the fish smoke's "ultimate exam" (not at 99% with every unit learned, not after a
+failed exam, not before the 150th answer, at the answer that passes it). **The hunts**
 ([spec/achievements.md](spec/achievements.md#hunts), [the decision](decisions/2026-12-04-fish-hunts.md)): a separate,
 harder set outside the badge's count, one rule for every tree subject over what its data declares: a hunt for each declared
 species look-alike pair (the fish's seven, the sea slugs' three), Look-alike hunter, Fool me once, Baby faces and Growing pains
