@@ -1,10 +1,11 @@
 // Player groups (docs/ARCHITECTURE.md "Player groups"; docs/decisions/2026-11-18-no-apart-groups.md): a player is in any
 // number of groups; the staff are a group, not a role. A group has an id, a name, two settings and its rights: board (it
 // has its own leaderboard), beta ('' or the subject it opens: core.js SUBJECTS open: 'group', subjGroup) and rights (the
-// instance's rights its members hold: RIGHTS, can_). Every setting and right only adds: a player in several groups has
-// each of their boards, betas and rights. The general board shows everyone, a group's board its members. Two tabs: Group
-// settings, one row a group (Group: its id, Name, Board, Apart: unused, written 0, Beta, Added, Rights: "right@scope"
-// entries, comma separated), and Groups, one row a membership (Group: the group's id, Name: the player's, Added, Code
+// instance's rights its members hold: those of the roles assigned to it, roles.gs; RIGHTS, can_). Every setting and
+// right only adds: a player in several groups has each of their boards, betas and rights. The general board shows
+// everyone, a group's board its members. Two tabs: Group settings, one row a group (Group: its id, Name, Board, Apart:
+// unused, written 0, Beta, Added, Rights: "right@scope" entries, comma separated, read by nothing once the roles
+// migration ran), and Groups, one row a membership (Group: the group's id, Name: the player's, Added, Code
 // hash: the account's when it joined a group that carries rights, blank for the others). Ids: 'g:' and 8 random
 // characters; a group the migrations made keeps the Group cell its rows had (a subject's id, 'cohort:<name>', 'staff')
 // or 'r:' and its role, so the migrations only add rows (groups-migration, rights-migration below). The app learns its

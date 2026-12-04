@@ -100,7 +100,8 @@ record in a new tab.
 | `Stats`, `Stats Fish`, `Stats Sea slugs` | The pooled photo statistics' snapshot, one tab per subject with game photos (below) |
 | `Timings` | How long the script's operations take; no player data (below) |
 | `Roles`, `Audit` | The admin list (and the record of the roles before the groups carried them), and the log of privileged changes (below) |
-| `Group settings`, `Groups` | The player groups, their settings and rights, and their members (below) |
+| `Role defs`, `Assignments` | The roles (their rights) and who holds each, a group or an account, at which scope (below, from `vNEXT`) |
+| `Group settings`, `Groups` | The player groups, their settings (and their rights before the roles: read by nothing since), and their members (below) |
 | `Alerts` | The script's alerts, read by the admin (SECURITY.md "The Alerts tab in the admin") |
 | `Deploy log` | Each self-update install or error, the one-shot migrations, the leaderboard's replays made ahead, the backup's lines |
 
@@ -1165,59 +1166,104 @@ a request), `Ms`, `Rows` and `Cols` (what a whole-tab read read; for a request, 
 
 ## Rights and the Audit tab
 
-See also SECURITY.md "Rights and the Audit tab", ROADMAP "Roles, instances and cohorts" and
-[the decision](../decisions/2026-11-19-groups-carry-rights.md). An account's rights are the union of two sources:
+See also SECURITY.md "Rights and the Audit tab", ROADMAP "Roles, instances and cohorts",
+[the decision](../decisions/2026-11-26-roles-groups-assignments.md) and its amendment of 2026-12-04 (Q460). An account's
+rights are the union of two sources:
 
-- **Its groups** (below, "Player groups"): a group carries an instance's rights (`Code.gs` `RIGHTS`: `players`,
-  `settings`, `grant`, `content`, `live`, `cohorts`), and a member holds them while the membership's code hash is the
-  account's. A group's rights are at the instance or at a list of subjects
-  ([the decision](../decisions/2026-11-21-groups-by-scope.md)): `instance:imr` or, for `content`, `live` and `cohorts`
-  (`RIGHTS_SUBJ`), `subject:<id>`, a subject of `core.js` `SUBJECTS` by its exact id (`scopeOf_`, `rightParse_`), each
-  right at each of the group's subjects (`groupScope_`). `can_` reads a right held at a subject at that subject only,
-  a right held at the instance at the instance and each of its subjects; a scope it does not know gives nothing.
+- **Its roles** (`vNEXT`, step 3 of decision 8; `Code.gs` roles part): a **role** is a row of the `Role defs` tab (Role
+  id `ro:` and letters or digits, Name 1 to 40 characters unique case aside, Rights: right ids of `RIGHTS`, `players`,
+  `settings`, `grant`, `content`, `live`, `cohorts`, comma separated, at least one; Added). The built-in `ro:manager`
+  "Manager" (`players`, `settings`, `grant`) is fixed: never edited nor dropped, its rights the code's whatever its row
+  holds (Q460 Q3). An **assignment** is a row of the `Assignments` tab (Group or Account: a group's id, or an account's
+  name as the RAs tab spells it; Role; Scope; Since; Code hash: the account's when the role was given to it, blank for a
+  group). Its scope is `instance:imr` (future subjects included) or a list of the instance's subjects, `subject:<id>`
+  of `core.js` `SUBJECTS` by its exact id, comma separated in `SUBJECTS` order (`asgScope_`); a role holding `players`,
+  `settings` or `grant` takes the instance only (`scope`). An account holds its own assignments' rights while their code
+  hash is its own, and its groups' while its membership's code hash is (below, "Player groups"); `can_` reads a right
+  held at a subject at that subject only, a right held at the instance at the instance and each of its subjects; a scope
+  it does not know gives nothing, and an assignment a hand wrote that the script does not take (an unknown role, a role
+  with no right, a scope its role does not take) gives nothing and is a Deploy log line (`rolesRead_`).
 - **The admin list**: the `admin` rows of the `Roles` tab (Account, Role, Scope, Since, Code hash; `admin` at
-  `platform`), kept apart from the groups. An admin holds `platform` and `grant` at every scope, never an instance's
-  players or content without a group that carries them. `POST {roles: 1, token}` lists it (each `{name, id, au: its
-  audit id, role, scope, since}`), `{roleGrant | roleRevoke: {account, role, scope}, token}` changes it: `admin` at
-  `platform`; any other role or scope: `input`.
-  No page sends them yet (the Roles page will); the admin's Groups page reads the list, read-only.
+  `platform`), kept apart from the roles (Q460 Q2). An admin holds `platform` and `grant` at every scope, never an
+  instance's players or content without a role that gives them.
 
-The `Audit` tab (`AUDIT`: Time, Admin id, Action, Scope, Result, Target id, and from `vNEXT` Before and After at its end,
+**Requests** (`roles_`, `roleDo_`), with the grant right at the instance (`gate_`, checked again under the script lock):
+- `POST {roles: 1, token}` lists the admin list (`grants`: each `{name, id, au: its audit id, role, scope, since}`),
+  every role (`defs`: `{id, n, rights, at, fixed}`) and every assignment (`asg`: `{group, role, scope, since}` or `{name,
+  au, role, scope, since, off}`, `off` 1 when the account's code changed since: no right until it is given again).
+- `{roleGrant | roleRevoke: {account, role, scope}, token}` changes the admin list: `admin` at `platform`; any other
+  role or scope: `input`.
+- `{roleMake: {n, rights}}` → `{ok, role: {id, n, rights, at}}` (`ro:` and 8 random characters; `name`, `exists`,
+  `input`; a role holding `grant` only once confirmed: `confirm`).
+- `{roleEdit: id, n?, rights?}` → `{ok, role}`: a rename needs no confirmation; a change of its rights answers first
+  `{error: 'confirm', confirm, holders, groups}` (how many accounts hold it, through how many groups: Q5a), and once
+  sent again with `confirm` writes one `rights (via <role id>)` row per account whose rights change. Adding `grant` is
+  an edit of its own (`separate`); a right of the instance only while it is held at subjects: `scope`; the Manager:
+  `fixed`; no such role: `role`.
+- `{roleDrop: id}` → `{ok, role: id}`, only a role nobody holds (`used`; the Manager: `fixed`).
+- `{assign: {role, group | account, scope}}` → `{ok, result: 'ok' | 'held'}`: given again with another scope, its scope
+  changes. An account is bound to its code hash (Q460 Q5b; `user`, `archived`); a group that has members takes its first
+  role only once empty (`members`: Q6, its members' rows hold no code hash; `group`). A role holding `grant` is given
+  only once confirmed (`confirm`, `members`: how many would hold it).
+- `{unassign: {role, group | account}}` → `{ok, result: 'ok' | 'none'}`.
+No page sends the role requests yet (the Roles page, step 4, will); the admin's Groups page reads the admin list,
+read-only.
+
+The `Audit` tab (`AUDIT`: Time, Admin id, Action, Scope, Result, Target id, and from v240 Before and After at its end,
 blank on the rows before) gets one row per change and capped refusals, ids only, never a name: an account by its audit
 id (`auid_`: `u:` and a keyed hash of the account's generation `_acct`, one per account lifetime, never derived from its
 name; the rows before hold its anonymous id `aid_`). Every privileged endpoint calls `gate_`, then `can_(caller, right,
 scope)`: the admin token (`caller_`, the only caller today but a live game's start, which asks `live` at the game's
 subject) passes every right.
-Every rights change goes through one write, `rightsWrite_`, the only code that writes the admin list, a group's Rights
-cell and the memberships of the groups that carry rights. It simulates the change, writes it, then its Audit rows in one
-write of the tab (one `setValues` after the tab's last row, under the script lock its caller holds; every other Audit
-write takes the same lock for its one append, `audit_`, so none is overwritten); rows that cannot be written take the
-change back and answer an error (`server`), and its retry makes it. Its rows say who, what, when, its scope, about whom, and before and after: an account's whole
-rights (`grant` / `revoke admin`, `join` / `leave <group id>`, `rights (via <group id>)` for each member whose rights a
-group's change changes; `-` for none), a group's rights (`rights <group id>`).
+Every rights change goes through one write, `rightsWrite_`, the only code that writes the admin list, the roles, the
+assignments and the memberships of the groups that hold a role. It simulates the change, writes it, then its Audit rows
+in one write of the tab (one `setValues` after the tab's last row, under the script lock its caller holds; every other
+Audit write takes the same lock for its one append, `audit_`, so none is overwritten); rows that cannot be written take
+the change back and answer an error (`server`), and its retry makes it. A change written by a try stopped before its
+rows (the script killed between the two) is found by its next try, which writes them, its holders' too (`auditLast_`,
+`grantAudited_`, `joinsAudited_`). Its rows say who, what, when, its scope, about whom, and before and after: an
+account's whole rights (`grant` / `revoke admin`, `join` / `leave <group id>`, `assign` / `unassign <role id> <audit
+id>`, `rights (via <group or role id>)` for each account whose rights a group's or a role's change changes; `-` for
+none), a group's rights (`assign` / `unassign <role id> <group id>`, the rights its roles give it), a role's (`role
+<role id>`, Before and After `<name>: <rights>`). An account's last such `ok` row (and the migration's `snapshot`) says
+what it could do from then.
 The guard (`seatsOf_`; decision 4 of [2026-11-26](../decisions/2026-11-26-roles-groups-assignments.md)): a change that
 would take the instance's admins (live accounts on the admin list under their code) or managers (live accounts holding
 `players`, `settings` and `grant` at the instance, the admin list's `grant` counting) from one or more to none answers
 `{ok: false, error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}`, nothing written but its row (Result `last`,
 Before and After the counts). The same request with `heir` (an account's name) answers `{error: 'confirm', confirm,
 heir: its audit id}`; sent again with `confirm` it gives the seat to the heir and makes the change in the same write
-(`(handover)` rows: the heir on the admin list for the admin's seat, in one group holding the whole bundle for the
-manager's, the instance's Managers first; `heir` when there is no such group, the heir is the account removed, or the
-seat would still be empty). A confirmation (`confirmOk_`) is bound to the caller, the request, the script's version and
-the rights state, for 5 minutes: anything changed since answers `confirm` again with a new one. A handover's names the
-heir's account (audit id and code hash) and all the removal does (a merge's kept account, an archive's name, a delete's
+(`(handover)` rows: the heir on the admin list for the admin's seat; for the manager's, in one group whose roles give
+the whole bundle, one holding the Manager first, then the instance's Managers, else the Manager role itself; `heir` when
+the heir is the account removed, or the seat would still be empty). A confirmation (`confirmOk_`) is bound to the
+caller, the request, the script's version and the rights state (every right, role, assignment, membership and holder's
+code hash), for 5 minutes: anything changed since answers `confirm` again with a new one. A handover's names the heir's
+account (audit id and code hash) and all the removal does (a merge's kept account, an archive's name, a delete's
 answers). A player's own delete (`selfDelete`) is never stopped: the seat it empties is left empty, with a `seat <seat>
 empty (self)` row (Result `vacant`), a Deploy log line and an Alerts line naming nobody (`rights: the <seat> seat left
 empty by a player's own delete; only the admin token can fill it`). Standbys were cut under rule W27 on 2026-11-30; a
 later PR may bring them with the Roles page.
-Pierre's rights are given once to the
-admin's account (`rolesSeed_`): the admin list, and the Managers and Curators groups. A delete, merge (its from) or
-archive drops the account's rights first, never moves them (`rightsGone_`, rule D7). The Roles tab's other rows
-(`owner`, `editor`, `trainer`) are the record of the roles before the groups carried them, read by nothing since the
-rights migration (below). `tests/roles.test.js`, `tests/accountrights.test.js`, `tests/rightswrite.test.js` (every
-write to a rights store traced through `rightsWrite_`, every change of anyone's rights audited, the scopes, the one
-write, every Audit write under the script lock, the guard, the handover, the confirmations, the live host checked
-again).
+Pierre's rights are given once to the admin's account (`rolesSeed_`): the admin list, and the Managers (the Manager role)
+and Curators (the Curator role) groups. A delete, merge (its from) or archive drops the account's rights first, its own
+roles included, never moves them (`rightsGone_`, rule D7). The Roles tab's other rows (`owner`, `editor`, `trainer`) are
+the record of the roles before the groups carried them, read by nothing since the rights migration (below), and the
+Group settings tab's Rights column read by nothing since the roles migration (below). `tests/roles.test.js`,
+`tests/accountrights.test.js`, `tests/rightswrite.test.js` (every write to a rights store traced through
+`rightsWrite_`, every change of anyone's rights audited, the scopes, the one write, every Audit write under the script
+lock, the guard, the handover, the confirmations, the live host checked again), `tests/roleassign.test.js` (the roles,
+the assignments, the roles migration).
+
+- **The roles migration** (rule W3; `ONCE_` roles, `rolesMigrate_`, after the rights one; Q460 Q3 and Q7): each group
+  whose Rights cell gives rights gets, for each scope its cell holds them at, an assignment of a role with exactly those
+  rights (the subjects holding the same rights share one assignment). Exactly `players`, `settings` and `grant` at the
+  instance is the Manager; any other set a role of its own, `grant` included when the cell holds it (no locked legacy
+  role): `r:editor`'s `ro:curator` "Curator", `r:trainer`'s `ro:trainer` "Trainer", any other "<group name> rights".
+  Memberships and their code hashes stay. It checks first that every live account keeps exactly its rights, and writes
+  nothing otherwise; then `role <id> (migration)` per role, `assign <role> <group id> (migration)` per assignment and
+  one `snapshot (migration)` per account holding a right (Before its rights by the cells, After by the roles: the
+  same), by `script`. Until it has run, the readers and `can_` read the roles as it will make them (`rolesPlan_`), and
+  the first rights change runs it first (`rolesNow_`). Its code (between `roles-migration` markers) goes once the Deploy
+  log shows "one-shot roles".
 
 ## Live games
 
@@ -1254,12 +1300,11 @@ betas and rights.
 
 - A **group** (`Code.gs` `groupState_`) is a row of the **Group settings** tab (Group: its id, Name, Board, Apart, Beta,
   Added, Rights): Board, it has its own leaderboard; Apart, unused and written 0; Beta, `''` or the subject in beta that
-  it opens to its members (`core.js` `subjGroup`); Rights, the instance's rights its members hold, `right@scope` entries
-  separated by commas, all at one scope: the instance, or a list of subjects, each right at each (`RIGHTS` at
-  `instance:imr`, `RIGHTS_SUBJ` at `subject:<id>`; `rightsOf_`, `groupScope_`;
-  "Rights and the Audit tab" above), written by `rightsWrite_` alone. The **Groups** tab keeps one row a membership (Group:
-  the group's id, Name: the player's, Added, Code hash: the account's when it joined a group that carries rights, blank
-  for the others). Ids are `g:` and 8 random characters; a group a migration made keeps its old Group cell (a subject's
+  it opens to its members (`core.js` `subjGroup`); Rights, the group's rights before the roles (`right@scope` entries),
+  read by nothing once the roles migration ran (`vNEXT`; "Rights and the Audit tab" above). A group's rights are those
+  of the roles assigned to it (`rolesOn_`), as `right@scope` entries (`RIGHTS` at `instance:imr`, `RIGHTS_SUBJ` at
+  `subject:<id>`; `rightsOf_`). The **Groups** tab keeps one row a membership (Group: the group's id, Name: the
+  player's, Added, Code hash: the account's when it joined a group that holds a role, blank for the others). Ids are `g:` and 8 random characters; a group a migration made keeps its old Group cell (a subject's
   id, `cohort:<name>`, `staff`) or `r:` and its role (`r:owner`, `r:editor`, `r:trainer`).
 - **Boards.** `board_` makes its one ranking (the global %, then Elo; rule D8's replays included) and splits it
   (`groupBoards_`): `rows`, the general board, everyone; `groups`, `[{id, n, rows}]`, every group with a board, the
@@ -1273,7 +1318,10 @@ betas and rights.
   `{groupMake: {n, board, apart, beta, rights}}`, `{groupEdit: id, n?, board?, apart?, beta?, rights?}`,
   `{groupDrop: id}` (an empty group only; `groupDo_`); a name is 1 to 40 characters, unique case aside; `rights` is the
   whole list, `["right@scope"]`, at one scope (an entry `rightParse_` refuses: `input`; not one scope: `scope`).
-  Giving `grant` is a request of its own, confirmed: `confirm` with `members` (how many would hold it), sent again with
+  Until the Roles page (Q4 of the REE-31 comment of 2026-12-04), `rights` makes, edits or takes the group's own role,
+  the one only it holds (a new one "<group name> rights", its rights in the role, their scope in its assignment); any
+  other change of a group's rights answers `moved` (a group holding the fixed Manager, a role it shares, or several
+  roles: the role requests above change them). Giving `grant` is a request of its own, confirmed: `confirm` with `members` (how many would hold it), sent again with
   `confirm`; with another change of an existing group, `separate`. A change that would leave no admin or manager:
   `last` (above). The player list carries each player's `gids` and `roff` (their groups with rights
   whose membership's code hash is not the account's: rights off until they are added again; never a hash) and every
@@ -1288,20 +1336,20 @@ betas and rights.
   act never joins a group that carries rights.
 - **Audit rows** of the rights (`rightsWrite_`; the Scope column the right's, or the group's for a membership):
   `join <group id>` and `leave <group id>` (target the member's id; `(self)` for the caller's own account,
-  `(account removed)` for rule D7, `(migration)`); for a group's rights, one `rights <before> > <after>` row (`-` for
-  none; target the group's id), then for each right one `grant <right> (via <group id>)` or `revoke …` row per member
-  and `right+ <right>@<scope>` or `right- …` (target the group's id). A membership written or removed
-  without its `ok` row answers an error, and its retry writes that row (`joinsAudited_`); so does a group's rights
-  change: the request that carries the rights compares them with the group's audited rights (`rightsAudited_`: per
-  right, its last `ok` `right+` / `right-` row, a role group's `r:` rights from the migration counted without one), so
-  its retry writes the rows of the change saved without them (a member's row may then be written twice). A failed
-  `groupMake` with rights answers an error, its retry `exists`, and its rows come with the group's next rights edit.
+  `(account removed)` for rule D7, `(migration)`); for a group's rights, its role's and its assignment's rows (`role
+  <role id>`, `assign <role id> <group id>`: "Rights and the Audit tab" above), then one `rights (via <group id>)` row
+  per member whose rights change. The rows before the roles (`rights <group id>`, `right+` / `right-`) stay as they
+  were, read by nothing. A membership, a role or an assignment written or removed without its `ok` row answers an
+  error, and its retry writes that row, its members' too (`joinsAudited_`, `auditLast_`). A failed `groupMake` with
+  rights is taken back with its group: the same request makes it.
 - Settings and rights stay in separate groups in practice (Staff a board, Trainers `live`), never mixed by the admin
   page.
 - Rule D7: a merge joins every group without rights of the merged name to the kept one's, and drops its groups with
-  rights and its place on the admin list, each audited (`mergePlan_`; the reply's `join`, `drop` and `admin`, which
-  `{mergePlan: {from, into}, token}` gives before, writing nothing, for the warning); a delete and an archive take the
-  player out of every group, its rights audited; a group itself holds no player data.
+  rights, the roles given to it and its place on the admin list, each audited (`mergePlan_`; the reply's `join`,
+  `drop`, `roles` and `admin`, which `{mergePlan: {from, into}, token}` gives before, writing nothing, for the warning);
+  a delete and an archive take the player out of every group and drop its roles, its rights audited; a group itself
+  holds no player data.
+
 - **The migration** (rule W3; `ONCE_` groups, `groupsMigrate_`): each distinct Group cell of the earlier layout becomes
   a group of that id (a subject's id, "<subject> beta" with that subject as beta; `cohort:<name>`, "<name>" with a
   board; any other cell a group of that name), and the trainers at `instance:imr`, under the code hash of their grant,

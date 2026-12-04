@@ -49,10 +49,10 @@ const ROLES = {TAB: 'Roles', HEAD: ['Account', 'Role', 'Scope', 'Since', 'Code h
   // Pierre's: the admin list, and the Managers and Curators groups of the IMR instance. Given once to the admin's account
   // (ADMIN_ACCT, the account the admin page is signed in to with the token: rolesSeed_).
   SEEDS: ['owner', 'editor']};
-// The rights a group may carry, and their scopes (docs/decisions/2026-11-21-groups-by-scope.md, revised by
+// The rights a role may hold, and their scopes (docs/decisions/2026-11-21-groups-by-scope.md, revised by
 // docs/decisions/2026-11-26-roles-groups-assignments.md): every right at the instance (INST_SCOPE_), and the rights of
-// RIGHTS_SUBJ (the Curators' and the Trainers') also at subjects of it ('subject:<id>', a CORE_.SUBJECTS id). A group's
-// rights share one scope: the whole instance, or a list of subjects (groupScope_).
+// RIGHTS_SUBJ (the Curators' and the Trainers') also at subjects of it ('subject:<id>', a CORE_.SUBJECTS id). The
+// Groups page's rights share one scope: the whole instance, or a list of subjects (groupScope_; an assignment's scope).
 const RIGHTS = ['players', 'settings', 'grant', 'content', 'live', 'cohorts'], RIGHTS_SUBJ = ['content', 'live', 'cohorts'];
 // A role's definition, own entries only: a role named like Object.prototype's members (constructor, __proto__) is none.
 const roleDef_ = role => (Object.prototype.hasOwnProperty.call(ROLES.DEF, String(role)) ? ROLES.DEF[String(role)] : null);
@@ -487,10 +487,11 @@ function rightsWrite_(by, op){
     groupOk(String(op.cell));
     steps.push({t: 'cell', g: String(op.cell), to: rightsOf_(op.to.join(',')), act: 'rights ' + op.cell});
   } else if (op.migrate !== undefined) {
-    op.migrate.roles.forEach(r => steps.push({t: 'role', id: r.id, to: {n: r.n, rights: r.rights.slice()}, at: r.at, fixed: r.fixed, mig: true, act: 'role ' + r.id + ' (migration)'}));
+    // The fixed Manager's row only when a group holds it (rolesRead_ knows it without one).
+    op.migrate.roles.filter(r => !r.fixed || op.migrate.asg.some(a => a.role === r.id)).forEach(r => steps.push({t: 'role', id: r.id, to: {n: r.n, rights: r.rights.slice()}, at: r.at, fixed: r.fixed, mig: true, act: 'role ' + r.id + ' (migration)'}));
     op.migrate.asg.forEach(a => steps.push(Object.assign(asgStep(a.role, a.g, '', '', a.scope, false, {why: 'migration'}), {at: a.at, mig: true})));
   } else throw new Error('rightsWrite_: no such change');
-  if (!steps.length) return 'held';  // a group's rights as they are
+  if (!steps.length && op.migrate === undefined) return 'held';  // a group's rights as they are
   const main = steps.slice();
 
   // The guard: the whole change simulated; a seat it would empty is handed over, or the change stops.
@@ -519,7 +520,7 @@ function rightsWrite_(by, op){
     steps.unshift.apply(steps, pre);  // the successor first: the seat is never empty
     L = lost(seatsOf_(sim()));
   }
-  const first = main[0], tgt = first.t === 'role' ? first.id : first.t === 'asg' && first.g ? first.g : first.name ? ids(first.name)[0] || '' : '';
+  const first = main[0] || {act: 'snapshot (migration)'}, tgt = first.t === 'role' ? first.id : first.t === 'asg' && first.g ? first.g : first.name ? ids(first.name)[0] || '' : '';
   const counts = (n, xs) => xs.map(x => x + 's ' + (n ? s0[x] : 0)).join(', ');
   if (L.length && !op.own) {
     const act = op.removed !== undefined ? 'remove' + why({why: 'account removed'}) : first.act;
@@ -605,11 +606,18 @@ function rightsWrite_(by, op){
       const hid = x.g || I[0] || '', A = rowsOf(ASG.TAB).map((v, i) => [v, i + 2])
         .filter(([v]) => String(v[1]) === x.role && (x.g ? !hcell_(v[4]) && String(v[0]).replace(/^'/, '') === x.g : !!hcell_(v[4]) && lc_(v[0]) === k));
       const last = auditLast_(AU, new RegExp('^(assign|unassign) ' + x.role + '( |$)'), x.g ? [x.g] : I), was = !!last && /^assign /.test(String(last[0]));
-      const before = x.g ? groupGives_(cur, x.g) : b, sc0 = A.length ? asgScope_(A[0][0][2]) : '';
+      let before = x.g ? groupGives_(cur, x.g) : b;
+      const sc0 = A.length ? asgScope_(A[0][0][2]) : '';
       if (x.on) {
         const same = A.length === 1 && sc0 === x.scope && (x.g ? true : hcell_(A[0][0][4]) === String(x.h));
         out = same && was ? 'held' : 'ok';
         if (out === 'held' && x.mig) return out;  // a second try of the migration writes nothing more
+        if (same && !was) {
+          // Written by a try stopped before its rows: its rows now, from the state its last rows said (without it).
+          const w = stepApply_(stateCopy_(cur), {t: 'asg', on: false, g: x.g, name: x.name, role: x.role});
+          before = x.g ? groupGives_(w, x.g) : effOf_(w, k);
+          if (x.g) Object.keys(cur.live).forEach(k2 => { if (!seen[k2]) seen[k2] = effOf_(w, k2); });
+        }
         if (!same) {
           A.slice().reverse().forEach(([, r]) => drop(ASG.TAB, r));
           add(ASG.TAB, [safe_(x.g || x.name), x.role, x.scope, new Date(x.at || Date.now()), x.g ? '' : safe_(x.h)], akey);
@@ -624,12 +632,24 @@ function rightsWrite_(by, op){
       return out;
     }
     // A role: its row (the fixed Manager's written by the migration only), then the accounts whose rights change.
-    const R = rowsOf(ROLE.TAB).map((v, i) => [v, i + 2]).filter(([v]) => String(v[0]) === x.id), r0 = roleOf_(cur, x.id);
+    const R = rowsOf(ROLE.TAB).map((v, i) => [v, i + 2]).filter(([v]) => String(v[0]) === x.id);
     const last = auditLast_(AU, new RegExp('^role ' + x.id + '( |$)'), [x.id]);
+    let r0 = roleOf_(cur, x.id);
     if (x.to) {
       const same = R.length === 1 && String(R[0][0][1]) === x.to.n && roleRightsOf_(R[0][0][2]).join(',') === x.to.rights.join(',');
       out = same && last && String(last[5]) === roleText(x.to) ? 'held' : 'ok';
       if (out === 'held' && x.mig) return out;  // a second try of the migration writes nothing more
+      if (same && out === 'ok' && !x.mig) {
+        // Written by a try stopped before its rows: its rows now, from the role its last row said (none: made then), its
+        // holders' too.
+        const m = last ? /^([^]*): ([^:]*)$/.exec(String(last[5])) : null, was = m ? {n: m[1], rights: m[2] === '-' ? [] : roleRightsOf_(m[2])} : null;
+        if (!last) r0 = null;
+        if (was) {
+          const w = stepApply_(stateCopy_(cur), {t: 'role', id: x.id, to: was.rights.length ? was : null});
+          r0 = was.rights.length ? was : null;
+          Object.keys(cur.live).forEach(k2 => { if (!seen[k2]) seen[k2] = effOf_(w, k2); });
+        }
+      }
       if (!same && R.length === 1) {
         if (String(R[0][0][1]) !== x.to.n) set(ROLE.TAB, okey, x.id, 2, safe_(x.to.n));
         if (roleRightsOf_(R[0][0][2]).join(',') !== x.to.rights.join(',') || String(R[0][0][2]) !== x.to.rights.join(', ')) set(ROLE.TAB, okey, x.id, 3, x.to.rights.join(', '));
@@ -672,9 +692,9 @@ function rightsWrite_(by, op){
     }
   } catch (e) {
     const what = stage === 'rows' ? 'its Audit rows were not written' : 'it could not be written';
-    roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + main[0].act + '): ' + errText_(e));
-    undo.reverse().forEach(f => { try { f(); } catch (x) { roleLog_('rights change not taken back (' + main[0].act + '): ' + errText_(x)); } });
-    throw new Error(main[0].act + ': ' + what + '; nothing changed');
+    roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + first.act + '): ' + errText_(e));
+    undo.reverse().forEach(f => { try { f(); } catch (x) { roleLog_('rights change not taken back (' + first.act + '): ' + errText_(x)); } });
+    throw new Error(first.act + ': ' + what + '; nothing changed');
   }
   // Once the change and its rows are written: a seat left empty is also a Deploy log line and a line of the Alerts tab
   // (Pierre, 2026-11-30 11:28: «on peut laisser passer en mettant plein d'alertes»), one per delete, naming nobody

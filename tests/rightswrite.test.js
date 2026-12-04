@@ -207,6 +207,11 @@ test('every privileged endpoint refuses a holder of a subject-scoped right; chan
     {analysesGet: 1},
     {roles: 1},
     {roleGrant: {account: 'Ana', role: 'admin', scope: 'platform'}},
+    {roleMake: {n: 'Mine', rights: ['content']}},
+    {roleEdit: 'ro:manager', n: 'Mine'},
+    {roleDrop: 'ro:manager'},
+    {assign: {role: 'ro:manager', account: 'Ana', scope: IMR}},
+    {unassign: {role: 'ro:manager', account: 'Ana'}},
     {groupMake: {n: 'Mine', rights: [R('content', AT_FISH)]}},
     {groupEdit: cur, rights: [R('content', AT_FISH), R('live', AT_FISH)]},
     {groupEdit: cur, n: 'Ours'},
@@ -224,13 +229,14 @@ test('every privileged endpoint refuses a holder of a subject-scoped right; chan
   assert.ok(can(s, 'Ben', 'content', AT_FISH));
   assert.ok(edit(s, cur, {rights: [R('content', AT_FISH), R('live', AT_FISH)]}, 'acct:Gus').ok);
   assert.ok(can(s, 'Ana', 'live', AT_FISH) && !can(s, 'Ana', 'live', AT_CORAL));
-  // A group that carries rights is deleted with the grant right only, its rights taken away first, audited.
+  // A group that holds a role is deleted with the grant right only, its roles taken away first, audited.
   assert.strictEqual(join(s, 'Ben', tr, false, 'acct:Gus').n, 1);
   assert.strictEqual(s.post({groupDrop: tr, token: 'acct:Mia'}).error, 'token', 'the players right alone');
   assert.ok(s.post({groupDrop: tr, token: 'acct:Gus'}).ok);
+  assert.ok(!rows(s, 'Assignments').some(r => r[0] === tr), 'its assignment gone with it');
   assert.deepStrictEqual(
     full(s)
-      .filter(x => x[4] === tr && x[1] === `rights ${tr}`)
+      .filter(x => x[4] === tr && /^(assign|unassign) ro:/.test(x[1]))
       .map(x => x.slice(2)),
     [
       [AT_FISH, 'ok', tr, '-', R('live', AT_FISH)],
@@ -264,21 +270,35 @@ test("a live game is hosted with live at the game's subject: a fish trainer host
   );
 });
 
-test('a Rights cell written by hand: an entry the script does not take gives nothing and is logged; a rename keeps the cell', () => {
+test('a Rights cell written by hand before the roles migration gives only what the script takes; the migration keeps exactly that; then the cell is read by nothing', () => {
   const s = loadCodeGs();
-  ['Ana', 'Ben'].forEach(n => save(s, n));
-  const g = make(s, 'Curators, fish', {rights: [R('content', AT_FISH)]}).group.id,
-    h = make(s, 'Mixed', {rights: [R('live', AT_FISH)]}).group.id;
-  join(s, 'Ana', g);
-  join(s, 'Ben', h);
-  const sh = s.sheets['Group settings'];
-  sh.rows[1][6] = 'content@subject:fish, players@subject:fish, grant@instance:other, platform@platform';
-  sh.rows[2][6] = 'live@subject:fish, content@instance:imr';
-  for (const sc of SCOPES) for (const r of ['players', 'grant', 'platform', 'settings']) assert.ok(!can(s, 'Ana', r, sc), `${r} ${sc}`);
-  assert.ok(can(s, 'Ana', 'content', AT_FISH) && !can(s, 'Ana', 'content', IMR));
-  // A cell mixing scopes: each entry at its own scope, never more.
-  assert.ok(can(s, 'Ben', 'live', AT_FISH) && !can(s, 'Ben', 'live', IMR) && !can(s, 'Ben', 'live', AT_CORAL));
-  assert.ok(can(s, 'Ben', 'content', AT_CORAL));
+  ['Ana', 'Ben', 'Cy'].forEach(n => save(s, n));
+  // The groups as the rights migration left them (their Rights cells), the roles migration not run yet.
+  s.props.ONCE_groups = s.props.ONCE_rights = '1';
+  const hash = n => rows(s, 'RAs').find(r => r[0] === n)[6];
+  run(s, 'gdefTab_(); groupsTab_()');
+  const sh = s.sheets['Group settings'],
+    g = 'g:aaaaaaaa',
+    h = 'g:bbbbbbbb';
+  sh.rows.push([
+    g,
+    'Curators, fish',
+    0,
+    0,
+    '',
+    new Date(),
+    'content@subject:fish, players@subject:fish, grant@instance:other, platform@platform'
+  ]);
+  sh.rows.push([h, 'Mixed', 0, 0, '', new Date(), 'live@subject:fish, content@instance:imr']);
+  s.sheets.Groups.rows.push([g, 'Ana', new Date(), hash('Ana')], [h, 'Ben', new Date(), hash('Ben')]);
+  const check = () => {
+    for (const sc of SCOPES) for (const r of ['players', 'grant', 'platform', 'settings']) assert.ok(!can(s, 'Ana', r, sc), `${r} ${sc}`);
+    assert.ok(can(s, 'Ana', 'content', AT_FISH) && !can(s, 'Ana', 'content', IMR));
+    // A cell mixing scopes: each entry at its own scope, never more.
+    assert.ok(can(s, 'Ben', 'live', AT_FISH) && !can(s, 'Ben', 'live', IMR) && !can(s, 'Ben', 'live', AT_CORAL));
+    assert.ok(can(s, 'Ben', 'content', AT_CORAL));
+  };
+  check();
   const log = deployLog(s);
   assert.ok(
     log.some(l =>
@@ -292,13 +312,30 @@ test('a Rights cell written by hand: an entry the script does not take gives not
     log.some(l => l === `Roles: group ${h}: its Rights cell holds more than one scope`),
     log.join('\n')
   );
-  // A rename or a setting never writes the Rights cell.
+  // The first rights change makes the roles: the same rights, each scope's set its own role and assignment.
+  assert.ok(make(s, 'Staff', {board: 1}).ok);
+  assert.ok(s.props.ONCE_roles);
+  check();
+  assert.deepStrictEqual(
+    rows(s, 'Assignments').map(r => [r[0], r[2]]),
+    [
+      [g, AT_FISH],
+      [h, IMR],
+      [h, AT_FISH]
+    ]
+  );
+  // From then the cell is read by nothing: written by hand, it gives nothing; a rename or a setting never writes it.
+  sh.rows[1][6] = R('grant');
+  assert.ok(!can(s, 'Ana', 'grant'));
   assert.ok(edit(s, g, {n: 'Fish curators', board: 1}).ok);
-  assert.strictEqual(sh.rows[1][6], 'content@subject:fish, players@subject:fish, grant@instance:other, platform@platform');
-  // A rights edit writes the list it takes; the entries that gave nothing are dropped, logged.
+  assert.strictEqual(sh.rows[1][6], R('grant'));
+  // A rights edit changes the group's own role (Q4), never the cell; a group holding two roles answers moved.
   assert.ok(edit(s, g, {rights: [R('content', AT_FISH), R('live', AT_FISH)]}).ok);
-  assert.strictEqual(sh.rows[1][6], 'content@subject:fish, live@subject:fish');
-  assert.ok(deployLog(s).some(l => l.startsWith(`Roles: rights ${g}: entries that gave nothing dropped from its Rights cell`)));
+  assert.ok(can(s, 'Ana', 'live', AT_FISH));
+  assert.strictEqual(sh.rows[1][6], R('grant'));
+  assert.strictEqual(edit(s, h, {rights: [R('content')]}).error, 'moved');
+  assert.ok(can(s, 'Ben', 'live', AT_FISH), 'nothing changed');
+  assert.deepStrictEqual(audit(s).at(-1).slice(1, 4), ['groupEdit', IMR, 'moved'], 'audited as a refusal');
 });
 
 test('the Audit rows say who, what, when, at which scope, about whom, and before and after (two columns)', () => {
@@ -320,25 +357,35 @@ test('the Audit rows say who, what, when, at which scope, about whom, and before
     all.every(r => new Date(r[0]).getTime() > 0),
     'when'
   );
-  const by = all[0][1];
+  assert.deepStrictEqual(all[0].slice(1, 3), ['script', 'role ro:manager (migration)'], 'the roles migration first, by the script');
+  const by = all[1][1];
   assert.match(by, /^gh:/, 'who: the token by its id');
+  // The group's rights are its own role's (Q4 of 2026-12-04): its rights in the role, their scope in its assignment.
+  const ro = rows(s, 'Assignments').find(r => r[0] === g)[1];
+  assert.match(ro, /^ro:[A-Za-z0-9]{8}$/);
   const F = R('live', AT_FISH),
     FC = [F, R('cohorts', AT_FISH)].join(','),
     FS = [F, R('live', AT_SLUG)].join(','),
-    I = [R('live'), R('cohorts')].join(',');
+    FSC = [F, R('live', AT_SLUG), R('cohorts', AT_FISH), R('cohorts', AT_SLUG)].join(','),
+    I = [R('live'), R('cohorts')].join(','),
+    N = 'Trainers, fish rights: ',
+    FA = `${AT_FISH},${AT_SLUG}`;
   assert.deepStrictEqual(
-    full(s).filter(x => !/^group|^user/.test(x[1])),
+    full(s).filter(x => !/^group|^user|\(migration\)$/.test(x[1])),
     [
-      [by, `rights ${g}`, AT_FISH, 'ok', g, '-', F],
+      [by, `role ${ro}`, IMR, 'ok', ro, '-', N + 'live'],
+      [by, `assign ${ro} ${g}`, AT_FISH, 'ok', g, '-', F],
       [by, `join ${g}`, AT_FISH, 'ok', A, '-', F],
       [by, `join ${g}`, AT_FISH, 'ok', B, '-', F],
-      [by, `rights ${g}`, AT_FISH, 'ok', g, F, FC],
+      [by, `role ${ro}`, IMR, 'ok', ro, N + 'live', N + 'live,cohorts'],
       [by, `rights (via ${g})`, AT_FISH, 'ok', A, F, FC],
       [by, `rights (via ${g})`, AT_FISH, 'ok', B, F, FC],
-      [by, `rights ${g}`, `${AT_FISH},${AT_SLUG}`, 'ok', g, FC, FS],
-      [by, `rights (via ${g})`, `${AT_FISH},${AT_SLUG}`, 'ok', A, FC, FS],
-      [by, `rights (via ${g})`, `${AT_FISH},${AT_SLUG}`, 'ok', B, FC, FS],
-      [by, `rights ${g}`, IMR, 'ok', g, FS, I],
+      [by, `role ${ro}`, IMR, 'ok', ro, N + 'live,cohorts', N + 'live'],
+      [by, `assign ${ro} ${g}`, FA, 'ok', g, F, FS],
+      [by, `rights (via ${g})`, FA, 'ok', A, FC, FS],
+      [by, `rights (via ${g})`, FA, 'ok', B, FC, FS],
+      [by, `role ${ro}`, IMR, 'ok', ro, N + 'live', N + 'live,cohorts'],
+      [by, `assign ${ro} ${g}`, IMR, 'ok', g, FSC, I],
       [by, `rights (via ${g})`, IMR, 'ok', A, FS, I],
       [by, `rights (via ${g})`, IMR, 'ok', B, FS, I],
       [by, `leave ${g}`, IMR, 'ok', B, I, '-']
@@ -356,16 +403,21 @@ test('the Audit rows say who, what, when, at which scope, about whom, and before
 test('an Audit tab of six columns gains Before and After at its end; its rows stay as they are and the readers still read them', () => {
   const s = loadCodeGs();
   ['Ana', 'Pat'].forEach(n => save(s, n));
-  const g = make(s, 'Trainers', {board: 1}).group.id;
-  // The tab as an earlier script left it: six columns, a group's rights given by one row per right (right+), its
-  // Rights cell written with them.
+  const g = make(s, 'Trainers', {rights: [R('live'), R('cohorts')]}).group.id;
+  // The tab as an earlier script left it: six columns, a group's rights given by one row per right (right+).
   const sh = s.sheets.Audit;
   sh.rows.length = 0;
   sh.rows.push(['Time', 'Admin id', 'Action', 'Scope', 'Result', 'Target id']);
   [R('live'), R('cohorts')].forEach(e => sh.rows.push([new Date(), 'gh:old', `right+ ${e}`, IMR, 'ok', g]));
-  run(s, `gdefTab_().getRange(gdefRows_().findIndex(r => r[0] === '${g}') + 2, 7).setValue('${R('live')}, ${R('cohorts')}')`);
   const old = copy(sh.rows);
-  assert.deepStrictEqual(copy(run(s, `rightsAudited_('${g}')`)), [R('live'), R('cohorts')], 'the old rows read as they were');
+  assert.deepStrictEqual(
+    copy(run(s, 'auditRows_()')).map(r => r.slice(0, 6)),
+    [
+      [`right+ ${R('live')}`, IMR, 'ok', g, '', ''],
+      [`right+ ${R('cohorts')}`, IMR, 'ok', g, '', '']
+    ],
+    'the old rows read as they were, Before and After blank'
+  );
   assert.strictEqual(join(s, 'Ana', g).n, 1);
   assert.deepStrictEqual(copy(sh.rows[0]), ['Time', 'Admin id', 'Action', 'Scope', 'Result', 'Target id', 'Before', 'After']);
   assert.deepStrictEqual(copy(sh.rows.slice(1, old.length)), old.slice(1), 'every earlier row as it was');
@@ -460,9 +512,18 @@ test('the guard: no change takes the last admin or the last manager away; it sto
   // Max holds the manager's seat alone, Ben the admin's.
   const mg = seat(s, ['Max'], ['Ben']);
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
-  const tabs = () => JSON.stringify([s.sheets.Roles.rows, s.sheets.Groups.rows, s.sheets['Group settings'].rows, s.sheets.RAs.rows]);
+  const tabs = () =>
+    JSON.stringify([
+      s.sheets.Roles.rows,
+      s.sheets.Groups.rows,
+      s.sheets['Group settings'].rows,
+      s.sheets.RAs.rows,
+      s.sheets['Role defs'].rows,
+      s.sheets.Assignments.rows
+    ]);
   const before = tabs();
-  const [M, B] = [auid(s, 'Max'), auid(s, 'Ben')];
+  const [M, B] = [auid(s, 'Max'), auid(s, 'Ben')],
+    mro = rows(s, 'Assignments').find(r => r[0] === mg)[1];
   const stop = (label, r, seat) => (assert.deepStrictEqual(copy(r), {ok: false, error: 'last', seat, v: r.v}, label), label);
   stop('revoke admin', s.post({roleRevoke: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}), 'admin');
   stop('leave', join(s, 'Max', mg, false), 'manager');
@@ -470,6 +531,8 @@ test('the guard: no change takes the last admin or the last manager away; it sto
   stop('delete', s.post({userDelete: 'Max', token: TOK}), 'manager');
   stop('merge', s.post({userMerge: {from: 'Max', into: 'Ana', data: {}}, token: TOK}), 'manager');
   stop('archive', s.post({userArchive: {from: 'Ben', into: 'Ben-old'}, token: TOK}), 'admin');
+  stop('its role taken', s.post({unassign: {role: mro, group: mg}, token: TOK}), 'manager');
+  stop('its role edited', confirmed(s, {roleEdit: mro, rights: ['players', 'settings'], token: TOK}), 'manager');
   assert.strictEqual(tabs(), before, 'nothing written');
   assert.deepStrictEqual(
     full(s)
@@ -478,10 +541,12 @@ test('the guard: no change takes the last admin or the last manager away; it sto
     [
       ['revoke admin', 'platform', 'last', B, 'admins 1', 'admins 0'],
       [`leave ${mg}`, IMR, 'last', M, 'managers 1', 'managers 0'],
-      [`rights ${mg}`, IMR, 'last', mg, 'managers 1', 'managers 0'],
+      [`role ${mro}`, IMR, 'last', mro, 'managers 1', 'managers 0'],
       ['remove (account removed)', IMR, 'last', M, 'managers 1', 'managers 0'],
       ['remove (account removed)', IMR, 'last', M, 'managers 1', 'managers 0'],
-      ['remove (account removed)', 'platform', 'last', B, 'admins 1', 'admins 0']
+      ['remove (account removed)', 'platform', 'last', B, 'admins 1', 'admins 0'],
+      [`unassign ${mro} ${mg}`, IMR, 'last', mg, 'managers 1', 'managers 0'],
+      [`role ${mro}`, IMR, 'last', mro, 'managers 1', 'managers 0']
     ]
   );
   // One account holding both: its removal empties both.
@@ -689,7 +754,7 @@ test("a live game's host is checked again at each question and reveal: a right t
 // Every write to a rights store, and whether rightsWrite_ is on its stack: the Roles tab's rows, the Group settings
 // tab's Rights cells, the Groups tab's rows of a group that carries rights and its Code hash cells.
 function trace(s) {
-  run(s, 'sheet_(ROLES.TAB, ROLES.HEAD); gdefTab_(); groupsTab_(); sheet_(AUDIT.TAB, AUDIT.HEAD)');
+  run(s, 'sheet_(ROLES.TAB, ROLES.HEAD); gdefTab_(); groupsTab_(); roleTab_(); asgTab_(); sheet_(AUDIT.TAB, AUDIT.HEAD)');
   const out = [];
   const via = () => {
     const L = Error.stackTraceLimit;
@@ -699,15 +764,22 @@ function trace(s) {
     return /\brightsWrite_\b/.test(st);
   };
   const filled = x => String(x ?? '').trim() !== '';
+  // The groups that carry rights: a Rights cell (before the roles migration) or an assignment (a row with no code hash).
   const rightsG = () =>
-    new Set(
-      s.sheets['Group settings'].rows
+    new Set([
+      ...s.sheets['Group settings'].rows
         .slice(1)
         .filter(r => r && filled(r[6]))
+        .map(r => String(r[0])),
+      ...s.sheets.Assignments.rows
+        .slice(1)
+        .filter(r => r && filled(r[0]) && !filled(r[4]))
         .map(r => String(r[0]))
-    );
+    ]);
   const hits = {
     Roles: {row: r => r > 1, cells: r => r > 1},
+    'Role defs': {row: r => r > 1, cells: r => r > 1},
+    Assignments: {row: r => r > 1, cells: r => r > 1},
     'Group settings': {row: (r, v) => r > 1 && filled(v[6]), cells: (r, c, v) => r > 1 && c <= 7 && c + v.length - 1 >= 7},
     Groups: {
       row: (r, v) => r > 1 && (rightsG().has(String(v[0])) || filled(v[3])),
@@ -755,10 +827,10 @@ const held = s =>
         return JSON.stringify(o); })()`
     )
   );
-const groupRights = s =>
-  Object.fromEntries(rows(s, 'Group settings').map(r => [String(r[0]), copy(run(s, `rightsOf_(${JSON.stringify(String(r[6] ?? ''))})`))]));
+// Each group's rights as the script reads them (its roles', or its Rights cell before the roles migration).
+const groupRights = s => Object.fromEntries(JSON.parse(run(s, 'JSON.stringify(groupState_().defs.map(d => [d.id, d.rights]))')));
 // Runs each step and checks it: whoever's rights changed has an 'ok' Audit row of that step about them, and so has each
-// group whose rights changed.
+// group whose rights changed (an assignment's row, or its role's).
 function steps(s, L) {
   for (const [label, f] of L) {
     const h0 = held(s),
@@ -775,7 +847,7 @@ function steps(s, L) {
       if (a === b) continue;
       const id = ids0[k] || auid(s, k);
       assert.ok(
-        A.some(x => x[4] === id && x[3] === 'ok' && /^(join|leave|grant|revoke|rights \(via) /.test(x[1]) && x[5] !== x[6]),
+        A.some(x => x[4] === id && x[3] === 'ok' && /^(join|leave|grant|revoke|assign|unassign|rights \(via) /.test(x[1]) && x[5] !== x[6]),
         `${label}: ${k}'s rights changed (${a} > ${b}) without its Audit row`
       );
     }
@@ -783,9 +855,14 @@ function steps(s, L) {
       const a = (g0[g] || []).join(','),
         b = (g1[g] || []).join(',');
       if (a === b) continue;
+      const ro = rows(s, 'Assignments')
+        .filter(r => r[0] === g && !r[4])
+        .map(r => r[1]);
       assert.ok(
-        A.some(x => x[4] === g && x[1] === `rights ${g}` && x[5] === (a || '-') && x[6] === (b || '-') && x[3] === 'ok') || /^r:/.test(g),
-        `${label}: group ${g}'s rights changed (${a} > ${b}) without its 'rights' row`
+        A.some(
+          x => x[3] === 'ok' && ((x[4] === g && /^(assign|unassign) ro:/.test(x[1])) || (ro.includes(x[4]) && /^role ro:/.test(x[1])))
+        ) || /^r:/.test(g),
+        `${label}: group ${g}'s rights changed (${a} > ${b}) without the row of its assignment or its role`
       );
     }
   }
@@ -824,7 +901,20 @@ test('no rights change bypasses the one write: every request, every write traced
     ['admin on', () => ok(s.post({roleGrant: {account: 'Mia', role: 'admin', scope: 'platform'}, token: TOK}))],
     ['admin off', () => ok(s.post({roleRevoke: {account: 'Mia', role: 'admin', scope: 'platform'}, token: TOK}))],
     ['admin on again', () => ok(s.post({roleGrant: {account: 'Zoe', role: 'admin', scope: 'platform'}, token: TOK}))],
+    ['make a role', () => (g.role = ok(confirmed(s, {roleMake: {n: 'Hosts', rights: ['live', 'cohorts']}, token: TOK})).role)],
+    ['give it to Mia', () => ok(s.post({assign: {role: g.role.id, account: 'Mia', scope: [AT_SLUG, AT_FISH]}, token: TOK}))],
+    [
+      'refused: a first role to a group with members',
+      () => assert.strictEqual(s.post({assign: {role: g.role.id, group: g.st.id, scope: IMR}, token: TOK}).error, 'members')
+    ],
+    ['give it to the curators', () => ok(s.post({assign: {role: g.role.id, group: g.cur.id, scope: IMR}, token: TOK}))],
+    ['edit the role', () => ok(confirmed(s, {roleEdit: g.role.id, rights: ['live'], token: TOK}))],
+    ["Mia's scope changed", () => ok(s.post({assign: {role: g.role.id, account: 'Mia', scope: IMR}, token: TOK}))],
+    ['give the Manager to Ben', () => ok(confirmed(s, {assign: {role: 'ro:manager', account: 'Ben', scope: IMR}, token: TOK}))],
+    ['taken from the curators', () => ok(s.post({unassign: {role: g.role.id, group: g.cur.id}, token: TOK}))],
     ['merge', () => ok(s.post({userMerge: {from: 'Ben', into: 'Mia', data: {}}, token: TOK}))],
+    ['taken from Mia', () => ok(s.post({unassign: {role: g.role.id, account: 'Mia'}, token: TOK}))],
+    ['drop the role', () => ok(s.post({roleDrop: g.role.id, token: TOK}))],
     ['archive', () => ok(s.post({userArchive: {from: 'Dee', into: 'Dee-old'}, token: TOK}))],
     ['delete', () => ok(s.post({userDelete: 'Zoe', token: TOK}))],
     ['self-delete', () => ok(s.post({selfDelete: 1, dname: 'Gus', dpin: '1234'}))],
@@ -854,8 +944,11 @@ test('the migration from the roles writes through the one write too', () => {
   legacy('Ben', 'trainer');
   out.length = 0;
   s.props.ONCE_groups = '1';
-  steps(s, [['the migration', () => run(s, 'ONCE_.rights()')]]);
-  assert.ok(out.length >= 4, String(out.length));
+  steps(s, [
+    ['the migration', () => run(s, 'ONCE_.rights()')],
+    ['the roles migration', () => run(s, 'ONCE_.roles()')]
+  ]);
+  assert.ok(out.length >= 8, String(out.length));
   assert.deepStrictEqual(
     out.filter(x => !x[2]),
     []
@@ -879,7 +972,7 @@ const failWrite = (s, tab, pred) => {
   };
 };
 
-test("a role group whose Rights cell could not be written is given its rights at the retry (the migration, Pierre's seed)", () => {
+test('a role group whose Rights cell could not be written is given its rights at the retry (the rights migration)', () => {
   const s = loadCodeGs();
   ['Pat', 'Eda'].forEach(n => save(s, n));
   run(
@@ -893,8 +986,16 @@ test("a role group whose Rights cell could not be written is given its rights at
   assert.ok(!s.props.ONCE_rights);
   assert.match(run(s, 'ONCE_.rights()'), /^0 groups made from the roles \(\), 1 membership added/);
   assert.ok(can(s, 'Eda', 'content'));
-  // The seed: its Managers group made, its Rights cell not written; the next read finishes it.
-  failWrite(s, 'Group settings', (r, c) => c === 7);
+  // The roles migration then reads it: the Curators' role of its own.
+  assert.match(run(s, 'ONCE_.roles()'), /^1 role made from the groups' rights \(Curator\), 1 assignment, 1 account holding a right/);
+  assert.ok(can(s, 'Eda', 'content'));
+  // From then the Rights cell is never written again, not even by the rights migration's path.
+  assert.throws(
+    () => run(s, "rightsWrite_('script', {cell: 'r:editor', to: ['grant@instance:imr']})"),
+    /read by nothing since the roles migration/
+  );
+  // The seed (the Managers group and the Manager role): its rows failed, the next read finishes it.
+  failAudit(s);
   s.post({readAnswers: 1, token: TOK, aname: 'Pat', apin: '1234'});
   assert.ok(!s.props.ROLES_SEED, 'not marked done');
   assert.ok(s.post({readAnswers: 1, token: TOK, aname: 'Pat', apin: '1234'}).ok);
@@ -934,6 +1035,9 @@ test('only rightsWrite_ writes the Roles tab or reaches the Groups tab for a wri
   const writes = /\.(appendRow|deleteRow|deleteRows|setValue|setValues|insertRow)\(/;
   const roles = fns.filter(f => /ROLES\.TAB/.test(f.body) && writes.test(f.body)).map(f => f.name);
   assert.deepStrictEqual(roles, ['rightsWrite_'], 'the Roles tab');
+  // The roles and the assignments (roles.gs): their tabs written by rightsWrite_ alone.
+  const R2 = fns.filter(f => /ROLE\.TAB|ASG\.TAB|roleTab_\(\)|asgTab_\(\)/.test(f.body) && writes.test(f.body)).map(f => f.name);
+  assert.deepStrictEqual(R2, ['rightsWrite_'], 'the Role defs and Assignments tabs');
   const groups = fns.filter(f => /groupsTab_\(\)|GROUPS\.TAB/.test(f.body) && writes.test(f.body)).map(f => f.name);
   assert.deepStrictEqual(groups, ['rightsWrite_', 'groupSet_'], 'the Groups tab (groupSet_ refuses a group that carries rights)');
   // The Rights cell: column 7 of the Group settings tab, written by rightsWrite_ alone; gdefPut_ writes the six before.
@@ -962,11 +1066,11 @@ test('a new group whose rights rows fail is taken back with them: no group left,
   );
 });
 
-test('groupSet_ refuses a group that carries rights, whoever calls it', () => {
+test('groupSet_ refuses a group that holds a role, whoever calls it', () => {
   const s = loadCodeGs();
   save(s, 'Ana');
   const g = make(s, 'Trainers, fish', {rights: [R('live', AT_FISH)]}).group.id;
-  assert.throws(() => run(s, `groupSet_(sheet_('RAs', HEAD), ['Ana'], '${g}', true)`), /a group that carries rights/);
+  assert.throws(() => run(s, `groupSet_(sheet_('RAs', HEAD), ['Ana'], '${g}', true)`), /a group that holds a role/);
   assert.ok(!can(s, 'Ana', 'live', AT_FISH));
 });
 
@@ -996,32 +1100,44 @@ test('a removed account is never its own successor: the handover is refused, the
   assert.ok(can(s, 'Pat', 'players'), 'not deleted');
 });
 
-test("a manager's seat is handed over through one group holding the whole bundle; without one, the heir is refused", () => {
-  // The cut of 2026-11-30 (rule W27): the admin list for the admin's seat, one full-bundle group for the manager's.
+test("a manager's seat is handed over through one group holding the whole bundle; without one, the heir is given the Manager role", () => {
+  // The cut of 2026-11-30 (rule W27): the admin list for the admin's seat, one full-bundle group for the manager's; since
+  // step 3 (Q460 Q5b, a role given to one person), the Manager role itself when no group holds the bundle.
   const s = loadCodeGs();
-  ['Pat', 'Ana', 'Ben'].forEach(n => save(s, n));
+  ['Pat', 'Ana', 'Ben', 'Cy'].forEach(n => save(s, n));
   const [h, gr] = split(s);
   join(s, 'Pat', h);
   join(s, 'Pat', gr);
   assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
-  const leave = o => s.post({userGroup: 'Pat', group: gr, on: false, token: TOK, heir: 'Ana', ...o});
-  assert.strictEqual(leave({confirm: leave().confirm}).error, 'heir', 'no group holds the whole bundle');
-  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
-  // With one: the heir joins it.
-  const mg = make(s, 'Managers', {rights: MGR}).group.id;
-  const r = leave({confirm: leave().confirm});
-  assert.strictEqual(r.n, 1, JSON.stringify(r));
+  const leave = (o, g = gr) => s.post({userGroup: 'Pat', group: g, on: false, token: TOK, heir: 'Ana', ...o});
+  const r0 = leave({confirm: leave().confirm});
+  assert.strictEqual(r0.n, 1, 'no group holds the whole bundle: the Manager role given to the heir');
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
   assert.ok(can(s, 'Ana', 'players') && can(s, 'Ana', 'grant') && !can(s, 'Pat', 'grant'));
+  assert.deepStrictEqual(
+    rows(s, 'Assignments')
+      .filter(r => r[0] === 'Ana')
+      .map(r => [r[1], r[2]]),
+    [['ro:manager', IMR]]
+  );
+  // With a group holding the bundle: the heir joins it.
+  join(s, 'Pat', gr);
+  const mg = make(s, 'Managers', {rights: MGR}).group.id;
+  assert.ok(s.post({unassign: {role: 'ro:manager', account: 'Ana'}, token: TOK}).ok);
+  const leave2 = o => s.post({userGroup: 'Pat', group: gr, on: false, token: TOK, heir: 'Cy', ...o});
+  const r = leave2({confirm: leave2().confirm});
+  assert.strictEqual(r.n, 1, JSON.stringify(r));
+  assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
+  assert.ok(can(s, 'Cy', 'players') && can(s, 'Cy', 'grant'));
   assert.deepStrictEqual(
     full(s)
       .filter(x => /\(handover\)/.test(x[1]))
       .map(x => x[1]),
-    [`join ${mg} (handover)`]
+    [`assign ro:manager ${auid(s, 'Ana')} (handover)`, `join ${mg} (handover)`]
   );
   // A player's own delete is no handover: the seat stays empty, said.
-  assert.ok(s.post({selfDelete: 1, dname: 'Ana', dpin: '1234'}).ok);
+  assert.ok(s.post({selfDelete: 1, dname: 'Cy', dpin: '1234'}).ok);
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 0});
   assert.strictEqual(rows(s, 'Alerts').filter(x => /manager seat left empty/.test(String(x[1]))).length, 1);
 });
