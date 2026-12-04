@@ -379,8 +379,9 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
   step it may not take itself goes to him, as a yes/no question, never as a command.
 - **Rule 0** (AGENTS.md, one sentence): after 17:30 Manila, ask him nothing until his first message after 04:00;
   questions wait in Linear's Decisions for Pierre view. It protects his time, not the agents' (Pierre, 2026-11-20 05:31-05:33): the work goes on
-  at every hour, and nothing stops at 04:00. A session restart kills the queue and the background waits, so a
-  check-in at most an hour apart, night and day, re-starts them (`tools/queue/`).
+  at every hour, and nothing stops at 04:00. A session restart kills the queue's waiters and the background waits,
+  but not the PRs' places (their queue labels): the brief names the queued PRs with no live waiter, and
+  `bash tools/queue/resume.sh` re-starts them in their first order (REE-121; `tools/queue/README.md` "Restarts").
 - **No morning report task**: the daily 04:31 morning-report scheduled task stays disabled (Q202) and is not
   re-enabled (Pierre closed it on 2026-11-18: no morning report); the
   [session-start summary of reports and events](#integrator-startup) stands.
@@ -544,7 +545,11 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
   CI and Codex on the head, then `tools/train.py N`), a version step per Code.gs PR as above, and a wait so that only one
   wave runs. Its log and state go to `QUEUE_DIR` (default `~/.cache/reefid-queue`), never into the repo. A container
   restart (an idle session's container is reclaimed) kills it and every agent: run the wave as a tracked background
-  task, and an hourly check-in (`send_later`) restarts whatever stopped.
+  task. Each queued PR carries a `queued` or `queued-version` label until it leaves the queue, so its place survives
+  (REE-121, 2026-12-04: a container change left 12 green PRs unmerged for 3 hours). After a restart, and whenever the
+  brief names queued PRs with no live waiter, start `bash tools/queue/resume.sh` from the main checkout, in the
+  background with the longest limit: it queues them again in their first order. It and the waves first check that the
+  checkout can refresh from `origin/main` and say how to fix it if not (#1776 skipped on a branch with no upstream).
 - **A "decided" backlog item is checked against Pierre's words before launch** (2026-11-20): three items launched from
   STATUS's list that morning were already built, the integrator's own prose, or a "plus tard". The brief tells the agent
   to stop and report when his words, verbatim and dated, do not settle what players see.
