@@ -70,7 +70,8 @@ player is named (rule D2).
 ## 2. What was read, and how
 
 - **Linear** (2026-12-05, about 06:25 Manila): REE-395's description in full, its "Comments, summarised" included; the
-  descriptions of REE-191 and REE-248. No comment thread was listed and no Drive document was opened, to stay blind.
+  descriptions of REE-158, REE-191 and REE-248. No comment thread was listed and no Drive document was opened, to
+  stay blind.
 - **The plan** on its branch, in full: sections 3 to 5 as the frame, its section 6 entry for S6 as the mandate.
 - **The Claude side's sub-studies**: S1 (PR #1806, at `0cda2d44`) and S2 (PR #1809, at `67741a61`) in full; S3 (PR
   #1810, at `4695bb93`): its summary and sections 4.1, 4.2, 4.4, 4.5, 7 to 12; S4 (on `main`): its sections 0, 1, 4, 6,
@@ -301,11 +302,11 @@ number of names a question shows, which he declares with the formats (S5, sectio
 
 **Per parent, not per level** [hypothesis]. Today the group is read per level: once a level has its four, a later
 parent's first child comes alone and is asked among the children of other parents [doc: "A level opens in a group",
-last line, with the other reading in ROADMAP]. Under steps that question is a question about the parent. It is
-predicted easy for a player who holds the parent, it proves nothing at the child's own step, and the child's bar
-then fills with answers that never tested it against a sibling. The steps side with the other reading: a parent
-brings enough of its children for a sibling question, as far as it has any. A parent with one child has no step
-there at all.
+last line]. The per-parent reading was considered and not built, as the integrator's call, and waits on the log
+(REE-158). Under steps that question is a question about the parent. It is predicted easy for a player who holds the
+parent, it proves nothing at the child's own step, and the child's bar then fills with answers that never tested it
+against a sibling. The steps side with the other reading: a parent brings enough of its children for a sibling
+question, as far as it has any. A parent with one child has no step there at all.
 
 **The share.** Pierre's direction is that a finer level's questions are limited while the levels above are not
 mastered (Q382). Today: a cap equal to the squared share of the parent level's units at Advanced (`SHARE.POW`,
@@ -317,6 +318,12 @@ mastered (Q382). Today: a cap equal to the squared share of the parent level's u
   set by hand today [A]. The same declared weights should serve the value and the headline [hypothesis]: the engine
   then pushes exactly what the player sees move. How many finer questions a player gets follows from those weights
   and from reach.
+
+**A caution from Pierre's own words.** Of the sea slugs he said «Le mode espèce arrive bien trop tôt» [Pierre,
+2026-11-20, quoted in REE-158's description]. Asking on the prediction brings the finer steps sooner to a player
+whose knowledge above them is high, and no sooner to the others. How early they come for everyone else is then set
+by the weights between depths, which is where his say on "too early" would go, in place of a unit's own threshold
+(`shareAt`).
 
 ### 5.7 The first questions of a new player
 
@@ -645,6 +652,7 @@ This study sets no number and fits none.
 | REE-112 (the placement test) | The selection's own first questions for a player who says they know (5.7). Its opt-in stays the player's choice |
 | REE-253 (questions that do not count) | Not needed by the path: a certificate's question counts like any other, as rule L9 has it |
 | REE-362 (compound formats) | Which formats exist for a player is limit 4 of section 5.2; no gate on the bar (its decision 6 already says so) |
+| REE-158 (a level's group: per level or per parent?) | Under steps, per parent: a question among other parents' children does not test the child (section 5.6, question G). Under the one-sum tree the per-level reading stays coherent (section 9). Its other open point, the sea slug species that start too early, goes to the weights between depths (question H) |
 | REE-78 (typed tuning) | Moot as tuning: the typed share in play is a choice held at the aim; the typed share of a certificate is declared |
 | REE-194 (photos other players also miss), REE-252 (one photo of several) | What an exam may draw: the identifiable photos, and for "one photo alone" the photos that hold the evidence alone (S3) |
 
@@ -764,8 +772,7 @@ None is asked now (the forks are settled at the synthesis). Each has its options
   cited as the repository cites it.
 - **The code was read in a few places only** (section 2). Survey A is the reference for the rest, at an earlier
   commit of `main` (`443d193c`); the path's code was not compared between the two.
-- **Not opened**: the decision records of the ultimate exam and of the reserve; the species exams' design note; the
-  ROADMAP row on the per-parent reading.
+- **Not opened**: the decision records of the ultimate exam and of the reserve; the species exams' design note.
 
 ## 13. References
 
