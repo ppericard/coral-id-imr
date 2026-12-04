@@ -255,8 +255,8 @@ the filters of the filter bar (Photo review's unit select and check boxes, the f
   the forms he set himself count** (REE-306, picked by Pierre 2026-12-04 15:33: on that day 1,004 of the 1,015 `gf`
   entries were the auto-sort's, written with the pass's own form, so the line compared the pass with itself, 96.1%, and
   his own were 11). A `gf` entry is the auto-sort's when `curation.json` `auto` logs an applied add (not a Check, not
-  undone) with the same form letter (`autosort.js` `autoWroteForm`, read through `aIdx()`; the study's
-  `tools/studies/ree306/formacc.py` `inventory` is the same rule in Python); any other is his click, a Check he answered
+  undone) with the same form letter (`autosort.js` `autoWroteForm`, read through `aIdx()`; the REE-306 study's
+  inventory, PR #1791, is the same rule in Python); any other is his click, a Check he answered
   or a form he changed included. A click that keeps the auto-sort's letter cannot be told apart and counts as the
   auto-sort's, so his count can only be too low. The auto-sort's forms are a number in the line, in no agreement and not
   in the table below. **What the line can conclude** (rule A5), with no threshold of its own: `formAgreement` takes the
