@@ -1688,6 +1688,49 @@
     });
     return S;
   }
+  // A growth form in curation.json "gf" that the auto-sort wrote with the judging pass's own form, not one Pierre set (REE-306:
+  // 1,004 of the 1,015 forms were the pass's, so an agreement over them compares the pass with itself). x is autoIdx's entry for
+  // the photo, v its "gf" value. The auto-sort writes "gf" only with an applied add (not a Check, not undone) that logged the form
+  // (autoRun: `set.form`; a form Pierre had given stays and is logged "."), and the value it wrote is the logged one. So a "gf"
+  // entry with such a log and the same letter is the auto-sort's; any other is Pierre's click (a Check he answered, a form he
+  // changed, a form with no log). A click that keeps the auto-sort's own letter cannot be told apart and counts as the auto-sort's:
+  // the count of his forms can only be too low, never too high. The study (tools/studies/ree306/formacc.py `inventory`) reads the
+  // same rule in Python.
+  const autoWroteForm = (x, v) => !!(x && x.d.kind === 'a' && !x.d.check && !x.d.undone && x.d.fm && fL(v) && fL(x.d.fm) === fL(v));
+  // Exact (Clopper-Pearson) two-sided 95% interval for k agreements in n, by bisection on the binomial tail (a log-factorial
+  // table; n stays small: the forms Pierre set himself).
+  function exactInterval(k, n) {
+    if (!n) return null;
+    const lf = [0];
+    for (let i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i);
+    const sf = (j, p) => {
+      if (j <= 0) return 1;
+      let t = 0;
+      for (let i = j; i <= n; i++) t += Math.exp(lf[n] - lf[i] - lf[n - i] + i * Math.log(p) + (n - i) * Math.log1p(-p));
+      return Math.min(1, t);
+    };
+    // The p where the tail crosses the level: the lower bound is where P(X >= k) reaches 2.5%, the upper where P(X >= k + 1) is 97.5%.
+    const solve = (j, level) => {
+      let a = 0,
+        b = 1;
+      for (let i = 0; i < 60; i++) {
+        const m = (a + b) / 2;
+        if (sf(j, m) < level) a = m;
+        else b = m;
+      }
+      return (a + b) / 2;
+    };
+    return [k > 0 ? solve(k, 0.025) : 0, k < n ? solve(k + 1, 0.975) : 1];
+  }
+  // What the agreement of the guess with Pierre's own forms can say (rule A5): the interval of k in n against the level the
+  // auto-sort already holds the form field to (AUTO.min.form), no threshold of its own. State: none (n = 0), few (the interval
+  // holds that level: too few forms to say whether the guess reaches it), high (all of it at or above), low (all of it under).
+  function formAgreement(k, n) {
+    const I = exactInterval(k, n);
+    if (!I) return {k, n, rate: null, lo: null, hi: null, state: 'none'};
+    const bar = AUTO.min.form;
+    return {k, n, rate: k / n, lo: I[0], hi: I[1], state: I[0] >= bar ? 'high' : I[1] < bar ? 'low' : 'few'};
+  }
   // The admin against himself (blind retests): agreement per field, the ceiling the agent is compared with.
   function retestStats(cur) {
     const S = {quality: {n: 0, ok: 0}, form: {n: 0, ok: 0}};
@@ -1825,6 +1868,9 @@
     autoCode,
     autoParse,
     autoIdx,
+    autoWroteForm,
+    exactInterval,
+    formAgreement,
     curIdx,
     pierreOf,
     autoCompare,

@@ -14,7 +14,8 @@ const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf-8'),
   SID = 'integrator-session';
 
-// A checkout with tools/checkin.md and, when given, a docs/STATUS.md mode line; the launch log beside it.
+// A checkout with tools/checkin.md and, when given, a .claude/work-mode file (what tools/mode.py writes); the launch log
+// beside it.
 function setup(t, {mode = 'auto', checkin = true} = {}) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), 'stopguard-')),
     root = path.join(top, 'root');
@@ -22,7 +23,10 @@ function setup(t, {mode = 'auto', checkin = true} = {}) {
   fs.mkdirSync(path.join(root, 'docs'), {recursive: true});
   fs.mkdirSync(path.join(root, 'tools'));
   if (checkin) fs.copyFileSync(path.join(ROOT, 'tools/checkin.md'), path.join(root, 'tools/checkin.md'));
-  if (mode) fs.writeFileSync(path.join(root, 'docs/STATUS.md'), `# Status\n\nMode: ${mode} (Pierre, a date)\n`);
+  if (mode) {
+    fs.mkdirSync(path.join(root, '.claude'));
+    fs.writeFileSync(path.join(root, '.claude/work-mode'), `${mode}\nPierre, a date\n`);
+  }
   return {top, root, log: path.join(top, 'launches.jsonl')};
 }
 
@@ -126,13 +130,22 @@ test('the interval is the one tools/checkin.md states; none stated holds nothing
   assert.doesNotMatch(read('tools/stop_guard.py'), /\b90\b|5400/);
 });
 
-test('pilote, no mode line, or no STATUS: never held', t => {
+test('pilote, no work-mode file, or a STATUS mode line (retired): never held', t => {
   const old = [[600, 'Fix the draw']];
   assert.strictEqual(run(withLog(setup(t, {mode: 'pilote'}), old)), null);
   assert.strictEqual(run(withLog(setup(t, {mode: null}), old)), null);
   const s = withLog(setup(t), old);
-  fs.writeFileSync(path.join(s.root, 'docs/STATUS.md'), '# Status\n\nNo mode here.\n');
+  fs.writeFileSync(path.join(s.root, '.claude/work-mode'), 'No mode here.\n');
   assert.strictEqual(run(s), null);
+  // The retired STATUS line holds nothing, and no file at all is pilote.
+  const gone = withLog(setup(t, {mode: null}), old);
+  fs.writeFileSync(path.join(gone.root, 'docs/STATUS.md'), '# Status\n\nMode: auto (Pierre, a date)\n');
+  assert.strictEqual(run(gone), null);
+  // A switch is read at the next stop: auto holds, then pilote lets it through, no commit between.
+  const sw = withLog(setup(t, {mode: 'auto'}), old);
+  assert.ok(run(sw));
+  fs.writeFileSync(path.join(sw.root, '.claude/work-mode'), 'pilote\n');
+  assert.strictEqual(run(sw), null);
   assert.ok(run(withLog(setup(t, {mode: 'auto'}), old)), 'the same log holds the stop in mode auto');
 });
 

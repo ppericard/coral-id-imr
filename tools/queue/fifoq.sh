@@ -5,6 +5,9 @@
 # oldest wave goes first. nightq.sh does the gates, the security ask, the pinned head and the trains.
 # Usage: bash fifoq.sh N [N...]   (log: $QUEUE_DIR/nightq.log; tickets: $QUEUE_DIR/fifoq.tickets)
 # TURN_POLL seconds between turn checks (default 30; the tests lower it).
+# Each PR gets the `queued` label first (lib.sh mark_queued, REE-121): its place outlives this waiter.
+# QUEUED_AT (resume.sh only): the ticket's arrival, 19-digit epoch nanoseconds, instead of now: the time the PR was first
+# queued, so a resumed PR goes back to its place among the waves still waiting.
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 TURN_POLL=${TURN_POLL:-30}
 TICKETS=$QUEUE_DIR/fifoq.tickets
@@ -20,7 +23,7 @@ ticket_new() {
   mkdir -p "$TICKETS" || return 1
   tmp=$TICKETS/.new.$$
   start_of $$ > "$tmp" && [ -s "$tmp" ] || { rm -f "$tmp"; return 1; }
-  t=$TICKETS/$(date +%s%N).$$
+  t=$TICKETS/${QUEUED_AT:-$(date +%s%N)}.$$
   mv "$tmp" "$t" && echo "$t"
 }
 # ticket_alive FILE: does the process the ticket names still run, started when the ticket says?
@@ -48,8 +51,16 @@ fifoq() {
   local n
   [ $# -gt 0 ] || { echo "usage: bash fifoq.sh N [N...]" >&2; return 2; }
   for n in "$@"; do case "$n" in '' | *[!0-9]*) echo "not a PR number: $n" >&2; return 2;; esac; done
+  # the same width as date +%s%N: tickets are compared as text
+  if [ -n "${QUEUED_AT:-}" ] && ! [[ $QUEUED_AT =~ ^[0-9]{19}$ ]]; then
+    echo "QUEUED_AT is not 19 digits (epoch nanoseconds): $QUEUED_AT" >&2
+    return 2
+  fi
   command -v flock >/dev/null || { echo "fifoq: flock not found (util-linux)" >&2; return 1; }
   cd "$REPO_DIR" || return 1
+  mark_queued "$QUEUE_LABEL" "$@"
+  # a checkout that cannot refresh would skip the wave's PRs at their turn: say so now; they stay queued (REE-121)
+  if ! why=$(checkout_ready); then log "fifo wave $* not started: $why; the PRs stay queued: bash tools/queue/resume.sh once fixed"; return 1; fi
   TICKET=$(ticket_new) || { log "fifoq: cannot write $TICKETS"; return 1; }
   trap 'rm -f "$TICKET"' EXIT
   log "--- fifo wave queued $*: ticket ${TICKET##*/}"

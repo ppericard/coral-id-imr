@@ -14,7 +14,7 @@ written with `tools/datajson.py`.
   [data.md › Layout](data.md#layout)). Run alone it rewrites the file in
   that layout with the instance's coral and course layers laid on; `--check` is the PR check (the layout, the layers and
   the slate the coral layer declares against `data.json` and the core's `BENTHIC`). `dump()` is also where the lecture's photo
-  records (`course` and its `cmp` record) reach their layer file, `tools/instances/imr/course.json`, so the tools that
+  records (`course` and its `cmp` record) reach their layer file, `instances/imr/course.json` (served beside `data.json`), so the tools that
   write `data.json` do not change ([data.md › The instance's layer](data.md#the-instances-layer)).
 - **`tree_section.py`**: the builds' generic `tree` section (Pierre, 2026-11-13, Q339-Q341): each subject's Key and WoRMS
   classifications as `data/<subject id>-tree.json`, built from its sources (`fish.json`, `seaslug.json`, or `data.json` and
@@ -492,11 +492,14 @@ subject is a test case, not the definition of the target.
   predicates (`fetch_local.accepted`, `fetch_fish.usable_obs`, `fish_refs.passes`, `fetch_seaslugs.usable` and
   `usable_gl`) and writes the report (markdown), the failing photos (tab-separated) and the figures (JSON) in DIR. It writes nowhere else and exits 1 only
   when the run cannot be trusted; `tests/photo_recheck.test.js` keeps it so.
-- **`photo_quality.py`**: the automatic quality rating → `quality.json`.
+- **`photo_quality.py`**: the automatic quality rating → `quality.json`. Rule P1: never Poor for an IMR lecture photo
+  (`autoq.py`, also applied by `judging_import.py`; the app and the admin read it so too); the measures stay as they are.
 - **`photo_metrics.py`**: objective metrics (sharpness, size, colour cast) of live photos and iNaturalist candidates →
   `data/metrics.json`, the auto-sort's tie-breakers and sanity flags (`--live`, `--cand`, `--calib` against Pierre's ratings).
 - **`photo_measure.py`**: [measured.md](measured.md).
-- **`find_dups.py`**: near-duplicates → `data/dups.json` (run it again after adding photos).
+- **`find_dups.py`**: near-duplicates → `data/dups.json` (run it again after adding photos). The twin it suggests to keep
+  is the larger image, then the licence as the last tie-break (`dup_keep.py`); rule P1, no source priority: IMR's and the
+  admin's own photos included. `judging_import.py` likewise never checks a duplicate's or a featured photo's source.
 - **`tag_origin.py`**: the `loc` tag (`dauin` / `ph` / `world`) on iNaturalist photos.
 - **`judging_manifest.py`, `judging_import.py`, `judging_cand.py`**: the outside photo-judging agent's package
   (`judging/`); `--check` validates. **Strict arguments** (REE-385, `cliargs.py`; also `judging_fish.py`, `cand_gaps.py`):

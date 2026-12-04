@@ -33,7 +33,7 @@ const fs = require('fs'),
   crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const C = require(path.join(ROOT, 'core.js'));
-const {built} = require(path.join(__dirname, 'game_forms.js'));
+const {built, readData} = require(path.join(__dirname, 'game_forms.js'));
 
 const OUT = 'calibration-set.json',
   SUBJECT = 'coral',
@@ -159,7 +159,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const stale = (old, set) => !old || !same(old.rule, RULE) || !same(old[SUBJECT], set);
 
 function inputs() {
-  const raw = read('data.json'),
+  const raw = readData(), // with the course file laid on where data.json lacks the lecture's records (game_forms.js)
     cur = read('curation.json');
   return eligible(built(raw, cur), raw, cur, read('quality.json').q || {}, read('forms.json'));
 }

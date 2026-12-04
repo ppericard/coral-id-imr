@@ -21,7 +21,8 @@
 //                 does), or a map {name: record} of records; repeat --starts for several files. A player with no record
 //                 replays as the sheet replays one, with the default player's prior (0): the tool says how many that is.
 //                 Without --starts every player is replayed as new to corals (the earlier tool's limit).
-//   --lo          each unit's easiest question, learnsim --out reachLo ({unit: [d, sd, dOne, sdOne]}): the app's draw data.
+//   --lo          each unit's easiest question, learnsim --out reachLo ({unit: [d, sd, dOne, sdOne]}): the app's draw data,
+//                 its units in either id form (core.js idIn).
 //   --stats       the served ?stats=1 reply (learnsim --stats): the format offsets (fmt), genus offsets (gd), photo memory,
 //                 mix-ups and photo time terms the replay takes.
 //   --data        data.json (the units' look-alikes and families), the repo's by default.
@@ -284,7 +285,9 @@ function startsFrom(files) {
 function reachReader(o = {}) {
   const model = o.model || fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8'),
     pick = (a, b, x) => cut(model, a, b, {file: 'model.js', ...x}),
-    lo = o.lo || {},
+    // learnsim names a unit as the app does (the id scheme: coral:genus:Acropora), the replay as the tools read the log
+    // (core.js idIn): one form, or no unit's question would be found and every unit would read as within reach.
+    lo = Object.fromEntries(Object.entries(o.lo || {}).map(([k, v]) => [C.idIn(k), v])),
     st = o.stats || {},
     gen = o.gen || {};
   const src = [

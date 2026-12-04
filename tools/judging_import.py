@@ -10,10 +10,14 @@
 #   quality.json   "q" {f: 1-3} (dashed first guess in the admin)
 #   picks.json     "feat" {genus: {view: [f]}} (used only where the admin has not picked Featured photos)
 # Re-importing a genus replaces that genus's previous suggestions; other genera are kept.
+# Rule P1 (docs/rules/photos.md): no source priority. The check never looks at who took a photo to decide which twin is
+# kept or which photos are featured, IMR's and Pierre's own included; it keeps the checks that protect the data (a
+# dropped photo has a kept twin that stays, a featured photo is live, not hidden, not dropped).
 import json, os, sys, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
+import autoq  # never Poor for an IMR lecture photo (rule P1)
 import cliargs  # strict arguments: --help and an unknown flag never reach the import (REE-385)
 if __name__ == '__main__':
     # Parsed before anything is read: --help prints the usage and exits 0, an unknown flag prints it and exits 2.
@@ -66,6 +70,7 @@ def check(n):
         if 'form' not in x and 'form' not in p.get('pierre', {}): E.append(f'{at}: form missing')
         if fo: pass
         elif x.get('quality') not in (1, 2, 3) and 'quality' not in p.get('pierre', {}): E.append(f'{at}: quality must be 1, 2 or 3')
+        elif x.get('quality') == 1 and autoq.is_imr(f): W.append(f'{at}: an IMR lecture photo is never auto-rated Poor (rule P1): imported as Fair (2)')
         if not fo and x.get('view') not in views: E.append(f'{at}: view must be one of {views}' + (' (two-view genus: no medium)' if len(views) == 2 and x.get('view') == 'medium' else ''))
         g = x.get('genus')
         if g is not None:
@@ -81,11 +86,21 @@ def check(n):
     if missing: E.append(f'{n}: {len(missing)} photo(s) not judged yet, e.g. {missing[:3]}')
     vw = lambda f: (J.get(f) or {}).get('view') or PH[f]['view']
     live = lambda f: PH[f]['status'] == 'live'
+    # Rule P1: no source priority. Which twin is kept is the judge's call on the photos' own qualities, whoever took them
+    # (IMR's and Pierre's own included), so nothing here looks at a photo's source. What is checked is that a dropped
+    # photo always keeps a twin that stays: the kept photo is named, live or a candidate, not judged away, never dropped
+    # by another set.
+    dropped = {f for d in j.get('duplicates') or [] if isinstance(d, dict) and isinstance(d.get('drop'), list) for f in d['drop'] if isinstance(f, str)}
     for i, dup in enumerate(j.get('duplicates') or []):
-        S = [dup.get('keep'), *dup.get('drop', [])]
-        if not all(f in PH and PH[f]['genus'] == n for f in S): E.append(f'{n}: duplicates[{i}] lists photos not in {n}'); continue
+        if not isinstance(dup, dict) or not isinstance(dup.get('keep'), str) or not isinstance(dup.get('drop'), list) or not dup['drop']:
+            E.append(f'{n}: duplicates[{i}] needs "keep" (one photo) and "drop" (a non-empty list)'); continue
+        S = [dup['keep'], *dup['drop']]
+        if not all(isinstance(f, str) and f in PH and PH[f]['genus'] == n for f in S): E.append(f'{n}: duplicates[{i}] lists photos not in {n}'); continue
         if len(set(S)) != len(S): E.append(f'{n}: duplicates[{i}] repeats a photo')
-        if any(PH[f]['source'] == 'imr' for f in dup['drop']) and PH[dup['keep']]['source'] != 'imr': E.append(f'{n}: duplicates[{i}] drops an IMR photo for a non-IMR one (IMR first)')
+        k = dup['keep']
+        if PH[k]['status'] not in ('live', 'candidate'): E.append(f'{n}: duplicates[{i}] keeps {k}, which is {PH[k]["status"]}: no twin would stay')
+        if (J.get(k) or {}).get('genus'): E.append(f'{n}: duplicates[{i}] keeps {k}, which is judged as another genus or excluded: no twin would stay')
+        if k in dropped: E.append(f'{n}: duplicates[{i}] keeps {k}, which another set drops: merge the sets so one photo stays')
     for v, L in (j.get('featured') or {}).items():
         if v not in views: E.append(f'{n}: featured.{v}: not a view of this genus'); continue
         if len(L) > 3 or len(set(L)) != len(L): E.append(f'{n}: featured.{v}: at most 3 distinct photos')
@@ -96,13 +111,9 @@ def check(n):
             if vw(f) != v: E.append(f'{n}: featured.{v}: {f} is judged as view {vw(f)}')
             if p.get('multi') or (J.get(f) or {}).get('multi'): E.append(f'{n}: featured.{v}: {f} shows several corals')
             if p['status'] == 'hidden': E.append(f'{n}: featured.{v}: {f} is hidden by Pierre')
-            if any(f in d.get('drop', []) for d in j.get('duplicates') or []): E.append(f'{n}: featured.{v}: {f} is listed as a duplicate to drop')
-        q = lambda f: (J.get(f) or {}).get('quality') or PH[f].get('pierre', {}).get('quality') or 2
-        for tier in ('imr', 'pierre'):
-            good = [f for f in PH if PH[f]['genus'] == n and live(f) and PH[f]['source'] == tier and vw(f) == v and q(f) == 3
-                    and not PH[f].get('multi') and not (J.get(f) or {}).get('multi') and f not in L]
-            lower = [f for f in L if f in PH and PH[f]['source'] not in ('imr', 'pierre')[:('imr', 'pierre').index(tier) + 1]]
-            if good and lower: W.append(f'{n}: featured.{v}: picks {lower[0]} ({PH[lower[0]]["source"]}) while Good {tier} photo {good[0]} is left out (IMR first, then Pierre)')
+            if f in dropped: E.append(f'{n}: featured.{v}: {f} is listed as a duplicate to drop')
+        # Rule P1: no source priority in the featured photos either. They lead with the easiest, most reference-like
+        # photos, whoever took them (IMR's and Pierre's own included), so a Good IMR or Pierre photo left out is no warning.
     for f in j.get('add') or []:
         p = PH.get(f)
         if not p or p['genus'] != n: E.append(f'{n}: add: {f} is not a photo of {n}')
@@ -161,7 +172,8 @@ def imp(ok, by):
                 # The admin's own form or polyps choice (curation.json gf) wins in the admin and the app, part by part.
                 F['gf'][f] = x['form'] + ('p' if x.get('polyps') else '')
                 (unsure.add if u & {'form', 'polyps'} else unsure.discard)(f)
-            if 'quality' in x and 'quality' not in me: Q['q'][f] = S['quality'][f] = x['quality']
+            # Rule P1: an automatic rating never calls an IMR lecture photo Poor (tools/autoq.py): the agent's 1 is kept as 2.
+            if 'quality' in x and 'quality' not in me: Q['q'][f] = S['quality'][f] = autoq.cap(f, x['quality'])
             s = {}
             if x['view'] != p['view'] and p['status'] == 'live': s['view'] = x['view']
             if x.get('genus') and 'genus' not in me and not me.get('hidden'): s['genus'] = x['genus']

@@ -48,6 +48,7 @@ function world({
       gamePics: (n, v) => (unitPics(n)[v] || []).filter(p => !hidden.includes(p.f) && !held.includes(p.f)),
       heldOf: (g, v) => (unitPics(g.n)[v] || []).filter(p => held.includes(p.f)).map(p => ({...p, ho: 1})),
       gamePhotoOk: () => true,
+      selCheck: core.selCheck, // a kept question's selection record, as the sheet would keep it (pendBuild)
       uname: n => n,
       pool: () => play,
       introduced: n => met.includes(n),
@@ -141,6 +142,30 @@ test('a kept question comes back as it was: every format, its flags, photos and 
     assert.ok(back, kind + ': built again');
     assert.strictEqual(flat(back), flat(q), kind);
   }
+});
+
+// The selection record (quiz.js selPlan, REE-377): a kept question keeps it, so its answer logs how it was chosen when it
+// comes back; one that fails core.js selCheck is dropped, the question kept as it was without it.
+test('a kept question keeps its selection record; one that fails its check is dropped, the question kept', () => {
+  const sl = {v: 1, t: 0.85, r: 'again', pp: 0.62, wa: 4};
+  for (const [kind, cur] of [
+    ['again', 'quiz'],
+    ['which', 'quiz'],
+    ['duel', 'quiz-duel'],
+    ['find', 'quiz'],
+    ['exam', 'quiz']
+  ]) {
+    const w = world(),
+      q = Object.assign(make(kind, cur), {sl}),
+      r = JSON.parse(JSON.stringify(w.L.pendRec(cur, q)));
+    assert.deepStrictEqual(r.sl, sl, kind);
+    const back = w.L.pendBuild(cur, r);
+    assert.strictEqual(flat(back), flat(q), kind + ': built again with its record');
+    const bad = w.L.pendBuild(cur, {...r, sl: {...sl, r: 'lottery'}});
+    assert.ok(bad && !('sl' in bad), kind + ': a record that fails is dropped');
+    assert.strictEqual(flat(bad), flat(make(kind, cur)), kind + ': the question as without one');
+  }
+  assert.ok(!('sl' in world().L.pendRec('quiz', make('which'))), 'no record, no key');
 });
 
 // The typed trial (model.js TYPED_TRIAL): a trial question kept, built again after a reload or a return, and answered is

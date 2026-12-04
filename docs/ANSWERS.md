@@ -2963,7 +2963,8 @@ his remarks that answer no question are left out (the report keeps them).
 
 - **15:24, mode pilote (REE-312).** To the new integrator session: «You are the new integrator, in pilot mode for
   now». Decided: the work mode is pilote (docs/INTEGRATOR.md "Work modes"), until Pierre switches it; it replaces the
-  mode auto of 2026-12-01 13:48. Applied: docs/STATUS.md (`Mode: pilote`), Linear REE-312.
+  mode auto of 2026-12-01 13:48. Applied: the git-ignored `.claude/work-mode` (`tools/mode.py`, the mode's home since
+  #1801; no STATUS line), Linear REE-312.
 - **15:33, the `release` ruleset (REE-72).** To the integrator's proposal «REE-72 : un ruleset sur la branche release»:
   «Existe déjà....». Checked by the integrator through the GitHub REST API (2026-12-04): a ruleset "release" on
   `refs/heads/release`, active, with the rules `deletion` and `non_fast_forward`, as `main`'s; this is the ruleset he
