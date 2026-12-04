@@ -41,7 +41,7 @@ const TOOLS = [...APPLY, ...OTHERS];
 // A scratch copy of what the tools read and write (not .git, not the images), with the root JSON and JS files.
 function scratch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'toolargs2-'));
-  for (const d of ['tools', 'data', 'judging', 'core'])
+  for (const d of ['tools', 'data', 'judging', 'core', 'instances'])
     if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(dir, d), {recursive: true});
   for (const f of fs.readdirSync(ROOT)) if (/\.(json|js)$/.test(f)) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   // Python refuses every network connection and logs the attempt.
