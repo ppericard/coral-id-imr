@@ -627,7 +627,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
   computed; nothing grows with the history or the photos, but the once-a-data-version `drawPhotos` fill now also lists each
   unit's observations. `tools/answercost.js` holds every ceiling of `tools/answercost-budget.json` as it stands; if one fails,
-  `SHADOW_K` comes down first.
+  `SHADOW_K` comes down first. The record logged with each answer (about 100 to 150 characters) adds to the stored queue:
+  the storage ceilings of the shortest coral history (coral:50) were raised by what it adds, about 2%.
 - **The question and the checks** (rule L11): none of this changes a served question, so there is no mechanics simulation;
   the regression is the same-seed answers of `tools/learnsim.js` before and after, the unit tests (`tests/shadow.test.js`) and
   the answer cost. What the log will show, and how it is read (rule L12), is the note's section 6.

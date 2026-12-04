@@ -2799,8 +2799,10 @@ function quizUltimate() {
   let q = ULTRUN.q;
   if (!q || q.t0 !== x.t0 || q.k !== x.k || !pool().includes(q.t) || !introduced(q.t)) {
     q = ultQuestion();
-    // Its selection record (selPlan): route exam, as a mastery exam's (its mode's |u tells them apart).
-    ULTRUN.q = q && {...q, t0: x.t0, k: x.k, sl: selPlan(['quiz', q.t, q.ch, '', q.set, 0], 'exam')};
+    // Its selection record (selPlan): route exam, as a mastery exam's (its mode's |u tells them apart); the question shown
+    // now is the one kept, record included.
+    q = q && {...q, t0: x.t0, k: x.k, sl: typeof selPlan === 'function' ? selPlan(['quiz', q.t, q.ch, '', q.set, 0], 'exam') : null};
+    ULTRUN.q = q;
   }
   if (!q) {
     ULTRUN = null; // nothing to ask (no photo at all): the quiz goes on
