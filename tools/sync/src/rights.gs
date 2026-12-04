@@ -413,7 +413,7 @@ function rightsWrite_(by, op){
   const AU = auditRows_(), roleText = r => (r ? r.n + ': ' + (r.rights.join(',') || '-') : '-');
   // Is this assignment, and its role unless fixed, audited as it stands (its last rows say so)?
   const asgAudited = a => { const l = auditLast_(AU, new RegExp('^(assign|unassign) ' + a.role + '( |$)'), [a.g]), r = roleOf_(st0, a.role), lr = r && !r.fixed ? auditLast_(AU, new RegExp('^role ' + a.role + '( |$)'), [a.role]) : null;
-    return !!l && /^assign /.test(String(l[0])) && !!r && (r.fixed || !!lr && String(lr[5]) === roleText(r)); };
+    return !!l && /^assign /.test(String(l[0])) && asgScope_(l[1]) === a.scope && !!r && (r.fixed || !!lr && String(lr[5]) === roleText(r)); };
   const steps = [];
   let removedFrom = null, via = '';
   const asgStep = (r, g, name, h, sc, off, o) => ({t: 'asg', on: !off, g: g, name: g ? '' : String(name), h: h, role: r, scope: off ? '' : sc,
@@ -460,7 +460,7 @@ function rightsWrite_(by, op){
       // Its role's rights, then its assignment's scope, each only when it changes (or was written without its row).
       const r = roleOf_(st0, mine[0].role), lr = auditLast_(AU, new RegExp('^role ' + r.id + '( |$)'), [r.id]), la = auditLast_(AU, new RegExp('^(assign|unassign) ' + r.id + '( |$)'), [gid]);
       if (r.rights.join(',') !== R.join(',') || !lr || String(lr[5]) !== roleText(r)) steps.push({t: 'role', id: r.id, to: {n: r.n, rights: R}, act: 'role ' + r.id + why(op)});
-      if (mine[0].scope !== sc || !la || !/^assign /.test(String(la[0]))) steps.push(asgStep(r.id, gid, '', '', sc, false, op));
+      if (mine[0].scope !== sc || !la || !/^assign /.test(String(la[0])) || asgScope_(la[1]) !== sc) steps.push(asgStep(r.id, gid, '', '', sc, false, op));
     } else if (mine.length === 1 && now.join(',') === to.join(',')) steps.push(asgStep(mine[0].role, gid, '', '', mine[0].scope, false, op));
     else if (now.join(',') !== to.join(',')) throw answerErr_({ok: false, error: 'moved'}, 'rights ' + gid + ': moved to its roles');
   } else if (op.removed !== undefined) {
@@ -607,11 +607,15 @@ function rightsWrite_(by, op){
       const sc0 = A.length ? asgScope_(A[0][0][2]) : '';
       if (x.on) {
         const same = A.length === 1 && sc0 === x.scope && (x.g ? true : hcell_(A[0][0][4]) === String(x.h));
-        out = same && was ? 'held' : 'ok';
+        // Audited as it stands: its last row an assign at this scope.
+        const wasAt = was && asgScope_(last[1]) === x.scope;
+        out = same && wasAt ? 'held' : 'ok';
         if (out === 'held' && x.mig) return out;  // a second try of the migration writes nothing more
-        if (same && !was) {
-          // Written by a try stopped before its rows: its rows now, from the state its last rows said (without it).
-          const w = stepApply_(stateCopy_(cur), {t: 'asg', on: false, g: x.g, name: x.name, role: x.role});
+        if (same && !wasAt) {
+          // Written by a try stopped before its rows: its rows now, from the state its last rows said (without it, or at
+          // the scope its last row gave).
+          let w = stepApply_(stateCopy_(cur), {t: 'asg', on: false, g: x.g, name: x.name, role: x.role});
+          if (was && asgScope_(last[1])) w = stepApply_(w, {t: 'asg', on: true, g: x.g, name: x.name, h: x.h, role: x.role, scope: asgScope_(last[1])});
           before = x.g ? groupGives_(w, x.g) : effOf_(w, k);
           if (x.g) Object.keys(cur.live).forEach(k2 => { if (!seen[k2]) seen[k2] = effOf_(w, k2); });
         }

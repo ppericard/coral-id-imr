@@ -333,6 +333,40 @@ test('a role given to one account: bound to its code, at its scope, a role holdi
   );
 });
 
+test("an assignment's scope written by a try stopped before its rows: the retry writes them, from the scope its last row gave", () => {
+  const s = loadCodeGs();
+  save(s, 'Ana');
+  const g = make(s, 'Hosts', {rights: [R('live', AT_FISH)]}).group.id;
+  assert.strictEqual(join(s, 'Ana', g).n, 1);
+  // The scope widened to the instance in the tab, its Audit rows never written (the script killed between the two).
+  const sh = s.sheets.Assignments,
+    i = sh.rows.findIndex(r => r && r[0] === g);
+  sh.rows[i][2] = IMR;
+  assert.ok(can(s, 'Ana', 'live', AT_CORAL));
+  const n0 = full(s).length;
+  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live')], token: TOK}).ok);
+  const ro = sh.rows[i][1];
+  assert.deepStrictEqual(
+    full(s)
+      .slice(n0)
+      .filter(x => x[1] !== 'groupEdit')
+      .map(x => x.slice(1)),
+    [
+      [`assign ${ro} ${g}`, IMR, 'ok', g, R('live', AT_FISH), R('live')],
+      [`rights (via ${g})`, IMR, 'ok', auid(s, 'Ana'), R('live', AT_FISH), R('live')]
+    ]
+  );
+  // Then audited as it stands: nothing more.
+  const n1 = full(s).length;
+  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live')], token: TOK}).ok);
+  assert.deepStrictEqual(
+    full(s)
+      .slice(n1)
+      .map(x => x[1]),
+    ['groupEdit']
+  );
+});
+
 test('the Assignments tab is one of the tabs whose stored codes the hardened code upgrades in place', () => {
   const s = loadCodeGs();
   assert.ok(copy(run(s, 'codesTabs_()')).some(([t, c]) => t === 'Assignments' && c === 5));
