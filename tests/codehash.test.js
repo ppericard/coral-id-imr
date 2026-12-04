@@ -8,7 +8,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   crypto = require('crypto'),
   vm = require('vm');
-const {loadCodeGs, confirmed} = require('./gas.js');
+const {loadCodeGs, confirmed, holdsCode} = require('./gas.js');
 
 const TOK = 'ghp_write000000000000000000',
   IMR = 'instance:imr',
@@ -84,7 +84,7 @@ test('a right code is checked once, then remembered for its cell: a save after a
   // The cache key names neither the code nor the name.
   const ck = Object.keys(s.cache).filter(k => k.startsWith('codeok:'));
   assert.strictEqual(ck.length, 1);
-  assert.ok(!ck[0].includes(PIN) && !/ana/i.test(ck[0].slice(7)) && !ck[0].includes(fast(s, 'Ana')), ck[0]);
+  assert.ok(!holdsCode(ck[0], PIN) && !/ana/i.test(ck[0].slice(7)) && !ck[0].includes(fast(s, 'Ana')), ck[0]);
 });
 
 test('wrong codes typed elsewhere never stop the devices signed in to the account; each source waits on its own', () => {
