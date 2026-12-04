@@ -2811,8 +2811,12 @@ function ultAnswer(good) {
   return y.e === 'p' ? 'pass' : y.e === 'f' ? 'fail' : 'run';
 }
 // The units it asks, with their weights: every unit of the score tree the player has met and has in play, each weighted as
-// the score weighs it (core.js treeScoreTree: rankWeights over the species seen near Dauin), a family by its species, a
-// genus by its species, a species's units by its own. fam: whether it is a family (asked at least once each).
+// the score weighs it (core.js treeScoreTree: rankWeights over the species' observers), a trunk unit (a fish family, a sea
+// slug genus) by its species, a genus off the trunk by its species, a species's units by its own. A genus on the trunk
+// takes its species' weight once, as a trunk unit, never again from its species' genus place: the fish never meet it, and
+// the sea slugs' genera would otherwise take 2/3 of the drawn questions (126 of 150 on genera, 84%, against 58% on the
+// fish's families; docs/reviews/2026-12-04-seaslug-score-tree-study.md §3.4). One rule for every tree subject (rule S1).
+// fam: whether it is a trunk unit (asked at least once each, in its slot).
 function ultUnits() {
   const T = ultTree();
   if (!T) return [];
@@ -2823,7 +2827,7 @@ function ultUnits() {
     add = (n, x) => n && play.has(n) && met(n) && w.set(n, (w.get(n) || 0) + x);
   (T.f || []).forEach(([u, x]) => (add(u, x), fam.add(u)));
   (T.s || []).forEach(([x, g, sp, names]) => {
-    add(g, x);
+    if (!fam.has(g)) add(g, x);
     add(sp, x);
     (names || []).forEach(n => add(n, x / names.length));
   });
