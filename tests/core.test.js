@@ -697,7 +697,7 @@ test('fish achievements around the global score: the 10-point ladder, fpct25 ret
 
 // Every subject's 100% achievement follows one rule (rule S1; core.js achTop): a subject with an ultimate exam (the
 // snapshot's ult a boolean) earns it exactly when the exam is passed; one without (ult null: the corals, a flat list of
-// genera; the sea slugs until their app plays their score tree) on its own terms, as before.
+// genera; a tree subject whose tree is not in play yet) on its own terms, as before.
 test("every subject's 100% achievement: the ultimate exam where the subject has one, its own terms where not", () => {
   const {ACH, FISH_ACH, SEASLUG_ACH} = require('../core.js');
   const top = [
@@ -718,11 +718,12 @@ test("every subject's 100% achievement: the ultimate exam where the subject has 
   // The sea slugs' own terms ask every genus learned too, as before.
   const ss = SEASLUG_ACH.find(x => x.id === 'sspct100');
   assert.ok(!ss.test({pct: 100, total: 78, learned: 77, ult: null}));
-  // Hidden until earned: only fpct100 carries a hint for now.
+  // Hidden until earned: the 100% of each subject with an ultimate exam (the fish's and the sea slugs' score trees).
   assert.deepStrictEqual(
     [...ACH, ...FISH_ACH, ...SEASLUG_ACH].filter(a => a.hint).map(a => a.id),
-    ['fpct100']
+    ['fpct100', 'sspct100']
   );
+  assert.match(ss.desc, /passed the ultimate exam/);
 });
 
 // The full recount (progress.js achMigrate, achPending): what the snapshot meets stays with its earliest date, the rest goes.
