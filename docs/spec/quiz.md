@@ -254,7 +254,8 @@ comeback question, a mastery exam question). One engine (`quiz.js` `PEND`, `pend
   view and the format's flags (its kind, the typed, exam, custom and comeback marks, the typed trial's, `tr`, so the
   answer is still logged `|e`, the pair's order, and for a species
   asked by its scientific name the names' display, `sv`: `sciShow` draws it at random, so it is drawn once and comes
-  back as it was, never a second look at the common names): never HTML, a prompt or a photo record. `answer` ends it (`go`: any answer, "I don't know" included), so an answered question is
+  back as it was, never a second look at the common names), and its selection record (`sl`, docs/LEARNING.md "Selection
+  in shadow", built again only when it passes `core.js` `selCheck`): never HTML, a prompt or a photo record. `answer` ends it (`go`: any answer, "I don't know" included), so an answered question is
   never kept, reloaded after its feedback or not.
 - **Taken** first thing in `quizPhoto` / `quizDuel` (`pendTake`, before the first-launch question, the surprise and the
   plan): built again from the current data, so the photos are the draw's own records (`pendBuild`: a photo hidden or

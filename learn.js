@@ -505,6 +505,18 @@ const rootLine = (g, slate, where = 'on the slate', unit = uname) => {
 };
 
 /* ---------- sheets: the frame and the parts every sheet shares ---------- */
+// The one watermark rule of every sheet (Pierre, 2026-11-26 14:45 and 14:49, REE-260: «Oui, et attention à ne pas faire
+// d'exceptions non justifiées entre les différents niveaux de fiches»; Home and the covers already skip a photo with
+// the judged flag w, app.js wmP): each group of photos a sheet shows (a species' adults, its juveniles, one of its
+// phases; a family's juveniles; a coral genus's photos of one view) leaves out its photos flagged w when the group has
+// another; a group whose photos all carry it keeps them all (a sheet cannot be left undrawn, as Home leaves a unit out).
+// ref: photos of the same group the sheet shows anyway (a lead), which count as the others. Declared exceptions (rule S1,
+// tests/watermark.test.js): his ★ cover, a species' lead photo or a sheet's hero (rule A1: his choice stays in force
+// everywhere but Home, as for the covers). The games, the compare pages and the Look-alikes deck are not sheets.
+const sheetKeep = (L, ref = []) => {
+  const A = L || [];
+  return [...ref, ...A].some(p => !wmP(p)) ? A.filter(p => !wmP(p)) : A;
+};
 // Every sheet of every subject (the genus sheet of the corals; a family, a genus or a species of the tree subjects) is drawn
 // through one frame and built from the same parts (docs/reviews/2026-11-19-admin-one-engine.md §5 step 10, Dup-14; rule S1):
 // the intro under the page's ? (lede), the article (cls) and its body, which each sheet writes in its own order from the
@@ -559,9 +571,16 @@ function viewGenus(name) {
     // content editor hiding the lecture notes keeps the tips).
     tipsIn = !g.x && (imr.length > 0 || (g.qt || []).length > 0);
   // Each view row shows the sheet set (applySlots): 3 featured, then the other IMR and curated photos behind a fold.
-  const inView = v => {
+  // A watermarked photo leaves the row while the view has another (sheetKeep): the next photo takes its place.
+  const slotOf = v => {
     const s = (g.sl || {})[v];
-    return s ? [...s.feat, ...s.more] : [];
+    if (!s) return {feat: [], more: []};
+    const L = sheetKeep([...s.feat, ...s.more]);
+    return {feat: L.slice(0, s.feat.length), more: L.slice(s.feat.length)};
+  };
+  const inView = v => {
+    const s = slotOf(v);
+    return [...s.feat, ...s.more];
   };
   const flat = VIEWS.flatMap(([v]) => inView(v).map(p => ({...p, genus: name, view: g.levels === 2 && v === 'macro' ? 'close' : v})));
   const cv = cover(g);
@@ -580,9 +599,9 @@ function viewGenus(name) {
         return `<figure><button type="button" class="zoom" data-z="${i}" aria-label="Enlarge photo: ${alt}"><img src="${img(p, 's')}" srcset="${srcset(p)}" data-sz="strip" sizes="${sizesFor('strip')}" alt="${alt}" loading="lazy">${ZOOMI}</button><figcaption>${p.imr ? `<b class="lect">${ORG.lecture}</b> · slide ${p.slide}${p.pg && p.a ? ` · <a href="${esc(safeUrl(p.pg))}" target="_blank" rel="noopener">${esc(p.a)}</a>` : ''}` : credit(p)}</figcaption></figure>`;
       };
       // The cover is already shown at the top: not repeated in its row when the row has other featured photos.
-      const feat0 = g.sl[v].feat,
+      const feat0 = slotOf(v).feat,
         feat = cv && feat0.length > 1 ? feat0.filter(p => p.f !== cv.f) : feat0,
-        more = g.sl[v].more;
+        more = slotOf(v).more;
       return `<section class="vrow"><h3>${label}${feat.length ? '' : ' <span class="gap">missing</span>'}</h3>${feat.length ? `<div class="strip">${feat.map(fig).join('')}</div>` : '<p class="note">No good photo yet for this view.</p>'}
       ${more.length ? `<details class="more"><summary>${more.length} more ${label.toLowerCase()} photo${more.length > 1 ? 's' : ''}</summary><div class="strip">${more.map(fig).join('')}</div></details>` : ''}</section>`;
     })
@@ -1479,7 +1498,7 @@ function treeFamily(f) {
     // The photo its Learn list card shows (listPhoto: the admin's ★ Cover while in play, app.js treeCurate), else the
     // default (nodeCover: its most seen species' easiest photo that is not a juvenile).
     hero = listPhoto(f.id) || nodeCover(A),
-    juv = all.filter(juvP).slice(0, 4),
+    juv = sheetKeep(all.filter(juvP)).slice(0, 4),
     u = GX(f.id) ? f.id : '';
   if (hero) flat.push(hero);
   const cover = id => {
@@ -1677,9 +1696,20 @@ function treeGenus(g) {
 // Its photos (P: treeSpPhotos' order): three adult photos, the first its cover, then up to two juveniles apart (app.js
 // juvP); more: the other adults, folded. A juvenile is never the first photo while the species has an adult one. lead:
 // its one photo (spPhoto), first, and not among the juveniles when it is a confirmed juvenile cover.
+// A watermarked photo is skipped in each group while the group has another (sheetKeep), the lead alone kept as chosen.
 function spSheetPhotos(P, lead = null) {
-  const main = [...(lead ? [lead] : []), ...P.filter(p => p !== lead && !juvP(p))];
-  return {shown: [...main.slice(0, 3), ...P.filter(p => p !== lead && juvP(p)).slice(0, 2)], more: main.slice(3)};
+  const main = [
+      ...(lead ? [lead] : []),
+      ...sheetKeep(
+        P.filter(p => p !== lead && !juvP(p)),
+        lead && !juvP(lead) ? [lead] : []
+      )
+    ],
+    juv = sheetKeep(
+      P.filter(p => p !== lead && juvP(p)),
+      lead && juvP(lead) ? [lead] : []
+    );
+  return {shown: [...main.slice(0, 3), ...juv.slice(0, 2)], more: main.slice(3)};
 }
 // A species' sexes or colour phases (REE-54; the fish sheets study §5.1 S5, §5.2; Pierre's answers of 2026-11-06, Q3, Q4,
 // Q12): only for a species the cited phase list flags (fish.json species phs {k, src}: tools/build_fish.py phase_sources,
@@ -1699,7 +1729,7 @@ function spPhases(s, P, flat, fig) {
     word = w => (PHASEC.WORD || {})[w] || w[0].toUpperCase() + w.slice(1),
     at = p => (flat.includes(p) ? flat.indexOf(p) : flat.push(p) - 1),
     figs = SP_PHASES.flatMap(w =>
-      P.filter(p => phaseOf(p) === w)
+      sheetKeep(P.filter(p => phaseOf(p) === w))
         .slice(0, SP_PHASE_N)
         .map(p => fig(p, at(p), false, word(w)))
     );

@@ -88,7 +88,7 @@ test('a wink answer: one entry, marked, with what was shown and answered, nothin
   assert.strictEqual(typeof a.tz, 'number');
   assert.match(a.id, /^[a-z][a-z0-9]{15}$/, 'its attempt id (core.js answerId)');
   assert.strictEqual(a.cv, 'cfish1', 'the content version of the units in force (quiz.js cvField)');
-  assert.deepStrictEqual({...a.cx}, {b: '900-abc1234', r: C.rvOf('fish'), f: 2}, 'its Context (quiz.js cxField)');
+  assert.deepStrictEqual({...a.cx}, {b: '900-abc1234', r: C.rvOf('fish'), f: C.SEL_FMT}, 'its Context (quiz.js cxField)');
   assert.deepStrictEqual(
     JSON.parse(JSON.stringify(a.of)),
     [['t', WALE, PH.f], ...a.ch.split(' ').map(n => ['c', n, 'c'])],

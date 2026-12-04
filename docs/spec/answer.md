@@ -59,6 +59,7 @@ the script does not know is not stored; a key the app does not send is blank.
 | `pa` | Photo answered | a Find the X's photo tapped | as Photos | no |
 | `cv` | Content version | `quiz.js` `cvField` (`app.js` `contentVer`, `core.js` `contentVersion`) | `c` and up to 15 a-z or 0-9 | no |
 | `cx` | Context | `quiz.js` `cxField` (`core.js` `ctxOf`): the app build, the subject's rules version, the record format | each field that checks (`core.js` `ctxRec`), then the script's `VERSION` as `v`, as JSON; written for every answer, one sent without `cx` included | no |
+| `sl` | Context | the question's selection record: `quiz.js` `selPlan` (or `model.js` `shadowDraw` on the ordinary draw) when it is planned, `pd` added by `recordAnswer` (below, "Context") | `core.js` `selCheck`, as `s` in the Context after `v`; left out whole when a key fails or it passes 400 characters | no |
 | `of` | Offered | `core.js` `offerOf` (`recordAnswer`, `winkAnswer`): every stimulus shown, with its role | `core.js` `offerRec`, as JSON: at most 12 items, a unit or a photo 80 characters, the cell 2,000; blank when one item fails | no |
 
 A surprise card's entry (`winkAnswer`) has no `e`, `th`, `sc`, `nw` or typed fields; no reader counts it (`core.js`
@@ -75,8 +76,34 @@ One JSON object, its keys in this order, each present only when it holds a value
 | `r` | the rules version of the answer's subject the device scored it under | `core.js` `rvOf` (`RVS`, `FISH_RVS`, `SEASLUG_RVS`; rule D5) | a whole number, 0 to 99,999 |
 | `f` | the record format of the entry (below) | `core.js` `ANS_FMT` | a whole number, 0 to 99,999 |
 | `v` | the script version that logged it | `Code.gs` `VERSION`, added by `context_`, never taken from the app | always |
+| `s` | the answer's selection record: how its question was chosen (below) | the entry's `sl` | `core.js` `selCheck`: each key checked, an unknown one left out; none when the app sent none, or when a key fails, `v` or `r` is missing or it passes 400 characters (`SEL_MAX`) |
 
-For example `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`. The build is the one that recorded the answer, not the one
+For example `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`.
+
+**The selection record** `s` (REE-377; [docs/LEARNING.md "Selection in shadow"](../LEARNING.md#selection-in-shadow), the
+design: [the note](../reviews/2026-12-02-selection-record-design.md) section 2): one JSON object, its keys in this order
+(`core.js` `SEL_KEYS`), each present only when it holds a value. Made when the question is planned (`quiz.js` `selPlan`;
+on the ordinary draw `model.js` `shadowDraw`, with the shadow selectors' choices), kept with the question (a kept question,
+`pendRec`, included) and completed by its answer (`pd`, `recordAnswer`). Logged only: no score, replay, statistic or
+reader takes it, so it has no rules version (rule D5) and no gate (an older script drops the unknown `sl`; the app needs
+nothing back: rule D4).
+
+| Key | What |
+| --- | --- |
+| `v` | the selection policy version (`model.js` `SEL_V`), raised whenever the served policy or a shadow selector changes |
+| `t` | the aim T at the player's level (`model.js` `aimP`), to 0.01 |
+| `ta` | the temporary aim T', moved by the opening hold while it eases (`model.js` `shadowAim`), to 0.01 |
+| `r` | the route that chose the question (`core.js` `SEL_ROUTES`): `draw` the ordinary draw; `open` a unit's first question (on one of the first cards, or due after its card); `again`; `duel` (one slipped into the quiz, or the Duel tab's); `findx` a Find the X; `exam` a mastery exam question or the ultimate exam's (its mode's `\|u` tells them apart); `comeback`; `custom` the custom quiz's draw |
+| `pp` | the planned prediction: the scorer's expectation with the format's offset for the photos, choices and format planned (`model.js` `plannedP`), to 0.01 |
+| `pd` | the prediction as scored: the scorer's `e` with its format's offset (`core.js` `holdE`), to 0.01 |
+| `wa` | an Again's waiting age: the answers since its mix-up was queued |
+| `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
+| `fb` | why selector B could not bracket: `one`, `near`, `hard`, `easy`, `gap` |
+| `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |
+
+For example `{"b":"1234-ab12cd3","r":16,"f":3,"v":263,"s":{"v":1,"t":0.85,"r":"draw","pp":0.77,"pd":0.78,"sa":["coral:genus:Montipora",0.81],"sb":["coral:genus:Porites",0.9],"pl":"k3x9a0b2"}}`.
+An answer of another game (live, a surprise card) has no `s`. A row with `f` 3 or more, logged by a script that keeps the
+record, and no `s` means its question had none; a row logged before it (or `f` under 3) does not say. The build is the one that recorded the answer, not the one
 that sent it (`av`, per request): an answer queued offline and sent after an update keeps its own. A live answer is
 recorded when it is logged (`live.js` `liveFlush`), so its build is the one that logged it. Rows logged before the
 column stay blank and are never filled in; from the script that added it every row has at least `v`, so a blank Context
@@ -125,6 +152,10 @@ recorded then" from one that means "none".
   A row's ids are told by their shape: the sheet logs a switched subject's answer in the scheme whoever sent it (an old
   app's are translated on receipt, and carry format 1) and reads a row logged before the switch (the old ids) as the
   scheme's, so both are read.
+- **3** (`core.js` `SEL_FMT`, REE-377 step 2): format 2, and the Context's selection record `s` (above). `ansFmtOf` gives
+  3 to every subject on the scheme (all three), `ANS_FMT` (1) to any other. From the script that keeps the record, a
+  format-3 row without `s` is an answer whose question had no record (another game, a surprise card); a format-3 row
+  logged by an older script lost it there (its `v` says which).
 
 ## The id and its deduplication
 
@@ -182,10 +213,12 @@ recorded then" from one that means "none".
   only from the sheet version that stored them (`PA_SHEET` 141, `CV_SHEET` 178, `CX_SHEET` and `OF_SHEET` v239), by
   a function of `core.js` that left the copy sent without them; the gate floor `SHEET_FLOOR` (`sync.js` `sheetV`, never
   below it) rose to 245 (REE-256), so each gate and that function were removed (rule W3, `tests/gates.test.js`). The queue
-  is sent as it is, a save's and an anonymous send's. A new field above the floor adds its gate again, with such a trim.
+  is sent as it is, a save's and an anonymous send's. A new field above the floor adds its gate again, with such a trim,
+  only when the app must know it was kept (below).
 - **The sheet keeps what it knows**: `logAnswers_` reads only the keys of the table above and checks each; an unknown
   key, or an unknown key of the scoring record, is dropped without a gate. So a new field needs a gate only when the app
-  must know it was kept.
+  must know it was kept. `sl` (the selection record) has none: a script before the one that keeps it drops it, and the
+  row's Context `v` says which script logged it.
 - **Older rows**: a column added later reads blank in the rows logged before it; every reader takes the columns by
   position and accepts a blank; a new column only ever goes at the end (`LOG`).
 

@@ -177,7 +177,8 @@ annotated:
 
 As the fish's (Pierre, 2026-11-15, Q373; FISH.md "Watermark"): `w` marks a visible watermark or text on the photo (a
 photographer's name, a logo, a copyright line). It caps nothing and leaves the photo's place in the games as it is; what
-the fish's Home and default covers do with it, the sea slugs' will do once the subject has them.
+the fish's Home and default covers do with it, the sea slugs' will do once the subject has them. The sheets skip it for
+every subject, one rule (REE-260; FISH.md "Watermark", Sheets).
 
 ## Other species (rule P3)
 

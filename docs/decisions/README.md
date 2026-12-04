@@ -61,6 +61,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |
 | 2026-12-04 | [The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject](2026-12-04-seaslug-score-switch.md) | #1781 |
 | 2026-12-04 | [The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank](2026-12-04-seaslug-score-tree-core.md) | #1768 |
+| 2026-12-04 | [The selection record on every route, logged in the Answers' Context as s: no new column, no version gate, no rules version](2026-12-04-selection-record-logged.md) | #1789 |
 | 2026-12-03 | [Corals get a judged ease 1 to 5 on the grid the fish and sea slugs share: the nine criteria, one shared section](2026-12-03-coral-ease-grid.md) | #1749 |
 | 2026-12-03 | [The corals' units are spelt subject:rank:Key; their bare names are read by their own names, the device moves its ids once](2026-12-03-corals-id-switch.md) | #1737 |
 | 2026-12-03 | [The project's state lives in Linear; STATUS keeps only what Linear cannot hold](2026-12-03-project-state-in-linear.md) | #1747 |
@@ -87,6 +88,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-11-27 | [Find the X: a wrong tap is a miss on the unit asked and a mix-up of the pair, never the tapped unit given](2026-11-27-find-the-x-wrong-tap.md) | #1663 |
 | 2026-11-27 | [Devices keep confirmed answers about 14 days and send them again to a restored sheet](2026-11-27-keep-confirmed-answers.md) | #1664 |
 | 2026-11-26 | [Checks follow the question, not the size of the change: a simulation only for a mechanics question](2026-11-26-checks-follow-the-question.md) | #1616 |
+| 2026-11-26 | [Cycloseris / Lithophyllon: a one-sided tell-apart line, from the Cycloseris side](2026-11-26-cycloseris-lithophyllon-line.md) | #1787 |
 | 2026-11-26 | [Fish families are named in English, even in the French chat](2026-11-26-fish-families-in-english.md) | #1617 |
 | 2026-11-26 | [Keep the independent review method in the repository](2026-11-26-independent-review-rounds.md) | #1622 |
 | 2026-11-26 | [Judged ease within its unit only: a photo's prior centred on its unit's mean ease, a unit's difficulty its offset](2026-11-26-judged-ease-within-unit.md) | #1571 |
