@@ -61,8 +61,8 @@ function lvTrainer_(p){
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), r = sh ? find_(sh, name) : 0;
   if (!r) return {error: 'user'};
   if (blocked_(name)) return {error: 'wait'};
-  const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0], h = hash_(name, pin);
-  if (row[6] !== h) { failed_(name); return {error: 'pin'}; }
+  const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0], h = codeOf_(row, name, pin);  // the stored cell (codeOf_)
+  if (!h) { failed_(name); return {error: 'pin'}; }
   if (archived_(row)) return {error: 'archived'};
   const who = {name: String(row[0]), h: h, id: auid_(String(row[0]))}, sc = scopeOf_('subject:' + String(p.s || '')) || INST_SCOPE_;
   if (!can_(who, 'live', sc)) {

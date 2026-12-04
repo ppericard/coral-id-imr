@@ -306,8 +306,34 @@ released.
   archived account's left out; `alertId_`, `alertIds_`, `readAlerts_`).
 - The rights, live games and groups requests: below.
 
-**Hardening**: user strings never become formulas (`safe_`), answer fields are pattern-checked, 5 wrong codes for a name
-block it for 10 minutes (`wait`), and answers are logged before the progress is written.
+**Hardening**: user strings never become formulas (`safe_`), answer fields are pattern-checked, and answers are logged
+before the progress is written.
+
+**The stored code** (from v263; REE-31 step 2, Pierre 2026-12-03 08:27 Manila, REE-284 point 1, «ok» to A). The `RAs`
+tab's Code hash is `k1$<N>$<salt>$<key>`: PBKDF2-HMAC-SHA256 (RFC 8018) of the code's fast hash (`hash_`, SHA-256 of
+`SALT|name|code`), with a random salt of the account's own (32 hex digits) and N iterations (`KDF.N`, 20,000), the
+32-byte key in hex (`codeWrap_`, `pbkdf2_` in plain JavaScript, two SHA-256 blocks an iteration). The cell is still the
+account's code-bound identity: the Groups and Roles tabs' Code hash, the Removed tab and `ADMIN_ACCT` hold a copy of it,
+compared as it is. Every check of a typed code goes through `codeOk_`, which reads N and the salt from the cell; a
+right code is remembered in the script cache for 6 hours under a digest of the cell and the fast hash (never the code
+or the name), so a device's saves after its load do not pay the slow hash again. **Old cells**: an account's cell of
+the old form (the fast hash itself) still signs in, and the 15-minute trigger upgrades every one in place (`codesRun_`:
+the slow form of that same hash, so the same code signs in and nobody is locked out), every copy to the same new cell
+(its salt a keyed digest of the old value, the key the script's secret `ANON_SALT`: the same cell at every run, so a
+run stopped between two writes is finished by the next and no copy is split from its account; `codeSaltOf_`),
+the hashes made outside the script lock (at most 30 s a run) and written under a short one. The Deploy log says how many
+were upgraded and what one hash cost on Apps Script, then once "codes: every stored code is in the slow form".
+
+**Wrong codes** (from v263): counted per name and per source, each apart (`failKey_`, `srcOf_`). A request that carries
+the account's generation (`acct` on a save or a load's body, `dacct`, `eacct`, `racct`: known only to a device that
+signed in with the right code) is source `g`; any other is source `x`. After 5 wrong codes from one source within 10
+minutes, that source waits 10 minutes for that name (`wait`); the other goes on, so wrong codes typed anywhere else never
+stop the devices signed in to the account. The app sends it on its saves, deletes, events and reports, and on a load's
+POST body (`sync.js` `syncGet`, since REE-31 step 2; no gate: a script that does not read it ignores it). A load without
+it (a first sign-in, an older app, the GET form) is source `x`. A name with no account is checked against its Removed
+rows only (`gone_`, a slow hash a row): its tries are source `x` too, a code that matches none of its rows a wrong one,
+and while that source waits nothing is hashed (load, save, self-delete; a report then has no reporter). A name with no
+Removed row counts nothing.
 
 ### Unit ids in both forms
 
