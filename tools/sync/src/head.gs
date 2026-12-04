@@ -200,7 +200,7 @@ const codeOf_ = (row, name, pin) => (row && codeOk_(row[6], name, pin) ? row[6] 
 // them. Remove this block, its line in autoUpdate_ and codeOk_'s old-form line once the Deploy log has said "codes:
 // every stored code is in the slow form" and no restore can bring an older one back.
 const CODES = {MS: 30000, LOCK: 10000, DONE: 'CODES_DONE'};
-const codesTabs_ = () => [['RAs', 7], ['Removed', 2], [GROUPS.TAB, 4], [ROLES.TAB, 5]];
+const codesTabs_ = () => [['RAs', 7], ['Removed', 2], [GROUPS.TAB, 4], [ROLES.TAB, 5], [ASG.TAB, 5]];
 // A cell of the old form, as its value (the text mark safe_ may add left out); '' for a slow one or a blank.
 const codeOld_ = c => { const x = String(c == null ? '' : c).replace(/^'/, ''); return x && x.indexOf(KDF.TAG + '$') !== 0 ? x : ''; };
 // The migration's salt for an old value: 32 hex digits of SHA-256 of ANON_SALT (anonSalt_, secret, the deployment's own)

@@ -33,12 +33,12 @@ function gdefRows_(){
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(GDEF.TAB);
   return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, GDEF.HEAD.length).getValues() : [];
 }
-// A group as its row holds it. Its rights are the entries of its Rights cell that rightsOf_ takes, each at its own scope
-// only; a cell with any other entry, or mixing scopes (written by hand), is a line in the Deploy log, and those entries
-// give nothing.
-function gdefOf_(r){
+// A group as its row holds it. Its rights, until the roles migration ran, are the entries of its Rights cell that
+// rightsOf_ takes, each at its own scope only; a cell with any other entry, or mixing scopes (written by hand), is a
+// line in the Deploy log, and those entries give nothing. quiet: the migration ran, the cell is read by nothing.
+function gdefOf_(r, quiet){
   const rights = rightsOf_(r[6]), bad = rightsBad_(r[6]);
-  if (bad.length || groupScope_(rights) === null) roleLog_('group ' + String(r[0]).slice(0, 40) + ': its Rights cell holds ' + (bad.length ? 'entries that give nothing (' + bad.join(', ').slice(0, 200) + ')' : 'more than one scope'));
+  if (!quiet && (bad.length || groupScope_(rights) === null)) roleLog_('group ' + String(r[0]).slice(0, 40) + ': its Rights cell holds ' + (bad.length ? 'entries that give nothing (' + bad.join(', ').slice(0, 200) + ')' : 'more than one scope'));
   return {id: String(r[0]), n: String(r[1]), board: Number(r[2]) ? 1 : 0, beta: String(r[4] || ''), at: new Date(r[5]).getTime() || 0, rights: rights};  // r[3]: Apart, unused
 }
 // Writes a group's settings at row r of the Group settings tab, its Name cell plain text first, so a name such as
@@ -54,16 +54,21 @@ const gname_ = n => { const s = String(n == null ? '' : n).replace(/\s+/g, ' ').
 // player name, code hash]] of the groups that exist}. Until a one-shot migration ran, the groups as it will make them
 // from the data before (groupsBefore_, rightsBefore_), so a reader gives the same answer in the minutes between the
 // install and the migration. Never writes: can_ reads it outside the script lock.
+// Each group's rights are those its roles give it (rolesOn_), and rs holds the roles and assignments (roles.gs).
 function groupState_(){
-  const gs = groupsMigrated_() ? groupsRead_() : groupsBefore_();  // groups-migration: groupsRead_() alone once it goes
-  return rightsMigrated_() ? gs : rightsBefore_(gs);  // rights-migration: gs alone once it goes
+  const g0 = groupsMigrated_() ? groupsRead_() : groupsBefore_();  // groups-migration: groupsRead_() alone once it goes
+  const gs = rightsMigrated_() ? g0 : rightsBefore_(g0);  // rights-migration: g0 alone once it goes
+  return rolesOn_(gs, roleState_(gs));
 }
+// The groups and memberships as their tabs hold them, each group's rights its Rights cell (the roles migration's input;
+// once it ran, rolesOn_ replaces them and the cell is read by nothing).
 function groupsRead_(){
-  const defs = gdefRows_().filter(r => r[0] !== '').map(gdefOf_), ids = Object.create(null);
+  const quiet = rolesMigrated_(), defs = gdefRows_().filter(r => r[0] !== '').map(r => gdefOf_(r, quiet)), ids = Object.create(null);  // roles-migration: no Rights cell once it goes
   defs.forEach(d => (ids[d.id] = 1));
   return {defs: defs, rows: groupRows_().filter(r => ids[String(r[0])] && lc_(r[1])).map(r => [String(r[0]), String(r[1]), hcell_(r[3])])};
 }
-// The ids of the groups that carry rights (no prototype).
+// The ids of the groups that carry rights: those that hold a role (no prototype; an assignment read always gives a
+// right: rolesRead_).
 const rightsIds_ = gs => { const R = Object.create(null); gs.defs.forEach(d => { if (d.rights.length) R[d.id] = 1; }); return R; };
 // id -> the lower-case names of its members (no prototype: a player named constructor is a member like any other).
 function groupMembers_(gs){
@@ -95,11 +100,11 @@ function groupBoards_(all, top){
 }
 // Every subject's board cache dropped (a membership or a group's setting changed who is on which board).
 const boardsDrop_ = () => CORE_.SUBJECTS.filter(S => S.board).forEach(S => { try { CacheService.getScriptCache().remove(boardCache_(S)); } catch (e) {} });
-// Adds (on) or removes players of a group that carries no right: existing players only (RAs tab), each once. Returns
-// how many changed. A group that carries rights changes through rightsWrite_ only (this throws). Under the script lock
-// (the caller holds it).
+// Adds (on) or removes players of a group that holds no role: existing players only (RAs tab), each once. Returns how
+// many changed. A group that holds a role changes through rightsWrite_ only (this throws). Under the script lock (the
+// caller holds it).
 function groupSet_(ra, names, g, on){
-  if (gdefRows_().some(r => String(r[0]) === g && rightsOf_(r[6]).length)) throw new Error('groupSet_ ' + g + ': a group that carries rights');
+  if (rightsIds_(groupState_())[g]) throw new Error('groupSet_ ' + g + ': a group that holds a role');
   const sh = groupsTab_(), rows = groupRows_(), has = k => rows.some(r => String(r[0]) === g && lc_(r[1]) === k);
   let n = 0;
   if (on) {
@@ -117,16 +122,19 @@ function groupSet_(ra, names, g, on){
 // setting or its rights (a field left out stays; apart is ignored); {groupDrop: id} deletes it, only when nobody is in
 // it. beta: '' or a subject that opens to a group (or the value it holds); rights: the whole list, ["right@scope"]
 // (rightParse_: RIGHTS at the instance, RIGHTS_SUBJ at one of its subjects), all at one scope: the instance, or a list
-// of subjects, each right at each of them (groupScope_). A name or a setting asks the players right; the rights, and the
-// delete of a group that carries rights, the grant right at each scope they change (who: the caller, checked here under
-// the lock). The rights are written by rightsWrite_ with their Audit rows in one write: rows that cannot be written
-// answer an error, nothing saved. Giving the grant right is an edit of its own, confirmed (confirm). Answers {ok, group:
-// its settings} ({ok, group: id} for a delete); errors 'token' (a right the caller lacks), 'input' (an entry
-// rightParse_ refuses), 'scope' (rights at more than one scope), 'separate' (the grant right given with anything else,
-// or to a group being made), 'confirm' (its confirmation, and members: how many would hold it), 'last' and 'heir'
-// (rightsWrite_'s guard), 'name' (empty, over 40 characters, a control character), 'exists' (another group's name),
-// 'beta', 'group' (no such group), 'members' (a delete while it has members, or a first right given to a group that has
-// members: make a new group, then add them one by one).
+// of subjects, each right at each of them (groupScope_). A group's rights are its roles' (roles.gs): until the Roles
+// page (decision 8's step 4), the rights sent make, edit or take the group's own role, the one only it holds, and its
+// assignment (Q4 of the REE-31 comment of 2026-12-04; rightsWrite_ group); any other change of them answers 'moved' (a
+// group holding the fixed Manager, a role it shares, several roles: the roles' requests change them). A name or a
+// setting asks the players right; the rights, and the delete of a group that holds a role, the grant right at each scope
+// they change (who: the caller, checked here under the lock). The rights are written by rightsWrite_ with their Audit
+// rows in one write: rows that cannot be written answer an error, nothing saved. Giving the grant right is an edit of
+// its own, confirmed (confirm). Answers {ok, group: its settings} ({ok, group: id} for a delete); errors 'token' (a
+// right the caller lacks), 'input' (an entry rightParse_ refuses), 'scope' (rights at more than one scope), 'separate'
+// (the grant right given with anything else, or to a group being made), 'confirm' (its confirmation, and members: how
+// many would hold it), 'last' and 'heir' (rightsWrite_'s guard), 'moved', 'name' (empty, over 40 characters, a control
+// character), 'exists' (another group's name), 'beta', 'group' (no such group), 'members' (a delete while it has
+// members, or a first right given to a group that has members: make a new group, then add them one by one; Q6).
 function groupDo_(p, who){
   const gs = groupState_(), sh = gdefTab_(), id = String(p.groupMake ? '' : p.groupEdit || p.groupDrop || '');
   const at = id ? gs.defs.map(d => d.id).indexOf(id) : -1, cur = at >= 0 ? gs.defs[at] : null, o = p.groupMake && typeof p.groupMake === 'object' ? p.groupMake : p;
@@ -135,13 +143,14 @@ function groupDo_(p, who){
   const members = cur ? gs.rows.filter(r => r[0] === id) : [];
   // The grant right at the scope of each entry of L (the instance's grant reaches its subjects).
   const grantOk = L => L.every(e => can_(who, 'grant', e.split('@')[1]));
+  // Its rights through rightsWrite_ (its own role: Q4); 'moved' answered as any refusal (users_ audits it).
+  const write = op => { try { rightsWrite_(who.id, op); return null; } catch (e) { if (e.answer && e.answer.error === 'moved') return e.answer; throw e; } };
   if (p.groupDrop) {
-    // A group that carries rights (or whose rights a failed try took away without their rows) loses them first,
-    // audited, then goes.
-    const held = cur.rights.concat(rightsAudited_(id));
+    // A group that holds a role loses its roles first, audited, then goes.
+    const held = cur.rights;
     if (!can_(who, held.length ? 'grant' : 'players', INST_SCOPE_) || !grantOk(held)) return {ok: false, error: 'token'};
     if (members.length) return {ok: false, error: 'members'};
-    if (held.length) rightsWrite_(who.id, {rights: id, to: []});
+    if (held.length) rightsWrite_(who.id, {group: id, to: []});
     sh.deleteRow(row());
     boardsDrop_();
     return {ok: true, group: id};
@@ -149,10 +158,8 @@ function groupDo_(p, who){
   const rights = o.rights === undefined ? (cur ? cur.rights : []) : rightsIn_(o.rights);
   if (!rights) return {ok: false, error: 'input'};
   if (o.rights !== undefined && groupScope_(rights) === null) return {ok: false, error: 'scope'};
-  // A call that carries rights audits them against the group's audited rights (rightsAudited_), so its retry after a
-  // failed Audit row writes the rows that try saved without; a setting changed alone audits none.
-  const was = cur ? cur.rights : [], base = o.rights === undefined || !cur ? was : rightsAudited_(cur.id);
-  const plus = rights.filter(e => base.indexOf(e) < 0), minus = base.filter(e => rights.indexOf(e) < 0);
+  const was = cur ? cur.rights : [];
+  const plus = rights.filter(e => was.indexOf(e) < 0), minus = was.filter(e => rights.indexOf(e) < 0);
   const set = !cur || ['n', 'board', 'beta'].some(k => o[k] !== undefined);
   if (set && !can_(who, 'players', INST_SCOPE_) || (plus.length || minus.length) && !(can_(who, 'grant', INST_SCOPE_) && grantOk(plus.concat(minus)))) return {ok: false, error: 'token'};
   if (!was.length && rights.length && members.length) return {ok: false, error: 'members'};
@@ -177,12 +184,12 @@ function groupDo_(p, who){
   const flag = (k, d) => (o[k] === undefined ? d : o[k] ? 1 : 0);
   const d = {id: cur ? cur.id : 'g:' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), n: n, board: flag('board', cur ? cur.board : 0), beta: beta, at: cur ? cur.at : Date.now(), rights: rights};
   // The rights, written and audited by rightsWrite_ in one write: an existing group's first, so a change the guard
-  // stops changes no setting either; a new group's once its row exists.
-  if (cur && o.rights !== undefined) rightsWrite_(who.id, {rights: d.id, to: rights, heir: heir});
+  // stops (or moved) changes no setting either; a new group's once its row exists.
+  if (cur && o.rights !== undefined) { const m = write({group: d.id, to: rights, heir: heir}); if (m) return m; }
   gdefPut_(sh, cur ? row() : sh.getLastRow() + 1, d);
   boardsDrop_();
-  if (!cur && o.rights !== undefined) {
-    try { rightsWrite_(who.id, {rights: d.id, to: rights}); }
+  if (!cur && o.rights !== undefined && rights.length) {
+    try { rightsWrite_(who.id, {group: d.id, to: rights}); }
     catch (e) {
       // Its rights not written (rightsWrite_ took them back): the new group goes too, so nothing changed and the same
       // request makes it (its name is free again).
@@ -282,13 +289,14 @@ function rightsMigrate_(){
   const gs = groupsRead_(), st = rightsBefore_(gs), sh = gdefTab_(), have = Object.create(null), had = Object.create(null);
   gs.defs.forEach(d => (have[d.id] = 1));
   gs.rows.forEach(r => (had[r[0] + '|' + lc_(r[1])] = 1));
-  // Each group and membership through rightsWrite_ (by "script"): a role group's rights count as audited without a row
-  // (rightsAudited_); each membership of these groups the migration made (now or in a try that failed part way) has its
-  // Audit row.
+  // Each group with its Rights cell (the roles migration's input, which it reads next: rolesMigrate_; no row, as a role
+  // group's rights from it were never audited) and each membership, through rightsWrite_ (by "script"): each membership
+  // of these groups the migration made (now or in a try that failed part way) has its Audit row.
   const made = st.defs.filter(d => !have[d.id]), R = RMIG_.map(x => 'r:' + x);
   st.defs.filter(d => R.indexOf(d.id) >= 0).forEach(d => {
     if (!have[d.id]) gdefPut_(sh, sh.getLastRow() + 1, d);
-    if (!have[d.id] || !d.rights.length) rightsFill_(d.id, 'script');  // a try that failed before its Rights cell too
+    // A try that failed before its Rights cell too; never one whose rights were changed since (its rows say so).
+    if (!have[d.id] || !d.rights.length && !auditLast_(auditRows_(), /^(rights|right[+-]|assign|unassign) /, [d.id])) rightsWrite_('script', {cell: d.id, to: rightsDef_([], d.id.slice(2), 0).rights});
   });
   const add = st.rows.filter(r => !had[r[0] + '|' + lc_(r[1])]);
   const live = Object.create(null); liveRows_().forEach(r => (live[lc_(r[0])] = String(r[6])));
@@ -320,10 +328,12 @@ function rightsGone_(name, by, o){
 const groupsLeave_ = name => dropRows_(GROUPS.TAB, name, 2);
 // What a merge of from into into changes to the groups and the rights (the admin's warning before it, and its reply):
 // join, the groups without rights of from that into joins (their boards and betas); drop, the groups with rights of from,
-// whose rights go with it, never to into; admin, 1 when from is on the admin list, which it leaves.
+// whose rights go with it, never to into; roles, the ids of the roles given to from itself, which go with it; admin, 1
+// when from is on the admin list, which it leaves.
 function mergePlan_(from, into){
   const gs = groupState_(), R = rightsIds_(gs), f = lc_(from), t = lc_(into), inTo = Object.create(null), join = [], drop = [];
   gs.rows.forEach(r => { if (lc_(r[1]) === t) inTo[r[0]] = 1; });
   gs.rows.forEach(r => { if (lc_(r[1]) !== f) return; const L = R[r[0]] ? drop : inTo[r[0]] ? null : join; if (L && L.indexOf(r[0]) < 0) L.push(r[0]); });
-  return {join: join, drop: drop, admin: admins_().some(a => a.name === f) ? 1 : 0};
+  const roles = gs.rs.asg.filter(a => !a.g && a.k === f).map(a => a.role).filter((x, i, a) => a.indexOf(x) === i);
+  return {join: join, drop: drop, roles: roles, admin: admins_().some(a => a.name === f) ? 1 : 0};
 }

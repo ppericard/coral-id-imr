@@ -12,6 +12,7 @@ readlog.gs  # anonymous ids (aid_), the answer log read out (readAnswers: answer
 stats.gs  # the photos' Elo, trust and memory over the answer log (stats_), the pooled stats built incrementally (statsFold_)
 reports.gs  # players' reports on a photo and their images (logReports_, repImg*)
 rights.gs  # the admin token (isAdmin_), roles and rights (can_, gate_), the Audit tab, rights changes (rightsWrite_), roles_
+roles.gs  # roles and assignments (the Role defs and Assignments tabs, rolesRead_), the roles migration, their requests (roleDo_)
 live.gs  # the live mode (lv*: a trainer and a group answer the same photo)
 analyses.gs  # the admin's Inbox read (reports_) and the Analyses report (analyses_)
 events.gs  # events, cards and pages sent by the app, old apps, the admin's Alerts and Infrastructure reads
