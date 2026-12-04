@@ -761,16 +761,17 @@ on families only to an IMR RA with every species open:
     scientific genera), their timing simulated (docs/LEARNING.md "Fish achievements, simulated"); species named and Fish basics
     come with those features;
   - **redesigned around the global score** (2026-11-08, Pierre's Q259-Q264; the full list, its names and timings in docs/LEARNING.md
-    "Fish achievements, around the global score"): 34, of which 33 are built (the score every 10 points to 70%, fpct25
+    "Fish achievements, around the global score"): 34, all built (the score every 10 points to 70%, fpct25
     retired; families; scientific genera at Open Water and at Advanced; the circles at Advanced; since the species level's
     step 1, fsp1, fsp10 and fsp50; since step 2, fspsci1, fboth25, fdauin20 and fpct70; fbasics "Fin to tail", Fish basics
     done; fusual "Usual suspects", the 20 species most seen near Dauin by common name; the hunts are a set of their own,
-    docs/spec/achievements.md "Hunts") and 1 waits (fpct100 for the ultimate exam). **At the species level**:
+    docs/spec/achievements.md "Hunts"; fpct100 "Fish god", earned when the ultimate exam is passed and hidden until then,
+    REE-30). **At the species level**:
     fsp1, fsp10, fsp50 (species named by a common name, at Advanced; built),
     fspsci1 (a first species named by its scientific name: its bar at Advanced, Q262), fboth25 (25 species with both
     names at Advanced), fdauin20 ("Dauin's top 20": the 20 circle-1 species most seen near Dauin, `present.dauinU`, by their
     scientific names, Q261: circle 1 only for now, another top with circle 3 later), fpct70 (built with step 2) and fpct100
-    ("Fish god": every name of every species, with the ultimate exam), and Pierre's
+    ("Fish god": every name of every species, with the ultimate exam; built, REE-30), and Pierre's
     frequency-based ones (Q261): "I know the X fish most often seen" (circle 1, and every circle) and, for fun, "the X
     least often seen at Dauin" (the rank by observers near Dauin, `present.dauinU`, as the score's weights), X and names
     chosen when the species level is built;
