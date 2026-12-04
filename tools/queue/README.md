@@ -40,6 +40,11 @@ conflict resolution or VERSION assignment creates a new head, it needs its own c
 For a head with absent or stale security review, `nightq.sh` uses the existing draft/ready fallback after checks,
 once per head, a failed call logged and retried a minute later, 3 attempts per head (REE-299). A running, failed, unreadable or flagged review cannot pass, and an author's draft is never picked up.
 
+`tools/train.py`'s GitHub reads (GET) that fail with a 5xx or a connection error are asked again, 5 times with a 5 s
+delay that doubles (`TRAIN_RETRIES`, `TRAIN_RETRY_DELAY`), each retry logged; a 4xx answer, the merge PUT and a red job are
+never retried (a red train stops, rule W23). Before this, one "HTTP 502" while waiting for CI stopped a green train
+(#1765, 2026-12-04 08:35 Manila).
+
 ## Trusted tools
 
 The queue runs with the integrator's credentials, so a PR's own `tools/*.py` never run in it. `uptodate.sh` and
