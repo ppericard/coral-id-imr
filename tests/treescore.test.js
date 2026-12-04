@@ -331,3 +331,31 @@ test('the sea slugs: every genus at one bar, no species: the tree against the ge
     assert.ok(b < 0.625 ? tree[i] >= today[i] : b > 0.625 ? tree[i] < today[i] : tree[i] === today[i], String(b));
   });
 });
+
+// An answer recomputes the score (model.js headScore, a view of the state version), so its work is counted (tools/
+// answercost.js): a unit with no record is 0 with no call, and the bars come from the caller's own reader when it gives
+// one (the app's genScore view, which the draw and the levels share), with the same score as scoreOf's.
+test('treeScore: a unit with no record costs no call; bar, when given, reads the met units, the same score', () => {
+  const P = {'f:A': {mx: 1}, 'g:X': {ok: 3, ko: 1, h: '1101'}, 's:2': {ok: 1, ko: 0, h: '1'}, 'n:3': {mx: 1}},
+    asked = [],
+    bar = k => (asked.push(k), C.scoreOf(P[k], P, k)),
+    a = C.treeScore(P, T, K),
+    b = C.treeScore(P, T, K, bar);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(b)), JSON.parse(JSON.stringify(a)));
+  assert.deepStrictEqual(asked.sort(), Object.keys(P).sort(), 'each met unit once, no other');
+  assert.strictEqual(a.units['s:1'], 0, 'a unit not met is still listed, at 0');
+  // The fish's and the sea slugs' real trees: the same score, the units met alone read.
+  for (const [id, tree] of [
+    ['fish', C.treeBoardTree(F)],
+    ['seaslug', C.treeBoardTree(C.idsOfFile(require('../seaslug.json'), 'seaslug.json'), 'genus')]
+  ]) {
+    const S = C.SUBJECTS.find(s => s.id === id),
+      met = tree.f.slice(0, 5).map(e => e[0]),
+      Q = Object.fromEntries(met.map((u, i) => [u, i % 2 ? {mx: 1} : {ok: 2, ko: 1, h: '101'}])),
+      seen = [];
+    const x = C.treeScore(Q, tree, S.score),
+      y = C.treeScore(Q, tree, S.score, k => (seen.push(k), C.scoreOf(Q[k], Q, k)));
+    assert.strictEqual(y.raw, x.raw, id);
+    assert.deepStrictEqual(seen.sort(), met.sort(), id);
+  }
+});
