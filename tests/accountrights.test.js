@@ -297,7 +297,10 @@ test("a group's rights change whose Audit rows cannot be written is taken back; 
   );
   // A change saved without its rows (a try stopped between the two writes: the script killed): the next call that
   // carries the rights writes them, its members' too; a rename alone writes none.
-  run(s, `roleTab_().getRange(rolesRead_().roles.findIndex(r => r.id === '${ro}') + 2, 3).setValue('content, live, cohorts')`);
+  run(
+    s,
+    `roleTab_().getRange(roleTab_().getRange(2, 1, roleTab_().getLastRow() - 1, 1).getValues().findIndex(r => r[0] === '${ro}') + 2, 3).setValue('content, live, cohorts')`
+  );
   assert.deepStrictEqual(rows(s, 'Role defs').find(r => r[0] === ro)[2], 'content, live, cohorts');
   const n2 = rightRows(tr).length;
   assert.ok(edit(s, tr, {n: 'Hosts'}).ok);

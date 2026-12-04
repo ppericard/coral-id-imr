@@ -357,8 +357,9 @@ test('the Audit rows say who, what, when, at which scope, about whom, and before
     all.every(r => new Date(r[0]).getTime() > 0),
     'when'
   );
-  assert.deepStrictEqual(all[0].slice(1, 3), ['script', 'role ro:manager (migration)'], 'the roles migration first, by the script');
-  const by = all[1][1];
+  // The roles migration on an empty sheet writes nothing (no group, no right; the Manager's row only when held).
+  assert.ok(!all.some(r => r[1] === 'script'));
+  const by = all[0][1];
   assert.match(by, /^gh:/, 'who: the token by its id');
   // The group's rights are its own role's (Q4 of 2026-12-04): its rights in the role, their scope in its assignment.
   const ro = rows(s, 'Assignments').find(r => r[0] === g)[1];

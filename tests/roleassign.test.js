@@ -12,12 +12,12 @@ const {loadCodeGs, confirmed, failAudit} = require('./gas.js');
 
 const TOK = 'ghp_write000000000000000000',
   IMR = 'instance:imr',
-  FISH = 'subject:fish',
-  CORAL = 'subject:coral',
-  SLUG = 'subject:seaslug',
+  AT_FISH = 'subject:fish',
+  AT_CORAL = 'subject:coral',
+  AT_SLUG = 'subject:seaslug',
   R = (r, at = IMR) => r + '@' + at;
 const RIGHTS = ['grant', 'players', 'settings', 'content', 'live', 'cohorts'],
-  SCOPES = [IMR, CORAL, FISH, SLUG];
+  SCOPES = [IMR, AT_CORAL, AT_FISH, AT_SLUG];
 const save = (s, name, pin = '1234') => assert.ok(s.post({name, pin, data: {}, summary: {}, answers: []}).ok);
 const run = (s, js) => vm.runInContext(js, s.ctx);
 const copy = o => JSON.parse(JSON.stringify(o));
@@ -80,7 +80,7 @@ test('the roles migration: each group its roles and assignments, every account t
   assert.ok(can(s, 'Hal', 'grant') && can(s, 'Hal', 'players') && !can(s, 'Hal', 'settings'));
   assert.ok(h0.Pat.length && !h0.Old.length && !h0.Sam.length);
   assert.ok(
-    can(s, 'Tom', 'live', SLUG) && can(s, 'Tom', 'cohorts', FISH) && !can(s, 'Tom', 'cohorts', IMR),
+    can(s, 'Tom', 'live', AT_SLUG) && can(s, 'Tom', 'cohorts', AT_FISH) && !can(s, 'Tom', 'cohorts', IMR),
     'read from the cells before it'
   );
   assert.ok(!s.sheets['Role defs'] && !s.sheets.Assignments, 'a read writes nothing');
@@ -107,9 +107,9 @@ test('the roles migration: each group its roles and assignments, every account t
     [
       ['r:owner', IMR, ''],
       ['g:help0001', IMR, ''],
-      ['r:editor', `${CORAL},${FISH}`, ''],
+      ['r:editor', `${AT_CORAL},${AT_FISH}`, ''],
       ['g:trai0001', IMR, ''],
-      ['g:trai0001', FISH, '']
+      ['g:trai0001', AT_FISH, '']
     ],
     'the subjects holding the same rights share one assignment; another scope another role'
   );
@@ -193,8 +193,8 @@ test('a role: made, renamed, its rights edited with one confirmation naming its 
   assert.deepStrictEqual(copy(r.role.rights), ['live', 'cohorts'], 'in the fixed order');
   // Given to the group (it holds a role already: its members' rows hold their code) and to Cy at fish.
   assert.strictEqual(post(s, {assign: {role: id, group: g, scope: IMR}}).result, 'ok');
-  assert.strictEqual(post(s, {assign: {role: id, account: 'Cy', scope: [FISH]}}).result, 'ok');
-  assert.ok(can(s, 'Ana', 'cohorts') && can(s, 'Cy', 'cohorts', FISH) && !can(s, 'Cy', 'cohorts', CORAL));
+  assert.strictEqual(post(s, {assign: {role: id, account: 'Cy', scope: [AT_FISH]}}).result, 'ok');
+  assert.ok(can(s, 'Ana', 'cohorts') && can(s, 'Cy', 'cohorts', AT_FISH) && !can(s, 'Cy', 'cohorts', AT_CORAL));
   // A rename alone: no confirmation, no right moves.
   assert.strictEqual(post(s, {roleEdit: id, n: 'Trainers'}).role.n, 'Trainers');
   // Its rights: a confirmation naming how many accounts hold it and through how many groups.
@@ -202,7 +202,7 @@ test('a role: made, renamed, its rights edited with one confirmation naming its 
   assert.deepStrictEqual([c.error, c.holders, c.groups], ['confirm', 3, 1]);
   assert.strictEqual(post(s, {roleEdit: id, rights: ['live'], confirm: c.confirm}).error, 'confirm', 'bound to the change');
   assert.ok(post(s, {roleEdit: id, rights: ['live', 'cohorts', 'content'], confirm: c.confirm}).ok);
-  assert.ok(can(s, 'Ben', 'content') && can(s, 'Cy', 'content', FISH) && !can(s, 'Cy', 'content'));
+  assert.ok(can(s, 'Ben', 'content') && can(s, 'Cy', 'content', AT_FISH) && !can(s, 'Cy', 'content'));
   const by = full(s).find(x => /^gh:/.test(x[0]))[0];
   assert.deepStrictEqual(
     full(s)
@@ -231,8 +231,8 @@ test('a role: made, renamed, its rights edited with one confirmation naming its 
         IMR,
         'ok',
         auid(s, 'Cy'),
-        [R('live', FISH), R('cohorts', FISH)].join(','),
-        [R('content', FISH), R('live', FISH), R('cohorts', FISH)].join(',')
+        [R('live', AT_FISH), R('cohorts', AT_FISH)].join(','),
+        [R('content', AT_FISH), R('live', AT_FISH), R('cohorts', AT_FISH)].join(',')
       ]
     ]
   );
@@ -254,7 +254,7 @@ test('a role: made, renamed, its rights edited with one confirmation naming its 
   assert.deepStrictEqual([gc.error, gc.holders], ['confirm', 0], 'grant alone: confirmed');
   assert.ok(post(s, {roleDrop: id}).ok);
   assert.ok(!rows(s, 'Role defs').some(r => r[0] === id));
-  assert.ok(!can(s, 'Cy', 'live', FISH) && can(s, 'Ana', 'live'), "the group's own role stays");
+  assert.ok(!can(s, 'Cy', 'live', AT_FISH) && can(s, 'Ana', 'live'), "the group's own role stays");
   // Refusals under the lock are audited as the request they were.
   assert.ok(full(s).some(x => x[1] === 'roleDrop' && x[3] === 'used'));
 });
@@ -266,26 +266,29 @@ test('a role given to one account: bound to its code, at its scope, a role holdi
   join(s, 'Ben', st);
   const cur = post(s, {roleMake: {n: 'Curator', rights: ['content']}}).role.id;
   // Scopes: the instance, or a list of its subjects by their exact ids; a right of the instance only at the instance.
-  ['', 'subject:whales', 'subject:Fish', [FISH, FISH], 'instance:other', 'platform'].forEach(sc =>
+  ['', 'subject:whales', 'subject:Fish', [AT_FISH, AT_FISH], 'instance:other', 'platform'].forEach(sc =>
     assert.strictEqual(post(s, {assign: {role: cur, account: 'Ana', scope: sc}}).error, 'input', JSON.stringify(sc))
   );
-  assert.strictEqual(post(s, {assign: {role: 'ro:manager', account: 'Ana', scope: FISH}}).error, 'scope');
+  assert.strictEqual(post(s, {assign: {role: 'ro:manager', account: 'Ana', scope: AT_FISH}}).error, 'scope');
   assert.strictEqual(post(s, {assign: {role: cur, account: 'Nobody', scope: IMR}}).error, 'user');
   assert.strictEqual(post(s, {assign: {role: 'ro:nothere', account: 'Ana', scope: IMR}}).error, 'role');
   assert.strictEqual(post(s, {assign: {role: cur, group: 'g:nothere', scope: IMR}}).error, 'group');
   // Q6: a group that has members takes its first role only once empty.
   assert.strictEqual(post(s, {assign: {role: cur, group: st, scope: IMR}}).error, 'members');
   // An account: bound to its code hash.
-  assert.strictEqual(post(s, {assign: {role: cur, account: 'ana', scope: [SLUG, CORAL]}}).result, 'ok');
+  assert.strictEqual(post(s, {assign: {role: cur, account: 'ana', scope: [AT_SLUG, AT_CORAL]}}).result, 'ok');
   assert.deepStrictEqual(
     rows(s, 'Assignments').map(r => [r[0], r[1], r[2], r[4] === hash(s, 'Ana')]),
-    [['Ana', cur, `${CORAL},${SLUG}`, true]],
+    [['Ana', cur, `${AT_CORAL},${AT_SLUG}`, true]],
     "its name as the RAs tab spells it, SUBJECTS' order"
   );
   assert.ok(
-    can(s, 'Ana', 'content', CORAL) && can(s, 'Ana', 'content', SLUG) && !can(s, 'Ana', 'content', FISH) && !can(s, 'Ana', 'content')
+    can(s, 'Ana', 'content', AT_CORAL) &&
+      can(s, 'Ana', 'content', AT_SLUG) &&
+      !can(s, 'Ana', 'content', AT_FISH) &&
+      !can(s, 'Ana', 'content')
   );
-  assert.strictEqual(post(s, {assign: {role: cur, account: 'Ana', scope: [CORAL, SLUG]}}).result, 'held');
+  assert.strictEqual(post(s, {assign: {role: cur, account: 'Ana', scope: [AT_CORAL, AT_SLUG]}}).result, 'held');
   assert.strictEqual(post(s, {assign: {role: cur, account: 'Ana', scope: IMR}}).result, 'ok', 'its scope changed');
   assert.ok(can(s, 'Ana', 'content'));
   assert.strictEqual(rows(s, 'Assignments').length, 1);
@@ -306,8 +309,8 @@ test('a role given to one account: bound to its code, at its scope, a role holdi
   // Max, a manager by his own role, gives roles; Zoe, without grant, none; his own change is marked (self).
   asAccounts(s);
   assert.strictEqual(post(s, {assign: {role: cur, account: 'Zoe', scope: IMR}}, 'acct:Zoe').error, 'token');
-  assert.strictEqual(post(s, {assign: {role: cur, account: 'Zoe', scope: FISH}}, 'acct:Max').result, 'ok');
-  assert.strictEqual(post(s, {assign: {role: cur, account: 'Max', scope: FISH}}, 'acct:Max').result, 'ok');
+  assert.strictEqual(post(s, {assign: {role: cur, account: 'Zoe', scope: AT_FISH}}, 'acct:Max').result, 'ok');
+  assert.strictEqual(post(s, {assign: {role: cur, account: 'Max', scope: AT_FISH}}, 'acct:Max').result, 'ok');
   assert.ok(full(s).some(x => x[1] === `assign ${cur} ${auid(s, 'Max')} (self)` && x[0] === auid(s, 'Max')));
   // His own Manager: the last one, so it stops (the guard), nothing written but its row.
   assert.strictEqual(post(s, {unassign: {role: 'ro:manager', account: 'Max'}}, 'acct:Max').error, 'last');
