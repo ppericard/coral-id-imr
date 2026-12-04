@@ -1,6 +1,6 @@
 # The lecture photos' tool inputs move into the IMR layer; rule C8 (3) names the instance's reference list
 
-Date: 2026-11-26. PR: #0. Rules or docs touched: C8 (docs/rules/content.md); docs/spec/data.md "The instance's layer",
+Date: 2026-11-26. PR: #1784. Rules or docs touched: C8 (docs/rules/content.md); docs/spec/data.md "The instance's layer",
 docs/spec/photos.md, docs/PAGES.md, docs/HANDOVER.md, tools/README.md.
 
 ## Context
