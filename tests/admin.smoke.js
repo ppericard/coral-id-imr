@@ -10951,7 +10951,10 @@ async function lazyPart(b, base, fails) {
         // The Sheet: the corals' slots; ✎ the plain words, Save: one entry, the original in was.
         if (!(await sq.evaluate(() => document.querySelector('#view .adm-csheet').open))) await sq.click('#view .adm-csheet > summary');
         const slots = await sq.evaluate(() => [...document.querySelectorAll('#view .adm-csheet [data-cs]')].map(x => x.dataset.cs));
-        ['plain', 'qt', 'mn', 'imr', 'sum', 'crit', 'lsrc/Montipora'].forEach(k => slots.includes(k) || se.push('no slot ' + k));
+        // ap/<genus>: the tell-apart lines, as the fish's Tell apart (REE-61), one per line the base holds
+        ['plain', 'qt', 'mn', 'imr', 'sum', 'crit', 'lsrc/Montipora', 'ap/Montipora'].forEach(
+          k => slots.includes(k) || se.push('no slot ' + k)
+        );
         await sq.click('#view .adm-csheet [data-cs="plain"] [data-csa="edit"]');
         await swait(() => document.querySelector('#view .adm-csheet [data-cs="plain"] textarea'));
         await sq.fill('#view .adm-csheet [data-cs="plain"] textarea', 'Made-up plain words.');

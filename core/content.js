@@ -360,6 +360,14 @@
       contentPut(x.sp, r, x.key, x.e.v);
       const s = contentSrc(x.e.src);
       if (s) r.esrc = {...(r.esrc || {}), [x.slot]: s};
+      // A keyed slot whose lines carry their sources in a map of texts beside them (SUBJECTS content slots cite: the
+      // corals' tell-apart lines, data.json apsrc): the edit's source joins the line's own, so whatever reads the line
+      // with its sources shows it (rule C2), as the fish's apart lines carry it (app.js treeBuild apsrc).
+      if (s && x.sp.cite && x.key != null && x.e.v != null) {
+        const was = isObj(r[x.sp.cite]) ? r[x.sp.cite] : {},
+          own = typeof was[x.key] === 'string' ? was[x.key] : '';
+        r[x.sp.cite] = {...was, [x.key]: [own, s.t].filter(Boolean).join('; ')};
+      }
     });
     return out;
   }
