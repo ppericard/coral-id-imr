@@ -119,7 +119,7 @@ The rules are written for every subject (corals, fish…) unless they say otherw
 - **W10** Never list Pierre's curation choices item by item; remind once, never nag.
 - **W11** Say what you checked; a guess is labelled.
 - **W12** Branch from a fresh `main`; run it locally; add a test with the logic.
-- **W13** Format JS and CSS with Prettier 3.10.1.
+- **W13** Format JS and CSS with Prettier 3.10.2.
 - **W14** The fast tier before each push, the full tier on CI.
 - **W15** Never edit a version number: the deploy stamps them.
 - **W16** Corals: write `data.json` only with `tools/datajson.py`.
