@@ -79,7 +79,8 @@ for n in "$@"; do
   done
   line=$(bash "$Q/prstate.sh" "$n")
   log "$line"
-  failed=$(echo "$line" | sed -n 's/.*pending, \([^|]*\) failed.*/\1/p' | tr -d ' ')
+  # the names after "failed: " (prstate.sh prints "0 failed" when none did)
+  failed=$(echo "$line" | sed -n 's/.*pending, failed: \([^|]*[^| ]\) *|.*/\1/p')
   if [ -n "$failed" ]; then log "#$n: SKIPPED (red on head: $failed)"; continue; fi
   # the receipt field only, never the whole line (a PR's own text could carry the phrase)
   codex=$(echo "$line" | sed -n 's/.*codex@head: \([^|]*\) |.*/\1/p')

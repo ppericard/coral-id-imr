@@ -4,7 +4,7 @@
 # then dry-runs and trains the PRs together, retrying when main moved.
 # Usage: bash trainq.sh N [N...]   (from the main checkout)
 cd /home/user/coral-id-imr || exit 1
-ok() { bash tools/queue/prstate.sh "$1" | grep -q " 0 pending,  failed | codex@head: Didn't find.*open threads: 0 | unanswered@head: 0"; }
+ok() { bash tools/queue/prstate.sh "$1" | grep -q " 0 pending, 0 failed | codex@head: Didn't find.*open threads: 0 | unanswered@head: 0"; }
 for i in $(seq 1 120); do
   all=1
   for n in "$@"; do ok "$n" || { all=0; break; }; done

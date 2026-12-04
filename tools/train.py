@@ -55,7 +55,8 @@ nothing is re-run):
    pushes `release`: nobody else does, by hand or from a workflow. If that push is refused it says so (exit 3): main
    is merged and fine, `release` stays where it was and the next train moves it.
 Environment: TRAIN_REPO (default ppericard/coral-id-imr), TRAIN_POLL (seconds between two looks at CI, default 20),
-TRAIN_WAIT (seconds before giving up on CI, default 1800), TRAIN_BODY_FROM (the first PR number whose description is
+TRAIN_WAIT (seconds before giving up on CI, default 1800), TRAIN_RETRIES and TRAIN_RETRY_DELAY (a GET that got a 5xx or a
+connection error is asked again, default 5 times, 5 s doubling, each retry logged; the merge PUT never), TRAIN_BODY_FROM (the first PR number whose description is
 checked, default BODY_FROM), TRAIN_REUSE (off, shadow or on; tools/train_reuse.py), TRAIN_EVIDENCE (a file the
 per-obligation evidence of each pushed train is appended to, one JSON line; the queue gives its own).
 """
@@ -68,6 +69,11 @@ import train_reuse  # tools/train_reuse.py, likewise
 REPO = os.environ.get('TRAIN_REPO', 'ppericard/coral-id-imr')
 POLL = float(os.environ.get('TRAIN_POLL', '20'))
 WAIT = float(os.environ.get('TRAIN_WAIT', '1800'))
+RETRIES = int(os.environ.get('TRAIN_RETRIES', '5'))  # more tries of a GET that GitHub or the network failed to answer
+RETRY_DELAY = float(os.environ.get('TRAIN_RETRY_DELAY', '5'))  # seconds before the first retry, doubled each time (5+10+20+40+80)
+# What a transient failure of `gh api` says: a 5xx from GitHub, or the connection (never a 4xx: that is an answer).
+TRANSIENT = re.compile(r'HTTP 5\d\d|Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out|connection reset|connection refused'
+                       r'|unexpected EOF|\bEOF\b|i/o timeout|timed? ?out|TLS handshake|no such host|Temporary failure|network is unreachable', re.I)
 WORKFLOWS = ('Checks', 'Smokes')  # the workflows a train push runs (.github/workflows/checks.yml, smokes.yml)
 GREEN = {'success', 'skipped', 'neutral'}
 CHANGES = 'tools/sync/changes'
@@ -136,9 +142,18 @@ def api(path, method='GET', **fields):
     cmd = ['gh', 'api', 'repos/%s/%s' % (REPO, path)]
     if method == 'PUT':
         cmd += ['-X', 'PUT'] + [x for k, v in fields.items() for x in ('-f', '%s=%s' % (k, v))]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode:
-        raise Stop('gh api %s %s: %s' % (method, path, (r.stdout + r.stderr).strip()[:300]))
+    for attempt in range(RETRIES + 1):
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if not r.returncode:
+            break
+        said = (r.stdout + r.stderr).strip()
+        # A read that GitHub or the network failed to answer is asked again; a PUT (the merge) never is, and an answer that
+        # says no (404, 403, 422...) never is. A red job is data in a good answer, never an error here: it still stops (W23).
+        if method != 'GET' or attempt == RETRIES or not TRANSIENT.search(said):
+            raise Stop('gh api %s %s: %s' % (method, path, said[:300]))
+        wait = RETRY_DELAY * 2 ** attempt
+        say('gh api GET %s failed (%s); retry %d of %d in %gs' % (path, said.splitlines()[0][:100], attempt + 1, RETRIES, wait))
+        time.sleep(wait)
     return json.loads(r.stdout) if r.stdout.strip() else {}
 
 
