@@ -5,7 +5,8 @@ action"; parent REE-263). It builds on the first round,
 [2026-11-24-incremental-engine-state.md](2026-11-24-incremental-engine-state.md) (PR #1523, "round 1" below), and on
 the 20 PRs built from it. No app code, data file, curation or sheet was changed. Every state measured is the
 simulator's (`tools/learnsim.js`, the pinned players of `tools/answercost.js`), never the real sheet's (rule D1); the
-real sheet was not read. No player appears. Nothing here is decided: section 7 lists what is Pierre's to choose.
+real sheet was not read. No player appears. Section 7 lists what was Pierre's to choose; he answered «ok» to both
+questions on 2026-12-04 15:33 Manila (Q461, REE-265).
 
 Pierre, 2026-11-24 06:22 Manila: «ça c'est juste pas possible. On doit trouver un autre moyen de faire ces calculs sans
 devoir ré-interroger l'historique entier à chaque réponse. C'est un vrai gros problème de conception … Il faut envisager
@@ -55,9 +56,9 @@ Symbols: **H** the answers in the player's history; **C** the device's log cap (
 - **What an answer costs today** [measured]: 45 to 84 ms of main-thread work at 1×, 170 to 275 ms at 4×; most of it is
   drawing the page, which does not grow with the history; the scorer is 1 ms.
 - **The original causes** (section 2): the device keeps a log as one JSON value in a string store, so appending is
-  rewriting; one global version means "something changed" and never "what changed"; a monotone fact (has this device
-  logged a coral answer) is asked of the log instead of kept; the sheet stores every player's answers in one tab with
-  no per-player index, so a per-player fold is a full scan.
+  rewriting; one global version means "something changed" and never "what changed"; a fact only the log's edges change
+  (is a coral answer among the device's last C) is asked of the whole log instead of kept; the sheet stores every
+  player's answers in one tab with no per-player index, so a per-player fold is a full scan.
 - **How others do it** (section 3): Anki appends one review row and updates one card; FSRS, SM-2, Duolingo's half-life
   regression and Birdbrain, Elo (Pelánek) and knowledge tracing all update a per-item state from the old state and the
   answer. Around such a state, event-sourced systems append events and update projections with a handler; incremental
@@ -69,8 +70,8 @@ Symbols: **H** the answers in the player's history; **C** the device's log cap (
      log is a run of keys of about √C = 45 answers each; an answer writes only the open block. Optionally one log with a
      send cursor instead of two copies (question (a′)). The account record split so an answer writes its queue block and
      nothing else. **Per answer: O(√C) characters instead of O(min(H, C))**, about 20,000 instead of 4.5 M at the cap.
-     The corals' first-answer check becomes a count kept with the log (or, before the blocks, a scan that stops at the
-     first match).
+     The corals' first-answer check becomes a lookup kept with the log, over the same last C answers as today's filter
+     (or, before the blocks, a scan that stops at the first match).
   2. **The views by what changed** (designed, **not recommended now**: 4% of a fish answer to gain, for a write set, a
      read recorder and a reverse index to maintain; rule L11, the simplest algorithm that works): the scorer reports
      the records it wrote (W); per-unit views keep the units they read and are computed again only when one of them
@@ -82,7 +83,9 @@ Symbols: **H** the answers in the player's history; **C** the device's log cap (
      denominator changed), each O(1), and nothing downstream unless a level moved.
   3. **The sheet's hold as a fold** (round 1's step 7, which Pierre tied to the storage decision, Q352, «ok»
      2026-11-24 (e); now question (b′)): the hold kept per player and folded over the save's own new rows. **The hold
-     per save: O(the save's rows)** instead of O(N + H). The duplicate check against the player's own ids is designed
+     per save: O(the save's rows)** instead of O(N + H) while the device's oldest queued answer is within the last 500
+     ids kept; after a lost reply that left an older queue, the reply's ids are read from the rows as today (4.8), so
+     `holdSync` never counts a logged answer twice. The duplicate check against the player's own ids is designed
      too, and left to Q352, which gives a per-player index.
 - **It stays the log's projection** (rule D9): nothing derived is saved, sent or merged; every kept value is a function
   of the records alone, dropped when the records are replaced, and checked against its full recomputation (4.6). No
@@ -94,7 +97,7 @@ Symbols: **H** the answers in the player's history; **C** the device's log cap (
   4×, a coral answer from 199 to about 160 ms [guess: today's time less the storage operation]. **Nothing left in an
   answer then grows with the history**; what grows with the state (the units met, the units in play) adds about 60 ms
   at 4× on the fish from 50 to 3,000 answers [guess: 105 ms of growth less the storage's 46]. On the sheet, the hold
-  stops growing with N; the duplicate check still reads every id until Q352.
+  stops growing with N, except after a lost reply (4.8); the duplicate check still reads every id until Q352.
 
 ## 0. What already exists
 
@@ -206,7 +209,7 @@ updated in place, kept for a version, or made again from its whole input.
 | The units in play, units met, ready, sets, levels table, tree score, comeback units (`app.js` `bonusList`, `pool`, `sciUp`; `model.js` `introduced`, `introReady`, `lvTable`, `headScore`, `cbPlay`) | O(T) or O(V) an answer | **Made again**, once per version | about 15 computations |
 | The draw (`model.js` `nextTarget`, `weighted`, `photoSet`; the wrong choices) | O(V) a question | Made per question (random draws, the clock); the photos' data kept per data version (#1561, #1600) | 2 questions an answer |
 | Achievements (`progress.js` `achSnap`) | O(T) reads of the levels table | Counted again after each answer from the kept table | `achSnap` 1 |
-| The coral first-answer check (`quiz.js` `answer`: `subjEntries(keptGet(LOG0))`) | **O(min(H, C))**, corals signed out | **Made again** (a monotone fact) | 2,000 `ansSubject` + 2,000 `winkEntry` at coral 3,000 |
+| The coral first-answer check (`quiz.js` `answer`: `subjEntries(keptGet(LOG0))`) | **O(min(H, C))**, corals signed out | **Made again** (a fact that changes only at an append, at an answer leaving the cap, or when the log is cleared) | 2,000 `ansSubject` + 2,000 `winkEntry` at coral 3,000 |
 | The two logs (`quiz.js` `logAnswer` → `sync.js` `keptPush` ×2) | **O(min(H, C))** characters | Kept parsed (#1556); **the stored text compared at the task's first read, the array spread, stringified and written whole** | 2.77 M read, 1.77 M written |
 | The progress (`app.js` `save`) | O(U) characters | Written whole | 216,210 characters |
 | Settings and first-launch record (`sync.js` `keptBy`, `stateNow`) | O(1) | Kept, compared once per task (#1556) | 8 reads, 8,400 characters |
@@ -253,9 +256,10 @@ every player's play, so this is the one place where one answer's cost grows with
 3. **No early cutoff** [read]. A view computed again to the same value (a level that did not move, the units in play
    that did not change: round 1 counted the units in play changing after 1 of 36 fish answers) still counts as new for
    its readers, so the global views are recomputed at each answer too.
-4. **Monotone facts asked of the log** [read: `quiz.js` `answer`]. "Has this device logged a coral answer while signed
-   out?" can only go from no to yes until the log is cleared; it is answered by filtering the whole log at each coral
-   answer.
+4. **Facts asked of the log that only its edges change** [read: `quiz.js` `answer`, `logAnswer`]. "Is a coral answer
+   of this device, signed out, among the log's last C?" goes from no to yes at a coral append, and back to no only
+   when the last coral answer leaves the capped log (2,000 later answers of other subjects or surprise cards, which
+   `subjEntries` skips) or the log is cleared; it is answered by filtering the whole log at each coral answer.
 5. **The sheet has a log and no index** [read]. Every player's answers are rows of one tab. A per-player fact (the
    player's hold, the ids they sent) is a fold over the player's rows, and finding them is a scan of every row; the
    cache keyed by the tab's row count (`hold_` `o.n === nAll`) is invalidated by any player's new row, including the
@@ -343,10 +347,19 @@ the rebuild: the safe default, and today's behaviour.
 - **Readers** of the whole log (the sign-in's move, `tipsLoad`'s seeding, `lastAt`'s fallback, `anonResend`,
   `anonMoved`, the restore) read the blocks in order through one function that returns today's array; `sendAnon` reads
   the head blocks it sends (at most 100 answers). They are rare: a boot, a sign-in, a send.
-- **The monotone fact** of 1.4 (has this device logged an answer of this subject while signed out) becomes a count per
-  subject in the head record, updated by the append: O(1) [read: its only use is `quiz.js` `answer`'s `ANONB` check].
-  It can also ship before the blocks, alone, as a scan from the newest answer that stops at the first match (no format
-  change).
+- **The corals' fact** of 1.4 and cause 4 (is an answer of this subject, signed out, among the log's last C) is asked
+  of the same window as today's `subjEntries(keptGet(LOG0, []), SUBJ.id)`: the capped log, surprise-card answers
+  excluded [read: its only use is `quiz.js` `answer`'s `ANONB` check]. It is not monotone: once the last coral answer
+  leaves the cap (a signed-out player who then gives 2,000 fish answers), today's filter finds none and the next coral
+  answer refreshes `ANONB`, and the kept form must too. The head record keeps, per subject, the position in the log of
+  its newest answer that `subjEntries` keeps (a surprise card's moves nothing), set by the append (the head, a few
+  dozen characters, written with the block); the check is "that position is among the last C": O(1), and it ends
+  exactly when today's filter does, with nothing to decrement.
+  (A count per subject is equivalent only if it counts the last C and is decremented as each answer leaves the cap,
+  which needs the leaving answer's subject at every append past C.) A writer other than the append (the sign-in's move,
+  a restore, the migration) rebuilds the positions from the blocks. The check can also ship before the blocks, alone,
+  as a scan from the newest answer that stops at the first match (no format change; the same capped window, so the
+  same answer).
 
 **Option (a′): one log and a send cursor** instead of two copies [read: `sync.js` `anonResend`, `anonMoved`,
 `sendAnon`]. `reefid-anonq` holds the answers of `reefid-log0` the sheet has not confirmed, in the same order; the
@@ -446,7 +459,11 @@ version aliases [read: its section 3.3]; this design needs nothing from the visi
 5. **Same seed, same bytes**: `tools/learnsim.js` fish, corals and sea slugs, with comebacks and `--facheck`, before
    and after each PR (round 1's proof for every step).
 6. **The logs** (4.2): a property test that any sequence of appends, sends, re-queues, sign-ins and kills read back as
-   blocks equals today's array (`slice(-C)`) at every point; the migration killed at each write.
+   blocks equals today's array (`slice(-C)`) at every point; the migration killed at each write. In the same streams
+   (every subject mixed, surprise-card answers included), the corals' kept check equals today's
+   `subjEntries(keptGet(LOG0, []), 'coral').length > 0` before every answer, with the cross-subject eviction case
+   named: a signed-out coral answer, then C answers of other subjects and surprise cards push it out of the cap, and
+   the next coral answer refreshes `ANONB` as today's code does.
 7. **The budget**: `tools/answercost.js` already budgets the view computations it watches; the `…Calc` counts fall
    with the step and their ceilings are lowered by the step-0 rule (measure × 1.25, never raised).
 
@@ -471,13 +488,29 @@ Round 1's step 7, which Pierre tied to Q352 («ok», 2026-11-24 14:06 (e)). The 
   and folded over the save's own new rows, which `logAnswers_` has in hand: O(the save's rows). A row older than the
   last time folded (a device that played offline and syncs late) cannot be folded in order: that row restarts the
   player's fold from the full read, as `statsFold_` restarts when what it settled no longer holds (Q123's pattern).
+- **The hold's ids keep today's fallback.** The reply carries, with h, the ids of every counted row from the request's
+  `pt` on (the time of the oldest answer the device still queues, `sync.js` `pendingFrom`), so that `model.js`
+  `holdSync` does not add again the queued answers already in h [read: `answers.gs` `hold_`, `sync.js` at the save's
+  `pt`]. A lost save reply can leave up to C = 2,000 answers in the queue that the sheet has already logged and folded;
+  the last 500 ids cannot list the older of them, and `holdSync` would count those twice. Today's `hold_` reads the
+  player's rows again when `pt` is at or before the first of its cached ids (`from > o.t` fails); the fold keeps that
+  rule: when `pt` falls before the kept window, h still comes from the fold, and the ids from a read of the player's
+  rows, O(N) as today. So the hold is **O(the save's rows) while the oldest queued answer is inside the kept window**
+  (always when the earlier replies arrived: the queue then holds only answers not yet logged, newer than every kept
+  id), and O(N) after a lost reply that left more logged answers in the queue than the window holds, as today. Keeping
+  C ids and their times instead of 500 would remove the fallback, at about 66,000 characters in JSON (16-character ids,
+  `core/rules.js` `answerId`, and 13-digit times), over a cell's 50,000 [guess: the cell limit not checked here]; not
+  proposed.
 - **The duplicate check**: against the player's own ids instead of every row's. A device resends only from its own
   queue (at most C answers) or the restore's re-queue (`ACKED`, within `ACKED.DAYS`) [read: `sync.js`], so the player's
   ids from the oldest of those on suffice; a resend older than the kept window would fall back to the full read.
   Whether the window can be proved complete for every path (two devices, a restore, an anonymous merge) is the part
   that needs care, and the reason a database's per-player index (Q352) is the cleaner end state.
 - **Recommendation**: build the hold's fold now, in `answers.gs`' lane, with a test that the fold equals today's full
-  read on random interleavings (late rows included); leave the ids to Q352. It needs a place to keep the fold: a new
+  read on random interleavings (late rows included), and a lost-reply test: more than 500 of a device's queued answers
+  are logged by saves whose replies are lost, and the next save carries that queue with its `pt`; the reply's h and
+  ids equal today's `hold_`, and `holdSync` over that queue counts none of the logged answers again. Leave the ids'
+  duplicate check to Q352. It needs a place to keep the fold: a new
   tab or the existing Replayed tabs' rows, which is a sheet structure change and Pierre's call (question (b′)).
 
 ### 4.9 Alternatives
@@ -485,7 +518,7 @@ Round 1's step 7, which Pierre tied to Q352 («ok», 2026-11-24 14:06 (e)). The 
 | | Design | For | Against |
 | --- | --- | --- | --- |
 | A | Keep round 1's design as it is | Built; every value checked; no answer over 100,000 calls | The logs' O(H) storage stays (the largest piece of JavaScript at 3,000 answers on every subject); the sheet's save keeps reading every row |
-| **B2** | **Blocks for the logs and the corals' check as a count (4.2), the hold as a fold on the sheet (4.8); the views by write set designed and left for later (4.3)** | **Each part built removes a whole class where the time is: rewriting a log to append to it, scanning every player's rows for one** | The blocks touch unsent answers: a migration with a kill test, last and alone |
+| **B2** | **Blocks for the logs and the corals' check kept with them (4.2), the hold as a fold on the sheet (4.8); the views by write set designed and left for later (4.3)** | **Each part built removes a whole class where the time is: rewriting a log to append to it, scanning every player's rows for one** | The blocks touch unsent answers: a migration with a kill test, last and alone |
 | B2 + 4.3 | The same, with the views by write set now | O(what changed) for the views too | 4% of a fish answer to gain for three new structures to keep right (write set, read recorder, reverse index) |
 | C | The logs in IndexedDB, one record per answer | A real append, no block size, no 5 MB limit | Asynchronous: an answer's durability before the next must be re-argued; a new store, a bigger migration; every reader becomes async |
 | D | The progress as a snapshot plus the log's tail, written every so often | Removes the O(U) progress write | A replay of the tail must give today's bits, but some writes depend on things that are not in the log (the pooled statistics of the moment, the recalculations); a change of saved format |
@@ -509,7 +542,7 @@ At fish 3,000 answers, and corals 3,000 where it differs; "after" assumes steps 
 | The progress write | O(U) | 216,000 characters, 8 ms of a profiled answer | The same | O(U) | [measured] |
 | Drawing the page | O(what is shown) | about 60% of the answer | The same | | [measured] |
 | **The whole answer, 4×** | | **fish 275 ms, corals 199 ms, sea slugs 245 ms** | **about 230, 160 and 200 ms** | nothing grows with H | [measured] today; [guess] after: today less the storage operation, not run |
-| The sheet's save | O(N) twice | 2 to 3.5 s of the reads in a 5.6 to 16.4 s save (2026-11-22) | The hold folded over the save's rows; the ids still O(N) until Q352 | O(the save's rows) + O(N) for the ids | [read] |
+| The sheet's save | O(N) twice | 2 to 3.5 s of the reads in a 5.6 to 16.4 s save (2026-11-22) | The hold folded over the save's rows; the ids still O(N) until Q352 | O(the save's rows) for the hold (O(N) after a lost reply, 4.8) + O(N) for the ids | [read] |
 
 If 4.3 were built too: the views from 594 computations to about 30 to 60 on a choice answer [guess, from round 1's
 write sets of about 15 units, three per-unit views each, plus look-alikes], about 10 ms less at 4× on the fish [guess,
@@ -524,8 +557,8 @@ simulation is needed to judge any of them; no rules version; only step 3 touches
 
 | Step | PR | Files (lanes) | Proof | Depends on |
 | --- | --- | --- | --- | --- |
-| 1 | The corals' first-answer check without the scan (from the newest answer, stopping at the first match; a count in the head record once step 4 lands) | `quiz.js` | A test against today's filter on random logs; answer cost (corals' `ansSubject` 2,000 → a few at 3,000) | Nothing |
-| 3 | The hold as a fold on the sheet | `tools/sync/src/answers.gs`; `Code.gs` regenerated, a changes file, `VERSION` at merge (rule D3) | A fold-equals-full-read test on random interleavings, late rows included (as `tests/statsfold.test.js`) | Pierre's (b′) |
+| 1 | The corals' first-answer check without the scan (from the newest answer, stopping at the first match; the subject's newest position in the head record once step 4 lands, 4.2) | `quiz.js` | A test against today's filter on random logs of every subject with surprise cards, the cross-subject eviction case included (4.6 (6)); answer cost (corals' `ansSubject` 2,000 → a few at 3,000) | Nothing |
+| 3 | The hold as a fold on the sheet | `tools/sync/src/answers.gs`; `Code.gs` regenerated, a changes file, `VERSION` at merge (rule D3) | A fold-equals-full-read test on random interleavings, late rows included (as `tests/statsfold.test.js`); the lost-reply test with more than 500 queued answers already logged (4.8) | Pierre's (b′) |
 | 4 | The device's logs in blocks (with (a′) if Pierre agrees), the account record split | `sync.js`, `quiz.js`, the core part that moves the stores (`idsMove`) | 4.6 (6); the migration killed at each write; the sign-in, restore and pending smoke parts; answer cost (`getChars`, `setChars` ceilings lowered) | **Last and alone** (Pierre, (a)) |
 | later | 4.3: the write set (`core/ability.js`, `core/score.js`), then the views by read set with early cutoff (`app.js`, `model.js`), then the counts by delta | Each its lane; after REE-380's context if it lands first | 4.6 (1) to (5) | A reason from the measure (4.3) |
 
@@ -538,6 +571,10 @@ step 4 the largest, about #1556 (every writer of a stored key routed, with its p
 
 Step 1 needs no decision (no data format, no player's record, no visible change but speed), and step 4 has his «ok»
 already; (a′) widens it.
+
+**Answered** (Q461): Pierre, 2026-12-04 15:33 Manila (chat, recorded on REE-265), «ok» to (a′) and (b′) as recommended
+below: one log with a send cursor, inside the blocks move; the hold's fold over each save's own rows now rather than
+with Q352, kept in a new tab.
 
 - **(a′) One log with a send cursor, inside the blocks move.** Today two copies of the same answers are kept and both
   rewritten at each answer. One log plus "sent up to here" halves the writes and removes the case where the two
