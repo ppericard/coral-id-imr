@@ -75,3 +75,54 @@ branch_worktree() {
 running() { pgrep -f "^bash (.*/)?($1)\.sh" >/dev/null; }
 # train_running: is a merge train running?
 train_running() { pgrep -f "^python3 tools/train.py" >/dev/null; }
+
+# ---- The durable queue (REE-121): a PR's place is a label on GitHub, not a waiting process ----
+# A queue script puts its label on each PR it takes (fifoq, chainq, afterall: `queued`; seqver, afterver: `queued-version`),
+# and nightq.sh or seqver.sh takes it off once the PR has left the queue (trained, skipped or closed). A waiter killed by a
+# container change or the 2-hour limit never gets that far, so its PRs keep the label and the time it was put on: queued.py
+# lists them in that order and resume.sh starts them again. Labels need triage access, so no outsider can queue a PR, and
+# queued.py counts only a label the queue's own account put on.
+QUEUE_LABEL=queued
+QUEUE_LABEL_VERSION=queued-version
+# qnote TEXT: one line in the queue log, also on stderr
+qnote() { echo "$(TZ=Asia/Manila date +%H:%M) $*" | tee -a "$LOG" >&2; }
+# mark_queued LABEL N...: put LABEL on each PR that lacks it. One already marked keeps its label and so its first time
+# (the place it was queued in); a version PR is not marked `queued` as well (nightq.sh marks every PR it is given, a
+# version PR from seqver.sh included). A failure is logged and the wave goes on: only its place across a restart is lost.
+mark_queued() {
+  local l=$1 n have
+  shift
+  for n in "$@"; do
+    if ! have=$(gh api "$R/issues/$n" --jq '[.labels[].name] | join(" ")' 2>/dev/null); then
+      qnote "#$n: not marked $l (its labels could not be read): a restart would not resume it"
+      continue
+    fi
+    case " $have " in *" $l "*) continue ;; esac
+    [ "$l" = "$QUEUE_LABEL" ] && case " $have " in *" $QUEUE_LABEL_VERSION "*) continue ;; esac
+    gh api -X POST "$R/issues/$n/labels" -f "labels[]=$l" >/dev/null 2>&1 ||
+      qnote "#$n: not marked $l (refused): a restart would not resume it"
+  done
+}
+# unqueue N: the PR has left the queue: take both queue labels off (one it does not carry answers 404, ignored)
+unqueue() {
+  local l
+  for l in "$QUEUE_LABEL" "$QUEUE_LABEL_VERSION"; do gh api -X DELETE "$R/issues/$1/labels/$l" >/dev/null 2>&1; done
+  return 0
+}
+# checkout_ready: can the current directory (the main checkout) refresh with `git pull --ff-only` from origin/main, as
+# nightq.sh does before each train? Read-only (no fetch, no pull: a train may be running from it). Status 1 prints why and
+# the fix. A fresh container's checkout on the session's own branch with no upstream skipped #1776 (2026-12-04 15:35).
+checkout_ready() {
+  local u d=$PWD
+  u=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)
+  if [ "$u" != origin/main ]; then
+    echo "the checkout $d does not follow origin/main (upstream: ${u:-none}), so git pull cannot refresh it." \
+      "Fix: git -C $d checkout main, or git -C $d branch --set-upstream-to=origin/main"
+    return 1
+  fi
+  if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+    echo "the checkout $d has commits origin/main lacks, so git pull --ff-only cannot refresh it." \
+      "Fix: keep them on a branch of their own, then bring the checkout's branch back to origin/main"
+    return 1
+  fi
+}

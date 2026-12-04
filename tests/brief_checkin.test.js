@@ -280,3 +280,51 @@ test('the check-in text names its source of work and the one-line prompt; INTEGR
   const habits = read('docs/INTEGRATOR.md').split('\n## Habits\n')[1].split('\n## ')[0];
   assert.ok(habits.includes('"Check-in: run `python3 tools/brief.py --checkin` and follow it"'), 'Habits names the one-line prompt');
 });
+
+// REE-121, 2026-12-04 13:00 Manila: a container change killed every queue waiter and 12 green PRs sat for 3 hours until a
+// new integrator noticed. A PR's place is its queue label (tools/queue/lib.sh); the brief names the labelled PRs that no
+// queue script on this machine waits for, with the one command that resumes them. A stand-in pgrep gives the processes.
+test('the brief names the queued PRs with no live waiter and the command that resumes them (REE-121)', () => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'orphans-'));
+  fs.writeFileSync(
+    path.join(top, 'pgrep'),
+    '#!/bin/bash\nprintf "%s\\n" "11 bash tools/queue/fifoq.sh 3 4" "12 /bin/bash /x/tools/queue/seqver.sh 5" "13 vim tools/queue/fifoq.sh 1" "14 python3 tools/train.py --sha abc 6"\n',
+    {mode: 0o755}
+  );
+  const code = [
+    'import json, sys',
+    "sys.path.insert(0, 'tools')",
+    'import brief',
+    "P = lambda n, q: {'n': n, 'queued': q}",
+    "prs = [P(1, 'normal'), P(2, 'version'), P(3, 'normal'), P(5, 'version'), P(7, None)]",
+    'w = brief.running(brief.WAITER)',
+    'print(json.dumps([w, brief.orphans_line(prs, w), brief.orphans_line(prs, None), brief.orphans_line(prs[2:], w),',
+    "  brief.orphans_line([P(1, 'normal')], set()), brief.orphans_line([P(7, None)], set())]))"
+  ].join('\n');
+  const r = spawnSync('python3', ['-I', '-c', code], {
+    cwd: ROOT,
+    encoding: 'utf-8',
+    env: {...process.env, PATH: top + path.delimiter + process.env.PATH},
+    timeout: 10000
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [waiting, lost, unknown, none, one, unlabelled] = JSON.parse(r.stdout);
+  // the waiters: a queue script itself, never a program or a train that merely names PRs
+  assert.deepStrictEqual(waiting, [3, 4, 5]);
+  assert.strictEqual(
+    lost,
+    'QUEUE: 2 queued PRs with no live waiter (#1, #2 (version)): resume them in their order with `bash tools/queue/resume.sh` ' +
+      '(background, 2-hour limit; tools/queue/README.md "Restarts")'
+  );
+  assert.strictEqual(unknown, 'Queued PRs (labels): #1, #2 (version), #3, #5 (version) · live waiters unknown (pgrep failed)');
+  assert.strictEqual(none, null, 'every queued PR has a waiter');
+  assert.match(one, /^QUEUE: 1 queued PR with no live waiter \(#1\)/);
+  assert.strictEqual(unlabelled, null);
+  // the short brief puts it on its time line, the one line that always survives the 5-line cut; the check-in too
+  const src = read('tools/brief.py');
+  assert.match(src, /orphans = orphans_line\(pr_list, running\(WAITER\)\)\n\s+if orphans and short:\n\s+lines\[0\] \+= ' · ' \+ orphans/);
+  assert.match(src, /ol = orphans_line\(pr_list, running\(WAITER\)\) if pr_list else None/);
+  // the labels are read from the open PRs the brief already lists: no extra call
+  assert.match(src, /'queued': 'version' if 'queued-version' in labels else 'normal' if 'queued' in labels else None/);
+  fs.rmSync(top, {recursive: true, force: true});
+});

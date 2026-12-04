@@ -14,7 +14,9 @@ live signals.
    ([Merge mechanics](../docs/INTEGRATOR.md#the-merge-mechanics-what-bites): a crowded machine).
 2. **Queue.** Read the queue log (`~/.cache/reefid-queue/nightq.log`, its last line above). Merge only through
    `tools/queue/nightq.sh` ([tools/queue](queue/README.md)); start several waves with `tools/queue/fifoq.sh`, which
-   runs them one at a time through `nightq.sh`. Restart whatever stopped.
+   runs them one at a time through `nightq.sh`. When the brief names queued PRs with no live waiter (a container
+   change, the 2-hour limit), start `bash tools/queue/resume.sh` in the background: it queues them again in their
+   first order ([Restarts](queue/README.md#restarts-the-queues-place-is-on-github-ree-121)).
 3. **Work comes from Linear, never from this prompt.** Every open issue is to be done unless it carries one of the
    five reasons of [INTEGRATOR "Linear"](../docs/INTEGRATOR.md#linear). List every open issue, whatever its column,
    and give an agent to each one that has no valid reason and is not already in progress, High first, toward about 4
