@@ -17,10 +17,11 @@ table only, its description not opened by this survey. No player is named, and n
 
 ## 1. The summary
 
-1. **The engine is six mechanisms on one shared prediction.** One answer model (`core/ability.js` `scoreAnswer`) gives
-   the expected success P = g + (1 − g)·R·σ(S·(θ − d_m) + o) and moves four things with it: the unit's ability and the
-   global level (an Elo), the unit's bar (a grid posterior, the "domain score"), and the counts that feed the pooled
-   statistics. The selection is a two-stage weighted draw, a unit first (`model.js` `weighted`, `drawW` × reach), then an
+1. **The engine is six mechanisms on one answer model, read in four variants.** One scorer (`core/ability.js`
+   `scoreAnswer`) uses the form P = g + (1 − g)·R·σ(S·(θ − d_m) + o) and moves the unit's ability and the global level
+   (an Elo), the unit's bar (a grid posterior, the "domain score") and the counts that feed the pooled statistics. Its
+   readers do not all take the same terms: the Elo steps leave the recall R out, the logged `e` leaves the format offset
+   o out, and the bar, the hold and the shadow take both (section 3, "Four expectations"). The selection is a two-stage weighted draw, a unit first (`model.js` `weighted`, `drawW` × reach), then an
    observation and its photo near a target (`photoSet`), inside the routes of Table 3 that pre-empt or replace it
    (section 6).
 2. **Today's scorer is the plan's skeleton at depth two** (section 3): one ability per unit plus a global level, one
@@ -81,9 +82,23 @@ The plan's section 5.2 writes η = Σ δ_p(n) − Σ β_n − κ_p + m_p + φ_f 
 | m_p | One offset per memory bucket of the photo (0 new, 1 shown never right, 2 right once, 3 right twice or more), estimated by the sheet, prior [0, −0.5, −0.5, −1.5]; a question takes the mean over its photos. Per photo, not per observation | `core/elo.js` `MEM`, `memBucket`, `memFam`; `model.js` `famOf` |
 | φ_f | One offset per format key (`typed`, `duel`, `qduel`, `find`, `ultimate`, `exam`, `again`, `k3`, `k2`, `k4`), fitted by the sheet | `core/elo.js` `fmtOf`, `FMT`, `fmtFit` |
 | G | 1/k, k the plausible choices (`plausibleK` while traps are fewer than 2, else the buttons shown); 0 typed | `core/ability.js` `kOf`; `core/elo.js` `guessOf` |
-| R | The FSRS recall after a break, on a comeback question only (and Rc for the unit given) | `model.js` `recallAt`, `comebackOf` |
+| R | The FSRS recall after a break, on a comeback question only (and Rc for the unit given); read by the logged `e`, the bar, the hold and the photo target, not by the Elo steps (below) | `model.js` `recallAt`, `comebackOf` |
 | J(q) | One judgement. A Find the X is scored as a 4-choice answer on the unit asked; no compound format exists | `core/ability.js` `scoreStep` (`fx`) |
 | Slope | S = 1: `slopeOf` reads `q.S`, which no caller passes (`scoreInputs` does not set it) | `core/ability.js` `slopeOf` |
+
+**Four expectations, not one** [code, `core/ability.js` `scoreStep` and `eloStep`, `core/score.js` `domStep`,
+`core/elo.js` `holdE`, `model.js` `fullP`]. With g = 1/k and d_m = d0 + fam + cf:
+
+| Reader | Its expectation | Recall R | Format offset o |
+| --- | --- | --- | --- |
+| The Elo steps of the unit and the global level (`eloStep`, given `dm − df`) | g + (1 − g)·σ(S·(θ − d_m + o)) | no | yes |
+| The logged `e` (Expected; the scorer's `out.e`) | g + (1 − g)·R·σ(S·(θ − d_m)) | yes | no |
+| The bar (`domStep`, given `dm`, R and `domF`: the format's and the typed format's offsets) | the grid posterior's likelihood with R and o | yes | yes |
+| The hold (`holdE` on the logged `e` and the scoring record's `o`), the shadow's `fullP`, the selection record's `pp` and `pd` | g + (1 − g)·R·σ(θ − d_m + o) | yes | yes |
+
+So after a break (R < 1) a comeback answer moves the ability against an expectation with no recall, while its logged
+`e` and its bar read the recall; and where the subject serves format offsets (the corals), the logged `e` differs from
+the expectation the Elo used by the offset.
 
 Two further player models sit beside this one and are not the skeleton's: **the bar** (`core/score.js` `DOM`), a grid
 posterior over ability with its own prior N(−2, 1.5²), a drift before each answer, read as the share of the unit's photos
