@@ -95,6 +95,57 @@ test('text slots: applied on a slate and an x genus with their sources; a keep s
   assert.strictEqual(B.gen.Millepora.plain, 'Plain words here.');
 });
 
+test('tell-apart lines (ap, REE-61): edited at the pairs that have one, the edit’s source joined to the line’s own', () => {
+  const sp = S.content.genus.slots.find(x => x.k === 'ap');
+  assert.deepStrictEqual(sp, {k: 'ap', n: 'Tell apart', t: 'text', map: 1, cite: 'apsrc'}, "the fish's Tell apart, keyed");
+  const base = D.gen.Acropora.ap.Anacropora,
+    own = D.gen.Acropora.apsrc.Anacropora,
+    before = JSON.stringify(D);
+  assert.ok(base && own, 'the base holds the line and its sources (tools/apply_coral_apart.py)');
+  const A = C.contentApply(
+    S,
+    D,
+    cur({
+      nodes: {
+        Acropora: {
+          'ap/Anacropora': {v: 'Anacropora: our words', was: base, src: {t: 'A made-up guide', u: 'https://example.org'}, t: 1},
+          'ap/Echinopora': {v: null, was: D.gen.Acropora.ap.Echinopora, src: {t: 'Another made-up guide'}, t: 1}
+        },
+        Stylophora: {'ap/Pocillopora': {v: 'Pocillopora: other words', was: D.gen.Stylophora.ap.Pocillopora, t: 1}}
+      }
+    })
+  );
+  assert.strictEqual(A.gen.Acropora.ap.Anacropora, 'Anacropora: our words');
+  assert.strictEqual(A.gen.Acropora.apsrc.Anacropora, own + '; A made-up guide', "the line's sources, then the edit's");
+  assert.deepStrictEqual(A.gen.Acropora.esrc['ap/Anacropora'], {t: 'A made-up guide', u: 'https://example.org'});
+  // hidden: the pair keeps its key with no words (no line on the sheet: the first ID tip instead), its sources untouched
+  assert.strictEqual(A.gen.Acropora.ap.Echinopora, '');
+  assert.strictEqual(A.gen.Acropora.apsrc.Echinopora, D.gen.Acropora.apsrc.Echinopora);
+  // no source given: the line's own stay alone
+  assert.strictEqual(A.gen.Stylophora.ap.Pocillopora, 'Pocillopora: other words');
+  assert.strictEqual(A.gen.Stylophora.apsrc.Pocillopora, D.gen.Stylophora.apsrc.Pocillopora);
+  // the other lines, the other records and the base unchanged
+  assert.strictEqual(A.gen.Acropora.ap.Montipora, D.gen.Acropora.ap.Montipora);
+  assert.strictEqual(A.gen.Acropora.apsrc.Montipora, D.gen.Acropora.apsrc.Montipora);
+  assert.strictEqual(A.gen.Porites, D.gen.Porites);
+  assert.strictEqual(JSON.stringify(D), before);
+  // a pair with no line in the base (tools/coral_apart.json none, or no pair at all) has no slot: its line is written,
+  // sourced, in tools/coral_apart.json (rule C2), never in the editor
+  const none = Object.keys(D.gen.Acropora.lsrc).find(o => !(o in D.gen.Acropora.ap));
+  assert.ok(none, 'Acropora has a look-alike without a line');
+  const E = C.contentEntries(S, D, {nodes: {Acropora: {['ap/' + none]: {v: 'x', was: null, t: 1}}}});
+  assert.deepStrictEqual(
+    E.map(x => [x.state, x.why]),
+    [['orphan', 'slot']]
+  );
+  // the admin's Sheet box: one Tell apart row per line the base holds, named by the other genus
+  const rows = ed.sheetSlots(S, D, {}, 'Acropora').filter(x => x.sp && x.sp.k === 'ap');
+  assert.deepStrictEqual(
+    rows.map(x => [x.slot, x.name, x.v]),
+    Object.keys(D.gen.Acropora.ap).map(o => ['ap/' + o, 'Tell apart: ' + o, D.gen.Acropora.ap[o]])
+  );
+});
+
 test('pairs: a withdrawn pair leaves both looks and lines, an added one joins both with its source or the editor’s tag', () => {
   // Acropora lists Montipora; Montipora does not list Acropora but carries a line for it
   assert.ok(D.gen.Acropora.look.includes('Montipora') && !D.gen.Montipora.look.includes('Acropora'));

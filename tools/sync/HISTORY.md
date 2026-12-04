@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v265 (2026-12-04)
+
+The embedded `core.js` gives the corals' content editor a "Tell apart" slot, as the fish's (REE-61; question (d) of `docs/reviews/2026-11-18-feedback-sheet-study.md` asked for the coral lines to be "reviewed by you in the admin as the fish's 'Tell apart'", and Pierre answered on 2026-11-18, «ok pour les 6 recommandations»): `SUBJECTS` coral `content` genus gains `ap/<other genus>`, a keyed text slot at the pairs `tools/apply_coral_apart.py` wrote a line for, and `contentText` joins an edit's source to the line's own sources (`cite`: `apsrc`, rule C2). Text slots move no progress and the script reads none of them (the structure stamp and the replay read the pairs only), so no rules version and no gate on the script's version
+
 ## v264 (2026-12-04)
 
 The embedded `core.js` gains the fish's last achievement, `fpct100` "Fish god", earned exactly when the ultimate exam is passed (REE-30; Q395, Pierre, 2026-11-18: «oui»), hidden on the achievements page until then behind a mysterious hint (Pierre, 2026-11-26 13:38 Manila: «Il peut même être visualisé sous la forme d'un succès caché mais avec un hover text un peu mystérieux ^^»). Every subject's 100% achievement now follows one rule, `achTop` (rule S1): the ultimate exam passed where the subject has one (the snapshot's `ult`, from the level record's `um`), its own terms where not (the corals' `pct100` and the sea slugs' `sspct100` as before, until their app plays their score tree). No progress moves: the achievements are tested on the player's record as it is, so no rules version and no gate on the script's version. The script only carries the ids: `achs_` counts each saved record's ids, so the share of players shows on the new one with no other change
