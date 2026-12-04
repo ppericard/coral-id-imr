@@ -1513,11 +1513,13 @@ with nothing between them (no card, duel, Again, wink, tip or prompt); any other
 resumes it, the question left unanswered coming back within the visit. `ULTX.n` (150) questions, at most `ULTX.miss` (7)
 misses: it fails at the 8th miss, when failing is certain, and passes at the 150th answer. A failure waits `ULTX.wait`
 (100) answers on the answer clock (`tally`; `ux.at` is one of `clockMarks`), then opens again while `pre` is still 99 or
-more. What it asks: every unit of the tree the player has met and has in play (families, scientific genera, species by
-each name they learn); each family once, in slots spread evenly over the 150 in an order of the exam's own (`core.js`
-`hash53` of its start, so a resumed exam keeps it); every other question drawn by the score's weights (`ultUnits`:
-`rankWeights` over the species seen near Dauin, a family or a genus by its species), never one of the last 4 asked nor a
-family whose slot comes in the next 4. Its photo: one alone (`examPics`, the reserve among them), its rated difficulty
+more. What it asks: every unit of the tree the player has met and has in play (its trunk units: the fish's families, the
+sea slugs' genera; scientific genera; species by each name they learn); each trunk unit once, in slots spread evenly over
+the 150 in an order of the exam's own (`core.js` `hash53` of its start, so a resumed exam keeps it); every other question
+drawn by the score's weights (`ultUnits`: `rankWeights` over the species' observers, a trunk unit or a genus by its
+species, a genus on the trunk once, never again from its species' genus place: with every unit met, 86 of 150 questions on
+the fish's families, 114 on the sea slugs' genera), never one of the last 4 asked nor a trunk unit whose slot comes in the
+next 4. Its photo: one alone (`examPics`, the reserve among them), its rated difficulty
 between the unit's median and 90th percentile (`ULTX.band`), none of the session's window (`leastRecent`, as `examSet`),
 then the reserve never shown, else never shown (an observation with any photo shown is seen), else the least seen
 (`ultPics`). Choices with every trap,
