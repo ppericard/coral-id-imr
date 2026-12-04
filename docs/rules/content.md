@@ -81,7 +81,7 @@ batch many ids or taxa into one request instead of many small ones (`id=1,2,3`, 
 Retry a 429 or a 5xx after a pause, never in a tight loop: `tools/fetch_local.py` paces and retries (#481); a new tool
 does the same. Every tool goes through `tools/inat.py`, one paced, retried client (#784). **Every tool asks API v2**
 (`inat.V2`, a `fields=` list on each request); the one thing v2 lacks, a taxon's list of names, is read from the
-website's `taxon_names.json` through the same client and the same one-second clock (`inat.taxon_names`).
+website's taxon_names JSON through the same client and the same one-second clock (`inat.taxon_names`).
 *Why:* the app depends on iNaturalist's goodwill and open data. *Source:* Pierre, 2026-11-04; API v2, 2026-11-26
 («oui!») and 2026-12-04 («on bascule en V2»).
 

@@ -535,7 +535,7 @@ subject is a test case, not the definition of the target.
   reads; v2's `is_active` takes true or false (no `any`), so `taxa_search` asks the active taxa then the inactive ones; v2's
   `/taxa` has no `order_by` and no stable pages, so `taxa_walk` reads every taxon of a root by id windows with a total
   check (`taxonomy.py`). v2 has no list of a taxon's names (v1's `all_names`): `taxon_names` reads it from the website's
-  `taxon_names.json` (the same rows, `parameterized_lexicon` as `lexicon`, 30 taxa a request, the same pace clock), for
+  taxon_names JSON (the same rows, `parameterized_lexicon` as `lexicon`, 30 taxa a request, the same pace clock), for
   `fish_common.py` and `seaslug_names.py`. `tools/stack.json` `inat_api` fails on any v1 URL left in `tools/*.py`.
   `tests/inat.test.js` runs it against a made-up iNaturalist (`tests/inatstub.py`).
 
@@ -695,7 +695,7 @@ The subject in the app: [seaslugs.md](seaslugs.md).
 - **`seaslug_names.py`, `seaslug_names_src.json`** → `seaslug_names.json`: the English common names and nicknames, for
   every family, genus and species of circles 1 to 3, as information (never a choice), each name with its sources (rule
   C2): iNaturalist (its preferred English name and its English lexicon, Latin script only; `/v2/taxa` and the website's
-  `taxon_names.json` for the names, 30 a request through `tools/inat.py`), WoRMS (English vernaculars; the genera's and families' AphiaIDs by
+  taxon_names JSON for the names, 30 a request through `tools/inat.py`), WoRMS (English vernaculars; the genera's and families' AphiaIDs by
   `AphiaRecordsByMatchNames`), English Wikipedia (the article's own English title, the intro's "known as" / "nicknamed"
   names, the redirects that are no scientific name; 20 titles a request), the guides of the hand-kept source (an index
   page's links named by a scientific name: Florent's Guide; one page per species, its heading: SEASLUG.WORLD), and the
