@@ -1234,8 +1234,8 @@ would take the instance's admins (live accounts on the admin list under their co
 Before and After the counts). The same request with `heir` (an account's name) answers `{error: 'confirm', confirm,
 heir: its audit id}`; sent again with `confirm` it gives the seat to the heir and makes the change in the same write
 (`(handover)` rows: the heir on the admin list for the admin's seat; for the manager's, in one group whose roles give
-the whole bundle, one holding the Manager first, then the instance's Managers, else the Manager role itself; `heir` when
-the heir is the account removed, or the seat would still be empty). A confirmation (`confirmOk_`) is bound to the
+the whole bundle, the instance's Managers first; `heir` when there is no such group, the heir is the account removed,
+or the seat would still be empty). A confirmation (`confirmOk_`) is bound to the
 caller, the request, the script's version and the rights state (every right, role, assignment, membership and holder's
 code hash), for 5 minutes: anything changed since answers `confirm` again with a new one. A handover's names the heir's
 account (audit id and code hash) and all the removal does (a merge's kept account, an archive's name, a delete's

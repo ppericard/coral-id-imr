@@ -2401,9 +2401,8 @@ const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; retur
 //   none stops, nothing written but its row (Result 'last', Before and After the counts), and answers {ok: false,
 //   error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}. op.heir {name, h} (heirOf_) hands the seat over in the
 //   same write: the heir is put on the admin list (the admin's seat), or in one group whose roles give all of MGR_
-//   (the manager's; a group holding the Manager role first, then the instance's Managers r:owner), else given the
-//   Manager role itself (Q460 Q5b), first ('(handover)'), then the change is made; error 'heir' when the heir is the
-//   account removed. A player's own delete (op.own) is never stopped (Pierre, 2026-11-30, Q-b): the seat stays empty, a
+//   (the manager's; the instance's Managers r:owner first), first ('(handover)'), then the change is made; error 'heir'
+//   when that would still leave the seat empty (no such group, or the heir is the account removed). A player's own delete (op.own) is never stopped (Pierre, 2026-11-30, Q-b): the seat stays empty, a
 //   row 'seat <seat> empty (self)' (Result 'vacant'), a Deploy log line and an Alerts line say so, and the token fills
 //   it. (Standbys were cut under rule W27, 2026-11-30; a later PR may bring them with the Roles page.)
 // op, one of:
@@ -2536,17 +2535,15 @@ function rightsWrite_(by, op){
   let L = lost(seatsOf_(sim()));
   const gone = op.removed !== undefined ? lc_(op.removed) : '';
   // The heir (an admin's handover; never the account removed, whose cleanup would take the seat away again): the admin
-  // list for the admin's seat; for the manager's, one group whose roles give all of MGR_ (one holding the Manager role
-  // first, then r:owner), else the Manager role itself, at the instance.
+  // list for the admin's seat, one group whose roles give all of MGR_ for the manager's (r:owner first); otherwise 'heir'.
   const to = op.heir && !op.own && lc_(op.heir.name) !== gone ? op.heir : null;
   if (L.length && to) {
     const pre = [], after = sim();
     L.forEach(seat => {
       if (seat === 'admin') return pre.push({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (handover)'});
-      const gs = after.asg.filter(a => a.g).map(a => a.g).filter((g, i, a) => a.indexOf(g) === i && MGR_.every(x => groupGives_(after, g).indexOf(x) >= 0));
-      const rank = g => (after.asg.some(a => a.g === g && a.role === MANAGER_) ? 2 : g === 'r:owner' ? 1 : 0);
-      const d = gs.sort((a, b) => rank(b) - rank(a))[0];
-      pre.push(d ? {t: 'mem', on: true, g: d, name: to.name, h: to.h, act: 'join ' + d + ' (handover)'} : asgStep(MANAGER_, '', to.name, to.h, INST_SCOPE_, false, {why: 'handover'}));
+      const d = after.asg.filter(a => a.g).map(a => a.g).filter((g, i, a) => a.indexOf(g) === i && MGR_.every(x => groupGives_(after, g).indexOf(x) >= 0))
+        .sort((a, b) => (b === 'r:owner') - (a === 'r:owner'))[0];
+      if (d) pre.push({t: 'mem', on: true, g: d, name: to.name, h: to.h, act: 'join ' + d + ' (handover)'});
     });
     steps.unshift.apply(steps, pre);  // the successor first: the seat is never empty
     L = lost(seatsOf_(sim()));

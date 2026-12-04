@@ -334,8 +334,7 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   `last`, Before and After the counts), answer `last` with the seat. The token is no holder: it is the way back. The
   admin can name a successor (`heir`): the request answers `confirm` with a confirmation, and sent again with it hands
   the seat over in the same write, the successor first: the admin list for the admin's seat, one group holding the
-  whole bundle for the manager's, else the Manager role given to the successor (`heir` when the successor is the
-  account removed). Its
+  whole bundle for the manager's (`heir` when there is none, or when the successor is the account removed). Its
   confirmation names the successor's account (audit id and code hash) and all the removal does (a merge's kept
   account, an archive's name, a delete's answers). A player's own delete is never stopped: the seat it empties stays
   empty, said by an Audit row (`vacant`), a Deploy log line and a line of the Alerts tab naming nobody (Pierre,

@@ -315,17 +315,18 @@ test('a role given to one account: bound to its code, at its scope, a role holdi
   // His own Manager: the last one, so it stops (the guard), nothing written but its row.
   assert.strictEqual(post(s, {unassign: {role: 'ro:manager', account: 'Max'}}, 'acct:Max').error, 'last');
   assert.ok(can(s, 'Max', 'grant'));
-  // Deleted: his roles go with him (rule D7), never to another account; the Manager handed over first.
+  // Deleted: his roles go with him (rule D7), never to another account. No group holds the Manager's rights, so a
+  // successor named is refused (heir, as before); the Manager given to Zoe first, the delete goes through.
   const del = o => post(s, {userDelete: 'Max', ...o});
-  const d = del({heir: 'Zoe'});
-  assert.strictEqual(d.error, 'confirm');
+  assert.strictEqual(del({heir: 'Zoe', confirm: del({heir: 'Zoe'}).confirm}).error, 'heir');
+  assert.ok(confirmed(s, {assign: {role: 'ro:manager', account: 'Zoe', scope: IMR}, token: TOK}).ok);
   const M = auid(s, 'Max');
-  assert.ok(del({heir: 'Zoe', confirm: d.confirm}).ok);
+  assert.ok(del({}).ok);
   assert.ok(!rows(s, 'Assignments').some(r => r[0] === 'Max'));
   assert.ok(can(s, 'Zoe', 'grant'));
   assert.deepStrictEqual(
     full(s)
-      .filter(x => x[4] === M && /account removed/.test(x[1]))
+      .filter(x => x[4] === M && x[3] === 'ok' && /account removed/.test(x[1]))
       .map(x => x[1])
       .sort(),
     [`unassign ${cur} ${M} (account removed)`, `unassign ro:manager ${M} (account removed)`].sort()

@@ -1101,44 +1101,32 @@ test('a removed account is never its own successor: the handover is refused, the
   assert.ok(can(s, 'Pat', 'players'), 'not deleted');
 });
 
-test("a manager's seat is handed over through one group holding the whole bundle; without one, the heir is given the Manager role", () => {
-  // The cut of 2026-11-30 (rule W27): the admin list for the admin's seat, one full-bundle group for the manager's; since
-  // step 3 (Q460 Q5b, a role given to one person), the Manager role itself when no group holds the bundle.
+test("a manager's seat is handed over through one group holding the whole bundle; without one, the heir is refused", () => {
+  // The cut of 2026-11-30 (rule W27): the admin list for the admin's seat, one full-bundle group for the manager's.
   const s = loadCodeGs();
-  ['Pat', 'Ana', 'Ben', 'Cy'].forEach(n => save(s, n));
+  ['Pat', 'Ana', 'Ben'].forEach(n => save(s, n));
   const [h, gr] = split(s);
   join(s, 'Pat', h);
   join(s, 'Pat', gr);
   assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
-  const leave = (o, g = gr) => s.post({userGroup: 'Pat', group: g, on: false, token: TOK, heir: 'Ana', ...o});
-  const r0 = leave({confirm: leave().confirm});
-  assert.strictEqual(r0.n, 1, 'no group holds the whole bundle: the Manager role given to the heir');
+  const leave = o => s.post({userGroup: 'Pat', group: gr, on: false, token: TOK, heir: 'Ana', ...o});
+  assert.strictEqual(leave({confirm: leave().confirm}).error, 'heir', 'no group holds the whole bundle');
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
-  assert.ok(can(s, 'Ana', 'players') && can(s, 'Ana', 'grant') && !can(s, 'Pat', 'grant'));
-  assert.deepStrictEqual(
-    rows(s, 'Assignments')
-      .filter(r => r[0] === 'Ana')
-      .map(r => [r[1], r[2]]),
-    [['ro:manager', IMR]]
-  );
-  // With a group holding the bundle: the heir joins it.
-  join(s, 'Pat', gr);
+  // With one: the heir joins it.
   const mg = make(s, 'Managers', {rights: MGR}).group.id;
-  assert.ok(s.post({unassign: {role: 'ro:manager', account: 'Ana'}, token: TOK}).ok);
-  const leave2 = o => s.post({userGroup: 'Pat', group: gr, on: false, token: TOK, heir: 'Cy', ...o});
-  const r = leave2({confirm: leave2().confirm});
+  const r = leave({confirm: leave().confirm});
   assert.strictEqual(r.n, 1, JSON.stringify(r));
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 1});
-  assert.ok(can(s, 'Cy', 'players') && can(s, 'Cy', 'grant'));
+  assert.ok(can(s, 'Ana', 'players') && can(s, 'Ana', 'grant') && !can(s, 'Pat', 'grant'));
   assert.deepStrictEqual(
     full(s)
       .filter(x => /\(handover\)/.test(x[1]))
       .map(x => x[1]),
-    [`assign ro:manager ${auid(s, 'Ana')} (handover)`, `join ${mg} (handover)`]
+    [`join ${mg} (handover)`]
   );
   // A player's own delete is no handover: the seat stays empty, said.
-  assert.ok(s.post({selfDelete: 1, dname: 'Cy', dpin: '1234'}).ok);
+  assert.ok(s.post({selfDelete: 1, dname: 'Ana', dpin: '1234'}).ok);
   assert.deepStrictEqual(seats(s), {admin: 1, manager: 0});
   assert.strictEqual(rows(s, 'Alerts').filter(x => /manager seat left empty/.test(String(x[1]))).length, 1);
 });
