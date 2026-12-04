@@ -1,6 +1,6 @@
 require('./slot.js').testGuard();
 // Pierre's curation names photos by id and is never rewritten (rule A1). The lecture's photo references are the IMR instance's
-// course layer (tools/instances/imr/course.json): an edition without it has no lecture photo, and every choice that names one
+// course layer (instances/imr/course.json): an edition without it has no lecture photo, and every choice that names one
 // has nothing to apply to. Every path of core/curation.js (applyCuration, applySlots) must skip an id it does not know, never
 // stop on it and never let it stand in a list. The admin lists such choices apart (admin.js missing(), KNOWN) and keeps them.
 const test = require('node:test'),

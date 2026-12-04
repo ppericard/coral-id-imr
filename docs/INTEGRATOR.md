@@ -2,8 +2,8 @@
 
 ## Integrator startup
 
-Start with [AGENTS.md](../AGENTS.md), [STATUS.md](STATUS.md) (the work mode and the resume notes) and the handover
-issue (the order to resume in). Use the short brief for Manila time, GitHub, main
+Start with [AGENTS.md](../AGENTS.md), [STATUS.md](STATUS.md) (the resume notes) and the handover issue (the order to
+resume in, and the last mode switch: "Work modes" "Switching"). Use the short brief for Manila time, GitHub, main
 freshness and live version signals. Claude Code imports AGENTS.md through CLAUDE.md. Its session hook refreshes
 `origin/main` before running the reviewed brief, including after compaction. Codex loads AGENTS.md through its own
 instruction discovery. If the brief did not run, use `python3 tools/brief.py --short` and read its freshness line.
@@ -149,11 +149,15 @@ view until his first message after 04:00.
 **In both modes** the integrator handles live pilot incidents and real external deadlines, and answers Codex findings
 on PRs already open, without widening their scope. Rule 0 and "Always ask first" (AGENTS.md) apply unchanged.
 
-**Switching.** Pierre writes "mode auto" or "mode pilote". The integrator records it at once: the line `Mode: auto` or
-`Mode: pilote` at the top of [STATUS.md](STATUS.md) with his dated words, and a comment on the handover issue. Moving
-to pilote, it disables the scheduled tasks. Moving to auto, it creates the 90-minute wake again with its one-line
-prompt. A session that finds no mode line, after a restart or a handover, works in pilote until Pierre says
-otherwise.
+**Switching.** Pierre writes "mode auto" or "mode pilote" (2026-12-04 20:57 Manila: the mode cannot wait for a PR,
+«Le mode il doit pouvoir être basculé facilement et rapidement»). The integrator records it at once, with no PR:
+`python3 tools/mode.py auto "<his dated words>"` (or `pilote`) writes `.claude/work-mode`, a git-ignored file of the
+main checkout (one word, then his words on a second line), and a comment on the handover issue (REE-312) records the
+switch with his words. The brief, the check-in and the stop guard read that file at their next run. Moving to pilote,
+the integrator disables the scheduled tasks. Moving to auto, it creates the 90-minute wake again with its one-line
+prompt. The file is local, so a new container has none: a session that finds no file, after a restart or a handover,
+works in pilote, reads the handover issue for the last switch and its words, and writes the file again (the issue,
+not the file, is the record). The file never blocks `git pull --ff-only`: it is ignored and no commit carries it.
 
 ## Habits
 
@@ -190,6 +194,14 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   modèle léger, si c'est approprié évidemment»). A small task gets a small agent on a light model where it fits (the
   model table above). The integrator keeps the understanding, the questions to Pierre, the checks and the merges, and
   what only it can do («Sauf bien évidemment s'il y a des choses qu'il n'y a que toi qui peux faire», 06:34).
+- **The agent hands back at PR open; the integrator resumes it** (REE-229 P2a, a trial from 2026-11-26; Pierre,
+  2026-12-04 15:33: «ok» to option 2 of its day-7 report, Q459). For agents that open a PR, the agent builds, tests,
+  opens a ready PR, asks `@codex review` and hands back at once ([agent brief](../tools/agent-brief.md) "Push and
+  review"). The integrator resumes the same agent (`SendMessage`) on a finding, a red check or a conflict, and names a
+  replacement from the issue, PR and head only if the agent cannot be resumed. Subagents still never merge, and every
+  merge gate is unchanged (AGENTS.md "Working mode"). With two additions: (a) the queue's skip and a red train are the
+  notice, and the integrator sends each to the author at the same check-in; (b) each resume and each replacement gets
+  one line on the issue ([record](decisions/2026-12-04-hand-back-at-pr-open.md)).
 - **Pierre's follow-ups go to the running agent** with `SendMessage`, not to a new agent: he corrects the shape of a
   subject quickly.
 - **An interruption to ask a question is not a stop**: answer, then carry on.
@@ -198,7 +210,7 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   and the label removed. An agent's return updates its issue: what remains, or the evidence to close it.
 - **The handover issue holds the order to resume in**: what to start first, why, and what unblocks the next (Pierre,
   2026-11-26 18:28: «Le fait de ne pas donner un ordre pour l'agent suivant est un problème de travail»; REE-316,
-  REE-389). [STATUS.md](STATUS.md) keeps only what Linear cannot hold: the work mode, the last question number, the
+  REE-389). [STATUS.md](STATUS.md) keeps only what Linear cannot hold: the last question number, the
   dates of the last reports and events check and of the last summary sent, and the resume notes. It changes when one
   of them does, never on the sweep's rhythm.
 - **Nothing meant to last lives only in a session scratchpad** (REE-389; REE-314, REE-277). A local draft is fine while
@@ -502,7 +514,7 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
   train adds no head.
 - **Never hand-edit `?v=N`, `LAB_V` or the sw.js cache name `V`**: tools/stamp_versions.py does it at publish (Codex
   caught this on #701).
-- **Prettier**: CI uses 3.10.1; the local copy may be 3.8.1 and reformats some untouched lines differently. Check the
+- **Prettier**: CI uses 3.10.2; the local copy may be 3.8.1 and reformats some untouched lines differently. Check the
   diff after `--write` and revert unrelated hunks.
 - **Stacked PRs**: merging a PR whose base is another PR's branch merges into that branch, not main (it happened with
   #667 into #663; harmless, but check `base.ref` before merging).
@@ -597,7 +609,7 @@ Pierre asked where a third of the quota went in a few hours.
 Never copied here, so it cannot go stale:
 
 - **Work, its state, questions and who waits on what**: Linear's views; the order to resume in: the handover issue;
-  the work mode and resume notes: [STATUS.md](STATUS.md). Check GitHub for live PRs and open review state.
+  the work mode: the local `.claude/work-mode` ("Work modes" "Switching"); resume notes: [STATUS.md](STATUS.md). Check GitHub for live PRs and open review state.
 - **Open work, ideas agreed but not built, and their order**: Linear (below), by project and priority; the subjects not
   transferred yet keep their [ROADMAP.md](ROADMAP.md) rows (Pierre, 2026-11-08: first everything that speeds up
   development, then the rest).

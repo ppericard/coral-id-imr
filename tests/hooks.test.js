@@ -335,8 +335,8 @@ test('origin/main present offline: tool guards use the trusted ref and the start
 test("the Stop hook runs main's stop guard with main's brief, and lets the stop through without them", t => {
   const s = setup(t);
   const stop = (more = {}) => JSON.stringify({hook_event_name: 'Stop', session_id: 's1', stop_hook_active: false, ...more});
-  fs.mkdirSync(path.join(s.clone, 'docs'), {recursive: true});
-  fs.writeFileSync(path.join(s.clone, 'docs', 'STATUS.md'), '# Status\n\nMode: auto (a date)\n');
+  fs.mkdirSync(path.join(s.clone, '.claude'), {recursive: true});
+  fs.writeFileSync(path.join(s.clone, '.claude', 'work-mode'), 'auto\n');
   fs.copyFileSync(path.join(ROOT, 'tools', 'checkin.md'), path.join(s.clone, 'tools', 'checkin.md'));
   const old = new Date(Date.now() - 300 * 60e3).toISOString().replace(/\.\d+Z$/, '+00:00');
   fs.writeFileSync(s.launches, JSON.stringify({t: old, sid: 's1', model: 'opus', effort: 'high', desc: 'Fix', ok: true}) + '\n');

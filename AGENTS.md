@@ -14,7 +14,7 @@ HTML/CSS/JS app, used mostly on phones. ReefRecall is separate. See [README.md](
   substantial shared studies. GitHub holds code and code-coupled docs and evidence. Discuss in chat and carry
   useful conclusions back to the existing issue or document, with their scope and uncertainty.
 - When taking over integration, start with [Integrator startup](docs/INTEGRATOR.md#integrator-startup), the handover
-  issue (the order to resume in) and [STATUS.md](docs/STATUS.md) (the work mode and resume notes). For a bounded
+  issue (the order to resume in) and [STATUS.md](docs/STATUS.md) (the resume notes). For a bounded
   contribution, follow the assigned scope and
   [CONTRIBUTING.md](CONTRIBUTING.md#contributing-from-outside-the-integrator-session). Run
   `python3 tools/brief.py --short` explicitly when you need live orientation and the hook did not run. The brief
@@ -33,14 +33,17 @@ truth.
 
 **One integrator.** The main agent of the integration session keeps the current understanding, discusses tradeoffs
 with Pierre, synthesizes research, delegates, checks and merges. In mode auto it orders and launches decided work without
-waiting unless a real dependency prevents it. Each subagent builds, tests and runs the review loop in its own worktree,
-branch and PR. Subagents never merge. Use [the shipping rules](docs/rules/ship.md) and the applicable
+waiting unless a real dependency prevents it. Each subagent builds and tests in its own worktree, branch and PR. One
+that opens a PR opens it ready, asks `@codex review` and hands back at once. The integrator resumes the same agent
+(`SendMessage`) on a finding, a red check or a conflict, and names a replacement from the issue, PR and head only if it
+cannot be resumed (Pierre, 2026-12-04, Q459). Subagents never merge, and every merge gate below stands. Use
+[the shipping rules](docs/rules/ship.md) and the applicable
 [integration procedures](docs/INTEGRATOR.md#integrator-startup).
 
 - **Two work modes, set by Pierre** (2026-11-27): **auto** and **pilote**. In auto, the integrator launches all
   decided work as slots allow, with its check-ins and sweeps. In pilote, it launches only the tasks Pierre picks from
   its numbered proposal, in his order, with no check-in or sweep. Both send a morning and an evening summary (16:30), each with the three most blocking questions. Pierre switches with "mode auto" or "mode pilote".
-  STATUS states the mode; without one, pilote. See [Work modes](docs/INTEGRATOR.md#work-modes-auto-and-pilote).
+  The mode is local, `.claude/work-mode`, switched at once with `tools/mode.py`; without one, pilote. See [Work modes](docs/INTEGRATOR.md#work-modes-auto-and-pilote).
 - **The integrator merges only** when the checks on the current head are green without rerunning a failed job to
   get green, every Codex finding and security alert is fixed or answered, and every review thread is resolved.
   Each choice must be the integrator's call or already decided with Pierre. Cite a standing rule, an issue or

@@ -11005,7 +11005,7 @@ async function lazyPart(b, base, fails) {
       const a0 = await fag();
       if (
         !a0 ||
-        !/^Your forms: \d+ set · agreement with the automatic guess: (\d+%|–) \(of \d+ where both exist\) · unsure guesses: \d+$/.test(
+        !/^Your own forms: \d+ set by hand( \(\d+ written by the auto-sort, not counted\))? · agreement with the automatic guess: (\d+%|–) \((95%: \d+–\d+%, )?of \d+ where both exist\) · (too few to read|clearly (under|at or over) \d+%) · unsure guesses: \d+$/.test(
           a0.txt
         )
       )
