@@ -4694,10 +4694,14 @@ domReady.then(() => DATA || beforeData());
     if (bp) bp.max = bootMax(n);
   }
 }
+// data.json with the instance's course file laid on where it lacks the lecture's photo records (core.js courseLoad,
+// withCourse; REE-294 (b)): the file is fetched only then. o: the fetch's options.
+const courseIn = (d, o) => courseLoad(d, () => getR('instances/imr/course.json?v=1', o).then(okJson));
 Promise.all([
   getR('data.json?v=38')
     .then(r => (loadMark('pop', String(r.headers.get('x-served-by') || '').slice(0, 60)), r))
     .then(okJson)
+    .then(d => courseIn(d))
     .then(d => (window.bootTick && bootTick(), d)),
   curation(),
   draftCand(),
@@ -4773,6 +4777,7 @@ function curRefresh() {
       if (c && addsMissing(c))
         return fetch('data.json', {cache: 'no-cache'})
           .then(r => (r.ok ? r.json() : null))
+          .then(d => (d && d.gen ? courseIn(d, {cache: 'no-cache'}) : null))
           .then(d => {
             if (d && d.gen) {
               RAW = rawIn(d);

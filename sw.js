@@ -44,6 +44,9 @@ const SHELL = [
   'picks.json?v=1',
   'calibration-set.json?v=1',
   'data.json?v=38',
+  // The instance's course file (the lecture's photo records), which the app lays on data.json where data.json lacks them
+  // (app.js courseIn; REE-294 (b)).
+  'instances/imr/course.json?v=1',
   // The three fish datasets: optional in the install (below, `optional`).
   'fish.json?v=6',
   'fish-photos.json?v=6',
