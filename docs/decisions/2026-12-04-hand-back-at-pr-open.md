@@ -28,7 +28,7 @@ Pierre, 2026-12-04 15:33 Manila (chat): «ok» to the integrator's recommendatio
 - AGENTS.md "Working mode" says it in one sentence; docs/INTEGRATOR.md "Habits" holds the whole option with (a) and (b);
   the agent brief tells the agent to hand back at once and lets its report give the checks and the Codex receipt as
   pending.
-- The trial ends: its contract becomes the standing one. The merge contract (green checks on the head, every finding
+- The trial ends, and its contract becomes the standing one (integrator's reading). The merge contract (green checks on the head, every finding
   fixed or answered, every thread resolved) is untouched, and `tools/queue/` still enforces it.
 - Not decided here: how the effort saving would be measured (the report found it unmeasurable); the resume lines of (b)
   are what a later review can count.

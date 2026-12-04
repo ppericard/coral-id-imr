@@ -2976,7 +2976,8 @@ his remarks that answer no question are left out (the report keeps them).
   (`SendMessage`) on a finding, a red check or a conflict, and names a replacement from the issue, PR and head only if
   the agent cannot be resumed; subagents still never merge and every merge gate is unchanged. With two additions: (a)
   the queue's skip and a red train are the notice, and the integrator sends each to the author at the same check-in;
-  (b) each resume and each replacement gets one line on the issue. It ends the trial of 2026-11-26 17:40. Applied:
+  (b) each resume and each replacement gets one line on the issue. It ends the trial of 2026-11-26 17:40 (integrator's
+  reading). Applied:
   AGENTS.md "Working mode", docs/INTEGRATOR.md "Habits", tools/agent-brief.md "Push and review" and "Report",
   docs/decisions/2026-12-04-hand-back-at-pr-open.md, Linear REE-229.
 - **15:33, Q460 (REE-31 step 3: the storage and the migration of roles and assignments).** «ok» to the recommendations
