@@ -20,7 +20,9 @@ copies only the records it changes.
 ## Slots
 
 Slots are declared per rank as subject data (`SUBJECTS` `content`: `at`, where the rank's records are; each slot `k`,
-its name in the map, `t` `text` or `list`, `imr` for the IMR's words, `f` the record's field when it is not `k`).
+its name in the map, `t` `text` or `list`, `imr` for the IMR's words, `f` the record's field when it is not `k`; for a
+keyed slot whose lines carry their sources in a map of texts beside them, `cite` names that map, and an edit's source
+joins the line's own there: `contentText`).
 
 - **The fish**: a family's `cues`, `phase`, `look/<id>`, `marks`, `life`, `apart/<id>`, `juv.note` and `note`; a
   genus's `cues` and `note`; a species' `note`. The free `note` is written to the record's `enote` (a wink family's
@@ -30,7 +32,11 @@ its name in the map, `t` `text` or `list`, `imr` for the IMR's words, `f` the re
 - **The corals** (design note step 8): one rank, the genus, its records in `data.json` `gen` and `x.gen` by name (`at`
   a list of paths; `core.js` `contentRecs`, `contentBox`): `plain`, `qt` (the ID tips), `mn` and `imr` (the IMR's
   words), `sum`, `crit` (the Coral ID Key criteria), `lsrc/<other genus>` (a look-alike line, its words and source as
-  the sheet's Don't confuse with shows it), `check` and `info`. `keep` is set on `imr`, `sum` and `crit`, which every
+  the sheet's Don't confuse with shows it), `ap/<other genus>` ("Tell apart", as the fish's `apart/<id>`: the words
+  that describe the other genus, "Name: feature", which the quiz feedback's decisive line and the Compare page show
+  after a mix-up, `quiz.js` `pairLine`; only where `tools/apply_coral_apart.py` wrote a line, a pair without one getting
+  it, sourced, in `tools/coral_apart.json`; an edit's source joins the line's `apsrc`, `cite`; REE-61), `check` and
+  `info`. `keep` is set on `imr`, `sum` and `crit`, which every
   slate record holds and its readers read as such: hidden, the field stays, empty (`contentPut`). No free note (the
   genus sheet has its More details). The app lays them over `data.json` in `build()` before the curation and the units
   (`app.js` `DATAST`, `DATAON`): an edited tip's source becomes the genus's `qsrc` (`tipsList`; a bonus genus's tips

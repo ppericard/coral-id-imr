@@ -687,8 +687,12 @@
       basics: {feat: '_basics'},
       // The text slots its content editor may edit on a genus sheet (docs/ARCHITECTURE.md "The content editor's edits"),
       // laid over data.json by contentApply: one rank, the genus, its records in data.json gen and x.gen, by name.
-      // lsrc/<other genus> is one look-alike line, at the pairs the base holds only (a new pair is structure). keep:
-      // hidden, the field stays empty ([] or ''), as every genus record holds it (contentPut).
+      // lsrc/<other genus> is one look-alike line, at the pairs the base holds only (a new pair is structure). ap/<other
+      // genus> is one tell-apart line, the fish's "Tell apart" (fish.json apart): the words that describe the other genus,
+      // as tools/apply_coral_apart.py writes them, at the pairs that have one only (a pair without a line gets one in
+      // tools/coral_apart.json, with its sources: rule C2); cite: the edit's source joins the line's own (apsrc), which
+      // the quiz feedback and the Compare page show with it (quiz.js pairLine; REE-61). keep: hidden, the field stays
+      // empty ([] or ''), as every genus record holds it (contentPut).
       content: {
         genus: {
           at: ['gen', 'x.gen'],
@@ -700,6 +704,7 @@
             {k: 'sum', n: 'Summary', t: 'text', keep: 1},
             {k: 'crit', n: 'Coral ID Key criteria', t: 'list', keep: 1},
             {k: 'lsrc', n: 'Look-alike', t: 'text', map: 1},
+            {k: 'ap', n: 'Tell apart', t: 'text', map: 1, cite: 'apsrc'},
             {k: 'check', n: `To check with an ${ORG.trainer}`, t: 'text'},
             {k: 'info', n: 'Other sources', t: 'list'}
           ]
@@ -3550,6 +3555,14 @@
       contentPut(x.sp, r, x.key, x.e.v);
       const s = contentSrc(x.e.src);
       if (s) r.esrc = {...(r.esrc || {}), [x.slot]: s};
+      // A keyed slot whose lines carry their sources in a map of texts beside them (SUBJECTS content slots cite: the
+      // corals' tell-apart lines, data.json apsrc): the edit's source joins the line's own, so whatever reads the line
+      // with its sources shows it (rule C2), as the fish's apart lines carry it (app.js treeBuild apsrc).
+      if (s && x.sp.cite && x.key != null && x.e.v != null) {
+        const was = isObj(r[x.sp.cite]) ? r[x.sp.cite] : {},
+          own = typeof was[x.key] === 'string' ? was[x.key] : '';
+        r[x.sp.cite] = {...was, [x.key]: [own, s.t].filter(Boolean).join('; ')};
+      }
     });
     return out;
   }
