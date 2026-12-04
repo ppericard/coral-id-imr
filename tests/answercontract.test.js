@@ -705,7 +705,19 @@ test('the selection record: logged in the Context as s, each key checked, the re
   // The cap (SEL_MAX) holds the longest record whose keys all check (units of 80 characters, every number at full length),
   // so it only ever stops something no key check would.
   const X = 0.12345678901234568,
-    longest = {v: 9999, t: X, ta: X, r: 'comeback', pp: X, pd: X, wa: 99999, sa: ['A'.repeat(80), X], sb: ['B'.repeat(80), X], fb: 'near', pl: 'abcdefgh'};
+    longest = {
+      v: 9999,
+      t: X,
+      ta: X,
+      r: 'comeback',
+      pp: X,
+      pd: X,
+      wa: 99999,
+      sa: ['A'.repeat(80), X],
+      sb: ['B'.repeat(80), X],
+      fb: 'near',
+      pl: 'abcdefgh'
+    };
   assert.ok(JSON.stringify(longest).length <= C.SEL_MAX, JSON.stringify(longest).length);
   eq(one({...quiz, sl: longest}).s, longest);
   // The long readable ids to come (REE-311 point 9, 33 characters) fit far under the cap.
