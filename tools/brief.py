@@ -512,23 +512,28 @@ def status_notes():
     return (last.group(1) if last else None), (checked.group(1).strip() if checked else None)
 
 
+MODE_FILE = '.claude/work-mode'  # git-ignored, in the integrator's checkout; written by tools/mode.py
+
+
 def mode_name():
-    """The work mode Pierre set, from the `Mode:` line of docs/STATUS.md (docs/INTEGRATOR.md "Work modes"): 'auto',
-    'pilote', or None when none is written or the file is unreadable (which means pilote)."""
+    """The work mode Pierre set (docs/INTEGRATOR.md "Work modes"), from the first line of the git-ignored
+    `.claude/work-mode` of this checkout: 'auto', 'pilote', or None when the file is missing, unreadable or says
+    something else (which means pilote). It is local on purpose: a switch takes effect at once, with no PR (Pierre,
+    2026-12-04 20:57 Manila)."""
     try:
-        text = open(os.path.join(ROOT, 'docs/STATUS.md'), encoding='utf8').read()
-    except OSError:
-        text = ''
-    m = re.search(r'^Mode: (auto|pilote)\b', text, re.M)
+        text = open(os.path.join(ROOT, MODE_FILE), encoding='utf8').read()
+    except (OSError, UnicodeDecodeError):
+        return None
+    m = re.match(r'[ \t]*(auto|pilote)[ \t]*(?:\n|$)', text)
     return m.group(1) if m else None
 
 
 def work_mode():
-    """The mode line: 'Mode: auto (docs/STATUS.md)'; none written, or unreadable, means pilote."""
+    """The mode line: 'Mode: auto (.claude/work-mode)'; none written, or unreadable, means pilote."""
     name = mode_name()
     if name:
-        return 'Mode: %s (docs/STATUS.md)' % name
-    return 'Mode: pilote (no mode line in docs/STATUS.md: pilote until Pierre says otherwise)'
+        return 'Mode: %s (%s)' % (name, MODE_FILE)
+    return 'Mode: pilote (no %s: pilote until Pierre says otherwise)' % MODE_FILE
 
 
 def tracker_line():

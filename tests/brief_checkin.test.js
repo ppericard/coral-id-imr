@@ -69,6 +69,11 @@ const fmt = hm => {
   const d = new Date(`${MANILA_DAY}T00:00:00Z`);
   return `${WEEKDAY[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, '0')} ${MONTH[d.getUTCMonth()]} ${hm}`;
 };
+// The work mode, as tools/mode.py writes it: the git-ignored .claude/work-mode of the checkout.
+const setMode = (s, mode, words = 'Pierre, a date') => {
+  fs.mkdirSync(path.join(s.root, '.claude'), {recursive: true});
+  fs.writeFileSync(path.join(s.root, '.claude/work-mode'), `${mode}\n${words}\n`);
+};
 function withLog(s, entries, mode) {
   s.log = path.join(s.queue, 'launches.jsonl');
   fs.writeFileSync(
@@ -76,7 +81,7 @@ function withLog(s, entries, mode) {
     entries.map(([hm, desc, more]) => JSON.stringify({t: utc(hm), model: 'sonnet', effort: 'high', desc, ok: true, ...more})).join('\n') +
       '\n'
   );
-  if (mode) fs.writeFileSync(path.join(s.root, 'docs/STATUS.md'), `# Status\n\nMode: ${mode} (Pierre, a date)\n`);
+  if (mode) setMode(s, mode);
   return s;
 }
 
@@ -114,16 +119,29 @@ test('--checkin: the time line, every open issue (not Todo alone), PRs, queue, l
   assert.match(run(s, '--at', '09:00').split('\n')[0], / · day: working day \(Rule 0\)/);
 });
 
-// The work mode (docs/INTEGRATOR.md "Work modes"; Pierre, 2026-11-27 11:27): read from the `Mode:` line of
-// docs/STATUS.md, on the time line; no line, or no STATUS, means pilote.
-test('--checkin: the work mode from docs/STATUS.md on the time line; none written means pilote', () => {
+// The work mode (docs/INTEGRATOR.md "Work modes"; Pierre, 2026-11-27 11:27, and 2026-12-04 20:57: a switch must not wait for
+// a PR): read from the git-ignored .claude/work-mode of the checkout, on the time line; no file means pilote, and
+// docs/STATUS.md no longer says the mode.
+test('--checkin: the work mode from .claude/work-mode on the time line; none written means pilote', () => {
   const s = setup();
-  assert.match(run(s).split('\n')[0], / · Mode: pilote \(no mode line in docs\/STATUS\.md: pilote until Pierre says otherwise\)$/);
+  const none = / · Mode: pilote \(no \.claude\/work-mode: pilote until Pierre says otherwise\)$/;
+  assert.match(run(s).split('\n')[0], none);
+  setMode(s, 'auto');
+  assert.match(run(s).split('\n')[0], / · Mode: auto \(\.claude\/work-mode\)$/);
+  setMode(s, 'pilote');
+  assert.match(run(s).split('\n')[0], / · Mode: pilote \(\.claude\/work-mode\)$/);
+  // Only a first line that is the mode counts; the second line (his words) is free text.
+  fs.writeFileSync(path.join(s.root, '.claude/work-mode'), 'auto\n');
+  assert.match(run(s).split('\n')[0], / · Mode: auto \(\.claude\/work-mode\)$/);
+  for (const bad of ['', 'automatic\n', 'Mode: auto\n', 'maybe auto\n', '\nauto\n']) {
+    fs.writeFileSync(path.join(s.root, '.claude/work-mode'), bad);
+    assert.match(run(s).split('\n')[0], none, JSON.stringify(bad));
+  }
+  // A STATUS line is no longer read: the mode is local, switched at once.
+  fs.rmSync(path.join(s.root, '.claude/work-mode'));
   fs.writeFileSync(path.join(s.root, 'docs/STATUS.md'), '# Status\n\nMode: auto (Pierre, a date)\n');
-  assert.match(run(s).split('\n')[0], / · Mode: auto \(docs\/STATUS\.md\)$/);
-  fs.writeFileSync(path.join(s.root, 'docs/STATUS.md'), '# Status\n\nMode: pilote (Pierre, a date)\n');
-  assert.match(run(s).split('\n')[0], / · Mode: pilote \(docs\/STATUS\.md\)$/);
-  assert.match(read('docs/STATUS.md'), /^Mode: (auto|pilote)\b/m, 'the real STATUS states the mode');
+  assert.match(run(s).split('\n')[0], none);
+  assert.doesNotMatch(read('docs/STATUS.md'), /^Mode:/m, 'the real STATUS no longer states the mode');
 });
 
 // REE-302 / REE-244, night of 2026-12-03/04: the check-ins skipped steps 3 and 4 and nothing printed showed it. The
@@ -201,7 +219,7 @@ test('--checkin: no warning in pilote or without a mode, none when nothing was e
   assert.ok(!/^⚠ No agent launched/m.test(out), 'a launch 10 minutes ago is fine');
   // No log at all cannot show an omission: said, no warning.
   const none = setup();
-  fs.writeFileSync(path.join(none.root, 'docs/STATUS.md'), 'Mode: auto\n');
+  setMode(none, 'auto');
   const o2 = run(none, '--at', '22:10');
   assert.match(o2, /^Last agent launch: none logged · last sweep: none logged \(no launch log\)$/m);
   assert.ok(!o2.includes('⚠'));
