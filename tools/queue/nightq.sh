@@ -25,11 +25,22 @@ ask_security() {
   ASK_DRAFTED=""
 }
 cd "$REPO_DIR" || exit 1
+# a wave started directly is durable too: its PRs are marked before anything can stop it (REE-121; a version PR keeps
+# its own label, lib.sh mark_queued)
+mark_queued "$QUEUE_LABEL" "$@"
+# a checkout that cannot refresh would skip every PR one by one: stop before the first, the PRs keep their place (REE-121)
+if ! why=$(checkout_ready); then log "queue not started: $why; the PRs stay queued: bash tools/queue/resume.sh once fixed"; exit 1; fi
+left=""
 for n in "$@"; do
+  # the PR before has left the queue (trained, skipped or closed): its label goes. A wave killed mid-PR never gets here,
+  # so that PR and the ones after it stay queued for resume.sh (REE-121)
+  [ -n "$left" ] && unqueue "$left"
+  left=$n
   # wait for any running train (never the waiter's own line: match the python process)
   while train_running; do sleep 30; done
   state=$(gh api $R/pulls/$n --jq .state)
-  if [ "$state" != "open" ]; then log "#$n: $state, skipped"; continue; fi
+  # an unreadable state skips the PR but keeps its place for resume.sh (REE-121)
+  if [ "$state" != "open" ]; then log "#$n: ${state:-unreadable}, skipped"; [ -n "$state" ] || left=""; continue; fi
   # a draft is its author's work in progress: never marked ready by the queue (ask_security)
   if [ "$(gh api $R/pulls/$n --jq .draft)" != "false" ]; then log "#$n: draft (or unreadable), skipped"; continue; fi
   # wait for checks (max ~40 min) and Codex's receipt on the head (max ~30 min more)
@@ -95,7 +106,11 @@ for n in "$@"; do
   # like a Codex finding (merge contract); "?" (unreadable) skips too
   case "$line" in *"unanswered@head: 0 |"*) ;; *) log "#$n: SKIPPED (findings or security comments on the head, not answered)"; continue;; esac
   # Refresh the integrator checkout. The train checks pending VERSION entries on the pinned head.
-  if ! git pull -q --ff-only; then log "#$n: SKIPPED (could not refresh the integrator checkout)"; continue; fi
+  # a refresh that fails would fail for every PR after it too: the wave stops and they all keep their place (REE-121)
+  if ! git pull -q --ff-only; then
+    log "#$n: SKIPPED (could not refresh the integrator checkout): wave stopped, #$n and the PRs after it stay queued: $(checkout_ready || true)"
+    exit 1
+  fi
   # The same full head must pass the gates and both train invocations.
   cur=$(gh api $R/pulls/$n --jq .head.sha)
   case "$cur" in "$(echo "$line" | awk '{print $3}')"*) ;; *) log "#$n: SKIPPED (head moved since the gates were read)"; continue;; esac
@@ -114,4 +129,5 @@ for n in "$@"; do
   # the train's one-line reuse audit, and in shadow mode whether the train agreed, whatever the outcome
   echo "$out" | grep -E '^Reuse (audit|shadow)' | while IFS= read -r l; do log "#$n $l"; done
 done
+[ -n "$left" ] && unqueue "$left"
 log "queue done"
