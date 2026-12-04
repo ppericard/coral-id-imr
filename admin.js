@@ -8988,7 +8988,10 @@ async function start() {
   try {
     let PJ;
     [DATA, AUTOQ, AUTOF, FU0, PICKS, SUG, , DUPS, CJ, METRICS, PRES, NAMEJ, PJ, GONE] = await Promise.all([
-      fetch('data.json', {cache: 'no-cache'}).then(r => r.json()),
+      // with the instance's course file laid on where data.json lacks the lecture's photo records (core.js courseLoad; REE-294 (b))
+      fetch('data.json', {cache: 'no-cache'})
+        .then(r => r.json())
+        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
       side('forms.json', 'gunsure'),
