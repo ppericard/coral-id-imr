@@ -194,6 +194,14 @@ below, the rule wins. Dated stories behind a habit are in git and the PRs.
   modèle léger, si c'est approprié évidemment»). A small task gets a small agent on a light model where it fits (the
   model table above). The integrator keeps the understanding, the questions to Pierre, the checks and the merges, and
   what only it can do («Sauf bien évidemment s'il y a des choses qu'il n'y a que toi qui peux faire», 06:34).
+- **The agent hands back at PR open; the integrator resumes it** (REE-229 P2a, a trial from 2026-11-26; Pierre,
+  2026-12-04 15:33: «ok» to option 2 of its day-7 report, Q459). For agents that open a PR, the agent builds, tests,
+  opens a ready PR, asks `@codex review` and hands back at once ([agent brief](../tools/agent-brief.md) "Push and
+  review"). The integrator resumes the same agent (`SendMessage`) on a finding, a red check or a conflict, and names a
+  replacement from the issue, PR and head only if the agent cannot be resumed. Subagents still never merge, and every
+  merge gate is unchanged (AGENTS.md "Working mode"). With two additions: (a) the queue's skip and a red train are the
+  notice, and the integrator sends each to the author at the same check-in; (b) each resume and each replacement gets
+  one line on the issue ([record](decisions/2026-12-04-hand-back-at-pr-open.md)).
 - **Pierre's follow-ups go to the running agent** with `SendMessage`, not to a new agent: he corrects the shape of a
   subject quickly.
 - **An interruption to ask a question is not a stop**: answer, then carry on.
