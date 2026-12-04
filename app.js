@@ -4695,8 +4695,20 @@ domReady.then(() => DATA || beforeData());
   }
 }
 // data.json with the instance's course file laid on where it lacks the lecture's photo records (core.js courseLoad,
-// withCourse; REE-294 (b)): the file is fetched only then. o: the fetch's options.
-const courseIn = (d, o) => courseLoad(d, () => getR('instances/imr/course.json?v=1', o).then(okJson));
+// withCourse; REE-294 (b)): the file is fetched only then. o: the fetch's options. The file laid on is a data file the
+// corals' units are made from: the data's version (FILEV, fileVer) is then data.json's and the file's together, so the
+// answers' content version (contentVer) counts it; data.json alone keeps its own, today's (docs/spec/sync.md).
+const courseIn = (d, o) => {
+  let lay = null;
+  return courseLoad(d, () =>
+    getR('instances/imr/course.json?v=1', o)
+      .then(okJson)
+      .then(L => (lay = L))
+  ).then(out => {
+    if (out !== d && lay) out[FILEV] = fileVer(d) + '+' + fileVer(lay);
+    return out;
+  });
+};
 Promise.all([
   getR('data.json?v=38')
     .then(r => (loadMark('pop', String(r.headers.get('x-served-by') || '').slice(0, 60)), r))
