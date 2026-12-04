@@ -2765,7 +2765,7 @@ const examReady = n => {
 // certain. Its state is on the level record (core.js merge.js ultKeep): ux {t0 its start, k answered, ok right, ts the
 // last change, at the answer clock then, e 'f' failed or 'p' passed}, never deleted (a merge keeps the later ts: a failure
 // or a new start is a newer ux), and um, the time it was passed. After a failure it opens again ULTX.wait answers later on
-// the answer clock (tally). Keyed on the subject's score tree, never on its name (rule S1): the sea slugs have none yet.
+// the answer clock (tally). Keyed on the subject's score tree, never on its name (rule S1): the fish and the sea slugs.
 // Starting values, the integrator's calls (design note §8): the wait, the photo band (ULTX.band, the quantiles of the unit's
 // rated difficulty), the draw by the score's weights with each family once, typed at the unit's usual share.
 const ULTX = {n: 150, miss: 7, wait: 100, band: [0.5, 0.9]};
@@ -2996,11 +2996,13 @@ const progPct = (L = slateGenera()) => Math.round((100 * L.reduce((t, n) => t + 
 // (core.js treeScore over its tree, app.js UNITS tree); null otherwise.
 // The sheet ranks the leaderboard by it (Code.gs board_), so the leaderboard and My progress show one scale.
 // In the app, a view of the state version (app.js stateView): headScoreCalc computes it once per version for its readers
-// (the header pill, My progress, the circle-3 gate app.js treeC3, the achievements); its readers never change it.
+// (the header pill, My progress, the circle-3 gate app.js treeC3, the achievements); its readers never change it. Each
+// unit's bar is read through genScore, the view the draw and the levels already compute in the same version, so an
+// answer computes a met unit's bar once (core.js treeScore bar).
 const headScoreCalc = () => {
   const U = typeof UNITS === 'object' ? UNITS[SUBJ.id] : null,
     T = SUBJ.score && U && U.tree ? U.tree() : null;
-  return T ? treeScore(P, T, SUBJ.score) : null;
+  return T ? treeScore(P, T, SUBJ.score, genScore) : null;
 };
 const headScore = typeof stateView === 'function' ? stateView('headScore', headScoreCalc) : headScoreCalc;
 // The headline % (the header pill, My progress's ring, the achievements, the update card): the subject's global score,

@@ -724,6 +724,7 @@ const DOC_MARKS = {
   'tools/studies/ree284/README.md': [3, 130], // new, 2026-11-27: the fictional-edition probe (REE-284)
   'tools/studies/ree319/README.md': [3, 130], // new, 2026-11-27: REE-319's specimen-overlap scripts and their inputs
   'tools/studies/ree256/README.md': [6, 260], // new, 2026-12-02: REE-256's §4 part B check on a real extract, its inputs
+  'tools/studies/ree306/README.md': [3, 160], // new, 2026-12-04: REE-306's growth-form accuracy script and its inputs
   'tools/studies/ree26/README.md': [4, 130], // new, 2026-12-03: REE-26's L12 count of the false alarms on the real log
   'tools/sync/changes/README.md': [2, 130]
 };
