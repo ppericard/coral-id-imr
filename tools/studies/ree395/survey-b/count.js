@@ -15,6 +15,30 @@
 const fs = require('fs'),
   path = require('path');
 
+// After a miss (shown u, name given a), is answer b a return of the mix-up pair? One of the two units is asked and the
+// other is among its choices; an unrelated unit asked with both offered is not one.
+const pairReturn = (m, b) =>
+  !!m.a && m.a !== m.u && ((b.u === m.u && b.ch.includes(m.a)) || (b.u === m.a && b.ch.includes(m.u)));
+// One descriptor value for a question: the value every photo shown shares; "mixed" when they differ; "partly unknown"
+// when some photo has none (its description is incomplete); "unknown" when none has one.
+const oneValue = (photos, get) => {
+  const V = photos.map(get),
+    known = V.filter(x => x !== null && x !== undefined && x !== '');
+  if (!known.length) return 'unknown';
+  if (known.length < V.length) return 'partly unknown';
+  const u = [...new Set(known.map(String))];
+  return u.length === 1 ? u[0] : 'mixed';
+};
+// An observation's key: an iNaturalist URL and its bare number (tree game records) are one observation.
+const obsKey = o => {
+  const m = /(?:^|\/observations\/)(\d+)\/?$/.exec(String(o == null ? '' : o).trim());
+  return m ? 'inat:' + m[1] : o ? String(o) : null;
+};
+if (require.main !== module) {
+  module.exports = {pairReturn, oneValue, obsKey};
+  return;
+}
+
 const argv = process.argv.slice(2);
 const RAW = argv[0];
 const opt = k => {
@@ -150,7 +174,7 @@ const walk = (x, file) => {
   if (!x || typeof x !== 'object') return;
   if (typeof x.f === 'string' && x.f && (x.o || x.t || x.e !== undefined)) {
     const P = (PH[x.f] = PH[x.f] || {});
-    if (x.o && !P.o) P.o = String(x.o).replace(/^https?:\/\/www\.inaturalist\.org\/observations\//, 'inat:');
+    if (x.o && !P.o) P.o = obsKey(x.o);
     if (x.t && !P.t) P.t = String(x.t);
     const e = Number(x.e);
     if (e >= 1 && e <= 5 && P.e === undefined) P.e = e;
@@ -357,10 +381,7 @@ const photoTab = {};
 R.photos = photoTab;
 
 /* ---------- 4. descriptors of a photo: judged ease, view, conditions ---------- */
-const one = (r, f) => {
-  const v = [...new Set(r.photos.map(f).filter(x => x !== null && x !== undefined && x !== ''))];
-  return v.length === 0 ? 'unknown' : v.length === 1 ? String(v[0]) : 'mixed';
-};
+const one = (r, f) => oneValue(r.photos, f);
 const coral = scored.filter(r => r.s === 'coral'),
   fish = scored.filter(r => r.s === 'fish'),
   slug = scored.filter(r => r.s === 'seaslug');
@@ -493,7 +514,7 @@ const KINDS = {
     return oa.length > 0 && ob.length > 0 && !ob.some(o => oa.includes(o));
   },
   unit: (a, b) => a.u === b.u,
-  pair: (a, b) => a.a && a.a !== a.u && [a.u, a.a].every(x => x === b.u || b.ch.includes(x))
+  pair: (a, b) => pairReturn(a, b)
 };
 const rep = {};
 const loop = {};

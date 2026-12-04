@@ -14,7 +14,7 @@ the format's offset (`core/elo.js` `fmtOffsetsOf`), so a format's figure include
 ## Summary
 
 1. **The log is fresh, today's answers included** [measured]. 10,365 answer rows from 2026-11-01 19:54 to 2026-12-04
-   20:56 (sheet time zone Asia/Taipei, UTC+8, the same as Manila; the newest row's UTC offset is +480 minutes). Today:
+   20:56 (sheet time zone Asia/Taipei, UTC+8, the same as Manila; the newest row's UTC offset is +480, i.e. UTC+8). Today:
    320 rows, rows 10047 to 10366, the first at 16:29; 108 between 16:00 and 18:00, all from one device (the coral player of
    this afternoon). Every row of today comes after every older row: the tab is in order.
 2. **Who played** [measured]. 17 devices since the Device column began (row 4268, 2026-11-08 21:14): 12 with 100 answers
@@ -41,8 +41,8 @@ the format's offset (`core/elo.js` `fmtOffsetsOf`), so a format's figure include
    217 times (19%), against 423 of 4,949 right answers (8.5%): a missed photo returns about 2.2 times as often. Its right %
    on return: 58% at 11-30 answers later, 68% at 31-100, 66% beyond. Another photo of the same specimen came back 3 times
    only. Of 1,212 photos a device missed, 979 were never answered right by it, 86 were missed twice or more, 17 three
-   times or more. The mix-up pair came back after 1,085 of the misses, 695 of them within 2 answers (the Again).
-8. **Sessions and the one-tap answers** [measured]. 54 sessions (a gap over 30 minutes ends one; 10 or 60 minutes give 61
+   times or more. The mix-up pair came back after 1,084 of the misses, 676 of them within 2 answers (622 by the Again).
+8. **Sessions and the one-tap answers** [measured]. 54 sessions (a 30-minute gap ends one; the 10-minute or 60-minute cut gives 61
    and 50), median 67 answers. 37% end on a miss, against a miss rate of about 19%; the last 5 answers of a session of 10
    or more are right 77% of the time against 81% over the whole session. 332 one-tap pulses from 23 devices, 70 of them
    rated (57 ok, 12 easy, 1 hard), 262 dismissed.
@@ -61,7 +61,7 @@ The newest row, 10366, is 2026-12-04 20:56 with a UTC offset of 480 (the device 
 | Data rows (row 1 is the header) | 10,365 (rows 2 to 10366) |
 | Last row before today | 10046, 2026-12-03 22:29 |
 | Today's rows | 320, rows 10047 to 10366, from 16:29 |
-| Today by hour | 16 h: 81, 17 h: 27, 18 h: 18, 20 h: 194 |
+| Today by hour | 16:00-16:59: 81; 17:00-17:59: 27; 18:00-18:59: 18; 20:00-20:59: 194 |
 | Today between 12:00 and 18:00 | 108, one device |
 | Today's devices | 3 (164, 146 and 10 answers) |
 | Reports tab | 36 reports, the last 4 dated 2026-12-04 (the Time column only was read) |
@@ -130,7 +130,7 @@ not logged yet [measured: no such mode].
 | Subject | Photos shown per question | Photos | Answers per photo: median (quartiles, max) | Photos ≥ 10 answers | Photos with ≥ 3 devices | Answers with an observation | Observations | Answers per observation: median (max) | Observations ≥ 10 answers |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Corals | 1: 5,130; 2: 1,167; 3: 279 | 1,655 | 4 (3-6, 35) | 132 | 694 | 5,808 | 1,111 | 4 (31) | 115 |
-| Fish | 1: 3,611 | 2,895 | 1 (1-1, 7) | 0 | 30 | 3,003 | 2,471 | 1 (7) | 0 |
+| Fish | 1: 3,611 | 2,895 | 1 (1-1, 7) | 0 | 30 | 3,003 | 2,470 | 1 (7) | 0 |
 | Sea slugs | 1: 168 | 163 | 1 (1-1, 2) | 0 | 0 | 168 | 163 | 1 (2) | 0 |
 
 [inferred] A coral photo's own part (β_x) rests on about 4 answers from 2 devices at the median: shrinkage toward its
@@ -140,8 +140,8 @@ observation has one answer at the median: nothing below the species can be estim
 
 ## 5. Descriptors of a photo and its conditions
 
-[measured] One descriptor value per question: the value when every photo shown shares it, "mixed" otherwise, "unknown"
-when no photo has it. Right % is held near the aim by the engine for every player (rule L12), so right − expected is the
+[measured] One descriptor value per question: the value when every photo shown shares it, "mixed" when described photos
+differ, "partly unknown" when some photo shown has no description, "unknown" when none has one. Right % is held near the aim by the engine for every player (rule L12), so right − expected is the
 column to read; the logged Expected already includes the judged ease where the app reads it (fish), so a gradient in that
 column says how far the app's use of the ease misses, not the ease's effect.
 
@@ -157,15 +157,17 @@ column says how far the app's use of the ease misses, not the ease's effect.
 | | fair | 3,980 | 78.3 | +4.6 | 15 |
 | | poor | 160 | 81.3 | +9.5 | 12 |
 | | mixed | 371 | 84.1 | +9.0 | 13 |
-| Sharpness (tertile of the described photos) | high | 1,905 | 79.3 | +5.3 | 14 |
-| | mid | 1,784 | 81.8 | +8.6 | 14 |
-| | low | 1,702 | 80.1 | +4.8 | 15 |
+| Sharpness (tertile of the described photos) | high | 1,887 | 79.2 | +5.2 | 14 |
+| | mid | 1,759 | 81.8 | +8.5 | 14 |
+| | low | 1,691 | 80.1 | +4.7 | 15 |
 | | mixed | 821 | 78.2 | +3.1 | 14 |
+| | partly unknown | 54 | 85.2 | +14.4 | 6 |
 | Source | iNaturalist | 4,865 | 78.7 | +5.6 | 15 |
 | | the admin's own | 943 | 83.1 | +6.3 | 15 |
 | | IMR lecture | 677 | 82.3 | +5.8 | 14 |
 
-Unknown on 70 to 364 answers per descriptor.
+Unknown on 70 to 364 answers per descriptor. "Partly unknown" (some photos of a several-photo question described, others
+not) is kept apart: 54 answers, sharpness only.
 
 **Fish** (`analysis.js` `photoMetaFish`; 608 answers, 17%, on photos with no judged record).
 
@@ -245,8 +247,9 @@ guess that the k2 and k3 offsets measure how far the wrong choices are; S5 decid
 
 [measured] Per device, in time order (6,090 answers, 17 devices). For each answer, the next answer of the same device
 that shares the photo (any photo shown), another photo of the same observation, another observation of the same species
-and unit, the same unit, or, after a miss, both units of the mix-up in play (the unit shown and the name given, one asked
-and the other among the choices). Lag in answers; "right %" on the return.
+and unit, the same unit, or, after a miss, both units of the mix-up in play (the unit shown and the name given: one of
+the two asked and the other among the choices; an unrelated unit asked with both offered does not count). An observation
+is one key whether its record gives its URL or its bare number. Lag in answers; "right %" on the return.
 
 | Kind | After a miss: returned / misses | After a right answer: returned / rights |
 | --- | --- | --- |
@@ -254,18 +257,18 @@ and the other among the choices). Lag in answers; "right %" on the return.
 | Another photo of the same specimen | 3 / 1,141 | 13 / 4,949 |
 | Another specimen of the same species | 459 / 1,141 (40.2%) | 1,877 / 4,949 (37.9%) |
 | Same unit | 1,043 / 1,141 (91.4%) | 4,214 / 4,949 (85.1%) |
-| The mix-up pair | 1,085 / 1,141 (95.1%) | not applicable |
+| The mix-up pair | 1,084 / 1,141 (95.0%) | not applicable |
 
 **By lag, after a miss** (returns, right % on return; the route is the selection record's, else the format).
 
 | Lag (answers) | Same photo | Another specimen, same species | Same unit | Mix-up pair |
 | --- | --- | --- | --- | --- |
-| 1-2 | 1, 100% | 74, 69% (Again 71) | 357, 77% (Again 339) | 695, 77% (Again 582) |
-| 3-5 | 1, 100% | 56, 77% | 169, 79% | 212, 76% |
-| 6-10 | 0 | 35, 71% | 112, 64% | 50, 56% |
-| 11-30 | 24, 58% | 92, 78% | 200, 79% | 63, 73% |
-| 31-100 | 74, 68% (Duel tab 16) | 122, 69% | 166, 68% | 54, 67% |
-| over 100 | 117, 66% (Duel tab 54) | 80, 73% | 39, 80% | 11, 91% |
+| 1-2 | 1, 100% | 74, 69% (Again 71) | 357, 77% (Again 339) | 676, 77% (Again 622) |
+| 3-5 | 1, 100% | 56, 77% | 169, 79% | 227, 75% |
+| 6-10 | 0 | 35, 71% | 112, 64% | 49, 57% |
+| 11-30 | 24, 58% | 92, 78% | 200, 79% | 62, 68% |
+| 31-100 | 74, 68% (Duel tab 16) | 122, 69% | 166, 68% | 56, 68% |
+| over 100 | 117, 66% (Duel tab 54) | 80, 73% | 39, 80% | 14, 86% |
 
 The same photo after a right answer, for comparison: 81% at 31-100 answers, 83% beyond.
 
@@ -281,14 +284,14 @@ the same photo) can be compared only between "same photo" (217) and "same specie
 
 ## 8. Sessions, their ends, and the one-tap answers
 
-[measured] Sessions per device, a gap of more than 30 minutes ending one (a declared cut for counting, not a rule;
-10 and 60 minutes give the same picture).
+[measured] Sessions per device, a gap longer than the 30-minute cut ending one (a declared cut for counting, not a rule;
+the 10-minute and 60-minute cuts give the same picture).
 
 | Gap | Sessions | Length: median (quartiles, max) | ≥ 10 | ≥ 100 | Ends on a miss | Right % of the last 5 (sessions ≥ 10) | Right % over the session |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 10 min | 61 | 52 (11-101, 789) | 48 | 16 | 36.1% | 76.7 | 80.6 |
-| 30 min | 54 | 67 (16-110, 789) | 45 | 18 | 37.0% | 77.3 | 80.5 |
-| 60 min | 50 | 67 (16-110, 789) | 41 | 17 | 38.0% | 77.6 | 80.5 |
+| 10-minute | 61 | 52 (11-101, 789) | 48 | 16 | 36.1% | 76.7 | 80.6 |
+| 30-minute | 54 | 67 (16-110, 789) | 45 | 18 | 37.0% | 77.3 | 80.5 |
+| 60-minute | 50 | 67 (16-110, 789) | 41 | 17 | 38.0% | 77.6 | 80.5 |
 
 [inferred] Sessions end on a miss about twice as often as a random answer is a miss; with 45 to 54 sessions over 17
 devices this is a lead for S1's engagement measures, not an estimate.
