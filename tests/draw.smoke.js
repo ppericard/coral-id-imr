@@ -328,6 +328,119 @@ const server = http.createServer((req, res) => {
         fails.push('typed trial: no question flagged in 300 on genera with 20 right answers and an ability of 1.5');
       if (!n.hiT || n.hiT > 0.8 * n.hi || n.loT || n.lo < 50)
         fails.push(`typed questions: ${n.hiT} of ${n.hi} on genera from 85%, ${n.loT} of ${n.lo} on genera under ${100 * TYPED.from}%`);
+      // The selection record on every route (REE-377 step 2; quiz.js selPlan, model.js shadowDraw; docs/LEARNING.md
+      // "Selection in shadow"): every photo-quiz answer logs its question's record (sl), its route the one that chose the
+      // question, its planned chance the scored one when nothing changed between plan and screen, and the Duel tab's too.
+      // It changes nothing else: from the same state on the same seed, the questions and every value logged but sl are the
+      // same with the record built and without it (selPlan and shadowDraw off). A third run, on again, is the control: it
+      // says the harness itself repeats.
+      {
+        const P0 = JSON.parse(JSON.stringify(P)),
+          LS0 = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])),
+          S0 = JSON.stringify(session),
+          Q0 = JSON.stringify(SEENQ),
+          sp0 = window.selPlan,
+          sd0 = window.shadowDraw,
+          la0 = window.logAnswer,
+          seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647,
+          // a logged entry without its id, time, clock and record; the progress without its clock readings
+          bare = a =>
+            JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k]) => !['id', 't', 'rt', 'tz', 'zm', 'sl'].includes(k)))),
+          noTime = o =>
+            JSON.stringify(o, (k, v) =>
+              (typeof v === 'number' && v > 1e12) || (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) ? undefined : v
+            );
+        const play = on => {
+          localStorage.clear();
+          Object.entries(LS0).forEach(([k, v]) => localStorage.setItem(k, v));
+          Object.keys(P).forEach(k => delete P[k]);
+          Object.assign(P, JSON.parse(JSON.stringify(P0)));
+          stateBump('rec');
+          HOLDS = Number(store.get(HOLDK(), 0)) || 0;
+          session = JSON.parse(S0);
+          SEENQ = JSON.parse(Q0);
+          dropPlans();
+          NEXTQ = null;
+          rematch = [];
+          twoAt = -Infinity;
+          twoPair = '';
+          lastQs = [];
+          last = null;
+          SELQ = null;
+          Math.random = seeded(2027);
+          window.selPlan = on ? sp0 : () => null;
+          window.shadowDraw = on ? sd0 : () => null;
+          const log = [],
+            qs = [];
+          window.logAnswer = a => (log.push(a), la0(a));
+          for (let i = 0; i < 160; i++) {
+            quizPhoto();
+            document.querySelectorAll('.unlock').forEach(x => x.remove());
+            const q = SHOWNQ,
+              t = q[1],
+              flags = ['again', 'auto', 'findx', 'warm', 'typed', 'custom', 'trial'].map(f => !!q[f]);
+            qs.push(JSON.stringify([q[0], t, q[2], q[3], (q[4].shown || []).map(p => p.f), !!q[4].exam, q[5] || 0, ...flags]));
+            // a miss now and then, which queues an Again
+            const wrong = i % 5 === 4 && (q[2] || []).find(n => n !== t);
+            say(wrong || t);
+          }
+          window.selPlan = sp0;
+          window.shadowDraw = sd0;
+          window.logAnswer = la0;
+          return {log, qs, P: noTime(P)};
+        };
+        const on = play(true),
+          off = play(false),
+          again = play(true),
+          same = (x, y) => x.qs.join() === y.qs.join() && x.log.map(bare).join() === y.log.map(bare).join() && x.P === y.P;
+        if (!same(on, again)) fails.push('selection record: the harness does not repeat (two runs with the record differ)');
+        else if (!same(on, off)) {
+          const i = on.qs.findIndex((x, j) => x !== off.qs[j]),
+            j = on.log.findIndex((a, k) => bare(a) !== bare(off.log[k] || {}));
+          fails.push(
+            `selection record: the questions or the values logged differ with the record off (question ${i}: ${on.qs[i]} / ${off.qs[i]}; answer ${j}: ${on.log[j] && bare(on.log[j])} / ${off.log[j] && bare(off.log[j])})`
+          );
+        }
+        if (off.log.some(a => a.sl)) fails.push('selection record: an answer logged one with selPlan and shadowDraw off');
+        // Every photo-quiz answer carries a record that the sheet keeps whole, by the route that chose its question.
+        const routes = {};
+        on.log.forEach((a, i) => {
+          const r = a.sl,
+            q = JSON.parse(on.qs[i]),
+            [again, auto, findx, warm] = q.slice(7),
+            want = q[5] ? 'exam' : again ? 'again' : auto ? 'duel' : findx ? 'findx' : warm ? 'comeback' : null;
+          if (!r || JSON.stringify(selCheck(r)) !== JSON.stringify(r))
+            return fails.push(`selection record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
+          routes[r.r] = (routes[r.r] || 0) + 1;
+          if (want ? r.r !== want : !['draw', 'open'].includes(r.r))
+            fails.push(`selection record of answer ${i} (${a.m}): route ${r.r}, not ${want || 'draw'}`);
+          if (
+            r.v !== SEL_V ||
+            typeof r.t !== 'number' ||
+            typeof r.pp !== 'number' ||
+            typeof r.pd !== 'number' ||
+            Math.abs(r.pp - r.pd) > 0.02
+          )
+            fails.push(`selection record of answer ${i} (${a.m}): planned ${r.pp}, scored ${r.pd}`);
+          if (r.r === 'again' ? !(r.wa >= CONTRAST.GAP) : 'wa' in r)
+            fails.push(`selection record of answer ${i} (${a.m}): the waiting age ${r.wa} on route ${r.r}`);
+          if (r.r !== 'draw' && (r.sa || r.sb || r.pl))
+            fails.push(`selection record of answer ${i} (${a.m}): shadow choices on route ${r.r}`);
+        });
+        if (on.log.length !== 160 || !routes.draw || !routes.again)
+          fails.push(`selection record: ${on.log.length} answers logged, routes ${JSON.stringify(routes)} (draw and again expected)`);
+        // The Duel tab (planDuel): route duel, its mode quiz-duel.
+        const dlog = [];
+        window.logAnswer = a => (dlog.push(a), la0(a));
+        for (let i = 0; i < 5; i++) {
+          quizDuel();
+          if (!SELQ) break;
+          say(SELQ.t);
+        }
+        window.logAnswer = la0;
+        if (!dlog.length || dlog.some(a => !/^quiz-duel/.test(a.m) || !a.sl || a.sl.r !== 'duel' || Math.abs(a.sl.pp - a.sl.pd) > 0.02))
+          fails.push(`selection record in the Duel tab: ${JSON.stringify(dlog.map(a => [a.m, a.sl]))}`);
+      }
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
       const typedQ = () => {
         for (let i = 0; i < 200; i++) {

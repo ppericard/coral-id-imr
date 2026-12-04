@@ -574,9 +574,8 @@ above and real use, the change being one switch (`REACH` 0), decide.
 On every ordinary draw the device also computes what two candidate selectors would have chosen among the same offers, and
 the chance of the question it serves (REE-377; Pierre, 2026-12-02 07:28 Manila, decisions 3 and 5 of the REE-374
 comparison: «3 ok», «5 ok»; the design is [the note](reviews/2026-12-02-selection-record-design.md)). Nothing is served from
-it and nothing is logged yet: the game keeps asking what the draw above chose, and the record stays in memory on the
-question (`quiz.js` `planPhoto`: `sl`, with `po`, the served offer's chance). The sheet part, the record's place in the
-log, is the note's step 2.
+it: the game keeps asking what the draw above chose. Every question carries a selection record, which its answer logs
+(below, "The record").
 
 - **Where.** The ordinary draw of the photo quiz only: not a unit's cards or its first question, a comeback, an exam
   question, the custom quiz, nor an Again, a duel or a Find the X. `model.js` `shadowDraw`; `SHADOW` 0 turns it off.
@@ -610,8 +609,21 @@ log, is the note's step 2.
   `near` case and its 0.20 are this build's reading of the note's "none in the band: the closest" (a band widened once).
 - **The record** (`selRec`; keys `v t ta r pp pd wa sa sb fb pl`, in that order, a key with no value left out). `v` is `SEL_V`,
   raised by one whenever the served policy or a selector changes; `sa`, `sb`: `[unit, chance]`; `pl`: 8 characters of a hash
-  of the sorted units in play (`poolStamp`), which moves only when a setting changes the pool. Only the ordinary draw has it
-  in this step; `r` is `draw`.
+  of the sorted units in play (`poolStamp`), which moves only when a setting changes the pool. The ordinary draw's comes
+  from the shadow (`r` `draw`). Every other question's is made when it is planned (`quiz.js` `selPlan`: `v`, `t`, `ta`,
+  `r`, `pp`, and an Again's waiting age `wa`, the answers since its mix-up was queued), by the route that chose it: `open`
+  (on one of the first cards, or due after its card), `again`, `duel` (one slipped into the quiz, and the Duel tab's,
+  `planDuel`), `findx`, `exam` (a mastery exam question, and the ultimate exam's, `quizUltimate`: its mode's `|u` tells
+  them apart), `comeback`, `custom`; an ordinary draw with a card of its own beside it is `draw` with no shadow. Its `pp`
+  is `plannedP` with the format's offset read from the mode the answer will carry and a comeback's recall. A kept question
+  keeps its record (`pendRec`, `pendBuild`). The answer adds `pd` and logs the record as the entry's `sl` (`recordAnswer`;
+  `SELQ` holds the record of the question on screen); the sheet keeps it in the Answers' Context as `s` (`core.js`
+  `selCheck`; docs/spec/answer.md "Context"), no new column. Like the shadow, `selPlan` writes nothing and draws no random
+  number, so the questions and every value logged but `sl` are the same with the record or without it
+  (`tests/draw.smoke.js`). Logged only: the replay never reads it, so no rules version (rule D5). Other games (live, a
+  surprise card) have no record.
+- **The reading** (rule L12) is the note's section 6, without its gate of a hand-set size: when the log holds enough is
+  left to REE-393's data-derived approach ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
   computed; nothing grows with the history or the photos, but the once-a-data-version `drawPhotos` fill now also lists each
   unit's observations. `tools/answercost.js` holds every ceiling of `tools/answercost-budget.json` as it stands; if one fails,

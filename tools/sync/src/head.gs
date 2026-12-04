@@ -43,7 +43,9 @@ const LABELS = {ok: 'Learned', mid: 'Learning', weak: 'Review', new: ''};
 //   lower-case letters and digits (docs/ROADMAP.md "Content versions and duplicate-safe answers"). Logged only.
 // - Context (from v239): what produced the answer, as JSON: the app's part (cx: b its build, r its subject's rules
 //   version, f the record format; core.js ctxRec keeps each that checks) and this script's VERSION (v), written for every
-//   answer it logs, an old app's included (context_). Rows logged before the column existed stay blank. Logged only.
+//   answer it logs, an old app's included (context_). Rows logged before the column existed stay blank. From vNEXT, the
+//   answer's selection record (sl: how its question was chosen; core.js selCheck) as s, when the app sent one that
+//   checks. Logged only.
 // - Offered (from v239): every stimulus the question showed with its role (of: core.js offerOf), as JSON, blank when
 //   any item fails its check (core.js offerRec: 12 items, a unit or a photo 80 characters, the cell 2,000). Logged only.
 // The answer-level fields name no one, so they travel with their row (merge, delete, archive).

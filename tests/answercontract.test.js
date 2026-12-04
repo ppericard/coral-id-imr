@@ -131,6 +131,10 @@ function recorder(SUBJ, SYNC, extra = {}) {
     offerOf: C.offerOf,
     uplain: () => false,
     kindOf: () => '',
+    // The selection record (quiz.js recordAnswer adds pd to the question's sl: model.js selRec and r2, core.js holdE).
+    selRec: o => Object.fromEntries(C.SEL_KEYS.filter(k => o[k] !== undefined && o[k] !== '').map(k => [k, o[k]])),
+    r2: x => Math.round(x * 100) / 100,
+    holdE: C.holdE,
     ...extra
   };
   vm.createContext(ctx);
@@ -139,8 +143,19 @@ function recorder(SUBJ, SYNC, extra = {}) {
 }
 const CORAL = () => C.subjectOf('coral');
 const CH = ['coral:genus:Acropora', 'coral:genus:Montipora', 'coral:genus:Pocillopora', 'coral:genus:Porites'];
-// Three coral answers that carry every field a coral answer can: a right photo-quiz answer with its seconds and a photo
-// enlarged, a Find the X miss (the photo tapped, pa), a typed miss (the text, its spelling step, a try refused).
+// Three coral answers that carry every field a coral answer can: a right photo-quiz answer with its seconds, a photo
+// enlarged and its question's selection record (sl: quiz.js selPlan, model.js shadowDraw; the answer adds pd), a Find the X
+// miss (the photo tapped, pa), a typed miss (the text, its spelling step, a try refused).
+const SL = {
+  v: 1,
+  t: 0.85,
+  r: 'draw',
+  pp: 0.77,
+  sa: ['coral:genus:Montipora', 0.81],
+  sb: ['coral:genus:Porites', 0.9],
+  fb: 'one',
+  pl: 'k3x9a0b2'
+};
 const CORAL_Q = [
   {
     cur: 'quiz',
@@ -150,7 +165,8 @@ const CORAL_Q = [
     k: 4,
     chs: CH,
     ph: ph('acropora-wide-1'),
-    tm: {rt: 4.2, zm: 1}
+    tm: {rt: 4.2, zm: 1},
+    sl: SL
   },
   {
     cur: 'quiz',
@@ -325,10 +341,10 @@ const answersTab = s => {
   return {H, R, byId: id => R.find(r => r[H.indexOf('Id')] === id)};
 };
 // What logAnswers_ writes in a field's column, from the entry sent: blank for a field the entry has none of; the Context
-// always, the script's version added (Code.gs context_).
+// always, the script's version added, then the selection record as s when it checks (Code.gs context_: cx and sl share it).
 const cellOf = (a, key) =>
-  key === 'cx'
-    ? JSON.stringify({...C.ctxRec(a.cx), v: VERSION})
+  key === 'cx' || key === 'sl'
+    ? JSON.stringify({...C.ctxRec(a.cx), v: VERSION, ...(C.selCheck(a.sl) ? {s: C.selCheck(a.sl)} : {})})
     : a[key] === undefined
       ? ''
       : ['sc', 'rj', 'of'].includes(key)
@@ -341,8 +357,12 @@ test('the field table of docs/spec/answer.md names every key the producers build
   assert.ok(keys.length >= 20, 'the table is read: ' + keys.join(' '));
   assert.strictEqual(new Set(keys).size, keys.length, 'a key once');
   // The Answers columns: the table's, and the two a send gives every row (the account's name, the device's id: Code.gs
-  // logAnswers_ name, dev), in Code.gs LOG; none left out.
-  eq([...FIELDS.map(f => f.col), 'Name', 'Device'].sort(), [...LOG].sort());
+  // logAnswers_ name, dev), in Code.gs LOG; none left out. Two keys share one column: cx and sl, the Context.
+  eq([...new Set([...FIELDS.map(f => f.col), 'Name', 'Device'])].sort(), [...LOG].sort());
+  eq(
+    FIELDS.filter(f => f.col === 'Context').map(f => f.key),
+    ['cx', 'sl']
+  );
   // Code.gs logAnswers_ reads exactly the table's keys from an entry (the rest of an entry is never stored).
   const intake = whole(CODE, 'function logAnswers_(name, answers, seen0, dev){', 'Code.gs');
   eq([...new Set(intake.match(/\ba\.[a-z]+\b/g).map(x => x.slice(2)))].sort(), [...keys].sort());
@@ -559,11 +579,11 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
   for (const a of [quiz, find, typed, duel, live, sci])
     eq(
       a.cx,
-      {b: '900-abc1234', r: C.rvOf('coral'), f: 2},
-      'the build, the coral rules version, the format (2: the corals’ units are spelt in the scheme)'
+      {b: '900-abc1234', r: C.rvOf('coral'), f: C.SEL_FMT},
+      'the build, the coral rules version, the format (3: the corals’ units are spelt in the scheme, and the selection record)'
     );
-  // (record format 2: the fish's units are spelt in the id scheme, ansFmtOf)
-  for (const a of [fish, wink]) eq(a.cx, {b: '900-abc1234', r: C.rvOf('fish'), f: 2}, "the fish's own rules version");
+  // (record format 3: the fish's units are spelt in the id scheme, ansFmtOf)
+  for (const a of [fish, wink]) eq(a.cx, {b: '900-abc1234', r: C.rvOf('fish'), f: C.SEL_FMT}, "the fish's own rules version");
   assert.notStrictEqual(C.rvOf('fish'), C.rvOf('coral'), 'two rules versions told apart');
   for (const a of SYNC.log) assert.ok(C.offerRec(a.of), `${a.m}: the sheet keeps it whole`);
   // Logged: the Context with the script's version added, the Offered as sent.
@@ -575,7 +595,8 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
     cx = H.indexOf('Context'),
     of = H.indexOf('Offered');
   eq(H.slice(-2), ['Context', 'Offered'], 'the two new columns at the end');
-  assert.strictEqual(byId(quiz.id)[cx], JSON.stringify({b: '900-abc1234', r: C.rvOf('coral'), f: 2, v: VERSION}));
+  assert.strictEqual(byId(find.id)[cx], JSON.stringify({b: '900-abc1234', r: C.rvOf('coral'), f: C.SEL_FMT, v: VERSION}));
+  assert.strictEqual(byId(quiz.id)[cx], JSON.stringify({b: '900-abc1234', r: C.rvOf('coral'), f: C.SEL_FMT, v: VERSION, s: quiz.sl}));
   for (const a of sent) assert.strictEqual(byId(a.id)[of], JSON.stringify(a.of), a.m);
   // An old app (no cx, no of): the Context says the script that logged it, the Offered is blank. A Context field that
   // fails its check is left out; an Offered with one item that fails is blank, never a part of what was shown.
@@ -584,10 +605,10 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
     t.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [e], av: '900-x'});
     return answersTab(t).byId(e.id)[LOG.indexOf(x)];
   };
-  const bare = (({cx: _, of: __, ...x}) => x)(quiz);
+  const bare = (({cx: _, of: __, sl: ___, ...x}) => x)(quiz);
   assert.strictEqual(one(bare, 'Context'), JSON.stringify({v: VERSION}));
   assert.strictEqual(one(bare, 'Offered'), '');
-  assert.strictEqual(one({...quiz, cx: {b: '=HYPERLINK("x")', r: -1, f: 1, v: 999}}, 'Context'), JSON.stringify({f: 1, v: VERSION}));
+  assert.strictEqual(one({...bare, cx: {b: '=HYPERLINK("x")', r: -1, f: 1, v: 999}}, 'Context'), JSON.stringify({f: 1, v: VERSION}));
   for (const bad of [
     [...quiz.of, ['x', 'coral:genus:Acropora', 's']],
     [...quiz.of, ['c', 'coral:genus:Acropora', 'latin']],
@@ -618,9 +639,92 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
     t.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': '{}'}, summary: {}, answers: L, av: '900-x'});
     return t.get({name: 'Ana', pin: '1234', rv: '0', av: '900-x'}).replay;
   };
-  const without = sent.map(({cx: _, of: __, ...x}) => x);
+  const without = sent.map(({cx: _, of: __, sl: ___, ...x}) => x);
   eq(replay(sent).rec, replay(without).rec);
   eq(C.logRow(sent[0], 'me'), C.logRow(without[0], 'me'), "the device's own rows too");
+});
+
+// The selection record (REE-377 step 2; docs/LEARNING.md "Selection in shadow"; docs/spec/answer.md "Context"): the entry's
+// sl, which the answer completes with pd, is kept in the Context as s after the script's version; each key checked, an
+// unknown one left out, a record with a key that fails (or past SEL_MAX characters, or with no v or route) left out whole,
+// the answer logged as ever. Logged only: the sheet's replay and the device's rows are the same with it and without it, so
+// no rules version (rule D5).
+test('the selection record: logged in the Context as s, each key checked, the replay unchanged with it or without it', async () => {
+  const SYNC = {name: 'Ana', pin: '1234', log: []};
+  coralAnswers(recorder(CORAL(), SYNC));
+  const [quiz, find] = copy(SYNC.log);
+  // The answer adds the prediction as scored (pd: the scorer's e with its format's offset, core.js holdE, to 0.01) to the
+  // question's record, in the record's key order; an answer whose question has none carries none.
+  eq(Object.keys(quiz.sl), ['v', 't', 'r', 'pp', 'pd', 'sa', 'sb', 'fb', 'pl']);
+  eq({...quiz.sl, pd: undefined}, {...SL, pd: undefined});
+  assert.strictEqual(quiz.sl.pd, Math.round(100 * C.holdE(quiz.e, quiz.m, quiz.ch, quiz.sc)) / 100);
+  assert.ok(!('sl' in find), 'no record, no key');
+  eq(C.selCheck(quiz.sl), quiz.sl, 'the sheet keeps it whole');
+  const one = e => {
+    const t = loadCodeGs();
+    t.post({name: 'Ana', pin: '1234', data: {}, summary: {}, answers: [e], av: '900-x'});
+    return JSON.parse(answersTab(t).byId(e.id)[LOG.indexOf('Context')]);
+  };
+  eq(one(quiz), {...quiz.cx, v: VERSION, s: quiz.sl});
+  eq(Object.keys(one(quiz)), ['b', 'r', 'f', 'v', 's'], 'after the script’s version');
+  // Every route the record names, and an Again's waiting age.
+  for (const r of C.SEL_ROUTES) eq(one({...quiz, sl: {v: 1, r, pp: 0.5}}).s, {v: 1, r, pp: 0.5}, r);
+  eq(one({...quiz, sl: {v: 1, t: 0.85, ta: 0.9, r: 'again', pp: 0.62, pd: 0.6, wa: 7}}).s, {
+    v: 1,
+    t: 0.85,
+    ta: 0.9,
+    r: 'again',
+    pp: 0.62,
+    pd: 0.6,
+    wa: 7
+  });
+  // An unknown key is left out; a key that fails leaves the record out whole, never a part of it; the Context stays.
+  eq(one({...quiz, sl: {...quiz.sl, zz: 'later'}}).s, quiz.sl);
+  for (const bad of [
+    {...quiz.sl, r: 'lottery'},
+    {...quiz.sl, v: 0},
+    {...quiz.sl, pp: 1.2},
+    {...quiz.sl, pd: '0.8'},
+    {...quiz.sl, wa: -1},
+    {...quiz.sl, wa: 2.5},
+    {...quiz.sl, sa: ['=HYPERLINK("x")', 0.8]},
+    {...quiz.sl, sb: ['coral:genus:Porites']},
+    {...quiz.sl, fb: 'other'},
+    {...quiz.sl, pl: 'ABCDEFGH'},
+    {...quiz.sl, t: NaN},
+    (({v: _, ...x}) => x)(quiz.sl),
+    (({r: _, ...x}) => x)(quiz.sl),
+    {...quiz.sl, sa: ['A'.repeat(81), 0.5]},
+    'a text',
+    [1, 2]
+  ]) {
+    const cx = one({...quiz, sl: bad});
+    assert.ok(!('s' in cx), JSON.stringify(bad));
+    eq(cx, {...quiz.cx, v: VERSION}, 'the Context as without it');
+  }
+  // The cap (SEL_MAX) holds the longest record whose keys all check (units of 80 characters, every number at full length),
+  // so it only ever stops something no key check would.
+  const X = 0.12345678901234568,
+    longest = {v: 9999, t: X, ta: X, r: 'comeback', pp: X, pd: X, wa: 99999, sa: ['A'.repeat(80), X], sb: ['B'.repeat(80), X], fb: 'near', pl: 'abcdefgh'};
+  assert.ok(JSON.stringify(longest).length <= C.SEL_MAX, JSON.stringify(longest).length);
+  eq(one({...quiz, sl: longest}).s, longest);
+  // The long readable ids to come (REE-311 point 9, 33 characters) fit far under the cap.
+  const longSl = {...quiz.sl, sa: ['coral:species:' + 'x'.repeat(19), 0.81], sb: ['coral:species:' + 'y'.repeat(19), 0.9]};
+  eq(one({...quiz, sl: longSl}).s, longSl);
+  assert.ok(JSON.stringify(longSl).length < C.SEL_MAX / 2, JSON.stringify(longSl).length);
+  // Logged only: the replay of the same answers with and without the record is the same (rule D5), on the sheet and on the
+  // device (core.js logRow).
+  const replay = L => {
+    const t = loadCodeGs(withData());
+    t.post({name: 'Ana', pin: '1234', data: {'reefid-sync-coral-progress': '{}'}, summary: {}, answers: L, av: '900-x'});
+    return t.get({name: 'Ana', pin: '1234', rv: '0', av: '900-x'}).replay;
+  };
+  const sent = copy(SYNC.log),
+    without = sent.map(({sl: _, ...x}) => x);
+  eq(replay(sent).rec, replay(without).rec);
+  eq(C.logRow(sent[0], 'me'), C.logRow(without[0], 'me'));
+  // The readers stop before the Context (Code.gs READ_W): no reader takes the record.
+  assert.strictEqual(vm.runInContext('READ_W', loadCodeGs().ctx), LOG.indexOf('Context'));
 });
 
 test('a device that sends no av: its answers are logged as any; the sheet notes an old app; no rv, no replay', () => {

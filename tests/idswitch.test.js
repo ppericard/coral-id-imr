@@ -35,10 +35,12 @@ test('the switch is data: SUBJECTS renamed scheme, on the sea slugs (6a), the fi
   assert.deepStrictEqual(C.idSwitchedList(), ['coral', 'fish', 'seaslug']);
   assert.strictEqual(C.idSwitched('seaslug'), true);
   for (const id of ['nope', undefined]) assert.strictEqual(C.idSwitched(id), false, String(id));
-  assert.strictEqual(C.ansFmtOf(SS), 2, 'record format 2 for its answers');
-  assert.strictEqual(C.ansFmtOf(FSUBJ), 2, 'and the fish’s, from step 6b');
-  assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), 2, 'and the corals’, from step 6c');
-  assert.deepStrictEqual(C.ctxOf('b1', 7, SS), {b: 'b1', r: 7, f: 2});
+  // record format 2 for its answers, now 3 (SEL_FMT: format 2's ids, and the selection record in the Context)
+  assert.strictEqual(C.SEL_FMT, 3);
+  assert.strictEqual(C.ansFmtOf(SS), C.SEL_FMT, 'the scheme’s record format for its answers');
+  assert.strictEqual(C.ansFmtOf(FSUBJ), C.SEL_FMT, 'and the fish’s, from step 6b');
+  assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), C.SEL_FMT, 'and the corals’, from step 6c');
+  assert.deepStrictEqual(C.ctxOf('b1', 7, SS), {b: 'b1', r: 7, f: C.SEL_FMT});
   assert.deepStrictEqual(C.ctxOf('b1', 7), {b: 'b1', r: 7, f: C.ANS_FMT});
   // a rules version of its own, no rule change, silent
   const v = C.SEASLUG_RVS.find(x => /subject:rank:Key/.test(x.why));
