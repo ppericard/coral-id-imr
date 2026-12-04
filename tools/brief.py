@@ -13,6 +13,8 @@
   --at HH:MM                      pretend it is that Manila time (tests)
 
 It prints the Manila time and the Rule 0 window (AGENTS.md Rule 0), the open PRs (checks, the needs-pierre label, age),
+the PRs that carry a merge-queue label with no queue script on this machine waiting for them (REE-121; on the time line
+in the short brief, with the command that resumes them, tools/queue/resume.sh; also in --checkin),
 the remote branches with commits not in main and no PR (rule W6), the sheet script's VERSION on main against
 the live one, the stack items behind their latest stable (tools/stack_check.py --latest, cached for the day), the
 infrastructure numbers against their free-tier limits (one line, from the hourly Health run's annotation; a warning past 70 %
@@ -83,6 +85,7 @@ def pr_line(p, short):
     if short:
         return '#%d %s%s%s' % (p['n'], who + ' ' if who else '', p['checks'], ', needs-pierre' if p['pierre'] else '')
     tags = [p['checks'], p['age']] + (['needs-pierre'] if p['pierre'] else []) + (['draft'] if p['draft'] else [])
+    tags += ['queued' + (' (version)' if p['queued'] == 'version' else '')] if p.get('queued') else []
     return '  #%d %s [%s]' % (p['n'], who or p['title'][:70], ', '.join(t for t in tags if t))
 
 
@@ -202,6 +205,8 @@ def prs(pool):
                 'sha': p['head']['sha'],
                 'age': age(p['created_at']),
                 'pierre': 'needs-pierre' in labels,
+                # its place in the merge queue (tools/queue/lib.sh, REE-121): a label only triage access can put on
+                'queued': 'version' if 'queued-version' in labels else 'normal' if 'queued' in labels else None,
                 'draft': p.get('draft'),
                 'checks': pool.submit(checks, pool, p['head']['sha']),
             }
@@ -583,10 +588,15 @@ QUEUE_PROCS = (
 )
 
 
+# Any queue script that waits for PRs (tools/queue/queued.py's WAITER): the PRs it names are not orphans.
+WAITER = re.compile(r'^\S*\bbash (?:\S*/)?(?:fifoq|nightq|seqver|chainq|afterver|afterall)\.sh((?: \d+)+)$')
+
+
 def running(rx):
     """The sorted PR numbers of the processes whose command line matches `rx`, or None when pgrep fails. Never raises."""
     try:
-        r = subprocess.run(['pgrep', '-af', r'nightq\.sh|train\.py'], capture_output=True, text=True, timeout=3)
+        r = subprocess.run(['pgrep', '-af', r'(fifoq|nightq|seqver|chainq|afterver|afterall)\.sh|train\.py'],
+                           capture_output=True, text=True, timeout=3)
     except (OSError, subprocess.TimeoutExpired):
         return None
     if r.returncode not in (0, 1):  # 1: no process matched
@@ -616,8 +626,27 @@ def queue_line():
     return 'Queue: ' + ' · '.join(bits)
 
 
+def orphans_line(pr_list, waiting):
+    """The open PRs that carry a queue label (tools/queue/lib.sh, REE-121) and that no queue script on this machine waits
+    for: their waiter died with a container or at the 2-hour limit. None when there are none. `waiting`: the PR numbers
+    the running queue scripts name, or None when unknown."""
+    queued = [p for p in pr_list if p.get('queued')]
+    if not queued:
+        return None
+    name = lambda p: '#%d%s' % (p['n'], ' (version)' if p['queued'] == 'version' else '')
+    if waiting is None:
+        return 'Queued PRs (labels): %s · live waiters unknown (pgrep failed)' % ', '.join(name(p) for p in queued)
+    lost = [p for p in queued if p['n'] not in waiting]
+    if not lost:
+        return None
+    return ('QUEUE: %d queued PR%s with no live waiter (%s): resume them in their order with `bash tools/queue/resume.sh` '
+            '(background, 2-hour limit; tools/queue/README.md "Restarts")' % (len(lost), '' if len(lost) == 1 else 's',
+                                                                               ', '.join(name(p) for p in lost)))
+
+
 def checkin(at):
     lines = [time_line(at) + ' · ' + work_mode(), next_line()]
+    pr_list = None
     if shutil.which('gh') is None:
         lines.append('PRs: not listed (gh not found)')
     else:
@@ -634,6 +663,9 @@ def checkin(at):
             lines.append('PRs: %d open%s' % (len(pr_list), (': ' + '; '.join(bits)) if bits else ''))
         pool.shutdown(wait=False, cancel_futures=True)
     lines.append(queue_line())
+    ol = orphans_line(pr_list, running(WAITER)) if pr_list else None
+    if ol:
+        lines.append(ol)
     lines.append((launches(at) or 'Agent launches today: none logged') + ' · running agents: your task list (not visible here)')
     info, warns = launch_signals(at)
     lines += info
@@ -893,6 +925,12 @@ def brief(short, at):
         else:
             lines.append('Open PRs: %d' % len(pr_list))
             lines += [pr_line(p, False) for p in pr_list]
+        # PRs queued with no live waiter (REE-121): on the time line in the short brief, which always survives the cut
+        orphans = orphans_line(pr_list, running(WAITER))
+        if orphans and short:
+            lines[0] += ' · ' + orphans
+        elif orphans:
+            lines.append(orphans)
         if strays is None:
             lines.append('Branches without a PR: not checked (%s).' % stray_err)
         else:

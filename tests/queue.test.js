@@ -499,6 +499,12 @@ test('the assignver commit names no session', () => {
 const SHA = '33f0556dbc1a3bb0125730d2c02b3c6fa4925c10',
   OTHER = '00956cfd4f53c53d42120597ec84ea5962a4a6b2',
   CODEX = {login: 'chatgpt-codex-connector[bot]', type: 'Bot'};
+// A stand-in git for the main checkout: lib.sh checkout_ready reads its upstream (UPSTREAM, origin/main unless set; set
+// empty: none) and whether HEAD is in origin/main (AHEAD set: it is not); only other calls are logged, a pull succeeding
+// unless PULL_FAILS is set (REE-121).
+const GIT_SHIM =
+  'case "$1" in\n  rev-parse) echo "${UPSTREAM-origin/main}" ;;\n  merge-base) [ -z "$AHEAD" ] ;;\n' +
+  '  *) echo "git $*" >> "$CALLS"; [[ "$*" = "pull -q --ff-only" ]] && [ -z "$PULL_FAILS" ] ;;\nesac';
 const summary = (sha, status, {state = status, stateSha = sha, unresolved = null, escape = false, code = {}} = {}) => {
   let s =
     '<!-- codex-pull-request-review-summary -->\n' +
@@ -634,26 +640,40 @@ const runNightq = ({
   head = SHA,
   conflict = false,
   trainOut = '',
-  checks = '24 runs, 0 pending, 0 failed'
+  checks = '24 runs, 0 pending, 0 failed',
+  prs = ['1'],
+  env = {},
+  ok = true
 } = {}) =>
   tmp(d => {
     const log = path.join(d, 'calls');
     const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
     shim('sleep', 'exit 0');
     shim('pgrep', 'exit 1');
-    shim('git', 'echo "git $*" >> "$CALLS"\n[[ "$*" = "pull -q --ff-only" ]]');
+    shim('git', GIT_SHIM);
+    // the label calls (lib.sh unqueue) go to their own log; PR_STATE: the PR's state ("open" unless set)
     shim(
       'gh',
-      'case "$*" in *"--jq .state") echo open ;; *"--jq .draft") echo false ;; *"--jq .head.sha") echo "$HEAD_SHA" ;; *) exit 1 ;; esac'
+      'case "$*" in *" -X "*) echo "gh $*" >> "$CALLS.gh"; exit 0 ;; esac\n' +
+        'case "$*" in *"--jq .state") echo "${PR_STATE-open}" ;; *"--jq .draft") echo false ;; *"--jq .head.sha") echo "$HEAD_SHA" ;; *) exit 1 ;; esac'
     );
-    shim('bash', 'case "$1" in */wait_ready.sh) exit 0 ;; */prstate.sh) echo "$GATES" ;; *) echo "bash $*" >> "$CALLS"; exit 1 ;; esac');
+    // KILL_ON=N: the wave is killed while it reads PR N's gates (a container change, the 2-hour limit): the shim kills
+    // its own nightq.sh ancestor, never another process
+    shim(
+      'bash',
+      'case "$1" in */wait_ready.sh) exit 0 ;;\n' +
+        '  */prstate.sh) if [ "$2" = "$KILL_ON" ]; then p=$$\n' +
+        '      while p=$(awk \'{print $4}\' /proc/$p/stat) && [ "$p" -gt 1 ]; do grep -q nightq.sh /proc/$p/cmdline && { kill -9 $p; exit 0; }; done\n' +
+        '    fi; echo "$GATES" ;;\n' +
+        '  *) echo "bash $*" >> "$CALLS"; exit 1 ;; esac'
+    );
     shim(
       'python3',
       'echo "train $TRAIN_REPO $*" >> "$CALLS"\n' +
         'if [[ "$CONFLICT" = true && "$*" = *--dry-run* ]]; then echo "conflicts with main"; exit 1; fi\n' +
         'if [[ "$*" != *--dry-run* ]]; then echo "$TRAIN_EVIDENCE" > "$CALLS.evidence"; printf "%s" "$TRAIN_OUT"; fi'
     );
-    const r = spawnSync('/bin/bash', [path.join(DIR, 'nightq.sh'), '1'], {
+    const r = spawnSync('/bin/bash', [path.join(DIR, 'nightq.sh'), ...prs], {
       encoding: 'utf8',
       timeout: 15000,
       env: {
@@ -668,12 +688,14 @@ const runNightq = ({
         TRAIN_OUT: trainOut,
         GATES:
           `#1 open ${SHA.slice(0, 7)} merge=behind [] checks: ${checks} | codex@head: ${code} | ` +
-          `security@head: ${security} | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None`
+          `security@head: ${security} | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None`,
+        ...env
       }
     });
-    assert.strictEqual(r.status, 0, r.error || r.stderr);
+    if (ok) assert.strictEqual(r.status, 0, r.error || r.stderr);
+    const lines = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n') : []);
     const evidence = fs.existsSync(log + '.evidence') ? fs.readFileSync(log + '.evidence', 'utf8').trim() : null;
-    return {out: r.stdout, calls: fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : [], evidence, dir: d};
+    return {out: r.stdout, status: r.status, signal: r.signal, calls: lines(log), gh: lines(log + '.gh'), evidence, dir: d};
   });
 
 test("nightq logs the train's one-line reuse audit and gives it a file for the evidence (REE-121 (a))", () => {
@@ -861,7 +883,7 @@ const runAskLoop = fails =>
     const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
     shim('sleep', 'exit 0');
     shim('pgrep', 'exit 1');
-    shim('git', 'echo "git $*" >> "$CALLS"\n[[ "$*" = "pull -q --ff-only" ]]');
+    shim('git', GIT_SHIM);
     shim(
       'gh',
       'case "$*" in\n' +
@@ -1007,6 +1029,12 @@ const runFifoq = ({prs = ['1', '2'], busy = 0, env = {}, setup = null, nightqSta
     );
     fs.writeFileSync(path.join(d, 'busy'), String(busy));
     shim('bash', `case "$1" in */nightq.sh) shift; echo "nightq $*" >> "$CALLS"; exit ${nightqStatus} ;; *) exit 1 ;; esac`);
+    shim('git', GIT_SHIM);
+    // the labels (lib.sh mark_queued): a PR named in LABELLED already carries `queued`; label calls go to their own log
+    shim(
+      'gh',
+      'echo "gh $*" >> "$CALLS.gh"\ncase "$*" in *"--jq"*) n=${2##*/}; case " $LABELLED " in *" $n "*) echo "bug queued" ;; *) echo "bug" ;; esac ;; esac'
+    );
     if (setup) setup(d);
     const calls = path.join(d, 'calls');
     const r = spawnSync('/bin/bash', [path.join(DIR, 'fifoq.sh'), ...prs], {
@@ -1016,10 +1044,13 @@ const runFifoq = ({prs = ['1', '2'], busy = 0, env = {}, setup = null, nightqSta
     });
     assert.ok(!r.error, r.error);
     const tickets = path.join(d, 'fifoq.tickets');
+    const lines = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n') : []);
     return {
       status: r.status,
       out: r.stdout + r.stderr,
-      calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : [],
+      calls: lines(calls),
+      gh: lines(calls + '.gh'),
+      seen: fs.existsSync(path.join(d, 'seen')) ? fs.readFileSync(path.join(d, 'seen'), 'utf8').trim() : null,
       tickets: fs.existsSync(tickets) ? fs.readdirSync(tickets) : []
     };
   });
@@ -1279,4 +1310,349 @@ test('no queue script lists the branch worktrees by hand: lib.sh branch_worktree
   for (const f of fs.readdirSync(tools).filter(f => f.endsWith('.sh'))) {
     assert.doesNotMatch(fs.readFileSync(path.join(tools, f), 'utf8'), /worktree list/, f);
   }
+});
+
+// ---- The durable queue (REE-121): a PR's place is a label on GitHub, so it outlives its waiter ----
+// 2026-12-04 13:00 Manila: a container change killed every waiter and their tickets; 12 green PRs sat for 3 hours. A waiter
+// also dies at the 2-hour background limit. Stand-ins only: no GitHub, no real queue, no process outside the test's own.
+const key = p => p.replace(/[^A-Za-z0-9]/g, '_');
+const AT = s => Date.parse(s) / 1000;
+const stamp = (s, rank = 0) => (BigInt(AT(s)) * 1000000000n + BigInt(rank)).toString();
+const ev = (id, event, label, at, login = 'integrator') => ({id, event, label: {name: label}, created_at: at, actor: {login}});
+const ISSUES = (label, page = 1) => `repos/o/r/issues?state=open&labels=${label}&per_page=100&page=${page}`;
+const EVENTS = (n, page = 1) => `repos/o/r/issues/${n}/events?per_page=100&page=${page}`;
+// queued.py against fixture answers: FX holds one file per API path; PS is pgrep's answer
+const runQueued = (fixtures, ps = '') =>
+  tmp(d => {
+    for (const [p, body] of Object.entries(fixtures)) fs.writeFileSync(path.join(d, key(p)), JSON.stringify(body));
+    const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
+    shim('gh', `[ "$1" = api ] || exit 1\nk=$(printf %s "$2" | tr -c 'A-Za-z0-9' '_')\n[ -f "$FX/$k" ] && cat "$FX/$k" || exit 1`);
+    fs.writeFileSync(path.join(d, 'ps.txt'), ps);
+    shim('pgrep', '[ -s "$FX/ps.txt" ] || exit 1\ncat "$FX/ps.txt"');
+    const r = spawnSync('python3', ['-I', path.join(DIR, 'queued.py')], {
+      encoding: 'utf8',
+      timeout: 15000,
+      env: {...process.env, PATH: d + path.delimiter + process.env.PATH, FX: d, QUEUE_REPO: 'o/r'}
+    });
+    assert.ok(!r.error, r.error);
+    return r;
+  });
+const pr = n => ({number: n, pull_request: {}});
+const QUEUE_FIXTURES = {
+  user: {login: 'integrator'},
+  [ISSUES('queued-version')]: [pr(11)],
+  // #11 carries both labels: a version PR; #15 is an issue, not a PR
+  [ISSUES('queued')]: [pr(10), pr(11), pr(12), pr(13), pr(14), {number: 15}, pr(16)],
+  [EVENTS(10)]: [ev(500, 'labeled', 'queued', '2026-12-04T03:00:00Z'), ev(501, 'labeled', 'bug', '2026-12-04T01:00:00Z')],
+  [EVENTS(11)]: [ev(510, 'labeled', 'queued-version', '2026-12-04T03:00:05Z'), ev(511, 'labeled', 'queued', '2026-12-04T03:00:06Z')],
+  // the same second as #10, an earlier event: first
+  [EVENTS(12)]: [ev(499, 'labeled', 'queued', '2026-12-04T03:00:00Z')],
+  // queued, taken off (it left the queue), queued again: the place is the last time
+  [EVENTS(13)]: [
+    ev(100, 'labeled', 'queued', '2026-12-04T01:00:00Z'),
+    ev(200, 'unlabeled', 'queued', '2026-12-04T02:00:00Z'),
+    ev(300, 'labeled', 'queued', '2026-12-04T04:00:00Z'),
+    ev(301, 'labeled', 'queued', '2026-12-04T04:30:00Z')
+  ],
+  // put on by another account: not the queue's
+  [EVENTS(14)]: [ev(400, 'labeled', 'queued', '2026-12-04T00:30:00Z', 'someone')],
+  [EVENTS(16)]: [ev(600, 'labeled', 'queued', '2026-12-04T05:00:00Z')]
+};
+
+test('queued.py: the labelled open PRs, oldest first, version or normal, with or without a live waiter (REE-121)', () => {
+  const ps = [
+    '201 bash tools/queue/fifoq.sh 16',
+    '202 vim tools/queue/fifoq.sh 12', // a program that merely names the script
+    '203 bash -c bash tools/queue/fifoq.sh 13' // a shell whose command line names it
+  ].join('\n');
+  const r = runQueued(QUEUE_FIXTURES, ps);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(r.stdout.trim().split('\n'), [
+    `${stamp('2026-12-04T03:00:00Z', 0)} normal 12 2026-12-04T03:00:00Z no-waiter`,
+    `${stamp('2026-12-04T03:00:00Z', 1)} normal 10 2026-12-04T03:00:00Z no-waiter`,
+    `${stamp('2026-12-04T03:00:05Z')} version 11 2026-12-04T03:00:05Z no-waiter`,
+    `${stamp('2026-12-04T04:00:00Z')} normal 13 2026-12-04T04:00:00Z no-waiter`,
+    `${stamp('2026-12-04T05:00:00Z')} normal 16 2026-12-04T05:00:00Z waiter`
+  ]);
+  for (const s of r.stdout.trim().split('\n')) assert.match(s, /^\d{19} /, 'a fifoq.sh ticket: 19 digits');
+  assert.match(r.stderr, /#14: queued put on by someone, not the queue's account \(integrator\): ignored/);
+});
+
+test('queued.py: anything unread prints nothing and fails, so nothing is resumed from a partial list (REE-121)', () => {
+  const broken = {...QUEUE_FIXTURES};
+  delete broken[EVENTS(13)];
+  for (const fx of [broken, {...QUEUE_FIXTURES, user: {}}]) {
+    const r = runQueued(fx);
+    assert.strictEqual(r.status, 1);
+    assert.strictEqual(r.stdout, '');
+    assert.match(r.stderr, /cannot read the queue/);
+  }
+  // a second page is read when the first is full
+  const full = Array.from({length: 100}, (_, i) => ev(i + 1, 'labeled', 'other', '2026-12-04T00:00:00Z'));
+  const r = runQueued({
+    user: {login: 'integrator'},
+    [ISSUES('queued-version')]: [],
+    [ISSUES('queued')]: [pr(20)],
+    [EVENTS(20)]: full,
+    [EVENTS(20, 2)]: [ev(900, 'labeled', 'queued', '2026-12-04T06:00:00Z')]
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout.trim(), `${stamp('2026-12-04T06:00:00Z')} normal 20 2026-12-04T06:00:00Z no-waiter`);
+});
+
+test("queued.py's and brief.py's waiter patterns are the same text (REE-121)", () => {
+  const rx = t => t.match(/^WAITER = re\.compile\((r'[^\n]*')\)$/m)[1];
+  assert.strictEqual(rx(read('queued.py')), rx(fs.readFileSync(path.join(__dirname, '..', 'tools', 'brief.py'), 'utf8')));
+});
+
+// resume.sh with stand-ins: queued.py's list (LIST, or failing), the scripts it starts (logged with QUEUED_AT)
+const runResume = ({list = '', args = [], env = {}} = {}) =>
+  tmp(d => {
+    const calls = path.join(d, 'calls');
+    const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
+    shim('python3', 'case "$*" in *queued.py*) [ -n "$LIST_FAILS" ] && exit 1; printf "%s" "$LIST" ;; *) exit 1 ;; esac');
+    shim(
+      'bash',
+      'case "$1" in */seqver.sh) shift; echo "seqver $*" >> "$CALLS" ;; */fifoq.sh) shift; echo "fifoq $QUEUED_AT $*" >> "$CALLS" ;; *) exit 1 ;; esac'
+    );
+    shim('sleep', '/bin/sleep 0.3');
+    shim('git', GIT_SHIM);
+    const r = spawnSync('/bin/bash', [path.join(DIR, 'resume.sh'), ...args], {
+      encoding: 'utf8',
+      timeout: 15000,
+      env: {
+        ...process.env,
+        PATH: d + path.delimiter + process.env.PATH,
+        REPO_DIR: d,
+        QUEUE_DIR: d,
+        QUEUE_REPO: 'o/r',
+        CALLS: calls,
+        LIST: list,
+        ...env
+      }
+    });
+    assert.ok(!r.error, r.error);
+    return {
+      status: r.status,
+      out: r.stdout + r.stderr,
+      calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : []
+    };
+  });
+const LIST = [
+  `${stamp('2026-12-04T03:00:00Z', 0)} normal 12 2026-12-04T03:00:00Z no-waiter`,
+  `${stamp('2026-12-04T03:00:00Z', 1)} normal 10 2026-12-04T03:00:00Z no-waiter`,
+  `${stamp('2026-12-04T03:00:05Z')} version 11 2026-12-04T03:00:05Z no-waiter`,
+  `${stamp('2026-12-04T03:30:00Z')} version 17 2026-12-04T03:30:00Z no-waiter`,
+  `${stamp('2026-12-04T04:00:00Z')} normal 13 2026-12-04T04:00:00Z no-waiter`,
+  `${stamp('2026-12-04T05:00:00Z')} normal 16 2026-12-04T05:00:00Z waiter`
+].join('\n');
+
+test('resume.sh: the version PRs first through seqver.sh, then each other PR through fifoq.sh at its first place (REE-121)', () => {
+  const r = runResume({list: LIST});
+  assert.strictEqual(r.status, 0, r.out);
+  // seqver.sh runs before any fifoq.sh looks for its turn (a fifoq.sh waits while it runs)
+  assert.strictEqual(r.calls[0], 'seqver 11 17');
+  assert.deepStrictEqual(
+    r.calls.slice(1).sort(),
+    [
+      `fifoq ${stamp('2026-12-04T03:00:00Z', 0)} 12`,
+      `fifoq ${stamp('2026-12-04T03:00:00Z', 1)} 10`,
+      `fifoq ${stamp('2026-12-04T04:00:00Z')} 13`
+    ].sort()
+  );
+  // #16 has a live waiter: left to it
+  assert.ok(!r.calls.some(c => / 16$/.test(c)), r.calls.join('\n'));
+  assert.match(r.out, /--- resume: version 11 17; then 12 10 13, in the order they were queued/);
+});
+
+test('resume.sh: nothing to resume, --list, an unread queue and a checkout that cannot refresh start nothing (REE-121)', () => {
+  let r = runResume({list: LIST.split('\n').slice(-1)[0]});
+  assert.strictEqual(r.status, 0, r.out);
+  assert.deepStrictEqual(r.calls, []);
+  assert.match(r.out, /nothing to resume \(1 queued, each with a live waiter\)/);
+  r = runResume({list: LIST, args: ['--list']});
+  assert.strictEqual(r.status, 0, r.out);
+  assert.deepStrictEqual(r.calls, []);
+  assert.strictEqual(r.out.trim(), LIST);
+  r = runResume({list: LIST, env: {LIST_FAILS: '1'}});
+  assert.strictEqual(r.status, 1);
+  assert.deepStrictEqual(r.calls, []);
+  assert.match(r.out, /the queue could not be read \(queued\.py\): nothing started/);
+  // #1776, 2026-12-04 15:35: a fresh container's checkout on the session's branch with no upstream
+  r = runResume({list: LIST, env: {UPSTREAM: ''}});
+  assert.strictEqual(r.status, 1);
+  assert.deepStrictEqual(r.calls, []);
+  assert.match(r.out, /nothing started: the checkout \S+ does not follow origin\/main \(upstream: none\)/);
+  assert.match(r.out, /branch --set-upstream-to=origin\/main/);
+  r = runResume({list: LIST, env: {AHEAD: '1'}});
+  assert.strictEqual(r.status, 1);
+  assert.match(r.out, /has commits origin\/main lacks/);
+  assert.strictEqual(runResume({args: ['12']}).status, 2);
+});
+
+test('nightq takes a PR off the queue once it has left it, trained or skipped; a killed wave keeps its place (REE-121)', () => {
+  const off = n => [`gh api -X DELETE repos/o/r/issues/${n}/labels/queued`, `gh api -X DELETE repos/o/r/issues/${n}/labels/queued-version`];
+  // two PRs trained: each off the queue
+  let r = runNightq({prs: ['1', '2']});
+  assert.deepStrictEqual(r.gh, [...off(1), ...off(2)]);
+  assert.strictEqual(r.calls.filter(c => c.startsWith('train o/r tools/train.py --sha')).length, 2);
+  // skipped at a gate: off the queue too (the integrator queues it again once fixed, as before)
+  r = runNightq({code: 'none'});
+  assert.match(r.out, /Codex not clean on head/);
+  assert.deepStrictEqual(r.gh, off(1));
+  // closed: off; its state unreadable: skipped, its place kept
+  assert.deepStrictEqual(runNightq({env: {PR_STATE: 'closed'}}).gh, off(1));
+  r = runNightq({env: {PR_STATE: ''}});
+  assert.match(r.out, /#1: unreadable, skipped/);
+  assert.deepStrictEqual(r.gh, []);
+  // killed while on #2 (a container change, the 2-hour limit): #1 is off, #2 and #3 keep their place
+  r = runNightq({prs: ['1', '2', '3'], env: {KILL_ON: '2'}, ok: false});
+  assert.strictEqual(r.signal, 'SIGKILL');
+  assert.deepStrictEqual(r.gh, off(1));
+});
+
+test('nightq: a checkout that cannot refresh stops the wave before any PR, and every PR keeps its place (REE-121, #1776)', () => {
+  for (const [env, why] of [
+    [
+      {UPSTREAM: ''},
+      /queue not started: the checkout \S+ does not follow origin\/main \(upstream: none\).*set-upstream-to=origin\/main.*the PRs stay queued: bash tools\/queue\/resume\.sh once fixed/
+    ],
+    [{UPSTREAM: 'origin/claude/x'}, /upstream: origin\/claude\/x/],
+    [{AHEAD: '1'}, /queue not started: the checkout \S+ has commits origin\/main lacks/]
+  ]) {
+    const r = runNightq({prs: ['1', '2'], env, ok: false});
+    assert.strictEqual(r.status, 1);
+    assert.match(r.out, why);
+    assert.deepStrictEqual(r.calls, [], 'no pull, no train');
+    assert.deepStrictEqual(r.gh, [], 'no PR taken off the queue');
+  }
+  // a pull that fails at a PR's turn stops the wave there: that PR and the ones after it stay queued
+  const r = runNightq({prs: ['1', '2'], env: {PULL_FAILS: '1'}, ok: false});
+  assert.strictEqual(r.status, 1);
+  assert.match(r.out, /#1: SKIPPED \(could not refresh the integrator checkout\): wave stopped, #1 and the PRs after it stay queued/);
+  assert.deepStrictEqual(r.calls, ['git pull -q --ff-only']);
+  assert.deepStrictEqual(r.gh, []);
+});
+
+test('fifoq marks its PRs queued (only those not yet marked: the first time is the place), then waits (REE-121)', () => {
+  const r = runFifoq({prs: ['1', '2'], env: {LABELLED: '2'}});
+  assert.strictEqual(r.status, 0, r.out);
+  assert.deepStrictEqual(r.calls, ['nightq 1 2']);
+  assert.deepStrictEqual(r.gh, [
+    `gh api repos/o/r/issues/1 --jq [.labels[].name] | join(" ")`,
+    'gh api -X POST repos/o/r/issues/1/labels -f labels[]=queued',
+    `gh api repos/o/r/issues/2 --jq [.labels[].name] | join(" ")`
+  ]);
+  // a mark that fails is said, and the wave goes on
+  const f = runFifoq({prs: ['1'], setup: d => fs.writeFileSync(path.join(d, 'gh'), '#!/bin/bash\nexit 1\n', {mode: 0o755})});
+  assert.strictEqual(f.status, 0, f.out);
+  assert.deepStrictEqual(f.calls, ['nightq 1']);
+  assert.match(f.out, /#1: not marked queued \(its labels could not be read\): a restart would not resume it/);
+});
+
+test('fifoq: QUEUED_AT (resume.sh) names its ticket, so a resumed PR goes back to its place; 19 digits only (REE-121)', () => {
+  const at = stamp('2026-12-04T03:00:00Z', 1);
+  const r = runFifoq({
+    prs: ['10'],
+    env: {QUEUED_AT: at},
+    setup: d =>
+      fs.writeFileSync(
+        path.join(d, 'bash'),
+        '#!/bin/bash\ncase "$1" in */nightq.sh) ls "$QUEUE_DIR/fifoq.tickets" > "$QUEUE_DIR/seen"; shift; echo "nightq $*" >> "$CALLS" ;; *) exit 1 ;; esac\n',
+        {mode: 0o755}
+      )
+  });
+  assert.strictEqual(r.status, 0, r.out);
+  assert.match(r.seen, new RegExp(`^${at}\\.\\d+$`));
+  assert.deepStrictEqual(r.tickets, []);
+  for (const bad of ['123', 'x'.repeat(19), `${at}0`]) {
+    const b = runFifoq({env: {QUEUED_AT: bad}});
+    assert.strictEqual(b.status, 2, b.out);
+    assert.deepStrictEqual(b.calls, []);
+    assert.deepStrictEqual(b.gh, []);
+  }
+  // the ticket text compares as the other tickets do: same width as date +%s%N
+  assert.strictEqual(spawnSync('date', ['+%s%N'], {encoding: 'utf8'}).stdout.trim().length, 19);
+});
+
+test('fifoq: a checkout that cannot refresh is said before the wait; its PRs are marked and stay queued (REE-121, #1776)', () => {
+  const r = runFifoq({prs: ['1'], env: {UPSTREAM: ''}});
+  assert.strictEqual(r.status, 1);
+  assert.deepStrictEqual(r.calls, []);
+  assert.deepStrictEqual(r.tickets, []);
+  assert.ok(r.gh.includes('gh api -X POST repos/o/r/issues/1/labels -f labels[]=queued'), r.gh.join('\n'));
+  assert.match(
+    r.out,
+    /fifo wave 1 not started: the checkout \S+ does not follow origin\/main .*the PRs stay queued: bash tools\/queue\/resume\.sh once fixed/
+  );
+});
+
+// seqver.sh with stand-ins: gh (labels logged; PR_STATE), assignver.sh's last line (ASSIGN), nightq.sh logged
+const runSeqver = (env = {}) =>
+  tmp(d => {
+    const calls = path.join(d, 'calls');
+    const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
+    shim('sleep', 'exit 0');
+    shim('pgrep', 'exit 1');
+    shim('git', GIT_SHIM);
+    shim(
+      'gh',
+      'case "$*" in *" -X "*) echo "gh $*" >> "$CALLS.gh"; exit 0 ;; *"--jq .state") echo "${PR_STATE-open}" ;; *) echo "" ;; esac'
+    );
+    shim('bash', 'case "$1" in */assignver.sh) echo "$ASSIGN" ;; */nightq.sh) shift; echo "nightq $*" >> "$CALLS" ;; *) exit 1 ;; esac');
+    const r = spawnSync('/bin/bash', [path.join(DIR, 'seqver.sh'), '5'], {
+      encoding: 'utf8',
+      timeout: 15000,
+      env: {
+        ...process.env,
+        PATH: d + path.delimiter + process.env.PATH,
+        REPO_DIR: d,
+        QUEUE_DIR: d,
+        QUEUE_REPO: 'o/r',
+        CALLS: calls,
+        ASSIGN: '#5: VERSION 266 assigned, pushed',
+        ...env
+      }
+    });
+    assert.ok(!r.error, r.error);
+    const lines = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n') : []);
+    return {status: r.status, log: lines(path.join(d, 'nightq.log')).join('\n') + r.stderr, calls: lines(calls), gh: lines(calls + '.gh')};
+  });
+
+test('seqver marks its PRs queued-version; off the queue when closed or when the version step needs a hand (REE-121)', () => {
+  const mark = 'gh api -X POST repos/o/r/issues/5/labels -f labels[]=queued-version';
+  const off = ['gh api -X DELETE repos/o/r/issues/5/labels/queued', 'gh api -X DELETE repos/o/r/issues/5/labels/queued-version'];
+  let r = runSeqver();
+  assert.deepStrictEqual(r.calls, ['nightq 5'], r.log);
+  assert.deepStrictEqual(r.gh, [mark], 'nightq.sh takes it off once done');
+  r = runSeqver({ASSIGN: '#5: needs a hand'});
+  assert.deepStrictEqual(r.calls, []);
+  assert.deepStrictEqual(r.gh, [mark, ...off]);
+  assert.deepStrictEqual(runSeqver({PR_STATE: 'closed'}).gh, [mark, ...off]);
+  r = runSeqver({PR_STATE: ''});
+  assert.match(r.log, /#5: unreadable, skipped \(seqver\)/);
+  assert.deepStrictEqual(r.gh, [mark], 'unreadable: its place kept');
+  // a checkout that cannot refresh: no version assigned, the PR stays queued
+  r = runSeqver({UPSTREAM: ''});
+  assert.strictEqual(r.status, 1);
+  assert.deepStrictEqual(r.calls, []);
+  assert.deepStrictEqual(r.gh, [mark]);
+  assert.match(r.log, /seqver 5 not started: the checkout \S+ does not follow origin\/main/);
+});
+
+test('every queue script that takes PRs marks them; the README and the check-in say how to resume (REE-121)', () => {
+  for (const [f, label] of [
+    ['fifoq.sh', 'QUEUE_LABEL'],
+    ['chainq.sh', 'QUEUE_LABEL'],
+    ['afterall.sh', 'QUEUE_LABEL'],
+    ['seqver.sh', 'QUEUE_LABEL_VERSION'],
+    ['afterver.sh', 'QUEUE_LABEL_VERSION']
+  ])
+    assert.match(read(f), new RegExp(`mark_queued "\\$${label}" "\\$@"`), f);
+  const docs = [
+    path.join(DIR, 'README.md'),
+    path.join(__dirname, '..', 'tools', 'checkin.md'),
+    path.join(__dirname, '..', 'docs', 'INTEGRATOR.md')
+  ];
+  for (const f of docs) assert.match(fs.readFileSync(f, 'utf8').replace(/\s+/g, ' '), /tools\/queue\/resume\.sh/, f);
 });
