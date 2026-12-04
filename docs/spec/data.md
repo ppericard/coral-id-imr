@@ -549,7 +549,12 @@ instance's, in `tools/instances/imr/`:
   lecture strip on the genus sheet, smaller game pools, and Pierre's choices that name a lecture photo (a dozen
   ids in `curation.json`) have nothing to apply to: every path of `core/curation.js` skips an id it does not know, and the admin
   lists such choices apart (`missing()`), never losing them (rule A1; `tests/coursecuration.test.js`).
-  `tools/instances/imr/imr_sources.json` (where each lecture photo was found online, with the sites' terms) lives beside it.
+  Beside it live the tools' inputs about the lecture photos alone ([record](../decisions/2026-11-26-lecture-inputs-layer.md)):
+  `imr_sources.json` (where each lecture photo was found online, with the sites' terms), `imr_frames.json` (how the
+  lecture framed each traced photo, read by `tools/fetch_imr_originals.py` and `tools/apply_imr_originals.py`),
+  `lecture_cmp.tsv` (the lecture's comparison images, `tools/apply_cmp.py`, whose `--check` compares `data.json` with it)
+  and the first build's `course_views.txt` and `lecture_more.tsv`. Archived lecture photos (`data/excluded.json` records
+  with `in: "course"`) are not in the layer yet.
 - **Checks** (`tests/instance.test.js`): `fish.json` and `data.json` byte for byte as the layers give them:
   `build_fish.py --regroup --check` (the layer's fish fields taken off `fish.json` and laid again), and `data.json` with
   the layers' fields taken off and laid again (`python3 tools/datajson.py --check`); a changed layer fails both. The tools that read the circles (the agents'
@@ -557,8 +562,8 @@ instance's, in `tools/instances/imr/`:
   `curation.json`, never the source, so they read the composed result.
 - **Not in the layer yet** (easy to move later): the fish teaching tree (ids, sub-entry ids, order) and its WoRMS
   mapping (`ref`, `not`), which identify the entries and place every species (the layer holds fields of an entry the
-  base names, never an entry; the mapping is ours); the lecture photos' own file that only an IMR edition loads (the
-  records stay in `data.json`, laid from `course.json`); and the coral slate as data the core reads (the starred
+  base names, never an entry; the mapping is ours); the lecture photos' own file that only an IMR edition loads (decided,
+  REE-294 (b), not built: the records stay in `data.json`, laid from `course.json`); and the coral slate as data the core reads (the starred
   genera's rule, Millepora, the bonus genera, `app.js` `slateGenera()`: declared and checked above, not read). The course's
   words in the code (the IMR course, the IMR lecture, the IMR fish presentation...) are not layer content: they are
   `core.js` `ORG` fields ([storage.md › The app's name](storage.md#the-apps-name)), and the data's values that hold
