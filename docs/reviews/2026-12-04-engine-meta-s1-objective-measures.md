@@ -6,7 +6,9 @@ decides nothing. It is the Claude side's pass of sub-study S1 of
 written alone in two sittings: on 2026-12-04, about 21:10 to 21:35 Manila, against `origin/main` at `443d193c` and
 without the surveys, which did not exist yet; then on 2026-12-05 from 01:25, with surveys A (PR #1804, at `b15b8c8c`),
 B (#1803, at `40a623e4`) and C (#1802, at `828b3847`) read on their branches and taken in. The other team's pass and
-the other sub-studies were not opened.
+the other sub-studies were not opened. Section 7.1 was corrected on 2026-12-05, about 07:10, after two review
+findings on #1806: a calibration question is not always a first meeting, and a weighted estimate reaches only the
+specimens the draw can show.
 
 **Labels (rule W11).** [Pierre, time]: his dated words, quoted from REE-395, REE-191 or docs/ANSWERS.md. [rule X]: a
 standing rule. [code], [doc]: read in the repository at `443d193c`. [source: …]: an outside source, with how far it
@@ -43,7 +45,8 @@ it was measured or read. No player is named (rule D2).
 6. **Transfer is measurable inside the game, with three cautions.** The success rate on first-met specimens says
    nothing, since the engine holds it at the aim; the reading is the answer against its expectation, a weighted
    estimate once the draw logs the probability of what it served, or a reference question drawn at random, which is
-   what the published systems use [C]. The exam certifies the hard end for players
+   what the published systems use [C]. The last two measure V only over the specimens the draw can show a player:
+   not the reserve, not what is not open yet. The exam certifies the hard end for players
    already strong, and the log holds 29 exam answers [B]. And nothing inside the game shows the field, the cause of
    the learning, or the players who left (section 7.1).
 7. **Engagement has four signals, all weak alone**: how play stops, whether it resumes, the one-tap answers, and
@@ -417,9 +420,15 @@ answers become one of those three measures, with the caution of section 6.1 on w
 | T3. The reserve | Up to 15 observations per unit that the player never practises on | Asked by the exam only [Pierre, 2026-11-18, Q385: «Je pensais qu'on gardait des photos pour la fin»] | 13 answers on a reserved observation [B] |
 | T4. First-met answers after a break | T1 restricted to the first answers of a visit | Few; who comes back is not random | 413 comeback answers from 16 devices [B]; how many are first-met is not counted |
 
-One source of T1 exists by rule: on a unit the player holds, 30% of the questions show an observation never seen,
-one view alone, at the difficulty aimed for (rule L3; `CAL.RATE`) [A, Table 3, row 8]. They are first-met by
-construction, and aimed, so the first bias of T1 applies to them.
+One source of T1 exists by rule, and it is not a proof of first exposure. On a unit the player holds, 30% of the
+questions draw among the observations this player has never seen, one view alone, at the difficulty aimed for
+(rule L3; `CAL.RATE`) [A, Table 3, row 8]. Two fallbacks let a seen observation through [code: `model.js` `photoSet`,
+the calibration branch]: when the unit has no unseen observation the draw can show, the seen ones stay; and before
+Open Water, when every unseen observation left is a hard one, the seen easy ones stay too, so that the exploration
+never passes the cap on hard photos. So neither every such question nor 30% of the questions is first-met. An
+answer belongs to T1 by its own history, checked on the log (no photo of that observation shown to that player
+before), never by the route that chose its question; otherwise the memory of a photo enters the measure meant to
+leave it out. And these questions are aimed, so the first bias of T1 applies to them.
 
 **How T1 must be read.** Three readings, in rising order of what they need:
 
@@ -428,13 +437,24 @@ construction, and aimed, so the first bias of T1 applies to them.
    shows a deficit there and none on repeats.
 2. **The bar recomputed from first-met answers only**, beside the bar as built. The gap is how much of a bar rests
    on photos seen again.
-3. **A weighted estimate of V itself.** If the draw logs the probability with which it served each question, the
-   first-met answers can be reweighted to the reference population of section 4.2: the standard correction for a
-   sample drawn with unequal known probabilities [source: Horvitz & Thompson 1952, memory], used to judge teaching
-   policies offline in an educational game [source: Mandel et al. 2014, abstract]. Today the selection record logs
-   the planned chance of success (`pp`), not the chance of being drawn [doc: docs/spec/answer.md "Context"]; it
-   began on 2026-12-04 at 20:18 and holds 193 rows [B]. Logging the probability changes no question. It needs a
-   draw whose probabilities can be computed, which is one more requirement for S7.
+3. **A weighted estimate of V, over the specimens the draw can show.** If the draw logs the probability with which
+   it served each question, the first-met answers can be reweighted toward the reference population of section 4.2:
+   the standard correction for a sample drawn with unequal known probabilities [source: Horvitz & Thompson 1952,
+   memory], used to judge teaching policies offline in an educational game [source: Mandel et al. 2014, abstract].
+   Today the selection record logs the planned chance of success (`pp`), not the chance of being drawn [doc:
+   docs/spec/answer.md "Context"]; it began on 2026-12-04 at 20:18 and holds 193 rows [B]. Logging the probability
+   changes no question. It needs a draw whose probabilities can be computed, which is one more requirement for S7.
+
+   **Its limit: a weight cannot stand for an answer that had no chance to exist** [logic]. The correction holds
+   only where every specimen of the population claimed had a positive chance of being served to that player. Today
+   the draw gives none to several parts of the reference population [code: `model.js`; doc: docs/spec/reserve.md]:
+   the player's reserved observations, which only the exam asks; the units not opened yet; the variant groups not
+   released. And before Open Water it gives the hard photos a small one (the cap), so their weights would be large
+   and their estimate unsteady. Logging alone therefore measures V over the eligible population, the specimens the
+   draw could have shown that player, and the claim must be worded so. The cells of V's table outside it stay empty,
+   or rest on the exam. To claim V over the whole reference population, the draw itself must give each of its
+   specimens a known, positive chance: a requirement on the path (S6) and on the policy (S7), which no log can meet
+   after the fact.
 
 **Two published designs for a measure the selection cannot bias** [C, its section 4, "The objective and its
 measures"]:
@@ -453,9 +473,11 @@ it seems to.
 
 For this game, the reference question would be a small share of the questions drawn at random from the reference
 population, counted like the others; the explore questions above are the place where it could be taken, without a
-new share. It costs questions off the aim, and Pierre's condition of 2026-11-23 on the local success rate applies to
-it. The logged probability (reading 3) costs the player nothing, and needs more answers to say as much (question
-E).
+new share. The same limit applies to it as to reading 3: it measures V over what it can draw from. The reserve
+stays the exam's (Q385), so a reference question covers what practice may show, and it reaches the hard photos
+before Open Water only if it is let past the cap, which is a choice about the path. It costs questions off the aim,
+and Pierre's condition of 2026-11-23 on the local success rate applies to it. The logged probability (reading 3)
+costs the player nothing, and needs more answers to say as much (question E).
 
 **What none of them can show.**
 
@@ -560,8 +582,10 @@ up, is the easy game that teaches nothing.
 - **S5**: what "no choices offered" means for the closeness term; how a question with choices maps to V.
 - **S6**: whether the bar, the exam and "learned" are restated on V's table (per band, per depth) and on the
   edition's weights; the exam's strictness as declared numbers.
-- **S7**: a draw whose probability for each served question can be computed and logged; the value of information
-  written or approximated; coin flips between equal candidates; the requirements of section 6.2 as soft limits.
+- **S7**: a draw whose probability for each served question can be computed and logged, and which says which
+  specimens it could have served (with S6: a known, positive chance for every specimen a claim about V covers); the
+  value of information written or approximated; coin flips between equal candidates; the requirements of section
+  6.2 as soft limits.
 - **B**: its counts as they stand (17 devices since the device column began, 12 with 100 answers or more; 54
   sessions; 70 one-tap answers). Three counts this part needs are not in it: first-met answers per device, by depth
   and by descriptor level; how a session ends by what preceded it, per device; the one-tap answers per item and on
@@ -585,10 +609,10 @@ This study sets none and fits none.
 | Issue | What it becomes |
 | --- | --- |
 | REE-374 (hold the target rate) | Kept. The target is the declared prior of the value's peak; the loop on the realised rate is the "tenable success rate" requirement, and a correction of the model's bias. What changes later is the criterion beside the target (what a question is worth) |
-| REE-377 (selection in shadow) | Kept. Its record gains one field in this frame: the probability with which the served question was drawn (reading 3 of section 7.1). Its reading gains a question: of two offers at the same chance, which was the new specimen |
+| REE-377 (selection in shadow) | Kept. Its record gains one field in this frame: the probability with which the served question was drawn (reading 3 of section 7.1, with its limit: the estimate reaches only what the draw could show). Its reading gains a question: of two offers at the same chance, which was the new specimen |
 | REE-191 (pace for fast learners) | The bored expert is the "pleasant, teaching nothing" corner seen by one player. A value sees it where a target does not (section 6.3). Its levers (typed questions, finer ranks) are ways to find questions that still teach her; S6 owns them |
 | REE-96 (the aim by level, from the one-tap answers) | One of the three measures that inform the declared aim, not a mechanism that sets it; read with section 6.1's caution, and with what section 7.3 says of who answers. Its bands by level may need newness beside the level (section 5.3). The log holds 70 such answers in all [B] |
-| REE-248 (the reserve) | Unchanged as the exam's stock. As a measure it is T3: honest, small, and at the hard end |
+| REE-248 (the reserve) | Unchanged as the exam's stock. As a measure it is T3: honest, small, and at the hard end. It is outside every estimate taken from practice, by design, so what is known of V on it comes from the exam alone |
 | REE-253 (questions that do not count) | Not needed for measuring transfer: a logged draw probability, or a counted probe, gives the estimate without a new kind of question |
 | REE-245 (the draw by ease) | The judged ease is the first conditions descriptor. Its cap before Open Water is an order on the bands (section 4.4), whose number is S3's and S7's to class |
 | REE-147 (a timed format) | The only proxy at hand for a brief look (section 4.3). Rule L8 already says it is treated apart |
@@ -606,6 +630,7 @@ break, a tap) is not.
 | --- | --- | --- |
 | The proxies are honest on unseen specimens (7.1) | Right − expected on first-met answers against the same on repeats, per player, then the sign across players | L11's default, counted in first-met answers |
 | A bar rests on repeats, or not | The bar from first-met answers only, beside the bar as built, per player | The same |
+| How far a weighted estimate or a reference question reaches (7.1) | Per player, the share of the reference population the draw could have served: all of it less the reserve, the units not open, the variants not released; and the share it serves only rarely (the hard photos before Open Water) | None: a count on the content files and the player's state |
 | The stock covers the poor bands (4.3) | Photos in play per node and per level of each descriptor; B counted the answers, not the stock | None: a count on the content files |
 | A descriptor marks what is hard for players (4.3) | Right − expected by level of the descriptor, per player, under one version of the expectation; today it runs the other way on the fish's judged ease [B] | L11's default per level |
 | Stopping depends on the question (form 1 can be estimated) | Per player, the chance that an answer is the last of a visit after a miss against after a right answer; then by run of misses, by repeat, by predicted chance | Visits per player: enough players each with enough visits to give a rate |
@@ -658,10 +683,12 @@ Rule 0: none of these is asked tonight. A is the fork the plan puts before the s
   - (b) L15 stays a limit: ideal photos only, for now.
   - (c) Poor photos for everyone from the start.
   - **Recommended: (a).** It needs your eye because it adds something to what "learned" says.
-- **E. An unbiased measure of transfer.**
+- **E. A measure of transfer that the selection does not bias.** Both ways below measure V over the specimens the
+  draw can show a player, no further: the reserve and what is not open yet stay outside, and the claim says so
+  (section 7.1).
   - (a) The draw logs the probability of each question it serves; nothing changes for the player.
   - (b) A reference question, as the geography system has one in ten: a share of the explore questions of rule L3
-    drawn at random from the reference population instead of at the aim, counted like the others.
+    drawn at random from what practice may show instead of at the aim, counted like the others.
   - (c) Both.
   - (d) Neither: the model's own readings only.
   - **Recommended: (a) now, (b) put to you with its cost once S7 has a draw to take it from.** (a) is free; (b) is
