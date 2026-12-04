@@ -716,10 +716,12 @@ test('species sheet: the adults first, then the juveniles apart', () => {
     X = app(),
     a = k => ({f: 'a' + k, jt: 'p1g0sl1'}),
     j = k => ({f: 'j' + k, jt: 'p1g0sl1j'}),
-    ctx = {juvP: X.juvP};
+    ctx = {juvP: X.juvP, wmP: X.wmP};
   vm.createContext(ctx);
   vm.runInContext(
-    block(ls, 'function spSheetPhotos(P, lead = null) {', '\n}\n', {through: 1, file: 'learn.js'}) + '\nthis.sp = spSheetPhotos;',
+    block(ls, 'const sheetKeep = (L, ref = []) => {', '\n};\n', {through: 1, file: 'learn.js'}) +
+      block(ls, 'function spSheetPhotos(P, lead = null) {', '\n}\n', {through: 1, file: 'learn.js'}) +
+      '\nthis.sp = spSheetPhotos;',
     ctx
   );
   const run = P => {
@@ -732,11 +734,12 @@ test('species sheet: the adults first, then the juveniles apart', () => {
   const P = [j(1), a(1), a(2), j(2), a(3)],
     r = ctx.sp(P, P[0]);
   assert.deepStrictEqual([r.shown.map(p => p.f).join(), r.more.map(p => p.f).join()], ['j1,a1,a2,j2', 'a3']);
-  // The default's photo without a watermark (lead: learn.js spPhoto) first, before a watermarked one ahead of it.
+  // The default's photo without a watermark (lead: learn.js spPhoto) first; the watermarked photo ahead of it is skipped
+  // while the species has others (REE-260: the sheets skip it as Home and the covers do; tests/watermark.test.js).
   const w = {f: 'w1', jt: 'p1g0sl1w'},
     Q = [w, a(1), j(1), a(2), a(3)],
     s = ctx.sp(Q, Q[1]);
-  assert.deepStrictEqual([s.shown.map(p => p.f).join(), s.more.map(p => p.f).join()], ['a1,w1,a2,j1', 'a3']);
+  assert.deepStrictEqual([s.shown.map(p => p.f).join(), s.more.map(p => p.f).join()], ['a1,a2,a3,j1', '']);
 });
 
 // The admin's ★ Cover at the genus or species level (autosort.js treeCover under that id) and the app agree on the real
