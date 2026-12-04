@@ -39,8 +39,8 @@ function answers_(q){
   // me: the caller's own id, only with its name and right code (the admin page marks "you").
   const {name, pin} = clean_(q || {});
   if (name && /^\d{4}$/.test(pin) && ra && !blocked_(name)) {
-    const r = find_(ra, name), h = hash_(name, pin), row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null;
-    if (row && row[6] === h) {
+    const r = find_(ra, name), row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null, h = codeOf_(row, name, pin);  // the stored cell (codeOf_)
+    if (h) {
       out.me = id(name);
       if (!archived_(row) && adminAcct_() !== h) try { adminClaim_(name, h); } catch (e) {}  // the admin's account (adminAcct_)
       // Pierre's grants, once, to the admin's account (rolesSeed_); a failure is a Deploy log line, never silent, never

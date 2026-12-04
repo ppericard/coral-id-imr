@@ -232,7 +232,7 @@ test('settings and rights apart: a settings group gives no right, a rights group
   const staff = id(s, 'Staff', {board: 1, apart: 1}),
     roles = () => (s.sheets.Roles ? s.sheets.Roles.rows.length : 0),
     n = roles(),
-    live = who => run(s, `can_({name: '${who}', h: hash_('${who}', '1234'), id: 'x'}, 'live', '${IMR}')`);
+    live = who => run(s, `can_({name: '${who}', h: codeH_('${who}', '1234'), id: 'x'}, 'live', '${IMR}')`);
   join(s, 'Ben', staff);
   assert.strictEqual(live('Ben'), false, 'the staff board gives no right');
   join(s, 'Ben', staff, false);
