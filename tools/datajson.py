@@ -18,7 +18,7 @@ the rewrite lays the layer on (after an edit of the layer file); --check fails w
 it, byte for byte, or when the slate the coral layer declares differs from data.json gen or the core's BENTHIC.
 
 The IMR lecture's photo records (data.json course and the lecture's cmp records, imr: true) are the course layer's
-(tools/instances/imr/course.json), which this module writes and reads so that the tools that write data.json do not
+(instances/imr/course.json, served beside data.json: REE-294 (b)), which this module writes and reads so that the tools that write data.json do not
 change: dump() writes the course and the lecture's cmp records it changes from the data.json on disk to the layer file,
 and data.json gets the same; load() lays the layer on what it reads (an edit of the layer file is seen at once;
 data.json's copy is not the source, and a difference is said on stderr); a tool that reads data.json itself (json.load)

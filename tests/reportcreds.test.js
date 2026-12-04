@@ -9,7 +9,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path');
-const {page, withData, loadCodeGs, storage} = require('./syncpage.js');
+const {page, withData, loadCodeGs, storage, holdsCode} = require('./syncpage.js');
 
 const ANA = {name: 'Ana', pin: '4821'},
   BEN = {name: 'Ben', pin: '7305'};
@@ -66,7 +66,7 @@ test('an interrupted report queues the sender by name and generation, never the 
   const q = queue(A)[0];
   eq([q.rn, q.rs, q.ra, q.id], ['Ana', 1, acct('Ana'), 'q1']);
   assert.ok(!('rp' in q), 'no code field');
-  assert.ok(!dump(A).includes(ANA.pin), 'the code is nowhere in the queue');
+  assert.ok(!holdsCode(dump(A), ANA.pin), 'the code is nowhere in the queue');
   // Signed out, a typed name is queued as before: no verification, no flag.
   const B = page(s);
   B.repQueue(rep('q2'), 'Zed');
@@ -83,9 +83,9 @@ test('ordinary sign-out: no code is left in localStorage or sessionStorage, with
   await flush();
   eq(bodies(A), [], 'offline: nothing sent');
   // The signed-in storage holds the code (reefid-account) and nothing else does but it: that is what sign-out removes.
-  assert.ok(dump(A).includes(ANA.pin));
+  assert.ok(holdsCode(dump(A), ANA.pin));
   A.signOutClear();
-  assert.ok(!dump(A).includes(ANA.pin), 'after sign-out the code is nowhere on the device:\n' + dump(A));
+  assert.ok(!holdsCode(dump(A), ANA.pin), 'after sign-out the code is nowhere on the device:\n' + dump(A));
   eq(
     queue(A).map(x => x.id),
     ['q1'],
@@ -93,7 +93,7 @@ test('ordinary sign-out: no code is left in localStorage or sessionStorage, with
   );
   // A restart finds the same (the next person reading the storage).
   const R = restart(A, s);
-  assert.ok(!dump(R).includes(ANA.pin));
+  assert.ok(!holdsCode(dump(R), ANA.pin));
 });
 
 test('restart: the report is delivered signed in, verified, when the same account is back', async () => {
@@ -133,7 +133,7 @@ test('account switching: the next learner sends nothing under the earlier name v
     ],
     "Ana's report goes by her name without a code, Ben's with his own"
   );
-  assert.ok(!B.reqs.some(r => r.raw.includes(ANA.pin)), "Ana's code is in no request");
+  assert.ok(!B.reqs.some(r => holdsCode(r.raw, ANA.pin)), "Ana's code is in no request");
   eq(
     logged(s),
     [
@@ -186,7 +186,7 @@ test('an old queued entry after the upgrade: its code goes at start-up, its sign
     ls = {'reefid-reports': JSON.stringify(old)};
   // The app starts signed out: the codes are gone from storage before anything is sent.
   const A = page(s, {ls});
-  assert.ok(!dump(A).includes(ANA.pin) && !dump(A).includes(BEN.pin), 'no code survives the start:\n' + dump(A));
+  assert.ok(!holdsCode(dump(A), ANA.pin) && !holdsCode(dump(A), BEN.pin), 'no code survives the start:\n' + dump(A));
   eq(
     queue(A).map(x => [x.id, x.rs || 0, 'rp' in x]),
     [
@@ -215,7 +215,7 @@ test('an old queued entry after the upgrade: its code goes at start-up, its sign
   // The same queue, the upgraded app started while the account is signed in and then signed out at once.
   const C = page(s, {SYNC: signedIn(ANA, acct('Ana')), ls});
   C.signOutClear();
-  assert.ok(!dump(C).includes(ANA.pin) && !dump(C).includes(BEN.pin));
+  assert.ok(!holdsCode(dump(C), ANA.pin) && !holdsCode(dump(C), BEN.pin));
 });
 
 test('a report whose generation is unknown is never verified by the code of the account that holds the name now', async () => {
@@ -251,20 +251,20 @@ test('a queue still under its name before the rename: the copy and its code go, 
     queue(A).map(x => [x.id, x.rs, 'rp' in x]),
     [['m1', 1, false]]
   );
-  assert.ok(!dump(A).includes(ANA.pin), dump(A));
+  assert.ok(!holdsCode(dump(A), ANA.pin), dump(A));
   // The device refuses every write: the queue goes under both names.
   const B = page(s, {});
   B.ctx.localStorage.setItem(OLD, old);
   const set = B.ctx.localStorage.setItem.bind(B.ctx.localStorage);
   B.ctx.localStorage.setItem = (k, v) => (/reports$/.test(k) ? undefined : set(k, v));
   B.repScrub();
-  assert.ok(!dump(B).includes(ANA.pin), dump(B));
+  assert.ok(!holdsCode(dump(B), ANA.pin), dump(B));
   // A sign-out takes the old name's copy too, a new queue beside it or not.
   const C = page(s, {SYNC: signedIn(ANA, 'g')});
   C.ctx.localStorage.setItem(OLD, old);
   C.repQueue(rep('m2'), '');
   C.signOutClear();
-  assert.ok(!dump(C).includes(ANA.pin), dump(C));
+  assert.ok(!holdsCode(dump(C), ANA.pin), dump(C));
 });
 
 test('sign-out scrubs a queue written by another tab after this one started', () => {
@@ -273,7 +273,7 @@ test('sign-out scrubs a queue written by another tab after this one started', ()
   // A tab still running the old code queued a report with the code after this tab's start-up.
   A.ctx.localStorage.setItem('reefid-reports', JSON.stringify([{rn: 'Ana', rp: ANA.pin, ...rep('x1')}]));
   A.signOutClear();
-  assert.ok(!dump(A).includes(ANA.pin), dump(A));
+  assert.ok(!holdsCode(dump(A), ANA.pin), dump(A));
   eq(
     queue(A).map(x => x.id),
     ['x1']
@@ -288,7 +288,7 @@ test('a device that refuses the rewrite loses the queue rather than keep a code'
   // The app's store.set swallows a refused write: here the write is lost the same way.
   A.ctx.localStorage.setItem = (k, v) => (k === 'reefid-reports' ? undefined : set(k, v));
   A.repScrub();
-  assert.ok(!dump(A).includes(ANA.pin), dump(A));
+  assert.ok(!holdsCode(dump(A), ANA.pin), dump(A));
 });
 
 test('deleting an account still takes its queued reports (the name filter is unchanged), the others stay', () => {
@@ -303,7 +303,7 @@ test('deleting an account still takes its queued reports (the name filter is unc
     queue(A).map(x => x.id),
     ['b1']
   );
-  assert.ok(!dump(A).includes(ANA.pin));
+  assert.ok(!holdsCode(dump(A), ANA.pin));
 });
 
 test('IndexedDB and the caches never hold a learner account: no learner file writes the one, the worker caches only its own origin', () => {
