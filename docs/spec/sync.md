@@ -167,7 +167,7 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   `cx` (`quiz.js` `cxField`, `core.js` `ctxOf`) with each field that checks (`core.js` `ctxRec`): `b` the app build that
   recorded it (`sync.js` `appVer`), `r` the rules version of its subject the device scored it under (`rvOf`), `f` the
   record format (`core.js` `ANS_FMT`), then `v`, the script's own `VERSION`, added by `context_` for every answer it
-  logs (one sent without `cx` included): `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`. From vNEXT (REE-377 step 2), then
+  logs (one sent without `cx` included): `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`. From v267 (REE-377 step 2), then
   `s`, the answer's selection record (the entry's `sl`: how its question was chosen, `core.js` `selCheck`), when the app
   sent one that checks; no new column. Rows logged before the column
   stay blank, never filled in. Sent with the answer, as queued. Logged only. The keys, the record formats and their history: [answer.md](answer.md#context).
