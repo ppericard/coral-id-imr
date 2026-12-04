@@ -521,6 +521,40 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       `2: the sea slug board: ${JSON.stringify(sb)}`
     );
     check(sb.units, '2: its replay units read with its own tree in force');
+    // Its % is its score tree's (REE-27 part 2; docs/decisions/2026-12-04-seaslug-score-switch.md): the fish's tree, its 78
+    // genera on the trunk and its 206 species by their scientific names (app.js TREE_UNITS tree), the one the board and the
+    // admin rank by (core.js SUBJECTS seaslug replayed tree on the file in force); My progress's ring, its two bars, Genera
+    // and Scientific names, with no Common names bar (SUBJECTS names: 'sci' only), its ? text, the board's units sent and
+    // the ultimate exam keyed on it.
+    await p.evaluate(() => go('progress'));
+    await p.waitForFunction(() => document.querySelector('#view .pbadge .pbars'), null, {timeout: 15000});
+    const sc = await p.evaluate(() => {
+      const T = UNITS[SUBJ.id].tree(),
+        h = headScore(),
+        sent = boardUnits()[SUBJ.id];
+      return {
+        id: SUBJ.id,
+        own: T === TREEU.treeSci,
+        n: T ? [T.f.length, T.s.length] : null,
+        board: !!T && JSON.stringify(SUBJ.replayed.tree(TREEF)) === JSON.stringify(T),
+        sent: sent === null || JSON.stringify(sent) === JSON.stringify(T),
+        pct: [h && h.pct, headPct(), progPct(), (document.querySelector('#view .pbadge .pring b') || {}).textContent],
+        bars: [...document.querySelectorAll('#view .pbadge .pbars small')].map(x => x.textContent),
+        ult: ultState(),
+        help: UNITS[SUBJ.id].progHelp()
+      };
+    });
+    check(sc.id === 'seaslug' && sc.own && JSON.stringify(sc.n) === '[78,206]', `2: the sea slugs' score tree: ${JSON.stringify(sc.n)}`);
+    check(sc.board, "2: the app's tree is the board's and the admin's (SUBJECTS replayed tree)");
+    check(sc.sent, '2: the board gets the tree, not the genera');
+    check(sc.pct[0] === sc.pct[1] && sc.pct[3] === `${sc.pct[1]}%`, `2: the headline is the tree's %: ${JSON.stringify(sc.pct)}`);
+    check(JSON.stringify(sc.bars) === '["Genera","Scientific names"]', `2: My progress's bars: ${JSON.stringify(sc.bars)}`);
+    check(sc.ult === 'closed', `2: the ultimate exam keyed on the tree, closed: ${sc.ult}`);
+    check(
+      /Your sea slug %<\/b> covers the whole path: the genera \(alone, up to 79%\)/.test(sc.help) &&
+        /Genera, Scientific names\./.test(sc.help),
+      '2: its ? text says the %'
+    );
     // Its achievements page: its own list (core.js SEASLUG_ACH) and ? text, the Contributions apart.
     await p.evaluate(() => go('ach'));
     await p.waitForFunction(() => document.querySelectorAll('#view .achl li').length > 0, null, {timeout: 15000});

@@ -1336,8 +1336,8 @@ function treeGenera(X, F) {
     return u.id;
   });
   groupKin(X, X.ssl);
-  // core.js: the tree of the fish global score, without the species units, with those by common name (UNITS fish tree:
-  // the species) and with those by scientific name too (UNITS fish tree: treeSci)
+  // core.js: the tree of the subject's global score, without the species units, with those by common name and with those
+  // by scientific name too (TREE_UNITS tree: treeSci, for every tree subject; the sea slugs' have no common name)
   X.tree = treeScoreTree(X, F);
   X.treeSp = treeScoreTree(X, F, true);
   X.treeSci = treeScoreTree(X, F, true, true);
@@ -2405,6 +2405,14 @@ const treeC3 = () => {
   const h = headScore();
   return h ? ((h.by[1] || {}).entries || 0) >= c3.entries : progPct(TREEU.c1) >= 100 * c3.mean;
 };
+// The % the units of the start alone give, every one learned and no species, before the ultimate exam's cap (core.js
+// treeScore over the subject's UNITS tree): the sea slugs' 79%, as a genus is also half the scientific name of each of its
+// species (the fish's families alone give 50%). For My progress's ? text; '' without a tree.
+const treeGenOnly = () => {
+  const U = UNITS[SUBJ.id],
+    T = SUBJ.score && U.tree ? U.tree() : null;
+  return T ? treeScore(Object.fromEntries(T.f.map(([u]) => [u, {mx: 1}])), T, SUBJ.score).pre : '';
+};
 // Circle 2's condition (every circle-1 family asked since its card, and met): a view of the state version (the records,
 // the intro map and the tree are its inputs), read for each circle-2 unit the opening checks.
 const c1MetCalc = () => (TREEU ? TREEU.c1 : []).every(x => askedOpen(x) && introduced(x));
@@ -2536,6 +2544,11 @@ const TREE_UNITS = {
   named: true,
   // Its circles 1 to 3, all on the path and in the progress (a sea slug genus's circle is its best species').
   slate: () => (TREEU ? [...TREEU.c1, ...TREEU.c2, ...TREEU.c3] : []),
+  // The tree of its global score (core.js treeScoreTree, SUBJECTS score, treeScore), its units of the start on the trunk
+  // (the fish's families, the sea slugs' genera) and its species units on the branches, by common name and by scientific
+  // name (treeSci; core.js treeBoardTree, the board's): its headline %, My progress's bars, the board and the ultimate
+  // exam read it (model.js headScore, ultTree; sync.js boardUnits). Read only where SUBJECTS gives the subject a score.
+  tree: () => (TREEU ? TREEU.treeSci : null),
   // The "mystery" tiles on My progress (progress.js mysteryOn): for every player, whatever their first-launch answer.
   mystery: () => true,
   // Its units for the sheet's replay adopted here (sync.js replayAdoptS: core.js replayProgress gen, the look-alikes and
@@ -2857,9 +2870,6 @@ const UNITS = {
     // No level-change card (model.js startDue, the fallback cards at 40 and 60 answers) until the fish level is better
     // calibrated (docs/FISH_PATH.md). The answer's variables and the window are kept as they are.
     startFb: false,
-    // The tree of its global score (core.js treeScoreTree, SUBJECTS fish score, treeScore).
-    // With the species units, by common name and by scientific name (core.js treeBoardTree with them).
-    tree: () => (TREEU ? TREEU.treeSci : null),
     // Its variant table as the sheet's replay reads it (SUBJECTS replayed vars, on TREEF), for the answers replayed here
     // (sync.js rpVars). Null until fish-game.json is in: made on the first photos it would clear groups the sheet left.
     vars: S =>
@@ -3251,7 +3261,7 @@ const UNITS = {
       `<p class="lede">Achievements mark milestones of your sea slug learning: genera met, genera at each level (Open Water, Advanced, Divemaster, Instructor), families with every genus at Advanced, the nudibranch genera and those of the other groups, the genera the quiz opens first at Advanced, your sea slug % every 10 points, and the species at Advanced by their scientific names, the stars among them, and Sea slug basics done. Never time spent. They are the sea slugs’ own: your coral and fish achievements are on their own sides. Contributions, apart, thank you for the reports and feedback you send (⚑ Report a problem, Send feedback); they never count in your progress. The share of players counts everyone who signed in.</p>`,
     listBy: 'family',
     progHelp: () =>
-      `<p class="lede"><b>To learn a sea slug genus</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a genus back, for the genus you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. A <b>species</b> has no exam of its own: from the same entry, right answers on two different days (some of them slipped unannounced into the quiz) tick it off a hidden checklist, and the species of its genus that are at that point become Instructors together once every one is ticked and at least ${TYPED.exam} typed answers of their exam were right. A <b>?</b> tile is a genus you have not met yet: it shows once it opens. The sea slugs have their own leaderboard and achievements.</p>`,
+      `<p class="lede"><b>To learn a sea slug genus</b>, keep getting it right: its % is the share of its photos you would name alone and typed, as far as your answers on it have shown, up to 95%. From ${Math.round(100 * DOM.EX)}%, once it has been asked beside each of its look-alikes, comes its <b>mastery exam</b>: ${EXAM.n} hard questions on it slipped unannounced into the quiz, at least ${TYPED.exam} of them typed; all right and you are its Instructor (100%). A mistake sets a genus back, for the genus you missed and for the one you answered. <b>Levels</b>: Snorkeler under 50%, Open Water from 50%, Advanced from 80%, Divemaster from ${Math.round(100 * DOM.EX)}% (its exam is on), Instructor once the exam is passed. A <b>species</b> has no exam of its own: from the same entry, right answers on two different days (some of them slipped unannounced into the quiz) tick it off a hidden checklist, and the species of its genus that are at that point become Instructors together once every one is ticked and at least ${TYPED.exam} typed answers of their exam were right. <b>Your sea slug %</b> covers the whole path: the genera (alone, up to ${treeGenOnly()}%), then the species by their scientific names; a genus you know counts as half the scientific name of each of its species. The genera with the species most seen in the Philippines count most, and the % rises fast at first, then slower and slower. It stops at ${ULT.cap}% until you pass the <b>ultimate exam</b>, which My progress offers once you get there: ${ULTX.n} hard questions on everything you know of the sea slugs, at most ${ULTX.miss} misses; you can stop and resume it, and after a failed try it comes back ${ULTX.wait} answers later. The two bars under your name show the parts: Genera, Scientific names. A <b>?</b> tile is a genus you have not met yet: it shows once it opens. The sea slugs have their own leaderboard and achievements.</p>`,
     help: cur => `${
       String(cur || '').startsWith('quiz-duel')
         ? duelLede('the look-alikes a specialist source names')

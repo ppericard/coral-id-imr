@@ -112,8 +112,10 @@
   // weighted by its species), common (C over the species), scientific (the species' own, no genus credit), S (the genus
   // credit included), credit, each a weighted mean from 0 to 1; by: the same per circle; units: every unit of the tree
   // with its own bar; pre: the % before the ultimate exam's cap (ultPct), which pct is}. A rule that reads a score reads
-  // one of these (app.js treeGate: by[1].entries).
-  function treeScore(P, T, K) {
+  // one of these (app.js treeGate: by[1].entries). bar(k), optional: unit k's bar in P as scoreOf gives it, read from where
+  // the caller keeps it (the app: model.js genScore, a view of the state version that its other readers share). A unit
+  // with no record in P is 0 with no call: most of a tree's units are not met, and an answer recomputes the score.
+  function treeScore(P, T, K, bar) {
     const F = (T && T.f) || [],
       S = (T && T.s) || [],
       k = K || {},
@@ -122,7 +124,8 @@
       half = k.half,
       we = k.entries,
       units = {},
-      m = k => (k ? (k in units ? units[k] : (units[k] = scoreOf((P || {})[k], P, k))) : 0),
+      recOf = k => (P || {})[k],
+      m = k => (k ? (k in units ? units[k] : (units[k] = !recOf(k) ? 0 : bar ? bar(k) : scoreOf(recOf(k), P, k))) : 0),
       acc = () => ({fw: 0, f: 0, sw: 0, cw: 0, c: 0, sc: 0, S: 0, cr: 0, gw: 0, g: 0}),
       all = acc(),
       by = {},
