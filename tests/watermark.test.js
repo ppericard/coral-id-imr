@@ -215,3 +215,138 @@ test('the repository: every photo of the watermark pass carries w where the game
     });
   execFileSync('python3', ['tools/judging_fish.py', 'watermark', '--check'], {cwd: ROOT, encoding: 'utf8'});
 });
+
+// The sheets skip a watermarked photo as Home and the covers do (Pierre, 2026-11-26 14:45 and 14:49, REE-260: every
+// level of sheet and every subject, no unjustified exception; learn.js sheetKeep). Each group of photos a sheet shows
+// leaves out its flagged photos while the group has another; a group of flagged photos only keeps them; his ★ cover
+// stays (rule A1, as for the covers). The games are not touched (the first tests above).
+const LS = fs.readFileSync(path.join(ROOT, 'learn.js'), 'utf8'),
+  APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+function sheets() {
+  const juvP = p => !!p && (p.ph === 'juvenile' || /j/.test(String(p.jt || '').slice(7))),
+    ctx = {
+      juvP,
+      phaseOf: p => (!p ? '' : p.ph ? String(p.ph) : /j/.test(String(p.jt || '').slice(7)) ? 'juvenile' : ''),
+      PHASEC: {WORD: {}},
+      phaseSrcs: () => 'src'
+    };
+  vm.createContext(ctx);
+  vm.runInContext(block(APP, 'const wmP = ', '\n', {file: 'app.js'}), ctx);
+  vm.runInContext(block(LS, 'const sheetKeep = (L, ref = []) => {', '\n};\n', {through: 1, file: 'learn.js'}), ctx);
+  vm.runInContext(block(LS, 'function spSheetPhotos(P, lead = null) {', '\n}\n', {through: 1, file: 'learn.js'}), ctx);
+  vm.runInContext(block(LS, 'const SP_PHASES = [', '\nfunction treeSpecies(s) {', {file: 'learn.js'}), ctx);
+  vm.runInContext(
+    'this.mk = g => {' + block(LS, '  const slotOf = v => {', '\n  };\n', {through: 1, file: 'learn.js'}) + 'return slotOf;};',
+    ctx
+  );
+  vm.runInContext('this.keep = sheetKeep; this.sp = spSheetPhotos; this.ph = spPhases; this.slot = (g, v) => this.mk(g)(v);', ctx);
+  return ctx;
+}
+const fl = L => L.map(p => p.f).join();
+test('sheets: a group leaves out its watermarked photos while it has another; all flagged keeps them', () => {
+  const S = sheets(),
+    a = k => ({f: 'a' + k, jt: 'p1g0sl1'}),
+    aw = k => ({f: 'w' + k, jt: 'p1g0sl1w'});
+  assert.strictEqual(fl(S.keep([aw(1), a(1), aw(2), a(2)])), 'a1,a2', 'mixed photos');
+  assert.strictEqual(
+    fl(S.keep([aw(1), aw(2)])),
+    'w1,w2',
+    'every photo flagged: all kept, in order (Home leaves the unit out, a sheet cannot)'
+  );
+  assert.strictEqual(fl(S.keep([a(1), a(2)])), 'a1,a2', 'none flagged: untouched');
+  assert.strictEqual(fl(S.keep([])), '');
+  assert.strictEqual(fl(S.keep(undefined)), '');
+  assert.strictEqual(fl(S.keep([aw(1)], [a(1)])), '', 'a lead without a flag counts as another photo');
+  assert.strictEqual(fl(S.keep([aw(1)], [aw(2)])), 'w1', 'a flagged lead is no other photo');
+  assert.strictEqual(fl(S.keep([{f: 'coral'}, {f: 'c2'}])), 'coral,c2', 'a photo with no tags (the corals’) is not flagged');
+});
+test('species sheet: shown, folded and phase photos skip a watermark; his ★ cover stays first; juveniles apart', () => {
+  const S = sheets(),
+    a = k => ({f: 'a' + k, jt: 'p1g0sl1'}),
+    aw = k => ({f: 'w' + k, jt: 'p1g0sl1w'}),
+    j = k => ({f: 'j' + k, jt: 'p1g0sl1j'}),
+    jw = k => ({f: 'jw' + k, jt: 'p1g0sl1jw'}),
+    run = (P, lead) => {
+      const r = S.sp(P, lead);
+      return [fl(r.shown), fl(r.more)];
+    };
+  // Mixed: flagged adults leave the three shown and the fold; flagged juveniles leave the juveniles.
+  assert.deepStrictEqual(run([aw(1), a(1), a(2), aw(2), a(3), a(4), jw(1), j(1), j(2)]), ['a1,a2,a3,j1,j2', 'a4']);
+  // The default's lead (spPhoto: a photo without a flag) first.
+  const P = [aw(1), a(1), a(2)];
+  assert.deepStrictEqual(run(P, P[1]), ['a1,a2', '']);
+  // His ★ cover with a flag leads all the same (rule A1); the others skip theirs while one has none.
+  assert.deepStrictEqual(run([aw(1), aw(2), a(1), a(2)], aw(1)), ['w1,a1,a2', '']);
+  // Every adult flagged: kept (the fallback); the juveniles decide on their own.
+  assert.deepStrictEqual(run([aw(1), aw(2), j(1), jw(1)]), ['w1,w2,j1', '']);
+  assert.deepStrictEqual(
+    run([a(1), jw(1), jw(2)]),
+    ['a1,jw1,jw2', ''],
+    'a species with clean adults and flagged juveniles only still shows them'
+  );
+  assert.deepStrictEqual(run([aw(1), aw(2), aw(3), aw(4)]), ['w1,w2,w3', 'w4'], 'all flagged: the sheet is as before');
+  // A confirmed juvenile cover (lead) counts among the juveniles' others.
+  const Q = [j(1), jw(2), a(1)];
+  assert.deepStrictEqual(run(Q, Q[0]), ['j1,a1', '']);
+  // Phases: each phase decides on its own photos.
+  const s = {phs: {k: 'sex', src: ['x']}},
+    figs = [];
+  S.ph(
+    s,
+    [
+      {f: 'm1', ph: 'male', jt: 'p1g0sl1w'},
+      {f: 'm2', ph: 'male', jt: 'p1g0sl1'},
+      {f: 'f1', ph: 'female', jt: 'p1g0sl1w'}
+    ],
+    [],
+    (p, i, big, word) => (figs.push(p.f), '')
+  );
+  assert.deepStrictEqual(figs, ['f1', 'm2'], 'the male without a flag; the female has only a flagged one: kept');
+});
+test('coral genus sheet: a view’s featured and folded photos skip a watermark, the next one takes its place', () => {
+  const S = sheets(),
+    a = k => ({f: 'a' + k}),
+    aw = k => ({f: 'w' + k, jt: 'p1g0sl1w'}),
+    g = {sl: {macro: {feat: [aw(1), a(1), a(2)], more: [a(3), aw(2), a(4)]}, wide: {feat: [aw(3)], more: []}}},
+    one = v => {
+      const r = S.slot(g, v);
+      return [fl(r.feat), fl(r.more)];
+    };
+  assert.deepStrictEqual(one('macro'), ['a1,a2,a3', 'a4']);
+  assert.deepStrictEqual(one('wide'), ['w3', ''], 'all flagged: kept');
+  assert.deepStrictEqual(one('medium'), ['', ''], 'no such view');
+});
+// The listing: every photo group of every sheet level goes through the rule or is a declared exception (rule S1); a new
+// photo source on a sheet fails here until it is declared.
+test('every sheet level is listed: its photo groups go through sheetKeep, or are the declared ★-cover exceptions', () => {
+  const body = f => block(LS, f, '\n}\n', {file: 'learn.js'});
+  const LEVELS = {
+    'coral genus (viewGenus)': [
+      body('function viewGenus(name) {'),
+      [/const slotOf = v =>/, /sheetKeep\(\[\.\.\.s\.feat, \.\.\.s\.more\]\)/, /slotOf\(v\)\.feat/, /slotOf\(v\)\.more/]
+    ],
+    'family (treeFamily)': [
+      body('function treeFamily(f) {'),
+      [/juv = sheetKeep\(all\.filter\(juvP\)\)/, /hero = listPhoto\(f\.id\) \|\| nodeCover\(A\)/]
+    ],
+    'genus (treeGenus)': [body('function treeGenus(g) {'), [/hero = listPhoto\(g\.id\)/, /treeTiles\(L, flat\)/]],
+    'species (treeSpecies)': [
+      body('function treeSpecies(s) {'),
+      [/spSheetPhotos\(P, P\.length \? spPhoto\(s\) : null\)/, /spPhases\(s, P, flat, fig\)/]
+    ]
+  };
+  for (const [level, [src, res]] of Object.entries(LEVELS)) res.forEach(re => assert.match(src, re, `${level}: ${re}`));
+  assert.match(block(LS, 'function spSheetPhotos(P, lead = null) {', '\n}\n', {through: 1, file: 'learn.js'}), /sheetKeep\([^)]*juvP/s);
+  assert.match(
+    block(LS, 'function spPhases(s, P, flat, fig) {', '\n}\n', {file: 'learn.js'}),
+    /sheetKeep\(P\.filter\(p => phaseOf\(p\) === w\)\)/
+  );
+  // The declared exceptions are covers, which the cover rule (wmP) already handles: the hero (listPhoto: app.js cover),
+  // a species' one photo (spPhoto: his ★ first, else coverFirst), the family's default (nodeCover: seenCover).
+  assert.match(LS, /const spPhoto = s => spCover\(s, treeSpPhotos\(\)\[s\.id\]\) \|\| coverFirst\(treeSpPhotos\(\)\[s\.id\]\)/);
+  // The photo lists a sheet reads: these four places only (the cover, the default, the family's juveniles, the species').
+  const reads = LS.split('\n').filter(l => /treeSpPhotos\(\)/.test(l) && !/^\s*\/\//.test(l) && !/^const treeSpPhotos/.test(l));
+  assert.strictEqual(reads.length, 4, reads.join('\n'));
+  // The games are not touched: the draw reads no sheet code.
+  ['model.js', 'quiz.js', 'core.js'].forEach(f => assert.ok(!/sheetKeep/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f));
+});

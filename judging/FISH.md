@@ -50,7 +50,7 @@ A code is seven characters, then the flags, then the ease digit: `p1g0sm14`, `p1
 | flags | `j` | a **juvenile**: the colours or shape of a young fish (e.g. the yellow-and-black stripes of a young *Scolopsis*, the white-blotched brown of a young *Plectorhinchus chaetodonoides*, a young batfish's long fins) |
 | | `c` | **camouflage**: the fish blends into its background, its outline hard to pick out at a glance |
 | | `a` | **not a live fish seen in the water**: out of water (a fish on a net, in a hand, dead), a photo of a screen or a print, an aquarium, a capture from a video player (its interface is not a `w`) |
-| | `w` | **watermark**: a visible watermark or text on the photo (a photographer's name, a logo, a copyright line); caps nothing and leaves the games as they are; Home skips it and the default covers avoid it (below, "Watermark") |
+| | `w` | **watermark**: a visible watermark or text on the photo (a photographer's name, a logo, a copyright line); caps nothing and leaves the games as they are; Home skips it, the sheets skip it and the default covers avoid it (below, "Watermark") |
 | | `p` | **phase**: added by the tool, never typed: every photo of a species whose sexes or colour phases look different by a cited source (`tools/fish_judge.py` `phase_flag`): its entry marked `dimorph` in `tools/fish_source.json` (the presentation's phase lines: Parrotfish, Anthias), or its `sex` or `ip_tp` verdict `yes` in the cited phase list `tools/fish_phases.json` (97 species, 2026-11-21; a sub-adult alone or a conflict adds no flag) |
 | | `r` | **reference photo**: added by the tool, never typed: the photo carries `rep` (below, "Reference photos") |
 | last | **ease** | 1 to 5, below |
@@ -254,6 +254,16 @@ cover on one stays his choice (rule A1): the Tree page asks "Watermark: keep as 
 cover (`curation.json` `fish` `genera` `{node id: {cover, coverW}}`, as the juvenile cover's `coverJ`), Choose another
 opens its Cover proposal (a photo without one). Home skips it all the same, kept or not. docs/ARCHITECTURE.md "Pierre's
 choices per family in the app" has the details.
+
+**Sheets** (Pierre, 2026-11-26 14:45 and 14:49, REE-260: «Oui, et attention à ne pas faire d'exceptions non justifiées entre
+les différents niveaux de fiches», then «Après il est tout a fait possible de faire des exceptions, mais il faut qu'elles
+soient justifiées»): every sheet, of every subject, skips a watermarked photo while the photos it shows in that group have
+another (`learn.js` `sheetKeep`, one rule, rule S1): a species' adults (the three shown and the fold), its juveniles and each
+phase, a family's juveniles, a coral genus's photos of each view. A group whose photos all carry it keeps them (a sheet
+cannot be left undrawn, as Home leaves a unit out); a species with clean adults and only flagged juveniles still shows the
+juveniles. The family, genus and species covers and tiles already avoided it (above). The one declared exception is his ★
+cover (rule A1), the lead of a species' sheet and the hero of the others, as for the covers. The games, the compare pages and
+the Look-alikes deck are unchanged (not sheets). `tests/watermark.test.js` lists each sheet level.
 
 - **The pass of 2026-11-15** judged each photo on its R2 file (Pierre's crop applied), on contact sheets of 6 at 560 px,
   with the top and bottom bands enlarged for faint text. 844 photos were looked at and 224 were tagged: iNaturalist
