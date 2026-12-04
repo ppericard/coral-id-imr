@@ -46,8 +46,9 @@ Hand-kept (the tool reads them and never rewrites them): `refs`, `watch` (but `s
 rest is written by the refresh.
 
 Network: WoRMS REST (batched AphiaRecordsByNames, 50 names a call; children and synonyms by AphiaID, 50 a page) and the
-iNaturalist API v1 (the genera and species of the subject's root taxa in bulk, 500 a page; the other taxa by name, with
-an ancestor guard against homonyms; details 30 ids a call), sequential, about one request per second for iNaturalist and
+iNaturalist API v2 (the genera and species of the subject's root taxa in bulk, 500 a page, active and inactive each read
+by id windows with a total check as v2 has no stable pages: tools/inat.py taxa_walk; the other taxa by name, with
+an ancestor guard against homonyms, active then inactive; details 30 ids a call), sequential, about one request per second for iNaturalist and
 0.3 s for WoRMS, a User-Agent naming the app, retries on 429 / 5xx after a pause (Retry-After when given; rule
 C7). Every reply is cached in tools/.cache/taxonomy.json (git-ignored): a rerun is offline and writes the same file;
 --refresh asks again; --offline fails instead of asking.
@@ -89,8 +90,10 @@ CACHE = ROOT / "tools" / ".cache" / "taxonomy.json"
 CHECKLISTS = ROOT / "tools" / "presence_checklists.json"
 V = 1
 WORMS = "https://www.marinespecies.org/rest/"
-INAT = "https://api.inaturalist.org/v1/"
+INAT = "https://api.inaturalist.org/v2/"  # API v2 (REE-122): a reply holds only the fields asked
 BATCH_WORMS, BATCH_INAT, PAGE_INAT = 50, 30, 500
+INAT_FIELDS = "id,name,rank,is_active,ancestor_ids,current_synonymous_taxon_ids"  # what the build reads of a taxon
+INAT_DETAIL_FIELDS = INAT_FIELDS + ",ancestors.id,ancestors.name,ancestors.rank,ancestors.is_active"  # and of a taxon by id
 IMR_SAYS = re.compile(r"\bformerly\b|\bnow includes?\b", re.I)  # the IMR lecture's own lines about former names
 
 
@@ -303,21 +306,18 @@ def wstate(r):
 # ---------------------------------------------------------------- iNaturalist
 
 def inat_bulk(get, root, rank):
-    """Every taxon of a rank under an iNaturalist root, active or not, by ascending id (PAGE_INAT a call)."""
-    out, above = [], 0
-    while True:
-        r = get(f"{INAT}taxa?taxon_id={root}&rank={rank}&is_active=any&order_by=id&order=asc&per_page={PAGE_INAT}&id_above={above}") or {}
-        rs = r.get("results") or []
-        out += rs
-        if len(rs) < PAGE_INAT:
-            return out
-        above = rs[-1]["id"]
+    """Every taxon of a rank under an iNaturalist root, active or not, by ascending id. API v2 has no is_active=any, no
+    order_by and no stable pages: the active taxa and the inactive ones are each read by id windows with a total check
+    (tools/inat.py taxa_walk, PAGE_INAT a call), then merged."""
+    rs = [t for active in (True, False) for t in inat.taxa_walk(get, f"taxon_id={root}&rank={rank}", INAT_FIELDS, active, PAGE_INAT)]
+    return sorted(rs, key=lambda t: t["id"])
 
 
 def inat_find(get, name, rank, guard):
-    """iNaturalist taxa of a rank with exactly this name under the guard ancestor (active or not)."""
-    r = get(f"{INAT}taxa?q={q(name)}&rank={rank}&is_active=any&per_page=30") or {}
-    return [t for t in r.get("results") or [] if t.get("name") == name and guard in (t.get("ancestor_ids") or [])]
+    """iNaturalist taxa of a rank with exactly this name under the guard ancestor (active or not: v2 has no
+    is_active=any, so the active ones, then the inactive ones, as two requests)."""
+    rs = inat.taxa_search(get, f"q={q(name)}&rank={rank}", INAT_FIELDS, inactive=True)
+    return [t for t in rs if t.get("name") == name and guard in (t.get("ancestor_ids") or [])]
 
 
 def pick(ts):
@@ -328,7 +328,7 @@ def pick(ts):
 def inat_details(get, ids):
     out = {}
     for ch in chunks(sorted(set(ids)), BATCH_INAT):
-        for t in (get(f"{INAT}taxa/{','.join(map(str, ch))}") or {}).get("results") or []:
+        for t in (get(f"{INAT}taxa/{','.join(map(str, ch))}?per_page={BATCH_INAT}&fields={INAT_DETAIL_FIELDS}") or {}).get("results") or []:
             out[t["id"]] = t
     return out
 
