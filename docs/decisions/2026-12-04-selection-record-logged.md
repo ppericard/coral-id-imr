@@ -1,6 +1,6 @@
 # The selection record on every route, logged in the Answers' Context as s: no new column, no gate, no rules version
 
-Date: 2026-12-04. PR: #1787. Rules or docs touched: D3, D4, D5, L11, L12, S1; docs/LEARNING.md "Selection in shadow", docs/spec/answer.md "Context" and "Record formats", docs/spec/sync.md "The Answers tab", docs/spec/quiz.md "The pending question"; REE-377, REE-374.
+Date: 2026-12-04. PR: #1789. Rules or docs touched: D3, D4, D5, L11, L12, S1; docs/LEARNING.md "Selection in shadow", docs/spec/answer.md "Context" and "Record formats", docs/spec/sync.md "The Answers tab", docs/spec/quiz.md "The pending question"; REE-377, REE-374.
 
 ## Context
 
