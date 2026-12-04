@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 267 (2026-12-04). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 268 (2026-12-04). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 267;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 268;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -6068,6 +6068,9 @@ const CORE_ = (function () { const module = {exports: {}};
       ['male', 'Male']
     ]
   });
+  // The instance's course file (REE-294 (b); tools/instance.json layer.course): the references of the lecture's photos,
+  // {course, cmp}, served beside data.json. Its readers lay it on data.json when data.json lacks them (core.js withCourse).
+  const COURSE_FILE = 'instances/imr/course.json';
   const SUBJECTS = [
     {
       id: 'coral',
@@ -6103,7 +6106,8 @@ const CORE_ = (function () { const module = {exports: {}};
       replay: true,
       offsets: true,
       anonBase: true,
-      pool: {files: ['data.json', 'curation.json'], of: 'slots'},
+      // (the course file: the lecture's photos are game photos too, laid on data.json when it lacks them: POOLS slots)
+      pool: {files: ['data.json', 'curation.json', COURSE_FILE], of: 'slots'},
       ach: true,
       // Its achievements (core.js ACH; a function: the list is defined below) and whether its answers keep the feats of the
       // shared record (runs, corallites, hard photos: progress.js achAfter).
@@ -12131,16 +12135,68 @@ const CORE_ = (function () { const module = {exports: {}};
       up = nameIn(d);
     return [...slateOf(d), ...BONUS.map(up).filter(n => X[n])];
   }
+  // The course file laid on data.json (REE-294 (b), step S1): the lecture's photo records come from their own file
+  // (COURSE_FILE: {course, cmp}) wherever data.json lacks them, so every reader reads the same data whether data.json still
+  // carries its copy or not (step S2 stops writing it). One reader for all: the app, the admin, the sheet's photo pool
+  // (POOLS slots) and the tools.
+  // - courseLacks(d): data.json d has no course map, or none of its look-alike comparison records is the lecture's (imr: true).
+  // - withCourse(d, lay): d itself when it lacks nothing or lay is no course file; else a new object with the part it lacks
+  //   laid where data.json has always had it, as tools/instance.py course_compose lays it: course after traits, the
+  //   lecture's cmp records before the sources' own (cmp after cand when d has none). The file's genus names are spelt as
+  //   d's keys are (nameIn: the bare names of the files, or the scheme's in the sheet, which reads data.json through
+  //   idsOfFile): the course map's keys and the cmp records' genera (g).
+  // - courseLoad(d, get): a page's read, the course file fetched only when d lacks it: get(file), a promise of the file
+  //   parsed; a promise of withCourse(d, file), or of d as it is when the file cannot be read (an edition without the layer
+  //   has no lecture photo: docs/decisions/2026-11-25-course-layer.md).
+  const isLectureRec = r => !!r && r.imr === true;
+  const courseLacks = d =>
+    !!d && typeof d === 'object' && (d.course === undefined || !(Array.isArray(d.cmp) ? d.cmp : []).some(isLectureRec));
+  // (o's symbol keys kept, as a copy by spread keeps them: the app's file version, app.js FILEV)
+  const putAfter = (o, k, v, after) => {
+    if (k in o) return {...o, [k]: v};
+    const out = {};
+    Object.keys(o).forEach(x => {
+      out[x] = o[x];
+      if (x === after) out[k] = v;
+    });
+    if (!(k in out)) out[k] = v;
+    Object.getOwnPropertySymbols(o).forEach(s => (out[s] = o[s]));
+    return out;
+  };
+  function withCourse(d, lay) {
+    if (!courseLacks(d) || !lay || typeof lay !== 'object') return d;
+    const up = nameIn(d),
+      L = JSON.parse(JSON.stringify(lay)),
+      own = Array.isArray(d.cmp) ? d.cmp : [];
+    let out = d;
+    if (d.course === undefined && L.course && typeof L.course === 'object')
+      out = putAfter(out, 'course', Object.fromEntries(Object.entries(L.course).map(([g, P]) => [up(g), P])), 'traits');
+    const lec = (Array.isArray(L.cmp) ? L.cmp : []).filter(isLectureRec);
+    if (!own.some(isLectureRec) && lec.length)
+      out = putAfter(out, 'cmp', [...lec.map(r => (Array.isArray(r.g) ? {...r, g: r.g.map(up)} : r)), ...own], 'cand');
+    return out;
+  }
+  const courseLoad = (d, get) =>
+    courseLacks(d)
+      ? Promise.resolve()
+          .then(() => get(COURSE_FILE))
+          .then(
+            L => withCourse(d, L),
+            () => d
+          )
+      : Promise.resolve(d);
   // The game photos of a subject's units, for the sheet's photo exposure per player (docs/LEARNING.md "Photo exposure";
   // docs/reviews/2026-11-06-photo-exposure-study.md), as its games can draw them: SUBJECTS pool names the site's files a
-  // subject reads and its builder here, which gets them parsed, in that order. slots: data.json with Pierre's curation
-  // and the photos per context applied (as app.js build), the game list of every game genus (gameOf) in each view;
+  // subject reads and its builder here, which gets them parsed, in that order. slots: data.json, with the course file laid
+  // on where it lacks the lecture's records (withCourse), with Pierre's curation and the photos per context applied (as
+  // app.js build), the game list of every game genus (gameOf) in each view;
   // entries: the photos of each entry played (treePhotos, treeGen views.wide). Only which photos are in play matters
   // here, not their order (no picks, no automatic quality). Not applied: the Colony slot's "form not visible" rule
   // (model.js photoSet: a handful of photos, most kept by the one-form exception, which needs app.js imrFormsOf).
   const POOLS = {
-    slots: ([raw, cur]) => {
-      const d = JSON.parse(JSON.stringify(raw)),
+    slots: ([raw0, cur, lay]) => {
+      const raw = withCourse(raw0, lay),
+        d = JSON.parse(JSON.stringify(raw)),
         out = {};
       applyCuration(d, cur);
       applySlots(d, cur);
@@ -14731,6 +14787,10 @@ const CORE_ = (function () { const module = {exports: {}};
     flatUnits,
     slateOf,
     gameOf,
+    COURSE_FILE,
+    courseLacks,
+    withCourse,
+    courseLoad,
     lectureGroup,
     starRefs,
     starAfter,
