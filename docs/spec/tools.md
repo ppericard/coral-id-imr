@@ -14,7 +14,7 @@ written with `tools/datajson.py`.
   [data.md › Layout](data.md#layout)). Run alone it rewrites the file in
   that layout with the instance's coral and course layers laid on; `--check` is the PR check (the layout, the layers and
   the slate the coral layer declares against `data.json` and the core's `BENTHIC`). `dump()` is also where the lecture's photo
-  records (`course` and its `cmp` record) reach their layer file, `tools/instances/imr/course.json`, so the tools that
+  records (`course` and its `cmp` record) reach their layer file, `instances/imr/course.json` (served beside `data.json`), so the tools that
   write `data.json` do not change ([data.md › The instance's layer](data.md#the-instances-layer)).
 - **`tree_section.py`**: the builds' generic `tree` section (Pierre, 2026-11-13, Q339-Q341): each subject's Key and WoRMS
   classifications as `data/<subject id>-tree.json`, built from its sources (`fish.json`, `seaslug.json`, or `data.json` and

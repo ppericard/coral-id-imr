@@ -13,3 +13,4 @@ r2-upload/
 node_modules/
 .DS_Store
 curation-play.json
+.claude/work-mode*

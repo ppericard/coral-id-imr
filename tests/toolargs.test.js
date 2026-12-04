@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..');
 // A scratch copy of what the tools read and write (not .git, not the images).
 function scratch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'toolargs-'));
-  for (const d of ['tools', 'data', 'judging', 'core'])
+  for (const d of ['tools', 'data', 'judging', 'core', 'instances'])
     if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(dir, d), {recursive: true});
   for (const f of fs.readdirSync(ROOT)) if (f.endsWith('.json')) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   // judging/manifest.json is built, not committed (tools/judging_manifest.py): a minimal one lets judging_import.py load
