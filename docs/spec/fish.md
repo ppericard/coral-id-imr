@@ -397,6 +397,9 @@ admin's `treeCoverRule` and `treeLeafCover` (`autosort.js` `treeWm`: the tags as
 
 - His ★ cover on one stays his choice (rule A1), in force everywhere but Home (`home.js` `homeOk` skips it, kept or
   not).
+- The sheets skip it too, at every level and for every subject (REE-260, `learn.js` `sheetKeep`; `judging/FISH.md`
+  "Watermark", Sheets): the species sheet's adults, folded photos, juveniles and phases, the family sheet's juveniles,
+  the coral genus sheet's views; a group of flagged photos only keeps them.
 - Its node page asks "Watermark: keep as cover?" (`admin-covers.js` `nodeCover`'s `wm`, `WM_ASK`): **Keep** records
   `curation.json` `fish` `genera` `{node id: {cover: f, coverW: f}}` beside the cover, as `coverJ` (`autosort.js`
   `treeCoverW`, `treeCoverWOk`; dropped with the pick by `treeCover`, `treeDrop`, `coverAccept`), and answers the node's
