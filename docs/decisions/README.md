@@ -59,6 +59,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |
+| 2026-12-04 | [Agents hand back at PR open; the integrator resumes the same agent on a finding, a red check or a conflict](2026-12-04-hand-back-at-pr-open.md) | #1793 |
 | 2026-12-04 | [The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject](2026-12-04-seaslug-score-switch.md) | #1781 |
 | 2026-12-04 | [The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank](2026-12-04-seaslug-score-tree-core.md) | #1768 |
 | 2026-12-04 | [The selection record on every route, logged in the Answers' Context as s: no new column, no version gate, no rules version](2026-12-04-selection-record-logged.md) | #1789 |
