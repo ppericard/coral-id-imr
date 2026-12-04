@@ -981,12 +981,7 @@ function recordAnswer({
   // Answer log for the RA sheet: kept until the sheet confirms it (capped), so an answer is never logged twice or lost offline.
   // Not signed in yet: the answers wait on this device (LOG0) and join the log when the player signs in (signIn), so the
   // sheet's Answers tab also gets what was played before the account existed.
-  const spShown = speciesShown(seenPh),
-    scr = scoreLog(q, res),
-    // The question's selection record (quiz.js selPlan, model.js shadowDraw), with the prediction as scored (pd): the
-    // scorer's e with the format's offset, as the hold reads a logged row (core.js holdE), to 0.01. Logged only (the
-    // sheet keeps it in the Context as s): no score, replay or rule reads it.
-    slr = sl && typeof res.e === 'number' ? selRec({...sl, pd: r2(holdE(res.e, mq, chs.join(' '), scr))}) : sl;
+  const spShown = speciesShown(seenPh);
   const ans = {
     // Its attempt id (core.js answerId; live.js liveAid): sent as it is at every try, so the sheet logs it once.
     id: id || answerId(),
@@ -1004,7 +999,7 @@ function recordAnswer({
     // What the game scored this answer with (core.js scoreLog: photo difficulty, memory, mix-ups, look-alike test,
     // recalls, the hint revealed after it), so the full replay scores it the same (core.js replayProgress; the Answers
     // column Scoring). Code.gs logAnswers_ keeps only the fields it knows, so a new field needs no sheet version gate (rule D4).
-    sc: scr,
+    sc: scoreLog(q, res),
     nw,
     // Seconds to answer (they weighed the steps above: rtWeight; the replay reads them back from the log) and a photo
     // enlarged before answering (logged only), QCLOCK in question.
@@ -1048,9 +1043,15 @@ function recordAnswer({
     }),
     // The content version its subject's units were made from (app.js contentVer, core.js contentVersion; the Answers'
     // Content version). No score, replay or rule reads it.
-    ...cvField(),
-    ...(slr ? {sl: slr} : {})
+    ...cvField()
   };
+  // The question's selection record (selPlan, model.js shadowDraw), with the prediction as scored (pd): the scorer's e
+  // with the format's offset, as the hold reads a logged row (core.js holdE), to 0.01. Logged only (the sheet keeps it in
+  // the Context as s): no score, replay or rule reads it.
+  if (sl) {
+    const slr = typeof res.e === 'number' ? selRec({...sl, pd: r2(holdE(res.e, mq, ans.ch, ans.sc))}) : sl;
+    if (slr) ans.sl = slr;
+  }
   // The opening hold's record (model.js holdStep), every answer with the expectation it really had: the comeback's
   // questions too (e allows for the plausible choices k, as for any question, and for the rust, so a miss the rust
   // explains adds less). It reads the answer's full prediction, e with its format offset, from the script that sums the
@@ -1159,8 +1160,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // display of a species asked by its scientific name).
   const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null,
     // The question's selection record (SELQ, selPlan), when it is this one's.
-    slq = SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null;
-  SELQ = null;
+    slq = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null;
+  if (typeof SELQ !== 'undefined') SELQ = null;
   const {h0, ur, sl} = recordAnswer({
     cur,
     mq,
@@ -2745,7 +2746,7 @@ function quizPhoto(cur = 'quiz') {
   FINDX = !!q.findx;
   PENDSCI = q.sv || null;
   question(...q);
-  selShow(cur, q[1], q.sl);
+  if (typeof selShow === 'function') selShow(cur, q[1], q.sl);
   pendShow(cur, q, kept);
   // A custom-quiz card: the genus is asked with it (ready at once, a card of its own, no Open all offer on it).
   // The first cards' "Had the IMR lecture? Open all" box: not for a player who answered "I'm new to corals" (My progress
@@ -2813,7 +2814,7 @@ function quizUltimate() {
   PENDSCI = null;
   const one = GX(q.t).one || SUBJ.one;
   question('quiz', q.t, q.ch, q.typed ? `Which ${one}? Type it` : `Which ${one}?`, q.set, 0);
-  selShow('quiz', q.t, q.sl);
+  if (typeof selShow === 'function') selShow('quiz', q.t, q.sl);
   ULTQ = q.t;
   const top = $v.querySelector('.qtop');
   if (top) top.insertAdjacentHTML('afterbegin', ultBar(ultOf()));
@@ -3256,7 +3257,9 @@ function planFind(cur, t, list, ease = 0, sel = null) {
 function planPhoto(cur = 'quiz', at = answersSoFar()) {
   const play = pool(),
     sel = cur === CUSTOM_H ? customSel() : null,
-    list = sel || play;
+    list = sel || play,
+    // The question with its selection record (selTag), by the route r that chose it.
+    selOn = (q, r, x) => (typeof selTag === 'function' ? selTag(q, r, x) : q);
   // The count went back (progress reset): the contrast spacing starts over.
   if (at < twoAt) twoAt = -Infinity;
   if (!Array.isArray(rematch)) rematch = rematch ? [rematch] : [];
@@ -3302,7 +3305,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
         {again: 1, pr: pair.slice(), ...(sel ? {custom: 1} : {}), ...(cbIn(cur) ? {warm: 1, cb: Math.round(R * 1000) / 1000} : {})}
       );
       // Its selection record (selPlan): route again, with the answers since its mix-up was queued (wa).
-      return selKeep(aq, selPlan(aq, 'again', {wa: Number.isInteger(r.at) && Number.isInteger(at) ? Math.max(0, at - r.at) : undefined}));
+      return selOn(aq, 'again', {wa: Number.isInteger(r.at) && Number.isInteger(at) ? Math.max(0, at - r.at) : undefined});
     }
   }
   // A pair queued holds the duels and Find the X back (below), unless it waits out of reach at this question (out).
@@ -3389,7 +3392,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
         [cur, t, shuffle(pair.slice()), `Look-alikes: ${uname(pair[0])} or ${uname(pair[1])}?`, photoSet(t, null, ease, 2, 'qduel', k)],
         {auto: twoPair, pr: pair.slice(), ...(sel ? {custom: 1} : {})}
       );
-      return selKeep(dq, selPlan(dq, 'duel'));
+      return selOn(dq, 'duel');
     }
   }
   // Find the X (FIND, planFind): like a duel, never with a card, in a comeback or with a mix-up queued (held: a pair
@@ -3397,7 +3400,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel);
   if (findQ) {
     twoAt = at;
-    return selKeep(findQ, selPlan(findQ, 'findx'));
+    return selOn(findQ, 'findx');
   }
   // No mastery exam question in the custom quiz (rule L9): its choices come from the selection,
   // which may hold none of the genus's look-alikes, so passing there would not prove it; the exam comes in the photo quiz.
@@ -3482,8 +3485,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // Every other question's record (selPlan), by the route that chose it: a mastery exam question, a comeback's, the custom
   // quiz's, a unit's first question (on one of the first cards, or due after its card: openDue), else the ordinary draw (a
   // card of its own opened beside it: no shadow then).
-  if (!q.sl) selKeep(q, selPlan(q, ex ? 'exam' : warm ? 'comeback' : sel ? 'custom' : start || due.length ? 'open' : 'draw'));
-  return q;
+  return q.sl ? q : selOn(q, ex ? 'exam' : warm ? 'comeback' : sel ? 'custom' : start || due.length ? 'open' : 'draw');
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned
@@ -3513,8 +3515,13 @@ function selPlan(q, r, x = {}) {
     return null;
   }
 }
-// q with its selection record sl, when there is one.
-const selKeep = (q, sl) => (sl ? Object.assign(q, {sl}) : q);
+// q with its selection record (selPlan) as sl, when one is made; q itself. The planners call it through selOn, so their
+// code run alone (the tests' stubbed games) plans as without it.
+function selTag(q, r, x) {
+  const sl = selPlan(q, r, x);
+  if (sl) q.sl = sl;
+  return q;
+}
 // fresh: the Duel tab's page has just been opened (app.js route: from another page, a reload, a link to another pair), a
 // new duel run (DUELRUN); Next and Keep drilling stay in the run. from: the page left. Back from the comparison the relief
 // card opened (DUELBACK) is no new run: the same one goes on (its card already shown), and the return is logged.
@@ -3537,7 +3544,7 @@ function quizDuel(a, b, fresh = true, from = '') {
   }
   PENDSCI = q.sv || null;
   question(...q);
-  selShow(q[0], q[1], q.sl);
+  if (typeof selShow === 'function') selShow(q[0], q[1], q.sl);
   pendShow(q[0], q, kept);
 }
 // A look-alike pair for a duel (the Duel tab, and the duels slipped into the photo quiz): among the pairs whose two
@@ -3598,8 +3605,8 @@ function planDuel(a, b) {
   // so it stays that of the photo shown.
   const set = photoSet(t, introduced(t) ? null : (cover(GX(t)) || {}).f, holdEase(), 2, 'duel', mimKeep(pair.mim, pair, t)),
     q = [a ? `quiz-duel|${a}|${b}` : 'quiz-duel', t, pair, `${uname(pair[0])} or ${uname(pair[1])}?`, set];
-  // Its selection record (selPlan): route duel.
-  return selKeep(q, selPlan(q, 'duel'));
+  // Its selection record (selTag): route duel.
+  return typeof selTag === 'function' ? selTag(q, 'duel') : q;
 }
 // The Duel tab's relief card (docs/ARCHITECTURE.md "The Duel tab's relief card"): the Duel tab keeps drilling one pair
 // while the photo quiz eases, so the first time in a duel run (DUELRUN: from the page's opening, quizDuel fresh) an

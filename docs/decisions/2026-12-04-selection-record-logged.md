@@ -1,6 +1,6 @@
 # The selection record on every route, logged in the Answers' Context as s: no new column, no gate, no rules version
 
-Date: 2026-12-04. PR: #PRNUM. Rules or docs touched: D3, D4, D5, L11, L12, S1; docs/LEARNING.md "Selection in shadow", docs/spec/answer.md "Context" and "Record formats", docs/spec/sync.md "The Answers tab", docs/spec/quiz.md "The pending question"; REE-377, REE-374.
+Date: 2026-12-04. PR: #1787. Rules or docs touched: D3, D4, D5, L11, L12, S1; docs/LEARNING.md "Selection in shadow", docs/spec/answer.md "Context" and "Record formats", docs/spec/sync.md "The Answers tab", docs/spec/quiz.md "The pending question"; REE-377, REE-374.
 
 ## Context
 
@@ -33,7 +33,7 @@ Nothing could be measured until the record reached the log. [The design note](..
 ## Consequences
 
 - `core.js` `selCheck`, `SEL_KEYS`, `SEL_ROUTES`, `SEL_FBS`, `SEL_MAX`, `SEL_FMT`; `Code.gs` `context_`; `quiz.js`
-  `selPlan`, `selKeep`, `SELQ`, `planPhoto`, `planDuel`, `quizUltimate`, `recordAnswer`, `pendRec`, `pendBuild`;
+  `selPlan`, `selTag`, `SELQ`, `planPhoto`, `planDuel`, `quizUltimate`, `recordAnswer`, `pendRec`, `pendBuild`;
   `model.js` `plannedP` reads the answer's mode and a comeback's recall.
 - The record writes nothing and draws no random number: from the same state on the same seed, the questions and every
   value logged but `sl` are the same with it and without it (`tests/draw.smoke.js`). So there is no mechanics simulation
