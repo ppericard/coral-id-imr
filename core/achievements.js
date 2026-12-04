@@ -11,8 +11,8 @@
   // exam (the snapshot's ult a boolean: its score tree in play, model.js ultTree) earns it exactly when the exam is passed
   // (the level record's um, model.js ultAnswer): that exam is the only way from 99% to 100% (Q395, Pierre, 2026-11-18:
   // «oui»; score.js ultPct). The pass itself is tested, not the %: an exam goes on whatever the % does meanwhile, so it can
-  // pass with the % before the cap under 99, and the % shown is then under 100. A subject without one (ult null: the corals, a flat list of genera with no species; the sea slugs until their app plays
-  // their score tree) earns it on its own terms, rest(s).
+  // pass with the % before the cap under 99, and the % shown is then under 100. A subject without one (ult null: the corals, a flat list of genera with no species; a tree subject whose tree is
+  // not in play yet) earns it on its own terms, rest(s).
   const achTop = rest => s => (typeof s.ult === 'boolean' ? s.ult : !!rest(s));
   const achOf = ([id, title, desc, tier, icon, test, kind = 'learn', hint]) => ({
     id,
@@ -285,16 +285,20 @@
     seaPct('sspct70', 70, 'Muck magnet', 3),
     seaPct('sspct80', 80, 'Slug savant', 3),
     seaPct('sspct90', 90, 'Nudibranch nerd', 3),
-    // 100% shows rounded (77 genera learned and one at 95% make 100), so it also asks every genus learned;
-    // it rests on genera learned, so ACH_LEARN takes it back with a learned mark. Every subject's 100% follows one rule
-    // (achTop): once the sea slugs' app plays their score tree, their ultimate exam earns it, as the fish's earns fpct100.
+    // 100%: every subject's 100% follows one rule (achTop). The sea slugs' app plays their score tree
+    // (docs/decisions/2026-12-04-seaslug-score-switch.md), so their ultimate exam earns it, as the fish's earns fpct100,
+    // hidden until then behind a hint, as fpct100 (the same words of Pierre's, for every subject that reaches species).
+    // Without their tree in play (ult null), its own terms: 100% rounded with every genus learned (77 learned and one at
+    // 95% make 100). In ACH_LEARN: one earned on those terms goes with a learned mark; a pass never goes (um stays).
     [
       'sspct100',
       'Every last slug',
-      '100% sea slug progress: every genus learned',
+      '100% sea slug progress: you passed the ultimate exam',
       3,
       '📈',
-      achTop(s => s.pct >= 100 && s.total > 0 && s.learned >= s.total)
+      achTop(s => s.pct >= 100 && s.total > 0 && s.learned >= s.total),
+      'learn',
+      'Past 99%, one last trial waits under the last ledge. Few slug hunters have ever come back from it.'
     ],
     // The species by their scientific names (a genus at Advanced brings its own), each named once its bar reaches
     // Advanced, as the fish's fspsci1 (decision: docs/decisions/2026-11-24-seaslug-species-achievements.md). Species bars

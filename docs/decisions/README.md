@@ -60,6 +60,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 |---|---|---|
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |
 | 2026-12-04 | [Agents hand back at PR open; the integrator resumes the same agent on a finding, a red check or a conflict](2026-12-04-hand-back-at-pr-open.md) | #1793 |
+| 2026-12-04 | [The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject](2026-12-04-seaslug-score-switch.md) | #1781 |
 | 2026-12-04 | [The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank](2026-12-04-seaslug-score-tree-core.md) | #1768 |
 | 2026-12-03 | [Corals get a judged ease 1 to 5 on the grid the fish and sea slugs share: the nine criteria, one shared section](2026-12-03-coral-ease-grid.md) | #1749 |
 | 2026-12-03 | [The corals' units are spelt subject:rank:Key; their bare names are read by their own names, the device moves its ids once](2026-12-03-corals-id-switch.md) | #1737 |
