@@ -496,7 +496,9 @@ subject is a test case, not the definition of the target.
 - **`photo_metrics.py`**: objective metrics (sharpness, size, colour cast) of live photos and iNaturalist candidates →
   `data/metrics.json`, the auto-sort's tie-breakers and sanity flags (`--live`, `--cand`, `--calib` against Pierre's ratings).
 - **`photo_measure.py`**: [measured.md](measured.md).
-- **`find_dups.py`**: near-duplicates → `data/dups.json` (run it again after adding photos).
+- **`find_dups.py`**: near-duplicates → `data/dups.json` (run it again after adding photos). The twin it suggests to keep
+  is the larger image, then the licence as the last tie-break (`dup_keep.py`); rule P1, no source priority: IMR's and the
+  admin's own photos included. `judging_import.py` likewise never checks a duplicate's or a featured photo's source.
 - **`tag_origin.py`**: the `loc` tag (`dauin` / `ph` / `world`) on iNaturalist photos.
 - **`judging_manifest.py`, `judging_import.py`, `judging_cand.py`**: the outside photo-judging agent's package
   (`judging/`); `--check` validates. **Strict arguments** (REE-385, `cliargs.py`; also `judging_fish.py`, `cand_gaps.py`):
