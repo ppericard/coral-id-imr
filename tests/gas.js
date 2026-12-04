@@ -104,7 +104,9 @@ function makeSheet(name) {
 
 // The fish photo files of GitHub main as the repository holds them, read once (Code.gs subjVar_: the variant table the
 // fish replay reads): served to every test whose own fetch does not, so a test that serves fish.json gets its
-// fish replay as on the live sheet. A test that serves fish.json alone, before this, needs nothing more.
+// fish replay as on the live sheet. A test that serves fish.json alone, before this, needs nothing more. The same for
+// the instance's course file (core.js COURSE_FILE), which the corals' photo pool reads beside data.json (REE-294 (b)):
+// a test that serves data.json and curation.json gets the corals' pool as before.
 const POOLF = {};
 const poolFile = name => (POOLF[name] = POOLF[name] || require('fs').readFileSync(require('path').join(__dirname, '..', name), 'utf8'));
 // Loads Code.gs in a fresh context with fresh services; returns the script's globals and the fake spreadsheet.
@@ -209,7 +211,10 @@ function loadCodeGs(opts = {}) {
             return r;
           }
         }
-        const pf = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/(fish-photos\.json|fish-game\.json)$/.exec(url);
+        const pf =
+          /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/(fish-photos\.json|fish-game\.json|instances\/imr\/course\.json)$/.exec(
+            url
+          );
         if (pf) {
           fetched.push(url);
           return {getResponseCode: () => 200, getContentText: () => poolFile(pf[1])};
@@ -351,4 +356,9 @@ function failAudit(s, n = 1, skip = 0) {
     return g;
   };
 }
-module.exports = {loadCodeGs, makeSheet, bodyOf, madeBefore, confirmed, failAudit};
+// Does `text` carry the 4-digit code `pin` as a value of its own? Not as 4 digits inside a longer run of letters or digits: an
+// account generation (12 hex characters of a random uuid), a timestamp or a hash holds any 4 digits by chance (about 1 in
+// 7,000 per generation), and a bare substring search then fails a test now and then. The code written alone (a JSON value,
+// a query value, beside a name) still counts.
+const holdsCode = (text, pin) => new RegExp('(?<![0-9A-Za-z])' + pin + '(?![0-9A-Za-z])').test(String(text));
+module.exports = {loadCodeGs, makeSheet, bodyOf, madeBefore, confirmed, failAudit, holdsCode};

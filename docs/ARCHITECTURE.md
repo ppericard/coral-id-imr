@@ -179,7 +179,9 @@ player, `reefid-*` stay on the device, `core.js` `KEYS`) and of its caches (**Ca
 files, and the fish and sea-slug content and game photo lists. What only the tools and the admin read lives in `data/`
 (Q265; it is published, the admin fetches it): the candidate lists, the suggestions of the judging passes, excluded
 photos, presence, names, points, metrics and the measured block. A built file is its sources
-plus the instance's layer; the content editor's edits and Pierre's curation are laid over it when it is read.
+plus the instance's layer; the content editor's edits and Pierre's curation are laid over it when it is read. The
+instance's own served files live in `instances/<id>/`: the IMR lecture's photo records (`instances/imr/course.json`),
+laid on `data.json` where it lacks them (`core.js` `withCourse`; [data.md › The instance's layer](spec/data.md#the-instances-layer)).
 
 **Main files.** [DATA.md](DATA.md), the table of every data file with its writer and its readers; `tools/datajson.py`
 (the one writer of `data.json` and `data/cand.json`), `tools/build_fish.py` (`fish.json`), `tools/fetch_local.py`,
