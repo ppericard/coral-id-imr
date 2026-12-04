@@ -106,9 +106,10 @@ A container change kills the scripts, their waits and `$QUEUE_DIR` with them, an
 Code's 2-hour limit. On 2026-12-04 at 13:00 Manila a container change lost every waiter and its ticket, and 12 green PRs
 sat unmerged for 3 hours. So a PR's place in the queue is a label on the PR, not a process:
 
-- **Marked when queued.** `fifoq.sh`, `chainq.sh` and `afterall.sh` put `queued` on each PR they take; `seqver.sh` and
-  `afterver.sh` put `queued-version` (the sheet VERSION step first). A PR already marked keeps its label, so its place
-  is the first time it was queued. A mark that fails is logged and the wave goes on.
+- **Marked when queued.** `fifoq.sh`, `chainq.sh`, `afterall.sh` and `nightq.sh` itself (a wave started directly) put
+  `queued` on each PR they take; `seqver.sh` and `afterver.sh` put `queued-version` (the sheet VERSION step first). A
+  PR already marked keeps its label, so its place is the first time it was queued, and a version PR is never marked
+  `queued` as well. A mark that fails is logged and the wave goes on.
 - **Taken off when the PR leaves the queue.** `nightq.sh` takes both labels off once a PR is trained, skipped at a gate
   or closed, as the next PR starts or the wave ends; `seqver.sh` when the version step needs a hand or the PR is closed.
   A skipped PR is queued again by the integrator once fixed, as before. A wave killed mid-PR never gets there, so that
@@ -119,8 +120,11 @@ sat unmerged for 3 hours. So a PR's place in the queue is a label on the PR, not
 - **Resumed with one command:** `bash tools/queue/resume.sh`, from the main checkout, in the background with the longest
   limit. It reads the queue (`queued.py`), starts the version PRs through `seqver.sh`, then each other PR through its own
   `fifoq.sh` whose ticket is the time it was first queued (`QUEUED_AT`), so it goes back to its place among the waves
-  still waiting; a PR with a live waiter is left to it. Every gate stays `nightq.sh`'s. Killed in turn, it loses
-  nothing: run it again. `bash tools/queue/resume.sh --list` prints the queue and starts nothing.
+  still waiting; a PR with a live waiter is left to it. Until every resumed `fifoq.sh` has published its ticket,
+  `resume.sh` holds a ticket of its own just older than the oldest resumed PR, so no younger wave, resumed or live, is
+  admitted first. `seqver.sh` holds `$QUEUE_DIR/seqver.lock` while it runs, so a resumed version queue waits for one
+  already running and two never assign the same VERSION. Every gate stays `nightq.sh`'s. Killed in turn, `resume.sh`
+  loses nothing: run it again. `bash tools/queue/resume.sh --list` prints the queue and starts nothing.
 - **A checkout that cannot refresh stops before any PR.** `nightq.sh`, `fifoq.sh`, `seqver.sh` and `resume.sh` first
   check that the main checkout follows `origin/main` and has no commit `origin/main` lacks (`lib.sh` `checkout_ready`,
   read-only), and say how to fix it; the PRs keep their place. A `git pull` that fails at a PR's turn stops the wave

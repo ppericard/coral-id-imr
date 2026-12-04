@@ -651,11 +651,12 @@ const runNightq = ({
     shim('sleep', 'exit 0');
     shim('pgrep', 'exit 1');
     shim('git', GIT_SHIM);
-    // the label calls (lib.sh unqueue) go to their own log; PR_STATE: the PR's state ("open" unless set)
+    // the label calls (lib.sh mark_queued, unqueue) go to their own log; PR_STATE: the PR's state ("open" unless set);
+    // PR_LABELS: its labels ("queued" unless set: already marked)
     shim(
       'gh',
       'case "$*" in *" -X "*) echo "gh $*" >> "$CALLS.gh"; exit 0 ;; esac\n' +
-        'case "$*" in *"--jq .state") echo "${PR_STATE-open}" ;; *"--jq .draft") echo false ;; *"--jq .head.sha") echo "$HEAD_SHA" ;; *) exit 1 ;; esac'
+        'case "$*" in *"[.labels[].name]"*) echo "${PR_LABELS-queued}" ;; *"--jq .state") echo "${PR_STATE-open}" ;; *"--jq .draft") echo false ;; *"--jq .head.sha") echo "$HEAD_SHA" ;; *) exit 1 ;; esac'
     );
     // KILL_ON=N: the wave is killed while it reads PR N's gates (a container change, the 2-hour limit): the shim kills
     // its own nightq.sh ancestor, never another process
@@ -1645,6 +1646,7 @@ test('every queue script that takes PRs marks them; the README and the check-in 
     ['fifoq.sh', 'QUEUE_LABEL'],
     ['chainq.sh', 'QUEUE_LABEL'],
     ['afterall.sh', 'QUEUE_LABEL'],
+    ['nightq.sh', 'QUEUE_LABEL'],
     ['seqver.sh', 'QUEUE_LABEL_VERSION'],
     ['afterver.sh', 'QUEUE_LABEL_VERSION']
   ])
@@ -1656,3 +1658,90 @@ test('every queue script that takes PRs marks them; the README and the check-in 
   ];
   for (const f of docs) assert.match(fs.readFileSync(f, 'utf8').replace(/\s+/g, ' '), /tools\/queue\/resume\.sh/, f);
 });
+
+// ---- Codex review of #1795 ----
+test('nightq started directly marks its PRs queued before anything can stop it; a version PR keeps its own label (REE-121)', () => {
+  const mark = n => `gh api -X POST repos/o/r/issues/${n}/labels -f labels[]=queued`;
+  // unlabelled PRs, and a checkout that cannot refresh: both marked, so the brief and resume.sh see them
+  let r = runNightq({prs: ['1', '2'], env: {PR_LABELS: '', UPSTREAM: ''}, ok: false});
+  assert.strictEqual(r.status, 1);
+  assert.deepStrictEqual(r.gh, [mark(1), mark(2)]);
+  // a PR of seqver.sh's: already queued-version, never marked queued as well
+  r = runNightq({env: {PR_LABELS: 'bug queued-version', UPSTREAM: ''}, ok: false});
+  assert.deepStrictEqual(r.gh, []);
+});
+
+test('seqver.sh waits for a version queue already running: one VERSION assignment at a time (REE-121)', () => {
+  let holder = null;
+  try {
+    const r = tmp(d => {
+      const lock = path.join(d, 'seqver.lock');
+      // another seqver.sh holds the version lock for a second and a half (flock runs sleep under it)
+      holder = require('child_process').spawn('flock', [lock, 'sleep', '1.5'], {detached: true, stdio: 'ignore'});
+      const end = Date.now() + 5000;
+      while (spawnSync('flock', ['-n', lock, 'true']).status === 0 && Date.now() < end);
+      const calls = path.join(d, 'calls');
+      const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
+      shim('sleep', 'exit 0');
+      shim('pgrep', 'exit 1');
+      shim('git', GIT_SHIM);
+      shim('gh', 'case "$*" in *" -X "*) exit 0 ;; *"--jq .state") echo open ;; *) echo queued-version ;; esac');
+      // assignver.sh says whether the other worker still ran when it did (a zombie the test has not reaped yet is gone)
+      shim(
+        'bash',
+        `case "$1" in */assignver.sh) s=$(ps -o stat= -p ${holder.pid}); [ -n "$s" ] && [ "\${s#Z}" = "$s" ] && echo "assignver while the other ran" >> "$CALLS" || echo "assignver alone" >> "$CALLS"; echo "#5: nothing to assign" ;;\n` +
+          '  */nightq.sh) shift; echo "nightq $*" >> "$CALLS" ;; *) exit 1 ;; esac'
+      );
+      const s = spawnSync('/bin/bash', [path.join(DIR, 'seqver.sh'), '5'], {
+        encoding: 'utf8',
+        timeout: 15000,
+        env: {...process.env, PATH: d + path.delimiter + process.env.PATH, REPO_DIR: d, QUEUE_DIR: d, QUEUE_REPO: 'o/r', CALLS: calls}
+      });
+      assert.ok(!s.error, s.error);
+      return {status: s.status, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : [], out: s.stderr};
+    });
+    assert.strictEqual(r.status, 0, r.out);
+    assert.match(r.out, /seqver 5: waiting for the version queue already running/);
+    assert.deepStrictEqual(r.calls, ['assignver alone', 'nightq 5']);
+  } finally {
+    if (holder) {
+      try {
+        process.kill(-holder.pid, 'SIGKILL');
+      } catch (e) {}
+    }
+  }
+});
+
+test('resume.sh: resumed PRs are admitted in their order even when the oldest one publishes its ticket last (REE-121)', () =>
+  tmp(d => {
+    // the real resume.sh and fifoq.sh; stand-ins for GitHub (PR 1's label read is slow), git, pgrep, queued.py and nightq.sh
+    const calls = path.join(d, 'calls');
+    const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
+    shim('gh', 'case "$*" in */issues/1\\ --jq*) /bin/sleep 1.5; echo queued ;; *" -X "*) exit 0 ;; *) echo queued ;; esac');
+    shim('git', GIT_SHIM);
+    shim('pgrep', 'exit 1');
+    const list = [
+      `${stamp('2026-12-04T03:00:00Z')} normal 1 2026-12-04T03:00:00Z no-waiter`,
+      `${stamp('2026-12-04T03:10:00Z')} normal 2 2026-12-04T03:10:00Z no-waiter`
+    ].join('\n');
+    shim('python3', 'case "$*" in *queued.py*) printf "%s" "$LIST" ;; *) exit 1 ;; esac');
+    shim('bash', 'case "$1" in */fifoq.sh) exec /bin/bash "$@" ;; */nightq.sh) shift; echo "nightq $*" >> "$CALLS" ;; *) exit 1 ;; esac');
+    const r = spawnSync('/bin/bash', [path.join(DIR, 'resume.sh')], {
+      encoding: 'utf8',
+      timeout: 30000,
+      env: {
+        ...process.env,
+        PATH: d + path.delimiter + process.env.PATH,
+        REPO_DIR: d,
+        QUEUE_DIR: d,
+        QUEUE_REPO: 'o/r',
+        CALLS: calls,
+        LIST: list,
+        TURN_POLL: '0.2'
+      }
+    });
+    assert.ok(!r.error, r.error);
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.deepStrictEqual(fs.readFileSync(calls, 'utf8').trim().split('\n'), ['nightq 1', 'nightq 2']);
+    assert.deepStrictEqual(fs.readdirSync(path.join(d, 'fifoq.tickets')), [], 'no ticket left, the barrier included');
+  }));

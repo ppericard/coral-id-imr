@@ -25,6 +25,9 @@ ask_security() {
   ASK_DRAFTED=""
 }
 cd "$REPO_DIR" || exit 1
+# a wave started directly is durable too: its PRs are marked before anything can stop it (REE-121; a version PR keeps
+# its own label, lib.sh mark_queued)
+mark_queued "$QUEUE_LABEL" "$@"
 # a checkout that cannot refresh would skip every PR one by one: stop before the first, the PRs keep their place (REE-121)
 if ! why=$(checkout_ready); then log "queue not started: $why; the PRs stay queued: bash tools/queue/resume.sh once fixed"; exit 1; fi
 left=""

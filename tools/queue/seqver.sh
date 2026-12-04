@@ -8,6 +8,12 @@ mark_queued "$QUEUE_LABEL_VERSION" "$@"
 cd "$REPO_DIR" || exit 1
 # a checkout that cannot refresh would assign a version and then skip the train: stop first, the PRs stay queued
 if ! why=$(checkout_ready); then qnote "seqver $* not started: $why; the PRs stay queued: bash tools/queue/resume.sh once fixed"; exit 1; fi
+# one version worker at a time: two seqver.sh (a live one and resume.sh's, or two afterver.sh) would assign the same next
+# VERSION on the same main (Codex review of #1795). The lock (fd 8) is held until this script ends; a waiting seqver.sh
+# still counts as running, so fifoq.sh waves wait behind it.
+command -v flock >/dev/null || { qnote "seqver: flock not found (util-linux)"; exit 1; }
+exec 8> "$QUEUE_DIR/seqver.lock"
+flock -n 8 || { qnote "seqver $*: waiting for the version queue already running"; flock 8; }
 for n in "$@"; do
   sleep 5
   while running nightq; do sleep 30; done

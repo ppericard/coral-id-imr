@@ -8,7 +8,8 @@
 # Killed in turn, it loses nothing: run it again.
 # Usage: bash resume.sh          start them
 #        bash resume.sh --list   print the queue (queued.py) and start nothing
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+# fifoq.sh, sourced (it sources lib.sh): its tickets (TICKETS, start_of) for the admission barrier below; it runs nothing
+. "$(dirname "${BASH_SOURCE[0]}")/fifoq.sh"
 log() { echo "$(TZ=Asia/Manila date +%H:%M) $*" | tee -a "$LOG"; }
 if [ $# -gt 1 ] || { [ $# = 1 ] && [ "$1" != --list ]; }; then echo "usage: bash resume.sh [--list]" >&2; exit 2; fi
 cd "$REPO_DIR" || exit 1
@@ -33,6 +34,28 @@ if [ ${#ver[@]} -gt 0 ]; then
   bash "$Q/seqver.sh" "${ver[@]}" &
   sleep 2
 fi
-for i in "${!norm[@]}"; do QUEUED_AT=${stamps[$i]} bash "$Q/fifoq.sh" "${norm[$i]}" & done
+if [ ${#norm[@]} -gt 0 ]; then
+  # An admission barrier (Codex review of #1795): each fifoq.sh reads GitHub before it publishes its ticket, so a younger
+  # one could publish first, find no older ticket and be admitted. resume.sh holds a ticket of its own, just older than
+  # the oldest resumed PR, until every resumed fifoq.sh has published its ticket or ended: meanwhile no wave younger
+  # than that PR is admitted, and then the resumed ones go in their order. A wave older than it is not held back.
+  mkdir -p "$TICKETS" || exit 1
+  barrier=$TICKETS/$(printf '%019d' $((stamps[0] - 1))).$$
+  trap 'rm -f "$barrier" "$TICKETS/.new.$$"' EXIT
+  { start_of $$ > "$TICKETS/.new.$$" && mv "$TICKETS/.new.$$" "$barrier"; } || { log "resume: cannot write $TICKETS: nothing started"; exit 1; }
+fi
+pids=()
+for i in "${!norm[@]}"; do
+  QUEUED_AT=${stamps[$i]} bash "$Q/fifoq.sh" "${norm[$i]}" &
+  pids+=($!)
+done
+# alive PID: still running (a child that ended is never waited for here)
+alive() { local s; s=$(ps -o stat= -p "$1" 2>/dev/null); [ -n "$s" ] && [ "${s#Z}" = "$s" ]; }
+end=$((SECONDS + 300))
+for i in "${!pids[@]}"; do
+  until [ -e "$TICKETS/${stamps[$i]}.${pids[$i]}" ] || ! alive "${pids[$i]}" || [ $SECONDS -ge $end ]; do sleep 1; done
+done
+[ $SECONDS -ge $end ] && log "resume: some resumed tickets not published after 5 minutes; their order is no longer held"
+[ -n "${barrier:-}" ] && rm -f "$barrier"
 wait
 log "resume: every wave it started has ended"

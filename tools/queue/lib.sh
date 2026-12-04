@@ -87,7 +87,8 @@ QUEUE_LABEL_VERSION=queued-version
 # qnote TEXT: one line in the queue log, also on stderr
 qnote() { echo "$(TZ=Asia/Manila date +%H:%M) $*" | tee -a "$LOG" >&2; }
 # mark_queued LABEL N...: put LABEL on each PR that lacks it. One already marked keeps its label and so its first time
-# (the place it was queued in). A failure is logged and the wave goes on: only its place across a restart is lost.
+# (the place it was queued in); a version PR is not marked `queued` as well (nightq.sh marks every PR it is given, a
+# version PR from seqver.sh included). A failure is logged and the wave goes on: only its place across a restart is lost.
 mark_queued() {
   local l=$1 n have
   shift
@@ -97,6 +98,7 @@ mark_queued() {
       continue
     fi
     case " $have " in *" $l "*) continue ;; esac
+    [ "$l" = "$QUEUE_LABEL" ] && case " $have " in *" $QUEUE_LABEL_VERSION "*) continue ;; esac
     gh api -X POST "$R/issues/$n/labels" -f "labels[]=$l" >/dev/null 2>&1 ||
       qnote "#$n: not marked $l (refused): a restart would not resume it"
   done
