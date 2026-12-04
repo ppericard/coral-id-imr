@@ -44,8 +44,8 @@ the format's offset (`core/elo.js` `fmtOffsetsOf`), so a format's figure include
    times or more. The mix-up pair came back after 1,084 of the misses, 676 of them within 2 answers (622 by the Again).
 8. **Sessions and the one-tap answers** [measured]. 54 sessions (a 30-minute gap ends one; the 10-minute or 60-minute cut gives 61
    and 50), median 67 answers. 37% end on a miss, against a miss rate of about 19%; the last 5 answers of a session of 10
-   or more are right 77% of the time against 81% over the whole session. 332 one-tap pulses from 23 devices, 70 of them
-   rated (57 ok, 12 easy, 1 hard), 262 dismissed.
+   or more are right 77% of the time against 81% over the whole session. 332 pulse events from 23 devices hold 70
+   ratings (57 ok, 12 easy, 1 hard); how many prompts were shown or dismissed cannot be read from the columns read.
 9. **The selection record** [measured]. 193 rows carry one (sheet v267, from 2026-12-04 20:18; 2 devices); 113 hold both
    shadow selectors' choices. It is the start of REE-377's record, too young to read.
 10. **One line per part of the skeleton**: section 9.
@@ -133,7 +133,8 @@ not logged yet [measured: no such mode].
 | Fish | 1: 3,611 | 2,895 | 1 (1-1, 7) | 0 | 30 | 3,003 | 2,470 | 1 (7) | 0 |
 | Sea slugs | 1: 168 | 163 | 1 (1-1, 2) | 0 | 0 | 168 | 163 | 1 (2) | 0 |
 
-[inferred] A coral photo's own part (β_x) rests on about 4 answers from 2 devices at the median: shrinkage toward its
+[inferred] A coral photo's own part (β_x) rests on about 4 answers at the median, and only 694 of the 1,655 photos
+have answers from 3 devices or more (devices are known from 2026-11-08 only): shrinkage toward its
 observation and unit will dominate it for most photos. The coral observation level (1,111 observations, median 4 answers)
 is barely distinct from the photo level (1,655 photos): most observations have one or two photos in play. A fish photo or
 observation has one answer at the median: nothing below the species can be estimated from its own answers.
@@ -297,9 +298,13 @@ the 10-minute and 60-minute cuts give the same picture).
 devices this is a lead for S1's engagement measures, not an estimate.
 
 **Events** [measured], 2026-11-02 to 2026-12-04 20:55: load 923, pulse 332, sync 90, fromhome 77, err 44, old 19,
-photo 3. **The one-tap pulse**: 332 shown on 23 devices (16 of which also answered), 70 rated: ok 57, easy 12, hard 1;
-262 left without a rating. By the player's recent right % (`rr`): under 60%, 1 hard and 5 ok of 15; 80% and over, 7 easy
-and 19 ok of 156. Answers in the visit when it was shown: median 40 (quartiles 16 and 96).
+photo 3. **The one-tap pulse**: 332 pulse events on 23 devices (16 of which also answered). They are events, not prompts:
+one prompt logs its display and then its response, and the tips log pulse events too (`quiz.js` `pulseAsk`, the tips'
+`ev('pulse', …)`); the Detail column keeps the rating only when it is easy, ok or hard (`tools/sync/src/events.gs`).
+So 70 events hold a rating (ok 57, easy 12, hard 1), and the other 262 mix displays, "Not now" and tip actions: the
+number of prompts shown and of prompts dismissed is not available from the columns read (telling them apart needs the
+Message and Where columns, not read here: Message can carry a name in other kinds of event). By the player's recent
+right % (`rr`), of the rated events: under 60%, 1 hard and 5 ok; 80% and over, 7 easy and 19 ok.
 
 ## 9. The skeleton, part by part: estimable now, at a gate, or not logged
 
@@ -326,7 +331,7 @@ unit (rules L11, L12): with 17 devices, any per-player effect rests on few playe
 | G_q, guess rate | Structural (1/k); the logged k and choices allow a check | Same | Same | |
 | R, recall after a break | Comeback answers 413 (16 devices) | Included | | |
 | J(q), several judgements | Not logged: no compound format yet (REE-362) | Same | Same | |
-| Sessions and their ends (S1) | 54 sessions; a lead, not an estimate | Included | | Pulse: 70 ratings from 23 devices |
+| Sessions and their ends (S1) | 54 sessions; a lead, not an estimate | Included | | Pulse: 70 ratings among 332 events from 23 devices; prompts shown and dismissed not separable in the columns read |
 | The selection record (S7, REE-377) | 193 rows from 20:18 today (v267), 2 devices | | | Gate: the shadow needs weeks of play |
 | The route | In the selection record only, from v267 | | | Before v267: inferred from the Mode only |
 

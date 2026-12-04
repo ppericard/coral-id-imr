@@ -25,6 +25,11 @@ test('a question takes a descriptor value only when every photo shown has that o
   assert.strictEqual(oneValue(['gone'], get), 'unknown');
 });
 
+test('devices per photo count every photo answered, a photo answered only without a device as 0', () => {
+  const {devicesPer} = require('../tools/studies/ree395/survey-b/count.js');
+  assert.deepStrictEqual(devicesPer({p1: 3, p2: 1}, {p1: new Set(['D1', 'D2'])}), [2, 0]);
+});
+
 test('an observation URL and its bare number are one observation key', () => {
   assert.strictEqual(obsKey('https://www.inaturalist.org/observations/7136703'), 'inat:7136703');
   assert.strictEqual(obsKey('7136703'), 'inat:7136703');

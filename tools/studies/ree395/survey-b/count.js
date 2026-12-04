@@ -34,8 +34,11 @@ const obsKey = o => {
   const m = /(?:^|\/observations\/)(\d+)\/?$/.exec(String(o == null ? '' : o).trim());
   return m ? 'inat:' + m[1] : o ? String(o) : null;
 };
+// Devices per item, over every item answered (per: item → answers): an item answered only on rows without a device
+// counts 0, so the distribution describes the same items as the answer counts beside it.
+const devicesPer = (per, devs) => Object.keys(per).map(k => (devs[k] ? devs[k].size : 0));
 if (require.main !== module) {
-  module.exports = {pairReturn, oneValue, obsKey};
+  module.exports = {pairReturn, oneValue, obsKey, devicesPer};
   return;
 }
 
@@ -370,8 +373,8 @@ const photoTab = {};
     photos: p.length,
     answersPerPhoto: dist(p),
     photosWithAtLeast: atLeast(p, [5, 10, 30, 100]),
-    devicesPerPhoto: dist(Object.values(devP).map(x => x.size)),
-    photosWithDevicesAtLeast: atLeast(Object.values(devP).map(x => x.size), [2, 3, 5]),
+    devicesPerPhoto: dist(devicesPer(perP, devP)),
+    photosWithDevicesAtLeast: atLeast(devicesPer(perP, devP), [2, 3, 5]),
     answersWithObservation: mapped,
     observations: o.length,
     answersPerObservation: dist(o),
@@ -629,12 +632,16 @@ R.events = {
   kinds: pTab(EV, e => e[2]),
   firstTime: (EV[0] || [])[0],
   lastTime: (EV[EV.length - 1] || [])[0],
+  // Pulse rows are events, not questions shown: one prompt logs its display and then its response, and the tips log
+  // pulse events too (quiz.js pulseAsk, tipBind); Detail keeps r only when it is easy | ok | hard (events.gs), so a
+  // display, a "Not now" and a tip's action all read as '' here. Telling them apart needs the Message and Where
+  // columns, which this script does not read (Message can carry a name in other kinds of event).
   pulse: {
-    n: pulses.length,
+    events: pulses.length,
     devices: new Set(pulses.map(p => p.dev).filter(Boolean)).size,
-    rating: pTab(pulses, p => p.r),
-    byMode: pTab(pulses, p => p.m + ' ' + p.r),
-    visitAnswers: dist(pulses.map(p => p.n).filter(x => typeof x === 'number')),
+    rIfRated: pTab(pulses, p => p.r || 'other (display, dismissal or tip action)'),
+    byMode: pTab(pulses, p => p.m + ' ' + (p.r || 'other')),
+    visitAnswersPerEvent: dist(pulses.map(p => p.n).filter(x => typeof x === 'number')),
     ratingByRecentRight: pTab(pulses, p => (typeof p.rr !== 'number' ? '?' : p.rr < 60 ? '<60%' : p.rr < 80 ? '60-79%' : '>=80%') + ' ' + p.r),
     perDevice: dist(Object.values(pTab(pulses.filter(p => p.dev), p => p.dev))),
     devicesThatAlsoAnswered: [...new Set(pulses.map(p => p.dev).filter(Boolean))].filter(d => byDev[d]).length
