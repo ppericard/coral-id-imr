@@ -112,11 +112,14 @@ function loadReq_(par, form){
   const sh = sheet_('RAs', HEAD), r = find_(sh, name);
   // No account: taken says why a new account under this name would be refused (nameIssue_), so the app's form says it
   // before signing in. An app from before it signs in, and its first save is refused (doPost_).
-  if (!r) { const g = gone_(name, hash_(name, pin)), t = g ? '' : nameIssue_(sh, CORE_.nameClean(name));
+  if (!r) { const g = gone_(name, pin, true), t = g ? '' : nameIssue_(sh, CORE_.nameClean(name));  // throttled (gone_)
+    if (g && g.wait) return json_({ok: false, error: 'wait'});
     return json_(g ? {ok: false, error: 'gone', into: g.into} : t ? {ok: true, found: false, taken: t} : {ok: true, found: false}); }
-  if (blocked_(name)) return json_({ok: false, error: 'wait'});
-  const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0];
-  if (row[6] !== hash_(name, pin)) { failed_(name); return json_({ok: false, error: 'pin'}); }
+  // acct: the generation this device holds (in a POST's body, as a GET's query); an app that sends it keeps loading while
+  // wrong codes typed elsewhere hold the name's other source (failKey_).
+  const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0], src = srcOf_(row, par.acct);
+  if (blocked_(name, src)) return json_({ok: false, error: 'wait'});
+  if (!codeOk_(row[6], name, pin)) { failed_(name, src); return json_({ok: false, error: 'pin'}); }
   if (!par.av) oldApp_('load', name);  // only for a real account with its code
   // The other subjects' replays (replays_), each asked by its own rules version (rv_fish) and structure stamps (st_fish,
   // the one applied; sn_fish, the units' when another: replays_ sx). The subject replayed here says its stamps the same
@@ -260,15 +263,19 @@ function doPost_(e){
     // it shows, so a name that passed the look-alike check as made cannot later show as a look-alike in a mix of cases.
     // (the summary's own units, its genera and its review list, are the summary subject's: sumSubj_, the corals', whose old
     // ids are bare names no prefix tells; a leaderboard's units are the subject it names)
-    const sh = sheet_('RAs', HEAD), h = hash_(name, pin), s = CORE_.idSummary(p.summary || {}, (id, sid) => CORE_.idKept(id, sid || sumSubj_()));
+    const sh = sheet_('RAs', HEAD), s = CORE_.idSummary(p.summary || {}, (id, sid) => CORE_.idKept(id, sid || sumSubj_()));
     let r = find_(sh, name);
     if (r) name = String(sh.getRange(r, 1).getValue()) || name;
-    if (r && blocked_(name)) return json_({ok: false, error: 'wait'});
-    // The code is checked before anything is written (a wrong code must not move anonymous answers).
-    if (r && sh.getRange(r, 7).getValue() !== h) { failed_(name); return json_({ok: false, error: 'pin'}); }
+    // The account's row as it is under the lock, the source of its wrong codes (srcOf_: the generation sent as acct).
+    const row0 = r ? sh.getRange(r, 1, 1, HEAD.length).getValues()[0] : null, src = srcOf_(row0, p.acct);
+    if (r && blocked_(name, src)) return json_({ok: false, error: 'wait'});
+    // The code is checked before anything is written (a wrong code must not move anonymous answers). h: the account's
+    // stored cell, written back as it is; a new account's is made from its code (codeMake_), never the fast hash.
+    if (r && !codeOk_(row0[6], name, pin)) { failed_(name, src); return json_({ok: false, error: 'pin'}); }
     // A name the admin removed or merged, with its old code: no new account. Answers of a merged name go to the name it
     // joined; the app then asks the player to sign out (and to sign in under the other name).
-    const g = r ? null : gone_(name, h);
+    const g = r ? null : gone_(name, pin, true);  // no account: throttled as source 'x' (gone_)
+    if (g && g.wait) return json_({ok: false, error: 'wait'});
     if (g) { if (g.into) logAnswers_(g.into, p.answers, null, p.dev); return json_({ok: false, error: 'gone', into: g.into, log: !!g.into}); }
     // The generation the device saved under (acct, sync.js), checked under the lock before
     // anything is logged or written: no account of the name any more, or another generation of it (archived, the name
@@ -325,7 +332,7 @@ function doPost_(e){
     // acctChanged). An account without one gets one at its next save.
     const kept = CORE_.keepSubjectKeys(old, p.data || {});
     kept._acct = typeof old._acct === 'string' && old._acct ? old._acct : Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-    const json = JSON.stringify(kept);
+    const json = JSON.stringify(kept), h = row0 ? row0[6] : codeMake_(name, pin);
     try {
       writeData_(name, json, rev + 1);
       if (!r) { r = sh.getLastRow() + 1; }
