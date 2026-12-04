@@ -288,6 +288,15 @@ function loadCodeGs(opts = {}) {
   // The pooled stats' snapshot (Code.gs STATS) likewise: off unless a test asks for it (opts.stats), so ?stats=1 makes
   // stats_ and the trigger folds nothing (it would fetch the game pools) in every other test.
   if (!opts.stats) vm.runInContext('STATS.ON = false', ctx);
+  // The slow code hash (Code.gs KDF, pbkdf2_) at a few iterations unless a test asks for the script's own count
+  // (opts.kdf): a cell holds its count, so every check reads the cell it meets; tests/codehash.test.js runs the real one.
+  if (!opts.kdf) vm.runInContext('KDF.N = 8', ctx);
+  // codeH_(name, pin): the account's stored code cell when pin is its code (Code.gs codeOf_), else '': what a caller's h
+  // is (can_, rightsWrite_), as the script takes it from the account's row once the code is checked.
+  vm.runInContext(
+    "var codeH_ = (n, p) => { const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), r = ra ? find_(ra, n) : 0; return r ? String(codeOf_(ra.getRange(r, 1, 1, HEAD.length).getValues()[0], n, p)) : ''; };",
+    ctx
+  );
   const get = q => ctx.doGet({parameter: q});
   const post = body => ctx.doPost({postData: {contents: JSON.stringify(body)}});
   return {ctx, sheets, cache, props, fetched, lock, triggers, menus, toasts, outputs, get, post};

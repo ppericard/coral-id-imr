@@ -29,9 +29,10 @@ const sheet = () => {
 // The same load asked as a GET (its query) and as a POST (its body: the code in gname and gpin, the other parameters as given).
 const asGet = (a, q = {}) => ({name: a.name, pin: a.pin, ...q});
 const asPost = (a, q = {}) => ({ld: 1, gname: a.name, gpin: a.pin, ...q});
+// (acct, the account's generation, goes in the POST's body only: the GET form is an older script's, which ignores it.)
 const rest = body => {
   const o = {...body};
-  ['name', 'pin', 'ld', 'gname', 'gpin'].forEach(k => delete o[k]);
+  ['name', 'pin', 'ld', 'gname', 'gpin', 'acct'].forEach(k => delete o[k]);
   return o;
 };
 const flush = () => new Promise(r => setImmediate(r));
@@ -163,6 +164,25 @@ test('from the gate: every load is a POST with the code in its body, no request 
     'the saved copy came back by POST'
   );
   assert.ok(!A.reqs.some(r => r.kind === 'get' && !r.url.endsWith('exec')), 'and the page asked no GET at all here');
+});
+
+test('a signed-in device sends its generation with its load, so wrong codes typed elsewhere never hold it (REE-31 step 2)', async () => {
+  const s = sheet(),
+    acct = s.get({name: ANA.name, pin: ANA.pin, av: 't'}).acct;
+  assert.match(acct, /^[0-9a-f]{12}$/);
+  // Someone else types 5 wrong codes for the name: a load without the generation waits.
+  for (let i = 0; i < 5; i++) assert.strictEqual(s.get({name: ANA.name, pin: '000' + i, av: 't'}).error, 'pin');
+  assert.strictEqual(s.post({ld: 1, gname: ANA.name, gpin: ANA.pin, av: 't'}).error, 'wait');
+  const A = page(s, {v: GATE, SYNC: signedIn(ANA, {acct})});
+  const j = await A.syncGet(A.ctx.SYNC);
+  const L = loads(A);
+  assert.strictEqual(L[0].body.acct, acct, 'the generation in the body');
+  assert.ok(j && j.ok && j.found, 'loaded: ' + JSON.stringify(j && j.error));
+  assert.ok(!L[0].url.includes(acct), 'never in an address');
+  // A device that has none yet (its first sign-in) sends none.
+  const B = page(sheet(), {v: GATE, SYNC: signedIn(BEN)});
+  await B.syncGet(B.ctx.SYNC);
+  assert.ok(!('acct' in loads(B)[0].body));
 });
 
 test('a visit that stored an older script’s version asks the version first, with no name or code, then loads by POST', async () => {
