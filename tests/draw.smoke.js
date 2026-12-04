@@ -301,7 +301,8 @@ const server = http.createServer((req, res) => {
         say(g);
         // The selection in shadow (model.js shadowDraw, docs/LEARNING.md "Selection in shadow"): the ordinary draw keeps its
         // record on the question, the answer adds pd; never on a card, an exam, a comeback, an Again, a duel or a Find the X.
-        if (sl0) {
+        // (Every question has a record since step 2, below: the shadow's are those with the selectors' choices.)
+        if (sl0 && (sl0.sa || sl0.sb)) {
           shadowed++;
           const r = SHOWNQ.sl,
             bad = [SHOWNQ.intro, SHOWNQ.warm, SHOWNQ.again, SHOWNQ.auto, SHOWNQ.findx, SHOWNQ[4].exam].some(Boolean);
@@ -350,24 +351,47 @@ const server = http.createServer((req, res) => {
             JSON.stringify(o, (k, v) =>
               (typeof v === 'number' && v > 1e12) || (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) ? undefined : v
             );
+        let pageErr = '';
+        window.addEventListener('error', e => (pageErr = `${e.message} ${e.error && e.error.stack}`));
+        // The state as it was before this block: the storage (through the app's store: sync.js keptGet trusts what this tab
+        // wrote), the progress, the hold, the session, the photo window, the planner's queues; and the random numbers and the
+        // clocks as they were (the seconds to answer weigh the steps: a real clock would make two runs differ).
+        const mr0 = Math.random,
+          dn0 = Date.now,
+          pn0 = performance.now,
+          D0 = Date.now(),
+          T0 = performance.now(),
+          LQ0 = lastQs.slice(),
+          L0 = last,
+          reset = () => {
+            Object.keys(localStorage)
+              .filter(k => !(k in LS0))
+              .forEach(k => store.drop(k));
+            Object.entries(LS0).forEach(([k, v]) => store.raw(k, v));
+            Object.keys(P).forEach(k => delete P[k]);
+            Object.assign(P, JSON.parse(JSON.stringify(P0)));
+            faDrop(P);
+            stateBump('rec');
+            HOLDS = Number(store.get(HOLDK(), 0)) || 0;
+            CB = cbLoad(); // the comeback's record and the answer clock (model.js tally), as stored
+            session = JSON.parse(S0);
+            SEENQ = JSON.parse(Q0);
+            dropPlans();
+            NEXTQ = null;
+            rematch = [];
+            twoAt = -Infinity;
+            twoPair = '';
+            lastQs = LQ0.slice();
+            last = L0;
+            SELQ = null;
+          };
         const play = on => {
-          localStorage.clear();
-          Object.entries(LS0).forEach(([k, v]) => localStorage.setItem(k, v));
-          Object.keys(P).forEach(k => delete P[k]);
-          Object.assign(P, JSON.parse(JSON.stringify(P0)));
-          stateBump('rec');
-          HOLDS = Number(store.get(HOLDK(), 0)) || 0;
-          session = JSON.parse(S0);
-          SEENQ = JSON.parse(Q0);
-          dropPlans();
-          NEXTQ = null;
-          rematch = [];
-          twoAt = -Infinity;
-          twoPair = '';
-          lastQs = [];
-          last = null;
-          SELQ = null;
+          reset();
           Math.random = seeded(2027);
+          let dt = D0,
+            pt = T0;
+          Date.now = () => (dt += 7);
+          performance.now = () => (pt += 7);
           window.selPlan = on ? sp0 : () => null;
           window.shadowDraw = on ? sd0 : () => null;
           const log = [],
@@ -382,25 +406,48 @@ const server = http.createServer((req, res) => {
             qs.push(JSON.stringify([q[0], t, q[2], q[3], (q[4].shown || []).map(p => p.f), !!q[4].exam, q[5] || 0, ...flags]));
             // a miss now and then, which queues an Again
             const wrong = i % 5 === 4 && (q[2] || []).find(n => n !== t);
-            say(wrong || t);
+            try {
+              say(wrong || t);
+            } catch (e) {
+              throw new Error(`run ${on ? 'on' : 'off'}, answer ${i}: ${e.message}; the page's last error: ${pageErr}`);
+            }
           }
           window.selPlan = sp0;
           window.shadowDraw = sd0;
           window.logAnswer = la0;
+          Math.random = mr0;
+          Date.now = dn0;
+          performance.now = pn0;
           return {log, qs, P: noTime(P)};
         };
         const on = play(true),
           off = play(false),
-          again = play(true),
-          same = (x, y) => x.qs.join() === y.qs.join() && x.log.map(bare).join() === y.log.map(bare).join() && x.P === y.P;
-        if (!same(on, again)) fails.push('selection record: the harness does not repeat (two runs with the record differ)');
-        else if (!same(on, off)) {
-          const i = on.qs.findIndex((x, j) => x !== off.qs[j]),
-            j = on.log.findIndex((a, k) => bare(a) !== bare(off.log[k] || {}));
-          fails.push(
-            `selection record: the questions or the values logged differ with the record off (question ${i}: ${on.qs[i]} / ${off.qs[i]}; answer ${j}: ${on.log[j] && bare(on.log[j])} / ${off.log[j] && bare(off.log[j])})`
-          );
+          again = play(true);
+        // The Duel tab (planDuel): route duel, its mode quiz-duel; on its own seed too.
+        const dlog = [];
+        window.logAnswer = a => (dlog.push(a), la0(a));
+        Math.random = seeded(2028);
+        for (let i = 0; i < 5; i++) {
+          quizDuel();
+          if (!SELQ) break;
+          say(SELQ.t);
         }
+        window.logAnswer = la0;
+        Math.random = mr0;
+        if (!dlog.length || dlog.some(a => !/^quiz-duel/.test(a.m) || !a.sl || a.sl.r !== 'duel' || Math.abs(a.sl.pp - a.sl.pd) > 0.02))
+          fails.push(`selection record in the Duel tab: ${JSON.stringify(dlog.map(a => [a.m, a.sl]))}`);
+        // the rest of this smoke goes on from the state and the random numbers it had before these runs
+        reset();
+        const same = (x, y) => x.qs.join() === y.qs.join() && x.log.map(bare).join() === y.log.map(bare).join() && x.P === y.P,
+          where = (x, y) => {
+            const i = x.qs.findIndex((q, j) => q !== y.qs[j]),
+              j = x.log.findIndex((a, k) => bare(a) !== bare(y.log[k] || {}));
+            return `question ${i}: ${x.qs[i]} / ${y.qs[i]}; answer ${j}: ${x.log[j] && bare(x.log[j])} / ${y.log[j] && bare(y.log[j])}; progress the same: ${x.P === y.P}`;
+          };
+        if (!same(on, again))
+          fails.push(`selection record: the harness does not repeat (two runs with the record differ: ${where(on, again)})`);
+        else if (!same(on, off))
+          fails.push(`selection record: the questions or the values logged differ with the record off (${where(on, off)})`);
         if (off.log.some(a => a.sl)) fails.push('selection record: an answer logged one with selPlan and shadowDraw off');
         // Every photo-quiz answer carries a record that the sheet keeps whole, by the route that chose its question.
         const routes = {};
@@ -429,17 +476,6 @@ const server = http.createServer((req, res) => {
         });
         if (on.log.length !== 160 || !routes.draw || !routes.again)
           fails.push(`selection record: ${on.log.length} answers logged, routes ${JSON.stringify(routes)} (draw and again expected)`);
-        // The Duel tab (planDuel): route duel, its mode quiz-duel.
-        const dlog = [];
-        window.logAnswer = a => (dlog.push(a), la0(a));
-        for (let i = 0; i < 5; i++) {
-          quizDuel();
-          if (!SELQ) break;
-          say(SELQ.t);
-        }
-        window.logAnswer = la0;
-        if (!dlog.length || dlog.some(a => !/^quiz-duel/.test(a.m) || !a.sl || a.sl.r !== 'duel' || Math.abs(a.sl.pp - a.sl.pd) > 0.02))
-          fails.push(`selection record in the Duel tab: ${JSON.stringify(dlog.map(a => [a.m, a.sl]))}`);
       }
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
       const typedQ = () => {
