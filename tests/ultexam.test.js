@@ -67,7 +67,8 @@ test('the states: closed below the cap, open from it, started, under way; off wi
   F.units.slice(0, 400).forEach(n => delete F.e.ctx.P[n].mx);
   assert.ok(run(F.e, 'headScore().pre') < 99);
   assert.strictEqual(run(F.e, 'ultState()'), 'run');
-  // No score tree, no ultimate exam: the sea slugs (their % is their genera's mean) and the corals.
+  // No score tree, no ultimate exam: the corals, and a subject whose units give none (the rated world builds no sea slug
+  // world: its 'seaslug' plays the corals' units, with no tree). The sea slugs' own tree opens it: tests/seaslug.smoke.js.
   for (const s of ['seaslug', 'coral']) {
     const U = RW.unitsOf(s),
       e = RW.engine(U, RW.world(U, 1), {seed: 1});

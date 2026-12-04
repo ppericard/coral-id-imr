@@ -54,10 +54,12 @@ only added: nothing takes one back but the recount below (a learned mark taken a
 **Every subject's 100% achievement follows one rule** (`core.js` `achTop`, rule S1): a subject with an ultimate exam
 (`achSnap` `ult` a boolean: its score tree in play, `model.js` `ultTree`) earns it exactly when the exam is passed (the
 level record's `um`), the only way from 99% to 100% (Q395), whatever the % shows (an exam goes on while the % moves, so
-it can pass under 99); a subject without one (`ult` null) on its own terms: the corals' `pct100` at 100%, the sea slugs'
-`sspct100` at 100% with every genus learned, until their app plays their score tree. Today that is the fish's fpct100.
+it can pass under 99); a subject without one (`ult` null) on its own terms: the corals' `pct100` at 100%, and a tree
+subject's while its tree is not in play (the sea slugs' `sspct100`: 100% with every genus learned). Today that is the
+fish's fpct100 and the sea slugs' sspct100 "Every last slug" (their app plays their score tree:
+[the switch](../decisions/2026-12-04-seaslug-score-switch.md)).
 
-**A hidden achievement** (an eighth field, `hint`, in its list: fpct100 only) shows on `#leaderboard/achievements`, until
+**A hidden achievement** (an eighth field, `hint`, in its list: fpct100 and sspct100, each subject's ultimate exam) shows on `#leaderboard/achievements`, until
 it is earned, as "Hidden achievement" with ❔ and its hint, which is also its hover text, instead of its title, icon and
 words; earned, it shows as any other, and pops up as any other. Pierre, 2026-11-26 13:38 Manila, on the ultimate exam
 announced: «Il peut même être visualisé sous la forme d'un succès caché mais avec un hover text un peu mystérieux ^^».

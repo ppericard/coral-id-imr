@@ -37,9 +37,15 @@ and the board are on (`SUBJECTS` `replayed`; `sync.js` `rpOn`; no gate left: `co
 trunk and their 206 species by their scientific names on the branches, each credited its scientific value alone (no
 common name: Q369), each weighted by its distinct observers over the Philippines (`present.area`), a genus by the sum of
 its species' (`core.js` `treeScoreTree`, `treeBoardTree` at their `unitRank`; docs/LEARNING.md "Fish: the global score,
-built"). The sheet makes it from `seaslug.json` with their replay's units. Their app has no tree yet (`app.js`
-`UNITS.seaslug`): their headline is still the genera's mean (`model.js` `progPct`), and so is their board, which ranks by
-the genera the apps send until an app sends a tree.
+built"). The sheet makes it from `seaslug.json` with their replay's units. **It is their %**
+([the switch](../decisions/2026-12-04-seaslug-score-switch.md)): their app has it as the fish have theirs (`app.js`
+`TREE_UNITS` `tree`, the tree with the scientific species, `treeSci`), so their headline, My progress's ring and bars,
+the circle-3 gate (`treeC3`: circle 1's Entries component), the achievements' % and the ultimate exam
+(`model.js` `headScore`, `ultState`) read it, and their board and the admin's Players page rank by the same tree made on
+the sheet (`sync.js` `boardUnits` sends it; `Code.gs` `board_`; `admin.js` `unitPct`). My progress shows two bars,
+Genera and Scientific names (`progress.js` `scoreBars`: the trunk named by `SUBJECTS` `many`, no Common names bar for a
+subject whose `names` has no `cn`). Every genus learned and no species gives 79%; 100% takes every species too, then the
+ultimate exam.
 
 **Their achievements** (`core.js` `SEASLUG_ACH`, ids `ss…`, 27): Sea slug basics done (`ssbasics`, "Horns to gills"), genera met, genera at each level, families with every
 genus at Advanced, the nudibranch groups (`SEA_NUDI`) and the others, the first circle at Advanced, their % every 10
