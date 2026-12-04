@@ -11,6 +11,19 @@ const ROOT = path.join(__dirname, '..');
 const run = c =>
   JSON.parse(execFileSync('python3', [path.join(__dirname, 'inat_check.py'), c], {cwd: ROOT, encoding: 'utf8', timeout: 300000}));
 
+test('every tool asks iNaturalist API v2 (REE-122): no v1 URL or constant, a fields list on each observations and species_counts request', () => {
+  const fs = require('fs'),
+    dir = path.join(ROOT, 'tools');
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.py'))) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.ok(!/api\.inaturalist\.org\/v1|inat\.V1|\bV1\b *=/.test(src), `${f} asks API v1`);
+  }
+  // The coral candidate search reads photos and identifications: they must be asked for, or v2 leaves them out.
+  const fl = fs.readFileSync(path.join(dir, 'fetch_local.py'), 'utf8');
+  for (const need of ['photos.license_code', 'photos.attribution', 'identifications.user.login', 'cached_votes_total', 'place_ids'])
+    assert.ok(fl.includes(need), `fetch_local.py FIELDS lacks ${need}`);
+});
+
 test('inat.py paces each host: 1 s between iNaturalist requests, 0.3 s between WoRMS ones, none once the time has passed', () => {
   const R = run('pace');
   assert.deepStrictEqual(R.slept, [1, 0.3]);
@@ -47,7 +60,43 @@ test('inat.py leaf_counts and observer_counts: what each taxon alone answers, in
   assert.deepStrictEqual(R.obs_calls, {'v2/observations': 3}, '14 observers requests read as 3 pages of observations');
   // A batch that holds more than its estimate said: each taxon on its own, still right.
   assert.deepStrictEqual(R.low, R.users);
-  assert.deepStrictEqual(R.low_calls, {'v2/observations': 1, 'v1/observations/observers': 14});
+  assert.deepStrictEqual(R.low_calls, {'v2/observations': 1, 'v2/observations/observers': 14});
+});
+
+test('inat.py: the website and the API are one iNaturalist for the pace, one clock', () => {
+  const R = run('pace_site');
+  assert.deepStrictEqual(R.slept, [1, 1, 1]);
+  assert.deepStrictEqual(R.calls, {'api.inaturalist.org': 2, 'www.inaturalist.org': 2});
+});
+
+test('inat.py taxon_names: every name of every taxon, across batches and pages, as v1 all_names gave them (REE-122)', () => {
+  const R = run('names');
+  assert.ok(R.same, 'the names, their lexicons (english, scientific-names) as the world holds them');
+  assert.strictEqual(R.taxa, 16, 'the 16 taxa the world holds; the one it does not hold has no key');
+  assert.ok(!R.missing);
+  assert.deepStrictEqual(R.lexicons, ['english', 'scientific-names']);
+  assert.deepStrictEqual(
+    R.keys,
+    ['id', 'is_valid', 'lexicon', 'name', 'position'],
+    'the shape v1 gave (and the row id), what fish_common.py and seaslug_names.py read'
+  );
+  assert.ok(R.calls['www/taxon_names'] > 4, 'batches of 4 taxa, pages of 5 names: several requests');
+  assert.deepStrictEqual(Object.keys(R.calls), ['www/taxon_names'], 'no request to the API for the names');
+  assert.match(R.notlist, /not a list of names/);
+  assert.match(R.stranger, /not one asked for/);
+});
+
+test('inat.py taxa_walk reads every taxon once by id windows with the total checked; taxa_search asks active then inactive (v2 has no is_active=any)', () => {
+  const R = run('taxa');
+  assert.ok(R.ids, 'every species of the root, each once, though v2 gives no id order');
+  assert.ok(R.unordered, 'the stub answers in no id order, as v2 does');
+  assert.ok(R.calls > Math.ceil(R.n / 7), `${R.calls} requests for ${R.n} taxa, 7 a page: windows were cut`);
+  assert.deepStrictEqual(R.inactive, []);
+  assert.deepStrictEqual(R.fields, ['id', 'name', 'rank']);
+  assert.match(R.gap, /^taxa/, 'a window that loses a row stops the walk');
+  assert.deepStrictEqual(R.search.calls, 3, 'two requests with inactive, one without');
+  assert.deepStrictEqual(R.search.both, ['Fakus']);
+  assert.deepStrictEqual(R.search.active, ['Fakus']);
 });
 
 test('fetch_fish.py: the general searches batched over the species give the same candidates in fewer requests; a rerun is offline', () => {

@@ -11,7 +11,7 @@ P += [p for L in (d.get('cand') or {}).values() for p in L]
 ids = sorted({p['o'].rsplit('/', 1)[1] for p in P if not p.get('own') and p.get('o')})
 where = {}
 for B in inat.chunks(ids, 200):
-    r = inat.get('https://api.inaturalist.org/v1/observations?per_page=200&id=' + ','.join(B))
+    r = inat.get(inat.V2 + 'observations?per_page=200&fields=id,location&id=' + ','.join(B))
     where.update({str(o['id']): o.get('location') for o in r['results']})
 def loc(p):
     if p.get('own'): return 'dauin'

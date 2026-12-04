@@ -235,7 +235,7 @@ print(json.dumps({"photos": {k: [[p["f"], p["for"], p["sp"]] for p in v] for k, 
   // Alpha already has its photo, Zeta's family is out of the game, Wi is a surprise card's: none asked; no family or
   // species taxon either.
   assert.ok(!out.asked.some(u => /q=(Alpha|Zeta|Wi)|rank=family/.test(u)), out.asked.join(' '));
-  assert.ok(out.asked.includes('900?per_page=30'), out.asked.join(' '));
+  assert.ok(out.asked.includes('900?per_page=30&fields=id,'), out.asked.join(' '));
 });
 
 test('--genera: the new genus photos join the file, the rest untouched, where a full run puts them', () => {

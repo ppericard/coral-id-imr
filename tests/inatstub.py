@@ -39,7 +39,8 @@ class Reply(io.BytesIO):
 
 
 def project(o, fields):
-    """o reduced to the dotted fields asked (v2 `fields`: "taxon.id,photos.url"); id always."""
+    """o reduced to the dotted fields asked (v2 `fields`: "taxon.id,photos.url"); id always (a row with none, such as a
+    species_counts row, keeps none). As the real v2: a field not asked is not there, whatever the stub holds."""
     tree = {}
     for f in fields.split(","):
         d = tree
@@ -56,7 +57,8 @@ def project(o, fields):
         return v
 
     out = pick(o, tree)
-    out.setdefault("id", o["id"])
+    if "id" in o:
+        out.setdefault("id", o["id"])
     return out
 
 
@@ -197,48 +199,84 @@ class World:
         path = u.path.strip("/")
         per = int(g("per_page", 30))
         page = int(g("page", 1))
+        if u.hostname == "www.inaturalist.org":
+            return self.website(path, u.query, per, page)
+        # API v2 only (REE-122: v1 is gone from the tools), and as the real v2: a reply holds the fields asked and the
+        # id, nothing else ("fields" absent: the id only).
+        assert path.startswith("v2/"), f"inatstub: only API v2 is served, not {url}"
+        fields = g("fields") or "id"
         if path.endswith("observations/species_counts"):
-            self.calls["v1/observations/species_counts"] += 1
+            self.calls["v2/observations/species_counts"] += 1
             obs = self.match(P)
             here = Counter(o["taxon"]["id"] for o in obs)
             inner = {a for o in obs for a in o["taxon"]["ancestor_ids"][:-1]}
-            rows = sorted(({"count": c, "taxon": {k: self.taxa[t][k] for k in ("id", "name", "rank", "ancestor_ids")}}
+            rows = sorted(({"count": c, "taxon": {**{k: self.taxa[t][k] for k in ("id", "name", "rank", "ancestor_ids")},
+                                                  "parent_id": self.taxa[t]["ancestor_ids"][-2] if len(self.taxa[t]["ancestor_ids"]) > 1 else None}}
                            for t, c in here.items() if t not in inner), key=lambda r: (-r["count"], r["taxon"]["id"]))
-            return {"total_results": len(rows), "page": page, "per_page": per, "results": rows[(page - 1) * per:page * per]}
+            res = [project(r, g("fields") or "count") for r in rows[(page - 1) * per:page * per]]
+            return {"total_results": len(rows), "page": page, "per_page": per, "results": res}
         if path.endswith("observations/observers"):
-            self.calls["v1/observations/observers"] += 1
-            by = Counter(o["user"]["login"] for o in self.match(P))
-            rows = [{"user": {"login": k}, "observation_count": c} for k, c in sorted(by.items(), key=lambda x: (-x[1], x[0]))]
-            return {"total_results": len(rows), "page": page, "per_page": per, "results": rows[:per]}
+            self.calls["v2/observations/observers"] += 1
+            obs = self.match(P)
+            by, uid = Counter(o["user"]["login"] for o in obs), {o["user"]["login"]: o["user"]["id"] for o in obs}
+            rows = [{"user": {"id": uid[k], "login": k}, "observation_count": c} for k, c in sorted(by.items(), key=lambda x: (-x[1], x[0]))]
+            page_rows = rows[(page - 1) * per:page * per] if per else []
+            return {"total_results": len(rows), "page": page, "per_page": per,
+                    "results": [project(r, g("fields") or "observation_count") for r in page_rows]}
         if path.endswith("observations"):
-            v = "v2" if path.startswith("v2") else "v1"
-            self.calls[f"{v}/observations"] += 1
+            self.calls["v2/observations"] += 1
             obs = self.match(P)
             if g("order_by") == "votes":
                 obs.sort(key=lambda o: (-o["cached_votes_total"], o["rand"]))
             else:
                 obs.sort(key=lambda o: o["id"], reverse=g("order", "desc") != "asc")
-            res = [self.public(o) for o in obs[(page - 1) * per:page * per]] if per else []
-            if v == "v2" and g("fields"):
-                res = [project(o, g("fields")) for o in res]
+            res = [project(self.public(o), fields) for o in obs[(page - 1) * per:page * per]] if per else []
             return {"total_results": len(obs), "page": page, "per_page": per, "results": res}
-        if "/taxa/" in "/" + path + "/" and path.split("/")[-1].replace(",", "").isdigit():
-            v = path.split("/")[0]
-            self.calls[f"{v}/taxa/ids"] += 1
+        if path.endswith("identifications/similar_species"):
+            self.calls["v2/identifications/similar_species"] += 1
+            return {"total_results": 0, "page": 1, "per_page": per, "results": []}
+        if path.split("/")[-2:-1] == ["taxa"] and path.split("/")[-1].replace(",", "").isdigit():
+            self.calls["v2/taxa/ids"] += 1
             res = []
             for i in path.split("/")[-1].split(","):
                 t = self.taxa.get(int(i))
                 if t:
-                    rec = dict(t, ancestors=[{"name": self.taxa[a]["name"], "rank": self.taxa[a]["rank"]}
-                                             for a in t["ancestor_ids"][:-1] if a in self.taxa])
-                    res.append(project(rec, g("fields")) if v == "v2" and g("fields") else rec)
-            return {"total_results": len(res), "results": res}
-        if path.endswith("taxa"):
-            self.calls["v1/taxa?q"] += 1
-            q = g("q") or ""
-            res = [t for t in self.taxa.values() if t["name"] == q]
-            return {"total_results": len(res), "results": res}
+                    rec = dict(t, ancestors=[{"id": a, "name": self.taxa[a]["name"], "rank": self.taxa[a]["rank"], "is_active": True}
+                                             for a in t["ancestor_ids"][:-1] if a in self.taxa],
+                               parent_id=t["ancestor_ids"][-2] if len(t["ancestor_ids"]) > 1 else None)
+                    res.append(project(rec, fields))
+            return {"total_results": len(res), "page": 1, "per_page": per, "results": res}
+        if path.endswith("taxa") or path.endswith("taxa/autocomplete"):
+            self.calls["v2/taxa?q" if g("q") else "v2/taxa?search"] += 1
+            q = g("q")
+            res = [t for t in self.taxa.values() if q is None or t["name"] == q]
+            if g("is_active", "true") == "false":
+                res = []  # the made-up taxa are all active
+            if g("rank"):
+                res = [t for t in res if t["rank"] in g("rank").split(",")]
+            if g("taxon_id"):
+                res = [t for t in res if int(g("taxon_id")) in t["ancestor_ids"]]
+            res = [t for t in res if t["id"] > int(g("id_above", 0)) and t["id"] < int(g("id_below", 1 << 60))]
+            res.sort(key=lambda t: (t["id"] * 7919 % 1009, t["id"]))  # v2's taxa come in no id order
+            return {"total_results": len(res), "page": page, "per_page": per,
+                    "results": [project(dict(t, matched_term=t["name"]), fields) for t in res[(page - 1) * per:page * per]]}
         raise AssertionError(f"inatstub: no such endpoint: {url}")
+
+    def website(self, path, query, per, page):
+        """www.inaturalist.org/taxon_names.json?taxon_id[]=a&taxon_id[]=b&per_page=&page=: the names of those taxa, in
+        taxon id order, as the site's rows (lexicon "English", parameterized_lexicon "english")."""
+        assert path == "taxon_names.json", f"inatstub: no such page: {path}"
+        self.calls["www/taxon_names"] += 1
+        P = urllib.parse.parse_qs(query)
+        want = sorted(int(x) for x in P.get("taxon_id[]", []))
+        rows = []
+        for tid in want:
+            t = self.taxa.get(tid)
+            if t:
+                for k, n in enumerate([*t["names"], {"name": t["name"], "lexicon": "Scientific Names", "position": 0}]):
+                    rows.append({"id": tid * 100 + k, "name": n["name"], "is_valid": True, "lexicon": n["lexicon"], "taxon_id": tid,
+                                 "position": n["position"], "parameterized_lexicon": n["lexicon"].lower().replace(" ", "-")})
+        return rows[(page - 1) * per:page * per]
 
     def urlopen(self, req, timeout=None, *a, **k):
         url = req.full_url
