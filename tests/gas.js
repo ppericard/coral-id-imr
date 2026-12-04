@@ -351,4 +351,9 @@ function failAudit(s, n = 1, skip = 0) {
     return g;
   };
 }
-module.exports = {loadCodeGs, makeSheet, bodyOf, madeBefore, confirmed, failAudit};
+// Does `text` carry the 4-digit code `pin` as a value of its own? Not as 4 digits inside a longer run of letters or digits: an
+// account generation (12 hex characters of a random uuid), a timestamp or a hash holds any 4 digits by chance (about 1 in
+// 7,000 per generation), and a bare substring search then fails a test now and then. The code written alone (a JSON value,
+// a query value, beside a name) still counts.
+const holdsCode = (text, pin) => new RegExp('(?<![0-9A-Za-z])' + pin + '(?![0-9A-Za-z])').test(String(text));
+module.exports = {loadCodeGs, makeSheet, bodyOf, madeBefore, confirmed, failAudit, holdsCode};
