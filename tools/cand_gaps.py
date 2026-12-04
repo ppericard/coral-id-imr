@@ -48,7 +48,8 @@ def short(minimum=5):
 # community ID or an undisputed expert ID (ph_ok), an accepted licence, never share-alike (LIC, photo_ok), a photo not
 # already on the site or waiting, and not excluded. Its requests too (get: about one a second, retries on 429 / 5xx after
 # a pause; rule C7).
-from fetch_local import LIC, get as _get, ph_ok, photo_ok  # noqa: E402
+from fetch_local import FIELDS, LIC, get as _get, ph_ok, photo_ok  # noqa: E402
+from inat import V2  # noqa: E402
 from taxonomy import inat_taxon  # noqa: E402
 
 DAUIN, PHILIPPINES = "lat=9.19&lng=123.26&radius=40", "place_id=6873"
@@ -67,7 +68,7 @@ def findable(g):
         return 0, 0
     for where in (DAUIN, PHILIPPINES):
         # The same first page as the fetcher (votes order, 200).
-        url = f"https://api.inaturalist.org/v1/observations?taxon_id={tid}&{where}&quality_grade=research,needs_id&photos=true&photo_license={LIC}&order_by=votes&per_page=200"
+        url = f"{V2}observations?taxon_id={tid}&{where}&quality_grade=research,needs_id&photos=true&photo_license={LIC}&order_by=votes&per_page=200&fields={FIELDS}"
         for o in _get(url)["results"]:
             if ph_ok(o, tid) and any(photo_ok(ph) and str(ph["id"]) not in used and not excluded(photo_id=ph["id"]) for ph in o["photos"]):
                 found[where].add(o["id"])

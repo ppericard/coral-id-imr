@@ -65,7 +65,8 @@ LIST_SRC = ROOT / "tools" / "seaslug_source.json"
 OUT = ROOT / "tools" / "seaslug_lit.json"
 CACHE = ROOT / "tools" / ".cache" / "seaslug_lit.json"
 WORMS = "https://www.marinespecies.org/rest/"
-OBS = inat.V1 + "observations"
+OBS = inat.V2 + "observations"  # API v2 (REE-122): a species_counts row holds only the fields asked (ROW_FIELDS)
+ROW_FIELDS = "count,taxon.id,taxon.name,taxon.rank,taxon.ancestor_ids,taxon.parent_id"
 PLACE = 6873  # the Philippines (the subject's area, tools/seaslug_source.json)
 SKIP_USES = {"context source (CoRMS)"}  # WoRMS's regional context lists, not a paper on the species
 V = 1
@@ -179,7 +180,7 @@ def inat_species(net, roots, where):
     a page; a subspecies row counts for its species, and gives the species' id when no species row comes)."""
     out, page = {}, 1
     while True:
-        d = net.get(f"{OBS}/species_counts?taxon_id={roots}&{where}&per_page=500&page={page}") or {}
+        d = net.get(f"{OBS}/species_counts?taxon_id={roots}&{where}&per_page=500&page={page}&fields={ROW_FIELDS}") or {}
         res = d.get("results") or []
         for x in res:
             t = x["taxon"]

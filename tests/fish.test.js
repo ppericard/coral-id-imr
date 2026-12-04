@@ -503,7 +503,7 @@ import build_fish as b
 asked = []
 class Net:
     def get(self, url):
-        asked.append(url.split('/v1/')[1].split('?')[0])
+        asked.append(url.split('/v2/')[1].split('?')[0])
         fo = {'id': 896389, 'name': 'Foa fo', 'rank': 'species', 'ancestor_ids': [1, 2]}
         foam = {'id': 1, 'name': 'Tiarella', 'rank': 'genus', 'ancestor_ids': [1, 47126]}
         cx = {'id': 7, 'name': 'Chromis x', 'rank': 'species', 'ancestor_ids': [1, 2]}

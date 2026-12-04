@@ -44,7 +44,7 @@ test('world counts are exact: a species with an observed subspecies is asked alo
 asked = []
 class Net:
     def get(self, url):
-        asked.append(url.split('/v1/')[1].split('?')[0])
+        asked.append(url.split('/v2/')[1].split('?')[0])
         if 'species_counts' in url:
             return {'total_results': 3, 'results': [{'taxon': {'id': 10, 'ancestor_ids': [1, 10]}, 'count': 7},
                                                     {'taxon': {'id': 21, 'ancestor_ids': [1, 20, 21]}, 'count': 4},
