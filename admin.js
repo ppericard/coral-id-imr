@@ -4830,7 +4830,7 @@ const HELP = {
     <p>The Coral ID Key growth-form tiles use them: Branching = Br + Ta, Thin plates and crusts = En + Fo, Massive or thick = Ma + Sm, Columns = Sm, Solitary = Mu, Meandering = any form of the genera it lists. Dashed = a first guess, solid = yours (always wins); a red ? = a guess to double-check.</p>
     <p><b>📌</b> makes a photo a lead photo of its form's tile on the site's Coral ID Key start (up to 3 per form, number = place; a 4th drops the oldest); the tile's other places stay automatic. Br leads Branching, En Thin plates and crusts, Ma Massive, Sm Columns, Mu Solitary.</p>
     <p>Click, drag a photo to another row, or select it (click it or Tab to it) and press B E T U M S F, X for not visible, P for polyps. "To classify" rows group the photos without a guess by their old Coral Finder book letter.</p>
-    <p><b>Your forms</b> (the line at the top) measures the automatic detection against your own choices, over the photos the Show, View and genus filters leave: how many forms you set, how often your form is the dashed guess (among the photos that have both; ✿ apart), and how many unsure guesses (red ?) are still waiting. A click on the dashed form counts as agreeing, a click on another form as disagreeing; ✓ Validate N agrees for every photo it sets, so check photo by photo to measure the detection. It updates as you click; nothing extra is saved. Open it for the table guess → your form (diagonal = agreed); hover it for the same as a list. <b>Guesses first</b> puts, in each row, the photos still on a guess first (unsure ones first), then the ones you set.</p>`,
+    <p><b>Your own forms</b> (the line at the top) measures the automatic detection against your own choices, over the photos the Show, View and genus filters leave: how many forms you set by hand, how often your form is the dashed guess (among the photos that have both; ✿ apart, with its 95% interval), and how many unsure guesses (red ?) are still waiting. The forms the auto-sort wrote with the detection's own guess are counted apart and left out, since they would agree with it by construction. The line ends with what it can conclude: <b>too few to read</b> while the interval still holds the ${Math.round(100 * AUTO.min.form)}% the auto-sort asks of the form field, or when none of your forms has a guess yet; <b>clearly under</b> or <b>clearly at or over</b> that level once the whole interval sits on one side. A click on the dashed form counts as agreeing, a click on another form as disagreeing; ✓ Validate N agrees for every photo it sets, so check photo by photo to measure the detection. It updates as you click; nothing extra is saved. Open it for the table guess → your form (diagonal = agreed); hover it for the same as a list. <b>Guesses first</b> puts, in each row, the photos still on a guess first (unsure ones first), then the ones you set.</p>`,
   quality: `<p>Quality 3 good, 2 fair, 1 poor. Dashed tags are an automatic guess (sharpness, contrast, colour cast, size). Click, drag to another level, or select a photo (click it or Tab to it) and press 1, 2 or 3.</p>`,
   triage: `<p>Only what needs your eye. First, what players reported: after an answer in a game (wrong answer with the genus they suggest, several corals, bad photo, other), from an enlarged photo, from the bottom of a genus sheet, or with "Send feedback" (at the bottom of the ? help of any page, or on About; wrong information, bug, suggestion), with the page it came from and who sent it: a name with ? did not sign in to the sync, so anyone could have typed it. The list follows Corals | Fish: each side shows its own reports and those about no subject (sent from Home, About, the leaderboard). Feedback sent from a game carries the question's photos. Each report has one bar: its status, then the tools it can use. <b>Done</b> clears it, and once you Publish, the player who sent it is thanked at their next visit (a "Your feedback helped" card: only that it was handled, nothing you wrote; several handled reports in one card, at most one a week; never for a deleted account; sheet v57 for reports sent signed in on another device). <b>Stand-by</b> sets it aside below the open ones; <b>Dismiss</b> clears it without thanks; Done and Dismissed fold at the bottom with their counts, where <b>Reopen</b> takes one back. <b>Journey</b> opens the reporter's journey (a player on the list), <b>Open genus</b> or <b>Open family</b> the page of what it is about, <b>Open page</b> the app page it was sent from; a report with no photo can <b>Attach a photo</b> of its genus or family (pick one first when it names none), with its tools, for this visit only (not saved). Each photo has every tool of its page: a coral photo those of its genus page, a fish photo those of its family page (Feature, ★ Cover, Remove, Not this, Crop, Tags with its ease and tag rows) and Open in Tree; on a fish photo in play, Count <i>Other species, confusable</i> or <i>Unclear</i> also takes it out of play (rule P3), one Undo step. A reason names the organism in its subject's words (Several fish species). A report carried into a PR, a Linear issue or a repository file is marked handled in reports-handled.json by the agents: it leaves the list and shows nowhere else on this page; its player is thanked the same way. Reports come from the Reports tab of the sync sheet (script v8); every admin can read them: the sheet checks this page's GitHub token. ↻ reloads.</p><p>Then, on the site, the ⚑ on any photo (shown only in this browser) sends it here with where you saw it, on the side of its subject (Corals | Fish). Hide, Poor or Done clear one flag at a time; a fish photo has every tool of its family page (Remove takes it out for good, Undo in its toast, the Tree's Removed list puts it back; Not this, Feature, ★ Cover, Crop, Tags), those that take it out of play clearing the flag (Undo brings it back), and Done. A coral photo's Remove and Not this clear its flag the same way, and a flag on a photo that no longer exists is not listed (nor counted) and goes at your next click: Done is for a photo that stays and needs nothing more.</p><p>The last four parts are the corals' only (no fish counterpart: the fish candidates carry the pass's judgment in Candidates). Then the photos out of the presence rule: taken abroad, of a species not confirmed in the Philippines (Research Grade there by 3+ observers, or 1+ and the Corals of the World checklist, or 2+ observers within 40 km of Dauin; data/presence.json). They carry an "out of rule" tag on every page; nothing is removed for you. <b>Remove</b> takes one out for good, as Remove on any photo does (Pierre: a photo out of the rule must not be there): removed from every genus, game and candidate list, imports skip it (Undo works; the Tree's Removed list puts it back). <b>Keep</b> accepts it as an exception: it stays on the site and moves down to <b>Kept</b> (folded, with its count) at the bottom of the section, out of the count and of Remove all; there Remove still takes it out, and Keep again (pressed) un-keeps it, back to the list. On other pages its tag reads "out of rule · kept". <b>Remove all</b> asks first, then removes each one still to handle (one Undo step each; the kept ones stay). All three go into your draft; Publish sends them.</p><p>Then the <b>share-alike</b> photos on the site (CC BY-SA, CC BY-NC-SA, from their recorded licence, else their credit line). Since 5 Nov 2026 the candidate search no longer takes share-alike photos for corals, as for fish (a share-alike licence would bind any later reuse to the same licence), and the share-alike candidates waiting left the queue; the ones already on the site are yours to decide, never removed for you. They carry a "share-alike" tag on every page. <b>Remove</b>, <b>Keep</b> (down to Kept; its tag then reads "share-alike · kept") and <b>Remove all</b> work exactly as for the photos out of the presence rule.</p><p>Then Featured photos rated Poor.</p><p>Last, the suggestions of the photo judging agent (data/suggest.json): wrong genus, view, several corals, near-duplicates, candidates to add. Accept does the usual action (Undo works), Dismiss hides the suggestion for good. Its growth forms and quality ratings show as dashed guesses on each photo, its Featured picks fill the views you haven't picked.</p>`,
   fishcov: `<p><b>Rights</b> (the first line): the photos in play commercial-ready (yours, CC0 or CC BY) out of all, and each rights class; the link opens Coverage › Rights.</p><p>Fish coverage, per family, genus or species (the switch): <b>At target</b> = species with their observations in play at the target (8, 12 for the PDF's most sighted) out of the species; for a species, its observations in play / its target. <b>Photos</b> in play, <b>Easy</b> (ease 4-5; a family needs ${TREEEASY}), <b>Ref.</b> reference-level photos (ease 4-5 with the reference look, read from the photo whoever took it),<b>Phases</b> shown (an ${ORG.short} phase not shown yet ends with ?), <b>+</b> candidates waiting in Candidates (a photo already in play, your add or one that entered by itself, is not one), <b>Missing</b>: what stands before ✓ Validated. <b>All / ${ORG.short}</b>: every family or the ${ORG.course}'s only (as on Tree). <b>Thinnest</b> first, or the book's order. <b>To do</b>: what to act on; a click shows those rows, thinnest first. <b>Where to look</b>: the species most worth a candidate search, under target with too few candidates waiting to fill the gap (the ${ORG.course}'s first, then the PDF's most sighted, then the largest gap); All shows every one. A name opens its family's page.</p>${XCOV_HELP}`,
@@ -4941,19 +4941,25 @@ function toggleHelp() {
 // against the dashed guess (forms.json gf, or the judging agent's candidate pass for a candidate), form letters only (✿
 // apart), over the photos the Show, View and genus filters leave (FSCOPE, set by the growth-form axis of REVIEW_BUILD). A click that keeps the
 // dashed form counts as agreement, one that picks another as disagreement. "Unsure" = guesses to double-check (gunsure)
-// still on the guess.
+// still on the guess. Only the forms the admin set himself count (REE-306): the ones the auto-sort wrote with the pass's own
+// form (autoWroteForm, autosort.js: the log of curation.json "auto") would compare the pass with itself; the line gives their
+// number apart and says when the forms left are too few to read (formAgreement).
 let FSCOPE = [],
   FAG_OPEN = false;
 function formAgree(L) {
   const M = {};
   let set = 0,
+    auto = 0,
     both = 0,
     ok = 0,
     un = 0;
+  const I = aIdx();
   L.forEach(p => {
-    const m = fL(mineF(p.f)),
+    const v = mineF(p.f),
+      m = fL(v),
       g = fL(AUTOF[p.f]);
-    if (m) {
+    if (m && autoWroteForm(I[p.f], v)) auto++;
+    else if (m) {
       set++;
       if (g) {
         both++;
@@ -4963,7 +4969,7 @@ function formAgree(L) {
       }
     } else if (g && FUNSURE.has(p.f)) un++;
   });
-  return {set, both, ok, un, M};
+  return {set, auto, both, ok, un, M, ag: formAgreement(ok, both)};
 }
 // The line, and a guess × yours table behind it (rows = the guess, columns = your form; the diagonal agrees).
 function agreeHTML() {
@@ -4973,7 +4979,16 @@ function agreeHTML() {
     Y = F.filter(m => G.some(g => A.M[g][m]));
   const pairs = G.flatMap(g => Y.filter(m => A.M[g][m]).map(m => [g, m, A.M[g][m]])).sort((a, b) => b[2] - a[2]);
   const tip = pairs.map(([g, m, n]) => `${FABBR[g]} → ${FABBR[m]} ${n}`).join(', ');
-  const head = `<span class="adm-fag-line" title="${esc(tip ? 'Guess → yours: ' + tip : 'No photo with both yet')}">Your forms: <b>${A.set}</b> set · agreement with the automatic guess: <b>${pct(A.ok, A.both)}</b> (of ${A.both} where both exist) · unsure guesses: <b>${A.un}</b></span>`;
+  // The count of the forms the auto-sort wrote sits in the line, so a reader sees what is left out; the interval says how far
+  // the agreement can be trusted, and "too few to read" when it still holds the level the auto-sort holds forms to.
+  const ag = A.ag,
+    ival = ag.lo == null ? '' : `95%: ${Math.round(100 * ag.lo)}–${Math.round(100 * ag.hi)}%, `,
+    bar = Math.round(100 * AUTO.min.form),
+    few =
+      ag.state === 'few' || ag.state === 'none'
+        ? ' · <b>too few to read</b>'
+        : ` · <b>clearly ${ag.state === 'low' ? 'under' : 'at or over'} ${bar}%</b>`;
+  const head = `<span class="adm-fag-line" title="${esc(tip ? 'Guess → yours: ' + tip : 'No photo with both yet')}">Your own forms: <b>${A.set}</b> set by hand${A.auto ? ` (${A.auto} written by the auto-sort, not counted)` : ''} · agreement with the automatic guess: <b>${pct(A.ok, A.both)}</b> (${ival}of ${A.both} where both exist)${few} · unsure guesses: <b>${A.un}</b></span>`;
   const th = c => `<th title="${esc(fName(c))}">${FABBR[c]}</th>`;
   const tbl = G.length
     ? `<div class="adm-tscroll"><table class="adm-tbl adm-fag-t"><thead><tr><th>Guess ↓ · yours →</th>${Y.map(th).join('')}<th>Agree</th></tr></thead><tbody>${G.map(
@@ -4989,7 +5004,7 @@ function agreeHTML() {
 function agreeFill(d) {
   const {head, tbl, A} = agreeHTML();
   d.innerHTML = `<summary>${head}</summary>${tbl}`;
-  Object.assign(d.dataset, {set: A.set, both: A.both, ok: A.ok, un: A.un});
+  Object.assign(d.dataset, {set: A.set, auto: A.auto, both: A.both, ok: A.ok, un: A.un, read: A.ag.state});
 }
 // Guesses first: in each row the photos still on a guess, the unsure ones first; the photos you set last.
 const fRank = f => (fSet(f) ? 2 : fL(AUTOF[f]) && FUNSURE.has(f) ? 0 : 1);

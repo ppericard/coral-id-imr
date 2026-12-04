@@ -247,13 +247,26 @@ the filters of the filter bar (Photo review's unit select and check boxes, the f
   form tile and to the Coral Finder tile whose `forms.json` `cf` starts with that letter (never Meandering). "Validate N"
   asks first.
 - **Agreement with the automatic guess** (Pierre validates forms by hand to see whether the detection is good): a line
-  at the top (`#fagree`, `formAgree()`, `agreeFill()`), "Your forms: N set · agreement with the automatic guess: X% (of N
-  where both exist) · unsure guesses: M", over the photos the Show, View and genus filters leave (`FSCOPE`; Not checked
-  yet and Polyps out don't change it), form letters only (✿ apart): his form (the draft's curation `gf`) against the
-  dashed guess (`AUTOF`: `forms.json` `gf`, or the judging pass's `fm` for a candidate); unsure = `gunsure` guesses still
-  on the guess. Nothing new is recorded; a click refreshes it in place (`agreeRefresh()` from `formTile`); ✓ Validate N
-  counts as agreeing. A `<details>` opens a guess × yours table (diagonal = agreed, per-guess agreement), its title lists
-  the same pairs on hover.
+  at the top (`#fagree`, `formAgree()`, `agreeFill()`), "Your own forms: N set by hand (K written by the auto-sort, not
+  counted) · agreement with the automatic guess: X% (95%: lo–hi%, of N where both exist) · too few to read · unsure
+  guesses: M", over the photos the Show, View and genus filters leave (`FSCOPE`; Not checked yet and Polyps out don't
+  change it), form letters only (✿ apart): his form (the draft's curation `gf`) against the dashed guess (`AUTOF`:
+  `forms.json` `gf`, or the judging pass's `fm` for a candidate); unsure = `gunsure` guesses still on the guess. **Only
+  the forms he set himself count** (REE-306, picked by Pierre 2026-12-04 15:33: on that day 1,004 of the 1,015 `gf`
+  entries were the auto-sort's, written with the pass's own form, so the line compared the pass with itself, 96.1%, and
+  his own were 11). A `gf` entry is the auto-sort's when `curation.json` `auto` logs an applied add (not a Check, not
+  undone) with the same form letter (`autosort.js` `autoWroteForm`, read through `aIdx()`; the study's
+  `tools/studies/ree306/formacc.py` `inventory` is the same rule in Python); any other is his click, a Check he answered
+  or a form he changed included. A click that keeps the auto-sort's letter cannot be told apart and counts as the
+  auto-sort's, so his count can only be too low. The auto-sort's forms are a number in the line, in no agreement and not
+  in the table below. **What the line can conclude** (rule A5), with no threshold of its own: `formAgreement` takes the
+  exact (Clopper-Pearson) 95% interval of the agreement and compares it with the level the auto-sort already holds the
+  form field to (`AUTO.min.form`, 80%): **too few to read** when the interval still holds that level, or when no form of
+  his has a guess yet; **clearly under 80%** or **clearly at or over 80%** when all of it sits on one side (on
+  2026-12-04: 5 of 11, 17-77%, clearly under). Nothing new is recorded
+  and `curation.json` is only read (rule A1); a click refreshes the line in place (`agreeRefresh()` from `formTile`); ✓
+  Validate N counts as agreeing (it writes his form). A `<details>` opens a guess × yours table (diagonal = agreed,
+  per-guess agreement), its title lists the same pairs on hover. Tests: `tests/ownforms.test.js`.
 - **Guesses first** (the form axis's `gfirst`, a checkbox beside Not checked yet): in each row the photos still on a guess first,
   unsure ones first, the ones he set last (`fRank`).
 - **Keys on Quality and Growth form** (`tileKeys`): 1 2 3, or B E T U M S F, X and P, act only on the photo that has the
