@@ -332,9 +332,10 @@
     if (n(x.f)) o.f = x.f;
     return o;
   }
-  // The record format a subject's answers carry: 2 once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else
-  // ANS_FMT; docs/spec/answer.md "Record formats".
-  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? 2 : ANS_FMT);
+  // The record format a subject's answers carry: SEL_FMT (3: format 2's ids, and the selection record, below, in the Context)
+  // once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else ANS_FMT; docs/spec/answer.md "Record formats".
+  const SEL_FMT = 3;
+  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? SEL_FMT : ANS_FMT);
   const ctxOf = (b, r, S) => ctxRec({b, r, f: ansFmtOf(S)});
   // What a question showed (the Answers' Offered, docs/spec/answer.md "Offered"; REE-26 point 11(b)): every stimulus on
   // screen with its role, in the order shown, one rule for every format, each item [role, unit, what]:
@@ -381,6 +382,46 @@
     if (!x.every(ok)) return null;
     const L = x.map(it => it.slice());
     return JSON.stringify(L).length <= OF_MAX.cell ? L : null;
+  }
+  // An answer's selection record (docs/LEARNING.md "Selection in shadow"; docs/reviews/2026-12-02-selection-record-design.md
+  // section 2.1; REE-377): how its question was chosen, the entry's sl, which the sheet keeps in the Context as s (Code.gs
+  // context_). Its keys in this order: v the selection policy version (model.js SEL_V), t the aim, ta the temporary aim,
+  // r the route that chose the question (SEL_ROUTES), pp the planned prediction, pd the prediction as scored, wa an Again's
+  // waiting age (answers since its mix-up), sa and sb the shadow selectors' choices [unit, chance], fb selector B's
+  // fallback (SEL_FBS), pl the pool's stamp. selCheck: the record as the sheet keeps it, each key checked, an unknown one
+  // left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps no s,
+  // the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
+  const SEL_KEYS = ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl'],
+    SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
+    SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
+    SEL_MAX = 400;
+  function selCheck(x) {
+    if (!isObj(x)) return null;
+    const chance = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1,
+      count = v => Number.isInteger(v) && v >= 0 && v <= 99999,
+      pick = v =>
+        Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[0].length <= OF_MAX.unit && OF_UNIT.test(v[0]) && chance(v[1]),
+      ok = {
+        v: v => Number.isInteger(v) && v >= 1 && v <= 9999,
+        t: chance,
+        ta: chance,
+        r: v => SEL_ROUTES.includes(v),
+        pp: chance,
+        pd: chance,
+        wa: count,
+        sa: pick,
+        sb: pick,
+        fb: v => SEL_FBS.includes(v),
+        pl: v => typeof v === 'string' && /^[0-9a-z]{8}$/.test(v)
+      };
+    if (x.v === undefined || x.r === undefined) return null;
+    const o = {};
+    for (const k of SEL_KEYS) {
+      if (x[k] === undefined) continue;
+      if (!ok[k](x[k])) return null;
+      o[k] = Array.isArray(x[k]) ? x[k].slice() : x[k];
+    }
+    return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
   // every try, so the sheet logs it once whatever the retries (Code.gs logAnswers_ skips an id the Answers tab already

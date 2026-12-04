@@ -907,8 +907,9 @@ test('idUp: a bare coral name is the scheme’s unit; any other word is not, wha
 test('the switch is data: SUBJECTS renamed scheme on the three subjects, record format 2, a rules version of its own, no rule change', () => {
   assert.deepStrictEqual(C.idSwitchedList(), ['coral', 'fish', 'seaslug']);
   assert.strictEqual(C.idSwitched('coral'), true);
-  assert.strictEqual(C.ansFmtOf(CS), 2);
-  assert.deepStrictEqual(C.ctxOf('b1', 7, CS), {b: 'b1', r: 7, f: 2});
+  // (format 2's ids, now record format 3 with the selection record: SEL_FMT)
+  assert.strictEqual(C.ansFmtOf(CS), C.SEL_FMT);
+  assert.deepStrictEqual(C.ctxOf('b1', 7, CS), {b: 'b1', r: 7, f: C.SEL_FMT});
   const L = C.rvsOf('coral'),
     v = L.find(x => /subject:rank:Key/.test(x.why));
   assert.ok(v && v.msg === null, 'a silent rules version');
