@@ -9,8 +9,10 @@ n=$1
 cd "$REPO_DIR" || exit 1
 ref=$(gh api $R/pulls/$n --jq .head.ref)
 git fetch -q origin main "$ref" || exit 1
-wt=$(git worktree list --porcelain | awk -v b="refs/heads/$ref" '/^worktree /{w=$2} $0=="branch "b{print w}')
-if [ -z "$wt" ]; then
+# one worktree per branch, chosen the same way every time (lib.sh branch_worktree); none holds it: a queue-owned one
+wt=$(branch_worktree "$ref"); rc=$?
+if [ $rc = 2 ]; then echo "#$n: every worktree of $ref has local changes, left alone: $(echo $wt)"; exit 1; fi
+if [ $rc = 1 ]; then
   wt=.claude/worktrees/up$n
   git worktree add -q "$wt" -B "$ref" "origin/$ref" || exit 1
 fi
