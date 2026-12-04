@@ -100,7 +100,8 @@ const COUNTS = {
     'admin-demo.js': 5,
     'admin-heatmap.js': 3,
     'admin-journey.js': 2,
-    'admin-visits.js': 4,
+    'admin-visits-pure.js': 3,
+    'admin-visits.js': 1,
     'admin.js': 27,
     'analysis.js': 2
   },
