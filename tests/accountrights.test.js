@@ -27,7 +27,7 @@ const aid = (s, n) => run(s, `aid_(${JSON.stringify(n)})`);
 // An account's audit id (Code.gs auid_), read while it exists.
 const auid = (s, n) => run(s, `auid_(${JSON.stringify(n)})`);
 const can = (s, n, right, pin = '1234', scope = IMR) =>
-  run(s, `can_({name: ${JSON.stringify(n)}, h: hash_(${JSON.stringify(n)}, '${pin}'), id: 'x'}, '${right}', '${scope}')`);
+  run(s, `can_({name: ${JSON.stringify(n)}, h: codeH_(${JSON.stringify(n)}, '${pin}'), id: 'x'}, '${right}', '${scope}')`);
 // A group made or edited as the admin does it: confirmed when the sheet asks (the grant right given: Code.gs groupDo_).
 const make = (s, n, o = {}, token = TOK) => confirmed(s, {groupMake: {n, ...o}, token});
 const join = (s, who, g, on = true, token = TOK) => s.post({userGroup: who, group: g, on, token});
@@ -39,7 +39,7 @@ const user = (s, n) => list(s).users.find(u => u.name === n);
 const asAccounts = s =>
   run(
     s,
-    `caller_ = (c => t => { const m = /^acct:(.+)$/.exec(String(t || '')); return m ? {name: m[1], h: hash_(m[1], '1234'), id: auid_(m[1])} : c(t); })(caller_)`
+    `caller_ = (c => t => { const m = /^acct:(.+)$/.exec(String(t || '')); return m ? {name: m[1], h: codeH_(m[1], '1234'), id: auid_(m[1])} : c(t); })(caller_)`
   );
 // No name in any Audit cell.
 const noName = (s, ...names) => {
@@ -177,6 +177,8 @@ test('a code hash that starts with + or - is read back as written, on every path
   for (let i = 0; i < 2000 && !n; i++) if (/^[+-]/.test(run(s, `hash_('p${i}', '1234')`))) n = 'p' + i;
   assert.ok(n, 'a name whose hash starts with + or -');
   save(s, n);
+  // An account from before the slow hash (Code.gs codeOk_): its cell the fast hash itself, as the migration finds it.
+  run(s, `(ra => ra.getRange(find_(ra, '${n}'), 7).setValue(safe_(hash_('${n}', '1234'))))(sheet_('RAs', HEAD))`);
   const tr = make(s, 'Trainers', {rights: [R('live')]}).group.id;
   assert.strictEqual(join(s, n, tr).n, 1);
   assert.ok(can(s, n, 'live'));

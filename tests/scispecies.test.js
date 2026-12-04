@@ -466,7 +466,7 @@ test('the achievements: fspsci1, fboth25, fdauin20 on the scientific bars at Adv
   const A2 = id => C.FISH_ACH.find(a => a.id === id),
     snap = o => ({sets: {}, setsAdv: {}, both: 0, top: null, pct: 0, ...o});
   assert.ok(['fspsci1', 'fboth25', 'fdauin20', 'fpct70'].every(A2), 'built');
-  assert.ok(!A2('fpct100'), 'fpct100 waits for the ultimate exam (Q395)');
+  assert.ok(A2('fpct100') && !A2('fpct100').test(snap({pct: 99, ult: false})), 'fpct100 comes with the ultimate exam (Q395, REE-30)');
   assert.ok(!A2('fspsci1').test(snap({})) && A2('fspsci1').test(snap({setsAdv: {ssp: 1}})));
   assert.ok(!A2('fboth25').test(snap({both: 24})) && A2('fboth25').test(snap({both: 25})));
   assert.ok(!A2('fdauin20').test(snap({top: {total: 0, adv: 0}})), 'none while the level is off');

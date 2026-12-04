@@ -96,6 +96,8 @@ function achSnap0(A = store.get(ACHK, {}) || {}) {
     both: achBoth0(U.sets || [], SUBJ.names || []),
     top: U.top ? (L => ({total: L.length, adv: at(L, 3)}))(U.top()) : null,
     basics: !!A[(SUBJ.basics || {}).feat || '_basics'],
+    // the ultimate exam passed (REE-30, added after the views: not a view, read from the level record as it is)
+    ult: T ? !!(G && G.um) : null,
     fb: Array.isArray(A._fb) ? A._fb.length : 0
   };
 }`;

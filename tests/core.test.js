@@ -539,9 +539,9 @@ test('achievements: unique ids, tiers 1-3; a snapshot unlocks only what it meets
 // an empty one (nothing for time or for opening the app).
 test('fish achievements: ids apart from the corals, each reachable, none for nothing', () => {
   const {ACH, FISH_ACH, SEASLUG_ACH, ACH_CONTRIB, ACH_LEARN, achFind, newAch, achRevoke, SUBJECTS} = require('../core.js');
-  // the fish set's 33 less the one that waits for the ultimate exam (fpct100): fsp1, fsp10 and fsp50 came with the species
-  // level's step 1, fspsci1, fboth25, fdauin20 and fpct70 with step 2, fbasics with Fish basics, fusual with the hunts
-  assert.strictEqual(FISH_ACH.length, 33, String(FISH_ACH.length));
+  // the fish set's 33 (Q263) and fusual: fsp1, fsp10 and fsp50 came with the species level's step 1, fspsci1, fboth25,
+  // fdauin20 and fpct70 with step 2, fbasics with Fish basics, fusual with the hunts, fpct100 with the ultimate exam (REE-30)
+  assert.strictEqual(FISH_ACH.length, 34, String(FISH_ACH.length));
   assert.ok(achFind('fbasics') && !ACH_LEARN.includes('fbasics') && FISH_ACH[0].id === 'fbasics');
   const ids = [...ACH, ...FISH_ACH, ...SEASLUG_ACH].map(a => a.id);
   assert.strictEqual(new Set(ids).size, ids.length, 'one id per achievement across subjects');
@@ -594,9 +594,11 @@ test('fish achievements: ids apart from the corals, each reachable, none for not
     top: {total: 20, adv: 20},
     usual: {total: 20, adv: 20},
     basics: true,
+    ult: true,
     fb: 0
   };
   assert.strictEqual(newAch(all, {}, FISH_ACH).length, FISH_ACH.length, 'every fish achievement is reachable');
+  assert.deepStrictEqual(newAch({...none, ult: false}, {}, FISH_ACH), [], 'nothing on an empty snapshot, the exam not passed');
   // Fish basics alone (its done feat, progress.js achSnap basics) earns fbasics and nothing else, whatever the progress.
   assert.deepStrictEqual(newAch({...none, basics: true}, {}, FISH_ACH), ['fbasics']);
   assert.ok(!newAch({...all, basics: false}, {}, FISH_ACH).includes('fbasics'), 'not without the module');
@@ -632,15 +634,28 @@ test('fish achievements around the global score: the 10-point ladder, fpct25 ret
   assert.strictEqual(achFind('fpct25'), null, 'fpct25 retired (Q259)');
   assert.deepStrictEqual(
     FISH_ACH.filter(a => a.id.startsWith('fpct')).map(a => a.id),
-    ['fpct10', 'fpct20', 'fpct30', 'fpct40', 'fpct50', 'fpct60', 'fpct70']
+    ['fpct10', 'fpct20', 'fpct30', 'fpct40', 'fpct50', 'fpct60', 'fpct70', 'fpct100']
   );
   [10, 20, 30, 40, 50, 60, 70].forEach(p => {
-    assert.ok(got({pct: p}).includes('fpct' + p), p + '%');
-    assert.ok(!got({pct: p - 1}).includes('fpct' + p), 'not at ' + (p - 1) + '%');
+    assert.ok(got({pct: p, ult: false}).includes('fpct' + p), p + '%');
+    assert.ok(!got({pct: p - 1, ult: false}).includes('fpct' + p), 'not at ' + (p - 1) + '%');
   });
-  assert.deepStrictEqual(got({pct: 59}), ['fpct10', 'fpct20', 'fpct30', 'fpct40', 'fpct50'], 'the ladder only');
-  // fpct70 came with the species by their scientific names; fpct100 waits for the ultimate exam (Q395).
-  assert.ok(achFind('fpct70') && !achFind('fpct100'));
+  assert.deepStrictEqual(got({pct: 59, ult: false}), ['fpct10', 'fpct20', 'fpct30', 'fpct40', 'fpct50'], 'the ladder only');
+  // fpct70 came with the species by their scientific names; fpct100 with the ultimate exam (Q395, REE-30): earned exactly
+  // when it is passed (the snapshot's ult, progress.js achSnap), whatever the % shows, never by the % alone.
+  const F100 = achFind('fpct100');
+  assert.ok(achFind('fpct70') && F100 && !ACH_LEARN.includes('fpct100'), 'a pass is never taken back');
+  assert.ok(F100.tier === 3 && F100.title === 'Fish god' && F100.hint, 'gold, hidden until earned (its hint)');
+  assert.ok(!F100.test(snap({pct: 99, ult: false})), 'not at 99%, the exam not passed');
+  assert.ok(!F100.test(snap({pct: 100, ult: false})), 'not on a % of 100 without the exam');
+  assert.ok(F100.test(snap({pct: 100, ult: true})), 'the exam passed: 100%');
+  assert.ok(F100.test(snap({pct: 97, ult: true})), 'the exam passed while the % fell under 99 meanwhile: earned all the same');
+  assert.deepStrictEqual(
+    got({pct: 99, ult: true})
+      .filter(id => id.startsWith('fpct'))
+      .slice(-2),
+    ['fpct70', 'fpct100']
+  );
   // Families: flearn30 (and it is taken back with a learned mark, ACH_LEARN).
   assert.ok(got({learned: 30}).includes('flearn30') && !got({learned: 29}).includes('flearn30'));
   assert.ok(ACH_LEARN.includes('flearn30'));
@@ -677,6 +692,36 @@ test('fish achievements around the global score: the 10-point ladder, fpct25 ret
   assert.ok(
     T.every(t => t.length <= 20),
     T.join(', ')
+  );
+});
+
+// Every subject's 100% achievement follows one rule (rule S1; core.js achTop): a subject with an ultimate exam (the
+// snapshot's ult a boolean) earns it exactly when the exam is passed; one without (ult null: the corals, a flat list of
+// genera; the sea slugs until their app plays their score tree) on its own terms, as before.
+test("every subject's 100% achievement: the ultimate exam where the subject has one, its own terms where not", () => {
+  const {ACH, FISH_ACH, SEASLUG_ACH} = require('../core.js');
+  const top = [
+    ['pct100', ACH, {pct: 100}],
+    ['fpct100', FISH_ACH, {pct: 100}],
+    ['sspct100', SEASLUG_ACH, {pct: 100, total: 78, learned: 78}]
+  ];
+  top.forEach(([id, L, done]) => {
+    const a = L.find(x => x.id === id),
+      s = o => ({pct: 0, total: 78, learned: 0, ...o});
+    assert.ok(a, id);
+    // without an ultimate exam: its own terms
+    assert.ok(a.test(s({...done, ult: null})) && !a.test(s({ult: null})), id + ' without an exam');
+    // with one: the pass, and only the pass
+    assert.ok(!a.test(s({...done, ult: false})), id + ' at 100% without the pass');
+    assert.ok(a.test(s({ult: true})), id + ' with the pass');
+  });
+  // The sea slugs' own terms ask every genus learned too, as before.
+  const ss = SEASLUG_ACH.find(x => x.id === 'sspct100');
+  assert.ok(!ss.test({pct: 100, total: 78, learned: 77, ult: null}));
+  // Hidden until earned: only fpct100 carries a hint for now.
+  assert.deepStrictEqual(
+    [...ACH, ...FISH_ACH, ...SEASLUG_ACH].filter(a => a.hint).map(a => a.id),
+    ['fpct100']
   );
 });
 
