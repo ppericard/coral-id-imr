@@ -22,6 +22,8 @@ check failed; `nightq.sh` skips a PR on the names after `failed: `.
 | `uptodate.sh N` | An explicit branch update for the integrator when needed. Merges `origin/main` into the PR's branch, settling only the decisions index, append-only files and generated data, `core.js` and `Code.gs` among them (rebuilt from the merged `core/*.js` by `sync_core.py --fix`, and all of `Code.gs` from the merged `tools/sync/src/*.gs` by `sync_gs.py --fix` when the branch kept it its parts joined, `lib.sh` `gs_generated`; rule W27, REE-380). Anything else aborts ("needs a hand"), a part both sides changed included, and, on a branch that edited `Code.gs` itself, a `Code.gs` conflict outside its core.js block (`resolve_gs.py --core-only`). Pushes and asks `@codex review`. |
 | `assignver.sh N` | Code.gs PR: update it, then assign the sheet VERSION (rule D3). Takes only main's line 1 and `VERSION`, keeps the branch's own code; `core.js` and `Code.gs` are rebuilt from the merged parts (rule W27, REE-380), a sheet part's version lines settled (`resolve_gs.py`); `--assign` writes the next `VERSION` in `Code.gs` and in `tools/sync/src/head.gs`. A conflict in a part outside its version lines, or, on a branch that edited `Code.gs` itself, outside the version lines and the core.js block, is "needs a hand". Pushes and asks Codex (`codex.md`). |
 | `seqver.sh N…` | Code.gs PRs one after another: `assignver.sh`, then `nightq.sh`, for each. |
+| `resume.sh [--list]` | **After a restart (REE-121).** Queues again, in their first order, the PRs labelled queued with no live waiter: version PRs through `seqver.sh`, the others each through `fifoq.sh` at their first ticket time ([Restarts](#restarts-the-queues-place-is-on-github-ree-121)). |
+| `queued.py` | The labelled open PRs, oldest first: ticket stamp, `version` or `normal`, PR, queued time, `waiter` or `no-waiter`. |
 | `chainq.sh`, `afterver.sh`, `afterall.sh` | The same queues, started once the others have finished (`afterall.sh` waits for everything, the version queue first). |
 | `prstate.sh N…`, `wait_ready.sh N…` | The PR state line (with `security@head: <state> <full SHA>`); wait for the checks, then print it. |
 | `secreview.py SHA FILE` | The state of Codex's security review for that full head SHA, read from the Codex bot's summary markers only: `completed`, or not ready (`running`, `absent`, `stale`, `failed:<status>`, `findings`, `?`). |
@@ -98,7 +100,39 @@ trained first. A wave that waits for its turn holds back those behind it, and a 
 for by `nightq.sh` (up to about an hour) or skipped. Each wave trains its PRs one train per PR (never several in one
 train, so a stack cannot fail at the merge after the first squash; land a stack as its top PR, rule W22).
 
-## Restarts
+## Restarts: the queue's place is on GitHub (REE-121)
 
-A container restart kills the scripts and their waits. The integrator's hourly check-in reads `$QUEUE_DIR/nightq.log`
-and restarts what is missing.
+A container change kills the scripts, their waits and `$QUEUE_DIR` with them, and a background command dies at Claude
+Code's 2-hour limit. On 2026-12-04 at 13:00 Manila a container change lost every waiter and its ticket, and 12 green PRs
+sat unmerged for 3 hours. So a PR's place in the queue is a label on the PR, not a process:
+
+- **Marked when queued.** `fifoq.sh`, `chainq.sh`, `afterall.sh` and `nightq.sh` itself (a wave started directly) put
+  `queued` on each PR they take; `seqver.sh` and `afterver.sh` put `queued-version` (the sheet VERSION step first). A
+  PR already marked keeps its label, so its place is the first time it was queued, and a version PR is never marked
+  `queued` as well. A mark that fails is logged and the wave goes on.
+- **Taken off when the PR leaves the queue.** `nightq.sh` takes both labels off once a PR is trained, skipped at a gate
+  or closed, as the next PR starts or the wave ends; `seqver.sh` when the version step needs a hand or the PR is closed.
+  A skipped PR is queued again by the integrator once fixed, as before. A wave killed mid-PR never gets there, so that
+  PR and the ones after it keep their labels. A PR whose state cannot be read is skipped and keeps its place. To take a
+  PR out of the queue on purpose (a wave stopped by hand), take its label off too.
+- **Seen.** `tools/brief.py` (the short brief, on its time line, and `--checkin`) names the PRs that carry a label and
+  that no queue script on this machine names: `QUEUE: N queued PRs with no live waiter (…)`.
+- **Resumed with one command:** `bash tools/queue/resume.sh`, from the main checkout, in the background with the longest
+  limit. It reads the queue (`queued.py`), starts the version PRs through `seqver.sh`, then each other PR through its own
+  `fifoq.sh` whose ticket is the time it was first queued (`QUEUED_AT`), so it goes back to its place among the waves
+  still waiting; a PR with a live waiter is left to it. Until every resumed `fifoq.sh` has published its ticket,
+  `resume.sh` holds a ticket of its own just older than the oldest resumed PR, so no younger wave, resumed or live, is
+  admitted first. `seqver.sh` holds `$QUEUE_DIR/seqver.lock` while it runs, so a resumed version queue waits for one
+  already running and two never assign the same VERSION. Every gate stays `nightq.sh`'s. Killed in turn, `resume.sh`
+  loses nothing: run it again. `bash tools/queue/resume.sh --list` prints the queue and starts nothing.
+- **A checkout that cannot refresh stops before any PR.** `nightq.sh`, `fifoq.sh`, `seqver.sh` and `resume.sh` first
+  check that the main checkout follows `origin/main` and has no commit `origin/main` lacks (`lib.sh` `checkout_ready`,
+  read-only), and say how to fix it; the PRs keep their place. A `git pull` that fails at a PR's turn stops the wave
+  there, with the same effect. Before this, a fresh container's checkout on the session's own branch with no upstream
+  skipped #1776 (2026-12-04 15:35 Manila).
+
+The trust model stays the one above: labels need triage access, so no outsider can queue a PR, and `queued.py` counts
+only a label put on by the account the queue runs as (`gh api user`); one put on by anyone else is named and ignored.
+The order is the label event's time, ties within a second broken by event order (event ids grow over time: observed,
+not documented by GitHub). `queued.py` reads every page of the labelled PRs and of each one's events; anything unread
+starts nothing. The check-in (`tools/checkin.md`) runs `resume.sh` whenever the brief names a queued PR with no waiter.
