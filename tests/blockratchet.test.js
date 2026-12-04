@@ -13,7 +13,7 @@ const test = require('node:test'),
 
 // The files of tests/ (the *.test.js and their helpers kept.js, clock.js, rareease.js...) that require ./block or
 // ./block.js, counted at 0189d979 (REE-352): 174 with block.test.js, 173 without it.
-const BLOCK_USERS = 173;
+const BLOCK_USERS = 172;
 
 // block.js's own test and this file say the word without using it.
 const EXEMPT = new Set(['block.test.js', 'blockratchet.test.js']),
