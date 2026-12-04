@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 import photos  # the photo list and its sizes
 import slot
+import autoq  # never Poor for an IMR lecture photo (rule P1)
 slot.guard('tools/photo_quality.py')  # one heavy run at a time on the machine (rule W24)
 
 def measure(path):
@@ -47,5 +48,8 @@ Q = {f: 1 if i < .2 * n else 2 if i < .55 * n else 3 for i, f in enumerate(order
 # photos, whose shallow depth of field leaves only part of the frame sharp.
 if os.path.exists('tools/quality_eye.json'): Q.update({f: q for f, q in json.load(open('tools/quality_eye.json'))['q'].items() if f in Q})
 if os.path.exists('data/suggest.json'): Q.update({f: q for f, q in json.load(open('data/suggest.json')).get('quality', {}).items() if f in Q})
+# Rule P1: the automatic rating never calls an IMR lecture photo Poor (tools/autoq.py; the app and the admin read it so too).
+# The measures above stay as they are for every other use; only the rating written here is capped.
+Q = {f: autoq.cap(f, q) for f, q in Q.items()}
 json.dump({'v': 1, 'q': Q}, open('quality.json', 'w'), separators=(',', ':'), sort_keys=True)
 print({k: sum(1 for v in Q.values() if v == k) for k in (1, 2, 3)})

@@ -1,18 +1,17 @@
 # Status
 
-Mode: auto (Pierre, 2026-12-01 13:48 Manila: «on repasse en mode auto»; [INTEGRATOR "Work modes"][modes])
-
 The integrator's short entry point, kept to what Linear cannot hold (REE-389; Pierre, 2026-12-03 09:06 Manila: «ok»):
-the work mode, the dates and the last question number below, and the resume notes. Work, its state, the questions for
-Pierre and who waits on what live in Linear: [Project Home][home] and its views Now, Next, Decisions for Pierre, and
-Waiting and blockers. The handover issue holds the order to resume in. This file changes when one of these lines
-changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
+the dates and the last question number below, and the resume notes. The work mode is not here: it is the git-ignored
+`.claude/work-mode`, switched at once with `python3 tools/mode.py` ([INTEGRATOR "Work modes"][modes]; REE-244). Work,
+its state, the questions for Pierre and who waits on what live in Linear: [Project Home][home] and its views Now, Next,
+Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
+when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-02 ~05:40 Manila (cohort day 1, REE-191; one crash, fixed by #1695)
+Last checked: reports and events: 2026-12-04 ~15:27 Manila (0 new reports, 0 alerts; no answers or events since 06:29)
 
-Last summary sent: 2026-12-02 ~16:30 Manila, the evening summary
+Last summary sent: 2026-12-04 ~16:20 Manila, the evening summary
 
-Last question number: Q458
+Last question number: Q462
 
 ## Resume notes
 

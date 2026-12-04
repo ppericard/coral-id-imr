@@ -13,14 +13,15 @@ const ROOT = path.join(__dirname, '..'),
   STAMP = path.join(ROOT, 'tools', 'stamp_versions.py'),
   CHECK = path.join(ROOT, 'tools', 'check_versions.py');
 
-// What the deploy publishes and the stamper reads: the files at the root, the Lab and the fonts (no photos).
+// What the deploy publishes and the stamper reads: the files at the root, the Lab, the fonts, the data and the instance's
+// served files (instances/: the course file) (no photos).
 const copy = () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-'));
   for (const f of fs.readdirSync(ROOT)) {
     const p = path.join(ROOT, f);
     if (fs.statSync(p).isFile()) fs.copyFileSync(p, path.join(d, f));
   }
-  for (const dir of ['proto', 'fonts', 'data']) fs.cpSync(path.join(ROOT, dir), path.join(d, dir), {recursive: true});
+  for (const dir of ['proto', 'fonts', 'data', 'instances']) fs.cpSync(path.join(ROOT, dir), path.join(d, dir), {recursive: true});
   // The players' curation, which the deploy writes before the stamps (pages.yml, tools/curplay.py).
   assert.strictEqual(spawnSync('python3', [path.join(ROOT, 'tools', 'curplay.py'), d]).status, 0);
   return d;

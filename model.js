@@ -2253,21 +2253,21 @@ const selectB = (offers, T, Tp, last4, rng) => {
 // The question served, as the scorer will see it, from the planned one: the unit t asked, its choices chs (none typed), the
 // plausible choices k (Infinity typed) and the photos shown. pp: its full prediction (every term of the scorer's expectation,
 // the format offset added); po: the offer predictor's (the same with the mix-up cost 0), th and d (photo and memory) its
-// terms, df the format's offset. scoreInputs builds the scorer's inputs, so a term is never counted twice.
-const plannedP = (t, chs, k, typed, shown) => {
-  const mq = 'quiz' + (k < 4 ? '|k' + k : '') + (typed ? '|t' : ''),
-    x = scoreInputs(
-      {t, c: t, ok: true, k, chs, seen: shown, unseen: null, fx: null, R: 1, Rc: 1, mq, timed: false},
+// terms, df the format's offset. scoreInputs builds the scorer's inputs, so a term is never counted twice. mq: the mode the
+// answer will be logged with, for its format's offset (core.js fmtOf; the ordinary draw's by default); R: a comeback's recall.
+const plannedP = (t, chs, k, typed, shown, mq = 'quiz' + (k < 4 ? '|k' + k : '') + (typed ? '|t' : ''), R = 1) => {
+  const x = scoreInputs(
+      {t, c: t, ok: true, k, chs, seen: shown, unseen: null, fx: null, R, Rc: 1, mq, timed: false},
       {unit: GX, single: PICKD.SINGLE, photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ: () => 0, pfmt}
     ),
     th = ability(t),
     d = x.d0 + x.fam;
-  return {pp: fullP(th, d + x.cf, x.df, k), po: fullP(th, d, x.df, k), th, d, df: x.df};
+  return {pp: fullP(th, d + x.cf, x.df, k, x.R), po: fullP(th, d, x.df, k, x.R), th, d, df: x.df};
 };
-// The selection record's keys in their order (docs/reviews/2026-12-02-selection-record-design.md section 2.1): v the policy
-// version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the prediction as scored, wa an Again's
-// waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the pool's stamp. A key with no value is left out.
-const SEL_KEYS = ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl'];
+// The selection record (core.js SEL_KEYS, selCheck; docs/reviews/2026-12-02-selection-record-design.md section 2.1), its keys
+// in their order: v the policy version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the
+// prediction as scored, wa an Again's waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the
+// pool's stamp. A key with no value is left out.
 const selRec = o => Object.fromEntries(SEL_KEYS.filter(k => o[k] !== undefined && o[k] !== '').map(k => [k, o[k]]));
 const r2 = x => Math.round(x * 100) / 100;
 // The shadow of one ordinary draw (quiz.js planPhoto): t the unit served, list the units the draw chose among (the list
@@ -2811,8 +2811,12 @@ function ultAnswer(good) {
   return y.e === 'p' ? 'pass' : y.e === 'f' ? 'fail' : 'run';
 }
 // The units it asks, with their weights: every unit of the score tree the player has met and has in play, each weighted as
-// the score weighs it (core.js treeScoreTree: rankWeights over the species seen near Dauin), a family by its species, a
-// genus by its species, a species's units by its own. fam: whether it is a family (asked at least once each).
+// the score weighs it (core.js treeScoreTree: rankWeights over the species' observers), a trunk unit (a fish family, a sea
+// slug genus) by its species, a genus off the trunk by its species, a species's units by its own. A genus on the trunk
+// takes its species' weight once, as a trunk unit, never again from its species' genus place: the fish never meet it, and
+// the sea slugs' genera would otherwise take 2/3 of the drawn questions (126 of 150 on genera, 84%, against 58% on the
+// fish's families; docs/reviews/2026-12-04-seaslug-score-tree-study.md §3.4). One rule for every tree subject (rule S1).
+// fam: whether it is a trunk unit (asked at least once each, in its slot).
 function ultUnits() {
   const T = ultTree();
   if (!T) return [];
@@ -2823,7 +2827,7 @@ function ultUnits() {
     add = (n, x) => n && play.has(n) && met(n) && w.set(n, (w.get(n) || 0) + x);
   (T.f || []).forEach(([u, x]) => (add(u, x), fam.add(u)));
   (T.s || []).forEach(([x, g, sp, names]) => {
-    add(g, x);
+    if (!fam.has(g)) add(g, x);
     add(sp, x);
     (names || []).forEach(n => add(n, x / names.length));
   });

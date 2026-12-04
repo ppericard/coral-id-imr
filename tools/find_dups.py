@@ -1,7 +1,8 @@
 # Near-duplicate photos within each genus, crops included (same lecture photo on two slides, the same iNat photo
 # imported twice...). Writes data/dups.json {"dup": [{genus, keep, f: [others], note}]}, listed in the admin Triage
 # (Keep / Exclude). Only suggestions: nothing is hidden or excluded automatically.
-# Keep = IMR first, then the admin's own, then the larger image.
+# Keep = the larger image, then the licence as the last tie-break (tools/dup_keep.py). Rule P1: no source priority, the
+# IMR lecture photos and the admin's own included (docs/rules/photos.md).
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -12,6 +13,7 @@ from excluded import excluded
 from datajson import load_all
 import photos as ph  # img/, or R2 for the photos that live there only (Photos out of the repo)
 import slot
+from dup_keep import keep_order
 slot.guard('tools/find_dups.py')  # one heavy run at a time on the machine (rule W24)
 d = load_all()  # data.json + the candidates waiting in data/cand.json
 HAVE = set(ph.every())  # the downloaded photos, wherever their files are
@@ -59,8 +61,6 @@ def same(a, b, base=40):
     return best
 
 TH = .93; TH2 = .93
-def rank(p):
-    return (0 if p.get('imr') else 1 if p.get('own') else 2)
 
 out = []
 for n in d['gen']:
@@ -78,7 +78,7 @@ for n in d['gen']:
         hit = [x for x in G if a in x or b in x]; g = set([a, b]).union(*hit)
         G = [x for x in G if x not in hit] + [g]
     for g in G:
-        L = sorted(g, key=lambda f: (rank(P[f]), -ims[f].width * ims[f].height, f))
+        L = keep_order(g, P, {f: ims[f].width * ims[f].height for f in g})
         keep = L[0]
         note = 'near-identical' + (' (slides ' + ', '.join(str(P[f]['slide']) for f in L if P[f].get('slide')) + ')' if any(P[f].get('slide') for f in L) else '')
         out.append({'genus': n, 'keep': keep, 'f': L[1:], 'note': note})

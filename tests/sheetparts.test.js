@@ -107,10 +107,12 @@ test('spPhases: the cited list says it, with its sources, then two photos of eac
       esc: ctx.esc,
       safeUrl: u => u,
       phaseOf: p => p.ph || '',
+      wmP: () => false, // no flagged photo here (learn.js sheetKeep, REE-260: tests/watermark.test.js)
       PHASEC: {WORD: {juvenile: 'Juvenile', male: 'Male', female: 'Female', intermediate: 'Intermediate'}}
     });
   vm.runInContext(
     block(QUIZ, 'const phaseSrcs = ', ';\n', {through: 1, file: 'quiz.js'}) +
+      block(LEARN, 'const sheetKeep = (L, ref = []) => {', '\n};\n', {through: 1, file: 'learn.js'}) +
       block(LEARN, 'const SP_PHASES = ', '\nfunction treeSpecies(s) {', {file: 'learn.js'}) +
       '\nthis.spPhases = spPhases;',
     c

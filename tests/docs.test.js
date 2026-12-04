@@ -55,7 +55,6 @@ test('docs/STATUS.md keeps only what Linear cannot hold; past its line mark it w
   const lines = STATUS.split('\n').length;
   if (lines > 40) warnMark(t, 'docs/STATUS.md has ' + lines + ' lines, past its mark of 40 (it is overwritten, never appended)');
   for (const [re, what] of [
-    [/^Mode: (auto|pilote)\b/m, 'the "Mode:" line'],
     [/^Last checked: reports and events: .+$/m, 'the "Last checked: reports and events" line'],
     [/^Last summary sent: .+$/m, 'the "Last summary sent" line'],
     [/^Last question number: Q\d+$/m, 'the line "Last question number: Qn"'],

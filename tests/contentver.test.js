@@ -296,6 +296,59 @@ test('app.js contentVer: the corals’ from DATA, a tree subject’s from its ow
   assert.strictEqual(Y.contentVer(CORAL), '');
 });
 
+// REE-294 (b): the instance's course file (core.js COURSE_FILE) laid on data.json where data.json lacks the lecture's
+// records (app.js courseIn) is a data file the corals' units are made from: its version counts in theirs whenever it was
+// laid on, and today's (data.json holding the records, the file never fetched) stays as it was.
+test('app.js courseIn: the course file laid on counts in the corals’ content version; data.json alone keeps today’s', async () => {
+  const src = read('app.js'),
+    LAY = JSON.parse(read(C.COURSE_FILE)),
+    RAW = JSON.parse(read('data.json')),
+    S2 = JSON.parse(JSON.stringify(RAW));
+  delete S2.course;
+  S2.cmp = S2.cmp.filter(r => r.imr !== true);
+  // the course file the stub serves (o: its records), and the fetches made
+  // (served with the deploy's ?v=, ver: the hash of the bytes served, tools/stamp_versions.py)
+  let serve = LAY,
+    ver = 'eeeeeeeeee',
+    fail = false;
+  const asked = [],
+    getR = u => (
+      asked.push(u),
+      fail
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve(resp(u.replace(/\?v=\w+$/, '?v=' + ver), JSON.parse(JSON.stringify(serve))))
+    );
+  const X = appVer({getR, courseLoad: C.courseLoad});
+  vm.runInContext(block(src, 'const courseIn = ', '\nPromise.all([', {file: 'app.js'}), X.ctx);
+  vm.runInContext('this.X.courseIn = courseIn', X.ctx);
+  const cv = d => C.contentVersion(CORAL, CUR(), [d, {gf: {}}, {q: 1}, {}].map(X.fileVer), '');
+  const data = j => X.okJson(resp('/data.json?v=dddddddddd', j));
+  // Today: data.json holds the records, nothing fetched, data.json's own version as before.
+  const today = await X.courseIn(await data(JSON.parse(JSON.stringify(RAW))));
+  assert.deepStrictEqual(asked, []);
+  assert.strictEqual(X.fileVer(today), 'dddddddddd');
+  // Step S2: the file laid on; its version counts, and data.json's still does.
+  const laid = await X.courseIn(await data(JSON.parse(JSON.stringify(S2))));
+  assert.deepStrictEqual(asked, ['instances/imr/course.json?v=1']);
+  assert.strictEqual(JSON.stringify(laid), JSON.stringify(RAW), 'the same data as today');
+  assert.notStrictEqual(cv(laid), cv(today), 'another file read: another version');
+  // Other course records (another ?v= of the file): another version.
+  serve = {...LAY, course: {...LAY.course, Acropora: LAY.course.Acropora.slice(1)}};
+  ver = 'ffffffffff';
+  const other = await X.courseIn(await data(JSON.parse(JSON.stringify(S2))));
+  assert.notStrictEqual(cv(other), cv(laid));
+  // The file could not be read: data.json alone, a version of its own, not the one with the file.
+  fail = true;
+  const failed = await X.courseIn(await data(JSON.parse(JSON.stringify(S2))));
+  assert.strictEqual(X.fileVer(failed), 'dddddddddd');
+  assert.notStrictEqual(cv(failed), cv(laid));
+  // Made the same way twice: the same version (a stable id, not a random one).
+  fail = false;
+  serve = LAY;
+  ver = 'eeeeeeeeee';
+  assert.strictEqual(cv(await X.courseIn(await data(JSON.parse(JSON.stringify(S2))))), cv(laid));
+});
+
 test('app.js: build and treeBuild keep what their units were made from, out of sight; every data file reaches okJson', () => {
   const src = read('app.js'),
     flat = x => x.replace(/\s+/g, ' ');

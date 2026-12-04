@@ -77,7 +77,7 @@ test('course records: a traced lecture photo credits its photographer and links 
   require('child_process').execFileSync('python3', ['tools/apply_imr_sources.py', '--check'], {cwd: ROOT});
 });
 
-// The course records are the IMR instance's course layer (tools/instances/imr/course.json), where apply_imr_sources.py writes the
+// The course records are the IMR instance's course layer (instances/imr/course.json), where apply_imr_sources.py writes the
 // credits through datajson.dump(); data.json carries the same records.
 test('course records: the credits are in the course layer file, and data.json carries the same records', () => {
   const L = read(read('tools/instance.json').layer.course);

@@ -279,7 +279,8 @@ test('planPhoto: like a duel (no card, no comeback, no mix-up queued, the contra
     'planPhoto asks planFind under the duel conditions'
   );
   assert.ok(pp.includes('if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {'), 'the duel: the same conditions');
-  assert.match(pp, /if \(findQ\) \{\s*twoAt = at;\s*return findQ;/);
+  // (with its selection record, route findx: selTag, REE-377)
+  assert.match(pp, /if \(findQ\) \{\s*twoAt = at;\s*return selOn\(findQ, 'findx'\);/);
   // After the duel (a duel drawn first keeps its share), before the exam.
   assert.ok(pp.indexOf('planFind(') > pp.indexOf('duelPick(list') && pp.indexOf('planFind(') < pp.indexOf('examReady(t)'));
   // A Find the X stops the questions planned ahead, as a duel does.

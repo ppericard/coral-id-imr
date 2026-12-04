@@ -234,6 +234,20 @@ test("reach: model.js reachOf on the replayed state, in the question's own forma
   assert.ok(rd.ability('Ccc') >= 1);
 });
 
+// learnsim's reachLo names each unit as the app does (since the corals' id scheme: coral:genus:Bbb), the log's replay as
+// the tools read it (core.js idIn): the tool reads either, else every unit would read as within reach.
+test('reach: a --lo keyed by the id scheme reads as one keyed by the names the replay uses (core.js idIn)', () => {
+  const P = {[C.LEVEL]: {th: 0}, Bbb: {ok: 2, ko: 6, th: -1.2}},
+    ids = Object.fromEntries(Object.entries(LO).map(([k, v]) => ['coral:genus:' + k, v])),
+    a = R.reachReader({lo: LO, stats: STATS, gen: GEN}),
+    b = R.reachReader({lo: ids, stats: STATS, gen: GEN});
+  assert.strictEqual(C.idIn('coral:genus:Bbb'), 'Bbb');
+  a.at(P, 0);
+  b.at(P, 0);
+  assert.ok(a.reach('Bbb', 'again') < 0.5, a.reach('Bbb', 'again'));
+  assert.strictEqual(b.reach('Bbb', 'again'), a.reach('Bbb', 'again'));
+});
+
 test('reach: the easiest photo of any view alone counts only where that format can be drawn (model.js reachOf)', () => {
   // Aaa: pair at -1.0, its easiest photo alone at -2.0 (+ the single view's own cost is in the data).
   const P = {[C.LEVEL]: {th: 0}, Aaa: {ok: 2, ko: 6, th: -1.2}},
