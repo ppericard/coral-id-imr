@@ -11,7 +11,7 @@ const test = require('node:test'),
 const ROOT = path.join(__dirname, '..'),
   HOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude', 'settings.json'), 'utf-8')).hooks,
   FIX = 'git fetch origin +refs/heads/main:refs/remotes/origin/main',
-  TOOLS = ['brief.py', 'guard_bash.py', 'agent_guard.py', 'issue_guard.py', 'instr_log.py'],
+  TOOLS = ['brief.py', 'guard_bash.py', 'agent_guard.py', 'issue_guard.py', 'instr_log.py', 'stop_guard.py'],
   ISSUE = '^mcp__.*[Ll]inear.*__save_issue$';
 
 // The command of an event's hook (with a matcher, PreToolUse) that runs `tool`.
@@ -30,7 +30,8 @@ const C = {
   prompt: command('UserPromptSubmit', 'brief.py'),
   bash: command('PreToolUse', 'guard_bash.py', 'Bash'),
   agent: command('PreToolUse', 'agent_guard.py', 'Agent'),
-  issue: command('PreToolUse', 'issue_guard.py', ISSUE)
+  issue: command('PreToolUse', 'issue_guard.py', ISSUE),
+  stop: command('Stop', 'stop_guard.py')
 };
 
 const gitEnv = {
@@ -327,6 +328,39 @@ test('origin/main present offline: tool guards use the trusted ref and the start
   const clock = run(s, C.prompt.split('--time').join('--not-on-main-yet'));
   assert.strictEqual(clock.status, 0, 'a clock failure does not block a prompt');
   assert.match(clock.stdout, /origin\/main clock unavailable/);
+});
+
+// The Stop hook (tools/stop_guard.py, REE-244): main's copy of the guard and of brief.py, never the branch's; it holds
+// the integrator's stop in mode auto while the launch log is stale, and lets every stop through when a tool is missing.
+test("the Stop hook runs main's stop guard with main's brief, and lets the stop through without them", t => {
+  const s = setup(t);
+  const stop = (more = {}) => JSON.stringify({hook_event_name: 'Stop', session_id: 's1', stop_hook_active: false, ...more});
+  fs.mkdirSync(path.join(s.clone, 'docs'), {recursive: true});
+  fs.writeFileSync(path.join(s.clone, 'docs', 'STATUS.md'), '# Status\n\nMode: auto (a date)\n');
+  fs.copyFileSync(path.join(ROOT, 'tools', 'checkin.md'), path.join(s.clone, 'tools', 'checkin.md'));
+  const old = new Date(Date.now() - 300 * 60e3).toISOString().replace(/\.\d+Z$/, '+00:00');
+  fs.writeFileSync(s.launches, JSON.stringify({t: old, sid: 's1', model: 'opus', effort: 'high', desc: 'Fix', ok: true}) + '\n');
+  // No origin/main ref: no guard to run, the stop passes (no fetch here: a Stop hook never waits on the network).
+  let r = run(s, C.stop, stop());
+  assert.deepStrictEqual([r.status, r.stdout], [0, ''], r.stderr);
+  git(s.clone, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main');
+  r = run(s, C.stop, stop());
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.strictEqual(out.decision, 'block');
+  assert.match(out.reason, /⚠ No agent launched for 5h00m[\s\S]*steps 3 and 4 of tools\/checkin\.md/);
+  // The branch's own copies change nothing: main's run.
+  fs.writeFileSync(path.join(s.clone, 'tools', 'stop_guard.py'), 'import sys\nsys.exit(0)\n');
+  fs.writeFileSync(path.join(s.clone, 'tools', 'brief.py'), 'raise SystemExit(0)\n');
+  assert.strictEqual(JSON.parse(run(s, C.stop, stop()).stdout).decision, 'block');
+  assert.strictEqual(run(s, C.stop, stop({session_id: 'another'})).stdout, '', 'a session that launched nothing');
+  // A failing cd never blocks: exit 0, nothing printed.
+  r = spawnSync('sh', ['-c', C.stop], {input: stop(), env: {...envOf(s), CLAUDE_PROJECT_DIR: path.join(s.top, 'gone')}, encoding: 'utf-8'});
+  assert.deepStrictEqual([r.status, r.stdout], [0, '']);
+  const h = HOOKS.Stop[0].hooks[0];
+  assert.strictEqual(h.onFailure, undefined, 'a Stop hook that blocked on its own failure would loop');
+  assert.match(h.command, /git show origin\/main:tools\/stop_guard\.py .*python3 -I -c "\$S"/);
+  assert.ok(!('SubagentStop' in HOOKS), "a subagent's stop is never held");
 });
 
 test('hooks fired at once in a checkout with no origin/main all take effect (one fetch wins the ref lock)', async t => {

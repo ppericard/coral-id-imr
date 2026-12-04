@@ -36,7 +36,7 @@ const aid = (s, n) => run(s, `aid_(${JSON.stringify(n)})`);
 // An account's audit id (Code.gs auid_), read while it exists.
 const auid = (s, n) => run(s, `auid_(${JSON.stringify(n)})`);
 const can = (s, n, right, scope = IMR) =>
-  run(s, `can_({name: ${JSON.stringify(n)}, h: hash_(${JSON.stringify(n)}, '1234'), id: 'x'}, '${right}', '${scope}')`);
+  run(s, `can_({name: ${JSON.stringify(n)}, h: codeH_(${JSON.stringify(n)}, '1234'), id: 'x'}, '${right}', '${scope}')`);
 // A group made or edited as the admin does it: confirmed when the sheet asks (the grant right given).
 const make = (s, n, o = {}, token = TOK) => confirmed(s, {groupMake: {n, ...o}, token});
 const join = (s, who, g, on = true, token = TOK) => s.post({userGroup: who, group: g, on, token});
@@ -47,7 +47,7 @@ const deployLog = s => rows(s, 'Deploy log').map(r => String(r[1]));
 const asAccounts = s =>
   run(
     s,
-    `caller_ = (c => t => { const m = /^acct:(.+)$/.exec(String(t || '')); return m ? {name: m[1], h: hash_(m[1], '1234'), id: auid_(m[1])} : c(t); })(caller_)`
+    `caller_ = (c => t => { const m = /^acct:(.+)$/.exec(String(t || '')); return m ? {name: m[1], h: codeH_(m[1], '1234'), id: auid_(m[1])} : c(t); })(caller_)`
   );
 // The seats as the guard counts them (Code.gs seatsOf_).
 const seats = s => copy(run(s, 'seatsOf_(rightsState_())'));
