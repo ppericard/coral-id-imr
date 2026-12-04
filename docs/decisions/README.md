@@ -61,6 +61,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |
 | 2026-12-04 | [The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject](2026-12-04-seaslug-score-switch.md) | #1781 |
 | 2026-12-04 | [The sea slugs' score tree in the shared core: the fish's tree, its trunk at the unit rank](2026-12-04-seaslug-score-tree-core.md) | #1768 |
+| 2026-12-04 | [The selection record on every route, logged in the Answers' Context as s: no new column, no version gate, no rules version](2026-12-04-selection-record-logged.md) | #1789 |
 | 2026-12-03 | [Corals get a judged ease 1 to 5 on the grid the fish and sea slugs share: the nine criteria, one shared section](2026-12-03-coral-ease-grid.md) | #1749 |
 | 2026-12-03 | [The corals' units are spelt subject:rank:Key; their bare names are read by their own names, the device moves its ids once](2026-12-03-corals-id-switch.md) | #1737 |
 | 2026-12-03 | [The project's state lives in Linear; STATUS keeps only what Linear cannot hold](2026-12-03-project-state-in-linear.md) | #1747 |

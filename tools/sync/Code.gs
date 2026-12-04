@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 266 (2026-12-04). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 267 (2026-12-04). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -43,7 +43,9 @@ const LABELS = {ok: 'Learned', mid: 'Learning', weak: 'Review', new: ''};
 //   lower-case letters and digits (docs/ROADMAP.md "Content versions and duplicate-safe answers"). Logged only.
 // - Context (from v239): what produced the answer, as JSON: the app's part (cx: b its build, r its subject's rules
 //   version, f the record format; core.js ctxRec keeps each that checks) and this script's VERSION (v), written for every
-//   answer it logs, an old app's included (context_). Rows logged before the column existed stay blank. Logged only.
+//   answer it logs, an old app's included (context_). Rows logged before the column existed stay blank. From v267, the
+//   answer's selection record (sl: how its question was chosen; core.js selCheck) as s, when the app sent one that
+//   checks. Logged only.
 // - Offered (from v239): every stimulus the question showed with its role (of: core.js offerOf), as JSON, blank when
 //   any item fails its check (core.js offerRec: 12 items, a unit or a photo 80 characters, the cell 2,000). Logged only.
 // The answer-level fields name no one, so they travel with their row (merge, delete, archive).
@@ -240,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 266;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 267;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -795,7 +797,7 @@ function logAnswers_(name, answers, seen0, dev){
   // An id of a-z and 0-9 only (core.js logIdOk): the device keeps an entry with another one queued (sync.js logAcked).
   const rows = newIds_(answers.filter(a => a && CORE_.logIdOk(a.id)), seen).slice(0, 2000)
     .map(a00 => { const a0 = CORE_.idEntry(a00, id => CORE_.idKept(id, subj(a00))), a =CORE_.renameLogEntry(CORE_.subjectOf(subj(a0)), a0), sj = subj(a); return [safe_(name), new Date(a.t), whole_(a.g, G, CAP_.unit), whole_(a.a, G, CAP_.unit), a.ok ? 1 : 0, whole_(a.m, M, CAP_.mode), word_(a.ph, PH, 400), String(a.id).slice(0, 20), num_(a.e), num_(a.th), num_(a.nw), whole_(a.ch, CH, CAP_.choices), secs_(a.rt), flag_(a.zm), tz_(a.tz), typed_(a.ty), flag_(a.tr),
-      sj, rank(a, sj), word_(a.tn, TX, 80), word_(a.ta, TX, 80), word_(a.sp, SP, 300), scoring_(a.sc), rejected_(a.rj), dv, word_(a.pa, PH, 400), typeof a.cv === 'string' ? word_(a.cv, CV, 40) : '', context_(a.cx), offered_(a.of)]; });  // Photo answered checked as Photos
+      sj, rank(a, sj), word_(a.tn, TX, 80), word_(a.ta, TX, 80), word_(a.sp, SP, 300), scoring_(a.sc), rejected_(a.rj), dv, word_(a.pa, PH, 400), typeof a.cv === 'string' ? word_(a.cv, CV, 40) : '', context_(a.cx, a.sl), offered_(a.of)]; });  // Photo answered checked as Photos
   if (!rows.length) return;
   const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
   if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
@@ -822,8 +824,10 @@ const rejected_ = x => { const L = Array.isArray(x) ? x.filter(t => typeof t ===
 // The scoring record (core.js scoreRec: only its known fields, each checked), as JSON; blank when the app sent none.
 const scoring_ = x => { const o = CORE_.scoreRec(x); return o ? JSON.stringify(o) : ''; };
 // The answer's Context (core.js ctxRec: the app's build, rules version and record format, each kept when it checks),
-// then this script's VERSION as v, never the app's: written for every answer logged, one that sent none included.
-const context_ = x => JSON.stringify(Object.assign(CORE_.ctxRec(x), {v: VERSION}));
+// then this script's VERSION as v, never the app's: written for every answer logged, one that sent none included. Then
+// the answer's selection record (sl, core.js selCheck: how its question was chosen) as s, left out when the app sent
+// none or it fails its check; no reader takes it (the readers stop before the Context, READ_W).
+const context_ = (x, sl) => { const s = CORE_.selCheck(sl); return JSON.stringify(Object.assign(CORE_.ctxRec(x), {v: VERSION}, s ? {s} : {})); };
 // What the question showed (core.js offerRec), as JSON; blank when the app sent none or any item fails its check.
 const offered_ = x => { const L = CORE_.offerRec(x); return L ? JSON.stringify(L) : ''; };
 
@@ -13425,9 +13429,10 @@ const CORE_ = (function () { const module = {exports: {}};
     if (n(x.f)) o.f = x.f;
     return o;
   }
-  // The record format a subject's answers carry: 2 once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else
-  // ANS_FMT; docs/spec/answer.md "Record formats".
-  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? 2 : ANS_FMT);
+  // The record format a subject's answers carry: SEL_FMT (3: format 2's ids, and the selection record, below, in the Context)
+  // once its units are spelt subject:rank:Key (SUBJECTS renamed scheme), else ANS_FMT; docs/spec/answer.md "Record formats".
+  const SEL_FMT = 3;
+  const ansFmtOf = S => (S && S.renamed && S.renamed.scheme ? SEL_FMT : ANS_FMT);
   const ctxOf = (b, r, S) => ctxRec({b, r, f: ansFmtOf(S)});
   // What a question showed (the Answers' Offered, docs/spec/answer.md "Offered"; REE-26 point 11(b)): every stimulus on
   // screen with its role, in the order shown, one rule for every format, each item [role, unit, what]:
@@ -13474,6 +13479,46 @@ const CORE_ = (function () { const module = {exports: {}};
     if (!x.every(ok)) return null;
     const L = x.map(it => it.slice());
     return JSON.stringify(L).length <= OF_MAX.cell ? L : null;
+  }
+  // An answer's selection record (docs/LEARNING.md "Selection in shadow"; docs/reviews/2026-12-02-selection-record-design.md
+  // section 2.1; REE-377): how its question was chosen, the entry's sl, which the sheet keeps in the Context as s (Code.gs
+  // context_). Its keys in this order: v the selection policy version (model.js SEL_V), t the aim, ta the temporary aim,
+  // r the route that chose the question (SEL_ROUTES), pp the planned prediction, pd the prediction as scored, wa an Again's
+  // waiting age (answers since its mix-up), sa and sb the shadow selectors' choices [unit, chance], fb selector B's
+  // fallback (SEL_FBS), pl the pool's stamp. selCheck: the record as the sheet keeps it, each key checked, an unknown one
+  // left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps no s,
+  // the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
+  const SEL_KEYS = ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl'],
+    SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
+    SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
+    SEL_MAX = 400;
+  function selCheck(x) {
+    if (!isObj(x)) return null;
+    const chance = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1,
+      count = v => Number.isInteger(v) && v >= 0 && v <= 99999,
+      pick = v =>
+        Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[0].length <= OF_MAX.unit && OF_UNIT.test(v[0]) && chance(v[1]),
+      ok = {
+        v: v => Number.isInteger(v) && v >= 1 && v <= 9999,
+        t: chance,
+        ta: chance,
+        r: v => SEL_ROUTES.includes(v),
+        pp: chance,
+        pd: chance,
+        wa: count,
+        sa: pick,
+        sb: pick,
+        fb: v => SEL_FBS.includes(v),
+        pl: v => typeof v === 'string' && /^[0-9a-z]{8}$/.test(v)
+      };
+    if (x.v === undefined || x.r === undefined) return null;
+    const o = {};
+    for (const k of SEL_KEYS) {
+      if (x[k] === undefined) continue;
+      if (!ok[k](x[k])) return null;
+      o[k] = Array.isArray(x[k]) ? x[k].slice() : x[k];
+    }
+    return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
   // every try, so the sheet logs it once whatever the retries (Code.gs logAnswers_ skips an id the Answers tab already
@@ -14785,6 +14830,12 @@ const CORE_ = (function () { const module = {exports: {}};
     SHEET_FLOOR,
     HOLD_SHEET,
     ANS_FMT,
+    SEL_FMT,
+    SEL_KEYS,
+    SEL_ROUTES,
+    SEL_FBS,
+    SEL_MAX,
+    selCheck,
     ctxOf,
     ansFmtOf,
     ctxRec,

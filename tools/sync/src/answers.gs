@@ -68,7 +68,7 @@ function logAnswers_(name, answers, seen0, dev){
   // An id of a-z and 0-9 only (core.js logIdOk): the device keeps an entry with another one queued (sync.js logAcked).
   const rows = newIds_(answers.filter(a => a && CORE_.logIdOk(a.id)), seen).slice(0, 2000)
     .map(a00 => { const a0 = CORE_.idEntry(a00, id => CORE_.idKept(id, subj(a00))), a =CORE_.renameLogEntry(CORE_.subjectOf(subj(a0)), a0), sj = subj(a); return [safe_(name), new Date(a.t), whole_(a.g, G, CAP_.unit), whole_(a.a, G, CAP_.unit), a.ok ? 1 : 0, whole_(a.m, M, CAP_.mode), word_(a.ph, PH, 400), String(a.id).slice(0, 20), num_(a.e), num_(a.th), num_(a.nw), whole_(a.ch, CH, CAP_.choices), secs_(a.rt), flag_(a.zm), tz_(a.tz), typed_(a.ty), flag_(a.tr),
-      sj, rank(a, sj), word_(a.tn, TX, 80), word_(a.ta, TX, 80), word_(a.sp, SP, 300), scoring_(a.sc), rejected_(a.rj), dv, word_(a.pa, PH, 400), typeof a.cv === 'string' ? word_(a.cv, CV, 40) : '', context_(a.cx), offered_(a.of)]; });  // Photo answered checked as Photos
+      sj, rank(a, sj), word_(a.tn, TX, 80), word_(a.ta, TX, 80), word_(a.sp, SP, 300), scoring_(a.sc), rejected_(a.rj), dv, word_(a.pa, PH, 400), typeof a.cv === 'string' ? word_(a.cv, CV, 40) : '', context_(a.cx, a.sl), offered_(a.of)]; });  // Photo answered checked as Photos
   if (!rows.length) return;
   const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
   if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
@@ -95,8 +95,10 @@ const rejected_ = x => { const L = Array.isArray(x) ? x.filter(t => typeof t ===
 // The scoring record (core.js scoreRec: only its known fields, each checked), as JSON; blank when the app sent none.
 const scoring_ = x => { const o = CORE_.scoreRec(x); return o ? JSON.stringify(o) : ''; };
 // The answer's Context (core.js ctxRec: the app's build, rules version and record format, each kept when it checks),
-// then this script's VERSION as v, never the app's: written for every answer logged, one that sent none included.
-const context_ = x => JSON.stringify(Object.assign(CORE_.ctxRec(x), {v: VERSION}));
+// then this script's VERSION as v, never the app's: written for every answer logged, one that sent none included. Then
+// the answer's selection record (sl, core.js selCheck: how its question was chosen) as s, left out when the app sent
+// none or it fails its check; no reader takes it (the readers stop before the Context, READ_W).
+const context_ = (x, sl) => { const s = CORE_.selCheck(sl); return JSON.stringify(Object.assign(CORE_.ctxRec(x), {v: VERSION}, s ? {s} : {})); };
 // What the question showed (core.js offerRec), as JSON; blank when the app sent none or any item fails its check.
 const offered_ = x => { const L = CORE_.offerRec(x); return L ? JSON.stringify(L) : ''; };
 

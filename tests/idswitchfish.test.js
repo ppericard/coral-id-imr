@@ -699,9 +699,10 @@ test('the switch is data: SUBJECTS renamed scheme on the fish (as on the sea slu
   assert.deepStrictEqual(C.idSwitchedList(), ['coral', 'fish', 'seaslug']);
   assert.strictEqual(C.idSwitched('fish'), true);
   assert.strictEqual(C.idSwitched('coral'), true);
-  assert.strictEqual(C.ansFmtOf(FS), 2);
-  assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), 2);
-  assert.deepStrictEqual(C.ctxOf('b1', 7, FS), {b: 'b1', r: 7, f: 2});
+  // (format 2's ids, now record format 3 with the selection record: SEL_FMT)
+  assert.strictEqual(C.ansFmtOf(FS), C.SEL_FMT);
+  assert.strictEqual(C.ansFmtOf(C.subjectOf('coral')), C.SEL_FMT);
+  assert.deepStrictEqual(C.ctxOf('b1', 7, FS), {b: 'b1', r: 7, f: C.SEL_FMT});
   const L = C.rvsOf('fish'),
     v = L.find(x => /subject:rank:Key/.test(x.why));
   assert.ok(v && v.msg === null, 'a silent rules version');
