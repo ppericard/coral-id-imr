@@ -103,7 +103,7 @@ The CSP of `index.html` allows the originals' hosts (`tests/csp.test.js` checks 
   fallback being that original.
 - **The Corals of the World originals of the IMR lecture photos** (86; Pierre, 2026-11-18, "C12 A+D", [record](../decisions/2026-11-20-lecture-originals.md)):
   on R2 only, under the screenshot's own file name (curation and the players' records keep their key), cut and turned as
-  the lecture framed the picture (`tools/imr_frames.json`, found by matching the screenshot to the original: `cr`, `ro`,
+  the lecture framed the picture (`tools/instances/imr/imr_frames.json`, found by matching the screenshot to the original: `cr`, `ro`,
   and the cut's pixel size, which `tools/fetch_imr_originals.py` checks). `tools/apply_imr_originals.py` writes `src`,
   `cr`, `ro`, `ar` and `iv` on their `course` records (credit `a`, `pg` unchanged); `reefid-originals.yml` runs the fetch tool
   (one request every 2 s, `www.coralsoftheworld.org` only) and uploads. The credit stays "<photographer> / Corals of the
