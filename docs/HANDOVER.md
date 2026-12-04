@@ -77,7 +77,7 @@ GitHub does not enforce the merge rules by itself (governance review, 2026-11-05
 
 1. The repository > **Settings > General > Pull Requests**: keep only **Allow squash merging** (untick merge commits and rebase merging), so every merge is a squash titled `… (#N)`.
 2. **Settings > Rules > Rulesets > New ruleset > New branch ruleset**: name `main`, Enforcement status **Active**, Target branches > Add target > **Include default branch**; under Rules tick only **Restrict deletions** and **Block force pushes**; Create.
-3. For the `release` branch (the sheet script's source, "Code.gs" above): the same two rules, **Restrict deletions** and **Block force pushes**, on a second ruleset targeting `release` (Add target > Include by pattern > `release`); nothing else ticked, since the train pushes it with the integrator's own credentials. Not set yet (2026-11-18): Pierre's setting, the integrator asks him.
+3. For the `release` branch (the sheet script's source, "Code.gs" above): the same two rules, **Restrict deletions** and **Block force pushes**, on a second ruleset targeting `release` (Add target > Include by pattern > `release`); nothing else ticked, since the train pushes it with the integrator's own credentials. Set by Pierre (2026-11-27, «fait»): the ruleset `release`, active, with `deletion` and `non_fast_forward` and no bypass, checked through the GitHub API on 2026-12-04.
 
 GitHub push protection for secrets is already on (Pierre, 2026-11-08).
 

@@ -9,7 +9,7 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path');
 const C = require('../core.js');
-const {page, qa, T, withData, loadCodeGs} = require('./syncpage.js');
+const {page, qa, T, withData, loadCodeGs, holdsCode} = require('./syncpage.js');
 
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -38,7 +38,7 @@ const rest = body => {
 const flush = () => new Promise(r => setImmediate(r));
 // Every request of a page that carries a name or a code in its address, as the sheet's log or a history would keep it.
 const urlsWithLogin = A =>
-  A.reqs.filter(r => /[?&](name|pin)=/.test(r.url) || r.url.includes(ANA.pin) || r.url.includes(encodeURIComponent(ANA.name)));
+  A.reqs.filter(r => /[?&](name|pin)=/.test(r.url) || holdsCode(r.url, ANA.pin) || r.url.includes(encodeURIComponent(ANA.name)));
 const loads = A => A.reqs.filter(r => (r.kind === 'get' && r.body.name) || (r.kind === 'post' && r.body.ld));
 const signedIn = (a, x = {}) => ({...a, log: [], base: {}, ...x});
 
