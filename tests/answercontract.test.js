@@ -649,6 +649,36 @@ test('Context and Offered (REE-311 point 8, REE-26 point 11(b)): every format sa
 // unknown one left out, a record with a key that fails (or past SEL_MAX characters, or with no v or route) left out whole,
 // the answer logged as ever. Logged only: the sheet's replay and the device's rows are the same with it and without it, so
 // no rules version (rule D5).
+// The ultimate exam's question (quiz.js quizUltimate, the game stubbed): shown with its record, route exam, from its first
+// showing (the one its answer logs: selShow), and again when it comes back unanswered.
+test('the selection record: an ultimate exam question shows with it, route exam, first drawn or come back', () => {
+  const src = whole(QUIZ, 'function quizUltimate() {', 'quiz.js'),
+    shown = [],
+    ctx = {
+      ULTRUN: {s: 'fish', q: null, on: true},
+      ultState: () => 'run',
+      ultOf: () => ({t0: 5, k: 3}),
+      ultQuestion: () => ({t: 'A', ch: ['A', 'B', 'C', 'D'], set: {shown: [{f: 'a1'}], ult: 1}, typed: false}),
+      pool: () => ['A', 'B', 'C', 'D'],
+      introduced: () => true,
+      selPlan: (q, r) => ({v: 1, r, pp: 0.7, of: q[1]}),
+      selShow: (cur, t, sl) => shown.push([cur, t, sl]),
+      question() {},
+      GX: () => ({}),
+      SUBJ: {one: 'family'},
+      $v: {querySelector: () => null},
+      ultBar: () => ''
+    };
+  vm.createContext(ctx);
+  vm.runInContext(src + '\nthis.quizUltimate = quizUltimate;', ctx);
+  ctx.quizUltimate();
+  ctx.quizUltimate(); // come back unanswered: the kept question
+  eq(shown, [
+    ['quiz', 'A', {v: 1, r: 'exam', pp: 0.7, of: 'A'}],
+    ['quiz', 'A', {v: 1, r: 'exam', pp: 0.7, of: 'A'}]
+  ]);
+});
+
 test('the selection record: logged in the Context as s, each key checked, the replay unchanged with it or without it', async () => {
   const SYNC = {name: 'Ana', pin: '1234', log: []};
   coralAnswers(recorder(CORAL(), SYNC));

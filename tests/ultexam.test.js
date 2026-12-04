@@ -247,34 +247,3 @@ test('rule S1: the ultimate exam names no subject; keyed on the score tree', () 
   assert.ok(!/['"](fish|seaslug|coral)['"]/.test(src), 'no subject named');
   assert.ok(/SUBJ\.score && U && U\.tree/.test(src), 'the score tree');
 });
-
-// The selection record (REE-377 step 2; quiz.js selPlan): an ultimate exam question carries one, route exam, from the
-// question's first showing (the one its answer logs: selShow), and again when it comes back unanswered. quiz.js
-// quizUltimate's own code, the game stubbed.
-test('an ultimate exam question shows with its selection record, route exam, first drawn or come back', () => {
-  const src = require('./block.js')(read('quiz.js'), 'function quizUltimate() {', '\n}\n', {through: true, file: 'quiz.js'}),
-    shown = [],
-    ctx = {
-      ULTRUN: {s: 'fish', q: null, on: true},
-      ultState: () => 'run',
-      ultOf: () => ({t0: 5, k: 3}),
-      ultQuestion: () => ({t: 'A', ch: ['A', 'B', 'C', 'D'], set: {shown: [{f: 'a1'}], ult: 1}, typed: false}),
-      pool: () => ['A', 'B', 'C', 'D'],
-      introduced: () => true,
-      selPlan: (q, r) => ({v: 1, r, pp: 0.7, of: q[1]}),
-      selShow: (cur, t, sl) => shown.push([cur, t, sl]),
-      question() {},
-      GX: () => ({}),
-      SUBJ: {one: 'family'},
-      $v: {querySelector: () => null},
-      ultBar: () => ''
-    };
-  vm.createContext(ctx);
-  vm.runInContext(src + '\nthis.quizUltimate = quizUltimate;', ctx);
-  ctx.quizUltimate();
-  ctx.quizUltimate(); // come back unanswered: the kept question
-  assert.deepStrictEqual(JSON.parse(J(shown)), [
-    ['quiz', 'A', {v: 1, r: 'exam', pp: 0.7, of: 'A'}],
-    ['quiz', 'A', {v: 1, r: 'exam', pp: 0.7, of: 'A'}]
-  ]);
-});
