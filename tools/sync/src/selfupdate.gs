@@ -63,7 +63,7 @@ function autoUpdate_(){
     // AUTO_PENDING: a version whose code is already in place but whose deployment did not finish (a failed /versions or
     // /deployments call). The code running now is then that version, so it must finish the deployment, not skip it.
     const props = PropertiesService.getScriptProperties(), pending = Number(props.getProperty('AUTO_PENDING') || 0);
-    if (v <= VERSION && !pending) { try { once_(log); } finally { boardWarmRun_(log); statsFoldRun_(log); selfVersionsRun_(log); selfServeRun_(log); } return 'up to date (v' + VERSION + ')'; }
+    if (v <= VERSION && !pending) { try { once_(log); } finally { codesRun_(log); boardWarmRun_(log); statsFoldRun_(log); selfVersionsRun_(log); selfServeRun_(log); } return 'up to date (v' + VERSION + ')'; }
     if (v > VERSION && code.indexOf('function autoUpdate(') < 0) { log('v' + v + ' not installed: it has no autoUpdate'); return 'skipped'; }
     if (v > VERSION) {
       // The manifest this code was released with (REE-349): install only when the manifest read has the digest the code

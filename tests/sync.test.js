@@ -103,6 +103,13 @@ test('a code hash starting with + still matches', () => {
   for (let i = 0; i < 5000 && !name; i++) if (s.ctx.hash_('ra' + i, '1234')[0] === '+') name = 'ra' + i;
   assert.ok(name);
   s.post({name, pin: '1234', data: prog(1), summary: {}});
+  // An account from before the slow hash (Code.gs codeOk_): its cell the fast hash, with the text mark safe_ adds.
+  require('vm').runInContext(
+    `(ra => ra.getRange(find_(ra, '${name}'), 7).setValue(safe_(hash_('${name}', '1234'))))(sheet_('RAs', HEAD))`,
+    s.ctx
+  );
+  assert.strictEqual(s.get({name, pin: '1234'}).found, true);
+  assert.ok(s.post({name, pin: '1234', data: prog(2), summary: {}}).ok, 'a save keeps the cell as it is');
   assert.strictEqual(s.get({name, pin: '1234'}).found, true);
 });
 

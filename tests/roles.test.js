@@ -39,7 +39,7 @@ const groupOf = (s, role) => {
 const give = (s, account, role, token = TOK) => s.post({userGroup: account, group: groupOf(s, role), on: true, token});
 // The account form can_ takes: a name and its code hash, checked by the caller.
 const acct = (s, n, pin = '1234') =>
-  run(s, `({name: ${JSON.stringify(n)}, h: hash_(${JSON.stringify(n)}, '${pin}'), id: aid_(${JSON.stringify(n)})})`);
+  run(s, `({name: ${JSON.stringify(n)}, h: codeH_(${JSON.stringify(n)}, '${pin}'), id: aid_(${JSON.stringify(n)})})`);
 const can = (s, who, right, scope) => run(s, `can_(${JSON.stringify(who)}, '${right}', '${scope}')`);
 // No word of any Audit cell is a player's name (an anonymous id is one word of 8 characters, gh:… the token's).
 const noName = (s, ...names) => {
@@ -229,7 +229,7 @@ test("can_: the token passes every right; an account the admin list's and the un
 const asAccounts = s =>
   run(
     s,
-    `caller_ = t => { const m = /^acct:(.+)$/.exec(String(t || '')); return m ? {name: m[1], h: hash_(m[1], '1234'), id: auid_(m[1])} : null; }`
+    `caller_ = t => { const m = /^acct:(.+)$/.exec(String(t || '')); return m ? {name: m[1], h: codeH_(m[1], '1234'), id: auid_(m[1])} : null; }`
   );
 test('every privileged endpoint asks its right: the Managers pass, the Curators, the Trainers or the platform admin alone do not', () => {
   const ADMIN_EP = new Set(['roleGrant', 'roleRevoke']);
@@ -452,7 +452,7 @@ test('a grant whose Audit row cannot be written is taken back and answers an err
   // A grant held without its row (a try stopped between the two writes, the script killed): its row is written 'ok'.
   assert.strictEqual(grant(s, 'Ben').result, 'ok');
   assert.strictEqual(revoke(s, 'Ana').result, 'ok');
-  run(s, `sheet_(ROLES.TAB, ROLES.HEAD).appendRow(['Ana', 'admin', 'platform', new Date(), hash_('Ana', '1234')])`);
+  run(s, `sheet_(ROLES.TAB, ROLES.HEAD).appendRow(['Ana', 'admin', 'platform', new Date(), codeH_('Ana', '1234')])`);
   assert.strictEqual(grant(s, 'Ana').result, 'ok');
   assert.deepStrictEqual(
     audit(s)
