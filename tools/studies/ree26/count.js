@@ -10,8 +10,10 @@
 // unit's photo, Find the X taps excluded as scoreAnswer excludes them), the bar points each takes off the unit named at its
 // row, by the unit's history (its first offer as a possible answer; never asked before), the exams and exam entries they
 // end, the forced picks among them (2 plausible choices: duel, qduel, again, k2), and the lasting cost at the end of the
-// log, under five estimators of the false-alarm rate: today's (false alarms / offers), study B's prior of 8 clean offers
-// with the forced picks exempt, each of B's two parts alone, and study A's weighting by (e − g) / (1 − g).
+// log, under nine estimators of the false-alarm rate (EST): today's (false alarms / offers), study B's prior of 8 clean
+// offers with the forced picks exempt, each of B's two parts alone, study A's weighting by (e − g) / (1 − g), and four with
+// no hand-set number (A's weighting with the exemption, the false alarms beyond chance, two empirical Bayes rates); and
+// whether the units each corrects do worse on their own photos than the game expects.
 'use strict';
 const fs = require('fs'),
   path = require('path'),
@@ -131,9 +133,81 @@ function capture(repo, X) {
   return caps;
 }
 
-const EST = ['current', 'B', 'Bprior', 'Bexempt', 'A'],
+// The estimators (README "What it counts"). B and Bprior hold study B's hand-set prior of 8 clean offers, kept as the
+// reference of the 2026-12-03 count (Pierre set it aside on 2026-12-04); the others hold no hand-set number:
+// AE, A's weighting with B's forced picks exempt; G, the false alarms beyond the chance share of the player's own wrong
+// answers (guessCredit); EB, an empirical Bayes rate whose prior is fitted on the subject's pooled records (ebFit).
+// GEB, G's excess with EB's prior fitted on the pooled excesses instead of the false alarms.
+const EST = ['current', 'B', 'Bprior', 'Bexempt', 'A', 'AE', 'G', 'EB', 'GEB'],
   PRIOR_B = 8, // study B's starting value: the pair's own weight of 8 clean offers
   FORCED = new Set(['duel', 'qduel', 'again', 'k2']); // core.js fmtOf's formats with 2 plausible choices
+
+// G's chance share: on a wrong answer that named c among the choices chs (photo of t, k plausible choices as core.js kOf
+// reads them), the false alarms each other unit offered would take if the player, not knowing t, picked among the
+// plausible choices at random (the guess the engine already models with g = 1/k, core.js domP). With every choice
+// plausible (k at least the choices besides t, plus one), each other unit 1 / (its count); with fewer, c was one of them
+// (it was picked): c 1 / (k - 1), each other unit (k - 2) / ((o - 1)(k - 1)), o the units besides t. The shares add up to
+// 1, the one false alarm made. A typed answer (k infinite: no choices, g = 0) and a pick outside the choices: none.
+// Returns [[unit, share]].
+function guessCredit(t, c, chs, k) {
+  if (!c || !isFinite(k) || k < 2 || chs.indexOf(c) < 0) return [];
+  const others = chs.filter(u => u !== t),
+    o = others.length;
+  if (o < 1) return [];
+  if (k - 1 >= o) return others.map(u => [u, 1 / o]);
+  return others.map(u => [u, u === c ? 1 / (k - 1) : (k - 2) / ((o - 1) * (k - 1))]);
+}
+
+// EB's prior: a beta-binomial fitted by maximum marginal likelihood on the subject's records [false alarms, offers]
+// (offers > 0), every player pooled: the mean mu and the weight M (a + b) the data give. A grid on logit(mu) and log M,
+// then a finer one around the best: the grid's bounds are search bounds, not values of the model (edge says when the
+// best sits on one). Returns {mu, M, records, edge}, or null without a record.
+const LANCZOS = [
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905,
+  -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+];
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1;
+  let a = LANCZOS[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+const lbeta = (a, b) => lgamma(a) + lgamma(b) - lgamma(a + b);
+function ebFit(pairs) {
+  const R = pairs.filter(([, n]) => n > 0);
+  if (!R.length) return null;
+  const ll = (mu, M) => {
+    const a = mu * M,
+      b = (1 - mu) * M,
+      l0 = lbeta(a, b);
+    let s = 0;
+    for (const [x, n] of R) s += lbeta(x + a, n - x + b) - l0;
+    return s;
+  };
+  const sig = z => 1 / (1 + Math.exp(-z)),
+    LZ = [-12, 4],
+    LM = [-3, 6]; // logit(mu) and log10(M) searched: mu 6e-6 to 0.98, M 0.001 to 1e6
+  let best = {v: -Infinity};
+  const scan = (z0, z1, m0, m1, n) => {
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= n; j++) {
+        const z = z0 + ((z1 - z0) * i) / n,
+          lm = m0 + ((m1 - m0) * j) / n,
+          v = ll(sig(z), 10 ** lm);
+        if (v > best.v) best = {v, z, lm};
+      }
+  };
+  scan(LZ[0], LZ[1], LM[0], LM[1], 80);
+  for (let r = 0; r < 4; r++) {
+    const dz = (LZ[1] - LZ[0]) / 80 / 2 ** (r * 2),
+      dm = (LM[1] - LM[0]) / 80 / 2 ** (r * 2);
+    scan(Math.max(LZ[0], best.z - 2 * dz), Math.min(LZ[1], best.z + 2 * dz), Math.max(LM[0], best.lm - 2 * dm), Math.min(LM[1], best.lm + 2 * dm), 16);
+  }
+  const edge = best.z <= LZ[0] + 1e-9 || best.z >= LZ[1] - 1e-9 || best.lm <= LM[0] + 1e-9 || best.lm >= LM[1] - 1e-9;
+  return {mu: sig(best.z), M: 10 ** best.lm, records: R.length, edge};
+}
 const median = v => {
   if (!v.length) return null;
   const w = v.slice().sort((x, y) => x - y),
@@ -160,6 +234,9 @@ function newSubj() {
     keepMiss: per(() => 0),
     exam: {questions: 0, players: new Set(), started: 0, passed: 0, endMiss: 0, endFA: 0, endFAforced: 0, open: 0},
     end: per(() => []),
+    endNoFA: per(() => []),
+    pool: [],
+    cal: per(() => ({flagged: {n: 0, s: 0}, clear: {n: 0, s: 0}, w: 0, ws: 0})),
     endNever: [],
     endFirst: [],
     under16: {records: 0, players: new Set()},
@@ -169,8 +246,10 @@ function newSubj() {
   };
 }
 
-// Counts over the captured calls. C: core.js; replayOf: instrument(C, its text).
-function count(caps, C, replayOf) {
+// Counts over the captured calls. C: core.js; replayOf: instrument(C, its text). opts.eb: {sid: ebFit's prior} for EB
+// (without one, EB reads 0); opts.pools: an object filled with each subject's end-of-log records [false alarms, offers],
+// every player pooled, for ebFit (kept out of the output).
+function count(caps, C, replayOf, opts = {}) {
   const {DOM} = C,
     rankKey = n => {
       if (C.idParts(n)) {
@@ -187,7 +266,9 @@ function count(caps, C, replayOf) {
       st = Object.create(null),
       ps = id =>
         st[id] ||
-        (st[id] = {asked: new Set(), off: {}, woff: {}, fa: {}, faF: {}, wfa: {}, tyN: {}, tyW: {}, tyOwnN: {}, tyOwnW: {}, faNever: {}, faFirst: {}, exam: {}, learned: Object.fromEntries(EST.map(e => [e, new Set()]))});
+        (st[id] = {asked: new Set(), off: {}, woff: {}, fa: {}, faF: {}, wfa: {}, wfaF: {}, gx: {}, tyN: {}, tyW: {}, tyOwnN: {}, tyOwnW: {}, faNever: {}, faFirst: {}, exam: {}, learned: Object.fromEntries(EST.map(e => [e, new Set()]))});
+    const eb = ((opts.eb || {})[cap.sid] || {}).fa || null,
+      ebg = ((opts.eb || {})[cap.sid] || {}).g || null;
     // n's offers as faOf counts them (offered among the choices, or a typed question on another unit of its rank),
     // weighed by A's w when w is true.
     const opOf = (p, n, w) => {
@@ -201,13 +282,18 @@ function count(caps, C, replayOf) {
       const fa = (p.fa[n] || 0) - less,
         op = opOf(p, n, false),
         free = Math.max(0, fa - (p.faF[n] || 0)),
-        wop = opOf(p, n, true);
+        wop = opOf(p, n, true),
+        excess = Math.max(0, fa - (p.gx[n] || 0));
       return {
         current: op > 0 ? Math.min(1, fa / op) : 0,
         B: free / (op + PRIOR_B),
         Bprior: fa / (op + PRIOR_B),
         Bexempt: op > 0 ? Math.min(1, free / op) : 0,
-        A: wop > 0 ? Math.min(1, (p.wfa[n] || 0) / wop) : 0
+        A: wop > 0 ? Math.min(1, (p.wfa[n] || 0) / wop) : 0,
+        AE: wop > 0 ? Math.min(1, Math.max(0, (p.wfa[n] || 0) - (p.wfaF[n] || 0)) / wop) : 0,
+        G: op > 0 ? Math.min(1, excess / op) : 0,
+        EB: eb ? Math.min(1, (fa + eb.mu * eb.M) / (op + eb.M)) : 0,
+        GEB: ebg ? Math.min(1, (excess + ebg.mu * ebg.M) / (op + ebg.M)) : 0
       };
     };
     const dsOf = x => (x && typeof x.ds === 'number' && x.dp ? x.ds : null);
@@ -240,6 +326,22 @@ function count(caps, C, replayOf) {
           Object.assign(pre, {c: b, cOffers: opOf(p, i.c, false), cAsked: p.asked.has(i.c), cDom: dsOf(P[i.c]) !== null});
         }
         if (!i.ok) pre.t = bars(P, p, i.t);
+        // Does a unit an estimator corrects do worse on its own photos than the game expects? Each own answer with a
+        // logged expectation, on a record under the domain score: right - expected, apart for the units the estimator
+        // takes points off at that moment (flagged) and the others (clear), and weighed by its rate (rule L12's
+        // "right - expected"; the Elo, and so e, never reads a false alarm, rule L2).
+        if (!i.fx && typeof r[7] === 'number' && dsOf(P[i.t]) !== null) {
+          const R = rates(p, i.t),
+            d = (i.ok ? 1 : 0) - r[7];
+          EST.forEach(est => {
+            const x = S.cal[est],
+              b = R[est] > 1e-9 ? x.flagged : x.clear;
+            b.n++;
+            b.s += d;
+            x.w += R[est];
+            x.ws += R[est] * d;
+          });
+        }
       },
       after(id, r, P, i) {
         const p = ps(id),
@@ -280,11 +382,16 @@ function count(caps, C, replayOf) {
           p.tyOwnN[i.t] = (p.tyOwnN[i.t] || 0) + 1;
           p.tyOwnW[i.t] = (p.tyOwnW[i.t] || 0) + w;
         }
+        // G's chance shares of this wrong answer, before the false alarm's bars are read
+        if (!i.fx && !i.ok && i.c && i.c !== i.t) guessCredit(i.t, i.c, i.chs, i.k).forEach(([u, v]) => (p.gx[u] = (p.gx[u] || 0) + v));
         if (isFA) {
           const c = i.c;
           p.fa[c] = (p.fa[c] || 0) + 1;
           p.wfa[c] = (p.wfa[c] || 0) + w;
-          if (forced) p.faF[c] = (p.faF[c] || 0) + 1;
+          if (forced) {
+            p.faF[c] = (p.faF[c] || 0) + 1;
+            p.wfaF[c] = (p.wfaF[c] || 0) + w;
+          }
           if (!pre.cAsked) p.faNever[c] = (p.faNever[c] || 0) + 1;
           if (pre.cOffers === 0) p.faFirst[c] = (p.faFirst[c] || 0) + 1;
           const F = S.fa;
@@ -392,11 +499,24 @@ function count(caps, C, replayOf) {
         if (p.faNever[n]) S.endNever.push(bars(P, p, n, p.faNever[n]).current - b.current);
         if (p.faFirst[n]) S.endFirst.push(bars(P, p, n, p.faFirst[n]).current - b.current);
       });
+      // the records with no false alarm: what an estimator with a prior mean above 0 (EB) takes off them; and every
+      // unit's [false alarms, offers] for EB's pooled fit
+      const units = new Set([...Object.keys(P), ...Object.keys(p.off), ...Object.keys(p.fa)]);
+      units.forEach(n => {
+        if (!gen[n]) return;
+        const op = opOf(p, n, false);
+        if (op > 0) S.pool.push([p.fa[n] || 0, op, Math.max(0, (p.fa[n] || 0) - (p.gx[n] || 0))]);
+        if (p.fa[n] || !P[n] || dsOf(P[n]) === null) return;
+        const b = bars(P, p, n),
+          top = Math.min(0.95, dsOf(P[n]));
+        EST.forEach(e => S.endNoFA[e].push(top - b[e]));
+      });
       Object.values(p.exam).forEach(x => x && x.n > 0 && S.exam.open++);
     });
   });
   const out = {note: 'aggregates only (rule D2); bar points as fractions of the bar (0.1 = 10 points)', calls: caps.length, subjects: {}};
   Object.entries(SUBJ).forEach(([sid, S]) => {
+    if (opts.pools) opts.pools[sid] = S.pool;
     const F = S.fa,
       per = (o, f) => Object.fromEntries(EST.map(e => [e, f(o[e])])),
       who = x => ({rows: x.rows, players: x.players.size, units: x.units.size});
@@ -417,17 +537,39 @@ function count(caps, C, replayOf) {
         recordsWithFalseAlarm: S.withFA,
         under16Offers: {records: S.under16.records, players: S.under16.players.size},
         cost: per(S.end, pts),
+        costWithoutFalseAlarm: per(S.endNoFA, pts),
         costOfThoseBeforeTheUnitWasAsked: pts(S.endNever),
         costOfThoseOnAFirstOffer: pts(S.endFirst)
       },
       fishCrossFamily: sid === 'fish' ? S.crossFamily : undefined,
+      ownAnswersRightLessExpected: per(S.cal, x => ({
+        flagged: {n: x.flagged.n, mean: x.flagged.n ? r3(x.flagged.s / x.flagged.n) : null},
+        clear: {n: x.clear.n, mean: x.clear.n ? r3(x.clear.s / x.clear.n) : null},
+        rateWeighted: x.w > 0 ? r3(x.ws / x.w) : null
+      })),
+      ebPrior: (opts.eb || {})[sid] || null,
       barsChecked: S.checked
     };
   });
   return out;
 }
 
-module.exports = {instrument, capture, count, EST, FORCED, PRIOR_B};
+// The two passes EB and GEB need: the first pools each subject's records [false alarms, offers, G's excess] (EB and GEB
+// at 0), ebFit fits each subject's two priors (fa: on the false alarms, g: on G's excesses), the second counts every
+// estimator with them.
+function countAll(caps, C, replayOf) {
+  const pools = {};
+  count(caps, C, replayOf, {pools});
+  const eb = {};
+  Object.entries(pools).forEach(([sid, v]) => {
+    const fa = ebFit(v.map(([x, n]) => [x, n])),
+      g = ebFit(v.map(([, n, x]) => [x, n]));
+    if (fa || g) eb[sid] = {fa, g};
+  });
+  return count(caps, C, replayOf, {eb});
+}
+
+module.exports = {instrument, capture, count, countAll, guessCredit, ebFit, EST, FORCED, PRIOR_B};
 
 if (require.main === module) {
   const argv = process.argv.slice(2),
@@ -445,7 +587,7 @@ if (require.main === module) {
   }
   const C = require(path.join(repo, 'core.js')),
     X = JSON.parse(fs.readFileSync(EXT, 'utf8')),
-    out = count(capture(repo, X), C, instrument(C, fs.readFileSync(path.join(repo, 'core.js'), 'utf8')));
+    out = countAll(capture(repo, X), C, instrument(C, fs.readFileSync(path.join(repo, 'core.js'), 'utf8')));
   fs.writeFileSync(OUT, JSON.stringify(out, null, 1), {mode: 0o600});
   console.log(JSON.stringify(Object.fromEntries(Object.entries(out.subjects).map(([k, v]) => [k, {rows: v.rows, falseAlarms: v.falseAlarms.rows, barsChecked: v.barsChecked}]))));
 }
