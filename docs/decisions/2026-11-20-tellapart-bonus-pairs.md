@@ -47,3 +47,5 @@ Key-only genus is in a game.
 the four game pairs, what tells the two apart with its source, instead of the first ID tip; the 20 other lines show once
 their Key-only genus enters a game. `tests/tellapart.test.js` checks the 84 pairs and a bonus pair's line;
 `tests/booktext.test.js` keeps the Coral Finder wording out of them. Pierre reviews the lines in the files, as the others.
+
+Changed by: [2026-11-26-cycloseris-lithophyllon-line.md](2026-11-26-cycloseris-lithophyllon-line.md) (the pair kept without a line gets one, from the *Cycloseris* side).
