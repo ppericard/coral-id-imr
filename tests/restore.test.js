@@ -70,7 +70,7 @@ const ans = (id, t, extra = {}) => ({
 const save = (s, name, answers = [], extra = {}) => s.post({name, pin: PIN, data: {}, summary: {}, answers, av: 'drill', ...extra});
 const load = (s, name) => s.get({name, pin: PIN, av: 'drill'});
 const ids = s => (s.sheets.Answers ? s.sheets.Answers.rows.slice(1).map(r => String(r[7])) : []);
-const can = (s, name, right) => run(s, `can_({name: ${J(name)}, h: hash_(${J(name)}, '${PIN}'), id: 'x'}, '${right}', '${IMR}')`);
+const can = (s, name, right) => run(s, `can_({name: ${J(name)}, h: codeH_(${J(name)}, '${PIN}'), id: 'x'}, '${right}', '${IMR}')`);
 const admins = s => s.post({roles: 1, token: TOK}).grants.map(g => g.name);
 // Every account's rights at the instance and its place on the admin list: what the rights checks answer.
 const rightsOf = s =>
@@ -146,7 +146,7 @@ function cohort() {
   run(
     s,
     `const t = sheet_(ROLES.TAB, ROLES.HEAD);
-     [['Ana', 'owner'], ['Ben', 'owner'], ['Gus', 'trainer']].forEach(([n, r]) => t.appendRow([n, r, INST_SCOPE_, new Date('2026-11-01T00:00:00Z'), hash_(n, '${PIN}')]));
+     [['Ana', 'owner'], ['Ben', 'owner'], ['Gus', 'trainer']].forEach(([n, r]) => t.appendRow([n, r, INST_SCOPE_, new Date('2026-11-01T00:00:00Z'), codeH_(n, '${PIN}')]));
      once_(() => {})`
   );
   // Groups with settings that are not the defaults: a cohort with its board, a group that carries the players right.

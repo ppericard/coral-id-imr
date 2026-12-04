@@ -88,9 +88,11 @@ function evWho_(p){
     const salt = anonSalt_();
     if (p.ename !== undefined) {
       const {name, pin} = clean_({name: p.ename, pin: p.epin});
-      if (!name || !/^\d{4}$/.test(pin) || blocked_(name)) return '';
+      if (!name || !/^\d{4}$/.test(pin)) return '';
       const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), r = sh && sh.getLastRow() > 1 ? find_(sh, name) : 0;
-      if (!r || sh.getRange(r, 7).getValue() !== hash_(name, pin)) return '';
+      if (!r) return '';
+      const row = sh.getRange(r, 1, 1, HEAD.length).getValues()[0];
+      if (blocked_(name, srcOf_(row, p.eacct)) || !codeOk_(row[6], name, pin)) return '';
       // Summaries queued under another generation of the name (archived, taken again since): no player.
       if (typeof p.eacct === 'string' && p.eacct) { let d = {}; try { d = JSON.parse(readData_(String(sh.getRange(r, 1).getValue()), String(sh.getRange(r, 8).getValue() || '')).json || '{}') || {}; } catch (e) {}
         if (d._acct && d._acct !== p.eacct) return ''; }
