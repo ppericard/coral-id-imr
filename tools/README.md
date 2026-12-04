@@ -96,10 +96,10 @@ Conventions that hold across them:
 | `apply_book_rewrite.py`, `book_rewrite.json` | Rewords the texts that followed a book too closely; `--check` for a test |
 | `apply_no_book.py` | Takes the book's crops out of `data.json` and `data/cand.json` |
 | `apply_skeletons.py` | Marks skeleton photos from `judging/skeletons.json` (rule P6) |
-| `apply_covers.py`, `covers.txt`, `apply_cmp.py`, `lecture_cmp.tsv`, `apply_multi.py`, `recrop.txt`, `multi.txt`, `apply_look_sources.py`, `apply_sources.py` | One-time passes that record how covers, comparison images, multi-coral photos and sources were set |
+| `apply_covers.py`, `covers.txt`, `apply_cmp.py` (its list `instances/imr/lecture_cmp.tsv`; `--check`), `apply_multi.py`, `recrop.txt`, `multi.txt`, `apply_look_sources.py`, `apply_sources.py` | One-time passes that record how covers, comparison images, multi-coral photos and sources were set |
 | `apply_loc_fix.py` | Hand corrections of a photo's `loc` |
 | `apply_no_share_alike.py` | Takes share-alike coral candidates out of `data/cand.json` |
-| `views.txt`, `summaries.txt`, `course_views.txt`, `lecture_more.tsv` | Inputs of the passes above and of the archived first build |
+| `views.txt`, `summaries.txt`, `instances/imr/course_views.txt`, `instances/imr/lecture_more.tsv` | Inputs of the passes above and of the archived first build (the lecture photos' lists are the IMR layer's) |
 
 ## Photos
 

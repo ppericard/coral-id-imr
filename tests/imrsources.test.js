@@ -93,11 +93,11 @@ test('course records: the credits are in the course layer file, and data.json ca
 });
 
 // The Corals of the World originals (ROADMAP "IMR lecture photos never upscaled; the Corals of the World captures replaced
-// by their originals", Pierre, 2026-11-18, "C12 A+D"): every traced original has a frame in tools/imr_frames.json, its
+// by their originals", Pierre, 2026-11-18, "C12 A+D"): every traced original has a frame in tools/instances/imr/imr_frames.json, its
 // record says how it was cut (cr, ro) and its shape, its files live on R2 only (the screenshots are out of img/), the
 // 34 photos with no source stay as they were, in img/, with no src (Pierre, 2026-11-20), and the tool's file is as written.
 test('lecture originals: every traced photo is framed, recorded and off img/; the untraced stay in img/', () => {
-  const F = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'imr_frames.json'), 'utf8')).photos,
+  const F = read('tools/instances/imr/imr_frames.json').photos,
     archived = Object.values(X.photos)
       .filter(x => x.in === 'course' && x.p)
       .map(x => x.p),
