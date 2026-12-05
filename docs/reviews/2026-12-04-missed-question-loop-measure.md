@@ -196,7 +196,12 @@ the observation id as the only query term [source]. Identifiers are not named he
 - **Observations are mapped with today's `data.json`.** 790 photo ids are no longer there, and each counts as its own
   observation.
 - **The route is inferred for rows without the selection record** (before v267). A two-name question in the photo quiz
-  that is not a duel is counted as an Again. The draw and the opening are not told apart.
+  that is not a duel or an exam is counted as an Again, including in the custom quiz and a comeback (quiz.js
+  `planPhoto` allows an Again there). The draw and the opening are not told apart. Live-game answers (mode `live`,
+  trainer-selected) form their own route and their order comes from the recorded time, not from the id (live.js
+  `liveAid`). The study script now does both; **the figures in this note were computed before that fix and are to be
+  recomputed on a fresh read of the answer log** (routes in §3.3, the engine draw pick rates in §3.2, the photo-reuse
+  comparison and the return windows may move slightly).
 - **The custom quiz is included.** It narrows the genera, so pairs and observations come back more there.
 - **The numbers are small:** 15 players, and a few events per player for the observation returns. The medians are
   descriptive; no test was run and no value is fitted (REE-395: no tuning on today's players).

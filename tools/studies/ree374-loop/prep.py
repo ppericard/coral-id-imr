@@ -4,7 +4,7 @@ python3 -I prep.py <answers_named.json> <data.json> <out.json> <target name>
 Writes the coral rows with Name replaced by P-ids (P1 = the target player, given on the command line and never
 written here; the others by first appearance). Prints no name.
 """
-import json, sys, collections
+import json, sys, collections, re, datetime
 
 src, dataf, outf, target = sys.argv[1:5]
 a = json.load(open(src))
@@ -39,9 +39,21 @@ for r in coral:
         ids[r['Name']] = 'P%d' % n
 
 
-def t36(i):
+def t36(r):
+    # An ordinary answer id starts with the time in ms in base 36. A live answer id (live.js liveAid: 'l' + player id +
+    # 'q' + question) does not: use its recorded Time with the UTC offset, in ms.
+    if r['Mode'].startswith('live'):
+        d = datetime.datetime.fromisoformat(r['Time'].strip().replace('Z', '+00:00').replace(' ', 'T', 1))
+        if d.tzinfo is None:
+            h = re.match(r'^([+-])(\d{1,2})(?::?(\d{2}))?$', str(r['UTC offset']).strip())
+            if h:
+                sg = -1 if h.group(1) == '-' else 1
+                d = d.replace(tzinfo=datetime.timezone(sg * datetime.timedelta(hours=int(h.group(2)), minutes=int(h.group(3) or 0))))
+            else:
+                d = d.replace(tzinfo=datetime.timezone.utc)
+        return int(d.timestamp() * 1000)
     try:
-        return int(i[:8], 36)
+        return int(r['Id'][:8], 36)
     except Exception:
         return 0
 
@@ -55,6 +67,8 @@ def route(r):
     s = cx.get('s') or {}
     if s.get('r'):
         return s['r'], True
+    if m.startswith('live'):
+        return 'live', False  # trainer-selected (live.js liveLog, mode 'live'): neither a draw nor an Again of the engine
     if m.startswith('quiz-duel'):
         return 'duel', False
     parts = m.split('|')
@@ -62,13 +76,14 @@ def route(r):
         return 'exam', False
     if 'd' in parts:
         return 'duel', False
+    nch = len(r['Choices'].split()) if r['Choices'] else 0
+    if nch == 2:
+        # inferred before the custom and comeback flags: quiz.js planPhoto allows an Again in both
+        return 'again', False
     if 'c' in parts:
         return 'comeback', False
     if 's' in parts:
         return 'custom', False
-    nch = len(r['Choices'].split()) if r['Choices'] else 0
-    if nch == 2:
-        return 'again', False  # inferred: a two-name question in the photo quiz that is not a duel
     return 'draw', False  # draw or open: not told apart before the selection record
 
 
@@ -76,7 +91,7 @@ out = []
 for r in coral:
     ph = r['Photos'].split()
     out.append({
-        'p': ids[r['Name']], 'time': r['Time'], 't36': t36(r['Id']), 'row': r['_row'],
+        'p': ids[r['Name']], 'time': r['Time'], 't36': t36(r), 'row': r['_row'],
         'shown': U(r['Genus shown']), 'ans': U(r['Answered']), 'right': r['Right'] == '1',
         'mode': r['Mode'], 'route': route(r)[0], 'route_logged': route(r)[1],
         'photos': ph, 'obs': sorted(set(pmap.get(p, ('?' + p, ''))[0] for p in ph)),
