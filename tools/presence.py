@@ -116,7 +116,8 @@ def species_presence_many(get, taxa, kind="coral", extra=""):
     the distinct observers near Dauin of the species the checklist does not settle, then in the Philippines of those
     still not settled, counted together for the species with few observations (tools/inat.py observer_counts: their
     observations read in one search), one observers query each for the others."""
-    api = "https://api.inaturalist.org/v1/observations"
+    api = inat.V2 + "observations"  # API v2 (REE-122): a species_counts row holds only the fields asked
+    fields = "count,taxon.id,taxon.name,taxon.rank,taxon.ancestor_ids"
     taxa = list(dict.fromkeys(taxa))
 
     def rows(where):
@@ -125,7 +126,7 @@ def species_presence_many(get, taxa, kind="coral", extra=""):
             page = 1
             while True:
                 d = get(f"{api}/species_counts?taxon_id={','.join(map(str, B))}&{where}&quality_grade=research{extra}&per_page=500"
-                        + (f"&page={page}" if page > 1 else ""))
+                        + (f"&page={page}" if page > 1 else "") + f"&fields={fields}")
                 out += d.get("results") or []
                 if page * 500 >= (d.get("total_results") or 0) or not d.get("results"):
                     break

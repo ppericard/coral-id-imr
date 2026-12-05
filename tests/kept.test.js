@@ -188,6 +188,16 @@ function same(a, b, A, B, where) {
       const f = v => (Array.isArray(v) ? v.length : v === null ? 'null' : typeof v);
       assert.strictEqual(a.keptBy(k, d, 'len' + JSON.stringify(d), f), f(want), `${where}: keptBy(${k})`);
     }
+  // A subject's newest answer (keptLast, quiz.js answer's ANONB check): today's filter's last entry, at its position.
+  for (const k of [LOG, Q]) {
+    const L = b.store.get(k, []);
+    for (const s of ['coral', 'fish', 'seaslug']) {
+      const S = C.subjEntries(L, s),
+        i = a.keptLast(k, s);
+      assert.strictEqual(i >= 0, S.length > 0, `${where}: keptLast(${k}, ${s}) finds one as subjEntries does`);
+      if (S.length) eqJ(L[i], S[S.length - 1], `${where}: keptLast(${k}, ${s}) at subjEntries' last`);
+    }
+  }
   for (const [n, f] of [
     ['sheetV', 'sheetVOld'],
     ['imrSaid', 'imrSaidOld'],
@@ -376,9 +386,10 @@ test('the readers changed read through it, and only readers that never change wh
   assert.match(model, /keptBy\(k, null, 'imrSaid', imrOf\)/);
   assert.match(model, /keptBy\(k, null, 'startV', startEffOf\)/);
   assert.match(quiz, /\n {4}keptPush\(LOG0, ans, 2000\);\n {4}keptPush\(ANONQ, ans, 2000\);\n/);
-  // LOG0 kept for: the first answer's check (subjEntries), the tips' seed (filter), the duels (some), the run (tipIdkRun).
-  assert.strictEqual((quiz.match(/keptGet\(LOG0, \[\]\)/g) || []).length, 4);
-  assert.ok(quiz.includes('!subjEntries(keptGet(LOG0, []), SUBJ.id).length'));
+  // LOG0 kept for: the tips' seed (filter), the duels (some), the run (tipIdkRun); the first answer's check reads the
+  // subject's newest position kept with it (keptLast; tests/keptlast.test.js).
+  assert.strictEqual((quiz.match(/keptGet\(LOG0, \[\]\)/g) || []).length, 3);
+  assert.ok(quiz.includes('keptLast(LOG0, SUBJ.id) < 0'));
   // Signing in hands LOG0 to the account's log, which is changed later: a copy, as before.
   assert.match(sync, /log: store\.get\(LOG0, \[\]\)/);
 });

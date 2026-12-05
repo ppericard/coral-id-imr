@@ -23,5 +23,9 @@
   "mwom0iz4ri5b": {"ref": "docs/decisions/2026-11-20-cards-per-subject.md", "at": "2026-11-29"},
   "mwonekrjackd": {"ref": "admin.css", "at": "2026-11-29"},
   "mwonpo0fglnl": {"ref": "tests/qvswhole.test.js", "at": "2026-11-29"},
-  "mwoo6qjnye8a": {"ref": "docs/spec/fish.md#curated-common-names", "at": "2026-11-29"}
+  "mwoo6qjnye8a": {"ref": "docs/spec/fish.md#curated-common-names", "at": "2026-11-29"},
+  "mx8qr5wj5ovz": {"issue": "REE-397", "at": "2026-12-05"},
+  "mx8quuy0j4l6": {"issue": "REE-397", "at": "2026-12-05"},
+  "mx8qw8zrkufd": {"issue": "REE-397", "at": "2026-12-05"},
+  "mx8r5wavmxdh": {"issue": "REE-397", "at": "2026-12-05"}
 }

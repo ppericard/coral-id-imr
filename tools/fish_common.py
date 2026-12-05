@@ -18,7 +18,8 @@ Sources (every name keeps the sources it was found in):
   the FishBase main English name) and `comnames` (every English common name with the country or reference it was
   recorded for), via https://huggingface.co/datasets/cboettig/fishbase, CC BY-NC); fbMain = FBname, fbN = the number
   of English records of that name for the species (countries / references: how widely it is used).
-- inat: iNaturalist's taxon names (api.inaturalist.org /v1/taxa, all_names, English lexicon); inatMain = the default
+- inat: iNaturalist's taxon names (English lexicon of the website's taxon_names.json, tools/inat.py taxon_names: API v2
+  has no list of names; the rows are the ones v1's all_names gave); inatMain = the default
   English name (preferred_common_name, locale en); inat:Australia = the default English name under the Australia
   place preference (preferred_place_id 6744: the Australian standard names, Swallowtail Puller), kept when it is not
   the default itself.
@@ -79,7 +80,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FISH = ROOT / "fish.json"
 SRC = ROOT / "tools" / "fish_common_src.json"
 OUT = ROOT / "tools" / "fish_common.json"
-API = "https://api.inaturalist.org/v1/taxa/"
+API = inat.V2 + "taxa/"  # API v2 (REE-122): the default English name and the regional ones; the names list: inat.taxon_names
 MAX = 3
 OWN = ("pdf", "slides", "dauin", "wink")  # fish.json `common` by its species' src: kept as written, always listed
 IMR = ("pdf", "slides")  # the IMR names among them (the reference PDF, the IMR fish presentation): `imr`
@@ -128,9 +129,12 @@ def fetch_inat():
         by.setdefault(s["inat"], []).append(s["id"])
     ids = list(by)
     for i in range(0, len(ids), 30):
-        d = get(API + ",".join(map(str, ids[i:i + 30])) + "?all_names=true&locale=en&per_page=30")
+        # API v2 gives the default English name (preferred_common_name, locale en) but no list of names: that list is
+        # the website's taxon_names.json (inat.taxon_names), the same rows v1's all_names gave.
+        d = get(API + ",".join(map(str, ids[i:i + 30])) + "?locale=en&per_page=30&fields=id,preferred_common_name")
+        names = inat.taxon_names(get, [r["id"] for r in d["results"]])
         for r in d["results"]:
-            eng = [n["name"] for n in sorted(r.get("names", []), key=lambda n: n.get("position", 0))
+            eng = [n["name"] for n in sorted(names.get(r["id"], []), key=lambda n: n.get("position", 0))
                    if (n.get("lexicon") or "").lower() == "english" and n.get("is_valid", True)]
             for sid in by.get(r["id"], []):
                 rec = src["species"].setdefault(sid, {})
@@ -154,7 +158,7 @@ def fetch_regional():
         (src["species"].setdefault(sid, {}).get("inat") or {}).pop("place", None)
     for region, place in REGIONS.items():
         for i in range(0, len(ids), 30):
-            d = get(API + ",".join(map(str, ids[i:i + 30])) + f"?locale=en&preferred_place_id={place}&per_page=30")
+            d = get(API + ",".join(map(str, ids[i:i + 30])) + f"?locale=en&preferred_place_id={place}&per_page=30&fields=id,preferred_common_name")
             for r in d["results"]:
                 nm = r.get("preferred_common_name")
                 for sid in by.get(r["id"], []):
@@ -162,7 +166,7 @@ def fetch_regional():
                     if rec and nm and norm(nm) != norm(rec.get("main") or ""):
                         rec.setdefault("place", {})[region] = nm
             print(f"  iNaturalist, {region}: {min(i + 30, len(ids))} / {len(ids)} taxa", file=sys.stderr)
-    src["regional"] = "iNaturalist /v1/taxa preferred_common_name under preferred_place_id " + ", ".join(
+    src["regional"] = "iNaturalist /v2/taxa preferred_common_name under preferred_place_id " + ", ".join(
         f"{p} ({r})" for r, p in REGIONS.items())
     save_src(src)
 

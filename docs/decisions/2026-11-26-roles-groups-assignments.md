@@ -30,6 +30,12 @@ Pierre, 2026-11-26, 09:50 to 09:55 (Manila; [docs/ANSWERS.md](../ANSWERS.md), RE
    warning tout le temps si on ne peut rien y faire». Integrator's call, easy to correct: the hard minimum is 1 + 1,
    with the handover; no permanent alert. The counts "Admins: n · Managers: n" show in a neutral colour, and a one-time
    dismissible suggestion appears when a seat drops to one holder.
+   Superseded on 2026-11-30 (Q-b, [2026-11-21-groups-by-scope.md](2026-11-21-groups-by-scope.md)): never trapped wins
+   over never empty; repository write access (the admin token) is the last resort. Pierre, 2026-12-05 06:35 Manila:
+   «Arrête d'anticiper des problèmes sur les droits qui n'existent pas. On s'en fout que le manager il désigne un
+   successeur. […] on avait accepté que au pire des cas de toute façon il y a la personne ou les personnes qui ont le
+   droit en écriture sur le repo qui peuvent de toute façon changer. Donc il faut arrêter de trouver des moyens
+   d'essayer de faire en sorte qu'on ne perde pas les droits.»
 5. A cohort's own list of subjects is a curriculum setting; trainer lines stay in Groups (Q448). «ok».
 6. A role given to an already populated group: after the risk was explained, «Aaaaaaaahhhh. J'ai compris! C'est
    l'inscription libre par un code qui pose problème. Oui, ok». A new group is closed by default; an existing group is
