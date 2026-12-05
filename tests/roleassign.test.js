@@ -376,6 +376,22 @@ test('a repeat of an applied request is held with no new rows; a change written 
   assert.deepStrictEqual(since(n), []);
 });
 
+test('an assign or a roleEdit already applied is held without touching the Audit tab: it answers as the tab says, whether Audit is writable or not (rule W27)', () => {
+  const s = loadCodeGs();
+  save(s, 'Ana');
+  const id = post(s, {roleMake: {n: 'Hosts', rights: ['live', 'cohorts']}}).role.id,
+    g = make(s, 'Crew').group.id;
+  assert.strictEqual(post(s, {assign: {role: id, group: g, scope: IMR}}).result, 'ok');
+  assert.strictEqual(post(s, {assign: {role: id, account: 'Ana', scope: [AT_FISH]}}).result, 'ok');
+  const n = full(s).length;
+  failAudit(s, 10);
+  assert.strictEqual(post(s, {assign: {role: id, group: g, scope: IMR}}).result, 'held');
+  assert.strictEqual(post(s, {assign: {role: id, account: 'Ana', scope: [AT_FISH]}}).result, 'held');
+  assert.ok(post(s, {roleEdit: id, n: 'Hosts', rights: ['live', 'cohorts']}).ok);
+  assert.ok(post(s, {roleEdit: id, n: 'Hosts'}).ok);
+  assert.strictEqual(full(s).length, n, 'no row written');
+});
+
 test('the Assignments tab is one of the tabs whose stored codes the hardened code upgrades in place', () => {
   const s = loadCodeGs();
   assert.ok(copy(run(s, 'codesTabs_()')).some(([t, c]) => t === 'Assignments' && c === 5));

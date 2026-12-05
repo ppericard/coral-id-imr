@@ -2635,7 +2635,7 @@ function rightsWrite_(by, op){
         // The tab holds it as asked: a repeat of what is applied (the tab is the truth, rule W27).
         const same = A.length === 1 && sc0 === x.scope && (x.g ? true : hcell_(A[0][0][4]) === String(x.h));
         out = same ? 'held' : 'ok';
-        if (out === 'held' && x.mig) return out;  // a second try of the migration writes nothing more
+        if (same) return out;  // already applied: no row, nothing written, so no dependence on the Audit tab
         if (!same) {
           A.slice().reverse().forEach(([, r]) => drop(ASG.TAB, r));
           add(ASG.TAB, [safe_(x.g || x.name), x.role, x.scope, new Date(x.at || Date.now()), x.g ? '' : safe_(x.h)], akey);
@@ -2656,7 +2656,7 @@ function rightsWrite_(by, op){
       // The tab holds it as asked: a repeat of what is applied (the tab is the truth, rule W27).
       const same = R.length === 1 && String(R[0][0][1]) === x.to.n && roleRightsOf_(R[0][0][2]).join(',') === x.to.rights.join(',');
       out = same ? 'held' : 'ok';
-      if (out === 'held' && x.mig) return out;  // a second try of the migration writes nothing more
+      if (same) return out;  // already applied: no row, nothing written, so no dependence on the Audit tab
       if (!same && R.length === 1) {
         if (String(R[0][0][1]) !== x.to.n) set(ROLE.TAB, okey, x.id, 2, safe_(x.to.n));
         if (roleRightsOf_(R[0][0][2]).join(',') !== x.to.rights.join(',') || String(R[0][0][2]) !== x.to.rights.join(', ')) set(ROLE.TAB, okey, x.id, 3, x.to.rights.join(', '));
