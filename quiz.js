@@ -1083,8 +1083,9 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   if (rustNow() && SHOWNQ && SHOWNQ.warm) SHOWNQ.cb = Math.round(recallAt(target) * 1000) / 1000;
   // First answer played while signed out: remember the progress as it was (ANONB), so signing in later adds only what
   // was played since, not progress an older sign-out left on the device. Only the subject with that baseline (SUBJECTS
-  // anonBase) and its own first answer: a fish answer waiting in LOG0 is not a coral one.
-  if (SUBJ.anonBase && !SYNC && SYNC_URL && !subjEntries(keptGet(LOG0, []), SUBJ.id).length) store.set(ANONB, P);
+  // anonBase) and its own first answer: a fish answer waiting in LOG0 is not a coral one. Whether LOG0 holds one is
+  // kept with the log (sync.js keptLast: its newest position, subjEntries' entries), not filtered from it at each answer.
+  if (SUBJ.anonBase && !SYNC && SYNC_URL && keptLast(LOG0, SUBJ.id) < 0) store.set(ANONB, P);
   // A typed question (TYPEDQ, set by question): c is the genus read from what was typed, '' for "I don't know" (a miss
   // for the genus shown only). No choices were offered, so no pair counts as offered; a genus typed by mistake counts
   // against it as a wrong pick does, and the mix-up is counted.
