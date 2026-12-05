@@ -624,7 +624,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   (`tests/draw.smoke.js`). Logged only: the replay never reads it, so no rules version (rule D5). Other games (live, a
   surprise card) have no record.
 - **The policy versions** (`SEL_V`; rows of two versions are never pooled): 1, the served policy the record started
-  with; 2, the photo memory factor in the draw capped at 1 ("Photo memory", "Spread the repeats").
+  with; 2, the photo memory factor in the draw capped at 1 ("Photo memory", "Spread the repeats"); 3, the reserve's
+  take-back in the draw ("The reserve in the game").
 - **The reading** (rule L12) is the note's section 6, its gate included; its "Context `v` ≥ `SL_SHEET`" is the script
   that keeps the record, v267, since no app gate is built ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
@@ -1334,10 +1335,14 @@ mimicry pairs drilled: the level-1 check").
 ### The reserve in the game
 
 Each player has a reserve of their own, in every subject, for an honest mastery exam (rule L9): per unit with an exam,
-up to 15 observations this player never sees in practice, asked by their exam first, counted like any answer, logged
-`|h`; others practise on them ([spec/reserve.md](spec/reserve.md)). Only from a real surplus (at least 8 per species
-and 30 per unit left in practice), never Pierre's own photos, a reference-level one or a card's, never by route or
-source (rule P1). The unit's difficulty counts them. Checks: the [notebook](archive/learning-notebook.md).
+up to 15 observations asked by their exam first, counted like any answer, logged `|h`; others practise on them
+([spec/reserve.md](spec/reserve.md)). Only from a real surplus (at least 8 per species and 30 per unit left in
+practice), never Pierre's own photos, a reference-level one or a card's, never by route or source (rule P1). The unit's
+difficulty counts them. **Never at the game's expense**: practice takes a species' reserved observations back as
+soon as this player has no other never-shown observation of that species in the draw's photos (`model.js` `takeBack`), so the
+reserve only orders a species' new photos and never makes practice repeat one; an answer on one taken back is practice,
+not logged `|h` ([the decision](decisions/2026-12-05-reserve-take-back.md)). Checks: the
+[notebook](archive/learning-notebook.md).
 
 ### Fish: scientific genera, the first step of branch B
 
