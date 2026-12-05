@@ -59,6 +59,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | Date | Record | PR |
 |---|---|---|
 | 2026-12-05 | [The missed-photo weight in the draw capped at 1: a photo already shown never weighs more than with no memory](2026-12-05-missed-photo-weight-cap.md) | #1816 |
+| 2026-12-05 | [The per-player reserve's take-back: practice takes a species' reserved photos back once it has no other new one](2026-12-05-reserve-take-back.md) | #1821 |
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |
 | 2026-12-04 | [Agents hand back at PR open; the integrator resumes the same agent on a finding, a red check or a conflict](2026-12-04-hand-back-at-pr-open.md) | #1793 |
 | 2026-12-04 | [The sea slugs' % is their score tree: the app's switch, the fish's tree for every tree subject](2026-12-04-seaslug-score-switch.md) | #1781 |

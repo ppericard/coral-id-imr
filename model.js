@@ -233,10 +233,17 @@ const drawPhotosCalc = n => {
     sf = setFiles(),
     home = GX(varHome(n)) || {},
     pics = {},
+    held = {},
+    bare = new Map(),
     d = new Map();
   for (const v of need) {
     pics[v] = [...gamePics(n, v), ...(two && v === 'macro' ? gamePics(n, 'medium') : [])].filter(p => gamePhotoOk(n, p));
-    for (const p of pics[v]) {
+    // This player's reserved photos of the view (core.js heldOf), as practice copies without their ho mark (one per
+    // photo across the views), for the take-back (photoSet takeBack): never in pics, so nothing else reads them.
+    held[v] = [...heldOf(g, v), ...(two && v === 'macro' ? heldOf(g, 'medium') : [])]
+      .filter(p => gamePhotoOk(n, p))
+      .map(p => bare.get(p) || bare.set(p, (({ho, ...q}) => q)(p)).get(p));
+    for (const p of [...pics[v], ...held[v]]) {
       if (!d.has(p)) {
         const a = nAnswers(p);
         d.set(p, {
@@ -251,7 +258,7 @@ const drawPhotosCalc = n => {
       }
     }
   }
-  return {pics, d, ...easiestOf(pics, d, two), sq: shadowQs(pics, d, two)};
+  return {pics, held, d, ...easiestOf(pics, d, two), sq: shadowQs(pics, d, two)};
 };
 const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;
 // The easiest questions among some photos of a unit, {lo, one}, each {d, sd} or null with no photo: the one rule for the
@@ -336,6 +343,25 @@ const shadowQs = (pics, d, two) => {
 // The views a question showing a colony's views together scores it on and shows (photoSet), the corallites as the hint
 // of a three-level unit; one place for photoSet and the easiest question (drawPhotosCalc lo).
 const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
+// The take-back (docs/spec/reserve.md; docs/reviews/2026-12-04-reserve-from-the-exams.md section 4.3): the practice
+// draw's photos of unit n by view (pics: drawPhotos pics), with this player's reserved photos (held: drawPhotos held,
+// practice copies with no ho mark, so their answers are not logged |h) of each species that has no never-shown
+// observation left among the draw's photos, every view it needs together: a question draws one observation across its
+// views, so a reserved colony comes back whole, and only when no other new one of its species can be shown instead. So
+// the reserve never makes practice repeat a photo: it only orders a species' new photos, the reserved ones last.
+// Species: the photo's sp, else the unit (a coral genus). Never shown as the exam reads it (examSet): on no unit
+// (shownAll) and by observation, whatever photo or view of it was shown (rule L3). pics itself when nothing comes back.
+function takeBack(n, need, pics, held) {
+  if (!held || !need.some(v => (held[v] || []).length)) return pics;
+  const seen = shownAll(),
+    obs = p => p.o || p.f,
+    sp = p => String(p.sp || n),
+    met = new Set(need.flatMap(v => [...pics[v], ...held[v]].filter(p => seen.has(p.f)).map(obs))),
+    fresh = new Set(need.flatMap(v => pics[v].filter(p => !met.has(obs(p))).map(sp))),
+    back = Object.fromEntries(need.map(v => [v, held[v].filter(p => !fresh.has(sp(p)))]));
+  if (!need.some(v => back[v].length)) return pics;
+  return Object.fromEntries(need.map(v => [v, back[v].length ? [...pics[v], ...back[v]] : pics[v]]));
+}
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
 // k: the question's plausible choices (plausibleK; 2 for an Again or a duel, Infinity typed), so the photo is aimed for
@@ -346,8 +372,11 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
   const shownV = shownViews(two);
-  // The unit's photos by view and each photo's data values (drawPhotos), read once for the whole draw.
-  const {pics: base, d: D} = drawPhotos(n);
+  // The unit's photos by view and each photo's data values (drawPhotos), read once for the whole draw; this player's
+  // reserved photos taken back where a species has no other new photo in the view (takeBack).
+  const dp = drawPhotos(n),
+    D = dp.d,
+    base = takeBack(n, need, dp.pics, dp.held);
   // all: every photo the unit may show, before keep (the variants' count of observations at full weight, below).
   const pics = (v, all = false) => base[v].filter(p => p.f !== skip && (all || !keep || keep(p)));
   // Only on a genus the player already holds (met, not shaky): a genus still being learned keeps whole colonies.
@@ -735,8 +764,9 @@ function varRight(n, L) {
 // The exam passed (quiz.js answer, the rated world): EXAM.n right, TYPED.exam of them typed, and no variant group left.
 const examPassed = (n, ex) => ex.k >= EXAM.n && (ex.t || 0) >= TYPED.exam && !varLeft(n).length;
 // This player's reserve (core.js reserveOf, reserveSplit; docs/LEARNING.md "The reserve in the game"): a unit's held
-// lists (g.held, by view), never in its views, so no game, card, sheet or list shows them. Only the mastery exam asks
-// them (examSet), unannounced and counted like any answer, logged |h (quiz.js answer). shownAll: the photos this player
+// lists (g.held, by view), never in its views, so no card, sheet or list shows them. The mastery exam asks them first
+// (examSet), unannounced and counted like any answer, logged |h (quiz.js answer); practice takes a species' back once it
+// has no other new photo of it (takeBack: copies with no ho mark, never logged |h). shownAll: the photos this player
 // was ever shown, on any unit of the subject (each unit's s.ps: {file: [shown, right]}).
 const shownAll = () =>
   new Set(
@@ -2079,7 +2109,7 @@ function nextTarget(list, draw = weighted) {
 // SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
 // version's line: docs/LEARNING.md "Selection in shadow").
 const SHADOW = 1;
-const SEL_V = 2;
+const SEL_V = 3;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.

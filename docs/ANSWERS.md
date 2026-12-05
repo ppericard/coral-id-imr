@@ -3001,3 +3001,14 @@ his remarks that answer no question are left out (the report keeps them).
   jour». To the docs past their size mark: «Probablement une grosse passe globale de nettoyage / homogénéisation à
   faire», an observation with "probablement", recorded as said and not a decision: no pass is decided or scheduled by
   it. Applied: no doc change (the integrator's launches in mode pilote, Linear REE-312 and REE-72).
+
+## 2026-12-05
+
+- **19:12, the per-player reserve never at the game's expense (REE-248, Q463).** «la réserve elle était calculée pour
+  chaque joueur. C'est pas une réserve commune … La réserve ne doit jamais impacter le jeu. Si on n'a pas assez de
+  photos, au moment de l'examen, on prendra des photos qui ont été peu vues.» A confirmation of the principle of option
+  A of docs/reviews/2026-12-04-reserve-from-the-exams.md (chosen by the integrator, 2026-12-04 12:43): the reserve is
+  per player, practice takes a species' reserved photos back once it has no other new photo of it, and an exam short of
+  them takes the least seen. Q463 was posed but already settled by his words of 2026-11-23 19:23 (amended by none).
+  Applied: docs/decisions/2026-12-05-reserve-take-back.md, docs/spec/reserve.md, docs/LEARNING.md "The reserve in the
+  game" (the take-back, PR 1 of REE-248); the reserve's size is PR 2.

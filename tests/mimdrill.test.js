@@ -65,6 +65,7 @@ function model(G, {bar = {}, met = () => true, conf = {}} = {}) {
     PICKD: {VARIETY: 3, SINGLE: 0.5},
     gamePics: (n, v) => (v === 'wide' ? G[n].views.wide : []),
     gamePhotoOk: () => true,
+    heldOf: C.heldOf, // no reserve here (drawPhotosCalc held: the take-back's)
     // the draw's data of a unit (drawPhotosCalc): each photo rated by its `d`
     calU: () => 1,
     photoDiffOf: () => ({}),
