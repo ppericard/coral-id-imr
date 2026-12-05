@@ -83,8 +83,46 @@ function keptPush(k, x, cap) {
     return;
   }
   if (KEPT_CHECK.on && raw !== ref) keptFail(k, 'push');
-  KEPT.set(k, {raw, ok: true, v, by: new Map()});
+  KEPT.set(k, {raw, ok: true, v, by: new Map(), last: keptLastPush(KEPT.get(k), L, x, v)});
   if (KEPT_FRESH) FRESH.set(k, freshNow()); // the text just written is the stored text
+}
+// A subject's newest answer in a kept log (REE-265 round 2, step 1; docs/reviews/2026-12-04-incremental-state-round-2.md
+// 4.2): whether the log still holds an answer of a subject is asked at every coral answer signed out (quiz.js answer,
+// ANONB), and filtering the whole log (up to its 2,000 answers) for it was 35% of a coral answer's work. The fact changes
+// only at the log's edges: an append of the subject's answer, its newest answer leaving the cap, another writer. So each
+// kept list keeps, per subject asked, the position of its newest entry that core.js subjEntries keeps (an entry of that
+// subject, never a surprise card's: winkEntry), -1 for none; keptPush moves the positions by what the cap dropped and
+// sets the new answer's subject's (O(the subjects asked)), and a list read again (another writer: store.set, a sign-in,
+// another tab) finds them again from its newest entry, at its first ask. So keptLast(k, id) >= 0 exactly when
+// subjEntries(store.get(k, []), id) holds an entry, its last at that position; KEPT_CHECK checks it at every ask.
+const keptCounts = (a, id) => !!a && ansSubject(a) === id && !winkEntry(a);
+function keptLast(k, id) {
+  const e = keptEntry(k);
+  let i = -1;
+  if (e && e.ok && Array.isArray(e.v)) {
+    if (!e.last) e.last = new Map();
+    if (e.last.has(id)) i = e.last.get(id);
+    else {
+      for (i = e.v.length - 1; i >= 0 && !keptCounts(e.v[i], id); i--);
+      e.last.set(id, i);
+    }
+  }
+  if (KEPT_CHECK.on) {
+    const L = store.get(k, []),
+      S = subjEntries(L, id);
+    if (S.length ? L[i] !== S[S.length - 1] : i !== -1) keptFail(k, `newest ${id}`);
+  }
+  return i;
+}
+// The positions after a push (keptPush): v is [...L, x] less what the cap dropped from its start. Only from the entry L
+// was read from; another, or none, leaves them to be found again.
+function keptLastPush(e, L, x, v) {
+  if (!e || e.v !== L || !e.last) return undefined;
+  const drop = L.length + 1 - v.length,
+    last = new Map();
+  for (const [id, i] of e.last) last.set(id, i - drop >= 0 ? i - drop : -1); // its newest gone: none left
+  if (v.length && v[v.length - 1] === x && x && !winkEntry(x)) last.set(ansSubject(x), v.length - 1); // keptCounts
+  return last;
 }
 // Photo difficulty (the pooled Elo; without it every prior is 0), kept offline with the sheet's version (v): refreshed
 // every 10 minutes while visible (the sheet caches it as long) and on return to a tab left longer.
