@@ -62,7 +62,9 @@ module.exports = async function matrixCheck(p, w, fails, tag = '', rounds = 6) {
     }
     const pre = await p.evaluate(
       ([T, N]) => {
-        const unitOf = f => pool().find(n => ['wide', 'medium', 'macro'].some(v => gamePics(n, v).some(x => x.f === f))) || null,
+        // the unit whose photos hold the file: its game photos, or the player's reserved ones the draw took back (model.js takeBack)
+        const unitOf = f =>
+            pool().find(n => ['wide', 'medium', 'macro'].some(v => [...gamePics(n, v), ...heldOf(GX(n), v)].some(x => x.f === f))) || null,
           tiles = [...document.querySelectorAll('#view .mxq .fxt')],
           names = [...document.querySelectorAll(N)].map(b => b.dataset.n),
           units = tiles.map(f => unitOf(f.querySelector('img').dataset.f)),

@@ -205,8 +205,10 @@ const labObs = p => p.o || p.f;
 // side; Infinity and 'typed' for a typed answer, 4 and 'k4' for four choices), so a photo is aimed as the quiz aims it.
 function labShots(max = 8, k = 2, f = 'compare') {
   const recent = [];
-  // The view a photo of unit n is in (the draw's views), '' when the game has none of it.
-  const view = (n, q) => ['wide', 'medium', 'macro'].find(v => gamePics(n, v).some(x => x.f === q.f)) || '';
+  // The view a photo of unit n is in (the draw's views, and the player's reserved photos the draw may take back: core.js
+  // heldOf, model.js takeBack), '' when the game has none of it.
+  const view = (n, q) =>
+    ['wide', 'medium', 'macro'].find(v => gamePics(n, v).some(x => x.f === q.f) || heldOf(GX(n), v).some(x => x.f === q.f)) || '';
   const photo = (n, want) => {
     const not = [].concat((want && want.not) || []),
       fits = q =>

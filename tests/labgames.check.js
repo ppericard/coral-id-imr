@@ -46,7 +46,10 @@ module.exports = async function labGamesCheck(p, w, fails, tag = '', rounds = 4)
         const x = photoFileOf(src),
           id = (/inaturalist-open-data\.s3\.amazonaws\.com\/photos\/(\d+)\//.exec(src) || [])[1],
           is = q => (x ? q.f === x.f : String(q.src || '').includes('/photos/' + id + '/'));
-        return x || id ? pool().find(n => ['wide', 'medium', 'macro'].some(v => gamePics(n, v).some(is))) || null : null;
+        // its game photos, or the player's reserved ones the draw took back (model.js takeBack)
+        return x || id
+          ? pool().find(n => ['wide', 'medium', 'macro'].some(v => [...gamePics(n, v), ...heldOf(GX(n), v)].some(is))) || null
+          : null;
       }, src),
     names = () => p.evaluate(() => unlocked().map(n => [n, unameT(n), rankOf(n)])),
     text = () => p.evaluate(() => document.getElementById('view').innerText),

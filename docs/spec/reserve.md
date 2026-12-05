@@ -1,7 +1,8 @@
 # The exam's reserve
 
 Each player has a reserve of their own, in every subject: per unit with a mastery exam, a few observations (a fish, a
-colony: rule P4) that this player never sees in practice and that their exam asks first. This is the specification of
+colony: rule P4) that their exam asks first and that practice shows this player only once it has no other new photo of
+their species (the take-back, below). This is the specification of
 what the code does now; the rule is in [LEARNING.md › The reserve in the game](../LEARNING.md#the-reserve-in-the-game),
 why it was decided in [docs/decisions/](../decisions/README.md) and the PRs; the exam itself in
 [model.md › Progress and mastery](model.md#progress-and-mastery).
@@ -30,15 +31,31 @@ why it was decided in [docs/decisions/](../decisions/README.md) and the PRs; the
   into its `held` lists by view (copies marked `ho`), as new list objects; `heldOf(g, v)` reads them. `app.js`
   `reserveOn` runs both on the corals' `build` (after `applySlots`) and on every tree subject's `treeBuild` (after
   `treeCurate`, so the cards are known); `resSeen` makes the units again at the next page change when another account
-  signs in without a reload. No game, card, sheet or list reads `held`.
+  signs in without a reload. No card, sheet or list reads `held`.
+- **The take-back** (`model.js` `takeBack`, in `photoSet`: the photo quiz's practice draw, and the Again, duel and
+  Find the X questions it draws): a species' reserved photos join the draw like any photo, every view of them, once this
+  player has no never-shown observation of that species left that this draw can show (its `keep`, a variant its unit
+  still holds back), among the draw's practice photos, every view it needs together (a question draws one observation
+  across its views, so a reserved colony comes back whole). The Lab reads a taken-back photo's view from the held
+  lists (`proto/lab.js` `labShots`), and a kept question on one comes back without its mark (`quiz.js` `pendBuild`). Never
+  shown as the exam reads it: on no unit (`shownAll`) and by observation (rule L3). The species is the photo's `sp`, else
+  the unit (a coral genus). `drawPhotos` lists the held photos of each view as practice copies without their `ho` mark
+  (`held`), so an answer on one is not logged `|h`. So the reserve never makes practice repeat a photo: it only puts a
+  species' reserved photos after its other new ones. The Lab's photo games and Memory draw through `photoSet` too
+  (`proto/lab.js` `labShots`), so they take back alike; the cards and the sheets read the views only, as before.
 - **The exam** (`model.js` `examPics`: the game photos and `heldOf` of each view; `examSet`): the hardest photo of the
   first pool that has one: the player's reserved observations never shown to them, then any observation never shown to
   them, then the least seen of those never answered right, then the least seen. Never shown means on no unit
   (`shownAll`) and by observation, whatever photo or view of it was shown (rule L3). `genusDiff` and the variant groups
   (`varUnitOf`) read the views and the held lists together, so a unit's difficulty and its variant table are the
   sheet's, which has no reserve (rules D8, D9).
-- **Logged** `|h` (`quiz.js`, after `|c`, before `|kN`, `|t` and `|x`) and counted like any answer, in the sheet's
-  photo statistics too. No replay reads `|h`, so the reserve needs no replay branch and no rules version.
+  A member practice took back and showed is no longer never shown, so the exam asks it only from its later pools.
+- **Logged** `|h` (`quiz.js`, after `|c`, before `|kN`, `|t` and `|x`) on an exam answer whose photo is one of the
+  player's reserved ones (its held copy's `ho` mark): membership, not freshness, so an analysis that needs a held-out
+  answer keeps the `|h` answers whose observation is in none of that player's earlier answers. Counted like any answer,
+  in the sheet's photo statistics too. No replay reads `|h` nor which photos practice draws, so the reserve needs no
+  replay branch and no rules version; the take-back moves the served draw, so it raised `SEL_V` (LEARNING.md
+  "Selection in shadow").
 - **The simulations**: `tools/learnsim.js` gives each profile and seed its own anonymous id (`simId`), so the app
   splits its reserve; `tools/ratedworld.js` `engine` splits one per simulated player (`id`), Pierre's ★ picks kept in
   practice as the app keeps them.
