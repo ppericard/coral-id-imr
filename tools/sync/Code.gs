@@ -2440,11 +2440,25 @@ function rightsWrite_(by, op){
   const groupOk = g => { if (!gdefRows_().some(x => String(x[0]) === g)) throw new Error(g + ': no such group'); };
   // The migration starts from no role and no assignment (rightsState_ reads its plan until it ran), so its rows say
   // what each one gives.
-  const base = op.migrate !== undefined ? Object.assign(stateCopy_(st0), {roles: [], asg: []}) : st0;
+  let base = op.migrate !== undefined ? Object.assign(stateCopy_(st0), {roles: [], asg: []}) : st0;
   const AU = auditRows_(), roleText = r => (r ? r.n + ': ' + (r.rights.join(',') || '-') : '-');
-  // Is this assignment, and its role unless fixed, audited as it stands (its last rows say so)?
-  const asgAudited = a => { const l = auditLast_(AU, new RegExp('^(assign|unassign) ' + a.role + '( |$)'), [a.g]), r = roleOf_(st0, a.role), lr = r && !r.fixed ? auditLast_(AU, new RegExp('^role ' + a.role + '( |$)'), [a.role]) : null;
-    return !!l && /^assign /.test(String(l[0])) && asgScope_(l[1]) === a.scope && !!r && (r.fixed || !!lr && String(lr[5]) === roleText(r)); };
+  // A group's assignments and their roles as their last Audit rows say them (one baseline, so a try stopped between its
+  // writes and its rows, whatever it wrote, is finished from the state last audited): each role's last 'ok' assign or
+  // unassign row about the group (its Scope), and each such role's last 'role' row (its After; a fixed role as it is).
+  const audited = gid => {
+    const L = Object.create(null);
+    AU.forEach(v => { const m = /^(assign|unassign) (\S+)/.exec(String(v[0])); if (m && String(v[2]) === 'ok' && idIn_(v[3], [gid])) L[m[2]] = m[1] === 'assign' ? asgScope_(v[1]) : ''; });
+    let w = stateCopy_(st0);
+    w.asg = w.asg.filter(a => a.g !== gid).concat(Object.keys(L).filter(r => L[r]).map(r => ({g: gid, k: '', name: '', role: r, scope: L[r], h: ''})));
+    Object.keys(L).forEach(r => {
+      const x = roleOf_(w, r), l = x && !x.fixed ? auditLast_(AU, new RegExp('^role ' + r + '( |$)'), [r]) : null, m = l ? /^([^]*): ([^:]*)$/.exec(String(l[5])) : null;
+      if (m) w = stepApply_(w, {t: 'role', id: r, to: m[2] === '-' ? null : {n: m[1], rights: roleRightsOf_(m[2])}});
+    });
+    return w;
+  };
+  // A group's assignments and their roles, to compare two states.
+  const groupKey = (st, gid) => JSON.stringify(st.asg.filter(a => a.g === gid).map(a => { const r = roleOf_(st, a.role); return [a.role, a.scope, r ? r.n : '', r ? r.rights : []]; })
+    .sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)));
   const steps = [];
   let removedFrom = null, via = '';
   const asgStep = (r, g, name, h, sc, off, o) => ({t: 'asg', on: !off, g: g, name: g ? '' : String(name), h: h, role: r, scope: off ? '' : sc,
@@ -2478,10 +2492,15 @@ function rightsWrite_(by, op){
     const mine = st0.asg.filter(a => a.g === gid), now = groupGives_(st0, gid), R = roleRightsOf_(to.map(e => e.split('@')[0]).join(',')), sc = groupScope_(to);
     const own = a => { const r = roleOf_(st0, a.role); return r && !r.fixed && !st0.asg.some(b => b !== a && b.role === a.role); };
     via = gid;
-    // Its rights as they are, each assignment audited: nothing to change, no row (a try stopped before its rows is
-    // finished below, as a change).
-    if (now.join(',') === to.join(',') && mine.every(asgAudited)) return 'held';
-    if (!to.length) mine.forEach(a => steps.push(asgStep(a.role, gid, '', '', '', true, op)));
+    // Its rights as they are, and as its last rows say: nothing to change, no row. Otherwise the change starts from the
+    // state last audited (a try stopped before its rows is finished as a change: its rows, its members' too).
+    const aud = audited(gid);
+    if (now.join(',') === to.join(',') && groupKey(aud, gid) === groupKey(st0, gid)) return 'held';
+    base = aud;
+    // An assignment its last rows give that the tab no longer holds: its unassign row first.
+    if (to.length) aud.asg.filter(a => a.g === gid && !mine.some(m => m.role === a.role)).forEach(a => steps.push(asgStep(a.role, gid, '', '', '', true, op)));
+    if (!to.length) aud.asg.filter(a => a.g === gid).concat(mine).map(a => a.role).filter((r, i, a) => a.indexOf(r) === i)
+      .forEach(r => steps.push(asgStep(r, gid, '', '', '', true, op)));
     else if (!mine.length) {
       const o = Object.prototype.hasOwnProperty.call(ROLE_OF_GROUP, gid) ? ROLE_OF_GROUP[gid] : null;  // the seed's groups (rightsGroup_)
       const d = gdefRows_().find(x => String(x[0]) === gid), id = o && !roleOf_(st0, o.id) ? o.id : 'ro:' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);

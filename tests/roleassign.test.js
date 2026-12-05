@@ -367,6 +367,45 @@ test("an assignment's scope written by a try stopped before its rows: the retry 
   );
 });
 
+test('a group edit written by a try stopped before its rows (its role and scope, or its last role taken): the retry writes them from the state last audited', () => {
+  const s = loadCodeGs();
+  save(s, 'Ana');
+  const g = make(s, 'Hosts', {rights: [R('live', AT_FISH)]}).group.id;
+  assert.strictEqual(join(s, 'Ana', g).n, 1);
+  const A = auid(s, 'Ana'),
+    sh = s.sheets.Assignments,
+    i = sh.rows.findIndex(r => r && r[0] === g),
+    ro = sh.rows[i][1];
+  const since = n =>
+    full(s)
+      .slice(n)
+      .filter(x => x[1] !== 'groupEdit')
+      .map(x => x.slice(1));
+  // Its role's rights and its scope both written, its rows never (the script killed between the two).
+  s.sheets['Role defs'].rows.find(r => r && r[0] === ro)[2] = 'content';
+  sh.rows[i][2] = IMR;
+  let n = full(s).length;
+  assert.ok(confirmed(s, {groupEdit: g, rights: [R('content')], token: TOK}).ok);
+  assert.deepStrictEqual(since(n), [
+    [`role ${ro}`, IMR, 'ok', ro, 'Hosts rights: live', 'Hosts rights: content'],
+    [`assign ${ro} ${g}`, IMR, 'ok', g, R('content', AT_FISH), R('content')],
+    [`rights (via ${g})`, IMR, 'ok', A, R('live', AT_FISH), R('content')]
+  ]);
+  // Its last role taken from the tab, its rows never: the retry with no right writes them.
+  sh.rows.splice(i, 1);
+  assert.ok(!can(s, 'Ana', 'content'));
+  n = full(s).length;
+  assert.ok(confirmed(s, {groupEdit: g, rights: [], token: TOK}).ok);
+  assert.deepStrictEqual(since(n), [
+    [`unassign ${ro} ${g}`, IMR, 'ok', g, R('content'), '-'],
+    [`rights (via ${g})`, IMR, 'ok', A, R('content'), '-']
+  ]);
+  // Then audited as it stands: nothing more.
+  n = full(s).length;
+  assert.ok(confirmed(s, {groupEdit: g, rights: [], token: TOK}).ok);
+  assert.deepStrictEqual(since(n), []);
+});
+
 test('the Assignments tab is one of the tabs whose stored codes the hardened code upgrades in place', () => {
   const s = loadCodeGs();
   assert.ok(copy(run(s, 'codesTabs_()')).some(([t, c]) => t === 'Assignments' && c === 5));
