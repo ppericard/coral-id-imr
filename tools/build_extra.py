@@ -84,8 +84,12 @@ def leaves_for(pages):
                 if l['a'] <= p <= l['b'] and l['id'] not in out: out.append(l['id'])
     return out
 
+# API v2 (REE-122) answers only the fields asked: the ones this script reads.
+OBS = ('id,quality_grade,taxon.name,user.login,photos.id,photos.url,photos.attribution,photos.license_code,'
+       'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.ancestor_ids')
+
 def taxon(g):
-    T = [t for t in get(f'https://api.inaturalist.org/v1/taxa?q={g}&rank=genus&per_page=10')['results'] if t['name'] == g and t.get('iconic_taxon_name') == 'Animalia']
+    T = [t for t in get(f'{inat.V2}taxa?q={g}&rank=genus&per_page=10&fields=id,name,iconic_taxon_name')['results'] if t['name'] == g and t.get('iconic_taxon_name') == 'Animalia']
     return T[0] if T else None
 
 def agree(o, tid):
@@ -95,17 +99,17 @@ def agree(o, tid):
 out, leaf = {}, {}
 TID = {g: taxon(g)['id'] for g in X}
 FAM = {t['id']: next((a['name'] for a in t['ancestors'] if a['rank'] == 'family'), '')
-       for B in inat.chunks(sorted(set(TID.values())), 30) for t in get('https://api.inaturalist.org/v1/taxa/' + ','.join(map(str, B)))['results']}
+       for B in inat.chunks(sorted(set(TID.values())), 30) for t in get(inat.V2 + 'taxa/' + ','.join(map(str, B)) + '?per_page=30&fields=id,ancestors.name,ancestors.rank')['results']}
 for g, (pages, tr, crit, qt) in X.items():
     tid = TID[g]
     fam = FAM[tid]
-    pres = get(f'https://api.inaturalist.org/v1/observations?taxon_id={tid}&{DAUIN}&per_page=200')['results']
+    pres = get(f'{inat.V2}observations?taxon_id={tid}&{DAUIN}&per_page=200&fields={OBS}')['results']
     rg = sum(o['quality_grade'] == 'research' for o in pres); two = sum(agree(o, tid) >= 2 for o in pres)
     if not rg and not two: print('NOT PRESENT', g); continue
     # Photos: accepted observations (Research Grade, or 2+ agreeing IDs), Dauin first, then the Philippines.
     views = {'wide': [], 'medium': [], 'macro': []}; seen = set(); n = 0
     for loc, where in (('dauin', DAUIN), ('ph', PH)):
-        obs = get(f'https://api.inaturalist.org/v1/observations?taxon_id={tid}&{where}&photos=true&photo_license={LIC}&order_by=votes&per_page=100')['results']
+        obs = get(f'{inat.V2}observations?taxon_id={tid}&{where}&photos=true&photo_license={LIC}&order_by=votes&per_page=100&fields={OBS}')['results']
         obs = [o for o in obs if o['quality_grade'] == 'research'] + [o for o in obs if o['quality_grade'] != 'research' and agree(o, tid) >= 2]
         for o in obs:
             if n >= 10 or o['id'] in seen: continue

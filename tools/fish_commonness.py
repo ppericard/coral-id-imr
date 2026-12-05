@@ -23,10 +23,10 @@ Usage: python3 tools/fish_commonness.py [ENTRY...]   offline: per species of eac
        python3 tools/fish_commonness.py --fetch [--refresh]   asks iNaturalist (about 1 request a second; replies cached in
                                                        tools/.cache/fish_commonness.json, git-ignored) and rewrites
                                                        tools/fish_commonness_inat.json; then python3 tools/build_fish.py --commonness
-Requests: per ring /v1/observations/species_counts over the taxa of every entry, 100 a request (each entry reads the rows
+Requests: per ring /v2/observations/species_counts over the taxa of every entry, 100 a request (each entry reads the rows
 under its own taxa, as its own search would give them); distinct observers only for a species with 2+ observations in
 that ring (0 or 1 observation gives 0 or 1 observer): those with few observations counted together from their
-observations (tools/inat.py observer_counts), the others by /v1/observations/observers (per_page=1). Through
+observations (tools/inat.py observer_counts), the others by /v2/observations/observers (per_page=1). Through
 tools/inat.py: about one request a second, the project's User-Agent, 429 / 5xx retried after a pause (rule C7). Applied to fish.json by tools/build_fish.py (`apply()`: the full build, --near, --commonness).
 """
 import argparse
@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INPUTS = ROOT / "tools" / "fish_commonness.json"
 INAT_FILE = ROOT / "tools" / "fish_commonness_inat.json"
 CACHE = ROOT / "tools" / ".cache" / "fish_commonness.json"
-API = "https://api.inaturalist.org/v1/"
+API = inat.V2  # API v2 (REE-122): a species_counts row holds only the fields asked (inat.COUNT_FIELDS)
 RINGS = {"d40": "lat=9.19&lng=123.26&radius=40", "r250": "lat=9.19&lng=123.26&radius=250", "ph": "place_id=6873"}
 FILTERS = "quality_grade=research,needs_id&captive=false"
 
@@ -231,7 +231,8 @@ def fetch(fish, net):
         for B in inat.chunks(alltaxa, inat.BATCH):
             page = 1
             while True:
-                res = net.get(f"{API}observations/species_counts?taxon_id={','.join(map(str, B))}&{where}&{FILTERS}&per_page=500&page={page}")
+                res = net.get(f"{API}observations/species_counts?taxon_id={','.join(map(str, B))}&{where}&{FILTERS}&per_page=500&page={page}"
+                              f"&fields={inat.COUNT_FIELDS}")
                 rows[ring] += res["results"]
                 if page * 500 >= res["total_results"]:
                     break

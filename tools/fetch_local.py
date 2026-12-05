@@ -84,6 +84,14 @@ def get(u):
     return inat.get(u)
 
 
+# API v2 (REE-122) answers only the fields asked: every observation field the rules below read (the same observations,
+# fields and photo licences as v1 gave; the reply weighs about a fiftieth: 139 KB for 109 observations, v1 6.2 MB).
+FIELDS = ('id,quality_grade,location,place_ids,community_taxon_id,identifications_most_agree,cached_votes_total,'
+          'taxon.id,taxon.name,taxon.ancestor_ids,user.login,photos.id,photos.url,photos.license_code,photos.attribution,'
+          'annotations.controlled_attribute_id,annotations.controlled_value_id,annotations.vote_score,'
+          'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.ancestor_ids')
+
+
 OWN = 'ppericard'  # Pierre's iNaturalist login: his observations come in whatever the room (rule P1)
 DAUIN_LL, DAUIN_KM = (9.19, 123.26), 40  # DAUIN, as the fish's tier_of reads it
 DEAD = (17, 19)  # iNaturalist's annotation Alive or Dead: Dead (the fish's DEAD)
@@ -95,7 +103,7 @@ def own_pool(get, tids):
     own_take: his photo needs none). Each genus then takes its own from this one read, whatever its room: no per-genus
     search of his."""
     ids = ','.join(map(str, sorted(set(tids))))
-    q = f'https://api.inaturalist.org/v1/observations?taxon_id={ids}&user_login={OWN}&quality_grade=research,needs_id&captive=false&photos=true&order_by=id&order=desc&per_page=200'
+    q = f'{inat.V2}observations?taxon_id={ids}&user_login={OWN}&quality_grade=research,needs_id&captive=false&photos=true&order_by=id&order=desc&per_page=200&fields={FIELDS}'
     out, below = [], None
     while ids:
         r = get(q + (f'&id_below={below}' if below else ''))['results']
@@ -407,7 +415,7 @@ def main():
             W = waiting_obs(g, loc)  # observations already waiting
             q = where if loc == 'world' else f'taxon_id={tid}&{where}'
             grade = 'research' if loc == 'world' else 'research,needs_id'  # abroad: species-level IDs only
-            res = get(f'https://api.inaturalist.org/v1/observations?{q}&quality_grade={grade}&captive=false&photos=true&photo_license={LIC}&order_by=votes&per_page=200')
+            res = get(f'{inat.V2}observations?{q}&quality_grade={grade}&captive=false&photos=true&photo_license={LIC}&order_by=votes&per_page=200&fields={FIELDS}')
             obs, more = res['results'], res.get('total_results', 0) > len(res['results'])
             # Research Grade first, then genus-level community IDs and expert IDs (votes order within each); abroad
             # Research Grade only (the query asks for nothing else).
