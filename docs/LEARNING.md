@@ -313,8 +313,9 @@ The photos of a question on unit n come from `model.js` `photoSet`:
   √(`PICKD.SIGMA`² + u / (1 + answers / `CAL.N`)), wider for a photo few players have answered (`model.js` `calSd`).
 - **Photos never seen** get a bonus, bigger when the player is doing well on the unit (× (1 + 1.5 × the share right in
   its last 5 answers)) and a reference-level photo × the subject's `calib.ref`; never for who took the photo (rule
-  P1). **Photos already shown** weigh e^offset of their photo-memory bucket (`core.js` `MEM`, `memBucket`), so the
-  least remembered come first; a colony counts as seen whatever view of it was shown (`model.js` `colonyMem`).
+  P1). **Photos already shown** weigh e^min(0, offset) of their photo-memory bucket (`core.js` `MEM`, `memBucket`), so
+  the least remembered come first and none weighs more than with no memory; a colony counts as seen whatever view of it
+  was shown (`model.js` `colonyMem`).
 - **Variety.** The colonies of the last 2 questions on the unit weigh × 0.15 (`s.ro`); the best `PICKD.VARIETY`
   colonies are lifted to at least half the top weight, and every colony keeps a floor of `PICKD.FLOOR` of it, shared
   over the subject's `calib.pool` observations in a big pool (`model.js` `drawFloor`).
@@ -622,6 +623,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   number, so the questions and every value logged but `sl` are the same with the record or without it
   (`tests/draw.smoke.js`). Logged only: the replay never reads it, so no rules version (rule D5). Other games (live, a
   surprise card) have no record.
+- **The policy versions** (`SEL_V`; rows of two versions are never pooled): 1, the served policy the record started
+  with; 2, the photo memory factor in the draw capped at 1 ("Photo memory", "Spread the repeats").
 - **The reading** (rule L12) is the note's section 6, its gate included; its "Context `v` ≥ `SL_SHEET`" is the script
   that keeps the record, v267, since no app gate is built ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
@@ -1848,9 +1851,13 @@ below (the corals and the fish) are in the notebook.
   (`core.js` `pgMemW`): the chance the player had on the same photos new over the chance they had with their memory, at
   most 1 (× 0.93, 0.87 and 0.84 for the three buckets at the game's target with the offsets first fitted). The unit
   wrongly given takes no memory term: the memory is of the unit shown.
-- **Spread the repeats** (`model.js` `photoSet`): in the draw a photo already shown weighs × e^offset of its colony's
-  bucket (`model.js` `colonyMem`), so the least remembered come first; a soft factor, never a filter ("What a question
-  shows"). The targeting reads the photo's difficulty as new. The mastery exam keeps its own rule (a photo never shown
+- **Spread the repeats** (`model.js` `photoSet`): in the draw a photo already shown weighs × e^min(0, offset) of its
+  colony's bucket (`model.js` `colonyMem`), so the least remembered come first; a soft factor, never a filter ("What a
+  question shows"). The factor is capped at 1: a bucket fitted harder than new (the corals' "shown, never right",
+  about +0.4 on the real log) weighs a missed photo as a photo with no memory, never more, so a missed photo does not
+  come back more often than an unseen one; the expectation, the scoring, the progress and the sheet keep the offset
+  itself ([the decision](decisions/2026-12-05-missed-photo-weight-cap.md)). Every question whose photo `photoSet`
+  draws takes it: the ordinary draw, an Again, a duel, a Find the X, and the Duel tab (`quiz.js` `planDuel`). The targeting reads the photo's difficulty as new. The mastery exam keeps its own rule (a photo never shown
   first).
 - **Saved progress recalculated once, silently** (`core.js` `memRecalc`, `model.js` `memRecalcAll`): a record of the
   former moving average not yet under this rule (no `s.pm`) is corrected from its photos [shown, right]: its `pg` takes

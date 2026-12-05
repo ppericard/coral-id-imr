@@ -8,7 +8,7 @@ declared look-alikes, those only iNaturalist shows as data look-alikes; its spec
 species pairs are in tools/seaslugs.json lookalikes, the species units' declared look-alikes).
 
 Sources:
-  - iNaturalist's "similar species" (v1/identifications/similar_species): for a taxon, the taxa of the same rank that its
+  - iNaturalist's "similar species" (v2/identifications/similar_species): for a taxon, the taxa of the same rank that its
     observations were also identified as, or whose observations were also identified as it, with the number of such
     observations (iNaturalist: "ordered by combined frequency", so a pair's count is the same from either side). Asked for
     each species and genus of the subject's circles (seaslug.json: 205 species, 78 genera) in the Philippines (place 6873)
@@ -69,7 +69,7 @@ WORMS = 'https://www.marinespecies.org/rest/'
 WIKI = 'https://en.wikipedia.org/w/api.php'
 GBIF = 'https://api.gbif.org/v1/'
 SCOPES = ('ph', 'world')
-TAXA_BATCH = 30  # ids a v1/taxa request
+TAXA_BATCH = 30  # ids a v2/taxa request
 LIT_TITLE = re.compile(r'colou?r groups?|mimic|cryptic|species complex|look-?alike', re.I)
 
 
@@ -96,7 +96,7 @@ def genus_ids(get, species_ids):
     while ask:
         up = set()
         for B in inat.chunks(ask, TAXA_BATCH):
-            for t in (get(f"{inat.V1}taxa/{','.join(map(str, B))}") or {}).get('results') or []:
+            for t in (get(f"{inat.V2}taxa/{','.join(map(str, B))}?per_page={TAXA_BATCH}&fields=id,name,rank,parent_id") or {}).get('results') or []:
                 seen.add(t['id'])
                 if t.get('rank') == 'genus':
                     out[t['name']] = t['id']
@@ -109,7 +109,9 @@ def genus_ids(get, species_ids):
 def similar(get, taxon, place=None):
     """[(partner id, count)] and {partner id: (name, rank, ancestor_ids)} from similar_species, in place or worldwide."""
     q = f'taxon_id={taxon}' + (f'&place_id={place}' if place else '')
-    d = get(f'{inat.V1}identifications/similar_species?{q}') or {}
+    # API v2 (REE-122). Its spec lists only taxon_id and quality_grade for similar_species, but place_id is accepted and
+    # filters as v1's did (checked live, 2026-12-04: Chromodoris annae, the Philippines and worldwide, the same rows and counts).
+    d = get(f'{inat.V2}identifications/similar_species?{q}&fields=count,taxon.id,taxon.name,taxon.rank,taxon.ancestor_ids') or {}
     rows, taxa = [], {}
     for r in d.get('results') or []:
         t = r.get('taxon') or {}
@@ -126,7 +128,7 @@ def obs_counts(get, species, genera, place):
     q = f'place_id={place}' if place else ''
     out = inat.leaf_counts(get, species, q)
     for t in [x for x, n in out.items() if n is None] + sorted(set(genera)):
-        d = get(f'{inat.V1}observations?taxon_id={t}' + (f'&{q}' if q else '') + '&per_page=0') or {}
+        d = get(f'{inat.V2}observations?taxon_id={t}' + (f'&{q}' if q else '') + '&per_page=0') or {}
         out[t] = d.get('total_results') or 0
     return out
 

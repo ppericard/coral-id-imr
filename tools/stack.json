@@ -123,11 +123,11 @@
     {
       "id": "inat_api",
       "name": "iNaturalist API",
-      "version": "v1",
-      "pins": [{"files": ["tools/*.py"], "pattern": "api.inaturalist.org/{v}/", "also": ["v2"], "min": 10}],
+      "version": "v2",
+      "pins": [{"files": ["tools/*.py"], "pattern": "api.inaturalist.org/{v}/", "min": 5}],
       "latest": {"kind": "inat-api", "from": 2, "compare": "exact"},
       "lookup": "https://api.inaturalist.org/v2/docs/",
-      "why": "v1 in most tools, v2 (the preferred one) in tools/fetch_fish.py: move each tool to v2 when it is touched, its output files checked identical. v1 has no shutdown date yet."
+      "why": "Every tool asks v2 (REE-122, Pierre 2026-11-26 and 2026-12-04), through tools/inat.py (`inat.V2`, `fields=` on every request); a v1 URL anywhere in tools/*.py fails the check. The one thing v2 lacks, a taxon's list of names (v1 all_names), is read from the website's taxon_names.json (tools/inat.py taxon_names, rule C7)."
     },
     {
       "id": "github_api",

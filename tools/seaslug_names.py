@@ -9,7 +9,8 @@ sheets, the Learn tiles and after an answer, never as a choice.
 
 Sources (rule C2: a name is kept only when a source gives it; the same sources the species list reads, plus pages read
 by hand, as Pierre asked on 2026-11-17 ~06:34: "toutes les sources possibles"):
-  inat   iNaturalist taxa (/v1/taxa/<ids>?all_names=true&locale=en, 30 taxa a request, through tools/inat.py: rule C7):
+  inat   iNaturalist taxa (API v2 /taxa/<ids>?locale=en, and the names list from the website's taxon_names.json, which v2
+         lacks: tools/inat.py taxon_names; 30 taxa a request, through tools/inat.py: rule C7):
          its English name (preferred_common_name) and the other names of its English lexicon (Latin script only: a name
          in another script filed under English is left out);
   worms  WoRMS (AphiaRecordsByMatchNames for the genera and families, 50 names a request; AphiaVernacularsByAphiaID for
@@ -76,7 +77,7 @@ PAGE_UA = "Mozilla/5.0 (compatible; page-reader/1.0)"  # a generic User-Agent fo
 RANKS = ("family", "genus", "species")
 # About one request a second to every host (rule C7, and the same pace for WoRMS and Wikipedia); Wikipedia's 429 waits
 # long (wikimedia.org rate-limits hard: tools/build_seaslugs.py).
-PACE = {"api.inaturalist.org": 1.0, "www.marinespecies.org": 1.0, "en.wikipedia.org": 2.0}
+PACE = {"api.inaturalist.org": 1.0, "www.marinespecies.org": 1.0, "en.wikipedia.org": 2.0}  # www.inaturalist.org shares api's clock (inat.SHARED)
 LATIN = re.compile(r"^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ'’ .-]*$")
 
 
@@ -396,12 +397,19 @@ class Net:
         tmp.replace(CACHE)
 
 
+TAXA_FIELDS = "id,name,preferred_common_name,ancestors.id,ancestors.name,ancestors.rank"  # what the replies are read for
+
+
 def inat_taxa(net, ids):
+    """{taxon id: its reply as v1's all_names gave it}: API v2's taxon (the fields above; its default English name under
+    locale en) and `names`, the list v2 lacks, from the website's taxon_names.json (inat.taxon_names, 30 taxa a request:
+    the same rows, lexicon and positions)."""
     out = {}
     for B in inat.chunks(sorted(set(ids)), 30):
-        d = net.get(f"{inat.V1}taxa/{','.join(map(str, B))}?all_names=true&locale=en&per_page=30") or {}
+        d = net.get(f"{inat.V2}taxa/{','.join(map(str, B))}?locale=en&per_page=30&fields={TAXA_FIELDS}") or {}
+        names = inat.taxon_names(net.get, [t["id"] for t in d.get("results") or []])
         for t in d.get("results") or []:
-            out[t["id"]] = t
+            out[t["id"]] = {**t, "names": names.get(t["id"], [])}
     return out
 
 
@@ -614,7 +622,7 @@ def main():
         net.save()
     dates = lambda pre: sorted(d for u, d in net.at.items() if u.startswith(pre) and u in net.c)
     pulled = {}
-    for k, pre in (("inat", inat.V1), ("worms", WORMS), ("wiki", WIKI)):
+    for k, pre in (("inat", (inat.V2, inat.SITE)), ("worms", WORMS), ("wiki", WIKI)):
         D = dates(pre)
         pulled[k] = [D[0], D[-1]] if D else None
     if net.refused:

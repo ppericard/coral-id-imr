@@ -60,13 +60,22 @@ def http(code, ra=None):
 def case_pace():
     """Two requests to iNaturalist, two to WoRMS, back to back; then one more to iNaturalist 5 s later."""
     cl, c, sent = client([{"n": i} for i in range(5)])
-    for u in ("https://api.inaturalist.org/v1/a", "https://api.inaturalist.org/v1/b", "https://www.marinespecies.org/rest/a",
+    for u in ("https://api.inaturalist.org/v2/a", "https://api.inaturalist.org/v2/b", "https://www.marinespecies.org/rest/a",
               "https://www.marinespecies.org/rest/b"):
         cl.get(u)
     back = list(c.slept)
     c.t += 5
-    cl.get("https://api.inaturalist.org/v1/c")
+    cl.get("https://api.inaturalist.org/v2/c")
     return {"slept": back, "later": c.slept[len(back):], "calls": dict(cl.calls), "ua": sorted({u for _, u in sent})}
+
+
+def case_pace_site():
+    """The website's taxon_names.json and the API are one iNaturalist: one clock, about one request a second in all."""
+    cl, c, sent = client([{"n": i} for i in range(4)])
+    for u in ("https://api.inaturalist.org/v2/a", "https://www.inaturalist.org/taxon_names.json", "https://api.inaturalist.org/v2/b",
+              "https://www.inaturalist.org/taxon_names.json?x"):
+        cl.get(u)
+    return {"slept": list(c.slept), "calls": dict(cl.calls)}
 
 
 def case_retry():
@@ -86,7 +95,7 @@ def case_retry():
     ]:
         cl, c, sent = client(seq)
         try:
-            out[name] = {"ok": cl.get("https://api.inaturalist.org/v1/x", **kw), "calls": len(sent),
+            out[name] = {"ok": cl.get("https://api.inaturalist.org/v2/x", **kw), "calls": len(sent),
                          "waits": [s for s in c.slept if s >= 2]}
         except urllib.error.HTTPError as e:
             out[name] = {"raised": e.code, "calls": len(sent), "waits": [s for s in c.slept if s >= 2]}
@@ -110,14 +119,14 @@ def case_counts():
     get = lambda u: w.answer(u)  # noqa: E731
     taxa = [1000 + i for i in range(14)]
     q = "quality_grade=research&place_id=6873&captive=false"
-    alone = {t: get(f"{inat.V1}observations?taxon_id={t}&{q}&per_page=0")["total_results"] for t in taxa}
+    alone = {t: get(f"{inat.V2}observations?taxon_id={t}&{q}&per_page=0")["total_results"] for t in taxa}
     w.calls.clear()
     leaf = inat.leaf_counts(get, taxa, q)
     leaf_calls = sum(w.calls.values())
     est = inat.leaf_counts(get, taxa, q, estimate=True)
-    users = {t: get(f"{inat.V1}observations/observers?taxon_id={t}&{q}&per_page=1")["total_results"] for t in taxa}
+    users = {t: get(f"{inat.V2}observations/observers?taxon_id={t}&{q}&per_page=1")["total_results"] for t in taxa}
     w.calls.clear()
-    solo = lambda t: get(f"{inat.V1}observations/observers?taxon_id={t}&{q}&per_page=1")["total_results"]  # noqa: E731
+    solo = lambda t: get(f"{inat.V2}observations/observers?taxon_id={t}&{q}&per_page=1")["total_results"]  # noqa: E731
     batched = inat.observer_counts(get, {t: alone[t] for t in taxa}, q, solo)
     obs_calls = dict(w.calls)
     # An estimate far too low for a batch of one page: it holds more than it said, every taxon is asked on its own.
@@ -223,6 +232,64 @@ def case_commonness():
         with contextlib.redirect_stderr(io.StringIO()):
             out[mode] = {"rows": fc.fetch(fish, fc.Net()), "n": sum(w.calls.values())}
         inat.BATCH, inat.OBS_BATCH_PAGES = keep
+    return out
+
+
+def case_names():
+    """inat.taxon_names: every name of every taxon asked, across batches and pages, as the world holds them; its refusals."""
+    w = fish_world(14).install()
+    get = lambda u: w.answer(u)  # noqa: E731
+    ids = [1000 + i for i in range(14)] + [500, 5001, 999999]  # genus, subspecies, and a taxon the world does not hold
+    inat.NAMES_PAGE = 5  # many pages: the stub's rows are 2 per taxon
+    got = inat.taxon_names(get, ids, batch=4)
+    calls = dict(w.calls)
+    inat.NAMES_PAGE = 200
+    want = {t: sorted((n["name"], n["lexicon"]) for n in [*w.taxa[t]["names"], {"name": w.taxa[t]["name"], "lexicon": "scientific-names"}])
+            for t in ids if t in w.taxa}
+    have = {t: sorted((n["name"], n["lexicon"]) for n in L) for t, L in got.items()}
+    fix = lambda L: [(n, "english" if lx == "English" else lx) for n, lx in L]  # noqa: E731
+    out = {"same": have == {t: fix(L) for t, L in want.items()}, "taxa": len(got), "calls": calls,
+           "lexicons": sorted({n["lexicon"] for L in got.values() for n in L}), "keys": sorted(got[1000][0]), "missing": 999999 in got}
+    # A reply that is no list (a challenge page, an error body) and a name of a taxon not asked for stop the build.
+    for tag, reply in (("notlist", {"error": "x"}), ("stranger", [{"id": 1, "name": "x", "taxon_id": 7, "parameterized_lexicon": "english"}])):
+        try:
+            inat.taxon_names(lambda u, r=reply: r, [1000])
+            out[tag] = "no error"
+        except ValueError as e:
+            out[tag] = str(e)
+    return out
+
+
+def case_taxa():
+    """inat.taxa_walk reads every taxon of a root once (v2's taxa come in no id order, its pages are not stable) with the
+    total checked; inat.taxa_search asks the active taxa, then the inactive ones."""
+    w = fish_world(40).install()
+    get = lambda u: w.answer(u)  # noqa: E731
+    sp = sorted(t["id"] for t in w.taxa.values() if t["rank"] == "species")
+    got = inat.taxa_walk(get, "taxon_id=500&rank=species", "id,name,rank", True, per_page=7)
+    calls = w.calls["v2/taxa?search"]
+    inactive = inat.taxa_walk(get, "taxon_id=500&rank=species", "id,name", False, per_page=7)
+    first = get(f"{inat.V2}taxa?taxon_id=500&rank=species&is_active=true&per_page=7&fields=id")["results"]
+    out = {"ids": [t["id"] for t in got] == sp, "n": len(sp), "calls": calls, "inactive": inactive, "fields": sorted(got[0]),
+           "unordered": [t["id"] for t in first] != sorted(t["id"] for t in first)}
+
+    def lying(drop):  # a server whose windows lose a row (or whose total lies): the walk fails, never a short list
+        def g(u):
+            d = get(u)
+            if "id_above=0" in u and "id_below" not in u:
+                return d
+            d["results"] = d["results"][:-1] if drop else d["results"]
+            return d
+        return g
+    try:
+        inat.taxa_walk(lying(True), "taxon_id=500&rank=species", "id", True, per_page=7)
+        out["gap"] = "no error"
+    except ValueError as e:
+        out["gap"] = str(e)[:30]
+    w.calls.clear()
+    both = inat.taxa_search(get, "q=Fakus", "id,name", inactive=True)
+    one = inat.taxa_search(get, "q=Fakus", "id,name")
+    out["search"] = {"both": [t["name"] for t in both], "active": [t["name"] for t in one], "calls": w.calls["v2/taxa?q"]}
     return out
 
 

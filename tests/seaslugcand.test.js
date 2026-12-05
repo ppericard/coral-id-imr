@@ -503,8 +503,8 @@ for gid, f, n, u in ((60, INF[0]['field'], 4, 3), (70, INF[1]['field'], 2, 2)):
     for near, nn, nu in ((False, n, u), (True, 1, 1)):
         ff = 'field:' + U.quote(f['name']) + '=' + U.quote(f['value'])
         base = f'taxon_id={gid}&verifiable=true&{ff}&' + (NEAR_AREA if near else 'place_id=6873')
-        c[inat.V1 + 'observations?' + base + '&per_page=0'] = {'total': nn}
-        c[inat.V1 + 'observations/observers?' + base + '&per_page=1'] = {'total': nu}
+        c[inat.V2 + 'observations?' + base + '&per_page=0'] = {'total': nn}
+        c[inat.V2 + 'observations/observers?' + base + '&per_page=1'] = {'total': nu}
 # Slugus sp. 1's observations: 3 usable (an egg one and one not agreed left out); 2 taken (its target 2)
 put(API + label_query(60, INF[0]['field']) + '&fields=' + GL_FIELDS, [gl(10), gl(11), gl(12), gl(13, an=[(1, 7)]), gl(14, ag=1)])
 # genus level, both genera in one search: Slugus 10-12 again (the two the species took never twice), 20 (disagreed),
