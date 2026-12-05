@@ -118,8 +118,8 @@ state:
 | State | Median ratio to unseen | Range | Players above 1 |
 | --- | ---: | --- | --- |
 | bucket 1: shown, never right | 1.20 | 0.42-3.16 | 8 of 13 |
-| bucket 2: right once | 0.56 | 0.00-4.71 | 2 of 15 |
-| bucket 3: right twice or more | 0.97 | 0.00-5.01 | 4 of 8 |
+| bucket 2: right once | 0.57 | 0.00-5.00 | 2 of 15 |
+| bucket 3: right twice or more | 1.04 | 0.00-4.04 | 4 of 8 |
 | shown in the last 10 answers (the hold) | 0.24 | 0.00-2.20 | 1 of 14 |
 
 - **What the engine sets** [code; source]. A missed photo weighs `exp(mem[1])`, about ×1.42 with the coral offsets of
@@ -141,8 +141,9 @@ state:
   - duel: 79;
   - comeback: 51;
   - draw: 46.
-- **The Again shows a new photo.** Of 811 Agains with a miss in the 5 answers before them, 3 shared an observation
-  with that miss.
+- **The Again shows a new photo.** Each Again is matched to the mix-up that queued its pair: the waiting pairs are
+  rebuilt from the log, one per pair, with every mix-up on it while it waited (`quiz.js` `rematchAdd`) [code]. All 818
+  Agains matched a waiting pair. 8 of them (1%) showed an observation of one of those mix-ups.
 
 **3.4 Heliofungia across players** [measured]:
 
@@ -189,6 +190,9 @@ the observation id as the only query term [source]. Identifiers are not named he
 
 - **The pool is a proxy** [inference]. The draw's real pool is not logged. §3.2 uses every observation shown for the
   genus to anyone, so photos removed or added over the month blur it.
+- **The memory buckets follow the engine's rule** [code]. A history is kept per photo (`core/ability.js`), and an
+  observation takes its highest photo bucket (`model.js` `colonyMem`), not a sum over its photos. The device's memory
+  is rebuilt from the log, so answers given on another device or before a reset may differ from what the device held.
 - **Observations are mapped with today's `data.json`.** 790 photo ids are no longer there, and each counts as its own
   observation.
 - **The route is inferred for rows without the selection record** (before v267). A two-name question in the photo quiz

@@ -31,10 +31,36 @@ def bucket(h):
 H = 10  # the hold: RECENT questions
 W = 50  # window for "comes back"
 res = {}
+
+
+class Mem:
+    """The engine's memory: a history [shown, right] per photo (core/ability.js), and an observation's bucket the
+    highest bucket of its photos', ties to the most shown (model.js colonyMem)."""
+
+    def __init__(self):
+        self.ph = {}
+        self.of = collections.defaultdict(set)
+
+    def add(self, x):
+        for f, o in zip(x['photos'], x['pobs']):
+            h = self.ph.setdefault(f, [0, 0])
+            h[0] += 1
+            h[1] += 1 if x['right'] else 0
+            self.of[o].add(f)
+
+    def get(self, o):
+        best = None
+        for f in self.of.get(o, ()):
+            h = self.ph[f]
+            if h[0] and (best is None or bucket(h) > bucket(best) or (bucket(h) == bucket(best) and h[0] > best[0])):
+                best = h
+        return best
+
+
 for p, L in sorted(players.items(), key=lambda kv: int(kv[0][1:])):
     n = len(L)
-    # 1. per-observation history and the draw's choice among a unit's observations, by bucket
-    hist = collections.defaultdict(lambda: [0, 0])
+    # 1. per-photo history and the draw's choice among a unit's observations, by the observation's bucket
+    hist = Mem()
     last = {}
     risk = collections.Counter()
     pick = collections.Counter()
@@ -53,10 +79,8 @@ for p, L in sorted(players.items(), key=lambda kv: int(kv[0][1:])):
                 risk[st_] += 1
                 if o in shown:
                     pick[st_] += 1
+        hist.add(x)
         for o in x['obs']:
-            h = hist[o]
-            h[0] += 1
-            h[1] += 1 if x['right'] else 0
             last[o] = i
     # returns: for each answer, next appearance of any of its observations
     nxt = {}
@@ -67,14 +91,12 @@ for p, L in sorted(players.items(), key=lambda kv: int(kv[0][1:])):
         nextpos[i] = (min(js) if js else None)
         for o in x['obs']:
             nxt[o] = i
-    hist2 = collections.defaultdict(lambda: [0, 0])
+    hist2 = Mem()
     for i, x in enumerate(L):
-        for o in x['obs']:
-            hist2[o][0] += 1
-            hist2[o][1] += 1 if x['right'] else 0
+        hist2.add(x)
         if i + W >= n:
             continue
-        b = bucket(hist2[x['obs'][0]]) if x['obs'] else 0
+        b = bucket(hist2.get(x['obs'][0])) if x['obs'] else 0
         key = 'miss' if not x['right'] else 'right'
         for k in (key, 'b%d' % b):
             tot[k] += 1

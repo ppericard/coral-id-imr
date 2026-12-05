@@ -64,14 +64,22 @@ print('fralinae obs shown (obs, right): count', fob.most_common())
 by = collections.defaultdict(list)
 for x in rows:
     by[x['p']].append(x)
-same = tot = 0
+# Each Again is matched to the mix-up that queued its pair (quiz.js rematchAdd: one entry per pair, the first mix-up
+# kept while it waits, several pairs waiting at once): the pending queue is rebuilt from the log, keyed by the pair, with
+# the observations of every mix-up on that pair while it waited. An Again whose two names match no waiting pair is
+# left out (ambiguous), never compared with an unrelated miss.
+same = tot = unmatched = 0
 for L in by.values():
-    for i, x in enumerate(L):
-        if x['route'] != 'again':
-            continue
-        j = next((k for k in range(i - 1, max(-1, i - 6), -1) if not L[k]['right']), None)
-        if j is None:
-            continue
-        tot += 1
-        same += bool(set(L[j]['obs']) & set(x['obs']))
-print('\nAgain rows with a miss in the 5 answers before: %d; sharing an observation with that miss: %d' % (tot, same))
+    pending = {}
+    for x in L:
+        if x['route'] == 'again':
+            k = frozenset(x['choices'])
+            if len(k) == 2 and k in pending:
+                tot += 1
+                same += bool(pending.pop(k) & set(x['obs']))
+            else:
+                unmatched += 1
+        if not x['right'] and x['ans'] and x['ans'] != x['shown']:
+            pending.setdefault(frozenset((x['shown'], x['ans'])), set()).update(x['obs'])
+print('\nAgain rows matched to the mix-up that queued their pair: %d (unmatched, left out: %d); '
+      'sharing an observation with a mix-up of that pair: %d' % (tot, unmatched, same))

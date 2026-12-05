@@ -80,6 +80,8 @@ for r in coral:
         'shown': U(r['Genus shown']), 'ans': U(r['Answered']), 'right': r['Right'] == '1',
         'mode': r['Mode'], 'route': route(r)[0], 'route_logged': route(r)[1],
         'photos': ph, 'obs': sorted(set(pmap.get(p, ('?' + p, ''))[0] for p in ph)),
+        # each photo's observation, in the order of photos (a photo not in data.json is its own observation)
+        'pobs': [pmap.get(p, ('?' + p, ''))[0] for p in ph],
         'sp': sorted(set(pmap.get(p, ('', ''))[1] for p in ph)),
         'choices': [U(c) for c in r['Choices'].split()], 'exp': r['Expected'], 'scoring': r['Scoring'],
         'secs': r['Seconds'], 'offset': r['UTC offset'],
