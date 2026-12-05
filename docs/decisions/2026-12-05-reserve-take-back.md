@@ -27,8 +27,9 @@ le jeu. Si on n'a pas assez de photos, au moment de l'examen, on prendra des pho
   explores among fewer of them (the reserved ones are a random draw by the player's hash).
 - A photo taken back is a practice copy with no `ho` mark, so its answer is not logged `|h`. `|h` keeps its meaning
   (membership: the exam's answer on one of the player's reserved photos), so the log's format is unchanged.
-- It applies to every question `photoSet` draws (the ordinary draw, an Again, a duel, a Find the X, the Duel tab); the
-  other formats read the views, as before.
+- It applies to every question `photoSet` draws (the ordinary draw, an Again, a duel, a Find the X, the Duel tab) and
+  to the Lab's photo games and Memory, which draw through it (`proto/lab.js` `labShots`); the cards and the sheets read
+  the views, as before.
 - Rule D5: no rules version (no replay reads the reserve or which photos practice draws). Rule D4: no gate. Rule D3: no
   sheet change (`model.js` only). The served draw moves, so the selection policy version `SEL_V` rises to 3.
 - Rule L11: its mechanics question, "does the reserve ever force a repeat?", is answered by the unit tests

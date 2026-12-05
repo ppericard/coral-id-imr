@@ -37,12 +37,12 @@ why it was decided in [docs/decisions/](../decisions/README.md) and the PRs; the
   player has no never-shown observation of that species left that this draw can show (its `keep`, a variant its unit
   still holds back), among the draw's practice photos, every view it needs together (a question draws one observation
   across its views, so a reserved colony comes back whole). The Lab reads a taken-back photo's view from the held
-  lists (`proto/lab.js` `labShots`). Never
+  lists (`proto/lab.js` `labShots`), and a kept question on one comes back without its mark (`quiz.js` `pendBuild`). Never
   shown as the exam reads it: on no unit (`shownAll`) and by observation (rule L3). The species is the photo's `sp`, else
   the unit (a coral genus). `drawPhotos` lists the held photos of each view as practice copies without their `ho` mark
   (`held`), so an answer on one is not logged `|h`. So the reserve never makes practice repeat a photo: it only puts a
-  species' reserved photos after its other new ones. Memory, the multi-photo formats, the cards and the sheets read the
-  views only, as before.
+  species' reserved photos after its other new ones. The Lab's photo games and Memory draw through `photoSet` too
+  (`proto/lab.js` `labShots`), so they take back alike; the cards and the sheets read the views only, as before.
 - **The exam** (`model.js` `examPics`: the game photos and `heldOf` of each view; `examSet`): the hardest photo of the
   first pool that has one: the player's reserved observations never shown to them, then any observation never shown to
   them, then the least seen of those never answered right, then the least seen. Never shown means on no unit

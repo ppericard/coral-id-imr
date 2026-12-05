@@ -55,7 +55,10 @@ module.exports = async function memoryCheck(p, w, fails, tag = '', games = 2) {
         find = (n, src) => {
           // by its file on R2, or, still read from iNaturalist (r: 1), by its photo id
           const id = (/inaturalist-open-data\.s3\.amazonaws\.com\/photos\/(\d+)\//.exec(src) || [])[1],
-            L = (gamePics(n, 'wide') || []).filter(x => src.includes(x.f) || (id && String(x.src || '').includes('/photos/' + id + '/')));
+            // its game photos, and the player's reserved ones the draw took back (model.js takeBack)
+            L = [...(gamePics(n, 'wide') || []), ...heldOf(GX(n), 'wide')].filter(
+              x => src.includes(x.f) || (id && String(x.src || '').includes('/photos/' + id + '/'))
+            );
           return L.sort((a, b) => b.f.length - a.f.length)[0] || null;
         },
         cards = [...document.querySelectorAll('#view .pcard')].map((e, i) => {

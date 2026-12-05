@@ -2461,14 +2461,17 @@ function pendRec(cur, q) {
 // The question of a record r, built from the current data; null when anything of it is gone or not as expected.
 function pendBuild(cur, r) {
   const unit = n => typeof n === 'string' && !!GX(n),
-    // The photo of unit n by its file, as the draw made it ({...record, view}); one hidden or moved since is gone. A mastery
-    // exam question may show a photo the player's reserve holds back from the games (core.js heldOf: model.js examPics).
+    // The photo of unit n by its file, as the draw made it ({...record, view}); one hidden or moved since is gone. A question
+    // may show a photo the player's reserve holds back from the games (core.js heldOf): a mastery exam's (model.js
+    // examPics), marked ho, or practice's once the draw took it back (model.js takeBack), without the mark (no |h).
     pic = (n, x) => {
       const p =
         Array.isArray(x) && typeof x[0] === 'string'
-          ? VIEWS.flatMap(([v]) => [...gamePics(n, v), ...(r.ex ? heldOf(GX(n), v) : [])]).find(y => y.f === x[0] && gamePhotoOk(n, y))
+          ? VIEWS.flatMap(([v]) => [...gamePics(n, v), ...heldOf(GX(n), v)]).find(y => y.f === x[0] && gamePhotoOk(n, y))
           : null;
-      return p ? {...p, view: typeof x[1] === 'string' ? x[1] : ''} : null;
+      if (!p) return null;
+      const {ho, ...q} = p;
+      return {...(r.ex ? p : q), view: typeof x[1] === 'string' ? x[1] : ''};
     };
   if (
     !r ||

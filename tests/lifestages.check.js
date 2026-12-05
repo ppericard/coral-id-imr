@@ -58,7 +58,8 @@ module.exports = async function lifeStagesCheck(p, w, fails, tag = '', rounds = 
     const pre = await p.evaluate(
       ([T, phases]) => {
         const fams = unlocked().filter(n => !rankOf(n)),
-          all = fams.flatMap(n => SUBJ.views.flatMap(([v]) => gamePics(n, v).map(x => ({x, n})))),
+          // the families' game photos, and the player's reserved ones the draw took back (model.js takeBack)
+          all = fams.flatMap(n => SUBJ.views.flatMap(([v]) => [...gamePics(n, v), ...heldOf(GX(n), v)].map(x => ({x, n})))),
           of = f => (all.find(o => o.x.f === f) || {}).x || null,
           tiles = [...document.querySelectorAll('#view .lsq .fxt')],
           photos = tiles.map(t => of(t.querySelector('img').dataset.f)),
