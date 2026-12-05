@@ -207,10 +207,10 @@ def taxa_places(net, obs):
         pl.update(o.get("place_ids") or [])
     taxa, places = {}, {}
     for B in inat.chunks(sorted(ids), 30):
-        for t in (net.get(f"{inat.V1}taxa/{','.join(map(str, B))}?locale=en&per_page=30") or {}).get("results") or []:
+        for t in (net.get(f"{inat.V2}taxa/{','.join(map(str, B))}?locale=en&per_page=30&fields=id,name,rank,preferred_common_name") or {}).get("results") or []:
             taxa[t["id"]] = {"name": t["name"], "rank": t["rank"], "cn": t.get("preferred_common_name")}
     for B in inat.chunks(sorted(pl), 100):
-        for p in (net.get(f"{inat.V1}places/{','.join(map(str, B))}?per_page=100") or {}).get("results") or []:
+        for p in (net.get(f"{inat.V2}places/{','.join(map(str, B))}?per_page=100&fields=id,name,admin_level") or {}).get("results") or []:
             places[p["id"]] = {"name": p["name"], "level": p.get("admin_level")}
     return taxa, places
 
@@ -279,7 +279,7 @@ def world_counts(net, ids, query):
     asked alone (observations, per_page=0)."""
     out = inat.leaf_counts(net.get, ids, query)
     for t in sorted(t for t, n in out.items() if n is None):
-        out[t] = (net.get(f"{inat.V1}observations?taxon_id={t}&{query}&per_page=0") or {}).get("total_results", 0)
+        out[t] = (net.get(f"{inat.V2}observations?taxon_id={t}&{query}&per_page=0") or {}).get("total_results", 0)
     return out
 
 

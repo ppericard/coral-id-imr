@@ -48,7 +48,8 @@ function engine(
     mim = null, // its mimicry class entries (app.js mimLay: model.js mimOf)
     met = () => false, // whether a unit is met (model.js introduced: mimAt)
     others = {}, // the player's records of other units (P: model.js shownAll)
-    calset = {} // the calibration set as app.js reads it (model.js CALSET: {subject id: {unit: [files]}})
+    calset = {}, // the calibration set as app.js reads it (model.js CALSET: {subject id: {unit: [files]}})
+    last = [] // the player's last answers on the unit, '1' right and '0' wrong (model.js recent: the never-seen bonus)
   } = {}
 ) {
   let s = 12345;
@@ -107,7 +108,7 @@ function engine(
     level: () => [lv],
     rankOf: () => rank,
     shaky: () => false,
-    recent: () => [],
+    recent: () => last,
     ability: () => th,
     genScore: () => score,
     LV_AT: [0.5, 0.8, 0.95],
