@@ -346,21 +346,39 @@ const shownViews = two => (two ? ['wide', 'macro'] : ['wide', 'medium']);
 // The take-back (docs/spec/reserve.md; docs/reviews/2026-12-04-reserve-from-the-exams.md section 4.3): the practice
 // draw's photos of unit n by view (pics: drawPhotos pics), with this player's reserved photos (held: drawPhotos held,
 // practice copies with no ho mark, so their answers are not logged |h) of each species that has no never-shown
-// observation left among the draw's photos, every view it needs together: a question draws one observation across its
-// views, so a reserved colony comes back whole, and only when no other new one of its species can be shown instead. So
-// the reserve never makes practice repeat a photo: it only orders a species' new photos, the reserved ones last.
-// Species: the photo's sp, else the unit (a coral genus). Never shown as the exam reads it (examSet): on no unit
-// (shownAll) and by observation, whatever photo or view of it was shown (rule L3). pics itself when nothing comes back.
-function takeBack(n, need, pics, held) {
-  if (!held || !need.some(v => (held[v] || []).length)) return pics;
+// observation left that this draw can show (ok: its skip, its keep and the variants it still holds back), every view it
+// needs together: a question draws one observation across its views, so a reserved colony comes back whole, and only
+// when no other new one of its species can be shown instead. So the reserve never makes practice repeat a photo: it only
+// orders a species' new photos, the reserved ones last. Species: the photo's sp, else the unit (a coral genus). Never
+// shown as the exam reads it (examSet): on no unit (shownAll) and by observation, whatever photo or view of it was shown
+// (rule L3). pics itself when nothing comes back. One pass over the photos, plain loops: it runs on every draw of a unit
+// with a reserve.
+function takeBack(n, need, pics, held, ok) {
+  if (!held) return pics;
+  const left = new Set();
+  for (const v of need) for (const p of held[v] || []) left.add(String(p.sp || n));
+  if (!left.size) return pics;
   const seen = shownAll(),
-    obs = p => p.o || p.f,
-    sp = p => String(p.sp || n),
-    met = new Set(need.flatMap(v => [...pics[v], ...held[v]].filter(p => seen.has(p.f)).map(obs))),
-    fresh = new Set(need.flatMap(v => pics[v].filter(p => !met.has(obs(p))).map(sp))),
-    back = Object.fromEntries(need.map(v => [v, held[v].filter(p => !fresh.has(sp(p)))]));
-  if (!need.some(v => back[v].length)) return pics;
-  return Object.fromEntries(need.map(v => [v, back[v].length ? [...pics[v], ...back[v]] : pics[v]]));
+    met = new Set();
+  for (const v of need) {
+    for (const p of pics[v]) if (seen.has(p.f)) met.add(p.o || p.f);
+    for (const p of held[v]) if (seen.has(p.f)) met.add(p.o || p.f);
+  }
+  // A species with a new observation the draw can show keeps its reserve out.
+  for (const v of need) {
+    if (!left.size) break;
+    for (const p of pics[v]) {
+      const s = String(p.sp || n);
+      if (left.has(s) && !met.has(p.o || p.f) && ok(p)) left.delete(s);
+    }
+  }
+  if (!left.size) return pics;
+  const out = {};
+  for (const v of need) {
+    const back = held[v].filter(p => left.has(String(p.sp || n)));
+    out[v] = back.length ? pics[v].concat(back) : pics[v];
+  }
+  return out;
 }
 // skip: a photo file left out when the colony has others to show (the photo of the genus card just shown).
 // shift: added to the ability for this question (a comeback question after a break: ln R, comebackShift, below).
@@ -373,10 +391,10 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
   const shownV = shownViews(two);
   // The unit's photos by view and each photo's data values (drawPhotos), read once for the whole draw; this player's
-  // reserved photos taken back where a species has no other new photo in the view (takeBack).
+  // reserved photos join them where a species has no other new photo this draw can show (takeBack, after the variants).
   const dp = drawPhotos(n),
-    D = dp.d,
-    base = takeBack(n, need, dp.pics, dp.held);
+    D = dp.d;
+  let base = dp.pics;
   // all: every photo the unit may show, before keep (the variants' count of observations at full weight, below).
   const pics = (v, all = false) => base[v].filter(p => p.f !== skip && (all || !keep || keep(p)));
   // Only on a genus the player already holds (met, not shaky): a genus still being learned keeps whole colonies.
@@ -400,11 +418,22 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
   // each juvenile, sex or colour phase photo weighs its kind's ramp on this unit's bar (varOf: core.js varKindOf, VAR_AT,
   // varRamp), every other photo 1. Weights only: the prior and the scoring are untouched. Nothing is held back on a unit
   // with fewer than PICKD.VARIETY observations at full weight among all its photos (keep aside).
-  const V = varOf(
+  let V = varOf(
     n,
     need.flatMap(v => pics(v, true)),
     D
   );
+  // The take-back: a new photo counts only if this draw can show it (its skip, its keep, a variant released); the
+  // variants are weighed again over the photos with those taken back.
+  const tb = takeBack(n, need, base, dp.held, p => p.f !== skip && (!keep || keep(p)) && (!V.on || V.f(p) > 0));
+  if (tb !== base) {
+    base = tb;
+    V = varOf(
+      n,
+      need.flatMap(v => pics(v, true)),
+      D
+    );
+  }
   // The one draw's memory arm (ONE.memT): the targeting reads a photo seen with its memory, its difficulty plus the bucket's
   // offset (negative: easier), in place of the memory factor.
   const memT = ONE.on && ONE.memT;

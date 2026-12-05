@@ -388,6 +388,25 @@ test('photoSet: a species whose practice photos were all shown takes its reserve
   assert.ok([...G.keys()].some(f => /^hb/.test(f)) && ![...G.keys()].some(f => /^ha/.test(f)), [...G.keys()].join());
 });
 
+// A new photo counts only if this draw can show it: a juvenile its unit still holds back (varOf), a photo outside the
+// question's keep (Find the X: the tiles) does not keep the reserve out.
+test('photoSet: the take-back counts only the new photos this draw can show (variants held back, keep)', () => {
+  const L = [];
+  for (let i = 0; i < 8; i++) L.push({f: `a${i}`, o: `oa${i}`, sp: 'A', e: 3, xc: [1, 1, 1, 1]});
+  L.push({f: 'aj', o: 'oaj', sp: 'A', e: 3, ph: 'juvenile', xc: [1, 1, 1, 1]});
+  const H = [{f: 'ha0', o: 'oha0', sp: 'A', e: 3, ho: 1, xc: [1, 1, 1, 1]}],
+    ps = Object.fromEntries(L.filter(p => p.f !== 'aj').map(p => [p.f, [2, 1]])),
+    F = drawn(engine('fish', L, {score: 0.3, held: H, ps}));
+  assert.ok(!F.has('aj'), 'the juvenile is still held back at this bar');
+  assert.ok(F.has('ha0'), 'the reserved adult comes back rather than a repeat: ' + [...F.keys()].join());
+  // Find the X: the unseen photo is no tile (no xc), so the draw cannot show it.
+  const M = L.filter(p => p.f !== 'aj').concat([{f: 'a8', o: 'oa8', sp: 'A', e: 3}]),
+    E = engine('fish', M, {score: 0.9, held: H, ps}),
+    G = new Set();
+  for (let i = 0; i < 300; i++) E.photoSet('u', null, 0, 4, 'find', p => !!p.xc).shown.forEach(p => G.add(p.f));
+  assert.ok(G.has('ha0') && !G.has('a8'), [...G].join());
+});
+
 test('photoSet: one never-shown practice observation of the species left, its reserve stays out', () => {
   const {L, H} = twoSpecies(),
     ps = Object.fromEntries(L.filter(p => p.f !== 'a9' && p.f !== 'b9').map(p => [p.f, [2, 1]])),

@@ -34,8 +34,10 @@ why it was decided in [docs/decisions/](../decisions/README.md) and the PRs; the
   signs in without a reload. No card, sheet or list reads `held`.
 - **The take-back** (`model.js` `takeBack`, in `photoSet`: the photo quiz's practice draw, and the Again, duel and
   Find the X questions it draws): a species' reserved photos join the draw like any photo, every view of them, once this
-  player has no never-shown observation of that species left among the draw's practice photos, every view it needs
-  together (a question draws one observation across its views, so a reserved colony comes back whole). Never
+  player has no never-shown observation of that species left that this draw can show (its `keep`, a variant its unit
+  still holds back), among the draw's practice photos, every view it needs together (a question draws one observation
+  across its views, so a reserved colony comes back whole). The Lab reads a taken-back photo's view from the held
+  lists (`proto/lab.js` `labShots`). Never
   shown as the exam reads it: on no unit (`shownAll`) and by observation (rule L3). The species is the photo's `sp`, else
   the unit (a coral genus). `drawPhotos` lists the held photos of each view as practice copies without their `ho` mark
   (`held`), so an answer on one is not logged `|h`. So the reserve never makes practice repeat a photo: it only puts a

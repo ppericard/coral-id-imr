@@ -6,8 +6,9 @@ Date: 2026-12-05. PR: #1821. Rules or docs touched: L3, L11, L12, D5; docs/spec/
 
 Each player's reserve (`core.js` `reserveOf`, `reserveSplit`) kept a few observations per unit with an exam out of
 practice for good, so their exam could ask photos never shown. In a thin species a player who had seen every other
-photo met repeats while the reserved ones waited. The design note of PR #1790,
-docs/reviews/2026-12-04-reserve-from-the-exams.md (option A, chosen by the integrator on 2026-12-04 12:43), makes the reserve an order, not a cut, in two PRs: this take-back, then the size.
+photo met repeats while the reserved ones waited. The design note
+[2026-12-04-reserve-from-the-exams.md](../reviews/2026-12-04-reserve-from-the-exams.md) (option A, chosen by the
+integrator on 2026-12-04 12:43) makes the reserve an order, not a cut, in two PRs: this take-back, then the size.
 
 ## Decision
 
