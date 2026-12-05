@@ -244,7 +244,7 @@ function doPost_(e){
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
     return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
   }
-  if (p.roles || p.roleGrant || p.roleRevoke) return json_(roles_(p));  // roles (roles_)
+  if (p.roles || p.roleGrant || p.roleRevoke || p.roleMake || p.roleEdit || p.roleDrop || p.assign || p.unassign) return json_(roles_(p));  // the admin list, roles and assignments (roles_, roleDo_)
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
   let {name, pin} = clean_(p);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
