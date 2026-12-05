@@ -368,13 +368,16 @@ test("Pierre's rights: once, to the admin's account, as self-grants by the token
     [['Pat', 'admin', 'platform']]
   );
   assert.deepStrictEqual(groupsOf(s, 'Pat'), ['Managers', 'Curators']);
-  // Each row names the account by its audit id, its rights before and after (the role groups' own rows: none, their
-  // rights from the migration count without one).
+  // Each row names the account by its audit id, its rights before and after; the role groups' roles have theirs (the
+  // Managers the fixed Manager, the Curators their own: step 3 of 2026-11-26).
   assert.deepStrictEqual(
     rows(s, 'Audit').map(r => r.slice(2)),
     [
       ['grant admin (self)', 'platform', 'ok', auid(s, 'Pat'), '-', 'admin@platform'],
+      ['assign ro:manager r:owner', IMR, 'ok', 'r:owner', '-', `players@${IMR},settings@${IMR},grant@${IMR}`],
       ['join r:owner (self)', IMR, 'ok', auid(s, 'Pat'), 'admin@platform', `players@${IMR},settings@${IMR},grant@${IMR},admin@platform`],
+      ['role ro:curator', IMR, 'ok', 'ro:curator', '-', 'Curator: content'],
+      ['assign ro:curator r:editor', IMR, 'ok', 'r:editor', '-', `content@${IMR}`],
       [
         'join r:editor (self)',
         IMR,
@@ -427,7 +430,10 @@ test('a seed whose Audit rows fail is taken back and done by its retry: the righ
     audit(s).map(x => [x.action, x.scope, x.result, x.target]),
     [
       ['grant admin (self)', 'platform', 'ok', auid(s, 'Pat')],
+      ['assign ro:manager r:owner', IMR, 'ok', 'r:owner'],
       ['join r:owner (self)', IMR, 'ok', auid(s, 'Pat')],
+      ['role ro:curator', IMR, 'ok', 'ro:curator'],
+      ['assign ro:curator r:editor', IMR, 'ok', 'r:editor'],
       ['join r:editor (self)', IMR, 'ok', auid(s, 'Pat')]
     ]
   );
