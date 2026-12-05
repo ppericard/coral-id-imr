@@ -34,9 +34,10 @@ is named (rule D2).
    pooled side alike, by how uncertain each part is. This one rule replaces the step sizes of the unit's Elo, the
    level's Elo, the lazy move of a unit with the level, and the start of a unit never answered (section 7).
 5. **A wrong pick says where the player went wrong** [Pierre, 2026-11-26, REE-26: «La question se pose quelque soit
-   le niveau taxonomique»]. The steps above the place where the pick parts from the key were right; that step was
-   missed; the steps below were not answered. The false alarm of rule L2 goes to every node of the name given that the
-   photo is not under (section 4.9). The hand-set shares of a "smaller fault" (a genus typed where a species was
+   le niveau taxonomique»]. The step where the pick parts from the key was most likely missed, the steps above it
+   most likely known, the steps below not answered. Each moves by what the pick observed says of it, never by a rule
+   that marks it right or wrong: a guess can land in the right branch (section 4.5). The false alarm of rule L2 goes
+   to every node of the name given that the photo is not under (section 4.9). The hand-set shares of a "smaller fault" (a genus typed where a species was
    asked) become a consequence (section 7).
 6. **Groupings that are not taxonomic** are levels when they nest (each thing below has one parent in them) and
    descriptors when they cross (section 4.7). A life stage or a colour phase is both: a node under its species, whose
@@ -211,12 +212,26 @@ needs set shares (`PART`), and a finer question needs a term for its depth. Sect
   were known, or guessed past; that step or one above it was not. A coarser name typed (a genus where a species was
   asked): the steps down to it known, the next one not attempted. "I don't know": some step unknown, the model's best
   guess of which.
+- **No step is marked right or wrong by rule.** What moves a step is the likelihood of the response observed (the
+  formulas of section 4.4), and with a guess that likelihood mixes several stories. A pick inside the right family
+  does not prove the family step: the player may have missed it and guessed into the right branch. In the fish
+  example of section 5.2, the chance of picking the congener is (1 − s_f)/4 + s_f·(1 − s_g)/3 + s_f·s_g·(1 − s_s)/2,
+  and its slope in s_f is −1/4 + (1 − s_g)/3 + s_g·(1 − s_s)/2. When the genus and species steps were near certain
+  (0.99 each) the slope is negative, about −0.24: the likeliest story left for such a pick includes a miss at the
+  family, so the family estimate goes down a little. When the species step was weak (s_g = 0.9, s_s = 0.3) it is
+  positive, about +0.10. For a name typed there is almost no guess, and "known down to the name typed" holds.
 - **The rule** [hypothesis; the pooled side decided as Q316 on 2026-11-09]. Each step is one observation of η_i. Its
-  surprise g_i is the slope of the log-likelihood of what was observed, its information h_i the curvature. Every part
-  of η_i, on both sides, keeps a mean and a variance, and moves by its variance times g_i, damped by 1 + V_i·h_i, V_i
-  the sum of the variances of the parts of η_i. This is the rule of lit-componential-difficulty.md §5 (TrueSkill and
-  the simplified Kalman filter of Szczecinski and Tihon 2023 [repo]), taken step by step from the root down. With one
-  step and the guess rate 1/K it is that note's formulas unchanged.
+  surprise g_i is the slope in η_i of the log-likelihood of the response observed. Its information h_i is the Fisher
+  information of η_i, the sum over the possible responses o of (∂P_o/∂η_i)² / P_o, which is never negative. Every
+  part of η_i, on both sides, keeps a mean and a variance, and moves by its variance times g_i, damped by
+  1 + V_i·h_i, V_i the sum of the variances of the parts of η_i. This is the rule of lit-componential-difficulty.md
+  §5 (TrueSkill and the simplified Kalman filter of Szczecinski and Tihon 2023 [repo]), taken step by step from the
+  root down. With one step and the guess rate 1/K, the surprise is that note's a·d and the information its h (the
+  one `core.js` `infoAt` computes): its formulas unchanged.
+- **Why not the information read from the one response observed** (minus the second derivative of its
+  log-likelihood). With a guess floor it can be negative: for a right answer among four choices by a player with a
+  chance of 0.1 of knowing, it is about −0.12, and the damping 1 + V·h would fall towards 0 and change sign as V
+  grows. The Fisher information cannot, which is why the note uses it and why it is kept for several steps.
 - **Both sides share one V.** The app moves the player and reads the pooled parts with their variances; the sheet
   moves both. An answer on a photo nobody has rated moves the player less, and an answer by a player nobody knows yet
   moves the photo less, with no number of their own (today: `PHOTO_W.N` on the sheet, nothing in the app).
@@ -329,10 +344,12 @@ other: inert until S3's content side names it on observations, live once its spr
 
 Naming b on a photo of a [rule L2, its aim kept]:
 
-- **On a's side**: the steps above v(a, b) were right; c(a, b) takes the miss. The abilities that move are on a's path
-  only.
+- **On a's side**: the abilities that move are on a's path only, each by the likelihood of the pick (section 4.5).
+  c(a, b) is the step most likely missed and the steps above it most likely known; none is marked right or wrong by
+  rule, since a guess can land in the right branch.
 - **On b's side**: every node of path(b) below v(a, b) was named for a photo that is not under it. Each takes a false
-  alarm in its proof (its bar), none in its ability. The nodes above v(a, b) take none: they were right.
+  alarm in its proof (its bar), none in its ability. The nodes above v(a, b) take none: the name given is under
+  them, and so is the photo. This is a fact about the name, not a claim about what the player knew.
 - **The pair**: the confusion is recorded where the two paths part, on the siblings c(a, b) and c(b, a), and on the
   pair (a, b) itself as a deviation from it (S5).
 - **Nothing named, nothing alarmed**: a tap on a photo or a "same or different" names no node [rule L2's clarification
@@ -373,7 +390,8 @@ path⁺(x) = root, [key group, inert], family f, genus g, species s, [variant], 
       P(right) = s_f·s_g·s_s + (1 − s_f)/4 + s_f·(1 − s_g)/3 + s_f·s_g·(1 − s_s)/2
 
   The four outcomes sum to 1 (checked by hand). Picking the other family's species says most about the family step;
-  picking the congener says the family and the genus were probably right.
+  picking the congener says the family and the genus were more likely known than not, and how much each estimate
+  moves, and which way, follows from the likelihood (section 4.5).
 - **The same species typed**: P ≈ s_f·s_g·s_s. The genus alone typed: the family and genus steps known, the species
   step not attempted. Today that answer is a quarter of a miss on the species unit [code: `PART.g`].
 - **Species by common name among species of its family**: a genus step when an alternative is of another genus, a
@@ -437,7 +455,7 @@ parity test, as Q316 required of the pooled side, and say so.
 | `SHARE`, `LV_AT`, the group of four | S6's | Not this study's |
 
 `PART.g` needs a word. Under steps, a genus typed for a species is a miss at the species node and right answers at the
-family and the genus. The design Pierre chose for a smaller fault (Q394, 2026-11-17: "A") makes it a weighed-down
+family and the genus (a typed name leaves almost no guess, so here the steps above are known, not merely likely). The design Pierre chose for a smaller fault (Q394, 2026-11-17: "A") makes it a weighed-down
 miss, "never a gain" in docs/LEARNING.md's words. Those words are about the unit asked, which does take its miss here;
 whether the nodes above may gain from it is his to say (section 9).
 
