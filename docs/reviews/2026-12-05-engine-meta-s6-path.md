@@ -30,8 +30,10 @@ player is named (rule D2).
 2. **Only two of the five need a mechanism of their own** [hypothesis]: the scope with its card, and the
    certificate. The three others become consequences of the selection, under a short list of limits.
 3. **The engine has two kinds of action: to ask and to show.** The plan's universe holds questions only. A card is
-   an action too. A question exists for a player when its key and its alternatives are names they have been shown
-   [Pierre, 2026-11-20]. That set of names is the one state the path keeps; every game reads it (rule L4).
+   an action too. On the path, and in every game that follows it, a question exists for a player when its key and
+   its alternatives are names they have been shown [Pierre, 2026-11-20]. That set of names is the one state the
+   path keeps (rule L4). A live game and the placement test ask outside it, as rule L4 allows: their answers count
+   as evidence and open nothing.
 4. **When a node opens, and which one, is priced like a question.** A card is worth the questions it makes possible.
    Easy first, common first, look-alikes close together, the finer after the coarser, nothing new while much is
    unsettled: each is what S1's value says on S2's tree, and none needs a number of its own. Three limits stay:
@@ -46,7 +48,8 @@ player is named (rule D2).
    formula: how much the finer steps weigh is the weight between depths that the headline score already declares.
 7. **A certificate cannot be a consequence of the selection.** The selection chooses questions for what they teach
    this player; a certificate needs questions whose choice does not depend on the engine's estimate of this player.
-   Rule L9's exam is already built that way. It is also S1's "reference question": one route serves both.
+   Rule L9's exam is already built that way. It is held out, but it is not a random sample: it takes the hardest
+   photo. Drawn as a sample (point 9), the same route could also be S1's "reference question".
 8. **"Learned" is a declared decision on the proof**: a level, a confidence, the bands of conditions and a delay.
    Today's rule (5 exam questions, all right) is one such decision whose strictness was never written down. A player
    who is right on 90% of such questions passes about six runs in ten, and a player at 85% fewer than one run in two
@@ -87,8 +90,9 @@ player is named (rule D2).
   built"); docs/spec/reserve.md; docs/decisions/2026-12-02-species-group-exam.md (its list of decisions); the head of
   docs/reviews/2026-12-04-reserve-from-the-exams.md (PR #1790, on its branch at `d78cd993`); docs/ANSWERS.md for Q382.
 - **Code** at `fa394972`: `model.js` `sharesNow`, `shareW`, `shareRoom`, `examReady`, `ULTX` and the comments of the
-  group exam; `core/replay.js` `BOX`, `bxDay` and the test of what a box is keyed on. Every other statement about the
-  code is survey A's or docs/LEARNING.md's, and says so.
+  group exam; `core/replay.js` `BOX`, `bxDay` and the test of what a box is keyed on; after the first review, `model.js`
+  `examSet` and `weight`, and `live.js` `liveSets` and `liveBuild`. Every other statement about the code is survey
+  A's or docs/LEARNING.md's, and says so.
 - **Outside sources**, public query terms only (rules C2, C7): nine searches and four page fetches today, on mastery
   criteria, knowledge spaces, progress-driven choice of activities, classification tests, over-practice, the order of
   training across category levels and the scheduling of new items. Section 13 says how far each was read. None was
@@ -121,7 +125,7 @@ is a limit: limits on the candidates (the names shown, the prerequisites, the sc
 
 | Job | Today's mechanisms [doc: docs/LEARNING.md; A, Tables 1 and 3] | What it reads |
 | --- | --- | --- |
-| **The scope**: which names may be asked | `unlocked()`: the units met on a card and ready; every game reads it (rule L4) | The intro map |
+| **The scope**: which names may be asked | `unlocked()`: the units met on a card and ready; every game reads it (rule L4), except a live game, which asks the trainer's set from every unit in play | The intro map |
 | **The introduction**: a name is taught before it is asked | The card (name, cover, ID tips); first cards in a group of `INTRO.START`; "I've had the IMR lecture: Open all" | The player's taps |
 | **Pace and order**: when the scope grows, and with what | `openChance` (places for shaky units), `openPace`, an opening only after a right answer, the opening hold, the visit's floor; `openPick` (starter core, the IMR course's units, a ★ unit after its references, group partners, the easiest and most common first); the fish's circles | The prediction (the ability against the unit's offset), the pooled statistics, the data |
 | **Gates inside the scope**: what a question on a unit may be | Traps and single views (`FORMAT`); the finer levels and their rank share (`SHARE`, a parent at Advanced); photos under ease 4 before Open Water (`RARE`); variants (`VAR_AT`); typed questions (`TYPED`, and the trial `TYPED_TRIAL`) | `FORMAT` and the trial read the prediction; **the four others read the proof**, the bar |
@@ -160,7 +164,9 @@ live answers "count without unlocking"). I_p is the one state the path keeps for
 events, with no number in it. A name form is part of the pair because knowing a species by its common name is not
 knowing its scientific one; what the two share is S2's and S5's question (one recognition tree, two sets of labels).
 
-**The candidates.** A question q = (S, A, a\*, f) is in C_p when:
+**The candidates.** C_p is defined per route. For the photo quiz and for every game that draws from the units
+unlocked (the Duel tab, the custom quiz, the drills and lab games: rule L4), a question q = (S, A, a\*, f) is in C_p
+when:
 
 1. its key a\* is in I_p: no question before the card [rule L4];
 2. its alternatives A are in I_p [Pierre, 2026-11-20]. Today the wrong choices come from the units met first, and
@@ -168,8 +174,22 @@ knowing its scientific one; what the two share is S2's and S5's question (one re
 3. its stimuli S are photos of one specimen under a\* (rule P4), not held from p: not in p's reserve unless the
    question is a certificate's (6.5), and not a photo p has reported and nobody has handled (S4's exception);
 4. its format f exists for p: a declared matter of what is released and what the content supports (S5);
-5. the route's own limits hold: the player's selection in the custom quiz, the trainer's set in a live game, the
-   design of a certificate's sample (6.1).
+5. the route's own limits hold: the player's selection in the custom quiz, the design of a certificate's sample
+   (6.1).
+
+**Two routes ask outside I_p, by rule L4's own exception** [rule L4: "Another mode's answers may count as evidence
+on a locked unit (live, the placement test), never opening it"; Pierre, 2026-11-18, as the rule quotes him].
+
+- **A live game** asks the trainer's set: its keys and its choices come from every unit in play, each taken as
+  known, because the class meets them together [code: `live.js` `liveSets`, `liveBuild`; doc: "One progression path
+  for every game"]. Limits 1 and 2 do not apply to it; 3 and 4 do.
+- **The placement test** (REE-112, opt-in) asks hard and finer questions of a player whatever they have opened
+  (section 5.7).
+
+For both, the answers are evidence at the nodes asked, in the prediction and in the proof, and they put no name in
+I_p: the unit keeps them when the path opens it on its card. Under S5's rule such an answer is weighed for what it
+is: where the choices hold names the player never met, a right answer says less (the next paragraph). The exception
+stays a named one, stated on the route, and nothing else asks outside I_p.
 
 **Why 2 is also what the model says** [hypothesis]. In S5's response rule the player answers among the names they
 could not rule out. A name they have never been shown is ruled out at no cost. A question with such names is easier,
@@ -338,8 +358,10 @@ values estimated ones); an empty I_p; a root whose uncertainty is wide, so that 
 - **A player who says they know** has the names already. Showing them one card at a time teaches nothing; Open all
   exists for that [doc]. Then the first questions are worth most as information: the questions whose outcome is
   least sure given a wide root are the hard and the finer ones, which is Pierre's point of 2026-11-23 that easy
-  questions cannot reveal an expert. The opt-in placement test (REE-112) is a run of such questions. Under one value
-  it is the selection's own behaviour when the root is uncertain and high, not a mechanism beside it.
+  questions cannot reveal an expert. The opt-in placement test (REE-112) is a run of such questions, asked whatever
+  the player has opened (rule L4's exception, section 5.2; its design was not read). Inside I_p, the same questions
+  are the selection's own behaviour under one value when the root is uncertain and high. What stays a route of its
+  own is asking outside I_p.
 - **What keeps the engine from testing a beginner that way** is S1's third part: the risk of the stop is highest in
   the very first answers (S1, section 5.3, from the geography trial), and a beginner's hard questions are out of
   reach anyway.
@@ -367,20 +389,33 @@ Three reasons [logic].
 3. **A certificate is the check on the model.** If the model is wrong about a player, a certificate computed by the
    model is wrong the same way.
 
-So a certificate rests on **questions whose choice does not depend on the engine's estimate of this player**: drawn by
-a stated design from the node's reference population (S1's Ω), on specimens the player has never seen, in a declared
-format. With such a sample the share of right answers estimates V in that format, with no model of the player in
-between.
+So a certificate rests on questions with two properties, which are not the same thing:
 
-**Rule L9's exam is already of that kind** [doc: "Progress and mastery"]. Its photo is chosen by what the player has
-seen and by the photos' pooled difficulty, never by the player's level. What reads the player is its starting point
-(the bar at `DOM.EX`) and its typed share; whether its traps read the player's own mix-ups was not re-read in the
-code. That independence is what makes it honest, and it deserves to be said as the rule's reason.
+1. **Their choice does not depend on the engine's estimate of this player.**
+2. **They are a sample of the node's reference population** (S1's Ω) with known chances of being drawn: on specimens
+   the player has never seen, in a declared format, either drawn to represent the population or weighted by the
+   chance each had of being drawn.
 
-**The exam and S1's reference question are one route** [hypothesis]. S1 (section 7.1) looks for a measure of transfer
-the selection cannot bias, and finds two published designs: a share of questions drawn at random, and tests on
-held-out exemplars [C]. An exam question on a reserved specimen is both. Its answers certify one node for one player,
-and pooled over players they are the cleanest reading of transfer in the log. Today that is 29 answers [B].
+With both, the share of right answers estimates V in that format, with no model of the player in between. With the
+first alone it estimates success on whatever subset the rule picks.
+
+**Rule L9's exam has the first property and not the second** [doc: "Progress and mastery"; code: `model.js`
+`examSet`]. Its photo is chosen by what the player has seen and by the photos' pooled difficulty, never by the
+player's level. What reads the player is its starting point (the bar at `DOM.EX`) and its typed share; whether its
+traps read the player's own mix-ups was not re-read in the code. That independence is what makes it honest, and it
+deserves to be said as the rule's reason. But `examSet` then takes the hardest photo of its pool (the highest
+`photoDiff`), in one view, and a variant group's photo while one is left. So an exam answer is held out and is not
+a random draw: its success rate measures the hard end of each view, not V over the reference population. Pooling
+players does not remove that.
+
+**The exam could also be S1's reference question, once its draw is a sample** [hypothesis]. S1 (section 7.1) looks
+for a measure of transfer the selection cannot bias, and finds two published designs that are two different things:
+a share of questions drawn at random, and tests on held-out exemplars [C]. Today's exam is of the second kind only.
+Under the draw of section 6.3 (spread over the node's cells, at random inside each, the chance of each draw known
+and logged) it would be both: its answers would certify one node for one player and, pooled over players and
+weighted by those chances, read transfer. Until then the 29 exam answers of the log [B] are a held-out reading of
+the hard end, to be compared with nothing but themselves, and S1's two other readings (the logged probability of
+ordinary draws; a reference question taken from the exploring questions) stand on their own.
 
 **What it costs.** A question chosen by design is off the aim: wasted when sure, painful when out of reach. The exam
 limits the cost by starting late (the bar near its top) and by being silent. Both are kept.
@@ -440,7 +475,7 @@ node".
 | --- | --- | --- |
 | Which specimens | Never shown, the player's reserve first | Kept. It is V's definition |
 | Which finer taxa and kinds | A right answer on each variant group (juveniles; sexes and phases), Q391 b | Kept, and widened: the sample is spread over the node's finer taxa and kinds, by the edition's weights. Today a player can be "learned" on a coral genus without one exam question on its unusual species, which is the species the report of 2026-12-04 18:35 is about |
-| Which conditions | One photo alone, "the hardest of its view", the views in turn | **Restated**: spread over the bands of conditions the stock has, the poor band always among them, each photo drawn among those that can be identified |
+| Which conditions | One photo alone, "the hardest of its view", the views in turn | **Restated**: spread over the bands of conditions the stock has, the poor band always among them, each photo drawn at random among those of its cell that can be identified, with the chance of each draw known and logged (6.1) |
 | Which format | 3 look-alike traps; 2 of 5 typed | Kept as declared. V's reference is "no choices offered" (S1); a typed answer is its nearest format |
 | How it is given | Unannounced, several answers apart | Kept. Silence spares the player a failed test. The spacing becomes S4's: an answer counts as far as memory of the last one does not explain it |
 
@@ -562,13 +597,13 @@ does not look for a reason to keep the player.
 
 | Rule or decision | Its aim | In the model | Verdict |
 | --- | --- | --- | --- |
-| **L4**, one path for every game | A unit asked among names never opened is too easy; one source of truth | I_p is one state; every route reads C_p; only the main route shows cards; another mode's answers count as evidence and open nothing | **Kept** |
+| **L4**, one path for every game | A unit asked among names never opened is too easy; one source of truth | I_p is one state; every game that draws from the units unlocked reads it; only the main route shows cards. A live game and the placement test ask outside I_p as the rule's named exception: their answers count as evidence and open nothing (5.2) | **Kept**, its exception included |
 | **L4**, "no question before" the card | A name is taught before it is asked | Limit 1 of section 5.2 | **Kept** |
 | **A level opens in a group of at least 4 close units** [2026-11-20] | Its first questions stand among names opened | A step needs its siblings among the names shown; the 4 is the format's; "close" is the tree's | **Restated**; per parent and not per level: **for Pierre** (question G) |
 | **L5**, a ★ genus after its references; never a separate group | A card must not compare to a name never met | A prerequisite in the data, the general form of the fringe | **Kept**, generalised |
 | **L7**, choices get harder gradually; look-alikes soon; a new unit starts from the global level | A simple start; look-alikes are how units are learned | The alternatives are a choice held at the aim on the prediction (S5, S7). "Soon" stays a declared direction while what a contrast teaches cannot be estimated | **Aim kept**; `FORMAT`'s points go to S7 |
 | **L9**, the bar from own answers only | No credit from the level or from another unit | The proof reading of S2's one state; "own" read as answers on specimens under the node | **Kept**; the reading of "own": **for Pierre** (question F) |
-| **L9**, the silent exam on never-seen photos, typed in part, not passable by luck | An honest "learned" | A sample by design, the reason of its honesty named (6.1) | **Kept** |
+| **L9**, the silent exam on never-seen photos, typed in part, not passable by luck | An honest "learned" | Its independence from the player's estimate, named as the reason of its honesty (6.1). A sample of the reference population only once its draw is restated (6.3) | **Kept** |
 | **L9**, 85%, 95%, 5 questions, 2 typed, all right, any miss restarts; the keep rule | Strictness | A declared claim: two levels, a confidence, bands, a typed share (6.2) | **Restated: for Pierre** (question C) |
 | **L9**, "each as hard as the game gets" | A real challenge | Hard and identifiable, over kinds and conditions (6.3) | **Restated: for Pierre** (question D) |
 | **L9**, each variant group right | No mark that skips the juveniles | Coverage of kinds, widened to finer taxa | **Kept**, widened |
@@ -649,7 +684,7 @@ This study sets no number and fits none.
 | REE-26 (a wrong pick across ranks) | What the bars take is the proof at each step: S5's stopped walk. Nothing more is needed from the path |
 | REE-27 (the species exams, the ultimate exam) | Built and decided. In the model the box, the group exam and the ultimate exam are the unit exam's form at three more places; their own numbers move to the declared claim |
 | REE-245 (the draw before Open Water) | Its gate reads the bar. It becomes reach on the prediction; S3 already drops its numbers |
-| REE-112 (the placement test) | The selection's own first questions for a player who says they know (5.7). Its opt-in stays the player's choice |
+| REE-112 (the placement test) | Inside the names shown, the selection's own first questions for a player who says they know (5.7). Asking outside them stays its own route, rule L4's named exception (5.2). Its opt-in stays the player's choice |
 | REE-253 (questions that do not count) | Not needed by the path: a certificate's question counts like any other, as rule L9 has it |
 | REE-362 (compound formats) | Which formats exist for a player is limit 4 of section 5.2; no gate on the bar (its decision 6 already says so) |
 | REE-158 (a level's group: per level or per parent?) | Under steps, per parent: a question among other parents' children does not test the child (section 5.6, question G). Under the one-sum tree the per-level reading stays coherent (section 9). Its other open point, the sea slug species that start too early, goes to the weights between depths (question H) |
@@ -669,7 +704,7 @@ intro map, which survey B did not read [doc: "Logged for the admin's player jour
 | K1 | The prediction asks (5.5) | At the first answers of each player on a newly opened finer unit: right − expected under the parent's prediction (S2's J2), and how many answers earlier that prediction put the unit within reach than the bar opened it | Cannot tell: 16 fish genera with 168 answers in all, 5 species answers [B]. Gate: such first answers from enough players on both sides of the level |
 | K2 | The burst (5.4) | Per player, right − expected over the answers after each card against the answers before it; then the same split by how many names were open | **A count that can be made now** on the corals (16 devices), from the intro map's times or the first answer on each unit. Not run |
 | K3 | A name never shown is ruled out (5.2) | Right − expected on questions with a choice the player had not met, against questions whose choices were all met, per player | **A count that can be made now**, small: the Offered column covers 2,551 rows [B] |
-| K4 | An exam answer reads transfer without the selection's bias (6.1) | Right − expected on exam answers against first-met answers of ordinary play, per player | Cannot tell: 29 answers |
+| K4 | An exam drawn as a sample reads transfer without the selection's bias (6.1) | Needs the draw of section 6.3 with its logged chances: the weighted share right on exam answers, per player. Today's exam answers are held out and taken at the hard end, so right − expected on them, against first-met answers of ordinary play, checks the model at that end only | Cannot tell: no exam is drawn as a sample, and 29 answers |
 | K5 | The hardest photo is exposed to what cannot be identified (6.3) | No log needed: for each unit, the photo `examSet` would take, against the photos players reported or REE-194 lists, and against the pooled answers of strong players on it | A count on the content and the pooled statistics. Not run |
 | K6 | The strictness of "learned" (6.2) | Per player and unit: answers from the exam's entry to the mark, runs restarted, marks withdrawn | The replay holds it. Few units have reached an exam |
 | K7 | Evidence flows up (6.4) | S2's J1: answers whose alternatives part from the key at two levels | Cannot tell [S2] |
@@ -696,6 +731,7 @@ intro map, which survey B did not read [doc: "Logged for the admin's player jour
 - It adds I_p (the names shown), F_p (the fringe), C_p (the candidates) and the action show(G).
 - The policy draws an action, not always a question (the plan's section 5.2, last line).
 - The route "exam" is not a reason for a question among others: it is a second sampling rule, outside the value.
+- C_p is defined per route: a live game and the placement test ask outside I_p (rule L4's exception).
 - It reads S2's "proof of a node" as the proof at a step node, over the specimens under it.
 
 ### 10.7 Rules and decisions this study challenges
