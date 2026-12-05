@@ -24,7 +24,7 @@ photos = [p for g in BONUS for k in ('views', 'more') for L in X[g].get(k, {}).v
 oid = lambda p: re.search(r'(\d+)$', p['o']).group(1)
 ids, grade = sorted({oid(p) for p in photos}), {}
 for B in inat.chunks(ids, 200):
-    for o in inat.get('https://api.inaturalist.org/v1/observations?per_page=200&id=' + ','.join(B))['results']:
+    for o in inat.get(inat.V2 + 'observations?per_page=200&fields=id,quality_grade&id=' + ','.join(B))['results']:
         grade[str(o['id'])] = o['quality_grade']
 n = 0
 for p in photos:

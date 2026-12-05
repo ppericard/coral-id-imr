@@ -15,6 +15,13 @@ than PACE between two requests to one host, whichever module asked.
                               or account.
     chunks(xs, n)             xs in lists of n (n ids a request: `id=`, `taxon_id=`, /taxa/a,b,c).
     calls                     requests sent so far, by host (the request counts of #784).
+    V2                        the API every tool asks (REE-122); a v2 reply holds only the `fields=` asked. SITE: the
+                              website, whose clock is the API's (SHARED): one request a second in all.
+    taxon_names(get, ids)     {taxon: its names [{id, name, lexicon, position, is_valid}]}: v2 has no list of names (v1's
+                              all_names), the website's taxon_names.json has the same rows, 30 taxa a request.
+    taxa_search(get, query, fields, inactive)   /taxa, the active taxa then the inactive ones (v2 has no is_active=any).
+    taxa_walk(get, query, fields, active)       every taxon of a root, by id windows with a total check (v2 /taxa has no
+                              order_by and no stable pages).
 
 The batched counts (rule C7: "observations/species_counts on a family rather than one call per species"), each exactly
 what the one-taxon request it replaces would answer:
@@ -42,8 +49,10 @@ from collections import Counter
 UA = "coral-id-imr/1.0 (IMR Reef ID)"  # the project, no personal address or account
 HEADERS = {"User-Agent": UA, "Accept": "application/json"}
 API = "https://api.inaturalist.org/"
-V1, V2 = API + "v1/", API + "v2/"
+V2 = API + "v2/"  # the API every tool asks (REE-122: v1 is gone from the tools); `fields=` says what a reply holds
+SITE = "https://www.inaturalist.org/"  # the website's taxon_names.json: the names list v2 does not give (taxon_names below)
 PACE = {"api.inaturalist.org": 1.0, "www.marinespecies.org": 0.3}  # seconds between two requests to one host
+SHARED = {"www.inaturalist.org": "api.inaturalist.org"}  # one clock for both iNaturalist hosts: about one request a second in all
 DEFAULT_PACE = 1.0
 WAITS = (5, 15, 30, 60, 120)  # the pauses before each retry
 RETRY_MAX = 300  # a Retry-After longer than this is cut to it
@@ -52,6 +61,10 @@ BATCH = 100  # taxa per species_counts request (the URL stays short)
 OBS_PAGE = 200  # observations per page (iNaturalist's most)
 OBS_BATCH_PAGES = 5  # pages of observations a batch of observer_counts reads at most
 OBS_BATCH_TAXA = 100  # taxa per batch of observer_counts
+COUNT_FIELDS = "count,taxon.id,taxon.ancestor_ids"  # what a species_counts row is read for (leaf_counts, presence)
+NAMES_PAGE = 200  # names per page of taxon_names.json (its most)
+NAMES_BATCH = 30  # taxa per taxon_names request (a page holds 200 names, a taxon has 10 to 60)
+TAXA_PAGE = 500  # taxa per page of /taxa
 
 
 def chunks(xs, n):
@@ -74,6 +87,7 @@ class Client:
         self.calls = Counter()
 
     def wait_turn(self, host):
+        host = SHARED.get(host, host)
         p = self.pace.get(host, DEFAULT_PACE)
         if host in self.last:
             left = self.last[host] + p - self.clock()
@@ -152,7 +166,8 @@ def leaf_counts(get, taxa, query, batch=BATCH, estimate=False):
     for B in chunks(taxa, batch):
         rows, page, want = [], 1, set(B)
         while True:
-            d = get(f"{V1}observations/species_counts?taxon_id={','.join(map(str, B))}&{q}&per_page=500&page={page}") or {}
+            d = get(f"{V2}observations/species_counts?taxon_id={','.join(map(str, B))}&{q}&per_page=500&page={page}"
+                    f"&fields={COUNT_FIELDS}") or {}
             rows += d.get("results") or []
             if page * 500 >= (d.get("total_results") or 0) or not d.get("results"):
                 break
@@ -222,3 +237,79 @@ def observer_counts(get, est, query, solo, pages=None, per=None):
     for x in rest:
         out[x] = solo(x)
     return out
+
+
+# ---------------------------------------------------------------- taxa and their names (REE-122: what v2 lacks)
+
+
+def taxon_names(get, ids, batch=NAMES_BATCH):
+    """{taxon id: [{id, name, lexicon, position, is_valid}]}: every name iNaturalist holds for each taxon, as v1's
+    `taxa/<ids>?all_names=true` listed them in `names`. API v2 has no such list (checked against its OpenAPI 2.2.0 and
+    live, 2026-12-04: `names`, `all_names`, `taxon_names` and `fields=all` return nothing of the kind), so it comes from
+    the website's taxon_names.json, which holds the same rows: `lexicon` is its `parameterized_lexicon` ("english",
+    "scientific-names"), the form v1 gave. `batch` taxa a request (taxon_id[]=a&taxon_id[]=b), NAMES_PAGE names a page,
+    read to the end (the pages are in a fixed order: checked, two reads of one page agree). A taxon with no name has no
+    key."""
+    out = {}
+    for B in chunks(sorted(set(ids)), batch):
+        want, seen, page = set(B), set(), 1
+        while True:
+            d = get(f"{SITE}taxon_names.json?" + "&".join(f"taxon_id%5B%5D={i}" for i in B)
+                    + f"&per_page={NAMES_PAGE}&page={page}")
+            if not isinstance(d, list):
+                raise ValueError(f"taxon_names.json answered {type(d).__name__}, not a list of names (page {page}, taxa {B[:3]}...)")
+            for r in d:
+                if r["taxon_id"] not in want:
+                    raise ValueError(f"taxon_names.json gave a name of taxon {r['taxon_id']}, not one asked for: {B[:3]}...")
+                if r["id"] in seen:
+                    continue
+                seen.add(r["id"])
+                out.setdefault(r["taxon_id"], []).append({"id": r["id"], "name": r["name"], "lexicon": r.get("parameterized_lexicon") or "",
+                                                          "position": r.get("position"), "is_valid": r.get("is_valid")})
+            if len(d) < NAMES_PAGE:
+                break
+            page += 1
+    for rows in out.values():
+        # v1 listed names of one position by ascending id (checked live on 49 fish species, 2026-12-04); the site's rows
+        # come in no such order, and a caller sorting by position keeps the list's order among equal positions.
+        rows.sort(key=lambda n: n["id"])
+    return out
+
+
+def taxa_search(get, query, fields, inactive=False, per_page=30):
+    """The results of `taxa?<query>` (q=, rank=, taxon_id=...), the active taxa first and, with inactive=True, then the
+    inactive ones: v1's `is_active=any`, which v2 refuses (it takes true or false only), as two requests."""
+    out = []
+    for active in ("true", "false") if inactive else ("true",):
+        out += (get(f"{V2}taxa?{query}&is_active={active}&per_page={per_page}&fields={fields}") or {}).get("results") or []
+    return out
+
+
+def taxa_walk(get, query, fields, active=True, per_page=TAXA_PAGE):
+    """Every taxon `taxa?<query>` matches with is_active=active, whatever their number, each once. v2's /taxa has no
+    `order_by`, its results come in no fixed order and its pages are not stable (checked live, 2026-12-04: two reads of
+    page 1 differ; walking by the highest id of each page read half of Scleractinia's species), so the list is read by
+    id windows: a window (id_above, id_below) that holds more taxa than a page is cut at the middle id of the page read,
+    both halves asked, until each fits one page. The rows are kept by id; the total of the first request must be what
+    was kept, or the walk fails (a gap or an overlap would show here), never a short list."""
+    url = f"{V2}taxa?{query}&is_active={'true' if active else 'false'}&per_page={per_page}&fields={fields}"
+    rows, todo, total = {}, [(0, None)], None
+    while todo:
+        lo, hi = todo.pop()
+        d = get(url + f"&id_above={lo}" + (f"&id_below={hi}" if hi else "")) or {}
+        res, n = d.get("results") or [], d.get("total_results") or 0
+        if total is None:
+            total = n
+        for t in res:
+            rows[t["id"]] = t
+        if n > per_page:
+            ids = sorted(t["id"] for t in res)
+            mid = ids[len(ids) // 2] if ids else 0
+            if not ids or mid <= lo or (hi and mid >= hi):
+                raise ValueError(f"taxa window ({lo}, {hi}) holds {n} taxa but cannot be cut: {query}")
+            todo += [(mid, hi), (lo, mid)]
+        elif len(res) != n:
+            raise ValueError(f"taxa window ({lo}, {hi}) says {n} taxa and gave {len(res)}: {query}")
+    if len(rows) != total:
+        raise ValueError(f"taxa walk of {query} kept {len(rows)} taxa of {total}: windows overlapped or left a gap")
+    return sorted(rows.values(), key=lambda t: t["id"])

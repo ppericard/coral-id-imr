@@ -28,7 +28,7 @@ def rec(i, name, auth, status='accepted', valid=None, rank='Species', fam='Fa', 
     return {'AphiaID': i, 'scientificname': name, 'authority': auth, 'status': status, 'valid_name': valid or name,
             'valid_AphiaID': i if not valid else 2, 'rank': rank, 'family': fam, 'genus': genus, 'class': 'Gastropoda'}
 def get(url):
-    asked.append(url.split('/rest/')[-1].split('/v1/')[-1].split('?')[0])
+    asked.append(url.split('/rest/')[-1].split('/v2/')[-1].split('?')[0])
     if 'AphiaRecordsByAphiaIDs' in url:
         return [rec(1, 'Aa bb', 'X, 1900')]
     if 'AphiaRecordsByNames' in url and 'Aa' in url and 'Species' not in url:

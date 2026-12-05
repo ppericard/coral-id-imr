@@ -392,11 +392,13 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
     let r = Math.exp((-x * x) / 2) * e.cb * (held && Math.abs(x) <= 1 ? e.sb : 1);
     // Photo memory (docs/LEARNING.md "Photo memory"): a photo already shown weighs e^offset of its memory bucket (core.js
     // MEM, the subject's pmem), dividing out the odds memory adds to a right answer on it: soft, the least remembered
-    // come first. A reference-level photo never seen (core.js refLevel: judged ease 4 or 5 with the reference look,
+    // come first. Capped at 1, e^min(0, offset): a bucket fitted harder than new (the corals' "shown, never right") never
+    // weighs a photo above what it would weigh with no memory, so a missed photo is not pushed back
+    // (docs/decisions/2026-12-05-missed-photo-weight-cap.md); the expectation keeps the offset itself. A reference-level photo never seen (core.js refLevel: judged ease 4 or 5 with the reference look,
     // whatever its source) weighs the subject's calibration ref times more (SUBJECTS calib: 3 for fish, 1 for the
     // corals), whoever took it: no photo weighs more for its source (rule P1).
     if (!k) r *= (1 + 1.5 * hot) * (e.ref && ONE.ref ? cal.ref : 1);
-    else if (!memT) r *= Math.exp(pm[memBucket(k)]);
+    else if (!memT) r *= Math.exp(Math.min(0, pm[memBucket(k)]));
     if (V.on) r *= V.f(p);
     return hardF < 1 ? r * (1 - hard(p) * (1 - hardF)) : r;
   };
@@ -2074,9 +2076,10 @@ function nextTarget(list, draw = weighted) {
 // (selector A) and the bracket around the aim (selector B). Nothing is served from it: the selectors read the player's state
 // and the draw's views, write nothing (no seen mark, no lastQs, no queue, no key), and draw their random numbers from a
 // generator of their own, so the served sequence on a seed is the same with SHADOW on or off. SHADOW 0 turns it off.
-// SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes.
+// SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
+// version's line: docs/LEARNING.md "Selection in shadow").
 const SHADOW = 1;
-const SEL_V = 1;
+const SEL_V = 2;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
