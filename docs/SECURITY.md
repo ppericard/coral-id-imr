@@ -399,10 +399,11 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   refusal, whose caller is nobody known), the migration by `script`, never a name; the target of a request is written
   as its id, never the name it carries.
   No rights change is without its rows (`rightsWrite_`, one write, above). A change written whose rows never were (the
-  script stopped between the two) is found by its next try, which writes that `ok` row instead of `held` or `none`
-  (`grantAudited_`, `joinsAudited_`, `rightsAudited_`: the group's last `rights <group id>` row and the older
-  `right+` / `right-` rows after it, a role group's rights from the migration counted without one). Any other row that
-  cannot be written is a line in the Deploy log (`roleLog_`, the same line at most once an hour), never silent.
+  script stopped between the two) is found, for an admin grant and a membership, by its next try, which writes that
+  `ok` row instead of `held` or `none` (`grantAudited_`, `joinsAudited_`). A role or an assignment has no such recovery
+  (rule W27; Pierre accepted the window of a few milliseconds on 2026-11-30, Q-a, and on 2026-12-05 06:35 Manila asked
+  to stop devising ways not to lose rights): the tab is the truth, a repeat of what it holds answers `held` and writes
+  nothing more, any other request is a fresh one. Any other row that cannot be written is a line in the Deploy log (`roleLog_`, the same line at most once an hour), never silent.
 - **No editor or trainer ever gets a GitHub token that can push** (Q342): their later steps go through this script.
 
 ## The Alerts tab in the admin (v152)

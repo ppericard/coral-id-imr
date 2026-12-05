@@ -295,8 +295,8 @@ test("a group's rights change whose Audit rows cannot be written is taken back; 
     ],
     'then nothing more'
   );
-  // A change saved without its rows (a try stopped between the two writes: the script killed): the next call that
-  // carries the rights writes them, its members' too; a rename alone writes none.
+  // A change saved without its rows (a try stopped between the two writes: the script killed) is not recovered (rule W27,
+  // Pierre 2026-11-30 Q-a): the tab is the truth, so a repeat of what it holds answers ok and writes nothing more.
   run(
     s,
     `roleTab_().getRange(roleTab_().getRange(2, 1, roleTab_().getLastRow() - 1, 1).getValues().findIndex(r => r[0] === '${ro}') + 2, 3).setValue('content, live, cohorts')`
@@ -304,14 +304,8 @@ test("a group's rights change whose Audit rows cannot be written is taken back; 
   assert.deepStrictEqual(rows(s, 'Role defs').find(r => r[0] === ro)[2], 'content, live, cohorts');
   const n2 = rightRows(tr).length;
   assert.ok(edit(s, tr, {n: 'Hosts'}).ok);
-  assert.strictEqual(rightRows(tr).length, n2);
   assert.ok(edit(s, tr, {rights: [R('content'), R('live'), R('cohorts')]}).ok);
-  const CLH = [R('content'), R('live'), R('cohorts')].join(',');
-  assert.deepStrictEqual(rightRows(tr).slice(n2), [
-    [by, `role ${ro}`, IMR, 'ok', ro, N + 'content,live', N + 'content,live,cohorts'],
-    [by, `rights (via ${tr})`, IMR, 'ok', T, CL, CLH],
-    [by, `rights (via ${tr})`, IMR, 'ok', A, CL, CLH]
-  ]);
+  assert.strictEqual(rightRows(tr).length, n2, 'no row written for what the tab already holds');
   // Its last right taken away: its role taken from it.
   failAudit(s);
   assert.strictEqual(edit(s, solo, {rights: []}).error, 'server');

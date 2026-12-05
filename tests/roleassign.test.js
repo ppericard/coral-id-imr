@@ -333,47 +333,12 @@ test('a role given to one account: bound to its code, at its scope, a role holdi
   );
 });
 
-test("an assignment's scope written by a try stopped before its rows: the retry writes them, from the scope its last row gave", () => {
+test('a repeat of an applied request is held with no new rows; a change written without its rows is not recovered: the tab is the truth (rule W27)', () => {
   const s = loadCodeGs();
   save(s, 'Ana');
   const g = make(s, 'Hosts', {rights: [R('live', AT_FISH)]}).group.id;
   assert.strictEqual(join(s, 'Ana', g).n, 1);
-  // The scope widened to the instance in the tab, its Audit rows never written (the script killed between the two).
   const sh = s.sheets.Assignments,
-    i = sh.rows.findIndex(r => r && r[0] === g);
-  sh.rows[i][2] = IMR;
-  assert.ok(can(s, 'Ana', 'live', AT_CORAL));
-  const n0 = full(s).length;
-  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live')], token: TOK}).ok);
-  const ro = sh.rows[i][1];
-  assert.deepStrictEqual(
-    full(s)
-      .slice(n0)
-      .filter(x => x[1] !== 'groupEdit')
-      .map(x => x.slice(1)),
-    [
-      [`assign ${ro} ${g}`, IMR, 'ok', g, R('live', AT_FISH), R('live')],
-      [`rights (via ${g})`, IMR, 'ok', auid(s, 'Ana'), R('live', AT_FISH), R('live')]
-    ]
-  );
-  // Then audited as it stands: nothing more.
-  const n1 = full(s).length;
-  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live')], token: TOK}).ok);
-  assert.deepStrictEqual(
-    full(s)
-      .slice(n1)
-      .map(x => x[1]),
-    ['groupEdit']
-  );
-});
-
-test('a group edit written by a try stopped before its rows (its role and scope, or its last role taken): the retry writes them from the state last audited', () => {
-  const s = loadCodeGs();
-  save(s, 'Ana');
-  const g = make(s, 'Hosts', {rights: [R('live', AT_FISH)]}).group.id;
-  assert.strictEqual(join(s, 'Ana', g).n, 1);
-  const A = auid(s, 'Ana'),
-    sh = s.sheets.Assignments,
     i = sh.rows.findIndex(r => r && r[0] === g),
     ro = sh.rows[i][1];
   const since = n =>
@@ -381,26 +346,31 @@ test('a group edit written by a try stopped before its rows (its role and scope,
       .slice(n)
       .filter(x => x[1] !== 'groupEdit')
       .map(x => x.slice(1));
-  // Its role's rights and its scope both written, its rows never (the script killed between the two).
-  s.sheets['Role defs'].rows.find(r => r && r[0] === ro)[2] = 'content';
-  sh.rows[i][2] = IMR;
+  // A repeat of what is applied writes no row.
   let n = full(s).length;
-  assert.ok(confirmed(s, {groupEdit: g, rights: [R('content')], token: TOK}).ok);
-  assert.deepStrictEqual(since(n), [
-    [`role ${ro}`, IMR, 'ok', ro, 'Hosts rights: live', 'Hosts rights: content'],
-    [`assign ${ro} ${g}`, IMR, 'ok', g, R('content', AT_FISH), R('content')],
-    [`rights (via ${g})`, IMR, 'ok', A, R('live', AT_FISH), R('content')]
-  ]);
-  // Its last role taken from the tab, its rows never: the retry with no right writes them.
-  sh.rows.splice(i, 1);
-  assert.ok(!can(s, 'Ana', 'content'));
+  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live', AT_FISH)], token: TOK}).ok);
+  assert.deepStrictEqual(since(n), []);
+  // The scope widened to the instance in the tab, its Audit rows never written (the script killed between the two): a
+  // request for the state the tab holds is a repeat, held, and writes nothing (Pierre accepted that window, 2026-11-30).
+  sh.rows[i][2] = IMR;
+  assert.ok(can(s, 'Ana', 'live', AT_CORAL));
+  n = full(s).length;
+  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live')], token: TOK}).ok);
+  assert.deepStrictEqual(since(n), []);
+  // Any other request is a fresh one, from the tab.
+  assert.ok(confirmed(s, {groupEdit: g, rights: [R('live', AT_FISH)], token: TOK}).ok);
+  assert.deepStrictEqual(
+    since(n).map(x => x.slice(0, 5)),
+    [
+      [`assign ${ro} ${g}`, AT_FISH, 'ok', g, R('live')],
+      [`rights (via ${g})`, AT_FISH, 'ok', auid(s, 'Ana'), R('live')]
+    ]
+  );
+  assert.ok(!can(s, 'Ana', 'live', AT_CORAL));
+  // The last role taken, then taken again: the second finds nothing to change.
   n = full(s).length;
   assert.ok(confirmed(s, {groupEdit: g, rights: [], token: TOK}).ok);
-  assert.deepStrictEqual(since(n), [
-    [`unassign ${ro} ${g}`, IMR, 'ok', g, R('content'), '-'],
-    [`rights (via ${g})`, IMR, 'ok', A, R('content'), '-']
-  ]);
-  // Then audited as it stands: nothing more.
+  assert.strictEqual(since(n).filter(x => /^unassign /.test(x[0])).length, 1);
   n = full(s).length;
   assert.ok(confirmed(s, {groupEdit: g, rights: [], token: TOK}).ok);
   assert.deepStrictEqual(since(n), []);

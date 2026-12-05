@@ -1219,9 +1219,12 @@ Every rights change goes through one write, `rightsWrite_`, the only code that w
 assignments and the memberships of the groups that hold a role. It simulates the change, writes it, then its Audit rows
 in one write of the tab (one `setValues` after the tab's last row, under the script lock its caller holds; every other
 Audit write takes the same lock for its one append, `audit_`, so none is overwritten); rows that cannot be written take
-the change back and answer an error (`server`), and its retry makes it. A change written by a try stopped before its
-rows (the script killed between the two) is found by its next try, which writes them, its holders' too (`auditLast_`,
-`grantAudited_`, `joinsAudited_`). Its rows say who, what, when, its scope, about whom, and before and after: an
+the change back and answer an error (`server`), and its retry makes it. An admin grant or a membership written by a try
+stopped before its row (the script killed between the two) is found by its next try, which writes that row
+(`grantAudited_`, `joinsAudited_`). A role or an assignment has no such recovery (rule W27, Pierre 2026-11-30 Q-a, and
+2026-12-05 06:35 Manila: «Arrête d'anticiper des problèmes sur les droits qui n'existent pas»): the few milliseconds in
+which its Audit rows can be missing are accepted, the tab is the truth, a repeat of what it holds answers `held` and
+writes nothing more, and any other request is a fresh one. Its rows say who, what, when, its scope, about whom, and before and after: an
 account's whole rights (`grant` / `revoke admin`, `join` / `leave <group id>`, `assign` / `unassign <role id> <audit
 id>`, `rights (via <group or role id>)` for each account whose rights a group's or a role's change changes; `-` for
 none), a group's rights (`assign` / `unassign <role id> <group id>`, the rights its roles give it), a role's (`role
@@ -1339,8 +1342,8 @@ betas and rights.
   `(account removed)` for rule D7, `(migration)`); for a group's rights, its role's and its assignment's rows (`role
   <role id>`, `assign <role id> <group id>`: "Rights and the Audit tab" above), then one `rights (via <group id>)` row
   per member whose rights change. The rows before the roles (`rights <group id>`, `right+` / `right-`) stay as they
-  were, read by nothing. A membership, a role or an assignment written or removed without its `ok` row answers an
-  error, and its retry writes that row, its members' too (`joinsAudited_`, `auditLast_`). A failed `groupMake` with
+  were, read by nothing. A membership written or removed without its `ok` row answers an error, and its retry writes
+  that row (`joinsAudited_`); a role or an assignment is what its tab holds (rule W27: no recovery from the Audit rows). A failed `groupMake` with
   rights is taken back with its group: the same request makes it.
 - Settings and rights stay in separate groups in practice (Staff a board, Trainers `live`), never mixed by the admin
   page.
