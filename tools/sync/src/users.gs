@@ -51,6 +51,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration
+      rolesNow_();  // roles-migration
       const gs = groupState_(), d = gs.defs.find(x => x.id === g);
       if (!d) return {ok: false, error: 'group'};
       if (!can_(who, d.rights.length ? 'grant' : 'players', INST_SCOPE_)) return {ok: false, error: 'token'};
@@ -79,6 +80,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration
+      rolesNow_();  // roles-migration
       return groupDo_(p, who);
     } finally { lock.releaseLock(); }
   }
@@ -163,6 +165,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration: the account's roles are its groups' before it changes
+      rolesNow_();  // roles-migration: its groups' rights are their roles' before it changes
       // {userArchive: {from, into}, token} → the player's record moves to an archive name (to keep an account played
       // under old rules apart and start over under the name): RAs row, saved progress, By genus, answers and reports,
       // marked Board -2 (ARCHIVED). An archive is kept, never used in normal operation (liveRows_). The code hash is tied

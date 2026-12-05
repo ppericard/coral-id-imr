@@ -89,6 +89,10 @@ const ONCE_ = {
   // The instance's roles made groups that carry their rights (rightsMigrate_), unless a change made them first.
   rights: () => rightsMigrate_(),
   // rights-migration: end
+  // roles-migration: begin
+  // The groups' rights made roles and assignments (rolesMigrate_), unless a rights change made them first.
+  roles: () => rolesMigrate_(),
+  // roles-migration: end
   // backuptwice-migration: begin
   // The backup's single weekly trigger replaced by its two (installBackup); an Alerts line says what to delete by hand if
   // one cannot be removed.
