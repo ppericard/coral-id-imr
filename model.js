@@ -653,7 +653,7 @@ function drawnChances(ws, idx, m) {
     return Math.min(1, p1 + p2 + w * (T - x));
   });
 }
-// The generator's record of a question's offers (photoSet; the record's keys, core.js SEL_KEYS): gv its version, ob the
+// The generator's record of a question's offers (photoSet; logged as the record's g, core.js genPack): gv its version, ob the
 // offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's chance to be among the
 // offers (drawnChances on the weights sc, given the question's single-view and calibration coins); mb each one's photo
 // memory for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once,

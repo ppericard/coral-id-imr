@@ -392,41 +392,42 @@
   // running balance moved it off the aim in force, of the chances of the question's offers (SEL_OFS at most, the first the
   // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
   // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
-  // The offer generator (model.js photoSet, genRec; REE-395) adds, one entry an offer in of's order: gv its version
-  // (model.js GEN_V), ob each offer's observation tag (5 characters), si each one's chance to be among the offers, sv each
-  // one's chance to be served given them, mb each one's photo memory bucket (memBucket, one digit an offer), and cq 1 on a
-  // calibration question (rule L3's exploring share). ob, si, sv and mb list as many offers, of too when it is there.
+  // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
+  // entry an offer in of's order, each offer's observation tag, its chance to be among the offers, its chance to be served
+  // given them and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  const SEL_KEYS = [
-      'v',
-      't',
-      'ta',
-      'tb',
-      'r',
-      'pp',
-      'pd',
-      'wa',
-      'of',
-      'gv',
-      'ob',
-      'si',
-      'sv',
-      'mb',
-      'cq',
-      'bf',
-      's0',
-      'r0',
-      'sa',
-      'sb',
-      'fb',
-      'pl'
-    ],
+  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
     SEL_MAX = 400;
+  // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version, the
+  // offers' 5-character observation tags joined, their chances to be among the offers and to be served given them (each
+  // to 3 significant digits, no leading 0, by commas), one memory bucket digit an offer, then c on a calibration question:
+  // "1 k3f9a01xzqp0c7d .412,.137,.0815 .889,.111,0 010". One key, about half the characters of six (the answer's stored
+  // queue: tools/answercost-budget.json).
+  const genNum = x => {
+    const t = String(Number(Number(x).toPrecision(3)));
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  const genPack = (gen, sv) =>
+    [gen.gv, gen.ob.join(''), gen.si.map(genNum).join(','), sv.map(genNum).join(','), gen.mb, ...(gen.cq ? ['c'] : [])].join(' ');
+  // g read back: {gv, ob, si, sv, mb, cq}, or null when it does not check (SEL_OFS offers at most, as many in each field).
+  function genRead(g) {
+    if (typeof g !== 'string' || g.length > 200) return null;
+    const f = g.split(' ');
+    if ((f.length !== 5 && !(f.length === 6 && f[5] === 'c')) || !/^[1-9][0-9]?$/.test(f[0])) return null;
+    const n = f[1].length / 5,
+      nums = t =>
+        t.split(',').map(x => (/^[0-9.e-]{1,9}$/.test(x) && isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1 ? Number(x) : NaN)),
+      si = nums(f[2]),
+      sv = nums(f[3]);
+    if (!Number.isInteger(n) || n < 1 || n > SEL_OFS || !/^[0-9a-z]+$/.test(f[1]) || !new RegExp(`^[0-3]{${n}}$`).test(f[4])) return null;
+    if (si.length !== n || sv.length !== n || [...si, ...sv].some(isNaN)) return null;
+    return {gv: Number(f[0]), ob: f[1].match(/.{5}/g), si, sv, mb: f[4], cq: f.length === 6 ? 1 : 0};
+  }
   function selCheck(x) {
     if (!isObj(x)) return null;
     const chance = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1,
@@ -443,12 +444,7 @@
         pd: chance,
         wa: count,
         of: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
-        gv: v => Number.isInteger(v) && v >= 1 && v <= 99,
-        ob: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(o => typeof o === 'string' && /^[0-9a-z]{5}$/.test(o)),
-        si: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
-        sv: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
-        mb: v => typeof v === 'string' && /^[0-3]{1,6}$/.test(v),
-        cq: v => v === 1,
+        g: v => !!genRead(v),
         bf: v => SEL_FBS.includes(v),
         s0: pick,
         r0: v => SEL_ROUTES.includes(v),
@@ -464,9 +460,8 @@
       if (!ok[k](x[k])) return null;
       o[k] = Array.isArray(x[k]) ? x[k].slice() : x[k];
     }
-    // the offers' lists, one entry an offer each
-    const n = ['of', 'ob', 'si', 'sv', 'mb'].filter(k => o[k] !== undefined).map(k => o[k].length);
-    if (n.some(m => m !== n[0])) return null;
+    // as many offers in g as in of
+    if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at

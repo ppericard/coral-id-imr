@@ -290,7 +290,7 @@ test("a pair's worth in the duel slipped in: the model's confusion score, higher
 test("the record keeps the bracket's keys, in order, and the sheet keeps them whole", () => {
   assert.deepStrictEqual(
     [...C.SEL_KEYS],
-    ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'gv', 'ob', 'si', 'sv', 'mb', 'cq', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl']
+    ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl']
   );
   const rec = {
     v: 4,

@@ -3594,7 +3594,8 @@ function selPP(q) {
 // served on the proposals so far (an Again or a duel proposed earlier and not served); with none it is this question's
 // first offer. x: the record's keys (core.js SEL_KEYS: of, bf when no offer was in the band, s0 and r0 for a base; tb is
 // no longer sent: the target is the aim in force). gen: the generator's record of the offers (model.js genRec, photoSet's
-// gen), logged with sv, each offer's chance to be served given them (model.js servedChances), when it lists these offers.
+// gen), logged as g (core.js genPack) with each offer's chance to be served given them (model.js servedChances), when it
+// lists these offers.
 function brkServe(A, qs, r, base, must, gen = null) {
   // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
   // choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
@@ -3619,7 +3620,7 @@ function brkServe(A, qs, r, base, must, gen = null) {
     x: {
       pp: r2(ps[pk.i]),
       of: ps.map(r2),
-      ...(gen && gen.ob.length === qs.length ? {...gen, sv: servedChances(qs.length, pk).map(x => Number(x.toPrecision(3)))} : {}),
+      g: gen && gen.si && gen.ob.length === qs.length ? genPack(gen, servedChances(qs.length, pk)) : undefined,
       bf: pk.fb === '' || pk.fb === 'one' ? undefined : pk.fb,
       ...(base ? brkBase(base) : {})
     }

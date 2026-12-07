@@ -31,16 +31,17 @@ function recordOf(cx) {
   return o && typeof o === 'object' && o.s ? C.selCheck(o.s) : null;
 }
 // The offers of record s, keys: the unit's observation keys (p.o, else p.f) to match the tags against (none: unmatched).
-// null when the record has no generator's keys (before gv, or a route the bracket does not build).
+// null when the record has no generator's text g (core.js genRead; before it, or a route the bracket does not build).
 function offersOf(s, keys = []) {
-  if (!s || !s.gv || !Array.isArray(s.ob)) return null;
+  const g = s && C.genRead(s.g);
+  if (!g) return null;
   const byTag = new Map();
   for (const k of new Set(keys)) byTag.set(tagOf(k), [...(byTag.get(tagOf(k)) || []), k]);
   return {
-    gv: s.gv,
+    gv: g.gv,
     route: s.r,
-    calibration: s.cq === 1,
-    offers: s.ob.map((tag, i) => {
+    calibration: g.cq === 1,
+    offers: g.ob.map((tag, i) => {
       const m = byTag.get(tag) || [];
       return {
         i,
@@ -48,10 +49,10 @@ function offersOf(s, keys = []) {
         key: m.length === 1 ? m[0] : null,
         keys: m,
         p: Array.isArray(s.of) ? s.of[i] : null,
-        si: Array.isArray(s.si) ? s.si[i] : null,
-        sv: Array.isArray(s.sv) ? s.sv[i] : null,
-        mb: s.mb ? Number(s.mb[i]) : null,
-        memory: s.mb ? MEMORY[Number(s.mb[i])] : null
+        si: g.si[i],
+        sv: g.sv[i],
+        mb: Number(g.mb[i]),
+        memory: MEMORY[Number(g.mb[i])]
       };
     })
   };

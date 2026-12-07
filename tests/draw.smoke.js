@@ -492,20 +492,22 @@ const server = http.createServer((req, res) => {
               (r.r !== 'draw' && (r.pp < r.t - SHADOW_BAND - 0.011 || r.bf === 'hard'))
             )
               fails.push(`the bracket's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
-            // The generator's keys (model.js genRec; REE-395): one entry an offer, the served offer's chance to be served
-            // above 0, the chances served summing to 1.
-            if (r.gv) {
+            // The generator's text (model.js genRec, core.js genPack; REE-395): one entry an offer, the served offer's
+            // chance to be served above 0, the chances served summing to 1.
+            if (r.g) {
               routes.gen = (routes.gen || 0) + 1;
+              const g = genRead(r.g);
               if (
-                r.gv !== GEN_V ||
-                r.ob.length !== r.of.length ||
-                !r.of.some((p, j) => p === r.pp && r.sv[j] > 0) ||
-                Math.abs(r.sv.reduce((x, y) => x + y, 0) - 1) > 0.002 ||
-                !r.si.every(x => x > 0)
+                !g ||
+                g.gv !== GEN_V ||
+                g.ob.length !== r.of.length ||
+                !r.of.some((p, j) => p === r.pp && g.sv[j] > 0) ||
+                Math.abs(g.sv.reduce((x, y) => x + y, 0) - 1) > 0.002 ||
+                !g.si.every(x => x > 0)
               )
                 fails.push(`the generator's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
             }
-          } else if (r.of || r.bf || r.tb || r.gv)
+          } else if (r.of || r.bf || r.tb || r.g)
             fails.push(`selection record of answer ${i} (${a.m}): the bracket's keys on route ${r.r}`);
           // every offer's chance is the scorer's own: the one served equals the planned prediction of its record (above:
           // of includes pp, and pp is pd within 0.02), whichever way it was read (quiz.js brkServe, model.js offerP)

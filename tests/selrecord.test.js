@@ -120,11 +120,12 @@ for (const subject of ['coral', 'fish'])
         assert.strictEqual(g.ob[j], R.tagOf(p.o || p.f), 'the reader tags as the app does');
       });
       cal += g.cq === 1;
-      // log: the record as brkServe sends it (of, the generator's keys, sv), kept by the sheet (selCheck) in the Context
+      // log: the record as brkServe sends it (of, and g: the generator's record with sv), kept by the sheet (selCheck) in
+      // the Context
       const ps = set.alts.map((a, j) => 0.6 + 0.1 * j),
         pk = F.bracketPick(ps, 0.85, 0.85, ctx.Math.random),
-        sv = [...F.servedChances(m, pk)].map(x => Number(x.toPrecision(3))),
-        sl = {...F.selRec({v: F.SEL_V, t: 0.85, r: 'draw', pp: ps[pk.i], of: ps, ...g, sv})},
+        sv = [...F.servedChances(m, pk)],
+        sl = {...F.selRec({v: F.SEL_V, t: 0.85, r: 'draw', pp: ps[pk.i], of: ps, g: C.genPack(g, sv)})},
         kept = C.selCheck(JSON.parse(JSON.stringify(sl))),
         cell = JSON.stringify({b: 'x', v: 300, s: kept});
       assert.deepStrictEqual(kept, JSON.parse(JSON.stringify(sl)), 'the sheet keeps it whole');
@@ -137,7 +138,7 @@ for (const subject of ['coral', 'fish'])
         assert.strictEqual(o.key, p.o || p.f, `offer ${j} found again`);
         assert.strictEqual(o.p, ps[j]);
         assert.strictEqual(o.si, g.si[j]);
-        assert.strictEqual(o.sv, sv[j]);
+        assert.ok(Math.abs(o.sv - sv[j]) <= 0.0005 * Math.max(sv[j], 1e-9) + 1e-12, `${o.sv} / ${sv[j]}`);
         assert.strictEqual(o.memory, R.MEMORY[Number(g.mb[j])]);
       });
     }
@@ -147,24 +148,31 @@ for (const subject of ['coral', 'fish'])
     assert.ok(!('gen' in F.photoSet(n, null, 0, 4, 'k4', null, 0)));
   });
 
-test('the sheet checks the new keys, and a record with offers of every kind stays under the cap', () => {
+test("the generator's text: packed and read back, checked by the sheet, a record of every kind under the cap", () => {
   const base = {v: 4, t: 0.85, r: 'draw', pp: 0.84, of: [0.71, 0.84, 0.93]},
-    gen = {gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [0.123, 0.0456, 0.00789], sv: [0, 0.714, 0.286], mb: '013', cq: 1},
-    rec = {...base, ...gen};
+    gen = {gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [0.123, 0.0456, 0.00789], mb: '013', cq: 1},
+    g = C.genPack(gen, [0, 0.714, 0.286]),
+    rec = {...base, g};
+  assert.strictEqual(g, '1 a1b2c00z9xqqqqq .123,.0456,.00789 0,.714,.286 013 c');
+  assert.deepStrictEqual({...C.genRead(g)}, {...gen, sv: [0, 0.714, 0.286]});
+  assert.strictEqual(C.genRead(C.genPack({...gen, cq: 0}, [1, 0, 0])).cq, 0);
+  assert.deepStrictEqual(C.genRead(C.genPack({...gen, si: [1.234e-7, 1, 0.5]}, [1, 0, 0])).si, [1.23e-7, 1, 0.5], 'a tiny chance kept');
   assert.deepStrictEqual(C.selCheck(rec), rec);
   for (const bad of [
-    {gv: 0},
-    {gv: 1.5},
-    {ob: ['ABCDE', 'x', 'y']},
-    {ob: ['abcdef', '00z9x', 'qqqqq']},
-    {si: [0.1, 2, 0.1]},
-    {sv: [0.5, 0.5]},
-    {mb: '014'},
-    {mb: '01'},
-    {cq: true},
-    {cq: 0}
+    '0 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 013',
+    '1.5 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 013',
+    '1 A1B2C00z9xqqqqq .1,.1,.1 0,1,0 013',
+    '1 a1b2c00z9xqqqq .1,.1,.1 0,1,0 013',
+    '1 a1b2c00z9xqqqqq .1,2,.1 0,1,0 013',
+    '1 a1b2c00z9xqqqqq .1,.1,.1 .5,.5 013',
+    '1 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 014',
+    '1 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 01',
+    '1 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 013 x',
+    '1 a1b2c00z9xqqqqq .1,=1,.1 0,1,0 013',
+    '1 a1b2c00z9x .1,.1 0,1 01', // two offers, three in of
+    1
   ])
-    assert.strictEqual(C.selCheck({...rec, ...bad}), null, JSON.stringify(bad));
+    assert.strictEqual(C.selCheck({...rec, g: bad}), null, JSON.stringify(bad));
   // the longest the bracket sends today: every key of a draw, 33-character ids (REE-311), each chance at full length
   const X = 0.123,
     id = 'coral:species:' + 'x'.repeat(19),
@@ -176,12 +184,7 @@ test('the sheet checks the new keys, and a record with offers of every kind stay
       pp: 0.84,
       pd: 0.84,
       of: [0.71, 0.84, 0.93],
-      gv: 1,
-      ob: ['a1b2c', '00z9x', 'qqqqq'],
-      si: [X / 1000, X / 1000, X / 1000],
-      sv: [X, X, X],
-      mb: '013',
-      cq: 1,
+      g: C.genPack({gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [X / 1000, X / 1000, X / 1000], mb: '013', cq: 1}, [X, X, X]),
       bf: 'hard',
       s0: [id, 0.71],
       r0: 'again',

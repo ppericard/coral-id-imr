@@ -99,12 +99,7 @@ nothing back: rule D4).
 | `pd` | the prediction as scored: the scorer's `e` with its format's offset (`core.js` `holdE`), to 0.01 |
 | `wa` | an Again's waiting age: the answers since its mix-up was queued |
 | `of` | the chances of the offers the bracket chose among, 6 at most, the first the one draw's own ([docs/LEARNING.md "The bracket"](../LEARNING.md#the-bracket)) |
-| `gv` | the offer generator's version (`model.js` `GEN_V`), raised whenever the way `photoSet` samples a question's offers changes. It and the five keys below come from the generator (`model.js` `genRec`; [the decision](../decisions/2026-12-07-selection-record-generator.md)), on the questions the bracket builds as several offers; each list has one entry an offer, in `of`'s order |
-| `ob` | each offer's observation, as a 5-character tag (`model.js` `obsTag`: a hash of its key, `p.o` else `p.f`), in the order drawn; `tools/studies/ree395/selrecord.js` matches it against the unit's observations |
-| `si` | each offer's chance to be among the offers: drawn without replacement, each draw proportional to `photoSet`'s weights left (`model.js` `drawnChances`), given the question's single-view and calibration coins; 3 significant digits |
-| `sv` | each offer's chance to be served given the offers (`model.js` `servedChances`): in a bracket the two mixed have `ph` and `1 - ph`, otherwise the one served has 1; 3 significant digits |
-| `mb` | each offer's photo memory for the player, one digit an offer: its colony's bucket (`core.js` `memBucket`): 0 new, 1 missed (shown, never right), 2 right once, 3 right twice or more |
-| `cq` | 1 on a calibration question (rule L3's exploring share, `model.js` `CAL.RATE`), whose offers are colonies never seen |
+| `g` | the offer generator's record, one text (`core.js` `genPack`, read back by `genRead`; `model.js` `genRec`; [the decision](../decisions/2026-12-07-selection-record-generator.md)), on the questions the bracket builds as several offers. Fields apart by a space, one entry an offer in `of`'s order: the generator's version (`model.js` `GEN_V`, raised whenever the way `photoSet` samples a question's offers changes); each offer's observation as a 5-character tag, joined (`model.js` `obsTag`: a hash of its key, `p.o` else `p.f`; `tools/studies/ree395/selrecord.js` matches it against the unit's observations); each offer's chance to be among the offers (drawn without replacement, each draw proportional to `photoSet`'s weights left, `model.js` `drawnChances`, given the question's single-view and calibration coins), by commas; each offer's chance to be served given the offers (`model.js` `servedChances`: in a bracket the two mixed have `ph` and `1 - ph`, otherwise the one served has 1), by commas; each offer's photo memory for the player, one digit an offer, its colony's bucket (`core.js` `memBucket`: 0 new, 1 missed, shown and never right, 2 right once, 3 right twice or more); then `c` on a calibration question (rule L3's exploring share, `model.js` `CAL.RATE`). Chances to 3 significant digits, no leading 0. One text rather than six keys: half the characters, for the answer's stored queue (`tools/answercost-budget.json`) |
 | `bf` | why no offer was in the band around the aim: `hard`, `easy`, `gap` (none when one was) |
 | `r0`, `s0` | when the baseline rule would have served an Again or a duel proposed before this question and not served: `r0` its route, `s0` its `[unit, chance]` when it was drawn. Without them the baseline's question is the first offer (`of`). |
 | `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
@@ -112,9 +107,9 @@ nothing back: rule D4).
 | `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |
 
 For example `{"b":"1234-ab12cd3","r":16,"f":3,"v":263,"s":{"v":1,"t":0.85,"r":"draw","pp":0.77,"pd":0.78,"sa":["coral:genus:Montipora",0.81],"sb":["coral:genus:Porites",0.9],"pl":"k3x9a0b2"}}`.
-A question the bracket built carries the generator's keys after `of`, for example
-`"of":[0.84,0.71,0.93],"gv":1,"ob":["k3f9a","01xzq","p0c7d"],"si":[0.412,0.137,0.0815],"sv":[0.889,0.111,0],"mb":"010"` (about
-100 characters added for three offers, `cq` 7 more). An answer of another game (live, a surprise card) has no `s`. A row with `f` 3 or more, logged by a script that keeps the
+A question the bracket built carries the generator's text after `of`, for example
+`"of":[0.84,0.71,0.93],"g":"1 k3f9a01xzqp0c7d .412,.137,.0815 .889,.111,0 010"` (about 55 characters added for three
+offers). An answer of another game (live, a surprise card) has no `s`. A row with `f` 3 or more, logged by a script that keeps the
 record, and no `s` means its question had none; a row logged before it (or `f` under 3) does not say. The build is the one that recorded the answer, not the one
 that sent it (`av`, per request): an answer queued offline and sent after an update keeps its own. A live answer is
 recorded when it is logged (`live.js` `liveFlush`), so its build is the one that logged it. Rows logged before the
