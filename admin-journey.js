@@ -222,7 +222,9 @@ const jUtcText = o =>
 // jlocal: end
 const jDate = t => dateText(t, 'dm'), // one formatter per format (admin.js dateText), so admin pages load fast
   jTime = t => dateText(t, 'dmhm'),
-  jPts = x => (x == null ? '–' : `${x > 0 ? '+' : ''}${Math.round(100 * x)} pts`);
+  jPts = x => (x == null ? '–' : `${x > 0 ? '+' : ''}${Math.round(100 * x)} pts`),
+  // A unit's "vs expected", starred when some of its answers have no scoring record (their expected has no format offset).
+  jScore = s => jPts(s.score) + (s.raw ? ' <small title="Expected without the format offset for some answers">*</small>' : '');
 // A unit on a journey or in a session, as Analyses › Learning › Answer log names it: admin.js
 // repUnit, a coral genus in italics with its page, another subject's unit once its entries are read (admin.js fishAdmin)
 // by its name (a family plain, a genus or species in italics, its id's prefix off) with its family's page in Tree; an IMR
@@ -254,14 +256,17 @@ function journeyOf(R, L = slateOf(DATA)) {
   const {exp, raw} = jExpCurve(R, JOURNEY.WIN);
   let seen = 0;
   R.forEach((r, i) => {
-    const [, t, g, a, ok, , , e] = r;
-    const s = (G[g] = G[g] || {n: 0, ok: 0, first: i, t0: t, res: 0, en: 0, h: '', inst: {}, given: 0});
+    const [, t, g, a, ok] = r;
+    const s = (G[g] = G[g] || {n: 0, ok: 0, first: i, t0: t, res: 0, en: 0, raw: 0, h: '', inst: {}, given: 0});
     s.n++;
     s.ok += ok;
     s.h = (s.h + ok).slice(-10);
-    if (typeof e === 'number') {
-      s.res += ok - e;
+    // The answer's score against the full prediction (jPred), raw where it has no scoring record (s.raw counts those).
+    const p = jPred(r);
+    if (p) {
+      s.res += ok - p[0];
       s.en++;
+      if (!p[1]) s.raw++;
     }
     if (s.n === 1 && slate.has(g)) {
       seen++;
@@ -639,7 +644,7 @@ function renderJourney(name, anonId = '') {
       .slice(0, JOURNEY.TOP);
   const gl = L =>
     L.length
-      ? `<table class="adm-tbl">${L.map(([g, s]) => `<tr><td>${jUnit(g)}</td><td class="n">${pct(s.ok, s.n)}</td><td class="n">${jPts(s.score)}</td><td class="n">${s.n}</td></tr>`).join('')}</table>`
+      ? `<table class="adm-tbl">${L.map(([g, s]) => `<tr><td>${jUnit(g)}</td><td class="n">${pct(s.ok, s.n)}</td><td class="n">${jScore(s)}</td><td class="n">${s.n}</td></tr>`).join('')}</table>`
       : `<p class="note">Not enough answers yet (${JOURNEY.MIN} per ${esc(ASUBJ.one)}).</p>`;
   const mixes = Object.entries(J.mix)
     .sort((a, b) => b[1] - a[1])
@@ -717,7 +722,7 @@ function renderJourney(name, anonId = '') {
           .slice(0, 2)
           .map(([x, n]) => `${jUnit(x)} ${n}×`)
           .join(', ');
-        return `<tr><td>${jUnit(g)}${g in LRN ? ` <span class="adm-jlearn" title="Learned (mastery exam passed)${lrnAt[g] != null ? ': ' + esc(jTime(R[lrnAt[g]][1])) : ''}">learned</span>` : ''}${J.slate.has(g) ? '' : ` <small>${jOffSlate(g, J.slate)}</small>`}</td>${full ? `<td class="n">${cardCell(g, s)}</td>` : ''}<td class="n" title="${esc(jTime(s.t0))}">#${s.first + 1} · ${jDate(s.t0)}</td><td class="n">${s.n}</td><td>${pct(s.ok, s.n)} ${sbar(s.ok, s.n, s.ok / s.n < 0.5 ? 'bad' : '')}</td><td class="n${s.score != null && s.score < -0.1 ? ' warnc' : ''}">${jPts(s.score)}</td>${RP ? `<td class="n">${genProg(g)}</td>` : ''}<td>${dots(s.h)}</td><td>${inst}</td></tr>`;
+        return `<tr><td>${jUnit(g)}${g in LRN ? ` <span class="adm-jlearn" title="Learned (mastery exam passed)${lrnAt[g] != null ? ': ' + esc(jTime(R[lrnAt[g]][1])) : ''}">learned</span>` : ''}${J.slate.has(g) ? '' : ` <small>${jOffSlate(g, J.slate)}</small>`}</td>${full ? `<td class="n">${cardCell(g, s)}</td>` : ''}<td class="n" title="${esc(jTime(s.t0))}">#${s.first + 1} · ${jDate(s.t0)}</td><td class="n">${s.n}</td><td>${pct(s.ok, s.n)} ${sbar(s.ok, s.n, s.ok / s.n < 0.5 ? 'bad' : '')}</td><td class="n${s.score != null && s.score < -0.1 ? ' warnc' : ''}">${jScore(s)}</td>${RP ? `<td class="n">${genProg(g)}</td>` : ''}<td>${dots(s.h)}</td><td>${inst}</td></tr>`;
       })
       .join('')}</tbody></table></div></section>`;
 
@@ -905,13 +910,14 @@ function sessionFacts(L, B, o = {}) {
     t1 = L[L.length - 1][1],
     inS = t => typeof t === 'number' && t >= t0 - SESS.EDGE && t <= t1 + SESS.EDGE,
     asked = new Set(B.map(r => r[2])),
-    E = L.filter(r => typeof r[7] === 'number'),
+    // The expectation as the Journey's chart has it: the full prediction (admin-journey-pure.js), raw where no scoring record.
+    X = jExpMean(L),
+    XC = jExpCurve(L, SESS.WIN),
     met = [],
     M = {},
     MX = {},
     PH = {},
-    acc = [],
-    exp = [];
+    acc = [];
   let run = 0,
     best = 0,
     end = 0;
@@ -933,10 +939,8 @@ function sessionFacts(L, B, o = {}) {
         .sort((a, b) => (b[1] ?? -99) - (a[1] ?? -99));
       if (fs.length && !PH[fs[0][0]]) PH[fs[0][0]] = {f: fs[0][0], d: fs[0][1], g: r[2], a: r[3], i};
     }
-    const W = L.slice(Math.max(0, i - SESS.WIN + 1), i + 1),
-      We = W.filter(x => typeof x[7] === 'number');
+    const W = L.slice(Math.max(0, i - SESS.WIN + 1), i + 1);
     acc.push(i < 4 ? null : W.reduce((n, x) => n + x[4], 0) / W.length);
-    exp.push(i < 4 || !We.length ? null : We.reduce((n, x) => n + x[7], 0) / We.length);
   });
   const S = o.saved,
     count = re => {
@@ -946,7 +950,8 @@ function sessionFacts(L, B, o = {}) {
   return {
     n: L.length,
     ok: L.filter(r => r[4]).length,
-    exp: E.length ? E.reduce((n, r) => n + r[7], 0) / E.length : null,
+    exp: X.exp,
+    expRaw: X.raw, // the mean leaves the format's offset out for some answer (no scoring record)
     t0,
     t1,
     gap: B.length ? t0 - B[B.length - 1][1] : null,
@@ -980,7 +985,8 @@ function sessionFacts(L, B, o = {}) {
     exam: count(/\|x$/),
     typed: count(/^quiz\|(.*\|)?t(\||$)/),
     acc,
-    expS: exp,
+    expS: XC.exp,
+    rawS: XC.raw,
     ach: !S
       ? S
       : Object.entries(S.ach || {})
@@ -1100,7 +1106,7 @@ function sessionSummary(id, L, name, o = {}) {
 
   // The summary in words: what the session brought, then what was hard.
   const said = [
-    `${F.n} answer${F.n === 1 ? '' : 's'} in ${sessLen(L)}, ${pct(F.ok, F.n)} right${F.exp != null ? ` where ${Math.round(100 * F.exp)}% was expected` : ''}.`
+    `${F.n} answer${F.n === 1 ? '' : 's'} in ${sessLen(L)}, ${pct(F.ok, F.n)} right${F.exp != null ? ` where ${F.expRaw ? 'about ' : ''}${Math.round(100 * F.exp)}% was expected` : ''}.`
   ];
   if (F.met.length)
     said.push(F.met.length <= 3 ? `Met ${names(F.met.map(x => x[1]))} for the first time.` : `Met ${F.met.length} new ${esc(ASUBJ.many)}.`);
@@ -1123,14 +1129,17 @@ function sessionSummary(id, L, name, o = {}) {
   // question, a ★ at a genus learned; a session too short for a curve shows its answers as dots.
   // The scale: from under the session's lowest point (SESS.PAD, rounded down to 10) to 100%, so its evolution shows
   // (0-100% would squash it). On desktop the chart takes the left of the panel, the lists the right.
-  const vals = [...F.acc, ...F.expS].filter(v => v != null).map(v => v * 100),
+  const [sFull, sRaw] = jExpLines({exp: F.expS, raw: F.rawS}),
+    hasSRaw = sRaw.some(v => v != null),
+    vals = [...F.acc, ...F.expS].filter(v => v != null).map(v => v * 100),
     lo = vals.length ? Math.max(0, Math.min(90, Math.floor((Math.min(...vals) - SESS.PAD) / 10) * 10)) : 0,
     pw = Math.min(innerWidth - 84, ($v.clientWidth || 900) - 48),
     chart =
       F.n >= 5
-        ? `<h4>Right answers, last ${SESS.WIN} <span class="adm-jkey"><i class="acc"></i>right <i class="exp"></i>expected${F.met.length ? ' <b class="adm-sdot">○</b>first question' : ''}</span></h4>${journeyChart(
+        ? `<h4>Right answers, last ${SESS.WIN} <span class="adm-jkey"><i class="acc"></i>right <i class="exp"></i>expected${hasSRaw ? ' <i class="exp raw"></i>no format offset' : ''}${F.met.length ? ' <b class="adm-sdot">○</b>first question' : ''}</span></h4>${journeyChart(
             [
-              {v: F.expS.map(v => (v == null ? null : v * 100)), cls: 'exp'},
+              {v: sFull, cls: 'exp'},
+              {v: sRaw, cls: 'exp raw'},
               {v: F.acc.map(v => (v == null ? null : v * 100)), cls: 'acc'}
             ],
             100,
@@ -1243,7 +1252,7 @@ function sessionSummary(id, L, name, o = {}) {
       ['Answers', F.n],
       [
         'Right',
-        `${pct(F.ok, F.n)}${F.exp != null ? ` <small class="adm-sexp" title="Expected">exp. ${Math.round(100 * F.exp)}%</small>` : ''}`
+        `${pct(F.ok, F.n)}${F.exp != null ? ` <small class="adm-sexp" title="${F.expRaw ? 'Expected, format offset not logged for some answers' : 'Expected'}">exp. ${Math.round(100 * F.exp)}%${F.expRaw ? '*' : ''}</small>` : ''}`
       ],
       ...(RP ? [['Progress', sp ? `${sp.pct[0]}% → ${sp.pct[1]}%` : '…']] : [])
     ])}

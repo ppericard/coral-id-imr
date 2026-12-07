@@ -26,13 +26,18 @@
     });
     return {exp, raw};
   }
+  // The mean expectation over the answers L (a session's), {exp, raw}: null when none has an e; raw as jExpCurve's.
+  function jExpMean(L) {
+    const E = L.map(jPred).filter(Boolean);
+    return {exp: E.length ? E.reduce((n, x) => n + x[0], 0) / E.length : null, raw: E.some(x => !x[1])};
+  }
   // The curve as two lines in percent: the full prediction, and the stretch that averages a raw e, which reaches one point
   // into each neighbour so the two lines join.
   const jExpLines = J => [
     J.exp.map((v, i) => (v == null || J.raw[i] ? null : v * 100)),
     J.exp.map((v, i) => (v == null || !(J.raw[i] || J.raw[i - 1] || J.raw[i + 1]) ? null : v * 100))
   ];
-  const API = {jPred, jExpCurve, jExpLines};
+  const API = {jPred, jExpCurve, jExpMean, jExpLines};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);
