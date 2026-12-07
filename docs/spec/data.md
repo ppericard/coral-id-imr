@@ -15,7 +15,7 @@ Written only by `tools/datajson.py` `dump()` (rule W16): one top-level key per l
 `gen`, `course`, `cand`, `x` and `x.gen` (compact JSON within a line, key order kept, a trailing newline), so edits to
 different genera merge cleanly. `python3 tools/datajson.py` rewrites the file in that layout and `--check` (the PR
 check, run in CI) fails when it is not; the app only parses the file, so the layout does not matter to it. The IMR
-instance's fields (`imrg`, and each genus's `n`, `ig`, `imr`, `mn`, `sl`, `rsl` and `qt`) and its lecture's look-alike pairs (in `look` and
+instance's fields (`imrg`, and each genus's `n`, `ig`, `imr`, `mn`, `sl`, `rsl`, `qt` and `qn`) and its lecture's look-alike pairs (in `look` and
 `lsrc`) are a copy of its coral layer, laid on by `dump()` and by the rewrite; `--check` also fails when `data.json`
 is not as its layers give it ("The instance's layer", below).
 
@@ -92,6 +92,34 @@ not clear, a person honoured, a meaning shared with another genus's root, an IMR
 `tests/roots.test.js`: every meaning cites a dictionary link, the parts spell the name, a fit is one of its tips, a
 warning another genus's; `tests/pages.smoke.js` checks the line on Goniastrea's sheet. The fish genera carry the same `root`
 ([fish.md › Name roots of the fish genera](fish.md#name-roots-of-the-fish-genera)).
+
+### Species notes
+
+What a unit's species and names say to a player, each line with its sources (rule C2;
+[decision record](../decisions/2026-12-07-species-notes.md)). Two optional fields, written only by
+`tools/apply_species_notes.py` from the hand-kept `tools/species_notes.json`, and drawn by shared helpers that name no
+unit (rule S1). The format is the same for any unit of any subject; today the writer fills coral genera.
+
+- **`tax`** (the sources' layer, true everywhere): one record of notes on the unit's taxonomy. Only `spp` is built:
+  - `spp`, the box of species that look different: `h` its heading; `l` its lines in order, each a line `{t, s}` or a
+    species row `{n, t, s, p}`: `t` the text (plain, `*words*` in italics: a scientific name), `s` its sources, each
+    `[name, where]` or `[name, where, address]` (`where` may be `""`), `n` the species' accepted name, `p` the photo of
+    it shown beside its line (a photo id of the unit's, whose sure species is `n`: Pierre's own or not a genus-level
+    identification, `app.js` `coralTaxon`).
+  - Room kept for REE-398, not built: the species count and the former names, beside `spp` in the same record.
+- **`qn`** (the instance's layer, `tools/instances/<id>/coral.json`, laid on `data.json` like `qt`): the line under the
+  unit's ID tips, `{h, t, s}` as above, `h` its bold opening. It is the instance's own words (it may name the place,
+  "two species at Dauin"), never IMR's: set apart from the tips by a rule, with its own sources (rules C1, C2).
+
+`idtips.js` `sppBox` draws `spp` on the genus sheet right under the ID tips box (`learn.js` `viewGenus`): the heading,
+the lines, the species side by side each with its photo above its line (the photo opens in the viewer with its credit,
+rule P5; a photo the unit no longer has leaves its line alone), then every line's sources once. `idtips.js` `qnLine`
+draws `qn` wherever `tipsList` draws the tips (the genus sheet, the ID tips view, the feedback's More, Compare, the Lab's
+tips), with its sources except on a Learn list card (bare). The writer stops on a line with no source, a species that is
+not an accepted species of the genus (`tools/taxonomy.json`), a photo that is not one of the genus's in `data.json` or
+not a sure photo of that species, a species of a `qn` line not confirmed in the country (`data/presence.json`, rule
+C8), or a `qn` line on a genus with no ID tips of the instance's; `--check` exits 1 when the files differ from it
+(`tests/speciesnotes.test.js`).
 
 ### A photo record
 
@@ -507,7 +535,8 @@ instance's, in `tools/instances/imr/`, but for `course.json`, which is served be
   PDF species have no name, section, pages or cheatsheet rank, so the list no longer confirms a species near Dauin.
 - **`coral.json`**: `imrg` (the 11 IMR lecture groups), `gen` {genus: `n` (its number on the IMR slate, 0 for a starred
   genus), `ig`, `imr`, `mn`, `sl` and `rsl` (its Lecture 6 slide numbers and review slide numbers, when it has them),
-  `qt` (its short ID tips, condensed from the lecture notes: `tools/id_tips.txt`)} and `pairs`, the IMR
+  `qt` (its short ID tips, condensed from the lecture notes: `tools/id_tips.txt`), `qn` (the line under them, the
+  instance's own words: "Species notes", above)} and `pairs`, the IMR
   lecture's look-alike pairs {`"A|B"` (sorted): {`src`, `look`}}: `src` the pair's `lsrc` line, the same on both genera
   (`IMR Lecture 6: …`, the lecture's words, 6 pairs; `Same IMR lecture group: …`, its groups, 7 pairs), `look` {genus:
   the other genus's place in that genus's `look`}, a genus whose `look` does not list the other left out (a pair can be

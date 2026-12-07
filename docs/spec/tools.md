@@ -428,6 +428,11 @@ subject is a test case, not the definition of the target.
   `data.json` `ap` / `apsrc` on every coral record (`--check`: exit 1 when they differ,
   `tests/tellapart.test.js`; `--list`: the pairs with what the data says of each genus). Shown in the feedback sheet:
   [quiz.md › The feedback sheet](quiz.md#the-feedback-sheet).
+- **`apply_species_notes.py`**: a genus's species notes. It checks the hand-kept `tools/species_notes.json` (a source
+  for every line, accepted species of the genus, each species photo one of the genus's own whose species is sure, the
+  species of a line under the ID tips confirmed in the country) and writes `data.json` `tax` and the instance's coral
+  layer `qn` (`--check`: exit 1 when they differ, `tests/speciesnotes.test.js`):
+  [data.md › Species notes](data.md#species-notes).
 - **`apply_imr_corrections.py`**: four IMR wordings Pierre corrected after the plain sentences' sources: Seriatopora,
   Lobactis, Heliofungia, Herpolitha (lecture notes, review slides, mnemonic, `sum`, `check` → `info`; the ID tips in
   `id_tips.txt`).

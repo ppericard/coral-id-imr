@@ -88,8 +88,9 @@ FISH_SPECIES_SRC = "slides"  # the one value of a species' src the layer holds
 FISH_TOP = ("start", "look")
 # A genus's fields that are the instance's, and where they sit in data.json's record: n (its slate number, 0 for a starred
 # genus) after tr, then ig, imr and mn after it; sl (its lecture slides) after lsrc, then qt (its ID tips) and rsl (its
-# review slides) each right after sl, which puts qt after rsl. The order of the entries is the order they are laid.
-CORAL_AFTER = {"n": "tr", "ig": "n", "imr": "ig", "mn": "imr", "sl": "lsrc", "qt": "sl", "rsl": "sl"}
+# review slides) each right after sl, which puts qt after rsl; qn (the line under its ID tips, which may name the
+# instance's place: tools/apply_species_notes.py) after qt. The order of the entries is the order they are laid.
+CORAL_AFTER = {"n": "tr", "ig": "n", "imr": "ig", "mn": "imr", "sl": "lsrc", "qt": "sl", "rsl": "sl", "qn": "qt"}
 CORAL_TOP_AFTER = {"imrg": "key"}
 CORAL_PAIR_AFTER = {"look": "crit", "lsrc": "levels"}  # where a genus's look and lsrc sit, should a record lack them
 COURSE_AFTER = {"course": "traits", "cmp": "cand"}  # where data.json has always had the lecture's photo records
