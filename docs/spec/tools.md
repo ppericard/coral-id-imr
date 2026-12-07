@@ -19,7 +19,9 @@ written with `tools/datajson.py`.
 - **`tree_section.py`**: the builds' generic `tree` section (Pierre, 2026-11-13, Q339-Q341): each subject's Key and WoRMS
   classifications as `data/<subject id>-tree.json`, built from its sources (`fish.json`, `seaslug.json`, or `data.json` and
   `data/names.json`) by one module with one adapter per data shape (`SUBJECTS`), written by the tools that write the sources
-  (`build_fish.py`, `seaslug_game.py`, `taxonomy.py`, `datajson.py` `dump`) or by running it alone; `--check` fails on a section
+  (`build_fish.py`, `seaslug_game.py`, `taxonomy.py`, `datajson.py` `dump`) or by running it alone. Every subject's
+  section also holds the Lineage view, the WoRMS lineage of `tools/taxonomy.json` `lineage` with every level inert
+  (`lineage_view`; [data.md › The taxonomic lineage](data.md#the-taxonomic-lineage)). `--check` fails on a section
   that is missing or out of date (run by `tests/treesection.test.js`), `--print SUBJECT [FILE ...]` prints one from other
   files. The admin reads them ([admin-tree.md › The tree section](admin-tree.md#the-tree-section-toolstree_sectionpy)).
 - **`sync_core.py`**: copies `core.js` into `tools/sync/Code.gs` between its BEGIN / END markers (`--fix`), or checks
@@ -395,6 +397,14 @@ subject is a test case, not the definition of the target.
     the replies cached in `tools/.cache/taxonomy.json`, so a rerun is offline and identical (`--offline`, `--refresh`,
     `--dry`); `--check` (offline, `tests/taxonomy.test.js`) checks the layout, `data/names.json` in step and the copied wording
     against `data.json`. Run it monthly, and before a content pull request that touches names or families.
+  - **The lineage** (`lineage`, `build_lineage`, every subject of `LINEAGE`: the corals' `data.json` genera, the
+    `fish.json` and `seaslug.json` genera): each genus's WoRMS record and classification, with every rank WoRMS gives,
+    from the subject's root, the lowest common ancestor of its genera
+    ([data.md › The taxonomic lineage](data.md#the-taxonomic-lineage)). The genus AphiaIDs the repository holds (the
+    section's own, else the subject file's `ref`; WoRMS by name, the subject's phylum as the homonym guard, only for a
+    genus with none), then `AphiaClassificationByAphiaID` for each genus, about one request a second, cached with the rest. The monthly run refreshes it, and `--lineage` refreshes it alone. `--check` fails, offline, when a genus
+    has no path to its root, a node has no genus under it, or the root is not the lowest common ancestor
+    (`tests/lineage.test.js`). After the file, the tool writes every subject's tree section, whose Lineage view reads it.
   - **Its readers**: `inat_taxon(genus)`, the iNaturalist taxon `fetch_local.py`, `cand_gaps.py` and `coral_presence.py`
     search for a genus (`gen.<genus>.inat.id`: no search by name, no homonym guard; a genus the file does not hold, or
     with an inactive taxon, is skipped and said so; another taxon only by Pierre's decision); `aliases(name)`, through
