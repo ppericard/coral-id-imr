@@ -386,11 +386,7 @@ function takeBack(n, need, pics, held, ok) {
 // PICKD.P in that format (aimOff); f: its format (core.js fmtOf: 'k4', 'again', 'duel', 'typed'…), whose offset the aim
 // takes (fmtOff, the subject's pfmt). keep: the photos it may show, when not all of them (Find the X: the tiles).
 // alt: how many other observations to offer beside the one drawn (the bracket's offers: quiz.js planPhoto), as alts.
-// bs: the bracket's shift (bracketShift: the running balance's), added to shift for the targeting only. It is kept out
-// of the calibration question's condition, which reads the question's own context (a comeback, a hold's ease): a
-// balance off 0 is no reason to stop exploring (rule L3). A calibration question is aimed at the bracket's target too.
-function photoSet(n, skip, shift0 = 0, k = 4, f = '', keep = null, alt = 0, bs = 0) {
-  const shift = shift0 + bs;
+function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
@@ -408,7 +404,7 @@ function photoSet(n, skip, shift0 = 0, k = 4, f = '', keep = null, alt = 0, bs =
   // the target, so it never pulls a photo onto a genus still being learned or away from the player's level
   // (docs/LEARNING.md "The calibration set").
   const held = level(n)[0] !== 'new' && !shaky(n),
-    calQ = !shift0 && held && Math.random() < CAL.RATE,
+    calQ = !shift && held && Math.random() < CAL.RATE,
     single = calQ || Math.random() < singleP(n, shift),
     s = P[n] || {},
     ro = s.ro || [],
@@ -2357,7 +2353,8 @@ const offerP = (t, a, shown) => {
 // The selection record (core.js SEL_KEYS, selCheck; docs/reviews/2026-12-02-selection-record-design.md section 2.1), its keys
 // in their order: v the policy version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the
 // prediction as scored, wa an Again's waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the
-// pool's stamp; from the bracket served (quiz.js brkServe): tb its target when the balance moved it, of its offers' chances,
+// pool's stamp; from the bracket served (quiz.js brkServe): of its offers' chances (tb, the target off the aim, is no
+// longer sent since the running balance was cut; the sheet still keeps it),
 // bf why it could not bracket, s0 and r0 what the baseline rule would have served. A key with no value is left out.
 const selRec = o => Object.fromEntries(SEL_KEYS.filter(k => o[k] !== undefined && o[k] !== '').map(k => [k, o[k]]));
 const r2 = x => Math.round(x * 100) / 100;
@@ -2402,9 +2399,10 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
 // The bracket, the rule served (docs/LEARNING.md "The bracket"; the decision: docs/decisions/2026-12-07-bracket-served.md).
 // A question of the photo quiz's ordinary draw, an Again or a duel slipped in is built as several complete offers (the same
 // unit, format and choices, each on another observation: photoSet alt), each scored with the full prediction (plannedP's
-// pp); the one served is chosen so that the chance served sits at the aim on average, per player:
-// - the target Ts is the aim in force (shadowAim's T', the opening hold's ease in it) plus the running balance, kept
-//   within SHADOW_BAND of the aim T (bracketAim);
+// pp); the one served is chosen so that its expected chance is the aim, question by question:
+// - the target Ts is the aim in force (shadowAim's T', the opening hold's ease in it), per question: nothing is carried
+//   from one question to the next (bracketAim). A running balance was cut under rule W27 (Codex's third finding on it):
+//   a planned question dropped or redrawn could leave its count behind;
 // - among the offers within SHADOW_BAND of T, the nearest below Ts (L) and the nearest at or above it (H) are mixed, H with
 //   the chance (Ts - pL) / (pH - pL), so the expected chance is Ts (bracketPick); with one side only, the nearest to Ts on
 //   it (fb one);
@@ -2412,29 +2410,17 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
 //   (gap), the least likely when all are too easy (easy); but an Again or a duel whose offers are all too hard is not
 //   served (bracketServes; quiz.js planPhoto: the Again waits in its queue, as a pair out of reach does). The unit of the
 //   ordinary draw is the draw's (weight, with its soft reach), so a unit out of reach is still asked now and then, under
-//   the aim, and its record says so (bf);
-// - the balance is the sum of (aim in force - chance served) over the questions the bracket served, kept within SHADOW_BAND
-//   and left as it is by a fallback out of the band, so a debt no offer can pay is not carried (bracketStep). It reads the
-//   chances served, never the answers: a run of luck moves nothing. In memory, per device and subject (quiz.js planState).
+//   the aim, and its record says so (bf). An Again or a duel is built through photoSet as any question (its reserved
+//   photos taken back included) and judged on its built offers: no preflight (cut under rule W27, its second finding).
 // SERVE 0 serves today's rule again (the frozen baseline: one draw a question, the Again and the duel served as proposed);
 // with SERVE 1 the record keeps what that rule would have served on the same proposals (s0, r0).
 const SERVE = 1;
 const bracketOn = () => !!SERVE;
-let BAL = 0;
-const balNow = () => BAL;
-const balSet = b => (BAL = Number.isFinite(b) ? Math.max(-SHADOW_BAND, Math.min(SHADOW_BAND, b)) : 0);
-// The aim the bracket reads: T, T' and eased as shadowAim's, Ts the target of this question.
+// The aim the bracket reads: T, T' and eased as shadowAim's, Ts the target of this question: the aim in force.
 const bracketAim = () => {
   const A = shadowAim();
-  return {...A, Ts: Math.max(A.T - SHADOW_BAND, Math.min(A.T + SHADOW_BAND, A.Tp + BAL))};
+  return {...A, Ts: A.Tp};
 };
-// The shift (photoSet's, in logits) that aims a question of guess rate g at Ts where the photo draw aims at T': 0 with no
-// balance, so a first question is aimed as ever.
-const bracketShift = ({T, Tp, Ts}, g) => (Ts === Tp ? 0 : aimLogit(T, g) - aimLogit(T + Ts - Tp, g));
-// The record's tb (quiz.js brkServe): the target whenever it is off the aim in force, so whenever bracketShift shifted
-// the photo draw. A record without it drew its first offer (of[0]) as the baseline rule draws it; with it, of[0] and s0
-// are proposals aimed at the target, not the baseline's (docs/LEARNING.md "The bracket").
-const bracketTb = ({Tp, Ts}) => (Ts === Tp ? undefined : Math.round(Ts * 100) / 100);
 // The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket}.
 // rnd: the game's random numbers (one read, in a bracket only). One pass, plain reads: it runs on every question.
 const bracketPick = (ps, T, Ts, rnd = Math.random) => {
@@ -2463,28 +2449,10 @@ const bracketPick = (ps, T, Ts, rnd = Math.random) => {
   if (L >= 0 || H >= 0) return {i: L >= 0 ? L : H, fb: 'one'};
   return below && above ? {i: top, fb: 'gap'} : below ? {i: top, fb: 'hard'} : {i: low, fb: 'easy'};
 };
-// Whether a 2-choice contrast question on unit n, in format f ('again', 'qduel'), can reach the band at all: the chance of
-// its easiest question (reachOf's own: the views together, or one view alone where that can be drawn; dp a drill's view
-// as reachPick's) is at the band's lower edge or above. Read before the question is built (quiz.js planPhoto), so one
-// that cannot is not drawn: a unit within reach (reachOf 1) always can. The photos' difficulty is read with the most
-// favourable photo memory any photo of the unit carries for this player (famOf, never above 0), so the preflight never
-// refuses a question whose full prediction would reach the band: the offers, scored whole, decide the rest.
-const bracketCan = (n, f, T, dp = drawPhotos) => {
-  const D = dp(n);
-  if (!D || !D.lo) return true;
-  const th = ability(n),
-    lo = D.one && D.one.d < D.lo.d && (formatAt(th)[1] > 0 || (level(n)[0] !== 'new' && !shaky(n))) ? D.one : D.lo,
-    mem = Object.values((P[n] || {}).ps || {}).reduce((m, h) => Math.min(m, memFam([h], pmem())), 0);
-  return fullP(th, lo.d + mem, fmtOff(pfmt(), f), 2) >= T - SHADOW_BAND;
-};
-// Whether a pick is at the aim (in the band): what moves the balance.
-const bracketFits = pk => pk.fb === '' || pk.fb === 'one';
 // Whether an Again or a duel is served on its pick: unless all its offers are under the band (fb hard), the case the
 // bracket is there for. One whose offers are all above the band is served as the ordinary draw would serve it (the least
 // likely, fb easy; the likeliest of a gap): a contrast question too easy for the band is no question under the aim.
 const bracketServes = pk => pk.fb !== 'hard';
-// The balance after a question served at the chance p under the aim in force Tp (fb: bracketPick's).
-const bracketStep = (Tp, p, fb) => (fb === '' || fb === 'one' ? balSet(BAL + Tp - p) : BAL);
 // What a look-alike pair weighs in the duel slipped into the photo quiz under the bracket (quiz.js duelPick): its two
 // units' draw weights, times the pair's confusion score for this player (confOf: everyone's mix-up rate on the pair as the
 // prior, the player's own answers on it on top), in place of the baseline's steps of 3, 2 and 1.

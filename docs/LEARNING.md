@@ -644,7 +644,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
 The rule that serves the photo quiz's questions (REE-395; [the decision](decisions/2026-12-07-bracket-served.md), with
 Pierre's words; the design is study B's bracket as the comparison of the two syntheses describes it, PR #1822, sections
 4.4 and 7). The engine is calibrated on its full prediction and was serving under its aim: an Again and a duel at about
-0.75 for an aim of 0.85 (REE-374). The bracket holds the chance served at the aim, on average and per player.
+0.75 for an aim of 0.85 (REE-374). The bracket aims each question's expected chance at the aim. It is a temporary
+rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
 
 - **Where.** The photo quiz outside a comeback: the ordinary draw (as the shadow: no card, exam or unit due after its
   card), an Again and a duel slipped in. `model.js` `SERVE`: 0 serves the baseline rule again (one draw a question, an
@@ -654,49 +655,40 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
   on another observation drawn by the photo draw's own weights (`photoSet` `alt`; the first is the one draw's own, so the
   baseline's question is always among them). Each is scored with the full prediction (`quiz.js` `selPP`, `plannedP`'s
   `pp`: what the scorer will expect of it).
-- **The target.** Ts is the aim in force (T', the opening hold's ease in it) plus the running balance, kept within
-  `SHADOW_BAND` of the aim T (`bracketAim`). The photo draw is aimed at it too (`bracketShift`: the logits between the
-  aim and the target in the question's format; 0 with no balance). It is photoSet's own argument `bs`, for the
-  targeting only: whether a question may be a calibration question (rule L3) reads the question's own context (a
-  comeback, a hold's ease), never the balance; a calibration question is aimed at the target like the others and
-  moves the balance like them.
+- **The target.** Ts is the aim in force (T', the opening hold's ease in it), question by question (`bracketAim`):
+  nothing is carried from one question to the next, and the photo draw is aimed as ever. A running balance (the sum of
+  aim − chance served, moving the next target) was built first and cut under rule W27: Codex found three faults in it
+  in three rounds, each a planned question dropped or redrawn that left its count behind.
 - **The pick** (`bracketPick`). Among the offers within T ± `SHADOW_BAND`, the nearest below Ts and the nearest at or
   above it are mixed, the higher with the chance (Ts − pL)/(pH − pL): the expected chance is Ts, with no coefficient. An
   exact match is taken. With one side only, the nearest to Ts on it (`bf` `one`). With none in the band: the likeliest
   when all are too hard (`hard`) or the offers lie on both sides (`gap`: never a mix of an untenable and a trivial
   question), the least likely when all are too easy (`easy`).
 - **An Again or a duel** is proposed as "One contrast queue" says and is not served when all its offers are under the
-  band (`bracketServes`), nor drawn at all when even its easiest question is under it (`bracketCan`): the Again waits in
-  its queue, the question goes on to the ordinary draw. One too easy for the band is served (the least likely offer): it
+  band (`bracketServes`): the Again waits in its queue, the duel gives way to the ordinary draw. It is built through
+  `photoSet` as any question, so the gate sees what would be served, a reserved photo taken back included. A
+  preflight that refused one before it was built (from the unit's easiest practice question) was cut under rule W27,
+  after its second finding. One too easy for the band is served (the least likely offer): it
   is no question under the aim.
-- **The balance** (`bracketStep`, `balNow`): the sum of (aim in force − chance served) over the questions the bracket
-  served in the band, kept within ± `SHADOW_BAND`; a question served out of the band leaves it as it is, so a debt no
-  offer could pay is not carried. It reads the chances served, never the answers, so a run of luck moves nothing (the
-  diagnosis found the rolling success rate's saw-tooth to be binomial noise). In memory, per device and subject; it is
-  part of the planner's state, so it goes back with the questions planned ahead when they are dropped (`quiz.js`
-  `planState`).
 - **What it does not hold.** The unit of the ordinary draw is still chosen first, by `weight` with its soft reach ("Within
   reach"): a unit out of reach is asked now and then, and its question is served under the aim (`bf` `hard`).
 - **The numbers.** None is new: the band is `SHADOW_BAND` and the offers `SHADOW_OBS`, the shadow's starting values,
   changed only on the real log; an Again's and a duel's proposal rules are `CONTRAST`'s.
-- **The record.** `tb`: the target, whenever the balance moved it off the aim in force (`bracketTb`, so whenever the
-  photo draw was shifted); `of`: the offers' chances, the first the one draw's own; `bf`: why no offer was in the
-  band (`hard`, `easy`, `gap`; none when one was). When the baseline rule would have served an Again or a duel proposed
-  before and not served, `r0` is its route and `s0` its `[unit, chance]` (no `s0` for one not drawn: its chance is under
-  the band). Without `tb`, `of`'s first chance and `s0` are what the baseline rule would have served (its photo draw,
-  on the same state); with `tb` they are proposals already aimed at the target, not the baseline's: the record does not
-  hold the baseline's chance then, and a reading of the baseline's counterfactual keeps the records without `tb`.
-  `SEL_V` 4.
+- **The record.** `of`: the offers' chances, the first the one draw's own, which is what the baseline rule would have
+  served of this question (the same photo draw on the same state); `bf`: why no offer was in the band (`hard`, `easy`,
+  `gap`; none when one was). When the baseline rule would have served an Again or a duel proposed before and not
+  served, `r0` is its route and `s0` its `[unit, chance]`. `tb` (the target off the aim) is no longer sent since the
+  balance was cut; the sheet still keeps it. `SEL_V` 4.
 - **The question and the checks** (rule L11). Mechanics: after a miss, is the chance served at the aim?
   `tests/bracket.test.js` plays a simulated beginner under both rules, with the failure declared before running (a mean
   gap of 0.05, half the gap the diagnosis measured): the baseline serves the Again 0.07 to 0.11 under the aim and the
-  bracket within 0.01 of it, for the corals, the fish and the sea slugs' settings. The simulated player is the model's
+  bracket within 0.04 of it, for the corals, the fish and the sea slugs' settings. The simulated player is the model's
   own: this says what follows from the rule, not what players learn. Regression: the unit tests, the draw and fish
   smokes and the answer cost.
 - **The reading** (rule L12; players as the unit, `SEL_V` 3 against 4, never pooled): per player, the mean `pd` against
   `t`, the right rate against `t`, and the share of the questions within two answers of a miss that are an Again or a
-  duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`
-  on the records without `tb`, and the questions with an `r0`). Gate, rule
+  duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`,
+  and the questions with an `r0`). Gate, rule
   L11's default: about 1,500 answers under `SEL_V` 4 from at least 5 players with at least 100 each. What it should
   show: `pd` within 0.03 of `t` where `bf` is not `hard`, and the right rate moving with it; a claim that the rule
   teaches more is not read from this (the comparison, PR #1822, section 4.5).

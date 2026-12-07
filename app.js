@@ -827,7 +827,7 @@ $v.addEventListener(
           '<p class="note" id="qfail">A photo did not load (connection). <button type="button" class="linkish">Another question</button></p>'
         );
         a.querySelector('#qfail button').onclick = () => {
-          dropPlans(); // the questions planned ahead go, and what they counted with them (the bracket's balance)
+          NEXTQ = null;
           if (typeof pendDone === 'function') pendDone(); // the question whose photo failed is not kept
           route();
         };
@@ -994,9 +994,7 @@ let XON = store.get('reefid-idkey-x', true);
 let DATAST = '';
 function build() {
   GDIFF = {};
-  // a question planned on the old curation could show a photo it now excludes or moves (dropPlans: what the plans counted
-  // goes back with them; quiz.js may not be loaded yet at the first build)
-  if (typeof dropPlans === 'function') dropPlans();
+  NEXTQ = null; // a question planned on the old curation could show a photo it now excludes or moves
   // the flat subject (SUBJECTS flat: the corals), whose content slots apply to data.json
   const S = SUBJECTS.find(x => x.flat),
     d = structuredClone(contentApply(S, RAW, CUR));
@@ -3666,7 +3664,7 @@ document.querySelectorAll('#pq button').forEach(
     (b.onclick = () => {
       PQ = b.dataset.pq;
       store.set('reefid-photo-q', PQ);
-      dropPlans();
+      NEXTQ = null;
       showPQ();
       if (typeof fitStage === 'function') fitStage();
       upsize();

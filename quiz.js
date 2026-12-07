@@ -2392,19 +2392,16 @@ let NEXTQ = null;
 // The genera in play, and the custom quiz's selection: a change of either drops the questions planned with the old ones.
 const planPool = cur => pool().join() + (cur === CUSTOM_H ? '|' + (customSel() || []).join() : '');
 const planKey = (cur, i = 0) => `${cur}|${answersSoFar() + i}|${planPool(cur)}`;
-// bal: the bracket's running balance (model.js balNow), counted when a question is planned, so it goes back with the plans.
 const planState = () => ({
   last,
   lastQs,
   rematch: (Array.isArray(rematch) ? rematch : []).map(r => ({...r})),
   twoAt,
-  twoPair,
-  bal: typeof BAL === 'number' ? BAL : 0
+  twoPair
 });
 function dropPlans() {
   if (NEXTQ) {
     ({last, lastQs, rematch, twoAt, twoPair} = NEXTQ.snap);
-    if (typeof balSet === 'function') balSet(NEXTQ.snap.bal || 0);
   }
   NEXTQ = null;
 }
@@ -3152,7 +3149,7 @@ function introShow(L, start, kind = start ? 's' : 'c', offerAll = start) {
       d.querySelector('[data-all]') &&
       (d.querySelector('[data-all]').onclick = () => {
         introAll('card');
-        dropPlans();
+        NEXTQ = null;
         save();
         d.close('all');
       }),
@@ -3314,13 +3311,6 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       t = !live ? null : reachPick(ask, 'again', drill);
     const ri = rematch.indexOf(r);
     rematch = !live || t ? rematch.filter(x => x !== r) : rematch.map(x => (x === r ? {...x, out: at} : x));
-    // Under the bracket, a pair whose question cannot reach the band (model.js bracketCan) is not drawn: it waits in its
-    // place, as below.
-    if (t && brk && !bracketCan(t, 'again', brk.T, drill ? () => drill[t].view : drawPhotos)) {
-      base0 = base0 || {n: t, r: 'again'};
-      rematch = [...rematch.slice(0, ri), {...r, out: at}, ...rematch.slice(ri)];
-      continue;
-    }
     if (t) {
       // During a comeback an Again still follows a miss (it corrects it), as a comeback question.
       rustNow();
@@ -3335,16 +3325,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
             ...(sel ? {custom: 1} : {}),
             ...(cbIn(cur) ? {warm: 1, cb: Math.round(R * 1000) / 1000} : {})
           }),
-        set = photoSet(
-          t,
-          null,
-          Math.log(R) + ease,
-          2,
-          'again',
-          drill ? drill[t].keep : null,
-          brk ? SHADOW_OBS : 0,
-          brk ? bracketShift(brk, 1 / 2) : 0
-        ),
+        set = photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null, brk ? SHADOW_OBS : 0),
         // Under the bracket it is not served when all its offers are under the band: it waits in its place, as a pair
         // out of reach does, and the question goes on to the ordinary draw.
         sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'again', base0, false) : null;
@@ -3436,9 +3417,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair, brk ? pairWorthFn() : null),
       drill = pair && pair.mim ? mimDrills(pair.mim, pair, pair) : null, // a pair of the mimicry class (duelPick): its species
       t = pair && reachPick(pair, 'qduel', drill);
-    // Under the bracket, a pair whose question cannot reach the band (model.js bracketCan) is not drawn: no duel this time.
-    if (t && brk && !bracketCan(t, 'qduel', brk.T, drill ? () => drill[t].view : drawPhotos)) base0 = base0 || {n: t, r: 'duel'};
-    else if (t) {
+    if (t) {
       const k = drill ? drill[t].keep : null,
         chs = shuffle(pair.slice()),
         mk = set =>
@@ -3447,7 +3426,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
             pr: pair.slice(),
             ...(sel ? {custom: 1} : {})
           }),
-        set = photoSet(t, null, ease, 2, 'qduel', k, brk ? SHADOW_OBS : 0, brk ? bracketShift(brk, 1 / 2) : 0),
+        set = photoSet(t, null, ease, 2, 'qduel', k, brk ? SHADOW_OBS : 0),
         // Under the bracket it is not served when all its offers are under the band: no duel this time.
         sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'duel', base0, false) : null;
       if (!sv || sv.fits) {
@@ -3504,22 +3483,10 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     // Its format (core.js fmtOf, as answer logs it): the aim takes the format's offset (model.js aimOff, pfmt).
     fq = typed ? 'typed' : ch.length === 2 ? 'again' : kq < 4 ? (kq >= 3 ? 'k3' : 'k2') : 'k4',
     // The ordinary draw (no card, exam, comeback or custom quiz; nor a unit due after its card): the one the shadow reads,
-    // and under the bracket the one built as several offers, its photo aimed at the bracket's target (model.js bracketShift).
+    // and under the bracket the one built as several offers.
     plainQ = !sel && !warm && !ex && !cards.length && !due.length,
     bq = brk && plainQ ? brk : null,
-    set =
-      ex ||
-      photoSet(
-        t,
-        cards.includes(t) ? (cover(GX(t)) || {}).f : null,
-        Math.log(R) + ease - cf,
-        kq,
-        fq,
-        null,
-        bq ? SHADOW_OBS : 0,
-        // the bracket's shift: the targeting only, never whether it may be a calibration question (model.js photoSet bs)
-        bq ? bracketShift(bq, 1 / kq) : 0
-      ),
+    set = ex || photoSet(t, cards.includes(t) ? (cover(GX(t)) || {}).f : null, Math.log(R) + ease - cf, kq, fq, null, bq ? SHADOW_OBS : 0),
     // The question on the photos of one draw (set).
     // The choices and the plausible choices by the mimicry unit a photo brings (none: ''), made once for the offers that
     // share it.
@@ -3623,11 +3590,10 @@ function selPP(q) {
 // The bracket's choice among the offers qs of one question (docs/LEARNING.md "The bracket"; model.js bracketPick): the same
 // unit, format and choices on other observations, the first the one draw's own. A: the aim (model.js bracketAim), r: the
 // route that proposed the question, must: served whatever the pick (the ordinary draw; an Again or a duel is not served
-// when all its offers are under the band, model.js bracketServes). fits: served; it then moves the balance (model.js
-// bracketStep). base: what the baseline rule would have served on the proposals so far (an Again or a duel proposed
-// earlier and not served); with none it is this question's first offer, the baseline's own only when no balance shifted
-// the photo draw (no tb: model.js bracketTb). x: the record's keys (core.js SEL_KEYS: tb, of,
-// bf when no offer was in the band, s0 and r0 for a base).
+// when all its offers are under the band, model.js bracketServes). fits: served. base: what the baseline rule would have
+// served on the proposals so far (an Again or a duel proposed earlier and not served); with none it is this question's
+// first offer. x: the record's keys (core.js SEL_KEYS: of, bf when no offer was in the band, s0 and r0 for a base; tb is
+// no longer sent: the target is the aim in force).
 function brkServe(A, qs, r, base, must) {
   // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
   // choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
@@ -3643,7 +3609,6 @@ function brkServe(A, qs, r, base, must) {
     ps = pls.map(x => x.pp),
     pk = bracketPick(ps, A.T, A.Ts),
     fits = must || bracketServes(pk);
-  if (fits) bracketStep(A.Tp, ps[pk.i], pk.fb);
   // pl: the served offer's planned prediction, which the record and the shadow read instead of reading it again.
   return {
     q: qs[pk.i],
@@ -3651,7 +3616,6 @@ function brkServe(A, qs, r, base, must) {
     fits,
     base: {n: qs[0][1], p: ps[0], r},
     x: {
-      tb: bracketTb(A),
       pp: r2(ps[pk.i]),
       of: ps.map(r2),
       bf: pk.fb === '' || pk.fb === 'one' ? undefined : pk.fb,
@@ -4140,7 +4104,6 @@ if (typeof SUBJ_HOOKS !== 'undefined')
     rematch = [];
     twoAt = -Infinity;
     twoPair = '';
-    if (typeof balSet === 'function') balSet(0); // the bracket's balance is the subject's
     DUELRUN = {up: 0, shown: 0}; // the other subject's hold: a new duel run
     DUELBACK = null;
     session = {ok: 0, n: 0, h: []};

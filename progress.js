@@ -89,7 +89,7 @@ function learnBind() {
           on = b.dataset.on === '1';
         if (!r || rowState(r) === (on ? 'on' : 'off')) return;
         WIL_OPEN = true;
-        dropPlans();
+        NEXTQ = null;
         learnSet(r.k, on);
         quizBoard();
         appToast(on ? `${r.name} on. ${r.line()}` : `${r.name} off. Your progress on them is kept.`, 6000);
@@ -346,7 +346,7 @@ function quizBoard() {
   if (oa)
     oa.onclick = () => {
       introAll('progress');
-      dropPlans();
+      NEXTQ = null;
       save();
       quizBoard();
       // The box goes and little else changes on this page: say it worked.
@@ -358,7 +358,7 @@ function quizBoard() {
     b =>
       (b.onclick = () => {
         bonusSet(true, b.dataset.opens);
-        dropPlans();
+        NEXTQ = null;
         quizBoard();
         appToast('They open one at a time as you play.', 6000);
       })

@@ -488,7 +488,7 @@ const server = http.createServer((req, res) => {
               !r.of.includes(r.pp) ||
               (r.s0 && !r.r0) ||
               (r.bf && !['hard', 'easy', 'gap'].includes(r.bf)) ||
-              (r.tb !== undefined && Math.abs(r.tb - r.t) > SHADOW_BAND + 1e-9) ||
+              r.tb !== undefined || // no running balance: the target is the aim in force, never sent apart
               (r.r !== 'draw' && (r.pp < r.t - SHADOW_BAND - 0.011 || r.bf === 'hard'))
             )
               fails.push(`the bracket's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
@@ -500,14 +500,6 @@ const server = http.createServer((req, res) => {
           fails.push(`selection record: ${on.log.length} answers logged, routes ${JSON.stringify(routes)} (draw and again expected)`);
         if (bracketOn() && !(routes.brk >= 80 && routes.brkAgain))
           fails.push(`the bracket: ${JSON.stringify(routes)} (most answers served by it, an Again among them)`);
-        // The balance is the planner's state: it goes back with the plans dropped (quiz.js planState, dropPlans).
-        {
-          const b0 = balNow();
-          NEXTQ = {snap: {...planState(), bal: 0.04}, next: null};
-          dropPlans();
-          if (Math.abs(balNow() - 0.04) > 1e-9) fails.push(`the bracket's balance after dropPlans: ${balNow()}, not the snapshot's 0.04`);
-          balSet(b0);
-        }
       }
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
       const typedQ = () => {

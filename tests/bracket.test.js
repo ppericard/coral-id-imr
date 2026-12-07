@@ -31,9 +31,8 @@ function engine(subject, seed = 1) {
     F = vm.runInContext(
       '({nextTarget, photoSet, distractors, introduced, introAdd, plannedP, offerP, reachPick, confTerm, aimP, weight, confOf,' +
         ' pairWorth: (a, b) => pairWorthFn()(a, b),' +
-        ' bracketOn, bracketAim, bracketShift, bracketPick, bracketFits, bracketServes, bracketStep, balNow, balSet,' +
-        ' shadowAim, aimLogit, fullP, ability, getLast: () => lastQs, bracketCan, reachOf, drawPhotos,' +
-        " famOf, bracketTb: typeof bracketTb === 'function' ? bracketTb : null," +
+        ' bracketOn, bracketAim, bracketPick, bracketServes, shadowAim, ability, getLast: () => lastQs, drawPhotos,' +
+        " bracketCan: typeof bracketCan === 'function' ? bracketCan : null," +
         ' SHADOW_BAND, SHADOW_OBS, SEL_V, SERVE})',
       ctx
     ),
@@ -87,11 +86,9 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
   let queue = [], // the pairs a mix-up queued: {pair, at}
     twoAt = -Infinity,
     lastMiss = -Infinity;
-  F.balSet(0);
   for (let at = 0; at < n; at++) {
     const brk = rule === 'bracket',
       A = F.bracketAim(),
-      shift = g => (brk ? F.bracketShift(A, g) : 0),
       alt = brk ? F.SHADOW_OBS : 0,
       // the offers of one question: its sets scored with the full prediction
       offers = (t, chs, k, set) =>
@@ -112,7 +109,6 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
           ctx.Math.random
         );
         if (!F.bracketServes(pk) && !must) return null;
-        F.bracketStep(A.Tp, L[pk.i].p, pk.fb);
         return {...L[pk.i], fb: pk.fb};
       };
     let q = null,
@@ -122,17 +118,17 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
       t2 = due && F.reachPick(due.pair, 'again');
     if (t2) {
       const chs = due.pair.slice();
-      q = serve(offers(t2, chs, 2, F.photoSet(t2, null, 0, 2, 'again', null, alt, shift(1 / 2))), false);
+      q = serve(offers(t2, chs, 2, F.photoSet(t2, null, 0, 2, 'again', null, alt)), false);
       if (q) ((r = 'again'), (twoAt = at), (queue = queue.filter(x => x !== due)));
     }
     if (!q) {
       const t = F.nextTarget(E.met),
         chs = [t, ...F.distractors(t, E.pool, 3, F.introduced)],
         cf = F.confTerm(t, chs, 4);
-      q = serve(offers(t, chs, 4, F.photoSet(t, null, -cf, 4, 'k4', null, alt, shift(1 / 4))), true);
+      q = serve(offers(t, chs, 4, F.photoSet(t, null, -cf, 4, 'k4', null, alt)), true);
     }
     const ok = ctx.Math.random() < q.p;
-    out.push({r, t: q.t, p: q.p, T: A.Tp, post: at - lastMiss <= GAP, ok, fb: q.fb});
+    out.push({r, t: q.t, p: q.p, T: A.Tp, Ts: A.Ts, post: at - lastMiss <= GAP, ok, fb: q.fb});
     score(E, q, ok);
     E.M.seenAdd([null, q.t, q.chs, '', q.set]);
     if (!ok) {
@@ -180,45 +176,9 @@ test('the pick: the nearest offer on each side of the target, mixed so that the 
   assert.deepStrictEqual(pick([0.5, 0.99], T, T, none), {i: 1, fb: 'gap'});
   // the band is around the aim, not around the target: an offer further than SHADOW_BAND from the aim is never bracketed
   assert.strictEqual(F.bracketPick([0.7, 0.9], T, T + 0.05, none).fb, 'one');
-  assert.ok(F.bracketFits({fb: ''}) && F.bracketFits({fb: 'one'}));
-  ['hard', 'easy', 'gap'].forEach(fb => assert.ok(!F.bracketFits({fb}), fb));
   // an Again or a duel is served unless all its offers are under the band
   ['', 'one', 'easy', 'gap'].forEach(fb => assert.ok(F.bracketServes({fb}), fb));
   assert.ok(!F.bracketServes({fb: 'hard'}));
-});
-
-test('the balance: chances served under the aim move the next target up, and the reverse; bounded; frozen out of the band', () => {
-  const {F} = engine('coral'),
-    B = F.SHADOW_BAND;
-  F.balSet(0);
-  const A0 = F.bracketAim();
-  assert.ok(near(A0.Ts, A0.Tp) && near(A0.T, F.aimP()), 'no balance: the target is the aim in force');
-  assert.strictEqual(F.bracketShift(A0, 1 / 4), 0, 'and the photo is aimed as ever');
-  // served 0.06 under the aim: the next target is 0.06 above it, and the photo is aimed easier (a negative shift)
-  F.bracketStep(A0.Tp, A0.Tp - 0.06, '');
-  const A1 = F.bracketAim();
-  assert.ok(near(F.balNow(), 0.06) && near(A1.Ts, A1.Tp + 0.06));
-  assert.ok(F.bracketShift(A1, 1 / 4) < 0 && F.bracketShift(A1, 1 / 2) < 0 && F.bracketShift(A1, 0) < 0);
-  assert.ok(
-    near(F.aimLogit(A1.T, 1 / 4) - F.bracketShift(A1, 1 / 4), F.aimLogit(A1.T + 0.06, 1 / 4)),
-    'by the logits between the aim and the target in the format'
-  );
-  // then 0.06 above it: back to none
-  F.bracketStep(A1.Tp, A1.Tp + 0.06, 'one');
-  assert.ok(near(F.balNow(), 0));
-  // served above the aim: the next target is below it
-  F.bracketStep(A0.Tp, A0.Tp + 0.04, '');
-  assert.ok(near(F.bracketAim().Ts, A0.Tp - 0.04) && F.bracketShift(F.bracketAim(), 1 / 4) > 0);
-  // bounded: the target never leaves the band around the aim, whatever was served
-  F.balSet(0);
-  for (let i = 0; i < 20; i++) F.bracketStep(A0.Tp, A0.Tp - 0.09, 'one');
-  assert.ok(near(F.balNow(), B) && near(F.bracketAim().Ts, A0.T + B));
-  // a fallback out of the band (no offer could pay) leaves the balance as it is
-  F.balSet(0.03);
-  ['hard', 'easy', 'gap'].forEach(fb => F.bracketStep(A0.Tp, 0.4, fb));
-  assert.ok(near(F.balNow(), 0.03));
-  assert.strictEqual(F.balSet(NaN), 0);
-  F.balSet(0);
 });
 
 for (const subject of SUBJECTS) {
@@ -246,7 +206,7 @@ for (const subject of SUBJECTS) {
     assert.ok(more > a.met.length / 2, `units with more than one offer: ${more} of ${a.met.length}`);
   });
 
-  test(`${subject}: another offer's prediction read from the first one's is the scorer's own; a contrast question within reach can reach the band`, () => {
+  test(`${subject}: another offer's prediction read from the first one's is the scorer's own`, () => {
     const E = engine(subject, 2),
       {F, ctx} = E;
     let n = 0;
@@ -261,19 +221,8 @@ for (const subject of SUBJECTS) {
         ['pp', 'po', 'd', 'th', 'df'].forEach(k => assert.ok(near(fast[k], full[k], 1e-12), `${t} ${k}: ${fast[k]} for ${full[k]}`));
         n++;
       });
-      // reach 1: the easiest question is at the aim or easier, so it is in the band or above it
-      ['again', 'qduel'].forEach(f => {
-        if (F.reachOf(t, F.ability(t), F.drawPhotos, f) >= 1) assert.ok(F.bracketCan(t, f, F.aimP()), `${t} ${f}`);
-      });
     }
     assert.ok(n > 10, 'offers compared: ' + n);
-    // a unit far under its photos cannot reach the band; far above them it can
-    const t = E.met[0],
-      s = ctx.P[t];
-    ctx.P[t] = {...s, th: -6};
-    assert.strictEqual(F.bracketCan(t, 'again', F.aimP()), false);
-    ctx.P[t] = {...s, th: 6};
-    assert.strictEqual(F.bracketCan(t, 'again', F.aimP()), true);
   });
 
   // Rule L11, mechanics: after a miss, is the chance served at the aim? Declared before running: a mean gap of 0.05 or
@@ -377,96 +326,72 @@ test('the bracket is the rule served, the baseline one switch away; quiz.js plan
   assert.strictEqual(src.split('bq ? SHADOW_OBS : 0').length - 1, 1);
 });
 
-// Codex on #1825: the preflight read the photos' difficulty without the player's photo memory (famOf, which can make a
-// question easier), so a contrast question whose full prediction reaches the band could be refused. It reads the most
-// favourable memory offset the unit's photos carry: it never refuses one that reaches.
-test("a contrast question the player's photo memory brings into the band is drawn (bracketCan reads the memory)", () => {
+// Codex on #1825, round 3: a question taken from the plans and redrawn after a session gap kept the balance it had
+// counted. The running balance is cut (rule W27, its third finding): the target of every question is the aim in force, so
+// nothing carried from one question to the next can go astray when a planned question is dropped or redrawn.
+test('the target of every question is the aim in force, after any question served or redrawn (no running balance)', () => {
+  const all = session('coral', 'bracket', 60);
+  assert.ok(all.some(q => Math.abs(q.p - q.T) > 0.01), 'chances served off the aim');
+  all.forEach((q, i) => assert.ok(near(q.Ts, q.T), `question ${i}: target ${q.Ts} for the aim ${q.T}`));
+});
+
+// Codex on #1825, round 3: the preflight read the unit's practice photos alone, so it refused an Again whose question
+// photoSet would draw on a reserved photo taken back (takeBack). The preflight is cut (rule W27, its second finding): an
+// Again or a duel is built through photoSet as any question and served on its built offers (bracketServes).
+test("an Again whose only offer in the band is a reserved photo taken back is served on its built offers", () => {
   const E = engine('coral', 2),
-    {F, ctx} = E,
+    {F, ctx, M} = E,
     T = F.aimP(),
-    t = E.met[0],
-    s = ctx.P[t],
-    lo = F.drawPhotos(t).lo;
-  // the highest ability on a 0.01 grid at which the question cannot reach the band without memory
-  let a = -6,
-    b = 6;
-  for (let i = 0; i < 40; i++) {
-    const m = (a + b) / 2;
-    ctx.P[t] = {...s, th: m, ps: {}};
-    if (F.bracketCan(t, 'again', T)) b = m;
-    else a = m;
+    t = E.met.find(n => ctx.GX(n).levels !== 2),
+    g = ctx.GX(t),
+    D0 = F.drawPhotos(t),
+    obs = p => p.o || p.f,
+    // the unit's observations by their easiest question: the easiest goes to the reserve, the hardest stays in practice
+    byD = [...new Set(['wide', 'medium'].flatMap(v => D0.pics[v].map(obs)))].map(o => {
+      const L = ['wide', 'medium'].flatMap(v => D0.pics[v].filter(p => obs(p) === o));
+      return {o, d: Math.min(...L.map(p => D0.d.get(p).d))};
+    }),
+    whole = byD.sort((a, b) => a.d - b.d),
+    easy = whole[0].o,
+    hard = whole[whole.length - 1].o;
+  assert.ok(whole.length >= 2 && whole[whole.length - 1].d - whole[0].d > 0.5, 'observations apart: ' + whole.map(x => x.d.toFixed(2)));
+  // practice keeps the hard observation alone, already shown; the easy one is this player's reserve
+  const views = g.views,
+    held = g.held;
+  g.held = {};
+  g.views = {};
+  for (const v of ['wide', 'medium', 'macro']) {
+    g.views[v] = (views[v] || []).filter(p => obs(p) === hard);
+    g.held[v] = (views[v] || []).filter(p => obs(p) === easy).map(p => ({...p, ho: 1}));
   }
-  ctx.P[t] = {...s, th: a - 0.05, ps: {}};
-  assert.strictEqual(F.bracketCan(t, 'again', T), false);
-  // every photo of its easiest question answered right twice: the memory makes it easier, into the band
-  const ps = {};
-  lo.ph.forEach(p => (ps[p.f] = [3, 3]));
-  ctx.P[t] = {...s, th: a - 0.05, ps};
-  const mem = F.famOf(t, lo.ph);
-  assert.ok(mem < -0.5, 'memory offset ' + mem);
-  assert.ok(F.fullP(F.ability(t), lo.d + mem, 0, 2) >= T - F.SHADOW_BAND, 'the question with its memory reaches the band');
-  assert.strictEqual(F.bracketCan(t, 'again', T), true);
-  ctx.P[t] = s;
-});
-
-// Codex on #1825: the record's first offer (of[0]) is the baseline's own proposal only when no balance shifted the photo
-// draw; tb says it was shifted, so it is there whenever the shift is (not only when it rounds to another value).
-test('tb is recorded whenever the balance shifts the photo draw, so of[0] without it is the baseline proposal', () => {
-  const {F} = engine('coral');
-  assert.ok(F.bracketTb, 'model.js bracketTb');
-  const A = F.bracketAim(),
-    same = {...A, Ts: A.Tp},
-    off = {...A, Ts: A.Tp + 0.003};
-  assert.strictEqual(F.bracketShift(same, 1 / 4), 0);
-  assert.strictEqual(F.bracketTb(same), undefined);
-  assert.notStrictEqual(F.bracketShift(off, 1 / 4), 0);
-  assert.strictEqual(F.bracketTb(off), Math.round(off.Ts * 100) / 100);
-});
-
-// Codex on #1825 (round 2): the balance's shift was added to photoSet's shift, which also decides whether a question may
-// be a calibration question (rule L3's exploring questions), so any balance off 0 stopped them. The bracket's shift is its
-// own argument (bs), for the targeting only, and planPhoto passes it there.
-test('a balance off 0 leaves the share of calibration questions unchanged (photoSet bs)', () => {
-  const E = engine('coral', 2),
-    {F, ctx} = E,
-    CAL = vm.runInContext('CAL', ctx),
-    rate = CAL.RATE;
-  // photoSet reads CAL.RATE only for a question that may be a calibration question (its coin): count those reads
-  let reads = 0;
-  Object.defineProperty(CAL, 'RATE', {configurable: true, get: () => (reads++, rate)});
-  const eligible = (bs, shift = 0) => {
-    reads = 0;
-    E.met.forEach(t => F.photoSet(t, null, shift, 4, 'k4', null, 0, bs));
-    return reads;
+  // the practice observation already shown to this player (s.ps: core.js shownAll), so its species takes its reserve back
+  const s0 = ctx.P[t],
+    s = {...s0, ps: {}};
+  ['wide', 'medium', 'macro'].forEach(v => g.views[v].forEach(p => (s.ps[p.f] = [1, 0])));
+  // the ability at which the reserved observation's Again sits at the aim
+  let a = -6,
+    b = 8,
+    set = null;
+  const easyP = th => {
+    ctx.P[t] = {...s, th};
+    set = F.photoSet(t, null, 0, 2, 'again', null, F.SHADOW_OBS);
+    const L = (set.alts || [set]).map(x => ({x, p: F.plannedP(t, [t, E.met[1]], 2, false, x.shown).pp}));
+    return L.find(o => o.x.shown.some(p => obs(p) === easy));
   };
-  const A = {...F.bracketAim(), Ts: F.bracketAim().Tp + 0.05},
-    bs = F.bracketShift(A, 1 / 4);
-  assert.notStrictEqual(bs, 0);
-  const n0 = eligible(0);
-  assert.ok(n0 >= 3, 'units held: ' + n0);
-  assert.strictEqual(eligible(bs), n0, 'a balance of 0.05');
-  assert.strictEqual(eligible(0, 0.3), 0, 'a comeback still has none');
-  Object.defineProperty(CAL, 'RATE', {configurable: true, writable: true, value: rate});
-  // planPhoto hands the bracket's shift to bs, never into the question's own shift
+  for (let i = 0; i < 30; i++) {
+    const m = (a + b) / 2,
+      e = easyP(m);
+    if (e && e.p < T) a = m;
+    else b = m;
+  }
+  const e = easyP(b),
+    ps = (set.alts || [set]).map(x => F.plannedP(t, [t, E.met[1]], 2, false, x.shown).pp);
+  assert.ok(e && Math.abs(e.p - T) <= F.SHADOW_BAND, 'the reserved observation is offered, in the band: ' + (e && e.p));
+  assert.ok(ps.some(p => p < T - F.SHADOW_BAND), 'the practice observation is under the band: ' + ps);
+  assert.ok(F.bracketServes(F.bracketPick(ps, T, T)), 'served on its built offers');
+  // no preflight left to refuse it before it is built
+  assert.ok(!F.bracketCan || F.bracketCan(t, 'again', T), 'a preflight refuses it');
   const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8');
-  assert.ok(!/\+ \((brk|bq) \? bracketShift/.test(quiz), 'a bracketShift added into the shift');
-  assert.strictEqual(quiz.split('? bracketShift(').length - 1, 3);
-});
-
-// Codex on #1825: a path that drops the questions planned ahead without dropPlans kept the balance they had counted.
-// Every NEXTQ = null outside quiz.js dropPlans follows a dropPlans() call (or is the subject switch, which sets the balance
-// to 0 itself).
-test('every path that drops the questions planned ahead puts the balance back (dropPlans)', () => {
-  const bad = [];
-  ['app.js', 'progress.js', 'quiz.js'].forEach(f => {
-    const L = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split('\n');
-    L.forEach((l, i) => {
-      if (!/\bNEXTQ = null\b/.test(l) || /^let NEXTQ/.test(l)) return;
-      const ctx = L.slice(Math.max(0, i - 6), i).join('\n'),
-        after = L.slice(i, i + 8).join('\n');
-      if (/function dropPlans\(\)/.test(ctx) || /dropPlans\(\)/.test(L[i - 1] || '') || /balSet\(0\)/.test(after)) return;
-      bad.push(`${f}:${i + 1}`);
-    });
-  });
-  assert.deepStrictEqual(bad, []);
+  assert.ok(!quiz.includes('bracketCan('), 'quiz.js planPhoto still reads a preflight');
+  ((g.views = views), (g.held = held), (ctx.P[t] = s0));
 });
