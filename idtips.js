@@ -49,10 +49,22 @@ const tipsList = (g, cls = '', bare = false) =>
 // notes"), for any unit of any subject: plain text with *words* in italics (a scientific name), each line with its
 // sources ([name, where] or [name, where, address]; rule C2).
 const spText = t => esc(t).replace(/\*([^*]+)\*/g, '<i>$1</i>');
-const spSrc = S =>
-  S.map(
-    ([t, w, u]) => (u ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)) + (w ? ', ' + esc(w) : '')
-  ).join('; ');
+// One source cited at several places is named once, its places after it.
+const spSrc = S => {
+  const by = new Map();
+  S.forEach(([t, w, u]) => {
+    const k = t + '|' + (u || '');
+    if (!by.has(k)) by.set(k, {t, u, w: []});
+    if (w && !by.get(k).w.includes(w)) by.get(k).w.push(w);
+  });
+  return [...by.values()]
+    .map(
+      ({t, u, w}) =>
+        (u ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)) +
+        (w.length ? ', ' + w.map(esc).join(', ') : '')
+    )
+    .join('; ');
+};
 // The line under a unit's ID tips (qn: the instance's words, which may name its place, set apart from the tips it follows
 // and with sources of its own); bare: its words alone, the sources left to the sheet.
 const qnLine = (g, bare = false) =>

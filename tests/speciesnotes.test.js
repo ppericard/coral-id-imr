@@ -108,7 +108,7 @@ test('sppBox: heading, lines in order, the species side by side with their photo
   assert.match(h, /<li><button data-f="a-1"><\/button><p><b><i>Alpha one<\/i><\/b> Very long tentacles\.<\/p><\/li>/);
   assert.match(h, /<li><p><b><i>Alpha two<\/i><\/b> Short &lt;tentacles&gt;\.<\/p><\/li>/, 'a missing photo keeps the line; text escaped');
   assert.ok(h.indexOf('Everyone agrees') > h.indexOf('</ul>'), 'the closing line after the species');
-  assert.match(h, /<p class="esrc">Sources: A made-up paper, p\. 1; A made-up paper, fig\. 1; A made-up list<\/p><\/div>$/);
+  assert.match(h, /<p class="esrc">Sources: A made-up paper, p\. 1, fig\. 1; A made-up list<\/p><\/div>$/);
   assert.strictEqual(
     sppBox({qt: ['x']}, () => ''),
     ''
