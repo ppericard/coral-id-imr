@@ -154,8 +154,15 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
   fails('player', Q => (on(Q).nodes.D3 = [0.1, 0.01, 12]), /a player label/);
   // another rule than the tool's
   fails('rule', Q => (Q.rule.alpha = 0.2), /rule is not levelfit\.py RULE/);
-  // a Holm p that is not the family's
-  fails('holm', Q => (off(Q).test.p_holm = off(Q).test.p / 2), /Holm/);
+  // a recorded step whose Holm p is not its own family's; a level whose figures are not those of its last step
+  fails(
+    'holm',
+    Q => (Q.subjects[subject].selection[off(Q).family].at(-1).tested.find(e => e[0] === off(Q).id)[4] /= 2),
+    /Holm's p is not the step's/
+  );
+  fails('figures', Q => (off(Q).test.p_holm = off(Q).test.p / 2), /not those of its last step/);
+  // no recorded selection
+  fails('no-selection', Q => delete Q.subjects[subject].selection, /no recorded selection/);
   // a unit the registry does not hold
   fails(
     'unit',
@@ -173,7 +180,7 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
       }
       assert.ok(fam.filter(t => t.on).length >= 2, 'two lineage levels with a spread');
     },
-    /one level on per step/
+    /off in the selection/
   );
   // no player data: the keys of the committed file are levels, units, taxa and tag values only
   assert.doesNotMatch(JSON.stringify(P), /"[DP]\d+(\||")/);
@@ -189,10 +196,30 @@ test('levelfit.py run takes the machine slot before any fit, and --check does no
   assert.strictEqual((SRC.match(/slot\.guard\(/g) || []).length, 1, 'only on the run path');
 });
 
-test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both', () => {
+test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both; --check reads the recorded steps', () => {
   const r = py([path.join(__dirname, 'ree395rw5_select.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
+  for (const k of ['correlated', 'independent', 'gate'])
+    assert.deepStrictEqual(o[k].check, [], k + ': --check accepts the steps select recorded');
+  // the smaller p fails the spread gate: the later level switches on at step 0 with Holm's 0.02 (over the two), the
+  // first is tested again at step 1; --check reads each step's Holm from that step's recorded family
+  assert.deepStrictEqual(o.gate.on, {'lin:A': false, 'lin:B': true});
+  assert.deepStrictEqual(
+    o.gate.steps.map(st => [st.on, st.tested.map(e => [e[0], e[4], e[5]])]),
+    [
+      [
+        'lin:B',
+        [
+          ['lin:A', 0.002, false],
+          ['lin:B', 0.02, true]
+        ]
+      ],
+      [null, [['lin:A', 0.02, false]]]
+    ]
+  );
+  // a sheet script or one of its parts that names the parameters is caught
+  assert.deepStrictEqual(o.scan.map(b => b.split(' ')[0]).sort(), ['tools/sync/Code.gs', 'tools/sync/src/made_up.gs']);
   // perfectly correlated: both pass on the base, the better one switches on, the other is tested again on top of it
   assert.deepStrictEqual(o.correlated.on, {'lin:A': true, 'lin:B': false, 'lin:C': false});
   assert.deepStrictEqual(o.correlated.chosen, ['lin:A']);

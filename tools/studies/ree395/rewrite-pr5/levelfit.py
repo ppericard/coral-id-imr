@@ -42,7 +42,8 @@ A level whose partition of the answers is one already in the model, or that has 
 run: the export of prep.js (kept outside the repository). The report (per-fold figures, calibration) is written outside
 the repository; --params writes the fitted parameters (aggregates per node, no player data), replacing the subjects run.
 --check: changes nothing; exit 1 when the committed parameters disagree with the repository (a node the lineage, the unit
-registry or RULE no longer holds, an on/off that RULE does not give from the file's own figures, a player label, or a
+registry or RULE no longer holds, an on/off that RULE does not give from the file's own figures, a recorded step of the
+selection that disagrees with itself, the step before it or RULE, a player label, or a
 file the game or the sheet loads that names the parameters). One clock per run, 40 minutes at most (rule L11); run
 takes the machine slot (rule W24, tools/slot.py), --check does not.
 """
@@ -444,8 +445,9 @@ def select(names, test):
     p of the level switched on before (Holm's step-down: the j-th level switched on in a family of m is held to
     alpha / (m - j)); the passing level with the smallest p switches on, and the others are tested again on top of it.
     The selection stops when none passes: two levels that carry one signal cannot both switch on by passing on the
-    same base. Returns (the tests in the order of names, each with its last figures and its step; the levels switched
-    on, in order)."""
+    same base. Returns (the tests in the order of names, each with its last figures; the levels switched on, in order;
+    the steps, each {'on': the level switched on or None, 'tested': [[id, tau, gain, p, Holm's p, passes], ...] for
+    every level open at that step}, rounded as the parameters file keeps them)."""
     out, tested = {}, []
     for name in names:
         t = test([], name, list(tested))
@@ -453,23 +455,71 @@ def select(names, test):
         if not t.get('skip'):
             tested.append(name)
     live = [out[n] for n in tested]
-    chosen, floor, step = [], 0.0, 0
+    chosen, floor, steps = [], 0.0, []
     while live:
-        for t in live:
-            t['step'] = step
         family(live, floor)
         ok = [t for t in live if t['on']]
-        if not ok:
+        best = min(ok, key=lambda t: (t['p'], -t['gain'])) if ok else None
+        steps.append({'on': best and best['id'], 'tested': [step_entry(t) for t in live]})
+        if not best:
             break
-        best = min(ok, key=lambda t: (t['p'], -t['gain']))
         chosen.append(best['id'])
         floor = best['p_holm']
-        live = [t for t in live if t is not best]
-        step += 1
-        live = [test(list(chosen), t['id'], ()) for t in live]
+        live = [test(list(chosen), t['id'], ()) for t in live if t is not best]
         for t in live:
             out[t['id']] = t
-    return [out[n] for n in names], chosen
+    return [out[n] for n in names], chosen, steps
+
+
+def step_entry(t):
+    """One level of one step of the selection, as the parameters file keeps it: [id, tau, gain, p, Holm's p, passes]."""
+    rd = lambda x, n: None if x is None else round(float(x), n)  # noqa: E731
+    return [t['id'], rd(t.get('tau'), 4), rd(t.get('gain'), 5), rd(t.get('p'), 6), rd(t.get('p_holm'), 6), bool(t['on'])]
+
+
+def check_selection(steps, levels, players):
+    """The recorded steps of one family against themselves and the family's levels (no figure recomputed from another
+    step): each step's Holm from its own p and the floor of the step before, each verdict from RULE, the level switched
+    on the passing one with the smallest p, the next step the open levels less it, the selection stopped when none
+    passes, and each level's figures and on/off those of its last step."""
+    bad, floor, last = [], 0.0, {}
+    live = [t for t in levels if 'tau' in t]
+    want = {t['id'] for t in live}
+    if not steps:
+        return [f'{levels[0]["family"]}: no recorded selection'] if live else []
+    for k, st in enumerate(steps):
+        T = st['tested']
+        ids = {e[0] for e in T}
+        if ids != want:
+            bad.append(f'step {k}: tests {sorted(ids)}, the open levels are {sorted(want)}')
+        ps = [e for e in T if e[3] is not None]
+        for e, ph in zip(ps, holm([e[3] for e in ps], floor=floor)):
+            if abs(ph - e[4]) > 1e-4:
+                bad.append(f'step {k} {e[0]}: Holm\'s p is not the step\'s')
+        for e in T:
+            on, _ = decide(e[1] if e[1] is not None else 0.0, players, e[4], e[2])
+            if on != e[5]:
+                bad.append(f'step {k} {e[0]}: RULE gives {"passes" if on else "fails"}, the file says {"passes" if e[5] else "fails"}')
+            last[e[0]] = e
+        ok = [e for e in T if e[5]]
+        best = min(ok, key=lambda e: (e[3], -e[2]))[0] if ok else None
+        if st['on'] != best:
+            bad.append(f'step {k}: switches on {st["on"]}, the passing level with the smallest p is {best}')
+        if st['on'] is None and k != len(steps) - 1:
+            bad.append(f'step {k}: nothing passes, yet the selection goes on')
+        if st['on'] is not None and k == len(steps) - 1 and len(T) > 1:
+            bad.append(f'step {k}: a level switched on and the others not tested again on top of it')
+        if st['on'] is not None:
+            floor = next(e[4] for e in T if e[0] == st['on'])
+            want = want - {st['on']}
+    on = {st['on'] for st in steps if st['on']}
+    for t in live:
+        e, te = last.get(t['id']), t.get('test') or {}
+        if bool(t['on']) != (t['id'] in on):
+            bad.append(f'{t["id"]}: {"on" if t["on"] else "off"} in the levels, {"on" if t["id"] in on else "off"} in the selection')
+        if e and (abs((e[1] or 0) - t['tau']) > 1e-4 or e[3] != te.get('p') or e[4] != te.get('p_holm') or e[2] != te.get('gain')):
+            bad.append(f'{t["id"]}: its figures are not those of its last step')
+    return bad
 
 
 def run_subject(subject, rows, nodes, clock=None, log=None):
@@ -490,7 +540,7 @@ def run_subject(subject, rows, nodes, clock=None, log=None):
     ranks.sort(key=lambda k: depth[k])
     stages = [('units', ['unit']), ('species', ['species']), ('lineage', ['lin:' + k for k in ranks]),
               ('tags', ['tag:' + t for t in TAGS.get(subject, ())])]
-    base, levels = list(NUISANCE), []
+    base, levels, sel = list(NUISANCE), [], {}
     for fam, names in stages:
 
         def test(on, name, tested, fam=fam):
@@ -499,7 +549,7 @@ def run_subject(subject, rows, nodes, clock=None, log=None):
             log(f'  {subject} {name} on top of {on}: ' + json.dumps({k: v for k, v in t.items() if k not in ('calibration',)}))
             return t
 
-        tests, chosen = select(names, test)
+        tests, chosen, sel[fam] = select(names, test)
         base += chosen
         levels += tests
     # the parts of the levels switched on, fitted together on the whole log
@@ -519,6 +569,7 @@ def run_subject(subject, rows, nodes, clock=None, log=None):
         'fixed': dict(zip(FIXED, M['fixed'])),
         'player_side': side,
         'levels': levels,
+        'selection': sel,
         'names': {k: v for k, v in nodes.items() if any(k in (t.get('nodes') or {}) for t in levels)},
     }
 
@@ -537,8 +588,6 @@ def params_of(subject, R):
         if 'p' in t:
             e['test'] = {'players': t['tested_players'], 'gain': round(t['gain'], 5), 'gain_ci95': [round(x, 5) for x in t['gain_ci95']],
                          'p': round(t['p'], 6), 'p_holm': round(t['p_holm'], 6), 'better': t['better'], 'worse': t['worse']}
-            if t.get('step'):
-                e['test']['step'] = t['step']  # tested on top of the family's levels switched on at the steps before
         if t.get('nodes'):
             e['tau_joint'] = r4(t['tau_joint'])
             e['nodes'] = {k: [r4(v[0]), r4(v[1]), v[2]] for k, v in t['nodes'].items()}
@@ -551,6 +600,7 @@ def params_of(subject, R):
         'fixed': {k: r4(v) for k, v in R['fixed'].items()},
         'player_side': {k: {'sd': r4(v[0]), 'ci95': [r4(x) for x in v[1]]} for k, v in R['player_side'].items()},
         'levels': lv,
+        'selection': R['selection'],
         'names': R['names'],
     }
 
@@ -560,7 +610,7 @@ def write_params(path, P):
     out = ['{"v": %d, "log": %s, "rule": %s, "subjects": {' % (P['v'], json.dumps(P['log']), json.dumps(P['rule']))]
     subs = []
     for s, R in P['subjects'].items():
-        head = {k: v for k, v in R.items() if k not in ('levels', 'names')}
+        head = {k: v for k, v in R.items() if k not in ('levels', 'names', 'selection')}
         lines = ['%s: {"head": %s, "levels": [' % (json.dumps(s), json.dumps(head))]
         lvs = []
         for t in R['levels']:
@@ -571,7 +621,11 @@ def write_params(path, P):
             ns = ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in t['nodes'].items())
             lvs.append(json.dumps(meta)[:-1] + ', "nodes": {\n' + ns + '\n}}')
         lines.append(',\n'.join(lvs))
-        lines.append('], "names": ' + json.dumps(R['names'], ensure_ascii=False) + '}')
+        fams = []
+        for fam, steps in R.get('selection', {}).items():
+            fams.append('  %s: [\n' % json.dumps(fam) + ',\n'.join('    ' + json.dumps(st) for st in steps) + ']')
+        lines.append('], "selection": {\n' + ',\n'.join(fams) + '}')
+        lines.append(', "names": ' + json.dumps(R['names'], ensure_ascii=False) + '}')
         subs.append('\n'.join(lines))
     out.append(',\n'.join(subs))
     out.append('}}')
@@ -618,21 +672,9 @@ def check(path=PARAMS, repo=REPO):
                     bad.append(f'{s} {t["id"]} {k}: [effect, variance, answers] with a variance within the level\'s spread')
             if bool(t.get('nodes')) != bool(t['on']):
                 bad.append(f'{s} {t["id"]}: nodes are given for the levels switched on, and only for them')
-        for tests in fam.values():
-            live = [t for t in tests if 'test' in t]
-            steps = sorted({t['test'].get('step', 0) for t in live})
-            floor = 0.0
-            for st in steps:
-                G = [t for t in live if t['test'].get('step', 0) == st]
-                m = sum(1 for t in live if t['test'].get('step', 0) >= st)
-                for t, ph in zip(G, holm([t['test']['p'] for t in G], m, floor)):
-                    if abs(ph - t['test']['p_holm']) > 1e-4:
-                        bad.append(f'{s} {t["id"]}: Holm\'s p is not the family\'s')
-                on = [t for t in G if t['on']]
-                if (st != steps[-1] and not on) or (on and len(G) != 1):
-                    bad.append(f'{s} {G[0]["family"]} step {st}: the forward selection switches one level on per step, the last open one or on top of the others')
-                if on:
-                    floor = on[0]['test']['p_holm']
+        for name, tests in fam.items():
+            for b in check_selection(R.get('selection', {}).get(name, []), tests, R['head']['tested_players']):
+                bad.append(f'{s} {name} {b}')
             for t in tests:
                 if 'tau' not in t:
                     if t['on']:
@@ -643,7 +685,7 @@ def check(path=PARAMS, repo=REPO):
                 if on != t['on'] or why != t['why']:
                     bad.append(f'{s} {t["id"]}: RULE gives {"on" if on else "off"} ({why}), the file says {"on" if t["on"] else "off"} ({t["why"]})')
     rel = 'rewrite-pr5'
-    for root in ('', 'core', 'sync', 'sync/src'):
+    for root in ('', 'core', 'tools/sync', 'tools/sync/src'):  # the app's files, the sheet script and its parts
         d = os.path.join(repo, root)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             if f.endswith(GAME_FILES) and rel in open(os.path.join(d, f), encoding='utf-8', errors='replace').read():
@@ -698,7 +740,7 @@ def main(argv):
         path = opt('--params')
         P = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'subjects': {}}
         P = {'v': 1, 'log': {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')}, 'rule': RULE,
-             'subjects': {k: {**v['head'], 'levels': v['levels'], 'names': v['names']} for k, v in P.get('subjects', {}).items()}}
+             'subjects': {k: {**v['head'], 'levels': v['levels'], 'selection': v.get('selection', {}), 'names': v['names']} for k, v in P.get('subjects', {}).items()}}
         for s, R in report['subjects'].items():
             if not R.get('cut'):
                 P['subjects'][s] = params_of(s, R)

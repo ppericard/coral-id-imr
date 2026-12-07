@@ -52,7 +52,9 @@ minus with it. A level switches on only when all three hold:
 3. the mean gain over the players is positive and the sign-flip test over the players, one-sided 5%, Holm-corrected
    within the level's family (a subject's lineage ranks are one family, its tags another), rejects chance. At each
    step of the forward selection the open levels are corrected together, Holm's step-down: the j-th level switched on
-   in a family of m is held to 5% / (m − j), and its Holm p is never below the one before it.
+   in a family of m is held to 5% / (m − j), and its Holm p is never below the one before it. `params.json` keeps
+   every step (`selection`: each open level's spread, gain, p, Holm p and verdict), and `--check` verifies the recorded
+   steps against each other and RULE.
 
 `levelfit.py run` takes the machine slot (rule W24, `tools/slot.py`); `--check` does not.
 
