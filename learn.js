@@ -557,6 +557,9 @@ const cuesBox = (r, title, slides) =>
 // view the player picks, lookHub).
 const looksSection = cards => `<section class="hubsec"><h3>Don't confuse with</h3><div class="lrow">${cards}</div></section>`;
 
+// Every photo of a genus as [view, photo]: the shown ones (g.views) then the others (g.more), both keyed by view
+// (core/curation.js applyCuration).
+const genusPhotos = g => VIEWS.flatMap(([v]) => [...(g.views[v] || []), ...((g.more || {})[v] || [])].map(p => [v, p]));
 function viewGenus(name) {
   const g = GX(name);
   if (!g) return viewList();
@@ -594,10 +597,7 @@ function viewGenus(name) {
   const sppPic = f => {
     let i = flat.findIndex(x => x.f === f);
     if (i < 0) {
-      const [v, p] =
-        [...VIEWS.flatMap(([v]) => (g.views[v] || []).map(p => [v, p])), ...(g.more || []).map(p => [p.view, p])].find(
-          ([, x]) => x.f === f
-        ) || [];
+      const [v, p] = genusPhotos(g).find(([, x]) => x.f === f) || [];
       if (!p) return '';
       i = flat.push({...p, genus: name, view: g.levels === 2 && v === 'macro' ? 'close' : v}) - 1;
     }
