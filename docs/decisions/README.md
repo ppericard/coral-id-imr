@@ -58,8 +58,8 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-08 | [The photo memory of the player state: built, switched off, and what its replay says before the switch](2026-12-08-photo-memory-part.md) | #1834 |
 | 2026-12-08 | [The player state of the engine's rewrite: built in the core, switched off, judged by a replay before anything is served](2026-12-08-player-state-switched-off.md) | #1831 |
-| 2026-12-08 | [The photo memory of the player state: built, switched off, and what its replay says before the switch](2026-12-08-photo-memory-part.md) | #PRNUM |
 | 2026-12-07 | [The bracket served: a question's offers scored with the full prediction, the one served chosen to hold the aim](2026-12-07-bracket-served.md) | #1825 |
 | 2026-12-07 | [Species notes: one optional record per unit for its species, and a sourced line under the instance's ID tips](2026-12-07-species-notes.md) | #1823 |
 | 2026-12-07 | [The taxonomic tree above the units: one reference's full lineage, every level inert until a fit shows it informs](2026-12-07-taxonomic-lineage-inert.md) | #1827 |

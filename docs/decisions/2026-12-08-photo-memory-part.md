@@ -1,7 +1,6 @@
 # The photo memory of the player state: built, switched off, and what its replay says before the switch
 
-Date: 2026-12-08. PR: the one that adds this record (Part of REE-395). Rules or docs touched: L1, L11, L12, S1, D3, D5;
-LEARNING.md "The player state", spec/model.md, the note of 2026-12-08 (its section 8).
+Date: 2026-12-08. PR: #1834. Rules or docs touched: L1, L11, L12, S1, D3, D5; LEARNING.md "The player state", spec/model.md, the note of 2026-12-08 (its section 8); REE-395.
 
 ## Context
 

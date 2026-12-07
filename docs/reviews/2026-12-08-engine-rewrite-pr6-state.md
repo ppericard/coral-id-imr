@@ -384,5 +384,6 @@ shrinkage kept nothing. It is exploratory: the bar is judged on the declared arm
   state under a model without the memory (28 replays). `tests/statemem.test.js` keeps the structural half.
 - Compute: the folds 198 s, the judging replay 614 s with both arms, on the shared machine; the first run (the
   declared arm alone) and one diagnostic on every player came before it.
-- PR 6's two acceptance steps still use Holm. The fit moves to a step-down max-T in #1832, not merged when this was
-  written; this judge does not use that path.
+- PR 6's two acceptance steps (`rewrite-pr6/replay.js` `select`) still use Holm, while the fit moved to a step-down
+  max-T (#1832, merged while this was being written). This judge does not call them, so they are left as they are
+  here. #1832 changed no level the fit switches on, so the folds read here are the same.
