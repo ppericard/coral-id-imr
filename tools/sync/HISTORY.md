@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v272 (2026-12-08)
+
+The script's copy of `core.js` holds the photo-memory part of the player state, switched off with it (REE-395; Pierre, 2026-12-08 05:21 Manila: «ok, construis la mémoire photo puis active les deux»): when a model handed to the state has a photo memory (`M.p.photo`: its spread and its rate), `stateParts` adds the player's own part for each photo or observation the question shows, kept in the global level's record (`sm`), moved by the same surprise and gone back toward nothing by the answer clock. Nothing in the script passes the state's inputs, so `replay_`, `stats_`, the hold and the boards compute exactly as before: no rules version (rule D5), no gate (rule D4), no tab, no column. Checked on the real answer log: with the switch off, 30 replays (7,472 rows) give the same bytes as the version before, and so does the state under a model without the memory
+
 ## v271 (2026-12-08)
 
 The script's copy of `core.js` holds the player state of the engine's rewrite, switched off (REE-395, PR 6 of the ordered list Pierre approved on 2026-12-07 20:49 Manila): `stateParts`, `stateStep` and `stateScore` keep a mean and a variance per part and share one surprise per answer by the variances, in place of the two Elo steps, only when a caller hands `scoreAnswer` the state's inputs (`q.st`) or `replayProgress` its `state` option. Nothing in the script passes either, so `replay_`, `stats_`, the hold and the boards compute exactly as before: no rules version (rule D5), no gate (rule D4), no tab, no column. `replayProgress`'s `onAnswer` also receives the chance and the ability before each answer (`e`, `th`), which no reader of the script uses. Switching the state on is a separate step that appends a rules version, with Pierre's OK (`docs/decisions/2026-12-08-player-state-switched-off.md`)
