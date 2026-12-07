@@ -1,0 +1,186 @@
+// REE-395 rewrite, PR 5: the answer log as the offline fit's rows (tools/studies/ree395/rewrite-pr5/README.md).
+// Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private directory outside the
+// repository, and the public content files of a checkout; it writes one export, outside the repository too. Never read:
+// column A (Name), B (Time), P (Typed), X (Rejected tries). Each device id becomes D1, D2... at once, in order of first
+// appearance, and the raw id is dropped; the labels are local to one extract.
+//
+//   node tools/studies/ree395/rewrite-pr5/prep.js <raw dir> <export.json> [--repo <checkout>]
+//
+// The raw directory holds the connector's {range, values} replies, by file name (any number of each, any row chunks; a
+// reply's range gives its first row, so chunks are aligned by sheet row):
+//   cg-*.json  Answers columns C to G (Genus shown, Answered, Right, Mode, Photos)
+//   l-*.json   Answers column L (Choices)
+//   rv-*.json  Answers columns R to V (Subject, Rank, Taxon shown, Taxon answered, Species shown)
+//   y-*.json   Answers column Y (Device)
+// Rows without a device (logged before the Device column) are left out: the device is the players' stand-in.
+'use strict';
+const fs = require('fs'),
+  path = require('path');
+const {oneValue} = require('../survey-b/count.js');
+
+// The formats the fit reads: a name chosen among the names shown, or typed. A wink and a live answer are not quiz
+// questions; a Find the X shows one name and four photos (another stimulus set).
+const LEFT_OUT = ['wink', 'live', 'find'];
+const rowOf = range => Number(/![A-Z]+(\d+):/.exec(range)[1]);
+function block(raw, pre) {
+  const out = new Map();
+  fs.readdirSync(raw)
+    .filter(f => f.startsWith(pre) && f.endsWith('.json'))
+    .forEach(f => {
+      const R = JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8')),
+        r0 = rowOf(R.range);
+      (R.values || []).forEach((v, i) => out.set(r0 + i, v || []));
+    });
+  return out;
+}
+const words = x =>
+  String(x || '')
+    .split(/\s+/)
+    .filter(Boolean);
+const binom = t => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(t || '') ? t.split(' ').slice(0, 2).join(' ') : '');
+
+// The lineage of a genus in tools/taxonomy.json `lineage.<subject>`: {rank: node id}, the root left out (it is the
+// subject's intercept). A genus the reference does not hold has none.
+function lineageOf(L, genus) {
+  const out = {},
+    g = (L.gen || {})[genus];
+  let id = g && g.id;
+  while (id != null && L.nodes[id] && String(id) !== String(L.root)) {
+    out[L.nodes[id].rank] = 'l:' + id;
+    id = L.nodes[id].up;
+  }
+  return out;
+}
+
+// Every photo record of the corals a game can ask (core.js gameOf: the slate and the bonus genera, Millepora and the
+// benthic genera of data.json x.gen included), with its taxon: {file: taxon}.
+function coralTaxa(C, data) {
+  const out = {};
+  const walk = x => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== 'object') return;
+    if (typeof x.f === 'string' && x.f && x.t && !out[x.f]) out[x.f] = String(x.t);
+    Object.values(x).forEach(y => typeof y === 'object' && walk(y));
+  };
+  const X = (data.x && data.x.gen) || {};
+  C.gameOf(data).forEach(g => {
+    walk(data.gen[g] || X[g]);
+    walk((data.cand || {})[g]);
+    walk((data.course || {})[g]);
+  });
+  return out;
+}
+
+// The rows of the export, from the aligned blocks. S: {C, A, rd} the checkout's core.js, analysis.js and a JSON reader.
+function rowsOf(B, S) {
+  const {C, A, rd} = S;
+  const data = rd('data.json'),
+    LIN = rd('tools/taxonomy.json').lineage || {};
+  const taxa = coralTaxa(C, data),
+    meta = A.photoMeta(data, rd('curation.json'), rd('quality.json'), rd('data/metrics.json'), C),
+    metaF = A.photoMetaFish(rd('fish-game.json'));
+  const dmap = new Map();
+  const dev = id => {
+    if (!dmap.has(id)) dmap.set(id, 'D' + (dmap.size + 1));
+    return dmap.get(id);
+  };
+  const unit = (s, id, sp) => {
+    try {
+      return C.unitIn(C.subjectOf(s), id, sp);
+    } catch (e) {
+      return id;
+    }
+  };
+  const rows = [],
+    seen = {},
+    left = {nodev: 0, format: 0, subject: 0, nolineage: 0, notaxon: 0},
+    nodes = {};
+  const last = Math.max(...B.cg.keys());
+  for (let r = Math.min(...B.cg.keys()); r <= last; r++) {
+    const c = B.cg.get(r) || [],
+      v = B.rv.get(r) || [],
+      id = (B.y.get(r) || [])[0] || '';
+    if (!c[0] || c[0] === 'Genus shown') continue;
+    if (!id) {
+      left.nodev++;
+      continue;
+    }
+    const s = v[0] || 'coral',
+      p = dev(id),
+      mode = c[3] || '',
+      ch = words((B.l.get(r) || [])[0]),
+      ph = words(c[4]);
+    if (!LIN[s]) {
+      left.subject++;
+      continue;
+    }
+    const u = unit(s, c[0], v[4] || '');
+    // earlier answers of this device in the subject and on the unit, whatever their format
+    const kp = p + '|' + s,
+      ku = kp + '|' + u,
+      np = seen[kp] || 0,
+      nu = seen[ku] || 0;
+    seen[kp] = np + 1;
+    seen[ku] = nu + 1;
+    const fmt = /^wink/.test(mode) ? 'wink' : /^live/.test(mode) ? 'live' : C.fmtOf(mode, ch.length);
+    if (LEFT_OUT.includes(fmt)) {
+      left.format++;
+      continue;
+    }
+    const sp = s === 'coral' ? ph.map(f => binom(taxa[f])).filter(Boolean)[0] || '' : binom(v[4]);
+    const genus = s === 'coral' ? u.split(':').pop() : (v[4] || '').split(' ')[0];
+    const lin = lineageOf(LIN[s], genus);
+    if (!Object.keys(lin).length) left.nolineage++;
+    if (s === 'coral' && !ph.some(f => taxa[f])) left.notaxon++;
+    Object.values(lin).forEach(k => {
+      const n = LIN[s].nodes[k.slice(2)];
+      nodes[k] = {name: n.name, rank: n.rank};
+    });
+    const tags =
+      s === 'coral'
+        ? {
+            view: oneValue(ph, f => (meta[f] || [])[0]),
+            quality: oneValue(ph, f => (meta[f] || [])[1]),
+            source: oneValue(ph, f => (meta[f] || [])[3]),
+            photos: ph.length > 1 ? 'several' : 'one'
+          }
+        : s === 'fish'
+          ? {
+              ease: oneValue(ph, f => (metaF[f] || [])[0]),
+              phase: oneValue(ph, f => (metaF[f] || [])[1] || (metaF[f] ? 'adult' : '')),
+              framing: oneValue(ph, f => (metaF[f] || [])[2]),
+              whole: oneValue(ph, f => (metaF[f] || [])[3])
+            }
+          : {};
+    rows.push({p, s, u, rk: v[1] || '', fmt, k: ch.length, y: c[2] === '1' ? 1 : 0, sp, lin, tags, np, nu});
+  }
+  return {rows, left, nodes, devices: dmap.size};
+}
+
+const inside = (dir, f) => {
+  const rel = path.relative(dir, path.resolve(f));
+  return !rel.startsWith('..') && !path.isAbsolute(rel);
+};
+
+if (require.main !== module) {
+  module.exports = {rowsOf, lineageOf, coralTaxa, block, binom, inside, LEFT_OUT};
+  return;
+}
+
+const argv = process.argv.slice(2);
+const i = argv.indexOf('--repo');
+const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
+const [RAW, OUT] = argv;
+if (!RAW || !OUT) throw new Error('usage: prep.js <raw dir> <export.json> [--repo <checkout>]');
+if (inside(REPO, OUT) || inside(REPO, RAW)) throw new Error('the raw replies and the export stay outside the repository (rule D2)');
+const S = {
+  C: require(path.join(REPO, 'core.js')),
+  A: require(path.join(REPO, 'analysis.js')),
+  rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))
+};
+const B = {cg: block(RAW, 'cg-'), l: block(RAW, 'l-'), rv: block(RAW, 'rv-'), y: block(RAW, 'y-')};
+const X = rowsOf(B, S);
+fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
+const by = {};
+X.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
+console.log(`rows ${X.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}`);
