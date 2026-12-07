@@ -1,6 +1,6 @@
 # Species notes: one optional record per unit for its species, and a sourced line under the instance's ID tips
 
-Date: 2026-12-07. PR: #0. Rules or docs touched: C1, C2, C3, S1, P1; docs/spec/data.md "Species notes"; docs/DATA.md; REE-397, REE-398.
+Date: 2026-12-07. PR: #1823. Rules or docs touched: C1, C2, C3, S1, P1; docs/spec/data.md "Species notes"; docs/DATA.md; REE-397, REE-398.
 
 ## Context
 
