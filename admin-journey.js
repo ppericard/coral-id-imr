@@ -224,7 +224,7 @@ const jDate = t => dateText(t, 'dm'), // one formatter per format (admin.js date
   jTime = t => dateText(t, 'dmhm'),
   jPts = x => (x == null ? '–' : `${x > 0 ? '+' : ''}${Math.round(100 * x)} pts`),
   // A unit's "vs expected", starred when some of its answers have no scoring record (their expected has no format offset).
-  jScore = s => jPts(s.score) + (s.raw ? ' <small title="Expected without the format offset for some answers">*</small>' : '');
+  jScore = s => jPts(s.score) + (s.raw ? ' <small title="Raw expected">*</small>' : '');
 // A unit on a journey or in a session, as Analyses › Learning › Answer log names it: admin.js
 // repUnit, a coral genus in italics with its page, another subject's unit once its entries are read (admin.js fishAdmin)
 // by its name (a family plain, a genus or species in italics, its id's prefix off) with its family's page in Tree; an IMR
@@ -1251,7 +1251,7 @@ function sessionSummary(id, L, name, o = {}) {
       ['Answers', F.n],
       [
         'Right',
-        `${pct(F.ok, F.n)}${F.exp != null ? ` <small class="adm-sexp" title="${F.expRaw ? 'Expected, format offset not logged for some answers' : 'Expected'}">exp. ${Math.round(100 * F.exp)}%${F.expRaw ? '*' : ''}</small>` : ''}`
+        `${pct(F.ok, F.n)}${F.exp != null ? ` <small class="adm-sexp" title="${F.expRaw ? 'Expected, partly raw' : 'Expected'}">exp. ${Math.round(100 * F.exp)}%${F.expRaw ? '*' : ''}</small>` : ''}`
       ],
       ...(RP ? [['Progress', sp ? `${sp.pct[0]}% → ${sp.pct[1]}%` : '…']] : [])
     ])}
