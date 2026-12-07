@@ -355,9 +355,10 @@ test('rematchAdd: a mix-up on a photo of the class keeps its pair’s id for its
 });
 
 test('the duels and the Again draw the pair’s species through photoSet’s keep (quiz.js)', () => {
-  assert.ok(QSRC.includes("photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null)"));
-  assert.ok(QSRC.includes('const k = drill ? drill[t].keep : null;'));
-  assert.ok(QSRC.includes("photoSet(t, null, ease, 2, 'qduel', k)]"));
+  // (each call's last argument asks the bracket's other offers of the same draw: the keep holds for them all)
+  assert.match(QSRC, /photoSet\(\s*t,\s*null,\s*Math\.log\(R\) \+ ease \+ [^\n]*,\s*2,\s*'again',\s*drill \? drill\[t\]\.keep : null,/);
+  assert.ok(QSRC.includes('const k = drill ? drill[t].keep : null,'));
+  assert.ok(QSRC.includes("2, 'qduel', k, brk ? SHADOW_OBS : 0),"));
   assert.ok(QSRC.includes("holdEase(), 2, 'duel', mimKeep(pair.mim, pair, t))"));
   assert.ok(QSRC.includes('...mimPairs(list, m => mimSeen(m.pair.id))'));
 });

@@ -473,9 +473,39 @@ const server = http.createServer((req, res) => {
             fails.push(`selection record of answer ${i} (${a.m}): the waiting age ${r.wa} on route ${r.r}`);
           if (r.r !== 'draw' && (r.sa || r.sb || r.pl))
             fails.push(`selection record of answer ${i} (${a.m}): shadow choices on route ${r.r}`);
+          // The bracket served (model.js SERVE, quiz.js brkServe; docs/LEARNING.md "The bracket"): the ordinary draw, an
+          // Again and a duel slipped in carry their offers' chances (of, the first the one draw's own), the chance served
+          // one of them, and what the baseline rule would have served (s0: the first offer, unless that rule served a
+          // question proposed before, r0 its route); an Again or a duel is never served under the band around the aim.
+          const brk = bracketOn() && (r.r === 'draw' ? !!r.sa : r.r === 'again' || r.r === 'duel') && !warm;
+          if (brk) {
+            routes.brk = (routes.brk || 0) + 1;
+            if (r.r === 'again') routes.brkAgain = (routes.brkAgain || 0) + 1;
+            if (r.bf) routes['bf ' + r.bf] = (routes['bf ' + r.bf] || 0) + 1;
+            if (
+              !r.of ||
+              r.of.length > 1 + SHADOW_OBS ||
+              !r.of.includes(r.pp) ||
+              !r.s0 ||
+              (!r.r0 && r.s0[1] !== r.of[0]) ||
+              (r.tb !== undefined && Math.abs(r.tb - r.t) > SHADOW_BAND + 1e-9) ||
+              (r.r !== 'draw' && (r.pp < r.t - SHADOW_BAND - 0.011 || r.bf === 'hard'))
+            )
+              fails.push(`the bracket's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
+          } else if (r.of || r.bf || r.tb) fails.push(`selection record of answer ${i} (${a.m}): the bracket's keys on route ${r.r}`);
         });
         if (on.log.length !== 160 || !routes.draw || !routes.again)
           fails.push(`selection record: ${on.log.length} answers logged, routes ${JSON.stringify(routes)} (draw and again expected)`);
+        if (bracketOn() && !(routes.brk >= 80 && routes.brkAgain))
+          fails.push(`the bracket: ${JSON.stringify(routes)} (most answers served by it, an Again among them)`);
+        // The balance is the planner's state: it goes back with the plans dropped (quiz.js planState, dropPlans).
+        {
+          const b0 = balNow();
+          NEXTQ = {snap: {...planState(), bal: 0.04}, next: null};
+          dropPlans();
+          if (Math.abs(balNow() - 0.04) > 1e-9) fails.push(`the bracket's balance after dropPlans: ${balNow()}, not the snapshot's 0.04`);
+          balSet(b0);
+        }
       }
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
       const typedQ = () => {
@@ -531,7 +561,7 @@ const server = http.createServer((req, res) => {
       let l = logged();
       if (
         answersSoFar() !== a0 + 1 ||
-        !/^quiz(\|h\|t\|x|\|t(\|x)?)$/.test(l.m) ||
+        !/^quiz(\|h\|t\|x|(\|e)?\|t(\|x)?)$/.test(l.m) || // |e: a typed question the typed trial gave (a strong genus)
         l.a !== g ||
         !l.ok ||
         l.ch !== '' ||
@@ -613,7 +643,7 @@ const server = http.createServer((req, res) => {
       // estimate and the level it was stepped against unchanged; its ability moves only with the global level, as every
       // genus does ("Global level and genus"), so never by more than the level's own move.
       if (
-        !/^quiz(\|h\|t\|x|\|t(\|x)?)$/.test(l.m) ||
+        !/^quiz(\|h\|t\|x|(\|e)?\|t(\|x)?)$/.test(l.m) || // |e: a typed question the typed trial gave (a strong genus)
         l.a !== other ||
         l.ok ||
         P[other].h.slice(-1) !== '0' ||

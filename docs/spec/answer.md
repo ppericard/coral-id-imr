@@ -93,10 +93,14 @@ nothing back: rule D4).
 | `v` | the selection policy version (`model.js` `SEL_V`), raised whenever the served policy or a shadow selector changes |
 | `t` | the aim T at the player's level (`model.js` `aimP`), to 0.01 |
 | `ta` | the temporary aim T', moved by the opening hold while it eases (`model.js` `shadowAim`), to 0.01 |
+| `tb` | the bracket's target, when its running balance moved it off the aim in force (`model.js` `bracketAim`), to 0.01 |
 | `r` | the route that chose the question (`core.js` `SEL_ROUTES`): `draw` the ordinary draw; `open` a unit's first question (on one of the first cards, or due after its card); `again`; `duel` (one slipped into the quiz, or the Duel tab's); `findx` a Find the X; `exam` a mastery exam question or the ultimate exam's (its mode's `\|u` tells them apart); `comeback`; `custom` the custom quiz's draw |
 | `pp` | the planned prediction: the scorer's expectation with the format's offset for the photos, choices and format planned (`model.js` `plannedP`), to 0.01 |
 | `pd` | the prediction as scored: the scorer's `e` with its format's offset (`core.js` `holdE`), to 0.01 |
 | `wa` | an Again's waiting age: the answers since its mix-up was queued |
+| `of` | the chances of the offers the bracket chose among, 6 at most, the first the one draw's own ([docs/LEARNING.md "The bracket"](../LEARNING.md#the-bracket)) |
+| `bf` | why the bracket could not bracket: `one`, `hard`, `easy`, `gap` |
+| `s0`, `r0` | the question the baseline rule would have served, `[unit, chance]`: the first offer, or an Again or a duel proposed before and not served, `r0` then its route |
 | `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
 | `fb` | why selector B could not bracket: `one`, `near`, `hard`, `easy`, `gap` |
 | `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |

@@ -608,7 +608,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   within T ± 0.20: the closest), `hard` (all below: the likeliest), `easy` (all above: the least likely), `gap` (extremes on
   both sides, never paired: the safer). The sample is bounded, so these mean none among the offers sampled, not none legal. The
   `near` case and its 0.20 are this build's reading of the note's "none in the band: the closest" (a band widened once).
-- **The record** (`selRec`; keys `v t ta r pp pd wa sa sb fb pl`, in that order, a key with no value left out). `v` is `SEL_V`,
+- **The record** (`selRec`; keys `v t ta tb r pp pd wa of bf s0 r0 sa sb fb pl`, in that order, a key with no value left
+  out; `tb`, `of`, `bf`, `s0` and `r0` are the bracket's, "The bracket"). `v` is `SEL_V`,
   raised by one whenever the served policy or a selector changes; `sa`, `sb`: `[unit, chance]`; `pl`: 8 characters of a hash
   of the sorted units in play (`poolStamp`), which moves only when a setting changes the pool. The ordinary draw's comes
   from the shadow (`r` `draw`). Every other question's is made when it is planned (`quiz.js` `selPlan`: `v`, `t`, `ta`,
@@ -625,7 +626,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   surprise card) have no record.
 - **The policy versions** (`SEL_V`; rows of two versions are never pooled): 1, the served policy the record started
   with; 2, the photo memory factor in the draw capped at 1 ("Photo memory", "Spread the repeats"); 3, the reserve's
-  take-back in the draw ("The reserve in the game").
+  take-back in the draw ("The reserve in the game"); 4, the bracket served ("The bracket"): from it, `sa` and `sb` read
+  a question the bracket chose, and the selectors themselves are unchanged.
 - **The reading** (rule L12) is the note's section 6, its gate included; its "Context `v` ≥ `SL_SHEET`" is the script
   that keeps the record, v267, since no app gate is built ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
@@ -636,6 +638,60 @@ it: the game keeps asking what the draw above chose. Every question carries a se
 - **The question and the checks** (rule L11): none of this changes a served question, so there is no mechanics simulation;
   the regression is the same-seed answers of `tools/learnsim.js` before and after, the unit tests (`tests/shadow.test.js`) and
   the answer cost. What the log will show, and how it is read (rule L12), is the note's section 6.
+
+### The bracket
+
+The rule that serves the photo quiz's questions (REE-395; [the decision](decisions/2026-12-07-bracket-served.md), with
+Pierre's words; the design is study B's bracket as the comparison of the two syntheses describes it, PR #1822, sections
+4.4 and 7). The engine is calibrated on its full prediction and was serving under its aim: an Again and a duel at about
+0.75 for an aim of 0.85 (REE-374). The bracket holds the chance served at the aim, on average and per player.
+
+- **Where.** The photo quiz outside a comeback: the ordinary draw (as the shadow: no card, exam or unit due after its
+  card), an Again and a duel slipped in. `model.js` `SERVE`: 0 serves the baseline rule again (one draw a question, an
+  Again and a duel served as proposed), which stays the rule of the custom quiz, a comeback and the Duel tab: their unit
+  draw is their own.
+- **The offers.** A question is built as up to 1 + `SHADOW_OBS` complete offers: the same unit, format and choices, each
+  on another observation drawn by the photo draw's own weights (`photoSet` `alt`; the first is the one draw's own, so the
+  baseline's question is always among them). Each is scored with the full prediction (`quiz.js` `selPP`, `plannedP`'s
+  `pp`: what the scorer will expect of it).
+- **The target.** Ts is the aim in force (T', the opening hold's ease in it) plus the running balance, kept within
+  `SHADOW_BAND` of the aim T (`bracketAim`). The photo draw is aimed at it too (`bracketShift`: the logits between the
+  aim and the target in the question's format; 0 with no balance).
+- **The pick** (`bracketPick`). Among the offers within T ± `SHADOW_BAND`, the nearest below Ts and the nearest at or
+  above it are mixed, the higher with the chance (Ts − pL)/(pH − pL): the expected chance is Ts, with no coefficient. An
+  exact match is taken. With one side only, the nearest to Ts on it (`bf` `one`). With none in the band: the likeliest
+  when all are too hard (`hard`) or the offers lie on both sides (`gap`: never a mix of an untenable and a trivial
+  question), the least likely when all are too easy (`easy`).
+- **An Again or a duel** is proposed as "One contrast queue" says and is not served when all its offers are under the
+  band (`bracketServes`): the Again waits in its queue, the question goes on to the ordinary draw. One too easy for the
+  band is served (the least likely offer): it is no question under the aim.
+- **The balance** (`bracketStep`, `balNow`): the sum of (aim in force − chance served) over the questions the bracket
+  served in the band, kept within ± `SHADOW_BAND`; a question served out of the band leaves it as it is, so a debt no
+  offer could pay is not carried. It reads the chances served, never the answers, so a run of luck moves nothing (the
+  diagnosis found the rolling success rate's saw-tooth to be binomial noise). In memory, per device and subject; it is
+  part of the planner's state, so it goes back with the questions planned ahead when they are dropped (`quiz.js`
+  `planState`).
+- **What it does not hold.** The unit of the ordinary draw is still chosen first, by `weight` with its soft reach ("Within
+  reach"): a unit out of reach is asked now and then, and its question is served under the aim (`bf` `hard`).
+- **The numbers.** None is new: the band is `SHADOW_BAND` and the offers `SHADOW_OBS`, the shadow's starting values,
+  changed only on the real log; an Again's and a duel's proposal rules are `CONTRAST`'s.
+- **The record.** `tb`: the target, when the balance moved it off the aim in force; `of`: the offers' chances, the first
+  the one draw's own; `bf`: why it could not bracket; `s0`: what the baseline rule would have served, `[unit, chance]`
+  (the first offer, or an Again or a duel proposed before and not served, with `r0` its route). `SEL_V` 4.
+- **The question and the checks** (rule L11). Mechanics: after a miss, is the chance served at the aim?
+  `tests/bracket.test.js` plays a simulated beginner under both rules, with the failure declared before running (a mean
+  gap of 0.05, half the gap the diagnosis measured): the baseline serves the Again 0.07 to 0.11 under the aim and the
+  bracket within 0.01 of it, for the corals, the fish and the sea slugs' settings. The simulated player is the model's
+  own: this says what follows from the rule, not what players learn. Regression: the unit tests, the draw and fish
+  smokes and the answer cost.
+- **The reading** (rule L12; players as the unit, `SEL_V` 3 against 4, never pooled): per player, the mean `pd` against
+  `t`, the right rate against `t`, and the share of the questions within two answers of a miss that are an Again or a
+  duel; beside them the share of `bf` `hard` and what the baseline would have served (`s0` against `pp`). Gate, rule
+  L11's default: about 1,500 answers under `SEL_V` 4 from at least 5 players with at least 100 each. What it should
+  show: `pd` within 0.03 of `t` where `bf` is not `hard`, and the right rate moving with it; a claim that the rule
+  teaches more is not read from this (the comparison, PR #1822, section 4.5).
+- **Cost.** One photo draw a question as before; each other offer adds one weighted pick and one prediction. An Again
+  or a duel not served costs its own photo draw before the ordinary one.
 
 ### Which genus comes next: the progressive path
 
@@ -859,6 +915,12 @@ The "Again: A or B?" after a mix-up and the look-alike duels slipped into the ph
 
 **"Again: A or B?" rated as 2 choices**: an Again or a duel is scored with k = 2 (logged `|k2`), its photo aimed for the
 target with 2 choices, in its own format (`again`, `qduel`).
+
+**Under the bracket** ("The bracket"; the photo quiz outside a comeback) the rule above says when an Again or a duel is
+proposed, and the bracket decides: the question is built as several offers and is not served when all of them are under
+the band around the aim. An Again not served waits in its place, as a pair out of reach does. The duel's pair is drawn by
+`model.js` `pairWorth`, its two units' draw weights times the pair's confusion score for this player (`confOf`), in
+place of the steps × 3 and × 2. The custom quiz and a comeback keep the rule above as it is.
 
 ### Look-alike duels slipped into the photo quiz
 
