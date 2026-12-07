@@ -678,8 +678,9 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   a question the bracket chose, and the selectors themselves are unchanged.
 - **The generator's record** `g` (REE-395 step 2, [the decision](decisions/2026-12-07-selection-record-generator.md)):
   a question the bracket builds as several offers also logs, in one text (`core.js` `genPack`, `genRead`), the
-  generator's version (`model.js` `GEN_V`) and, one entry an offer, its observation tag, its share of the
-  weights `photoSet`'s draw chose among (from which the reader computes the chance of the offers drawn), its chance to be
+  generator's version (`model.js` `GEN_V`, left out while it is 1) and, one entry an offer, its observation tag, its
+  share of the weight `photoSet`'s draw still had left when it drew the offer (the factor the chance of the offers drawn
+  multiplies, from which the reader computes that chance), its chance to be
   served given them
   (`servedChances`), its photo memory bucket, and a mark on a calibration question, so a reading can weigh each
   first-met answer by both sources of randomness; `tools/studies/ree395/selrecord.js` reads them back from a row. Logged only: nothing served moves, `SEL_V`

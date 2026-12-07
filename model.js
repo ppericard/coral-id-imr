@@ -619,21 +619,31 @@ const GEN_V = 1;
 // the unit's observations (tools/studies/ree395/selrecord.js) instead of the key itself (an iNaturalist URL).
 const obsTag = k => hash53(String(k)).slice(-5).padStart(5, '0');
 // The generator's record of a question's offers (photoSet; logged as the record's g, core.js genPack): gv its version, ob the
-// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's share of the weights the
-// draw chose among (sc, given the question's single-view and calibration coins), its chance to be drawn first: each draw
-// takes an offer by its weight among those left, so the shares give the chance of the offers drawn, in their order or
-// any (tools/studies/ree395/selrecord.js setChance), offline; mb each one's photo memory for this player, its colony's
-// bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once, 3 right twice or more), one digit an
-// offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE). One pass over the weights: it runs on every
+// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's share of the weight still
+// left when it was drawn (its weight sc, given the question's single-view and calibration coins, over the weights of the
+// observations not yet drawn), its chance to be drawn then: each draw takes an offer by its weight among those left, so
+// the chance of the offers in their order is the product of these factors, and in any order follows from them
+// (tools/studies/ree395/selrecord.js setChance), offline. Each factor is rounded on its own (3 significant digits), so
+// none divides by a remainder the rounding of the others swamps near the pool's end (Codex on #1830, comment
+// 4831461931: shares of the whole .75, .24, .0092 read the third offer's chance 0.92 for 1); mb each one's photo memory
+// for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once, 3 right
+// twice or more), one digit an offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE). One pass over the weights: it runs on every
 // question the bracket builds, the Wrasses' 3,800 photos included (Codex on #1830: the inclusion chances, every ordered
 // pair of observations, cost about 200 ms there).
 function genRec(keys, sc, took, mem, calQ) {
   let W = 0;
   for (const k of keys) if (sc[k] > 0) W += sc[k];
+  // the weight left before each draw: W less the offers drawn before it (at least the offer's own, against round-off)
+  const wk = k => Math.max(0, sc[k] || 0),
+    si = [];
+  for (const k of took) {
+    si.push(Number((wk(k) / Math.max(W, wk(k))).toPrecision(3)));
+    W -= wk(k);
+  }
   return {
     gv: GEN_V,
     ob: took.map(obsTag),
-    si: W > 0 ? took.map(k => Number((Math.max(0, sc[k] || 0) / W).toPrecision(3))) : undefined,
+    si: si[0] > 0 ? si : undefined,
     mb: took.map(k => memBucket(mem[k])).join(''),
     cq: calQ ? 1 : undefined
   };

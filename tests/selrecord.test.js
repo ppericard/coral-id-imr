@@ -1,8 +1,8 @@
 require('./slot.js').testGuard();
 // The full selection record (REE-395 step 2; docs/decisions/2026-12-07-selection-record-generator.md; docs/spec/answer.md
 // "Context"): a question the bracket builds as several offers logs the offer generator's version, the offers (their
-// observations' tags), each one's chance to be among them and its chance to be served given them, its photo memory for the
-// player and the calibration mark; the reader (tools/studies/ree395/selrecord.js) rebuilds them from the Context cell.
+// observations' tags), each one's share of the weight left when it was drawn and its chance to be served given them, its
+// photo memory for the player and the calibration mark; the reader (tools/studies/ree395/selrecord.js) rebuilds them from the Context cell.
 // model.js in a vm on the real units (tools/ratedworld.js engine). Made-up players and numbers only: nothing reaches the
 // real sheet (rule D1), no real name (rule D2).
 const test = require('node:test'),
@@ -42,6 +42,16 @@ function paths(ws, m) {
   return out;
 }
 
+// Each offer's share of the weight still left when it was drawn (model.js genRec's si, unrounded).
+const leftShares = (ws, seq) => {
+  let W = ws.reduce((t, x) => t + x, 0);
+  return seq.map(i => {
+    const c = ws[i] / W;
+    W -= ws[i];
+    return c;
+  });
+};
+
 test("the generator's chances: the offers drawn, in their order or any, from their shares alone (the reader, offline)", () => {
   for (const ws of [
     [1, 2, 3],
@@ -49,17 +59,52 @@ test("the generator's chances: the offers drawn, in their order or any, from the
     [0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
     [10, 1, 0.01, 2, 7, 0.5, 3]
   ]) {
-    const W = ws.reduce((t, x) => t + x, 0);
     for (let m = 1; m <= Math.min(3, ws.filter(x => x > 0).length); m++) {
       const all = paths(ws, m),
         key = seq => [...seq].sort().join();
       for (const [seq, p] of all) {
-        const c = R.setChance(seq.map(i => ws[i] / W)),
+        const c = R.setChance(leftShares(ws, seq)),
           set = all.filter(([q]) => key(q) === key(seq)).reduce((t, [, x]) => t + x, 0);
         assert.ok(Math.abs(c.order - p) < 1e-12, `${ws} ${seq}: ${c.order} / ${p}`);
         assert.ok(Math.abs(c.set - set) < 1e-12, `${ws} ${seq}: ${c.set} / ${set}`);
       }
     }
+  }
+});
+
+// Codex on #1830 (comment 4831461931): near the pool's end the weight left after the first offers is tiny, and shares of
+// the whole rounded one by one then divide by a remainder their rounding swamps (shares 0.7504, 0.2404, 0.0092 logged as
+// .75, .24, .0092: the third offer's chance read 0.92 for 1). The record logs each offer's share of the weight left when it
+// was drawn, the factor the chance multiplies, so the set's chance is rebuilt within the logged digits' rounding.
+test("the generator's chances near the pool's end: rebuilt from the record within rounding", () => {
+  const {F} = engine('coral');
+  for (const ws of [
+    [0.7504, 0.2404, 0.0092],
+    [0.7504, 0.2404, 0.0092, 1e-7],
+    [0.5, 0.49, 0.009, 0.00099, 1e-6],
+    [3, 1, 2]
+  ]) {
+    const sc = Object.fromEntries(ws.map((x, i) => ['o' + i, x])),
+      keys = Object.keys(sc);
+    for (let m = 1; m <= Math.min(3, ws.length); m++)
+      for (const [seq, p] of paths(ws, m)) {
+        const took = seq.map(i => keys[i]),
+          g = C.genRead(C.genPack(F.genRec(keys, sc, took, {}, 0), seq.map((x, j) => (j ? 0 : 1)))),
+          c = R.setChance(g.si),
+          key = q => [...q].sort().join(),
+          set = paths(ws, m)
+            .filter(([q]) => key(q) === key(seq))
+            .reduce((t, [, x]) => t + x, 0);
+        // 3 significant digits a factor, each within 0.5 % of itself: the order within 0.5 % a factor drawn (the old record
+        // read the first case's 8 % off). The other orders also read the weight no offer took, a product of the 1 - c: a
+        // factor c near 1 but under it keeps 1 - c to within 0.05 % of c over 1 - c; one that is 1 (the pool's end) exactly.
+        const tol = 0.005 * m,
+          near1 = leftShares(ws, seq).reduce((t, x) => t + (x < 1 ? (0.0005 * x) / (1 - x) : 0), 0);
+        assert.ok(Math.abs(c.order - p) <= tol * p, `${ws} ${seq}: order ${c.order} / ${p} (${g.si})`);
+        assert.ok(Math.abs(c.set - set) <= (tol + near1) * set, `${ws} ${seq}: set ${c.set} / ${set} (${g.si})`);
+        // the pool's end (every observation drawn): the set is certain
+        if (m === ws.length) assert.ok(Math.abs(c.set - 1) < 1e-12, `${ws} ${seq}: set ${c.set}`);
+      }
   }
 });
 
@@ -130,8 +175,8 @@ for (const subject of ['coral', 'fish', 'seaslug'])
       const back = R.offersOf(R.recordOf(cell), keys);
       assert.strictEqual(back.gv, F.GEN_V);
       assert.strictEqual(back.calibration, g.cq === 1);
-      // the shares of the offers drawn, the chance of the set from them
-      assert.ok(g.si.reduce((t, x) => t + x, 0) <= 1.002, String(g.si));
+      // the shares of the weight left as each offer was drawn, the chance of the set from them
+      assert.ok(g.si.every(x => x <= 1), String(g.si));
       assert.deepStrictEqual(back.chance, R.setChance(g.si));
       assert.ok(back.chance.set > 0 && back.chance.set <= 1 && back.chance.order <= back.chance.set);
       back.offers.forEach((o, j) => {
@@ -154,8 +199,12 @@ test("the generator's text: packed and read back, checked by the sheet, a record
     gen = {gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [0.123, 0.0456, 0.00789], mb: '013', cq: 1},
     g = C.genPack(gen, [0, 0.714, 0.286]),
     rec = {...base, g};
-  assert.strictEqual(g, '1 a1b2c00z9xqqqqq .123,.0456,.00789 0,.714,.286 013 c');
+  // the first version is not written; a later one is, and an explicit 1 reads as well
+  assert.strictEqual(g, 'a1b2c00z9xqqqqq .123,.0456,.00789 0,.714,.286 013 c');
   assert.deepStrictEqual({...C.genRead(g)}, {...gen, sv: [0, 0.714, 0.286]});
+  assert.strictEqual(C.genPack({...gen, gv: 2}, [1, 0, 0]), '2 a1b2c00z9xqqqqq .123,.0456,.00789 1,0,0 013 c');
+  assert.strictEqual(C.genRead(C.genPack({...gen, gv: 12}, [1, 0, 0])).gv, 12);
+  assert.deepStrictEqual({...C.genRead('1 ' + g)}, {...C.genRead(g)});
   assert.strictEqual(C.genRead(C.genPack({...gen, cq: 0}, [1, 0, 0])).cq, 0);
   assert.deepStrictEqual(C.genRead(C.genPack({...gen, si: [1.234e-7, 1, 0.5]}, [1, 0, 0])).si, [1.23e-7, 1, 0.5], 'a tiny chance kept');
   assert.deepStrictEqual(C.selCheck(rec), rec);
@@ -171,6 +220,9 @@ test("the generator's text: packed and read back, checked by the sheet, a record
     '1 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 013 x',
     '1 a1b2c00z9xqqqqq .1,=1,.1 0,1,0 013',
     '1 a1b2c00z9x .1,.1 0,1 01', // two offers, three in of
+    'a1b2c00z9x .1,.1 0,1 01', // the same, the first version left out
+    'a1b2c00z9xqqqqq .1,.1,.1 0,1,0', // no memory digits
+    '123 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 013',
     1
   ])
     assert.strictEqual(C.selCheck({...rec, g: bad}), null, JSON.stringify(bad));
