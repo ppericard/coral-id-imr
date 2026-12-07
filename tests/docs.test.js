@@ -726,6 +726,7 @@ const DOC_MARKS = {
   'tools/studies/ree306/README.md': [3, 160], // new, 2026-12-04: REE-306's growth-form accuracy script and its inputs
   'tools/studies/ree26/README.md': [4, 130], // new, 2026-12-03: REE-26's L12 count of the false alarms on the real log
   'tools/studies/ree248/README.md': [3, 130], // new, 2026-12-04: REE-248's reserve sized from the exams, on the committed files
+  'tools/studies/ree395/rewrite-pr5/README.md': [6, 160], // new, 2026-12-07: REE-395 rewrite PR 5's offline fit and its acceptance test
   'tools/studies/ree395/survey-b/README.md': [3, 160], // new, 2026-12-04: REE-395 survey B's log counts and their inputs
   'tools/sync/changes/README.md': [2, 130]
 };
