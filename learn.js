@@ -589,6 +589,22 @@ function viewGenus(name) {
   if (cv && !flat.some(x => x.f === cv.f))
     flat.unshift({...cv, genus: name, view: g.levels === 2 && cv.view === 'macro' ? 'close' : cv.view});
   const ci = cv ? flat.findIndex(x => x.f === cv.f) : -1;
+  // A species photo of the species box (idtips.js sppBox): one of the genus's photos, added to the viewer's list when the
+  // rows do not show it; '' when the genus no longer has it.
+  const sppPic = f => {
+    let i = flat.findIndex(x => x.f === f);
+    if (i < 0) {
+      const [v, p] =
+        [...VIEWS.flatMap(([v]) => (g.views[v] || []).map(p => [v, p])), ...(g.more || []).map(p => [p.view, p])].find(
+          ([, x]) => x.f === f
+        ) || [];
+      if (!p) return '';
+      i = flat.push({...p, genus: name, view: g.levels === 2 && v === 'macro' ? 'close' : v}) - 1;
+    }
+    const p = flat[i],
+      alt = `${esc(nm)}, ${esc(p.t || '')}`;
+    return `<button type="button" class="zoom" data-z="${i}" aria-label="Enlarge photo: ${alt}"><img src="${img(p, 's')}" srcset="${srcset(p)}" data-sz="strip" sizes="${sizesFor('strip')}" alt="${alt}" loading="lazy">${ZOOMI}</button>`;
+  };
   const rows = VIEWS.filter(([v]) => !(g.levels === 2 && !inView(v).length))
     .map(([v, label]) => {
       const list = inView(v);
@@ -635,6 +651,7 @@ function viewGenus(name) {
         ${plainLine(g)}${esrcP(g, 'plain')}
         ${g.x ? `<div class="tipbox"><h3>ID tips${g.qsrc && g.qsrc.t ? '' : ` <span class="pg">Coral Finder p. ${g.pages.join(', ')}</span>`}</h3>${tipsList(g)}</div>` : ''}
         ${tipsIn || g.mn ? `<div class="tipbox">${tipsIn ? `<h3>${g.tl || `ID tips (${ORG.short})`}${(DATA.imrg || [])[g.ig - 1] ? ` <span class="pg">group ${g.ig}: ${esc(DATA.imrg[g.ig - 1].t)}</span>` : ''}</h3>${tipsList(g)}` : ''}${g.mn ? `<p class="mn"><b>Mnemonic:</b> ${esc(g.mn)}${esrcIn(g, 'mn')}</p>` : ''}</div>` : ''}
+        ${sppBox(g, sppPic)}
         ${rootLine(g, slateOf(DATA).map(unameT))}
         ${imr.length ? `<div class="lnotes"><h3>${ORG.lecture} notes</h3>${notesList(g)}${esrcP(g, 'imr')}</div>` : ''}
         ${imr.length ? '' : cfList}

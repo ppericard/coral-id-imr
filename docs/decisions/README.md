@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-07 | [Species notes: one optional record per unit for its species, and a sourced line under the instance's ID tips](2026-12-07-species-notes.md) | #0 |
 | 2026-12-05 | [The missed-photo weight in the draw capped at 1: a photo already shown never weighs more than with no memory](2026-12-05-missed-photo-weight-cap.md) | #1816 |
 | 2026-12-05 | [The per-player reserve's take-back: practice takes a species' reserved photos back once it has no other new one](2026-12-05-reserve-take-back.md) | #1821 |
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |

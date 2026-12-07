@@ -1,0 +1,51 @@
+{
+ "about": "The notes on a node's species and names, with a source for every line (rule C2; docs/spec/data.md \"Species notes\"; Heliofungia's two species: docs/reviews/2026-12-05-heliofungia-two-species.md, Pierre's answers of 2026-12-07 in docs/ANSWERS.md). tools/apply_species_notes.py checks them and writes data.json tax (nodes, the sources' layer, true everywhere) and the instance's coral layer qn (here, the line under the instance's ID tips, which may name its place). Text: plain, *words* in italics (a scientific name). A line: [text, [[src key, where in it], ...]]; a species row: {n: its accepted name, t: text, s: sources, p: the photo of it shown beside the line, one of the node's photos whose sure species is n}.",
+ "src": {
+  "gitt2011": {
+   "t": "Gittenberger, Reijnen & Hoeksema 2011, Contributions to Zoology 80(2)",
+   "u": "https://repository.naturalis.nl/pub/376596/CtZ80-02_107-132_Gittenberg.pdf"
+  },
+  "cow-actiniformis": {
+   "t": "Corals of the World, Heliofungia actiniformis factsheet",
+   "u": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/heliofungia-actiniformis/"
+  },
+  "cow-fralinae": {
+   "t": "Corals of the World, Fungia fralinae factsheet",
+   "u": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/fungia-fralinae/"
+  },
+  "worms": {
+   "t": "WoRMS, Heliofungia",
+   "u": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=206539"
+  },
+  "gbif": {"t": "GBIF backbone taxonomy"},
+  "inat": {
+   "t": "iNaturalist, Heliofungia",
+   "u": "https://www.inaturalist.org/taxa/88771"
+  },
+  "inat-near": {"t": "iNaturalist Research Grade observations within 40 km of the instance's centre (rule C8), checked 2026-12-05"}
+ },
+ "nodes": {
+  "Heliofungia": {
+   "spp": {
+    "h": "Two species that look different",
+    "l": [
+     ["Until 2011, *Heliofungia* was thought to hold one species, *H. actiniformis*. That year a DNA study of the mushroom corals moved a second species into it, *H. fralinae*, until then *Fungia fralinae*.", [["gitt2011", "p. 125"]]],
+     ["Their similar skeletal microstructure, knobbed tentacle tips, inflatable polyps and budding support the move; the DNA and the microstructure cannot be seen on a dive.", [["gitt2011", "p. 125"]]],
+     {"n": "Heliofungia actiniformis", "t": "The first known: very long anemone-like tentacles with white or pink tips, hiding the disc.", "s": [["gitt2011", "fig. 10A"], ["cow-actiniformis", "Characters, Colour"]], "p": "heliofungia-wide-746234784"},
+     {"n": "Heliofungia fralinae", "t": "Shorter tentacles with tiny violet tips; tall, thin septa with fine teeth.", "s": [["gitt2011", "fig. 10B-C"], ["cow-fralinae", "Characters, Colour"]], "p": "heliofungia-cand-269734182"},
+     ["WoRMS, GBIF and iNaturalist follow the 2011 study; Corals of the World still files it as *Fungia fralinae*, finding it has little in common with *H. actiniformis*.", [["worms", ""], ["gbif", ""], ["inat", ""], ["cow-fralinae", "Taxonomic note"]]]
+    ]
+   }
+  }
+ },
+ "here": {
+  "imr": {
+   "Heliofungia": {
+    "h": "Careful: two species at Dauin, and they look different.",
+    "t": "The tips above describe *H. actiniformis*; *H. fralinae* has shorter tentacles with tiny violet tips and tall, thin septa.",
+    "s": [["gitt2011", "fig. 10"], ["cow-fralinae", "Characters, Colour"], ["inat-near", "both species"]],
+    "n": ["Heliofungia actiniformis", "Heliofungia fralinae"]
+   }
+  }
+ }
+}

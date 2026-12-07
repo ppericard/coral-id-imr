@@ -50,7 +50,7 @@ PLAIN = {
     'Ctenactis': 'A loose oval disc shaped like a slipper or skateboard, with one long groove down the middle and big saw-like teeth on its ridges.',
     'Lobactis': 'A loose oval disc with a slit in the middle and tall lumps standing up along its radiating ridges, frequently green, blue or white.',
     'Herpolitha': 'A long loose disc, like a tongue or slipper, with a groove running its whole length and many small mouths along it. Some grow into X or Y shapes.',
-    'Heliofungia': 'Looks like a sea anemone: a loose disc hidden under long tentacles, out during the day, their tips white or pink.',
+    'Heliofungia': 'Two species: the common one looks like a sea anemone, its disc hidden under very long white- or pink-tipped tentacles; the other has shorter tentacles with tiny violet tips.',
     'Dipsastraea': 'Boulders covered in round or oval cups, each with its own rim and not crowded. Some cups are pinched in the middle as they split in two.',
     'Astrea': 'Boulders packed with round cups, each with its own rim, crowded together. Small new cups squeeze in between the big ones.',
     'Diploastrea': 'Big, smooth-looking domes covered in a very regular pattern of low, thick-rimmed cones, like a neat field of tiny volcanoes.',

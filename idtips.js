@@ -37,12 +37,49 @@ const critRef = (g, link = true) => {
 // source (qsrc: core.js treeGen, app.js treeGenera and build; rule C2) show it under them, wherever they are
 // shown; a summary he reworded with one, after it. bare: the cues alone, their sources left to the sheet (a Learn list
 // card, listCard).
+// Then the instance's line under them, when the unit has one (qnLine).
 const tipsList = (g, cls = '', bare = false) =>
-  g.qt
+  (g.qt
     ? `<ul class="crit idtips${cls ? ' ' + cls : ''}">${glossAll(g.qt)
         .map(x => `<li>${x}</li>`)
         .join('')}</ul>${!bare && g.qsrc && g.qsrc.t ? `<p class="note esrc">Source: ${esrcHtml(g.qsrc)}</p>` : ''}`
-    : `<p class="keyid">${gloss(g.sum)}${bare ? '' : esrcTag(g, 'sum')}</p>`;
+    : `<p class="keyid">${gloss(g.sum)}${bare ? '' : esrcTag(g, 'sum')}</p>`) + qnLine(g, bare);
+/* ---------- Species notes ---------- */
+// A unit's notes on its species (data.json tax, written by tools/apply_species_notes.py; docs/spec/data.md "Species
+// notes"), for any unit of any subject: plain text with *words* in italics (a scientific name), each line with its
+// sources ([name, where] or [name, where, address]; rule C2).
+const spText = t => esc(t).replace(/\*([^*]+)\*/g, '<i>$1</i>');
+const spSrc = S =>
+  S.map(
+    ([t, w, u]) => (u ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)) + (w ? ', ' + esc(w) : '')
+  ).join('; ');
+// The line under a unit's ID tips (qn: the instance's words, which may name its place, set apart from the tips it follows
+// and with sources of its own); bare: its words alone, the sources left to the sheet.
+const qnLine = (g, bare = false) =>
+  g && g.qn
+    ? `<p class="qnote"><b>${spText(g.qn.h)}</b> ${spText(g.qn.t)}${bare ? '' : ` <small class="esrc">(${spSrc(g.qn.s)})</small>`}</p>`
+    : '';
+// The box of a unit's species that look different (tax.spp): its heading, its lines in order, the species rows side by
+// side, each with its photo above its line, then every line's sources. pic(f): the button that enlarges photo f of the
+// unit ('' when the unit no longer has it: the row keeps its line).
+const sppBox = (g, pic) => {
+  const b = ((g && g.tax) || {}).spp;
+  if (!b) return '';
+  const rows = [],
+    seen = new Set(),
+    srcs = [];
+  b.l.forEach(x => {
+    x.s.forEach(s => {
+      const k = s.join('|');
+      if (!seen.has(k)) (seen.add(k), srcs.push(s));
+    });
+    const h = x.n ? `<li>${pic(x.p)}<p><b><i>${esc(x.n)}</i></b> ${spText(x.t)}</p></li>` : `<p>${spText(x.t)}</p>`;
+    // consecutive species rows share one list
+    if (x.n && rows.length && rows[rows.length - 1].n) rows[rows.length - 1].h += h;
+    else rows.push({n: !!x.n, h});
+  });
+  return `<div class="tipbox sppbox"><h3>${spText(b.h)}</h3>${rows.map(r => (r.n ? `<ul class="spprows">${r.h}</ul>` : r.h)).join('')}<p class="esrc">Sources: ${spSrc(srcs)}</p></div>`;
+};
 // A unit's card on a Learn list, for every subject (the corals' ID tips view, learn.js viewList; rule S1): its photo,
 // its name and the line under it, its ID cues (bare: no heading, no source; those are on the sheet, rule C2), then the
 // subject's notes. The whole card opens the unit's sheet (Pierre, 2026-11-20): one link, its name, stretched over the
