@@ -19,9 +19,16 @@ spec.loader.exec_module(L)
 PLAYERS = 10
 
 
+# Made-up per-player gains (nats per answer) of PLAYERS players, in one order. STRONG: positive for every player;
+# SECOND: positive for all but one; NOISE: half positive, half negative.
+STRONG = [0.012 + 0.001 * i for i in range(PLAYERS)]
+SECOND = [-0.001] + [0.010 + 0.0013 * i for i in range(1, PLAYERS)]
+NOISE = [(-1) ** i * 0.001 * (i + 1) for i in range(PLAYERS)]
+
+
 def tester(signal, calls):
     """signal: {level: the signal it carries}. Two levels with one signal are perfectly correlated: once one is on, the
-    other explains nothing more (its spread goes to 0 and its gain to chance); a level of its own signal keeps passing.
+    other explains nothing more (its spread goes to 0 and its gains to chance); a level of its own signal keeps passing.
     A level whose signal is None is noise."""
 
     def test(on, name, tested):
@@ -29,14 +36,21 @@ def tester(signal, calls):
         mine = signal[name]
         taken = mine is not None and any(signal[o] == mine for o in on)
         if mine is None:
-            fig = {'tau': 0.1, 'gain': -0.0002, 'p': 0.7}
+            fig = {'tau': 0.1, 'gains': NOISE}
         elif taken:
-            fig = {'tau': 0.0, 'gain': -0.0001, 'p': 0.8}
+            fig = {'tau': 0.0, 'gains': [x / 10 for x in NOISE]}
         else:
-            fig = {'tau': 0.5, 'gain': 0.01 if name != 'lin:A' else 0.012, 'p': 0.001 if name != 'lin:B' else 0.002}
-        return {'id': name, 'tested_players': PLAYERS, 'better': 9, 'worse': 1, **fig}
+            fig = {'tau': 0.5, 'gains': STRONG if name == 'lin:A' else SECOND}
+        return made_up(name, fig)
 
     return test
+
+
+def made_up(name, fig):
+    """One level's test as Study.test_level gives it, from its spread and its per-player gains."""
+    g = list(fig['gains'])
+    return {'id': name, 'tested_players': PLAYERS, 'tau': fig['tau'], 'gains': g, 'gain': sum(g) / len(g),
+            'better': sum(1 for x in g if x > 0), 'worse': sum(1 for x in g if x < 0)}
 
 
 def fixed(figs, calls):
@@ -44,7 +58,7 @@ def fixed(figs, calls):
 
     def test(on, name, tested):
         calls.append((list(on), name))
-        return {'id': name, 'tested_players': PLAYERS, 'better': 9, 'worse': 1, **figs[name]}
+        return made_up(name, figs[name])
 
     return test
 
@@ -52,13 +66,13 @@ def fixed(figs, calls):
 def run(names, test, calls):
     tests, chosen, steps = L.select(names, test)
     # the levels as the parameters file keeps them, and --check's verdict on the recorded steps
-    levels = [{'id': t['id'], 'family': 'lineage', 'on': bool(t['on']), 'why': t['why'], 'tau': round(t['tau'], 4),
-               'test': {'gain': round(t['gain'], 5), 'p': round(t['p'], 6), 'p_holm': round(t['p_holm'], 6)}} for t in tests]
+    levels = [{**L.level_entry(t), 'family': 'lineage'} for t in tests]
     return {
         'on': {t['id']: t['on'] for t in tests},
         'chosen': chosen,
         'step': {t['id']: max(k for k, st in enumerate(steps) if any(e[0] == t['id'] for e in st['tested'])) for t in tests},
-        'p_holm': {t['id']: t['p_holm'] for t in tests},
+        'p': {t['id']: t['p'] for t in tests},
+        'p_maxt': {t['id']: t['p_maxt'] for t in tests},
         'calls': calls,
         'steps': steps,
         'check': L.check_selection(json.loads(json.dumps(steps)), levels),
@@ -108,12 +122,12 @@ def main():
     print(json.dumps({
         # lin:A and lin:B carry one signal; lin:C is noise
         'correlated': part(lambda: run(['lin:A', 'lin:B', 'lin:C'], tester({'lin:A': 's', 'lin:B': 's', 'lin:C': None}, c[0]), c[0])),
-        # lin:A and lin:D carry two signals: both switch on, the second on top of the first, Holm's step-down
+        # lin:A and lin:D carry two signals: both switch on, the second on top of the first, max-T's step-down
         'independent': part(lambda: run(['lin:A', 'lin:D', 'lin:C'], tester({'lin:A': 's', 'lin:D': 't', 'lin:C': None}, c[1]), c[1])),
-        # the smaller p fails the spread gate: the later level switches on at step 0 with Holm's 0.02, the first is
-        # tested again at step 1
-        'gate': part(lambda: run(['lin:A', 'lin:B'], fixed({'lin:A': {'tau': 0.01, 'gain': 0.01, 'p': 0.001},
-                                                            'lin:B': {'tau': 0.5, 'gain': 0.01, 'p': 0.02}}, c[2]), c[2])),
+        # the larger statistic fails the spread gate: the other level switches on at step 0, its adjusted p never
+        # below the first's; the first is tested again at step 1, with the second's adjusted p as its floor
+        'gate': part(lambda: run(['lin:A', 'lin:B'], fixed({'lin:A': {'tau': 0.01, 'gains': STRONG},
+                                                            'lin:B': {'tau': 0.5, 'gains': SECOND}}, c[2]), c[2])),
         'scan': part(scan),
         'same': part(same),
     }))

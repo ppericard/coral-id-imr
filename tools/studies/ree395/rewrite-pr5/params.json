@@ -1,6 +1,6 @@
-{"v": 1, "log": {"tab": "Answers", "first_row": 4268, "last_row": 11748}, "rule": {"min_answers": 100, "min_players": 5, "alpha": 0.05, "sd_floor": 0.02}, "subjects": {
+{"v": 2, "log": {"tab": "Answers", "first_row": 4268, "last_row": 11748}, "rule": {"min_answers": 100, "min_players": 5, "alpha": 0.05, "sd_floor": 0.02, "correction": "step-down max-T"}, "subjects": {
 "coral": {"head": {"answers": 4660, "players": 16, "tested_players": 10, "verdict": null, "fixed": {"c": 0.6738, "prac_s": -0.1115, "prac_u": 0.2559}, "player_side": {"player": {"sd": 0.9578, "ci95": [0.5427, 1.6902]}, "pu": {"sd": 0.4663, "ci95": [0.3112, 0.6987]}, "fmt": {"sd": 0.4642, "ci95": [0.2324, 0.9271]}}}, "levels": [
-{"id": "unit", "family": "units", "on": true, "why": "held-out gain beyond chance", "nodes_seen": 45, "answers": 4660, "tau": 0.648, "ci95": [0.4739, 0.8861], "test": {"players": 10, "gain": 0.01038, "gain_ci95": [0.0031, 0.01766], "p": 0.008789, "p_holm": 0.008789, "better": 8, "worse": 2}, "tau_joint": 0.5545, "nodes": {
+{"id": "unit", "family": "units", "on": true, "why": "held-out gain beyond chance", "nodes_seen": 45, "answers": 4660, "tau": 0.648, "ci95": [0.4739, 0.8861], "test": {"players": 10, "gain": 0.01038, "gain_ci95": [0.0031, 0.01766], "p": 0.008789, "p_maxt": 0.008789, "better": 8, "worse": 2}, "tau_joint": 0.5545, "nodes": {
   "coral:genus:Acropora": [-0.4412, 0.0833, 208],
   "coral:genus:Alveopora": [-0.1935, 0.1026, 94],
   "coral:genus:Anacropora": [-0.0792, 0.0741, 190],
@@ -47,7 +47,7 @@
   "coral:genus:Tubastraea": [0.0366, 0.1216, 124],
   "coral:genus:Turbinaria": [0.3077, 0.1249, 123]
 }},
-{"id": "species", "family": "species", "on": true, "why": "held-out gain beyond chance", "nodes_seen": 131, "answers": 2780, "tau": 0.846, "ci95": [0.6128, 1.1679], "test": {"players": 10, "gain": 0.00512, "gain_ci95": [0.00141, 0.00882], "p": 0.000977, "p_holm": 0.000977, "better": 10, "worse": 0}, "tau_joint": 0.846, "nodes": {
+{"id": "species", "family": "species", "on": true, "why": "held-out gain beyond chance", "nodes_seen": 131, "answers": 2780, "tau": 0.846, "ci95": [0.6128, 1.1679], "test": {"players": 10, "gain": 0.00512, "gain_ci95": [0.00141, 0.00882], "p": 0.000977, "p_maxt": 0.000977, "better": 10, "worse": 0}, "tau_joint": 0.846, "nodes": {
   "Acropora bifaria": [-0.2046, 0.4198, 10],
   "Acropora clathrata": [-0.1578, 0.6462, 2],
   "Acropora cytherea": [-0.6299, 0.5135, 9],
@@ -180,29 +180,39 @@
   "Turbinaria reniformis": [0.384, 0.3465, 15],
   "Turbinaria stellulata": [0.1717, 0.1984, 60]
 }},
-{"id": "lin:Subphylum", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 2, "answers": 4660, "tau": 0.0146, "ci95": [0.0, 4.149], "test": {"players": 10, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.328125, "p_holm": 0.984375, "better": 6, "worse": 4}},
-{"id": "lin:Class", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 3, "answers": 4660, "tau": 0.0119, "ci95": [0.0, 3.1934], "test": {"players": 10, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.208984, "p_holm": 0.835938, "better": 6, "worse": 4}},
+{"id": "lin:Subphylum", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 2, "answers": 4660, "tau": 0.0146, "ci95": [0.0, 4.149], "test": {"players": 10, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.328125, "p_maxt": 0.640625, "better": 6, "worse": 4}},
+{"id": "lin:Class", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 3, "answers": 4660, "tau": 0.0119, "ci95": [0.0, 3.1934], "test": {"players": 10, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.208984, "p_maxt": 0.477539, "better": 6, "worse": 4}},
 {"id": "lin:Subclass", "family": "lineage", "on": false, "why": "one node: nothing to estimate", "nodes_seen": 1, "answers": 111},
 {"id": "lin:Order", "family": "lineage", "on": false, "why": "the same partition as lin:Class", "nodes_seen": 3, "answers": 4660},
-{"id": "lin:Suborder", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 3, "answers": 4635, "tau": 0.005, "ci95": [0.0, 0.864], "test": {"players": 10, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.501953, "p_holm": 1.0, "better": 5, "worse": 5}},
-{"id": "lin:Family", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 14, "answers": 4660, "tau": 0.2122, "ci95": [0.0213, 2.119], "test": {"players": 10, "gain": -0.00017, "gain_ci95": [-0.00054, 0.0002], "p": 0.774414, "p_holm": 1.0, "better": 7, "worse": 3}},
+{"id": "lin:Suborder", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 3, "answers": 4635, "tau": 0.005, "ci95": [0.0, 0.864], "test": {"players": 10, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.501953, "p_maxt": 0.756836, "better": 5, "worse": 5}},
+{"id": "lin:Family", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 14, "answers": 4660, "tau": 0.2122, "ci95": [0.0213, 2.119], "test": {"players": 10, "gain": -0.00017, "gain_ci95": [-0.00054, 0.0002], "p": 0.774414, "p_maxt": 0.774414, "better": 7, "worse": 3}},
 {"id": "lin:Genus", "family": "lineage", "on": false, "why": "the same partition as unit", "nodes_seen": 45, "answers": 4660},
-{"id": "tag:view", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 4, "answers": 4657, "tau": 0.1346, "ci95": [0.034, 0.5323], "test": {"players": 10, "gain": -0.00039, "gain_ci95": [-0.00168, 0.00091], "p": 0.743164, "p_holm": 0.777344, "better": 5, "worse": 5}},
-{"id": "tag:quality", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 4, "answers": 4657, "tau": 0.1921, "ci95": [0.0277, 1.332], "test": {"players": 10, "gain": 0.00013, "gain_ci95": [-0.00086, 0.00111], "p": 0.388672, "p_holm": 0.777344, "better": 5, "worse": 5}},
-{"id": "tag:source", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 3, "answers": 4657, "tau": 0.2732, "ci95": [0.0856, 0.8722], "test": {"players": 10, "gain": 0.0016, "gain_ci95": [-0.00036, 0.00355], "p": 0.049805, "p_holm": 0.164062, "better": 8, "worse": 2}},
-{"id": "tag:photos", "family": "tags", "on": false, "why": "spread at 0", "nodes_seen": 2, "answers": 4660, "tau": 0.005, "ci95": [0.0, 0.9674], "test": {"players": 10, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.041016, "p_holm": 0.164062, "better": 7, "worse": 3}}
+{"id": "tag:view", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 4, "answers": 4657, "tau": 0.1346, "ci95": [0.034, 0.5323], "test": {"players": 10, "gain": -0.00039, "gain_ci95": [-0.00168, 0.00091], "p": 0.743164, "p_maxt": 0.743164, "better": 5, "worse": 5}},
+{"id": "tag:quality", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 4, "answers": 4657, "tau": 0.1921, "ci95": [0.0277, 1.332], "test": {"players": 10, "gain": 0.00013, "gain_ci95": [-0.00086, 0.00111], "p": 0.388672, "p_maxt": 0.652344, "better": 5, "worse": 5}},
+{"id": "tag:source", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 3, "answers": 4657, "tau": 0.2732, "ci95": [0.0856, 0.8722], "test": {"players": 10, "gain": 0.0016, "gain_ci95": [-0.00036, 0.00355], "p": 0.049805, "p_maxt": 0.157227, "better": 8, "worse": 2}},
+{"id": "tag:photos", "family": "tags", "on": false, "why": "spread at 0", "nodes_seen": 2, "answers": 4660, "tau": 0.005, "ci95": [0.0, 0.9674], "test": {"players": 10, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.041016, "p_maxt": 0.157227, "better": 7, "worse": 3}}
 ], "selection": {
   "units": [
-    {"on": "unit", "tested": [["unit", 0.648, 0.01038, 0.008789, 0.008789, true]]}],
+    {"on": "unit", "tested": [
+      ["unit", 0.6479745983343294, [0.019119525995734132, 0.02192333596676299, 0.010985538585511156, 0.011647146172682588, 0.016881915961169947, 0.00238158562204438, -0.004551645159893147, 0.004684382191830649, -0.003037070537801334, 0.0237426324758927], true]]}],
   "species": [
-    {"on": "species", "tested": [["species", 0.846, 0.00512, 0.000977, 0.000977, true]]}],
+    {"on": "species", "tested": [
+      ["species", 0.8459544755720853, [0.0033906439037180713, 0.0005059398751171562, 0.002113376213920881, 0.004518141109583096, 0.007324171092303211, 0.003708592309633829, 0.0020136632629514928, 0.0027400683297337802, 0.006151589965653015, 0.018702398205604764], true]]}],
   "lineage": [
-    {"on": null, "tested": [["lin:Subphylum", 0.0146, 0.0, 0.328125, 0.984375, false], ["lin:Class", 0.0119, 0.0, 0.208984, 0.835938, false], ["lin:Suborder", 0.005, -0.0, 0.501953, 1.0, false], ["lin:Family", 0.2122, -0.00017, 0.774414, 1.0, false]]}],
+    {"on": null, "tested": [
+      ["lin:Subphylum", 0.014639933138946501, [-7.631343109659738e-07, -1.3472049503748806e-07, -7.381470425449344e-07, 9.411761671684893e-07, 3.2844468911275015e-07, 8.402071760560403e-08, 2.4371307472126347e-07, -1.0642721737785799e-06, 2.755844090929216e-06, 3.3356270318085635e-07], false],
+      ["lin:Class", 0.011895800728137316, [3.4816958277561483e-07, 4.3722180986804915e-07, -5.223448440450085e-07, -2.658226986307355e-07, 2.5625156685471495e-07, 2.510571970315567e-07, 1.8854703431880893e-07, -8.910069521084196e-08, 2.7417973922361227e-06, -3.5907540085755585e-07], false],
+      ["lin:Suborder", 0.005000000000000002, [-1.42874338998622e-06, 2.0937061478987218e-07, -7.881699902179129e-07, 8.767944713050646e-07, -7.608968161099128e-07, 2.3059831044669465e-07, 2.045902331992977e-07, -8.555000336474272e-07, 2.8698426234319285e-06, -6.048329076469017e-07], false],
+      ["lin:Family", 0.21224151603470406, [0.00010673294377838705, 2.4418785482871463e-05, -0.0003374013224315964, 7.652517379641566e-05, 4.6051452762263523e-07, 1.2398487014175785e-05, -0.0015590492774163467, -0.0003085940831515921, 1.5222011697679783e-05, 0.0002815533634546452], false]]}],
   "tags": [
-    {"on": null, "tested": [["tag:view", 0.1346, -0.00039, 0.743164, 0.777344, false], ["tag:quality", 0.1921, 0.00013, 0.388672, 0.777344, false], ["tag:source", 0.2732, 0.0016, 0.049805, 0.164062, false], ["tag:photos", 0.005, 0.0, 0.041016, 0.164062, false]]}]}
+    {"on": null, "tested": [
+      ["tag:view", 0.13459069820410802, [-0.003027743717310294, -0.003318005419758463, 0.0006899680659235297, -0.001590187550156108, -1.197611944203647e-05, 0.0006006093275254809, 0.00046630346705511805, 0.002555679659978549, 0.0004930611342187641, -0.0007101640452287228], false],
+      ["tag:quality", 0.19207759355476223, [0.0019292119319443413, 0.0005489573050869723, -0.0006396723447991692, 0.001096366680300831, 0.0007142814256348995, -0.0013107376649241775, -5.878399600689477e-05, 0.0016325847451550413, -3.1291024469193296e-05, -0.002598076726695764], false],
+      ["tag:source", 0.2731792155928518, [0.0014206972997118927, -0.0011889545460426754, 0.002127859237309515, 0.0010641331324885428, 0.004315844698570159, -0.0037784979107634564, 0.0016797309709384312, 0.00477062169013287, 0.0005912816311155478, 0.004975530268078621], false],
+      ["tag:photos", 0.005000000000000002, [6.152111459156728e-07, -3.729137804109328e-08, 2.4784522656418062e-08, 2.5556430417461584e-06, -3.3637692797849894e-07, -1.6307623934563864e-06, 3.1240174125368725e-07, 2.9287172061409628e-06, 2.822834112792272e-06, 2.945193337211549e-06], false]]}]}
 , "names": {}},
 "fish": {"head": {"answers": 2614, "players": 12, "tested_players": 9, "verdict": null, "fixed": {"c": 0.8588, "prac_s": 0.162, "prac_u": 0.0162}, "player_side": {"player": {"sd": 1.1827, "ci95": [0.685, 2.042]}, "pu": {"sd": 0.6506, "ci95": [0.4076, 1.0385]}, "fmt": {"sd": 0.005, "ci95": [0.0, 0.4676]}}}, "levels": [
-{"id": "unit", "family": "units", "on": true, "why": "held-out gain beyond chance", "nodes_seen": 76, "answers": 2614, "tau": 1.0141, "ci95": [0.7329, 1.4031], "test": {"players": 9, "gain": 0.00902, "gain_ci95": [0.00177, 0.01628], "p": 0.011719, "p_holm": 0.011719, "better": 8, "worse": 1}, "tau_joint": 1.0141, "nodes": {
+{"id": "unit", "family": "units", "on": true, "why": "held-out gain beyond chance", "nodes_seen": 76, "answers": 2614, "tau": 1.0141, "ci95": [0.7329, 1.4031], "test": {"players": 9, "gain": 0.00902, "gain_ci95": [0.00177, 0.01628], "p": 0.011719, "p_maxt": 0.011719, "better": 8, "worse": 1}, "tau_joint": 1.0141, "nodes": {
   "fish:family:Angelfishes": [0.9135, 0.1844, 100],
   "fish:family:Anthias": [-0.5436, 0.2855, 51],
   "fish:family:Barracudas": [-0.7392, 0.458, 28],
@@ -280,33 +290,47 @@
   "fish:species:s103": [-0.0534, 0.9817, 1],
   "fish:species:s119": [-0.0534, 0.9817, 1]
 }},
-{"id": "species", "family": "species", "on": false, "why": "held-out gain within chance", "nodes_seen": 527, "answers": 2614, "tau": 0.4586, "ci95": [0.1937, 1.0862], "test": {"players": 9, "gain": 0.00057, "gain_ci95": [-0.00065, 0.00179], "p": 0.15625, "p_holm": 0.15625, "better": 7, "worse": 2}},
-{"id": "lin:Parvphylum", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 2614, "tau": 4.1209, "ci95": [0.2983, 5.0], "test": {"players": 9, "gain": 0.00039, "gain_ci95": [-0.00016, 0.00093], "p": 0.09375, "p_holm": 0.65625, "better": 6, "worse": 3}},
+{"id": "species", "family": "species", "on": false, "why": "held-out gain within chance", "nodes_seen": 527, "answers": 2614, "tau": 0.4586, "ci95": [0.1937, 1.0862], "test": {"players": 9, "gain": 0.00057, "gain_ci95": [-0.00065, 0.00179], "p": 0.15625, "p_maxt": 0.15625, "better": 7, "worse": 2}},
+{"id": "lin:Parvphylum", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 2614, "tau": 4.1209, "ci95": [0.2983, 5.0], "test": {"players": 9, "gain": 0.00039, "gain_ci95": [-0.00016, 0.00093], "p": 0.09375, "p_maxt": 0.375, "better": 6, "worse": 3}},
 {"id": "lin:Gigaclass", "family": "lineage", "on": false, "why": "one node: nothing to estimate", "nodes_seen": 1, "answers": 2578},
 {"id": "lin:Superclass", "family": "lineage", "on": false, "why": "one node: nothing to estimate", "nodes_seen": 1, "answers": 2578},
 {"id": "lin:Subclass", "family": "lineage", "on": false, "why": "one node: nothing to estimate", "nodes_seen": 1, "answers": 36},
 {"id": "lin:Class", "family": "lineage", "on": false, "why": "the same partition as lin:Parvphylum", "nodes_seen": 2, "answers": 2614},
-{"id": "lin:Infraclass", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 36, "tau": 5.0, "ci95": [0.1148, 5.0], "test": {"players": 9, "gain": 0.00021, "gain_ci95": [-0.00019, 0.00062], "p": 0.162109, "p_holm": 0.810547, "better": 6, "worse": 3}},
+{"id": "lin:Infraclass", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 36, "tau": 5.0, "ci95": [0.1148, 5.0], "test": {"players": 9, "gain": 0.00021, "gain_ci95": [-0.00019, 0.00062], "p": 0.162109, "p_maxt": 0.525391, "better": 6, "worse": 3}},
 {"id": "lin:Superorder", "family": "lineage", "on": false, "why": "one node: nothing to estimate", "nodes_seen": 1, "answers": 22},
-{"id": "lin:Suborder", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 18, "answers": 770, "tau": 0.005, "ci95": [0.0, 0.7639], "test": {"players": 9, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.855469, "p_holm": 1.0, "better": 4, "worse": 5}},
-{"id": "lin:Order", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 33, "answers": 2614, "tau": 0.6978, "ci95": [0.3182, 1.5302], "test": {"players": 9, "gain": 0.00046, "gain_ci95": [-0.00105, 0.00196], "p": 0.257812, "p_holm": 1.0, "better": 6, "worse": 3}},
-{"id": "lin:Family", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 62, "answers": 2614, "tau": 0.8272, "ci95": [0.4737, 1.4443], "test": {"players": 9, "gain": 0.00058, "gain_ci95": [-5e-05, 0.00122], "p": 0.027344, "p_holm": 0.21875, "better": 8, "worse": 1}},
-{"id": "lin:Subfamily", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 29, "answers": 786, "tau": 0.1928, "ci95": [0.0, 5.0], "test": {"players": 9, "gain": -0.00064, "gain_ci95": [-0.00198, 0.00069], "p": 0.900391, "p_holm": 1.0, "better": 3, "worse": 6}},
-{"id": "lin:Tribe", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 72, "tau": 0.0343, "ci95": [0.0, 5.0], "test": {"players": 9, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.822266, "p_holm": 1.0, "better": 4, "worse": 5}},
-{"id": "lin:Genus", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 196, "answers": 2614, "tau": 0.5236, "ci95": [0.2342, 1.1704], "test": {"players": 9, "gain": 0.0007, "gain_ci95": [-0.00061, 0.002], "p": 0.134766, "p_holm": 0.808594, "better": 5, "worse": 4}},
-{"id": "tag:ease", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 5, "answers": 2554, "tau": 0.0796, "ci95": [0.0028, 2.2652], "test": {"players": 9, "gain": -0.00012, "gain_ci95": [-0.00045, 0.00022], "p": 0.658203, "p_holm": 1.0, "better": 6, "worse": 3}},
-{"id": "tag:phase", "family": "tags", "on": false, "why": "spread at 0", "nodes_seen": 5, "answers": 2554, "tau": 0.005, "ci95": [0.0, 1.2479], "test": {"players": 9, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.095703, "p_holm": 0.382812, "better": 5, "worse": 4}},
-{"id": "tag:framing", "family": "tags", "on": false, "why": "spread at 0", "nodes_seen": 5, "answers": 2554, "tau": 0.005, "ci95": [0.0, 0.6892], "test": {"players": 9, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.576172, "p_holm": 1.0, "better": 5, "worse": 4}},
-{"id": "tag:whole", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 2554, "tau": 0.4194, "ci95": [0.0409, 4.3045], "test": {"players": 9, "gain": 6e-05, "gain_ci95": [-0.0003, 0.00042], "p": 0.357422, "p_holm": 1.0, "better": 6, "worse": 3}}
+{"id": "lin:Suborder", "family": "lineage", "on": false, "why": "spread at 0", "nodes_seen": 18, "answers": 770, "tau": 0.005, "ci95": [0.0, 0.7639], "test": {"players": 9, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.855469, "p_maxt": 0.986328, "better": 4, "worse": 5}},
+{"id": "lin:Order", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 33, "answers": 2614, "tau": 0.6978, "ci95": [0.3182, 1.5302], "test": {"players": 9, "gain": 0.00046, "gain_ci95": [-0.00105, 0.00196], "p": 0.257812, "p_maxt": 0.839844, "better": 6, "worse": 3}},
+{"id": "lin:Family", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 62, "answers": 2614, "tau": 0.8272, "ci95": [0.4737, 1.4443], "test": {"players": 9, "gain": 0.00058, "gain_ci95": [-5e-05, 0.00122], "p": 0.027344, "p_maxt": 0.169922, "better": 8, "worse": 1}},
+{"id": "lin:Subfamily", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 29, "answers": 786, "tau": 0.1928, "ci95": [0.0, 5.0], "test": {"players": 9, "gain": -0.00064, "gain_ci95": [-0.00198, 0.00069], "p": 0.900391, "p_maxt": 0.986328, "better": 3, "worse": 6}},
+{"id": "lin:Tribe", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 72, "tau": 0.0343, "ci95": [0.0, 5.0], "test": {"players": 9, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.822266, "p_maxt": 0.986328, "better": 4, "worse": 5}},
+{"id": "lin:Genus", "family": "lineage", "on": false, "why": "held-out gain within chance", "nodes_seen": 196, "answers": 2614, "tau": 0.5236, "ci95": [0.2342, 1.1704], "test": {"players": 9, "gain": 0.0007, "gain_ci95": [-0.00061, 0.002], "p": 0.134766, "p_maxt": 0.525391, "better": 5, "worse": 4}},
+{"id": "tag:ease", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 5, "answers": 2554, "tau": 0.0796, "ci95": [0.0028, 2.2652], "test": {"players": 9, "gain": -0.00012, "gain_ci95": [-0.00045, 0.00022], "p": 0.658203, "p_maxt": 0.722656, "better": 6, "worse": 3}},
+{"id": "tag:phase", "family": "tags", "on": false, "why": "spread at 0", "nodes_seen": 5, "answers": 2554, "tau": 0.005, "ci95": [0.0, 1.2479], "test": {"players": 9, "gain": 0.0, "gain_ci95": [-0.0, 0.0], "p": 0.095703, "p_maxt": 0.298828, "better": 5, "worse": 4}},
+{"id": "tag:framing", "family": "tags", "on": false, "why": "spread at 0", "nodes_seen": 5, "answers": 2554, "tau": 0.005, "ci95": [0.0, 0.6892], "test": {"players": 9, "gain": -0.0, "gain_ci95": [-0.0, 0.0], "p": 0.576172, "p_maxt": 0.722656, "better": 5, "worse": 4}},
+{"id": "tag:whole", "family": "tags", "on": false, "why": "held-out gain within chance", "nodes_seen": 2, "answers": 2554, "tau": 0.4194, "ci95": [0.0409, 4.3045], "test": {"players": 9, "gain": 6e-05, "gain_ci95": [-0.0003, 0.00042], "p": 0.357422, "p_maxt": 0.712891, "better": 6, "worse": 3}}
 ], "selection": {
   "units": [
-    {"on": "unit", "tested": [["unit", 1.0141, 0.00902, 0.011719, 0.011719, true]]}],
+    {"on": "unit", "tested": [
+      ["unit", 1.0140666734500736, [0.01012310977943004, 0.013125492026474672, -0.0101301569708519, 0.014393113348848074, 0.01594241848342004, 3.243960485066477e-05, 0.016330913260733493, 0.0032421768882756608, 0.018149591364856665], true]]}],
   "species": [
-    {"on": null, "tested": [["species", 0.4586, 0.00057, 0.15625, 0.15625, false]]}],
+    {"on": null, "tested": [
+      ["species", 0.4586447667441632, [-0.0003577223300391119, 0.00019492687495809013, 3.503084273992485e-05, -0.0026858960438928547, 0.0007568001594982499, 0.0015549937473647857, 0.002946125193118626, 0.0009031793387338505, 0.001784480012714862], false]]}],
   "lineage": [
-    {"on": null, "tested": [["lin:Parvphylum", 4.1209, 0.00039, 0.09375, 0.65625, false], ["lin:Infraclass", 5.0, 0.00021, 0.162109, 0.810547, false], ["lin:Suborder", 0.005, -0.0, 0.855469, 1.0, false], ["lin:Order", 0.6978, 0.00046, 0.257812, 1.0, false], ["lin:Family", 0.8272, 0.00058, 0.027344, 0.21875, false], ["lin:Subfamily", 0.1928, -0.00064, 0.900391, 1.0, false], ["lin:Tribe", 0.0343, -0.0, 0.822266, 1.0, false], ["lin:Genus", 0.5236, 0.0007, 0.134766, 0.808594, false]]}],
+    {"on": null, "tested": [
+      ["lin:Parvphylum", 4.120889824573203, [-8.701321018039776e-05, 0.0014308898308148243, 0.0015261280908639985, 0.00017837497169109762, 0.0008739884896594718, 0.00014081797850018507, -0.000353193517162953, 2.4467041206399642e-05, -0.00025610158379579806], false],
+      ["lin:Infraclass", 4.999999999999999, [-7.32066114242369e-05, 0.0013450197759866944, 0.00010154869691003654, 0.00017969902911890712, 0.0007627348176385274, 0.00013940791197175617, -0.0002989907178227724, 1.3392835630510191e-05, -0.00024778765961180893], false],
+      ["lin:Suborder", 0.005000000000000002, [-4.870914160903794e-08, -8.689770560343923e-07, 2.446538366340789e-08, -8.849878696537417e-08, -1.4422457295104607e-07, -4.227213505902938e-07, 4.4346954802820804e-08, 3.143452820264514e-07, 6.0681669689088835e-09], false],
+      ["lin:Order", 0.697824195255375, [0.0010925091893415617, 0.004213862583043432, -0.0006148041027988493, 0.001882009896677972, 0.0006732722744370312, 0.0002350627108461678, 0.0007559911708445166, -0.0017766916602032223, -0.002348920881572847], false],
+      ["lin:Family", 0.8271829997464231, [-0.0006901302504912499, 0.0003686485250768423, 0.0007444968710844102, 0.0006862469298649088, 0.00014484413993812173, 4.208501022862077e-05, 0.0004399628354698204, 0.002249175825679739, 0.0012700271980121691], false],
+      ["lin:Subfamily", 0.19283321552906893, [1.3616691305340378e-05, -8.478608694750811e-05, -0.0052693393358499985, -0.00048541992028017233, -1.0110284290321125e-06, -1.3215286446599528e-05, 2.6984738334762115e-05, -7.113421084947724e-06, 1.6163949649150577e-05], false],
+      ["lin:Tribe", 0.034265751285528695, [8.075376703442494e-07, -3.9589795730599064e-07, 2.5665050985002047e-06, 1.3966444167845538e-08, -1.3743142249222906e-07, -8.224168590587055e-07, -3.991833847416526e-06, -3.3338449070274834e-06, 1.014426688761283e-07], false],
+      ["lin:Genus", 0.5235808439706535, [0.002052941229651273, -0.0012029747034461302, -0.0011710155136396838, -8.006606830784913e-05, 0.0011576958385798586, -0.0008868558280934469, 0.0003730064458735416, 0.002887324982545514, 0.0031350965335035785], false]]}],
   "tags": [
-    {"on": null, "tested": [["tag:ease", 0.0796, -0.00012, 0.658203, 1.0, false], ["tag:phase", 0.005, 0.0, 0.095703, 0.382812, false], ["tag:framing", 0.005, -0.0, 0.576172, 1.0, false], ["tag:whole", 0.4194, 6e-05, 0.357422, 1.0, false]]}]}
+    {"on": null, "tested": [
+      ["tag:ease", 0.07956083235458346, [-0.0012185860948826788, 8.435556856103976e-05, -0.00027444561373130005, 1.1306873699268305e-05, 7.229418478485461e-05, 3.6934208310634986e-06, -1.7483682777708065e-05, 0.00026850746395501446, 8.280366440960307e-06], false],
+      ["tag:phase", 0.005000000000000002, [1.7295654286542117e-06, -3.3613754171768484e-07, -4.527409275256744e-08, -9.374922443905476e-08, -1.5526045088476437e-07, 2.620701280431348e-07, 3.875668630470841e-07, 8.937420504784299e-07, 1.7507435895458556e-07], false],
+      ["tag:framing", 0.005000000000000002, [-1.278990530484414e-06, -2.5102758741124553e-06, -7.92809414618123e-07, 3.6967545036237226e-07, 2.6566842797892676e-07, -4.5265382631054507e-07, 9.357331207382469e-07, 1.9944604906507735e-06, 7.623837346426576e-07], false],
+      ["tag:whole", 0.4194293572055537, [-0.0003724283622589253, 0.0005848595912731069, -4.0684473709307056e-05, 0.0002677062115019613, 0.00025946818784719494, 0.00044658876687941884, 0.00010320036676539357, 0.00025068912813008826, -0.0009367881846252257], false]]}]}
 , "names": {}},
 "seaslug": {"head": {"answers": 163, "players": 2, "tested_players": 1, "verdict": "the measure cannot tell", "fixed": {"c": 2.0671, "prac_s": -0.4143, "prac_u": 0.5731}, "player_side": {"player": {"sd": 0.0261, "ci95": [0.0, 5.0]}, "pu": {"sd": 1.117, "ci95": [0.315, 3.9604]}, "fmt": {"sd": 0.7855, "ci95": [0.1457, 4.2361]}}}, "levels": [
 {"id": "unit", "family": "units", "on": false, "why": "the measure cannot tell", "nodes_seen": 27, "answers": 163, "tau": 0.0281, "ci95": [0.0, 5.0]},
@@ -322,11 +346,21 @@
 {"id": "lin:Genus", "family": "lineage", "on": false, "why": "the measure cannot tell", "nodes_seen": 24, "answers": 142, "tau": 1.7276, "ci95": [0.5698, 5.0]}
 ], "selection": {
   "units": [
-    {"on": null, "tested": [["unit", 0.0281, null, null, null, false]]}],
+    {"on": null, "tested": [
+      ["unit", 0.02806882001729632, null, false]]}],
   "species": [
-    {"on": null, "tested": [["species", 0.6042, null, null, null, false]]}],
+    {"on": null, "tested": [
+      ["species", 0.60415417197928, null, false]]}],
   "lineage": [
-    {"on": null, "tested": [["lin:Subterclass", 0.4631, null, null, null, false], ["lin:Superorder", 0.0121, null, null, null, false], ["lin:Order", 2.7931, null, null, null, false], ["lin:Suborder", 1.2611, null, null, null, false], ["lin:Superfamily", 2.1997, null, null, null, false], ["lin:Family", 2.1525, null, null, null, false], ["lin:Subfamily", 0.0151, null, null, null, false], ["lin:Genus", 1.7276, null, null, null, false]]}],
+    {"on": null, "tested": [
+      ["lin:Subterclass", 0.4631073060994823, null, false],
+      ["lin:Superorder", 0.012082468901859064, null, false],
+      ["lin:Order", 2.793140474003162, null, false],
+      ["lin:Suborder", 1.2611348347517928, null, false],
+      ["lin:Superfamily", 2.199742727897171, null, false],
+      ["lin:Family", 2.1524728294950615, null, false],
+      ["lin:Subfamily", 0.015050876929478998, null, false],
+      ["lin:Genus", 1.727620951790539, null, false]]}],
   "tags": [
 ]}
 , "names": {}}

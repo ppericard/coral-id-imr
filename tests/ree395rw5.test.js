@@ -116,15 +116,22 @@ test('prep.js and levelfit.py refuse to write inside the repository', () => {
 
 test('the rule of the acceptance test is declared once: levelfit.py RULE, the README and the note agree', () => {
   const num = k => Number(new RegExp(`'${k}': ([0-9.]+)`).exec(SRC)[1]);
-  const rule = {min_answers: num('min_answers'), min_players: num('min_players'), alpha: num('alpha'), sd_floor: num('sd_floor')};
-  assert.deepStrictEqual(rule, {min_answers: 100, min_players: 5, alpha: 0.05, sd_floor: 0.02});
+  const rule = {
+    min_answers: num('min_answers'),
+    min_players: num('min_players'),
+    alpha: num('alpha'),
+    sd_floor: num('sd_floor'),
+    correction: /'correction': '([^']+)'/.exec(SRC)[1]
+  };
+  assert.deepStrictEqual(rule, {min_answers: 100, min_players: 5, alpha: 0.05, sd_floor: 0.02, correction: 'step-down max-T'});
   for (const [name, text] of [
     ['README', README],
     ['note', NOTE]
   ]) {
     assert.match(text, /at least 5 players with at least 100 answers/i, name);
     assert.match(text, /one-sided 5%/, name);
-    assert.match(text, /Holm/, name);
+    assert.match(text, /step-down max-T/, name);
+    assert.match(text, /Westfall/, name);
     assert.match(text, /0\.02/, name);
   }
   const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
@@ -149,26 +156,38 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
   assert.ok(subject, 'a level is on in some subject (the units, at least)');
   const off = Q => Q.subjects[subject].levels.find(t => !t.on && t.test),
     on = Q => Q.subjects[subject].levels.find(t => t.on);
-  // the decision is the fit's, at full precision: --check does not apply RULE again to the rounded figures it keeps
-  // for reading (a gain rounded to 0, recorded as passing, is accepted)
+  // --check applies RULE again to the figures the decision rests on, kept at full precision in each recorded step:
+  // [id, spread, the per-player gains, passes]. The figures of the levels are the reading of those, rounded.
+  const entry = (Q, t) => Q.subjects[subject].selection[t.family].find(st => st.on === t.id).tested.find(e => e[0] === t.id);
+  assert.ok(
+    P.subjects[subject].levels.filter(t => t.test).every(t => t.test.players >= 5),
+    'the levels tested carry their players'
+  );
   {
-    const Q = JSON.parse(JSON.stringify(P));
-    const t = on(Q);
-    t.test.gain = 0;
-    Q.subjects[subject].selection[t.family].find(st => st.on === t.id).tested.find(e => e[0] === t.id)[2] = 0;
-    const f = path.join(d, 'rounded.json');
-    fs.writeFileSync(f, JSON.stringify(Q));
-    const r = py([path.join(DIR, 'levelfit.py'), '--check', f]);
-    assert.strictEqual(r.status, 0, 'rounded: ' + r.stdout + r.stderr);
+    const e = entry(P, on(P));
+    assert.strictEqual(e.length, 4);
+    assert.ok(Array.isArray(e[2]) && e[2].length === on(P).test.players, 'one gain per tested player');
+    assert.ok(
+      e[2].some(x => String(x).replace(/^-?0\.0*/, '').length > 8),
+      'the gains are kept at full precision, not rounded'
+    );
   }
+  // the gains of the level switched on, turned against it: the rule now fails it, the record says it passed
+  fails(
+    'gains-flipped',
+    Q => {
+      const e = entry(Q, on(Q));
+      e[2] = e[2].map(x => -Math.abs(x) - 1e-4);
+    },
+    /recorded as passing, the rule gives failing/
+  );
+  // one gain moved: the reading (the mean gain, the p values) no longer follows from the recorded gains
+  fails('reading-gain', Q => (on(Q).test.gain = 0), /the reading of .* is not what its recorded gains give/);
+  fails('reading-p', Q => (on(Q).test.p_maxt = 0.5), /the reading of .* is not what its recorded gains give/);
   // a level switched on by hand, outside the recorded selection
   fails('by-hand', Q => ((off(Q).on = true), (off(Q).nodes = {x: [0, 0, 1]})), /off in the selection/);
   // a step that switches on a level it records as failing
-  fails(
-    'fails-on',
-    Q => (Q.subjects[subject].selection[on(Q).family].find(st => st.on === on(Q).id).tested.find(e => e[0] === on(Q).id)[5] = false),
-    /recorded as failing/
-  );
+  fails('fails-on', Q => (entry(Q, on(Q))[3] = false), /recorded as failing, the rule gives passing/);
   // a player label among the nodes
   fails('player', Q => (on(Q).nodes.D3 = [0.1, 0.01, 12]), /a player label/);
   // another rule than the tool's
@@ -187,7 +206,7 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
     Q => {
       const fam = Q.subjects[subject].levels.filter(t => t.family === 'lineage' && t.test);
       for (const t of fam) {
-        Object.assign(t.test, {p: 0.001, p_holm: 0.001 * fam.length, gain: 0.01});
+        Object.assign(t.test, {p: 0.001, p_maxt: 0.001 * fam.length, gain: 0.01});
         Object.assign(t, {on: true, why: 'held-out gain beyond chance', tau_joint: t.tau, nodes: {}});
       }
       assert.ok(fam.length >= 2, 'two lineage levels tested');
@@ -214,22 +233,23 @@ test('levelfit.py select: two levels carrying one signal, only one switches on; 
   const o = JSON.parse(r.stdout);
   for (const k of ['correlated', 'independent', 'gate'])
     assert.deepStrictEqual(o[k].check, [], k + ': --check accepts the steps select recorded');
-  // the smaller p fails the spread gate: the later level switches on at step 0 with Holm's 0.02 (over the two), the
-  // first is tested again at step 1, Holm's floor 0.02; --check accepts the record
+  // the larger statistic fails the spread gate: the other level switches on at step 0, the first is tested again at
+  // step 1, its adjusted p never below the second's; --check accepts the record
   assert.deepStrictEqual(o.gate.on, {'lin:A': false, 'lin:B': true});
   assert.deepStrictEqual(
-    o.gate.steps.map(st => [st.on, st.tested.map(e => [e[0], e[4], e[5]])]),
+    o.gate.steps.map(st => [st.on, st.tested.map(e => [e[0], e[3]])]),
     [
       [
         'lin:B',
         [
-          ['lin:A', 0.002, false],
-          ['lin:B', 0.02, true]
+          ['lin:A', false],
+          ['lin:B', true]
         ]
       ],
-      [null, [['lin:A', 0.02, false]]]
+      [null, [['lin:A', false]]]
     ]
   );
+  assert.ok(o.gate.p_maxt['lin:A'] >= o.gate.p_maxt['lin:B'] && o.gate.p_maxt['lin:B'] <= 0.05, JSON.stringify(o.gate.p_maxt));
   // a sheet script or one of its parts that names the parameters is caught
   assert.deepStrictEqual(o.scan.map(b => b.split(' ')[0]).sort(), ['tools/sync/Code.gs', 'tools/sync/src/made_up.gs']);
   // a rank one unit lacks is not the units' partition, even when it splits the others one node per unit; with a node
@@ -243,11 +263,38 @@ test('levelfit.py select: two levels carrying one signal, only one switches on; 
     o.correlated.calls.some(([on, name]) => name === 'lin:B' && on.includes('lin:A')),
     'lin:B retested on top of lin:A'
   );
-  // two signals: both on, the second on top of the first, its Holm p never below the first's
+  // two signals: both on, the second on top of the first, its adjusted p never below the first's
   assert.deepStrictEqual(o.independent.chosen, ['lin:A', 'lin:D']);
   assert.deepStrictEqual(o.independent.on, {'lin:A': true, 'lin:D': true, 'lin:C': false});
-  assert.ok(Math.abs(o.independent.p_holm['lin:A'] - 0.003) < 1e-12 && Math.abs(o.independent.p_holm['lin:D'] - 0.003) < 1e-12);
-  assert.ok(Math.abs(o.independent.p_holm['lin:C'] - 0.7) < 1e-12, 'the last open level: Holm over one');
+  const I = o.independent;
+  assert.ok(I.p_maxt['lin:A'] <= I.p_maxt['lin:D'] && I.p_maxt['lin:D'] <= 0.05, JSON.stringify(I.p_maxt));
+  // every patterns of 10 players counted: the strongest level's own p is 1 / 1024, its adjusted p at least that
+  assert.strictEqual(I.p['lin:A'], 1 / 1024);
+  assert.ok(I.p_maxt['lin:A'] >= I.p['lin:A']);
+  // the last open level: max-T over one level is its own sign-flip p
+  assert.strictEqual(I.p_maxt['lin:C'], I.p['lin:C']);
+});
+
+test('levelfit.py max-T against Holm on simulated nested levels: less conservative with a real effect, its family-wise error held under the null', () => {
+  const r = py([path.join(__dirname, 'ree395rw5_maxt.py')]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const o = JSON.parse(r.stdout);
+  // a hand-made family: two identical levels and their opposite. Each level's own p is 1 / 8 (3 players); the largest
+  // |t| is reached by 2 of 8 patterns, so max-T gives 1 / 4 to both identical levels, where Holm gives 3 / 8
+  const [t, p, adj] = o.hand;
+  assert.ok(Math.abs(t[0] - Math.sqrt(12)) < 1e-12 && t[0] === t[1] && t[2] === -t[0], JSON.stringify(t));
+  assert.deepStrictEqual(p, [1 / 8, 1 / 8, 1]);
+  assert.deepStrictEqual(adj, [1 / 4, 1 / 4, 1]);
+  // nested levels with one real effect: max-T rejects more often than Holm, and its smallest adjusted p is never above
+  // Holm's in nearly every family
+  assert.ok(o.effect.maxt > o.effect.holm + 0.05, JSON.stringify(o.effect));
+  assert.ok(o.effect.maxt_le_holm >= 0.95, JSON.stringify(o.effect));
+  // the null: the family-wise error of max-T stays at the level (within three standard errors of the simulation),
+  // Holm's is far under it (its conservatism under dependence), and so is that of the whole forward selection
+  const se = Math.sqrt((o.alpha * (1 - o.alpha)) / o.reps.null);
+  assert.ok(o.null.maxt <= o.alpha + 3 * se, JSON.stringify(o.null));
+  assert.ok(o.null.holm < o.null.maxt, JSON.stringify(o.null));
+  assert.ok(o.select_null <= o.alpha + 3 * Math.sqrt((o.alpha * (1 - o.alpha)) / o.reps.effect), String(o.select_null));
 });
 
 test(
@@ -276,10 +323,9 @@ test(
     assert.ok(['spread at 0', 'held-out gain within chance'].includes(o.noise.why), o.noise.why);
     // nothing to estimate: the units' own partition, a single node
     assert.deepStrictEqual(o.skips, ['the same partition as unit', 'one node: nothing to estimate']);
-    // the test's parts: the exact sign-flip p (1 / 2^5; a tie counts; seeded draws past 16 players), Holm, the rule
+    // the test's parts: the exact sign-flip p (1 / 2^5; a tie counts; seeded draws past 16 players), the rule
     assert.deepStrictEqual(o.sign.slice(0, 2), [1 / 32, 11 / 16]);
     assert.ok(o.sign[2] <= 0.0002);
-    assert.deepStrictEqual(o.holm, [0.03, 0.06, 0.06]);
     assert.deepStrictEqual(
       o.decide.map(x => x[0] + ': ' + x[1]),
       [
