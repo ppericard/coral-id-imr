@@ -13236,6 +13236,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // never answered: the global level, as any unit.
   const abilityOf = (P, n, p = 0, from) => {
     const s = (P || {})[n] || {};
+    if (stateIn(P)) return stateTh(P, n, from); // a record scored with the player state reads it (below)
     if (typeof s.th !== 'number' && from && from !== n && typeof ((P || {})[from] || {}).th === 'number') return abilityOf(P, from, p);
     if (typeof s.th !== 'number') return s.lv ? ELO.th0 + Math.min(2, s.lv) : playerStart(P, n, p);
     return Math.min(ELO.hi, Math.max(ELO.lo, s.th + levelMove(P, n, s)));
@@ -13274,6 +13275,90 @@ const CORE_ = (function () { const module = {exports: {}};
     if (n !== LEVEL && P && P[LEVEL] && typeof P[LEVEL].th === 'number') s.lt = P[LEVEL].th;
     delete s.lv;
     delete s.run;
+  }
+
+  // The player state (docs/LEARNING.md "The player state"; docs/decisions/2026-12-08-player-state-switched-off.md): what
+  // an answer moves when a question carries the state's inputs (scoreAnswer q.st), in place of the two Elo steps above.
+  // Switched off: no game and no sheet replay passes q.st, so every score is the Elo's; only a replay asked for it
+  // (replayProgress o.state) and the tests run it.
+  // A part is [mean, variance], in logits. The chance of a right answer is g + (1 - g) R sig(eta), eta the sum of the
+  // question's parts: on the player's side the root (the global level, which starts at the subject's pooled mean), the
+  // unit the unit asked starts from when that unit has a part of its own (abilityOf from), and the unit asked, each a
+  // deviation from the one before; on the pooled side one node per level of the model, counted with its sign (a
+  // difficulty: -1). A part never met is 0 relative to its parent, with its level's spread as its uncertainty, so it
+  // predicts its parent's value. g is the guess rate (1 / k, none for a name typed) and R the recall after a break,
+  // once per question whatever the number of parts.
+  // One answer gives one surprise, the slope of the log-likelihood in eta, and one information h, Fisher's, never
+  // negative. Each part moves by its variance times the surprise, damped by 1 + V h, V the sum of the variances, and
+  // loses that share of its variance: the more uncertain part takes more of the answer, with no step size of its own.
+  // Before the answer a part's variance grows by its process noise (the answer clock, never the calendar: rule L1), so
+  // the state keeps listening after many answers. Parts keep no covariance between them.
+  // The model M of a subject is data: {c: the root's pooled mean, p: {root: [spread, noise], unit: [spread, noise]},
+  // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
+  // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
+  // were estimated around, when it has one}. Every number in it is estimated from the pooled answers by the offline
+  // fits docs/LEARNING.md names; none is set here, and nothing the game or the sheet loads holds one.
+  // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
+  const ST_LN = Math.PI / 8;
+  const r4 = x => Math.round(x * 1e4) / 1e4;
+  const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
+  const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
+  // The ability a state gives unit n: the root, the unit it starts from, its own deviation (LEVEL: the root alone).
+  const stateTh = (P, n, from) => r4(P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n)));
+  // The parts of a question on unit t for the player's records P: [[part, sign, noise, fixed]]. st: {M, keys: the
+  // pooled node of the question at each level ({level id: key}; a level without one is left out), fix: the pooled
+  // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
+  // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
+  // the records' counts already hold this answer (scoreAnswer counts it first), so the practice curve reads the
+  // answers before it.
+  function stateParts(st, P, t, from, make, counted = 0) {
+    const M = st.M,
+      at = (o, k, x0) => (Array.isArray(o[k]) ? o[k] : make ? (o[k] = x0) : x0),
+      own = (n, m0, [sd, q]) => [at(make ? (P[n] = P[n] || {}) : P[n] || {}, 'st', [m0, sd * sd]), 1, q || 0, false],
+      before = n => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted)),
+      parts = [own(LEVEL, M.c, M.p.root)];
+    if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, 0, M.p.unit));
+    parts.push(own(t, 0, M.p.unit));
+    if (M.prac) parts.push([[M.prac[0] * before(LEVEL) + M.prac[1] * before(t), 0], 1, 0, true]);
+    (M.b || []).forEach(L => {
+      const k = (st.keys || {})[L.id];
+      if (typeof k !== 'string' || !k) return;
+      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
+    });
+    return parts;
+  }
+  // The sum m and the uncertainty V of a question's parts, each part's process noise in.
+  const stateEta = parts => parts.reduce((o, [x, sg, q]) => ({m: o.m + sg * x[0], V: o.V + x[1] + q}), {m: 0, V: 0});
+  // The chance of a right answer at sum m with uncertainty V.
+  const stateChance = (m, V, g, R = 1) => g + (1 - g) * R * sigm(m / Math.sqrt(1 + ST_LN * V));
+  // One answer on its parts, moved in place (a fixed part stays). Returns {e: the chance before the answer, m, V}.
+  function stateStep(parts, ok, g, R = 1) {
+    const {m, V} = stateEta(parts),
+      s = sigm(m),
+      p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
+      d1 = (1 - g) * R * s * (1 - s),
+      gr = (((ok ? 1 : 0) - p) * d1) / (p * (1 - p)),
+      h = (d1 * d1) / (p * (1 - p)),
+      den = 1 + V * h;
+    parts.forEach(([x, sg, q, fix]) => {
+      if (fix) return;
+      const v = x[1] + q;
+      x[0] = r4(x[0] + (sg * v * gr) / den);
+      x[1] = r4(v - (v * v * h) / den);
+    });
+    return {e: stateChance(m, V, g, R), m, V};
+  }
+  // scoreAnswer's ability step under the state: the parts of q moved by its answer, then the Elo fields the rest of
+  // the engine reads (th, lt) written from them. Returns {th0, e}: the unit's ability and the chance before the answer.
+  function stateScore(P, q, s) {
+    const th0 = stateIn(P) ? stateTh(P, q.t, q.from) : q.st.M.c,
+      res = stateStep(stateParts(q.st, P, q.t, q.from, true, 1), !!q.ok, isFinite(q.k) ? 1 / q.k : 0, typeof q.R === 'number' ? q.R : 1);
+    P[LEVEL].th = stateTh(P, LEVEL);
+    s.th = stateTh(P, q.t, q.from);
+    s.lt = P[LEVEL].th;
+    delete s.lv;
+    delete s.run;
+    return {th0, e: res.e};
   }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
@@ -13337,7 +13422,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // revealed after the answer: shown, never recognised); d0 (null: an answer that moves only the counts), fam, cf, look
   // (a boolean, or a function called after the offers are counted), R, Rc, df (taken by the ability steps' expectation
   // only); p, sec, timed, rt (true unless false: rtAdd records the seconds); z (a smaller fault's kind, weighed by
-  // partOf); th, only for a row logged before the scorer (its logged th). Returns {th0, dm, e, w, look, rw}: the
+  // partOf); th, only for a row logged before the scorer (its logged th); st, the player state's inputs (stateParts;
+  // switched off unless given: the ability then moves by the state, and th0 and e are its own). Returns {th0, dm, e, w,
+  // look, rw}: the
   // ability before the answer, the question's difficulty with memory and mix-ups, the expected success (logged e), the
   // progress weight, the look-alike test and the time weight. What only the game knows stays in quiz.js answer, what
   // only the log knows in replayProgress. domIn: q.dom false keeps the former moving average; a record with s.dp, or
@@ -13423,7 +13510,8 @@ const CORE_ = (function () { const module = {exports: {}};
       // The ability: the genus shown against the question's difficulty with the memory and the mix-ups, a right answer's
       // step weighed by its time against the player's earlier ones, net of its photos' time term (q.ti; 0 without).
       const rw = q.timed === false ? 1 : rtWeight(P[LEVEL], q.sec, k, ok, Number(q.ti) || 0);
-      eloStep(P, t, s, ok, dm - df, k, rw * zw, p, slopeOf(q), q.from);
+      // q.st (the player state, switched off: stateScore): the unit and the level then move together, below.
+      if (!q.st) eloStep(P, t, s, ok, dm - df, k, rw * zw, p, slopeOf(q), q.from);
       Object.assign(out, {th0, look, w, rw, e: 1 / k + (1 - 1 / k) * R * sigm(slopeOf(q) * (th0 - dm))});
     }
     // The global level: made at the first answer from the player's history (its counts hold this answer), then one step
@@ -13440,7 +13528,8 @@ const CORE_ = (function () { const module = {exports: {}};
       tk[rk] = (tk[rk] || 0) + 1;
       s.ty = (s.ty || 0) + 1;
     }
-    if (scored) {
+    if (scored && q.st) Object.assign(out, stateScore(P, q, s));
+    else if (scored) {
       eloStep(P, LEVEL, P[LEVEL], ok, dm - df, k, out.rw * zw, p, slopeOf(q));
       // One surprise counted once (docs/LEARNING.md "One surprise, counted once"): the genus shown takes the level as it
       // stands after this answer's step on it, so its levelMove carries only the level's moves from the other answers
@@ -14136,8 +14225,10 @@ const CORE_ = (function () { const module = {exports: {}};
   // answers after a reset), memory false (no photo memory) and time false (no response time) for a what-if, fmt
   // (?stats=1 fmt, for a row without a scoring record; one with it replays its own o), start ({id: player}: a replay to
   // go on from, as returned here, the sheet's with this device's unconfirmed answers on top; copied, never changed),
-  // onAnswer(row, {d, fam, cf, k, w, look}), dom false (the moving average instead of the bar), gd (the genus offsets
-  // for rows logged without them), vars (the variant table), starts (the first-launch records by player). Returns {id:
+  // onAnswer(row, {d, fam, cf, k, w, look, e, th}: e and th the chance and the ability before the answer), dom false (the
+  // moving average instead of the bar), gd (the genus offsets for rows logged without them), vars (the variant table),
+  // starts (the first-launch records by player), state (the player state in place of the Elo steps, switched off: no
+  // served replay passes it; {M, keys(row), fix}, ability.js stateParts). Returns {id:
   // {P: {unit: {dp, ds, ok, ko, h, ps, off, conf, u, th, lt, vr, streak, at, du, lx, lm, bx}, '~level': {ok, ko, th, vr,
   // at, rt}}, n, used, rep}}: pg in place of dp and ds with dom false or from a start record that holds one; u the
   // answers that moved the bar, du a look-alike duel won, lx the last miss on it shown or given, lm the last that took
@@ -14456,6 +14547,9 @@ const CORE_ = (function () { const module = {exports: {}};
           const df = fmtOff(fmt, fmtOf(mode, chs.length));
           Object.assign(q, {d0: d, fam: memory ? fam : 0, cf, th, df, look: () => chs.some(x => lookOf(pl.P, t, x))});
         }
+        // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
+        // row's pooled nodes (keys), the levels being data.
+        if (o.state && q.d0 !== null) q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, fix: !!o.state.fix};
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
@@ -14467,7 +14561,7 @@ const CORE_ = (function () { const module = {exports: {}};
         fs.forEach(f => seen.add(f));
         if (replayable) {
           pl.used++;
-          if (o.onAnswer) o.onAnswer(r, {d: q.d0, fam: q.fam, cf: q.cf, k, w: res.w, look: res.look});
+          if (o.onAnswer) o.onAnswer(r, {d: q.d0, fam: q.fam, cf: q.cf, k, w: res.w, look: res.look, e: res.e, th: res.th0});
         }
         pl.P[LEVEL].at = r[1];
         s.at = r[1];
@@ -15375,6 +15469,10 @@ const CORE_ = (function () { const module = {exports: {}};
     abilityOf,
     levelMove,
     eloStep,
+    stateParts,
+    stateEta,
+    stateChance,
+    stateStep,
     RV_CARD,
     RV_SORRY,
     RVS,
