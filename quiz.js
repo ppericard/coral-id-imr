@@ -3328,7 +3328,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
         set = photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null, brk ? SHADOW_OBS : 0),
         // Under the bracket it is not served when all its offers are under the band: it waits in its place, as a pair
         // out of reach does, and the question goes on to the ordinary draw.
-        sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'again', base0, false) : null;
+        sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'again', base0, false, set.gen) : null;
       if (!sv || sv.fits) {
         twoAt = at;
         twoPair = pair.slice().sort().join('|');
@@ -3428,7 +3428,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
           }),
         set = photoSet(t, null, ease, 2, 'qduel', k, brk ? SHADOW_OBS : 0),
         // Under the bracket it is not served when all its offers are under the band: no duel this time.
-        sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'duel', base0, false) : null;
+        sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'duel', base0, false, set.gen) : null;
       if (!sv || sv.fits) {
         twoAt = at;
         twoPair = key(pair);
@@ -3520,7 +3520,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       return q;
     },
     // Under the bracket the ordinary draw serves the offer the bracket picks (brkServe: always one, must).
-    sv = bq ? brkServe(bq, (set.alts || [set]).map(mk), 'draw', base0, true) : null,
+    sv = bq ? brkServe(bq, (set.alts || [set]).map(mk), 'draw', base0, true, set.gen) : null,
     q = sv ? sv.q : mk(set),
     // The record's keys the bracket adds, or what the baseline rule would have served before this question's route.
     route = ex ? 'exam' : warm ? 'comeback' : sel ? 'custom' : start || due.length ? 'open' : 'draw',
@@ -3593,8 +3593,9 @@ function selPP(q) {
 // when all its offers are under the band, model.js bracketServes). fits: served. base: what the baseline rule would have
 // served on the proposals so far (an Again or a duel proposed earlier and not served); with none it is this question's
 // first offer. x: the record's keys (core.js SEL_KEYS: of, bf when no offer was in the band, s0 and r0 for a base; tb is
-// no longer sent: the target is the aim in force).
-function brkServe(A, qs, r, base, must) {
+// no longer sent: the target is the aim in force). gen: the generator's record of the offers (model.js genRec, photoSet's
+// gen), logged with sv, each offer's chance to be served given them (model.js servedChances), when it lists these offers.
+function brkServe(A, qs, r, base, must, gen = null) {
   // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
   // choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
   const a = selPP(qs[0]),
@@ -3618,6 +3619,7 @@ function brkServe(A, qs, r, base, must) {
     x: {
       pp: r2(ps[pk.i]),
       of: ps.map(r2),
+      ...(gen && gen.ob.length === qs.length ? {...gen, sv: servedChances(qs.length, pk).map(x => Number(x.toPrecision(3)))} : {}),
       bf: pk.fb === '' || pk.fb === 'one' ? undefined : pk.fb,
       ...(base ? brkBase(base) : {})
     }

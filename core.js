@@ -8109,10 +8109,37 @@
   // running balance moved it off the aim in force, of the chances of the question's offers (SEL_OFS at most, the first the
   // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
   // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
+  // The offer generator (model.js photoSet, genRec; REE-395) adds, one entry an offer in of's order: gv its version
+  // (model.js GEN_V), ob each offer's observation tag (5 characters), si each one's chance to be among the offers, sv each
+  // one's chance to be served given them, mb each one's photo memory bucket (memBucket, one digit an offer), and cq 1 on a
+  // calibration question (rule L3's exploring share). ob, si, sv and mb list as many offers, of too when it is there.
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
+  const SEL_KEYS = [
+      'v',
+      't',
+      'ta',
+      'tb',
+      'r',
+      'pp',
+      'pd',
+      'wa',
+      'of',
+      'gv',
+      'ob',
+      'si',
+      'sv',
+      'mb',
+      'cq',
+      'bf',
+      's0',
+      'r0',
+      'sa',
+      'sb',
+      'fb',
+      'pl'
+    ],
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
@@ -8133,6 +8160,12 @@
         pd: chance,
         wa: count,
         of: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
+        gv: v => Number.isInteger(v) && v >= 1 && v <= 99,
+        ob: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(o => typeof o === 'string' && /^[0-9a-z]{5}$/.test(o)),
+        si: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
+        sv: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
+        mb: v => typeof v === 'string' && /^[0-3]{1,6}$/.test(v),
+        cq: v => v === 1,
         bf: v => SEL_FBS.includes(v),
         s0: pick,
         r0: v => SEL_ROUTES.includes(v),
@@ -8148,6 +8181,9 @@
       if (!ok[k](x[k])) return null;
       o[k] = Array.isArray(x[k]) ? x[k].slice() : x[k];
     }
+    // the offers' lists, one entry an offer each
+    const n = ['of', 'ob', 'si', 'sv', 'mb'].filter(k => o[k] !== undefined).map(k => o[k].length);
+    if (n.some(m => m !== n[0])) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at

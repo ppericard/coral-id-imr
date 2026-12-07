@@ -492,13 +492,27 @@ const server = http.createServer((req, res) => {
               (r.r !== 'draw' && (r.pp < r.t - SHADOW_BAND - 0.011 || r.bf === 'hard'))
             )
               fails.push(`the bracket's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
-          } else if (r.of || r.bf || r.tb) fails.push(`selection record of answer ${i} (${a.m}): the bracket's keys on route ${r.r}`);
+            // The generator's keys (model.js genRec; REE-395): one entry an offer, the served offer's chance to be served
+            // above 0, the chances served summing to 1.
+            if (r.gv) {
+              routes.gen = (routes.gen || 0) + 1;
+              if (
+                r.gv !== GEN_V ||
+                r.ob.length !== r.of.length ||
+                !r.of.some((p, j) => p === r.pp && r.sv[j] > 0) ||
+                Math.abs(r.sv.reduce((x, y) => x + y, 0) - 1) > 0.002 ||
+                !r.si.every(x => x > 0)
+              )
+                fails.push(`the generator's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
+            }
+          } else if (r.of || r.bf || r.tb || r.gv)
+            fails.push(`selection record of answer ${i} (${a.m}): the bracket's keys on route ${r.r}`);
           // every offer's chance is the scorer's own: the one served equals the planned prediction of its record (above:
           // of includes pp, and pp is pd within 0.02), whichever way it was read (quiz.js brkServe, model.js offerP)
         });
         if (on.log.length !== 160 || !routes.draw || !routes.again)
           fails.push(`selection record: ${on.log.length} answers logged, routes ${JSON.stringify(routes)} (draw and again expected)`);
-        if (bracketOn() && !(routes.brk >= 80 && routes.brkAgain))
+        if (bracketOn() && !(routes.brk >= 80 && routes.brkAgain && routes.gen >= 0.8 * routes.brk))
           fails.push(`the bracket: ${JSON.stringify(routes)} (most answers served by it, an Again among them)`);
       }
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.

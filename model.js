@@ -600,7 +600,8 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   const first = shownOf(k0 === null ? {} : obs[k0]);
   if (!alt || !top) return first;
   // The other offers of this question (alt of them at most): other observations by the same weights, each drawn once, after
-  // the first so the first is the one draw's own on a seed. alts lists them all, the first included.
+  // the first so the first is the one draw's own on a seed. alts lists them all, the first included; gen, the generator's
+  // record of them (genRec), what a reading of the answers weighs them by.
   const alts = [first],
     took = new Set([k0]);
   for (let i = 0; i < alt && keys.some(k => sc[k] > 0 && !took.has(k)); i++) {
@@ -608,7 +609,69 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
     took.add(k);
     alts.push(shownOf(obs[k]));
   }
-  return {...first, alts};
+  return {...first, alts, gen: genRec(keys, sc, [...took], mem, calQ)};
+}
+// The offer generator's version (the record's gv): raised by one whenever the way photoSet samples a question's offers
+// changes (the weights sc, the draws without replacement), so a reading never mixes two generators' chances.
+const GEN_V = 1;
+// An observation's tag in the record (ob): 5 characters of a hash of its key (p.o, else p.f), which a reader matches against
+// the unit's observations (tools/studies/ree395/selrecord.js) instead of the key itself (an iNaturalist URL).
+const obsTag = k => hash53(String(k)).slice(-5).padStart(5, '0');
+// The chance each drawn index of ws had to be among the first m draws without replacement, each draw proportional to the
+// weights left (wpick on photoSet's sc): its inclusion chance, from all the weights, in one pass for m 1 or 2 and two for 3
+// (the bracket draws 1 + SHADOW_OBS = 3). null for m above 3 (the record then has no si).
+function drawnChances(ws, idx, m) {
+  const W = ws.reduce((a, x) => a + x, 0),
+    n = ws.length;
+  if (!(W > 0) || m > 3) return null;
+  // S1: the sum over a of w_a / (W - w_a); T: the sum over ordered pairs a, b of their chance to be drawn first and second
+  // over what is left after them, (w_a / W) (w_b / (W - w_a)) / (W - w_a - w_b)
+  let S1 = 0,
+    T = 0;
+  for (let a = 0; a < n; a++) if (ws[a] > 0 && W - ws[a] > 0) S1 += ws[a] / (W - ws[a]);
+  if (m === 3)
+    for (let a = 0; a < n; a++) {
+      if (!(ws[a] > 0)) continue;
+      const qa = ws[a] / W,
+        Wa = W - ws[a];
+      for (let b = 0; b < n; b++) if (b !== a && ws[b] > 0 && Wa - ws[b] > 0) T += (qa * ws[b]) / Wa / (Wa - ws[b]);
+    }
+  return idx.map(k => {
+    const w = ws[k],
+      p1 = w / W;
+    if (m === 1) return p1;
+    // drawn second: after any other a, w / (W - w_a)
+    const p2 = p1 * (S1 - (W - w > 0 ? w / (W - w) : 0));
+    if (m === 2) return p1 + p2;
+    // drawn third: after any ordered pair a, b without k
+    let x = 0;
+    for (let b = 0; b < n; b++) {
+      if (b === k || !(ws[b] > 0)) continue;
+      const kb = W - w - ws[b];
+      if (kb > 0) x += ((w / W) * ws[b]) / (W - w) / kb + ((ws[b] / W) * w) / (W - ws[b]) / kb;
+    }
+    return Math.min(1, p1 + p2 + w * (T - x));
+  });
+}
+// The generator's record of a question's offers (photoSet; the record's keys, core.js SEL_KEYS): gv its version, ob the
+// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's chance to be among the
+// offers (drawnChances on the weights sc, given the question's single-view and calibration coins); mb each one's photo
+// memory for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once,
+// 3 right twice or more), one digit an offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE).
+function genRec(keys, sc, took, mem, calQ) {
+  const ws = keys.map(k => Math.max(0, sc[k] || 0)),
+    si = drawnChances(
+      ws,
+      took.map(k => keys.indexOf(k)),
+      took.length
+    );
+  return {
+    gv: GEN_V,
+    ob: took.map(obsTag),
+    si: si ? si.map(x => Number(x.toPrecision(3))) : undefined,
+    mb: took.map(k => memBucket(mem[k])).join(''),
+    cq: calQ ? 1 : undefined
+  };
 }
 // Whether photoSet(n) shows a photo, told without drawing one (app.js pool asks it of every unit several times a
 // question, and a draw costs a millisecond or more on a big fish family): photoSet shows one exactly when some photo of
@@ -2421,7 +2484,8 @@ const bracketAim = () => {
   const A = shadowAim();
   return {...A, Ts: A.Tp};
 };
-// The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket}.
+// The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket, L
+// and H the two offers it mixes}.
 // rnd: the game's random numbers (one read, in a bracket only). One pass, plain reads: it runs on every question.
 const bracketPick = (ps, T, Ts, rnd = Math.random) => {
   // L, H: the nearest offer in the band below Ts, and at or above it; top, low: the likeliest and the least likely of all
@@ -2444,10 +2508,20 @@ const bracketPick = (ps, T, Ts, rnd = Math.random) => {
   }
   if (L >= 0 && H >= 0) {
     const ph = (Ts - ps[L]) / (ps[H] - ps[L]);
-    return {i: rnd() < ph ? H : L, fb: '', ph};
+    return {i: rnd() < ph ? H : L, fb: '', ph, L, H};
   }
   if (L >= 0 || H >= 0) return {i: L >= 0 ? L : H, fb: 'one'};
   return below && above ? {i: top, fb: 'gap'} : below ? {i: top, fb: 'hard'} : {i: low, fb: 'easy'};
+};
+// Each of n offers' chance to be served given the set, from the pick pk (bracketPick): in a bracket, H's ph and L's 1 - ph;
+// otherwise 1 for the offer picked, which no random number chose. The record's sv.
+const servedChances = (n, pk) => {
+  const sv = new Array(n).fill(0);
+  if (pk.fb === '') {
+    sv[pk.H] = pk.ph;
+    sv[pk.L] = 1 - pk.ph;
+  } else sv[pk.i] = 1;
+  return sv;
 };
 // Whether an Again or a duel is served on its pick: unless all its offers are under the band (fb hard), the case the
 // bracket is there for. One whose offers are all above the band is served as the ordinary draw would serve it (the least
