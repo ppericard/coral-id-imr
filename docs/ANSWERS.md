@@ -3025,3 +3025,13 @@ his remarks that answer no question are left out (the report keeps them).
   Applied: docs/decisions/2026-12-07-species-notes.md, docs/spec/data.md "Species notes", `tools/species_notes.json`
   (PR 1 of REE-397: the field, its writer, the sheet's box, the line under the tips, the plain sentence, `sum` and the
   Fungia pair line); the feedback and the card are PR 2.
+
+## 2026-12-08
+
+- **05:17, the multiple-testing correction of the engine rewrite's offline fit (REE-395, PR 5).** Pierre had raised
+  that Holm's correction ignores the dependence between the tests: «les approches très naïves qui tiennent pas compte
+  de la dépendance entre les variables … auront tendance à casser complètement les effets». On the integrator's
+  proposal (Westfall and Young's step-down max-T over the fit's own sign-flip patterns of the players): «ok pour max-T,
+  relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
+  step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
+  and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).
