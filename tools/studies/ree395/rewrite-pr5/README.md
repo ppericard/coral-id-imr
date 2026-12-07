@@ -35,7 +35,10 @@ relative to its parent, with the level's spread as its uncertainty (Pierre's Q3 
 **The levels, coarse to fine**, each tested on top of those already on: the units; the species of the photo under its
 unit; each rank of the WoRMS lineage, broadest first; each photo tag (corals: view, quality, source, one or several
 photos; fish: judged ease, phase, framing, whole fish). A level with one node, or with the partition of a level already
-in the model or already tested in its family, has nothing to estimate.
+in the model or already tested in its family, has nothing to estimate. Within a family (the lineage ranks; the tags),
+the selection is forward: every level is tested on the same base, the passing one with the smallest p switches on, the
+others are tested again on top of it, and the selection stops when none passes. Two levels that carry one signal cannot
+both switch on by passing on the same base.
 
 **The acceptance test, declared before the real run** (`levelfit.py` `RULE`). Players are the unit (rule L12). Each
 player with enough answers is left out in turn; the model is fitted with and without the level on the others; the
@@ -47,7 +50,11 @@ minus with it. A level switches on only when all three hold:
    tell");
 2. its spread on the whole log is above 0.02 logits (Q316's boundary: under it the model is the one without the level);
 3. the mean gain over the players is positive and the sign-flip test over the players, one-sided 5%, Holm-corrected
-   within the level's family (a subject's lineage ranks are one family, its tags another), rejects chance.
+   within the level's family (a subject's lineage ranks are one family, its tags another), rejects chance. At each
+   step of the forward selection the open levels are corrected together, Holm's step-down: the j-th level switched on
+   in a family of m is held to 5% / (m − j), and its Holm p is never below the one before it.
+
+`levelfit.py run` takes the machine slot (rule W24, `tools/slot.py`); `--check` does not.
 
 What is structural and what is a choice: the note's section 2.
 

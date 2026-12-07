@@ -15,7 +15,8 @@ answers: a node with no answer is 0 relative to its parent, with the level's spr
 the coarser fallback). A question with no node at a level (a photo identified to the genus only, a rank its lineage does
 not have, a tag unknown) takes nothing from it.
 
-The levels, coarse to fine, each tested on top of the levels already switched on:
+The levels, coarse to fine, each tested on top of the levels already switched on (within a family, forward
+selection: the passing level with the smallest p switches on, the others are tested again on top of it; see select):
     1. unit            the units the game rates today (root and units are today's levels)
     2. species         the species of the photo shown, under its unit
     3. lin:<Rank>      each rank of the WoRMS lineage (tools/taxonomy.json `lineage`), broadest first
@@ -30,7 +31,8 @@ gain is the player's mean next-answer log-loss without the level minus with it. 
     (a) at least RULE min_players such players exist (else "the measure cannot tell"),
     (b) its spread is above the boundary SD_FLOOR on the whole log (at the boundary the model is the one without it),
     (c) the mean gain over the players is positive and the one-sided sign-flip test over the players, Holm-corrected
-        within the level's family (the lineage ranks of a subject are one family, its tags another), is at RULE alpha.
+        within the level's family (the lineage ranks of a subject are one family, its tags another; Holm's step-down
+        at each step of the selection), is at RULE alpha.
 A level whose partition of the answers is one already in the model, or that has a single node, has nothing to estimate.
 
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py run <export.json> <report.json> [--subject <id>]
@@ -41,7 +43,8 @@ run: the export of prep.js (kept outside the repository). The report (per-fold f
 the repository; --params writes the fitted parameters (aggregates per node, no player data), replacing the subjects run.
 --check: changes nothing; exit 1 when the committed parameters disagree with the repository (a node the lineage, the unit
 registry or RULE no longer holds, an on/off that RULE does not give from the file's own figures, a player label, or a
-file the game or the sheet loads that names the parameters). One clock per run, 40 minutes at most (rule L11).
+file the game or the sheet loads that names the parameters). One clock per run, 40 minutes at most (rule L11); run
+takes the machine slot (rule W24, tools/slot.py), --check does not.
 """
 import importlib.util
 import json
@@ -262,11 +265,12 @@ def sign_flip(d):
     return float((1 + np.sum(sums >= obs - 1e-12)) / (SIGN['draws'] + 1))
 
 
-def holm(ps):
-    """Holm's adjusted p of each test of one family, in the order given."""
-    m = len(ps)
-    order = sorted(range(m), key=lambda i: ps[i])
-    out, run = [0.0] * m, 0.0
+def holm(ps, m=None, floor=0.0):
+    """Holm's adjusted p of each test of one family, in the order given. m: the tests still open in the family (default
+    len(ps)); floor: the adjusted p of the last level the family switched on (a later step's p is never below it)."""
+    m = len(ps) if m is None else m
+    order = sorted(range(len(ps)), key=lambda i: ps[i])
+    out, run = [0.0] * len(ps), floor
     for rank, i in enumerate(order):
         run = max(run, min(1.0, (m - rank) * ps[i]))
         out[i] = run
@@ -422,15 +426,50 @@ class Study:
         return [0.0, Q._lr_upper(F, psi, i, best, z**2 / 2)]
 
 
-def family(tests):
-    """Holm within one family, then RULE's verdict of each level."""
+def family(tests, floor=0.0):
+    """Holm within one family (floor: see holm), then RULE's verdict of each level."""
     live = [t for t in tests if 'p' in t]
-    for t, ph in zip(live, holm([t['p'] for t in live])):
+    for t, ph in zip(live, holm([t['p'] for t in live], floor=floor)):
         t['p_holm'] = ph
     for t in tests:
         if not t.get('skip') and 'on' not in t:
             t['on'], t['why'] = decide(t.get('tau', 0.0), t['tested_players'], t.get('p_holm'), t.get('gain'))
     return tests
+
+
+def select(names, test):
+    """Forward selection within one family. test(on, name, tested) tests one level on top of the base and the family's
+    levels already switched on (on). Step 0 tests every level on the base (a level with the partition of one tested
+    before it is skipped, once). At each step the open levels are corrected by Holm together, never below the adjusted
+    p of the level switched on before (Holm's step-down: the j-th level switched on in a family of m is held to
+    alpha / (m - j)); the passing level with the smallest p switches on, and the others are tested again on top of it.
+    The selection stops when none passes: two levels that carry one signal cannot both switch on by passing on the
+    same base. Returns (the tests in the order of names, each with its last figures and its step; the levels switched
+    on, in order)."""
+    out, tested = {}, []
+    for name in names:
+        t = test([], name, list(tested))
+        out[name] = t
+        if not t.get('skip'):
+            tested.append(name)
+    live = [out[n] for n in tested]
+    chosen, floor, step = [], 0.0, 0
+    while live:
+        for t in live:
+            t['step'] = step
+        family(live, floor)
+        ok = [t for t in live if t['on']]
+        if not ok:
+            break
+        best = min(ok, key=lambda t: (t['p'], -t['gain']))
+        chosen.append(best['id'])
+        floor = best['p_holm']
+        live = [t for t in live if t is not best]
+        step += 1
+        live = [test(list(chosen), t['id'], ()) for t in live]
+        for t in live:
+            out[t['id']] = t
+    return [out[n] for n in names], chosen
 
 
 def run_subject(subject, rows, nodes, clock=None, log=None):
@@ -453,14 +492,15 @@ def run_subject(subject, rows, nodes, clock=None, log=None):
               ('tags', ['tag:' + t for t in TAGS.get(subject, ())])]
     base, levels = list(NUISANCE), []
     for fam, names in stages:
-        tests = []
-        for name in names:
-            t = S.test_level(base, name, [x['id'] for x in tests if not x.get('skip')])
+
+        def test(on, name, tested, fam=fam):
+            t = S.test_level(base + on, name, tested)
             t['family'] = fam
-            tests.append(t)
-            log(f'  {subject} {name}: ' + json.dumps({k: v for k, v in t.items() if k not in ('calibration',)}))
-        family(tests)
-        base += [t['id'] for t in tests if t['on']]
+            log(f'  {subject} {name} on top of {on}: ' + json.dumps({k: v for k, v in t.items() if k not in ('calibration',)}))
+            return t
+
+        tests, chosen = select(names, test)
+        base += chosen
         levels += tests
     # the parts of the levels switched on, fitted together on the whole log
     M = S.fit_full(base)
@@ -497,6 +537,8 @@ def params_of(subject, R):
         if 'p' in t:
             e['test'] = {'players': t['tested_players'], 'gain': round(t['gain'], 5), 'gain_ci95': [round(x, 5) for x in t['gain_ci95']],
                          'p': round(t['p'], 6), 'p_holm': round(t['p_holm'], 6), 'better': t['better'], 'worse': t['worse']}
+            if t.get('step'):
+                e['test']['step'] = t['step']  # tested on top of the family's levels switched on at the steps before
         if t.get('nodes'):
             e['tau_joint'] = r4(t['tau_joint'])
             e['nodes'] = {k: [r4(v[0]), r4(v[1]), v[2]] for k, v in t['nodes'].items()}
@@ -578,9 +620,19 @@ def check(path=PARAMS, repo=REPO):
                 bad.append(f'{s} {t["id"]}: nodes are given for the levels switched on, and only for them')
         for tests in fam.values():
             live = [t for t in tests if 'test' in t]
-            for t, ph in zip(live, holm([t['test']['p'] for t in live])):
-                if abs(ph - t['test']['p_holm']) > 1e-4:
-                    bad.append(f'{s} {t["id"]}: Holm\'s p is not the family\'s')
+            steps = sorted({t['test'].get('step', 0) for t in live})
+            floor = 0.0
+            for st in steps:
+                G = [t for t in live if t['test'].get('step', 0) == st]
+                m = sum(1 for t in live if t['test'].get('step', 0) >= st)
+                for t, ph in zip(G, holm([t['test']['p'] for t in G], m, floor)):
+                    if abs(ph - t['test']['p_holm']) > 1e-4:
+                        bad.append(f'{s} {t["id"]}: Holm\'s p is not the family\'s')
+                on = [t for t in G if t['on']]
+                if (st != steps[-1] and not on) or (on and len(G) != 1):
+                    bad.append(f'{s} {G[0]["family"]} step {st}: the forward selection switches one level on per step, the last open one or on top of the others')
+                if on:
+                    floor = on[0]['test']['p_holm']
             for t in tests:
                 if 'tau' not in t:
                     if t['on']:
@@ -619,6 +671,10 @@ def main(argv):
     if not outside_repo(src) or not outside_repo(out):
         print('the export and the report stay outside the repository (rule D2)')
         return 2
+    sys.path.insert(0, os.path.join(REPO, 'tools'))
+    import slot
+
+    slot.guard('tools/studies/ree395/rewrite-pr5/levelfit.py')  # one heavy run at a time on the machine (rule W24)
     Q = q316()
     clock = Q.Clock(budget=float(opt('--budget') or Q.BUDGET_MIN))
     log = lambda s: print(s, flush=True)  # noqa: E731

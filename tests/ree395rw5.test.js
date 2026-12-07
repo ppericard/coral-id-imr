@@ -162,8 +162,50 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
     Q => (Q.subjects[subject].levels.find(t => t.id === 'unit').nodes['coral:genus:Nowhere'] = [0, 0.1, 3]),
     /not in data\/units\.json/
   );
+  // two levels of one family switched on at one step, each passing on the same base
+  fails(
+    'two-at-once',
+    Q => {
+      const fam = Q.subjects[subject].levels.filter(t => t.family === 'lineage' && t.test);
+      for (const t of fam) {
+        Object.assign(t.test, {p: 0.001, p_holm: 0.001 * fam.length, gain: 0.01});
+        if (t.tau >= 0.02) ((t.on = true), (t.why = 'held-out gain beyond chance'), (t.tau_joint = t.tau), (t.nodes = {}));
+      }
+      assert.ok(fam.filter(t => t.on).length >= 2, 'two lineage levels with a spread');
+    },
+    /one level on per step/
+  );
   // no player data: the keys of the committed file are levels, units, taxa and tag values only
   assert.doesNotMatch(JSON.stringify(P), /"[DP]\d+(\||")/);
+});
+
+test('levelfit.py run takes the machine slot before any fit, and --check does not (rule W24)', () => {
+  const main = SRC.slice(SRC.indexOf('def main(argv):'));
+  const guard = main.indexOf("slot.guard('tools/studies/ree395/rewrite-pr5/levelfit.py')");
+  assert.ok(guard > 0, 'main calls tools/slot.py guard');
+  assert.ok(guard > main.indexOf("argv[0] == '--check'") && guard > main.indexOf('return 1 if bad else 0'), 'after the --check path');
+  assert.ok(guard > main.indexOf('outside_repo(out)'), 'after the arguments are checked');
+  assert.ok(guard < main.indexOf('Q = q316()') && guard < main.indexOf('Q.Clock('), 'before the estimator and its clock');
+  assert.strictEqual((SRC.match(/slot\.guard\(/g) || []).length, 1, 'only on the run path');
+});
+
+test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both', () => {
+  const r = py([path.join(__dirname, 'ree395rw5_select.py')]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const o = JSON.parse(r.stdout);
+  // perfectly correlated: both pass on the base, the better one switches on, the other is tested again on top of it
+  assert.deepStrictEqual(o.correlated.on, {'lin:A': true, 'lin:B': false, 'lin:C': false});
+  assert.deepStrictEqual(o.correlated.chosen, ['lin:A']);
+  assert.deepStrictEqual(o.correlated.step, {'lin:A': 0, 'lin:B': 1, 'lin:C': 1});
+  assert.ok(
+    o.correlated.calls.some(([on, name]) => name === 'lin:B' && on.includes('lin:A')),
+    'lin:B retested on top of lin:A'
+  );
+  // two signals: both on, the second on top of the first, its Holm p never below the first's
+  assert.deepStrictEqual(o.independent.chosen, ['lin:A', 'lin:D']);
+  assert.deepStrictEqual(o.independent.on, {'lin:A': true, 'lin:D': true, 'lin:C': false});
+  assert.ok(Math.abs(o.independent.p_holm['lin:A'] - 0.003) < 1e-12 && Math.abs(o.independent.p_holm['lin:D'] - 0.003) < 1e-12);
+  assert.ok(Math.abs(o.independent.p_holm['lin:C'] - 0.7) < 1e-12, 'the last open level: Holm over one');
 });
 
 test(

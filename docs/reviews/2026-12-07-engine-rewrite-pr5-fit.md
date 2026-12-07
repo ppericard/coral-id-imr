@@ -68,7 +68,9 @@ part is a deviation of mean 0 with one spread per level, estimated from the answ
 parent starts from this one.
 
 **The acceptance test of a level**, on top of the levels already on, coarse to fine (units; species; each lineage
-rank, broadest first; each tag). Each player with enough answers is left out in turn. The model is fitted with and
+rank, broadest first; each tag). Within a family the selection is forward: the passing level with the smallest p
+switches on, the others are tested again on top of it, until none passes: two levels that carry one signal cannot both
+switch on by passing on the same base. Each player with enough answers is left out in turn. The model is fitted with and
 without the level on the others. The held-out player's answers are predicted one after the other: their own level and
 unit deviations start at 0 with the fitted spreads and move after each answer by their variance times the surprise,
 the same way on both sides. The gain is the player's mean next-answer log-loss without the level minus with it. A
@@ -79,7 +81,7 @@ level switches on only when all three hold:
 | At least 5 players with at least 100 answers in the subject; else "the measure cannot tell" | Rule L11's default gate |
 | The level's spread on the whole log is above 0.02 logits | Structural: at 0 the model is the one without the level. The boundary 0.02 is Q316's |
 | The mean gain is positive and a sign-flip test over the players rejects chance | Pierre's words above, and rule L12 (players as the unit). The test is exact: it counts every pattern of signs |
-| The test is one-sided 5%, with Holm's correction within a family (a subject's lineage ranks; its tags) | **A convention, not structural and not Pierre's words**: the repository's 95% (`tools/abilityeval.js`) and rule L11's Holm. One constant (`levelfit.py` `RULE`); every p is in the tables |
+| The test is one-sided 5%, with Holm's correction within a family (a subject's lineage ranks; its tags), step-down along the forward selection | **A convention, not structural and not Pierre's words**: the repository's 95% (`tools/abilityeval.js`) and rule L11's Holm. One constant (`levelfit.py` `RULE`); every p is in the tables. No lineage rank or tag passed its first step, so every figure in the tables is a test on the base |
 
 A level with a single node, or with the partition of a level already in the model or already tested in its family, has
 nothing to estimate (the corals' WoRMS genus is the unit; their order splits the answers as their class does). The
