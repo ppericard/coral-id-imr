@@ -16,55 +16,51 @@ function engine(subject) {
   const U = RW.treeUnits(subject),
     W = RW.world(U, 3),
     {ctx} = RW.engine(U, W, {app: 'truth', seed: 2}),
-    F = vm.runInContext(
-      '({photoSet, drawnChances, genRec, obsTag, servedChances, bracketPick, selRec, introAdd, GEN_V, SHADOW_OBS, SEL_V, CAL})',
-      ctx
-    ),
+    F = vm.runInContext('({photoSet, genRec, obsTag, servedChances, bracketPick, selRec, introAdd, GEN_V, SHADOW_OBS, SEL_V, CAL})', ctx),
     pool = ctx.pool();
   return {U, ctx, F, pool};
 }
-// Every way m draws without replacement can go, each draw proportional to the weights left: the chance each index is drawn.
-function brute(ws, m) {
-  const inc = ws.map(() => 0),
-    go = (left, p, d) => {
-      if (d === m) return;
+// Every ordered draw of m indices without replacement, each draw proportional to the weights left, with its chance.
+function paths(ws, m) {
+  const out = [],
+    go = (left, seq, p) => {
+      if (seq.length === m) return out.push([seq, p]);
       const W = left.reduce((t, i) => t + ws[i], 0);
-      for (const i of left) {
-        if (!(ws[i] > 0)) continue;
-        const q = (p * ws[i]) / W;
-        inc[i] += q;
-        go(
-          left.filter(j => j !== i),
-          q,
-          d + 1
-        );
-      }
+      for (const i of left)
+        if (ws[i] > 0)
+          go(
+            left.filter(j => j !== i),
+            [...seq, i],
+            (p * ws[i]) / W
+          );
     };
   go(
     ws.map((x, i) => i),
-    1,
-    0
+    [],
+    1
   );
-  return inc;
+  return out;
 }
 
-test("the generator's chances: each offer's chance to be among m draws without replacement, as every path adds up", () => {
-  const {F} = engine('coral');
+test("the generator's chances: the offers drawn, in their order or any, from their shares alone (the reader, offline)", () => {
   for (const ws of [
     [1, 2, 3],
     [5, 0, 1, 1, 0.2],
     [0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
     [10, 1, 0.01, 2, 7, 0.5, 3]
-  ])
+  ]) {
+    const W = ws.reduce((t, x) => t + x, 0);
     for (let m = 1; m <= Math.min(3, ws.filter(x => x > 0).length); m++) {
-      const all = ws.map((x, i) => i),
-        got = F.drawnChances(ws, all, m),
-        want = brute(ws, m);
-      got.forEach((p, i) => assert.ok(Math.abs(p - want[i]) < 1e-12, `${ws} m ${m}: ${got} / ${want}`));
-      assert.ok(Math.abs(got.reduce((t, x) => t + x, 0) - m) < 1e-9, 'm offers in all');
+      const all = paths(ws, m),
+        key = seq => [...seq].sort().join();
+      for (const [seq, p] of all) {
+        const c = R.setChance(seq.map(i => ws[i] / W)),
+          set = all.filter(([q]) => key(q) === key(seq)).reduce((t, [, x]) => t + x, 0);
+        assert.ok(Math.abs(c.order - p) < 1e-12, `${ws} ${seq}: ${c.order} / ${p}`);
+        assert.ok(Math.abs(c.set - set) < 1e-12, `${ws} ${seq}: ${c.set} / ${set}`);
+      }
     }
-  assert.strictEqual(F.drawnChances([1, 2, 3, 4], [0], 4), null, 'none above three draws');
-  assert.strictEqual(F.drawnChances([0, 0], [0], 1), null);
+  }
 });
 
 test('the chance to be served given the offers: the bracket mixes two, a fallback serves one', () => {
@@ -102,7 +98,8 @@ for (const subject of ['coral', 'fish', 'seaslug'])
     const E = engine(subject),
       {F, ctx} = E,
       n = held(E, subject),
-      keys = R.unitKeys(subject, n);
+      // the unit as the log holds it (subject:rank:Key)
+      keys = R.unitKeys(subject, C.idUp(n, subject));
     let cal = 0;
     for (let i = 0; i < 60; i++) {
       const set = F.photoSet(n, null, 0, 4, 'k4', null, F.SHADOW_OBS),
@@ -133,11 +130,15 @@ for (const subject of ['coral', 'fish', 'seaslug'])
       const back = R.offersOf(R.recordOf(cell), keys);
       assert.strictEqual(back.gv, F.GEN_V);
       assert.strictEqual(back.calibration, g.cq === 1);
+      // the shares of the offers drawn, the chance of the set from them
+      assert.ok(g.si.reduce((t, x) => t + x, 0) <= 1.002, String(g.si));
+      assert.deepStrictEqual(back.chance, R.setChance(g.si));
+      assert.ok(back.chance.set > 0 && back.chance.set <= 1 && back.chance.order <= back.chance.set);
       back.offers.forEach((o, j) => {
         const p = set.alts[j].shown[0];
         assert.strictEqual(o.key, p.o || p.f, `offer ${j} found again`);
         assert.strictEqual(o.p, ps[j]);
-        assert.strictEqual(o.si, g.si[j]);
+        assert.strictEqual(o.share, g.si[j]);
         assert.ok(Math.abs(o.sv - sv[j]) <= 0.0005 * Math.max(sv[j], 1e-9) + 1e-12, `${o.sv} / ${sv[j]}`);
         assert.strictEqual(o.memory, R.MEMORY[Number(g.mb[j])]);
       });
@@ -195,4 +196,39 @@ test("the generator's text: packed and read back, checked by the sheet, a record
     };
   assert.ok(JSON.stringify(longest).length <= C.SEL_MAX, JSON.stringify(longest).length);
   assert.deepStrictEqual(C.selCheck(longest), longest);
+});
+
+// Codex on #1830 (comment 4829602096): the reader takes the unit as the log holds it, subject:rank:Key, and finds its
+// observations through the app's own id helper (core.js idDown), in every subject (rule S1).
+test('the reader takes the logged unit ids of every subject', () => {
+  for (const id of ['coral:genus:Acropora', 'fish:family:Wrasses', 'seaslug:genus:Chromodoris']) {
+    const keys = R.unitKeys(id.split(':')[0], id);
+    assert.ok(keys.length > 10 && keys.every(k => typeof k === 'string' && k), `${id}: ${keys.length} observations`);
+  }
+});
+
+// Codex on #1830 (comment 4829602107): the generator's record is linear in the pool on the served path. The largest pool,
+// the Wrasses' (about 3,800 photos), was drawn with every ordered pair of observations walked (13 million steps, about
+// 200 ms a question); the record now costs no more than the draw itself does again. Timed against the same draw without
+// offers, so the machine's load cancels out.
+test("the generator's record costs little on the largest pool (the Wrasses)", () => {
+  const E = engine('fish'),
+    {F} = E,
+    n = 'f:Wrasses';
+  assert.ok(Object.values(E.U.views(n)).flat().length >= 3600);
+  F.introAdd([n], true);
+  E.ctx.P[n] = {ok: 40, ko: 8, th: 0.8, h: '1101101111', ps: {}};
+  const time = alt => {
+    const L = [];
+    for (let i = 0; i < 7; i++) {
+      const t0 = process.hrtime.bigint();
+      F.photoSet(n, null, 0, 4, 'k4', null, alt);
+      L.push(Number(process.hrtime.bigint() - t0) / 1e6);
+    }
+    return L.sort((a, b) => a - b)[3];
+  };
+  time(F.SHADOW_OBS);
+  const base = time(0),
+    off = time(F.SHADOW_OBS);
+  assert.ok(off <= 2 * base + 15, `with offers ${off.toFixed(1)} ms, without ${base.toFixed(1)} ms`);
 });

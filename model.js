@@ -612,63 +612,28 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   return {...first, alts, gen: genRec(keys, sc, [...took], mem, calQ)};
 }
 // The offer generator's version (the record's gv): raised by one whenever the way photoSet samples a question's offers
-// changes (the weights sc, the draws without replacement), so a reading never mixes two generators' chances.
+// changes (the weights sc, the draws without replacement), or what the record says of it, so a reading never mixes two
+// generators' chances.
 const GEN_V = 1;
 // An observation's tag in the record (ob): 5 characters of a hash of its key (p.o, else p.f), which a reader matches against
 // the unit's observations (tools/studies/ree395/selrecord.js) instead of the key itself (an iNaturalist URL).
 const obsTag = k => hash53(String(k)).slice(-5).padStart(5, '0');
-// The chance each drawn index of ws had to be among the first m draws without replacement, each draw proportional to the
-// weights left (wpick on photoSet's sc): its inclusion chance, from all the weights, in one pass for m 1 or 2 and two for 3
-// (the bracket draws 1 + SHADOW_OBS = 3). null for m above 3 (the record then has no si).
-function drawnChances(ws, idx, m) {
-  const W = ws.reduce((a, x) => a + x, 0),
-    n = ws.length;
-  if (!(W > 0) || m > 3) return null;
-  // S1: the sum over a of w_a / (W - w_a); T: the sum over ordered pairs a, b of their chance to be drawn first and second
-  // over what is left after them, (w_a / W) (w_b / (W - w_a)) / (W - w_a - w_b)
-  let S1 = 0,
-    T = 0;
-  for (let a = 0; a < n; a++) if (ws[a] > 0 && W - ws[a] > 0) S1 += ws[a] / (W - ws[a]);
-  if (m === 3)
-    for (let a = 0; a < n; a++) {
-      if (!(ws[a] > 0)) continue;
-      const qa = ws[a] / W,
-        Wa = W - ws[a];
-      for (let b = 0; b < n; b++) if (b !== a && ws[b] > 0 && Wa - ws[b] > 0) T += (qa * ws[b]) / Wa / (Wa - ws[b]);
-    }
-  return idx.map(k => {
-    const w = ws[k],
-      p1 = w / W;
-    if (m === 1) return p1;
-    // drawn second: after any other a, w / (W - w_a)
-    const p2 = p1 * (S1 - (W - w > 0 ? w / (W - w) : 0));
-    if (m === 2) return p1 + p2;
-    // drawn third: after any ordered pair a, b without k
-    let x = 0;
-    for (let b = 0; b < n; b++) {
-      if (b === k || !(ws[b] > 0)) continue;
-      const kb = W - w - ws[b];
-      if (kb > 0) x += ((w / W) * ws[b]) / (W - w) / kb + ((ws[b] / W) * w) / (W - ws[b]) / kb;
-    }
-    return Math.min(1, p1 + p2 + w * (T - x));
-  });
-}
 // The generator's record of a question's offers (photoSet; logged as the record's g, core.js genPack): gv its version, ob the
-// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's chance to be among the
-// offers (drawnChances on the weights sc, given the question's single-view and calibration coins); mb each one's photo
-// memory for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once,
-// 3 right twice or more), one digit an offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE).
+// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's share of the weights the
+// draw chose among (sc, given the question's single-view and calibration coins), its chance to be drawn first: each draw
+// takes an offer by its weight among those left, so the shares give the chance of the offers drawn, in their order or
+// any (tools/studies/ree395/selrecord.js setChance), offline; mb each one's photo memory for this player, its colony's
+// bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once, 3 right twice or more), one digit an
+// offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE). One pass over the weights: it runs on every
+// question the bracket builds, the Wrasses' 3,800 photos included (Codex on #1830: the inclusion chances, every ordered
+// pair of observations, cost about 200 ms there).
 function genRec(keys, sc, took, mem, calQ) {
-  const ws = keys.map(k => Math.max(0, sc[k] || 0)),
-    si = drawnChances(
-      ws,
-      took.map(k => keys.indexOf(k)),
-      took.length
-    );
+  let W = 0;
+  for (const k of keys) if (sc[k] > 0) W += sc[k];
   return {
     gv: GEN_V,
     ob: took.map(obsTag),
-    si: si ? si.map(x => Number(x.toPrecision(3))) : undefined,
+    si: W > 0 ? took.map(k => Number((Math.max(0, sc[k] || 0) / W).toPrecision(3))) : undefined,
     mb: took.map(k => memBucket(mem[k])).join(''),
     cq: calQ ? 1 : undefined
   };

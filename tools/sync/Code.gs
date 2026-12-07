@@ -13996,8 +13996,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
   // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
   // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
-  // entry an offer in of's order, each offer's observation tag, its chance to be among the offers, its chance to be served
-  // given them and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
+  // entry an offer in of's order, each offer's observation tag, its share of the draw's weights, its chance to be served
+  // given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
@@ -14007,8 +14007,9 @@ const CORE_ = (function () { const module = {exports: {}};
     SEL_OFS = 6,
     SEL_MAX = 400;
   // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version, the
-  // offers' 5-character observation tags joined, their chances to be among the offers and to be served given them (each
-  // to 3 significant digits, no leading 0, by commas), one memory bucket digit an offer, then c on a calibration question:
+  // offers' 5-character observation tags joined, their shares of the draw's weights and their chances to be served given
+  // them (each to 3 significant digits, no leading 0, by commas), one memory bucket digit an offer, then c on a calibration
+  // question:
   // "1 k3f9a01xzqp0c7d .412,.137,.0815 .889,.111,0 010". One key, about half the characters of six (the answer's stored
   // queue: tools/answercost-budget.json).
   const genNum = x => {
