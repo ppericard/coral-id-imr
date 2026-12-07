@@ -176,9 +176,10 @@ for (const subject of SUBJECTS) {
       [...E.F.SEL_KEYS].filter(k => keys.includes(k)),
       'in the design note order'
     );
-    // the shadow's own keys, among the bracket's (tests/bracket.test.js: tb, of, bf, s0, r0)
+    // the shadow's own keys, among the bracket's (tests/bracket.test.js: tb, of, bf, s0, r0) and the offer generator's
+    // (tests/selrecord.test.js: gv, ob, si, sv, mb, cq)
     assert.deepStrictEqual(
-      [...E.F.SEL_KEYS].filter(k => !['tb', 'of', 'bf', 's0', 'r0'].includes(k)),
+      [...E.F.SEL_KEYS].filter(k => !['tb', 'of', 'gv', 'ob', 'si', 'sv', 'mb', 'cq', 'bf', 's0', 'r0'].includes(k)),
       ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl']
     );
     ['v', 't', 'r', 'pp', 'sa', 'sb', 'pl'].forEach(k => assert.ok(k in out.rec, k));
