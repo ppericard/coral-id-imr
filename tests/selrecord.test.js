@@ -13,7 +13,7 @@ const C = require('../core.js'),
   R = require('../tools/studies/ree395/selrecord.js');
 
 function engine(subject) {
-  const U = RW.unitsOf(subject),
+  const U = RW.treeUnits(subject),
     W = RW.world(U, 3),
     {ctx} = RW.engine(U, W, {app: 'truth', seed: 2}),
     F = vm.runInContext(

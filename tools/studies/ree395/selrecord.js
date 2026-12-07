@@ -60,7 +60,7 @@ function offersOf(s, keys = []) {
 // The observation keys of unit n in a subject's committed data, every view.
 function unitKeys(subject, n) {
   const RW = require('../../ratedworld.js'),
-    U = RW.unitsOf(subject);
+    U = RW.treeUnits(subject);
   return Object.values(U.views(n))
     .flat()
     .map(p => p.o || p.f);
