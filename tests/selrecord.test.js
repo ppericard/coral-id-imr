@@ -89,7 +89,12 @@ test("the generator's chances near the pool's end: rebuilt from the record withi
     for (let m = 1; m <= Math.min(3, ws.length); m++)
       for (const [seq, p] of paths(ws, m)) {
         const took = seq.map(i => keys[i]),
-          g = C.genRead(C.genPack(F.genRec(keys, sc, took, {}, 0), seq.map((x, j) => (j ? 0 : 1)))),
+          g = C.genRead(
+            C.genPack(
+              F.genRec(keys, sc, took, {}, 0),
+              seq.map((x, j) => (j ? 0 : 1))
+            )
+          ),
           c = R.setChance(g.si),
           key = q => [...q].sort().join(),
           set = paths(ws, m)
@@ -176,7 +181,10 @@ for (const subject of ['coral', 'fish', 'seaslug'])
       assert.strictEqual(back.gv, F.GEN_V);
       assert.strictEqual(back.calibration, g.cq === 1);
       // the shares of the weight left as each offer was drawn, the chance of the set from them
-      assert.ok(g.si.every(x => x <= 1), String(g.si));
+      assert.ok(
+        g.si.every(x => x <= 1),
+        String(g.si)
+      );
       assert.deepStrictEqual(back.chance, R.setChance(g.si));
       assert.ok(back.chance.set > 0 && back.chance.set <= 1 && back.chance.order <= back.chance.set);
       back.offers.forEach((o, j) => {
