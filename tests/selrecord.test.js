@@ -97,7 +97,7 @@ function held(E, subject) {
   return n;
 }
 
-for (const subject of ['coral', 'fish'])
+for (const subject of ['coral', 'fish', 'seaslug'])
   test(`photoSet's offers carry the generator's record, and the reader rebuilds it from the Context (${subject})`, () => {
     const E = engine(subject),
       {F, ctx} = E,

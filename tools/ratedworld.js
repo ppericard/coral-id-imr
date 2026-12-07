@@ -85,18 +85,22 @@ const sig = x => 1 / (1 + Math.exp(-x)),
 // every photo in its unit's views: each simulated player's reserve is split out in engine (core.js reserveOf). Pierre's
 // ★ covers and featured photos (curation.json fish genera, by treePid, as app.js treeCurate reads them) stay practice in
 // the app (the cards'): X.picks, given to reserveOf as covers so it leaves them out too.
-let XCACHE = null;
-function fishUnits() {
-  if (XCACHE) return XCACHE;
-  const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
-    F = J('fish.json'),
-    ph = J('fish-photos.json'),
-    gm = C.treeGameRead(J('fish-game.json')),
-    CUR = J('curation.json'),
+const XCACHES = {};
+// Any tree subject's units (the fish by default), from its SUBJECTS pool files, as the app builds them (app.js treeBuild).
+function fishUnits(subject = 'fish') {
+  if (XCACHES[subject]) return XCACHES[subject];
+  const S = C.SUBJECTS.find(x => x.id === subject),
+    J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+    L = S.pool.files.map(J),
+    pf = k => (S.pool.as.includes(k) ? L[S.pool.as.indexOf(k)] : null),
+    F = pf('f'),
+    ph = pf('ph') || {},
+    gm = C.treeGameRead(pf('gm')),
+    CUR = C.treeCur(S, pf('cur')),
     src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     ctx = vm.createContext({...C, Math, Map, Set, Object, Array, JSON, String, Number}),
     treeGenera = vm.runInContext('(' + cut(src, 'function treeGenera(', '\n}\n', {through: 1, file: 'app.js'}) + ')', ctx);
-  const X = treeGenera(C.treeGen(F, C.treePhotos(ph.photos, gm.photos, CUR), ph.sheet), F),
+  const X = treeGenera(C.treeGen(F, C.treePhotos(ph.photos, gm.photos, CUR), ph.sheet, C.unitRankOf(S)), F),
     pick = new Set(
       Object.values((CUR.fish && CUR.fish.genera) || {})
         .flatMap(k => (k && typeof k === 'object' ? [k.cover, ...Object.values(k.feat || {}).flat()] : []))
@@ -109,7 +113,7 @@ function fishUnits() {
       {f}
     ])
   );
-  return (XCACHE = X);
+  return (XCACHES[subject] = X);
 }
 
 // The coral units as the app builds them (app.js build: core.js applyCuration and applySlots, app.js applyForms; the
@@ -153,8 +157,8 @@ function coralUnits() {
 // slate), c3 (the circle opened by choice), tree (the global score's, or null), kind(n), DATA.
 const VIEWN = ['wide', 'medium', 'macro'];
 function unitsOf(subject) {
-  if (subject === 'fish') {
-    const X = fishUnits();
+  if (subject !== 'coral') {
+    const X = fishUnits(subject);
     return {
       subject,
       X,
