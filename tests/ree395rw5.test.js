@@ -1,0 +1,294 @@
+require('./slot.js').testGuard();
+// REE-395 rewrite, PR 5: the offline fit's tools (tools/studies/ree395/rewrite-pr5/): the loader (prep.js), the committed
+// parameters' check (levelfit.py --check, standard library only) and, with numpy and scipy (tools/requirements.txt,
+// installed by checks.yml; skipped without them), the estimator and its acceptance test on simulated answers
+// (tests/ree395rw5_check.py). Made-up answers, devices and names only (rules D1, D2). Q316_PYTHON: another python3.
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  {spawnSync} = require('child_process');
+
+const ROOT = path.join(__dirname, '..'),
+  DIR = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5'),
+  PY = process.env.Q316_PYTHON || 'python3';
+const Pr = require(path.join(DIR, 'prep.js')),
+  C = require(path.join(ROOT, 'core.js'));
+const sci = spawnSync(PY, ['-c', 'import numpy, scipy'], {encoding: 'utf8'}).status === 0;
+const py = (args, opt = {}) => spawnSync(PY, ['-B', ...args], {encoding: 'utf8', timeout: 240000, ...opt});
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'rw5-'));
+const SRC = fs.readFileSync(path.join(DIR, 'levelfit.py'), 'utf8'),
+  README = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8'),
+  NOTE = fs.readFileSync(path.join(ROOT, 'docs', 'reviews', '2026-12-07-engine-rewrite-pr5-fit.md'), 'utf8');
+
+test('prep.js: the lineage of a genus is every rank under the root; an unknown genus has none', () => {
+  const L = {
+    root: 1,
+    nodes: {1: {name: 'Root', rank: 'Phylum'}, 2: {name: 'Fam', rank: 'Family', up: 1}, 3: {name: 'Gen', rank: 'Genus', up: 2}},
+    gen: {Gen: {id: 3}, Lost: {id: null}}
+  };
+  assert.deepStrictEqual(Pr.lineageOf(L, 'Gen'), {Genus: 'l:3', Family: 'l:2'});
+  assert.deepStrictEqual(Object.keys(Pr.lineageOf(L, 'Gen')), ['Genus', 'Family'], 'from the genus up');
+  assert.deepStrictEqual(Pr.lineageOf(L, 'Lost'), {});
+  assert.deepStrictEqual(Pr.lineageOf(L, 'Nowhere'), {});
+});
+
+test('prep.js: devices become D1, D2..., rows without one are left out, and the stock is every game genus', () => {
+  const data = {
+    gen: {
+      Aaa: {
+        views: {
+          wide: [
+            {f: 'a1', t: 'Aaa bbb'},
+            {f: 'a2', t: 'Aaa'}
+          ]
+        }
+      }
+    },
+    x: {gen: {Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d'}]}}, Off: {views: {wide: [{f: 'o1', t: 'Off eee'}]}}}}
+  };
+  const files = {
+    'data.json': data,
+    'tools/taxonomy.json': {
+      lineage: {
+        coral: {
+          root: 1,
+          nodes: {1: {name: 'R', rank: 'Phylum'}, 2: {name: 'F', rank: 'Family', up: 1}, 3: {name: 'Aaa', rank: 'Genus', up: 2}},
+          gen: {Aaa: {id: 3}}
+        }
+      }
+    }
+  };
+  const S = {
+    C: {...C, gameOf: () => ['Aaa', 'Mmm'], unitIn: (s, id) => id, subjectOf: s => ({id: s})},
+    A: {
+      photoMeta: () => ({a1: ['wide', 2, null, 'inat'], a2: ['macro', 2, null, 'inat'], m1: ['wide', 3, null, 'imr']}),
+      photoMetaFish: () => ({})
+    },
+    rd: f => files[f] || {}
+  };
+  assert.deepStrictEqual(
+    Pr.coralTaxa(S.C, data),
+    {a1: 'Aaa bbb', a2: 'Aaa', m1: 'Mmm ccc var. d'},
+    'a bonus genus of x.gen, not one outside the game'
+  );
+  const B = {cg: new Map(), l: new Map(), rv: new Map(), y: new Map()};
+  const put = (r, shown, right, mode, photos, choices, dev) => {
+    B.cg.set(r, [shown, shown, right, mode, photos]);
+    B.l.set(r, [choices]);
+    B.rv.set(r, ['coral', 'genus', '', '', '']);
+    B.y.set(r, dev ? [dev] : []);
+  };
+  put(2, 'Aaa', '1', 'quiz', 'a1', 'Aaa Mmm Xxx Yyy', '');
+  put(3, 'Aaa', '1', 'quiz', 'a1 a2', 'Aaa Mmm Xxx Yyy', 'raw-device-one');
+  put(4, 'Mmm', '0', 'quiz|k2', 'm1', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
+  put(5, 'Aaa', '1', 'wink', 'a2', '', 'raw-device-one');
+  put(6, 'Aaa', '0', 'quiz|t', 'a2', '', 'raw-device-one');
+  const X = Pr.rowsOf(B, S);
+  assert.ok(!JSON.stringify(X).includes('raw-device'), 'no raw device id leaves the loader');
+  assert.deepStrictEqual(X.left, {nodev: 1, format: 1, subject: 0, nolineage: 1, notaxon: 0});
+  assert.deepStrictEqual(
+    X.rows.map(r => [r.p, r.u, r.fmt, r.g, r.y, r.sp, r.np, r.nu]),
+    [
+      ['D1', 'Aaa', 'k4', 0.25, 1, 'Aaa bbb', 0, 0],
+      // four names shown, two plausible: the guess rate is the logged one, 1 / 2 (core.js guessOf), not 1 / 4
+      ['D2', 'Mmm', 'k2', 0.5, 0, 'Mmm ccc', 0, 0],
+      ['D1', 'Aaa', 'typed', 0, 0, '', 2, 2] // the wink counts as an earlier answer, and is not a row
+    ]
+  );
+  assert.deepStrictEqual(X.rows[0].lin, {Genus: 'l:3', Family: 'l:2'});
+  assert.deepStrictEqual(X.rows[0].tags, {view: 'mixed', quality: '2', source: 'inat', photos: 'several'});
+  assert.deepStrictEqual(X.rows[1].lin, {}, 'a genus the lineage does not hold has no node above it');
+  assert.deepStrictEqual(X.nodes, {'l:3': {name: 'Aaa', rank: 'Genus'}, 'l:2': {name: 'F', rank: 'Family'}});
+});
+
+test('prep.js and levelfit.py refuse to write inside the repository', () => {
+  const d = tmp();
+  const r = spawnSync('node', [path.join(DIR, 'prep.js'), d, path.join(ROOT, 'rw5-export.json')], {encoding: 'utf8'});
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /outside the repository/);
+  const q = py([path.join(DIR, 'levelfit.py'), 'run', path.join(d, 'x.json'), path.join(ROOT, 'rw5-report.json')]);
+  assert.strictEqual(q.status, 2);
+  assert.match(q.stdout, /outside the repository/);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'rw5-export.json')) && !fs.existsSync(path.join(ROOT, 'rw5-report.json')));
+});
+
+test('the rule of the acceptance test is declared once: levelfit.py RULE, the README and the note agree', () => {
+  const num = k => Number(new RegExp(`'${k}': ([0-9.]+)`).exec(SRC)[1]);
+  const rule = {min_answers: num('min_answers'), min_players: num('min_players'), alpha: num('alpha'), sd_floor: num('sd_floor')};
+  assert.deepStrictEqual(rule, {min_answers: 100, min_players: 5, alpha: 0.05, sd_floor: 0.02});
+  for (const [name, text] of [
+    ['README', README],
+    ['note', NOTE]
+  ]) {
+    assert.match(text, /at least 5 players with at least 100 answers/i, name);
+    assert.match(text, /one-sided 5%/, name);
+    assert.match(text, /Holm/, name);
+    assert.match(text, /0\.02/, name);
+  }
+  const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
+  assert.deepStrictEqual(P.rule, rule, 'the committed parameters carry the rule they were decided under');
+});
+
+test('levelfit.py --check: the committed parameters agree with the repository, and a changed file fails', () => {
+  const ok = py([path.join(DIR, 'levelfit.py'), '--check']);
+  assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
+  const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
+  const d = tmp();
+  const fails = (name, change, re) => {
+    const Q = JSON.parse(JSON.stringify(P));
+    change(Q);
+    const f = path.join(d, name + '.json');
+    fs.writeFileSync(f, JSON.stringify(Q));
+    const r = py([path.join(DIR, 'levelfit.py'), '--check', f]);
+    assert.strictEqual(r.status, 1, name + ': ' + r.stdout + r.stderr);
+    assert.match(r.stdout, re, name);
+  };
+  const subject = Object.keys(P.subjects).find(s => P.subjects[s].levels.some(t => t.on));
+  assert.ok(subject, 'a level is on in some subject (the units, at least)');
+  const off = Q => Q.subjects[subject].levels.find(t => !t.on && t.test),
+    on = Q => Q.subjects[subject].levels.find(t => t.on);
+  // the decision is the fit's, at full precision: --check does not apply RULE again to the rounded figures it keeps
+  // for reading (a gain rounded to 0, recorded as passing, is accepted)
+  {
+    const Q = JSON.parse(JSON.stringify(P));
+    const t = on(Q);
+    t.test.gain = 0;
+    Q.subjects[subject].selection[t.family].find(st => st.on === t.id).tested.find(e => e[0] === t.id)[2] = 0;
+    const f = path.join(d, 'rounded.json');
+    fs.writeFileSync(f, JSON.stringify(Q));
+    const r = py([path.join(DIR, 'levelfit.py'), '--check', f]);
+    assert.strictEqual(r.status, 0, 'rounded: ' + r.stdout + r.stderr);
+  }
+  // a level switched on by hand, outside the recorded selection
+  fails('by-hand', Q => ((off(Q).on = true), (off(Q).nodes = {x: [0, 0, 1]})), /off in the selection/);
+  // a step that switches on a level it records as failing
+  fails(
+    'fails-on',
+    Q => (Q.subjects[subject].selection[on(Q).family].find(st => st.on === on(Q).id).tested.find(e => e[0] === on(Q).id)[5] = false),
+    /recorded as failing/
+  );
+  // a player label among the nodes
+  fails('player', Q => (on(Q).nodes.D3 = [0.1, 0.01, 12]), /a player label/);
+  // another rule than the tool's
+  fails('rule', Q => (Q.rule.alpha = 0.2), /rule is not levelfit\.py RULE/);
+  // no recorded selection
+  fails('no-selection', Q => delete Q.subjects[subject].selection, /no recorded selection/);
+  // a unit the registry does not hold
+  fails(
+    'unit',
+    Q => (Q.subjects[subject].levels.find(t => t.id === 'unit').nodes['coral:genus:Nowhere'] = [0, 0.1, 3]),
+    /not in data\/units\.json/
+  );
+  // two levels of one family switched on at one step, each passing on the same base
+  fails(
+    'two-at-once',
+    Q => {
+      const fam = Q.subjects[subject].levels.filter(t => t.family === 'lineage' && t.test);
+      for (const t of fam) {
+        Object.assign(t.test, {p: 0.001, p_holm: 0.001 * fam.length, gain: 0.01});
+        Object.assign(t, {on: true, why: 'held-out gain beyond chance', tau_joint: t.tau, nodes: {}});
+      }
+      assert.ok(fam.length >= 2, 'two lineage levels tested');
+    },
+    /off in the selection/
+  );
+  // no player data: the keys of the committed file are levels, units, taxa and tag values only
+  assert.doesNotMatch(JSON.stringify(P), /"[DP]\d+(\||")/);
+});
+
+test('levelfit.py run takes the machine slot before any fit, and --check does not (rule W24)', () => {
+  const main = SRC.slice(SRC.indexOf('def main(argv):'));
+  const guard = main.indexOf("slot.guard('tools/studies/ree395/rewrite-pr5/levelfit.py')");
+  assert.ok(guard > 0, 'main calls tools/slot.py guard');
+  assert.ok(guard > main.indexOf("argv[0] == '--check'") && guard > main.indexOf('return 1 if bad else 0'), 'after the --check path');
+  assert.ok(guard > main.indexOf('outside_repo(out)'), 'after the arguments are checked');
+  assert.ok(guard < main.indexOf('Q = q316()') && guard < main.indexOf('Q.Clock('), 'before the estimator and its clock');
+  assert.strictEqual((SRC.match(/slot\.guard\(/g) || []).length, 1, 'only on the run path');
+});
+
+test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both; --check reads the recorded steps', () => {
+  const r = py([path.join(__dirname, 'ree395rw5_select.py')]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const o = JSON.parse(r.stdout);
+  for (const k of ['correlated', 'independent', 'gate'])
+    assert.deepStrictEqual(o[k].check, [], k + ': --check accepts the steps select recorded');
+  // the smaller p fails the spread gate: the later level switches on at step 0 with Holm's 0.02 (over the two), the
+  // first is tested again at step 1, Holm's floor 0.02; --check accepts the record
+  assert.deepStrictEqual(o.gate.on, {'lin:A': false, 'lin:B': true});
+  assert.deepStrictEqual(
+    o.gate.steps.map(st => [st.on, st.tested.map(e => [e[0], e[4], e[5]])]),
+    [
+      [
+        'lin:B',
+        [
+          ['lin:A', 0.002, false],
+          ['lin:B', 0.02, true]
+        ]
+      ],
+      [null, [['lin:A', 0.02, false]]]
+    ]
+  );
+  // a sheet script or one of its parts that names the parameters is caught
+  assert.deepStrictEqual(o.scan.map(b => b.split(' ')[0]).sort(), ['tools/sync/Code.gs', 'tools/sync/src/made_up.gs']);
+  // a rank one unit lacks is not the units' partition, even when it splits the others one node per unit; with a node
+  // on every row, one to one, it is
+  assert.deepStrictEqual(o.same, {missing: null, full: 'unit'});
+  // perfectly correlated: both pass on the base, the better one switches on, the other is tested again on top of it
+  assert.deepStrictEqual(o.correlated.on, {'lin:A': true, 'lin:B': false, 'lin:C': false});
+  assert.deepStrictEqual(o.correlated.chosen, ['lin:A']);
+  assert.deepStrictEqual(o.correlated.step, {'lin:A': 0, 'lin:B': 1, 'lin:C': 1});
+  assert.ok(
+    o.correlated.calls.some(([on, name]) => name === 'lin:B' && on.includes('lin:A')),
+    'lin:B retested on top of lin:A'
+  );
+  // two signals: both on, the second on top of the first, its Holm p never below the first's
+  assert.deepStrictEqual(o.independent.chosen, ['lin:A', 'lin:D']);
+  assert.deepStrictEqual(o.independent.on, {'lin:A': true, 'lin:D': true, 'lin:C': false});
+  assert.ok(Math.abs(o.independent.p_holm['lin:A'] - 0.003) < 1e-12 && Math.abs(o.independent.p_holm['lin:D'] - 0.003) < 1e-12);
+  assert.ok(Math.abs(o.independent.p_holm['lin:C'] - 0.7) < 1e-12, 'the last open level: Holm over one');
+});
+
+test(
+  'levelfit.py on simulated answers: known spreads come back, a spread of 0 stays off, a real level switches on, noise does not',
+  {skip: !sci && 'no numpy/scipy'},
+  () => {
+    const r = py([path.join(__dirname, 'ree395rw5_check.py'), '12']);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const o = JSON.parse(r.stdout);
+    const covers = (t, x) => t.ci95[0] <= x && x <= t.ci95[1];
+    // the fit recovers the spreads it was simulated from
+    assert.ok(covers(o.unit, o.truth.unit) && Math.abs(o.unit.tau - o.truth.unit) < 0.4, 'unit: ' + JSON.stringify(o.unit));
+    assert.ok(
+      covers(o.species, o.truth.species) && Math.abs(o.species.tau - o.truth.species) < 0.4,
+      'species: ' + JSON.stringify(o.species)
+    );
+    assert.ok(o.var_ok, "a node's variance is positive and within its level's spread");
+    // a real level switches on: every sign pattern of 8 players counted, the gain positive for nearly all
+    assert.deepStrictEqual([o.unit.on, o.species.on], [true, true]);
+    assert.ok(o.species.gain > 0 && o.species.p <= 0.05 && o.species.better >= 7, JSON.stringify(o.species));
+    // a level whose true spread is 0 (the families) stays off, and its interval reaches 0 or nearly
+    assert.strictEqual(o.family.on, false);
+    assert.ok(o.family.tau < 0.2 && o.family.ci95[0] < 0.05, JSON.stringify(o.family));
+    // the acceptance test rejects a grouping drawn at random
+    assert.strictEqual(o.noise.on, false);
+    assert.ok(['spread at 0', 'held-out gain within chance'].includes(o.noise.why), o.noise.why);
+    // nothing to estimate: the units' own partition, a single node
+    assert.deepStrictEqual(o.skips, ['the same partition as unit', 'one node: nothing to estimate']);
+    // the test's parts: the exact sign-flip p (1 / 2^5; a tie counts; seeded draws past 16 players), Holm, the rule
+    assert.deepStrictEqual(o.sign.slice(0, 2), [1 / 32, 11 / 16]);
+    assert.ok(o.sign[2] <= 0.0002);
+    assert.deepStrictEqual(o.holm, [0.03, 0.06, 0.06]);
+    assert.deepStrictEqual(
+      o.decide.map(x => x[0] + ': ' + x[1]),
+      [
+        'true: held-out gain beyond chance',
+        'false: spread at 0',
+        'false: the measure cannot tell',
+        'false: held-out gain within chance',
+        'false: held-out gain within chance'
+      ]
+    );
+  }
+);
