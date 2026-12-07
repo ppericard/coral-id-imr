@@ -388,12 +388,17 @@
   // context_). Its keys in this order: v the selection policy version (model.js SEL_V), t the aim, ta the temporary aim,
   // r the route that chose the question (SEL_ROUTES), pp the planned prediction, pd the prediction as scored, wa an Again's
   // waiting age (answers since its mix-up), sa and sb the shadow selectors' choices [unit, chance], fb selector B's
-  // fallback (SEL_FBS), pl the pool's stamp. selCheck: the record as the sheet keeps it, each key checked, an unknown one
-  // left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps no s,
-  // the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  const SEL_KEYS = ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl'],
+  // fallback (SEL_FBS), pl the pool's stamp. The bracket served (model.js SERVE, bracketPick) adds: tb its target when the
+  // running balance moved it off the aim in force, of the chances of the question's offers (SEL_OFS at most, the first the
+  // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
+  // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
+  // selCheck: the record as the sheet keeps it, each key checked, an
+  // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
+  // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
+  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
+    SEL_OFS = 6,
     SEL_MAX = 400;
   function selCheck(x) {
     if (!isObj(x)) return null;
@@ -405,10 +410,15 @@
         v: v => Number.isInteger(v) && v >= 1 && v <= 9999,
         t: chance,
         ta: chance,
+        tb: chance,
         r: v => SEL_ROUTES.includes(v),
         pp: chance,
         pd: chance,
         wa: count,
+        of: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
+        bf: v => SEL_FBS.includes(v),
+        s0: pick,
+        r0: v => SEL_ROUTES.includes(v),
         sa: pick,
         sb: pick,
         fb: v => SEL_FBS.includes(v),

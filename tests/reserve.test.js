@@ -424,7 +424,7 @@ test('photoSet: one never-shown practice observation of the species left, its re
 test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; read as the same mode', () => {
   const quiz = read('quiz.js'),
     model = read('model.js');
-  assert.match(quiz, /set = ex \|\| photoSet\(/);
+  assert.match(quiz, /set =\s+ex \|\|\s+photoSet\(/);
   assert.ok(!/heldSet|HELD\b/.test(quiz + model), 'no silent probe: the reserve is for the exam only');
   const mq = cut(quiz, '  const mq =\n', ';\n', {through: 1, file: 'quiz.js'}) + 'mq;',
     mode = o =>
