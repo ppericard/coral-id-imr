@@ -16,7 +16,7 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
-## v270 (2026-12-07)
+## v270 (2026-12-08)
 
 The Answers' Context keeps the bracket's keys of an answer's selection record (`s`; `core.js` `selCheck`, `SEL_KEYS`): `tb`, the bracket's target when its running balance moved it off the aim; `of`, the chances of the question's offers (6 at most, the first the one draw's own, which is the baseline rule's question); `bf`, why no offer was in the band around the aim; and, when the baseline rule would have served an Again or a duel proposed before, `r0` its route and `s0` its `[unit, chance]`. They are logged only: no score, replay or rule reads them, so no rules version (rule D5). A script before this version leaves the new keys out and keeps the rest of the record, so the app needs no gate (rule D4). Part of REE-395: the bracket served in the photo quiz, Pierre, 2026-12-07 14:16 Manila, «ok» to "test both rules in shadow; given the urgency, serve the bracket as soon as the diagnosis supports it"
 
