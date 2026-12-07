@@ -33,6 +33,7 @@ function engine(subject, seed = 1) {
         ' pairWorth: (a, b) => pairWorthFn()(a, b),' +
         ' bracketOn, bracketAim, bracketShift, bracketPick, bracketFits, bracketServes, bracketStep, balNow, balSet,' +
         ' shadowAim, aimLogit, fullP, ability, getLast: () => lastQs, bracketCan, reachOf, drawPhotos,' +
+        " famOf, bracketTb: typeof bracketTb === 'function' ? bracketTb : null," +
         ' SHADOW_BAND, SHADOW_OBS, SEL_V, SERVE})',
       ctx
     ),
@@ -371,4 +372,68 @@ test('the bracket is the rule served, the baseline one switch away; quiz.js plan
   // off the bracket (the custom quiz, a comeback, or SERVE 0) no offer is asked of the photo draw: the baseline's one draw
   assert.strictEqual(src.split('brk ? SHADOW_OBS : 0').length - 1, 2);
   assert.strictEqual(src.split('bq ? SHADOW_OBS : 0').length - 1, 1);
+});
+
+// Codex on #1825: the preflight read the photos' difficulty without the player's photo memory (famOf, which can make a
+// question easier), so a contrast question whose full prediction reaches the band could be refused. It reads the most
+// favourable memory offset the unit's photos carry: it never refuses one that reaches.
+test("a contrast question the player's photo memory brings into the band is drawn (bracketCan reads the memory)", () => {
+  const E = engine('coral', 2),
+    {F, ctx} = E,
+    T = F.aimP(),
+    t = E.met[0],
+    s = ctx.P[t],
+    lo = F.drawPhotos(t).lo;
+  // the highest ability on a 0.01 grid at which the question cannot reach the band without memory
+  let a = -6,
+    b = 6;
+  for (let i = 0; i < 40; i++) {
+    const m = (a + b) / 2;
+    ctx.P[t] = {...s, th: m, ps: {}};
+    if (F.bracketCan(t, 'again', T)) b = m;
+    else a = m;
+  }
+  ctx.P[t] = {...s, th: a - 0.05, ps: {}};
+  assert.strictEqual(F.bracketCan(t, 'again', T), false);
+  // every photo of its easiest question answered right twice: the memory makes it easier, into the band
+  const ps = {};
+  lo.ph.forEach(p => (ps[p.f] = [3, 3]));
+  ctx.P[t] = {...s, th: a - 0.05, ps};
+  const mem = F.famOf(t, lo.ph);
+  assert.ok(mem < -0.5, 'memory offset ' + mem);
+  assert.ok(F.fullP(F.ability(t), lo.d + mem, 0, 2) >= T - F.SHADOW_BAND, 'the question with its memory reaches the band');
+  assert.strictEqual(F.bracketCan(t, 'again', T), true);
+  ctx.P[t] = s;
+});
+
+// Codex on #1825: the record's first offer (of[0]) is the baseline's own proposal only when no balance shifted the photo
+// draw; tb says it was shifted, so it is there whenever the shift is (not only when it rounds to another value).
+test('tb is recorded whenever the balance shifts the photo draw, so of[0] without it is the baseline proposal', () => {
+  const {F} = engine('coral');
+  assert.ok(F.bracketTb, 'model.js bracketTb');
+  const A = F.bracketAim(),
+    same = {...A, Ts: A.Tp},
+    off = {...A, Ts: A.Tp + 0.003};
+  assert.strictEqual(F.bracketShift(same, 1 / 4), 0);
+  assert.strictEqual(F.bracketTb(same), undefined);
+  assert.notStrictEqual(F.bracketShift(off, 1 / 4), 0);
+  assert.strictEqual(F.bracketTb(off), Math.round(off.Ts * 100) / 100);
+});
+
+// Codex on #1825: a path that drops the questions planned ahead without dropPlans kept the balance they had counted.
+// Every NEXTQ = null outside quiz.js dropPlans follows a dropPlans() call (or is the subject switch, which sets the balance
+// to 0 itself).
+test('every path that drops the questions planned ahead puts the balance back (dropPlans)', () => {
+  const bad = [];
+  ['app.js', 'progress.js', 'quiz.js'].forEach(f => {
+    const L = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split('\n');
+    L.forEach((l, i) => {
+      if (!/\bNEXTQ = null\b/.test(l) || /^let NEXTQ/.test(l)) return;
+      const ctx = L.slice(Math.max(0, i - 6), i).join('\n'),
+        after = L.slice(i, i + 8).join('\n');
+      if (/function dropPlans\(\)/.test(ctx) || /dropPlans\(\)/.test(L[i - 1] || '') || /balSet\(0\)/.test(after)) return;
+      bad.push(`${f}:${i + 1}`);
+    });
+  });
+  assert.deepStrictEqual(bad, []);
 });

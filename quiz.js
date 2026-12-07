@@ -3152,7 +3152,7 @@ function introShow(L, start, kind = start ? 's' : 'c', offerAll = start) {
       d.querySelector('[data-all]') &&
       (d.querySelector('[data-all]').onclick = () => {
         introAll('card');
-        NEXTQ = null;
+        dropPlans();
         save();
         d.close('all');
       }),
@@ -3622,7 +3622,8 @@ function selPP(q) {
 // route that proposed the question, must: served whatever the pick (the ordinary draw; an Again or a duel is not served
 // when all its offers are under the band, model.js bracketServes). fits: served; it then moves the balance (model.js
 // bracketStep). base: what the baseline rule would have served on the proposals so far (an Again or a duel proposed
-// earlier and not served); with none it is this question's first offer. x: the record's keys (core.js SEL_KEYS: tb, of,
+// earlier and not served); with none it is this question's first offer, the baseline's own only when no balance shifted
+// the photo draw (no tb: model.js bracketTb). x: the record's keys (core.js SEL_KEYS: tb, of,
 // bf when no offer was in the band, s0 and r0 for a base).
 function brkServe(A, qs, r, base, must) {
   // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
@@ -3647,7 +3648,7 @@ function brkServe(A, qs, r, base, must) {
     fits,
     base: {n: qs[0][1], p: ps[0], r},
     x: {
-      tb: r2(A.Ts) !== r2(A.Tp) ? r2(A.Ts) : undefined,
+      tb: bracketTb(A),
       pp: r2(ps[pk.i]),
       of: ps.map(r2),
       bf: pk.fb === '' || pk.fb === 'one' ? undefined : pk.fb,

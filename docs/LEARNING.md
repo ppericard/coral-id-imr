@@ -676,11 +676,14 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
   reach"): a unit out of reach is asked now and then, and its question is served under the aim (`bf` `hard`).
 - **The numbers.** None is new: the band is `SHADOW_BAND` and the offers `SHADOW_OBS`, the shadow's starting values,
   changed only on the real log; an Again's and a duel's proposal rules are `CONTRAST`'s.
-- **The record.** `tb`: the target, when the balance moved it off the aim in force; `of`: the offers' chances, the first
-  the one draw's own, which is what the baseline rule would have served of this question; `bf`: why no offer was in the
+- **The record.** `tb`: the target, whenever the balance moved it off the aim in force (`bracketTb`, so whenever the
+  photo draw was shifted); `of`: the offers' chances, the first the one draw's own; `bf`: why no offer was in the
   band (`hard`, `easy`, `gap`; none when one was). When the baseline rule would have served an Again or a duel proposed
   before and not served, `r0` is its route and `s0` its `[unit, chance]` (no `s0` for one not drawn: its chance is under
-  the band). `SEL_V` 4.
+  the band). Without `tb`, `of`'s first chance and `s0` are what the baseline rule would have served (its photo draw,
+  on the same state); with `tb` they are proposals already aimed at the target, not the baseline's: the record does not
+  hold the baseline's chance then, and a reading of the baseline's counterfactual keeps the records without `tb`.
+  `SEL_V` 4.
 - **The question and the checks** (rule L11). Mechanics: after a miss, is the chance served at the aim?
   `tests/bracket.test.js` plays a simulated beginner under both rules, with the failure declared before running (a mean
   gap of 0.05, half the gap the diagnosis measured): the baseline serves the Again 0.07 to 0.11 under the aim and the
@@ -689,8 +692,8 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
   smokes and the answer cost.
 - **The reading** (rule L12; players as the unit, `SEL_V` 3 against 4, never pooled): per player, the mean `pd` against
   `t`, the right rate against `t`, and the share of the questions within two answers of a miss that are an Again or a
-  duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`,
-  and the questions with an `r0`). Gate, rule
+  duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`
+  on the records without `tb`, and the questions with an `r0`). Gate, rule
   L11's default: about 1,500 answers under `SEL_V` 4 from at least 5 players with at least 100 each. What it should
   show: `pd` within 0.03 of `t` where `bf` is not `hard`, and the right rate moving with it; a claim that the rule
   teaches more is not read from this (the comparison, PR #1822, section 4.5).

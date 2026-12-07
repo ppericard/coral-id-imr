@@ -2427,6 +2427,10 @@ const bracketAim = () => {
 // The shift (photoSet's, in logits) that aims a question of guess rate g at Ts where the photo draw aims at T': 0 with no
 // balance, so a first question is aimed as ever.
 const bracketShift = ({T, Tp, Ts}, g) => (Ts === Tp ? 0 : aimLogit(T, g) - aimLogit(T + Ts - Tp, g));
+// The record's tb (quiz.js brkServe): the target whenever it is off the aim in force, so whenever bracketShift shifted
+// the photo draw. A record without it drew its first offer (of[0]) as the baseline rule draws it; with it, of[0] and s0
+// are proposals aimed at the target, not the baseline's (docs/LEARNING.md "The bracket").
+const bracketTb = ({Tp, Ts}) => (Ts === Tp ? undefined : Math.round(Ts * 100) / 100);
 // The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket}.
 // rnd: the game's random numbers (one read, in a bracket only). One pass, plain reads: it runs on every question.
 const bracketPick = (ps, T, Ts, rnd = Math.random) => {
@@ -2458,13 +2462,16 @@ const bracketPick = (ps, T, Ts, rnd = Math.random) => {
 // Whether a 2-choice contrast question on unit n, in format f ('again', 'qduel'), can reach the band at all: the chance of
 // its easiest question (reachOf's own: the views together, or one view alone where that can be drawn; dp a drill's view
 // as reachPick's) is at the band's lower edge or above. Read before the question is built (quiz.js planPhoto), so one
-// that cannot is not drawn: a unit within reach (reachOf 1) always can.
+// that cannot is not drawn: a unit within reach (reachOf 1) always can. The photos' difficulty is read with the most
+// favourable photo memory any photo of the unit carries for this player (famOf, never above 0), so the preflight never
+// refuses a question whose full prediction would reach the band: the offers, scored whole, decide the rest.
 const bracketCan = (n, f, T, dp = drawPhotos) => {
   const D = dp(n);
   if (!D || !D.lo) return true;
   const th = ability(n),
-    lo = D.one && D.one.d < D.lo.d && (formatAt(th)[1] > 0 || (level(n)[0] !== 'new' && !shaky(n))) ? D.one : D.lo;
-  return fullP(th, lo.d, fmtOff(pfmt(), f), 2) >= T - SHADOW_BAND;
+    lo = D.one && D.one.d < D.lo.d && (formatAt(th)[1] > 0 || (level(n)[0] !== 'new' && !shaky(n))) ? D.one : D.lo,
+    mem = Object.values((P[n] || {}).ps || {}).reduce((m, h) => Math.min(m, memFam([h], pmem())), 0);
+  return fullP(th, lo.d + mem, fmtOff(pfmt(), f), 2) >= T - SHADOW_BAND;
 };
 // Whether a pick is at the aim (in the band): what moves the balance.
 const bracketFits = pk => pk.fb === '' || pk.fb === 'one';

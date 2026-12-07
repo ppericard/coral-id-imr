@@ -38,7 +38,8 @@ around the aim is not served. The aim itself (`aimOf`) is unchanged.
   duel's pair is drawn by the model's confusion score of the pair (`pairWorthFn`) in place of the steps × 3 and × 2.
 - The baseline rule is one switch away (`SERVE` 0) and is logged beside the bracket: the record says what it would have
   served on the same proposals (the first of the offers' chances `of`, or `r0` and `s0` for an Again or a duel proposed
-  before and not served). The selection policy version `SEL_V` rises to 4; the sheet's
+  before and not served) when no balance shifted its photo draw (no `tb`); with `tb` they are proposals aimed at the
+  target. The selection policy version `SEL_V` rises to 4; the sheet's
   `selCheck` keeps the bracket's keys (a changes file, rule D3; no gate, rule D4; no rules version, rule D5: the
   scoring is untouched).
 - One engine (rule S1): the corals, the fish and the sea slugs go through the same code. The exceptions are routes, not

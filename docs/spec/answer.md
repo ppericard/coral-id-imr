@@ -100,7 +100,7 @@ nothing back: rule D4).
 | `wa` | an Again's waiting age: the answers since its mix-up was queued |
 | `of` | the chances of the offers the bracket chose among, 6 at most, the first the one draw's own ([docs/LEARNING.md "The bracket"](../LEARNING.md#the-bracket)) |
 | `bf` | why no offer was in the band around the aim: `hard`, `easy`, `gap` (none when one was) |
-| `r0`, `s0` | when the baseline rule would have served an Again or a duel proposed before this question and not served: `r0` its route, `s0` its `[unit, chance]` when it was drawn. Without them the baseline's question is the first offer (`of`) |
+| `r0`, `s0` | when the baseline rule would have served an Again or a duel proposed before this question and not served: `r0` its route, `s0` its `[unit, chance]` when it was drawn. Without them the baseline's question is the first offer (`of`). With `tb` the first offer and `s0` were aimed at the target: proposals, not the baseline's own |
 | `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
 | `fb` | why selector B could not bracket: `one`, `near`, `hard`, `easy`, `gap` |
 | `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |
