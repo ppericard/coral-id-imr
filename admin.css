@@ -4225,11 +4225,6 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
   border-top-style: dotted;
   opacity: 0.7;
 }
-.adm-expnote {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  margin: 0 0 10px;
-}
 .adm-jdots {
   display: inline-flex;
   gap: 2px;

@@ -612,7 +612,6 @@ function renderJourney(name, anonId = '') {
         label: 'Right answers over time'
       }
     )}
-    <p class="adm-expnote">Expected is the chance the game gave each answer, format offset included (the full prediction). It is logged as such from ${JOURNEY.PD}; from ${JOURNEY.OFF} to then it is recomputed from the answer's logged scoring record. Before ${JOURNEY.OFF} only the raw chance exists, a few points too low (lighter dashes).</p>
     <h4>${jMany()} met${full ? ' and learned' : ''} <span class="adm-jkey"><i class="acc"></i>met ${J.marks.length}${of}${full ? ` <i class="lrn"></i>★ learned ${Object.keys(LRN).filter(g => J.slate.has(g)).length}${lrnUnknown ? ` (${lrnUnknown} learned before times were kept: not on the curve)` : ''}` : ''}</span></h4>
     ${journeyChart([{v: J.met, cls: 'met'}, ...(PG && !PG.err ? [{v: lrnSeries, cls: 'lrn'}] : [])], total, {
       ticks: [
