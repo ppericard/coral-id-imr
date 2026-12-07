@@ -386,7 +386,11 @@ function takeBack(n, need, pics, held, ok) {
 // PICKD.P in that format (aimOff); f: its format (core.js fmtOf: 'k4', 'again', 'duel', 'typed'…), whose offset the aim
 // takes (fmtOff, the subject's pfmt). keep: the photos it may show, when not all of them (Find the X: the tiles).
 // alt: how many other observations to offer beside the one drawn (the bracket's offers: quiz.js planPhoto), as alts.
-function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
+// bs: the bracket's shift (bracketShift: the running balance's), added to shift for the targeting only. It is kept out
+// of the calibration question's condition, which reads the question's own context (a comeback, a hold's ease): a
+// balance off 0 is no reason to stop exploring (rule L3). A calibration question is aimed at the bracket's target too.
+function photoSet(n, skip, shift0 = 0, k = 4, f = '', keep = null, alt = 0, bs = 0) {
+  const shift = shift0 + bs;
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
@@ -404,7 +408,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   // the target, so it never pulls a photo onto a genus still being learned or away from the player's level
   // (docs/LEARNING.md "The calibration set").
   const held = level(n)[0] !== 'new' && !shaky(n),
-    calQ = !shift && held && Math.random() < CAL.RATE,
+    calQ = !shift0 && held && Math.random() < CAL.RATE,
     single = calQ || Math.random() < singleP(n, shift),
     s = P[n] || {},
     ro = s.ro || [],

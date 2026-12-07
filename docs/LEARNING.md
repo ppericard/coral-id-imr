@@ -656,7 +656,10 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
   `pp`: what the scorer will expect of it).
 - **The target.** Ts is the aim in force (T', the opening hold's ease in it) plus the running balance, kept within
   `SHADOW_BAND` of the aim T (`bracketAim`). The photo draw is aimed at it too (`bracketShift`: the logits between the
-  aim and the target in the question's format; 0 with no balance).
+  aim and the target in the question's format; 0 with no balance). It is photoSet's own argument `bs`, for the
+  targeting only: whether a question may be a calibration question (rule L3) reads the question's own context (a
+  comeback, a hold's ease), never the balance; a calibration question is aimed at the target like the others and
+  moves the balance like them.
 - **The pick** (`bracketPick`). Among the offers within T ± `SHADOW_BAND`, the nearest below Ts and the nearest at or
   above it are mixed, the higher with the chance (Ts − pL)/(pH − pL): the expected chance is Ts, with no coefficient. An
   exact match is taken. With one side only, the nearest to Ts on it (`bf` `one`). With none in the band: the likeliest

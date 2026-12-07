@@ -3338,11 +3338,12 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
         set = photoSet(
           t,
           null,
-          Math.log(R) + ease + (brk ? bracketShift(brk, 1 / 2) : 0),
+          Math.log(R) + ease,
           2,
           'again',
           drill ? drill[t].keep : null,
-          brk ? SHADOW_OBS : 0
+          brk ? SHADOW_OBS : 0,
+          brk ? bracketShift(brk, 1 / 2) : 0
         ),
         // Under the bracket it is not served when all its offers are under the band: it waits in its place, as a pair
         // out of reach does, and the question goes on to the ordinary draw.
@@ -3446,7 +3447,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
             pr: pair.slice(),
             ...(sel ? {custom: 1} : {})
           }),
-        set = photoSet(t, null, ease + (brk ? bracketShift(brk, 1 / 2) : 0), 2, 'qduel', k, brk ? SHADOW_OBS : 0),
+        set = photoSet(t, null, ease, 2, 'qduel', k, brk ? SHADOW_OBS : 0, brk ? bracketShift(brk, 1 / 2) : 0),
         // Under the bracket it is not served when all its offers are under the band: no duel this time.
         sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'duel', base0, false) : null;
       if (!sv || sv.fits) {
@@ -3511,11 +3512,13 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
       photoSet(
         t,
         cards.includes(t) ? (cover(GX(t)) || {}).f : null,
-        Math.log(R) + ease - cf + (bq ? bracketShift(bq, 1 / kq) : 0),
+        Math.log(R) + ease - cf,
         kq,
         fq,
         null,
-        bq ? SHADOW_OBS : 0
+        bq ? SHADOW_OBS : 0,
+        // the bracket's shift: the targeting only, never whether it may be a calibration question (model.js photoSet bs)
+        bq ? bracketShift(bq, 1 / kq) : 0
       ),
     // The question on the photos of one draw (set).
     // The choices and the plausible choices by the mimicry unit a photo brings (none: ''), made once for the offers that
