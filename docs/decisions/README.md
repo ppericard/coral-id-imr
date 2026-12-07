@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-07 | [The bracket served: a question's offers scored with the full prediction, the one served chosen to hold the aim](2026-12-07-bracket-served.md) | #1825 |
 | 2026-12-07 | [Species notes: one optional record per unit for its species, and a sourced line under the instance's ID tips](2026-12-07-species-notes.md) | #1823 |
 | 2026-12-07 | [The taxonomic tree above the units: one reference's full lineage, every level inert until a fit shows it informs](2026-12-07-taxonomic-lineage-inert.md) | #1827 |
 | 2026-12-05 | [The missed-photo weight in the draw capped at 1: a photo already shown never weighs more than with no memory](2026-12-05-missed-photo-weight-cap.md) | #1816 |
