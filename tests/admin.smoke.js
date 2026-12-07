@@ -7382,12 +7382,13 @@ async function lazyPart(b, base, fails) {
         }
       );
       const s1 = await sess();
+      // The demo's answers carry no scoring record, so the expected share is the raw one: "about", starred in the figure.
       if (
         !s1 ||
         s1.row !== 'Carla Demo' ||
         s1.exp !== 'true' ||
         s1.open !== 1 ||
-        !/^24 answers in \d+ min, \d+% right where \d+% was expected\./.test(s1.said) ||
+        !/^24 answers in \d+ min, \d+% right where about \d+% was expected\./.test(s1.said) ||
         s1.kpis.join('|') !== 'Start → end|Length|Answers|Right|Progress' ||
         !s1.chart ||
         !['New genera', 'Events', 'Achievements'].every(h => s1.heads.includes(h)) ||
