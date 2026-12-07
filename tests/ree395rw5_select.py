@@ -61,7 +61,7 @@ def run(names, test, calls):
         'p_holm': {t['id']: t['p_holm'] for t in tests},
         'calls': calls,
         'steps': steps,
-        'check': L.check_selection(json.loads(json.dumps(steps)), levels, PLAYERS),
+        'check': L.check_selection(json.loads(json.dumps(steps)), levels),
     }
 
 

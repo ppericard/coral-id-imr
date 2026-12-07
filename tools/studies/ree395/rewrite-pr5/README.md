@@ -53,8 +53,11 @@ minus with it. A level switches on only when all three hold:
    within the level's family (a subject's lineage ranks are one family, its tags another), rejects chance. At each
    step of the forward selection the open levels are corrected together, Holm's step-down: the j-th level switched on
    in a family of m is held to 5% / (m − j), and its Holm p is never below the one before it. `params.json` keeps
-   every step (`selection`: each open level's spread, gain, p, Holm p and verdict), and `--check` verifies the recorded
-   steps against each other and RULE.
+   every step (`selection`: each open level's spread, gain, p, Holm p and verdict), rounded, for reading.
+
+The decision is the fit's, made at full precision when it runs. `--check` does not apply RULE again to the rounded
+figures, so their rounding does not matter to it: it checks that the record agrees with itself (each step switches on
+at most one level, recorded as passing; the steps follow in order; the levels on are exactly those switched on).
 
 `levelfit.py run` takes the machine slot (rule W24, `tools/slot.py`); `--check` does not.
 

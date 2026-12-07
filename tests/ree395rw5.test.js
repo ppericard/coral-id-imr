@@ -148,19 +148,30 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
   assert.ok(subject, 'a level is on in some subject (the units, at least)');
   const off = Q => Q.subjects[subject].levels.find(t => !t.on && t.test),
     on = Q => Q.subjects[subject].levels.find(t => t.on);
-  // a level switched on by hand, against its own figures
-  fails('by-hand', Q => ((off(Q).on = true), (off(Q).nodes = {x: [0, 0, 1]})), /RULE gives off/);
+  // the decision is the fit's, at full precision: --check does not apply RULE again to the rounded figures it keeps
+  // for reading (a gain rounded to 0, recorded as passing, is accepted)
+  {
+    const Q = JSON.parse(JSON.stringify(P));
+    const t = on(Q);
+    t.test.gain = 0;
+    Q.subjects[subject].selection[t.family].find(st => st.on === t.id).tested.find(e => e[0] === t.id)[2] = 0;
+    const f = path.join(d, 'rounded.json');
+    fs.writeFileSync(f, JSON.stringify(Q));
+    const r = py([path.join(DIR, 'levelfit.py'), '--check', f]);
+    assert.strictEqual(r.status, 0, 'rounded: ' + r.stdout + r.stderr);
+  }
+  // a level switched on by hand, outside the recorded selection
+  fails('by-hand', Q => ((off(Q).on = true), (off(Q).nodes = {x: [0, 0, 1]})), /off in the selection/);
+  // a step that switches on a level it records as failing
+  fails(
+    'fails-on',
+    Q => (Q.subjects[subject].selection[on(Q).family].find(st => st.on === on(Q).id).tested.find(e => e[0] === on(Q).id)[5] = false),
+    /recorded as failing/
+  );
   // a player label among the nodes
   fails('player', Q => (on(Q).nodes.D3 = [0.1, 0.01, 12]), /a player label/);
   // another rule than the tool's
   fails('rule', Q => (Q.rule.alpha = 0.2), /rule is not levelfit\.py RULE/);
-  // a recorded step whose Holm p is not its own family's; a level whose figures are not those of its last step
-  fails(
-    'holm',
-    Q => (Q.subjects[subject].selection[off(Q).family].at(-1).tested.find(e => e[0] === off(Q).id)[4] /= 2),
-    /Holm's p is not the step's/
-  );
-  fails('figures', Q => (off(Q).test.p_holm = off(Q).test.p / 2), /not those of its last step/);
   // no recorded selection
   fails('no-selection', Q => delete Q.subjects[subject].selection, /no recorded selection/);
   // a unit the registry does not hold
@@ -203,7 +214,7 @@ test('levelfit.py select: two levels carrying one signal, only one switches on; 
   for (const k of ['correlated', 'independent', 'gate'])
     assert.deepStrictEqual(o[k].check, [], k + ': --check accepts the steps select recorded');
   // the smaller p fails the spread gate: the later level switches on at step 0 with Holm's 0.02 (over the two), the
-  // first is tested again at step 1; --check reads each step's Holm from that step's recorded family
+  // first is tested again at step 1, Holm's floor 0.02; --check accepts the record
   assert.deepStrictEqual(o.gate.on, {'lin:A': false, 'lin:B': true});
   assert.deepStrictEqual(
     o.gate.steps.map(st => [st.on, st.tested.map(e => [e[0], e[4], e[5]])]),

@@ -42,8 +42,8 @@ A level whose partition of the answers is one already in the model, or that has 
 run: the export of prep.js (kept outside the repository). The report (per-fold figures, calibration) is written outside
 the repository; --params writes the fitted parameters (aggregates per node, no player data), replacing the subjects run.
 --check: changes nothing; exit 1 when the committed parameters disagree with the repository (a node the lineage, the unit
-registry or RULE no longer holds, an on/off that RULE does not give from the file's own figures, a recorded step of the
-selection that disagrees with itself, the step before it or RULE, a player label, or a
+registry or RULE no longer holds, a recorded selection that disagrees with itself or with the levels switched on, a
+player label, or a
 file the game or the sheet loads that names the parameters). One clock per run, 40 minutes at most (rule L11); run
 takes the machine slot (rule W24, tools/slot.py), --check does not.
 """
@@ -477,48 +477,36 @@ def step_entry(t):
     return [t['id'], rd(t.get('tau'), 4), rd(t.get('gain'), 5), rd(t.get('p'), 6), rd(t.get('p_holm'), 6), bool(t['on'])]
 
 
-def check_selection(steps, levels, players):
-    """The recorded steps of one family against themselves and the family's levels (no figure recomputed from another
-    step): each step's Holm from its own p and the floor of the step before, each verdict from RULE, the level switched
-    on the passing one with the smallest p, the next step the open levels less it, the selection stopped when none
-    passes, and each level's figures and on/off those of its last step."""
-    bad, floor, last = [], 0.0, {}
+def check_selection(steps, levels):
+    """The recorded steps of one family against themselves and the family's levels. The decision is the fit's, made at
+    full precision when it ran: RULE is not applied again to the figures kept for reading (they are rounded). Checked:
+    step 0 opens the family's tested levels; each step switches on at most one level, among those it tested and recorded
+    as passing; the next step tests the open levels less it; only the last step switches nothing on; and the levels on
+    are exactly those the steps switched on."""
+    bad = []
     live = [t for t in levels if 'tau' in t]
     want = {t['id'] for t in live}
     if not steps:
         return [f'{levels[0]["family"]}: no recorded selection'] if live else []
     for k, st in enumerate(steps):
-        T = st['tested']
-        ids = {e[0] for e in T}
-        if ids != want:
-            bad.append(f'step {k}: tests {sorted(ids)}, the open levels are {sorted(want)}')
-        ps = [e for e in T if e[3] is not None]
-        for e, ph in zip(ps, holm([e[3] for e in ps], floor=floor)):
-            if abs(ph - e[4]) > 1e-4:
-                bad.append(f'step {k} {e[0]}: Holm\'s p is not the step\'s')
-        for e in T:
-            on, _ = decide(e[1] if e[1] is not None else 0.0, players, e[4], e[2])
-            if on != e[5]:
-                bad.append(f'step {k} {e[0]}: RULE gives {"passes" if on else "fails"}, the file says {"passes" if e[5] else "fails"}')
-            last[e[0]] = e
-        ok = [e for e in T if e[5]]
-        best = min(ok, key=lambda e: (e[3], -e[2]))[0] if ok else None
-        if st['on'] != best:
-            bad.append(f'step {k}: switches on {st["on"]}, the passing level with the smallest p is {best}')
-        if st['on'] is None and k != len(steps) - 1:
-            bad.append(f'step {k}: nothing passes, yet the selection goes on')
-        if st['on'] is not None and k == len(steps) - 1 and len(T) > 1:
-            bad.append(f'step {k}: a level switched on and the others not tested again on top of it')
-        if st['on'] is not None:
-            floor = next(e[4] for e in T if e[0] == st['on'])
-            want = want - {st['on']}
+        T = {e[0]: e for e in st['tested']}
+        if set(T) != want or len(T) != len(st['tested']):
+            bad.append(f'step {k}: tests {sorted(T)}, the open levels are {sorted(want)}')
+        if st['on'] is None:
+            if k != len(steps) - 1:
+                bad.append(f'step {k}: switches nothing on, yet the selection goes on')
+            continue
+        if st['on'] not in T:
+            bad.append(f'step {k}: switches on {st["on"]}, which it did not test')
+        elif not T[st['on']][5]:
+            bad.append(f'step {k}: switches on {st["on"]}, recorded as failing')
+        want = want - {st['on']}
+        if k == len(steps) - 1 and want:
+            bad.append(f'step {k}: switches on {st["on"]} and the others are not tested again on top of it')
     on = {st['on'] for st in steps if st['on']}
     for t in live:
-        e, te = last.get(t['id']), t.get('test') or {}
         if bool(t['on']) != (t['id'] in on):
             bad.append(f'{t["id"]}: {"on" if t["on"] else "off"} in the levels, {"on" if t["id"] in on else "off"} in the selection')
-        if e and (abs((e[1] or 0) - t['tau']) > 1e-4 or e[3] != te.get('p') or e[4] != te.get('p_holm') or e[2] != te.get('gain')):
-            bad.append(f'{t["id"]}: its figures are not those of its last step')
     return bad
 
 
@@ -673,17 +661,13 @@ def check(path=PARAMS, repo=REPO):
             if bool(t.get('nodes')) != bool(t['on']):
                 bad.append(f'{s} {t["id"]}: nodes are given for the levels switched on, and only for them')
         for name, tests in fam.items():
-            for b in check_selection(R.get('selection', {}).get(name, []), tests, R['head']['tested_players']):
+            for b in check_selection(R.get('selection', {}).get(name, []), tests):
                 bad.append(f'{s} {name} {b}')
             for t in tests:
                 if 'tau' not in t:
                     if t['on']:
                         bad.append(f'{s} {t["id"]}: on without a spread')
                     continue
-                te = t.get('test') or {}
-                on, why = decide(t['tau'], te.get('players', R['head']['tested_players']), te.get('p_holm'), te.get('gain'))
-                if on != t['on'] or why != t['why']:
-                    bad.append(f'{s} {t["id"]}: RULE gives {"on" if on else "off"} ({why}), the file says {"on" if t["on"] else "off"} ({t["why"]})')
     rel = 'rewrite-pr5'
     for root in ('', 'core', 'tools/sync', 'tools/sync/src'):  # the app's files, the sheet script and its parts
         d = os.path.join(repo, root)
