@@ -31,10 +31,12 @@ answers only (the same filter on both sides: a mean and a variance per part, one
 gain is the player's mean next-answer log-loss without the level minus with it. The level switches on only when
     (a) at least RULE min_players such players exist (else "the measure cannot tell"),
     (b) its spread is above the boundary SD_FLOOR on the whole log (at the boundary the model is the one without it),
-    (c) the mean gain over the players is positive and the one-sided sign-flip test over the players, Holm-corrected
-        within the level's family (the lineage ranks of a subject are one family, its tags another; Holm's step-down
-        at each step of the selection), is at RULE alpha.
+    (c) the mean gain over the players is positive and the one-sided sign-flip test over the players, corrected within
+        the level's family by Westfall and Young's step-down max-T (the lineage ranks of a subject are one family, its
+        tags another; see maxt), is at RULE alpha.
 A level whose partition of the answers is one already in the model, or that has a single node, has nothing to estimate.
+Each step of a family's selection records what the decision rests on at full precision (each open level's spread and
+per-player gains), so --check applies the rule again to it exactly (check_selection).
 
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py run <export.json> <report.json> [--subject <id>]
                                                           [--params <params.json>] [--budget <minutes>]
@@ -43,15 +45,16 @@ A level whose partition of the answers is one already in the model, or that has 
 run: the export of prep.js (kept outside the repository). The report (per-fold figures, calibration) is written outside
 the repository; --params writes the fitted parameters (aggregates per node, no player data), replacing the subjects run.
 --check: changes nothing; exit 1 when the committed parameters disagree with the repository (a node the lineage, the unit
-registry or RULE no longer holds, a recorded selection that disagrees with itself or with the levels switched on, a
-player label, or a
-file the game or the sheet loads that names the parameters). One clock per run, 40 minutes at most (rule L11); run
+registry or RULE no longer holds, a recorded selection that RULE applied again to its own figures does not give, a
+reading of a level that its recorded figures do not give, a player label, or a file the game or the sheet loads that
+names the parameters). Standard library only. One clock per run, 40 minutes at most (rule L11); run
 takes the machine slot (rule W24, tools/slot.py), --check does not.
 """
 import importlib.util
 import json
 import math
 import os
+import random
 import re
 import sys
 import time
@@ -64,9 +67,11 @@ PARAMS = os.path.join(HERE, 'params.json')
 RULE = {
     'min_answers': 100,  # a player is a test unit from this many answers in the subject (rule L11's default gate)
     'min_players': 5,  # fewer test units: the measure cannot tell (rule L11's default gate)
-    'alpha': 0.05,  # one-sided, Holm within a family: the repository's 95% convention (tools/abilityeval.js), not structural
+    'alpha': 0.05,  # one-sided, corrected within a family: the repository's 95% convention (tools/abilityeval.js), not structural
     'sd_floor': 0.02,  # Q316's boundary: a spread under it is 0
+    'correction': 'step-down max-T',  # within a family, over the same sign patterns (Pierre, 2026-12-08 05:17; maxt)
 }
+FORMAT = 2  # params.json: 2 keeps each step's spreads and per-player gains at full precision (REE-399)
 FIXED = ('c', 'prac_s', 'prac_u')
 NUISANCE = ('player', 'pu', 'fmt')
 TAGS = {'coral': ('view', 'quality', 'source', 'photos'), 'fish': ('ease', 'phase', 'framing', 'whole')}
@@ -251,44 +256,77 @@ def logloss(p, y):
     return -(math.log(p) if y else math.log(1 - p))
 
 
-def sign_flip(d):
-    """One-sided sign-flip (randomisation) test that the mean of d (one value per player) is above 0: the share of sign
-    patterns whose mean is at least the observed one. Exact up to SIGN exact players, else seeded draws."""
-    import numpy as np
-
-    d = np.asarray(d, float)
-    n = len(d)
-    obs = d.sum()
+# ---- The test over the players and its correction within a family. Standard library only: --check runs it again.
+def sign_patterns(n):
+    """The sign patterns over n players, one list of +1 / -1 per pattern, and whether they are all of them: every one of
+    the 2^n up to SIGN exact players (the observed pattern, all +1, among them), else SIGN draws seeded draws (Python's
+    own generator, so --check draws the same ones)."""
     if n <= SIGN['exact']:
-        bits = ((np.arange(2**n)[:, None] >> np.arange(n)) & 1) * 2 - 1
-        sums = bits @ d
-        return float(np.mean(sums >= obs - 1e-12))
-    rng = np.random.default_rng(SIGN['seed'])
-    sums = (rng.integers(0, 2, (SIGN['draws'], n)) * 2 - 1) @ d
-    return float((1 + np.sum(sums >= obs - 1e-12)) / (SIGN['draws'] + 1))
+        return [[1 - 2 * ((k >> i) & 1) for i in range(n)] for k in range(2**n)], True
+    rng = random.Random(SIGN['seed'])
+    out = []
+    for _ in range(SIGN['draws']):
+        bits = rng.getrandbits(n)
+        out.append([1 - 2 * ((bits >> i) & 1) for i in range(n)])
+    return out, False
 
 
-def holm(ps, m=None, floor=0.0):
-    """Holm's adjusted p of each test of one family, in the order given. m: the tests still open in the family (default
-    len(ps)); floor: the adjusted p of the last level the family switched on (a later step's p is never below it)."""
-    m = len(ps) if m is None else m
-    order = sorted(range(len(ps)), key=lambda i: ps[i])
-    out, run = [0.0] * len(ps), floor
-    for rank, i in enumerate(order):
-        run = max(run, min(1.0, (m - rank) * ps[i]))
-        out[i] = run
-    return out
+def t_of(total, n, ss):
+    """The one-sample t of n gains from their sum and their sum of squares (a sign pattern keeps the sum of squares, so
+    t is a monotone function of the sum: each level's own sign-flip p is the same with t or with the mean). All the
+    gains of one sign and one size: +-infinity; all 0: 0."""
+    m = total / n
+    v = ss / n - m * m
+    if v <= ss / n * 1e-12:
+        return 0.0 if m == 0 else math.copysign(math.inf, m)
+    return m * math.sqrt((n - 1) / v)
 
 
-def decide(tau, tested, p_holm, gain):
+def at_least(x, ref):
+    """x reaches ref, a tie included (up to the rounding of the sums)."""
+    if math.isinf(ref):
+        return x >= ref
+    return x >= ref - 1e-9 * max(1.0, abs(ref))
+
+
+def maxt(G, floor=0.0):
+    """Westfall and Young's step-down max-T (1993) over the levels open at one step of a family. G: one list of
+    per-player gains per level, the players in one order. Every level is flipped by the same sign pattern of the players
+    (a player's gains move together), so the dependence between the levels is kept. The statistic of a level is the t
+    of its gains. Ordered by their observed t, largest first, the r-th level's adjusted p is the share of patterns whose
+    largest t among the levels from the r-th on reaches its observed t, and never below the one before it nor below
+    floor (the adjusted p of the level the family switched on at the step before). Returns (t, p, p_adj) in the order of
+    G: each level's observed t, its own sign-flip p (max-T over itself alone) and its adjusted p."""
+    m, n = len(G), len(G[0])
+    pats, exact = sign_patterns(n)
+    share = (lambda k: k / len(pats)) if exact else (lambda k: (1 + k) / (len(pats) + 1))  # the observed one: +1
+    ss = [sum(x * x for x in g) for g in G]
+    obs = [t_of(sum(g), n, ss[j]) for j, g in enumerate(G)]
+    T = [[t_of(sum(s * x for s, x in zip(pat, g)), n, ss[j]) for j, g in enumerate(G)] for pat in pats]
+    p = [share(sum(1 for row in T if at_least(row[j], obs[j]))) for j in range(m)]
+    order = sorted(range(m), key=lambda j: (-obs[j], j))
+    adj, run = [0.0] * m, floor
+    for r, j in enumerate(order):
+        rest = order[r:]
+        run = max(run, share(sum(1 for row in T if at_least(max(row[i] for i in rest), obs[j]))))
+        adj[j] = run
+    return obs, p, adj
+
+
+def sign_flip(d):
+    """One-sided sign-flip test that the mean of d (one value per player) is above 0: max-T over one level."""
+    return maxt([list(d)])[1][0]
+
+
+def decide(tau, tested, p_adj, gain):
     """RULE's verdict from a level's own figures: (on, why)."""
     if tested < RULE['min_players']:
         return False, CANNOT_TELL
     if tau < RULE['sd_floor']:
         return False, 'spread at 0'
-    if gain is None or p_holm is None:
+    if gain is None or p_adj is None:
         return False, CANNOT_TELL
-    if gain > 0 and p_holm <= RULE['alpha']:
+    if gain > 0 and p_adj <= RULE['alpha']:
         return True, 'held-out gain beyond chance'
     return False, 'held-out gain within chance'
 
@@ -388,15 +426,15 @@ class Study:
             res.update({'on': False, 'why': CANNOT_TELL})
             return res
         a, b = self.heldout(base), self.heldout(with_)
-        gains = [a[t][0] - b[t][0] for t in self.test]
+        gains = [float(a[t][0] - b[t][0]) for t in self.test]  # one per test player, in one order for every level
         n = len(gains)
-        mean = float(np.mean(gains))
+        mean = sum(gains) / n
         se = float(np.std(gains, ddof=1) / math.sqrt(n))
         tq = float(stats.t.ppf(0.975, n - 1))
         res.update({
+            'gains': gains,
             'gain': mean,
             'gain_ci95': [mean - tq * se, mean + tq * se],
-            'p': sign_flip(gains),
             'better': sum(1 for x in gains if x > 0),
             'worse': sum(1 for x in gains if x < 0),
             'logloss': [float(np.mean([a[t][0] for t in self.test])), float(np.mean([b[t][0] for t in self.test]))],
@@ -431,26 +469,34 @@ class Study:
 
 
 def family(tests, floor=0.0):
-    """Holm within one family (floor: see holm), then RULE's verdict of each level."""
-    live = [t for t in tests if 'p' in t]
-    for t, ph in zip(live, holm([t['p'] for t in live], floor=floor)):
-        t['p_holm'] = ph
+    """Max-T within one family (floor: see maxt), then RULE's verdict of each level. A level with fewer tested players
+    than RULE asks has no gains and is not in the correction."""
+    live = [t for t in tests if t.get('gains')]
+    if live:
+        for t, *fig in zip(live, *maxt([t['gains'] for t in live], floor)):
+            t['t'], t['p'], t['p_maxt'] = fig
     for t in tests:
         if not t.get('skip') and 'on' not in t:
-            t['on'], t['why'] = decide(t.get('tau', 0.0), t['tested_players'], t.get('p_holm'), t.get('gain'))
+            t['on'], t['why'] = decide(t.get('tau', 0.0), t['tested_players'], t.get('p_maxt'), t.get('gain'))
     return tests
+
+
+def pick(ok):
+    """The level a step switches on among those that pass: the smallest adjusted p, then the largest t (max-T's own
+    order), then the first named."""
+    return min(ok, key=lambda t: (t['p_maxt'], -t['t'])) if ok else None
 
 
 def select(names, test):
     """Forward selection within one family. test(on, name, tested) tests one level on top of the base and the family's
     levels already switched on (on). Step 0 tests every level on the base (a level with the partition of one tested
-    before it is skipped, once). At each step the open levels are corrected by Holm together, never below the adjusted
-    p of the level switched on before (Holm's step-down: the j-th level switched on in a family of m is held to
-    alpha / (m - j)); the passing level with the smallest p switches on, and the others are tested again on top of it.
-    The selection stops when none passes: two levels that carry one signal cannot both switch on by passing on the
-    same base. Returns (the tests in the order of names, each with its last figures; the levels switched on, in order;
-    the steps, each {'on': the level switched on or None, 'tested': [[id, tau, gain, p, Holm's p, passes], ...] for
-    every level open at that step}, rounded as the parameters file keeps them)."""
+    before it is skipped, once). At each step the open levels are corrected together by step-down max-T over the same
+    sign patterns (maxt), never below the adjusted p of the level switched on before; the passing level with the
+    smallest adjusted p switches on, and the others are tested again on top of it: the next step's max runs over the
+    levels that remain. The selection stops when none passes: two levels that carry one signal cannot both switch on by
+    passing on the same base. Returns (the tests in the order of names, each with its last figures; the levels switched
+    on, in order; the steps, each {'on': the level switched on or None, 'tested': [step_entry, ...] for every level open
+    at that step})."""
     out, tested = {}, []
     for name in names:
         t = test([], name, list(tested))
@@ -461,13 +507,12 @@ def select(names, test):
     chosen, floor, steps = [], 0.0, []
     while live:
         family(live, floor)
-        ok = [t for t in live if t['on']]
-        best = min(ok, key=lambda t: (t['p'], -t['gain'])) if ok else None
+        best = pick([t for t in live if t['on']])
         steps.append({'on': best and best['id'], 'tested': [step_entry(t) for t in live]})
         if not best:
             break
         chosen.append(best['id'])
-        floor = best['p_holm']
+        floor = best['p_maxt']
         live = [test(list(chosen), t['id'], ()) for t in live if t is not best]
         for t in live:
             out[t['id']] = t
@@ -475,34 +520,65 @@ def select(names, test):
 
 
 def step_entry(t):
-    """One level of one step of the selection, as the parameters file keeps it: [id, tau, gain, p, Holm's p, passes]."""
-    rd = lambda x, n: None if x is None else round(float(x), n)  # noqa: E731
-    return [t['id'], rd(t.get('tau'), 4), rd(t.get('gain'), 5), rd(t.get('p'), 6), rd(t.get('p_holm'), 6), bool(t['on'])]
+    """One level of one step of the selection, as the parameters file keeps it: [id, tau, gains, passes], the spread
+    and the per-player gains at full precision (what RULE decides on; None when the level was not tested over the
+    players), so that --check applies RULE again to them exactly."""
+    return [t['id'], None if t.get('tau') is None else float(t['tau']), t.get('gains'), bool(t['on'])]
+
+
+def replay(steps):
+    """RULE applied again to the recorded steps of one family: for each step, {id: the level's figures as the run made
+    them (tau, players, gain, t, p, p_maxt, better, worse, on, why)} and the level the rule switches on."""
+    out, floor = [], 0.0
+    for st in steps:
+        tests = []
+        for e in st['tested']:
+            g = e[2] or None
+            t = {'id': e[0], 'tau': e[1] if e[1] is not None else 0.0, 'tested_players': len(g) if g else 0}
+            if g:
+                t.update({'gains': g, 'gain': sum(g) / len(g), 'better': sum(1 for x in g if x > 0), 'worse': sum(1 for x in g if x < 0)})
+            tests.append(t)
+        family(tests, floor)
+        best = pick([t for t in tests if t['on']])
+        out.append(({t['id']: t for t in tests}, best and best['id']))
+        if best:
+            floor = best['p_maxt']
+    return out
 
 
 def check_selection(steps, levels):
-    """The recorded steps of one family against themselves and the family's levels. The decision is the fit's, made at
-    full precision when it ran: RULE is not applied again to the figures kept for reading (they are rounded). Checked:
-    step 0 opens the family's tested levels; each step switches on at most one level, among those it tested and recorded
-    as passing; the next step tests the open levels less it; only the last step switches nothing on; and the levels on
-    are exactly those the steps switched on."""
+    """The recorded steps of one family against RULE and the family's levels. RULE is applied again to each step's
+    recorded figures, kept at full precision (replay): each level's verdict and the level switched on must be the ones
+    recorded. Also checked: step 0 opens the family's tested levels; the next step tests the open levels less the one
+    switched on; only the last step switches nothing on; the levels on are exactly those the steps switched on; and each
+    level's reading (its spread, gain, p values and counts, rounded) is what its last recorded figures give."""
     bad = []
     live = [t for t in levels if 'tau' in t]
     want = {t['id'] for t in live}
     if not steps:
         return [f'{levels[0]["family"]}: no recorded selection'] if live else []
-    for k, st in enumerate(steps):
+    try:
+        again = replay(steps)
+    except (TypeError, ValueError, IndexError, ZeroDivisionError) as e:
+        return [f'the recorded steps cannot be read ({e!r})']
+    last = {}
+    for k, (st, (R, best)) in enumerate(zip(steps, again)):
         T = {e[0]: e for e in st['tested']}
         if set(T) != want or len(T) != len(st['tested']):
             bad.append(f'step {k}: tests {sorted(T)}, the open levels are {sorted(want)}')
+        for i, e in T.items():
+            last[i] = R[i]
+            if bool(e[3]) != R[i]['on']:
+                bad.append(f'step {k} {i}: recorded as {"passing" if e[3] else "failing"}, the rule gives '
+                           f'{"passing" if R[i]["on"] else "failing"} ({R[i]["why"]})')
+        if st['on'] != best:
+            bad.append(f'step {k}: switches on {st["on"]}, the rule switches on {best}')
         if st['on'] is None:
             if k != len(steps) - 1:
                 bad.append(f'step {k}: switches nothing on, yet the selection goes on')
             continue
         if st['on'] not in T:
             bad.append(f'step {k}: switches on {st["on"]}, which it did not test')
-        elif not T[st['on']][5]:
-            bad.append(f'step {k}: switches on {st["on"]}, recorded as failing')
         want = want - {st['on']}
         if k == len(steps) - 1 and want:
             bad.append(f'step {k}: switches on {st["on"]} and the others are not tested again on top of it')
@@ -510,6 +586,11 @@ def check_selection(steps, levels):
     for t in live:
         if bool(t['on']) != (t['id'] in on):
             bad.append(f'{t["id"]}: {"on" if t["on"] else "off"} in the levels, {"on" if t["id"] in on else "off"} in the selection')
+        if t['id'] in last:
+            mine = level_entry(last[t['id']])
+            a, b = t.get('test') or {}, mine.get('test') or {}
+            if any(t.get(k) != mine.get(k) for k in ('tau', 'why')) or bool(a) != bool(b) or any(a.get(k) != b[k] for k in READ if k in b):
+                bad.append(f'the reading of {t["id"]} is not what its recorded gains give')
     return bad
 
 
@@ -570,15 +651,30 @@ def r4(x):
     return None if x is None else round(float(x), 4)
 
 
+READ = ('players', 'gain', 'p', 'p_maxt', 'better', 'worse')  # the reading of a test that --check derives again
+
+
+def level_entry(t):
+    """One level as the parameters file keeps it for reading: its figures rounded (the decision's own figures are in
+    the recorded steps, at full precision). The keys a made-up or replayed test lacks are left out."""
+    e = {'id': t['id'], **({'family': t['family']} if 'family' in t else {}), 'on': bool(t['on']), 'why': t['why']}
+    e.update({k: t[k] for k in ('nodes_seen', 'answers') if k in t})
+    if 'tau' in t:
+        e['tau'] = r4(t['tau'])
+        if 'ci95' in t:
+            e['ci95'] = [r4(x) for x in t['ci95']]
+    if 'p' in t:
+        e['test'] = {'players': t['tested_players'], 'gain': round(t['gain'], 5)}
+        if 'gain_ci95' in t:
+            e['test']['gain_ci95'] = [round(x, 5) for x in t['gain_ci95']]
+        e['test'].update({'p': round(t['p'], 6), 'p_maxt': round(t['p_maxt'], 6), 'better': t['better'], 'worse': t['worse']})
+    return e
+
+
 def params_of(subject, R):
     lv = []
     for t in R['levels']:
-        e = {'id': t['id'], 'family': t['family'], 'on': bool(t['on']), 'why': t['why'], 'nodes_seen': t['nodes_seen'], 'answers': t['answers']}
-        if 'tau' in t:
-            e.update({'tau': r4(t['tau']), 'ci95': [r4(x) for x in t['ci95']]})
-        if 'p' in t:
-            e['test'] = {'players': t['tested_players'], 'gain': round(t['gain'], 5), 'gain_ci95': [round(x, 5) for x in t['gain_ci95']],
-                         'p': round(t['p'], 6), 'p_holm': round(t['p_holm'], 6), 'better': t['better'], 'worse': t['worse']}
+        e = level_entry(t)
         if t.get('nodes'):
             e['tau_joint'] = r4(t['tau_joint'])
             e['nodes'] = {k: [r4(v[0]), r4(v[1]), v[2]] for k, v in t['nodes'].items()}
@@ -614,7 +710,10 @@ def write_params(path, P):
         lines.append(',\n'.join(lvs))
         fams = []
         for fam, steps in R.get('selection', {}).items():
-            fams.append('  %s: [\n' % json.dumps(fam) + ',\n'.join('    ' + json.dumps(st) for st in steps) + ']')
+            # one level of one step per line: [id, spread, the per-player gains at full precision, passes]
+            sts = ['    {"on": %s, "tested": [\n%s]}' % (json.dumps(st['on']), ',\n'.join('      ' + json.dumps(e) for e in st['tested']))
+                   for st in steps]
+            fams.append('  %s: [\n' % json.dumps(fam) + ',\n'.join(sts) + ']')
         lines.append('], "selection": {\n' + ',\n'.join(fams) + '}')
         lines.append(', "names": ' + json.dumps(R['names'], ensure_ascii=False) + '}')
         subs.append('\n'.join(lines))
@@ -636,6 +735,8 @@ def check(path=PARAMS, repo=REPO):
     rd = lambda f: json.load(open(os.path.join(repo, f), encoding='utf-8'))  # noqa: E731
     if P.get('rule') != RULE:
         bad.append('the file\'s rule is not levelfit.py RULE')
+    if P.get('v') != FORMAT:
+        bad.append(f'the file\'s format is {P.get("v")}, levelfit.py writes {FORMAT}')
     lineage = rd('tools/taxonomy.json').get('lineage', {})
     units = {u['id'] for u in rd('data/units.json')['units']}
     for s, R in P.get('subjects', {}).items():
@@ -726,7 +827,7 @@ def main(argv):
     if opt('--params'):
         path = opt('--params')
         P = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'subjects': {}}
-        P = {'v': 1, 'log': {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')}, 'rule': RULE,
+        P = {'v': FORMAT, 'log': {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')}, 'rule': RULE,
              'subjects': {k: {**v['head'], 'levels': v['levels'], 'selection': v.get('selection', {}), 'names': v['names']} for k, v in P.get('subjects', {}).items()}}
         for s, R in report['subjects'].items():
             if not R.get('cut'):

@@ -59,7 +59,7 @@ def main():
         r['lin']['Same'] = 'l:s' + r['u']
         r['lin']['One'] = 'l:one'
     skips = [S.test_level(base, 'lin:Same')['why'], S.test_level(base, 'lin:One')['why']]
-    pick = lambda t: {k: t.get(k) for k in ('tau', 'ci95', 'on', 'why', 'gain', 'p', 'p_holm', 'better', 'worse')}  # noqa: E731
+    pick = lambda t: {k: t.get(k) for k in ('tau', 'ci95', 'on', 'why', 'gain', 'p', 'p_maxt', 'better', 'worse')}  # noqa: E731
     M = S.fit_full(base)
     var = L.variances(M['D'], M, 'species')
     print(json.dumps({
@@ -71,7 +71,6 @@ def main():
         'skips': skips,
         'var_ok': all(0 < v <= M['sd']['species'] ** 2 + 1e-9 for v in var.values()),
         'sign': [L.sign_flip([1.0] * 5), L.sign_flip([1.0, -1.0, 1.0, -1.0]), L.sign_flip([0.2] * 20)],
-        'holm': L.holm([0.01, 0.04, 0.03]),
         'decide': [L.decide(0.5, 6, 0.01, 0.02), L.decide(0.001, 6, 0.01, 0.02), L.decide(0.5, 4, 0.01, 0.02),
                    L.decide(0.5, 6, 0.2, 0.02), L.decide(0.5, 6, 0.01, -0.02)],
     }))
