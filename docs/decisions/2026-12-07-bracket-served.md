@@ -1,6 +1,6 @@
 # The bracket served: a question's offers scored with the full prediction, the one served chosen to hold the aim
 
-Date: 2026-12-07. PR: #0000. Rules or docs touched: L3, L11, L12, S1, D3; docs/LEARNING.md "The bracket", "Selection in shadow", "One contrast queue"; docs/spec/answer.md; REE-395, REE-374, REE-377.
+Date: 2026-12-07. PR: #1825. Rules or docs touched: L3, L11, L12, S1, D3; docs/LEARNING.md "The bracket", "Selection in shadow", "One contrast queue"; docs/spec/answer.md; REE-395, REE-374, REE-377.
 
 ## Context
 
