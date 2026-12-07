@@ -400,6 +400,36 @@ photo iNaturalist no longer returns is reported and left as it is. The date each
 on a manual dispatch, never at a Publish, with `--others`: Pierre's own photos are left out, neither asked nor changed.
 Run by hand without `--others`, it reads his too.
 
+## The taxonomic lineage
+
+The tree above the units the game shows comes from one up-to-date reference, WoRMS. Every genus of every subject carries
+its full classification up to the subject's root
+([decision](../decisions/2026-12-07-taxonomic-lineage-inert.md)). Every level is **inert**: no prediction, draw or score
+reads it. A later fit switches on a level only when the players' answers show a difference beyond chance.
+
+- **`tools/taxonomy.json` `lineage`** (build time; written by `tools/taxonomy.py`, never by hand), one subject per key
+  (`core.js` `SUBJECTS` ids):
+  `{src: "WoRMS", refreshed, root, nodes: {AphiaID: {name, rank, up?}}, gen: {genus: {id, src, now?}}}`.
+  - `nodes` holds one taxon per line, a parent before its children, with each rank as WoRMS writes it (Phylum,
+    Subphylum, Class, Order, Suborder, Family, Genus...). No rank or unranked clade is added by hand.
+  - `root` is the lowest common ancestor of all the subject's genera. Taxa above it are left out.
+  - `gen` gives each of the subject's genera (the corals' `data.json` `gen` and `x.gen`; `fish.json` and
+    `seaslug.json` `genera`) its node and its source (`src: "worms"`). Its AphiaID is the one the repository already
+    holds (`taxonomy.json` `gen.<genus>.worms.id`, else the subject file's genus `ref`), else WoRMS by name. When WoRMS
+    files the name under another genus, `id` is that genus and `now` its name. A genus WoRMS does not know has
+    `{id: null, src: null}`, which `--check` reports.
+  - Room for REE-398: a node may later carry its species count, and the part its moves, beside these fields.
+- **The Lineage view** of `data/<subject id>-tree.json` (`views.lineage`, `tools/tree_section.py` `lineage_view`) is
+  the same tree in the tree section's shape, `{nodes, levels, src, root}`.
+  - A node is `{id: "l:<AphiaID>", name, rank (lower case), up, ref, genera?, inert: true}`. `genera` names the
+    subject's genera on a genus node.
+  - `levels` lists the ranks, broadest first, each `{rank, n, inert: true}`.
+  - The hand-made groupings (the IMR lecture groups, the regional key's groups, the IMR key's groups) stay in the Key
+    view and the subjects' own files, as views and groupings, never as levels of this tree.
+- **What reads it.** The admin and the build tools only, never a file the game loads; `tests/lineage.test.js` holds
+  this. It also checks that every genus has a path to its subject's root, and that units, predictions and draws are
+  the same on a fixed seed with the lineage handed to them or not.
+
 ## Unit ids and the registry
 
 The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Each subject switches in a step of its own, by its
