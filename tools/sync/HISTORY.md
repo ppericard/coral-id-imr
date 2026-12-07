@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v272 (2026-12-08)
+
+The Answers' Context keeps the offer generator's record of an answer's selection record (`s`; `core.js` `selCheck`, `SEL_KEYS`, `genRead`): `g`, one text, on a question the bracket built as several offers: the generator's version, then one entry an offer, its observation tag (5 characters), its chance to be among the offers, its chance to be served given them and its photo memory bucket, and a mark on a calibration question; a `g` that does not read, or lists another number of offers than `of`, leaves the record out. So a reading can weigh each first-met answer by both sources of randomness, the generator's sampling and the pick (REE-395, the engine rewrite's step 2; Pierre approved the rewrite's PRs 1 to 10 on 2026-12-07). Logged only: no score or replay reads it, so no rules version; an older script drops it, so no gate
+
 ## v271 (2026-12-08)
 
 The script's copy of `core.js` holds the player state of the engine's rewrite, switched off (REE-395, PR 6 of the ordered list Pierre approved on 2026-12-07 20:49 Manila): `stateParts`, `stateStep` and `stateScore` keep a mean and a variance per part and share one surprise per answer by the variances, in place of the two Elo steps, only when a caller hands `scoreAnswer` the state's inputs (`q.st`) or `replayProgress` its `state` option. Nothing in the script passes either, so `replay_`, `stats_`, the hold and the boards compute exactly as before: no rules version (rule D5), no gate (rule D4), no tab, no column. `replayProgress`'s `onAnswer` also receives the chance and the ability before each answer (`e`, `th`), which no reader of the script uses. Switching the state on is a separate step that appends a rules version, with Pierre's OK (`docs/decisions/2026-12-08-player-state-switched-off.md`)
