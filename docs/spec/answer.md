@@ -99,8 +99,8 @@ nothing back: rule D4).
 | `pd` | the prediction as scored: the scorer's `e` with its format's offset (`core.js` `holdE`), to 0.01 |
 | `wa` | an Again's waiting age: the answers since its mix-up was queued |
 | `of` | the chances of the offers the bracket chose among, 6 at most, the first the one draw's own ([docs/LEARNING.md "The bracket"](../LEARNING.md#the-bracket)) |
-| `bf` | why the bracket could not bracket: `one`, `hard`, `easy`, `gap` |
-| `s0`, `r0` | the question the baseline rule would have served, `[unit, chance]`: the first offer, or an Again or a duel proposed before and not served, `r0` then its route |
+| `bf` | why no offer was in the band around the aim: `hard`, `easy`, `gap` (none when one was) |
+| `r0`, `s0` | when the baseline rule would have served an Again or a duel proposed before this question and not served: `r0` its route, `s0` its `[unit, chance]` when it was drawn. Without them the baseline's question is the first offer (`of`) |
 | `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
 | `fb` | why selector B could not bracket: `one`, `near`, `hard`, `easy`, `gap` |
 | `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |

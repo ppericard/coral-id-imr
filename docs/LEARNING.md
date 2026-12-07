@@ -663,8 +663,9 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
   when all are too hard (`hard`) or the offers lie on both sides (`gap`: never a mix of an untenable and a trivial
   question), the least likely when all are too easy (`easy`).
 - **An Again or a duel** is proposed as "One contrast queue" says and is not served when all its offers are under the
-  band (`bracketServes`): the Again waits in its queue, the question goes on to the ordinary draw. One too easy for the
-  band is served (the least likely offer): it is no question under the aim.
+  band (`bracketServes`), nor drawn at all when even its easiest question is under it (`bracketCan`): the Again waits in
+  its queue, the question goes on to the ordinary draw. One too easy for the band is served (the least likely offer): it
+  is no question under the aim.
 - **The balance** (`bracketStep`, `balNow`): the sum of (aim in force − chance served) over the questions the bracket
   served in the band, kept within ± `SHADOW_BAND`; a question served out of the band leaves it as it is, so a debt no
   offer could pay is not carried. It reads the chances served, never the answers, so a run of luck moves nothing (the
@@ -676,8 +677,10 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
 - **The numbers.** None is new: the band is `SHADOW_BAND` and the offers `SHADOW_OBS`, the shadow's starting values,
   changed only on the real log; an Again's and a duel's proposal rules are `CONTRAST`'s.
 - **The record.** `tb`: the target, when the balance moved it off the aim in force; `of`: the offers' chances, the first
-  the one draw's own; `bf`: why it could not bracket; `s0`: what the baseline rule would have served, `[unit, chance]`
-  (the first offer, or an Again or a duel proposed before and not served, with `r0` its route). `SEL_V` 4.
+  the one draw's own, which is what the baseline rule would have served of this question; `bf`: why no offer was in the
+  band (`hard`, `easy`, `gap`; none when one was). When the baseline rule would have served an Again or a duel proposed
+  before and not served, `r0` is its route and `s0` its `[unit, chance]` (no `s0` for one not drawn: its chance is under
+  the band). `SEL_V` 4.
 - **The question and the checks** (rule L11). Mechanics: after a miss, is the chance served at the aim?
   `tests/bracket.test.js` plays a simulated beginner under both rules, with the failure declared before running (a mean
   gap of 0.05, half the gap the diagnosis measured): the baseline serves the Again 0.07 to 0.11 under the aim and the
@@ -686,12 +689,19 @@ Pierre's words; the design is study B's bracket as the comparison of the two syn
   smokes and the answer cost.
 - **The reading** (rule L12; players as the unit, `SEL_V` 3 against 4, never pooled): per player, the mean `pd` against
   `t`, the right rate against `t`, and the share of the questions within two answers of a miss that are an Again or a
-  duel; beside them the share of `bf` `hard` and what the baseline would have served (`s0` against `pp`). Gate, rule
+  duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`,
+  and the questions with an `r0`). Gate, rule
   L11's default: about 1,500 answers under `SEL_V` 4 from at least 5 players with at least 100 each. What it should
   show: `pd` within 0.03 of `t` where `bf` is not `hard`, and the right rate moving with it; a claim that the rule
   teaches more is not read from this (the comparison, PR #1822, section 4.5).
-- **Cost.** One photo draw a question as before; each other offer adds one weighted pick and one prediction. An Again
-  or a duel not served costs its own photo draw before the ordinary one.
+- **Cost.** One photo draw a question as before; each other offer adds one weighted pick and the read of its photos'
+  terms (`offerP`: the first offer's prediction with the other photos), the offers' choices are made once, and the shadow
+  reads the prediction the bracket read. An Again or a duel drawn and not served costs its own photo draw before the
+  ordinary one. An Again not served holds no Find the X back, so under the bracket a Find the X draws its chance before
+  it reads every unit in play (`planFind` `early`). `tools/answercost.js`: every count of the eighteen states under its
+  ceiling at seed 1 but the heaviest answer of the sea slugs' longest history, where a miss's questions planned again, a
+  duel and its tip fall in one answer; that one ceiling was set again by the budget's rule
+  (`tools/answercost-budget.json`).
 
 ### Which genus comes next: the progressive path
 
@@ -919,7 +929,7 @@ target with 2 choices, in its own format (`again`, `qduel`).
 **Under the bracket** ("The bracket"; the photo quiz outside a comeback) the rule above says when an Again or a duel is
 proposed, and the bracket decides: the question is built as several offers and is not served when all of them are under
 the band around the aim. An Again not served waits in its place, as a pair out of reach does. The duel's pair is drawn by
-`model.js` `pairWorth`, its two units' draw weights times the pair's confusion score for this player (`confOf`), in
+`model.js` `pairWorthFn`, its two units' draw weights times the pair's confusion score for this player (`confOf`), in
 place of the steps × 3 and × 2. The custom quiz and a comeback keep the rule above as it is.
 
 ### Look-alike duels slipped into the photo quiz

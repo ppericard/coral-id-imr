@@ -275,7 +275,7 @@ test('planPhoto: like a duel (no card, no comeback, no mix-up queued, the contra
   const pp = cut(quiz, "function planPhoto(cur = 'quiz', at = answersSoFar()) {", '\n}\n', {file: 'quiz.js'});
   // held: a mix-up queued, unless it waits out of reach (docs/LEARNING.md "Within reach"), as for the duel.
   assert.ok(
-    pp.includes('const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel);'),
+    pp.includes('const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel, !!brk);'),
     'planPhoto asks planFind under the duel conditions'
   );
   assert.ok(pp.includes('if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {'), 'the duel: the same conditions');

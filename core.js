@@ -8107,8 +8107,9 @@
   // waiting age (answers since its mix-up), sa and sb the shadow selectors' choices [unit, chance], fb selector B's
   // fallback (SEL_FBS), pl the pool's stamp. The bracket served (model.js SERVE, bracketPick) adds: tb its target when the
   // running balance moved it off the aim in force, of the chances of the question's offers (SEL_OFS at most, the first the
-  // one draw's own), bf why it could not bracket (SEL_FBS), s0 the question the baseline rule would have served on the same
-  // proposals [unit, chance] and r0 that rule's route. selCheck: the record as the sheet keeps it, each key checked, an
+  // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
+  // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
+  // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
   const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],

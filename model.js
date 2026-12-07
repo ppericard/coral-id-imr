@@ -574,7 +574,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   const k0 = top ? wpick(keys, k => sc[k]) : keys.length ? pick(keys) : null;
   const lab = v => (two && v === 'macro' ? 'close' : v);
   // The question observation o gives: its photos as shown.
-  const setOf = o => {
+  const shownOf = o => {
     const one = v => {
       const L = o[v] || [];
       return L.length ? {...wpick(L, w), view: v} : null;
@@ -597,7 +597,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
     // A colony with only closer + corallites shows the closer view, the corallites as the hint.
     return {shown: [one('wide'), one('medium')].filter(Boolean), hint: one('macro')};
   };
-  const first = setOf(k0 === null ? {} : obs[k0]);
+  const first = shownOf(k0 === null ? {} : obs[k0]);
   if (!alt || !top) return first;
   // The other offers of this question (alt of them at most): other observations by the same weights, each drawn once, after
   // the first so the first is the one draw's own on a seed. alts lists them all, the first included.
@@ -606,7 +606,7 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   for (let i = 0; i < alt && keys.some(k => sc[k] > 0 && !took.has(k)); i++) {
     const k = wpick(keys, x => (took.has(x) ? 0 : sc[x]));
     took.add(k);
-    alts.push(setOf(obs[k]));
+    alts.push(shownOf(obs[k]));
   }
   return {...first, alts};
 }
@@ -2340,7 +2340,15 @@ const plannedP = (t, chs, k, typed, shown, mq = 'quiz' + (k < 4 ? '|k' + k : '')
     ),
     th = ability(t),
     d = x.d0 + x.fam;
-  return {pp: fullP(th, d + x.cf, x.df, k, x.R), po: fullP(th, d, x.df, k, x.R), th, d, df: x.df};
+  return {pp: fullP(th, d + x.cf, x.df, k, x.R), po: fullP(th, d, x.df, k, x.R), th, d, df: x.df, cf: x.cf, k, R: x.R};
+};
+// plannedP's reply for another offer of a question already planned (a: its reply for the first offer): the same unit,
+// choices, format and recall on the photos shown, so only the photos' terms are read again, the scorer's own (core.js
+// scoreInputs d0 and fam, rounded as scoreIn rounds them). plannedP gives the same numbers for it, at more reads.
+const offerP = (t, a, shown) => {
+  const d0 = (shown.length === 1 ? PICKD.SINGLE : 0) + shown.reduce((s, p) => s + photoDiff(t, p), 0) / Math.max(1, shown.length),
+    d = Math.round(d0 * 1000) / 1000 + Math.round((famOf(t, shown) || 0) * 1000) / 1000;
+  return {...a, d, pp: fullP(a.th, d + a.cf, a.df, a.k, a.R), po: fullP(a.th, d, a.df, a.k, a.R)};
 };
 // The selection record (core.js SEL_KEYS, selCheck; docs/reviews/2026-12-02-selection-record-design.md section 2.1), its keys
 // in their order: v the policy version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the
@@ -2355,13 +2363,14 @@ const r2 = x => Math.round(x * 100) / 100;
 // {rec, po, ...}: the record (route draw) and the served offer's chance, and for a test the offers and each selector's reply.
 // The shortlist reads the reach the draw just computed (DRAWN), else computes it; the random numbers are seeded from the
 // answers count and the served unit.
-function shadowDraw({t, list, play, at, last4, shown, chs, k, typed}) {
+function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null}) {
   if (!SHADOW || !shown.length) return null;
   const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
     rc = DRAWN && DRAWN.list === list ? DRAWN.rc : list.reduce((m, n) => (weight(n, dp, m), m), new Map()),
     rng = seededRng(seedOf(`${SUBJ.id}|${at}|${t}|${SEL_V}`)),
     {T, Tp, eased} = shadowAim(),
-    sv = plannedP(t, chs, k, typed, shown),
+    // pl: the served question's planned prediction when the bracket already read it (quiz.js brkServe)
+    sv = pl || plannedP(t, chs, k, typed, shown),
     served = {
       n: t,
       p: sv.po,
@@ -2417,28 +2426,45 @@ const bracketAim = () => {
 };
 // The shift (photoSet's, in logits) that aims a question of guess rate g at Ts where the photo draw aims at T': 0 with no
 // balance, so a first question is aimed as ever.
-const bracketShift = ({T, Tp, Ts}, g) => aimLogit(T, g) - aimLogit(T + Ts - Tp, g);
+const bracketShift = ({T, Tp, Ts}, g) => (Ts === Tp ? 0 : aimLogit(T, g) - aimLogit(T + Ts - Tp, g));
 // The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket}.
-// rnd: the game's random numbers (one read, in a bracket only).
+// rnd: the game's random numbers (one read, in a bracket only). One pass, plain reads: it runs on every question.
 const bracketPick = (ps, T, Ts, rnd = Math.random) => {
-  const far = (i, j) => Math.abs(ps[i] - Ts) < Math.abs(ps[j] - Ts),
-    ix = ps.map((p, i) => i),
-    band = ix.filter(i => Math.abs(ps[i] - T) <= SHADOW_BAND + 1e-9),
-    lows = band.filter(i => ps[i] < Ts),
-    highs = band.filter(i => ps[i] >= Ts),
-    near = L => L.reduce((a, i) => (far(i, a) ? i : a)),
-    top = L => L.reduce((a, i) => (ps[i] > ps[a] ? i : a)),
-    low = L => L.reduce((a, i) => (ps[i] < ps[a] ? i : a));
-  if (lows.length && highs.length) {
-    const L = near(lows),
-      H = near(highs),
-      ph = (Ts - ps[L]) / (ps[H] - ps[L]);
+  // L, H: the nearest offer in the band below Ts, and at or above it; top, low: the likeliest and the least likely of all
+  let L = -1,
+    H = -1,
+    top = 0,
+    low = 0,
+    below = false,
+    above = false;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    if (p > ps[top]) top = i;
+    if (p < ps[low]) low = i;
+    if (p < T) below = true;
+    else if (p > T) above = true;
+    if (Math.abs(p - T) > SHADOW_BAND + 1e-9) continue;
+    if (p < Ts) {
+      if (L < 0 || p > ps[L]) L = i;
+    } else if (H < 0 || p < ps[H]) H = i;
+  }
+  if (L >= 0 && H >= 0) {
+    const ph = (Ts - ps[L]) / (ps[H] - ps[L]);
     return {i: rnd() < ph ? H : L, fb: '', ph};
   }
-  if (band.length) return {i: near(band), fb: 'one'};
-  const below = ix.filter(i => ps[i] < T),
-    above = ix.filter(i => ps[i] > T);
-  return below.length && above.length ? {i: top(ix), fb: 'gap'} : below.length ? {i: top(ix), fb: 'hard'} : {i: low(ix), fb: 'easy'};
+  if (L >= 0 || H >= 0) return {i: L >= 0 ? L : H, fb: 'one'};
+  return below && above ? {i: top, fb: 'gap'} : below ? {i: top, fb: 'hard'} : {i: low, fb: 'easy'};
+};
+// Whether a 2-choice contrast question on unit n, in format f ('again', 'qduel'), can reach the band at all: the chance of
+// its easiest question (reachOf's own: the views together, or one view alone where that can be drawn; dp a drill's view
+// as reachPick's) is at the band's lower edge or above. Read before the question is built (quiz.js planPhoto), so one
+// that cannot is not drawn: a unit within reach (reachOf 1) always can.
+const bracketCan = (n, f, T, dp = drawPhotos) => {
+  const D = dp(n);
+  if (!D || !D.lo) return true;
+  const th = ability(n),
+    lo = D.one && D.one.d < D.lo.d && (formatAt(th)[1] > 0 || (level(n)[0] !== 'new' && !shaky(n))) ? D.one : D.lo;
+  return fullP(th, lo.d, fmtOff(pfmt(), f), 2) >= T - SHADOW_BAND;
 };
 // Whether a pick is at the aim (in the band): what moves the balance.
 const bracketFits = pk => pk.fb === '' || pk.fb === 'one';
@@ -2447,11 +2473,19 @@ const bracketFits = pk => pk.fb === '' || pk.fb === 'one';
 // likely, fb easy; the likeliest of a gap): a contrast question too easy for the band is no question under the aim.
 const bracketServes = pk => pk.fb !== 'hard';
 // The balance after a question served at the chance p under the aim in force Tp (fb: bracketPick's).
-const bracketStep = (Tp, p, fb) => (bracketFits({fb}) ? balSet(BAL + Tp - p) : BAL);
+const bracketStep = (Tp, p, fb) => (fb === '' || fb === 'one' ? balSet(BAL + Tp - p) : BAL);
 // What a look-alike pair weighs in the duel slipped into the photo quiz under the bracket (quiz.js duelPick): its two
 // units' draw weights, times the pair's confusion score for this player (confOf: everyone's mix-up rate on the pair as the
 // prior, the player's own answers on it on top), in place of the baseline's steps of 3, 2 and 1.
-const pairWorth = (a, b) => (weight(a) + weight(b)) * confOf(a, b);
+// For one draw over many pairs, with nothing written during it: each unit's weight read once, the pairs' pooled scores
+// through one read of their views (pooledConfFn).
+const pairWorthFn = () => {
+  const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
+    pc = pooledConfFn(),
+    W = new Map(),
+    w = n => (W.has(n) ? W.get(n) : W.set(n, weight(n, dp)).get(n));
+  return (a, b) => (w(a) + w(b)) * confOf(a, b, pc);
+};
 // Player ability per genus (s.th), on the photo difficulty's scale (0 = an average photo): an Elo step after each answer
 // with a volatility (Glicko-2): core.js ELO, abilityOf, eloStep, shared with the sheet's replay. A genus never answered
 // starts from the player's global level (core.js playerStart), so a strong player gets traps, single views and harder

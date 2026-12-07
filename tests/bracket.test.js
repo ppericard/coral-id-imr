@@ -29,9 +29,10 @@ function engine(subject, seed = 1) {
     U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
     {ctx, M} = RW.engine(U, W, {app: 'truth', seed}),
     F = vm.runInContext(
-      '({nextTarget, photoSet, distractors, introduced, introAdd, plannedP, reachPick, confTerm, aimP, weight, confOf, pairWorth,' +
+      '({nextTarget, photoSet, distractors, introduced, introAdd, plannedP, offerP, reachPick, confTerm, aimP, weight, confOf,' +
+        ' pairWorth: (a, b) => pairWorthFn()(a, b),' +
         ' bracketOn, bracketAim, bracketShift, bracketPick, bracketFits, bracketServes, bracketStep, balNow, balSet,' +
-        ' shadowAim, aimLogit, fullP, ability, getLast: () => lastQs,' +
+        ' shadowAim, aimLogit, fullP, ability, getLast: () => lastQs, bracketCan, reachOf, drawPhotos,' +
         ' SHADOW_BAND, SHADOW_OBS, SEL_V, SERVE})',
       ctx
     ),
@@ -242,6 +243,36 @@ for (const subject of SUBJECTS) {
       a.ctx.Math.random = RW.engine(a.U, a.W, {app: 'truth', seed: 3}).ctx.Math.random;
     }
     assert.ok(more > a.met.length / 2, `units with more than one offer: ${more} of ${a.met.length}`);
+  });
+
+  test(`${subject}: another offer's prediction read from the first one's is the scorer's own; a contrast question within reach can reach the band`, () => {
+    const E = engine(subject, 2),
+      {F, ctx} = E;
+    let n = 0;
+    for (const t of E.met) {
+      const chs = [t, ...F.distractors(t, E.pool, 3, F.introduced)],
+        set = F.photoSet(t, null, 0, 4, 'k4', null, F.SHADOW_OBS),
+        alts = set.alts || [set],
+        a = F.plannedP(t, chs, 4, false, alts[0].shown);
+      alts.slice(1).forEach(s => {
+        const full = F.plannedP(t, chs, 4, false, s.shown),
+          fast = F.offerP(t, a, s.shown);
+        ['pp', 'po', 'd', 'th', 'df'].forEach(k => assert.ok(near(fast[k], full[k], 1e-12), `${t} ${k}: ${fast[k]} for ${full[k]}`));
+        n++;
+      });
+      // reach 1: the easiest question is at the aim or easier, so it is in the band or above it
+      ['again', 'qduel'].forEach(f => {
+        if (F.reachOf(t, F.ability(t), F.drawPhotos, f) >= 1) assert.ok(F.bracketCan(t, f, F.aimP()), `${t} ${f}`);
+      });
+    }
+    assert.ok(n > 10, 'offers compared: ' + n);
+    // a unit far under its photos cannot reach the band; far above them it can
+    const t = E.met[0],
+      s = ctx.P[t];
+    ctx.P[t] = {...s, th: -6};
+    assert.strictEqual(F.bracketCan(t, 'again', F.aimP()), false);
+    ctx.P[t] = {...s, th: 6};
+    assert.strictEqual(F.bracketCan(t, 'again', F.aimP()), true);
   });
 
   // Rule L11, mechanics: after a miss, is the chance served at the aim? Declared before running: a mean gap of 0.05 or

@@ -35,9 +35,10 @@ around the aim is not served. The aim itself (`aimOf`) is unchanged.
 - No number is new. The band is `SHADOW_BAND` and the offers per question `SHADOW_OBS`, the shadow's declared starting
   values; an Again's and a duel's proposal rules (`CONTRAST`: the spacing, the queue, one duel in ten) are kept as
   temporary declared values, since the model has no estimate of what a contrast question teaches (both syntheses). The
-  duel's pair is drawn by the model's confusion score of the pair (`pairWorth`) in place of the steps × 3 and × 2.
-- The baseline rule is one switch away (`SERVE` 0) and is logged beside the bracket: the record's `s0` and `r0` say
-  what it would have served on the same proposals. The selection policy version `SEL_V` rises to 4; the sheet's
+  duel's pair is drawn by the model's confusion score of the pair (`pairWorthFn`) in place of the steps × 3 and × 2.
+- The baseline rule is one switch away (`SERVE` 0) and is logged beside the bracket: the record says what it would have
+  served on the same proposals (the first of the offers' chances `of`, or `r0` and `s0` for an Again or a duel proposed
+  before and not served). The selection policy version `SEL_V` rises to 4; the sheet's
   `selCheck` keeps the bracket's keys (a changes file, rule D3; no gate, rule D4; no rules version, rule D5: the
   scoring is untouched).
 - One engine (rule S1): the corals, the fish and the sea slugs go through the same code. The exceptions are routes, not
