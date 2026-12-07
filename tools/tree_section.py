@@ -14,7 +14,12 @@ nodes {id, name, rank, up, ...}, a reference table hung above a subject's leaves
 The section is a file of its own per subject, `data/<subject id>-tree.json` (admin only: players never download it, as
 data/names.json and data/fish-cand.json), so nothing of data.json or fish.json changes:
 
-    {"v": 1, "views": {"key": {"nodes": [...]}, "worms": {"nodes": [...], "problems": [...], "at": {...}}}}
+    {"v": 1, "views": {"key": {"nodes": [...]}, "worms": {"nodes": [...], "problems": [...], "at": {...}},
+                       "lineage": {"nodes": [...], "levels": [...], "src", "root"}}}
+
+The Lineage view is every subject's, from tools/taxonomy.json `lineage` (lineage_view): the subject's genera with every
+WoRMS rank above them up to the subject's root, every node and level marked inert (no prediction, draw or score reads
+it; docs/decisions/2026-12-07-taxonomic-lineage-inert.md).
 
 A node is taxtree.js's own: {id, name, rank (any word, or none), up (its parent's id in that view, none for a root), ...what
 the Tree's rows read (sci, it, unit, sid, imr, imrWith for the tree subjects; genus, grp, num, slate, star for the corals)}.
@@ -31,8 +36,8 @@ lectureGroup, taxtree.js ttFromRef) on the real data.
     python3 tools/tree_section.py fish seaslug     write these subjects'
     python3 tools/tree_section.py --check          exit 1 when a section is missing or is not what its sources give
                                                    (tests/treesection.test.js runs it: after any change of fish.json,
-                                                   seaslug.json, data.json or data/names.json run the tool; build_fish.py,
-                                                   build_seaslugs.py and taxonomy.py --names do it themselves)
+                                                   seaslug.json, data.json, data/names.json or tools/taxonomy.json run the
+                                                   tool; build_fish.py, build_seaslugs.py and taxonomy.py do it themselves)
     python3 tools/tree_section.py --print SUBJECT [SOURCE.json ...]
                                                    the section on stdout, from these files in the sources' place (tests)
 
@@ -384,6 +389,54 @@ def build_coral(d, names):
     return section(key, worms, problems)
 
 
+# ---- every subject: the lineage, levels inert ----------------------------------------------------------------------------
+
+TAX = os.path.join(ROOT, 'tools', 'taxonomy.json')
+
+
+def lineage_view(lin):
+    """The Lineage view: the subject's genera with every rank of one reference above them, up to the subject's root
+    (tools/taxonomy.json `lineage`, tools/taxonomy.py build_lineage: WoRMS's classification, the lowest common ancestor of
+    all the subject's genera as the root). A taxon is l:<AphiaID> {id, name, rank (lower case), up, ref, inert: true}; a
+    genus node names the subject's genera filed under it (`genera`: two when the subject keeps a synonym apart). `levels`:
+    the ranks, broadest first (by the shallowest node of each), each {rank, n nodes, inert: true}. Inert: no prediction,
+    draw or score reads a level of this view; a fit switches one on only when the answers show it carries information
+    (docs/decisions/2026-12-07-taxonomic-lineage-inert.md). Hand-made groupings (the keys, the lecture groups) stay in the
+    Key view."""
+    if not lin or not lin.get('nodes'):
+        return {'nodes': [], 'levels': [], 'src': None}
+    N = lin['nodes']
+    by = {}
+    for g, r in (lin.get('gen') or {}).items():
+        if r.get('id') is not None:
+            by.setdefault(str(r['id']), []).append(g)
+    nodes, depth = [], {}
+    for k, r in N.items():  # taxonomy.json keeps a parent before its children
+        n = {'id': 'l:%s' % k, 'name': r['name'], 'rank': str(r.get('rank') or '').lower()}
+        if r.get('up') is not None:
+            n['up'] = 'l:%s' % r['up']
+        n['ref'] = k
+        if k in by:
+            n['genera'] = sorted(by[k])
+        n['inert'] = True
+        depth[k] = depth.get(str(r.get('up')), -1) + 1 if r.get('up') is not None else 0
+        nodes.append(n)
+    ranks, after = {}, {}
+    rk = lambda k: str(N[k].get('rank') or '').lower()
+    for k, r in N.items():
+        x = ranks.setdefault(rk(k), [depth[k], 0])
+        x[0], x[1] = min(x[0], depth[k]), x[1] + 1
+        if r.get('up') is not None and rk(str(r['up'])) != rk(k):
+            after.setdefault(rk(k), set()).add(rk(str(r['up'])))
+    # broadest first: a rank after every rank found above it on a path, then by its shallowest node (and by name)
+    levels, left = [], dict(ranks)
+    while left:
+        free = [r for r in left if not (after.get(r, set()) & set(left))] or list(left)  # a loop between ranks: by depth
+        r = min(free, key=lambda r: (left[r][0], r))
+        levels.append({'rank': r, 'n': left.pop(r)[1], 'inert': True})
+    return {'nodes': nodes, 'levels': levels, 'src': lin.get('src'), 'root': 'l:%s' % lin.get('root')}
+
+
 # ---- the subjects --------------------------------------------------------------------------------------------------------
 
 # Each subject: the source files its tree is built from (relative to the repository), and the adapter that builds it from
@@ -395,11 +448,15 @@ SUBJECTS = {
 }
 
 
-def build(subject, paths=None):
-    """The subject's section (a dict) from its sources, or from the files `paths` in their place (tests: made-up data)."""
+def build(subject, paths=None, tax=TAX):
+    """The subject's section (a dict) from its sources, or from the files `paths` in their place (tests: made-up data), and
+    its Lineage view from the taxonomy reference `tax` (every subject's, tools/taxonomy.json)."""
     rels, adapter = SUBJECTS[subject]
     paths = paths or [os.path.join(ROOT, r) for r in rels]
-    return adapter(*[json.load(open(p, encoding='utf-8')) for p in paths])
+    sec = adapter(*[json.load(open(p, encoding='utf-8')) for p in paths])
+    T = json.load(open(tax, encoding='utf-8')) if tax and os.path.exists(tax) else {}
+    sec['views']['lineage'] = lineage_view((T.get('lineage') or {}).get(subject))
+    return sec
 
 
 def write(subject):
