@@ -7745,6 +7745,44 @@ const PARTS = [
       !rt.links.every(u => /^https:\/\//.test(u))
     )
       fails.push(`${w}px genus sheet name roots: ${JSON.stringify(rt)}`);
+    // The species box (idtips.js sppBox) of each genus with species notes: under the ID tips box, a loaded photo of each
+    // species above its line, the sources at the end; the instance's line under the tips (qnLine) inside the tips box,
+    // after the tips; a species photo opens in the viewer.
+    for (const n of await p.evaluate(() => Object.keys(DATA.gen).filter(n => DATA.gen[n].tax))) {
+      errs.length = 0;
+      await p.evaluate(n => (location.hash = 'coral/learn/genus/' + n), n);
+      await drawn(p);
+      await p.waitForFunction(() => [...document.querySelectorAll('#view .sppbox .spprows img')].every(i => i.complete), null, {
+        timeout: 15000
+      });
+      const sp = await p.evaluate(n => {
+        const b = document.querySelector('#view .sheet .sppbox'),
+          tips = document.querySelector('#view .sheet .tipbox:not(.sppbox)'),
+          q = document.querySelector('#view .sheet .tipbox .qnote'),
+          rows = b ? [...b.querySelectorAll('.spprows li')] : [];
+        return {
+          box: !!b,
+          afterTips: !!(b && tips && tips.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING),
+          rows: rows.length,
+          want: DATA.gen[n].tax.spp.l.filter(x => x.n).length,
+          loaded: rows.every(li => {
+            const i = li.querySelector('img');
+            // the photo files may not be served to the smoke: its place, drawn and sized, is what is checked
+            return i && !!i.getAttribute('src') && i.getBoundingClientRect().width > 60 && i.getBoundingClientRect().height > 40;
+          }),
+          src: !!(b && b.querySelector('p.esrc a[href^="https://"]')),
+          qn: !DATA.gen[n].qn || !!(q && q.closest('.tipbox') === tips && q.previousElementSibling),
+          wide: document.documentElement.scrollWidth <= innerWidth
+        };
+      }, n);
+      if (!sp.box || !sp.afterTips || sp.rows !== sp.want || !sp.loaded || !sp.src || !sp.qn || !sp.wide)
+        fails.push(`${w}px ${n} species box: ${JSON.stringify(sp)}`);
+      await p.evaluate(() => document.querySelector('#view .sppbox .spprows .zoom').click());
+      const lb = await p.evaluate(() => !document.getElementById('lightbox').hidden);
+      if (!lb) fails.push(`${w}px ${n} species box: the photo does not open in the viewer`);
+      await p.keyboard.press('Escape');
+      if (errs.length) fails.push(`${w}px ${n} species box: ${errs.join(' | ')}`);
+    }
     // The hero photo of every genus sheet opens in the viewer, whichever photo is the genus's cover: a cover outside the
     // six photos a view shows was not in the viewer's list, and tapping it threw "reading 'view'" (REE-372). Once, at the
     // first width: the list does not depend on it.
