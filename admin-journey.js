@@ -9,7 +9,9 @@ const JOURNEY = {
   WIN: 20, // answers in the rolling "right" curve
   MIN: 3, // answers on a genus before it can be called easy or hard for the player
   TOP: 5, // genera in the easiest / hardest lists
-  DAYS: 60 // at most this many days in the per-day chart (the last ones)
+  DAYS: 60, // at most this many days in the per-day chart (the last ones)
+  PD: '4 Dec 2026', // from when the game logs the full prediction (pd, in the Context)
+  OFF: '6 Nov 2026' // from when the scoring record logs the format's offset
 };
 let JSORT = 'met';
 // First-meeting cards and Open all genera, from the player's saved progress (sheet userData, admin token): the app keeps
@@ -244,11 +246,12 @@ function journeyOf(R, L = slateOf(DATA)) {
   const slate = new Set(L || R.map(r => r[2])),
     G = {},
     acc = [],
-    exp = [],
     met = [],
     marks = [],
     mix = {},
     perDay = {};
+  // The expected curve: the full prediction (admin-journey-pure.js), raw where an answer has no scoring record.
+  const {exp, raw} = jExpCurve(R, JOURNEY.WIN);
   let seen = 0;
   R.forEach((r, i) => {
     const [, t, g, a, ok, , , e] = r;
@@ -271,11 +274,9 @@ function journeyOf(R, L = slateOf(DATA)) {
       const k = g + '|' + a;
       mix[k] = (mix[k] || 0) + 1;
     }
-    const L = R.slice(Math.max(0, i - JOURNEY.WIN + 1), i + 1),
-      E = L.filter(x => typeof x[7] === 'number');
+    const L = R.slice(Math.max(0, i - JOURNEY.WIN + 1), i + 1);
     // From the 5th answer: before, one answer moves the curve by 25 points or more.
     acc.push(i < 4 ? null : L.reduce((n, x) => n + x[4], 0) / L.length);
-    exp.push(i < 4 || !E.length ? null : E.reduce((n, x) => n + x[7], 0) / E.length);
     const d = new Date(t);
     d.setHours(0, 0, 0, 0);
     const dk = d.getTime(),
@@ -289,7 +290,7 @@ function journeyOf(R, L = slateOf(DATA)) {
   // Sessions: answers less than HEALTH.GAP minutes apart (admin.js sessionsOf, as Stops and Recent sessions count them).
   const S = sessionsOf(R).map(s => s.L);
   Object.values(G).forEach(s => (s.score = s.en ? s.res / s.en : null));
-  return {G, acc, exp, met, marks, mix, perDay, S, slate};
+  return {G, acc, exp, raw, met, marks, mix, perDay, S, slate};
 }
 
 // A line chart over the answers (x = answer number): series [{v: [...], cls}], y from 0 to top.
@@ -584,11 +585,14 @@ function renderJourney(name, anonId = '') {
   R.forEach((r, i) => {
     if (i && new Date(r[1]).toDateString() !== new Date(R[i - 1][1]).toDateString()) dayStarts.push([i, jDate(r[1])]);
   });
+  const [expFull, expRaw] = jExpLines(J),
+    hasRaw = expRaw.some(v => v != null);
   const prog = `<section class="adm-scard adm-jwide"><h3>Progress</h3>
-    <h4>Right answers, last ${JOURNEY.WIN} <span class="adm-jkey"><i class="acc"></i>right <i class="exp"></i>expected</span></h4>
+    <h4>Right answers, last ${JOURNEY.WIN} <span class="adm-jkey"><i class="acc"></i>right <i class="exp"></i>expected${hasRaw ? ' <i class="exp raw"></i>expected, format offset not logged' : ''}</span></h4>
     ${journeyChart(
       [
-        {v: J.exp.map(v => (v == null ? null : v * 100)), cls: 'exp'},
+        {v: expFull, cls: 'exp'},
+        {v: expRaw, cls: 'exp raw'},
         {v: J.acc.map(v => (v == null ? null : v * 100)), cls: 'acc'}
       ],
       100,
@@ -603,6 +607,7 @@ function renderJourney(name, anonId = '') {
         label: 'Right answers over time'
       }
     )}
+    <p class="adm-expnote">Expected is the chance the game gave each answer, format offset included (the full prediction). It is logged as such from ${JOURNEY.PD}; from ${JOURNEY.OFF} to then it is recomputed from the answer's logged scoring record. Before ${JOURNEY.OFF} only the raw chance exists, a few points too low (lighter dashes).</p>
     <h4>${jMany()} met${full ? ' and learned' : ''} <span class="adm-jkey"><i class="acc"></i>met ${J.marks.length}${of}${full ? ` <i class="lrn"></i>★ learned ${Object.keys(LRN).filter(g => J.slate.has(g)).length}${lrnUnknown ? ` (${lrnUnknown} learned before times were kept: not on the curve)` : ''}` : ''}</span></h4>
     ${journeyChart([{v: J.met, cls: 'met'}, ...(PG && !PG.err ? [{v: lrnSeries, cls: 'lrn'}] : [])], total, {
       ticks: [
