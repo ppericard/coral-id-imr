@@ -344,6 +344,13 @@ progress saved before the level falls back on the answer-weighted mean of the un
 at the next answer from that history (`levelSeed()`), so earlier answers keep counting. Taken once: the first answer
 saves the unit's own `th`. The progress itself is not carried over: each unit is proven by its own answers.
 
+**The player state, switched off** (`core.js` `stateParts`, `stateStep`, `stateScore`; LEARNING.md "The player state"):
+a mean and a variance per part (the player's root, the unit asked and the unit it starts from; a pooled node per level of
+a model handed in), one surprise per answer shared by the variances, in place of the two Elo steps. It runs only when a
+caller hands `scoreAnswer` the state's inputs (`q.st`) or `replayProgress` its `state` option: no game and no part of the
+sheet script does, so every score is the Elo's. A record scored with it holds `st` (`[mean, variance]`) beside `th`,
+and `abilityOf` then reads the state.
+
 **The aim.** The success the photos aim for follows the global level (`aimP`, `core.js` `aimOf` and `AIM`: 85% up to a
 level of 0.5, 75% from 1.5, linear between), and so does the shaky bar of the opening (`OPEN.P` + aimed − `PICKD.P`;
 LEARNING.md "Beginners and experts"). `photoSet()` draws the photos weighted around the target ability − `aimOff(k)`,

@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v271 (2026-12-08)
+
+The script's copy of `core.js` holds the player state of the engine's rewrite, switched off (REE-395, PR 6 of the ordered list Pierre approved on 2026-12-07 20:49 Manila): `stateParts`, `stateStep` and `stateScore` keep a mean and a variance per part and share one surprise per answer by the variances, in place of the two Elo steps, only when a caller hands `scoreAnswer` the state's inputs (`q.st`) or `replayProgress` its `state` option. Nothing in the script passes either, so `replay_`, `stats_`, the hold and the boards compute exactly as before: no rules version (rule D5), no gate (rule D4), no tab, no column. `replayProgress`'s `onAnswer` also receives the chance and the ability before each answer (`e`, `th`), which no reader of the script uses. Switching the state on is a separate step that appends a rules version, with Pierre's OK (`docs/decisions/2026-12-08-player-state-switched-off.md`)
+
 ## v270 (2026-12-08)
 
 The Answers' Context keeps the bracket's keys of an answer's selection record (`s`; `core.js` `selCheck`, `SEL_KEYS`): `tb`, the bracket's target when its running balance moved it off the aim; `of`, the chances of the question's offers (6 at most, the first the one draw's own, which is the baseline rule's question); `bf`, why no offer was in the band around the aim; and, when the baseline rule would have served an Again or a duel proposed before, `r0` its route and `s0` its `[unit, chance]`. They are logged only: no score, replay or rule reads them, so no rules version (rule D5). A script before this version leaves the new keys out and keeps the rest of the record, so the app needs no gate (rule D4). Part of REE-395: the bracket served in the photo quiz, Pierre, 2026-12-07 14:16 Manila, «ok» to "test both rules in shadow; given the urgency, serve the bracket as soon as the diagnosis supports it"

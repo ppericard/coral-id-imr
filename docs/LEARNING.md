@@ -227,6 +227,53 @@ right answer's time was netted of (`i`, "The player's time net of the photo's").
 hold) is kept by one recorder, `quiz.js` `recordAnswer`, which every game's answer takes (`quiz.js` `answer`, `live.js`
 `liveLog`).
 
+### The player state
+
+**Switched off.** The state of the engine's reference model (REE-395; the
+[decision](decisions/2026-12-08-player-state-switched-off.md)) is in the core and runs only where a caller asks for it:
+`scoreAnswer` with the state's inputs (`q.st`), `replayProgress` with its `state` option. No game and no part of the
+sheet script passes either, so every score is the Elo's (`tests/state.test.js`). Switching it on appends a rules version
+(rule D5) and needs Pierre's OK.
+
+- **A part is a mean and a variance**, in logits (`[mean, variance]`). The chance of a right answer is
+  g + (1 − g) · R · σ(η), η the sum of the question's parts. On the player's side: the root (the global level, which
+  starts at the subject's pooled mean), the unit the unit asked starts from when that unit has a part of its own, and
+  the unit asked, each a deviation from the one before, kept in the record as `st`. On the pooled side: one node per
+  level of the model handed in (`core.js` `stateParts`), a difficulty counted with a minus sign.
+- **A part never met is 0 relative to its parent, with its level's spread as its uncertainty** (Pierre's answer on the
+  coarser fallback): it predicts its parent's value, and its first answers weigh much.
+- **One surprise per answer** (`core.js` `stateStep`): the slope of the log-likelihood in η, and Fisher's information h,
+  never negative. Each part moves by its variance times the surprise, damped by 1 + V · h (V the sum of the variances),
+  and loses that share of its variance. The more uncertain part takes more of the answer: there is no step size.
+- **One recall lapse per question**: R, the recall after a break, multiplies the chance once, whatever the number of
+  parts.
+- **The answer clock.** Before an answer a part's variance grows by its process noise, so the state keeps listening
+  after many answers; nothing moves with the calendar (rule L1).
+- **The model is data** (`stateParts` `M`): the root's pooled mean, the two player spreads, the pooled levels switched
+  on with their nodes, the two process noises, and the practice curve when the fit has one. Every number is estimated
+  from the pooled answers by the offline fits (`tools/studies/ree395/rewrite-pr5/params.json`,
+  `tools/studies/ree395/rewrite-pr6/state.json`); nothing the game or the sheet loads holds one.
+- **What it leaves aside, on purpose**: the seconds of an answer and a smaller fault's size weigh no step (they are
+  step sizes set by hand; a smaller fault still weighs the bar), and the first-launch answer does not move the root's
+  start (its effect is a number nobody has estimated). Parts keep no covariance between them.
+
+**The replay on the real log** (rule L12; sheet rows 4268 to 11748, read on 2026-12-08;
+[the note](reviews/2026-12-08-engine-rewrite-pr6-state.md) has the bands, the formats and the method). Each test player
+(100 answers or more) is predicted from the first row of the extract, the pooled side fitted on the other players.
+"Today" is today's scorer replayed the same way, "logged" the Expected the app logged then.
+
+| | Players, answers | Log-loss: state, today, logged | Calibration gap | Today − state [95%], better / worse, p | Logged − state, better / worse, p |
+| --- | --- | --- | --- | --- | --- |
+| Corals | 10, 4,445 | 0.4833, 0.4896, 0.4846 | 0.015, 0.028, 0.030 | +0.0063 [+0.0005, +0.0122], 7 / 3, 0.041 | +0.0013, 6 / 4, 0.71 |
+| Fish | 9, 2,569 | 0.3787, 0.4097, 0.3930 | 0.027, 0.063, 0.046 | +0.0310 [+0.0020, +0.0601], 9 / 0, 0.004 | +0.0143, 8 / 1, 0.035 |
+
+The sea slugs have no measured level, so no model. Two readings the state does not get right: the burst after new units
+(corals, right minus expected after 2 new units in the last 20 answers: −1.5 points for the state, −0.4 today, −1.3
+logged, device means; after 3 or more −3.8, −2.1, −3.6) and the return of a photo the device missed (corals, 287
+answers: the state expects 5.0 points too much, today 1.0, logged 1.7), because it has no part for the photo or the
+memory of it. A practice curve and a photo-memory level were tried as further estimated parts; neither predicts the
+players left out better beyond chance, so both are off.
+
 ### Response time
 
 A right answer given faster than the player's usual is stronger evidence than a slow one (rule L1: time is evidence
