@@ -1,0 +1,1146 @@
+{
+ "conventions": {
+  "huber": 1.345,
+  "link_bounds_log10": [
+   -2.5,
+   0.0
+  ],
+  "min_cell": 20,
+  "sd_floor": 0.02
+ },
+ "explore_kappa": null,
+ "log": {
+  "first_row": 4268,
+  "last_row": 11748,
+  "tab": "Answers"
+ },
+ "rule": {
+  "alpha": 0.05,
+  "correction": "step-down max-T",
+  "families": {
+   "enlarging": [
+    "E",
+    "EX"
+   ],
+   "time links": [
+    "R",
+    "W",
+    "X"
+   ],
+   "time side": [
+    "U",
+    "P"
+   ]
+  },
+  "min_answers": 100,
+  "min_enlarged": 10,
+  "min_players": 5
+ },
+ "subjects": {
+  "coral": {
+   "answers": 4660,
+   "check": {
+    "max_abs_diff": 0.0,
+    "ok": true
+   },
+   "counts": {
+    "enlarged": 399,
+    "marked": 4660,
+    "seconds": 4657,
+    "timed": 4231,
+    "typed": 33
+   },
+   "devices": 16,
+   "enl_side": {
+    "a0": -2.78146,
+    "nll": {
+     "habit": 0.31364,
+     "photos": 0.31017
+    },
+    "photos_gain": {
+     "better": 7,
+     "ci95": [
+      0.00071,
+      0.00623
+     ],
+     "mean": 0.00347,
+     "p": 0.01562,
+     "p1": 0.00781,
+     "players": 10,
+     "worse": 3
+    },
+    "q_a": 0.00814,
+    "sd_a": 1.25327,
+    "sd_ep": 0.53213
+   },
+   "enlarging_players": 8,
+   "families": {
+    "enlarging": {
+     "on": [],
+     "steps": [
+      {
+       "not_testable": [],
+       "on": null,
+       "tested": [
+        {
+         "better": 5,
+         "ci95": [
+          -0.001,
+          0.00019
+         ],
+         "mean": -0.00041,
+         "on_top_of": [],
+         "p": 0.20312,
+         "p1": 0.90039,
+         "p_maxt": 0.90039,
+         "part": "E",
+         "passes": false,
+         "players": 10,
+         "size_median": 0.0479,
+         "size_range": [
+          0.0,
+          0.22481
+         ],
+         "size_zero_folds": 1,
+         "t": -1.53856,
+         "train_gain_median": 1e-05,
+         "worse": 4
+        },
+        {
+         "better": 7,
+         "ci95": [
+          -0.00045,
+          0.00298
+         ],
+         "mean": 0.00127,
+         "on_top_of": [],
+         "p": 0.12695,
+         "p1": 0.06348,
+         "p_maxt": 0.12402,
+         "part": "EX",
+         "passes": false,
+         "players": 10,
+         "size_median": 0.85945,
+         "size_range": [
+          0.68479,
+          0.98228
+         ],
+         "size_zero_folds": 0,
+         "t": 1.67456,
+         "train_gain_median": 0.00123,
+         "worse": 3
+        }
+       ]
+      }
+     ]
+    },
+    "time links": {
+     "on": [],
+     "steps": [
+      {
+       "not_testable": [],
+       "on": null,
+       "tested": [
+        {
+         "better": 5,
+         "ci95": [
+          -0.0017,
+          0.00117
+         ],
+         "mean": -0.00026,
+         "on_top_of": [],
+         "p": 0.69531,
+         "p1": 0.65332,
+         "p_maxt": 0.85156,
+         "part": "R",
+         "passes": false,
+         "players": 10,
+         "size_median": 0.10778,
+         "size_range": [
+          0.09099,
+          0.1529
+         ],
+         "size_zero_folds": 0,
+         "t": -0.41108,
+         "train_gain_median": 0.00044,
+         "worse": 5
+        },
+        {
+         "better": 3,
+         "ci95": [
+          -0.00132,
+          0.00076
+         ],
+         "mean": -0.00028,
+         "on_top_of": [],
+         "p": 0.54883,
+         "p1": 0.72656,
+         "p_maxt": 0.85156,
+         "part": "W",
+         "passes": false,
+         "players": 10,
+         "size_median": 0.1254,
+         "size_range": [
+          0.09099,
+          0.1443
+         ],
+         "size_zero_folds": 0,
+         "t": -0.60432,
+         "train_gain_median": 0.00023,
+         "worse": 7
+        },
+        {
+         "better": 6,
+         "ci95": [
+          -0.00019,
+          0.00208
+         ],
+         "mean": 0.00095,
+         "on_top_of": [],
+         "p": 0.08984,
+         "p1": 0.04492,
+         "p_maxt": 0.12891,
+         "part": "X",
+         "passes": false,
+         "players": 10,
+         "size_median": 0.97149,
+         "size_range": [
+          0.95427,
+          0.98228
+         ],
+         "size_zero_folds": 0,
+         "t": 1.88682,
+         "train_gain_median": 0.00045,
+         "worse": 4
+        }
+       ]
+      }
+     ]
+    },
+    "time side": {
+     "on": [
+      "U"
+     ],
+     "steps": [
+      {
+       "on": "U",
+       "tested": [
+        {
+         "better": 10,
+         "ci95": [
+          0.01455,
+          0.03826
+         ],
+         "mean": 0.0264,
+         "on_top_of": [],
+         "p": 0.00195,
+         "p1": 0.00098,
+         "p_maxt": 0.00098,
+         "part": "U",
+         "passes": true,
+         "players": 10,
+         "t": 5.03706,
+         "worse": 0
+        },
+        {
+         "better": 9,
+         "ci95": [
+          0.0038,
+          0.02369
+         ],
+         "mean": 0.01374,
+         "on_top_of": [],
+         "p": 0.01367,
+         "p1": 0.00684,
+         "p_maxt": 0.00684,
+         "part": "P",
+         "passes": true,
+         "players": 10,
+         "t": 3.12622,
+         "worse": 1
+        }
+       ]
+      },
+      {
+       "on": null,
+       "tested": [
+        {
+         "better": 7,
+         "ci95": [
+          -0.00232,
+          0.0122
+         ],
+         "mean": 0.00494,
+         "on_top_of": [
+          "U"
+         ],
+         "p": 0.13477,
+         "p1": 0.06738,
+         "p_maxt": 0.06738,
+         "part": "P",
+         "passes": false,
+         "players": 10,
+         "t": 1.53935,
+         "worse": 3
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "judged": 4445,
+   "logloss": {
+    "logged": 0.48458,
+    "state": 0.4833,
+    "today": 0.48964,
+    "today_no_time_weight": 0.49004
+   },
+   "readings": {
+    "answer_information": {
+     "median": 0.08691,
+     "q10": 0.05066,
+     "q90": 0.14811
+    },
+    "enl_next": {
+     "better": 5,
+     "ci95": [
+      -0.0404,
+      0.08669
+     ],
+     "mean": 0.02315,
+     "p": 0.48438,
+     "p1": 0.24219,
+     "players": 8,
+     "worse": 3
+    },
+    "enl_own_logged": {
+     "better": 3,
+     "ci95": [
+      -0.15365,
+      0.01207
+     ],
+     "mean": -0.07079,
+     "p": 0.09375,
+     "p1": 0.95703,
+     "players": 8,
+     "worse": 5
+    },
+    "enl_own_state": {
+     "better": 2,
+     "ci95": [
+      -0.18912,
+      0.00306
+     ],
+     "mean": -0.09303,
+     "p": 0.05469,
+     "p1": 0.97656,
+     "players": 8,
+     "worse": 6
+    },
+    "formats": {
+     "again": {
+      "answers": 708,
+      "better": 3,
+      "ci95": [
+       -0.13692,
+       0.06735
+      ],
+      "mean": -0.03479,
+      "p": 0.44922,
+      "p1": 0.77734,
+      "players": 9,
+      "worse": 6
+     },
+     "duel": {
+      "answers": 508,
+      "players": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "exam": {
+      "answers": 3,
+      "players": 0,
+      "verdict": "the measure cannot tell"
+     },
+     "k2": {
+      "answers": 1029,
+      "better": 2,
+      "ci95": [
+       -0.09085,
+       0.05756
+      ],
+      "mean": -0.01664,
+      "p": 0.59375,
+      "p1": 0.71094,
+      "players": 7,
+      "worse": 5
+     },
+     "k3": {
+      "answers": 166,
+      "players": 3,
+      "verdict": "the measure cannot tell"
+     },
+     "k4": {
+      "answers": 1465,
+      "better": 0,
+      "ci95": [
+       -0.22453,
+       -0.1008
+      ],
+      "mean": -0.16266,
+      "p": 0.00195,
+      "p1": 1.0,
+      "players": 10,
+      "worse": 10
+     },
+     "qduel": {
+      "answers": 143,
+      "players": 4,
+      "verdict": "the measure cannot tell"
+     },
+     "typed": {
+      "answers": 0,
+      "players": 0,
+      "verdict": "the measure cannot tell"
+     }
+    },
+    "high": {
+     "answers": 0,
+     "players": 0
+    },
+    "high_never_missed_next_answer": {
+     "players": 0,
+     "verdict": "the measure cannot tell"
+    },
+    "high_next_after_right": {
+     "players": 0,
+     "verdict": "the measure cannot tell"
+    },
+    "never_missed": {
+     "answers": 746,
+     "misses": 119
+    },
+    "never_missed_next_answer": {
+     "better": 3,
+     "ci95": [
+      -0.17817,
+      0.01256
+     ],
+     "mean": -0.08281,
+     "p": 0.07812,
+     "p1": 0.96191,
+     "players": 10,
+     "worse": 7
+    },
+    "never_missed_next_time": {
+     "better": 8,
+     "ci95": [
+      0.11018,
+      0.52218
+     ],
+     "mean": 0.31618,
+     "p": 0.01172,
+     "p1": 0.00586,
+     "players": 9,
+     "worse": 1
+    },
+    "next_after_right": {
+     "better": 4,
+     "ci95": [
+      -0.04909,
+      0.01144
+     ],
+     "mean": -0.01883,
+     "p": 0.19922,
+     "p1": 0.90137,
+     "players": 10,
+     "worse": 6
+    },
+    "next_after_right_pace_only": {
+     "better": 3,
+     "ci95": [
+      -0.04402,
+      0.00659
+     ],
+     "mean": -0.01871,
+     "p": 0.12891,
+     "p1": 0.93652,
+     "players": 10,
+     "worse": 7
+    },
+    "next_after_wrong": {
+     "better": 4,
+     "ci95": [
+      -0.08759,
+      0.0585
+     ],
+     "mean": -0.01454,
+     "p": 0.64062,
+     "p1": 0.68359,
+     "players": 8,
+     "worse": 4
+    },
+    "own_z_n_pl": {
+     "better": 1,
+     "ci95": [
+      -0.13908,
+      -0.05388
+     ],
+     "mean": -0.09648,
+     "p": 0.00391,
+     "p1": 0.99902,
+     "players": 10,
+     "worse": 9
+    },
+    "own_z_n_ps": {
+     "better": 1,
+     "ci95": [
+      -0.15468,
+      -0.06062
+     ],
+     "mean": -0.10765,
+     "p": 0.00391,
+     "p1": 0.99902,
+     "players": 10,
+     "worse": 9
+    },
+    "own_z_s_pl": {
+     "better": 0,
+     "ci95": [
+      -0.1377,
+      -0.05975
+     ],
+     "mean": -0.09873,
+     "p": 0.00195,
+     "p1": 1.0,
+     "players": 10,
+     "worse": 10
+    },
+    "own_z_s_ps": {
+     "better": 0,
+     "ci95": [
+      -0.15095,
+      -0.06786
+     ],
+     "mean": -0.10941,
+     "p": 0.00195,
+     "p1": 1.0,
+     "players": 10,
+     "worse": 10
+    },
+    "pace_vs_eta_spearman": -0.0303,
+    "seconds_on_eta_right": {
+     "better": 0,
+     "ci95": [
+      -0.18484,
+      -0.07717
+     ],
+     "mean": -0.13101,
+     "p": 0.00195,
+     "p1": 1.0,
+     "players": 10,
+     "worse": 10
+    },
+    "seconds_on_eta_wrong": {
+     "better": 8,
+     "ci95": [
+      -0.03809,
+      0.17094
+     ],
+     "mean": 0.06643,
+     "p": 0.17578,
+     "p1": 0.08789,
+     "players": 9,
+     "worse": 1
+    },
+    "terciles": {
+     "cuts": [
+      -0.26109,
+      0.21412
+     ],
+     "fast": {
+      "answers": 1340,
+      "expected": 0.77564,
+      "lower": 0,
+      "players": 10,
+      "right": 0.85522,
+      "right_minus_expected": 0.08413
+     },
+     "mid": {
+      "answers": 1341,
+      "expected": 0.76566,
+      "lower": 0,
+      "players": 10,
+      "right": 0.80537,
+      "right_minus_expected": 0.04443
+     },
+     "slow": {
+      "answers": 1341,
+      "expected": 0.75421,
+      "lower": 10,
+      "players": 10,
+      "right": 0.69724,
+      "right_minus_expected": -0.06587
+     }
+    },
+    "typed": {
+     "answers": 33,
+     "median_seconds": 7.5,
+     "players_with_20": 0,
+     "right": 0.69697,
+     "verdict": "the measure cannot tell"
+    }
+   },
+   "test": 10,
+   "time_side": {
+    "nll": {
+     "P": -0.05194,
+     "U": -0.0646,
+     "UP": -0.06954,
+     "pace": -0.0382
+    },
+    "q_s": 0.00056,
+    "resid_sd": {
+     "cell": 0.69399,
+     "net": 0.62147,
+     "pace": 0.64353
+    },
+    "sd_s": 0.44825,
+    "sd_tp": 0.0,
+    "sd_tu": 0.13515,
+    "sig2": 0.22863
+   },
+   "today_rule": {
+    "better": 5,
+    "ci95": [
+     -0.00169,
+     0.00248
+    ],
+    "mean": 0.00039,
+    "p": 0.66797,
+    "p1": 0.33398,
+    "players": 10,
+    "worse": 5
+   }
+  },
+  "fish": {
+   "answers": 2644,
+   "check": {
+    "max_abs_diff": 0.0,
+    "ok": true
+   },
+   "counts": {
+    "enlarged": 29,
+    "marked": 2644,
+    "seconds": 2634,
+    "timed": 2511,
+    "typed": 95
+   },
+   "devices": 12,
+   "enl_side": {
+    "a0": -5.89766,
+    "nll": {
+     "habit": 0.07116,
+     "photos": 0.07307
+    },
+    "photos_gain": {
+     "better": 5,
+     "ci95": [
+      -0.00642,
+      0.00261
+     ],
+     "mean": -0.0019,
+     "p": 0.74609,
+     "p1": 0.62891,
+     "players": 9,
+     "worse": 4
+    },
+    "q_a": 0.00031,
+    "sd_a": 1.04244,
+    "sd_ep": 0.0
+   },
+   "enlarging_players": 1,
+   "families": {
+    "enlarging": {
+     "on": [],
+     "verdict": "the measure cannot tell"
+    },
+    "time links": {
+     "on": [],
+     "steps": [
+      {
+       "not_testable": [],
+       "on": null,
+       "tested": [
+        {
+         "better": 6,
+         "ci95": [
+          -0.00591,
+          0.00361
+         ],
+         "mean": -0.00115,
+         "on_top_of": [],
+         "p": 0.57812,
+         "p1": 0.71289,
+         "p_maxt": 0.88867,
+         "part": "R",
+         "passes": false,
+         "players": 9,
+         "size_median": 0.12318,
+         "size_range": [
+          0.02296,
+          0.27224
+         ],
+         "size_zero_folds": 0,
+         "t": -0.55658,
+         "train_gain_median": 0.00028,
+         "worse": 3
+        },
+        {
+         "better": 1,
+         "ci95": [
+          -0.0082,
+          0.00193
+         ],
+         "mean": -0.00314,
+         "on_top_of": [],
+         "p": 0.07812,
+         "p1": 0.96875,
+         "p_maxt": 0.96875,
+         "part": "W",
+         "passes": false,
+         "players": 9,
+         "size_median": -0.00557,
+         "size_range": [
+          -0.28529,
+          0.07681
+         ],
+         "size_zero_folds": 2,
+         "t": -1.42833,
+         "train_gain_median": 1e-05,
+         "worse": 6
+        },
+        {
+         "better": 6,
+         "ci95": [
+          -0.0004,
+          0.00296
+         ],
+         "mean": 0.00128,
+         "on_top_of": [],
+         "p": 0.13672,
+         "p1": 0.06836,
+         "p_maxt": 0.13281,
+         "part": "X",
+         "passes": false,
+         "players": 9,
+         "size_median": 0.98228,
+         "size_range": [
+          0.95427,
+          0.98228
+         ],
+         "size_zero_folds": 0,
+         "t": 1.75093,
+         "train_gain_median": 0.00084,
+         "worse": 3
+        }
+       ]
+      }
+     ]
+    },
+    "time side": {
+     "on": [
+      "U"
+     ],
+     "steps": [
+      {
+       "on": "U",
+       "tested": [
+        {
+         "better": 9,
+         "ci95": [
+          0.01849,
+          0.05805
+         ],
+         "mean": 0.03827,
+         "on_top_of": [],
+         "p": 0.00391,
+         "p1": 0.00195,
+         "p_maxt": 0.00391,
+         "part": "U",
+         "passes": true,
+         "players": 9,
+         "t": 4.4615,
+         "worse": 0
+        },
+        {
+         "better": 7,
+         "ci95": [
+          -0.0,
+          0.00633
+         ],
+         "mean": 0.00317,
+         "on_top_of": [],
+         "p": 0.0625,
+         "p1": 0.03125,
+         "p_maxt": 0.03125,
+         "part": "P",
+         "passes": true,
+         "players": 9,
+         "t": 2.30427,
+         "worse": 2
+        }
+       ]
+      },
+      {
+       "on": null,
+       "tested": [
+        {
+         "better": 5,
+         "ci95": [
+          -0.00175,
+          0.00095
+         ],
+         "mean": -0.0004,
+         "on_top_of": [
+          "U"
+         ],
+         "p": 0.51562,
+         "p1": 0.74414,
+         "p_maxt": 0.74414,
+         "part": "P",
+         "passes": false,
+         "players": 9,
+         "t": -0.68099,
+         "worse": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "judged": 2569,
+   "logloss": {
+    "logged": 0.393,
+    "state": 0.37869,
+    "today": 0.40973,
+    "today_no_time_weight": 0.41094
+   },
+   "readings": {
+    "answer_information": {
+     "median": 0.07342,
+     "q10": 0.02835,
+     "q90": 0.13736
+    },
+    "enl_next": {
+     "players": 1,
+     "verdict": "the measure cannot tell"
+    },
+    "enl_own_logged": {
+     "players": 1,
+     "verdict": "the measure cannot tell"
+    },
+    "enl_own_state": {
+     "players": 1,
+     "verdict": "the measure cannot tell"
+    },
+    "formats": {
+     "again": {
+      "answers": 293,
+      "better": 1,
+      "ci95": [
+       -0.2306,
+       0.03992
+      ],
+      "mean": -0.09534,
+      "p": 0.04688,
+      "p1": 0.98438,
+      "players": 7,
+      "worse": 6
+     },
+     "duel": {
+      "answers": 12,
+      "players": 0,
+      "verdict": "the measure cannot tell"
+     },
+     "exam": {
+      "answers": 19,
+      "players": 0,
+      "verdict": "the measure cannot tell"
+     },
+     "k2": {
+      "answers": 366,
+      "better": 0,
+      "ci95": [
+       -0.15545,
+       -0.01175
+      ],
+      "mean": -0.0836,
+      "p": 0.0625,
+      "p1": 1.0,
+      "players": 5,
+      "worse": 5
+     },
+     "k3": {
+      "answers": 4,
+      "players": 0,
+      "verdict": "the measure cannot tell"
+     },
+     "k4": {
+      "answers": 1595,
+      "better": 0,
+      "ci95": [
+       -0.25201,
+       -0.08565
+      ],
+      "mean": -0.16883,
+      "p": 0.00391,
+      "p1": 1.0,
+      "players": 9,
+      "worse": 9
+     },
+     "qduel": {
+      "answers": 147,
+      "players": 3,
+      "verdict": "the measure cannot tell"
+     },
+     "typed": {
+      "answers": 0,
+      "players": 0,
+      "verdict": "the measure cannot tell"
+     }
+    },
+    "high": {
+     "answers": 888,
+     "players": 3
+    },
+    "high_never_missed_next_answer": {
+     "players": 3,
+     "verdict": "the measure cannot tell"
+    },
+    "high_next_after_right": {
+     "players": 3,
+     "verdict": "the measure cannot tell"
+    },
+    "never_missed": {
+     "answers": 907,
+     "misses": 68
+    },
+    "never_missed_next_answer": {
+     "better": 4,
+     "ci95": [
+      -0.08513,
+      0.13454
+     ],
+     "mean": 0.02471,
+     "p": 0.79297,
+     "p1": 0.39648,
+     "players": 9,
+     "worse": 5
+    },
+    "never_missed_next_time": {
+     "better": 9,
+     "ci95": [
+      0.16074,
+      0.36336
+     ],
+     "mean": 0.26205,
+     "p": 0.00391,
+     "p1": 0.00195,
+     "players": 9,
+     "worse": 0
+    },
+    "next_after_right": {
+     "better": 2,
+     "ci95": [
+      -0.02971,
+      0.01487
+     ],
+     "mean": -0.00742,
+     "p": 0.48438,
+     "p1": 0.75977,
+     "players": 9,
+     "worse": 7
+    },
+    "next_after_right_pace_only": {
+     "better": 2,
+     "ci95": [
+      -0.04214,
+      0.01234
+     ],
+     "mean": -0.0149,
+     "p": 0.23828,
+     "p1": 0.88281,
+     "players": 9,
+     "worse": 7
+    },
+    "next_after_wrong": {
+     "better": 6,
+     "ci95": [
+      -0.02185,
+      0.08847
+     ],
+     "mean": 0.03331,
+     "p": 0.14062,
+     "p1": 0.07031,
+     "players": 7,
+     "worse": 1
+    },
+    "own_z_n_pl": {
+     "better": 0,
+     "ci95": [
+      -0.1359,
+      -0.05639
+     ],
+     "mean": -0.09614,
+     "p": 0.00391,
+     "p1": 1.0,
+     "players": 9,
+     "worse": 9
+    },
+    "own_z_n_ps": {
+     "better": 0,
+     "ci95": [
+      -0.16,
+      -0.0741
+     ],
+     "mean": -0.11705,
+     "p": 0.00391,
+     "p1": 1.0,
+     "players": 9,
+     "worse": 9
+    },
+    "own_z_s_pl": {
+     "better": 0,
+     "ci95": [
+      -0.14122,
+      -0.06335
+     ],
+     "mean": -0.10229,
+     "p": 0.00391,
+     "p1": 1.0,
+     "players": 9,
+     "worse": 9
+    },
+    "own_z_s_ps": {
+     "better": 0,
+     "ci95": [
+      -0.15616,
+      -0.07769
+     ],
+     "mean": -0.11693,
+     "p": 0.00391,
+     "p1": 1.0,
+     "players": 9,
+     "worse": 9
+    },
+    "pace_vs_eta_spearman": -0.25,
+    "seconds_on_eta_right": {
+     "better": 2,
+     "ci95": [
+      -0.14393,
+      0.01753
+     ],
+     "mean": -0.0632,
+     "p": 0.12891,
+     "p1": 0.9375,
+     "players": 9,
+     "worse": 7
+    },
+    "seconds_on_eta_wrong": {
+     "better": 6,
+     "ci95": [
+      0.01013,
+      0.27722
+     ],
+     "mean": 0.14368,
+     "p": 0.04688,
+     "p1": 0.02344,
+     "players": 7,
+     "worse": 1
+    },
+    "terciles": {
+     "cuts": [
+      -0.22068,
+      0.22526
+     ],
+     "fast": {
+      "answers": 812,
+      "expected": 0.84151,
+      "lower": 0,
+      "players": 9,
+      "right": 0.92857,
+      "right_minus_expected": 0.08339
+     },
+     "mid": {
+      "answers": 812,
+      "expected": 0.85211,
+      "lower": 0,
+      "players": 9,
+      "right": 0.9064,
+      "right_minus_expected": 0.06203
+     },
+     "slow": {
+      "answers": 812,
+      "expected": 0.83205,
+      "lower": 9,
+      "players": 9,
+      "right": 0.77217,
+      "right_minus_expected": -0.05989
+     }
+    },
+    "typed": {
+     "answers": 95,
+     "median_seconds": 5.9,
+     "players_with_20": 2,
+     "right": 0.89474,
+     "verdict": "the measure cannot tell"
+    }
+   },
+   "test": 9,
+   "time_side": {
+    "nll": {
+     "P": -0.02095,
+     "U": -0.05606,
+     "UP": -0.05566,
+     "pace": -0.01779
+    },
+    "q_s": 0.00046,
+    "resid_sd": {
+     "cell": 0.70972,
+     "net": 0.64097,
+     "pace": 0.66357
+    },
+    "sd_s": 0.29617,
+    "sd_tp": 0.0,
+    "sd_tu": 0.18297,
+    "sig2": 0.21026
+   },
+   "today_rule": {
+    "better": 7,
+    "ci95": [
+     -0.00041,
+     0.00284
+    ],
+    "mean": 0.00121,
+    "p": 0.10547,
+    "p1": 0.05273,
+    "players": 9,
+    "worse": 2
+   }
+  },
+  "seaslug": {
+   "answers": 168,
+   "counts": {
+    "enlarged": 0,
+    "marked": 168,
+    "seconds": 168,
+    "timed": 164,
+    "typed": 4
+   },
+   "devices": 2,
+   "test": 0,
+   "verdict": "the measure cannot tell"
+  }
+ },
+ "v": 1
+}
