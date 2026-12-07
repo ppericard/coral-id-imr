@@ -67,7 +67,9 @@ read (`pool`, `files`).
     come from the Coral Finder, not IMR), `sum` short description, `plain` plain sentence, `mn`
     mnemonic, `crit` Coral Finder criteria, `tr` and `trs` trait ids (`trs`: only some species), `look` look-alikes,
     `lsrc` source of each pair, `ap` and `apsrc` the pairs' tell-apart lines and their sources, `sl` slide numbers,
-    `info` other sources, `views` and `more` photo lists, `cover`, `cm` how common near Dauin, `root` the name's roots;
+    `info` other sources, `views` and `more` photo lists, `cover`, `cm` how common near Dauin, `root` the name's roots,
+    `tax` its species notes (`spp` the box of species that look different) and `qn` the instance's line under its ID
+    tips ([data.md › Species notes](spec/data.md#species-notes));
   - a photo: `f` file stem in `img/`, `ar` width over height, `a` author credit, `lic` licence, `o` page of the
     original, `src` online original, `r: 1` not downloaded yet, `t` species, `own` Pierre's own photo, `loc`
     (`dauin`, `ph`, `world`), `gid: 1` not Research Grade, `skel: 1` a skeleton photo (never shown, rule P6).

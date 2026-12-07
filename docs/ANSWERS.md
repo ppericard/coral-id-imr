@@ -3012,3 +3012,16 @@ his remarks that answer no question are left out (the report keeps them).
   them takes the least seen. Q463 was posed but already settled by his words of 2026-11-23 19:23 (amended by none).
   Applied: docs/decisions/2026-12-05-reserve-take-back.md, docs/spec/reserve.md, docs/LEARNING.md "The reserve in the
   game" (the take-back, PR 1 of REE-248); the reserve's size is PR 2.
+
+## 2026-12-07
+
+- **14:05, Heliofungia's two species (REE-397, questions (a)-(d) of
+  docs/reviews/2026-12-05-heliofungia-two-species.md).** (a) «ok»: storage B, one new optional genus field plus one
+  "both at Dauin" line in the IMR instance's layer. (b) «ok»: T1, IMR's ID tips stay verbatim with our sourced line
+  under them. (c) «oui!»: the warning replaces the decisive line on the feedback, plus a once-per-account card showing
+  both species side by side (PR 2 of REE-397). (d) «oui»: the reading of Dauin's tips and the general tips confirmed.
+  On the box: «Oui, et il faut aussi les photos des 2 espèces sur la fiche du coup. Une description en texte c'est pas
+  très parlant, des photos c'est mieux»: the genus sheet's box shows one photo of each species beside its line.
+  Applied: docs/decisions/2026-12-07-species-notes.md, docs/spec/data.md "Species notes", `tools/species_notes.json`
+  (PR 1 of REE-397: the field, its writer, the sheet's box, the line under the tips, the plain sentence, `sum` and the
+  Fungia pair line); the feedback and the card are PR 2.
