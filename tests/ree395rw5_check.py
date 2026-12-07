@@ -38,7 +38,7 @@ def world(rng):
             eta = 1.0 + a + d[u] - b_u[u] - b_s[u, s]
             g = 1 / k
             y = int(rng.random() < g + (1 - g) / (1 + math.exp(-eta)))
-            rows.append({'p': f'P{p + 1}', 's': 'made-up', 'u': f'u{u}', 'fmt': 'k4' if k == 4 else 'again', 'k': k, 'y': y,
+            rows.append({'p': f'P{p + 1}', 's': 'made-up', 'u': f'u{u}', 'fmt': 'k4' if k == 4 else 'again', 'g': 1 / k, 'y': y,
                          'sp': f'u{u} s{s}', 'lin': {'Family': f'l:{u % 5}', 'Noise': f'l:n{noise[u, s]}'}, 'tags': {},
                          'np': i, 'nu': seen.get(u, 0)})
             seen[u] = seen.get(u, 0) + 1

@@ -26,7 +26,8 @@ order of first appearance, and never reaches the export; rows without a device (
   difficulty (positive: harder than its parent). Aggregates only, no player data.
 - `levelfit.py --check`: changes nothing; exit 1 when `params.json` disagrees with the repository.
 
-**The model.** One answer: `P(right) = g + (1 − g) σ(η)`, `g` 1 over the names shown and 0 for a name typed;
+**The model.** One answer: `P(right) = g + (1 − g) σ(η)`, `g` the guess rate the game logged (`core.js` `guessOf`: 1 over the plausible names, which a `|k2` or `|k3` mode gives
+when fewer than the names shown) and 0 for a name typed;
 `η = c + b1 log(1 + earlier answers in the subject) + b2 log(1 + earlier answers on the unit) + a_player +
 d_(player, unit) + f_format − Σ β_node`, the sum over the pooled levels switched in. `c` is the subject's root. Every
 other part is a deviation of mean 0 with one spread per level, estimated from the answers. A node with no answer is 0

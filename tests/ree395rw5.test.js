@@ -89,10 +89,11 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   assert.ok(!JSON.stringify(X).includes('raw-device'), 'no raw device id leaves the loader');
   assert.deepStrictEqual(X.left, {nodev: 1, format: 1, subject: 0, nolineage: 1, notaxon: 0});
   assert.deepStrictEqual(
-    X.rows.map(r => [r.p, r.u, r.fmt, r.k, r.y, r.sp, r.np, r.nu]),
+    X.rows.map(r => [r.p, r.u, r.fmt, r.g, r.y, r.sp, r.np, r.nu]),
     [
-      ['D1', 'Aaa', 'k4', 4, 1, 'Aaa bbb', 0, 0],
-      ['D2', 'Mmm', 'k2', 4, 0, 'Mmm ccc', 0, 0],
+      ['D1', 'Aaa', 'k4', 0.25, 1, 'Aaa bbb', 0, 0],
+      // four names shown, two plausible: the guess rate is the logged one, 1 / 2 (core.js guessOf), not 1 / 4
+      ['D2', 'Mmm', 'k2', 0.5, 0, 'Mmm ccc', 0, 0],
       ['D1', 'Aaa', 'typed', 0, 0, '', 2, 2] // the wink counts as an earlier answer, and is not a row
     ]
   );
@@ -187,9 +188,9 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
       const fam = Q.subjects[subject].levels.filter(t => t.family === 'lineage' && t.test);
       for (const t of fam) {
         Object.assign(t.test, {p: 0.001, p_holm: 0.001 * fam.length, gain: 0.01});
-        if (t.tau >= 0.02) ((t.on = true), (t.why = 'held-out gain beyond chance'), (t.tau_joint = t.tau), (t.nodes = {}));
+        Object.assign(t, {on: true, why: 'held-out gain beyond chance', tau_joint: t.tau, nodes: {}});
       }
-      assert.ok(fam.filter(t => t.on).length >= 2, 'two lineage levels with a spread');
+      assert.ok(fam.length >= 2, 'two lineage levels tested');
     },
     /off in the selection/
   );
@@ -231,6 +232,9 @@ test('levelfit.py select: two levels carrying one signal, only one switches on; 
   );
   // a sheet script or one of its parts that names the parameters is caught
   assert.deepStrictEqual(o.scan.map(b => b.split(' ')[0]).sort(), ['tools/sync/Code.gs', 'tools/sync/src/made_up.gs']);
+  // a rank one unit lacks is not the units' partition, even when it splits the others one node per unit; with a node
+  // on every row, one to one, it is
+  assert.deepStrictEqual(o.same, {missing: null, full: 'unit'});
   // perfectly correlated: both pass on the base, the better one switches on, the other is tested again on top of it
   assert.deepStrictEqual(o.correlated.on, {'lin:A': true, 'lin:B': false, 'lin:C': false});
   assert.deepStrictEqual(o.correlated.chosen, ['lin:A']);

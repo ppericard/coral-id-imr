@@ -152,7 +152,7 @@ function rowsOf(B, S) {
               whole: oneValue(ph, f => (metaF[f] || [])[3])
             }
           : {};
-    rows.push({p, s, u, rk: v[1] || '', fmt, k: ch.length, y: c[2] === '1' ? 1 : 0, sp, lin, tags, np, nu});
+    rows.push({p, s, u, rk: v[1] || '', fmt, g: C.guessOf(mode, ch.join(' ')), y: c[2] === '1' ? 1 : 0, sp, lin, tags, np, nu});
   }
   return {rows, left, nodes, devices: dmap.size};
 }

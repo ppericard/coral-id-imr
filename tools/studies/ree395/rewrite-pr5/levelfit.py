@@ -5,7 +5,8 @@ reads its output.
 Model, one answer of player p on a question of unit u (Q316's form, tools/studies/q316/fit.py, whose estimator this
 tool calls: maximum marginal likelihood under the Laplace approximation):
 
-    P(right) = g + (1 - g) sig(eta),   g = 1 / (names shown), 0 for a name typed
+    P(right) = g + (1 - g) sig(eta),   g the guess rate the game logged (core.js guessOf: 1 over the plausible names,
+                                       |kN in the mode when fewer than the names shown), 0 for a name typed
     eta = c + b1 log(1 + earlier answers in the subject) + b2 log(1 + earlier answers on the unit)
           + a_p + d_(p, u) + f_format
           - sum over the pooled levels switched in of beta_(the question's node at that level)
@@ -109,7 +110,8 @@ def fixed_vals(r):
 
 
 def guess(r):
-    return 1.0 / r['k'] if r.get('k') else 0.0
+    """The guess rate prep.js exports (core.js guessOf)."""
+    return r['g']
 
 
 def build(rows, facs):
@@ -357,7 +359,8 @@ class Study:
             ab, ba, ok = {}, {}, True
             for r in self.rows:
                 x, y = tuple(ka(r)), tuple(kb(r))
-                if ab.setdefault(x, y) != y or ba.setdefault(y, x) != x:
+                # a row with no node in one factor and a node in the other: the two terms differ on that row
+                if bool(x) != bool(y) or ab.setdefault(x, y) != y or ba.setdefault(y, x) != x:
                     ok = False
                     break
             if ok:

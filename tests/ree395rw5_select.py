@@ -81,6 +81,20 @@ def scan():
         shutil.rmtree(d)
 
 
+def same():
+    """Study.same_partition on made-up rows (no fit, so no Study built): a rank that one unit lacks and that splits the
+    others one node per unit is not the units' partition; one every row has, in one-to-one match, is."""
+
+    class Rows:
+        rows = [{'u': u, 'lin': lin} for u, lin in (('u0', {}), ('u1', {'Family': 'l:f1'}), ('u2', {'Family': 'l:f2'}),
+                                                       ('u0', {}), ('u1', {'Family': 'l:f1'}))]
+
+    missing = L.Study.same_partition(Rows, 'lin:Family', ['unit'])
+    Rows.rows[0]['lin'] = Rows.rows[3]['lin'] = {'Family': 'l:f0'}
+    full = L.Study.same_partition(Rows, 'lin:Family', ['unit'])
+    return {'missing': missing, 'full': full}
+
+
 def part(f):
     """Each case on its own: one that raises says so, and the others still report."""
     try:
@@ -101,6 +115,7 @@ def main():
         'gate': part(lambda: run(['lin:A', 'lin:B'], fixed({'lin:A': {'tau': 0.01, 'gain': 0.01, 'p': 0.001},
                                                             'lin:B': {'tau': 0.5, 'gain': 0.01, 'p': 0.02}}, c[2]), c[2])),
         'scan': part(scan),
+        'same': part(same),
     }))
 
 
