@@ -331,14 +331,17 @@ test('the bracket is the rule served, the baseline one switch away; quiz.js plan
 // nothing carried from one question to the next can go astray when a planned question is dropped or redrawn.
 test('the target of every question is the aim in force, after any question served or redrawn (no running balance)', () => {
   const all = session('coral', 'bracket', 60);
-  assert.ok(all.some(q => Math.abs(q.p - q.T) > 0.01), 'chances served off the aim');
+  assert.ok(
+    all.some(q => Math.abs(q.p - q.T) > 0.01),
+    'chances served off the aim'
+  );
   all.forEach((q, i) => assert.ok(near(q.Ts, q.T), `question ${i}: target ${q.Ts} for the aim ${q.T}`));
 });
 
 // Codex on #1825, round 3: the preflight read the unit's practice photos alone, so it refused an Again whose question
 // photoSet would draw on a reserved photo taken back (takeBack). The preflight is cut (rule W27, its second finding): an
 // Again or a duel is built through photoSet as any question and served on its built offers (bracketServes).
-test("an Again whose only offer in the band is a reserved photo taken back is served on its built offers", () => {
+test('an Again whose only offer in the band is a reserved photo taken back is served on its built offers', () => {
   const E = engine('coral', 2),
     {F, ctx, M} = E,
     T = F.aimP(),
@@ -387,7 +390,10 @@ test("an Again whose only offer in the band is a reserved photo taken back is se
   const e = easyP(b),
     ps = (set.alts || [set]).map(x => F.plannedP(t, [t, E.met[1]], 2, false, x.shown).pp);
   assert.ok(e && Math.abs(e.p - T) <= F.SHADOW_BAND, 'the reserved observation is offered, in the band: ' + (e && e.p));
-  assert.ok(ps.some(p => p < T - F.SHADOW_BAND), 'the practice observation is under the band: ' + ps);
+  assert.ok(
+    ps.some(p => p < T - F.SHADOW_BAND),
+    'the practice observation is under the band: ' + ps
+  );
   assert.ok(F.bracketServes(F.bracketPick(ps, T, T)), 'served on its built offers');
   // no preflight left to refuse it before it is built
   assert.ok(!F.bracketCan || F.bracketCan(t, 'again', T), 'a preflight refuses it');
