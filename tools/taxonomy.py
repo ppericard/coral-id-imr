@@ -45,6 +45,14 @@ has <name> (<AphiaID>), WoRMS now ...". `python3 tools/taxonomy.py --subject fis
 Hand-kept (the tool reads them and never rewrites them): `refs`, `watch` (but `seen`) and the names in `old`. All the
 rest is written by the refresh.
 
+The lineage, after the sections (`lineage`, every subject of LINEAGE, the sea slugs included; build_lineage;
+docs/decisions/2026-12-07-taxonomic-lineage-inert.md): {subject: {"src": "WoRMS", "refreshed", "root": AphiaID,
+  "nodes": {AphiaID: {name, rank, up?}}: WoRMS's classification of every genus, every rank it gives, from the subject's
+           root (the lowest common ancestor of its genera) down, a parent before its children, one taxon per line;
+  "gen": {genus: {id, src, now?}}: each genus's node and source}}. Its levels are inert: the game reads none of it;
+data/<subject>-tree.json's Lineage view (tools/tree_section.py) is its copy for the engine's tree. REE-398 adds the
+species counts per node and the moves to the same part.
+
 Network: WoRMS REST (batched AphiaRecordsByNames, 50 names a call; children and synonyms by AphiaID, 50 a page) and the
 iNaturalist API v2 (the genera and species of the subject's root taxa in bulk, 500 a page, active and inactive each read
 by id windows with a total check as v2 has no stable pages: tools/inat.py taxa_walk; the other taxa by name, with
@@ -63,9 +71,11 @@ data/names.json (the admin's extract, written with the file, never edited by han
 
 Usage: python3 tools/taxonomy.py [--offline | --refresh] [--dry] [--subject S...]   (--dry: print the report, leave the
        files as they are; --subject: refresh only that section, the others kept as they are)
+       python3 tools/taxonomy.py --lineage [--offline]   (only the lineage; the sections kept as they are)
        python3 tools/taxonomy.py --names   (offline: write data/names.json again from taxonomy.json)
        python3 tools/taxonomy.py --check   (offline, no cache needed: the layout, data/names.json in step, and every genus
-       and its `app` and `role` as data.json and core.js say now; tests/taxonomy.test.js runs it)
+       and its `app` and `role` as data.json and core.js say now, every genus's lineage up to its root;
+       tests/taxonomy.test.js and tests/lineage.test.js run it)
 """
 import argparse
 import json
@@ -805,6 +815,167 @@ def build_species(sub, inp, get, prev, dates):
     return out, rep
 
 
+# ---------------------------------------------------------------- the lineage: every genus up to its subject's root
+
+def genera_of_file(rel):
+    """The genera of a subject whose file lists them (fish.json, seaslug.json: `genera` [{name}]), in the file's order."""
+    def read():
+        F = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        return [g["name"] for g in F.get("genera") or []]
+    return read
+
+
+def ids_of_section(subject):
+    """The genera's WoRMS AphiaIDs this file's own section holds (gen.<genus>.worms.id, the last refresh's)."""
+    return lambda o: {n: (g.get("worms") or {}).get("id") for n, g in ((o.get(subject) or {}).get("gen") or {}).items()}
+
+
+def ids_of_file(rel):
+    """The genera's WoRMS AphiaIDs a subject's file holds (`genera` [{name, ref}], seaslug.json: tools/seaslug_worms.py)."""
+    def read(o):
+        F = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        return {g["name"]: g.get("ref") for g in F.get("genera") or []}
+    return read
+
+
+# The subjects of the lineage (every core.js subject: the sea slugs have no section of their own above): where their
+# genera come from, where their genera's WoRMS AphiaIDs already are (a genus without one is looked up by name), and the
+# phylum that tells their WoRMS records from homonyms. Nothing below names a subject.
+LINEAGE = {
+    "coral": {"genera": lambda: list(coral_inputs()["genera"]), "ids": ids_of_section("coral"), "src": "data.json",
+              "phylum": "Cnidaria"},
+    "fish": {"genera": genera_of_file("fish.json"), "ids": ids_of_section("fish"), "src": "fish.json", "phylum": "Chordata"},
+    "seaslug": {"genera": genera_of_file("seaslug.json"), "ids": ids_of_file("seaslug.json"), "src": "seaslug.json",
+                "phylum": "Mollusca"},
+}
+LINEAGE_PACE = 1.0  # seconds before each request the cache does not hold: about one a second (rule C7's pace, for WoRMS too)
+
+
+def paced(net):
+    """net.get, waiting LINEAGE_PACE before a request the cache does not hold (a cached reply is read at once)."""
+    def get(url):
+        if net.refresh or url not in net.c:
+            time.sleep(LINEAGE_PACE)
+        return net.get(url)
+    return get
+
+
+def classification(get, aid):
+    """WoRMS's classification of a taxon, broadest first: [{id, name, rank}], every rank WoRMS gives, down to the taxon."""
+    out, x = [], get(f"{WORMS}AphiaClassificationByAphiaID/{aid}")
+    while x:
+        out.append({"id": x["AphiaID"], "name": x["scientificname"], "rank": x.get("rank") or ""})
+        x = x.get("child")
+    return out
+
+
+def build_lineage(spec, get, o):
+    """A subject's lineage: each genus's WoRMS AphiaID (the one the repository already holds, `spec` ids, read from the
+    file `o`; else WoRMS by name) and its classification, every rank WoRMS gives, kept from the subject's root, the lowest
+    common ancestor of all its genera, down. A name WoRMS files under another genus (its classification ends at another
+    taxon) takes that genus: `now` its name. Returns ({src, refreshed, root, nodes {AphiaID: {name, rank, up}}, gen
+    {genus: {id, src, now?}}}, problems [str]). A genus WoRMS does not know gets {id: null, src: null} and a problem: no
+    rank is added by hand, and no other source is mixed into the tree."""
+    names = spec["genera"]()
+    known = spec["ids"](o)
+    asked = [n for n in names if not known.get(n)]
+    recs = worms_names(get, asked, spec["phylum"]) if asked else {}
+    gen, paths, problems = {}, {}, []
+    for n in sorted(names):
+        aid = known.get(n) or (best(recs.get(n) or [], "Genus") or {}).get("AphiaID")
+        if not aid:
+            gen[n] = {"id": None, "src": None}
+            problems.append(f"{n}: no WoRMS record of this genus in {spec['phylum']}")
+            continue
+        chain = classification(get, aid)
+        if not chain or str(chain[-1]["rank"]).lower() != "genus":
+            gen[n] = {"id": None, "src": None}
+            problems.append(f"{n}: WoRMS gives no classification down to a genus for {aid}")
+            continue
+        row = {"id": chain[-1]["id"], "src": "worms"}
+        if chain[-1]["name"] != n:
+            row["now"] = chain[-1]["name"]
+        gen[n], paths[n] = row, chain
+    P = list(paths.values())
+    top = 0  # the root: the deepest taxon every genus's classification shares
+    while P and all(len(p) > top + 1 and p[top + 1]["id"] == P[0][top + 1]["id"] for p in P):
+        top += 1
+    nodes, kids = {}, {}
+    for p in P:
+        for i in range(top, len(p)):
+            t = p[i]
+            nodes.setdefault(t["id"], {"name": t["name"], "rank": t["rank"], **({"up": p[i - 1]["id"]} if i > top else {})})
+            if i > top:
+                kids.setdefault(p[i - 1]["id"], set()).add(t["id"])
+    root = P[0][top]["id"] if P else None
+    order = []  # depth first from the root, siblings by name: a parent before its children, one stable order
+
+    def walk(i):
+        order.append(i)
+        for c in sorted(kids.get(i) or (), key=lambda c: (nodes[c]["name"], c)):
+            walk(c)
+    if root is not None:
+        walk(root)
+    sec = {"src": "WoRMS", "refreshed": None, "root": root, "nodes": {str(i): nodes[i] for i in order}, "gen": gen}
+    return sec, problems
+
+
+def lineage_problems(sec, names):
+    """What is wrong in a subject's lineage against its genera now: a genus missing or extra, one with no path to the root
+    (a parent not in the nodes, a cycle), a node no genus reaches, a root that is not the lowest common ancestor."""
+    errs, N, G = [], sec.get("nodes") or {}, sec.get("gen") or {}
+    root = str(sec.get("root"))
+    if root not in N or "up" in N[root]:
+        return [f"root {sec.get('root')} is not a node without a parent"]
+    for n in sorted(set(names) - set(G)):
+        errs.append(f"{n} has no lineage (run python3 tools/taxonomy.py --lineage)")
+    for n in sorted(set(G) - set(names)):
+        errs.append(f"{n} has a lineage, no longer a genus of the subject")
+    reached, below = set(), set()
+    for n in sorted(set(G) & set(names)):
+        x, seen = G[n].get("id"), []
+        if x is None or str(x) not in N:
+            errs.append(f"{n}: no node {x} (source {G[n].get('src')})")
+            continue
+        if str(N[str(x)].get("rank")).lower() != "genus":
+            errs.append(f"{n}: its node {x} is a {N[str(x)].get('rank')}, not a genus")
+        while str(x) in N and str(x) != root and str(x) not in seen:
+            seen.append(str(x))
+            x = N[str(x)].get("up")
+        if str(x) != root:
+            errs.append(f"{n}: no path to the root {root} (stops at {x})")
+            continue
+        reached.update(seen + [root])
+        if len(seen):
+            below.add(seen[-1])
+    for i in N:
+        if i not in reached:
+            errs.append(f"node {i} {N[i].get('name')}: no genus under it")
+    if len(set(G) & set(names)) > 1 and len(below) < 2:
+        errs.append(f"root {root} is not the lowest common ancestor: every genus is under {sorted(below)}")
+    return errs
+
+
+def depth(N, i):
+    """How many parents a node of a lineage has up to its root."""
+    d, seen = 0, set()
+    while "up" in N[i] and i not in seen:
+        seen.add(i)
+        i, d = str(N[i]["up"]), d + 1
+    return d
+
+
+def check_lineage(o):
+    errs, L = [], o.get("lineage") or {}
+    for s, spec in LINEAGE.items():
+        if s not in L:
+            errs.append(f"lineage: no section {s} (run python3 tools/taxonomy.py --lineage)")
+            continue
+        errs += [f"lineage {s}: {e}" for e in lineage_problems(L[s], spec["genera"]())]
+    errs += [f"lineage: {s} is not a subject" for s in L if s not in LINEAGE]
+    return errs
+
+
 # ---------------------------------------------------------------- diff, report
 
 def flat(o, p=""):
@@ -961,8 +1132,9 @@ def render(o):
     per line (the tools/datajson.py layout: two refreshes touching different genera merge cleanly)."""
     L = ["{", f'"v":{o["v"]},', f'"doc":{dumps(o["doc"])},', '"refs":{']
     L.append(",\n".join(f"{dumps(k)}:{dumps(v)}" for k, v in o["refs"].items()))
-    subs = [k for k in o if k not in ("v", "doc", "refs")]
-    L.append("}" + ("," if subs else ""))
+    subs = [k for k in o if k not in NOT_SUBJECT]
+    lin = o.get("lineage")
+    L.append("}" + ("," if subs or lin else ""))
     for j, s in enumerate(subs):
         sec = o[s]
         L.append(f"{dumps(s)}:{{")
@@ -977,9 +1149,24 @@ def render(o):
             L.append(f'"{part}":[')
             L.append(",\n".join(dumps(x) for x in sec[part]))
             L.append("]" + ("" if last else ","))
-        L.append("}" + ("," if j < len(subs) - 1 else ""))
+        L.append("}" + ("," if j < len(subs) - 1 or lin else ""))
+    if lin:  # one node or genus per line, as the rest
+        L.append('"lineage":{')
+        for j, s in enumerate(lin):
+            sec = lin[s]
+            head = {k: v for k, v in sec.items() if k not in ("nodes", "gen")}
+            L.append(f"{dumps(s)}:{dumps(head)[:-1]},")
+            for part, last in (("nodes", False), ("gen", True)):
+                L.append(f'"{part}":{{')
+                L.append(",\n".join(f"{dumps(k)}:{dumps(v)}" for k, v in sec[part].items()))
+                L.append("}" + ("" if last else ","))
+            L.append("}" + ("," if j < len(lin) - 1 else ""))
+        L.append("}")
     L.append("}")
     return "\n".join(x for x in L if x != "") + "\n"
+
+
+NOT_SUBJECT = ("v", "doc", "refs", "lineage")  # taxonomy.json's keys that are not a subject's section
 
 
 def load(path=OUT):
@@ -1023,7 +1210,7 @@ def check(path=OUT, names_path=NAMES):
                     errs.append(f"{s}: species {n} id: taxonomy.json {(B[n].get('app') or {}).get('id')}, {src} {A[n]['app'].get('id')}")
         if len(errs) > n0:
             errs.append(f"{s}: run python3 tools/taxonomy.py --subject {s} (it asks WoRMS and iNaturalist for what is new)")
-    return errs
+    return errs + check_lineage(o)
 
 
 # ---------------------------------------------------------------- data/names.json, the admin's extract
@@ -1044,6 +1231,17 @@ def write_coral_tree():
         tree_section.write("coral")
 
 
+def write_trees():
+    """Every subject's tree section (data/<subject>-tree.json), whose lineage view tools/tree_section.py reads from this
+    file's `lineage`. Only for the repository's own file."""
+    if OUT == ROOT / "tools" / "taxonomy.json":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import tree_section
+
+        for s in tree_section.SUBJECTS:
+            tree_section.write(s)
+
+
 def names_extract(o):
     """data/names.json from taxonomy.json: per subject, its species rows ({now, iname?, inat?}) and its former genus names
     that are no longer a genus of their own ({name: the genus accepted now}: WoRMS's, else iNaturalist's single current
@@ -1051,7 +1249,7 @@ def names_extract(o):
     and family ({genus: {id, fam}}, the Tree's WoRMS view; a genus with no WoRMS record or family is left out, and the
     view reports it)."""
     out = {"v": 1, "doc": NAMES_DOC}
-    for s in (k for k in o if k not in ("v", "doc", "refs")):
+    for s in (k for k in o if k not in NOT_SUBJECT):
         sec = o[s]
         gen = {}
         for n, r in sec.get("old", {}).items():
@@ -1128,6 +1326,8 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--names", action="store_true")
+    ap.add_argument("--lineage", action="store_true",
+                    help="refresh only the lineage (every subject's genera up to its root, WoRMS); the sections are kept")
     ap.add_argument("--subject", action="append", choices=sorted(SUBJECTS),
                     help="refresh only this subject's section (repeatable); the others are kept as they are")
     a = ap.parse_args()
@@ -1148,7 +1348,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a stopped run keeps the replies it already has
     try:
         for s, sub in SUBJECTS.items():
-            if a.subject and s not in a.subject:
+            if a.lineage or (a.subject and s not in a.subject):
                 continue
             prev = o.get(s) or {}
             sec, rep = BUILD[sub["unit"]](sub, sub["inputs"](), net.get, prev, net.dates)
@@ -1156,6 +1356,19 @@ def main():
             changes = log_changes(sec, prev, date)
             REPORT[sub["unit"]](s, sec, rep, changes)
             o[s] = sec
+        if a.lineage or not a.subject:  # the monthly refresh and --lineage; --subject leaves it as it is
+            get, lin = paced(net), {}
+            for s, spec in LINEAGE.items():
+                sec, problems = build_lineage(spec, get, o)
+                sec["refreshed"] = net.dates().get("worms")
+                lin[s] = sec
+                N = sec["nodes"]
+                ranks = sorted({r["rank"] for r in N.values()}, key=lambda r: min(depth(N, i) for i in N if N[i]["rank"] == r))
+                print(f"lineage {s}: root {N[str(sec['root'])]['name']} ({N[str(sec['root'])]['rank']}), {len(N)} nodes, "
+                      f"{len(sec['gen'])} genera, ranks: {', '.join(ranks)}")
+                for p in problems:
+                    print(f"  {p}")
+            o["lineage"] = lin
     finally:
         if not a.offline:
             net.save()
@@ -1164,6 +1377,7 @@ def main():
         NAMES.write_text(render_names(names_extract(o)), encoding="utf-8")
         print(f"wrote {OUT.relative_to(ROOT)} ({len(render(o).encode()) // 1024} KB) and {NAMES.relative_to(ROOT)}")
         write_coral_tree()
+        write_trees()
 
 
 if __name__ == "__main__":
