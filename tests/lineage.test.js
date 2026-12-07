@@ -24,6 +24,40 @@ const GENERA = {
   seaslug: read('seaslug.json').genera.map(g => g.name)
 };
 
+// A synonym (a name the section's refresh found unaccepted) takes its accepted genus's node, its own name kept as the key
+// and the accepted one as `now`: one genus node, never a second one for the synonym (Codex review of #1827). Made-up
+// WoRMS replies; the AphiaClassification of a synonym's own id ends at the synonym, as WoRMS answers it.
+test('build_lineage: a synonym shares its accepted genus node, named in now', () => {
+  const {spawnSync} = require('child_process');
+  const py = `import json, sys
+sys.path.insert(0, 'tools')
+import taxonomy as X
+W = X.WORMS
+def cl(*t):
+    x = None
+    for i, n, r in reversed(t):
+        x = {"AphiaID": i, "scientificname": n, "rank": r, "child": x}
+    return x
+R, F, G = (10, "Root", "Order"), (11, "Fam", "Family"), (12, "Fam2", "Family")
+REPLY = {W + "AphiaClassificationByAphiaID/1": cl(R, F, (1, "Yy", "Genus")),
+         W + "AphiaClassificationByAphiaID/2": cl(R, F, (2, "Xx", "Genus")),
+         W + "AphiaClassificationByAphiaID/3": cl(R, G, (3, "Zz", "Genus")),
+         W + "AphiaRecordByAphiaID/2": {"AphiaID": 2, "status": "junior subjective synonym", "valid_AphiaID": 1, "valid_name": "Yy"}}
+o = {"s": {"gen": {"Xx": {"worms": {"id": 2, "st": "junior subjective synonym", "now": "Yy"}},
+                   "Yy": {"worms": {"id": 1, "st": "accepted"}}, "Zz": {"worms": {"id": 3, "st": "accepted"}}}}}
+spec = {"genera": lambda: ["Xx", "Yy", "Zz"], "ids": X.ids_of_section("s"), "phylum": "P"}
+sec, problems = X.build_lineage(spec, lambda u: REPLY[u], o)
+print(json.dumps({"sec": sec, "problems": problems}))`;
+  const r = spawnSync('python3', ['-c', py], {cwd: ROOT, encoding: 'utf8'});
+  assert.strictEqual(r.status, 0, r.stderr);
+  const {sec, problems} = JSON.parse(r.stdout);
+  assert.deepStrictEqual(problems, []);
+  assert.deepStrictEqual(sec.gen.Xx, {id: 1, src: 'worms', now: 'Yy'});
+  assert.deepStrictEqual(sec.gen.Yy, {id: 1, src: 'worms'});
+  assert.deepStrictEqual(Object.keys(sec.nodes).sort(), ['1', '10', '11', '12', '3'], 'one node for the synonym and its genus');
+  assert.strictEqual(sec.root, 10);
+});
+
 test('every subject has a lineage, and the subjects are core.js SUBJECTS', () => {
   assert.deepStrictEqual(Object.keys(T.lineage).sort(), C.SUBJECTS.map(s => s.id).sort());
   assert.deepStrictEqual(Object.keys(GENERA).sort(), C.SUBJECTS.map(s => s.id).sort());

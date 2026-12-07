@@ -826,16 +826,32 @@ def genera_of_file(rel):
 
 
 def ids_of_section(subject):
-    """The genera's WoRMS AphiaIDs this file's own section holds (gen.<genus>.worms.id, the last refresh's)."""
-    return lambda o: {n: (g.get("worms") or {}).get("id") for n, g in ((o.get(subject) or {}).get("gen") or {}).items()}
+    """The genera's WoRMS AphiaIDs this file's own section holds (gen.<genus>.worms.id, the last refresh's): {genus: (id,
+    accepted)}, accepted when that refresh found the name accepted."""
+    return lambda o: {n: ((g.get("worms") or {}).get("id"), (g.get("worms") or {}).get("st") == "accepted")
+                      for n, g in ((o.get(subject) or {}).get("gen") or {}).items()}
 
 
 def ids_of_file(rel):
-    """The genera's WoRMS AphiaIDs a subject's file holds (`genera` [{name, ref}], seaslug.json: tools/seaslug_worms.py)."""
+    """The genera's WoRMS AphiaIDs a subject's file holds (`genera` [{name, ref}], seaslug.json: tools/seaslug_worms.py):
+    {genus: (id, accepted)}, accepted when the id is the parent of a species in the file's `ref` (WoRMS's classification
+    of an accepted species runs through accepted taxa only)."""
     def read(o):
         F = json.loads((ROOT / rel).read_text(encoding="utf-8"))
-        return {g["name"]: g.get("ref") for g in F.get("genera") or []}
+        R = F.get("ref") or {}
+        up = {str(r.get("parent")) for r in R.values() if str(r.get("rank")).lower() == "species"}
+        return {g["name"]: (g.get("ref"), str(g.get("ref")) in up) for g in F.get("genera") or []}
     return read
+
+
+def accepted(get, aid):
+    """WoRMS's accepted taxon for an AphiaID (its record's valid_AphiaID and valid_name), (aid, None) when it is
+    accepted, has no other valid taxon, or WoRMS has no record."""
+    r = get(f"{WORMS}AphiaRecordByAphiaID/{aid}") or {}
+    v = r.get("valid_AphiaID")
+    if r.get("status") != "accepted" and v and v != aid:
+        return v, r.get("valid_name")
+    return aid, None
 
 
 # The subjects of the lineage (every core.js subject: the sea slugs have no section of their own above): where their
@@ -872,21 +888,28 @@ def classification(get, aid):
 def build_lineage(spec, get, o):
     """A subject's lineage: each genus's WoRMS AphiaID (the one the repository already holds, `spec` ids, read from the
     file `o`; else WoRMS by name) and its classification, every rank WoRMS gives, kept from the subject's root, the lowest
-    common ancestor of all its genera, down. A name WoRMS files under another genus (its classification ends at another
-    taxon) takes that genus: `now` its name. Returns ({src, refreshed, root, nodes {AphiaID: {name, rank, up}}, gen
-    {genus: {id, src, now?}}}, problems [str]). A genus WoRMS does not know gets {id: null, src: null} and a problem: no
-    rank is added by hand, and no other source is mixed into the tree."""
+    common ancestor of all its genera, down. An id not known to be accepted is checked against its WoRMS record first: a
+    synonym takes its accepted genus (`id`), the subject's own name kept as the key and the accepted one as `now`, so a
+    synonym and its genus share one node; a classification that ends at another taxon does the same. Returns ({src,
+    refreshed, root, nodes {AphiaID: {name, rank, up}}, gen {genus: {id, src, now?}}}, problems [str]). A genus WoRMS
+    does not know gets {id: null, src: null} and a problem: no rank is added by hand, and no other source is mixed into
+    the tree."""
     names = spec["genera"]()
     known = spec["ids"](o)
-    asked = [n for n in names if not known.get(n)]
+    asked = [n for n in names if not (known.get(n) or (None,))[0]]
     recs = worms_names(get, asked, spec["phylum"]) if asked else {}
     gen, paths, problems = {}, {}, []
     for n in sorted(names):
-        aid = known.get(n) or (best(recs.get(n) or [], "Genus") or {}).get("AphiaID")
+        aid, ok = known.get(n) or (None, False)
+        if not aid:
+            r = best(recs.get(n) or [], "Genus") or {}
+            aid, ok = r.get("AphiaID"), r.get("status") == "accepted"
         if not aid:
             gen[n] = {"id": None, "src": None}
             problems.append(f"{n}: no WoRMS record of this genus in {spec['phylum']}")
             continue
+        if not ok:
+            aid, _ = accepted(get, aid)
         chain = classification(get, aid)
         if not chain or str(chain[-1]["rank"]).lower() != "genus":
             gen[n] = {"id": None, "src": None}
