@@ -7407,7 +7407,15 @@
   // loses that share of its variance: the more uncertain part takes more of the answer, with no step size of its own.
   // Before the answer a part's variance grows by its process noise (the answer clock, never the calendar: rule L1), so
   // the state keeps listening after many answers. Parts keep no covariance between them.
-  // The model M of a subject is data: {c: the root's pooled mean, p: {root: [spread, noise], unit: [spread, noise]},
+  // The photo memory (docs/decisions/2026-12-08-photo-memory-part.md) is one more part on the player's side: what the
+  // player holds of each photo or observation the question shows (st.ph: the caller names them, as it names the pooled
+  // nodes). It says nothing of a specimen never seen, so it is in the chance and never in the ability. A question
+  // takes the mean of its keys' parts (each weighs 1 over their number, as memFam). The parts live in the global
+  // level's record (sm: {key: [mean, variance, the player's answers when it last moved]}), so a memory follows its
+  // photo whatever unit asks it. One never met is 0 with the memory's spread; between two meetings it goes back toward
+  // that at the model's rate per answer of the player (the answer clock again), 0 for a memory that stays.
+  // The model M of a subject is data: {c: the root's pooled mean, p: {root: [spread, noise], unit: [spread, noise],
+  // photo: [spread, rate] the photo memory, when the model has one},
   // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
   // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
   // were estimated around, when it has one}. Every number in it is estimated from the pooled answers by the offline
@@ -7419,8 +7427,22 @@
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
   // The ability a state gives unit n: the root, the unit it starts from, its own deviation (LEVEL: the root alone).
   const stateTh = (P, n, from) => r4(P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n)));
-  // The parts of a question on unit t for the player's records P: [[part, sign, noise, fixed]]. st: {M, keys: the
-  // pooled node of the question at each level ({level id: key}; a level without one is left out), fix: the pooled
+  // A memory part read at the player's answer `now`: gone back toward 0 and the memory's spread by the answers since
+  // it last moved. make: kept in sm, as read.
+  function stateMem(sm, k, [sd, rate], now, make) {
+    const v0 = sd * sd,
+      x = Array.isArray(sm[k]) ? sm[k] : null,
+      f = x && rate > 0 ? Math.exp(-rate * Math.max(0, now - (Number(x[2]) || 0))) : 1,
+      part = !x ? [0, v0, now] : f < 1 ? [x[0] * f, v0 + (x[1] - v0) * f * f, now] : [x[0], x[1], now];
+    if (make) sm[k] = part;
+    return part;
+  }
+  // The memory keys of a question: each once, a name an object can hold as its own.
+  const stateMemKeys = ph => [...new Set((Array.isArray(ph) ? ph : []).filter(k => typeof k === 'string' && k && k !== '__proto__'))];
+  // The parts of a question on unit t for the player's records P: [[part, weight, noise, fixed]], the weight signed (a
+  // difficulty counts against). st: {M, keys: the
+  // pooled node of the question at each level ({level id: key}; a level without one is left out), ph: its memory keys
+  // (the photos or the observation shown; read only by a model with a photo memory), fix: the pooled
   // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
   // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
   // the records' counts already hold this answer (scoreAnswer counts it first), so the practice curve reads the
@@ -7433,6 +7455,13 @@
       parts = [own(LEVEL, M.c, M.p.root)];
     if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, 0, M.p.unit));
     parts.push(own(t, 0, M.p.unit));
+    const ph = Array.isArray(M.p.photo) ? stateMemKeys(st.ph) : [];
+    if (ph.length) {
+      const G = P[LEVEL] || {},
+        sm = isObj(G.sm) ? G.sm : make && P[LEVEL] ? (P[LEVEL].sm = {}) : {},
+        now = Math.max(0, (G.ok || 0) + (G.ko || 0) - counted);
+      ph.forEach(k => parts.push([stateMem(sm, k, M.p.photo, now, make), 1 / ph.length, 0, false]));
+    }
     if (M.prac) parts.push([[M.prac[0] * before(LEVEL) + M.prac[1] * before(t), 0], 1, 0, true]);
     (M.b || []).forEach(L => {
       const k = (st.keys || {})[L.id];
@@ -7441,8 +7470,8 @@
     });
     return parts;
   }
-  // The sum m and the uncertainty V of a question's parts, each part's process noise in.
-  const stateEta = parts => parts.reduce((o, [x, sg, q]) => ({m: o.m + sg * x[0], V: o.V + x[1] + q}), {m: 0, V: 0});
+  // The sum m and the uncertainty V of a question's parts, each part's process noise in, each by its weight.
+  const stateEta = parts => parts.reduce((o, [x, sg, q]) => ({m: o.m + sg * x[0], V: o.V + sg * sg * x[1] + sg * sg * q}), {m: 0, V: 0});
   // The chance of a right answer at sum m with uncertainty V.
   const stateChance = (m, V, g, R = 1) => g + (1 - g) * R * sigm(m / Math.sqrt(1 + ST_LN * V));
   // One answer on its parts, moved in place (a fixed part stays). Returns {e: the chance before the answer, m, V}.
@@ -7458,7 +7487,7 @@
       if (fix) return;
       const v = x[1] + q;
       x[0] = r4(x[0] + (sg * v * gr) / den);
-      x[1] = r4(v - (v * v * h) / den);
+      x[1] = r4(v - (sg * sg * v * v * h) / den);
     });
     return {e: stateChance(m, V, g, R), m, V};
   }
@@ -8351,7 +8380,8 @@
   // onAnswer(row, {d, fam, cf, k, w, look, e, th}: e and th the chance and the ability before the answer), dom false (the
   // moving average instead of the bar), gd (the genus offsets for rows logged without them), vars (the variant table),
   // starts (the first-launch records by player), state (the player state in place of the Elo steps, switched off: no
-  // served replay passes it; {M, keys(row), fix}, ability.js stateParts). Returns {id:
+  // served replay passes it; {M, keys(row), ph(row): the row's memory keys, its photos without it, fix}, ability.js
+  // stateParts). Returns {id:
   // {P: {unit: {dp, ds, ok, ko, h, ps, off, conf, u, th, lt, vr, streak, at, du, lx, lm, bx}, '~level': {ok, ko, th, vr,
   // at, rt}}, n, used, rep}}: pg in place of dp and ds with dom false or from a start record that holds one; u the
   // answers that moved the bar, du a look-alike duel won, lx the last miss on it shown or given, lm the last that took
@@ -8671,8 +8701,10 @@
           Object.assign(q, {d0: d, fam: memory ? fam : 0, cf, th, df, look: () => chs.some(x => lookOf(pl.P, t, x))});
         }
         // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
-        // row's pooled nodes (keys), the levels being data.
-        if (o.state && q.d0 !== null) q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, fix: !!o.state.fix};
+        // row's pooled nodes (keys) and what its photo memory is of (ph: the photos shown, unless the caller names their
+        // observation), the levels being data.
+        if (o.state && q.d0 !== null)
+          q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, ph: o.state.ph ? o.state.ph(r) : fs, fix: !!o.state.fix};
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
@@ -9596,6 +9628,7 @@
     stateEta,
     stateChance,
     stateStep,
+    ST_LN,
     RV_CARD,
     RV_SORRY,
     RVS,

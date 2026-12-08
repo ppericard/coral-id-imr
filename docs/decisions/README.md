@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-08 | [The photo memory of the player state: built, switched off, and what its replay says before the switch](2026-12-08-photo-memory-part.md) | #1834 |
 | 2026-12-08 | [The player state of the engine's rewrite: built in the core, switched off, judged by a replay before anything is served](2026-12-08-player-state-switched-off.md) | #1831 |
 | 2026-12-07 | [The bracket served: a question's offers scored with the full prediction, the one served chosen to hold the aim](2026-12-07-bracket-served.md) | #1825 |
 | 2026-12-07 | [The full selection record: the offer generator's version, offers, sampling and serving chances and memory logged per question, in one text](2026-12-07-selection-record-generator.md) | #1830 |
