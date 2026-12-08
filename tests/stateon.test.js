@@ -131,6 +131,32 @@ test('first launch: the root starts at the served prior of the answer given, and
   });
 });
 
+test('levels.js: the level each device sees before and after, aggregates only, on made-up devices', () => {
+  const L = require('../tools/studies/ree395/switchon/levels.js'),
+    S = C.subjectOf('fish'),
+    raw = JSON.parse(fs.readFileSync(path.join(ROOT, S.replayed.file || 'fish.json'), 'utf8')),
+    gen = S.replayed.gen(raw),
+    pm = C.statePhotoMap([raw]),
+    xs = [];
+  // three made-up devices in the export's form (../rewrite-pr6/prep.js): the rows in the ids of before, as the log keeps them
+  [
+    ['D1', 260, 0.85],
+    ['D2', 220, 0.6],
+    ['D3', 40, 0.7]
+  ].forEach(([p, n, pr], i) =>
+    rowsOf('fish', gen, pm, n, pr, 31 + i, p).forEach(row => xs.push({p, s: 'fish', zm: row[13], rk: row[18], row}))
+  );
+  const o = L.subject('fish', xs);
+  assert.strictEqual(o.rv, C.rvOf('fish'));
+  assert.strictEqual(o.rvElo, C.rvOf('fish') - 1);
+  assert.strictEqual(o.shown.devices, 2, 'from 200 answers');
+  assert.strictEqual(o.some.devices, 3);
+  assert.strictEqual(o.changes.length, 2);
+  assert.ok(o.changes.every(Number.isInteger));
+  assert.deepStrictEqual(o.shown.pct, [0, 0, 0], 'the progress % does not read the ability');
+  assert.ok(!/D[0-9]/.test(JSON.stringify(o)), 'no device id in the report');
+});
+
 test("a returning device with an earlier fit's model: refused until the model its rules version names is in", () => {
   SUBJ.forEach(s => {
     const {pm} = content(s),

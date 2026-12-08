@@ -3024,7 +3024,14 @@ test('v36: the stored replay is not reused when the first-launch history changes
     want = c =>
       C.replayProgress(
         L.map(a => C.logRow(a, 'ana')),
-        {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd, starts: {ana: rec(c)}, state: sheetState('coral', [JSON.parse(DJSON)], '', models)}
+        {
+          gen: GEN,
+          mem: st.mem,
+          conf: st.conf,
+          gd: st.gd,
+          starts: {ana: rec(c)},
+          state: sheetState('coral', [JSON.parse(DJSON)], '', models)
+        }
       ).ana.P;
   assert.deepStrictEqual(r1.replay.rec, want('new'));
   assert.notDeepStrictEqual(want('know'), want('new'), 'the prior changes the replay of these answers');

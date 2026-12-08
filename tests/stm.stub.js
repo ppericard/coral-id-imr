@@ -27,10 +27,5 @@ const held = ctx => ({
 // (statePm_, core.js statePhotoMap). models: other served models (a test that changes the sheet's STATE_MODEL_ the same
 // way).
 const sheetState = (sid, docs, form = '', models = STM) =>
-  C.stateFor(
-    sid,
-    C.rvOf(sid),
-    C.stateModelsAsk(models, form === null ? C.idKept : C.idAsk(C.idForm(form))),
-    C.statePhotoMap(docs)
-  );
+  C.stateFor(sid, C.rvOf(sid), C.stateModelsAsk(models, form === null ? C.idKept : C.idAsk(C.idForm(form))), C.statePhotoMap(docs));
 module.exports = {STM, held, sheetState};
