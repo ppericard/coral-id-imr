@@ -20,4 +20,17 @@ const held = ctx => ({
       ctx.TREEU && typeof ctx.TREEU === 'object' ? ctx.TREEU.gen : null
     ])
 });
-module.exports = {STM, held};
+// The state option of the sheet's replay under subject sid's rules in force (Code.gs stateRpl_), for a test's expected
+// replay of rows in the ids of form (core.js idForm: '' the bare ids of before an app that names no subject sends): the
+// served model renamed into that form (core.js stateModelsAsk, idAsk; null: the form the sheet keeps, core.js idKept,
+// for rows in the scheme), the photo records of the subject's content documents docs as the sheet reads them from main
+// (statePm_, core.js statePhotoMap). models: other served models (a test that changes the sheet's STATE_MODEL_ the same
+// way).
+const sheetState = (sid, docs, form = '', models = STM) =>
+  C.stateFor(
+    sid,
+    C.rvOf(sid),
+    C.stateModelsAsk(models, form === null ? C.idKept : C.idAsk(C.idForm(form))),
+    C.statePhotoMap(docs)
+  );
+module.exports = {STM, held, sheetState};

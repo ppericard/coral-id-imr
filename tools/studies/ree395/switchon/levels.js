@@ -43,7 +43,11 @@ const rvElo = s =>
 function subject(s, xs) {
   const S = C.subjectOf(s),
     // the units and the photo records as ../rewrite-pr6/timereplay.js reads them
-    gen = S.replayed.gen(read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json')))),
+    doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
+    gen = S.replayed.gen(doc),
+    // the progress % the board ranks by (Code.gs board_): the corals' over their game's genera (pctOf), a tree subject's
+    // its tree score (treeScore over treeBoardTree)
+    pct = S.score ? (T => P => C.treeScore(P, T, S.score).pct)(C.treeBoardTree(doc)) : (L => P => C.pctOf(P, L))(C.gameOf(doc)),
     pm = C.statePhotoMap([read(path.join(REPO, S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0]))]),
     rv = C.rvOf(s),
     asked = C.stateModelsAsk({[s]: STM[s]}, C.idAsk(C.idForm('')));
@@ -60,13 +64,23 @@ function subject(s, xs) {
         r[18] = x.rk || '';
         return r;
       }),
-      G0 = ((C.replayProgress(rows, {gen})[p] || {}).P || {})[C.LEVEL] || {},
-      G1 = ((C.replayProgress(rows, {gen, state})[p] || {}).P || {})[C.LEVEL] || {},
+      P0 = (C.replayProgress(rows, {gen})[p] || {}).P || {},
+      P1 = (C.replayProgress(rows, {gen, state})[p] || {}).P || {},
+      G0 = P0[C.LEVEL] || {},
+      G1 = P1[C.LEVEL] || {},
       n = (G0.ok || 0) + (G0.ko || 0),
       first = mine[0] && mine[0].row[8],
       today = C.eloShow(G0.th, null),
       after = C.eloShow(G1.th, G1.sc);
-    out.push({n, fresh: FRESH.includes(first), today, after, d: typeof today === 'number' && typeof after === 'number' ? after - today : null});
+    out.push({
+      n,
+      fresh: FRESH.includes(first),
+      today,
+      after,
+      d: typeof today === 'number' && typeof after === 'number' ? after - today : null,
+      pct0: pct(P0),
+      dpct: pct(P1) - pct(P0)
+    });
   });
   const sum = L => {
     const d = L.map(x => x.d).filter(v => typeof v === 'number');
@@ -79,7 +93,10 @@ function subject(s, xs) {
       down100: d.filter(v => v <= -100).length,
       up50: d.filter(v => v >= 50).length,
       today: median(L.map(x => x.today)),
-      after: median(L.map(x => x.after))
+      after: median(L.map(x => x.after)),
+      // the progress % today (its median), and its change (points): median, the largest drop and rise
+      pctToday: median(L.map(x => x.pct0)),
+      pct: L.length ? [median(L.map(x => x.dpct)), Math.min(...L.map(x => x.dpct)), Math.max(...L.map(x => x.dpct))] : null
     };
   };
   return {
@@ -122,7 +139,7 @@ const X = read(EXPORT),
   const line = (k, v) =>
     console.log(
       `   ${k.padEnd(12)} devices ${v.devices}; median today ${v.today}, after ${v.after}; change: median ${v.median}, largest drop ${v.drop}, ` +
-        `largest rise ${v.rise}; down 50+ ${v.down50}, down 100+ ${v.down100}, up 50+ ${v.up50}`
+        `largest rise ${v.rise}; down 50+ ${v.down50}, down 100+ ${v.down100}, up 50+ ${v.up50}; progress % today ${v.pctToday}, its change ${JSON.stringify(v.pct)}`
     );
   console.log(`== ${s}: ${o.answers} answers, ${o.devices} devices; rules ${o.rvElo} -> ${o.rv} (model ${o.sv})`);
   line('shown 200+', o.shown);

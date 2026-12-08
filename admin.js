@@ -4703,7 +4703,9 @@ const RECENT = {
 // d = 0 → 50%, +1.44 → 19%, −1 → 73%. A genus (any grouping) reads the same for a typical photo of it (its offset).
 // Five bands on the whole % shown (so the colour never disagrees with the number): REC [floor, class, word], tokens
 // --rec-<class> / --rec-<class>-ink in app.css (light, dark, colour-blind). The raw value stays in the title (a tap
-// on a touch screen shows it: recTap). Players read as an Elo (1000 + 200 × level, the scale players see), ± its margin.
+// on a touch screen shows it: recTap). Players read as an Elo (1000 + 200 × level, the photo Elo's scale), ± its margin;
+// under the player state the app shows the same level on its own reading (core.js eloShow: 174 points a level around the
+// subject's typical level), a few tens of points from this one.
 const recognised = d => 1 / (1 + Math.exp(d)),
   recOf = d => Math.round(100 * recognised(d)),
   recPct = d => recOf(d) + '%',
@@ -4739,7 +4741,7 @@ const recognised = d => 1 / (1 + Math.exp(d)),
       return r > l ? `<i class="rec-${k}" style="width:${((100 * (r - l)) / (b - a)).toFixed(2)}%" title="${w}"></i>` : '';
     }).join('')}</span>`;
   },
-  // A player's level lv on the players' Elo scale (1000 + 200 × lv), with its 95% margin m (on the level scale) when known.
+  // A player's level lv on the photo Elo's scale (1000 + 200 × lv), with its 95% margin m (on the level scale) when known.
   eloNum = lv => Math.round(1000 + 200 * lv),
   eloMargin = m => (m != null && isFinite(m) ? Math.round((200 * m) / 10) * 10 : null),
   eloText = (lv, m, o = {}) => {
@@ -4750,7 +4752,7 @@ const recognised = d => 1 / (1 + Math.exp(d)),
   };
 // recognised: end
 // The method behind every difficulty reading, shown in the "?" of each page that has one.
-const REC_HELP = `<p><b>Difficulty in words</b> (Pierre, 2026-11-05). A photo reads as <b>recognised by N%</b>: the share of starting players (level 0, Elo 1000) who recognise it without guessing, 1 / (1 + e<sup>d</sup>) for its difficulty d on the photo Elo scale (0 → 50%, +1 → 27%, −1 → 73%; + = harder). The lucky guess a question's choices allow (1 in 4 with four choices) is left out on purpose: it depends on the question, not the photo. A genus reads the same, for a typical photo of it (its difficulty offset). A higher % is an easier photo, and sorting follows it. Colours, one scale for the whole admin: ${REC.map(([f, k, w], i) => `<span class="adm-rec rec-${k}">${i ? (f === -Infinity ? 'under ' + REC[i - 1][0] : f + '-' + REC[i - 1][0]) : '≥' + f}%</span> ${w}`).join(', ')} (colour-blind mode: dark blue, light blue, grey, light orange, dark orange); the number always says it, the colour only helps. Hover a reading (tap it on a phone) for the raw value. A player reads as their <b>Elo</b>, the score players see: 1000 + 200 × their level (on the same scale as photo difficulty), ± its 95% margin; hover it for the level. "vs expected" (points above or below the chance the game expected) keeps its sign: + = better than expected.</p>`;
+const REC_HELP = `<p><b>Difficulty in words</b> (Pierre, 2026-11-05). A photo reads as <b>recognised by N%</b>: the share of starting players (level 0, Elo 1000) who recognise it without guessing, 1 / (1 + e<sup>d</sup>) for its difficulty d on the photo Elo scale (0 → 50%, +1 → 27%, −1 → 73%; + = harder). The lucky guess a question's choices allow (1 in 4 with four choices) is left out on purpose: it depends on the question, not the photo. A genus reads the same, for a typical photo of it (its difficulty offset). A higher % is an easier photo, and sorting follows it. Colours, one scale for the whole admin: ${REC.map(([f, k, w], i) => `<span class="adm-rec rec-${k}">${i ? (f === -Infinity ? 'under ' + REC[i - 1][0] : f + '-' + REC[i - 1][0]) : '≥' + f}%</span> ${w}`).join(', ')} (colour-blind mode: dark blue, light blue, grey, light orange, dark orange); the number always says it, the colour only helps. Hover a reading (tap it on a phone) for the raw value. A player reads as their <b>Elo</b> on the photo Elo's scale: 1000 + 200 × their level (on the same scale as photo difficulty), ± its 95% margin; hover it for the level. Under the player state the app shows the same level as 174 points a level around the subject's typical level, so a player's own Elo in the app can differ from this one by a few tens of points. "vs expected" (points above or below the chance the game expected) keeps its sign: + = better than expected.</p>`;
 /* ---------- Help ("?" in the header): the explanations, kept off the pages ---------- */
 // The calibration goal (docs/reviews/2026-11-06-photo-exposure-study.md §4: per-photo ratings cannot converge at this
 // traffic, so the genus offset carries the level and each photo needs its first answers): 3 to 5 answers per photo
