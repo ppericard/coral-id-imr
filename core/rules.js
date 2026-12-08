@@ -298,6 +298,32 @@
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
+  // The player state's switch (docs/LEARNING.md "The player state", its switch; docs/decisions/2026-12-08-player-state-served.md):
+  // a subject scores with the state from the rules version of its list that says state: true (rule D5: switching it on
+  // appends that entry, msg null, and the sheet replays every player's log under the state, the leaderboards with it,
+  // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
+  // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). No entry says so yet: off
+  // everywhere. The entries planned (the switch-on step): RVS 19, FISH_RVS 12, SEASLUG_RVS 9.
+  const rvState = (id, rv) => rvsOf(id).some(e => e && e.state === true && e.v <= rv);
+  const stateOn = id => rvState(id, rvOf(id));
+  // Whether any subject's rules switch it on (the app and the admin ask the sheet for the models only then).
+  const stateAny = () => SUBJECTS.some(S => stateOn(S.id));
+  // The model version a rules version of subject id runs (the sv of its last entry with state: true at or below rv; '' for
+  // none), and the model of models ({subject: M}) for it: only one whose own v is that version (a device holding the
+  // model of an earlier fit must not score or replay under a refit's rules version), else null.
+  const stateSv = (id, rv) =>
+    (L => (L.length && typeof L[L.length - 1].sv === 'string' ? L[L.length - 1].sv : ''))(
+      rvsOf(id).filter(e => e && e.state === true && e.v <= rv)
+    );
+  function stateModelOf(id, rv, models) {
+    const M = isObj(models) && isObj(models[id]) ? models[id] : null,
+      sv = stateSv(id, rv);
+    return M && (!sv || M.v === sv) ? M : null;
+  }
+  // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
+  // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
+  // script's reply is never read.
+  const STATE_SHEET = 275;
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,

@@ -65,7 +65,10 @@ const GATES = {
   // The load of an account by POST, its name and code in the body and never in a URL (sync.js loadPostOn, syncGet; Code.gs
   // loadPost_; REE-371): from the version that reads it; before, and with no version, the GET as before
   // (tests/loadpost.test.js runs both forms against the script).
-  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})()
+  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})(),
+  // The player state's models (?stm=1, Code.gs STATE_MODEL_; sync.js stmOn, loadStm; model.js stateModels): asked only from
+  // the script that serves them, and only while a subject's rules switch the state on (tests/statesrv.test.js).
+  STATE_SHEET: (v, N) => fn('sync.js', 'const stmOn = ', '\n', 'stmOn', {sheetV: () => v, STATE_SHEET: N})()
 };
 
 // The two patterns that find a gate still find one (the table and the ratchet below hold nothing to find otherwise).

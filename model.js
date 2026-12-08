@@ -2576,6 +2576,40 @@ let PFMT = fmtsOf(store.get('reefid-photo-stats', {}));
 // format at 0 (the app's own expectation before any fit, core.js FMT), never with a coral offset.
 const PFMT0 = Object.freeze({});
 const pfmt = () => (SUBJ.offsets ? PFMT : PFMT0);
+// The player state's served models (core.js STATE_SHEET; docs/LEARNING.md "The player state", its switch): {v: the reply's
+// script version, m: {subject: model}} from the sheet's ?stm=1 reply (sync.js loadStm), kept on the device (STM_KEY);
+// null before any such reply. Read from the kept copy at its first use (pstm), then set by each reply.
+const STM_KEY = 'reefid-state-models';
+const pstmOf = x => (x && typeof x === 'object' && x.m && typeof x.m === 'object' ? {v: Number(x.v) || 0, m: x.m} : null);
+let PSTM;
+const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get(STM_KEY, null))) : PSTM);
+// Every subject's model, from a script that serves it (STATE_SHEET, rule D4); null otherwise.
+const stateModels = () => (x => (x && x.v >= STATE_SHEET ? x.m : null))(pstm());
+// The model the subject on screen scores with: only while its rules switch the state on (core.js stateOn) and the model
+// came from a script that serves it and is the fit its rules version names (core.js stateModelOf); null otherwise, and the
+// game scores with the Elo as before.
+const stateM = (S = SUBJ) => {
+  if (!S || !stateOn(S.id)) return null;
+  const M = stateModelOf(S.id, rvOf(S.id), stateModels());
+  return M && typeof M === 'object' && M.p && typeof M.c === 'number' ? M : null;
+};
+// The state's inputs of a question (core.js scoreInputs model.state, stateQuestion): x as scoreInputs has it (t, mq,
+// chs, seen); the first-launch answer in force (startEff) sets where a new player's root starts. null while off.
+const stateQ = x => {
+  const M = stateM();
+  return M ? stateQuestion(M, x.t, fmtOf(x.mq, (x.chs || []).length), x.seen, startEff(startOf()) || '') : null;
+};
+// The subject's photo records as a replay under the state reads them (core.js statePhotoMap; sync.js replayAdopt).
+const statePm = () =>
+  statePhotoMap([DATA && DATA.gen, DATA && (DATA.x || {}).gen, typeof TREEU !== 'undefined' && TREEU ? TREEU.gen : null]);
+// The readers' scale of the subject's level shown (core.js eloShow): the global level's own (sc, written by the state's
+// answers) when it has one; while the state is on for the subject, the served model's (another player's level on a
+// board); else none, today's display.
+const eloSc = (G, S = SUBJ) => {
+  if (G && Array.isArray(G.sc)) return G.sc;
+  const M = stateM(S);
+  return M ? stateSc(M) : null;
+};
 // Progress saved before the photo memory, recalculated once and silently (core.js memRecalc): every genus record not
 // marked yet (s.pm), at load, after each pull of the synced progress (sync.js mergeSaved), and in quiz.js answer before a
 // record's first answer. Saved and synced when it changed anything.

@@ -165,6 +165,22 @@ function loadStats() {
         store.set('reefid-photo-stats', st);
       }
       loadOwnStats();
+      loadStm();
+    })
+    .catch(() => {});
+}
+// The player state's models (?stm=1, Code.gs STATE_MODEL_; docs/LEARNING.md "The player state"): asked with the photo
+// statistics only while a subject's rules switch the state on (core.js stateOn) and from the script that serves them
+// (STATE_SHEET, rule D4); kept offline (model.js STM_KEY, stateModels). While no subject's rules do, never asked.
+const stmOn = () => sheetV() >= STATE_SHEET;
+function loadStm() {
+  if (!SYNC_URL || !stateAny() || !stmOn()) return;
+  sheetFetch(`${SYNC_URL}?stm=1${idformParam()}`)
+    .then(r => r.json())
+    .then(j => {
+      if (!j || !j.ok || !j.stm || typeof j.stm !== 'object' || !(Number(j.v) >= STATE_SHEET)) return;
+      PSTM = {v: Number(j.v), m: j.stm};
+      store.set(STM_KEY, PSTM);
     })
     .catch(() => {});
 }
@@ -740,6 +756,15 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
     if (SYNC) ((SYNC.dirty = true), store.set('reefid-account', SYNC));
     return false;
   }
+  // A rules version that switches the player state on, while this device holds no model, or another fit's than the one
+  // that version names (core.js stateModelOf: its sv; a device back after a refit holds the earlier model), with or
+  // without answers on top: nothing is scored on top, nor the version marked applied, and the right model is asked
+  // (loadStm); the next reply brings the replay again. Otherwise this device would score its answers with another model,
+  // or with the Elo on a record the state made (core.js scoreAnswer then drops the state, stateDrop).
+  if (rvState(S.id, rp.rv) && !stateModelOf(S.id, rp.rv, stateModels())) {
+    if (typeof loadStm === 'function') loadStm();
+    return false;
+  }
   try {
     // Its own rules versions (core.js rvsOf): the cards due are this subject's (progress.js rvNoticeAdd, its sid).
     const from = rvApplied(S),
@@ -768,7 +793,10 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
             // The first-launch answer (core.js startPriorAt), as the live game.
             starts: {[me]: store.get(startKey(SUBJ.id), null)},
             // The variant groups left (vl) recomputed with this device's answers, as the sheet's replay (rules D8, D9).
-            vars: vt || undefined
+            vars: vt || undefined,
+            // The player state under a rules version that switches it on, with the model the sheet serves (core.js
+            // stateFor; model.js stateModels, from a script that serves it), as the sheet's replay and the live game.
+            state: rvState(S.id, rp.rv) ? stateFor(S.id, rp.rv, stateModels(), statePm()) : undefined
           })[me].P
         : rp.rec,
       before = copy(P),

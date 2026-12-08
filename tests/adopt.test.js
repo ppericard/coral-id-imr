@@ -1427,3 +1427,40 @@ test('an anonymous send carries the device id, made once and kept (never the ano
   assert.notStrictEqual(b.dev, 'abcdefghij');
   assert.deepStrictEqual(devCol(s), [['n1', id]]);
 });
+
+// A rules version that switches the player state on names its model's version (sv): a device back after a refit, holding
+// the earlier fit's model, adopts nothing and scores nothing on top until it holds the right one (Codex review #1837).
+test("a replay under the player state is adopted only with the model its rules version names: an earlier fit's, none; the right one, the state's", () => {
+  const GS = fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8'),
+    STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))(),
+    L = C.rvsOf('coral'),
+    e = {v: C.rvOf('coral') + 1, at: '2026-12-08', why: 'test', msg: null, state: true, sv: STM.coral.v};
+  L.push(e);
+  try {
+    const pending = Array.from({length: 6}, (_, i) => qa('m' + i, i)),
+      rp = {rv: e.v, n: 0, rec: {}, ids: []};
+    // the earlier fit's model in the device's cache: not adopted, nothing scored, the right model asked
+    const a = app();
+    Object.assign(a.ctx, {stateModels: () => ({coral: {...STM.coral, v: 'mearlier'}}), statePm: () => ({})});
+    const before = JSON.stringify(a.ctx.P);
+    assert.strictEqual(a.replayAdopt(rp, pending, C.STATE_SHEET), false);
+    assert.strictEqual(JSON.stringify(a.ctx.P), before, 'nothing scored on top');
+    assert.notStrictEqual(a.rvApplied(C.subjectOf('coral')), e.v, 'the version not marked applied');
+    assert.ok(
+      a.sent.some(x => x.stm),
+      'the model asked'
+    );
+    // none at all: the same
+    const b = app();
+    Object.assign(b.ctx, {stateModels: () => null, statePm: () => ({})});
+    assert.strictEqual(b.replayAdopt(rp, pending, C.STATE_SHEET), false);
+    // the model that version names: adopted, the answers on top scored with it
+    const c = app();
+    Object.assign(c.ctx, {stateModels: () => ({coral: STM.coral}), statePm: () => ({})});
+    assert.strictEqual(c.replayAdopt(rp, pending, C.STATE_SHEET), true);
+    assert.strictEqual(c.ctx.P[C.LEVEL].sv, STM.coral.v);
+    assert.ok(Array.isArray(c.ctx.P[C.LEVEL].st));
+  } finally {
+    L.splice(L.indexOf(e), 1);
+  }
+});
