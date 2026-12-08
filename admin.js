@@ -11156,8 +11156,11 @@ const unitPct = (S, M, P) => (M.tree && S.score ? treeScore(P, M.tree, S.score).
 // their time terms (photos: st.photos, core.js replayProgress photos: an answer logged without its term).
 const statsFor = S => (S.replay ? {mem: SMEM, conf: SCONF, fmt: SFMT, gd: GD, photos: STATS || {}} : {});
 // The player state under rules that switch it on, with the served model, as the sheet's replay (core.js stateFor); none
-// while they do not (progOf, the journey).
-const stateOptFor = (S, M) => (rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id, rvOf(S.id), SSTM, statePhotoMap([DATA, M]))} : {});
+// while they do not (progOf, the journey). The model's units in the form the pages compute in (idin.js idStmIn, as the
+// answer rows' idAnswersIn), so each row finds its unit's node: the sheet serves them in the form of the idform asked.
+let SSTM_IN = {of: undefined, m: null};
+const sstmIn = () => (SSTM_IN.of === SSTM ? SSTM_IN.m : (SSTM_IN = {of: SSTM, m: idStmIn(SSTM)}).m);
+const stateOptFor = (S, M) => (rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id, rvOf(S.id), sstmIn(), statePhotoMap([DATA, M]))} : {});
 // Whether S's rules switch the state on while its model is not in (a failed ?stm=1): its replays are not made then (no
 // Elo replay in place of the state's, none cached: progOf, the journey).
 const stateMissing = S => rvState(S.id, rvOf(S.id)) && !stateModelOf(S.id, rvOf(S.id), SSTM);

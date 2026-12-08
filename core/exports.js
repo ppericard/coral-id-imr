@@ -98,6 +98,7 @@
     replayAdopted,
     replayBase,
     logRow,
+    logRank,
     ELO,
     abilityOf,
     levelMove,
