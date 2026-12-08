@@ -119,6 +119,32 @@ test('a player: the Elo players see, ± its 95% margin, the level in the title',
   assert.strictEqual(R.eloText(null), '–');
 });
 
+// The rules in force switch the player state on (docs/decisions/2026-12-08-player-state-switched-on.md): made-up players
+// on each subject's real content replayed under the served model (tests/stm.stub.js).
+test("the admin shows a player's Elo as the app does: the same number for the same record (rule S1)", () => {
+  const {STM, content, rowsOf, stOn} = require('./stm.stub.js');
+  ['coral', 'fish', 'seaslug'].forEach(s => {
+    const {S, gen, pm} = content(s),
+      A = helpers(S, STM),
+      sc = C.stateSc(STM[s]);
+    [0.85, 0.6, 0.35].forEach((pr, i) => {
+      const G = C.replayProgress(rowsOf(s, gen, pm, 260, pr, 41 + i), {gen, state: stOn(s, pm)}).p.P[C.LEVEL],
+        // the app: the player's own level (progress.js eloLine, eloScore with the record's sc) and another player's on
+        // the board (eloScore(th, null, S): model.js eloSc, the served model's scale)
+        own = C.eloShow(G.th, G.sc),
+        board = C.eloShow(G.th, sc);
+      assert.strictEqual(own, board, s);
+      assert.strictEqual(A.eloNum(G.th), own, `${s} at ${pr}: the admin's Elo is the app's`);
+      assert.match(A.eloText(G.th, null), new RegExp(`>${own}</span>$`), s);
+    });
+    // its rule, in the titles; the margin at the app's points per level
+    assert.match(A.eloRule(), /as the app shows it$/, s);
+    assert.strictEqual(A.eloMargin(0.44), Math.round((C.ELO_SHOW.P * 0.44) / 10) * 10, s);
+    // the model not in (a failed ?stm=1): 1000 + 200 × level, as an app without it shows
+    assert.strictEqual(helpers(S, null).eloNum(0.79), 1158, s);
+  });
+});
+
 test('switched off by a further rules version (a test only), the served models in: the admin reads 1000 + 200 × level, byte for byte', () => {
   const GS = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8'),
     STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))(),

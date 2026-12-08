@@ -3,8 +3,8 @@ require('./slot.js').testGuard();
 // more with the rules in force (RVS 19, FISH_RVS 12, SEASLUG_RVS 9) against the real served models (Code.gs
 // STATE_MODEL_), on made-up players answering the real units and photos of each subject: the draw's ability, the aim,
 // the level shown, the Elo achievements and the board, first launch, and a returning device holding an earlier fit's
-// model (refused until the right one is in: core.js stateModelOf), and the admin's Elo, the app's number for the same
-// record (rule S1). The admin's replay: tests/journeyscore.test.js and
+// model (refused until the right one is in: core.js stateModelOf). The admin's Elo, the app's number for the same record
+// (rule S1): tests/rec.test.js. The admin's replay: tests/journeyscore.test.js and
 // tests/statereplayin.test.js; the device's live scoring against the sheet's replay: tests/answercontract.test.js.
 // Made-up players only; nothing leaves this process (rules D1, D2).
 const test = require('node:test'),
@@ -12,56 +12,11 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path');
 const C = require('../core.js');
-const {STM} = require('./stm.stub.js');
+// made-up players on each subject's real content (tests/stm.stub.js)
+const {STM, content, rowsOf, stOn} = require('./stm.stub.js');
 
 const ROOT = path.join(__dirname, '..');
 const SUBJ = ['coral', 'fish', 'seaslug'];
-const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-// A subject's content as the sheet reads it from main (Code.gs mainJson_: its ids in the scheme), its replay units
-// (subjGen_) and its photo records (statePm_).
-function content(sid) {
-  const S = C.subjectOf(sid),
-    file = S.replay ? 'data.json' : S.replayed.file || S.pool.files[0],
-    doc = C.idsOfFile(JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')), file),
-    gen = S.replayed.gen(doc),
-    pm = C.statePhotoMap([doc]);
-  return {S, gen, pm};
-}
-// One made-up player's answers on the subject's real units and photos (n answers, right with chance pr), as the
-// replay's rows: the mark and the rank the game gives (logRow).
-function rowsOf(sid, gen, pm, n, pr, seed, who = 'p') {
-  const R = rng(seed),
-    units = Object.keys(gen).slice(0, 14),
-    files = Object.keys(pm).slice(0, 80),
-    rows = [];
-  for (let i = 0; i < n; i++) {
-    const t = units[Math.floor(R() * units.length)],
-      ok = R() < pr,
-      chs = [t, ...units.filter(u => u !== t).slice(0, 3)];
-    rows.push(
-      C.logRow(
-        {
-          id: who + i,
-          t: new Date(Date.UTC(2026, 11, 1, 6, 0, i)).toISOString(),
-          s: sid,
-          g: t,
-          a: ok ? t : chs[1],
-          ok: ok ? 1 : 0,
-          m: i % 7 === 3 ? 'quiz|k2' : 'quiz',
-          ph: files[i % files.length],
-          ch: chs.join(' '),
-          rt: 3 + (i % 6),
-          zm: i % 9 === 0 ? 1 : 0,
-          rk: C.subjectOf(sid).rank || 'genus',
-          sc: {d: Math.round((R() - 0.5) * 100) / 100, m: 0, i: 0}
-        },
-        who
-      )
-    );
-  }
-  return rows;
-}
-const stOn = (sid, pm, models = STM) => C.stateFor(sid, C.rvOf(sid), C.stateModelsAsk(models, C.idKept), pm);
 
 test('the rules in force switch the state on in every subject, with the model the sheet serves today', () => {
   SUBJ.forEach(s => {
@@ -110,42 +65,6 @@ test('every reader on the real served models: the draw, the aim, the level shown
     // the stronger player shows the higher level
     const lv = pr => C.replayProgress(rowsOf(s, gen, pm, 300, pr, 21), {gen, state: o}).p.P[C.LEVEL].th;
     assert.ok(lv(0.9) > lv(0.5), s + ': the order kept');
-  });
-});
-
-// The admin's Elo helpers (admin.js, between "// recognised: begin" and "end") on the core's globals, the admin on subject
-// S with the served models SSTM (admin.js loadStats, ?stm=1).
-const ADMIN = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'),
-  adminElo = (S, SSTM) =>
-    new Function(
-      'C',
-      'ASUBJ',
-      'SSTM',
-      'const {eloShow, ELO_SHOW, stateOn, stateModelOf, rvOf, stateSc} = C;\n' +
-        require('./block.js')(ADMIN, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
-        '\nreturn {eloNum, eloText, eloMargin, eloRule};'
-    )(C, S, SSTM);
-
-test("the admin shows a player's Elo as the app does: the same number for the same record (rule S1)", () => {
-  SUBJ.forEach(s => {
-    const {S, gen, pm} = content(s),
-      A = adminElo(S, STM),
-      sc = C.stateSc(STM[s]);
-    [0.85, 0.6, 0.35].forEach((pr, i) => {
-      const G = C.replayProgress(rowsOf(s, gen, pm, 260, pr, 41 + i), {gen, state: stOn(s, pm)}).p.P[C.LEVEL],
-        // the app: the player's own level (progress.js eloLine, eloScore with the record's sc) and another player's on
-        // the board (eloScore(th, null, S): model.js eloSc, the served model's scale)
-        own = C.eloShow(G.th, G.sc),
-        board = C.eloShow(G.th, sc);
-      assert.strictEqual(own, board, s);
-      assert.strictEqual(A.eloNum(G.th), own, `${s} at ${pr}: the admin's Elo is the app's`);
-      assert.match(A.eloText(G.th, null), new RegExp(`>${own}</span>$`), s);
-    });
-    // its rule, in the titles; the margin at the app's points per level
-    assert.match(A.eloRule(), /as the app shows it$/, s);
-    assert.strictEqual(A.eloMargin(0.44), Math.round((C.ELO_SHOW.P * 0.44) / 10) * 10, s);
-    // the model not in (a failed ?stm=1): the admin reads 1000 + 200 × level, as an app without it does
-    assert.strictEqual(adminElo(S, null).eloNum(0.79), 1158, s);
   });
 });
 
