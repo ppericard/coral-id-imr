@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 278 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 279 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 278;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 279;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -1013,12 +1013,17 @@ function dataJson_(){
   return {gen: out, slate: slate.length ? slate : null, scale: scale.length ? scale : null};
 }
 // An Answers row as a replay row (core.js replayProgress): [player, time ms, shown, answered, right, mode, photos, e, th,
-// new photos, choices, null, seconds, null ... null, scoring at 22, null, Id at 24]; blank numbers are null. The seconds
-// (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js rtWeight); the scoring record (at core.js
-// LOG_SC, null without) has the replay score the answer with what the app scored it with (core.js scoreAnswer); the
-// answer's id (at core.js LOG_RID) has it count once (core.js replayProgress, REE-351).
+// new photos, choices, null, seconds, enlarged, null ... null, rank at 18, null ... null, scoring at 22, null, Id at 24];
+// blank numbers are null. The seconds (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js
+// rtWeight); the enlarging mark (at 13: the Enlarged cell, 1 or 0, null blank) and the rank asked (at 18: core.js
+// logRank, the Rank cell, else its subject's rank as readAnswers serves it) are what the game gives the player state's
+// time block (core.js scoreInputs zm, rk), so the replay reads its format cell and its mark as the game did (core.js
+// logRow builds the device's own rows alike); the scoring record (at core.js LOG_SC, null without) has the replay score
+// the answer with what the app scored it with (core.js scoreAnswer); the answer's id (at core.js LOG_RID) has it count
+// once (core.js replayProgress, REE-351).
 const numOrNull_ = x => x === '' || x == null || !isFinite(Number(x)) ? null : Number(x);
-const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), ...new Array(CORE_.LOG_SC - 13).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
+const markOrNull_ = x => (n => n === 0 || n === 1 ? n : null)(numOrNull_(x));
+const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), markOrNull_(r[13]), ...new Array(18 - 14).fill(null), CORE_.logRank(r[18], CORE_.rowSubject(r)), ...new Array(CORE_.LOG_SC - 19).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
 // A player's Answers rows with each id once (REE-351): the first row of an id in the tab's order is kept, a later one
 // left out (a tab that holds an id twice: a hand edit, a restore; the intake never writes one, newIds_); a row with no id
 // is kept. Every replay reads a player's rows through it (rplMine_, boardRpl_, boardWarm_), so its answers, its ids and
@@ -1119,11 +1124,15 @@ function rplMake_(who, mine, since, start, sid, g){
 }
 // The replay's state option for subject sid under its rules in force (core.js stateFor): undefined while they do not
 // switch it on (the Elo, as before), null when they do and the photo records cannot be read (no replay then; the app
-// keeps its own and asks again).
+// keeps its own and asks again). Every sheet replay under the state takes it (rplMake_: replay_ and the leaderboards'
+// boardWarm_; the admin's list, replayedAll_). The model's units are read in the form of the rows it replays (core.js stateModelsAsk with
+// idKept: the form answerRows_ brings every row to, idRowKept), the renaming an app's ?stm=1 gets in its own form, so a
+// row finds its unit's node whatever form the model is generated in (today the scheme's, every subject switched: the
+// same model).
 function stateRpl_(sid){
   if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
   const pm = statePm_(sid);
-  return pm ? CORE_.stateFor(sid, rplTop_(sid), STATE_MODEL_, pm) : null;
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
 }
 // A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
 // first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
@@ -14705,7 +14714,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // the answer log, in time order, with today's rules, every answer through scoreAnswer. rows: the answer log (the
   // sheet's readAnswers rows, Code.gs rowOf_, or the app's own through logRow: [id, time ms, genus shown, answered,
   // right 0|1, mode, photos, expected e, ability th, new photos, choices, (11: unused here), seconds (null without),
-  // (13 to 21: unused here), the scoring record (LOG_SC: scoreRec, null without)]). o: gen (the units: look-alikes
+  // the enlarging mark (13: 0 or 1, null without), (14 to 17: unused here), the rank asked (18: logRank), (19 to 21:
+  // unused here), the scoring record (LOG_SC: scoreRec, null without)]; the mark and the rank are read by the player
+  // state's time block only, o.state). o: gen (the units: look-alikes
   // look, family fam), mem (?stats=1 mem; the prior without), conf (?stats=1 conf), since ({id: time ms}: only the
   // answers after a reset), memory false (no photo memory) and time false (no response time) for a what-if, fmt
   // (?stats=1 fmt, for a row without a scoring record; one with it replays its own o), start ({id: player}: a replay to
@@ -15169,11 +15180,22 @@ const CORE_ = (function () { const module = {exports: {}};
       );
     return out;
   }
-  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt}) as a replay row for
-  // player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay (sync.js).
-  // The seconds rt at index 12 and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows (11, their
-  // anonymous flag, and 13 to 21, enlarged to species shown, unused here: null), and the answer's id at LOG_RID (24), as
-  // the tab keeps it (its first 20 characters), so the replay counts it once.
+  // The rank asked of an answer as the Answers tab holds it (Code.gs logAnswers_ rank; column Rank): its rk when a word of
+  // 1 to 20 lower-case letters (its first 20 characters), else the rank of its subject sid (SUBJECTS rank; blank: the
+  // corals', as an unlabelled row). The replay rows put it at index 18 (logRow, Code.gs rowOf_), where the player state's
+  // time block reads it for the answer's format cell.
+  const logRank = (rk, sid) =>
+    (x => (/^[a-z]{1,20}$/.test(x) ? x : (SUBJECTS.find(S => S.id === (String(sid || '') || SUBJECTS[0].id)) || {}).rank || ''))(
+      String(rk == null ? '' : rk).slice(0, 20)
+    );
+  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt, zm, s, rk}) as a replay
+  // row for player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay
+  // (sync.js). The seconds rt at index 12, the enlarging mark zm at 13 (1 or 0 as the tab's Enlarged holds it, null
+  // without), the rank asked at 18 (logRank) and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows
+  // and Code.gs rowOf_ (11, the readAnswers rows' anonymous flag, and 14 to 17 and 19 to 21, unused here: null), and the
+  // answer's id at LOG_RID (24), as the tab keeps it (its first 20 characters), so the replay counts it once. The mark
+  // and the rank are the inputs the live game gives the player state's time block (scoreInputs zm, rk), so a replay of
+  // the device's own answers reads what the game read.
   const logRow = (a, id) => [
     id,
     Date.parse(a.t) || 0,
@@ -15188,7 +15210,10 @@ const CORE_ = (function () { const module = {exports: {}};
     String(a.ch || ''),
     null,
     typeof a.rt === 'number' ? a.rt : null,
-    ...new Array(LOG_SC - 13).fill(null),
+    a.zm === 1 || a.zm === true ? 1 : a.zm === 0 || a.zm === false ? 0 : null,
+    ...new Array(18 - 14).fill(null),
+    logRank(a.rk, a.s),
+    ...new Array(LOG_SC - 19).fill(null),
     scoreRec(a.sc),
     ...new Array(LOG_RID - LOG_SC - 1).fill(null),
     a.id ? String(a.id).slice(0, 20) : ''
@@ -16043,6 +16068,7 @@ const CORE_ = (function () { const module = {exports: {}};
     replayAdopted,
     replayBase,
     logRow,
+    logRank,
     ELO,
     abilityOf,
     levelMove,

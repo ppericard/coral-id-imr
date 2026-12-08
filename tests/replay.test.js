@@ -405,7 +405,10 @@ test("replayProgress goes on from a replay: the sheet's, then this device's answ
     'A B C',
     null,
     null,
-    ...Array(9).fill(null), // 13-21: enlarged to species shown, unused by the replay
+    null, // 13: the enlarging mark (zm), none logged here; the player state's time block reads it
+    ...Array(4).fill(null), // 14-17: UTC offset to subject, unused by the replay
+    'genus', // 18: the rank asked (core.js logRank): none logged, the subject's (the corals', none named)
+    ...Array(3).fill(null), // 19-21: taxon shown to species shown, unused by the replay
     null,
     null, // 23: rejected tries, unused by the replay
     'x1' // 24 (LOG_RID): the answer's id, counted once (REE-351)
@@ -423,7 +426,10 @@ test("replayProgress goes on from a replay: the sheet's, then this device's answ
     '',
     null,
     null,
-    ...Array(9).fill(null), // 13-21
+    null, // 13: no enlarging mark
+    ...Array(4).fill(null), // 14-17
+    'genus', // 18: no rank logged, the subject's (core.js logRank)
+    ...Array(3).fill(null), // 19-21
     null,
     null,
     'y'
