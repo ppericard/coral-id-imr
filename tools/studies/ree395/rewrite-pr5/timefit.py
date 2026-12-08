@@ -181,9 +181,13 @@ def figures(g, t, p, adj):
 def judge(entries, floor):
     """One step of a family: entries [(part, per-player gains)], the floor (the adjusted p of the part switched on at the
     step before). Returns ({part: figures}, the part the step switches on or None): the passing part with the smallest
-    adjusted p, then the largest t, then the first named."""
+    adjusted p, then the largest t, then the first named. Under RULE min_players players the measure cannot tell:
+    nothing is tested."""
     if not entries:
         return {}, None
+    n = len(entries[0][1])
+    if n < RULE['min_players']:
+        return {c: {'players': len(g), 'on': False, 'why': CANNOT_TELL} for c, g in entries}, None
     t, p, adj = maxt([list(g) for _, g in entries], floor)
     F = {c: figures(list(g), tc, pc, ac) for (c, g), tc, pc, ac in zip(entries, t, p, adj)}
     ok = [c for c, _ in entries if F[c]['on']]
@@ -201,12 +205,18 @@ def testable(c, on):
 
 def forward(fam, gains_of, on_before=()):
     """The fit's forward selection within one family. gains_of(on, live) -> {part: per-player gains on top of the parts
-    on}. Returns (the parts on, the recorded steps, {part: its last figures})."""
+    on}, one gain per test player in one order, not a number (NaN) for a player with no observation the family is judged
+    on (no timed answer, no mark, no judged answer). Such a player is left out of the step for every part at once, so
+    the sign patterns stay shared; the gate of RULE min_players applies to the players left. Returns (the parts on, the
+    recorded steps, {part: its last figures})."""
     on, steps, floor, left, last = [], [], 0.0, list(RULE['families'][fam]), {}
     while left:
         live = [c for c in left if testable(c, list(on_before) + on)]
         nt = [c for c in left if c not in live]
         G = gains_of(list(on), live) if live else {}
+        if live:
+            keep = [i for i in range(len(G[live[0]])) if all(math.isfinite(G[c][i]) for c in live)]
+            G = {c: [G[c][i] for i in keep] for c in live}
         F, best = judge([(c, G[c]) for c in live], floor)
         last.update(F)
         step = {'on': best, 'tested': [[c, G[c], F[c]['on']] for c in live]}
@@ -222,7 +232,10 @@ def forward(fam, gains_of, on_before=()):
 
 
 def reading(F):
-    """A part's figures as the block keeps them for reading (the decision's own figures are the recorded gains)."""
+    """A part's figures as the block keeps them for reading (the decision's own figures are the recorded gains). Under
+    RULE min_players players: their number only."""
+    if 'gain' not in F:
+        return {'players': F['players']}
     return {'players': F['players'], 'gain': round(F['gain'], 5), 'gain_ci95': [round(x, 5) for x in F['gain_ci95']],
             'p': round(F['p'], 6), 'p_maxt': round(F['p_maxt'], 6), 'better': F['better'], 'worse': F['worse']}
 
@@ -675,7 +688,7 @@ class Deadline(Exception):
 
 
 # ---- One subject: the folds, the four families, then the block's numbers on every player.
-def subject(s, rows, info, jobs=1, log=None, deadline=None):
+def subject(s, rows, info, jobs=1, log=None, deadline=None, spy=None):
     log = log or (lambda x: None)
 
     def tick():
@@ -779,15 +792,16 @@ def subject(s, rows, info, jobs=1, log=None, deadline=None):
                               'train_gain': round(sizes[c]['train_gain'], 5)})
     B['selection'] = sel
     tick()
-    whole(B, parts, rows, info, on_all, enl, log)
+    whole(B, parts, rows, info, on_all, enl, log, spy)
     B['parts'] = [parts[c] for c in FAMILY]
     return B
 
 
-def whole(B, parts, rows, info, on, enl, log):
+def whole(B, parts, rows, info, on, enl, log, spy=None):
     """The block's own numbers, on every player: the pooled side and the noises held at the fit on every player; the
     time side with the parts on; each link's size on top of the links on (in the order they switched on); the spread of
-    a part that is off on top of the parts on, so that it is kept with its figures."""
+    a part that is off on top of the parts on, so that it is kept with its figures. spy (the self-test): takes the
+    time side the block's spreads, sigma, pace and nodes come from."""
     every, every_by, _ = split(rows, None)
     fold, q = info['full'], info['full_noise']
     m0 = eta0(every_by, fold, q)
@@ -809,7 +823,14 @@ def whole(B, parts, rows, info, on, enl, log):
     sizes('time links', T)
     LR, LW = par.get('LR', 0.0), par.get('LW', 0.0)
     if LR or LW:
+        # the time side fitted again with the links on: the spreads of the intensities on, like sigma, the pace and the
+        # nodes below, are this model's
         T = fit_time_side(every, m0, 'U' in on, 'P' in on, LR, LW)
+        for c, k in (('U', 'sd_tu'), ('P', 'sd_tp')):
+            if c in on:
+                parts[c]['sd'] = r4(T[k])
+    if spy is not None:
+        spy['T'] = T
     mu, mu0, n = cell_means(every, m0, LR, LW, True)
     cells = {}
     for (cell, y), k in sorted(n.items()):
@@ -912,6 +933,8 @@ def check_family(fam, steps, P, on_before, n):
     for k, st in enumerate(steps):
         try:
             entries = [(e[0], [float(x) for x in e[1]]) for e in st['tested']]
+            if any(not math.isfinite(x) for _, g in entries for x in g):
+                return bad + [f'step {k}: a gain that is not a number (a player with no observation is left out)']
             F, best = judge(entries, floor)
         except (TypeError, ValueError, IndexError, KeyError, ZeroDivisionError) as e:
             return bad + [f'step {k}: the recorded steps cannot be read ({e!r})']
@@ -920,8 +943,8 @@ def check_family(fam, steps, P, on_before, n):
         if [e[0] for e in st['tested']] != live or st.get('not_testable', []) != nt:
             bad.append(f'step {k}: tests {[e[0] for e in st["tested"]]} with {st.get("not_testable", [])} not testable; the open parts are {live}, {nt} not testable')
         for e in st['tested']:
-            if len(e[1]) != n:
-                bad.append(f'step {k} {e[0]}: {len(e[1])} gains for {n} tested players')
+            if len(e[1]) > n or len(e[1]) != len(st['tested'][0][1]):
+                bad.append(f'step {k} {e[0]}: {len(e[1])} gains for {n} tested players, one per player the step kept')
             if e[0] in F:
                 last[e[0]] = F[e[0]]
                 if bool(e[2]) != F[e[0]]['on']:
@@ -985,7 +1008,7 @@ def show(s, B):
     print(f"   the state against PR 6's replay: {B.get('state_check')}; sigma {B.get('sigma')}, pace {B.get('pace')}, enlarging {B.get('enlarging')}")
     for t in B['parts']:
         x = t.get('test')
-        fig = '' if not x else (f" gain {x['gain']:+.5f} [{x['gain_ci95'][0]:+.5f}, {x['gain_ci95'][1]:+.5f}] {x['better']}/{x['worse']} of {x['players']}"
+        fig = f" {x['players']} players" if x and 'gain' not in x else '' if not x else (f" gain {x['gain']:+.5f} [{x['gain_ci95'][0]:+.5f}, {x['gain_ci95'][1]:+.5f}] {x['better']}/{x['worse']} of {x['players']}"
                                 f" p {x['p']:.4f} max-T {x['p_maxt']:.4f}" + (f" folds {x['size_folds']}" if 'size_folds' in x else ''))
         print(f"   {t['id']:2} {t['name']}: {'ON' if t['on'] else 'off'} ({t['why']}) size {t.get('size', t.get('sd'))}{fig}"
               + (f" nodes {len(t['nodes'])}" if t.get('nodes') else ''))
@@ -995,27 +1018,30 @@ def show(s, B):
 
 # ---- A self-test on made-up players (no real answer): the joint update with the answer alone is stateStep's; a planted
 # link and a planted unit intensity are found on the other players and switch on; without them nothing switches on.
-def world(L, sd_unit, seed, players=10, answers=100, units='abcdefghijklmnopqrst', noise=0.35, photos=200):
+def world(L, sd_unit, seed, players=10, answers=100, units='abcdefghijklmnopqrst', noise=0.35, photos=200, typed=0):
     """Made-up players: P(right) = 0.25 + 0.75 sig(eta), eta = root + their unit deviation; log seconds = 1.5 + pace +
-    the unit's intensity - L eta (right answers) + noise. No mark of enlarging is logged."""
+    the unit's intensity - L eta (right answers) + noise. No mark of enlarging is logged. typed: as many more players
+    who type every answer (a test player with no timed answer: no observation for the time channel)."""
     import random
 
     rg = random.Random(seed)
     inten = {u: rg.gauss(0, sd_unit) for u in units}
     rows, n = [], 0
-    for pi in range(players):
+    for pi in range(players + typed):
         root = rg.gauss(1.0, 0.9)
         pace = rg.gauss(0, 0.3)
         dev = {u: rg.gauss(0, 0.8) for u in units}
+        typing = pi >= players
         for i in range(answers):
             u = rg.choice(units)
             eta = root + dev[u]
-            y = 1 if rg.random() < 0.25 + 0.75 * sig(eta) else 0
+            y = 1 if rg.random() < (sig(eta) if typing else 0.25 + 0.75 * sig(eta)) else 0
             sec = math.exp(1.5 + pace + inten[u] - (L if y else 0.0) * eta + rg.gauss(0, noise))
             n += 1
-            rows.append({'r': n, 'p': f'X{pi}', 's': 'x', 'u': u, 't': u, 'from': None, 'fmt': 'k4', 'cell': 'q:k4:1:', 'k': 4, 'y': y, 'sp': '',
+            rows.append({'r': n, 'p': f'X{pi}', 's': 'x', 'u': u, 't': u, 'from': None, 'fmt': 'typed' if typing else 'k4',
+                         'cell': 'q:t:1:' if typing else 'q:k4:1:', 'k': None if typing else 4, 'y': y, 'sp': '',
                          'ph': [f'{u}{rg.randrange(photos)}'], 'sec': round(min(600.0, sec), 1), 'enl': None, 'R': 1, 'st': 1, 'judged': 1,
-                         'ms': i * players + pi, 'ps': None})
+                         'ms': i * (players + typed) + pi, 'ps': None})
     fold = {'c': 1.0, 'sd': {'player': 0.9, 'pu': 0.8}, 'nodes': {}}
     test = sorted({r['p'] for r in rows})
     return rows, {'test': test, 'levels': [], 'folds': {p: fold for p in test}, 'noise': {p: [0, 0] for p in test}, 'full': fold, 'full_noise': [0, 0]}
@@ -1047,14 +1073,49 @@ def selftest(jobs=1):
         if any(abs(a - b) > 1e-9 for a, b in zip(want, got)) or abs(e - (g + (1 - g) * r['R'] * sig(m / math.sqrt(1 + LN * V)))) > 1e-12:
             bad.append('the answer alone is not stateStep')
             break
-    # 2. made-up players: what was planted switches on, what was not stays off, and check_block accepts both records
+    # 2. a player with no observation for a family is left out of its step for every part, then the gate applies
+    nan = float('nan')
+    _, st6, L6 = forward('enlarging side', lambda on, live: {c: [0.01, 0.02, 0.01, 0.03, 0.02, 0.01, nan] for c in live})
+    _, st4, L4 = forward('enlarging side', lambda on, live: {c: [0.01, 0.02, nan, 0.03, nan, 0.01, nan] for c in live})
+    extra = {'kept': [L6['EP']['players'], L4['EP']['players']], 'on': [L6['EP']['on'], L4['EP']['on']], 'why4': L4['EP']['why'],
+             'recorded': [len(st6[0]['tested'][0][1]), len(st4[0]['tested'][0][1])]}
+    if extra['kept'] != [6, 4] or extra['on'] != [True, False] or extra['why4'] != CANNOT_TELL or extra['recorded'] != [6, 4]:
+        bad.append(f'players with no observation: {extra}')
+    # 3. made-up players: what was planted switches on, what was not stays off, and check_block accepts both records;
+    # the planted world has an 11th test player who types every answer (no timed answer); the parameters file refuses
+    # a number that is not one
     out = {}
     for name, L, sd in (('planted', 0.6, 0.4), ('none', 0.0, 0.0)):
-        rows, info = world(L, sd, 11)
-        B = subject('x', rows, info, jobs)
+        rows, info = world(L, sd, 11, typed=1 if L else 0)
+        spy = {}
+        B = subject('x', rows, info, jobs, spy=spy)
         B['log'] = {'tab': 'Answers', 'first_row': 1, 'last_row': len(rows)}
         P = {t['id']: t for t in B['parts']}
         out[name] = {c: {'on': t['on'], 'why': t['why'], 'size': t.get('size'), 'sd': t.get('sd'), **(t.get('test') or {})} for c, t in P.items()}
+        if L > 0:
+            T = spy['T']
+            extra['typed'] = {'tested_players': B['tested_players'], 'time_side_players': P['U']['test']['players'], 'links_players': P['R']['test']['players']}
+            # the links on refit the time side: the spreads written are that fit's, like its nodes, sigma and pace
+            extra['refit'] = {'LR': r4(T['LR']), 'sd_tu': r4(T['sd_tu']), 'U_sd': P['U']['sd'], 'sigma': r4(math.sqrt(T['sig2'])), 'B_sigma': B['sigma']}
+            if extra['typed'] != {'tested_players': 11, 'time_side_players': 10, 'links_players': 11}:
+                bad.append(f'the typed-only test player: {extra["typed"]}')
+            if not T['LR'] > 0 or P['U']['sd'] != r4(T['sd_tu']) or B['sigma'] != r4(math.sqrt(T['sig2'])):
+                bad.append(f'the spreads are not those of the time side refitted with the links on: {extra["refit"]}')
+            import tempfile
+
+            with tempfile.TemporaryDirectory() as d:
+                f = os.path.join(d, 'p.json')
+                Pf = {'v': LF.FORMAT, 'log': B['log'], 'rule': LF.RULE, 'time_rule': RULE, 'subjects': {'x': {'levels': [], 'selection': {}, 'names': {}, 'time': B}}}
+                LF.write_params(f, Pf)
+                with open(f, encoding='utf-8') as fh:
+                    json.loads(fh.read(), parse_constant=lambda t: bad.append(f'{t} written'))
+                P['U']['test']['gain'] = nan
+                try:
+                    LF.write_params(f, Pf)
+                    bad.append('a NaN was written into the parameters')
+                except ValueError:
+                    extra['nan_refused'] = True
+                P['U']['test']['gain'] = out[name]['U']['gain']
         want = {'R': L > 0, 'U': sd > 0, 'W': False, 'P': False, 'X': False}
         got = {c: P[c]['on'] for c in want}
         if got != want:
@@ -1070,7 +1131,7 @@ def selftest(jobs=1):
         for b in check_block('x', {'levels': [], 'time': B}, B['log'], {r['u'] for r in rows}):
             bad.append(f'{name}: check_block: {b}')
         out[name]['block'] = B
-    print(json.dumps({'bad': bad, 'parts': {k: {c: v for c, v in o.items() if c != 'block'} for k, o in out.items()}}))
+    print(json.dumps({'bad': bad, 'extra': extra, 'parts': {k: {c: v for c, v in o.items() if c != 'block'} for k, o in out.items()}}))
     return out, bad
 
 

@@ -30,6 +30,18 @@ test('timefit.py --selftest: a planted link and a planted unit intensity switch 
   assert.ok(R.gain > 0 && R.p_maxt <= 0.05 && R.better >= 8 && R.zero_folds === 0, JSON.stringify(R));
   assert.ok(R.size_folds[1] > 0.3, 'every fold finds the link: ' + JSON.stringify(R.size_folds));
   assert.ok(Math.abs(o.parts.planted.U.sd - 0.4) < 0.15, JSON.stringify(o.parts.planted.U));
+  // a test player who types every answer has no timed answer: left out of the time side's comparisons (10 of 11), kept
+  // in the links' (their answers are judged); a family left under 5 players cannot tell; no NaN reaches the file
+  assert.deepStrictEqual(o.extra.typed, {tested_players: 11, time_side_players: 10, links_players: 11});
+  assert.deepStrictEqual(o.extra.kept, [6, 4]);
+  assert.deepStrictEqual(o.extra.recorded, [6, 4], 'the step records the gains of the players it kept');
+  assert.deepStrictEqual(o.extra.on, [true, false]);
+  assert.strictEqual(o.extra.why4, 'the measure cannot tell');
+  assert.strictEqual(o.extra.nan_refused, true, 'write_params refuses NaN');
+  // L_right on refits the time side: the unit's spread written is that fit's, as sigma and the nodes are
+  const F = o.extra.refit;
+  assert.ok(F.LR > 0 && F.U_sd === F.sd_tu && F.B_sigma === F.sigma, JSON.stringify(F));
+  assert.strictEqual(o.parts.planted.U.sd, F.sd_tu);
   // none: every part off, each for a reason the rule gives; the enlarging families cannot tell (no mark logged)
   assert.deepStrictEqual(on('none'), []);
   for (const c of ['U', 'P', 'R', 'W']) assert.strictEqual(o.parts.none[c].why, 'held-out gain within chance', c);

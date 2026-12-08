@@ -124,7 +124,9 @@ Every estimated number of a test player's model comes from the other players: th
 process noises, the time side and each link's size (the value that predicts the others' next answers best, 0 tried
 too). The gain is a test player's mean loss without the part minus with it. A part switches on when the mean gain is
 positive and the one-sided sign-flip test over the players, corrected within its family by step-down max-T
-(`levelfit.py` `maxt`), is at 5%; forward selection within a family. Under 5 test players, or for the two enlarging
+(`levelfit.py` `maxt`), is at 5%; forward selection within a family. A test player with no observation a family is
+judged on (no timed answer, as when every answer is typed; no mark; no judged answer) is left out of that family's
+steps, for every part at once, and the gate applies to the players left. Under 5 test players, or for the two enlarging
 families under 5 test players with 10 enlarged answers, the measure cannot tell and the parts are off.
 
 | Family | Part | What it is | Judged on |
@@ -159,7 +161,8 @@ search range 0.003 to 1, 10 enlarged answers for a test player to inform the enl
 - `parts`: one per part above, `{id, family, name, on, why}` and
   - `sd` (`U`, `P`, `EP`): the level's spread; `size` (the links): the link's size. Both are fitted on every player, the
     pooled side and the noises held at the fit on every player, on top of the parts on, so a part that is off keeps
-    its estimate;
+    its estimate. When a time link is on, the time side is fitted again with it, and the spreads of the intensities
+    on, σ_t, the pace and the nodes all come from that fit;
   - `test`: the figures of the last step it was tested at: `players`, `gain` (nats; per timed answer, marked answer or
     next answer), `gain_ci95`, `p` (its own one-sided sign-flip p), `p_maxt` (adjusted), `better`, `worse`; for a link
     also `size_folds` (the median, least and largest of the sizes found on the other players), `zero_folds` and
@@ -186,7 +189,9 @@ Tests: `tests/ree395rw5.test.js` (the file read and written again byte for byte,
 readers read; `--check` on the committed block and on changed copies), `tests/ree395rw5time.test.js`, tagged slow
 (`timefit.py --selftest`: the joint update with the answer alone is `stateStep`'s; on made-up players, a planted link
 and a planted unit intensity switch on, every fold finding the link with its sign, and with nothing planted nothing
-switches on; `check_block` accepts both records). A link's size is the value that predicts the others' next answers
+switches on; `check_block` accepts both records; a test player who types every answer is left out of the time side's
+steps and kept in the links'; with the link on, the unit's spread written is the refitted time side's; `write_params`
+refuses NaN and Infinity). A link's size is the value that predicts the others' next answers
 best, not an estimate of a planted value: on the made-up players it lands at or above it.
 
 **Limits.** The device is the players' stand-in: one player can use several devices. Rows logged before the Device column

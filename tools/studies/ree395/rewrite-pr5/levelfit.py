@@ -745,6 +745,11 @@ def write_params(path, P):
         subs.append('\n'.join(lines))
     out.append(',\n'.join(subs))
     out.append('}}')
+
+    def strict(token):
+        raise ValueError(f'the parameters hold {token}, which JSON readers refuse: nothing is written')
+
+    json.loads('\n'.join(out), parse_constant=strict)  # NaN or Infinity never reaches the file
     with open(path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(out) + '\n')
 
