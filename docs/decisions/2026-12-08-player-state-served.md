@@ -1,6 +1,6 @@
 # The player state served and read everywhere, its switch still off
 
-Date: 2026-12-08. PR: #NNNN. Rules or docs touched: L1, L10, L12, S1, D3, D4, D5, D8, D9; LEARNING.md "The player state", spec/model.md, spec/sync.md; REE-395.
+Date: 2026-12-08. PR: #1837. Rules or docs touched: L1, L10, L12, S1, D3, D4, D5, D8, D9; LEARNING.md "The player state", spec/model.md, spec/sync.md; REE-395.
 
 ## Context
 
