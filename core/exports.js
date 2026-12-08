@@ -124,6 +124,7 @@
     ELO_SHOW,
     rvState,
     stateOn,
+    stateAny,
     STATE_SHEET,
     RV_CARD,
     RV_SORRY,

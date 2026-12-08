@@ -10698,7 +10698,7 @@ function loadStats(ratingsOnly) {
           SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
           // The player state's models (?stm=1, core.js STATE_SHEET), for the replays of a subject whose rules switch it on;
           // never asked while none does.
-          if (SUBJECTS.some(X => stateOn(X.id)))
+          if (typeof stateAny === 'function' && stateAny())
             get('?stm=1' + idformParam())
               .then(j => (SSTM = j && j.ok && j.stm && Number(j.v) >= STATE_SHEET ? j.stm : null))
               .catch(() => {});

@@ -174,7 +174,7 @@ function loadStats() {
 // (STATE_SHEET, rule D4); kept offline (model.js STM_KEY, stateModels). While no subject's rules do, never asked.
 const stmOn = () => sheetV() >= STATE_SHEET;
 function loadStm() {
-  if (!SYNC_URL || !SUBJECTS.some(S => stateOn(S.id)) || !stmOn()) return;
+  if (!SYNC_URL || !stateAny() || !stmOn()) return;
   sheetFetch(`${SYNC_URL}?stm=1${idformParam()}`)
     .then(r => r.json())
     .then(j => {
