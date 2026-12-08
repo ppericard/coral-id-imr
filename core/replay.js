@@ -10,7 +10,8 @@
   // onAnswer(row, {d, fam, cf, k, w, look, e, th}: e and th the chance and the ability before the answer), dom false (the
   // moving average instead of the bar), gd (the genus offsets for rows logged without them), vars (the variant table),
   // starts (the first-launch records by player), state (the player state in place of the Elo steps, switched off: no
-  // served replay passes it; {M, keys(row), fix}, ability.js stateParts). Returns {id:
+  // served replay passes it; {M, keys(row), ph(row): the row's memory keys, its photos without it, fix}, ability.js
+  // stateParts). Returns {id:
   // {P: {unit: {dp, ds, ok, ko, h, ps, off, conf, u, th, lt, vr, streak, at, du, lx, lm, bx}, '~level': {ok, ko, th, vr,
   // at, rt}}, n, used, rep}}: pg in place of dp and ds with dom false or from a start record that holds one; u the
   // answers that moved the bar, du a look-alike duel won, lx the last miss on it shown or given, lm the last that took
@@ -330,8 +331,10 @@
           Object.assign(q, {d0: d, fam: memory ? fam : 0, cf, th, df, look: () => chs.some(x => lookOf(pl.P, t, x))});
         }
         // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
-        // row's pooled nodes (keys), the levels being data.
-        if (o.state && q.d0 !== null) q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, fix: !!o.state.fix};
+        // row's pooled nodes (keys) and what its photo memory is of (ph: the photos shown, unless the caller names their
+        // observation), the levels being data.
+        if (o.state && q.d0 !== null)
+          q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, ph: o.state.ph ? o.state.ph(r) : fs, fix: !!o.state.fix};
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
         const seen = shownOf(id, pl.P),

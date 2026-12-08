@@ -10,7 +10,8 @@ the comparison's sections 4.2, 4.3 and 7.1 step 5 (branch `claude/ree-395-compar
 `claude/ree-395-rw1-readings`). Written against `origin/main` at `dd113a07`. Scripts and the estimated model:
 [tools/studies/ree395/rewrite-pr6/](../../tools/studies/ree395/rewrite-pr6/README.md). The decision:
 [2026-12-08-player-state-switched-off.md](../decisions/2026-12-08-player-state-switched-off.md). No player is named
-(rule D2).
+(rule D2). **Section 8 is an addendum**: the photo-memory part Pierre decided on after reading section 6, built and
+switched off, and its own replay.
 
 **Labels (rule W11).** [measured]: computed on the Answers tab (sheet rows 4268 to 11748, the last one of 2026-12-06
 18:45; the tab had no later row), read at about 02:25 Manila on 2026-12-08. [inferred]: this note's reading of a
@@ -247,3 +248,142 @@ is: a refit replays everyone.
   machine. A second run was not made.
 
 Reproduce: `tools/studies/ree395/rewrite-pr6/README.md`.
+
+## 8. Addendum: the photo-memory part
+
+**Status: built and switched off with the state (Part of REE-395); as declared, the bar is missed on the corals.**
+Pierre, 2026-12-08 05:21 Manila, on the questions of section 6: «ok, construis la mémoire photo puis active les deux».
+The [decision](../decisions/2026-12-08-photo-memory-part.md). Scripts and the estimated numbers:
+[tools/studies/ree395/photo-memory/](../../tools/studies/ree395/photo-memory/README.md). Same extract as above (sheet
+rows 4268 to 11748; the tab had no later row), read again at about 05:25 Manila on 2026-12-08; PR 6's figures come
+out again to the last digit (0.4833, 0.3787). Labels as above. Everything here is [measured] unless marked.
+
+### 8.1 The part
+
+- **What it is** (`core.js` `stateParts`, `stateMem`): one more part on the player's side, `[mean, variance]` in
+  logits, per photo or observation a question shows. Never met: 0 with the memory's spread. The same surprise moves
+  it: a miss lowers it, a right answer raises it, and it takes the share its variance gives it. Between two meetings
+  it goes back toward 0 and its spread at a rate per answer of the player (rule L1's answer clock); rate 0, it stays.
+  A question takes the mean of its memories. They live in the global level's record (`sm`), so a memory follows its
+  photo whatever unit asks it. It is in the chance and never in the ability: it says nothing of a specimen never seen.
+- **One code path** (rule S1): the model says whether a subject has a memory (`M.p.photo`: its spread, its rate), and
+  the caller says what a memory is of (`st.ph`). No subject is named.
+- **What a memory is of**: the observation (a colony, an iNaturalist observation), read from the public photo
+  records. No question of the extract spans two observations (926 coral questions show two or three photos, all of
+  one colony); by observation the corals have 886 returns, by photo file 871.
+- **Kept from study S4 and today's buckets** (`core.js` `MEM`): the key (the player's own history with the specimen,
+  at the observation as S4 recommends and the draw's `colonyMem` does), the mean over a question's photos (`memFam`),
+  S4's lasting, outcome-dependent term, and its place outside the ability. **Changed**: the four offsets by history
+  become one mean moved by the surprise, so a miss on an easy question weighs more than one on a hard question; the
+  prior of 0, −0.5, −0.5, −1.5 weighing 10 answers becomes 0 with an estimated spread. **Dropped**: S4's short-lived
+  term h · D, which no data here can carry (5 of the corals' 871 returns come within 10 answers), and a photo's own term
+  beside its observation.
+
+### 8.2 How its two numbers are estimated
+
+- **PR 5's fit cannot give the spread.** The memory as one more level of the marginal-likelihood fit (a deviation per
+  player and observation) was the first design. On simulated answers shaped like the log (12 players, 5,400 answers,
+  one in five a return, a true spread of 1.0) that fit returns 0.10, and its objective falls steadily as the spread
+  grows (−2,621 at 0.1, −2,655 at 1.0); with no memory it returns its lower bound. Most of the level's nodes hold one
+  answer, where the Laplace approximation fails. The probe is not kept: PR 5's `levelfit.py` with one more factor.
+- **So both numbers are estimated as PR 6 estimates the noises**: on the other players, by what predicts their
+  answers. The spread and the rate are those that predict best the others' returns (the answers that show an
+  observation the player had met), the only answers a memory speaks of.
+- **The model with a memory is the fit times k.** The fit has no memory level, so what players hold of each photo is
+  folded into a flatter curve. With a memory of spread s every mean and spread of the fit is multiplied by
+  k = √(1 + (π / 8) s²), the factor of the state's own approximation: the chance on a photo never shown stays the
+  fit's own.
+- **Shrinkage toward 0, "no memory".** The spread is multiplied by √(1 − 1 / t²), 0 when t is at most 1: t is the
+  mean over the players of their own gain on their returns (log-loss without the memory minus with it) over its
+  standard error, the empirical-Bayes factor of one estimate under a prior centred on 0. A player counts from 10
+  returns (PR 1's number). Without it a world with no memory gives a spread above 0 about half the time.
+- **On simulated players** (`tests/statemem.test.js`; 10 players, 4,000 answers, two in five a return): a true spread
+  of 1.2 comes back as 1.18, kept at 1.14, rate 0; the missed return goes from 11 points too much expected to 0; with
+  no memory nothing is kept. Over six seeds in scratch runs the kept spread was 0.71 to 1.14, and 0 in six of six
+  worlds without a memory. On a smaller world (8 players, 760 returns, true spread 1.0) two of eight seeds kept
+  nothing, and one of eight worlds without a memory kept a spread of 1.0: the shrinkage is cautious with few returns,
+  and no proof against chance [measured on simulated answers; the scratch runs are not kept].
+
+### 8.3 The bar, declared before the real run
+
+In `replay.js`'s header: (1) on the answers that show a photo the device missed the last time it saw it, the absolute
+right minus expected, pooled, with the part at or below the logged Expected's; (2) the mean over the test players of
+their own log-loss not worse with the part (at or above 0, or below 0 within chance: exact sign-flip, two-sided, 5%).
+Under 30 such answers, (1) cannot be read. An arm without the shrinkage was added after the first real run, where the
+shrinkage kept nothing. It is exploratory: the bar is judged on the declared arm.
+
+### 8.4 The result
+
+| | Corals: declared (shrunk) | Corals: without the shrinkage (exploratory) | Fish |
+| --- | --- | --- | --- |
+| The memory's spread, rate | 0 kept of 0.98: t 0.03 over 7 players (every fold: 0) | 0.98 (folds 0.91 to 1.04), rate 0 (folds at most 0.0003) | no spread either way: no part |
+| Missed return, 287 answers: with, without, logged | −5.0, −5.0, −1.7 | **−0.5**, −5.0, −1.7; device means +0.1, −4.5, −2.6; 3 of 4 devices nearer 0 | 3 answers: cannot tell |
+| Return of a photo answered right, 582 | +5.6 | +4.7 (logged −1.2) | 43 answers: +5.5, unchanged |
+| A photo never shown, 3,576 | +1.1 | +1.9; 2 devices nearer 0, 8 further | +2.4, unchanged |
+| Log-loss, 10 players: with, without | 0.4833, 0.4833 | 0.4834, 0.4833: −0.0001 [−0.0019, +0.0018], 5 better / 5 worse, p 0.95 | 0.3787, 0.3787 (9 players) |
+| Calibration gap: with, without | 0.015, 0.015 | 0.021, 0.015 | 0.027, 0.027 |
+| Against the logged Expected (0.4846; fish 0.3930) | +0.0013, 6 / 4, p 0.71 | +0.0012, 5 / 5, p 0.75 | +0.0143, 8 / 1, p 0.035 |
+| **The bar** | **Missed**: the missed return stays at −5.0 | Met on both readings | Met on the overall reading alone |
+
+**Reading** [inferred].
+
+- **The corals' players disagree on the memory.** On every player's returns, a spread near 1 predicts better pooled
+  (+0.0044 of log-loss on the returns), and it does so for the three devices with the most returns (422, 219, 105)
+  and one small one; three devices lose (67, 19 and 17 returns). Players as the unit (rule L12), the gain is not
+  told from 0 (t 0.03), so the declared estimate keeps nothing and the missed return is not repaired.
+- **Without the shrinkage the missed return is repaired** (−0.5 against the logged −1.7) and the overall prediction
+  is a tie, as PR 6's memory level was (5 of 5 either way). Its cost is on photos never shown, three answers in
+  four: right minus expected goes from +1.1 to +1.9 and the calibration gap from 0.015 to 0.021, because the steeper
+  model learns the players' levels a little differently. The return of a photo answered right stays under-predicted
+  (+4.7): a miss moves a memory about four times as much as a right answer near the aim, and the photo's own
+  difficulty (study S3's part) is still not in the model.
+- **It persists.** The rate comes out at 0 on every player and at most 0.0003 per answer in a fold; a memory that
+  never fades predicts the returns as well. Almost all returns come 11 answers or more later, so nothing here speaks
+  of the first few answers after a photo.
+- **The burst after new units does not belong here.** On the answers after 2 new units in the last 20, the state is
+  2.8 points too high on photos never shown and 3.6 on all; after 3 or more, 2.5 and 2.2. A memory is only of photos
+  already shown, so it cannot hold it. The arm without the shrinkage reads −2.7 and −1.0, but only because it expects
+  less everywhere (75.8% against 76.6%).
+- **Fish**: 46 returns, 2 players with 10 or more; a memory worsens their returns at every spread tried. No part,
+  the same code path.
+
+### 8.5 The numbers of the part, by class
+
+| Class | Numbers |
+| --- | --- |
+| **Follow from the model** | 0 for a memory never met. The weight 1 / the question's memories. k = √(1 + (π / 8) s²). The shrinkage factor 1 − 1 / t². The memory out of the ability |
+| **Estimated from the pooled answers** | The memory's spread and rate, per subject (corals 0.98 and 0, of which the shrinkage keeps 0; fish 0), with the two noises (`photo-memory/state.json`) |
+| **Rules already decided** | Players as the unit (rule L12). The answer clock (rule L1). A device's own figure from 10 answers (PR 1) |
+| **Conventions, one constant each, flagged** | π / 8 (PR 6's). The search's bounds: a rate from 10⁻⁶ to 1, a spread from 0.005 to 5 (Q316's). Q316's boundary 0.02. 5% for "within chance". 30 answers to read the missed return (new here) |
+| **Borrowed, or set by hand** | None |
+
+### 8.6 What the switch-on step takes from this
+
+1. **A choice first, for the integrator to put to Pierre** [inferred]: by the declared estimate the corals get no
+   memory, and the state then mispredicts the missed return by 5 points, the very answers the served bracket picks
+   after a miss. The arm without the shrinkage repairs it at a tie overall and a calibration slightly worse on new
+   photos. Taking it means accepting a part the players' own gains do not tell from chance, as his decision to build
+   it already did for PR 5's acceptance rule. `photo-memory/README.md` says how to take either.
+2. With a memory, every number of the model is on the steeper scale (× 1.17 for the corals at 0.98): the readers of
+   the ability (section 6, item 2) meet that scale.
+3. The record gains `sm` in the global level's record, one entry per observation met (about 30 bytes each): through
+   the merges and the lighter saves with `st` (section 6, item 3).
+4. A served caller must name the observation of the photos it shows (`st.ph`): the game knows it (`model.js`
+   `colonyMem`), the sheet's replay must read it from the photo records.
+5. Fish and sea slugs: a model without a memory. The estimate is made again at each refit.
+
+### 8.7 Limits, and what was not verified
+
+- Section 7's limits hold. The memory's numbers are estimated with the pooled side held, on players whose answers are
+  already in it.
+- The shrinkage reads 7 coral players, three of them with under 20 returns; equal weights make it cautious. A reading
+  weighted by returns would keep more: not declared, not run.
+- The missed-return reading rests on 4 devices with 10 such answers or more, under rule L11's 5-player gate.
+- **Checked once on the real extract, not kept as a test**: with the switch off, this branch's `core.js` and
+  `origin/main`'s (`6dfbc275`) replay the whole extract to the same bytes (30 replays, 7,472 rows), and so does PR 6's
+  state under a model without the memory (28 replays). `tests/statemem.test.js` keeps the structural half.
+- Compute: the folds 198 s, the judging replay 614 s with both arms, on the shared machine; the first run (the
+  declared arm alone) and one diagnostic on every player came before it.
+- PR 6's two acceptance steps (`rewrite-pr6/replay.js` `select`) still use Holm, while the fit moved to a step-down
+  max-T (#1832, merged while this was being written). This judge does not call them, so they are left as they are
+  here. #1832 changed no level the fit switches on, so the folds read here are the same.

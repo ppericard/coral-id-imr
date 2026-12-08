@@ -106,6 +106,7 @@
     stateEta,
     stateChance,
     stateStep,
+    ST_LN,
     RV_CARD,
     RV_SORRY,
     RVS,

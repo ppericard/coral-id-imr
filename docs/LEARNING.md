@@ -249,10 +249,20 @@ sheet script passes either, so every score is the Elo's (`tests/state.test.js`).
   parts.
 - **The answer clock.** Before an answer a part's variance grows by its process noise, so the state keeps listening
   after many answers; nothing moves with the calendar (rule L1).
+- **The photo memory** (the [decision](decisions/2026-12-08-photo-memory-part.md); rule L1's second exception): one
+  more part on the player's side, what the player holds of each photo or observation a question shows. A model with a
+  memory gives it a spread and a rate (`M.p.photo`); the caller names what the memory is of (`st.ph`: the observation,
+  as the draw counts a colony seen whatever view was shown; the photos shown without it). A memory never met is 0 with
+  the memory's spread; a miss lowers it and a right answer raises it, by the same surprise as every part; between two
+  meetings it goes back toward 0 at the rate, per answer of the player (0: it stays). A question takes the mean of its
+  memories. They are kept in the global level's record (`sm`), so a memory follows its photo whatever unit asks it. It
+  says nothing of a specimen never seen: it is in the chance of a right answer, never in the ability. It replaces, in
+  the state, today's four memory offsets by history (`core.js` `MEM`).
 - **The model is data** (`stateParts` `M`): the root's pooled mean, the two player spreads, the pooled levels switched
-  on with their nodes, the two process noises, and the practice curve when the fit has one. Every number is estimated
-  from the pooled answers by the offline fits (`tools/studies/ree395/rewrite-pr5/params.json`,
-  `tools/studies/ree395/rewrite-pr6/state.json`); nothing the game or the sheet loads holds one.
+  on with their nodes, the two process noises, the photo memory's spread and rate when it has one, and the practice
+  curve when the fit has one. Every number is estimated from the pooled answers by the offline fits
+  (`tools/studies/ree395/rewrite-pr5/params.json`, `tools/studies/ree395/rewrite-pr6/state.json`,
+  `tools/studies/ree395/photo-memory/state.json`); nothing the game or the sheet loads holds one.
 - **What it leaves aside, on purpose**: the seconds of an answer and a smaller fault's size weigh no step (they are
   step sizes set by hand; a smaller fault still weighs the bar), and the first-launch answer does not move the root's
   start (its effect is a number nobody has estimated). Parts keep no covariance between them.
@@ -273,6 +283,17 @@ logged, device means; after 3 or more −3.8, −2.1, −3.6) and the return of 
 answers: the state expects 5.0 points too much, today 1.0, logged 1.7), because it has no part for the photo or the
 memory of it. A practice curve and a photo-memory level were tried as further estimated parts; neither predicts the
 players left out better beyond chance, so both are off.
+
+**The photo memory on the real log** (the same rows; [the note's section 8](reviews/2026-12-08-engine-rewrite-pr6-state.md#8-addendum-the-photo-memory-part)
+has the method, the bar declared before the run and the numbers by class). Its spread and its rate are estimated on
+the other players' returns, the answers that show an observation the player had met; the spread is then shrunk toward
+0 by how far the players' own gains stand from chance. Corals: the spread that predicts the returns best is 0.98 and
+the memory does not fade (rate 0), but the players disagree (4 of 7 gain; t 0.03), so nothing is kept: the model has no
+memory and the missed return stays 5.0 points too high, against 1.7 for the logged prediction. The bar set for the part
+is missed. Without the shrinkage (exploratory) the missed return is 0.5 too high, the log-loss 0.4834 against 0.4833
+(5 players better, 5 worse) and the calibration gap 0.021 against 0.015. Fish: 46 returns, no memory either way. The
+burst after new units shows on photos never shown, so it is not the memory's to hold. The numbers:
+`tools/studies/ree395/photo-memory/state.json`.
 
 ### Response time
 
