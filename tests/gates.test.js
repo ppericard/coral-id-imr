@@ -69,6 +69,16 @@ const GATES = {
   // The player state's models (?stm=1, Code.gs STATE_MODEL_; sync.js stmOn, loadStm; model.js stateModels): asked only from
   // the script that serves them, and only while a subject's rules switch the state on (tests/statesrv.test.js).
   STATE_SHEET: (v, N) => fn('sync.js', 'const stmOn = ', '\n', 'stmOn', {sheetV: () => v, STATE_SHEET: N})(),
+  // The time block of each served model (M.t, REE-406 lane T4; core.js stateServed, model.js stateModels, admin.js SSTM):
+  // read only from a reply of the script that serves it; before, the models without it (tests/statesrv.test.js).
+  STATE_TIME_SHEET: (v, N) => {
+    assert.strictEqual(N, C.STATE_TIME_SHEET);
+    const models = fn('model.js', 'const stateModels = ', '\n', 'stateModels', {
+      pstm: () => ({v: v === undefined ? 0 : v, m: {coral: {v: 'm1', c: 0, t: {sigma: 0.5}}}}),
+      stateServed: C.stateServed
+    })();
+    return !!(models && models.coral && models.coral.t);
+  },
   // A light save's photo memory entry by entry (sync.js dzDeep, core.js DZ_DEEP, dataPatch m): from the script that
   // rebuilds it; before, and with no version, each record whole (tests/smsave.test.js holds the rest).
   DZ_SM_SHEET: (v, N) =>

@@ -20,6 +20,20 @@ written. **Public inputs**: PR 6's `../rewrite-pr6/state.json`, the photo memory
   their own is measured, so every part comes from the coarser level above, the corals' and the fish's pooled with equal
   weight (the mean of the two means, the root of the mean of the two variances): root 1.088, root spread 1.152, unit
   spread 0.599, no pooled level. Each model carries `v`, its numbers' fingerprint.
+- **The time block** (`t`; REE-406, lane T4; `served.js` `timeOf`), from the offline fit's block in
+  `../rewrite-pr5/params.json` (its README, "The time block"), in the form `core.js` `stateObs` and `stateTime` read.
+  Only what the fit judged is served (Pierre, 2026-12-08, REE-406 Q1: «ok», the time observed from day one, its links at
+  0, each switching on at the refit where its test passes): the seconds' model (σ, the format cells' mean log seconds
+  by outcome, a cell with neither mean left out, the subject's own as `cell0`, the pace's spread and noise); a level
+  (the units' or the photos' time intensity, the photos' enlarging propensity) with its nodes ([mean, variance]) only
+  when it is on; each link the fit judged at its size when on, 0 when off, one it could not judge left out (the core
+  reads it as 0); the enlarging side only where the fit could tell. A player-side link's decision (`decided`) is served
+  only when one is written in `DECIDED`: none is (Pierre's view on Q2 is not a decision). The links and η's mean read
+  the ability, so the corals' follow the model's factor k (R, W, E over k; X, EX and η times k); the rest is on its
+  own scale. Today: the corals and the fish carry the seconds' model and the units' time intensity (45 and 76 nodes),
+  the corals the enlarging side with the photos' propensity (1,547 photos, 67 KB of the 73 KB the block adds to the
+  served models), every link at 0; the sea slugs no block (the measure cannot tell). Each model's `v` covers its block.
+  The app reads the block only from the script of `core.js` `STATE_TIME_SHEET` (rule D4).
 - **The readers' scale** (`sc: {t0, k}`). t0 is the subject's typical level on today's scale: the median, over the
   devices with 200 answers or more in the subject (the level shows from 200), of the mean logged ability of their last
   50 answers; every device with 30 answers or more when fewer than 3 have 200.

@@ -7,7 +7,8 @@
 //       first-launch priors (priors.json). Never reads column A (Name). The device is the unit; no device id is written.
 //   node tools/studies/ree395/switchon/served.js --fix | --check
 //       builds the served models from the committed study files (PR 6's state.json, the photo memory's state.json,
-//       priors.json) and writes (or checks) tools/sync/src/statemodel.gs, the sheet's copy.
+//       priors.json, the time block of rewrite-pr5's params.json) and writes (or checks) tools/sync/src/statemodel.gs,
+//       the sheet's copy.
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -16,6 +17,7 @@ const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const HERE = __dirname;
 const PR6 = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr6', 'state.json');
 const MEMF = path.join(ROOT, 'tools', 'studies', 'ree395', 'photo-memory', 'state.json');
+const PARAMS = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5', 'params.json');
 const PRIORS = path.join(HERE, 'priors.json');
 const GS = path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs');
 
@@ -144,7 +146,66 @@ function fp(o) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return 'm' + h.toString(36);
 }
-function served(pr6, mem, priors) {
+// ---- The time block served (REE-406, lane T4; docs/decisions/2026-12-08-response-time-in-the-state.md).
+// The served form core.js reads (stateObs, stateTime: M.t), written from the offline fit's block (rewrite-pr5 params.json
+// subjects.<id>.time, timefit.py; its README "The time block"), field by field. Only what the fit judged is served
+// (Pierre, 2026-12-08, REE-406 Q1: the time observed from day one, its links to the ability at 0, each switching on at
+// the refit where its test passes):
+// - a subject whose block says "the measure cannot tell" (verdict) gets no block;
+// - the seconds' model (sigma, the format cells' means, the pace) is the observation's own model, always fitted;
+// - a level (U, P, EP) is served with its nodes only when it is on; one off or not judged is left out (the core reads no
+//   such level);
+// - a link (R, W, X, E, EX) the fit judged is served at its size when on, 0 when off; one not judged ("the measure cannot
+//   tell", "not testable on this base") is left out, which the core reads as 0 too (stateLink);
+// - the enlarging side only where the fit could tell (enlarging), with the photos' propensity when EP is on.
+// A node keeps [mean, variance] (its answer count stays in params.json); a format cell keeps [right, wrong] means and is
+// left out when both are null (the core then reads cell0 for both, as for a cell it does not hold).
+// The scale: the block was fitted on PR 6's state, whose logits the served corals' model reads times k (baseOf, the photo
+// memory's factor). Only the links and the ability's mean the enlarging link is centred on read the ability, so they
+// follow it: a link on the seconds or the mark (R, W, E) over k, a link on the difficulty (X, EX) and eta times k. The
+// rest (log seconds, logits of enlarging) is on its own scale.
+// DECIDED: the decision that lets a player-side link (R, W, E) move the ability, {id: its source, who and when, as text}.
+// None is made (Pierre's view on Q2, 2026-12-08, is not a decision), so none is served and the core keeps those links at
+// 0 whatever their size (stateLink).
+const JUDGED = ['held-out gain beyond chance', 'held-out gain within chance'];
+const DECIDED = {};
+function timeOf(T, k = 1) {
+  if (!T || T.verdict || !(T.sigma > 0) || !T.pace || !Array.isArray(T.cell_default)) return null;
+  const part = id => (T.parts || []).find(p => p.id === id) || null,
+    judged = p => !!p && JUDGED.includes(p.why),
+    on = id => judged(part(id)) && part(id).on === true,
+    level = (id, as) =>
+      on(id)
+        ? [{id: as, sd: part(id).sd, nodes: Object.fromEntries(Object.entries(part(id).nodes || {}).map(([key, [m, v]]) => [key, [m, v]]))}]
+        : [],
+    E = T.enlarging && typeof T.enlarging === 'object' ? T.enlarging : null,
+    SCALE = {R: 1 / k, W: 1 / k, X: k, E: 1 / k, EX: k},
+    link = {};
+  ['R', 'W', 'X', ...(E ? ['E', 'EX'] : [])].forEach(id => {
+    const p = part(id);
+    if (judged(p)) link[id] = p.on && typeof p.size === 'number' ? round(p.size * SCALE[id], 4) : 0;
+  });
+  const cells = {};
+  Object.keys(T.cells || {})
+    .sort()
+    .forEach(c => {
+      const [r, w] = T.cells[c];
+      if (r !== null || w !== null) cells[c] = [r, w];
+    });
+  const out = {
+    sigma: T.sigma,
+    cells,
+    cell0: [T.cell_default[0], T.cell_default[1]],
+    pace: [T.pace.sd, T.pace.noise],
+    b: [...level('U', 'unit'), ...level('P', 'photo')],
+    ...(E ? {enl: {base: E.base, eta: round(E.eta_mean * k, 4), habit: [E.habit.sd, E.habit.noise], b: level('EP', 'photo')}} : {}),
+    link
+  };
+  const dec = Object.fromEntries(Object.entries(DECIDED).filter(([id, x]) => link[id] && typeof x === 'string' && x.trim()));
+  if (Object.keys(dec).length) out.decided = dec;
+  return out;
+}
+function served(pr6, mem, priors, params) {
   const coral = baseOf(pr6, mem, 'coral'),
     fish = baseOf(pr6, mem, 'fish'),
     slug = {M: pooledOf(coral.M, fish.M), k: 1};
@@ -154,8 +215,9 @@ function served(pr6, mem, priors) {
     ['fish', fish],
     ['seaslug', slug]
   ].forEach(([s, {M, k}]) => {
-    const P = (priors.subjects || {})[s] || {};
-    const X = {...M, pr: P.pr || {}, sc: {t0: P.t0 === undefined ? 0 : P.t0, k}};
+    const P = (priors.subjects || {})[s] || {},
+      t = timeOf((((params || {}).subjects || {})[s] || {}).time, k);
+    const X = {...M, pr: P.pr || {}, sc: {t0: P.t0 === undefined ? 0 : P.t0, k}, ...(t ? {t} : {})};
     out[s] = {v: fp(X), ...X};
   });
   return out;
@@ -179,10 +241,10 @@ const gsText = models =>
     .join(', ') +
   '};\n';
 const readJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS));
+const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS), readJ(PARAMS));
 
 if (require.main !== module) {
-  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, served, gsText, build, fp, GS};
+  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, JUDGED, served, gsText, build, fp, GS, PARAMS};
   return;
 }
 

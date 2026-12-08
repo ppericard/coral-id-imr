@@ -280,8 +280,16 @@ them only under a rules version that switches the state on (below); none does, s
   seconds. The pooled side's links (κ, κ_e: a slow unit or a photo enlarged more counts as harder) are read as the fit
   switches them on; **a player-side link (L_right, L_wrong, γ) stays exactly 0 until the served model names Pierre's
   decision for it** (`t.decided`, `core.js` `stateLink`). The core's step is the offline fit's
-  (`tools/studies/ree395/rewrite-pr5/timefit.py` `step`) to the last digit (`tests/statetime.test.js`). No served model
-  has a block yet (lane T4).
+  (`tools/studies/ree395/rewrite-pr5/timefit.py` `step`) to the last digit (`tests/statetime.test.js`).
+- **The time block served** (REE-406, lane T4; `tools/studies/ree395/switchon/served.js` `timeOf`): the corals' and the
+  fish's models carry `t`, written from the offline fit's block (`tools/studies/ree395/rewrite-pr5/params.json`) with only what the fit judged:
+  the seconds' model (σ, the cells' means, the pace), the units' time intensity (on in both), the corals' enlarging side
+  with the photos' propensity (on, 1,547 photos), and each link judged at its size (all off, so all 0). A part off or
+  not judged is left out; the sea slugs get none (the measure cannot tell). The links and η's mean follow the corals'
+  scale k. The app reads the block only from the script of `core.js` `STATE_TIME_SHEET` (rule D4; `core.js`
+  `stateServed`). The model's version `v` covers it, so the switch-on entries name the model with its block. About
+  73 KB more per `?stm=1` reply (18.6 KB gzipped), and, once the state is on, about 40 characters per answer in the
+  stored progress and in a lighter save (`tp`, `zh`).
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
