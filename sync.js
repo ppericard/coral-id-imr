@@ -154,9 +154,7 @@ function loadStats() {
           conf: j.conf || {},
           ...(j.mem ? {mem: j.mem} : {}),
           ...(j.gd ? {gd: j.gd} : {}),
-          ...(j.fmt ? {fmt: j.fmt} : {}),
-          // the player state's served models (core.js STATE_SHEET; model.js stateModels reads them only from that script)
-          ...(j.stm && typeof j.stm === 'object' ? {stm: j.stm} : {})
+          ...(j.fmt ? {fmt: j.fmt} : {})
         };
         // The photo ratings, the confusions and the genus offsets of the photo Elo (model.js photoDiff), joined
         // to each other subject's own (model.js statsJoin)
@@ -164,10 +162,25 @@ function loadStats() {
         PMEM = memOf(j.mem); // photo memory offsets
         if (typeof rankPhotos === 'function') rankPhotos(); // the fish lists' first photos follow the new ratings (app.js)
         PFMT = fmtsOf(j); // per-format offsets (sheet v77, core.js fmtOffsetsOf)
-        PSTM = pstmOf(st); // the player state's models, none from a script that serves none
         store.set('reefid-photo-stats', st);
       }
       loadOwnStats();
+      loadStm();
+    })
+    .catch(() => {});
+}
+// The player state's models (?stm=1, Code.gs STATE_MODEL_; docs/LEARNING.md "The player state"): asked with the photo
+// statistics only while a subject's rules switch the state on (core.js stateOn) and from the script that serves them
+// (STATE_SHEET, rule D4); kept offline (model.js STM_KEY, stateModels). While no subject's rules do, never asked.
+const stmOn = () => sheetV() >= STATE_SHEET;
+function loadStm() {
+  if (!SYNC_URL || !SUBJECTS.some(S => stateOn(S.id)) || !stmOn()) return;
+  sheetFetch(`${SYNC_URL}?stm=1${idformParam()}`)
+    .then(r => r.json())
+    .then(j => {
+      if (!j || !j.ok || !j.stm || typeof j.stm !== 'object' || !(Number(j.v) >= STATE_SHEET)) return;
+      PSTM = {v: Number(j.v), m: j.stm};
+      store.set(STM_KEY, PSTM);
     })
     .catch(() => {});
 }

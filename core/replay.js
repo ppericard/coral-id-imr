@@ -143,7 +143,7 @@
     return out;
   }
   // The state option of a replay of subject id under rules version rv (replayProgress o.state): stateOpt of the subject's
-  // served model (models: {subject: M}, Code.gs STATE_MODEL_, the reply's stm) when that version switches the state on
+  // served model (models: {subject: M}, Code.gs STATE_MODEL_, the ?stm=1 reply) when that version switches the state on
   // (rvState), else undefined: the Elo, the replay as it was. Every replay of a subject's log takes it (the sheet's
   // rplMake_ and its leaderboards, the device's answers on top, the admin's), so they all score as the game does.
   const stateFor = (id, rv, models, pm) => (rvState(id, rv) && isObj(models) && isObj(models[id]) ? stateOpt(models[id], pm) : undefined);

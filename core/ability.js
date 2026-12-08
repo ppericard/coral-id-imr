@@ -148,7 +148,7 @@
   // were estimated around, when it has one, pr: {first-launch answer: [mean, variance]} the root's start for the players
   // who gave that answer (none: c with the root's spread), sc: {t0, k} the readers' scale (stateLv)}. Every number in it
   // is estimated from the pooled answers by the offline fits docs/LEARNING.md names; none is set here. The sheet serves
-  // it (Code.gs STATE_MODEL_, statsServed_ stm) and its replays read it once a subject's rules version switches the state
+  // it (Code.gs STATE_MODEL_, ?stm=1) and its replays read it once a subject's rules version switches the state
   // on (rvState); the app reads it from the sheet's reply (model.js stateQ).
   // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
   const ST_LN = Math.PI / 8;
@@ -158,7 +158,7 @@
   // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation (LEVEL: the
   // root alone).
   const stateTh = (P, n, from) => r4(P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n)));
-  // The readers' scale (docs/LEARNING.md "The state on the readers' scale"). Every reader of the ability (the draw against
+  // The readers' scale (docs/LEARNING.md "The player state"). Every reader of the ability (the draw against
   // the photos' difficulty, the aim, typed questions, the fallback card, the level shown, the boards, the achievements, the
   // admin, the sheet's stats) reads the photo ratings' scale, where today's Elo lives. The state's value x reads there as
   // t0 + (x - c) / k: c the model's pooled root, t0 the subject's typical level on that scale today, k the factor of the

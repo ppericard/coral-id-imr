@@ -162,11 +162,22 @@ function served(pr6, mem, priors) {
 }
 const GS_HEAD = [
   "// The player state's model per subject (the model M of core.js's player state; docs/LEARNING.md \"The player state\"),",
-  '// served with the photo statistics (statsServed_ stm) and read by the replays when a subject\'s rules version switches the',
+  '// served on ?stm=1 (doGet_) and read by the replays when a subject\'s rules version switches the',
   '// state on (core.js rvState). Generated: node tools/studies/ree395/switchon/served.js --fix (from the studies\' state.json',
   '// files and priors.json; tests/statesrv.test.js checks it). Aggregates only.'
 ];
-const gsText = models => GS_HEAD.join('\n') + '\nconst STATE_MODEL_ = ' + JSON.stringify(models) + ';\n';
+// The subjects' ids as bare keys (a subject's id is a name, never a quoted literal in the script's own code: rule S1's
+// test), each model as JSON.
+const gsText = models =>
+  GS_HEAD.join('\n') +
+  '\nconst STATE_MODEL_ = {' +
+  Object.keys(models)
+    .map(s => {
+      if (!/^[a-z][a-z0-9]*$/.test(s)) throw new Error('a subject id the script cannot hold as a bare key: ' + s);
+      return s + ': ' + JSON.stringify(models[s]);
+    })
+    .join(', ') +
+  '};\n';
 const readJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS));
 

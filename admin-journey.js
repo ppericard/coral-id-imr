@@ -1025,6 +1025,7 @@ function sessProg(id, all, L, S, PG) {
     o = {
       gen: M.rgen || M.gen,
       ...statsFor(ASUBJ),
+      ...(typeof stateOptFor === 'function' ? stateOptFor(ASUBJ, M) : {}), // the player state under rules that switch it on
       ...(M.vars ? {vars: M.vars} : {}),
       since: reset ? {[id]: reset} : {},
       starts: ok && S.start ? {[id]: S.start} : {}

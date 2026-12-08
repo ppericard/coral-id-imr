@@ -356,7 +356,7 @@ their number, moved by the same surprise. They are kept in the global level's re
 (`{key: [mean, variance, the player's answers when it last moved]}`) and go back toward 0 by the player's answers at the
 model's rate. The memory is in the chance of a right answer, never in the ability. **Its switch and its readers**
 (LEARNING.md "The player state"): a rules version with `state: true` turns it on for its subject (`core.js` `rvState`);
-the sheet serves the model (`stm`), the game passes it through `scoreInputs`' `state` (`model.js` `stateQ`) and every
+the sheet serves the model (`?stm=1`), the game passes it through `scoreInputs`' `state` (`model.js` `stateQ`) and every
 replay through `core.js` `stateFor`; every reader reads the state's value on the photo ratings' scale
 (`core.js` `stateLv`), and the level shows as Elo-type points (`core.js` `eloShow`).
 

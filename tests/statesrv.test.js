@@ -24,7 +24,9 @@ const SUBJ = ['coral', 'fish', 'seaslug'];
 
 // The served models, as the sheet's copy holds them (tools/sync/src/statemodel.gs).
 const GS = fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-const STM = JSON.parse(/const STATE_MODEL_ = (\{.*\});\n$/.exec(GS)[1]);
+const gsModels = () =>
+  new Function(/\nconst STATE_MODEL_ = (\{.*\});\n$/.test(GS) ? GS.replace('\nconst STATE_MODEL_ = ', '\nreturn ') : 'throw 1')();
+const STM = gsModels();
 
 // A made-up log in the replay's row layout (tests/state.test.js fixedLog's shape), on coral units, with photos.
 const UNITS = ['coral:genus:Aa', 'coral:genus:Bb', 'coral:genus:Cc', 'coral:genus:Dd'];
@@ -134,11 +136,7 @@ test('with the switch on (a test only): every replay takes the served model, its
     assert.deepStrictEqual(G.sc, [STM.coral.c, STM.coral.sc.t0, STM.coral.sc.k]);
     assert.ok(Object.keys(G.sm).length > 3, 'the photo memory kept, by observation');
     assert.ok(Object.keys(G.sm).every(k => /^(i\d+|ph\d+\.jpg)$/.test(k)));
-    assert.deepStrictEqual(
-      STM.coral.b[0].nodes,
-      JSON.parse(GS.slice(GS.indexOf('{'), -2)).coral.b[0].nodes,
-      'the served model never moves'
-    );
+    assert.deepStrictEqual(STM.coral.b[0].nodes, gsModels().coral.b[0].nodes, 'the served model never moves');
   }));
 
 test('the scale: Elo-type, 174 points per logit around the typical level, the corals divided by their factor', () => {

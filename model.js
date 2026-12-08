@@ -2528,11 +2528,12 @@ let PFMT = fmtsOf(store.get('reefid-photo-stats', {}));
 const PFMT0 = Object.freeze({});
 const pfmt = () => (SUBJ.offsets ? PFMT : PFMT0);
 // The player state's served models (core.js STATE_SHEET; docs/LEARNING.md "The player state", its switch): {v: the reply's
-// script version, m: {subject: model}} from the sheet's plain ?stats=1 reply (sync.js loadStats, stm), kept with the
-// photo statistics; null before any such reply. Read from the kept copy at its first use (pstm), then set by each reply.
-const pstmOf = st => (st && typeof st === 'object' && st.stm && typeof st.stm === 'object' ? {v: Number(st.v) || 0, m: st.stm} : null);
+// script version, m: {subject: model}} from the sheet's ?stm=1 reply (sync.js loadStm), kept on the device (STM_KEY);
+// null before any such reply. Read from the kept copy at its first use (pstm), then set by each reply.
+const STM_KEY = 'reefid-state-models';
+const pstmOf = x => (x && typeof x === 'object' && x.m && typeof x.m === 'object' ? {v: Number(x.v) || 0, m: x.m} : null);
 let PSTM;
-const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get('reefid-photo-stats', {}))) : PSTM);
+const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get(STM_KEY, null))) : PSTM);
 // Every subject's model, from a script that serves it (STATE_SHEET, rule D4); null otherwise.
 const stateModels = () => (x => (x && x.v >= STATE_SHEET ? x.m : null))(pstm());
 // The model the subject on screen scores with: only while its rules switch the state on (core.js stateOn) and the model

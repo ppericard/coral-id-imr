@@ -306,7 +306,7 @@
   // everywhere. The entries planned (the switch-on step): RVS 19, FISH_RVS 12, SEASLUG_RVS 9.
   const rvState = (id, rv) => rvsOf(id).some(e => e && e.state === true && e.v <= rv);
   const stateOn = id => rvState(id, rvOf(id));
-  // The script that serves the player state's model (Code.gs STATE_MODEL_, statsServed_ stm) and replays with it (rule
+  // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
   // script's reply is never read.
   const STATE_SHEET = 273;

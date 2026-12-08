@@ -90,7 +90,6 @@ function recorder(SUBJ, SYNC, extra = {}) {
     fmtOf: C.fmtOf,
     fmtOff: C.fmtOff,
     pfmt: () => ({}),
-    stateQ: () => null, // the player state's inputs (model.js stateQ): none while its switch is off
     photoDiff: (t, p) => DIFF[p.f] || 0,
     famOf: () => -0.12,
     confTerm: zero,

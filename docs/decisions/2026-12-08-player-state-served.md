@@ -29,8 +29,9 @@ What is built, the switch off:
 - **The switch is a rules version** (rule D5): a subject scores with the state from the entry of its list that says
   `state: true` (`core.js` `rvState`, `stateOn`), which also replays every player's log under it (rules D8, D9). No entry
   says so. The entries planned: `RVS` 19, `FISH_RVS` 12, `SEASLUG_RVS` 9, each naming the model's version (`sv`).
-- **The sheet serves the model** (rule D4): `Code.gs` `STATE_MODEL_`, generated from the studies; the plain `?stats=1`
-  reply carries it as `stm`, and the app reads it only from the script of `core.js` `STATE_SHEET`. Every replay of a log
+- **The sheet serves the model** (rule D4): `Code.gs` `STATE_MODEL_`, generated from the studies, on `?stm=1`, which
+  the app asks only while a subject's rules switch the state on and only from the script of `core.js` `STATE_SHEET`;
+  no other reply changes. Every replay of a log
   takes it under such a rules version (`core.js` `stateFor`): the sheet's, the leaderboards', the device's answers on
   top, the admin's.
 - **Every reader through one map.** The readers keep the photo ratings' scale, where today's Elo lives; the state's
