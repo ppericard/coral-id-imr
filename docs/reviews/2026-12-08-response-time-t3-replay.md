@@ -14,6 +14,15 @@ were fitted on), read read-only at about 17:50 Manila on 2026-12-08. The tab the
 13:02 onwards), left out (below, "Limits"). [inferred]: this note's reading. Players are the unit (rules L11, L12); the
 device is their stand-in.
 
+**Correction (2026-12-08, #1845).** The sheet's replay **does** find every unit node. `Code.gs` `answerRows_` turns every
+Answers row into the scheme form (`core.js` `idRowKept`: `Acropora` is replayed as `coral:genus:Acropora`), and
+`STATE_MODEL_` is in that form too. Measured on the in-memory sheet (`tests/statereplayin.test.js`): every row found its
+node. This note read the tab's raw cells, not the rows as the sheet replays them. The real mismatch was the admin's
+replay: its rows are in the old form (`idin.js` `idAnswersIn`) and its `?stm=1` in the scheme's. #1845 fixed it
+(`idin.js` `idStmIn`). The figures of the arm "sheet" stand as measured, but they describe a replay that finds no unit
+node, which was the admin's replay before #1845, never the sheet's (Summary point 6, "Results", "Limits", "Choices").
+The second finding (the mark and the rank missing from the replay rows) stands, and #1845 fixed it.
+
 **Pierre's words that set it.** Q1 of the study, 2026-12-08: «ok»: the state is switched on with the time observed and
 its links at 0. His view on Q2, not a decision: «une question juste reste une question juste, sauf si on est dans un
 mode time attack». On "learned" (REE-407, 2026-12-08 17:28): the bar is 0.90 on the chance for an unseen specimen,
@@ -41,7 +50,8 @@ here; section 5 says where this replay can show it later.
    devices, the median of 7 runs) and 19% to a fish replay (59 against 49 ms), 4 to 6 µs per answer, and about 21
    bytes per player record.
 6. **Two things should hold the switch-on** [measured, then inferred]:
-   - **The sheet's replay would not find a single unit node.** The served model's units are in the scheme's form
+   - *Superseded (correction above, 2026-12-08): the sheet's replay finds every unit node; a replay that finds none,
+     as measured here, was the admin's before #1845.* **The sheet's replay would not find a single unit node.** The served model's units are in the scheme's form
      (`coral:genus:Acropora`), the Answers tab's rows in the form of before (`Acropora`, `f:Anthias`). An app reads the
      model renamed (`?stm=1`, `core.js` `stateModelsAsk`), the sheet's replay reads `STATE_MODEL_` as it is
      (`tools/sync/src/replay.gs` `stateRpl_`). Replayed that way, 0 of 7,304 rows find their unit's difficulty or time
@@ -66,7 +76,8 @@ here; section 5 says where this replay can show it later.
   switch-on replays them: `core.js` `stateOpt` with the subject's photo records (`statePhotoMap` of the file the sheet
   reads), the pooled side read as served (fix), through `replayProgress`. The model's units are renamed into the
   rows' form as an app reads them (`stateModelsAsk` with `idAsk`); the model as it is gives the arm "sheet"
-  (Summary, point 6).
+  (Summary, point 6; *the sheet reads its rows in the model's form, so this arm is a replay that misses every unit node,
+  not the sheet's: correction above*).
 - **The four arms**: (1) the state with its time block; (2) the same model without it (what `stateServed` gives from
   an older script); (3) today's scorer with `rtWeight` (`replayProgress` as the sheet runs it); (4) today's scorer
   without it (`time: false`). Arms 3 and 4 are read with the format's logged offset (`holdE`), as PR 6 reads them.
@@ -99,7 +110,8 @@ two-sided p. Gap: calibration, lower is better.
 
 - **Served** (in sample for the pooled side): corals 0.4656, gain +0.0241 [+0.0179, +0.0302], 10 of 10; fish 0.3651,
   +0.0446 [+0.0153, +0.0740], 9 of 9.
-- **As the sheet's replay keys it today** (the model's units not found): corals 0.4922, −0.0026 [−0.0117, +0.0065], 4
+- **As the sheet's replay keys it today** (the model's units not found; *superseded, correction above: this is a replay
+  that finds no unit node, the admin's before #1845, not the sheet's, which gives the "Served" figures*): corals 0.4922, −0.0026 [−0.0117, +0.0065], 4
   of 10 better, p 0.52; fish 0.3961, +0.0136 [−0.0161, +0.0433], 6 of 9, p 0.38.
 - The logged Expected (the app as it was, with each player's whole history): corals 0.4846, fish 0.3930.
 
@@ -201,7 +213,8 @@ expected %; right minus expected, the mean of the players' own (players lower).
   would change PR 6's folds. A later run on a longer log reads them.
 - **The sheet's id form** (Summary, point 6) was read from the code (`replay.gs` `stateRpl_`, `rowOf_`;
   `requests.gs` `?stm=1`) and the extract's rows; the admin's replay (`admin.js` `stateOptFor`) was not checked. The
-  sheet itself was not run.
+  sheet itself was not run. *That missed `answerRows_` `idRowKept`, and the reading was wrong (correction above,
+  2026-12-08: the in-memory sheet run in #1845 finds every node; the admin's replay was the one that missed them).*
 - **What the replay cannot judge**: a different draw. The state would ask other questions once on; the replay scores
   the questions today's game asked (rule L12).
 - **Study B's three risks** (REE-406, 2026-12-08) are untouched: with the links at 0 the pace's information, the
@@ -214,7 +227,7 @@ expected %; right minus expected, the mean of the players' own (players lower).
 - The held-out models take the served noises, memory and time block (fitted on every player) around each fold's pooled
   side, rather than re-estimating them per fold.
 - The judge reads the model renamed into the rows' form (what an app reads); the model as the sheet's replay reads it
-  is reported apart as the arm "sheet".
+  is reported apart as the arm "sheet" (*a replay that misses every unit node, not the sheet's: correction above*).
 - The arms are judged on the rows as the log's replays build them; the time's readings use the rows as the game passes
   them (with the mark and the rank), the channel the fit estimated.
 - The net time's cell mean pools both outcomes, weighted by the fit's counts (the study's reading, "not split by

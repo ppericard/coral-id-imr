@@ -220,7 +220,9 @@ function subject(s, rows, F, ctx) {
     pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
     // The served model's unit ids are in the scheme's form (coral:genus:Acropora), the log's rows in the form of before
     // (Acropora; idin.js): the model is read with its units renamed as an app that holds that form reads it (core.js
-    // stateModelsAsk with idAsk, the ?stm=1 reply), the keys the game looks up. The raw model is arm "sheet".
+    // stateModelsAsk with idAsk, the ?stm=1 reply), the keys the game looks up. The raw model is arm "sheet": a replay
+    // that finds no unit node (the admin's before #1845), not the sheet's, whose rows are in the model's form
+    // (Code.gs answerRows_ idRowKept; the note's correction of 2026-12-08).
     ask = C.idAsk(C.idForm('')),
     asked = M => C.stateModelsAsk({[s]: M}, ask)[s],
     servedRaw = models[s],
