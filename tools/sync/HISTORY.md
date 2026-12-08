@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v273 (2026-12-08)
+
+The Answers' Context keeps the offer generator's record of an answer's selection record (`s`; `core.js` `selCheck`, `SEL_KEYS`, `genRead`): `g`, one text, on a question the bracket built as several offers: the generator's version, then one entry an offer, its observation tag (5 characters), its chance to be among the offers, its chance to be served given them and its photo memory bucket, and a mark on a calibration question; a `g` that does not read, or lists another number of offers than `of`, leaves the record out. So a reading can weigh each first-met answer by both sources of randomness, the generator's sampling and the pick (REE-395, the engine rewrite's step 2; Pierre approved the rewrite's PRs 1 to 10 on 2026-12-07). Logged only: no score or replay reads it, so no rules version; an older script drops it, so no gate
+
 ## v272 (2026-12-08)
 
 The script's copy of `core.js` holds the photo-memory part of the player state, switched off with it (REE-395; Pierre, 2026-12-08 05:21 Manila: «ok, construis la mémoire photo puis active les deux»): when a model handed to the state has a photo memory (`M.p.photo`: its spread and its rate), `stateParts` adds the player's own part for each photo or observation the question shows, kept in the global level's record (`sm`), moved by the same surprise and gone back toward nothing by the answer clock. Nothing in the script passes the state's inputs, so `replay_`, `stats_`, the hold and the boards compute exactly as before: no rules version (rule D5), no gate (rule D4), no tab, no column. Checked on the real answer log: with the switch off, 30 replays (7,472 rows) give the same bytes as the version before, and so does the state under a model without the memory
