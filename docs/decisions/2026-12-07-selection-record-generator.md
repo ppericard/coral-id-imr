@@ -56,3 +56,20 @@ answer in two local runs (60,003 before on CI, ceiling 60,000, unchanged).
   carry no generator's record; the unit's own draw (which unit is asked) is not in the generator's record. A reserved photo the draw took back
   is not in the game views the reader matches tags against, so its offer reads with no key.
 - Players see: nothing.
+
+## Amendment: 4 digits (2026-12-08)
+
+4 digits: Pierre, 2026-12-08 05:28: «Pour la précision de l'enregistrement de la sélection, oui, on peut passer à 4
+chiffres, oui. Je suis d'accord. … je suis pour qu'on enregistre autant d'informations que nécessaire à partir du
+moment où ça reste des chiffres significatifs». Each chance in `g` (the shares of the weight left and the chances to be served) is
+now written to 4 significant digits (`core.js` `genPack`, `model.js` `genRec`), so the chance of the offers in their
+order is within 0.05 % a factor drawn instead of 0.5 %. The rows logged with 3 digits still read: `genRead` takes a
+chance of any number of digits up to 10 characters (`tests/selrecord.test.js`: an old row through the sheet's check and
+the reader). Pierre also said a ceiling may be raised when it is justified, the budget being arbitrary. The size of
+the raise below is the integrator's call under that answer. Measured on
+coral:50 (seeds 1 to 3), the 4th digit adds 30 to 36 characters written and 40 to 49 read per answer: 60,005 / 59,255 /
+59,533 written and 82,782 / 81,948 / 82,327 read. Only the written count passed its ceiling, so coral:50's `setChars`
+goes from 60,000 to 60,100 (the old ceiling plus about twice the largest addition); its `getChars` stays 83,000 and no
+other ceiling moves (`tools/answercost-budget.json`). `g` is still read by no score or replay: no rules version (rule
+D5); the sheet's copy of `core.js` changes, so a sheet version at merge (rule D3); the previous script keeps the 4-digit
+records too, so no gate (rule D4).
