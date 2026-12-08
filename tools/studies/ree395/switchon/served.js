@@ -1,0 +1,229 @@
+// REE-395, the player state's switch-on plumbing: the model the sheet serves, per subject
+// (tools/studies/ree395/switchon/README.md; docs/decisions/2026-12-08-player-state-served.md). Offline only.
+//
+//   node tools/studies/ree395/switchon/served.js --priors <raw dir> [--json <priors.json>]
+//       reads the Sheets connector's saved replies of the Answers tab (columns J Ability, R Subject, Y Device, from row 2;
+//       outside the repository, deleted after the run) and writes the aggregates: each subject's typical level and the
+//       first-launch priors (priors.json). Never reads column A (Name). The device is the unit; no device id is written.
+//   node tools/studies/ree395/switchon/served.js --fix | --check
+//       builds the served models from the committed study files (PR 6's state.json, the photo memory's state.json,
+//       priors.json) and writes (or checks) tools/sync/src/statemodel.gs, the sheet's copy.
+'use strict';
+const fs = require('fs'),
+  path = require('path');
+
+const ROOT = path.join(__dirname, '..', '..', '..', '..');
+const HERE = __dirname;
+const PR6 = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr6', 'state.json');
+const MEMF = path.join(ROOT, 'tools', 'studies', 'ree395', 'photo-memory', 'state.json');
+const PRIORS = path.join(HERE, 'priors.json');
+const GS = path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs');
+
+// The rules of the estimate, declared before the real run.
+// CHOICE: the first-launch answers, by the ability the app logs on a device's first answer in a subject (core.js
+//   playerStart with no answer yet: START.W x the answer's p, 0, 0.4 and 1.0); another first value: the device started
+//   before the log's Device column, or answered first on a unit it had met: no choice read, left out of the priors.
+// MIN: a device's level is read from MIN answers in the subject; LAST: the mean logged ability of its last LAST answers.
+// SHOWN: the typical level is the median of the devices with SHOWN answers or more (the level shows from 200: progress.js
+//   ELO_MIN), of every device with MIN or more when fewer than FEW have that many.
+const RULE = {CHOICE: {new: 0, imr: 0.4, know: 1.0}, TOL: 0.005, MIN: 30, LAST: 50, SHOWN: 200, FEW: 3};
+
+const median = a => {
+  const v = [...a].sort((x, y) => x - y),
+    h = v.length >> 1;
+  return v.length ? (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) : null;
+};
+const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+const r4 = x => Math.round(x * 1e4) / 1e4;
+
+// The first-launch answer a device's first logged ability says, null for none.
+function choiceOf(th) {
+  if (typeof th !== 'number' || !isFinite(th)) return null;
+  const hit = Object.keys(RULE.CHOICE).find(c => Math.abs(th - RULE.CHOICE[c]) <= RULE.TOL);
+  return hit || null;
+}
+
+// The devices of a subject from rows {dev, s, th} in the log's order: {dev: {c, n, lv}}, lv the mean logged ability of
+// the last LAST answers (null under MIN).
+function devicesOf(rows, s) {
+  const by = new Map();
+  rows.forEach(r => {
+    if (r.s !== s || !r.dev || typeof r.th !== 'number' || !isFinite(r.th)) return;
+    if (!by.has(r.dev)) by.set(r.dev, []);
+    by.get(r.dev).push(r.th);
+  });
+  const out = [];
+  by.forEach(ths => out.push({c: choiceOf(ths[0]), n: ths.length, lv: ths.length >= RULE.MIN ? mean(ths.slice(-RULE.LAST)) : null}));
+  return out;
+}
+
+// The typical level of a subject on today's scale (the readers' scale): the median level of the devices shown a level.
+function typical(D) {
+  const L = D.filter(d => d.lv !== null);
+  const shown = L.filter(d => d.n >= RULE.SHOWN);
+  const use = shown.length >= RULE.FEW ? shown : L;
+  return use.length ? {t0: r4(median(use.map(d => d.lv))), devices: use.length, shown: shown.length >= RULE.FEW} : null;
+}
+
+// The first-launch priors of a subject on the state's scale: each device's level read on it (c + k (lv - t0), the
+// readers' map turned round: core.js stateLv), the mean of the devices that gave each answer, shrunk toward the pooled
+// mean c by the empirical-Bayes factor tau2 / (tau2 + s2 / n) (tau2 the spread of the answers' means beyond their noise,
+// by moments; s2 the devices' pooled spread within an answer), with the root's own spread as its wide variance. An
+// answer no device gave keeps c. Returns {pr: {answer: [mean, variance]}, by: {answer: {devices, mean}}, tau2, s2}.
+function priorsOf(D, {c, k, t0, sd}) {
+  const th = d => c + k * (d.lv - t0);
+  const G = {};
+  D.filter(d => d.lv !== null && d.c).forEach(d => (G[d.c] = G[d.c] || []).push(th(d)));
+  const ids = Object.keys(RULE.CHOICE);
+  const groups = ids.filter(a => (G[a] || []).length);
+  const n = a => G[a].length,
+    m = a => mean(G[a]);
+  // the spread within an answer: the fit's player spread (the root's, estimated on every device's answers), or the
+  // devices' own pooled spread when it is wider. The devices' own is read from a few degrees of freedom and from levels the
+  // Elo shrinks, so alone it would take a mean of one or two devices for an answer's start (the first run, kept in the
+  // output as s2_devices).
+  const ss = groups.reduce((t, a) => t + G[a].reduce((u, x) => u + (x - m(a)) ** 2, 0), 0),
+    df = groups.reduce((t, a) => t + n(a) - 1, 0),
+    s2d = df > 0 ? ss / df : null,
+    s2 = Math.max(sd * sd, s2d || 0);
+  const ms = groups.map(m),
+    vb = groups.length > 1 ? ms.reduce((t, x) => t + (x - mean(ms)) ** 2, 0) / (groups.length - 1) : 0,
+    tau2 = Math.max(0, vb - mean(groups.map(a => s2 / n(a))) || 0);
+  const pr = {},
+    by = {};
+  ids.forEach(a => {
+    const N = (G[a] || []).length,
+      B = N && tau2 > 0 ? tau2 / (tau2 + s2 / N) : 0;
+    pr[a] = [r4(N ? c + B * (m(a) - c) : c), r4(sd * sd)];
+    by[a] = {devices: N, mean: N ? r4(m(a)) : null, shrink: r4(B)};
+  });
+  return {pr, by, tau2: r4(tau2), s2: r4(s2), s2_devices: s2d === null ? null : r4(s2d), between: r4(vb)};
+}
+
+// ---- The served models.
+// The model each subject's state starts from, in the shape core.js stateParts reads, with a version, the first-launch
+// priors and the readers' scale. coral: PR 6's fit times the photo memory's factor k with its unshrunk memory (Pierre,
+// 2026-12-08 07:39, «Ok pour b»; photo-memory README "To take the arm without the shrinkage"); fish: PR 6's fit (no
+// memory: k 1); sea slugs: no data of their own, every part from the coarser level above, the corals' and the fish's
+// pooled (equal weight per subject: a mean of the two means, the root of the mean of the two variances).
+const round = (x, d = 6) => Math.round(x * 10 ** d) / 10 ** d;
+function baseOf(pr6, mem, s) {
+  const S = pr6.subjects[s];
+  const u = mem && mem.subjects[s] && mem.subjects[s].unshrunk;
+  const k = u && u.estimate[2] > 0 ? u.k : 1;
+  const M = {
+    c: round(S.model.c * k, 4),
+    p: {
+      root: [round(S.model.p.root[0] * k, 4), u ? u.estimate[0] : S.model.p.root[1]],
+      unit: [round(S.model.p.unit[0] * k, 4), u ? u.estimate[1] : S.model.p.unit[1]]
+    },
+    b: S.levels.map(L => ({
+      ...L.meta,
+      sd: round(L.meta.sd * k, 4),
+      nodes: Object.fromEntries(Object.entries(L.nodes).map(([key, [m, v]]) => [key, [round(m * k, 4), round(v * k * k, 4)]]))
+    }))
+  };
+  if (u && u.estimate[2] > 0) M.p.photo = [u.estimate[2], u.estimate[3]];
+  return {M, k: round(k, 4)};
+}
+function pooledOf(A, B) {
+  const sq = (a, b) => round(Math.sqrt((a * a + b * b) / 2), 4);
+  return {
+    c: round((A.c + B.c) / 2, 4),
+    p: {
+      root: [sq(A.p.root[0], B.p.root[0]), round((A.p.root[1] + B.p.root[1]) / 2, 6)],
+      unit: [sq(A.p.unit[0], B.p.unit[0]), round((A.p.unit[1] + B.p.unit[1]) / 2, 6)]
+    },
+    b: []
+  };
+}
+// A short version of a model (its numbers' fingerprint): what a replay under it is keyed by (core.js stateVer).
+function fp(o) {
+  const s = JSON.stringify(o);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return 'm' + h.toString(36);
+}
+function served(pr6, mem, priors) {
+  const coral = baseOf(pr6, mem, 'coral'),
+    fish = baseOf(pr6, mem, 'fish'),
+    slug = {M: pooledOf(coral.M, fish.M), k: 1};
+  const out = {};
+  [
+    ['coral', coral],
+    ['fish', fish],
+    ['seaslug', slug]
+  ].forEach(([s, {M, k}]) => {
+    const P = (priors.subjects || {})[s] || {};
+    const X = {...M, pr: P.pr || {}, sc: {t0: P.t0 === undefined ? 0 : P.t0, k}};
+    out[s] = {v: fp(X), ...X};
+  });
+  return out;
+}
+const GS_HEAD = [
+  "// The player state's model per subject (the model M of core.js's player state; docs/LEARNING.md \"The player state\"),",
+  '// served on ?stm=1 (doGet_) and read by the replays when a subject\'s rules version switches the',
+  '// state on (core.js rvState). Generated: node tools/studies/ree395/switchon/served.js --fix (from the studies\' state.json',
+  '// files and priors.json; tests/statesrv.test.js checks it). Aggregates only.'
+];
+// The subjects' ids as bare keys (a subject's id is a name, never a quoted literal in the script's own code: rule S1's
+// test), each model as JSON.
+const gsText = models =>
+  GS_HEAD.join('\n') +
+  '\nconst STATE_MODEL_ = {' +
+  Object.keys(models)
+    .map(s => {
+      if (!/^[a-z][a-z0-9]*$/.test(s)) throw new Error('a subject id the script cannot hold as a bare key: ' + s);
+      return s + ': ' + JSON.stringify(models[s]);
+    })
+    .join(', ') +
+  '};\n';
+const readJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS));
+
+if (require.main !== module) {
+  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, served, gsText, build, fp, GS};
+  return;
+}
+
+const argv = process.argv.slice(2);
+if (argv[0] === '--fix' || argv[0] === '--check') {
+  const want = gsText(build()),
+    have = fs.existsSync(GS) ? fs.readFileSync(GS, 'utf8') : '';
+  if (argv[0] === '--fix') {
+    if (want !== have) fs.writeFileSync(GS, want);
+    console.log('statemodel.gs ' + (want === have ? 'up to date' : 'written'));
+  } else if (want !== have) {
+    console.error('✗ tools/sync/src/statemodel.gs is not what served.js builds: node tools/studies/ree395/switchon/served.js --fix');
+    process.exit(1);
+  } else console.log('✓ statemodel.gs');
+} else if (argv[0] === '--priors') {
+  const raw = path.resolve(argv[1] || '');
+  if (!argv[1] || raw.startsWith(path.resolve(ROOT) + path.sep)) throw new Error('usage: --priors <raw dir outside the repository>');
+  const col = f => readJ(path.join(raw, f)).values.map(v => (v && v.length ? v[0] : ''));
+  const J = col('j.json'),
+    R = col('r.json'),
+    Y = col('y.json');
+  const rows = Y.map((dev, i) => ({dev, s: R[i] || 'coral', th: J[i] === '' || J[i] === undefined ? NaN : Number(J[i])}));
+  const pr6 = readJ(PR6),
+    mem = fs.existsSync(MEMF) ? readJ(MEMF) : null;
+  const coral = baseOf(pr6, mem, 'coral'),
+    fish = baseOf(pr6, mem, 'fish'),
+    M = {coral, fish, seaslug: {M: pooledOf(coral.M, fish.M), k: 1}};
+  const out = {v: 1, log: {tab: 'Answers', columns: 'J R Y', rows: Y.length, with_device: rows.filter(r => r.dev).length}, rule: RULE, subjects: {}};
+  Object.keys(M).forEach(s => {
+    const D = devicesOf(rows, s),
+      T = typical(D);
+    const base = {devices: D.length, read: D.filter(d => d.lv !== null).length, choice: D.filter(d => d.lv !== null && d.c).length};
+    if (!T) return (out.subjects[s] = {...base, t0: 0, pr: {}, note: 'no device with a level: no prior, the root at c'});
+    const P = priorsOf(D, {c: M[s].M.c, k: M[s].k, t0: T.t0, sd: M[s].M.p.root[0]});
+    out.subjects[s] = {...base, t0: T.t0, typical: T, ...P};
+  });
+  const txt = JSON.stringify(out, null, 1) + '\n';
+  const j = argv.indexOf('--json');
+  if (j > 0) fs.writeFileSync(argv[j + 1], txt);
+  console.log(txt);
+} else {
+  console.error('usage: served.js --priors <raw dir> [--json <out>] | --fix | --check');
+  process.exit(2);
+}

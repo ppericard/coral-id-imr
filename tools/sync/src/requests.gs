@@ -96,6 +96,10 @@ function doGet_(e){
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
     return json_(CORE_.idStats(out, id => CORE_.idAsk(form)(id, sid))); }
+  // ?stm=1: the player state's model of every subject (STATE_MODEL_; core.js STATE_SHEET), its unit ids in the form the
+  // app holds (idform, as every reply). An app asks it only while a subject's rules switch the state on (sync.js loadStm),
+  // and so does the admin; no other reply changes.
+  if (e.parameter.stm) return json_({ok: true, stm: CORE_.stateModelsAsk(STATE_MODEL_, CORE_.idAsk(form))});
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
