@@ -676,8 +676,9 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   within T ± 0.20: the closest), `hard` (all below: the likeliest), `easy` (all above: the least likely), `gap` (extremes on
   both sides, never paired: the safer). The sample is bounded, so these mean none among the offers sampled, not none legal. The
   `near` case and its 0.20 are this build's reading of the note's "none in the band: the closest" (a band widened once).
-- **The record** (`selRec`; keys `v t ta tb r pp pd wa of bf s0 r0 sa sb fb pl`, in that order, a key with no value left
-  out; `tb`, `of`, `bf`, `s0` and `r0` are the bracket's, "The bracket"). `v` is `SEL_V`,
+- **The record** (`selRec`; keys `v t ta tb r pp pd wa of g bf s0 r0 sa sb fb pl`, in that order, a key
+  with no value left out; `tb`, `of`, `bf`, `s0` and `r0` are the bracket's, "The bracket"; `g` the generator's,
+  below). `v` is `SEL_V`,
   raised by one whenever the served policy or a selector changes; `sa`, `sb`: `[unit, chance]`; `pl`: 8 characters of a hash
   of the sorted units in play (`poolStamp`), which moves only when a setting changes the pool. The ordinary draw's comes
   from the shadow (`r` `draw`). Every other question's is made when it is planned (`quiz.js` `selPlan`: `v`, `t`, `ta`,
@@ -696,6 +697,15 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   with; 2, the photo memory factor in the draw capped at 1 ("Photo memory", "Spread the repeats"); 3, the reserve's
   take-back in the draw ("The reserve in the game"); 4, the bracket served ("The bracket"): from it, `sa` and `sb` read
   a question the bracket chose, and the selectors themselves are unchanged.
+- **The generator's record** `g` (REE-395 step 2, [the decision](decisions/2026-12-07-selection-record-generator.md)):
+  a question the bracket builds as several offers also logs, in one text (`core.js` `genPack`, `genRead`), the
+  generator's version (`model.js` `GEN_V`, left out while it is 1) and, one entry an offer, its observation tag, its
+  share of the weight `photoSet`'s draw still had left when it drew the offer (the factor the chance of the offers drawn
+  multiplies, from which the reader computes that chance), its chance to be
+  served given them
+  (`servedChances`), its photo memory bucket, and a mark on a calibration question, so a reading can weigh each
+  first-met answer by both sources of randomness; `tools/studies/ree395/selrecord.js` reads them back from a row. Logged only: nothing served moves, `SEL_V`
+  stays 4.
 - **The reading** (rule L12) is the note's section 6, its gate included; its "Context `v` ≥ `SL_SHEET`" is the script
   that keeps the record, v267, since no app gate is built ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
