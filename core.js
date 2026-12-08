@@ -7557,10 +7557,8 @@
   // The chance of a right answer at sum m with uncertainty V.
   const stateChance = (m, V, g, R = 1) => g + (1 - g) * R * sigm(m / Math.sqrt(1 + ST_LN * V));
   // One answer on its parts, moved in place (a fixed part stays). Returns {e: the chance before the answer, m, V}.
-  // w: what the answer weighs, the response time's weight (rtWeight, rule L1: a right answer given fast proves more, one
-  // given slowly less), as today's Elo takes it on its steps: the answer counts as w of one, its surprise and its
-  // information both times w (a weighted likelihood); 1 by default. The room left for the response time's own part
-  // (REE-406), which replaces it.
+  // w: what the answer weighs: the answer counts as w of one, its surprise and its information both times w (a weighted
+  // likelihood); 1 by default. The room left for the response time's own part (REE-406), which gives it (stateScore).
   function stateStep(parts, ok, g, R = 1, w = 1) {
     const {m, V} = stateEta(parts),
       s = sigm(m),
@@ -7577,12 +7575,16 @@
     });
     return {e: stateChance(m, V, g, R), m, V};
   }
-  // scoreAnswer's ability step under the state: the parts of q moved by its answer (weighed by w, the response time's
-  // weight), then the Elo fields the rest of the engine reads (th, lt) written from them on the readers' scale, and the
-  // scale and the model's version (sc, sv) in the global level's record. Returns {th0, e}: the unit's ability before the
-  // answer, on the readers' scale, and the chance before the answer.
-  function stateScore(P, q, s, w = 1) {
-    const M = q.st.M,
+  // scoreAnswer's ability step under the state: the parts of q moved by its answer, then the Elo fields the rest of the
+  // engine reads (th, lt) written from them on the readers' scale, and the scale and the model's version (sc, sv) in the
+  // global level's record. Returns {th0, e}: the unit's ability before the answer, on the readers' scale, and the chance
+  // before the answer. The response time (rule L1): the state is switched on with the time observed and its links to the
+  // ability at 0, each link switching on only at a refit where its test passes (Pierre, 2026-12-08, REE-406 Q1: «ok»),
+  // so today's rtWeight weighs the Elo's steps only, never the state's; the time's own part (REE-406) hands its weight
+  // in as q.st.w (stateStep w), 1 without it.
+  function stateScore(P, q, s) {
+    const w = typeof q.st.w === 'number' && isFinite(q.st.w) && q.st.w >= 0 ? q.st.w : 1,
+      M = q.st.M,
       G = P[LEVEL],
       th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]);
     G.sc = stateSc(M);
@@ -7769,7 +7771,7 @@
       tk[rk] = (tk[rk] || 0) + 1;
       s.ty = (s.ty || 0) + 1;
     }
-    if (scored && q.st) Object.assign(out, stateScore(P, q, s, out.rw));
+    if (scored && q.st) Object.assign(out, stateScore(P, q, s));
     else if (scored) {
       eloStep(P, LEVEL, P[LEVEL], ok, dm - df, k, out.rw * zw, p, slopeOf(q));
       // One surprise counted once (docs/LEARNING.md "One surprise, counted once"): the genus shown takes the level as it
@@ -8563,6 +8565,26 @@
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
+    return out;
+  }
+  // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject); the rest as it is. A new object, the models untouched.
+  function stateModelsAsk(models, ask) {
+    if (!isObj(models)) return models;
+    const out = {};
+    Object.keys(models).forEach(s => {
+      const M = models[s];
+      out[s] = !isObj(M)
+        ? M
+        : {
+            ...M,
+            b: (Array.isArray(M.b) ? M.b : []).map(L =>
+              L && L.id === 'unit' && isObj(L.nodes)
+                ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
+                : L
+            )
+          };
+    });
     return out;
   }
   // The state option of a replay of subject id under rules version rv (replayProgress o.state): stateOpt of the subject's
@@ -9771,6 +9793,7 @@
     stateQuestion,
     stateOpt,
     stateFor,
+    stateModelsAsk,
     statePhotoMap,
     startChoiceAt,
     obsKey,

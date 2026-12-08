@@ -241,9 +241,15 @@ test('the served models in the form an app holds: the units renamed, the rest as
   const ask = (id, s) => (s === 'coral' ? id.replace(/^coral:genus:/, '') : id);
   const out = C.stateModelsAsk(STM, ask);
   assert.ok(Object.keys(out.coral.b.find(L => L.id === 'unit').nodes).every(k => !k.includes(':')));
-  assert.deepStrictEqual(out.coral.b.find(L => L.id === 'fmt'), STM.coral.b.find(L => L.id === 'fmt'));
+  assert.deepStrictEqual(
+    out.coral.b.find(L => L.id === 'fmt'),
+    STM.coral.b.find(L => L.id === 'fmt')
+  );
   assert.deepStrictEqual(out.fish, {...STM.fish, b: STM.fish.b.map(L => ({...L}))});
-  assert.ok(Object.keys(STM.coral.b.find(L => L.id === 'unit').nodes).every(k => k.startsWith('coral:genus:')), 'served copy untouched');
+  assert.ok(
+    Object.keys(STM.coral.b.find(L => L.id === 'unit').nodes).every(k => k.startsWith('coral:genus:')),
+    'served copy untouched'
+  );
 });
 
 test('first-launch priors: one mean per answer from the devices that gave it, shrunk toward the pooled mean, wide variance', () => {
