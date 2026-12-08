@@ -172,7 +172,7 @@ function replayedAll_(users, dcol){
     if (!rec) {
       if (sv === null) return;
       // The player's own entry only (a player named constructor never takes the map's inherited member).
-      const R = CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}}, sv ? {state: sv} : {})),
+      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}, state: sv || undefined}),
         rep = Object.prototype.hasOwnProperty.call(R, k) ? R[k] : null;
       rec = rep ? rep.P : {};
       const json = JSON.stringify(rec), parts = [];
