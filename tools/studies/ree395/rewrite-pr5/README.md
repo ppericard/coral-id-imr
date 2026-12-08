@@ -166,7 +166,8 @@ search range 0.003 to 1, 10 enlarged answers for a test player to inform the enl
   - `test`: the figures of the last step it was tested at: `players`, `gain` (nats; per timed answer, marked answer or
     next answer), `gain_ci95`, `p` (its own one-sided sign-flip p), `p_maxt` (adjusted), `better`, `worse`; for a link
     also `size_folds` (the median, least and largest of the sizes found on the other players), `zero_folds` and
-    `train_gain` (the median gain where each size was chosen);
+    `train_gain` (the median gain where each size was chosen). A part whose step kept fewer than 5 players ("the
+    measure cannot tell") has `players` only, beside a link's sizes;
   - `nodes` (`U`, `P`, `EP` when on): `{node: [mean, variance, answers]}`, the unit (`U`) or the photo file (`P`, `EP`); a
     node with no answer is 0 with the level's spread.
   - `why`: "held-out gain beyond chance", "held-out gain within chance", "not testable on this base" or "the measure

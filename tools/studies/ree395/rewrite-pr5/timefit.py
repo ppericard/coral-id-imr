@@ -971,7 +971,9 @@ def check_family(fam, steps, P, on_before, n):
             continue
         mine = reading(last[c])
         a = t.get('test') or {}
-        if t['why'] != last[c]['why'] or any(a.get(k) != mine[k] for k in READ):
+        # a field the rule's reading has must be recorded as it gives it, and one it lacks (under the gate: the players
+        # only) must not be recorded at all
+        if t['why'] != last[c]['why'] or any(a.get(k) != mine.get(k) or (k in a) != (k in mine) for k in READ):
             bad.append(f'the reading of {c} is not what its recorded gains give')
     return bad
 
@@ -1081,7 +1083,28 @@ def selftest(jobs=1):
              'recorded': [len(st6[0]['tested'][0][1]), len(st4[0]['tested'][0][1])]}
     if extra['kept'] != [6, 4] or extra['on'] != [True, False] or extra['why4'] != CANNOT_TELL or extra['recorded'] != [6, 4]:
         bad.append(f'players with no observation: {extra}')
-    # 3. made-up players: what was planted switches on, what was not stays off, and check_block accepts both records;
+    # 3. six test players, two of whom type every answer: the time side keeps 4, under the gate it cannot tell and its
+    # parts carry their players only; the links keep 6; check_block accepts the honest block and refuses it changed on
+    # that family
+    rows, info = world(0.6, 0.4, 11, players=4, typed=2)
+    B = subject('x', rows, info, jobs)
+    B['log'] = {'tab': 'Answers', 'first_row': 1, 'last_row': len(rows)}
+    G = {t['id']: t for t in B['parts']}
+    units = {r['u'] for r in rows}
+    chk = lambda: check_block('x', {'levels': [], 'time': B}, B['log'], units)  # noqa: E731
+    gate = {'tested_players': B['tested_players'], 'U': [G['U']['why'], G['U'].get('test')], 'P': [G['P']['why'], G['P'].get('test')],
+            'R_players': (G['R'].get('test') or {}).get('players'), 'honest': chk()}
+    G['U']['test']['gain'] = 0.01
+    gate['reading'] = chk()
+    del G['U']['test']['gain']
+    st = B['selection']['time side'][0]
+    st['tested'][0][2], st['on'] = True, 'U'
+    gate['passing'] = chk()
+    extra['gate'] = gate
+    if (gate['tested_players'] != 6 or gate['U'] != [CANNOT_TELL, {'players': 4}] or gate['P'] != [CANNOT_TELL, {'players': 4}]
+            or gate['R_players'] != 6 or gate['honest'] or not gate['reading'] or not gate['passing']):
+        bad.append(f'the gate within a family: {gate}')
+    # 4. made-up players: what was planted switches on, what was not stays off, and check_block accepts both records;
     # the planted world has an 11th test player who types every answer (no timed answer); the parameters file refuses
     # a number that is not one
     out = {}

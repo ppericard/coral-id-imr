@@ -38,6 +38,22 @@ test('timefit.py --selftest: a planted link and a planted unit intensity switch 
   assert.deepStrictEqual(o.extra.on, [true, false]);
   assert.strictEqual(o.extra.why4, 'the measure cannot tell');
   assert.strictEqual(o.extra.nan_refused, true, 'write_params refuses NaN');
+  // six test players, two typing every answer: the time side keeps 4 and cannot tell, its parts carry their players
+  // only; the links keep 6; check_block accepts the honest block and refuses it with a reading or a verdict changed
+  const G = o.extra.gate;
+  assert.strictEqual(G.tested_players, 6);
+  assert.deepStrictEqual(G.U, ['the measure cannot tell', {players: 4}]);
+  assert.deepStrictEqual(G.P, ['the measure cannot tell', {players: 4}]);
+  assert.strictEqual(G.R_players, 6);
+  assert.deepStrictEqual(G.honest, []);
+  assert.ok(
+    G.reading.some(b => /the reading of U is not what its recorded gains give/.test(b)),
+    JSON.stringify(G.reading)
+  );
+  assert.ok(
+    G.passing.some(b => /recorded as passing, the rule gives failing \(the measure cannot tell\)/.test(b)),
+    JSON.stringify(G.passing)
+  );
   // L_right on refits the time side: the unit's spread written is that fit's, as sigma and the nodes are
   const F = o.extra.refit;
   assert.ok(F.LR > 0 && F.U_sd === F.sd_tu && F.B_sigma === F.sigma, JSON.stringify(F));
