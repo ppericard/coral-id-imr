@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 272 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 273 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 272;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 273;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -14113,14 +14113,52 @@ const CORE_ = (function () { const module = {exports: {}};
   // running balance moved it off the aim in force, of the chances of the question's offers (SEL_OFS at most, the first the
   // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
   // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
+  // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
+  // entry an offer in of's order, each offer's observation tag, its share of the weight left when drawn, its chance to be
+  // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
+  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
     SEL_MAX = 400;
+  // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
+  // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
+  // observation tags joined, each offer's share of the weight still left when it was drawn (its chance to be drawn then,
+  // the factor the chance of the offers multiplies) and their chances to be served given them (each to 3 significant
+  // digits, no leading 0, by commas), one memory bucket digit an offer, then c on a calibration question:
+  // "k3f9a01xzqp0c7d .412,.233,.181 .889,.111,0 010". One key, about half the characters of six (the answer's stored
+  // queue: tools/answercost-budget.json).
+  const genNum = x => {
+    const t = String(Number(Number(x).toPrecision(3)));
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  const genPack = (gen, sv) =>
+    [
+      ...(gen.gv === 1 ? [] : [gen.gv]),
+      gen.ob.join(''),
+      gen.si.map(genNum).join(','),
+      sv.map(genNum).join(','),
+      gen.mb,
+      ...(gen.cq ? ['c'] : [])
+    ].join(' ');
+  // g read back: {gv, ob, si, sv, mb, cq}, or null when it does not check (SEL_OFS offers at most, as many in each field).
+  function genRead(g) {
+    if (typeof g !== 'string' || g.length > 200) return null;
+    const f = g.split(' '),
+      gv = /^[1-9][0-9]?$/.test(f[0]) ? Number(f.shift()) : 1;
+    if (f.length !== 4 && !(f.length === 5 && f[4] === 'c')) return null;
+    const n = f[0].length / 5,
+      nums = t =>
+        t.split(',').map(x => (/^[0-9.e-]{1,9}$/.test(x) && isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1 ? Number(x) : NaN)),
+      si = nums(f[1]),
+      sv = nums(f[2]);
+    if (!Number.isInteger(n) || n < 1 || n > SEL_OFS || !/^[0-9a-z]+$/.test(f[0]) || !new RegExp(`^[0-3]{${n}}$`).test(f[3])) return null;
+    if (si.length !== n || sv.length !== n || [...si, ...sv].some(isNaN)) return null;
+    return {gv, ob: f[0].match(/.{5}/g), si, sv, mb: f[3], cq: f.length === 5 ? 1 : 0};
+  }
   function selCheck(x) {
     if (!isObj(x)) return null;
     const chance = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1,
@@ -14137,6 +14175,7 @@ const CORE_ = (function () { const module = {exports: {}};
         pd: chance,
         wa: count,
         of: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
+        g: v => !!genRead(v),
         bf: v => SEL_FBS.includes(v),
         s0: pick,
         r0: v => SEL_ROUTES.includes(v),
@@ -14152,6 +14191,8 @@ const CORE_ = (function () { const module = {exports: {}};
       if (!ok[k](x[k])) return null;
       o[k] = Array.isArray(x[k]) ? x[k].slice() : x[k];
     }
+    // as many offers in g as in of
+    if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -15487,6 +15528,8 @@ const CORE_ = (function () { const module = {exports: {}};
     SEL_FBS,
     SEL_MAX,
     selCheck,
+    genPack,
+    genRead,
     ctxOf,
     ansFmtOf,
     ctxRec,
