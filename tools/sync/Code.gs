@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 274 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 275 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 274;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 275;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -14188,7 +14188,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
   // script's reply is never read.
-  const STATE_SHEET = 274;
+  const STATE_SHEET = 275;
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
