@@ -273,6 +273,11 @@ them only under a rules version that switches the state on (below); none does, s
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel whole with their record in a lighter save.
+- **Never an Elo replay in place of the state's.** A device adopts a replay made under the state only once it holds the
+  model (`sync.js` `replayAdopt`); a record the state made, scored without the model, drops the state's parts and goes on
+  with the Elo from its `th`, so every reader follows the steps (`core.js` `stateDrop`), until the next adopted replay;
+  the sheet's and the admin's replays are not made, nor kept, while the model or its photo records cannot be read
+  (`Code.gs` `stateRpl_`, `admin.js` `stateMissing`).
 
 - **A part is a mean and a variance**, in logits (`[mean, variance]`). The chance of a right answer is
   g + (1 − g) · R · σ(η), η the sum of the question's parts. On the player's side: the root (the global level, which
