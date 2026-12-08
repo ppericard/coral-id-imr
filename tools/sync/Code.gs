@@ -6112,30 +6112,69 @@ const CORE_ = (function () { const module = {exports: {}};
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
+  // The entries of object b that differ from a's, and a's that b has not: {p: the entries changed, d: the ones gone}.
+  function entriesDelta(a, b) {
+    const p = {},
+      d = Object.keys(a).filter(u => !(u in b));
+    Object.keys(b).forEach(u => JSON.stringify(a[u]) !== JSON.stringify(b[u]) && (p[u] = b[u]));
+    return d.length ? {p, d} : {p};
+  }
+  // The fields of a record patched entry by entry in a light save (dataDelta deep), rather than sent whole with their
+  // record: the photo memory (sm, the global level's record: ability.js stateMem), one entry per observation met, so a
+  // save carries the few observations an answer moved, not the hundreds kept. Sent only to a script that rebuilds them
+  // (DZ_SM_SHEET, rule D4).
+  const DZ_DEEP = ['sm'];
   // What changed from base to now, key by key: null for a key gone, the new text for a key replaced, and for a key whose
   // value is an object on both sides (a subject's progress: one record per unit), {p: the entries changed, d: the ones
-  // gone} when that is shorter than the text itself.
-  function dataDelta(base, now) {
+  // gone} when that is shorter than the text itself. deep: the fields of a record (DZ_DEEP) that go entry by entry when
+  // they are objects on both sides and that is shorter: the record changed goes in p without them, and m: {unit: {field:
+  // {p: the entries changed, d: the ones gone}}} says how to rebuild each from the base's. Without deep, or with no such
+  // field in any record changed, the delta is the one of before, byte for byte.
+  function dataDelta(base, now, deep) {
     const out = {};
     base = base || {};
     now = now || {};
+    const D = Array.isArray(deep) ? deep : [];
     Object.keys(base).forEach(k => !(k in now) && (out[k] = null));
     Object.keys(now).forEach(k => {
       if (base[k] === now[k]) return;
       const a = jsonOf(base[k]),
         b = jsonOf(now[k]);
       if (plain(a) && plain(b)) {
-        const p = {},
-          d = Object.keys(a).filter(u => !(u in b));
-        Object.keys(b).forEach(u => JSON.stringify(a[u]) !== JSON.stringify(b[u]) && (p[u] = b[u]));
-        const o = d.length ? {p, d} : {p};
+        const o = entriesDelta(a, b),
+          m = {};
+        if (D.length)
+          Object.keys(o.p).forEach(u => {
+            const x = a[u],
+              y = o.p[u];
+            if (!plain(x) || !plain(y)) return;
+            D.forEach(f => {
+              if (!plain(x[f]) || !plain(y[f])) return;
+              const e = entriesDelta(x[f], y[f]);
+              if (JSON.stringify(e).length >= JSON.stringify(y[f]).length) return;
+              if (!m[u]) ((m[u] = {}), (o.p[u] = {...y}));
+              m[u][f] = e;
+              delete o.p[u][f];
+            });
+          });
+        if (Object.keys(m).length) o.m = m;
         if (JSON.stringify(o).length < String(now[k]).length) return void (out[k] = o);
       }
       out[k] = now[k];
     });
     return out;
   }
-  // base with delta applied (dataDelta); null when the delta does not fit it (a patch on a key that is not an object).
+  // Object v with the entries patch e ({p, d}) applied, as a copy; null when e does not fit.
+  function entriesPatch(v, e) {
+    if (!plain(v) || !plain(e) || !plain(e.p) || !(e.d === undefined || Array.isArray(e.d))) return null;
+    if (Object.keys(e.p).includes('__proto__')) return null;
+    const out = {...v};
+    (e.d || []).forEach(u => delete out[String(u)]);
+    Object.keys(e.p).forEach(u => (out[u] = e.p[u]));
+    return out;
+  }
+  // base with delta applied (dataDelta); null when the delta does not fit it (a patch on a key that is not an object; a
+  // field rebuilt entry by entry, m, whose record is not in p, or whose base is not an object).
   function dataPatch(base, delta) {
     const out = {...(base || {})};
     if (!plain(delta)) return null;
@@ -6143,11 +6182,23 @@ const CORE_ = (function () { const module = {exports: {}};
       const x = delta[k];
       if (x === null) delete out[k];
       else if (typeof x === 'string') out[k] = x;
-      else if (plain(x) && plain(x.p) && (x.d === undefined || Array.isArray(x.d))) {
-        const v = jsonOf(out[k]);
-        if (!plain(v) || Object.keys(x.p).includes('__proto__')) return null;
-        (x.d || []).forEach(u => delete v[String(u)]);
-        Object.keys(x.p).forEach(u => (v[u] = x.p[u]));
+      else if (plain(x) && plain(x.p) && (x.d === undefined || Array.isArray(x.d)) && (x.m === undefined || plain(x.m))) {
+        const was = jsonOf(out[k]),
+          v = entriesPatch(was, x);
+        if (!v) return null;
+        for (const u of Object.keys(x.m || {})) {
+          const F = x.m[u],
+            rec = Object.prototype.hasOwnProperty.call(x.p, u) ? x.p[u] : null,
+            old = Object.prototype.hasOwnProperty.call(was, u) ? was[u] : null;
+          if (!plain(F) || !plain(rec) || !plain(old) || Object.keys(F).includes('__proto__')) return null;
+          const r = {...rec};
+          for (const f of Object.keys(F)) {
+            const w = entriesPatch(Object.prototype.hasOwnProperty.call(old, f) ? old[f] : null, F[f]);
+            if (!w) return null;
+            r[f] = w;
+          }
+          v[u] = r;
+        }
         out[k] = JSON.stringify(v);
       } else return null;
     }
@@ -14201,6 +14252,10 @@ const CORE_ = (function () { const module = {exports: {}};
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
   // script's reply is never read.
   const STATE_SHEET = 275;
+  // The script whose light saves rebuild a record's photo memory entry by entry (delta.js dataPatch m, DZ_DEEP; rule D4):
+  // the app sends only the observations that changed from this version on (sync.js dzDeep), the memory whole with its
+  // record before. Changes nothing while no record holds a photo memory (the state switched off).
+  const DZ_SM_SHEET = 276;
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
@@ -15800,6 +15855,7 @@ const CORE_ = (function () { const module = {exports: {}};
     stateSv,
     stateModelOf,
     STATE_SHEET,
+    DZ_SM_SHEET,
     RV_CARD,
     RV_SORRY,
     RVS,
@@ -16181,6 +16237,7 @@ const CORE_ = (function () { const module = {exports: {}};
     sameText,
     dataDelta,
     dataPatch,
+    DZ_DEEP,
     rowsPack,
     rowsUnpack
   };

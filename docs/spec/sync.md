@@ -570,6 +570,15 @@ key names, no `_acct`; `sdSeen` after a load, `sdSaved` after a save, checked ag
    its checksum is the app's, else answers `delta` before counting or logging anything (the answer caps included); the
    app then loads again and sends its data whole until the script version changes (`SYNC.nd`: never a loop of refused
    deltas).
+   **The photo memory entry by entry** (`core.js` `DZ_DEEP`: `sm`, the global level's record, one entry per
+   observation met; REE-395): from the script of `DZ_SM_SHEET` on (rule D4; `sync.js` `dzDeep`), a record changed
+   goes in `p` without its memory, and `m: {unit: {sm: {p, d}}}` carries the observations that changed and the ones
+   gone, which the sheet applies to its own copy's memory (`dataPatch`) before the checksum decides as for every delta.
+   Taken only when the memory is an object on both sides and its patch is shorter; else the record goes whole, as to an
+   older script. With no photo memory (the player state switched off) the delta is the one of before, byte for byte
+   (`tests/smsave.test.js`). A save is then proportional to what the answer moved: with the state on in a measure
+   (`tools/syncperf.js`'s player, 1,500 answers, a memory of 400 observations), 16.0 KB of delta a save fell to 2.9 KB
+   (6.5 KB to 1.8 KB as sent, gzipped).
 3. **Gzipped**: `{z: base64(gzip)}` (`CompressionStream`) when longer than 1 KB, else `{lt: …}`; wrapped either way. A
    body the script cannot read answers `zip`, and the app sends it unpacked until the script version changes
    (`SYNC.nz`).

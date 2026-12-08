@@ -324,6 +324,10 @@
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
   // script's reply is never read.
   const STATE_SHEET = 275;
+  // The script whose light saves rebuild a record's photo memory entry by entry (delta.js dataPatch m, DZ_DEEP; rule D4):
+  // the app sends only the observations that changed from this version on (sync.js dzDeep), the memory whole with its
+  // record before. Changes nothing while no record holds a photo memory (the state switched off).
+  const DZ_SM_SHEET = 276;
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,

@@ -70,6 +70,8 @@ Chosen while building, the integrator's call to check (each easy to correct whil
   means differ less than their noise, so every answer starts at the pooled mean for now (the study's README).
 - A refit of a model is a new rules version naming its version, so every player is replayed with what the sheet serves.
 - The photo memory adds one part per observation met to the global level's record: a lighter save sends that record
-  whole at each save (about 14 KB for 400 observations).
+  whole at each save (about 14 KB for 400 observations). Since then (REE-395, the integrator's call), a script from
+  `core.js` `DZ_SM_SHEET` on is sent only the observations that changed or went (docs/spec/sync.md "Lighter saves on
+  slow lines").
 - Specified in [LEARNING.md › The player state](../LEARNING.md#the-player-state) and
   [tools/studies/ree395/switchon/README.md](../../tools/studies/ree395/switchon/README.md).

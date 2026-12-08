@@ -128,6 +128,7 @@
     stateSv,
     stateModelOf,
     STATE_SHEET,
+    DZ_SM_SHEET,
     RV_CARD,
     RV_SORRY,
     RVS,
@@ -509,6 +510,7 @@
     sameText,
     dataDelta,
     dataPatch,
+    DZ_DEEP,
     rowsPack,
     rowsUnpack
   };
