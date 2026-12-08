@@ -72,15 +72,16 @@ const timeBlock = sid => ({
 });
 
 // A sheet with the state switched on (a test only: a rules version that says state: true) for the corals and the fish,
-// each model with the time block above. The same switch on in this process's core.
-function sheetOn() {
+// each model with the time block above (own), else with the one it serves (#1843: the fit's cells, keyed by the rank asked).
+// The same switch on in this process's core.
+function sheetOn(own = true) {
   const s = loadCodeGs({fetch: fetchOf(FILES)});
   for (const sid of Object.keys(SUBJ)) {
     vm.runInContext(
       `(L => L.push({v: CORE_.rvOf('${sid}') + 1, at: '2026-12-08', why: 'test', msg: null, state: true}))(CORE_.rvsOf('${sid}'))`,
       s.ctx
     );
-    vm.runInContext(`STATE_MODEL_.${sid}.t = ${JSON.stringify(timeBlock(sid))}`, s.ctx);
+    if (own) vm.runInContext(`STATE_MODEL_.${sid}.t = ${JSON.stringify(timeBlock(sid))}`, s.ctx);
   }
   // Every replayProgress the sheet runs, kept with its rows and options.
   vm.runInContext(
@@ -286,6 +287,45 @@ test('switched on: the sheet replay and the app replay of the same answers give 
       // The rows as they were built before: another pace, the defect the replay rows had.
       const was = C.replayProgress(before(call.rows), call.o).ana.P[C.LEVEL];
       assert.notDeepStrictEqual(was.tp, G.tp, sid + ': without the mark and the rank the replay keeps another pace');
+    }
+  }));
+
+test("the served time block (#1843): its cells, keyed by the rank asked, found by the sheet's replay as by the device's", () =>
+  onHere(() => {
+    const s = sheetOn(false);
+    for (const sid of Object.keys(SUBJ)) {
+      const served = wire(vm.runInContext(`STATE_MODEL_.${sid}`, s.ctx)),
+        appM = C.stateModelsAsk({[sid]: served}, C.idAsk(C.idSwitchedList()))[sid],
+        I = sheetInputs(s, sid),
+        {P, log} = session(sid, appM, I.gen, 160, 17);
+      assert.ok(served.t && served.t.cells, sid + ': the sheet serves a time block');
+      assert.ok(s.post({name: 'Ana', pin: '1111', data: {}, summary: {}, answers: log}).ok);
+      const made = wire(s.ctx.rplMake_('ana', s.ctx.rplMine_('Ana', 0, sid), 0, null, sid)),
+        call = vm.runInContext('CALLS', s.ctx).at(-1),
+        cells = call.o.state.M.t.cells,
+        cellOf = r => C.fmtCell(r[5], split(r[10]).length, split(r[6]).length, String(r[18] || '')),
+        // the rows whose format the fit served a cell for, as the game names it (the rank asked)
+        hit = rows => rows.filter(r => cellOf(r) in cells).length,
+        live = log.filter(a => C.fmtCell(a.m, split(a.ch).length, split(a.ph).length, a.rk) in cells).length;
+      assert.ok(live > 40, sid + ': the game finds a served cell for most answers: ' + live);
+      assert.strictEqual(hit(call.rows), live, sid + ': the replay rows the same ones');
+      assert.strictEqual(hit(before(call.rows)), 0, sid + ': the rows built before, none');
+      assert.ok(
+        call.rows.every(r => call.o.state.keys(r).unit in unitNodes(call.o.state.M)),
+        sid + ': every unit node'
+      );
+      const app = C.replayProgress(
+        log.map(a => C.logRow(a, 'ana')),
+        appOpt(I, C.stateOpt(appM, C.statePhotoMap([sid === 'coral' ? D : JSON.parse(FILES['fish.json'])])))
+      ).ana;
+      assert.strictEqual(JSON.stringify(made.rec), JSON.stringify(app.P), sid + ': the sheet replays what the device replays');
+      assert.ok(Array.isArray(app.P[C.LEVEL].tp), sid + ': the pace kept');
+      same(app.P, P, sid + ': the live game');
+      assert.notDeepStrictEqual(
+        C.replayProgress(before(call.rows), call.o).ana.P[C.LEVEL].tp,
+        app.P[C.LEVEL].tp,
+        sid + ': another pace before'
+      );
     }
   }));
 
