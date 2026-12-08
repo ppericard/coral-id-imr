@@ -7,7 +7,8 @@ require('./slot.js').testGuard();
 // - Every replay reads the served model in the id form of the rows it replays: the sheet's (Code.gs stateRpl_: idKept,
 //   the form answerRows_ brings every row to), the admin's (idin.js idStmIn, the form its pages compute in), the app's
 //   (?stm=1 in the form it asks).
-// Switched off again (a further rules version that says state: false), nothing changes from the Elo, byte for byte. Made-up players and answers only, on the in-memory
+// Switched off again (a further rules version that says state: false), nothing changes from the Elo, byte for byte.
+// Made-up players and answers only, on the in-memory
 // sheet (tests/gas.js): nothing leaves this process (rules D1, D2).
 const test = require('node:test'),
   assert = require('node:assert'),
