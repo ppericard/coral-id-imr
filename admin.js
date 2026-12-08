@@ -11159,7 +11159,7 @@ const statsFor = S => (S.replay ? {mem: SMEM, conf: SCONF, fmt: SFMT, gd: GD, ph
 const stateOptFor = (S, M) => (rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id, rvOf(S.id), SSTM, statePhotoMap([DATA, M]))} : {});
 // Whether S's rules switch the state on while its model is not in (a failed ?stm=1): its replays are not made then (no
 // Elo replay in place of the state's, none cached: progOf, the journey).
-const stateMissing = S => rvState(S.id, rvOf(S.id)) && !(SSTM || {})[S.id];
+const stateMissing = S => rvState(S.id, rvOf(S.id)) && !stateModelOf(S.id, rvOf(S.id), SSTM);
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
 function progOf(u, full, S = replayS()) {

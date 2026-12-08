@@ -756,6 +756,15 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
     if (SYNC) ((SYNC.dirty = true), store.set('reefid-account', SYNC));
     return false;
   }
+  // A rules version that switches the player state on, while this device holds no model, or another fit's than the one
+  // that version names (core.js stateModelOf: its sv; a device back after a refit holds the earlier model), with or
+  // without answers on top: nothing is scored on top, nor the version marked applied, and the right model is asked
+  // (loadStm); the next reply brings the replay again. Otherwise this device would score its answers with another model,
+  // or with the Elo on a record the state made (core.js scoreAnswer then drops the state, stateDrop).
+  if (rvState(S.id, rp.rv) && !stateModelOf(S.id, rp.rv, stateModels())) {
+    if (typeof loadStm === 'function') loadStm();
+    return false;
+  }
   try {
     // Its own rules versions (core.js rvsOf): the cards due are this subject's (progress.js rvNoticeAdd, its sid).
     const from = rvApplied(S),
@@ -803,11 +812,6 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
     // until the whole game pool is in): not adopted, nor the version marked applied, so a partial table never clears a
     // group the sheet left; the next reply brings it again.
     if (rows.length && rvVars(S.id, rp.rv) && !vt) return false;
-    // The same for a rules version that switches the player state on, while this device holds no model from the script
-    // that serves it (model.js stateModels), with or without answers on top: this device would score its next answers
-    // with the Elo on a record the state made (core.js scoreAnswer then drops the state, stateDrop); it keeps its own
-    // until the model is in, and the next reply brings the replay again.
-    if (rvState(S.id, rp.rv) && !(stateModels() || {})[S.id]) return false;
     clockTick(); // the answers counted so far on the answer clock, before the log's count replaces the level's (rule D9)
     // A mark the replay took away: the former model's (a record learned with neither s.pg nor the domain-score bar,
     // core.js afterBkt), or a rule of the new version.

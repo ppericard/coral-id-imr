@@ -357,6 +357,26 @@ test('the served models: built from the committed studies, the corals with their
   assert.ok(!/"dev"|kj7|"name"/i.test(txt));
 });
 
+test("a rules version's model: the one its sv names, never an earlier fit's (stateModelOf, stateFor)", () => {
+  const L = C.rvsOf('fish'),
+    e1 = {v: C.rvOf('fish') + 1, at: '2026-12-08', why: 'test', msg: null, state: true, sv: 'mfirst'},
+    e2 = {v: C.rvOf('fish') + 2, at: '2026-12-09', why: 'test refit', msg: null, state: true, sv: STM.fish.v};
+  L.push(e1, e2);
+  try {
+    const old = {fish: {...STM.fish, v: 'mfirst'}};
+    assert.strictEqual(C.stateSv('fish', e1.v), 'mfirst');
+    assert.strictEqual(C.stateSv('fish', e2.v), STM.fish.v);
+    assert.strictEqual(C.stateSv('fish', e1.v - 1), '');
+    assert.strictEqual(C.stateModelOf('fish', e2.v, old), null, "the earlier fit's model under the refit's version: none");
+    assert.strictEqual(C.stateFor('fish', e2.v, old, {}), undefined);
+    assert.strictEqual(C.stateModelOf('fish', e1.v, old), old.fish, 'under its own version, it is the one');
+    assert.strictEqual(C.stateModelOf('fish', e2.v, STM), STM.fish);
+    assert.ok(C.stateFor('fish', e2.v, STM, {}).M === STM.fish);
+  } finally {
+    L.splice(L.indexOf(e1), 2);
+  }
+});
+
 test('a refit is a rules version: a version that switches the state on names the model it was made with', () => {
   // While off this holds by having no such entry; the switch-on entry carries sv: STATE_MODEL_'s v, and a refit appends a
   // new one (rule D5), so every player is replayed with the model the sheet serves.

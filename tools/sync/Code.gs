@@ -14185,6 +14185,18 @@ const CORE_ = (function () { const module = {exports: {}};
   const stateOn = id => rvState(id, rvOf(id));
   // Whether any subject's rules switch it on (the app and the admin ask the sheet for the models only then).
   const stateAny = () => SUBJECTS.some(S => stateOn(S.id));
+  // The model version a rules version of subject id runs (the sv of its last entry with state: true at or below rv; '' for
+  // none), and the model of models ({subject: M}) for it: only one whose own v is that version (a device holding the
+  // model of an earlier fit must not score or replay under a refit's rules version), else null.
+  const stateSv = (id, rv) =>
+    (L => (L.length && typeof L[L.length - 1].sv === 'string' ? L[L.length - 1].sv : ''))(
+      rvsOf(id).filter(e => e && e.state === true && e.v <= rv)
+    );
+  function stateModelOf(id, rv, models) {
+    const M = isObj(models) && isObj(models[id]) ? models[id] : null,
+      sv = stateSv(id, rv);
+    return M && (!sv || M.v === sv) ? M : null;
+  }
   // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
   // script's reply is never read.
@@ -14573,7 +14585,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // served model (models: {subject: M}, Code.gs STATE_MODEL_, the ?stm=1 reply) when that version switches the state on
   // (rvState), else undefined: the Elo, the replay as it was. Every replay of a subject's log takes it (the sheet's
   // rplMake_ and its leaderboards, the device's answers on top, the admin's), so they all score as the game does.
-  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && isObj(models) && isObj(models[id]) ? stateOpt(models[id], pm) : undefined);
+  // The model must be the one that rules version names (stateModelOf): another fit's gives none.
+  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && stateModelOf(id, rv, models) ? stateOpt(models[id], pm) : undefined);
   function stateOpt(M, pm, fix = true) {
     const P = isObj(pm) ? pm : {},
       rec = f => (Array.isArray(P[f]) ? P[f] : []),
@@ -15784,6 +15797,8 @@ const CORE_ = (function () { const module = {exports: {}};
     rvState,
     stateOn,
     stateAny,
+    stateSv,
+    stateModelOf,
     STATE_SHEET,
     RV_CARD,
     RV_SORRY,

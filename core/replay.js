@@ -146,7 +146,8 @@
   // served model (models: {subject: M}, Code.gs STATE_MODEL_, the ?stm=1 reply) when that version switches the state on
   // (rvState), else undefined: the Elo, the replay as it was. Every replay of a subject's log takes it (the sheet's
   // rplMake_ and its leaderboards, the device's answers on top, the admin's), so they all score as the game does.
-  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && isObj(models) && isObj(models[id]) ? stateOpt(models[id], pm) : undefined);
+  // The model must be the one that rules version names (stateModelOf): another fit's gives none.
+  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && stateModelOf(id, rv, models) ? stateOpt(models[id], pm) : undefined);
   function stateOpt(M, pm, fix = true) {
     const P = isObj(pm) ? pm : {},
       rec = f => (Array.isArray(P[f]) ? P[f] : []),

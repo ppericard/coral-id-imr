@@ -125,6 +125,8 @@
     rvState,
     stateOn,
     stateAny,
+    stateSv,
+    stateModelOf,
     STATE_SHEET,
     RV_CARD,
     RV_SORRY,

@@ -2586,10 +2586,11 @@ const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get(STM_KEY, null)
 // Every subject's model, from a script that serves it (STATE_SHEET, rule D4); null otherwise.
 const stateModels = () => (x => (x && x.v >= STATE_SHEET ? x.m : null))(pstm());
 // The model the subject on screen scores with: only while its rules switch the state on (core.js stateOn) and the model
-// came from a script that serves it; null otherwise, and the game scores with the Elo as before.
+// came from a script that serves it and is the fit its rules version names (core.js stateModelOf); null otherwise, and the
+// game scores with the Elo as before.
 const stateM = (S = SUBJ) => {
   if (!S || !stateOn(S.id)) return null;
-  const M = (stateModels() || {})[S.id];
+  const M = stateModelOf(S.id, rvOf(S.id), stateModels());
   return M && typeof M === 'object' && M.p && typeof M.c === 'number' ? M : null;
 };
 // The state's inputs of a question (core.js scoreInputs model.state, stateQuestion): x as scoreInputs has it (t, mq,
