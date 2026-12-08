@@ -28,7 +28,7 @@ Declared before the real run (RULE; the note's section 2 repeats them):
     process noises (PR 6), the time side (the cell means, sigma, the spreads, the pace's noise: the other players' own
     one-step-ahead likelihood of their seconds) and each link (the value that predicts the other players' next answers
     best, 0 tried too);
-  - the acceptance test is the fit's (rewrite-pr5/levelfit.py as PR #1832 writes it): the gain is a test player's mean
+  - the acceptance test is the fit's (rewrite-pr5/levelfit.py RULE and maxt): the gain is a test player's mean
     next-answer log-loss without the part minus with it; a part is on when the mean gain over the players is positive
     and the one-sided sign-flip test over the players, corrected within its family by Westfall and Young's step-down
     max-T over the same sign patterns, is at 5%; within a family the selection is forward (every open part is tested on
@@ -45,6 +45,7 @@ Declared before the real run (RULE; the note's section 2 repeats them):
     answer's seconds hold the time spent enlarged); typed answers are counted apart;
   - fewer than 5 test players, or (enlarging) fewer than 5 test players with 10 enlarged answers: the measure cannot tell.
 """
+import importlib.util
 import json
 import math
 import os
@@ -60,7 +61,7 @@ RULE = {
     'min_answers': 100,  # PR 5's test player
     'min_players': 5,  # fewer: the measure cannot tell (rule L11's default gate)
     'alpha': 0.05,  # one-sided, corrected within a family (PR 5's convention)
-    'correction': 'step-down max-T',  # PR #1832's (Pierre, 2026-12-08 05:17, as that PR quotes him)
+    'correction': 'step-down max-T',  # the fit's (levelfit.py RULE, which gives its source)
     'min_enlarged': 10,  # a test player informs the enlarging family from this many enlarged answers
     'families': {'time side': ['U', 'P'], 'time links': ['R', 'W', 'X'], 'enlarging': ['E', 'EX']},
 }
@@ -96,45 +97,24 @@ def mean(a):
     return sum(a) / len(a) if a else float('nan')
 
 
-# ---- The test over the players and its correction within a family: PR #1832's (levelfit.py sign_patterns, t_of,
-# at_least, maxt), copied while that PR is open; exact here (at most 16 test players).
+# ---- The test over the players and its correction within a family: the fit's own (rewrite-pr5/levelfit.py maxt,
+# Westfall and Young's step-down max-T over the same sign patterns), loaded by path; exact up to 16 test players.
 TQ = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131, 2.12]
 
 
+def levelfit():
+    spec = importlib.util.spec_from_file_location('levelfit', os.path.join(HERE, '..', 'rewrite-pr5', 'levelfit.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+LF = levelfit()
+maxt = LF.maxt  # (t, p, p_adj) of each part of G, one list of per-player gains per part
+
+
 def sign_patterns(n):
-    return [[1 - 2 * ((k >> i) & 1) for i in range(n)] for k in range(2 ** n)]
-
-
-def t_of(total, n, ss):
-    m = total / n
-    v = ss / n - m * m
-    if v <= ss / n * 1e-12:
-        return 0.0 if m == 0 else math.copysign(math.inf, m)
-    return m * math.sqrt((n - 1) / v)
-
-
-def at_least(x, ref):
-    if math.isinf(ref):
-        return x >= ref
-    return x >= ref - 1e-9 * max(1.0, abs(ref))
-
-
-def maxt(G, floor=0.0):
-    """Westfall and Young's step-down max-T over the parts open at one step of a family. G: one list of per-player
-    gains per part. Returns (t, p, p_adj) in the order of G."""
-    m, n = len(G), len(G[0])
-    pats = sign_patterns(n)
-    ss = [sum(x * x for x in g) for g in G]
-    obs = [t_of(sum(g), n, ss[j]) for j, g in enumerate(G)]
-    T = [[t_of(sum(s * x for s, x in zip(pat, g)), n, ss[j]) for j, g in enumerate(G)] for pat in pats]
-    p = [sum(1 for row in T if at_least(row[j], obs[j])) / len(pats) for j in range(m)]
-    order = sorted(range(m), key=lambda j: (-obs[j], j))
-    adj, run = [0.0] * m, floor
-    for r, j in enumerate(order):
-        rest = order[r:]
-        run = max(run, sum(1 for row in T if at_least(max(row[i] for i in rest), obs[j])) / len(pats))
-        adj[j] = run
-    return obs, p, adj
+    return LF.sign_patterns(n)[0]
 
 
 def sign_flip2(d):

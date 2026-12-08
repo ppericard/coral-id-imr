@@ -165,7 +165,7 @@ depth.
   unit's and the photos' own time intensity, fitted on the other players. The time channel reads an answer with
   seconds, a name chosen and no photo enlarged: 4,231 coral answers and 2,511 fish answers. An enlarged answer's
   seconds hold the time spent enlarged, and a typed answer's the typing: both are counted apart.
-- **The acceptance test is the fit's** (PR 5's rule with the correction of PR #1832, open): a part is on when the
+- **The acceptance test is the fit's** (PR 5's rule with the correction of #1832, whose `maxt` the tool calls): a part is on when the
   held-out players are predicted better with it, the mean gain positive and the one-sided exact sign-flip test over
   the players at 5%, corrected within its family by step-down max-T, forward selection within a family. A link is
   judged on the next-answer log-loss; a part of the time side that predicts no answer is judged on the seconds.
@@ -399,7 +399,7 @@ One PR per lane (rule W27), each ready with `@codex review`. None is built here.
 
 | # | PR | Lane | Needs | How it is judged |
 | --- | --- | --- | --- | --- |
-| T1 | **The time side in the offline fit**: a `time` block per subject beside the levels (cell means, σ_t, the pace's spread and noise, the unit intensities with their nodes, the photos' enlarging propensity, each link's size with on or off and its figures) | `tools/studies/ree395/` (the fit's tools) | #1832 merged | This note's tests, run by the fit itself; `--check` applies the rule again to the recorded gains |
+| T1 | **The time side in the offline fit**: a `time` block per subject beside the levels (cell means, σ_t, the pace's spread and noise, the unit intensities with their nodes, the photos' enlarging propensity, each link's size with on or off and its figures) | `tools/studies/ree395/` (the fit's tools) | Nothing | This note's tests, run by the fit itself; `--check` applies the rule again to the recorded gains |
 | T2 | **The joint update in the core**: `stateStep` takes an optional second observation; `stateParts` adds the pace, the habit and the time nodes when the model has a `time` block; the level's record keeps the pace. Switched off like the state: without the block, byte-identical | `core/ability.js` (after the photo-memory part, which is on the same lane) | T1 | `tests/state.test.js`: the answer alone unchanged; the core's step against `rtfit.py`'s on made-up answers; a planted link recovered |
 | T3 | **The replay judges it**: PR 6's replay with the `time` block, the state with and without it, today's scorer with and without `rtWeight` | `tools/studies/ree395/rewrite-pr6/` | T2 | Per player: next-answer log-loss and calibration, overall, by band and by format; right minus expected by thirds of the time (section 2.3's table must flatten only if a link is on); the never-missed rows |
 | T4 | **The model served carries the block** (PR 6's item 1) | The sheet's stats part | T1 | The version gate (rule D4); nothing reads a link that is off |
@@ -435,7 +435,7 @@ comparable to #1564, #1654, #1711, #1743, #1774: median 37 min (range 19 min-45 
 | --- | --- |
 | **Follows from the model** | 0 for every link not accepted. Mean 0 of the pace, the habit and every intensity, and the parent's value with the level's spread for a node never timed. The joint update: the split of the surprises by variance and the informations. The time channel reads the logarithm of the seconds |
 | **Estimated from pooled answers, with shrinkage, each with its spread** | Each cell's mean time by outcome. σ_t. The pace's spread and its noise. Each intensity level's spread and each node. The enlarging base rate, the habit's spread and noise, the photos' propensity. The size of each link: L_right, L_wrong, κ, γ, κ_e |
-| **Rules already decided** | Players as the unit (rule L12). A part enters only beyond chance (Pierre, 2026-12-07, on the higher nodes; PR 5's rule), corrected within a family by max-T (PR #1832, open; its source was not checked here). 5 players of 100 answers (rule L11). The answer clock (rule L1). An enlarged answer's seconds are not read as time (the photo time term's rule, 2026-11-21) |
+| **Rules already decided** | Players as the unit (rule L12). A part enters only beyond chance (Pierre, 2026-12-07, on the higher nodes; PR 5's rule), corrected within a family by step-down max-T (the fit's rule since #1832; its source was not checked here). 5 players of 100 answers (rule L11). The answer clock (rule L1). An enlarged answer's seconds are not read as time (the photo time term's rule, 2026-11-21) |
 | **Pierre's choice** | Whether the state is switched on with its links at 0 (question 1). Whether a level may go down after a right answer once a link is on (question 2). Whether "learned" asks for time (question 3) |
 | **Conventions, one constant each, flagged** | Huber's 1.345 for the tails of the time's noise. 20 answers for a format cell's own mean. The links' search range, 0.003 to 1. 10 enlarged answers for a player to inform the enlarging family. The 5% level (the fit's) |
 | **Borrowed** | None |
@@ -485,8 +485,8 @@ The integrator carries these to Linear's Decisions; the recommendations are this
   slow phone are all in them. Huber's tails bound what one long answer can do.
 - **Parts keep no covariance** (PR 6's limit), so the pace and the ability are updated as if independent.
 - **The format rows and the descriptive readings are not corrected for their number.**
-- **PR #1832 is open**: the correction is its `maxt`, copied in `rtfit.py`. The Holm correction on `main` gives the
-  same verdicts here (no link's uncorrected p is under 0.045 with three links in the family).
+- **The correction** is the fit's step-down max-T (#1832), which `rtfit.py` calls. Holm's, the rule before it, gives
+  the same verdicts here (no link's uncorrected p is under 0.045 with three links in the family).
 - **Sources not opened**: van der Linden's published 2007 text (the 2005 report was read), Klinkenberg et al. 2011
   and Maris & van der Maas 2012 beyond their abstracts, Ratcliff & McKoon 2008, van der Maas et al. 2011, Pelánek
   2023.

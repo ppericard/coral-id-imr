@@ -30,9 +30,8 @@ X (Rejected tries). Each device id becomes D1, D2... in memory and never reaches
   players better and worse, the adjusted p, on or off), the estimated sizes (the median over the folds) and the
   readings. No player data and no device label.
 
-**The acceptance test** is the fit's ([rewrite-pr5](../rewrite-pr5/README.md)) with the correction of PR #1832
-(Westfall and Young's step-down max-T within a family, forward selection): `rtfit.py` holds its own copy of that
-PR's `maxt` while it is open.
+**The acceptance test** is the fit's ([rewrite-pr5](../rewrite-pr5/README.md): Westfall and Young's step-down max-T
+within a family, forward selection): `rtfit.py` calls `levelfit.py`'s own `maxt`.
 
 **Tests:** `tests/ree406rt.test.js` runs `rtfit.py --selftest` on made-up players: the joint update with the answer
 alone is `stateStep`'s, a planted link is found on the other players and passes, and no link is switched on where
