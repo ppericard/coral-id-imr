@@ -287,6 +287,9 @@ released.
   genus offsets `gd` of the hierarchical photo Elo (`{genus: [offset, weighed answers]}`, `photos` carrying each photo's
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
   rated with no guess rate. Served from the pooled statistics' snapshot (below); `&s=<subject>` asks another subject's.
+  The plain reply (no `&s`) and the admin's `readStats` also carry `stm`, the player state's model of every subject
+  (`Code.gs` `STATE_MODEL_`; LEARNING.md "The player state"), which the app reads only from the script of `core.js`
+  `STATE_SHEET` and only for a subject whose rules switch the state on.
 - `POST {readAnswers, token, aname, apin}` the anonymous answers for the admin (admin-only); with the caller's own name
   and code, the reply's `me` is the caller's own anonymous id. The salt is secret, in Script Properties `ANON_SALT`.
   With `lean`, the same rows in their lean form (below, "The lean answer log").

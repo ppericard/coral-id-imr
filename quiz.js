@@ -905,7 +905,8 @@ function recordAnswer({
   // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
   const q = scoreInputs(
     {t: target, c, ok: good, k, chs, seen: seenPh, unseen, fx, R, Rc, like: mu, z: tq && tq.z, mq, sec: tm.rt},
-    {unit: GX, single: PICKD.SINGLE, photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ, pfmt}
+    // state: the player state's inputs, null while the subject's state is off (model.js stateQ)
+    {unit: GX, single: PICKD.SINGLE, photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ, pfmt, state: stateQ}
   );
   const res = scoreAnswer(P, q),
     {th0, dm} = res;

@@ -1,0 +1,399 @@
+require('./slot.js').testGuard();
+// The player state's switch-on plumbing (docs/LEARNING.md "The player state", its switch; the decision of 2026-12-08,
+// docs/decisions/2026-12-08-player-state-served.md): the model the sheet serves, the readers on its scale, the
+// first-launch priors, the sea slugs' start, the record's parts through merges and lighter saves, and the switch itself,
+// off in every subject. With it off, everything is as before, byte for byte; with it on (here only), every reader reads
+// the state through one map.
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('fs'),
+  path = require('path');
+const C = require('../core.js');
+const SRV = require('../tools/studies/ree395/switchon/served.js');
+const ROOT = path.join(__dirname, '..');
+const close = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''} ${a} vs ${b}`);
+const rng = seed => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const normal = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
+const SUBJ = ['coral', 'fish', 'seaslug'];
+
+// The served models, as the sheet's copy holds them (tools/sync/src/statemodel.gs).
+const GS = fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
+const STM = JSON.parse(/const STATE_MODEL_ = (\{.*\});\n$/.exec(GS)[1]);
+
+// A made-up log in the replay's row layout (tests/state.test.js fixedLog's shape), on coral units, with photos.
+const UNITS = ['coral:genus:Aa', 'coral:genus:Bb', 'coral:genus:Cc', 'coral:genus:Dd'];
+const GEN = Object.fromEntries(UNITS.map(u => [u, {look: [], fam: ''}]));
+function log(n = 160, who = ['p1', 'p2']) {
+  const R = rng(11),
+    rows = [];
+  for (let i = 0; i < n; i++) {
+    const p = who[i % who.length],
+      t = UNITS[Math.floor(R() * UNITS.length)],
+      ok = R() < 0.72 ? 1 : 0,
+      r = [
+        p,
+        1000 + i,
+        t,
+        ok ? t : UNITS.find(u => u !== t),
+        ok,
+        i % 6 === 0 ? 'quiz|k2' : 'quiz',
+        `ph${i % 17}.jpg`,
+        null,
+        null,
+        '',
+        UNITS.join(' ')
+      ];
+    r[12] = 3 + (i % 5);
+    r[C.LOG_SUBJ] = 'coral';
+    r[C.LOG_SC] = {d: Math.round((R() - 0.5) * 200) / 100, m: 0, i: 0};
+    r[C.LOG_RID] = 'a' + i;
+    for (let j = 0; j < r.length; j++) if (r[j] === undefined) r[j] = null;
+    rows.push(r);
+  }
+  return rows;
+}
+// The photo records of that log: each photo's species and observation (two photos of one colony share it).
+const PM = Object.fromEntries(
+  Array.from({length: 17}, (_, i) => [`ph${i}.jpg`, [`Aa ${'abcde'[i % 5]}x`, i % 2 ? 'i' + (100 + (i >> 1)) : '']])
+);
+// Two accounts' progress merged (core.js mergeUsers, which merges each subject's records with mergeUserP).
+const PK = 'reefid-sync-coral-progress';
+const mergeAcc = (A, B) => JSON.parse(C.mergeUsers({[PK]: JSON.stringify(A)}, {[PK]: JSON.stringify(B)})[PK]);
+// The switch on for one subject, in a test only: a rules version that says state: true appended, then taken away.
+function withOn(sid, fn) {
+  const L = C.rvsOf(sid),
+    e = {v: C.rvOf(sid) + 1, at: '2026-12-08', why: 'test', msg: null, state: true};
+  L.push(e);
+  try {
+    return fn(e.v);
+  } finally {
+    L.splice(L.indexOf(e), 1);
+  }
+}
+
+test('the switch is off in every subject: no rules version says state, the game and the replays get none', () => {
+  SUBJ.forEach(s => {
+    assert.strictEqual(C.stateOn(s), false, s);
+    assert.ok(!C.rvsOf(s).some(e => e.state), s);
+    assert.strictEqual(C.stateFor(s, C.rvOf(s), STM, PM), undefined, 'no replay of ' + s + ' takes the state');
+  });
+  assert.ok(C.STATE_SHEET > C.SHEET_FLOOR, 'the model is read only from a script that serves it (rule D4)');
+});
+
+test('switch off: the replay through the plumbing is the replay of before, byte for byte', () => {
+  const rows = log();
+  const before = JSON.stringify(C.replayProgress(rows, {gen: GEN}));
+  const now = JSON.stringify(C.replayProgress(rows, {gen: GEN, state: C.stateFor('coral', C.rvOf('coral'), STM, PM)}));
+  assert.strictEqual(now, before);
+  assert.ok(!/"(st|sm|sc|sv)":/.test(now), 'no state field anywhere');
+  // the game's question: a model whose state reads null gives the inputs of before
+  const x = {t: UNITS[0], c: UNITS[0], ok: true, k: 4, chs: UNITS, seen: [{f: 'ph1.jpg', o: 'x', t: 'Aa sp1'}], mq: 'quiz', sec: 4};
+  const model = {
+    unit: () => ({}),
+    single: 0.2,
+    photoDiff: () => 0.1,
+    famOf: () => 0,
+    confTerm: () => 0,
+    pgLook: () => false,
+    startP: () => 0,
+    genusDiff: () => 0,
+    photoTimeQ: () => 0
+  };
+  const q0 = C.scoreInputs(x, model),
+    q1 = C.scoreInputs(x, {...model, state: () => null});
+  assert.deepStrictEqual(Object.keys(q1).sort(), Object.keys(q0).sort());
+  assert.ok(!('st' in q1));
+  // the merge, the replay's adoption and a lighter save of records without a state: as before, no state field made
+  const B = {[C.LEVEL]: {ok: 3, ko: 1, th: 0.2}, a: {ok: 2, ko: 0, th: 0.1}},
+    L = {[C.LEVEL]: {ok: 5, ko: 1, th: 0.3, h: '11'}, a: {ok: 4, ko: 0, th: 0.2, h: '11'}},
+    Rr = {[C.LEVEL]: {ok: 3, ko: 1, th: 0.2}, a: {ok: 2, ko: 0, th: 0.1}};
+  assert.ok(!/"(st|sm|sc|sv)":/.test(JSON.stringify(C.mergeProgress(B, L, Rr))));
+  assert.ok(!/"(st|sm|sc|sv)":/.test(JSON.stringify(mergeAcc(L, Rr))));
+});
+
+test('with the switch on (a test only): every replay takes the served model, its photos named by their observation', () =>
+  withOn('coral', rv => {
+    assert.strictEqual(C.stateOn('coral'), true);
+    assert.strictEqual(C.stateOn('fish'), false, 'one subject at a time');
+    const o = C.stateFor('coral', rv, STM, PM);
+    assert.ok(o && o.M === STM.coral && o.fix === true);
+    const r = log(1)[0];
+    assert.deepStrictEqual(o.keys(r), {fmt: C.fmtOf(r[5], 4), unit: r[2], species: 'Aa ax'});
+    assert.deepStrictEqual(o.ph(r), ['ph0.jpg'], 'a photo with no observation is its own');
+    assert.deepStrictEqual(o.ph({...r, 6: 'ph1.jpg ph3.jpg'}), ['i100', 'i101']);
+    assert.strictEqual(C.stateFor('coral', rv - 1, STM, PM), undefined, 'an older rules version replays with the Elo');
+    const rep = C.replayProgress(log(), {gen: GEN, state: o});
+    const G = rep.p1.P[C.LEVEL];
+    assert.ok(Array.isArray(G.st) && G.sv === STM.coral.v);
+    assert.deepStrictEqual(G.sc, [STM.coral.c, STM.coral.sc.t0, STM.coral.sc.k]);
+    assert.ok(Object.keys(G.sm).length > 3, 'the photo memory kept, by observation');
+    assert.ok(Object.keys(G.sm).every(k => /^(i\d+|ph\d+\.jpg)$/.test(k)));
+    assert.deepStrictEqual(
+      STM.coral.b[0].nodes,
+      JSON.parse(GS.slice(GS.indexOf('{'), -2)).coral.b[0].nodes,
+      'the served model never moves'
+    );
+  }));
+
+test('the scale: Elo-type, 174 points per logit around the typical level, the corals divided by their factor', () => {
+  // today: 1000 + 200 x the level, unchanged without a scale
+  assert.strictEqual(C.eloShow(0.5), 1100);
+  assert.strictEqual(C.eloShow(0.5, null), 1100);
+  assert.strictEqual(C.eloShow(undefined), '–');
+  close(C.ELO_SHOW.P, 400 / Math.LN10, 1e-12);
+  SUBJ.forEach(s => {
+    const M = STM[s],
+      sc = C.stateSc(M),
+      [c, t0, k] = sc;
+    assert.strictEqual(C.stateLv(sc, c), Math.round(t0 * 1e4) / 1e4, s + ': a typical player reads as the typical level of today');
+    assert.strictEqual(C.eloShow(C.stateLv(sc, c), sc), Math.round(1000 + 200 * t0), s + ': and shows what a typical player shows today');
+    // one logit of the readers' scale is 174 points; one logit of the state's own scale is 174 / k
+    close(C.eloShow(t0 + 1, sc) - C.eloShow(t0, sc), 174, 1, s);
+    close(C.stateLv(sc, c + 1) - C.stateLv(sc, c), 1 / k, 1e-4, s);
+  });
+  close(STM.coral.sc.k, 1.1748, 1e-4, 'the corals: the photo memory factor');
+  close(C.eloShow(STM.coral.sc.t0 + 1 / STM.coral.sc.k, C.stateSc(STM.coral)) - C.eloShow(STM.coral.sc.t0, C.stateSc(STM.coral)), 148, 1);
+  assert.strictEqual(STM.fish.sc.k, 1);
+  // no scale, or a broken one: the identity
+  assert.strictEqual(C.stateLv(undefined, 0.42), 0.42);
+  assert.strictEqual(C.stateLv([0, 0, 0], 0.42), 0.42);
+});
+
+test('every reader on the readers scale, with the switch on (a test only)', () =>
+  withOn('coral', rv => {
+    const M = STM.coral,
+      sc = C.stateSc(M),
+      rep = C.replayProgress(log(), {gen: GEN, state: C.stateFor('coral', rv, STM, PM)}).p1.P,
+      G = rep[C.LEVEL];
+    // the ability every reader takes (the draw against the photos' difficulty, abilityOf; the typed trial, s.th): the
+    // state's own value through the one map
+    UNITS.forEach(u => {
+      if (!rep[u]) return;
+      const x = C.stateTh(rep, u);
+      close(C.abilityOf(rep, u), C.stateLv(sc, x), 1e-12, 'abilityOf ' + u);
+      close(rep[u].th + G.th - rep[u].lt, C.abilityOf(rep, u), 3e-4, 'th and lt carry the root since ' + u);
+    });
+    // the global level (the aim, the fallback card, the level shown, the boards, the Elo achievements, the sheet's
+    // abilities): its th, on the readers' scale
+    close(G.th, C.stateLv(sc, G.st[0]), 1e-12);
+    assert.strictEqual(C.aimOf(G.th), C.aimOf(C.stateLv(sc, G.st[0])));
+    assert.strictEqual(C.eloShow(G.th, G.sc), Math.round(1000 + 200 * sc[1] + C.ELO_SHOW.P * (G.th - sc[1])));
+    // the level shown keeps the Elo's order: a stronger root shows more
+    const P2 = JSON.parse(JSON.stringify(rep));
+    P2[C.LEVEL].st[0] += 0.5;
+    assert.ok(C.eloShow(C.abilityOf(P2, C.LEVEL), sc) > C.eloShow(C.abilityOf(rep, C.LEVEL), sc));
+    // playerStart and levelSeed (a unit never answered, the global level's seed) read th as they always did
+    assert.strictEqual(typeof C.playerStart(rep, '', 0), 'number');
+  }));
+
+test('the game question under the state: the served model, its keys and the observations shown, the root at the answer prior', () => {
+  const M = {...STM.coral, pr: {...STM.coral.pr, know: [1.9, 1.2]}};
+  const seen = [
+    {f: 'a.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea'},
+    {f: 'b.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea'},
+    {f: 'c.jpg', t: ''}
+  ];
+  const st = C.stateQuestion(M, 'coral:genus:Acropora', 'k4', seen, 'know');
+  assert.deepStrictEqual(st.keys, {fmt: 'k4', unit: 'coral:genus:Acropora', species: 'Acropora cytherea'});
+  assert.deepStrictEqual(st.ph, ['i42', 'c.jpg'], 'one memory per observation');
+  assert.strictEqual(st.fix, true);
+  const P = {},
+    q = C.scoreIn({t: 'coral:genus:Acropora', c: 'coral:genus:Acropora', ok: true, k: 4, chs: [], d0: 0, st});
+  const res = C.scoreAnswer(P, q);
+  close(res.th0, C.stateLv(C.stateSc(M), 1.9), 1e-12, 'the first answer starts the root at its prior');
+  assert.ok(P[C.LEVEL].st[0] > 1.9 && P[C.LEVEL].st[1] < 1.2);
+  assert.deepStrictEqual(Object.keys(P[C.LEVEL].sm).sort(), ['c.jpg', 'i42']);
+  // an answer no prior is known for: the pooled mean with the root's spread
+  assert.deepStrictEqual(C.stateRoot(M, ''), [M.c, M.p.root[0] * M.p.root[0]]);
+  assert.deepStrictEqual(C.stateRoot(M, 'unknown'), [M.c, M.p.root[0] * M.p.root[0]]);
+});
+
+test('the response time: no weight on the state today (its links at 0), the room for its part through q.st.w', () => {
+  const mk = () => [[[0.5, 1], 1, 0, false]];
+  const a = mk(),
+    b = mk(),
+    c = mk();
+  C.stateStep(a, true, 0.25);
+  C.stateStep(b, true, 0.25, 1, 1);
+  C.stateStep(c, true, 0.25, 1, 0.5);
+  assert.deepStrictEqual(a, b);
+  assert.ok(c[0][0][0] < a[0][0][0] && c[0][0][1] > a[0][0][1], 'half an answer: half the information');
+  // a slow right answer: rtWeight below 1 for the Elo, the state's step as a timeless one; a weight handed in moves it
+  const M = STM.fish,
+    base = {t: 'fish:family:Anthias', c: 'fish:family:Anthias', ok: true, k: 4, chs: [], d0: 0, sec: 60, timed: true};
+  const P0 = {[C.LEVEL]: {ok: 20, ko: 0, rt: {40: 20}, th: 1}},
+    run = (st, P = JSON.parse(JSON.stringify(P0))) => (C.scoreAnswer(P, C.scoreIn({...base, st})), P);
+  const slow = run({M, keys: {}, fix: true}),
+    none = run({M, keys: {}, fix: true}, {[C.LEVEL]: {ok: 20, ko: 0, th: 1}}),
+    half = run({M, keys: {}, fix: true, w: 0.5});
+  assert.ok(C.rtWeight(P0[C.LEVEL], 60, 4, true, 0) < 1, 'the Elo would weigh it less');
+  assert.deepStrictEqual(slow[C.LEVEL].st, none[C.LEVEL].st, 'the state does not');
+  assert.ok(half[C.LEVEL].st[0] < slow[C.LEVEL].st[0], "the time part's weight, when it gives one");
+});
+
+test('the served models in the form an app holds: the units renamed, the rest as served', () => {
+  const ask = (id, s) => (s === 'coral' ? id.replace(/^coral:genus:/, '') : id);
+  const out = C.stateModelsAsk(STM, ask);
+  assert.ok(Object.keys(out.coral.b.find(L => L.id === 'unit').nodes).every(k => !k.includes(':')));
+  assert.deepStrictEqual(out.coral.b.find(L => L.id === 'fmt'), STM.coral.b.find(L => L.id === 'fmt'));
+  assert.deepStrictEqual(out.fish, {...STM.fish, b: STM.fish.b.map(L => ({...L}))});
+  assert.ok(Object.keys(STM.coral.b.find(L => L.id === 'unit').nodes).every(k => k.startsWith('coral:genus:')), 'served copy untouched');
+});
+
+test('first-launch priors: one mean per answer from the devices that gave it, shrunk toward the pooled mean, wide variance', () => {
+  assert.strictEqual(SRV.choiceOf(0), 'new');
+  assert.strictEqual(SRV.choiceOf(0.4), 'imr');
+  assert.strictEqual(SRV.choiceOf(1), 'know');
+  assert.strictEqual(SRV.choiceOf(0.37), null);
+  // simulated devices: three answers whose players differ by a known amount on the state's scale
+  const sim = (n, seed) => {
+    const R = rng(seed),
+      D = [],
+      truth = {new: -0.6, imr: 0, know: 0.8};
+    Object.keys(truth).forEach(c =>
+      Array.from({length: n}).forEach(() => {
+        const theta = 0.6 + truth[c] + 0.5 * normal(R);
+        D.push({c, n: 300, lv: 0.57 + (theta - 0.6) / 1.17});
+      })
+    );
+    return D;
+  };
+  const base = {c: 0.6, k: 1.17, t0: 0.57, sd: 0.5};
+  const many = SRV.priorsOf(sim(60, 3), base);
+  close(many.pr.new[0], 0.0, 0.15, 'many devices: near the truth');
+  close(many.pr.know[0], 1.4, 0.15);
+  assert.ok(many.by.new.shrink > 0.9);
+  ['new', 'imr', 'know'].forEach(a => assert.strictEqual(many.pr[a][1], 0.25, 'the root spread as its variance'));
+  // a handful of devices: shrunk most of the way, the order kept
+  const few = SRV.priorsOf(sim(2, 5), base);
+  assert.ok(Math.abs(few.pr.know[0] - 0.6) < Math.abs(many.pr.know[0] - 0.6));
+  // no difference between the answers: every answer at the pooled mean
+  const R = rng(9),
+    same = ['new', 'imr', 'know'].flatMap(c => Array.from({length: 4}, () => ({c, n: 300, lv: 0.57 + (0.5 * normal(R)) / 1.17})));
+  const none = SRV.priorsOf(same, base);
+  ['new', 'imr', 'know'].forEach(a => close(none.pr[a][0], 0.6, 0.12, a));
+  // an answer nobody gave keeps the pooled mean
+  const lone = SRV.priorsOf(
+    sim(30, 7).filter(d => d.c !== 'know'),
+    base
+  );
+  assert.strictEqual(lone.pr.know[0], 0.6);
+  assert.strictEqual(lone.by.know.devices, 0);
+  // the devices read from a log: first value, level from the last answers, MIN answers
+  const rows = [
+    ...Array.from({length: 40}, (_, i) => ({dev: 'd1', s: 'coral', th: i ? 0.8 : 0.4})),
+    ...Array.from({length: 10}, () => ({dev: 'd2', s: 'coral', th: 0})),
+    {dev: 'd3', s: 'fish', th: 0}
+  ];
+  const D = SRV.devicesOf(rows, 'coral');
+  assert.deepStrictEqual(
+    D.map(d => [d.c, d.n, d.lv === null ? null : Math.round(d.lv * 1e4) / 1e4]),
+    [
+      ['imr', 40, 0.79],
+      ['new', 10, null]
+    ]
+  );
+});
+
+test('the served models: built from the committed studies, the corals with their unshrunk memory, the sea slugs from above', () => {
+  assert.strictEqual(
+    GS,
+    SRV.gsText(SRV.build()),
+    'statemodel.gs is what served.js builds (node tools/studies/ree395/switchon/served.js --fix)'
+  );
+  const pr6 = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/rewrite-pr6/state.json'), 'utf8')),
+    mem = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/photo-memory/state.json'), 'utf8')),
+    pri = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/switchon/priors.json'), 'utf8'));
+  const k = mem.subjects.coral.unshrunk.k;
+  close(STM.coral.c, pr6.subjects.coral.model.c * k, 1e-4);
+  assert.deepStrictEqual(STM.coral.p.photo, [mem.subjects.coral.unshrunk.estimate[2], mem.subjects.coral.unshrunk.estimate[3]]);
+  close(STM.coral.p.unit[0], pr6.subjects.coral.model.p.unit[0] * k, 1e-4);
+  assert.strictEqual(STM.fish.p.photo, undefined, 'the fish keep no memory');
+  // the sea slugs: no data of their own, the coarser level's spread (the corals' and the fish's pooled)
+  const sq = (a, b) => Math.sqrt((a * a + b * b) / 2);
+  close(STM.seaslug.p.unit[0], sq(STM.coral.p.unit[0], STM.fish.p.unit[0]), 1e-4);
+  close(STM.seaslug.p.root[0], sq(STM.coral.p.root[0], STM.fish.p.root[0]), 1e-4);
+  close(STM.seaslug.c, (STM.coral.c + STM.fish.c) / 2, 1e-4);
+  assert.deepStrictEqual(STM.seaslug.b, []);
+  SUBJ.forEach(s => {
+    const M = STM[s];
+    assert.ok(/^m[0-9a-z]+$/.test(M.v), s);
+    assert.strictEqual(
+      M.v,
+      SRV.fp({...M, v: undefined, ...{}}) === M.v ? M.v : SRV.fp(Object.fromEntries(Object.entries(M).filter(([x]) => x !== 'v')))
+    );
+    assert.deepStrictEqual(M.pr, pri.subjects[s].pr, s + ': the priors as estimated');
+    assert.strictEqual(M.sc.t0, pri.subjects[s].t0);
+    Object.values(M.pr).forEach(([m, v]) => assert.ok(v >= M.p.root[0] ** 2 - 1e-3, s + ': a wide variance'));
+  });
+  // aggregates only: no device id, no name
+  const txt = fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/switchon/priors.json'), 'utf8');
+  assert.ok(!/"dev"|kj7|"name"/i.test(txt));
+});
+
+test('a refit is a rules version: a version that switches the state on names the model it was made with', () => {
+  // While off this holds by having no such entry; the switch-on entry carries sv: STATE_MODEL_'s v, and a refit appends a
+  // new one (rule D5), so every player is replayed with the model the sheet serves.
+  SUBJ.forEach(s =>
+    C.rvsOf(s)
+      .filter(e => e.state)
+      .forEach(e => assert.strictEqual(e.sv, STM[s].v, s + ' rules version ' + e.v))
+  );
+  const last = s =>
+    C.rvsOf(s)
+      .filter(e => e.state)
+      .pop();
+  SUBJ.forEach(s => assert.ok(!C.stateOn(s) || (last(s) && last(s).sv === STM[s].v)));
+});
+
+test('merges, adoption and lighter saves carry the state and the photo memory', () => {
+  const sm = {i1: [0.3, 0.5, 12], i2: [-0.2, 0.6, 30]},
+    sc = [0.6, 0.57, 1.17];
+  const B = {
+    [C.LEVEL]: {ok: 10, ko: 2, th: 0.5, st: [0.6, 0.4], sm: {i1: [0.1, 0.8, 5]}, sc, sv: 'm1'},
+    a: {ok: 5, ko: 1, th: 0.4, st: [0.1, 0.2]}
+  };
+  const L = {
+    [C.LEVEL]: {ok: 12, ko: 2, th: 0.55, h: '11', st: [0.65, 0.38], sm, sc, sv: 'm1'},
+    a: {ok: 7, ko: 1, th: 0.5, h: '11', st: [0.15, 0.18]}
+  };
+  const R = {[C.LEVEL]: {ok: 10, ko: 2, th: 0.5, st: [0.6, 0.4], sm: {i1: [0.1, 0.8, 5], i9: [0.4, 0.5, 9]}, sc, sv: 'm1'}, a: B.a};
+  const out = C.mergeProgress(B, L, R);
+  assert.deepStrictEqual(out[C.LEVEL].st, [0.65, 0.38], 'the device that played: its root');
+  assert.deepStrictEqual(out.a.st, [0.15, 0.18], 'and its unit part, with its th');
+  assert.deepStrictEqual(out[C.LEVEL].sm, {i1: [0.3, 0.5, 12], i2: [-0.2, 0.6, 30], i9: [0.4, 0.5, 9]}, 'every observation met on either');
+  assert.deepStrictEqual([out[C.LEVEL].sc, out[C.LEVEL].sv], [sc, 'm1']);
+  // two accounts: the part goes with the account that answered more, the memories are the union
+  const U = mergeAcc(L, R);
+  assert.deepStrictEqual(U[C.LEVEL].st, L[C.LEVEL].st);
+  assert.deepStrictEqual(Object.keys(U[C.LEVEL].sm).sort(), ['i1', 'i2', 'i9']);
+  assert.deepStrictEqual(U[C.LEVEL].sm.i1, sm.i1, 'the account that answered more wins on an observation both met');
+  // the replay adopted: the log's state, the device's own dropped
+  const rep = {
+    P: {
+      [C.LEVEL]: {ok: 12, ko: 2, th: 0.6, st: [0.7, 0.3], sm: {i3: [0.2, 0.4, 11]}, sc, sv: 'm2'},
+      a: {ok: 7, ko: 1, u: 8, th: 0.5, st: [0.2, 0.1]}
+    }
+  };
+  const ad = C.replayedOf(rep, L, 19);
+  assert.deepStrictEqual(ad[C.LEVEL].st, [0.7, 0.3]);
+  assert.deepStrictEqual(ad[C.LEVEL].sm, {i3: [0.2, 0.4, 11]});
+  assert.strictEqual(ad[C.LEVEL].sv, 'm2');
+  assert.deepStrictEqual(ad.a.st, [0.2, 0.1]);
+  const elo = C.replayedOf({P: {[C.LEVEL]: {ok: 12, ko: 2, th: 0.6}, a: {ok: 7, ko: 1, u: 8, th: 0.5}}}, L, 18);
+  assert.ok(!('st' in elo[C.LEVEL]) && !('sm' in elo[C.LEVEL]) && !('st' in elo.a), 'a replay under the Elo drops the state');
+  // a lighter save: the delta carries the record with its parts, and the sheet rebuilds the same copy
+  const key = 'reefid-sync-coral-progress',
+    base = {[key]: JSON.stringify(B)},
+    now = {[key]: JSON.stringify(L)},
+    d = C.dataDelta(base, now),
+    back = C.dataPatch(base, d);
+  assert.deepStrictEqual(JSON.parse(back[key]), L);
+  assert.strictEqual(C.dataSum(back), C.dataSum(now));
+});

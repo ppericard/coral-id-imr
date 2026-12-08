@@ -154,7 +154,9 @@ function loadStats() {
           conf: j.conf || {},
           ...(j.mem ? {mem: j.mem} : {}),
           ...(j.gd ? {gd: j.gd} : {}),
-          ...(j.fmt ? {fmt: j.fmt} : {})
+          ...(j.fmt ? {fmt: j.fmt} : {}),
+          // the player state's served models (core.js STATE_SHEET; model.js stateModels reads them only from that script)
+          ...(j.stm && typeof j.stm === 'object' ? {stm: j.stm} : {})
         };
         // The photo ratings, the confusions and the genus offsets of the photo Elo (model.js photoDiff), joined
         // to each other subject's own (model.js statsJoin)
@@ -162,6 +164,7 @@ function loadStats() {
         PMEM = memOf(j.mem); // photo memory offsets
         if (typeof rankPhotos === 'function') rankPhotos(); // the fish lists' first photos follow the new ratings (app.js)
         PFMT = fmtsOf(j); // per-format offsets (sheet v77, core.js fmtOffsetsOf)
+        PSTM = pstmOf(st); // the player state's models, none from a script that serves none
         store.set('reefid-photo-stats', st);
       }
       loadOwnStats();
@@ -768,7 +771,10 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
             // The first-launch answer (core.js startPriorAt), as the live game.
             starts: {[me]: store.get(startKey(SUBJ.id), null)},
             // The variant groups left (vl) recomputed with this device's answers, as the sheet's replay (rules D8, D9).
-            vars: vt || undefined
+            vars: vt || undefined,
+            // The player state under a rules version that switches it on, with the model the sheet serves (core.js
+            // stateFor; model.js stateModels, from a script that serves it), as the sheet's replay and the live game.
+            state: rvState(S.id, rp.rv) ? stateFor(S.id, rp.rv, stateModels(), statePm()) : undefined
           })[me].P
         : rp.rec,
       before = copy(P),
@@ -784,6 +790,10 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
     // until the whole game pool is in): not adopted, nor the version marked applied, so a partial table never clears a
     // group the sheet left; the next reply brings it again.
     if (rows.length && rvVars(S.id, rp.rv) && !vt) return false;
+    // The same for a rules version that switches the player state on, while this device holds no model from the script
+    // that serves it (model.js stateModels): its answers on top would be scored with the Elo under a replay made with the
+    // state.
+    if (rows.length && rvState(S.id, rp.rv) && !(stateModels() || {})[S.id]) return false;
     clockTick(); // the answers counted so far on the answer clock, before the log's count replaces the level's (rule D9)
     // A mark the replay took away: the former model's (a record learned with neither s.pg nor the domain-score bar,
     // core.js afterBkt), or a rule of the new version.

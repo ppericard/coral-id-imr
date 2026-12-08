@@ -10538,6 +10538,7 @@ let ANS = null,
   SMEM = memOf(null),
   SCONF = {},
   SFMT = {},
+  SSTM = null, // the player state's served models (?stats=1 stm), null before a reply from the script that serves them
   MEID = null,
   SF = Object.assign({min: 1, nk: '', nv: 'all', ns: 'sc', nd: 'desc'}, store.get('reefid-admin-stats', {}));
 // Numbers replayed over the whole answer log (playSplit, levelMargin, confusionOf): once per log loaded, not at every
@@ -10695,6 +10696,8 @@ function loadStats(ratingsOnly) {
           SMEM = memOf(s.ok && s.mem);
           SCONF = (s.ok && s.conf) || {};
           SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
+          // The player state's models (stm, core.js STATE_SHEET), for the replays of a subject whose rules switch it on.
+          SSTM = s.ok && s.stm && typeof s.stm === 'object' && Number(s.v) >= STATE_SHEET ? s.stm : null;
         })
       );
   const ga = ratingsOnly
@@ -11146,7 +11149,12 @@ const unitPct = (S, M, P) => (M.tree && S.score ? treeScore(P, M.tree, S.score).
 // The genus offsets too (gd: the domain-score bar of a row logged without its scoring record takes them), as the sheet's
 // replay passes them (Code.gs replay_: gd: st.gd), so the admin's replayed progress is the sheet's; and the photos with
 // their time terms (photos: st.photos, core.js replayProgress photos: an answer logged without its term).
-const statsFor = S => (S.replay ? {mem: SMEM, conf: SCONF, fmt: SFMT, gd: GD, photos: STATS || {}} : {});
+// With the player state under rules that switch it on, with the served model, as the sheet's replay (core.js stateFor);
+// none while they do not.
+const statsFor = S => ({
+  ...(S.replay ? {mem: SMEM, conf: SCONF, fmt: SFMT, gd: GD, photos: STATS || {}} : {}),
+  ...(rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id, rvOf(S.id), SSTM, statePhotoMap([DATA, unitsOf(S)]))} : {})
+});
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
 function progOf(u, full, S = replayS()) {
