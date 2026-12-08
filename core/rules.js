@@ -328,6 +328,22 @@
   // the app sends only the observations that changed from this version on (sync.js dzDeep), the memory whole with its
   // record before. Changes nothing while no record holds a photo memory (the state switched off).
   const DZ_SM_SHEET = 276;
+  // The script that serves each subject's time block in its model (M.t, Code.gs STATE_MODEL_; REE-406 lane T4) and
+  // replays with it (rule D4): a model from an older script's reply is read without one (stateServed), so a device reads
+  // the seconds and the enlarging mark only with the block the sheet's own replays read.
+  const STATE_TIME_SHEET = 278;
+  // The served models ({subject: M}) as an app reads them from a reply of script version v: none below STATE_SHEET; below
+  // STATE_TIME_SHEET each model without its time block (a new object, the models untouched); the models as served from it.
+  function stateServed(models, v) {
+    if (!isObj(models) || !(Number(v) >= STATE_SHEET)) return null;
+    if (Number(v) >= STATE_TIME_SHEET) return models;
+    const out = {};
+    Object.keys(models).forEach(s => {
+      const M = models[s];
+      out[s] = isObj(M) && 't' in M ? Object.fromEntries(Object.entries(M).filter(([k]) => k !== 't')) : M;
+    });
+    return out;
+  }
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
