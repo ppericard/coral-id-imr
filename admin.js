@@ -10694,7 +10694,8 @@ function loadStats(ratingsOnly) {
           typeof stateAny === 'function' && stateAny() ? get('?stm=1' + idformParam()) : null
         ]).then(([s, m]) => {
           if (!fresh() || !s) return;
-          SSTM = m && m.ok && m.stm && typeof m.stm === 'object' && Number(m.v) >= STATE_SHEET ? m.stm : null;
+          // each model's time block only from the script that serves it (core.js stateServed, STATE_TIME_SHEET)
+          SSTM = m && m.ok && m.stm && typeof m.stm === 'object' ? stateServed(m.stm, m.v) : null;
           STATS = s.ok ? s.photos || {} : {};
           RAS = s.ok ? s.ras || {} : {};
           GD = (s.ok && s.gd) || {};

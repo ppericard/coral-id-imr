@@ -2583,8 +2583,9 @@ const STM_KEY = 'reefid-state-models';
 const pstmOf = x => (x && typeof x === 'object' && x.m && typeof x.m === 'object' ? {v: Number(x.v) || 0, m: x.m} : null);
 let PSTM;
 const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get(STM_KEY, null))) : PSTM);
-// Every subject's model, from a script that serves it (STATE_SHEET, rule D4); null otherwise.
-const stateModels = () => (x => (x && x.v >= STATE_SHEET ? x.m : null))(pstm());
+// Every subject's model, from a script that serves it (STATE_SHEET, rule D4), its time block (M.t) only from the script
+// that serves that (STATE_TIME_SHEET: core.js stateServed); null otherwise.
+const stateModels = () => (x => (x ? stateServed(x.m, x.v) : null))(pstm());
 // The model the subject on screen scores with: only while its rules switch the state on (core.js stateOn) and the model
 // came from a script that serves it and is the fit its rules version names (core.js stateModelOf); null otherwise, and the
 // game scores with the Elo as before.
