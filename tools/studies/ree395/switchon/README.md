@@ -30,9 +30,14 @@ written. **Public inputs**: PR 6's `../rewrite-pr6/state.json`, the photo memory
   reads it as 0); the enlarging side only where the fit could tell. A player-side link's decision (`decided`) is served
   only when one is written in `DECIDED`: none is (Pierre's view on Q2 is not a decision). The links and η's mean read
   the ability, so the corals' follow the model's factor k (R, W, E over k; X, EX and η times k); the rest is on its
-  own scale. Today: the corals and the fish carry the seconds' model and the units' time intensity (45 and 76 nodes),
-  the corals the enlarging side with the photos' propensity (1,547 photos, 67 KB of the 73 KB the block adds to the
-  served models), every link at 0; the sea slugs no block (the measure cannot tell). Each model's `v` covers its block.
+  own scale. **The photos' enlarging propensity is served without its nodes while gamma (E) and kappa_e (EX) are both 0**
+  (`enlB`; the integrator's call on #1843): it then moves neither the ability nor the difficulty, only the mark's
+  prediction, and its 1,547 coral nodes would add 67 KB to every reply. The level keeps its spread, so the core reads
+  every photo at 0 with it (a pooled node it does not hold); the base and the habit stay, so the mark is still observed
+  from day one. The fit keeps estimating the nodes in `params.json`, and the refit at which E or EX switches on serves
+  them. Today: the corals and the fish carry the seconds' model and the units' time intensity (45 and 76 nodes), the
+  corals the enlarging side (base, habit, the propensity's spread), every link at 0; the sea slugs no block (the measure
+  cannot tell). The blocks add 6 KB to a `?stm=1` reply. Each model's `v` covers its block.
   The app reads the block only from the script of `core.js` `STATE_TIME_SHEET` (rule D4).
 - **The readers' scale** (`sc: {t0, k}`). t0 is the subject's typical level on today's scale: the median, over the
   devices with 200 answers or more in the subject (the level shows from 200), of the mean logged ability of their last

@@ -157,7 +157,8 @@ function fp(o) {
 //   such level);
 // - a link (R, W, X, E, EX) the fit judged is served at its size when on, 0 when off; one not judged ("the measure cannot
 //   tell", "not testable on this base") is left out, which the core reads as 0 too (stateLink);
-// - the enlarging side only where the fit could tell (enlarging), with the photos' propensity when EP is on.
+// - the enlarging side only where the fit could tell (enlarging), with the photos' propensity when EP is on, its nodes
+//   only while an enlarging link (E, EX) is not 0 (enlB, below).
 // A node keeps [mean, variance] (its answer count stays in params.json); a format cell keeps [right, wrong] means and is
 // left out when both are null (the core then reads cell0 for both, as for a cell it does not hold).
 // The scale: the block was fitted on PR 6's state, whose logits the served corals' model reads times k (baseOf, the photo
@@ -167,6 +168,13 @@ function fp(o) {
 // DECIDED: the decision that lets a player-side link (R, W, E) move the ability, {id: its source, who and when, as text}.
 // None is made (Pierre's view on Q2, 2026-12-08, is not a decision), so none is served and the core keeps those links at
 // 0 whatever their size (stateLink).
+// The photos' enlarging propensity without its nodes while the enlarging links are 0 (the integrator's call on #1843):
+// with gamma (E) and kappa_e (EX) both 0, a photo's propensity moves neither the ability nor the difficulty, only the
+// prediction of the mark, so its 1,547 coral nodes (67 KB a reply) are not served. The level keeps its spread with no
+// node: the core reads every photo at 0 with that spread (stateParts, a pooled node it does not hold), the propensity the
+// fit gives a photo it never saw enlarged or not. The base and the habit stay, so the mark is observed from day one.
+// The fit keeps estimating the nodes (params.json); the refit at which E or EX switches on serves them again.
+const enlB = (B, link) => (link.E || link.EX ? B : B.map(L => ({...L, nodes: {}})));
 const JUDGED = ['held-out gain beyond chance', 'held-out gain within chance'];
 const DECIDED = {};
 function timeOf(T, k = 1) {
@@ -198,7 +206,7 @@ function timeOf(T, k = 1) {
     cell0: [T.cell_default[0], T.cell_default[1]],
     pace: [T.pace.sd, T.pace.noise],
     b: [...level('U', 'unit'), ...level('P', 'photo')],
-    ...(E ? {enl: {base: E.base, eta: round(E.eta_mean * k, 4), habit: [E.habit.sd, E.habit.noise], b: level('EP', 'photo')}} : {}),
+    ...(E ? {enl: {base: E.base, eta: round(E.eta_mean * k, 4), habit: [E.habit.sd, E.habit.noise], b: enlB(level('EP', 'photo'), link)}} : {}),
     link
   };
   const dec = Object.fromEntries(Object.entries(DECIDED).filter(([id, x]) => link[id] && typeof x === 'string' && x.trim()));

@@ -57,8 +57,10 @@ test("the served block is the fit's, field by field: the corals with their enlar
   assert.strictEqual(enl.b.length, 1);
   assert.strictEqual(enl.b[0].id, 'photo');
   assert.strictEqual(enl.b[0].sd, EP.sd);
-  assert.strictEqual(Object.keys(enl.b[0].nodes).length, Object.keys(EP.nodes).length);
-  Object.entries(EP.nodes).forEach(([f, [m, v]]) => assert.deepStrictEqual(enl.b[0].nodes[f], [m, v], f));
+  // gamma and kappa_e at 0: the propensity's 1,547 nodes are not served, the level keeps its spread (served.js enlB)
+  assert.ok(Object.keys(EP.nodes).length > 1000);
+  assert.deepStrictEqual(enl.b[0].nodes, {});
+  assert.ok(GS.length < 20000, 'the served models stay small: ' + GS.length);
   // the fish: the enlarging families cannot tell (one test player with 10 enlarged answers): no enlarging side, no E, EX
   assert.strictEqual(blockOf('fish').enlarging, null);
   assert.ok(!('enl' in STM.fish.t));
@@ -69,7 +71,7 @@ test("the served block is the fit's, field by field: the corals with their enlar
   assert.ok(Object.keys(STM.coral.t.b[0].nodes).every(k => k.startsWith('coral:genus:')));
   assert.ok(Object.keys(STM.fish.t.b[0].nodes).every(k => k.startsWith('fish:')));
   const DATA = fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8');
-  const files = Object.keys(enl.b[0].nodes);
+  const files = Object.keys(EP.nodes);
   assert.ok(files.filter(f => DATA.includes(`"f":"${f}"`)).length > files.length * 0.9, 'the propensity keyed by photo file');
 });
 
@@ -96,6 +98,25 @@ test('only what the fit judged is served: a level only when on, a link at its si
   set('EX', {on: true, size: 0.2, why: 'held-out gain beyond chance'});
   t = SRV.timeOf(T, 1.25);
   assert.deepStrictEqual(t.link, {R: 0.24, W: 0, X: 0.625, E: 0, EX: 0.25});
+  // an enlarging link on (EX here, E alike): the photos' propensity is served with its nodes again
+  const EPn = T.parts.find(p => p.id === 'EP').nodes;
+  assert.strictEqual(Object.keys(t.enl.b[0].nodes).length, Object.keys(EPn).length);
+  Object.entries(EPn).forEach(([f, [m, v]]) => assert.deepStrictEqual(t.enl.b[0].nodes[f], [m, v], f));
+  const T2 = copy(T);
+  Object.assign(
+    T2.parts.find(p => p.id === 'EX'),
+    {on: false}
+  );
+  Object.assign(
+    T2.parts.find(p => p.id === 'E'),
+    {on: true, size: 0.1}
+  );
+  assert.strictEqual(Object.keys(SRV.timeOf(T2, 1).enl.b[0].nodes).length, Object.keys(EPn).length);
+  Object.assign(
+    T2.parts.find(p => p.id === 'E'),
+    {on: false}
+  );
+  assert.deepStrictEqual(SRV.timeOf(T2, 1).enl.b, [{id: 'photo', sd: T2.parts.find(p => p.id === 'EP').sd, nodes: {}}]);
   // a link the fit could not judge is left out (the core reads it as 0 all the same)
   set('W', {on: false, why: 'not testable on this base'});
   set('E', {on: false, why: 'the measure cannot tell'});
@@ -165,7 +186,7 @@ test('the gate (rule D4): a device reads the block only from the script that ser
 // seconds (r[12]) and the enlarging mark (r[13]).
 function log(n = 240) {
   const units = Object.keys(STM.coral.t.b[0].nodes).slice(0, 6),
-    files = Object.keys(STM.coral.t.enl.b[0].nodes).slice(0, 23),
+    files = Object.keys(partOf('coral', 'EP').nodes).slice(0, 23),
     rows = [];
   let seed = 7;
   const R = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -226,6 +247,30 @@ test('switched on (here only), the served block adds the pace and the habit, and
         extra = JSON.stringify({tp: G.tp, zh: G.zh}).length;
       assert.ok(extra < 80, String(extra));
     });
+    // a photo with no served propensity node is read at 0 with the level's spread (core.js stateParts, the node of a
+    // pooled level it does not hold): the replay is the one with every photo of the log served at [0, sd^2], byte for
+    // byte, and not the one with the fit's nodes (which move the habit)
+    const files = [...new Set(rows.map(r => r[6]))],
+      at = nodes => {
+        const M = copy(STM);
+        M.coral.t.enl.b[0].nodes = nodes;
+        return M;
+      },
+      sd = STM.coral.t.enl.b[0].sd,
+      zeros = run(at(Object.fromEntries(files.map(f => [f, [0, sd * sd]])))),
+      fitted = run(at(Object.fromEntries(files.map(f => [f, partOf('coral', 'EP').nodes[f].slice(0, 2)]))));
+    assert.strictEqual(JSON.stringify(zeros), JSON.stringify(timed), 'a missing node: 0 with the spread');
+    assert.notStrictEqual(JSON.stringify(fitted), JSON.stringify(timed), "the fit's nodes are read when served");
+    const strip = P =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(copy(P)).map(([id, pl]) => {
+            delete pl.P[C.LEVEL].zh;
+            return [id, pl];
+          })
+        )
+      );
+    assert.strictEqual(strip(fitted), strip(timed), 'with E and EX at 0 they move only the habit, never the ability');
     // the served model untouched by the replays (the device reads it as served: fix)
     assert.strictEqual(JSON.stringify(STM), JSON.stringify(new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))()));
   } finally {

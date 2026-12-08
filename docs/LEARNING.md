@@ -284,12 +284,14 @@ them only under a rules version that switches the state on (below); none does, s
 - **The time block served** (REE-406, lane T4; `tools/studies/ree395/switchon/served.js` `timeOf`): the corals' and the
   fish's models carry `t`, written from the offline fit's block (`tools/studies/ree395/rewrite-pr5/params.json`) with only what the fit judged:
   the seconds' model (σ, the cells' means, the pace), the units' time intensity (on in both), the corals' enlarging side
-  with the photos' propensity (on, 1,547 photos), and each link judged at its size (all off, so all 0). A part off or
-  not judged is left out; the sea slugs get none (the measure cannot tell). The links and η's mean follow the corals'
-  scale k. The app reads the block only from the script of `core.js` `STATE_TIME_SHEET` (rule D4; `core.js`
-  `stateServed`). The model's version `v` covers it, so the switch-on entries name the model with its block. About
-  73 KB more per `?stm=1` reply (18.6 KB gzipped), and, once the state is on, about 40 characters per answer in the
-  stored progress and in a lighter save (`tp`, `zh`).
+  (base, habit, the photos' propensity), and each link judged at its size (all off, so all 0). A part off or not judged
+  is left out; the sea slugs get none (the measure cannot tell). While γ and κ_e are 0 the photos' propensity is served
+  without its nodes (each photo read at 0 with the level's spread): it would move only the mark's prediction, for 67 KB
+  a reply; the refit that switches one of them on serves the nodes. The links and η's mean follow the corals' scale k.
+  The app reads the block only from the script of `core.js` `STATE_TIME_SHEET` (rule D4; `core.js` `stateServed`). The
+  model's version `v` covers it, so the switch-on entries name the model with its block. About 6 KB more per `?stm=1`
+  reply (1.4 KB gzipped), and, once the state is on, about 40 characters per answer in the stored progress and in a
+  lighter save (`tp`, `zh`).
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the

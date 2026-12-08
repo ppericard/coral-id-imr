@@ -53,4 +53,7 @@ Chosen while building, the integrator's call (each easy to correct while the sta
   it could not judge), and no `decided` while none is written. The corals and the fish carry a block, the sea slugs none.
   The app reads it only from the script of `core.js` `STATE_TIME_SHEET` (rule D4). The model's version `v` changes with
   it; still no rules version, since none switches the state on (rule D5). Integrator's calls, each easy to correct while
-  the state is off: the links and η's mean put on the served corals' scale (k), a cell with no mean left out.
+  the state is off: the links and η's mean put on the served corals' scale (k), a cell with no mean left out, and the
+  photos' enlarging propensity served without its 1,547 nodes while γ and κ_e are both 0 (each photo then read at 0
+  with the level's spread; the nodes would move only the mark's prediction, for 67 KB a reply; the refit that switches
+  one of those links on serves them).
