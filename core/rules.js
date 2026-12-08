@@ -311,7 +311,7 @@
   // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
   // script's reply is never read.
-  const STATE_SHEET = 273;
+  const STATE_SHEET = 274;
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
