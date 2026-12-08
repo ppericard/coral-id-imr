@@ -100,11 +100,11 @@ test("the generator's chances near the pool's end: rebuilt from the record withi
           set = paths(ws, m)
             .filter(([q]) => key(q) === key(seq))
             .reduce((t, [, x]) => t + x, 0);
-        // 3 significant digits a factor, each within 0.5 % of itself: the order within 0.5 % a factor drawn (the old record
+        // 4 significant digits a factor, each within 0.05 % of itself: the order within 0.05 % a factor drawn (the old record
         // read the first case's 8 % off). The other orders also read the weight no offer took, a product of the 1 - c: a
-        // factor c near 1 but under it keeps 1 - c to within 0.05 % of c over 1 - c; one that is 1 (the pool's end) exactly.
-        const tol = 0.005 * m,
-          near1 = leftShares(ws, seq).reduce((t, x) => t + (x < 1 ? (0.0005 * x) / (1 - x) : 0), 0);
+        // factor c near 1 but under it keeps 1 - c to within 0.005 % of c over 1 - c; one that is 1 (the pool's end) exactly.
+        const tol = 0.0005 * m,
+          near1 = leftShares(ws, seq).reduce((t, x) => t + (x < 1 ? (0.00005 * x) / (1 - x) : 0), 0);
         assert.ok(Math.abs(c.order - p) <= tol * p, `${ws} ${seq}: order ${c.order} / ${p} (${g.si})`);
         assert.ok(Math.abs(c.set - set) <= (tol + near1) * set, `${ws} ${seq}: set ${c.set} / ${set} (${g.si})`);
         // the pool's end (every observation drawn): the set is certain
@@ -192,7 +192,7 @@ for (const subject of ['coral', 'fish', 'seaslug'])
         assert.strictEqual(o.key, p.o || p.f, `offer ${j} found again`);
         assert.strictEqual(o.p, ps[j]);
         assert.strictEqual(o.share, g.si[j]);
-        assert.ok(Math.abs(o.sv - sv[j]) <= 0.0005 * Math.max(sv[j], 1e-9) + 1e-12, `${o.sv} / ${sv[j]}`);
+        assert.ok(Math.abs(o.sv - sv[j]) <= 0.00005 * Math.max(sv[j], 1e-9) + 1e-12, `${o.sv} / ${sv[j]}`);
         assert.strictEqual(o.memory, R.MEMORY[Number(g.mb[j])]);
       });
     }
@@ -204,17 +204,22 @@ for (const subject of ['coral', 'fish', 'seaslug'])
 
 test("the generator's text: packed and read back, checked by the sheet, a record of every kind under the cap", () => {
   const base = {v: 4, t: 0.85, r: 'draw', pp: 0.84, of: [0.71, 0.84, 0.93]},
-    gen = {gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [0.123, 0.0456, 0.00789], mb: '013', cq: 1},
-    g = C.genPack(gen, [0, 0.714, 0.286]),
+    gen = {gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [0.1234, 0.04567, 0.007891], mb: '013', cq: 1},
+    g = C.genPack(gen, [0, 0.714285, 0.285715]),
     rec = {...base, g};
-  // the first version is not written; a later one is, and an explicit 1 reads as well
-  assert.strictEqual(g, 'a1b2c00z9xqqqqq .123,.0456,.00789 0,.714,.286 013 c');
-  assert.deepStrictEqual({...C.genRead(g)}, {...gen, sv: [0, 0.714, 0.286]});
-  assert.strictEqual(C.genPack({...gen, gv: 2}, [1, 0, 0]), '2 a1b2c00z9xqqqqq .123,.0456,.00789 1,0,0 013 c');
+  // each chance to 4 significant digits; the first version is not written; a later one is, and an explicit 1 reads as well
+  assert.strictEqual(g, 'a1b2c00z9xqqqqq .1234,.04567,.007891 0,.7143,.2857 013 c');
+  assert.deepStrictEqual({...C.genRead(g)}, {...gen, sv: [0, 0.7143, 0.2857]});
+  assert.strictEqual(C.genPack({...gen, gv: 2}, [1, 0, 0]), '2 a1b2c00z9xqqqqq .1234,.04567,.007891 1,0,0 013 c');
   assert.strictEqual(C.genRead(C.genPack({...gen, gv: 12}, [1, 0, 0])).gv, 12);
   assert.deepStrictEqual({...C.genRead('1 ' + g)}, {...C.genRead(g)});
   assert.strictEqual(C.genRead(C.genPack({...gen, cq: 0}, [1, 0, 0])).cq, 0);
-  assert.deepStrictEqual(C.genRead(C.genPack({...gen, si: [1.234e-7, 1, 0.5]}, [1, 0, 0])).si, [1.23e-7, 1, 0.5], 'a tiny chance kept');
+  assert.deepStrictEqual(C.genRead(C.genPack({...gen, si: [1.23456e-7, 1, 0.5]}, [1, 0, 0])).si, [1.235e-7, 1, 0.5], 'a tiny chance kept');
+  assert.deepStrictEqual(
+    C.genRead(C.genPack({...gen, si: [1.23456e-100, 1, 0.5]}, [1, 0, 0])).si,
+    [1.235e-100, 1, 0.5],
+    'ten characters read'
+  );
   assert.deepStrictEqual(C.selCheck(rec), rec);
   for (const bad of [
     '0 a1b2c00z9xqqqqq .1,.1,.1 0,1,0 013',
@@ -235,7 +240,7 @@ test("the generator's text: packed and read back, checked by the sheet, a record
   ])
     assert.strictEqual(C.selCheck({...rec, g: bad}), null, JSON.stringify(bad));
   // the longest the bracket sends today: every key of a draw, 33-character ids (REE-311), each chance at full length
-  const X = 0.123,
+  const X = 0.1234567,
     id = 'coral:species:' + 'x'.repeat(19),
     longest = {
       v: 4,
@@ -256,6 +261,34 @@ test("the generator's text: packed and read back, checked by the sheet, a record
     };
   assert.ok(JSON.stringify(longest).length <= C.SEL_MAX, JSON.stringify(longest).length);
   assert.deepStrictEqual(C.selCheck(longest), longest);
+});
+
+// The first rows (the app of #1830) logged each chance to 3 significant digits; 4 since
+// (docs/decisions/2026-12-07-selection-record-generator.md).
+// Both read, through the sheet's check and the reader, the old row's numbers as they were written.
+test("the generator's text of the first rows, 3 digits a chance, still reads", () => {
+  const old = 'a1b2c00z9xqqqqq .123,.0456,.00789 0,.714,.286 013 c',
+    now = 'a1b2c00z9xqqqqq .1234,.04567,.007891 0,.7143,.2857 013 c';
+  assert.deepStrictEqual(
+    {...C.genRead(old)},
+    {gv: 1, ob: ['a1b2c', '00z9x', 'qqqqq'], si: [0.123, 0.0456, 0.00789], sv: [0, 0.714, 0.286], mb: '013', cq: 1}
+  );
+  assert.deepStrictEqual({...C.genRead('2 a1b2c .5 1 0')}, {gv: 2, ob: ['a1b2c'], si: [0.5], sv: [1], mb: '0', cq: 0});
+  assert.deepStrictEqual(C.genRead('a1b2c00z9xqqqqq 1.23e-7,1,.5 1,0,0 013').si, [1.23e-7, 1, 0.5]);
+  for (const g of [old, now]) {
+    const s = {v: 4, t: 0.85, r: 'draw', pp: 0.84, of: [0.71, 0.84, 0.93], g};
+    assert.deepStrictEqual(C.selCheck(s), s, g);
+    const back = R.offersOf(R.recordOf(JSON.stringify({b: 'x', v: 300, s})));
+    assert.deepStrictEqual(
+      back.offers.map(o => o.share),
+      C.genRead(g).si
+    );
+    assert.deepStrictEqual(back.chance, R.setChance(C.genRead(g).si));
+  }
+  // the two rows of the same offers read within the old row's rounding
+  const a = C.genRead(old),
+    b = C.genRead(now);
+  a.si.forEach((x, i) => assert.ok(Math.abs(x - b.si[i]) <= 0.005 * b.si[i], `${x} / ${b.si[i]}`));
 });
 
 // Codex on #1830 (comment 4829602096): the reader takes the unit as the log holds it, subject:rank:Key, and finds its

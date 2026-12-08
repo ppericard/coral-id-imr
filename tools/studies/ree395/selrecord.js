@@ -37,7 +37,7 @@ function recordOf(cx) {
 // whole, q1 = c1, q2 = c2 (1 - c1), ..., and the weight no offer took, rest = (1 - c1) (1 - c2) ...: each is a product,
 // so no remainder is taken by subtraction (Codex on #1830, comment 4831461931: near the pool's end, shares of the whole
 // rounded one by one left a remainder their rounding swamped). Exact from the shares alone: no other observation's
-// weight enters. The shares are logged to 3 significant digits, so the chance is as close. {order, set}.
+// weight enters. The shares are logged to 4 significant digits (3 in the first rows), so the chance is as close. {order, set}.
 function setChance(c) {
   const q = [];
   let rest = 1;
