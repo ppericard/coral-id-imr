@@ -3,7 +3,8 @@ require('./slot.js').testGuard();
 // more with the rules in force (RVS 19, FISH_RVS 12, SEASLUG_RVS 9) against the real served models (Code.gs
 // STATE_MODEL_), on made-up players answering the real units and photos of each subject: the draw's ability, the aim,
 // the level shown, the Elo achievements and the board, first launch, and a returning device holding an earlier fit's
-// model (refused until the right one is in: core.js stateModelOf). The admin's replay: tests/journeyscore.test.js and
+// model (refused until the right one is in: core.js stateModelOf), and the admin's Elo, the app's number for the same
+// record (rule S1). The admin's replay: tests/journeyscore.test.js and
 // tests/statereplayin.test.js; the device's live scoring against the sheet's replay: tests/answercontract.test.js.
 // Made-up players only; nothing leaves this process (rules D1, D2).
 const test = require('node:test'),
@@ -109,6 +110,42 @@ test('every reader on the real served models: the draw, the aim, the level shown
     // the stronger player shows the higher level
     const lv = pr => C.replayProgress(rowsOf(s, gen, pm, 300, pr, 21), {gen, state: o}).p.P[C.LEVEL].th;
     assert.ok(lv(0.9) > lv(0.5), s + ': the order kept');
+  });
+});
+
+// The admin's Elo helpers (admin.js, between "// recognised: begin" and "end") on the core's globals, the admin on subject
+// S with the served models SSTM (admin.js loadStats, ?stm=1).
+const ADMIN = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'),
+  adminElo = (S, SSTM) =>
+    new Function(
+      'C',
+      'ASUBJ',
+      'SSTM',
+      'const {eloShow, ELO_SHOW, stateOn, stateModelOf, rvOf, stateSc} = C;\n' +
+        require('./block.js')(ADMIN, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
+        '\nreturn {eloNum, eloText, eloMargin, eloRule};'
+    )(C, S, SSTM);
+
+test("the admin shows a player's Elo as the app does: the same number for the same record (rule S1)", () => {
+  SUBJ.forEach(s => {
+    const {S, gen, pm} = content(s),
+      A = adminElo(S, STM),
+      sc = C.stateSc(STM[s]);
+    [0.85, 0.6, 0.35].forEach((pr, i) => {
+      const G = C.replayProgress(rowsOf(s, gen, pm, 260, pr, 41 + i), {gen, state: stOn(s, pm)}).p.P[C.LEVEL],
+        // the app: the player's own level (progress.js eloLine, eloScore with the record's sc) and another player's on
+        // the board (eloScore(th, null, S): model.js eloSc, the served model's scale)
+        own = C.eloShow(G.th, G.sc),
+        board = C.eloShow(G.th, sc);
+      assert.strictEqual(own, board, s);
+      assert.strictEqual(A.eloNum(G.th), own, `${s} at ${pr}: the admin's Elo is the app's`);
+      assert.match(A.eloText(G.th, null), new RegExp(`>${own}</span>$`), s);
+    });
+    // its rule, in the titles; the margin at the app's points per level
+    assert.match(A.eloRule(), /as the app shows it$/, s);
+    assert.strictEqual(A.eloMargin(0.44), Math.round((C.ELO_SHOW.P * 0.44) / 10) * 10, s);
+    // the model not in (a failed ?stm=1): the admin reads 1000 + 200 × level, as an app without it does
+    assert.strictEqual(adminElo(S, null).eloNum(0.79), 1158, s);
   });
 });
 

@@ -34,8 +34,9 @@ The integrator's calls (easy to correct):
 - **No gate** (rule D4): the app reads the model only from the script of `STATE_SHEET`, its time block from
   `STATE_TIME_SHEET`; a device without the model scores with the Elo and adopts no replay made under the state.
 - The sheet reads a subject's content file once more for the state's photo records (`statePm_`, cached 6 hours).
-- The admin keeps its Elo readings on the photo Elo's scale (1000 + 200 × level, against the photos' difficulty); its
-  help now says the app shows the same level on its own reading, a few tens of points away.
+- The admin shows a player's Elo as the app does (rule S1, one mapping): `admin.js` `eloNum` reads `core.js` `eloShow`
+  on the subject's served model's scale while its rules switch the state on and the model is in, else 1000 + 200 × level
+  as before (the Players page's journey, the genus medians, the one-tap level bands, the titles and the help).
 
 ## Consequences
 
