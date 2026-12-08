@@ -154,6 +154,18 @@
   const ST_LN = Math.PI / 8;
   const r4 = x => Math.round(x * 1e4) / 1e4;
   const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
+  // The state's parts taken out of a player's records (st on every record; sm, sc, sv on the global level's): what is left
+  // is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
+  // model on a record it scored (scoreAnswer): the scorer and every reader stay on one representation; the next adopted
+  // replay of the log brings the state back (rule D9).
+  function stateDrop(P) {
+    Object.keys(P || {}).forEach(n => {
+      const x = P[n];
+      if (!isObj(x)) return;
+      delete x.st;
+      if (n === LEVEL) ['sm', 'sc', 'sv'].forEach(k => delete x[k]);
+    });
+  }
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
   // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation (LEVEL: the
   // root alone).
@@ -434,6 +446,9 @@
     s[ok ? 'ok' : 'ko']++;
     s.streak = ok ? (s.streak || 0) + 1 : 0;
     if (!ok && q.c) (fx ? inc('fc', q.c) : faAdd(P, t, s.conf, q.c, 0), inc('conf', q.c));
+    // A record the state scored, scored now without it (its model not at hand): the Elo steps it from its th, which hold
+    // the state's values on the readers' scale, and the state's parts go, so every reader follows the steps (stateDrop).
+    if (!q.st && typeof q.d0 === 'number' && stateIn(P)) stateDrop(P);
     const scored = typeof q.d0 === 'number' && isFinite(q.d0),
       d0 = scored ? q.d0 : 0,
       fam = Number(q.fam) || 0,

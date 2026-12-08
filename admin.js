@@ -10687,8 +10687,14 @@ function loadStats(ratingsOnly) {
   const gs = STATS
     ? null
     : sheetRead('stats', fresh =>
-        (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn).then(s => {
+        // The player state's models (?stm=1, core.js STATE_SHEET) in the same chain, for the replays of a subject whose rules
+        // switch it on: the statistics land with them, never before (progOf, stateMissing); never asked while none does.
+        Promise.all([
+          (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn),
+          typeof stateAny === 'function' && stateAny() ? get('?stm=1' + idformParam()) : null
+        ]).then(([s, m]) => {
           if (!fresh() || !s) return;
+          SSTM = m && m.ok && m.stm && typeof m.stm === 'object' && Number(m.v) >= STATE_SHEET ? m.stm : null;
           STATS = s.ok ? s.photos || {} : {};
           RAS = s.ok ? s.ras || {} : {};
           GD = (s.ok && s.gd) || {};
@@ -10696,12 +10702,6 @@ function loadStats(ratingsOnly) {
           SMEM = memOf(s.ok && s.mem);
           SCONF = (s.ok && s.conf) || {};
           SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
-          // The player state's models (?stm=1, core.js STATE_SHEET), for the replays of a subject whose rules switch it on;
-          // never asked while none does.
-          if (typeof stateAny === 'function' && stateAny())
-            get('?stm=1' + idformParam())
-              .then(j => (SSTM = j && j.ok && j.stm && Number(j.v) >= STATE_SHEET ? j.stm : null))
-              .catch(() => {});
         })
       );
   const ga = ratingsOnly
@@ -11157,11 +11157,16 @@ const statsFor = S => (S.replay ? {mem: SMEM, conf: SCONF, fmt: SFMT, gd: GD, ph
 // The player state under rules that switch it on, with the served model, as the sheet's replay (core.js stateFor); none
 // while they do not (progOf, the journey).
 const stateOptFor = (S, M) => (rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id, rvOf(S.id), SSTM, statePhotoMap([DATA, M]))} : {});
+// Whether S's rules switch the state on while its model is not in (a failed ?stm=1): its replays are not made then (no
+// Elo replay in place of the state's, none cached: progOf, the journey).
+const stateMissing = S => rvState(S.id, rvOf(S.id)) && !(SSTM || {})[S.id];
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
 function progOf(u, full, S = replayS()) {
   const M = unitsOf(S);
   if (!ANS || !M || !u || !u.id) return null;
+  // the state switched on and its model not in: no replay, nothing cached (an Elo one would stand in for the state's)
+  if (typeof stateMissing === 'function' && stateMissing(S)) return null;
   if (S.replay && !full && !u.anon && Array.isArray(u.rp)) {
     const [pct, learned, spct] = u.rp;
     return {

@@ -147,6 +147,36 @@ const IN = F.families.find(f => f.circle === 3 && !f.wink).id,
   })
 );
 
+test("the admin under rules that switch the player state on: no replay and nothing cached while the model is not in, the state's once it is", () => {
+  const A = C.contentApply(S, F, CUR),
+    rows = log(A, 'aid1'),
+    X = admin(rows, {}, CUR),
+    u = {id: 'aid1', name: 'Ana Demo', learned: 0};
+  vm.runInContext(
+    block(ADM, 'const stateOptFor = ', '\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'const stateMissing = ', '\n', {through: 1, file: 'admin.js'}),
+    Object.assign(X, {DATA: {}, SSTM: null})
+  );
+  const elo = X.progOf(u, true, S);
+  assert.ok(elo && !('st' in (elo.G[C.LEVEL] || {})), 'off: the Elo replay, as before');
+  X.PROGM.clear();
+  const L = C.rvsOf('fish'),
+    e = {v: C.rvOf('fish') + 1, at: '2026-12-08', why: 'test', msg: null, state: true};
+  L.push(e);
+  try {
+    // on, the model not in (a failed ?stm=1): nothing made, nothing kept for later
+    assert.strictEqual(X.progOf(u, true, S), null);
+    assert.strictEqual(X.PROGM.size, 0, 'no Elo fallback cached');
+    // the model in: the state's replay
+    const GS = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
+    X.SSTM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+    const on = X.progOf(u, true, S);
+    assert.ok(on && Array.isArray(on.G[C.LEVEL].st), 'the state replay');
+  } finally {
+    L.splice(L.indexOf(e), 1);
+  }
+});
+
 test('unitRpl: only a subject the sheet replays from its own answers; one with no tree scores over its slate', () => {
   const X = admin([], {}, CUR);
   assert.strictEqual(X.unitRpl({...S, replayed: undefined}, F, PH, GM, CUR), null);

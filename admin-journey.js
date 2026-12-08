@@ -1019,6 +1019,8 @@ function sessProg(id, all, L, S, PG) {
   const key = ASUBJ.id + '|' + id + '|' + L[0][1],
     m = SPROG.get(key);
   if (m && m.ans === ANS && m.S === S && m.PG === PG && m.mem === SMEM && m.n === L.length) return m.v;
+  // the state switched on and its model not in (admin.js stateMissing): no replay, nothing memoized
+  if (typeof stateMissing === 'function' && stateMissing(ASUBJ)) return null;
   const ok = S && !S.err,
     reset = ok && S.reset ? Date.parse(S.reset) : 0,
     M = unitsOf(ASUBJ),

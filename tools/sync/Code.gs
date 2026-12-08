@@ -5200,6 +5200,9 @@ function replayedAll_(users, dcol){
   answerRows_().forEach(r => { const k = lc_(r[0]); if (k) (mine[k] = mine[k] || []).push(r); });
   const sh = sheet_(rplTab_(CORE_.replaySubject()), RPL.HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach((r, i) => { cached[lc_(r[0])] = {at: i + 2, r: r}; });
+  // The player state under rules that switch it on (stateRpl_, as rplMake_): null while its photo records cannot be read,
+  // and then no replay is made or kept (rule D5: a rules version's replay runs its rules), the player's left without one.
+  const sv = stateRpl_(CORE_.replaySubject());
   users.forEach(u => {
     const k = lc_(u.name);
     let data, P;
@@ -5219,9 +5222,9 @@ function replayedAll_(users, dcol){
       try { rec = JSON.parse(c.r.slice(5).map(String).join('') || '{}'); } catch (e) { rec = null; }
     }
     if (!rec) {
+      if (sv === null) return;
       // The player's own entry only (a player named constructor never takes the map's inherited member).
-      // (the player state under rules that switch it on, as the player's own replay: rplMake_, stateRpl_)
-      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}, state: stateRpl_(CORE_.replaySubject()) || undefined}),
+      const R = CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}}, sv ? {state: sv} : {})),
         rep = Object.prototype.hasOwnProperty.call(R, k) ? R[k] : null;
       rec = rep ? rep.P : {};
       const json = JSON.stringify(rec), parts = [];
@@ -13364,6 +13367,18 @@ const CORE_ = (function () { const module = {exports: {}};
   const ST_LN = Math.PI / 8;
   const r4 = x => Math.round(x * 1e4) / 1e4;
   const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
+  // The state's parts taken out of a player's records (st on every record; sm, sc, sv on the global level's): what is left
+  // is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
+  // model on a record it scored (scoreAnswer): the scorer and every reader stay on one representation; the next adopted
+  // replay of the log brings the state back (rule D9).
+  function stateDrop(P) {
+    Object.keys(P || {}).forEach(n => {
+      const x = P[n];
+      if (!isObj(x)) return;
+      delete x.st;
+      if (n === LEVEL) ['sm', 'sc', 'sv'].forEach(k => delete x[k]);
+    });
+  }
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
   // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation (LEVEL: the
   // root alone).
@@ -13644,6 +13659,9 @@ const CORE_ = (function () { const module = {exports: {}};
     s[ok ? 'ok' : 'ko']++;
     s.streak = ok ? (s.streak || 0) + 1 : 0;
     if (!ok && q.c) (fx ? inc('fc', q.c) : faAdd(P, t, s.conf, q.c, 0), inc('conf', q.c));
+    // A record the state scored, scored now without it (its model not at hand): the Elo steps it from its th, which hold
+    // the state's values on the readers' scale, and the state's parts go, so every reader follows the steps (stateDrop).
+    if (!q.st && typeof q.d0 === 'number' && stateIn(P)) stateDrop(P);
     const scored = typeof q.d0 === 'number' && isFinite(q.d0),
       d0 = scored ? q.d0 : 0,
       fam = Number(q.fam) || 0,

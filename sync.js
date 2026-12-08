@@ -804,9 +804,10 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
     // group the sheet left; the next reply brings it again.
     if (rows.length && rvVars(S.id, rp.rv) && !vt) return false;
     // The same for a rules version that switches the player state on, while this device holds no model from the script
-    // that serves it (model.js stateModels): its answers on top would be scored with the Elo under a replay made with the
-    // state.
-    if (rows.length && rvState(S.id, rp.rv) && !(stateModels() || {})[S.id]) return false;
+    // that serves it (model.js stateModels), with or without answers on top: this device would score its next answers
+    // with the Elo on a record the state made (core.js scoreAnswer then drops the state, stateDrop); it keeps its own
+    // until the model is in, and the next reply brings the replay again.
+    if (rvState(S.id, rp.rv) && !(stateModels() || {})[S.id]) return false;
     clockTick(); // the answers counted so far on the answer clock, before the log's count replaces the level's (rule D9)
     // A mark the replay took away: the former model's (a record learned with neither s.pg nor the domain-score bar,
     // core.js afterBkt), or a rule of the new version.

@@ -190,6 +190,22 @@ test('every reader on the readers scale, with the switch on (a test only)', () =
     assert.strictEqual(typeof C.playerStart(rep, '', 0), 'number');
   }));
 
+test('a record the state made, scored without its model: the Elo steps it from th, the state goes, every reader follows', () =>
+  withOn('coral', rv => {
+    const P = C.replayProgress(log(), {gen: GEN, state: C.stateFor('coral', rv, STM, PM)}).p1.P,
+      u = UNITS.find(x => P[x]),
+      before = C.abilityOf(P, u),
+      th0 = P[C.LEVEL].th;
+    for (let i = 0; i < 10; i++) C.scoreAnswer(P, C.scoreIn({t: u, c: u, ok: true, k: 4, chs: UNITS, d0: 0}));
+    assert.ok(!Object.values(P).some(x => x && x.st), 'no state part left');
+    assert.ok(!('sm' in P[C.LEVEL]) && !('sc' in P[C.LEVEL]) && !('sv' in P[C.LEVEL]));
+    assert.ok(P[C.LEVEL].th > th0, 'the Elo moved the level');
+    assert.ok(C.abilityOf(P, u) > before, 'and the ability the draw reads moved with it');
+    // the Elo's own reading of the same records: one representation
+    const lv = P[C.LEVEL];
+    assert.strictEqual(C.abilityOf(P, C.LEVEL), Math.min(C.ELO.hi, Math.max(C.ELO.lo, lv.th)));
+  }));
+
 test('the game question under the state: the served model, its keys and the observations shown, the root at the answer prior', () => {
   const M = {...STM.coral, pr: {...STM.coral.pr, know: [1.9, 1.2]}};
   const seen = [
