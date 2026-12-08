@@ -290,7 +290,7 @@ released.
 - `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `STATE_MODEL_`;
   LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
   subject's rules switch the state on, and only from the script of `core.js` `STATE_SHEET` (`sync.js` `loadStm`). From
-  vNEXT a model may carry its time block `t` (REE-406; its unit nodes in the same form), which the app and the admin
+  v278 a model may carry its time block `t` (REE-406; its unit nodes in the same form), which the app and the admin
   read only from the script of `core.js` `STATE_TIME_SHEET` (`core.js` `stateServed`): an older reply's models are read
   without it.
 - `POST {readAnswers, token, aname, apin}` the anonymous answers for the admin (admin-only); with the caller's own name
