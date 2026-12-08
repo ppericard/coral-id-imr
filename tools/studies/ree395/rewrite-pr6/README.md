@@ -37,3 +37,30 @@ node, the switch off and on, the tool's statistics, `state.json` against `params
 **Limits.** The device is the players' stand-in. Rows logged before the Device column (sheet row 4268) are not read,
 so both replays start cold there, while the logged Expected had each player's whole history. The noises are estimated
 with the pooled side held, on players whose answers are already in it.
+
+## Lane T3: the state with its time block
+
+The replay that judges the state with its time block before the switch-on (REE-406, lane T3 of the response-time
+study's section 4). The results and their reading:
+[docs/reviews/2026-12-08-response-time-t3-replay.md](../../../../docs/reviews/2026-12-08-response-time-t3-replay.md).
+
+    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
+    node tools/studies/ree395/rewrite-pr6/timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>]
+
+- `prep.js` keeps each row's enlarging mark (`zm`, column N) and rank asked (`rk`, column S) beside the row, which the
+  log's replay rows leave out and the game passes.
+- `timereplay.js`: the served models as `../switchon/served.js` `build` makes them (with their time block: lane T4),
+  from this checkout or `--served`, replayed as the switch-on replays them (`core.js` `stateOpt`, the subject's photo
+  records, the pooled side as served), the units renamed into the rows' form as an app reads them. Four arms: the
+  state with its time block, without it, today's scorer with `rtWeight` and without it. Held out (each test player
+  from a model built the served way from PR 6's "pure" fold without them) and served. Per player: log-loss and
+  calibration overall, by band and by format; right minus expected by thirds of the net time; the never-missed rows;
+  the identity of the first two arms' chances, abilities and records; the replay time each arm costs. Its header
+  holds the rules. It takes the machine slot.
+
+Tests: `tests/statetimereplay.test.js` (the two state arms the same but the pace on made-up answers, the tool's pace
+the core's to the last digit, a fold's model built the served way, the cells' means, the thirds on a planted signal).
+
+**Its limits**, beyond PR 6's: the held-out models take the served noises, photo memory and time block (fitted on every
+player) around each fold's pooled side.
