@@ -106,6 +106,8 @@
     stateEta,
     stateChance,
     stateStep,
+    stateObs,
+    stateLink,
     ST_LN,
     stateTh,
     stateAb,
