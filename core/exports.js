@@ -139,6 +139,8 @@
     SEL_FBS,
     SEL_MAX,
     selCheck,
+    genPack,
+    genRead,
     ctxOf,
     ansFmtOf,
     ctxRec,
