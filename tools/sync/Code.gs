@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 274 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 275 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 274;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 275;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -421,6 +421,10 @@ function doGet_(e){
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
     return json_(CORE_.idStats(out, id => CORE_.idAsk(form)(id, sid))); }
+  // ?stm=1: the player state's model of every subject (STATE_MODEL_; core.js STATE_SHEET), its unit ids in the form the
+  // app holds (idform, as every reply). An app asks it only while a subject's rules switch the state on (sync.js loadStm),
+  // and so does the admin; no other reply changes.
+  if (e.parameter.stm) return json_({ok: true, stm: CORE_.stateModelsAsk(STATE_MODEL_, CORE_.idAsk(form))});
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
@@ -1106,8 +1110,32 @@ function rplMake_(who, mine, since, start, sid, g){
   // A subject with offsets (core.js SUBJECTS offsets): its pooled stats from the snapshot (statsServed_), else stats_;
   // another replays without. photos: the photos' time terms for an answer logged without its own (core.js replayProgress
   // photos, rtWeight ti; rules version 13).
-  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}))[who];
+  // The player state (core.js stateFor): under a rules version that switches it on (core.js rvState), the served model
+  // (STATE_MODEL_) with the subject's photo records (statePm_); none, and no replay, when they cannot be read then.
+  const sv = stateRpl_(sid);
+  if (sv === null) return null;
+  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}, sv ? {state: sv} : {}))[who];
   return {rec: rep ? rep.P : {}};
+}
+// The replay's state option for subject sid under its rules in force (core.js stateFor): undefined while they do not
+// switch it on (the Elo, as before), null when they do and the photo records cannot be read (no replay then; the app
+// keeps its own and asks again).
+function stateRpl_(sid){
+  if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
+  const pm = statePm_(sid);
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), STATE_MODEL_, pm) : null;
+}
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
+// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
+// (about 100 KB for the corals); null when it cannot be read.
+function statePm_(sid){
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
+  const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
+  if (!d) return null;
+  const pm = CORE_.statePhotoMap([d]);
+  try { cacheBigPut_(c, k, JSON.stringify(pm), 21600); } catch (e) {}
+  return pm;
 }
 // Writes the record at row at (0: a new row) of tab sh, in CHUNK-character parts.
 function rplPut_(sh, at, key, top, n, sinceCell, rec){
@@ -1325,6 +1353,11 @@ function subjStSeen_(sid, stn){
   subjRpl_(sid, true);
 }
 
+// The player state's model per subject (the model M of core.js's player state; docs/LEARNING.md "The player state"),
+// served on ?stm=1 (doGet_) and read by the replays when a subject's rules version switches the
+// state on (core.js rvState). Generated: node tools/studies/ree395/switchon/served.js --fix (from the studies' state.json
+// files and priors.json; tests/statesrv.test.js checks it). Aggregates only.
+const STATE_MODEL_ = {coral: {"v":"mf83yub","c":0.6058,"p":{"root":[1.0988,0.000347],"unit":[0.5298,0],"photo":[0.984,0]},"b":[{"id":"fmt","sign":1,"sd":0.5006,"q":0,"nodes":{"again":[-0.3044,0.0595],"duel":[-0.3156,0.0756],"exam":[0.0804,0.2389],"k2":[0.7393,0.0549],"k3":[0.2448,0.0842],"k4":[0.0053,0.0518],"qduel":[0.063,0.1006],"typed":[-0.5116,0.144]}},{"id":"unit","sign":-1,"sd":0.7104,"q":0,"nodes":{"coral:genus:Acropora":[-0.6931,0.1163],"coral:genus:Alveopora":[-0.2081,0.1495],"coral:genus:Anacropora":[-0.207,0.1043],"coral:genus:Astrea":[-0.039,0.2828],"coral:genus:Astreopora":[0.2695,0.1691],"coral:genus:Ctenactis":[0.098,0.2105],"coral:genus:Cyphastrea":[-0.3884,0.2183],"coral:genus:Danafungia":[0.097,0.1867],"coral:genus:Diploastrea":[-0.5444,0.3166],"coral:genus:Dipsastraea":[0.8608,0.1714],"coral:genus:Duncanopsammia":[0.2029,0.3499],"coral:genus:Echinopora":[-0.2111,0.19],"coral:genus:Favites":[0.5338,0.1862],"coral:genus:Fungia":[0.6743,0.3333],"coral:genus:Galaxea":[-0.0444,0.1475],"coral:genus:Goniastrea":[0.8526,0.1976],"coral:genus:Goniopora":[0.3513,0.1249],"coral:genus:Halomitra":[0.0742,0.3234],"coral:genus:Heliofungia":[-0.617,0.2568],"coral:genus:Heliopora":[0.5879,0.3421],"coral:genus:Herpolitha":[-0.0512,0.3299],"coral:genus:Hydnophora":[-0.1216,0.2172],"coral:genus:Isopora":[0.0948,0.3519],"coral:genus:Leptoria":[0.4172,0.237],"coral:genus:Leptoseris":[0.1667,0.3018],"coral:genus:Lithophyllon":[0.9884,0.1562],"coral:genus:Lobactis":[0.173,0.2453],"coral:genus:Lobophyllia":[-1.0705,0.1402],"coral:genus:Merulina":[0.4425,0.2872],"coral:genus:Millepora":[-0.0505,0.2919],"coral:genus:Montipora":[0.3504,0.1376],"coral:genus:Mycedium":[-0.6377,0.2186],"coral:genus:Pachyseris":[-0.5942,0.2],"coral:genus:Pavona":[0.3667,0.1704],"coral:genus:Pectinia":[-0.2377,0.1992],"coral:genus:Platygyra":[-0.2526,0.1279],"coral:genus:Plerogyra":[-0.4519,0.1818],"coral:genus:Pleuractis":[0.9122,0.3357],"coral:genus:Pocillopora":[-0.3695,0.1866],"coral:genus:Porites":[-0.2864,0.1578],"coral:genus:Sandalolitha":[-0.283,0.3873],"coral:genus:Seriatopora":[-0.2909,0.1703],"coral:genus:Stylophora":[-1.2741,0.1412],"coral:genus:Tubastraea":[0.045,0.1787],"coral:genus:Turbinaria":[0.3628,0.1826]}},{"id":"species","sign":-1,"sd":0.9909,"q":0,"nodes":{"Acropora bifaria":[-0.199,0.5781],"Acropora clathrata":[-0.1702,0.8953],"Acropora cytherea":[-0.7455,0.7055],"Acropora echinata":[0.9412,0.5439],"Acropora florida":[-0.3622,0.6153],"Acropora hoeksemai":[-0.2233,0.545],"Acropora intermedia":[0.602,0.6127],"Acropora longicyathus":[0.0623,0.7439],"Acropora millepora":[-1.5728,0.5176],"Acropora muricata":[0.4312,0.8144],"Acropora sarmentosa":[-0.2815,0.8415],"Acropora subglabra":[0.4552,0.5695],"Acropora tenuis":[-0.7686,0.7115],"Acropora valenciennesi":[-0.4075,0.7877],"Acropora valida":[-0.3796,0.7886],"Astrea curta":[0.6286,0.4038],"Astreopora myriophthalma":[0.1048,0.4143],"Ctenactis albitentaculata":[0.9824,0.4425],"Ctenactis crassa":[-0.1859,0.6979],"Ctenactis echinata":[-0.3168,0.416],"Cyphastrea decadia":[-0.1355,0.9095],"Danafungia horrida":[0.4813,0.4483],"Danafungia scruposa":[0.7478,0.3475],"Diploastrea heliopora":[-0.366,0.3849],"Dipsastraea favus":[-0.4938,0.83],"Dipsastraea lizardensis":[-0.0551,0.6489],"Dipsastraea rosaria":[0.2142,0.8256],"Duncanopsammia peltata":[0.3949,0.3961],"Echinopora horrida":[-0.4335,0.4742],"Echinopora lamellosa":[0.4409,0.4962],"Echinopora mammiformis":[-0.1985,0.6872],"Echinopora pacificus":[0.6406,0.441],"Favites colemani":[-0.1022,0.4657],"Favites flexuosa":[0.1311,0.871],"Favites magnistellata":[-0.3463,0.8808],"Favites pentagona":[0.7031,0.6321],"Favites rotundata":[-0.7711,0.5907],"Favites valenciennesi":[-0.4424,0.8807],"Favites vasta":[-0.3691,0.7312],"Fungia fungites":[0.8725,0.4],"Galaxea astreata":[0.0945,0.7773],"Galaxea fascicularis":[-0.6567,0.2929],"Galaxea longisepta":[0.3683,0.6491],"Goniastrea minuta":[-0.0936,0.5635],"Goniastrea pectinata":[0.8084,0.4036],"Goniastrea stelligera":[0.7904,0.6481],"Goniopora albiconus":[1.5093,0.4454],"Goniopora stokesi":[-0.2626,0.9258],"Goniopora tenuidens":[0.1548,0.7928],"Halomitra clavator":[0.4101,0.7024],"Halomitra pileus":[-0.2657,0.3956],"Heliofungia actiniformis":[-1.2194,0.3668],"Heliofungia fralinae":[0.7171,0.4927],"Heliopora coerulea":[0.2159,0.5707],"Heliopora hiberniana":[0.928,0.5565],"Herpolitha limax":[0.4599,0.3935],"Hydnophora exesa":[0.5022,0.412],"Hydnophora microconos":[-0.2429,0.8691],"Hydnophora rigida":[0.4037,0.3947],"Isopora brueggemanni":[0.5429,0.7395],"Isopora palifera":[-0.3585,0.4926],"Leptoria phrygia":[-0.4367,0.2963],"Leptoseris explanata":[0.382,0.6676],"Leptoseris gardineri":[-0.2727,0.8507],"Leptoseris incrustans":[-0.1143,0.9421],"Leptoseris mycetoseroides":[0.0216,0.7311],"Leptoseris papyracea":[-0.0758,0.7047],"Leptoseris scabra":[-0.2051,0.8895],"Leptoseris tubulifera":[-0.389,0.8061],"Leptoseris yabei":[0.9776,0.7555],"Lithophyllon undulatum":[0.2016,0.6317],"Lobactis scutaria":[0.7212,0.3285],"Lobophyllia agaricia":[0.7978,0.6959],"Lobophyllia corymbosa":[0.5596,0.8368],"Lobophyllia flabelliformis":[0.7532,0.3757],"Lobophyllia hataii":[-0.1039,0.9203],"Lobophyllia hemprichii":[-0.8475,0.6437],"Lobophyllia robusta":[-0.4928,0.7601],"Lobophyllia serrata":[-0.5828,0.7307],"Lobophyllia valenciennesii":[0.0667,0.6861],"Merulina ampliata":[0.3261,0.4088],"Merulina scabricula":[0.3247,0.4762],"Millepora platyphylla":[0.0153,0.4278],"Millepora tenera":[-0.1135,0.3777],"Montipora confusa":[-0.2664,0.379],"Montipora digitata":[0.4079,0.7362],"Montipora hispida":[0.3213,0.5748],"Montipora undata":[-0.3248,0.4938],"Mycedium elephantotus":[-0.1437,0.3776],"Mycedium mancaoi":[0.3529,0.4527],"Mycedium robokaki":[-0.693,0.4258],"Pachyseris foliosa":[0.1364,0.5083],"Pachyseris gemmae":[-0.64,0.57],"Pachyseris rugosa":[-0.3715,0.4147],"Pachyseris speciosa":[0.3328,0.4764],"Pavona bipartita":[-0.7689,0.5972],"Pavona cactus":[1.1275,0.4728],"Pavona clavus":[-0.5984,0.6113],"Pavona explanulata":[0.4357,0.5652],"Pavona frondifera":[0.8365,0.6891],"Pavona varians":[1.0137,0.586],"Pavona venosa":[0.761,0.656],"Pectinia lactuca":[-0.3084,0.3512],"Pectinia paeonia":[0.6008,0.3824],"Platygyra daedalea":[0.1208,0.6242],"Plerogyra cauliformis":[-0.3869,0.8198],"Plerogyra simplex":[0.2169,0.6444],"Plerogyra sinuosa":[-0.3447,0.2577],"Pleuractis granulosa":[0.5967,0.6546],"Pleuractis moluccensis":[0.194,0.7048],"Pleuractis paumotensis":[0.9844,0.661],"Pocillopora acuta":[2.3819,0.4343],"Pocillopora damicornis":[0.5139,0.3539],"Pocillopora grandis":[-1.0975,0.4966],"Pocillopora verrucosa":[0.2216,0.3372],"Porites attenuata":[-0.1302,0.9508],"Porites cylindrica":[0.4173,0.3448],"Porites deformis":[0.8045,0.6425],"Porites lobata":[-0.127,0.9073],"Porites nigrescens":[-0.6215,0.7326],"Porites rus":[1.1857,0.4336],"Sandalolitha robusta":[-0.5506,0.5374],"Seriatopora caliendrum":[0.0023,0.5076],"Seriatopora hystrix":[-0.0865,0.2876],"Stylophora pistillata":[-0.5953,0.7242],"Tubastraea coccinea":[-0.2149,0.4209],"Tubastraea diaphana":[0.1527,0.5605],"Tubastraea micranthus":[-1.3435,0.3264],"Turbinaria mesenterina":[0.1521,0.4717],"Turbinaria reniformis":[0.4788,0.4804],"Turbinaria stellulata":[0.1526,0.2767]}}],"pr":{"new":[0.6058,1.2074],"imr":[0.6058,1.2074],"know":[0.6058,1.2074]},"sc":{"t0":0.5712,"k":1.1748}}, fish: {"v":"myt9cxl","c":1.5704,"p":{"root":[1.2036,0.00158],"unit":[0.66,0.00000965]},"b":[{"id":"unit","sign":-1,"sd":1.0074,"q":0,"nodes":{"fish:family:Angelfishes":[1.0285,0.1728],"fish:family:Anthias":[-0.522,0.2843],"fish:family:Barracudas":[-0.7104,0.4533],"fish:family:Bigeyes":[-0.1441,0.5516],"fish:family:Blennies":[0.9837,0.4012],"fish:family:Boxfishes":[-0.4148,0.2219],"fish:family:Butterflyfishes":[-0.2709,0.1905],"fish:family:Cardinalfishes":[0.459,0.2258],"fish:family:ConvictBlennies":[-0.4056,0.7548],"fish:family:CoralBreams":[0.6763,0.2501],"fish:family:Cornetfishes":[-0.6311,0.6614],"fish:family:Damselfishes":[-0.0435,0.1668],"fish:family:Dartfishes":[-0.5946,0.6743],"fish:family:Dottybacks":[0.9517,0.4854],"fish:family:Dragonets":[-0.0395,0.5818],"fish:family:EeltailedCatfishes":[-0.4722,0.7228],"fish:family:Emperors":[1.5289,0.2265],"fish:family:Filefishes":[1.1179,0.2043],"fish:family:FlyingGurnards":[-0.5578,0.6891],"fish:family:Frogfishes":[0.8695,0.4578],"fish:family:Fusiliers":[-0.6402,0.2651],"fish:family:GardenEels":[-0.639,0.6634],"fish:family:GhostPipefishes":[-0.5342,0.6939],"fish:family:Goatfishes":[-0.1687,0.2484],"fish:family:Gobies":[0.0906,0.5963],"fish:family:Groupers":[0.352,0.2318],"fish:family:Hawkfishes":[-0.0356,0.5787],"fish:family:Jacks":[0.6124,0.5236],"fish:family:Jawfishes":[-0.6727,0.6592],"fish:family:Lionfishes":[-0.8307,0.2875],"fish:family:Lizardfishes":[1.0296,0.2295],"fish:family:MoorishIdol":[-0.7917,0.2585],"fish:family:Morays":[0.1882,0.4914],"fish:family:Needlefishes":[-0.4921,0.7142],"fish:family:Parrotfishes":[-0.23,0.2295],"fish:family:Pipefishes":[-0.4086,0.7524],"fish:family:Porcupinefishes":[-0.4869,0.7191],"fish:family:Puffers":[0.044,0.2326],"fish:family:Rabbitfishes":[0.2621,0.2111],"fish:family:Remoras":[-0.5251,0.7029],"fish:family:RequiemSharks":[-0.7379,0.6248],"fish:family:Sandperches":[0.4413,0.246],"fish:family:Scorpionfishes":[-0.043,0.5844],"fish:family:SeaMoths":[-0.5417,0.6993],"fish:family:Seahorses":[-0.495,0.711],"fish:family:Shrimpfishes":[-1.0437,0.5473],"fish:family:SnakeEels":[0.8017,0.6182],"fish:family:Snappers":[1.0395,0.2141],"fish:family:Soapfishes":[0.4137,0.3018],"fish:family:Soldierfishes":[0.2916,0.2488],"fish:family:Soles":[-0.5305,0.6979],"fish:family:Spadefishes":[-1.3128,0.3763],"fish:family:Squirrelfishes":[0.966,0.2171],"fish:family:Stargazers":[-0.0629,0.5816],"fish:family:Stingrays":[-0.5179,0.7032],"fish:family:Stonefishes":[0.728,0.5966],"fish:family:Surgeonfishes":[0.3883,0.1614],"fish:family:Sweepers":[-1.0039,0.5559],"fish:family:Sweetlips":[-0.7678,0.2537],"fish:family:Triggerfishes":[0.0498,0.2208],"fish:family:Triplefins":[-0.0528,0.5885],"fish:family:Trumpetfishes":[-1.1676,0.522],"fish:family:TunasMackerels":[0.0665,0.5891],"fish:family:Waspfishes":[-0.5247,0.7095],"fish:family:Wrasses":[0.6465,0.1832],"fish:genus:Amphiprion":[0.0648,0.3801],"fish:genus:Chromis":[1.3911,0.2745],"fish:genus:Chrysiptera":[0.5577,0.8114],"fish:genus:Dascyllus":[0.7597,0.3306],"fish:genus:Heniochus":[-0.4552,0.5001],"fish:genus:Naso":[0.3207,0.4181],"fish:genus:Pomacentrus":[1.5724,0.3133],"fish:species:s084":[-0.0475,0.9732],"fish:species:s091":[-0.0475,0.9732],"fish:species:s103":[-0.0475,0.9732],"fish:species:s119":[-0.0475,0.9732]}}],"pr":{"new":[1.5704,1.4487],"imr":[1.5704,1.4487],"know":[1.5704,1.4487]},"sc":{"t0":1.591,"k":1}}, seaslug: {"v":"m1f46p06","c":1.0881,"p":{"root":[1.1524,0.000964],"unit":[0.5985,0.000005]},"b":[],"pr":{"new":[1.0881,1.328],"imr":[1.0881,1.328],"know":[1.0881,1.328]},"sc":{"t0":0.6328,"k":1}}};
 // Anonymous id of an RA: the same for the same name, no name in it. Its salt is secret (Script Properties, made on first
 // use), so nobody can rebuild ids from a list of names; the admin learns its own id with its name and code (answers_ me).
 function anonSalt_(){
@@ -5167,6 +5200,9 @@ function replayedAll_(users, dcol){
   answerRows_().forEach(r => { const k = lc_(r[0]); if (k) (mine[k] = mine[k] || []).push(r); });
   const sh = sheet_(rplTab_(CORE_.replaySubject()), RPL.HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach((r, i) => { cached[lc_(r[0])] = {at: i + 2, r: r}; });
+  // The player state under rules that switch it on (stateRpl_, as rplMake_): null while its photo records cannot be read,
+  // and then no replay is made or kept (rule D5: a rules version's replay runs its rules), the player's left without one.
+  const sv = stateRpl_(CORE_.replaySubject());
   users.forEach(u => {
     const k = lc_(u.name);
     let data, P;
@@ -5186,8 +5222,9 @@ function replayedAll_(users, dcol){
       try { rec = JSON.parse(c.r.slice(5).map(String).join('') || '{}'); } catch (e) { rec = null; }
     }
     if (!rec) {
+      if (sv === null) return;
       // The player's own entry only (a player named constructor never takes the map's inherited member).
-      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}}),
+      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}, state: sv || undefined}),
         rep = Object.prototype.hasOwnProperty.call(R, k) ? R[k] : null;
       rec = rep ? rep.P : {};
       const json = JSON.stringify(rec), parts = [];
@@ -9929,10 +9966,18 @@ const CORE_ = (function () { const module = {exports: {}};
         // dp, ds: the domain-score bar's posterior and bar (domStep), the model of that device's answers like pg.
         // vl: the variant groups the log left (replayedOf), cleared by that device's right answers (model.js varRight).
         // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
-        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl', 'bx'].forEach(k => {
+        // st: the player state's part (ability.js stateParts), which goes with th; on the global level sc and sv, the
+        // readers' scale and the model's version it was scored with (stateScore).
+        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl', 'bx', 'st', 'sc', 'sv'].forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
+      // The photo memory's parts (sm, the global level's: ability.js stateMem), one per observation: the device that
+      // played keeps its own, and an observation only the other device met keeps the other's, so neither device's
+      // meetings are lost.
+      const sm = {...(isObj(r.sm) ? r.sm : {}), ...(mine && isObj(l.sm) ? l.sm : {})};
+      if (Object.keys(sm).length) out.sm = sm;
+      else delete out.sm;
       // The variant groups left (vl), less every group either device has cleared since B: one B has,
       // missing from a side that holds the same replay (its rv, B's), which only a right answer there takes away (model.js
       // varRight). A group stays left only while neither device has answered it right, as the log will say.
@@ -10114,6 +10159,13 @@ const CORE_ = (function () { const module = {exports: {}};
       // The photo memory mark goes with that progress (memRecalc): the other account's would leave it uncorrected.
       if (main.pm) o.pm = main.pm;
       else delete o.pm;
+      // The player state's part goes with the ability it gives (th), and so do the global level's scale and model version
+      // (stateScore): never the other account's mixed in. The photo memory's parts (sm) are the same person's meetings
+      // with each observation: the union, the account that answered more winning on one both met.
+      ['st', 'sc', 'sv'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
+      if (Object.keys(sm).length) o.sm = sm;
+      else delete o.sm;
       // The level a genus's ability was last stepped against (lt, model.js levelRise) is the old account's: the merged
       // account's level is another, so the level's rise counts again from the genus's next own answer.
       delete o.lt;
@@ -13236,7 +13288,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // never answered: the global level, as any unit.
   const abilityOf = (P, n, p = 0, from) => {
     const s = (P || {})[n] || {};
-    if (stateIn(P)) return stateTh(P, n, from); // a record scored with the player state reads it (below)
+    if (stateIn(P)) return stateAb(P, n, from); // a record scored with the player state reads it, on the readers' scale (below)
     if (typeof s.th !== 'number' && from && from !== n && typeof ((P || {})[from] || {}).th === 'number') return abilityOf(P, from, p);
     if (typeof s.th !== 'number') return s.lv ? ELO.th0 + Math.min(2, s.lv) : playerStart(P, n, p);
     return Math.min(ELO.hi, Math.max(ELO.lo, s.th + levelMove(P, n, s)));
@@ -13279,8 +13331,10 @@ const CORE_ = (function () { const module = {exports: {}};
 
   // The player state (docs/LEARNING.md "The player state"; docs/decisions/2026-12-08-player-state-switched-off.md): what
   // an answer moves when a question carries the state's inputs (scoreAnswer q.st), in place of the two Elo steps above.
-  // Switched off: no game and no sheet replay passes q.st, so every score is the Elo's; only a replay asked for it
-  // (replayProgress o.state) and the tests run it.
+  // Switched on per subject by a rules version that says so (rules.js rvState, rule D5): then the game passes q.st once
+  // the sheet serves the model (model.js stateQ, behind rules.js STATE_SHEET, rule D4) and the sheet's replay passes
+  // replayProgress o.state (Code.gs rplMake_). No rules version says so yet: every score is the Elo's, and only a replay
+  // asked for it and the tests run the state.
   // A part is [mean, variance], in logits. The chance of a right answer is g + (1 - g) R sig(eta), eta the sum of the
   // question's parts: on the player's side the root (the global level, which starts at the subject's pooled mean), the
   // unit the unit asked starts from when that unit has a part of its own (abilityOf from), and the unit asked, each a
@@ -13300,19 +13354,86 @@ const CORE_ = (function () { const module = {exports: {}};
   // level's record (sm: {key: [mean, variance, the player's answers when it last moved]}), so a memory follows its
   // photo whatever unit asks it. One never met is 0 with the memory's spread; between two meetings it goes back toward
   // that at the model's rate per answer of the player (the answer clock again), 0 for a memory that stays.
-  // The model M of a subject is data: {c: the root's pooled mean, p: {root: [spread, noise], unit: [spread, noise],
-  // photo: [spread, rate] the photo memory, when the model has one},
+  // The model M of a subject is data: {v: its version, c: the root's pooled mean, p: {root: [spread, noise], unit:
+  // [spread, noise], photo: [spread, rate] the photo memory, when the model has one},
   // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
   // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
-  // were estimated around, when it has one}. Every number in it is estimated from the pooled answers by the offline
-  // fits docs/LEARNING.md names; none is set here, and nothing the game or the sheet loads holds one.
+  // were estimated around, when it has one, pr: {first-launch answer: [mean, variance]} the root's start for the players
+  // who gave that answer (none: c with the root's spread), sc: {t0, k} the readers' scale (stateLv)}. Every number in it
+  // is estimated from the pooled answers by the offline fits docs/LEARNING.md names; none is set here. The sheet serves
+  // it (Code.gs STATE_MODEL_, ?stm=1) and its replays read it once a subject's rules version switches the state
+  // on (rvState); the app reads it from the sheet's reply (model.js stateQ).
   // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
   const ST_LN = Math.PI / 8;
   const r4 = x => Math.round(x * 1e4) / 1e4;
   const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
+  // The state's parts taken out of a player's records (st on every record; sm, sc, sv on the global level's): what is left
+  // is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
+  // model on a record it scored (scoreAnswer): the scorer and every reader stay on one representation; the next adopted
+  // replay of the log brings the state back (rule D9).
+  function stateDrop(P) {
+    Object.keys(P || {}).forEach(n => {
+      const x = P[n];
+      if (!isObj(x)) return;
+      delete x.st;
+      if (n === LEVEL) ['sm', 'sc', 'sv'].forEach(k => delete x[k]);
+    });
+  }
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
-  // The ability a state gives unit n: the root, the unit it starts from, its own deviation (LEVEL: the root alone).
+  // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation (LEVEL: the
+  // root alone).
   const stateTh = (P, n, from) => r4(P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n)));
+  // The readers' scale (docs/LEARNING.md "The player state"). Every reader of the ability (the draw against
+  // the photos' difficulty, the aim, typed questions, the fallback card, the level shown, the boards, the achievements, the
+  // admin, the sheet's stats) reads the photo ratings' scale, where today's Elo lives. The state's value x reads there as
+  // t0 + (x - c) / k: c the model's pooled root, t0 the subject's typical level on that scale today, k the factor of the
+  // model's logits over the photo ratings' (the corals' photo memory: 1.17; 1 without one). A typical player (x = c)
+  // reads as the typical level of today. sc: [c, t0, k], kept in the global level's record when the state scores it
+  // (stateScore), so a record and its readers never need the model; none: the identity.
+  const stateSc = M => [M.c, M.sc && isFinite(M.sc.t0) ? M.sc.t0 : M.c, M.sc && M.sc.k > 0 ? M.sc.k : 1];
+  const scOk = sc => Array.isArray(sc) && sc.length === 3 && sc.every(x => typeof x === 'number' && isFinite(x)) && sc[2] > 0;
+  const stateLv = (sc, x) => (scOk(sc) ? r4(sc[1] + (x - sc[0]) / sc[2]) : x);
+  // A unit's ability under the state, on the readers' scale.
+  const stateAb = (P, n, from) => stateLv(P[LEVEL].sc, stateTh(P, n, from));
+  // The level shown (progress.js eloLine, the leaderboards, the Elo achievements, the admin's Elo): Elo-type points of a
+  // level th on the readers' scale. Today's: B + E th. A record on the state (sc, its t0) shows P points per logit
+  // around t0 instead (400 / ln 10, the Elo's own logistic convention: 1 logit = 174 points), so a typical player
+  // shows what a typical player shows today, B + E t0. The corals' state logits are k of those logits (stateLv), so
+  // 174 / 1.17 = 148 points per logit of their state.
+  const ELO_SHOW = {B: 1000, E: 200, P: 400 / Math.LN10};
+  const eloShow = (th, sc) =>
+    typeof th !== 'number' || !isFinite(th)
+      ? '–'
+      : Math.round(scOk(sc) ? ELO_SHOW.B + ELO_SHOW.E * sc[1] + ELO_SHOW.P * (th - sc[1]) : ELO_SHOW.B + ELO_SHOW.E * th);
+  // The key of a photo's memory (st.ph): its observation (a colony, an iNaturalist observation: the photo record's o, an
+  // iNaturalist address as i + its number), else the photo itself, as the draw counts a colony seen (model.js colonyMem).
+  function obsKey(o, f) {
+    const x = String(o || '');
+    const m = /inaturalist\.org\/observations\/(\d+)/.exec(x);
+    return m ? 'i' + m[1] : x || String(f || '');
+  }
+  // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
+  // format (fmtOf), unit the unit asked, species the binomial of its photos' taxon (the first photo that names one: the
+  // corals' species level). A model reads the levels it has; the others are left unread.
+  const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
+  function stateKeys(t, fmt, taxa) {
+    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
+    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
+  }
+  // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
+  // observations it shows (obsKey of each photo seen: {f, o, t}), the player's first-launch answer c; the pooled side read
+  // as served (fix).
+  const stateQuestion = (M, t, fmt, seen, c) => ({
+    M,
+    keys: stateKeys(
+      t,
+      fmt,
+      (seen || []).map(p => p && p.t)
+    ),
+    ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
+    c: String(c || ''),
+    fix: true
+  });
   // A memory part read at the player's answer `now`: gone back toward 0 and the memory's spread by the answers since
   // it last moved. make: kept in sm, as read.
   function stateMem(sm, k, [sd, rate], now, make) {
@@ -13325,10 +13446,19 @@ const CORE_ = (function () { const module = {exports: {}};
   }
   // The memory keys of a question: each once, a name an object can hold as its own.
   const stateMemKeys = ph => [...new Set((Array.isArray(ph) ? ph : []).filter(k => typeof k === 'string' && k && k !== '__proto__'))];
+  // Where the root starts, [mean, variance]: the first-launch answer's prior (M.pr; Pierre, 2026-12-08: a different
+  // level per answer, always with a wide uncertainty), else the pooled mean with the root's spread.
+  function stateRoot(M, c) {
+    const x = isObj(M.pr) && typeof c === 'string' && Object.prototype.hasOwnProperty.call(M.pr, c) ? M.pr[c] : null;
+    return Array.isArray(x) && x.length === 2 && x.every(v => typeof v === 'number' && isFinite(v)) && x[1] > 0
+      ? [x[0], x[1]]
+      : [M.c, M.p.root[0] * M.p.root[0]];
+  }
   // The parts of a question on unit t for the player's records P: [[part, weight, noise, fixed]], the weight signed (a
   // difficulty counts against). st: {M, keys: the
   // pooled node of the question at each level ({level id: key}; a level without one is left out), ph: its memory keys
-  // (the photos or the observation shown; read only by a model with a photo memory), fix: the pooled
+  // (the photos or the observation shown; read only by a model with a photo memory), c: the player's first-launch answer
+  // in force (the root's start, M.pr, when the root is made), fix: the pooled
   // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
   // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
   // the records' counts already hold this answer (scoreAnswer counts it first), so the practice curve reads the
@@ -13336,11 +13466,12 @@ const CORE_ = (function () { const module = {exports: {}};
   function stateParts(st, P, t, from, make, counted = 0) {
     const M = st.M,
       at = (o, k, x0) => (Array.isArray(o[k]) ? o[k] : make ? (o[k] = x0) : x0),
-      own = (n, m0, [sd, q]) => [at(make ? (P[n] = P[n] || {}) : P[n] || {}, 'st', [m0, sd * sd]), 1, q || 0, false],
+      own = (n, x0, q) => [at(make ? (P[n] = P[n] || {}) : P[n] || {}, 'st', x0), 1, q || 0, false],
+      unit = () => [0, M.p.unit[0] * M.p.unit[0]],
       before = n => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted)),
-      parts = [own(LEVEL, M.c, M.p.root)];
-    if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, 0, M.p.unit));
-    parts.push(own(t, 0, M.p.unit));
+      parts = [own(LEVEL, stateRoot(M, st.c), M.p.root[1])];
+    if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, unit(), M.p.unit[1]));
+    parts.push(own(t, unit(), M.p.unit[1]));
     const ph = Array.isArray(M.p.photo) ? stateMemKeys(st.ph) : [];
     if (ph.length) {
       const G = P[LEVEL] || {},
@@ -13361,13 +13492,15 @@ const CORE_ = (function () { const module = {exports: {}};
   // The chance of a right answer at sum m with uncertainty V.
   const stateChance = (m, V, g, R = 1) => g + (1 - g) * R * sigm(m / Math.sqrt(1 + ST_LN * V));
   // One answer on its parts, moved in place (a fixed part stays). Returns {e: the chance before the answer, m, V}.
-  function stateStep(parts, ok, g, R = 1) {
+  // w: what the answer weighs: the answer counts as w of one, its surprise and its information both times w (a weighted
+  // likelihood); 1 by default. The room left for the response time's own part (REE-406), which gives it (stateScore).
+  function stateStep(parts, ok, g, R = 1, w = 1) {
     const {m, V} = stateEta(parts),
       s = sigm(m),
       p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
       d1 = (1 - g) * R * s * (1 - s),
-      gr = (((ok ? 1 : 0) - p) * d1) / (p * (1 - p)),
-      h = (d1 * d1) / (p * (1 - p)),
+      gr = (w * (((ok ? 1 : 0) - p) * d1)) / (p * (1 - p)),
+      h = (w * (d1 * d1)) / (p * (1 - p)),
       den = 1 + V * h;
     parts.forEach(([x, sg, q, fix]) => {
       if (fix) return;
@@ -13377,14 +13510,30 @@ const CORE_ = (function () { const module = {exports: {}};
     });
     return {e: stateChance(m, V, g, R), m, V};
   }
-  // scoreAnswer's ability step under the state: the parts of q moved by its answer, then the Elo fields the rest of
-  // the engine reads (th, lt) written from them. Returns {th0, e}: the unit's ability and the chance before the answer.
+  // scoreAnswer's ability step under the state: the parts of q moved by its answer, then the Elo fields the rest of the
+  // engine reads (th, lt) written from them on the readers' scale, and the scale and the model's version (sc, sv) in the
+  // global level's record. Returns {th0, e}: the unit's ability before the answer, on the readers' scale, and the chance
+  // before the answer. The response time (rule L1): the state is switched on with the time observed and its links to the
+  // ability at 0, each link switching on only at a refit where its test passes (Pierre, 2026-12-08, REE-406 Q1: «ok»),
+  // so today's rtWeight weighs the Elo's steps only, never the state's; the time's own part (REE-406) hands its weight
+  // in as q.st.w (stateStep w), 1 without it.
   function stateScore(P, q, s) {
-    const th0 = stateIn(P) ? stateTh(P, q.t, q.from) : q.st.M.c,
-      res = stateStep(stateParts(q.st, P, q.t, q.from, true, 1), !!q.ok, isFinite(q.k) ? 1 / q.k : 0, typeof q.R === 'number' ? q.R : 1);
-    P[LEVEL].th = stateTh(P, LEVEL);
-    s.th = stateTh(P, q.t, q.from);
-    s.lt = P[LEVEL].th;
+    const w = typeof q.st.w === 'number' && isFinite(q.st.w) && q.st.w >= 0 ? q.st.w : 1,
+      M = q.st.M,
+      G = P[LEVEL],
+      th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]);
+    G.sc = stateSc(M);
+    if (typeof M.v === 'string' && M.v) G.sv = M.v;
+    const res = stateStep(
+      stateParts(q.st, P, q.t, q.from, true, 1),
+      !!q.ok,
+      isFinite(q.k) ? 1 / q.k : 0,
+      typeof q.R === 'number' ? q.R : 1,
+      w
+    );
+    G.th = stateAb(P, LEVEL);
+    s.th = stateAb(P, q.t, q.from);
+    s.lt = G.th;
     delete s.lv;
     delete s.run;
     return {th0, e: res.e};
@@ -13510,6 +13659,9 @@ const CORE_ = (function () { const module = {exports: {}};
     s[ok ? 'ok' : 'ko']++;
     s.streak = ok ? (s.streak || 0) + 1 : 0;
     if (!ok && q.c) (fx ? inc('fc', q.c) : faAdd(P, t, s.conf, q.c, 0), inc('conf', q.c));
+    // A record the state scored, scored now without it (its model not at hand): the Elo steps it from its th, which hold
+    // the state's values on the readers' scale, and the state's parts go, so every reader follows the steps (stateDrop).
+    if (!q.st && typeof q.d0 === 'number' && stateIn(P)) stateDrop(P);
     const scored = typeof q.d0 === 'number' && isFinite(q.d0),
       d0 = scored ? q.d0 : 0,
       fam = Number(q.fam) || 0,
@@ -13662,7 +13814,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // tapped is no unit given); R, Rc the recalls of a comeback; like the unit a photo of the mimicry class resembles; z a smaller
   // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti.
   // model: unit (a unit's record), single (the one-view term), photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ
-  // (timed only), pfmt (the sheet's format offsets; none without it).
+  // (timed only), pfmt (the sheet's format offsets; none without it), state (the player state's inputs for x, null while the
+  // subject's state is off or its model is not served: stateParts st; none without it).
   // d0 is the seen photos' mean difficulty, plus single for one alone; df and dt the format's and the typed format's offsets;
   // mu and muc the genus offsets of the unit shown and given; from and cfrom the unit a record never answered starts from
   // (a fish species: its family; abilityOf), as the sheet's replay does (treeReplayGen).
@@ -13671,7 +13824,9 @@ const CORE_ = (function () { const module = {exports: {}};
       timed = x.timed !== false,
       F = model.pfmt ? model.pfmt() : null,
       gt = model.unit(t),
-      gc = model.unit(c);
+      gc = model.unit(c),
+      // the player state's inputs when the subject's state is on and the sheet serves its model (model.js stateQ), else none
+      st = model.state ? model.state(x) : null;
     return scoreIn({
       t,
       c,
@@ -13697,7 +13852,8 @@ const CORE_ = (function () { const module = {exports: {}};
       mu: model.genusDiff(t),
       ...(!ok && gc ? {muc: model.genusDiff(c)} : {}),
       ...(gt.from ? {from: gt.from} : {}),
-      ...(!ok && gc && gc.from ? {cfrom: gc.from} : {})
+      ...(!ok && gc && gc.from ? {cfrom: gc.from} : {}),
+      ...(st ? {st} : {})
     });
   };
   // The record of a question scored by scoreAnswer (q after scoreIn, res its result): what quiz.js answer logs as sc.
@@ -14019,6 +14175,32 @@ const CORE_ = (function () { const module = {exports: {}};
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
+  // The player state's switch (docs/LEARNING.md "The player state", its switch; docs/decisions/2026-12-08-player-state-served.md):
+  // a subject scores with the state from the rules version of its list that says state: true (rule D5: switching it on
+  // appends that entry, msg null, and the sheet replays every player's log under the state, the leaderboards with it,
+  // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
+  // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). No entry says so yet: off
+  // everywhere. The entries planned (the switch-on step): RVS 19, FISH_RVS 12, SEASLUG_RVS 9.
+  const rvState = (id, rv) => rvsOf(id).some(e => e && e.state === true && e.v <= rv);
+  const stateOn = id => rvState(id, rvOf(id));
+  // Whether any subject's rules switch it on (the app and the admin ask the sheet for the models only then).
+  const stateAny = () => SUBJECTS.some(S => stateOn(S.id));
+  // The model version a rules version of subject id runs (the sv of its last entry with state: true at or below rv; '' for
+  // none), and the model of models ({subject: M}) for it: only one whose own v is that version (a device holding the
+  // model of an earlier fit must not score or replay under a refit's rules version), else null.
+  const stateSv = (id, rv) =>
+    (L => (L.length && typeof L[L.length - 1].sv === 'string' ? L[L.length - 1].sv : ''))(
+      rvsOf(id).filter(e => e && e.state === true && e.v <= rv)
+    );
+  function stateModelOf(id, rv, models) {
+    const M = isObj(models) && isObj(models[id]) ? models[id] : null,
+      sv = stateSv(id, rv);
+    return M && (!sv || M.v === sv) ? M : null;
+  }
+  // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
+  // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
+  // script's reply is never read.
+  const STATE_SHEET = 275;
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
@@ -14353,6 +14535,77 @@ const CORE_ = (function () { const module = {exports: {}};
     const {ch, ez} = startStateAt(startEventsOf(rec), t);
     return ez ? startVars(ez[0]).p : ch ? startVars(ch[0]).p : 0;
   }
+  // The first-launch answer in force at time t, as startPriorAt reads it ('' for none): the player state's root starts
+  // from its prior (ability.js stateRoot).
+  function startChoiceAt(rec, t) {
+    const {ch, ez} = startStateAt(startEventsOf(rec), t);
+    return ez ? String(ez[0]) : ch ? String(ch[0]) : '';
+  }
+  // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
+  // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
+  // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
+  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
+  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
+  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
+  // first record of a file winning.
+  function statePhotoMap(docs) {
+    const out = {};
+    const walk = x => {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (!isObj(x)) return;
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
+        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+      Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
+    };
+    (docs || []).forEach(walk);
+    return out;
+  }
+  // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject); the rest as it is. A new object, the models untouched.
+  function stateModelsAsk(models, ask) {
+    if (!isObj(models)) return models;
+    const out = {};
+    Object.keys(models).forEach(s => {
+      const M = models[s];
+      out[s] = !isObj(M)
+        ? M
+        : {
+            ...M,
+            b: (Array.isArray(M.b) ? M.b : []).map(L =>
+              L && L.id === 'unit' && isObj(L.nodes)
+                ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
+                : L
+            )
+          };
+    });
+    return out;
+  }
+  // The state option of a replay of subject id under rules version rv (replayProgress o.state): stateOpt of the subject's
+  // served model (models: {subject: M}, Code.gs STATE_MODEL_, the ?stm=1 reply) when that version switches the state on
+  // (rvState), else undefined: the Elo, the replay as it was. Every replay of a subject's log takes it (the sheet's
+  // rplMake_ and its leaderboards, the device's answers on top, the admin's), so they all score as the game does.
+  // The model must be the one that rules version names (stateModelOf): another fit's gives none.
+  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && stateModelOf(id, rv, models) ? stateOpt(models[id], pm) : undefined);
+  function stateOpt(M, pm, fix = true) {
+    const P = isObj(pm) ? pm : {},
+      rec = f => (Array.isArray(P[f]) ? P[f] : []),
+      split = x =>
+        String(x || '')
+          .split(/\s+/)
+          .filter(Boolean);
+    return {
+      M,
+      fix,
+      keys: r =>
+        stateKeys(
+          String(r[2]),
+          fmtOf(String(r[5] || ''), split(r[10]).length),
+          split(r[6]).map(f => rec(f)[0])
+        ),
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+    };
+  }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
   const startWt = x => (x && typeof x.wt === 'number' ? x.wt : (x && x.t) || 0);
   // A record with its fields derived from its history: c, at, t, via the last choice; ease the ease in force on it.
@@ -14590,8 +14843,15 @@ const CORE_ = (function () { const module = {exports: {}};
         // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
         // row's pooled nodes (keys) and what its photo memory is of (ph: the photos shown, unless the caller names their
         // observation), the levels being data.
+        // c: the first-launch answer in force at this answer (startChoiceAt), where the root starts (stateRoot).
         if (o.state && q.d0 !== null)
-          q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, ph: o.state.ph ? o.state.ph(r) : fs, fix: !!o.state.fix};
+          q.st = {
+            M: o.state.M,
+            keys: o.state.keys ? o.state.keys(r) : {},
+            ph: o.state.ph ? o.state.ph(r) : fs,
+            c: startChoiceAt(own(starts, id), r[1]),
+            fix: !!o.state.fix
+          };
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
@@ -14668,12 +14928,15 @@ const CORE_ = (function () { const module = {exports: {}};
   // dl, ro, cor); a unit the log has no answer on keeps the saved record only if it counts no answer either; LEVEL, the
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt'];
+  // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
+  // model's version (sc, sv), and a unit's part (st, REPLAYED); a replay under the Elo has none, so a device that adopts it
+  // drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx'];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx', 'st'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},
@@ -15516,6 +15779,27 @@ const CORE_ = (function () { const module = {exports: {}};
     stateChance,
     stateStep,
     ST_LN,
+    stateTh,
+    stateAb,
+    stateSc,
+    stateLv,
+    stateRoot,
+    stateKeys,
+    stateQuestion,
+    stateOpt,
+    stateFor,
+    stateModelsAsk,
+    statePhotoMap,
+    startChoiceAt,
+    obsKey,
+    eloShow,
+    ELO_SHOW,
+    rvState,
+    stateOn,
+    stateAny,
+    stateSv,
+    stateModelOf,
+    STATE_SHEET,
     RV_CARD,
     RV_SORRY,
     RVS,

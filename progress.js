@@ -564,14 +564,16 @@ const boardOn = () => {
 };
 const boardT = b => (b && typeof b === 'object' ? b.t || 0 : 0);
 // Elo score shown to players: the ability (0 = able to name an average photo, same scale as photo difficulty) as a
-// familiar number around 1000; +1 ability = +200.
-const eloScore = a => (typeof a === 'number' ? Math.round(1000 + 200 * a) : '–');
+// familiar number around 1000; +1 ability = +200. G: the player's global level record, S: the subject (another player's
+// level on its board): their readers' scale under the player state (model.js eloSc), then 174 points per logit around
+// the subject's typical level (core.js eloShow); none: today's.
+const eloScore = (a, G, S) => eloShow(a, eloSc(G, S));
 // The Elo shows only from ELO_MIN answers (fewer do not settle it: docs/LEARNING.md); before, the badge says how many
 // answers are left. Same threshold as the sheet's leaderboard (Code.gs ELO_MIN).
 const ELO_MIN = 200;
 const eloLine = G => {
   const n = G ? (G.ok || 0) + (G.ko || 0) : 0;
-  return n >= ELO_MIN && typeof G.th === 'number' ? `Elo ${eloScore(G.th)}` : '';
+  return n >= ELO_MIN && typeof G.th === 'number' ? `Elo ${eloScore(G.th, G)}` : '';
 };
 // The sync script answers in 1-3 s (a Google Apps Script starting up), whatever its own cache: so the last board is kept
 // on this device (BOARD_C, a device key that never travels) and shown at once, then replaced when the fresh one arrives.
@@ -697,7 +699,8 @@ function paintBoard(B, S = boardSubj()) {
   // One board's list, the player's row marked; a titled board (staff and cohorts) under its heading.
   const list = rows => {
     const at = boardMe(rows),
-      eloOf = (r, i) => (i === at && mine ? mine : r[2] == null ? '' : `Elo ${eloScore(r[2])}`);
+      // another player's level: on the board subject's readers' scale while its state is on (model.js eloSc)
+      eloOf = (r, i) => (i === at && mine ? mine : r[2] == null ? '' : `Elo ${eloScore(r[2], null, S)}`);
     return rows.length
       ? `<ol class="blist">${rows
           .map(
@@ -853,7 +856,7 @@ function achSnap(A = store.get(ACHK, {}) || {}) {
     cor: !!A._cor,
     hard: !!A._hard,
     // The Elo moves a lot over the first answers (it starts fast on purpose): its achievements wait for ELO_MIN answers.
-    elo: G && typeof G.th === 'number' && (G.ok || 0) + (G.ko || 0) >= ELO_MIN ? eloScore(G.th) : 0,
+    elo: G && typeof G.th === 'number' && (G.ok || 0) + (G.ko || 0) >= ELO_MIN ? eloScore(G.th, G) : 0,
     group: Object.entries(groups).some(([k, g]) => k !== '0' && g.length > 1 && g.every(n => lv(n) >= 5)),
     bonus: bonusList().filter(typeof introducedFn === 'function' ? introducedFn() : introduced).length, // read once (model.js)
     core: {total: C.length, met: at(C, 1), adv: at(C, 3), learned: at(C, 5)},

@@ -165,8 +165,32 @@ function rplMake_(who, mine, since, start, sid, g){
   // A subject with offsets (core.js SUBJECTS offsets): its pooled stats from the snapshot (statsServed_), else stats_;
   // another replays without. photos: the photos' time terms for an answer logged without its own (core.js replayProgress
   // photos, rtWeight ti; rules version 13).
-  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}))[who];
+  // The player state (core.js stateFor): under a rules version that switches it on (core.js rvState), the served model
+  // (STATE_MODEL_) with the subject's photo records (statePm_); none, and no replay, when they cannot be read then.
+  const sv = stateRpl_(sid);
+  if (sv === null) return null;
+  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}, sv ? {state: sv} : {}))[who];
   return {rec: rep ? rep.P : {}};
+}
+// The replay's state option for subject sid under its rules in force (core.js stateFor): undefined while they do not
+// switch it on (the Elo, as before), null when they do and the photo records cannot be read (no replay then; the app
+// keeps its own and asks again).
+function stateRpl_(sid){
+  if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
+  const pm = statePm_(sid);
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), STATE_MODEL_, pm) : null;
+}
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
+// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
+// (about 100 KB for the corals); null when it cannot be read.
+function statePm_(sid){
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
+  const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
+  if (!d) return null;
+  const pm = CORE_.statePhotoMap([d]);
+  try { cacheBigPut_(c, k, JSON.stringify(pm), 21600); } catch (e) {}
+  return pm;
 }
 // Writes the record at row at (0: a new row) of tab sh, in CHUNK-character parts.
 function rplPut_(sh, at, key, top, n, sinceCell, rec){

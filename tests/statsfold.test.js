@@ -748,3 +748,48 @@ test("the replays read the snapshot: each player's record and the admin's list a
   assert.deepStrictEqual(C, D);
   assert.deepStrictEqual(N, O);
 });
+
+test("the admin's every-player replay under rules that switch the player state on: none and nothing kept while its photo records cannot be read, the state's once they can", () => {
+  const {s, now} = adminLog(43);
+  const U = n => 'coral:genus:' + n;
+  s.cache['scur1:coral~s'] = JSON.stringify({fp: '', c: {}});
+  s.cache['sgen5:coral~s:'] = JSON.stringify({
+    gen: {[U('Acropora')]: {look: [U('Porites')]}, [U('Porites')]: {look: [U('Acropora')]}, [U('Favia')]: {}},
+    st: ''
+  });
+  s.cache['slate1:coral~s'] = JSON.stringify(G.map(U));
+  const R = rng(47);
+  for (const w of [WHO[0], WHO[1]])
+    post(s, {w, answers: session(R, w, now - 20 * H, 4, 'coral').map(a => Object.assign(a, {e: 0.6, th: 0.2}))});
+  foldAll(s, now);
+  // the switch on, in the test only: a rules version that says state: true, appended to the corals' list in the script
+  const L = run(s, 'CORE_.rvsOf(CORE_.replaySubject())');
+  L.push({v: L[L.length - 1].v + 1, at: '2026-12-08', why: 'test', msg: null, state: true});
+  const rows = () => ((s.sheets.Replayed || {rows: [[]]}).rows || []).slice(1);
+  const list = () => {
+    const users = ['Ana', 'Ben'].map(name => ({name}));
+    s.ctx.replayedAll_(users, {});
+    return users;
+  };
+  try {
+    (s.sheets.Replayed || {rows: []}).rows.splice(1);
+    // the photo records cannot be read (statePm_ null): no replay, no row kept under the state's rules version
+    run(s, 'this.__pm = statePm_; statePm_ = () => null');
+    const off = list();
+    assert.ok(
+      off.every(u => u.rp === undefined),
+      'no Elo replay in place of the state'
+    );
+    assert.strictEqual(rows().length, 0, 'nothing written to the Replayed tab');
+    // they can again: the state's replay, kept
+    run(s, 'statePm_ = () => ({})');
+    const on = list();
+    assert.ok(on.every(u => Array.isArray(u.rp)));
+    assert.ok(rows().length >= 1);
+    const rec = JSON.parse(rows()[0].slice(5).map(String).join(''));
+    assert.ok(Array.isArray(rec['~level'].st), 'the record kept is the state replay');
+  } finally {
+    L.pop();
+    run(s, 'statePm_ = this.__pm');
+  }
+});
