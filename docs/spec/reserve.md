@@ -59,4 +59,6 @@ why it was decided in [docs/decisions/](../decisions/README.md) and the PRs; the
 - **The simulations**: `tools/learnsim.js` gives each profile and seed its own anonymous id (`simId`), so the app
   splits its reserve; `tools/ratedworld.js` `engine` splits one per simulated player (`id`), Pierre's ★ picks kept in
   practice as the app keeps them.
-- Tests: `tests/reserve.test.js`; `tests/draw.smoke.js` plays an exam answer on a reserved photo (`quiz|h|x`).
+- Tests: `tests/reserve.test.js`; `tests/draw.smoke.js` plays an exam answer on a reserved photo (`quiz|h|x`);
+  `tests/fish.smoke.js` reads a Find the X tile taken back from the reserve as its unit's own (`tests/fxtile.js`,
+  `tests/fxtile.test.js`), under a fixed anonymous id whose draw takes one back.
