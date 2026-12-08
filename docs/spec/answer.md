@@ -28,6 +28,9 @@ each place where today's code breaks it (last section).
 
 One row per key of an entry. Built by: who makes the value. The sheet keeps: what `Code.gs` `logAnswers_` writes (a value
 that fails its check is written blank, never refused). Replay: whether `core.js` `logRow` and `Code.gs` `rowOf_` read it.
+The enlarging mark (`zm`, row index 13) and the rank asked (`rk`, index 18, the subject's rank when blank: `core.js`
+`logRank`, which reads `s`) are read only by the player state's time block, as the game gives them to it (`scoreInputs`):
+so a replay keeps the pace and the enlarging habit the device kept (REE-395).
 Two columns come from the send, not the entry: Name (the account's, or `~anon <id>`) and Device (`dev`, `dev_`). A key
 the script does not know is not stored; a key the app does not send is blank.
 
@@ -46,13 +49,13 @@ the script does not know is not stored; a key the app does not send is blank.
 | `sc` | Scoring | `core.js` `scoreLog` | `scoreRec`, its known keys only, as JSON | yes |
 | `nw` | New photos | the photos new to the unit's record | a number | yes |
 | `rt` | Seconds | `QCLOCK` | 0 to 600, to 0.1 | yes |
-| `zm` | Enlarged | `QCLOCK` | 1 or 0 | no |
+| `zm` | Enlarged | `QCLOCK` | 1 or 0 | yes |
 | `tz` | UTC offset | the device's clock | whole minutes, at most 840 either way | no |
 | `ty` | Typed | a typed question's text | 40 characters, control characters out | no |
 | `tr` | Retyped right | a typed question's spelling step | 1 or 0 | no |
 | `rj` | Rejected tries | the texts a typed answer refused | at most 10, as JSON | no |
-| `s` | Subject | `SUBJ.id` (the replay of a subject takes its rows only) | a word; none is `coral` | no |
-| `rk` | Rank | `app.js` `rankOf`, else `core.js` `unitRankOf` | a word; none is the subject's rank | no |
+| `s` | Subject | `SUBJ.id` (the replay of a subject takes its rows only) | a word; none is `coral` | yes |
+| `rk` | Rank | `app.js` `rankOf`, else `core.js` `unitRankOf` | a word; none is the subject's rank | yes |
 | `tn` | Taxon shown | `app.js` `unitName` when a unit's id is not its name | 80 characters | no |
 | `ta` | Taxon answered | as Taxon shown | 80 characters | no |
 | `sp` | Species shown | `app.js` `speciesShown` | 300 characters | no |

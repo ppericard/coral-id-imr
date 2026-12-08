@@ -68,12 +68,17 @@ function dataJson_(){
   return {gen: out, slate: slate.length ? slate : null, scale: scale.length ? scale : null};
 }
 // An Answers row as a replay row (core.js replayProgress): [player, time ms, shown, answered, right, mode, photos, e, th,
-// new photos, choices, null, seconds, null ... null, scoring at 22, null, Id at 24]; blank numbers are null. The seconds
-// (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js rtWeight); the scoring record (at core.js
-// LOG_SC, null without) has the replay score the answer with what the app scored it with (core.js scoreAnswer); the
-// answer's id (at core.js LOG_RID) has it count once (core.js replayProgress, REE-351).
+// new photos, choices, null, seconds, enlarged, null ... null, rank at 18, null ... null, scoring at 22, null, Id at 24];
+// blank numbers are null. The seconds (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js
+// rtWeight); the enlarging mark (at 13: the Enlarged cell, 1 or 0, null blank) and the rank asked (at 18: core.js
+// logRank, the Rank cell, else its subject's rank as readAnswers serves it) are what the game gives the player state's
+// time block (core.js scoreInputs zm, rk), so the replay reads its format cell and its mark as the game did (core.js
+// logRow builds the device's own rows alike); the scoring record (at core.js LOG_SC, null without) has the replay score
+// the answer with what the app scored it with (core.js scoreAnswer); the answer's id (at core.js LOG_RID) has it count
+// once (core.js replayProgress, REE-351).
 const numOrNull_ = x => x === '' || x == null || !isFinite(Number(x)) ? null : Number(x);
-const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), ...new Array(CORE_.LOG_SC - 13).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
+const markOrNull_ = x => (n => n === 0 || n === 1 ? n : null)(numOrNull_(x));
+const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), markOrNull_(r[13]), ...new Array(18 - 14).fill(null), CORE_.logRank(r[18], CORE_.rowSubject(r)), ...new Array(CORE_.LOG_SC - 19).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
 // A player's Answers rows with each id once (REE-351): the first row of an id in the tab's order is kept, a later one
 // left out (a tab that holds an id twice: a hand edit, a restore; the intake never writes one, newIds_); a row with no id
 // is kept. Every replay reads a player's rows through it (rplMine_, boardRpl_, boardWarm_), so its answers, its ids and
@@ -174,11 +179,15 @@ function rplMake_(who, mine, since, start, sid, g){
 }
 // The replay's state option for subject sid under its rules in force (core.js stateFor): undefined while they do not
 // switch it on (the Elo, as before), null when they do and the photo records cannot be read (no replay then; the app
-// keeps its own and asks again).
+// keeps its own and asks again). Every sheet replay under the state takes it (rplMake_: replay_ and the leaderboards'
+// boardWarm_; the admin's list, replayedAll_). The model's units are read in the form of the rows it replays (core.js stateModelsAsk with
+// idKept: the form answerRows_ brings every row to, idRowKept), the renaming an app's ?stm=1 gets in its own form, so a
+// row finds its unit's node whatever form the model is generated in (today the scheme's, every subject switched: the
+// same model).
 function stateRpl_(sid){
   if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
   const pm = statePm_(sid);
-  return pm ? CORE_.stateFor(sid, rplTop_(sid), STATE_MODEL_, pm) : null;
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
 }
 // A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
 // first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts

@@ -152,10 +152,13 @@ test("the admin under rules that switch the player state on: no replay and nothi
     rows = log(A, 'aid1'),
     X = admin(rows, {}, CUR),
     u = {id: 'aid1', name: 'Ana Demo', learned: 0};
+  // the served models renamed into the form the pages compute in (idin.js idStmIn, memoised on SSTM: sstmIn)
   vm.runInContext(
-    block(ADM, 'const stateOptFor = ', '\n', {through: 1, file: 'admin.js'}) +
+    block(ADM, 'let SSTM_IN = ', '\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'const sstmIn = ', '\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'const stateOptFor = ', '\n', {through: 1, file: 'admin.js'}) +
       block(ADM, 'const stateMissing = ', '\n', {through: 1, file: 'admin.js'}),
-    Object.assign(X, {DATA: {}, SSTM: null})
+    Object.assign(X, {DATA: {}, SSTM: null, idStmIn: require('../idin.js').idStmIn})
   );
   // the rules in force switch it on (FISH_RVS 12: docs/decisions/2026-12-08-player-state-switched-on.md); the rules
   // before it, the Elo's: tests/statesrv.test.js
