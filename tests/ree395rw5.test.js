@@ -217,6 +217,97 @@ test('levelfit.py --check: the committed parameters agree with the repository, a
   assert.doesNotMatch(JSON.stringify(P), /"[DP]\d+(\||")/);
 });
 
+test('the time block (timefit.py): additive, its rule declared once, and --check applies the rule again to its recorded gains', () => {
+  const TSRC = fs.readFileSync(path.join(DIR, 'timefit.py'), 'utf8');
+  const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
+  // additive: read and written again, the file is the same byte for byte; without the time block, today's readers read
+  // the file they read before, and --check accepts it
+  const rt = py([path.join(__dirname, 'ree395rw5_time.py')]);
+  assert.strictEqual(rt.status, 0, rt.stderr);
+  const o = JSON.parse(rt.stdout);
+  assert.deepStrictEqual(o, {round_trip: true, without_time: true, check_without_time: [], subjects_timed: Object.keys(P.subjects).sort()});
+  Object.values(P.subjects).forEach(R => assert.deepStrictEqual(Object.keys(R), ['head', 'levels', 'selection', 'names', 'time']));
+  // the rule: timefit.py RULE, the file's time_rule and the README agree with the study's section 2.1
+  assert.deepStrictEqual(P.time_rule, {
+    min_answers: 100,
+    min_players: 5,
+    alpha: 0.05,
+    correction: 'step-down max-T',
+    min_enlarged: 10,
+    families: {'time side': ['U', 'P'], 'time links': ['R', 'W', 'X'], 'enlarging side': ['EP'], 'enlarging links': ['E', 'EX']}
+  });
+  assert.match(TSRC, /'min_enlarged': 10,/);
+  assert.match(TSRC, /maxt = LF\.maxt/, "the fit's own step-down max-T");
+  assert.match(README, /## The time block/);
+  for (const re of [
+    /one-sided sign-flip test/,
+    /step-down max-T/,
+    /10 enlarged answers/,
+    /at least 100 answers/,
+    /goes back to Pierre \(Q2\)/
+  ])
+    assert.match(README.slice(README.indexOf('## The time block')), re);
+  const coral = P.subjects.coral.time;
+  const part = (Q, s, id) => Q.subjects[s].time.parts.find(t => t.id === id);
+  assert.ok(coral.selection['time side'][0].tested[0][1].length === coral.tested_players, 'one gain per tested player');
+  assert.ok(
+    coral.selection['time side'][0].tested[0][1].some(x => String(x).replace(/^-?0\.0*/, '').length > 8),
+    'the gains are kept at full precision'
+  );
+  assert.doesNotMatch(JSON.stringify(P), /"[DP]\d+(\||")/, 'no player label');
+  const d = tmp();
+  const fails = (name, change, re) => {
+    const Q = JSON.parse(JSON.stringify(P));
+    change(Q);
+    const f = path.join(d, name + '.json');
+    fs.writeFileSync(f, JSON.stringify(Q));
+    const r = py([path.join(DIR, 'levelfit.py'), '--check', f]);
+    assert.strictEqual(r.status, 1, name + ': ' + r.stdout + r.stderr);
+    assert.match(r.stdout, re, name);
+  };
+  const entry = (Q, s, fam, k, id) => Q.subjects[s].time.selection[fam][k].tested.find(e => e[0] === id);
+  // the unit's intensity, switched on at step 0: its gains turned against it, the rule now fails it
+  fails(
+    't-flipped',
+    Q => (entry(Q, 'coral', 'time side', 0, 'U')[1] = entry(Q, 'coral', 'time side', 0, 'U')[1].map(x => -Math.abs(x) - 1e-4)),
+    /coral time time side step 0 U: recorded as passing, the rule gives failing/
+  );
+  // a link that failed, switched on by hand
+  fails('t-by-hand', Q => (part(Q, 'fish', 'R').on = true), /fish time time links R: on in the parts, off in the selection/);
+  // its reading no longer what its gains give
+  fails('t-reading', Q => (part(Q, 'coral', 'X').test.p_maxt = 0.01), /the reading of X is not what its recorded gains give/);
+  // kappa marked not testable while the unit's intensity is on
+  fails(
+    't-testable',
+    Q => {
+      const st = Q.subjects.coral.time.selection['time links'][0];
+      st.tested = st.tested.filter(e => e[0] !== 'X');
+      st.not_testable = ['X'];
+    },
+    /the open parts are \['R', 'W', 'X'\]/
+  );
+  // the fish have one test player with 10 enlarged answers: nothing of the enlarging families may be tested
+  fails(
+    't-gate',
+    Q => (Q.subjects.fish.time.selection['enlarging side'] = Q.subjects.coral.time.selection['enlarging side']),
+    /fish time enlarging side: fewer than 5 test players with 10 enlarged answers/
+  );
+  // nodes for a part that is off; a player label; a unit the registry does not hold
+  fails(
+    't-nodes',
+    Q => (part(Q, 'coral', 'P').nodes = {x: [0, 0.01, 3]}),
+    /nodes are given for the intensity and propensity parts switched on/
+  );
+  fails('t-player', Q => (part(Q, 'coral', 'U').nodes.D3 = [0.1, 0.01, 12]), /a player label/);
+  fails('t-unit', Q => (part(Q, 'coral', 'U').nodes['coral:genus:Nowhere'] = [0, 0.01, 3]), /not in data\/units\.json/);
+  // another rule; a block fitted on other levels or other rows than the levels beside it
+  fails('t-rule', Q => (Q.time_rule.min_enlarged = 5), /time_rule is not timefit\.py RULE/);
+  fails('t-stale', Q => (Q.subjects.coral.time.levels = ['unit']), /run timefit\.py again/);
+  fails('t-rows', Q => (Q.subjects.fish.time.log.last_row = 11816), /fish time: fitted on the rows/);
+  // a subject the measure cannot tell with a part on
+  fails('t-slug', Q => (part(Q, 'seaslug', 'U').on = true), /seaslug time: 0 tested players/);
+});
+
 test('levelfit.py run takes the machine slot before any fit, and --check does not (rule W24)', () => {
   const main = SRC.slice(SRC.indexOf('def main(argv):'));
   const guard = main.indexOf("slot.guard('tools/studies/ree395/rewrite-pr5/levelfit.py')");
