@@ -904,7 +904,24 @@ function recordAnswer({
   // builds it from the question and the model's reads below, and says what each input is), logged as its scoring record
   // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
   const q = scoreInputs(
-    {t: target, c, ok: good, k, chs, seen: seenPh, unseen, fx, R, Rc, like: mu, z: tq && tq.z, mq, sec: tm.rt},
+    {
+      t: target,
+      c,
+      ok: good,
+      k,
+      chs,
+      seen: seenPh,
+      unseen,
+      fx,
+      R,
+      Rc,
+      like: mu,
+      z: tq && tq.z,
+      mq,
+      sec: tm.rt,
+      rk: rankOf(target) || unitRankOf(SUBJ),
+      zm: tm.zm ? 1 : 0
+    },
     // state: the player state's inputs, null while the subject's state is off (model.js stateQ, none where it is not loaded)
     {
       unit: GX,

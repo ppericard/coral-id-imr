@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 276 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 277 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 276;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 277;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -10018,8 +10018,9 @@ const CORE_ = (function () { const module = {exports: {}};
         // vl: the variant groups the log left (replayedOf), cleared by that device's right answers (model.js varRight).
         // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
         // st: the player state's part (ability.js stateParts), which goes with th; on the global level sc and sv, the
-        // readers' scale and the model's version it was scored with (stateScore).
-        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl', 'bx', 'st', 'sc', 'sv'].forEach(k => {
+        // readers' scale and the model's version it was scored with (stateScore), and the pace and the enlarging habit
+        // (tp, zh: ability.js stateTime), parts of that device's state.
+        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh'.split(' ').forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
@@ -10211,9 +10212,10 @@ const CORE_ = (function () { const module = {exports: {}};
       if (main.pm) o.pm = main.pm;
       else delete o.pm;
       // The player state's part goes with the ability it gives (th), and so do the global level's scale and model version
-      // (stateScore): never the other account's mixed in. The photo memory's parts (sm) are the same person's meetings
-      // with each observation: the union, the account that answered more winning on one both met.
-      ['st', 'sc', 'sv'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      // (stateScore), the pace and the enlarging habit (tp, zh): never the other account's mixed in. The photo memory's
+      // parts (sm) are the same person's meetings with each observation: the union, the account that answered more winning
+      // on one both met.
+      ['st', 'sc', 'sv', 'tp', 'zh'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
       const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
       if (Object.keys(sm).length) o.sm = sm;
       else delete o.sm;
@@ -13410,16 +13412,17 @@ const CORE_ = (function () { const module = {exports: {}};
   // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
   // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
   // were estimated around, when it has one, pr: {first-launch answer: [mean, variance]} the root's start for the players
-  // who gave that answer (none: c with the root's spread), sc: {t0, k} the readers' scale (stateLv)}. Every number in it
-  // is estimated from the pooled answers by the offline fits docs/LEARNING.md names; none is set here. The sheet serves
+  // who gave that answer (none: c with the root's spread), sc: {t0, k} the readers' scale (stateLv), t: the time block
+  // when the model has one (stateTime, below)}. Every number in it is estimated from the pooled answers by the offline
+  // fits docs/LEARNING.md names; none is set here. The sheet serves
   // it (Code.gs STATE_MODEL_, ?stm=1) and its replays read it once a subject's rules version switches the state
   // on (rvState); the app reads it from the sheet's reply (model.js stateQ).
   // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
   const ST_LN = Math.PI / 8;
   const r4 = x => Math.round(x * 1e4) / 1e4;
   const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
-  // The state's parts taken out of a player's records (st on every record; sm, sc, sv on the global level's): what is left
-  // is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
+  // The state's parts taken out of a player's records (st on every record; sm, sc, sv, tp, zh on the global level's):
+  // what is left is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
   // model on a record it scored (scoreAnswer): the scorer and every reader stay on one representation; the next adopted
   // replay of the log brings the state back (rule D9).
   function stateDrop(P) {
@@ -13427,7 +13430,7 @@ const CORE_ = (function () { const module = {exports: {}};
       const x = P[n];
       if (!isObj(x)) return;
       delete x.st;
-      if (n === LEVEL) ['sm', 'sc', 'sv'].forEach(k => delete x[k]);
+      if (n === LEVEL) ['sm', 'sc', 'sv', 'tp', 'zh'].forEach(k => delete x[k]);
     });
   }
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
@@ -13513,11 +13516,13 @@ const CORE_ = (function () { const module = {exports: {}};
   // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
   // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
   // the records' counts already hold this answer (scoreAnswer counts it first), so the practice curve reads the
-  // answers before it.
-  function stateParts(st, P, t, from, make, counted = 0) {
+  // answers before it. obs: the answer's own observations beside right or wrong (stateObs; none: the chance alone),
+  // whose parts the time block adds (stateTime). The parts of the time block carry their loadings on obs fifth.
+  function stateParts(st, P, t, from, make, counted = 0, obs = []) {
     const M = st.M,
       at = (o, k, x0) => (Array.isArray(o[k]) ? o[k] : make ? (o[k] = x0) : x0),
-      own = (n, x0, q) => [at(make ? (P[n] = P[n] || {}) : P[n] || {}, 'st', x0), 1, q || 0, false],
+      rec = n => (make ? (P[n] = P[n] || {}) : P[n] || {}),
+      own = (n, x0, q) => [at(rec(n), 'st', x0), 1, q || 0, false],
       unit = () => [0, M.p.unit[0] * M.p.unit[0]],
       before = n => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted)),
       parts = [own(LEVEL, stateRoot(M, st.c), M.p.root[1])];
@@ -13536,7 +13541,94 @@ const CORE_ = (function () { const module = {exports: {}};
       if (typeof k !== 'string' || !k) return;
       parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
     });
+    if (isObj(M.t))
+      stateTime(
+        M.t,
+        st,
+        parts,
+        Array.isArray(obs) ? obs : [],
+        (k, x0) => at(rec(LEVEL), k, x0),
+        (L, k) => at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd])
+      );
     return parts;
+  }
+  // The time block of a model (M.t; REE-406, docs/decisions/2026-12-08-response-time-in-the-state.md): an answer is
+  // observed twice, right or wrong and its seconds (or its enlarging mark), each with its own likelihood, both reading the
+  // same eta (docs/reviews/2026-12-08-response-time-dimension.md section 3, the offline fit's timefit.py step):
+  //   seconds   log seconds = mu(format cell, outcome) + pace + intensity(unit) + intensity(photos) - L(outcome) eta
+  //             + noise, Huber's density of scale sigma
+  //   enlarged  logit P(enlarged) = base + habit + propensity(photos) - gamma (eta - eta_mean)
+  // M.t: {sigma, cells: {format cell (fmtCell): [mean log seconds of a right answer, of a wrong one]} (a null mean: the
+  // subject's, cell0), cell0: [right, wrong], pace: [spread, noise per timed answer], b: [{id: 'unit' | 'photo', sd,
+  // nodes: {key: [mean, variance]}}] the time intensities switched on, enl: {base, eta, habit: [spread, noise per marked
+  // answer], b: [{id: 'photo', sd, nodes}] the photos' propensity} when the enlarging side can tell, link: {R: L_right,
+  // W: L_wrong, X: kappa, E: gamma, EX: kappa_e} the sizes of the links the fit switched on, decided: {R, W, E} the
+  // decision that lets a player-side link move the ability}. Without sigma, no seconds are read; without enl, no mark.
+  // The links (stateLink): a link absent, off or not a number is exactly 0. A link of the player's side (R, W, E: the
+  // seconds or the mark moving the ability) stays 0, even when the fit records it on, until the served model names the
+  // decision that switches it on (decided: its source, who and when, as text): a player-side link goes back to Pierre
+  // before anything switches it on (the decision record above). The pooled side's (X, EX: a time intensity or an
+  // enlarging propensity counting as difficulty) are read as the fit switches them on.
+  const ST_SIDE = ['R', 'W', 'E'];
+  function stateLink(T, id) {
+    const x = isObj(T.link) && Object.prototype.hasOwnProperty.call(T.link, id) ? T.link[id] : 0,
+      ok = !ST_SIDE.includes(id) || (isObj(T.decided) && typeof T.decided[id] === 'string' && !!T.decided[id].trim());
+    return typeof x === 'number' && isFinite(x) && ok ? x : 0;
+  }
+  // The answer's own observations beside right or wrong, from the model M and the question's state inputs st ({cell: its
+  // format cell, zm: 1 a photo enlarged before the answer, 0 none, fs: the photo files shown}) and q (ok, sec, k, timed):
+  // [{y, base, s2, L}] the seconds, read in log tenths as logged (rtTenths), for a name chosen with no photo enlarged
+  // (a typed answer's seconds hold the typing, an enlarged one's the time enlarged: neither is read as time); [{y, base,
+  // L, mark: true}] the enlarging mark when it is logged and the model has an enlarging side. None without a time block.
+  // The weight of today's response time (rtWeight) is the Elo's only: nothing of it reaches the state.
+  function stateObs(M, st, q) {
+    const T = M && isObj(M.t) ? M.t : null,
+      out = [];
+    if (!T || !st || !q) return out;
+    const fin = x => typeof x === 'number' && isFinite(x),
+      E = isObj(T.enl) ? T.enl : null,
+      zm = st.zm === 0 || st.zm === 1 ? st.zm : null,
+      x = q.timed === false || zm === 1 ? 0 : rtTenths(q.sec, q.k);
+    if (x > 0 && fin(T.sigma) && T.sigma > 0 && Array.isArray(T.pace) && Array.isArray(T.cell0)) {
+      const i = q.ok ? 0 : 1,
+        c =
+          isObj(T.cells) && Object.prototype.hasOwnProperty.call(T.cells, st.cell) && Array.isArray(T.cells[st.cell])
+            ? T.cells[st.cell]
+            : [];
+      out.push({y: Math.log(x / 10), base: fin(c[i]) ? c[i] : T.cell0[i], s2: T.sigma * T.sigma, L: stateLink(T, q.ok ? 'R' : 'W')});
+    }
+    if (zm !== null && E && fin(E.base) && fin(E.eta) && Array.isArray(E.habit)) {
+      const L = stateLink(T, 'E');
+      out.push({y: zm, base: E.base + L * E.eta, L, mark: true});
+    }
+    return out;
+  }
+  // The time block's parts of a question, added to its parts (stateParts) in the fit's order: each part of eta loads -L
+  // on the seconds and -gamma on the mark; the player's pace (the global level's tp: [mean, variance], log seconds) on a
+  // timed answer, the habit (zh, in logits) on a marked one, each made at 0 with its spread and taking its noise per
+  // answer it reads (the answer clock, rule L1); the pooled nodes of each side, the unit asked (st.keys.unit) or each
+  // photo shown (st.fs, each 1 over their number), on the observation they predict, and in eta as a difficulty times
+  // kappa (none while kappa is 0 and the observation is not read). lv: a field of the global level's record; node: a
+  // pooled node, read as stateParts reads the levels (st.fix).
+  function stateTime(T, st, parts, obs, lv, node) {
+    const it = obs.findIndex(o => !o.mark),
+      im = obs.findIndex(o => o.mark),
+      E = isObj(T.enl) ? T.enl : null,
+      ld = (j, a) => obs.map((o, i) => (i === j ? a : 0)),
+      side = (B, j, kap) =>
+        (Array.isArray(B) ? B : []).forEach(L => {
+          if (!isObj(L) || !isObj(L.nodes) || !(L.sd > 0)) return;
+          const ks = L.id === 'unit' ? stateMemKeys([(st.keys || {}).unit]) : L.id === 'photo' ? stateMemKeys(st.fs) : [];
+          ks.forEach(k => parts.push([node(L, k), -kap / ks.length, 0, !!st.fix, ld(j, 1 / ks.length)]));
+        });
+    if (obs.length) parts.forEach(p => (p[4] = obs.map(o => -o.L * p[1])));
+    if (it >= 0) parts.push([lv('tp', [0, T.pace[0] * T.pace[0]]), 0, T.pace[1] || 0, false, ld(it, 1)]);
+    const kap = stateLink(T, 'X');
+    if (it >= 0 || kap) side(T.b, it, kap);
+    if (!E) return;
+    if (im >= 0) parts.push([lv('zh', [0, E.habit[0] * E.habit[0]]), 0, E.habit[1] || 0, false, ld(im, 1)]);
+    const kape = stateLink(T, 'EX');
+    if (im >= 0 || kape) side(E.b, im, kape);
   }
   // The sum m and the uncertainty V of a question's parts, each part's process noise in, each by its weight.
   const stateEta = parts => parts.reduce((o, [x, sg, q]) => ({m: o.m + sg * x[0], V: o.V + sg * sg * x[1] + sg * sg * q}), {m: 0, V: 0});
@@ -13545,42 +13637,133 @@ const CORE_ = (function () { const module = {exports: {}};
   // One answer on its parts, moved in place (a fixed part stays). Returns {e: the chance before the answer, m, V}.
   // w: what the answer weighs: the answer counts as w of one, its surprise and its information both times w (a weighted
   // likelihood); 1 by default. The room left for the response time's own part (REE-406), which gives it (stateScore).
-  function stateStep(parts, ok, g, R = 1, w = 1) {
+  // obs: the answer's other observations (stateObs: its seconds, its enlarging mark), each part's loadings on them its
+  // fifth entry (stateParts). None: the update above, byte for byte. With them, one joint update of every part:
+  //   D A (I - M B) g, the variances losing diag(D A M A' D), B = A' D A, M = W^1/2 (I + W^1/2 B W^1/2)^-1 W^1/2,
+  // D the parts' variances (their noise in), A their loadings (the answer's first: their sign), W the informations and g
+  // the surprises, each read before the answer. The seconds' surprise is Huber's (its tails clipped at ST_HUBER times
+  // the prediction's spread), their information 1 / sigma^2; the mark's is a logistic one's. When no part loads on two
+  // observations (every link at 0) the update splits into one per observation, the answer's being the one above, byte
+  // for byte. In the joint update, and on the parts of another observation, a variance keeps ST_VMIN at least (the
+  // fit's floor). Returns {e, m, V} and, with observations, o: [[the prediction, its variance]] of each.
+  const ST_HUBER = 1.345;
+  const ST_VMIN = 1e-4;
+  function stateStep(parts, ok, g, R = 1, w = 1, obs) {
     const {m, V} = stateEta(parts),
       s = sigm(m),
       p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
       d1 = (1 - g) * R * s * (1 - s),
       gr = (w * (((ok ? 1 : 0) - p) * d1)) / (p * (1 - p)),
       h = (w * (d1 * d1)) / (p * (1 - p)),
-      den = 1 + V * h;
-    parts.forEach(([x, sg, q, fix]) => {
-      if (fix) return;
-      const v = x[1] + q;
-      x[0] = r4(x[0] + (sg * v * gr) / den);
-      x[1] = r4(v - (sg * sg * v * v * h) / den);
+      den = 1 + V * h,
+      O = Array.isArray(obs) ? obs : [];
+    if (!O.length) {
+      parts.forEach(([x, sg, q, fix]) => {
+        if (fix) return;
+        const v = x[1] + q;
+        x[0] = r4(x[0] + (sg * v * gr) / den);
+        x[1] = r4(v - (sg * sg * v * v * h) / den);
+      });
+      return {e: stateChance(m, V, g, R), m, V};
+    }
+    const n = O.length + 1,
+      A = parts.map(x => [x[1], ...O.map((o, j) => (Array.isArray(x[4]) && x[4][j]) || 0)]),
+      D = parts.map(x => x[0][1] + x[2]);
+    // each observation's prediction, its variance, surprise and information
+    const so = O.map((o, j) => {
+      let pr = o.base,
+        S = o.mark ? 0 : o.s2;
+      parts.forEach((x, i) => {
+        const a = A[i][j + 1];
+        if (!a) return;
+        pr += a * x[0][0];
+        S += a * a * D[i];
+      });
+      if (o.mark) {
+        const pe = Math.min(1 - 1e-9, Math.max(1e-9, sigm(pr)));
+        return {pr, S, g: o.y - pe, h: pe * (1 - pe)};
+      }
+      const u = (o.y - pr) / Math.sqrt(S);
+      return {pr, S, g: (Math.max(-ST_HUBER, Math.min(ST_HUBER, u)) * Math.sqrt(S)) / o.s2, h: 1 / o.s2};
     });
-    return {e: stateChance(m, V, g, R), m, V};
+    const G = [gr, ...so.map(x => x.g)],
+      H = [h, ...so.map(x => x.h)],
+      B = G.map((_, j) => G.map((_, l) => A.reduce((t, a, i) => t + a[j] * a[l] * D[i], 0)));
+    if (!A.some(a => a.filter(x => x !== 0).length > 1)) {
+      parts.forEach((x, i) => {
+        if (x[3]) return;
+        const v = D[i],
+          j = A[i].findIndex((a, k) => k > 0 && a !== 0);
+        if (j < 0) {
+          x[0][0] = r4(x[0][0] + (x[1] * v * gr) / den);
+          x[0][1] = r4(v - (x[1] * x[1] * v * v * h) / den);
+          return;
+        }
+        const a = A[i][j],
+          dj = 1 + H[j] * B[j][j];
+        x[0][0] = r4(x[0][0] + (a * v * G[j]) / dj);
+        x[0][1] = r4(Math.max(ST_VMIN, v - (a * a * v * v * H[j]) / dj));
+      });
+    } else {
+      const Mx = stateGain(B, H),
+        BG = B.map(row => row.reduce((t, b, l) => t + b * G[l], 0)),
+        c = G.map((gj, j) => gj - Mx[j].reduce((t, x, l) => t + x * BG[l], 0));
+      parts.forEach((x, i) => {
+        if (x[3]) return;
+        const v = D[i],
+          a = A[i];
+        let dm = 0,
+          dv = 0;
+        for (let j = 0; j < n; j++) {
+          dm += a[j] * c[j];
+          for (let l = 0; l < n; l++) dv += a[j] * a[l] * Mx[j][l];
+        }
+        x[0][0] = r4(x[0][0] + v * dm);
+        x[0][1] = r4(Math.max(ST_VMIN, v - v * v * dv));
+      });
+    }
+    return {e: stateChance(m, V, g, R), m, V, o: so.map(x => [x.pr, x.S])};
+  }
+  // M = W^1/2 (I + W^1/2 B W^1/2)^-1 W^1/2 for the informations H (W = diag H): the matrix inside is symmetric and
+  // positive definite, so Gauss-Jordan needs no pivoting.
+  function stateGain(B, H) {
+    const n = H.length,
+      r = H.map(Math.sqrt),
+      K = B.map((row, j) => [...row.map((b, l) => (j === l ? 1 : 0) + r[j] * b * r[l]), ...row.map((b, l) => (j === l ? 1 : 0))]);
+    for (let c = 0; c < n; c++) {
+      const pv = K[c][c];
+      for (let l = 0; l < 2 * n; l++) K[c][l] /= pv;
+      for (let j = 0; j < n; j++) {
+        if (j === c) continue;
+        const f = K[j][c];
+        for (let l = 0; l < 2 * n; l++) K[j][l] -= f * K[c][l];
+      }
+    }
+    return K.map((row, j) => row.slice(n).map((x, l) => r[j] * x * r[l]));
   }
   // scoreAnswer's ability step under the state: the parts of q moved by its answer, then the Elo fields the rest of the
   // engine reads (th, lt) written from them on the readers' scale, and the scale and the model's version (sc, sv) in the
   // global level's record. Returns {th0, e}: the unit's ability before the answer, on the readers' scale, and the chance
   // before the answer. The response time (rule L1): the state is switched on with the time observed and its links to the
   // ability at 0, each link switching on only at a refit where its test passes (Pierre, 2026-12-08, REE-406 Q1: «ok»),
-  // so today's rtWeight weighs the Elo's steps only, never the state's; the time's own part (REE-406) hands its weight
-  // in as q.st.w (stateStep w), 1 without it.
+  // so today's rtWeight weighs the Elo's steps only, never the state's. The time is observed beside the answer when the
+  // model has a time block (stateObs: its seconds, its enlarging mark), the links at the size the model gives; q.st.w,
+  // a weight on the answer itself (stateStep w), 1 without it.
   function stateScore(P, q, s) {
     const w = typeof q.st.w === 'number' && isFinite(q.st.w) && q.st.w >= 0 ? q.st.w : 1,
       M = q.st.M,
       G = P[LEVEL],
-      th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]);
+      th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]),
+      obs = stateObs(M, q.st, q);
     G.sc = stateSc(M);
     if (typeof M.v === 'string' && M.v) G.sv = M.v;
     const res = stateStep(
-      stateParts(q.st, P, q.t, q.from, true, 1),
+      stateParts(q.st, P, q.t, q.from, true, 1, obs),
       !!q.ok,
       isFinite(q.k) ? 1 / q.k : 0,
       typeof q.R === 'number' ? q.R : 1,
-      w
+      w,
+      obs
     );
     G.th = stateAb(P, LEVEL);
     s.th = stateAb(P, q.t, q.from);
@@ -13863,7 +14046,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // x: t, c the unit shown and the one given ('' none); ok; k the plausible choices; chs the choices offered ([] typed); seen
   // the photos seen (a corallites hint left closed is none of them: unseen, named in hint only); fx a Find the X (the photo
   // tapped is no unit given); R, Rc the recalls of a comeback; like the unit a photo of the mimicry class resembles; z a smaller
-  // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti.
+  // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti; rk the rank asked and
+  // zm the enlarging mark as logged (the time block's inputs of the state, with the photo files shown: stateObs).
   // model: unit (a unit's record), single (the one-view term), photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ
   // (timed only), pfmt (the sheet's format offsets; none without it), state (the player state's inputs for x, null while the
   // subject's state is off or its model is not served: stateParts st; none without it).
@@ -13904,7 +14088,16 @@ const CORE_ = (function () { const module = {exports: {}};
       ...(!ok && gc ? {muc: model.genusDiff(c)} : {}),
       ...(gt.from ? {from: gt.from} : {}),
       ...(!ok && gc && gc.from ? {cfrom: gc.from} : {}),
-      ...(st ? {st} : {})
+      ...(st
+        ? {
+            st: {
+              ...st,
+              cell: fmtCell(x.mq, chs.length, seen.length, x.rk),
+              fs: seen.map(p => p.f),
+              ...(timed && (x.zm === 0 || x.zm === 1) ? {zm: x.zm} : {})
+            }
+          }
+        : {})
     });
   };
   // The record of a question scored by scoreAnswer (q after scoreIn, res its result): what quiz.js answer logs as sc.
@@ -14617,21 +14810,25 @@ const CORE_ = (function () { const module = {exports: {}};
     return out;
   }
   // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
-  // pooled level of units (id 'unit') keyed by ask(unit id, subject); the rest as it is. A new object, the models untouched.
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b); the rest as it is. A
+  // new object, the models untouched.
   function stateModelsAsk(models, ask) {
     if (!isObj(models)) return models;
     const out = {};
     Object.keys(models).forEach(s => {
-      const M = models[s];
+      const M = models[s],
+        units = B =>
+          (Array.isArray(B) ? B : []).map(L =>
+            L && L.id === 'unit' && isObj(L.nodes)
+              ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
+              : L
+          );
       out[s] = !isObj(M)
         ? M
         : {
             ...M,
-            b: (Array.isArray(M.b) ? M.b : []).map(L =>
-              L && L.id === 'unit' && isObj(L.nodes)
-                ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
-                : L
-            )
+            b: units(M.b),
+            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {})
           };
     });
     return out;
@@ -14898,14 +15095,19 @@ const CORE_ = (function () { const module = {exports: {}};
         // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
         // row's pooled nodes (keys) and what its photo memory is of (ph: the photos shown, unless the caller names their
         // observation), the levels being data.
-        // c: the first-launch answer in force at this answer (startChoiceAt), where the root starts (stateRoot).
+        // c: the first-launch answer in force at this answer (startChoiceAt), where the root starts (stateRoot). The time
+        // block's inputs (ability.js stateObs): the format cell of its time (fmtCell: the mode, the choices, the photos,
+        // the rank asked), the photo files shown and the enlarging mark as logged (0 or 1; blank: none).
         if (o.state && q.d0 !== null)
           q.st = {
             M: o.state.M,
             keys: o.state.keys ? o.state.keys(r) : {},
             ph: o.state.ph ? o.state.ph(r) : fs,
             c: startChoiceAt(own(starts, id), r[1]),
-            fix: !!o.state.fix
+            fix: !!o.state.fix,
+            cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),
+            fs,
+            ...(r[13] === 0 || r[13] === 1 ? {zm: r[13]} : {})
           };
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
@@ -14984,9 +15186,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
   // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
-  // model's version (sc, sv), and a unit's part (st, REPLAYED); a replay under the Elo has none, so a device that adopts it
-  // drops its own.
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv'];
+  // model's version (sc, sv), the pace and the enlarging habit (tp, zh), and a unit's part (st, REPLAYED); a replay under
+  // the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
@@ -15833,6 +16035,8 @@ const CORE_ = (function () { const module = {exports: {}};
     stateEta,
     stateChance,
     stateStep,
+    stateObs,
+    stateLink,
     ST_LN,
     stateTh,
     stateAb,

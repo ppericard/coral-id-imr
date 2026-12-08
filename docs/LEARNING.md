@@ -267,10 +267,22 @@ them only under a rules version that switches the state on (below); none does, s
   the fish's pooled (unit spread 0.599, root 1.088 with spread 1.152), until their own answers estimate it.
 - **The response time** (rule L1; Pierre, 2026-12-08, REE-406 Q1: «ok»): the state is switched on with the time
   observed and its links to the ability at 0, each link switching on only at a refit where its test passes. So
-  `rtWeight` weighs the Elo's steps only, never the state's. The room for the time's own part (REE-406): it hands a
-  weight in as `q.st.w`, and the answer then counts as w of one, its surprise and its information times w
-  (`core.js` `stateScore`, `stateStep`); 1 without it.
-- **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`) go with the device that played in a merge of two
+  `rtWeight` weighs the Elo's steps only, never the state's. A weight on the answer itself can still be handed in as
+  `q.st.w` (`core.js` `stateScore`, `stateStep`); 1 without it.
+- **The time observed** (the [decision](decisions/2026-12-08-response-time-in-the-state.md); REE-406, lane T2): when a
+  subject's served model has a time block (`M.t`), an answer is observed twice, right or wrong and its seconds, and
+  its enlarging mark too, each with its own likelihood reading the same η (`core.js` `stateObs`, `stateTime`). The
+  seconds, in log tenths as logged: their cell's mean by outcome (`fmtCell`), the player's pace (the global level's
+  `tp`), the unit's and the photos' time intensities, minus L times η, Huber's noise of scale σ. The mark: a base, the
+  player's habit (`zh`), the photos' propensity, minus γ times η. A typed answer's seconds and an enlarged answer's are
+  not read as time. One joint update moves every part (`stateStep`: D A (I − M B) g); with every link at 0 it splits
+  into one update per observation and the answer's is the one without time, byte for byte, so no ability moves by the
+  seconds. The pooled side's links (κ, κ_e: a slow unit or a photo enlarged more counts as harder) are read as the fit
+  switches them on; **a player-side link (L_right, L_wrong, γ) stays exactly 0 until the served model names Pierre's
+  decision for it** (`t.decided`, `core.js` `stateLink`). The core's step is the offline fit's
+  (`tools/studies/ree395/rewrite-pr5/timefit.py` `step`) to the last digit (`tests/statetime.test.js`). No served model
+  has a block yet (lane T4).
+- **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
   observations that changed or went, rebuilt by a script that knows how (`core.js` `DZ_SM_SHEET`), else whole

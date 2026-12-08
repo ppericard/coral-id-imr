@@ -91,8 +91,10 @@ known spreads recovered, a spread of 0 off, a real level on, a level drawn at ra
 Response time is a dimension of the engine's model (REE-406): an answer is observed twice, right or wrong and its
 seconds (or its enlarging mark), each with its own likelihood, and one joint update moves every part of the state. The
 model, the study and its verdicts: `docs/reviews/2026-12-08-response-time-dimension.md` on the study's branch (PR
-#1836, not merged), sections 2.1, 3 and 4. This block is lane T1 of its section 4: the fit's side of it. Nothing
-reads it yet: the core (T2), the replay (T3) and the served model (T4) are later lanes.
+#1836, not merged), sections 2.1, 3 and 4. This block is lane T1 of its section 4: the fit's side of it. The core
+reads the block's served form (T2: `core.js` `stateObs`, `stateTime`; its step is this tool's `step`, to the last digit,
+in `tests/statetime.test.js`); the replay (T3) and the served model (T4), which writes that form from this block, are
+later lanes.
 
 Pierre's answer to the study's Q1, 2026-12-08: «ok». The state is switched on with the time observed from day one, and
 its links to the ability start at 0. Each link switches on, subject by subject, at the refit where its acceptance test
