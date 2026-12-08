@@ -349,7 +349,12 @@ a mean and a variance per part (the player's root, the unit asked and the unit i
 a model handed in), one surprise per answer shared by the variances, in place of the two Elo steps. It runs only when a
 caller hands `scoreAnswer` the state's inputs (`q.st`) or `replayProgress` its `state` option: no game and no part of the
 sheet script does, so every score is the Elo's. A record scored with it holds `st` (`[mean, variance]`) beside `th`,
-and `abilityOf` then reads the state.
+and `abilityOf` then reads the state. **Its photo memory** (`core.js` `stateMem`): when the model handed in has one
+(`M.p.photo`, its spread and its rate), the question's parts include the player's own part for each photo or observation
+it shows (`st.ph`; a replay names the photos shown unless its caller names their observation), each weighing 1 over
+their number, moved by the same surprise. They are kept in the global level's record as `sm`
+(`{key: [mean, variance, the player's answers when it last moved]}`) and go back toward 0 by the player's answers at the
+model's rate. The memory is in the chance of a right answer, never in the ability.
 
 **The aim.** The success the photos aim for follows the global level (`aimP`, `core.js` `aimOf` and `AIM`: 85% up to a
 level of 0.5, 75% from 1.5, linear between), and so does the shaky bar of the opening (`OPEN.P` + aimed − `PICKD.P`;
