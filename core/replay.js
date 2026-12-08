@@ -2,7 +2,9 @@
   // the answer log, in time order, with today's rules, every answer through scoreAnswer. rows: the answer log (the
   // sheet's readAnswers rows, Code.gs rowOf_, or the app's own through logRow: [id, time ms, genus shown, answered,
   // right 0|1, mode, photos, expected e, ability th, new photos, choices, (11: unused here), seconds (null without),
-  // (13 to 21: unused here), the scoring record (LOG_SC: scoreRec, null without)]). o: gen (the units: look-alikes
+  // the enlarging mark (13: 0 or 1, null without), (14 to 17: unused here), the rank asked (18: logRank), (19 to 21:
+  // unused here), the scoring record (LOG_SC: scoreRec, null without)]; the mark and the rank are read by the player
+  // state's time block only, o.state). o: gen (the units: look-alikes
   // look, family fam), mem (?stats=1 mem; the prior without), conf (?stats=1 conf), since ({id: time ms}: only the
   // answers after a reset), memory false (no photo memory) and time false (no response time) for a what-if, fmt
   // (?stats=1 fmt, for a row without a scoring record; one with it replays its own o), start ({id: player}: a replay to
@@ -466,11 +468,22 @@
       );
     return out;
   }
-  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt}) as a replay row for
-  // player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay (sync.js).
-  // The seconds rt at index 12 and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows (11, their
-  // anonymous flag, and 13 to 21, enlarged to species shown, unused here: null), and the answer's id at LOG_RID (24), as
-  // the tab keeps it (its first 20 characters), so the replay counts it once.
+  // The rank asked of an answer as the Answers tab holds it (Code.gs logAnswers_ rank; column Rank): its rk when a word of
+  // 1 to 20 lower-case letters (its first 20 characters), else the rank of its subject sid (SUBJECTS rank; blank: the
+  // corals', as an unlabelled row). The replay rows put it at index 18 (logRow, Code.gs rowOf_), where the player state's
+  // time block reads it for the answer's format cell.
+  const logRank = (rk, sid) =>
+    (x => (/^[a-z]{1,20}$/.test(x) ? x : (SUBJECTS.find(S => S.id === (String(sid || '') || SUBJECTS[0].id)) || {}).rank || ''))(
+      String(rk == null ? '' : rk).slice(0, 20)
+    );
+  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt, zm, s, rk}) as a replay
+  // row for player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay
+  // (sync.js). The seconds rt at index 12, the enlarging mark zm at 13 (1 or 0 as the tab's Enlarged holds it, null
+  // without), the rank asked at 18 (logRank) and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows
+  // and Code.gs rowOf_ (11, the readAnswers rows' anonymous flag, and 14 to 17 and 19 to 21, unused here: null), and the
+  // answer's id at LOG_RID (24), as the tab keeps it (its first 20 characters), so the replay counts it once. The mark
+  // and the rank are the inputs the live game gives the player state's time block (scoreInputs zm, rk), so a replay of
+  // the device's own answers reads what the game read.
   const logRow = (a, id) => [
     id,
     Date.parse(a.t) || 0,
@@ -485,7 +498,10 @@
     String(a.ch || ''),
     null,
     typeof a.rt === 'number' ? a.rt : null,
-    ...new Array(LOG_SC - 13).fill(null),
+    a.zm === 1 || a.zm === true ? 1 : a.zm === 0 || a.zm === false ? 0 : null,
+    ...new Array(18 - 14).fill(null),
+    logRank(a.rk, a.s),
+    ...new Array(LOG_SC - 19).fill(null),
     scoreRec(a.sc),
     ...new Array(LOG_RID - LOG_SC - 1).fill(null),
     a.id ? String(a.id).slice(0, 20) : ''
