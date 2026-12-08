@@ -352,6 +352,9 @@ function loadProbe(info) {
 // Lighter saves on slow lines (docs/ARCHITECTURE.md "Lighter saves on slow lines"): the saved copy held at the revision
 // merged against (SYNC.sd {rev, d}, as a load serves it; sdSeen, sdSaved) lets a save send only the delta (core.js
 // dataDelta, dataSum; else 'delta': all again), gzipped (zipOk), with no load first (skipPull; else 'stale' + the load).
+// The fields a light save patches entry by entry (core.js DZ_DEEP: the photo memory), for a script that rebuilds them
+// (DZ_SM_SHEET, rule D4); none for an older one, which gets each record whole as before.
+const dzDeep = () => (sheetV() >= DZ_SM_SHEET ? DZ_DEEP : null);
 const sdOf = me =>
   me && me.sd && typeof me.srv === 'number' && me.sd.rev === me.srv && me.sd.d && typeof me.sd.d === 'object' ? me.sd.d : null;
 // A sync still loads first on the page's first sync (repsPulled), with answers logged from a refused save (lg) or a
@@ -1203,7 +1206,7 @@ function syncOnce(tries = 0, pulled = null, ad = 0) {
       X = progData();
       base = !(Number(me.nd) >= sheetV()) ? sdOf(me) : null; // nd: a delta refused, whole data until the script changes
       sumX = dataSum(X);
-      const what = base ? {dz: dataDelta(base, X), sum: sumX} : {data: X},
+      const what = base ? {dz: dataDelta(base, X, dzDeep()), sum: sumX} : {data: X},
         o = {
           name: me.name,
           pin: me.pin,

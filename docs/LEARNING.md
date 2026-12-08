@@ -272,7 +272,9 @@ them only under a rules version that switches the state on (below); none does, s
   (`core.js` `stateScore`, `stateStep`); 1 without it.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
-  are the log's when a replay is adopted (rule D9), and travel whole with their record in a lighter save.
+  are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
+  observations that changed or went, rebuilt by a script that knows how (`core.js` `DZ_SM_SHEET`), else whole
+  (docs/spec/sync.md "Lighter saves on slow lines").
 - **Never an Elo replay in place of the state's.** A device adopts a replay made under the state only once it holds the
   model (`sync.js` `replayAdopt`); a record the state made, scored without the model, drops the state's parts and goes on
   with the Elo from its `th`, so every reader follows the steps (`core.js` `stateDrop`), until the next adopted replay;
