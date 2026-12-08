@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 273 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 274 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 273;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 274;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -14127,12 +14127,12 @@ const CORE_ = (function () { const module = {exports: {}};
   // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
   // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
   // observation tags joined, each offer's share of the weight still left when it was drawn (its chance to be drawn then,
-  // the factor the chance of the offers multiplies) and their chances to be served given them (each to 3 significant
-  // digits, no leading 0, by commas), one memory bucket digit an offer, then c on a calibration question:
-  // "k3f9a01xzqp0c7d .412,.233,.181 .889,.111,0 010". One key, about half the characters of six (the answer's stored
-  // queue: tools/answercost-budget.json).
+  // the factor the chance of the offers multiplies) and their chances to be served given them (each to 4 significant
+  // digits, no leading 0, by commas; the first rows have 3, which read the same), one memory bucket digit an offer, then c
+  // on a calibration question: "k3f9a01xzqp0c7d .4123,.2331,.1809 .8894,.1106,0 010". One key, about half the characters of
+  // six (the answer's stored queue: tools/answercost-budget.json; docs/decisions/2026-12-07-selection-record-generator.md).
   const genNum = x => {
-    const t = String(Number(Number(x).toPrecision(3)));
+    const t = String(Number(Number(x).toPrecision(4)));
     return t.startsWith('0.') ? t.slice(1) : t;
   };
   const genPack = (gen, sv) =>
@@ -14144,7 +14144,8 @@ const CORE_ = (function () { const module = {exports: {}};
       gen.mb,
       ...(gen.cq ? ['c'] : [])
     ].join(' ');
-  // g read back: {gv, ob, si, sv, mb, cq}, or null when it does not check (SEL_OFS offers at most, as many in each field).
+  // g read back: {gv, ob, si, sv, mb, cq}, or null when it does not check (SEL_OFS offers at most, as many in each field). A
+  // chance reads at any number of digits up to 10 characters, so the 3-digit rows and the 4-digit ones both read.
   function genRead(g) {
     if (typeof g !== 'string' || g.length > 200) return null;
     const f = g.split(' '),
@@ -14152,7 +14153,7 @@ const CORE_ = (function () { const module = {exports: {}};
     if (f.length !== 4 && !(f.length === 5 && f[4] === 'c')) return null;
     const n = f[0].length / 5,
       nums = t =>
-        t.split(',').map(x => (/^[0-9.e-]{1,9}$/.test(x) && isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1 ? Number(x) : NaN)),
+        t.split(',').map(x => (/^[0-9.e-]{1,10}$/.test(x) && isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1 ? Number(x) : NaN)),
       si = nums(f[1]),
       sv = nums(f[2]);
     if (!Number.isInteger(n) || n < 1 || n > SEL_OFS || !/^[0-9a-z]+$/.test(f[0]) || !new RegExp(`^[0-3]{${n}}$`).test(f[3])) return null;

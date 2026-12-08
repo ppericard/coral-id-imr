@@ -623,7 +623,7 @@ const obsTag = k => hash53(String(k)).slice(-5).padStart(5, '0');
 // left when it was drawn (its weight sc, given the question's single-view and calibration coins, over the weights of the
 // observations not yet drawn), its chance to be drawn then: each draw takes an offer by its weight among those left, so
 // the chance of the offers in their order is the product of these factors, and in any order follows from them
-// (tools/studies/ree395/selrecord.js setChance), offline. Each factor is rounded on its own (3 significant digits), so
+// (tools/studies/ree395/selrecord.js setChance), offline. Each factor is rounded on its own (4 significant digits), so
 // none divides by a remainder the rounding of the others swamps near the pool's end (Codex on #1830, comment
 // 4831461931: shares of the whole .75, .24, .0092 read the third offer's chance 0.92 for 1); mb each one's photo memory
 // for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once, 3 right
@@ -637,7 +637,7 @@ function genRec(keys, sc, took, mem, calQ) {
   const wk = k => Math.max(0, sc[k] || 0),
     si = [];
   for (const k of took) {
-    si.push(Number((wk(k) / Math.max(W, wk(k))).toPrecision(3)));
+    si.push(Number((wk(k) / Math.max(W, wk(k))).toPrecision(4)));
     W -= wk(k);
   }
   return {
