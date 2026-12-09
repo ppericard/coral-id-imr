@@ -15,12 +15,13 @@ by the order they first appear in the extract.
 
 1. **No: on this log the whole-tree reference score does not order players better than the root Elo.** Against the
    devices' later answers on observations they had never seen, the difference in ordering concordance at daily
-   cutoffs is +0.040 [95% interval −0.046, +0.29] on the corals (9 devices: 2 better, 2 worse, 5 tied) and 0 on the
-   fish (4 devices, all tied). At fixed answer counts it is −0.022 [−0.070, 0] on the corals (14 devices: 0 better,
-   6 worse) and +0.001 [−0.021, +0.027] on the fish (11 devices). The two scores rarely disagree: they end within
-   about 10 Elo points of each other on the corals and 20 on the fish. Equal weight per fork changes nothing here.
-   Sea slugs: not enough data (2 devices, one day). These figures are from the run corrected after review
-   (section 2): the first run's fish lean (+0.107) was an artifact and is gone, and the corals' daily sign turned.
+   cutoffs is −0.010 [95% interval −0.046, 0] on the corals (9 devices: 0 better, 2 worse, 7 tied) and 0 on the
+   fish (4 devices, all tied). At fixed answer counts it is −0.010 [−0.058, +0.015] on the corals (14 devices: 2
+   better, 3 worse, 9 tied) and 0 on the fish (11 devices, all tied). The two scores rarely disagree: their expected
+   success on the reference draw ends within 1 point of each other. Equal weight per fork changes nothing here. Sea
+   slugs: not enough data (2 devices, one day). Every comparison between devices is now made on one scale, the
+   expected success on the reference draw (the design note after section 1); the figures of the runs before it,
+   corrected along the way, are in section 2.
 2. **Per answer, the units' own deviations help the fish a little** (log-loss 0.005 lower, 3 of 4 devices) and not
    the corals. That gain does not reach the order of players: a level averages the deviations over the whole tree,
    where they cancel.
@@ -28,12 +29,13 @@ by the order they first appear in the extract.
    practised goes about 10 points worse than the frozen state expects on the corals (7 devices), and about 7 points
    better on the fish (3 devices). Both the root Elo and the whole-tree score carry this bias. It is study B's first
    hypothesis, seen on the log, on few devices.
-4. **The gates.** A 90% width rule W ≤ D on the whole-tree score behaves almost like the same rule on the root. On
-   the corals, D near 150 admits 7 devices, as many as today's 200 answers, at about the same count; D = 200 admits
-   11, from 70 to 105 answers.
-   On the fish no interval narrows below about 200 points, and both devices that passed D = 200 fell back. The
-   misordered share moves between about 10% and 21% with D on the corals, on 10 to 73 pairs: the frontier is too noisy
-   at these sizes to choose from. On the fish it cannot be read (4 devices in rosters of 3).
+4. **The gates.** D is now a width in points of expected success. A 90% width rule W ≤ D on the whole-tree score
+   behaves almost like the same rule on the root. On the corals, today's 200 answers (52% admitted, 14% of pairs
+   misordered) sits between D = 16 (35%, 0% of 4 pairs) and D = 17 (60%, 10% of 20 pairs); D = 20 admits 11 devices
+   from about 40 to 140 answers; admitting everyone misorders 16%, as A's lower bound does. A width on this scale
+   depends on where a player stands, so a device can pass and fall back (up to 4 coral and 6 fish devices for some
+   D). The frontier is too noisy at these sizes to choose from; on the fish it cannot be read (4 devices in rosters
+   of 3).
 5. **What it means for step 2** [inferred]: on this evidence the root Elo with its own interval is as good an
    ordering as the whole-tree score, and simpler. A whole-tree score would still be the honest definition of "level"
    if Pierre wants one, but this replay gives no performance reason to prefer it, and its inherited estimate for
@@ -131,6 +133,54 @@ identification of observations they had never seen?
 **What the run must not do**: pick a threshold, choose D or the interval mass, or read a figure from fewer than three
 devices as a result.
 
+## One scale for every comparison (design note, added after review)
+
+Three review findings in a row came from one cause: comparing across devices quantities that live in each device's
+own model. Each device is read in its model fitted without it, and a model's logits move with its centre and its
+pooled difficulties. A centre +1 with every pooled difficulty term (eta) −1 gives exactly the same chances, yet moves
+every ability, every root and every later ability by +1. So no logit, and no Elo point derived from one, may be
+compared between two devices. This part of the tool was rebuilt from that one rule (rule W27: a part whose findings
+keep coming back is restarted, not patched).
+
+**The scale.** Every quantity compared across devices is an expected success on the frozen reference draw `ref-1`
+(section 1), a share from 0 to 1, computed in the device's own model. It is observable: it says what share of the
+same reference questions the device is expected to name right, whatever the model's coordinates. It is invariant to
+the shift above, because the reference curve B moves with the model (B(a) in the shifted model equals B(a − 1) in the
+first), and the test `tests/levelreplay.test.js` checks it.
+
+- **Scores.** S, the whole-tree score, is already on it. The root Elo's reading is rootS = B(root mean): the expected
+  success of a player known by the root alone, every unit deviation unknown. Within one model it orders devices as the
+  Elo shown does. Study A's level and its lower bound are read through B the same way.
+- **Gate widths.** The 90% interval of S, in points of expected success (WS), and the root's interval read through B
+  (rootWS). D is swept in the same points.
+- **The later outcome.** L is the device's later ability, fitted from its judged answers in its own model, read through
+  that model's B: the expected success on the reference draw that its later answers support. The raw share right
+  cannot serve, because the adaptive draw picks each device's later questions near its own level; the fitted ability
+  takes each question's pooled difficulty into account, and B puts it on the common draw. It still shares the pooled
+  side with both scores (section 6).
+- **Pair orders.** Every concordance, misordered pair and flip compares two devices on these values only.
+- **Elo points appear in one place, for display**: `refModel`'s `pts` and `toPts` in `tools/studies/ree414/replay.js`,
+  each device's own figures turned into points, and the D sweep's equivalent in points for a typical device. Nothing
+  is compared or gated in points.
+
+**The audit** (every comparison between devices in `tools/studies/ree414/replay.js`, at the line where it is made,
+each now on the one scale):
+
+| Line | What is compared | Before | Now |
+| --- | --- | --- | --- |
+| 220 | B itself, `R.fwd`: a root to the expected success | (none) | the one map onto the scale |
+| 261–262 | the root Elo's score and its 90% width | `root`, `rootW` in points | `rootS`, `rootWS` |
+| 271 | S and its 90% width | `W` in points | `S`, `WS` |
+| 291–292 | study A's level and lower bound | `A`, `LB` in points | `AS`, `LBS` |
+| 355, 473 | the later outcome L | the raw later ability, in each model's logits | `laterS`, B of it |
+| 534 | the scores every concordance orders by | root in points, A and LB in points | `rootS`, `S`, `AS`, `LBS` |
+| 549, 570 | concordance against L, and the root baseline | L raw | L on the scale |
+| 688–689 | the gates' widths against D | W, rootW in Elo points | WS, rootWS in points of success |
+| 692 | the order each gate ranks by | root in points, LB in points | `rootS`, `LBS`, `S` |
+| 717 | misordered admitted pairs against L | L raw | L on the scale |
+| 737–738 | flips between consecutive days | orders in points | orders on the scale |
+| 229, 683 | `toPts`, and D in points (`dInPts`) | | display only |
+
 ## 2. The run
 
 **Labels (rule W11).** [measured]: computed on the Answers tab of the sync sheet, rows 4268 to 14043, read read-only
@@ -147,12 +197,13 @@ from 18 devices. [inferred]: this note's reading. Every figure in sections 3 to 
 | Count rosters (25 to 400 answers); sizes; devices in any | 5; 4 to 14; 14 | 5; 6 to 11; 11 | none |
 | Rows not judged: an observation seen before; not a unit of U; no scoring record | 904; 0; 1 | 85; 304; 0 | 5; 1; 0 |
 
-- **Corrections after review (Codex, on PR #1864).** The first run had four faults in the tool, and the second one
-  more (5, below). Each was fixed, and the same sheet rows (4268 to 14043, read again each time: the same 9,761 rows)
-  were run again. Every figure in this note is from the third run.
+- **Corrections after review (Codex, on PR #1864).** The first run had four faults in the tool, the second one
+  more (5) and the third one more (6), all below. Each was fixed, and the same sheet rows (4268 to 14043, read again
+  each time: the same 9,761 rows) were run again. Every figure in this note is from the last run, after correction 6.
   1. **The root baseline is ordered by the root Elo players see**, each fold's own centre and scale applied (`snap`'s
      root in points), not by the raw root mean. Two folds have different pooled centres, so the raw means of two
      devices can order them the other way round from their shown Elo. This changed the primary results (section 3).
+     Superseded by correction 6: the root is now read on the one scale.
   2. **Each device's rows are sorted by time** (a stable sort) before the cutoffs, the windows and the unseen flags are
      built, as `replayProgress` itself reads them. No figure moved: the rows were already in time order.
   3. **The observation of each photo shown is read from every content file of the subject**, the fish's and sea
@@ -169,12 +220,23 @@ from 18 devices. [inferred]: this note's reading. Every figure in sections 3 to 
      the corrected run; the same rows were run a third time. This moved only the corals' width-gate rows (section
      5.2): the misordered share at W ≤ 200 from 7% to 11%, at 225 to 275 from 9% to 12%, at 300 from 19% to 21%, at
      325 and over from 22% to 16%, and the flips up by 1 to 4. Who is admitted and when did not move; the fish rows
-     and every other section are unchanged.
+     and every other section are unchanged. Superseded by correction 6.
+  6. **Every comparison between devices is made on one scale**, the expected success on the reference draw (the
+     design note after section 1). The third finding on the same part (the later outcome L was a raw ability in each
+     model's logits, so a model's centre moved it) showed the cause was the part's design, not one line, so the part
+     was rebuilt (rule W27): the root's reading rootS, S, study A's level and lower bound, the gate widths, the
+     outcome L and every pair's order are all expected successes; Elo points are for display only. **This departs
+     from section 1 on one point**: D was declared in Elo points (50 to 800) and is now swept in points of expected
+     success (1 to 50), because a width in points is a width in one model's coordinates. Section 5.2 gives each D's
+     equivalent in Elo points for a typical device, for orientation only. What it moved: the primary results (section
+     3), all the width-gate rows and the flips (section 5.2). The predictions, the calibration and the first-meeting
+     bias (section 4) read no comparison between devices and did not move. The last of these runs also widened the D
+     sweep from 1–30 to 1–50 points so that it reaches full admission; nothing else changed between those two runs.
 - **A check of the tool.** At each cutoff the tree arm's chance for the first answer after it must equal the
   chance the replay itself gave that answer: 122 of 122 coral answers and 113 of 113 fish answers equal, to the last
   digit.
-- **Compute.** Each run took about 40 s for the folds and 44 s for the replay, in one machine slot (rule W24). Three
-  runs: the first and two corrected after review. Nothing was changed to move a result. A crash check on a
+- **Compute.** Each run took about 40 s for the folds and 44 s for the replay, in one machine slot (rule W24). Five
+  runs: the first, three corrected after review, and the last with the D sweep widened (correction 6). Nothing was changed to move a result. A crash check on a
   slice of four devices per subject, with the served model, ran before each and gave no figures used here.
 - **Sea slugs: not enough data.** Two devices, 168 answers, all on one day: no roster has three devices.
 - **Where the run departs from section 1.** The concordance is not split into first answers and the rest: L reads
@@ -187,44 +249,47 @@ from 18 devices. [inferred]: this note's reading. Every figure in sections 3 to 
 ## 3. Does the whole-tree score order players better? (the primary)
 
 Concordance is the share of the other devices in the roster that a score orders the same way as the later
-performance L. The difference is S's minus the root Elo's, per device, then the mean over devices. The interval is
-over 2,000 resamples of whole devices.
+performance L, every score and L on the one scale. The difference is S's minus the root's, per device, then the mean
+over devices. The interval is over 2,000 resamples of whole devices.
 
 | | Corals | Fish |
 | --- | --- | --- |
-| **Daily cutoffs (primary)**: S minus root; 95% interval | **+0.040; [−0.046, +0.29]** | **0; [0, 0]** |
-| Devices better, worse, tied | 2, 2, 5 (of 9) | 0, 0, 4 (of 4) |
-| Mean concordance: root, S | 0.788, 0.827 | 0.879, 0.879 |
-| `ref-1f` (equal per fork) minus root | +0.040; [−0.046, +0.31] | 0 (the same score) |
-| **Count cutoffs**: S minus root; interval | −0.022; [−0.070, 0] | +0.001; [−0.021, +0.027] |
-| Devices better, worse, tied | 0, 6, 8 (of 14) | 2, 2, 7 (of 11) |
-| Mean concordance: root, S | 0.786, 0.764 | 0.807, 0.808 |
+| **Daily cutoffs (primary)**: S minus root; 95% interval | **−0.010; [−0.046, 0]** | **0; [0, 0]** |
+| Devices better, worse, tied | 0, 2, 7 (of 9) | 0, 0, 4 (of 4) |
+| Mean concordance: root, S | 0.838, 0.827 | 0.879, 0.879 |
+| `ref-1f` (equal per fork) minus root | −0.010; [−0.046, 0] | 0 (the same score) |
+| **Count cutoffs**: S minus root; interval | −0.010; [−0.058, +0.015] | 0; [0, 0] |
+| Devices better, worse, tied | 2, 3, 9 (of 14) | 0, 0, 11 (of 11) |
+| Mean concordance: root, S | 0.763, 0.753 | 0.806, 0.806 |
 
-By count checkpoint (S minus root; devices better, worse): corals −0.006 at 25 answers (0, 2), −0.030 at 50 (0, 4),
-−0.018 at 100 (0, 2), 0 at 200, −0.167 at 400 (0, 2 of 4); fish −0.018 at 25 (0, 2), +0.018 at 100 (2, 0), 0
-elsewhere.
+By count checkpoint (S minus root; devices better, worse): corals 0 at 25 answers, +0.015 at 50 (2, 0), −0.018 at
+100 (0, 2), 0 at 200, −0.167 at 400 (0, 2 of 4); fish 0 at every checkpoint.
 
 **Reading** [inferred]. **The whole-tree score does not order players better than the root Elo on this log.** On the
-corals the two kinds of cutoff lean opposite ways: at daily cutoffs S does better for 2 devices and worse for 2
-(+0.040, an interval from −0.046 to +0.29); at fixed answer counts it does worse for 6 devices and better for none
-(−0.022, an interval that reaches 0 from below). Neither excludes no difference. On the fish the two scores order
-every daily roster the same way, and at fixed counts the difference is +0.001. Both scores order later performance
-far better than chance (concordance 0.76 to 0.88 against 0.5). The two scores rarely disagree, so there is little
-for the outcome to judge: S ends within −10 to +5 points of the root Elo on the corals and −20 to 0 on the fish
-(section 5.1). Where they disagree on the corals at fixed counts, the root Elo was right more often. This agrees with
-study A's finding that the root and the whole tree give nearly the same order, now against later answers on unseen
-observations instead of against the model itself.
+fish the two scores order every roster, daily and by count, the same way: there is nothing to tell them apart. On
+the corals S does worse for 2 devices at daily cutoffs and better for none (−0.010, an interval that reaches 0 from
+below); at fixed counts it does better for 2 and worse for 3 (−0.010, an interval across 0). Both scores order later
+performance far better than chance (concordance 0.75 to 0.88 against 0.5). The two scores rarely disagree, so there
+is little for the outcome to judge: their expected success ends within −0.8 to +0.6 points of each other on the
+corals and −1.3 to 0 on the fish (section 5.1). This agrees with study A's finding that the root and the whole tree
+give nearly the same order, now against later answers on unseen observations instead of against the model itself.
 
-**What the corrections changed** (section 2): with the root ordered by its raw mean, the first run read the corals'
-daily figure as −0.010 [−0.030, 0] and the fish's as +0.107 [0, +0.40], 2 devices better. Ordered by the Elo players
-see, the corals' daily sign turned to +0.040 and the fish's lean vanished: it came from comparing raw means across
-folds with different centres. The count cutoffs moved from −0.004 to −0.022 (corals) and from −0.004 to +0.001
-(fish). The conclusion, no evidence that S orders better, is unchanged.
+**What the corrections changed** (section 2). The primary figures went through three readings:
 
-**Exploratory, not declared as a primary**: study A's level (the root plus the mean deviation in logits) against the
-root Elo: corals +0.002 [0, +0.011] at fixed counts (2 devices better, 0 worse), 0 at daily cutoffs; fish 0. Study
-A's lower bound against the root Elo: corals −0.009 [−0.030, 0] at fixed counts (0 better, 5 worse) and +0.031
-[−0.29, +0.33] at daily cutoffs; fish +0.001 and 0. The first run's +0.020 for A's level came from the raw-mean fault.
+| | Corals, daily | Corals, counts | Fish, daily | Fish, counts |
+| --- | --- | --- | --- | --- |
+| First run (root by raw mean, L raw) | −0.010 [−0.030, 0] | −0.004 | +0.107 [0, +0.40] | −0.004 |
+| Corrections 1–5 (root by Elo shown, L raw) | +0.040 [−0.046, +0.29] | −0.022 [−0.070, 0] | 0 | +0.001 |
+| Correction 6, the one scale (now) | −0.010 [−0.046, 0] | −0.010 [−0.058, +0.015] | 0 | 0 |
+
+The corals' daily sign turned twice and is back where it started; the fish lean of the first run was an artifact and
+stays gone; at counts the corals' lean against S weakened from 6 devices worse to 3 worse and 2 better, and its
+interval now spans 0. No reading excluded "no difference" in favour of S, so the conclusion never changed.
+
+**Exploratory, not declared as a primary**: study A's level (the root plus the mean deviation in logits, read through
+B) against the root: corals 0 at daily cutoffs, −0.010 [−0.062, +0.016] at fixed counts; fish 0. Study A's lower bound
+against the root: corals −0.019 [−0.30, +0.16] daily (1 device better, 1 worse) and −0.008 [−0.055, +0.020] at counts;
+fish 0.
 
 ## 4. The predictions behind the ordering
 
@@ -279,21 +344,32 @@ expected in points, root arm then tree arm; devices with 10 judged answers or mo
 
 ### 5.1 How wide the intervals are
 
-The 90% interval's width W in Elo points (median, and fewest to most), whole-tree score and root.
+The 90% interval's width on the one scale, in points of expected success (median, and fewest to most), whole-tree
+score WS and root rootWS; then, for display only, each device's own width in Elo points.
 
-| Answers | Corals: devices; W; root W | Fish: devices; W; root W |
+| Answers | Corals: devices; WS; rootWS; W in Elo points | Fish: devices; WS; rootWS; W in Elo points |
 | --- | --- | --- |
-| 25 | 14; 319 (293–401); 311 | 12; 326 (303–363); 327 |
-| 50 | 14; 250 (221–310); 241 | 11; 273 (242–312); 272 |
-| 100 | 11; 186 (173–200); 180 | 11; 233 (214–265); 230 |
-| 200 | 7; 150 (145–162); 138 | 6; 218 (204–246); 210 |
-| 400 | 4; 140 (137–147); 130 | 6; 224 (199–252); 217 |
-| End of the log | 15; 153 (134–330); 140 | 15; 212 (199–422); 210 |
+| 25 | 14; 31.7 (24.9–41.1); 31.2; 319 | 12; 31.9 (16.5–38.2); 32.5; 326 |
+| 50 | 14; 25.2 (19.1–32.5); 24.4; 250 | 11; 24.7 (12.0–34.4); 24.9; 273 |
+| 100 | 11; 19.5 (16.6–21.9); 18.6; 186 | 11; 21.8 (11.6–25.8); 22.0; 233 |
+| 200 | 7; 16.6 (13.7–17.6); 15.2; 150 | 6; 18.3 (11.6–23.8); 18.1; 218 |
+| 400 | 4; 16.0 (14.7–16.7); 14.8; 140 | 6; 16.4 (10.9–20.8); 16.5; 224 |
+| End of the log | 15; 16.1 (12.2–32.5); 14.6; 153 | 15; 21.1 (11.2–41.3); 20.9; 212 |
 
-S minus the root Elo at the end of the log: −10 to +5 points (median −1) on the corals, −20 to 0 (median −4) on
-the fish. `ref-1f` minus `ref-1`: −8 to +7 on the corals, 0 on the fish. W is 10 to 12 points wider than the root's
-on the corals: the pooled nodes' own uncertainty, which the whole-tree draw includes. Neither falls much past 200
-answers. The fish never go under about 200 points: the root's process noise sets that floor, as study A found.
+At the end of the log S sits at 36% to 81% (median 62%) on the corals and 59% to 90% (median 70%) on the fish. S minus
+the root's reading: −0.8 to +0.6 points (median −0.1) on the corals, −1.3 to 0 (median −0.3) on the fish. `ref-1f`
+reads 2.0 to 3.7 points higher than `ref-1` on the corals (it weighs the coral families equally) and the same on the
+fish; it orders the devices the same way (section 3).
+
+- **A width in points of success depends on where the player stands**, as well as on how sure the model is. The same
+  uncertainty in the model's logits gives a wide interval near 50% and a narrow one near 90%. A strong fish device
+  reaches a width of 11 points; a middling one stays above 20. In Elo points the fish's floor near 200 is the same for
+  everyone (as study A found); on the one scale it is not.
+- WS is 0.5 to 1.5 points wider than rootWS on the corals: the pooled nodes' own uncertainty, which the whole-tree draw
+  includes. On the fish the two are within 0.7 points.
+- For orientation only, a width D on the one scale is, for a typical device (the median S at the end of the log,
+  through the fit on every device), about: corals 10 points ≈ 91 Elo points, 15 ≈ 137, 20 ≈ 184, 25 ≈ 232, 30 ≈ 282,
+  40 ≈ 389; fish 10 ≈ 100, 15 ≈ 151, 20 ≈ 204, 25 ≈ 259, 30 ≈ 317, 40 ≈ 450.
 
 ### 5.2 The frontier
 
@@ -301,56 +377,62 @@ From the daily cutoffs: "admitted" is the share of the roster's device-days that
 admitted pairs that the gate's order puts the other way round from L (a tie counts one half). Along each device's
 path, every 5 answers: the devices that ever pass, their answers and days to the first pass (median, fewest to
 most), and the devices that pass and later fall back. "Flips": pairs of devices admitted on two consecutive days
-whose order changes, of the pairs admitted on both days. A width gate on S ranks by S's central value, as declared;
-today's rule and a root width rank by the root Elo shown; A's rule by its lower bound.
+whose order changes, of the pairs admitted on both days. Every width, order and outcome is on the one scale: a width
+gate on S ranks by S's central value; today's rule and a root width rank by the root's reading; A's rule by its lower
+bound read through B. D is in points of expected success.
 
 **Corals** (16 devices; 52 roster device-days; 9 devices in the rosters).
 
 | Gate | Admitted | Misordered (pairs) | Ever pass | First pass: answers | First pass: days | Fall back | Flips |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| n200 (today), by root Elo | 52% | 14% (14) | 7 | 200 | 1.0 (0.0–3.9) | 0 | 2 of 153 |
-| A's lower bound, from the first answer | 100% | 16% (73) | 15 of 15 with 5 answers | 5 | 0.0 (0.0–6.6) | 0 | 24 of 1,423 |
-| W ≤ 125 or less | 0% | – | 0 | – | – | – | – |
-| W ≤ 150 | 46% | 10% (10) | 7 | 200 (175–350) | 1.0 (0.0–3.9) | 0 | 2 of 140 |
-| W ≤ 175 | 56% | 12% (17) | 10 | 123 (100–150) | 0.5 (0.0–22.4) | 0 | 6 of 334 |
-| W ≤ 200 | 67% | 11% (28) | 11 | 90 (70–105) | 0.0 (0.0–18.1) | 0 | 7 of 367 |
-| W ≤ 225 to 275 | 71% | 12% (33) | 12 to 13 | medians 70 to 45 (30–80) | 0.0 (0.0–18.1) | 0 | 11 of 588 to 622 |
-| W ≤ 300 | 90% | 21% (57) | 13 | 35 (25–40) | 0.0 (0.0–18.1) | 0 | 12 of 695 |
-| W ≤ 325 and over | 100% | 16% (73) | 14 to 15 | medians 25 to 5 (5–45) | 0.0 (0.0–6.6) | 0 | 14 to 27 of 867 to 1,423 |
+| n200 (today), by the root | 52% | 14% (14) | 7 | 200 | 1.0 (0.0–3.9) | 0 | 4 of 153 |
+| A's lower bound, from the first answer | 100% | 16% (73) | 15 of 15 with 5 answers | 5 | 0.0 (0.0–6.6) | 0 | 28 of 1,423 |
+| W ≤ 12 or less | 0% | – | 0 | – | – | – | – |
+| W ≤ 13 to 15 | 0% | – | 1 to 3 | 305 to 170 (130–475) | 3.9 to 12.0 | 1 | 0 of 6 |
+| W ≤ 16 | 35% | 0% (4) | 8 | 213 (80–495) | 1.0 (0.0–10.7) | 4 | 0 of 90 |
+| W ≤ 17 | 60% | 10% (20) | 10 | 175 (60–235) | 0.9 (0.0–22.4) | 3 | 4 of 235 |
+| W ≤ 18 to 21 | 64% to 65% | 8% (24 to 26) | 10 to 11 | medians 140 to 80 (35–190) | 0.0 to 0.5 (0.0–22.4) | 0 to 1 | 5 to 6 of 243 to 351 |
+| W ≤ 22 to 24 | 67% to 69% | 10% to 11% (28 to 30) | 12 to 14 | medians 70 to 58 (20–100) | 0.0 (0.0–18.1) | 1 | 8 to 11 of 459 to 791 |
+| W ≤ 25 to 32 | 71% | 12% (33) | 14 | medians 50 to 25 (10–75) | 0.0 (0.0–18.1) | 0 to 2 | 11 of 802 |
+| W ≤ 33 and over | 100% | 16% (73) | 15 | medians 25 to 5 (5–50) | 0.0 (0.0–18.1) | 0 to 1 | 14 to 23 of 1,086 to 1,168 |
 
 **Fish** (15 devices; 21 roster device-days; 4 devices in the rosters).
 
 | Gate | Admitted | Misordered (pairs) | Ever pass | First pass: answers | First pass: days | Fall back | Flips |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| n200 (today), by root Elo | 67% | 29% (7) | 6 | 200 | 0.0 (0.0–4.1) | 0 | 1 of 55 |
+| n200 (today), by the root | 67% | 29% (7) | 6 | 200 | 0.0 (0.0–4.1) | 0 | 1 of 55 |
 | A's lower bound, from the first answer | 100% | 14% (21) | 15 | 5 | 0.0 (0.0–0.6) | 0 | 3 of 704 |
-| W ≤ 175 or less | 0% | – | 0 | – | – | – | – |
-| W ≤ 200 | 0% | – | 2 | 508 (360–655) | 0.1 | **2 of 2** | 0 |
-| W ≤ 225 | 33% | – (0 pairs) | 9 | 110 (75–140) | 0.0 (0.0–0.1) | 2 | 0 of 70 |
-| W ≤ 250 | 86% | 20% (15) | 11 | 70 (50–170) | 0.0 (0.0–11.8) | 2 | 1 of 325 |
-| W ≤ 275 to 350 | 100% | 14% (21) | 11 | medians 50 to 20 (15–80) | 0.0 (0.0–0.8) | 0 | 1 of 347 |
-| W ≤ 375 and over | 100% | 14% (21) | 12 to 15 | medians 18 to 5 (5–25) | 0.0 (0.0–7.0) | 0 | 1 of 347 to 704 |
+| W ≤ 8 or less | 0% | – | 0 | – | – | – | – |
+| W ≤ 9 to 11 | 0% to 19% | – (0 pairs) | 1 to 2 | 265 to 208 (150–325) | 0.0 to 4.2 | 1 to 2 | 0 |
+| W ≤ 12 to 16 | 19% to 33% | – (0 pairs) | 4 to 5 | medians 138 to 75 (30–335) | 0.0 (0.0–0.8) | 2 to 4 | 0 of 3 to 23 |
+| W ≤ 17 | 48% | 0% (3) | 5 | 70 (25–250) | 0.0 (0.0–0.7) | 3 | 0 of 29 |
+| W ≤ 18 | 90% | 0% (17) | 5 | 65 (25–155) | 0.0 (0.0–0.7) | 2 | 0 of 79 |
+| W ≤ 19 to 20 | 95% | 11% (19) | 7 to 8 | 65 to 70 (15–470) | 0.0 (0.0–0.7) | 4 to 6 | 1 of 86 to 89 |
+| W ≤ 21 and over | 100% | 14% (21) | 9 to 15 | medians 78 to 5 (5–355) | 0.0 (0.0–7.0) | 0 to 5 | 1 of 227 to 704 |
 
-The same sweep on the root's own 90% width gives almost the same rows: on the corals, 8 devices pass at R ≤ 150
-(first at 135 to 190 answers), 11 at R ≤ 200 (60 to 95), 13 at R ≤ 250; on the fish, 3 pass at R ≤ 200 and all 3
-fall back, 11 at R ≤ 250.
+The same sweep on the root's own width, read through B, gives close rows: on the corals 9 devices pass at R ≤ 15
+(3 fall back), 11 at R ≤ 20 (first at 40 to 115 answers), 14 at R ≤ 25 and 30, 15 at R ≤ 35, with 9% misordered at
+R ≤ 25 to 30 (33 pairs); on the fish 5 pass at R ≤ 15 (3 fall back), 8 at R ≤ 20 (4 fall back), 11 at R ≤ 25.
 
 **Reading** [inferred].
 
-- **The frontier is flat and noisy at these sizes.** Admitting more coral devices moves the misordered share between
-  about 10% and 21%, and admitting everyone gives 16%, the same as A's lower bound: the steps are not monotone, and
-  the pairs behind each figure are 10 to 73. On the fish
-  the rosters hold 3 devices a day and 4 in all: the fish frontier cannot tell anything.
-- **A width gate sits on the fish's floor.** No fish interval gets under about 200 points. The two devices that
-  passed W ≤ 200 fell back under it later: a gate near the floor shows a place and takes it away, as study A found
-  for its reliability bar.
-- **On the corals a width near 150 behaves like today's 200 answers** (7 devices, as many, first at about 200
-  answers). Wider widths admit devices from 35 to 120 answers.
-- **A width on the whole-tree score and a width on the root behave alike.** The whole-tree interval adds the pooled
-  nodes' uncertainty, which is common to every player, and very little that is personal.
-- No gate lost a device between two days on the daily boards. Losses show only along the paths, and only on the fish
-  near their floor.
-- These rows are for Pierre to choose D from, with its interval mass. This study chooses neither.
+- **The frontier is still too noisy to choose from.** On the corals, admitting from about a third to about
+  two-thirds of the device-days keeps the misordered share between 0% and 12%, on 4 to 33 pairs; admitting everyone
+  gives 16%, the same as A's lower bound. On the fish the rosters hold 3 devices a day and 4 in all: the fish
+  frontier cannot tell anything.
+- **A width on the one scale is not monotone along a path.** Because it depends on where the player stands as well as
+  on how sure the model is, a device can pass, drift toward 50%, and fall back: up to 4 coral devices and 6 fish
+  devices do so for some D. A gate on this width would show a place and take it away; a gate on the model's own
+  certainty (study A's reliability, or a width in one model's logits) would not, but cannot be compared across
+  devices without a common scale. This is a property of the measure Pierre would choose, not a fault of either.
+- **Today's 200 answers sits near D = 16 to 17 on the corals** (52% admitted against 35% to 60%, first passes at a
+  similar count) and admits 7 devices; D = 20 admits 11, from about 40 to 140 answers.
+- **A width on S and a width on the root behave alike.** The whole-tree interval adds the pooled nodes' uncertainty,
+  which is common to every player, and very little that is personal.
+- One coral device at R ≤ 15 and one fish device at W ≤ 18 to 20 lost eligibility between two days on the daily
+  boards; every other loss shows only along the paths.
+- These rows are for Pierre to choose D from, with its interval mass, on the scale he chooses for "level". This study
+  chooses neither.
 
 ## 6. What the replay cannot identify
 

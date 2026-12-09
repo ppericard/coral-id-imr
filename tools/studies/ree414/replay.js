@@ -31,6 +31,12 @@
 // performance L: the MAP ability from the judged answers alone, each predicted from the pooled side only, weighted
 // equally per unit sampled then per observation, the model's root as the prior.
 // Cutoffs: every day at 00:00 Manila (primary) and the device's 25th to 400th answer (secondary).
+//
+// One scale. Each device is read in its own model, whose logits move with that model's centre and pooled
+// difficulties, so no logit or point is compared across devices. Every quantity two devices are compared on (a score,
+// a gate's width, the later outcome, every pair's order) is an expected success on the reference draw ref-1, through
+// the device's own model's B: the root Elo's reading rootS = B(root mean), S, A's level and lower bound through B, the
+// widths WS and rootWS, the outcome L = B(later ability) (laterS). Points (refPts, root, W, A) are for display only.
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -50,7 +56,7 @@ const WINDOW = 100, // the answers after a cutoff whose judged ones are the outc
   SHOW = 200, // progress.js ELO_MIN
   Z90 = 1.6449, // two-sided 90%: the interval's ends
   KA = 1.2816, // study A's lower bound
-  DS = Array.from({length: 31}, (_, i) => 50 + 25 * i), // D swept, Elo points
+  DS = Array.from({length: 50}, (_, i) => i + 1), // D swept: the 90% width on the one scale, in points of expected success (%)
   BANDS = [0, 0.5, 0.8],
   CELL = 10, // a device's own figure in a band from this many judged answers
   DAY = 86400000,
@@ -209,7 +215,17 @@ function refModel(M, cells, U, SP, Z) {
   ['leaf', 'fork'].forEach(w => {
     R.grid[w] = A.map(a => [a, mean([...R.draws([a, 0], () => [0, vu], w)])]);
   });
-  // S back to a root through B, then to points
+  // B itself: a root a (the model's logits) to the expected success on the reference draw, the one scale every
+  // quantity compared across devices is put on (the doc's section "One scale")
+  R.fwd = (a, w = 'leaf') => {
+    const G = R.grid[w];
+    if (a <= G[0][0]) return G[0][1];
+    if (a >= G[G.length - 1][0]) return G[G.length - 1][1];
+    const i = Math.min(G.length - 2, Math.floor((a - G[0][0]) / 0.05)),
+      f = (a - G[i][0]) / (G[i + 1][0] - G[i][0]);
+    return G[i][1] + f * (G[i + 1][1] - G[i][1]);
+  };
+  // S back to a root through B, then to points: for display only, never compared across devices
   R.toPts = (S, w) => {
     const G = R.grid[w];
     if (S <= G[0][1]) return pts(G[0][0]);
@@ -234,13 +250,25 @@ function snap(P, R, U, wOf) {
   const [mr, vr] = G.st,
     vu = R.vu,
     dev = i => (Array.isArray((P[U[i]] || {}).st) ? P[U[i]].st : [0, vu]);
-  const out = {n: (G.ok || 0) + (G.ko || 0), mr, vr, root: R.pts(mr), rootW: 2 * Z90 * R.per * Math.sqrt(vr)};
+  // On the one scale (expected success on the reference draw, a share): rootS, the root Elo's own reading (the root
+  // alone, every deviation unknown: B of the root, the same order as the Elo shown within a model), its 90% width
+  // rootWS; S and its 90% width WS. In points, for display only: root, rootW, pts, W.
+  const sr = Math.sqrt(vr),
+    out = {
+      n: (G.ok || 0) + (G.ko || 0),
+      mr,
+      vr,
+      rootS: R.fwd(mr),
+      rootWS: R.fwd(mr + Z90 * sr) - R.fwd(mr - Z90 * sr),
+      root: R.pts(mr),
+      rootW: 2 * Z90 * R.per * sr
+    };
   ['leaf', 'fork'].forEach(w => {
     const d = R.draws([mr, vr], dev, w),
       lo = q([...d], 0.05),
       hi = q([...d], 0.95),
       c = mean([...d]);
-    out[w] = {S: c, lo, hi, pts: R.toPts(c, w), W: R.toPts(hi, w) - R.toPts(lo, w)};
+    out[w] = {S: c, lo, hi, WS: hi - lo, pts: R.toPts(c, w), W: R.toPts(hi, w) - R.toPts(lo, w)};
   });
   let sm = 0,
     sv = 0,
@@ -258,6 +286,10 @@ function snap(P, R, U, wOf) {
   });
   const lv = mr + sm / U.length,
     lvV = vr + sv / (U.length * U.length);
+  // study A's level and its lower bound at KA standard deviations, read through B onto the one scale (AS, LBS); in
+  // points for display (A, Asd, LB)
+  out.AS = R.fwd(lv);
+  out.LBS = R.fwd(lv - KA * Math.sqrt(lvV));
   out.A = R.pts(lv);
   out.Asd = R.per * Math.sqrt(lvV);
   out.LB = out.A - KA * out.Asd;
@@ -316,6 +348,11 @@ function later(xs, c, v0) {
   }
   return (a + b) / 2;
 }
+// The later outcome on the one scale: the device's later ability, fitted in its own model's logits, read through that
+// model's B as the expected success on the reference draw. A model's logits move with its centre and its pooled
+// difficulties (a centre +1 and every eta -1 give the same chances and an ability +1); B moves with them, so this does
+// not.
+const laterS = (xs, R) => R.fwd(later(xs, R.M.c, R.M.p.root[0] * R.M.p.root[0]));
 
 // ---- One subject.
 function subject(s, xs, F, ctx) {
@@ -433,7 +470,7 @@ function subject(s, xs, F, ctx) {
       const byU = new Map();
       J.forEach(j => byU.set(j.u, (byU.get(j.u) || new Set()).add(j.o)));
       J.forEach(j => (j.w = 1 / byU.size / byU.get(j.u).size));
-      const L = later(J, M.c, M.p.root[0] * M.p.root[0]);
+      const L = laterS(J, R);
       return {J, L};
     };
     info.forEach(f => {
@@ -492,8 +529,9 @@ function subject(s, xs, F, ctx) {
       t = Math.sign(la - lb);
     return s === 0 ? 0.5 : s === t ? 1 : 0;
   };
-  // the root Elo as players see it (each fold's own centre and scale: snap's root), not the raw root mean
-  const SCORES = {root: e => e.z.root, tree: e => e.z.leaf.S, fork: e => e.z.fork.S, A: e => e.z.A, LB: e => e.z.LB};
+  // every score compared across devices, on the one scale (snap): the root Elo's reading, S per weighting, study A's
+  // level and lower bound
+  const SCORES = {root: e => e.z.rootS, tree: e => e.z.leaf.S, fork: e => e.z.fork.S, A: e => e.z.AS, LB: e => e.z.LBS};
   // per resample: the device copies' mean concordance difference (score minus root); idx: the devices drawn, repeats
   // kept. The rosters are the original ones (MIN_ROSTER devices or more, rosterOf); within a resample a copy is compared
   // with every copy of another device, never with a copy of its own device.
@@ -612,26 +650,46 @@ function subject(s, xs, F, ctx) {
   const ends = D.map(d => d.path[d.path.length - 1]).filter(Boolean);
   out.ends = {
     devices: ends.length,
+    // on the one scale, in points of expected success (%)
+    S: dist(ends.map(z => 100 * z.leaf.S), r3),
+    treeMinusRootS: dist(ends.map(z => 100 * (z.leaf.S - z.rootS)), r3),
+    forkMinusLeafS: dist(ends.map(z => 100 * (z.fork.S - z.leaf.S)), r3),
+    WS: dist(ends.map(z => 100 * z.leaf.WS), r3),
+    rootWS: dist(ends.map(z => 100 * z.rootWS), r3),
+    // each device's own figures in Elo points, for display (never compared across devices)
     treeMinusRoot: dist(ends.map(z => z.leaf.pts - z.root)),
-    forkMinusLeaf: dist(ends.map(z => z.fork.pts - z.leaf.pts)),
     W: dist(ends.map(z => z.leaf.W)),
     rootW: dist(ends.map(z => z.rootW)),
     cov: dist(ends.map(z => 100 * z.cov))
   };
   out.along = COUNTS.map(n => {
     const zs = D.map(d => d.path.find(z => z.at === n)).filter(Boolean);
-    return {n, devices: zs.length, W: dist(zs.map(z => z.leaf.W)), rootW: dist(zs.map(z => z.rootW)), treeMinusRoot: dist(zs.map(z => z.leaf.pts - z.root))};
+    return {
+      n,
+      devices: zs.length,
+      WS: dist(zs.map(z => 100 * z.leaf.WS), r3),
+      rootWS: dist(zs.map(z => 100 * z.rootWS), r3),
+      W: dist(zs.map(z => z.leaf.W)),
+      rootW: dist(zs.map(z => z.rootW))
+    };
   });
+  // Display only: what a width D on the one scale is in Elo points for a typical device (the median S at the end of
+  // the log), through the fit on every device's B. Nothing is compared or gated in points.
+  const R0 = refModel(M0, cells, U, SP, Z),
+    s0 = q(
+      ends.map(z => z.leaf.S),
+      0.5
+    );
+  out.dInPts = s0 === null ? null : {atS: r3(100 * s0), pts: Object.fromEntries(DS.map(Dv => [Dv, r0(R0.toPts(s0 + Dv / 200, 'leaf') - R0.toPts(s0 - Dv / 200, 'leaf'))]))};
 
-  // ---- The gates.
+  // ---- The gates, every width and order on the one scale.
   const gates = {n200: z => z.n >= SHOW, LB: z => z.n >= 1};
   DS.forEach(Dv => {
-    gates['W' + Dv] = z => z.leaf.W <= Dv;
-    gates['R' + Dv] = z => z.rootW <= Dv;
+    gates['W' + Dv] = z => 100 * z.leaf.WS <= Dv;
+    gates['R' + Dv] = z => 100 * z.rootWS <= Dv;
   });
-  // the order each gate ranks by: the root Elo shown (n200, a root width), A's lower bound, or S's central value (a
-  // width on S: S itself, which every fold reads on one scale, not its points through the fold's own curve B)
-  const orderOf = g => (g === 'n200' ? z => z.root : g === 'LB' ? z => z.LB : g[0] === 'R' ? z => z.root : z => z.leaf.S);
+  // the order each gate ranks by: the root Elo's reading (n200, a root width), A's lower bound, or S's central value
+  const orderOf = g => (g === 'n200' ? z => z.rootS : g === 'LB' ? z => z.LBS : g[0] === 'R' ? z => z.rootS : z => z.leaf.S);
   out.gates = {};
   Object.keys(gates).forEach(g => {
     const ok = gates[g],
@@ -700,7 +758,7 @@ function subject(s, xs, F, ctx) {
 }
 
 if (require.main !== module) {
-  module.exports = {subject, cellsOf, refModel, snap, arms, later, rng, normals};
+  module.exports = {subject, cellsOf, refModel, snap, arms, later, laterS, rng, normals};
   return;
 }
 const argv = process.argv.slice(2);

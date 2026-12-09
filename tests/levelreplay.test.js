@@ -89,3 +89,91 @@ test('replay.js: the later ability is recovered from made-up answers', () => {
   const th = L.later(xs, 0, 1);
   assert.ok(Math.abs(th - truth) < 0.15, `recovered ${th}`);
 });
+
+// One scale: a model whose centre is +1 and whose every pooled difficulty eta is -1 gives every chance unchanged and
+// every ability +1 (the player's root included). Nothing stored for comparison across devices may move.
+test('replay.js: a centre +1 and every eta -1 leave every compared score, outcome, width and order unchanged', () => {
+  const s = 'coral',
+    doc = read('data.json'),
+    gen = C.subjectOf(s).replayed.gen(doc),
+    U = C.gameOf(doc),
+    M0 = asked(s),
+    LU = M0.b.find(b => b.id === 'unit'),
+    // every unit with a node of its own in both models, so the shift reaches each one
+    full = {
+      ...M0,
+      b: M0.b.map(b => (b === LU ? {...b, nodes: Object.fromEntries(U.map(u => [u, LU.nodes[u] || [0, LU.sd * LU.sd]]))} : b))
+    },
+    // the unit level counts against (sign -1): a node +1 is an eta -1
+    shifted = {
+      ...full,
+      c: full.c + 1,
+      b: full.b.map(b =>
+        b.id === 'unit' ? {...b, nodes: Object.fromEntries(Object.entries(b.nodes).map(([k, [m, v]]) => [k, [m + 1, v]]))} : b
+      )
+    },
+    cells = L.cellsOf(s, U, full, gen, doc),
+    SP = [...new Set([...cells.leaf, ...cells.fork].map(c => c.sp).filter(Boolean))].sort(),
+    K = 100,
+    Z = {
+      K,
+      z0: L.normals(K, L.rng(1)),
+      z1: L.normals(K * U.length, L.rng(2)),
+      z2: L.normals(K * U.length, L.rng(3)),
+      z3: L.normals(K * SP.length, L.rng(4))
+    },
+    A = L.refModel(full, cells, U, SP, Z),
+    B = L.refModel(shifted, cells, U, SP, Z),
+    wOf = U.map(() => 1 / U.length),
+    // three made-up devices: their root and a few units of their own
+    devs = [
+      [0.2, 0.05, {Acropora: [0.4, 0.1], Porites: [-0.3, 0.2]}],
+      [0.9, 0.02, {Pocillopora: [0.1, 0.05]}],
+      [0.5, 0.2, {}]
+    ],
+    rec = ([m, v, units], d) => ({
+      [C.LEVEL]: {st: [m + d, v], ok: 30, ko: 10},
+      ...Object.fromEntries(Object.entries(units).map(([u, st]) => [u, {st}]))
+    }),
+    near = (x, y, what) => assert.ok(Math.abs(x - y) < 1e-9, `${what}: ${x} against ${y}`);
+  const zs = devs.map(d => [L.snap(rec(d, 0), A, U, wOf), L.snap(rec(d, 1), B, U, wOf)]);
+  zs.forEach(([a, b], i) => {
+    near(a.rootS, b.rootS, `device ${i} rootS`);
+    near(a.rootWS, b.rootWS, `device ${i} rootWS`);
+    near(a.AS, b.AS, `device ${i} AS`);
+    near(a.LBS, b.LBS, `device ${i} LBS`);
+    ['leaf', 'fork'].forEach(w => {
+      near(a[w].S, b[w].S, `device ${i} ${w} S`);
+      near(a[w].WS, b[w].WS, `device ${i} ${w} WS`);
+      assert.ok(Math.abs(a[w].pts - b[w].pts) < 1e-6, `device ${i} ${w}: the points shown do not move either`);
+    });
+  });
+  // every pair's order on every compared score is the same
+  ['rootS', 'AS', 'LBS', z => z.leaf.S].forEach(k => {
+    const f = typeof k === 'function' ? k : z => z[k],
+      oa = zs.map(([a]) => f(a)),
+      ob = zs.map(([, b]) => f(b));
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) assert.strictEqual(Math.sign(oa[i] - oa[j]), Math.sign(ob[i] - ob[j]));
+  });
+  // the later outcome: the same answers, every eta -1 under the shifted model
+  const R = L.rng(21),
+    xs = Array.from({length: 300}, () => ({y: R() < 0.7 ? 1 : 0, eta: -0.5 + R(), V: 0.4, g: 0.25, R: 1, w: 0.5 + R()})),
+    la = L.laterS(xs, A),
+    lb = L.laterS(
+      xs.map(x => ({...x, eta: x.eta - 1})),
+      B
+    );
+  assert.ok(Math.abs(la - lb) < 1e-6, `the later outcome on the one scale: ${la} against ${lb}`);
+  assert.ok(
+    Math.abs(
+      L.later(xs, full.c, 1) +
+        1 -
+        L.later(
+          xs.map(x => ({...x, eta: x.eta - 1})),
+          full.c + 1,
+          1
+        )
+    ) < 1e-6,
+    'the raw later ability moves by 1'
+  );
+});
