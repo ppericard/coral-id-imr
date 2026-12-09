@@ -435,7 +435,7 @@ test('the Gap column and autoRun share one plan and one room (no second copy)', 
   assert.match(after, /viewRoom\(\)/, 'the Gap column: the same room and cap');
   assert.match(
     fnOf('viewRoom'),
-    /cellRoom\(\s*\(n, v\) => covOf\(n, v\)\.L\.map\(q => q\.o \|\| q\.f\),\s*capOf,\s*\(n, v, p\) => poolOk\(n, v, adoptedOf\(p, v\)\),\s*\(n, v, p\) => viewOf\(n, adoptedOf\(p, v\)\)\s*\)/
+    /cellRoom\(\s*\(n, v\) => covOf\(n, v\)\.L\.map\(q => q\.o \|\| q\.f\),\s*capOf,\s*\(n, v, p\) => poolOk\(n, v, adoptedOf\(p, v\)\),\s*\(n, v, p\) => viewOf\(n, adoptedOf\(p, v\)\),\s*\(n, v\) =>\s*covOf\(n, v\)\s*\.L\.filter\(q => q\.own\)\s*\.map\(q => q\.o \|\| q\.f\)\s*\)/
   );
   assert.match(fnOf('gamePool'), /photos\(n\)\.filter\(p => poolOk\(n, v, p\)\)/, 'the pool is the one rule over the genus photos');
   assert.match(fnOf('adoptedOf'), /base: v, cand: true/, 'one shape for an adopted candidate');
@@ -673,14 +673,24 @@ test('an excluded candidate takes no room under the cap, as the pool would not h
   ctx.capOf = () => 2;
   ctx.PHOTOS = {
     X: [
-      {f: 'h1', o: 'o1', base: 'wide', own: true},
-      {f: 'h2', o: 'o2', base: 'wide', own: true}
+      {f: 'h1', o: 'o1', base: 'wide'},
+      {f: 'h2', o: 'o2', base: 'wide'}
     ]
   };
   const R = ctx.viewRoom();
   assert.strictEqual(R.fits('X', 'wide', {f: 'c1', o: 'o3', gid: 'g1'}), true, 'not Research Grade: never in the games, no room taken');
   assert.strictEqual(R.after('X', 'wide'), 2);
-  assert.strictEqual(R.fits('X', 'wide', {f: 'c2', o: 'o4', own: true}), false, 'a usable one finds the cell full');
+  assert.strictEqual(R.fits('X', 'wide', {f: 'c2', o: 'o4'}), false, 'a usable one finds the cell full');
+  // Pierre's own (REE-412): outside the cap, so it fits a full cell, and a cell full of his takes the others' still.
+  assert.strictEqual(R.fits('X', 'wide', {f: 'c3', o: 'o5', own: true}), true, 'his own fits a full cell');
+  assert.strictEqual(R.after('X', 'wide'), 3, 'and counts among the colonies the cell then holds');
+  ctx.PHOTOS = {
+    X: [
+      {f: 'h1', o: 'o1', base: 'wide', own: true},
+      {f: 'h2', o: 'o2', base: 'wide', own: true}
+    ]
+  };
+  assert.strictEqual(ctx.viewRoom().fits('X', 'wide', {f: 'c2', o: 'o4'}), true, 'his colonies leave the room to the others');
 });
 
 // ---- the one class of finding: the projection counts a candidate iff the game would count it once adopted (REE-370) ----

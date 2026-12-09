@@ -76,13 +76,17 @@ test('treeRun: sure adds up to the target, the easiest first whoever took them; 
   sug[ids[22]] = sure(4, 'dup');
   sug[chk] = sure(5);
   const {F, R} = treeRun(cands, sug, {s1: {cs: 1}, s2: {}}, {}, '2026-11-04');
-  assert.deepStrictEqual(R, {add: 10, back: 0, out: 0, reject: 1, check: 1, full: 4, off: 0});
-  const in2 = Object.keys(F.add).filter(f => F.add[f] === 's2');
-  assert.strictEqual(in2.length, 8, 'species s2 filled to its target of 8 observations');
-  // The admin's own photo (ease 2) has no priority: it waits behind easier ones.
-  assert.ok(!in2.includes(ids[11]), "Pierre's own photo is not forced in");
-  const eases = in2.map(f => sug[f].e);
-  assert.ok(Math.min(...eases) >= Math.max(...cands.s2.filter(p => !in2.includes(p.f)).map(p => sug[p.f].e)), 'the easiest first');
+  assert.deepStrictEqual(R, {add: 11, back: 0, out: 0, reject: 1, check: 1, full: 3, off: 0});
+  const in2 = Object.keys(F.add).filter(f => F.add[f] === 's2'),
+    others = in2.filter(f => f !== ids[11]);
+  assert.strictEqual(others.length, 8, "species s2 filled to its target of 8 of the other observers' observations");
+  // The admin's own photo (ease 1) goes in outside the target (REE-412): it takes no room from the others.
+  assert.ok(in2.includes(ids[11]), "Pierre's own sure photo goes in, outside the target");
+  const eases = others.map(f => sug[f].e);
+  assert.ok(
+    Math.min(...eases) >= Math.max(...cands.s2.filter(p => !in2.includes(p.f)).map(p => sug[p.f].e)),
+    'the easiest first among the others'
+  );
   assert.deepStrictEqual([F.add[ids[20]], F.add[ids[21]]], ['s1', 's1']);
   assert.deepStrictEqual([F.tags[ids[20]], F.ease[ids[20]], F.phase[ids[20]], F.crop[ids[20]]], ['p1g0sm1', 5, 'female', [0.1, 0, 0.9, 1]]);
   assert.strictEqual(F.seen[ids[22]], 1);
@@ -92,7 +96,7 @@ test('treeRun: sure adds up to the target, the easiest first whoever took them; 
   // A second run decides nothing more (all logged), and the full species still waits.
   const again = treeRun(cands, sug, {s1: {cs: 1}, s2: {}}, F, '2026-11-04');
   assert.strictEqual(again.F, F);
-  assert.deepStrictEqual(again.R, {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 4, off: 0});
+  assert.deepStrictEqual(again.R, {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 3, off: 0});
 });
 
 test('treeRun never touches what Pierre decided: his Not this above all, his rejects, exclusions, adds and tags', () => {

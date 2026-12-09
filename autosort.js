@@ -94,25 +94,34 @@
   // cell the games hold the photo in once it is added to view v (admin.js viewOf on the adopted photo: a move the admin made
   // on it stays), v by default; the room is looked for and taken there. after(n, v): the colonies the cell holds once every
   // photo that fitted is in. Pierre's own (own) are outside every cap (rule P1,
-  // docs/decisions/2026-12-09-own-photos-bonus.md): his always fit and take no room, and have(n, v) leaves his out.
-  function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v) {
-    const room = {},
+  // docs/decisions/2026-12-09-own-photos-bonus.md): mine(n, v) gives his colonies among have(n, v); the cap counts the
+  // others only, his photo always fits and takes no room, and after() still counts every colony the cell holds.
+  function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v, mine = () => []) {
+    const all = {},
+      room = {},
       at = (n, v) => {
         const k = n + '|' + v;
-        return room[k] || (room[k] = new Set(have(n, v)));
+        if (!all[k]) {
+          all[k] = new Set(have(n, v));
+          const m = new Set(mine(n, v));
+          room[k] = new Set([...all[k]].filter(o => !m.has(o)));
+        }
+        return k;
       };
     return {
       fits(n, v, p) {
         v = where(n, v, p);
-        if (!ok(n, v, p) || p.own) return true;
-        const r = at(n, v),
+        if (!ok(n, v, p)) return true;
+        const k = at(n, v),
           o = p.o || p.f;
-        if (r.has(o)) return true;
-        if (r.size >= cap(n)) return false;
-        r.add(o);
+        if (p.own) return (all[k].add(o), true);
+        if (room[k].has(o)) return true;
+        if (room[k].size >= cap(n)) return false;
+        room[k].add(o);
+        all[k].add(o);
         return true;
       },
-      after: (n, v) => at(n, v).size
+      after: (n, v) => all[at(n, v)].size
     };
   }
   // The usable observations of one unit that the app holds, for the coverage's Obs. Dauin and Own columns (every subject,

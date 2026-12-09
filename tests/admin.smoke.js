@@ -11276,9 +11276,12 @@ async function lazyPart(b, base, fails) {
         delete b.mf;
         memoReset();
         CELL_MAX = covOf(n, 'wide').cap + 1;
-        const R = autoRun(),
+        // After an action of the admin a run is no Undo step (saveRun): the draft is put back as it was instead.
+        const D0 = JSON.stringify(DRAFT),
+          R = autoRun(),
           r = {n, R, other: !!(entry(n).add || {})[a.f], mine: !!(entry(n).add || {})[b.f]};
-        if (R && R.add + R.reject + R.exclude + R.check) undo();
+        DRAFT = JSON.parse(D0);
+        saveDraft();
         CELL_MAX = cm;
         keep.forEach(([x, o]) => Object.entries(o).forEach(([k, v]) => (v === undefined ? delete x[k] : (x[k] = v))));
         memoReset();

@@ -7478,16 +7478,18 @@ function autoPlan(checks = false) {
   return plan;
 }
 // Each genus x view's room under its cap (capOf), its colonies counted as the Coverage page counts them (covOf). A candidate
-// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule).
+// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule). Pierre's own
+// colonies (the last argument) take none of the cap (own, ownBonus: outside every cap; cellRoom always fits his).
 function viewRoom() {
   return cellRoom(
-    (n, v) =>
-      covOf(n, v)
-        .L.filter(q => !ownBonus(q))
-        .map(q => q.o || q.f),
+    (n, v) => covOf(n, v).L.map(q => q.o || q.f),
     capOf,
     (n, v, p) => poolOk(n, v, adoptedOf(p, v)),
-    (n, v, p) => viewOf(n, adoptedOf(p, v))
+    (n, v, p) => viewOf(n, adoptedOf(p, v)),
+    (n, v) =>
+      covOf(n, v)
+        .L.filter(q => q.own)
+        .map(q => q.o || q.f)
   );
 }
 function autoRun() {
@@ -10179,8 +10181,8 @@ function gamePool(n, v) {
 }
 function covOf(n, v) {
   const L = gamePool(n, v);
-  // cap: the colonies the cell's cap (capOf) counts, every one but Pierre's own (ownBonus: outside every cap).
-  return {n: L.length, obs: new Set(L.map(p => p.o || p.f)).size, cap: new Set(L.filter(p => !ownBonus(p)).map(p => p.o || p.f)).size, L};
+  // cap: the colonies the cell's cap (capOf) counts, every one but Pierre's own (own, ownBonus: outside every cap).
+  return {n: L.length, obs: new Set(L.map(p => p.o || p.f)).size, cap: new Set(L.filter(p => !p.own).map(p => p.o || p.f)).size, L};
 }
 // Photos of a genus x view left out of the game pool, by reason: what isn't counted and why.
 // Short label in the cell, long one in the cell's tooltip.
