@@ -32,7 +32,7 @@ by the order they first appear in the extract.
    the corals, D near 150 admits 7 devices, as many as today's 200 answers, at about the same count; D = 200 admits
    11, from 70 to 105 answers.
    On the fish no interval narrows below about 200 points, and both devices that passed D = 200 fell back. The
-   misordered share moves between about 7% and 22% with D on the corals, on 10 to 73 pairs: the frontier is too noisy
+   misordered share moves between about 10% and 21% with D on the corals, on 10 to 73 pairs: the frontier is too noisy
    at these sizes to choose from. On the fish it cannot be read (4 devices in rosters of 3).
 5. **What it means for step 2** [inferred]: on this evidence the root Elo with its own interval is as good an
    ordering as the whole-tree score, and simpler. A whole-tree score would still be the honest definition of "level"
@@ -147,9 +147,9 @@ from 18 devices. [inferred]: this note's reading. Every figure in sections 3 to 
 | Count rosters (25 to 400 answers); sizes; devices in any | 5; 4 to 14; 14 | 5; 6 to 11; 11 | none |
 | Rows not judged: an observation seen before; not a unit of U; no scoring record | 904; 0; 1 | 85; 304; 0 | 5; 1; 0 |
 
-- **Corrections after review (Codex, on PR #1864).** The first run had four faults in the tool. They were fixed, and
-  the same sheet rows (4268 to 14043, read again: the same 9,761 rows) were run again. Every figure in this note is
-  from the corrected run.
+- **Corrections after review (Codex, on PR #1864).** The first run had four faults in the tool, and the second one
+  more (5, below). Each was fixed, and the same sheet rows (4268 to 14043, read again each time: the same 9,761 rows)
+  were run again. Every figure in this note is from the third run.
   1. **The root baseline is ordered by the root Elo players see**, each fold's own centre and scale applied (`snap`'s
      root in points), not by the raw root mean. Two folds have different pooled centres, so the raw means of two
      devices can order them the other way round from their shown Elo. This changed the primary results (section 3).
@@ -164,11 +164,17 @@ from 18 devices. [inferred]: this note's reading. Every figure in sections 3 to 
      resample a device can appear several times and is compared with every copy of another device, never with a copy
      of itself. The first run dropped resampled rosters with fewer than three distinct devices, which narrowed the
      intervals.
+  5. **The width gates on S rank by S's central value**, as section 1 declares, not by S's points. Each fold maps S to
+     points through its own reference curve B, so points from two folds need not keep S's order. Found by Codex on
+     the corrected run; the same rows were run a third time. This moved only the corals' width-gate rows (section
+     5.2): the misordered share at W ≤ 200 from 7% to 11%, at 225 to 275 from 9% to 12%, at 300 from 19% to 21%, at
+     325 and over from 22% to 16%, and the flips up by 1 to 4. Who is admitted and when did not move; the fish rows
+     and every other section are unchanged.
 - **A check of the tool.** At each cutoff the tree arm's chance for the first answer after it must equal the
   chance the replay itself gave that answer: 122 of 122 coral answers and 113 of 113 fish answers equal, to the last
   digit.
-- **Compute.** Each run took about 40 s for the folds and 44 s for the replay, in one machine slot (rule W24). Two
-  runs: the first, and the corrected one after review. Nothing was changed to move a result. A crash check on a
+- **Compute.** Each run took about 40 s for the folds and 44 s for the replay, in one machine slot (rule W24). Three
+  runs: the first and two corrected after review. Nothing was changed to move a result. A crash check on a
   slice of four devices per subject, with the served model, ran before each and gave no figures used here.
 - **Sea slugs: not enough data.** Two devices, 168 answers, all on one day: no roster has three devices.
 - **Where the run departs from section 1.** The concordance is not split into first answers and the rest: L reads
@@ -295,7 +301,8 @@ From the daily cutoffs: "admitted" is the share of the roster's device-days that
 admitted pairs that the gate's order puts the other way round from L (a tie counts one half). Along each device's
 path, every 5 answers: the devices that ever pass, their answers and days to the first pass (median, fewest to
 most), and the devices that pass and later fall back. "Flips": pairs of devices admitted on two consecutive days
-whose order changes, of the pairs admitted on both days.
+whose order changes, of the pairs admitted on both days. A width gate on S ranks by S's central value, as declared;
+today's rule and a root width rank by the root Elo shown; A's rule by its lower bound.
 
 **Corals** (16 devices; 52 roster device-days; 9 devices in the rosters).
 
@@ -304,12 +311,12 @@ whose order changes, of the pairs admitted on both days.
 | n200 (today), by root Elo | 52% | 14% (14) | 7 | 200 | 1.0 (0.0–3.9) | 0 | 2 of 153 |
 | A's lower bound, from the first answer | 100% | 16% (73) | 15 of 15 with 5 answers | 5 | 0.0 (0.0–6.6) | 0 | 24 of 1,423 |
 | W ≤ 125 or less | 0% | – | 0 | – | – | – | – |
-| W ≤ 150 | 46% | 10% (10) | 7 | 200 (175–350) | 1.0 (0.0–3.9) | 0 | 1 of 140 |
+| W ≤ 150 | 46% | 10% (10) | 7 | 200 (175–350) | 1.0 (0.0–3.9) | 0 | 2 of 140 |
 | W ≤ 175 | 56% | 12% (17) | 10 | 123 (100–150) | 0.5 (0.0–22.4) | 0 | 6 of 334 |
-| W ≤ 200 | 67% | 7% (28) | 11 | 90 (70–105) | 0.0 (0.0–18.1) | 0 | 6 of 367 |
-| W ≤ 225 to 275 | 71% | 9% (33) | 12 to 13 | medians 70 to 45 (30–80) | 0.0 (0.0–18.1) | 0 | 9 of 588 to 622 |
-| W ≤ 300 | 90% | 19% (57) | 13 | 35 (25–40) | 0.0 (0.0–18.1) | 0 | 9 of 695 |
-| W ≤ 325 and over | 100% | 22% (73) | 14 to 15 | medians 25 to 5 (5–45) | 0.0 (0.0–6.6) | 0 | 10 to 24 of 867 to 1,423 |
+| W ≤ 200 | 67% | 11% (28) | 11 | 90 (70–105) | 0.0 (0.0–18.1) | 0 | 7 of 367 |
+| W ≤ 225 to 275 | 71% | 12% (33) | 12 to 13 | medians 70 to 45 (30–80) | 0.0 (0.0–18.1) | 0 | 11 of 588 to 622 |
+| W ≤ 300 | 90% | 21% (57) | 13 | 35 (25–40) | 0.0 (0.0–18.1) | 0 | 12 of 695 |
+| W ≤ 325 and over | 100% | 16% (73) | 14 to 15 | medians 25 to 5 (5–45) | 0.0 (0.0–6.6) | 0 | 14 to 27 of 867 to 1,423 |
 
 **Fish** (15 devices; 21 roster device-days; 4 devices in the rosters).
 
@@ -330,8 +337,9 @@ fall back, 11 at R ≤ 250.
 
 **Reading** [inferred].
 
-- **The frontier is flat and noisy at these sizes.** Admitting more coral devices raises the misordered share from
-  about 10% to about 20%, but the steps are not monotone, and the pairs behind each figure are 10 to 73. On the fish
+- **The frontier is flat and noisy at these sizes.** Admitting more coral devices moves the misordered share between
+  about 10% and 21%, and admitting everyone gives 16%, the same as A's lower bound: the steps are not monotone, and
+  the pairs behind each figure are 10 to 73. On the fish
   the rosters hold 3 devices a day and 4 in all: the fish frontier cannot tell anything.
 - **A width gate sits on the fish's floor.** No fish interval gets under about 200 points. The two devices that
   passed W ≤ 200 fell back under it later: a gate near the floor shows a place and takes it away, as study A found

@@ -629,7 +629,9 @@ function subject(s, xs, F, ctx) {
     gates['W' + Dv] = z => z.leaf.W <= Dv;
     gates['R' + Dv] = z => z.rootW <= Dv;
   });
-  const orderOf = g => (g === 'n200' ? z => z.root : g === 'LB' ? z => z.LB : g[0] === 'R' ? z => z.root : z => z.leaf.pts);
+  // the order each gate ranks by: the root Elo shown (n200, a root width), A's lower bound, or S's central value (a
+  // width on S: S itself, which every fold reads on one scale, not its points through the fold's own curve B)
+  const orderOf = g => (g === 'n200' ? z => z.root : g === 'LB' ? z => z.LB : g[0] === 'R' ? z => z.root : z => z.leaf.S);
   out.gates = {};
   Object.keys(gates).forEach(g => {
     const ok = gates[g],
