@@ -79,7 +79,7 @@ test('mode auto: no launch and no sweep within one interval holds the stop, with
   assert.match(why, /⚠ No sweep for as long as the launch log goes back/);
   assert.match(why, /steps 3 and 4 of tools\/checkin\.md/);
   assert.match(why, /every open issue, whatever its column/);
-  assert.match(why, /about 4 agents at work/);
+  assert.match(why, /about 3 agents at work/);
   assert.match(why, /description starting "Sweep"/);
   assert.match(why, /"No launch possible:"/);
 });

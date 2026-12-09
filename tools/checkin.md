@@ -19,9 +19,10 @@ live signals.
    first order ([Restarts](queue/README.md#restarts-the-queues-place-is-on-github-ree-121)).
 3. **Work comes from Linear, never from this prompt.** Every open issue is to be done unless it carries one of the
    five reasons of [INTEGRATOR "Linear"](../docs/INTEGRATOR.md#linear). List every open issue, whatever its column,
-   and give an agent to each one that has no valid reason and is not already in progress, High first, toward about 4
-   agents at work ([INTEGRATOR "Work modes"](../docs/INTEGRATOR.md#work-modes-auto-and-pilote): waiting work holds no
-   place, independent studies run outside the target, fewer than 4 at work with work ready means launch now) and as
+   and give an agent to each one that has no valid reason and is not already in progress, High first, toward about 3
+   agents at work ([INTEGRATOR "Work modes"](../docs/INTEGRATOR.md#work-modes-auto-and-pilote), rule W22: waiting work
+   holds no place, independent studies run outside the target, fewer than 3 at work with work ready means launch now,
+   one at a time, never a burst) and as
    far as the machine slots allow (rule W24). Sensitive files go one PR at a time (rule W27); a held lane is no reason to idle:
    launch the other lanes in parallel. When a PR on a sensitive file merges, look at once for the issues that waited
    on that lane. A list of your own that is exhausted is not an empty queue. The brief's other signals are work too:

@@ -4,7 +4,7 @@
 Step 1 of the sequence Pierre approved on REE-414 (2026-12-09 21:34 Manila, «ok pour la séquence de B»): first this
 replay, then a private estimate with its range in the profile, then a public Level board once validated. That
 approval sets the order of work only. What "level" means, what earns a public place, which prize and what evidence
-is enough are still Pierre's open questions (section 7). **The reference score below is a provisional research
+is enough are still Pierre's open questions (section 8). **The reference score below is a provisional research
 benchmark, chosen for this study. It is not Pierre's decision** (REE-353).
 
 The tool: `tools/studies/ree414/replay.js` (its header says what it reads and computes), with
