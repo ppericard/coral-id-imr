@@ -259,7 +259,7 @@ node of a level off, or a node that is not a format or an anonymous observer id.
 | Sea slugs (1) | the measure cannot tell (5 answers, all right; node +0.28, variance 0.43) | the measure cannot tell (τ 0.006 over 81 observers) |
 
 Every tag stays off beside the observer. The corals' tags have the same own p as the served record (the same rows): the
-source 0.050, now 0.19 after max-T over five levels (0.157 over four). Time: about 5 minutes under the machine slot.
+source 0.050, now 0.19 after max-T over five levels (0.157 over four). About 270 s under the machine slot.
 
 Tests: `tests/ree395rw5.test.js` (`prep.js` on made-up rows: a Find the X is a row with its tile's keys, one with
 another photo logged has none; `observers.py` on made-up records and a made-up client: one batched request, an
