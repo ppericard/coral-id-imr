@@ -321,6 +321,16 @@
    "code": "p1g1sl1ja3",
    "keep": "alt",
    "note": "In a clear measuring box out of the sea, a ruler beside it."
+  },
+  "fish-s130-cand-771412921": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "bb": [
+    0.1,
+    0.18,
+    0.94,
+    0.75
+   ]
   }
  }
 }

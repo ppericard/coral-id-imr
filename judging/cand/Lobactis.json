@@ -79,9 +79,9 @@
    "view": "macro",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Pale smooth surface, maybe the disc's underside or held: tentacular lobes not shown"
   },
@@ -89,9 +89,9 @@
    "view": "macro",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Pale smooth surface, maybe the disc's underside or held: tentacular lobes not shown"
   },

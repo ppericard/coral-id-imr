@@ -126,9 +126,12 @@
           ],
           "description": "Colony, Closer, Corallites. Two-view genera: wide or macro only."
         },
-        "genus": {
-          "type": "string",
-          "description": "Omit when the photo shows this genus. Otherwise another genus from manifest genera, 'cmp' (look-alike comparison, two genera) or 'exclude' (unusable for good)."
+        "aside": {
+          "enum": [
+            "exclude",
+            "cmp"
+          ],
+          "description": "Set the photo aside on what is seen: 'exclude' (unusable for good) or 'cmp' (a look-alike comparison plate). Omit otherwise. Never a genus: the judge never says which genus a photo shows (visual criteria only, Pierre 2026-11-04 and 2026-12-09); a 'genus' field is refused (additionalProperties)."
         },
         "multi": {
           "const": true,
@@ -143,16 +146,17 @@
               "quality",
               "code",
               "view",
-              "genus",
+              "aside",
               "multi"
             ]
           },
-          "uniqueItems": true
+          "uniqueItems": true,
+          "description": "The fields the judge is not sure of. Never 'genus': the photo's genus is taken as given."
         },
         "note": {
           "type": "string",
           "maxLength": 140,
-          "description": "Required when genus is set or unsure is not empty."
+          "description": "Required when aside is set or unsure is not empty. What is seen, never which genus the photo shows."
         }
       },
       "description": "Full pass: quality and view required. Growth-form pass (scope forms): only form, polyps, unsure, note."

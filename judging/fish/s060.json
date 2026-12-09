@@ -215,6 +215,28 @@
   "fish-s060-cand-731912762": {
    "code": "p1g2bm11",
    "keep": "alt"
+  },
+  "fish-s060-cand-771412872": {
+   "code": "p1g0sls4",
+   "keep": "alt"
+  },
+  "fish-s060-cand-771412873": {
+   "code": "p1g0sls4",
+   "keep": "alt"
+  },
+  "fish-s060-cand-771412827": {
+   "code": "p1g0sls4",
+   "keep": "alt"
+  },
+  "fish-s060-cand-771412817": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.1,
+    0.26,
+    0.74,
+    0.85
+   ]
   }
  }
 }

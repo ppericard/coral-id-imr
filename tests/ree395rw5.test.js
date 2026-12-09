@@ -93,9 +93,14 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   put(5, 'Aaa', '1', 'wink', 'a2', '', 'raw-device-one');
   put(6, 'Aaa', '0', 'quiz|t', 'a2', '', 'raw-device-one');
   put(7, 'Aaa', '1', 'quiz', 'a3', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
+  // a Find the X: one name, four tiles; the game logs the asked unit's tile alone, which describes the question
+  put(8, 'Aaa', '1', 'quiz|f', 'a2', 'Mmm Aaa Xxx Yyy', 'raw-device-one');
+  // a Find the X that logs two photos: which is the asked unit's tile is not known, so no photo-side key
+  put(9, 'Aaa', '0', 'quiz|f', 'm1 a1', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
   const X = Pr.rowsOf(B, S);
   assert.ok(!JSON.stringify(X).includes('raw-device'), 'no raw device id leaves the loader');
-  assert.deepStrictEqual(X.left, {nodev: 1, format: 1, subject: 0, nolineage: 1, notaxon: 0});
+  assert.deepStrictEqual(X.left, {nodev: 1, format: 1, subject: 0, nolineage: 1, notaxon: 1});
+  assert.deepStrictEqual(X.find, {answers: 2, notile: 1});
   assert.deepStrictEqual(
     X.rows.map(r => [r.p, r.u, r.fmt, r.g, r.y, r.sp, r.np, r.nu]),
     [
@@ -103,9 +108,23 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
       // four names shown, two plausible: the guess rate is the logged one, 1 / 2 (core.js guessOf), not 1 / 4
       ['D2', 'Mmm', 'k2', 0.5, 0, 'Mmm ccc', 0, 0],
       ['D1', 'Aaa', 'typed', 0, 0, '', 2, 2], // the wink counts as an earlier answer, and is not a row
-      ['D2', 'Aaa', 'k4', 0.25, 1, '', 1, 0] // its photo's species is not confirmed: no species, its record still found
+      ['D2', 'Aaa', 'k4', 0.25, 1, '', 1, 0], // its photo's species is not confirmed: no species, its record still found
+      // a Find the X is a row of its own format, with the logged guess rate (four tiles: 1 / 4)
+      ['D1', 'Aaa', 'find', 0.25, 1, '', 3, 3],
+      ['D2', 'Aaa', 'find', 0.25, 0, '', 2, 1]
     ]
   );
+  assert.deepStrictEqual(
+    X.rows.map(r => r.ph),
+    [['a1', 'a2'], ['m1'], ['a2'], ['a3'], ['a2'], []],
+    'the photos that describe each question'
+  );
+  assert.deepStrictEqual(X.rows[4].tags, {view: 'macro', quality: '2', source: 'inat', photos: 'one'}, "the tile's tags");
+  assert.deepStrictEqual(X.rows[5].tags, {view: 'unknown', quality: 'unknown', source: 'unknown', photos: 'one'});
+  assert.deepStrictEqual(Pr.keyPhotos('quiz|f|c', ['t1']), ['t1']);
+  assert.deepStrictEqual(Pr.keyPhotos('quiz|f', ['t1', 't2']), []);
+  assert.deepStrictEqual(Pr.keyPhotos('quiz|k2', ['p1', 'p2']), ['p1', 'p2']);
+  assert.ok(!Pr.LEFT_OUT.includes('find'), 'a Find the X is a row of the fit');
   assert.deepStrictEqual(X.rows[0].lin, {Genus: 'l:3', Family: 'l:2'});
   assert.deepStrictEqual(X.rows[0].tags, {view: 'mixed', quality: '2', source: 'inat', photos: 'several'});
   assert.deepStrictEqual(X.rows[1].lin, {}, 'a genus the lineage does not hold has no node above it');
@@ -267,7 +286,12 @@ test('the time block (timefit.py): additive, its rule declared once, and --check
   assert.strictEqual(rt.status, 0, rt.stderr);
   const o = JSON.parse(rt.stdout);
   assert.deepStrictEqual(o, {round_trip: true, without_time: true, check_without_time: [], subjects_timed: Object.keys(P.subjects).sort()});
-  Object.values(P.subjects).forEach(R => assert.deepStrictEqual(Object.keys(R), ['head', 'levels', 'selection', 'names', 'time']));
+  Object.values(P.subjects).forEach(R =>
+    assert.deepStrictEqual(
+      Object.keys(R).filter(k => k !== 'inert'),
+      ['head', 'levels', 'selection', 'names', 'time']
+    )
+  );
   // the rule: timefit.py RULE, the file's time_rule and the README agree with the study's section 2.1
   assert.deepStrictEqual(P.time_rule, {
     min_answers: 100,
@@ -356,7 +380,12 @@ test('levelfit.py run takes the machine slot before any fit, and --check does no
   assert.ok(guard > main.indexOf("argv[0] == '--check'") && guard > main.indexOf('return 1 if bad else 0'), 'after the --check path');
   assert.ok(guard > main.indexOf('outside_repo(out)'), 'after the arguments are checked');
   assert.ok(guard < main.indexOf('Q = q316()') && guard < main.indexOf('Q.Clock('), 'before the estimator and its clock');
-  assert.strictEqual((SRC.match(/slot\.guard\(/g) || []).length, 1, 'only on the run path');
+  // the inert levels' run takes it the same way, once its arguments are checked
+  const inert = SRC.slice(SRC.indexOf('def main_inert(argv):'), SRC.indexOf("if __name__ == '__main__':"));
+  const ig = inert.indexOf("slot.guard('tools/studies/ree395/rewrite-pr5/levelfit.py')");
+  assert.ok(ig > inert.indexOf('outside_repo(f)') && ig > inert.indexOf('the inert levels read the same rows'), 'inert: after its checks');
+  assert.ok(ig < inert.indexOf('Q = q316()'), 'inert: before the estimator');
+  assert.strictEqual((SRC.match(/slot\.guard\(/g) || []).length, 2, 'only on the run paths (run, inert)');
 });
 
 test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both; --check reads the recorded steps', () => {
@@ -468,5 +497,102 @@ test(
         'false: held-out gain within chance'
       ]
     );
+  }
+);
+
+test('observers.py: an iNaturalist observer by login, another photo by its credited source, anonymous ids, no special case', () => {
+  const r = py([path.join(__dirname, 'ree395rw5_observers.py')]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const o = JSON.parse(r.stdout);
+  // one batched request (rule C7), the logins asked only for the iNaturalist observations
+  assert.deepStrictEqual(o.asked, ['https://api.inaturalist.org/v2/observations?id=11,12,13,14&per_page=200&fields=id,user.login']);
+  assert.strictEqual(o.out.p1, o.out.p2, 'two observations of one observer, an URL and a bare id: one observer');
+  assert.ok(o.same, 'the same login gives the same id at every run, whatever its case');
+  assert.ok(o.out.p3 && o.out.p3 !== o.out.p1, "the admin's own photo: an observer like any other");
+  assert.deepStrictEqual(o.sources, [
+    ['source', 'A. Diver, via FishBase'],
+    ['source', 'IMR lecture'],
+    ['source', 'B. Writer / Some Book']
+  ]);
+  assert.ok(o.ids && o.no_login, 'ids only: no login and no credit in the map');
+  assert.deepStrictEqual(o.counts, {photos: 8, no_record: 1, no_source: 0, inat: 3, inat_unanswered: 1, source: 3, observers: 5});
+  assert.ok(!('p7' in o.out) && !('gone' in o.out), 'no record or no answer: no observer');
+});
+
+test('the inert levels: --check applies the rule again to their recorded gains, and a changed block fails', () => {
+  const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
+  const inert = Object.keys(P.subjects).filter(s => P.subjects[s].inert);
+  assert.deepStrictEqual(inert, Object.keys(P.subjects), 'every subject carries its inert levels');
+  for (const s of inert) {
+    const B = P.subjects[s].inert;
+    assert.deepStrictEqual(B.log, P.log, s + ': the levels’ rows');
+    assert.deepStrictEqual(
+      B.base,
+      P.subjects[s].levels.filter(t => t.on).map(t => t.id),
+      s + ': on top of the levels on'
+    );
+    assert.deepStrictEqual(
+      B.levels.map(t => t.id).filter(id => !id.startsWith('tag:')),
+      ['fmt:find', 'observer']
+    );
+    for (const t of B.levels) if (!t.on) assert.ok(!t.nodes, s + ' ' + t.id + ': no node while off');
+  }
+  // no observer login: a node of the observer level is an anonymous id (observers.py), and none is given while it is off
+  assert.doesNotMatch(JSON.stringify(P), /"(?!o:[0-9a-f]{12}")o:[^"]*"/);
+  const d = tmp();
+  const fails = (name, change, re) => {
+    const Q = JSON.parse(JSON.stringify(P));
+    change(Q);
+    const f = path.join(d, name + '.json');
+    fs.writeFileSync(f, JSON.stringify(Q));
+    const r = py([path.join(DIR, 'levelfit.py'), '--check', f]);
+    assert.strictEqual(r.status, 1, name + ': ' + r.stdout + r.stderr);
+    assert.match(r.stdout, re, name);
+  };
+  const lv = (Q, s, id) => Q.subjects[s].inert.levels.find(t => t.id === id);
+  const tested = (Q, s, id) => Q.subjects[s].inert.selection.photos.flatMap(st => st.tested).filter(e => e[0] === id && e[2]);
+  const subj = inert.find(s => tested(P, s, 'observer').length);
+  assert.ok(subj, 'the observer is tested over the players in some subject');
+  // the observer switched on by hand: the recorded selection does not switch it on
+  fails(
+    'i-by-hand',
+    Q => Object.assign(lv(Q, subj, 'observer'), {on: true, tau_joint: 0.3, nodes: {'o:0123456789ab': [0.1, 0.01, 5]}}),
+    /inert photos observer: on in the levels, off in the selection/
+  );
+  // a login among the nodes
+  fails(
+    'i-login',
+    Q => Object.assign(lv(Q, subj, 'observer'), {on: true, tau_joint: 0.3, nodes: {made_up_login: [0.1, 0.01, 5]}}),
+    /not a format or an anonymous observer id/
+  );
+  // the gains moved: the reading no longer follows from them
+  fails('i-gains', Q => tested(Q, subj, 'observer').forEach(e => (e[2] = e[2].map(x => x + 1))), /the reading of observer/);
+  // another base, other rows, another guess
+  fails('i-base', Q => (Q.subjects[subj].inert.base = []), /its base is not the levels on beside it/);
+  fails('i-rows', Q => (Q.subjects[subj].inert.log = {...Q.log, last_row: 1}), /inert: fitted on/);
+  fails('i-guess', Q => (Q.subjects[subj].inert.guess = 'computed'), /inert: guess/);
+  // the Find the X's node lost while it has answers
+  const fx = inert.find(s => P.subjects[s].inert.answers.find);
+  assert.ok(fx, 'a subject has Find the X answers');
+  fails('i-find', Q => (Q.subjects[fx].inert.find = null), /the Find the X node/);
+});
+
+test(
+  'the inert levels on simulated answers: a planted observer spread and Find the X offset switch on, none planted stays off',
+  {skip: !sci && 'no numpy/scipy'},
+  () => {
+    const r = py([path.join(__dirname, 'ree395rw5_inert.py'), '7']);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const o = JSON.parse(r.stdout);
+    assert.deepStrictEqual([o.planted.observer.on, o.planted.find.on], [true, true], JSON.stringify(o.planted));
+    assert.ok(o.planted.observer.test.better >= 7 && o.planted.observer.tau > 0.5, JSON.stringify(o.planted.observer));
+    assert.ok(o.planted.find_node[0] < -0.5, 'the Find the X node finds the planted offset: ' + o.planted.find_node);
+    assert.ok(o.planted.nodes.every(k => /^o:[0-9a-f]{12}$/.test(k)) && o.planted.nodes.length === 15, 'observer ids only');
+    assert.deepStrictEqual([o.null.observer.on, o.null.find.on], [false, false], JSON.stringify(o.null));
+    assert.ok(o.planted.answers.observed < o.planted.answers.all, 'a photo with no known observer takes nothing from it');
+    for (const k of ['planted', 'null']) {
+      assert.deepStrictEqual(o[k].check, [], k + ': check_inert accepts what run_inert recorded');
+      assert.ok(o[k].check_flipped.length && o[k].check_base.length, k + ': and fails a changed copy');
+    }
   }
 );

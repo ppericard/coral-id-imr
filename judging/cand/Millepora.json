@@ -21,7 +21,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Out of focus over the whole frame, subject unclear"
   },
@@ -31,7 +31,7 @@
    "form": "E",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Out of focus over the whole frame, subject unclear; another angle"
   },
@@ -42,10 +42,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
-   "note": "Orange branches in a mixed reef scene; may not be Millepora"
+   "note": "Orange branches in a mixed reef scene"
   },
   "millepora-cand-45487161": {
    "view": "wide",
@@ -93,7 +92,7 @@
    "view": "wide",
    "quality": 1,
    "form": "E",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Milky murky water, no coral can be read"
   },
   "millepora-cand-262218218": {
@@ -183,10 +182,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
-   "note": "Several pale lobed colonies and Acropora; subject unclear"
+   "note": "Several pale lobed colonies and a branching coral; subject unclear"
   },
   "millepora-cand-174517931": {
    "view": "wide",
@@ -213,7 +211,6 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
    "note": "A network of thin pale ridges over rock, among other corals"
