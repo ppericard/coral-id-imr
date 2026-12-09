@@ -3069,3 +3069,11 @@ his remarks that answer no question are left out (the report keeps them).
   without it still blocks: «ok». Decides: a vision-based identification counts as its person among two people, and is
   no disagreement against the expert; any other disagreement blocks him. Applied: `tools/fetch_local.py`
   `confirmed_line`, docs/decisions/2026-12-09-taxon-counts-when-confirmed.md (#1850).
+- **20:31, how many agents run at once, the 13:41 answer revised (rule W22).** After his «ok» at 13:41, the integrator
+  found his 2026-11-29 trial for mode auto (about 4 agents at work, waiting work holding no place, studies outside the
+  target) and put three options to him. To option (c), one rule keeping the best of both: «je suis assez d'accord avec
+  ta proposition C, c'est-à-dire une seule règle qui garde le meilleur des deux. Ça me va». Decides: about 3 agents at
+  work in every mode; an agent or a PR waiting for Codex, for him or for its own test runs holds no place; independent
+  studies run outside the target; never a burst; after a usage-limit reset at most 2 resumed. Replaces the 13:41 entry's
+  "at most 3 at once" and the 11-29 trial's 4. Applied: docs/rules/ship.md W22, docs/INTEGRATOR.md "Agents in mode
+  auto", tools/checkin.md step 3.
