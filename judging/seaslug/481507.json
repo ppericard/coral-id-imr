@@ -21,6 +21,7 @@
   "seaslug-481507-cand-422116608": {"code": "d1g0sl15", "bb": [0.1968, 0.2125, 0.8688, 0.7917]},
   "seaslug-481507-cand-712231282": {"code": "d1g0sm14"},
   "seaslug-481507-cand-597384327": {"code": "o1g0sl15", "bb": [0.1343, 0.2695, 0.8169, 0.6797]},
-  "seaslug-481507-cand-568091749": {"code": "o1g0sl14", "note": "the mantle raised and folded"}
+  "seaslug-481507-cand-568091749": {"code": "o1g0sl14", "note": "the mantle raised and folded"},
+  "seaslug-481507-cand-597384293": {"code": "p1g0sl15", "keep": "alt", "bb": [0.12, 0.32, 0.84, 0.65]}
  }
 }
