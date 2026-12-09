@@ -47,8 +47,10 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
 - The game's caps: `admin.js` `covOf` gives `cap`, the other observers' colonies of a cell, which `cellFull`, the
   coverage's full and over-the-cap counts and `candQueue` read; `viewRoom` and `autosort.js` `cellRoom` leave his out
   of a cell's room and always fit his; adding his photo never asks which colony it replaces, and a colony of his is
-  never offered for retiring. `autosort.js` `treeRun` holds no room for his adds and always fits his sure ones;
-  `treeQueue`'s target counts the other observers' observations in play. `tools/fetch_local.py` `colonies` (so
+  never offered for retiring. For the fish and sea slugs one shared count says what counts toward a species' target
+  (`autosort.js` `treeTargetCounts`, `treeTargetObs`: never his), read by every target-based check: `treeRun`'s room
+  (his sure adds always fit), `treeQueue`'s full and order, `treeNeeds` (so ✓ Validated), the coverage (`treeCov`), and
+  the Tree's Needs photos filter and species headings (`admin.js`). `tools/fetch_local.py` `colonies` (so
   `key_need`) leaves his out, as the admin's cap does. Nothing is written to curation.json by this change: the
   auto-sort applies it at its next pass, in Pierre's draft (rule A1). The sheet's own display of `CAP.sheet` photos a
   view is not changed.

@@ -161,8 +161,9 @@ ranking as the full list, `needsOf()`); "All N" opens the full list there (`#inb
 
 - **The cap counts the other observers' colonies** (`covOf` `cap`): Pierre's own photos in play are outside every cap
   (rule P1, REE-412), and none limits his: `cellFull`, the full and over-the-cap counts, the auto-sort's room
-  (`viewRoom`, `autosort.js` `cellRoom`: his always fit and take no room) and the fish and sea slug targets
-  (`treeRun`, `treeQueue`) leave his out; adding his photo never asks which colony it replaces, and his colonies are
+  (`viewRoom`, `autosort.js` `cellRoom`: his always fit and take no room) and the fish and sea slug targets leave his
+  out, through one shared count (`treeTargetObs`: `treeRun`, `treeQueue`, `treeNeeds` and ✓ Validated, `treeCov`, the
+  Tree's Needs photos and headings); adding his photo never asks which colony it replaces, and his colonies are
   never offered for retiring.
 - Full cells get a dark outline (orange over the cap), a "N full" count and, over the cap, a "⚠ N over the cap" count,
   also on the Games and Sheets & ID Key views, and ⚠ on the Coverage tab and on the Inbox group (`OVER`, `overCap()`); a

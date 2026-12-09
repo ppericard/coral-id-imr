@@ -202,6 +202,34 @@ test('treeUnitsOf: families by key group, genera with their species, the IMR tag
   assert.strictEqual(RU.filter(f => f.circle === 1).length, 28);
 });
 
+test("Pierre's own observations count toward no target (REE-412): 8 of his and none of others' is a deficit of 8 in the queue, treeNeeds, Validated, the coverage and Needs photos", () => {
+  const sp = {s1: {id: 's1'}},
+    t = {species: ['s1']},
+    his = Array.from({length: 8}, (_, i) => ({f: `fish-s1-cand-${100 + i}`, o: `his${i}`, own: true, sp: 's1'})),
+    play = {s1: his},
+    target = A.treeTarget(sp.s1);
+  assert.strictEqual(target, 8);
+  // The one shared count.
+  assert.strictEqual(A.treeTargetObs(his), 0, 'none of his counts');
+  // The queue: his 8 adds in play, another observer's candidate is not full and its species counts 0 toward 8.
+  const cands = {s1: [...his, {f: 'fish-s1-cand-900', o: 'other1'}]},
+    F = {add: Object.fromEntries(his.map(p => [p.f, 's1']))},
+    row = A.treeQueue(cands, {}, sp, F).find(x => x.p.f === 'fish-s1-cand-900');
+  assert.deepStrictEqual([row.full, target - row.others], [false, 8], 'the queue: a deficit of 8');
+  // treeNeeds, which the family's ✓ Validated waits on (admin.js: Validated once treeNeeds is empty).
+  assert.ok(A.treeNeeds(t, play, sp, {}).includes('1 species under target'), 'treeNeeds and Validated: under target');
+  // The coverage row.
+  const U = [{id: 'f:F', name: 'F', species: ['s1'], genera: [{id: 'g:G', name: 'G', species: ['s1']}], phase: []}],
+    C = A.treeCov(U, play, sp, {}, {});
+  assert.deepStrictEqual([C.sp[0].obs, C.sp[0].tgt, C.sp[0].need], [0, 8, ['8 observations under target']], 'the coverage: 8 under');
+  // The Tree's Needs photos filter (admin.js), through the same count.
+  const ADMIN = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'),
+    m = /t: 'Needs photos',\s*on: (n => [^\n]+)\n/.exec(ADMIN);
+  assert.ok(m && /treeTargetObs\(/.test(m[1]), 'Needs photos counts through treeTargetObs');
+  const on = new Function('D', 'sp', 'treeTargetObs', 'treeTarget', `return ${m[1]};`)({play}, sp, A.treeTargetObs, A.treeTarget);
+  assert.strictEqual(on({sid: 's1'}), true, 'Needs photos: the species shows');
+});
+
 test('treeNeeds: each species up to its target, 5 easy photos, every IMR phase, else nothing', () => {
   const sp = {s1: {}, s2: {cs: 1}, s3: {out: 1}},
     t = {species: ['s1', 's2', 's3'], phase: ['Juveniles look very different from adults']}, // a family
