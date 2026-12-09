@@ -315,8 +315,13 @@ each line with the unit, what changes and the photo with its id (`pubChanges`; t
 more"; a report shows its status, unit and photo, never its text). Under **Also** it counts the other kinds as
 `pubSummary(true)` does (counts per kind of change, the genera touched, and every subject's counts: `treeSummary`,
 `lightSummary`, `coverSummary`, `contentSummary`, the auto-sort decisions), without the kinds listed above;
-`pubSummary()` keeps every kind. A tree subject's unit names and photos come from the files the Reports page reads, read
-when its part has changes. A change of structure puts its warning at the top of the review
+`pubSummary()` keeps every kind. **Publish never asks blind** (REE-415): the button and the review read one difference,
+`pubParts` (`admin-publish-pure.js` `pubPartsOf`: the draft and the published file each as Publish writes them, `output`,
+compared without key order, a top-level key or a key of a tree subject's part at a time). Every part it finds that no kind counts gets a line of its
+own at the end of the summary ("3 auto-sort timings", "1 other change (form)"); a review whose only lines are the
+auto-sort's timings opens with "Only the auto-sort's timings changed … nothing players see"; a review with nothing to
+list says so and offers Cancel alone. A tree subject's photo tags, ease, phase and crops are counted. A tree subject's
+unit names and photos come from the files the Reports page reads, read when its part has changes. A change of structure puts its warning at the top of the review
 ([admin-tree.md › Structure](admin-tree.md#structure-circles-and-look-alike-pairs)). Whether each line may be left out of the
 Publish (as REE-194's batch review screen) is not decided (REE-356).
 "Validate N" (Growth form) asks too. Publish re-reads `curation.json` (never from the HTTP cache), merges with `merge3`,
@@ -324,8 +329,9 @@ retries once by itself on a 409, and names in its toast any published choice the
 with `(by <GitHub login>)`. The Candidate photos workflow that follows a push of `curation.json` downloads the photos in
 play ([data.md](data.md#curationjson-pierres-choices), ARCHITECTURE "Photos").
 
-The draft button carries the status: "● Publish" with a draft (its title lists the kinds of change, "Draft (saved …)"),
-"Published" when clean, "Read-only" without a token.
+The draft button carries the status: "● Publish" when `pubParts` finds a change (its title lists the kinds of change,
+"Draft (saved …)"), "Published" when Publish would write the published file again (a draft that differs only in key
+order included), "Read-only" without a token.
 
 ## Read-only, demo and preview
 

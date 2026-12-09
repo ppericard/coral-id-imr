@@ -9747,6 +9747,36 @@ async function lazyPart(b, base, fails) {
           [plan]
         );
         if (Object.values(pub).some(x => !x)) re.push(`published ${JSON.stringify(pub)}`);
+        // Publish never asks blind (REE-415; admin-publish-pure.js): a draft that differs from the published file only in
+        // key order leaves the button off; one whose only change is the auto-sort's timings lights it, and the review says
+        // so in one plain line above its "Also" count (the button and the review read one difference: pubParts).
+        if (rw === 1280) {
+          const btn = () => rq.evaluate(() => [document.getElementById('save').disabled, document.getElementById('save').textContent]);
+          await rq.evaluate(() => {
+            DRAFT.quality = Object.fromEntries(Object.entries(DRAFT.quality || {}).reverse());
+            saveDraft();
+            render();
+          });
+          const off = await btn();
+          if (!off[0]) re.push(`a key order alone lights Publish: ${JSON.stringify(off)}`);
+          await rq.evaluate(() => {
+            const d = Object.keys(DRAFT.auto || {})
+                .sort()
+                .pop(),
+              f = Object.keys(DRAFT.auto[d])[0];
+            DRAFT.auto = {...DRAFT.auto, [d]: {...DRAFT.auto[d], [f]: `${DRAFT.auto[d][f].replace(/@[0-9a-z]+$/, '')}@t5a1kq`}};
+            saveDraft();
+            render();
+          });
+          const on = await btn();
+          if (on[0]) re.push('the auto-sort timings alone leave Publish off');
+          else {
+            const t = await publishAsk(rq);
+            if (!/Only the auto-sort's timings changed/.test(t) || !/1 auto-sort timing/.test(t))
+              re.push(`timings alone: the review says ${JSON.stringify(t)}`);
+            await rq.click('[data-pub-cancel]');
+          }
+        }
         if (re.length) fails.push(`${rw}px Publish's review: ${re.slice(0, 4).join(' | ')}`);
         await rc.close();
       }

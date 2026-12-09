@@ -734,6 +734,11 @@ body.adm-dragging * {
   color: var(--bad);
   font-size: var(--fs-s);
 }
+/* a plain line, not a warning: the auto-sort's timings alone, nothing to publish (REE-415) */
+.adm-pub-note.plain {
+  background: var(--surface-2);
+  color: var(--muted);
+}
 .adm-pub-g h3 {
   display: flex;
   align-items: baseline;
@@ -817,6 +822,10 @@ body.adm-dragging * {
   flex: 1;
   align-self: auto;
   text-align: center;
+}
+/* nothing to publish (REE-415): Cancel alone */
+.adm-pub-foot .next[hidden] {
+  display: none;
 }
 @media (min-width: 600px) {
   .adm-pub {

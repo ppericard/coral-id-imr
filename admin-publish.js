@@ -125,12 +125,19 @@ async function pubAsk(note) {
   if (PUB_OPEN) return false;
   PUB_OPEN = true;
   let snap;
-  // the sheet's list, from the draft as it is now
+  // the sheet's list, from the draft as it is now. Never blind (REE-415): every part the draft changes has a line
+  // (pubSummary's last ones for a part no kind counts); a draft whose only change is the auto-sort's timings says so in one
+  // plain line (admin-publish-pure.js PUB_TIMES); nothing at all says so, with no Publish (PUB_NONE: save() asks only
+  // when pubParts finds a change).
   const list = () => {
     snap = JSON.stringify(DRAFT);
-    const rest = pubSummary(true);
-    return `${note ? `<p class="adm-pub-note">${esc(note)}</p>` : ''}${pubChanges().map(pubGroup).join('')}${
-      rest ? `<section class="adm-pub-g" data-pub="also"><h3>Also</h3><pre>${esc(rest)}</pre></section>` : ''
+    const G = pubChanges(),
+      rest = pubSummary(true),
+      times = pubTimesOnly(G, rest);
+    return `${note ? `<p class="adm-pub-note">${esc(note)}</p>` : ''}${
+      times ? `<p class="adm-pub-note plain" data-pub="times">${esc(PUB_TIMES)}</p>` : ''
+    }${G.map(pubGroup).join('')}${rest ? `<section class="adm-pub-g" data-pub="also"><h3>Also</h3><pre>${esc(rest)}</pre></section>` : ''}${
+      G.length || rest ? '' : `<p class="adm-pub-note plain" data-pub="none">${esc(PUB_NONE)}</p>`
     }`;
   };
   let body;
@@ -174,12 +181,17 @@ async function pubAsk(note) {
     };
     o.querySelector('[data-pub-cancel]').onclick = () => end(false);
     // A draft that changed since the list was drawn (a background run, another tab) is listed again, not sent unseen
-    o.querySelector('[data-pub-go]').onclick = () => {
+    // Nothing to send: no Publish, only Cancel
+    const go = o.querySelector('[data-pub-go]'),
+      none = () => (go.hidden = !!o.querySelector('[data-pub="none"]'));
+    go.onclick = () => {
       if (JSON.stringify(DRAFT) === snap) return end(true);
       const b = o.querySelector('.adm-pub-body');
       b.innerHTML = list();
       b.scrollTop = 0;
+      none();
     };
+    none();
     o.querySelector('.adm-pub-sheet').focus();
   });
 }
