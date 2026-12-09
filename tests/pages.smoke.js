@@ -2462,14 +2462,18 @@ async function replayAdoptCheck(base) {
       A('s3', 3, 'Acropora', 'Montipora', 'acropora-wide-745206089')
     ],
     mine = A('m1', 4, 'Acropora', 'Acropora', 'acropora-wide-745675208'),
-    // The stub's replay, and the app's own answers on top, under today's rules (the domain-score bar).
+    // The stub's replay, and the app's own answers on top, under today's rules (the domain-score bar; the player state
+    // the corals' rules version 19 switches on, with the served model and data.json's photo records, as the sheet's
+    // replay takes them: tests/stm.stub.js). The device holds that model, as one that read ?stm=1 does (init, STM_KEY).
+    {STM, sheetState} = require('./stm.stub.js'),
+    ST = sheetState('coral', [require('../data.json')]),
     rec = C.replayProgress(
       sheet.map(a => C.logRow(a, 'ana')),
-      {gen: RGEN}
+      {gen: RGEN, state: ST}
     ).ana.P,
     all = C.replayProgress(
       [...sheet, mine].map(a => C.logRow(a, 'ana')),
-      {gen: RGEN}
+      {gen: RGEN, state: ST}
     ).ana.P,
     // The sheet's copy, saved under the older rules (wrong bars), and this device's: the same plus its unsent answer.
     old = {
@@ -2525,7 +2529,7 @@ async function replayAdoptCheck(base) {
   const open = async (rv, core, sv = C.SHEET_FLOOR) => {
     const c = await bs.newContext({viewport: {width: 390, height: 800}, serviceWorkers: 'block'});
     await c.addInitScript(STUB, [rec, data, core ? C.RV + 1 : C.RV, sv]);
-    await c.addInitScript(init, [old, dev, mine, rv, data]);
+    await c.addInitScript(init, [old, dev, mine, rv, data, {v: C.STATE_TIME_SHEET, m: STM}]);
     await c.route(
       u => !u.href.startsWith(base),
       async r => {
@@ -2544,9 +2548,11 @@ async function replayAdoptCheck(base) {
     return [c, p];
   };
   const data = {'reefid-sync-coral-progress': JSON.stringify(old), 'reefid-sync-coral-quiz': '{"bon":false}'};
-  const init = ([old, dev, mine, rv, data]) => {
+  const init = ([old, dev, mine, rv, data, stm]) => {
     if (localStorage.getItem('test-init')) return;
     localStorage.setItem('test-init', '1');
+    // the player state's models, as a device keeps them from the ?stm=1 of a script that serves them (model.js STM_KEY)
+    localStorage.setItem('reefid-state-models', JSON.stringify(stm));
     localStorage.setItem('reefid-tour', '"done"');
     localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
     localStorage.setItem('reefid-nudge', '1');

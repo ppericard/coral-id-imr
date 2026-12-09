@@ -287,6 +287,12 @@ released.
   genus offsets `gd` of the hierarchical photo Elo (`{genus: [offset, weighed answers]}`, `photos` carrying each photo's
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
   rated with no guess rate. Served from the pooled statistics' snapshot (below); `&s=<subject>` asks another subject's.
+- `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `STATE_MODEL_`;
+  LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
+  subject's rules switch the state on, and only from the script of `core.js` `STATE_SHEET` (`sync.js` `loadStm`). From
+  v278 a model may carry its time block `t` (REE-406; its unit nodes in the same form), which the app and the admin
+  read only from the script of `core.js` `STATE_TIME_SHEET` (`core.js` `stateServed`): an older reply's models are read
+  without it.
 - `POST {readAnswers, token, aname, apin}` the anonymous answers for the admin (admin-only); with the caller's own name
   and code, the reply's `me` is the caller's own anonymous id. The salt is secret, in Script Properties `ANON_SALT`.
   With `lean`, the same rows in their lean form (below, "The lean answer log").
@@ -567,6 +573,15 @@ key names, no `_acct`; `sdSeen` after a load, `sdSaved` after a save, checked ag
    its checksum is the app's, else answers `delta` before counting or logging anything (the answer caps included); the
    app then loads again and sends its data whole until the script version changes (`SYNC.nd`: never a loop of refused
    deltas).
+   **The photo memory entry by entry** (`core.js` `DZ_DEEP`: `sm`, the global level's record, one entry per
+   observation met; REE-395): from the script of `DZ_SM_SHEET` on (rule D4; `sync.js` `dzDeep`), a record changed
+   goes in `p` without its memory, and `m: {unit: {sm: {p, d}}}` carries the observations that changed and the ones
+   gone, which the sheet applies to its own copy's memory (`dataPatch`) before the checksum decides as for every delta.
+   Taken only when the memory is an object on both sides and its patch is shorter; else the record goes whole, as to an
+   older script. With no photo memory (the player state switched off) the delta is the one of before, byte for byte
+   (`tests/smsave.test.js`). A save is then proportional to what the answer moved: with the state on in a measure
+   (`tools/syncperf.js`'s player, 1,500 answers, a memory of 400 observations), 16.0 KB of delta a save fell to 2.9 KB
+   (6.5 KB to 1.8 KB as sent, gzipped).
 3. **Gzipped**: `{z: base64(gzip)}` (`CompressionStream`) when longer than 1 KB, else `{lt: …}`; wrapped either way. A
    body the script cannot read answers `zip`, and the app sends it unpacked until the script version changes
    (`SYNC.nz`).
@@ -928,7 +943,10 @@ LEARNING.md). They are built incrementally, so a request never reads the whole A
 
 **Served from a snapshot.** `?stats=1` is served by `Code.gs` `statsServed_` from the snapshot (cached 20 minutes in
 parts, `statsS<VERSION>`), and by `stats_(true)` only while there is no valid snapshot (one made by this version, at most
-an hour old, after the last delete, merge or archive). `stats_` keeps its own cache (`stats17`).
+an hour old, after the last delete, merge or archive). `stats_` keeps its own cache (`stats17`), 10 minutes, in parts
+(`cacheBigPut_`: the corals' result is over the cache's 100 KB a value), stamped with the `Answers` tab's last row and
+the mark of its last rewrite (`STATS_DIRTY`): a saved answer, or a row moved or deleted, makes the next call build it
+again (REE-411).
 
 **The fold** (`statsFold_`, run from the 15-minute trigger after the leaderboard's replays: `statsFoldRun_`, skipped when
 the run is already 4 minutes old). It reads the rows after its cursor 2,000 at a time, at most 30,000 rows and 60 s a
@@ -1146,9 +1164,10 @@ a request), `Ms`, `Rows` and `Cols` (what a whole-tab read read; for a request, 
   and of its Id column (`read Answer ids`, `freshAnswers_`, `logAnswers_`), the photo statistics' build (`stats build`,
   a cache miss of `stats_`), every player's saved data (`read Progress data`, `datas_`), the leaderboard's replays
   (`board warm`), each run of the pooled statistics' fold (`stats fold`, its Rows the answer rows it read) and a read of
-  its snapshot (`read Stats`, a cache miss of `?stats=1`), and as a whole a completed `save`, an `anon save` that
-  logged, a `load`, a public `stats` request, the admin's readAnswers (`admin answers`) and each run of the 15-minute
-  `trigger` (`autoUpdate`).
+  its snapshot (`read Stats`, a cache miss of `?stats=1`), each admin request's `token check` (`gate_`: `caller_` and
+  `can_`), and as a whole a completed `save`, an `anon save` that logged, a `load`, a public `stats` request, the admin's
+  readAnswers (`admin answers`), readStats (`admin stats`, the photo ratings) and player list (`admin users`), and each
+  run of the 15-minute `trigger` (`autoUpdate`).
 - **Sampled per request**: 1 request in `TIM.EVERY` (50; a trigger run 1 in `TIM.EVERY_TRIGGER`, 16) keeps every row it
   measures at that weight; any other request keeps only an operation slower than `TIM.SLOW` (5 s; a trigger run
   `TIM.SLOW_TRIGGER`, 60 s) at weight 1; at most `TIM.ROWS` (8) rows a request. The rows wait in memory and are written

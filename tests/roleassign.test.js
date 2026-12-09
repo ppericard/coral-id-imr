@@ -138,7 +138,8 @@ test('the roles migration: each group its roles and assignments, every account t
     snaps.find(x => x[4] === auid(s, 'Pat'))[6],
     [...['players', 'settings', 'grant'].map(r => R(r)), 'admin@platform'].join(',')
   );
-  assert.ok(!JSON.stringify(s.sheets.Audit.rows).match(/Pat|Hal|Cid|Tom/), 'ids only');
+  // A name as a word of a cell, never as letters inside a random code hash (base64 can spell "Tom").
+  assert.ok(!s.sheets.Audit.rows.flat().some(c => /(^|[\s,:;()])(Pat|Hal|Cid|Tom)($|[\s,:;()])/.test(String(c))), 'ids only');
   // Once; the cells stay, read by nothing.
   assert.strictEqual(run(s, 'ONCE_.roles()'), 'already made by a change to the rights');
   s.sheets['Group settings'].rows[2][6] = R('settings');

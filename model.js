@@ -385,7 +385,8 @@ function takeBack(n, need, pics, held, ok) {
 // k: the question's plausible choices (plausibleK; 2 for an Again or a duel, Infinity typed), so the photo is aimed for
 // PICKD.P in that format (aimOff); f: its format (core.js fmtOf: 'k4', 'again', 'duel', 'typed'…), whose offset the aim
 // takes (fmtOff, the subject's pfmt). keep: the photos it may show, when not all of them (Find the X: the tiles).
-function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
+// alt: how many other observations to offer beside the one drawn (the bracket's offers: quiz.js planPhoto), as alts.
+function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   const g = GX(n),
     two = g.levels === 2,
     need = two ? ['wide', 'macro'] : ['wide', 'medium', 'macro'];
@@ -570,29 +571,82 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null) {
     hardF = rareCap(keys, sc, k => hs[k]);
     if (hardF < 1) keys.forEach(k => (sc[k] *= 1 - hs[k] + hardF * hs[k]));
   }
-  const o = top ? obs[wpick(keys, k => sc[k])] : keys.length ? obs[pick(keys)] : {};
-  const one = v => {
-    const L = o[v] || [];
-    return L.length ? {...wpick(L, w), view: v} : null;
-  };
+  const k0 = top ? wpick(keys, k => sc[k]) : keys.length ? pick(keys) : null;
   const lab = v => (two && v === 'macro' ? 'close' : v);
-  const has = need.filter(v => (o[v] || []).length);
-  if (single || has.length === 1) {
-    // A calibration question shows the view whose photo the players have answered least.
-    const v = !has.length ? null : calQ ? wpick(has, x => Math.max(...o[x].map(p => w(p) * D.get(p).cb ** 2))) : pick(has);
-    if (v) {
-      const p = one(v);
-      return {shown: [{...p, view: lab(v)}], hint: null, reveal: has.filter(x => x !== v).map(x => ({...pick(o[x]), view: lab(x)}))};
+  // The question observation o gives: its photos as shown.
+  const shownOf = o => {
+    const one = v => {
+      const L = o[v] || [];
+      return L.length ? {...wpick(L, w), view: v} : null;
+    };
+    const has = need.filter(v => (o[v] || []).length);
+    if (single || has.length === 1) {
+      // A calibration question shows the view whose photo the players have answered least.
+      const v = !has.length ? null : calQ ? wpick(has, x => Math.max(...o[x].map(p => w(p) * D.get(p).cb ** 2))) : pick(has);
+      if (v) {
+        const p = one(v);
+        return {shown: [{...p, view: lab(v)}], hint: null, reveal: has.filter(x => x !== v).map(x => ({...pick(o[x]), view: lab(x)}))};
+      }
+      return {shown: [], hint: null};
     }
-    return {shown: [], hint: null};
+    // Two-level genera (e.g. Plerogyra, mushroom corals) show colony + close-up, with no hint.
+    if (two) {
+      const m = one('macro');
+      return {shown: [one('wide'), m && {...m, view: 'close'}].filter(Boolean), hint: null};
+    }
+    // A colony with only closer + corallites shows the closer view, the corallites as the hint.
+    return {shown: [one('wide'), one('medium')].filter(Boolean), hint: one('macro')};
+  };
+  const first = shownOf(k0 === null ? {} : obs[k0]);
+  if (!alt || !top) return first;
+  // The other offers of this question (alt of them at most): other observations by the same weights, each drawn once, after
+  // the first so the first is the one draw's own on a seed. alts lists them all, the first included; gen, the generator's
+  // record of them (genRec), what a reading of the answers weighs them by.
+  const alts = [first],
+    took = new Set([k0]);
+  for (let i = 0; i < alt && keys.some(k => sc[k] > 0 && !took.has(k)); i++) {
+    const k = wpick(keys, x => (took.has(x) ? 0 : sc[x]));
+    took.add(k);
+    alts.push(shownOf(obs[k]));
   }
-  // Two-level genera (e.g. Plerogyra, mushroom corals) show colony + close-up, with no hint.
-  if (two) {
-    const m = one('macro');
-    return {shown: [one('wide'), m && {...m, view: 'close'}].filter(Boolean), hint: null};
+  return {...first, alts, gen: genRec(keys, sc, [...took], mem, calQ)};
+}
+// The offer generator's version (the record's gv): raised by one whenever the way photoSet samples a question's offers
+// changes (the weights sc, the draws without replacement), or what the record says of it, so a reading never mixes two
+// generators' chances.
+const GEN_V = 1;
+// An observation's tag in the record (ob): 5 characters of a hash of its key (p.o, else p.f), which a reader matches against
+// the unit's observations (tools/studies/ree395/selrecord.js) instead of the key itself (an iNaturalist URL).
+const obsTag = k => hash53(String(k)).slice(-5).padStart(5, '0');
+// The generator's record of a question's offers (photoSet; logged as the record's g, core.js genPack): gv its version, ob the
+// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's share of the weight still
+// left when it was drawn (its weight sc, given the question's single-view and calibration coins, over the weights of the
+// observations not yet drawn), its chance to be drawn then: each draw takes an offer by its weight among those left, so
+// the chance of the offers in their order is the product of these factors, and in any order follows from them
+// (tools/studies/ree395/selrecord.js setChance), offline. Each factor is rounded on its own (4 significant digits), so
+// none divides by a remainder the rounding of the others swamps near the pool's end (Codex on #1830, comment
+// 4831461931: shares of the whole .75, .24, .0092 read the third offer's chance 0.92 for 1); mb each one's photo memory
+// for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once, 3 right
+// twice or more), one digit an offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE). One pass over the weights: it runs on every
+// question the bracket builds, the Wrasses' 3,800 photos included (Codex on #1830: the inclusion chances, every ordered
+// pair of observations, cost about 200 ms there).
+function genRec(keys, sc, took, mem, calQ) {
+  let W = 0;
+  for (const k of keys) if (sc[k] > 0) W += sc[k];
+  // the weight left before each draw: W less the offers drawn before it (at least the offer's own, against round-off)
+  const wk = k => Math.max(0, sc[k] || 0),
+    si = [];
+  for (const k of took) {
+    si.push(Number((wk(k) / Math.max(W, wk(k))).toPrecision(4)));
+    W -= wk(k);
   }
-  // A colony with only closer + corallites shows the closer view, the corallites as the hint.
-  return {shown: [one('wide'), one('medium')].filter(Boolean), hint: one('macro')};
+  return {
+    gv: GEN_V,
+    ob: took.map(obsTag),
+    si: si[0] > 0 ? si : undefined,
+    mb: took.map(k => memBucket(mem[k])).join(''),
+    cq: calQ ? 1 : undefined
+  };
 }
 // Whether photoSet(n) shows a photo, told without drawing one (app.js pool asks it of every unit several times a
 // question, and a draw costs a millisecond or more on a big fish family): photoSet shows one exactly when some photo of
@@ -2138,7 +2192,7 @@ function nextTarget(list, draw = weighted) {
 // SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
 // version's line: docs/LEARNING.md "Selection in shadow").
 const SHADOW = 1;
-const SEL_V = 3;
+const SEL_V = 4;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
@@ -2324,12 +2378,22 @@ const plannedP = (t, chs, k, typed, shown, mq = 'quiz' + (k < 4 ? '|k' + k : '')
     ),
     th = ability(t),
     d = x.d0 + x.fam;
-  return {pp: fullP(th, d + x.cf, x.df, k, x.R), po: fullP(th, d, x.df, k, x.R), th, d, df: x.df};
+  return {pp: fullP(th, d + x.cf, x.df, k, x.R), po: fullP(th, d, x.df, k, x.R), th, d, df: x.df, cf: x.cf, k, R: x.R};
+};
+// plannedP's reply for another offer of a question already planned (a: its reply for the first offer): the same unit,
+// choices, format and recall on the photos shown, so only the photos' terms are read again, the scorer's own (core.js
+// scoreInputs d0 and fam, rounded as scoreIn rounds them). plannedP gives the same numbers for it, at more reads.
+const offerP = (t, a, shown) => {
+  const d0 = (shown.length === 1 ? PICKD.SINGLE : 0) + shown.reduce((s, p) => s + photoDiff(t, p), 0) / Math.max(1, shown.length),
+    d = Math.round(d0 * 1000) / 1000 + Math.round((famOf(t, shown) || 0) * 1000) / 1000;
+  return {...a, d, pp: fullP(a.th, d + a.cf, a.df, a.k, a.R), po: fullP(a.th, d, a.df, a.k, a.R)};
 };
 // The selection record (core.js SEL_KEYS, selCheck; docs/reviews/2026-12-02-selection-record-design.md section 2.1), its keys
 // in their order: v the policy version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the
 // prediction as scored, wa an Again's waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the
-// pool's stamp. A key with no value is left out.
+// pool's stamp; from the bracket served (quiz.js brkServe): of its offers' chances (tb, the target off the aim, is no
+// longer sent since the running balance was cut; the sheet still keeps it),
+// bf why it could not bracket, s0 and r0 what the baseline rule would have served. A key with no value is left out.
 const selRec = o => Object.fromEntries(SEL_KEYS.filter(k => o[k] !== undefined && o[k] !== '').map(k => [k, o[k]]));
 const r2 = x => Math.round(x * 100) / 100;
 // The shadow of one ordinary draw (quiz.js planPhoto): t the unit served, list the units the draw chose among (the list
@@ -2338,13 +2402,14 @@ const r2 = x => Math.round(x * 100) / 100;
 // {rec, po, ...}: the record (route draw) and the served offer's chance, and for a test the offers and each selector's reply.
 // The shortlist reads the reach the draw just computed (DRAWN), else computes it; the random numbers are seeded from the
 // answers count and the served unit.
-function shadowDraw({t, list, play, at, last4, shown, chs, k, typed}) {
+function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null}) {
   if (!SHADOW || !shown.length) return null;
   const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
     rc = DRAWN && DRAWN.list === list ? DRAWN.rc : list.reduce((m, n) => (weight(n, dp, m), m), new Map()),
     rng = seededRng(seedOf(`${SUBJ.id}|${at}|${t}|${SEL_V}`)),
     {T, Tp, eased} = shadowAim(),
-    sv = plannedP(t, chs, k, typed, shown),
+    // pl: the served question's planned prediction when the bracket already read it (quiz.js brkServe)
+    sv = pl || plannedP(t, chs, k, typed, shown),
     served = {
       n: t,
       p: sv.po,
@@ -2369,6 +2434,86 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed}) {
     });
   return {rec, po: sv.po, offers, A, B};
 }
+// The bracket, the rule served (docs/LEARNING.md "The bracket"; the decision: docs/decisions/2026-12-07-bracket-served.md).
+// A question of the photo quiz's ordinary draw, an Again or a duel slipped in is built as several complete offers (the same
+// unit, format and choices, each on another observation: photoSet alt), each scored with the full prediction (plannedP's
+// pp); the one served is chosen so that its expected chance is the aim, question by question:
+// - the target Ts is the aim in force (shadowAim's T', the opening hold's ease in it), per question: nothing is carried
+//   from one question to the next (bracketAim). A running balance was cut under rule W27 (Codex's third finding on it):
+//   a planned question dropped or redrawn could leave its count behind;
+// - among the offers within SHADOW_BAND of T, the nearest below Ts (L) and the nearest at or above it (H) are mixed, H with
+//   the chance (Ts - pL) / (pH - pL), so the expected chance is Ts (bracketPick); with one side only, the nearest to Ts on
+//   it (fb one);
+// - with no offer in the band, the likeliest is served when all are too hard (fb hard) or the offers lie on both sides
+//   (gap), the least likely when all are too easy (easy); but an Again or a duel whose offers are all too hard is not
+//   served (bracketServes; quiz.js planPhoto: the Again waits in its queue, as a pair out of reach does). The unit of the
+//   ordinary draw is the draw's (weight, with its soft reach), so a unit out of reach is still asked now and then, under
+//   the aim, and its record says so (bf). An Again or a duel is built through photoSet as any question (its reserved
+//   photos taken back included) and judged on its built offers: no preflight (cut under rule W27, its second finding).
+// SERVE 0 serves today's rule again (the frozen baseline: one draw a question, the Again and the duel served as proposed);
+// with SERVE 1 the record keeps what that rule would have served on the same proposals (s0, r0).
+const SERVE = 1;
+const bracketOn = () => !!SERVE;
+// The aim the bracket reads: T, T' and eased as shadowAim's, Ts the target of this question: the aim in force.
+const bracketAim = () => {
+  const A = shadowAim();
+  return {...A, Ts: A.Tp};
+};
+// The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket, L
+// and H the two offers it mixes}.
+// rnd: the game's random numbers (one read, in a bracket only). One pass, plain reads: it runs on every question.
+const bracketPick = (ps, T, Ts, rnd = Math.random) => {
+  // L, H: the nearest offer in the band below Ts, and at or above it; top, low: the likeliest and the least likely of all
+  let L = -1,
+    H = -1,
+    top = 0,
+    low = 0,
+    below = false,
+    above = false;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    if (p > ps[top]) top = i;
+    if (p < ps[low]) low = i;
+    if (p < T) below = true;
+    else if (p > T) above = true;
+    if (Math.abs(p - T) > SHADOW_BAND + 1e-9) continue;
+    if (p < Ts) {
+      if (L < 0 || p > ps[L]) L = i;
+    } else if (H < 0 || p < ps[H]) H = i;
+  }
+  if (L >= 0 && H >= 0) {
+    const ph = (Ts - ps[L]) / (ps[H] - ps[L]);
+    return {i: rnd() < ph ? H : L, fb: '', ph, L, H};
+  }
+  if (L >= 0 || H >= 0) return {i: L >= 0 ? L : H, fb: 'one'};
+  return below && above ? {i: top, fb: 'gap'} : below ? {i: top, fb: 'hard'} : {i: low, fb: 'easy'};
+};
+// Each of n offers' chance to be served given the set, from the pick pk (bracketPick): in a bracket, H's ph and L's 1 - ph;
+// otherwise 1 for the offer picked, which no random number chose. The record's sv.
+const servedChances = (n, pk) => {
+  const sv = new Array(n).fill(0);
+  if (pk.fb === '') {
+    sv[pk.H] = pk.ph;
+    sv[pk.L] = 1 - pk.ph;
+  } else sv[pk.i] = 1;
+  return sv;
+};
+// Whether an Again or a duel is served on its pick: unless all its offers are under the band (fb hard), the case the
+// bracket is there for. One whose offers are all above the band is served as the ordinary draw would serve it (the least
+// likely, fb easy; the likeliest of a gap): a contrast question too easy for the band is no question under the aim.
+const bracketServes = pk => pk.fb !== 'hard';
+// What a look-alike pair weighs in the duel slipped into the photo quiz under the bracket (quiz.js duelPick): its two
+// units' draw weights, times the pair's confusion score for this player (confOf: everyone's mix-up rate on the pair as the
+// prior, the player's own answers on it on top), in place of the baseline's steps of 3, 2 and 1.
+// For one draw over many pairs, with nothing written during it: each unit's weight read once, the pairs' pooled scores
+// through one read of their views (pooledConfFn).
+const pairWorthFn = () => {
+  const dp = typeof drawPhotos.fn === 'function' ? drawPhotos.fn() : drawPhotos,
+    pc = pooledConfFn(),
+    W = new Map(),
+    w = n => (W.has(n) ? W.get(n) : W.set(n, weight(n, dp)).get(n));
+  return (a, b) => (w(a) + w(b)) * confOf(a, b, pc);
+};
 // Player ability per genus (s.th), on the photo difficulty's scale (0 = an average photo): an Elo step after each answer
 // with a volatility (Glicko-2): core.js ELO, abilityOf, eloStep, shared with the sheet's replay. A genus never answered
 // starts from the player's global level (core.js playerStart), so a strong player gets traps, single views and harder
@@ -2431,6 +2576,41 @@ let PFMT = fmtsOf(store.get('reefid-photo-stats', {}));
 // format at 0 (the app's own expectation before any fit, core.js FMT), never with a coral offset.
 const PFMT0 = Object.freeze({});
 const pfmt = () => (SUBJ.offsets ? PFMT : PFMT0);
+// The player state's served models (core.js STATE_SHEET; docs/LEARNING.md "The player state", its switch): {v: the reply's
+// script version, m: {subject: model}} from the sheet's ?stm=1 reply (sync.js loadStm), kept on the device (STM_KEY);
+// null before any such reply. Read from the kept copy at its first use (pstm), then set by each reply.
+const STM_KEY = 'reefid-state-models';
+const pstmOf = x => (x && typeof x === 'object' && x.m && typeof x.m === 'object' ? {v: Number(x.v) || 0, m: x.m} : null);
+let PSTM;
+const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get(STM_KEY, null))) : PSTM);
+// Every subject's model, from a script that serves it (STATE_SHEET, rule D4), its time block (M.t) only from the script
+// that serves that (STATE_TIME_SHEET: core.js stateServed); null otherwise.
+const stateModels = () => (x => (x ? stateServed(x.m, x.v) : null))(pstm());
+// The model the subject on screen scores with: only while its rules switch the state on (core.js stateOn) and the model
+// came from a script that serves it and is the fit its rules version names (core.js stateModelOf); null otherwise, and the
+// game scores with the Elo as before.
+const stateM = (S = SUBJ) => {
+  if (!S || !stateOn(S.id)) return null;
+  const M = stateModelOf(S.id, rvOf(S.id), stateModels());
+  return M && typeof M === 'object' && M.p && typeof M.c === 'number' ? M : null;
+};
+// The state's inputs of a question (core.js scoreInputs model.state, stateQuestion): x as scoreInputs has it (t, mq,
+// chs, seen); the first-launch answer in force (startEff) sets where a new player's root starts. null while off.
+const stateQ = x => {
+  const M = stateM();
+  return M ? stateQuestion(M, x.t, fmtOf(x.mq, (x.chs || []).length), x.seen, startEff(startOf()) || '') : null;
+};
+// The subject's photo records as a replay under the state reads them (core.js statePhotoMap; sync.js replayAdopt).
+const statePm = () =>
+  statePhotoMap([DATA && DATA.gen, DATA && (DATA.x || {}).gen, typeof TREEU !== 'undefined' && TREEU ? TREEU.gen : null]);
+// The readers' scale of the subject's level shown (core.js eloShow): the global level's own (sc, written by the state's
+// answers) when it has one; while the state is on for the subject, the served model's (another player's level on a
+// board); else none, today's display.
+const eloSc = (G, S = SUBJ) => {
+  if (G && Array.isArray(G.sc)) return G.sc;
+  const M = stateM(S);
+  return M ? stateSc(M) : null;
+};
 // Progress saved before the photo memory, recalculated once and silently (core.js memRecalc): every genus record not
 // marked yet (s.pm), at load, after each pull of the synced progress (sync.js mergeSaved), and in quiz.js answer before a
 // record's first answer. Saved and synced when it changed anything.

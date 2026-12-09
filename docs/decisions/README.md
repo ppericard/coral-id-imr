@@ -58,7 +58,15 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-08 | [The photo memory of the player state: built, switched off, and what its replay says before the switch](2026-12-08-photo-memory-part.md) | #1834 |
+| 2026-12-08 | [The player state served and read everywhere, its switch still off](2026-12-08-player-state-served.md) | #1837 |
+| 2026-12-08 | [The player state of the engine's rewrite: built in the core, switched off, judged by a replay before anything is served](2026-12-08-player-state-switched-off.md) | #1831 |
+| 2026-12-08 | [The player state switched on for the corals, the fish and the sea slugs, by one rules version each](2026-12-08-player-state-switched-on.md) | #1846 |
+| 2026-12-08 | [Response time in the player state: the seconds and the enlarging mark observed beside the answer, the player-side links waiting for a decision](2026-12-08-response-time-in-the-state.md) | #1842 |
+| 2026-12-07 | [The bracket served: a question's offers scored with the full prediction, the one served chosen to hold the aim](2026-12-07-bracket-served.md) | #1825 |
+| 2026-12-07 | [The full selection record: the offer generator's version, offers, sampling and serving chances and memory logged per question, in one text](2026-12-07-selection-record-generator.md) | #1830 |
 | 2026-12-07 | [Species notes: one optional record per unit for its species, and a sourced line under the instance's ID tips](2026-12-07-species-notes.md) | #1823 |
+| 2026-12-07 | [The taxonomic tree above the units: one reference's full lineage, every level inert until a fit shows it informs](2026-12-07-taxonomic-lineage-inert.md) | #1827 |
 | 2026-12-05 | [The missed-photo weight in the draw capped at 1: a photo already shown never weighs more than with no memory](2026-12-05-missed-photo-weight-cap.md) | #1816 |
 | 2026-12-05 | [The per-player reserve's take-back: practice takes a species' reserved photos back once it has no other new one](2026-12-05-reserve-take-back.md) | #1821 |
 | 2026-12-04 | [The hunts: harder look-alike, young, phase and rare-species achievements in a section of their own, and Usual suspects](2026-12-04-fish-hunts.md) | #1769 |

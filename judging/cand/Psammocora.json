@@ -99,6 +99,34 @@
     "multi"
    ],
    "note": "Lobes in the middle of a reef scene with Pocillopora and Acropora"
+  },
+  "psammocora-cand-771874197": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Other corals crowd the edges of the frame"
+  },
+  "psammocora-cand-771874204": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best"
+  },
+  "psammocora-cand-771874223": {
+   "view": "macro",
+   "quality": 2,
+   "form": "S",
+   "keep": "alt"
+  },
+  "psammocora-cand-771874225": {
+   "view": "macro",
+   "quality": 3,
+   "form": "S",
+   "keep": "best"
   }
  }
 }

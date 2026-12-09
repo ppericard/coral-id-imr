@@ -88,7 +88,7 @@ test('achRunIn: the photo quiz only; quiz.js passes the game to achAfter, a slip
   assert.match(quiz, /recordAnswer\(\{\n\s+cur,/, 'answer() passes its cur');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'live.js'), 'utf8'), /recordAnswer\(\{\n\s+cur: 'live',/, 'liveLog passes live');
   // planPhoto's duel slipped into the photo quiz is asked under the quiz's own cur (so it counts as a Quiz answer).
-  assert.match(quiz, /\[cur, t, shuffle\(pair\.slice\(\)\), `Look-alikes: /, 'a slipped-in duel keeps cur');
+  assert.match(quiz, /Object\.assign\(\[cur, t, chs, `Look-alikes: /, 'a slipped-in duel keeps cur');
 });
 
 // A subject whose achievements read no feats (SUBJECTS achFeats unset: the fish): its answers neither extend nor break
