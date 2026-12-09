@@ -164,7 +164,7 @@ function stats_(read, sid){
   // such as constructor or __proto__ logged before word_ refused them is an entry like any other, never an inherited one.
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
   const cache = CacheService.getScriptCache(), mark = statsMark_(), hit = statsHit_(cache, sid, statsStamp_(sh ? sh.getLastRow() : 0, mark));
-  if (hit) { const v = JSON.parse(hit); if (!read || v.chk) return v; }
+  if (hit) { let v = null; try { v = JSON.parse(hit); } catch (e) {} if (v && (!read || v.chk)) return v; }  // unreadable: made again
   const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   if (!sh || sh.getLastRow() < 2) return out;
   // One player whatever the capitalisation of the name (find_ and hash_ match names case-blind; aid_ lowercases too).

@@ -215,8 +215,8 @@ test('the real pools fit the script cache in parts: fish photos are checked, a f
   assert.strictEqual(rated(st, bfly), 0, 'a fish photo under a coral genus rates nothing');
   assert.strictEqual(st.skip.photos, 12);
   // Cached in parts, each under 100 KB: read again without any file fetched.
-  assert.match(String(s.cache['pool4fish~s']), /^#\d+$/);
-  assert.ok(Number(s.cache['pool4fish~s'].slice(1)) >= 4);
+  assert.match(String(s.cache['pool4fish~s']), /^#\d+@[0-9a-z]+$/);
+  assert.ok(parseInt(s.cache['pool4fish~s'].slice(1), 10) >= 4);
   const before = JSON.stringify(n);
   drop();
   st = s.post({readStats: 1, token: TOK});
@@ -247,7 +247,7 @@ test('the real pools fit the script cache in parts: fish photos are checked, a f
     'photos not of the unit shown: ' + s.ctx.aid_('Ivy') + ' (12 of 12 answers)'
   ]);
   // A part gone from the cache: the pool is read again, never a part taken for the whole.
-  delete s.cache['pool4fish~s#1'];
+  delete s.cache[Object.keys(s.cache).find(x => x.startsWith('pool4fish~s#1@'))];
   drop();
   assert.strictEqual(rated(s.post({readStats: 1, token: TOK}), bfly), 0);
   assert.strictEqual(n['fish-photos.json'], 2);
@@ -273,7 +273,7 @@ test('a species unit (s:<id>) is its family for the photo check; the parents cac
   // A pool cached by the script before (no species parent): never read.
   s.cache.pool3fish = JSON.stringify({p: FP, u: {}});
   const idx = s.ctx.photoIdx_('fish');
-  assert.match(String(s.cache['pool4fish~s']), /^#\d+$/);
+  assert.match(String(s.cache['pool4fish~s']), /^#\d+@[0-9a-z]+$/);
   assert.strictEqual(s.ctx.photoCheck_(idx, 'fish', sp, [dam]), 'ok');
   assert.strictEqual(s.ctx.photoCheck_(idx, 'fish', sp, [bfly]), 'other');
   // A species by its scientific name (sci:<id>, core.js treeSpUnits 'sci'): its genus, so its family, for the photo check.
@@ -296,11 +296,11 @@ test('a value over the cache limit is put in parts and read back whole; a lost p
     c = s.ctx.CacheService.getScriptCache(),
     v = 'é'.repeat(31999) + '\u{1F41F}' + 'x'.repeat(70000);
   s.ctx.cacheBigPut_(c, 'big', v, 60);
-  assert.strictEqual(s.cache.big, '#4');
+  assert.match(s.cache.big, /^#4@[0-9a-z]+$/, 'four parts, under the write’s own generation');
   assert.strictEqual(s.ctx.cacheBigGet_(c, 'big'), v, 'a character on a cut stays whole');
   s.ctx.cacheBigPut_(c, 'small', '{"a":1}', 60);
   assert.strictEqual(s.ctx.cacheBigGet_(c, 'small'), '{"a":1}');
-  delete s.cache['big#2'];
+  delete s.cache['big#2@' + s.cache.big.split('@')[1]];
   assert.strictEqual(s.ctx.cacheBigGet_(c, 'big'), null);
 });
 
@@ -414,7 +414,7 @@ test('a replay under the script lock fetches no photo pool when cold; the public
   assert.ok(!s.cache['pool4fish~s'] && !s.cache.pool4coral);
   for (const k of Object.keys(s.cache)) if (k.startsWith('stats')) delete s.cache[k];
   assert.strictEqual(s.get({stats: '1'}).ok, true);
-  assert.match(String(s.cache['pool4fish~s']), /^#\d+$/, 'the public stats cached the pools');
+  assert.match(String(s.cache['pool4fish~s']), /^#\d+@[0-9a-z]+$/, 'the public stats cached the pools');
   assert.ok(n['fish-photos.json'] === 1 && n['curation.json'] >= 1);
 });
 
@@ -438,7 +438,7 @@ test('unchecked stats made under the lock are never served as checked by the pub
   // The public stats: the pools read, the ratings checked, cached as checked.
   const pub = s.get({stats: '1'});
   assert.strictEqual(rated(pub, bfly), 0, 'the fish photo under a coral genus rates nothing');
-  assert.match(String(s.cache['pool4fish~s']), /^#\d+$/);
+  assert.match(String(s.cache['pool4fish~s']), /^#\d+@[0-9a-z]+$/);
   assert.strictEqual(cached17(s).chk, 1);
   assert.strictEqual(rated(s.post({readStats: 1, token: TOK}), bfly), 0);
   // A replay under the lock now takes the checked stats from the cache.

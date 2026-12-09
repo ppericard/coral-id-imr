@@ -123,7 +123,7 @@ test('stats_ over 100 KB is cached in parts: the next readStats reads no answer 
   const a = cells(s, () => s.post({readStats: 1, token: TOK}));
   assert.ok(a.n > 0 && JSON.stringify(a.out).length > 100000, 'over the cache limit: ' + JSON.stringify(a.out).length);
   const head = Object.keys(s.cache).find(k => k.startsWith('stats17') && !k.includes('#'));
-  assert.ok(head && /^#\d+$/.test(s.cache[head]), 'kept in parts: ' + s.cache[head]);
+  assert.ok(head && /^#\d+@[0-9a-z]+$/.test(s.cache[head]), 'kept in parts: ' + s.cache[head]);
   const b = cells(s, () => s.post({readStats: 1, token: TOK}));
   assert.strictEqual(b.n, 0, 'served from the cache');
   assert.strictEqual(JSON.stringify(b.out), JSON.stringify(a.out), 'byte-identical');
@@ -182,4 +182,85 @@ test('the player list, the photo ratings and the token check are timed, with no 
   // A refused token is timed too, and answered as before.
   const no = s.post({users: 1, token: 'nope'});
   assert.deepStrictEqual([no.ok, no.error], [false, 'token']);
+});
+
+// A cache whose putAll runs `mid` once its parts are in and before the header is (Code.gs cacheBigPut_), as another
+// request reading between a write's two steps would.
+const midCache = () => {
+  const box = {mid: null};
+  return {
+    box,
+    extend: ctx => {
+      const orig = ctx.CacheService.getScriptCache;
+      ctx.CacheService.getScriptCache = () => {
+        const c = orig();
+        return Object.assign({}, c, {
+          putAll: (o, t) => {
+            c.putAll(o, t);
+            if (box.mid) box.mid();
+          }
+        });
+      };
+    }
+  };
+};
+
+test('cacheBigPut_: a reader between a write’s parts and its header takes the old value whole or nothing, never a mix (Codex on #1847)', () => {
+  const m = midCache(),
+    s = loadCodeGs({extend: m.extend}),
+    c = run(s, 'CacheService.getScriptCache()'),
+    get = () => s.ctx.cacheBigGet_(c, 'big'),
+    put = v => s.ctx.cacheBigPut_(c, 'big', v, 600);
+  const A = 'a'.repeat(70000) + '|A',
+    B = 'b'.repeat(40000) + '|B',
+    D = 'd'.repeat(130000) + '|D';
+  put(A);
+  assert.strictEqual(get(), A);
+  for (const next of [B, D, 'short', A]) {
+    const before = get(),
+      seen = [];
+    m.box.mid = () => seen.push(get());
+    put(next);
+    m.box.mid = null;
+    seen.forEach(v => assert.ok(v === before || v === null, 'mid-write: ' + String(v).slice(-8) + ' of ' + String(v).length));
+    assert.strictEqual(get(), next);
+    // The parts of the value before are gone once the new header is in; only the new value's (if any) are left.
+    const parts = Object.keys(s.cache).filter(k => k.startsWith('big#'));
+    assert.strictEqual(parts.length, next.length > 32000 ? Math.ceil(next.length / 32000) : 0, parts.join(' '));
+  }
+  // A header without a generation (the script before) is missing, never read over another write's parts.
+  s.cache.big = '#2';
+  s.cache['big#0'] = 'x';
+  s.cache['big#1'] = 'y';
+  assert.strictEqual(get(), null);
+});
+
+test('stats_ rebuilt while another request reads it: the reader gets the old reply, a miss or the new one, never an error', () => {
+  const m = midCache(),
+    s = sheet(2400, {extend: m.extend}),
+    c = run(s, 'CacheService.getScriptCache()');
+  dropStats(s);
+  const a = s.post({readStats: 1, token: TOK}),
+    stampA = run(s, 'statsStamp_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Answers").getLastRow(), statsMark_())');
+  const cachedA = s.ctx.statsHit_(c, '', stampA);
+  assert.deepStrictEqual(JSON.parse(cachedA).photos, a.photos);
+  s.post({name: 'Zubrel', pin: '1234', data: {}, summary: {}, answers: [ans('Zubrel', 9001)]});
+  const stampB = run(s, 'statsStamp_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Answers").getLastRow(), statsMark_())'),
+    seen = [];
+  m.box.mid = () => seen.push([s.ctx.statsHit_(c, '', stampA), s.ctx.statsHit_(c, '', stampB)]);
+  const b = s.post({readStats: 1, token: TOK});
+  m.box.mid = null;
+  assert.ok(seen.length >= 1, 'read mid-write');
+  seen.forEach(([x, y]) => {
+    assert.ok(x === null || x === cachedA, 'the old stamp: the old reply or nothing');
+    assert.strictEqual(y, null, 'the new stamp: nothing until the header is in');
+  });
+  assert.ok(b.ok && JSON.stringify(b.photos) !== JSON.stringify(a.photos));
+  assert.deepStrictEqual(JSON.parse(s.ctx.statsHit_(c, '', stampB)).photos, b.photos, 'the new reply, whole, once written');
+  // An unreadable cached value (whatever the cause) is a miss: built again, the same bytes as a cold build.
+  const k = run(s, 'statsKey17_()');
+  dropStats(s);
+  s.cache[k] = stampB + '{"ok":true,"photos":{"cut';
+  const r = s.post({readStats: 1, token: TOK});
+  assert.strictEqual(JSON.stringify(r), JSON.stringify(b));
 });

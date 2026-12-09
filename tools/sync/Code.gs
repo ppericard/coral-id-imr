@@ -1290,7 +1290,7 @@ function subjRpl_(sid, force){
   const S = CORE_.subjectOf(sid), X = subjCur_(sid, force);
   if (!X || !(S.replayed && typeof S.replayed.gen === 'function')) return null;
   const c = CacheService.getScriptCache(), k = SGEN_ + ckey_(S) + ':' + X.fp, tk = STREE_ + ckey_(S) + ':' + X.fp, vk = SVAR_ + ckey_(S) + ':' + X.fp, hit = cacheBigGet_(c, k);
-  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) return JSON.parse(hit);
+  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) { try { return JSON.parse(hit); } catch (e) {} }  // unreadable: made again
   const files = (S.pool || {}).files || [], d = mainJson_(subjFile_(S));
   if (!d) return null;
   const cur = S.admin && S.admin.cur ? {[S.admin.cur]: {content: X.c}} : {content: X.c},
@@ -1653,7 +1653,7 @@ function stats_(read, sid){
   // such as constructor or __proto__ logged before word_ refused them is an entry like any other, never an inherited one.
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
   const cache = CacheService.getScriptCache(), mark = statsMark_(), hit = statsHit_(cache, sid, statsStamp_(sh ? sh.getLastRow() : 0, mark));
-  if (hit) { const v = JSON.parse(hit); if (!read || v.chk) return v; }
+  if (hit) { let v = null; try { v = JSON.parse(hit); } catch (e) {} if (v && (!read || v.chk)) return v; }  // unreadable: made again
   const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   if (!sh || sh.getLastRow() < 2) return out;
   // One player whatever the capitalisation of the name (find_ and hash_ match names case-blind; aid_ lowercases too).
@@ -5123,25 +5123,35 @@ function pools_(only, ups){
   return out;
 }
 // A value over the script cache's 100 KB a value (Apps Script CacheService) is put in parts of CACHE_PART
-// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i, then k as '#<parts>'; one part gone and it is
-// read as missing (null), so the caller builds it again. A short value is put as it is (a value never starts with '#').
+// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i + '@' + g, then k as '#<parts>@<g>'. g, the
+// write's own generation, is new at each put: two requests writing the same key at once, or a reader between a write's
+// parts and its header, never make one value of two writes' parts (REE-411, Codex on #1847): a reader takes the header's
+// generation's parts or nothing. One part gone and it is read as missing (null), so the caller builds it again; a header
+// without a generation (a script before) is missing too. Once the new header is in, the parts the old one named are
+// removed (a reader still on them then misses). A short value is put as it is (a value never starts with '#').
 const CACHE_PART = 32000;
+const cacheBigKeys_ = (k, h) => { const m = /^#(\d+)@([0-9a-z]+)$/.exec(String(h || '')); return m ? Array.from({length: Number(m[1])}, (_, i) => k + '#' + i + '@' + m[2]) : []; };
 function cacheBigPut_(c, k, v, ttl){
-  if (v.length <= CACHE_PART) { c.put(k, v, ttl); return; }
-  const parts = {};
-  let n = 0;
-  for (let i = 0, j = 0; i < v.length; i = j) {
-    j = Math.min(v.length, i + CACHE_PART);
-    if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
-    parts[k + '#' + n++] = v.slice(i, j);
+  let old = [];
+  try { old = cacheBigKeys_(k, c.get(k)); } catch (e) {}
+  if (v.length <= CACHE_PART) c.put(k, v, ttl);
+  else {
+    const parts = {}, g = Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+    let n = 0;
+    for (let i = 0, j = 0; i < v.length; i = j) {
+      j = Math.min(v.length, i + CACHE_PART);
+      if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
+      parts[k + '#' + n++ + '@' + g] = v.slice(i, j);
+    }
+    c.putAll(parts, ttl);
+    c.put(k, '#' + n + '@' + g, ttl);  // last: a reader never takes the parts before they are all in
   }
-  c.putAll(parts, ttl);
-  c.put(k, '#' + n, ttl);  // last: a reader never takes the parts before they are all in
+  if (old.length) try { c.removeAll(old); } catch (e) {}
 }
 function cacheBigGet_(c, k){
   const v = c.get(k);
   if (!v || v.charAt(0) !== '#') return v;
-  const keys = Array.from({length: Number(v.slice(1)) || 0}, (_, i) => k + '#' + i), got = keys.length ? c.getAll(keys) : {};
+  const keys = cacheBigKeys_(k, v), got = keys.length ? c.getAll(keys) : {};
   return keys.length && keys.every(x => typeof got[x] === 'string') ? keys.map(x => got[x]).join('') : null;
 }
 // A subject's units above the ones its pool holds, from its first pool file: fish.json's genera (g:Chromis) and
