@@ -395,8 +395,13 @@ print(json.dumps({'asked': asked, 'missing': missing, 'n': len(F['results']), 'c
   assert.match(R.cands[0].a, /^\(c\) observer\d+, some rights reserved \(CC BY/);
   assert.deepStrictEqual(
     Object.keys(R.cands[0]).sort(),
-    ['a', 'f', 'lic', 'loc', 'o', 'own', 'r', 'src', 't'].concat(R.cands[0].gid ? ['gid'] : []).sort()
+    ['a', 'f', 'lic', 'loc', 'o', 'own', 'r', 'src', 't']
+      .concat(R.cands[0].gid ? ['gid'] : [])
+      .concat(R.cands[0].cs ? ['cs'] : [])
+      .sort()
   );
+  // cs (REE-395): the species confirmed, read from the reply's own identifications (fetch_local.species_ok)
+  assert.ok(R.cands.every(c => c.cs === 1 || c.cs === undefined));
   // Research Grade is accepted whatever its identifications; Needs ID only with a genus-level community ID or an expert's.
   R.grades.forEach((g, i) => {
     if (g === 'research') assert.ok(R.ph[i], 'research grade accepted');

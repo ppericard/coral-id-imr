@@ -209,12 +209,17 @@ test('a record the state made, scored without its model: the Elo steps it from t
 test('the game question under the state: the served model, its keys and the observations shown, the root at the answer prior', () => {
   const M = {...STM.coral, pr: {...STM.coral.pr, know: [1.9, 1.2]}};
   const seen = [
-    {f: 'a.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea'},
-    {f: 'b.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea'},
+    {f: 'a.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea', cs: 1},
+    {f: 'b.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea', cs: 1},
     {f: 'c.jpg', t: ''}
   ];
   const st = C.stateQuestion(M, 'coral:genus:Acropora', 'k4', seen, 'know');
   assert.deepStrictEqual(st.keys, {fmt: 'k4', unit: 'coral:genus:Acropora', species: 'Acropora cytherea'});
+  // a species not confirmed (no cs; REE-395, Pierre 2026-12-09): the unit alone
+  assert.deepStrictEqual(C.stateQuestion(M, 'coral:genus:Acropora', 'k4', [{...seen[0], cs: undefined}], 'know').keys, {
+    fmt: 'k4',
+    unit: 'coral:genus:Acropora'
+  });
   assert.deepStrictEqual(st.ph, ['i42', 'c.jpg'], 'one memory per observation');
   assert.strictEqual(st.fix, true);
   const P = {},
