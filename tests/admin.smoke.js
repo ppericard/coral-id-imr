@@ -9579,6 +9579,10 @@ async function lazyPart(b, base, fails) {
               .map(r => String(r[0])),
             kept = Object.keys(SAVED.exclude || {})[0],
             nm = n => unameT(n);
+          // The draft starts from the published file: the auto-sort's run at load (every sure decision of the real files,
+          // never switched off: REE-357) is no change this check makes, and would fill "Also" with its own counts.
+          DRAFT = JSON.parse(JSON.stringify(SAVED));
+          DRAFT.genera = DRAFT.genera || {};
           // a text that is not ours, as an exclusion's reason: it must show as text
           DRAFT.exclude = {...DRAFT.exclude, ...Object.fromEntries(ex.map(f => [f, 'excluded'])), [ex[1]]: '<i id="pubx">x</i>'};
           if (kept) delete DRAFT.exclude[kept];
