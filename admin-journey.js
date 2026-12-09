@@ -839,7 +839,7 @@ function renderJourney(name, anonId = '') {
       // level of the player's replay under the rules in force (progOf, admin.js jStateLv) ± its own margin, through
       // core.js eloShow; the sheet's calibration level apart, read as a level. Otherwise: the sheet's level chain
       // (stats_ ras, the photo Elo's player term) ± its 95% margin (a bare signed level reads as good or bad); the level
-      // in its title. Not the number players see (the app's own level: docs/LEARNING.md "One player level shown"): it
+      // in its title. Not the number players see (the app's own level, core.js eloShow): it
       // is the one level every device has, signed in or not, the one levelMargin is for.
       ...(own && admEloSc(ASUBJ)
         ? [
