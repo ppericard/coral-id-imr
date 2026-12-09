@@ -3049,3 +3049,9 @@ his remarks that answer no question are left out (the report keeps them).
   back in a full cell. Changes the 2026-11-24 13:50 entry's "they count in the list's room". Applied: rule P1,
   `tools/fetch_local.py`, `tools/fetch_fish.py`, `tools/fetch_seaslugs.py`, `admin.js` `ownBonus`, `autosort.js`
   `treeQueue`, [record](decisions/2026-12-09-own-photos-bonus.md).
+- **13:17, his own photos outside the game's caps too (REE-412).** Asked whether his photos also leave the caps in the
+  game (a Key-only genus's need `key_need`, the games' cell cap `CELL_MAX` and the auto-sort's targets): «J'y suis
+  favorable en effet». Decides: his photos in play count in none of these caps, for every subject; the other observers
+  fill each as if his were not there; none limits his; no source priority in the draw. Applied: rule P1, `admin.js`
+  `covOf` cap, `cellFull`, `viewRoom`, `autosort.js` `cellRoom`, `treeRun`, `treeQueue`, `tools/fetch_local.py`
+  `colonies`, [record](decisions/2026-12-09-own-photos-bonus.md).

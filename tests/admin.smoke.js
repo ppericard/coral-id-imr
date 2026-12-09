@@ -11259,8 +11259,8 @@ async function lazyPart(b, base, fails) {
       if (au.rej !== 'r' || !au.seen) fails.push(`${w}px Auto: the sure near-duplicate was not rejected (${JSON.stringify(au)})`);
       if (au.cmp || au.unsure) fails.push(`${w}px Auto: decided a comparison image or an unsure judgment (${JSON.stringify(au)})`);
       if (au.chk !== '?aw2B' || !au.chkQ) fails.push(`${w}px Auto: the Check is not logged or not in the queue (${JSON.stringify(au)})`);
-      // No source priority in a cell with fewer free slots than sure adds (rule P1, Pierre 2026-11-18): at the same
-      // place (Dauin), another observer's Good photo takes the last slot ahead of Pierre's own Fair one.
+      // A cell with one free slot and two sure adds: another observer's photo takes the last slot, and Pierre's own goes
+      // in too, outside the cap (rule P1, REE-412: his take no room and no cap limits his).
       const pri = await p.evaluate(() => {
         const free = m => cands(m).filter(x => !x.from && !aOf(x.f) && !autoCheck(x.f) && !rejected(x.f) && !(entry(m).add || {})[x.f]),
           n = [...GAME].find(m => free(m).length >= 2),
@@ -11275,7 +11275,7 @@ async function lazyPart(b, base, fails) {
         delete a.mf;
         delete b.mf;
         memoReset();
-        CELL_MAX = covOf(n, 'wide').obs + 1;
+        CELL_MAX = covOf(n, 'wide').cap + 1;
         const R = autoRun(),
           r = {n, R, other: !!(entry(n).add || {})[a.f], mine: !!(entry(n).add || {})[b.f]};
         if (R && R.add + R.reject + R.exclude + R.check) undo();
@@ -11284,7 +11284,8 @@ async function lazyPart(b, base, fails) {
         memoReset();
         return r;
       });
-      if (pri.mine || !pri.other) fails.push(`${w}px Auto: source priority in a nearly full cell ${JSON.stringify(pri)}`);
+      if (!pri.mine || !pri.other)
+        fails.push(`${w}px Auto: the last slot to the other observer and his own outside the cap ${JSON.stringify(pri)}`);
       // The Check card: tagged, blind (no judgment line, no suggested view, no dashed quality), answered like any other;
       // rated Good where the pass said Fair, form not given (so not compared).
       await go('photos/candidates');

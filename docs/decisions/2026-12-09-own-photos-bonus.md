@@ -27,6 +27,11 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
   (or observations) counted are his own in play in that cell or species: his bonus is a pool apart, so its need is
   measured within it. This adds no constant and no source rule. Nothing else about them differs (their judged weight,
   the colony they complete), so P1's "no source priority" still holds for the queue, the draw and the covers.
+- **Outside the game's caps too.** Asked whether his photos also leave the caps in the game (a Key-only genus's need
+  `key_need`, the games' cell cap `CELL_MAX` and the auto-sort's targets), Pierre, 2026-12-09 13:17 Manila: «J'y suis
+  favorable en effet». His photos in play count in none of them, for every subject; the other observers' photos fill
+  each as if his were not there; none of them limits his. The draw keeps no source priority (P1): the value draw
+  decides.
 - No new cap, quota or observer rule: Pierre, 08:50, «je veux justement que le moteur soit entièrement automatique et
   mathématique, en éliminant le maximum d'exceptions et de paramètres en durs». Observer diversity is left to the
   engine's offline fit (REE-412's comments).
@@ -39,12 +44,17 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
   waiting count, the Dauin count for the Philippines tiers (`dauin_count`, shared with `tools/cand_gaps.py`) and the
   shortlist's variety, and the general searches no longer take an observation of his (`own_take` is his only way in).
   The candidates already in the data files stay as they are; the next bot run applies the rule.
-- One boundary, named: a Key-only coral genus's need (`key_need`) still counts his colonies in play, as the admin counts
-  a cell: it is what the sheet and the Key show, curated (rule A1). The games' cell cap (`CELL_MAX`) and the fish
-  target that the auto-sort fills are not changed here: adding his photo to a full cell still asks which colony it
-  replaces.
-- Admin: `admin.js` `ownBonus` in `candQueue` (never `full`, the room factor counted on his own colonies of the cell)
-  and `autosort.js` `treeQueue` (never `full`, the thinness counted on his own observations in play for the species). The queue's order only (rule A1). Its weighting
+- The game's caps: `admin.js` `covOf` gives `cap`, the other observers' colonies of a cell, which `cellFull`, the
+  coverage's full and over-the-cap counts and `candQueue` read; `viewRoom` and `autosort.js` `cellRoom` leave his out
+  of a cell's room and always fit his; adding his photo never asks which colony it replaces, and a colony of his is
+  never offered for retiring. `autosort.js` `treeRun` holds no room for his adds and always fits his sure ones;
+  `treeQueue`'s target counts the other observers' observations in play. `tools/fetch_local.py` `colonies` (so
+  `key_need`) leaves his out, as the admin's cap does. Nothing is written to curation.json by this change: the
+  auto-sort applies it at its next pass, in Pierre's draft (rule A1). The sheet's own display of `CAP.sheet` photos a
+  view is not changed.
+- Admin: `admin.js` `ownBonus` in `candQueue` (never `full`, the room factor counted on his own colonies of the cell,
+  the others' on the other observers') and `autosort.js` `treeQueue` (never `full`, the thinness counted on his own
+  observations in play for the species, the others' on the other observers'). Its weighting
   is by units: the cell for the corals, the species for the fish and the sea slugs (`treeQueue`, thinnest species first);
   neither queue weighs a fish family or a sea slug genus as a whole.
 - Rule P1 and the specs say it; the PR gives the queue check on #1849's judged data and what the next run may add.

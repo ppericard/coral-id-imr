@@ -261,7 +261,8 @@ def colonies(g, G, cand, cur, excl=lambda f: False):
     add, whichever genus list holds them), with "Not this genus" (curation out) applied both ways; without hidden,
     excluded, sheet-only (curation use 'ref'), extra, several-corals or coral skeleton (skel, rule P6) photos. Views as admin.js
     viewOf: a genus switched to 2 levels by curation (lv) has its medium photos join wide, a genus with 2 levels in
-    data.json keeps them apart. A colony photo counts whatever its growth form (REE-366)."""
+    data.json keeps them apart. A colony photo counts whatever its growth form (REE-366). Pierre's own never count: the
+    cap counts the other observers' colonies (admin.js covOf cap; rule P1, docs/decisions/2026-12-09-own-photos-bonus.md)."""
     gens = cur.get('genera') or {}
     k = gens.get(g) or {}
     hide, move, add, out = set(k.get('hide') or []), k.get('move') or {}, k.get('add') or {}, k.get('out') or {}
@@ -290,16 +291,15 @@ def colonies(g, G, cand, cur, excl=lambda f: False):
                 if p['f'] in sent and p['f'] in madd: put(p, madd[p['f']], {})
     by = {}
     for v, p in got:
-        if p.get('multi') or p.get('extra') or p.get('skel') or p['f'] in hide or p['f'] in ref or excl(p['f']): continue
+        if p.get('multi') or p.get('extra') or p.get('skel') or p.get('own') or p['f'] in hide or p['f'] in ref or excl(p['f']): continue
         by.setdefault(v, set()).add(p.get('o') or p['f'])
     return {v: len(s) for v, s in by.items()}
 
 
 def key_need(g, G, cand, cur, excl=lambda f: False, cap=None):
     """Colonies a Key-only genus still lacks: cap (core.js CAP.sheet) per Colony and Close-up view, minus those it has.
-    Those it has are the colonies the sheet and the Key show, counted as the admin counts a cell (colonies), Pierre's own
-    in play included: what a view shows is curated (rule A1), not a fetch room. His waiting candidates never count
-    against it (main: waiting), as in every room (REE-412)."""
+    Those it has are the other observers' colonies, as the admin's cap counts a cell (colonies): Pierre's own, in play or
+    waiting, count in no cap (REE-412)."""
     cap = cap_sheet() if cap is None else cap
     have = colonies(g, G, cand, cur, excl)
     return sum(max(0, cap - have.get(v, 0)) for v in kept_views(g, G, cur))

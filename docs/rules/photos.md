@@ -29,10 +29,13 @@ question, in any mode; the answers decide it, never an a priori view rule.
   and the sea slugs, `species_room` and `fetch_seaslugs.held` count them apart; `tools/fetch_local.py` `own_take` for
   the corals, kept out of the room and the Dauin count; the stopgap's `tools/fish_photos.py` `his_ok` until 2026-11-15;
   [record](../decisions/2026-11-24-own-observations-everywhere.md),
-  [bonus](../decisions/2026-12-09-own-photos-bonus.md)). In the admin's candidate queue, a full cell or a species at
-  its target never holds his candidates back, and their need is weighed on his own photos in play there, his bonus
-  being a pool apart (`admin.js` `ownBonus`, `autosort.js` `treeQueue`): the queue's order only, never what is curated
-  (rule A1).
+  [bonus](../decisions/2026-12-09-own-photos-bonus.md)). **The same in the game's caps:** his photos in play count in
+  no cell's cap (`CELL_MAX`, `CAP.sheet` and a Key-only genus's need, `key_need`) nor in a species' target, and none of
+  these caps limits his: the auto-sort adds his sure photos whatever the cap, and the other observers fill each cap as
+  if his were not there (`admin.js` `covOf` cap, `cellFull`, `viewRoom`; `autosort.js` `cellRoom`, `treeRun`). In the
+  admin's candidate queue, a full cell or a species at its target never holds his candidates back, and each pool's need
+  is weighed on its own photos in play (`admin.js` `ownBonus`, `autosort.js` `treeQueue`). The draw keeps no source
+  priority: the value draw decides.
 - **Sea slugs: the same rule**, his own photos included (Pierre, 2026-11-16, Q386; `tools/fetch_seaslugs.py` `--own`,
   then the judging rubric like any candidate; no `max` ceiling for him, 2026-11-24).
 - **Fish photos in play are hosted on R2, whatever their route in**: the photos Pierre adds in the admin, the candidates
@@ -75,7 +78,8 @@ leaf most seen around the instance's centre, 2026-11-13 (Q339); his own photos t
 was retired, 2026-11-15 (#931); no source priority for any subject, reference-route photos first, and a photo strong
 players cannot identify alone never used alone, 2026-11-18; his observations in for every subject whatever the room,
 2026-11-24 13:50 (REE-252); his photos a bonus outside every cap, 2026-12-09 08:48 («Oui»), the queue's weighting by
-units, not genera, 2026-12-09 08:42 («si la règle parle de "genres" il faut qu'on la fasse évoluer») (REE-412).
+units, not genera, 2026-12-09 08:42 («si la règle parle de "genres" il faut qu'on la fasse évoluer»), and outside the
+game's caps too, 2026-12-09 13:17 («J'y suis favorable en effet») (REE-412).
 
 ### P2
 

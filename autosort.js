@@ -93,7 +93,8 @@
   // for the photo as adopted (admin.js poolOk); by default only a several-corals photo is left out. where(n, v, p): the
   // cell the games hold the photo in once it is added to view v (admin.js viewOf on the adopted photo: a move the admin made
   // on it stays), v by default; the room is looked for and taken there. after(n, v): the colonies the cell holds once every
-  // photo that fitted is in.
+  // photo that fitted is in. Pierre's own (own) are outside every cap (rule P1,
+  // docs/decisions/2026-12-09-own-photos-bonus.md): his always fit and take no room, and have(n, v) leaves his out.
   function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v) {
     const room = {},
       at = (n, v) => {
@@ -103,7 +104,7 @@
     return {
       fits(n, v, p) {
         v = where(n, v, p);
-        if (!ok(n, v, p)) return true;
+        if (!ok(n, v, p) || p.own) return true;
         const r = at(n, v),
           o = p.o || p.f;
         if (r.has(o)) return true;
@@ -329,14 +330,23 @@
         rightsRank(a.p) - rightsRank(b.p) ||
         (a.p.f < b.p.f ? -1 : 1)
     );
-    const obsOf = {};
-    Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && (obsOf[p.f] = p.o || p.f)));
+    const obsOf = {},
+      ownF = new Set();
+    Object.values(cands || {}).forEach(L =>
+      (L || []).forEach(p => {
+        if (!p) return;
+        obsOf[p.f] = p.o || p.f;
+        if (p.own) ownF.add(p.f);
+      })
+    );
+    // Pierre's own are outside every target (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): his adds hold no
+    // room, and his sure adds always fit.
     const room = {};
     // In play as the swiper counts it (treePhotoOn): a photo moved with Not this and added to its new species counts there
     // (treeKeepOf reads its first species, where it is a reject). An add with other species one could take for its subject
     // (core.js treeOther) is out of play, so it holds no room.
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treeInPlay(F, f, sid, sug)) return;
+      if (!treeInPlay(F, f, sid, sug) || ownF.has(f)) return;
       (room[sid] = room[sid] || new Set()).add(obsOf[f] || f);
     });
     const N = {...F, add: {...(F.add || {})}, seen: {...(F.seen || {})}},
@@ -369,14 +379,14 @@
       if (s.keep === 'add') {
         const r = (room[sid] = room[sid] || new Set()),
           o = p.o || f,
-          fit = r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
+          fit = !!p.own || r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
         if (!fit && !back) return R.full++;
         if (back) {
           delete N.seen[f];
           R.back++;
         } else R.add++;
         if (!fit) return (L[f] = 'b');
-        r.add(o);
+        if (!p.own) r.add(o);
         N.add[f] = sid;
         const c = treeCopy({...p, f}, {jt: s.tags, ph: s.phase}, F);
         L[f] = (back ? 'b' : 'a') + put('tags', f, c.tags) + put('ease', f, s.ease) + put('phase', f, c.phase) + put('crop', f, s.crop);
@@ -611,7 +621,8 @@
   // (treeTarget), phase (ph) and four marks:
   // - chk: a Check waiting for the admin's answer (shown blind; never full nor set aside);
   // - full: its species is at its target and the photo would add an observation: the swiper stops there (docs/ROADMAP.md
-  //   "stop at target"), shown on demand; never one of Pierre's own (own), outside the room (rule P1, REE-412);
+  //   "stop at target"), shown on demand; the target counts the other observers' observations in play (others), never
+  //   Pierre's own, and his candidates are never full (rule P1, REE-412);
   // - aside: the pass is sure it goes (treeSure reject) and the auto-sort did not apply it (keep off): shown on demand;
   // - nph: it shows a phase none of its species' photos in play shows.
   // Order: the thinnest species first (in play / target, then the fewest in play), its photos together; within a
@@ -653,6 +664,9 @@
         if (st) return;
         if (playing.has(treePid(p.f)) && !(I[p.f] && I[p.f].d.check && !treeKeepOf(F, p.f))) return;
         const inP = play[sid] || new Set(),
+          his = mine[sid] || new Set(),
+          // The target counts the other observers' observations in play only: his are outside it.
+          others = [...inP].filter(o => !his.has(o)).length,
           target = treeTarget((species || {})[sid]),
           x = I[p.f],
           chk = !!(x && x.d.check && !treeKeepOf(F, p.f)),
@@ -665,18 +679,20 @@
           p,
           j,
           n: inP.size,
+          others,
           target,
           chk,
           ph,
           ...(sid !== orig ? {from: orig} : {}),
           nph: !!ph && !(shows[sid] || new Set()).has(ph),
-          full: !chk && !p.own && inP.size >= target && !inP.has(p.o || p.f),
+          full: !chk && !p.own && others >= target && !inP.has(p.o || p.f),
           aside: !chk && !und && !!s && s.keep === 'reject'
         });
       })
     );
-    // The room term: the observations its species has in play; for Pierre's own, his own of them (his pool's fill).
-    const room = x => (x.p.own ? (mine[x.sid] || new Set()).size : x.n),
+    // The room term, one pool each: the other observers' observations its species has in play; for Pierre's own, his own
+    // of them (his pool's fill).
+    const room = x => (x.p.own ? (mine[x.sid] || new Set()).size : x.others),
       k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
       ref = x =>
         x.j &&
