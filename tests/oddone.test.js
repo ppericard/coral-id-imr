@@ -198,12 +198,15 @@ test('a side with no photo to match: no question (the caller draws another plan)
 });
 
 // labShots (proto/lab.js) on stubs of the draw's own photoSet and the unit's photos.
-function shots(units, max) {
+// held: unit -> the player's reserved photos {f, sdv} (core.js heldOf), which the draw may take back (model.js takeBack).
+function shots(units, max, held = {}) {
   const ctx = {
     gamePics: (n, v) => (units[n] || []).filter(p => p.sdv === v),
+    GX: n => ({held: held[n] || []}),
+    heldOf: (g, v) => g.held.filter(p => p.sdv === v).map(({sdv, ...p}) => p),
     photoSet: (n, skip, shift, k, f, keep) => {
       assert.strictEqual(f, 'compare', 'a duel-aimed draw');
-      const L = (units[n] || []).filter(p => !keep || keep(p));
+      const L = [...(units[n] || []), ...(held[n] || []).map(({sdv, ...p}) => p)].filter(p => !keep || keep(p));
       return {shown: L.length ? [L[0]] : []};
     }
   };
@@ -237,6 +240,14 @@ test('labShots: `not` as a key or a list, the view, the cut; the last photos sho
   assert.strictEqual(s.photo('A', null).f, 'a2', 'the one just shown waits');
   s.seen([U.A[1], U.A[2], U.A[3]]);
   assert.ok(s.photo('A', null), 'when all were shown, one is drawn anyway');
+});
+
+// A reserved photo the draw took back (model.js takeBack) is in no game list: its view is read from the held lists.
+test('labShots: a photo taken back from the reserve keeps its view', () => {
+  const s = shots({A: [{f: 'a1', o: 'o1', sdv: 'wide'}]}, undefined, {A: [{f: 'h1', o: 'oh', sdv: 'macro'}]});
+  assert.strictEqual(s.photo('A', {not: 'o1'}).sdv, 'macro');
+  assert.strictEqual(s.photo('A', {view: 'macro'}).f, 'h1');
+  assert.strictEqual(s.photo('A', {view: 'wide', not: 'o1'}), null, 'never in another view than its own');
 });
 
 test('the page is untimed and changes no progress: it never calls the quiz recorders, nor reads the data look-alikes', () => {

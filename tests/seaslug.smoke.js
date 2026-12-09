@@ -734,7 +734,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
           find = f => {
             for (const n of pool())
               for (const v of ['wide', 'medium', 'macro']) {
-                const p = (gamePics(n, v) || []).find(x => x.f === f);
+                const p = [...(gamePics(n, v) || []), ...heldOf(GX(n), v)].find(x => x.f === f); // a photo taken back too (model.js takeBack)
                 if (p) return {n, p};
               }
             return null;

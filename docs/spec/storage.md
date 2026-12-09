@@ -108,6 +108,12 @@ listened to. The values are
 those of `store.get`. A kept value is shared: only readers that never change it read through `keptGet`. In the smokes,
 `KEPT_CHECK` (`tests/facheck.js`) checks every kept value against a fresh `store.get`, the reads that trust their
 task's comparison included.
+A kept list also keeps, per subject asked, the position of its newest entry that `core.js` `subjEntries` keeps (its
+subject, never a surprise card's): `sync.js` `keptLast`, which `quiz.js` `answer` asks before each answer signed out
+(does `reefid-log0` still hold one of the subject's answers? `ANONB`) instead of filtering the whole log (REE-265 round
+2, step 1). `keptPush` moves the positions by what the cap dropped and sets the new answer's; a list read again (another
+writer) finds them from its newest entry at the first ask. Nothing of it is stored; `KEPT_CHECK` compares it with
+`subjEntries` at every ask, and `tests/keptlast.test.js` with today's filter on long streams of every subject.
 
 ## Moving data written under older names
 

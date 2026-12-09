@@ -147,6 +147,54 @@ const IN = F.families.find(f => f.circle === 3 && !f.wink).id,
   })
 );
 
+test("the admin under rules that switch the player state on: no replay and nothing cached while the model is not in, the state's once it is", () => {
+  const A = C.contentApply(S, F, CUR),
+    rows = log(A, 'aid1'),
+    X = admin(rows, {}, CUR),
+    u = {id: 'aid1', name: 'Ana Demo', learned: 0};
+  // the served models renamed into the form the pages compute in (idin.js idStmIn, memoised on SSTM: sstmIn)
+  vm.runInContext(
+    block(ADM, 'let SSTM_IN = ', '\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'const sstmIn = ', '\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'const stateOptFor = ', '\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'const stateMissing = ', '\n', {through: 1, file: 'admin.js'}),
+    Object.assign(X, {DATA: {}, SSTM: null, idStmIn: require('../idin.js').idStmIn})
+  );
+  // the rules in force switch it on (FISH_RVS 12: docs/decisions/2026-12-08-player-state-switched-on.md); the rules
+  // before it, the Elo's: tests/statesrv.test.js
+  assert.ok(C.stateOn('fish'));
+  {
+    // on, the model not in (a failed ?stm=1): nothing made, nothing kept for later
+    assert.strictEqual(X.progOf(u, true, S), null);
+    assert.strictEqual(X.PROGM.size, 0, 'no Elo fallback cached');
+    // the model in: the state's replay
+    const GS = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
+    X.SSTM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+    const on = X.progOf(u, true, S);
+    assert.ok(on && Array.isArray(on.G[C.LEVEL].st), 'the state replay');
+    // The journey's Elo (admin-journey.js 'Elo': jStateLv of progOf, through admin.js eloNum and eloText) is the Elo the
+    // app shows on that record (progress.js eloLine: core.js eloShow with the record's own scale), the margin its own
+    // root's (rule S1); the sheet's calibration level (RAS) never enters it.
+    vm.runInContext(
+      block(ADM, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
+        block(ADM, 'const jStateLv = ', '\n};\n', {through: 1, file: 'admin.js'}) +
+        '\nthis.jStateLv = jStateLv; this.eloNum = eloNum; this.eloText = eloText; this.eloMargin = eloMargin;',
+      Object.assign(X, {ASUBJ: S, RAS: {aid1: [9, 0.1]}})
+    );
+    const G = on.G[C.LEVEL],
+      j = X.jStateLv(on);
+    assert.ok(j && j.lv === G.th);
+    assert.ok(Math.abs(j.m - (1.96 * Math.sqrt(G.st[1])) / G.sc[2]) < 1e-12, 'the margin: the root variance on the readers scale');
+    assert.strictEqual(X.eloNum(j.lv), C.eloShow(G.th, G.sc), "the journey's Elo is the app's");
+    assert.match(X.eloText(j.lv, j.m), new RegExp(`>${C.eloShow(G.th, G.sc)} <small>±${X.eloMargin(j.m)}</small></span>$`));
+    // the calibration reading beside it (RAS): on the photo Elo's own scale, whatever the state
+    assert.match(X.eloText(X.RAS.aid1[0], null, {S: null}), />2800<\/span>$/);
+    assert.notStrictEqual(X.eloNum(X.RAS.aid1[0]), 2800, 'the Elo under the state reads it otherwise');
+    assert.strictEqual(X.jStateLv(null), null, 'nothing replayed: none');
+    assert.strictEqual(X.jStateLv({G: {[C.LEVEL]: {ok: 3, ko: 1, th: 0.4}}}), null, "an Elo replay's level: none");
+  }
+});
+
 test('unitRpl: only a subject the sheet replays from its own answers; one with no tree scores over its slate', () => {
   const X = admin([], {}, CUR);
   assert.strictEqual(X.unitRpl({...S, replayed: undefined}, F, PH, GM, CUR), null);

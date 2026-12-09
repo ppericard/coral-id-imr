@@ -83,8 +83,46 @@ function keptPush(k, x, cap) {
     return;
   }
   if (KEPT_CHECK.on && raw !== ref) keptFail(k, 'push');
-  KEPT.set(k, {raw, ok: true, v, by: new Map()});
+  KEPT.set(k, {raw, ok: true, v, by: new Map(), last: keptLastPush(KEPT.get(k), L, x, v)});
   if (KEPT_FRESH) FRESH.set(k, freshNow()); // the text just written is the stored text
+}
+// A subject's newest answer in a kept log (REE-265 round 2, step 1; docs/reviews/2026-12-04-incremental-state-round-2.md
+// 4.2): whether the log still holds an answer of a subject is asked at every coral answer signed out (quiz.js answer,
+// ANONB), and filtering the whole log (up to its 2,000 answers) for it was 35% of a coral answer's work. The fact changes
+// only at the log's edges: an append of the subject's answer, its newest answer leaving the cap, another writer. So each
+// kept list keeps, per subject asked, the position of its newest entry that core.js subjEntries keeps (an entry of that
+// subject, never a surprise card's: winkEntry), -1 for none; keptPush moves the positions by what the cap dropped and
+// sets the new answer's subject's (O(the subjects asked)), and a list read again (another writer: store.set, a sign-in,
+// another tab) finds them again from its newest entry, at its first ask. So keptLast(k, id) >= 0 exactly when
+// subjEntries(store.get(k, []), id) holds an entry, its last at that position; KEPT_CHECK checks it at every ask.
+const keptCounts = (a, id) => !!a && ansSubject(a) === id && !winkEntry(a);
+function keptLast(k, id) {
+  const e = keptEntry(k);
+  let i = -1;
+  if (e && e.ok && Array.isArray(e.v)) {
+    if (!e.last) e.last = new Map();
+    if (e.last.has(id)) i = e.last.get(id);
+    else {
+      for (i = e.v.length - 1; i >= 0 && !keptCounts(e.v[i], id); i--);
+      e.last.set(id, i);
+    }
+  }
+  if (KEPT_CHECK.on) {
+    const L = store.get(k, []),
+      S = subjEntries(L, id);
+    if (S.length ? L[i] !== S[S.length - 1] : i !== -1) keptFail(k, `newest ${id}`);
+  }
+  return i;
+}
+// The positions after a push (keptPush): v is [...L, x] less what the cap dropped from its start. Only from the entry L
+// was read from; another, or none, leaves them to be found again.
+function keptLastPush(e, L, x, v) {
+  if (!e || e.v !== L || !e.last) return undefined;
+  const drop = L.length + 1 - v.length,
+    last = new Map();
+  for (const [id, i] of e.last) last.set(id, i - drop >= 0 ? i - drop : -1); // its newest gone: none left
+  if (v.length && v[v.length - 1] === x && x && !winkEntry(x)) last.set(ansSubject(x), v.length - 1); // keptCounts
+  return last;
 }
 // Photo difficulty (the pooled Elo; without it every prior is 0), kept offline with the sheet's version (v): refreshed
 // every 10 minutes while visible (the sheet caches it as long) and on return to a tab left longer.
@@ -127,6 +165,22 @@ function loadStats() {
         store.set('reefid-photo-stats', st);
       }
       loadOwnStats();
+      loadStm();
+    })
+    .catch(() => {});
+}
+// The player state's models (?stm=1, Code.gs STATE_MODEL_; docs/LEARNING.md "The player state"): asked with the photo
+// statistics only while a subject's rules switch the state on (core.js stateOn) and from the script that serves them
+// (STATE_SHEET, rule D4); kept offline (model.js STM_KEY, stateModels). While no subject's rules do, never asked.
+const stmOn = () => sheetV() >= STATE_SHEET;
+function loadStm() {
+  if (!SYNC_URL || !stateAny() || !stmOn()) return;
+  sheetFetch(`${SYNC_URL}?stm=1${idformParam()}`)
+    .then(r => r.json())
+    .then(j => {
+      if (!j || !j.ok || !j.stm || typeof j.stm !== 'object' || !(Number(j.v) >= STATE_SHEET)) return;
+      PSTM = {v: Number(j.v), m: j.stm};
+      store.set(STM_KEY, PSTM);
     })
     .catch(() => {});
 }
@@ -298,6 +352,9 @@ function loadProbe(info) {
 // Lighter saves on slow lines (docs/ARCHITECTURE.md "Lighter saves on slow lines"): the saved copy held at the revision
 // merged against (SYNC.sd {rev, d}, as a load serves it; sdSeen, sdSaved) lets a save send only the delta (core.js
 // dataDelta, dataSum; else 'delta': all again), gzipped (zipOk), with no load first (skipPull; else 'stale' + the load).
+// The fields a light save patches entry by entry (core.js DZ_DEEP: the photo memory), for a script that rebuilds them
+// (DZ_SM_SHEET, rule D4); none for an older one, which gets each record whole as before.
+const dzDeep = () => (sheetV() >= DZ_SM_SHEET ? DZ_DEEP : null);
 const sdOf = me =>
   me && me.sd && typeof me.srv === 'number' && me.sd.rev === me.srv && me.sd.d && typeof me.sd.d === 'object' ? me.sd.d : null;
 // A sync still loads first on the page's first sync (repsPulled), with answers logged from a refused save (lg) or a
@@ -702,6 +759,15 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
     if (SYNC) ((SYNC.dirty = true), store.set('reefid-account', SYNC));
     return false;
   }
+  // A rules version that switches the player state on, while this device holds no model, or another fit's than the one
+  // that version names (core.js stateModelOf: its sv; a device back after a refit holds the earlier model), with or
+  // without answers on top: nothing is scored on top, nor the version marked applied, and the right model is asked
+  // (loadStm); the next reply brings the replay again. Otherwise this device would score its answers with another model,
+  // or with the Elo on a record the state made (core.js scoreAnswer then drops the state, stateDrop).
+  if (rvState(S.id, rp.rv) && !stateModelOf(S.id, rp.rv, stateModels())) {
+    if (typeof loadStm === 'function') loadStm();
+    return false;
+  }
   try {
     // Its own rules versions (core.js rvsOf): the cards due are this subject's (progress.js rvNoticeAdd, its sid).
     const from = rvApplied(S),
@@ -730,7 +796,10 @@ function replayAdoptS(S, rp, pending, v, cut, pre, done) {
             // The first-launch answer (core.js startPriorAt), as the live game.
             starts: {[me]: store.get(startKey(SUBJ.id), null)},
             // The variant groups left (vl) recomputed with this device's answers, as the sheet's replay (rules D8, D9).
-            vars: vt || undefined
+            vars: vt || undefined,
+            // The player state under a rules version that switches it on, with the model the sheet serves (core.js
+            // stateFor; model.js stateModels, from a script that serves it), as the sheet's replay and the live game.
+            state: rvState(S.id, rp.rv) ? stateFor(S.id, rp.rv, stateModels(), statePm()) : undefined
           })[me].P
         : rp.rec,
       before = copy(P),
@@ -1137,7 +1206,7 @@ function syncOnce(tries = 0, pulled = null, ad = 0) {
       X = progData();
       base = !(Number(me.nd) >= sheetV()) ? sdOf(me) : null; // nd: a delta refused, whole data until the script changes
       sumX = dataSum(X);
-      const what = base ? {dz: dataDelta(base, X), sum: sumX} : {data: X},
+      const what = base ? {dz: dataDelta(base, X, dzDeep()), sum: sumX} : {data: X},
         o = {
           name: me.name,
           pin: me.pin,

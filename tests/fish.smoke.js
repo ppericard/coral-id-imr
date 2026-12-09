@@ -33,6 +33,8 @@ const http = require('http'),
 const slot = require('./slot.js');
 const qa = require('./answer.js'); // waits for and answers the question on screen, whatever its format
 const ROOT = path.join(__dirname, '..');
+// A Find the X tile's photo read back as its own unit's tile, a reserved one taken back included (fxTileOwn in the page).
+const FXTILE = path.join(__dirname, 'fxtile.js');
 // The game species of Chromis in fish.json: the genus page shows a tile each, a Chromis sheet the others (the count moves
 // with the data).
 const CHROMIS = JSON.parse(fs.readFileSync(path.join(ROOT, 'fish.json'), 'utf8')).species.filter(
@@ -382,10 +384,13 @@ async function findTheX(b, base, errs) {
     u => !u.href.startsWith(base),
     r => r.abort()
   );
+  await c.addInitScript({path: FXTILE});
   await c.addInitScript(() => {
     try {
       if (!sessionStorage.getItem('fish-fx')) {
         sessionStorage.setItem('fish-fx', '1');
+        // A fixed anonymous id, so the same reserve every run (app.js resId): this one's draw takes a reserved tile back.
+        localStorage.setItem('reefid-anon-id', '"fx00000001"');
         localStorage.setItem('reefid-tour', '"done"');
         localStorage.setItem('reefid-sync-subject', '"fish"');
         localStorage.setItem('reefid-sync-fish-start', '{"c":"imr","t":1}');
@@ -443,8 +448,9 @@ async function findTheX(b, base, errs) {
       );
       ok(tiles.map(x => x.dataset.c).join() === ch.join(), 'the tiles are the choices, in their order');
       ok(!document.querySelector('#view .ans'), 'no name buttons'); // answer.js: the format has none
+      // a reserved tile too, once the draw takes it back (model.js takeBack; tests/fxtile.js)
       ok(
-        set.find.every(x => x.p.xc && GX(x.n).views.wide.some(y => y.f === x.p.f)),
+        set.find.every(x => fxTileOwn(GX(x.n), x.p, heldOf)),
         'each photo a tile of its own unit'
       );
       ok(
@@ -554,6 +560,7 @@ async function findTheXSpecies(b, base, errs) {
     u => !u.href.startsWith(base),
     r => r.abort()
   );
+  await c.addInitScript({path: FXTILE});
   await c.addInitScript(() => {
     try {
       if (!sessionStorage.getItem('fish-fxs')) {
@@ -646,8 +653,9 @@ async function findTheXSpecies(b, base, errs) {
         ok(tiles.map(x => x.dataset.c).join() === ch.join(), 'the tiles are the choices, in their order');
         // answer.js: the format has no name buttons (a read)
         ok(!document.querySelector('#view .ans'), 'no name buttons');
+        // a reserved tile too, once the draw takes it back (model.js takeBack; tests/fxtile.js)
         ok(
-          set.find.every(x => x.p.xc && GX(x.n).views.wide.some(y => y.f === x.p.f)),
+          set.find.every(x => fxTileOwn(GX(x.n), x.p, heldOf)),
           'each photo a tile of its own species'
         );
         ok(

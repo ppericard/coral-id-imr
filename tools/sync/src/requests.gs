@@ -25,10 +25,10 @@ function lock_(ms){ const l = LockService.getScriptLock(); if (!l.tryLock(ms || 
 // script's), Weight (how many calls the row stands for). Never a name, code, device, answer id or answer content (rules
 // D2, D7: nothing to clean when an account goes). Measured: the whole-tab reads of Answers (logRows_: answerRows_, the
 // admin's readAnswers) and of its Id column (freshAnswers_, logAnswers_), the photo stats' build (stats_, a cache miss),
-// every player's saved data (datas_), the leaderboard's replays (boardWarm_), and as a whole a completed save, an
-// anonymous send that logged, a load, a public stats request, the admin's readAnswers and each run of the 15-minute
-// trigger (autoUpdate). Sampled per request (timStart_): 1 request in TIM.EVERY (1 trigger run in TIM.EVERY_TRIGGER)
-// keeps every row it measures, at that weight; any other keeps only an operation slower than TIM.SLOW (a trigger run
+// every player's saved data (datas_), the leaderboard's replays (boardWarm_), each admin request's token check (gate_),
+// and as a whole a completed save, an anonymous send that logged, a load, a public stats request, the admin's
+// readAnswers, readStats (the photo ratings) and player list, and each run of the 15-minute trigger (autoUpdate).
+// Sampled per request (timStart_): 1 request in TIM.EVERY (1 trigger run in TIM.EVERY_TRIGGER) keeps every row it measures, at that weight; any other keeps only an operation slower than TIM.SLOW (a trigger run
 // TIM.SLOW_TRIGGER), at weight 1. The rows wait in memory (TIM_) and are written at the very end of the request (timEnd_,
 // from doGet / doPost's finally and autoUpdate's), after every script lock is released, one appendRow each (atomic: two
 // requests ending together never write over each other), inside try/catch: a failure loses the rows, never the reply.
@@ -96,6 +96,10 @@ function doGet_(e){
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
     return json_(CORE_.idStats(out, id => CORE_.idAsk(form)(id, sid))); }
+  // ?stm=1: the player state's model of every subject (STATE_MODEL_; core.js STATE_SHEET), its unit ids in the form the
+  // app holds (idform, as every reply). An app asks it only while a subject's rules switch the state on (sync.js loadStm),
+  // and so does the admin; no other reply changes.
+  if (e.parameter.stm) return json_({ok: true, stm: CORE_.stateModelsAsk(STATE_MODEL_, CORE_.idAsk(form))});
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
@@ -241,10 +245,11 @@ function doPost_(e){
     const who = gate_(p.token, 'players', p.readLive ? 'readLive' : p.readStats ? 'readStats' : 'readAnswers');  // roles (gate_)
     if (!who) return json_({ok: false, error: 'token'});
     if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = 'admin answers';  // timed (timEnd_)
+    else if (p.readStats && !p.readLive) TIM_.op = 'admin stats';  // the photo ratings, timed (timEnd_)
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
     return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
   }
-  if (p.roles || p.roleGrant || p.roleRevoke) return json_(roles_(p));  // roles (roles_)
+  if (p.roles || p.roleGrant || p.roleRevoke || p.roleMake || p.roleEdit || p.roleDrop || p.assign || p.unassign) return json_(roles_(p));  // the admin list, roles and assignments (roles_, roleDo_)
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
   let {name, pin} = clean_(p);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});

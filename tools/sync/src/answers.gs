@@ -188,9 +188,15 @@ function answerRows_(){
   ROWS_LAST_ = sh ? sh.getLastRow() : 0;
   // protoRow_: never a row with a reserved word; each row's units in the form the sheet keeps its subject in (core.js
   // idRowKept: a row logged before a subject was switched is read as the scheme's), so every reader sees one form
-  ROWS_ALL_ = sh ? logRows_(sh, READ_W).filter(r => !protoRow_(r)).map(CORE_.idRowKept) : [];
+  ROWS_RAW_ = sh ? logRows_(sh, READ_W) : [];
+  ROWS_ALL_ = ROWS_RAW_.filter(r => !protoRow_(r)).map(CORE_.idRowKept);
   return ROWS_ = ROWS_ALL_.filter(replayed_);
 }
+// The same read of the tab as it is (logRows_ READ_W: every row, no row left out, nothing respelled), for the admin's
+// player list (usersDo_), which counts every row it holds as the tab has it: one read of Answers a request, not two (REE-411).
+// Read with answerRows_ and dropped with it (ROWS_); idRowKept copies the rows it respells, so these stay as read.
+let ROWS_RAW_ = [];
+function answerLog_(){ answerRows_(); return ROWS_RAW_; }
 // The rows of another subject the sheet replays (core.js replayedSubjects: fish), from the same read of the tab
 // (answerRows_), dropped with it; never a surprise card's answer.
 let ROWS_ALL_ = [], SROWS_ = {of: null};
