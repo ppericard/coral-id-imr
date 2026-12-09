@@ -264,7 +264,7 @@ function usersDo_(p, who){
   const days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = answerLog_();
   all.filter(replayed_).forEach(r => {
     const u = by[lc_(r[0])]; if (!u) { const a = arch[lc_(r[0])]; if (a) a.answers++; return; }
-    const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = String(r[5]).split('|')[0] || '?', k = lc_(u.name);
+    const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = CORE_.modeFlags(r[5]).game || '?', k = lc_(u.name);
     u.answers++; u.right += ok; if (t && (!u.first || t < u.first)) u.first = t; if (t > u.last) u.last = t;
     (days[k] = days[k] || {})[Utilities.formatDate ? Utilities.formatDate(new Date(t), 'GMT+8', 'yyyy-MM-dd') : new Date(t + 8 * 36e5).toISOString().slice(0, 10)] = 1;
     const md = u.modes[mode] = u.modes[mode] || [0, 0]; md[0]++; md[1] += ok;

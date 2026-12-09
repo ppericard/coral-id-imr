@@ -2,47 +2,11 @@
   // included, with TRUST.N answers or more and a right rate clearly above chance (one-sided z of at least TRUST.Z
   // against each question's guess rate).
   const TRUST = {N: 10, Z: 1.645}; // answers per player, not per photo
-  // As Code.gs guess_: without |kN, a photo-quiz question with 2 or 3 genera in its choices (readAnswers row index 10) is
-  // rated with 1 / choices ("Again: A or B?", logged as plain "quiz" in the oldest rows).
-  // A typed answer (|t: the player types the name instead of picking a choice) has no guess rate: nothing to pick from,
-  // so the expected success has no 1/k floor (model.js TYPED.k).
-  const TYPED_RE = /\|t(\||$)/;
-  const guessOf = (mode, choices) => {
-    if (TYPED_RE.test(mode)) return 0;
-    const kq = /\|k(\d)$/.exec(mode);
-    if (kq) return 1 / Number(kq[1]);
-    if (mode.indexOf('quiz-duel') === 0) return 0.5;
-    const n = String(choices || '')
-      .split(/\s+/)
-      .filter(Boolean).length;
-    return n >= 2 && n < 4 ? 1 / n : 0.25;
-  };
-  // Question formats (analysis.js FORMATS, whose fmtOf this is: tests/analysis.test.js checks both agree), from the mode
-  // quiz.js logs and the number of choices shown: typed (|t), the Duel tab (quiz-duel…), a look-alike duel in the quiz
-  // (|d), a Find the X (|f: one name, four photos; its own offset, the one its photo is aimed with, quiz.js planFind),
-  // an ultimate exam question (|u: its photos in a band of their own, so its own offset;
-  // docs/decisions/2026-12-03-ultimate-exam-core.md), a mastery exam question (|x), "Again: A or B?" (2 choices), 4 shown
-  // of which 3 or 2 plausible (|k3, |k2), 4 plausible.
-  function fmtOf(m, nch) {
-    m = String(m || '');
-    if (TYPED_RE.test(m)) return 'typed';
-    if (m.indexOf('quiz-duel') === 0) return 'duel';
-    if (/\|d(\||$)/.test(m)) return 'qduel';
-    if (/\|f(\||$)/.test(m)) return 'find';
-    if (/\|u(\||$)/.test(m)) return 'ultimate';
-    if (/\|x(\||$)/.test(m)) return 'exam';
-    if (nch === 2) return 'again';
-    const k = /\|k(\d)/.exec(m);
-    return k && Number(k[1]) < 4 ? (Number(k[1]) >= 3 ? 'k3' : 'k2') : 'k4';
-  }
   // A 2-choice contrast of a look-alike pair (docs/LEARNING.md "One contrast queue": the Again after a mix-up and the
   // duels slipped into the quiz are one kind of question, the Duel tab's too), from its mode and its number of choices:
   // the formats duel, qduel and again of a quiz answer (fmtOf; a live answer is none). A right one counts for the duel
   // achievement (s.du), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
-  const contrastQ = (m, nch) => /^quiz/.test(String(m || '')) && ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
-  // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
-  // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
-  const findMode = m => /\|f(\||$)/.test(String(m || ''));
+  const contrastQ = (m, nch) => modeFlags(m).game.indexOf('quiz') === 0 && ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
   // Per-format offsets (docs/LEARNING.md "Per-format offsets"): each format f gets an offset d_f in logits on the app's
   // log-odds, P(right) = 1/k + (1 - 1/k) sig(ability - difficulty + d_f), the guess rate staying 1/k. Fitted by the
   // sheet (Code.gs stats_, ?stats=1 fmt, served {format: [offset, answers]}) on the trusted answers and their logged e,
@@ -221,8 +185,7 @@
   const PTIME = {CLIP: 1, FN: 5, V0: 0.3, VN: 20, MIN_P: 5, MIN_N: 500, BMAX: Math.log(3), TAU2: 0.06, E0: 0.1, EM: 10, NE: 10, C: 0.5};
   // The format cell of an answer for its time: the game (the mode before its first |), fmtOf, the photos shown (1, 2, 3+)
   // and the rank asked (a fish genus question is slower than a family one).
-  const fmtCell = (m, nch, nph, rk) =>
-    String(m || '').split('|')[0] + ':' + fmtOf(m, nch) + ':' + Math.min(3, nph) + ':' + String(rk || '');
+  const fmtCell = (m, nch, nph, rk) => modeFlags(m).game + ':' + fmtOf(m, nch) + ':' + Math.min(3, nph) + ':' + String(rk || '');
   // An empty state: Z per player {r: their timed right answers as rtAdd keeps times, e: [answers with Enlarged, enlarged]}, F per
   // format cell [sum z, answers], A the fit's sums [n, sum L, sum L^2, sum y, sum L y] (y = z^2) and Q the same per player,
   // P per photo [sum w z / V, sum w / V, sum w (enlarged - rate), sum w, information].
@@ -268,7 +231,7 @@
     const Zp = (T.Z[w] = T.Z[w] || {r: {}, e: [0, 0]}),
       len = fs.length,
       ph = rt ? fs.map(f => (T.P[f] = T.P[f] || [0, 0, 0, 0, 0])) : [],
-      x = rtTenths(sec, TYPED_RE.test(String(m || '')) ? Infinity : 1),
+      x = rtTenths(sec, modeFlags(m).t ? Infinity : 1),
       md = x > 0 ? rtMedian(Zp.r) : null;
     ph.forEach(p => (p[4] += (wt * inf) / (len * len)));
     if (rt && ok && md !== null && zm !== 1) {
@@ -499,7 +462,7 @@
   // One trusted answer added to the pooled pairs (conf: {"A|B": [offered together, mixed up]}, A before B alphabetically):
   // the one rule of core.js confusionOf pair and Code.gs statsStep_ (?stats=1 conf). g the unit shown, a the unit
   // answered, ok right, mode as logged, ch the units offered (space-separated). Each other unit offered beside g: one
-  // offer, and a mix-up when it was answered. A typed miss (TYPED_RE, no choices: the player wrote another unit's name
+  // offer, and a mix-up when it was answered. A typed miss (modeFlags t, no choices: the player wrote another unit's name
   // from memory) is an unprompted mix-up: the pair counts as offered once and mixed up, as a player's own record counts a
   // mix-up with no offer (pairConf); decision: docs/decisions/2026-11-18-typed-answers-rest.md. "I don't know" ('') and a
   // right typed answer add nothing: no pair was in play.
@@ -515,7 +478,7 @@
       .split(/\s+/)
       .filter(x => x && x !== g);
     if (L.length) L.forEach(x => inc(x, !ok && a === x));
-    else if (!ok && a && a !== g && TYPED_RE.test(String(mode || ''))) inc(a, true);
+    else if (!ok && a && a !== g && modeFlags(mode).t) inc(a, true);
   }
   // Confusions between genera: from the answer log rows (as eloOf; row[10] = the genera offered, space-separated).
   // pair["A|B"] (A before B alphabetically) = [offered together, mixed up], the pooled pairs the game plays with

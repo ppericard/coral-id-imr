@@ -151,6 +151,9 @@ function jOptin(q, S) {
 // Duel tab only for a subject that has them (SUBJECTS pages; the Duel tab's row shown even at 0); a subject whose units
 // sit at several ranks (SUBJECTS sheets) adds the questions on each rank, as the Answer log's Conditions count them
 // (conds: admin.js logConds(R, S)).
+// A photo-quiz answer (the game quiz: its own quiz, the custom quiz quiz|s) carrying flag f of its mode (core.js
+// modeFlags).
+const quizFlag = (m, f) => (F => F.game === 'quiz' && F[f])(modeFlags(m));
 function jGames(R, S, conds = []) {
   const has = p => (S.pages || []).includes(p),
     nch = r =>
@@ -164,17 +167,17 @@ function jGames(R, S, conds = []) {
   };
   return [
     ...[
-      ['Quiz', r => /^quiz(\||$)/.test(r[5]) && !/\|[xdtf](\||$)/.test(r[5]) && nch(r) !== 2],
-      ['Again: A or B? (after a mix-up)', r => /^quiz(\||$)/.test(r[5]) && !/\|[dt](\||$)/.test(r[5]) && nch(r) === 2],
+      ['Quiz', r => (F => F.game === 'quiz' && !F.x && !F.d && !F.t && !F.f)(modeFlags(r[5])) && nch(r) !== 2],
+      ['Again: A or B? (after a mix-up)', r => (F => F.game === 'quiz' && !F.d && !F.t)(modeFlags(r[5])) && nch(r) === 2],
       // A duel slipped into the custom quiz is logged quiz|s|d|k2 (quiz.js answer).
-      ['Look-alike duel in the quiz', r => /^quiz\|(s\|)?d(\||$)/.test(r[5])],
-      ['Typed (recall)', r => /^quiz\|(.*\|)?t(\||$)/.test(r[5])],
+      ['Look-alike duel in the quiz', r => quizFlag(r[5], 'd')],
+      ['Typed (recall)', r => quizFlag(r[5], 't')],
       // Find the X (|f, quiz.js FIND): one name, four photos (the subjects whose photos read as tiles: the fish).
-      ['Find the X', r => /^quiz\|(.*\|)?f(\||$)/.test(r[5])],
-      ['Mastery exam', r => /\|x$/.test(r[5])],
+      ['Find the X', r => quizFlag(r[5], 'f')],
+      ['Mastery exam', r => modeFlags(r[5]).x],
       // The custom quiz (quiz|s…): photo-quiz answers on the units the player picked, also in the rows above.
-      ...(has('quiz-custom') ? [[`Custom quiz (${S.many} picked)`, r => /^quiz\|s(\||$)/.test(r[5])]] : []),
-      ...(has('quiz-duel') ? [['Look-alike duels (tab)', r => /^quiz-duel/.test(r[5]), true]] : [])
+      ...(has('quiz-custom') ? [[`Custom quiz (${S.many} picked)`, r => quizFlag(r[5], 's')]] : []),
+      ...(has('quiz-duel') ? [['Look-alike duels (tab)', r => modeFlags(r[5]).duel, true]] : [])
     ].map(count),
     ...conds.filter(c => ranks.includes(c[0])),
     count(['Other', r => !/^quiz/.test(r[5])])
@@ -572,7 +575,7 @@ function renderJourney(name, anonId = '') {
   Object.keys(LRN).forEach(g => {
     let i = -1;
     R.forEach((r, k) => {
-      if (r[2] === g && r[4] && /\|x$/.test(String(r[5]))) i = k;
+      if (r[2] === g && r[4] && modeFlags(r[5]).x) i = k;
     });
     lrnAt[g] = i >= 0 ? i : null;
   });
@@ -757,7 +760,7 @@ function renderJourney(name, anonId = '') {
       ${D.map(rowOf).join('')}
     </div>
     <p class="adm-axis"><span class="adm-hkey">fewer${[1, 2, 3, 4, 5].map(k => `<i style="background:var(--lv${k})"></i>`).join('')}more</span><span>busiest hour ${hmx} · local time</span></p>
-    <p class="note">${J.S.length} session${J.S.length === 1 ? '' : 's'}${(c => (c ? ` (${c} with the custom quiz)` : ''))(J.S.filter(L => L.some(r => /^quiz\|s(\||$)/.test(r[5]))).length)} · median ${medS} answers · first ${jTime(R[0][1])} · last ${jTime(R[R.length - 1][1])}</p></section>`;
+    <p class="note">${J.S.length} session${J.S.length === 1 ? '' : 's'}${(c => (c ? ` (${c} with the custom quiz)` : ''))(J.S.filter(L => L.some(r => quizFlag(r[5], 's'))).length)} · median ${medS} answers · first ${jTime(R[0][1])} · last ${jTime(R[R.length - 1][1])}</p></section>`;
 
   // 5. Genus sheets opened ('pages', admin.js loadPages, sheetsOf: do players read the sheets, and when?): per genus the
   // times opened and the time spent, whether the first opening came before or after
@@ -940,8 +943,8 @@ function sessionFacts(L, B, o = {}) {
     acc.push(i < 4 ? null : W.reduce((n, x) => n + x[4], 0) / W.length);
   });
   const S = o.saved,
-    count = re => {
-      const X = L.filter(r => re.test(String(r[5])));
+    count = is => {
+      const X = L.filter(r => is(r[5]));
       return [X.length, X.filter(r => r[4]).length];
     };
   return {
@@ -979,8 +982,8 @@ function sessionFacts(L, B, o = {}) {
       .map(([g, [a, b]]) => [g, a, b]),
     best,
     end,
-    exam: count(/\|x$/),
-    typed: count(/^quiz\|(.*\|)?t(\||$)/),
+    exam: count(m => modeFlags(m).x),
+    typed: count(m => quizFlag(m, 't')),
     acc,
     expS: XC.exp,
     rawS: XC.raw,
@@ -1101,7 +1104,7 @@ function sessionSummary(id, L, name, o = {}) {
   // Journey's ★ (the answer that passed the exam).
   const lastX = {},
     inL = new Set(L);
-  all.forEach(r => r[4] && /\|x$/.test(String(r[5])) && (lastX[r[2]] = r));
+  all.forEach(r => r[4] && modeFlags(r[5]).x && (lastX[r[2]] = r));
   const learned = !PG || (name && !S) ? null : Object.keys(PG.G || {}).filter(g => PG.G[g] && PG.G[g].mx && inL.has(lastX[g]));
 
   // The summary in words: what the session brought, then what was hard.
