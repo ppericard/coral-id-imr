@@ -17,9 +17,9 @@ const helpers = (ASUBJ, SSTM) =>
     'C',
     'ASUBJ',
     'SSTM',
-    'const {eloShow, ELO_SHOW, stateOn, stateModelOf, rvOf, stateSc} = C;\n' +
+    'const {eloShow, ELO_SHOW, stateOn, stateModelOf, rvOf, stateSc, infoAt} = C;\n' +
       block(src, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
-      '\nreturn {recognised, recOf, recPct, REC, recBand, rawNum, recBadge, recCut, recScale, eloNum, eloMargin, eloText, eloRule};'
+      '\nreturn {recognised, recOf, recPct, REC, recBand, rawNum, recBadge, recCut, recScale, eloNum, eloMargin, eloText, eloRule, avgPhotoD, photoCalib, calibText};'
   )(C, ASUBJ, SSTM);
 const R = helpers(C.subjectOf('coral'), null);
 // The difficulty at which a share p of starting players recognise the photo.
@@ -109,14 +109,45 @@ test('the band scale under a chart axis: segments in order, as wide as their str
 test('a player: the Elo players see, ± its 95% margin, the level in the title', () => {
   assert.strictEqual(R.eloNum(0.79), 1158);
   assert.strictEqual(R.eloNum(-3.04), 392);
-  assert.strictEqual(R.eloMargin(0.44), 90);
+  assert.strictEqual(R.eloMargin(0.44), 88, 'whole points (REE-414: "Elo 1104 ± 51")');
   assert.strictEqual(R.eloMargin(Infinity), null);
   assert.strictEqual(
     R.eloText(0.79, 0.44),
-    '<span class="adm-elo" title="Elo 1158 ± 90 (95% margin) · level +0.79 (Elo = 1000 + 200 × level)">1158 <small>±90</small></span>'
+    '<span class="adm-elo" title="Elo 1158 ± 88 (95% margin) · level +0.79 (Elo = 1000 + 200 × level)">1158 <small>± 88</small></span>'
   );
   assert.strictEqual(R.eloText(0, null), '<span class="adm-elo" title="Elo 1000 · level 0.00 (Elo = 1000 + 200 × level)">1000</span>');
   assert.strictEqual(R.eloText(null), '–');
+  // the one-line meaning first in the title
+  assert.match(R.eloText(0, 0.1, {tip: 'Elo: the level.'}), /^<span class="adm-elo" title="Elo: the level\. Elo 1000 ± 20/);
+});
+
+// The photo calibration (REE-414; Pierre, 2026-12-09, «Beaucoup mieux ^^»): the sheet's calibration rating read as the
+// chance of recognising a photo of average difficulty, ± its interval; never on an Elo-like scale.
+test('the photo calibration: σ(level − mean rated photo), its 95% interval through σ, from the log or the answer count', () => {
+  const P = {a: [0.4, 3, 2, 3], b: [-0.2, 1.5, 1, 2], c: [5, 0, 0, 0], d: 'junk'},
+    A = R.avgPhotoD(P);
+  assert.deepStrictEqual(A, {d: 0.1, n: 2}, 'the plain mean of the photos a rating answer moved (weighed answers > 0)');
+  assert.strictEqual(R.avgPhotoD({}), null);
+  // level 1.366 over a mean of 0.1: σ(1.266) = 78%
+  const c = R.photoCalib([1.366, 300], 0.4, A),
+    s = z => 1 / (1 + Math.exp(-z));
+  assert.strictEqual(c.p, 78);
+  assert.strictEqual(c.e, Math.round((100 * (s(1.266 + 0.4) - s(1.266 - 0.4))) / 2));
+  assert.strictEqual(c.of, 'log');
+  // no margin from the log: from the answer count, the fold's Fisher information at x with 4 choices
+  const n = R.photoCalib([1.366, 300], undefined, A);
+  assert.strictEqual(n.of, 'count');
+  assert.ok(Math.abs(n.m - 1.96 / Math.sqrt(300 * C.infoAt(1.266, 4))) < 1e-12);
+  assert.ok(R.photoCalib([1.366, 30], undefined, A).e > n.e, 'fewer answers, a wider interval');
+  assert.strictEqual(R.photoCalib([0.5, 0], undefined, A).e, null, 'no answer: no interval');
+  assert.strictEqual(R.photoCalib(undefined, 0.4, A), null);
+  assert.strictEqual(R.photoCalib([1, 3], 0.4, null), null, 'no rated photo: none');
+  const t = R.calibText([1.366, 300], 0.4, A);
+  assert.match(t, />78% <small>± \d+<\/small><\/span>$/);
+  assert.match(t, /title="Photo calibration: the by-product the sheet uses to rate photos' difficulty/);
+  assert.match(t, /not a level to compare players on/);
+  assert.doesNotMatch(t, /1000 \+ 200|Elo/, 'no Elo-like scale');
+  assert.strictEqual(R.calibText(undefined, 0.4, A), '–');
 });
 
 // The rules in force switch the player state on (docs/decisions/2026-12-08-player-state-switched-on.md): made-up players
@@ -139,7 +170,7 @@ test("the admin shows a player's Elo as the app does: the same number for the sa
     });
     // its rule, in the titles; the margin at the app's points per level
     assert.match(A.eloRule(), /as the app shows it$/, s);
-    assert.strictEqual(A.eloMargin(0.44), Math.round((C.ELO_SHOW.P * 0.44) / 10) * 10, s);
+    assert.strictEqual(A.eloMargin(0.44), Math.round(C.ELO_SHOW.P * 0.44), s);
     // the model not in (a failed ?stm=1): 1000 + 200 × level, as an app without it shows
     assert.strictEqual(helpers(S, null).eloNum(0.79), 1158, s);
   });
@@ -158,8 +189,8 @@ test('switched off by a further rules version (a test only), the served models i
       [
         1158,
         392,
-        90,
-        '<span class="adm-elo" title="Elo 1158 ± 90 (95% margin) · level +0.79 (Elo = 1000 + 200 × level)">1158 <small>±90</small></span>',
+        88,
+        '<span class="adm-elo" title="Elo 1158 ± 88 (95% margin) · level +0.79 (Elo = 1000 + 200 × level)">1158 <small>± 88</small></span>',
         '1000 + 200 × their level on it'
       ]
     );
