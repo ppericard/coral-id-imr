@@ -2548,11 +2548,15 @@ const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // reads each pair and unit once: pairs, the subject's look-alike pairs (app.js UNITS pairs); look, whether a pooled or
 // seeded pair is a look-alike from the data (isDataLook, as dataLooks reads them); dl, each unit's seeded pairs; fx, each
 // unit's class when a Find the X can ask it (quiz.js findRank, with tiles), else null; named, whether a pair is one
-// label names on either side (choiceNames, as quiz.js duelPick), which is no duel and no Again.
+// label names on either side (choiceNames, as quiz.js duelPick), which is no duel and no Again; ck, each unit's label
+// (choiceKeyFn) and tk, the labels of its own names (choiceKeys), as distractors reads them. Kept per IMR answer too.
 let OFFER_DATA = null;
 const offerData = () => {
-  const dv = typeof dataNow === 'function' ? dataNow() : 0;
-  if (!OFFER_DATA || OFFER_DATA.dv !== dv || OFFER_DATA.id !== SUBJ.id) {
+  // the labels also read the player's IMR answer (a species named by its common name: choiceKeyFn), which the data
+  // version does not follow
+  const dv = typeof dataNow === 'function' ? dataNow() : 0,
+    imr = (SUBJ.names || []).includes('cn') && typeof imrNow === 'function' && imrNow() ? 1 : 0;
+  if (!OFFER_DATA || OFFER_DATA.dv !== dv || OFFER_DATA.id !== SUBJ.id || OFFER_DATA.imr !== imr) {
     const U = (typeof UNITS === 'object' && UNITS && UNITS[SUBJ.id]) || {},
       nm = new Map(),
       named = (a, b) => {
@@ -2562,6 +2566,9 @@ const offerData = () => {
     OFFER_DATA = {
       dv,
       id: SUBJ.id,
+      imr,
+      ck: new Map(),
+      tk: new Map(),
       nm,
       named,
       pairs: typeof U.pairs === 'function' ? U.pairs() : [],
@@ -2597,8 +2604,8 @@ const offerDuels = (play, D) => {
   return out;
 };
 // The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
-// a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three more of their class), fx:
-// [unit, class] of those, t: the typed cells, ready: introReadyFn's read for this question}.
+// a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three other labels of their
+// class), fx: [unit, class] of the units met with tiles, t: the typed cells, ready: introReadyFn's read for this question}.
 function offerCells(play) {
   const ready = introReadyFn(),
     D = offerData(),
@@ -2637,22 +2644,37 @@ function offerCells(play) {
     const cf = (P[a] || {}).conf;
     if (cf) for (const b of Object.keys(cf)) if (cf[b] > 0) mixed.push([a, b]);
   }
+  // Find the X: the units met with tiles, by class; a unit asks one when three other labels of its class can stand beside
+  // it, as distractors leaves them (none of the names the unit itself carries, one unit a label: choiceKeys, choiceApart),
+  // so the question has its four tiles (quiz.js planFind). cls: each class's labels and how many units carry each.
   const kr = D.tiles ? rankKindFn() : null,
+    ck = D.tiles ? choiceKeyFn() : null,
     cls = new Map(),
     fx = [];
   for (const n of D.tiles ? units : []) {
     if (!D.fx.has(n)) D.fx.set(n, findRank(n) && D.tiles(n).length ? kr(n) : null);
     const k = D.fx.get(n);
-    if (k !== null) (fx.push([n, k]), cls.set(k, (cls.get(k) || 0) + 1));
+    if (k === null) continue;
+    if (!D.ck.has(n)) D.ck.set(n, ck(n));
+    const L = cls.get(k) || cls.set(k, new Map()).get(k);
+    L.set(D.ck.get(n), (L.get(D.ck.get(n)) || 0) + 1);
+    fx.push([n, k]);
   }
-  const f = fx.filter(([, k]) => cls.get(k) >= 4);
+  const f = fx.filter(([n, k]) => {
+    if (!D.tk.has(n)) D.tk.set(n, choiceKeys(n));
+    const tk = D.tk.get(n),
+      own = D.ck.get(n);
+    let others = 0;
+    for (const [l, c] of cls.get(k)) if (c - (l === own ? 1 : 0) > 0 && !tk.has(l)) others++;
+    return others >= 3;
+  });
   return {
     units,
     n: units.length * 4,
     a: sides(mixed, true),
     d: sides(offerDuels(play, D), false),
     f: f.map(x => x[0]),
-    fx: f,
+    fx,
     t: units,
     ready
   };
@@ -2749,7 +2771,8 @@ function offerBuild(s, i, C, play, known, rng) {
   if (s === 'f') {
     const L = UNITS[SUBJ.id].tiles(t),
       p = at(L);
-    return p ? {t, f, b, chs, k, mq, shown: [p], k0: p.o || p.f, c: L.length, mb: memBucket(ps[p.f])} : null;
+    // four tiles, as planFind asks (offerCells counts only the units that have them)
+    return p && chs.length === 4 ? {t, f, b, chs, k, mq, shown: [p], k0: p.o || p.f, c: L.length, mb: memBucket(ps[p.f])} : null;
   }
   const L = offerObs(t, drawPhotos(t)),
     x = L.length ? at(L) : null;

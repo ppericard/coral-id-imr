@@ -450,6 +450,50 @@ for (const subject of SUBJECTS) {
   });
 }
 
+// Codex on #1857: a Find the X is offered only on a unit whose class leaves it three other labels (two units of one label
+// make one choice, as distractors keeps them), so every one has its four tiles, as quiz.js planFind requires; and the
+// labels the data's part keeps are read again when the player's IMR answer changes them.
+test("fish: a Find the X only where its four tiles' labels differ; the labels kept per IMR answer", () => {
+  const E = engine('fish'),
+    {F, ctx, tiled} = E,
+    D = vm.runInContext('offerData', ctx),
+    label = (L, name) => L.forEach(n => (ctx.GX(n).name = name)),
+    check = () => {
+      vm.runInContext('OFFER_DATA = null', ctx);
+      const Cs = F.offerCells(E.pool),
+        ready = vm.runInContext('introReadyFn()', ctx);
+      tiled.forEach(t => {
+        const k = Cs.fx.find(x => x[0] === t)[1],
+          alts = F.distractors(
+            t,
+            Cs.fx.filter(x => x[0] !== t && x[1] === k).map(x => x[0]),
+            3,
+            ready,
+            false
+          );
+        assert.strictEqual(Cs.f.includes(t), alts.length === 3, `${t}: ${alts.length} alternatives`);
+      });
+      for (let at = 0; at < 30; at++)
+        F.wholeOffers({at, play: E.pool, M: null, c: ''})
+          .offers.filter(o => o.s === 'f')
+          .forEach(o => assert.strictEqual(o.chs.length, 4));
+      return Cs.f;
+    };
+  assert.strictEqual(check().length, tiled.length);
+  label(tiled.slice(0, 2), 'Twospot wrasse'); // one label on two units: still three others for each
+  assert.strictEqual(check().length, tiled.length);
+  label(tiled.slice(0, 4), 'Twospot wrasse'); // four on one label, two others: no Find the X can show four
+  assert.deepStrictEqual(check().length, 0);
+  // the IMR answer is part of what the labels are kept under
+  vm.runInContext('OFFER_DATA = null', ctx);
+  ctx.imrNow = () => false;
+  const d0 = D();
+  assert.strictEqual(D(), d0);
+  assert.ok((ctx.SUBJ.names || []).includes('cn'), 'the fish name species by their common names');
+  ctx.imrNow = () => true;
+  assert.notStrictEqual(D(), d0, 'read again under the other answer');
+});
+
 // Why the offers are made on the device and not regenerated offline from the answer log (Pierre, 2026-12-09 20:38 Manila:
 // offline only if it is reproducible): the same player records, which a replay of the log rebuilds, give other offers
 // when an input the log does not hold differs: the pooled pairs' reply the device had, a card shown with no answer yet,
