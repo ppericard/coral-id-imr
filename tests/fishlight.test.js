@@ -100,7 +100,7 @@ test('done detection: re-judged values, a later choice of his, a photo no longer
 
 test('an Accept on a photo the fish auto-sort put in play makes the fields his (an Undo of the auto decision keeps them)', () => {
   const f = [...Array(50).keys()].map(i => `fish-s9-cand-${i}`).find(x => !autoCheck(x)),
-    {F} = treeRun({s9: [{f}]}, {[f]: {jt: 'p1n0sl1', e: 3, k: 'best'}}, {s9: {id: 's9'}}, {}, '2026-11-14', true);
+    {F} = treeRun({s9: [{f}]}, {[f]: {jt: 'p1n0sl1', e: 3, k: 'best'}}, {s9: {id: 's9'}}, {}, '2026-11-14');
   assert.strictEqual(F.add[f], 's9');
   const x = {photo: f, curated: ['p1n0sl1', 3], rejudged: ['p1g0sl1', 5]};
   assert.deepStrictEqual(lightOpen([x], F).length, 1);

@@ -88,7 +88,7 @@ test('read_cur and the admin route back: a reject of the auto-sort a newer sure 
   assert.deepStrictEqual(Object.keys(out.seen).sort(), ['f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8']);
   assert.deepStrictEqual(readCur({fish: F}, cand, sug, by('2026-11-10')), {fish: F}, 'judged before the reject: nothing');
   // The admin's route back brings back the same photo, in his draft.
-  const R = A.treeRun({s1: cand.cand.s1}, sug, {}, F, '2026-11-20', true, () => '2026-11-19');
+  const R = A.treeRun({s1: cand.cand.s1}, sug, {}, F, '2026-11-20', () => '2026-11-19');
   assert.deepStrictEqual(Object.keys(R.F.auto['2026-11-20']), ['f1']);
   assert.ok(!('f1' in R.F.seen));
 });

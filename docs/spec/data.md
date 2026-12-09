@@ -256,7 +256,8 @@ observation: `judging_cand.py sheets` puts those on the observation's sheet, mar
 with no `unsure` (rules learnt from the photos Pierre rejected, `judging/BRIEF.md`); a count and Show keep them
 reachable. The auto-sort ([ARCHITECTURE.md](../ARCHITECTURE.md) "Admin back-office", Candidates) rejects or excludes
 those sure rejects in the draft (logged as auto, undoable); what stays set aside without a decision is a sure
-comparison image, and every sure reject while the keep field is off. A Check, an undone auto decision, or a judgment
+comparison image (the auto-sort is never switched off: a field under its threshold is only flagged, Pierre,
+2026-11-30 09:41 and 2026-12-09 20:46, REE-357). A Check, an undone auto decision, or a judgment
 the metrics contradict is never set aside.
 
 A suggested crop shows on the candidate (`sugCrop`, `crSrc`), opens in the crop editor, and is written to
