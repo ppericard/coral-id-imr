@@ -4703,7 +4703,7 @@ const RECENT = {
 // d = 0 → 50%, +1.44 → 19%, −1 → 73%. A genus (any grouping) reads the same for a typical photo of it (its offset).
 // Five bands on the whole % shown (so the colour never disagrees with the number): REC [floor, class, word], tokens
 // --rec-<class> / --rec-<class>-ink in app.css (light, dark, colour-blind). The raw value stays in the title (a tap
-// on a touch screen shows it: recTap). Players read as an Elo (1000 + 200 × level, the scale players see), ± its margin.
+// on a touch screen shows it: recTap). Players read as the Elo the app shows (eloNum: core.js eloShow), ± its margin.
 const recognised = d => 1 / (1 + Math.exp(d)),
   recOf = d => Math.round(100 * recognised(d)),
   recPct = d => recOf(d) + '%',
@@ -4739,18 +4739,32 @@ const recognised = d => 1 / (1 + Math.exp(d)),
       return r > l ? `<i class="rec-${k}" style="width:${((100 * (r - l)) / (b - a)).toFixed(2)}%" title="${w}"></i>` : '';
     }).join('')}</span>`;
   },
-  // A player's level lv on the players' Elo scale (1000 + 200 × lv), with its 95% margin m (on the level scale) when known.
-  eloNum = lv => Math.round(1000 + 200 * lv),
-  eloMargin = m => (m != null && isFinite(m) ? Math.round((200 * m) / 10) * 10 : null),
+  // A player's level lv as the Elo the app shows it (core.js eloShow, progress.js eloScore; rule S1: one mapping), with its
+  // 95% margin m (on the level scale) when known. The scale: the subject on screen's readers' scale while its rules
+  // switch the player state on and its served model is in (admEloSc, as model.js eloSc for another player's level), else
+  // none: 1000 + 200 × lv, as before.
+  admEloSc = (S = ASUBJ) => {
+    const M = S && stateOn(S.id) ? stateModelOf(S.id, rvOf(S.id), SSTM) : null;
+    return M ? stateSc(M) : null;
+  },
+  eloNum = (lv, S) => eloShow(lv, admEloSc(S)),
+  eloMargin = (m, S) => (m != null && isFinite(m) ? Math.round(((admEloSc(S) ? ELO_SHOW.P : 200) * m) / 10) * 10 : null),
+  // How the Elo reads from the level, in words (a title, a help): "Elo = " and the rule, or the rule alone (bare).
+  eloRule = (S, of = 'level', bare = false) =>
+    (bare ? '' : 'Elo = ') +
+    (sc =>
+      sc
+        ? `${Math.round(ELO_SHOW.B + ELO_SHOW.E * sc[1])} + ${Math.round(ELO_SHOW.P)} × (${of} − ${sc[1]}), as the app shows it`
+        : `1000 + 200 × ${of}`)(admEloSc(S)),
   eloText = (lv, m, o = {}) => {
     if (lv == null || !isFinite(lv)) return '–';
     const e = eloMargin(m),
-      t = `${o.what || 'Elo'} ${eloNum(lv)}${e != null ? ` ± ${e} (95% margin)` : ''} · level ${rawNum(lv)} (Elo = 1000 + 200 × level)`;
+      t = `${o.what || 'Elo'} ${eloNum(lv)}${e != null ? ` ± ${e} (95% margin)` : ''} · level ${rawNum(lv)} (${eloRule()})`;
     return `<span class="adm-elo" title="${recQ(t)}">${eloNum(lv)}${e != null && !o.bare ? ` <small>±${e}</small>` : ''}</span>`;
   };
 // recognised: end
 // The method behind every difficulty reading, shown in the "?" of each page that has one.
-const REC_HELP = `<p><b>Difficulty in words</b> (Pierre, 2026-11-05). A photo reads as <b>recognised by N%</b>: the share of starting players (level 0, Elo 1000) who recognise it without guessing, 1 / (1 + e<sup>d</sup>) for its difficulty d on the photo Elo scale (0 → 50%, +1 → 27%, −1 → 73%; + = harder). The lucky guess a question's choices allow (1 in 4 with four choices) is left out on purpose: it depends on the question, not the photo. A genus reads the same, for a typical photo of it (its difficulty offset). A higher % is an easier photo, and sorting follows it. Colours, one scale for the whole admin: ${REC.map(([f, k, w], i) => `<span class="adm-rec rec-${k}">${i ? (f === -Infinity ? 'under ' + REC[i - 1][0] : f + '-' + REC[i - 1][0]) : '≥' + f}%</span> ${w}`).join(', ')} (colour-blind mode: dark blue, light blue, grey, light orange, dark orange); the number always says it, the colour only helps. Hover a reading (tap it on a phone) for the raw value. A player reads as their <b>Elo</b>, the score players see: 1000 + 200 × their level (on the same scale as photo difficulty), ± its 95% margin; hover it for the level. "vs expected" (points above or below the chance the game expected) keeps its sign: + = better than expected.</p>`;
+const REC_HELP = `<p><b>Difficulty in words</b> (Pierre, 2026-11-05). A photo reads as <b>recognised by N%</b>: the share of starting players (level 0, Elo 1000) who recognise it without guessing, 1 / (1 + e<sup>d</sup>) for its difficulty d on the photo Elo scale (0 → 50%, +1 → 27%, −1 → 73%; + = harder). The lucky guess a question's choices allow (1 in 4 with four choices) is left out on purpose: it depends on the question, not the photo. A genus reads the same, for a typical photo of it (its difficulty offset). A higher % is an easier photo, and sorting follows it. Colours, one scale for the whole admin: ${REC.map(([f, k, w], i) => `<span class="adm-rec rec-${k}">${i ? (f === -Infinity ? 'under ' + REC[i - 1][0] : f + '-' + REC[i - 1][0]) : '≥' + f}%</span> ${w}`).join(', ')} (colour-blind mode: dark blue, light blue, grey, light orange, dark orange); the number always says it, the colour only helps. Hover a reading (tap it on a phone) for the raw value. A player reads as their <b>Elo</b>, the score players see: ${stateAny() ? "as the app shows it, from their level: 174 points a level around the subject's typical level under the player state, 1000 + 200 × the level where the subject's rules keep the Elo; the level" : '1000 + 200 × their level'} (on the same scale as photo difficulty), ± its 95% margin; hover it for the level. "vs expected" (points above or below the chance the game expected) keeps its sign: + = better than expected.</p>`;
 /* ---------- Help ("?" in the header): the explanations, kept off the pages ---------- */
 // The calibration goal (docs/reviews/2026-11-06-photo-exposure-study.md §4: per-photo ratings cannot converge at this
 // traffic, so the genus offset carries the level and each photo needs its first answers): 3 to 5 answers per photo
@@ -4801,7 +4815,7 @@ const HELP = {
     <p><b>How live is "now"?</b> It shows what the sheet has. A player's answer is sent about 3 seconds after it is given, signed in or not, so it is in the sheet within about 10 seconds (a device not signed in on an app from before 8 November sends its answers 10 at a time, up to a few minutes behind). Activity reads the newest answers again every minute while it is open and in view (↻ reads everything at once). Answers played offline arrive when the device is back online, with the time they were given. Times are the device's own clock.</p>
     <p><b>Tap a session</b> to unfold its summary under it; tap again to fold it. A sentence first, then start → end, length, answers, right (beside it, small, the share the game expected: the mean of each answer's full prediction, as on a journey's chart; a * when some answers have only the raw chance, and lighter dots on the chart) and the progress % before → after the session (the player's answers replayed with today's rules up to the session's first answer, then through it). The chart: right answers over the session's last ${SESS.WIN} (from its 5th answer) against the expected, its scale from ${SESS.PAD} points under the session's lowest point (rounded down to 10) to 100%, a dot under each genus met for the first time, ★ at a genus learned; a session under 5 answers shows its answers as dots. <b>New genera</b>: first asked in this session (<i>card</i>: its card showed, not asked yet). <b>Most improved</b>: the genera whose bar rose most (${Math.round(SESS.GAIN * 100)} points or more, at most ${SESS.TOP}). <b>Difficulties</b>: genera missed ${SESS.MISS} times or more, mix-ups (shown → answered), the photos of the questions missed, hardest first by their difficulty for everyone (the photo Elo), each with <b>recognised by N%</b>: the share of starting players (Elo 1000) who recognise it without guessing, 1 / (1 + e<sup>d</sup>) of its photo Elo d, whatever the question's format; <b>hard for everyone</b>: a photo everyone misses, as on Health (counted on players: ${HEALTH.PL_MIN}+ players answered it, most of them miss it, ${HEALTH.PH_MIN}+ answers). <b>Achievements</b>: earned within ${SESS.EDGE / 6e4} minutes of the session's answers (from the player's saved progress). <b>Events</b>: which session it is and the time since the last one, Open all, the first-launch question, genera learned (the right exam question that passed it), mastery exam questions, typed answers, ${SESS.RUN} right or more in a row, ending on ${SESS.END} misses or more in a row. <b>Journey →</b> opens the player's full journey.</p>`;
   },
-  statslog: `<p>The whole class, from every quiz and duel answer synced to the sheet (each player, by name, is on the Players page). Calibration (sheet v5): each answer's expected chance of success from the player's level on the genus and the photos' difficulty, against the actual result; the games aim at about 80%. New photo = answers showing at least one photo the player had never seen. Genera, Elo = the median player's Elo on the genus (1000 + 200 × their level on it).</p>
+  statslog: `<p>The whole class, from every quiz and duel answer synced to the sheet (each player, by name, is on the Players page). Calibration (sheet v5): each answer's expected chance of success from the player's level on the genus and the photos' difficulty, against the actual result; the games aim at about 80%. New photo = answers showing at least one photo the player had never seen. Genera, Elo = the median player's Elo on the genus (${stateAny() ? 'as the app shows an Elo, from their level on it' : '1000 + 200 × their level on it'}).</p>
     <p>Learning curve: right answers by rank of the answer (each player's 1st to 10th answer, 11th to 20th…), all players pooled. Genera: how often the genus shown was named; Given ✗ = times it was answered wrongly for another genus. Mix-ups open the comparison on the site.</p>
     <p>The Fish side reads the fish answers: Families and genera (a genus the ${ORG.course} names otherwise shows its ${ORG.short} name), the questions on each rank and, once players type, typed against picked; no Elo column (the sheet sends the corals' levels only) and no comparison page: a name opens its family in Tree.</p>`,
   statsconf: `<p>Which genera players mix up. <b>Pairs</b>: Offered = times the two were among the choices together, Mixed = times one was answered for the other (A→B: the first taken for the second). Score = the mix-up rate, starting from Look-alike (${ORG.lecture} or Coral Finder book), Family or Other and following the answers as they come; from ${CONF.TRAP} the quiz uses the pair as a trap. Not declared = traps no lecture names. <b>Look-alike from the data</b>: a pair no source declares, offered together ${CONF.N} times or more with a score of ${CONF.TRAP} or more: the duels, the Again after a mix-up and the genus sheets treat it as a declared look-alike (the app adds a shared growth form to the start, so its count may differ by a pair at the edge). <b>Photos, Colonies, Species</b>: how often a wrong answer was given when they were shown, and what for. ≥1 / ≥3 / ≥10 hides rows with fewer answers. Typed: mix-ups typed (no choices offered). Before v10: mix-ups logged without their choices.</p>
@@ -6006,10 +6020,11 @@ function pulseRows(L) {
 }
 // Player level bands (the overall level when they answered) and modes, the columns of the one-tap tables.
 const PULSE_BANDS = [
-    ['beg', 'Beginner', 'Elo below 900'],
-    ['mid', 'Middle', 'Elo 900 to 1100'],
-    ['str', 'Strong', 'Elo above 1100'],
-    ['unk', 'Unknown', 'Elo not logged']
+    // the cuts on the level (pulseBand), each title in the Elo the app shows for it (eloNum)
+    ['beg', 'Beginner', () => `Elo below ${eloNum(-0.5)}`],
+    ['mid', 'Middle', () => `Elo ${eloNum(-0.5)} to ${eloNum(0.5)}`],
+    ['str', 'Strong', () => `Elo above ${eloNum(0.5)}`],
+    ['unk', 'Unknown', () => 'Elo not logged']
   ],
   pulseBand = lv => (typeof lv !== 'number' ? 'unk' : lv < -0.5 ? 'beg' : lv < 0.5 ? 'mid' : 'str'),
   PULSE_MODES = {quiz: 'Quiz', 'quiz-duel': 'Duel', 'quiz-custom': 'Custom'};
@@ -6065,7 +6080,7 @@ function pulseView(E) {
   const P = E.filter(x => x.ans),
     cols = [
       ['', 'All', '', () => true],
-      ...PULSE_BANDS.filter(([k]) => E.some(x => pulseBand(x.lv) === k)).map(([k, t, ti]) => [k, t, ti, x => pulseBand(x.lv) === k]),
+      ...PULSE_BANDS.filter(([k]) => E.some(x => pulseBand(x.lv) === k)).map(([k, t, ti]) => [k, t, ti(), x => pulseBand(x.lv) === k]),
       ...[...new Set(E.map(x => x.m || ''))].sort().map(m => [m, PULSE_MODES[m] || m || '?', 'Mode', x => (x.m || '') === m])
     ],
     mean = (L, k) => {
@@ -12905,7 +12920,7 @@ function statsPlayers() {
         : `<p class="note">Needs answers logged by sheet script v5${ANS.v >= 5 ? '' : ` (now v${esc(ANS.v || '?')})`}.</p>`
     }</section>
     <section class="adm-scard"><h3>Conditions</h3><table class="adm-tbl">${cond.map(([t, n, r]) => `<tr><td>${t}</td><td>${pct(r, n)}</td><td>${sbar(r, n)}</td><td class="n">${n}</td></tr>`).join('')}</table></section>
-    <section class="adm-scard"><h3>${esc(manyWord(ASUBJ))}</h3><div class="adm-tscroll tall"><table class="adm-tbl"><thead><tr><th>Shown</th><th>Right</th><th></th><th>n</th><th title="Given wrongly">Given ✗</th>${elo ? '<th title="Median player Elo on the genus (1000 + 200 × their level on it)">Elo</th>' : ''}</tr></thead><tbody>
+    <section class="adm-scard"><h3>${esc(manyWord(ASUBJ))}</h3><div class="adm-tscroll tall"><table class="adm-tbl"><thead><tr><th>Shown</th><th>Right</th><th></th><th>n</th><th title="Given wrongly">Given ✗</th>${elo ? `<th title="Median player Elo on the genus (${eloRule(ASUBJ, 'their level on it', true)})">Elo</th>` : ''}</tr></thead><tbody>
       ${gl.map(g => `<tr><td>${unit(g.n)}</td><td>${pct(g.ok, g.s)}</td><td>${sbar(g.ok, g.s, g.ok / g.s < 0.5 ? 'bad' : '')}</td><td class="n">${g.s}</td><td class="n">${g.w || ''}</td>${elo ? `<td class="n">${GT[g.n] ? eloText(med(GT[g.n]), null, {what: 'Median player Elo on the genus'}) : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div></section>
     <section class="adm-scard"><h3>Mix-ups</h3>${
       ml.length

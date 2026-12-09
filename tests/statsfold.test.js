@@ -675,6 +675,9 @@ test("the replays read the snapshot: each player's record and the admin's list a
     st: ''
   });
   s.cache['slate1:coral~s'] = JSON.stringify(G.map(U));
+  // The rules in force replay under the player state (RVS 19), which reads the corals' photo records from data.json on
+  // main (statePm_): none here, every photo its own memory (the next test covers the records that cannot be read).
+  run(s, 'statePm_ = () => ({})');
   // Answers the replay rates with the pooled stats: logged with the expectation and the ability (e, th), as the app does.
   const R = rng(41);
   for (const w of [WHO[0], WHO[1], WHO[5]])
@@ -762,7 +765,8 @@ test("the admin's every-player replay under rules that switch the player state o
   for (const w of [WHO[0], WHO[1]])
     post(s, {w, answers: session(R, w, now - 20 * H, 4, 'coral').map(a => Object.assign(a, {e: 0.6, th: 0.2}))});
   foldAll(s, now);
-  // the switch on, in the test only: a rules version that says state: true, appended to the corals' list in the script
+  // the switch on: the rules in force (RVS 19, docs/decisions/2026-12-08-player-state-switched-on.md), and a further
+  // version that keeps it on, so the replays the test makes are its own
   const L = run(s, 'CORE_.rvsOf(CORE_.replaySubject())');
   L.push({v: L[L.length - 1].v + 1, at: '2026-12-08', why: 'test', msg: null, state: true});
   const rows = () => ((s.sheets.Replayed || {rows: [[]]}).rows || []).slice(1);

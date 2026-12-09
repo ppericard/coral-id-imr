@@ -70,3 +70,30 @@ the merges).
 **Limits.** The level read is the Elo's logged ability, not the state's own root (a replay of the state per device was
 not run: rule L11's cap and the connector's reply sizes); the device is the players' stand-in; devices that began before
 the Device column have no readable first answer.
+
+## The levels players see, before and after the switch-on
+
+    node tools/studies/ree395/switchon/levels.js <export.json> [--json <report.json>]
+
+The export is `../rewrite-pr6/prep.js`'s (its private inputs and rules there). Each device's rows are replayed twice
+through `core.js` `replayProgress`: under the subject's last rules version before the state (the Elo) and under the
+rules in force with the served model (`STATE_MODEL_`, its units in the rows' form, the subject's photo records, the
+rows with the enlarging mark and the rank). The level shown is the global level's `core.js` `eloShow`, from 200
+answers; the progress % is the board's (`pctOf` over the corals' game, a tree subject's `treeScore`). Aggregates only:
+no device id is printed or written.
+
+**The run of 2026-12-08** (Answers rows 4268 to 11816, 7,540 rows with a device) [measured]:
+
+| | Devices that see a level (200+ answers) | Level shown: median today, after | Change: median, largest drop, largest rise | Down 50+ | Progress % change |
+| --- | --- | --- | --- | --- | --- |
+| Corals | 7 | 1136, 1104 | −32, −71, +73 | 3 | 0 for every device |
+| Fish | 3 | 1432, 1353 | +16, −90, +67 | 1 | 0 for every device |
+| Sea slugs | 0 | – | – | – | 0 (1 device with 30+ answers: −48, no level shown) |
+
+With 30 answers or more (a level not shown yet): corals 14 devices, median +1.5, from −107 to +154; fish 9 devices,
+median +24, from −90 to +86.
+
+**Its limits.** Rows before the Device column (sheet row 4268) are not read, so a device that played before starts cold
+in both replays: the figures are the difference between the two rules on the same rows, not the levels each device
+shows. Neither replay reads the sheet's pooled photo statistics (the rows' scoring records carry their difficulty), nor
+the first-launch answers (the served priors all sit at the pooled mean). Tests: `tests/stateon.test.js`.

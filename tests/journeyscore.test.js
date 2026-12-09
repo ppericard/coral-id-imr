@@ -160,13 +160,10 @@ test("the admin under rules that switch the player state on: no replay and nothi
       block(ADM, 'const stateMissing = ', '\n', {through: 1, file: 'admin.js'}),
     Object.assign(X, {DATA: {}, SSTM: null, idStmIn: require('../idin.js').idStmIn})
   );
-  const elo = X.progOf(u, true, S);
-  assert.ok(elo && !('st' in (elo.G[C.LEVEL] || {})), 'off: the Elo replay, as before');
-  X.PROGM.clear();
-  const L = C.rvsOf('fish'),
-    e = {v: C.rvOf('fish') + 1, at: '2026-12-08', why: 'test', msg: null, state: true};
-  L.push(e);
-  try {
+  // the rules in force switch it on (FISH_RVS 12: docs/decisions/2026-12-08-player-state-switched-on.md); the rules
+  // before it, the Elo's: tests/statesrv.test.js
+  assert.ok(C.stateOn('fish'));
+  {
     // on, the model not in (a failed ?stm=1): nothing made, nothing kept for later
     assert.strictEqual(X.progOf(u, true, S), null);
     assert.strictEqual(X.PROGM.size, 0, 'no Elo fallback cached');
@@ -175,8 +172,6 @@ test("the admin under rules that switch the player state on: no replay and nothi
     X.SSTM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
     const on = X.progOf(u, true, S);
     assert.ok(on && Array.isArray(on.G[C.LEVEL].st), 'the state replay');
-  } finally {
-    L.splice(L.indexOf(e), 1);
   }
 });
 
