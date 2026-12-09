@@ -5582,9 +5582,14 @@ async function lazyPart(b, base, fails) {
           if (jh !== `#${L.F}/players/list/journey/Ben%20Demo`) fails.push(`${w}px two subjects: Ben's Journey link ${jh}`);
           await q.click('.adm-ubar a.next');
           await calm();
-          // The fish units are read once (fishAdmin), then the page draws its progress.
+          // The fish units are read once (fishAdmin), then the page draws its progress; its own stats fold (ownRasOf), its
+          // photo calibration.
           await q
-            .waitForFunction(() => /Progress/i.test(document.querySelector('.adm-kpis').innerText), null, {timeout: 10000})
+            .waitForFunction(
+              () => (t => /Progress/i.test(t) && /% ± \d+\s+Photo calibration/i.test(t))(document.querySelector('.adm-kpis').innerText),
+              null,
+              {timeout: 10000}
+            )
             .catch(() => {});
           const j = await q.evaluate(() => ({
             hash: location.hash,
@@ -5596,7 +5601,10 @@ async function lazyPart(b, base, fails) {
           if (
             j.hash !== jh ||
             !/^48 Answers/i.test(j.kpis) ||
-            /Elo/i.test(j.kpis) ||
+            // every subject's Journey shows its Elo and photo calibration, each ± its error bar, from the first answer
+            // (REE-414; rule S1: the player state is on for every subject since #1846)
+            !/\d+ ± \d+ Elo/i.test(j.kpis) ||
+            !/\d+% ± \d+ Photo calibration on an average photo/i.test(j.kpis) ||
             !/\d+%( ↻ saved \d+%)? Progress/i.test(j.kpis) ||
             !/Learned/i.test(j.kpis) ||
             !j.col ||
