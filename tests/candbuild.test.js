@@ -181,7 +181,7 @@ test("the frame draws a planted subject's card from the builder's parts alone", 
   assert.match(h, /<span class="seg">3<\/span>/, "the builder's switch, given the live rows");
   assert.match(h, /<i class="lead"><\/i><span class="adm-chip adm-cjudge" title="Ask the agent">2 not judged yet<\/span>/);
   assert.match(h, /<b class="autochip"><\/b>/, 'the Auto chip in the row of toggles');
-  assert.match(h, /HEAD<\/span>\s*<button type="button" class="adm-swx" data-x[^>]*>×<\/button>\s*<figcaption>CAPTION<\/figcaption>/);
+  assert.match(h, /HEAD<\/span>\s*<button type="button" class="adm-swx" data-x[^>]*>Remove<\/button>\s*<figcaption>CAPTION<\/figcaption>/);
   assert.match(h, /<p class="adm-judge">J<\/p><div class="strip"><\/div>/);
   assert.match(
     h,
