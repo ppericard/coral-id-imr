@@ -893,9 +893,8 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   turns it off.
 - **The universe** (`offerCells`). Every unit met and in play, at any rank (the units in play that are ready,
   `introReadyFn`), in every format today's builders make, in five strata (`core.js` `OFF_S`): **names**, four names with
-  0, 1, 2 or 3 look-alike traps (`distractors` among the units met, which it takes its traps and easy choices from
-  before any other name, the units in play only when fewer than three are met; the plausible choices as `planPhoto`
-  counts them), four cells a unit;
+  0, 1, 2 or 3 look-alike traps (`distractors` among the units in play, as `planPhoto` gives them, and the plausible
+  choices as it counts them), four cells a unit;
   **Again**, two names, for each side met of a pair the player has mixed up (the records' `conf`), the other in play and
   open, from the mix-up on and whenever it was: no queue, no spacing, no reach coin; **duels**, two names, for each side
   of a look-alike pair both met (the subject's pairs and the look-alikes from the data, as `duelPick` reads them);
@@ -904,7 +903,7 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   Find the X's chance) are not read: whether an offer is worth asking is the prediction's and the value's. Left out:
   the mimicry class's pairs (their questions show only the pair's species), a unit's card (the second kind of action),
   the exams (drawn by design), the reserve's take-back and the session's photo window.
-- **The sample.** `OFFER_M` (5) offers, shared out over the strata that have cells, one each in turn (`OFFER_S`'s order:
+- **The sample.** `OFFER_M` (8) offers, shared out over the strata that have cells, one each in turn (`OFFER_S`'s order:
   names, Again, duels, Find the X, typed); each stratum's cells drawn uniformly without replacement, so an offer of a
   stratum of N cells that gives m is sampled with the chance m / N; its observation uniformly among its unit's that a
   question can show (one photo of each shown view uniformly; a Find the X, one of its tiles), with the chance 1 / their
@@ -929,11 +928,20 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   not move with what was served, that the generator writes nothing and reads no number of the game's, that the served
   sequence on a seed is the same with it or without it, and that an offer's chance is the scorer's own on that question;
   `tests/draw.smoke.js` the same in the real page, every answer's record carrying `o`. No effect is claimed.
+- **Why on the device.** The offers are not a function of the answer log: the same player records (which a replay of
+  the log rebuilds) give other offers when an input the log does not hold differs, which `tests/offers.test.js` shows
+  for three of them. Not in the log: the units in play (the player's settings: opt-in sets, the species level), the units
+  met and ready (cards shown, closed again, opened all at once; the answer clock's marks from other devices), the pooled
+  pairs and the photo statistics the device last fetched (when is not logged), the first-launch answer, the IMR answer
+  that labels the fish's names. In the log or rebuilt by its replay: the records (answers, mix-ups, photo memory, the
+  state's parts), the answers count that seeds the draw, the times a comeback's recall reads; the content only by its
+  version's hash. So an offline replay cannot rebuild them byte for byte (Pierre, 2026-12-09 20:38 Manila: offline only
+  if reproducible, else 8 offers on the device).
 - **Cost.** Made once an answer, as it is answered; the universe and its pair scores once per state (`offerUniverse`);
   the duels' pairs, the Find the X's units, each pair's label check and its pooled score once per
   data version (`offerData`); a pair's score for the player once per state (`offerScores`, handed to `distractors`, which
-  reads each pair once). Then for each of the 5 offers its alternatives (`distractors` for a names or a Find the X
-  offer), one observation and its prediction. About 170 characters a record. `tools/answercost.js`: the figures and the
+  reads each pair once). Then for each of the 8 offers its alternatives (`distractors` for a names or a Find the X
+  offer), one observation and its prediction. About 250 characters a record. `tools/answercost.js`: the figures and the
   ceilings are in `tools/answercost-budget.json`'s `about`.
 
 ### Which genus comes next: the progressive path

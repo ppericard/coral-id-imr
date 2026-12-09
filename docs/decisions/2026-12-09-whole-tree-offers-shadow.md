@@ -33,19 +33,24 @@ not read. No unit is drawn first: the sample is seeded by the subject and the an
 
 Chosen while building, the integrator's call (each easy to correct, nothing served depending on it):
 
-- **Five strata, sampled uniformly.** `OFFER_M` 5 offers a question, one in each stratum that has cells (names, Again,
-  duels, Find the X, typed); each stratum's cells drawn without replacement, its observation uniformly: each offer's
-  sampling chance is then exact and short to log (m / N, 1 / count), which the value draw divides by. 5 is the smallest
-  count that gives every stratum an offer, chosen for the answer cost (below; the integrator, 2026-12-09, after a first
-  build at 8 cost 27% to 38% more calls an answer).
+- **Five strata, sampled uniformly.** `OFFER_M` 8 offers a question, shared out one each in turn over the strata that
+  have cells (names, Again, duels, Find the X, typed); each stratum's cells drawn without replacement, its observation
+  uniformly: each offer's sampling chance is then exact and short to log (m / N, 1 / count), which the value draw
+  divides by.
+- **On the device, 8 offers: Pierre's decision.** The integrator weighed 5 offers on the device against building them
+  offline in the replay tools. Pierre, 2026-12-09 20:38 Manila: «je suis d'accord avec ta recommandation, c'est-à-dire 3
+  petits i, si la vérification confirme que c'est reproductible, sinon revenir à 8 propositions et pas à 5. Je suis pas
+  d'accord pour perdre en précision». The check says it is not reproducible: the offers read inputs the answer log does
+  not hold (the units in play by the player's settings, the cards shown, the pooled pairs and photo statistics the
+  device last fetched, the first-launch answer; LEARNING.md "Offers over the whole tree", "Why on the device";
+  `tests/offers.test.js` shows the same records giving other offers). So they stay on the device, 8 of them.
 - **The trap count is part of the offer**: four name cells a unit, so the alternatives are chosen as a question's
   dimension rather than by today's ability schedule. Typed is offered on every unit met, whatever its typed share.
 - **Today's builders, read, not rewritten**: `distractors`, `plausibleK`, the modes as `planPhoto` logs them, the
   observations as a question shows them (one photo per shown view). Their `Math.random` is set aside while they run.
   For the cost, `distractors` reads each pair's score once and can take a question's scores kept by the offers (the
-  same choices and the same random numbers as the frozen baseline's, `tests/offers.test.js`), and a names offer's
-  alternatives are built among the units met, where the builder takes them first, the units in play only when fewer
-  than three are met.
+  same choices and the same random numbers as the frozen baseline's, `tests/offers.test.js`). A names offer's
+  alternatives come from the units in play, as the planner gives them.
 - **The chance**: the player state's when its model is served (the scorer's own inputs, with the spread of its logit),
   else today's full prediction (`plannedP`); to 0.01 in the record, the spread too.
 - **Left out for now**: the mimicry class's pairs (their questions show only the pair's species), a unit's card (the
@@ -62,9 +67,10 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
 - The sheet keeps `o` through `selCheck` (a changes file, rule D3); an older script drops the key and the app needs
   nothing back, so no gate (rule D4).
 - **Answer cost** (`tools/answercost.js`, seed 1). A first build, 8 offers made at each plan, cost +27% to +38% calls an
-  answer (+50% on the heaviest); the integrator asked for about +10% at most (2026-12-09). So the offers are made once an
-  answer, as the question is answered (`quiz.js` `answer`), 5 of them, each pair scored once. Calls an answer, `main`
-  against this: corals +6.4% to +12.4% (coral:50 5,906 to 6,474), fish +1.4% to +6.0%, sea slugs +3.2% to +8.0%; the
-  heaviest answers within 5%. The nine counts this passed were raised as #1839 raised one, the ceiling before plus about
-  twice the largest addition (`tools/answercost-budget.json`).
+  answer (+50% on the heaviest). The cuts that change no output stay: the offers made once an answer, as the question is
+  answered (`quiz.js` `answer`), each pair scored once, the data's part read once per data version. With 8 offers,
+  `main` against this, calls an answer: corals +8.1% to +17.3% (coral:50 5,906 to 6,882), fish +7.0% to +19.8%
+  (fish:500 25,925 to 31,052), sea slugs +7.4% to +18.1%; the heaviest answer of fish:500:back grows most (39,883 to
+  73,864 at seed 3), the first after its data version moved, where the data's part is read. The 14 counts this passed
+  were raised as #1839 raised one, the largest count plus the largest addition (`tools/answercost-budget.json`).
 - PR 9 runs the corrected value draw on these offers in shadow, beside the bracket and today's rule.
