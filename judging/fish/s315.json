@@ -159,6 +159,14 @@
   "fish-s315-cand-563065896": {
    "code": "o1g1mm1c2",
    "keep": "best"
+  },
+  "fish-s315-cand-771413162": {
+   "code": "o1g0sl1c3",
+   "keep": "alt"
+  },
+  "fish-s315-cand-771413159": {
+   "code": "p1g0sl1c4",
+   "keep": "best"
   }
  }
 }

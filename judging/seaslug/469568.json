@@ -24,6 +24,8 @@
   "seaslug-469568-cand-541086002": {"code": "o0g0ml1c1"},
   "seaslug-469568-cand-513855449": {"code": "o0g0ss1c1"},
   "seaslug-469568-cand-720594800": {"code": "h1g0ml12"},
-  "seaslug-469568-cand-552119480": {"code": "o0g0sl13", "note": "the cerata run out of the frame at the top"}
+  "seaslug-469568-cand-552119480": {"code": "o0g0sl13", "note": "the cerata run out of the frame at the top"},
+  "seaslug-469568-cand-524359758": {"code": "o0g0mm1c1", "keep": "alt"},
+  "seaslug-469568-cand-720594812": {"code": "o0g0ml1c2", "keep": "alt"}
  }
 }

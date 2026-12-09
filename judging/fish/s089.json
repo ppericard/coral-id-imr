@@ -197,6 +197,14 @@
     0.95,
     0.78
    ]
+  },
+  "fish-s089-cand-771413260": {
+   "code": "p1g1sls3",
+   "keep": "best"
+  },
+  "fish-s089-cand-771413099": {
+   "code": "p1g1sls2",
+   "keep": "best"
   }
  }
 }

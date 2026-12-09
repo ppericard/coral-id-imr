@@ -211,6 +211,18 @@
   "fish-s173-cand-600866596": {
    "code": "p0g0sl13",
    "keep": "best"
+  },
+  "fish-s173-cand-771412883": {
+   "code": "o0g0sl13",
+   "keep": "best"
+  },
+  "fish-s173-cand-771412920": {
+   "code": "o0g0sm13",
+   "keep": "alt"
+  },
+  "fish-s173-cand-771412851": {
+   "code": "h0g0sl13",
+   "keep": "alt"
   }
  }
 }

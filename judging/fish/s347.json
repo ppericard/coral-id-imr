@@ -183,6 +183,24 @@
   "fish-s347-cand-770493866": {
    "code": "p1d2blo2",
    "keep": "best"
+  },
+  "fish-s347-cand-771412946": {
+   "code": "p1g1mlo3",
+   "keep": "best"
+  },
+  "fish-s347-cand-771412948": {
+   "code": "o1g1slo3",
+   "keep": "alt"
+  },
+  "fish-s347-cand-771412362": {
+   "code": "p1g1sl14",
+   "keep": "best",
+   "bb": [
+    0.21,
+    0.26,
+    0.8,
+    0.72
+   ]
   }
  }
 }
