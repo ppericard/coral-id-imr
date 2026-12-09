@@ -3046,3 +3046,22 @@ his remarks that answer no question are left out (the report keeps them).
   refuse a `genus` field and `"unsure": ["genus"]`, the admin drops any older identity suggestion, and the identity
   judgements already imported are removed. Applied: judging/BRIEF.md "Visual criteria only", judging/schema.json,
   tools/judging_import.py, tools/judging_cand.py, autosort.js `visualOnly`, data/suggest.json and judging/cand.
+- **08:27, the species of a photo whose identification is not confirmed (REE-395).** «La règle devrait être la même.
+  Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance»; to option (a), the
+  species level reads a species only for an observation that is Research Grade or identified by the trusted expert,
+  and otherwise reads only the genus: «oui». Decides: the player state reads a photo's species only when it is
+  confirmed (Research Grade, two people, or the trusted expert with no disagreement); Pierre's own identification alone
+  is one person's. Applied: docs/decisions/2026-12-09-taxon-counts-when-confirmed.md, LEARNING.md "The player state"
+  (#1850). Changed by 12:52 (every rank).
+- **12:52, the same rule at every rank (REE-395), widening 08:27.** «Tu es en train de faire une exception pour
+  l'espèce. Ca devrait être la règle pour n'importe quel niveau taxonomique. Chaque observation devrait être évaluée
+  pour savoir jusqu'à quel niveau taxonomique on l'intègre». Decides: each observation is read down to the deepest
+  taxon confirmed on it (Research Grade at it, two people at or below it, or the trusted expert with nobody
+  disagreeing), at every rank, by one rule shared by the game's acceptance and the player state. Applied:
+  docs/decisions/2026-12-09-taxon-counts-when-confirmed.md, LEARNING.md "The player state", DATA.md (#1850).
+- **13:18, identifications chosen from iNaturalist's computer-vision suggestion (REE-395).** Asked whether they count:
+  «Je ne suis pas forcément d'accord. Je clique souvent sur la proposition de l'IA parce que je suis d'accord avec
+  elle»; that such a disagreeing identification does not block the trusted expert: «ça oui»; that a disagreement made
+  without it still blocks: «ok». Decides: a vision-based identification counts as its person among two people, and is
+  no disagreement against the expert; any other disagreement blocks him. Applied: `tools/fetch_local.py`
+  `confirmed_line`, docs/decisions/2026-12-09-taxon-counts-when-confirmed.md (#1850).
