@@ -4,8 +4,8 @@
   "Acropora": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 26
+    "at": "2026-12-09",
+    "n": 127
    }
   },
   "Alveopora": {
@@ -81,8 +81,8 @@
   "Dipsastraea": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 12
+    "at": "2026-12-09",
+    "n": 108
    }
   },
   "Duncanopsammia": {
@@ -193,8 +193,8 @@
   "Hydnophora": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 10
+    "at": "2026-12-09",
+    "n": 56
    }
   },
   "Isopora": {
@@ -7748,6 +7748,276 @@
    "fm": "B",
    "n": "Thicket; a crinoid and a damselfish"
   },
+  "acropora-cand-745206069": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "B",
+   "n": "Same branch tips and framing as the live Corallites photo"
+  },
+  "acropora-cand-745206302": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "c": [
+    0.05,
+    0.05,
+    1.0,
+    1.0
+   ]
+  },
+  "acropora-cand-745206346": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-745675090": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "acropora-cand-745675127": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "acropora-cand-745675159": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "acropora-cand-745675196": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "acropora-cand-745675236": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "T",
+   "n": "Huge table seen from above; surface detail grainy at 100%"
+  },
+  "acropora-cand-771850230": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771850243": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771850257": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771874416": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771874420": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-771874435": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771874442": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771874565": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "m": 1,
+   "fm": "B",
+   "n": "Reef scene: a large massive coral and several branching colonies share the frame"
+  },
+  "acropora-cand-771874570": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771874581": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771874591": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-771875027": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-771875030": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771875039": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-771875051": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-772489596": {
+   "v": "medium",
+   "q": 3,
+   "k": "alt",
+   "fm": "x"
+  },
+  "acropora-cand-772489612": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "T"
+  },
+  "acropora-cand-772489640": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "T"
+  },
+  "acropora-cand-772489644": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772489663": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-772489686": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772489698": {
+   "v": "medium",
+   "q": 2,
+   "k": "dup",
+   "fm": "B",
+   "n": "Near-identical framing to the best Closer photo"
+  },
+  "acropora-cand-772489707": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "n": "Soft at 100% away from the centre"
+  },
+  "acropora-cand-772489769": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772490690": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772490708": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-772490717": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772490758": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772492497": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "acropora-cand-772492534": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772492541": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772492569": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772492756": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772492763": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-772492787": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
   "acropora-cand-93261014": {
    "v": "medium",
    "q": 2,
@@ -9949,6 +10219,12 @@
    "k": "best",
    "fm": "M"
   },
+  "dipsastraea-cand-723438817": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
   "dipsastraea-cand-726191111": {
    "v": "wide",
    "q": 2,
@@ -10006,6 +10282,373 @@
    "k": "best",
    "fm": "M",
    "n": "Other corals at the bottom"
+  },
+  "dipsastraea-cand-771850161": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "n": "A crinoid and other corals at the edges",
+   "c": [
+    0.0,
+    0.075,
+    1.0,
+    1.0
+   ]
+  },
+  "dipsastraea-cand-771850182": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771850183": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771850545": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "S",
+   "u": [
+    "form"
+   ],
+   "n": "Lumpy elongated colony: submassive or massive"
+  },
+  "dipsastraea-cand-771850570": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771850578": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771850978": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "S",
+   "u": [
+    "form"
+   ],
+   "n": "Eroded column-shaped colony"
+  },
+  "dipsastraea-cand-771850985": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "m": 1,
+   "fm": "M",
+   "u": [
+    "genus",
+    "multi"
+   ],
+   "n": "Several massive colonies side by side, some meandroid; the subject is not clear"
+  },
+  "dipsastraea-cand-771850997": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "u": [
+    "multi"
+   ],
+   "n": "A meandroid colony at the top may be another coral"
+  },
+  "dipsastraea-cand-771850999": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same zoom and area as the best Corallites photo"
+  },
+  "dipsastraea-cand-771851009": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851356": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851383": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851396": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851412": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851430": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851439": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851456": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851629": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851639": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851641": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851649": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851655": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851669": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same zoom on the same surface as the other Corallites photos"
+  },
+  "dipsastraea-cand-771851680": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same zoom on the same surface as the other Corallites photos"
+  },
+  "dipsastraea-cand-771851784": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851787": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771851789": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771851803": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771852171": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "S",
+   "u": [
+    "form"
+   ],
+   "n": "Elongated lumpy colony: submassive or massive"
+  },
+  "dipsastraea-cand-771852180": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771852243": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771852245": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771852255": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771852274": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771852289": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771874170": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-771874179": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771874195": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-771874367": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "n": "Tentacles inflated over the corallites"
+  },
+  "dipsastraea-cand-771874372": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-772489036": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "dipsastraea-cand-772489238": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-772489268": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-772489271": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "dipsastraea-cand-772489335": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-772491729": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-772491768": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "multi"
+   ],
+   "n": "Another plocoid colony fills the bottom of the frame"
+  },
+  "dipsastraea-cand-772491779": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "dipsastraea-cand-772492052": {
+   "v": "medium",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same framing as the other Closer photo of this surface"
+  },
+  "dipsastraea-cand-772492133": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-772492134": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "dipsastraea-cand-772492156": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "multi"
+   ],
+   "n": "A large Porites lobe in the foreground and a meandroid coral at left"
+  },
+  "dipsastraea-cand-772492195": {
+   "v": "wide",
+   "q": 2,
+   "k": "dup",
+   "fm": "M",
+   "n": "Same colony and framing as the brighter Colony photo"
   },
   "duncanopsammia-cand-227577462": {
    "v": "wide",
@@ -13991,6 +14634,146 @@
    "q": 2,
    "k": "dup",
    "fm": "B"
+  },
+  "hydnophora-cand-771849657": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "hydnophora-cand-771849727": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "hydnophora-cand-771849732": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "hydnophora-cand-771850514": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Tentacles extended over the branches"
+  },
+  "hydnophora-cand-771850518": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "hydnophora-cand-771850532": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "hydnophora-cand-771874991": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "S",
+   "u": [
+    "multi"
+   ],
+   "n": "Pocillopora and other corals around the colony"
+  },
+  "hydnophora-cand-771875006": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "S"
+  },
+  "hydnophora-cand-771875015": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "hydnophora-cand-772491606": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "hydnophora-cand-772491617": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "E"
+  },
+  "hydnophora-cand-772491627": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "E"
+  },
+  "hydnophora-cand-772491673": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "E"
+  },
+  "hydnophora-cand-772492563": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "hydnophora-cand-772492575": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "E",
+   "u": [
+    "form"
+   ],
+   "n": "Small low colony: encrusting or massive"
+  },
+  "hydnophora-cand-772492776": {
+   "v": "wide",
+   "q": 2,
+   "g": "Acropora",
+   "fm": "B",
+   "n": "Corymbose branches with axial corallites at the tips: an Acropora, not this Hydnophora"
+  },
+  "hydnophora-cand-772492797": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "hydnophora-cand-772492803": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "hydnophora-cand-772492808": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "hydnophora-cand-772492822": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "S"
+  },
+  "hydnophora-cand-772492833": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "S",
+   "u": [
+    "multi"
+   ],
+   "n": "A Porites lobe at right fills part of the frame"
   },
   "isopora-cand-177343107": {
    "v": "wide",
