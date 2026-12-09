@@ -790,7 +790,11 @@ print(json.dumps({'plan': [r for r, _, _ in todo] + list(keep.values()), 'fish':
     ).length,
     'every photo Pierre has in play is listed, but other species one could take for the subject (Q323)'
   );
-  wink.forEach(s => assert.ok(plan.filter(p => p.sp === s).length <= 5, `${s}: a surprise-only species keeps 5 photos`));
+  // Pierre's own photos sit outside the limit (REE-412: the one rule, autosort.js treeTargetCounts).
+  const {treeTargetCounts} = require('../autosort.js');
+  wink.forEach(s =>
+    assert.ok(plan.filter(p => p.sp === s && treeTargetCounts(p)).length <= 5, `${s}: a surprise-only species keeps 5 photos beside his`)
+  );
   assert.ok(plan.some(p => p.auto === 'cand') && plan.some(p => p.auto === 'ref'), 'and the photos in play by themselves');
   plan.forEach(p => {
     // The judged tags with their flags (the phase p and reference r flags included), then the ease.

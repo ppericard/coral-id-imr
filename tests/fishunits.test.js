@@ -230,6 +230,17 @@ test("Pierre's own observations count toward no target (REE-412): 8 of his and n
   assert.strictEqual(on({sid: 's1'}), true, 'Needs photos: the species shows');
 });
 
+test('treeTargetObs: the shared case of tests/fixtures-own-target.json, as tools/fish_game.py target_counts reads it (REE-412)', () => {
+  // 5 of his photos ranked above 5 of other observers', on a surprise-only species: 5 observations toward its target
+  // (TREET.wink, 5), so its target is met; wink_trim keeps all 10 (tests/winkstock.test.js).
+  const X = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-own-target.json'), 'utf8')),
+    sp = {[X.species]: {id: X.species, wink: true}};
+  assert.strictEqual(A.treeTarget(sp[X.species]), X.limit);
+  assert.strictEqual(A.treeTargetObs(X.photos), X.expect.toward);
+  assert.strictEqual(X.photos.filter(A.treeTargetCounts).length, X.photos.length - 5, 'his 5 never count');
+  assert.ok(!A.treeNeeds({species: [X.species]}, {[X.species]: X.photos}, sp, {}).includes('1 species under target'), 'target met');
+});
+
 test('treeNeeds: each species up to its target, 5 easy photos, every IMR phase, else nothing', () => {
   const sp = {s1: {}, s2: {cs: 1}, s3: {out: 1}},
     t = {species: ['s1', 's2', 's3'], phase: ['Juveniles look very different from adults']}, // a family

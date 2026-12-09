@@ -1,0 +1,18 @@
+{
+  "_doc": "One case for the rule 'Pierre's own photos count toward no target or limit' (REE-412), read by both sides: autosort.js treeTargetCounts / treeTargetObs (tests/fishunits.test.js) and tools/fish_game.py target_counts / wink_trim (tests/winkstock.test.js). A species met only on the surprise cards (its limit and target: 5), with 5 of his photos ranked above 5 of other observers'. Expected: every photo kept, and 5 observations toward the target.",
+  "species": "s1",
+  "limit": 5,
+  "photos": [
+    {"f": "fish-s1-cand-101", "o": "obs-his-1", "sp": "s1", "own": true, "e": 5},
+    {"f": "fish-s1-cand-102", "o": "obs-his-2", "sp": "s1", "own": true, "e": 5},
+    {"f": "fish-s1-cand-103", "o": "obs-his-3", "sp": "s1", "own": true, "e": 5},
+    {"f": "fish-s1-cand-104", "o": "obs-his-4", "sp": "s1", "own": true, "e": 5},
+    {"f": "fish-s1-cand-105", "o": "obs-his-5", "sp": "s1", "own": true, "e": 5},
+    {"f": "fish-s1-cand-201", "o": "obs-other-1", "sp": "s1", "e": 2},
+    {"f": "fish-s1-cand-202", "o": "obs-other-2", "sp": "s1", "e": 2},
+    {"f": "fish-s1-cand-203", "o": "obs-other-3", "sp": "s1", "e": 2},
+    {"f": "fish-s1-cand-204", "o": "obs-other-4", "sp": "s1", "e": 2},
+    {"f": "fish-s1-cand-205", "o": "obs-other-5", "sp": "s1", "e": 2}
+  ],
+  "expect": {"kept": 10, "toward": 5}
+}
