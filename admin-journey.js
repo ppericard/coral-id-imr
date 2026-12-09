@@ -358,7 +358,7 @@ function renderJourney(name, anonId = '') {
   // One journey per subject (docs/decisions/2026-11-18-decisions-from-comments-3.md), under the subject's prefix: the
   // page's own subject switch shows the player's answers in each and opens the other (the header switch keeps the page
   // too). Every subject's progress is replayed here from its answers (admin.js progOf, unitsOf), with its saved copy's
-  // cards and mastery exams; the Elo and the photo calibration are the replayed subject's (SUBJECTS replay) only; the sheets opened, every subject's.
+  // cards and mastery exams; the Elo and the photo calibration are every subject's (its state replay; its own stats fold, admin.js ownRasOf); the sheets opened, every subject's.
   const M = unitsOf(ASUBJ),
     full = !!M,
     own = !!ASUBJ.replay;
@@ -424,23 +424,6 @@ function renderJourney(name, anonId = '') {
   const J = journeyOf(R, M && M.slate),
     total = J.slate.size,
     of = full ? `/${total}` : '', // met out of the slate, once the subject's units are read
-    // The Elo the app shows from the player's replay (rule S1): the state's level ± its margin (admin.js jStateLv); under
-    // rules that keep the Elo (none today), the replay's level with no margin; '–' while the state's model is not in
-    // (progOf makes no replay then), '…' while the replay is read.
-    jElo = () => {
-      const tip = "Elo: the player's level as the app's engine sees it, replayed from every answer.",
-        x = jStateLv(PG),
-        G = PG && PG.G && PG.G[LEVEL];
-      return x
-        ? eloText(x.lv, x.m, {tip})
-        : stateMissing(ASUBJ)
-          ? `<span title="The player state's model is not in: no replay to read the Elo from">–</span>`
-          : !PG
-            ? '…'
-            : !stateOn(ASUBJ.id) && G && typeof G.th === 'number'
-              ? eloText(G.th, null, {tip})
-              : '–';
-    },
     // The photo quiz apart from the Duel tab (core.js playSplit).
     sp = playSplit(R)[R.length ? R[0][0] : ''] || {q: [0, 0], q50: [0, 0], d: [0, 0]},
     sLen = J.S.map(s => s.length).sort((a, b) => a - b),
@@ -851,21 +834,9 @@ function renderJourney(name, anonId = '') {
       ['Quiz right', pct(sp.q[1], sp.q[0])],
       ['Last 50', pct(sp.q50[1], sp.q50[0])],
       ...(sp.d[0] ? [['Duels', `${sp.d[0]} · ${pct(sp.d[1], sp.d[0])}`]] : []),
-      // From the first answer, with no 200-answer gate (REE-414; Pierre, 2026-12-09 ~11:29: «le ILO score et le ILO de
-      // calibration apparaissent dès le début, en fait, incluant la barre d'erreur»): the Elo the app shows (rule S1), the
-      // level of the player's replay under the rules in force (progOf, admin.js jStateLv) ± its own 95% margin from the
-      // state's variance, through core.js eloShow (jElo); then, for the subject the sheet's stats fold rates (own), the
-      // photo calibration (admin.js calibText): the fold's player rating (stats_ ras) as the chance of recognising a
-      // photo of average difficulty, ± its interval. Never one read as the other.
-      ...(own && full ? [['Elo', jElo()]] : []),
-      ...(own
-        ? [
-            [
-              'Photo calibration on an average photo',
-              calibText(RAS[u.id], ofAns('margin', () => levelMargin(ANS.rows || []))[u.id], avgPhotoD(STATS))
-            ]
-          ]
-        : []),
+      // The Elo and the photo calibration, from the first answer, each ± its error bar: one function for every subject
+      // (admin.js levelKpis; REE-414, rule S1).
+      ...(full ? levelKpis(ASUBJ, u.id, PG) : []),
       [`${jMany()} met`, `${J.marks.length}${of}`],
       // Replayed from the whole log (progOf); Learned needs the saved copy (the mastery exams): not for a device that never
       // signed in.
