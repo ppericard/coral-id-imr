@@ -14,9 +14,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Rounded corallites ringed by green tentacles; no monticules seen"
+   "note": "Rounded corallites ringed by green tentacles"
   },
   "hydnophora-cand-336219882": {
    "view": "wide",
@@ -37,9 +37,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Fluorescence photo, tentacles out; genus not readable"
+   "note": "Fluorescence photo, tentacles out"
   },
   "hydnophora-cand-726161741": {
    "view": "wide",
@@ -47,9 +47,9 @@
    "form": "x",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Murky orange cast, soft; genus not readable"
+   "note": "Murky orange cast, soft"
   },
   "hydnophora-cand-600484639": {
    "view": "wide",
@@ -57,7 +57,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Soft and murky, tentacles out; date stamp"
   },
@@ -67,7 +67,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Tentacles out, soft; date stamp"
   },
@@ -109,7 +109,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Bleached branches, smeared at 100%"
   },
@@ -132,9 +132,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Massive lobed colony in seagrass; Porites possible"
+   "note": "Massive lobed colony in seagrass"
   },
   "hydnophora-cand-270745405": {
    "view": "wide",
@@ -160,9 +160,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tentacles out over the colony; genus not readable"
+   "note": "Tentacles out over the colony"
   },
   "hydnophora-cand-662429151": {
    "view": "medium",
@@ -170,9 +170,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Meandering valleys; no monticules seen; looks like a faviid"
+   "note": "Meandering valleys"
   },
   "hydnophora-cand-662429275": {
    "view": "wide",
@@ -180,7 +180,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Same colony as 1, meandering valleys"
   },
@@ -197,9 +197,9 @@
    "form": "S",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tentacles out over a pillar; genus not certain"
+   "note": "Tentacles out over a pillar"
   },
   "hydnophora-cand-261938914": {
    "view": "wide",
@@ -286,7 +286,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "Pocillopora and other corals around the colony"
+   "note": "Other corals around the colony"
   },
   "hydnophora-cand-771875015": {
    "view": "macro",
@@ -345,7 +345,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "A Porites lobe at right fills part of the frame"
+   "note": "Another coral's lobe at right fills part of the frame"
   },
   "hydnophora-cand-772492808": {
    "view": "medium",
@@ -369,8 +369,11 @@
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "Acropora",
-   "note": "Corymbose branches with axial corallites at the tips: an Acropora, not this Hydnophora"
+   "keep": "alt",
+   "note": "Branching colony, unlike the massive lobes of this observation's other photos: another colony? Left to Pierre (2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "hydnophora-cand-772492575": {
    "view": "wide",

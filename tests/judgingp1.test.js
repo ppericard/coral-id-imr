@@ -94,7 +94,10 @@ test('the checks that protect the data stay: a dropped photo keeps a twin that s
   bad({duplicates: [{keep: 'inat1', drop: ['inat1']}]}, /repeats a photo/);
   bad({duplicates: [{keep: 'nope', drop: ['imr1']}]}, /lists photos not in Acropora/);
   bad({duplicates: [{keep: 'hid1', drop: ['imr1']}]}, /no twin would stay/);
-  bad({duplicates: [{keep: 'inat1', drop: ['imr1']}], over: {inat1: {genus: 'exclude', note: 'not a coral'}}}, /no twin would stay/);
+  bad(
+    {duplicates: [{keep: 'inat1', drop: ['imr1']}], over: {inat1: {aside: 'exclude', note: 'a hand over the coral'}}},
+    /no twin would stay/
+  );
   // two sets that keep each other's photo would drop both twins
   bad(
     {
@@ -118,6 +121,39 @@ test('the checks that protect the data stay: a featured photo is live, not hidde
   bad({featured: {wide: ['cand1']}}, /candidate not listed in "add"/);
   bad({featured: {wide: ['inat1', 'inat2', 'imr1', 'imr2']}}, /at most 3/);
   bad({featured: {wide: ['inat1']}, over: {inat1: {view: 'macro'}}}, /judged as view macro/);
+});
+
+// Visual criteria only (Pierre, 2026-11-04 for the fish; 2026-12-09 for the corals; judging/BRIEF.md): the judge never says
+// which genus a photo shows. A "genus" field or a doubt on the genus is refused; "aside" sets a photo aside on what is seen.
+test('the genus pass refuses any identity judgement', () => {
+  const bad = (out, re) => {
+    const r = check(out);
+    assert.strictEqual(r.status, 1, r.text);
+    assert.match(r.text, re);
+  };
+  bad({over: {inat1: {genus: 'Porites', note: 'looks like Porites'}}}, /"genus" is refused: the judge never judges which genus/);
+  bad({over: {inat1: {genus: 'exclude', note: 'a hand'}}}, /"genus" is refused/);
+  bad({over: {inat1: {unsure: ['genus'], note: 'not sure'}}}, /unsure "genus" is refused/);
+  bad({over: {inat1: {aside: 'Porites', note: 'looks like Porites'}}}, /aside is "exclude" or "cmp"/);
+  bad({over: {imr1: {aside: 'cmp', note: 'a plate'}}}, /never set aside as a comparison/);
+  assert.strictEqual(
+    check({over: {inat1: {aside: 'exclude', unsure: ['aside'], note: 'a hand over a fifth'}, inat2: {aside: 'cmp', note: 'a plate'}}})
+      .status,
+    0
+  );
+});
+
+test('the genus pass imports a photo set aside under data/suggest.json "genus", exclude or cmp only, its doubt as "aside"', () => {
+  const dir = scratch({over: {inat1: {aside: 'exclude', unsure: ['aside'], note: 'a hand'}, inat2: {aside: 'cmp', note: 'a plate'}}});
+  try {
+    const r = run(dir, 'Acropora');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const P = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'suggest.json'), 'utf8')).photo;
+    assert.deepStrictEqual(P.inat1, {genus: 'exclude', from: 'Acropora', unsure: ['aside'], note: 'a hand'});
+    assert.deepStrictEqual(P.inat2, {genus: 'cmp', from: 'Acropora', note: 'a plate'});
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
 });
 
 // tools/find_dups.py keeps what dup_keep.keep_order says (the Python run below), not a rank of the source.

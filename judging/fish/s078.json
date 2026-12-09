@@ -190,6 +190,20 @@
   "fish-s078-cand-487205138": {
    "code": "p1g0sl15",
    "keep": "best"
+  },
+  "fish-s078-cand-771413128": {
+   "code": "p1g0slo4",
+   "keep": "best"
+  },
+  "fish-s078-cand-771413126": {
+   "code": "p1g0sl14",
+   "keep": "alt",
+   "bb": [
+    0.3,
+    0.37,
+    0.75,
+    0.59
+   ]
   }
  }
 }

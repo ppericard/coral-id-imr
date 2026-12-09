@@ -21,9 +21,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Red branches with white tips and furry tissue; Heliopora not certain"
+   "note": "Red branches with white tips and furry tissue"
   },
   "heliopora-cand-580859200": {
    "view": "wide",
@@ -31,9 +31,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Strong cyan cast, soft; date stamp; plates, genus not certain"
+   "note": "Strong cyan cast, soft; date stamp; plates"
   },
   "heliopora-cand-270607566": {
    "view": "wide",
@@ -89,9 +89,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Blue-grey plates in a reef scene; genus not certain"
+   "note": "Blue-grey plates in a reef scene"
   },
   "heliopora-cand-583537714": {
    "view": "wide",
@@ -99,9 +99,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Yellow knobby branches; Pocillopora or Porites possible"
+   "note": "Yellow knobby branches"
   },
   "heliopora-cand-445447176": {
    "view": "wide",
@@ -122,9 +122,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Dark blades on sand, soft at 100%; genus not certain"
+   "note": "Dark blades on sand, soft at 100%"
   },
   "heliopora-cand-350949518": {
    "view": "wide",
@@ -151,21 +151,21 @@
    "view": "wide",
    "quality": 2,
    "form": "S",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Bare skeleton out of the water"
   },
   "heliopora-cand-181616803": {
    "view": "wide",
    "quality": 2,
    "form": "S",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Bare skeleton out of the water"
   },
   "heliopora-cand-181616836": {
    "view": "wide",
    "quality": 2,
    "form": "S",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Bare skeleton out of the water"
   },
   "heliopora-cand-181047626": {

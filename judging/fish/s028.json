@@ -211,6 +211,16 @@
    "code": "p1g1mmk3",
    "keep": "best",
    "note": "A red arrow drawn on the photo; a parrotfish as large above the angelfish."
+  },
+  "fish-s028-cand-771412640": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.2,
+    0.21,
+    0.84,
+    0.74
+   ]
   }
  }
 }

@@ -98,7 +98,7 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Bare skeleton on a wooden table"
   },
   "fungia-cand-262217911": {
@@ -249,7 +249,7 @@
    "quality": 2,
    "form": "U",
    "keep": "best",
-   "note": "Among Acropora branches; oversaturated"
+   "note": "Among branching corals; oversaturated"
   },
   "fungia-cand-507701760": {
    "view": "macro",
@@ -286,7 +286,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "Acropora and other corals around a half-hidden disc"
+   "note": "Branching and other corals around a half-hidden disc"
   },
   "fungia-cand-629068109": {
    "view": "wide",

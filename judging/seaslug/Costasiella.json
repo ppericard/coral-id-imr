@@ -19,6 +19,11 @@
   "seaslug-Costasiella-cand-729520374": {"code": "p1g0sl1w5", "bb": [0.0781, 0.0975, 0.9023, 0.8049]},
   "seaslug-Costasiella-cand-639459056": {"code": "o1g0sssc1"},
   "seaslug-Costasiella-cand-598103997": {"code": "h1g0sl13"},
-  "seaslug-Costasiella-cand-714422595": {"code": "h1g0ml1cw1"}
+  "seaslug-Costasiella-cand-714422595": {"code": "h1g0ml1cw1"},
+  "seaslug-Costasiella-cand-541085875": {"code": "d1g0ms12", "keep": "best"},
+  "seaslug-Costasiella-cand-541085859": {"code": "d1g0ms11", "keep": "alt"},
+  "seaslug-Costasiella-cand-737470990": {"code": "h1g0sl14", "keep": "best"},
+  "seaslug-Costasiella-cand-737474797": {"code": "h1g0sm13", "keep": "alt"},
+  "seaslug-Costasiella-cand-737471641": {"code": "h1g0sm13", "keep": "alt"}
  }
 }

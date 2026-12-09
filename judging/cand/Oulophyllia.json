@@ -21,9 +21,9 @@
    "view": "medium",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A ruler crosses the bottom right corner over the coral; very soft at 100%"
   },
@@ -33,9 +33,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thick-walled valleys around single mouths: Favites possible"
+   "note": "Thick-walled valleys around single mouths"
   },
   "oulophyllia-cand-649983077": {
    "view": "medium",
@@ -43,9 +43,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thick-walled valleys: Favites possible"
+   "note": "Thick-walled valleys"
   },
   "oulophyllia-cand-493721671": {
    "view": "wide",
@@ -53,7 +53,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "A small young colony with wide valleys"
   },

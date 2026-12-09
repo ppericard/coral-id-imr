@@ -223,6 +223,20 @@
   "fish-s647-cand-480563578": {
    "code": "p1g0ss12",
    "keep": "best"
+  },
+  "fish-s647-cand-552606218": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.16,
+    0.42,
+    0.73,
+    0.53
+   ]
+  },
+  "fish-s647-cand-552606333": {
+   "code": "p0g0sl1c3",
+   "keep": "best"
   }
  }
 }

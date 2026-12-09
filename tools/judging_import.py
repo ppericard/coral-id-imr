@@ -3,7 +3,9 @@
 #   python3 tools/judging_import.py --check [Genus ...]   check only, write nothing (exit 1 on any error)
 #   python3 tools/judging_import.py [--by astra] [Genus ...]   check, then import every genus that passes
 # Import writes:
-#   data/suggest.json   quality ratings (kept so tools/photo_quality.py re-runs keep them); per photo: view / genus / multi suggestions; near-duplicates; candidates worth adding
+#   data/suggest.json   quality ratings (kept so tools/photo_quality.py re-runs keep them); per photo: view / set aside
+#                  ("genus": "exclude" or "cmp" only, never a genus: visual criteria only) / multi suggestions;
+#                  near-duplicates; candidates worth adding
 #                  (listed one at a time in admin.html Triage: Accept runs the normal admin action, Dismiss is kept)
 #   forms.json     "gf" {f: IMR growth form letter, + 'p' when polyps are extended} (dashed first guess in the admin);
 #                  unsure ones also go to "gunsure". The legacy keys "form" and "unsure" are left untouched.
@@ -31,7 +33,13 @@ def dump(p, o, indent=None):
 
 # rule C4: the polyps flag only for the Coral Finder "extended by day" genera, never on a macro photo.
 POLYPS = {'Alveopora', 'Duncanopsammia', 'Goniopora', 'Heliofungia', 'Plerogyra', 'Tubastraea'}
-VIEWS, FIELDS = ('wide', 'medium', 'macro'), {'form', 'polyps', 'quality', 'view', 'genus', 'multi', 'unsure', 'note'}
+VIEWS, FIELDS = ('wide', 'medium', 'macro'), {'form', 'polyps', 'quality', 'view', 'aside', 'multi', 'unsure', 'note'}
+# Visual criteria only (Pierre, 2026-11-04 for the fish and the sea slugs; 2026-12-09 for the corals, judging/BRIEF.md
+# "Visual criteria only"): the genus is the one the photo is filed under, taken as given. The judge never says which genus
+# a photo shows, so a "genus" field or an "unsure": ["genus"] is refused, never imported. "aside" sets a photo aside on
+# what is seen: "exclude" (unusable) or "cmp" (a look-alike comparison plate).
+ASIDE, UNSURE = ('exclude', 'cmp'), {'form', 'polyps', 'quality', 'view', 'aside', 'multi'}
+NO_ID = 'the judge never judges which genus a photo shows (visual criteria only: Pierre, 2026-11-04 and 2026-12-09; judging/BRIEF.md)'
 M = load('judging/manifest.json')
 if not M: sys.exit('judging/manifest.json is missing: run python3 tools/judging_manifest.py first.')
 GEN, PH = M['genera'], {p['f']: p for p in M['photos']}
@@ -60,8 +68,9 @@ def check(n):
         if not p: E.append(f'{at}: not in the manifest (typo, or an excluded photo)'); continue
         if p['genus'] != n: E.append(f'{at}: belongs to {p["genus"]} in the manifest; judge it in that file'); continue
         if not isinstance(x, dict): E.append(f'{at}: must be an object'); continue
-        bad = set(x) - ({'form', 'polyps', 'unsure', 'note'} if fo else FIELDS)
+        bad = set(x) - ({'form', 'polyps', 'unsure', 'note'} if fo else FIELDS) - {'genus'}
         if fo and not p.get('form_todo'): W.append(f'{at}: not flagged form_todo; imported anyway')
+        if 'genus' in x: E.append(f'{at}: "genus" is refused: {NO_ID}; "aside" sets a photo aside on what is seen')
         if bad: E.append(f'{at}: unknown fields {sorted(bad)}')
         if 'form' in x and x['form'] not in FORMS: E.append(f'{at}: form must be ONE of {" ".join(FORMS)}, not {x["form"]!r}')
         if 'polyps' in x and x['polyps'] is not True: E.append(f'{at}: polyps is true or omitted')
@@ -72,15 +81,15 @@ def check(n):
         elif x.get('quality') not in (1, 2, 3) and 'quality' not in p.get('pierre', {}): E.append(f'{at}: quality must be 1, 2 or 3')
         elif x.get('quality') == 1 and autoq.is_imr(f): W.append(f'{at}: an IMR lecture photo is never auto-rated Poor (rule P1): imported as Fair (2)')
         if not fo and x.get('view') not in views: E.append(f'{at}: view must be one of {views}' + (' (two-view genus: no medium)' if len(views) == 2 and x.get('view') == 'medium' else ''))
-        g = x.get('genus')
+        g = x.get('aside')
         if g is not None:
-            if g == n: E.append(f'{at}: omit "genus" when the photo shows {n}')
-            elif g not in GEN and g not in ('cmp', 'exclude'): E.append(f'{at}: genus {g!r} is not on the IMR list (use another listed genus, "cmp" or "exclude")')
-            if p['source'] == 'imr' and g not in ('exclude', None): E.append(f'{at}: IMR lecture photos keep the genus IMR gives them; put a note with unsure ["genus"] instead')
+            if g not in ASIDE: E.append(f'{at}: aside is "exclude" or "cmp", not {g!r} ({NO_ID})')
+            if p['source'] == 'imr' and g != 'exclude': E.append(f'{at}: IMR lecture photos are never set aside as a comparison; only "exclude"')
         if 'multi' in x and x['multi'] is not True: E.append(f'{at}: multi is true or omitted')
         u = x.get('unsure', [])
-        if not isinstance(u, list) or set(u) - {'form', 'polyps', 'quality', 'view', 'genus', 'multi'}: E.append(f'{at}: unsure must be a list of field names')
-        if (g or u) and not x.get('note'): E.append(f'{at}: note required when genus is set or unsure is not empty')
+        if isinstance(u, list) and 'genus' in u: E.append(f'{at}: unsure "genus" is refused: {NO_ID}')
+        elif not isinstance(u, list) or set(u) - UNSURE: E.append(f'{at}: unsure must be a list of field names ({", ".join(sorted(UNSURE))})')
+        if (g or u) and not x.get('note'): E.append(f'{at}: note required when aside is set or unsure is not empty')
         if len(x.get('note', '')) > 140: E.append(f'{at}: note longer than 140 characters')
     missing = [f for f in mine if f not in J]
     if missing: E.append(f'{n}: {len(missing)} photo(s) not judged yet, e.g. {missing[:3]}')
@@ -99,7 +108,7 @@ def check(n):
         if len(set(S)) != len(S): E.append(f'{n}: duplicates[{i}] repeats a photo')
         k = dup['keep']
         if PH[k]['status'] not in ('live', 'candidate'): E.append(f'{n}: duplicates[{i}] keeps {k}, which is {PH[k]["status"]}: no twin would stay')
-        if (J.get(k) or {}).get('genus'): E.append(f'{n}: duplicates[{i}] keeps {k}, which is judged as another genus or excluded: no twin would stay')
+        if (J.get(k) or {}).get('aside'): E.append(f'{n}: duplicates[{i}] keeps {k}, which is set aside (excluded or a comparison): no twin would stay')
         if k in dropped: E.append(f'{n}: duplicates[{i}] keeps {k}, which another set drops: merge the sets so one photo stays')
     for v, L in (j.get('featured') or {}).items():
         if v not in views: E.append(f'{n}: featured.{v}: not a view of this genus'); continue
@@ -118,7 +127,7 @@ def check(n):
         p = PH.get(f)
         if not p or p['genus'] != n: E.append(f'{n}: add: {f} is not a photo of {n}')
         elif p['status'] != 'candidate': E.append(f'{n}: add: {f} is not a candidate')
-        elif (J.get(f) or {}).get('genus'): E.append(f'{n}: add: {f} is judged as another genus or excluded')
+        elif (J.get(f) or {}).get('aside'): E.append(f'{n}: add: {f} is set aside (excluded or a comparison)')
     return E, W, j
 
 def main():
@@ -176,11 +185,14 @@ def imp(ok, by):
             if 'quality' in x and 'quality' not in me: Q['q'][f] = S['quality'][f] = autoq.cap(f, x['quality'])
             s = {}
             if x['view'] != p['view'] and p['status'] == 'live': s['view'] = x['view']
-            if x.get('genus') and 'genus' not in me and not me.get('hidden'): s['genus'] = x['genus']
+            # data/suggest.json keeps its "genus" key for a photo set aside, whose only values are "exclude" and "cmp" (never
+            # a genus: NO_ID); the doubt on it is "aside".
+            if x.get('aside') in ASIDE and 'genus' not in me and not me.get('hidden'): s['genus'] = x['aside']
             if x.get('multi') and not p.get('multi'): s['multi'] = True
             if s:
                 s['from'] = n
-                if u & set(s): s['unsure'] = sorted(u & set(s))
+                doubt = u & ({k for k in s if k in ('view', 'multi')} | ({'aside'} if 'genus' in s else set()))
+                if doubt: s['unsure'] = sorted(doubt)
                 if x.get('note'): s['note'] = x['note']
                 S['photo'][f] = s
         for d in j.get('duplicates') or []:

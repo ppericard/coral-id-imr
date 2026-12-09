@@ -23,9 +23,9 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A hand and a ruler at the bottom left; a crop of the left third may remove them"
   },
@@ -33,14 +33,14 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A hand holds a ruler over the coral"
   },
   "zoopilus-cand-639430800": {
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A hand holds a ruler over the coral"
   },
   "zoopilus-cand-593546218": {
@@ -56,10 +56,9 @@
    "form": "S",
    "keep": "best",
    "unsure": [
-    "genus",
     "form"
    ],
-   "note": "A tall upright mound among Acropora: unusual for a free-living colony"
+   "note": "A tall upright mound among branching corals"
   },
   "zoopilus-cand-365311197": {
    "view": "wide",

@@ -224,6 +224,21 @@
     0.8,
     0.58
    ]
+  },
+  "fish-s100-cand-771413116": {
+   "code": "p1g0sm14",
+   "keep": "best",
+   "bb": [
+    0.35,
+    0.36,
+    0.63,
+    0.6
+   ]
+  },
+  "fish-s100-cand-771412972": {
+   "code": "p0g0sm14",
+   "keep": "best",
+   "note": "the tail behind Acropora branches"
   }
  }
 }

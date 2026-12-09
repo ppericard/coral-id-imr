@@ -25,7 +25,7 @@
    "view": "wide",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Sea squirts and red algae take the centre; the corals are behind"
   },
   "goniastrea-cand-357893806": {
@@ -35,9 +35,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Meandroid coral beside another; genus not certain"
+   "note": "Meandroid coral beside another"
   },
   "goniastrea-cand-245792470": {
    "view": "wide",
@@ -65,7 +65,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Murky yellow veil, soft at 100%"
   },
@@ -75,7 +75,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "807 px, murky and soft"
   },
@@ -92,9 +92,9 @@
    "form": "S",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Round separate corallites on columns: Favites or Dipsastraea possible"
+   "note": "Round separate corallites on columns"
   },
   "goniastrea-cand-639002465": {
    "view": "wide",
@@ -114,9 +114,9 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A ruler over the bottom right; a crop may remove it"
   },
@@ -126,16 +126,16 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps out, walls hidden: Favites possible"
+   "note": "Polyps out, walls hidden"
   },
   "goniastrea-cand-92262496": {
    "view": "wide",
    "quality": 2,
    "form": "S",
    "keep": "best",
-   "note": "Acropora at the top left and other corals around"
+   "note": "A branching coral at the top left and other corals around"
   },
   "goniastrea-cand-503239977": {
    "view": "wide",
@@ -190,9 +190,9 @@
    "view": "wide",
    "quality": 2,
    "form": "S",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A swarm of anthias over the colony takes the eye"
   },
