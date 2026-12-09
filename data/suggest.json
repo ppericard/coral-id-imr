@@ -137,15 +137,15 @@
   "Galaxea": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 11
+    "at": "2026-12-09",
+    "n": 57
    }
   },
   "Gardineroseris": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-03",
-    "n": 12
+    "at": "2026-12-09",
+    "n": 27
    }
   },
   "Goniastrea": {
@@ -158,8 +158,8 @@
   "Goniopora": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 10
+    "at": "2026-12-09",
+    "n": 58
    }
   },
   "Halomitra": {
@@ -235,15 +235,15 @@
   "Lobophyllia": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 36
+    "at": "2026-12-09",
+    "n": 108
    }
   },
   "Merulina": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 6
+    "at": "2026-12-09",
+    "n": 52
    }
   },
   "Millepora": {
@@ -284,8 +284,8 @@
   "Pavona": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 9
+    "at": "2026-12-09",
+    "n": 42
    }
   },
   "Pectinia": {
@@ -354,8 +354,8 @@
   "Porites": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 28
+    "at": "2026-12-09",
+    "n": 94
    }
   },
   "Psammocora": {
@@ -375,15 +375,15 @@
   "Seriatopora": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 9
+    "at": "2026-12-09",
+    "n": 49
    }
   },
   "Stylophora": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 3
+    "at": "2026-12-09",
+    "n": 50
    }
   },
   "Trachyphyllia": {
@@ -12659,6 +12659,18 @@
    "fm": "x",
    "n": "Tentacles out; a fish at the right"
   },
+  "galaxea-cand-580493260": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "galaxea-cand-583780215": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
   "galaxea-cand-585272665": {
    "v": "wide",
    "q": 2,
@@ -12779,6 +12791,93 @@
    "fm": "x",
    "n": "Tentacles out over the septa"
   },
+  "galaxea-cand-771750284": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus",
+    "multi"
+   ],
+   "n": "Long spiny tentacles and white tufts: check Galaxea; a large plate coral fills the top of the frame"
+  },
+  "galaxea-cand-771750293": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Branching colony with long spiny tentacles and white tufts: check Galaxea"
+  },
+  "galaxea-cand-771750304": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Septa hidden by long tentacles: check Galaxea"
+  },
+  "galaxea-cand-771750314": {
+   "v": "macro",
+   "q": 1,
+   "k": "alt",
+   "fm": "x",
+   "u": [
+    "genus"
+   ],
+   "n": "Soft close-up, septa hidden: check Galaxea"
+  },
+  "galaxea-cand-771750321": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "One branch with long tentacles: check Galaxea"
+  },
+  "galaxea-cand-771875056": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "galaxea-cand-771875066": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "galaxea-cand-771875073": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "galaxea-cand-772491809": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "galaxea-cand-772491860": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "galaxea-cand-772491870": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
   "gardineroseris-cand-260011702": {
    "v": "wide",
    "q": 3,
@@ -12861,6 +12960,101 @@
    "k": "best",
    "fm": "x",
    "n": "Shallow focus; sharp on the walls only; watermark"
+  },
+  "gardineroseris-cand-746237256": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same corallites and zoom as the live Corallites photo"
+  },
+  "gardineroseris-cand-746237276": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "gardineroseris-cand-746237293": {
+   "v": "wide",
+   "q": 2,
+   "k": "dup",
+   "fm": "M",
+   "n": "Same colony and angle as the live Colony photo, nothing new"
+  },
+  "gardineroseris-cand-771749900": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "gardineroseris-cand-771749922": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "gardineroseris-cand-771749927": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "gardineroseris-cand-771749941": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "gardineroseris-cand-771749955": {
+   "v": "macro",
+   "q": 3,
+   "k": "alt",
+   "fm": "x"
+  },
+  "gardineroseris-cand-771749958": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same corallites and framing as the previous Corallites photo"
+  },
+  "gardineroseris-cand-771873498": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "M",
+   "n": "Green cast and patches of algae on the surface"
+  },
+  "gardineroseris-cand-771873506": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "gardineroseris-cand-771873519": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "gardineroseris-cand-771873521": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "gardineroseris-cand-771873531": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Near-identical framing to the best Corallites photo"
+  },
+  "gardineroseris-cand-771873548": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
   },
   "goniastrea-cand-178876582": {
    "v": "wide",
@@ -13390,6 +13584,36 @@
    "fm": "x",
    "n": "A soft coral is the subject, not Goniopora"
   },
+  "goniopora-cand-719972772": {
+   "v": "macro",
+   "q": 2,
+   "g": "exclude",
+   "fm": "x",
+   "u": [
+    "genus"
+   ],
+   "n": "Flat discs ringed by short tentacles: looks like a zoanthid, not a stony coral"
+  },
+  "goniopora-cand-719972895": {
+   "v": "wide",
+   "q": 2,
+   "g": "exclude",
+   "fm": "x",
+   "u": [
+    "genus"
+   ],
+   "n": "Flat discs ringed by short tentacles: looks like a zoanthid, not a stony coral"
+  },
+  "goniopora-cand-723439915": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "xp",
+   "u": [
+    "genus"
+   ],
+   "n": "Small cluster of stalked polyps on sand; could be a zoanthid rather than Goniopora"
+  },
   "goniopora-cand-723807515": {
    "v": "medium",
    "q": 2,
@@ -13409,6 +13633,61 @@
     "genus"
    ],
    "n": "Pale colony with tentacles out; genus not certain"
+  },
+  "goniopora-cand-745675349": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "goniopora-cand-745675388": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "goniopora-cand-745675400": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "goniopora-cand-745675408": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "x",
+   "n": "Same zoom as the live Corallites photo of this colony"
+  },
+  "goniopora-cand-745675496": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "goniopora-cand-745675528": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "goniopora-cand-771849912": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "Ep"
+  },
+  "goniopora-cand-771849916": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "Ep"
+  },
+  "goniopora-cand-771849918": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
   },
   "halomitra-cand-262214062": {
    "v": "wide",
@@ -16368,6 +16647,22 @@
    "fm": "M",
    "n": "Closer on the same colony"
   },
+  "lobophyllia-cand-467756602": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "lobophyllia-cand-467756629": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "multi"
+   ],
+   "n": "Several other corals around the colony, a large pale one at bottom right"
+  },
   "lobophyllia-cand-489979258": {
    "v": "wide",
    "q": 2,
@@ -16862,6 +17157,109 @@
    "fm": "x",
    "n": "Tentacles out"
   },
+  "lobophyllia-cand-771850877": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "lobophyllia-cand-771850898": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "lobophyllia-cand-771850911": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "lobophyllia-cand-772488710": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "genus"
+   ],
+   "n": "Small dome with radiating lobes: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772488942": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "lobophyllia-cand-772488946": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "genus"
+   ],
+   "n": "Small dome with radiating lobes: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772490011": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "lobophyllia-cand-772490038": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "lobophyllia-cand-772490044": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M"
+  },
+  "lobophyllia-cand-772492834": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x",
+   "u": [
+    "genus"
+   ],
+   "n": "Small rounded fleshy polyps: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772492846": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "u": [
+    "genus",
+    "quality"
+   ],
+   "n": "Small rounded fleshy polyps, soft away from the centre: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772492873": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "genus"
+   ],
+   "n": "Small rounded fleshy polyps in clumps: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772492874": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "genus"
+   ],
+   "n": "Small rounded fleshy polyps in clumps: check against Lobophyllia"
+  },
   "lobophyllia-cand-95852584": {
    "v": "wide",
    "q": 2,
@@ -17228,6 +17626,88 @@
    "k": "best",
    "fm": "B",
    "n": "Algae and other life among the branches"
+  },
+  "merulina-cand-771849953": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "merulina-cand-771849959": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "merulina-cand-771849961": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "merulina-cand-771849982": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "merulina-cand-771872901": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "merulina-cand-771873075": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "merulina-cand-771873081": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "merulina-cand-771873086": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "F"
+  },
+  "merulina-cand-771874799": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F",
+   "u": [
+    "multi"
+   ],
+   "n": "A brain coral and other corals at the lower edge"
+  },
+  "merulina-cand-771874807": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "F"
+  },
+  "merulina-cand-771874810": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "F"
+  },
+  "merulina-cand-771874821": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "F"
+  },
+  "merulina-cand-771874834": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
   },
   "merulina-cand-91232487": {
    "v": "medium",
@@ -19374,6 +19854,18 @@
    "fm": "F",
    "n": "Blue cast, soft at 100%"
   },
+  "pavona-cand-745204890": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "S"
+  },
+  "pavona-cand-745204906": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "S"
+  },
   "pavona-cand-745206236": {
    "v": "medium",
    "q": 3,
@@ -19385,6 +19877,100 @@
    "q": 2,
    "k": "best",
    "fm": "S"
+  },
+  "pavona-cand-771850191": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771850223": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771850225": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771850305": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771850318": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "F",
+   "u": [
+    "multi"
+   ],
+   "n": "Other corals around the fronds at the edges"
+  },
+  "pavona-cand-771850331": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771873924": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "E"
+  },
+  "pavona-cand-771873943": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "pavona-cand-771873948": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "E"
+  },
+  "pavona-cand-771873954": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771873972": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-771873989": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-772489823": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-772489850": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "pavona-cand-772489862": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
   },
   "pectinia-cand-175031475": {
    "v": "wide",
@@ -22177,6 +22763,24 @@
    "fm": "B",
    "n": "Yellow cast and colour noise at 100%"
   },
+  "porites-cand-580743102": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "porites-cand-580743716": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "porites-cand-580744585": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
   "porites-cand-583535818": {
    "v": "medium",
    "q": 2,
@@ -22370,6 +22974,19 @@
    "fm": "M",
    "n": "Same dome, same framing"
   },
+  "porites-cand-740322433": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "n": "Hazy blue water over the whole frame; the dome still reads"
+  },
+  "porites-cand-740322435": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
   "porites-cand-745205930": {
    "v": "macro",
    "q": 2,
@@ -22414,6 +23031,95 @@
    "q": 3,
    "k": "best",
    "fm": "B"
+  },
+  "porites-cand-771873465": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "u": [
+    "multi"
+   ],
+   "n": "Other corals at the edges; the lumpy colony is the subject"
+  },
+  "porites-cand-771873477": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "M"
+  },
+  "porites-cand-771873483": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "porites-cand-771873491": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "porites-cand-772490759": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "porites-cand-772490776": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "porites-cand-772490848": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "porites-cand-772490851": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "porites-cand-772490907": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "porites-cand-772490933": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
+  },
+  "porites-cand-772490935": {
+   "v": "wide",
+   "q": 3,
+   "k": "best",
+   "fm": "M",
+   "n": "Blue tubes of another animal around the colony"
+  },
+  "porites-cand-772490966": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x"
+  },
+  "porites-cand-772491375": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "x"
+  },
+  "porites-cand-772491422": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M"
   },
   "porites-cand-93260271": {
    "v": "wide",
@@ -23060,6 +23766,147 @@
     0.975
    ]
   },
+  "seriatopora-cand-771873828": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Pale spiky colony with sparse, rather large corallites: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771873841": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Corallites sparse and rather large for Seriatopora"
+  },
+  "seriatopora-cand-771873856": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus",
+    "quality"
+   ],
+   "n": "Soft over most of the frame; corallites sparse and large for Seriatopora"
+  },
+  "seriatopora-cand-771873987": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771873995": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874010": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "B",
+   "n": "Same branch tips and zoom as the best Corallites photo"
+  },
+  "seriatopora-cand-771874011": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874594": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874602": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874612": {
+   "v": "medium",
+   "q": 3,
+   "k": "alt",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874615": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874650": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Thick pointed branches: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771874654": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Thick pointed branches, no neat rows visible: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771874662": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "genus"
+   ],
+   "n": "Thick pointed tip: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771874679": {
+   "v": "macro",
+   "q": 2,
+   "k": "dup",
+   "fm": "B",
+   "n": "Nearly the same framing as the best Corallites photo"
+  },
+  "seriatopora-cand-771874690": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874692": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874701": {
+   "v": "medium",
+   "q": 3,
+   "k": "alt",
+   "fm": "B"
+  },
+  "seriatopora-cand-771874710": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
   "seriatopora-cand-93253372": {
    "v": "medium",
    "q": 2,
@@ -23398,6 +24245,92 @@
    "k": "best",
    "fm": "B",
    "n": "Polyps half out over the corallites"
+  },
+  "stylophora-cand-771873197": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "stylophora-cand-771873198": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "stylophora-cand-771873206": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "multi"
+   ],
+   "n": "A Porites column at the left edge"
+  },
+  "stylophora-cand-771873301": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "stylophora-cand-771873303": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "stylophora-cand-771873304": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "stylophora-cand-771874238": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "u": [
+    "multi"
+   ],
+   "n": "Porites and other corals around the colony"
+  },
+  "stylophora-cand-771874252": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B"
+  },
+  "stylophora-cand-771874253": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "stylophora-cand-772490336": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "B"
+  },
+  "stylophora-cand-772490369": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "stylophora-cand-772490372": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "stylophora-cand-772490385": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
   },
   "stylophora-cand-91233932": {
    "v": "wide",
