@@ -12,6 +12,7 @@ const fs = require('fs'),
   vm = require('vm');
 const C = require('../core.js');
 const {loadCodeGs, bodyOf, madeBefore} = require('./gas.js');
+const {held} = require('./stm.stub.js');
 
 const ROOT = path.join(__dirname, '..'),
   DATA = require('../data.json'),
@@ -147,6 +148,8 @@ function app({ls = {}, SYNC = null, sheet = null} = {}) {
     holdSync: (h, log, ids) => holds.push({s: ctx.SUBJ.id, h, log: (log || []).map(a => a.s || 'coral'), ids: (ids || []).length})
   };
   const holds = [];
+  // the served models, held as a device that read ?stm=1 holds them (tests/stm.stub.js)
+  Object.assign(ctx, held(ctx));
   vm.createContext(ctx);
   vm.runInContext(
     `const store = {get(k, d) { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};

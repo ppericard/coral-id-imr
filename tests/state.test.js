@@ -330,8 +330,9 @@ test('no game file and no part of the sheet script builds the state by hand: the
     /\bstate(Parts|Step|Eta|Chance)\b|\bst:\s*\{M\b|\bstate:\s*\{M\b/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))
   );
   assert.deepStrictEqual(bad, []);
+  // switched on by one rules version each (rule D5; docs/decisions/2026-12-08-player-state-switched-on.md), never by hand
   ['coral', 'fish', 'seaslug'].forEach(s =>
-    assert.ok(!C.rvsOf(s).some(e => e.state), 'no rules version switches it on yet: switching it on appends one (rule D5), ' + s)
+    assert.strictEqual(C.rvsOf(s).filter(e => e.state === true).length, 1, 'one rules version switches it on, ' + s)
   );
 });
 
