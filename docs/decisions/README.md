@@ -60,6 +60,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 |---|---|---|
 | 2026-12-09 | [The player state's computed guess: built in the core, switched off, judged on the real log](2026-12-09-computed-guess-switched-off.md) | #1851 |
 | 2026-12-09 | [Pierre's own photos: a bonus outside every cap, and the candidate queue weighted by units](2026-12-09-own-photos-bonus.md) | #1852 |
+| 2026-12-09 | [Taxon counts when confirmed: each observation is read down to the deepest taxon confirmed on it, at every rank](2026-12-09-taxon-counts-when-confirmed.md) | #1850 |
 | 2026-12-08 | [The photo memory of the player state: built, switched off, and what its replay says before the switch](2026-12-08-photo-memory-part.md) | #1834 |
 | 2026-12-08 | [The player state served and read everywhere, its switch still off](2026-12-08-player-state-served.md) | #1837 |
 | 2026-12-08 | [The player state of the engine's rewrite: built in the core, switched off, judged by a replay before anything is served](2026-12-08-player-state-switched-off.md) | #1831 |

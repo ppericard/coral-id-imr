@@ -250,7 +250,8 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   assert.deepStrictEqual(C['602'].filter(p => p.st === 'juvenile').length, 1);
   assert.match(log, /Slugus juvenilis\s+5 \/ 6 .*short \{"juvenile": 1\}/);
   // The fields of data/fish-cand.json (tools/fetch_fish.py record), st only when annotated.
-  const FIELDS = ['f', 'a', 'lic', 'o', 't', 'own', 'loc', 'src', 'r'];
+  // ct: the taxon confirmed (Research Grade here; REE-395)
+  const FIELDS = ['f', 'a', 'lic', 'o', 't', 'ct', 'own', 'loc', 'src', 'r'];
   for (const p of [...C['601'], ...C['602']]) {
     assert.deepStrictEqual(
       Object.keys(p).filter(k => k !== 'st'),
@@ -983,7 +984,14 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   const added = C['601'][5];
   assert.deepStrictEqual(
     [added.o, added.lic, added.loc, added.r, added.a, Object.keys(added).filter(k => k !== 'st')],
-    ['https://www.inaturalist.org/observations/1', 'cc-by', 'dauin', 1, '(c) u1', ['f', 'a', 'lic', 'o', 't', 'own', 'loc', 'src', 'r']]
+    [
+      'https://www.inaturalist.org/observations/1',
+      'cc-by',
+      'dauin',
+      1,
+      '(c) u1',
+      ['f', 'a', 'lic', 'o', 't', 'ct', 'own', 'loc', 'src', 'r']
+    ]
   );
   assert.match(
     log,

@@ -2,7 +2,7 @@ require('./slot.js').testGuard();
 // Coral candidates (docs/spec/data.md): no share-alike licences (as for the fish), the share-alike photos already on
 // the site left to the admin (admin To do › Share-alike, presence.js shareAlike / saQueue), and an observation whose
 // identification by the trusted expert `thamnasteroid` no other identification disagrees with, accepted in the
-// Philippines tiers (tools/fetch_local.py expert_ok). Offline: iNaturalist is stubbed. Needs python3, like the other
+// Philippines tiers (tools/fetch_local.py ph_ok, confirmed_line). Offline: iNaturalist is stubbed. Needs python3, like the other
 // checks.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -242,7 +242,7 @@ OBS = [
   ob(13, [ident('obs13', ORD), ident('thamnasteroid', {**A, 'name': 'A'})], taxon={**A, 'name': 'A'}, ct=47532, agree=True),  # coarse observer ID refined by the expert: accepted
   ob(14, [ident('obs14', {**B, 'name': 'B'}), ident('thamnasteroid', {**A, 'name': 'A'})], taxon={**A, 'name': 'A'}),  # observer's other genus: refused
   ob(15, [ident('obs15', SP), ident('thamnasteroid', {**A, 'name': 'A'})], taxon={**A, 'name': 'A'}),  # a species below the expert's genus: accepted
-  ob(16, [ident('obs16', SP2), ident('thamnasteroid', SP)]),            # another species of the genus, off the expert's line: refused
+  ob(16, [ident('obs16', SP2), ident('thamnasteroid', SP)]),            # another species of the genus: two people agree at the genus
 ]
 URLS, SAVED = [], {}
 def get(u):
@@ -273,20 +273,21 @@ print(json.dumps({'obs': sorted({int(p['o'].rsplit('/', 1)[1]) for p in C}), 'ph
   'lic': [u for u in URLS if '/observations?' in u and 'user_login=ppericard' not in u]}))`); // his own search filters no licence (his photo needs none): the others' do
   assert.deepStrictEqual(
     R.obs,
-    [1, 2, 5, 7, 8, 12, 13, 15],
-    'RG, undisputed expert IDs at the genus or below, a community taxon; nothing else'
+    [1, 2, 5, 7, 8, 12, 13, 15, 16],
+    'RG, the genus confirmed (undisputed expert IDs at the genus or below, two people at or below it); nothing else'
   );
   assert.deepStrictEqual(R.photos, [
     'a-cand-11',
     'a-cand-120',
     'a-cand-130',
     'a-cand-150',
+    'a-cand-160',
     'a-cand-20',
     'a-cand-50',
     'a-cand-70',
     'a-cand-80'
   ]);
-  assert.deepStrictEqual(R.gid, [2, 5, 7, 8, 12, 13, 15], 'Needs ID observations keep the gid mark');
+  assert.deepStrictEqual(R.gid, [2, 5, 7, 8, 12, 13, 15, 16], 'Needs ID observations keep the gid mark');
   R.lic.forEach(u => {
     assert.match(u, /photo_license=cc-by,cc-by-nc,cc0&/);
     assert.ok(!/-sa\b/.test(u), u);
@@ -371,16 +372,17 @@ URLS, SAVED = [], {}`
 X = {'views': {'wide': [{'f': 'a1', 'loc': 'dauin'}, {'f': 'a2', 'own': True}, {'f': 'a3', 'loc': 'dauin', 'own': True}]}}
 print(json.dumps({'obs': sorted({int(p['o'].rsplit('/', 1)[1]) for p in C if not p.get('own')}),
   'dauin': [fl.dauin_count(X, [p for p in MINE if p.get('own')]), fl.dauin_count(X, [{'f': 'c1', 'loc': 'dauin'}, {'f': 'c2', 'loc': 'dauin'}], lambda f: f == 'c2')]}))`);
-  assert.deepStrictEqual(R.obs, [1, 2, 5, 7, 8, 12, 13, 15], 'every accepted observation of the others, as on an empty genus');
+  assert.deepStrictEqual(R.obs, [1, 2, 5, 7, 8, 12, 13, 15, 16], 'every accepted observation of the others, as on an empty genus');
   assert.deepStrictEqual(R.dauin, [1, 2], 'the Dauin count (POOR) leaves his out, in play and waiting, and what is gone');
 });
 
-test('expert_ok / ph_ok: the rule itself; abroad stays Research Grade only', () => {
+test('ph_ok: the one rule of every rank (confirmed_line) at the genus; abroad stays Research Grade only', () => {
   const R = py(`${RUN}
-print(json.dumps({'expert': [fl.expert_ok(o, 10) for o in OBS], 'ph': [fl.ph_ok(o, 10) for o in OBS],
+print(json.dumps({'ph': [fl.ph_ok(o, 10) for o in OBS],
   'world': [u for u in URLS if 'not_in_place' in u or 'quality_grade=research&' in u]}))`);
-  assert.deepStrictEqual(R.expert, [false, true, false, false, true, false, true, true, true, false, true, false, true, false]);
-  assert.deepStrictEqual(R.ph, [true, true, false, false, true, false, true, true, true, true, true, false, true, false]);
+  // 16: another species of the genus against the expert's: two people agree at the genus (Pierre, 2026-12-09: «Soit
+  // c'est validé par au moins 2 personnes»; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md), refused before
+  assert.deepStrictEqual(R.ph, [true, true, false, false, true, false, true, true, true, true, true, false, true, true]);
 });
 
 test('API v2 (REE-122): a recorded v2 reply holds every field the coral rules read, and the rules give the candidates from it', () => {
@@ -410,8 +412,13 @@ print(json.dumps({'asked': asked, 'missing': missing, 'n': len(F['results']), 'c
   assert.match(R.cands[0].a, /^\(c\) observer\d+, some rights reserved \(CC BY/);
   assert.deepStrictEqual(
     Object.keys(R.cands[0]).sort(),
-    ['a', 'f', 'lic', 'loc', 'o', 'own', 'r', 'src', 't'].concat(R.cands[0].gid ? ['gid'] : []).sort()
+    ['a', 'f', 'lic', 'loc', 'o', 'own', 'r', 'src', 't']
+      .concat(R.cands[0].gid ? ['gid'] : [])
+      .concat(R.cands[0].ct ? ['ct'] : [])
+      .sort()
   );
+  // ct (REE-395): the deepest confirmed taxon, read from the reply's own identifications (fetch_local.ct_of)
+  assert.ok(R.cands.every(c => c.ct === undefined || c.ct === c.t || c.t.startsWith(c.ct + ' ')));
   // Research Grade is accepted whatever its identifications; Needs ID only with a genus-level community ID or an expert's.
   R.grades.forEach((g, i) => {
     if (g === 'research') assert.ok(R.ph[i], 'research grade accepted');

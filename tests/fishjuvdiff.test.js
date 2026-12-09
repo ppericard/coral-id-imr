@@ -214,7 +214,10 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // REE-52 point b (#1744): 4 more Ostracion cubicus juveniles in play with a card (bright yellow with black spots, no
   // stage recorded, read on the photo with FishBase's phase quote), each beside an adult of its species. A fifth, the
   // observer's stage (iNat: juvenile), was already a juvenile in play and only gains its `j`.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1294, juvOff: 2169, subOn: 22, subOff: 0, noAdult: 0});
+  // REE-412's pass on Pierre's own candidates (121): 8 more juveniles in play with a card (2 Halichoeres hortulanus, 3
+  // Novaculichthys taeniourus and 1 Labrichthys unilineatus, the observer's stage; 2 Cetoscarus ocellatus, no stage
+  // recorded, read on the photo), each beside an adult of its species.
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1302, juvOff: 2169, subOn: 22, subOff: 0, noAdult: 0});
   // the 22 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips, the 6 of the held species and
   // the second wave's Platax pinnatus; their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');

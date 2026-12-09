@@ -777,8 +777,11 @@ async function lazyPart(b, base, fails) {
             [CF[1]]: {v: 'wide', q: 1, k: 'dup', fm: 'M', n: 'Same colony as 1'},
             [CF[2]]: {v: 'wide', q: 2, g: 'cmp', fm: 'M', n: 'Two genera side by side'},
             [CF[3]]: {v: 'wide', q: 3, k: 'best', fm: 'B', u: ['quality'], n: 'Soft?'},
-            [CHK]: {v: 'wide', q: 2, k: 'best', fm: 'B', c: [0.2, 0.25, 0.8, 0.75]}
+            [CHK]: {v: 'wide', q: 2, k: 'best', fm: 'B', c: [0.2, 0.25, 0.8, 0.75]},
+            // an older pass's identity judgement: never read by the admin (autosort.js visualOnly, in sugGet)
+            'zz-identity-cand': {v: 'wide', q: 2, g: 'Porites', fm: 'M', u: ['genus'], n: 'Looks like Porites'}
           },
+          photo: {'zz-identity-photo': {genus: 'Porites', unsure: ['genus'], from: 'Acropora'}},
           fish: {
             [FF[0][1]]: {jt: 'p1g0sm1', e: 5, k: 'best', ph: 'female'},
             [FF[1][1]]: {jt: 'p1g0sm1', e: 4, k: 'dup'},
@@ -859,6 +862,23 @@ async function lazyPart(b, base, fails) {
     };
     await p.goto(base + 'admin.html?demo');
     await p.waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && DRAFT.genera, null, {timeout: 30000});
+    // Visual criteria only (Pierre, 2026-12-09): the eager read of data/suggest.json (the admin opened on a page other
+    // than Players) goes through visualOnly too: no other-genus suggestion, no doubt on the genus.
+    const idj = await p
+      .waitForFunction(
+        () =>
+          SUG &&
+          SUG.cand &&
+          SUG.cand['zz-identity-cand'] && {c: SUG.cand['zz-identity-cand'], ph: (SUG.photo || {})['zz-identity-photo'] || null},
+        null,
+        {
+          timeout: 30000
+        }
+      )
+      .then(h => h.jsonValue())
+      .catch(() => null);
+    if (!idj || idj.c.g || idj.c.u.join() !== 'keep' || idj.ph)
+      fails.push(`${w}px: an identity judgement reached the admin (${JSON.stringify(idj)})`);
     if (!(await p.$('.adm-demo'))) fails.push(`${w}px: no demo banner`);
     if (await p.$('.adm-lock')) fails.push(`${w}px: lock screen shown in demo mode`);
     // The end of a width's pass: its page errors, the real admin keys never written, the context closed.
@@ -9747,6 +9767,36 @@ async function lazyPart(b, base, fails) {
           [plan]
         );
         if (Object.values(pub).some(x => !x)) re.push(`published ${JSON.stringify(pub)}`);
+        // Publish never asks blind (REE-415; admin-publish-pure.js): a draft that differs from the published file only in
+        // key order leaves the button off; one whose only change is the auto-sort's timings lights it, and the review says
+        // so in one plain line above its "Also" count (the button and the review read one difference: pubParts).
+        if (rw === 1280) {
+          const btn = () => rq.evaluate(() => [document.getElementById('save').disabled, document.getElementById('save').textContent]);
+          await rq.evaluate(() => {
+            DRAFT.quality = Object.fromEntries(Object.entries(DRAFT.quality || {}).reverse());
+            saveDraft();
+            render();
+          });
+          const off = await btn();
+          if (!off[0]) re.push(`a key order alone lights Publish: ${JSON.stringify(off)}`);
+          await rq.evaluate(() => {
+            const d = Object.keys(DRAFT.auto || {})
+                .sort()
+                .pop(),
+              f = Object.keys(DRAFT.auto[d])[0];
+            DRAFT.auto = {...DRAFT.auto, [d]: {...DRAFT.auto[d], [f]: `${DRAFT.auto[d][f].replace(/@[0-9a-z]+$/, '')}@t5a1kq`}};
+            saveDraft();
+            render();
+          });
+          const on = await btn();
+          if (on[0]) re.push('the auto-sort timings alone leave Publish off');
+          else {
+            const t = await publishAsk(rq);
+            if (!/Only the auto-sort's timings changed/.test(t) || !/1 auto-sort timing/.test(t))
+              re.push(`timings alone: the review says ${JSON.stringify(t)}`);
+            await rq.click('[data-pub-cancel]');
+          }
+        }
         if (re.length) fails.push(`${rw}px Publish's review: ${re.slice(0, 4).join(' | ')}`);
         await rc.close();
       }
@@ -11213,9 +11263,9 @@ async function lazyPart(b, base, fails) {
           {k: 'best', q: 1},
           {k: 'best', q: 2},
           {k: 'alt', q: 3},
-          {g: 'Porites', q: 2},
+          {k: 'best', q: 2, u: ['keep']},
           {k: 'best', q: 1, m: 1, u: ['quality']},
-          {g: 'exclude', u: ['genus']}
+          {g: 'exclude', u: ['aside']}
         ].map(j => aside({j}))
       );
       if (rule.join() !== 'true,true,true,true,true,false,false,false,false,false') fails.push(`${w}px Pre-sort rule: ${rule.join()}`);

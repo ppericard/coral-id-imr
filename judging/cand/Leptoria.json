@@ -90,9 +90,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Smooth orange pillars; Platygyra or Leptoria, valleys fine"
+   "note": "Smooth orange pillars, valleys fine"
   },
   "leptoria-cand-336370402": {
    "view": "medium",
@@ -140,7 +140,7 @@
    "view": "wide",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Reef scene; table and other corals cover the subject"
   },
   "leptoria-cand-466229004": {
@@ -158,9 +158,9 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Colony on black sand, looks out of the water at low tide"
   },
@@ -168,9 +168,9 @@
    "view": "wide",
    "quality": 3,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Same colony, looks out of the water at low tide"
   },
@@ -178,9 +178,9 @@
    "view": "medium",
    "quality": 3,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Same colony, looks out of the water at low tide"
   },
@@ -211,9 +211,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Wide valleys with exsert septa: Platygyra or Goniastrea possible"
+   "note": "Wide valleys with exsert septa"
   },
   "leptoria-cand-92262027": {
    "view": "wide",
@@ -221,9 +221,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Valleys wider than Leptoria's"
+   "note": "Wide valleys"
   },
   "leptoria-cand-483292121": {
    "view": "wide",
@@ -234,7 +234,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "Acropora in front at the right"
+   "note": "Another coral in front at the right"
   },
   "leptoria-cand-267599197": {
    "view": "medium",
@@ -316,10 +316,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus",
     "form"
    ],
-   "note": "Valleys wide and walls pale: looks more like Platygyra than Leptoria; low crust in sediment"
+   "note": "Valleys wide and walls pale; low crust in sediment"
   },
   "leptoria-cand-772492322": {
    "view": "medium",
@@ -327,9 +326,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Valleys wide for Leptoria: check against Platygyra"
+   "note": "Wide valleys"
   },
   "leptoria-cand-772492303": {
    "view": "macro",
@@ -337,9 +336,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Valleys wide for Leptoria: check against Platygyra"
+   "note": "Wide valleys"
   }
  }
 }

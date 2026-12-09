@@ -90,8 +90,11 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   action, such as "Published", for 4 s (`toast`).
 - **Sure rule** (`autoSure`, from the pass's fields, no `unsure` at all): best of its observation in its view, Fair or
   Good, view and form given → added to that view (`cellView`, only the views `capViews` allows) with quality, form and
-  suggested crop; `dup`, several corals or Poor → rejected; `exclude` → excluded; `alt`, another genus, `cmp` → left to
-  Pierre. A sure judgment the metrics contradict (`metFlag`: Good under 1000 px or among the 5% softest candidates, Poor
+  suggested crop; `dup`, several corals or Poor → rejected; `exclude` → excluded; `alt`, `cmp` → left to
+  Pierre. The pass never judges a photo's genus (visual criteria only: Pierre, 2026-11-04 and 2026-12-09;
+  [judging/BRIEF.md](../../judging/BRIEF.md#visual-criteria-only)): the admin reads `data/suggest.json` through
+  `visualOnly`, which drops any older "another genus" and any doubt on the genus, the photo staying Pierre's (`u` keep).
+  Not this genus stays his own action. A sure judgment the metrics contradict (`metFlag`: Good under 1000 px or among the 5% softest candidates, Poor
   among the 5% sharpest) is left to him with the reason in the judgment line, and is never set aside.
 - **Caps**: adds fill each genus × view up to `capOf` colonies, the nearest first (Dauin, the Philippines, abroad: the
   photo's `loc`), whoever took it (rule P1: no source priority, so Pierre's own Fair photo never takes the last slot

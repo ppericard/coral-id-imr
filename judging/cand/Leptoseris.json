@@ -102,7 +102,6 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus",
     "quality"
    ],
    "note": "small; small orange patch on rubble, no clear subject"
@@ -133,9 +132,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Disc with a wide pale rim; date stamp; Leptoseris not certain"
+   "note": "Disc with a wide pale rim; date stamp"
   },
   "leptoseris-cand-600475551": {
    "view": "medium",
@@ -143,7 +142,7 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Closer; date stamp"
   },
@@ -153,9 +152,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Disc with frilled rim; Leptoseris not certain"
+   "note": "Disc with frilled rim"
   },
   "leptoseris-cand-468187243": {
    "view": "wide",
@@ -170,9 +169,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "640 px; solitary disc with a white rim; Leptoseris not certain"
+   "note": "640 px; solitary disc with a white rim"
   },
   "leptoseris-cand-607291455": {
    "view": "medium",

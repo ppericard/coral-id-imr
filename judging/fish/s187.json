@@ -384,6 +384,17 @@
     0.55
    ],
    "note": "crop: the pale slender fish at right leaves the frame (Q430)"
+  },
+  "fish-s187-cand-771412289": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "phase": "terminal",
+   "bb": [
+    0.19,
+    0.2,
+    0.71,
+    0.67
+   ]
   }
  }
 }

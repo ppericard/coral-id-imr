@@ -283,7 +283,7 @@ points to handle); `reviews.js`, `admin-reviews.js` and `data/reviews/` (To do â
 fetched when a page needs them (`lazyLoad`; [spec/admin.md](spec/admin.md) "What the first page waits for").
 
 **How it connects.** It reads the site's data files and `curation.json` (Data files), the sync sheet with its admin token
-(Progress sync), the judging files through the GitHub API; Publish lists what it will change (`admin-publish.js`), then commits `curation.json` to `main`, and the Candidate
+(Progress sync), the judging files through the GitHub API; Publish lists what it will change (`admin-publish.js`; the one difference its button and its review read, `admin-publish-pure.js`, imported by its test), then commits `curation.json` to `main`, and the Candidate
 photos workflow then downloads the photos in play (Photos). Each subject describes its admin part in `core.js`
 `SUBJECTS`; the engine never names a subject. Rules A1-A5 ([rules/admin.md](rules/admin.md)) govern it.
 

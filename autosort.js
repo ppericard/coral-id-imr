@@ -60,6 +60,39 @@
   // - the best photo of its observation in its view, Fair or Good, with a view and a growth form: added to that view
   //   with that quality, form and suggested crop;
   // - another angle (alt): his (an extra angle of a colony already offered is an editorial choice).
+  // The coral judging pass reads what it sees, never the photo's genus (visual criteria only: Pierre, 2026-11-04 for the
+  // fish and the sea slugs; 2026-12-09 for the corals, judging/BRIEF.md). data/suggest.json as the admin reads it, without
+  // any identity judgement an older pass left: a candidate's or a photo's "another genus" (g / genus other than exclude or
+  // cmp) is dropped, and a doubt on the genus ("genus" in u / unsure) too. The candidate keeps a doubt ("keep") so it
+  // stays the admin's, as it was: dropping a doubt never turns a judgment into a sure one the auto-sort would apply.
+  // Pierre's own Not this genus (curation.json out) is his and is not read here.
+  const SET_ASIDE = ['exclude', 'cmp'];
+  function visualOnly(S) {
+    if (!S || typeof S !== 'object') return S;
+    const cand = {},
+      photo = {};
+    Object.entries(S.cand || {}).forEach(([f, j]) => {
+      const e = {...j},
+        idg = e.g != null && !SET_ASIDE.includes(e.g),
+        idu = (e.u || []).includes('genus');
+      if (idg) delete e.g;
+      if (idg || idu) {
+        const u = (e.u || []).filter(x => x !== 'genus');
+        e.u = u.length && !idg ? u : [...new Set([...u, 'keep'])];
+      }
+      cand[f] = e;
+    });
+    Object.entries(S.photo || {}).forEach(([f, s]) => {
+      const e = {...s};
+      if (e.genus != null && !SET_ASIDE.includes(e.genus)) delete e.genus;
+      if (e.unsure) {
+        e.unsure = e.unsure.filter(x => x !== 'genus');
+        if (!e.unsure.length) delete e.unsure;
+      }
+      if (e.genus || e.view || e.multi) photo[f] = e;
+    });
+    return {...S, ...(S.cand ? {cand} : {}), ...(S.photo ? {photo} : {})};
+  }
   function autoSure(j) {
     if (!j || (j.u && j.u.length)) return null;
     if (j.g === 'exclude') return {keep: 'exclude'};
@@ -1807,6 +1840,7 @@
   };
 
   const API = {
+    visualOnly,
     ROTS,
     rotNorm,
     rotStep,

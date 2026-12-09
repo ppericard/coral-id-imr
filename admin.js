@@ -598,7 +598,8 @@ const qChanged = () => !same(DRAFT.quality || {}, SAVED.quality || {});
 // {f: {genus, view, where, at}}. Triage lists them; "Done" removes one (one at a time, never in bulk).
 const flChanged = () => !same(DRAFT.flag || {}, SAVED.flag || {});
 // Suggestions from the outside judging agent (data/suggest.json, tools/judging_import.py): Triage lists them one at a time.
-// Accept runs the normal action (move, Not this genus, exclude, hide, add); "Several corals" keeps the photo off games
+// Accept runs the normal action (move, Not this genus › Look-alike comparison, exclude, hide, add; never another genus:
+// the pass judges no identity, autosort.js visualOnly); "Several corals" keeps the photo off games
 // (curation.json "use" {f: 'ref'}); Dismiss is remembered in curation.json "seen" {kind:f: 1} so it never comes back.
 // seen holds three kinds: 'cand:f' (Candidates), 'rep:<id>' (a player's report Done) and the rest (Triage).
 const seenKind = k => (k.startsWith('cand:') ? 'cand' : k.startsWith('rep:') ? 'rep' : '');
@@ -616,7 +617,9 @@ const repsChangedN = () =>
   ).length;
 // Each flag goes to its subject's part of the curation (flag.js s, core.js SUBJECTS admin.cur; a flag without one came
 // from the corals, the only subject flagged before), under its id there (fish: core.js treePid), never to another's.
-const curPart = (C, S) => (S.admin.cur ? C[S.admin.cur] || {} : C);
+// curKey: the key of subject S's part ('' for the corals, whose part is the top level).
+const curPart = (C, S) => (curKey(S) ? C[curKey(S)] || {} : C),
+  curKey = S => S.admin.cur || '';
 // Subject S's part of the curation C changed in place by fn (its part in, a new part out): a subject's own part replaced,
 // the corals' top-level keys written over (fn never removes a top-level key). The flags, a review answer's correction.
 function partEdit(C, S, fn) {
@@ -1640,43 +1643,31 @@ function status() {
   const m = MEMO['status|'] && MEMO['status|'].saved === SAVED ? MEMO['status|'] : (MEMO['status|'] = {saved: SAVED, ...status0()});
   statusDraw(m);
 }
+// The button's state and its title read the one difference Publish's review lists (pubParts, REE-415): on, the published
+// file would change; parts, those changes in words (admin-publish-pure.js pubNames), key order never counted.
 function status0() {
-  const ch = changed(),
-    q = qChanged(),
-    x = xChanged(),
-    parts = [
-      ch.length ? `${ch.length} ${ch.length > 1 ? 'genera' : 'genus'}` : '',
-      q ? 'quality ratings' : '',
-      fChanged() ? 'growth forms' : '',
-      x ? 'removed photos' : '',
-      flChanged() ? 'triage flags' : '',
-      sgChanged() ? 'triage suggestions' : '',
-      cdChanged() ? 'candidate reviews' : '',
-      mtChanged() ? 'look-alike montages' : '',
-      crChanged() ? 'crops' : '',
-      roChanged() ? 'rotations' : '',
-      snChanged() ? 'several corals' : '',
-      tlChanged() ? 'tile photos' : '',
-      auChanged() ? 'auto-sort' : '',
-      ...fiChanged(),
-      coChanged() ? 'sheet edits' : '',
-      ptChanged() ? 'points to handle' : '',
-      rvChanged() ? 'review answers' : '',
-      rpChanged() ? 'report statuses' : ''
-    ].filter(Boolean);
-  return {parts, sug: sugCount(), over: overCap()};
+  const P = pubParts(),
+    seen = () =>
+      [
+        ['', 'triage suggestions'],
+        ['cand', 'candidate reviews'],
+        ['rep', 'report statuses']
+      ]
+        .filter(([k]) => canon(seenOf(DRAFT, k)) !== canon(seenOf(SAVED, k)))
+        .map(([, w]) => w);
+  return {parts: pubNames(P, pubWord, seen), on: P.length > 0, sug: sugCount(), over: overCap()};
 }
-function statusDraw({parts, sug, over}) {
+function statusDraw({parts, on, sug, over}) {
   const tn = flagsOpen(DRAFT, ADM0).length + sug + repsOpen(ADM0).length;
   OVER = over;
   const t = draftAt ? ` (saved ${dateText(draftAt, 'hm')})` : '';
   // Publish carries the status (no separate status text): "● Publish" with a draft, "Published" when clean.
   const sv = $('save');
-  if (sv.textContent !== 'Publishing…') sv.textContent = !TOKEN ? 'Read-only' : parts.length ? '● Publish' : 'Published';
-  sv.title = !TOKEN ? 'Read-only: changes are not kept' : parts.length ? `Draft${t}: ${parts.join(' + ')}` : 'Publish';
+  if (sv.textContent !== 'Publishing…') sv.textContent = !TOKEN ? 'Read-only' : on ? '● Publish' : 'Published';
+  sv.title = !TOKEN ? 'Read-only: changes are not kept' : on ? `Draft${t}: ${parts.join(' + ') || 'other changes'}` : 'Publish';
   $('undo').disabled = !HIST.length;
   $('redo').disabled = !FUT.length;
-  $('save').disabled = !TOKEN || !parts.length;
+  $('save').disabled = !TOKEN || !on;
   navs(tn);
   fitModes();
 }
@@ -4848,7 +4839,7 @@ const HELP = {
     <p>Click, drag a photo to another row, or select it (click it or Tab to it) and press B E T U M S F, X for not visible, P for polyps. "To classify" rows group the photos without a guess by their old Coral Finder book letter.</p>
     <p><b>Your own forms</b> (the line at the top) measures the automatic detection against your own choices, over the photos the Show, View and genus filters leave: how many forms you set by hand, how often your form is the dashed guess (among the photos that have both; ✿ apart, with its 95% interval), and how many unsure guesses (red ?) are still waiting. The forms the auto-sort wrote with the detection's own guess are counted apart and left out, since they would agree with it by construction. The line ends with what it can conclude: <b>too few to read</b> while the interval still holds the ${Math.round(100 * AUTO.min.form)}% the auto-sort asks of the form field, or when none of your forms has a guess yet; <b>clearly under</b> or <b>clearly at or over</b> that level once the whole interval sits on one side. A click on the dashed form counts as agreeing, a click on another form as disagreeing; ✓ Validate N agrees for every photo it sets, so check photo by photo to measure the detection. It updates as you click; nothing extra is saved. Open it for the table guess → your form (diagonal = agreed); hover it for the same as a list. <b>Guesses first</b> puts, in each row, the photos still on a guess first (unsure ones first), then the ones you set.</p>`,
   quality: `<p>Quality 3 good, 2 fair, 1 poor. Dashed tags are an automatic guess (sharpness, contrast, colour cast, size). Click, drag to another level, or select a photo (click it or Tab to it) and press 1, 2 or 3.</p>`,
-  triage: `<p>Only what needs your eye. First, what players reported: after an answer in a game (wrong answer with the genus they suggest, several corals, bad photo, other), from an enlarged photo, from the bottom of a genus sheet, or with "Send feedback" (at the bottom of the ? help of any page, or on About; wrong information, bug, suggestion), with the page it came from and who sent it: a name with ? did not sign in to the sync, so anyone could have typed it. The list follows Corals | Fish: each side shows its own reports and those about no subject (sent from Home, About, the leaderboard). Feedback sent from a game carries the question's photos. Each report has one bar: its status, then the tools it can use. <b>Done</b> clears it, and once you Publish, the player who sent it is thanked at their next visit (a "Your feedback helped" card: only that it was handled, nothing you wrote; several handled reports in one card, at most one a week; never for a deleted account; sheet v57 for reports sent signed in on another device). <b>Stand-by</b> sets it aside below the open ones; <b>Dismiss</b> clears it without thanks; Done and Dismissed fold at the bottom with their counts, where <b>Reopen</b> takes one back. <b>Journey</b> opens the reporter's journey (a player on the list), <b>Open genus</b> or <b>Open family</b> the page of what it is about, <b>Open page</b> the app page it was sent from; a report with no photo can <b>Attach a photo</b> of its genus or family (pick one first when it names none), with its tools, for this visit only (not saved). Each photo has every tool of its page: a coral photo those of its genus page, a fish photo those of its family page (Feature, ★ Cover, Remove, Not this, Crop, Tags with its ease and tag rows) and Open in Tree; on a fish photo in play, Count <i>Other species, confusable</i> or <i>Unclear</i> also takes it out of play (rule P3), one Undo step. A reason names the organism in its subject's words (Several fish species). A report carried into a PR, a Linear issue or a repository file is marked handled in reports-handled.json by the agents: it leaves the list and shows nowhere else on this page; its player is thanked the same way. Reports come from the Reports tab of the sync sheet (script v8); every admin can read them: the sheet checks this page's GitHub token. ↻ reloads.</p><p>Then, on the site, the ⚑ on any photo (shown only in this browser) sends it here with where you saw it, on the side of its subject (Corals | Fish). Hide, Poor or Done clear one flag at a time; a fish photo has every tool of its family page (Remove takes it out for good, Undo in its toast, the Tree's Removed list puts it back; Not this, Feature, ★ Cover, Crop, Tags), those that take it out of play clearing the flag (Undo brings it back), and Done. A coral photo's Remove and Not this clear its flag the same way, and a flag on a photo that no longer exists is not listed (nor counted) and goes at your next click: Done is for a photo that stays and needs nothing more.</p><p>The last four parts are the corals' only (no fish counterpart: the fish candidates carry the pass's judgment in Candidates). Then the photos out of the presence rule: taken abroad, of a species not confirmed in the Philippines (Research Grade there by 3+ observers, or 1+ and the Corals of the World checklist, or 2+ observers within 40 km of Dauin; data/presence.json). They carry an "out of rule" tag on every page; nothing is removed for you. <b>Remove</b> takes one out for good, as Remove on any photo does (Pierre: a photo out of the rule must not be there): removed from every genus, game and candidate list, imports skip it (Undo works; the Tree's Removed list puts it back). <b>Keep</b> accepts it as an exception: it stays on the site and moves down to <b>Kept</b> (folded, with its count) at the bottom of the section, out of the count and of Remove all; there Remove still takes it out, and Keep again (pressed) un-keeps it, back to the list. On other pages its tag reads "out of rule · kept". <b>Remove all</b> asks first, then removes each one still to handle (one Undo step each; the kept ones stay). All three go into your draft; Publish sends them.</p><p>Then the <b>share-alike</b> photos on the site (CC BY-SA, CC BY-NC-SA, from their recorded licence, else their credit line). Since 5 Nov 2026 the candidate search no longer takes share-alike photos for corals, as for fish (a share-alike licence would bind any later reuse to the same licence), and the share-alike candidates waiting left the queue; the ones already on the site are yours to decide, never removed for you. They carry a "share-alike" tag on every page. <b>Remove</b>, <b>Keep</b> (down to Kept; its tag then reads "share-alike · kept") and <b>Remove all</b> work exactly as for the photos out of the presence rule.</p><p>Then Featured photos rated Poor.</p><p>Last, the suggestions of the photo judging agent (data/suggest.json): wrong genus, view, several corals, near-duplicates, candidates to add. Accept does the usual action (Undo works), Dismiss hides the suggestion for good. Its growth forms and quality ratings show as dashed guesses on each photo, its Featured picks fill the views you haven't picked.</p>`,
+  triage: `<p>Only what needs your eye. First, what players reported: after an answer in a game (wrong answer with the genus they suggest, several corals, bad photo, other), from an enlarged photo, from the bottom of a genus sheet, or with "Send feedback" (at the bottom of the ? help of any page, or on About; wrong information, bug, suggestion), with the page it came from and who sent it: a name with ? did not sign in to the sync, so anyone could have typed it. The list follows Corals | Fish: each side shows its own reports and those about no subject (sent from Home, About, the leaderboard). Feedback sent from a game carries the question's photos. Each report has one bar: its status, then the tools it can use. <b>Done</b> clears it, and once you Publish, the player who sent it is thanked at their next visit (a "Your feedback helped" card: only that it was handled, nothing you wrote; several handled reports in one card, at most one a week; never for a deleted account; sheet v57 for reports sent signed in on another device). <b>Stand-by</b> sets it aside below the open ones; <b>Dismiss</b> clears it without thanks; Done and Dismissed fold at the bottom with their counts, where <b>Reopen</b> takes one back. <b>Journey</b> opens the reporter's journey (a player on the list), <b>Open genus</b> or <b>Open family</b> the page of what it is about, <b>Open page</b> the app page it was sent from; a report with no photo can <b>Attach a photo</b> of its genus or family (pick one first when it names none), with its tools, for this visit only (not saved). Each photo has every tool of its page: a coral photo those of its genus page, a fish photo those of its family page (Feature, ★ Cover, Remove, Not this, Crop, Tags with its ease and tag rows) and Open in Tree; on a fish photo in play, Count <i>Other species, confusable</i> or <i>Unclear</i> also takes it out of play (rule P3), one Undo step. A reason names the organism in its subject's words (Several fish species). A report carried into a PR, a Linear issue or a repository file is marked handled in reports-handled.json by the agents: it leaves the list and shows nowhere else on this page; its player is thanked the same way. Reports come from the Reports tab of the sync sheet (script v8); every admin can read them: the sheet checks this page's GitHub token. ↻ reloads.</p><p>Then, on the site, the ⚑ on any photo (shown only in this browser) sends it here with where you saw it, on the side of its subject (Corals | Fish). Hide, Poor or Done clear one flag at a time; a fish photo has every tool of its family page (Remove takes it out for good, Undo in its toast, the Tree's Removed list puts it back; Not this, Feature, ★ Cover, Crop, Tags), those that take it out of play clearing the flag (Undo brings it back), and Done. A coral photo's Remove and Not this clear its flag the same way, and a flag on a photo that no longer exists is not listed (nor counted) and goes at your next click: Done is for a photo that stays and needs nothing more.</p><p>The last four parts are the corals' only (no fish counterpart: the fish candidates carry the pass's judgment in Candidates). Then the photos out of the presence rule: taken abroad, of a species not confirmed in the Philippines (Research Grade there by 3+ observers, or 1+ and the Corals of the World checklist, or 2+ observers within 40 km of Dauin; data/presence.json). They carry an "out of rule" tag on every page; nothing is removed for you. <b>Remove</b> takes one out for good, as Remove on any photo does (Pierre: a photo out of the rule must not be there): removed from every genus, game and candidate list, imports skip it (Undo works; the Tree's Removed list puts it back). <b>Keep</b> accepts it as an exception: it stays on the site and moves down to <b>Kept</b> (folded, with its count) at the bottom of the section, out of the count and of Remove all; there Remove still takes it out, and Keep again (pressed) un-keeps it, back to the list. On other pages its tag reads "out of rule · kept". <b>Remove all</b> asks first, then removes each one still to handle (one Undo step each; the kept ones stay). All three go into your draft; Publish sends them.</p><p>Then the <b>share-alike</b> photos on the site (CC BY-SA, CC BY-NC-SA, from their recorded licence, else their credit line). Since 5 Nov 2026 the candidate search no longer takes share-alike photos for corals, as for fish (a share-alike licence would bind any later reuse to the same licence), and the share-alike candidates waiting left the queue; the ones already on the site are yours to decide, never removed for you. They carry a "share-alike" tag on every page. <b>Remove</b>, <b>Keep</b> (down to Kept; its tag then reads "share-alike · kept") and <b>Remove all</b> work exactly as for the photos out of the presence rule.</p><p>Then Featured photos rated Poor.</p><p>Last, the suggestions of the photo judging agent (data/suggest.json), on what it sees only, never a photo's genus: remove or comparison image, view, several corals, near-duplicates, candidates to add. Accept does the usual action (Undo works), Dismiss hides the suggestion for good. Its growth forms and quality ratings show as dashed guesses on each photo, its Featured picks fill the views you haven't picked.</p>`,
   fishcov: `<p><b>Rights</b> (the first line): the photos in play commercial-ready (yours, CC0 or CC BY) out of all, and each rights class; the link opens Coverage › Rights.</p><p>Fish coverage, per family, genus or species (the switch): <b>At target</b> = species with their observations in play at the target (8, 12 for the PDF's most sighted) out of the species; for a species, its observations in play / its target. <b>Photos</b> in play, <b>Easy</b> (ease 4-5; a family needs ${TREEEASY}), <b>Ref.</b> reference-level photos (ease 4-5 with the reference look, read from the photo whoever took it),<b>Phases</b> shown (an ${ORG.short} phase not shown yet ends with ?), <b>+</b> candidates waiting in Candidates (a photo already in play, your add or one that entered by itself, is not one), <b>Missing</b>: what stands before ✓ Validated. <b>All / ${ORG.short}</b>: every family or the ${ORG.course}'s only (as on Tree). <b>Thinnest</b> first, or the book's order. <b>To do</b>: what to act on; a click shows those rows, thinnest first. <b>Where to look</b>: the species most worth a candidate search, under target with too few candidates waiting to fill the gap (the ${ORG.course}'s first, then the PDF's most sighted, then the largest gap); All shows every one. A name opens its family's page.</p>${XCOV_HELP}`,
   fishrev: `<p>Fish photo review, one family's photos in play at a time (the select; the origin chips as everywhere). <b>Ease</b>: each photo in the row of its ease now, 5 very easy to 1 very hard; a click sets yours. <b>Phase &amp; framing</b>: each photo in the row of its phase (juvenile, intermediate, male, female, none); <b>Juvenile</b>, the phase (No phase, Subadult, Intermediate, Terminal, Female, Male) and the view (Profile, Oblique, Head-on, Tail, Above) are yours in one click. A dashed value is the judging pass's with none in your draft yet (a photo put in play takes the pass's values as its own); <b>Guesses first</b> puts those first in each row. The line at the top: the values in your draft against the pass's over every photo in play, how often they are the same (for ease, also within one point): what differs is your correction. The phase row shows only where phases differ: a family with ${ORG.short} phase lines, or the photos of a species a cited source flags for sexes or colour phases. Every click is one Undo step; Publish sends them (curation.json fish ease, phase, tags), as the fish Candidates' rows do.</p>`,
   lightprop: `<p>The light re-judge's proposals (rubric 6, Q308: a fish lit by a flash or a lamp on a dark background is good light, not a night shot): the photos you added whose tags and ease still hold the earlier judgement (<code>judging/fish-light-q308.json</code>). Each shows what would change, in words: struck through yours, in bold the re-judged value (light <b>g</b> good, <b>d</b> dim: the fish itself poorly lit, <b>n</b> night livery: a night colour pattern; the full codes in the tooltip). <b>One judgement per photo</b>, last: a photo judged twice (as a reference photo and as a candidate) whose two judgements disagreed was judged again once (<code>judging/fish-one-judgement.json</code>); where you added it with the earlier tags and ease, the new ones are proposed the same way. <b>Accept</b> writes the re-judged tags and ease into your draft (when they make one of your ★ covers a juvenile, it first asks whether to keep it as the cover anyway: yes keeps it, confirmed; no takes the tags and the cover is ignored until you confirm it on its Tree page); <b>Keep mine</b> keeps yours and the proposal goes; <b>Accept all</b> takes every one shown (one step). Undo steps back; Publish sends them. A proposal also goes when you change that photo's tags or ease elsewhere. The view leaves the switch once none is left.</p>`,
@@ -7244,7 +7235,7 @@ function sugHtml(tile) {
   const gName = g => (g === 'cmp' ? 'Look-alike comparison' : g === 'exclude' ? 'Remove' : g);
   return (
     sec(
-      'Suggested: not this genus',
+      'Suggested: remove or comparison image',
       o.genus,
       grid(o.genus, p =>
         tile(
@@ -7398,7 +7389,7 @@ const ownBonus = p => !!p.own;
 // source, in their own weighted draw, and only in its Colony and Close-up views (capViews): one guessed to be a
 // corallite photo (vg macro) is not proposed.
 // Judged candidates (data/suggest.json "cand": real diversity kept, sorted by hand after a pre-sort): the best photo of each
-// view of an observation first, other angles later, near-duplicates, Poor photos, several corals and other genera last.
+// view of an observation first, other angles later, near-duplicates, Poor photos, several corals and the photos set aside (unusable, comparison image) last.
 // Only the sure unusable ones, several corals, Poor photos, comparison images and near-duplicates are set aside (aside,
 // below); every other candidate still comes up. Not judged yet = like a best Fair photo.
 const JK = {best: 1, alt: 0.3, dup: 0.04},
@@ -7424,7 +7415,8 @@ const aside = p =>
 const jLine = p => {
   const j = p.j;
   if (!j) return '';
-  const what = j.g === 'exclude' ? 'unusable' : j.g === 'cmp' ? 'comparison image' : j.g ? `looks like ${uname(j.g)}` : JKT[j.k] || '';
+  // never a genus (visual criteria only: SUG is read through autosort.js visualOnly)
+  const what = j.g === 'exclude' ? 'unusable' : j.g === 'cmp' ? 'comparison image' : JKT[j.k] || '';
   return `<p class="adm-judge${j.g ? ' warn' : ''}" title="Suggestion of the judging agent (data/suggest.json)">Judged: ${what}${j.m ? ' · several corals' : ''}${j.u ? ` · unsure: ${esc(j.u.join(', '))}` : ''}${j.n ? ` · ${esc(j.n)}` : ''}${sugCrop(p) ? ' · crop suggested (Crop to change it)' : ''}${p.mf ? ` · metrics: ${esc(p.mf)}` : ''}</p>`;
 };
 
@@ -8584,85 +8576,85 @@ function cropEditor(p, opt) {
 }
 
 /* ---------- Save / download ---------- */
-const output = () => {
+const output = (C = DRAFT) => {
   const genera = {};
   Object.keys(DATA.gen)
-    .filter(n => DRAFT.genera[n])
+    .filter(n => C.genera[n])
     .forEach(n => {
-      genera[n] = DRAFT.genera[n];
+      genera[n] = C.genera[n];
     });
   const quality = {};
-  Object.keys(DRAFT.quality || {})
+  Object.keys(C.quality || {})
     .sort()
     .forEach(f => {
-      quality[f] = DRAFT.quality[f];
+      quality[f] = C.quality[f];
     });
   const exclude = {};
-  Object.keys(DRAFT.exclude || {})
+  Object.keys(C.exclude || {})
     .sort()
     .forEach(f => {
-      exclude[f] = DRAFT.exclude[f];
+      exclude[f] = C.exclude[f];
     });
   const form = {};
-  Object.keys(DRAFT.form || {})
+  Object.keys(C.form || {})
     .sort()
     .forEach(f => {
-      form[f] = DRAFT.form[f];
+      form[f] = C.form[f];
     });
   const gf = {};
-  Object.keys(DRAFT.gf || {})
+  Object.keys(C.gf || {})
     .sort()
     .forEach(f => {
-      gf[f] = DRAFT.gf[f];
+      gf[f] = C.gf[f];
     });
   const flag = {};
-  Object.keys(DRAFT.flag || {})
+  Object.keys(C.flag || {})
     .sort()
     .forEach(f => {
-      flag[f] = DRAFT.flag[f];
+      flag[f] = C.flag[f];
     });
   const use = {};
-  Object.keys(DRAFT.use || {})
+  Object.keys(C.use || {})
     .sort()
     .forEach(f => {
-      use[f] = DRAFT.use[f];
+      use[f] = C.use[f];
     });
   const seen = {};
-  Object.keys(DRAFT.seen || {})
+  Object.keys(C.seen || {})
     .sort()
     .forEach(k => {
-      seen[k] = DRAFT.seen[k];
+      seen[k] = C.seen[k];
     });
   const mont = {};
-  Object.keys(DRAFT.mont || {})
+  Object.keys(C.mont || {})
     .sort()
     .forEach(k => {
-      mont[k] = DRAFT.mont[k];
+      mont[k] = C.mont[k];
     });
   const crop = {};
-  Object.keys(DRAFT.crop || {})
+  Object.keys(C.crop || {})
     .sort()
     .forEach(k => {
-      crop[k] = DRAFT.crop[k];
+      crop[k] = C.crop[k];
     });
   // Rotations: only a real one (90, 180, 270) is published.
   const rot = {};
-  Object.keys(DRAFT.rot || {})
+  Object.keys(C.rot || {})
     .sort()
     .forEach(k => {
-      if (rotNorm(DRAFT.rot[k])) rot[k] = rotNorm(DRAFT.rot[k]);
+      if (rotNorm(C.rot[k])) rot[k] = rotNorm(C.rot[k]);
     });
   const single = {};
-  Object.keys(DRAFT.single || {})
+  Object.keys(C.single || {})
     .sort()
     .forEach(k => {
-      single[k] = DRAFT.single[k];
+      single[k] = C.single[k];
     });
   const tile = {};
-  Object.keys(DRAFT.tile || {})
+  Object.keys(C.tile || {})
     .sort()
     .forEach(k => {
-      if ((DRAFT.tile[k] || []).length) tile[k] = DRAFT.tile[k];
+      if ((C.tile[k] || []).length) tile[k] = C.tile[k];
     });
   // The auto-sort's log, one map per day, and the blind retests (autosort.js).
   const sorted = o =>
@@ -8670,40 +8662,40 @@ const output = () => {
       .sort()
       .reduce((a, k) => ((a[k] = o[k]), a), {});
   const auto = {};
-  Object.keys(DRAFT.auto || {})
+  Object.keys(C.auto || {})
     .sort()
     .forEach(d => {
-      if (Object.keys(DRAFT.auto[d] || {}).length) auto[d] = sorted(DRAFT.auto[d]);
+      if (Object.keys(C.auto[d] || {}).length) auto[d] = sorted(C.auto[d]);
     });
-  const retest = sorted(DRAFT.retest);
+  const retest = sorted(C.retest);
   // each tree subject's part (SUBJECTS admin.cur: "fish", "seaslug"), as published (fishOut)
-  const trees = TREES.map(S => [S.admin.cur, fishOut(DRAFT[S.admin.cur])]).filter(([, v]) => Object.keys(v).length);
+  const trees = TREES.map(S => [S.admin.cur, fishOut(C[S.admin.cur])]).filter(([, v]) => Object.keys(v).length);
   // The content editor's edits of the subject whose part is the top level (core.js contentOut: sorted, no empty map).
-  const content = contentOut(DRAFT.content);
+  const content = contentOut(C.content);
   // The admin's state of the points to handle (To do › Points): by point id, each point's fields sorted.
   const points = {};
-  Object.keys(DRAFT.points || {})
+  Object.keys(C.points || {})
     .sort()
     .forEach(k => {
-      const o = DRAFT.points[k] || {};
+      const o = C.points[k] || {};
       if (Object.keys(o).length) points[k] = {...sorted(o), ...(o.a ? {a: sorted(o.a)} : {})};
     });
   // The answers to the review sets (To do › Reviews; reviews.js): by set, then item, each answer's maps sorted.
   const review = {};
-  Object.keys(DRAFT.review || {})
+  Object.keys(C.review || {})
     .sort()
     .forEach(s => {
       const S = {};
-      Object.keys(DRAFT.review[s] || {})
+      Object.keys(C.review[s] || {})
         .sort()
         .forEach(id => {
-          const a = DRAFT.review[s][id] || {};
+          const a = C.review[s][id] || {};
           if (Object.keys(a).length) S[id] = {...sorted(a), ...(a.l ? {l: sorted(a.l)} : {}), ...(a.w ? {w: sorted(a.w)} : {})};
         });
       if (Object.keys(S).length) review[s] = S;
     });
   // The players' reports set aside (Stand-by) or dismissed (To do › Reports; reports.js): by report id.
-  const reps = sorted(DRAFT.reps);
+  const reps = sorted(C.reps);
   return {
     v: 1,
     genera,
@@ -8781,6 +8773,7 @@ const nDiff = (a, b) =>
 // family", "fish genus cover", "fish species cover"), picked on the same page (the same map, under the genus's 'g:' id or
 // the species' id); its flags, rotations, look-alike pairs (Photos › Look-alikes: its part's mont) and auto-sort decisions.
 // rest: without the kinds Publish's review lists line by line (admin-publish.js: removals, Not this species, covers).
+// A row: [count, singular, plural, the keys of its part it counts (pubSummary's cover of pubParts)].
 const treeSummary = (S, rest) => {
   const k = S.admin.cur,
     D = DRAFT[k] || {},
@@ -8792,26 +8785,51 @@ const treeSummary = (S, rest) => {
         Object.entries(m || {})
           .map(([x, e]) => [x, Object.fromEntries(Object.entries(e || {}).filter(([c]) => c !== 'cover'))])
           .filter(([, e]) => Object.keys(e).length)
-      );
+      ),
+    at = x => [`${k}.${x}`];
   return [
-    [nDiff(D.add, V.add), `${w} photo in play`, `${w} photos in play`],
-    [rest ? 0 : nDiff(D.exclude, V.exclude), `${w} photo removed`, `${w} photos removed`],
-    [nDiff(D.seen, V.seen), `${w} photo set aside`, `${w} photos set aside`],
-    [rest ? 0 : nDiff(D.out, V.out), `${w} photo not this species`, `${w} photos not this species`],
+    [nDiff(D.add, V.add), `${w} photo in play`, `${w} photos in play`, at('add')],
+    [rest ? 0 : nDiff(D.exclude, V.exclude), `${w} photo removed`, `${w} photos removed`, at('exclude')],
+    [nDiff(D.seen, V.seen), `${w} photo set aside`, `${w} photos set aside`, at('seen')],
+    [rest ? 0 : nDiff(D.out, V.out), `${w} photo not this species`, `${w} photos not this species`, at('out')],
     ...ranksOf(S).map((r, i) => {
       const pick = m => Object.fromEntries(Object.entries((rest ? noCover : x => x)(m) || {}).filter(([x]) => fuRankOf(S, x) === r));
-      return [nDiff(pick(D.genera), pick(V.genera)), i ? `${w} ${r} cover` : `${w} ${r}`, i ? '' : `${w} ${r.replace(/y$/, 'ie')}s`];
+      return [
+        nDiff(pick(D.genera), pick(V.genera)),
+        i ? `${w} ${r} cover` : `${w} ${r}`,
+        i ? '' : `${w} ${r.replace(/y$/, 'ie')}s`,
+        at('genera')
+      ];
     }),
-    [nDiff(D.flag, V.flag), `${w} triage flag`],
-    [nDiff(D.rot, V.rot), `${w} photo rotation`],
-    [nDiff(D.mont, V.mont), `${w} look-alike pair`],
-    [nDiff(D.names, V.names), `${w} name exception`],
-    [nDiff(D.cn, V.cn), `${w} common name list`],
-    [nDiff(...[D, V].map(c => untimed(Object.assign({}, ...Object.values(c.auto || {}))))), `${w} auto-sort decision`]
+    // A photo's tags, ease and phase (its tile on Photos › Tree, an accepted light proposal) and its crop (REE-415: they
+    // were sent but never counted).
+    [nDiff(D.tags, V.tags), `${w} photo's tags`, `${w} photos' tags`, at('tags')],
+    [nDiff(D.ease, V.ease), `${w} photo's ease`, `${w} photos' ease`, at('ease')],
+    [nDiff(D.phase, V.phase), `${w} photo's phase`, `${w} photos' phase`, at('phase')],
+    [nDiff(D.crop, V.crop), `${w} crop`, '', at('crop')],
+    [nDiff(D.flag, V.flag), `${w} triage flag`, '', at('flag')],
+    [nDiff(D.rot, V.rot), `${w} photo rotation`, '', at('rot')],
+    [nDiff(D.mont, V.mont), `${w} look-alike pair`, '', at('mont')],
+    [nDiff(D.names, V.names), `${w} name exception`, '', at('names')],
+    [nDiff(D.cn, V.cn), `${w} common name list`, '', at('cn')],
+    [nDiff(...[D, V].map(c => untimed(Object.assign({}, ...Object.values(c.auto || {}))))), `${w} auto-sort decision`, '', at('auto')]
   ];
 };
+// Every part of curation.json the draft would change (admin-publish-pure.js pubPartsOf, REE-415): the one difference the
+// Publish button (status0) and its review (pubSummary, admin-publish.js pubAsk) both read, so they never disagree. The
+// draft and the published file each as Publish writes them (output), compared without key order. PUB_SAVED keeps the
+// published file's output while it is the same object.
+const PUB_SAVED = {};
+function pubParts() {
+  return pubPartsOf(DRAFT, SAVED, output, new Set(TREES.map(curKey)), PUB_SAVED);
+}
+function pubWord(t) {
+  return `${(TREES.find(S => curKey(S) === t) || {card: t}).card} `;
+}
 // rest: only the kinds Publish's review does not list line by line (admin-publish.js pubChanges: photos excluded, photos moved,
 // Not this species, covers, reports marked); the review shows them under "Also". Without it, every kind (the tests', the old text).
+// Every part the draft would change (pubParts) that no kind counts gets a line of its own, last (REE-415: Publish never
+// asks blind): the auto-sort's timings alone ("3 auto-sort timings"), else "1 other change (form)".
 function pubSummary(rest) {
   const W = {
     feat: 'featured',
@@ -8823,39 +8841,48 @@ function pubSummary(rest) {
     lv: 'zooms',
     ok: 'validated'
   };
-  const L = [
-    [nDiff(DRAFT.quality, SAVED.quality), 'quality rating'],
-    [nDiff(DRAFT.gf, SAVED.gf), 'growth form'],
-    [rest ? 0 : nDiff(DRAFT.exclude, SAVED.exclude), 'exclusion'],
-    [nDiff(seenOf(DRAFT, 'cand'), seenOf(SAVED, 'cand')), 'candidate review'],
-    [nDiff(seenOf(DRAFT, ''), seenOf(SAVED, '')) + nDiff(DRAFT.use, SAVED.use), 'triage suggestion'],
+  // the kinds, each row [count, singular, plural, the parts it counts (pubPart)]
+  const tp = x => TREES.map(S => `${curKey(S)}.${x}`);
+  const kinds = rest => [
+    [nDiff(DRAFT.quality, SAVED.quality), 'quality rating', '', ['quality']],
+    [nDiff(DRAFT.gf, SAVED.gf), 'growth form', '', ['gf']],
+    [rest ? 0 : nDiff(DRAFT.exclude, SAVED.exclude), 'exclusion', '', ['exclude']],
+    [nDiff(seenOf(DRAFT, 'cand'), seenOf(SAVED, 'cand')), 'candidate review', '', ['seen']],
+    [nDiff(seenOf(DRAFT, ''), seenOf(SAVED, '')) + nDiff(DRAFT.use, SAVED.use), 'triage suggestion', '', ['seen', 'use']],
     // A report's status (Done, Stand-by, Dismissed, Reopen): one per report whose status changed.
-    [rest ? 0 : repsChangedN(), 'report status', 'report statuses'],
-    [nDiff(DRAFT.flag, SAVED.flag), 'triage flag'],
-    [nDiff(DRAFT.crop, SAVED.crop), 'crop'],
-    [nDiff(DRAFT.rot, SAVED.rot), 'rotation'],
-    [nDiff(DRAFT.single, SAVED.single), 'several-corals mark'],
-    [nDiff(DRAFT.mont, SAVED.mont), 'look-alike pair'],
-    [nDiff(DRAFT.tile, SAVED.tile), 'growth-form tile'],
+    [rest ? 0 : repsChangedN(), 'report status', 'report statuses', ['reps', 'seen']],
+    [nDiff(DRAFT.flag, SAVED.flag), 'triage flag', '', ['flag']],
+    [nDiff(DRAFT.crop, SAVED.crop), 'crop', '', ['crop']],
+    [nDiff(DRAFT.rot, SAVED.rot), 'rotation', '', ['rot']],
+    [nDiff(DRAFT.single, SAVED.single), 'several-corals mark', '', ['single']],
+    [nDiff(DRAFT.mont, SAVED.mont), 'look-alike pair', '', ['mont']],
+    [nDiff(DRAFT.tile, SAVED.tile), 'growth-form tile', '', ['tile']],
     // Decisions, not the times of the admin's answers (@t, autoWhen): the answer is counted under its own kind above.
-    [nDiff(...[DRAFT, SAVED].map(c => untimed(Object.assign({}, ...Object.values(c.auto || {}))))), 'auto-sort decision'],
-    [nDiff(DRAFT.retest, SAVED.retest), 'retest'],
+    [nDiff(...[DRAFT, SAVED].map(c => untimed(Object.assign({}, ...Object.values(c.auto || {}))))), 'auto-sort decision', '', ['auto']],
+    [nDiff(DRAFT.retest, SAVED.retest), 'retest', '', ['retest']],
     // Each tree subject's part (curation.json "fish", "seaslug": SUBJECTS admin.cur), in its words (SUBJECTS card): the
-    // photos in play, set aside or marked Not this, its choices per rank, its flags, rotations, look-alike pairs, and the
-    // auto-sort's decisions.
+    // photos in play, set aside or marked Not this, its choices per rank, its photos' tags, ease, phase and crops, its
+    // flags, rotations, look-alike pairs, and the auto-sort's decisions.
     ...TREES.flatMap(S => treeSummary(S, rest)),
     // The light re-judge's proposals answered (Photo review › Light proposals, admin-light.js): accepted, kept.
-    ...(typeof lightSummary === 'function' ? lightSummary() : []),
+    ...(typeof lightSummary === 'function' ? lightSummary() : []).map(([c, t, ts]) => [c, t, ts, tp('kept')]),
     // The cover proposals answered Keep mine (Photo review › Cover proposals, admin-covers.js); an Accept is a cover above.
-    ...(typeof coverSummary === 'function' ? coverSummary() : []),
+    ...(typeof coverSummary === 'function' ? coverSummary() : []).map(([c, t, ts]) => [c, t, ts, tp('kept')]),
     // The content editor's edits, per rank (contentSummary).
-    ...contentSummary(),
-    [nDiff(DRAFT.points, SAVED.points), 'point to handle'],
+    ...contentSummary().map(([c, t, ts]) => [c, t, ts, ['content', ...tp('content')]]),
+    [nDiff(DRAFT.points, SAVED.points), 'point to handle', '', ['points']],
     // One per review item whose answer changed (To do › Reviews); a correction it made counts under its own kind above.
-    [rvChangedN(), 'review answer']
-  ]
-    .filter(([c]) => c)
-    .map(([c, t, ts]) => `${c} ${c > 1 ? ts || t + 's' : t}`);
+    [rvChangedN(), 'review answer', '', ['review']]
+  ];
+  const K0 = kinds(rest),
+    // the parts some kind counts, the ones the review lists line by line included (rest leaves them out of its counts: read
+    // again without it, only when a part is still left)
+    by = K => new Set([...K.filter(([c]) => c).flatMap(r => r[3]), ...(changed().length ? ['genera'] : [])]),
+    c0 = by(K0),
+    left = pubParts().filter(p => !c0.has(pubPart(p))),
+    c1 = rest && left.length ? by(kinds(false)) : c0,
+    more = pubLeft(left, c1, pubWord);
+  const L = K0.filter(([c]) => c).map(([c, t, ts]) => `${c} ${c > 1 ? ts || t + 's' : t}`);
   const G = changed()
     .map(n => {
       const a = DRAFT.genera[n] || {},
@@ -8875,7 +8902,8 @@ function pubSummary(rest) {
           ...G.slice(0, 12).map(x => '  ' + x),
           ...(G.length > 12 ? [`  and ${G.length - 12} more`] : [])
         ]
-      : [])
+      : []),
+    ...more
   ].join('\n');
 }
 async function save() {
@@ -8899,8 +8927,8 @@ async function save() {
     rv = rvChanged(),
     rp = rpChanged(),
     co = coChanged();
-  if (!(ch.length || q || x || fm || fl || sg || cd || mt || cr || ro || sn || tl || au || fi.length || pt || rv || rp || co) || !TOKEN)
-    return;
+  // Nothing the published file would change (pubParts, as the button reads it: REE-415): nothing to ask or send.
+  if (!TOKEN || !pubParts().length) return;
   // One confirmation, saying so when the structure changes (stChanged): never a second dialog.
   if (!(await pubAsk(stChanged() ? ST_PUBLISH : ''))) return;
   const b = $('save');
@@ -8917,7 +8945,7 @@ async function save() {
   };
   try {
     await fresh();
-    const msg = `Photo curation: ${[...ch.slice(0, 6), ...(q ? ['quality ratings'] : []), ...(fm ? ['growth forms'] : []), ...(x ? ['removed photos'] : []), ...(fl ? ['triage flags'] : []), ...(sg ? ['triage suggestions'] : []), ...(cd ? ['candidate reviews'] : []), ...(mt ? ['look-alike montages'] : []), ...(cr ? ['crops'] : []), ...(ro ? ['rotations'] : []), ...(sn ? ['several corals'] : []), ...(tl ? ['growth-form tile photos'] : []), ...(au ? ['auto-sort'] : []), ...fi, ...(co ? ['sheet edits'] : []), ...(stChanged() ? ['circles and look-alike pairs'] : []), ...(pt ? ['points to handle'] : []), ...(rv ? ['review answers'] : []), ...(rp ? ['report statuses'] : [])].join(', ')}${ch.length > 6 ? ` and ${ch.length - 6} more genera` : ''}`;
+    const msg = `Photo curation: ${[...ch.slice(0, 6), ...(q ? ['quality ratings'] : []), ...(fm ? ['growth forms'] : []), ...(x ? ['removed photos'] : []), ...(fl ? ['triage flags'] : []), ...(sg ? ['triage suggestions'] : []), ...(cd ? ['candidate reviews'] : []), ...(mt ? ['look-alike montages'] : []), ...(cr ? ['crops'] : []), ...(ro ? ['rotations'] : []), ...(sn ? ['several corals'] : []), ...(tl ? ['growth-form tile photos'] : []), ...(au ? ['auto-sort'] : []), ...fi, ...(co ? ['sheet edits'] : []), ...(stChanged() ? ['circles and look-alike pairs'] : []), ...(pt ? ['points to handle'] : []), ...(rv ? ['review answers'] : []), ...(rp ? ['report statuses'] : [])].join(', ') || 'other changes'}${ch.length > 6 ? ` and ${ch.length - 6} more genera` : ''}`;
     const who = await author(),
       stale = x => /does not match|sha|409/i.test(x.message);
     // A publish from elsewhere between the read and the write: read again, merge, and try once more on our own.
@@ -8974,7 +9002,9 @@ const sugOwn = h => /^players\//.test(h),
   sugGet = () =>
     fetch('data/suggest.json', {cache: 'no-cache'})
       .then(r => (r.ok ? r.json() : {}))
-      .catch(() => ({}));
+      .catch(() => ({}))
+      // no identity judgement from the judging pass, whatever the page the admin opens on (autosort.js visualOnly)
+      .then(visualOnly);
 let SUG_LATE = null,
   SUG_P = null,
   // The fish auto-sort of this load: ASORT_GO starts it (once: ASORT_P is its run), set when the laying has run (sugRun); the
@@ -8994,7 +9024,7 @@ function sugLoad() {
     sugGet().then(j => {
       const run = SUG_LATE;
       SUG_LATE = null;
-      SUG = j;
+      SUG = j; // already through visualOnly (sugGet)
       try {
         run();
       } finally {

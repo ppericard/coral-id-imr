@@ -254,6 +254,18 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   `Code.gs` `rowOf_`), so a replay keeps the records the device made (REE-395, the T3 replay study). A question's
   inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species) and its memories,
   one per observation shown (`core.js` `obsKey`).
+- **A photo counts down to the deepest taxon confirmed on it, at every rank**
+  ([the decision](decisions/2026-12-09-taxon-counts-when-confirmed.md)). The state reads a photo's taxon only down to
+  its record's `ct` (`core.js` `stateTaxon`, the one reading of the game's question, every replay's photo map,
+  `statePhotoMap`, and the offline fit's prep), and leaves every level below it unread: a coral photo confirmed at its
+  genus alone reads no species. `ct` is the deepest taxon confirmed on its iNaturalist observation along its `t`'s
+  line (`tools/fetch_local.py` `confirmed_line`, `ct_of`): Research Grade at it, or two people's current
+  identifications at or below it, or the trusted expert's (`EXPERTS`) with no current identification off its line
+  (one chosen from iNaturalist's computer-vision suggestion is no disagreement there, yet counts as its person).
+  The corals' acceptance reads the same rule (`ph_ok`). Pierre's own identification alone is one person's: his
+  observation enters the game at its unit (rule P1), the floor a record without `ct` reads down to. A FishBase photo
+  carries its own `t`; an IMR lecture photo names none. The fetch tools set `ct`, `tools/photo_recheck.py` reports
+  its drift.
 - **The readers' scale.** Every reader of the ability keeps the photo ratings' scale, where today's Elo lives (the draw
   against the photos' difficulty, the aim, typed questions, the fallback card, the boards, the Elo achievements, the
   admin, the sheet's stats). The state's value x reads there as t0 + (x − c) / k (`core.js` `stateLv`, written into

@@ -215,13 +215,14 @@ shows as `other_taxon`, with the old and new names, for a person to read.
   original) takes the slide's region at the original's true proportions, without the stretch. Many originals are browser
   screenshots.
 - **Pierre's iNaturalist observations**.
-- **Other iNaturalist observers**: CC0, CC BY or CC BY-NC, never share-alike; Research Grade, a genus-level community ID,
-  or, in the Philippines only, a current identification at the genus or below by the trusted expert `thamnasteroid`
-  (by far the top identifier of stony corals in the Philippines) that no other current identification disagrees with
-  (`tools/fetch_local.py` `EXPERTS`, `expert_ok`). An identification on the same line of descent agrees, so an observer's
-  coarse "Stony corals" refined by him to the genus is accepted (iNaturalist then has no genus-level community taxon),
-  while another genus or a taxon off that line refuses; withdrawn identifications do not count, and an expert
-  identification above the genus is refused. Abroad: Research Grade only, and the presence rule.
+- **Other iNaturalist observers**: CC0, CC BY or CC BY-NC, never share-alike; Research Grade, or, in the Philippines
+  only, the genus (or a taxon below it) confirmed on the observation by the one rule of every rank
+  (`tools/fetch_local.py` `confirmed_line`; [the decision](../decisions/2026-12-09-taxon-counts-when-confirmed.md)): two
+  people's current identifications at or below it, or a current identification at or below it by the trusted expert
+  `thamnasteroid` (by far the top identifier of stony corals in the Philippines, `EXPERTS`) that no other current
+  identification disagrees with. An identification on the same line of descent agrees, so an observer's coarse "Stony
+  corals" refined by him to the genus is accepted, while another genus or a taxon off that line refuses; withdrawn
+  identifications do not count. Abroad: Research Grade only, and the presence rule.
 - **No Coral Finder 2022 book photo** (copyright R. Kelley / BYOGUIDES).
 
 ## The Candidate photos workflow

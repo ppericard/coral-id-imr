@@ -92,7 +92,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Tentacles out at night, skeleton hidden"
   },
@@ -102,7 +102,7 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Pale tissue spread over the plate, corallites hidden"
   },
@@ -112,7 +112,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Pale tissue spread over the colony, corallites hidden"
   },
@@ -134,9 +134,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Knobby corallites; Echinopora possible"
+   "note": "Knobby corallites"
   },
   "echinophyllia-cand-270744606": {
    "view": "wide",
@@ -144,7 +144,7 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Smooth plate, corallites hard to see"
   },
@@ -172,9 +172,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Plates with spiky corallites; Echinopora possible"
+   "note": "Plates with spiky corallites"
   },
   "echinophyllia-cand-270598655": {
    "view": "wide",
@@ -200,9 +200,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Night plate; corallites hard to read: Oxypora or Mycedium possible"
+   "note": "Night plate; corallites hard to read"
   }
  }
 }
