@@ -1,6 +1,6 @@
 # A sure add drawn as a Check goes into play; its answered state has one writer
 
-Date: 2026-12-10. PR: #CHKPR. Rules or docs touched: A1, A2; docs/spec/admin-photos.md "Checks", "Agreement";
+Date: 2026-12-10. PR: #1865. Rules or docs touched: A1, A2; docs/spec/admin-photos.md "Checks", "Agreement";
 docs/spec/reviews.md; judging/BRIEF.md; REE-357.
 
 ## Context
