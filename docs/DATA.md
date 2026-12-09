@@ -71,8 +71,11 @@ read (`pool`, `files`).
     `tax` its species notes (`spp` the box of species that look different) and `qn` the instance's line under its ID
     tips ([data.md › Species notes](spec/data.md#species-notes));
   - a photo: `f` file stem in `img/`, `ar` width over height, `a` author credit, `lic` licence, `o` page of the
-    original, `src` online original, `r: 1` not downloaded yet, `t` species, `own` Pierre's own photo, `loc`
-    (`dauin`, `ph`, `world`), `gid: 1` not Research Grade, `skel: 1` a skeleton photo (never shown, rule P6).
+    original, `src` online original, `r: 1` not downloaded yet, `t` species, `ct` the deepest taxon confirmed on
+    its observation along `t`'s line (Research Grade, two people, or the trusted expert; FishBase: its `t`;
+    `tools/fetch_local.py` `ct_of`; the player state reads the photo down to it, `core.js` `stateTaxon`; none:
+    nothing beyond the game's acceptance), `own` Pierre's
+    own photo, `loc` (`dauin`, `ph`, `world`), `gid: 1` not Research Grade, `skel: 1` a skeleton photo (never shown, rule P6).
 - **A photo has four sizes** in `img/` and on R2 (`<f>.webp`, `-m`, `-s`, `-t`; `tools/photos.py`).
 
 ## Other data in the repository

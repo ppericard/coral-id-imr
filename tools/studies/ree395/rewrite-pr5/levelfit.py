@@ -678,7 +678,8 @@ FIND = 'fmt:find'  # a Find the X's own format node, against a Find the X taken 
 OBSERVER = 'observer'  # the observer of the photos shown (observers.py), a photo grouping level beside the tags
 INERT = {'formats': (FIND,), 'photos': ('tag:*', OBSERVER)}  # the families, each with its own max-T
 # The guess rate the inert levels read: the one the game logged (core.js guessOf; a Find the X's four tiles, 1 / 4).
-# PR 7's computed guess (#1851) is not on main: the Find the X's node absorbs what the logged one misses.
+# PR 7's computed guess (#1851) is switched off (its test did not pass): the Find the X's node absorbs what the logged
+# one misses, until a refit at which the computed guess switches on.
 GUESS = 'logged'
 OBSERVER_ID = re.compile(r'^o:[0-9a-f]{12}$')  # observers.py observer_id: no login, no credit
 

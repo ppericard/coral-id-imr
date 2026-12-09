@@ -40,13 +40,20 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
       Aaa: {
         views: {
           wide: [
-            {f: 'a1', t: 'Aaa bbb'},
-            {f: 'a2', t: 'Aaa'}
+            {f: 'a1', t: 'Aaa bbb', ct: 'Aaa bbb'},
+            {f: 'a2', t: 'Aaa'},
+            // a species not confirmed (no ct; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): its unit alone
+            {f: 'a3', t: 'Aaa ddd'}
           ]
         }
       }
     },
-    x: {gen: {Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d'}]}}, Off: {views: {wide: [{f: 'o1', t: 'Off eee'}]}}}}
+    x: {
+      gen: {
+        Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d', ct: 'Mmm ccc var. d'}]}},
+        Off: {views: {wide: [{f: 'o1', t: 'Off eee', ct: 'Off eee'}]}}
+      }
+    }
   };
   const files = {
     'data.json': data,
@@ -70,8 +77,8 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   };
   assert.deepStrictEqual(
     Pr.coralTaxa(S.C, data),
-    {a1: 'Aaa bbb', a2: 'Aaa', m1: 'Mmm ccc var. d'},
-    'a bonus genus of x.gen, not one outside the game'
+    {a1: 'Aaa bbb', a2: '', a3: '', m1: 'Mmm ccc var. d'},
+    'a bonus genus of x.gen, not one outside the game; a taxon only when its species is confirmed (core.js stateTaxon)'
   );
   const B = {cg: new Map(), l: new Map(), rv: new Map(), y: new Map()};
   const put = (r, shown, right, mode, photos, choices, dev) => {
@@ -85,10 +92,11 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   put(4, 'Mmm', '0', 'quiz|k2', 'm1', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
   put(5, 'Aaa', '1', 'wink', 'a2', '', 'raw-device-one');
   put(6, 'Aaa', '0', 'quiz|t', 'a2', '', 'raw-device-one');
+  put(7, 'Aaa', '1', 'quiz', 'a3', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
   // a Find the X: one name, four tiles; the game logs the asked unit's tile alone, which describes the question
-  put(7, 'Aaa', '1', 'quiz|f', 'a2', 'Mmm Aaa Xxx Yyy', 'raw-device-one');
+  put(8, 'Aaa', '1', 'quiz|f', 'a2', 'Mmm Aaa Xxx Yyy', 'raw-device-one');
   // a Find the X that logs two photos: which is the asked unit's tile is not known, so no photo-side key
-  put(8, 'Aaa', '0', 'quiz|f', 'm1 a1', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
+  put(9, 'Aaa', '0', 'quiz|f', 'm1 a1', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
   const X = Pr.rowsOf(B, S);
   assert.ok(!JSON.stringify(X).includes('raw-device'), 'no raw device id leaves the loader');
   assert.deepStrictEqual(X.left, {nodev: 1, format: 1, subject: 0, nolineage: 1, notaxon: 1});
@@ -100,18 +108,19 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
       // four names shown, two plausible: the guess rate is the logged one, 1 / 2 (core.js guessOf), not 1 / 4
       ['D2', 'Mmm', 'k2', 0.5, 0, 'Mmm ccc', 0, 0],
       ['D1', 'Aaa', 'typed', 0, 0, '', 2, 2], // the wink counts as an earlier answer, and is not a row
+      ['D2', 'Aaa', 'k4', 0.25, 1, '', 1, 0], // its photo's species is not confirmed: no species, its record still found
       // a Find the X is a row of its own format, with the logged guess rate (four tiles: 1 / 4)
       ['D1', 'Aaa', 'find', 0.25, 1, '', 3, 3],
-      ['D2', 'Aaa', 'find', 0.25, 0, '', 1, 0]
+      ['D2', 'Aaa', 'find', 0.25, 0, '', 2, 1]
     ]
   );
   assert.deepStrictEqual(
     X.rows.map(r => r.ph),
-    [['a1', 'a2'], ['m1'], ['a2'], ['a2'], []],
+    [['a1', 'a2'], ['m1'], ['a2'], ['a3'], ['a2'], []],
     'the photos that describe each question'
   );
-  assert.deepStrictEqual(X.rows[3].tags, {view: 'macro', quality: '2', source: 'inat', photos: 'one'}, "the tile's tags");
-  assert.deepStrictEqual(X.rows[4].tags, {view: 'unknown', quality: 'unknown', source: 'unknown', photos: 'one'});
+  assert.deepStrictEqual(X.rows[4].tags, {view: 'macro', quality: '2', source: 'inat', photos: 'one'}, "the tile's tags");
+  assert.deepStrictEqual(X.rows[5].tags, {view: 'unknown', quality: 'unknown', source: 'unknown', photos: 'one'});
   assert.deepStrictEqual(Pr.keyPhotos('quiz|f|c', ['t1']), ['t1']);
   assert.deepStrictEqual(Pr.keyPhotos('quiz|f', ['t1', 't2']), []);
   assert.deepStrictEqual(Pr.keyPhotos('quiz|k2', ['p1', 'p2']), ['p1', 'p2']);
@@ -120,6 +129,38 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   assert.deepStrictEqual(X.rows[0].tags, {view: 'mixed', quality: '2', source: 'inat', photos: 'several'});
   assert.deepStrictEqual(X.rows[1].lin, {}, 'a genus the lineage does not hold has no node above it');
   assert.deepStrictEqual(X.nodes, {'l:3': {name: 'Aaa', rank: 'Genus'}, 'l:2': {name: 'F', rank: 'Family'}});
+});
+
+test('prep.js reads every subject’s species from its photos, only a confirmed one, as the core does (REE-395)', () => {
+  const files = {
+    'data.json': {gen: {Aaa: {views: {wide: [{f: 'a1', t: 'Aaa bbb', ct: 'Aaa bbb'}]}}}},
+    'fish-game.json': {
+      photos: {
+        t01: [
+          {f: 'fi1', t: 'Fff ggg', ct: 'Fff ggg', sp: 's1'},
+          {f: 'fi2', t: 'Fff hhh', sp: 's2'}
+        ]
+      }
+    },
+    'seaslug-game.json': {
+      photos: {
+        'f:X': [
+          {f: 'sl1', t: 'Sss ttt', ct: 'Sss ttt', sp: 's9'},
+          {f: 'sl2', t: 'Sss', gl: 1}
+        ]
+      }
+    }
+  };
+  const CC = {...C, gameOf: () => ['Aaa']};
+  const taxa = Pr.photoTaxa(CC, f => files[f] || {});
+  assert.deepStrictEqual(taxa, {fi1: 'Fff ggg', fi2: '', sl1: 'Sss ttt', sl2: '', a1: 'Aaa bbb'});
+  assert.strictEqual(Pr.speciesOf(taxa, ['fi2', 'fi1']), 'Fff ggg', 'the first confirmed photo');
+  assert.strictEqual(Pr.speciesOf(taxa, ['fi2', 'sl2']), '');
+  // the core's own reading of the same records: the game's question and the replays' photo map
+  const seen = files['fish-game.json'].photos.t01;
+  assert.deepStrictEqual(C.stateQuestion({}, 'fish:s1', 'k4', [seen[1], seen[0]], '').keys.species, 'Fff ggg');
+  assert.strictEqual(C.stateQuestion({}, 'fish:s2', 'k4', [seen[1]], '').keys.species, undefined);
+  assert.deepStrictEqual(C.statePhotoMap([files['fish-game.json']]), {fi1: ['Fff ggg', ''], fi2: ['', '']});
 });
 
 test('prep.js and levelfit.py refuse to write inside the repository', () => {

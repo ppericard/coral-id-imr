@@ -34,7 +34,8 @@ const timeOf = (t, off) => {
 
 function rowsOf(B, S) {
   const {C, idRowsIn, rd} = S;
-  const taxa = P5.coralTaxa(C, rd('data.json'));
+  // every subject's photos, their taxon as the state reads it (PR 5's photoTaxa: a confirmed species only, REE-395)
+  const taxa = P5.photoTaxa(C, rd);
   const dmap = new Map();
   const dev = id => {
     if (!dmap.has(id)) dmap.set(id, 'D' + (dmap.size + 1));
@@ -88,7 +89,7 @@ function rowsOf(B, S) {
       continue;
     }
     const fmt = /^live/.test(mode) ? 'live' : C.fmtOf(mode, ch.length),
-      sp = s === 'coral' ? ph.map(f => P5.binom(taxa[f])).filter(Boolean)[0] || '' : P5.binom(v[4]),
+      sp = P5.speciesOf(taxa, ph),
       sc = C.scoreRec(v[5] || ''),
       row = [p, timeOf(b[0], b[13]), b[1], b[2] || '', b[3] === '1' ? 1 : 0, mode, b[5] || '', num(b[7]), num(b[8]), b[9] || '', b[10] || ''];
     // the device's history with the photos shown, before this answer: the bucket of the most familiar one

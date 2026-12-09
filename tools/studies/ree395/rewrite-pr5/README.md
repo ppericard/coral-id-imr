@@ -20,7 +20,12 @@ order of first appearance, and never reaches the export; rows without a device (
 - `prep.js`: the saved replies as rows (the unit, the species of the photo, its lineage, its tags, the names shown, the
   earlier answers of the device). Every quiz question is a row, a Find the X included (its own format, `find`); a wink
   and a live answer are not. The photo-side keys read the photos of the unit asked (`keyPhotos`: a Find the X's tile,
-  below). The export stays outside the repository.
+  below). The export stays outside the repository. The species of a row is its photos' as the
+  game and the replays read it (`core.js` `stateTaxon`, every subject): a photo only down to the deepest taxon
+  confirmed on its observation, its record's `ct` (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md: Research
+  Grade, two people, or the trusted expert, at every rank), so a photo confirmed at its genus alone gives no species.
+  The lineage ranks above the unit come from the unit, the floor every photo reaches. The fit of 2026-12-07 read any
+  coral photo's taxon, and the fish's and sea slugs' Species shown of the log (column V); a refit reads the new way.
 - `levelfit.py run`: the fit and each level's acceptance test, with Q316's estimator (`tools/studies/q316/fit.py`:
   maximum marginal likelihood under the Laplace approximation). One clock, 40 minutes at most (rule L11).
 - `params.json`: the fitted parameters, per subject and per level: the spread τ with its 95% interval, on or off with the
@@ -213,7 +218,9 @@ through a refit of the levels (`levelfit.py run`) and a rules version, later.
   estimated spread), tested against a Find the X taken as a name chosen among four (`FMT_AS`: the same guess rate and
   number of alternatives; with the root in the model, a format with no node would only become the reference).
   **The guess** is the one the game logged (`core.js` `guessOf`: 1 / 4 for four tiles): PR 7's computed guess (#1851)
-  is not on `main`, so the node absorbs what the logged guess misses (`levelfit.py` `GUESS`).
+  is on `main` switched off (its test did not pass), so the node absorbs what the logged guess misses (`levelfit.py`
+  `GUESS`). Reading the computed guess here waits for the refit at which it switches on: it needs `guess.json`'s table
+  and each row's units offered, not one line.
   **The photo-side keys** of a Find the X read the asked unit's tile, not the first photo shown: the game logs that tile
   alone in Photos (`quiz.js` `answer`, since #885), and `prep.js` `keyPhotos` gives no photo-side key to a Find the X
   row that logs anything else. The species, the tags, the photo memory (`../rewrite-pr6/prep.js`) and the time block's
