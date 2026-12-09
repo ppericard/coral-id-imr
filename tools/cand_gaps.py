@@ -37,8 +37,9 @@ def short(minimum=5):
     added = {f for k in gens for f in (k.get("add") or {})}
     gone = {f for k in gens for f in (k.get("out") or {})} | {k[5:] for k in (cur.get("seen") or {}) if k.startswith("cand:")}
     out = []
+    COUNTS.prime(p for L in cand.values() for p in L)  # the one rule, asked once (autosort.js towardTarget)
     for g in game_genera(d):
-        waiting = [p for p in cand.get(g, []) if p["f"] not in added and p["f"] not in gone and not excluded(p["f"]) and not set_aside(p["f"]) and not p.get("own")]
+        waiting = [p for p in cand.get(g, []) if p["f"] not in added and p["f"] not in gone and not excluded(p["f"]) and not set_aside(p["f"]) and COUNTS(p)]
         if len(waiting) < minimum:
             out.append((g, len(waiting), dict(collections.Counter(p.get("vg", "unsorted") for p in waiting))))
     return sorted(out, key=lambda r: r[1])
@@ -49,7 +50,7 @@ def short(minimum=5):
 # community ID or an undisputed expert ID (ph_ok), an accepted licence, never share-alike (LIC, photo_ok), a photo not
 # already on the site or waiting, and not excluded. Its requests too (get: about one a second, retries on 429 / 5xx after
 # a pause; rule C7).
-from fetch_local import FIELDS, LIC, dauin_count, get as _get, ph_ok, photo_ok  # noqa: E402
+from fetch_local import COUNTS, FIELDS, LIC, dauin_count, get as _get, ph_ok, photo_ok  # noqa: E402
 from inat import V2  # noqa: E402
 from taxonomy import inat_taxon  # noqa: E402
 

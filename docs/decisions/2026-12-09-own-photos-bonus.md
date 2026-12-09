@@ -44,8 +44,14 @@ target, a cap or a level comes from one function giving the count toward it, `au
 `towardTarget`: a photo counts unless it is his own). That covers what is in play, what waits, what is projected after
 the auto-sort, the coverage and its gaps, ✓ Validated, Where to look, Needs photos, the cells' caps and the auto-sort's
 room. For a coral cell it is `cap`, given by `admin.js` `covCell`, the one constructor of every Coverage tab's cells (Games'
-`covOf`, Sheets & ID Key's `renderKcov`); no tab builds a cell by hand; `tools/fish_game.py` `target_counts`, which Python cannot
-share, is pinned to the same case by `tests/fixtures-own-target.json`. Nothing compares a raw observation count with a
+`covOf`, Sheets & ID Key's `renderKcov`); no tab builds a cell by hand. The Python tools hold no copy
+of the rule: they run the same module under Node (Pierre, 2026-12-10 06:36 Manila: «Il n'y aurait pas juste moyen d'avoir
+un module de code qui implémente la règle et qui est appelé par tous ces outils, plutôt que d'avoir à changer à chaque fois
+dans chaque outil.»). `tools/toward.js` runs `autosort.js` on a batch of records, and `tools/toward.py` sends the batch
+and reads the answer, one call per batch. `tools/fish_game.py` (`wink_trim`), `tools/fetch_local.py` (`colonies`, so
+`key_need`; `dauin_count`; `waiting`; the shortlist's variety) and `tools/cand_gaps.py` ask it. `tests/toward.test.js`
+checks that the admin and the tools give the same answer on `tests/fixtures-own-target.json`, and pins the own-photo
+reads left in `tools/*.py`. The fetchers' own rooms (`fetch_fish.py`, `fetch_seaslugs.py`) are the named sites still to move. Nothing compares a raw observation count with a
 target: a raw total (`covOf` `obs`, the photo statistics) is display only and labelled so. A test on the own-only case
 (8 of his, 0 of others, target 8) checks that every work list agrees: a deficit of 8 now, after the auto-sort and net
 of what waits; shown in Where to look, Needs photos and the Gap; not Validated. A second test checks the same on the

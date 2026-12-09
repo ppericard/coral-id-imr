@@ -639,11 +639,7 @@ def wink_key(r):
     return (not ref_level(r), -(r.get('e') or 3), -ref_score(r.get('jt')), rights_rank(r), r['f'])
 
 
-def target_counts(r):
-    """A photo in play counts toward its species' target and limits unless it is Pierre's own (own): a bonus outside every
-    target (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md). The same rule as autosort.js towardTarget;
-    tests/fixtures-own-target.json pins both to one case."""
-    return bool(r) and not r.get('own')
+import toward  # noqa: E402  the one rule of what counts toward a limit: autosort.js towardTarget, run by tools/toward.js
 
 
 def wink_trim(recs, fish, cur, n=WINK_KEEP):
@@ -652,8 +648,9 @@ def wink_trim(recs, fish, cur, n=WINK_KEEP):
     Pierre's own picks (curation.json fish genera covers and featured photos, at any rank; an add he made himself, not one
     the auto-sort applied), and the surprise card's own photos (fish.json wink photos, which quiz.js winkPhoto draws from).
     Then, up to n, the best by wink_key, a new observation first (the admin counts observations in play against TREET.wink:
-    with fewer, its Candidates queue and auto-sort would open again), then any. Pierre's own usable photos are outside
-    the limit (target_counts): always kept, and they take none of the n. Other species: unchanged."""
+    with fewer, its Candidates queue and auto-sort would open again), then any. A photo that counts toward no limit
+    (autosort.js towardTarget, asked once for every photo of these species: tools/toward.py; Pierre's own) is always
+    kept and takes none of the n. Other species: unchanged."""
     W = wink_species(fish)
     if not W:
         return list(recs)
@@ -670,15 +667,16 @@ def wink_trim(recs, fish, cur, n=WINK_KEEP):
     for r in recs:
         if r.get('sp') in W:
             by.setdefault(r['sp'], []).append(r)
+    counts = toward.Flags(r for L in by.values() for r in L)  # one Node call for the run
     for sid, L in by.items():
         card = {pid(f) for f in (W[sid].get('photos') or [])}
-        held = lambda r: pid(r['f']) in mine or pid(r['f']) in card or not target_counts(r)  # noqa: E731
+        held = lambda r: pid(r['f']) in mine or pid(r['f']) in card or not counts(r)  # noqa: E731
         keep = [r for r in L if held(r)]
         rest = sorted((r for r in L if not held(r)), key=wink_key)
-        obs = {r.get('o') or r['f'] for r in keep if target_counts(r)}
+        obs = {r.get('o') or r['f'] for r in keep if counts(r)}
         for new in (True, False):  # a new observation first, then any
             for r in rest:
-                if sum(1 for x in keep if target_counts(x)) >= n:
+                if sum(1 for x in keep if counts(x)) >= n:
                     break
                 if id(r) not in {id(x) for x in keep} and (not new or (r.get('o') or r['f']) not in obs):
                     keep.append(r)

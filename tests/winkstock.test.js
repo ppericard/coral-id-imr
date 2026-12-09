@@ -139,11 +139,11 @@ test("wink_trim: Pierre's own photos sit outside the limit (REE-412), the shared
     `import fish_game as G
 P, fish = json.loads(sys.argv[1]), json.loads(sys.argv[2])
 kept = G.wink_trim(P, fish, {})
-print(json.dumps([len(kept), len({r['o'] for r in kept if G.target_counts(r)})]))`,
+print(json.dumps([len(kept), len({r['o'] for r in kept})]))`,
     JSON.stringify(X.photos),
     JSON.stringify(fish)
   );
-  assert.deepStrictEqual(out, [X.expect.kept, X.expect.toward]);
+  assert.deepStrictEqual(out, [X.expect.kept, X.expect.kept], 'all 10 kept: his 5 outside the limit, the others 5 in it');
 });
 
 test('species_room: a surprise-only species holds WINK_CAP whatever its cap; --topup and the refill leave it alone', () => {

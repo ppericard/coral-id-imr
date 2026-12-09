@@ -3105,3 +3105,14 @@ his remarks that answer no question are left out (the report keeps them).
   studies run outside the target; never a burst; after a usage-limit reset at most 2 resumed. Replaces the 13:41 entry's
   "at most 3 at once" and the 11-29 trial's 4. Applied: docs/rules/ship.md W22, docs/INTEGRATOR.md "Agents in mode
   auto", tools/checkin.md step 3.
+
+## 2026-12-10
+
+- **06:36, one module for the rule of his own photos (REE-412).** On the sites of #1852 found one by one: «Il n'y aurait
+  pas juste moyen d'avoir un module de code qui implémente la règle et qui est appelé par tous ces outils, plutôt que
+  d'avoir à changer à chaque fois dans chaque outil.» A question; the integrator took it as the approach (integrator's
+  call): the count toward a target lives in one module
+  (`autosort.js` `towardTarget` / `towardObs`), which the admin runs and the Python tools call under Node
+  (`tools/toward.js`, `tools/toward.py`), with no Python copy. Applied:
+  [record](decisions/2026-12-09-own-photos-bonus.md), `tools/fish_game.py`, `tools/fetch_local.py`, `tools/cand_gaps.py`,
+  `tests/toward.test.js` (#1852).

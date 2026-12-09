@@ -225,7 +225,7 @@
   // The count toward a target, every subject's (rule S1), the one source of every quantity compared with a target, a cap
   // or a level: in play, waiting, projected after the auto-sort, the coverage and its gaps, ✓ Validated, Where to look,
   // Needs photos, the cells' caps and the auto-sort's room (admin.js covOf cap, cellRoom, treeRun, treeQueue, treeNeeds,
-  // treeCov, treeAfter, treeLook), and tools/fish_game.py target_counts, pinned to the same case by
+  // treeCov, treeAfter, treeLook), and tools/toward.py target_counts for the Python tools, pinned to the same case by
   // tests/fixtures-own-target.json. A photo counts unless it is Pierre's own (own), a bonus outside every target (rule P1,
   // docs/decisions/2026-12-09-own-photos-bonus.md); towardObs, the distinct observations (colonies) of photos L that
   // count. Nothing compares a raw observation count with a target; a raw total is display only.
