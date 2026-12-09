@@ -23,9 +23,10 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
   évoluer». His 2026-11-01 words, «weigh the genera that really lack photos more strongly», read: weigh the units (a
   coral genus, a fish or sea slug species where the target counts) that really lack photos more strongly.
 - **Outside the room in the queue too** (the integrator's call, from the 08:48 answer): a full cell, or a species at
-  its target, never holds his candidates back, and what their cell or species already has in play does not weigh on
-  when they come up. Nothing else about them differs (their judged weight, the colony they complete), so P1's "no
-  source priority" still holds for the draw and the covers.
+  its target, never holds his candidates back. They are weighed by the same formula as everyone's, but the colonies
+  (or observations) counted are his own in play in that cell or species: his bonus is a pool apart, so its need is
+  measured within it. This adds no constant and no source rule. Nothing else about them differs (their judged weight,
+  the colony they complete), so P1's "no source priority" still holds for the queue, the draw and the covers.
 - No new cap, quota or observer rule: Pierre, 08:50, «je veux justement que le moteur soit entièrement automatique et
   mathématique, en éliminant le maximum d'exceptions et de paramètres en durs». Observer diversity is left to the
   engine's offline fit (REE-412's comments).
@@ -42,8 +43,8 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
   a cell: it is what the sheet and the Key show, curated (rule A1). The games' cell cap (`CELL_MAX`) and the fish
   target that the auto-sort fills are not changed here: adding his photo to a full cell still asks which colony it
   replaces.
-- Admin: `admin.js` `ownBonus` in `candQueue` (never `full`, the room factor of an empty cell) and `autosort.js`
-  `treeQueue` (never `full`, ranked as a species with nothing in play). The queue's order only (rule A1). Its weighting
+- Admin: `admin.js` `ownBonus` in `candQueue` (never `full`, the room factor counted on his own colonies of the cell)
+  and `autosort.js` `treeQueue` (never `full`, the thinness counted on his own observations in play for the species). The queue's order only (rule A1). Its weighting
   is by units: the cell for the corals, the species for the fish and the sea slugs (`treeQueue`, thinnest species first);
   neither queue weighs a fish family or a sea slug genus as a whole.
 - Rule P1 and the specs say it; the PR gives the queue check on #1849's judged data and what the next run may add.

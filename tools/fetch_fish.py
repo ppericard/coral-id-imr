@@ -1168,8 +1168,9 @@ def run(args):
                 items(c, got[photo_taxon(c["s"])])
                 c["pmore"][ph] = more[photo_taxon(c["s"])]
             # What the Philippines bring to the phase, counted as the room is (obs_cost).
+            # Pierre's own take none of the phase's room (REE-412): they never stand in for others here.
             have_ph = lambda c: sum(obs_cost(c["held"].get(obs_url(it["id"]), 0), len(it["P"])) for it in c["all"].values()
-                                    if ph in item_phases(it) and it["tier"] != "world")
+                                    if ph in item_phases(it) and it["tier"] != "world" and not it["own"])
             W = [c for c in C if (c["s"].get("present") or {}).get("ph")
                  and (c["near"] or (not c["pmore"][ph] and have_ph(c) < c["R"]["rooms"][ph]))]
             if W:

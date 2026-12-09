@@ -58,8 +58,9 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   game photos (weight 1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony;
   times the judging pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
   long runs of one unit; the shuffle seed in `reefid-admin-cseed`. Pierre's own candidates are outside the room
-  (`ownBonus`, rule P1, REE-412): their count is an empty cell's (0) and they are never `full`; their `jw` and ×3 count
-  as anyone's.
+  (`ownBonus`, rule P1, REE-412): the same formula, but the count is his own colonies in play in that cell (his pool's
+  fill), and they are never `full`; their `jw` and ×3 count as anyone's. The fish and sea slugs' `treeQueue` does the
+  same at the species: his rows never `full`, their thinness counted on his own observations in play.
 - **Buttons only** (no swipe gesture: it misfires when zooming): ✕ Reject (`seen['cand:f']`, a reviewed mark; the
   photo stays a candidate on its genus page, tagged "rejected"), + Colony / Close-up / Corallites (adds it), Skip, Not
   this, × (titled Remove: the one Remove, `exclude`), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a

@@ -115,11 +115,12 @@ test('treeQueue stops at the target: an observation more is "full", another phot
   assert.strictEqual(treeQueue(cands, {}, {s1: {}}, G).find(x => x.p.f === ids[21]).full, false);
 });
 
-test("treeQueue: Pierre's own are outside the room (REE-412): never full at the target, ranked as a species with nothing in play", () => {
+test("treeQueue: Pierre's own are outside the room (REE-412): never full at the target, ranked by his own observations in play", () => {
   const cands = {s1: [], s2: [ph(ids[30], 'obs30')]},
     F = {add: {}};
+  // s1: 8 observations in play, one of them his (obs0); his pool's fill there is 1 of 8.
   for (let i = 0; i < 8; i++) {
-    cands.s1.push(ph(ids[i], 'obs' + i));
+    cands.s1.push(ph(ids[i], 'obs' + i, i === 0 ? {own: true} : {}));
     F.add[ids[i]] = 's1';
   }
   // s1 is at its target (8 of 8 in play): another observer's new observation is full, his is not.
@@ -131,10 +132,17 @@ test("treeQueue: Pierre's own are outside the room (REE-412): never full at the 
   assert.strictEqual(by[ids[21]].full, true, "another observer's: full at the target");
   assert.strictEqual(by[ids[22]].full, false, 'his: never full');
   assert.strictEqual(by[ids[22]].n, 8, 'the row still says what its species has in play');
-  // s2 has 1 of 8 in play; his row of s1 ranks as a species with none, so before s2's, and s1's other one last.
+  // s2 has 1 of 8 in play; his row of s1 counts his 1 of 8, so it ranks with s2 (by species id), and s1's other one last.
   assert.deepStrictEqual(
     Q.map(x => x.p.f),
     [ids[22], ids[31], ids[21]]
+  );
+  // A second observation of his in play in s1: his row then ranks after s2's (2 of 8 against 1 of 8).
+  cands.s1.push(ph(ids[23], 'obs96', {own: true}));
+  F.add[ids[23]] = 's1';
+  assert.deepStrictEqual(
+    treeQueue(cands, {}, {s1: {id: 's1'}, s2: {id: 's2'}}, F).map(x => x.p.f),
+    [ids[31], ids[22], ids[21]]
   );
 });
 

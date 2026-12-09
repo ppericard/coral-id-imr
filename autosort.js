@@ -618,9 +618,9 @@
   // species the missing phases, then best, alt, not judged, dup, then the easiest, then a reference photo (flag r), then
   // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo. The thinnest species
   // is the queue's weighting by units (the corals' candQueue weighs its cells the same way), at the species, the unit the
-  // target counts. Pierre's own candidates are outside the room (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they rank as
-  // a species with nothing in play would, so a species at its target never holds them back; the rest of the order is
-  // anyone's. The queue's order only: the auto-sort's own target (treeRun) is unchanged (rule A1).
+  // target counts. Pierre's own candidates are outside the room (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they rank by
+  // the same thinness, counted on his own observations in play for the species (his pool's fill, its need measured
+  // within it), so a species at its target never holds them back; the rest of the order is anyone's. The queue's order only: the auto-sort's own target (treeRun) is unchanged (rule A1).
   const TREEK = {best: 0, alt: 1, dup: 3};
   function treeQueue(cands, sug, species, F, game) {
     F = F || {};
@@ -637,6 +637,13 @@
       const ph = treePhase(byF[f] || {f}, sug[f], F);
       if (ph) (shows[sid] = shows[sid] || new Set()).add(ph);
     });
+    // Pierre's own observations in play per species (as treePlay counts them, his alone): his pool's fill.
+    const mine = {},
+      putMine = (sid, o) => (mine[sid] = mine[sid] || new Set()).add(o);
+    Object.entries(F.add || {}).forEach(([f, sid]) => {
+      if (byF[f] && byF[f].own && treeInPlay(F, f, sid, sug)) putMine(sid, byF[f].o || f);
+    });
+    (game || []).forEach(p => p && p.sp && p.own && putMine(p.sp, p.o || p.f));
     // Photos the game already plays by itself (the sure candidates) are not offered again, but for a blind Check.
     const playing = new Set((game || []).map(p => treePid(p.f)));
     Object.entries(cands || {}).forEach(([orig, L]) =>
@@ -668,8 +675,8 @@
         });
       })
     );
-    // The room term: the observations its species has in play, none for Pierre's own (outside the room).
-    const room = x => (x.p.own ? 0 : x.n),
+    // The room term: the observations its species has in play; for Pierre's own, his own of them (his pool's fill).
+    const room = x => (x.p.own ? (mine[x.sid] || new Set()).size : x.n),
       k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
       ref = x =>
         x.j &&

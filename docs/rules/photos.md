@@ -30,8 +30,8 @@ question, in any mode; the answers decide it, never an a priori view rule.
   the corals, kept out of the room and the Dauin count; the stopgap's `tools/fish_photos.py` `his_ok` until 2026-11-15;
   [record](../decisions/2026-11-24-own-observations-everywhere.md),
   [bonus](../decisions/2026-12-09-own-photos-bonus.md)). In the admin's candidate queue, a full cell or a species at
-  its target never holds his candidates back, and the colonies or observations already in play do not weigh on when
-  they come up (`admin.js` `ownBonus`, `autosort.js` `treeQueue`): the queue's order only, never what is curated
+  its target never holds his candidates back, and their need is weighed on his own photos in play there, his bonus
+  being a pool apart (`admin.js` `ownBonus`, `autosort.js` `treeQueue`): the queue's order only, never what is curated
   (rule A1).
 - **Sea slugs: the same rule**, his own photos included (Pierre, 2026-11-16, Q386; `tools/fetch_seaslugs.py` `--own`,
   then the judging rubric like any candidate; no `max` ceiling for him, 2026-11-24).
