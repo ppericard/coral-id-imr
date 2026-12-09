@@ -214,6 +214,89 @@
    "form": "M",
    "keep": "best",
    "note": "Night"
+  },
+  "cyphastrea-cand-771874417": {
+   "view": "medium",
+   "quality": 3,
+   "form": "E",
+   "keep": "best"
+  },
+  "cyphastrea-cand-771874389": {
+   "view": "wide",
+   "quality": 1,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "quality"
+   ],
+   "note": "Murky green cast over a lumpy crust; the corallites barely read"
+  },
+  "cyphastrea-cand-771874397": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "cyphastrea-cand-772492743": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best"
+  },
+  "cyphastrea-cand-772492751": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best"
+  },
+  "cyphastrea-cand-772492714": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "cyphastrea-cand-772492688": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "cyphastrea-cand-772492674": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "cyphastrea-cand-771850351": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Branching colony with tube-like corallites: unusual for Cyphastrea"
+  },
+  "cyphastrea-cand-771850345": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Branching colony with tube-like corallites: unusual for Cyphastrea"
+  },
+  "cyphastrea-cand-771850363": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus",
+    "quality"
+   ],
+   "note": "Soft beyond the front branch; tube-like corallites with exsert septa: check Cyphastrea"
   }
  }
 }

@@ -14,6 +14,52 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'admin-journey.js'), 'utf
 const jOrder = new Function(cut('// jorder: begin', '// jorder: end') + '\nreturn jOrder;')();
 const jOffSlate = new Function(cut('// joffslate: begin', '// joffslate: end') + '\nreturn jOffSlate;')();
 
+// The per-genus "vs expected" (journeyOf's G): the score against the full prediction, raw where no scoring record.
+// (C, core.js, is declared below.)
+const {jPred, jExpCurve} = require('../admin-journey-pure.js'),
+  {journeyOf} = new Function(
+    'jPred',
+    'jExpCurve',
+    'sessionsOf',
+    'slateOf',
+    'DATA',
+    cut('const JOURNEY = {', '};\n', {through: true}) +
+      '\n' +
+      cut('// Everything the page shows', '// A line chart over the answers') +
+      '\nreturn {journeyOf};'
+  )(
+    jPred,
+    jExpCurve,
+    () => [],
+    () => null,
+    null
+  );
+
+test('journeyOf: a genus scores against the full prediction, and says when some answers have only the raw e', () => {
+  const SC = {d: 0.4, o: 1.2},
+    e = 0.693,
+    full = C.holdE(e, 'quiz', 'Acropora Favia', SC),
+    mk = (i, ok, sc) => {
+      const r = ['p1', 1e12 + i * 6e4, 'Acropora', ok ? 'Acropora' : 'Favia', ok, 'quiz', `f${i}`, e, 0.1, 0, 'Acropora Favia'];
+      r[C.LOG_SC] = sc;
+      return r;
+    },
+    ok = [1, 1, 1, 0, 1, 1, 1, 1, 0, 1];
+  const logged = journeyOf(
+      ok.map((o, i) => mk(i, o, SC)),
+      new Set(['Acropora'])
+    ).G.Acropora,
+    old = journeyOf(
+      ok.map((o, i) => mk(i, o, null)),
+      new Set(['Acropora'])
+    ).G.Acropora,
+    right = ok.reduce((n, x) => n + x, 0) / ok.length;
+  assert.ok(Math.abs(logged.score - (right - full)) < 1e-9, 'the full prediction, not the raw e');
+  assert.strictEqual(logged.raw, 0);
+  assert.ok(Math.abs(old.score - (right - e)) < 1e-9, 'no scoring record: the raw e');
+  assert.strictEqual(old.raw, 10, 'counted, so the page can star it');
+});
+
 test('jOrder: timed rows oldest first, untimed rows after in their own order', () => {
   const out = jOrder([
     [400, 'start-nov4'],

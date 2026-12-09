@@ -241,8 +241,9 @@ const auditOf_ = out => (out && out.ok ? 'ok' : String(out && out.error || 'erro
 // The one gate of every privileged endpoint: the caller if can_ lets them use this right in this scope, else null, the
 // refusal audited (capped). Not under the script lock: a flood of refusals never holds up the players' saves.
 function gate_(token, right, action, scope){
-  const who = caller_(token), sc = scope || INST_SCOPE_;
-  if (can_(who, right, sc)) return who;
+  const t0 = Date.now(), who = caller_(token), sc = scope || INST_SCOPE_, ok = can_(who, right, sc);
+  tim_('token check', t0, '', '');  // who the caller is and their right (caller_, can_), the Timings tab
+  if (ok) return who;
   if (!over_('auditdeny', AUDIT.DENY)) audit_(who ? who.id : '', action, sc, 'denied', '');
   return null;
 }

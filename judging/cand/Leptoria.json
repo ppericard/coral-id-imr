@@ -309,6 +309,37 @@
    "form": "x",
    "keep": "alt",
    "note": "Closer, very shallow focus"
+  },
+  "leptoria-cand-772492353": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "genus",
+    "form"
+   ],
+   "note": "Valleys wide and walls pale: looks more like Platygyra than Leptoria; low crust in sediment"
+  },
+  "leptoria-cand-772492322": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Valleys wide for Leptoria: check against Platygyra"
+  },
+  "leptoria-cand-772492303": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Valleys wide for Leptoria: check against Platygyra"
   }
  }
 }

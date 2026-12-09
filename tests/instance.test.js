@@ -548,6 +548,7 @@ test('coral: the layer holds imrg, each genus’s n, ig, imr, mn, slides and ID 
   Object.entries(CL.gen).forEach(([g, x]) => {
     const keys = ['n', 'ig', 'imr', 'mn'];
     if (RAW.gen[g].sl) keys.push('sl', 'qt', ...(RAW.gen[g].rsl ? ['rsl'] : []));
+    if (x.qn) keys.push('qn');
     assert.deepStrictEqual(Object.keys(x), keys, g);
   });
   assert.deepStrictEqual(Object.keys(CL).sort(), ['_doc', 'gen', 'imrg', 'pairs', 'slate']);

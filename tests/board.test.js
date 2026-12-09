@@ -238,7 +238,12 @@ test('the fish board: the replay of the log as the app adopts it, no floor (Q330
     rec = C.replayProgress(
       FIX.fish.answers('anafish').map(a => C.logRow(C.renameLogEntry(S, a), 'ana')),
       // the variant table the sheet made and keeps (Code.gs subjVar_, from the cache: nothing fetched again)
-      {gen: C.treeReplayGen(C.idsOfFile(JSON.parse(FJSON), 'fish.json')), vars: s.ctx.subjVar_('fish')}
+      {
+        gen: C.treeReplayGen(C.idsOfFile(JSON.parse(FJSON), 'fish.json')),
+        vars: s.ctx.subjVar_('fish'),
+        // the player state under the fish's rules in force (FISH_RVS 12), in the form the sheet keeps (tests/stm.stub.js)
+        state: require('./stm.stub.js').sheetState('fish', [JSON.parse(FJSON)], null)
+      }
     ).ana.P,
     M = C.replayAdopted(rec, high, C.rvOf('fish'));
   assert.deepStrictEqual(keptOf(s, 'fish', 'Ana'), rec, "the sheet's replay, not floored");
@@ -427,7 +432,9 @@ test('an account deleted while the trigger replays it: none of its replays writt
   f.n.data = 0; // the saves read data.json too (their "By genus" columns, Code.gs scale_): counted from the trigger on
   hook.data = () => assert.ok(s.post({selfDelete: 1, dname: 'Ana', dpin: '1234'}).deleted, 'deleted mid-run');
   assert.match(s.ctx.autoUpdate(), /^up to date/);
-  assert.strictEqual(f.n.data, 1, 'the delete ran inside the replay');
+  // data.json read in the run for the corals' units (the delete runs at that first read, inside the replay) and for the
+  // photo records the player state reads under the rules in force (statePm_)
+  assert.strictEqual(f.n.data, 2, 'the delete ran inside the replay');
   BOARDED.forEach(S => {
     assert.deepStrictEqual(
       s.sheets[tabOf(S.id)].rows.slice(1).map(r => r[0]),
