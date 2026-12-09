@@ -1,6 +1,6 @@
 # Admin: explicit buttons in place of the cross
 
-Date: 2026-12-10. PR: #1867. Rules or docs touched: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, docs/ANSWERS.md.
+Date: 2026-12-10. PR: #1868. Rules or docs touched: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, docs/ANSWERS.md.
 
 ## Context
 

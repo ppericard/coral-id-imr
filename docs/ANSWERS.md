@@ -3099,4 +3099,4 @@ his remarks that answer no question are left out (the report keeps them).
   fusionner directement. Je valide déjà». Decides: every × of the admin becomes a button that says what it does (Remove,
   Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
   answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
-  `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1867).
+  `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).
