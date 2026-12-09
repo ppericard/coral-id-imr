@@ -26,9 +26,9 @@
    "form": "S",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large flower-like corallites with ridged coenosteum; genus not certain"
+   "note": "Large flower-like corallites with ridged coenosteum"
   },
   "echinopora-cand-488111447": {
    "view": "medium",
@@ -36,9 +36,9 @@
    "form": "B",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Orange branches with large corallites; genus not certain"
+   "note": "Orange branches with large corallites"
   },
   "echinopora-cand-488111453": {
    "view": "medium",
@@ -46,7 +46,7 @@
    "form": "B",
    "keep": "dup",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Same branch as 2, closer"
   },
@@ -57,7 +57,6 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
    "note": "Encrusting plate among other corals; another colony than 1-3"
@@ -107,10 +106,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
-   "note": "Field of plates; Echinopora or Montipora"
+   "note": "Field of plates"
   },
   "echinopora-cand-64941164": {
    "view": "wide",
@@ -118,7 +116,7 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Murky green veil over the whole frame"
   },
@@ -188,9 +186,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Branches with white tips; looks like the live photo of this observation"
+   "note": "Branches with white tips"
   },
   "echinopora-cand-260204394": {
    "view": "wide",
@@ -206,7 +204,6 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
    "note": "Field of plates with a blue cast"
@@ -217,9 +214,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Pale branches among other corals; genus not certain"
+   "note": "Pale branches among other corals"
   },
   "echinopora-cand-260017642": {
    "view": "wide",
@@ -247,9 +244,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Dark plate with pale spots; genus not certain"
+   "note": "Dark plate with pale spots"
   },
   "echinopora-cand-712507482": {
    "view": "wide",
@@ -257,7 +254,7 @@
    "form": "F",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Dark plate edge, corallites not readable"
   },
@@ -327,7 +324,7 @@
    "quality": 2,
    "form": "B",
    "keep": "best",
-   "note": "A Porites branch at the top left edge"
+   "note": "Another coral's branch at the top left edge"
   },
   "echinopora-cand-745206519": {
    "view": "medium",
@@ -408,9 +405,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps out over a lumpy plate: corallites hidden, check Echinopora against Montipora"
+   "note": "Polyps out over a lumpy plate: corallites hidden"
   },
   "echinopora-cand-771851546": {
    "view": "wide",
@@ -418,10 +415,9 @@
    "form": "F",
    "keep": "alt",
    "unsure": [
-    "genus",
     "form"
    ],
-   "note": "Polyps out, algae over part: check Echinopora against Montipora; plating or encrusting"
+   "note": "Polyps out, algae over part; plating or encrusting"
   },
   "echinopora-cand-771851570": {
    "view": "medium",
@@ -429,9 +425,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps out over bumps: corallites hidden, check Echinopora against Montipora"
+   "note": "Polyps out over bumps: corallites hidden"
   },
   "echinopora-cand-771851574": {
    "view": "macro",
@@ -439,9 +435,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyp tentacles cover the corallites: check Echinopora"
+   "note": "Polyp tentacles cover the corallites"
   }
  }
 }

@@ -150,9 +150,9 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Two cleaner shrimps on the vesicles take the eye"
   },
@@ -232,7 +232,7 @@
    "form": "M",
    "keep": "best",
    "multi": true,
-   "note": "Euphyllia colonies fill half the frame"
+   "note": "Other colonies fill half the frame"
   },
   "plerogyra-cand-269397132": {
    "view": "wide",
@@ -240,7 +240,7 @@
    "form": "M",
    "keep": "dup",
    "multi": true,
-   "note": "Euphyllia dominates; the bubble coral is at the bottom"
+   "note": "Another coral dominates; the subject is at the bottom"
   },
   "plerogyra-cand-669936422": {
    "view": "macro",
@@ -269,9 +269,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Hazy, other corals all around; small bubbly polyps may not be Plerogyra"
+   "note": "Hazy, other corals all around; small bubbly polyps"
   },
   "plerogyra-cand-445172214": {
    "view": "wide",
@@ -279,9 +279,9 @@
    "form": "M",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Hazy veil, smeared at 100%; small bubbly polyps may not be Plerogyra"
+   "note": "Hazy veil, smeared at 100%; small bubbly polyps"
   },
   "plerogyra-cand-174802235": {
    "view": "wide",
@@ -289,7 +289,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "crop": [
     0.0,
@@ -297,7 +297,7 @@
     1.0,
     0.9
    ],
-   "note": "Small ridged vesicles look like Physogyra; watermark"
+   "note": "Small ridged vesicles; watermark"
   },
   "plerogyra-cand-634795033": {
    "view": "wide",
@@ -334,9 +334,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Murky and soft; a fungiid-like coral fills the left half"
+   "note": "Murky and soft; another coral fills the left half"
   },
   "plerogyra-cand-684020657": {
    "view": "wide",
@@ -363,9 +363,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small ridged vesicles may point to Physogyra; cyan cast"
+   "note": "Small ridged vesicles; cyan cast"
   },
   "plerogyra-cand-71223892": {
    "view": "wide",
@@ -380,9 +380,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Bumpy small vesicles look unlike Plerogyra; oversharpened"
+   "note": "Bumpy small vesicles; oversharpened"
   },
   "plerogyra-cand-620923193": {
    "view": "wide",
@@ -430,9 +430,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tentacles out among vesicles: may be another genus (Euphyllia-like)"
+   "note": "Tentacles out among vesicles"
   },
   "plerogyra-cand-576329919": {
    "view": "wide",
@@ -474,9 +474,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Translucent pale vesicles, soft; may be another genus"
+   "note": "Translucent pale vesicles, soft"
   },
   "plerogyra-cand-531665940": {
    "view": "macro",

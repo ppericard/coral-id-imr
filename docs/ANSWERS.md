@@ -3038,6 +3038,14 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-09
 
+- **12:53, the coral judging pass: visual criteria only, as for the fish and the sea slugs.** Seeing the coral
+  candidate pass's genus suggestions (#1849): «Je croyais qu'on avais banni un jugement biologique de l'agent
+  !!!!!!!!». Applies to the corals his rule of 2026-11-04 for the fish (judging/FISH.md "Tags": the judge reads what
+  it sees and never the species, taken as given), one rule for every subject (rule S1). Decides: the coral judge never
+  suggests another genus, marks no doubt on the genus and sets no photo aside for what its subject is; the checks
+  refuse a `genus` field and `"unsure": ["genus"]`, the admin drops any older identity suggestion, and the identity
+  judgements already imported are removed. Applied: judging/BRIEF.md "Visual criteria only", judging/schema.json,
+  tools/judging_import.py, tools/judging_cand.py, autosort.js `visualOnly`, data/suggest.json and judging/cand.
 - **08:27, the species of a photo whose identification is not confirmed (REE-395).** «La règle devrait être la même.
   Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance»; to option (a), the
   species level reads a species only for an observation that is Research Grade or identified by the trusted expert,

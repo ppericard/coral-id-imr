@@ -173,9 +173,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Blue cast, soft; dark crust with large holes may be a sponge"
+   "note": "Blue cast, soft; dark crust with large holes"
   },
   "montipora-cand-578451055": {
    "view": "wide",
@@ -183,7 +183,7 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "crop": [
     0.2,
@@ -191,7 +191,7 @@
     1.0,
     1.0
    ],
-   "note": "Radiating ridges on the plates may point to Pachyseris or Merulina"
+   "note": "Radiating ridges on the plates"
   },
   "montipora-cand-578451073": {
    "view": "medium",
@@ -199,9 +199,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Radiating ridges may point to another genus; soft at 100%"
+   "note": "Radiating ridges; soft at 100%"
   },
   "montipora-cand-339698792": {
    "view": "wide",
@@ -215,9 +215,9 @@
     0.8
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Crop removes the logo; white branch tips may point to Acropora"
+   "note": "Crop removes the logo; white branch tips"
   },
   "montipora-cand-345339118": {
    "view": "medium",
@@ -410,31 +410,31 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Bulbous vesicle-like polyps: likely Physogyra or another genus, not Montipora"
+   "note": "Bulbous vesicle-like polyps; keep left to Pierre (identity-based exclusion removed, 2026-12-09)"
   },
   "montipora-cand-230790917": {
    "view": "medium",
    "quality": 2,
    "form": "B",
-   "genus": "Acropora",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Corymbose branches with white tips and axial corallites look like Acropora"
+   "note": "Corymbose branches with white tips; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "montipora-cand-230790926": {
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "Acropora",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Corymbose branches with white tips look like Acropora"
+   "note": "Corymbose branches with white tips; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "montipora-cand-336210184": {
    "view": "wide",
@@ -447,9 +447,9 @@
    "view": "wide",
    "quality": 1,
    "form": "E",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Shallow intertidal sand and algae, no clear coral"
   },
@@ -465,7 +465,7 @@
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Fragment held in a hand out of the water"
   },
   "montipora-cand-177406080": {
@@ -475,9 +475,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Green cast reef scene of Acropora-like tables, blue Millepora-like fingers; subject unclear"
+   "note": "Green cast reef scene of tables and blue fingers; subject unclear"
   },
   "montipora-cand-177406085": {
    "view": "wide",
@@ -486,7 +486,7 @@
    "keep": "dup",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Same mixed scene with a leather coral; subject unclear"
   },
@@ -525,9 +525,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "752 px, hazy; branches may be Acropora"
+   "note": "752 px, hazy"
   },
   "montipora-cand-525086168": {
    "view": "wide",
@@ -536,7 +536,7 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Night shot, blurred; frilly encrusting colony among other corals"
   },
@@ -552,7 +552,7 @@
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Fragment held in a hand out of the water"
   },
   "montipora-cand-175493947": {
@@ -641,7 +641,7 @@
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Colony held in a hand out of the water"
   },
   "montipora-cand-379826266": {
@@ -663,9 +663,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Murky green water, soft over the frame; branches may be Acropora"
+   "note": "Murky green water, soft over the frame"
   },
   "montipora-cand-270753223": {
    "view": "wide",

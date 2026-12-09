@@ -109,7 +109,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Pale coral half buried in sand; the subject is hard to read"
   },
@@ -198,9 +198,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tiered plates with polyps out; Turbinaria possible"
+   "note": "Tiered plates with polyps out"
   },
   "duncanopsammia-cand-227577462": {
    "view": "wide",
@@ -259,9 +259,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Blue polyps beside a soft coral; genus not certain"
+   "note": "Blue polyps beside a soft coral"
   },
   "duncanopsammia-cand-574305218": {
    "view": "wide",
@@ -269,9 +269,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Strong blue cast; plating colony, Turbinaria possible"
+   "note": "Strong blue cast; plating colony"
   },
   "duncanopsammia-cand-245793226": {
    "view": "wide",
@@ -310,39 +310,39 @@
    "polyps": true,
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Columns rather than plates; Tubastraea or Turbinaria possible"
+   "note": "Columns rather than plates"
   },
   "duncanopsammia-cand-771850079": {
    "view": "wide",
    "quality": 2,
    "form": "F",
-   "genus": "Turbinaria",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thin plate with scattered protruding corallites: looks like Turbinaria, not Duncanopsammia"
+   "note": "Thin plate with scattered protruding corallites; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "duncanopsammia-cand-771850087": {
    "view": "medium",
    "quality": 2,
    "form": "F",
-   "genus": "Turbinaria",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thin plate with scattered protruding corallites: looks like Turbinaria, not Duncanopsammia"
+   "note": "Thin plate with scattered protruding corallites; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "duncanopsammia-cand-771850095": {
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "Turbinaria",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "One corallite with short tentacles on a plate: looks like Turbinaria"
+   "note": "One corallite with short tentacles on a plate; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   }
  }
 }

@@ -14,9 +14,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tentacles out over the colony; Galaxea not certain"
+   "note": "Tentacles out over the colony"
   },
   "galaxea-cand-269731330": {
    "view": "wide",
@@ -103,9 +103,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Cyan cast, fish in front; Galaxea not certain at this distance"
+   "note": "Cyan cast, fish in front"
   },
   "galaxea-cand-175110789": {
    "view": "wide",
@@ -113,9 +113,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Cyan cast; Galaxea not certain at this distance"
+   "note": "Cyan cast"
   },
   "galaxea-cand-607127827": {
    "view": "wide",
@@ -143,9 +143,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tentacles fully out on sand; genus not certain"
+   "note": "Tentacles fully out on sand"
   },
   "galaxea-cand-392975433": {
    "view": "wide",
@@ -205,9 +205,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Green tentacle tips over the colony; date stamp; genus not certain"
+   "note": "Green tentacle tips over the colony; date stamp"
   },
   "galaxea-cand-131279860": {
    "view": "macro",
@@ -221,7 +221,7 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Long sweeper tentacles over the polyps"
   },
@@ -231,9 +231,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tentacles fully out at night; genus not certain"
+   "note": "Tentacles fully out at night"
   },
   "galaxea-cand-605608107": {
    "view": "wide",
@@ -300,7 +300,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Soft; orange sponges beside the colony"
   },
@@ -366,9 +366,9 @@
    "form": "B",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Branching colony with long spiny tentacles and white tufts: check Galaxea"
+   "note": "Branching colony with long spiny tentacles and white tufts"
   },
   "galaxea-cand-771750284": {
    "view": "wide",
@@ -376,10 +376,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus",
     "multi"
    ],
-   "note": "Long spiny tentacles and white tufts: check Galaxea; a large plate coral fills the top of the frame"
+   "note": "Long spiny tentacles and white tufts; a large plate coral fills the top of the frame"
   },
   "galaxea-cand-771750304": {
    "view": "macro",
@@ -387,9 +386,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Septa hidden by long tentacles: check Galaxea"
+   "note": "Septa hidden by long tentacles"
   },
   "galaxea-cand-771750314": {
    "view": "macro",
@@ -397,9 +396,9 @@
    "form": "x",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Soft close-up, septa hidden: check Galaxea"
+   "note": "Soft close-up, septa hidden"
   },
   "galaxea-cand-771750321": {
    "view": "macro",
@@ -407,9 +406,9 @@
    "form": "B",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "One branch with long tentacles: check Galaxea"
+   "note": "One branch with long tentacles"
   },
   "galaxea-cand-772491870": {
    "view": "wide",

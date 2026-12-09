@@ -139,9 +139,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small orange polyp, smooth tentacles; Heliofungia not certain"
+   "note": "Small orange polyp, smooth tentacles"
   },
   "heliofungia-cand-437182912": {
    "view": "wide",
@@ -149,9 +149,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Orange disc with red-tipped short tentacles; watermark; genus not certain"
+   "note": "Orange disc with red-tipped short tentacles; watermark"
   },
   "heliofungia-cand-474990317": {
    "view": "medium",
@@ -165,14 +165,14 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Coral held in a hand"
   },
   "heliofungia-cand-475152351": {
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Bleached disc held by a hand"
   },
   "heliofungia-cand-469859056": {
@@ -266,7 +266,7 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A long-spined sea urchin takes half the frame"
   },
   "heliofungia-cand-693755221": {
