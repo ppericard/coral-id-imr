@@ -14,6 +14,55 @@ D2..., in order of first appearance in this extract.
 moment, et leurs taux de réussite moyen ne sont pas ceux qu'on attend du moteur». The bracket was served on 2026-12-07
 20:41 to answer it. This reading says whether it does.
 
+**Labels (rule W11).** [measured]: computed on the log read on 2026-12-10 at about 06:50 Manila, newest row 2026-12-09
+23:44, by [tools/studies/ree395/bracket-real/read.js](../../tools/studies/ree395/bracket-real/README.md) (its aggregates in
+`results.json` beside it). [code]: read in the repository at `fffcff36`. [inferred]: this note's reading of a measure.
+Points are percentage points of the chance of a right answer.
+
+## Summary
+
+1. **What the log holds** [measured]. Under `SEL_V` 4 (the bracket served), 4,157 quiz answers from 6 devices, from
+   2026-12-08 13:02 to 2026-12-09 23:44. **Every question the bracket chose is a fish question of 2026-12-09**: 3,542
+   of them, 5 devices. No coral player has played the quiz since 2026-12-06 (128 coral answers under `SEL_V` 4, all from
+   the Duel tab, which keeps the baseline rule); no sea slug answer. Rule L11's gate is reached by count (4,157 answers,
+   6 devices with 100 or more), but the reading is one subject and one day.
+2. **Question 1, does the bracket hit its aim? Partly: 1 of the 4 devices read** [measured]. Where an offer was in the
+   band, the mean `pd` − target is −0.021 (D6), −0.046 (D7), +0.051 (D8) and +0.036 (D4, 33 rows); D2 (27 rows) is not
+   read alone (+0.056). Declared: "no" when none or one of five hits; with four devices read, one hit is reported as
+   "partly", at the edge of "no". The rule does what it is built to do where it can: when two offers straddle the
+   target and are mixed, the planned chance `pp` averages the target within 0.005 for every device; but that happens on
+   22% of the in-band questions only, the rest have an offer on one side only (`pp` − target from −0.04 to +0.05), and the
+   gap of question 2 adds on top.
+3. **Pierre's question, the success rates** [measured]. Over all the bracket's questions, the right rate minus the aim is
+   −2.6 points (D6, 1,602 questions) and −5.9 (D7, 1,205) for the two devices that play most, and +6.3 (D8), +8.1 (D4)
+   and +15.5 (D2) for the three lighter ones. The scorer is calibrated on these rows (right − `pd` within ±1 point for
+   D6, D7, D8 where an offer was in the band): the success rates are off the aim because of what is served, not because
+   the prediction is wrong. For D6 and D7, 29% and 37% of the questions were served more than 10 points under the target.
+4. **Question 2 (D1), the gap between the two predictions** [measured]. On 4,090 answers scored by the state (6 devices),
+   `pd` − `pp` has a mean of +0.015 (90% interval +0.013 to +0.017) but a mean absolute size of 0.059, from −0.08 (10th
+   centile) to +0.11 (90th); 47% of answers differ by 5 points or more. **Its sign depends on the format**: the bracket
+   plans 4-name questions 3.8 points harder than the state expects (+0.038; Find the X +0.042, exam +0.078), and 2-choice
+   questions 2.3 to 2.5 points easier (an Again −0.024, a duel slipped in −0.023, 4 names with 2 plausible −0.025; the
+   coral Duel tab −0.021). Per device the mean absolute gap is 0.025 to 0.069 and material (0.05 or more) for D6, D7 and
+   D8; D8's signed mean is +0.043. Control: the 68 `SEL_V` 4 answers scored before the switch-on have a gap of exactly 0.
+   `pd` predicts the answers better than `pp` for 4 of 6 devices (log-loss).
+5. **What the gap does to the band** [measured, the served offer only]. Of the 2,388 offers the bracket served inside the
+   band by `pp`, 544 (23%) are outside it by `pd` (215 above, 329 below); of the 789 served below the band by `pp`, 287
+   (36%) are inside it by `pd`.
+6. **Question 3, units and formats** [measured]. By format (fish): 4 names with 2 plausible choices are served under the
+   aim (`pd` − target −0.092, 375 answers); 4 names (−0.027), an Again (−0.026), a duel slipped in (+0.025) and typed
+   (+0.024) are within 0.03. By unit, of 34 fish units with 20 answers from 2 devices, 19 are served under the aim
+   (Emperors −0.17, Filefishes −0.15, Angelfishes −0.14, Snappers −0.12, Wrasses −0.12), 6 at it and 9 over it
+   (Trumpetfishes +0.11, Shrimpfishes +0.09, Moorish Idol +0.08).
+7. **D2, a unit out of reach is still served: yes** [measured]. 30.4% of the bracket's ordinary draws had every offer
+   under the band (`bf` `hard`; 90% interval 29.0 to 31.9%): 40% of D7's draws, 31% of D6's, 18% of D8's. An Again and a
+   duel never are (the rule holds them back). These questions are answered right 70% (D6) and 75% (D7) of the time
+   against the devices' mean targets of 0.81 and 0.84, and the state expected 0.67 and 0.69 of them.
+8. **For step 2** [inferred]. Reading `pd` in the bracket removes a bias whose sign is the format's (4 names planned too
+   hard, 2 choices too easy) and would put about a third of today's out-of-reach questions back in the band. It does not
+   remove the unit-first draw's questions that no offer can bring to the aim (D2), nor the one-sided picks: with three
+   offers of one unit and format, the band is straddled on a fifth of the questions only.
+
 ## 1. Declared before reading the log (rule L11)
 
 This section was committed before any row of the log was read for this study. Later sections do not change it; a
@@ -93,3 +142,214 @@ departure from it is named where it happens.
 A served rule's effect on learning is not read here (rule L11: no simulation and no replay decides it; the comparison,
 PR #1822, section 4.5). The device is the player's stand-in: one player may use several devices. `pd` is the prediction
 the device scored with; whether it is right is the scorer's question, read here only as right − `pd`.
+
+## 2. The rows read
+
+- **The extract** [measured]: sheet rows 11000 to 15912 (2026-12-05 to 2026-12-09 23:44 Manila), read on 2026-12-10 at
+  about 06:50. Answers with a selection record: `SEL_V` 2, 506 (3 devices, 12-05 to 12-06); `SEL_V` 3, 243 (2 devices,
+  12-06 08:39 to 12-09 19:44: one device still on an older build on 12-09); `SEL_V` 4, 4,157 (6 devices, 12-08 13:02 to
+  12-09 23:44).
+- **By subject** [measured]: under `SEL_V` 4, the coral answers are 128 Duel-tab duels from one device (12-08 and 12-09);
+  every coral quiz answer of the extract is from 12-05 and 12-06. Every fish answer under `SEL_V` 4 is from 2026-12-09
+  (draw 2,743, Again 728, duel slipped in 178, exam 127, open 108, Find the X 70, comeback 63, custom 12). No sea slug
+  answer. So questions 1 and 3 read the fish only, and one day of play.
+- **The bracket's rows** (section 1.1) [measured]: 3,542, 5 devices (D2 192, D4 61, D6 1,602, D7 1,205, D8 482). By
+  kind: a bracket 532, one side 1,814, `hard` 806, `easy` 389, `gap` 1. By route: draw 2,651 (388 bracket, 1,198 one
+  side, 806 hard, 258 easy, 1 gap), Again 713 (115, 524, 0, 74), duel slipped in 178 (29, 92, 0, 57). The kind
+  recomputed from `of`, `t` and `ta` agrees with the logged `bf` on every row (no in-band row recomputed out of the band).
+- **The switch-on** [measured]: every answer with both `pp` and `pd` after 2026-12-09 11:21 is scored under the state's
+  rules version, and none scored under it is earlier: the time and the rules version split the rows the same way.
+- **The gate** (rule L11's default) [measured]: reached by count, 4,157 answers under `SEL_V` 4 from 6 devices with 100
+  or more each. Not reached in spirit [inferred]: one subject, one day, and two devices hold 80% of the bracket's rows.
+- **Departures from section 1** (named here, decided after the declaration and before the reading): two more column
+  blocks were read, L (Choices: `fmtOf` needs the number of choices to tell an Again from 4 names) and Q to W (the
+  Subject column R came back inline from the connector, so it was read again in a block saved to a file; Q Retyped
+  right, S Rank, T and U taxa, V Species shown and W Scoring hold no name). Question 1's "yes / partly / no" counted
+  devices "of five"; four devices could be read.
+
+## 3. Question 1: the bracket against its aim
+
+Per device, the bracket's rows; "in band": an offer was within T ± 0.10. Target: `ta` where logged (193 of D6's
+in-band rows, 167 of D7's, 16 of D8's, 2 each of D2's and D4's), else `t` [measured].
+
+| Device | Bracket rows | In band (bracketed) | `pd` − target, in band (90%) | `pp` − target, in band | Verdict | Right − target, in band | Right − `pd`, in band |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D2 | 192 | 27 (4) | +0.056 (+0.029, +0.082) | +0.044 | not read (27 rows) | +0.100 | +0.044 |
+| D4 | 61 | 33 (8) | +0.036 (+0.010, +0.063) | +0.018 | misses | +0.093 | +0.057 |
+| D6 | 1,602 | 1,136 (247) | −0.021 (−0.026, −0.017) | −0.016 | **hits** | −0.012 | +0.010 |
+| D7 | 1,205 | 824 (195) | −0.046 (−0.051, −0.041) | −0.030 | misses | −0.054 | −0.008 |
+| D8 | 482 | 326 (78) | +0.051 (+0.044, +0.059) | +0.017 | misses | +0.042 | −0.009 |
+
+- **Where two offers were mixed**, the mean `pp` − target is −0.005 (D2), +0.003 (D4), +0.002 (D6), +0.003 (D7), +0.005
+  (D8): the rule's expectation holds on its own prediction [measured]. Where only one side was in the band, `pp` −
+  target is +0.053, +0.022, −0.021, −0.040 and +0.020 [measured]. The bracket's miss of the aim, on `pp`, comes from the
+  one-sided picks; on `pd`, the gap of question 2 adds to it (D8: +0.017 on `pp`, +0.051 on `pd`).
+- **The realised right rate over all the bracket's rows** [measured]:
+
+| Device | Right rate (90%) | Mean target | Right − target | `pd` − target | `pd` under target − 0.10 | `pd` over target + 0.10 | `pd` 10th–90th centile | `bf` `hard` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D2 | 0.906 (0.866, 0.935) | 0.751 | +0.155 | +0.156 | 1% | 86% | 0.83–0.96 | 1% |
+| D4 | 0.836 (0.744, 0.899) | 0.755 | +0.081 | +0.077 | 5% | 46% | 0.69–0.94 | 5% |
+| D6 | 0.787 (0.769, 0.803) | 0.813 | −0.026 | −0.041 | 29% | 8% | 0.64–0.89 | 23% |
+| D7 | 0.777 (0.756, 0.796) | 0.836 | −0.059 | −0.072 | 37% | 3% | 0.64–0.87 | 30% |
+| D8 | 0.824 (0.793, 0.850) | 0.761 | +0.063 | +0.052 | 8% | 34% | 0.68–0.91 | 15% |
+- **Pierre's question** [inferred from the two tables]: the two devices that play most are still under the aim, the
+  three lighter ones over it. On these rows the scorer is not the cause (right − `pd` within ±1 point for D6 to D8 in
+  the band); what is served is. Under the aim: the draws with no offer in reach (`hard`, question 3) and the one-sided
+  picks below the target. Over it: the lighter devices' offers all above the band (D2: 86% of its questions more than
+  10 points over the target) and the one-sided picks above it.
+- **What the baseline would have served** (the first offer, `of`'s first chance, against the `pp` served) [measured]:
+  D2 +0.165 → +0.152, D4 +0.066 → +0.057, D6 −0.068 → −0.052, D7 −0.105 → −0.084, D8 +0.009 → +0.006. The bracket
+  moves the planned chance 1 to 2 points toward the target: its three offers of one unit and one format differ little.
+  75 of D6's and 138 of D7's rows carry an `r0` (an Again or a duel the baseline would have served and the bracket did
+  not).
+- **`SEL_V` 3 against 4** [measured]: only D4 has 30 rows under both (36 and 61): `pd` − target +0.019 → +0.077, right −
+  target +0.144 → +0.081. One device: whether the right rate moved toward the aim cannot be read. D3 (159 rows under
+  `SEL_V` 3 only): `pd` − target −0.103, right − target −0.077.
+- **After a miss** [measured]: of the two answers that follow a miss, 39% (D2), 50% (D4), 46% (D6), 44% (D7) and 43%
+  (D8) are an Again or a duel slipped in, under `SEL_V` 4; 43% for D3 under `SEL_V` 3. The diagnosis of 2026-12-07
+  (REE-374) gave 39% Again and 20% duel for the corals under an older version; the subjects differ, so the two are not
+  compared [inferred].
+
+## 4. Question 2 (D1): the planned prediction against the scored one
+
+`pd` − `pp` on the 4,090 answers scored by the player state (6 devices; 4,030 fish, 60 coral Duel-tab duels), every
+route [measured]. Positive: the state expects more success than the bracket planned.
+
+| | Answers | Devices | Mean (90%) | Mean absolute | Logit | 10th–90th centile | Material |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| All, state | 4,090 | 6 | +0.015 (+0.013, +0.017) | 0.059 | +0.09 | −0.08 to +0.11 | yes (absolute) |
+| The bracket's rows | 3,542 | 5 | +0.015 (+0.013, +0.017) | 0.060 | +0.09 | −0.08 to +0.11 | yes |
+| Control: `SEL_V` 4, before the state | 68 | 1 | 0 (every row) | 0 | 0 | 0 to 0 | no |
+
+**By format** (`core.js` `fmtOf`) [measured]:
+
+| Format | Answers | Devices | Mean (90%) | Mean absolute | Logit | 10th–90th centile |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 names (k4) | 2,171 | 6 | +0.038 (+0.035, +0.041) | 0.067 | +0.21 | −0.06 to +0.14 |
+| 4 names, 2 plausible (k2) | 400 | 5 | −0.025 (−0.029, −0.020) | 0.048 | −0.15 | −0.10 to +0.04 |
+| Again | 728 | 6 | −0.024 (−0.027, −0.021) | 0.047 | −0.14 | −0.09 to +0.05 |
+| Duel slipped in (qduel) | 178 | 5 | −0.023 (−0.028, −0.018) | 0.040 | −0.15 | −0.08 to +0.03 |
+| Duel tab (coral) | 60 | 1 | −0.021 (−0.029, −0.013) | 0.034 | −0.16 | −0.07 to +0.03 |
+| Typed | 420 | 6 | +0.011 (+0.005, +0.016) | 0.055 | +0.12 | −0.08 to +0.09 |
+| Find the X | 70 | 5 | +0.042 (+0.022, +0.062) | 0.082 | +0.18 | −0.07 to +0.17 |
+| Exam | 53 | 4 | +0.078 (+0.062, +0.095) | 0.081 | +0.69 | 0.00 to +0.16 |
+
+**By route** [measured]: draw +0.028 (2,743, absolute 0.065), Again −0.024 (728), duel −0.022 (238, both kinds), exam
++0.063 (127), open −0.020 (109), Find the X +0.042 (70), comeback +0.009 (63).
+
+**By subject** [measured]: fish +0.016 (4,030, absolute 0.060); corals −0.021 (60 Duel-tab answers, one device), too
+few for more.
+
+**By device** [measured]:
+
+| Device | Answers | Mean (90%) | Mean absolute | 10th–90th | Material | Right − `pp` | Right − `pd` | Log-loss `pp` | Log-loss `pd` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| D2 | 298 | −0.003 (−0.007, 0) | 0.025 | −0.04 to +0.04 | no | −0.007 | −0.004 | 0.279 | 0.287 |
+| D4 | 104 | +0.011 (+0.001, +0.021) | 0.047 | −0.07 to +0.08 | no | +0.014 | +0.003 | 0.446 | 0.439 |
+| D5 | 86 (60 coral) | −0.015 (−0.024, −0.006) | 0.040 | −0.07 to +0.05 | no | +0.133 | +0.147 | 0.282 | 0.299 |
+| D6 | 1,736 | +0.012 (+0.009, +0.015) | 0.060 | −0.08 to +0.10 | yes | +0.030 | +0.018 | 0.507 | 0.493 |
+| D7 | 1,284 | +0.014 (+0.010, +0.018) | 0.065 | −0.09 to +0.12 | yes | +0.029 | +0.016 | 0.525 | 0.510 |
+| D8 | 582 | +0.043 (+0.037, +0.049) | 0.069 | −0.05 to +0.16 | yes | +0.064 | +0.021 | 0.467 | 0.452 |
+
+- **Which one the answers follow** [measured]: `pd` has the lower log-loss for 4 of 6 devices (D4, D6, D7, D8);
+  `pp` for D2 and D5 (D5's answers are mostly the coral Duel tab's). Both under-predict the three busiest devices slightly,
+  `pp` more (right − `pp` +3.0, +2.9, +6.4 points against right − `pd` +1.8, +1.6, +2.1 for D6, D7, D8).
+- **The band, read on each** [measured; only the served offer's `pd` is known, not the other offers']:
+
+| Served offer by `pp` | Then by `pd`: in the band | under it | over it |
+| --- | --- | --- | --- |
+| In the band (2,388) | 1,844 | 329 | 215 |
+| Under the band (789) | 287 | 497 | 5 |
+| Over the band (365) | 56 | 0 | 309 |
+
+- **Why the sign follows the format** [code, inferred]: `pp` is `plannedP`, the scorer of before the switch-on with its
+  plausible-choices guess, its format offsets, the old photo ratings and mix-up cost, fed the state's ability on a mapped
+  scale (`model.js` `plannedP`, `quiz.js` `selPP`); `pd` is the state's chance with its own format, unit and species
+  parts (#1846). The two disagree most on the format: the old offsets for 4 names and for 2 choices are not the state's
+  format level. That is the reading of a sign by format; this note does not take `plannedP` apart term by term.
+
+## 5. Question 3: units and formats under or over the aim; a unit out of reach
+
+**By format** (fish, the bracket's rows; under / over at ∓0.03 on `pd` − target) [measured]:
+
+| Format | Answers | Devices | `pd` − target | `pp` − target | Right − target | `hard` | `easy` | Flag |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 names (k4) | 1,937 | 5 | −0.027 | −0.069 | −0.008 | 36% | 10% | at |
+| 4 names, 2 plausible (k2) | 375 | 3 | −0.092 | −0.068 | −0.024 | 21% | 2% | **under** |
+| 4 names, 3 plausible (k3) | 10 | 1 | −0.153 | −0.269 | −0.332 | 90% | 0% | too few |
+| Again | 713 | 5 | −0.026 | −0.002 | −0.036 | 0% | 10% | at |
+| Duel slipped in | 178 | 5 | +0.025 | +0.048 | +0.032 | 0% | 32% | at |
+| Typed | 329 | 5 | +0.024 | +0.020 | −0.004 | 6% | 17% | at |
+
+**By unit** (34 fish units with 20 answers from 2 devices) [measured]: 19 under, 6 at, 9 over.
+
+| Unit | Answers | Devices | `pd` − target | `pp` − target | Right − target | `hard` | `easy` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Emperors | 107 | 5 | −0.170 | −0.130 | −0.098 | 50% | 6% |
+| Filefishes | 84 | 5 | −0.148 | −0.128 | −0.142 | 49% | 4% |
+| Angelfishes | 88 | 5 | −0.137 | −0.055 | −0.084 | 24% | 7% |
+| Snappers | 150 | 4 | −0.118 | −0.099 | −0.090 | 33% | 1% |
+| Wrasses | 129 | 4 | −0.116 | −0.106 | −0.108 | 40% | 4% |
+| Lizardfishes | 104 | 5 | −0.115 | −0.027 | −0.046 | 15% | 11% |
+| Soapfishes | 84 | 4 | −0.095 | −0.148 | −0.082 | 61% | 4% |
+| Coral breams | 120 | 5 | −0.092 | −0.086 | −0.102 | 41% | 10% |
+| Surgeonfishes | 100 | 5 | −0.087 | −0.014 | −0.145 | 13% | 7% |
+| Groupers | 105 | 4 | −0.084 | −0.071 | −0.106 | 26% | 6% |
+| Squirrelfishes | 90 | 5 | −0.080 | −0.104 | −0.086 | 43% | 7% |
+| Rabbitfishes | 110 | 5 | −0.072 | −0.090 | −0.089 | 33% | 2% |
+| Cardinalfishes | 110 | 5 | −0.059 | −0.071 | −0.053 | 34% | 10% |
+| Species s429 | 38 | 2 | −0.058 | −0.082 | −0.093 | 26% | 0% |
+| Goatfishes | 105 | 5 | −0.044 | −0.059 | −0.117 | 24% | 3% |
+| Puffers | 95 | 5 | −0.035 | −0.058 | +0.016 | 33% | 5% |
+| Species s323 | 22 | 2 | −0.035 | −0.141 | −0.115 | 55% | 0% |
+| Sandperches | 96 | 5 | −0.034 | −0.051 | +0.060 | 25% | 9% |
+| Damselfishes | 91 | 5 | −0.032 | −0.021 | −0.019 | 10% | 9% |
+| Triggerfishes, Soldierfishes, Boxfishes, Anthias, Sweetlips, Butterflyfishes | 82 to 124 each | 4 to 5 | −0.016 to +0.019 | | | | |
+| Barracudas | 81 | 4 | +0.036 | −0.040 | +0.045 | 14% | 7% |
+| Parrotfishes | 94 | 5 | +0.038 | −0.008 | +0.077 | 15% | 14% |
+| Fusiliers | 87 | 5 | +0.041 | −0.025 | +0.073 | 17% | 8% |
+| Lionfishes | 62 | 4 | +0.043 | +0.003 | +0.143 | 5% | 8% |
+| Sweepers | 86 | 5 | +0.055 | −0.027 | +0.102 | 13% | 5% |
+| Spadefishes | 65 | 4 | +0.067 | −0.031 | +0.080 | 15% | 5% |
+| Moorish Idol | 71 | 4 | +0.083 | +0.052 | +0.115 | 0% | 25% |
+| Shrimpfishes | 67 | 4 | +0.093 | +0.073 | +0.175 | 2% | 43% |
+| Trumpetfishes | 72 | 5 | +0.108 | +0.043 | +0.143 | 7% | 35% |
+
+(The units' ids are the fish game's, `fish:family:<name>`; the two species are the game's anonymous species ids.)
+
+**Out of reach (D2)** [measured]:
+
+- By route: the ordinary draw's questions are `hard` 30.4% of the time (806 of 2,651; 90% 29.0 to 31.9%); an Again 0
+  of 713 and a duel slipped in 0 of 178 (an Again or a duel with every offer under the band is not served, `model.js`
+  `bracketServes`).
+- By device, the ordinary draw: D7 40% (359 of 894), D6 31% (372 of 1,184), D8 18% (70 of 380), D4 7% (3 of 41), D2 1%
+  (2 of 152). **A unit out of reach is still served: yes**, for every device read.
+- These questions are answered right 70% (D6), 75% (D7) and 83% (D8) of the time, the state expected 0.67, 0.69 and
+  0.71, against the devices' mean targets of 0.81 (D6), 0.84 (D7) and 0.76 (D8): under the aim for D6 and D7, and the
+  state under-predicts them by 3 to 6 points.
+- The units most often `hard`, all through the ordinary draw: Emperors (54 of 107), Wrasses (52 of 129), Soapfishes (51
+  of 84), Coral breams (49 of 120), Snappers (49 of 150), Filefishes (41 of 84), Squirrelfishes (39 of 90).
+
+## 6. What it means for the next steps [inferred]
+
+- **Step 2 (the served rule reads the state)** has its figures: a mean gap of +1.5 points but a mean size of 5.9, its
+  sign set by the format (4 names +3.8, 2 choices −2.3 to −2.5), material for the three busiest devices. Reading `pd`
+  would move 23% of today's in-band offers out of the band and 36% of today's below-band offers into it (served offers
+  only). The regression after step 2 is this reading again, on the same columns.
+- **What step 2 cannot fix**: the one-sided picks (78% of the in-band questions; three offers of one unit and format
+  rarely straddle the target) and the unit drawn first (30% of the ordinary draws out of reach). Both are PR 9's and
+  PR 10's (D2 of the status review), not the prediction's.
+- **The corals and the sea slugs are not read.** The coral players have not played the quiz under the bracket. The
+  reading needs a second look when they have, at the same gate (the Data issue the status review asks for).
+- **Two devices hold 80% of the bracket's rows.** "Per player" here means mostly two players on one day.
+
+## 7. Limits
+
+- One subject, one day, five devices for questions 1 and 3; six devices, mostly fish, for question 2.
+- The intervals treat a device's answers as independent; they are not (one session, one unit drawn several times), so
+  they are too narrow [inferred]. The verdicts read the means, as declared.
+- `of`, `pp`, `pd`, `t` and `ta` are logged to 0.01; the kind read back from them agrees with every logged `bf`.
+- The served offer's `pd` is known; the other offers' are not, so what the bracket would have served on `pd` is not
+  computed here (section 4's band table is about the served offer only).
+- The device is the player's stand-in; the Name column was not read.
