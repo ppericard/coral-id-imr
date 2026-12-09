@@ -260,6 +260,8 @@ test('the auto-sort keeps its tree* names: no retired fish* name of autosort.js 
     // change (rule D3); tests/montcovtile.test.js lists the retired montage names to check they are gone.
     if (f === 'tests/treenames.test.js' || f === 'core.js' || f.startsWith('core/') || f === 'tools/sync/Code.gs') continue;
     if (f === 'tests/montcovtile.test.js') continue;
+    // the frozen engine baselines (tools/baseline/README.md): a commit's core.js and model.js byte for byte, comments included
+    if (/^tools\/baseline\/v\d+\//.test(f)) continue;
     const L = lines(fs.readFileSync(path.join(ROOT, f), 'utf8'));
     for (const n of Object.keys(AUTOSORT))
       if (!(AUTOSORT_OWN[f] || []).includes(n) && L.some(l => word(n).test(l))) bad.push(`${f}: ${n} (now ${AUTOSORT[n]})`);

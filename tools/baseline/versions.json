@@ -1,0 +1,55 @@
+{
+  "about": "The frozen engine baselines (tools/baseline/README.md): per version, the main commit its files were copied from, each file's SHA-256 and git blob id (the same blob as that commit's), the cuts of model.js that make its selectors callable outside the app (load.js selectors), and the hashes of its outputs on the made-up log and offers of pin.js, recorded on that commit's own core.js and model.js before the copy. Never edit a version: cut a new one.",
+  "v1": {
+    "what": "Today's engine before the player state's switch-on: the Elo scorer with its step sizes (ELO), the response time's weight (rtWeight, RTIME), the opening hold's expectation (holdE) and step (holdNext, INTRO), the full replay (replayProgress), the rules versions as they stood (corals 18, fish 11, sea slugs 8; the player state switched off), today's draw (drawW, photoSet), the selection in shadow (selectors A and B) and the bracket served (bracketPick, SEL_V 4, SERVE 1).",
+    "commit": "4dde8d58287570422d6bd40fd91f6375b8003dda",
+    "date": "2026-12-08",
+    "files": {
+      "core.js": {
+        "from": "core.js",
+        "sha256": "dabe558fdf99ea291aac9aa9868111ed97f28a29240550144b8a5a5ef6314986",
+        "blob": "2008a63215b35b0351f15b09800962758638ad24"
+      },
+      "model.js": {
+        "from": "model.js",
+        "sha256": "320935e78292a248a40c13be7e6e820520226fa55cc21506557d3264950d7d45",
+        "blob": "3ebd0fab2983d464865392b09ecd569d453da649"
+      }
+    },
+    "selectors": {
+      "cuts": [
+        ["const INTRO = {", "\nlet INTROS"],
+        ["const holdNext = ", "\n// The expectation the hold reads"],
+        ["const sig = ", "\n// A photo"],
+        ["const SHADOW = 1;", "\n// Player ability per genus"]
+      ],
+      "names": [
+        "INTRO",
+        "holdNext",
+        "sig",
+        "SHADOW",
+        "SEL_V",
+        "SHADOW_K",
+        "SHADOW_OBS",
+        "SHADOW_BAND",
+        "SHADOW_WIDE",
+        "fullP",
+        "seededRng",
+        "seedOf",
+        "rngIdx",
+        "aimLogit",
+        "shadowUnitW",
+        "selectA",
+        "selectB",
+        "SERVE",
+        "bracketPick",
+        "servedChances",
+        "bracketServes"
+      ]
+    },
+    "pins": {
+      "scorer": "8d4d04a7d65261fa56d6cee95162e0e89e04d44503d2cd45fa7f7e71ebc35cd9",
+      "selectors": "79d6d579648e8111ab2de1f5cdddef7455745033f641004dcd5e1861f5825e50"
+    }
+  }
+}

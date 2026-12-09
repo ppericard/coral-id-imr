@@ -361,6 +361,88 @@
    "form": "B",
    "keep": "best",
    "note": "Algae and other life among the branches"
+  },
+  "merulina-cand-771874807": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt"
+  },
+  "merulina-cand-771874799": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "A brain coral and other corals at the lower edge"
+  },
+  "merulina-cand-771874810": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt"
+  },
+  "merulina-cand-771874821": {
+   "view": "medium",
+   "quality": 3,
+   "form": "F",
+   "keep": "best"
+  },
+  "merulina-cand-771874834": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "merulina-cand-771873086": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt"
+  },
+  "merulina-cand-771872901": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "merulina-cand-771873081": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "merulina-cand-771873075": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "merulina-cand-771849961": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "merulina-cand-771849953": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "merulina-cand-771849959": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "merulina-cand-771849982": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
   }
  }
 }
