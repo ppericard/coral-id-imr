@@ -698,7 +698,7 @@ test('the sheet: the replay units over one cache value are kept in parts; the st
   assert.strictEqual(m.n.fish, 0);
   s.ctx.subjStRefresh_();
   assert.strictEqual(key().length, 1);
-  assert.match(String(s.cache[key()[0]]), /^#\d+$/, 'kept in parts');
+  assert.match(String(s.cache[key()[0]]), /^#\d+@[0-9a-z]+$/, 'kept in parts');
   assert.strictEqual(s.ctx.subjStKept_('fish'), '', "the base's structure: the empty stamp, read");
   // A structure Publish, read by the 15-minute trigger: the board reads its stamp.
   m.cur = PAIRS;
@@ -711,7 +711,7 @@ test('the sheet: the replay units over one cache value are kept in parts; the st
   assert.strictEqual(JSON.stringify(x), JSON.stringify({gen: gen1, st: st1}));
   // A part gone: read as missing (never a part for the whole), made again at the next call.
   const k = key().find(k => k.endsWith(':' + C.structFp(S, PAIRSK)));
-  delete s.cache[k + '#1'];
+  delete s.cache[Object.keys(s.cache).find(x => x.startsWith(k + '#1@'))];
   assert.strictEqual(s.ctx.subjStKept_('fish'), null);
   assert.strictEqual(s.ctx.subjRpl_('fish').st, st1);
   assert.strictEqual(m.n.fish, n1 + 1);
