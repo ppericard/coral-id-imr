@@ -2,8 +2,9 @@ require('./slot.js').testGuard();
 // The player state's switch-on plumbing (docs/LEARNING.md "The player state", its switch; the decision of 2026-12-08,
 // docs/decisions/2026-12-08-player-state-served.md): the model the sheet serves, the readers on its scale, the
 // first-launch priors, the sea slugs' start, the record's parts through merges and lighter saves, and the switch itself,
-// off in every subject. With it off, everything is as before, byte for byte; with it on (here only), every reader reads
-// the state through one map.
+// on in every subject from its rules version (docs/decisions/2026-12-08-player-state-switched-on.md). Under the rules
+// before it, everything is as before, byte for byte; under the rules in force, every reader reads the state through one
+// map.
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -67,31 +68,62 @@ const PM = Object.fromEntries(
 // Two accounts' progress merged (core.js mergeUsers, which merges each subject's records with mergeUserP).
 const PK = 'reefid-sync-coral-progress';
 const mergeAcc = (A, B) => JSON.parse(C.mergeUsers({[PK]: JSON.stringify(A)}, {[PK]: JSON.stringify(B)})[PK]);
-// The switch on for one subject, in a test only: a rules version that says state: true appended, then taken away.
+// The switch as the rules in force set it (RVS 19, FISH_RVS 12, SEASLUG_RVS 9: the decision of 2026-12-08,
+// docs/decisions/2026-12-08-player-state-switched-on.md): fn gets the subject's rules version in force.
 function withOn(sid, fn) {
-  const L = C.rvsOf(sid),
-    e = {v: C.rvOf(sid) + 1, at: '2026-12-08', why: 'test', msg: null, state: true};
-  L.push(e);
-  try {
-    return fn(e.v);
-  } finally {
-    L.splice(L.indexOf(e), 1);
-  }
+  assert.ok(C.stateOn(sid), sid + ': the rules in force switch the state on');
+  return fn(C.rvOf(sid));
 }
+// A subject's last rules version before the switch (the Elo's rules).
+const rvElo = s =>
+  C.rvsOf(s)
+    .filter(e => !C.rvState(s, e.v))
+    .pop().v;
 
-test('the switch is off in every subject: no rules version says state, the game and the replays get none', () => {
+test('the switch is on in every subject: its rules version says state, names the served model, and every replay takes it', () => {
+  const planned = {coral: 19, fish: 12, seaslug: 9};
   SUBJ.forEach(s => {
-    assert.strictEqual(C.stateOn(s), false, s);
-    assert.ok(!C.rvsOf(s).some(e => e.state), s);
-    assert.strictEqual(C.stateFor(s, C.rvOf(s), STM, PM), undefined, 'no replay of ' + s + ' takes the state');
+    assert.strictEqual(C.stateOn(s), true, s);
+    const on = C.rvsOf(s).filter(e => e.state === true);
+    assert.deepStrictEqual(
+      on.map(e => [e.v, e.sv, e.msg]),
+      [[planned[s], STM[s].v, null]],
+      s + ': one entry, the planned one, naming the served model, no card (rules D5, D6)'
+    );
+    assert.strictEqual(C.rvOf(s), planned[s], s + ': the last of its list');
+    assert.strictEqual(rvElo(s), planned[s] - 1, s + ': the Elo up to the version before');
+    assert.strictEqual(C.stateFor(s, rvElo(s), STM, PM), undefined, s + ': a replay under the rules before takes none');
+    assert.ok(C.stateFor(s, C.rvOf(s), STM, PM).M === STM[s], s + ': every replay under the rules in force takes the served model');
   });
+  assert.ok(C.stateAny(), 'the app and the admin ask the sheet for the models');
   assert.ok(C.STATE_SHEET > C.SHEET_FLOOR, 'the model is read only from a script that serves it (rule D4)');
 });
 
-test('switch off: the replay through the plumbing is the replay of before, byte for byte', () => {
+test('switched off again by a further rules version that says state: false (a test only), and on again with a refit', () => {
+  const L = C.rvsOf('fish'),
+    off = {v: C.rvOf('fish') + 1, at: '2026-12-09', why: 'test: off', msg: null, state: false},
+    again = {v: C.rvOf('fish') + 2, at: '2026-12-10', why: 'test: on again', msg: null, state: true, sv: 'mrefit'};
+  L.push(off);
+  try {
+    assert.strictEqual(C.stateOn('fish'), false, 'off from its version');
+    assert.strictEqual(C.rvState('fish', off.v - 1), true, 'the version before still replays with the state');
+    assert.strictEqual(C.stateSv('fish', off.v), '');
+    assert.strictEqual(C.stateFor('fish', off.v, STM, PM), undefined, 'a replay under it: the Elo');
+    assert.strictEqual(C.stateOn('coral'), true, 'the other subjects as they were');
+    L.push(again);
+    assert.strictEqual(C.stateOn('fish'), true);
+    assert.strictEqual(C.stateSv('fish', again.v), 'mrefit', 'the model its own entry names');
+    assert.strictEqual(C.stateModelOf('fish', again.v, STM), null, 'not the fit served before');
+  } finally {
+    L.splice(L.indexOf(off), L.includes(again) ? 2 : 1);
+  }
+  assert.strictEqual(C.stateOn('fish'), true);
+});
+
+test('the rules before the switch: the replay through the plumbing is the replay of before, byte for byte', () => {
   const rows = log();
   const before = JSON.stringify(C.replayProgress(rows, {gen: GEN}));
-  const now = JSON.stringify(C.replayProgress(rows, {gen: GEN, state: C.stateFor('coral', C.rvOf('coral'), STM, PM)}));
+  const now = JSON.stringify(C.replayProgress(rows, {gen: GEN, state: C.stateFor('coral', rvElo('coral'), STM, PM)}));
   assert.strictEqual(now, before);
   assert.ok(!/"(st|sm|sc|sv)":/.test(now), 'no state field anywhere');
   // the game's question: a model whose state reads null gives the inputs of before
@@ -119,10 +151,9 @@ test('switch off: the replay through the plumbing is the replay of before, byte 
   assert.ok(!/"(st|sm|sc|sv)":/.test(JSON.stringify(mergeAcc(L, Rr))));
 });
 
-test('with the switch on (a test only): every replay takes the served model, its photos named by their observation', () =>
+test('with the switch on: every replay takes the served model, its photos named by their observation', () =>
   withOn('coral', rv => {
     assert.strictEqual(C.stateOn('coral'), true);
-    assert.strictEqual(C.stateOn('fish'), false, 'one subject at a time');
     const o = C.stateFor('coral', rv, STM, PM);
     assert.ok(o && o.M === STM.coral && o.fix === true);
     const r = log(1)[0];
@@ -163,7 +194,7 @@ test('the scale: Elo-type, 174 points per logit around the typical level, the co
   assert.strictEqual(C.stateLv([0, 0, 0], 0.42), 0.42);
 });
 
-test('every reader on the readers scale, with the switch on (a test only)', () =>
+test('every reader on the readers scale, with the switch on', () =>
   withOn('coral', rv => {
     const M = STM.coral,
       sc = C.stateSc(M),
@@ -371,7 +402,8 @@ test("a rules version's model: the one its sv names, never an earlier fit's (sta
     const old = {fish: {...STM.fish, v: 'mfirst'}};
     assert.strictEqual(C.stateSv('fish', e1.v), 'mfirst');
     assert.strictEqual(C.stateSv('fish', e2.v), STM.fish.v);
-    assert.strictEqual(C.stateSv('fish', e1.v - 1), '');
+    assert.strictEqual(C.stateSv('fish', e1.v - 1), STM.fish.v, "the switch-on's own entry: the model served today");
+    assert.strictEqual(C.stateSv('fish', rvElo('fish')), '', 'none before it');
     assert.strictEqual(C.stateModelOf('fish', e2.v, old), null, "the earlier fit's model under the refit's version: none");
     assert.strictEqual(C.stateFor('fish', e2.v, old, {}), undefined);
     assert.strictEqual(C.stateModelOf('fish', e1.v, old), old.fish, 'under its own version, it is the one');

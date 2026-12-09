@@ -452,16 +452,19 @@ const FK = C.idsOfFile(F, 'fish.json'),
   CURK = C.idsOfFile(CUR, 'curation.json'),
   varsK = (c, A) => S.replayed.vars(A, [FK, PHJ, GMJ, c], S),
   rowsK = (L, who) => L.map(a => C.logRow(C.renameLogEntry(S, a), who)),
-  oldRec = rec => C.idReplay({rec}, C.idDown).rec;
+  oldRec = rec => C.idReplay({rec}, C.idDown).rec,
+  // the player state under the fish's rules in force (FISH_RVS 12), in the form the sheet keeps (tests/stm.stub.js)
+  FST = require('./stm.stub.js').sheetState('fish', [F], null);
 
 test('the sheet: a structure Publish replays a player whose rules are applied, its undo gives the same record back', () => {
   const m = mainFiles(),
     s = loadCodeGs({fetch: m.fetch}),
     L = fishLog('a'),
-    want0 = C.replayProgress(rowsK(L, 'ana'), {gen: C.treeReplayGen(FK), vars: varsK(CURK, FK)}).ana.P,
+    want0 = C.replayProgress(rowsK(L, 'ana'), {gen: C.treeReplayGen(FK), vars: varsK(CURK, FK), state: FST}).ana.P,
     want1 = C.replayProgress(rowsK(L, 'ana'), {
       gen: C.treeReplayGen(C.contentApply(S, FK, PAIRSK)),
-      vars: varsK(PAIRSK, C.contentApply(S, FK, PAIRSK))
+      vars: varsK(PAIRSK, C.contentApply(S, FK, PAIRSK)),
+      state: FST
     }).ana.P,
     st1 = C.structStamp(S, FK, PAIRSK),
     save = x => s.post({name: 'Ana', pin: '1234', data: savedUpToDate, summary: {}, answers: [], rv: C.RV, rvs: {fish: FRV}, ...x});
@@ -549,7 +552,8 @@ test('rule D8: the trigger replays under the new structure a player who never re
     JSON.parse(row.slice(5).join('')),
     C.replayProgress(rowsK(L, 'ben'), {
       gen: C.treeReplayGen(C.contentApply(S, FK, PAIRSK)),
-      vars: varsK(PAIRSK, C.contentApply(S, FK, PAIRSK))
+      vars: varsK(PAIRSK, C.contentApply(S, FK, PAIRSK)),
+      state: FST
     }).ben.P
   );
   assert.strictEqual(s.ctx.boardWarm_(), 0, 'made once');

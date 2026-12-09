@@ -835,10 +835,26 @@ function renderJourney(name, anonId = '') {
       ['Quiz right', pct(sp.q[1], sp.q[0])],
       ['Last 50', pct(sp.q50[1], sp.q50[0])],
       ...(sp.d[0] ? [['Duels', `${sp.d[0]} · ${pct(sp.d[1], sp.d[0])}`]] : []),
-      // The sheet's level chain (stats_ ras, the photo Elo's player term) ± its 95% margin (a bare signed level reads as
-      // good or bad); the level in its title. Not the number players see (the app's own level: docs/LEARNING.md "One
-      // player level shown"): it is the one level every device has, signed in or not, the one levelMargin is for.
-      ...(own ? [['Elo', eloText(lv, ofAns('margin', () => levelMargin(ANS.rows || []))[u.id])]] : []),
+      // Under the player state (its rules on and its model in: admin.js admEloSc), the Elo the app shows (rule S1): the
+      // level of the player's replay under the rules in force (progOf, admin.js jStateLv) ± its own margin, through
+      // core.js eloShow; the sheet's calibration level apart, on the photo Elo's own scale (1000 + 200 × level). Otherwise: the sheet's level chain
+      // (stats_ ras, the photo Elo's player term) ± its 95% margin (a bare signed level reads as good or bad); the level
+      // in its title. Not the number players see (the app's own level, core.js eloShow): it
+      // is the one level every device has, signed in or not, the one levelMargin is for.
+      ...(own && admEloSc(ASUBJ)
+        ? [
+            ['Elo', (x => (x ? eloText(x.lv, x.m) : '…'))(jStateLv(PG))],
+            [
+              'Calibration',
+              eloText(lv, ofAns('margin', () => levelMargin(ANS.rows || []))[u.id], {
+                S: null,
+                what: "The sheet's calibration level (the photo Elo's player term), not the Elo players see:"
+              })
+            ]
+          ]
+        : own
+          ? [['Elo', eloText(lv, ofAns('margin', () => levelMargin(ANS.rows || []))[u.id])]]
+          : []),
       [`${jMany()} met`, `${J.marks.length}${of}`],
       // Replayed from the whole log (progOf); Learned needs the saved copy (the mastery exams): not for a device that never
       // signed in.

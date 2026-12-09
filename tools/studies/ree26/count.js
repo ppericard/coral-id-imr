@@ -27,7 +27,9 @@ const J = o => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
 const NAMES = [
   'memOf', 'ptimeAt', 'confScore', 'CONF', 'confGap', 'pairConf', 'isObj', 'LOG_RID', 'kOf', 'scoreRec', 'LOG_SC', 'findMode',
   'startPriorAt', 'ptimeQ', 'MEM_LOGGED', 'CF_LOGGED', 'memFam', 'fmtOff', 'fmtOf', 'bxSpecies', 'bxQualifies', 'barOf',
-  'scoreAnswer', 'bxStep', 'LEVEL', 'keepsMark', 'contrastQ', 'varLeftOf'
+  'scoreAnswer', 'bxStep', 'LEVEL', 'keepsMark', 'contrastQ', 'varLeftOf',
+  // the player state's inputs, read under a rules version that switches it on (core.js rvState)
+  'startChoiceAt', 'fmtCell'
 ];
 function instrument(C, src) {
   const a = src.indexOf('  function replayProgress(rows, o = {}) {'),
@@ -103,7 +105,8 @@ function capture(repo, X) {
   let cur = null;
   CG.replayProgress = function (rows, o) {
     const r = orig.apply(this, arguments);
-    caps.push({sid: cur, rows: J(rows), o: J(o), res: J(r)});
+    // the player state's option as it is (its keys and ph are functions a copy would drop: core.js stateOpt)
+    caps.push({sid: cur, rows: J(rows), o: {...J(o), ...(o && o.state ? {state: o.state} : {})}, res: J(r)});
     return r;
   };
   try {
