@@ -1,0 +1,60 @@
+# Complete offers over the whole tree, in shadow: no unit drawn first, the Again and the duel offers like any other
+
+Date: 2026-12-09. PR: #1857. Rules or docs touched: L11, L12, S1, D3, D4, D5; LEARNING.md "Offers over the whole tree", "Selection in shadow"; docs/spec/answer.md "Context"; REE-395.
+
+## Context
+
+Today's engine draws a unit first (`model.js` `weight`, `nextTarget`), then a photo near a target (`photoSet`), and the
+Again and the duel come from routes of their own (the contrast queue, its spacing and chances). The reference model
+(the synthesis of 2026-12-05, sections 6.7 and 10.1, on the branch claude/ree-395-synthesis) chooses among complete
+questions sampled over the whole universe, each with the chance it was sampled with; the routes dissolve into offers of
+the one draw. The rewrite's ordered list (REE-395, 2026-12-07) has it as step 8: «Complete offers over the whole tree,
+with no unit drawn first; Again, duels and formats are all offers», then step 9, the corrected value draw in shadow on
+the same offers, and step 10, served.
+
+## Decision
+
+Pierre approved the rewrite's PRs 1 to 10 on 2026-12-07 20:49 Manila, then for PRs 3, 7, 8 and 9 on 2026-12-09 08:27:
+«let's go». On the Again and the duels, 2026-12-07: «les "Again" et les duels doivent être aussi tirés avec le même
+moteur global». On formats, 2026-12-09 13:09 and 13:11: «le moteur ne devrait pas partir du principe qu'on cherche à
+trouver des noms à partir de photos. On veut apprendre des concepts/unités, et il y a plusieurs manières de le faire,
+incluant des formats avec juste des photos» and «C'est pas forcément les mêmes mécanismes d'apprentissages et de
+reconnaissances»: every format, the Find the X included, is an offer with its own prediction. On 2026-12-09 08:50: «je
+veux justement que le moteur soit entièrement automatique et mathématique, en éliminant le maximum d'exceptions et de
+paramètres en durs».
+
+So on every photo-quiz question the device builds O in shadow and logs it in the selection record (`o`); nothing is
+served from it (`model.js` `wholeOffers`, `offerTag`; `core.js` `offPack`, `offRead`). The universe is every unit met
+and in play in every format today's builders make: four names with 0 to 3 traps, an Again for each side met of a pair
+the player has mixed up, a duel for each side of a look-alike pair both met, a Find the X, typed. An Again or a duel is
+an offer like any other: there from the mix-up on, its chance the state's on the photos it would show, so when it is
+worth asking follows from the prediction and the photo memory, not from the queue's spacing or chances, which it does
+not read. No unit is drawn first: the sample is seeded by the subject and the answers count, never by the unit served.
+
+Chosen while building, the integrator's call (each easy to correct, nothing served depending on it):
+
+- **Five strata, sampled uniformly.** `OFFER_M` 8 offers a question, shared out one each in turn over the strata that
+  have cells (names, Again, duels, Find the X, typed); each stratum's cells drawn without replacement, its
+  observation uniformly: each offer's sampling chance is then exact and short to log (m / N, 1 / count), which the value
+  draw divides by. The counts are starting values.
+- **The trap count is part of the offer**: four name cells a unit, so the alternatives are chosen as a question's
+  dimension rather than by today's ability schedule. Typed is offered on every unit met, whatever its typed share.
+- **Today's builders, read, not rewritten**: `distractors`, `plausibleK`, the modes as `planPhoto` logs them, the
+  observations as a question shows them (one photo per shown view). Their `Math.random` is set aside while they run.
+- **The chance**: the player state's when its model is served (the scorer's own inputs, with the spread of its logit),
+  else today's full prediction (`plannedP`); to 0.01 in the record, the spread too.
+- **Left out for now**: the mimicry class's pairs (their questions show only the pair's species), a unit's card (the
+  second kind of action), the exams (drawn by design), the custom quiz (the player's limit), the reserve's take-back and
+  the session's photo window. Each can join as a stratum or a filter later.
+- **The record's cap** `SEL_MAX` goes from 400 to 720 characters: the record before `o` plus `o` at its longest (300).
+  `o` is left out of a record it would push past the cap.
+
+## Consequences
+
+- Players see nothing: the served sequence on a seed is the same with the offers made or not (`tests/offers.test.js`,
+  `tests/draw.smoke.js`); the baseline pins (`tools/baseline/pin.js v1 --live`) give this branch's scorer and selectors
+  the same hashes as `main`'s before it. `SEL_V` stays 4; no rules version (rule D5).
+- The sheet keeps `o` through `selCheck` (a changes file, rule D3); an older script drops the key and the app needs
+  nothing back, so no gate (rule D4).
+- Answer cost: see the PR for `tools/answercost.js`'s counts before and after.
+- PR 9 runs the corrected value draw on these offers in shadow, beside the bracket and today's rule.

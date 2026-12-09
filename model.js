@@ -2515,8 +2515,8 @@ const pairWorthFn = () => {
   return (a, b) => (w(a) + w(b)) * confOf(a, b, pc);
 };
 // Complete offers over the whole tree, in shadow (docs/LEARNING.md "Offers over the whole tree"; the decision:
-// docs/decisions/2026-12-09-whole-tree-offers-shadow.md; the reference model: docs/reviews/2026-12-05-engine-reference-model-
-// synthesis.md section 6.7). The value draw to come chooses among complete questions with no unit drawn first: O, a bounded
+// docs/decisions/2026-12-09-whole-tree-offers-shadow.md; the reference model's synthesis, section 6.7). The value draw to
+// come chooses among complete questions with no unit drawn first: O, a bounded
 // set of complete offers sampled over the whole universe, each with the probability it was sampled with. This builds O on
 // every photo-quiz question and logs it in the question's selection record (o: core.js offPack), beside what is served,
 // which it never changes: nothing here is served, and the planner calls it once the question is made (quiz.js planPhoto).
@@ -2543,28 +2543,51 @@ const OFFERS = 1;
 const OFFER_V = 1;
 const OFFER_M = 8;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
-// What the data alone says of the units in play play, read once per list in play, data version and pooled pairs: L the
-// duels' pairs (the subject's look-alike pairs, app.js UNITS pairs, and the look-alikes from the data, dataLooks, which
-// reads every pooled pair), never two units one label names (choiceNames, as quiz.js duelPick); fx [unit, its class] for
-// each unit a Find the X can ask (quiz.js findRank, with tiles).
-const OFFER_PLAY = new WeakMap();
-const offerPlay = play => {
+// What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
+// reads each pair and unit once: pairs, the subject's look-alike pairs (app.js UNITS pairs); look, whether a pooled or
+// seeded pair is a look-alike from the data (isDataLook, as dataLooks reads them); dl, each unit's seeded pairs; fx, each
+// unit's class when a Find the X can ask it (quiz.js findRank, with tiles), else null. A pair one label names on both
+// sides is none (choiceNames, as quiz.js duelPick).
+let OFFER_DATA = null;
+const offerData = () => {
   const dv = typeof dataNow === 'function' ? dataNow() : 0,
-    c = OFFER_PLAY.get(play);
-  if (c && c.pc === PCONF && c.dv === dv) return c;
-  const U = (typeof UNITS === 'object' && UNITS && UNITS[SUBJ.id]) || {},
-    tiles = typeof U.tiles === 'function' && typeof findRank === 'function' ? U.tiles : null,
-    kr = rankKindFn(),
-    x = {
-      pc: PCONF,
+    named = (a, b) => a === b || choiceNames(a, b) || choiceNames(b, a);
+  if (!OFFER_DATA || OFFER_DATA.dv !== dv || OFFER_DATA.id !== SUBJ.id) {
+    const U = (typeof UNITS === 'object' && UNITS && UNITS[SUBJ.id]) || {};
+    OFFER_DATA = {
       dv,
-      L: [...(typeof U.pairs === 'function' ? U.pairs() : []), ...dataLooks(play)].filter(
-        ([a, b]) => a !== b && !choiceNames(a, b) && !choiceNames(b, a)
-      ),
-      fx: tiles ? play.filter(n => findRank(n) && tiles(n).length).map(n => [n, kr(n)]) : []
+      id: SUBJ.id,
+      pairs: (typeof U.pairs === 'function' ? U.pairs() : []).filter(([a, b]) => !named(a, b)),
+      tiles: typeof U.tiles === 'function' && typeof findRank === 'function' ? U.tiles : null,
+      pc: PCONF,
+      look: new Map(),
+      dl: new Map(),
+      fx: new Map()
     };
-  OFFER_PLAY.set(play, x);
-  return x;
+  }
+  const D = OFFER_DATA;
+  if (D.pc !== PCONF) ((D.pc = PCONF), (D.look = new Map()));
+  D.isLook = (k, a, b) => (D.look.has(k) ? D.look.get(k) : D.look.set(k, isDataLook(a, b) && !named(a, b)).get(k));
+  return D;
+};
+// The duels' pairs among the units in play play: the subject's, and the look-alikes from the data (dataLooks(play)'s).
+const offerDuels = (play, D) => {
+  const inPlay = new Set(play),
+    keys = new Set(Object.keys(PCONF)),
+    out = D.pairs.slice();
+  for (const a of play) {
+    if (!D.dl.has(a))
+      D.dl.set(
+        a,
+        ((GX(a) || {}).dl || []).map(b => (a < b ? a + '|' + b : b + '|' + a))
+      );
+    D.dl.get(a).forEach(k => keys.add(k));
+  }
+  for (const k of keys) {
+    const [a, b] = k.split('|');
+    if (inPlay.has(a) && inPlay.has(b) && D.isLook(k, a, b)) out.push([a, b]);
+  }
+  return out;
 };
 // The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
 // a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three more of their class), fx:
@@ -2595,16 +2618,21 @@ function offerCells(play) {
     const cf = (P[a] || {}).conf;
     if (cf) for (const b of Object.keys(cf)) if (cf[b] > 0) mixed.push([a, b]);
   }
-  const D = offerPlay(play),
+  const D = offerData(),
+    kr = D.tiles ? rankKindFn() : null,
     cls = new Map(),
-    fx = D.fx.filter(([n]) => met.has(n));
-  fx.forEach(([, k]) => cls.set(k, (cls.get(k) || 0) + 1));
+    fx = [];
+  for (const n of D.tiles ? units : []) {
+    if (!D.fx.has(n)) D.fx.set(n, findRank(n) && D.tiles(n).length ? kr(n) : null);
+    const k = D.fx.get(n);
+    if (k !== null) (fx.push([n, k]), cls.set(k, (cls.get(k) || 0) + 1));
+  }
   const f = fx.filter(([, k]) => cls.get(k) >= 4);
   return {
     units,
     n: units.length * 4,
     a: sides(mixed, n => inPlay.has(n) && !closed(n), true),
-    d: sides(D.L, n => met.has(n), false),
+    d: sides(offerDuels(play, D), n => met.has(n), false),
     f: f.map(x => x[0]),
     fx: f,
     t: units
@@ -2730,8 +2758,9 @@ function offerChance(o, M, c, R = 1) {
 }
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
 // (none outside a comeback). {rec: the record's text (core.js offPack), offers, N: each stratum's cells, m: the offers each
-// gives, C: the universe}; null with no unit met. M: the state model (stateM's), c: the first-launch answer (tests).
-function wholeOffers({at, play, R = null, M = stateM(), c = startEff(startOf()) || ''}) {
+// gives, C: the universe}; null with no unit met. M: the state model (stateM's), c: the first-launch answer in force (read
+// only with a model; given by the tests).
+function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
   const C = offerCells(play),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
   if (!C.units.length) return null;

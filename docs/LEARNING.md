@@ -776,9 +776,9 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   within T ± 0.20: the closest), `hard` (all below: the likeliest), `easy` (all above: the least likely), `gap` (extremes on
   both sides, never paired: the safer). The sample is bounded, so these mean none among the offers sampled, not none legal. The
   `near` case and its 0.20 are this build's reading of the note's "none in the band: the closest" (a band widened once).
-- **The record** (`selRec`; keys `v t ta tb r pp pd wa of g bf s0 r0 sa sb fb pl`, in that order, a key
+- **The record** (`selRec`; keys `v t ta tb r pp pd wa of g bf s0 r0 sa sb fb pl o`, in that order, a key
   with no value left out; `tb`, `of`, `bf`, `s0` and `r0` are the bracket's, "The bracket"; `g` the generator's,
-  below). `v` is `SEL_V`,
+  below; `o` the offers over the whole tree, "Offers over the whole tree"). `v` is `SEL_V`,
   raised by one whenever the served policy or a selector changes; `sa`, `sb`: `[unit, chance]`; `pl`: 8 characters of a hash
   of the sorted units in play (`poolStamp`), which moves only when a setting changes the pool. The ordinary draw's comes
   from the shadow (`r` `draw`). Every other question's is made when it is planned (`quiz.js` `selPlan`: `v`, `t`, `ta`,
@@ -878,6 +878,57 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   ceiling at seed 1 but the heaviest answer of the sea slugs' longest history, where a miss's questions planned again, a
   duel and its tip fall in one answer; that one ceiling was set again by the budget's rule
   (`tools/answercost-budget.json`).
+
+### Offers over the whole tree
+
+The engine rewrite's selection (REE-395, its PR 8; [the decision](decisions/2026-12-09-whole-tree-offers-shadow.md), with
+Pierre's words; the reference model's section 6.7, in the synthesis of 2026-12-05 on the branch claude/ree-395-synthesis)
+chooses among complete questions, with no unit drawn first: O, a bounded set of complete offers sampled over
+the whole universe, each with the chance it was sampled with. This builds O in shadow on every photo-quiz question and logs
+it; nothing is served from it, and the bracket above still serves. The value draw to come (PR 9) is judged on these offers.
+
+- **Where.** Every question `quiz.js` `planPhoto` makes, whatever route chose it, as its last step (`model.js`
+  `offerTag`), so the question is made before; not the custom quiz, whose units are the player's limit. `OFFERS` 0 turns
+  it off.
+- **The universe** (`offerCells`). Every unit met and in play, at any rank (the units in play that are ready,
+  `introReadyFn`), in every format today's builders make, in five strata (`core.js` `OFF_S`): **names**, four names with
+  0, 1, 2 or 3 look-alike traps (`distractors`, the plausible choices as `planPhoto` counts them), four cells a unit;
+  **Again**, two names, for each side met of a pair the player has mixed up (the records' `conf`), the other in play and
+  open, from the mix-up on and whenever it was: no queue, no spacing, no reach coin; **duels**, two names, for each side
+  of a look-alike pair both met (the subject's pairs and the look-alikes from the data, as `duelPick` reads them);
+  **Find the X**, for each unit met with tiles whose class has three more (`planFind`'s rule); **typed**, every unit met.
+  The schedule's gates (traps by ability, the typed share and its trial, the contrast queue's spacing and chances, the
+  Find the X's chance) are not read: whether an offer is worth asking is the prediction's and the value's. Left out:
+  the mimicry class's pairs (their questions show only the pair's species), a unit's card (the second kind of action),
+  the exams (drawn by design), the reserve's take-back and the session's photo window.
+- **The sample.** `OFFER_M` (8) offers, shared out over the strata that have cells, one each in turn (`OFFER_S`'s order:
+  names, Again, duels, Find the X, typed); each stratum's cells drawn uniformly without replacement, so an offer of a
+  stratum of N cells that gives m is sampled with the chance m / N; its observation uniformly among its unit's that a
+  question can show (one photo of each shown view uniformly; a Find the X, one of its tiles), with the chance 1 / their
+  count. The numbers come from a generator of their own (`seededRng`), seeded by the subject and the answers count,
+  never by the unit served: nothing is drawn first, and the offers do not move with what was served. The builders read
+  `Math.random` (`distractors`), so the game's own generator is set aside while they run and given back as it was: the
+  served sequence on a seed is the same with the offers made or not.
+- **The chance.** The player state's when the subject's model is served (`stateM`): the same inputs as the scorer's
+  (`stateQuestion`, the photos' files), the parts read without moving them, the computed guess when the model carries
+  one, a name typed with none; with the spread of its logit (the square root of the parts' variance). With no model
+  served, today's full prediction (`plannedP`'s `pp`) and no spread. A comeback's recall when the question is one.
+- **The record** `o` (`core.js` `offPack`, `offRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)): the
+  generator's version (`OFFER_V`) and the chances' source, the universe's size per stratum, and per offer its format, its
+  unit's and observation's tags (and the other unit's for an Again or a duel), its chance, its spread, the observations
+  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 720,
+  the record before `o` plus `o` at its longest, and `o` is left out of a record it would push past it. `SEL_V` stays 4:
+  nothing served moves.
+- **The question and the checks** (rule L11). Regression and mechanics, what follows from the rules alone:
+  `tests/offers.test.js` holds, for the corals, the fish and the sea slugs' settings, that the universe is every unit met
+  and in play in every format, that every cell is sampled and each stratum gives its share uniformly, that the offers do
+  not move with what was served, that the generator writes nothing and reads no number of the game's, that the served
+  sequence on a seed is the same with it or without it, and that an offer's chance is the scorer's own on that question;
+  `tests/draw.smoke.js` the same in the real page, every answer's record carrying `o`. No effect is claimed.
+- **Cost.** Per question: one pass over the units in play (their records' mix-ups), the duels' pairs and the Find the
+  X's units read once per list in play and data version, then for each of the 8 offers its alternatives (`distractors`
+  for a names or Find the X offer), one observation and its prediction. About 250 characters a record. See the
+  decision for the counts of `tools/answercost.js`.
 
 ### Which genus comes next: the progressive path
 

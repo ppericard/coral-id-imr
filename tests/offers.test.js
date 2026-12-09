@@ -225,10 +225,19 @@ for (const subject of SUBJECTS) {
     const W = F.wholeOffers({at: 3, play: E.pool, M: null, c: ''}),
       R = C.offRead(W.rec);
     assert.deepStrictEqual(R.N, {n: Cs.n, a: Cs.a.length, d: Cs.d.length, f: Cs.f.length, t: Cs.t.length});
+    // the data's part is read once per subject and data version: the subject's pairs not again at the next question
+    const p0 = ctx.UNITS[ctx.SUBJ.id].pairs;
+    let reads = 0;
+    ctx.UNITS[ctx.SUBJ.id].pairs = () => (reads++, p0());
+    vm.runInContext('OFFER_DATA = null', ctx);
+    F.wholeOffers({at: 4, play: E.pool, M: null, c: ''});
+    F.wholeOffers({at: 5, play: E.pool, M: null, c: ''});
+    assert.strictEqual(reads, 1);
     // fewer than four of a class with tiles: no Find the X
     const t3 = tiled.slice(0, 3);
     ctx.UNITS[ctx.SUBJ.id].tiles = n => (t3.includes(n) ? (ctx.GX(n).views.wide || []).slice(0, 2) : []);
-    same(F.offerCells(E.pool.slice()).f, []);
+    vm.runInContext('OFFER_DATA = null', ctx); // read per data version: a new one
+    same(F.offerCells(E.pool).f, []);
   });
 
   test(`${subject}: each stratum gives its share and draws its cells uniformly; every cell is sampled; nothing is drawn first`, () => {
