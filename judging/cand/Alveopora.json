@@ -213,6 +213,30 @@
    "polyps": true,
    "keep": "best",
    "note": "12 tentacles per polyp"
+  },
+  "alveopora-cand-771850055": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "polyps": true,
+   "keep": "best"
+  },
+  "alveopora-cand-771850050": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "polyps": true,
+   "keep": "best",
+   "unsure": [
+    "quality"
+   ],
+   "note": "Strong blue-green cast over the colony"
+  },
+  "alveopora-cand-771850066": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

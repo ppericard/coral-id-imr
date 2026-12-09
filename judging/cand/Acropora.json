@@ -668,6 +668,276 @@
     "genus"
    ],
    "note": "Dozens of damselfish over the table take the eye"
+  },
+  "acropora-cand-745206346": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-745206302": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.1,
+    0.1,
+    1,
+    1
+   ]
+  },
+  "acropora-cand-745206069": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Same branch tips and framing as the live Corallites photo"
+  },
+  "acropora-cand-745675236": {
+   "view": "wide",
+   "quality": 2,
+   "form": "T",
+   "keep": "best",
+   "note": "Huge table seen from above; surface detail grainy at 100%"
+  },
+  "acropora-cand-745675196": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "acropora-cand-745675159": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "acropora-cand-745675127": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "acropora-cand-745675090": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "acropora-cand-771875030": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771875027": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-771875039": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771875051": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-771874581": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771874565": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "multi": true,
+   "note": "Reef scene: a large massive coral and several branching colonies share the frame"
+  },
+  "acropora-cand-771874570": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771874591": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-771874416": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771874420": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-771874435": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771874442": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771850230": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771850243": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-771850257": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492787": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492763": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492756": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492541": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492569": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492534": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772492497": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-772490758": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772490717": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772490708": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-772490690": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772489686": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772489698": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Near-identical framing to the best Closer photo"
+  },
+  "acropora-cand-772489663": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "acropora-cand-772489644": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772489707": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Soft at 100% away from the centre"
+  },
+  "acropora-cand-772489769": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-772489612": {
+   "view": "medium",
+   "quality": 3,
+   "form": "T",
+   "keep": "best"
+  },
+  "acropora-cand-772489640": {
+   "view": "wide",
+   "quality": 2,
+   "form": "T",
+   "keep": "best"
+  },
+  "acropora-cand-772489596": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }

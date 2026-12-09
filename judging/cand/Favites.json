@@ -271,6 +271,76 @@
    "quality": 2,
    "form": "x",
    "keep": "dup"
+  },
+  "favites-cand-772492485": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small crust, corallites rather large and fleshy: check Favites against Dipsastraea"
+  },
+  "favites-cand-772492273": {
+   "view": "medium",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "favites-cand-772492294": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "favites-cand-772492248": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "favites-cand-771874457": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form",
+    "multi"
+   ],
+   "note": "Two colonies of different colour touching; another coral at bottom left"
+  },
+  "favites-cand-771874459": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "favites-cand-771874467": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "favites-cand-771874055": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "note": "Algae patches on the colony"
+  },
+  "favites-cand-771874076": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "favites-cand-771874077": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

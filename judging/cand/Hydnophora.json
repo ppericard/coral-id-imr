@@ -271,6 +271,146 @@
    "form": "B",
    "keep": "alt",
    "note": "Closer on one branch, monticules"
+  },
+  "hydnophora-cand-771875006": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best"
+  },
+  "hydnophora-cand-771874991": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Pocillopora and other corals around the colony"
+  },
+  "hydnophora-cand-771875015": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "hydnophora-cand-771850514": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Tentacles extended over the branches"
+  },
+  "hydnophora-cand-771850518": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "hydnophora-cand-771850532": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "hydnophora-cand-771849732": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "hydnophora-cand-771849657": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "hydnophora-cand-771849727": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "hydnophora-cand-772492822": {
+   "view": "wide",
+   "quality": 3,
+   "form": "S",
+   "keep": "best"
+  },
+  "hydnophora-cand-772492833": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "alt",
+   "unsure": [
+    "multi"
+   ],
+   "note": "A Porites lobe at right fills part of the frame"
+  },
+  "hydnophora-cand-772492808": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "hydnophora-cand-772492803": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "hydnophora-cand-772492797": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "hydnophora-cand-772492776": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "genus": "Acropora",
+   "note": "Corymbose branches with axial corallites at the tips: an Acropora, not this Hydnophora"
+  },
+  "hydnophora-cand-772492575": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Small low colony: encrusting or massive"
+  },
+  "hydnophora-cand-772492563": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "hydnophora-cand-772491627": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best"
+  },
+  "hydnophora-cand-772491673": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "alt"
+  },
+  "hydnophora-cand-772491617": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best"
+  },
+  "hydnophora-cand-772491606": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }
