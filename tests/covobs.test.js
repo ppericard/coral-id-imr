@@ -127,7 +127,7 @@ test('treeAfter: the observations in play plus treeRun adds, its target the cap,
   const run = AS.treeRun(cands, sug, species, F, '2026-11-30').F;
   assert.strictEqual((run.add || {}).d, undefined);
   // with checks, the run never draws a Check, and the draft it returns is never the admin's (treeAfter drops it)
-  const all = AS.treeRun(cands, sug, species, F, '2026-11-30', true, null, true);
+  const all = AS.treeRun(cands, sug, species, F, '2026-11-30', null, true);
   assert.strictEqual(all.F.add.d, 's1');
   assert.strictEqual(all.F.add.c, undefined, 'past the target');
   assert.ok(!Object.values(all.F.auto['2026-11-30']).some(c => c[0] === '?'), 'no Check drawn');
@@ -152,7 +152,7 @@ test("treeAfter counts an add iff treePlay counts it on the run's draft: a tag h
     sug = {plain: sure, tagk: sure, tago: sure, tagm: sure},
     species = {s1: {tgt: 10}},
     F = {tags: {tagk: 'p1g1ssk', tago: 'p1g1sso', tagm: 'p1g1ssm'}};
-  const N = AS.treeRun(cands, sug, species, F, '2026-11-30', true, null, true).F,
+  const N = AS.treeRun(cands, sug, species, F, '2026-11-30', null, true).F,
     played = Object.values(AS.treePlay(cands, N, [], sug)).reduce((a, s) => a + s.size, 0);
   assert.ok(N.add.tagk && N.add.tagm, 'the run writes the add and keeps his tag');
   assert.strictEqual(AS.treeInPlay(N, 'tagk', 's1', sug), false);
@@ -181,7 +181,7 @@ test('treeAfter applies the play rules to the photos already held, against the r
     now = () => AS.treePlay(cands, F, [], {a: sure, b: sure}).s1.size;
   assert.strictEqual(now(), 2, 'in play now: a and b');
   const dup = {a: {k: 'dup'}, b: sure};
-  const run = AS.treeRun(cands, dup, species, F, '2026-11-30', true, at, true);
+  const run = AS.treeRun(cands, dup, species, F, '2026-11-30', at, true);
   assert.strictEqual(run.R.out, 1, 'the run takes a out');
   assert.deepStrictEqual(AS.treeAfter(cands, dup, species, F, [], null, '2026-11-30', at), {s1: 1}, 'only b is left: below the 2 held now');
   // the photo the game plays by itself under the same photo id (a record of a: fi...) leaves with it, as the pool drops it

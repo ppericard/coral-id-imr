@@ -220,7 +220,7 @@ test('treeRun and treeQueue: between equal candidates, an open licence or his ow
   const T = A.TREET.obs;
   A.TREET.obs = 2;
   try {
-    const {F} = A.treeRun(cands, sug, {s1: {id: 's1'}}, {}, '2026-11-08', true);
+    const {F} = A.treeRun(cands, sug, {s1: {id: 's1'}}, {}, '2026-11-08');
     // None of these names is a Check (autoCheck): the easiest, then the first open or own photo of ease 4 (c before d).
     ['a-nc', 'b-nc', 'c-open', 'd-own', 'e-nc5'].forEach(f => assert.strictEqual(A.autoCheck(f), false, f));
     assert.deepStrictEqual(Object.keys(F.add).sort(), ['c-open', 'e-nc5']);

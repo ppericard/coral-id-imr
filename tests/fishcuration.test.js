@@ -76,7 +76,7 @@ test('treeRun: sure adds up to the target, the easiest first whoever took them; 
   sug[ids[22]] = sure(4, 'dup');
   sug[chk] = sure(5);
   const {F, R} = treeRun(cands, sug, {s1: {cs: 1}, s2: {}}, {}, '2026-11-04');
-  assert.deepStrictEqual(R, {add: 10, back: 0, out: 0, reject: 1, check: 1, full: 4, off: 0});
+  assert.deepStrictEqual(R, {add: 10, back: 0, out: 0, reject: 1, check: 1, full: 4});
   const in2 = Object.keys(F.add).filter(f => F.add[f] === 's2');
   assert.strictEqual(in2.length, 8, 'species s2 filled to its target of 8 observations');
   // The admin's own photo (ease 2) has no priority: it waits behind easier ones.
@@ -92,7 +92,7 @@ test('treeRun: sure adds up to the target, the easiest first whoever took them; 
   // A second run decides nothing more (all logged), and the full species still waits.
   const again = treeRun(cands, sug, {s1: {cs: 1}, s2: {}}, F, '2026-11-04');
   assert.strictEqual(again.F, F);
-  assert.deepStrictEqual(again.R, {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 4, off: 0});
+  assert.deepStrictEqual(again.R, {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 4});
 });
 
 test('treeRun never touches what Pierre decided: his Not this above all, his rejects, exclusions, adds and tags', () => {
@@ -110,7 +110,7 @@ test('treeRun never touches what Pierre decided: his Not this above all, his rej
   assert.strictEqual(treeKeepOf({add: {[a]: 's1'}, out: {[a]: 's2'}}, a), 'reject');
 });
 
-test('fish agreement: answered Checks and corrections count; under 90% the fish auto-sort is off, Checks go on', () => {
+test('fish agreement: answered Checks and corrections count; under 90% the keep is flagged, never switched off', () => {
   const day = '2026-11-04',
     auto = {},
     F = {auto: {[day]: auto}, add: {}, seen: {}, out: {}};
@@ -126,7 +126,8 @@ test('fish agreement: answered Checks and corrections count; under 90% the fish 
   assert.strictEqual(C.length, 10);
   assert.strictEqual(C.filter(x => x.ok).length, 6);
   const S = autoState(C).keep;
-  assert.ok(!S.on && S.n === 10, 'keep off at 60%');
+  assert.ok(S.low && S.n === 10, 'keep flagged at 60%');
+  // Flagged only (Pierre, 2026-11-30 09:41 and 2026-12-09, REE-357): the sure add is still applied, the Check still drawn.
   const cands = {
       s1: [
         {f: ids[30], o: 'z'},
@@ -134,8 +135,9 @@ test('fish agreement: answered Checks and corrections count; under 90% the fish 
       ]
     },
     sug = {[ids[30]]: sure(5), [chk]: sure(5)},
-    r = treeRun(cands, sug, {}, F, day, S.on);
-  assert.deepStrictEqual(r.R, {add: 0, back: 0, out: 0, reject: 0, check: 1, full: 0, off: 1});
+    r = treeRun(cands, sug, {}, F, day);
+  assert.deepStrictEqual(r.R, {add: 1, back: 0, out: 0, reject: 0, check: 1, full: 0});
+  assert.strictEqual(r.F.add[ids[30]], 's1');
 });
 
 test('fish edits never touch coral keys: the Publish merge and the published file', () => {
@@ -247,24 +249,22 @@ test('fish log codes: b brought back, with the fields it wrote; never a Check', 
 test('treeRun brings back a photo it set aside once a newer judgement is a sure add: in, cropped, logged b', () => {
   const [a] = ids,
     cands = {s1: [{f: a, o: 'oa'}]},
-    {F, R} = treeRun(cands, {[a]: saved}, {}, aside(a), today, true, judged('2026-11-19'));
-  assert.deepStrictEqual(R, {add: 0, back: 1, out: 0, reject: 0, check: 0, full: 0, off: 0});
+    {F, R} = treeRun(cands, {[a]: saved}, {}, aside(a), today, judged('2026-11-19'));
+  assert.deepStrictEqual(R, {add: 0, back: 1, out: 0, reject: 0, check: 0, full: 0});
   assert.deepStrictEqual([F.add[a], a in F.seen, F.tags[a], F.ease[a], F.crop[a]], ['s1', false, 'p1g0sl1', 4, saved.c]);
   assert.strictEqual(F.auto[today][a], 'btec');
   assert.strictEqual(F.auto[old][a], 'r', 'the earlier reject stays in the log');
   assert.strictEqual(treeKeepOf(F, a), 'add');
   // Judged the same day as the reject: a judgement of that day may come after it.
-  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, aside(a), today, true, judged(old)).R.back, 1);
-  // Logged, so never taken again; and the auto-sort off (its keep agreement): nothing applied.
-  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, F, today, true, judged('2026-11-19')).F, F);
-  const off = treeRun(cands, {[a]: saved}, {}, aside(a), today, false, judged('2026-11-19'));
-  assert.deepStrictEqual([off.F.seen, off.R.off, off.R.back], [{[a]: 1}, 1, 0]);
+  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, aside(a), today, judged(old)).R.back, 1);
+  // Logged, so never taken again.
+  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, F, today, judged('2026-11-19')).F, F);
 });
 
 test('treeRun never brings back a photo with no newer sure judgement, nor one Pierre decided himself', () => {
   const [a] = ids,
     cands = {s1: [{f: a, o: 'oa'}]},
-    run = (F, sug = {[a]: saved}, at = judged('2026-11-19')) => treeRun(cands, sug, {}, F, today, true, at),
+    run = (F, sug = {[a]: saved}, at = judged('2026-11-19')) => treeRun(cands, sug, {}, F, today, at),
     none = (F, why, sug, at) => {
       const r = run(F, sug, at);
       assert.strictEqual(r.F, F, why);
@@ -294,13 +294,13 @@ test("Pierre's own reject of a photo the run had set aside is his: the route bac
   const moved = treeNotThis(treeNotThis(aside(a), a, 's2', 's1'), a, 's1', 's1'),
     R1 = treeReject(moved, a);
   assert.strictEqual(R1.auto[old][a], '-r');
-  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, R1, today, true, at).R.back, 0);
+  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, R1, today, at).R.back, 0);
   // His Add then his Reject: the Add is a correction, timed (treeStamp), and the Reject marks it his.
   const A1 = treeAdd(aside(a), a, 's1', saved),
     T = {...A1, auto: treeStamp(A1, treeSigs(aside(a)), 1763600000)},
     R2 = treeReject(T, a);
   assert.match(R2.auto[old][a], /^r@/);
-  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, R2, today, true, at).R.back, 0);
+  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, R2, today, at).R.back, 0);
   // A photo the run never logged: his Reject writes nothing in the log.
   assert.ok(!('auto' in treeReject({}, a)));
 });
@@ -317,16 +317,16 @@ test('treeRun brings back at target as a candidate; Undo sets aside again; b cou
     },
     F0 = {...aside(b), add: {[a]: 's1'}};
   // Its species at its target: no add, the photo waits as a candidate (the game plays a sure candidate by itself).
-  const {F, R} = treeRun(cands, {[b]: saved}, full, F0, today, true, at);
+  const {F, R} = treeRun(cands, {[b]: saved}, full, F0, today, at);
   assert.deepStrictEqual([R.back, R.full, b in F.add, b in F.seen, b in (F.crop || {})], [1, 0, false, false, false]);
   assert.strictEqual(F.auto[today][b], 'b');
   assert.strictEqual(treeUndo(F, b, 's1').seen[b], 1, 'Undo sets it aside again');
   // With room: in; Undo takes the add and its fields off and sets it aside again, logged undone, never brought back.
-  const G = treeRun({s1: [{f: c, o: 'oc'}]}, {[c]: saved}, {}, aside(c), today, true, at).F,
+  const G = treeRun({s1: [{f: c, o: 'oc'}]}, {[c]: saved}, {}, aside(c), today, at).F,
     U = treeUndo(G, c, 's1');
   assert.deepStrictEqual([c in U.add, c in U.tags, c in U.ease, c in U.crop, U.seen[c]], [false, false, false, false, 1]);
   assert.strictEqual(U.auto[today][c], '-btec');
-  assert.strictEqual(treeRun({s1: [{f: c, o: 'oc'}]}, {[c]: saved}, {}, U, today, true, at).F, U);
+  assert.strictEqual(treeRun({s1: [{f: c, o: 'oc'}]}, {[c]: saved}, {}, U, today, at).F, U);
   assert.deepStrictEqual(treeCompare(U), [], 'an undone decision counts in no agreement');
   // Pierre rejects a photo brought back: a correction of an in.
   const X = treeReject(G, c);
@@ -358,21 +358,19 @@ test('treeRun takes a photo it put in out when a newer judgement is a sure rejec
   const [a, b] = ids,
     cands = {s1: [{f: a, o: 'oa'}]},
     at = judged('2026-11-19'),
-    {F, R} = treeRun(cands, {[a]: other}, {}, taken(a), today, true, at);
-  assert.deepStrictEqual(R, {add: 0, back: 0, out: 1, reject: 0, check: 0, full: 0, off: 0});
+    {F, R} = treeRun(cands, {[a]: other}, {}, taken(a), today, at);
+  assert.deepStrictEqual(R, {add: 0, back: 0, out: 1, reject: 0, check: 0, full: 0});
   // The add and the fields its code lists leave (the maps stay as {}: the Publish merge removes these entries only), the
   // photo is set aside, its code the run's plain reject; the earlier log stays beside it.
   assert.deepStrictEqual([F.add, F.tags, F.ease, F.seen[a]], [{}, {}, {}, 1]);
   assert.deepStrictEqual([F.auto[today][a], F.auto[old][a]], ['r', 'ate']);
   assert.deepStrictEqual([treeKeepOf(F, a), treePhotoOn(F, a, 's1')], ['reject', false]);
   assert.strictEqual(treeIdx(F)[a].code, 'r');
-  // Logged: a second run does nothing; the auto-sort off (his keep agreement): nothing applied.
-  assert.strictEqual(treeRun(cands, {[a]: other}, {}, F, today, true, at).F, F);
-  const off = treeRun(cands, {[a]: other}, {}, taken(a), today, false, at);
-  assert.deepStrictEqual([off.R.off, off.R.out, off.F.add[a]], [1, 0, 's1']);
+  // Logged: a second run does nothing.
+  assert.strictEqual(treeRun(cands, {[a]: other}, {}, F, today, at).F, F);
   // Another photo of Pierre's in the same maps is untouched, and the Publish merge keeps what another device added.
   const two = {...taken(a), add: {...taken(a).add, [b]: 's1'}, tags: {...taken(a).tags, [b]: 'p1g1sl1'}},
-    r2 = treeRun(cands, {[a]: other}, {}, two, today, true, at).F;
+    r2 = treeRun(cands, {[a]: other}, {}, two, today, at).F;
   assert.deepStrictEqual([r2.add, r2.tags], [{[b]: 's1'}, {[b]: 'p1g1sl1'}]);
   const theirs = {...taken(a), add: {...taken(a).add, x: 's9'}},
     m = merge3({fish: taken(a)}, {fish: F}, {fish: theirs}).fish;
@@ -380,20 +378,16 @@ test('treeRun takes a photo it put in out when a newer judgement is a sure rejec
   // Undo (Auto details): the photo waits for him as a candidate, never taken out again; a later sure add brings it back.
   const U = treeUndo(F, a, 's1');
   assert.deepStrictEqual([a in U.seen, U.auto[today][a]], [false, '-r']);
-  assert.strictEqual(treeRun(cands, {[a]: other}, {}, U, today, true, at).F, U);
-  assert.strictEqual(
-    treeRun(cands, {[a]: saved}, {}, U, today, true, judged(today)).F,
-    U,
-    'an undone reject is never taken back by the run'
-  );
-  const back = treeRun(cands, {[a]: saved}, {}, F, today, true, judged(today));
+  assert.strictEqual(treeRun(cands, {[a]: other}, {}, U, today, at).F, U);
+  assert.strictEqual(treeRun(cands, {[a]: saved}, {}, U, today, judged(today)).F, U, 'an undone reject is never taken back by the run');
+  const back = treeRun(cands, {[a]: saved}, {}, F, today, judged(today));
   assert.deepStrictEqual([back.R.back, back.F.add[a], a in back.F.seen, back.F.auto[today][a]], [1, 's1', false, 'btec']);
 });
 
 test('treeRun never takes out an add of his, one he corrected or kept, nor on a judgement older than the add or unsure', () => {
   const [a] = ids,
     cands = {s1: [{f: a, o: 'oa'}]},
-    run = (F, sug = {[a]: other}, at = judged('2026-11-19')) => treeRun(cands, sug, {}, F, today, true, at),
+    run = (F, sug = {[a]: other}, at = judged('2026-11-19')) => treeRun(cands, sug, {}, F, today, at),
     stays = (F, why, sug, at) => {
       const r = run(F, sug, at);
       assert.strictEqual(r.F, F, why);
