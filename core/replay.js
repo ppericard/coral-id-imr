@@ -110,7 +110,7 @@
   // species from it; a photo without a record is its own observation, with no species). fix: the pooled side read as
   // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
-  // object with a file name f (its taxon as the state reads it, stateTaxon: t when its species is confirmed, else '';
+  // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
   // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
   function statePhotoMap(docs) {
     const out = {};

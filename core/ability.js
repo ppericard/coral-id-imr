@@ -202,15 +202,20 @@
   }
   // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
   // format (fmtOf), unit the unit asked, species the binomial of its photos' confirmed taxon (stateTaxon: the first photo
-  // whose species is confirmed; the corals' species level). A model reads the levels it has; the others are left unread.
+  // confirmed down to a species; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
-  // A photo record's taxon as the state reads it: its t only when the species t names is confirmed (cs: 1), else '' and
-  // the question reads its unit alone (docs/decisions/2026-12-09-species-counts-when-confirmed.md). The fetch tools set
-  // cs (tools/fetch_local.py species_ok: Research Grade at that species, two people's current identifications at it,
-  // or the trusted expert's with none off its line; a FishBase photo by its route); a record without it, whatever its
-  // age or route, is not confirmed. Every reader of a photo's species goes through here: the game's question
-  // (stateQuestion), the replays' photo map (statePhotoMap), the fit's prep.
-  const stateTaxon = p => (p && p.cs === 1 && typeof p.t === 'string' ? p.t : '');
+  // A photo record's taxon as the state reads it, at every rank: its ct, the deepest taxon confirmed on its observation
+  // along its t's line (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md; tools/fetch_local.py ct_of: Research
+  // Grade at it, two people's current identifications at or below it, or the trusted expert's with nobody disagreeing; a
+  // FishBase photo its own t), so every level below ct (a species under a genus confirmed alone) is left unread. A record
+  // without ct, or whose ct is not t or a taxon t's name starts with, reads nothing beyond its unit: the floor the game's
+  // acceptance guarantees. Every reader of a photo's taxon goes through here: the game's question (stateQuestion), the
+  // replays' photo map (statePhotoMap), the fit's prep.
+  const stateTaxon = p => {
+    const t = p && typeof p.t === 'string' ? p.t : '',
+      ct = p && typeof p.ct === 'string' ? p.ct : '';
+    return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
+  };
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
     return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};

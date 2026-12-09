@@ -531,8 +531,9 @@ def in_play(cur, cand, sug=None, fish=None, refs=None, codes=None, rkeep=None, k
     return out
 
 
-# cs: the species t names is confirmed (tools/fetch_local.py species_ok; core.js stateTaxon reads it), kept with t.
-KEEP = ('f', 'o', 'src', 'a', 'lic', 't', 'cs')
+# ct: the deepest taxon confirmed on the photo's observation along t's line (tools/fetch_local.py ct_of; core.js
+# stateTaxon reads the photo down to it), kept with t.
+KEEP = ('f', 'o', 'src', 'a', 'lic', 't', 'ct')
 
 
 def mine_tags(F, f, passed, auto=None):
@@ -579,8 +580,8 @@ def record(sid, p, F, sug, orig=None, species=None, route=None, auto=None):
     s = (species or {}).get(sid) or {}
     if orig and orig != sid and (s.get('now') or s.get('name')):
         r['t'] = s.get('now') or s.get('name')
-        if r['t'] != p.get('t'):
-            r.pop('cs', None)  # cs confirmed the identification he corrected; his correction alone is one person's (REE-395)
+        if r.get('ct') and not (r['t'] == r['ct'] or r['t'].startswith(r['ct'] + ' ')):
+            r.pop('ct')  # ct was on the line of the identification he corrected; his correction alone is one person's
     r.update(sp=sid, loc=p.get('loc') or 'world')
     if p.get('own'):
         r['own'] = True

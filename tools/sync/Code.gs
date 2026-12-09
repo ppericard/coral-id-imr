@@ -1141,10 +1141,10 @@ function stateRpl_(sid){
   const pm = statePm_(sid);
   return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
 }
-// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon only
-// when its species is confirmed, stateTaxon), from its first content file on GitHub main (the corals' data.json, another
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon
+// down to its confirmed one, stateTaxon), from its first content file on GitHub main (the corals' data.json, another
 // subject's replayed file), cached 6 hours in parts (about 100 KB for the corals); null when it cannot be read. spm2: the
-// map since only a confirmed species is read (REE-395, 2026-12-09), so a map cached before it is never read again.
+// map since only a confirmed taxon is read (REE-395, 2026-12-09), so a map cached before it is never read again.
 function statePm_(sid){
   const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm2:' + ckey_(S);
   try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
@@ -13510,15 +13510,20 @@ const CORE_ = (function () { const module = {exports: {}};
   }
   // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
   // format (fmtOf), unit the unit asked, species the binomial of its photos' confirmed taxon (stateTaxon: the first photo
-  // whose species is confirmed; the corals' species level). A model reads the levels it has; the others are left unread.
+  // confirmed down to a species; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
-  // A photo record's taxon as the state reads it: its t only when the species t names is confirmed (cs: 1), else '' and
-  // the question reads its unit alone (docs/decisions/2026-12-09-species-counts-when-confirmed.md). The fetch tools set
-  // cs (tools/fetch_local.py species_ok: Research Grade at that species, two people's current identifications at it,
-  // or the trusted expert's with none off its line; a FishBase photo by its route); a record without it, whatever its
-  // age or route, is not confirmed. Every reader of a photo's species goes through here: the game's question
-  // (stateQuestion), the replays' photo map (statePhotoMap), the fit's prep.
-  const stateTaxon = p => (p && p.cs === 1 && typeof p.t === 'string' ? p.t : '');
+  // A photo record's taxon as the state reads it, at every rank: its ct, the deepest taxon confirmed on its observation
+  // along its t's line (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md; tools/fetch_local.py ct_of: Research
+  // Grade at it, two people's current identifications at or below it, or the trusted expert's with nobody disagreeing; a
+  // FishBase photo its own t), so every level below ct (a species under a genus confirmed alone) is left unread. A record
+  // without ct, or whose ct is not t or a taxon t's name starts with, reads nothing beyond its unit: the floor the game's
+  // acceptance guarantees. Every reader of a photo's taxon goes through here: the game's question (stateQuestion), the
+  // replays' photo map (statePhotoMap), the fit's prep.
+  const stateTaxon = p => {
+    const t = p && typeof p.t === 'string' ? p.t : '',
+      ct = p && typeof p.ct === 'string' ? p.ct : '';
+    return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
+  };
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
     return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
@@ -14329,11 +14334,9 @@ const CORE_ = (function () { const module = {exports: {}};
     {
       v: 20,
       at: '2026-12-09',
-      why: "A photo's species counts only when confirmed (REE-395; docs/decisions/2026-12-09-species-counts-when-confirmed.md): the player state's species level reads a photo's species only when its record carries cs: 1 (Research Grade, two people, or the trusted expert; core.js stateTaxon), else the question reads its genus alone; the same served model (sv). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      why: "A photo counts down to the deepest taxon confirmed on its observation, at every rank (REE-395; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the player state reads a photo's taxon only down to its ct (Research Grade at it, two people at or below it, or the trusted expert with nobody disagreeing; core.js stateTaxon), so a coral photo confirmed only at its genus reads its genus alone. The state stays on with the same served model (RVS 19's state and sv: no refit). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
-      msg: null,
-      state: true,
-      sv: 'mcq3aw4'
+      msg: null
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -14897,7 +14900,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // species from it; a photo without a record is its own observation, with no species). fix: the pooled side read as
   // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
-  // object with a file name f (its taxon as the state reads it, stateTaxon: t when its species is confirmed, else '';
+  // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
   // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
   function statePhotoMap(docs) {
     const out = {};

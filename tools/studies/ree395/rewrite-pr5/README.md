@@ -19,8 +19,10 @@ order of first appearance, and never reaches the export; rows without a device (
 
 - `prep.js`: the saved replies as rows (the unit, the species of the photo, its lineage, its tags, the names shown, the
   earlier answers of the device). The export stays outside the repository. The species of a row is its photos' as the
-  game and the replays read it (`core.js` `stateTaxon`, every subject): only a species confirmed on its record (`cs: 1`;
-  REE-395, Pierre, 2026-12-09: Research Grade, two people, or the trusted expert). The fit of 2026-12-07 read any
+  game and the replays read it (`core.js` `stateTaxon`, every subject): a photo only down to the deepest taxon
+  confirmed on its observation, its record's `ct` (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md: Research
+  Grade, two people, or the trusted expert, at every rank), so a photo confirmed at its genus alone gives no species.
+  The lineage ranks above the unit come from the unit, the floor every photo reaches. The fit of 2026-12-07 read any
   coral photo's taxon, and the fish's and sea slugs' Species shown of the log (column V); a refit reads the new way.
 - `levelfit.py run`: the fit and each level's acceptance test, with Q316's estimator (`tools/studies/q316/fit.py`:
   maximum marginal likelihood under the Laplace approximation). One clock, 40 minutes at most (rule L11).

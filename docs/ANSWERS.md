@@ -3043,5 +3043,17 @@ his remarks that answer no question are left out (the report keeps them).
   species level reads a species only for an observation that is Research Grade or identified by the trusted expert,
   and otherwise reads only the genus: «oui». Decides: the player state reads a photo's species only when it is
   confirmed (Research Grade, two people, or the trusted expert with no disagreement); Pierre's own identification alone
-  is one person's. Applied: docs/decisions/2026-12-09-species-counts-when-confirmed.md, LEARNING.md "The player state"
-  (#1850).
+  is one person's. Applied: docs/decisions/2026-12-09-taxon-counts-when-confirmed.md, LEARNING.md "The player state"
+  (#1850). Changed by 12:52 (every rank).
+- **12:52, the same rule at every rank (REE-395), widening 08:27.** «Tu es en train de faire une exception pour
+  l'espèce. Ca devrait être la règle pour n'importe quel niveau taxonomique. Chaque observation devrait être évaluée
+  pour savoir jusqu'à quel niveau taxonomique on l'intègre». Decides: each observation is read down to the deepest
+  taxon confirmed on it (Research Grade at it, two people at or below it, or the trusted expert with nobody
+  disagreeing), at every rank, by one rule shared by the game's acceptance and the player state. Applied:
+  docs/decisions/2026-12-09-taxon-counts-when-confirmed.md, LEARNING.md "The player state", DATA.md (#1850).
+- **13:18, identifications chosen from iNaturalist's computer-vision suggestion (REE-395).** Asked whether they count:
+  «Je ne suis pas forcément d'accord. Je clique souvent sur la proposition de l'IA parce que je suis d'accord avec
+  elle»; that such a disagreeing identification does not block the trusted expert: «ça oui»; that a disagreement made
+  without it still blocks: «ok». Decides: a vision-based identification counts as its person among two people, and is
+  no disagreement against the expert; any other disagreement blocks him. Applied: `tools/fetch_local.py`
+  `confirmed_line`, docs/decisions/2026-12-09-taxon-counts-when-confirmed.md (#1850).

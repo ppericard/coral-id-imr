@@ -250,8 +250,8 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   assert.deepStrictEqual(C['602'].filter(p => p.st === 'juvenile').length, 1);
   assert.match(log, /Slugus juvenilis\s+5 \/ 6 .*short \{"juvenile": 1\}/);
   // The fields of data/fish-cand.json (tools/fetch_fish.py record), st only when annotated.
-  // cs: the species confirmed (Research Grade here; REE-395)
-  const FIELDS = ['f', 'a', 'lic', 'o', 't', 'cs', 'own', 'loc', 'src', 'r'];
+  // ct: the taxon confirmed (Research Grade here; REE-395)
+  const FIELDS = ['f', 'a', 'lic', 'o', 't', 'ct', 'own', 'loc', 'src', 'r'];
   for (const p of [...C['601'], ...C['602']]) {
     assert.deepStrictEqual(
       Object.keys(p).filter(k => k !== 'st'),
@@ -988,7 +988,7 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
       'dauin',
       1,
       '(c) u1',
-      ['f', 'a', 'lic', 'o', 't', 'cs', 'own', 'loc', 'src', 'r']
+      ['f', 'a', 'lic', 'o', 't', 'ct', 'own', 'loc', 'src', 'r']
     ]
   );
   assert.match(

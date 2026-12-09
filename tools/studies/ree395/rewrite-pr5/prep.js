@@ -53,8 +53,8 @@ function lineageOf(L, genus) {
 }
 
 // The photo records found in parsed files that name a taxon, with their taxon as the player state reads it: {file: the
-// taxon when its species is confirmed, else ''} (core.js stateTaxon, the game's and the replays' one reading:
-// docs/decisions/2026-12-09-species-counts-when-confirmed.md), the first record of a file winning.
+// deepest taxon confirmed on it, its ct, else ''} (core.js stateTaxon, the game's and the replays' one reading:
+// docs/decisions/2026-12-09-taxon-counts-when-confirmed.md), the first record of a file winning.
 function taxaOf(C, parts) {
   const out = {};
   const walk = x => {
@@ -139,7 +139,7 @@ function rowsOf(B, S) {
       continue;
     }
     // The species of the photo, as the game's question and the replays read it (core.js stateKeys, stateTaxon), in every
-    // subject: its photos' confirmed taxon (before 2026-12-09: any taxon a coral photo named, and the fish's and sea
+    // subject: its photos' confirmed taxon, down to its ct (before 2026-12-09: any taxon a coral photo named, and the fish's and sea
     // slugs' Species shown of the log, column V).
     const sp = speciesOf(taxa, ph);
     const genus = s === 'coral' ? u.split(':').pop() : (v[4] || '').split(' ')[0];

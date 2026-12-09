@@ -119,7 +119,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from datajson import dump  # noqa: E402  one species per line
 from fetch_fish import (API, DEAD, FIELDS, LICENCES, LOC, PH, STAGE, TAXA, Net, confirm_new, hord, lic_class, lic_ok,  # noqa: E402
-                        obs_cost, obs_url, own_prefetch, pages, phase_obs, prefetch, queries, select, species_cs, state,
+                        obs_cost, obs_url, own_prefetch, pages, phase_obs, prefetch, queries, select, ct_field, state,
                         tier_of, trim, usable_obs)
 import inat  # noqa: E402  the batched counts (rule C7)
 from presence import NEAR_AREA, label_confirmed, near_dauin  # noqa: E402  rule C8 and the label rule beside it
@@ -251,7 +251,7 @@ def pick(items, room, n, used, kept):
 def record(key, o, p):
     """A candidate: photo p of observation item o, in data/fish-cand.json's fields (fetch_fish.record)."""
     r = {"f": f"{PREFIX}-{key}-cand-{p[0]}", "a": p[3] or (f"(c) {o['u']}" if o["u"] else ""),
-         "lic": p[2] or ("own" if o["own"] else ""), "o": obs_url(o["id"]), "t": o["t"], **species_cs(o), "own": o["own"],
+         "lic": p[2] or ("own" if o["own"] else ""), "o": obs_url(o["id"]), "t": o["t"], **ct_field(o), "own": o["own"],
          "loc": LOC[o["tier"]], "src": p[1].replace("/square.", "/original."), "r": 1}
     if o["st"]:
         r["st"] = o["st"]

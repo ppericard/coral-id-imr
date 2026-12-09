@@ -40,16 +40,19 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
       Aaa: {
         views: {
           wide: [
-            {f: 'a1', t: 'Aaa bbb', cs: 1},
+            {f: 'a1', t: 'Aaa bbb', ct: 'Aaa bbb'},
             {f: 'a2', t: 'Aaa'},
-            // a species not confirmed (REE-395, Pierre 2026-12-09): the row reads its unit alone
+            // a species not confirmed (no ct; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): its unit alone
             {f: 'a3', t: 'Aaa ddd'}
           ]
         }
       }
     },
     x: {
-      gen: {Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d', cs: 1}]}}, Off: {views: {wide: [{f: 'o1', t: 'Off eee', cs: 1}]}}}
+      gen: {
+        Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d', ct: 'Mmm ccc var. d'}]}},
+        Off: {views: {wide: [{f: 'o1', t: 'Off eee', ct: 'Off eee'}]}}
+      }
     }
   };
   const files = {
@@ -111,11 +114,11 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
 
 test('prep.js reads every subject’s species from its photos, only a confirmed one, as the core does (REE-395)', () => {
   const files = {
-    'data.json': {gen: {Aaa: {views: {wide: [{f: 'a1', t: 'Aaa bbb', cs: 1}]}}}},
+    'data.json': {gen: {Aaa: {views: {wide: [{f: 'a1', t: 'Aaa bbb', ct: 'Aaa bbb'}]}}}},
     'fish-game.json': {
       photos: {
         t01: [
-          {f: 'fi1', t: 'Fff ggg', cs: 1, sp: 's1'},
+          {f: 'fi1', t: 'Fff ggg', ct: 'Fff ggg', sp: 's1'},
           {f: 'fi2', t: 'Fff hhh', sp: 's2'}
         ]
       }
@@ -123,7 +126,7 @@ test('prep.js reads every subject’s species from its photos, only a confirmed 
     'seaslug-game.json': {
       photos: {
         'f:X': [
-          {f: 'sl1', t: 'Sss ttt', cs: 1, sp: 's9'},
+          {f: 'sl1', t: 'Sss ttt', ct: 'Sss ttt', sp: 's9'},
           {f: 'sl2', t: 'Sss', gl: 1}
         ]
       }

@@ -4,13 +4,12 @@
 # in through a wider search. Captive observations (aquariums) are left out at the source (captive=false).
 # Last resort, when the Philippines tiers have nothing more: Research Grade photos taken elsewhere, only of species
 # confirmed in the Philippines by the presence rule (tools/presence.py, rule C8), at most WORLD_CAP waiting (loc world).
-# Accepted IDs: Research Grade, or a genus-level community ID (Needs ID, 2+ identifications agreeing on the genus or
-# below), or, in the Philippines only, a trusted expert's identification (EXPERTS) at the genus or below that no other
-# current identification disagrees with (expert_ok). Abroad: Research Grade only.
-# A candidate's species (its t) is confirmed, cs: 1, by the same kind of rule at the species (species_ok: Research Grade,
-# two people, or the expert; docs/decisions/2026-12-09-species-counts-when-confirmed.md): the player state's species
-# level reads only such a species.
-# species_ok and confirm are every fetch tool's (fetch_fish, fetch_seaslugs, fish_refs; photo_recheck reports the drift).
+# Accepted IDs: Research Grade, or, in the Philippines only, the genus (or a taxon below it) confirmed by the one rule
+# of every rank (confirmed_line: two people's current identifications at or below it, or the trusted expert's, EXPERTS,
+# with nobody disagreeing; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md). Abroad: Research Grade only.
+# Each candidate records its ct: the deepest taxon confirmed on its observation along its t's line (ct_of), the level the
+# player state reads it down to. confirmed_line, ct_of and confirm are every fetch tool's (fetch_fish, fetch_seaslugs,
+# fish_refs, build_extra; photo_recheck reports the drift).
 # Licences: CC0, CC BY, CC BY-NC, never share-alike (it would block a later commercial reuse), checked photo by photo.
 # drop_share_alike takes the waiting share-alike candidates out of data/cand.json at each run (never one curation.json names);
 # the share-alike photos already on the site are the admin's to keep or remove (admin To do › Share-alike), never here.
@@ -93,8 +92,8 @@ def get(u):
 FIELDS = ('id,quality_grade,location,place_ids,community_taxon_id,identifications_most_agree,cached_votes_total,'
           'taxon.id,taxon.name,taxon.ancestor_ids,user.login,photos.id,photos.url,photos.license_code,photos.attribution,'
           'annotations.controlled_attribute_id,annotations.controlled_value_id,annotations.vote_score,'
-          'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.name,'
-          'identifications.taxon.ancestor_ids')
+          'identifications.current,identifications.vision,identifications.user.login,identifications.taxon.id,'
+          'identifications.taxon.name,identifications.taxon.ancestor_ids')
 
 
 OWN = 'ppericard'  # Pierre's iNaturalist login: his observations come in whatever the room (rule P1)
@@ -156,10 +155,15 @@ def own_take(pool, tid, usedp, confirmed=lambda: (), skip=lambda pid: False):
 
 
 def cand_record(g, o, ph, loc):
-    """The candidate of genus g for photo ph of observation o, found in `loc` (data.json "cand"'s fields); cs: 1 when the
-    species its taxon names is confirmed (species_ok), read by the player state's species level (core.js stateTaxon)."""
+    """The candidate of genus g for photo ph of observation o, found in `loc` (data.json "cand"'s fields); ct: the deepest
+    taxon confirmed along its t's line (ct_of; none: nothing beyond the acceptance's genus), which the player state reads
+    it down to (core.js stateTaxon). The genus's name is g's (its taxon in tools/taxonomy.json); another ancestor no
+    identification names is asked for its name (taxon_names)."""
     t = o['taxon']['name']
-    return dict(f=f'{g.lower()}-cand-{ph["id"]}', a=ph['attribution'], lic=ph['license_code'] or 'own', o=f'https://www.inaturalist.org/observations/{o["id"]}', t=t, **({'cs': 1} if species_ok(o, t) else {}), own=o['user']['login'] == OWN, loc=loc, src=ph['url'].replace('square', 'original'), r=1, **({} if o['quality_grade'] == 'research' else {'gid': 1}))
+    k, line = ct_line(o, t)
+    known = {**named(o), **({inat_taxon(g, 'coral'): g} if inat_taxon(g, 'coral') else {})}
+    ct = ct_of(o, t, {**known, **(taxon_names(get, [k[-1]]) if k and k != line and k[-1] not in known else {})})
+    return dict(f=f'{g.lower()}-cand-{ph["id"]}', a=ph['attribution'], lic=ph['license_code'] or 'own', o=f'https://www.inaturalist.org/observations/{o["id"]}', t=t, **({'ct': ct} if ct else {}), own=o['user']['login'] == OWN, loc=loc, src=ph['url'].replace('square', 'original'), r=1, **({} if o['quality_grade'] == 'research' else {'gid': 1}))
 
 
 def tie_key(o, P, rank):
@@ -198,31 +202,9 @@ def in_genus(t, tid):
     return t.get('id') == tid or tid in (t.get('ancestor_ids') or [])
 
 
-def genus_ok(o, tid):
-    """Needs ID observation whose community taxon is this genus or below it, with most identifications agreeing."""
-    t = o.get('taxon') or {}
-    return bool(o.get('community_taxon_id')) and bool(o.get('identifications_most_agree')) and o['community_taxon_id'] == t.get('id') and in_genus(t, tid)
-
-
-def lineage(a, b):
-    """Taxa a and b on one line of descent: the same, or one an ancestor of the other (no disagreement)."""
-    a, b = a or {}, b or {}
-    return a.get('id') == b.get('id') or a.get('id') in (b.get('ancestor_ids') or []) or b.get('id') in (a.get('ancestor_ids') or [])
-
-
-def expert_ok(o, tid):
-    """Needs ID observation whose current identification by a trusted expert (EXPERTS) is at the genus tid or below, and
-    that no other current identification disagrees with (Pierre, 2026-11-05: trust thamnasteroid's identification; the
-    integrator's review of #568). Agreeing = on one line of descent with the expert's taxon: an observer's coarse
-    "Stony corals" refined by the expert to the genus is accepted (iNaturalist then has no genus-level community taxon:
-    the coarse ID does not support the genus); another genus, or a taxon off that line, refuses. Withdrawn identifications
-    do not count; an expert ID above the genus is refused."""
-    ids = [i for i in (o.get('identifications') or []) if i.get('current', True)]
-    ex = [i for i in ids if ((i.get('user') or {}).get('login') or '').lower() in EXPERTS]
-    if not ex: return False
-    et = ex[0].get('taxon')
-    if not (in_genus(et, tid) and in_genus(o.get('taxon'), tid)): return False
-    return all(lineage(i.get('taxon'), et) for i in ids if i not in ex)
+# genus_ok and expert_ok (a genus-level community taxon; the trusted expert's undisputed identification) gave way to
+# the one rule of every rank, confirmed_line (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): its expert
+# reads a disagreement as expert_ok did (off the expert's line of descent), its two people stand for the community taxon.
 
 
 BINOM = re.compile(r'^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)')
@@ -235,81 +217,187 @@ def binom(name):
     return ' '.join(name.split(' ')[:2]) if BINOM.match(name) else ''
 
 
-def species_ok(o, name):
-    """The species the taxon name `name` names (a photo record's t) is confirmed on iNaturalist observation o, so the
-    player state's species level reads it (core.js stateTaxon; docs/decisions/2026-12-09-species-counts-when-confirmed.md).
-    One of:
-      - Research Grade, its taxon at that species (or below);
-      - at least two people whose current identification is at that species (or below);
-      - a trusted expert's (EXPERTS) current identification at that species, with no other current identification off
-        its line of descent (lineage, as expert_ok reads a disagreement).
-    Pierre's own identification is one person's: his observation enters the game whatever its grade (rule P1), at the
-    genus, and his species alone confirms nothing. Missing data confirms nothing: an identification counts only when it
-    says it is current, and one whose currency or taxon is not given counts as a disagreement."""
-    sp = binom(name)
-    if not sp or not isinstance(o, dict):
-        return False
-    if o.get('quality_grade') == 'research' and binom((o.get('taxon') or {}).get('name')) == sp:
-        return True
+def chain(t):
+    """The line of taxon t: its ancestors' ids, root first, then its own; [] for a taxon without an id."""
+    if not isinstance(t, dict) or t.get('id') is None:
+        return []
+    return [x for x in (t.get('ancestor_ids') or []) if x != t['id']] + [t['id']]
+
+
+def on_line(a, b):
+    """Two lines (chain) on one line of descent: one is the start of the other."""
+    n = min(len(a), len(b))
+    return a[:n] == b[:n]
+
+
+def common(a, b):
+    """The line two lines share: their deepest common taxon's (root first)."""
+    n = 0
+    while n < min(len(a), len(b)) and a[n] == b[n]:
+        n += 1
+    return a[:n]
+
+
+def who(i):
+    return ((i.get('user') or {}).get('login') or '').lower()
+
+
+def confirmed_line(o):
+    """The line (chain) of the deepest taxon confirmed on iNaturalist observation o, [] when none is: the one rule of
+    every subject, at every rank (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md). A taxon is confirmed when
+      - the observation is Research Grade at it (its taxon, or a taxon below it);
+      - at least two people's current identifications are at it or below it (their deepest common taxon);
+      - a trusted expert's (EXPERTS) current identification is at it or below it, with no current identification off
+        its line (an expert's identification below a disagreement confirms the deepest taxon nobody disputes); an
+        identification chosen from iNaturalist's computer-vision suggestion (vision: true) is no disagreement there,
+        while it counts as its person among the two people (Pierre, 2026-12-09 13:18 Manila).
+    The deepest of these; when they do not lie on one line, their deepest common taxon. Pierre's own identification is
+    one person's (his observation enters the game at its unit all the same: rule P1, the acceptance's floor, accepted).
+    Missing data confirms nothing: an identification counts only when it says it is current and gives its taxon, and one
+    whose currency or taxon is not given counts as a disagreement."""
+    if not isinstance(o, dict):
+        return []
     ids = [i for i in (o.get('identifications') or []) if isinstance(i, dict) and i.get('current') is not False]
-    login = lambda i: ((i.get('user') or {}).get('login') or '').lower()  # noqa: E731
-    at = [i for i in ids if i.get('current') is True and binom((i.get('taxon') or {}).get('name')) == sp and login(i)]
-    if len({login(i) for i in at}) >= 2:
-        return True
-    ex = [i for i in at if login(i) in EXPERTS and (i.get('taxon') or {}).get('id')]
-    return bool(ex) and all(lineage(i.get('taxon'), ex[0]['taxon']) for i in ids if i is not ex[0])
+    people = {}
+    for i in ids:
+        c = chain(i.get('taxon'))
+        if i.get('current') is True and who(i) and c:
+            people.setdefault(who(i), c)
+    cands = [chain(o.get('taxon'))] if o.get('quality_grade') == 'research' else []
+    P = list(people.items())
+    cands += [common(a[1], b[1]) for k, a in enumerate(P) for b in P[k + 1:]]
+    for w, e in P:
+        if w in EXPERTS:
+            # an identification taken from iNaturalist's computer-vision suggestion (vision: true) never blocks the expert;
+            # one made without it, or that does not say (vision absent), does
+            others = [chain(i.get('taxon')) for i in ids if who(i) != w and i.get('vision') is not True]
+            cands.append(e[:next((n for n in range(len(e), 0, -1) if all(x and on_line(x, e[:n]) for x in others)), 0)])
+    cands = [c for c in cands if c]
+    if not cands:
+        return []
+    best = max(cands, key=len)
+    if all(on_line(best, c) for c in cands):
+        return best
+    out = cands[0]
+    for c in cands[1:]:
+        out = common(out, c)
+    return out
 
 
-# What species_ok reads of an observation asked by id (confirm).
-CS_FIELDS = ('id,quality_grade,taxon.name,identifications.current,identifications.user.login,identifications.taxon.id,'
-             'identifications.taxon.name,identifications.taxon.ancestor_ids')
+def confirmed_in(o, tid):
+    """The taxon tid is confirmed on observation o along its own taxon's line (confirmed_line): the game's acceptance of
+    a genus-level unit (ph_ok)."""
+    return tid in common(confirmed_line(o), chain(o.get('taxon'))) if isinstance(o, dict) else False
+
+
+def named(o):
+    """{taxon id: name} of the taxa observation o names (its own and its identifications')."""
+    out = {}
+    for t in [(o or {}).get('taxon')] + [i.get('taxon') for i in (o or {}).get('identifications') or [] if isinstance(i, dict)]:
+        if isinstance(t, dict) and t.get('id') is not None and t.get('name'):
+            out.setdefault(t['id'], t['name'])
+    return out
+
+
+def ct_line(o, name):
+    """(the line of the deepest confirmed taxon on the line of the taxon `name` names, that line) on observation o: the
+    taxon a photo record names (its t) is the observation's or one of its identifications'; ([], []) when o names none so
+    (a record whose name iNaturalist no longer gives: nothing is confirmed on it)."""
+    if not isinstance(o, dict) or not isinstance(name, str) or not name:
+        return [], []
+    for t in [o.get('taxon')] + [i.get('taxon') for i in o.get('identifications') or [] if isinstance(i, dict)]:
+        if isinstance(t, dict) and t.get('name') == name and chain(t):
+            line = chain(t)
+            return common(confirmed_line(o), line), line
+    return [], []
+
+
+def ct_of(o, name, names=None):
+    """A photo record's ct: the name of the deepest confirmed taxon (confirmed_line) on the line of its taxon `name` (its t),
+    '' when none is or its name is not known (names: {taxon id: name} besides those o names). Research Grade at that very
+    taxon needs no identification (the fish's and the sea slugs' searches ask none)."""
+    if not isinstance(o, dict) or not isinstance(name, str) or not name:
+        return ''
+    if o.get('quality_grade') == 'research' and (o.get('taxon') or {}).get('name') == name:
+        return name
+    k, line = ct_line(o, name)
+    if not k:
+        return ''
+    if k == line:
+        return name
+    return {**named(o), **(names or {})}.get(k[-1]) or ''
+
+
+# What confirmed_line reads of an observation asked by id (confirm).
+CT_FIELDS = ('id,quality_grade,taxon.id,taxon.name,taxon.ancestor_ids,identifications.current,identifications.vision,identifications.user.login,'
+             'identifications.taxon.id,identifications.taxon.name,identifications.taxon.ancestor_ids')
 OBS_NUM = re.compile(r'^(?:https?://(?:www\.)?inaturalist\.org/observations/)?(\d+)$')
 
 
-def put_cs(p, on):
-    """Sets (on) or takes off cs on photo record p, in place, cs right after t; True when p changed."""
-    if (p.get('cs') == 1) == bool(on) and (on or 'cs' not in p):
+def put_ct(p, ct):
+    """Sets photo record p's ct (right after t), or takes it off for '' (and the former cs), in place; True when p changed."""
+    if p.get('ct', '') == (ct or '') and 'cs' not in p and (ct or 'ct' not in p):
         return False
-    items = [(k, v) for k, v in p.items() if k != 'cs']
+    items = [(k, v) for k, v in p.items() if k not in ('ct', 'cs')]
     p.clear()
     for k, v in items:
         p[k] = v
-        if k == 't' and on:
-            p['cs'] = 1
-    if on and 'cs' not in p:
-        p['cs'] = 1
+        if k == 't' and ct:
+            p['ct'] = ct
+    if ct and 'ct' not in p:
+        p['ct'] = ct
     return True
 
 
+def taxon_names(get, ids):
+    """{taxon id: name} of iNaturalist taxa, 30 a request (/v2/taxa; rule C7)."""
+    out, ids = {}, sorted({int(i) for i in ids})
+    for k in range(0, len(ids), 30):
+        d = get(f'{inat.V2}taxa/{",".join(map(str, ids[k:k + 30]))}?per_page=30&fields=id,name') or {}
+        out.update({t['id']: t['name'] for t in d.get('results') or [] if t.get('id') is not None and t.get('name')})
+    return out
+
+
 def confirm(get, records, every=False):
-    """cs on iNaturalist photo records, as species_ok reads their observation now, asked by id (CS_FIELDS, inat.OBS_PAGE
-    a request through get: rule C7). Only records whose o is an iNaturalist observation and whose t names a species;
-    every=False: only those without cs (a fetch's new records that its search could not confirm, as Pierre's own Needs ID
-    observations: the fish's and the sea slugs' searches ask no identification). A record whose observation iNaturalist
-    does not return gets none (missing data confirms nothing). Returns {'asked': observations, 'on': records with cs,
-    'off': records without, 'gone': records whose observation was not returned}."""
-    todo = [p for p in records if isinstance(p, dict) and binom(p.get('t')) and OBS_NUM.match(str(p.get('o') or ''))
-            and (every or p.get('cs') != 1)]
+    """ct on iNaturalist photo records, as ct_of reads their observation now, asked by id (CT_FIELDS, inat.OBS_PAGE a
+    request through get: rule C7; an ancestor's name by /v2/taxa when no identification names it). Only records whose o
+    is an iNaturalist observation and that name a taxon (t); every=False: only those whose t is not wholly confirmed (ct
+    is not t: a fetch's new records its search could not confirm, as Pierre's own Needs ID observations: the fish's and
+    the sea slugs' searches ask no identification). A record whose observation iNaturalist does not return loses its ct
+    (missing data confirms nothing). Returns {'asked': observations, 'whole': records with ct = t, 'part': ct above t,
+    'none': no ct, 'gone': observation not returned}."""
+    todo = [p for p in records if isinstance(p, dict) and isinstance(p.get('t'), str) and p['t']
+            and OBS_NUM.match(str(p.get('o') or '')) and (every or p.get('ct') != p['t'])]
     obs = sorted({OBS_NUM.match(str(p['o'])).group(1) for p in todo}, key=int)
     got = {}
     for i in range(0, len(obs), inat.OBS_PAGE):
         B = obs[i:i + inat.OBS_PAGE]
-        d = get(f'{inat.V2}observations?id={",".join(B)}&per_page={inat.OBS_PAGE}&fields={CS_FIELDS}') or {}
+        d = get(f'{inat.V2}observations?id={",".join(B)}&per_page={inat.OBS_PAGE}&fields={CT_FIELDS}') or {}
         for o in d.get('results') or []:
             got[str(o.get('id'))] = o
-    out = {'asked': len(obs), 'on': 0, 'off': 0, 'gone': 0}
+    need = set()
     for p in todo:
         o = got.get(OBS_NUM.match(str(p['o'])).group(1))
-        on = o is not None and species_ok(o, p['t'])
-        put_cs(p, on)
-        out['on' if on else 'off'] += 1
+        k, line = ct_line(o, p['t'])
+        if k and k != line and k[-1] not in named(o):
+            need.add(k[-1])
+    names = taxon_names(get, need) if need else {}
+    out = {'asked': len(obs), 'whole': 0, 'part': 0, 'none': 0, 'gone': 0}
+    for p in todo:
+        o = got.get(OBS_NUM.match(str(p['o'])).group(1))
+        ct = ct_of(o, p['t'], names) if o is not None else ''
+        put_ct(p, ct)
+        out['whole' if ct == p['t'] else 'part' if ct else 'none'] += 1
         out['gone'] += o is None
     return out
 
 
 def ph_ok(o, tid):
-    """An observation the Philippines tiers accept: Research Grade, a genus-level community ID, or an expert's ID."""
-    return o.get('quality_grade') == 'research' or (o.get('quality_grade') == 'needs_id' and (genus_ok(o, tid) or expert_ok(o, tid)))
+    """An observation the Philippines tiers accept for genus tid: Research Grade, or Needs ID with the genus or a taxon
+    below it confirmed on it (confirmed_in: two people, or the trusted expert with nobody disagreeing), its taxon in the
+    genus. One evaluation with the photo's ct (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md)."""
+    return o.get('quality_grade') == 'research' or (o.get('quality_grade') == 'needs_id' and in_genus(o.get('taxon'), tid)
+                                                    and confirmed_in(o, tid))
 
 
 def accepted(o, tid, loc):

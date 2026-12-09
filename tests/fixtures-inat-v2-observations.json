@@ -1,5 +1,5 @@
 {
- "recorded": "2026-12-04, api.inaturalist.org/v2/observations?taxon_id=48745&lat=9.19&lng=123.26&radius=40&quality_grade=research,needs_id&captive=false&photos=true&photo_license=cc-by,cc-by-nc,cc0&order_by=votes&per_page=200&fields=<tools/fetch_local.py FIELDS, plus captive and taxon.rank>; identifications.taxon.name added 2026-12-09 from /v2/taxa",
+ "recorded": "2026-12-04, api.inaturalist.org/v2/observations?taxon_id=48745&lat=9.19&lng=123.26&radius=40&quality_grade=research,needs_id&captive=false&photos=true&photo_license=cc-by,cc-by-nc,cc0&order_by=votes&per_page=200&fields=<tools/fetch_local.py FIELDS, plus captive and taxon.rank>; identifications.taxon.name added 2026-12-09 from /v2/taxa; identifications.vision added 2026-12-09 from the same observations",
  "observers": "anonymised (observerN), credit lines rewritten (rule D2); everything else as iNaturalist answered",
  "taxon_id": 48745,
  "total_results": 109,
@@ -56,6 +56,7 @@
     {
      "id": 719115764,
      "current": true,
+     "vision": true,
      "user": {
       "id": 7633951,
       "login": "observer1"
@@ -78,6 +79,7 @@
     {
      "id": 719192571,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"
@@ -151,6 +153,7 @@
     {
      "id": 726250542,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"
@@ -173,6 +176,7 @@
     {
      "id": 721667975,
      "current": true,
+     "vision": true,
      "user": {
       "id": 6372303,
       "login": "observer3"
@@ -246,6 +250,7 @@
     {
      "id": 733423103,
      "current": true,
+     "vision": true,
      "user": {
       "id": 6372303,
       "login": "observer3"
@@ -268,6 +273,7 @@
     {
      "id": 733447120,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"
@@ -340,6 +346,7 @@
     {
      "id": 748307342,
      "current": true,
+     "vision": true,
      "user": {
       "id": 1879003,
       "login": "observer4"
@@ -362,6 +369,7 @@
     {
      "id": 748593756,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"
@@ -446,6 +454,7 @@
     {
      "id": 752326892,
      "current": false,
+     "vision": true,
      "user": {
       "id": 9070824,
       "login": "observer5"
@@ -467,6 +476,7 @@
     {
      "id": 752349098,
      "current": true,
+     "vision": false,
      "user": {
       "id": 2731218,
       "login": "observer6"
@@ -489,6 +499,7 @@
     {
      "id": 752718967,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"
@@ -511,6 +522,7 @@
     {
      "id": 752762595,
      "current": true,
+     "vision": false,
      "user": {
       "id": 9070824,
       "login": "observer5"
@@ -584,6 +596,7 @@
     {
      "id": 926353390,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"
@@ -606,6 +619,7 @@
     {
      "id": 926255939,
      "current": true,
+     "vision": true,
      "user": {
       "id": 7633951,
       "login": "observer1"
@@ -678,6 +692,7 @@
     {
      "id": 39332021,
      "current": true,
+     "vision": false,
      "user": {
       "id": 1293988,
       "login": "observer7"
@@ -749,6 +764,7 @@
     {
      "id": 39374031,
      "current": true,
+     "vision": false,
      "user": {
       "id": 1293988,
       "login": "observer7"
@@ -770,6 +786,7 @@
     {
      "id": 40099182,
      "current": true,
+     "vision": false,
      "user": {
       "id": 217955,
       "login": "observer8"
@@ -841,6 +858,7 @@
     {
      "id": 39374038,
      "current": true,
+     "vision": false,
      "user": {
       "id": 1293988,
       "login": "observer7"
@@ -862,6 +880,7 @@
     {
      "id": 40099177,
      "current": true,
+     "vision": false,
      "user": {
       "id": 217955,
       "login": "observer8"
@@ -933,6 +952,7 @@
     {
      "id": 40099196,
      "current": true,
+     "vision": false,
      "user": {
       "id": 217955,
       "login": "observer8"
@@ -954,6 +974,7 @@
     {
      "id": 39374039,
      "current": true,
+     "vision": false,
      "user": {
       "id": 1293988,
       "login": "observer7"
@@ -1025,6 +1046,7 @@
     {
      "id": 39374041,
      "current": true,
+     "vision": false,
      "user": {
       "id": 1293988,
       "login": "observer7"
@@ -1046,6 +1068,7 @@
     {
      "id": 40099193,
      "current": true,
+     "vision": false,
      "user": {
       "id": 217955,
       "login": "observer8"
@@ -1117,6 +1140,7 @@
     {
      "id": 39374045,
      "current": true,
+     "vision": false,
      "user": {
       "id": 1293988,
       "login": "observer7"
@@ -1138,6 +1162,7 @@
     {
      "id": 40099192,
      "current": true,
+     "vision": false,
      "user": {
       "id": 217955,
       "login": "observer8"
@@ -1216,6 +1241,7 @@
     {
      "id": 230312239,
      "current": true,
+     "vision": true,
      "user": {
       "id": 33441,
       "login": "observer9"
@@ -1237,6 +1263,7 @@
     {
      "id": 230322715,
      "current": true,
+     "vision": false,
      "user": {
       "id": 630365,
       "login": "observer10"
@@ -1258,6 +1285,7 @@
     {
      "id": 230335865,
      "current": true,
+     "vision": false,
      "user": {
       "id": 217955,
       "login": "observer8"
@@ -1341,6 +1369,7 @@
     {
      "id": 739281869,
      "current": true,
+     "vision": false,
      "user": {
       "id": 9054407,
       "login": "observer11"
@@ -1362,6 +1391,7 @@
     {
      "id": 739434854,
      "current": true,
+     "vision": false,
      "user": {
       "id": 5865468,
       "login": "observer2"

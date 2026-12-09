@@ -163,11 +163,9 @@
     {
       v: 20,
       at: '2026-12-09',
-      why: "A photo's species counts only when confirmed (REE-395; docs/decisions/2026-12-09-species-counts-when-confirmed.md): the player state's species level reads a photo's species only when its record carries cs: 1 (Research Grade, two people, or the trusted expert; core.js stateTaxon), else the question reads its genus alone; the same served model (sv). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      why: "A photo counts down to the deepest taxon confirmed on its observation, at every rank (REE-395; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the player state reads a photo's taxon only down to its ct (Research Grade at it, two people at or below it, or the trusted expert with nobody disagreeing; core.js stateTaxon), so a coral photo confirmed only at its genus reads its genus alone. The state stays on with the same served model (RVS 19's state and sv: no refit). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
-      msg: null,
-      state: true,
-      sv: 'mcq3aw4'
+      msg: null
     }
   ];
   const RV = RVS[RVS.length - 1].v;

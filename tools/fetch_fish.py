@@ -938,19 +938,21 @@ def species_list(fish, circle, only=()):
     return out
 
 
-def species_cs(o):
-    """{"cs": 1} when the species of trimmed observation o is confirmed on what its search read (tools/fetch_local.py
-    species_ok: Research Grade at that species), else {}: a Needs ID observation's identifications are asked apart, by
-    confirm_new. core.js stateTaxon reads cs."""
+def ct_field(o):
+    """{"ct": its taxon} when trimmed observation o is Research Grade at its taxon (tools/fetch_local.py ct_of: the
+    deepest confirmed taxon, the photo's whole t), else {}: a Needs ID observation's identifications are asked apart, by
+    confirm_new. core.js stateTaxon reads ct."""
     import fetch_local as fl
-    return {"cs": 1} if fl.species_ok({"quality_grade": o.get("g"), "taxon": {"name": o.get("t")}}, o.get("t")) else {}
+    ct = fl.ct_of({"quality_grade": o.get("g"), "taxon": {"name": o.get("t")}}, o.get("t"))
+    return {"ct": ct} if ct else {}
 
 
 def confirm_new(net, cands):
-    """cs on the candidate records `cands` ({key: [record]}) whose search could not confirm their species (Pierre's own
-    Needs ID observations: the searches ask no identification), their observations asked by id with their identifications
-    (tools/fetch_local.py confirm; rule C7). Nothing in a --plan or --offline run (they ask nothing): a record stays
-    without cs, which reads as not confirmed. Returns confirm's counts, or None."""
+    """ct on the candidate records `cands` ({key: [record]}) whose search could not confirm their whole taxon (Pierre's
+    own Needs ID observations, the sea slugs' genus-level ones: the searches ask no identification by person), their
+    observations asked by id with their identifications (tools/fetch_local.py confirm; rule C7). Nothing in a --plan or
+    --offline run (they ask nothing): a record stays without ct, which reads nothing beyond its unit. Returns confirm's
+    counts, or None."""
     if net.plan or net.offline:
         return None
     import fetch_local as fl
@@ -960,7 +962,7 @@ def confirm_new(net, cands):
 def record(s, o, p):
     own = o["own"]
     r = {"f": f"fish-{s['id']}-cand-{p[0]}", "a": p[3] or (f"(c) {o['u']}" if o["u"] else ""), "lic": p[2] or ("own" if own else ""),
-         "o": f"https://www.inaturalist.org/observations/{o['id']}", "t": o["t"], **species_cs(o), "own": own, "loc": LOC[o["tier"]],
+         "o": f"https://www.inaturalist.org/observations/{o['id']}", "t": o["t"], **ct_field(o), "own": own, "loc": LOC[o["tier"]],
          "src": p[1].replace("/square.", "/original."), "r": 1}
     if o["st"]:
         r["st"] = o["st"]

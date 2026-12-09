@@ -81,7 +81,7 @@ print(json.dumps([[r['n'] for r in L], FB.record(s, 123, L[0]), FB.record(s, 123
     lic: 'cc-by-nc',
     o: 'https://www.fishbase.se/photos/PicturesSummary.php?ID=123&what=species&pic=Fishu_m0.jpg',
     t: 'Fishus fishii',
-    cs: 1, // FishBase keeps its species for the player state (REE-395)
+    ct: 'Fishus fishii', // FishBase keeps its own taxon for the player state (REE-395)
     own: false,
     loc: 'world',
     src: 'https://www.fishbase.se/images/species/Fishu_m0.jpg',
