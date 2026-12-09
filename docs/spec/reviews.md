@@ -128,4 +128,4 @@ agents from `curation.json`.
 - Replace the auto-sort's 1-in-20 Checks: they feed the auto-sort's agreement window per field and are drawn from its sure
   decisions; this page reads neither yet, so the Checks stay until PR 2 feeds the agreement from the sets and PR 3
   retires them and releases the held-back decisions (R2). A Check that holds nothing back meanwhile is a PR of its own
-  (docs/decisions/2026-12-10-check-into-play.md, on its branch).
+  (docs/decisions/2026-12-10-check-into-play.md, #1865).

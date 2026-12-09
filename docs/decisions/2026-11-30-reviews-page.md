@@ -53,7 +53,7 @@ de l'agent de jugement. Mais là, c'est pas normal en fait qu'il y ait des trucs
 - The 1-in-20 Checks stay until the Reviews page feeds the agreement (R2), unchanged here: a coral Check is still held
   out of play until Pierre answers it (about 1 sure add in 20). Putting a sure-add Check into play at once was cut from
   this PR after two Codex findings in a row on its answered state (rule W27); it has its own design note and PR
-  (docs/decisions/2026-12-10-check-into-play.md). A fish Check already held nothing back: the game plays every sure
+  (docs/decisions/2026-12-10-check-into-play.md, #1865). A fish Check already held nothing back: the game plays every sure
   candidate he has not decided (`tools/fish_game.py` `in_play`).
 - The integrator's calls while applying it (easy to correct, admin only): the words "under" and "Flag" in the Auto line
   and its table; the Publish review check of the admin smoke starts from the published file, since the run at load now
