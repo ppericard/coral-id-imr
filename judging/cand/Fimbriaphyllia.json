@@ -186,6 +186,28 @@
    "form": "M",
    "keep": "best",
    "note": "Watermark at the corner"
+  },
+  "fimbriaphyllia-cand-537856020": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "fimbriaphyllia-cand-537856045": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "quality"
+   ],
+   "note": "Strong blue cast over the whole colony"
+  },
+  "fimbriaphyllia-cand-537855910": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

@@ -40,25 +40,35 @@ function pools_(only, ups){
   return out;
 }
 // A value over the script cache's 100 KB a value (Apps Script CacheService) is put in parts of CACHE_PART
-// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i, then k as '#<parts>'; one part gone and it is
-// read as missing (null), so the caller builds it again. A short value is put as it is (a value never starts with '#').
+// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i + '@' + g, then k as '#<parts>@<g>'. g, the
+// write's own generation, is new at each put: two requests writing the same key at once, or a reader between a write's
+// parts and its header, never make one value of two writes' parts (REE-411, Codex on #1847): a reader takes the header's
+// generation's parts or nothing. One part gone and it is read as missing (null), so the caller builds it again; a header
+// without a generation (a script before) is missing too. Once the new header is in, the parts the old one named are
+// removed (a reader still on them then misses). A short value is put as it is (a value never starts with '#').
 const CACHE_PART = 32000;
+const cacheBigKeys_ = (k, h) => { const m = /^#(\d+)@([0-9a-z]+)$/.exec(String(h || '')); return m ? Array.from({length: Number(m[1])}, (_, i) => k + '#' + i + '@' + m[2]) : []; };
 function cacheBigPut_(c, k, v, ttl){
-  if (v.length <= CACHE_PART) { c.put(k, v, ttl); return; }
-  const parts = {};
-  let n = 0;
-  for (let i = 0, j = 0; i < v.length; i = j) {
-    j = Math.min(v.length, i + CACHE_PART);
-    if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
-    parts[k + '#' + n++] = v.slice(i, j);
+  let old = [];
+  try { old = cacheBigKeys_(k, c.get(k)); } catch (e) {}
+  if (v.length <= CACHE_PART) c.put(k, v, ttl);
+  else {
+    const parts = {}, g = Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+    let n = 0;
+    for (let i = 0, j = 0; i < v.length; i = j) {
+      j = Math.min(v.length, i + CACHE_PART);
+      if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
+      parts[k + '#' + n++ + '@' + g] = v.slice(i, j);
+    }
+    c.putAll(parts, ttl);
+    c.put(k, '#' + n + '@' + g, ttl);  // last: a reader never takes the parts before they are all in
   }
-  c.putAll(parts, ttl);
-  c.put(k, '#' + n, ttl);  // last: a reader never takes the parts before they are all in
+  if (old.length) try { c.removeAll(old); } catch (e) {}
 }
 function cacheBigGet_(c, k){
   const v = c.get(k);
   if (!v || v.charAt(0) !== '#') return v;
-  const keys = Array.from({length: Number(v.slice(1)) || 0}, (_, i) => k + '#' + i), got = keys.length ? c.getAll(keys) : {};
+  const keys = cacheBigKeys_(k, v), got = keys.length ? c.getAll(keys) : {};
   return keys.length && keys.every(x => typeof got[x] === 'string') ? keys.map(x => got[x]).join('') : null;
 }
 // A subject's units above the ones its pool holds, from its first pool file: fish.json's genera (g:Chromis) and
@@ -148,6 +158,9 @@ function replayedAll_(users, dcol){
   answerRows_().forEach(r => { const k = lc_(r[0]); if (k) (mine[k] = mine[k] || []).push(r); });
   const sh = sheet_(rplTab_(CORE_.replaySubject()), RPL.HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach((r, i) => { cached[lc_(r[0])] = {at: i + 2, r: r}; });
+  // The player state under rules that switch it on (stateRpl_, as rplMake_): null while its photo records cannot be read,
+  // and then no replay is made or kept (rule D5: a rules version's replay runs its rules), the player's left without one.
+  const sv = stateRpl_(CORE_.replaySubject());
   users.forEach(u => {
     const k = lc_(u.name);
     let data, P;
@@ -167,8 +180,9 @@ function replayedAll_(users, dcol){
       try { rec = JSON.parse(c.r.slice(5).map(String).join('') || '{}'); } catch (e) { rec = null; }
     }
     if (!rec) {
+      if (sv === null) return;
       // The player's own entry only (a player named constructor never takes the map's inherited member).
-      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}}),
+      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}, state: sv || undefined}),
         rep = Object.prototype.hasOwnProperty.call(R, k) ? R[k] : null;
       rec = rep ? rep.P : {};
       const json = JSON.stringify(rec), parts = [];

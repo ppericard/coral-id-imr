@@ -281,13 +281,16 @@ test('a kept question is built from the current data: a photo or a genus gone en
   assert.strictEqual(world().L.pendBuild('quiz-duel', r), null, 'a Quiz question in the Duel tab');
 });
 
-test('a mastery exam question on a photo the player reserve holds back comes back; no other question may show one', () => {
+test('a question on a photo the player reserve holds back comes back: the exam’s marked ho, practice’s not', () => {
   const ex = make('exam'), // its photo: C-w1
     held = {held: ['C-w1']},
-    r = world(held).L.pendRec('quiz', ex);
-  assert.ok(world(held).L.pendBuild('quiz', r), 'an exam question on a held photo');
+    r = world(held).L.pendRec('quiz', ex),
+    back = world(held).L.pendBuild('quiz', r);
+  assert.ok(back && back[4].shown.every(p => p.ho), 'an exam question on a held photo, logged |h');
   assert.strictEqual(world({hidden: ['C-w1']}).L.pendBuild('quiz', r), null, 'hidden, it is gone');
-  assert.strictEqual(world(held).L.pendBuild('quiz', {...r, ex: 0}), null, 'a question that is not an exam one never shows a held photo');
+  // A practice question on a reserved photo the draw took back (model.js takeBack): a practice copy, never logged |h.
+  const q = world(held).L.pendBuild('quiz', {...r, ex: 0});
+  assert.ok(q && q[4].shown.length && q[4].shown.every(p => !p.ho), 'a practice question on a photo taken back');
 });
 
 test('still askable: the genus in play and met, the custom selection, the Duel tab unlocked, the exam due', () => {

@@ -309,6 +309,30 @@
    "quality": 2,
    "form": "x",
    "keep": "dup"
+  },
+  "diploastrea-cand-771873392": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "diploastrea-cand-771873436": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "diploastrea-cand-771873404": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "diploastrea-cand-771873418": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

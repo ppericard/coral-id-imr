@@ -44,7 +44,11 @@ FIX = {
         'imr': [('Long, anemone-like tentacles out by day, white tips.', 'Long, anemone-like tentacles out by day, white or pink tips.'),
                 ('Review slide: Round disc; daytime extended polyps; white tips on tentacles.',
                  'Review slide: Round disc; daytime extended polyps; white or pink tips on tentacles.')],
-        'sum': [('long anemone-like tentacles with white tips', 'long anemone-like tentacles with white or pink tips')],
+        # Then both species (REE-397, docs/reviews/2026-12-05-heliofungia-two-species.md section 3; Gittenberger et al.
+        # 2011 fig. 10, Corals of the World): the whole summary, white or pink tips kept for H. actiniformis.
+        'sum': [('Free-living disc hidden by long anemone-like tentacles with white or pink tips, extended by day.',
+                 'Free-living disc with tentacles out by day: very long with white or pink tips (H. actiniformis), '
+                 'or shorter with tiny violet tips (H. fralinae).')],
     },
 }
 SERIA_MN = '"Seria-topora": pores in series, tiny holes lined up in rows along the twigs.'

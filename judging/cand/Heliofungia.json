@@ -371,6 +371,53 @@
    "polyps": true,
    "keep": "alt",
    "note": "Closer on the tentacles"
+  },
+  "heliofungia-cand-771874930": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "polyps": true
+  },
+  "heliofungia-cand-771874939": {
+   "view": "medium",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "polyps": true
+  },
+  "heliofungia-cand-771874950": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "heliofungia-cand-771874018": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "polyps": true
+  },
+  "heliofungia-cand-771874036": {
+   "view": "medium",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "polyps": true
+  },
+  "heliofungia-cand-771874037": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "heliofungia-cand-771873600": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "polyps": true,
+   "keep": "best"
   }
  }
 }

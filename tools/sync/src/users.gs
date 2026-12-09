@@ -11,6 +11,7 @@ function users_(p){
     : act === 'groupMake' ? !!(p.groupMake && Array.isArray(p.groupMake.rights) && p.groupMake.rights.length) : act === 'groupEdit' && p.rights !== undefined;
   const who = gate_(p.token, rights ? 'grant' : 'players', act);
   if (!who) return {ok: false, error: 'token'};
+  if (act === 'users') TIM_.op = 'admin users';  // the player list, timed as a whole (timEnd_)
   if (act === 'users' || act === 'userData' || act === 'mergePlan') return usersDo_(p, who);
   const id = x => auid_(String(x || '')), m = p.userMerge || {};  // an account by its audit id, read before the change
   const target = act === 'userBoard' ? id(p.userBoard) : act === 'userStart' ? id(p.userStart) : act === 'userDelete' ? id(p.userDelete)
@@ -51,6 +52,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration
+      rolesNow_();  // roles-migration
       const gs = groupState_(), d = gs.defs.find(x => x.id === g);
       if (!d) return {ok: false, error: 'group'};
       if (!can_(who, d.rights.length ? 'grant' : 'players', INST_SCOPE_)) return {ok: false, error: 'token'};
@@ -79,6 +81,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration
+      rolesNow_();  // roles-migration
       return groupDo_(p, who);
     } finally { lock.releaseLock(); }
   }
@@ -163,6 +166,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration: the account's roles are its groups' before it changes
+      rolesNow_();  // roles-migration: its groups' rights are their roles' before it changes
       // {userArchive: {from, into}, token} → the player's record moves to an archive name (to keep an account played
       // under old rules apart and start over under the name): RAs row, saved progress, By genus, answers and reports,
       // marked Board -2 (ARCHIVED). An archive is kept, never used in normal operation (liveRows_). The code hash is tied
@@ -255,8 +259,9 @@ function usersDo_(p, who){
       review: String(r[5] || ''), board: r[9] === '' ? 1 : Number(r[9]), answers: 0, right: 0, first: 0, last: 0, days: 0, modes: {}, recent: [0, 0], mix: [], reports: 0, size: String(r[7] || '').length};
     out.users.push(u); by[lc_(u.name)] = u; dcol[lc_(u.name)] = String(r[7] || ''); hh[lc_(u.name)] = String(r[6]);
   });
-  // The replayed subject's answers (the corals'): its mix-ups name its genera.
-  const an = ss.getSheetByName('Answers'), days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = an && an.getLastRow() > 1 ? logRows_(an, SUBJ_COL + 1) : [];
+  // The replayed subject's answers (the corals'): its mix-ups name its genera. The tab is read once a request
+  // (answerLog_), the read the players' replays below take too (replayedAll_: answerRows_).
+  const days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = answerLog_();
   all.filter(replayed_).forEach(r => {
     const u = by[lc_(r[0])]; if (!u) { const a = arch[lc_(r[0])]; if (a) a.answers++; return; }
     const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = String(r[5]).split('|')[0] || '?', k = lc_(u.name);

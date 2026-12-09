@@ -27,7 +27,7 @@ T[800] = {'id': 800, 'rank': 'genus', 'name': 'Aa'}
 T[900] = {'id': 900, 'rank': 'subgenus', 'parent_id': 901, 'name': 'Aa (Sub)'}
 T[901] = {'id': 901, 'rank': 'genus', 'name': 'Bb'}
 def get(url):
-    ids = [int(x) for x in url.split('/taxa/')[1].split(',')]
+    ids = [int(x) for x in url.split('/taxa/')[1].split('?')[0].split(',')]
     asked.append(len(ids))
     return {'results': [T[i] for i in ids]}
 print(json.dumps({'g': m.genus_ids(get, range(1, 41)), 'asked': asked}))
@@ -45,15 +45,15 @@ def get(url):
                         {'count': 1, 'taxon': {}}]}
 rows, taxa = m.similar(get, 5, 6873)
 rows2, _ = m.similar(get, 5)
-print(json.dumps({'rows': rows, 'taxa': {str(k): v for k, v in taxa.items()}, 'urls': [u.split('/v1/')[1] for u in urls],
+print(json.dumps({'rows': rows, 'taxa': {str(k): v for k, v in taxa.items()}, 'urls': [u.split('/v2/')[1] for u in urls],
                   'root': m.root_of({'id': 7, 'ancestor_ids': [1, 47113]}, {'Nudibranchia': 47113}),
                   'none': m.root_of({'id': 8, 'ancestor_ids': [1, 2]}, {'Nudibranchia': 47113})}))
 `);
   assert.deepStrictEqual(o.rows, [[7, 4]]);
   assert.deepStrictEqual(o.taxa['7'], ['Aa bb', 'species', [1, 47113, 7]]);
   assert.deepStrictEqual(o.urls, [
-    'identifications/similar_species?taxon_id=5&place_id=6873',
-    'identifications/similar_species?taxon_id=5'
+    'identifications/similar_species?taxon_id=5&place_id=6873&fields=count,taxon.id,taxon.name,taxon.rank,taxon.ancestor_ids',
+    'identifications/similar_species?taxon_id=5&fields=count,taxon.id,taxon.name,taxon.rank,taxon.ancestor_ids'
   ]);
   assert.strictEqual(o.root, 'Nudibranchia');
   assert.strictEqual(o.none, null);

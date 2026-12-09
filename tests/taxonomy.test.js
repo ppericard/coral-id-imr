@@ -43,9 +43,10 @@ test('taxonomy.json: the shape of each record, small, and never loaded by the ap
     assert.ok(r.now && Array.isArray(r.src) && r.src.length, k);
     if (r.iname) assert.notStrictEqual(r.iname, r.now, k);
   }
-  // Small: about 50 KB of corals and 120 KB of fish (one record per fish.json species), build time only.
+  // Small: about 50 KB of corals, 120 KB of fish (one record per fish.json species) and 50 KB of lineage (one row per
+  // genus and per taxon above it, every subject), build time only.
   const kb = fs.statSync(path.join(ROOT, 'tools/taxonomy.json')).size / 1024;
-  assert.ok(kb < 220, `taxonomy.json is ${Math.round(kb)} KB`);
+  assert.ok(kb < 260, `taxonomy.json is ${Math.round(kb)} KB`);
   // Build time only: no app or admin file reads it, and the service worker does not keep it.
   const app = fs.readdirSync(ROOT).filter(f => /\.(js|html)$/.test(f));
   app.forEach(f => assert.ok(!fs.readFileSync(path.join(ROOT, f), 'utf8').includes('taxonomy.json'), `${f} reads taxonomy.json`));
@@ -111,7 +112,7 @@ print(json.dumps([listed("coral", ["Plesiastrea peroni"]), listed("coral", ["Xus
 const STUB = `
 import taxonomy as X
 W = "https://www.marinespecies.org/rest/"
-I = "https://api.inaturalist.org/v1/"
+I = "https://api.inaturalist.org/v2/"
 REC = {
   "Astrea": dict(AphiaID=1, scientificname="Astrea", valid_name="Astrea", status="accepted", rank="Genus", family="Merulinidae", phylum="Cnidaria", modified="2022-11-25T00:00:00Z"),
   "Pachyseris": dict(AphiaID=2, scientificname="Pachyseris", valid_name="Pachyseris", status="accepted", rank="Genus", family=FAM, phylum="Cnidaria", modified="2023-06-24"),
@@ -137,15 +138,17 @@ def get(u):
         return [REC["Phymastrea"]] if "/1?" in u else None
     if u.startswith(W + "AphiaChildrenByAphiaID"):
         return KIDS[int(u.split("/")[-1].split("?")[0])]
-    if u.startswith(I + "taxa?taxon_id=47532&rank=genus"):
-        return {"results": G}
-    if u.startswith(I + "taxa?taxon_id=47532&rank=species"):
-        return {"results": S}
+    # API v2 (REE-122): is_active true or false (no "any"), id windows (id_above, id_below) with a total, only the fields asked
+    for rank, rows in (("genus", G), ("species", S)):
+        if u.startswith(I + f"taxa?taxon_id=47532&rank={rank}"):
+            assert "&fields=" in u and "&id_above=0" in u and ("is_active=true" in u or "is_active=false" in u), u
+            rs = [t for t in rows if t["is_active"] == ("is_active=true" in u)]
+            return {"total_results": len(rs), "results": rs}
     if u.startswith(I + "taxa?q="):
         return {"results": []}
     if u.startswith(I + "taxa/"):
         fam = {503518: "Merulinidae", 520308: FAM}
-        return {"results": [dict(id=int(i), ancestors=[dict(rank="family", name=fam[int(i)])]) for i in u.split("/")[-1].split(",")]}
+        return {"results": [dict(id=int(i), ancestors=[dict(rank="family", name=fam[int(i)])]) for i in u.split("/")[-1].split("?")[0].split(",")]}
     raise AssertionError(u)
 INP = {"genera": {"Astrea": {"role": "slate", "app": {"fam": "Merulinidae", "imr": ["Septa alternate in size; formerly Montastrea / Phymastrea."]}},
                   "Pachyseris": {"role": "slate", "app": {"fam": "Agariciidae"}}},
@@ -203,8 +206,11 @@ print(json.dumps({"same": fa == fb, "ch1": ch1, "ch2": ch2, "log": len(b["log"])
   assert.deepStrictEqual(R.rep.cotw, [], 'a decided mapping is not reported as a disagreement');
   assert.deepStrictEqual(R.seen.worms, {'Favites irregularis': 'accepted'});
   assert.deepStrictEqual(R.seen.inat, {'Favites irregularis': null});
-  // iNaturalist in bulk (rule C7): the genera and species of the root in one call each.
-  assert.ok(R.inat[0].includes('rank=genus') && R.inat[1].includes('rank=species'), R.inat.join('\n'));
+  // iNaturalist in bulk (rule C7): the genera and species of the root, the active ones then the inactive ones (v2 has no
+  // is_active=any), one call each while they fit a page.
+  assert.ok(R.inat[0].includes('rank=genus') && R.inat[0].includes('is_active=true'), R.inat.join('\n'));
+  assert.ok(R.inat[1].includes('rank=genus') && R.inat[1].includes('is_active=false'), R.inat.join('\n'));
+  assert.ok(R.inat[2].includes('rank=species') && R.inat[3].includes('rank=species'), R.inat.join('\n'));
 });
 
 test('taxonomy.py: a change at a source is logged, dated with the data', () => {
@@ -259,12 +265,12 @@ test('taxonomy.py --offline never asks the network: a reply missing from the cac
     'python3',
     [
       '-c',
-      `import sys; sys.path.insert(0, 'tools')\nimport taxonomy as X\nX.Net(offline=True, path='/nonexistent/cache.json').get('https://api.inaturalist.org/v1/taxa/1')`
+      `import sys; sys.path.insert(0, 'tools')\nimport taxonomy as X\nX.Net(offline=True, path='/nonexistent/cache.json').get('https://api.inaturalist.org/v2/taxa/1')`
     ],
     {cwd: ROOT, encoding: 'utf8'}
   );
   assert.notStrictEqual(r.status, 0);
-  assert.match(r.stderr, /--offline: not cached: https:\/\/api\.inaturalist\.org\/v1\/taxa\/1/);
+  assert.match(r.stderr, /--offline: not cached: https:\/\/api\.inaturalist\.org\/v2\/taxa\/1/);
 });
 
 // The tools read the file, the admin its extract (ROADMAP "Taxonomy reference").
@@ -320,7 +326,7 @@ test('nameFlag on the fish photos: a former combination or an iNaturalist spelli
 const SPSTUB = `
 import taxonomy as X
 W = "https://www.marinespecies.org/rest/"
-I = "https://api.inaturalist.org/v1/"
+I = "https://api.inaturalist.org/v2/"
 def rec(aid, name, valid=None, vid=None, st="accepted", rank="Species", fam=None):
     return dict(AphiaID=aid, scientificname=name, valid_name=valid or name, valid_AphiaID=vid or aid, status=st, rank=rank,
                 phylum="Chordata", family=fam, modified="2024-01-02T00:00:00Z")
@@ -345,12 +351,13 @@ def get(u):
         return [[BYNAME[n], BYNAME["Snail"]] if n == "Aus eus" else [BYNAME[n]] if n in BYNAME else [] for n in names]
     if u.startswith(W + "AphiaRecordsByAphiaIDs"):
         return [BYID[int(p.split("=")[1])] for p in u.split("?", 1)[1].split("&") if int(p.split("=")[1]) in BYID]
-    if u.startswith(I + "taxa?q=Hus"):
-        return {"results": [dict(id=70, name="Hus", rank="genus", is_active=False, ancestor_ids=[1, 2, 40, 70], current_synonymous_taxon_ids=[50])]}
+    if u.startswith(I + "taxa?q=Hus"):  # v2: the active taxa, then the inactive ones, as two requests
+        return {"results": [dict(id=70, name="Hus", rank="genus", is_active=False, ancestor_ids=[1, 2, 40, 70], current_synonymous_taxon_ids=[50])]
+                if "is_active=false" in u else []}
     if u.startswith(I + "taxa?q="):
         return {"results": []}
     if u.startswith(I + "taxa/"):
-        return {"results": [T[int(i)] for i in u.split("/")[-1].split(",") if int(i) in T]}
+        return {"results": [T[int(i)] for i in u.split("/")[-1].split("?")[0].split(",") if int(i) in T]}
     raise AssertionError(u)
 SP = lambda sid, ref, inat, game=True, now=None: {"app": {"id": sid, "ref": ref, "inat": inat, **({"now": now} if now else {})}, "game": game}
 INP = {"genera": {"Aus": {"role": "circle 1", "app": {"fam": "Pomacentridae"}}},
@@ -429,7 +436,10 @@ print(json.dumps({"same": fa == fb, "valid": json.loads(fa)["fish"] == b, "ch1":
   assert.ok(!('worms' in R.names));
   assert.deepStrictEqual(R.names.sp['Gus hus'], {now: 'Cus bus'});
   // iNaturalist in batches (rule C7): the species' taxa in one call, the genera above them read from those records.
-  assert.match(R.inat[0], /taxa\/1000,2000,3000,4000$/);
+  assert.match(
+    R.inat[0],
+    /taxa\/1000,2000,3000,4000\?per_page=30&fields=id,name,rank,is_active,ancestor_ids,current_synonymous_taxon_ids,ancestors\.id/
+  );
 });
 
 test('names_extract / render_names: a made-up file, and --check fails when data/names.json lags', () => {

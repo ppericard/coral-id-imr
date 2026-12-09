@@ -403,8 +403,8 @@ def label_counts(net, gid, field, near=False):
     f = "field:" + urllib.parse.quote(field["name"]) + "=" + urllib.parse.quote(field["value"])
     q = f"taxon_id={gid}&verifiable=true&{f}&" + (NEAR_AREA if near else f"place_id={PH}")
     tot = lambda d: {"total": d.get("total_results", 0)}  # noqa: E731
-    n = net.fetch(f"{inat.V1}observations?{q}&per_page=0", tot)
-    u = net.fetch(f"{inat.V1}observations/observers?{q}&per_page=1", tot)
+    n = net.fetch(f"{inat.V2}observations?{q}&per_page=0", tot)
+    u = net.fetch(f"{inat.V2}observations/observers?{q}&per_page=1", tot)
     return (n or {}).get("total", 0), (u or {}).get("total", 0)
 
 

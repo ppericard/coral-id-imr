@@ -4165,6 +4165,10 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
   stroke-dasharray: 4 4;
   stroke-width: 1.5;
 }
+.adm-jl path.exp.raw {
+  stroke-dasharray: 1 5;
+  opacity: 0.7;
+}
 .adm-jl line.g {
   stroke: var(--line);
 }
@@ -4216,6 +4220,10 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
 }
 .adm-jkey i.exp {
   border-top: 2px dashed var(--muted);
+}
+.adm-jkey i.exp.raw {
+  border-top-style: dotted;
+  opacity: 0.7;
 }
 .adm-jdots {
   display: inline-flex;

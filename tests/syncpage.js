@@ -5,7 +5,8 @@ const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
 const C = require('../core.js');
-const {loadCodeGs, bodyOf} = require('./gas.js');
+const {loadCodeGs, bodyOf, holdsCode} = require('./gas.js');
+const {held} = require('./stm.stub.js');
 
 const ROOT = path.join(__dirname, '..'),
   // the corals' data as the app holds it (core.js idsOfFile: each genus its unit in the scheme, REE-256 step 6c); DJSON is the file
@@ -154,6 +155,8 @@ function page(
       }
     };
   }
+  // the served models, held as a device that read ?stm=1 holds them (tests/stm.stub.js); a test overrides them
+  Object.assign(ctx, held(ctx));
   vm.createContext(ctx);
   vm.runInContext(
     `const store = {get(k, d) { const v = keyGet(localStorage, k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};
@@ -197,4 +200,4 @@ const qa = (id, g, ok, t) => ({
   th: 1,
   nw: 1
 });
-module.exports = {page, qa, T, SV, DATA, withData, loadCodeGs, storage, URL0};
+module.exports = {page, qa, T, SV, DATA, withData, loadCodeGs, storage, URL0, holdsCode};
