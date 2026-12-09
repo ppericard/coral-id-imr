@@ -606,9 +606,10 @@ const UNIT_PATHS = [
   '$.key[].leaves[].g[]',
   '$.x.groups[].leaves[].g[]'
 ];
-// the fields that hold a name, not a unit, and may equal one: a photo's taxon, never mapped
-// (and the name a mapped record carries, which is its old key)
-const NAME_PATHS = [/\.t$/, /\.name$/];
+// the fields that hold a name, not a unit, and may equal one: a photo's taxon and its confirmed taxon (ct,
+// docs/decisions/2026-12-09-taxon-counts-when-confirmed.md), never mapped (and the name a mapped record carries, which
+// is its old key)
+const NAME_PATHS = [/\.t$/, /\.ct$/, /\.name$/];
 function pathsOf(d) {
   const found = new Set();
   const walk = (v, p) => {
@@ -915,8 +916,8 @@ test('the switch is data: SUBJECTS renamed scheme on the three subjects, record 
   assert.ok(v && v.msg === null, 'a silent rules version');
   assert.strictEqual(v.v, 18, 'after the photos seen (17)');
   assert.ok(
-    L.filter(x => x.v > v.v).every(x => x.state === true),
-    'the last but the player state switched on (19: docs/decisions/2026-12-08-player-state-switched-on.md)'
+    L.filter(x => x.v > v.v).every(x => x.state === true || x.v === 20),
+    'the last but the player state switched on (19: docs/decisions/2026-12-08-player-state-switched-on.md) and a photo read down to its confirmed taxon (20: docs/decisions/2026-12-09-taxon-counts-when-confirmed.md)'
   );
   assert.ok(C.rvOf('coral') >= v.v);
   assert.strictEqual(C.idformParam(), '&idform=coral,fish,seaslug');
