@@ -1740,6 +1740,45 @@
   // its add alone, so its undone code keeps only that: its quality and form become "." (never applied), and Undo adds no
   // comparison that his Add, Reject, Not this or × did not write (docs/decisions/2026-12-10-check-into-play.md).
   const autoUndoCode = code => (code[0] === '!' ? '-' + code.slice(1).replace(/^a([wmc])[1-3.][A-Za-z.]+/, 'a$1..') : '-' + code);
+  // One auto decision taken back (Auto › Undo, admin.js autoUndo): the draft D with what the decision on photo f wrote
+  // taken out (a value the admin changed since stays) and its log marked undone (autoUndoCode), or null when there is
+  // nothing to take back (not logged, already undone, or a Check not applied). genus: the candidate's genus (autoRun
+  // decides a candidate in its genus only); crop: the judge's suggested crop. D itself is not changed.
+  function autoUndoDraft(D, f, genus, crop) {
+    const x = autoIdx(D)[f];
+    if (!x || x.d.held || x.d.undone) return null;
+    const d = x.d,
+      N = {...D},
+      J = v => JSON.stringify(v),
+      drop = (k, key, v) => {
+        if (!N[k] || (v !== undefined && J(N[k][key]) !== J(v))) return;
+        N[k] = {...N[k]};
+        delete N[k][key];
+        if (!Object.keys(N[k]).length) delete N[k];
+      };
+    if (d.kind === 'a') {
+      // Only the add it wrote, still in the view it chose: an add the admin made since stays (in the genus the photo was
+      // sent to with Not this genus, or in the view it was moved to).
+      const k = genus && (N.genera || {})[genus];
+      if (k && (k.add || {})[f] === d.view) {
+        const c = {...k, add: {...k.add}};
+        delete c.add[f];
+        if (!Object.keys(c.add).length) delete c.add;
+        N.genera = {...N.genera};
+        if (Object.keys(c).length) N.genera[genus] = c;
+        else delete N.genera[genus];
+      }
+      // An applied Check (!) wrote its add alone.
+      if (!d.check) {
+        if (d.q) drop('quality', f, d.q);
+        if (d.fm) drop('gf', f, d.fm);
+        if (d.crop && crop) drop('crop', f, crop);
+      }
+    } else if (d.kind === 'x') drop('exclude', f, 'auto');
+    else drop('seen', 'cand:' + f, 1);
+    N.auto = {...N.auto, [x.day]: {...N.auto[x.day], [f]: autoUndoCode(x.code)}};
+    return N;
+  }
   // A Check still waiting for his answer (shown blind in Candidates, counted "to check"): one not applied (?) while he has
   // not decided the photo (keep: pierreOf's), one applied (!) while its add stands, until he answers it on its card
   // (autoAnswer).
@@ -1947,6 +1986,7 @@
     autoStamp,
     autoAnswer,
     autoUndoCode,
+    autoUndoDraft,
     autoWaits,
     autoState,
     retestStats,

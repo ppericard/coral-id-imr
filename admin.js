@@ -7732,38 +7732,11 @@ const autoToast = R =>
 // One auto decision taken back (Auto › Undo): what it wrote leaves the draft (a value the admin changed since stays),
 // the log keeps it marked undone so it is never applied again, and the photo is a candidate again. One Undo step.
 function autoUndo(f) {
-  const x = aOf(f);
-  // A Check not applied (?) wrote nothing to take back; an applied one (!) wrote its add only.
-  if (!x || x.d.held || x.d.undone) return;
-  const d = x.d,
-    drop = (k, key, v) => {
-      if (!DRAFT[k] || (v !== undefined && !same(DRAFT[k][key], v))) return;
-      DRAFT[k] = {...DRAFT[k]};
-      delete DRAFT[k][key];
-      if (!Object.keys(DRAFT[k]).length) delete DRAFT[k];
-    };
-  if (d.kind === 'a') {
-    // Only the add it wrote: in the candidate's own genus (autoRun decides a candidate in its genus only), still in the
-    // view it chose. An add the admin made since stays: in the genus the photo was sent to with Not this genus, or in
-    // the view it was moved to.
-    const n = (PHOTOS[f] || {}).genus,
-      k = n && DRAFT.genera[n];
-    if (k && (k.add || {})[f] === d.view) {
-      const c = {...k, add: {...k.add}};
-      delete c.add[f];
-      if (!Object.keys(c.add).length) delete c.add;
-      if (Object.keys(c).length) DRAFT.genera[n] = c;
-      else delete DRAFT.genera[n];
-    }
-    if (!d.check) {
-      if (d.q) drop('quality', f, d.q);
-      if (d.fm) drop('gf', f, d.fm);
-      const p = PHOTOS[f];
-      if (d.crop && p && p.j && p.j.c) drop('crop', f, p.j.c);
-    }
-  } else if (d.kind === 'x') drop('exclude', f, 'auto');
-  else drop('seen', CK(f), 1);
-  DRAFT.auto = {...DRAFT.auto, [x.day]: {...DRAFT.auto[x.day], [f]: autoUndoCode(x.code)}};
+  // autosort.js autoUndoDraft: what the decision wrote taken out (an applied Check, its add only), its log marked undone.
+  const p = PHOTOS[f],
+    N = autoUndoDraft(DRAFT, f, p && p.genus, p && p.j && p.j.c);
+  if (!N) return;
+  DRAFT = N;
   saveDraft();
   render();
   // An auto exclusion keeps its candidate entry (tools/excluded.py drop_excluded), so the photo comes back; one whose
