@@ -350,10 +350,81 @@ test('photoSet never draws a reserved photo in practice (the views only)', () =>
   for (let i = 0; i < 300; i++) assert.ok(!E.photoSet('u', null, 0, 4, 'k4').shown.some(p => p.ho));
 });
 
+// The take-back (REE-248 PR 1; docs/reviews/2026-12-04-reserve-from-the-exams.md section 4.3): practice takes a species'
+// reserved observations back once this player has no other never-shown observation of that species in the view drawn,
+// so the reserve never forces a repeat. Never shown as the exam reads it: on any unit, by observation (shownAll, rule L3).
+// Two species on one unit (a family): A's practice photos all seen, B's not.
+const twoSpecies = () => {
+  const L = [],
+    H = [];
+  for (let i = 0; i < 10; i++) L.push({f: `a${i}`, o: `oa${i}`, sp: 'A', e: 1 + (i % 5)});
+  for (let i = 0; i < 10; i++) L.push({f: `b${i}`, o: `ob${i}`, sp: 'B', e: 1 + (i % 5)});
+  for (let i = 0; i < 4; i++) H.push({f: `ha${i}`, o: `oha${i}`, sp: 'A', e: 1 + (i % 4), ho: 1});
+  for (let i = 0; i < 4; i++) H.push({f: `hb${i}`, o: `ohb${i}`, sp: 'B', e: 1 + (i % 4), ho: 1});
+  return {L, H};
+};
+const drawn = (E, k = 400) => {
+  const F = new Map();
+  for (let i = 0; i < k; i++)
+    E.photoSet('u', null, 0, 4, 'k4').shown.forEach(p => {
+      assert.ok(!p.ho, 'a photo taken back is practice: no ho mark, so no |h: ' + p.f);
+      F.set(p.f, (F.get(p.f) || 0) + 1);
+    });
+  return F;
+};
+
+test('photoSet: a species whose practice photos were all shown takes its reserved ones back, not a repeat', () => {
+  const {L, H} = twoSpecies(),
+    seenA = Object.fromEntries(L.filter(p => p.sp === 'A').map(p => [p.f, [2, 1]])),
+    F = drawn(engine('fish', L, {score: 0.9, held: H, ps: seenA}));
+  assert.ok(
+    [...F.keys()].some(f => /^ha/.test(f)),
+    'A’s reserved photos come back: ' + [...F.keys()].join()
+  );
+  assert.ok(![...F.keys()].some(f => /^hb/.test(f)), 'B still has unseen practice photos: its reserve stays out');
+  // Seen on another unit counts (shownAll), and by observation: a sibling photo of one already shown is not new.
+  const seenB = Object.fromEntries(L.filter(p => p.sp === 'B').map(p => [p.f, [1, 1]])),
+    G = drawn(engine('fish', L, {score: 0.9, held: H, others: {'f:X': {ps: seenB}}}));
+  assert.ok([...G.keys()].some(f => /^hb/.test(f)) && ![...G.keys()].some(f => /^ha/.test(f)), [...G.keys()].join());
+});
+
+// A new photo counts only if this draw can show it: a juvenile its unit still holds back (varOf), a photo outside the
+// question's keep (Find the X: the tiles) does not keep the reserve out.
+test('photoSet: the take-back counts only the new photos this draw can show (variants held back, keep)', () => {
+  const L = [];
+  for (let i = 0; i < 8; i++) L.push({f: `a${i}`, o: `oa${i}`, sp: 'A', e: 3, xc: [1, 1, 1, 1]});
+  L.push({f: 'aj', o: 'oaj', sp: 'A', e: 3, ph: 'juvenile', xc: [1, 1, 1, 1]});
+  const H = [{f: 'ha0', o: 'oha0', sp: 'A', e: 3, ho: 1, xc: [1, 1, 1, 1]}],
+    ps = Object.fromEntries(L.filter(p => p.f !== 'aj').map(p => [p.f, [2, 1]])),
+    F = drawn(engine('fish', L, {score: 0.3, held: H, ps}));
+  assert.ok(!F.has('aj'), 'the juvenile is still held back at this bar');
+  assert.ok(F.has('ha0'), 'the reserved adult comes back rather than a repeat: ' + [...F.keys()].join());
+  // Find the X: the unseen photo is no tile (no xc), so the draw cannot show it.
+  const M = L.filter(p => p.f !== 'aj').concat([{f: 'a8', o: 'oa8', sp: 'A', e: 3}]),
+    E = engine('fish', M, {score: 0.9, held: H, ps}),
+    G = new Set();
+  for (let i = 0; i < 300; i++) E.photoSet('u', null, 0, 4, 'find', p => !!p.xc).shown.forEach(p => G.add(p.f));
+  assert.ok(G.has('ha0') && !G.has('a8'), [...G].join());
+});
+
+test('photoSet: one never-shown practice observation of the species left, its reserve stays out', () => {
+  const {L, H} = twoSpecies(),
+    ps = Object.fromEntries(L.filter(p => p.f !== 'a9' && p.f !== 'b9').map(p => [p.f, [2, 1]])),
+    F = drawn(engine('fish', L, {score: 0.9, held: H, ps}));
+  assert.ok(![...F.keys()].some(f => /^h/.test(f)), [...F.keys()].join());
+  // The exam still asks a member first, marked ho (logged |h); a member practice took back and showed is no longer new.
+  const all = Object.fromEntries(L.map(p => [p.f, [2, 1]])),
+    E = engine('fish', L, {score: 0.9, held: H, ps: {...all, ha0: [1, 1]}});
+  for (let i = 0; i < 10; i++) {
+    const p = E.examSet('u').shown[0];
+    assert.ok(p.ho && /^h/.test(p.f) && p.f !== 'ha0', p.f);
+  }
+});
+
 test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; read as the same mode', () => {
   const quiz = read('quiz.js'),
     model = read('model.js');
-  assert.match(quiz, /set = ex \|\| photoSet\(/);
+  assert.match(quiz, /set =\s+ex \|\|\s+photoSet\(/);
   assert.ok(!/heldSet|HELD\b/.test(quiz + model), 'no silent probe: the reserve is for the exam only');
   const mq = cut(quiz, '  const mq =\n', ';\n', {through: 1, file: 'quiz.js'}) + 'mq;',
     mode = o =>

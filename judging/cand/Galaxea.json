@@ -329,6 +329,105 @@
    "form": "x",
    "keep": "best",
    "note": "Tentacles out over the septa"
+  },
+  "galaxea-cand-580493260": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "galaxea-cand-583780215": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "galaxea-cand-771875056": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "galaxea-cand-771875066": {
+   "view": "macro",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "galaxea-cand-771875073": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "galaxea-cand-771750293": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Branching colony with long spiny tentacles and white tufts: check Galaxea"
+  },
+  "galaxea-cand-771750284": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus",
+    "multi"
+   ],
+   "note": "Long spiny tentacles and white tufts: check Galaxea; a large plate coral fills the top of the frame"
+  },
+  "galaxea-cand-771750304": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Septa hidden by long tentacles: check Galaxea"
+  },
+  "galaxea-cand-771750314": {
+   "view": "macro",
+   "quality": 1,
+   "form": "x",
+   "keep": "alt",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Soft close-up, septa hidden: check Galaxea"
+  },
+  "galaxea-cand-771750321": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "unsure": [
+    "genus"
+   ],
+   "note": "One branch with long tentacles: check Galaxea"
+  },
+  "galaxea-cand-772491870": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "galaxea-cand-772491860": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "galaxea-cand-772491809": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }

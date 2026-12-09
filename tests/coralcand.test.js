@@ -206,7 +206,7 @@ test('the Candidate photos workflow starts from the latest main and tidies the l
   assert.match(job, /fetch-depth: 0\n\s+filter: blob:none/, 'the history, for --files');
   assert.match(
     job,
-    /git add data\.json tools\/instances\/imr\/course\.json data\/cand\.json data\/excluded\.json fish-game\.json fish-photos\.json data\/fish-cand\.json tools\/fish_refs\.json data\/seaslug-cand\.json seaslug\.json seaslug-game\.json img/
+    /git add data\.json instances\/imr\/course\.json data\/cand\.json data\/excluded\.json fish-game\.json fish-photos\.json data\/fish-cand\.json tools\/fish_refs\.json data\/seaslug-cand\.json seaslug\.json seaslug-game\.json img/
   );
   // The licence refresh (tools/licences.py): weekly and by hand, never at a Publish; before tools/fish_game.py builds
   // fish-game.json from the sources it refreshed.
@@ -366,6 +366,41 @@ print(json.dumps({'expert': [fl.expert_ok(o, 10) for o in OBS], 'ph': [fl.ph_ok(
   'world': [u for u in URLS if 'not_in_place' in u or 'quality_grade=research&' in u]}))`);
   assert.deepStrictEqual(R.expert, [false, true, false, false, true, false, true, true, true, false, true, false, true, false]);
   assert.deepStrictEqual(R.ph, [true, true, false, false, true, false, true, true, true, true, true, false, true, false]);
+});
+
+test('API v2 (REE-122): a recorded v2 reply holds every field the coral rules read, and the rules give the candidates from it', () => {
+  // tests/fixtures-inat-v2-observations.json: 14 observations (two annotated) as api.inaturalist.org/v2 answered fetch_local.py's own search
+  // (2026-12-04; observers anonymised). A field FIELDS asks for that the reply lacks, or one the rules read that FIELDS does
+  // not ask for, would leave v2 silently without it.
+  const R = py(`import fetch_local as fl
+F = json.load(open('tests/fixtures-inat-v2-observations.json'))
+def has(o, path):
+    v = [o]
+    for k in path.split('.'):
+        v = [y for x in v for y in (x if isinstance(x, list) else [x]) if isinstance(y, dict) and k in y]
+        v = [y[k] for y in v]
+    return bool(v) or False
+asked = fl.FIELDS.split(',')
+missing = [p for p in asked if not any(has(o, p) for o in F['results'])]
+cands = [fl.cand_record('Acropora', o, ph, 'dauin') for o in F['results'] for ph in o['photos'] if fl.photo_ok(ph)]
+print(json.dumps({'asked': asked, 'missing': missing, 'n': len(F['results']), 'cands': cands[:2], 'ncand': len(cands),
+  'ph': [fl.ph_ok(o, F['taxon_id']) for o in F['results']], 'grades': [o['quality_grade'] for o in F['results']],
+  'tie': [list(fl.tie_key(o, [ph for ph in o['photos'] if fl.photo_ok(ph)], k)) for k, o in enumerate(F['results'][:2])],
+  'src': all('/original.' in c['src'] and '/square.' not in c['src'] for c in cands)}))`);
+  assert.deepStrictEqual(R.missing, [], 'FIELDS asks for what the recorded reply lacks, or the reply was recorded with fewer fields');
+  assert.strictEqual(R.n, 14);
+  assert.ok(R.grades.includes('research') && R.grades.includes('needs_id'));
+  assert.ok(R.ncand >= 12, 'a candidate per accepted photo');
+  assert.ok(R.src, 'the photo address still becomes its original size: .../square.jpg -> .../original.jpg');
+  assert.match(R.cands[0].a, /^\(c\) observer\d+, some rights reserved \(CC BY/);
+  assert.deepStrictEqual(
+    Object.keys(R.cands[0]).sort(),
+    ['a', 'f', 'lic', 'loc', 'o', 'own', 'r', 'src', 't'].concat(R.cands[0].gid ? ['gid'] : []).sort()
+  );
+  // Research Grade is accepted whatever its identifications; Needs ID only with a genus-level community ID or an expert's.
+  R.grades.forEach((g, i) => {
+    if (g === 'research') assert.ok(R.ph[i], 'research grade accepted');
+  });
 });
 
 test('fetch_local --plan stays offline (no iNaturalist request) and says which share-alike candidates a run would drop', () => {

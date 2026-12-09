@@ -4972,6 +4972,56 @@ a.psrc:focus-visible {
   margin: 10px 0 0;
   font-size: var(--fs-s);
 }
+/* The line under a unit's ID tips (idtips.js qnLine): the instance's own words with their sources, set apart from the
+   tips above it by a rule. */
+.qnote {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.qnote .esrc,
+.sppbox .esrc {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+/* A unit's species that look different (idtips.js sppBox): a box under the ID tips, its species side by side, each
+   photo above its line. */
+.sppbox {
+  margin-top: 12px;
+}
+.sppbox p {
+  margin: 0 0 8px;
+  max-width: 70ch;
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.spprows {
+  list-style: none;
+  margin: 4px 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+}
+.spprows li {
+  min-width: 0;
+}
+.spprows .zoom {
+  position: relative;
+}
+.spprows img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  display: block;
+  background: var(--surface-2);
+}
+.spprows p {
+  margin: 6px 0 0;
+}
 /* The roots of the genus name (learn.js rootLine, Q124 d): under the ID tips box, outside it (not an IMR line), with its
    dictionaries in muted small text. */
 .sheet .nameroot {

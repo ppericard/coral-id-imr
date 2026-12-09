@@ -7382,12 +7382,13 @@ async function lazyPart(b, base, fails) {
         }
       );
       const s1 = await sess();
+      // The demo's answers carry no scoring record, so the expected share is the raw one: "about", starred in the figure.
       if (
         !s1 ||
         s1.row !== 'Carla Demo' ||
         s1.exp !== 'true' ||
         s1.open !== 1 ||
-        !/^24 answers in \d+ min, \d+% right where \d+% was expected\./.test(s1.said) ||
+        !/^24 answers in \d+ min, \d+% right where about \d+% was expected\./.test(s1.said) ||
         s1.kpis.join('|') !== 'Start → end|Length|Answers|Right|Progress' ||
         !s1.chart ||
         !['New genera', 'Events', 'Achievements'].every(h => s1.heads.includes(h)) ||
@@ -11005,7 +11006,7 @@ async function lazyPart(b, base, fails) {
       const a0 = await fag();
       if (
         !a0 ||
-        !/^Your forms: \d+ set · agreement with the automatic guess: (\d+%|–) \(of \d+ where both exist\) · unsure guesses: \d+$/.test(
+        !/^Your own forms: \d+ set by hand( \(\d+ written by the auto-sort, not counted\))? · agreement with the automatic guess: (\d+%|–) \((95%: \d+–\d+%, )?of \d+ where both exist\) · (too few to read|clearly (under|at or over) \d+%) · unsure guesses: \d+$/.test(
           a0.txt
         )
       )

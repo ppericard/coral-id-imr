@@ -27,9 +27,12 @@ test('every subject has its section file, in its sources’ words: the build is 
   SUBJECTS.forEach(S => {
     const sec = read(`data/${S.id}-tree.json`);
     assert.strictEqual(sec.v, 1, S.id);
-    assert.deepStrictEqual(Object.keys(sec.views), ['key', 'worms'], S.id);
+    // the Lineage view: tests/lineage.test.js
+    assert.deepStrictEqual(Object.keys(sec.views), ['key', 'worms', 'lineage'], S.id);
     // one node per line, every node with an id and a name: a section is taxtree.js's own nodes
-    ['key', 'worms'].forEach(v => sec.views[v].nodes.forEach(n => assert.ok(n.id && n.name, `${S.id} ${v} ${JSON.stringify(n)}`)));
+    ['key', 'worms', 'lineage'].forEach(v =>
+      sec.views[v].nodes.forEach(n => assert.ok(n.id && n.name, `${S.id} ${v} ${JSON.stringify(n)}`))
+    );
   });
 });
 

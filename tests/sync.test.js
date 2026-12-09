@@ -2661,6 +2661,9 @@ const DJSON = fs.readFileSync(path.join(__dirname, '..', 'data.json'), 'utf8'),
     [d.gen, d.x.gen].forEach(G => Object.keys(G).forEach(n => out[n] || (out[n] = {look: G[n].look || [], fam: String(G[n].fam || '')})));
     return out;
   })(JSON.parse(DJSON));
+// The player state the sheet's replay takes under the corals' rules in force (RVS 19; tests/stm.stub.js sheetState): the
+// served model in the bare ids these tests write, data.json's photo records.
+const CST = () => require('./stm.stub.js').sheetState('coral', [JSON.parse(DJSON)]);
 // data.json from GitHub, served here (counted), and curation.json, whose look-alike pairs the coral replay lays over it
 // (Code.gs subjRpl_); anything else is the default stub.
 const withData = (n = {c: 0}) => ({
@@ -2737,7 +2740,7 @@ test('v61 Answers: the scoring record kept, checked and replayed', () => {
   const st = s.get({stats: '1'}),
     want = C.replayProgress(
       L.map(a => C.logRow(a, 'ana')),
-      {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd}
+      {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd, state: CST()}
     ).ana.P;
   assert.deepStrictEqual(r.replay.rec, want);
   // Scored from the records, not from the stats: other stats give the same record.
@@ -2766,7 +2769,7 @@ test('v28: a player whose app applied an older rules version gets the replay of 
   const st = s.get({stats: '1'}),
     want = C.replayProgress(
       L.map(a => C.logRow(a, 'ana')),
-      {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd}
+      {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd, state: CST()}
     ).ana.P;
   assert.deepStrictEqual(r.replay.rec, want, 'the same engine over the same rows');
   assert.deepStrictEqual([r.replay.rv, r.replay.n, r.replay.ids.length], [C.RV, 12, 12]);
@@ -2791,10 +2794,11 @@ test('v28: a player whose app applied an older rules version gets the replay of 
   assert.deepStrictEqual(g.replay.rec, want);
   // Stored: a second request reuses it (a marker put in the tab comes back), data.json read once for the replay's genera
   // (cached); the replay, under the script lock, fetches no photo pool (stats_ there reads the cached pools
-  // only), and the public stats above, which hold no lock, read it once for the corals' photo pool (cached).
+  // only), and the public stats above, which hold no lock, read it once for the corals' photo pool (cached); and once for
+  // the photo records the player state reads under the rules in force (statePm_, cached 6 hours).
   T.rows[1][5] = '{"mark":1}';
   assert.deepStrictEqual(s.get({name: 'Ana', pin: '1234', rv: '0'}).replay.rec, {mark: 1});
-  assert.strictEqual(f.n.c, 2);
+  assert.strictEqual(f.n.c, 3);
   // An app that applied this version gets nothing.
   assert.ok(!s.get({name: 'Ana', pin: '1234', rv: String(C.RV)}).replay);
   assert.ok(!s.post({name: 'Ana', pin: '1234', data, summary: {}, answers: [], rv: C.RV}).replay);
@@ -2842,7 +2846,7 @@ test("v42: the player list carries each player's replayed progress, learned and 
     P = JSON.parse(data['reefid-sync-coral-progress']),
     rec = C.replayProgress(
       L.map(a => C.logRow(a, 'ana')),
-      {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd}
+      {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd, state: CST()}
     ).ana.P,
     G = C.replayedOf({P: rec}, P);
   assert.ok(scale.length > list.length && list.every(n => scale.includes(n)), 'the scale holds the slate and more');
@@ -2868,9 +2872,10 @@ test("v42: the player list carries each player's replayed progress, learned and 
   assert.strictEqual(T.rows[1][2], 13);
   assert.strictEqual(T.rows.length, 3);
   assert.ok(Array.isArray(again.rp));
-  // Three times in all: once for the replay's units under the content editor's pairs (subjRpl_),
-  // once for the slate (dataJson_), once for the photo pool of the list (pools_), each then cached.
-  assert.strictEqual(f.n.c, 3, 'data.json read once for each, then cached');
+  // Four times in all: once for the replay's units under the content editor's pairs (subjRpl_), once for the player
+  // state's photo records (statePm_), once for the slate (dataJson_), once for the photo pool of the list (pools_), each
+  // then cached.
+  assert.strictEqual(f.n.c, 4, 'data.json read once for each, then cached');
   // Without data.json: no rp (the admin reads the saved copies itself).
   const s2 = loadCodeGs();
   s2.post({name: 'Ana', pin: '1234', data, summary: {}, answers: L});
@@ -3008,12 +3013,25 @@ test('v36: the stored replay is not reused when the first-launch history changes
     K = C.startKey('coral'),
     rec = c => ({c, t: 1, at: 0, via: 'tour', w: [], fb: {}, h: [[c, 0, 1, 'tour']]}),
     data = c => ({...prog(9), [K]: JSON.stringify(rec(c))});
+  // Under the player state the first-launch answer sets where the root starts (M.pr); the served priors are all at the
+  // pooled mean today (tools/studies/ree395/switchon/README.md), so the sheet's model here starts "know well" higher.
+  const {STM, sheetState} = require('./stm.stub.js'),
+    know = [1.9, 1.2],
+    models = {...STM, coral: {...STM.coral, pr: {...STM.coral.pr, know}}};
+  vm.runInContext(`STATE_MODEL_.coral.pr = Object.assign({}, STATE_MODEL_.coral.pr, {know: ${JSON.stringify(know)}})`, s.ctx);
   const r1 = s.post({name: 'Ana', pin: '1234', data: data('new'), summary: {}, answers: L, rv: 0});
   const st = s.get({stats: '1'}),
     want = c =>
       C.replayProgress(
         L.map(a => C.logRow(a, 'ana')),
-        {gen: GEN, mem: st.mem, conf: st.conf, gd: st.gd, starts: {ana: rec(c)}}
+        {
+          gen: GEN,
+          mem: st.mem,
+          conf: st.conf,
+          gd: st.gd,
+          starts: {ana: rec(c)},
+          state: sheetState('coral', [JSON.parse(DJSON)], '', models)
+        }
       ).ana.P;
   assert.deepStrictEqual(r1.replay.rec, want('new'));
   assert.notDeepStrictEqual(want('know'), want('new'), 'the prior changes the replay of these answers');
@@ -3177,7 +3195,8 @@ const fvars = () =>
 const fishWant = (L, id, o = {}) =>
   C.replayProgress(
     L.map(a => C.logRow(a, id)),
-    {gen: FGEN, vars: fvars(), ...o}
+    // the player state under the fish's rules in force (FISH_RVS 12), as the sheet's replay takes it
+    {gen: FGEN, vars: fvars(), state: require('./stm.stub.js').sheetState('fish', [JSON.parse(FJSON)]), ...o}
   )[id].P;
 
 test('sheet replays per subject: the fish progress replayed from its own answers, asked by its own rules version, kept in its own tab', () => {
@@ -3210,11 +3229,12 @@ test('sheet replays per subject: the fish progress replayed from its own answers
     [['Ana', 4]],
     "the corals' tab keeps the corals' record only"
   );
-  // Reused while the rows are the same (a marker comes back); fish.json read once (cached), never for the photo pools
-  // under the script lock, the variant table made with the units (Code.gs subjRpl_).
+  // Reused while the rows are the same (a marker comes back); fish.json read once for the units (cached) and once for
+  // the player state's photo records (statePm_, cached), never for the photo pools under the script lock, the variant
+  // table made with the units (Code.gs subjRpl_).
   T.rows[1][5] = '{"mark":1}';
   assert.deepStrictEqual(s.get({name: 'Ana', pin: '1234', rv_fish: '0'}).replays.fish.rec, {mark: 1});
-  assert.strictEqual(f.n.f, 1);
+  assert.strictEqual(f.n.f, 2);
   // Applied: nothing; an unknown subject or a bad value: nothing.
   assert.ok(!s.get({name: 'Ana', pin: '1234', rv_fish: String(C.rvOf('fish'))}).replays);
   assert.ok(!s.post({name: 'Ana', pin: '1234', data, summary: {}, answers: [], rvs: {coral: 0, nope: 0, fish: 'x'}}).replays);

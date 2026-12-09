@@ -136,7 +136,7 @@ CACHE = ROOT / "tools" / ".cache" / "fish.json"
 V = 1  # fish.json format version
 
 WORMS = "https://www.marinespecies.org/rest/"
-INAT = "https://api.inaturalist.org/v1/"
+INAT = "https://api.inaturalist.org/v2/"  # API v2 (REE-122): `fields=` says what a reply holds; the counts are `total_results`
 PH = "place_id=6873"
 PIERRE = "ppericard"  # his observations: usable photos (rule S2); one observer like anyone for presence
 CHORDATA = 2  # iNaturalist
@@ -259,7 +259,7 @@ def inat_taxon(name, rank, alt=()):
         # The search, then the autocomplete when the search misses a short name (Foa fo: its search returns 30 "foam"
         # taxa); a name the search finds is never asked twice.
         for ep in ("taxa?q=", "taxa/autocomplete?q="):
-            rs = (NET.get(f"{INAT}{ep}{q(n)}&per_page=30") or {}).get("results") or []
+            rs = (NET.get(f"{INAT}{ep}{q(n)}&per_page=30&fields=id,name,rank,ancestor_ids,matched_term") or {}).get("results") or []
             rs = [r for r in rs if CHORDATA in (r.get("ancestor_ids") or [])]
             exact = [r for r in rs if r["name"] == n]
             if not exact and rank == "Species":
@@ -370,7 +370,7 @@ def needs_near(src, circle):
 
 def observers(tid, where):
     """(distinct observers of Research Grade observations, their logins: the first 10) of a taxon in a place."""
-    d = NET.get(f"{INAT}observations/observers?taxon_id={tid}&quality_grade=research&{where}&per_page=10") or {}
+    d = NET.get(f"{INAT}observations/observers?taxon_id={tid}&quality_grade=research&{where}&per_page=10&fields=user.login") or {}
     return d.get("total_results", 0), [r["user"]["login"] for r in d.get("results") or []]
 
 

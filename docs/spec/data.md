@@ -15,7 +15,7 @@ Written only by `tools/datajson.py` `dump()` (rule W16): one top-level key per l
 `gen`, `course`, `cand`, `x` and `x.gen` (compact JSON within a line, key order kept, a trailing newline), so edits to
 different genera merge cleanly. `python3 tools/datajson.py` rewrites the file in that layout and `--check` (the PR
 check, run in CI) fails when it is not; the app only parses the file, so the layout does not matter to it. The IMR
-instance's fields (`imrg`, and each genus's `n`, `ig`, `imr`, `mn`, `sl`, `rsl` and `qt`) and its lecture's look-alike pairs (in `look` and
+instance's fields (`imrg`, and each genus's `n`, `ig`, `imr`, `mn`, `sl`, `rsl`, `qt` and `qn`) and its lecture's look-alike pairs (in `look` and
 `lsrc`) are a copy of its coral layer, laid on by `dump()` and by the rewrite; `--check` also fails when `data.json`
 is not as its layers give it ("The instance's layer", below).
 
@@ -92,6 +92,34 @@ not clear, a person honoured, a meaning shared with another genus's root, an IMR
 `tests/roots.test.js`: every meaning cites a dictionary link, the parts spell the name, a fit is one of its tips, a
 warning another genus's; `tests/pages.smoke.js` checks the line on Goniastrea's sheet. The fish genera carry the same `root`
 ([fish.md › Name roots of the fish genera](fish.md#name-roots-of-the-fish-genera)).
+
+### Species notes
+
+What a unit's species and names say to a player, each line with its sources (rule C2;
+[decision record](../decisions/2026-12-07-species-notes.md)). Two optional fields, written only by
+`tools/apply_species_notes.py` from the hand-kept `tools/species_notes.json`, and drawn by shared helpers that name no
+unit (rule S1). The format is the same for any unit of any subject; today the writer fills coral genera.
+
+- **`tax`** (the sources' layer, true everywhere): one record of notes on the unit's taxonomy. Only `spp` is built:
+  - `spp`, the box of species that look different: `h` its heading; `l` its lines in order, each a line `{t, s}` or a
+    species row `{n, t, s, p}`: `t` the text (plain, `*words*` in italics: a scientific name), `s` its sources, each
+    `[name, where]` or `[name, where, address]` (`where` may be `""`), `n` the species' accepted name, `p` the photo of
+    it shown beside its line (a photo id of the unit's, whose sure species is `n`: Pierre's own or not a genus-level
+    identification, `app.js` `coralTaxon`).
+  - Room kept for REE-398, not built: the species count and the former names, beside `spp` in the same record.
+- **`qn`** (the instance's layer, `tools/instances/<id>/coral.json`, laid on `data.json` like `qt`): the line under the
+  unit's ID tips, `{h, t, s}` as above, `h` its bold opening. It is the instance's own words (it may name the place,
+  "two species at Dauin"), never IMR's: set apart from the tips by a rule, with its own sources (rules C1, C2).
+
+`idtips.js` `sppBox` draws `spp` on the genus sheet right under the ID tips box (`learn.js` `viewGenus`): the heading,
+the lines, the species side by side each with its photo above its line (the photo opens in the viewer with its credit,
+rule P5; a photo the unit no longer has leaves its line alone), then every line's sources once. `idtips.js` `qnLine`
+draws `qn` wherever `tipsList` draws the tips (the genus sheet, the ID tips view, the feedback's More, Compare, the Lab's
+tips), with its sources except on a Learn list card (bare). The writer stops on a line with no source, a species that is
+not an accepted species of the genus (`tools/taxonomy.json`), a photo that is not one of the genus's in `data.json` or
+not a sure photo of that species, a species of a `qn` line not confirmed in the country (`data/presence.json`, rule
+C8), or a `qn` line on a genus with no ID tips of the instance's; `--check` exits 1 when the files differ from it
+(`tests/speciesnotes.test.js`).
 
 ### A photo record
 
@@ -372,6 +400,36 @@ photo iNaturalist no longer returns is reported and left as it is. The date each
 on a manual dispatch, never at a Publish, with `--others`: Pierre's own photos are left out, neither asked nor changed.
 Run by hand without `--others`, it reads his too.
 
+## The taxonomic lineage
+
+The tree above the units the game shows comes from one up-to-date reference, WoRMS. Every genus of every subject carries
+its full classification up to the subject's root
+([decision](../decisions/2026-12-07-taxonomic-lineage-inert.md)). Every level is **inert**: no prediction, draw or score
+reads it. A later fit switches on a level only when the players' answers show a difference beyond chance.
+
+- **`tools/taxonomy.json` `lineage`** (build time; written by `tools/taxonomy.py`, never by hand), one subject per key
+  (`core.js` `SUBJECTS` ids):
+  `{src: "WoRMS", refreshed, root, nodes: {AphiaID: {name, rank, up?}}, gen: {genus: {id, src, now?}}}`.
+  - `nodes` holds one taxon per line, a parent before its children, with each rank as WoRMS writes it (Phylum,
+    Subphylum, Class, Order, Suborder, Family, Genus...). No rank or unranked clade is added by hand.
+  - `root` is the lowest common ancestor of all the subject's genera. Taxa above it are left out.
+  - `gen` gives each of the subject's genera (the corals' `data.json` `gen` and `x.gen`; `fish.json` and
+    `seaslug.json` `genera`) its node and its source (`src: "worms"`). Its AphiaID is the one the repository already
+    holds (`taxonomy.json` `gen.<genus>.worms.id`, else the subject file's genus `ref`), else WoRMS by name. When WoRMS
+    files the name under another genus, `id` is that genus and `now` its name. A genus WoRMS does not know has
+    `{id: null, src: null}`, which `--check` reports.
+  - Room for REE-398: a node may later carry its species count, and the part its moves, beside these fields.
+- **The Lineage view** of `data/<subject id>-tree.json` (`views.lineage`, `tools/tree_section.py` `lineage_view`) is
+  the same tree in the tree section's shape, `{nodes, levels, src, root}`.
+  - A node is `{id: "l:<AphiaID>", name, rank (lower case), up, ref, genera?, inert: true}`. `genera` names the
+    subject's genera on a genus node.
+  - `levels` lists the ranks, broadest first, each `{rank, n, inert: true}`.
+  - The hand-made groupings (the IMR lecture groups, the regional key's groups, the IMR key's groups) stay in the Key
+    view and the subjects' own files, as views and groupings, never as levels of this tree.
+- **What reads it.** The admin and the build tools only, never a file the game loads; `tests/lineage.test.js` holds
+  this. It also checks that every genus has a path to its subject's root, and that units, predictions and draws are
+  the same on a fixed seed with the lineage handed to them or not.
+
 ## Unit ids and the registry
 
 The plan: [one id scheme](../reviews/2026-11-23-one-id-scheme.md). Each subject switches in a step of its own, by its
@@ -471,7 +529,8 @@ and step 5); the content editor's edits are the third layer, in `curation.json` 
 ([content.md](content.md)), never at build. `tools/instance.json` names the instance (`id` `imr`, `name`), its `centre`,
 the identification `key` in force there (the deployment's choice, not the organisation's content: rule S3) and its
 `layer` files, one per subject (the `SUBJECTS` key) and one for the lecture's photo references (`course`). Today the IMR
-instance's, in `tools/instances/imr/`:
+instance's, in `tools/instances/imr/`, but for `course.json`, which is served beside `data.json` from `instances/imr/`
+(the site leaves `tools/` out):
 
 - **`fish.json`**: `start` (the starter core), `look` (the declared look-alike groups of families), `nodes` {teaching
   node or sub-entry id: `circle`, `src`, `sign`, `name`, `fam` and `pdf` (nodes only; a sub-entry has `name`), `sl`,
@@ -506,7 +565,8 @@ instance's, in `tools/instances/imr/`:
   PDF species have no name, section, pages or cheatsheet rank, so the list no longer confirms a species near Dauin.
 - **`coral.json`**: `imrg` (the 11 IMR lecture groups), `gen` {genus: `n` (its number on the IMR slate, 0 for a starred
   genus), `ig`, `imr`, `mn`, `sl` and `rsl` (its Lecture 6 slide numbers and review slide numbers, when it has them),
-  `qt` (its short ID tips, condensed from the lecture notes: `tools/id_tips.txt`)} and `pairs`, the IMR
+  `qt` (its short ID tips, condensed from the lecture notes: `tools/id_tips.txt`), `qn` (the line under them, the
+  instance's own words: "Species notes", above)} and `pairs`, the IMR
   lecture's look-alike pairs {`"A|B"` (sorted): {`src`, `look`}}: `src` the pair's `lsrc` line, the same on both genera
   (`IMR Lecture 6: …`, the lecture's words, 6 pairs; `Same IMR lecture group: …`, its groups, 7 pairs), `look` {genus:
   the other genus's place in that genus's `look`}, a genus whose `look` does not list the other left out (a pair can be
@@ -534,8 +594,20 @@ instance's, in `tools/instances/imr/`:
   The slate as data the core reads is not built: it would change a format the core, the sheet script and the tools follow.
 - **`course.json`**: `course` {genus: [photo record]} and `cmp` [record], the references of the IMR lecture's photos:
   `data.json` `course` (118 records over 34 genera, each `imr: true`, with `slide` and `v`, and the credit `a` and `pg`
-  once traced) and the lecture's `cmp` record (`imr: true`). The photos stay in `img/` and on R2, and the records stay in
-  `data.json` where the core, the app, the admin and the tools read them. The layer file is where they are edited, through
+  once traced) and the lecture's `cmp` record (`imr: true`). The photos stay in `img/` and on R2. **Served in its own file
+  (REE-294 (b), Pierre, 2026-11-26), in two steps.** Step S1: `instances/imr/course.json` (`core.js` `COURSE_FILE`, the
+  same path in `tools/instance.json` `layer.course`) is served beside `data.json`, and every reader lays it on `data.json`
+  where `data.json` lacks the records, through one shared function, `core.js` `withCourse` (`courseLacks`: no `course`
+  map, or no `cmp` record with `imr: true`; `courseLoad`: a page fetches the file only then): the app at load and when it
+  fetches `data.json` again (so the Lab and `tools/perf.js` read the same `DATA`), the admin (so `admin-nodephotos.js` and
+  `analysis.js` too), the sheet's photo pool (`SUBJECTS` coral `pool` names the file: `POOLS` slots; the sheet reads it from
+  `main` like `data.json`, its genus names spelt as `data.json`'s keys are there) and the Node tools that build the
+  games' photos (`tools/game_forms.js`, `tools/calibset.js`, `tools/ratedworld.js`, `tools/analyses.js`). The file's
+  records go where `data.json` has always had them (`course` after `traits`, the lecture's `cmp` records before the
+  sources'), so the result equals today's `data.json` (`tests/coursefile.test.js`, key order included). `data.json` still
+  carries its copy, so nothing changes yet. Step S2, once the sheet reports the script version of S1: `datajson.dump`
+  stops writing the copy, and players see the same data. The PWA keeps the file offline (`sw.js` `SHELL`). Until S2 the
+  records also stay in `data.json`. The layer file is where they are edited, through
   the tools that have always written `data.json`: `tools/datajson.py` `dump()` writes the `course` and the lecture's `cmp`
   records it changes from the `data.json` on disk to the layer file and `data.json` gets the same (so about fifteen
   `tools/apply_*.py` and the other writers do not change; one that reads `data.json` itself and leaves them alone does not
@@ -563,7 +635,7 @@ instance's, in `tools/instances/imr/`:
 - **Not in the layer yet** (easy to move later): the fish teaching tree (ids, sub-entry ids, order) and its WoRMS
   mapping (`ref`, `not`), which identify the entries and place every species (the layer holds fields of an entry the
   base names, never an entry; the mapping is ours); the lecture photos' own file that only an IMR edition loads (decided,
-  REE-294 (b), not built: the records stay in `data.json`, laid from `course.json`); and the coral slate as data the core reads (the starred
+  REE-294 (b); step S1 built, the readers lay `course.json` on; step S2, `data.json` without its copy, not built); and the coral slate as data the core reads (the starred
   genera's rule, Millepora, the bonus genera, `app.js` `slateGenera()`: declared and checked above, not read). The course's
   words in the code (the IMR course, the IMR lecture, the IMR fish presentation...) are not layer content: they are
   `core.js` `ORG` fields ([storage.md › The app's name](storage.md#the-apps-name)), and the data's values that hold

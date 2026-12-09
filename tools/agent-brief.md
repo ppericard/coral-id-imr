@@ -22,7 +22,7 @@ the issue's Agent notes, never retyped here. A new line for every agent goes int
   same sensitive file, whoever opened them (rule W27). A PR that waits only for Pierre does not hold its files, unless
   your work depends on its code.
 - Run the fast tier and the one smoke part your change touches before each push (rule W14); a docs-only change runs no
-  smoke. A heavy run takes the machine slot (rule W24). Format with Prettier 3.10.1 (rule W13).
+  smoke. A heavy run takes the machine slot (rule W24). Format with Prettier 3.10.2 (rule W13).
 - Never edit a version number (rule W15) or the sheet's `VERSION` (rule D3), never write `curation.json` (rule A1) or the
   sheet, and never reach the real sheet from a test (rule D1).
 - Claude Code sessions: edit files with the Edit and Write tools, run a script by name. A refused command is reported,
@@ -58,6 +58,10 @@ the issue's Agent notes, never retyped here. A new line for every agent goes int
   the reason it does not apply. Reply on its thread, and resolve the thread only after its fix is pushed: resolving first
   lets the queue merge the head without the fix. If the resolve is refused, report the thread IDs. Never re-run a
   failed job to get green.
+- Build, test, open the PR ready, ask `@codex review` and hand back at once (AGENTS.md "Working mode"; Pierre,
+  2026-12-04, Q459): the integrator resumes you (`SendMessage`) on a finding, a red check or a conflict, and names a
+  replacement from the issue, PR and head only if you cannot be resumed. Each time you are resumed, fix, push, ask
+  `@codex review` and hand back again.
 - Fix findings while they are new and small. When they keep coming back on the same part (say twice in a row), stop
   and report it: the integrator cuts that part from the PR for a short design note (rule W27, no fixed number of rounds).
 - Never merge. The integrator merges (AGENTS.md "Working mode").
@@ -69,8 +73,9 @@ Report to the integrator, or when you work outside its session, as a signed comm
 "PR open for the integrator"). Say, in this order:
 
 1. The PR number and its head SHA.
-2. The checks on that head: how many runs, all green or which are not.
-3. Codex: the receipt on that head, each finding fixed or answered, the threads resolved (or their IDs if you could not).
+2. The checks on that head: how many runs, all green, which are not, or still pending at hand-back.
+3. Codex: the receipt on that head, or "pending" if it has not landed; each finding fixed or answered, the threads
+   resolved (or their IDs if you could not).
 4. What you ran (fast tier, smoke part) and what you looked at; what you could not verify and why (rule W11).
 5. "Choices I made" and the questions that would be numbered (INTEGRATOR "Questions and corrections"): a choice for
    Pierre, with its options and your recommendation.

@@ -34,6 +34,30 @@
    "form": "S",
    "keep": "best",
    "note": "Brittle stars over the corallites"
+  },
+  "plesiastrea-cand-772492021": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "plesiastrea-cand-772492028": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "plesiastrea-cand-772492013": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "plesiastrea-cand-772491883": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

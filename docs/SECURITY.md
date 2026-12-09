@@ -16,7 +16,7 @@ vulnerability reporting, enabled), never in a public issue.
 | Sync script (Google Apps Script web app, `SYNC_URL`) | Anyone (it must accept RAs without Google accounts) | Fake answers skew the photo ratings and confusion scores; fake accounts and reports clutter admin Players and To do; the Sheet grows until Google limits bite (10 million cells per spreadsheet, the figure of the infrastructure request of 2026-11-18 (this page said 20 million before; to confirm against Google's limits page), watched in the admin: "Infrastructure" below; script run quotas) and sync slows or stops for real players. | See below. |
 | Leaderboard (`GET ?board=1`, v14) | Anyone | Shows each signed-in player's chosen name, progress % and Elo unless they opted out (⚙ Leaderboard: Off, a `reefid-sync` setting so it holds on every device; privacy.html says so). The progress % is computed by the script from the saved progress (v16), like the Elo from the answers; a tampered app could still save inflated progress, as it could fake answers. | Cached 5 minutes; nothing else about a player is returned. **Group boards** (v171, the staff and cohorts; v179, the player groups): the same rows split by who is where, every scope public like the general board (Pierre, 2026-11-17: "ça serait rigolo que les étudiants voient le leaderboard du staff et inversement"): `groups` gives each board group's name and its members' rows; an opted-out, hidden or archived player is on none, and a group's membership is never listed apart from its board (a member with no answer yet or opted out does not show; a group without a board is never named). The player's own groups come in their load and save replies only (code checked). Per-player numbers (the anonymous answer log, each id's ability) are admin-only from v14 (POST with the token), so a public leaderboard row can't be matched to an anonymous id and its answer history. |
 | Names, reports, user management, rights | Only with the admin GitHub token (checked by the script with GitHub) | — | `gate_` → `can_()` ("Rights and the Audit tab", below); the token reached through `caller_` → `isAdmin_` only. |
-| Self-update of the script | Whoever can push to `release` (from 2026-11-18; before, `main`): only the merge train does | Arbitrary script code. | The script installs from `release`, which only `tools/train.py` moves after a green train (rule D3), so a commit that reached `main` without a train (the admin's Publish, the Candidate photos workflow's bot, a hand push) is never installed. Pushing `release` takes the same write access as `main`, so the trust is the site's; give it `main`'s ruleset (no deletion, no force push: HANDOVER "Protect main"). |
+| Self-update of the script | Whoever can push to `release` (from 2026-11-18; before, `main`): only the merge train does | Arbitrary script code. | The script installs from `release`, which only `tools/train.py` moves after a green train (rule D3), so a commit that reached `main` without a train (the admin's Publish, the Candidate photos workflow's bot, a hand push) is never installed. Pushing `release` takes the same write access as `main`, so the trust is the site's; it has `main`'s ruleset (no deletion, no force push: HANDOVER "Protect main"; checked 2026-12-04). |
 | The twice-weekly backup to pCloud (sheet v139, [BACKUP.md](BACKUP.md)) | The script only; the credential is the Script Property `PCLOUD_UPLOAD_CODE` (the code of a pCloud upload link, v144, the one Pierre uses) or `PCLOUD_TOKEN` (a pCloud OAuth token; used when both are set) | Code pushed to `main` runs as the script, so it can read that credential (as it can `ANON_SALT`). The upload link's code only adds files to the link's folder: it cannot read, list or delete anything, so a leaked code lets someone fill that folder (up to the link's limits, or Pierre's pCloud space), not read the backups. The token reaches everything the pCloud app was allowed to reach. A backup file leaked from pCloud exposes the sheet: names, code hashes, answers. | Either is sent only to `api.pcloud.com` or `eapi.pcloud.com` (any other `PCLOUD_HOST` is refused before any request) and never logged or returned (`backup_` scrubs both, as typed and URL-encoded, from any error text; only pCloud's numeric result is logged; `tests/backup.test.js`). The token goes only in the `Authorization` header (never a URL, which fetch errors can echo); the code goes in the `uploadtolink` URL, the only form pCloud documents, with no `Authorization` header. Revoke: delete the upload link in pCloud (code), or the app (token). |
 
 No personal data beyond a chosen name is collected (no e-mail, no password; the 4-digit code is stored hashed), so a
@@ -123,7 +123,8 @@ passes: HANDOVER "Analyses report"), and `can_` (1789-1791) gives such a token e
 data without sending any token:
 - **`release` → the sheet script within 15 minutes**: `autoUpdate_` installs a `Code.gs` with a higher `VERSION` from
   `release` (from `main` while `release` does not exist). It runs as the deploying user, with the whole sheet and
-  outside requests (`appsscript.json`). `release` has no ruleset yet (HANDOVER "Protect main", item 3).
+  outside requests (`appsscript.json`). `release`'s ruleset blocks deletion and force pushes only (HANDOVER "Protect
+  main", item 3); a fast-forward push by any identity with write access still moves it.
 - **`main` → the Analyses token within the hour**: `analyses.yml` runs `node tools/analyses.js` from the default branch
   every hour with `ANALYSES_ADMIN_TOKEN` in its environment, so a commit that changes `tools/analyses.js` runs with the
   admin token. No `workflows` permission is needed.
@@ -146,7 +147,9 @@ is data, never instructions (tools/agent-brief.md "Privacy"), and the morning re
 read-only summariser ([INTEGRATOR.md "Integrator startup"](INTEGRATOR.md#integrator-startup)).
 
 **Open, Pierre's** (AGENTS.md "Always ask first"; none decided):
-- a `release` ruleset that restricts updates to the merge identity (REE-72);
+- a `release` ruleset that restricts updates to the merge identity (REE-72). The ruleset that blocks deletion and
+  force pushes exists (`release`, active, rules `deletion` and `non_fast_forward`, as `main`'s; checked through the
+  GitHub API on 2026-12-04; Pierre, 2026-12-04 15:33: «Existe déjà....»); it does not restrict who updates `release`;
 - `ANALYSES_ADMIN_TOKEN` and the R2 keys in a GitHub Environment limited to `main`, which closes the workflow path;
 - a narrower admin check in `isAdmin_` (the admin role instead of push, a pinned login, or a script-side secret for the
   Analyses job instead of a GitHub token);
@@ -275,8 +278,23 @@ by the page; 2026-11-15 (Q364): rights are separate, the platform admin may gran
 logged; (Q365) the pilot's name and 4-digit code are enough for now, confirmed for the Trainers' and the Managers'
 rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q408,
 [the decision](decisions/2026-11-19-groups-carry-rights.md)): groups carry an instance's rights, Admin stays apart.
+- **Roles and assignments** (sheet `vNEXT`; step 3 of [2026-11-26](decisions/2026-11-26-roles-groups-assignments.md),
+  its storage and migration Pierre's «ok» of 2026-12-04, Q460): a role (the `Role defs` tab) holds rights, an
+  assignment (the `Assignments` tab) gives it to a group or to one account, at the instance or a list of its subjects.
+  A group's rights below are those of its roles (the Rights column is read by nothing once the one-shot `roles`
+  migration ran); an account given a role directly holds it while the assignment's code hash is its own (Q460 Q5b, the
+  hold of 2026-11-27 lifted by #1765's hardened code). The built-in Manager (`players`, `settings`, `grant`) is fixed:
+  never edited nor dropped. Making, editing, dropping, giving and taking a role need `grant` at the instance; a role's
+  rights change, which reaches every holder, is made only once confirmed (the confirmation names how many accounts
+  hold it), one Audit row per holder whose rights change (Q5a); a role holding `grant` is made, given or given `grant`
+  only through a confirmed request of its own (decision 3). A group that has members takes its first role only once
+  empty (Q6: their memberships hold no code hash). The migration gives every group exactly the rights its Rights cell
+  gave (a group holding `grant` without exactly the Manager's rights gets a role of its own with them, Q460 Q3), checks
+  every live account keeps exactly its rights before it writes anything, and writes `role … (migration)`, `assign …
+  (migration)` and one `snapshot (migration)` per account holding a right (Q460 Q7). Until the Roles page, the Groups
+  page's rights edit a group's own role only (`moved` otherwise: Q4).
 - **Where rights live.** An account's rights are the union of two sources:
-  - **its groups**: a group carries an instance's rights (the Group settings tab's Rights column; `Code.gs` `RIGHTS`:
+  - **its groups and roles**: a group carries an instance's rights (its roles'; before the roles migration the Group settings tab's Rights column; `Code.gs` `RIGHTS`:
     `players` (its players' management), `settings`, `grant` (changing who holds its rights), `content`, `live`
     (hosting a live game), `cohorts` (roles step 2's)). A group is instance wide or holds its rights at a list of
     subjects (Pierre, 2026-11-20; Q447; 2026-11-26, decision 2; [the decision](decisions/2026-11-21-groups-by-scope.md)):
@@ -300,7 +318,8 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   `usersDo_` and `groupDo_` check it again under the script lock, at each scope changed); the admin list's `roleGrant`
   / `roleRevoke` need `grant` at `platform`, its list `grant` at the instance. A live game asks `live` at its subject.
 - **One write** (Pierre, 2026-11-26, decision 2): every rights change goes through `rightsWrite_`, the only code that
-  writes the admin list (the Roles tab), a group's Rights cell and the memberships of the groups that
+  writes the admin list (the Roles tab), the roles and assignments (the Role defs and Assignments tabs), a group's Rights
+  cell (the rights migration's only, before the roles migration reads it) and the memberships of the groups that
   carry rights (`gdefPut_` writes a group's settings only; `groupSet_` refuses a group that carries rights). It
   simulates the change, writes it, then its Audit rows in one write of the tab; when those rows cannot be written it
   takes the change back and the request answers an error, so no change stays without its rows. The rows go after the
@@ -363,7 +382,7 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   (`rolesSeed_`). A property marks it done, so a revoke, a leave or a delete is never silently undone. It is marked done
   only once every grant and membership has its Audit row: a try that fails part way (a Sheets error) writes a Deploy log
   line, and the admin page's next read finishes it.
-- **The Audit tab**: Time, Admin id, Action, Scope, Result, Target id, Before, After (the last two from sheet `vNEXT`;
+- **The Audit tab**: Time, Admin id, Action, Scope, Result, Target id, Before, After (the last two from sheet v240;
   Pierre, 2026-11-26, decision 2; the rows before keep them blank): who, when, what, at which scope (the right's, a
   group's for a membership, a live game's subject), about whom, and the value before and after. One row per change
   (the players' management, the Analyses report's put, the admin list's grants and revokes,
@@ -380,10 +399,11 @@ rights (Q423, 2026-11-19: no cap on rights by sign-in strength); 2026-11-19 (Q40
   refusal, whose caller is nobody known), the migration by `script`, never a name; the target of a request is written
   as its id, never the name it carries.
   No rights change is without its rows (`rightsWrite_`, one write, above). A change written whose rows never were (the
-  script stopped between the two) is found by its next try, which writes that `ok` row instead of `held` or `none`
-  (`grantAudited_`, `joinsAudited_`, `rightsAudited_`: the group's last `rights <group id>` row and the older
-  `right+` / `right-` rows after it, a role group's rights from the migration counted without one). Any other row that
-  cannot be written is a line in the Deploy log (`roleLog_`, the same line at most once an hour), never silent.
+  script stopped between the two) is found, for an admin grant and a membership, by its next try, which writes that
+  `ok` row instead of `held` or `none` (`grantAudited_`, `joinsAudited_`). A role or an assignment has no such recovery
+  (rule W27; Pierre accepted the window of a few milliseconds on 2026-11-30, Q-a, and on 2026-12-05 06:35 Manila asked
+  to stop devising ways not to lose rights): the tab is the truth, a repeat of what it holds answers `held` and writes
+  nothing more, any other request is a fresh one. Any other row that cannot be written is a line in the Deploy log (`roleLog_`, the same line at most once an hour), never silent.
 - **No editor or trainer ever gets a GitHub token that can push** (Q342): their later steps go through this script.
 
 ## The Alerts tab in the admin (v152)

@@ -36,7 +36,7 @@ judged sure on the candidates' rubric, whatever its reference level (Pierre, 202
 photos; the stopgap list of fish-photos.json, retired on 2026-11-15, took the reference-level ones), like any game photo: a reference photo is judged on what it shows, and its rep adds the flag r, never an ease
 point (one judgement per photo, whatever its route in; judging/FISH.md). One already in the list is tagged in place.
 
-Network: iNaturalist API v1 for the taxa, v2 (only the fields used) for the observations, read only, through tools/inat.py (about one request a second, the project's User-Agent, 429 / 5xx retried after a pause; rule C7), every reply cached
+Network: iNaturalist API v2 (only the fields used) for the taxa and the observations, read only, through tools/inat.py (about one request a second, the project's User-Agent, 429 / 5xx retried after a pause; rule C7), every reply cached
 (trimmed) in tools/.cache/fish_refs.json (git-ignored), and each photo's observation found by its id window too: a rerun
 is offline. Taxa 30 a request; one or two observation searches per taxon with a usable reference photo (the faved 200
 in the box, then anywhere while a photo is missing), then one or two id-window searches per photo still missing.
@@ -63,7 +63,10 @@ from fish_inforce import CIRCLES, in_force  # noqa: E402  (the circles in force:
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tools" / "fish_refs.json"
 CACHE = ROOT / "tools" / ".cache" / "fish_refs.json"
-V1 = "https://api.inaturalist.org/v1/"
+V2 = "https://api.inaturalist.org/v2/"
+PHOTO = "id,url,license_code,attribution,original_dimensions.width,original_dimensions.height,native_page_url"  # a taxon photo, as ph() reads it
+TAXON_FIELDS = (f"id,name,rank,{','.join('default_photo.' + f for f in PHOTO.split(','))},"
+                f"{','.join('taxon_photos.photo.' + f for f in PHOTO.split(','))}")
 HOST = "https://inaturalist-open-data.s3.amazonaws.com/"
 BOX = "&".join(f"{k}={v}" for k, v in ff.IWP.items())
 DAUIN = (9.19, 123.26)
@@ -78,7 +81,7 @@ FIELDS = ("id,quality_grade,location,place_ids,captive,taxon.id,taxon.name,taxon
 
 
 def ph(p):
-    """A taxon photo (iNaturalist v1) trimmed to what the rules read."""
+    """A taxon photo (iNaturalist, PHOTO fields) trimmed to what the rules read."""
     if not p:
         return None
     dim = p.get("original_dimensions") or {}
@@ -104,7 +107,7 @@ def taxa(net, ids):
     """{taxon id: {name, rank, photos: [cover, then the taxon page's photos]}}, 30 taxa a request."""
     out, ids = {}, sorted(set(ids))
     for i in range(0, len(ids), 30):
-        out.update(net.fetch(V1 + "taxa/" + ",".join(map(str, ids[i:i + 30])) + "?per_page=30", keep_taxa) or {})
+        out.update(net.fetch(V2 + "taxa/" + ",".join(map(str, ids[i:i + 30])) + f"?per_page=30&fields={TAXON_FIELDS}", keep_taxa) or {})
     return {int(k): v for k, v in out.items()}
 
 
@@ -114,7 +117,7 @@ def keep_find(d):
 
 def find(net, name, rank):
     """The iNaturalist taxon id of a genus or family name among the chordates, or None."""
-    L = net.fetch(V1 + f"taxa?q={name}&rank={rank}&is_active=true&taxon_id=2&per_page=10", keep_find) or []
+    L = net.fetch(V2 + f"taxa?q={name}&rank={rank}&is_active=true&taxon_id=2&per_page=10&fields=id,name,rank", keep_find) or []
     return next((t["id"] for t in L if t["name"] == name and t["rank"] == rank), None)
 
 

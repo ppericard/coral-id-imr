@@ -118,7 +118,7 @@ let DCACHE = null;
 function coralUnits() {
   if (DCACHE) return DCACHE;
   const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
-    d = J('data.json'),
+    d = C.withCourse(J('data.json'), J(C.COURSE_FILE)), // the course file laid on where data.json lacks it (REE-294 (b))
     CUR = J('curation.json'),
     fj = J('forms.json'),
     autoq = J('quality.json').q || {},
@@ -152,9 +152,35 @@ function coralUnits() {
 // genera, the coral bonus genera), rec(n) (the unit's record), views (the game photos per view), core (circle 1, or the
 // slate), c3 (the circle opened by choice), tree (the global score's, or null), kind(n), DATA.
 const VIEWN = ['wide', 'medium', 'macro'];
+// Any tree subject's units (the sea slugs'), from its SUBJECTS pool files through the app's own path (core.js treeGen,
+// treePhotos, treeCur, unitRankOf; app.js treeBuild), in unitsOf's shape. Used by the selection-record reader and its test;
+// unitsOf keeps its own subjects as they were.
+const TCACHE = {};
+function treeUnits(subject) {
+  if (subject === 'fish' || subject === 'coral') return unitsOf(subject);
+  if (!TCACHE[subject]) {
+    const S = C.SUBJECTS.find(x => x.id === subject),
+      L = S.pool.files.map(f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
+      pf = k => (S.pool.as.includes(k) ? L[S.pool.as.indexOf(k)] : null),
+      ph = pf('ph') || {},
+      gm = C.treeGameRead(pf('gm')),
+      F = pf('f'),
+      src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
+      ctx = vm.createContext({...C, Math, Map, Set, Object, Array, JSON, String, Number}),
+      treeGenera = vm.runInContext('(' + cut(src, 'function treeGenera(', '\n}\n', {through: 1, file: 'app.js'}) + ')', ctx);
+    TCACHE[subject] = treeShape(
+      subject,
+      treeGenera(C.treeGen(F, C.treePhotos(ph.photos, gm.photos, C.treeCur(S, pf('cur'))), ph.sheet, C.unitRankOf(S)), F)
+    );
+  }
+  return TCACHE[subject];
+}
 function unitsOf(subject) {
-  if (subject === 'fish') {
-    const X = fishUnits();
+  if (subject === 'fish') return treeShape(subject, fishUnits());
+  return coralShape(subject);
+}
+function treeShape(subject, X) {
+  {
     return {
       subject,
       X,
@@ -178,6 +204,8 @@ function unitsOf(subject) {
       imrFormsOf: n => X.gen[n].forms || ['a']
     };
   }
+}
+function coralShape(subject) {
   const {d, GX, imrFormsOf} = coralUnits(),
     slate = C.slateOf(d),
     extra = C.BONUS.filter(n => GX(n));
@@ -961,7 +989,7 @@ function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject,
   return {runs: pls.map(pl => pl.result()), pop: {seed, times, gap, rho: TW.rho, at, answers: log.length}, ...(keep ? {log, W, TW} : {})};
 }
 
-module.exports = {RATED, ITEM, RT, TIMES, world, piOf, engine, runOne, runPop, playerOf, timeWorld, secOf, sheetStats, rateErr, fishUnits, coralUnits, unitsOf, question, noteRecent, judgePhotos, typedOthers};
+module.exports = {RATED, ITEM, RT, TIMES, world, piOf, engine, runOne, runPop, playerOf, timeWorld, secOf, sheetStats, rateErr, fishUnits, coralUnits, unitsOf, treeUnits, question, noteRecent, judgePhotos, typedOthers};
 
 // The rated world's checkpoints: the guardrails' (LEARNING.md) up to the horizon, and the horizon.
 const checkpoints = N => [...new Set([100, 300, 1000, 3000, 10000, 30000].filter(q => q <= N).concat([N]))].sort((a, b) => a - b);

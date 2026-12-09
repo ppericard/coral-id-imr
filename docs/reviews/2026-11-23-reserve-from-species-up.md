@@ -1,5 +1,8 @@
 # The per-player reserve built from the species up: design note (REE-248)
 
+**Superseded, 2026-12-04:** its quota's share and minimum are hand-set numbers; round 2 sizes the reserve from the
+exams' structure, with no threshold: [2026-12-04-reserve-from-the-exams.md](2026-12-04-reserve-from-the-exams.md).
+
 **Status: design only (docs).** Nothing is built. Written on `origin/main` at cfeac690, 2026-11-23 (Manila evening),
 for Linear REE-248 "The per-player reserve built from the species up, never at the game's expense". The numbers are
 read-only measures on the real units of each subject (section 6). The quota changes what practice keeps, so it waits for

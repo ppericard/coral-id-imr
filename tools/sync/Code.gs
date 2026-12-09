@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 267 (2026-12-04). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 281 (2026-12-09). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -200,7 +200,7 @@ const codeOf_ = (row, name, pin) => (row && codeOk_(row[6], name, pin) ? row[6] 
 // them. Remove this block, its line in autoUpdate_ and codeOk_'s old-form line once the Deploy log has said "codes:
 // every stored code is in the slow form" and no restore can bring an older one back.
 const CODES = {MS: 30000, LOCK: 10000, DONE: 'CODES_DONE'};
-const codesTabs_ = () => [['RAs', 7], ['Removed', 2], [GROUPS.TAB, 4], [ROLES.TAB, 5]];
+const codesTabs_ = () => [['RAs', 7], ['Removed', 2], [GROUPS.TAB, 4], [ROLES.TAB, 5], [ASG.TAB, 5]];
 // A cell of the old form, as its value (the text mark safe_ may add left out); '' for a slow one or a blank.
 const codeOld_ = c => { const x = String(c == null ? '' : c).replace(/^'/, ''); return x && x.indexOf(KDF.TAG + '$') !== 0 ? x : ''; };
 // The migration's salt for an old value: 32 hex digits of SHA-256 of ANON_SALT (anonSalt_, secret, the deployment's own)
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 267;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 281;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -350,10 +350,10 @@ function lock_(ms){ const l = LockService.getScriptLock(); if (!l.tryLock(ms || 
 // script's), Weight (how many calls the row stands for). Never a name, code, device, answer id or answer content (rules
 // D2, D7: nothing to clean when an account goes). Measured: the whole-tab reads of Answers (logRows_: answerRows_, the
 // admin's readAnswers) and of its Id column (freshAnswers_, logAnswers_), the photo stats' build (stats_, a cache miss),
-// every player's saved data (datas_), the leaderboard's replays (boardWarm_), and as a whole a completed save, an
-// anonymous send that logged, a load, a public stats request, the admin's readAnswers and each run of the 15-minute
-// trigger (autoUpdate). Sampled per request (timStart_): 1 request in TIM.EVERY (1 trigger run in TIM.EVERY_TRIGGER)
-// keeps every row it measures, at that weight; any other keeps only an operation slower than TIM.SLOW (a trigger run
+// every player's saved data (datas_), the leaderboard's replays (boardWarm_), each admin request's token check (gate_),
+// and as a whole a completed save, an anonymous send that logged, a load, a public stats request, the admin's
+// readAnswers, readStats (the photo ratings) and player list, and each run of the 15-minute trigger (autoUpdate).
+// Sampled per request (timStart_): 1 request in TIM.EVERY (1 trigger run in TIM.EVERY_TRIGGER) keeps every row it measures, at that weight; any other keeps only an operation slower than TIM.SLOW (a trigger run
 // TIM.SLOW_TRIGGER), at weight 1. The rows wait in memory (TIM_) and are written at the very end of the request (timEnd_,
 // from doGet / doPost's finally and autoUpdate's), after every script lock is released, one appendRow each (atomic: two
 // requests ending together never write over each other), inside try/catch: a failure loses the rows, never the reply.
@@ -421,6 +421,10 @@ function doGet_(e){
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
     return json_(CORE_.idStats(out, id => CORE_.idAsk(form)(id, sid))); }
+  // ?stm=1: the player state's model of every subject (STATE_MODEL_; core.js STATE_SHEET), its unit ids in the form the
+  // app holds (idform, as every reply). An app asks it only while a subject's rules switch the state on (sync.js loadStm),
+  // and so does the admin; no other reply changes.
+  if (e.parameter.stm) return json_({ok: true, stm: CORE_.stateModelsAsk(STATE_MODEL_, CORE_.idAsk(form))});
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
@@ -566,10 +570,11 @@ function doPost_(e){
     const who = gate_(p.token, 'players', p.readLive ? 'readLive' : p.readStats ? 'readStats' : 'readAnswers');  // roles (gate_)
     if (!who) return json_({ok: false, error: 'token'});
     if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = 'admin answers';  // timed (timEnd_)
+    else if (p.readStats && !p.readLive) TIM_.op = 'admin stats';  // the photo ratings, timed (timEnd_)
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
     return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
   }
-  if (p.roles || p.roleGrant || p.roleRevoke) return json_(roles_(p));  // roles (roles_)
+  if (p.roles || p.roleGrant || p.roleRevoke || p.roleMake || p.roleEdit || p.roleDrop || p.assign || p.unassign) return json_(roles_(p));  // the admin list, roles and assignments (roles_, roleDo_)
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
   let {name, pin} = clean_(p);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
@@ -917,9 +922,15 @@ function answerRows_(){
   ROWS_LAST_ = sh ? sh.getLastRow() : 0;
   // protoRow_: never a row with a reserved word; each row's units in the form the sheet keeps its subject in (core.js
   // idRowKept: a row logged before a subject was switched is read as the scheme's), so every reader sees one form
-  ROWS_ALL_ = sh ? logRows_(sh, READ_W).filter(r => !protoRow_(r)).map(CORE_.idRowKept) : [];
+  ROWS_RAW_ = sh ? logRows_(sh, READ_W) : [];
+  ROWS_ALL_ = ROWS_RAW_.filter(r => !protoRow_(r)).map(CORE_.idRowKept);
   return ROWS_ = ROWS_ALL_.filter(replayed_);
 }
+// The same read of the tab as it is (logRows_ READ_W: every row, no row left out, nothing respelled), for the admin's
+// player list (usersDo_), which counts every row it holds as the tab has it: one read of Answers a request, not two (REE-411).
+// Read with answerRows_ and dropped with it (ROWS_); idRowKept copies the rows it respells, so these stay as read.
+let ROWS_RAW_ = [];
+function answerLog_(){ answerRows_(); return ROWS_RAW_; }
 // The rows of another subject the sheet replays (core.js replayedSubjects: fish), from the same read of the tab
 // (answerRows_), dropped with it; never a surprise card's answer.
 let ROWS_ALL_ = [], SROWS_ = {of: null};
@@ -1009,12 +1020,17 @@ function dataJson_(){
   return {gen: out, slate: slate.length ? slate : null, scale: scale.length ? scale : null};
 }
 // An Answers row as a replay row (core.js replayProgress): [player, time ms, shown, answered, right, mode, photos, e, th,
-// new photos, choices, null, seconds, null ... null, scoring at 22, null, Id at 24]; blank numbers are null. The seconds
-// (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js rtWeight); the scoring record (at core.js
-// LOG_SC, null without) has the replay score the answer with what the app scored it with (core.js scoreAnswer); the
-// answer's id (at core.js LOG_RID) has it count once (core.js replayProgress, REE-351).
+// new photos, choices, null, seconds, enlarged, null ... null, rank at 18, null ... null, scoring at 22, null, Id at 24];
+// blank numbers are null. The seconds (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js
+// rtWeight); the enlarging mark (at 13: the Enlarged cell, 1 or 0, null blank) and the rank asked (at 18: core.js
+// logRank, the Rank cell, else its subject's rank as readAnswers serves it) are what the game gives the player state's
+// time block (core.js scoreInputs zm, rk), so the replay reads its format cell and its mark as the game did (core.js
+// logRow builds the device's own rows alike); the scoring record (at core.js LOG_SC, null without) has the replay score
+// the answer with what the app scored it with (core.js scoreAnswer); the answer's id (at core.js LOG_RID) has it count
+// once (core.js replayProgress, REE-351).
 const numOrNull_ = x => x === '' || x == null || !isFinite(Number(x)) ? null : Number(x);
-const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), ...new Array(CORE_.LOG_SC - 13).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
+const markOrNull_ = x => (n => n === 0 || n === 1 ? n : null)(numOrNull_(x));
+const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), markOrNull_(r[13]), ...new Array(18 - 14).fill(null), CORE_.logRank(r[18], CORE_.rowSubject(r)), ...new Array(CORE_.LOG_SC - 19).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
 // A player's Answers rows with each id once (REE-351): the first row of an id in the tab's order is kept, a later one
 // left out (a tab that holds an id twice: a hand edit, a restore; the intake never writes one, newIds_); a row with no id
 // is kept. Every replay reads a player's rows through it (rplMine_, boardRpl_, boardWarm_), so its answers, its ids and
@@ -1106,8 +1122,36 @@ function rplMake_(who, mine, since, start, sid, g){
   // A subject with offsets (core.js SUBJECTS offsets): its pooled stats from the snapshot (statsServed_), else stats_;
   // another replays without. photos: the photos' time terms for an answer logged without its own (core.js replayProgress
   // photos, rtWeight ti; rules version 13).
-  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}))[who];
+  // The player state (core.js stateFor): under a rules version that switches it on (core.js rvState), the served model
+  // (STATE_MODEL_) with the subject's photo records (statePm_); none, and no replay, when they cannot be read then.
+  const sv = stateRpl_(sid);
+  if (sv === null) return null;
+  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}, sv ? {state: sv} : {}))[who];
   return {rec: rep ? rep.P : {}};
+}
+// The replay's state option for subject sid under its rules in force (core.js stateFor): undefined while they do not
+// switch it on (the Elo, as before), null when they do and the photo records cannot be read (no replay then; the app
+// keeps its own and asks again). Every sheet replay under the state takes it (rplMake_: replay_ and the leaderboards'
+// boardWarm_; the admin's list, replayedAll_). The model's units are read in the form of the rows it replays (core.js stateModelsAsk with
+// idKept: the form answerRows_ brings every row to, idRowKept), the renaming an app's ?stm=1 gets in its own form, so a
+// row finds its unit's node whatever form the model is generated in (today the scheme's, every subject switched: the
+// same model).
+function stateRpl_(sid){
+  if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
+  const pm = statePm_(sid);
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
+}
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
+// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
+// (about 100 KB for the corals); null when it cannot be read.
+function statePm_(sid){
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
+  const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
+  if (!d) return null;
+  const pm = CORE_.statePhotoMap([d]);
+  try { cacheBigPut_(c, k, JSON.stringify(pm), 21600); } catch (e) {}
+  return pm;
 }
 // Writes the record at row at (0: a new row) of tab sh, in CHUNK-character parts.
 function rplPut_(sh, at, key, top, n, sinceCell, rec){
@@ -1246,7 +1290,7 @@ function subjRpl_(sid, force){
   const S = CORE_.subjectOf(sid), X = subjCur_(sid, force);
   if (!X || !(S.replayed && typeof S.replayed.gen === 'function')) return null;
   const c = CacheService.getScriptCache(), k = SGEN_ + ckey_(S) + ':' + X.fp, tk = STREE_ + ckey_(S) + ':' + X.fp, vk = SVAR_ + ckey_(S) + ':' + X.fp, hit = cacheBigGet_(c, k);
-  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) return JSON.parse(hit);
+  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) { try { return JSON.parse(hit); } catch (e) {} }  // unreadable: made again
   const files = (S.pool || {}).files || [], d = mainJson_(subjFile_(S));
   if (!d) return null;
   const cur = S.admin && S.admin.cur ? {[S.admin.cur]: {content: X.c}} : {content: X.c},
@@ -1325,6 +1369,11 @@ function subjStSeen_(sid, stn){
   subjRpl_(sid, true);
 }
 
+// The player state's model per subject (the model M of core.js's player state; docs/LEARNING.md "The player state"),
+// served on ?stm=1 (doGet_) and read by the replays when a subject's rules version switches the
+// state on (core.js rvState). Generated: node tools/studies/ree395/switchon/served.js --fix (from the studies' state.json
+// files and priors.json; tests/statesrv.test.js checks it). Aggregates only.
+const STATE_MODEL_ = {coral: {"v":"mcq3aw4","c":0.6058,"p":{"root":[1.0988,0.000347],"unit":[0.5298,0],"photo":[0.984,0]},"b":[{"id":"fmt","sign":1,"sd":0.5006,"q":0,"nodes":{"again":[-0.3044,0.0595],"duel":[-0.3156,0.0756],"exam":[0.0804,0.2389],"k2":[0.7393,0.0549],"k3":[0.2448,0.0842],"k4":[0.0053,0.0518],"qduel":[0.063,0.1006],"typed":[-0.5116,0.144]}},{"id":"unit","sign":-1,"sd":0.7104,"q":0,"nodes":{"coral:genus:Acropora":[-0.6931,0.1163],"coral:genus:Alveopora":[-0.2081,0.1495],"coral:genus:Anacropora":[-0.207,0.1043],"coral:genus:Astrea":[-0.039,0.2828],"coral:genus:Astreopora":[0.2695,0.1691],"coral:genus:Ctenactis":[0.098,0.2105],"coral:genus:Cyphastrea":[-0.3884,0.2183],"coral:genus:Danafungia":[0.097,0.1867],"coral:genus:Diploastrea":[-0.5444,0.3166],"coral:genus:Dipsastraea":[0.8608,0.1714],"coral:genus:Duncanopsammia":[0.2029,0.3499],"coral:genus:Echinopora":[-0.2111,0.19],"coral:genus:Favites":[0.5338,0.1862],"coral:genus:Fungia":[0.6743,0.3333],"coral:genus:Galaxea":[-0.0444,0.1475],"coral:genus:Goniastrea":[0.8526,0.1976],"coral:genus:Goniopora":[0.3513,0.1249],"coral:genus:Halomitra":[0.0742,0.3234],"coral:genus:Heliofungia":[-0.617,0.2568],"coral:genus:Heliopora":[0.5879,0.3421],"coral:genus:Herpolitha":[-0.0512,0.3299],"coral:genus:Hydnophora":[-0.1216,0.2172],"coral:genus:Isopora":[0.0948,0.3519],"coral:genus:Leptoria":[0.4172,0.237],"coral:genus:Leptoseris":[0.1667,0.3018],"coral:genus:Lithophyllon":[0.9884,0.1562],"coral:genus:Lobactis":[0.173,0.2453],"coral:genus:Lobophyllia":[-1.0705,0.1402],"coral:genus:Merulina":[0.4425,0.2872],"coral:genus:Millepora":[-0.0505,0.2919],"coral:genus:Montipora":[0.3504,0.1376],"coral:genus:Mycedium":[-0.6377,0.2186],"coral:genus:Pachyseris":[-0.5942,0.2],"coral:genus:Pavona":[0.3667,0.1704],"coral:genus:Pectinia":[-0.2377,0.1992],"coral:genus:Platygyra":[-0.2526,0.1279],"coral:genus:Plerogyra":[-0.4519,0.1818],"coral:genus:Pleuractis":[0.9122,0.3357],"coral:genus:Pocillopora":[-0.3695,0.1866],"coral:genus:Porites":[-0.2864,0.1578],"coral:genus:Sandalolitha":[-0.283,0.3873],"coral:genus:Seriatopora":[-0.2909,0.1703],"coral:genus:Stylophora":[-1.2741,0.1412],"coral:genus:Tubastraea":[0.045,0.1787],"coral:genus:Turbinaria":[0.3628,0.1826]}},{"id":"species","sign":-1,"sd":0.9909,"q":0,"nodes":{"Acropora bifaria":[-0.199,0.5781],"Acropora clathrata":[-0.1702,0.8953],"Acropora cytherea":[-0.7455,0.7055],"Acropora echinata":[0.9412,0.5439],"Acropora florida":[-0.3622,0.6153],"Acropora hoeksemai":[-0.2233,0.545],"Acropora intermedia":[0.602,0.6127],"Acropora longicyathus":[0.0623,0.7439],"Acropora millepora":[-1.5728,0.5176],"Acropora muricata":[0.4312,0.8144],"Acropora sarmentosa":[-0.2815,0.8415],"Acropora subglabra":[0.4552,0.5695],"Acropora tenuis":[-0.7686,0.7115],"Acropora valenciennesi":[-0.4075,0.7877],"Acropora valida":[-0.3796,0.7886],"Astrea curta":[0.6286,0.4038],"Astreopora myriophthalma":[0.1048,0.4143],"Ctenactis albitentaculata":[0.9824,0.4425],"Ctenactis crassa":[-0.1859,0.6979],"Ctenactis echinata":[-0.3168,0.416],"Cyphastrea decadia":[-0.1355,0.9095],"Danafungia horrida":[0.4813,0.4483],"Danafungia scruposa":[0.7478,0.3475],"Diploastrea heliopora":[-0.366,0.3849],"Dipsastraea favus":[-0.4938,0.83],"Dipsastraea lizardensis":[-0.0551,0.6489],"Dipsastraea rosaria":[0.2142,0.8256],"Duncanopsammia peltata":[0.3949,0.3961],"Echinopora horrida":[-0.4335,0.4742],"Echinopora lamellosa":[0.4409,0.4962],"Echinopora mammiformis":[-0.1985,0.6872],"Echinopora pacificus":[0.6406,0.441],"Favites colemani":[-0.1022,0.4657],"Favites flexuosa":[0.1311,0.871],"Favites magnistellata":[-0.3463,0.8808],"Favites pentagona":[0.7031,0.6321],"Favites rotundata":[-0.7711,0.5907],"Favites valenciennesi":[-0.4424,0.8807],"Favites vasta":[-0.3691,0.7312],"Fungia fungites":[0.8725,0.4],"Galaxea astreata":[0.0945,0.7773],"Galaxea fascicularis":[-0.6567,0.2929],"Galaxea longisepta":[0.3683,0.6491],"Goniastrea minuta":[-0.0936,0.5635],"Goniastrea pectinata":[0.8084,0.4036],"Goniastrea stelligera":[0.7904,0.6481],"Goniopora albiconus":[1.5093,0.4454],"Goniopora stokesi":[-0.2626,0.9258],"Goniopora tenuidens":[0.1548,0.7928],"Halomitra clavator":[0.4101,0.7024],"Halomitra pileus":[-0.2657,0.3956],"Heliofungia actiniformis":[-1.2194,0.3668],"Heliofungia fralinae":[0.7171,0.4927],"Heliopora coerulea":[0.2159,0.5707],"Heliopora hiberniana":[0.928,0.5565],"Herpolitha limax":[0.4599,0.3935],"Hydnophora exesa":[0.5022,0.412],"Hydnophora microconos":[-0.2429,0.8691],"Hydnophora rigida":[0.4037,0.3947],"Isopora brueggemanni":[0.5429,0.7395],"Isopora palifera":[-0.3585,0.4926],"Leptoria phrygia":[-0.4367,0.2963],"Leptoseris explanata":[0.382,0.6676],"Leptoseris gardineri":[-0.2727,0.8507],"Leptoseris incrustans":[-0.1143,0.9421],"Leptoseris mycetoseroides":[0.0216,0.7311],"Leptoseris papyracea":[-0.0758,0.7047],"Leptoseris scabra":[-0.2051,0.8895],"Leptoseris tubulifera":[-0.389,0.8061],"Leptoseris yabei":[0.9776,0.7555],"Lithophyllon undulatum":[0.2016,0.6317],"Lobactis scutaria":[0.7212,0.3285],"Lobophyllia agaricia":[0.7978,0.6959],"Lobophyllia corymbosa":[0.5596,0.8368],"Lobophyllia flabelliformis":[0.7532,0.3757],"Lobophyllia hataii":[-0.1039,0.9203],"Lobophyllia hemprichii":[-0.8475,0.6437],"Lobophyllia robusta":[-0.4928,0.7601],"Lobophyllia serrata":[-0.5828,0.7307],"Lobophyllia valenciennesii":[0.0667,0.6861],"Merulina ampliata":[0.3261,0.4088],"Merulina scabricula":[0.3247,0.4762],"Millepora platyphylla":[0.0153,0.4278],"Millepora tenera":[-0.1135,0.3777],"Montipora confusa":[-0.2664,0.379],"Montipora digitata":[0.4079,0.7362],"Montipora hispida":[0.3213,0.5748],"Montipora undata":[-0.3248,0.4938],"Mycedium elephantotus":[-0.1437,0.3776],"Mycedium mancaoi":[0.3529,0.4527],"Mycedium robokaki":[-0.693,0.4258],"Pachyseris foliosa":[0.1364,0.5083],"Pachyseris gemmae":[-0.64,0.57],"Pachyseris rugosa":[-0.3715,0.4147],"Pachyseris speciosa":[0.3328,0.4764],"Pavona bipartita":[-0.7689,0.5972],"Pavona cactus":[1.1275,0.4728],"Pavona clavus":[-0.5984,0.6113],"Pavona explanulata":[0.4357,0.5652],"Pavona frondifera":[0.8365,0.6891],"Pavona varians":[1.0137,0.586],"Pavona venosa":[0.761,0.656],"Pectinia lactuca":[-0.3084,0.3512],"Pectinia paeonia":[0.6008,0.3824],"Platygyra daedalea":[0.1208,0.6242],"Plerogyra cauliformis":[-0.3869,0.8198],"Plerogyra simplex":[0.2169,0.6444],"Plerogyra sinuosa":[-0.3447,0.2577],"Pleuractis granulosa":[0.5967,0.6546],"Pleuractis moluccensis":[0.194,0.7048],"Pleuractis paumotensis":[0.9844,0.661],"Pocillopora acuta":[2.3819,0.4343],"Pocillopora damicornis":[0.5139,0.3539],"Pocillopora grandis":[-1.0975,0.4966],"Pocillopora verrucosa":[0.2216,0.3372],"Porites attenuata":[-0.1302,0.9508],"Porites cylindrica":[0.4173,0.3448],"Porites deformis":[0.8045,0.6425],"Porites lobata":[-0.127,0.9073],"Porites nigrescens":[-0.6215,0.7326],"Porites rus":[1.1857,0.4336],"Sandalolitha robusta":[-0.5506,0.5374],"Seriatopora caliendrum":[0.0023,0.5076],"Seriatopora hystrix":[-0.0865,0.2876],"Stylophora pistillata":[-0.5953,0.7242],"Tubastraea coccinea":[-0.2149,0.4209],"Tubastraea diaphana":[0.1527,0.5605],"Tubastraea micranthus":[-1.3435,0.3264],"Turbinaria mesenterina":[0.1521,0.4717],"Turbinaria reniformis":[0.4788,0.4804],"Turbinaria stellulata":[0.1526,0.2767]}}],"pr":{"new":[0.6058,1.2074],"imr":[0.6058,1.2074],"know":[0.6058,1.2074]},"sc":{"t0":0.5712,"k":1.1748},"t":{"sigma":0.4816,"cells":{"quiz-duel:duel:1:genus":[0.7712,0.8616],"quiz-duel:duel:2:genus":[0.8145,1.0508],"quiz:again:1:genus":[1.2581,1.3765],"quiz:again:2:genus":[1.3894,1.4012],"quiz:k2:1:genus":[1.5753,1.8549],"quiz:k2:2:genus":[1.702,2.0707],"quiz:k3:1:genus":[1.5213,1.8491],"quiz:k3:2:genus":[1.5856,null],"quiz:k4:1:genus":[1.208,1.682],"quiz:k4:2:genus":[1.5277,2.1149],"quiz:qduel:1:genus":[1.3047,1.4136]},"cell0":[1.3216,1.5717],"pace":[0.4403,0.000557],"b":[{"id":"unit","sd":0.1352,"nodes":{"coral:genus:Acropora":[-0.0577,0.0014],"coral:genus:Alveopora":[0.1166,0.0025],"coral:genus:Anacropora":[0.0055,0.0013],"coral:genus:Astrea":[0.04,0.0033],"coral:genus:Astreopora":[0.0639,0.003],"coral:genus:Ctenactis":[-0.046,0.0026],"coral:genus:Cyphastrea":[0.2047,0.0039],"coral:genus:Danafungia":[0.0261,0.0023],"coral:genus:Diploastrea":[-0.0624,0.0026],"coral:genus:Dipsastraea":[0.0614,0.0029],"coral:genus:Duncanopsammia":[0.0026,0.0019],"coral:genus:Echinopora":[0.0322,0.0023],"coral:genus:Favites":[0.0845,0.0024],"coral:genus:Fungia":[-0.0042,0.0021],"coral:genus:Galaxea":[-0.2343,0.002],"coral:genus:Goniastrea":[-0.002,0.002],"coral:genus:Goniopora":[0.0942,0.0017],"coral:genus:Halomitra":[0.0888,0.003],"coral:genus:Heliofungia":[-0.2925,0.0019],"coral:genus:Heliopora":[-0.0235,0.0067],"coral:genus:Herpolitha":[-0.1186,0.0027],"coral:genus:Hydnophora":[0.0715,0.0026],"coral:genus:Isopora":[0.0815,0.0055],"coral:genus:Leptoria":[-0.0134,0.002],"coral:genus:Leptoseris":[-0.0791,0.006],"coral:genus:Lithophyllon":[0.1152,0.0022],"coral:genus:Lobactis":[0.0343,0.0025],"coral:genus:Lobophyllia":[-0.278,0.0016],"coral:genus:Merulina":[0.1852,0.0029],"coral:genus:Millepora":[-0.0506,0.0022],"coral:genus:Montipora":[0.138,0.002],"coral:genus:Mycedium":[-0.1498,0.0019],"coral:genus:Pachyseris":[-0.156,0.0021],"coral:genus:Pavona":[-0.0222,0.0025],"coral:genus:Pectinia":[-0.0472,0.0023],"coral:genus:Platygyra":[0.0176,0.0017],"coral:genus:Plerogyra":[-0.2897,0.0017],"coral:genus:Pleuractis":[0.0034,0.0071],"coral:genus:Pocillopora":[-0.0737,0.0017],"coral:genus:Porites":[0.0217,0.0022],"coral:genus:Sandalolitha":[-0.0478,0.0055],"coral:genus:Seriatopora":[-0.0684,0.0022],"coral:genus:Stylophora":[-0.0262,0.0015],"coral:genus:Tubastraea":[-0.0876,0.0018],"coral:genus:Turbinaria":[0.0952,0.002]}}],"enl":{"base":-2.9998,"eta":0.6676,"habit":[1.1725,0.00751],"b":[{"id":"photo","sd":0.5599,"nodes":{}}]},"link":{"R":0,"W":0,"X":0,"E":0,"EX":0}}}, fish: {"v":"m13pdeql","c":1.5704,"p":{"root":[1.2036,0.00158],"unit":[0.66,0.00000965]},"b":[{"id":"unit","sign":-1,"sd":1.0074,"q":0,"nodes":{"fish:family:Angelfishes":[1.0285,0.1728],"fish:family:Anthias":[-0.522,0.2843],"fish:family:Barracudas":[-0.7104,0.4533],"fish:family:Bigeyes":[-0.1441,0.5516],"fish:family:Blennies":[0.9837,0.4012],"fish:family:Boxfishes":[-0.4148,0.2219],"fish:family:Butterflyfishes":[-0.2709,0.1905],"fish:family:Cardinalfishes":[0.459,0.2258],"fish:family:ConvictBlennies":[-0.4056,0.7548],"fish:family:CoralBreams":[0.6763,0.2501],"fish:family:Cornetfishes":[-0.6311,0.6614],"fish:family:Damselfishes":[-0.0435,0.1668],"fish:family:Dartfishes":[-0.5946,0.6743],"fish:family:Dottybacks":[0.9517,0.4854],"fish:family:Dragonets":[-0.0395,0.5818],"fish:family:EeltailedCatfishes":[-0.4722,0.7228],"fish:family:Emperors":[1.5289,0.2265],"fish:family:Filefishes":[1.1179,0.2043],"fish:family:FlyingGurnards":[-0.5578,0.6891],"fish:family:Frogfishes":[0.8695,0.4578],"fish:family:Fusiliers":[-0.6402,0.2651],"fish:family:GardenEels":[-0.639,0.6634],"fish:family:GhostPipefishes":[-0.5342,0.6939],"fish:family:Goatfishes":[-0.1687,0.2484],"fish:family:Gobies":[0.0906,0.5963],"fish:family:Groupers":[0.352,0.2318],"fish:family:Hawkfishes":[-0.0356,0.5787],"fish:family:Jacks":[0.6124,0.5236],"fish:family:Jawfishes":[-0.6727,0.6592],"fish:family:Lionfishes":[-0.8307,0.2875],"fish:family:Lizardfishes":[1.0296,0.2295],"fish:family:MoorishIdol":[-0.7917,0.2585],"fish:family:Morays":[0.1882,0.4914],"fish:family:Needlefishes":[-0.4921,0.7142],"fish:family:Parrotfishes":[-0.23,0.2295],"fish:family:Pipefishes":[-0.4086,0.7524],"fish:family:Porcupinefishes":[-0.4869,0.7191],"fish:family:Puffers":[0.044,0.2326],"fish:family:Rabbitfishes":[0.2621,0.2111],"fish:family:Remoras":[-0.5251,0.7029],"fish:family:RequiemSharks":[-0.7379,0.6248],"fish:family:Sandperches":[0.4413,0.246],"fish:family:Scorpionfishes":[-0.043,0.5844],"fish:family:SeaMoths":[-0.5417,0.6993],"fish:family:Seahorses":[-0.495,0.711],"fish:family:Shrimpfishes":[-1.0437,0.5473],"fish:family:SnakeEels":[0.8017,0.6182],"fish:family:Snappers":[1.0395,0.2141],"fish:family:Soapfishes":[0.4137,0.3018],"fish:family:Soldierfishes":[0.2916,0.2488],"fish:family:Soles":[-0.5305,0.6979],"fish:family:Spadefishes":[-1.3128,0.3763],"fish:family:Squirrelfishes":[0.966,0.2171],"fish:family:Stargazers":[-0.0629,0.5816],"fish:family:Stingrays":[-0.5179,0.7032],"fish:family:Stonefishes":[0.728,0.5966],"fish:family:Surgeonfishes":[0.3883,0.1614],"fish:family:Sweepers":[-1.0039,0.5559],"fish:family:Sweetlips":[-0.7678,0.2537],"fish:family:Triggerfishes":[0.0498,0.2208],"fish:family:Triplefins":[-0.0528,0.5885],"fish:family:Trumpetfishes":[-1.1676,0.522],"fish:family:TunasMackerels":[0.0665,0.5891],"fish:family:Waspfishes":[-0.5247,0.7095],"fish:family:Wrasses":[0.6465,0.1832],"fish:genus:Amphiprion":[0.0648,0.3801],"fish:genus:Chromis":[1.3911,0.2745],"fish:genus:Chrysiptera":[0.5577,0.8114],"fish:genus:Dascyllus":[0.7597,0.3306],"fish:genus:Heniochus":[-0.4552,0.5001],"fish:genus:Naso":[0.3207,0.4181],"fish:genus:Pomacentrus":[1.5724,0.3133],"fish:species:s084":[-0.0475,0.9732],"fish:species:s091":[-0.0475,0.9732],"fish:species:s103":[-0.0475,0.9732],"fish:species:s119":[-0.0475,0.9732]}}],"pr":{"new":[1.5704,1.4487],"imr":[1.5704,1.4487],"know":[1.5704,1.4487]},"sc":{"t0":1.591,"k":1},"t":{"sigma":0.4618,"cells":{"quiz:again:1:family":[1.1844,1.4802],"quiz:again:1:genus":[1.12,null],"quiz:find:1:family":[1.1445,null],"quiz:k2:1:family":[1.4965,1.9224],"quiz:k4:1:family":[1.0162,1.605],"quiz:k4:1:genus":[1.326,1.8383],"quiz:qduel:1:family":[1.1352,null]},"cell0":[1.1289,1.6735],"pace":[0.2929,0.000462],"b":[{"id":"unit","sd":0.183,"nodes":{"fish:family:Angelfishes":[0.2267,0.0023],"fish:family:Anthias":[0.2859,0.0038],"fish:family:Barracudas":[-0.1873,0.0072],"fish:family:Bigeyes":[-0.0009,0.0099],"fish:family:Blennies":[0.1118,0.0091],"fish:family:Boxfishes":[-0.1738,0.0031],"fish:family:Butterflyfishes":[0.2751,0.0018],"fish:family:Cardinalfishes":[0.2196,0.0038],"fish:family:ConvictBlennies":[0.0724,0.0143],"fish:family:CoralBreams":[0.1142,0.004],"fish:family:Cornetfishes":[0.0848,0.0094],"fish:family:Damselfishes":[0.1255,0.002],"fish:family:Dartfishes":[0.1066,0.0095],"fish:family:Dottybacks":[0.2161,0.0127],"fish:family:Dragonets":[0.0403,0.0109],"fish:family:EeltailedCatfishes":[-0.0213,0.012],"fish:family:Emperors":[-0.0086,0.0041],"fish:family:Filefishes":[0.0207,0.0033],"fish:family:FlyingGurnards":[0.092,0.0114],"fish:family:Frogfishes":[-0.1022,0.0108],"fish:family:Fusiliers":[0.0593,0.0036],"fish:family:GardenEels":[-0.1031,0.0095],"fish:family:GhostPipefishes":[-0.1735,0.0099],"fish:family:Goatfishes":[0.0251,0.0038],"fish:family:Gobies":[0.4012,0.0114],"fish:family:Groupers":[0.1018,0.004],"fish:family:Hawkfishes":[0.0114,0.0114],"fish:family:Jacks":[0.0008,0.0114],"fish:family:Jawfishes":[-0.0458,0.0091],"fish:family:Lionfishes":[-0.1822,0.003],"fish:family:Lizardfishes":[-0.0417,0.0038],"fish:family:MoorishIdol":[-0.2313,0.0029],"fish:family:Morays":[-0.0571,0.0091],"fish:family:Needlefishes":[-0.0694,0.0114],"fish:family:Parrotfishes":[-0.1695,0.0033],"fish:family:Pipefishes":[-0.0576,0.0127],"fish:family:Porcupinefishes":[-0.1873,0.012],"fish:family:Puffers":[-0.0781,0.0037],"fish:family:Rabbitfishes":[0.2306,0.0034],"fish:family:Remoras":[-0.2158,0.0108],"fish:family:RequiemSharks":[-0.0922,0.0078],"fish:family:Sandperches":[0.1274,0.004],"fish:family:Scorpionfishes":[0.1663,0.0104],"fish:family:SeaMoths":[-0.0172,0.0114],"fish:family:Seahorses":[-0.1408,0.0109],"fish:family:Shrimpfishes":[-0.1664,0.0065],"fish:family:SnakeEels":[0.0384,0.0176],"fish:family:Snappers":[-0.0874,0.0028],"fish:family:Soapfishes":[0.0314,0.0065],"fish:family:Soldierfishes":[-0.0092,0.0043],"fish:family:Soles":[-0.1843,0.0104],"fish:family:Spadefishes":[-0.0476,0.0035],"fish:family:Squirrelfishes":[0.0904,0.0035],"fish:family:Stargazers":[-0.0271,0.0103],"fish:family:Stingrays":[-0.1515,0.0114],"fish:family:Stonefishes":[0.0665,0.0164],"fish:family:Surgeonfishes":[0.1112,0.0021],"fish:family:Sweepers":[-0.2067,0.0073],"fish:family:Sweetlips":[0.0447,0.0031],"fish:family:Triggerfishes":[-0.0849,0.0031],"fish:family:Triplefins":[-0.0841,0.0104],"fish:family:Trumpetfishes":[-0.192,0.0055],"fish:family:TunasMackerels":[0.0919,0.0108],"fish:family:Waspfishes":[-0.0851,0.0114],"fish:family:Wrasses":[0.2317,0.0031],"fish:genus:Amphiprion":[-0.2789,0.0071],"fish:genus:Chromis":[0.0783,0.0052],"fish:genus:Chrysiptera":[-0.0125,0.0258],"fish:genus:Dascyllus":[0.0781,0.0066],"fish:genus:Heniochus":[0.1835,0.0084],"fish:genus:Naso":[0.0263,0.0091],"fish:genus:Pomacentrus":[0.1238,0.0059],"fish:species:s084":[0.0888,0.0291],"fish:species:s091":[0.0661,0.0291],"fish:species:s103":[0.0888,0.0291],"fish:species:s119":[0.0888,0.0291]}}],"link":{"R":0,"W":0,"X":0}}}, seaslug: {"v":"m1f46p06","c":1.0881,"p":{"root":[1.1524,0.000964],"unit":[0.5985,0.000005]},"b":[],"pr":{"new":[1.0881,1.328],"imr":[1.0881,1.328],"know":[1.0881,1.328]},"sc":{"t0":0.6328,"k":1}}};
 // Anonymous id of an RA: the same for the same name, no name in it. Its salt is secret (Script Properties, made on first
 // use), so nobody can rebuild ids from a list of names; the admin learns its own id with its name and code (answers_ me).
 function anonSalt_(){
@@ -1594,14 +1643,18 @@ function statsOut_(S){
 // folds a few rows at a time (statsServed_, statsFold_) and comes here only while there is none.
 // sid: the subject whose answers are rated (statsSid_: the corals by default), each with the same rules over its own
 // rows (subjRows_) and its own cache (statsKey17_).
+// Cached 10 minutes (statsKey17_), in parts (cacheBigPut_: the corals' result is over the cache's 100 KB a value), under
+// the stamp of the log it was made from (statsStamp_): a hit is taken only while the Answers tab has the same last row
+// and the same mark of its last rewrite (STATS.DIRTY), so an answer saved, a row moved or deleted, or a one-shot rewrite
+// is never served stale; a delete, merge, archive or a change of who is left out drops it too (rosterChanged_, anonDelete).
 function stats_(read, sid){
   sid = statsSid_(sid);
-  const cache = CacheService.getScriptCache(), hit = cache.get(statsKey17_(sid));
-  if (hit) { const v = JSON.parse(hit); if (!read || v.chk) return v; }
-  const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   // Every map keyed by a photo, unit or name has no prototype (Object.create(null)), so an id
   // such as constructor or __proto__ logged before word_ refused them is an entry like any other, never an inherited one.
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
+  const cache = CacheService.getScriptCache(), mark = statsMark_(), hit = statsHit_(cache, sid, statsStamp_(sh ? sh.getLastRow() : 0, mark));
+  if (hit) { let v = null; try { v = JSON.parse(hit); } catch (e) {} if (v && (!read || v.chk)) return v; }  // unreadable: made again
+  const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   if (!sh || sh.getLastRow() < 2) return out;
   // One player whatever the capitalisation of the name (find_ and hash_ match names case-blind; aid_ lowercases too).
   const rows = subjRows_(sid).filter(r => r[0]), M = rows.map((r, i) => statsMini_(r, i, lc_(r[0]))).sort(statsOrder_);
@@ -1620,9 +1673,17 @@ function stats_(read, sid){
   // The answers a deleted account left ("~deleted <id>") rate the photos, never a player: no ability for them.
   const arch = archivedSet_();  // an archive's answers rate the photos, never a player either
   Object.keys(S.R).forEach(n => { if (n.indexOf('~deleted ') !== 0 && !arch.has(n)) out.ras[aid_(n, salt)] = [Math.round(S.R[n][0] * 100) / 100, S.R[n][1]]; });
-  try { cache.put(statsKey17_(sid), JSON.stringify(out), 600); } catch (err) {}  // too big for the cache: computed each time
+  // Stamped with the rows it read (ROWS_LAST_: answerRows_) and the mark read before them: a rewrite meanwhile misses.
+  try { cacheBigPut_(cache, statsKey17_(sid), statsStamp_(ROWS_LAST_, mark) + JSON.stringify(out), STATS.OWN_TTL); } catch (err) {}
   tim_('stats build', t0, rows.length, LOG.length);
   return out;
+}
+// stats_'s cache: its value is the stamp (the Answers tab's last row and the rewrite mark, then a newline) and the
+// JSON; the JSON only when the stamp is the log's now, else null (a value from before the stamp has none: missed too).
+const statsMark_ = () => { try { return String(PropertiesService.getScriptProperties().getProperty(STATS.DIRTY) || ''); } catch (e) { return '?' + Math.random(); } };
+const statsStamp_ = (last, mark) => last + ':' + mark + '\n';
+function statsHit_(c, sid, stamp){
+  try { const v = cacheBigGet_(c, statsKey17_(sid)); return v && v.indexOf(stamp) === 0 ? v.slice(stamp.length) : null; } catch (e) { return null; }
 }
 
 // The pooled stats built incrementally (docs/ARCHITECTURE.md "Progress sync (Google Sheet)"): the photo stats the app
@@ -1659,7 +1720,7 @@ function stats_(read, sid){
 // the admin part, each player's ability by admin id and the answers left out, written by the same run), the replays
 // (rplMake_, replayedAll_: statsServed_). Row 4 holds admin ids only, never a name (rule D2), and is blanked with rows 2
 // and 3 (statsDirty_, rule D7).
-const STATS = {TAB: 'Stats', HEAD: ['Part', 'Version', 'Updated', 'Rows', 'Roster', 'Note', 'Data'], FMT: 4, LAG: 864e5, ROWS: 2000, RUN_ROWS: 30000, BUDGET: 60000, UNTIL: 240000, AGE: 36e5, TTL: 1200, LOCK_MS: 10000, PROP: 'STATS_FOLD', DIRTY: 'STATS_DIRTY', ON: true};
+const STATS = {TAB: 'Stats', HEAD: ['Part', 'Version', 'Updated', 'Rows', 'Roster', 'Note', 'Data'], FMT: 4, LAG: 864e5, ROWS: 2000, RUN_ROWS: 30000, BUDGET: 60000, UNTIL: 240000, AGE: 36e5, TTL: 1200, OWN_TTL: 600, LOCK_MS: 10000, PROP: 'STATS_FOLD', DIRTY: 'STATS_DIRTY', ON: true};
 const STATS_DATA = STATS.HEAD.length - 1;  // the first chunk's index (column G)
 // The subjects with pooled stats (those with game photos), and the one a request or a call names: the corals when it
 // names none or one without photos.
@@ -2047,15 +2108,17 @@ function isAdmin_(token){
 
 // Rights (docs/SECURITY.md "Rights and the Audit tab"; docs/decisions/2026-11-19-groups-carry-rights.md): enforced here
 // by one can_() check and an audit log, never by the page. Two sources, and an account's rights are their union:
-// - the groups (Player groups below): a group carries an instance's rights (RIGHTS, each at the instance's scope), and a
-//   member has them while the membership's code hash is the account's. Only the grant right changes a group's rights or
-//   the members of a group that carries rights;
-// - the admin list: the platform admin's accounts, kept apart from the groups (Admin is the one role across instances),
+// - the roles (roles.gs; docs/decisions/2026-11-26-roles-groups-assignments.md, step 3): a role holds an instance's
+//   rights (RIGHTS), an assignment gives it to a group or to one account at the instance or at a list of its subjects;
+//   an account holds its own assignments' rights under its code hash, and its groups' while the membership's code hash
+//   is the account's. Only the grant right changes a role, an assignment or the members of a group that holds a role;
+// - the admin list: the platform admin's accounts, kept apart from the roles (Admin is the one role across instances),
 //   as the admin rows of the Roles tab (Account, Role 'admin', Scope 'platform', Since, Code hash), changed only by
 //   roleGrant / roleRevoke, each audited. An admin holds the platform and grant at every scope (he may give himself an
-//   instance's rights), never an instance's players or content without a group that carries them.
-// The Roles tab's other rows are the record of the roles before the groups (the rights migration below), read by nothing.
-// Every rights change goes through one write, rightsWrite_, with its Audit rows, and never leaves an instance without an
+//   instance's rights), never an instance's players or content without a role that gives them.
+// The Roles tab's other rows are the record of the roles before the groups (the rights migration below), and the Group
+// settings tab's Rights column the groups' rights before the roles (the roles migration), both read by nothing. Every
+// rights change goes through one write, rightsWrite_, with its Audit rows, and never leaves an instance without an
 // admin or a manager (its guard). A delete, a merge (its from) or an archive drops an account's rights (rightsWrite_
 // removed; rule D7), never moves them. The player's rights are every account's and are not stored. Scopes: 'platform',
 // 'instance:<id>' (this sheet serves one instance, INSTANCE_), and 'subject:<id>', one subject of the instance
@@ -2078,10 +2141,10 @@ const ROLES = {TAB: 'Roles', HEAD: ['Account', 'Role', 'Scope', 'Since', 'Code h
   // Pierre's: the admin list, and the Managers and Curators groups of the IMR instance. Given once to the admin's account
   // (ADMIN_ACCT, the account the admin page is signed in to with the token: rolesSeed_).
   SEEDS: ['owner', 'editor']};
-// The rights a group may carry, and their scopes (docs/decisions/2026-11-21-groups-by-scope.md, revised by
+// The rights a role may hold, and their scopes (docs/decisions/2026-11-21-groups-by-scope.md, revised by
 // docs/decisions/2026-11-26-roles-groups-assignments.md): every right at the instance (INST_SCOPE_), and the rights of
-// RIGHTS_SUBJ (the Curators' and the Trainers') also at subjects of it ('subject:<id>', a CORE_.SUBJECTS id). A group's
-// rights share one scope: the whole instance, or a list of subjects (groupScope_).
+// RIGHTS_SUBJ (the Curators' and the Trainers') also at subjects of it ('subject:<id>', a CORE_.SUBJECTS id). The
+// Groups page's rights share one scope: the whole instance, or a list of subjects (groupScope_; an assignment's scope).
 const RIGHTS = ['players', 'settings', 'grant', 'content', 'live', 'cohorts'], RIGHTS_SUBJ = ['content', 'live', 'cohorts'];
 // A role's definition, own entries only: a role named like Object.prototype's members (constructor, __proto__) is none.
 const roleDef_ = role => (Object.prototype.hasOwnProperty.call(ROLES.DEF, String(role)) ? ROLES.DEF[String(role)] : null);
@@ -2138,9 +2201,10 @@ const grantAt_ = (who, L) => (L.length ? L.map(e => e.split('@')[1]) : [INST_SCO
 const rightsIn_ = a => (Array.isArray(a) && a.length <= 20 && a.every(e => typeof e === 'string' && rightParse_(e) !== null) ? rightsOf_(a.join(',')) : null);
 // can_(who, right, scope): may this caller use this right in this scope? who: {token: true, id} (the admin token), or
 // {name, h, id} (an account whose code was checked by the caller), or null (nobody: refused). An account: a live one
-// whose code hash is h, then the admin list's rights and the union of the rights of the groups it is in under that hash.
-// A right held at the instance holds at each of its subjects; one held at a subject holds there only, never at the
-// instance nor at another subject. A scope scopeOf_ does not know gives nothing.
+// whose code hash is h, then the admin list's rights, the rights of the roles given to it under that hash and those of
+// the groups it is in under that hash (each group's: its roles', groupState_). A right held at the instance holds at
+// each of its subjects; one held at a subject holds there only, never at the instance nor at another subject. A scope
+// scopeOf_ does not know gives nothing.
 function can_(who, right, scope){
   if (!who) return false;
   if (who.token) return true;
@@ -2152,7 +2216,10 @@ function can_(who, right, scope){
   if (RIGHTS.indexOf(right) < 0 || !scopeOf_(scope)) return false;
   const gs = groupState_(), want = [right + '@' + scope, right + '@' + INST_SCOPE_], mine = Object.create(null);
   gs.rows.forEach(r => { if (lc_(r[1]) === k && r[2] === h) mine[r[0]] = 1; });
-  return gs.defs.some(d => mine[d.id] && d.rights.some(e => want.indexOf(e) >= 0));
+  if (gs.defs.some(d => mine[d.id] && d.rights.some(e => want.indexOf(e) >= 0))) return true;
+  const role = Object.create(null);
+  gs.rs.roles.forEach(x => (role[x.id] = x));
+  return gs.rs.asg.some(a => !a.g && a.k === k && a.h === h && role[a.role] && asgEntries_(role[a.role].rights, a.scope).some(e => want.indexOf(e) >= 0));
 }
 // The caller of a privileged endpoint: today the admin token only (its id in the Audit tab: tokId_, never the token).
 const tokId_ = t => 'gh:' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, anonSalt_() + '|tok|' + t)).slice(0, 8);
@@ -2164,7 +2231,7 @@ function caller_(token){
 // token's tokId_; never a name), Action (a fixed word of the code, with a role and "(self)" for a grant), Scope, Result
 // ('ok' or the error answered), Target id (the audit id of the account it is about, or a group's id; never a name; blank
 // when none), Before and After (v240, Pierre 2026-11-26: «ok» to Before/After as columns): a rights change's value
-// before and after it (rightsWrite_: an account's rights, a group's rights; a guard's stop its seat counts), blank on
+// before and after it (rightsWrite_: an account's rights, a group's rights, a role's; a guard's stop its seat counts), blank on
 // any other row and on every row written before. Every change is written; a read is not (the admin page reads every
 // minute: Players › Activity's readLive writes nothing); a refusal is written at most AUDIT.DENY times every 6 hours
 // (over_; anyone can send one). Nothing reads it in normal operation: it outlives the accounts it names by id only (rule
@@ -2247,31 +2314,28 @@ function joinsAudited_(ids){
   return out;
 }
 const joinAudited_ = (gid, ids) => !!joinsAudited_(ids)[gid];
-// The same for a group's rights: the rights of this group id as its Audit rows give them, in the fixed order. Its last
-// 'ok' 'rights <group id>' row gives them all (its After; '-' for none); a 'right+' or 'right-' row after it (the rows
-// written before Before and After, one per right) adds or takes one. A right with no row is the group's when it is a
-// role group's (r:<role>, made with its role's rights without rows: the rights migration, rightsGroup_) and in that
-// role's rights. A right the group holds without its row was saved by a try stopped before its row (rightsWrite_ writes
-// the row then).
-function rightsAudited_(gid){
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AUDIT.TAB), last = Object.create(null);
-  const r = /^r:(.+)$/.exec(gid), role = r && Object.prototype.hasOwnProperty.call(ROLES.GROUP, r[1]) && roleDef_(r[1]) ? r[1] : '';
-  let base = role ? rightsDef_([], role, 0).rights : [];
-  // Action, Scope, Result, Target id, and Before and After once the tab has them (a tab of six columns has no such row)
-  if (sh && sh.getLastRow() >= 2) sh.getRange(2, 3, sh.getLastRow() - 1, Math.max(4, Math.min(6, sh.getLastColumn() - 2))).getValues().forEach(v => {
-    if (String(v[2]) !== 'ok' || String(v[3]).replace(/^'/, '') !== gid) return;
-    const m = /^right([+-]) (\S+)$/.exec(String(v[0]));
-    if (m) last[m[2]] = m[1];
-    else if (String(v[0]) === 'rights ' + gid) { base = rightsOf_(String(v[5]) === '-' ? '' : v[5]); Object.keys(last).forEach(k => delete last[k]); }
-  });
-  return rightsOf_(base.filter(e => last[e] !== '-').concat(Object.keys(last).filter(e => last[e] === '+')).join(','));
+// The Audit tab's Action, Scope, Result, Target id, Before and After (columns 3 to 8, by position; a tab of six columns
+// reads them blank), [] when it has no row.
+function auditRows_(){
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AUDIT.TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const w = Math.max(4, Math.min(6, sh.getLastColumn() - 2));
+  return sh.getRange(2, 3, sh.getLastRow() - 1, w).getValues().map(v => v.concat(['', '']).slice(0, 6));
+}
+// The last 'ok' row of rows (auditRows_) whose Action matches re and whose Target id is one of ids, or null: the roles
+// migration's snapshot of an account, and the mark that a role group's rights were taken (rightsGroup_). A role or an
+// assignment is never read from here: the tab is the truth (rule W27, Pierre 2026-11-30 Q-a and 2026-12-05).
+function auditLast_(rows, re, ids){
+  for (let i = rows.length - 1; i >= 0; i--) if (String(rows[i][2]) === 'ok' && idIn_(rows[i][3], ids) && re.test(String(rows[i][0]))) return rows[i];
+  return null;
 }
 const auditOf_ = out => (out && out.ok ? 'ok' : String(out && out.error || 'error'));
 // The one gate of every privileged endpoint: the caller if can_ lets them use this right in this scope, else null, the
 // refusal audited (capped). Not under the script lock: a flood of refusals never holds up the players' saves.
 function gate_(token, right, action, scope){
-  const who = caller_(token), sc = scope || INST_SCOPE_;
-  if (can_(who, right, sc)) return who;
+  const t0 = Date.now(), who = caller_(token), sc = scope || INST_SCOPE_, ok = can_(who, right, sc);
+  tim_('token check', t0, '', '');  // who the caller is and their right (caller_, can_), the Timings tab
+  if (ok) return who;
   if (!over_('auditdeny', AUDIT.DENY)) audit_(who ? who.id : '', action, sc, 'denied', '');
   return null;
 }
@@ -2281,24 +2345,31 @@ function gate_(token, right, action, scope){
 // the admin list's grant counts).
 const MGR_ = ['players', 'settings', 'grant'].map(r => r + '@' + INST_SCOPE_);
 // The rights state the guard and the Audit's Before and After read (rightsWrite_), under the script lock: the live
-// accounts (lower-case name -> {name, h}), the admin list ({k, h}), every group ({id, rights}) and every membership
-// ({g, k, h}).
+// accounts (lower-case name -> {name, h}), the admin list ({k, h}), the roles ({id, n, rights, fixed}), the assignments
+// ({g, k, name, role, scope, h}: roles.gs) and every membership ({g, k, h}).
 function rightsState_(){
   const live = Object.create(null), gs = groupState_(), G = grants_();
   liveRows_().forEach(r => { live[lc_(r[0])] = {name: String(r[0]), h: String(r[6])}; });
   return {live: live,
     admins: G.filter(g => scopeOk_(g.role, g.scope)).map(g => ({k: g.name, h: g.h})),
-    defs: gs.defs.map(d => ({id: d.id, rights: d.rights.slice()})),
+    roles: gs.rs.roles.map(r => ({id: r.id, n: r.n, rights: r.rights.slice(), fixed: r.fixed ? 1 : 0})),
+    asg: gs.rs.asg.map(a => ({g: a.g, k: a.k, name: a.name, role: a.role, scope: a.scope, h: a.h})),
     mem: gs.rows.map(r => ({g: r[0], k: lc_(r[1]), h: r[2]}))};
 }
-// An account's rights in a state: its memberships under its code hash give their groups' rights, its place on the admin
-// list 'admin@platform'. rightsOf_'s order; none for an account that is not live.
+// The "right@scope" entries an assignment gives in a state (none for a role it does not hold), and a group's: those of
+// its assignments.
+const asgGives_ = (st, a) => { const r = roleOf_(st, a.role); return r ? asgEntries_(r.rights, a.scope) : []; };
+const groupGives_ = (st, g) => rightsOf_(st.asg.filter(a => a.g === g).map(a => asgGives_(st, a).join(',')).join(','));
+// Does a group hold a role in a state?
+const groupHolds_ = (st, g) => st.asg.some(a => a.g === g && !!roleOf_(st, a.role));
+// An account's rights in a state: its own assignments under its code hash and those of the groups it is in under it,
+// its place on the admin list 'admin@platform'. rightsOf_'s order; none for an account that is not live.
 function effOf_(st, k){
   const L = st.live[k];
   if (!L) return [];
   const mine = Object.create(null);
   st.mem.forEach(m => { if (m.k === k && m.h === L.h) mine[m.g] = 1; });
-  const out = rightsOf_(st.defs.filter(d => mine[d.id]).map(d => d.rights.join(',')).join(','));
+  const out = rightsOf_(st.asg.filter(a => (a.g ? mine[a.g] : a.k === k && a.h === L.h)).map(a => asgGives_(st, a).join(',')).join(','));
   return st.admins.some(a => a.k === k && a.h === L.h) ? out.concat(['admin@platform']) : out;
 }
 const effText_ = L => L.join(',') || '-';
@@ -2318,16 +2389,24 @@ function stepApply_(st, x){
   const k = lc_(x.name);
   if (x.t === 'admin') { st.admins = st.admins.filter(a => a.k !== k); if (x.on) st.admins.push({k: k, h: String(x.h)}); }
   else if (x.t === 'mem') { st.mem = st.mem.filter(m => !(m.g === x.g && m.k === k)); if (x.on) st.mem.push({g: x.g, k: k, h: String(x.h)}); }
-  else if (x.t === 'grp') { const d = st.defs.find(d => d.id === x.g); if (d) d.rights = x.to.slice(); else st.defs.push({id: x.g, rights: x.to.slice()}); }
+  else if (x.t === 'asg') {
+    st.asg = st.asg.filter(a => !(a.role === x.role && (x.g ? a.g === x.g : !a.g && a.k === k)));
+    if (x.on) st.asg.push({g: x.g || '', k: x.g ? '' : k, name: x.g ? '' : String(x.name), role: x.role, scope: x.scope, h: x.g ? '' : String(x.h)});
+  } else if (x.t === 'role') {
+    const i = st.roles.findIndex(r => r.id === x.id), r = x.to ? {id: x.id, n: x.to.n, rights: x.to.rights.slice(), fixed: x.fixed ? 1 : 0} : null;
+    st.roles = st.roles.slice();
+    if (i >= 0 && r) st.roles[i] = r; else if (i >= 0) st.roles.splice(i, 1); else if (r) st.roles.push(r);
+  }
   return st;
 }
-const stateCopy_ = st => ({live: st.live, admins: st.admins.slice(), defs: st.defs.map(d => ({id: d.id, rights: d.rights.slice()})), mem: st.mem.slice()});
-// What a confirmation is bound to: the rights state, its accounts' code hashes included (any change to a right, a
-// membership or a holder's code gives another key).
+const stateCopy_ = st => ({live: st.live, admins: st.admins.slice(), roles: st.roles.slice(), asg: st.asg.slice(), mem: st.mem.slice()});
+// What a confirmation is bound to: the rights state, its accounts' code hashes included (any change to a right, a role,
+// an assignment, a membership or a holder's code gives another key).
 function stateKey_(st){
   const ks = Object.create(null);
-  st.admins.concat(st.mem).forEach(x => (ks[x.k] = 1));
-  return JSON.stringify([st.admins, st.defs, st.mem, Object.keys(ks).sort().map(k => [k, st.live[k] ? st.live[k].h : ''])]);
+  st.admins.concat(st.mem, st.asg.filter(a => a.k)).forEach(x => (ks[x.k] = 1));
+  return JSON.stringify([st.admins, st.roles.map(r => [r.id, r.n, r.rights]), st.asg.map(a => [a.g, a.k, a.role, a.scope, a.h]), st.mem,
+    Object.keys(ks).sort().map(k => [k, st.live[k] ? st.live[k].h : ''])]);
 }
 // A confirmation bound to the exact state previewed (decision 7, Astra's third risk): a keyed hash of the caller, the
 // request (what), the script's version, the rights state (stateKey_) and its expiry, CONFIRM_MS after the preview.
@@ -2363,99 +2442,171 @@ const acctKey_ = row => lc_(row[0]) + ' ' + auid_(String(row[0])) + ' ' + hcell_
 // An answer thrown out of the script lock (rightsWrite_'s stops): doPost answers it as it is (fail_).
 const answerErr_ = (o, what) => { const e = new Error(what); e.answer = o; return e; };
 // The one write of every rights change (docs/decisions/2026-11-21-groups-by-scope.md, revised by
-// docs/decisions/2026-11-26-roles-groups-assignments.md): the only code that writes the admin list (the Roles tab), a
-// group's Rights cell (the Group settings tab) and the memberships of the groups that carry rights (the
-// Groups tab) (tests/rightswrite.test.js checks every write). Under the script lock (the caller holds it).
+// docs/decisions/2026-11-26-roles-groups-assignments.md and its amendment of 2026-12-04): the only code that writes the
+// admin list (the Roles tab), the roles (the Role defs tab), the assignments (the Assignments tab) and the memberships of
+// the groups that hold a role (the Groups tab) (tests/rightswrite.test.js checks every write). Under the script lock
+// (the caller holds it).
 // - One write (decision 2): the change is simulated first (stepApply_), then written, then its Audit rows in one write
 //   of the tab; when those rows cannot be written, the change is taken back and the request answers an error: no change
-//   stays without its rows. A try stopped between the two (the script killed) leaves a change without its row: the
-//   retry finds it (grantAudited_, joinsAudited_, rightsAudited_) and writes that row 'ok'. The rows go after the
-//   tab's last row in one setValues; every other Audit write takes the same script lock (audit_), so none comes in
-//   between to be overwritten.
-// - Its rows say who (by: the caller's id, 'script' for the migration), what (Action), when (Time), at which scope
-//   (Scope: the right's, a group's for a membership), about whom (Target id: an account's audit id auid_, or a group's
-//   id) and, in Before and After, the account's rights (effOf_: every right it holds, '-' for none) or the group's.
-//   An account's last such row tells what it could do from then ('grant', 'revoke', 'join', 'leave' and 'rights (via
-//   <group id>)' rows, Result 'ok'; never a stop row).
+//   stays without its rows. A try stopped between the two (the script killed) leaves a change without its row. For the
+//   admin list and the memberships the retry finds it (grantAudited_, joinsAudited_) and writes that row 'ok'; for a
+//   role or an assignment there is no such recovery (rule W27, Pierre 2026-11-30 Q-a, 2026-12-05): the tab is the
+//   truth, a repeat of what it holds answers 'held' and writes nothing more, any other request is a fresh one. The rows
+//   go after the tab's last row in one setValues; every other Audit write takes the same script lock (audit_), so none
+//   comes in between to be overwritten.
+// - Its rows say who (by: the caller's id, 'script' for the migrations), what (Action), when (Time), at which scope
+//   (Scope: the right's, an assignment's, a group's for a membership, the instance's for a role), about whom (Target id:
+//   an account's audit id auid_, a group's id, a role's id) and, in Before and After, the account's rights (effOf_:
+//   every right it holds, '-' for none), the group's (the rights its roles give it) or the role's ('<name>: <rights>').
+//   An account's last such row tells what it could do from then ('grant', 'revoke', 'join', 'leave', 'assign',
+//   'unassign' and 'rights (via <group or role id>)' rows, Result 'ok', and the roles migration's 'snapshot'; never a
+//   stop row, a role's or a group's).
 // - The guard (decision 4): a change that would take a seat (seatsOf_: admins, managers) from one holder or more to
 //   none stops, nothing written but its row (Result 'last', Before and After the counts), and answers {ok: false,
 //   error: 'last', seat: 'admin' | 'manager' | 'admin,manager'}. op.heir {name, h} (heirOf_) hands the seat over in the
-//   same write: the heir is put on the admin list (the admin's seat), or in one group holding all of MGR_ (the
-//   manager's; the instance's Managers r:owner first), first ('(handover)'), then the change is made; error 'heir' when
-//   that would still leave the seat empty (no such group, or the heir is the account removed). A player's own delete
-//   (op.own) is never stopped (Pierre, 2026-11-30, Q-b): the seat stays empty, a row 'seat <seat> empty (self)'
-//   (Result 'vacant'), a Deploy log line and an Alerts line say so, and the token fills it. (Standbys were cut under
-//   rule W27, 2026-11-30; a later PR may bring them with the Roles page.)
+//   same write: the heir is put on the admin list (the admin's seat), or in one group whose roles give all of MGR_
+//   (the manager's; the instance's Managers r:owner first), first ('(handover)'), then the change is made; error 'heir'
+//   when that would still leave the seat empty (no such group, or the heir is the account removed). A player's own delete (op.own) is never stopped (Pierre, 2026-11-30, Q-b): the seat stays empty, a
+//   row 'seat <seat> empty (self)' (Result 'vacant'), a Deploy log line and an Alerts line say so, and the token fills
+//   it. (Standbys were cut under rule W27, 2026-11-30; a later PR may bring them with the Roles page.)
 // op, one of:
 // - {admin: true | false, name, h, self, why}: the account on (bound to the code hash h) or off the admin list
 //   ('grant admin', 'revoke admin', at the platform);
-// - {join: group id, name, h, self, why, at}: a member of a group that carries rights, bound to the code hash h
-//   ('join <group id>'; at: its Added, now by default). A member whose code changed since is bound to h;
+// - {join: group id, name, h, self, why, at}: a member of a group that holds a role, bound to the code hash h ('join
+//   <group id>'; at: its Added, now by default). A member whose code changed since is bound to h;
 // - {leave: group id, name, self, why}: out of that group ('leave <group id>');
-// - {rights: group id, to: ["right@scope"]}: the group's rights (rightsIn_'s list, one scope: groupScope_): the row
-//   'rights <group id>' (Before and After its rights: the mark rightsAudited_ reads; a role group's rights from the
-//   migration count without one), then 'rights (via <group id>)' for each member whose rights change;
+// - {asg: role id, g: group id | name and h, scope, off, self, why}: the role given to a group or to one account bound
+//   to its code hash h, at scope (asgScope_; again: its scope changes), or taken (off) ('assign <role> <group id or
+//   audit id>', 'unassign …'), then 'rights (via <group id>)' for each member whose rights change;
+// - {role: role id, to: {n, rights: [right ids]} | null, at}: a role made, renamed or its rights changed, or dropped
+//   (none holds it) ('role <id>', Before and After '<name>: <rights>'), then 'rights (via <role id>)' for each account
+//   whose rights change (Q5a). Never the fixed Manager;
+// - {group: group id, to: ["right@scope"]}: a group's rights as the Groups page sends them (rightsIn_'s list, one
+//   scope: groupScope_; Q4, until the Roles page): its own role, the one only it holds, made, edited (its rights and its
+//   assignment's scope) or, for none, its assignments taken; any other change answers {ok: false, error: 'moved'}
+//   (a group holding the fixed Manager, a role it shares, several roles): the roles' requests make it;
 // - {removed: name, own}: an account removed from normal operation (deleteAccount_, a merge's from, an archive; rule
-//   D7): its memberships of the groups that carry rights ('leave … (account removed)'), its place on the admin list
-//   ('revoke admin (account removed)') and its rows of the Roles tab's record (none: they give nothing)
-//   go, never to another account. own: the player's own delete (selfDelete_).
+//   D7): its memberships of the groups that hold a role ('leave … (account removed)'), its own roles ('unassign …
+//   (account removed)'), its place on the admin list ('revoke admin (account removed)') and its rows of the Roles
+//   tab's record go, never to another account. own: the player's own delete (selfDelete_);
+// - {migrate: rolesPlan_'s plan, old: name -> rights}: the roles migration (roles.gs), its rows by 'script'.
 // heir: {name, h} (heirOf_), on any change that can empty a seat.
 // why: '(self)' for the caller's own account (self), '(migration)', '(account removed)'. Returns the Result ('ok',
-// 'held' or 'none': nothing to change), or for removed the ids of the groups it left.
+// 'held' or 'none': nothing to change), for removed the ids of the groups it left, for migrate how many accounts hold
+// a right.
 function rightsWrite_(by, op){
   const ss = SpreadsheetApp.getActiveSpreadsheet(), st0 = rightsState_(), idm = Object.create(null);
   // An account's ids: its audit id (Target id), and its anonymous id too for the rows written before audit ids.
   const ids = name => { const k = lc_(name); if (!idm[k]) idm[k] = [auid_(name), aid_(name)].filter(Boolean); return idm[k]; };
   const why = o => (o.self ? ' (self)' : '') + (o.why ? ' (' + o.why + ')' : '');
-  // A group's scope as its rows say it: its rights' scope, each of them for a cell that mixes them, the instance's for
-  // a group that carries none.
+  // A group's scope as its rows say it: its rights' scope, each of them for rights at several, the instance's for none.
   const scopeIn = L => L.map(e => e.split('@')[1]).filter((s, i, a) => a.indexOf(s) === i).join(',') || INST_SCOPE_;
-  const rightsOfG = (st, g) => { const d = st.defs.find(d => d.id === g); return d ? d.rights : []; };
+  const groupOk = g => { if (!gdefRows_().some(x => String(x[0]) === g)) throw new Error(g + ': no such group'); };
+  // The migration starts from no role and no assignment (rightsState_ reads its plan until it ran), so its rows say
+  // what each one gives.
+  const base = op.migrate !== undefined ? Object.assign(stateCopy_(st0), {roles: [], asg: []}) : st0;
+  // The Audit rows are read for the migration's snapshots only: a role or an assignment is what its tab holds (rule W27).
+  const AU = op.migrate !== undefined ? auditRows_() : [], roleText = r => (r ? r.n + ': ' + (r.rights.join(',') || '-') : '-');
   const steps = [];
-  let removedFrom = null;
+  let removedFrom = null, via = '';
+  const asgStep = (r, g, name, h, sc, off, o) => ({t: 'asg', on: !off, g: g, name: g ? '' : String(name), h: h, role: r, scope: off ? '' : sc,
+    act: (off ? 'unassign ' : 'assign ') + r + ' ' + (g || ids(name)[0] || '') + why(o || {})});
   if (op.admin !== undefined) steps.push({t: 'admin', on: !!op.admin, name: String(op.name), h: op.h, act: (op.admin ? 'grant' : 'revoke') + ' admin' + why(op)});
   else if (op.join !== undefined) {
     const gid = String(op.join);
-    if (!rightsOfG(st0, gid).length) throw new Error('join ' + gid + ': not a group that carries rights');
+    if (!groupHolds_(st0, gid)) throw new Error('join ' + gid + ': not a group that holds a role');
     steps.push({t: 'mem', on: true, g: gid, name: String(op.name), h: op.h, at: op.at, mig: op.why === 'migration', act: 'join ' + gid + why(op)});
   } else if (op.leave !== undefined) steps.push({t: 'mem', on: false, g: String(op.leave), name: String(op.name), act: 'leave ' + String(op.leave) + why(op)});
-  else if (op.rights !== undefined) {
-    const gid = String(op.rights);
-    if (!gdefRows_().some(x => String(x[0]) === gid)) throw new Error('rights ' + gid + ': no such group');
-    if (!Array.isArray(op.to) || op.to.some(e => !rightParse_(e)) || groupScope_(rightsOf_(op.to.join(','))) === null) throw new Error('rights ' + gid + ': not one scope of known rights');
-    steps.push({t: 'grp', g: gid, to: rightsOf_(op.to.join(',')), act: 'rights ' + gid});
+  else if (op.asg !== undefined) {
+    const r = roleOf_(st0, String(op.asg)), g = op.g ? String(op.g) : '', sc = op.off ? '' : asgScope_(op.scope);
+    if (!r) throw new Error('assign ' + op.asg + ': no such role');
+    if (g) groupOk(g);
+    if (!op.off && (!sc || !asgScopeFits_(r.rights, sc))) throw new Error('assign ' + r.id + ': not a scope it takes');
+    steps.push(asgStep(r.id, g, op.name, op.h, sc, op.off, op));
+    via = g;
+  } else if (op.role !== undefined) {
+    const id = String(op.role), cur = roleOf_(st0, id), to = op.to ? {n: gname_(op.to.n), rights: roleRightsOf_((op.to.rights || []).join(','))} : null;
+    if (!roleIdOk_(id) || cur && cur.fixed || fixedRole_(id)) throw new Error('role ' + id + ': ' + (cur ? 'fixed' : 'not a role id'));
+    if (op.to && (!to.n || !to.rights.length || to.rights.join(',') !== (op.to.rights || []).join(','))) throw new Error('role ' + id + ': not a name and rights');
+    if (!to && st0.asg.some(a => a.role === id)) throw new Error('role ' + id + ': held');
+    if (to && st0.asg.some(a => a.role === id && !asgScopeFits_(to.rights, a.scope))) throw new Error('role ' + id + ': not a scope it takes');
+    steps.push({t: 'role', id: id, to: to, at: op.at, act: 'role ' + id + why(op)});
+    via = id;
+  } else if (op.group !== undefined) {
+    // A group's rights as the Groups page sends them (Q4): its own role made, edited or taken.
+    const gid = String(op.group), to = Array.isArray(op.to) && op.to.every(e => rightParse_(e)) ? rightsOf_(op.to.join(',')) : null;
+    groupOk(gid);
+    if (!to || groupScope_(to) === null) throw new Error('rights ' + gid + ': not one scope of known rights');
+    const mine = st0.asg.filter(a => a.g === gid), now = groupGives_(st0, gid), R = roleRightsOf_(to.map(e => e.split('@')[0]).join(',')), sc = groupScope_(to);
+    const own = a => { const r = roleOf_(st0, a.role); return r && !r.fixed && !st0.asg.some(b => b !== a && b.role === a.role); };
+    via = gid;
+    // Its rights as the tabs hold them (a repeat of what is applied): nothing to change, no row.
+    if (now.join(',') === to.join(',')) return 'held';
+    if (!to.length) mine.map(a => a.role).filter((r, i, a) => a.indexOf(r) === i).forEach(r => steps.push(asgStep(r, gid, '', '', '', true, op)));
+    else if (!mine.length) {
+      const o = Object.prototype.hasOwnProperty.call(ROLE_OF_GROUP, gid) ? ROLE_OF_GROUP[gid] : null;  // the seed's groups (rightsGroup_)
+      const d = gdefRows_().find(x => String(x[0]) === gid), id = o && !roleOf_(st0, o.id) ? o.id : 'ro:' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+      steps.push({t: 'role', id: id, to: {n: roleNameFree_(st0.roles, o ? o.n : String(d[1]) + ' rights'), rights: R}, act: 'role ' + id + why(op)});
+      steps.push(asgStep(id, gid, '', '', sc, false, op));
+    } else if (mine.length === 1 && own(mine[0])) {
+      // Its role's rights, then its assignment's scope, each only when it changes.
+      const r = roleOf_(st0, mine[0].role);
+      if (r.rights.join(',') !== R.join(',')) steps.push({t: 'role', id: r.id, to: {n: r.n, rights: R}, act: 'role ' + r.id + why(op)});
+      if (mine[0].scope !== sc) steps.push(asgStep(r.id, gid, '', '', sc, false, op));
+    } else throw answerErr_({ok: false, error: 'moved'}, 'rights ' + gid + ': moved to its roles');
   } else if (op.removed !== undefined) {
     const name = String(op.removed), k = lc_(name), I = ids(name), o = {name: name, why: 'account removed'}, R = Object.create(null);
-    st0.defs.forEach(d => { if (d.rights.length) R[d.id] = 1; });
+    st0.asg.forEach(a => { if (a.g) R[a.g] = 1; });
     // Its memberships, and those a try stopped before their row already took away.
     removedFrom = [];
     st0.mem.forEach(m => { if (R[m.g] && m.k === k && removedFrom.indexOf(m.g) < 0) removedFrom.push(m.g); });
     Object.keys(joinsAudited_(I)).forEach(g => { if (removedFrom.indexOf(g) < 0) removedFrom.push(g); });
     removedFrom.forEach(g => steps.push({t: 'mem', on: false, g: g, name: name, act: 'leave ' + g + why(o)}));
+    // Its own roles, as the Assignments tab holds them.
+    const mineR = [];
+    st0.asg.forEach(a => { if (!a.g && a.k === k && mineR.indexOf(a.role) < 0) mineR.push(a.role); });
+    mineR.forEach(r => steps.push(asgStep(r, '', name, '', '', true, o)));
     if (st0.admins.some(a => a.k === k) || grantAudited_('admin', 'platform', I)) steps.push({t: 'admin', on: false, name: name, act: 'revoke admin' + why(o)});
-    steps.push({t: 'record', name: name, act: 'remove' + why(o)});  // the record of its roles before the groups
+    steps.push({t: 'record', name: name, act: 'remove' + why(o)});  // the record of its roles before the groups, its rows left
+  } else if (op.cell !== undefined) {
+    // rights-migration: the Rights cell of a group it made, written before the roles migration reads it (no row: a role
+    // group's rights from it were never audited), never after (the cell is then read by nothing).
+    if (rolesMigrated_()) throw new Error('rights ' + op.cell + ': the Rights cell is read by nothing since the roles migration');
+    groupOk(String(op.cell));
+    steps.push({t: 'cell', g: String(op.cell), to: rightsOf_(op.to.join(',')), act: 'rights ' + op.cell});
+  } else if (op.migrate !== undefined) {
+    // The fixed Manager's row only when a group holds it (rolesRead_ knows it without one).
+    op.migrate.roles.filter(r => !r.fixed || op.migrate.asg.some(a => a.role === r.id)).forEach(r => steps.push({t: 'role', id: r.id, to: {n: r.n, rights: r.rights.slice()}, at: r.at, fixed: r.fixed, mig: true, act: 'role ' + r.id + ' (migration)'}));
+    op.migrate.asg.forEach(a => steps.push(Object.assign(asgStep(a.role, a.g, '', '', a.scope, false, {why: 'migration'}), {at: a.at, mig: true})));
   } else throw new Error('rightsWrite_: no such change');
+  if (!steps.length && op.migrate === undefined) return 'held';  // a group's rights as they are
   const main = steps.slice();
 
   // The guard: the whole change simulated; a seat it would empty is handed over, or the change stops.
-  const sim = () => steps.reduce(stepApply_, stateCopy_(st0)), s0 = seatsOf_(st0);
+  const sim = () => steps.reduce(stepApply_, stateCopy_(base)), s0 = seatsOf_(st0);
   const lost = s1 => Object.keys(s0).filter(x => s0[x] > 0 && s1[x] === 0);
+  // The roles migration changes nobody's rights: checked on the whole of it before anything is written.
+  if (op.migrate !== undefined) {
+    const s1 = sim(), off = Object.keys(st0.live).filter(k => effText_(effOf_(s1, k)) !== effText_(op.old[k] || []));
+    if (off.length) { roleLog_('the roles migration would change the rights of ' + off.length + ' account' + (off.length === 1 ? '' : 's') + ': nothing written'); throw new Error('roles migration: the rights of ' + off.length + ' account(s) would change; nothing written'); }
+  }
   let L = lost(seatsOf_(sim()));
   const gone = op.removed !== undefined ? lc_(op.removed) : '';
   // The heir (an admin's handover; never the account removed, whose cleanup would take the seat away again): the admin
-  // list for the admin's seat, one group holding all of MGR_ for the manager's (r:owner first); otherwise 'heir'.
+  // list for the admin's seat, one group whose roles give all of MGR_ for the manager's (r:owner first); otherwise 'heir'.
   const to = op.heir && !op.own && lc_(op.heir.name) !== gone ? op.heir : null;
   if (L.length && to) {
     const pre = [], after = sim();
     L.forEach(seat => {
       if (seat === 'admin') return pre.push({t: 'admin', on: true, name: to.name, h: to.h, act: 'grant admin (handover)'});
-      const d = after.defs.filter(d => MGR_.every(x => d.rights.indexOf(x) >= 0)).sort((a, b) => (b.id === 'r:owner') - (a.id === 'r:owner'))[0];
-      if (d) pre.push({t: 'mem', on: true, g: d.id, name: to.name, h: to.h, act: 'join ' + d.id + ' (handover)'});
+      const d = after.asg.filter(a => a.g).map(a => a.g).filter((g, i, a) => a.indexOf(g) === i && MGR_.every(x => groupGives_(after, g).indexOf(x) >= 0))
+        .sort((a, b) => (b === 'r:owner') - (a === 'r:owner'))[0];
+      if (d) pre.push({t: 'mem', on: true, g: d, name: to.name, h: to.h, act: 'join ' + d + ' (handover)'});
     });
     steps.unshift.apply(steps, pre);  // the successor first: the seat is never empty
     L = lost(seatsOf_(sim()));
   }
-  const first = main[0], tgt = first.g && first.t === 'grp' ? first.g : first.name ? ids(first.name)[0] || '' : '';
+  const first = main[0] || {act: 'snapshot (migration)'}, tgt = first.t === 'role' ? first.id : first.t === 'asg' && first.g ? first.g : first.name ? ids(first.name)[0] || '' : '';
   const counts = (n, xs) => xs.map(x => x + 's ' + (n ? s0[x] : 0)).join(', ');
   if (L.length && !op.own) {
     const act = op.removed !== undefined ? 'remove' + why({why: 'account removed'}) : first.act;
@@ -2465,11 +2616,13 @@ function rightsWrite_(by, op){
 
   // The writes, each with what takes it back; then the rows, in one write of the Audit tab.
   const undo = [], rows = [];
-  const tab = n => (n === ROLES.TAB ? sheet_(ROLES.TAB, ROLES.HEAD) : n === GROUPS.TAB ? groupsTab_() : gdefTab_());
-  const W = {[ROLES.TAB]: ROLES.HEAD.length, [GROUPS.TAB]: GROUPS.HEAD.length, [GDEF.TAB]: GDEF.HEAD.length};
+  const TABS = {[ROLES.TAB]: () => sheet_(ROLES.TAB, ROLES.HEAD), [GROUPS.TAB]: groupsTab_, [GDEF.TAB]: gdefTab_, [ROLE.TAB]: roleTab_, [ASG.TAB]: asgTab_};
+  const tab = n => TABS[n]();
+  const W = {[ROLES.TAB]: ROLES.HEAD.length, [GROUPS.TAB]: GROUPS.HEAD.length, [GDEF.TAB]: GDEF.HEAD.length, [ROLE.TAB]: ROLE.HEAD.length, [ASG.TAB]: ASG.HEAD.length};
   const plain = v => (typeof v === 'string' ? safe_(v) : v);
+  const rowsOf = n => { const sh = ss.getSheetByName(n); return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, W[n]).getValues() : []; };
   // The row of tab n that key(row) names, from the bottom (0: none): rows move as others go, so a row is found by its key.
-  const rowOf = (n, key, want) => { const sh = tab(n), v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, W[n]).getValues() : [];
+  const rowOf = (n, key, want) => { const v = rowsOf(n);
     for (let i = v.length - 1; i >= 0; i--) if (key(v[i]) === want) return i + 2; return 0; };
   // A row added or put back is appended (appendRow grows a full tab's grid; deleteRow shrinks it, so a range past the
   // last row could fall outside it).
@@ -2480,20 +2633,31 @@ function rightsWrite_(by, op){
   const set = (n, key, want, c, val) => { const r = rowOf(n, key, want), sh = tab(n), old = sh.getRange(r, c).getValue(); sh.getRange(r, c).setValue(val);
     undo.push(() => { const r2 = rowOf(n, key, want); if (r2) tab(n).getRange(r2, c).setValue(plain(old)); }); };
   const rkey = v => lc_(v[0]) + '|' + String(v[1]) + '|' + String(v[2]) + '|' + hcell_(v[4]), gkey = v => String(v[0]) + '|' + lc_(v[1]);
+  const okey = v => String(v[0]), akey = v => (hcell_(v[4]) ? 'a ' + lc_(v[0]) : 'g ' + String(v[0])) + '|' + String(v[1]);
   const row = (act, scope, out, target, b, a) => rows.push(auditRow_(by, act, scope, out, target, b, a));
-  let cur = stateCopy_(st0), result = '';
+  // An account's rights after its last row of this change (an account row, or the handover's): the rows 'rights (via
+  // …)' at the end say what changed for it since.
+  const seen = Object.create(null);
+  let cur = stateCopy_(base), result = '';
   const exec = x => {
     const k = lc_(x.name), I = x.name ? ids(x.name) : [], b = effOf_(cur, k);
     let out = 'ok';
+    if (x.t === 'cell') {  // rights-migration
+      const G = gdefRows_(), gi = G.findIndex(r => String(r[0]) === x.g);
+      if (String(G[gi][6] == null ? '' : G[gi][6]) !== x.to.join(', ')) set(GDEF.TAB, v => String(v[0]), x.g, 7, x.to.join(', '));
+      return out;
+    }
     if (x.t === 'record') {
-      const sh = ss.getSheetByName(ROLES.TAB), v = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ROLES.HEAD.length).getValues() : [];
+      // Its rows of the Roles tab's record, and any Assignments row of its name a hand wrote (rolesRead_ reads them).
+      const v = rowsOf(ROLES.TAB);
       for (let i = v.length - 1; i >= 0; i--) if (lc_(v[i][0]) === k) drop(ROLES.TAB, i + 2);
+      const A = rowsOf(ASG.TAB);
+      for (let i = A.length - 1; i >= 0; i--) if (hcell_(A[i][4]) && lc_(A[i][0]) === k) drop(ASG.TAB, i + 2);
       return '';
     }
     if (x.t === 'admin') {
       const role = 'admin', scope = 'platform';
-      const sh = ss.getSheetByName(ROLES.TAB), v = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ROLES.HEAD.length).getValues() : [];
-      const mine = v.map((r, i) => [r, i + 2]).filter(([r]) => lc_(r[0]) === k && String(r[1]) === role && String(r[2]) === scope);
+      const v = rowsOf(ROLES.TAB), mine = v.map((r, i) => [r, i + 2]).filter(([r]) => lc_(r[0]) === k && String(r[1]) === role && String(r[2]) === scope);
       if (x.on) {
         const held = mine.some(([r]) => hcell_(r[4]) === String(x.h));
         out = held && grantAudited_('admin', 'platform', I) ? 'held' : 'ok';
@@ -2503,11 +2667,11 @@ function rightsWrite_(by, op){
         out = mine.length || grantAudited_('admin', 'platform', I) ? 'ok' : 'none';
       }
       stepApply_(cur, x);
-      row(x.act, scope, out, I[0] || '', effText_(b), effText_(effOf_(cur, k)));
+      row(x.act, scope, out, I[0] || '', effText_(b), effText_(seen[k] = effOf_(cur, k)));
       return out;
     }
     if (x.t === 'mem') {
-      const scope = scopeIn(rightsOfG(cur, x.g)), G = groupRows_(), at = G.findIndex(r => String(r[0]) === x.g && lc_(r[1]) === k);
+      const scope = scopeIn(groupGives_(cur, x.g)), G = groupRows_(), at = G.findIndex(r => String(r[0]) === x.g && lc_(r[1]) === k);
       if (x.on) {
         const held = at >= 0 && hcell_(G[at][3]) === String(x.h);
         out = held && joinAudited_(x.g, I) ? 'held' : 'ok';
@@ -2520,29 +2684,71 @@ function rightsWrite_(by, op){
         out = n || joinAudited_(x.g, I) ? 'ok' : 'none';
       }
       stepApply_(cur, x);
-      row(x.act, scope, out, I[0] || '', effText_(b), effText_(effOf_(cur, k)));
+      row(x.act, scope, out, I[0] || '', effText_(b), effText_(seen[k] = effOf_(cur, k)));
       return out;
     }
-    // A group's rights: its cell, then its row and its members' (a member's rights that do not change: no row).
-    const G = gdefRows_(), gi = G.findIndex(r => String(r[0]) === x.g), cell = String(G[gi][6] == null ? '' : G[gi][6]), bad = rightsBad_(cell);
-    if (cell !== x.to.join(', ')) set(GDEF.TAB, v => String(v[0]), x.g, 7, x.to.join(', '));
-    if (bad.length) roleLog_('rights ' + x.g + ': entries that gave nothing dropped from its Rights cell: ' + bad.join(', ').slice(0, 200));
-    // Before: the group's rights as its rows give them (a change saved without its rows by a try stopped half way is
-    // written now, its members' rows with it).
-    const base = rightsAudited_(x.g), was = stepApply_(stateCopy_(cur), {t: 'grp', g: x.g, to: base});
-    cur = stepApply_(stateCopy_(cur), x);
-    if (base.join(',') === x.to.join(',')) return 'held';
-    row(x.act, scopeIn(x.to.length ? x.to : base), 'ok', x.g, effText_(base), effText_(x.to));
-    const members = Object.keys(was.mem.filter(m => m.g === x.g).reduce((o, m) => ((o[m.k] = 1), o), Object.create(null)));
-    members.forEach(m => {
-      const b2 = effOf_(was, m), a2 = effOf_(cur, m);
-      if (b2.join(',') !== a2.join(',')) row('rights (via ' + x.g + ')', scopeIn(x.to.length ? x.to : base), 'ok', ids(was.live[m] ? was.live[m].name : m)[0] || '', effText_(b2), effText_(a2));
-    });
-    return 'ok';
+    if (x.t === 'asg') {
+      // A group's assignment or an account's (its rows: a Code hash for an account, none for a group).
+      const hid = x.g || I[0] || '', A = rowsOf(ASG.TAB).map((v, i) => [v, i + 2])
+        .filter(([v]) => String(v[1]) === x.role && (x.g ? !hcell_(v[4]) && String(v[0]).replace(/^'/, '') === x.g : !!hcell_(v[4]) && lc_(v[0]) === k));
+      const before = x.g ? groupGives_(cur, x.g) : b;
+      const sc0 = A.length ? asgScope_(A[0][0][2]) : '';
+      if (x.on) {
+        // The tab holds it as asked: a repeat of what is applied (the tab is the truth, rule W27).
+        const same = A.length === 1 && sc0 === x.scope && (x.g ? true : hcell_(A[0][0][4]) === String(x.h));
+        out = same ? 'held' : 'ok';
+        if (same) return out;  // already applied: no row, nothing written, so no dependence on the Audit tab
+        if (!same) {
+          A.slice().reverse().forEach(([, r]) => drop(ASG.TAB, r));
+          add(ASG.TAB, [safe_(x.g || x.name), x.role, x.scope, new Date(x.at || Date.now()), x.g ? '' : safe_(x.h)], akey);
+        }
+      } else {
+        A.slice().reverse().forEach(([, r]) => drop(ASG.TAB, r));
+        out = A.length ? 'ok' : 'none';
+      }
+      stepApply_(cur, x);
+      const after = x.g ? groupGives_(cur, x.g) : (seen[k] = effOf_(cur, k));
+      row(x.act, x.scope || sc0 || INST_SCOPE_, out, hid, effText_(before), effText_(after));
+      return out;
+    }
+    // A role: its row (the fixed Manager's written by the migration only), then the accounts whose rights change.
+    const R = rowsOf(ROLE.TAB).map((v, i) => [v, i + 2]).filter(([v]) => String(v[0]) === x.id);
+    const r0 = roleOf_(cur, x.id);
+    if (x.to) {
+      // The tab holds it as asked: a repeat of what is applied (the tab is the truth, rule W27).
+      const same = R.length === 1 && String(R[0][0][1]) === x.to.n && roleRightsOf_(R[0][0][2]).join(',') === x.to.rights.join(',');
+      out = same ? 'held' : 'ok';
+      if (same) return out;  // already applied: no row, nothing written, so no dependence on the Audit tab
+      if (!same && R.length === 1) {
+        if (String(R[0][0][1]) !== x.to.n) set(ROLE.TAB, okey, x.id, 2, safe_(x.to.n));
+        if (roleRightsOf_(R[0][0][2]).join(',') !== x.to.rights.join(',') || String(R[0][0][2]) !== x.to.rights.join(', ')) set(ROLE.TAB, okey, x.id, 3, x.to.rights.join(', '));
+      } else if (!same) {
+        R.slice().reverse().forEach(([, r]) => drop(ROLE.TAB, r));
+        add(ROLE.TAB, [x.id, safe_(x.to.n), x.to.rights.join(', '), new Date(x.at || Date.now())], okey);
+      }
+    } else {
+      R.slice().reverse().forEach(([, r]) => drop(ROLE.TAB, r));
+      out = R.length ? 'ok' : 'none';
+    }
+    stepApply_(cur, x);
+    row(x.act, INST_SCOPE_, out, x.id, roleText(r0), roleText(roleOf_(cur, x.id)));
+    return out;
   };
-  let stage = 'change';
+  let stage = 'change', n = 0;
   try {
     steps.forEach(x => { const out = exec(x); if (x === main[0]) result = out; });
+    // Every other account whose rights this change moved: a row each (a group's members, a role's holders).
+    if (via) Object.keys(cur.live).forEach(k => {
+      const b = seen[k] || effOf_(base, k), a = effOf_(cur, k);
+      if (effText_(b) !== effText_(a)) row('rights (via ' + via + ')', /^ro:/.test(via) ? INST_SCOPE_ : scopeIn(groupGives_(cur, via).length ? groupGives_(cur, via) : groupGives_(base, via)), 'ok', ids(cur.live[k].name)[0] || '', effText_(b), effText_(a));
+    });
+    // The roles migration: one snapshot of each account holding a right (Q460 Q7), unless a try before wrote it.
+    if (op.migrate !== undefined) Object.keys(cur.live).forEach(k => {
+      const a = effOf_(cur, k), I = ids(cur.live[k].name);
+      if (!a.length) return;
+      n++;
+      if (!auditLast_(AU, /^snapshot \(migration\)$/, I)) row('snapshot (migration)', INST_SCOPE_, 'ok', I[0] || '', effText_(op.old[k] || []), effText_(a));
+    });
     // A player's own delete that empties a seat: the seat stays empty, said by its rows.
     L.forEach(x => row('seat ' + x + ' empty (self)', x === 'admin' ? 'platform' : INST_SCOPE_, 'vacant', tgt, counts(1, [x]), counts(0, [x])));
     stage = 'rows';
@@ -2555,9 +2761,9 @@ function rightsWrite_(by, op){
     }
   } catch (e) {
     const what = stage === 'rows' ? 'its Audit rows were not written' : 'it could not be written';
-    roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + main[0].act + '): ' + errText_(e));
-    undo.reverse().forEach(f => { try { f(); } catch (x) { roleLog_('rights change not taken back (' + main[0].act + '): ' + errText_(x)); } });
-    throw new Error(main[0].act + ': ' + what + '; nothing changed');
+    roleLog_('rights change taken back, ' + (stage === 'rows' ? 'its Audit rows not written' : 'not written') + ' (' + first.act + '): ' + errText_(e));
+    undo.reverse().forEach(f => { try { f(); } catch (x) { roleLog_('rights change not taken back (' + first.act + '): ' + errText_(x)); } });
+    throw new Error(first.act + ': ' + what + '; nothing changed');
   }
   // Once the change and its rows are written: a seat left empty is also a Deploy log line and a line of the Alerts tab
   // (Pierre, 2026-11-30 11:28: «on peut laisser passer en mettant plein d'alertes»), one per delete, naming nobody
@@ -2567,21 +2773,21 @@ function rightsWrite_(by, op){
     roleLog_(line + ': only the admin token can fill it');
     try { sheet_('Alerts', ['Time', 'Event']).appendRow([new Date(), 'rights: ' + line + '; only the admin token can fill it']); } catch (e) {}
   }
-  return removedFrom || result;
+  return op.migrate !== undefined ? n : removedFrom || result;
 }
 // Is this account row the caller's own? An account caller's own account, or, with the token, the admin's (ADMIN_ACCT).
 const selfOf_ = (who, row) => !!row && (who.token ? row[6] === adminAcct_() : lc_(who.name) === lc_(row[0]) && who.h === row[6]);
-// The group of an instance role (ROLES.GROUP), found or made with the role's rights (rightsWrite_, by: the caller's id).
+// The group of an instance role (ROLES.GROUP), found or made, holding its role (rightsWrite_, by: the caller's id): the
+// Managers r:owner the fixed Manager, the Curators r:editor and the Trainers r:trainer their own (ROLE_OF_GROUP: Curator,
+// Trainer), at the instance. One that exists without a role keeps none when its Audit rows say its rights were taken.
 // Under the script lock.
 function rightsGroup_(role, by){
   const gs = groupState_(), id = 'r:' + role, cur = gs.defs.find(d => d.id === id);
   if (!cur) { const sh = gdefTab_(); gdefPut_(sh, sh.getLastRow() + 1, rightsDef_(gs.defs, role, Date.now())); }
-  if (!cur || !cur.rights.length) rightsFill_(id, by);
+  if (!cur || !cur.rights.length && !auditLast_(auditRows_(), /^(unassign|rights|right[+-]) /, [id]))
+    rightsWrite_(by, role === 'owner' ? {asg: MANAGER_, g: id, scope: INST_SCOPE_} : {group: id, to: rightsDef_([], role, 0).rights});
   return id;
 }
-// A role group's rights count as audited without a row (rightsAudited_): one just made, or made by a try that failed
-// before its Rights cell was written, is given them now; one whose rights were taken away (its right- rows) stays so.
-const rightsFill_ = (id, by) => rightsWrite_(by, {rights: id, to: rightsAudited_(id)});
 // The group an instance role becomes: its id 'r:' and the role, its name ROLES.GROUP's (followed by " (rights)" when a
 // group of that name exists), no board, no beta, the role's rights at the instance.
 function rightsDef_(defs, role, at){
@@ -2606,30 +2812,39 @@ function rolesSeed_(name, h, who){
     if (!row || row[6] !== h || archived_(row)) return false;
     groupsNow_();  // groups-migration
     rightsNow_();  // rights-migration
+    rolesNow_();  // roles-migration
     rightsWrite_(who.id, {admin: true, name: String(row[0]), h: h, self: true});
     ROLES.SEEDS.forEach(role => rightsWrite_(who.id, {join: rightsGroup_(role, who.id), name: String(row[0]), h: h, self: true}));
     pr.setProperty(ROLES.SEED, String(Date.now()));
     return true;
   } finally { lock.releaseLock(); }
 }
-// The admin list. POST {roles: 1, token} → {ok, grants: [{name, id, au, role, scope, since}]}: every admin account
-// (the token sees names already; au: its audit id, the id the Audit tab names it by).
+// The admin list, the roles and their assignments. POST {roles: 1, token} → {ok, grants: [{name, id, au, role, scope,
+// since}], defs: [{id, n, rights, at, fixed}], asg: [{group | name and au, role, scope, since, off}]}: every admin
+// account (the token sees names already; au: its audit id, the id the Audit tab names it by), every role (fixed: the
+// Manager) and every assignment (off: an account's whose code changed since: no right until it is given again).
 // POST {roleGrant: {account, role, scope}, token} → {ok, result: 'ok' | 'held'}; {roleRevoke: {…}, token} → {ok,
 // result: 'ok' | 'none'}. role 'admin' at 'platform': the admin list. A revoke that would empty a seat answers 'last'
 // (rightsWrite_); sent again with heir
 // (the successor's name) it answers 'confirm' and its confirmation, then, with it, hands the seat over in the same write
 // (heirOf_). Errors: token (the grant right at that scope), input (any other role or scope: an instance's rights are its
-// groups'), user (no such account), archived, last, heir, confirm. Each goes through rightsWrite_, a self-grant marked
-// "(self)": the account's own, or, with the token, the admin's account's (ADMIN_ACCT). No page sends them yet (the
-// Roles page will).
+// roles'), user (no such account), archived, last, heir, confirm. Each goes through rightsWrite_, a self-grant marked
+// "(self)": the account's own, or, with the token, the admin's account's (ADMIN_ACCT). The roles' own requests
+// (roleMake, roleEdit, roleDrop, assign, unassign) are roleDo_'s (roles.gs). No page sends them yet (the Roles page
+// will).
 const roleOk_ = (role, scope) => scopeOk_(role, scope);
 function roles_(p){
+  if (p.roleMake || p.roleEdit || p.roleDrop || p.assign || p.unassign) return roleDo_(p);
   const g = p.roleGrant || p.roleRevoke, act = p.roleGrant ? 'grant' : 'revoke';
   if (!g) {
     if (!gate_(p.token, 'grant', 'roles')) return {ok: false, error: 'token'};
     const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ROLES.TAB), salt = anonSalt_();
     const rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().filter(r => r[0] && roleOk_(String(r[1]), String(r[2]))) : [];
-    return {ok: true, grants: rows.map(r => ({name: String(r[0]), id: aid_(String(r[0]), salt), au: auid_(String(r[0])), role: String(r[1]), scope: String(r[2]), since: new Date(r[3]).getTime() || 0}))};
+    const rs = groupState_().rs, live = Object.create(null);
+    liveRows_().forEach(r => (live[lc_(r[0])] = String(r[6])));
+    return {ok: true, grants: rows.map(r => ({name: String(r[0]), id: aid_(String(r[0]), salt), au: auid_(String(r[0])), role: String(r[1]), scope: String(r[2]), since: new Date(r[3]).getTime() || 0})),
+      defs: rs.roles.map(r => ({id: r.id, n: r.n, rights: r.rights, at: r.at, fixed: r.fixed ? 1 : 0})),
+      asg: rs.asg.map(a => (a.g ? {group: a.g, role: a.role, scope: a.scope, since: a.at} : {name: a.name, au: auid_(a.name), role: a.role, scope: a.scope, since: a.at, off: live[a.k] === a.h ? 0 : 1}))};
   }
   if (typeof g !== 'object') return {ok: false, error: 'input'};
   const role = String(g.role || ''), scope = String(g.scope || ''), name = String(g.account || '').trim().slice(0, 40);
@@ -2650,6 +2865,284 @@ function roles_(p){
   } finally { lock.releaseLock(); }
 }
 
+// Roles and assignments (docs/decisions/2026-11-26-roles-groups-assignments.md, step 3 of point 8; its amendment of
+// 2026-12-04, Q460): a role is a named set of the instance's rights (RIGHTS, no scope); an assignment gives a role to a
+// group or to one account, at the whole instance (its future subjects included) or at a list of its subjects. An
+// account's rights are the admin list's (the Roles tab, apart from roles: Q460 Q2) and those of every assignment it
+// holds: its own (under its code hash) and its groups' (a membership under its code hash, the Groups tab). Every right
+// only adds. Two tabs (Q460 Q1):
+// - Role defs: Role id ('ro:' and letters or digits), Name (1-40 characters, unique case aside), Rights (right ids,
+//   comma separated, RIGHTS order), Added. The built-in Manager (ROLE_FIXED: players, settings, grant) is fixed: its
+//   row is written for the reader, its rights are the code's whatever the row holds, and it is never edited nor dropped
+//   (Q460 Q3). A role holds at least one right.
+// - Assignments: Group or Account (a group's id, or an account's name as the RAs tab spells it), Role, Scope
+//   (INST_SCOPE_, or 'subject:<id>' scopes of core.js SUBJECTS, comma separated, SUBJECTS order), Since, Code hash (the
+//   account's when the role was given to it; blank for a group, whose members' rows hold theirs). A row with a code
+//   hash is an account's, a row without one a group's. The rights players, settings and grant hold at the instance only
+//   (rightParse_): a role holding one is given at the instance only ('scope').
+// The Group settings tab's Rights column and the Roles tab's rows other than the admin list stay, read by nothing (Q460
+// Q1). Every change of a role or an assignment goes through rightsWrite_ with its Audit rows.
+const ROLE = {TAB: 'Role defs', HEAD: ['Role id', 'Name', 'Rights', 'Added']};
+const ASG = {TAB: 'Assignments', HEAD: ['Group or Account', 'Role', 'Scope', 'Since', 'Code hash']};
+const MANAGER_ = 'ro:manager', ROLE_FIXED = {[MANAGER_]: {n: 'Manager', rights: ['players', 'settings', 'grant']}};
+// The fixed role of this id (own entries only), or null.
+const fixedRole_ = id => (Object.prototype.hasOwnProperty.call(ROLE_FIXED, String(id)) ? ROLE_FIXED[String(id)] : null);
+const roleTab_ = () => headUp_(sheet_(ROLE.TAB, ROLE.HEAD), ROLE.HEAD);
+const asgTab_ = () => headUp_(sheet_(ASG.TAB, ASG.HEAD), ASG.HEAD);
+const roleIdOk_ = id => /^ro:[A-Za-z0-9]{1,20}$/.test(String(id));
+// A role's rights as its Rights cell holds them: the right ids of RIGHTS, each once, in RIGHTS order; any other entry
+// gives nothing.
+const roleRightsOf_ = x => { const L = rightsSplit_(x); return RIGHTS.filter(r => L.indexOf(r) >= 0); };
+// The rights a request sends (an array of right ids, at least one): the same list in RIGHTS order, or null.
+const roleRightsIn_ = a => (Array.isArray(a) && a.length && a.length <= 20 && a.every(e => typeof e === 'string' && RIGHTS.indexOf(e) >= 0) ? roleRightsOf_(a.join(',')) : null);
+// An assignment's scope: the instance's, or a list of the instance's subjects ('subject:<id>', each once, put in
+// SUBJECTS order); '' for anything else. A request may send the list as an array or comma separated.
+function asgScope_(x){
+  const s = Array.isArray(x) ? x.map(String).join(',') : String(x == null ? '' : x);
+  if (s === INST_SCOPE_) return s;
+  const L = s.split(',');
+  if (!s || L.some(e => !/^subject:[a-z0-9]+$/.test(e) || scopeOf_(e) !== e) || L.some((e, i) => L.indexOf(e) !== i)) return '';
+  return CORE_.SUBJECTS.map(S => 'subject:' + S.id).filter(e => L.indexOf(e) >= 0).join(',');
+}
+// A role of a rights state (rightsState_), or null.
+const roleOf_ = (st, id) => st.roles.find(r => r.id === id) || null;
+const asgScopes_ = sc => String(sc).split(',').filter(Boolean);
+// The "right@scope" entries a role's rights give at an assignment's scope (each right at each of its scopes); an entry
+// rightParse_ refuses (an instance-only right at a subject) gives nothing.
+const asgEntries_ = (rights, sc) => [].concat.apply([], rights.map(r => asgScopes_(sc).map(s => r + '@' + s))).filter(e => rightParse_(e));
+// Does a role with these rights take this scope? A role holding a right of the instance only takes the instance only.
+const asgScopeFits_ = (rights, sc) => sc === INST_SCOPE_ || rights.every(r => RIGHTS_SUBJ.indexOf(r) >= 0);
+// The roles and assignments as the tabs hold them: {roles: [{id, n, rights, at, fixed}], asg: [{g, k, name, role, scope,
+// at, h}]} (g: a group's id, '' for an account's; k: the account's lower-case name, '' for a group's). An assignment of
+// a role the tab does not hold or that holds no right, or at a scope asgScope_ does not take or its role does not
+// (asgScopeFits_), all written by hand, gives nothing and is a line in the Deploy log: every assignment read gives a
+// right.
+function rolesRead_(){
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), rt = ss.getSheetByName(ROLE.TAB), at = ss.getSheetByName(ASG.TAB);
+  const R = rt && rt.getLastRow() > 1 ? rt.getRange(2, 1, rt.getLastRow() - 1, ROLE.HEAD.length).getValues() : [];
+  const A = at && at.getLastRow() > 1 ? at.getRange(2, 1, at.getLastRow() - 1, ASG.HEAD.length).getValues() : [];
+  const roles = [], seen = Object.create(null);
+  R.forEach(r => {
+    const id = String(r[0]), f = fixedRole_(id);
+    if (!roleIdOk_(id) || seen[id]) return;
+    seen[id] = 1;
+    roles.push({id: id, n: f ? f.n : String(r[1]), rights: f ? f.rights.slice() : roleRightsOf_(r[2]), at: new Date(r[3]).getTime() || 0, fixed: f ? 1 : 0});
+  });
+  Object.keys(ROLE_FIXED).forEach(id => { if (!seen[id]) { seen[id] = 1; roles.unshift({id: id, n: ROLE_FIXED[id].n, rights: ROLE_FIXED[id].rights.slice(), at: 0, fixed: 1}); } });
+  const asg = [], of = Object.create(null);
+  roles.forEach(r => (of[r.id] = r));
+  A.forEach(r => {
+    if (String(r[0]) === '') return;
+    const h = hcell_(r[4]), sc = asgScope_(r[2]), role = String(r[1]), x = seen[role] ? of[role] : null;
+    if (!x || !x.rights.length || !sc || !asgScopeFits_(x.rights, sc)) return roleLog_('an assignment of ' + role.slice(0, 40) + ' gives nothing: ' + (!x ? 'no such role' : !x.rights.length ? 'its role holds no right' : 'its scope is not one its role takes'));
+    asg.push({g: h ? '' : String(r[0]), k: h ? lc_(r[0]) : '', name: h ? String(r[0]) : '', role: role, scope: sc, at: new Date(r[3]).getTime() || 0, h: h});
+  });
+  return {roles: roles, asg: asg};
+}
+// The role of its own a group of the rights migration gets (its id 'r:' and the old role: the migration, and the
+// Curators and Trainers the admin's seed makes, rightsGroup_), its id and name when free; any other group's is "<group
+// name> rights".
+const ROLE_OF_GROUP = {'r:editor': {id: 'ro:curator', n: 'Curator'}, 'r:trainer': {id: 'ro:trainer', n: 'Trainer'}, 'r:owner': {id: 'ro:owner', n: 'Owner'}};
+// A name no role holds yet, case aside: n, else n and " (2)", " (3)"…; at most 40 characters.
+function roleNameFree_(roles, n){
+  const taken = x => roles.some(r => lc_(r.n) === lc_(x));
+  const base = String(n).slice(0, 34);
+  if (!taken(base)) return base;
+  for (let i = 2; ; i++) if (!taken(base + ' (' + i + ')')) return base + ' (' + i + ')';
+}
+// roles-migration: begin
+// The groups' rights made roles and assignments once (ONCE_ roles; rule W3; Q460 Q3 and Q7), nothing lost or gained:
+// each group whose Rights cell gives rights gets, for each scope its cell holds them at, an assignment of a role with
+// exactly those rights (the subjects that hold the same rights share one assignment). Exactly the players, settings and
+// grant rights at the instance are the fixed Manager; any other set is a role of its own (the Curators' r:editor
+// 'Curator', the Trainers' r:trainer 'Trainer', any other "<group name> rights"), grant included when the cell holds it
+// (Q460 Q3: no locked legacy role). Memberships and their code hashes stay as they are. Its Audit rows (by "script",
+// Q460 Q7): 'role <id> (migration)' for each role, 'assign <role> (migration)' for each assignment (its Target the
+// group's id), then one 'snapshot (migration)' for each live account holding a right, Before its rights as the Rights
+// cells gave them and After as the assignments give them, the same (it stops, writing nothing, if any account's would
+// differ). rolesPlan_ makes the plan without writing (groupState_ reads it until the migration ran), rolesMigrate_
+// writes it, under the script lock, from ONCE_ or from the first rights change before it (rolesNow_), and only once.
+// Remove this block, and the lines marked roles-migration, once the Deploy log shows "one-shot roles".
+const rolesMigrated_ = () => !!PropertiesService.getScriptProperties().getProperty('ONCE_roles');
+// The plan from a group state whose rights are its Rights cells ({defs, rows}): {roles, asg} as rolesRead_ gives them,
+// the Manager first. Deterministic (the same state gives the same ids and names), so a try that stopped part way is
+// finished by the next one.
+function rolesPlan_(gs){
+  const roles = Object.keys(ROLE_FIXED).map(id => ({id: id, n: ROLE_FIXED[id].n, rights: ROLE_FIXED[id].rights.slice(), at: 0, fixed: 1})), asg = [];
+  const mgr = ROLE_FIXED[MANAGER_].rights.map(r => r + '@' + INST_SCOPE_).join(',');
+  gs.defs.forEach(d => {
+    if (!d.rights.length) return;
+    const by = Object.create(null), chunks = [];
+    d.rights.forEach(e => { const p = e.split('@'); (by[p[1]] = by[p[1]] || []).push(p[0]); });
+    if (by[INST_SCOPE_]) chunks.push({rights: roleRightsOf_(by[INST_SCOPE_].join(',')), scope: INST_SCOPE_});
+    CORE_.SUBJECTS.map(S => 'subject:' + S.id).filter(s => by[s]).forEach(s => {
+      const R = roleRightsOf_(by[s].join(',')), c = chunks.find(x => x.scope !== INST_SCOPE_ && x.rights.join(',') === R.join(','));
+      if (c) c.scope += ',' + s; else chunks.push({rights: R, scope: s});
+    });
+    chunks.forEach((c, i) => {
+      let role = MANAGER_;
+      if (c.scope !== INST_SCOPE_ || c.rights.map(r => r + '@' + INST_SCOPE_).join(',') !== mgr) {
+        const o = i === 0 && Object.prototype.hasOwnProperty.call(ROLE_OF_GROUP, d.id) ? ROLE_OF_GROUP[d.id] : null;
+        role = o && !roles.some(r => r.id === o.id) ? o.id : 'ro:' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'role|' + d.id + '|' + i)).replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
+        roles.push({id: role, n: roleNameFree_(roles, o ? o.n : d.n + ' rights' + (i ? ' ' + (i + 1) : '')), rights: c.rights, at: d.at || 0, fixed: 0});
+      }
+      asg.push({g: d.id, k: '', name: '', role: role, scope: c.scope, at: d.at || 0, h: ''});
+    });
+  });
+  return {roles: roles, asg: asg};
+}
+function rolesMigrate_(){
+  if (rolesMigrated_()) return 'already made by a change to the rights';
+  rightsNow_();  // rights-migration (it runs the groups migration first)
+  const gs = groupsRead_(), plan = rolesPlan_(gs);
+  // Each live account's rights as the Rights cells give them (the model before), to check the plan against.
+  const old = Object.create(null), live = Object.create(null), G = grants_();
+  liveRows_().forEach(r => (live[lc_(r[0])] = String(r[6])));
+  Object.keys(live).forEach(k => {
+    const mine = Object.create(null);
+    gs.rows.forEach(r => { if (lc_(r[1]) === k && r[2] === live[k]) mine[r[0]] = 1; });
+    const out = rightsOf_(gs.defs.filter(d => mine[d.id]).map(d => d.rights.join(',')).join(','));
+    old[k] = G.some(a => a.name === k && a.role === 'admin' && a.scope === 'platform' && a.h === live[k]) ? out.concat(['admin@platform']) : out;
+  });
+  const r = rightsWrite_('script', {migrate: plan, old: old});
+  PropertiesService.getScriptProperties().setProperty('ONCE_roles', String(Date.now()));
+  const made = plan.roles.filter(x => !x.fixed || plan.asg.some(a => a.role === x.id));
+  return made.length + ' role' + (made.length === 1 ? '' : 's') + ' made from the groups\' rights (' + made.map(x => x.n).join(', ') + '), ' + plan.asg.length + ' assignment' + (plan.asg.length === 1 ? '' : 's') + ', ' + r + ' account' + (r === 1 ? '' : 's') + ' holding a right, each the same rights as before';
+}
+// The first rights change before the migration ran makes it first (the caller holds the script lock), its Deploy log
+// line written as once_ writes it (once_ then finds it done).
+function rolesNow_(){
+  if (rolesMigrated_()) return;
+  const m = rolesMigrate_();
+  try { sheet_('Deploy log', ['Time', 'Event']).appendRow([new Date(), safe_(('one-shot roles (v' + VERSION + '): ' + m).slice(0, 500))]); } catch (e) {}
+}
+// roles-migration: end
+// The roles and assignments in force: the tabs once the migration ran, until then the plan it will write.
+const roleState_ = gs => (rolesMigrated_() ? rolesRead_() : rolesPlan_(gs));  // roles-migration: rolesRead_() alone once it goes
+// A group state with each group's rights those of its assignments (rolesOn_ ignores its Rights cell) and the roles and
+// assignments themselves (rs).
+function rolesOn_(gs, rs){
+  const role = Object.create(null), by = Object.create(null);
+  rs.roles.forEach(r => (role[r.id] = r));
+  rs.asg.forEach(a => { if (a.g && role[a.role]) (by[a.g] = by[a.g] || []).push(a); });
+  return {defs: gs.defs.map(d => Object.assign({}, d, {rights: rightsOf_((by[d.id] || []).map(a => asgEntries_(role[a.role].rights, a.scope).join(',')).join(','))})),
+    rows: gs.rows, rs: rs};
+}
+
+// The roles and their assignments, changed by the grant right at the instance (gate_, checked again under the script
+// lock), each through rightsWrite_ with its Audit rows; answered as roles_ reads them (the Roles page, step 4, will send
+// them). Errors besides each one's: token, last and heir (rightsWrite_'s guard: heir, the successor, as roles_ takes it).
+// - {roleMake: {n, rights: [right ids]}} → {ok, role: {id, n, rights, at}}: a role of its own ('ro:' and 8 random
+//   characters). Errors name, exists, input. A role holding grant is made only once confirmed (decision 3; confirm).
+// - {roleEdit: id, n, rights} → {ok, role}: its name, or its rights (the whole list, at least one). A change of its rights
+//   reaches every holder: it is made only once confirmed, the answer 'confirm' naming how many accounts hold it
+//   (holders) and through how many groups (groups), and writes one Audit row per account whose rights change (Q5a).
+//   Adding grant is an edit of its own (separate). Errors role (no such role), fixed (the Manager), name, exists, input.
+// - {roleDrop: id} → {ok, role: id}: only a role nobody holds (used). Errors role, fixed, used.
+// - {assign: {role, group | account, scope}} → {ok, result: 'ok' | 'held'}: the role given to a group, or to one account
+//   bound to its code hash (Q460 Q5b), at the instance or a list of subjects (asgScope_; again with another scope: its
+//   scope changes). A group that has members takes its first role only once it is empty (members: Q6, its members'
+//   rows hold no code hash). A role holding grant is given only once confirmed (confirm, members: how many would hold
+//   it). Errors role, input (a scope asgScope_ refuses), scope (an instance-only right at subjects), group, user,
+//   archived, members.
+// - {unassign: {role, group | account}} → {ok, result: 'ok' | 'none'}. Errors role, group, user.
+function roleDo_(p){
+  const act = p.roleMake ? 'roleMake' : p.roleEdit ? 'roleEdit' : p.roleDrop ? 'roleDrop' : p.assign ? 'assign' : 'unassign';
+  const who = gate_(p.token, 'grant', act);
+  if (!who) return {ok: false, error: 'token'};
+  const lock = lock_();
+  try {
+    groupsNow_();  // groups-migration
+    rightsNow_();  // rights-migration
+    rolesNow_();  // roles-migration
+    const out = roleAct_(p, who, act);
+    // A refusal under the lock has its row; a change has its rows from rightsWrite_, a confirmation none (nothing done).
+    if (!out.ok && out.error !== 'confirm') auditHeld_(who.id, act, INST_SCOPE_, out.error, String(p.roleEdit || p.roleDrop || '').slice(0, 30));
+    return out;
+  } finally { lock.releaseLock(); }
+}
+function roleAct_(p, who, act){
+  const st = rightsState_(), ra = sheet_('RAs', HEAD);
+  const roleOk = id => roleOf_(st, String(id || ''));
+  const nameOk = (n, id) => { const x = gname_(n); return !x ? {error: 'name'} : st.roles.some(r => r.id !== id && lc_(r.n) === lc_(x)) ? {error: 'exists'} : {n: x}; };
+  // The accounts holding a role (by their code: a direct assignment, or a membership of a group holding it) and the
+  // groups holding it.
+  const holders = id => ({holders: Object.keys(st.live).filter(k => st.asg.some(a => a.role === id && (a.g ? st.mem.some(m => m.g === a.g && m.k === k && m.h === st.live[k].h) : a.k === k && a.h === st.live[k].h))).length,
+    groups: st.asg.filter(a => a.role === id && a.g).length});
+  if (act === 'roleMake') {
+    const o = p.roleMake && typeof p.roleMake === 'object' ? p.roleMake : {}, n = nameOk(o.n, ''), rights = roleRightsIn_(o.rights);
+    if (n.error) return {ok: false, error: n.error};
+    if (!rights) return {ok: false, error: 'input'};
+    if (rights.indexOf('grant') >= 0) {
+      const tok = confirmOk_(p.confirm, who, 'role new ' + lc_(n.n) + ' ' + rights.join(','));
+      if (tok) return {ok: false, error: 'confirm', confirm: tok, holders: 0, groups: 0};
+    }
+    const id = 'ro:' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), at = Date.now();
+    rightsWrite_(who.id, {role: id, to: {n: n.n, rights: rights}, at: at});
+    return {ok: true, role: {id: id, n: n.n, rights: rights, at: at}};
+  }
+  if (act === 'roleEdit' || act === 'roleDrop') {
+    const id = String(p.roleEdit || p.roleDrop), cur = roleOk(id);
+    if (!cur) return {ok: false, error: 'role'};
+    if (cur.fixed) return {ok: false, error: 'fixed'};
+    if (act === 'roleDrop') {
+      if (st.asg.some(a => a.role === id)) return {ok: false, error: 'used'};
+      rightsWrite_(who.id, {role: id, to: null});
+      return {ok: true, role: id};
+    }
+    const n = p.n === undefined ? {n: cur.n} : nameOk(p.n, id), rights = p.rights === undefined ? cur.rights : roleRightsIn_(p.rights);
+    if (n.error) return {ok: false, error: n.error};
+    if (!rights) return {ok: false, error: 'input'};
+    if (st.asg.some(a => a.role === id && !asgScopeFits_(rights, a.scope))) return {ok: false, error: 'scope'};
+    const plus = rights.filter(r => cur.rights.indexOf(r) < 0), minus = cur.rights.filter(r => rights.indexOf(r) < 0);
+    if (plus.indexOf('grant') >= 0 && (plus.length !== 1 || minus.length || n.n !== cur.n)) return {ok: false, error: 'separate'};
+    let heir = null;
+    if (plus.length || minus.length) {
+      const what = 'role ' + id + ' ' + rights.join(',') + ' ' + lc_(n.n);
+      // A role edit reaches every holder: confirmed, the confirmation naming how many (Q5a); with a successor named
+      // (a seat it would empty), the successor's confirmation stands for it.
+      heir = heirOf_(p, who, what);
+      if (heir && heir.error) return heir.error === 'confirm' ? Object.assign(heir, holders(id)) : heir;
+      if (!heir) {
+        const tok = confirmOk_(p.confirm, who, what);
+        if (tok) return Object.assign({ok: false, error: 'confirm', confirm: tok}, holders(id));
+      }
+    }
+    rightsWrite_(who.id, {role: id, to: {n: n.n, rights: rights}, heir: heir});
+    return {ok: true, role: {id: id, n: n.n, rights: rights, at: cur.at}};
+  }
+  // assign, unassign
+  const o = (act === 'assign' ? p.assign : p.unassign), off = act === 'unassign';
+  if (!o || typeof o !== 'object') return {ok: false, error: 'input'};
+  const role = roleOk(o.role);
+  if (!role) return {ok: false, error: 'role'};
+  const sc = off ? '' : asgScope_(o.scope);
+  if (!off && !sc) return {ok: false, error: 'input'};
+  if (!off && !asgScopeFits_(role.rights, sc)) return {ok: false, error: 'scope'};
+  if (!off && !grantAt_(who, asgEntries_(role.rights, sc))) return {ok: false, error: 'token'};
+  const g = o.group !== undefined ? String(o.group) : '', h = {asg: role.id, off: off, scope: sc};
+  let key, members = 1;
+  if (o.group !== undefined) {
+    const gs = groupState_(), d = gs.defs.find(x => x.id === g);
+    if (!d) return {ok: false, error: 'group'};
+    members = gs.rows.filter(r => r[0] === g).length;
+    if (!off && members && !st.asg.some(a => a.g === g)) return {ok: false, error: 'members'};
+    h.g = g; key = 'group ' + g;
+  } else {
+    const r = find_(ra, String(o.account || '').trim().slice(0, 40)), row = r ? ra.getRange(r, 1, 1, HEAD.length).getValues()[0] : null;
+    if (!row) return {ok: false, error: 'user'};
+    if (archived_(row)) return {ok: false, error: 'archived'};
+    h.name = String(row[0]); h.h = String(row[6]); h.self = selfOf_(who, row); key = 'account ' + acctKey_(row);
+  }
+  const what = act + ' ' + role.id + ' ' + key + ' ' + sc;
+  const heir = heirOf_(p, who, what);
+  if (heir && heir.error) return heir;
+  if (!off && !heir && role.rights.indexOf('grant') >= 0) {
+    const tok = confirmOk_(p.confirm, who, what);
+    if (tok) return {ok: false, error: 'confirm', confirm: tok, members: members};
+  }
+  return {ok: true, result: rightsWrite_(who.id, Object.assign(h, {heir: heir}))};
+}
 // The live mode (docs/reviews/2026-11-18-live-mode-design.md): a trainer and a group of students answer the same photo
 // questions at the same time, through this script, polled. Everything lives in
 // the script cache, never in a sheet tab: the session (LV key lv:<code>, written by the trainer's calls only), the roster
@@ -3826,10 +4319,11 @@ function devBlank_(name){
 // Player groups (docs/ARCHITECTURE.md "Player groups"; docs/decisions/2026-11-18-no-apart-groups.md): a player is in any
 // number of groups; the staff are a group, not a role. A group has an id, a name, two settings and its rights: board (it
 // has its own leaderboard), beta ('' or the subject it opens: core.js SUBJECTS open: 'group', subjGroup) and rights (the
-// instance's rights its members hold: RIGHTS, can_). Every setting and right only adds: a player in several groups has
-// each of their boards, betas and rights. The general board shows everyone, a group's board its members. Two tabs: Group
-// settings, one row a group (Group: its id, Name, Board, Apart: unused, written 0, Beta, Added, Rights: "right@scope"
-// entries, comma separated), and Groups, one row a membership (Group: the group's id, Name: the player's, Added, Code
+// instance's rights its members hold: those of the roles assigned to it, roles.gs; RIGHTS, can_). Every setting and
+// right only adds: a player in several groups has each of their boards, betas and rights. The general board shows
+// everyone, a group's board its members. Two tabs: Group settings, one row a group (Group: its id, Name, Board, Apart:
+// unused, written 0, Beta, Added, Rights: "right@scope" entries, comma separated, read by nothing once the roles
+// migration ran), and Groups, one row a membership (Group: the group's id, Name: the player's, Added, Code
 // hash: the account's when it joined a group that carries rights, blank for the others). Ids: 'g:' and 8 random
 // characters; a group the migrations made keeps the Group cell its rows had (a subject's id, 'cohort:<name>', 'staff')
 // or 'r:' and its role, so the migrations only add rows (groups-migration, rights-migration below). The app learns its
@@ -3858,12 +4352,12 @@ function gdefRows_(){
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(GDEF.TAB);
   return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, GDEF.HEAD.length).getValues() : [];
 }
-// A group as its row holds it. Its rights are the entries of its Rights cell that rightsOf_ takes, each at its own scope
-// only; a cell with any other entry, or mixing scopes (written by hand), is a line in the Deploy log, and those entries
-// give nothing.
-function gdefOf_(r){
+// A group as its row holds it. Its rights, until the roles migration ran, are the entries of its Rights cell that
+// rightsOf_ takes, each at its own scope only; a cell with any other entry, or mixing scopes (written by hand), is a
+// line in the Deploy log, and those entries give nothing. quiet: the migration ran, the cell is read by nothing.
+function gdefOf_(r, quiet){
   const rights = rightsOf_(r[6]), bad = rightsBad_(r[6]);
-  if (bad.length || groupScope_(rights) === null) roleLog_('group ' + String(r[0]).slice(0, 40) + ': its Rights cell holds ' + (bad.length ? 'entries that give nothing (' + bad.join(', ').slice(0, 200) + ')' : 'more than one scope'));
+  if (!quiet && (bad.length || groupScope_(rights) === null)) roleLog_('group ' + String(r[0]).slice(0, 40) + ': its Rights cell holds ' + (bad.length ? 'entries that give nothing (' + bad.join(', ').slice(0, 200) + ')' : 'more than one scope'));
   return {id: String(r[0]), n: String(r[1]), board: Number(r[2]) ? 1 : 0, beta: String(r[4] || ''), at: new Date(r[5]).getTime() || 0, rights: rights};  // r[3]: Apart, unused
 }
 // Writes a group's settings at row r of the Group settings tab, its Name cell plain text first, so a name such as
@@ -3879,16 +4373,21 @@ const gname_ = n => { const s = String(n == null ? '' : n).replace(/\s+/g, ' ').
 // player name, code hash]] of the groups that exist}. Until a one-shot migration ran, the groups as it will make them
 // from the data before (groupsBefore_, rightsBefore_), so a reader gives the same answer in the minutes between the
 // install and the migration. Never writes: can_ reads it outside the script lock.
+// Each group's rights are those its roles give it (rolesOn_), and rs holds the roles and assignments (roles.gs).
 function groupState_(){
-  const gs = groupsMigrated_() ? groupsRead_() : groupsBefore_();  // groups-migration: groupsRead_() alone once it goes
-  return rightsMigrated_() ? gs : rightsBefore_(gs);  // rights-migration: gs alone once it goes
+  const g0 = groupsMigrated_() ? groupsRead_() : groupsBefore_();  // groups-migration: groupsRead_() alone once it goes
+  const gs = rightsMigrated_() ? g0 : rightsBefore_(g0);  // rights-migration: g0 alone once it goes
+  return rolesOn_(gs, roleState_(gs));
 }
+// The groups and memberships as their tabs hold them, each group's rights its Rights cell (the roles migration's input;
+// once it ran, rolesOn_ replaces them and the cell is read by nothing).
 function groupsRead_(){
-  const defs = gdefRows_().filter(r => r[0] !== '').map(gdefOf_), ids = Object.create(null);
+  const quiet = rolesMigrated_(), defs = gdefRows_().filter(r => r[0] !== '').map(r => gdefOf_(r, quiet)), ids = Object.create(null);  // roles-migration: no Rights cell once it goes
   defs.forEach(d => (ids[d.id] = 1));
   return {defs: defs, rows: groupRows_().filter(r => ids[String(r[0])] && lc_(r[1])).map(r => [String(r[0]), String(r[1]), hcell_(r[3])])};
 }
-// The ids of the groups that carry rights (no prototype).
+// The ids of the groups that carry rights: those that hold a role (no prototype; an assignment read always gives a
+// right: rolesRead_).
 const rightsIds_ = gs => { const R = Object.create(null); gs.defs.forEach(d => { if (d.rights.length) R[d.id] = 1; }); return R; };
 // id -> the lower-case names of its members (no prototype: a player named constructor is a member like any other).
 function groupMembers_(gs){
@@ -3920,11 +4419,11 @@ function groupBoards_(all, top){
 }
 // Every subject's board cache dropped (a membership or a group's setting changed who is on which board).
 const boardsDrop_ = () => CORE_.SUBJECTS.filter(S => S.board).forEach(S => { try { CacheService.getScriptCache().remove(boardCache_(S)); } catch (e) {} });
-// Adds (on) or removes players of a group that carries no right: existing players only (RAs tab), each once. Returns
-// how many changed. A group that carries rights changes through rightsWrite_ only (this throws). Under the script lock
-// (the caller holds it).
+// Adds (on) or removes players of a group that holds no role: existing players only (RAs tab), each once. Returns how
+// many changed. A group that holds a role changes through rightsWrite_ only (this throws). Under the script lock (the
+// caller holds it).
 function groupSet_(ra, names, g, on){
-  if (gdefRows_().some(r => String(r[0]) === g && rightsOf_(r[6]).length)) throw new Error('groupSet_ ' + g + ': a group that carries rights');
+  if (rightsIds_(groupState_())[g]) throw new Error('groupSet_ ' + g + ': a group that holds a role');
   const sh = groupsTab_(), rows = groupRows_(), has = k => rows.some(r => String(r[0]) === g && lc_(r[1]) === k);
   let n = 0;
   if (on) {
@@ -3942,16 +4441,19 @@ function groupSet_(ra, names, g, on){
 // setting or its rights (a field left out stays; apart is ignored); {groupDrop: id} deletes it, only when nobody is in
 // it. beta: '' or a subject that opens to a group (or the value it holds); rights: the whole list, ["right@scope"]
 // (rightParse_: RIGHTS at the instance, RIGHTS_SUBJ at one of its subjects), all at one scope: the instance, or a list
-// of subjects, each right at each of them (groupScope_). A name or a setting asks the players right; the rights, and the
-// delete of a group that carries rights, the grant right at each scope they change (who: the caller, checked here under
-// the lock). The rights are written by rightsWrite_ with their Audit rows in one write: rows that cannot be written
-// answer an error, nothing saved. Giving the grant right is an edit of its own, confirmed (confirm). Answers {ok, group:
-// its settings} ({ok, group: id} for a delete); errors 'token' (a right the caller lacks), 'input' (an entry
-// rightParse_ refuses), 'scope' (rights at more than one scope), 'separate' (the grant right given with anything else,
-// or to a group being made), 'confirm' (its confirmation, and members: how many would hold it), 'last' and 'heir'
-// (rightsWrite_'s guard), 'name' (empty, over 40 characters, a control character), 'exists' (another group's name),
-// 'beta', 'group' (no such group), 'members' (a delete while it has members, or a first right given to a group that has
-// members: make a new group, then add them one by one).
+// of subjects, each right at each of them (groupScope_). A group's rights are its roles' (roles.gs): until the Roles
+// page (decision 8's step 4), the rights sent make, edit or take the group's own role, the one only it holds, and its
+// assignment (Q4 of the REE-31 comment of 2026-12-04; rightsWrite_ group); any other change of them answers 'moved' (a
+// group holding the fixed Manager, a role it shares, several roles: the roles' requests change them). A name or a
+// setting asks the players right; the rights, and the delete of a group that holds a role, the grant right at each scope
+// they change (who: the caller, checked here under the lock). The rights are written by rightsWrite_ with their Audit
+// rows in one write: rows that cannot be written answer an error, nothing saved. Giving the grant right is an edit of
+// its own, confirmed (confirm). Answers {ok, group: its settings} ({ok, group: id} for a delete); errors 'token' (a
+// right the caller lacks), 'input' (an entry rightParse_ refuses), 'scope' (rights at more than one scope), 'separate'
+// (the grant right given with anything else, or to a group being made), 'confirm' (its confirmation, and members: how
+// many would hold it), 'last' and 'heir' (rightsWrite_'s guard), 'moved', 'name' (empty, over 40 characters, a control
+// character), 'exists' (another group's name), 'beta', 'group' (no such group), 'members' (a delete while it has
+// members, or a first right given to a group that has members: make a new group, then add them one by one; Q6).
 function groupDo_(p, who){
   const gs = groupState_(), sh = gdefTab_(), id = String(p.groupMake ? '' : p.groupEdit || p.groupDrop || '');
   const at = id ? gs.defs.map(d => d.id).indexOf(id) : -1, cur = at >= 0 ? gs.defs[at] : null, o = p.groupMake && typeof p.groupMake === 'object' ? p.groupMake : p;
@@ -3960,13 +4462,14 @@ function groupDo_(p, who){
   const members = cur ? gs.rows.filter(r => r[0] === id) : [];
   // The grant right at the scope of each entry of L (the instance's grant reaches its subjects).
   const grantOk = L => L.every(e => can_(who, 'grant', e.split('@')[1]));
+  // Its rights through rightsWrite_ (its own role: Q4); 'moved' answered as any refusal (users_ audits it).
+  const write = op => { try { rightsWrite_(who.id, op); return null; } catch (e) { if (e.answer && e.answer.error === 'moved') return e.answer; throw e; } };
   if (p.groupDrop) {
-    // A group that carries rights (or whose rights a failed try took away without their rows) loses them first,
-    // audited, then goes.
-    const held = cur.rights.concat(rightsAudited_(id));
+    // A group that holds a role loses its roles first, audited, then goes.
+    const held = cur.rights;
     if (!can_(who, held.length ? 'grant' : 'players', INST_SCOPE_) || !grantOk(held)) return {ok: false, error: 'token'};
     if (members.length) return {ok: false, error: 'members'};
-    if (held.length) rightsWrite_(who.id, {rights: id, to: []});
+    if (held.length) rightsWrite_(who.id, {group: id, to: []});
     sh.deleteRow(row());
     boardsDrop_();
     return {ok: true, group: id};
@@ -3974,10 +4477,8 @@ function groupDo_(p, who){
   const rights = o.rights === undefined ? (cur ? cur.rights : []) : rightsIn_(o.rights);
   if (!rights) return {ok: false, error: 'input'};
   if (o.rights !== undefined && groupScope_(rights) === null) return {ok: false, error: 'scope'};
-  // A call that carries rights audits them against the group's audited rights (rightsAudited_), so its retry after a
-  // failed Audit row writes the rows that try saved without; a setting changed alone audits none.
-  const was = cur ? cur.rights : [], base = o.rights === undefined || !cur ? was : rightsAudited_(cur.id);
-  const plus = rights.filter(e => base.indexOf(e) < 0), minus = base.filter(e => rights.indexOf(e) < 0);
+  const was = cur ? cur.rights : [];
+  const plus = rights.filter(e => was.indexOf(e) < 0), minus = was.filter(e => rights.indexOf(e) < 0);
   const set = !cur || ['n', 'board', 'beta'].some(k => o[k] !== undefined);
   if (set && !can_(who, 'players', INST_SCOPE_) || (plus.length || minus.length) && !(can_(who, 'grant', INST_SCOPE_) && grantOk(plus.concat(minus)))) return {ok: false, error: 'token'};
   if (!was.length && rights.length && members.length) return {ok: false, error: 'members'};
@@ -4002,12 +4503,12 @@ function groupDo_(p, who){
   const flag = (k, d) => (o[k] === undefined ? d : o[k] ? 1 : 0);
   const d = {id: cur ? cur.id : 'g:' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), n: n, board: flag('board', cur ? cur.board : 0), beta: beta, at: cur ? cur.at : Date.now(), rights: rights};
   // The rights, written and audited by rightsWrite_ in one write: an existing group's first, so a change the guard
-  // stops changes no setting either; a new group's once its row exists.
-  if (cur && o.rights !== undefined) rightsWrite_(who.id, {rights: d.id, to: rights, heir: heir});
+  // stops (or moved) changes no setting either; a new group's once its row exists.
+  if (cur && o.rights !== undefined) { const m = write({group: d.id, to: rights, heir: heir}); if (m) return m; }
   gdefPut_(sh, cur ? row() : sh.getLastRow() + 1, d);
   boardsDrop_();
-  if (!cur && o.rights !== undefined) {
-    try { rightsWrite_(who.id, {rights: d.id, to: rights}); }
+  if (!cur && o.rights !== undefined && rights.length) {
+    try { rightsWrite_(who.id, {group: d.id, to: rights}); }
     catch (e) {
       // Its rights not written (rightsWrite_ took them back): the new group goes too, so nothing changed and the same
       // request makes it (its name is free again).
@@ -4107,13 +4608,14 @@ function rightsMigrate_(){
   const gs = groupsRead_(), st = rightsBefore_(gs), sh = gdefTab_(), have = Object.create(null), had = Object.create(null);
   gs.defs.forEach(d => (have[d.id] = 1));
   gs.rows.forEach(r => (had[r[0] + '|' + lc_(r[1])] = 1));
-  // Each group and membership through rightsWrite_ (by "script"): a role group's rights count as audited without a row
-  // (rightsAudited_); each membership of these groups the migration made (now or in a try that failed part way) has its
-  // Audit row.
+  // Each group with its Rights cell (the roles migration's input, which it reads next: rolesMigrate_; no row, as a role
+  // group's rights from it were never audited) and each membership, through rightsWrite_ (by "script"): each membership
+  // of these groups the migration made (now or in a try that failed part way) has its Audit row.
   const made = st.defs.filter(d => !have[d.id]), R = RMIG_.map(x => 'r:' + x);
   st.defs.filter(d => R.indexOf(d.id) >= 0).forEach(d => {
     if (!have[d.id]) gdefPut_(sh, sh.getLastRow() + 1, d);
-    if (!have[d.id] || !d.rights.length) rightsFill_(d.id, 'script');  // a try that failed before its Rights cell too
+    // A try that failed before its Rights cell too; never one whose rights were changed since (its rows say so).
+    if (!have[d.id] || !d.rights.length && !auditLast_(auditRows_(), /^(rights|right[+-]|assign|unassign) /, [d.id])) rightsWrite_('script', {cell: d.id, to: rightsDef_([], d.id.slice(2), 0).rights});
   });
   const add = st.rows.filter(r => !had[r[0] + '|' + lc_(r[1])]);
   const live = Object.create(null); liveRows_().forEach(r => (live[lc_(r[0])] = String(r[6])));
@@ -4145,12 +4647,14 @@ function rightsGone_(name, by, o){
 const groupsLeave_ = name => dropRows_(GROUPS.TAB, name, 2);
 // What a merge of from into into changes to the groups and the rights (the admin's warning before it, and its reply):
 // join, the groups without rights of from that into joins (their boards and betas); drop, the groups with rights of from,
-// whose rights go with it, never to into; admin, 1 when from is on the admin list, which it leaves.
+// whose rights go with it, never to into; roles, the ids of the roles given to from itself, which go with it; admin, 1
+// when from is on the admin list, which it leaves.
 function mergePlan_(from, into){
   const gs = groupState_(), R = rightsIds_(gs), f = lc_(from), t = lc_(into), inTo = Object.create(null), join = [], drop = [];
   gs.rows.forEach(r => { if (lc_(r[1]) === t) inTo[r[0]] = 1; });
   gs.rows.forEach(r => { if (lc_(r[1]) !== f) return; const L = R[r[0]] ? drop : inTo[r[0]] ? null : join; if (L && L.indexOf(r[0]) < 0) L.push(r[0]); });
-  return {join: join, drop: drop, admin: admins_().some(a => a.name === f) ? 1 : 0};
+  const roles = gs.rs.asg.filter(a => !a.g && a.k === f).map(a => a.role).filter((x, i, a) => a.indexOf(x) === i);
+  return {join: join, drop: drop, roles: roles, admin: admins_().some(a => a.name === f) ? 1 : 0};
 }
 // The players and devices the admin leaves out of the statistics (docs/SECURITY.md), by the
 // admin's anonymous id (aid_: a signed-in player's or a device
@@ -4190,6 +4694,7 @@ function sxMove_(from, into){ const had = sxPut_(aid_(from), false); if (had && 
 function deleteAccount_(name, all, by, o){
   groupsNow_();  // groups-migration
   rightsNow_();  // rights-migration: the account's roles are its groups' before anything of it goes
+  rolesNow_();  // roles-migration: its groups' rights are their roles' before anything of it goes
   rightsGone_(name, by || '', o);  // its rights first (rule D7), each audited, and every group; the Audit tab keeps its rows, by id only
   const del = '~deleted ' + aid_(name);
   { const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), r = ra ? find_(ra, name) : 0; if (r) adminDrop_(ra.getRange(r, 7).getValue()); }  // the admin's mark goes with it
@@ -4295,6 +4800,7 @@ function users_(p){
     : act === 'groupMake' ? !!(p.groupMake && Array.isArray(p.groupMake.rights) && p.groupMake.rights.length) : act === 'groupEdit' && p.rights !== undefined;
   const who = gate_(p.token, rights ? 'grant' : 'players', act);
   if (!who) return {ok: false, error: 'token'};
+  if (act === 'users') TIM_.op = 'admin users';  // the player list, timed as a whole (timEnd_)
   if (act === 'users' || act === 'userData' || act === 'mergePlan') return usersDo_(p, who);
   const id = x => auid_(String(x || '')), m = p.userMerge || {};  // an account by its audit id, read before the change
   const target = act === 'userBoard' ? id(p.userBoard) : act === 'userStart' ? id(p.userStart) : act === 'userDelete' ? id(p.userDelete)
@@ -4335,6 +4841,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration
+      rolesNow_();  // roles-migration
       const gs = groupState_(), d = gs.defs.find(x => x.id === g);
       if (!d) return {ok: false, error: 'group'};
       if (!can_(who, d.rights.length ? 'grant' : 'players', INST_SCOPE_)) return {ok: false, error: 'token'};
@@ -4363,6 +4870,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration
+      rolesNow_();  // roles-migration
       return groupDo_(p, who);
     } finally { lock.releaseLock(); }
   }
@@ -4447,6 +4955,7 @@ function usersDo_(p, who){
     try {
       groupsNow_();  // groups-migration
       rightsNow_();  // rights-migration: the account's roles are its groups' before it changes
+      rolesNow_();  // roles-migration: its groups' rights are their roles' before it changes
       // {userArchive: {from, into}, token} → the player's record moves to an archive name (to keep an account played
       // under old rules apart and start over under the name): RAs row, saved progress, By genus, answers and reports,
       // marked Board -2 (ARCHIVED). An archive is kept, never used in normal operation (liveRows_). The code hash is tied
@@ -4539,8 +5048,9 @@ function usersDo_(p, who){
       review: String(r[5] || ''), board: r[9] === '' ? 1 : Number(r[9]), answers: 0, right: 0, first: 0, last: 0, days: 0, modes: {}, recent: [0, 0], mix: [], reports: 0, size: String(r[7] || '').length};
     out.users.push(u); by[lc_(u.name)] = u; dcol[lc_(u.name)] = String(r[7] || ''); hh[lc_(u.name)] = String(r[6]);
   });
-  // The replayed subject's answers (the corals'): its mix-ups name its genera.
-  const an = ss.getSheetByName('Answers'), days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = an && an.getLastRow() > 1 ? logRows_(an, SUBJ_COL + 1) : [];
+  // The replayed subject's answers (the corals'): its mix-ups name its genera. The tab is read once a request
+  // (answerLog_), the read the players' replays below take too (replayedAll_: answerRows_).
+  const days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = answerLog_();
   all.filter(replayed_).forEach(r => {
     const u = by[lc_(r[0])]; if (!u) { const a = arch[lc_(r[0])]; if (a) a.answers++; return; }
     const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = String(r[5]).split('|')[0] || '?', k = lc_(u.name);
@@ -4613,25 +5123,35 @@ function pools_(only, ups){
   return out;
 }
 // A value over the script cache's 100 KB a value (Apps Script CacheService) is put in parts of CACHE_PART
-// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i, then k as '#<parts>'; one part gone and it is
-// read as missing (null), so the caller builds it again. A short value is put as it is (a value never starts with '#').
+// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i + '@' + g, then k as '#<parts>@<g>'. g, the
+// write's own generation, is new at each put: two requests writing the same key at once, or a reader between a write's
+// parts and its header, never make one value of two writes' parts (REE-411, Codex on #1847): a reader takes the header's
+// generation's parts or nothing. One part gone and it is read as missing (null), so the caller builds it again; a header
+// without a generation (a script before) is missing too. Once the new header is in, the parts the old one named are
+// removed (a reader still on them then misses). A short value is put as it is (a value never starts with '#').
 const CACHE_PART = 32000;
+const cacheBigKeys_ = (k, h) => { const m = /^#(\d+)@([0-9a-z]+)$/.exec(String(h || '')); return m ? Array.from({length: Number(m[1])}, (_, i) => k + '#' + i + '@' + m[2]) : []; };
 function cacheBigPut_(c, k, v, ttl){
-  if (v.length <= CACHE_PART) { c.put(k, v, ttl); return; }
-  const parts = {};
-  let n = 0;
-  for (let i = 0, j = 0; i < v.length; i = j) {
-    j = Math.min(v.length, i + CACHE_PART);
-    if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
-    parts[k + '#' + n++] = v.slice(i, j);
+  let old = [];
+  try { old = cacheBigKeys_(k, c.get(k)); } catch (e) {}
+  if (v.length <= CACHE_PART) c.put(k, v, ttl);
+  else {
+    const parts = {}, g = Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+    let n = 0;
+    for (let i = 0, j = 0; i < v.length; i = j) {
+      j = Math.min(v.length, i + CACHE_PART);
+      if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
+      parts[k + '#' + n++ + '@' + g] = v.slice(i, j);
+    }
+    c.putAll(parts, ttl);
+    c.put(k, '#' + n + '@' + g, ttl);  // last: a reader never takes the parts before they are all in
   }
-  c.putAll(parts, ttl);
-  c.put(k, '#' + n, ttl);  // last: a reader never takes the parts before they are all in
+  if (old.length) try { c.removeAll(old); } catch (e) {}
 }
 function cacheBigGet_(c, k){
   const v = c.get(k);
   if (!v || v.charAt(0) !== '#') return v;
-  const keys = Array.from({length: Number(v.slice(1)) || 0}, (_, i) => k + '#' + i), got = keys.length ? c.getAll(keys) : {};
+  const keys = cacheBigKeys_(k, v), got = keys.length ? c.getAll(keys) : {};
   return keys.length && keys.every(x => typeof got[x] === 'string') ? keys.map(x => got[x]).join('') : null;
 }
 // A subject's units above the ones its pool holds, from its first pool file: fish.json's genera (g:Chromis) and
@@ -4721,6 +5241,9 @@ function replayedAll_(users, dcol){
   answerRows_().forEach(r => { const k = lc_(r[0]); if (k) (mine[k] = mine[k] || []).push(r); });
   const sh = sheet_(rplTab_(CORE_.replaySubject()), RPL.HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach((r, i) => { cached[lc_(r[0])] = {at: i + 2, r: r}; });
+  // The player state under rules that switch it on (stateRpl_, as rplMake_): null while its photo records cannot be read,
+  // and then no replay is made or kept (rule D5: a rules version's replay runs its rules), the player's left without one.
+  const sv = stateRpl_(CORE_.replaySubject());
   users.forEach(u => {
     const k = lc_(u.name);
     let data, P;
@@ -4740,8 +5263,9 @@ function replayedAll_(users, dcol){
       try { rec = JSON.parse(c.r.slice(5).map(String).join('') || '{}'); } catch (e) { rec = null; }
     }
     if (!rec) {
+      if (sv === null) return;
       // The player's own entry only (a player named constructor never takes the map's inherited member).
-      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}}),
+      const R = CORE_.replayProgress(rows, {gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[k]: start} : {}, state: sv || undefined}),
         rep = Object.prototype.hasOwnProperty.call(R, k) ? R[k] : null;
       rec = rep ? rep.P : {};
       const json = JSON.stringify(rec), parts = [];
@@ -5105,6 +5629,10 @@ const ONCE_ = {
   // The instance's roles made groups that carry their rights (rightsMigrate_), unless a change made them first.
   rights: () => rightsMigrate_(),
   // rights-migration: end
+  // roles-migration: begin
+  // The groups' rights made roles and assignments (rolesMigrate_), unless a rights change made them first.
+  roles: () => rolesMigrate_(),
+  // roles-migration: end
   // backuptwice-migration: begin
   // The backup's single weekly trigger replaced by its two (installBackup); an Alerts line says what to delete by hand if
   // one cannot be removed.
@@ -5625,30 +6153,69 @@ const CORE_ = (function () { const module = {exports: {}};
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
+  // The entries of object b that differ from a's, and a's that b has not: {p: the entries changed, d: the ones gone}.
+  function entriesDelta(a, b) {
+    const p = {},
+      d = Object.keys(a).filter(u => !(u in b));
+    Object.keys(b).forEach(u => JSON.stringify(a[u]) !== JSON.stringify(b[u]) && (p[u] = b[u]));
+    return d.length ? {p, d} : {p};
+  }
+  // The fields of a record patched entry by entry in a light save (dataDelta deep), rather than sent whole with their
+  // record: the photo memory (sm, the global level's record: ability.js stateMem), one entry per observation met, so a
+  // save carries the few observations an answer moved, not the hundreds kept. Sent only to a script that rebuilds them
+  // (DZ_SM_SHEET, rule D4).
+  const DZ_DEEP = ['sm'];
   // What changed from base to now, key by key: null for a key gone, the new text for a key replaced, and for a key whose
   // value is an object on both sides (a subject's progress: one record per unit), {p: the entries changed, d: the ones
-  // gone} when that is shorter than the text itself.
-  function dataDelta(base, now) {
+  // gone} when that is shorter than the text itself. deep: the fields of a record (DZ_DEEP) that go entry by entry when
+  // they are objects on both sides and that is shorter: the record changed goes in p without them, and m: {unit: {field:
+  // {p: the entries changed, d: the ones gone}}} says how to rebuild each from the base's. Without deep, or with no such
+  // field in any record changed, the delta is the one of before, byte for byte.
+  function dataDelta(base, now, deep) {
     const out = {};
     base = base || {};
     now = now || {};
+    const D = Array.isArray(deep) ? deep : [];
     Object.keys(base).forEach(k => !(k in now) && (out[k] = null));
     Object.keys(now).forEach(k => {
       if (base[k] === now[k]) return;
       const a = jsonOf(base[k]),
         b = jsonOf(now[k]);
       if (plain(a) && plain(b)) {
-        const p = {},
-          d = Object.keys(a).filter(u => !(u in b));
-        Object.keys(b).forEach(u => JSON.stringify(a[u]) !== JSON.stringify(b[u]) && (p[u] = b[u]));
-        const o = d.length ? {p, d} : {p};
+        const o = entriesDelta(a, b),
+          m = {};
+        if (D.length)
+          Object.keys(o.p).forEach(u => {
+            const x = a[u],
+              y = o.p[u];
+            if (!plain(x) || !plain(y)) return;
+            D.forEach(f => {
+              if (!plain(x[f]) || !plain(y[f])) return;
+              const e = entriesDelta(x[f], y[f]);
+              if (JSON.stringify(e).length >= JSON.stringify(y[f]).length) return;
+              if (!m[u]) ((m[u] = {}), (o.p[u] = {...y}));
+              m[u][f] = e;
+              delete o.p[u][f];
+            });
+          });
+        if (Object.keys(m).length) o.m = m;
         if (JSON.stringify(o).length < String(now[k]).length) return void (out[k] = o);
       }
       out[k] = now[k];
     });
     return out;
   }
-  // base with delta applied (dataDelta); null when the delta does not fit it (a patch on a key that is not an object).
+  // Object v with the entries patch e ({p, d}) applied, as a copy; null when e does not fit.
+  function entriesPatch(v, e) {
+    if (!plain(v) || !plain(e) || !plain(e.p) || !(e.d === undefined || Array.isArray(e.d))) return null;
+    if (Object.keys(e.p).includes('__proto__')) return null;
+    const out = {...v};
+    (e.d || []).forEach(u => delete out[String(u)]);
+    Object.keys(e.p).forEach(u => (out[u] = e.p[u]));
+    return out;
+  }
+  // base with delta applied (dataDelta); null when the delta does not fit it (a patch on a key that is not an object; a
+  // field rebuilt entry by entry, m, whose record is not in p, or whose base is not an object).
   function dataPatch(base, delta) {
     const out = {...(base || {})};
     if (!plain(delta)) return null;
@@ -5656,11 +6223,23 @@ const CORE_ = (function () { const module = {exports: {}};
       const x = delta[k];
       if (x === null) delete out[k];
       else if (typeof x === 'string') out[k] = x;
-      else if (plain(x) && plain(x.p) && (x.d === undefined || Array.isArray(x.d))) {
-        const v = jsonOf(out[k]);
-        if (!plain(v) || Object.keys(x.p).includes('__proto__')) return null;
-        (x.d || []).forEach(u => delete v[String(u)]);
-        Object.keys(x.p).forEach(u => (v[u] = x.p[u]));
+      else if (plain(x) && plain(x.p) && (x.d === undefined || Array.isArray(x.d)) && (x.m === undefined || plain(x.m))) {
+        const was = jsonOf(out[k]),
+          v = entriesPatch(was, x);
+        if (!v) return null;
+        for (const u of Object.keys(x.m || {})) {
+          const F = x.m[u],
+            rec = Object.prototype.hasOwnProperty.call(x.p, u) ? x.p[u] : null,
+            old = Object.prototype.hasOwnProperty.call(was, u) ? was[u] : null;
+          if (!plain(F) || !plain(rec) || !plain(old) || Object.keys(F).includes('__proto__')) return null;
+          const r = {...rec};
+          for (const f of Object.keys(F)) {
+            const w = entriesPatch(Object.prototype.hasOwnProperty.call(old, f) ? old[f] : null, F[f]);
+            if (!w) return null;
+            r[f] = w;
+          }
+          v[u] = r;
+        }
         out[k] = JSON.stringify(v);
       } else return null;
     }
@@ -6068,6 +6647,9 @@ const CORE_ = (function () { const module = {exports: {}};
       ['male', 'Male']
     ]
   });
+  // The instance's course file (REE-294 (b); tools/instance.json layer.course): the references of the lecture's photos,
+  // {course, cmp}, served beside data.json. Its readers lay it on data.json when data.json lacks them (core.js withCourse).
+  const COURSE_FILE = 'instances/imr/course.json';
   const SUBJECTS = [
     {
       id: 'coral',
@@ -6103,7 +6685,8 @@ const CORE_ = (function () { const module = {exports: {}};
       replay: true,
       offsets: true,
       anonBase: true,
-      pool: {files: ['data.json', 'curation.json'], of: 'slots'},
+      // (the course file: the lecture's photos are game photos too, laid on data.json when it lacks them: POOLS slots)
+      pool: {files: ['data.json', 'curation.json', COURSE_FILE], of: 'slots'},
       ach: true,
       // Its achievements (core.js ACH; a function: the list is defined below) and whether its answers keep the feats of the
       // shared record (runs, corallites, hard photos: progress.js achAfter).
@@ -9475,10 +10058,19 @@ const CORE_ = (function () { const module = {exports: {}};
         // dp, ds: the domain-score bar's posterior and bar (domStep), the model of that device's answers like pg.
         // vl: the variant groups the log left (replayedOf), cleared by that device's right answers (model.js varRight).
         // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
-        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl', 'bx'].forEach(k => {
+        // st: the player state's part (ability.js stateParts), which goes with th; on the global level sc and sv, the
+        // readers' scale and the model's version it was scored with (stateScore), and the pace and the enlarging habit
+        // (tp, zh: ability.js stateTime), parts of that device's state.
+        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh'.split(' ').forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
+      // The photo memory's parts (sm, the global level's: ability.js stateMem), one per observation: the device that
+      // played keeps its own, and an observation only the other device met keeps the other's, so neither device's
+      // meetings are lost.
+      const sm = {...(isObj(r.sm) ? r.sm : {}), ...(mine && isObj(l.sm) ? l.sm : {})};
+      if (Object.keys(sm).length) out.sm = sm;
+      else delete out.sm;
       // The variant groups left (vl), less every group either device has cleared since B: one B has,
       // missing from a side that holds the same replay (its rv, B's), which only a right answer there takes away (model.js
       // varRight). A group stays left only while neither device has answered it right, as the log will say.
@@ -9660,6 +10252,14 @@ const CORE_ = (function () { const module = {exports: {}};
       // The photo memory mark goes with that progress (memRecalc): the other account's would leave it uncorrected.
       if (main.pm) o.pm = main.pm;
       else delete o.pm;
+      // The player state's part goes with the ability it gives (th), and so do the global level's scale and model version
+      // (stateScore), the pace and the enlarging habit (tp, zh): never the other account's mixed in. The photo memory's
+      // parts (sm) are the same person's meetings with each observation: the union, the account that answered more winning
+      // on one both met.
+      ['st', 'sc', 'sv', 'tp', 'zh'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
+      if (Object.keys(sm).length) o.sm = sm;
+      else delete o.sm;
       // The level a genus's ability was last stepped against (lt, model.js levelRise) is the old account's: the merged
       // account's level is another, so the level's rise counts again from the genus's next own answer.
       delete o.lt;
@@ -12131,16 +12731,68 @@ const CORE_ = (function () { const module = {exports: {}};
       up = nameIn(d);
     return [...slateOf(d), ...BONUS.map(up).filter(n => X[n])];
   }
+  // The course file laid on data.json (REE-294 (b), step S1): the lecture's photo records come from their own file
+  // (COURSE_FILE: {course, cmp}) wherever data.json lacks them, so every reader reads the same data whether data.json still
+  // carries its copy or not (step S2 stops writing it). One reader for all: the app, the admin, the sheet's photo pool
+  // (POOLS slots) and the tools.
+  // - courseLacks(d): data.json d has no course map, or none of its look-alike comparison records is the lecture's (imr: true).
+  // - withCourse(d, lay): d itself when it lacks nothing or lay is no course file; else a new object with the part it lacks
+  //   laid where data.json has always had it, as tools/instance.py course_compose lays it: course after traits, the
+  //   lecture's cmp records before the sources' own (cmp after cand when d has none). The file's genus names are spelt as
+  //   d's keys are (nameIn: the bare names of the files, or the scheme's in the sheet, which reads data.json through
+  //   idsOfFile): the course map's keys and the cmp records' genera (g).
+  // - courseLoad(d, get): a page's read, the course file fetched only when d lacks it: get(file), a promise of the file
+  //   parsed; a promise of withCourse(d, file), or of d as it is when the file cannot be read (an edition without the layer
+  //   has no lecture photo: docs/decisions/2026-11-25-course-layer.md).
+  const isLectureRec = r => !!r && r.imr === true;
+  const courseLacks = d =>
+    !!d && typeof d === 'object' && (d.course === undefined || !(Array.isArray(d.cmp) ? d.cmp : []).some(isLectureRec));
+  // (o's symbol keys kept, as a copy by spread keeps them: the app's file version, app.js FILEV)
+  const putAfter = (o, k, v, after) => {
+    if (k in o) return {...o, [k]: v};
+    const out = {};
+    Object.keys(o).forEach(x => {
+      out[x] = o[x];
+      if (x === after) out[k] = v;
+    });
+    if (!(k in out)) out[k] = v;
+    Object.getOwnPropertySymbols(o).forEach(s => (out[s] = o[s]));
+    return out;
+  };
+  function withCourse(d, lay) {
+    if (!courseLacks(d) || !lay || typeof lay !== 'object') return d;
+    const up = nameIn(d),
+      L = JSON.parse(JSON.stringify(lay)),
+      own = Array.isArray(d.cmp) ? d.cmp : [];
+    let out = d;
+    if (d.course === undefined && L.course && typeof L.course === 'object')
+      out = putAfter(out, 'course', Object.fromEntries(Object.entries(L.course).map(([g, P]) => [up(g), P])), 'traits');
+    const lec = (Array.isArray(L.cmp) ? L.cmp : []).filter(isLectureRec);
+    if (!own.some(isLectureRec) && lec.length)
+      out = putAfter(out, 'cmp', [...lec.map(r => (Array.isArray(r.g) ? {...r, g: r.g.map(up)} : r)), ...own], 'cand');
+    return out;
+  }
+  const courseLoad = (d, get) =>
+    courseLacks(d)
+      ? Promise.resolve()
+          .then(() => get(COURSE_FILE))
+          .then(
+            L => withCourse(d, L),
+            () => d
+          )
+      : Promise.resolve(d);
   // The game photos of a subject's units, for the sheet's photo exposure per player (docs/LEARNING.md "Photo exposure";
   // docs/reviews/2026-11-06-photo-exposure-study.md), as its games can draw them: SUBJECTS pool names the site's files a
-  // subject reads and its builder here, which gets them parsed, in that order. slots: data.json with Pierre's curation
-  // and the photos per context applied (as app.js build), the game list of every game genus (gameOf) in each view;
+  // subject reads and its builder here, which gets them parsed, in that order. slots: data.json, with the course file laid
+  // on where it lacks the lecture's records (withCourse), with Pierre's curation and the photos per context applied (as
+  // app.js build), the game list of every game genus (gameOf) in each view;
   // entries: the photos of each entry played (treePhotos, treeGen views.wide). Only which photos are in play matters
   // here, not their order (no picks, no automatic quality). Not applied: the Colony slot's "form not visible" rule
   // (model.js photoSet: a handful of photos, most kept by the one-form exception, which needs app.js imrFormsOf).
   const POOLS = {
-    slots: ([raw, cur]) => {
-      const d = JSON.parse(JSON.stringify(raw)),
+    slots: ([raw0, cur, lay]) => {
+      const raw = withCourse(raw0, lay),
+        d = JSON.parse(JSON.stringify(raw)),
         out = {};
       applyCuration(d, cur);
       applySlots(d, cur);
@@ -12730,6 +13382,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // never answered: the global level, as any unit.
   const abilityOf = (P, n, p = 0, from) => {
     const s = (P || {})[n] || {};
+    if (stateIn(P)) return stateAb(P, n, from); // a record scored with the player state reads it, on the readers' scale (below)
     if (typeof s.th !== 'number' && from && from !== n && typeof ((P || {})[from] || {}).th === 'number') return abilityOf(P, from, p);
     if (typeof s.th !== 'number') return s.lv ? ELO.th0 + Math.min(2, s.lv) : playerStart(P, n, p);
     return Math.min(ELO.hi, Math.max(ELO.lo, s.th + levelMove(P, n, s)));
@@ -12768,6 +13421,397 @@ const CORE_ = (function () { const module = {exports: {}};
     if (n !== LEVEL && P && P[LEVEL] && typeof P[LEVEL].th === 'number') s.lt = P[LEVEL].th;
     delete s.lv;
     delete s.run;
+  }
+
+  // The player state (docs/LEARNING.md "The player state"; docs/decisions/2026-12-08-player-state-switched-off.md): what
+  // an answer moves when a question carries the state's inputs (scoreAnswer q.st), in place of the two Elo steps above.
+  // Switched on per subject by a rules version that says so (rules.js rvState, rule D5): then the game passes q.st once
+  // the sheet serves the model (model.js stateQ, behind rules.js STATE_SHEET, rule D4) and the sheet's replay passes
+  // replayProgress o.state (Code.gs rplMake_). No rules version says so yet: every score is the Elo's, and only a replay
+  // asked for it and the tests run the state.
+  // A part is [mean, variance], in logits. The chance of a right answer is g + (1 - g) R sig(eta), eta the sum of the
+  // question's parts: on the player's side the root (the global level, which starts at the subject's pooled mean), the
+  // unit the unit asked starts from when that unit has a part of its own (abilityOf from), and the unit asked, each a
+  // deviation from the one before; on the pooled side one node per level of the model, counted with its sign (a
+  // difficulty: -1). A part never met is 0 relative to its parent, with its level's spread as its uncertainty, so it
+  // predicts its parent's value. g is the guess rate (1 / k, none for a name typed) and R the recall after a break,
+  // once per question whatever the number of parts.
+  // One answer gives one surprise, the slope of the log-likelihood in eta, and one information h, Fisher's, never
+  // negative. Each part moves by its variance times the surprise, damped by 1 + V h, V the sum of the variances, and
+  // loses that share of its variance: the more uncertain part takes more of the answer, with no step size of its own.
+  // Before the answer a part's variance grows by its process noise (the answer clock, never the calendar: rule L1), so
+  // the state keeps listening after many answers. Parts keep no covariance between them.
+  // The photo memory (docs/decisions/2026-12-08-photo-memory-part.md) is one more part on the player's side: what the
+  // player holds of each photo or observation the question shows (st.ph: the caller names them, as it names the pooled
+  // nodes). It says nothing of a specimen never seen, so it is in the chance and never in the ability. A question
+  // takes the mean of its keys' parts (each weighs 1 over their number, as memFam). The parts live in the global
+  // level's record (sm: {key: [mean, variance, the player's answers when it last moved]}), so a memory follows its
+  // photo whatever unit asks it. One never met is 0 with the memory's spread; between two meetings it goes back toward
+  // that at the model's rate per answer of the player (the answer clock again), 0 for a memory that stays.
+  // The model M of a subject is data: {v: its version, c: the root's pooled mean, p: {root: [spread, noise], unit:
+  // [spread, noise], photo: [spread, rate] the photo memory, when the model has one},
+  // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
+  // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
+  // were estimated around, when it has one, pr: {first-launch answer: [mean, variance]} the root's start for the players
+  // who gave that answer (none: c with the root's spread), sc: {t0, k} the readers' scale (stateLv), t: the time block
+  // when the model has one (stateTime, below)}. Every number in it is estimated from the pooled answers by the offline
+  // fits docs/LEARNING.md names; none is set here. The sheet serves
+  // it (Code.gs STATE_MODEL_, ?stm=1) and its replays read it once a subject's rules version switches the state
+  // on (rvState); the app reads it from the sheet's reply (model.js stateQ).
+  // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
+  const ST_LN = Math.PI / 8;
+  const r4 = x => Math.round(x * 1e4) / 1e4;
+  const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
+  // The state's parts taken out of a player's records (st on every record; sm, sc, sv, tp, zh on the global level's):
+  // what is left is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
+  // model on a record it scored (scoreAnswer): the scorer and every reader stay on one representation; the next adopted
+  // replay of the log brings the state back (rule D9).
+  function stateDrop(P) {
+    Object.keys(P || {}).forEach(n => {
+      const x = P[n];
+      if (!isObj(x)) return;
+      delete x.st;
+      if (n === LEVEL) ['sm', 'sc', 'sv', 'tp', 'zh'].forEach(k => delete x[k]);
+    });
+  }
+  const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
+  // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation (LEVEL: the
+  // root alone).
+  const stateTh = (P, n, from) => r4(P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n)));
+  // The readers' scale (docs/LEARNING.md "The player state"). Every reader of the ability (the draw against
+  // the photos' difficulty, the aim, typed questions, the fallback card, the level shown, the boards, the achievements, the
+  // admin, the sheet's stats) reads the photo ratings' scale, where today's Elo lives. The state's value x reads there as
+  // t0 + (x - c) / k: c the model's pooled root, t0 the subject's typical level on that scale today, k the factor of the
+  // model's logits over the photo ratings' (the corals' photo memory: 1.17; 1 without one). A typical player (x = c)
+  // reads as the typical level of today. sc: [c, t0, k], kept in the global level's record when the state scores it
+  // (stateScore), so a record and its readers never need the model; none: the identity.
+  const stateSc = M => [M.c, M.sc && isFinite(M.sc.t0) ? M.sc.t0 : M.c, M.sc && M.sc.k > 0 ? M.sc.k : 1];
+  const scOk = sc => Array.isArray(sc) && sc.length === 3 && sc.every(x => typeof x === 'number' && isFinite(x)) && sc[2] > 0;
+  const stateLv = (sc, x) => (scOk(sc) ? r4(sc[1] + (x - sc[0]) / sc[2]) : x);
+  // A unit's ability under the state, on the readers' scale.
+  const stateAb = (P, n, from) => stateLv(P[LEVEL].sc, stateTh(P, n, from));
+  // The level shown (progress.js eloLine, the leaderboards, the Elo achievements, the admin's Elo): Elo-type points of a
+  // level th on the readers' scale. Today's: B + E th. A record on the state (sc, its t0) shows P points per logit
+  // around t0 instead (400 / ln 10, the Elo's own logistic convention: 1 logit = 174 points), so a typical player
+  // shows what a typical player shows today, B + E t0. The corals' state logits are k of those logits (stateLv), so
+  // 174 / 1.17 = 148 points per logit of their state.
+  const ELO_SHOW = {B: 1000, E: 200, P: 400 / Math.LN10};
+  const eloShow = (th, sc) =>
+    typeof th !== 'number' || !isFinite(th)
+      ? '–'
+      : Math.round(scOk(sc) ? ELO_SHOW.B + ELO_SHOW.E * sc[1] + ELO_SHOW.P * (th - sc[1]) : ELO_SHOW.B + ELO_SHOW.E * th);
+  // The key of a photo's memory (st.ph): its observation (a colony, an iNaturalist observation: the photo record's o, an
+  // iNaturalist address as i + its number), else the photo itself, as the draw counts a colony seen (model.js colonyMem).
+  function obsKey(o, f) {
+    const x = String(o || '');
+    const m = /inaturalist\.org\/observations\/(\d+)/.exec(x);
+    return m ? 'i' + m[1] : x || String(f || '');
+  }
+  // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
+  // format (fmtOf), unit the unit asked, species the binomial of its photos' taxon (the first photo that names one: the
+  // corals' species level). A model reads the levels it has; the others are left unread.
+  const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
+  function stateKeys(t, fmt, taxa) {
+    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
+    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
+  }
+  // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
+  // observations it shows (obsKey of each photo seen: {f, o, t}), the player's first-launch answer c; the pooled side read
+  // as served (fix).
+  const stateQuestion = (M, t, fmt, seen, c) => ({
+    M,
+    keys: stateKeys(
+      t,
+      fmt,
+      (seen || []).map(p => p && p.t)
+    ),
+    ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
+    c: String(c || ''),
+    fix: true
+  });
+  // A memory part read at the player's answer `now`: gone back toward 0 and the memory's spread by the answers since
+  // it last moved. make: kept in sm, as read.
+  function stateMem(sm, k, [sd, rate], now, make) {
+    const v0 = sd * sd,
+      x = Array.isArray(sm[k]) ? sm[k] : null,
+      f = x && rate > 0 ? Math.exp(-rate * Math.max(0, now - (Number(x[2]) || 0))) : 1,
+      part = !x ? [0, v0, now] : f < 1 ? [x[0] * f, v0 + (x[1] - v0) * f * f, now] : [x[0], x[1], now];
+    if (make) sm[k] = part;
+    return part;
+  }
+  // The memory keys of a question: each once, a name an object can hold as its own.
+  const stateMemKeys = ph => [...new Set((Array.isArray(ph) ? ph : []).filter(k => typeof k === 'string' && k && k !== '__proto__'))];
+  // Where the root starts, [mean, variance]: the first-launch answer's prior (M.pr; Pierre, 2026-12-08: a different
+  // level per answer, always with a wide uncertainty), else the pooled mean with the root's spread.
+  function stateRoot(M, c) {
+    const x = isObj(M.pr) && typeof c === 'string' && Object.prototype.hasOwnProperty.call(M.pr, c) ? M.pr[c] : null;
+    return Array.isArray(x) && x.length === 2 && x.every(v => typeof v === 'number' && isFinite(v)) && x[1] > 0
+      ? [x[0], x[1]]
+      : [M.c, M.p.root[0] * M.p.root[0]];
+  }
+  // The parts of a question on unit t for the player's records P: [[part, weight, noise, fixed]], the weight signed (a
+  // difficulty counts against). st: {M, keys: the
+  // pooled node of the question at each level ({level id: key}; a level without one is left out), ph: its memory keys
+  // (the photos or the observation shown; read only by a model with a photo memory), c: the player's first-launch answer
+  // in force (the root's start, M.pr, when the root is made), fix: the pooled
+  // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
+  // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
+  // the records' counts already hold this answer (scoreAnswer counts it first), so the practice curve reads the
+  // answers before it. obs: the answer's own observations beside right or wrong (stateObs; none: the chance alone),
+  // whose parts the time block adds (stateTime). The parts of the time block carry their loadings on obs fifth.
+  function stateParts(st, P, t, from, make, counted = 0, obs = []) {
+    const M = st.M,
+      at = (o, k, x0) => (Array.isArray(o[k]) ? o[k] : make ? (o[k] = x0) : x0),
+      rec = n => (make ? (P[n] = P[n] || {}) : P[n] || {}),
+      own = (n, x0, q) => [at(rec(n), 'st', x0), 1, q || 0, false],
+      unit = () => [0, M.p.unit[0] * M.p.unit[0]],
+      before = n => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted)),
+      parts = [own(LEVEL, stateRoot(M, st.c), M.p.root[1])];
+    if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, unit(), M.p.unit[1]));
+    parts.push(own(t, unit(), M.p.unit[1]));
+    const ph = Array.isArray(M.p.photo) ? stateMemKeys(st.ph) : [];
+    if (ph.length) {
+      const G = P[LEVEL] || {},
+        sm = isObj(G.sm) ? G.sm : make && P[LEVEL] ? (P[LEVEL].sm = {}) : {},
+        now = Math.max(0, (G.ok || 0) + (G.ko || 0) - counted);
+      ph.forEach(k => parts.push([stateMem(sm, k, M.p.photo, now, make), 1 / ph.length, 0, false]));
+    }
+    if (M.prac) parts.push([[M.prac[0] * before(LEVEL) + M.prac[1] * before(t), 0], 1, 0, true]);
+    (M.b || []).forEach(L => {
+      const k = (st.keys || {})[L.id];
+      if (typeof k !== 'string' || !k) return;
+      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
+    });
+    if (isObj(M.t))
+      stateTime(
+        M.t,
+        st,
+        parts,
+        Array.isArray(obs) ? obs : [],
+        (k, x0) => at(rec(LEVEL), k, x0),
+        (L, k) => at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd])
+      );
+    return parts;
+  }
+  // The time block of a model (M.t; REE-406, docs/decisions/2026-12-08-response-time-in-the-state.md): an answer is
+  // observed twice, right or wrong and its seconds (or its enlarging mark), each with its own likelihood, both reading the
+  // same eta (docs/reviews/2026-12-08-response-time-dimension.md section 3, the offline fit's timefit.py step):
+  //   seconds   log seconds = mu(format cell, outcome) + pace + intensity(unit) + intensity(photos) - L(outcome) eta
+  //             + noise, Huber's density of scale sigma
+  //   enlarged  logit P(enlarged) = base + habit + propensity(photos) - gamma (eta - eta_mean)
+  // M.t: {sigma, cells: {format cell (fmtCell): [mean log seconds of a right answer, of a wrong one]} (a null mean: the
+  // subject's, cell0), cell0: [right, wrong], pace: [spread, noise per timed answer], b: [{id: 'unit' | 'photo', sd,
+  // nodes: {key: [mean, variance]}}] the time intensities switched on, enl: {base, eta, habit: [spread, noise per marked
+  // answer], b: [{id: 'photo', sd, nodes}] the photos' propensity} when the enlarging side can tell, link: {R: L_right,
+  // W: L_wrong, X: kappa, E: gamma, EX: kappa_e} the sizes of the links the fit switched on, decided: {R, W, E} the
+  // decision that lets a player-side link move the ability}. Without sigma, no seconds are read; without enl, no mark.
+  // The links (stateLink): a link absent, off or not a number is exactly 0. A link of the player's side (R, W, E: the
+  // seconds or the mark moving the ability) stays 0, even when the fit records it on, until the served model names the
+  // decision that switches it on (decided: its source, who and when, as text): a player-side link goes back to Pierre
+  // before anything switches it on (the decision record above). The pooled side's (X, EX: a time intensity or an
+  // enlarging propensity counting as difficulty) are read as the fit switches them on.
+  const ST_SIDE = ['R', 'W', 'E'];
+  function stateLink(T, id) {
+    const x = isObj(T.link) && Object.prototype.hasOwnProperty.call(T.link, id) ? T.link[id] : 0,
+      ok = !ST_SIDE.includes(id) || (isObj(T.decided) && typeof T.decided[id] === 'string' && !!T.decided[id].trim());
+    return typeof x === 'number' && isFinite(x) && ok ? x : 0;
+  }
+  // The answer's own observations beside right or wrong, from the model M and the question's state inputs st ({cell: its
+  // format cell, zm: 1 a photo enlarged before the answer, 0 none, fs: the photo files shown}) and q (ok, sec, k, timed):
+  // [{y, base, s2, L}] the seconds, read in log tenths as logged (rtTenths), for a name chosen with no photo enlarged
+  // (a typed answer's seconds hold the typing, an enlarged one's the time enlarged: neither is read as time); [{y, base,
+  // L, mark: true}] the enlarging mark when it is logged and the model has an enlarging side. None without a time block.
+  // The weight of today's response time (rtWeight) is the Elo's only: nothing of it reaches the state.
+  function stateObs(M, st, q) {
+    const T = M && isObj(M.t) ? M.t : null,
+      out = [];
+    if (!T || !st || !q) return out;
+    const fin = x => typeof x === 'number' && isFinite(x),
+      E = isObj(T.enl) ? T.enl : null,
+      zm = st.zm === 0 || st.zm === 1 ? st.zm : null,
+      x = q.timed === false || zm === 1 ? 0 : rtTenths(q.sec, q.k);
+    if (x > 0 && fin(T.sigma) && T.sigma > 0 && Array.isArray(T.pace) && Array.isArray(T.cell0)) {
+      const i = q.ok ? 0 : 1,
+        c =
+          isObj(T.cells) && Object.prototype.hasOwnProperty.call(T.cells, st.cell) && Array.isArray(T.cells[st.cell])
+            ? T.cells[st.cell]
+            : [];
+      out.push({y: Math.log(x / 10), base: fin(c[i]) ? c[i] : T.cell0[i], s2: T.sigma * T.sigma, L: stateLink(T, q.ok ? 'R' : 'W')});
+    }
+    if (zm !== null && E && fin(E.base) && fin(E.eta) && Array.isArray(E.habit)) {
+      const L = stateLink(T, 'E');
+      out.push({y: zm, base: E.base + L * E.eta, L, mark: true});
+    }
+    return out;
+  }
+  // The time block's parts of a question, added to its parts (stateParts) in the fit's order: each part of eta loads -L
+  // on the seconds and -gamma on the mark; the player's pace (the global level's tp: [mean, variance], log seconds) on a
+  // timed answer, the habit (zh, in logits) on a marked one, each made at 0 with its spread and taking its noise per
+  // answer it reads (the answer clock, rule L1); the pooled nodes of each side, the unit asked (st.keys.unit) or each
+  // photo shown (st.fs, each 1 over their number), on the observation they predict, and in eta as a difficulty times
+  // kappa (none while kappa is 0 and the observation is not read). lv: a field of the global level's record; node: a
+  // pooled node, read as stateParts reads the levels (st.fix).
+  function stateTime(T, st, parts, obs, lv, node) {
+    const it = obs.findIndex(o => !o.mark),
+      im = obs.findIndex(o => o.mark),
+      E = isObj(T.enl) ? T.enl : null,
+      ld = (j, a) => obs.map((o, i) => (i === j ? a : 0)),
+      side = (B, j, kap) =>
+        (Array.isArray(B) ? B : []).forEach(L => {
+          if (!isObj(L) || !isObj(L.nodes) || !(L.sd > 0)) return;
+          const ks = L.id === 'unit' ? stateMemKeys([(st.keys || {}).unit]) : L.id === 'photo' ? stateMemKeys(st.fs) : [];
+          ks.forEach(k => parts.push([node(L, k), -kap / ks.length, 0, !!st.fix, ld(j, 1 / ks.length)]));
+        });
+    if (obs.length) parts.forEach(p => (p[4] = obs.map(o => -o.L * p[1])));
+    if (it >= 0) parts.push([lv('tp', [0, T.pace[0] * T.pace[0]]), 0, T.pace[1] || 0, false, ld(it, 1)]);
+    const kap = stateLink(T, 'X');
+    if (it >= 0 || kap) side(T.b, it, kap);
+    if (!E) return;
+    if (im >= 0) parts.push([lv('zh', [0, E.habit[0] * E.habit[0]]), 0, E.habit[1] || 0, false, ld(im, 1)]);
+    const kape = stateLink(T, 'EX');
+    if (im >= 0 || kape) side(E.b, im, kape);
+  }
+  // The sum m and the uncertainty V of a question's parts, each part's process noise in, each by its weight.
+  const stateEta = parts => parts.reduce((o, [x, sg, q]) => ({m: o.m + sg * x[0], V: o.V + sg * sg * x[1] + sg * sg * q}), {m: 0, V: 0});
+  // The chance of a right answer at sum m with uncertainty V.
+  const stateChance = (m, V, g, R = 1) => g + (1 - g) * R * sigm(m / Math.sqrt(1 + ST_LN * V));
+  // One answer on its parts, moved in place (a fixed part stays). Returns {e: the chance before the answer, m, V}.
+  // w: what the answer weighs: the answer counts as w of one, its surprise and its information both times w (a weighted
+  // likelihood); 1 by default. The room left for the response time's own part (REE-406), which gives it (stateScore).
+  // obs: the answer's other observations (stateObs: its seconds, its enlarging mark), each part's loadings on them its
+  // fifth entry (stateParts). None: the update above, byte for byte. With them, one joint update of every part:
+  //   D A (I - M B) g, the variances losing diag(D A M A' D), B = A' D A, M = W^1/2 (I + W^1/2 B W^1/2)^-1 W^1/2,
+  // D the parts' variances (their noise in), A their loadings (the answer's first: their sign), W the informations and g
+  // the surprises, each read before the answer. The seconds' surprise is Huber's (its tails clipped at ST_HUBER times
+  // the prediction's spread), their information 1 / sigma^2; the mark's is a logistic one's. When no part loads on two
+  // observations (every link at 0) the update splits into one per observation, the answer's being the one above, byte
+  // for byte. In the joint update, and on the parts of another observation, a variance keeps ST_VMIN at least (the
+  // fit's floor). Returns {e, m, V} and, with observations, o: [[the prediction, its variance]] of each.
+  const ST_HUBER = 1.345;
+  const ST_VMIN = 1e-4;
+  function stateStep(parts, ok, g, R = 1, w = 1, obs) {
+    const {m, V} = stateEta(parts),
+      s = sigm(m),
+      p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
+      d1 = (1 - g) * R * s * (1 - s),
+      gr = (w * (((ok ? 1 : 0) - p) * d1)) / (p * (1 - p)),
+      h = (w * (d1 * d1)) / (p * (1 - p)),
+      den = 1 + V * h,
+      O = Array.isArray(obs) ? obs : [];
+    if (!O.length) {
+      parts.forEach(([x, sg, q, fix]) => {
+        if (fix) return;
+        const v = x[1] + q;
+        x[0] = r4(x[0] + (sg * v * gr) / den);
+        x[1] = r4(v - (sg * sg * v * v * h) / den);
+      });
+      return {e: stateChance(m, V, g, R), m, V};
+    }
+    const n = O.length + 1,
+      A = parts.map(x => [x[1], ...O.map((o, j) => (Array.isArray(x[4]) && x[4][j]) || 0)]),
+      D = parts.map(x => x[0][1] + x[2]);
+    // each observation's prediction, its variance, surprise and information
+    const so = O.map((o, j) => {
+      let pr = o.base,
+        S = o.mark ? 0 : o.s2;
+      parts.forEach((x, i) => {
+        const a = A[i][j + 1];
+        if (!a) return;
+        pr += a * x[0][0];
+        S += a * a * D[i];
+      });
+      if (o.mark) {
+        const pe = Math.min(1 - 1e-9, Math.max(1e-9, sigm(pr)));
+        return {pr, S, g: o.y - pe, h: pe * (1 - pe)};
+      }
+      const u = (o.y - pr) / Math.sqrt(S);
+      return {pr, S, g: (Math.max(-ST_HUBER, Math.min(ST_HUBER, u)) * Math.sqrt(S)) / o.s2, h: 1 / o.s2};
+    });
+    const G = [gr, ...so.map(x => x.g)],
+      H = [h, ...so.map(x => x.h)],
+      B = G.map((_, j) => G.map((_, l) => A.reduce((t, a, i) => t + a[j] * a[l] * D[i], 0)));
+    if (!A.some(a => a.filter(x => x !== 0).length > 1)) {
+      parts.forEach((x, i) => {
+        if (x[3]) return;
+        const v = D[i],
+          j = A[i].findIndex((a, k) => k > 0 && a !== 0);
+        if (j < 0) {
+          x[0][0] = r4(x[0][0] + (x[1] * v * gr) / den);
+          x[0][1] = r4(v - (x[1] * x[1] * v * v * h) / den);
+          return;
+        }
+        const a = A[i][j],
+          dj = 1 + H[j] * B[j][j];
+        x[0][0] = r4(x[0][0] + (a * v * G[j]) / dj);
+        x[0][1] = r4(Math.max(ST_VMIN, v - (a * a * v * v * H[j]) / dj));
+      });
+    } else {
+      const Mx = stateGain(B, H),
+        BG = B.map(row => row.reduce((t, b, l) => t + b * G[l], 0)),
+        c = G.map((gj, j) => gj - Mx[j].reduce((t, x, l) => t + x * BG[l], 0));
+      parts.forEach((x, i) => {
+        if (x[3]) return;
+        const v = D[i],
+          a = A[i];
+        let dm = 0,
+          dv = 0;
+        for (let j = 0; j < n; j++) {
+          dm += a[j] * c[j];
+          for (let l = 0; l < n; l++) dv += a[j] * a[l] * Mx[j][l];
+        }
+        x[0][0] = r4(x[0][0] + v * dm);
+        x[0][1] = r4(Math.max(ST_VMIN, v - v * v * dv));
+      });
+    }
+    return {e: stateChance(m, V, g, R), m, V, o: so.map(x => [x.pr, x.S])};
+  }
+  // M = W^1/2 (I + W^1/2 B W^1/2)^-1 W^1/2 for the informations H (W = diag H): the matrix inside is symmetric and
+  // positive definite, so Gauss-Jordan needs no pivoting.
+  function stateGain(B, H) {
+    const n = H.length,
+      r = H.map(Math.sqrt),
+      K = B.map((row, j) => [...row.map((b, l) => (j === l ? 1 : 0) + r[j] * b * r[l]), ...row.map((b, l) => (j === l ? 1 : 0))]);
+    for (let c = 0; c < n; c++) {
+      const pv = K[c][c];
+      for (let l = 0; l < 2 * n; l++) K[c][l] /= pv;
+      for (let j = 0; j < n; j++) {
+        if (j === c) continue;
+        const f = K[j][c];
+        for (let l = 0; l < 2 * n; l++) K[j][l] -= f * K[c][l];
+      }
+    }
+    return K.map((row, j) => row.slice(n).map((x, l) => r[j] * x * r[l]));
+  }
+  // scoreAnswer's ability step under the state: the parts of q moved by its answer, then the Elo fields the rest of the
+  // engine reads (th, lt) written from them on the readers' scale, and the scale and the model's version (sc, sv) in the
+  // global level's record. Returns {th0, e}: the unit's ability before the answer, on the readers' scale, and the chance
+  // before the answer. The response time (rule L1): the state is switched on with the time observed and its links to the
+  // ability at 0, each link switching on only at a refit where its test passes (Pierre, 2026-12-08, REE-406 Q1: «ok»),
+  // so today's rtWeight weighs the Elo's steps only, never the state's. The time is observed beside the answer when the
+  // model has a time block (stateObs: its seconds, its enlarging mark), the links at the size the model gives; q.st.w,
+  // a weight on the answer itself (stateStep w), 1 without it.
+  function stateScore(P, q, s) {
+    const w = typeof q.st.w === 'number' && isFinite(q.st.w) && q.st.w >= 0 ? q.st.w : 1,
+      M = q.st.M,
+      G = P[LEVEL],
+      th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]),
+      obs = stateObs(M, q.st, q);
+    G.sc = stateSc(M);
+    if (typeof M.v === 'string' && M.v) G.sv = M.v;
+    const res = stateStep(
+      stateParts(q.st, P, q.t, q.from, true, 1, obs),
+      !!q.ok,
+      isFinite(q.k) ? 1 / q.k : 0,
+      typeof q.R === 'number' ? q.R : 1,
+      w,
+      obs
+    );
+    G.th = stateAb(P, LEVEL);
+    s.th = stateAb(P, q.t, q.from);
+    s.lt = G.th;
+    delete s.lv;
+    delete s.run;
+    return {th0, e: res.e};
   }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
@@ -12831,7 +13875,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // revealed after the answer: shown, never recognised); d0 (null: an answer that moves only the counts), fam, cf, look
   // (a boolean, or a function called after the offers are counted), R, Rc, df (taken by the ability steps' expectation
   // only); p, sec, timed, rt (true unless false: rtAdd records the seconds); z (a smaller fault's kind, weighed by
-  // partOf); th, only for a row logged before the scorer (its logged th). Returns {th0, dm, e, w, look, rw}: the
+  // partOf); th, only for a row logged before the scorer (its logged th); st, the player state's inputs (stateParts;
+  // switched off unless given: the ability then moves by the state, and th0 and e are its own). Returns {th0, dm, e, w,
+  // look, rw}: the
   // ability before the answer, the question's difficulty with memory and mix-ups, the expected success (logged e), the
   // progress weight, the look-alike test and the time weight. What only the game knows stays in quiz.js answer, what
   // only the log knows in replayProgress. domIn: q.dom false keeps the former moving average; a record with s.dp, or
@@ -12888,6 +13934,9 @@ const CORE_ = (function () { const module = {exports: {}};
     s[ok ? 'ok' : 'ko']++;
     s.streak = ok ? (s.streak || 0) + 1 : 0;
     if (!ok && q.c) (fx ? inc('fc', q.c) : faAdd(P, t, s.conf, q.c, 0), inc('conf', q.c));
+    // A record the state scored, scored now without it (its model not at hand): the Elo steps it from its th, which hold
+    // the state's values on the readers' scale, and the state's parts go, so every reader follows the steps (stateDrop).
+    if (!q.st && typeof q.d0 === 'number' && stateIn(P)) stateDrop(P);
     const scored = typeof q.d0 === 'number' && isFinite(q.d0),
       d0 = scored ? q.d0 : 0,
       fam = Number(q.fam) || 0,
@@ -12917,7 +13966,8 @@ const CORE_ = (function () { const module = {exports: {}};
       // The ability: the genus shown against the question's difficulty with the memory and the mix-ups, a right answer's
       // step weighed by its time against the player's earlier ones, net of its photos' time term (q.ti; 0 without).
       const rw = q.timed === false ? 1 : rtWeight(P[LEVEL], q.sec, k, ok, Number(q.ti) || 0);
-      eloStep(P, t, s, ok, dm - df, k, rw * zw, p, slopeOf(q), q.from);
+      // q.st (the player state, switched off: stateScore): the unit and the level then move together, below.
+      if (!q.st) eloStep(P, t, s, ok, dm - df, k, rw * zw, p, slopeOf(q), q.from);
       Object.assign(out, {th0, look, w, rw, e: 1 / k + (1 - 1 / k) * R * sigm(slopeOf(q) * (th0 - dm))});
     }
     // The global level: made at the first answer from the player's history (its counts hold this answer), then one step
@@ -12934,7 +13984,8 @@ const CORE_ = (function () { const module = {exports: {}};
       tk[rk] = (tk[rk] || 0) + 1;
       s.ty = (s.ty || 0) + 1;
     }
-    if (scored) {
+    if (scored && q.st) Object.assign(out, stateScore(P, q, s));
+    else if (scored) {
       eloStep(P, LEVEL, P[LEVEL], ok, dm - df, k, out.rw * zw, p, slopeOf(q));
       // One surprise counted once (docs/LEARNING.md "One surprise, counted once"): the genus shown takes the level as it
       // stands after this answer's step on it, so its levelMove carries only the level's moves from the other answers
@@ -13036,9 +14087,11 @@ const CORE_ = (function () { const module = {exports: {}};
   // x: t, c the unit shown and the one given ('' none); ok; k the plausible choices; chs the choices offered ([] typed); seen
   // the photos seen (a corallites hint left closed is none of them: unseen, named in hint only); fx a Find the X (the photo
   // tapped is no unit given); R, Rc the recalls of a comeback; like the unit a photo of the mimicry class resembles; z a smaller
-  // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti.
+  // fault's kind (a miss only); mq the mode logged (the format, fmtOf); timed false: no sec, no ti; rk the rank asked and
+  // zm the enlarging mark as logged (the time block's inputs of the state, with the photo files shown: stateObs).
   // model: unit (a unit's record), single (the one-view term), photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ
-  // (timed only), pfmt (the sheet's format offsets; none without it).
+  // (timed only), pfmt (the sheet's format offsets; none without it), state (the player state's inputs for x, null while the
+  // subject's state is off or its model is not served: stateParts st; none without it).
   // d0 is the seen photos' mean difficulty, plus single for one alone; df and dt the format's and the typed format's offsets;
   // mu and muc the genus offsets of the unit shown and given; from and cfrom the unit a record never answered starts from
   // (a fish species: its family; abilityOf), as the sheet's replay does (treeReplayGen).
@@ -13047,7 +14100,9 @@ const CORE_ = (function () { const module = {exports: {}};
       timed = x.timed !== false,
       F = model.pfmt ? model.pfmt() : null,
       gt = model.unit(t),
-      gc = model.unit(c);
+      gc = model.unit(c),
+      // the player state's inputs when the subject's state is on and the sheet serves its model (model.js stateQ), else none
+      st = model.state ? model.state(x) : null;
     return scoreIn({
       t,
       c,
@@ -13073,7 +14128,17 @@ const CORE_ = (function () { const module = {exports: {}};
       mu: model.genusDiff(t),
       ...(!ok && gc ? {muc: model.genusDiff(c)} : {}),
       ...(gt.from ? {from: gt.from} : {}),
-      ...(!ok && gc && gc.from ? {cfrom: gc.from} : {})
+      ...(!ok && gc && gc.from ? {cfrom: gc.from} : {}),
+      ...(st
+        ? {
+            st: {
+              ...st,
+              cell: fmtCell(x.mq, chs.length, seen.length, x.rk),
+              fs: seen.map(p => p.f),
+              ...(timed && (x.zm === 0 || x.zm === 1) ? {zm: x.zm} : {})
+            }
+          }
+        : {})
     });
   };
   // The record of a question scored by scoreAnswer (q after scoreIn, res its result): what quiz.js answer logs as sc.
@@ -13247,6 +14312,15 @@ const CORE_ = (function () { const module = {exports: {}};
       why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6c; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»), as the sea slugs' rules version 7 and the fish's 11: the corals' units are coral:genus:Acropora in the replay, the saved copies and the log it reads (every row of either spelling, a bare genus name included, is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 19,
+      at: '2026-12-08',
+      why: "The player state switched on (REE-395; Pierre, 2026-12-07 20:49 Manila, the rewrite's PRs 1 to 10; 2026-12-08 05:21, «ok, construis la mémoire photo puis active les deux»; REE-406 Q1, «ok»): every answer moves a mean and a variance per part on the player's side and on the pooled side, by one surprise, with the photo memory and the time observed, its links to the ability at 0 (core.js stateScore, stateStep; docs/LEARNING.md \"The player state\"), with the model the sheet serves (sv, Code.gs STATE_MODEL_); the readers read it on the photo ratings' scale (stateLv) and the level shown around the subject's typical level (eloShow). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'mcq3aw4'
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -13332,6 +14406,15 @@ const CORE_ = (function () { const module = {exports: {}};
       why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6b; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»), as the sea slugs' rules version 7: the fish's units are fish:family:Damselfishes, fish:genus:Naso, fish:species:s091 and fish:sciname:s091 in the replay, the saved copies and the log it reads (every row of either spelling, and of the first course's entries t01 to t63, is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 12,
+      at: '2026-12-08',
+      why: "The player state switched on, as the corals' rules version 19 (REE-395; Pierre, 2026-12-08 05:21 Manila, «ok, construis la mémoire photo puis active les deux»; REE-406 Q1, «ok»): every answer moves the state's parts by one surprise, the time observed with its links at 0, with the model the sheet serves (sv; no photo memory: the fish's fit has none). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'm13pdeql'
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -13384,6 +14467,14 @@ const CORE_ = (function () { const module = {exports: {}};
       at: '2026-12-02',
       why: "The species' hidden checklist (REE-27, Q395), as the fish's rules version 10: the replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another. No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
+    },
+    {
+      v: 9,
+      at: '2026-12-08',
+      why: "The player state switched on, as the corals' rules version 19 and the fish's 12 (REE-395; Pierre, 2026-12-08 05:28 Manila: «J'ai du mal à voir qu'est-ce qui justifierait de ne pas utiliser le nouveau moteur pour les limaces de mer»): their model is the coarser level above, the corals' and the fish's pooled, until their own answers estimate it (sv; no time block: the measure cannot tell). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null,
+      state: true,
+      sv: 'm1f46p06'
     }
   ];
   // A subject's rules versions (the corals' RVS, another subject's SUBJECTS replayed rvs) and the last of them (0: none).
@@ -13395,6 +14486,56 @@ const CORE_ = (function () { const module = {exports: {}};
   // Whether a replay under rules version rv of subject id reads the variant table (FISH_RVS vars): this device's answers
   // replayed on top of the sheet's then recompute a unit's variant groups left (vl) with them.
   const rvVars = (id, rv) => rvsOf(id).some(e => e && e.vars && e.v <= rv);
+  // The player state's switch (docs/LEARNING.md "The player state", its switch; docs/decisions/2026-12-08-player-state-served.md):
+  // a subject scores with the state from the rules version of its list that says state: true (rule D5: switching it on
+  // appends that entry, msg null, and the sheet replays every player's log under the state, the leaderboards with it,
+  // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
+  // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). Switched on by RVS 19, FISH_RVS 12
+  // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md); switched off again by a further entry of
+  // the subject's list that says state: false (the last entry that says either wins).
+  const rvState = (id, rv) =>
+    (L => !!L.length && L[L.length - 1].state === true)(rvsOf(id).filter(e => e && typeof e.state === 'boolean' && e.v <= rv));
+  const stateOn = id => rvState(id, rvOf(id));
+  // Whether any subject's rules switch it on (the app and the admin ask the sheet for the models only then).
+  const stateAny = () => SUBJECTS.some(S => stateOn(S.id));
+  // The model version a rules version of subject id runs (the sv of its last entry with state: true at or below rv; '' for
+  // none, or when a later one switched it off), and the model of models ({subject: M}) for it: only one whose own v is that version (a device holding the
+  // model of an earlier fit must not score or replay under a refit's rules version), else null.
+  const stateSv = (id, rv) =>
+    rvState(id, rv)
+      ? (L => (L.length && typeof L[L.length - 1].sv === 'string' ? L[L.length - 1].sv : ''))(
+          rvsOf(id).filter(e => e && e.state === true && e.v <= rv)
+        )
+      : '';
+  function stateModelOf(id, rv, models) {
+    const M = isObj(models) && isObj(models[id]) ? models[id] : null,
+      sv = stateSv(id, rv);
+    return M && (!sv || M.v === sv) ? M : null;
+  }
+  // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
+  // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
+  // script's reply is never read.
+  const STATE_SHEET = 275;
+  // The script whose light saves rebuild a record's photo memory entry by entry (delta.js dataPatch m, DZ_DEEP; rule D4):
+  // the app sends only the observations that changed from this version on (sync.js dzDeep), the memory whole with its
+  // record before. Changes nothing while no record holds a photo memory (the state switched off).
+  const DZ_SM_SHEET = 276;
+  // The script that serves each subject's time block in its model (M.t, Code.gs STATE_MODEL_; REE-406 lane T4) and
+  // replays with it (rule D4): a model from an older script's reply is read without one (stateServed), so a device reads
+  // the seconds and the enlarging mark only with the block the sheet's own replays read.
+  const STATE_TIME_SHEET = 278;
+  // The served models ({subject: M}) as an app reads them from a reply of script version v: none below STATE_SHEET; below
+  // STATE_TIME_SHEET each model without its time block (a new object, the models untouched); the models as served from it.
+  function stateServed(models, v) {
+    if (!isObj(models) || !(Number(v) >= STATE_SHEET)) return null;
+    if (Number(v) >= STATE_TIME_SHEET) return models;
+    const out = {};
+    Object.keys(models).forEach(s => {
+      const M = models[s];
+      out[s] = isObj(M) && 't' in M ? Object.fromEntries(Object.entries(M).filter(([k]) => k !== 't')) : M;
+    });
+    return out;
+  }
   // The gate floor (rule D4): a sheet script version confirmed live, never the version the app is built against (Pages
   // deploys on a push to main, the script only at its next self-update, so the build's VERSION can run ahead of the live
   // script). Confirmed live: the sheet's Deploy log shows that version deployed and a serving check OK (Pierre,
@@ -13485,13 +14626,57 @@ const CORE_ = (function () { const module = {exports: {}};
   // context_). Its keys in this order: v the selection policy version (model.js SEL_V), t the aim, ta the temporary aim,
   // r the route that chose the question (SEL_ROUTES), pp the planned prediction, pd the prediction as scored, wa an Again's
   // waiting age (answers since its mix-up), sa and sb the shadow selectors' choices [unit, chance], fb selector B's
-  // fallback (SEL_FBS), pl the pool's stamp. selCheck: the record as the sheet keeps it, each key checked, an unknown one
-  // left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps no s,
-  // the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  const SEL_KEYS = ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl'],
+  // fallback (SEL_FBS), pl the pool's stamp. The bracket served (model.js SERVE, bracketPick) adds: tb its target when the
+  // running balance moved it off the aim in force, of the chances of the question's offers (SEL_OFS at most, the first the
+  // one draw's own, which is the baseline rule's question), bf why no offer was in the band (SEL_FBS), and, when the
+  // baseline rule would have served an Again or a duel proposed before, s0 that question [unit, chance] and r0 its route.
+  // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
+  // entry an offer in of's order, each offer's observation tag, its share of the weight left when drawn, its chance to be
+  // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
+  // selCheck: the record as the sheet keeps it, each key checked, an
+  // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
+  // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
+  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
+    SEL_OFS = 6,
     SEL_MAX = 400;
+  // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
+  // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
+  // observation tags joined, each offer's share of the weight still left when it was drawn (its chance to be drawn then,
+  // the factor the chance of the offers multiplies) and their chances to be served given them (each to 4 significant
+  // digits, no leading 0, by commas; the first rows have 3, which read the same), one memory bucket digit an offer, then c
+  // on a calibration question: "k3f9a01xzqp0c7d .4123,.2331,.1809 .8894,.1106,0 010". One key, about half the characters of
+  // six (the answer's stored queue: tools/answercost-budget.json; docs/decisions/2026-12-07-selection-record-generator.md).
+  const genNum = x => {
+    const t = String(Number(Number(x).toPrecision(4)));
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  const genPack = (gen, sv) =>
+    [
+      ...(gen.gv === 1 ? [] : [gen.gv]),
+      gen.ob.join(''),
+      gen.si.map(genNum).join(','),
+      sv.map(genNum).join(','),
+      gen.mb,
+      ...(gen.cq ? ['c'] : [])
+    ].join(' ');
+  // g read back: {gv, ob, si, sv, mb, cq}, or null when it does not check (SEL_OFS offers at most, as many in each field). A
+  // chance reads at any number of digits up to 10 characters, so the 3-digit rows and the 4-digit ones both read.
+  function genRead(g) {
+    if (typeof g !== 'string' || g.length > 200) return null;
+    const f = g.split(' '),
+      gv = /^[1-9][0-9]?$/.test(f[0]) ? Number(f.shift()) : 1;
+    if (f.length !== 4 && !(f.length === 5 && f[4] === 'c')) return null;
+    const n = f[0].length / 5,
+      nums = t =>
+        t.split(',').map(x => (/^[0-9.e-]{1,10}$/.test(x) && isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= 1 ? Number(x) : NaN)),
+      si = nums(f[1]),
+      sv = nums(f[2]);
+    if (!Number.isInteger(n) || n < 1 || n > SEL_OFS || !/^[0-9a-z]+$/.test(f[0]) || !new RegExp(`^[0-3]{${n}}$`).test(f[3])) return null;
+    if (si.length !== n || sv.length !== n || [...si, ...sv].some(isNaN)) return null;
+    return {gv, ob: f[0].match(/.{5}/g), si, sv, mb: f[3], cq: f.length === 5 ? 1 : 0};
+  }
   function selCheck(x) {
     if (!isObj(x)) return null;
     const chance = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1,
@@ -13502,10 +14687,16 @@ const CORE_ = (function () { const module = {exports: {}};
         v: v => Number.isInteger(v) && v >= 1 && v <= 9999,
         t: chance,
         ta: chance,
+        tb: chance,
         r: v => SEL_ROUTES.includes(v),
         pp: chance,
         pd: chance,
         wa: count,
+        of: v => Array.isArray(v) && v.length >= 1 && v.length <= SEL_OFS && v.every(chance),
+        g: v => !!genRead(v),
+        bf: v => SEL_FBS.includes(v),
+        s0: pick,
+        r0: v => SEL_ROUTES.includes(v),
         sa: pick,
         sb: pick,
         fb: v => SEL_FBS.includes(v),
@@ -13518,6 +14709,8 @@ const CORE_ = (function () { const module = {exports: {}};
       if (!ok[k](x[k])) return null;
       o[k] = Array.isArray(x[k]) ? x[k].slice() : x[k];
     }
+    // as many offers in g as in of
+    if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -13583,13 +14776,18 @@ const CORE_ = (function () { const module = {exports: {}};
   // the answer log, in time order, with today's rules, every answer through scoreAnswer. rows: the answer log (the
   // sheet's readAnswers rows, Code.gs rowOf_, or the app's own through logRow: [id, time ms, genus shown, answered,
   // right 0|1, mode, photos, expected e, ability th, new photos, choices, (11: unused here), seconds (null without),
-  // (13 to 21: unused here), the scoring record (LOG_SC: scoreRec, null without)]). o: gen (the units: look-alikes
+  // the enlarging mark (13: 0 or 1, null without), (14 to 17: unused here), the rank asked (18: logRank), (19 to 21:
+  // unused here), the scoring record (LOG_SC: scoreRec, null without)]; the mark and the rank are read by the player
+  // state's time block only, o.state). o: gen (the units: look-alikes
   // look, family fam), mem (?stats=1 mem; the prior without), conf (?stats=1 conf), since ({id: time ms}: only the
   // answers after a reset), memory false (no photo memory) and time false (no response time) for a what-if, fmt
   // (?stats=1 fmt, for a row without a scoring record; one with it replays its own o), start ({id: player}: a replay to
   // go on from, as returned here, the sheet's with this device's unconfirmed answers on top; copied, never changed),
-  // onAnswer(row, {d, fam, cf, k, w, look}), dom false (the moving average instead of the bar), gd (the genus offsets
-  // for rows logged without them), vars (the variant table), starts (the first-launch records by player). Returns {id:
+  // onAnswer(row, {d, fam, cf, k, w, look, e, th}: e and th the chance and the ability before the answer), dom false (the
+  // moving average instead of the bar), gd (the genus offsets for rows logged without them), vars (the variant table),
+  // starts (the first-launch records by player), state (the player state in place of the Elo steps, switched off: no
+  // served replay passes it; {M, keys(row), ph(row): the row's memory keys, its photos without it, fix}, ability.js
+  // stateParts). Returns {id:
   // {P: {unit: {dp, ds, ok, ko, h, ps, off, conf, u, th, lt, vr, streak, at, du, lx, lm, bx}, '~level': {ok, ko, th, vr,
   // at, rt}}, n, used, rep}}: pg in place of dp and ds with dom false or from a start record that holds one; u the
   // answers that moved the bar, du a look-alike duel won, lx the last miss on it shown or given, lm the last that took
@@ -13673,6 +14871,81 @@ const CORE_ = (function () { const module = {exports: {}};
   function startPriorAt(rec, t) {
     const {ch, ez} = startStateAt(startEventsOf(rec), t);
     return ez ? startVars(ez[0]).p : ch ? startVars(ch[0]).p : 0;
+  }
+  // The first-launch answer in force at time t, as startPriorAt reads it ('' for none): the player state's root starts
+  // from its prior (ability.js stateRoot).
+  function startChoiceAt(rec, t) {
+    const {ch, ez} = startStateAt(startEventsOf(rec), t);
+    return ez ? String(ez[0]) : ch ? String(ch[0]) : '';
+  }
+  // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
+  // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
+  // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
+  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
+  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
+  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
+  // first record of a file winning.
+  function statePhotoMap(docs) {
+    const out = {};
+    const walk = x => {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (!isObj(x)) return;
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
+        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+      Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
+    };
+    (docs || []).forEach(walk);
+    return out;
+  }
+  // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b); the rest as it is. A
+  // new object, the models untouched.
+  function stateModelsAsk(models, ask) {
+    if (!isObj(models)) return models;
+    const out = {};
+    Object.keys(models).forEach(s => {
+      const M = models[s],
+        units = B =>
+          (Array.isArray(B) ? B : []).map(L =>
+            L && L.id === 'unit' && isObj(L.nodes)
+              ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
+              : L
+          );
+      out[s] = !isObj(M)
+        ? M
+        : {
+            ...M,
+            b: units(M.b),
+            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {})
+          };
+    });
+    return out;
+  }
+  // The state option of a replay of subject id under rules version rv (replayProgress o.state): stateOpt of the subject's
+  // served model (models: {subject: M}, Code.gs STATE_MODEL_, the ?stm=1 reply) when that version switches the state on
+  // (rvState), else undefined: the Elo, the replay as it was. Every replay of a subject's log takes it (the sheet's
+  // rplMake_ and its leaderboards, the device's answers on top, the admin's), so they all score as the game does.
+  // The model must be the one that rules version names (stateModelOf): another fit's gives none.
+  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && stateModelOf(id, rv, models) ? stateOpt(models[id], pm) : undefined);
+  function stateOpt(M, pm, fix = true) {
+    const P = isObj(pm) ? pm : {},
+      rec = f => (Array.isArray(P[f]) ? P[f] : []),
+      split = x =>
+        String(x || '')
+          .split(/\s+/)
+          .filter(Boolean);
+    return {
+      M,
+      fix,
+      keys: r =>
+        stateKeys(
+          String(r[2]),
+          fmtOf(String(r[5] || ''), split(r[10]).length),
+          split(r[6]).map(f => rec(f)[0])
+        ),
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+    };
   }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
   const startWt = x => (x && typeof x.wt === 'number' ? x.wt : (x && x.t) || 0);
@@ -13908,6 +15181,23 @@ const CORE_ = (function () { const module = {exports: {}};
           const df = fmtOff(fmt, fmtOf(mode, chs.length));
           Object.assign(q, {d0: d, fam: memory ? fam : 0, cf, th, df, look: () => chs.some(x => lookOf(pl.P, t, x))});
         }
+        // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
+        // row's pooled nodes (keys) and what its photo memory is of (ph: the photos shown, unless the caller names their
+        // observation), the levels being data.
+        // c: the first-launch answer in force at this answer (startChoiceAt), where the root starts (stateRoot). The time
+        // block's inputs (ability.js stateObs): the format cell of its time (fmtCell: the mode, the choices, the photos,
+        // the rank asked), the photo files shown and the enlarging mark as logged (0 or 1; blank: none).
+        if (o.state && q.d0 !== null)
+          q.st = {
+            M: o.state.M,
+            keys: o.state.keys ? o.state.keys(r) : {},
+            ph: o.state.ph ? o.state.ph(r) : fs,
+            c: startChoiceAt(own(starts, id), r[1]),
+            fix: !!o.state.fix,
+            cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),
+            fs,
+            ...(r[13] === 0 || r[13] === 1 ? {zm: r[13]} : {})
+          };
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
@@ -13919,7 +15209,7 @@ const CORE_ = (function () { const module = {exports: {}};
         fs.forEach(f => seen.add(f));
         if (replayable) {
           pl.used++;
-          if (o.onAnswer) o.onAnswer(r, {d: q.d0, fam: q.fam, cf: q.cf, k, w: res.w, look: res.look});
+          if (o.onAnswer) o.onAnswer(r, {d: q.d0, fam: q.fam, cf: q.cf, k, w: res.w, look: res.look, e: res.e, th: res.th0});
         }
         pl.P[LEVEL].at = r[1];
         s.at = r[1];
@@ -13952,11 +15242,22 @@ const CORE_ = (function () { const module = {exports: {}};
       );
     return out;
   }
-  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt}) as a replay row for
-  // player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay (sync.js).
-  // The seconds rt at index 12 and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows (11, their
-  // anonymous flag, and 13 to 21, enlarged to species shown, unused here: null), and the answer's id at LOG_RID (24), as
-  // the tab keeps it (its first 20 characters), so the replay counts it once.
+  // The rank asked of an answer as the Answers tab holds it (Code.gs logAnswers_ rank; column Rank): its rk when a word of
+  // 1 to 20 lower-case letters (its first 20 characters), else the rank of its subject sid (SUBJECTS rank; blank: the
+  // corals', as an unlabelled row). The replay rows put it at index 18 (logRow, Code.gs rowOf_), where the player state's
+  // time block reads it for the answer's format cell.
+  const logRank = (rk, sid) =>
+    (x => (/^[a-z]{1,20}$/.test(x) ? x : (SUBJECTS.find(S => S.id === (String(sid || '') || SUBJECTS[0].id)) || {}).rank || ''))(
+      String(rk == null ? '' : rk).slice(0, 20)
+    );
+  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt, zm, s, rk}) as a replay
+  // row for player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay
+  // (sync.js). The seconds rt at index 12, the enlarging mark zm at 13 (1 or 0 as the tab's Enlarged holds it, null
+  // without), the rank asked at 18 (logRank) and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows
+  // and Code.gs rowOf_ (11, the readAnswers rows' anonymous flag, and 14 to 17 and 19 to 21, unused here: null), and the
+  // answer's id at LOG_RID (24), as the tab keeps it (its first 20 characters), so the replay counts it once. The mark
+  // and the rank are the inputs the live game gives the player state's time block (scoreInputs zm, rk), so a replay of
+  // the device's own answers reads what the game read.
   const logRow = (a, id) => [
     id,
     Date.parse(a.t) || 0,
@@ -13971,7 +15272,10 @@ const CORE_ = (function () { const module = {exports: {}};
     String(a.ch || ''),
     null,
     typeof a.rt === 'number' ? a.rt : null,
-    ...new Array(LOG_SC - 13).fill(null),
+    a.zm === 1 || a.zm === true ? 1 : a.zm === 0 || a.zm === false ? 0 : null,
+    ...new Array(18 - 14).fill(null),
+    logRank(a.rk, a.s),
+    ...new Array(LOG_SC - 19).fill(null),
     scoreRec(a.sc),
     ...new Array(LOG_RID - LOG_SC - 1).fill(null),
     a.id ? String(a.id).slice(0, 20) : ''
@@ -13984,12 +15288,15 @@ const CORE_ = (function () { const module = {exports: {}};
   // dl, ro, cor); a unit the log has no answer on keeps the saved record only if it counts no answer either; LEVEL, the
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt'];
+  // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
+  // model's version (sc, sv), the pace and the enlarging habit (tp, zh), and a unit's part (st, REPLAYED); a replay under
+  // the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx'];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx', 'st'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},
@@ -14731,6 +16038,10 @@ const CORE_ = (function () { const module = {exports: {}};
     flatUnits,
     slateOf,
     gameOf,
+    COURSE_FILE,
+    courseLacks,
+    withCourse,
+    courseLoad,
     lectureGroup,
     starRefs,
     starAfter,
@@ -14819,10 +16130,42 @@ const CORE_ = (function () { const module = {exports: {}};
     replayAdopted,
     replayBase,
     logRow,
+    logRank,
     ELO,
     abilityOf,
     levelMove,
     eloStep,
+    stateParts,
+    stateEta,
+    stateChance,
+    stateStep,
+    stateObs,
+    stateLink,
+    ST_LN,
+    stateTh,
+    stateAb,
+    stateSc,
+    stateLv,
+    stateRoot,
+    stateKeys,
+    stateQuestion,
+    stateOpt,
+    stateFor,
+    stateModelsAsk,
+    statePhotoMap,
+    startChoiceAt,
+    obsKey,
+    eloShow,
+    ELO_SHOW,
+    rvState,
+    stateOn,
+    stateAny,
+    stateSv,
+    stateModelOf,
+    STATE_SHEET,
+    STATE_TIME_SHEET,
+    stateServed,
+    DZ_SM_SHEET,
     RV_CARD,
     RV_SORRY,
     RVS,
@@ -14836,6 +16179,8 @@ const CORE_ = (function () { const module = {exports: {}};
     SEL_FBS,
     SEL_MAX,
     selCheck,
+    genPack,
+    genRead,
     ctxOf,
     ansFmtOf,
     ctxRec,
@@ -15202,6 +16547,7 @@ const CORE_ = (function () { const module = {exports: {}};
     sameText,
     dataDelta,
     dataPatch,
+    DZ_DEEP,
     rowsPack,
     rowsUnpack
   };

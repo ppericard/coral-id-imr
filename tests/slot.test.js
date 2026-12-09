@@ -451,7 +451,8 @@ test('every Playwright launch in tests/ and tools/ takes the slot; the heavy too
       'memreplay',
       'studies/q316/checks',
       'studies/q316/replay2b',
-      'studies/sharefree/arm'
+      'studies/sharefree/arm',
+      'studies/ree395/rewrite-pr5/timeprep'
     ],
     py: [
       'photo_metrics',
@@ -464,7 +465,8 @@ test('every Playwright launch in tests/ and tools/ takes the slot; the heavy too
       'fetch_approved',
       'studies/q316/fit',
       'studies/q316/gibbs',
-      'studies/q316/run'
+      'studies/q316/run',
+      'studies/ree395/rewrite-pr5/timefit'
     ]
   };
   for (const [ext, L] of Object.entries(guarded))

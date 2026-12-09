@@ -36,7 +36,7 @@ from datajson import dump, load  # noqa: E402  (the one writer of data.json's la
 import genera  # noqa: E402  (the game genera as core.js gameOf)
 import inat  # noqa: E402  (the one paced, retried iNaturalist client)
 
-API = "https://api.inaturalist.org/v1/"
+API = inat.V2  # API v2 (REE-122); `fields=` says what a reply holds (the counts below are `total_results`, no field)
 CNIDARIA = 47534  # Millepora is a hydrozoan and Heliopora an octocoral: not under Scleractinia
 NEAR = "lat=9.19&lng=123.26&radius=40&verifiable=true"
 
@@ -49,9 +49,9 @@ def _get(path):
 
 def taxon(name, inactive=False):
     """The taxon id named exactly `name` inside Cnidaria, or None. inactive: also a name iNaturalist no longer uses
-    (its observations have moved to the current name, so it adds none, but it is not mistaken for a plain word)."""
-    q = {"q": name, "per_page": 30, **({"is_active": "any"} if inactive else {})}
-    rs = _get("taxa?" + urllib.parse.urlencode(q))["results"]
+    (its observations have moved to the current name, so it adds none, but it is not mistaken for a plain word): the
+    active taxa first, then the inactive ones (v2 has no is_active=any: two requests, inat.taxa_search)."""
+    rs = inat.taxa_search(inat.get, urllib.parse.urlencode({"q": name}), "id,name,ancestor_ids", inactive=inactive)
     ids = [t["id"] for t in rs if t["name"] == name and CNIDARIA in (t.get("ancestor_ids") or [])]
     return ids[0] if ids else None
 

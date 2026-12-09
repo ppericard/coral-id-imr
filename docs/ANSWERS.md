@@ -2958,3 +2958,80 @@ his remarks that answer no question are left out (the report keeps them).
   08:05-08:07 entry above (the grid), whose rubric it judges on. Applied: REE-386, the rubric PR #1749
   (`judging/GRID.md`, `judging/BRIEF.md` "Ease: 1 to 5", `tools/fish_judge.py` `RUBRICS`,
   `docs/decisions/2026-12-03-coral-ease-grid.md`); the passes are their own PRs under rule P7.
+
+## 2026-12-04
+
+- **15:24, mode pilote (REE-312).** To the new integrator session: «You are the new integrator, in pilot mode for
+  now». Decided: the work mode is pilote (docs/INTEGRATOR.md "Work modes"), until Pierre switches it; it replaces the
+  mode auto of 2026-12-01 13:48. Applied: the git-ignored `.claude/work-mode` (`tools/mode.py`, the mode's home since
+  #1801; no STATUS line), Linear REE-312.
+- **15:33, the `release` ruleset (REE-72).** To the integrator's proposal «REE-72 : un ruleset sur la branche release»:
+  «Existe déjà....». Checked by the integrator through the GitHub REST API (2026-12-04): a ruleset "release" on
+  `refs/heads/release`, active, with the rules `deletion` and `non_fast_forward`, as `main`'s; this is the ruleset he
+  reported done on 2026-11-27 10:53 («fait»). Not decided by this answer: the narrower ruleset that would restrict
+  updates of `release` to the merge identity, which stays open in docs/SECURITY.md. Applied: docs/SECURITY.md,
+  docs/HANDOVER.md "Protect main" item 3, Linear REE-72.
+- **15:33, Q459 (REE-229, P2a after its one-week trial: option 2).** «ok» to the integrator's recommendation, option 2
+  of the day-7 report (REE-229 comment of 2026-12-03 23:38 UTC). Decided: for agents that open a PR, the agent builds,
+  tests, opens a ready PR, asks `@codex review` and hands back at once; the integrator resumes the same agent
+  (`SendMessage`) on a finding, a red check or a conflict, and names a replacement from the issue, PR and head only if
+  the agent cannot be resumed; subagents still never merge and every merge gate is unchanged. With two additions: (a)
+  the queue's skip and a red train are the notice, and the integrator sends each to the author at the same check-in;
+  (b) each resume and each replacement gets one line on the issue. It ends the trial of 2026-11-26 17:40 (integrator's
+  reading). Applied:
+  AGENTS.md "Working mode", docs/INTEGRATOR.md "Habits", tools/agent-brief.md "Push and review" and "Report",
+  docs/decisions/2026-12-04-hand-back-at-pr-open.md, Linear REE-229.
+- **15:33, Q460 (REE-31 step 3: the storage and the migration of roles and assignments).** «ok» to the recommendations
+  of the REE-31 comment of 2026-12-04 02:34 UTC (10:35 Manila). Decided: Q1 (A), two new tabs, `Role defs` (Role id,
+  Name, Rights, Added) and `Assignments` (Group or Account, Role, Scope, Since, Code hash), the old Rights column and
+  the Roles tab's rows kept and read by nothing; Q2 (A), the admin list stays in the Roles tab, apart from roles; Q3,
+  Manager is fixed (not editable or deletable), and a group holding `grant` without exactly Manager's rights is
+  migrated to a normal role with its exact rights; Q5b, yes, a role may be given to one person, with Audit rows; Q7,
+  the migration writes the Audit rows `role <id> (migration)`, `assign <role> <holder> (migration)` and one
+  `snapshot (migration)` per account holding a right. Q4, Q5a and Q6 stay the integrator's calls as that comment
+  writes them. Applied: docs/decisions/2026-11-26-roles-groups-assignments.md (amendment), Linear REE-31; the build of
+  step 3 is proposed to him in mode pilote before it starts.
+- **15:33, Q461 (REE-265, round 2 of the incremental state).** «ok» to (a′) one log with a send cursor instead of two
+  copies, inside the blocks move, and (b′) the hold's fold over each save's own rows now, rather than with Q352, kept
+  in a new tab (as recommended in #1776's note). Applied: Linear REE-265; the build is proposed to him in mode pilote
+  before it starts.
+- **15:33, the pilote proposal and the clean-up lists.** To the integrator's numbered pilote proposal of nine tasks:
+  «ok». To the 17 branches with no PR: «A faire» (integrator's reading, as the REE-72 comment of 15:36 records it: an
+  inventory of them now; a deletion comes back to him with the list). To the three outdated stack items: «A mettre à
+  jour». To the docs past their size mark: «Probablement une grosse passe globale de nettoyage / homogénéisation à
+  faire», an observation with "probablement", recorded as said and not a decision: no pass is decided or scheduled by
+  it. Applied: no doc change (the integrator's launches in mode pilote, Linear REE-312 and REE-72).
+
+## 2026-12-05
+
+- **19:12, the per-player reserve never at the game's expense (REE-248, Q463).** «la réserve elle était calculée pour
+  chaque joueur. C'est pas une réserve commune … La réserve ne doit jamais impacter le jeu. Si on n'a pas assez de
+  photos, au moment de l'examen, on prendra des photos qui ont été peu vues.» A confirmation of the principle of option
+  A of docs/reviews/2026-12-04-reserve-from-the-exams.md (chosen by the integrator, 2026-12-04 12:43): the reserve is
+  per player, practice takes a species' reserved photos back once it has no other new photo of it, and an exam short of
+  them takes the least seen. Q463 was posed but already settled by his words of 2026-11-23 19:23 (amended by none).
+  Applied: docs/decisions/2026-12-05-reserve-take-back.md, docs/spec/reserve.md, docs/LEARNING.md "The reserve in the
+  game" (the take-back, PR 1 of REE-248); the reserve's size is PR 2.
+
+## 2026-12-07
+
+- **14:05, Heliofungia's two species (REE-397, questions (a)-(d) of
+  docs/reviews/2026-12-05-heliofungia-two-species.md).** (a) «ok»: storage B, one new optional genus field plus one
+  "both at Dauin" line in the IMR instance's layer. (b) «ok»: T1, IMR's ID tips stay verbatim with our sourced line
+  under them. (c) «oui!»: the warning replaces the decisive line on the feedback, plus a once-per-account card showing
+  both species side by side (PR 2 of REE-397). (d) «oui»: the reading of Dauin's tips and the general tips confirmed.
+  On the box: «Oui, et il faut aussi les photos des 2 espèces sur la fiche du coup. Une description en texte c'est pas
+  très parlant, des photos c'est mieux»: the genus sheet's box shows one photo of each species beside its line.
+  Applied: docs/decisions/2026-12-07-species-notes.md, docs/spec/data.md "Species notes", `tools/species_notes.json`
+  (PR 1 of REE-397: the field, its writer, the sheet's box, the line under the tips, the plain sentence, `sum` and the
+  Fungia pair line); the feedback and the card are PR 2.
+
+## 2026-12-08
+
+- **05:17, the multiple-testing correction of the engine rewrite's offline fit (REE-395, PR 5).** Pierre had raised
+  that Holm's correction ignores the dependence between the tests: «les approches très naïves qui tiennent pas compte
+  de la dépendance entre les variables … auront tendance à casser complètement les effets». On the integrator's
+  proposal (Westfall and Young's step-down max-T over the fit's own sign-flip patterns of the players): «ok pour max-T,
+  relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
+  step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
+  and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).

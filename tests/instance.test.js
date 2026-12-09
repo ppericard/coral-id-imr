@@ -548,6 +548,7 @@ test('coral: the layer holds imrg, each genus’s n, ig, imr, mn, slides and ID 
   Object.entries(CL.gen).forEach(([g, x]) => {
     const keys = ['n', 'ig', 'imr', 'mn'];
     if (RAW.gen[g].sl) keys.push('sl', 'qt', ...(RAW.gen[g].rsl ? ['rsl'] : []));
+    if (x.qn) keys.push('qn');
     assert.deepStrictEqual(Object.keys(x), keys, g);
   });
   assert.deepStrictEqual(Object.keys(CL).sort(), ['_doc', 'gen', 'imrg', 'pairs', 'slate']);
@@ -844,7 +845,7 @@ print(json.dumps([
 });
 
 test('course: datajson.dump() is the one writer of the layer file and data.json; load() lays the layer on; the real files are untouched', () => {
-  const real = ['tools/instances/imr/course.json', 'data.json'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const real = ['instances/imr/course.json', 'data.json'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
   const out = JSON.parse(
     py(`import contextlib, io, os, shutil, tempfile, types
 from pathlib import Path
@@ -852,7 +853,7 @@ import instance, datajson
 sys.modules['tree_section'] = types.SimpleNamespace(write=lambda s: None)
 tmp = tempfile.mkdtemp()
 lp, dp = Path(tmp) / 'course.json', os.path.join(tmp, 'data.json')
-shutil.copy('tools/instances/imr/course.json', lp)
+shutil.copy('instances/imr/course.json', lp)
 shutil.copy('data.json', dp)
 real = instance.layer_path
 instance.layer_path = lambda subject, inst=None: lp if subject == 'course' else real(subject, inst)
@@ -925,20 +926,21 @@ print(json.dumps(out))`)
   assert.deepStrictEqual(out[7], [out[7][0], out[7][0], out[7][0], RAW.course.Acropora.length - 1]);
   assert.deepStrictEqual(out[8], [34, ['imrl-p8_i2']]);
   assert.deepStrictEqual(
-    ['tools/instances/imr/course.json', 'data.json'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')),
+    ['instances/imr/course.json', 'data.json'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')),
     real,
     'the sandbox never touches the real files'
   );
 });
 
-// The inputs about the lecture photos alone are the IMR layer's, beside course.json and imr_sources.json (REE-294 (b): the
+// The inputs about the lecture photos alone are the IMR layer's, beside imr_sources.json in the layer's tools folder (the
+// course file itself is served, from instances/imr/) (REE-294 (b): the
 // lecture photos' references in their own file in the IMR layer, traced photos included; decision record
 // docs/decisions/2026-11-26-lecture-inputs-layer.md): the traced photos' frames, the lecture's comparison list, and the
 // first build's view and extra-photo lists. Moving them changes no built file: each tool that reads one, run in its check
 // mode, finds data.json, data/excluded.json and the course layer as they are.
 const LECTURE_INPUTS = ['imr_frames.json', 'lecture_cmp.tsv', 'course_views.txt', 'lecture_more.tsv'];
 test('course: the lecture photos’ inputs are the IMR layer’s, none left in tools/; the tools that read them change no built file', () => {
-  const dir = path.dirname(INST.layer.course);
+  const dir = path.dirname(INST.layer.coral);
   for (const f of LECTURE_INPUTS) {
     assert.ok(fs.existsSync(path.join(ROOT, dir, f)), `${dir}/${f}: in the IMR layer`);
     assert.ok(!fs.existsSync(path.join(ROOT, 'tools', f)), `tools/${f}: not left in the shared tools`);

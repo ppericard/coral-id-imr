@@ -273,6 +273,42 @@
     "genus"
    ],
    "note": "Short oval disc, axial furrow not clear: Fungia or Lobactis possible"
+  },
+  "ctenactis-cand-771874962": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "ctenactis-cand-771874972": {
+   "view": "macro",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt"
+  },
+  "ctenactis-cand-771874981": {
+   "view": "macro",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "ctenactis-cand-771851822": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "ctenactis-cand-771851860": {
+   "view": "macro",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "ctenactis-cand-771851870": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }
