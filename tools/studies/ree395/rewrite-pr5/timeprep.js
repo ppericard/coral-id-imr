@@ -16,7 +16,7 @@
 //   judged    PR 6's judged rows: a row its fit reads, with a logged Expected and a scoring record
 //   sec, enl  the seconds (0.1 s, at most 600; null without) and the enlarging mark (1, 0, null when not logged)
 //   cell      the format cell of the answer's time (core.js fmtCell: the game, the format, the photos shown, the rank)
-//   ph        the photos shown; ms the answer's time (the order only)
+//   ph        the photos shown of the unit asked (prep.js keyPhotos: a Find the X's tile); ms the answer's time (the order only)
 //   ps        the state's chance before the answer (PR 6's build without the practice curve), the pooled side fitted
 //             on the other players and the two process noises estimated on them, for a test player; null otherwise
 // and, per subject: the test players, each one's fold (PR 6's "pure" fit of the others) and its two process noises, and
@@ -86,7 +86,8 @@ const out = {v: 1, first: Math.min(...B.bo.keys()), last: Math.max(...B.bo.keys(
       v = B.rw.get(x.r) || [],
       mode = b[4] || '',
       ch = words(b[10]),
-      ph = words(b[5]),
+      shownPh = words(b[5]),
+      ph = P5.keyPhotos(mode, shownPh), // the photos of the unit asked: a Find the X's tile (prep.js keyPhotos)
       k = C.kOf(mode, b[10] || ''),
       sc = x.row[C.LOG_SC] ? C.scoreRec(x.row[C.LOG_SC]) : null,
       sec = num(b[11]),
@@ -99,7 +100,7 @@ const out = {v: 1, first: Math.min(...B.bo.keys()), last: Math.max(...B.bo.keys(
       t,
       from: (gen[t] || {}).from || null,
       fmt: x.fmt,
-      cell: C.fmtCell(mode, ch.length, ph.length, v[1] || ''),
+      cell: C.fmtCell(mode, ch.length, shownPh.length, v[1] || ''),
       k: isFinite(k) ? k : null,
       y: x.y,
       sp: x.sp,
