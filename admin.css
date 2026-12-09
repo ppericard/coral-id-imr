@@ -3997,7 +3997,7 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
   border-color: var(--ink);
   color: var(--ink);
 }
-.adm-chip.adm-cauto.off {
+.adm-chip.adm-cauto.low {
   border-color: var(--warn);
   color: var(--ink);
   background: color-mix(in srgb, var(--warn) 18%, var(--surface));
@@ -4528,7 +4528,7 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
   color: var(--muted);
   font-size: var(--fs-xs);
 }
-.adm-af.off {
+.adm-af.low {
   color: var(--bad);
   font-weight: 600;
 }

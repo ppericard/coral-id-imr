@@ -3065,3 +3065,14 @@ his remarks that answer no question are left out (the report keeps them).
   without it still blocks: «ok». Decides: a vision-based identification counts as its person among two people, and is
   no disagreement against the expert; any other disagreement blocks him. Applied: `tools/fetch_local.py`
   `confirmed_line`, docs/decisions/2026-12-09-taxon-counts-when-confirmed.md (#1850).
+- **20:46, nothing the judging decided waits for his checks (REE-357), applying 2026-11-30 09:41 (3).** On the
+  corals' automatic add being off (keep agreement 0 of 11, every comparison one of his corrections, none of the 105
+  Checks answered; the integrator's brief): «La règle sur laquelle on était arrivé, c'était que par défaut, tout rentrait … une fois que ça
+  passait par le jugement, tout rentrait de manière automatique. Si on passe tous les critères qui permettent que ça
+  rentre automatiquement. Et que si j'ai le temps, et seulement si j'ai le temps, de vérifier de temps en temps … la
+  page review … qui permettrait d'affiner et d'améliorer la calibration de l'agent de jugement. Mais là, c'est pas
+  normal en fait qu'il y ait des trucs qui bloquent comme ça.» Decides nothing new: it confirms the 11-30 answer (a field
+  under its threshold is flagged, never switched off) and, with R2 (the Checks stay until the Reviews page feeds the
+  agreement), that a Check holds nothing back: a sure add drawn as a Check is applied, his later answer still counted.
+  Applied: `autosort.js` `autoState`, `treeRun`, `autoAnswer`; `admin.js` `autoRun`, `autoBlock`;
+  docs/decisions/2026-11-30-reviews-page.md "Applied", docs/spec/admin-photos.md "Checks", "Thresholds".

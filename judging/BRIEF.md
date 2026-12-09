@@ -320,10 +320,11 @@ him in his draft, exactly as his own clicks would, and goes to the site with his
 | `alt`, `aside: cmp` | nothing: Pierre's (a `cmp` stays set aside) | none |
 
 Each field is checked on its own (keep, view, quality, form): about 1 in 20 sure candidates (`autoCheck`, fixed per
-photo) is not applied but shown to Pierre blind with a **Check** tag; his answer, and any later correction of an auto
-decision, measure your agreement with him per field. A field whose agreement over its last 40 comparisons falls under
-its threshold (keep 90%, view 85%, quality 73%, form 80%, after 10 comparisons) is no longer applied until it
-recovers: the photos then wait for him with your guess as usual. So `unsure` matters more than ever: a confident
+photo) is also shown to Pierre blind with a **Check** tag (a sure add is applied all the same, its add only; a sure
+reject waits for his answer, out of play either way); his answer, and any later correction of an auto decision,
+measure your agreement with him per field. A field whose agreement over its last 40 comparisons falls under its
+threshold (keep 90%, view 85%, quality 73%, form 80%, after 10 comparisons) is flagged in the admin and still applied:
+nothing waits for his checks (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357). So `unsure` matters more than ever: a confident
 wrong answer now reaches the site; a marked doubt costs one swipe.
 
 Objective metrics (`tools/photo_metrics.py`, `data/metrics.json`: sharpness, size, colour cast) never decide; they only stop

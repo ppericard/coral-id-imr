@@ -17,6 +17,8 @@ const {
   autoCompare,
   autoSigs,
   autoStamp,
+  autoAnswer,
+  autoWaits,
   autoState,
   retestStats,
   metFlag,
@@ -143,8 +145,26 @@ test('log codes: written and read back', () => {
   assert.strictEqual(autoCode(s, null, true), '?am3Mp');
   assert.strictEqual(autoCode({keep: 'reject'}), 'r');
   assert.strictEqual(autoCode({keep: 'exclude'}, null, true), '?x');
-  assert.deepStrictEqual(autoParse('am3Mp#'), {check: false, undone: false, kind: 'a', view: 'medium', q: 3, fm: 'Mp', crop: true});
-  assert.deepStrictEqual(autoParse('-aw.x'), {check: false, undone: true, kind: 'a', view: 'wide', q: undefined, fm: 'x', crop: false});
+  assert.deepStrictEqual(autoParse('am3Mp#'), {
+    check: false,
+    held: false,
+    undone: false,
+    kind: 'a',
+    view: 'medium',
+    q: 3,
+    fm: 'Mp',
+    crop: true
+  });
+  assert.deepStrictEqual(autoParse('-aw.x'), {
+    check: false,
+    held: false,
+    undone: true,
+    kind: 'a',
+    view: 'wide',
+    q: undefined,
+    fm: 'x',
+    crop: false
+  });
   assert.strictEqual(autoParse('?r').check, true);
   assert.strictEqual(autoParse('a'), null);
   assert.strictEqual(autoParse('rw2B'), null);
@@ -206,23 +226,56 @@ test('agreement: Checks count both ways, corrections only as disagreements', () 
   ]);
   const S = autoState(C);
   assert.deepStrictEqual([S.keep.n, S.keep.ok, S.view.n, S.quality.n, S.form.n], [5, 2, 2, 3, 1]);
-  // Fewer than AUTO.n0 comparisons: still on, whatever the rate.
-  assert.ok(S.keep.on && S.quality.on);
+  // Fewer than AUTO.n0 comparisons: not flagged, whatever the rate.
+  assert.ok(!S.keep.low && !S.quality.low);
 });
 
-test('auto off under the threshold once there are enough comparisons, on again when it recovers', () => {
+test('a field under its threshold is flagged once there are enough comparisons, unflagged when it recovers', () => {
+  // Flagged only, never switched off (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357): autoState has no on/off.
   const mk = (ok, bad) => [...Array(bad).fill({field: 'quality', ok: false}), ...Array(ok).fill({field: 'quality', ok: true})];
-  assert.strictEqual(autoState(mk(5, 4)).quality.on, true, '9 comparisons: too few to switch off');
-  assert.strictEqual(autoState(mk(7, 4)).quality.on, false, '7 of 11 = 64% < 73%');
-  assert.strictEqual(autoState(mk(11, 4)).quality.on, true, '11 of 15 = 73.3%');
-  // The window: 10 old misses, then 40 agreements: only the last 40 count, so it is back on.
-  assert.strictEqual(autoState(mk(40, 10)).quality.on, true);
+  assert.strictEqual(autoState(mk(5, 4)).quality.low, false, '9 comparisons: too few to flag');
+  assert.strictEqual(autoState(mk(7, 4)).quality.low, true, '7 of 11 = 64% < 73%');
+  assert.strictEqual(autoState(mk(11, 4)).quality.low, false, '11 of 15 = 73.3%');
+  // The window: 10 old misses, then 40 agreements: only the last 40 count, so it is no longer flagged.
+  assert.strictEqual(autoState(mk(40, 10)).quality.low, false);
   assert.strictEqual(autoState(mk(30, 10)).quality.n, AUTO.win);
   // Per field: keep needs 90%.
   const k = [...Array(2).fill({field: 'keep', ok: false}), ...Array(10).fill({field: 'keep', ok: true})];
-  assert.strictEqual(autoState(k).keep.on, false, '10 of 12 = 83% < 90%');
-  assert.strictEqual(autoState(k).view.on, true, 'another field is not touched');
+  assert.strictEqual(autoState(k).keep.low, true, '10 of 12 = 83% < 90%');
+  assert.strictEqual(autoState(k).view.low, false, 'another field is not touched');
+  assert.ok(!('on' in autoState(k).keep), 'no switch');
   assert.ok(AUTO.min.keep > AUTO.min.quality && AUTO.min.view > AUTO.min.quality && AUTO.min.quality === 0.73);
+});
+
+test('an applied Check (!) counts once answered or corrected, never by its own add', () => {
+  // autoRun applies a Check of a sure add (its add only) and logs it "!": the add is the auto-sort's, no answer of his.
+  assert.deepStrictEqual(
+    [autoParse('!aw2B').check, autoParse('!aw2B').held, autoParse('?aw2B').held, autoParse('!r'), autoParse('-!aw2B')],
+    [true, false, true, null, null]
+  );
+  assert.strictEqual(autoCode({keep: 'add', view: 'wide', quality: 2, form: 'B'}, null, '!'), '!aw2B');
+  assert.strictEqual(autoCode({keep: 'add', view: 'wide', quality: 2, form: 'B'}, null, true), '?aw2B');
+  const cur = {auto: {'2026-12-09': {c: '!aw2B'}}, genera: {G: {add: {c: 'wide'}}}};
+  assert.deepStrictEqual(autoCompare(cur), [], 'applied, not answered: nothing');
+  assert.strictEqual(autoWaits(autoParse('!aw2B'), 'add'), true, 'shown blind until answered');
+  // His answer on the card, keeping the add and rating it Good: timed (autoAnswer), then compared field by field.
+  const t = 1765000000,
+    A = {...cur, auto: autoAnswer(cur, 'c', t), quality: {c: 3}};
+  assert.strictEqual(A.auto['2026-12-09'].c, '!aw2B@' + t.toString(36));
+  assert.deepStrictEqual(
+    autoCompare(A).map(c => `${c.field}.${c.ok ? 'ok' : 'no'}.${c.how}`),
+    ['keep.ok.check', 'view.ok.check', 'quality.no.check']
+  );
+  assert.strictEqual(autoWaits(autoParse(A.auto['2026-12-09'].c), 'add'), false, 'answered: no longer waiting');
+  assert.strictEqual(autoAnswer(cur, 'nobody', t), null);
+  // Removed on its genus page without answering: a correction, a Keep disagreement (autoStamp then times it).
+  const R = {auto: cur.auto, exclude: {c: 'excluded'}};
+  assert.deepStrictEqual(
+    autoCompare(R).map(c => `${c.field}.${c.ok ? 'ok' : 'no'}.${c.how}`),
+    ['keep.no.fix']
+  );
+  // A Check not applied (?) still counts as soon as he decided the photo, timed or not (as before).
+  assert.strictEqual(autoCompare({auto: {d: {c: '?r'}}, seen: {'cand:c': 1}})[0].how, 'check');
 });
 
 test('an auto add Pierre removed (Remove on its genus page: add gone, excluded) is a Keep disagreement', () => {
