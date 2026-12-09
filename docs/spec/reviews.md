@@ -128,4 +128,4 @@ agents from `curation.json`.
 - Replace the auto-sort's 1-in-20 Checks: they feed the auto-sort's agreement window per field and are drawn from its sure
   decisions; this page reads neither yet, so the Checks stay until PR 2 feeds the agreement from the sets and PR 3
   retires them (R2). They hold nothing back meanwhile: a sure add drawn as a Check is applied
-  ([admin-photos.md](admin-photos.md), Checks; Pierre, 2026-12-09 20:46).
+  ([decision record](../decisions/2026-12-10-check-into-play.md); Pierre, 2026-12-09 20:46).

@@ -97,22 +97,21 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   ahead of another observer's Good one), then Good first, then the sharper (`data/metrics.json`), then an open licence
   (`rightsRank`); the rest waits in the full cell as candidates. Decided again at each load.
 - **Checks** (`autoCheck`: FNV-1a of the name, 1 in `AUTO.every` = 20, the same on every device): nothing waits for a
-  Check (Pierre, 2026-12-09 20:46, REE-357; decision record 2026-11-30-reviews-page). A sure add drawn is applied like
-  any add, its add in its view only, and logged `!…` with the whole judgment; its quality, growth form and crop stay
-  his to give, so its card stays blind (the photo keeps its first guesses meanwhile). One whose cell is full is logged
-  `?…` (not applied) and applied at a later load that finds room, as a Check logged `?…` before this rule is at the
-  next load. A sure reject or exclusion drawn is logged `?…` and not applied: the photo is out of play either way. A
-  Check comes up in the swiper with a **Check** tag until he answers it (`autosort.js` `autoWaits`; an applied one in
-  play already), blind (no judgment line, dashed guesses, suggested view or crop, "auto" tag; its Crop editor starts
+  Check (Pierre, 2026-12-09 20:46, REE-357; decision record 2026-12-10-check-into-play). A sure add drawn is applied
+  like any add, its add in its view only, and logged `!…` with the whole judgment; its quality, growth form and crop
+  stay his to give, so its card stays blind (the photo keeps its first guesses meanwhile). One whose cell is full is
+  logged `?…` and applied at a later load that finds room. A sure reject or exclusion drawn is logged `?…` and not
+  applied (out of play either way). A Check comes up in the swiper with a **Check** tag while it waits (`autosort.js`
+  `autoWaits`), blind (no judgment line, dashed guesses, suggested view or crop, "auto" tag; its Crop editor starts
   from Pierre's own crop or the full photo, and saving the full photo keeps an explicit no-crop so the add does not
-  write the suggestion), even in a full cell or set aside, drawn with weight 1; his answer on the card is timed in its
-  code (`ANSWER`, `autoWhen` → `autoAnswer`), Reject on an applied Check takes its add away in the same Undo step, and
-  a toast then gives the agent's answer.
+  write the suggestion), even in a full cell or set aside, drawn with weight 1. **One writer of its answered state**:
+  only Add, Reject, Not this or × on its card answers it (`ANSWER`, `autoWhen` → `autoAnswer`, which turns `!` into
+  `?`); a rating, form or crop on the card, a load or a time never does. Reject on an applied Check takes its add away
+  in the same Undo step; a toast then gives the agent's answer.
 - **Agreement** (`autoCompare`, `autoState`): per field (keep, view, quality, form), each answered Check counts (agree
-  or not: a `?` Check once Pierre decided the photo, a `!` Check once he answered it on its card with Add, Reject or
-  Not this, or corrected it elsewhere, its add alone being the auto-sort's; a rating, form or crop set on its open card
-  is part of that answer and times nothing on its own, `CHKCARD`, `autoStamp` skip), and every later correction of an applied or undone decision counts as a
-  disagreement (a decision left alone counts nothing); view, quality and form only when both added the photo, quality only when Pierre rated it. One
+  or not: a `?` Check once Pierre decided the photo; a `!` Check counts nothing of its own add, only a keep or view
+  correction made elsewhere, never its quality or form), and every later correction of an applied or undone decision counts as a disagreement (a decision left alone
+  counts nothing); view, quality and form only when both added the photo, quality only when Pierre rated it. One
   comparison set per photo, from its latest log entry (`autoIdx`): two devices' drafts that logged it on different days
   are both kept by `merge3` and are not counted twice. "Not this genus" on a photo counts as not kept even when Pierre
   then adds it in the genus it went to (the auto only decides a candidate in its own genus). **Remove** on the genus page
@@ -129,8 +128,7 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   the coral auto-sort is not switched off"; 2026-12-09 20:46: «c'est pas normal en fait qu'il y ait des trucs qui
   bloquent comme ça»). The same for the fish auto-sort's keep (`treeRun` has no switch). The flag shows in the Auto
   line and its table; the Reviews page reads no agreement yet ([reviews.md](reviews.md)).
-- **Visible and undoable**: an "auto" tag next to the source of each photo it added (`srcTag`; not on an applied Check,
-  whose card is blind); the Auto line above the card (added, set aside, Checks left, agreement and n per field, "under"
+- **Visible and undoable**: an "auto" tag next to the source of each photo it added (`srcTag`); the Auto line above the card (added, set aside, Checks left, agreement and n per field, "under"
   in red for a field under its threshold), folded behind the **Auto** chip at the end of the chips' row (marked "under"
   when a field is), so the photo and the buttons fit one phone screen; and Details below it: the table (agreement, n,
   threshold, the flag, Pierre's own retest agreement), the disagreements (both answers, Check
