@@ -329,8 +329,8 @@ retries once by itself on a 409, and names in its toast any published choice the
 with `(by <GitHub login>)`. The Candidate photos workflow that follows a push of `curation.json` downloads the photos in
 play ([data.md](data.md#curationjson-pierres-choices), ARCHITECTURE "Photos").
 
-The draft button carries the status: "● Publish" when `pubParts` finds a change (its title lists the kinds of change,
-"Draft (saved …)"), "Published" when Publish would write the published file again (a draft that differs only in key
+The draft button carries the status: "● Publish" when `pubParts` finds a change (its title names the same parts in words,
+`pubNames`: "Draft (saved …): 2 genera + quality ratings + fish curation"), "Published" when Publish would write the published file again (a draft that differs only in key
 order included), "Read-only" without a token.
 
 ## Read-only, demo and preview

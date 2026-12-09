@@ -66,7 +66,41 @@
   const PUB_TIMES = "Only the auto-sort's timings changed (when you answered or corrected it): nothing players see.",
     PUB_NONE = 'Nothing to publish: the draft is the published file.',
     pubTimesOnly = (groups, rest) => !groups.length && !!rest && rest.split('\n').every(l => /auto-sort timings?$/.test(l));
-  const API = {pubCount, pubPartsOf, pubPart, pubMore, pubLeft, pubTimesOnly, PUB_TIMES, PUB_NONE};
+  // The Publish button's title, from the same parts: each part in words, once ("3 genera", "quality ratings", "fish
+  // curation"); word(t): a tree part's word with its space; seen(): the kinds of the set-aside marks that differ (triage
+  // suggestions, candidate reviews, report statuses), read by the page.
+  const PUB_NAMES = {
+    quality: 'quality ratings',
+    gf: 'growth forms',
+    exclude: 'removed photos',
+    flag: 'triage flags',
+    use: 'triage suggestions',
+    mont: 'look-alike montages',
+    crop: 'crops',
+    rot: 'rotations',
+    single: 'several corals',
+    tile: 'tile photos',
+    auto: 'auto-sort',
+    retest: 'auto-sort',
+    content: 'sheet edits',
+    points: 'points to handle',
+    review: 'review answers',
+    reps: 'report statuses'
+  };
+  const pubNames = (parts, word = t => `${t} `, seen = () => []) => [
+    ...new Set(
+      parts.flatMap(p => {
+        if (p.t) return [`${word(p.t)}curation`];
+        if (p.k === 'genera') return [`${p.n} ${p.n > 1 ? 'genera' : 'genus'}`];
+        if (p.k === 'seen') {
+          const s = seen();
+          return s.length ? s : ['set-aside marks'];
+        }
+        return [PUB_NAMES[p.k] || p.k];
+      })
+    )
+  ];
+  const API = {pubCount, pubPartsOf, pubPart, pubMore, pubLeft, pubTimesOnly, pubNames, PUB_TIMES, PUB_NONE};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);

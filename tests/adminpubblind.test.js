@@ -142,8 +142,9 @@ test('the button, Publish and the review read the one difference (admin.js pubPa
   const adm = read('admin.js'),
     pub = read('admin-publish.js'),
     html = read('admin.html');
-  // the button: lit and enabled only when pubParts finds a change (status0, statusDraw)
-  assert.match(adm, /return \{parts, on: pubParts\(\)\.length > 0, sug: sugCount\(\), over: overCap\(\)\};/);
+  // the button: lit and enabled only when pubParts finds a change, its title those changes in words (status0, statusDraw)
+  assert.match(adm, /function status0\(\) \{\n {2}const P = pubParts\(\),/);
+  assert.match(adm, /return \{parts: pubNames\(P, pubWord, seen\), on: P\.length > 0, sug: sugCount\(\), over: overCap\(\)\};/);
   assert.match(adm, /\$\('save'\)\.disabled = !TOKEN \|\| !on;/);
   assert.match(adm, /sv\.textContent = !TOKEN \? 'Read-only' : on \? '● Publish' : 'Published';/);
   // Publish: nothing to ask or send without one
@@ -161,4 +162,29 @@ test('the button, Publish and the review read the one difference (admin.js pubPa
     html.indexOf('core.js?v=') < html.indexOf('admin-publish-pure.js?v=') &&
       html.indexOf('admin-publish-pure.js?v=') < html.indexOf('admin-publish.js?v=')
   );
+});
+
+test("the button's title names the same parts: nothing for key order alone, each changed part once in words", () => {
+  const word = t => ({fish: 'fish ', seaslug: 'sea slug '})[t];
+  assert.deepStrictEqual(P.pubNames([], word), []);
+  const reordered = {...CUR, quality: Object.fromEntries(Object.entries(CUR.quality).reverse())};
+  assert.deepStrictEqual(P.pubNames(parts(reordered), word), [], 'key order alone names nothing');
+  const g = Object.keys(CUR.genera).sort().slice(0, 2),
+    D = {
+      ...CUR,
+      quality: {...CUR.quality, 'zz-new': 2},
+      genera: {...CUR.genera, [g[0]]: {...CUR.genera[g[0]], zz: 1}, [g[1]]: {...CUR.genera[g[1]], zz: 1}},
+      fish: {...CUR.fish, tags: {...CUR.fish.tags, 'zz-new': 'x'}, ease: {...CUR.fish.ease, 'zz-new': 1}},
+      seen: {...CUR.seen, 'rep:zz': 1},
+      form: {zz: 'tabular'}
+    };
+  assert.deepStrictEqual(P.pubNames(parts(D), word, () => ['report statuses']).sort(), [
+    '2 genera',
+    'fish curation',
+    'form',
+    'quality ratings',
+    'report statuses'
+  ]);
+  // a set-aside mark of a kind the page does not name is still named
+  assert.deepStrictEqual(P.pubNames([{t: '', k: 'seen', n: 1}]), ['set-aside marks']);
 });

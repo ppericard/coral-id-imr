@@ -1642,32 +1642,19 @@ function status() {
   const m = MEMO['status|'] && MEMO['status|'].saved === SAVED ? MEMO['status|'] : (MEMO['status|'] = {saved: SAVED, ...status0()});
   statusDraw(m);
 }
+// The button's state and its title read the one difference Publish's review lists (pubParts, REE-415): on, the published
+// file would change; parts, those changes in words (admin-publish-pure.js pubNames), key order never counted.
 function status0() {
-  const ch = changed(),
-    q = qChanged(),
-    x = xChanged(),
-    parts = [
-      ch.length ? `${ch.length} ${ch.length > 1 ? 'genera' : 'genus'}` : '',
-      q ? 'quality ratings' : '',
-      fChanged() ? 'growth forms' : '',
-      x ? 'removed photos' : '',
-      flChanged() ? 'triage flags' : '',
-      sgChanged() ? 'triage suggestions' : '',
-      cdChanged() ? 'candidate reviews' : '',
-      mtChanged() ? 'look-alike montages' : '',
-      crChanged() ? 'crops' : '',
-      roChanged() ? 'rotations' : '',
-      snChanged() ? 'several corals' : '',
-      tlChanged() ? 'tile photos' : '',
-      auChanged() ? 'auto-sort' : '',
-      ...fiChanged(),
-      coChanged() ? 'sheet edits' : '',
-      ptChanged() ? 'points to handle' : '',
-      rvChanged() ? 'review answers' : '',
-      rpChanged() ? 'report statuses' : ''
-    ].filter(Boolean);
-  // on: the published file would change (pubParts, the difference Publish's review lists: REE-415); parts only name them.
-  return {parts, on: pubParts().length > 0, sug: sugCount(), over: overCap()};
+  const P = pubParts(),
+    seen = () =>
+      [
+        ['', 'triage suggestions'],
+        ['cand', 'candidate reviews'],
+        ['rep', 'report statuses']
+      ]
+        .filter(([k]) => canon(seenOf(DRAFT, k)) !== canon(seenOf(SAVED, k)))
+        .map(([, w]) => w);
+  return {parts: pubNames(P, pubWord, seen), on: P.length > 0, sug: sugCount(), over: overCap()};
 }
 function statusDraw({parts, on, sug, over}) {
   const tn = flagsOpen(DRAFT, ADM0).length + sug + repsOpen(ADM0).length;
@@ -8806,7 +8793,9 @@ const PUB_SAVED = {};
 function pubParts() {
   return pubPartsOf(DRAFT, SAVED, output, new Set(TREES.map(curKey)), PUB_SAVED);
 }
-const pubWord = t => `${(TREES.find(S => curKey(S) === t) || {card: t}).card} `;
+function pubWord(t) {
+  return `${(TREES.find(S => curKey(S) === t) || {card: t}).card} `;
+}
 // rest: only the kinds Publish's review does not list line by line (admin-publish.js pubChanges: photos excluded, photos moved,
 // Not this species, covers, reports marked); the review shows them under "Also". Without it, every kind (the tests', the old text).
 // Every part the draft would change (pubParts) that no kind counts gets a line of its own, last (REE-415: Publish never
