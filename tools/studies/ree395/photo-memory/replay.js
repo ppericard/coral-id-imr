@@ -4,6 +4,7 @@
 // from), both outside the repository, and prints aggregates only (devices as D1, D2...).
 //
 //   node tools/studies/ree395/photo-memory/replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>]
+//        [--baseline v1|live]
 //
 // The predictions of each answer, each made before the answer:
 //   base    the player state as PR 6 built it (../rewrite-pr6/replay.js, its `pure` build), replayed from the first row
@@ -18,7 +19,8 @@
 //   raw     the photo arm without the shrinkage: the spread that predicts the others' returns best, as it comes.
 //           Exploratory, added after the first real run, where the shrinkage kept nothing: shown beside, with its own
 //           reading of the bar, which stays judged on `photo`;
-//   today   today's scorer replayed (core.js scoreAnswer, the Elo steps), read with the format's logged offset;
+//   today   today's scorer replayed (core.js scoreAnswer, the Elo steps) as frozen in the baseline named (--baseline: v1
+//           by default, tools/baseline/; live: this checkout's core.js), read with the format's logged offset;
 //   logged  the Expected the app logged at the time, read the same way: the full prediction the served selection reads.
 //
 // The model with a memory of spread s (modelOf). The pooled fit has no memory level: what a player holds of each photo
@@ -45,6 +47,11 @@ const fs = require('fs'),
 const REPO = path.join(__dirname, '..', '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
 const T6 = require('../rewrite-pr6/replay.js');
+const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
+// Today's scorer, the today arm's (and the logged Expected's reading): the frozen baseline the command line names
+// (--baseline, v1 by default; live: this checkout's core.js; tools/baseline/README.md), this checkout's core.js when
+// the file is required.
+let TODAY = C;
 
 const BAR = {back: 30, alpha: 0.05};
 const MIN_CELL = 20; // a player informs a format from this many answers in it (exploratory rows)
@@ -80,8 +87,10 @@ function modelOf(fold, q) {
 // A subject's model as state.json keeps it, in the shape the core reads (PR 6's reader: the head, then the levels).
 const stateModel = T6.stateModel;
 
-// ---- One subject's replays. rows: the export's rows of the subject; gen: its replay units.
-function replays(rows, gen) {
+// ---- One subject's replays. rows: the export's rows of the subject; gen: its replay units. T: today's scorer (a core
+// module: a baseline's, tools/baseline/load.js) and genT its replay units, built by its own code; this checkout's by
+// default.
+function replays(rows, gen, T = C, genT = gen) {
   const byRow = new Map(rows.map(x => [x.row, x]));
   const players = [...new Set(rows.map(x => x.p))];
   const mine = {};
@@ -105,15 +114,16 @@ function replays(rows, gen) {
   const ph = r => byRow.get(r).ob || [];
   const today = () => {
     const out = new Map();
-    players.forEach(p => C.replayProgress(mine[p], {gen, onAnswer: (r, a) => out.set(byRow.get(r), a.e)}));
+    players.forEach(p => T.replayProgress(mine[p], {gen: genT, onAnswer: (r, a) => out.set(byRow.get(r), a.e)}));
     return out;
   };
   const state = (p, M, fix, out) => C.replayProgress(mine[p], {gen, state: {M, keys, ph, fix}, onAnswer: (r, a) => out.set(byRow.get(r), a.e)});
   return {players, today, state};
 }
 
-// The full prediction: the chance read with the format's logged offset (core.js holdE), as the opening hold reads it.
-const full = (e, x) => (typeof e === 'number' ? C.holdE(e, String(x.row[5] || ''), String(x.row[10] || ''), x.row[C.LOG_SC]) : null);
+// The full prediction: the chance read with the format's logged offset (core.js holdE), as the opening hold reads it;
+// T: the scorer whose holdE reads it (today's). PR 6's.
+const full = T6.full;
 
 // ---- The memory's spread and rate, estimated with the two process noises: the four numbers that give the others'
 // answers the lowest next-answer log-loss, the pooled side held (those players' answers are already in it). PR 6's
@@ -270,10 +280,9 @@ function bar(missed, all, arm = 'photo') {
 }
 
 function subject(s, rows, F) {
-  const S = C.subjectOf(s),
-    file = S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'),
-    gen = S.replayed.gen(JSON.parse(fs.readFileSync(path.join(REPO, file), 'utf8')));
-  const R = replays(rows, gen);
+  const gen = T6.genOf(C, s),
+    T = TODAY;
+  const R = replays(rows, gen, T, T === C ? gen : T6.genOf(T, s));
   const out = {answers: rows.filter(x => x.fit).length, devices: R.players.length, test: F.test.length};
   const V = F.variants.pure;
   if (!V || !Object.keys(V.folds).length) {
@@ -334,7 +343,7 @@ function subject(s, rows, F) {
   };
   const xs = rows.filter(x => F.test.includes(x.p) && judgedRow(x) && typeof today.get(x) === 'number' && typeof preds.base.get(x) === 'number' && typeof preds.photo.get(x) === 'number' && typeof preds.raw.get(x) === 'number');
   out.judged = xs.length;
-  xs.forEach(x => (x.pred = {photo: preds.photo.get(x), raw: preds.raw.get(x), base: preds.base.get(x), today: full(today.get(x), x), logged: full(x.e, x)}));
+  xs.forEach(x => (x.pred = {photo: preds.photo.get(x), raw: preds.raw.get(x), base: preds.base.get(x), today: full(today.get(x), x, T), logged: full(x.e, x, T)}));
   out.all = cell(xs, 1);
   out.warm = cell(xs.filter(x => x.nth > BURST.skip), 1);
   out.perPlayer = F.test.map(p => {
@@ -415,7 +424,10 @@ if (require.main !== module) {
 const argv = process.argv.slice(2);
 const opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null);
 const [EXPORT, FOLDS] = argv;
-if (!EXPORT || !FOLDS) throw new Error('usage: replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>]');
+if (!EXPORT || !FOLDS)
+  throw new Error('usage: replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>] [--baseline v1|live]');
+const BASE = opt('--baseline') || 'v1';
+TODAY = BL.scorer(BASE, C);
 const inside = f => {
   const rel = path.relative(REPO, path.resolve(f));
   return !rel.startsWith('..') && !path.isAbsolute(rel);
@@ -424,7 +436,8 @@ if (inside(EXPORT) || inside(FOLDS) || (opt('--json') && inside(opt('--json'))))
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree395/photo-memory/replay.js'); // one heavy run at a time (rule W24)
 const X = JSON.parse(fs.readFileSync(EXPORT, 'utf8')),
   F = JSON.parse(fs.readFileSync(FOLDS, 'utf8')).subjects;
-const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, subjects: {}};
+const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, subjects: {}};
+console.log(`today's scorer: ${BASE === 'live' ? "this checkout's core.js" : 'baseline ' + BASE + ' (tools/baseline/)'}`);
 Object.keys(F).forEach(s => {
   const o = (report.subjects[s] = subject(s, X.rows.filter(x => x.s === s), F[s]));
   show(s, o);

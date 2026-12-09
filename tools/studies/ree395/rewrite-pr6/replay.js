@@ -3,9 +3,11 @@
 // folds of folds.py, both outside the repository, and prints aggregates only (devices as D1, D2..., never a name).
 //
 //   node tools/studies/ree395/rewrite-pr6/replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>]
+//        [--baseline v1|live]
 //
 // The predictions of each answer, each made before the answer:
-//   today   today's scorer (core.js scoreAnswer through replayProgress, the Elo steps), replayed from the first row of
+//   today   today's scorer (core.js scoreAnswer through replayProgress, the Elo steps) as frozen in the baseline named
+//           (--baseline: v1 by default, tools/baseline/; live: this checkout's core.js), replayed from the first row of
 //           the extract with the difficulty the game logged (the scoring record), read with the format's logged
 //           offset (core.js holdE): the frozen baseline;
 //   logged  the Expected the app logged at the time, read the same way: the app as it was, with the player's whole
@@ -31,6 +33,11 @@ const fs = require('fs'),
   path = require('path');
 const REPO = path.join(__dirname, '..', '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
+const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
+// Today's scorer, the today arm's (and the logged Expected's reading): the frozen baseline the command line names
+// (--baseline, v1 by default; live: this checkout's core.js; tools/baseline/README.md), this checkout's core.js when
+// the file is required.
+let TODAY = C;
 
 const RULE = {alpha: 0.05, steps: [['prac', 'pure'], ['mem', 'prac']]}; // PR 5's level (levelfit.py RULE), its Holm
 const SD_FLOOR = 0.02; // Q316's boundary, PR 5's RULE.sd_floor: a level whose spread is under it is not a level
@@ -58,8 +65,10 @@ function modelOf(fold, q) {
 // copied.
 const stateModel = o => ({...o.model, b: o.levels.map(L => ({...L.meta, nodes: JSON.parse(JSON.stringify(L.nodes))}))});
 
-// ---- One subject's replays. rows: the export's rows of the subject; gen: its replay units.
-function replays(rows, gen) {
+// ---- One subject's replays. rows: the export's rows of the subject; gen: its replay units. T: today's scorer (a core
+// module: a baseline's, tools/baseline/load.js) and genT its replay units, built by its own code; this checkout's by
+// default.
+function replays(rows, gen, T = C, genT = gen) {
   const byRow = new Map(rows.map(x => [x.row, x]));
   const players = [...new Set(rows.map(x => x.p))];
   const mine = {};
@@ -71,7 +80,7 @@ function replays(rows, gen) {
   // today's scorer: {export row: chance}
   const today = () => {
     const out = new Map();
-    players.forEach(p => C.replayProgress(mine[p], {gen, onAnswer: (r, a) => out.set(byRow.get(r), a.e)}));
+    players.forEach(p => T.replayProgress(mine[p], {gen: genT, onAnswer: (r, a) => out.set(byRow.get(r), a.e)}));
     return out;
   };
   // the state on one player's rows: M moves unless fix
@@ -79,8 +88,15 @@ function replays(rows, gen) {
   return {players, today, state};
 }
 
-// The full prediction: the chance read with the format's logged offset (core.js holdE), as the opening hold reads it.
-const full = (e, x) => (typeof e === 'number' ? C.holdE(e, String(x.row[5] || ''), String(x.row[10] || ''), x.row[C.LOG_SC]) : null);
+// The full prediction: the chance read with the format's logged offset (core.js holdE), as the opening hold reads it;
+// T: the scorer whose holdE reads it (today's).
+const full = (e, x, T = C) => (typeof e === 'number' ? T.holdE(e, String(x.row[5] || ''), String(x.row[10] || ''), x.row[T.LOG_SC]) : null);
+
+// A subject's replay units from the file the sheet replays it with, built by the core module T's own code.
+const genOf = (T, s) => {
+  const S = T.subjectOf(s);
+  return S.replayed.gen(JSON.parse(fs.readFileSync(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json')), 'utf8')));
+};
 
 // ---- The two process noises, estimated: the pair that gives the others' answers the lowest next-answer log-loss (the
 // pooled side held: those players' answers are already in it). A golden-section search on log10 q, each in turn, twice;
@@ -219,10 +235,9 @@ function surprise(xs) {
 }
 
 function subject(s, rows, F) {
-  const S = C.subjectOf(s),
-    file = S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'),
-    gen = S.replayed.gen(JSON.parse(fs.readFileSync(path.join(REPO, file), 'utf8')));
-  const R = replays(rows, gen);
+  const gen = genOf(C, s),
+    T = TODAY;
+  const R = replays(rows, gen, T, T === C ? gen : genOf(T, s));
   const out = {answers: rows.filter(x => x.fit).length, devices: R.players.length, test: F.test.length};
   const names = Object.keys(F.variants);
   if (!names.every(v => Object.keys(F.variants[v].folds).length)) {
@@ -282,7 +297,7 @@ function subject(s, rows, F) {
   out.cuts = cut;
   names.forEach(v => {
     const o = out.variants[v];
-    xs.forEach(x => (x.pred = {state: preds[v].get(x), today: full(today.get(x), x), logged: full(x.e, x)}));
+    xs.forEach(x => (x.pred = {state: preds[v].get(x), today: full(today.get(x), x, T), logged: full(x.e, x, T)}));
     o.all = cell(xs, 1);
     // past each device's first answers of the extract: both replays start cold at its first row, the app did not
     o.warm = cell(xs.filter(x => x.nth > BURST.skip), 1);
@@ -349,13 +364,16 @@ function show(s, o) {
 }
 
 if (require.main !== module) {
-  module.exports = {modelOf, stateModel, noises, replays, signFlip, paired, gap, select, RULE, SD_FLOOR};
+  module.exports = {modelOf, stateModel, noises, replays, full, genOf, signFlip, paired, gap, select, RULE, SD_FLOOR};
   return;
 }
 const argv = process.argv.slice(2);
 const opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null);
 const [EXPORT, FOLDS] = argv;
-if (!EXPORT || !FOLDS) throw new Error('usage: replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>]');
+if (!EXPORT || !FOLDS)
+  throw new Error('usage: replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>] [--baseline v1|live]');
+const BASE = opt('--baseline') || 'v1';
+TODAY = BL.scorer(BASE, C);
 const inside = f => {
   const rel = path.relative(REPO, path.resolve(f));
   return !rel.startsWith('..') && !path.isAbsolute(rel);
@@ -364,7 +382,8 @@ if (inside(EXPORT) || inside(FOLDS) || (opt('--json') && inside(opt('--json'))))
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree395/rewrite-pr6/replay.js'); // one heavy run at a time (rule W24)
 const X = JSON.parse(fs.readFileSync(EXPORT, 'utf8')),
   F = JSON.parse(fs.readFileSync(FOLDS, 'utf8')).subjects;
-const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, subjects: {}};
+const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, subjects: {}};
+console.log(`today's scorer: ${BASE === 'live' ? "this checkout's core.js" : 'baseline ' + BASE + ' (tools/baseline/)'}`);
 Object.keys(F).forEach(s => {
   const o = (report.subjects[s] = subject(s, X.rows.filter(x => x.s === s), F[s]));
   show(s, o);
