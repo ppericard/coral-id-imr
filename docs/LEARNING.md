@@ -2407,6 +2407,17 @@ mean with Rademacher weights is the sign-flip test above. `tests/ability.test.js
 dominant player (400 answers better with the second rule, five small players worse): per answer the interval is narrow
 and clear, with the players as the unit it is wide, reaches both sides of 0, and the sign-flip p is well above 0.05.
 
+## The frozen baselines (`tools/baseline/README.md`)
+
+A change to the engine is judged against today's engine, which must stay runnable after the code moves on. A baseline
+is a byte-for-byte copy of `core.js` and `model.js` on one commit of `main`, checked against its recorded hashes at
+every load and loaded apart from the live engine (`tools/baseline/load.js` `core` and `selectors`), never served. `v1` is
+the engine before the player state's switch-on: the Elo with its step sizes, `rtWeight`, the opening hold, the full
+replay, today's draw, the selection in shadow and the bracket at `SEL_V` 4. The replays of the real log run their today
+arm on the baseline they name (`--baseline`, `v1` by default), and `tests/baseline.test.js` pins each version's outputs
+on a made-up log to those of the commit it was cut from. A version is never edited; the next one is cut in a PR of its
+own (the README's steps).
+
 ## Validating a learning change (rule L11)
 
 A change to what players see or learn is checked by the question it asks (rule L11, `docs/rules/learning.md`): the unit
