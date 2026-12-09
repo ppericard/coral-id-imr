@@ -157,10 +157,11 @@ test('the button, Publish and the review read the one difference (admin.js pubPa
   assert.match(pub, /data-pub="none">\$\{esc\(PUB_NONE\)\}/);
   // a tree subject's photo tags, ease, phase and crops are counted kinds
   ['tags', 'ease', 'phase', 'crop'].forEach(k => assert.match(adm, new RegExp(`\\[nDiff\\(D\\.${k}, V\\.${k}\\), .*at\\('${k}'\\)\\]`)));
-  // the pure part is loaded before the review and after core.js (canon)
+  // the pure part is loaded after core.js (canon) and before admin.js, whose read-only start draws the button (status0)
+  // while the page loads, before the scripts after it have run; on every visit, never lazily
   assert.ok(
-    html.indexOf('core.js?v=') < html.indexOf('admin-publish-pure.js?v=') &&
-      html.indexOf('admin-publish-pure.js?v=') < html.indexOf('admin-publish.js?v=')
+    html.indexOf('core.js?v=') < html.indexOf('<script src="admin-publish-pure.js?v=') &&
+      html.indexOf('<script src="admin-publish-pure.js?v=') < html.indexOf('<script src="admin.js?v=')
   );
 });
 
