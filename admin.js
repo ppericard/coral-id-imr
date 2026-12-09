@@ -4733,27 +4733,70 @@ const recognised = d => 1 / (1 + Math.exp(d)),
   // A player's level lv as the Elo the app shows it (core.js eloShow, progress.js eloScore; rule S1: one mapping), with its
   // 95% margin m (on the level scale) when known. The scale: the subject on screen's readers' scale while its rules
   // switch the player state on and its served model is in (admEloSc, as model.js eloSc for another player's level), else
-  // none: 1000 + 200 × lv, as before.
+  // none: the app's own rule without the player state's model (core.js eloShow with no scale).
   admEloSc = (S = ASUBJ) => {
     const M = S && stateOn(S.id) ? stateModelOf(S.id, rvOf(S.id), SSTM) : null;
     return M ? stateSc(M) : null;
   },
   eloNum = (lv, S) => eloShow(lv, admEloSc(S)),
-  eloMargin = (m, S) => (m != null && isFinite(m) ? Math.round(((admEloSc(S) ? ELO_SHOW.P : 200) * m) / 10) * 10 : null),
+  // The margin in whole Elo points (REE-414: "Elo 1104 ± 51"), at the points per level the Elo reads with.
+  eloMargin = (m, S) => (m != null && isFinite(m) ? Math.round((admEloSc(S) ? ELO_SHOW.P : ELO_SHOW.E) * m) : null),
   // How the Elo reads from the level, in words (a title, a help): "Elo = " and the rule, or the rule alone (bare).
   eloRule = (S, of = 'level', bare = false) =>
     (bare ? '' : 'Elo = ') +
     (sc =>
       sc
         ? `${Math.round(ELO_SHOW.B + ELO_SHOW.E * sc[1])} + ${Math.round(ELO_SHOW.P)} × (${of} − ${sc[1]}), as the app shows it`
-        : `1000 + 200 × ${of}`)(admEloSc(S)),
-  // o.S: the subject whose scale reads it (the subject on screen by default; null: none, 1000 + 200 × level, the
-  // photo Elo's own scale, as the journey's calibration reading).
+        : `${ELO_SHOW.B} + ${ELO_SHOW.E} × ${of}`)(admEloSc(S)),
+  // o.S: the subject whose scale reads it (the subject on screen by default); o.tip: what the number is, in one line,
+  // first in the title.
   eloText = (lv, m, o = {}) => {
     if (lv == null || !isFinite(lv)) return '–';
     const e = eloMargin(m, o.S),
-      t = `${o.what || 'Elo'} ${eloNum(lv, o.S)}${e != null ? ` ± ${e} (95% margin)` : ''} · level ${rawNum(lv)} (${eloRule(o.S)})`;
-    return `<span class="adm-elo" title="${recQ(t)}">${eloNum(lv, o.S)}${e != null && !o.bare ? ` <small>±${e}</small>` : ''}</span>`;
+      t = `${o.tip ? o.tip + ' ' : ''}${o.what || 'Elo'} ${eloNum(lv, o.S)}${e != null ? ` ± ${e} (95% margin)` : ''} · level ${rawNum(lv)} (${eloRule(o.S)})`;
+    return `<span class="adm-elo" title="${recQ(t)}">${eloNum(lv, o.S)}${e != null && !o.bare ? ` <small>± ${e}</small>` : ''}</span>`;
+  },
+  // The photo calibration (REE-414; Pierre, 2026-12-09: «Étalonnage des photos : 78 % sur une photo moyenne (± 6)»,
+  // «Beaucoup mieux ^^»): the sheet's calibration rating of a player (stats_ ras [level, answers], the photo Elo's player
+  // term, the by-product that rates the photos' difficulty), read as the chance of recognising, without guessing, a new
+  // photo of average difficulty: σ(level − d̄), as the "recognised by N%" readings leave out the guess and the one-view
+  // term. d̄ (avgPhotoD): the plain mean difficulty of the photos the sheet serves for the subject (?stats=1 photos
+  // [difficulty, weighed answers, ...]) that at least one rating answer moved (weighed answers > 0). Its interval: the
+  // rating's 95% margin m on the level, carried through σ (half the width of σ(x − m) to σ(x + m), in points): m from the
+  // admin's replay of the same fold (core.js levelMargin: 1.96 / √ Fisher information gathered answer by answer); none
+  // served by the sheet, so with no log to replay, from the answer count the way the fold weighs it, n answers of 4
+  // choices at x (core.js infoAt): 1.96 / √(n · infoAt(x, 4)).
+  avgPhotoD = P => {
+    const D = Object.values(P || {})
+      .filter(p => Array.isArray(p) && typeof p[0] === 'number' && isFinite(p[0]) && p[1] > 0)
+      .map(p => p[0]);
+    return D.length ? {d: D.reduce((t, x) => t + x, 0) / D.length, n: D.length} : null;
+  },
+  photoCalib = (ra, m, A) => {
+    if (!Array.isArray(ra) || typeof ra[0] !== 'number' || !isFinite(ra[0]) || !A) return null;
+    const x = ra[0] - A.d,
+      n = ra[1] || 0,
+      mm = m > 0 && isFinite(m) ? m : n > 0 ? 1.96 / Math.sqrt(n * infoAt(x, 4)) : Infinity,
+      s = z => 1 / (1 + Math.exp(-z)),
+      lo = s(x - mm),
+      hi = s(x + mm);
+    return {
+      p: Math.round(100 * s(x)),
+      e: isFinite(mm) ? Math.round((100 * (hi - lo)) / 2) : null,
+      lo,
+      hi,
+      x,
+      m: mm,
+      n,
+      of: m > 0 && isFinite(m) ? 'log' : 'count'
+    };
+  },
+  PHOTO_CALIB_TIP = "Photo calibration: the by-product the sheet uses to rate photos' difficulty, not a level to compare players on.",
+  calibText = (ra, m, A) => {
+    const c = photoCalib(ra, m, A);
+    if (!c) return '–';
+    const t = `${PHOTO_CALIB_TIP} ${c.p}% chance of recognising, without guessing, a new photo of average difficulty${c.e != null ? ` (95% interval ${Math.round(100 * c.lo)}-${Math.round(100 * c.hi)}%)` : ''} · calibration level ${rawNum(ra[0])}${c.e != null ? ` ± ${c.m.toFixed(2)}` : ''} (${c.of === 'log' ? 'margin from the replayed log' : `margin from ${c.n} answers`}) · average photo: difficulty ${rawNum(A.d)}, the mean of ${A.n} rated photos`;
+    return `<span class="adm-elo" title="${recQ(t)}">${c.p}%${c.e != null ? ` <small>± ${c.e}</small>` : ''}</span>`;
   };
 // recognised: end
 // The method behind every difficulty reading, shown in the "?" of each page that has one.
@@ -4775,7 +4818,7 @@ const XCOV_HELP = `<p><b>Obs. Dauin</b>, <b>Own</b> and <b>Gap</b> (the same on 
 const HELP = {
   // A getter: JOURNEY is in admin-journey.js, loaded after this file.
   get journey() {
-    return `<p>One player's path, from their answers in the sheet (signed in), <b>in one subject</b>: the Corals | Fish at the top shows how many answers they gave in each and opens the other (the header switch keeps the player too); from the list of players it opens on the subject they played last. Every subject's progress is replayed here from its answers with today's rules, as the sheet replays it (the fish's with the units, variant photos and circles the sheet's fish replay reads), with the cards and mastery exams of the player's saved copy; <b>↻ saved</b> beside a number = what that copy says when it differs. The Elo, the genus sheets table and To review are the corals' only. <b>On the Fish side</b>: families and genera by name (a genus in italics, one the ${ORG.course} names otherwise with its ${ORG.short} name), each opening its family in Tree; <b>Cards and steps</b> adds the genus cards and the steps of the path, also marked on the chart: <b>Circle 2</b> and <b>Circle 3</b> (the first family asked of each: circle 2 opens by itself after the ${ORG.course}'s families, circle 3 once the player says yes), <b>Genus</b> (the first scientific genus asked); <b>Games</b> also counts Find the X and the family and genus questions (no Custom quiz or Duel tab on the fish side); the family, genus and species sheets are logged as one page, so their card gives the times and the time only. <b>Progress</b> on the fish side is the fish % the player sees (My progress, the fish leaderboard): the families, the scientific genera and the species, each weighted as the app weighs them; <b>Learned</b>, the families learned out of every circle, as My progress counts them. <b>Sessions</b>: the player's last ${RECENT.OWN} sessions in this subject, as on Activity (tap one to unfold its summary). <b>Quiz right</b> and <b>Last 50</b> count the Quiz only (the Custom quiz and the look-alike duels slipped into them included); <b>Duels</b> = answers in the Duel tab (2 choices, often on one chosen pair), apart so a burst of them does not read as the player's level. <b>Progress</b>: their right answers over the last ${JOURNEY.WIN} (solid) against the chance the game expected of them (dashed: from the photo's difficulty and their level on the genus at that moment, with the offset of the question's format: the full prediction, logged as such from ${JOURNEY.PD}, recomputed from the answer's scoring record from ${JOURNEY.OFF}; before, only the raw chance exists, a few points low, in lighter dashes); above the dashed line, they do better than the game thought. <b>Progress</b> and <b>Learned</b> (numbers and the Genera table's Progress column): replayed from every answer in the log with the current rules, as on Players; ↻ saved = what their saved copy still says. Below: the genera met, one dot per genus at its first question (hover a dot for the genus and the time); a vertical line marks a new day, a dashed orange one when they opened all the genera at once. The green curve counts the genera learned (mastery exam passed, still held), each at the answer that passed its mastery exam (★: its last right exam question); genera learned before exam questions were logged (2 Nov 2026) have no such answer and are not on it (the legend says how many). <b>Cards</b> (from their saved progress, read with this page's token): their answer to the first-launch question (new to corals, ${ORG.short} coral course, know corals well; from 3 Nov 2026), after which answer and how (in the welcome tour, on the card before the quiz, from the fallback card, or <b>inferred</b> from their level for a player who already had 50 answers or more and was never asked), each change, and the fallback cards shown; the first cards and when, how many single cards, and whether they opened all the genera at once (after which answer, when, and from where: the first cards, My progress or the offer card) or declined the offer; times are kept from 2 Nov 2026 (before, the time of that answer). The times of <b>Cards and steps</b> are the player's own local time: the UTC offset their device logged with their answer nearest in time (hover or tap a time for it); your clock when none is logged. <b>Easiest / Hardest for them</b>: genera with ${JOURNEY.MIN} answers or more, ranked by <b>vs expected</b> (right answers minus the expected chance, the full prediction as on the chart, in points; a * marks a genus with answers that have only the raw chance, a few points low): +20 pts = 20 more right answers in 100 than expected. Raw right rates mislead because the game hands harder photos to whoever does well. <b>Mix-ups</b>: genus shown → genus answered; <b>Heatmap ›</b> opens Analyses › Difficulty › Heatmap for them alone. <b>Genera</b>: every genus they were asked, in the order met; Card = when its card showed (first cards, opened all, or after which answer; hover for how many questions later it was asked), First asked = answer number and date of its first question, or sorted by ease or by answers; Last 10 = their last 10 answers on it, oldest first; Answered instead = their most frequent wrong answers. <b>When they played</b>: one row a day, from their first day to their last (days without an answer included), one cell an hour, in this device's time zone; the darker, the more answers that hour, relative to their busiest hour (hover for the answers and the right share); the total of the day on the right. A session = answers less than ${HEALTH.GAP} minutes apart. <b>Median time</b> and <b>Enlarged</b> (answers from sheet v23 on): median seconds from the photos in view to the answer, and the share of answers where they enlarged a photo first; logged to see later whether they tell a hard photo, not used by the game.</p><p><b>Genus sheets opened</b> (sheet v30): the sheets they opened, from the summary each visit sends under their anonymous id: times, time spent, whether the first opening came before or after the genus was first asked to them, and from where (the quiz feedback, a Learn page, My progress, other); then the pages they spent most time on. A player with no answer yet (they only use the app, say the Key) shows their <b>Visits</b>, time <b>On screen</b>, <b>Days</b>, <b>Last visit</b> and the pages they opened, from the same summaries.</p>`;
+    return `<p>One player's path, from their answers in the sheet (signed in), <b>in one subject</b>: the Corals | Fish at the top shows how many answers they gave in each and opens the other (the header switch keeps the player too); from the list of players it opens on the subject they played last. Every subject's progress is replayed here from its answers with today's rules, as the sheet replays it (the fish's with the units, variant photos and circles the sheet's fish replay reads), with the cards and mastery exams of the player's saved copy; <b>↻ saved</b> beside a number = what that copy says when it differs. <b>Elo</b>: the player's level as the app's engine sees it (the player state replayed from every answer, the number the app shows), ± its 95% margin from the state's own variance, here from the first answer (players see theirs later). <b>Photo calibration</b>: the by-product the sheet uses to rate photos' difficulty, not a level to compare players on; read as their chance of recognising, without guessing, a new photo of the subject's average difficulty (the mean of the photos the sheet has rated), ± half its 95% interval in points. Every subject has its own Elo and photo calibration (each subject's sheet statistics rate its own photos). The genus sheets table and To review are the corals' only. <b>On the Fish side</b>: families and genera by name (a genus in italics, one the ${ORG.course} names otherwise with its ${ORG.short} name), each opening its family in Tree; <b>Cards and steps</b> adds the genus cards and the steps of the path, also marked on the chart: <b>Circle 2</b> and <b>Circle 3</b> (the first family asked of each: circle 2 opens by itself after the ${ORG.course}'s families, circle 3 once the player says yes), <b>Genus</b> (the first scientific genus asked); <b>Games</b> also counts Find the X and the family and genus questions (no Custom quiz or Duel tab on the fish side); the family, genus and species sheets are logged as one page, so their card gives the times and the time only. <b>Progress</b> on the fish side is the fish % the player sees (My progress, the fish leaderboard): the families, the scientific genera and the species, each weighted as the app weighs them; <b>Learned</b>, the families learned out of every circle, as My progress counts them. <b>Sessions</b>: the player's last ${RECENT.OWN} sessions in this subject, as on Activity (tap one to unfold its summary). <b>Quiz right</b> and <b>Last 50</b> count the Quiz only (the Custom quiz and the look-alike duels slipped into them included); <b>Duels</b> = answers in the Duel tab (2 choices, often on one chosen pair), apart so a burst of them does not read as the player's level. <b>Progress</b>: their right answers over the last ${JOURNEY.WIN} (solid) against the chance the game expected of them (dashed: from the photo's difficulty and their level on the genus at that moment, with the offset of the question's format: the full prediction, logged as such from ${JOURNEY.PD}, recomputed from the answer's scoring record from ${JOURNEY.OFF}; before, only the raw chance exists, a few points low, in lighter dashes); above the dashed line, they do better than the game thought. <b>Progress</b> and <b>Learned</b> (numbers and the Genera table's Progress column): replayed from every answer in the log with the current rules, as on Players; ↻ saved = what their saved copy still says. Below: the genera met, one dot per genus at its first question (hover a dot for the genus and the time); a vertical line marks a new day, a dashed orange one when they opened all the genera at once. The green curve counts the genera learned (mastery exam passed, still held), each at the answer that passed its mastery exam (★: its last right exam question); genera learned before exam questions were logged (2 Nov 2026) have no such answer and are not on it (the legend says how many). <b>Cards</b> (from their saved progress, read with this page's token): their answer to the first-launch question (new to corals, ${ORG.short} coral course, know corals well; from 3 Nov 2026), after which answer and how (in the welcome tour, on the card before the quiz, from the fallback card, or <b>inferred</b> from their level for a player who already had 50 answers or more and was never asked), each change, and the fallback cards shown; the first cards and when, how many single cards, and whether they opened all the genera at once (after which answer, when, and from where: the first cards, My progress or the offer card) or declined the offer; times are kept from 2 Nov 2026 (before, the time of that answer). The times of <b>Cards and steps</b> are the player's own local time: the UTC offset their device logged with their answer nearest in time (hover or tap a time for it); your clock when none is logged. <b>Easiest / Hardest for them</b>: genera with ${JOURNEY.MIN} answers or more, ranked by <b>vs expected</b> (right answers minus the expected chance, the full prediction as on the chart, in points; a * marks a genus with answers that have only the raw chance, a few points low): +20 pts = 20 more right answers in 100 than expected. Raw right rates mislead because the game hands harder photos to whoever does well. <b>Mix-ups</b>: genus shown → genus answered; <b>Heatmap ›</b> opens Analyses › Difficulty › Heatmap for them alone. <b>Genera</b>: every genus they were asked, in the order met; Card = when its card showed (first cards, opened all, or after which answer; hover for how many questions later it was asked), First asked = answer number and date of its first question, or sorted by ease or by answers; Last 10 = their last 10 answers on it, oldest first; Answered instead = their most frequent wrong answers. <b>When they played</b>: one row a day, from their first day to their last (days without an answer included), one cell an hour, in this device's time zone; the darker, the more answers that hour, relative to their busiest hour (hover for the answers and the right share); the total of the day on the right. A session = answers less than ${HEALTH.GAP} minutes apart. <b>Median time</b> and <b>Enlarged</b> (answers from sheet v23 on): median seconds from the photos in view to the answer, and the share of answers where they enlarged a photo first; logged to see later whether they tell a hard photo, not used by the game.</p><p><b>Genus sheets opened</b> (sheet v30): the sheets they opened, from the summary each visit sends under their anonymous id: times, time spent, whether the first opening came before or after the genus was first asked to them, and from where (the quiz feedback, a Learn page, My progress, other); then the pages they spent most time on. A player with no answer yet (they only use the app, say the Key) shows their <b>Visits</b>, time <b>On screen</b>, <b>Days</b>, <b>Last visit</b> and the pages they opened, from the same summaries.</p>`;
   },
   events: `<p>What the players' devices report by themselves, without a name (sheet v19, a random id per device): app errors (with where in the code and on which page), photos that still did not load after their retries, saves that failed while online, and the answers to the one-tap questions, with the player's level and their right rate when they answered. Grouped, the most devices first: a photo that fails on many devices may be missing or broken, on one device only it is most likely its connection. <b>Saves that failed</b> (app from 5 Nov 2026): a save that fails is tried again by itself (5 s, 10 s, 20 s… apart, while the app is in view); <b>save failed</b> = it still failed after 3 tries and a minute, so the player saw "Not saved"; <b>save recovered</b> = it failed, then came through on a retry (the player saw nothing). <b>Last try</b>: the step (load = the pull before the send, save = the send), the HTTP status if the sheet answered (none: no reply reached the app), its seconds, the tries, the seconds since the first failure, and the tries cut by the app going to the background. <b>Old app versions</b>: a request with no app version (an app from before 3 Nov 2026), or a device on a replaced version (sheet v50: its page stayed open 30 min on a version replaced an hour before, or it started one replaced a day before), with its device id (match it to a player in Pages) and its version. <b>One-tap questions</b> (the subject on screen's, from the page each was answered on): a "Quick question" block before Next, after an answer in the photo quiz (custom quiz too) and duels, after 35 answers, then every 40 (80 after a "Not now"), never early in a session (only once the player's current session has 15 answers or more and has lasted 5 minutes or more, a session = answers less than ${HEALTH.GAP} minutes apart, as on Activity; one due sooner waits for that, so none opens a session), one of ${PULSEQ.length} questions in turn, never the same twice in a row: ${PULSEQ.map(x => `"${esc(x.q)}" (${x.a.map(a => esc(a[1])).join(' · ')})`).join(', ')}. The first table puts every answer on two scales: <b>Difficulty</b> (−1 too easy, 0 right, +1 too hard: the difficulty questions, "Frustrating?" towards hard, "Getting boring?" towards easy) and <b>Feel</b> (−1 bad, +1 good: fun, frustration, boredom), averaged by player level band (their overall level when they answered) and by mode; the small number is how many answers. Compare the bands: the target that depends on the level is right when every band sits near 0 on Difficulty. <b>Shown</b> and <b>Answered</b> (% of shown): each prompt logs its showing, so the response rate is known; prompts from before 3 Nov 2026 did not and are left out of it. The second table counts each question's answers by band and mode (% of that column's answers), then its <b>Not now</b> (×), <b>No answer</b> (shown − answered − Not now: Next or another page without a tap, or the app closed) and <b>Shown</b> with the % answered. <b>Did you know? tips</b>: a card at Next for a player who seems not to know a feature (so far: enlarging a photo, for players with at most 2 photos enlarged in 20 questions or more; twice at most; at most one a session, never in its first 10 answers), logged with the one-tap questions but counted apart: per tip, the devices it showed on, <b>Shown</b>, <b>Show me</b> (they tried it), <b>Got it</b> (or Escape) and <b>Left</b> (another page opened with it up); shown − the rest = the app closed with it up. Last 30 days. Nothing here changes the app by itself.</p>`,
   // A getter: EV_DAYS is declared further down this file.
@@ -10632,6 +10675,7 @@ function sheetAgain(...kinds) {
       STATS = null;
       // a subject's own ratings are the same statistics (an excluded player or a deleted answer leaves them): read again
       Object.keys(OWNST).forEach(id => sheetAgain('own:' + id));
+      Object.keys(OWNRAS).forEach(id => sheetAgain('ownras:' + id));
       Object.keys(DIFF_TRY).forEach(id => delete DIFF_TRY[id]);
     } else if (k === 'users') USERS = null;
     else if (k === 'pages') PGS = null;
@@ -10640,6 +10684,7 @@ function sheetAgain(...kinds) {
     else if (k === 'infra') INF = null;
     else if (k === 'reports') REPS = null;
     else if (k.startsWith('own:')) delete OWNST[k.slice(4)];
+    else if (k.startsWith('ownras:')) delete OWNRAS[k.slice(7)];
   });
 }
 // The reads the landing page needs leave as soon as the token is known, in parallel with the token check and start()'s
@@ -11221,6 +11266,47 @@ const jStateLv = pg => {
     ? {lv: G.th, m: (1.96 * Math.sqrt(Math.max(0, G.st[1]))) / G.sc[2]}
     : null;
 };
+// A subject's stats fold as the Journey reads it: {ras, photos} of the fold that rates its photos and its players'
+// calibration, undefined while read, null when none can be read. One read for every subject, the corals included
+// (ownRasOf: readStats with s, the sheet's statsSid_ taking the corals to its main fold); the reading is one (levelKpis).
+const foldOf = S => ownRasOf(S);
+// The Journey's level lines for player id in subject S, pg their full replay (progOf), [label, html] each: the Elo the
+// app shows (rule S1: eloShow of the state's level, jStateLv) ± its 95% margin from the state's variance, and the photo
+// calibration (calibText) of S's fold ± its interval, both from the first answer with no 200-answer gate (REE-414;
+// Pierre, 2026-12-09 ~11:29: «le ILO score et le ILO de calibration apparaissent dès le début, en fait, incluant la
+// barre d'erreur»). One function every subject's Journey calls, a subject differing only by its data (Pierre,
+// 2026-12-09 20:54 Manila: «ça devrait être la même chose qui est réutilisée 3 fois. Mais du coup, un seul code.»).
+// The Elo: '–' while the state's model is not in (progOf makes no replay then), '…' while the replay is read; under rules
+// that keep the Elo (none today), the replay's level with no margin. The calibration: left out when S's fold cannot be
+// read (no token, an older script), '…' while it is read.
+function levelKpis(S, id, pg) {
+  const tip = "Elo: the player's level as the app's engine sees it, replayed from every answer.",
+    x = jStateLv(pg),
+    G = pg && pg.G && pg.G[LEVEL],
+    F = foldOf(S);
+  return [
+    [
+      'Elo',
+      x
+        ? eloText(x.lv, x.m, {tip, S})
+        : stateMissing(S)
+          ? `<span title="The player state's model is not in: no replay to read the Elo from">–</span>`
+          : !pg
+            ? '…'
+            : !stateOn(S.id) && G && typeof G.th === 'number'
+              ? eloText(G.th, null, {tip, S})
+              : '–'
+    ],
+    ...(F === null
+      ? []
+      : [
+          [
+            'Photo calibration on an average photo',
+            F ? calibText(F.ras[id], ofAns('margin:' + S.id, () => levelMargin(rowsOf(S)))[id], avgPhotoD(F.photos)) : '…'
+          ]
+        ])
+  ];
+}
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
 function progOf(u, full, S = replayS()) {
@@ -13730,6 +13816,30 @@ function loadOwnStats(S) {
         if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j), S);
       })
   );
+}
+// A subject's stats fold with its players' calibration ratings, for the Journey's photo calibration (REE-414): the
+// admin's POST {readStats: 1, s} (Code.gs statsAdmin_(s) || stats_(true, s); every script above the gate floor serves
+// it), {photos, ras: {admin id: [level, answers]}, ...}, with this page's token (ras is admin-only). OWNRAS[id]:
+// undefined while read, null when it cannot be (no token, an error), else {ras, photos}. ownRasOf(S) starts the read
+// once per subject.
+const OWNRAS = {};
+function ownRasOf(S) {
+  if (!S) return null;
+  if (S.id in OWNRAS) return OWNRAS[S.id];
+  if (!TOKEN) return (OWNRAS[S.id] = null);
+  OWNRAS[S.id] = undefined;
+  sheetRead('ownras:' + S.id, fresh =>
+    sheetFetch(SYNC_URL, {method: 'POST', body: JSON.stringify({readStats: 1, s: S.id, token: TOKEN})})
+      .then(r => r.json())
+      .catch(() => null)
+      .then(j => {
+        if (!fresh()) return;
+        const x = j && j.ok ? idStatsIn(j) : null;
+        OWNRAS[S.id] = x && x.ras && typeof x.ras === 'object' ? {ras: x.ras, photos: x.photos || {}} : null;
+        if (/^players\/list\/(journey|anon)\//.test(cur)) render();
+      })
+  );
+  return undefined;
 }
 // A subject's own ratings as the page reads them, one entry per photo, by key(f) (core.js treePid): the answers were logged
 // under a photo's game id, its candidate id or both (63 of the fish's 2,221 rated photos), so a photo rated under both has its
