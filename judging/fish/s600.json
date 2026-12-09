@@ -344,6 +344,14 @@
   "fish-s600-cand-614505741": {
    "code": "p1g1mm13",
    "keep": "best"
+  },
+  "fish-s600-cand-772491667": {
+   "code": "p1d1mlo2",
+   "keep": "alt"
+  },
+  "fish-s600-cand-772491692": {
+   "code": "p1d1ml13",
+   "keep": "best"
   }
  }
 }

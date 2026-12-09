@@ -391,6 +391,16 @@
    "code": "p1g2sms3",
    "keep": "best",
    "phase": "male"
+  },
+  "fish-s601-cand-771750061": {
+   "code": "p1g1slo4",
+   "keep": "best",
+   "phase": "male"
+  },
+  "fish-s601-cand-771750039": {
+   "code": "o1g1sms3",
+   "keep": "alt",
+   "phase": "male"
   }
  }
 }

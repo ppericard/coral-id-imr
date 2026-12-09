@@ -295,6 +295,24 @@
   "fish-s395-cand-422882128": {
    "code": "d1g1smm2",
    "keep": "dup"
+  },
+  "fish-s395-cand-771800407": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.08,
+    0.2,
+    0.74,
+    0.71
+   ]
+  },
+  "fish-s395-cand-771800399": {
+   "code": "p0g0sl14",
+   "keep": "alt"
+  },
+  "fish-s395-cand-771802709": {
+   "code": "p0g0sl14",
+   "keep": "best"
   }
  }
 }
