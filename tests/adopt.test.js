@@ -11,6 +11,7 @@ const fs = require('fs'),
   vm = require('vm');
 const C = require('../core.js');
 const {loadCodeGs, bodyOf} = require('./gas.js');
+const {held, STM} = require('./stm.stub.js');
 
 const ROOT = path.join(__dirname, '..'),
   // the corals' data as the app holds it (core.js idsOfFile: each genus its unit in the scheme); DJSON is the file as the sheet reads it
@@ -120,6 +121,8 @@ function app({ls = {}, P = {}, SYNC = null, sheet = null} = {}) {
     showBon: () => {},
     prog: () => {}
   };
+  // the served models, held as a device that read ?stm=1 holds them (tests/stm.stub.js); a test overrides them
+  Object.assign(ctx, held(ctx));
   vm.createContext(ctx);
   vm.runInContext(
     `const store = {get(k, d) { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};
@@ -1172,8 +1175,15 @@ test('achievement recount: a stale device (record version 2) never brings back w
   assert.deepStrictEqual([m.rec().fmet5, m.rec().fq50a], [5, 40]);
 });
 
+// The corals' last rules version before the player state (RVS 18): the Elo's rules, as a script before the switch-on
+// replays them; and the photo records the device holds, as the state reads them (model.js statePm).
+const RV_ELO = C.rvsOf('coral')
+  .filter(e => !C.rvState('coral', e.v))
+  .pop().v;
+const PM_DEV = C.statePhotoMap([DATA.gen, DATA.x.gen]);
 // This device's answers replayed on top of an adopted replay follow the rules of the script that sent it: the answer
-// time weighs them (every script at or above the gate floor core.js SHEET_FLOOR does), as the sheet's own replay does.
+// time weighs them under the Elo's rules (every script at or above the gate floor core.js SHEET_FLOOR does), as the
+// sheet's own replay does; under the player state's (RVS 19), the state with the served model scores them.
 test('a replay adopted replays the pending answers with the answer time, as the sheet (Codex review #444)', () => {
   // 20 right answers on Acropora, timed: fast ones first, slower later, so the weights are far from 1 once there is a median.
   const pending = Array.from({length: 20}, (_, i) => ({...qa('p' + i, i), a: 'coral:genus:Acropora', ok: 1, rt: i < 12 ? 6 : 2.5}));
@@ -1183,8 +1193,15 @@ test('a replay adopted replays the pending answers with the answer time, as the 
     th = time => C.replayProgress(rows, {gen, conf: {}, start, time})['~me'].P['coral:genus:Acropora'].th;
   assert.notStrictEqual(th(true), th(false), 'the time changes the ability on these answers');
   const a = app();
-  assert.strictEqual(a.replayAdopt({rv: C.RV, n: 0, rec: {}, ids: []}, pending, C.SHEET_FLOOR), true);
+  assert.strictEqual(a.replayAdopt({rv: RV_ELO, n: 0, rec: {}, ids: []}, pending, C.SHEET_FLOOR), true);
   assert.strictEqual(a.ctx.P['coral:genus:Acropora'].th, th(true), `ability ${a.ctx.P['coral:genus:Acropora'].th}`);
+  // under the player state's rules: the state with the model the device holds, as the sheet's replay under them
+  const b = app(),
+    st = C.replayProgress(rows, {gen, conf: {}, start, state: C.stateFor('coral', C.RV, STM, PM_DEV)})['~me'].P;
+  assert.strictEqual(b.replayAdopt({rv: C.RV, n: 0, rec: {}, ids: []}, pending, C.SHEET_FLOOR), true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(b.ctx.P[C.LEVEL].st)), st[C.LEVEL].st);
+  assert.strictEqual(b.ctx.P['coral:genus:Acropora'].th, st['coral:genus:Acropora'].th);
+  assert.strictEqual(b.ctx.P[C.LEVEL].sv, STM.coral.v);
 });
 
 // The first-launch prior follows the script that replays it (every script at or above the gate floor core.js
@@ -1206,8 +1223,9 @@ test('a replay adopted replays the pending answers with the first-launch prior, 
       ].th;
   assert.notStrictEqual(th(true), th(false), 'the prior changes the ability on these answers');
   const a = app({ls: {[C.startKey('coral')]: JSON.stringify(start)}});
-  // The replay says which history it applied (the same as this device's here).
-  assert.strictEqual(a.replayAdopt({rv: C.RV, n: 0, rec: {}, ids: [], fp: C.startFp(start)}, pending, C.SHEET_FLOOR), true);
+  // The replay says which history it applied (the same as this device's here). The Elo's rules (RV_ELO): the state's
+  // start by first-launch answer is tests/statesrv.test.js's.
+  assert.strictEqual(a.replayAdopt({rv: RV_ELO, n: 0, rec: {}, ids: [], fp: C.startFp(start)}, pending, C.SHEET_FLOOR), true);
   assert.strictEqual(a.ctx.P['coral:genus:Pocillopora'].th, th(true), `ability ${a.ctx.P['coral:genus:Pocillopora'].th}`);
   // Another history than this device's: not adopted, a save to follow (Code.gs sends the fingerprint it used).
   const b = app({ls: {[C.startKey('coral')]: JSON.stringify(start)}});
@@ -1270,7 +1288,15 @@ test('a replay made with another first-launch history is not adopted; the next s
   const st = s.get({stats: '1'}),
     want = C.replayProgress(
       L.map(x => C.logRow(x, 'ana')),
-      {gen: {...DATA.x.gen, ...DATA.gen}, mem: st.mem, conf: st.conf, starts: {ana: merged}}
+      // the sheet's replay under the rules in force: the state with the served model and data.json's photo records
+      // (Code.gs statePm_), the first-launch history merged
+      {
+        gen: {...DATA.x.gen, ...DATA.gen},
+        mem: st.mem,
+        conf: st.conf,
+        starts: {ana: merged},
+        state: C.stateFor('coral', C.RV, STM, C.statePhotoMap([JSON.parse(DJSON)]))
+      }
     ).ana.P;
   assert.strictEqual(a.ctx.P['coral:genus:Acropora'].th, want['coral:genus:Acropora'].th, 'the abilities from the merged history');
 });
