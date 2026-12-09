@@ -44,6 +44,10 @@
   }
   // The pooled photo statistics (?stats=1, readStats: photos, gd, conf) with their units mapped.
   const idStatsIn = (st, f = C.idIn) => C.idStats(st, f);
+  // The player state's served models (?stm=1: {subject: M}) with their units mapped (core.js stateModelsAsk: the pooled
+  // level of units and its time block's), so a replay of rows brought in by idRowsIn finds each row's unit node; the rest
+  // as served, the models untouched.
+  const idStmIn = (models, f = C.idIn) => C.stateModelsAsk(models, id => f(id));
   // The Reports tab's rows [id, time, reporter, verified, reason, expected, answered, suggested, note, mode, photos, where, …]
   // with the unit expected (5), the one answered (6), the one suggested (7: a whole id only, it is free text) and the game's
   // mode (9) mapped, as core.js idReport reads a report.
@@ -66,7 +70,7 @@
   // A player's saved copy ({key: the JSON text of its value}, as userData hands it over) with the units of each subject's
   // progress, first-meeting cards and custom quiz mapped.
   const idSavedIn = (d, f = C.idIn) => C.idCopy(d, id => f(id));
-  const API = {idRowIn, idRowsIn, idAnswersIn, idStatsIn, idReportRowsIn, idSavedIn};
+  const API = {idRowIn, idRowsIn, idAnswersIn, idStatsIn, idStmIn, idReportRowsIn, idSavedIn};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);

@@ -36,6 +36,7 @@ function sxMove_(from, into){ const had = sxPut_(aid_(from), false); if (had && 
 function deleteAccount_(name, all, by, o){
   groupsNow_();  // groups-migration
   rightsNow_();  // rights-migration: the account's roles are its groups' before anything of it goes
+  rolesNow_();  // roles-migration: its groups' rights are their roles' before anything of it goes
   rightsGone_(name, by || '', o);  // its rights first (rule D7), each audited, and every group; the Audit tab keeps its rows, by id only
   const del = '~deleted ' + aid_(name);
   { const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), r = ra ? find_(ra, name) : 0; if (r) adminDrop_(ra.getRange(r, 7).getValue()); }  // the admin's mark goes with it

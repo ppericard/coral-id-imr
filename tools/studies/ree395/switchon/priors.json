@@ -1,0 +1,161 @@
+{
+ "v": 1,
+ "log": {
+  "tab": "Answers",
+  "columns": "J R Y",
+  "rows": 11747,
+  "with_device": 7481
+ },
+ "rule": {
+  "CHOICE": {
+   "new": 0,
+   "imr": 0.4,
+   "know": 1
+  },
+  "TOL": 0.005,
+  "MIN": 30,
+  "LAST": 50,
+  "SHOWN": 200,
+  "FEW": 3
+ },
+ "subjects": {
+  "coral": {
+   "devices": 16,
+   "read": 13,
+   "choice": 5,
+   "t0": 0.5712,
+   "typical": {
+    "t0": 0.5712,
+    "devices": 7,
+    "shown": true
+   },
+   "pr": {
+    "new": [
+     0.6058,
+     1.2074
+    ],
+    "imr": [
+     0.6058,
+     1.2074
+    ],
+    "know": [
+     0.6058,
+     1.2074
+    ]
+   },
+   "by": {
+    "new": {
+     "devices": 1,
+     "mean": 0.7329,
+     "shrink": 0
+    },
+    "imr": {
+     "devices": 3,
+     "mean": 0.3612,
+     "shrink": 0
+    },
+    "know": {
+     "devices": 1,
+     "mean": 1.5875,
+     "shrink": 0
+    }
+   },
+   "tau2": 0,
+   "s2": 1.2074,
+   "s2_devices": 0.2993,
+   "between": 0.3954
+  },
+  "fish": {
+   "devices": 12,
+   "read": 9,
+   "choice": 3,
+   "t0": 1.591,
+   "typical": {
+    "t0": 1.591,
+    "devices": 3,
+    "shown": true
+   },
+   "pr": {
+    "new": [
+     1.5704,
+     1.4487
+    ],
+    "imr": [
+     1.5704,
+     1.4487
+    ],
+    "know": [
+     1.5704,
+     1.4487
+    ]
+   },
+   "by": {
+    "new": {
+     "devices": 2,
+     "mean": 0.4544,
+     "shrink": 0
+    },
+    "imr": {
+     "devices": 1,
+     "mean": 1.7914,
+     "shrink": 0
+    },
+    "know": {
+     "devices": 0,
+     "mean": null,
+     "shrink": 0
+    }
+   },
+   "tau2": 0,
+   "s2": 1.4487,
+   "s2_devices": 0.0842,
+   "between": 0.8938
+  },
+  "seaslug": {
+   "devices": 2,
+   "read": 1,
+   "choice": 1,
+   "t0": 0.6328,
+   "typical": {
+    "t0": 0.6328,
+    "devices": 1,
+    "shown": false
+   },
+   "pr": {
+    "new": [
+     1.0881,
+     1.328
+    ],
+    "imr": [
+     1.0881,
+     1.328
+    ],
+    "know": [
+     1.0881,
+     1.328
+    ]
+   },
+   "by": {
+    "new": {
+     "devices": 1,
+     "mean": 1.0881,
+     "shrink": 0
+    },
+    "imr": {
+     "devices": 0,
+     "mean": null,
+     "shrink": 0
+    },
+    "know": {
+     "devices": 0,
+     "mean": null,
+     "shrink": 0
+    }
+   },
+   "tau2": 0,
+   "s2": 1.328,
+   "s2_devices": null,
+   "between": 0
+  }
+ }
+}

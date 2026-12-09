@@ -993,6 +993,7 @@ test("drawPhotosCalc keeps the unit's easiest question (lo): a colony's shown vi
     lv: 3,
     gamePics: (n, v) => ph[v] || [],
     gamePhotoOk: (n, p) => p.f !== 'bad', // a photo the draw may not show is no easiest photo
+    heldOf: C.heldOf, // no reserve here (drawPhotosCalc held: the take-back's)
     calU: () => 1,
     photoDiffOf: () => ({}),
     setFiles: () => new Set(),
