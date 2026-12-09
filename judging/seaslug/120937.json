@@ -20,6 +20,7 @@
   "seaslug-120937-cand-570356025": {"code": "p1g0sl15", "bb": [0.0425, 0.1792, 0.98, 0.8431]},
   "seaslug-120937-cand-636998379": {"code": "o0g0sl13"},
   "seaslug-120937-cand-710330159": {"code": "p1g1sl1w4", "bb": [0.385, 0.0844, 0.9188, 0.8956]},
-  "seaslug-120937-cand-541085769": {"code": "p1g0sl15", "bb": [0.2406, 0.2987, 0.8313, 0.5844]}
+  "seaslug-120937-cand-541085769": {"code": "p1g0sl15", "bb": [0.2406, 0.2987, 0.8313, 0.5844]},
+  "seaslug-120937-cand-719973416": {"code": "o0g0sl13", "keep": "alt", "note": "the body arched over rubble, its shape not read whole"}
  }
 }
