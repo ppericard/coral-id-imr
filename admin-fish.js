@@ -186,7 +186,8 @@ function fishEdit(fn) {
 }
 // The fish auto-sort's line (above the card, folded behind the Auto chip as the corals': admin.js autoChip; chip: the
 // chip alone) and its details (below it): its decisions in and set aside, the Checks waiting, its keep agreement with
-// the admin (autosort.js treeCompare, autoState: off under 90% over the last 40), and in the details the disagreements and
+// the admin (autosort.js treeCompare, autoState: flagged under 90% over the last 40, never switched off), and in the
+// details the disagreements and
 // every decision still standing (in, back in: a photo it had set aside, brought back by a newer judgement; set aside),
 // each with Undo (fishAutoUndo; rule A1).
 function fishAutoBlock(det, chip) {
@@ -198,11 +199,11 @@ function fishAutoBlock(det, chip) {
     CMP = treeCompare(F),
     K = autoState(CMP).keep;
   if (!I.length) return '';
-  if (chip) return autoChip(!K.on);
+  if (chip) return autoChip(K.low);
   if (!det)
     return !AOPEN
       ? ''
-      : `<div class="adm-auto"><p class="note"><b>Auto</b> ${nIn} in · ${FA.length - nIn} set aside · ${nChk} to check · agreement <span class="adm-af${K.on ? '' : ' off'}" title="Keep: agreement with you over the last ${K.n} checks and corrections; auto ${K.on ? 'on' : 'off'} under ${pctR(K.min)}">Keep ${pctR(K.rate)}${K.n ? `<small>n ${K.n}</small>` : ''}${K.on ? '' : ' · off'}</span> <button type="button" class="adm-link" data-adet aria-expanded="${ADET}">${ADET ? 'Hide' : 'Details'}</button></p></div>`;
+      : `<div class="adm-auto"><p class="note"><b>Auto</b> ${nIn} in · ${FA.length - nIn} set aside · ${nChk} to check · agreement ${autoField('Keep', K)} <button type="button" class="adm-link" data-adet aria-expanded="${ADET}">${ADET ? 'Hide' : 'Details'}</button></p></div>`;
   if (!ADET || !AOPEN) return ''; // the details go with the line they open from
   // data-ff: a decision (with Undo); data-fd: a disagreement.
   const tile = (f, cap, extra = '', at = 'ff') => {

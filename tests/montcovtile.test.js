@@ -743,7 +743,7 @@ test('Gap, tree subjects: the projected observations of each species are the adm
   const stat = {out: 0, back: 0, add: 0, check: 0, below: 0, above: 0, same: 0, game: 0};
   for (let seed = 1; seed <= 700; seed++) {
     const X = treeFix(seed),
-      run = AS.treeRun(X.cands, X.sug, X.species, X.F, X.day, true, X.at, true),
+      run = AS.treeRun(X.cands, X.sug, X.species, X.F, X.day, X.at, true),
       after = AS.treeAfter(X.cands, X.sug, X.species, X.F, X.plays, X.cur, X.day, X.at, X.gj),
       game = fuCount(X, run.F),
       now = fuCount(X, X.F);

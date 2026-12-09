@@ -26,8 +26,11 @@
     // One sure candidate in `every` is a Check (deterministic per photo, autoCheck).
     every: 20,
     fields: ['keep', 'view', 'quality', 'form'],
-    // A field's auto is off while its agreement with the admin, over its last `win` comparisons, is under `min`; it needs
-    // `n0` comparisons first (the 95% interval of 10 answers is +-28 points).
+    // A field is flagged (autoState low) while its agreement with the admin, over its last `win` comparisons, is under
+    // `min`; it needs `n0` comparisons first (the 95% interval of 10 answers is +-28 points). A flag never switches the
+    // field off: its sure decisions are applied all the same (Pierre, 2026-11-30 09:41, REE-357: «ok» to "flag only for
+    // now; the coral auto-sort is not switched off"; 2026-12-09 20:46: «c'est pas normal en fait qu'il y ait des trucs qui
+    // bloquent comme ça»). The thresholds:
     // keep 0.90: a wrong add puts a photo in the games (measured 98.5% on the sure adds swiped by hand, not blind); a
     //   wrong reject loses one candidate among many, and the Checks and Undo bring it back.
     // view 0.85: measured 90% on the same photos; a wrong view is a one-click move, and a question of the wrong zoom.
@@ -292,7 +295,8 @@
   // to its target, one observation counting once (an alt joins its observation for free): the easiest first (the first
   // questions need easy photos), then the most reference-like (core.js refScore), then an open licence before CC BY-NC
   // (core.js rightsRank, a tie-break only: docs/rules/photos.md), then a fixed order, whoever took the photo (his own are
-  // never forced). The rest wait as candidates. Off (keepOn false): nothing applied, Checks still drawn.
+  // never forced). The rest wait as candidates. Never switched off: a keep agreement under its threshold is flagged in the
+  // admin (autoState low), the sure decisions applied all the same (Pierre, 2026-11-30 09:41 and 2026-12-09, REE-357).
   const {refScore, refLevel, easyRank, rightsRank, treePhotoOn, treePhotoIn, treeGone, treePid, TREE_COUNT, treeOther} =
     typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
   // The one rule of what a tree subject's add counts as in play, as the admin reads it (fuData, treePlay, the species' room in
@@ -344,7 +348,7 @@
   // code r); the room it frees is filled at the next load.
   // checks (the coverage's Gap column, treeAfter; never written to the draft): no Check is drawn, and a Check still
   // waiting for the admin's answer is taken as the sure decision it holds.
-  function treeRun(cands, sug, species, F, day, keepOn = true, at = null, checks = false) {
+  function treeRun(cands, sug, species, F, day, at = null, checks = false) {
     F = F || {};
     const I = treeIdx(F),
       busy = f => treeKeepOf(F, f) || I[f],
@@ -363,7 +367,7 @@
         if (s) plan.push({sid, p, s, check: !checks && autoCheck(p.f)});
       })
     );
-    const R = {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 0, off: 0};
+    const R = {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 0};
     if (!plan.length) return {F, R};
     plan.sort(
       (a, b) =>
@@ -399,7 +403,6 @@
         L[f] = s.keep === 'add' ? '?a' : '?r';
         return R.check++;
       }
-      if (!keepOn) return R.off++;
       if (out) {
         // Taken out: the add and the fields its code lists leave (treeUndo's drop; a map left empty stays {}: merge3), the
         // photo is set aside, its code the run's plain reject.
@@ -443,7 +446,7 @@
   }
   // The observations each species holds once the sure adds are in (the coverage's Gap column, every tree subject): the
   // draft the auto-sort's own run would write (treeRun with checks: its filters, its routes in and out, each species' target,
-  // a Check still waiting counted as an add; keep on, whatever its agreement), counted as the admin counts a draft in play
+  // a Check still waiting counted as an add), counted as the admin counts a draft in play
   // (treeHeld over that draft: its adds in play, and the photos the game plays by itself that the draft keeps in play,
   // treeGameIn): the one count, so a candidate counts once added iff the game would count it, and a photo the run takes out
   // (a newer sure rejection) or a rule the draft changes leaves the count. Read only: the run's draft is dropped.
@@ -453,7 +456,7 @@
   function treeAfter(cands, sug, species, F, plays, cur, day, at = null, gj = null) {
     F = F || {};
     sug = sug || {};
-    const N = treeRun(cands, sug, species, F, day, true, at, true).F,
+    const N = treeRun(cands, sug, species, F, day, at, true).F,
       byF = {};
     Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && p.f && (byF[p.f] = p)));
     const play = treeHeld(
@@ -1746,14 +1749,15 @@
     });
     return A;
   }
-  // Agreement per field over its last AUTO.win comparisons, and whether its auto is on.
+  // Agreement per field over its last AUTO.win comparisons, and whether it is under its threshold (low: flagged, never
+  // switched off; after AUTO.n0 comparisons).
   function autoState(cmp) {
     const S = {};
     AUTO.fields.forEach(k => {
       const L = cmp.filter(x => x.field === k).slice(-AUTO.win),
         ok = L.filter(x => x.ok).length,
         rate = L.length ? ok / L.length : null;
-      S[k] = {n: L.length, ok, rate, min: AUTO.min[k], on: L.length < AUTO.n0 || rate >= AUTO.min[k]};
+      S[k] = {n: L.length, ok, rate, min: AUTO.min[k], low: L.length >= AUTO.n0 && rate < AUTO.min[k]};
     });
     return S;
   }

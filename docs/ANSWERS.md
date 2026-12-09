@@ -3086,6 +3086,17 @@ his remarks that answer no question are left out (the report keeps them).
   without it still blocks: «ok». Decides: a vision-based identification counts as its person among two people, and is
   no disagreement against the expert; any other disagreement blocks him. Applied: `tools/fetch_local.py`
   `confirmed_line`, docs/decisions/2026-12-09-taxon-counts-when-confirmed.md (#1850).
+- **20:46, what the judging decided goes in by default (REE-357), applying 2026-11-30 09:41 (3).** On the
+  corals' automatic add being off (keep agreement 0 of 11, every comparison one of his corrections, none of the 105
+  Checks answered; the integrator's brief): «La règle sur laquelle on était arrivé, c'était que par défaut, tout rentrait … une fois que ça
+  passait par le jugement, tout rentrait de manière automatique. Si on passe tous les critères qui permettent que ça
+  rentre automatiquement. Et que si j'ai le temps, et seulement si j'ai le temps, de vérifier de temps en temps … la
+  page review … qui permettrait d'affiner et d'améliorer la calibration de l'agent de jugement. Mais là, c'est pas
+  normal en fait qu'il y ait des trucs qui bloquent comme ça.» Decides nothing new: it confirms the 11-30 answer (a field
+  under its threshold is flagged, never switched off); with R2 (the Checks stay until the Reviews page feeds the
+  agreement), the integrator reads it as also asking that a Check hold nothing back, a part of its own
+  (docs/decisions/2026-12-10-check-into-play.md). Applied: `autosort.js` `autoState`, `treeRun`; `admin.js` `autoRun`,
+  `autoBlock`; docs/decisions/2026-11-30-reviews-page.md "Applied", docs/spec/admin-photos.md "Thresholds" (#1863).
 - **20:31, how many agents run at once, the 13:41 answer revised (rule W22).** After his «ok» at 13:41, the integrator
   found his 2026-11-29 trial for mode auto (about 4 agents at work, waiting work holding no place, studies outside the
   target) and put three options to him. To option (c), one rule keeping the best of both: «je suis assez d'accord avec
