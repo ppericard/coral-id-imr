@@ -11179,6 +11179,16 @@ const stateOptFor = (S, M) => (rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id
 // Whether S's rules switch the state on while its model is not in (a failed ?stm=1): its replays are not made then (no
 // Elo replay in place of the state's, none cached: progOf, the journey).
 const stateMissing = S => rvState(S.id, rvOf(S.id)) && !stateModelOf(S.id, rvOf(S.id), SSTM);
+// The level the app shows a player's Elo from under the player state (rule S1; the journey's Elo): the global level of
+// their replay under the rules in force (pg: progOf's {G}, the log's replay with the served model), its th on the readers'
+// scale, with its own 95% margin: 1.96 times the root's standard deviation (st[1], the state's variance), over the
+// scale's k (core.js stateLv). null without such a record (the Elo's rules, the model not in, nothing replayed yet).
+const jStateLv = pg => {
+  const G = pg && pg.G && pg.G[LEVEL];
+  return G && typeof G.th === 'number' && Array.isArray(G.st) && Array.isArray(G.sc) && G.sc[2] > 0
+    ? {lv: G.th, m: (1.96 * Math.sqrt(Math.max(0, G.st[1]))) / G.sc[2]}
+    : null;
+};
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
 function progOf(u, full, S = replayS()) {
