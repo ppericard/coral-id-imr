@@ -477,6 +477,25 @@
     "genus"
    ],
    "note": "Translucent pale vesicles, soft; may be another genus"
+  },
+  "plerogyra-cand-531665940": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "plerogyra-cand-771874840": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "polyps": true
+  },
+  "plerogyra-cand-771874858": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

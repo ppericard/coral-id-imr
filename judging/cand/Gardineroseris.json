@@ -83,6 +83,101 @@
    "quality": 3,
    "form": "M",
    "keep": "best"
+  },
+  "gardineroseris-cand-746237293": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "dup",
+   "note": "Same colony and angle as the live Colony photo, nothing new"
+  },
+  "gardineroseris-cand-746237276": {
+   "view": "medium",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "gardineroseris-cand-746237256": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "dup",
+   "note": "Same corallites and zoom as the live Corallites photo"
+  },
+  "gardineroseris-cand-771873506": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "gardineroseris-cand-771873498": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt",
+   "note": "Green cast and patches of algae on the surface"
+  },
+  "gardineroseris-cand-771873519": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "gardineroseris-cand-771873521": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "gardineroseris-cand-771873531": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "dup",
+   "note": "Near-identical framing to the best Corallites photo"
+  },
+  "gardineroseris-cand-771873548": {
+   "view": "macro",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "gardineroseris-cand-771749922": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "gardineroseris-cand-771749900": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt"
+  },
+  "gardineroseris-cand-771749927": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "gardineroseris-cand-771749941": {
+   "view": "macro",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "gardineroseris-cand-771749955": {
+   "view": "macro",
+   "quality": 3,
+   "form": "x",
+   "keep": "alt"
+  },
+  "gardineroseris-cand-771749958": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "dup",
+   "note": "Same corallites and framing as the previous Corallites photo"
   }
  }
 }

@@ -2,7 +2,9 @@
   // the answer log, in time order, with today's rules, every answer through scoreAnswer. rows: the answer log (the
   // sheet's readAnswers rows, Code.gs rowOf_, or the app's own through logRow: [id, time ms, genus shown, answered,
   // right 0|1, mode, photos, expected e, ability th, new photos, choices, (11: unused here), seconds (null without),
-  // (13 to 21: unused here), the scoring record (LOG_SC: scoreRec, null without)]). o: gen (the units: look-alikes
+  // the enlarging mark (13: 0 or 1, null without), (14 to 17: unused here), the rank asked (18: logRank), (19 to 21:
+  // unused here), the scoring record (LOG_SC: scoreRec, null without)]; the mark and the rank are read by the player
+  // state's time block only, o.state). o: gen (the units: look-alikes
   // look, family fam), mem (?stats=1 mem; the prior without), conf (?stats=1 conf), since ({id: time ms}: only the
   // answers after a reset), memory false (no photo memory) and time false (no response time) for a what-if, fmt
   // (?stats=1 fmt, for a row without a scoring record; one with it replays its own o), start ({id: player}: a replay to
@@ -95,6 +97,81 @@
   function startPriorAt(rec, t) {
     const {ch, ez} = startStateAt(startEventsOf(rec), t);
     return ez ? startVars(ez[0]).p : ch ? startVars(ch[0]).p : 0;
+  }
+  // The first-launch answer in force at time t, as startPriorAt reads it ('' for none): the player state's root starts
+  // from its prior (ability.js stateRoot).
+  function startChoiceAt(rec, t) {
+    const {ch, ez} = startStateAt(startEventsOf(rec), t);
+    return ez ? String(ez[0]) : ch ? String(ch[0]) : '';
+  }
+  // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
+  // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
+  // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
+  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
+  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
+  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
+  // first record of a file winning.
+  function statePhotoMap(docs) {
+    const out = {};
+    const walk = x => {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (!isObj(x)) return;
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
+        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+      Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
+    };
+    (docs || []).forEach(walk);
+    return out;
+  }
+  // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b); the rest as it is. A
+  // new object, the models untouched.
+  function stateModelsAsk(models, ask) {
+    if (!isObj(models)) return models;
+    const out = {};
+    Object.keys(models).forEach(s => {
+      const M = models[s],
+        units = B =>
+          (Array.isArray(B) ? B : []).map(L =>
+            L && L.id === 'unit' && isObj(L.nodes)
+              ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
+              : L
+          );
+      out[s] = !isObj(M)
+        ? M
+        : {
+            ...M,
+            b: units(M.b),
+            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {})
+          };
+    });
+    return out;
+  }
+  // The state option of a replay of subject id under rules version rv (replayProgress o.state): stateOpt of the subject's
+  // served model (models: {subject: M}, Code.gs STATE_MODEL_, the ?stm=1 reply) when that version switches the state on
+  // (rvState), else undefined: the Elo, the replay as it was. Every replay of a subject's log takes it (the sheet's
+  // rplMake_ and its leaderboards, the device's answers on top, the admin's), so they all score as the game does.
+  // The model must be the one that rules version names (stateModelOf): another fit's gives none.
+  const stateFor = (id, rv, models, pm) => (rvState(id, rv) && stateModelOf(id, rv, models) ? stateOpt(models[id], pm) : undefined);
+  function stateOpt(M, pm, fix = true) {
+    const P = isObj(pm) ? pm : {},
+      rec = f => (Array.isArray(P[f]) ? P[f] : []),
+      split = x =>
+        String(x || '')
+          .split(/\s+/)
+          .filter(Boolean);
+    return {
+      M,
+      fix,
+      keys: r =>
+        stateKeys(
+          String(r[2]),
+          fmtOf(String(r[5] || ''), split(r[10]).length),
+          split(r[6]).map(f => rec(f)[0])
+        ),
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+    };
   }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
   const startWt = x => (x && typeof x.wt === 'number' ? x.wt : (x && x.t) || 0);
@@ -333,8 +410,20 @@
         // The player state (ability.js stateScore), on every scored row of a replay asked for it: the caller names the
         // row's pooled nodes (keys) and what its photo memory is of (ph: the photos shown, unless the caller names their
         // observation), the levels being data.
+        // c: the first-launch answer in force at this answer (startChoiceAt), where the root starts (stateRoot). The time
+        // block's inputs (ability.js stateObs): the format cell of its time (fmtCell: the mode, the choices, the photos,
+        // the rank asked), the photo files shown and the enlarging mark as logged (0 or 1; blank: none).
         if (o.state && q.d0 !== null)
-          q.st = {M: o.state.M, keys: o.state.keys ? o.state.keys(r) : {}, ph: o.state.ph ? o.state.ph(r) : fs, fix: !!o.state.fix};
+          q.st = {
+            M: o.state.M,
+            keys: o.state.keys ? o.state.keys(r) : {},
+            ph: o.state.ph ? o.state.ph(r) : fs,
+            c: startChoiceAt(own(starts, id), r[1]),
+            fix: !!o.state.fix,
+            cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),
+            fs,
+            ...(r[13] === 0 || r[13] === 1 ? {zm: r[13]} : {})
+          };
         // The species' boxes: whether the answer qualifies is read before it is scored (the bar before it, the photos not
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
@@ -379,11 +468,22 @@
       );
     return out;
   }
-  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt}) as a replay row for
-  // player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay (sync.js).
-  // The seconds rt at index 12 and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows (11, their
-  // anonymous flag, and 13 to 21, enlarged to species shown, unused here: null), and the answer's id at LOG_RID (24), as
-  // the tab keeps it (its first 20 characters), so the replay counts it once.
+  // The rank asked of an answer as the Answers tab holds it (Code.gs logAnswers_ rank; column Rank): its rk when a word of
+  // 1 to 20 lower-case letters (its first 20 characters), else the rank of its subject sid (SUBJECTS rank; blank: the
+  // corals', as an unlabelled row). The replay rows put it at index 18 (logRow, Code.gs rowOf_), where the player state's
+  // time block reads it for the answer's format cell.
+  const logRank = (rk, sid) =>
+    (x => (/^[a-z]{1,20}$/.test(x) ? x : (SUBJECTS.find(S => S.id === (String(sid || '') || SUBJECTS[0].id)) || {}).rank || ''))(
+      String(rk == null ? '' : rk).slice(0, 20)
+    );
+  // An answer of the app's own log (quiz.js answer: {id, t, g, a, ok, m, ph, e, th, nw, ch, rt, zm, s, rk}) as a replay
+  // row for player id: this device's answers the sheet has not confirmed yet, replayed on top of the sheet's replay
+  // (sync.js). The seconds rt at index 12, the enlarging mark zm at 13 (1 or 0 as the tab's Enlarged holds it, null
+  // without), the rank asked at 18 (logRank) and the scoring record sc at LOG_SC (22), as in the sheet's readAnswers rows
+  // and Code.gs rowOf_ (11, the readAnswers rows' anonymous flag, and 14 to 17 and 19 to 21, unused here: null), and the
+  // answer's id at LOG_RID (24), as the tab keeps it (its first 20 characters), so the replay counts it once. The mark
+  // and the rank are the inputs the live game gives the player state's time block (scoreInputs zm, rk), so a replay of
+  // the device's own answers reads what the game read.
   const logRow = (a, id) => [
     id,
     Date.parse(a.t) || 0,
@@ -398,7 +498,10 @@
     String(a.ch || ''),
     null,
     typeof a.rt === 'number' ? a.rt : null,
-    ...new Array(LOG_SC - 13).fill(null),
+    a.zm === 1 || a.zm === true ? 1 : a.zm === 0 || a.zm === false ? 0 : null,
+    ...new Array(18 - 14).fill(null),
+    logRank(a.rk, a.s),
+    ...new Array(LOG_SC - 19).fill(null),
     scoreRec(a.sc),
     ...new Array(LOG_RID - LOG_SC - 1).fill(null),
     a.id ? String(a.id).slice(0, 20) : ''
@@ -411,12 +514,15 @@
   // dl, ro, cor); a unit the log has no answer on keeps the saved record only if it counts no answer either; LEVEL, the
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt'];
+  // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
+  // model's version (sc, sv), the pace and the enlarging habit (tp, zh), and a unit's part (st, REPLAYED); a replay under
+  // the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx'];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx', 'st'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},

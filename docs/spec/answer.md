@@ -28,6 +28,9 @@ each place where today's code breaks it (last section).
 
 One row per key of an entry. Built by: who makes the value. The sheet keeps: what `Code.gs` `logAnswers_` writes (a value
 that fails its check is written blank, never refused). Replay: whether `core.js` `logRow` and `Code.gs` `rowOf_` read it.
+The enlarging mark (`zm`, row index 13) and the rank asked (`rk`, index 18, the subject's rank when blank: `core.js`
+`logRank`, which reads `s`) are read only by the player state's time block, as the game gives them to it (`scoreInputs`):
+so a replay keeps the pace and the enlarging habit the device kept (REE-395).
 Two columns come from the send, not the entry: Name (the account's, or `~anon <id>`) and Device (`dev`, `dev_`). A key
 the script does not know is not stored; a key the app does not send is blank.
 
@@ -46,13 +49,13 @@ the script does not know is not stored; a key the app does not send is blank.
 | `sc` | Scoring | `core.js` `scoreLog` | `scoreRec`, its known keys only, as JSON | yes |
 | `nw` | New photos | the photos new to the unit's record | a number | yes |
 | `rt` | Seconds | `QCLOCK` | 0 to 600, to 0.1 | yes |
-| `zm` | Enlarged | `QCLOCK` | 1 or 0 | no |
+| `zm` | Enlarged | `QCLOCK` | 1 or 0 | yes |
 | `tz` | UTC offset | the device's clock | whole minutes, at most 840 either way | no |
 | `ty` | Typed | a typed question's text | 40 characters, control characters out | no |
 | `tr` | Retyped right | a typed question's spelling step | 1 or 0 | no |
 | `rj` | Rejected tries | the texts a typed answer refused | at most 10, as JSON | no |
-| `s` | Subject | `SUBJ.id` (the replay of a subject takes its rows only) | a word; none is `coral` | no |
-| `rk` | Rank | `app.js` `rankOf`, else `core.js` `unitRankOf` | a word; none is the subject's rank | no |
+| `s` | Subject | `SUBJ.id` (the replay of a subject takes its rows only) | a word; none is `coral` | yes |
+| `rk` | Rank | `app.js` `rankOf`, else `core.js` `unitRankOf` | a word; none is the subject's rank | yes |
 | `tn` | Taxon shown | `app.js` `unitName` when a unit's id is not its name | 80 characters | no |
 | `ta` | Taxon answered | as Taxon shown | 80 characters | no |
 | `sp` | Species shown | `app.js` `speciesShown` | 300 characters | no |
@@ -99,6 +102,7 @@ nothing back: rule D4).
 | `pd` | the prediction as scored: the scorer's `e` with its format's offset (`core.js` `holdE`), to 0.01 |
 | `wa` | an Again's waiting age: the answers since its mix-up was queued |
 | `of` | the chances of the offers the bracket chose among, 6 at most, the first the one draw's own ([docs/LEARNING.md "The bracket"](../LEARNING.md#the-bracket)) |
+| `g` | the offer generator's record, one text (`core.js` `genPack`, read back by `genRead`; `model.js` `genRec`; [the decision](../decisions/2026-12-07-selection-record-generator.md)), on the questions the bracket builds as several offers. Fields apart by a space, one entry an offer in `of`'s order: the generator's version (`model.js` `GEN_V`, raised whenever the way `photoSet` samples a question's offers changes; left out while it is 1, so a first field of 1 or 2 digits is the version and a text without one is version 1); each offer's observation as a 5-character tag, joined (`model.js` `obsTag`: a hash of its key, `p.o` else `p.f`; `tools/studies/ree395/selrecord.js` matches it against the unit's observations); each offer's share of the weight still left when it was drawn (its weight in `photoSet`'s draw, given the question's single-view and calibration coins, over the weights of the observations not yet drawn), its chance to be drawn then, by commas: each draw takes an offer by its weight among those left, so the chance of the offers in their order is the product of these shares, and the shares alone give the exact chance of the offers drawn, in their order or any, each share rounded on its own with no remainder taken by subtraction (Codex on #1830, comment 4831461931) (`tools/studies/ree395/selrecord.js` `setChance`, offline; one pass on the device); each offer's chance to be served given the offers (`model.js` `servedChances`: in a bracket the two mixed have `ph` and `1 - ph`, otherwise the one served has 1), by commas; each offer's photo memory for the player, one digit an offer, its colony's bucket (`core.js` `memBucket`: 0 new, 1 missed, shown and never right, 2 right once, 3 right twice or more); then `c` on a calibration question (rule L3's exploring share, `model.js` `CAL.RATE`). Chances to 4 significant digits, no leading 0 (the first rows, logged by the app of #1830, have 3; `genRead` reads both). One text rather than six keys: half the characters, for the answer's stored queue (`tools/answercost-budget.json`) |
 | `bf` | why no offer was in the band around the aim: `hard`, `easy`, `gap` (none when one was) |
 | `r0`, `s0` | when the baseline rule would have served an Again or a duel proposed before this question and not served: `r0` its route, `s0` its `[unit, chance]` when it was drawn. Without them the baseline's question is the first offer (`of`). |
 | `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
@@ -106,7 +110,9 @@ nothing back: rule D4).
 | `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |
 
 For example `{"b":"1234-ab12cd3","r":16,"f":3,"v":263,"s":{"v":1,"t":0.85,"r":"draw","pp":0.77,"pd":0.78,"sa":["coral:genus:Montipora",0.81],"sb":["coral:genus:Porites",0.9],"pl":"k3x9a0b2"}}`.
-An answer of another game (live, a surprise card) has no `s`. A row with `f` 3 or more, logged by a script that keeps the
+A question the bracket built carries the generator's text after `of`, for example
+`"of":[0.84,0.71,0.93],"g":"k3f9a01xzqp0c7d .412,.233,.181 .889,.111,0 010"` (about 50 characters added for three
+offers). An answer of another game (live, a surprise card) has no `s`. A row with `f` 3 or more, logged by a script that keeps the
 record, and no `s` means its question had none; a row logged before it (or `f` under 3) does not say. The build is the one that recorded the answer, not the one
 that sent it (`av`, per request): an answer queued offline and sent after an update keeps its own. A live answer is
 recorded when it is logged (`live.js` `liveFlush`), so its build is the one that logged it. Rows logged before the

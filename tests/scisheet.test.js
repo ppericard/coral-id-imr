@@ -317,19 +317,23 @@ test('the sheet logs a scientific species answer with its mark, and replays it a
   assert.deepStrictEqual(SG[S5(sp5.id)].from, S5('g:Goniobranchus'));
   // the replays served at the next load: as core.js replays the same answers with those units
   const g = s.get({name: 'Ana', pin: '1234', rv: '0', rv_fish: '0', rv_seaslug: '0'}),
-    want = (L, gen, vars) =>
+    // the player state under each subject's rules in force (FISH_RVS 12, SEASLUG_RVS 9), the model in the form the sheet
+    // keeps, the photo records of the file the sheet reads (Code.gs statePm_; tests/stm.stub.js)
+    stOf = sid =>
+      (S => require('./stm.stub.js').sheetState(sid, [JSON.parse(FILES[S.replayed.file || S.pool.files[0]])], null))(C.subjectOf(sid)),
+    want = (L, gen, vars, sid) =>
       C.replayProgress(
         L.map(a => C.logRow(a, 'p')),
-        {gen, vars}
+        {gen, vars, state: stOf(sid)}
       ).p.P;
   // (an app that names no subject is answered in the ids of before the scheme)
   assert.deepStrictEqual(
     g.replays.fish.rec,
-    C.idReplay({rec: JSON.parse(JSON.stringify(want(fishK, G, s.ctx.subjVar_('fish'))))}, C.idDown).rec
+    C.idReplay({rec: JSON.parse(JSON.stringify(want(fishK, G, s.ctx.subjVar_('fish'), 'fish')))}, C.idDown).rec
   );
   assert.deepStrictEqual(
     g.replays.seaslug.rec,
-    C.idReplay({rec: JSON.parse(JSON.stringify(want(slugK, SG, s.ctx.subjVar_('seaslug'))))}, C.idDown).rec
+    C.idReplay({rec: JSON.parse(JSON.stringify(want(slugK, SG, s.ctx.subjVar_('seaslug'), 'seaslug')))}, C.idDown).rec
   );
   assert.strictEqual(g.replays.fish.rv, C.rvOf('fish'));
   assert.strictEqual(g.replays.seaslug.rv, C.rvOf('seaslug'));

@@ -673,6 +673,126 @@
    "form": "x",
    "keep": "best",
    "note": "Sharp on a strip only"
+  },
+  "porites-cand-740322433": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "note": "Hazy blue water over the whole frame; the dome still reads"
+  },
+  "porites-cand-740322435": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "porites-cand-580743716": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "porites-cand-580743102": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "porites-cand-580744585": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "porites-cand-771873465": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Other corals at the edges; the lumpy colony is the subject"
+  },
+  "porites-cand-771873477": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt"
+  },
+  "porites-cand-771873483": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "porites-cand-771873491": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "porites-cand-772491422": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "porites-cand-772491375": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "porites-cand-772490933": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "porites-cand-772490935": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best",
+   "note": "Blue tubes of another animal around the colony"
+  },
+  "porites-cand-772490907": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "porites-cand-772490966": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "porites-cand-772490848": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "porites-cand-772490851": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "porites-cand-772490776": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "porites-cand-772490759": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
   }
  }
 }
