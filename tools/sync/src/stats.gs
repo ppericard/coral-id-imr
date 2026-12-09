@@ -154,14 +154,18 @@ function statsOut_(S){
 // folds a few rows at a time (statsServed_, statsFold_) and comes here only while there is none.
 // sid: the subject whose answers are rated (statsSid_: the corals by default), each with the same rules over its own
 // rows (subjRows_) and its own cache (statsKey17_).
+// Cached 10 minutes (statsKey17_), in parts (cacheBigPut_: the corals' result is over the cache's 100 KB a value), under
+// the stamp of the log it was made from (statsStamp_): a hit is taken only while the Answers tab has the same last row
+// and the same mark of its last rewrite (STATS.DIRTY), so an answer saved, a row moved or deleted, or a one-shot rewrite
+// is never served stale; a delete, merge, archive or a change of who is left out drops it too (rosterChanged_, anonDelete).
 function stats_(read, sid){
   sid = statsSid_(sid);
-  const cache = CacheService.getScriptCache(), hit = cache.get(statsKey17_(sid));
-  if (hit) { const v = JSON.parse(hit); if (!read || v.chk) return v; }
-  const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   // Every map keyed by a photo, unit or name has no prototype (Object.create(null)), so an id
   // such as constructor or __proto__ logged before word_ refused them is an entry like any other, never an inherited one.
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
+  const cache = CacheService.getScriptCache(), mark = statsMark_(), hit = statsHit_(cache, sid, statsStamp_(sh ? sh.getLastRow() : 0, mark));
+  if (hit) { const v = JSON.parse(hit); if (!read || v.chk) return v; }
+  const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   if (!sh || sh.getLastRow() < 2) return out;
   // One player whatever the capitalisation of the name (find_ and hash_ match names case-blind; aid_ lowercases too).
   const rows = subjRows_(sid).filter(r => r[0]), M = rows.map((r, i) => statsMini_(r, i, lc_(r[0]))).sort(statsOrder_);
@@ -180,9 +184,17 @@ function stats_(read, sid){
   // The answers a deleted account left ("~deleted <id>") rate the photos, never a player: no ability for them.
   const arch = archivedSet_();  // an archive's answers rate the photos, never a player either
   Object.keys(S.R).forEach(n => { if (n.indexOf('~deleted ') !== 0 && !arch.has(n)) out.ras[aid_(n, salt)] = [Math.round(S.R[n][0] * 100) / 100, S.R[n][1]]; });
-  try { cache.put(statsKey17_(sid), JSON.stringify(out), 600); } catch (err) {}  // too big for the cache: computed each time
+  // Stamped with the rows it read (ROWS_LAST_: answerRows_) and the mark read before them: a rewrite meanwhile misses.
+  try { cacheBigPut_(cache, statsKey17_(sid), statsStamp_(ROWS_LAST_, mark) + JSON.stringify(out), STATS.OWN_TTL); } catch (err) {}
   tim_('stats build', t0, rows.length, LOG.length);
   return out;
+}
+// stats_'s cache: its value is the stamp (the Answers tab's last row and the rewrite mark, then a newline) and the
+// JSON; the JSON only when the stamp is the log's now, else null (a value from before the stamp has none: missed too).
+const statsMark_ = () => { try { return String(PropertiesService.getScriptProperties().getProperty(STATS.DIRTY) || ''); } catch (e) { return '?' + Math.random(); } };
+const statsStamp_ = (last, mark) => last + ':' + mark + '\n';
+function statsHit_(c, sid, stamp){
+  try { const v = cacheBigGet_(c, statsKey17_(sid)); return v && v.indexOf(stamp) === 0 ? v.slice(stamp.length) : null; } catch (e) { return null; }
 }
 
 // The pooled stats built incrementally (docs/ARCHITECTURE.md "Progress sync (Google Sheet)"): the photo stats the app
@@ -219,7 +231,7 @@ function stats_(read, sid){
 // the admin part, each player's ability by admin id and the answers left out, written by the same run), the replays
 // (rplMake_, replayedAll_: statsServed_). Row 4 holds admin ids only, never a name (rule D2), and is blanked with rows 2
 // and 3 (statsDirty_, rule D7).
-const STATS = {TAB: 'Stats', HEAD: ['Part', 'Version', 'Updated', 'Rows', 'Roster', 'Note', 'Data'], FMT: 4, LAG: 864e5, ROWS: 2000, RUN_ROWS: 30000, BUDGET: 60000, UNTIL: 240000, AGE: 36e5, TTL: 1200, LOCK_MS: 10000, PROP: 'STATS_FOLD', DIRTY: 'STATS_DIRTY', ON: true};
+const STATS = {TAB: 'Stats', HEAD: ['Part', 'Version', 'Updated', 'Rows', 'Roster', 'Note', 'Data'], FMT: 4, LAG: 864e5, ROWS: 2000, RUN_ROWS: 30000, BUDGET: 60000, UNTIL: 240000, AGE: 36e5, TTL: 1200, OWN_TTL: 600, LOCK_MS: 10000, PROP: 'STATS_FOLD', DIRTY: 'STATS_DIRTY', ON: true};
 const STATS_DATA = STATS.HEAD.length - 1;  // the first chunk's index (column G)
 // The subjects with pooled stats (those with game photos), and the one a request or a call names: the corals when it
 // names none or one without photos.

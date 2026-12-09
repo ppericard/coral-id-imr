@@ -25,6 +25,8 @@ const pools = s =>
 // Stats are cached 10 minutes: drop them (and put the pools back) before reading again.
 // How many answers rated a photo (stats_ photos [difficulty, weighed, right, answers]; 0 when none or never shown).
 const rated = (st, f) => (st.photos[f] || [0, 0, 0, 0])[3];
+// stats_'s cached value: its JSON after the stamp of the log it was made from (Code.gs statsStamp_, one line).
+const cached17 = s => JSON.parse(String(s.cache['stats17:coral~s']).replace(/^[^\n]*\n/, ''));
 const fresh = s => {
   for (const k of Object.keys(s.cache)) delete s.cache[k];
   pools(s);
@@ -431,13 +433,13 @@ test('unchecked stats made under the lock are never served as checked by the pub
   // A fish photo under a coral genus, then a replay under the lock: its stats are made with no pool, and cached.
   s.post({name: 'Bot', pin: '3333', data: {}, summary: {}, answers: run('b', {ph: bfly}), rv: 0});
   assert.ok(!s.cache['pool4fish~s'], 'nothing fetched under the lock');
-  assert.strictEqual(JSON.parse(s.cache['stats17:coral~s']).chk, 0, 'cached as unchecked');
-  assert.strictEqual(rated(JSON.parse(s.cache['stats17:coral~s']), bfly), 12);
+  assert.strictEqual(cached17(s).chk, 0, 'cached as unchecked');
+  assert.strictEqual(rated(cached17(s), bfly), 12);
   // The public stats: the pools read, the ratings checked, cached as checked.
   const pub = s.get({stats: '1'});
   assert.strictEqual(rated(pub, bfly), 0, 'the fish photo under a coral genus rates nothing');
   assert.match(String(s.cache['pool4fish~s']), /^#\d+$/);
-  assert.strictEqual(JSON.parse(s.cache['stats17:coral~s']).chk, 1);
+  assert.strictEqual(cached17(s).chk, 1);
   assert.strictEqual(rated(s.post({readStats: 1, token: TOK}), bfly), 0);
   // A replay under the lock now takes the checked stats from the cache.
   const before = JSON.stringify(n);
