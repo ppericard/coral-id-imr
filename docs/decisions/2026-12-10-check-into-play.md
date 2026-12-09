@@ -53,8 +53,9 @@ The agreement reads only the flag:
 - One whose cell is full is logged `?` and applied at a later load that finds room. The Checks logged `?` before this
   are applied at the next load the same way.
 - A sure reject or exclusion drawn as a Check stays `?` and is not applied, since the photo is out of play either way.
-- Reject on an applied Check's card takes its add away in the same Undo step. Auto › Undo takes back a `!` Check's add. Its undone code keeps that the Check wrote its add alone (`-aw..`: quality and
-  form never applied, `autoUndoCode`), so Undo adds no comparison his answer did not write (Codex on #1865).
+- Reject on an applied Check's card takes its add away in the same Undo step. Auto › Undo takes back a `!` Check's add.
+  Its undone code keeps that the Check wrote its add alone (`-aw..`: quality and form never applied, `autoUndoCode`),
+  so Undo adds no comparison his answer did not write (Codex on #1865).
 - No "auto" tag on it, because its blind card would show the tag.
 
 These are the integrator's calls, applying Pierre's 20:46 words with R2, and they are easy to correct (admin only).
