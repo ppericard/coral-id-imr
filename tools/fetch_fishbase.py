@@ -134,10 +134,12 @@ def page(code, n):
 
 
 def record(s, code, row):
-    """The candidate record of one FishBase photo for fish.json species s (FishBase species code)."""
+    """The candidate record of one FishBase photo for fish.json species s (FishBase species code). ct: its own taxon,
+    read by the player state down to it as before (core.js stateTaxon): FishBase identifies its photos itself, and the
+    confirmation rule is iNaturalist's (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md)."""
     stem = row["n"].rsplit(".", 1)[0]
     r = {"f": f"fish-{s['id']}-cand-fb-{stem}", "a": f"(c) {author(row.get('a'))}, via FishBase, some rights reserved (CC BY-NC 4.0)",
-         "lic": lic_of(row), "o": page(code, row["n"]), "t": row.get("t") or s["name"], "own": False,
+         "lic": lic_of(row), "o": page(code, row["n"]), "t": row.get("t") or s["name"], "ct": row.get("t") or s["name"], "own": False,
          "loc": ff.LOC[tier(row)], "src": f"{SITE}/images/species/{row['n']}", "r": 1, "via": "fishbase"}
     if row.get("main"):
         r["rep"] = "fishbase"
