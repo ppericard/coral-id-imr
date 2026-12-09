@@ -40,7 +40,13 @@ per-player gains), so --check applies the rule again to it exactly (check_select
 
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py run <export.json> <report.json> [--subject <id>]
                                                           [--params <params.json>] [--budget <minutes>]
+    python3 tools/studies/ree395/rewrite-pr5/levelfit.py inert <export.json> <report.json> --observers <observers.json>
+                                                          [--subject <id>] [--params <params.json>] [--budget <minutes>]
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py --check [<params.json>]
+
+inert: the inert levels (README, "The inert levels"; run_inert), a Find the X's own format node and the observer of
+the photos shown (observers.py), each judged by RULE on top of the levels on, written as a subject's "inert" key; the
+levels are not fitted again.
 
 run: the export of prep.js (kept outside the repository). The report (per-fold figures, calibration) is written outside
 the repository; --params writes the fitted parameters (aggregates per node, no player data), replacing the subjects run.
@@ -80,6 +86,10 @@ TAGS = {'coral': ('view', 'quality', 'source', 'photos'), 'fish': ('ease', 'phas
 NO_VALUE = (None, '', 'unknown', 'partly unknown')
 CANNOT_TELL = 'the measure cannot tell'
 SIGN = {'exact': 16, 'draws': 9999, 'seed': 12345}
+# A format tested for a node of its own, and the format it is otherwise taken to be: a Find the X (one name, four
+# tiles, one tapped) as a name chosen among four (k4), the same guess rate and the same number of alternatives. With
+# the root in the model, a format with no node at all would only become the reference the others deviate from.
+FMT_AS = {'find': 'k4'}
 
 
 def q316():
@@ -99,6 +109,11 @@ def factor(name):
         return 1.0, lambda r: [r['p'] + '|' + r['u']]
     if name == 'fmt':
         return 1.0, lambda r: [r['fmt']]
+    if name.startswith('fmt-'):  # the formats, one of them read as the one it would be the same as (FMT_AS): no node of its own
+        f = name[4:]
+        return 1.0, lambda r: [FMT_AS[f] if r['fmt'] == f else r['fmt']]
+    if name == 'observer':  # the observer of the photos shown (observers.py), when they have one
+        return -1.0, lambda r: [r['ob']] if r.get('ob') else []
     if name == 'unit':
         return -1.0, lambda r: [r['u']]
     if name == 'species':
@@ -110,6 +125,11 @@ def factor(name):
         t = name[4:]
         return -1.0, lambda r: [str(r['tags'][t])] if (r.get('tags') or {}).get(t) not in NO_VALUE else []
     raise ValueError(name)
+
+
+def nuisance(name):
+    """A part every model holds, never tested as a level: the player side, the formats (one of them pooled or not)."""
+    return name in NUISANCE or name.startswith('fmt-')
 
 
 def fixed_vals(r):
@@ -410,12 +430,9 @@ class Study:
     def test_level(self, base, name, tested=()):
         """One level on top of base: its spread on the whole log and its held-out gain per player. tested: the levels
         of its family already tested (a level with the partition of one of them is that level: tested once)."""
-        import numpy as np
-        from scipy import stats
-
         nodes = self.nodes_of(name)
         res = {'id': name, 'nodes_seen': len(nodes), 'answers': sum(nodes.values()), 'tested_players': len(self.test)}
-        pooled = [f for f in base if f not in NUISANCE] + list(tested)
+        pooled = [f for f in base if not nuisance(f)] + list(tested)
         same = self.same_partition(name, pooled) if len(nodes) > 1 else None
         if len(nodes) < 2 or same:
             res.update({'on': False, 'why': 'one node: nothing to estimate' if len(nodes) < 2 else f'the same partition as {same}', 'skip': True})
@@ -424,6 +441,13 @@ class Study:
         M = self.fit_full(with_, self.fit_full(base)['psi'])
         res['tau'] = M['sd'][name]
         res['ci95'] = self.interval(M, name)
+        return self.compare(res, base, with_)
+
+    def compare(self, res, base, with_):
+        """The held-out test of res's level: with_ (the model with it) against base (without), over the test players."""
+        import numpy as np
+        from scipy import stats
+
         if len(self.test) < RULE['min_players']:
             res.update({'on': False, 'why': CANNOT_TELL})
             return res
@@ -648,6 +672,145 @@ def run_subject(subject, rows, nodes, clock=None, log=None):
     }
 
 
+# ---- The inert levels (README, "The inert levels"): each judged by RULE on top of the levels on, none switched on in the
+# served model here. Switching one on goes through a refit (run) and a rules version, later.
+FIND = 'fmt:find'  # a Find the X's own format node, against a Find the X taken as a k4 question (fmt-find, FMT_AS)
+OBSERVER = 'observer'  # the observer of the photos shown (observers.py), a photo grouping level beside the tags
+INERT = {'formats': (FIND,), 'photos': ('tag:*', OBSERVER)}  # the families, each with its own max-T
+# The guess rate the inert levels read: the one the game logged (core.js guessOf; a Find the X's four tiles, 1 / 4).
+# PR 7's computed guess (#1851) is switched off (its test did not pass): the Find the X's node absorbs what the logged
+# one misses, until a refit at which the computed guess switches on.
+GUESS = 'logged'
+OBSERVER_ID = re.compile(r'^o:[0-9a-f]{12}$')  # observers.py observer_id: no login, no credit
+
+
+def one_value(vals):
+    """The value every photo of a question shares (survey-b/count.js oneValue), else None: no photo, a photo without
+    one, or photos of several."""
+    if not vals or any(v is None for v in vals):
+        return None
+    return vals[0] if len(set(vals)) == 1 else None
+
+
+def with_observers(rows, obs):
+    """Each row's observer ('ob'): the one its photos (prep.js keyPhotos) share in obs ({photo: observer id})."""
+    for r in rows:
+        r['ob'] = one_value([obs.get(f) for f in r.get('ph') or []])
+    return rows
+
+
+def run_inert(subject, rows, P, clock=None, log=None):
+    """The inert levels of one subject, on top of its levels on in P (the subject as params.json holds it; nothing is
+    fitted again there). Family 'formats': the Find the X's own format node against a Find the X read as a name chosen
+    among four (FMT_AS). Family 'photos': the subject's tags and the observer, the forward selection and max-T of the tags' family,
+    on top of the formats' verdict. Returns the block's figures (inert_of keeps them)."""
+    log = log or (lambda s: None)
+    S = Study(rows, clock, log)
+    on = [t['id'] for t in P['levels'] if t['on']]
+    base = list(NUISANCE) + on
+    pooled = ['fmt-find' if f == 'fmt' else f for f in base]
+    n_find = sum(1 for r in rows if r['fmt'] == 'find')
+
+    def test_find(chosen, name, tested):
+        res = {'id': FIND, 'family': 'formats', 'nodes_seen': 1 if n_find else 0, 'answers': n_find, 'tested_players': len(S.test)}
+        if not n_find:
+            res.update({'on': False, 'why': 'no Find the X answer: nothing to estimate', 'skip': True})
+            return res
+        psi = S.fit_full(pooled)['psi']
+        M = S.fit_full(base, {**psi, 'fmt': psi['fmt-find']})
+        res['tau'] = M['sd']['fmt']  # the formats' spread, the Find the X's node among them
+        res['ci95'] = S.interval(M, 'fmt')
+        t = S.compare(res, pooled, base)
+        log(f'  {subject} {FIND}: ' + json.dumps({k: v for k, v in t.items() if k != 'calibration'}))
+        return t
+
+    tests_f, chosen_f, sel_f = select([FIND], test_find)
+    base2 = base if chosen_f else pooled
+
+    def test_photo(chosen, name, tested):
+        t = S.test_level(base2 + chosen, name, tested)
+        t['family'] = 'photos'
+        log(f'  {subject} {name} on top of {chosen}: ' + json.dumps({k: v for k, v in t.items() if k != 'calibration'}))
+        return t
+
+    names = ['tag:' + t for t in TAGS.get(subject, ())] + [OBSERVER]
+    tests_p, chosen_p, sel_p = select(names, test_photo)
+    levels = tests_f + tests_p
+    M = S.fit_full(base2 + chosen_p)
+    for t in tests_p:
+        if t['on']:
+            var, cnt = variances(M['D'], M, t['id']), S.nodes_of(t['id'])
+            t['tau_joint'] = M['sd'][t['id']]
+            t['nodes'] = {k: [M['effects'][t['id']][k], var[k], cnt[k]] for k in sorted(cnt)}
+    find = None
+    if n_find:  # the Find the X's node, on or off: at the fit where it has one, the photo levels on included
+        Mf = S.fit_full(base + chosen_p)
+        find = [Mf['effects']['fmt']['find'], variances(Mf['D'], Mf, 'fmt')['find'], n_find]
+        if chosen_f:
+            tests_f[0]['tau_joint'] = Mf['sd']['fmt']
+            tests_f[0]['nodes'] = {'find': find}
+    return {
+        'base': on,
+        'guess': GUESS,
+        'answers': {'all': len(rows), 'find': n_find, 'find_right': sum(r['y'] for r in rows if r['fmt'] == 'find'),
+                    'observed': sum(1 for r in rows if r.get('ob')), 'observers': len({r['ob'] for r in rows if r.get('ob')})},
+        'players': len(S.players),
+        'tested_players': len(S.test),
+        'verdict': None if len(S.test) >= RULE['min_players'] else CANNOT_TELL,
+        'levels': levels,
+        'find': find,
+        'selection': {'formats': sel_f, 'photos': sel_p},
+    }
+
+
+def inert_of(R, log):
+    """The block params.json keeps: aggregates only (a node by its format or its observer id, never a login)."""
+    lv = []
+    for t in R['levels']:
+        e = level_entry(t)
+        if t.get('nodes'):
+            e['tau_joint'] = r4(t['tau_joint'])
+            e['nodes'] = {k: [r4(v[0]), r4(v[1]), v[2]] for k, v in t['nodes'].items()}
+        lv.append(e)
+    f = R['find']
+    return {'log': log, 'base': R['base'], 'guess': R['guess'], 'answers': R['answers'], 'players': R['players'],
+            'tested_players': R['tested_players'], 'verdict': R['verdict'], 'levels': lv,
+            'find': None if f is None else [r4(f[0]), r4(f[1]), f[2]], 'selection': R['selection']}
+
+
+def check_inert(s, B, R, log):
+    """One subject's inert block against RULE, its family's ids and the levels beside it (R: the subject's record)."""
+    bad = []
+    if B.get('log') != log:
+        bad.append(f'{s} inert: fitted on {B.get("log")}, the levels on {log}')
+    if B.get('base') != [t['id'] for t in R['levels'] if t['on']]:
+        bad.append(f'{s} inert: its base is not the levels on beside it')
+    if B.get('guess') != GUESS:
+        bad.append(f'{s} inert: guess {B.get("guess")!r}, levelfit.py reads {GUESS!r}')
+    want = {'formats': [FIND], 'photos': ['tag:' + t for t in TAGS.get(s, ())] + [OBSERVER]}
+    fam = {}
+    for t in B.get('levels', []):
+        fam.setdefault(t.get('family'), []).append(t)
+        for k, v in (t.get('nodes') or {}).items():
+            ok = (k == 'find') if t['id'] == FIND else bool(OBSERVER_ID.match(k)) if t['id'] == OBSERVER else True
+            if PLAYER_LABEL.match(k) or not ok:
+                bad.append(f'{s} inert {t["id"]}: node {k} is not a format or an anonymous observer id')
+            if len(v) != 3 or v[1] < 0 or (t.get('tau_joint') and v[1] > t['tau_joint'] ** 2 * 1.01 + 1e-4):
+                bad.append(f'{s} inert {t["id"]} {k}: [effect, variance, answers] with a variance within the level\'s spread')
+        if bool(t.get('nodes')) != bool(t['on']):
+            bad.append(f'{s} inert {t["id"]}: nodes are given for the levels switched on, and only for them')
+    if {k: [t['id'] for t in v] for k, v in fam.items()} != want:
+        bad.append(f'{s} inert: the levels are not {want}')
+    for name, tests in fam.items():
+        for b in check_selection(B.get('selection', {}).get(name, []), tests):
+            bad.append(f'{s} inert {name} {b}')
+    n = (B.get('answers') or {}).get('find')
+    f = B.get('find')
+    if (f is None) != (not n) or (f is not None and (len(f) != 3 or f[1] < 0 or f[2] != n)):
+        bad.append(f'{s} inert: the Find the X node is [effect, variance, answers] when it has answers, else null')
+    return bad
+
+
 # ---- The committed parameters: aggregates per level and per node, nothing of a player.
 def r4(x):
     return None if x is None else round(float(x), 4)
@@ -709,8 +872,28 @@ def read_params(path):
         P = json.load(f)
     out = {k: P[k] for k in ('v', 'log', 'rule', 'time_rule') if k in P}
     out['subjects'] = {k: {**v['head'], 'levels': v['levels'], 'selection': v.get('selection', {}), 'names': v['names'],
-                           **({'time': v['time']} if 'time' in v else {})} for k, v in P.get('subjects', {}).items()}
+                           **({'time': v['time']} if 'time' in v else {}), **({'inert': v['inert']} if 'inert' in v else {})}
+                       for k, v in P.get('subjects', {}).items()}
     return out
+
+
+def dump_inert(B):
+    """A subject's inert block as params.json writes it: one level per line, one step of a family per line."""
+    head = {k: v for k, v in B.items() if k not in ('levels', 'selection')}
+    lvs = []
+    for t in B['levels']:
+        meta = {k: v for k, v in t.items() if k != 'nodes'}
+        if 'nodes' not in t:
+            lvs.append(json.dumps(meta))
+            continue
+        ns = ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in t['nodes'].items())
+        lvs.append(json.dumps(meta)[:-1] + ', "nodes": {\n' + ns + '\n}}')
+    fams = []
+    for fam, steps in B['selection'].items():
+        sts = ['    {"on": %s, "tested": [\n%s]}' % (json.dumps(st['on']), ',\n'.join('      ' + json.dumps(e) for e in st['tested']))
+               for st in steps]
+        fams.append('  %s: [%s]' % (json.dumps(fam), ('\n' + ',\n'.join(sts)) if sts else ''))
+    return json.dumps(head)[:-1] + ', "levels": [\n' + ',\n'.join(lvs) + '], "selection": {\n' + ',\n'.join(fams) + '}}'
 
 
 def write_params(path, P):
@@ -721,7 +904,7 @@ def write_params(path, P):
     out = ['{"v": %d, "log": %s, "rule": %s%s, "subjects": {' % (P['v'], json.dumps(P['log']), json.dumps(P['rule']), tr)]
     subs = []
     for s, R in P['subjects'].items():
-        head = {k: v for k, v in R.items() if k not in ('levels', 'names', 'selection', 'time')}
+        head = {k: v for k, v in R.items() if k not in ('levels', 'names', 'selection', 'time', 'inert')}
         lines = ['%s: {"head": %s, "levels": [' % (json.dumps(s), json.dumps(head))]
         lvs = []
         for t in R['levels']:
@@ -739,9 +922,12 @@ def write_params(path, P):
                    for st in steps]
             fams.append('  %s: [\n' % json.dumps(fam) + ',\n'.join(sts) + ']')
         lines.append('], "selection": {\n' + ',\n'.join(fams) + '}')
-        lines.append(', "names": ' + json.dumps(R['names'], ensure_ascii=False) + ('' if 'time' in R else '}'))
+        lines.append(', "names": ' + json.dumps(R['names'], ensure_ascii=False))
         if 'time' in R:
-            lines.append(', "time": ' + timefit().dump_block(R['time']) + '}')
+            lines.append(', "time": ' + timefit().dump_block(R['time']))
+        if 'inert' in R:
+            lines.append(', "inert": ' + dump_inert(R['inert']))
+        lines[-1] += '}'
         subs.append('\n'.join(lines))
     out.append(',\n'.join(subs))
     out.append('}}')
@@ -810,6 +996,9 @@ def check(path=PARAMS, repo=REPO):
             bad.append('the file\'s time_rule is not timefit.py RULE')
         for s in timed:
             bad += T.check_block(s, P['subjects'][s], P.get('log'), units)
+    for s, R in P.get('subjects', {}).items():  # the inert levels: the rule applied again to their recorded gains
+        if 'inert' in R and lineage.get(s):
+            bad += check_inert(s, R['inert'], R, P.get('log'))
     rel = 'rewrite-pr5'
     for root in ('', 'core', 'tools/sync', 'tools/sync/src'):  # the app's files, the sheet script and its parts
         d = os.path.join(repo, root)
@@ -831,9 +1020,13 @@ def main(argv):
             print('levelfit --check: ' + b)
         print('levelfit --check: ' + ('%d problem(s)' % len(bad) if bad else 'ok'))
         return 1 if bad else 0
-    if len(argv) < 3 or argv[0] != 'run':
-        print('usage: levelfit.py run <export.json> <report.json> [--subject <id>] [--params <params.json>] [--budget <minutes>] | levelfit.py --check [<params.json>]')
+    if len(argv) < 3 or argv[0] not in ('run', 'inert') or (argv[0] == 'inert' and '--observers' not in argv):
+        print('usage: levelfit.py run <export.json> <report.json> [--subject <id>] [--params <params.json>] [--budget <minutes>]'
+              ' | levelfit.py inert <export.json> <report.json> --observers <observers.json> [--subject <id>] [--params <params.json>]'
+              ' [--budget <minutes>] | levelfit.py --check [<params.json>]')
         return 2
+    if argv[0] == 'inert':
+        return main_inert(argv)
     opt = lambda k: argv[argv.index(k) + 1] if k in argv else None  # noqa: E731
     src, out = argv[1], argv[2]
     if not outside_repo(src) or not outside_repo(out):
@@ -871,9 +1064,58 @@ def main(argv):
             if not R.get('cut'):
                 if 'time' in P['subjects'].get(s, {}):
                     log(f'{s}: the levels are fitted again, so its time block is dropped: run timefit.py run again')
+                if 'inert' in P['subjects'].get(s, {}):
+                    log(f'{s}: the levels are fitted again, so its inert levels are dropped: run levelfit.py inert again')
                 P['subjects'][s] = params_of(s, R)
         P['subjects'] = dict(sorted(P['subjects'].items()))
         write_params(path, P)
+    return 0
+
+
+def main_inert(argv):
+    """levelfit.py inert: the inert levels of each subject on top of its levels on in the parameters file, written as
+    the subject's "inert" key; the levels and every other key stay as they are (nothing served is fitted again)."""
+    opt = lambda k: argv[argv.index(k) + 1] if k in argv else None  # noqa: E731
+    src, out, obs = argv[1], argv[2], opt('--observers')
+    if not all(outside_repo(f) for f in (src, out, obs)):
+        print('the export, the observers and the report stay outside the repository (rule D2)')
+        return 2
+    path = opt('--params') or PARAMS
+    P = read_params(path)
+    with open(src, encoding='utf-8') as f:
+        X = json.load(f)
+    log_rows = {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')}
+    if log_rows != P.get('log'):
+        print(f'the export holds {log_rows}, the levels were fitted on {P.get("log")}: the inert levels read the same rows')
+        return 2
+    with open(obs, encoding='utf-8') as f:
+        O = json.load(f)['observers']
+    if any(not OBSERVER_ID.match(v) for v in O.values()):
+        print('the observers are not anonymous ids (observers.py observer_id)')
+        return 2
+    sys.path.insert(0, os.path.join(REPO, 'tools'))
+    import slot
+
+    slot.guard('tools/studies/ree395/rewrite-pr5/levelfit.py')  # one heavy run at a time on the machine (rule W24)
+    Q = q316()
+    clock = Q.Clock(budget=float(opt('--budget') or Q.BUDGET_MIN))
+    log = lambda s: print(s, flush=True)  # noqa: E731
+    subjects = [opt('--subject')] if opt('--subject') else sorted(s for s in P['subjects'] if any(r['s'] == s for r in X['rows']))
+    report = {'rule': RULE, 'subjects': {}}
+    for s in subjects:
+        rows = with_observers([r for r in X['rows'] if r['s'] == s], O)
+        t0 = time.time()
+        try:
+            R = run_inert(s, rows, P['subjects'][s], clock, log)
+        except Q.Deadline:
+            log(f'{s}: stopped at the clock ({CANNOT_TELL})')
+            continue
+        report['subjects'][s] = R
+        P['subjects'][s]['inert'] = inert_of(R, P['log'])
+        log(f'{s}: {len(rows)} answers, {time.time() - t0:.0f} s')
+    with open(out, 'w', encoding='utf-8') as f:
+        json.dump(report, f, indent=1)
+    write_params(path, P)
     return 0
 
 
