@@ -4,6 +4,7 @@
 // prints aggregates only (devices as D1, D2..., never a name).
 //
 //   node tools/studies/ree395/rewrite-pr6/timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>]
+//        [--baseline v1|live]
 //
 // The served models are those tools/studies/ree395/switchon/served.js builds (build: PR 6's fit, the photo memory, the
 // first-launch priors, the time block of rewrite-pr5's params.json), from this checkout or from --served <checkout>.
@@ -16,7 +17,8 @@
 //   today  today's scorer, rtWeight on (replayProgress as the sheet runs it), read with the format's logged offset
 //          (core.js holdE), as PR 6 reads it;
 //   flat   today's scorer with rtWeight off (replayProgress time: false), read the same way.
-// The logged Expected (the app as it was) is a reference, read the same way.
+// The logged Expected (the app as it was) is a reference, read the same way. Today's scorer is the frozen baseline named
+// (--baseline: v1 by default, tools/baseline/; live: this checkout's core.js).
 //
 // Two settings:
 //   held out  each test player (100 answers or more PR 5's fit reads) predicted from a model built the served way from
@@ -48,6 +50,11 @@ const fs = require('fs'),
 const REPO = path.join(__dirname, '..', '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
 const RP = require('./replay.js');
+const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
+// Today's scorer, arms today and flat (and the logged Expected's reading): the frozen baseline the command line names
+// (--baseline, v1 by default; live: this checkout's core.js; tools/baseline/README.md), this checkout's core.js when
+// the file is required.
+let TODAY = C;
 
 const MIN_CELL = 20; // a player informs a band or a format from this many answers in it (PR 6's)
 const THIRD_MIN = 10; // a player informs a third from this many answers in it (the study's)
@@ -216,6 +223,9 @@ function subject(s, rows, F, ctx) {
   const {SRV, models, mem, params} = ctx,
     S = C.subjectOf(s),
     gen = S.replayed.gen(read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json')))),
+    // today's scorer and its replay units, built by its own code
+    TD = TODAY,
+    genTD = TD === C ? gen : RP.genOf(TD, s),
     pmFile = S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0],
     pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
     // The served model's unit ids are in the scheme's form (coral:genus:Acropora), the log's rows in the form of before
@@ -250,8 +260,9 @@ function subject(s, rows, F, ctx) {
     mine = {};
   players.forEach(p => (mine[p] = rows.filter(x => x.p === p)));
   const form = (p, f) => mine[p].map(x => (f === 'live' ? live.get(x) : x.row));
-  // one replay of a player: the chance and the ability before each scored answer, the final records, the rows the state scored
-  const run = (p, f, o) => {
+  // one replay of a player: the chance and the ability before each scored answer, the final records, the rows the state
+  // scored; by this checkout's core, or by today's scorer TD (arms today and flat)
+  const run = (p, f, o, X = C) => {
     const at = new Map(),
       stepped = new Set();
     let opt = {...o};
@@ -260,7 +271,7 @@ function subject(s, rows, F, ctx) {
       opt.state = {...o.state, keys: r => (stepped.add(r), K(r))};
     }
     const rs = form(p, f),
-      res = C.replayProgress(rs, {gen, ...opt, onAnswer: (r, a) => at.set(back.get(r), {e: a.e, th: a.th})});
+      res = X.replayProgress(rs, {gen: X === C ? gen : genTD, ...opt, onAnswer: (r, a) => at.set(back.get(r), {e: a.e, th: a.th})});
     return {at, P: (res[p] || {}).P || {}, stepped, rows: rs};
   };
   const stOf = M => ({state: C.stateOpt(M, pm)});
@@ -296,8 +307,8 @@ function subject(s, rows, F, ctx) {
     const A0 = run(p, 'replay', stOf(Mraw)),
       A1 = run(p, 'replay', stOf(Mf)),
       A2 = run(p, 'replay', stOf(withoutTime(Mf))),
-      A3 = run(p, 'replay', {}),
-      A4 = run(p, 'replay', {time: false}),
+      A3 = run(p, 'replay', {}, TD),
+      A4 = run(p, 'replay', {time: false}, TD),
       L1 = run(p, 'live', stOf(Mf));
     same(A1, A2);
     // the pace as the core keeps it, on the live rows (the time channel the fit estimated), checked against the core
@@ -317,7 +328,7 @@ function subject(s, rows, F, ctx) {
         pred.set(x, {time: a[0].e, state: a[1].e, today: a[2].e, flat: a[3].e, sheet: a0.e, liveSame: !!l && l.e === a[0].e});
     });
   });
-  const full = (e, x) => (typeof e === 'number' ? C.holdE(e, String(x.row[5] || ''), String(x.row[10] || ''), x.row[C.LOG_SC]) : null);
+  const full = (e, x) => RP.full(e, x, TD); // read by today's scorer's holdE
   const xs = rows.filter(x => test.includes(x.p) && judged(x) && pred.has(x));
   xs.forEach(x => {
     const q = pred.get(x);
@@ -505,7 +516,9 @@ if (require.main !== module) {
 const argv = process.argv.slice(2);
 const opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null);
 const [EXPORT, FOLDS] = argv;
-if (!EXPORT || !FOLDS) throw new Error('usage: timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>]');
+if (!EXPORT || !FOLDS) throw new Error('usage: timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>] [--baseline v1|live]');
+const BASE = opt('--baseline') || 'v1';
+TODAY = BL.scorer(BASE, C);
 const inside = f => {
   const rel = path.relative(REPO, path.resolve(f));
   return !rel.startsWith('..') && !path.isAbsolute(rel);
@@ -525,7 +538,8 @@ const ctx = {
 const X = read(EXPORT),
   F = read(FOLDS).subjects;
 if (!X.rows.length || !('zm' in X.rows[0])) throw new Error('an export of prep.js with the enlarging mark and the rank (zm, rk)');
-const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, subjects: {}};
+const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, subjects: {}};
+console.log(`today's scorer: ${BASE === 'live' ? "this checkout's core.js" : 'baseline ' + BASE + ' (tools/baseline/)'}`);
 Object.keys(F).forEach(s => {
   const t0 = Date.now(),
     o = (report.subjects[s] = subject(

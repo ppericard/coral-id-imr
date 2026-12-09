@@ -16,6 +16,12 @@ order of first appearance, and never reaches a committed file; rows without a de
     node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr6/replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>]
+         [--baseline v1|live]
+
+**Today's scorer is a frozen baseline** ([tools/baseline/](../../../baseline/README.md)): the today arms of `replay.js`,
+`timereplay.js` and `../photo-memory/replay.js` run the version `--baseline` names, `v1` by default (the engine of
+`main` before the player state's switch-on, byte for byte), or `live`, this checkout's `core.js`. The report says
+which (`baseline`).
 
 - `prep.js`: the saved replies as rows: PR 5's fields (it reproduces PR 5's row counts), the logged Expected, the
   device's history with the photos shown, and the row as `core.js` `replayProgress` reads it.
@@ -47,6 +53,7 @@ study's section 4). The results and their reading:
     node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr6/timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>]
+         [--baseline v1|live]
 
 - `prep.js` keeps each row's enlarging mark (`zm`, column N) and rank asked (`rk`, column S) beside the row, which the
   log's replay rows leave out and the game passes.
