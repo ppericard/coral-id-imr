@@ -1393,6 +1393,27 @@
     const rows = L.map(r => [aid(r[0]), ...r.slice(1)]);
     return {ok: true, s: id, photos: eloOf(rows), conf: {}, gd: genusOffsetsOf(rows)};
   }
+  // The admin's POST readStats with s (Code.gs statsAdmin_(s)): the subject's own ratings with its players' made-up
+  // calibration ratings, from their answers in it, as stats() makes the corals'.
+  function ownStatsAdmin(id) {
+    const o = ownStats(id),
+      ras = {};
+    // the main fold (Code.gs statsSid_: a subject without ratings of its own), its ratings already in
+    if (!o.s) return o;
+    answers()
+      .rows.filter(r => rowSubject(r) === id)
+      .forEach(r => {
+        const x = (ras[r[0]] = ras[r[0]] || [0, 0]);
+        x[0]++;
+        x[1] += r[4] ? 1 : 0;
+      });
+    Object.keys(ras).forEach(k => {
+      const [n, right] = ras[k],
+        p = (right + 1) / (n + 2);
+      ras[k] = [Math.round(Math.log(p / (1 - p)) * 100) / 100, n];
+    });
+    return {...o, ras, skip: {}};
+  }
   function userList() {
     const by = {},
       // Code.gs users_ archived: the archives apart, read-only
@@ -1853,7 +1874,8 @@
         }
         return ok(a);
       }
-      if (p.readStats) return ok(stats());
+      // s: another subject's own fold (Code.gs statsAdmin_(s)), its players' ratings too (admin.js ownRasOf)
+      if (p.readStats) return ok(p.s ? ownStatsAdmin(p.s) : stats());
       // The light read (liveReply).
       if (p.readLive) return ok(liveReply());
       // The stored Analyses report.
