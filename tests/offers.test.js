@@ -450,6 +450,42 @@ for (const subject of SUBJECTS) {
   });
 }
 
+// Why the offers are made on the device and not regenerated offline from the answer log (Pierre, 2026-12-09 20:38 Manila:
+// offline only if it is reproducible): the same player records, which a replay of the log rebuilds, give other offers
+// when an input the log does not hold differs: the pooled pairs' reply the device had, a card shown with no answer yet,
+// a setting that changes the units in play. Same records and same inputs: the same offers, byte for byte.
+for (const subject of ['coral', 'fish']) {
+  test(`${subject}: the offers are not a function of the answer log alone: the device's other inputs move them`, () => {
+    const rec = (E, play = E.pool) => {
+        vm.runInContext('OFFER_DATA = null; OFFER_U = null;', E.ctx);
+        return E.F.wholeOffers({at: 40, play, M: MODEL, c: ''}).rec;
+      },
+      A = engine(subject),
+      B = engine(subject);
+    B.ctx.P = JSON.parse(JSON.stringify(A.ctx.P)); // the same records, as a replay of the same log gives
+    const base = rec(A);
+    assert.strictEqual(rec(B), base, 'same records, same inputs: the same offers');
+    // the pooled pairs the device last had (?stats=1 conf): when it fetched them is not logged
+    const [u, v] = A.first;
+    vm.runInContext(`PCONF = ${JSON.stringify({[u < v ? u + '|' + v : v + '|' + u]: [400, 300]})}`, B.ctx);
+    assert.notStrictEqual(rec(B), base, 'another pooled-pairs reply');
+    vm.runInContext('PCONF = {}', B.ctx);
+    assert.strictEqual(rec(B), base);
+    // a card shown (with the first cards: asked at once), its unit not asked yet: cards are not answers
+    B.F.introAdd([B.out], true);
+    assert.notStrictEqual(rec(B), base, 'a card shown');
+    // a setting that takes a unit out of play (the opt-in sets, the species level): not in the log
+    assert.notStrictEqual(
+      rec(
+        A,
+        A.pool.filter(n => n !== A.first[11])
+      ),
+      base,
+      'one unit fewer in play'
+    );
+  });
+}
+
 // distractors reads each pair's score once (and takes a question's scores from the offers, sc): the choices it gives the
 // planner and the random numbers it draws are those of the frozen baseline's (tools/baseline/v1, #1848) on the same state.
 test("distractors gives the baseline's choices and draws its numbers, the pair scores read once", () => {

@@ -2542,7 +2542,7 @@ const pairWorthFn = () => {
 // OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
 const OFFERS = 1;
 const OFFER_V = 1;
-const OFFER_M = 5;
+const OFFER_M = 8;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
 // reads each pair and unit once: pairs, the subject's look-alike pairs (app.js UNITS pairs); look, whether a pooled or
@@ -2710,10 +2710,8 @@ function offerBuild(s, i, C, play, known, rng) {
   if (s === 'n') {
     t = C.units[i >> 2];
     const traps = i & 3;
-    // among the units met first (the builder takes its traps and its easy choices there before any other name), the units
-    // in play as the planner gives them only when fewer than three are met: the builder's choice, a shorter list to score
-    const met = distractors(t, C.units, traps, known, false, C.sc);
-    chs = [t, ...(met.length >= 3 ? met : distractors(t, play, traps, known, true, C.sc))];
+    // among the units in play, as the planner gives them (quiz.js planPhoto), the question's pair scores kept (sc)
+    chs = [t, ...distractors(t, play, traps, known, true, C.sc)];
     k = traps < 2 ? plausibleK(t, chs) : chs.length;
     f = String(traps);
     mq = 'quiz' + (k < 4 ? '|k' + k : '');
