@@ -107,18 +107,18 @@
   // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
   // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
   // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
-  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
-  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // species from it; a photo without a record is its own observation, with no species). fix: the pooled side read as
+  // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
-  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
-  // first record of a file winning.
+  // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
       if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);

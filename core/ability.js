@@ -202,23 +202,31 @@
     return m ? 'i' + m[1] : x || String(f || '');
   }
   // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
-  // format (fmtOf), unit the unit asked, species the binomial of its photos' taxon (the first photo that names one: the
-  // corals' species level). A model reads the levels it has; the others are left unread.
+  // format (fmtOf), unit the unit asked, species the binomial of its photos' confirmed taxon (stateTaxon: the first photo
+  // confirmed down to a species; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
+  // A photo record's taxon as the state reads it, at every rank: its ct, the deepest taxon confirmed on its observation
+  // along its t's line (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md; tools/fetch_local.py ct_of: Research
+  // Grade at it, two people's current identifications at or below it, or the trusted expert's with nobody disagreeing; a
+  // FishBase photo its own t), so every level below ct (a species under a genus confirmed alone) is left unread. A record
+  // without ct, or whose ct is not t or a taxon t's name starts with, reads nothing beyond its unit: the floor the game's
+  // acceptance guarantees. Every reader of a photo's taxon goes through here: the game's question (stateQuestion), the
+  // replays' photo map (statePhotoMap), the fit's prep.
+  const stateTaxon = p => {
+    const t = p && typeof p.t === 'string' ? p.t : '',
+      ct = p && typeof p.ct === 'string' ? p.ct : '';
+    return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
+  };
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
     return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
   }
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t}), the player's first-launch answer c; the pooled side read
-  // as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
+  // read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(
-      t,
-      fmt,
-      (seen || []).map(p => p && p.t)
-    ),
+    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
     c: String(c || ''),
     fix: true
