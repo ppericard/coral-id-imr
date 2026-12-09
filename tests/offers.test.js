@@ -29,7 +29,7 @@ function engine(subject, seed = 1) {
     U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
     {ctx, M} = RW.engine(U, W, {app: 'truth', seed}),
     F = vm.runInContext(
-      '({wholeOffers, offerTag, offerCells, offerOf, offerChance, offerAlloc, nextTarget, photoSet, distractors, introduced,' +
+      '({wholeOffers, offerTag, offerCells, offerBuild, offerChance, offerAlloc, nextTarget, photoSet, distractors, introduced,' +
         ' introReady, introAdd, plannedP, selRec, seededRng, dataLooks, OFFERS, OFFER_V, OFFER_M, OFFER_S, obsTag,' +
         ' getLast: () => lastQs, setLast: x => (lastQs = x)})',
       ctx
@@ -409,7 +409,7 @@ for (const subject of SUBJECTS) {
     for (const at of [0, 1, 2]) assert.ok(C.offRead(F.wholeOffers({at, play: E.pool, M: MODEL, c: ''}).rec).N.a > 0);
     const Cs = F.offerCells(E.pool),
       i = Cs.a.findIndex(([a, b]) => a === E.first[0] && b === E.first[1]),
-      o = F.offerOf('a', i, Cs, E.pool, F.introduced, F.seededRng(9)),
+      o = F.offerBuild('a', i, Cs, E.pool, F.introduced, F.seededRng(9)),
       key = C.stateQuestion(MODEL, o.t, 'again', o.shown, '').ph[0],
       G = ctx.P['~level'],
       chance = () => F.offerChance(o, MODEL, '').p,
@@ -448,6 +448,20 @@ for (const subject of SUBJECTS) {
     assert.strictEqual(F.OFFER_V, 1);
   });
 }
+
+// The page's scripts share one global scope: a name of the generator's that a core export also has would replace it there
+// (a first build named its builder offerOf, the core's Offered column, and the page's answers failed).
+test("the generator's names are its own: no core export, no other script's top-level name", () => {
+  const names = ['wholeOffers', 'offerTag', 'offerCells', 'offerBuild', 'offerChance', 'offerAlloc', 'offerObs', 'offerData', 'offerDuels'];
+  names.forEach(n => assert.ok(!(n in C), n + ' is a core export'));
+  const root = path.join(__dirname, '..');
+  fs.readdirSync(root)
+    .filter(f => f.endsWith('.js') && f !== 'model.js' && f !== 'core.js')
+    .forEach(f => {
+      const src = fs.readFileSync(path.join(root, f), 'utf8');
+      names.forEach(n => assert.ok(!new RegExp(`^(function ${n}\\b|(const|let|var) ${n}\\b)`, 'm').test(src), `${f} declares ${n}`));
+    });
+});
 
 test('quiz.js planPhoto makes the offers last, on every route of the photo quiz, never in the custom quiz', () => {
   const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),

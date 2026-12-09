@@ -2680,7 +2680,7 @@ const offerObs = (n, dp) => {
 // of an Again or a duel, chs the units its alternatives stand for (none typed), k the plausible choices, mq the mode its
 // answer would be logged with, shown its photos, k0 its observation's key, c the observations it was drawn among, mb its
 // photo memory bucket}; null when the unit has nothing to show. play: the units in play; known: introducedFn's.
-function offerOf(s, i, C, play, known, rng) {
+function offerBuild(s, i, C, play, known, rng) {
   const at = L => L[Math.floor(rng() * L.length)];
   let t,
     f,
@@ -2775,7 +2775,7 @@ function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf
       const I = new Set();
       while (I.size < m[s]) I.add(Math.floor(rng() * N[s]));
       for (const i of I) {
-        const o = offerOf(s, i, C, play, known, rng);
+        const o = offerBuild(s, i, C, play, known, rng);
         if (o) offers.push({...o, s, ...offerChance(o, M, c, R ? R(o.t) : 1)});
       }
     }
