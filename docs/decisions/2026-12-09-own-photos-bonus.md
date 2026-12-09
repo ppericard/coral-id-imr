@@ -1,6 +1,6 @@
 # Pierre's own photos: a bonus outside every cap, and the candidate queue weighted by units
 
-Date: 2026-12-09. PR: #1851. Rules or docs touched: P1; docs/spec/photos.md, docs/spec/fish-photos.md,
+Date: 2026-12-09. PR: #1852. Rules or docs touched: P1; docs/spec/photos.md, docs/spec/fish-photos.md,
 docs/spec/admin-photos.md; changes [his observations whatever the room](2026-11-24-own-observations-everywhere.md) and
 the 2026-11-01 line of [the admin comments' decisions](2026-11-18-decisions-from-admin-comments.md) (REE-412).
 
