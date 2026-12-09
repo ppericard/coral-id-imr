@@ -1947,17 +1947,16 @@ async function lazyPart(b, base, fails) {
           if (dr.miss.length) fails.push(`${w}px Tree tags: Draft misses a photo edit ${JSON.stringify(dr)}`);
         }
         // What the game plays is what the admin counts (fish-game.json, whatever the route: the sure candidates and the
-        // reference photos too, not curation.json's adds alone): each species' obs/target is at least the game's observations.
+        // reference photos too, not curation.json's adds alone): each species' obs/target is at least the game's observations
+        // toward the target (towardTarget: Pierre's own count toward none, REE-412).
         await go(other.hash + 'photos/tree/key/' + encodeURIComponent('f:Damselfishes'));
         const gp = await p.evaluate(() => {
           const rows = [...document.querySelectorAll('.adm-fgen .adm-row[data-sid]')].map(r => {
             const sid = r.dataset.sid,
               F = DRAFT.fish || {},
-              obs = new Set(
-                FISHC.plays
-                  .filter(q => q.sp === sid && q.auto && !(F.seen || {})[q.f] && !(F.exclude || {})[q.f] && !(F.out || {})[q.f])
-                  .map(q => q.o || q.f)
-              ).size,
+              obs = towardObs(
+                FISHC.plays.filter(q => q.sp === sid && q.auto && !(F.seen || {})[q.f] && !(F.exclude || {})[q.f] && !(F.out || {})[q.f])
+              ),
               m = /(\d+)\/(\d+)/.exec((r.querySelector('h3 b') || {}).textContent || '');
             return {sid, obs, shown: m ? +m[1] : -1, auto: FISHC.plays.filter(q => q.sp === sid && q.auto).length};
           });
