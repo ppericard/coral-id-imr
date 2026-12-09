@@ -821,7 +821,9 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   ]);
   assert.strictEqual(s1[0].ni, 1, "Pierre's Needs ID observation is marked, and kept (rule S2)");
   const p4 = s1.find(p => p.o.endsWith('/4'));
-  assert.deepStrictEqual(Object.keys(p4), ['f', 'a', 'lic', 'o', 't', 'own', 'loc', 'src', 'r']);
+  // ct: its taxon confirmed, Research Grade (REE-395); Pierre's own Needs ID one has none (offline: not asked)
+  assert.deepStrictEqual(Object.keys(p4), ['f', 'a', 'lic', 'o', 't', 'ct', 'own', 'loc', 'src', 'r']);
+  assert.strictEqual(s1[0].ct, undefined);
   assert.match(p4.f, /^fish-s1-cand-40$/);
   assert.match(p4.src, /\/photos\/40\/original\.jpg$/);
   assert.ok(!/-sa"/.test(JSON.stringify(C)), 'no share-alike photo');

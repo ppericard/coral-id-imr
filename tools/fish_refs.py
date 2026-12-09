@@ -331,7 +331,8 @@ def credit(a, lic):
 
 def inat_obj(p, o, src, sid):
     out = {"f": f"fi{p['id']}", "o": f"https://www.inaturalist.org/observations/{o['id']}", "src": p["url"].replace("/square.", "/original."),
-           "r": 1, "a": credit(p["a"], p["lic"]), "lic": p["lic"], "t": o["t"], "sp": sid, "loc": where(o), "rep": "inaturalist", "from": src}
+           "r": 1, "a": credit(p["a"], p["lic"]), "lic": p["lic"], "t": o["t"], **ff.ct_field({"g": o.get("q"), "t": o["t"]}),
+           "sp": sid, "loc": where(o), "rep": "inaturalist", "from": src}
     if o["user"] == ff.PIERRE:
         out["own"] = True
     if p["w"] and p["h"]:
@@ -346,7 +347,7 @@ def fb_objs(s, fb, n=FB_MAX):
     for row in fbase.ordered((fb or {}).get("photos") or [], s.get("present"))[:n or None]:
         r = fbase.record(s, fb["code"], row)
         o = {"f": "fb" + row["n"].rsplit(".", 1)[0], "o": r["o"], "src": r["src"], "r": 1, "a": r["a"], "lic": r["lic"], "t": r["t"],
-             "sp": s["id"], "loc": r["loc"], "from": "fishbase", "via": "fishbase"}
+             "ct": r["ct"], "sp": s["id"], "loc": r["loc"], "from": "fishbase", "via": "fishbase"}
         if row.get("main"):
             o["rep"] = "fishbase"
         out.append(o)
