@@ -120,10 +120,19 @@
         // dp, ds: the domain-score bar's posterior and bar (domStep), the model of that device's answers like pg.
         // vl: the variant groups the log left (replayedOf), cleared by that device's right answers (model.js varRight).
         // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
-        ['lv', 'run', 'L', 'pg', 'dp', 'ds', 'pm', 'rv', 'th', 'lt', 'vr', 'ro', 'ex', 'mx', 'vl', 'bx'].forEach(k => {
+        // st: the player state's part (ability.js stateParts), which goes with th; on the global level sc and sv, the
+        // readers' scale and the model's version it was scored with (stateScore), and the pace and the enlarging habit
+        // (tp, zh: ability.js stateTime), parts of that device's state.
+        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh'.split(' ').forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
+      // The photo memory's parts (sm, the global level's: ability.js stateMem), one per observation: the device that
+      // played keeps its own, and an observation only the other device met keeps the other's, so neither device's
+      // meetings are lost.
+      const sm = {...(isObj(r.sm) ? r.sm : {}), ...(mine && isObj(l.sm) ? l.sm : {})};
+      if (Object.keys(sm).length) out.sm = sm;
+      else delete out.sm;
       // The variant groups left (vl), less every group either device has cleared since B: one B has,
       // missing from a side that holds the same replay (its rv, B's), which only a right answer there takes away (model.js
       // varRight). A group stays left only while neither device has answered it right, as the log will say.
@@ -305,6 +314,14 @@
       // The photo memory mark goes with that progress (memRecalc): the other account's would leave it uncorrected.
       if (main.pm) o.pm = main.pm;
       else delete o.pm;
+      // The player state's part goes with the ability it gives (th), and so do the global level's scale and model version
+      // (stateScore), the pace and the enlarging habit (tp, zh): never the other account's mixed in. The photo memory's
+      // parts (sm) are the same person's meetings with each observation: the union, the account that answered more winning
+      // on one both met.
+      ['st', 'sc', 'sv', 'tp', 'zh'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
+      if (Object.keys(sm).length) o.sm = sm;
+      else delete o.sm;
       // The level a genus's ability was last stepped against (lt, model.js levelRise) is the old account's: the merged
       // account's level is another, so the level's rise counts again from the genus's next own answer.
       delete o.lt;

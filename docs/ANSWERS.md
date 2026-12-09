@@ -3001,3 +3001,37 @@ his remarks that answer no question are left out (the report keeps them).
   jour». To the docs past their size mark: «Probablement une grosse passe globale de nettoyage / homogénéisation à
   faire», an observation with "probablement", recorded as said and not a decision: no pass is decided or scheduled by
   it. Applied: no doc change (the integrator's launches in mode pilote, Linear REE-312 and REE-72).
+
+## 2026-12-05
+
+- **19:12, the per-player reserve never at the game's expense (REE-248, Q463).** «la réserve elle était calculée pour
+  chaque joueur. C'est pas une réserve commune … La réserve ne doit jamais impacter le jeu. Si on n'a pas assez de
+  photos, au moment de l'examen, on prendra des photos qui ont été peu vues.» A confirmation of the principle of option
+  A of docs/reviews/2026-12-04-reserve-from-the-exams.md (chosen by the integrator, 2026-12-04 12:43): the reserve is
+  per player, practice takes a species' reserved photos back once it has no other new photo of it, and an exam short of
+  them takes the least seen. Q463 was posed but already settled by his words of 2026-11-23 19:23 (amended by none).
+  Applied: docs/decisions/2026-12-05-reserve-take-back.md, docs/spec/reserve.md, docs/LEARNING.md "The reserve in the
+  game" (the take-back, PR 1 of REE-248); the reserve's size is PR 2.
+
+## 2026-12-07
+
+- **14:05, Heliofungia's two species (REE-397, questions (a)-(d) of
+  docs/reviews/2026-12-05-heliofungia-two-species.md).** (a) «ok»: storage B, one new optional genus field plus one
+  "both at Dauin" line in the IMR instance's layer. (b) «ok»: T1, IMR's ID tips stay verbatim with our sourced line
+  under them. (c) «oui!»: the warning replaces the decisive line on the feedback, plus a once-per-account card showing
+  both species side by side (PR 2 of REE-397). (d) «oui»: the reading of Dauin's tips and the general tips confirmed.
+  On the box: «Oui, et il faut aussi les photos des 2 espèces sur la fiche du coup. Une description en texte c'est pas
+  très parlant, des photos c'est mieux»: the genus sheet's box shows one photo of each species beside its line.
+  Applied: docs/decisions/2026-12-07-species-notes.md, docs/spec/data.md "Species notes", `tools/species_notes.json`
+  (PR 1 of REE-397: the field, its writer, the sheet's box, the line under the tips, the plain sentence, `sum` and the
+  Fungia pair line); the feedback and the card are PR 2.
+
+## 2026-12-08
+
+- **05:17, the multiple-testing correction of the engine rewrite's offline fit (REE-395, PR 5).** Pierre had raised
+  that Holm's correction ignores the dependence between the tests: «les approches très naïves qui tiennent pas compte
+  de la dépendance entre les variables … auront tendance à casser complètement les effets». On the integrator's
+  proposal (Westfall and Young's step-down max-T over the fit's own sign-flip patterns of the players): «ok pour max-T,
+  relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
+  step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
+  and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).

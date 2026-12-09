@@ -16,6 +16,7 @@ const fs = require('fs'),
 const block = require('./block.js');
 const C = require('../core.js');
 const {loadCodeGs, bodyOf} = require('./gas.js');
+const {held, STM} = require('./stm.stub.js');
 const {synthLog} = require('./anslog.js');
 
 const ROOT = path.join(__dirname, '..'),
@@ -135,6 +136,9 @@ function recorder(SUBJ, SYNC, extra = {}) {
     selRec: o => Object.fromEntries(C.SEL_KEYS.filter(k => o[k] !== undefined && o[k] !== '').map(k => [k, o[k]])),
     r2: x => Math.round(x * 100) / 100,
     holdE: C.holdE,
+    // model.js stateQ: the player state's inputs of a question, under the subject's rules in force with the model the
+    // sheet serves (tests/stm.stub.js STM, the scheme's ids the device holds), the first-launch answer none
+    stateQ: x => (C.stateOn(SUBJ.id) ? C.stateQuestion(STM[SUBJ.id], x.t, C.fmtOf(x.mq, (x.chs || []).length), x.seen, '') : null),
     ...extra
   };
   vm.createContext(ctx);
@@ -322,6 +326,8 @@ function app({sheet, SYNC = null, P = {}, ls = {}, v = SAYS, av = true, seen = t
     prog() {},
     ...extra
   };
+  // the served models, held as a device that read ?stm=1 holds them (tests/stm.stub.js), unless the test passes its own
+  if (!('stateModels' in extra)) Object.assign(ctx, held(ctx));
   vm.createContext(ctx);
   vm.runInContext(
     `const store = {get(k, d) { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, drop(k) { localStorage.removeItem(k); }, raw(k, t) { localStorage.setItem(k, t); }};

@@ -9,9 +9,13 @@ const test = require('node:test'),
   path = require('path'),
   block = require('./block');
 const src = fs.readFileSync(path.join(__dirname, '..', 'admin-journey.js'), 'utf8');
+const C = require('../core.js'),
+  {jExpMean, jExpCurve} = require('../admin-journey-pure.js');
 const {sessionFacts, SESS} = new Function(
+  'jExpMean',
+  'jExpCurve',
   block(src, '// sessfacts: begin', '// sessfacts: end', {file: 'admin-journey.js'}) + '\nreturn {sessionFacts, SESS};'
-)();
+)(jExpMean, jExpCurve);
 const M = 6e4,
   T = 1e12;
 let n = 0;
@@ -115,6 +119,37 @@ test('from the saved copy: cards, the offer and achievements within SESS.EDGE of
   assert.deepStrictEqual(F.ach, ['met10', 'run10'], 'in time order, within the edge, no _ keys');
   assert.strictEqual(sessionFacts(L, [], {saved: null}).ach, null, 'null while the saved copy is read');
   assert.strictEqual(sessionFacts(L, [], {saved: {}}).offer, null);
+});
+
+test('expected: the full prediction where the scoring record is logged, the raw e (marked) where it is not', () => {
+  const SC = {d: 0.4, o: 1.2},
+    withSc = (r, sc) => {
+      r[C.LOG_SC] = sc;
+      r[10] = 'Acropora Favia';
+      return r;
+    },
+    e = 0.693,
+    full = C.holdE(e, 'quiz', 'Acropora Favia', SC),
+    mk = (i, sc) => withSc(row(i, 'Acropora', 'Acropora', 1, 'quiz', '', e), sc);
+  const logged = sessionFacts(
+    Array.from({length: 12}, (_, i) => mk(i, SC)),
+    []
+  );
+  assert.ok(full > e + 0.05);
+  assert.ok(Math.abs(logged.exp - full) < 1e-9, 'the figure is the full prediction, not the raw e');
+  assert.strictEqual(logged.expRaw, false);
+  assert.ok(Math.abs(logged.expS[11] - full) < 1e-9, 'so is the chart');
+  assert.strictEqual(logged.rawS[11], false);
+  const old = sessionFacts(
+    Array.from({length: 12}, (_, i) => mk(i, null)),
+    []
+  );
+  assert.ok(Math.abs(old.exp - e) < 1e-9, 'no scoring record: the raw e');
+  assert.strictEqual(old.expRaw, true);
+  assert.ok(old.rawS.every(Boolean));
+  const mixed = sessionFacts([mk(0, null), ...Array.from({length: 11}, (_, i) => mk(i + 1, SC))], []);
+  assert.strictEqual(mixed.expRaw, true, 'one raw answer marks the figure');
+  assert.strictEqual(mixed.rawS[11], false, 'the chart is raw only while a raw answer is in its window');
 });
 
 // A photo's difficulty shown as the share of starting players (Elo 1000) who recognise it without

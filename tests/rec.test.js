@@ -2,17 +2,26 @@
 require('./slot.js').testGuard();
 // Difficulty in words in the admin: a photo or genus reads as "recognised by N%", the
 // share of starting players who recognise it without guessing, 1 / (1 + e^d), in five colour bands; a player reads as
-// their Elo, 1000 + 200 × level. One helper for every admin page: admin.js, between "// recognised: begin" and "end".
+// their Elo as the app shows it (core.js eloShow: 1000 + 200 × level without the player state's model). One helper for every admin page: admin.js, between "// recognised: begin" and "end".
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
   block = require('./block');
 const src = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8');
-const R = new Function(
-  block(src, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
-    '\nreturn {recognised, recOf, recPct, REC, recBand, rawNum, recBadge, recCut, recScale, eloNum, eloMargin, eloText};'
-)();
+const C = require('../core.js');
+// The helpers on the core's globals, with the admin's subject on screen (ASUBJ) and its served models (SSTM: null, the
+// model not in, so a player's Elo reads 1000 + 200 × level; tests/stateon.test.js has the admin and the app with it in).
+const helpers = (ASUBJ, SSTM) =>
+  new Function(
+    'C',
+    'ASUBJ',
+    'SSTM',
+    'const {eloShow, ELO_SHOW, stateOn, stateModelOf, rvOf, stateSc} = C;\n' +
+      block(src, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
+      '\nreturn {recognised, recOf, recPct, REC, recBand, rawNum, recBadge, recCut, recScale, eloNum, eloMargin, eloText, eloRule};'
+  )(C, ASUBJ, SSTM);
+const R = helpers(C.subjectOf('coral'), null);
 // The difficulty at which a share p of starting players recognise the photo.
 const dAt = p => Math.log(1 / p - 1);
 
@@ -108,4 +117,53 @@ test('a player: the Elo players see, ± its 95% margin, the level in the title',
   );
   assert.strictEqual(R.eloText(0, null), '<span class="adm-elo" title="Elo 1000 · level 0.00 (Elo = 1000 + 200 × level)">1000</span>');
   assert.strictEqual(R.eloText(null), '–');
+});
+
+// The rules in force switch the player state on (docs/decisions/2026-12-08-player-state-switched-on.md): made-up players
+// on each subject's real content replayed under the served model (tests/stm.stub.js).
+test("the admin shows a player's Elo as the app does: the same number for the same record (rule S1)", () => {
+  const {STM, content, rowsOf, stOn} = require('./stm.stub.js');
+  ['coral', 'fish', 'seaslug'].forEach(s => {
+    const {S, gen, pm} = content(s),
+      A = helpers(S, STM),
+      sc = C.stateSc(STM[s]);
+    [0.85, 0.6, 0.35].forEach((pr, i) => {
+      const G = C.replayProgress(rowsOf(s, gen, pm, 260, pr, 41 + i), {gen, state: stOn(s, pm)}).p.P[C.LEVEL],
+        // the app: the player's own level (progress.js eloLine, eloScore with the record's sc) and another player's on
+        // the board (eloScore(th, null, S): model.js eloSc, the served model's scale)
+        own = C.eloShow(G.th, G.sc),
+        board = C.eloShow(G.th, sc);
+      assert.strictEqual(own, board, s);
+      assert.strictEqual(A.eloNum(G.th), own, `${s} at ${pr}: the admin's Elo is the app's`);
+      assert.match(A.eloText(G.th, null), new RegExp(`>${own}</span>$`), s);
+    });
+    // its rule, in the titles; the margin at the app's points per level
+    assert.match(A.eloRule(), /as the app shows it$/, s);
+    assert.strictEqual(A.eloMargin(0.44), Math.round((C.ELO_SHOW.P * 0.44) / 10) * 10, s);
+    // the model not in (a failed ?stm=1): 1000 + 200 × level, as an app without it shows
+    assert.strictEqual(helpers(S, null).eloNum(0.79), 1158, s);
+  });
+});
+
+test('switched off by a further rules version (a test only), the served models in: the admin reads 1000 + 200 × level, byte for byte', () => {
+  const GS = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8'),
+    STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))(),
+    L = C.rvsOf('coral'),
+    off = {v: C.rvOf('coral') + 1, at: '2026-12-09', why: 'test: off', msg: null, state: false};
+  L.push(off);
+  try {
+    const H = helpers(C.subjectOf('coral'), STM);
+    assert.deepStrictEqual(
+      [H.eloNum(0.79), H.eloNum(-3.04), H.eloMargin(0.44), H.eloText(0.79, 0.44), H.eloRule(undefined, 'their level on it', true)],
+      [
+        1158,
+        392,
+        90,
+        '<span class="adm-elo" title="Elo 1158 ± 90 (95% margin) · level +0.79 (Elo = 1000 + 200 × level)">1158 <small>±90</small></span>',
+        '1000 + 200 × their level on it'
+      ]
+    );
+  } finally {
+    L.splice(L.indexOf(off), 1);
+  }
 });

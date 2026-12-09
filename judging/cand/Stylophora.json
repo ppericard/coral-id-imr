@@ -335,6 +335,92 @@
    "form": "B",
    "keep": "best",
    "note": "Polyps half out over the corallites"
+  },
+  "stylophora-cand-771874238": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Porites and other corals around the colony"
+  },
+  "stylophora-cand-771874253": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-771874252": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-771873206": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "A Porites column at the left edge"
+  },
+  "stylophora-cand-771873198": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "stylophora-cand-771873197": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-771873303": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "stylophora-cand-771873304": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-771873301": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "stylophora-cand-772490385": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-772490372": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-772490369": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-772490336": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
   }
  }
 }

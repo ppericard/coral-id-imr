@@ -904,8 +904,38 @@ function recordAnswer({
   // builds it from the question and the model's reads below, and says what each input is), logged as its scoring record
   // (sc, core.js scoreLog) so the full replay meets this very state. The seconds weigh the steps net of the photos' time term.
   const q = scoreInputs(
-    {t: target, c, ok: good, k, chs, seen: seenPh, unseen, fx, R, Rc, like: mu, z: tq && tq.z, mq, sec: tm.rt},
-    {unit: GX, single: PICKD.SINGLE, photoDiff, famOf, confTerm, pgLook, startP, genusDiff, photoTimeQ, pfmt}
+    {
+      t: target,
+      c,
+      ok: good,
+      k,
+      chs,
+      seen: seenPh,
+      unseen,
+      fx,
+      R,
+      Rc,
+      like: mu,
+      z: tq && tq.z,
+      mq,
+      sec: tm.rt,
+      rk: rankOf(target) || unitRankOf(SUBJ),
+      zm: tm.zm ? 1 : 0
+    },
+    // state: the player state's inputs, null while the subject's state is off (model.js stateQ, none where it is not loaded)
+    {
+      unit: GX,
+      single: PICKD.SINGLE,
+      photoDiff,
+      famOf,
+      confTerm,
+      pgLook,
+      startP,
+      genusDiff,
+      photoTimeQ,
+      pfmt,
+      ...(typeof stateQ === 'function' ? {state: stateQ} : {})
+    }
   );
   const res = scoreAnswer(P, q),
     {th0, dm} = res;
@@ -2392,9 +2422,17 @@ let NEXTQ = null;
 // The genera in play, and the custom quiz's selection: a change of either drops the questions planned with the old ones.
 const planPool = cur => pool().join() + (cur === CUSTOM_H ? '|' + (customSel() || []).join() : '');
 const planKey = (cur, i = 0) => `${cur}|${answersSoFar() + i}|${planPool(cur)}`;
-const planState = () => ({last, lastQs, rematch: (Array.isArray(rematch) ? rematch : []).map(r => ({...r})), twoAt, twoPair});
+const planState = () => ({
+  last,
+  lastQs,
+  rematch: (Array.isArray(rematch) ? rematch : []).map(r => ({...r})),
+  twoAt,
+  twoPair
+});
 function dropPlans() {
-  if (NEXTQ) ({last, lastQs, rematch, twoAt, twoPair} = NEXTQ.snap);
+  if (NEXTQ) {
+    ({last, lastQs, rematch, twoAt, twoPair} = NEXTQ.snap);
+  }
   NEXTQ = null;
 }
 const plain = q => !q.intro && !q.auto && !q.findx && !q[4].exam && q[2].length > 2;
@@ -2461,14 +2499,17 @@ function pendRec(cur, q) {
 // The question of a record r, built from the current data; null when anything of it is gone or not as expected.
 function pendBuild(cur, r) {
   const unit = n => typeof n === 'string' && !!GX(n),
-    // The photo of unit n by its file, as the draw made it ({...record, view}); one hidden or moved since is gone. A mastery
-    // exam question may show a photo the player's reserve holds back from the games (core.js heldOf: model.js examPics).
+    // The photo of unit n by its file, as the draw made it ({...record, view}); one hidden or moved since is gone. A question
+    // may show a photo the player's reserve holds back from the games (core.js heldOf): a mastery exam's (model.js
+    // examPics), marked ho, or practice's once the draw took it back (model.js takeBack), without the mark (no |h).
     pic = (n, x) => {
       const p =
         Array.isArray(x) && typeof x[0] === 'string'
-          ? VIEWS.flatMap(([v]) => [...gamePics(n, v), ...(r.ex ? heldOf(GX(n), v) : [])]).find(y => y.f === x[0] && gamePhotoOk(n, y))
+          ? VIEWS.flatMap(([v]) => [...gamePics(n, v), ...heldOf(GX(n), v)]).find(y => y.f === x[0] && gamePhotoOk(n, y))
           : null;
-      return p ? {...p, view: typeof x[1] === 'string' ? x[1] : ''} : null;
+      if (!p) return null;
+      const {ho, ...q} = p;
+      return {...(r.ex ? p : q), view: typeof x[1] === 'string' ? x[1] : ''};
     };
   if (
     !r ||
@@ -3232,13 +3273,16 @@ const findRank = n => !rankOf(n) || rankOf(n) === 'species';
 // tiles (UNITS tiles); the others its look-alikes first (distractors, among the units in play only: wide false, so no unit
 // of the rank outside them takes a place), each photo drawn by photoSet among its tiles. Scored as a 4-choice answer
 // (another unit's photo tapped is that unit given, rule L2), logged |f. The chance is drawn last, so a unit or a subject
-// with no tile draws exactly as without it.
-function planFind(cur, t, list, ease = 0, sel = null) {
+// with no tile draws exactly as without it. early (the bracket's planner, which reaches this more often: an Again not
+// served holds no Find the X back): the chance is drawn once the unit asked is known to have tiles, before the other
+// units are read, so the read of every unit in play is made one question in twenty.
+function planFind(cur, t, list, ease = 0, sel = null, early = false) {
   const tiles = UNITS[SUBJ.id].tiles;
   if (!findRank(t) || !introReady(t) || !tiles(t).length) return null;
+  if (early && !(Math.random() < FIND.P)) return null;
   const kr = rankKindFn(),
     others = list.filter(n => n !== t && kr(n) === kr(t) && introReady(n) && tiles(n).length);
-  if (others.length < 3 || !(Math.random() < FIND.P)) return null;
+  if (others.length < 3 || (!early && !(Math.random() < FIND.P))) return null;
   const tile = p => !!p.xc,
     // The mimicry class's decoy (mimDecoys), when t is the unit of the species a pair resembles: its tile is a photo of the
     // class, in the place of the weakest trap (model.js mimTrap), and t's own photo is the species resembled at its stage.
@@ -3269,6 +3313,13 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   rematch = rematch.filter(r => r.at <= at);
   // Easier questions while the opening hold is on (model.js holdEase): the photos and the format aim lower.
   const ease = holdEase();
+  // The bracket (model.js SERVE, bracketAim; docs/LEARNING.md "The bracket"): in the photo quiz outside a comeback, an
+  // Again, a duel slipped in and the ordinary draw's question are each built as several offers, and the one served is the
+  // bracket's (brkServe); an Again or a duel with no offer at the aim is not served. null: the baseline rule, which the
+  // custom quiz and a comeback keep (their unit draw is their own). base0: what the baseline rule would have served first
+  // on this question's proposals, for the record (s0, r0).
+  const brk = !sel && typeof bracketAim === 'function' && typeof brkServe === 'function' && SERVE && !cbIn(cur) ? bracketAim() : null;
+  let base0 = null;
   // A contrast question (CONTRAST): the oldest pair a mix-up queued, CONTRAST.GAP questions after it and after the last one.
   // Within reach (model.js reachPick; docs/LEARNING.md "Within reach"): a pair due but out of reach now waits in its place
   // (out: this question's count) and the next pair due is tried; it is tried again at the next question.
@@ -3288,27 +3339,37 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     const live = ask.length && pair.every(n => play.includes(n) && !closed(n)),
       drill = live && mim ? mimDrills(mim, pair, ask) : null,
       t = !live ? null : reachPick(ask, 'again', drill);
+    const ri = rematch.indexOf(r);
     rematch = !live || t ? rematch.filter(x => x !== r) : rematch.map(x => (x === r ? {...x, out: at} : x));
     if (t) {
-      twoAt = at;
-      twoPair = pair.slice().sort().join('|');
       // During a comeback an Again still follows a miss (it corrects it), as a comeback question.
       rustNow();
       const R = cbIn(cur) ? recallAt(t) : 1;
       // The Again of a mix-up on a photo of the mimicry class (rematchAdd mim) shows the pair's species on either side
       // (model.js mimDrill keep), when that side's draw holds one now.
-      const aq = Object.assign(
-        [
-          cur,
-          t,
-          shuffle(pair.slice()),
-          `Again: ${uname(pair[0])} or ${uname(pair[1])}?`,
-          photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null)
-        ],
-        {again: 1, pr: pair.slice(), ...(sel ? {custom: 1} : {}), ...(cbIn(cur) ? {warm: 1, cb: Math.round(R * 1000) / 1000} : {})}
-      );
-      // Its selection record (selPlan): route again, with the answers since its mix-up was queued (wa).
-      return selOn(aq, 'again', {wa: Number.isInteger(r.at) && Number.isInteger(at) ? Math.max(0, at - r.at) : undefined});
+      const chs = shuffle(pair.slice()),
+        mk = set =>
+          Object.assign([cur, t, chs, `Again: ${uname(pair[0])} or ${uname(pair[1])}?`, set], {
+            again: 1,
+            pr: pair.slice(),
+            ...(sel ? {custom: 1} : {}),
+            ...(cbIn(cur) ? {warm: 1, cb: Math.round(R * 1000) / 1000} : {})
+          }),
+        set = photoSet(t, null, Math.log(R) + ease, 2, 'again', drill ? drill[t].keep : null, brk ? SHADOW_OBS : 0),
+        // Under the bracket it is not served when all its offers are under the band: it waits in its place, as a pair
+        // out of reach does, and the question goes on to the ordinary draw.
+        sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'again', base0, false, set.gen) : null;
+      if (!sv || sv.fits) {
+        twoAt = at;
+        twoPair = pair.slice().sort().join('|');
+        // Its selection record (selPlan): route again, with the answers since its mix-up was queued (wa).
+        return selOn(sv ? sv.q : mk(set), 'again', {
+          wa: Number.isInteger(r.at) && Number.isInteger(at) ? Math.max(0, at - r.at) : undefined,
+          ...(sv ? sv.x : {})
+        });
+      }
+      base0 = base0 || sv.base;
+      rematch = [...rematch.slice(0, ri), {...r, out: at}, ...rematch.slice(ri)];
     }
   }
   // A pair queued holds the duels and Find the X back (below), unless it waits out of reach at this question (out).
@@ -3382,28 +3443,38 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // question may show (model.js mimDrill), as its Again.
   if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {
     const key = p => p.slice().sort().join('|'),
-      pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair),
+      // Under the bracket the pair is drawn by its worth (model.js pairWorthFn), not by the baseline's steps.
+      pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair, brk ? pairWorthFn() : null),
       drill = pair && pair.mim ? mimDrills(pair.mim, pair, pair) : null, // a pair of the mimicry class (duelPick): its species
       t = pair && reachPick(pair, 'qduel', drill);
     if (t) {
-      twoAt = at;
-      twoPair = key(pair);
-      const k = drill ? drill[t].keep : null;
-      last = t; // the genus asked is the duel's, not the one drawn above for the card decision
-      lastQs = [...lastQs.slice(0, -1), t];
-      const dq = Object.assign(
-        [cur, t, shuffle(pair.slice()), `Look-alikes: ${uname(pair[0])} or ${uname(pair[1])}?`, photoSet(t, null, ease, 2, 'qduel', k)],
-        {auto: twoPair, pr: pair.slice(), ...(sel ? {custom: 1} : {})}
-      );
-      return selOn(dq, 'duel');
+      const k = drill ? drill[t].keep : null,
+        chs = shuffle(pair.slice()),
+        mk = set =>
+          Object.assign([cur, t, chs, `Look-alikes: ${uname(pair[0])} or ${uname(pair[1])}?`, set], {
+            auto: key(pair),
+            pr: pair.slice(),
+            ...(sel ? {custom: 1} : {})
+          }),
+        set = photoSet(t, null, ease, 2, 'qduel', k, brk ? SHADOW_OBS : 0),
+        // Under the bracket it is not served when all its offers are under the band: no duel this time.
+        sv = brk ? brkServe(brk, (set.alts || [set]).map(mk), 'duel', base0, false, set.gen) : null;
+      if (!sv || sv.fits) {
+        twoAt = at;
+        twoPair = key(pair);
+        last = t; // the genus asked is the duel's, not the one drawn above for the card decision
+        lastQs = [...lastQs.slice(0, -1), t];
+        return selOn(sv ? sv.q : mk(set), 'duel', sv ? sv.x : undefined);
+      }
+      base0 = base0 || sv.base;
     }
   }
   // Find the X (FIND, planFind): like a duel, never with a card, in a comeback or with a mix-up queued (held: a pair
   // waiting out of reach holds none), and spaced as the contrast questions are (gap); on the unit the draw just chose.
-  const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel);
+  const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel, !!brk);
   if (findQ) {
     twoAt = at;
-    return selOn(findQ, 'findx');
+    return selOn(findQ, 'findx', base0 ? brkBase(base0) : undefined);
   }
   // No mastery exam question in the custom quiz (rule L9): its choices come from the selection,
   // which may hold none of the genus's look-alikes, so passing there would not prove it; the exam comes in the photo quiz.
@@ -3441,32 +3512,53 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     cf = typed ? 0 : confTerm(t, ch, kq),
     // Its format (core.js fmtOf, as answer logs it): the aim takes the format's offset (model.js aimOff, pfmt).
     fq = typed ? 'typed' : ch.length === 2 ? 'again' : kq < 4 ? (kq >= 3 ? 'k3' : 'k2') : 'k4',
-    set = ex || photoSet(t, cards.includes(t) ? (cover(GX(t)) || {}).f : null, Math.log(R) + ease - cf, kq, fq),
-    // The mimicry class drilled (model.js mimUnit, mimTrap): a photo of the class makes the unit of the species it
-    // resembles a trap, once met and in play, in the place of the weakest trap; only on a question that has a trap at
-    // all (traps, the exam's included), never typed or on its unit's own card. It counts as plausible (k) there.
-    mu0 = typed || !traps || cards.includes(t) ? null : mimUnit(t, (set.shown || [])[0]),
-    mu = mu0 && known(mu0) && (sel || list.filter(n => !cards.includes(n))).includes(mu0) && !choiceNames(mu0, t) ? mu0 : null,
-    chm = mimTrap(t, ch, mu),
-    fewm = sel ? chm.filter(n => n !== t && (n === mu || confusable(t, n))).length < 2 : few,
-    // The question asked with its genus's card never shows the card's own photo again.
-    q = [
-      cur,
-      t,
-      chm,
-      typed ? `Which ${GX(t).one || SUBJ.one}? Type it` : `Which ${GX(t).one || SUBJ.one}?`,
-      typed ? {...set, typed: 1} : set,
-      fewm ? plausibleK(t, chm, mu) : 0
-    ];
-  if (cards.length) Object.assign(q, {intro: cards, start}, lvl ? {lvl: 1} : {});
-  if (typed) q.typed = 1;
-  if (trial) q.trial = 1;
-  if (warm) Object.assign(q, {warm: 1, cb: Math.round(R * 1000) / 1000});
-  if (sel) q.custom = 1;
+    // The ordinary draw (no card, exam, comeback or custom quiz; nor a unit due after its card): the one the shadow reads,
+    // and under the bracket the one built as several offers.
+    plainQ = !sel && !warm && !ex && !cards.length && !due.length,
+    bq = brk && plainQ ? brk : null,
+    set = ex || photoSet(t, cards.includes(t) ? (cover(GX(t)) || {}).f : null, Math.log(R) + ease - cf, kq, fq, null, bq ? SHADOW_OBS : 0),
+    // The question on the photos of one draw (set).
+    // The choices and the plausible choices by the mimicry unit a photo brings (none: ''), made once for the offers that
+    // share it.
+    made = new Map(),
+    mk = set => {
+      // The mimicry class drilled (model.js mimUnit, mimTrap): a photo of the class makes the unit of the species it
+      // resembles a trap, once met and in play, in the place of the weakest trap; only on a question that has a trap at
+      // all (traps, the exam's included), never typed or on its unit's own card. It counts as plausible (k) there.
+      const mu0 = typed || !traps || cards.includes(t) ? null : mimUnit(t, (set.shown || [])[0]),
+        mu = mu0 && known(mu0) && (sel || list.filter(n => !cards.includes(n))).includes(mu0) && !choiceNames(mu0, t) ? mu0 : null;
+      if (!made.has(mu || '')) {
+        const chm = mimTrap(t, ch, mu),
+          fewm = sel ? chm.filter(n => n !== t && (n === mu || confusable(t, n))).length < 2 : few;
+        made.set(mu || '', [chm, fewm ? plausibleK(t, chm, mu) : 0]);
+      }
+      const [chm, kp] = made.get(mu || ''),
+        // The question asked with its genus's card never shows the card's own photo again.
+        q = [
+          cur,
+          t,
+          chm,
+          typed ? `Which ${GX(t).one || SUBJ.one}? Type it` : `Which ${GX(t).one || SUBJ.one}?`,
+          typed ? {...set, typed: 1} : set,
+          kp
+        ];
+      if (cards.length) Object.assign(q, {intro: cards, start}, lvl ? {lvl: 1} : {});
+      if (typed) q.typed = 1;
+      if (trial) q.trial = 1;
+      if (warm) Object.assign(q, {warm: 1, cb: Math.round(R * 1000) / 1000});
+      if (sel) q.custom = 1;
+      return q;
+    },
+    // Under the bracket the ordinary draw serves the offer the bracket picks (brkServe: always one, must).
+    sv = bq ? brkServe(bq, (set.alts || [set]).map(mk), 'draw', base0, true, set.gen) : null,
+    q = sv ? sv.q : mk(set),
+    // The record's keys the bracket adds, or what the baseline rule would have served before this question's route.
+    route = ex ? 'exam' : warm ? 'comeback' : sel ? 'custom' : start || due.length ? 'open' : 'draw',
+    bx = sv ? sv.x : base0 ? brkBase(base0) : {};
   // The selection in shadow (docs/LEARNING.md "Selection in shadow"): on the ordinary draw only, the record of what two
   // candidate selectors would have chosen and the chance of this question, kept on the question (sl; po: the offer
   // predictor's chance of it). Nothing here changes the question; a failure costs the player nothing.
-  if (!sel && !warm && !ex && !cards.length && !due.length) {
+  if (plainQ) {
     try {
       const typedQ = !!typed,
         sh = shadowDraw({
@@ -3475,12 +3567,13 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
           play,
           at,
           last4,
-          shown: set.shown || [],
-          chs: typedQ ? [] : chm,
-          k: typedQ ? TYPED.k : Math.min(chm.length, q[5] || chm.length),
-          typed: typedQ
+          shown: q[4].shown || [],
+          chs: typedQ ? [] : q[2],
+          k: typedQ ? TYPED.k : Math.min(q[2].length, q[5] || q[2].length),
+          typed: typedQ,
+          pl: sv ? sv.pl : null
         });
-      if (sh) Object.assign(q, {sl: sh.rec, po: sh.po});
+      if (sh) Object.assign(q, {sl: sv || base0 ? selRec({...sh.rec, ...bx}) : sh.rec, po: sh.po});
     } catch (e) {
       console.error('selection shadow', e);
     }
@@ -3488,7 +3581,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // Every other question's record (selPlan), by the route that chose it: a mastery exam question, a comeback's, the custom
   // quiz's, a unit's first question (on one of the first cards, or due after its card: openDue), else the ordinary draw (a
   // card of its own opened beside it: no shadow then).
-  return q.sl ? q : selOn(q, ex ? 'exam' : warm ? 'comeback' : sel ? 'custom' : start || due.length ? 'open' : 'draw');
+  return q.sl ? q : selOn(q, route, bx);
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned
@@ -3498,26 +3591,75 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
 // question is the same with it or without it; null when anything fails (the answer is then logged without one).
 function selPlan(q, r, x = {}) {
   try {
-    const [cur, t, chs, , set, kq] = q,
-      typed = !!set.typed,
-      k = typed ? TYPED.k : Math.min(chs.length, kq || chs.length),
-      // the mode as answer builds it, as far as the format's offset reads it (core.js fmtOf)
-      mq =
-        modeBase(cur) +
-        (q.auto ? '|d' : '') +
-        (q.findx ? '|f' : '') +
-        (set.ult ? '|u' : '') +
-        (k < (photoQuiz(cur) ? 4 : chs.length) ? '|k' + k : '') +
-        (typed ? '|t' : '') +
-        (set.exam ? '|x' : ''),
-      {pp} = plannedP(t, typed ? [] : chs, k, typed, set.shown || [], mq, q.warm && typeof q.cb === 'number' ? q.cb : 1),
+    // x.pp: the planned prediction when the bracket already read it (brkServe), rounded as the record keeps it
+    const pp = typeof x.pp === 'number' ? x.pp : r2(selPP(q).pp),
       {T, Tp, eased} = shadowAim();
-    return selRec({v: SEL_V, t: r2(T), ta: eased ? r2(Tp) : undefined, r, pp: r2(pp), ...x});
+    return selRec({v: SEL_V, t: r2(T), ta: eased ? r2(Tp) : undefined, r, ...x, pp});
   } catch (e) {
     console.error('selection record', e);
     return null;
   }
 }
+// The planned prediction of question q (model.js plannedP), the format's offset read from the mode its answer will be
+// logged with and a comeback's recall: the record's pp, and the chance the bracket reads of each offer (brkServe).
+function selPP(q) {
+  const [cur, t, chs, , set, kq] = q,
+    typed = !!set.typed,
+    k = typed ? TYPED.k : Math.min(chs.length, kq || chs.length),
+    // the mode as answer builds it, as far as the format's offset reads it (core.js fmtOf)
+    mq =
+      modeBase(cur) +
+      (q.auto ? '|d' : '') +
+      (q.findx ? '|f' : '') +
+      (set.ult ? '|u' : '') +
+      (k < (photoQuiz(cur) ? 4 : chs.length) ? '|k' + k : '') +
+      (typed ? '|t' : '') +
+      (set.exam ? '|x' : '');
+  return plannedP(t, typed ? [] : chs, k, typed, set.shown || [], mq, q.warm && typeof q.cb === 'number' ? q.cb : 1);
+}
+// The bracket's choice among the offers qs of one question (docs/LEARNING.md "The bracket"; model.js bracketPick): the same
+// unit, format and choices on other observations, the first the one draw's own. A: the aim (model.js bracketAim), r: the
+// route that proposed the question, must: served whatever the pick (the ordinary draw; an Again or a duel is not served
+// when all its offers are under the band, model.js bracketServes). fits: served. base: what the baseline rule would have
+// served on the proposals so far (an Again or a duel proposed earlier and not served); with none it is this question's
+// first offer. x: the record's keys (core.js SEL_KEYS: of, bf when no offer was in the band, s0 and r0 for a base; tb is
+// no longer sent: the target is the aim in force). gen: the generator's record of the offers (model.js genRec, photoSet's
+// gen), logged as g (core.js genPack) with each offer's chance to be served given them (model.js servedChances), when it
+// lists these offers.
+function brkServe(A, qs, r, base, must, gen = null) {
+  // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
+  // choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
+  const a = selPP(qs[0]),
+    c0 = qs[0][2],
+    pls = qs.map((q, i) =>
+      !i
+        ? a
+        : q[5] === qs[0][5] && q[2].length === c0.length && q[2].every((n, j) => n === c0[j])
+          ? offerP(q[1], a, q[4].shown || [])
+          : selPP(q)
+    ),
+    ps = pls.map(x => x.pp),
+    pk = bracketPick(ps, A.T, A.Ts),
+    fits = must || bracketServes(pk);
+  // pl: the served offer's planned prediction, which the record and the shadow read instead of reading it again.
+  return {
+    q: qs[pk.i],
+    pl: pls[pk.i],
+    fits,
+    base: {n: qs[0][1], p: ps[0], r},
+    x: {
+      pp: r2(ps[pk.i]),
+      of: ps.map(r2),
+      g: gen && gen.si && gen.ob.length === qs.length ? genPack(gen, servedChances(qs.length, pk)) : undefined,
+      bf: pk.fb === '' || pk.fb === 'one' ? undefined : pk.fb,
+      ...(base ? brkBase(base) : {})
+    }
+  };
+}
+// The record's keys for what the baseline rule would have served when it is not the first offer of the question served
+// (which of[0] and the answer's unit already say): an Again or a duel proposed before and not served, r0 its route and
+// s0 [unit, chance] when it was drawn (one that cannot reach the band is not: its chance is under the band).
+const brkBase = b => ({s0: typeof b.p === 'number' ? [b.n, r2(b.p)] : undefined, r0: b.r});
 // q with its selection record (selPlan) as sl, when one is made; q itself. The planners call it through selOn, so their
 // code run alone (the tests' stubbed games) plans as without it.
 function selTag(q, r, x) {
@@ -3552,7 +3694,7 @@ function quizDuel(a, b, fresh = true, from = '') {
 }
 // A look-alike pair for a duel (the Duel tab, and the duels slipped into the photo quiz): among the pairs whose two
 // genera are in the list and pass keep. Null when none.
-function duelPick(list, keep = () => true) {
+function duelPick(list, keep = () => true, worth = null) {
   // The subject's look-alike pairs (app.js UNITS pairs: for corals, Millepora and the bonus genera duel with the slate
   // look-alike the Coral Finder names) and the look-alikes from the data (model.js dataLooks), when both are in the list.
   // Never two units one label names (model.js choiceNames: two fish species may share a common name): such a duel would
@@ -3565,10 +3707,12 @@ function duelPick(list, keep = () => true) {
   if (!ps.length) return null;
   // Your mix-ups you still make come up most (personal confusion score, confOf), then pairs players often confuse and
   // the classic look-alikes (compared in the IMR lecture or the Coral Finder text), the mimicry class's among them.
-  const w = ps.map(
-      p =>
-        (weight(p[0]) + weight(p[1])) *
-        (mixedUp(p[0], p[1]) && confusable(p[0], p[1]) ? 3 : confusable(p[0], p[1]) || isClassic(p[0], p[1]) || p.mim ? 2 : 1)
+  // worth: a pair's weight under the bracket (model.js pairWorthFn: the pair's confusion score itself), in place of the steps.
+  const w = ps.map(p =>
+      worth
+        ? worth(p[0], p[1])
+        : (weight(p[0]) + weight(p[1])) *
+          (mixedUp(p[0], p[1]) && confusable(p[0], p[1]) ? 3 : confusable(p[0], p[1]) || isClassic(p[0], p[1]) || p.mim ? 2 : 1)
     ),
     t0 = w.reduce((p, q) => p + q, 0);
   let r = Math.random() * t0;
