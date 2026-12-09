@@ -336,7 +336,11 @@ Code that must name an old key on purpose carries `rename-app: keep`.
 ### W22
 
 **Several agents at once: a worktree each, one smoke at a time.** The integrator launches decided work at once (AGENTS.md
-"Working mode"), as many agents as useful; the shared machine is protected by `tests/slot.js`. Every branch starts from
+"Working mode"), **at most 3 agents at once, launched one by one; after a usage-limit reset, at most 2 resumed, the
+most blocking first** (Pierre, 2026-12-09 13:41: «ok»; 13:31: «c'est pas plus mal d'éviter des dizaines d'agents en
+parallèle, parce que ça rend la gestion de projet et l'intégration beaucoup plus complexe»; a resumed agent re-sends its
+whole context, and a burst of 11 on 2026-12-05 spent the 5-hour quota in 15 minutes). The shared machine is protected
+by `tests/slot.js`. Every branch starts from
 `origin/main`, never from another PR's branch: no stacked PRs (a PR that would contain another is the same PR). Each agent works in a
 **worktree of its own** (`.claude/worktrees/<name>`), sparse when it does not need the photos (`git sparse-checkout set --no-cone '/*' '!/img/'`: the disk is small): link `img` to
 the main checkout only to run a test, never stage it, stage files by name, and remove the worktree when the work is

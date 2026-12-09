@@ -3035,3 +3035,10 @@ his remarks that answer no question are left out (the report keeps them).
   relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
   step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
   and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).
+
+## 2026-12-09
+
+- **13:41, how many agents run at once (rule W22).** At 13:31 Pierre wrote of parallel agents: «c'est pas plus mal
+  d'éviter des dizaines d'agents en parallèle, parce que ça rend la gestion de projet et l'intégration beaucoup plus
+  complexe». To the integrator's proposal of at most 3 agents at once, launched one by one, and at most 2 resumed after
+  a usage-limit reset: «ok». Decides: that limit. Applied: docs/rules/ship.md W22.
