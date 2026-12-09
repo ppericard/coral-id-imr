@@ -1134,11 +1134,12 @@ function stateRpl_(sid){
   const pm = statePm_(sid);
   return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
 }
-// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
-// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
-// (about 100 KB for the corals); null when it cannot be read.
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon only
+// when its species is confirmed, stateTaxon), from its first content file on GitHub main (the corals' data.json, another
+// subject's replayed file), cached 6 hours in parts (about 100 KB for the corals); null when it cannot be read. spm2: the
+// map since only a confirmed species is read (REE-395, 2026-12-09), so a map cached before it is never read again.
 function statePm_(sid){
-  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm2:' + ckey_(S);
   try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
   const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
   if (!d) return null;
@@ -13476,23 +13477,27 @@ const CORE_ = (function () { const module = {exports: {}};
     return m ? 'i' + m[1] : x || String(f || '');
   }
   // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
-  // format (fmtOf), unit the unit asked, species the binomial of its photos' taxon (the first photo that names one: the
-  // corals' species level). A model reads the levels it has; the others are left unread.
+  // format (fmtOf), unit the unit asked, species the binomial of its photos' confirmed taxon (stateTaxon: the first photo
+  // whose species is confirmed; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
+  // A photo record's taxon as the state reads it: its t only when the species t names is confirmed (cs: 1), else '' and
+  // the question reads its unit alone. Pierre, 2026-12-09 08:27 Manila (REE-395): «La règle devrait être la même. Soit
+  // c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance», and «oui» to reading only
+  // the genus otherwise. The fetch tools set cs (tools/fetch_local.py species_ok: Research Grade at that species, two
+  // people's current identifications at it, or the trusted expert's with none off its line; a FishBase photo by its
+  // route); a record without it, whatever its age or route, is not confirmed. Every reader of a photo's species goes
+  // through here: the game's question (stateQuestion), the replays' photo map (statePhotoMap), the fit's prep.
+  const stateTaxon = p => (p && p.cs === 1 && typeof p.t === 'string' ? p.t : '');
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
     return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
   }
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t}), the player's first-launch answer c; the pooled side read
-  // as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
+  // read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(
-      t,
-      fmt,
-      (seen || []).map(p => p && p.t)
-    ),
+    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
     c: String(c || ''),
     fix: true
@@ -14819,18 +14824,18 @@ const CORE_ = (function () { const module = {exports: {}};
   // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
   // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
   // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
-  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
-  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // species from it; a photo without a record is its own observation, with no species). fix: the pooled side read as
+  // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
-  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
-  // first record of a file winning.
+  // object with a file name f (its taxon as the state reads it, stateTaxon: t when its species is confirmed, else '';
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
       if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
@@ -16086,6 +16091,7 @@ const CORE_ = (function () { const module = {exports: {}};
     stateLv,
     stateRoot,
     stateKeys,
+    stateTaxon,
     stateQuestion,
     stateOpt,
     stateFor,

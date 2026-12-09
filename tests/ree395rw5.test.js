@@ -40,13 +40,17 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
       Aaa: {
         views: {
           wide: [
-            {f: 'a1', t: 'Aaa bbb'},
-            {f: 'a2', t: 'Aaa'}
+            {f: 'a1', t: 'Aaa bbb', cs: 1},
+            {f: 'a2', t: 'Aaa'},
+            // a species not confirmed (REE-395, Pierre 2026-12-09): the row reads its unit alone
+            {f: 'a3', t: 'Aaa ddd'}
           ]
         }
       }
     },
-    x: {gen: {Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d'}]}}, Off: {views: {wide: [{f: 'o1', t: 'Off eee'}]}}}}
+    x: {
+      gen: {Mmm: {views: {wide: [{f: 'm1', t: 'Mmm ccc var. d', cs: 1}]}}, Off: {views: {wide: [{f: 'o1', t: 'Off eee', cs: 1}]}}}
+    }
   };
   const files = {
     'data.json': data,
@@ -70,8 +74,8 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   };
   assert.deepStrictEqual(
     Pr.coralTaxa(S.C, data),
-    {a1: 'Aaa bbb', a2: 'Aaa', m1: 'Mmm ccc var. d'},
-    'a bonus genus of x.gen, not one outside the game'
+    {a1: 'Aaa bbb', a2: '', a3: '', m1: 'Mmm ccc var. d'},
+    'a bonus genus of x.gen, not one outside the game; a taxon only when its species is confirmed (core.js stateTaxon)'
   );
   const B = {cg: new Map(), l: new Map(), rv: new Map(), y: new Map()};
   const put = (r, shown, right, mode, photos, choices, dev) => {
@@ -85,6 +89,7 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   put(4, 'Mmm', '0', 'quiz|k2', 'm1', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
   put(5, 'Aaa', '1', 'wink', 'a2', '', 'raw-device-one');
   put(6, 'Aaa', '0', 'quiz|t', 'a2', '', 'raw-device-one');
+  put(7, 'Aaa', '1', 'quiz', 'a3', 'Aaa Mmm Xxx Yyy', 'raw-device-two');
   const X = Pr.rowsOf(B, S);
   assert.ok(!JSON.stringify(X).includes('raw-device'), 'no raw device id leaves the loader');
   assert.deepStrictEqual(X.left, {nodev: 1, format: 1, subject: 0, nolineage: 1, notaxon: 0});
@@ -94,13 +99,46 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
       ['D1', 'Aaa', 'k4', 0.25, 1, 'Aaa bbb', 0, 0],
       // four names shown, two plausible: the guess rate is the logged one, 1 / 2 (core.js guessOf), not 1 / 4
       ['D2', 'Mmm', 'k2', 0.5, 0, 'Mmm ccc', 0, 0],
-      ['D1', 'Aaa', 'typed', 0, 0, '', 2, 2] // the wink counts as an earlier answer, and is not a row
+      ['D1', 'Aaa', 'typed', 0, 0, '', 2, 2], // the wink counts as an earlier answer, and is not a row
+      ['D2', 'Aaa', 'k4', 0.25, 1, '', 1, 0] // its photo's species is not confirmed: no species, its record still found
     ]
   );
   assert.deepStrictEqual(X.rows[0].lin, {Genus: 'l:3', Family: 'l:2'});
   assert.deepStrictEqual(X.rows[0].tags, {view: 'mixed', quality: '2', source: 'inat', photos: 'several'});
   assert.deepStrictEqual(X.rows[1].lin, {}, 'a genus the lineage does not hold has no node above it');
   assert.deepStrictEqual(X.nodes, {'l:3': {name: 'Aaa', rank: 'Genus'}, 'l:2': {name: 'F', rank: 'Family'}});
+});
+
+test('prep.js reads every subject’s species from its photos, only a confirmed one, as the core does (REE-395)', () => {
+  const files = {
+    'data.json': {gen: {Aaa: {views: {wide: [{f: 'a1', t: 'Aaa bbb', cs: 1}]}}}},
+    'fish-game.json': {
+      photos: {
+        t01: [
+          {f: 'fi1', t: 'Fff ggg', cs: 1, sp: 's1'},
+          {f: 'fi2', t: 'Fff hhh', sp: 's2'}
+        ]
+      }
+    },
+    'seaslug-game.json': {
+      photos: {
+        'f:X': [
+          {f: 'sl1', t: 'Sss ttt', cs: 1, sp: 's9'},
+          {f: 'sl2', t: 'Sss', gl: 1}
+        ]
+      }
+    }
+  };
+  const CC = {...C, gameOf: () => ['Aaa']};
+  const taxa = Pr.photoTaxa(CC, f => files[f] || {});
+  assert.deepStrictEqual(taxa, {fi1: 'Fff ggg', fi2: '', sl1: 'Sss ttt', sl2: '', a1: 'Aaa bbb'});
+  assert.strictEqual(Pr.speciesOf(taxa, ['fi2', 'fi1']), 'Fff ggg', 'the first confirmed photo');
+  assert.strictEqual(Pr.speciesOf(taxa, ['fi2', 'sl2']), '');
+  // the core's own reading of the same records: the game's question and the replays' photo map
+  const seen = files['fish-game.json'].photos.t01;
+  assert.deepStrictEqual(C.stateQuestion({}, 'fish:s1', 'k4', [seen[1], seen[0]], '').keys.species, 'Fff ggg');
+  assert.strictEqual(C.stateQuestion({}, 'fish:s2', 'k4', [seen[1]], '').keys.species, undefined);
+  assert.deepStrictEqual(C.statePhotoMap([files['fish-game.json']]), {fi1: ['Fff ggg', ''], fi2: ['', '']});
 });
 
 test('prep.js and levelfit.py refuse to write inside the repository', () => {

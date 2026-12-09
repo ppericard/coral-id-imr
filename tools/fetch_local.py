@@ -7,6 +7,9 @@
 # Accepted IDs: Research Grade, or a genus-level community ID (Needs ID, 2+ identifications agreeing on the genus or
 # below), or, in the Philippines only, a trusted expert's identification (EXPERTS) at the genus or below that no other
 # current identification disagrees with (expert_ok). Abroad: Research Grade only.
+# A candidate's species (its t) is confirmed, cs: 1, by the same kind of rule at the species (species_ok: Research Grade,
+# two people, or the expert; Pierre, 2026-12-09, REE-395): the player state's species level reads only such a species.
+# species_ok and confirm are every fetch tool's (fetch_fish, fetch_seaslugs, fish_refs; photo_recheck reports the drift).
 # Licences: CC0, CC BY, CC BY-NC, never share-alike (it would block a later commercial reuse), checked photo by photo.
 # drop_share_alike takes the waiting share-alike candidates out of data/cand.json at each run (never one curation.json names);
 # the share-alike photos already on the site are the admin's to keep or remove (admin To do › Share-alike), never here.
@@ -89,7 +92,8 @@ def get(u):
 FIELDS = ('id,quality_grade,location,place_ids,community_taxon_id,identifications_most_agree,cached_votes_total,'
           'taxon.id,taxon.name,taxon.ancestor_ids,user.login,photos.id,photos.url,photos.license_code,photos.attribution,'
           'annotations.controlled_attribute_id,annotations.controlled_value_id,annotations.vote_score,'
-          'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.ancestor_ids')
+          'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.name,'
+          'identifications.taxon.ancestor_ids')
 
 
 OWN = 'ppericard'  # Pierre's iNaturalist login: his observations come in whatever the room (rule P1)
@@ -151,8 +155,10 @@ def own_take(pool, tid, usedp, confirmed=lambda: (), skip=lambda pid: False):
 
 
 def cand_record(g, o, ph, loc):
-    """The candidate of genus g for photo ph of observation o, found in `loc` (data.json "cand"'s fields)."""
-    return dict(f=f'{g.lower()}-cand-{ph["id"]}', a=ph['attribution'], lic=ph['license_code'] or 'own', o=f'https://www.inaturalist.org/observations/{o["id"]}', t=o['taxon']['name'], own=o['user']['login'] == OWN, loc=loc, src=ph['url'].replace('square', 'original'), r=1, **({} if o['quality_grade'] == 'research' else {'gid': 1}))
+    """The candidate of genus g for photo ph of observation o, found in `loc` (data.json "cand"'s fields); cs: 1 when the
+    species its taxon names is confirmed (species_ok), read by the player state's species level (core.js stateTaxon)."""
+    t = o['taxon']['name']
+    return dict(f=f'{g.lower()}-cand-{ph["id"]}', a=ph['attribution'], lic=ph['license_code'] or 'own', o=f'https://www.inaturalist.org/observations/{o["id"]}', t=t, **({'cs': 1} if species_ok(o, t) else {}), own=o['user']['login'] == OWN, loc=loc, src=ph['url'].replace('square', 'original'), r=1, **({} if o['quality_grade'] == 'research' else {'gid': 1}))
 
 
 def tie_key(o, P, rank):
@@ -216,6 +222,89 @@ def expert_ok(o, tid):
     et = ex[0].get('taxon')
     if not (in_genus(et, tid) and in_genus(o.get('taxon'), tid)): return False
     return all(lineage(i.get('taxon'), et) for i in ids if i not in ex)
+
+
+BINOM = re.compile(r'^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)')
+
+
+def binom(name):
+    """The species a taxon name names: its genus and epithet ('Acropora florida', a subspecies' first two words), '' for a
+    genus or above (core.js binomOf)."""
+    name = name if isinstance(name, str) else ''
+    return ' '.join(name.split(' ')[:2]) if BINOM.match(name) else ''
+
+
+def species_ok(o, name):
+    """The species the taxon name `name` names (a photo record's t) is confirmed on iNaturalist observation o, so the
+    player state's species level reads it (core.js stateTaxon; Pierre, 2026-12-09 08:27 Manila, REE-395: «La règle devrait
+    être la même. Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance»; «oui»
+    to reading only the genus otherwise). One of:
+      - Research Grade, its taxon at that species (or below);
+      - at least two people whose current identification is at that species (or below);
+      - a trusted expert's (EXPERTS) current identification at that species, with no other current identification off
+        its line of descent (lineage, as expert_ok reads a disagreement).
+    Pierre's own identification is one person's: his observation enters the game whatever its grade (rule P1), at the
+    genus, and his species alone confirms nothing. Missing data confirms nothing: an identification counts only when it
+    says it is current, and one whose currency or taxon is not given counts as a disagreement."""
+    sp = binom(name)
+    if not sp or not isinstance(o, dict):
+        return False
+    if o.get('quality_grade') == 'research' and binom((o.get('taxon') or {}).get('name')) == sp:
+        return True
+    ids = [i for i in (o.get('identifications') or []) if isinstance(i, dict) and i.get('current') is not False]
+    login = lambda i: ((i.get('user') or {}).get('login') or '').lower()  # noqa: E731
+    at = [i for i in ids if i.get('current') is True and binom((i.get('taxon') or {}).get('name')) == sp and login(i)]
+    if len({login(i) for i in at}) >= 2:
+        return True
+    ex = [i for i in at if login(i) in EXPERTS and (i.get('taxon') or {}).get('id')]
+    return bool(ex) and all(lineage(i.get('taxon'), ex[0]['taxon']) for i in ids if i is not ex[0])
+
+
+# What species_ok reads of an observation asked by id (confirm).
+CS_FIELDS = ('id,quality_grade,taxon.name,identifications.current,identifications.user.login,identifications.taxon.id,'
+             'identifications.taxon.name,identifications.taxon.ancestor_ids')
+OBS_NUM = re.compile(r'^(?:https?://(?:www\.)?inaturalist\.org/observations/)?(\d+)$')
+
+
+def put_cs(p, on):
+    """Sets (on) or takes off cs on photo record p, in place, cs right after t; True when p changed."""
+    if (p.get('cs') == 1) == bool(on) and (on or 'cs' not in p):
+        return False
+    items = [(k, v) for k, v in p.items() if k != 'cs']
+    p.clear()
+    for k, v in items:
+        p[k] = v
+        if k == 't' and on:
+            p['cs'] = 1
+    if on and 'cs' not in p:
+        p['cs'] = 1
+    return True
+
+
+def confirm(get, records, every=False):
+    """cs on iNaturalist photo records, as species_ok reads their observation now, asked by id (CS_FIELDS, inat.OBS_PAGE
+    a request through get: rule C7). Only records whose o is an iNaturalist observation and whose t names a species;
+    every=False: only those without cs (a fetch's new records that its search could not confirm, as Pierre's own Needs ID
+    observations: the fish's and the sea slugs' searches ask no identification). A record whose observation iNaturalist
+    does not return gets none (missing data confirms nothing). Returns {'asked': observations, 'on': records with cs,
+    'off': records without, 'gone': records whose observation was not returned}."""
+    todo = [p for p in records if isinstance(p, dict) and binom(p.get('t')) and OBS_NUM.match(str(p.get('o') or ''))
+            and (every or p.get('cs') != 1)]
+    obs = sorted({OBS_NUM.match(str(p['o'])).group(1) for p in todo}, key=int)
+    got = {}
+    for i in range(0, len(obs), inat.OBS_PAGE):
+        B = obs[i:i + inat.OBS_PAGE]
+        d = get(f'{inat.V2}observations?id={",".join(B)}&per_page={inat.OBS_PAGE}&fields={CS_FIELDS}') or {}
+        for o in d.get('results') or []:
+            got[str(o.get('id'))] = o
+    out = {'asked': len(obs), 'on': 0, 'off': 0, 'gone': 0}
+    for p in todo:
+        o = got.get(OBS_NUM.match(str(p['o'])).group(1))
+        on = o is not None and species_ok(o, p['t'])
+        put_cs(p, on)
+        out['on' if on else 'off'] += 1
+        out['gone'] += o is None
+    return out
 
 
 def ph_ok(o, tid):

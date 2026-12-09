@@ -18,7 +18,10 @@ order of first appearance, and never reaches the export; rows without a device (
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py --check
 
 - `prep.js`: the saved replies as rows (the unit, the species of the photo, its lineage, its tags, the names shown, the
-  earlier answers of the device). The export stays outside the repository.
+  earlier answers of the device). The export stays outside the repository. The species of a row is its photos' as the
+  game and the replays read it (`core.js` `stateTaxon`, every subject): only a species confirmed on its record (`cs: 1`;
+  REE-395, Pierre, 2026-12-09: Research Grade, two people, or the trusted expert). The fit of 2026-12-07 read any
+  coral photo's taxon, and the fish's and sea slugs' Species shown of the log (column V); a refit reads the new way.
 - `levelfit.py run`: the fit and each level's acceptance test, with Q316's estimator (`tools/studies/q316/fit.py`:
   maximum marginal likelihood under the Laplace approximation). One clock, 40 minutes at most (rule L11).
 - `params.json`: the fitted parameters, per subject and per level: the spread τ with its 95% interval, on or off with the

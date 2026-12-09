@@ -201,23 +201,27 @@
     return m ? 'i' + m[1] : x || String(f || '');
   }
   // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
-  // format (fmtOf), unit the unit asked, species the binomial of its photos' taxon (the first photo that names one: the
-  // corals' species level). A model reads the levels it has; the others are left unread.
+  // format (fmtOf), unit the unit asked, species the binomial of its photos' confirmed taxon (stateTaxon: the first photo
+  // whose species is confirmed; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
+  // A photo record's taxon as the state reads it: its t only when the species t names is confirmed (cs: 1), else '' and
+  // the question reads its unit alone. Pierre, 2026-12-09 08:27 Manila (REE-395): «La règle devrait être la même. Soit
+  // c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance», and «oui» to reading only
+  // the genus otherwise. The fetch tools set cs (tools/fetch_local.py species_ok: Research Grade at that species, two
+  // people's current identifications at it, or the trusted expert's with none off its line; a FishBase photo by its
+  // route); a record without it, whatever its age or route, is not confirmed. Every reader of a photo's species goes
+  // through here: the game's question (stateQuestion), the replays' photo map (statePhotoMap), the fit's prep.
+  const stateTaxon = p => (p && p.cs === 1 && typeof p.t === 'string' ? p.t : '');
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
     return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
   }
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t}), the player's first-launch answer c; the pooled side read
-  // as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
+  // read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(
-      t,
-      fmt,
-      (seen || []).map(p => p && p.t)
-    ),
+    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
     c: String(c || ''),
     fix: true

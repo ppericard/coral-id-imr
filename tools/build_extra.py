@@ -13,6 +13,7 @@ import json
 import inat
 from datajson import dump  # the one data.json layout (one genus per line)
 from fetch_local import LIC, photo_ok  # accepted licences, never share-alike
+from fetch_local import species_ok  # cs: the photo's species confirmed (REE-395), read by the player state
 DAUIN, PH = 'lat=9.19&lng=123.26&radius=40', 'place_id=6873'
 get = inat.get
 
@@ -86,7 +87,8 @@ def leaves_for(pages):
 
 # API v2 (REE-122) answers only the fields asked: the ones this script reads.
 OBS = ('id,quality_grade,taxon.name,user.login,photos.id,photos.url,photos.attribution,photos.license_code,'
-       'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.ancestor_ids')
+       'identifications.current,identifications.user.login,identifications.taxon.id,identifications.taxon.name,'
+       'identifications.taxon.ancestor_ids')
 
 def taxon(g):
     T = [t for t in get(f'{inat.V2}taxa?q={g}&rank=genus&per_page=10&fields=id,name,iconic_taxon_name')['results'] if t['name'] == g and t.get('iconic_taxon_name') == 'Animalia']
@@ -117,7 +119,7 @@ for g, (pages, tr, crit, qt) in X.items():
             if not P: continue
             seen.add(o['id']); n += 1
             url = f'https://www.inaturalist.org/observations/{o["id"]}'
-            mk = (lambda p: dict(f=f'{g.lower()}-x-{p["id"]}', a=p['attribution'], lic=p['license_code'], o=url, t=o['taxon']['name'], own=o['user']['login'] == 'ppericard', loc=loc, src=p['url'].replace('square', 'original'), r=1))
+            mk = (lambda p: dict(f=f'{g.lower()}-x-{p["id"]}', a=p['attribution'], lic=p['license_code'], o=url, t=o['taxon']['name'], **({'cs': 1} if species_ok(o, o['taxon']['name']) else {}), own=o['user']['login'] == 'ppericard', loc=loc, src=p['url'].replace('square', 'original'), r=1))
             # An observation's first photo is usually the colony, its last a close-up (as in fetch_local.py).
             views['medium'].append(mk(P[0]))
             if len(P) > 1: views['macro'].append(mk(P[-1]))

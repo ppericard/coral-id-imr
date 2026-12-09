@@ -118,8 +118,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from datajson import dump  # noqa: E402  one species per line
-from fetch_fish import (API, DEAD, FIELDS, LICENCES, LOC, PH, STAGE, TAXA, Net, hord, lic_class, lic_ok, obs_cost,  # noqa: E402
-                        obs_url, own_prefetch, pages, phase_obs, prefetch, queries, select, state, tier_of, trim, usable_obs)
+from fetch_fish import (API, DEAD, FIELDS, LICENCES, LOC, PH, STAGE, TAXA, Net, confirm_new, hord, lic_class, lic_ok,  # noqa: E402
+                        obs_cost, obs_url, own_prefetch, pages, phase_obs, prefetch, queries, select, species_cs, state,
+                        tier_of, trim, usable_obs)
 import inat  # noqa: E402  the batched counts (rule C7)
 from presence import NEAR_AREA, label_confirmed, near_dauin  # noqa: E402  rule C8 and the label rule beside it
 
@@ -250,7 +251,7 @@ def pick(items, room, n, used, kept):
 def record(key, o, p):
     """A candidate: photo p of observation item o, in data/fish-cand.json's fields (fetch_fish.record)."""
     r = {"f": f"{PREFIX}-{key}-cand-{p[0]}", "a": p[3] or (f"(c) {o['u']}" if o["u"] else ""),
-         "lic": p[2] or ("own" if o["own"] else ""), "o": obs_url(o["id"]), "t": o["t"], "own": o["own"],
+         "lic": p[2] or ("own" if o["own"] else ""), "o": obs_url(o["id"]), "t": o["t"], **species_cs(o), "own": o["own"],
          "loc": LOC[o["tier"]], "src": p[1].replace("/square.", "/original."), "r": 1}
     if o["st"]:
         r["st"] = o["st"]
@@ -722,6 +723,7 @@ def run(args):
               f"{st.get('complete', 0)} had every photo already, {st.get('unusable', 0)} no longer usable", flush=True)
         if got:
             out = {k: have[k] for k in sorted(have, key=lambda k: order.index(k) if k in order else 1e9) if have[k]}
+            confirm_new(net, out)
             dump({"v": 1, "cand": out}, str(cand_path))
         return {**st, **kinds}
 
@@ -745,6 +747,7 @@ def run(args):
         if args.informal and not own_only:
             inf_path.write_text(json.dumps(inf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         out = {k: have[k] for k in sorted(have, key=lambda k: order.index(k) if k in order else 1e9) if have[k]}
+        confirm_new(net, out)
         dump({"v": 1, "cand": out}, str(cand_path))
         gl = {k: v for k, v in report.items() if "genus" in v}
         if gl:
@@ -778,6 +781,7 @@ def run(args):
     finally:
         net.save()
     out = {k: have[k] for k in sorted(have, key=lambda k: order.index(k) if k in order else 1e9) if have[k]}
+    confirm_new(net, out)
     dump({"v": 1, "cand": out}, str(cand_path))
     few = sorted(k for k, v in report.items() if v["n"] < T["start"])
     print(f"total {sum(map(len, out.values()))} photos for {len(out)} species; below the start of {T['start']}: "

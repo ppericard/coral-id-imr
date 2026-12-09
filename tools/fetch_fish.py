@@ -606,6 +606,7 @@ def topup(args):
           f"{len(added)} species", flush=True)
     if added and not args.plan:
         order = [s["id"] for s in fish["species"]]
+        confirm_new(net, have)
         dump({"v": 1, "cand": {k: have[k] for k in sorted(have, key=lambda k: order.index(k) if k in order else 1e9) if have[k]}},
              str(args.cand))
     return dict(added)
@@ -937,10 +938,29 @@ def species_list(fish, circle, only=()):
     return out
 
 
+def species_cs(o):
+    """{"cs": 1} when the species of trimmed observation o is confirmed on what its search read (tools/fetch_local.py
+    species_ok: Research Grade at that species), else {}: a Needs ID observation's identifications are asked apart, by
+    confirm_new. core.js stateTaxon reads cs."""
+    import fetch_local as fl
+    return {"cs": 1} if fl.species_ok({"quality_grade": o.get("g"), "taxon": {"name": o.get("t")}}, o.get("t")) else {}
+
+
+def confirm_new(net, cands):
+    """cs on the candidate records `cands` ({key: [record]}) whose search could not confirm their species (Pierre's own
+    Needs ID observations: the searches ask no identification), their observations asked by id with their identifications
+    (tools/fetch_local.py confirm; rule C7). Nothing in a --plan or --offline run (they ask nothing): a record stays
+    without cs, which reads as not confirmed. Returns confirm's counts, or None."""
+    if net.plan or net.offline:
+        return None
+    import fetch_local as fl
+    return fl.confirm(inat.get, [p for L in cands.values() for p in L])
+
+
 def record(s, o, p):
     own = o["own"]
     r = {"f": f"fish-{s['id']}-cand-{p[0]}", "a": p[3] or (f"(c) {o['u']}" if o["u"] else ""), "lic": p[2] or ("own" if own else ""),
-         "o": f"https://www.inaturalist.org/observations/{o['id']}", "t": o["t"], "own": own, "loc": LOC[o["tier"]],
+         "o": f"https://www.inaturalist.org/observations/{o['id']}", "t": o["t"], **species_cs(o), "own": own, "loc": LOC[o["tier"]],
          "src": p[1].replace("/square.", "/original."), "r": 1}
     if o["st"]:
         r["st"] = o["st"]
@@ -1201,6 +1221,7 @@ def run(args):
         return plan
     order = [s["id"] for s in fish["species"]]
     out = {k: have[k] for k in sorted(have, key=lambda k: order.index(k) if k in order else 1e9) if have[k]}
+    confirm_new(net, out)
     dump({"v": 1, "cand": out}, str(cand_path))
     print("total", sum(map(len, out.values())), "photos for", len(out), "species")
     return plan

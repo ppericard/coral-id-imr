@@ -189,11 +189,12 @@ function stateRpl_(sid){
   const pm = statePm_(sid);
   return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
 }
-// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
-// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
-// (about 100 KB for the corals); null when it cannot be read.
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon only
+// when its species is confirmed, stateTaxon), from its first content file on GitHub main (the corals' data.json, another
+// subject's replayed file), cached 6 hours in parts (about 100 KB for the corals); null when it cannot be read. spm2: the
+// map since only a confirmed species is read (REE-395, 2026-12-09), so a map cached before it is never read again.
 function statePm_(sid){
-  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm2:' + ckey_(S);
   try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
   const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
   if (!d) return null;

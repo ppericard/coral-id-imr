@@ -52,31 +52,42 @@ function lineageOf(L, genus) {
   return out;
 }
 
-// Every photo record of the corals a game can ask (core.js gameOf: the slate and the bonus genera, Millepora and the
-// benthic genera of data.json x.gen included), with its taxon: {file: taxon}.
-function coralTaxa(C, data) {
+// The photo records found in parsed files that name a taxon, with their taxon as the player state reads it: {file: the
+// taxon when its species is confirmed, else ''} (core.js stateTaxon, the game's and the replays' one reading: REE-395,
+// Pierre, 2026-12-09: a photo's species counts only when confirmed), the first record of a file winning.
+function taxaOf(C, parts) {
   const out = {};
   const walk = x => {
     if (Array.isArray(x)) return x.forEach(walk);
     if (!x || typeof x !== 'object') return;
-    if (typeof x.f === 'string' && x.f && x.t && !out[x.f]) out[x.f] = String(x.t);
+    if (typeof x.f === 'string' && x.f && x.t && !Object.prototype.hasOwnProperty.call(out, x.f)) out[x.f] = C.stateTaxon(x);
     Object.values(x).forEach(y => typeof y === 'object' && walk(y));
   };
-  const X = (data.x && data.x.gen) || {};
-  C.gameOf(data).forEach(g => {
-    walk(data.gen[g] || X[g]);
-    walk((data.cand || {})[g]);
-    walk((data.course || {})[g]);
-  });
+  parts.forEach(walk);
   return out;
 }
+// Every photo record of the corals a game can ask (core.js gameOf: the slate and the bonus genera, Millepora and the
+// benthic genera of data.json x.gen included): {file: taxon as the state reads it} (taxaOf).
+function coralTaxa(C, data) {
+  const X = (data.x && data.x.gen) || {};
+  return taxaOf(
+    C,
+    C.gameOf(data).flatMap(g => [data.gen[g] || X[g], (data.cand || {})[g], (data.course || {})[g]])
+  );
+}
+// The photo records of the fish and the sea slugs in play (fish-game.json, seaslug-game.json photos), as taxaOf reads them.
+const treeTaxa = (C, rd) => taxaOf(C, [(rd('fish-game.json') || {}).photos, (rd('seaslug-game.json') || {}).photos]);
+// Every subject's photo records in play, as taxaOf reads them (rd: a checkout's JSON reader), and the species of a row's
+// photos (ph, their files): the first confirmed one's binomial, '' for none (core.js stateKeys). PR 6's prep reads both.
+const photoTaxa = (C, rd) => ({...treeTaxa(C, rd), ...coralTaxa(C, rd('data.json'))});
+const speciesOf = (taxa, ph) => ph.map(f => binom(taxa[f])).filter(Boolean)[0] || '';
 
 // The rows of the export, from the aligned blocks. S: {C, A, rd} the checkout's core.js, analysis.js and a JSON reader.
 function rowsOf(B, S) {
   const {C, A, rd} = S;
   const data = rd('data.json'),
     LIN = rd('tools/taxonomy.json').lineage || {};
-  const taxa = coralTaxa(C, data),
+  const taxa = photoTaxa(C, rd),
     meta = A.photoMeta(data, rd('curation.json'), rd('quality.json'), rd('data/metrics.json'), C),
     metaF = A.photoMetaFish(rd('fish-game.json'));
   const dmap = new Map();
@@ -127,11 +138,15 @@ function rowsOf(B, S) {
       left.format++;
       continue;
     }
-    const sp = s === 'coral' ? ph.map(f => binom(taxa[f])).filter(Boolean)[0] || '' : binom(v[4]);
+    // The species of the photo, as the game's question and the replays read it (core.js stateKeys, stateTaxon), in every
+    // subject: its photos' confirmed taxon (before 2026-12-09: any taxon a coral photo named, and the fish's and sea
+    // slugs' Species shown of the log, column V).
+    const sp = speciesOf(taxa, ph);
     const genus = s === 'coral' ? u.split(':').pop() : (v[4] || '').split(' ')[0];
     const lin = lineageOf(LIN[s], genus);
     if (!Object.keys(lin).length) left.nolineage++;
-    if (s === 'coral' && !ph.some(f => taxa[f])) left.notaxon++;
+    // a coral row none of whose photos has a record naming a taxon (a confirmed species or not)
+    if (s === 'coral' && !ph.some(f => Object.prototype.hasOwnProperty.call(taxa, f))) left.notaxon++;
     Object.values(lin).forEach(k => {
       const n = LIN[s].nodes[k.slice(2)];
       nodes[k] = {name: n.name, rank: n.rank};
@@ -163,7 +178,7 @@ const inside = (dir, f) => {
 };
 
 if (require.main !== module) {
-  module.exports = {rowsOf, lineageOf, coralTaxa, block, binom, inside, LEFT_OUT};
+  module.exports = {rowsOf, lineageOf, coralTaxa, photoTaxa, speciesOf, block, binom, inside, LEFT_OUT};
   return;
 }
 

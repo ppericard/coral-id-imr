@@ -30,6 +30,10 @@ change); what a fetcher leaves to its search query (the taxon, casual, captive) 
     taxon, a few requests by taxon id), as the genus search counted them.
   The predicates are given the game photo alone among its observation's photos: a sibling's licence does not stand for it.
 
+The species confirmation (cs: 1 on a record, set by the fetch tools; the player state reads the species only then, REE-395)
+is asked again too (tools/fetch_local.py species_ok): report.md and the summary count, per subject, the photos with cs, those
+no longer confirmed and those confirmed since. Not a failing reason: the photo stays in play at its unit either way.
+
 The reasons (primary first, in this order):
   deleted      iNaturalist no longer returns the observation (asked again once before it is called deleted);
   photo_gone   the observation is there but no longer holds the game photo;
@@ -87,13 +91,14 @@ def union(*parts):
     return ",".join(dict.fromkeys(f for p in parts for f in p.split(",") if f))
 
 
-# What the predicates read, from the modules' own field lists plus what they take from the observation.
+# What the predicates read, from the modules' own field lists plus what they take from the observation; every subject
+# also what the species confirmation reads (fl.CS_FIELDS: the photo's cs checked again, species_drift).
 FIELDS = {
     "coral": union("id,quality_grade,captive,user.login,photos.id,taxon.id,taxon.name,taxon.rank,taxon.ancestor_ids,community_taxon_id,"
                    "identifications_most_agree,identifications.current,identifications.user.login,identifications.taxon.id,"
-                   "identifications.taxon.name,identifications.taxon.rank,identifications.taxon.ancestor_ids"),
-    "fish": union(ff.FIELDS, fr.FIELDS, "captive,taxon.ancestor_ids"),
-    "seaslug": union(ff.FIELDS, fs.ID_FIELDS, "captive,taxon.ancestor_ids"),
+                   "identifications.taxon.name,identifications.taxon.rank,identifications.taxon.ancestor_ids", fl.CS_FIELDS),
+    "fish": union(ff.FIELDS, fr.FIELDS, "captive,taxon.ancestor_ids", fl.CS_FIELDS),
+    "seaslug": union(ff.FIELDS, fs.ID_FIELDS, "captive,taxon.ancestor_ids", fl.CS_FIELDS),
 }
 
 OBS = re.compile(r"inaturalist\.org/observations/(\d+)")
@@ -143,7 +148,8 @@ class Excluded:
 
 def record(subj, p, **more):
     return {"subj": subj, "f": p["f"], "obs": obs_id(p.get("o")), "t": p.get("t") or "", "own": bool(p.get("own")),
-            "loc": p.get("loc") or "", "sp": p.get("sp") or "", "gl": bool(p.get("gl")), "src": p.get("from") or "", **more}
+            "loc": p.get("loc") or "", "sp": p.get("sp") or "", "gl": bool(p.get("gl")), "src": p.get("from") or "",
+            "cs": p.get("cs") == 1, **more}
 
 
 def coral_records(root, cur):
@@ -447,14 +453,31 @@ def judge(recs, replies, X):
 # ---------------------------------------------------------------- the report
 
 
-def summary(recs, fail, skip, asked):
+def species_drift(recs, replies):
+    """{subject: {confirmed, lost, new}}: the photos with an observation whose t names a species, cs (the player state
+    reads their species: core.js stateTaxon) against tools/fetch_local.py species_ok on the observation now. lost: cs but
+    no longer confirmed (or gone); new: no cs but confirmed now. Read only, as the rest: the fetch tools set cs."""
+    out = {s: Counter() for s in SUBJECTS}
+    for r in recs:
+        if not r["obs"] or not fl.binom(r["t"]):
+            continue
+        now = fl.species_ok(replies.get(r["subj"], {}).get(r["obs"]), r["t"])
+        c = out[r["subj"]]
+        c["confirmed"] += r["cs"]
+        c["lost"] += r["cs"] and not now
+        c["new"] += not r["cs"] and now
+    return {s: {k: c[k] for k in ("confirmed", "lost", "new")} for s, c in out.items()}
+
+
+def summary(recs, fail, skip, asked, drift=None):
     S = {}
     for s in SUBJECTS:
         mine = [r for r in recs if r["subj"] == s]
         bad = [x for x in fail if x["subj"] == s]
         S[s] = {"in_play": len(mine), "with_observation": sum(1 for r in mine if r["obs"]), "observations": asked.get(s, 0),
                 "failing": len(bad), "unchecked": sum(1 for x in skip if x["subj"] == s),
-                "by_reason": dict(Counter(x["primary"] for x in bad))}
+                "by_reason": dict(Counter(x["primary"] for x in bad)),
+                "species": (drift or {}).get(s) or {"confirmed": 0, "lost": 0, "new": 0}}
     return S
 
 
@@ -471,6 +494,9 @@ def markdown(label, S, fail, skip):
     for why in REASONS:
         if any(why in v["by_reason"] for v in S.values()):
             L.append(f"| {why} | " + " | ".join(str(v["by_reason"].get(why, 0)) for v in S.values()) + " |")
+    L += ["", "Species confirmed (cs: the player state reads the species; tools/fetch_local.py species_ok asked again): "
+          + "; ".join(f"{s} {v['species']['confirmed']} with cs, {v['species']['lost']} no longer confirmed, "
+                      f"{v['species']['new']} confirmed since" for s, v in S.items()) + "."]
     if not fail:
         L += ["", "No photo fails."]
     for why in REASONS:
@@ -524,7 +550,7 @@ def run(root, out, only, cache_path, label, log=lambda m: print(m, file=sys.stde
     if "seaslug" in only:
         X.genus_taxa(with_obs, out)
     fail, skip = judge(with_obs, replies, X)
-    S = summary(recs, fail, skip, asked)
+    S = summary(recs, fail, skip, asked, species_drift(with_obs, replies))
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.md").write_text(markdown(label, S, fail, skip), encoding="utf-8")
