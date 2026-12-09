@@ -23,10 +23,16 @@ question, in any mode; the answers decide it, never an a priori view rule.
   meets the same criteria for every subject (identified to a taxon we show, Research Grade or Needs ID; his photo even
   without a licence, never share-alike nor ND; the egg and Dead filters; abroad, for the corals only, Research Grade of a
   species confirmed in the Philippines, rule C8) is taken in as candidates with every usable photo, whatever the list's room, target or cap, with no ceiling,
-  then judged on the rubric like any candidate. Never boosted, never left out: they count in the list's room, so a full
-  list takes no other observer's photo (`tools/fetch_fish.py` `select` takes his observations first, free of room, for
-  the fish and the sea slugs; `tools/fetch_local.py` `own_take` for the corals; the stopgap's `tools/fish_photos.py`
-  `his_ok` until 2026-11-15; [record](../decisions/2026-11-24-own-observations-everywhere.md)).
+  then judged on the rubric like any candidate. Never boosted, never left out. **They are a bonus outside every cap:**
+  none of his, waiting or in play, counts in a list's room, target or cap, so the other observers' photos fill it as if
+  his were not there (`tools/fetch_fish.py` `select` takes his observations first, at no cost to the room, for the fish
+  and the sea slugs, `species_room` and `fetch_seaslugs.held` count them apart; `tools/fetch_local.py` `own_take` for
+  the corals, kept out of the room and the Dauin count; the stopgap's `tools/fish_photos.py` `his_ok` until 2026-11-15;
+  [record](../decisions/2026-11-24-own-observations-everywhere.md),
+  [bonus](../decisions/2026-12-09-own-photos-bonus.md)). In the admin's candidate queue, a full cell or a species at
+  its target never holds his candidates back, and the colonies or observations already in play do not weigh on when
+  they come up (`admin.js` `ownBonus`, `autosort.js` `treeQueue`): the queue's order only, never what is curated
+  (rule A1).
 - **Sea slugs: the same rule**, his own photos included (Pierre, 2026-11-16, Q386; `tools/fetch_seaslugs.py` `--own`,
   then the judging rubric like any candidate; no `max` ceiling for him, 2026-11-24).
 - **Fish photos in play are hosted on R2, whatever their route in**: the photos Pierre adds in the admin, the candidates
@@ -68,7 +74,8 @@ level, 2026-11-08 (Q212); licence as the last tie-break, 2026-11-08 (Q270, Q283)
 leaf most seen around the instance's centre, 2026-11-13 (Q339); his own photos through the candidates once the stopgap
 was retired, 2026-11-15 (#931); no source priority for any subject, reference-route photos first, and a photo strong
 players cannot identify alone never used alone, 2026-11-18; his observations in for every subject whatever the room,
-2026-11-24 13:50 (REE-252).
+2026-11-24 13:50 (REE-252); his photos a bonus outside every cap, 2026-12-09 08:48 («Oui»), the queue's weighting by
+units, not genera, 2026-12-09 08:42 («si la règle parle de "genres" il faut qu'on la fasse évoluer») (REE-412).
 
 ### P2
 

@@ -46,3 +46,6 @@ seuils.»
 - Rule P1 and the specs say it; the first run added the candidates counted in the PR (unjudged, out of play).
 - The sea slug lists still have no scheduled refill: his new observations come in by `fetch_seaslugs.py --own` until one
   exists.
+
+Changed by: [2026-12-09-own-photos-bonus.md](2026-12-09-own-photos-bonus.md) (his photos no longer count in the list's
+room: a bonus outside every cap, and the admin's queue does not hold them back).

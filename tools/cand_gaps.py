@@ -30,14 +30,15 @@ def short(minimum=5):
     d = load_all()
     cand = d.get("cand") or {}
     # Waiting = not decided yet, as fetch_local.py counts them: not added, not rejected
-    # (curation.json seen 'cand:f'), not sent away (out), not excluded.
+    # (curation.json seen 'cand:f'), not sent away (out), not excluded; never Pierre's own, a bonus outside every cap
+    # (rule P1, REE-412): a genus his photos fill is still short of others'.
     cur = json.loads((ROOT / "curation.json").read_text())
     gens = list((cur.get("genera") or {}).values())
     added = {f for k in gens for f in (k.get("add") or {})}
     gone = {f for k in gens for f in (k.get("out") or {})} | {k[5:] for k in (cur.get("seen") or {}) if k.startswith("cand:")}
     out = []
     for g in game_genera(d):
-        waiting = [p for p in cand.get(g, []) if p["f"] not in added and p["f"] not in gone and not excluded(p["f"]) and not set_aside(p["f"])]
+        waiting = [p for p in cand.get(g, []) if p["f"] not in added and p["f"] not in gone and not excluded(p["f"]) and not set_aside(p["f"]) and not p.get("own")]
         if len(waiting) < minimum:
             out.append((g, len(waiting), dict(collections.Counter(p.get("vg", "unsorted") for p in waiting))))
     return sorted(out, key=lambda r: r[1])
@@ -48,7 +49,7 @@ def short(minimum=5):
 # community ID or an undisputed expert ID (ph_ok), an accepted licence, never share-alike (LIC, photo_ok), a photo not
 # already on the site or waiting, and not excluded. Its requests too (get: about one a second, retries on 429 / 5xx after
 # a pause; rule C7).
-from fetch_local import FIELDS, LIC, get as _get, ph_ok, photo_ok  # noqa: E402
+from fetch_local import FIELDS, LIC, dauin_count, get as _get, ph_ok, photo_ok  # noqa: E402
 from inat import V2  # noqa: E402
 from taxonomy import inat_taxon  # noqa: E402
 
@@ -76,11 +77,11 @@ def findable(g):
 
 
 def dauin_n(g):
-    """Dauin photos of genus g (site + candidates still in the files), as fetch_local.py counts them for POOR."""
+    """Dauin photos of genus g (site + candidates still in the files), as fetch_local.py counts them for POOR (dauin_count:
+    Pierre's own in neither)."""
     d = load_all()
     x = {**d["gen"], **((d.get("x") or {}).get("gen") or {})}[g]
-    site = sum(p.get("loc") == "dauin" or p.get("own") for L in x["views"].values() for p in L)
-    return site + sum(p.get("loc") == "dauin" and not excluded(p["f"]) for p in (d.get("cand") or {}).get(g, []))
+    return dauin_count(x, (d.get("cand") or {}).get(g, []), excluded)
 
 
 if __name__ == "__main__":

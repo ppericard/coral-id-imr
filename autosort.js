@@ -611,12 +611,16 @@
   // (treeTarget), phase (ph) and four marks:
   // - chk: a Check waiting for the admin's answer (shown blind; never full nor set aside);
   // - full: its species is at its target and the photo would add an observation: the swiper stops there (docs/ROADMAP.md
-  //   "stop at target"), shown on demand;
+  //   "stop at target"), shown on demand; never one of Pierre's own (own), outside the room (rule P1, REE-412);
   // - aside: the pass is sure it goes (treeSure reject) and the auto-sort did not apply it (keep off): shown on demand;
   // - nph: it shows a phase none of its species' photos in play shows.
   // Order: the thinnest species first (in play / target, then the fewest in play), its photos together; within a
   // species the missing phases, then best, alt, not judged, dup, then the easiest, then a reference photo (flag r), then
-  // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo.
+  // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo. The thinnest species
+  // is the queue's weighting by units (the corals' candQueue weighs its cells the same way), at the species, the unit the
+  // target counts. Pierre's own candidates are outside the room (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they rank as
+  // a species with nothing in play would, so a species at its target never holds them back; the rest of the order is
+  // anyone's. The queue's order only: the auto-sort's own target (treeRun) is unchanged (rule A1).
   const TREEK = {best: 0, alt: 1, dup: 3};
   function treeQueue(cands, sug, species, F, game) {
     F = F || {};
@@ -659,12 +663,14 @@
           ph,
           ...(sid !== orig ? {from: orig} : {}),
           nph: !!ph && !(shows[sid] || new Set()).has(ph),
-          full: !chk && inP.size >= target && !inP.has(p.o || p.f),
+          full: !chk && !p.own && inP.size >= target && !inP.has(p.o || p.f),
           aside: !chk && !und && !!s && s.keep === 'reject'
         });
       })
     );
-    const k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
+    // The room term: the observations its species has in play, none for Pierre's own (outside the room).
+    const room = x => (x.p.own ? 0 : x.n),
+      k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
       ref = x =>
         x.j &&
         String(x.j.jt || '')
@@ -674,8 +680,8 @@
           : 0;
     return out.sort(
       (a, b) =>
-        a.n / a.target - b.n / b.target ||
-        a.n - b.n ||
+        room(a) / a.target - room(b) / b.target ||
+        room(a) - room(b) ||
         (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0) ||
         b.nph - a.nph ||
         k(a) - k(b) ||

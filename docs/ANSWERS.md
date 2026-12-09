@@ -3035,3 +3035,17 @@ his remarks that answer no question are left out (the report keeps them).
   relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
   step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
   and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).
+
+## 2026-12-09
+
+- **08:42, the candidate queue's weighting by units (REE-412).** On his 2026-11-01 rule «weigh the genera that really
+  lack photos more strongly»: «si la règle parle de "genres" il faut qu'on la fasse évoluer». Decides: the rule speaks
+  of units, any subject's, not genera. Applied: `admin.js` `candQueue` comments, `autosort.js` `treeQueue`,
+  docs/spec/admin-photos.md, [record](decisions/2026-12-09-own-photos-bonus.md).
+- **08:48, his own photos outside the caps (REE-412).** Asked whether his photos should stop counting in the caps, on
+  the integrator's argument (taken in Dauin's real conditions; counting them pushes other observers out, while
+  diversity helps generalisation; as a bonus, both are kept): «Oui». Decides: none of his photos counts in a list's
+  room, target or cap; the other observers fill it as if his were not there, and the admin's queue does not hold his
+  back in a full cell. Changes the 2026-11-24 13:50 entry's "they count in the list's room". Applied: rule P1,
+  `tools/fetch_local.py`, `tools/fetch_fish.py`, `tools/fetch_seaslugs.py`, `admin.js` `ownBonus`, `autosort.js`
+  `treeQueue`, [record](decisions/2026-12-09-own-photos-bonus.md).

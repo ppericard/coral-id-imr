@@ -304,12 +304,14 @@ P = 'ppericard'
 # without a licence (taken, lic "own"), annotated Egg (no), already a candidate (803: never twice).
 put(queries(701)['own'], [ob(901, u=P, g='needs_id'), ob(902, u=P), ob(903, u=P, g='needs_id', rk='genus'),
                           ob(904, u=P, g='needs_id', lic=[None]), ob(905, u=P, g='needs_id', an=[(1, 7)]), ob(803, u=P)])
-# 702, a new list: one of his Needs ID, then the others fill the target of 3 (his count in it).
+# 702, a new list: one of his Needs ID, then the others fill the whole target of 3 (his count in none: REE-412).
 put(queries(702)['own'], [ob(911, u=P, g='needs_id')])
 json.dump(c, open(d + '/cache.json', 'w'))
-# The general search of 702, for the second run only: the --own run must not ask it.
+# The general searches, for the second run only: the --own run must not ask them. 701 holds 2 others' under its target
+# of 3 (his 803 takes no room), so it is asked too.
 c2 = dict(c)
 c2[API + queries(702)['ph'] + '&fields=' + FIELDS] = {'total': 3, 'results': [ob(921), ob(922), ob(923)]}
+c2[API + queries(701)['ph'] + '&fields=' + FIELDS] = {'total': 1, 'results': [ob(931)]}
 json.dump(c2, open(d + '/cache2.json', 'w'))`,
     dir
   );
@@ -332,14 +334,14 @@ json.dump(c2, open(d + '/cache2.json', 'w'))`,
   assert.strictEqual(by[904].lic, 'own', 'his photo without a licence, as the fish');
   for (const i of [901, 902, 904, 911]) assert.strictEqual(by[i].own, true);
   assert.deepStrictEqual(Object.keys(by[901]), ['f', 'a', 'lic', 'o', 't', 'own', 'loc', 'src', 'r', 'ni']);
-  assert.match(log, /Slugus fullus\s+6 \/ 3 .*Pierre's own 4 \(\+3\)/);
+  assert.match(log, /Slugus fullus\s+2 \/ 3 .*Pierre's own 4 \(\+3\)/, 'his 4 count in no target (REE-412): 2 of 3');
   assert.match(log, /Pierre's own added this run: 4/);
-  // 2. The normal run: 702's others fill its target of 3 around his one; 701 has no room under its target.
+  // 2. The normal run: 702's others fill its whole target of 3 beside his one; 701 takes one other in the room his left.
   run('cache2.json');
   C = JSON.parse(fs.readFileSync(at('data/cand.json'), 'utf8')).cand;
-  assert.strictEqual(C['702'].length, 3);
-  assert.strictEqual(C['702'].filter(p => p.own).length, 1, 'his counts in the target: two others, not three');
-  assert.strictEqual(C['701'].length, 6);
+  assert.strictEqual(C['702'].length, 4);
+  assert.strictEqual(C['702'].filter(p => p.own).length, 1, 'his counts in no target: three others beside it');
+  assert.deepStrictEqual(ids(C['701']).sort(), [801, 802, 803, 901, 902, 904, 931]);
   // A rerun writes the same file.
   const before = fs.readFileSync(at('data/cand.json'), 'utf8');
   run('cache2.json');
@@ -347,7 +349,7 @@ json.dump(c2, open(d + '/cache2.json', 'w'))`,
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
-test("Pierre's own come in whatever the room and the ceiling max, every photo (REE-252): a full list takes all of his and no one else's; pick takes his at room 0", () => {
+test("Pierre's own come in whatever the room and the ceiling max, every photo (REE-252): a full list takes all of his and no one else's; pick takes his at room 0, at no cost (REE-412)", () => {
   const out = J(`${OBS}
 from collections import Counter
 P = 'ppericard'
@@ -355,17 +357,17 @@ mk = lambda: [usable(o, EGG) for o in (ob(1), ob(2, u=P, n=3), ob(3, u=P, g='nee
 r = lambda room: [[o['id'], len(o['P']), o['cost']] for o in pick(mk(), room, Counter(), set(), Counter())]
 print(json.dumps([r(0), r(1), sorted(r(4))]))`);
   const his = [
-    [2, 3, 2],
-    [3, 2, 1.5],
-    [4, 1, 1]
+    [2, 3, 0],
+    [3, 2, 0],
+    [4, 1, 0]
   ];
   const mine = L => L.filter(([id]) => [2, 3, 4].includes(id)).sort((a, b) => a[0] - b[0]);
-  assert.deepStrictEqual(mine(out[0]), his, 'room 0: all three of his observations, every photo');
+  assert.deepStrictEqual(mine(out[0]), his, 'room 0: all three of his observations, every photo, at no cost');
   assert.strictEqual(out[0].length, 3, 'and no one else’s');
   assert.deepStrictEqual(mine(out[1]), his);
-  assert.strictEqual(out[1].length, 3);
+  assert.strictEqual(out[1].length, 4, 'room 1: one other, as if his were not there');
   assert.deepStrictEqual(mine(out[2]), his);
-  assert.strictEqual(out[2].length, 3, 'room 4 is spent by his 4.5: nothing left');
+  assert.strictEqual(out[2].length, 5, 'room 4: both others');
 
   const dir = mkTmp('slugown2-');
   const at = x => path.join(dir, x);

@@ -54,10 +54,12 @@ slugs' the `tree` builder's, in `admin-fish.js`:
 - Key-only genera get **no Corallites candidates** (`capViews`: Colony and Close-up only; a 2-level genus's macro view is
   its Close-up, so it stays): a candidate guessed macro (`vg`) is not proposed and the swiper has no + Corallites button
   for them; their macro photos already accepted stay (sheet, Coral ID Key).
-- **Order** inside each block: a weighted draw favouring genus × view cells with few game photos (weight
-  1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony; times the judging
-  pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
-  long runs of one genus; the shuffle seed in `reefid-admin-cseed`.
+- **Order** inside each block: a weighted draw favouring the cells (unit × view; for the corals, genus × view) with few
+  game photos (weight 1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony;
+  times the judging pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
+  long runs of one unit; the shuffle seed in `reefid-admin-cseed`. Pierre's own candidates are outside the room
+  (`ownBonus`, rule P1, REE-412): their count is an empty cell's (0) and they are never `full`; their `jw` and ×3 count
+  as anyone's.
 - **Buttons only** (no swipe gesture: it misfires when zooming): ✕ Reject (`seen['cand:f']`, a reviewed mark; the
   photo stays a candidate on its genus page, tagged "rejected"), + Colony / Close-up / Corallites (adds it), Skip, Not
   this, × (titled Remove: the one Remove, `exclude`), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a
@@ -156,7 +158,8 @@ ranking as the full list, `needsOf()`); "All N" opens the full list there (`#inb
   also on the Games and Sheets & ID Key views, and ⚠ on the Coverage tab and on the Inbox group (`OVER`, `overCap()`); a
   Key-only genus's cells over its cap are counted on the Sheets & ID Key view and outlined there.
 - The swiper's full test (`cellFull`, `candQueue`) uses each genus's own cap: `candQueue` marks a candidate `full` when
-  its guessed view (`cellView`: `vg`, else its view) has `CELL_MAX` colonies and its colony is not one of them; full ones
+  its guessed view (`cellView`: `vg`, else its view) has `CELL_MAX` colonies and its colony is not one of them, never
+  one of Pierre's own (`ownBonus`: the queue's order only; adding it still asks which colony it replaces); full ones
   leave the queue (a line counts them, "Show them" brings them in for the tab, the subject's `cst()` `full`) and come back when the cell drops
   below.
 - **Adding to a full view** (`cellFull`) opens `renderRepl()`, semi-automatic for the most variety: one tile per colony

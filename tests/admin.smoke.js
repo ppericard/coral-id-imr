@@ -11116,11 +11116,17 @@ async function lazyPart(b, base, fails) {
           Q = candQueue(CSRC),
           x = candQueue('all').find(y => y.full && isGame(y.n));
         if (!x) return {none: true};
-        const shownFull = cur && (Q.find(y => y.p.f === cur.dataset.f) || {}).full;
+        const shownFull = cur && (Q.find(y => y.p.f === cur.dataset.f) || {}).full,
+          // Pierre's own candidates are outside the room (ownBonus): never full, even in a full cell.
+          mine = candQueue('all').filter(y => y.p.own && gameable(y.p) && VIEWS.some(v => v[0] === cellView(y.n, y.p))),
+          ownFull = mine.filter(y => y.full).length,
+          ownInFull = mine.filter(y => cellFull(y.n, cellView(y.n, y.p), y.p.o)).length;
         CREPL = {n: x.n, f: x.p.f, w: cellView(x.n, x.p)};
         render();
         return {
           shownFull,
+          ownFull,
+          ownInFull,
           n: x.n,
           f: x.p.f,
           w: CREPL.w,
@@ -11137,6 +11143,8 @@ async function lazyPart(b, base, fails) {
       if (cap.none) fails.push(`${w}px Cap: no candidate waits in a full cell (expected with the real data)`);
       else {
         if (cap.shownFull) fails.push(`${w}px Cap: the swiper shows a candidate of a full cell`);
+        if (cap.ownFull) fails.push(`${w}px Cap: ${cap.ownFull} of Pierre's own candidates marked full (outside the room: never)`);
+        if (!cap.ownInFull) fails.push(`${w}px Cap: none of Pierre's own candidates waits in a full cell (expected with the real data)`);
         if (cap.tiles < 10) fails.push(`${w}px Cap: replace screen shows ${cap.tiles} colonies`);
         if (!/^(s[ok]*|k+)$/.test(cap.order) || /k.*o/.test(cap.order))
           fails.push(`${w}px Cap: suggested colony not first or kept ones not last (${cap.order})`);

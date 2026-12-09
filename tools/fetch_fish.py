@@ -22,8 +22,9 @@ The fish counterpart of tools/fetch_local.py (corals), with Pierre's decisions f
 - Order (`select`, Pierre, 2026-11-03): Pierre's own observations FIRST for every species, whatever their licence (his
   are CC BY or CC BY-NC, credited "Pierre Pericard"), in the Philippines or the IWP. Every one, with every usable photo,
   whatever the species' room and cap (docs/decisions/2026-11-24-own-observations-everywhere.md): a
-  species at or over its cap still takes them (its other searches are not asked), their cost comes off the room, so it
-  takes no other observer's photo. --own runs his search alone for every species. Then:
+  species at or over its cap still takes them (its other searches are not asked). They are a bonus outside every cap
+  (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): his candidates take none of the room (species_room counts them apart, as bc),
+  so the other observers fill it as if his were not there. --own runs his search alone for every species. Then:
   - a species confirmed near Dauin (fish.json present.near: Research Grade by 2+ observers within 40 km, or the
     IMR list): photos from anywhere in the Philippines and the IWP, not by distance;
   - any other species: the Philippines first, nearest first (within 40 km of Dauin, within REGION_KM = 250 km,
@@ -488,8 +489,9 @@ def obs_fit(held, room):
 def select(pools, room, more, n=None, world=lambda: [], anywhere=False, claimed=None, photos=False, held=None, faves=False,
            own_only=False):
     """Pick up to `room` observations (Pierre, 2026-11-03). Pierre's own first, from any pool, every one and every usable
-    photo of it whatever the room (docs/decisions/2026-11-24-own-observations-everywhere.md): their cost still comes off
-    `room`, so a list they fill takes no one else's. own_only: his only, nothing else. Then, for a species
+    photo of it whatever the room (docs/decisions/2026-11-24-own-observations-everywhere.md), a bonus outside every cap
+    (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they take no room (cost 0) and their observer and life stage do not count in
+    n, so the others fill `room` as if his were not there. own_only: his only, nothing else. Then, for a species
     confirmed near Dauin (anywhere=True): every place at once, abroad included (world() fetched), not by distance.
     Otherwise: nearest first (dauin, region, ph); abroad (world(), fetched only then) only when the Philippines are
     exhausted: room is left and no Philippine search had more results than it read (more[tier]). Within a bucket, the
@@ -526,10 +528,11 @@ def select(pools, room, more, n=None, world=lambda: [], anywhere=False, claimed=
                 P = P[:obs_fit(h, room)]  # short of room: what fits (a new observation needs 1 for its first photo)
             if not P:
                 continue
-            o["P"], o["cost"] = P, obs_cost(h, len(P)) if photos else 1
+            # His (free): no room taken and no variety counted (REE-412).
+            o["P"], o["cost"] = P, 0 if free else obs_cost(h, len(P)) if photos else 1
             claimed.update(str(p[0]) for p in P)
             taken.append(o)
-            if not h:
+            if not h and not free:
                 n["u", o["u"]] += 1
                 n["s", o["st"]] += 1
             held[obs_url(o["id"])] = h + len(P)
@@ -756,7 +759,9 @@ def species_room(s, t, L, gone, sug=None, game=(), fb=(), moved=frozenset(), cap
     {"cap", "phases" (species_phases), "have" (photos still usable, weighted per observation: obs_cost), "held"
     ({phase: photos kept of it, counted the same way}), "obs" ({observation: photos still usable}), "room", "rooms",
     "free" (phase_room), "bonus" (the photos taken beyond the cap, bc: counted apart, so the cap's room and the phases'
-    reservations stay as without them; beyond_cap)}. L: its candidates; gone(f): state(); cap: a fixed cap (--cap) instead of cap_of, raised for
+    reservations stay as without them; beyond_cap), "own" (Pierre's own, weighted the same: a bonus outside every cap,
+    rule P1, REE-412, counted apart as bc is, so the others fill the room as if his were not there; his still show
+    which phases the species has)}. L: its candidates; gone(f): state(); cap: a fixed cap (--cap) instead of cap_of, raised for
     a family the game covers with few species (family_cap). An
     observation's first usable photo in list order counts 1, the others EXTRA_W. A species of a wink entry (met only on
     the surprise cards) never holds more than WINK_CAP, whatever the cap (Q372)."""
@@ -766,7 +771,7 @@ def species_room(s, t, L, gone, sug=None, game=(), fb=(), moved=frozenset(), cap
     c = family_cap(base, t) if cap is None else cap
     if is_wink(t):
         c, base = min(c, WINK_CAP), min(base, WINK_CAP)
-    held, obs, bonus = Counter(), Counter(), 0
+    held, obs, bonus, own = Counter(), Counter(), 0, 0
     for p in L:
         if not gone(p["f"]):
             o = p.get("o") or p["f"]
@@ -775,10 +780,13 @@ def species_room(s, t, L, gone, sug=None, game=(), fb=(), moved=frozenset(), cap
             if p.get("bc"):  # taken beyond the cap (beyond_cap): never eats the cap's room nor a phase's reservation
                 bonus += k
                 continue
+            if p.get("own"):  # Pierre's own: outside every cap (REE-412), the same way
+                own += k
+                continue
             x = photo_phase(p, sug.get(p["f"]))
             held[x if x in phases else ""] += k
     return {"cap": c, "base": base, "phases": phases, "have": sum(held.values()), "held": {ph: held[ph] for ph in phases}, "obs": dict(obs),
-            "bonus": bonus, **phase_room(phases, c, held)}
+            "bonus": bonus, "own": own, **phase_room(phases, c, held)}
 
 
 def moved_of(cur):
@@ -964,8 +972,8 @@ def ends(c):
 
 def fill(c, used, own_only=False):
     """The selection of one species (context c from run), in photos: Pierre's own observations first, all of them, every
-    usable photo, whatever the room (rule P1, docs/decisions/2026-11-24-own-observations-everywhere.md); their cost comes
-    off the free room first and off the total, so a list they fill takes no one else's. Then each phase iNaturalist can
+    usable photo, whatever the room (rule P1, docs/decisions/2026-11-24-own-observations-everywhere.md); a bonus outside
+    every cap (REE-412): they take none of the room, so the others fill it as if his were not there. Then each phase iNaturalist can
     search on, up to its room, from the observations annotated with it (the general searches' and the phase searches';
     abroad only as select allows, from the phase search abroad); then, from the general searches as before Q36, the free
     room and the rooms of the phases iNaturalist cannot search on (intermediate: the judging tags tell them later). The
@@ -977,9 +985,8 @@ def fill(c, used, own_only=False):
     taken = select(c["pools"], 0, c["more"], n, c["world"], anywhere=near, claimed=used, photos=True, held=held, own_only=True)
     if own_only:
         return taken
-    mine = sum(o["cost"] for o in taken)
-    left = R["room"] - mine
-    free = R["free"] + sum(r for ph, r in R["rooms"].items() if ph not in INAT_PHASE) - mine
+    left = R["room"]
+    free = R["free"] + sum(r for ph, r in R["rooms"].items() if ph not in INAT_PHASE)
     for ph in PHASES:
         r = max(0, min(R["rooms"].get(ph, 0), left))
         if not r or ph not in INAT_PHASE:
@@ -1089,7 +1096,7 @@ def run(args):
             # newest observations are all known still finds the older ones, and the end of a search is known.
             enough = lambda res, known=known, need=R["room"], held=held, fav=fav: not fav and sum(
                 obs_cost(held.get(obs_url(o["id"]), 0), len(it["P"])) for o in res if obs_url(o["id"]) not in known
-                for it in [usable_obs(o, used, excl)] if it) >= need
+                for it in [usable_obs(o, used, excl)] if it and not it["own"]) >= need  # his take no room (REE-412)
             for k in names:
                 # His search is read to its end whatever the room: none of his observations is left out.
                 got[k] = pages(net, Q[k], lambda res: False) if k == "own" else pages(net, Q[k], enough) if deep else net.get(Q[k])
@@ -1108,10 +1115,11 @@ def run(args):
             omore = more.pop("own", False)
             for it in byid.values():
                 pools.setdefault(it["tier"], []).append(it)
-            # Life stages already in the list, so a refill keeps varying them (observers: logins are not stored).
+            # Life stages already in the list, so a refill keeps varying them (observers: logins are not stored); never
+            # Pierre's own, outside every cap (REE-412).
             n = Counter()
             for p in L:
-                if not gone(p["f"]):
+                if not gone(p["f"]) and not p.get("own"):
                     n["s", p.get("st", "")] += 1
 
             wm = {}  # whether the search abroad, once asked, had more than it read
