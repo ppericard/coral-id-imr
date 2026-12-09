@@ -37,7 +37,7 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Blurred reef scene with fish; subject unclear"
   },
@@ -170,9 +170,9 @@
    "view": "macro",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Tube-like animals and algae take the left half; coral soft"
   },
@@ -180,9 +180,9 @@
    "view": "macro",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Soft coral polyps cover the left half and take the eye"
   },
@@ -376,7 +376,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "A Favites-like colony at the bottom right; soft at 100%"
+   "note": "Another colony at the bottom right; soft at 100%"
   },
   "turbinaria-cand-611584776": {
    "view": "wide",
@@ -460,7 +460,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Strong green cast, algae and sea squirts cover much of the frame"
   },
@@ -618,50 +618,71 @@
    "view": "wide",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Plates covered in parallel concentric ridges, a fingerprint look: Pachyseris, not Turbinaria"
+   "keep": "alt",
+   "note": "The colony closer, plates fill the frame; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "turbinaria-cand-771850777": {
    "view": "wide",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Plates covered in parallel concentric ridges, a fingerprint look: Pachyseris, not Turbinaria"
+   "keep": "best",
+   "note": "Whole colony of tiered plates; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "turbinaria-cand-771850830": {
    "view": "wide",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Plates covered in parallel concentric ridges, a fingerprint look: Pachyseris, not Turbinaria"
+   "keep": "alt",
+   "note": "Plates from above, ridged surface; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "turbinaria-cand-771850834": {
    "view": "medium",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Parallel ridges finely ribbed across: Pachyseris, not Turbinaria"
+   "keep": "alt",
+   "note": "Plate edges, ridged surface; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "turbinaria-cand-771850836": {
    "view": "medium",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Parallel ridges finely ribbed across: Pachyseris, not Turbinaria"
+   "keep": "best",
+   "note": "One plate's ridged surface, sharp along the rim; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "turbinaria-cand-771850854": {
    "view": "medium",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Parallel ridges finely ribbed across: Pachyseris, not Turbinaria"
+   "keep": "alt",
+   "note": "A closer zoom of the plate's ridges; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "turbinaria-cand-771850865": {
    "view": "macro",
    "quality": 2,
    "form": "F",
-   "genus": "Pachyseris",
-   "note": "Parallel ridges finely ribbed across: Pachyseris, not Turbinaria"
+   "keep": "best",
+   "note": "Plate surface close; keep left to Pierre (identity suggestion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   }
  }
 }

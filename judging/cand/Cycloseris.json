@@ -17,9 +17,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Encrusting patch with tentacles out; genus hard to confirm"
+   "note": "Encrusting patch with tentacles out"
   },
   "cycloseris-cand-576938002": {
    "view": "wide",
@@ -134,9 +134,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "small; yellow disc beside a sponge, genus not clear"
+   "note": "Small; yellow disc beside a sponge"
   }
  }
 }

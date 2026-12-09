@@ -13,9 +13,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small round red polyp with white tentacle tips; not clearly Ctenactis"
+   "note": "Small round red polyp with white tentacle tips"
   },
   "ctenactis-cand-269473804": {
    "view": "wide",
@@ -155,7 +155,7 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Arrows over the frame pointing at several mushroom corals"
   },
   "ctenactis-cand-479514570": {
@@ -197,16 +197,16 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Lobed outline; Herpolitha or Polyphyllia possible"
+   "note": "Lobed outline"
   },
   "ctenactis-cand-269392275": {
    "view": "wide",
    "quality": 3,
    "form": "U",
    "keep": "best",
-   "note": "Night; a Fungia disc at the left edge"
+   "note": "Night; another disc at the left edge"
   },
   "ctenactis-cand-245788405": {
    "view": "wide",
@@ -238,7 +238,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "Two Fungia discs at the top left"
+   "note": "Two other discs at the top left"
   },
   "ctenactis-cand-311283190": {
    "view": "wide",
@@ -246,9 +246,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Long tentacles hide the disc: Heliofungia possible"
+   "note": "Long tentacles hide the disc"
   },
   "ctenactis-cand-691350418": {
    "view": "wide",
@@ -270,9 +270,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Short oval disc, axial furrow not clear: Fungia or Lobactis possible"
+   "note": "Short oval disc, axial furrow not clear"
   },
   "ctenactis-cand-771874962": {
    "view": "wide",

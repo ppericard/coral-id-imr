@@ -7,7 +7,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Cyan cast, soft at 100%; date stamp; tentacle tips not readable"
   },
@@ -51,9 +51,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "1200 px; rounded bubble-like tips, Plerogyra possible"
+   "note": "1200 px; rounded bubble-like tips"
   },
   "fimbriaphyllia-cand-682475034": {
    "view": "wide",
@@ -61,7 +61,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Noisy and soft at 100%; a sponge at the right"
   },
@@ -71,7 +71,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Spread polyp on sand with sparse tips; date stamp"
   },
@@ -159,7 +159,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Soft; a fish among the tentacles"
   },
@@ -169,7 +169,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Soft over the whole frame, tentacles out"
   },

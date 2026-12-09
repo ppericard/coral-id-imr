@@ -105,7 +105,7 @@ const COUNTS = {
     'admin.js': 27,
     'analysis.js': 2
   },
-  '.admin.cur': {'admin-content.js': 8, 'admin-covers.js': 2, 'admin-demo.js': 1, 'admin-light.js': 2, 'admin.js': 22},
+  '.admin.cur': {'admin-content.js': 8, 'admin-covers.js': 2, 'admin-demo.js': 1, 'admin-light.js': 2, 'admin.js': 21},
   '.replay': {'admin-demo.js': 2, 'admin-journey.js': 1, 'admin-visits.js': 2, 'admin.js': 13},
   FISHS: {'admin-covers.js': 3, 'admin-fish.js': 6, 'admin-taxa.js': 1, 'admin.js': 22},
   'DATA.gen': {

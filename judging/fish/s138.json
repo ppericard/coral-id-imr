@@ -215,6 +215,20 @@
   "fish-s138-cand-765721931": {
    "code": "o1g2mm12",
    "keep": "best"
+  },
+  "fish-s138-cand-771413060": {
+   "code": "p1g0sl15",
+   "keep": "best",
+   "bb": [
+    0.23,
+    0.32,
+    0.83,
+    0.65
+   ]
+  },
+  "fish-s138-cand-771412233": {
+   "code": "p1g0slo4",
+   "keep": "best"
   }
  }
 }

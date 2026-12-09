@@ -18,10 +18,17 @@ const fs = require('fs'),
   path = require('path');
 const {oneValue} = require('../survey-b/count.js');
 
-// The formats the fit reads: a name chosen among the names shown, or typed. A wink and a live answer are not quiz
-// questions; a Find the X shows one name and four photos (another stimulus set).
-const LEFT_OUT = ['wink', 'live', 'find'];
+// The formats the fit reads: every quiz question, a name chosen among the names shown, typed, or a Find the X's tile
+// tapped (one name, four photos: its own format node, levelfit.py factor 'fmt'; Pierre, 2026-12-09 13:09 and 13:11).
+// A wink and a live answer are not quiz questions.
+const LEFT_OUT = ['wink', 'live'];
 const rowOf = range => Number(/![A-Z]+(\d+):/.exec(range)[1]);
+// The photos that describe a question (its species, its tags, the photo memory, the time block's photo intensity):
+// those of the unit asked. A Find the X shows four tiles of four units; only the asked unit's tile describes it, and the
+// game logs that tile alone in Photos (quiz.js answer: "|f: ... ph its own photo only", since #885). A Find the X row
+// that logs anything else has no photo-side key (keyPhotos returns none). mode: the logged mode; ph: the Photos logged.
+const FIND_RE = /\|f(\||$)/;
+const keyPhotos = (mode, ph) => (FIND_RE.test(String(mode || '')) ? (ph.length === 1 ? ph.slice() : []) : ph);
 function block(raw, pre) {
   const out = new Map();
   fs.readdirSync(raw)
@@ -105,6 +112,7 @@ function rowsOf(B, S) {
   const rows = [],
     seen = {},
     left = {nodev: 0, format: 0, subject: 0, nolineage: 0, notaxon: 0},
+    find = {answers: 0, notile: 0},
     nodes = {};
   const last = Math.max(...B.cg.keys());
   for (let r = Math.min(...B.cg.keys()); r <= last; r++) {
@@ -120,7 +128,7 @@ function rowsOf(B, S) {
       p = dev(id),
       mode = c[3] || '',
       ch = words((B.l.get(r) || [])[0]),
-      ph = words(c[4]);
+      ph = keyPhotos(mode, words(c[4]));
     if (!LIN[s]) {
       left.subject++;
       continue;
@@ -137,6 +145,10 @@ function rowsOf(B, S) {
     if (LEFT_OUT.includes(fmt)) {
       left.format++;
       continue;
+    }
+    if (fmt === 'find') {
+      find.answers++;
+      if (!ph.length) find.notile++;
     }
     // The species of the photo, as the game's question and the replays read it (core.js stateKeys, stateTaxon), in every
     // subject: its photos' confirmed taxon, down to its ct (before 2026-12-09: any taxon a coral photo named, and the fish's and sea
@@ -167,9 +179,10 @@ function rowsOf(B, S) {
               whole: oneValue(ph, f => (metaF[f] || [])[3])
             }
           : {};
-    rows.push({p, s, u, rk: v[1] || '', fmt, g: C.guessOf(mode, ch.join(' ')), y: c[2] === '1' ? 1 : 0, sp, lin, tags, np, nu});
+    // ph: the photos that describe the question (keyPhotos), which levelfit.py inert reads for the observer level
+    rows.push({p, s, u, rk: v[1] || '', fmt, g: C.guessOf(mode, ch.join(' ')), y: c[2] === '1' ? 1 : 0, sp, lin, tags, np, nu, ph});
   }
-  return {rows, left, nodes, devices: dmap.size};
+  return {rows, left, find, nodes, devices: dmap.size};
 }
 
 const inside = (dir, f) => {
@@ -178,7 +191,7 @@ const inside = (dir, f) => {
 };
 
 if (require.main !== module) {
-  module.exports = {rowsOf, lineageOf, coralTaxa, photoTaxa, speciesOf, block, binom, inside, LEFT_OUT};
+  module.exports = {rowsOf, lineageOf, coralTaxa, photoTaxa, speciesOf, block, binom, inside, keyPhotos, LEFT_OUT};
   return;
 }
 
@@ -198,4 +211,6 @@ const X = rowsOf(B, S);
 fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
 const by = {};
 X.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
-console.log(`rows ${X.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}`);
+console.log(
+  `rows ${X.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}; Find the X ${JSON.stringify(X.find)}`
+);

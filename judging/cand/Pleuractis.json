@@ -185,7 +185,7 @@
    "form": "U",
    "keep": "best",
    "multi": true,
-   "note": "A small disc seen edge-on between Porites lumps"
+   "note": "A small disc seen edge-on between lumps of another coral"
   },
   "pleuractis-cand-230327690": {
    "view": "wide",
@@ -204,7 +204,7 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Held in a hand"
   },
   "pleuractis-cand-269241917": {
@@ -213,9 +213,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Round disc with smooth septa: Fungia or Lithophyllon possible"
+   "note": "Round disc with smooth septa"
   },
   "pleuractis-cand-596710790": {
    "view": "wide",

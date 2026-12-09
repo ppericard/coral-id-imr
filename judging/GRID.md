@@ -72,7 +72,7 @@ Every subject's code has the same shape, so whatever reads one subject's tags re
   flag `r` (added by the tool).
 - **Sea slugs only**: the ventral view `v` and the flag `f`.
 - **Corals only**: no head-on, rear or top view (a coral has no front: the pose is the reference or it is off it), and
-  no juvenile, camouflage or out-of-water flag (a coral out of the water is excluded, BRIEF.md "genus"; nothing in the
+  no juvenile, camouflage or out-of-water flag (a coral out of the water is excluded, BRIEF.md "aside"; nothing in the
   coral judging tags a juvenile or a camouflaged colony).
 - **The same by decision, not by accident**: a juvenile caps nothing (fish, Q435; sea slugs, 2026-11-24), a watermark
   caps nothing (Q373), strong blur is at most 2, a partial subject is at most 4 (Q458 step 1).

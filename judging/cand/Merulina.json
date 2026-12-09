@@ -73,7 +73,7 @@
    "form": "B",
    "keep": "best",
    "multi": true,
-   "note": "Branching Pocillopora-like heads and a crinoid fill much of the frame"
+   "note": "Branching heads and a crinoid fill much of the frame"
   },
   "merulina-cand-177256044": {
    "view": "wide",
@@ -101,9 +101,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Soft at 100%; knobby branches may be another genus"
+   "note": "Soft at 100%"
   },
   "merulina-cand-385445372": {
    "view": "wide",
@@ -298,9 +298,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Soft over the whole frame, algae-covered; genus hard to confirm"
+   "note": "Soft over the whole frame, algae-covered"
   },
   "merulina-cand-335952469": {
    "view": "wide",
@@ -339,9 +339,9 @@
    "view": "wide",
    "quality": 3,
    "form": "F",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A pipefish lies across the middle and a crinoid at left take the eye"
   },
@@ -351,9 +351,9 @@
    "form": "S",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "A column with fanned ridges: Hydnophora or Pectinia possible"
+   "note": "A column with fanned ridges"
   },
   "merulina-cand-745205927": {
    "view": "wide",

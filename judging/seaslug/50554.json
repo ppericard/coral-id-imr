@@ -29,6 +29,7 @@
   "seaslug-50554-cand-349882396": {"code": "d1g0sl15", "bb": [0.175, 0.2513, 0.8, 0.711]},
   "seaslug-50554-cand-505093806": {"code": "h1g0sl13"},
   "seaslug-50554-cand-519101813": {"code": "o1g0ml13", "note": "a background of its colours competes with the outline"},
-  "seaslug-50554-cand-271271587": {"code": "d1g0sl15", "bb": [0.2483, 0.0937, 0.8234, 0.9594]}
+  "seaslug-50554-cand-271271587": {"code": "d1g0sl15", "bb": [0.2483, 0.0937, 0.8234, 0.9594]},
+  "seaslug-50554-cand-717654416": {"code": "o1g0sl14", "keep": "alt", "bb": [0.23, 0.23, 0.73, 0.77]}
  }
 }

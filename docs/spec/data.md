@@ -235,8 +235,9 @@ Machine-written; Pierre confirms them in the admin.
   run again after a candidate pass (`--cand`) or a large photo change.
 - **`data/suggest.json`**: the outside judging agent's results, one part per pass:
   - the coral candidate pass, `"cand"` (`tools/judging_cand.py`): per candidate photo its view, quality, growth form,
-    `best`/`alt`/`dup` within its observation and view, or another genus, and `c`, a suggested crop `[l, t, r, b]`
-    judged at full size and moved halfway toward Pierre's own crops by the import (`CROP_K`);
+    `best`/`alt`/`dup` within its observation and view, or `g` set aside (`exclude` or `cmp` only: the pass never judges
+    a photo's genus, [judging/BRIEF.md](../../judging/BRIEF.md#visual-criteria-only); no `"genus"` in `u`), and `c`, a
+    suggested crop `[l, t, r, b]` judged at full size and moved halfway toward Pierre's own crops by the import (`CROP_K`);
   - the coral genus pass (`tools/judging_import.py`);
   - the fish candidate pass, `"fish"` (`tools/judging_fish.py`;
     [fish-photos.md › The pre-sort](fish-photos.md#the-pre-sort));
@@ -246,7 +247,7 @@ Machine-written; Pierre confirms them in the admin.
 ### The coral candidates' judgments in the admin
 
 Admin only. `admin.js` applies the pass's view and its dashed quality and form guesses, orders the swiper with `jw`
-(best ×1, alt ×0.3, dup ×0.04; Good ×1.3, Poor ×0.15; several corals ×0.3; another genus ×0.02; not judged ×1), shows
+(best ×1, alt ×0.3, dup ×0.04; Good ×1.3, Poor ×0.15; several corals ×0.3; set aside ×0.02; not judged ×1), shows
 the judgment under the photo, and counts the candidates not judged yet (a reminder: the pass runs on demand).
 
 The pre-sort sets aside (`aside`, the same rule as `tools/excluded.py` `set_aside`, so the candidate search does not
