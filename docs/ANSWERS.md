@@ -3088,3 +3088,15 @@ his remarks that answer no question are left out (the report keeps them).
   studies run outside the target; never a burst; after a usage-limit reset at most 2 resumed. Replaces the 13:41 entry's
   "at most 3 at once" and the 11-29 trial's 4. Applied: docs/rules/ship.md W22, docs/INTEGRATOR.md "Agents in mode
   auto", tools/checkin.md step 3.
+
+## 2026-12-10
+
+- **06:05, the offers' inputs in the log (REE-395), after 2026-12-09 20:38.** Told that the offers over the whole tree
+  (PR 8, #1857) cannot be rebuilt offline because the log lacks some of their inputs: «s'il suffit de rajouter les
+  versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on peut le faire si ça prend pas beaucoup de
+  place». Decides: log the versions of those inputs in the Context's selection record, provided it takes little space;
+  no new column. Applied: `model.js` `offerMarks`, `core.js` `selCheck` (`ps`, `mt`, `md`, `fl`, `im`; `pl` on every
+  record with `o`), `tools/studies/ree395/offerreplay.js`, docs/spec/answer.md "Context",
+  docs/decisions/2026-12-10-offer-inputs-logged.md (#1867). Three inputs have no version (the units met and ready, the
+  units in play, the pooled statistics the device held): their marks say which one was read, and keeping them stays
+  open there.

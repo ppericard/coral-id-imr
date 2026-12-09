@@ -149,6 +149,7 @@
     SEL_ROUTES,
     SEL_FBS,
     SEL_MAX,
+    selStamp,
     selCheck,
     genPack,
     genRead,

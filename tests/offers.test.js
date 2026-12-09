@@ -168,7 +168,13 @@ test('the record of the offers: packed, read back, checked by the sheet, within 
       sa: [id, 0.8],
       sb: [id, 0.81],
       fb: 'near',
-      pl: 'abcd1234'
+      pl: 'abcd1234',
+      // the marks of the offers' inputs at their longest (tests/offerreplay.test.js)
+      ps: 'a1b2c3',
+      mt: 'a1b2c3',
+      md: 'a1b2c3',
+      fl: 'know',
+      im: 1
     },
     big = {v: 1, src: 's', N: {n: 99999, a: 99999, d: 99999, f: 99999, t: 99999}, of: [], p: [], sd: [], c: [], mb: ''};
   for (let i = 0; i < C.OFF_N; i++) {
@@ -431,7 +437,10 @@ for (const subject of SUBJECTS) {
       sl = {v: 4, t: 0.85, r: 'draw', pp: 0.8, pl: 'abcd1234'},
       q = Object.assign(['quiz', E.first[0], [], '', {}], {sl: {...sl}});
     F.offerTag(q, 9, E.pool);
-    assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'o']);
+    // with the marks of its inputs (tests/offerreplay.test.js): pl then the offers' units in play; no model served, no
+    // first-launch answer, no IMR answer here
+    assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'ps', 'mt', 'o']);
+    assert.strictEqual(q.sl.pl, vm.runInContext('poolStamp', ctx)(E.pool));
     assert.deepStrictEqual(C.selCheck({...q.sl, pd: 0.8}), {...q.sl, pd: 0.8});
     // a question with no record gets none
     const q0 = ['quiz', E.first[0], [], '', {}];

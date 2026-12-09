@@ -2857,10 +2857,57 @@ const offerUniverse = play => {
   OFFER_U = key === null ? null : {key, play, pc: PCONF, C};
   return C;
 };
+// The marks of the inputs the offers read that the answer log does not hold, logged beside o in the selection record
+// (Pierre, 2026-12-10 06:05: «s'il suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, dans ce
+// cas-là, on peut le faire si ça prend pas beaucoup de place»; the decision: docs/decisions/2026-12-10-offer-inputs-logged.md),
+// so an offline replay (tools/studies/ree395/offerreplay.js) takes the inputs of those versions and checks it rebuilt the
+// device's offers: pl the units in play (poolStamp), ps the pooled statistics the device held (statsStamp), mt the units
+// met and ready (offerMetStamp), md the served state model (its stamp; none with no model), fl the first-launch answer in
+// force, im 1 when the player said "I'm at IMR" and the subject's labels read it (offerData). Already logged or rebuilt:
+// the content (cv), the build (b), the rules version (r), the records and the answers count that seeds the sample (the
+// replay of the log). core.js selStamp: 6 characters of a hash.
+// The pooled statistics as the offers read them (the photo ratings, the pairs, the units' offsets, the photos' time terms,
+// the photo memory and the format offsets in force), stamped once per reply (the maps are replaced, never changed in place).
+let STATS_FP = null;
+const statsStamp = () => {
+  const L = [PSTAT, PCONF, PGD, PTM, pmem(), pfmt()];
+  if (!STATS_FP || STATS_FP.L.some((x, i) => x !== L[i])) STATS_FP = {L, s: selStamp(JSON.stringify(L))};
+  return STATS_FP.s;
+};
+// The units met and ready as the universe C reads them: its units (met, ready, in play), the units met among those in play
+// play (the choices' known units: introducedFn), the Again's sides (the units closed again); kept with C.
+const offerMetStamp = (C, play, known) =>
+  C.mt ||
+  (C.mt = selStamp(
+    [
+      C.units.slice().sort().join(','),
+      play
+        .filter(n => known(n))
+        .sort()
+        .join(','),
+      C.a
+        .map(x => x.join('>'))
+        .sort()
+        .join(',')
+    ].join('|')
+  ));
+const MODEL_FP = new WeakMap();
+const offerMarks = (C, play, known, M) => {
+  const fl = startOn() ? startEff(startOf()) : '';
+  if (M && !MODEL_FP.has(M)) MODEL_FP.set(M, selStamp(JSON.stringify(M)));
+  return {
+    pl: poolStamp(play),
+    ps: statsStamp(),
+    mt: offerMetStamp(C, play, known),
+    md: M ? MODEL_FP.get(M) : '',
+    fl: startOpt(fl) ? fl : '',
+    im: offerData().imr ? 1 : ''
+  };
+};
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
-// (none outside a comeback). {rec: the record's text (core.js offPack), offers, N: each stratum's cells, m: the offers each
-// gives, C: the universe}; null with no unit met. M: the state model (stateM's), c: the first-launch answer in force (read
-// only with a model; given by the tests).
+// (none outside a comeback). {rec: the record's text (core.js offPack), marks: the inputs' marks (offerMarks), offers, N:
+// each stratum's cells, m: the offers each gives, C: the universe}; null with no unit met. M: the state model (stateM's),
+// c: the first-launch answer in force (read only with a model; given by the tests).
 function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
   const C = offerUniverse(play),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
@@ -2899,9 +2946,10 @@ function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf
       mb: L.map(o => o.mb).join('')
     });
   }
-  return rec ? {rec, offers, N, m, C} : null;
+  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C} : null;
 }
-// Question q ({sl}) with the offers in its selection record (o), when it has one: quiz.js answer, before the answer is
+// Question q ({sl}) with the offers and their inputs' marks in its selection record (o, offerMarks; pl then the offers'
+// units in play, the same list the draw read), when it has one: quiz.js answer, before the answer is
 // scored, the question long made. at, play, R as wholeOffers. Left out when the record with them and the prediction its
 // answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which drops a record whole. A failure costs the player
 // nothing: q as it was.
@@ -2909,7 +2957,7 @@ function offerTag(q, at, play, R = null) {
   if (!OFFERS || !q || !q.sl) return q;
   try {
     const W = wholeOffers({at, play, R}),
-      sl = W ? selRec({...q.sl, o: W.rec}) : null;
+      sl = W ? selRec({...q.sl, ...W.marks, o: W.rec}) : null;
     if (sl && JSON.stringify({...sl, pd: 0.55}).length <= SEL_MAX) q.sl = sl;
   } catch (e) {
     console.error('offers in shadow', e);
