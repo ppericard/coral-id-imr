@@ -105,7 +105,7 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   `autoWaits`), blind (no judgment line, dashed guesses, suggested view or crop, "auto" tag; its Crop editor starts
   from Pierre's own crop or the full photo, and saving the full photo keeps an explicit no-crop so the add does not
   write the suggestion), even in a full cell or set aside, drawn with weight 1. **One writer of its answered state**:
-  only Add, Reject, Not this or × on its card answers it (`ANSWER`, `autoWhen` → `autoAnswer`, which turns `!` into
+  only Add, Reject or Not this on its card answers it (× never does) (`ANSWER`, `autoWhen` → `autoAnswer`, which turns `!` into
   `?`); a rating, form or crop on the card, a load or a time never does. Reject on an applied Check takes its add away
   in the same Undo step; a toast then gives the agent's answer.
 - **Agreement** (`autoCompare`, `autoState`): per field (keep, view, quality, form), each answered Check counts (agree
