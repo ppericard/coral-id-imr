@@ -8948,7 +8948,9 @@ const sugOwn = h => /^players\//.test(h),
   sugGet = () =>
     fetch('data/suggest.json', {cache: 'no-cache'})
       .then(r => (r.ok ? r.json() : {}))
-      .catch(() => ({}));
+      .catch(() => ({}))
+      // no identity judgement from the judging pass, whatever the page the admin opens on (autosort.js visualOnly)
+      .then(visualOnly);
 let SUG_LATE = null,
   SUG_P = null,
   // The fish auto-sort of this load: ASORT_GO starts it (once: ASORT_P is its run), set when the laying has run (sugRun); the
@@ -8968,7 +8970,7 @@ function sugLoad() {
     sugGet().then(j => {
       const run = SUG_LATE;
       SUG_LATE = null;
-      SUG = visualOnly(j); // no identity judgement from the judging pass (autosort.js visualOnly)
+      SUG = j; // already through visualOnly (sugGet)
       try {
         run();
       } finally {
