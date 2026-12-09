@@ -7763,7 +7763,7 @@ function autoUndo(f) {
     }
   } else if (d.kind === 'x') drop('exclude', f, 'auto');
   else drop('seen', CK(f), 1);
-  DRAFT.auto = {...DRAFT.auto, [x.day]: {...DRAFT.auto[x.day], [f]: '-' + x.code.replace(/^!/, '')}};
+  DRAFT.auto = {...DRAFT.auto, [x.day]: {...DRAFT.auto[x.day], [f]: autoUndoCode(x.code)}};
   saveDraft();
   render();
   // An auto exclusion keeps its candidate entry (tools/excluded.py drop_excluded), so the photo comes back; one whose

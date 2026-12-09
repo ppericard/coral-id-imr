@@ -107,7 +107,7 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   write the suggestion), even in a full cell or set aside, drawn with weight 1. **One writer of its answered state**:
   only Add, Reject, Not this or × (Remove: the photo excluded for good) on its card answers it (`ANSWER`, `autoWhen` → `autoAnswer`, which turns `!` into
   `?`); a rating, form or crop on the card, a load or a time never does. Reject on an applied Check takes its add away
-  in the same Undo step; a toast then gives the agent's answer.
+  in the same Undo step; Auto › Undo of one logs it `-aw..` (its add only, `autoUndoCode`), adding no comparison; a toast then gives the agent's answer.
 - **Agreement** (`autoCompare`, `autoState`): per field (keep, view, quality, form), each answered Check counts (agree
   or not: a `?` Check once Pierre decided the photo; a `!` Check counts nothing of its own add, only a keep or view
   correction made elsewhere, never its quality or form), and every later correction of an applied or undone decision counts as a disagreement (a decision left alone

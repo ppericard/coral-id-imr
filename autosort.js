@@ -1736,6 +1736,10 @@
     if (!x || !x.d.check) return null;
     return {...cur.auto, [x.day]: {...cur.auto[x.day], [f]: withT(x.code.replace(/^!/, '?'), t)}};
   }
+  // The code of a decision taken back with Auto › Undo (admin.js autoUndo): marked undone (-). An applied Check (!) wrote
+  // its add alone, so its undone code keeps only that: its quality and form become "." (never applied), and Undo adds no
+  // comparison that his Add, Reject, Not this or × did not write (docs/decisions/2026-12-10-check-into-play.md).
+  const autoUndoCode = code => (code[0] === '!' ? '-' + code.slice(1).replace(/^a([wmc])[1-3.][A-Za-z.]+/, 'a$1..') : '-' + code);
   // A Check still waiting for his answer (shown blind in Candidates, counted "to check"): one not applied (?) while he has
   // not decided the photo (keep: pierreOf's), one applied (!) while its add stands, until he answers it on its card
   // (autoAnswer).
@@ -1942,6 +1946,7 @@
     autoSigs,
     autoStamp,
     autoAnswer,
+    autoUndoCode,
     autoWaits,
     autoState,
     retestStats,
