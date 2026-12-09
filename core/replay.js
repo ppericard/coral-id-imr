@@ -125,7 +125,8 @@
     return out;
   }
   // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
-  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b); the rest as it is. A
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b) and its computed
+  // guess's (gs: the pairs' two ids, the descriptors' units and the look-alikes they list); the rest as it is. A
   // new object, the models untouched.
   function stateModelsAsk(models, ask) {
     if (!isObj(models)) return models;
@@ -138,12 +139,24 @@
               ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
               : L
           );
+      // the computed guess's units (M.gs: its pairs, both ids, and its descriptors, the look-alikes they list)
+      const rn = k => ask(k, s),
+        keyed = (o, f) => Object.fromEntries(Object.keys(isObj(o) ? o : {}).map(k => [rn(k), f(o[k])])),
+        gs = G =>
+          isObj(G)
+            ? {
+                ...G,
+                q: keyed(G.q, x => keyed(x, v => v)),
+                u: keyed(G.u, x => (Array.isArray(x) && Array.isArray(x[0]) ? [x[0].map(rn), ...x.slice(1)] : x))
+              }
+            : G;
       out[s] = !isObj(M)
         ? M
         : {
             ...M,
             b: units(M.b),
-            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {})
+            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {}),
+            ...(isObj(M.gs) ? {gs: gs(M.gs)} : {})
           };
     });
     return out;
