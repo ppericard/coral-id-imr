@@ -2033,7 +2033,7 @@ const overCap = () => {
   Object.keys(DATA.gen).forEach(
     n =>
       (o[isGame(n) ? 'inbox/coverage/games' : 'inbox/coverage/sheets-id-key'] += capViews(n).filter(
-        ([v]) => covOf(n, v).obs > capOf(n)
+        ([v]) => covOf(n, v).cap > capOf(n)
       ).length)
   );
   return {...o, n: o['inbox/coverage/games'] + o['inbox/coverage/sheets-id-key']};
@@ -2919,7 +2919,7 @@ function fuFilters(T, U, E, D) {
       k: 'photos',
       grp: 'To do',
       t: 'Needs photos',
-      on: n => !!n.sid && new Set((D.play[n.sid] || []).map(p => p.o || p.f)).size < treeTarget(sp[n.sid])
+      on: n => !!n.sid && towardObs(D.play[n.sid]) < treeTarget(sp[n.sid])
     },
     {k: 'work', grp: 'To do', t: 'Needs work', on: n => !!n.unit && E[n.id].needs.length > 0},
     {
@@ -3186,7 +3186,7 @@ const TREE_BUILD = {
               more = wf ? wf.fold.length : 0,
               s = sp[sid] || {name: T.node.get(x).name},
               nPh = all.length,
-              obs = new Set(all.map(p => p.o || p.f)).size,
+              obs = towardObs(all),
               tg = treeTarget(s),
               out = all.filter(p => !shown(p)).length,
               nc = (W[sid] || []).length,
@@ -3195,7 +3195,7 @@ const TREE_BUILD = {
               // its common name, its scientific name below; a species with none (the sea slugs: scientific names only)
               // its scientific name once
               nm = gl || !s.common ? `<i>${esc(s.name)}</i>` : esc(s.common);
-            return `<section class="adm-row" data-sid="${esc(sid)}"><h3>${hThumb(c.p && {...c.p, sid}, c.by === 'mine', `${cap1(RK[path.length - 1] || '')} cover`)}${x === sel ? nm : `<a class="adm-nlink" href="${esc(tvHref(x))}">${nm}</a>`} <small>${gl ? 'genus level · ' : s.common ? `<i>${esc(s.name)}</i> · ` : ''}<b class="${obs < tg ? 'warnc' : ''}" title="Observations in play / target">${obs}/${tg}</b> · ${nPh} photo${nPh === 1 ? '' : 's'}${out ? ` · <b>${out} filtered out</b>` : ''}${nc ? ` · <span title="Candidates waiting (Photos › Candidates)">${nc} candidate${nc === 1 ? '' : 's'}</span>` : ''}</small>${more ? ` <button type="button" class="adm-chip adm-fwall" data-fuwall aria-pressed="${FU_WALL}" title="Photos in play beyond the ${TREET.wink} shown: ${FU_WALL ? 'tap to hide them' : 'tap to show them'}">${more} more</button>` : ''}${fishPtx(s)}</h3>
+            return `<section class="adm-row" data-sid="${esc(sid)}"><h3>${hThumb(c.p && {...c.p, sid}, c.by === 'mine', `${cap1(RK[path.length - 1] || '')} cover`)}${x === sel ? nm : `<a class="adm-nlink" href="${esc(tvHref(x))}">${nm}</a>`} <small>${gl ? 'genus level · ' : s.common ? `<i>${esc(s.name)}</i> · ` : ''}<b class="${obs < tg ? 'warnc' : ''}" title="Observations in play toward the target (your own are outside it) / target">${obs}/${tg}</b> · ${nPh} photo${nPh === 1 ? '' : 's'}${out ? ` · <b>${out} filtered out</b>` : ''}${nc ? ` · <span title="Candidates waiting (Photos › Candidates)">${nc} candidate${nc === 1 ? '' : 's'}</span>` : ''}</small>${more ? ` <button type="button" class="adm-chip adm-fwall" data-fuwall aria-pressed="${FU_WALL}" title="Photos in play beyond the ${TREET.wink} shown: ${FU_WALL ? 'tap to hide them' : 'tap to show them'}">${more} more</button>` : ''}${fishPtx(s)}</h3>
       <div class="adm-grid">${feat.map((p, i) => (shown(p) ? fuTile(sid, p, {num: i + 1}, cv, XI, path, lv) : '')).join('')}${rest
         .filter(shown)
         .map(p => fuTile(sid, p, {}, cv, XI, path, lv))
@@ -4838,7 +4838,7 @@ const HELP = {
   point: `<p>One point, made to show from a phone: the question, the photos to show (tap one to enlarge it, ‹ › to step through them), a field under each photo for the answer, and your notes. The photos are numbered, without their names, so the answer is the trainer's own; <b>Names</b> shows them (and the full caption in the enlarged photo). <b>Resolved</b>, <b>Stand-by</b> (it sinks below the open points and stays) or <b>Dismiss</b>, then <b>Reopen</b> if needed; one click, Undo (Ctrl+Z) steps back. <b>Context</b>: where the point comes from and its sources.</p><p>Your status, notes and answers are part of your curation: kept in this browser's draft, sent with <b>Publish</b> (curation.json <code>points</code>), which is public: no names of people in the notes.</p>`,
   kcov: `<p>What the genus sheets and the Coral ID Key can draw from, per genus and view (a sheet shows the first 6 photos of a view, the Coral ID Key the 3 featured plus up to ${CAP.inat} more, whoever took them): the ${ORG.short} genera and the book's other genera seen at Dauin (Not ${ORG.short}). Every photo of the view counts (field and ${ORG.lecture} photos), except hidden and multi-coral ones. Big number = photos, small = distinct colonies with a photo that is not Poor; the colour follows those good colonies (as on Games). Forms = growth forms seen on Colony and Close-up photos; Species = distinct species named on the photos (hover for the list). Order: Thinnest, Thickest (to prune), A–Z; or click Colony, Close-up or Corallites to sort by that view (again to reverse). A dark outline marks a Key-only genus's Colony or Close-up cell at its cap (${CAP.sheet} colonies in the games' count, as many as a sheet and the Coral ID Key show), an orange one a cell over it. Click a row to open the genus.</p>${XCOV_HELP}`,
   rights: `<p>The rights each photo comes with, for a later commercial version (licence study, 8 Nov 2026). Each photo tile shows its class: <b>own</b> your photos (whatever their licence), <b>open</b> CC0 or CC BY, <b>NC</b> the rest (CC BY-NC, share-alike, or no licence read), <b>${ORG.short}</b> ${ORG.lecture} photos, <b>book</b> the Coral Finder book (none since 8 Nov 2026); hover it for the licence. <b>Ready</b> = commercial-ready: own + open, the only ones a paid app could use. Corals: every photo a genus page lists now (field and ${ORG.lecture} photos, not hidden), per genus or per species (the species named on the photo; <i>genus only</i> for the photos named to the genus, the ${ORG.lecture} ones among them). Fish: the photos in play, per family, genus or species. A class no photo has gets no column. <b>Least ready</b> first (the lowest share, then the most photos), or the <b>List</b> order. Click a row to open its genus or family. Information only: nothing is moved or left out for it; between photos otherwise equal, the open ones already come first (the licence tie-break, Q270). Coverage › Games shows the total in one line.</p>`,
-  cov: `<p><b>Rights</b> (the first line): the photos commercial-ready (yours, CC0 or CC BY) out of every photo of the genus pages, and each rights class; the link opens Coverage › Rights.</p><p><b>Where to look</b> (the banner above the grid): the genus and view cells most worth a candidate search now, most reasons first; hover one for its reasons, click it to open the genus; <b>All N</b> opens the full list (reasons, filters, sort; see its own help), <b>Fold</b> closes it.</p><p>Game photos per genus and view, for every genus a game can ask (the ${ORG.slate}, Millepora and the bonus genera): what the quiz and the other games can draw from. Field and ${ORG.lecture} photos (no multi-coral, hidden or sheet-only photo; Poor photos count, the players' answers rate how hard they are; a Colony photo counts whatever its growth form). Big number = photos, small = distinct colonies when fewer. The "excl." line under it counts the photos of that view left out of games and why: multi-coral (several corals in the photo), sheet only, removed. The colour follows the colonies: dark red none, red 1-2 (thin: RAs may learn the photos instead of the genus), orange 3-4, light green 5-7, green 8 or more. The bar shows where the photos come from (${ORG.short}, Pierre, iNat Dauin, Philippines, elsewhere), the + count the candidates waiting. A dark outline marks a full cell (${CELL_MAX} colonies, the cap: its candidates wait outside the Candidates queue), an orange one a cell over the cap (prune it by adding a better photo there: the swiper then asks which colony to replace). Order: Thinnest (least covered first), Thickest (most photos first, to prune over-covered genera), Lecture; or click Colony, Close-up or Corallites to sort by that view (again to reverse). Click a row to open the genus.</p>${XCOV_HELP}`,
+  cov: `<p><b>Rights</b> (the first line): the photos commercial-ready (yours, CC0 or CC BY) out of every photo of the genus pages, and each rights class; the link opens Coverage › Rights.</p><p><b>Where to look</b> (the banner above the grid): the genus and view cells most worth a candidate search now, most reasons first; hover one for its reasons, click it to open the genus; <b>All N</b> opens the full list (reasons, filters, sort; see its own help), <b>Fold</b> closes it.</p><p>Game photos per genus and view, for every genus a game can ask (the ${ORG.slate}, Millepora and the bonus genera): what the quiz and the other games can draw from. Field and ${ORG.lecture} photos (no multi-coral, hidden or sheet-only photo; Poor photos count, the players' answers rate how hard they are; a Colony photo counts whatever its growth form). Big number = photos, small = distinct colonies when fewer. The "excl." line under it counts the photos of that view left out of games and why: multi-coral (several corals in the photo), sheet only, removed. The colour follows the colonies: dark red none, red 1-2 (thin: RAs may learn the photos instead of the genus), orange 3-4, light green 5-7, green 8 or more. The bar shows where the photos come from (${ORG.short}, Pierre, iNat Dauin, Philippines, elsewhere), the + count the candidates waiting. A dark outline marks a full cell (${CELL_MAX} colonies of other observers, the cap: yours count in no cap; its candidates wait outside the Candidates queue, yours excepted), an orange one a cell over the cap (prune it by adding a better photo there: the swiper then asks which colony to replace). Order: Thinnest (least covered first), Thickest (most photos first, to prune over-covered genera), Lecture; or click Colony, Close-up or Corallites to sort by that view (again to reverse). Click a row to open the genus.</p>${XCOV_HELP}`,
   get groups() {
     return `<p>Every group of players, the newest first (Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b>: a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Not done, or saved in part</b>: its Audit record failed; <b>Try again</b> sends the same change again (from the sheet version that writes a change and its record together, nothing was saved). <b>Give rights</b> is given on its own and asks first, naming how many members would hold it. A change that would leave ${ORG.short} with no admin or no manager (Manage players, Settings and Give rights together) is not done: give the rights to someone else first. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
   },
@@ -4888,10 +4888,10 @@ const HELP = {
   lightprop: `<p>The light re-judge's proposals (rubric 6, Q308: a fish lit by a flash or a lamp on a dark background is good light, not a night shot): the photos you added whose tags and ease still hold the earlier judgement (<code>judging/fish-light-q308.json</code>). Each shows what would change, in words: struck through yours, in bold the re-judged value (light <b>g</b> good, <b>d</b> dim: the fish itself poorly lit, <b>n</b> night livery: a night colour pattern; the full codes in the tooltip). <b>One judgement per photo</b>, last: a photo judged twice (as a reference photo and as a candidate) whose two judgements disagreed was judged again once (<code>judging/fish-one-judgement.json</code>); where you added it with the earlier tags and ease, the new ones are proposed the same way. <b>Accept</b> writes the re-judged tags and ease into your draft (when they make one of your ★ covers a juvenile, it first asks whether to keep it as the cover anyway: yes keeps it, confirmed; no takes the tags and the cover is ignored until you confirm it on its Tree page); <b>Keep mine</b> keeps yours and the proposal goes; <b>Accept all</b> takes every one shown (one step). Undo steps back; Publish sends them. A proposal also goes when you change that photo's tags or ease elsewhere. The view leaves the switch once none is left.</p>`,
   coverprop: `<p>Your covers of a family or a genus (★ Cover on the Tree tab) where the default cover rule now picks another photo: the node's species with a reference photo most seen around the instance's centre by distinct observers, then your ★ cover of that species, else its easiest reference photo, never a juvenile, never a photo with a watermark while the node has an adult photo without one. Each shows yours and the rule's, with the species each shows and why the rule picks it. A cover of yours with a watermark says <b>Watermark</b>: its proposal (a photo without one) stays until you answer it, even if you kept that pair before. <b>Accept</b> makes the rule's photo your cover in your draft; <b>Keep mine</b> keeps yours, and that pair of photos is not proposed again (if the rule later picks another photo, it may come back; on a watermarked cover it is also the Tree page's <b>Keep</b>); <b>Accept all</b> takes every one shown (one step). Undo steps back; Publish sends them. A proposal also goes when you change that cover or the rule comes to agree. Nodes without a cover of yours get the rule anyway. The view leaves the switch once none is left.</p>`,
   fishmont: `<p>The look-alike pairs of families in force, one row each: the pairs the ${ORG.course} compares (its lines, from fish.json), less those you withdrew on the Tree, plus those you added there, marked <b>(added)</b> (your draft's, as on the Tree). A withdrawn pair's photos stay chosen and come back with it. The phase (Adult, Juvenile, All) keeps the two photos phase-matched: adult is every photo not of a juvenile. Rows you haven't touched show the automatic pick: the first photo of each family in its Tree page's order (most common species first, then the easiest, most reference-like). Click a photo on each side to pick yours (Manual); <b>Auto</b> drops your picks for that pair. <b>Shown / Hidden</b>: Hidden keeps a pair off the site until there are good examples. Publish sends them (curation.json fish mont).</p><p><b>Species pairs</b> (below, read only): the pairs between two species the data declares (tools/fish_lookalikes.json, read 2026-11-18), each with the species and their families, the stage that resembles, the sources that state the resemblance, what tells the two apart on a photo (our words, each with its sources; one with none shows <b>no source</b>), the players' confusion of the two (how often they were mixed up when offered together at their species units, from the answer log; it needs this page's GitHub token) and a strip of each species' photos in play, the stage that resembles first (click to enlarge). Adding or withdrawing a species pair is not done here yet.</p>`,
-  units: `<p><b>Key</b> | <b>WoRMS</b> (at the top right): the same species in two classifications, each with one parent per node. <b>WoRMS</b>: the reference taxonomy (WoRMS, from fish.json), its classes, orders, suborders, families, subfamilies, genera and species as WoRMS names and ranks them, which are not always the key's (Labridae holds the wrasses and the parrotfishes; Pycnochromis five of the key's Chromis). A species is the same page in both views (its photos, its ★ cover, its tools); the switch keeps it. A WoRMS taxon's page is read-only for now: its cover is the default by the rule (its species with a reference photo most seen near the centre), and its children's cards show theirs; ★ Cover on a WoRMS taxon waits for your decision on how to store it. A count of tree problems in the bar (a missing parent) says fish.json's taxonomy needs a refresh.</p><p><b>Key</b>: the key's classification as a tree at the left (Allen et al. 2015, the key in force): its groups, the book's families, their genera and species, each with its rank in grey, its species and photos in play. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. Every node opens a page of its own: a group, its families' cards; a family, a genus or a species, its photos in play. Above the bar, the path from the group (each step a link); in the bar, the select of the node's children (its genera, its species: the way down on a phone, where the tree is hidden) and the family select. The families: English name first, the scientific names below; <b>${ORG.short}</b> tags the families and genera in the ${ORG.course} (its ${ORG.short} name in the tooltip); <b>All / ${ORG.short}</b> shows every family or the ${ORG.course}'s only. <b>Tag…</b> beside it shows only what carries one tag, combined with All / ${ORG.short}, in both views: a <b>Circle</b>, the <b>Look-alikes</b> (every family in a pair the ${ORG.course} compares, or one pair), <b>Needs photos</b> (species under their target), <b>Needs work</b> (families not ready to validate), <b>Draft</b> (what changed since your last Publish); each option says how many species it shows, the tree, the family select, the cards and the drill-down follow it, and it is remembered in this browser. <b>Tag…</b> again shows everything. Each page's bar shows its cover in force and why: your ★, else the default (for a family or a genus, its species with a reference photo most seen near the centre, then your ★ cover of that species, else its easiest reference photo; for a species, its first photo: featured, then the easiest), with a link to Cover proposals when the rule picks another photo than yours. A family's page: one block per genus, one section per species, most common first, each with its observations in play against its target (${TREET.obs}, ${TREET.top} for the PDF's most sighted, ${TREET.wink} for a species met only on the surprise cards) and its photos in play: featured first (your order), then the game's order: the easiest, then the most reference-like, whoever took them (your own photos are not moved up). A surprise-card species shows ${TREET.wink} photos, its featured ones first, then the surprise card's own; <b>N more</b> shows the rest, still in play. <b>Feature</b> (up to ${TREEFEAT} per species), <b>★ Cover</b> (the cover of the page's node: the family's on its page, the genus's on the genus's, the species' on the species'; each genus and species heading shows its cover in force, ringed when it is yours, and its name opens its page; a photo shows which covers it is; the family's card and sheet, the genus's card, row and sheet cards, the species' first photo on the sheets; a juvenile only once you confirm it: on a juvenile photo it asks first; a pick on one you have not confirmed is ignored and flagged, its page offers <b>Juvenile: confirm as cover?</b> (also while a Light proposal would tag your cover juvenile), and it is counted in the bar of every page: <b>N ★ covers now juvenile</b> opens one; a photo with a watermark is never a default cover, but your ★ on one stays yours: its page asks <b>Watermark: keep as cover?</b>, <b>Keep</b> records your answer, <b>Choose another</b> opens its Cover proposal (a photo without one), and Home skips it either way), <b>Remove</b> (out for good, below), <b>Not this</b> (another species of the family, or no game species: yours only), <b>Crop</b> (with the rotation), <b>Tags</b> (its ease, phase and tag rows, as on a Candidates card; Count <i>Other species, confusable</i> or <i>Unclear</i> also takes the photo out of play, <i>Other species, no risk</i> keeps it in play): one click each, Undo steps back. <b>Remove</b> takes a photo out for good (the games, the candidates; imports skip it): one click, <b>Undo</b> in the toast just after, and the <b>Removed</b> list at the bottom of its species' page (and of its genus's, its family's, its group's) puts it back with <b>Put back</b>, a candidate again (a reference photo the game holds, in play again). A photo shown elsewhere (a report, a flag, Health) has these same tools. <b>✓ Validated</b> (on the family's page) once nothing is missing: every species at its target, ${TREEEASY} easy photos (ease 4-5), every phase the ${ORG.course} names. <b>Other species, out of play</b> (under the species): the photos you added whose tags read other species one could take for the subject (count Other species, confusable; or other species not sorted yet, the code before the split): never in play (rule P3). <b>Keep in play</b> sets the count to Other species, no risk (in play); <b>Remove</b> takes the photo out for good. A species whose candidates come from another iNaturalist taxon (the Pacific form iNaturalist splits off) says so under its name, here and on its Candidates card; its ${ORG.short} name is kept. Each species heading counts its candidates still waiting; they are added in Candidates. Publish sends it all (curation.json fish).</p><p><b>Sheet</b> (above the photos, on a family, a genus or a species the app gives a sheet; not on a genus the app opens as its species or its family, a surprise-card family or a WoRMS taxon): every text of its sheet you may edit, as the content editor (Pierre, 2026-11-15, Q359), with the text players see. <b>${ORG.short}</b> marks the ${ORG.course}'s words: editable, the original kept; the sheet keeps their label. <b>✎</b> opens the text (a list one line per item; an empty box hides it), with an optional <b>Source</b> and <b>Link</b> shown with it on the sheet; when you fill an empty text with no source, Save asks once (<b>Save without source</b> then saves). <b>⊘</b> hides it, <b>↺</b> brings the original back (<b>Original</b> shows it beside yours). When the built text changed after your edit (<b>Base changed</b>), players keep yours and the box shows the three: when you edited, now, yours; <b>Keep mine</b>, <b>Take the new</b> or <b>Edit</b>. <b>In the base</b>: the build now says what you wrote; <b>Remove</b> drops your copy. An edit that cannot apply (its node gone, a text the page no longer has, the wrong kind) shows its text with <b>Remove</b>. <b>N sheet edits to check</b> in the bar of every Tree page opens the first. One click each, Undo steps back; Publish sends them (curation.json fish content) and counts them per rank.</p><p><b>Structure</b> (above the Sheet, on a family's page; not a surprise-card family): its <b>Circle</b> and its <b>Look-alikes</b>, as the content editor (Pierre, 2026-11-15, Q359). <b>1</b>, <b>2</b>, <b>3</b> (the subject's own words for each circle under its number, and in the rows and the Circle tag: the fish's are the ${ORG.course}, After the course and Beyond the course) or <b>None</b> (off the game: its species leave the game and the score) sets the circle in force; <b>↺</b> brings the built one back (<b>Original</b> says which). Each look-alike pair of the family: <b>Withdraw</b> takes it out (traps, duels, the exam's comparisons and the progress's look-alike weight), <b>↺</b> brings it back; <b>Add a look-alike…</b> picks the other family, then an optional <b>Source</b> and <b>Link</b> (left empty, Save asks once; <b>Save without source</b> then saves); its words are each sheet's Look-alike line, which shows at once. In the <b>Tag…</b> filter, <b>Any look-alike</b> offers <b>+ Pair</b> (both families chosen), one pair its state and the same tools; the pairs you withdrew or added say so, and <b>No circle</b> lists the families you took off the game. A built value changed since your edit (<b>Base changed</b>): yours stays in force; <b>Keep mine</b> or <b>Take the new</b>. One click each, Undo steps back. Publish asks once, saying it changes every player's path and progress: each player's progress is recalculated from their answers (Q363), and the leaderboard follows. Where the units are genera and the pairs join genera, the Structure box is on each genus's page (a genus the app opens as its family or its one species included), with no Circle, and <b>Tag…</b> › <b>Any look-alike</b> lists the genus pairs; there, each look-alike line on the Sheet (<b>Look-alike: …</b>) is the list of the sources that name the pair, one a line, its words then <b>|</b> and its link.</p><p><b>Names</b> (on a family's page, folded; where the subject has a name index, the fish: a name typed on a family question is read as the family it names): the names this family carries that another family carries too, and the kind words (razorfish, toby), each with the families it reaches. <b>Accepted</b> gives the name to the whole family, whatever part of it the name designates; <b>Often</b> the same, and the feedback names the family gently; <b>Off</b> takes it away from this family (it stays known, never a slip of another family). A click on the pressed one brings the built reading back. In the <b>Tag…</b> filter, <b>Shared names</b> shows the families with at least one such name. One click each, Undo steps back; Publish sends them (curation.json fish names).</p><p><b>Common names</b> (on a species' page, under the Sheet, for a species the build gives names): its 1 to 3 names in force, the ${ORG.short} name marked; the first is the main name every player but a player at ${ORG.short} sees first. <b>✎</b> opens one box per name (the main name may not be empty, a name may not be listed twice); <b>Save</b> replaces the species' list in the game; a name you take out is no longer accepted when typed. <b>↺</b> brings the built list back (<b>Original</b> shows it). One click each, Undo steps back; Publish sends them (curation.json fish cn).</p>`,
+  units: `<p><b>Key</b> | <b>WoRMS</b> (at the top right): the same species in two classifications, each with one parent per node. <b>WoRMS</b>: the reference taxonomy (WoRMS, from fish.json), its classes, orders, suborders, families, subfamilies, genera and species as WoRMS names and ranks them, which are not always the key's (Labridae holds the wrasses and the parrotfishes; Pycnochromis five of the key's Chromis). A species is the same page in both views (its photos, its ★ cover, its tools); the switch keeps it. A WoRMS taxon's page is read-only for now: its cover is the default by the rule (its species with a reference photo most seen near the centre), and its children's cards show theirs; ★ Cover on a WoRMS taxon waits for your decision on how to store it. A count of tree problems in the bar (a missing parent) says fish.json's taxonomy needs a refresh.</p><p><b>Key</b>: the key's classification as a tree at the left (Allen et al. 2015, the key in force): its groups, the book's families, their genera and species, each with its rank in grey, its species and photos in play. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. Every node opens a page of its own: a group, its families' cards; a family, a genus or a species, its photos in play. Above the bar, the path from the group (each step a link); in the bar, the select of the node's children (its genera, its species: the way down on a phone, where the tree is hidden) and the family select. The families: English name first, the scientific names below; <b>${ORG.short}</b> tags the families and genera in the ${ORG.course} (its ${ORG.short} name in the tooltip); <b>All / ${ORG.short}</b> shows every family or the ${ORG.course}'s only. <b>Tag…</b> beside it shows only what carries one tag, combined with All / ${ORG.short}, in both views: a <b>Circle</b>, the <b>Look-alikes</b> (every family in a pair the ${ORG.course} compares, or one pair), <b>Needs photos</b> (species under their target), <b>Needs work</b> (families not ready to validate), <b>Draft</b> (what changed since your last Publish); each option says how many species it shows, the tree, the family select, the cards and the drill-down follow it, and it is remembered in this browser. <b>Tag…</b> again shows everything. Each page's bar shows its cover in force and why: your ★, else the default (for a family or a genus, its species with a reference photo most seen near the centre, then your ★ cover of that species, else its easiest reference photo; for a species, its first photo: featured, then the easiest), with a link to Cover proposals when the rule picks another photo than yours. A family's page: one block per genus, one section per species, most common first, each with its observations in play against its target (${TREET.obs}, ${TREET.top} for the PDF's most sighted, ${TREET.wink} for a species met only on the surprise cards) and its photos in play: featured first (your order), then the game's order: the easiest, then the most reference-like, whoever took them (your own photos are not moved up). A surprise-card species shows ${TREET.wink} photos, its featured ones first, then the surprise card's own; <b>N more</b> shows the rest, still in play. <b>Feature</b> (up to ${TREEFEAT} per species), <b>★ Cover</b> (the cover of the page's node: the family's on its page, the genus's on the genus's, the species' on the species'; each genus and species heading shows its cover in force, ringed when it is yours, and its name opens its page; a photo shows which covers it is; the family's card and sheet, the genus's card, row and sheet cards, the species' first photo on the sheets; a juvenile only once you confirm it: on a juvenile photo it asks first; a pick on one you have not confirmed is ignored and flagged, its page offers <b>Juvenile: confirm as cover?</b> (also while a Light proposal would tag your cover juvenile), and it is counted in the bar of every page: <b>N ★ covers now juvenile</b> opens one; a photo with a watermark is never a default cover, but your ★ on one stays yours: its page asks <b>Watermark: keep as cover?</b>, <b>Keep</b> records your answer, <b>Choose another</b> opens its Cover proposal (a photo without one), and Home skips it either way), <b>Remove</b> (out for good, below), <b>Not this</b> (another species of the family, or no game species: yours only), <b>Crop</b> (with the rotation), <b>Tags</b> (its ease, phase and tag rows, as on a Candidates card; Count <i>Other species, confusable</i> or <i>Unclear</i> also takes the photo out of play, <i>Other species, no risk</i> keeps it in play): one click each, Undo steps back. <b>Remove</b> takes a photo out for good (the games, the candidates; imports skip it): one click, <b>Undo</b> in the toast just after, and the <b>Removed</b> list at the bottom of its species' page (and of its genus's, its family's, its group's) puts it back with <b>Put back</b>, a candidate again (a reference photo the game holds, in play again). A photo shown elsewhere (a report, a flag, Health) has these same tools. <b>✓ Validated</b> (on the family's page) once nothing is missing: every species at its target (your own observations are outside it: the target counts the other observers'), ${TREEEASY} easy photos (ease 4-5), every phase the ${ORG.course} names. <b>Other species, out of play</b> (under the species): the photos you added whose tags read other species one could take for the subject (count Other species, confusable; or other species not sorted yet, the code before the split): never in play (rule P3). <b>Keep in play</b> sets the count to Other species, no risk (in play); <b>Remove</b> takes the photo out for good. A species whose candidates come from another iNaturalist taxon (the Pacific form iNaturalist splits off) says so under its name, here and on its Candidates card; its ${ORG.short} name is kept. Each species heading counts its candidates still waiting; they are added in Candidates. Publish sends it all (curation.json fish).</p><p><b>Sheet</b> (above the photos, on a family, a genus or a species the app gives a sheet; not on a genus the app opens as its species or its family, a surprise-card family or a WoRMS taxon): every text of its sheet you may edit, as the content editor (Pierre, 2026-11-15, Q359), with the text players see. <b>${ORG.short}</b> marks the ${ORG.course}'s words: editable, the original kept; the sheet keeps their label. <b>✎</b> opens the text (a list one line per item; an empty box hides it), with an optional <b>Source</b> and <b>Link</b> shown with it on the sheet; when you fill an empty text with no source, Save asks once (<b>Save without source</b> then saves). <b>⊘</b> hides it, <b>↺</b> brings the original back (<b>Original</b> shows it beside yours). When the built text changed after your edit (<b>Base changed</b>), players keep yours and the box shows the three: when you edited, now, yours; <b>Keep mine</b>, <b>Take the new</b> or <b>Edit</b>. <b>In the base</b>: the build now says what you wrote; <b>Remove</b> drops your copy. An edit that cannot apply (its node gone, a text the page no longer has, the wrong kind) shows its text with <b>Remove</b>. <b>N sheet edits to check</b> in the bar of every Tree page opens the first. One click each, Undo steps back; Publish sends them (curation.json fish content) and counts them per rank.</p><p><b>Structure</b> (above the Sheet, on a family's page; not a surprise-card family): its <b>Circle</b> and its <b>Look-alikes</b>, as the content editor (Pierre, 2026-11-15, Q359). <b>1</b>, <b>2</b>, <b>3</b> (the subject's own words for each circle under its number, and in the rows and the Circle tag: the fish's are the ${ORG.course}, After the course and Beyond the course) or <b>None</b> (off the game: its species leave the game and the score) sets the circle in force; <b>↺</b> brings the built one back (<b>Original</b> says which). Each look-alike pair of the family: <b>Withdraw</b> takes it out (traps, duels, the exam's comparisons and the progress's look-alike weight), <b>↺</b> brings it back; <b>Add a look-alike…</b> picks the other family, then an optional <b>Source</b> and <b>Link</b> (left empty, Save asks once; <b>Save without source</b> then saves); its words are each sheet's Look-alike line, which shows at once. In the <b>Tag…</b> filter, <b>Any look-alike</b> offers <b>+ Pair</b> (both families chosen), one pair its state and the same tools; the pairs you withdrew or added say so, and <b>No circle</b> lists the families you took off the game. A built value changed since your edit (<b>Base changed</b>): yours stays in force; <b>Keep mine</b> or <b>Take the new</b>. One click each, Undo steps back. Publish asks once, saying it changes every player's path and progress: each player's progress is recalculated from their answers (Q363), and the leaderboard follows. Where the units are genera and the pairs join genera, the Structure box is on each genus's page (a genus the app opens as its family or its one species included), with no Circle, and <b>Tag…</b> › <b>Any look-alike</b> lists the genus pairs; there, each look-alike line on the Sheet (<b>Look-alike: …</b>) is the list of the sources that name the pair, one a line, its words then <b>|</b> and its link.</p><p><b>Names</b> (on a family's page, folded; where the subject has a name index, the fish: a name typed on a family question is read as the family it names): the names this family carries that another family carries too, and the kind words (razorfish, toby), each with the families it reaches. <b>Accepted</b> gives the name to the whole family, whatever part of it the name designates; <b>Often</b> the same, and the feedback names the family gently; <b>Off</b> takes it away from this family (it stays known, never a slip of another family). A click on the pressed one brings the built reading back. In the <b>Tag…</b> filter, <b>Shared names</b> shows the families with at least one such name. One click each, Undo steps back; Publish sends them (curation.json fish names).</p><p><b>Common names</b> (on a species' page, under the Sheet, for a species the build gives names): its 1 to 3 names in force, the ${ORG.short} name marked; the first is the main name every player but a player at ${ORG.short} sees first. <b>✎</b> opens one box per name (the main name may not be empty, a name may not be listed twice); <b>Save</b> replaces the species' list in the game; a name you take out is no longer accepted when typed. <b>↺</b> brings the built list back (<b>Original</b> shows it). One click each, Undo steps back; Publish sends them (curation.json fish cn).</p>`,
   ctree: `<p>The genera as a tree, in two classifications, each with one parent per node; a genus is the same node in both, and the switch at the top right keeps it. <b>Key</b>: the ${ORG.lecture} groups (1 to 11), each with its genera, numbered first, then the ★ genera with the group of their look-alikes, as the app shows them; <b>No ${ORG.short} group</b> holds Millepora, the bonus genera and the genera of the Coral Finder book (never its growth-form boxes: genera are never grouped by growth form). <b>WoRMS</b>: the family WoRMS gives each genus (data/names.json, refreshed by tools/taxonomy.py), which is not always the lecture's (Pachyseris, Plerogyra); a count of tree problems in the bar means a genus WoRMS has no record of. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. A group or a family opens its genera's cards (each as on the genus list: cover, number or ★, photos on the site, what it needs, ✓ and the draft's dot); a genus, its cover and why, what it needs, and all its photo tools (the former Photos › Genera tab, folded into the Tree, 19 Nov 2026): its photos per view with ★ Cover, Feature, Remove, Not this and the rest (see the notes below), Validated, and, when there are any, <b>Removed</b> (<b>Put back</b> returns one, the photos an earlier Remove took off the site included; the ones that name no genus any more wait on the first page of the view). A group or a family lists those of its genera. No cover above the genera yet. <b>All / ${ORG.short}</b> shows every genus or the ${ORG.slate}'s only; <b>Tag…</b> beside it shows only the genera with one tag, in both views: ★ Starred, the <b>Look-alikes</b> (any, or one pair of Photos › Look-alikes), <b>Needs work</b>, <b>Candidates waiting</b>, <b>Draft</b> (changed since your last Publish); each option says how many genera it shows, and it is remembered in this browser.</p>`,
   mont: `<p>The classic look-alikes in force (pairs the ${ORG.lecture} or the Coral Finder text compare, less those you withdrew on the Tree, plus those you added there, marked <b>(added)</b>; a withdrawn pair's photos stay chosen and come back with it), one side-by-side pair each on the site's Look-alikes page. Pick the view, then click a photo on each side. Rows you haven't touched show the automatic pick (same view, same growth form, ${ORG.short} then your photos first). <b>All</b> mixes the zoom levels, to pair two nearby zooms. <b>Auto / Manual</b> says whether the pair shows the automatic pick or yours (clicking a view or a photo makes it Manual; Auto drops your picks for that pair). <b>Shown / Hidden</b>: Hidden keeps a pair off the site until there are good examples.</p>`,
-  cand: `<p>Every new candidate, one at a time, genera taking turns, the genus × view with the fewest game colonies far more often. The genera of the games (the ${ORG.slate}, Millepora, the bonus genera) come first: the other genera of the Coral Finder book (Key-only: in the Coral ID Key only) only once a source has no game candidate left, and only for Colony and Close-up (no corallite photos). Set quality and growth form, then add it to a view (keys 1 2 3), Reject (←), Skip (→) or Not this. Rejected photos stay candidates on their genus page. × excludes for good. Undo steps back.</p><p><b>Full cells</b>: a genus x view with ${CELL_MAX} colonies in the games is full (${CAP.sheet} for a Key-only genus, as many as its sheet and the Coral ID Key show). Its candidates wait outside the queue (the count under the sources; Show them brings them in) and come back when it drops below its cap. Adding a photo to a full view asks which colony it replaces: that colony's photos of the view stay on the genus sheet and leave the games (sheet only); or Add anyway.</p><p><b>Auto</b>: at each load, what the candidate pass is sure of is done for you in the draft (Publish sends it): the best photo of its observation in its view, Fair or Good, is added with its view, quality, growth form and crop (up to the cap); near-duplicates, several corals and Poor photos are rejected, unusable ones excluded. Photos it added carry an "auto" tag; the <b>Auto</b> chip after the toggles opens its line ("under" on the chip when a field is under its threshold); Details lists every auto decision with Undo (the photo comes back here for good). About 1 in 20 sure photos comes up as a <b>Check</b> instead, blind: your answer is compared with the agent's (shown after). Removing an auto-added photo on its genus page counts as rejecting it. Agreement per field (keep, view, quality, growth form) over the last ${AUTO.win} checks and corrections, in the order you made them: a field under its threshold (keep ${Math.round(100 * AUTO.min.keep)}%, view ${Math.round(100 * AUTO.min.view)}%, quality ${Math.round(100 * AUTO.min.quality)}%, form ${Math.round(100 * AUTO.min.form)}%, after ${AUTO.n0}) is flagged, and still applied. Details shows the disagreements with the agent's note and the photo metrics. Once every ${AUTO.retest} photos, a <b>Retest</b>: a photo you rated, blind, to measure your own consistency (your first rating stays).</p>`,
+  cand: `<p>Every new candidate, one at a time, genera taking turns, the genus × view with the fewest game colonies far more often. The genera of the games (the ${ORG.slate}, Millepora, the bonus genera) come first: the other genera of the Coral Finder book (Key-only: in the Coral ID Key only) only once a source has no game candidate left, and only for Colony and Close-up (no corallite photos). Set quality and growth form, then add it to a view (keys 1 2 3), Reject (←), Skip (→) or Not this. Rejected photos stay candidates on their genus page. × excludes for good. Undo steps back.</p><p><b>Full cells</b>: a genus x view with ${CELL_MAX} colonies in the games is full (${CAP.sheet} for a Key-only genus, as many as its sheet and the Coral ID Key show). Its candidates wait outside the queue (the count under the sources; Show them brings them in) and come back when it drops below its cap. Your own photos are outside every cap: the cap counts the other observers' colonies, a full cell never holds yours back, the auto-sort adds your sure ones whatever the cap, and when they come up is weighed on your own colonies of their cell. Adding another observer's photo to a full view asks which colony it replaces: that colony's photos of the view stay on the genus sheet and leave the games (sheet only); or Add anyway.</p><p><b>Auto</b>: at each load, what the candidate pass is sure of is done for you in the draft (Publish sends it): the best photo of its observation in its view, Fair or Good, is added with its view, quality, growth form and crop (up to the cap); near-duplicates, several corals and Poor photos are rejected, unusable ones excluded. Photos it added carry an "auto" tag; the <b>Auto</b> chip after the toggles opens its line ("under" on the chip when a field is under its threshold); Details lists every auto decision with Undo (the photo comes back here for good). About 1 in 20 sure photos comes up as a <b>Check</b> instead, blind: your answer is compared with the agent's (shown after). Removing an auto-added photo on its genus page counts as rejecting it. Agreement per field (keep, view, quality, growth form) over the last ${AUTO.win} checks and corrections, in the order you made them: a field under its threshold (keep ${Math.round(100 * AUTO.min.keep)}%, view ${Math.round(100 * AUTO.min.view)}%, quality ${Math.round(100 * AUTO.min.quality)}%, form ${Math.round(100 * AUTO.min.form)}%, after ${AUTO.n0}) is flagged, and still applied. Details shows the disagreements with the agent's note and the photo metrics. Once every ${AUTO.retest} photos, a <b>Retest</b>: a photo you rated, blind, to measure your own consistency (your first rating stays).</p>`,
   health: `<p>How the app is working for players, from the answers already logged (most players never send feedback). Anonymous ids only, counts, no names. Every account counts, yours too.</p>
     <p><b>Photos everyone misses.</b> Counted on players, not answers (one player missing the same photo again and again is not everyone): photos answered by ${HEALTH.PL_MIN} players or more, ${HEALTH.PL_MISS} or more of whom, and a majority, miss it (under ${Math.round(HEALTH.PL_LOW * 100)}% of their own answers on it right), and either shown in ${HEALTH.PH_MIN} answers or more with under ${Math.round(HEALTH.PH_LOW * 100)}% right or clearly harder than the other photos of their genus (<b>harder than its genus</b>: a difficulty at least ${HEALTH.PH_FAR} above the median of their genus's rated photos on the photo Elo scale, with ${HEALTH.PH_MIN}+ rated answers). They may be mislabelled, show another coral, or be bad photos: click to enlarge, the genus name opens its page. Right % and answers count every answer that showed the photo; then the players who miss it out of those who answered it; then how many starting players recognise it (hover it for the raw difficulty and its gap to the genus median).</p>
     <p><b>Genera that don't take off.</b> Per slate genus, from the answers where it was shown: players who met it, the median of their right rates on it, and Stuck = players with ${HEALTH.G_MIN}+ answers on it still under ${Math.round(HEALTH.G_LOW * 100)}% over their last ${HEALTH.G_MIN} (out of the players with ${HEALTH.G_MIN}+ answers). Most stuck first.</p>`,
@@ -7403,19 +7403,31 @@ const cellView = (n, p) => {
   const v = p.vg || p.view;
   return v === 'medium' && lv(n) === 2 ? 'wide' : v;
 };
-// Only photos that can enter the games count against the cap: a several-corals one never does.
+// Only photos that can enter the games count against the cap: a several-corals one never does, nor one of Pierre's own
+// (ownBonus: outside every cap, so the cap counts the other observers' colonies, covOf cap).
 const gameable = p => !p.multi;
 const cellFull = (n, w, o) => {
   const c = covOf(n, w);
-  return c.obs >= capOf(n) && !(o && c.L.some(q => q.o === o));
+  return c.cap >= capOf(n) && !(o && c.L.some(q => q.o === o));
 };
 const srcOk = (p, s) => s === 'all' || origin(p) === s;
-// Order: random, but genus x view cells with few photos come up more often, so the gaps for the games fill first. Each
-// candidate's weight is 1 / (1 + game colonies the genus already has in its view, covOf as on the Coverage page)^3,
-// cubed so the genera that really lack photos weigh much more (of the first 50 of All, 30 from cells of 0-2 colonies, 2
-// from cells of 8+): its guessed view (vg, Claude's guess from the photo), else the genus's emptiest view; x3 when it
-// completes a colony already in games at another zoom. Weighted random draw (key -ln(u) / w, u fixed per photo and per
-// device), then no two of the same genus in a row when it can be avoided.
+// Pierre's own candidates (own, iNat user ppericard) are a bonus outside every cap (rule P1,
+// docs/decisions/2026-12-09-own-photos-bonus.md): his photos in play count in no cell's cap (covOf cap, cellFull,
+// viewRoom), so the other observers fill each cap as if his were not there, and his are never limited by it: a full cell
+// never holds his candidates back, adding one never asks which colony it replaces, and the auto-sort adds his sure ones
+// whatever the cap. Two pools: in the queue's weight, his candidates count his own colonies of the cell, the others'
+// the other observers' (candQueue).
+const ownBonus = p => !!p.own;
+// Order: random, but the cells (a unit x view: here a genus x view) with few photos come up more often, so the gaps for
+// the games fill first. Each candidate's weight is 1 / (1 + game colonies its unit already has in its view, covOf as on
+// the Coverage page)^3, cubed so the units that really lack photos weigh much more (of the first 50 of All, 30 from cells
+// of 0-2 colonies, 2 from cells of 8+): its guessed view (vg, Claude's guess from the photo), else the unit's emptiest
+// view; x3 when it completes a colony already in games at another zoom. Weighted random draw (key -ln(u) / w, u fixed per
+// photo and per device), then no two of the same unit in a row when it can be avoided.
+// Pierre's own candidates are outside the room (ownBonus): the same formula, but the colonies counted are his own photos
+// in play in that cell (his pool's fill, its need measured within it), the other observers' candidates the other
+// observers' colonies (covOf cap: his count in no cap), and a full cell never holds his back. Nothing
+// else about them differs: their judged weight (jw) and the colony they complete (x3) count as anyone's.
 // Game genera first (isGame): the candidates of a Key-only genus come after every candidate of a game genus of the
 // source, in their own weighted draw, and only in its Colony and Close-up views (capViews): one guessed to be a
 // corallite photo (vg macro) is not proposed.
@@ -7502,10 +7514,14 @@ function autoPlan(checks = false) {
   return plan;
 }
 // Each genus x view's room under its cap (capOf), its colonies counted as the Coverage page counts them (covOf). A candidate
-// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule).
+// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule). The colonies are
+// those toward the cap (autosort.js towardTarget: never Pierre's own, which cellRoom always fits).
 function viewRoom() {
   return cellRoom(
-    (n, v) => covOf(n, v).L.map(q => q.o || q.f),
+    (n, v) =>
+      covOf(n, v)
+        .L.filter(towardTarget)
+        .map(q => q.o || q.f),
     capOf,
     (n, v, p) => poolOk(n, v, adoptedOf(p, v)),
     (n, v, p) => viewOf(n, adoptedOf(p, v))
@@ -7516,10 +7532,9 @@ function autoRun() {
   const plan = autoPlan().map(x => ({...x, check: autoCheck(x.p.f)}));
   if (!plan.length) return null;
   // Each cell fills up to its cap (capOf, colonies): the nearest first (Dauin, the Philippines, abroad: the photo's loc),
-  // whoever took it (rule P1: no source priority, Pierre's own included, so his Fair photo never takes the last slot
-  // ahead of another observer's Good one), then Good before Fair, then the sharper one (data/metrics.json, a tie-breaker
+  // whoever took it (rule P1: no source priority), then Good before Fair, then the sharper one (data/metrics.json, a tie-breaker
   // only), then an open licence before CC BY-NC (core.js rightsRank, the last tie-break), then a fixed order. The adds
-  // that do not fit wait in their full cell, as candidates.
+  // that do not fit wait in their full cell, as candidates. Pierre's own take no room and always fit (cellRoom, viewRoom).
   const sh = p => (METRICS[p.f] || [0])[0],
     near = p => ({dauin: 0, ph: 1})[p.loc] ?? 2;
   plan.sort(
@@ -7970,14 +7985,16 @@ const uOf = f => {
 function candQueue(src) {
   const N = {},
     O = {},
-    cnt = (n, w) => {
+    M = {},
+    cnt = (n, w, own = false) => {
       const k = n + '|' + w;
       if (!(k in N)) {
         const c = covOf(n, w);
-        N[k] = c.obs;
+        N[k] = c.cap;
         O[k] = new Set(c.L.map(q => q.o).filter(Boolean));
+        M[k] = new Set(c.L.filter(ownBonus).map(q => q.o || q.f)).size;
       }
-      return N[k];
+      return own ? M[k] : N[k];
     };
   // A Check is drawn like a candidate nobody judged (weight 1): the pass's verdict must not decide when it comes up.
   const weight = (n, p, chk) => {
@@ -7986,8 +8003,12 @@ function candQueue(src) {
     if (v === 'medium' && lv(n) === 2) v = 'wide';
     // A candidate from a colony already in games at another zoom counts 3x: game questions only
     // show views of one colony, so completing a colony adds a several-zoom question.
-    const sib = p.o && vs.some(w => w !== v && (cnt(n, w), O[n + '|' + w].has(p.o))) ? 3 : 1;
-    return ((chk ? 1 : jw(p)) * sib) / Math.pow(1 + (vs.includes(v) ? cnt(n, v) : Math.min(...vs.map(w => cnt(n, w)))), 3);
+    const sib = p.o && vs.some(w => w !== v && (cnt(n, w), O[n + '|' + w].has(p.o))) ? 3 : 1,
+      // The room factor: the colonies of the candidate's cell; for Pierre's own (ownBonus), his own colonies in that
+      // cell, his bonus being a pool apart whose need is measured within it.
+      own = ownBonus(p),
+      c = vs.includes(v) ? cnt(n, v, own) : Math.min(...vs.map(w => cnt(n, w, own)));
+    return ((chk ? 1 : jw(p)) * sib) / Math.pow(1 + c, 3);
   };
   const L = [];
   Object.keys(DATA.gen).forEach(n => {
@@ -7999,7 +8020,10 @@ function candQueue(src) {
       const v = cellView(n, p);
       if (v && VIEWS.some(x => x[0] === v) && !vs.includes(v)) return;
       const full =
-          gameable(p) && VIEWS.some(x => x[0] === v) && (cnt(n, v), N[n + '|' + v] >= capOf(n) && !(p.o && O[n + '|' + v].has(p.o))),
+          !ownBonus(p) &&
+          gameable(p) &&
+          VIEWS.some(x => x[0] === v) &&
+          (cnt(n, v), N[n + '|' + v] >= capOf(n) && !(p.o && O[n + '|' + v].has(p.o))),
         // The auto-sort (autoRun): a Check waiting for the admin always comes up (full cell or set aside, it is the
         // admin's to answer); an auto decision undone, or a sure judgment the metrics contradict (p.mf), is never set aside.
         ax = aOf(p.f),
@@ -8112,7 +8136,10 @@ function renderRepl() {
   }
   const feat = new Set(rowOf(n, w).feat.map(x => x.f)),
     by = {};
-  covOf(n, w).L.forEach(q => (by[q.o || q.f] = by[q.o || q.f] || []).push(q));
+  // Only the colonies the cap counts can be retired for room: never one of Pierre's own (ownBonus).
+  covOf(n, w)
+    .L.filter(q => !ownBonus(q))
+    .forEach(q => (by[q.o || q.f] = by[q.o || q.f] || []).push(q));
   const cols = retireOrder(
       n,
       w,
@@ -8247,7 +8274,7 @@ const CAND_BUILD = {
       },
       add(Q, c, w) {
         const {p, n, chk} = c;
-        if (gameable(p) && cellFull(n, w, p.o)) {
+        if (gameable(p) && !ownBonus(p) && cellFull(n, w, p.o)) {
           CREPL = {n, f: p.f, w};
           return render();
         }
@@ -10227,9 +10254,13 @@ function poolOk(n, v, p) {
 function gamePool(n, v) {
   return photos(n).filter(p => poolOk(n, v, p));
 }
+// A coverage cell, the one constructor of every Coverage tab's cells (Games: covOf; Sheets & ID Key: renderKcov): its
+// photos L, n of them; of the photos that count for the tab (counted: all, or Sheets & ID Key's good ones), obs the
+// colonies, display only, and cap those toward the cell's cap and levels (autosort.js towardObs: never Pierre's own),
+// what every comparison with a cap, a level, a gap or a thinness order reads.
+const covCell = (L, counted = L) => ({n: L.length, obs: new Set(counted.map(p => p.o || p.f)).size, cap: towardObs(counted), L});
 function covOf(n, v) {
-  const L = gamePool(n, v);
-  return {n: L.length, obs: new Set(L.map(p => p.o || p.f)).size, L};
+  return covCell(gamePool(n, v));
 }
 // Photos of a genus x view left out of the game pool, by reason: what isn't counted and why.
 // Short label in the cell, long one in the cell's tooltip.
@@ -10256,7 +10287,8 @@ function covOff(n, v, long) {
       : '';
 }
 // 0 none, 1 thin (1-2 colonies), 2 short (3-4), 3 fair (5-7), 4 well covered (8+). Thin = level 0 or 1.
-const covLvl = c => COV.filter(k => c.obs >= k).length;
+// The level of a cell (thin, rich: the colours, the counts, Where to look), on the colonies toward a target (covOf cap).
+const covLvl = c => COV.filter(k => c.cap >= k).length;
 // Views a genus has in games: 2-level genera have no Closer view.
 const covViews = n => VIEWS.filter(([v]) => !(lv(n) === 2 && v === 'medium'));
 // Views a genus takes candidates in, under its cap (capOf): every view of a game genus; Colony and Close-up only for a
@@ -10300,7 +10332,7 @@ const colSort = (st, R) => {
     const x = a.cells[i],
       y = b.cells[i];
     if (!x || !y) return !x - !y || a.i - b.i;
-    return d * (x.obs - y.obs || x.n - y.n) || a.i - b.i;
+    return d * (x.cap - y.cap || x.n - y.n) || a.i - b.i;
   });
 };
 const colTh = st =>
@@ -10347,7 +10379,7 @@ function covAfter() {
 function covX(n) {
   const T = isGame(n) ? COV[COV.length - 1] : capOf(n),
     A = covAfter(),
-    V = capViews(n).map(([v]) => ({v, now: covOf(n, v).obs, after: A(n, v)})),
+    V = capViews(n).map(([v]) => ({v, now: covOf(n, v).cap, after: A(n, v)})),
     short = k => V.reduce((s, x) => s + Math.max(0, T - x[k]), 0),
     gap = short('after');
   return {
@@ -10358,7 +10390,7 @@ function covX(n) {
     ),
     gap,
     now: short('now'),
-    lvl: gap ? covLvl({obs: Math.min(...V.map(x => x.after))}) : COV.length,
+    lvl: gap ? covLvl({cap: Math.min(...V.map(x => x.after))}) : COV.length,
     why: V.map(x => `${label(n, x.v)} ${Math.max(0, T - x.after)}`).join(' · ')
   };
 }
@@ -10373,8 +10405,8 @@ function covFlatPage() {
       n,
       i,
       cells,
-      min: Math.min(...live.map(c => c.obs)),
-      max: Math.max(...live.map(c => c.obs)),
+      min: Math.min(...live.map(c => c.cap)),
+      max: Math.max(...live.map(c => c.cap)),
       all: live.flatMap(c => c.L),
       // Candidates by source (Dauin, Philippines and Pierre's own at least).
       cand: pending(n).length,
@@ -10405,7 +10437,7 @@ function covFlatPage() {
     rich = R.reduce((s, r) => s + r.cells.filter(c => c && covLvl(c) === 4).length, 0);
   const cell = (r, c, v) =>
     c
-      ? `<td class="cov-c cov-${covLvl(c)}${c.obs > CELL_MAX ? ' cov-over' : c.obs === CELL_MAX ? ' cov-full' : ''}" title="${c.obs > CELL_MAX ? `Over the cap of ${CELL_MAX} colonies · ` : c.obs === CELL_MAX ? `Full (${CELL_MAX} colonies) · ` : ''}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} colon${c.obs === 1 ? 'y' : 'ies'}${(o => (o ? ` · not counted: ${esc(o)}` : ''))(covOff(r.n, v, true))}"><b>${c.n}</b>${c.obs < c.n ? `<small>${c.obs}</small>` : ''}${(o => (o ? `<span class="cov-off">${o}</span>` : ''))(covOff(r.n, v))}</td>`
+      ? `<td class="cov-c cov-${covLvl(c)}${c.cap > CELL_MAX ? ' cov-over' : c.cap === CELL_MAX ? ' cov-full' : ''}" title="${c.cap > CELL_MAX ? `Over the cap of ${CELL_MAX} colonies · ` : c.cap === CELL_MAX ? `Full (${CELL_MAX} colonies) · ` : ''}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} colon${c.obs === 1 ? 'y' : 'ies'} in the games, ${c.cap} toward the levels and the cap (your own are outside it)${(o => (o ? ` · not counted: ${esc(o)}` : ''))(covOff(r.n, v, true))}"><b>${c.n}</b>${c.obs < c.n ? `<small>${c.obs}</small>` : ''}${(o => (o ? `<span class="cov-off">${o}</span>` : ''))(covOff(r.n, v))}</td>`
       : '<td class="cov-c cov-na">–</td>';
   const bar = r =>
     ORIGINS.map(([o, t]) => {
@@ -10420,7 +10452,7 @@ function covFlatPage() {
   const top = `<div class="cov-look" id="cov-look"></div>
     <div class="adm-filter cov-head"><span class="adm-qseg adm-lvseg" role="group" aria-label="Order">${seg.map(([k, t, h]) => `<button type="button" data-co="${k}" title="${h}" aria-pressed="${!COVS.col && COV_ORDER === k}">${t}</button>`).join('')}</span>
       <span class="cov-key" aria-label="Colonies"><span class="cov-c cov-0">0</span>${COV.map((k, i) => `<span class="cov-c cov-${i + 1}">${COV[i + 1] ? (COV[i + 1] - 1 > k ? `${k}–${COV[i + 1] - 1}` : k) : k + '+'}</span>`).join('')}</span>
-      <b class="${thin ? 'warnc' : ''}" title="Cells with 0-2 colonies">${thin} thin</b><b title="Cells at the cap of ${CELL_MAX} colonies or over: their candidates wait outside the swiper">${R.reduce((s, r) => s + r.cells.filter(c => c && c.obs >= CELL_MAX).length, 0)} full</b>${(k => (k ? `<b class="warnc" title="Cells over the cap of ${CELL_MAX} colonies (added anyway): orange outline below; adding to a full cell suggests a colony to retire">⚠ ${k} over the cap</b>` : ''))(R.reduce((s, r) => s + r.cells.filter(c => c && c.obs > CELL_MAX).length, 0))}<b class="cov-rich" title="Cells with 8+ colonies">${rich} at 8+</b></div>
+      <b class="${thin ? 'warnc' : ''}" title="Cells with 0-2 colonies">${thin} thin</b><b title="Cells at the cap of ${CELL_MAX} colonies or over: their candidates wait outside the swiper">${R.reduce((s, r) => s + r.cells.filter(c => c && c.cap >= CELL_MAX).length, 0)} full</b>${(k => (k ? `<b class="warnc" title="Cells over the cap of ${CELL_MAX} colonies (added anyway): orange outline below; adding to a full cell suggests a colony to retire">⚠ ${k} over the cap</b>` : ''))(R.reduce((s, r) => s + r.cells.filter(c => c && c.cap > CELL_MAX).length, 0))}<b class="cov-rich" title="Cells with 8+ colonies">${rich} at 8+</b></div>
     <details class="cov-legend"><summary>Legend</summary><dl>
       <dt><b>9</b></dt><dd>photos of the genus in the games, for this view</dd>
       <dt><small>6</small></dt><dd>colonies they come from, when fewer than photos (several photos of one colony count once)</dd>
@@ -10488,7 +10520,7 @@ function lookBanner() {
     return statsNeeds(el);
   }
   const VO = {wide: 0, medium: 1, macro: 2, zoom: 3},
-    L = (NEEDS = needsOf()).slice().sort((a, b) => b.sc - a.sc || a.c.obs - b.c.obs || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v]);
+    L = (NEEDS = needsOf()).slice().sort((a, b) => b.sc - a.sc || a.c.cap - b.c.cap || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v]);
   el.innerHTML = L.length
     ? `<div class="cov-lookb"><a class="cov-lookt" href="#${esc(ASUBJ.hash)}inbox/coverage/games?look=all" title="Where to look for photos: the full list">Where to look</a>${L.slice(
         0,
@@ -10515,10 +10547,11 @@ function renderKcov() {
     const cells = covViews(n).length
       ? VIEWS.map(([v]) =>
           covViews(n).some(x => x[0] === v)
-            ? (L => {
-                const good = L.filter(p => qOf(p.f) >= 2);
-                return {n: L.length, obs: new Set(good.map(p => p.o || p.f)).size, L};
-              })(pool.filter(p => viewOf(n, p) === v))
+            ? (L =>
+                covCell(
+                  L,
+                  L.filter(p => qOf(p.f) >= 2)
+                ))(pool.filter(p => viewOf(n, p) === v))
             : null
         )
       : [];
@@ -10546,7 +10579,7 @@ function renderKcov() {
       cand: pending(n).length,
       cby: pending(n).reduce((o, p) => ((o[origin(p)] = (o[origin(p)] || 0) + 1), o), {}),
       cells,
-      min: live.length ? Math.min(...live.map(c => c.obs)) : 0,
+      min: live.length ? Math.min(...live.map(c => c.cap)) : 0,
       tot: pool.length,
       forms,
       sp,
@@ -10565,7 +10598,7 @@ function renderKcov() {
   // when full or over it, as on Game coverage.
   const capCell = (n, v) => {
     if (isGame(n) || !capViews(n).some(x => x[0] === v)) return ['', ''];
-    const k = covOf(n, v).obs,
+    const k = covOf(n, v).cap,
       cap = capOf(n);
     return k > cap
       ? [' cov-over', `Over the cap of ${cap} colonies (${k}) · `]
@@ -10575,7 +10608,7 @@ function renderKcov() {
   };
   const cell = (r, c, v) =>
     c
-      ? `<td class="cov-c cov-${covLvl(c)}${capCell(r.n, v)[0]}" title="${capCell(r.n, v)[1]}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} good colon${c.obs === 1 ? 'y' : 'ies'}"><b>${c.n}</b><small>${c.obs} good</small></td>`
+      ? `<td class="cov-c cov-${covLvl(c)}${capCell(r.n, v)[0]}" title="${capCell(r.n, v)[1]}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} good colon${c.obs === 1 ? 'y' : 'ies'}, ${c.cap} toward the cap (your own are outside it)"><b>${c.n}</b><small>${c.obs} good</small></td>`
       : '<td class="cov-c cov-na">–</td>';
   const seg = (k, L) =>
     `<span class="adm-qseg adm-lvseg" role="group">${L.map(([v, t]) => `<button type="button" data-fc="${k}" data-v="${v}" aria-pressed="${KCOV[k] === v && !(k === 'order' && KCOV.col)}">${t}</button>`).join('')}</span>`;
@@ -13101,12 +13134,12 @@ function needsOf() {
       const c = covOf(n, v),
         why = [];
       let sc = 0;
-      if (c.obs < 3) {
-        why.push(['few', `${c.obs} colon${c.obs === 1 ? 'y' : 'ies'}`]);
-        sc += 4 - c.obs;
+      if (c.cap < 3) {
+        why.push(['few', `${c.cap} colon${c.cap === 1 ? 'y' : 'ies'}`]);
+        sc += 4 - c.cap;
       }
-      const good = new Set(c.L.filter(p => qOf(p.f) >= 2).map(p => p.o || p.f)).size;
-      if (c.obs >= 3 && good < 3) {
+      const good = towardObs(c.L.filter(p => qOf(p.f) >= 2));
+      if (c.cap >= 3 && good < 3) {
         why.push(['good', `${good} good colon${good === 1 ? 'y' : 'ies'}`]);
         sc += 1;
       }
@@ -13137,7 +13170,7 @@ function needsOf() {
         sc += 1;
       }
       const mx = Object.entries(MX[n] || {}).sort((a, b) => b[1] - a[1])[0];
-      if (v === 'macro' && mx && mx[1] >= 3 && c.obs < 5) {
+      if (v === 'macro' && mx && mx[1] >= 3 && c.cap < 5) {
         why.push(['mix', `taken for ${unameT(mx[0])} ×${mx[1]}`]);
         sc += 1;
       }
@@ -13208,13 +13241,13 @@ function needsBody() {
   const base = NEEDS.filter(o => (SF.nv === 'all' || o.v === SF.nv) && (!q || o.n.toLowerCase().includes(q)));
   const has = k => o => o.why.some(w => w[0] === k),
     L = SF.nk ? base.filter(has(SF.nk)) : base.slice();
-  const K = {n: o => o.n, v: o => VO[o.v], c: o => o.c.obs, sc: o => o.sc},
+  const K = {n: o => o.n, v: o => VO[o.v], c: o => o.c.cap, sc: o => o.sc},
     f = K[SF.ns] || K.sc,
     d = SF.nd === 'asc' ? 1 : -1;
   L.sort((a, b) => {
     const x = f(a),
       y = f(b);
-    return (x < y ? -1 : x > y ? 1 : 0) * d || b.sc - a.sc || a.c.obs - b.c.obs || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v];
+    return (x < y ? -1 : x > y ? 1 : 0) * d || b.sc - a.sc || a.c.cap - b.c.cap || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v];
   });
   const card = (k, t, n) =>
     `<button type="button" data-nk="${k}" aria-pressed="${SF.nk === k}"${n ? '' : ' class="zero"'}><b>${n}</b><span>${t}</span></button>`;
@@ -13225,7 +13258,7 @@ function needsBody() {
     .join('')}</div>
     <div class="adm-tscroll"><table class="adm-tbl adm-needs"><thead><tr>${th('n', 'Genus')}${th('v', 'View')}${th('c', 'Colonies')}${th('sc', 'Why')}</tr></thead><tbody>
     ${L.map(
-      o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}">${uname(o.n)}</a></td><td>${esc(o.vt)}</td><td class="n">${o.c.obs}</td>
+      o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}">${uname(o.n)}</a></td><td>${esc(o.vt)}</td><td class="n">${o.c.cap}</td>
       <td>${o.why.map(([k, t, raw, h]) => `<span class="adm-why w-${k}${SF.nk === k ? ' on' : ''}" title="${esc(T[k] + (raw ? ` · ${raw}` : ''))}">${h || esc(t)}</span>`).join(' ')}</td></tr>`
     ).join('')}</tbody></table>${L.length ? '' : '<p class="note">None.</p>'}</div>`;
   const save = () => {

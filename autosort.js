@@ -123,13 +123,15 @@
     return s;
   }
   // The room of each genus x view under its cap, as the auto-sort fills it (admin.js autoRun, and the Gap column's
-  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now, cap(n) its cap (admin.js capOf).
+  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now that count toward its cap
+  // (towardTarget), cap(n) its cap (admin.js capOf).
   // fits(n, v, p): true when photo p goes in, its colony counted once (a photo of a colony already there adds none; one the
   // games would not draw, ok(n, v, p) false, takes no room); false when the cell is full. ok is the game pool's own rule
   // for the photo as adopted (admin.js poolOk); by default only a several-corals photo is left out. where(n, v, p): the
   // cell the games hold the photo in once it is added to view v (admin.js viewOf on the adopted photo: a move the admin made
   // on it stays), v by default; the room is looked for and taken there. after(n, v): the colonies the cell holds once every
-  // photo that fitted is in.
+  // photo that fitted is in, toward the cap: a photo that does not count (towardTarget: Pierre's own) always fits and
+  // takes no room.
   function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v) {
     const room = {},
       at = (n, v) => {
@@ -139,7 +141,7 @@
     return {
       fits(n, v, p) {
         v = where(n, v, p);
-        if (!ok(n, v, p)) return true;
+        if (!ok(n, v, p) || !towardTarget(p)) return true;
         const r = at(n, v),
           o = p.o || p.f;
         if (r.has(o)) return true;
@@ -220,6 +222,15 @@
   // A subject with a target of its own (core.js SUBJECTS admin target: the sea slugs' game cap) has it on every species
   // record the admin reads (treeSpeciesOf tgt).
   const treeTarget = sp => (sp && sp.tgt > 0 ? sp.tgt : sp && sp.wink ? TREET.wink : sp && sp.cs ? TREET.top : TREET.obs);
+  // The count toward a target, every subject's (rule S1), the one source of every quantity compared with a target, a cap
+  // or a level: in play, waiting, projected after the auto-sort, the coverage and its gaps, ✓ Validated, Where to look,
+  // Needs photos, the cells' caps and the auto-sort's room (admin.js covOf cap, cellRoom, treeRun, treeQueue, treeNeeds,
+  // treeCov, treeAfter, treeLook), and tools/fish_game.py target_counts, pinned to the same case by
+  // tests/fixtures-own-target.json. A photo counts unless it is Pierre's own (own), a bonus outside every target (rule P1,
+  // docs/decisions/2026-12-09-own-photos-bonus.md); towardObs, the distinct observations (colonies) of photos L that
+  // count. Nothing compares a raw observation count with a target; a raw total is display only.
+  const towardTarget = p => !!p && !p.own,
+    towardObs = L => new Set((L || []).filter(towardTarget).map(p => p.o || p.f)).size;
   function treeParse(code) {
     const m = /^([?-]?)([abr])([tepc]*)(?:@([0-9a-z]+))?$/.exec(code || '');
     if (!m || (m[3] && (m[2] === 'r' || m[1] === '?')) || (m[2] === 'b' && m[1] === '?')) return null;
@@ -366,15 +377,18 @@
         rightsRank(a.p) - rightsRank(b.p) ||
         (a.p.f < b.p.f ? -1 : 1)
     );
-    const obsOf = {};
-    Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && (obsOf[p.f] = p.o || p.f)));
+    const byF = {};
+    Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && (byF[p.f] = p)));
+    // Only what counts toward the target holds room (towardTarget): Pierre's own adds hold none, and his sure adds
+    // always fit.
     const room = {};
     // In play as the swiper counts it (treePhotoOn): a photo moved with Not this and added to its new species counts there
     // (treeKeepOf reads its first species, where it is a reject). An add with other species one could take for its subject
     // (core.js treeOther) is out of play, so it holds no room.
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treeInPlay(F, f, sid, sug)) return;
-      (room[sid] = room[sid] || new Set()).add(obsOf[f] || f);
+      const p = byF[f] || {f};
+      if (!treeInPlay(F, f, sid, sug) || !towardTarget(p)) return;
+      (room[sid] = room[sid] || new Set()).add(p.o || f);
     });
     const N = {...F, add: {...(F.add || {})}, seen: {...(F.seen || {})}},
       L = {...((F.auto || {})[day] || {})},
@@ -405,14 +419,15 @@
       if (s.keep === 'add') {
         const r = (room[sid] = room[sid] || new Set()),
           o = p.o || f,
-          fit = r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
+          counts = towardTarget(p),
+          fit = !counts || r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
         if (!fit && !back) return R.full++;
         if (back) {
           delete N.seen[f];
           R.back++;
         } else R.add++;
         if (!fit) return (L[f] = 'b');
-        r.add(o);
+        if (counts) r.add(o);
         N.add[f] = sid;
         const c = treeCopy({...p, f}, {jt: s.tags, ph: s.phase}, F);
         L[f] = (back ? 'b' : 'a') + put('tags', f, c.tags) + put('ease', f, s.ease) + put('phase', f, c.phase) + put('crop', f, s.crop);
@@ -450,7 +465,8 @@
       f => byF[f] || {f},
       treeGameIn(plays, {...(cur || {}), fish: N})
     ).play;
-    return Object.fromEntries(Object.entries(play).map(([sid, L]) => [sid, new Set(L.map(p => p.o || p.f)).size]));
+    // Toward the target (towardObs): the projection compared with it, as the count now is.
+    return Object.fromEntries(Object.entries(play).map(([sid, L]) => [sid, towardObs(L)]));
   }
   // The photos each tree species holds in play, as the admin reads a draft F (admin.js fuData, and the Gap's treeAfter on the
   // draft the run writes: the one function, so the two cannot count differently): the adds in play (treeInPlay: the one
@@ -647,12 +663,17 @@
   // (treeTarget), phase (ph) and four marks:
   // - chk: a Check waiting for the admin's answer (shown blind; never full nor set aside);
   // - full: its species is at its target and the photo would add an observation: the swiper stops there (docs/ROADMAP.md
-  //   "stop at target"), shown on demand;
+  //   "stop at target"), shown on demand; the target counts the other observers' observations in play (others), never
+  //   Pierre's own, and his candidates are never full (rule P1, REE-412);
   // - aside: the pass is sure it goes (treeSure reject) and the auto-sort did not apply it (keep off): shown on demand;
   // - nph: it shows a phase none of its species' photos in play shows.
   // Order: the thinnest species first (in play / target, then the fewest in play), its photos together; within a
   // species the missing phases, then best, alt, not judged, dup, then the easiest, then a reference photo (flag r), then
-  // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo.
+  // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo. The thinnest species
+  // is the queue's weighting by units (the corals' candQueue weighs its cells the same way), at the species, the unit the
+  // target counts. Pierre's own candidates are outside the room (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they rank by
+  // the same thinness, counted on his own observations in play for the species (his pool's fill, its need measured
+  // within it), so a species at its target never holds them back; the rest of the order is anyone's. The queue's order only: the auto-sort's own target (treeRun) is unchanged (rule A1).
   const TREEK = {best: 0, alt: 1, dup: 3};
   function treeQueue(cands, sug, species, F, game) {
     F = F || {};
@@ -669,6 +690,15 @@
       const ph = treePhase(byF[f] || {f}, sug[f], F);
       if (ph) (shows[sid] = shows[sid] || new Set()).add(ph);
     });
+    // The photos in play per species (as treePlay counts them): toward the target, those that count (towardObs); his
+    // pool's fill, his own.
+    const inPlay = {},
+      putIn = (sid, p) => (inPlay[sid] = inPlay[sid] || []).push(p);
+    Object.entries(F.add || {}).forEach(([f, sid]) => {
+      if (treeInPlay(F, f, sid, sug)) putIn(sid, byF[f] || {f});
+    });
+    (game || []).forEach(p => p && p.sp && putIn(p.sp, p));
+    const mineOf = sid => new Set((inPlay[sid] || []).filter(p => !towardTarget(p)).map(p => p.o || p.f)).size;
     // Photos the game already plays by itself (the sure candidates) are not offered again, but for a blind Check.
     const playing = new Set((game || []).map(p => treePid(p.f)));
     Object.entries(cands || {}).forEach(([orig, L]) =>
@@ -678,6 +708,8 @@
         if (st) return;
         if (playing.has(treePid(p.f)) && !(I[p.f] && I[p.f].d.check && !treeKeepOf(F, p.f))) return;
         const inP = play[sid] || new Set(),
+          // The target counts what counts toward it (towardObs): his are outside it.
+          others = towardObs(inPlay[sid]),
           target = treeTarget((species || {})[sid]),
           x = I[p.f],
           chk = !!(x && x.d.check && !treeKeepOf(F, p.f)),
@@ -690,17 +722,21 @@
           p,
           j,
           n: inP.size,
+          others,
           target,
           chk,
           ph,
           ...(sid !== orig ? {from: orig} : {}),
           nph: !!ph && !(shows[sid] || new Set()).has(ph),
-          full: !chk && inP.size >= target && !inP.has(p.o || p.f),
+          full: !chk && !p.own && others >= target && !inP.has(p.o || p.f),
           aside: !chk && !und && !!s && s.keep === 'reject'
         });
       })
     );
-    const k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
+    // The room term, one pool each: the other observers' observations its species has in play; for Pierre's own, his own
+    // of them (his pool's fill).
+    const room = x => (x.p.own ? mineOf(x.sid) : x.others),
+      k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
       ref = x =>
         x.j &&
         String(x.j.jt || '')
@@ -710,8 +746,8 @@
           : 0;
     return out.sort(
       (a, b) =>
-        a.n / a.target - b.n / b.target ||
-        a.n - b.n ||
+        room(a) / a.target - room(b) / b.target ||
+        room(a) - room(b) ||
         (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0) ||
         b.nph - a.nph ||
         k(a) - k(b) ||
@@ -1159,7 +1195,7 @@
     const out = [],
       sids = ((t && t.species) || []).filter(s => species[s] && !species[s].out),
       all = sids.flatMap(s => play[s] || []),
-      under = sids.filter(s => new Set((play[s] || []).map(p => p.o || p.f)).size < treeTarget(species[s])).length,
+      under = sids.filter(s => towardObs(play[s]) < treeTarget(species[s])).length,
       easy = all.filter(p => ((F.ease || {})[p.f] || (j(p.f) || {}).e || 0) >= 4).length,
       shown = new Set(all.map(p => treePhase(p, j(p.f), F)));
     if (!all.length) out.push('No photo in play');
@@ -1278,7 +1314,7 @@
       spRow = (sid, fam) => {
         const L = play[sid] || [],
           s = species[sid] || {},
-          obs = new Set(L.map(p => p.o || p.f)).size,
+          obs = towardObs(L),
           tgt = treeTarget(s),
           W = waiting[sid] || [],
           seen = new Set(L.map(p => p.o || p.f)),
@@ -1299,8 +1335,8 @@
           ref: L.filter(isRef).length,
           ph: [...new Set(L.map(p => treePhase(p, j(p.f), F)).filter(Boolean))],
           wait: W.length,
-          // the observations the waiting candidates would add (one observation counts once)
-          waitObs: new Set(W.map(p => p.o || p.f).filter(o => !seen.has(o))).size,
+          // the observations the waiting candidates would add toward the target (towardObs; one observation counts once)
+          waitObs: towardObs(W.filter(p => !seen.has(p.o || p.f))),
           // the usable observations held near Dauin and Pierre's own (covObs: in play and waiting)
           ...covObs(L, W),
           need
@@ -1831,6 +1867,8 @@
     treeSure,
     TREET,
     treeTarget,
+    towardTarget,
+    towardObs,
     treeParse,
     treeIdx,
     treeKeepOf,

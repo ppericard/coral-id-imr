@@ -54,10 +54,14 @@ slugs' the `tree` builder's, in `admin-fish.js`:
 - Key-only genera get **no Corallites candidates** (`capViews`: Colony and Close-up only; a 2-level genus's macro view is
   its Close-up, so it stays): a candidate guessed macro (`vg`) is not proposed and the swiper has no + Corallites button
   for them; their macro photos already accepted stay (sheet, Coral ID Key).
-- **Order** inside each block: a weighted draw favouring genus × view cells with few game photos (weight
-  1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony; times the judging
-  pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
-  long runs of one genus; the shuffle seed in `reefid-admin-cseed`.
+- **Order** inside each block: a weighted draw favouring the cells (unit × view; for the corals, genus × view) with few
+  game photos (weight 1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony;
+  times the judging pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
+  long runs of one unit; the shuffle seed in `reefid-admin-cseed`. Pierre's own candidates are outside the room
+  (`ownBonus`, rule P1, REE-412): the same formula, but the count is his own colonies in play in that cell (his pool's
+  fill), the other observers' candidates counting the other observers' colonies (`covOf` `cap`), and his are never
+  `full`; their `jw` and ×3 count as anyone's. The fish and sea slugs' `treeQueue` does the same at the species: his
+  rows never `full`, their thinness counted on his own observations in play, the others' on the other observers'.
 - **Buttons only** (no swipe gesture: it misfires when zooming): ✕ Reject (`seen['cand:f']`, a reviewed mark; the
   photo stays a candidate on its genus page, tagged "rejected"), + Colony / Close-up / Corallites (adds it), Skip, Not
   this, × (titled Remove: the one Remove, `exclude`), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a
@@ -157,11 +161,18 @@ ranking as the full list, `needsOf()`); "All N" opens the full list there (`#inb
 `CAP.sheet` = 6 colonies, the most its sheet and the Coral ID Key show of a view, in its Colony and Close-up views
 (`capOf`, `capViews`).
 
+- **The cap counts the other observers' colonies** (`covOf` `cap`): Pierre's own photos in play are outside every cap
+  (rule P1, REE-412), and none limits his: `cellFull`, the full and over-the-cap counts, the auto-sort's room
+  (`viewRoom`, `autosort.js` `cellRoom`: his always fit and take no room) and the fish and sea slug targets leave his
+  out, through one shared count (`towardObs`: `treeRun`, `treeQueue`, `treeNeeds` and ✓ Validated, `treeCov`, the
+  Tree's Needs photos and headings); adding his photo never asks which colony it replaces, and his colonies are
+  never offered for retiring.
 - Full cells get a dark outline (orange over the cap), a "N full" count and, over the cap, a "⚠ N over the cap" count,
   also on the Games and Sheets & ID Key views, and ⚠ on the Coverage tab and on the Inbox group (`OVER`, `overCap()`); a
   Key-only genus's cells over its cap are counted on the Sheets & ID Key view and outlined there.
 - The swiper's full test (`cellFull`, `candQueue`) uses each genus's own cap: `candQueue` marks a candidate `full` when
-  its guessed view (`cellView`: `vg`, else its view) has `CELL_MAX` colonies and its colony is not one of them; full ones
+  its guessed view (`cellView`: `vg`, else its view) has `CELL_MAX` colonies of the other observers and its colony is
+  not one of them, never one of Pierre's own (`ownBonus`); full ones
   leave the queue (a line counts them, "Show them" brings them in for the tab, the subject's `cst()` `full`) and come back when the cell drops
   below.
 - **Adding to a full view** (`cellFull`) opens `renderRepl()`, semi-automatic for the most variety: one tile per colony

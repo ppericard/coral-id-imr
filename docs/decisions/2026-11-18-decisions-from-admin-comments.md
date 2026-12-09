@@ -47,3 +47,6 @@ Each line: the date, Pierre's words as written (French where he spoke French), w
 ## Consequences
 
 The code comments say what the code does now; who asked and when is here, in the docs listed above, or in git.
+
+Changed by: [2026-12-09-own-photos-bonus.md](2026-12-09-own-photos-bonus.md) (the 2026-11-01 weighting reads by units,
+any subject's, not genera; Pierre's own candidates are outside its room).

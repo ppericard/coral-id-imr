@@ -435,7 +435,7 @@ test('the Gap column and autoRun share one plan and one room (no second copy)', 
   assert.match(after, /viewRoom\(\)/, 'the Gap column: the same room and cap');
   assert.match(
     fnOf('viewRoom'),
-    /cellRoom\(\s*\(n, v\) => covOf\(n, v\)\.L\.map\(q => q\.o \|\| q\.f\),\s*capOf,\s*\(n, v, p\) => poolOk\(n, v, adoptedOf\(p, v\)\),\s*\(n, v, p\) => viewOf\(n, adoptedOf\(p, v\)\)\s*\)/
+    /cellRoom\(\s*\(n, v\) =>\s*covOf\(n, v\)\s*\.L\.filter\(towardTarget\)\s*\.map\(q => q\.o \|\| q\.f\),\s*capOf,\s*\(n, v, p\) => poolOk\(n, v, adoptedOf\(p, v\)\),\s*\(n, v, p\) => viewOf\(n, adoptedOf\(p, v\)\)\s*\)/
   );
   assert.match(fnOf('gamePool'), /photos\(n\)\.filter\(p => poolOk\(n, v, p\)\)/, 'the pool is the one rule over the genus photos');
   assert.match(fnOf('adoptedOf'), /base: v, cand: true/, 'one shape for an adopted candidate');
@@ -467,8 +467,12 @@ test('the corals: the gap after the sure adds, run on autoPlan, viewRoom and cov
       capOf: n => (n === 'G' ? 3 : 6),
       capViews: n => (n === 'G' ? [['wide'], ['macro']] : [['wide'], ['medium']]),
       covViews: n => (n === 'G' ? [['wide'], ['macro']] : [['wide'], ['medium']]),
-      covOf: (n, v) => ({obs: new Set(have[n + '|' + v]).size, L: have[n + '|' + v].map(o => ({f: o, o}))}),
-      covLvl: c => [1, 3, 5, 8].filter(k => c.obs >= k).length,
+      covOf: (n, v) => ({
+        obs: new Set(have[n + '|' + v]).size,
+        cap: new Set(have[n + '|' + v]).size,
+        L: have[n + '|' + v].map(o => ({f: o, o}))
+      }),
+      covLvl: c => [1, 3, 5, 8].filter(k => c.cap >= k).length,
       label: (n, v) => v,
       cands: n => cand[n],
       photos: () => [],
@@ -555,7 +559,9 @@ const poolCtx = () => {
       photos: n => ctx.PHOTOS[n] || [],
       viewOf: (n, p) => (ctx.entry(n).move || {})[p.f] || p.base,
       capOf: () => 99,
-      cellRoom: AS.cellRoom
+      cellRoom: AS.cellRoom,
+      towardTarget: AS.towardTarget,
+      towardObs: AS.towardObs
     });
   vm.runInContext(
     [
@@ -563,6 +569,7 @@ const poolCtx = () => {
       fnOf('poolOk'),
       fnOf('adoptedOf'),
       fnOf('gamePool'),
+      ADMIN.match(/\nconst covCell = [^\n]+\n/)[0],
       fnOf('covOf'),
       fnOf('viewRoom'),
       'this.gamePool = gamePool; this.covOf = covOf; this.adoptedOf = adoptedOf; this.viewRoom = viewRoom;'
@@ -571,6 +578,39 @@ const poolCtx = () => {
   );
   return ctx;
 };
+
+test('every coverage cell comes from one constructor (covCell): a finite count toward the cap, towardObs (REE-412)', () => {
+  // No Coverage tab builds a cell by hand: Games (covOf) and Sheets & ID Key (renderKcov) both call covCell, so a level,
+  // a thin count, a sort or a tooltip never reads a cap the cell lacks.
+  const literal = /\{\s*n: [^{}\n]*\bobs: new Set\(/g,
+    sites = [...ADMIN.matchAll(literal)].map(m => ADMIN.slice(0, m.index).split('\n').length);
+  assert.strictEqual(sites.length, 1, `one cell literal in admin.js, covCell's (lines ${sites})`);
+  assert.match(ADMIN, /\nconst covCell = \(L, counted = L\) => \(\{n: L\.length, obs: [^\n]*cap: towardObs\(counted\), L\}\);\n/);
+  assert.match(fnOf('covOf'), /return covCell\(gamePool\(n, v\)\);/);
+  assert.match(
+    fnOf('renderKcov'),
+    /covCell\(\s*L,\s*L\.filter\(p => qOf\(p\.f\) >= 2\)\s*\)/,
+    'Sheets & ID Key: its good colonies through covCell'
+  );
+  // The cell itself: his own count toward no cap, others do, and the count is finite.
+  const ctx = poolCtx(),
+    L = [
+      {f: 'a', o: 'o1'},
+      {f: 'b', o: 'o1'},
+      {f: 'c', o: 'o2', own: true},
+      {f: 'd', o: 'o3'}
+    ];
+  ctx.PHOTOS = {G: L.map(p => ({...p, base: 'wide'}))};
+  [vm.runInContext('covCell', ctx)(L), vm.runInContext('covCell', ctx)(L, L.slice(2)), ctx.covOf('G', 'wide')].forEach((c, i) => {
+    assert.ok(Number.isFinite(c.cap), `cell ${i}: a finite cap`);
+    assert.strictEqual(c.cap, AS.towardObs(i === 1 ? L.slice(2) : c.L), `cell ${i}: cap is towardObs`);
+  });
+  assert.deepStrictEqual(
+    [vm.runInContext('covCell', ctx)(L).cap, vm.runInContext('covCell', ctx)(L).obs],
+    [2, 3],
+    'his colony is in obs (display), not in cap'
+  );
+});
 
 test('gamePool keeps its rule: the same photos as the pool before poolOk was extracted, on a fixture with every exclusion kind', () => {
   const ctx = poolCtx(),
@@ -660,9 +700,10 @@ test('the Gap projection counts a candidate iff the real gamePool counts it once
     assert.strictEqual(R.fits(n, s.view, cand), true, `${what}: there is room`);
     const projected = R.after(n, s.view);
     ctx.PHOTOS = {[n]: [...held, ctx.adoptedOf(cand, s.view)]};
-    const now = ctx.covOf(n, s.view).obs;
-    assert.strictEqual(projected, now, `${what}: projected ${projected}, the pool holds ${now}`);
-    assert.strictEqual(now, counted ? 3 : 2, `${what}: ${counted ? 'counted' : 'not counted'}`);
+    // Toward the cap (covOf cap, towardObs): Pierre's own is held in the pool but counts toward no cap (REE-412).
+    const now = ctx.covOf(n, s.view).cap;
+    assert.strictEqual(projected, now, `${what}: projected ${projected}, the pool holds ${now} toward the cap`);
+    assert.strictEqual(now, counted && !more.own ? 3 : 2, `${what}: ${counted ? 'counted' : 'not counted'}`);
   });
 });
 
@@ -673,14 +714,24 @@ test('an excluded candidate takes no room under the cap, as the pool would not h
   ctx.capOf = () => 2;
   ctx.PHOTOS = {
     X: [
-      {f: 'h1', o: 'o1', base: 'wide', own: true},
-      {f: 'h2', o: 'o2', base: 'wide', own: true}
+      {f: 'h1', o: 'o1', base: 'wide'},
+      {f: 'h2', o: 'o2', base: 'wide'}
     ]
   };
   const R = ctx.viewRoom();
   assert.strictEqual(R.fits('X', 'wide', {f: 'c1', o: 'o3', gid: 'g1'}), true, 'not Research Grade: never in the games, no room taken');
   assert.strictEqual(R.after('X', 'wide'), 2);
-  assert.strictEqual(R.fits('X', 'wide', {f: 'c2', o: 'o4', own: true}), false, 'a usable one finds the cell full');
+  assert.strictEqual(R.fits('X', 'wide', {f: 'c2', o: 'o4'}), false, 'a usable one finds the cell full');
+  // Pierre's own (REE-412): outside the cap, so it fits a full cell, and a cell full of his takes the others' still.
+  assert.strictEqual(R.fits('X', 'wide', {f: 'c3', o: 'o5', own: true}), true, 'his own fits a full cell');
+  assert.strictEqual(R.after('X', 'wide'), 2, 'and the cell still holds 2 toward its cap (towardObs)');
+  ctx.PHOTOS = {
+    X: [
+      {f: 'h1', o: 'o1', base: 'wide', own: true},
+      {f: 'h2', o: 'o2', base: 'wide', own: true}
+    ]
+  };
+  assert.strictEqual(ctx.viewRoom().fits('X', 'wide', {f: 'c2', o: 'o4'}), true, 'his colonies leave the room to the others');
 });
 
 // ---- the one class of finding: the projection counts a candidate iff the game would count it once adopted (REE-370) ----
@@ -840,6 +891,7 @@ const coralCtx = fx => {
       ADMIN.match(/\nconst localDay = \(\) => \{[\s\S]*?\n\};\n/)[0],
       fnOf('poolOk'),
       fnOf('gamePool'),
+      ADMIN.match(/\nconst covCell = [^\n]+\n/)[0],
       fnOf('covOf'),
       fnOf('autoPlan'),
       fnOf('viewRoom'),
@@ -863,7 +915,7 @@ test('Gap, corals: the projected colonies of every genus x view are the real gam
     ctx.memoReset();
     const A = ctx.covAfter(),
       projected = Object.fromEntries(cells.map(([n, v]) => [n + '|' + v, A(n, v)])),
-      before = Object.fromEntries(cells.map(([n, v]) => [n + '|' + v, ctx.covOf(n, v).obs]));
+      before = Object.fromEntries(cells.map(([n, v]) => [n + '|' + v, ctx.covOf(n, v).cap]));
     // the game: the draft once the auto-sort has run, its Checks answered Yes (so planned like the other sure adds)
     ctx.DRAFT = clone(fx.draft);
     delete ctx.DRAFT.auto;
@@ -871,7 +923,7 @@ test('Gap, corals: the projected colonies of every genus x view are the real gam
     const R = ctx.autoRun();
     ctx.memoReset();
     cells.forEach(([n, v]) => {
-      const now = ctx.covOf(n, v).obs;
+      const now = ctx.covOf(n, v).cap;
       assert.strictEqual(
         projected[n + '|' + v],
         now,

@@ -3038,6 +3038,23 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-09
 
+- **08:42, the candidate queue's weighting by units (REE-412).** On his 2026-11-01 rule «weigh the genera that really
+  lack photos more strongly»: «si la règle parle de "genres" il faut qu'on la fasse évoluer». Decides: the rule speaks
+  of units, any subject's, not genera. Applied: `admin.js` `candQueue` comments, `autosort.js` `treeQueue`,
+  docs/spec/admin-photos.md, [record](decisions/2026-12-09-own-photos-bonus.md).
+- **08:48, his own photos outside the caps (REE-412).** Asked whether his photos should stop counting in the caps, on
+  the integrator's argument (taken in Dauin's real conditions; counting them pushes other observers out, while
+  diversity helps generalisation; as a bonus, both are kept): «Oui». Decides: none of his photos counts in a list's
+  room, target or cap; the other observers fill it as if his were not there, and the admin's queue does not hold his
+  back in a full cell. Changes the 2026-11-24 13:50 entry's "they count in the list's room". Applied: rule P1,
+  `tools/fetch_local.py`, `tools/fetch_fish.py`, `tools/fetch_seaslugs.py`, `admin.js` `ownBonus`, `autosort.js`
+  `treeQueue`, [record](decisions/2026-12-09-own-photos-bonus.md).
+- **13:17, his own photos outside the game's caps too (REE-412).** Asked whether his photos also leave the caps in the
+  game (a Key-only genus's need `key_need`, the games' cell cap `CELL_MAX` and the auto-sort's targets): «J'y suis
+  favorable en effet». Decides: his photos in play count in none of these caps, for every subject; the other observers
+  fill each as if his were not there; none limits his; no source priority in the draw. Applied: rule P1, `admin.js`
+  `covOf` cap, `cellFull`, `viewRoom`, `autosort.js` `cellRoom`, `treeRun`, `treeQueue`, `tools/fetch_local.py`
+  `colonies`, [record](decisions/2026-12-09-own-photos-bonus.md).
 - **13:41, how many agents run at once (rule W22).** At 13:31 Pierre wrote of parallel agents: «c'est pas plus mal
   d'éviter des dizaines d'agents en parallèle, parce que ça rend la gestion de projet et l'intégration beaucoup plus
   complexe». To the integrator's proposal of at most 3 agents at once, launched one by one, and at most 2 resumed after
