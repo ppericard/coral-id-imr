@@ -18,13 +18,23 @@ const C = require('../core.js'),
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e,
   mean = L => L.reduce((t, x) => t + x, 0) / L.length;
 const SUBJECTS = ['coral', 'fish', 'seaslug'];
+// The fish world's units with the photos of the units met pinned (tests/fixtures-bracket-fish.json, taken on 57e1f4e by
+// tools/bracket_fixture.js): the runs below draw among those units' photos, and a bot's refill of the candidate photos
+// added some and moved every later random number, so that the one seed read here (rule L11: one look) landed elsewhere
+// (main red at 328ca221 with no change of code: the baseline's Again on the fish at -0.027 for -0.071 the commit before;
+// over seeds 1-8, -0.055 on 57e1f4e's photos and -0.060 on 328ca221's). The other units and the world stay the live ones.
+const PIN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-bracket-fish.json'), 'utf8'));
+function pinnedFish() {
+  const U = RW.unitsOf('fish');
+  return {...U, views: n => (n in PIN.views ? PIN.views[n] : U.views(n))};
+}
 // A beginner part-way in: twelve units met, the global level low and settled (many answers), so the aim stays the
 // beginners' (0.85); abilities from weak to fair, so that some units have a question at the aim and others have none (the
 // world's photos sit around 0 on the scale; the aim needs about 1.4 above a photo): the state in which the diagnosis found
 // the Again served under the aim.
 function engine(subject, seed = 1) {
   const fish = subject !== 'coral',
-    U0 = RW.unitsOf(fish ? 'fish' : 'coral'),
+    U0 = fish ? pinnedFish() : RW.unitsOf('coral'),
     W = RW.world(U0, 3),
     U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
     {ctx, M} = RW.engine(U, W, {app: 'truth', seed}),
@@ -38,6 +48,8 @@ function engine(subject, seed = 1) {
     ),
     pool = ctx.pool(),
     first = pool.slice(0, 12);
+  // the units met are the pinned ones: a change of the fish units' order calls for a new pin (tools/bracket_fixture.js)
+  if (fish) assert.deepStrictEqual(first, PIN.met, 'the fish units met are those pinned');
   ctx.P['~level'] = {ok: 800, ko: 200, th: 0.3};
   F.introAdd(first, true);
   first.forEach((n, i) => (ctx.P[n] = {ok: 20 + (i % 4), ko: 5, th: -0.2 + 0.2 * i, h: '1101101', ps: {}}));
