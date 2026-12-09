@@ -17,9 +17,10 @@ local to one extract.
 
 - **Question 1**, per device: the bracket's rows (`SEL_V` 4, route `draw`, `again` or `duel`, with `of`), the mean
   `pd` − target where an offer was in the band (target: `ta` when logged, else `t`), the realised right rate against the
-  target, right − `pd`, the tails, the in-band rows split into a bracket and one side (`pickKind`, `model.js`
-  `bracketPick`'s rule on the logged offers), what the baseline would have served (`of`'s first chance); `SEL_V` 3 beside
-  it; the share of Again and duels in the two answers after a miss.
+  target, right − `pd`, the tails, the in-band rows split into a bracket and one side (`bandKind`: the served chances
+  of `g`, else the rounded offers by `bracketPick`'s rule, ambiguous where rounding cannot settle it), what the baseline
+  would have served (`s0`'s chance where logged, else `of`'s first); `SEL_V` 3 beside it; the share of Again and duels
+  in the two answers after a miss.
 - **Question 2**, the gap `pd` − `pp` on the rows scored by the player state (the Context's rules version at least
   `RVS` 19, `FISH_RVS` 12, `SEASLUG_RVS` 9), by subject, format (`core.js` `fmtOf`), route and device, its logit, the
   log-loss of each; the control (`SEL_V` 4 rows scored before the state); the served offer's place against the band

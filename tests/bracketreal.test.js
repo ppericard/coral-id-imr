@@ -3,7 +3,23 @@ require('./slot.js').testGuard();
 // logged offers (model.js bracketPick's rule) and its intervals, on synthetic inputs. No sheet is read (rule D1).
 const test = require('node:test');
 const assert = require('node:assert');
-const {pickKind, wilson, ci} = require('../tools/studies/ree395/bracket-real/read.js');
+const {pickKind, roundedKinds, bandKind, wilson, ci} = require('../tools/studies/ree395/bracket-real/read.js');
+
+test('an in-band kind the rounding of the logged chances cannot settle is ambiguous (Codex on #1869)', () => {
+  // [0.846, 0.854] around 0.85 is logged [0.85, 0.85]: a bracket or one side
+  assert.deepStrictEqual(roundedKinds([0.85, 0.85], 0.85, 0.85), ['bracket', 'one']);
+  // far from the target and from the band's edges: settled
+  assert.deepStrictEqual(roundedKinds([0.8, 0.9], 0.85, 0.85), ['bracket']);
+  assert.deepStrictEqual(roundedKinds([0.9, 0.93], 0.85, 0.85), ['one']);
+  // near the band's edge: the lower offer may be out of the band
+  assert.deepStrictEqual(roundedKinds([0.75, 0.9], 0.85, 0.85), ['bracket', 'one']);
+  // the generator's served chances settle it where they list the offers
+  const s = (of, sv) => ({t: 0.85, of, g: `l7er5wkcx1evm1p .5,.3,.2 ${sv} 000`});
+  assert.deepStrictEqual(bandKind(s([0.85, 0.85, 0.6], '.6,.4,0'), 0.85), {kind: 'bracket', src: 'g'});
+  assert.deepStrictEqual(bandKind(s([0.85, 0.85, 0.6], '1,0,0'), 0.85), {kind: 'one', src: 'g'});
+  // without it, the rounded offers
+  assert.deepStrictEqual(bandKind({t: 0.85, of: [0.85, 0.85]}, 0.85), {kind: 'ambiguous', src: 'of'});
+});
 
 test("a question's kind follows bracketPick: a bracket, one side, or why no offer was in the band", () => {
   const T = 0.85;

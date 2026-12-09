@@ -96,6 +96,44 @@ function pickKind(of, T, Ts) {
   return below && above ? 'gap' : below ? 'hard' : 'easy';
 }
 
+// Post-review correction 1 (Codex on #1869, 4865236963): of, t and ta are logged to 0.01, so an offer near the target or
+// near the band's edge can sit on either side of it, and [0.846, 0.854] around 0.85 reads as one side. The kinds an
+// in-band question can have once each logged number moves by its rounding (each of p, T and Ts by up to 0.005, so a
+// difference by up to 0.01): every offer whose side or band is uncertain takes each of its possible places. A question
+// with no bf had an offer in the band, so only 'bracket' and 'one' are kept. One kind: the question's; two: ambiguous.
+const ROUND = 0.01;
+function roundedKinds(of, T, Ts) {
+  const places = of.map(p => {
+    const d = Math.abs(p - T),
+      inS = d <= BAND - ROUND ? [true] : d > BAND + ROUND ? [false] : [true, false],
+      side = p < Ts - ROUND ? ['L'] : p >= Ts + ROUND ? ['H'] : ['L', 'H'];
+    return inS.flatMap(i => (i ? side : ['out']));
+  });
+  const kinds = new Set();
+  const walk = (i, acc) => {
+    if (i === places.length) {
+      const L = acc.includes('L'),
+        H = acc.includes('H');
+      if (L && H) kinds.add('bracket');
+      else if (L || H) kinds.add('one');
+      return;
+    }
+    places[i].forEach(p => walk(i + 1, [...acc, p]));
+  };
+  walk(0, []);
+  return [...kinds].sort();
+}
+// The kind of an in-band question: from the generator's record where it lists these offers (s.g, core.js genRead: each
+// offer's chance to be served, model.js servedChances: two above 0 in a bracket, one at 1 otherwise; an exact match at
+// the target, served with chance 1, counts as one side and serves the target itself), else from the rounded offers.
+// {kind: 'bracket' | 'one' | 'ambiguous', src: 'g' | 'of'}.
+function bandKind(s, Ts) {
+  const g = typeof s.g === 'string' ? C.genRead(s.g) : null;
+  if (g && g.sv.length === s.of.length) return {kind: g.sv.filter(x => x > 0).length >= 2 ? 'bracket' : 'one', src: 'g'};
+  const k = roundedKinds(s.of, s.t, Ts);
+  return {kind: k.length === 1 ? k[0] : 'ambiguous', src: 'of'};
+}
+
 function load(raw) {
   const BI = block(raw, 'bi-'),
     L = block(raw, 'l-'),
@@ -164,8 +202,15 @@ function run(raw) {
   const brk = withS.filter(r => r.s.v === 4 && BRACKET_ROUTES.includes(r.s.r) && Array.isArray(r.s.of) && num(r.s.pp) !== null && num(r.s.pd) !== null);
   brk.forEach(r => {
     r.tgt = tgtOf(r.s);
-    r.kind = r.s.bf || pickKind(r.s.of, r.s.t, r.tgt);
     r.inBand = !r.s.bf;
+    if (r.inBand) {
+      const k = bandKind(r.s, r.tgt);
+      r.kind = k.kind;
+      r.kindSrc = k.src;
+    } else r.kind = r.s.bf;
+    // Post-review correction 2 (Codex on #1869, 4865236979): what the baseline rule would have served. With r0 and s0 it is
+    // the earlier proposal the bracket did not serve (an Again or a duel), at s0's chance; else this question's first offer.
+    r.base = Array.isArray(r.s.s0) && num(r.s.s0[1]) !== null ? r.s.s0[1] : r.s.of[0];
   });
   const devAll = byKey(brk, r => r.dev);
   const v4all = withS.filter(r => r.s.v === 4);
@@ -182,6 +227,25 @@ function run(raw) {
   out.kindsByRoute = Object.fromEntries([...byKey(brk, r => r.s.r)].map(([k, a]) => [k, Object.fromEntries([...byKey(a, r => r.kind)].map(([q, b]) => [q, b.length]))]));
   // the recomputed kind against the logged bf, a check of the classification
   out.kindCheck = {inBandRecomputedOut: brk.filter(r => r.inBand && !['bracket', 'one'].includes(pickKind(r.s.of, r.s.t, r.tgt))).length};
+  // the in-band kinds by their source, and the rounded reading taken as exact beside them (what the first run reported)
+  const band = brk.filter(r => r.inBand);
+  out.bandKinds = {
+    rows: band.length,
+    bySource: Object.fromEntries([...byKey(band, r => r.kindSrc)].map(([k, a]) => [k, Object.fromEntries([...byKey(a, r => r.kind)].map(([q, b]) => [q, b.length]))])),
+    all: Object.fromEntries([...byKey(band, r => r.kind)].map(([k, a]) => [k, a.length])),
+    roundedAsIs: Object.fromEntries([...byKey(band, r => pickKind(r.s.of, r.s.t, r.tgt))].map(([k, a]) => [k, a.length])),
+    // the bracketed share's bounds: every ambiguous row one side, or every one a bracket
+    bracketShare: {
+      lo: r3(band.filter(r => r.kind === 'bracket').length / band.length),
+      hi: r3(band.filter(r => r.kind === 'bracket' || r.kind === 'ambiguous').length / band.length)
+    },
+    byDevice: devOrder([...byKey(band, r => r.dev)]).map(([d, a]) => ({dev: d, ...Object.fromEntries([...byKey(a, r => r.kind)].map(([q, b]) => [q, b.length]))}))
+  };
+  out.baseline = {
+    withR0: brk.filter(r => r.s.r0).length,
+    withS0: brk.filter(r => Array.isArray(r.s.s0)).length,
+    r0WithoutS0: brk.filter(r => r.s.r0 && !Array.isArray(r.s.s0)).length
+  };
 
   // ---- Question 1, per device.
   const subjOf = a => [...byKey(a, r => r.subject)].map(([k, b]) => k + ' ' + b.length).join(', ');
@@ -203,6 +267,8 @@ function run(raw) {
       bracketed: band.filter(r => r.kind === 'bracket').length,
       ppMinusTgtBracket: r3(mean(band.filter(r => r.kind === 'bracket').map(r => r.s.pp - r.tgt))),
       ppMinusTgtOne: r3(mean(band.filter(r => r.kind === 'one').map(r => r.s.pp - r.tgt))),
+      ambiguous: band.filter(r => r.kind === 'ambiguous').length,
+      ppMinusTgtAmbiguous: r3(mean(band.filter(r => r.kind === 'ambiguous').map(r => r.s.pp - r.tgt))),
       pdMinusT: r3(mean(band.map(r => r.s.pd - r.s.t))),
       hit: band.length >= MIN_DEV ? Math.abs(mean(gap)) <= HIT : null,
       targetMean: r3(tg),
@@ -219,8 +285,13 @@ function run(raw) {
       pdP90: r3(quant(a.map(r => r.s.pd), 0.9)),
       hardShare: r3(hard / a.length),
       baseOf0MinusTgt: r3(mean(a.map(r => r.s.of[0] - r.tgt))),
+      baseMinusTgt: r3(mean(a.map(r => r.base - r.tgt))),
       servedPpMinusTgt: r3(mean(a.map(r => r.s.pp - r.tgt))),
-      withR0: a.filter(r => r.s.r0).length
+      withR0: a.filter(r => r.s.r0).length,
+      withS0: a.filter(r => Array.isArray(r.s.s0)).length,
+      // on the rows with s0 alone: the rejected proposal's chance, and what was served in its place
+      s0MinusTgt: r3(mean(a.filter(r => Array.isArray(r.s.s0)).map(r => r.base - r.tgt))),
+      s0ServedPpMinusTgt: r3(mean(a.filter(r => Array.isArray(r.s.s0)).map(r => r.s.pp - r.tgt)))
     };
   });
   // the same per device, split by subject where a device plays two (a finer reading of the same rows)
@@ -370,4 +441,4 @@ if (require.main === module) {
   if (j >= 0) fs.writeFileSync(args[j + 1], JSON.stringify(res, null, 1) + '\n');
   console.log(JSON.stringify(res, null, 1));
 }
-module.exports = {pickKind, wilson, ci, run};
+module.exports = {pickKind, roundedKinds, bandKind, wilson, ci, run};

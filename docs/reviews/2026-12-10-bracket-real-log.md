@@ -30,9 +30,10 @@ Points are percentage points of the chance of a right answer.
    band, the mean `pd` − target is −0.021 (D6), −0.046 (D7), +0.051 (D8) and +0.036 (D4, 33 rows); D2 (27 rows) is not
    read alone (+0.056). Declared: "no" when none or one of five hits; with four devices read, one hit is reported as
    "partly", at the edge of "no". The rule does what it is built to do where it can: when two offers straddle the
-   target and are mixed, the planned chance `pp` averages the target within 0.005 for every device; but that happens on
-   22% of the in-band questions only, the rest have an offer on one side only (`pp` − target from −0.04 to +0.05), and the
-   gap of question 2 adds on top.
+   target and are mixed, the planned chance `pp` averages the target within 0.007 for every device; but that happens on
+   21.5% of the in-band questions only (505 of 2,346, read from the served chances the record logs), the rest have an
+   offer on one side only (`pp` − target from −0.04 to +0.05), and the gap of question 2 adds on top (corrected after
+   review, section 8).
 3. **Pierre's question, the success rates** [measured]. Over all the bracket's questions, the right rate minus the aim is
    −2.6 points (D6, 1,602 questions) and −5.9 (D7, 1,205) for the two devices that play most, and +6.3 (D8), +8.1 (D4)
    and +15.5 (D2) for the three lighter ones. The scorer is calibrated on these rows (right − `pd` within ±1 point for
@@ -154,9 +155,11 @@ the device scored with; whether it is right is the scorer's question, read here 
   (draw 2,743, Again 728, duel slipped in 178, exam 127, open 108, Find the X 70, comeback 63, custom 12). No sea slug
   answer. So questions 1 and 3 read the fish only, and one day of play.
 - **The bracket's rows** (section 1.1) [measured]: 3,542, 5 devices (D2 192, D4 61, D6 1,602, D7 1,205, D8 482). By
-  kind: a bracket 532, one side 1,814, `hard` 806, `easy` 389, `gap` 1. By route: draw 2,651 (388 bracket, 1,198 one
-  side, 806 hard, 258 easy, 1 gap), Again 713 (115, 524, 0, 74), duel slipped in 178 (29, 92, 0, 57). The kind
-  recomputed from `of`, `t` and `ta` agrees with the logged `bf` on every row (no in-band row recomputed out of the band).
+  kind: a bracket 505, one side 1,841, `hard` 806, `easy` 389, `gap` 1. By route: draw 2,651 (356 bracket, 1,230 one
+  side, 806 hard, 258 easy, 1 gap), Again 713 (119, 520, 0, 74), duel slipped in 178 (30, 91, 0, 57). `hard`, `easy`
+  and `gap` are the logged `bf`; a bracket and one side are read from the served chances in the generator's record
+  (`g`), which every one of the 2,346 in-band rows carries (corrected after review, section 8). The kind recomputed from
+  `of`, `t` and `ta` agrees with the logged `bf` on every row (no in-band row recomputed out of the band).
 - **The switch-on** [measured]: every answer with both `pp` and `pd` after 2026-12-09 11:21 is scored under the state's
   rules version, and none scored under it is earlier: the time and the rules version split the rows the same way.
 - **The gate** (rule L11's default) [measured]: reached by count, 4,157 answers under `SEL_V` 4 from 6 devices with 100
@@ -174,15 +177,15 @@ in-band rows, 167 of D7's, 16 of D8's, 2 each of D2's and D4's), else `t` [measu
 
 | Device | Bracket rows | In band (bracketed) | `pd` − target, in band (90%) | `pp` − target, in band | Verdict | Right − target, in band | Right − `pd`, in band |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| D2 | 192 | 27 (4) | +0.056 (+0.029, +0.082) | +0.044 | not read (27 rows) | +0.100 | +0.044 |
-| D4 | 61 | 33 (8) | +0.036 (+0.010, +0.063) | +0.018 | misses | +0.093 | +0.057 |
-| D6 | 1,602 | 1,136 (247) | −0.021 (−0.026, −0.017) | −0.016 | **hits** | −0.012 | +0.010 |
-| D7 | 1,205 | 824 (195) | −0.046 (−0.051, −0.041) | −0.030 | misses | −0.054 | −0.008 |
-| D8 | 482 | 326 (78) | +0.051 (+0.044, +0.059) | +0.017 | misses | +0.042 | −0.009 |
+| D2 | 192 | 27 (3) | +0.056 (+0.029, +0.082) | +0.044 | not read (27 rows) | +0.100 | +0.044 |
+| D4 | 61 | 33 (7) | +0.036 (+0.010, +0.063) | +0.018 | misses | +0.093 | +0.057 |
+| D6 | 1,602 | 1,136 (229) | −0.021 (−0.026, −0.017) | −0.016 | **hits** | −0.012 | +0.010 |
+| D7 | 1,205 | 824 (185) | −0.046 (−0.051, −0.041) | −0.030 | misses | −0.054 | −0.008 |
+| D8 | 482 | 326 (81) | +0.051 (+0.044, +0.059) | +0.017 | misses | +0.042 | −0.009 |
 
-- **Where two offers were mixed**, the mean `pp` − target is −0.005 (D2), +0.003 (D4), +0.002 (D6), +0.003 (D7), +0.005
-  (D8): the rule's expectation holds on its own prediction [measured]. Where only one side was in the band, `pp` −
-  target is +0.053, +0.022, −0.021, −0.040 and +0.020 [measured]. The bracket's miss of the aim, on `pp`, comes from the
+- **Where two offers were mixed** (21.5% of the in-band rows, read from `g`), the mean `pp` − target is −0.007 (D2),
+  +0.001 (D4), +0.003 (D6), +0.002 (D7), +0.004 (D8): the rule's expectation holds on its own prediction [measured].
+  Where only one side was in the band, `pp` − target is +0.051, +0.022, −0.021, −0.039 and +0.021 [measured]. The bracket's miss of the aim, on `pp`, comes from the
   one-sided picks; on `pd`, the gap of question 2 adds to it (D8: +0.017 on `pp`, +0.051 on `pd`).
 - **The realised right rate over all the bracket's rows** [measured]:
 
@@ -198,11 +201,14 @@ in-band rows, 167 of D7's, 16 of D8's, 2 each of D2's and D4's), else `t` [measu
   the band); what is served is. Under the aim: the draws with no offer in reach (`hard`, question 3) and the one-sided
   picks below the target. Over it: the lighter devices' offers all above the band (D2: 86% of its questions more than
   10 points over the target) and the one-sided picks above it.
-- **What the baseline would have served** (the first offer, `of`'s first chance, against the `pp` served) [measured]:
-  D2 +0.165 → +0.152, D4 +0.066 → +0.057, D6 −0.068 → −0.052, D7 −0.105 → −0.084, D8 +0.009 → +0.006. The bracket
-  moves the planned chance 1 to 2 points toward the target: its three offers of one unit and one format differ little.
-  75 of D6's and 138 of D7's rows carry an `r0` (an Again or a duel the baseline would have served and the bracket did
-  not).
+- **What the baseline would have served**, minus the target, against the `pp` served minus the target [measured;
+  corrected after review, section 8]. The baseline's question is the earlier proposal the bracket did not serve (an
+  Again or a duel, at `s0`'s chance) on the 214 rows with `r0` and `s0` (every row with `r0` has `s0`), else the
+  question's first offer (`of`'s first chance): D2 +0.165 → +0.152, D4 +0.066 → +0.057, D6 −0.071 → −0.052, D7 −0.112
+  → −0.084, D8 +0.008 → +0.006. The bracket moves the planned chance 1 to 3 points toward the target. On the rows with
+  `s0` alone (75 of D6's, 138 of D7's, 1 of D8's), the proposal held back was at −0.177 (D6) and −0.178 (D7) and the
+  question served in its place at −0.085 and −0.094: about 9 points closer. On the other rows its three offers of one
+  unit and one format differ little.
 - **`SEL_V` 3 against 4** [measured]: only D4 has 30 rows under both (36 and 61): `pd` − target +0.019 → +0.077, right −
   target +0.144 → +0.081. One device: whether the right rate moved toward the aim cannot be read. D3 (159 rows under
   `SEL_V` 3 only): `pd` − target −0.103, right − target −0.077.
@@ -337,7 +343,7 @@ few for more.
   sign set by the format (4 names +3.8, 2 choices −2.3 to −2.5), material for the three busiest devices. Reading `pd`
   would move 23% of today's in-band offers out of the band and 36% of today's below-band offers into it (served offers
   only). The regression after step 2 is this reading again, on the same columns.
-- **What step 2 cannot fix**: the one-sided picks (78% of the in-band questions; three offers of one unit and format
+- **What step 2 cannot fix**: the one-sided picks (78.5% of the in-band questions; three offers of one unit and format
   rarely straddle the target) and the unit drawn first (30% of the ordinary draws out of reach). Both are PR 9's and
   PR 10's (D2 of the status review), not the prediction's.
 - **The corals and the sea slugs are not read.** The coral players have not played the quiz under the bracket. The
@@ -349,7 +355,33 @@ few for more.
 - One subject, one day, five devices for questions 1 and 3; six devices, mostly fish, for question 2.
 - The intervals treat a device's answers as independent; they are not (one session, one unit drawn several times), so
   they are too narrow [inferred]. The verdicts read the means, as declared.
-- `of`, `pp`, `pd`, `t` and `ta` are logged to 0.01; the kind read back from them agrees with every logged `bf`.
+- `of`, `pp`, `pd`, `t` and `ta` are logged to 0.01; the kind read back from them agrees with every logged `bf`. Whether
+  an in-band question was a bracket or one side is read from the served chances of `g`, not from the rounded offers
+  (section 8).
 - The served offer's `pd` is known; the other offers' are not, so what the bracket would have served on `pd` is not
   computed here (section 4's band table is about the served offer only).
 - The device is the player's stand-in; the Name column was not read.
+
+## 8. Post-review corrections (Codex on #1869)
+
+Both found by Codex's review of the first head; the same rows (sheet rows 11000 to 15912, the same counts in every
+`SEL_V`) were read again read-only on 2026-12-10, the script run again, and the private extract deleted after. No other
+figure of the note moved (`results.json`: every block but the kinds, question 1's per-device rows and the baseline is
+identical) [measured].
+
+1. **A bracket or one side, from rounded offers** (comment 4865236963). The first run read the kind of an in-band
+   question from `of`, `t` and `ta`, which are logged to 0.01, so two offers near the target (0.846 and 0.854 around
+   0.85) could read as one side, and one near the band's edge as in or out. The kind is now read from the generator's
+   served chances (`g`, `core.js` `genRead`; `model.js` `servedChances`: two offers above 0 in a bracket), which every
+   one of the 2,346 in-band rows carries; where `g` is missing, a row whose kind the rounding cannot settle is counted
+   apart as ambiguous (none here). **What moved:** a bracket 532 → 505 and one side 1,814 → 1,841, so the bracketed
+   share is 21.5% (was given as 22%) and the one-sided 78.5% (was 78%); exact, not bounds. By device, bracketed: D2 4 →
+   3, D4 8 → 7, D6 247 → 229, D7 195 → 185, D8 78 → 81. `pp` − target where two offers were mixed: within 0.007 of the
+   target (was "within 0.005"; D2 −0.005 → −0.007). Question 1's verdicts, `pd` − target and every other figure of
+   section 3's first table are unchanged: they read every in-band row, whatever its kind.
+2. **What the baseline would have served** (comment 4865236979). The first run took the question's first offer
+   (`of[0]`) for every row; on the rows with `r0` and `s0`, the baseline rule would have served the earlier proposal
+   the bracket held back, at `s0`'s chance. It is now `s0`'s chance there (214 rows; no row has `r0` without `s0`), else
+   `of[0]`. **What moved:** D6 −0.068 → −0.071, D7 −0.105 → −0.112, D8 +0.009 → +0.008 (D2 and D4 have no such row); the
+   bracket now moves the planned chance 1 to 3 points toward the target (was "1 to 2"), and on the rows with `s0` about
+   9 points (the proposal held back at −0.18, the question served at −0.09).

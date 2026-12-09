@@ -35,32 +35,85 @@
  },
  "kinds": {
   "easy": 389,
-  "one": 1814,
-  "bracket": 532,
+  "one": 1841,
   "hard": 806,
+  "bracket": 505,
   "gap": 1
  },
  "kindsByRoute": {
   "duel": {
    "easy": 57,
-   "one": 92,
-   "bracket": 29
+   "one": 91,
+   "bracket": 30
   },
   "draw": {
    "easy": 258,
-   "one": 1198,
-   "bracket": 388,
+   "one": 1230,
    "hard": 806,
+   "bracket": 356,
    "gap": 1
   },
   "again": {
    "easy": 74,
-   "one": 524,
-   "bracket": 115
+   "one": 520,
+   "bracket": 119
   }
  },
  "kindCheck": {
   "inBandRecomputedOut": 0
+ },
+ "bandKinds": {
+  "rows": 2346,
+  "bySource": {
+   "g": {
+    "one": 1841,
+    "bracket": 505
+   }
+  },
+  "all": {
+   "one": 1841,
+   "bracket": 505
+  },
+  "roundedAsIs": {
+   "one": 1814,
+   "bracket": 532
+  },
+  "bracketShare": {
+   "lo": 0.215,
+   "hi": 0.215
+  },
+  "byDevice": [
+   {
+    "dev": "D2",
+    "one": 24,
+    "bracket": 3
+   },
+   {
+    "dev": "D4",
+    "one": 26,
+    "bracket": 7
+   },
+   {
+    "dev": "D6",
+    "one": 907,
+    "bracket": 229
+   },
+   {
+    "dev": "D7",
+    "one": 639,
+    "bracket": 185
+   },
+   {
+    "dev": "D8",
+    "bracket": 81,
+    "one": 245
+   }
+  ]
+ },
+ "baseline": {
+  "withR0": 214,
+  "withS0": 214,
+  "r0WithoutS0": 0
  },
  "q1": [
   {
@@ -76,9 +129,11 @@
     "hi": 0.082
    },
    "ppMinusTgt": 0.044,
-   "bracketed": 4,
-   "ppMinusTgtBracket": -0.005,
-   "ppMinusTgtOne": 0.053,
+   "bracketed": 3,
+   "ppMinusTgtBracket": -0.007,
+   "ppMinusTgtOne": 0.051,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
    "pdMinusT": 0.057,
    "hit": null,
    "targetMean": 0.752,
@@ -105,8 +160,12 @@
    "pdP90": 0.96,
    "hardShare": 0.01,
    "baseOf0MinusTgt": 0.165,
+   "baseMinusTgt": 0.165,
    "servedPpMinusTgt": 0.152,
-   "withR0": 0
+   "withR0": 0,
+   "withS0": 0,
+   "s0MinusTgt": null,
+   "s0ServedPpMinusTgt": null
   },
   {
    "dev": "D4",
@@ -121,9 +180,11 @@
     "hi": 0.063
    },
    "ppMinusTgt": 0.018,
-   "bracketed": 8,
-   "ppMinusTgtBracket": 0.003,
+   "bracketed": 7,
+   "ppMinusTgtBracket": 0.001,
    "ppMinusTgtOne": 0.022,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
    "pdMinusT": 0.042,
    "hit": false,
    "targetMean": 0.755,
@@ -150,8 +211,12 @@
    "pdP90": 0.94,
    "hardShare": 0.049,
    "baseOf0MinusTgt": 0.066,
+   "baseMinusTgt": 0.066,
    "servedPpMinusTgt": 0.057,
-   "withR0": 0
+   "withR0": 0,
+   "withS0": 0,
+   "s0MinusTgt": null,
+   "s0ServedPpMinusTgt": null
   },
   {
    "dev": "D6",
@@ -166,9 +231,11 @@
     "hi": -0.017
    },
    "ppMinusTgt": -0.016,
-   "bracketed": 247,
-   "ppMinusTgtBracket": 0.002,
+   "bracketed": 229,
+   "ppMinusTgtBracket": 0.003,
    "ppMinusTgtOne": -0.021,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
    "pdMinusT": -0.012,
    "hit": true,
    "targetMean": 0.815,
@@ -195,8 +262,12 @@
    "pdP90": 0.89,
    "hardShare": 0.232,
    "baseOf0MinusTgt": -0.068,
+   "baseMinusTgt": -0.071,
    "servedPpMinusTgt": -0.052,
-   "withR0": 75
+   "withR0": 75,
+   "withS0": 75,
+   "s0MinusTgt": -0.177,
+   "s0ServedPpMinusTgt": -0.085
   },
   {
    "dev": "D7",
@@ -211,9 +282,11 @@
     "hi": -0.041
    },
    "ppMinusTgt": -0.03,
-   "bracketed": 195,
-   "ppMinusTgtBracket": 0.003,
-   "ppMinusTgtOne": -0.04,
+   "bracketed": 185,
+   "ppMinusTgtBracket": 0.002,
+   "ppMinusTgtOne": -0.039,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
    "pdMinusT": -0.033,
    "hit": false,
    "targetMean": 0.838,
@@ -240,8 +313,12 @@
    "pdP90": 0.87,
    "hardShare": 0.298,
    "baseOf0MinusTgt": -0.105,
+   "baseMinusTgt": -0.112,
    "servedPpMinusTgt": -0.084,
-   "withR0": 138
+   "withR0": 138,
+   "withS0": 138,
+   "s0MinusTgt": -0.178,
+   "s0ServedPpMinusTgt": -0.094
   },
   {
    "dev": "D8",
@@ -256,9 +333,11 @@
     "hi": 0.059
    },
    "ppMinusTgt": 0.017,
-   "bracketed": 78,
-   "ppMinusTgtBracket": 0.005,
-   "ppMinusTgtOne": 0.02,
+   "bracketed": 81,
+   "ppMinusTgtBracket": 0.004,
+   "ppMinusTgtOne": 0.021,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
    "pdMinusT": 0.055,
    "hit": false,
    "targetMean": 0.762,
@@ -285,8 +364,12 @@
    "pdP90": 0.91,
    "hardShare": 0.145,
    "baseOf0MinusTgt": 0.009,
+   "baseMinusTgt": 0.008,
    "servedPpMinusTgt": 0.006,
-   "withR0": 1
+   "withR0": 1,
+   "withS0": 1,
+   "s0MinusTgt": -0.14,
+   "s0ServedPpMinusTgt": 0.01
   }
  ],
  "q1BySubject": [],
