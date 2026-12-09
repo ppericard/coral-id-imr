@@ -7,7 +7,8 @@ require('./slot.js').testGuard();
 // - Every replay reads the served model in the id form of the rows it replays: the sheet's (Code.gs stateRpl_: idKept,
 //   the form answerRows_ brings every row to), the admin's (idin.js idStmIn, the form its pages compute in), the app's
 //   (?stm=1 in the form it asks).
-// Switched off (every subject today), nothing changes, byte for byte. Made-up players and answers only, on the in-memory
+// Switched off again (a further rules version that says state: false), nothing changes from the Elo, byte for byte.
+// Made-up players and answers only, on the in-memory
 // sheet (tests/gas.js): nothing leaves this process (rules D1, D2).
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -219,8 +220,28 @@ test('the device and the sheet build the same replay row: the mark at 13, the ra
   assert.deepStrictEqual(r({zm: 1, rk: 'genus'}).slice(19), r().slice(19));
 });
 
-test('switched off: every replay, the sheet replies and the served model give the bytes of before', () => {
+// The switch off again (a test only): a further rules version that says state: false (core.js rvState: the last entry
+// that says either wins; the way back, docs/decisions/2026-12-08-player-state-switched-on.md), here and in sheet s.
+const offHere = (s, fn) => {
+  const added = Object.keys(SUBJ).map(sid => {
+    const L = C.rvsOf(sid),
+      e = {v: C.rvOf(sid) + 1, at: '2026-12-09', why: 'test: off', msg: null, state: false};
+    L.push(e);
+    vm.runInContext(`(L => L.push(${JSON.stringify(e)}))(CORE_.rvsOf('${sid}'))`, s.ctx);
+    return [L, e];
+  });
+  try {
+    return fn();
+  } finally {
+    added.forEach(([L, e]) => L.splice(L.indexOf(e), 1));
+  }
+};
+
+test('switched off again by a further rules version: every replay, the sheet replies and the served model give the bytes of before', () => {
   const s = loadCodeGs({fetch: fetchOf(FILES)});
+  return offHere(s, () => switchedOff(s));
+});
+function switchedOff(s) {
   const M = {coral: wire(vm.runInContext('STATE_MODEL_.coral', s.ctx)), fish: wire(vm.runInContext('STATE_MODEL_.fish', s.ctx))};
   const gens = {coral: wire(s.ctx.subjGen_('coral')), fish: wire(s.ctx.subjGen_('fish'))};
   for (const sid of Object.keys(SUBJ)) {
@@ -245,7 +266,7 @@ test('switched off: every replay, the sheet replies and the served model give th
   );
   const all = wire(vm.runInContext('STATE_MODEL_', s.ctx));
   assert.strictEqual(JSON.stringify(C.stateModelsAsk(all, C.idKept)), JSON.stringify(all), "the model in the rows' form is the model");
-});
+}
 
 test('switched on: the sheet replay and the app replay of the same answers give the same records, every row on its unit node', () =>
   onHere(() => {

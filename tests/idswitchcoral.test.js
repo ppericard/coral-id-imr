@@ -913,9 +913,11 @@ test('the switch is data: SUBJECTS renamed scheme on the three subjects, record 
   const L = C.rvsOf('coral'),
     v = L.find(x => /subject:rank:Key/.test(x.why));
   assert.ok(v && v.msg === null, 'a silent rules version');
-  assert.strictEqual(v.v, L[L.length - 1].v, 'the last');
   assert.strictEqual(v.v, 18, 'after the photos seen (17)');
-  assert.strictEqual(C.RV, 18);
+  assert.ok(
+    L.filter(x => x.v > v.v).every(x => x.state === true),
+    'the last but the player state switched on (19: docs/decisions/2026-12-08-player-state-switched-on.md)'
+  );
   assert.ok(C.rvOf('coral') >= v.v);
   assert.strictEqual(C.idformParam(), '&idform=coral,fish,seaslug');
   assert.deepStrictEqual(C.idformField(), {idform: ['coral', 'fish', 'seaslug']});

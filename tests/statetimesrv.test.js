@@ -142,7 +142,7 @@ test('only what the fit judged is served: a level only when on, a link at its si
   assert.strictEqual(SRV.timeOf({...copy(blockOf('fish')), sigma: null}, 1), null);
 });
 
-test("the model's version follows its block: a new v for the corals and the fish, the sea slugs' unchanged, no rules version", () => {
+test("the model's version follows its block: a new v for the corals and the fish, the sea slugs' unchanged, the switch-on names it", () => {
   const pr6 = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/rewrite-pr6/state.json'), 'utf8')),
     mem = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/photo-memory/state.json'), 'utf8')),
     pri = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/switchon/priors.json'), 'utf8'));
@@ -154,10 +154,17 @@ test("the model's version follows its block: a new v for the corals and the fish
     assert.deepStrictEqual({...rest, v: before[s].v}, before[s], s + ': the rest of the model as before');
     assert.strictEqual(v !== before[s].v, !!t, s + ': a new version exactly where a block is served');
   });
-  // nothing switches the state on: no rules version says state, so no replay reads the block and no sv names it yet
+  // the switch-on's rules version names the model with its block (docs/decisions/2026-12-08-player-state-switched-on.md),
+  // so every replay under it reads the block the sheet serves
   ['coral', 'fish', 'seaslug'].forEach(s => {
-    assert.strictEqual(C.stateOn(s), false, s);
-    assert.ok(!C.rvsOf(s).some(e => e.state || 'sv' in e), s);
+    assert.strictEqual(C.stateOn(s), true, s);
+    assert.deepStrictEqual(
+      C.rvsOf(s)
+        .filter(e => 'sv' in e)
+        .map(e => e.sv),
+      [now[s].v],
+      s
+    );
   });
 });
 
@@ -217,13 +224,12 @@ function log(n = 240) {
   return {rows, units};
 }
 
-test('switched on (here only), the served block adds the pace and the habit, and moves nothing else while its links are 0', () => {
+test('switched on, the served block adds the pace and the habit, and moves nothing else while its links are 0', () => {
   const {rows, units} = log(),
     GEN = Object.fromEntries(units.map(u => [u, {look: [], fam: ''}])),
-    L = C.rvsOf('coral'),
-    e = {v: C.rvOf('coral') + 1, at: '2026-12-08', why: 'test', msg: null, state: true};
-  L.push(e);
-  try {
+    e = {v: C.rvOf('coral')};
+  assert.ok(C.stateOn('coral'));
+  {
     const run = models => C.replayProgress(rows, {gen: GEN, state: C.stateFor('coral', e.v, models, {})}),
       timed = run(STM),
       none = run(C.stateServed(STM, C.STATE_TIME_SHEET - 1));
@@ -273,7 +279,5 @@ test('switched on (here only), the served block adds the pace and the habit, and
     assert.strictEqual(strip(fitted), strip(timed), 'with E and EX at 0 they move only the habit, never the ability');
     // the served model untouched by the replays (the device reads it as served: fix)
     assert.strictEqual(JSON.stringify(STM), JSON.stringify(new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))()));
-  } finally {
-    L.splice(L.indexOf(e), 1);
   }
 });

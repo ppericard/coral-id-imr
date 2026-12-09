@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 280 (2026-12-09). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 281 (2026-12-09). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 280;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 281;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -14312,6 +14312,15 @@ const CORE_ = (function () { const module = {exports: {}};
       why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6c; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»), as the sea slugs' rules version 7 and the fish's 11: the corals' units are coral:genus:Acropora in the replay, the saved copies and the log it reads (every row of either spelling, a bare genus name included, is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 19,
+      at: '2026-12-08',
+      why: "The player state switched on (REE-395; Pierre, 2026-12-07 20:49 Manila, the rewrite's PRs 1 to 10; 2026-12-08 05:21, «ok, construis la mémoire photo puis active les deux»; REE-406 Q1, «ok»): every answer moves a mean and a variance per part on the player's side and on the pooled side, by one surprise, with the photo memory and the time observed, its links to the ability at 0 (core.js stateScore, stateStep; docs/LEARNING.md \"The player state\"), with the model the sheet serves (sv, Code.gs STATE_MODEL_); the readers read it on the photo ratings' scale (stateLv) and the level shown around the subject's typical level (eloShow). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'mcq3aw4'
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -14397,6 +14406,15 @@ const CORE_ = (function () { const module = {exports: {}};
       why: "Unit ids spelt subject:rank:Key (docs/reviews/2026-11-23-one-id-scheme.md §3 step 6b; REE-256; Pierre, 2026-11-26 17:18 Manila, «ok pour les 2»), as the sea slugs' rules version 7: the fish's units are fish:family:Damselfishes, fish:genus:Naso, fish:species:s091 and fish:sciname:s091 in the replay, the saved copies and the log it reads (every row of either spelling, and of the first course's entries t01 to t63, is read as the scheme's); no rule changes. Every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 12,
+      at: '2026-12-08',
+      why: "The player state switched on, as the corals' rules version 19 (REE-395; Pierre, 2026-12-08 05:21 Manila, «ok, construis la mémoire photo puis active les deux»; REE-406 Q1, «ok»): every answer moves the state's parts by one surprise, the time observed with its links at 0, with the model the sheet serves (sv; no photo memory: the fish's fit has none). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'm13pdeql'
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -14449,6 +14467,14 @@ const CORE_ = (function () { const module = {exports: {}};
       at: '2026-12-02',
       why: "The species' hidden checklist (REE-27, Q395), as the fish's rules version 10: the replay keeps one box per species unit (bx), ticked by right answers on two different days, each on a photo never shown to the player at Advanced or above (or an exam question), unticked by a miss on the species, shown or given for another. No bar moves and nothing reads the box yet; every player replayed at once, silently (rule D6), the leaderboard included (rule D8)",
       msg: null
+    },
+    {
+      v: 9,
+      at: '2026-12-08',
+      why: "The player state switched on, as the corals' rules version 19 and the fish's 12 (REE-395; Pierre, 2026-12-08 05:28 Manila: «J'ai du mal à voir qu'est-ce qui justifierait de ne pas utiliser le nouveau moteur pour les limaces de mer»): their model is the coarser level above, the corals' and the fish's pooled, until their own answers estimate it (sv; no time block: the measure cannot tell). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null,
+      state: true,
+      sv: 'm1f46p06'
     }
   ];
   // A subject's rules versions (the corals' RVS, another subject's SUBJECTS replayed rvs) and the last of them (0: none).
@@ -14464,19 +14490,23 @@ const CORE_ = (function () { const module = {exports: {}};
   // a subject scores with the state from the rules version of its list that says state: true (rule D5: switching it on
   // appends that entry, msg null, and the sheet replays every player's log under the state, the leaderboards with it,
   // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
-  // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). No entry says so yet: off
-  // everywhere. The entries planned (the switch-on step): RVS 19, FISH_RVS 12, SEASLUG_RVS 9.
-  const rvState = (id, rv) => rvsOf(id).some(e => e && e.state === true && e.v <= rv);
+  // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). Switched on by RVS 19, FISH_RVS 12
+  // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md); switched off again by a further entry of
+  // the subject's list that says state: false (the last entry that says either wins).
+  const rvState = (id, rv) =>
+    (L => !!L.length && L[L.length - 1].state === true)(rvsOf(id).filter(e => e && typeof e.state === 'boolean' && e.v <= rv));
   const stateOn = id => rvState(id, rvOf(id));
   // Whether any subject's rules switch it on (the app and the admin ask the sheet for the models only then).
   const stateAny = () => SUBJECTS.some(S => stateOn(S.id));
   // The model version a rules version of subject id runs (the sv of its last entry with state: true at or below rv; '' for
-  // none), and the model of models ({subject: M}) for it: only one whose own v is that version (a device holding the
+  // none, or when a later one switched it off), and the model of models ({subject: M}) for it: only one whose own v is that version (a device holding the
   // model of an earlier fit must not score or replay under a refit's rules version), else null.
   const stateSv = (id, rv) =>
-    (L => (L.length && typeof L[L.length - 1].sv === 'string' ? L[L.length - 1].sv : ''))(
-      rvsOf(id).filter(e => e && e.state === true && e.v <= rv)
-    );
+    rvState(id, rv)
+      ? (L => (L.length && typeof L[L.length - 1].sv === 'string' ? L[L.length - 1].sv : ''))(
+          rvsOf(id).filter(e => e && e.state === true && e.v <= rv)
+        )
+      : '';
   function stateModelOf(id, rv, models) {
     const M = isObj(models) && isObj(models[id]) ? models[id] : null,
       sv = stateSv(id, rv);
