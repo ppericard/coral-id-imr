@@ -495,6 +495,45 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
+test("phase searches abroad: Pierre's own juveniles in the Philippines never stand in for the phase's room (REE-412, Codex review #1852)", () => {
+  const dir = mkTmp('fishownph-');
+  const fish = {
+    species: [{id: 's1', name: 'Fishus fishii', inat: 501, circle: 1, present: {ph: true}}],
+    teach: [{id: 't1', name: 'Juvenile fishes', circle: 1, phase: ['Juveniles look very different from adults'], species: ['s1']}]
+  };
+  fs.writeFileSync(path.join(dir, 'fish.json'), JSON.stringify(fish));
+  py(
+    `${OBS}
+d = sys.argv[1]
+c = {}
+def put(q, obs, fields=FIELDS): c[API + q + '&fields=' + fields] = {'total': len(obs), 'results': obs}
+Q = queries(501)
+J = (1, 8)
+# His: two juvenile observations in the Philippines, 10 photos each (5.5 of room each: 11, more than the juvenile room of 10).
+put(Q['own'], [ob(i, u='ppericard', an=[J], ll=(14.6, 121.0), n=10) for i in (41, 42)])
+for k in ('dauin', 'region', 'ph', 'world'):
+    put(Q[k], [])
+put(phase_query('juvenile', [501], 'ph'), [], fields=FIELDS + ',taxon.ancestor_ids')
+put(phase_query('juvenile', [501], 'world'), [{**ob(i, an=[J], ll=(-8.5, 115.2), inph=False), 'tx': [501]} for i in (31, 32)], fields=FIELDS + ',taxon.ancestor_ids')
+json.dump(c, open(d + '/cache.json', 'w'))`,
+    dir
+  );
+  const argv = [
+    ['--fish', 'fish.json'],
+    ['--cand', 'data/fish-cand.json'],
+    ['--cur', 'none.json'],
+    ['--suggest', 'none.json'],
+    ['--cache', 'cache.json']
+  ].flatMap(([f, x]) => [f, path.join(dir, x)]);
+  const plan = JSON.parse(execFileSync('python3', ['tools/fetch_fish.py', ...argv, '--plan'], {cwd: ROOT, encoding: 'utf8'}));
+  // His 20 photos take none of the juvenile room: the Philippines bring nothing else, so the search abroad is asked and
+  // its two juveniles come, as if his were not there.
+  assert.deepStrictEqual(plan.species.s1.rooms, {juvenile: 10});
+  assert.deepStrictEqual(plan.species.s1.add, {ph: 20, world: 2});
+  assert.strictEqual(plan.species.s1.phase_add.juvenile, 2, 'the two from abroad fill the juvenile room');
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
 test('judging_fish.py: an observation whose best Pierre already added gets its other photos judged against it (Codex review #715)', () => {
   const out = J(`import judging_fish as JF
 JF.SP = {'s1': {'id': 's1', 'name': 'Fishus fishii'}}
