@@ -296,6 +296,14 @@ them only under a rules version that switches the state on (below); none does, s
   model's version `v` covers it, so the switch-on entries name the model with its block. About 6 KB more per `?stm=1`
   reply (1.4 KB gzipped), and, once the state is on, about 40 characters per answer in the stored progress and in a
   lighter save (`tp`, `zh`).
+- **The computed guess, switched off** (the [decision](decisions/2026-12-09-computed-guess-switched-off.md); REE-395,
+  the rewrite's PR 7): when a model carries the block `gs`, the guess part g of the state's chance is E[1 / (1 + N)]
+  over the wrong names offered (`core.js` `stateGuess`), each kept, not ruled out, with its directed pair's rate
+  (`guessQ`): its own estimate, else its class's (look: either unit lists the other as a look-alike; form: a form
+  shared; far; all when the model does not describe a unit). Without the block, without a wrong name offered, or for a
+  name typed, g is as before (1 / k, 0 typed). The rates are estimated offline on the players' wrong answers
+  (`tools/studies/ree395/rewrite-pr7/`); no served model carries the block yet, and switching it on is a rules version
+  per subject whose acceptance passes (the corals' did on the log of 2026-12-09, the fish's not yet).
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
