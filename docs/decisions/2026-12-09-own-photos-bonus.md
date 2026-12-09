@@ -43,7 +43,8 @@ site by site (integrator, rule W27; Pierre, 20:54, as the integrator relays him,
 target, a cap or a level comes from one function giving the count toward it, `autosort.js` `towardObs` (over
 `towardTarget`: a photo counts unless it is his own). That covers what is in play, what waits, what is projected after
 the auto-sort, the coverage and its gaps, ✓ Validated, Where to look, Needs photos, the cells' caps and the auto-sort's
-room. `admin.js` `covOf` `cap` is that count for a coral cell; `tools/fish_game.py` `target_counts`, which Python cannot
+room. For a coral cell it is `cap`, given by `admin.js` `covCell`, the one constructor of every Coverage tab's cells (Games'
+`covOf`, Sheets & ID Key's `renderKcov`); no tab builds a cell by hand; `tools/fish_game.py` `target_counts`, which Python cannot
 share, is pinned to the same case by `tests/fixtures-own-target.json`. Nothing compares a raw observation count with a
 target: a raw total (`covOf` `obs`, the photo statistics) is display only and labelled so. A test on the own-only case
 (8 of his, 0 of others, target 8) checks that every work list agrees: a deficit of 8 now, after the auto-sort and net

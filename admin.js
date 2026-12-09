@@ -10254,11 +10254,13 @@ function poolOk(n, v, p) {
 function gamePool(n, v) {
   return photos(n).filter(p => poolOk(n, v, p));
 }
+// A coverage cell, the one constructor of every Coverage tab's cells (Games: covOf; Sheets & ID Key: renderKcov): its
+// photos L, n of them; of the photos that count for the tab (counted: all, or Sheets & ID Key's good ones), obs the
+// colonies, display only, and cap those toward the cell's cap and levels (autosort.js towardObs: never Pierre's own),
+// what every comparison with a cap, a level, a gap or a thinness order reads.
+const covCell = (L, counted = L) => ({n: L.length, obs: new Set(counted.map(p => p.o || p.f)).size, cap: towardObs(counted), L});
 function covOf(n, v) {
-  const L = gamePool(n, v);
-  // cap: the colonies toward the cell's cap and levels (autosort.js towardObs: never Pierre's own), what every comparison
-  // with a cap, a level or a gap reads; obs: every colony in the games, display only.
-  return {n: L.length, obs: new Set(L.map(p => p.o || p.f)).size, cap: towardObs(L), L};
+  return covCell(gamePool(n, v));
 }
 // Photos of a genus x view left out of the game pool, by reason: what isn't counted and why.
 // Short label in the cell, long one in the cell's tooltip.
@@ -10545,10 +10547,11 @@ function renderKcov() {
     const cells = covViews(n).length
       ? VIEWS.map(([v]) =>
           covViews(n).some(x => x[0] === v)
-            ? (L => {
-                const good = L.filter(p => qOf(p.f) >= 2);
-                return {n: L.length, obs: new Set(good.map(p => p.o || p.f)).size, L};
-              })(pool.filter(p => viewOf(n, p) === v))
+            ? (L =>
+                covCell(
+                  L,
+                  L.filter(p => qOf(p.f) >= 2)
+                ))(pool.filter(p => viewOf(n, p) === v))
             : null
         )
       : [];

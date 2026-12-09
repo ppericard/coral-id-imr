@@ -4075,6 +4075,29 @@ async function lazyPart(b, base, fails) {
       // Each tab reopens its view used last, each header group its tab used last (kept in the store, as other admin prefs),
       // except Players, which always opens Activity (fixed group, Pierre 2026-11-05), List having been used before.
       await go('inbox/coverage/sheets-id-key');
+      // Every coverage cell comes from one constructor (admin.js covCell): a finite count toward the cap in each cell of
+      // both tabs, so no level, thin count, sort or tooltip reads NaN or undefined (REE-412).
+      const kc = await p.evaluate(() => {
+        const t = document.querySelector('.adm-cov') || document.body,
+          titles = [...t.querySelectorAll('td.cov-c[title]')].map(e => e.title),
+          levels = [...t.querySelectorAll('td.cov-c')].map(e => (/cov-(\d)/.exec(e.className) || [])[1]).filter(Boolean);
+        return {
+          cells: titles.length,
+          bad: titles.filter(x => /undefined|NaN/.test(x)).slice(0, 3),
+          text: /undefined|NaN/.test(t.textContent),
+          lifted: levels.filter(x => x !== '0').length
+        };
+      });
+      if (!kc.cells || kc.bad.length || kc.text || !kc.lifted)
+        fails.push(`${w}px Sheets & ID Key: cells not counted ${JSON.stringify(kc)}`);
+      if (process.env.SMOKE_SHOT && w === 1280) await p.screenshot({path: process.env.SMOKE_SHOT, fullPage: false});
+      await go('inbox/coverage/games');
+      const gc = await p.evaluate(() => {
+        const titles = [...document.querySelectorAll('td.cov-c[title]')].map(e => e.title);
+        return {cells: titles.length, bad: titles.filter(x => /undefined|NaN/.test(x)).slice(0, 3)};
+      });
+      if (!gc.cells || gc.bad.length) fails.push(`${w}px Games coverage: cells not counted ${JSON.stringify(gc)}`);
+      await go('inbox/coverage/sheets-id-key');
       await go('inbox/todo/reports');
       const mem = await p.evaluate(() => ({
         cov: (document.querySelector('#subnav .adm-subtabs a:nth-child(2)') || {}).getAttribute?.('href'),

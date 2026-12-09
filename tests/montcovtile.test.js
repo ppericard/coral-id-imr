@@ -569,6 +569,7 @@ const poolCtx = () => {
       fnOf('poolOk'),
       fnOf('adoptedOf'),
       fnOf('gamePool'),
+      ADMIN.match(/\nconst covCell = [^\n]+\n/)[0],
       fnOf('covOf'),
       fnOf('viewRoom'),
       'this.gamePool = gamePool; this.covOf = covOf; this.adoptedOf = adoptedOf; this.viewRoom = viewRoom;'
@@ -577,6 +578,39 @@ const poolCtx = () => {
   );
   return ctx;
 };
+
+test('every coverage cell comes from one constructor (covCell): a finite count toward the cap, towardObs (REE-412)', () => {
+  // No Coverage tab builds a cell by hand: Games (covOf) and Sheets & ID Key (renderKcov) both call covCell, so a level,
+  // a thin count, a sort or a tooltip never reads a cap the cell lacks.
+  const literal = /\{\s*n: [^{}\n]*\bobs: new Set\(/g,
+    sites = [...ADMIN.matchAll(literal)].map(m => ADMIN.slice(0, m.index).split('\n').length);
+  assert.strictEqual(sites.length, 1, `one cell literal in admin.js, covCell's (lines ${sites})`);
+  assert.match(ADMIN, /\nconst covCell = \(L, counted = L\) => \(\{n: L\.length, obs: [^\n]*cap: towardObs\(counted\), L\}\);\n/);
+  assert.match(fnOf('covOf'), /return covCell\(gamePool\(n, v\)\);/);
+  assert.match(
+    fnOf('renderKcov'),
+    /covCell\(\s*L,\s*L\.filter\(p => qOf\(p\.f\) >= 2\)\s*\)/,
+    'Sheets & ID Key: its good colonies through covCell'
+  );
+  // The cell itself: his own count toward no cap, others do, and the count is finite.
+  const ctx = poolCtx(),
+    L = [
+      {f: 'a', o: 'o1'},
+      {f: 'b', o: 'o1'},
+      {f: 'c', o: 'o2', own: true},
+      {f: 'd', o: 'o3'}
+    ];
+  ctx.PHOTOS = {G: L.map(p => ({...p, base: 'wide'}))};
+  [vm.runInContext('covCell', ctx)(L), vm.runInContext('covCell', ctx)(L, L.slice(2)), ctx.covOf('G', 'wide')].forEach((c, i) => {
+    assert.ok(Number.isFinite(c.cap), `cell ${i}: a finite cap`);
+    assert.strictEqual(c.cap, AS.towardObs(i === 1 ? L.slice(2) : c.L), `cell ${i}: cap is towardObs`);
+  });
+  assert.deepStrictEqual(
+    [vm.runInContext('covCell', ctx)(L).cap, vm.runInContext('covCell', ctx)(L).obs],
+    [2, 3],
+    'his colony is in obs (display), not in cap'
+  );
+});
 
 test('gamePool keeps its rule: the same photos as the pool before poolOk was extracted, on a fixture with every exclusion kind', () => {
   const ctx = poolCtx(),
@@ -857,6 +891,7 @@ const coralCtx = fx => {
       ADMIN.match(/\nconst localDay = \(\) => \{[\s\S]*?\n\};\n/)[0],
       fnOf('poolOk'),
       fnOf('gamePool'),
+      ADMIN.match(/\nconst covCell = [^\n]+\n/)[0],
       fnOf('covOf'),
       fnOf('autoPlan'),
       fnOf('viewRoom'),
