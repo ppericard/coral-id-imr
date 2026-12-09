@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-10 | [A sure add drawn as a Check goes into play; its answered state has one writer](2026-12-10-check-into-play.md) | #1865 |
 | 2026-12-09 | [The player state's computed guess: built in the core, switched off, judged on the real log](2026-12-09-computed-guess-switched-off.md) | #1851 |
 | 2026-12-09 | [Pierre's own photos: a bonus outside every cap, and the candidate queue weighted by units](2026-12-09-own-photos-bonus.md) | #1852 |
 | 2026-12-09 | [Taxon counts when confirmed: each observation is read down to the deepest taxon confirmed on it, at every rank](2026-12-09-taxon-counts-when-confirmed.md) | #1850 |

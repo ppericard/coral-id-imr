@@ -31,23 +31,23 @@ test('covObs: one observation once, near Dauin by loc, his by own, his photos in
 // ---- the corals' after-gap: autoTake, cellRoom ----
 
 const best = (v = 'wide', more = {}) => ({k: 'best', v, q: 2, fm: 'B', ...more});
-const take = (p, x = null, done = false, views = ['wide', 'medium', 'macro'], checks = false) =>
-  AS.autoTake(p, x, done, views, v => v, checks);
+const take = (p, x = null, done = false, views = ['wide', 'medium', 'macro']) => AS.autoTake(p, x, done, views, v => v);
 
-test('autoTake: the auto-sort filters, a waiting Check taken only with checks', () => {
+test('autoTake: the auto-sort filters, a Check not applied taken again (autoRun applies it, the Gap counts it)', () => {
   assert.deepStrictEqual(take({f: 'p', j: best()}), {keep: 'add', view: 'wide', quality: 2, form: 'B', crop: null});
   assert.strictEqual(take({f: 'p', j: best(), from: 'Other'}), null, 'sent here from another genus');
   assert.strictEqual(take({f: 'p'}), null, 'not judged');
   assert.strictEqual(take({f: 'p', j: best(), mf: 'soft'}), null, 'stopped by the metrics');
   assert.strictEqual(take({f: 'p', j: best()}, null, true), null, 'decided by the admin');
   assert.strictEqual(take({f: 'p', j: best('macro')}, null, false, ['wide', 'medium']), null, 'a view its genus does not take');
-  const check = {d: {check: true}},
-    undone = {d: {check: true, undone: true}},
-    applied = {d: {kind: 'a'}};
-  assert.strictEqual(take({f: 'p', j: best()}, check), null, 'autoRun: a logged photo is not planned again');
-  assert.strictEqual(take({f: 'p', j: best()}, check, false, undefined, true).keep, 'add', 'the Gap column: a waiting Check counts');
-  assert.strictEqual(take({f: 'p', j: best()}, undone, false, undefined, true), null, 'an undone decision never comes back');
-  assert.strictEqual(take({f: 'p', j: best()}, applied, false, undefined, true), null, 'an applied decision is already in');
+  const held = {d: AS.autoParse('?aw2B')},
+    chkIn = {d: AS.autoParse('!aw2B')},
+    undone = {d: AS.autoParse('-aw2B')},
+    applied = {d: AS.autoParse('aw2B')};
+  assert.strictEqual(take({f: 'p', j: best()}, held).keep, 'add', 'a Check not applied (?) waiting: taken (applied once it finds room)');
+  assert.strictEqual(take({f: 'p', j: best()}, chkIn), null, 'an applied Check is already in');
+  assert.strictEqual(take({f: 'p', j: best()}, undone), null, 'an undone decision never comes back');
+  assert.strictEqual(take({f: 'p', j: best()}, applied), null, 'an applied decision is already in');
   // the cell it goes to is the genus's (cellView: a 2-level genus's Close-up is its Colony)
   assert.strictEqual(AS.autoTake({f: 'p', j: best('medium')}, null, false, ['wide', 'macro'], () => 'wide').view, 'wide');
 });

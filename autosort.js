@@ -7,7 +7,12 @@
 // AUTO.win) and "retest" {photo: {q: [before, again], fm: [before, again]}} (the admin's blind second answers). A code is
 // one short string, so the log stays small in the file every player downloads:
 //   [flag] kind [view quality form] [#]
-//   flag     ? a Check: not applied, shown to the admin blind in Candidates; his answer is compared with it
+//   flag     ? a Check of his: not applied (a sure reject or exclusion, which holds nothing out of play, or an add waiting
+//              for room in a full cell), shown to the admin blind in Candidates until he decides the photo; or one he
+//              answered on its card (autoAnswer turned its ! into ?); his decision is compared with it, every field
+//            ! a Check applied, not answered yet: a sure add written like any (the add in its view only; quality, form and
+//              crop stay his to give, so the card stays blind), shown blind in Candidates until his Add, Reject, Not this
+//              or × (Remove) on its card (autoAnswer, its one writer: docs/decisions/2026-12-10-check-into-play.md)
 //            - undone by the admin (Undo on the auto decision): never applied again, his own decision stands
 //   kind     a added, r rejected (a "reviewed" mark, as his ✕ Reject), x excluded (as his ×)
 //   view     w Colony, m Close-up, c Corallites (the view it was added to)
@@ -17,8 +22,8 @@
 //   @t       when the admin last answered (a Check) or corrected (an applied or undone decision) this photo: Unix seconds
 //            in base 36 (autoStamp); the agreement window is in that order (autoCompare)
 // Examples: "aw2B" added to Colony, Fair, Branching; "am.Mp#" added to Close-up, quality left to the admin, Massive with
-// polyps out, cropped; "r" rejected; "?aw3T" a Check of a sure add; "-r" an undone rejection; "?aw3T@t5a1kq" a Check
-// answered at that time.
+// polyps out, cropped; "r" rejected; "!aw3T" a Check of a sure add, applied; "?r" a Check of a sure rejection; "-r" an
+// undone rejection; "?aw3T@t5a1kq" a Check answered at that time.
 (function (root) {
   // core.js (a global in admin.html, loaded before this file): the look-alike pair key (contentPairKey).
   const C = typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
@@ -107,13 +112,13 @@
   }
   // One coral candidate as the auto-sort takes it (admin.js autoPlan, for autoRun and the coverage's Gap column): its sure
   // decision (autoSure), or null. Not taken: a photo the admin sent here from another genus (from), one not judged, one
-  // the metrics stop (mf), one he decided (done: added or rejected), one already in the log x (autoIdx's entry); with
-  // checks, a Check still waiting for his answer is taken (the Gap column counts it as the add it would be). A sure add
-  // goes to the cell cellOf(view) names (admin.js cellView), and only into a view of views (capViews: a Key-only genus
-  // takes no Corallites candidate).
-  function autoTake(p, x, done, views, cellOf, checks = false) {
+  // the metrics stop (mf), one he decided (done: added or rejected), one already in the log x (autoIdx's entry) but a
+  // Check not applied (?) he has not answered: autoRun applies it once its add finds room, and the Gap column counts it as
+  // the add it would be. A sure add goes to the cell cellOf(view) names (admin.js cellView), and only into a view of views
+  // (capViews: a Key-only genus takes no Corallites candidate).
+  function autoTake(p, x, done, views, cellOf) {
     if (!p || p.from || !p.j || p.mf || done) return null;
-    if (x && !(checks && x.d && x.d.check && !x.d.undone)) return null;
+    if (x && !(x.d && x.d.held)) return null;
     const s = autoSure(p.j);
     if (!s) return null;
     if (s.keep === 'add') {
@@ -1634,18 +1639,20 @@
   }
 
   // The code of a decision (see the top of the file). on = which fields were applied ({quality, form}); a Check records
-  // the whole judgment.
+  // the whole judgment, '?' not applied (check true or '?'), '!' applied (check '!': a sure add, its add only).
   function autoCode(s, on = {quality: true, form: true}, check = false, crop = false) {
     const k = s.keep === 'add' ? 'a' : s.keep === 'exclude' ? 'x' : 'r';
     const body =
       k === 'a' ? `a${V1[s.view]}${check || on.quality ? s.quality : '.'}${check || on.form ? s.form : '.'}${crop ? '#' : ''}` : k;
-    return (check ? '?' : '') + body;
+    return (check === '!' ? '!' : check ? '?' : '') + body;
   }
   function autoParse(code) {
-    const m = /^([?-]?)([arx])(?:([wmc])([1-3.])([A-Za-z.]+)(#?))?(?:@([0-9a-z]+))?$/.exec(code || '');
-    if (!m || (m[2] === 'a') !== !!m[3]) return null;
+    const m = /^([?!-]?)([arx])(?:([wmc])([1-3.])([A-Za-z.]+)(#?))?(?:@([0-9a-z]+))?$/.exec(code || '');
+    if (!m || (m[2] === 'a') !== !!m[3] || (m[1] === '!' && m[2] !== 'a')) return null;
     return {
-      check: m[1] === '?',
+      // a Check, applied (!) or not (? : held)
+      check: m[1] === '?' || m[1] === '!',
+      held: m[1] === '?',
       undone: m[1] === '-',
       kind: m[2],
       view: m[3] ? V1R[m[3]] : undefined,
@@ -1696,7 +1703,12 @@
   }
 
   // Comparisons between the auto-sort and the admin, field by field: every answered Check (agree or not), and every later
-  // correction of an applied or undone auto decision (a disagreement; a decision left alone says nothing). Fields
+  // correction of an applied or undone auto decision (a disagreement; a decision left alone says nothing). A Check's
+  // answered state has one writer (docs/decisions/2026-12-10-check-into-play.md): its flag, which only his Add, Reject,
+  // Not this or × (Remove) on its card turns from ! (applied, waiting) to ? (autoAnswer); never a time, a rating or a load. A ?
+  // Check is answered once he decided the photo. An applied ! Check counts as an applied decision of its keep and view
+  // only (a Remove or Not this elsewhere, a move: corrections), never its quality or form, which may be his from before
+  // it was applied or set on its open card as part of the answer to come. Fields
   // compared only where both sides gave one: view, quality and form only when both added the photo, quality only when he
   // rated it, a field the auto left to him (".") never. In the order he answered or corrected (the code's @t,
   // autoStamp), not the order the auto decided; entries without a time keep the log's order (day, then photo), first.
@@ -1720,7 +1732,9 @@
           if (a == null || p == null) return;
           const ok = a === p,
             t = d.t == null ? null : d.t;
-          if (d.check) out.push({f, day, field, a, p, ok, how: 'check', t});
+          if (d.held) out.push({f, day, field, a, p, ok, how: 'check', t});
+          else if (d.check && field !== 'keep' && field !== 'view')
+            return; // an applied Check not answered: its quality and form say nothing yet
           else if (!ok) out.push({f, day, field, a, p, ok, how: 'fix', t});
         });
       });
@@ -1736,7 +1750,8 @@
   }
   // The comparison time: every photo whose comparisons changed since `before` (autoSigs of the previous draft) gets the
   // time t (seconds) in its log code. Returns the new "auto" map, or null when nothing changed. A photo whose
-  // comparisons went away (his answer undone) keeps its code as it is.
+  // comparisons went away (his answer undone) keeps its code as it is. The time orders the comparisons only: it never
+  // says a Check was answered (its flag does: autoAnswer).
   function autoStamp(cur, before, t) {
     const now = autoSigs(cur),
       I = autoIdx(cur);
@@ -1749,6 +1764,61 @@
     });
     return A;
   }
+  // His answer to a Check on its card (Add, Reject, Not this or × (Remove): admin.js ANSWER, read by autoWhen), the one writer of a
+  // Check's answered state: an applied Check (!) becomes a Check of his (?), so every field counts (autoCompare), and
+  // the time t (seconds) orders it. Returns the new "auto" map, or null when f is no Check.
+  function autoAnswer(cur, f, t) {
+    const x = autoIdx(cur)[f];
+    if (!x || !x.d.check) return null;
+    return {...cur.auto, [x.day]: {...cur.auto[x.day], [f]: withT(x.code.replace(/^!/, '?'), t)}};
+  }
+  // The code of a decision taken back with Auto › Undo (admin.js autoUndo): marked undone (-). An applied Check (!) wrote
+  // its add alone, so its undone code keeps only that: its quality and form become "." (never applied), and Undo adds no
+  // comparison that his Add, Reject, Not this or × did not write (docs/decisions/2026-12-10-check-into-play.md).
+  const autoUndoCode = code => (code[0] === '!' ? '-' + code.slice(1).replace(/^a([wmc])[1-3.][A-Za-z.]+/, 'a$1..') : '-' + code);
+  // One auto decision taken back (Auto › Undo, admin.js autoUndo): the draft D with what the decision on photo f wrote
+  // taken out (a value the admin changed since stays) and its log marked undone (autoUndoCode), or null when there is
+  // nothing to take back (not logged, already undone, or a Check not applied). genus: the candidate's genus (autoRun
+  // decides a candidate in its genus only); crop: the judge's suggested crop. D itself is not changed.
+  function autoUndoDraft(D, f, genus, crop) {
+    const x = autoIdx(D)[f];
+    if (!x || x.d.held || x.d.undone) return null;
+    const d = x.d,
+      N = {...D},
+      J = v => JSON.stringify(v),
+      drop = (k, key, v) => {
+        if (!N[k] || (v !== undefined && J(N[k][key]) !== J(v))) return;
+        N[k] = {...N[k]};
+        delete N[k][key];
+        if (!Object.keys(N[k]).length) delete N[k];
+      };
+    if (d.kind === 'a') {
+      // Only the add it wrote, still in the view it chose: an add the admin made since stays (in the genus the photo was
+      // sent to with Not this genus, or in the view it was moved to).
+      const k = genus && (N.genera || {})[genus];
+      if (k && (k.add || {})[f] === d.view) {
+        const c = {...k, add: {...k.add}};
+        delete c.add[f];
+        if (!Object.keys(c.add).length) delete c.add;
+        N.genera = {...N.genera};
+        if (Object.keys(c).length) N.genera[genus] = c;
+        else delete N.genera[genus];
+      }
+      // An applied Check (!) wrote its add alone.
+      if (!d.check) {
+        if (d.q) drop('quality', f, d.q);
+        if (d.fm) drop('gf', f, d.fm);
+        if (d.crop && crop) drop('crop', f, crop);
+      }
+    } else if (d.kind === 'x') drop('exclude', f, 'auto');
+    else drop('seen', 'cand:' + f, 1);
+    N.auto = {...N.auto, [x.day]: {...N.auto[x.day], [f]: autoUndoCode(x.code)}};
+    return N;
+  }
+  // A Check still waiting for his answer (shown blind in Candidates, counted "to check"): one not applied (?) while he has
+  // not decided the photo (keep: pierreOf's), one applied (!) while its add stands, until he answers it on its card
+  // (autoAnswer).
+  const autoWaits = (d, keep) => !!d && d.check && !d.undone && (d.held ? !keep : keep === 'add');
   // Agreement per field over its last AUTO.win comparisons, and whether it is under its threshold (low: flagged, never
   // switched off; after AUTO.n0 comparisons).
   function autoState(cmp) {
@@ -1952,6 +2022,10 @@
     autoCompare,
     autoSigs,
     autoStamp,
+    autoAnswer,
+    autoUndoCode,
+    autoUndoDraft,
+    autoWaits,
     autoState,
     retestStats,
     metFlag,

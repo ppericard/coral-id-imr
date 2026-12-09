@@ -393,6 +393,7 @@ function saveDraft(auto = false) {
     autoWhen();
     HIST.push(snap);
   }
+  ANSWER = null; // read by this save only
   if (HIST.length > 300) HIST.shift();
   FUT = [];
   snap = JSON.stringify(DRAFT);
@@ -564,7 +565,11 @@ function step(from, to, msg) {
 let ASIG = null,
   FSIG = null,
   FSIG_F = null, // the fish part FSIG was read from (below)
-  ASIG_OF = null;
+  ASIG_OF = null,
+  // The photo whose Check card the admin is answering: Add, Reject, Not this and × (Remove) on the card set it just before their
+  // one draft save, the one writer of a Check's answered state (autosort.js autoAnswer; a rating, form or crop set on the
+  // card, a load, a time never answer it: docs/decisions/2026-12-10-check-into-play.md).
+  ANSWER = null;
 // The fish answers the same way, in the fish part (autosort.js treeStamp; FSIG the admin's keep per fish photo, as ASIG): a
 // Remove, × or Not this on a photo the fish auto-sort put in play (Photos › Tree) is timed. A click that left the fish
 // part as it was (the same object: the admin never writes into it, every change makes a new one,
@@ -583,6 +588,9 @@ function autoWhen() {
     A = autoStamp(DRAFT, ASIG, t),
     FA = DRAFT[AK] && !same && treeStamp(DRAFT[AK], FSIG, t);
   if (A) DRAFT.auto = A;
+  const AA = ANSWER && autoAnswer(DRAFT, ANSWER, t);
+  ANSWER = null;
+  if (AA) DRAFT.auto = AA;
   if (FA) DRAFT[AK] = {...DRAFT[AK], auto: FA};
   ASIG = autoSigs(DRAFT); // of the draft saveDraft is about to keep as snap
   if (!same) {
@@ -1418,6 +1426,7 @@ const unkTag = p => (p.imr && !p.pg ? '<span class="adm-src adm-unk" title="Orig
 // A photo the auto-sort added carries an "auto" tag next to its source (undo it in Candidates › Auto › Details).
 const srcTag = p => {
   const o = origin(p),
+    // not on an applied Check (!): the tag would tell its blind card what the agent said
     a = aApplied(p.f);
   return `<span class="adm-src o-${o}">${ORIGINS.find(x => x[0] === o)[1]}</span>${rightsTag(p)}${unkTag(p)}${a && a.kind === 'a' ? '<span class="adm-src adm-autot" title="Auto-sort">auto</span>' : ''}${ruleTag(p)}${saTag(p)}${nameTag(p)}`;
 };
@@ -4814,7 +4823,7 @@ const RATE = {MIN: 3},
 // One player's heatmap (admin-heatmap.js, per player): the help's paragraph every subject's heatmap ends with.
 const HEAT_WHO_HELP = `<p><b>Player</b> (the list over the map; Everyone by default): the same map from one player's answers only, their part of every cell by the same rules: their answers count once they are ${TRUST.N} or more and clearly above chance, as everyone's. A player answers a few questions on each pair, so most of their cells are hatched for long: read their darkest cells as hints, and the Not enough data yet line says how far it is. The signed-in players by name, then the devices that never signed in by their anonymous id; a deleted, merged or archived account is not listed and shows nothing. <b>Journey</b> beside the list opens theirs; a Journey's Mix-ups card has <b>Heatmap ›</b> back. The Corals | Fish switch keeps the player.</p>`;
 // The shared columns of every subject's Coverage (xTh, xTd): the help's paragraph each Coverage page ends with.
-const XCOV_HELP = `<p><b>Obs. Dauin</b>, <b>Own</b> and <b>Gap</b> (the same on every subject): <b>Obs. Dauin</b> = the usable observations the app holds that were taken within 40 km of Dauin; <b>Own</b> = your usable observations (small: your photos in play). Usable = the unit's photos (a coral genus: every photo of its page not removed; fish and sea slugs: the photos in play) and its candidates still waiting, not those you rejected or excluded; one observation counts once, and a genus or a family adds up its species. These are the observations the app holds, not every one on iNaturalist: the candidate tools bring in only those whose licence and photos pass their filters. <b>Gap</b> = what is still missing once the candidates the judging pass is sure of are in, within the caps, as the auto-sort would add them (a Check waiting for you counted as its add); small = the gap now. Corals: colonies short of 8 per view (a Key-only genus: short of its cap of ${CAP.sheet} in each view it takes); fish and sea slugs: observations short of each species' target. The <b>+</b> column counts every candidate waiting, not only the sure ones. Click a header to sort, again to reverse.</p>`;
+const XCOV_HELP = `<p><b>Obs. Dauin</b>, <b>Own</b> and <b>Gap</b> (the same on every subject): <b>Obs. Dauin</b> = the usable observations the app holds that were taken within 40 km of Dauin; <b>Own</b> = your usable observations (small: your photos in play). Usable = the unit's photos (a coral genus: every photo of its page not removed; fish and sea slugs: the photos in play) and its candidates still waiting, not those you rejected or excluded; one observation counts once, and a genus or a family adds up its species. These are the observations the app holds, not every one on iNaturalist: the candidate tools bring in only those whose licence and photos pass their filters. <b>Gap</b> = what is still missing once the candidates the judging pass is sure of are in, within the caps, as the auto-sort would add them (a Check waiting for room counted as its add); small = the gap now. Corals: colonies short of 8 per view (a Key-only genus: short of its cap of ${CAP.sheet} in each view it takes); fish and sea slugs: observations short of each species' target. The <b>+</b> column counts every candidate waiting, not only the sure ones. Click a header to sort, again to reverse.</p>`;
 const HELP = {
   // A getter: JOURNEY is in admin-journey.js, loaded after this file.
   get journey() {
@@ -4891,7 +4900,7 @@ const HELP = {
   units: `<p><b>Key</b> | <b>WoRMS</b> (at the top right): the same species in two classifications, each with one parent per node. <b>WoRMS</b>: the reference taxonomy (WoRMS, from fish.json), its classes, orders, suborders, families, subfamilies, genera and species as WoRMS names and ranks them, which are not always the key's (Labridae holds the wrasses and the parrotfishes; Pycnochromis five of the key's Chromis). A species is the same page in both views (its photos, its ★ cover, its tools); the switch keeps it. A WoRMS taxon's page is read-only for now: its cover is the default by the rule (its species with a reference photo most seen near the centre), and its children's cards show theirs; ★ Cover on a WoRMS taxon waits for your decision on how to store it. A count of tree problems in the bar (a missing parent) says fish.json's taxonomy needs a refresh.</p><p><b>Key</b>: the key's classification as a tree at the left (Allen et al. 2015, the key in force): its groups, the book's families, their genera and species, each with its rank in grey, its species and photos in play. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. Every node opens a page of its own: a group, its families' cards; a family, a genus or a species, its photos in play. Above the bar, the path from the group (each step a link); in the bar, the select of the node's children (its genera, its species: the way down on a phone, where the tree is hidden) and the family select. The families: English name first, the scientific names below; <b>${ORG.short}</b> tags the families and genera in the ${ORG.course} (its ${ORG.short} name in the tooltip); <b>All / ${ORG.short}</b> shows every family or the ${ORG.course}'s only. <b>Tag…</b> beside it shows only what carries one tag, combined with All / ${ORG.short}, in both views: a <b>Circle</b>, the <b>Look-alikes</b> (every family in a pair the ${ORG.course} compares, or one pair), <b>Needs photos</b> (species under their target), <b>Needs work</b> (families not ready to validate), <b>Draft</b> (what changed since your last Publish); each option says how many species it shows, the tree, the family select, the cards and the drill-down follow it, and it is remembered in this browser. <b>Tag…</b> again shows everything. Each page's bar shows its cover in force and why: your ★, else the default (for a family or a genus, its species with a reference photo most seen near the centre, then your ★ cover of that species, else its easiest reference photo; for a species, its first photo: featured, then the easiest), with a link to Cover proposals when the rule picks another photo than yours. A family's page: one block per genus, one section per species, most common first, each with its observations in play against its target (${TREET.obs}, ${TREET.top} for the PDF's most sighted, ${TREET.wink} for a species met only on the surprise cards) and its photos in play: featured first (your order), then the game's order: the easiest, then the most reference-like, whoever took them (your own photos are not moved up). A surprise-card species shows ${TREET.wink} photos, its featured ones first, then the surprise card's own; <b>N more</b> shows the rest, still in play. <b>Feature</b> (up to ${TREEFEAT} per species), <b>★ Cover</b> (the cover of the page's node: the family's on its page, the genus's on the genus's, the species' on the species'; each genus and species heading shows its cover in force, ringed when it is yours, and its name opens its page; a photo shows which covers it is; the family's card and sheet, the genus's card, row and sheet cards, the species' first photo on the sheets; a juvenile only once you confirm it: on a juvenile photo it asks first; a pick on one you have not confirmed is ignored and flagged, its page offers <b>Juvenile: confirm as cover?</b> (also while a Light proposal would tag your cover juvenile), and it is counted in the bar of every page: <b>N ★ covers now juvenile</b> opens one; a photo with a watermark is never a default cover, but your ★ on one stays yours: its page asks <b>Watermark: keep as cover?</b>, <b>Keep</b> records your answer, <b>Choose another</b> opens its Cover proposal (a photo without one), and Home skips it either way), <b>Remove</b> (out for good, below), <b>Not this</b> (another species of the family, or no game species: yours only), <b>Crop</b> (with the rotation), <b>Tags</b> (its ease, phase and tag rows, as on a Candidates card; Count <i>Other species, confusable</i> or <i>Unclear</i> also takes the photo out of play, <i>Other species, no risk</i> keeps it in play): one click each, Undo steps back. <b>Remove</b> takes a photo out for good (the games, the candidates; imports skip it): one click, <b>Undo</b> in the toast just after, and the <b>Removed</b> list at the bottom of its species' page (and of its genus's, its family's, its group's) puts it back with <b>Put back</b>, a candidate again (a reference photo the game holds, in play again). A photo shown elsewhere (a report, a flag, Health) has these same tools. <b>✓ Validated</b> (on the family's page) once nothing is missing: every species at its target (your own observations are outside it: the target counts the other observers'), ${TREEEASY} easy photos (ease 4-5), every phase the ${ORG.course} names. <b>Other species, out of play</b> (under the species): the photos you added whose tags read other species one could take for the subject (count Other species, confusable; or other species not sorted yet, the code before the split): never in play (rule P3). <b>Keep in play</b> sets the count to Other species, no risk (in play); <b>Remove</b> takes the photo out for good. A species whose candidates come from another iNaturalist taxon (the Pacific form iNaturalist splits off) says so under its name, here and on its Candidates card; its ${ORG.short} name is kept. Each species heading counts its candidates still waiting; they are added in Candidates. Publish sends it all (curation.json fish).</p><p><b>Sheet</b> (above the photos, on a family, a genus or a species the app gives a sheet; not on a genus the app opens as its species or its family, a surprise-card family or a WoRMS taxon): every text of its sheet you may edit, as the content editor (Pierre, 2026-11-15, Q359), with the text players see. <b>${ORG.short}</b> marks the ${ORG.course}'s words: editable, the original kept; the sheet keeps their label. <b>✎</b> opens the text (a list one line per item; an empty box hides it), with an optional <b>Source</b> and <b>Link</b> shown with it on the sheet; when you fill an empty text with no source, Save asks once (<b>Save without source</b> then saves). <b>⊘</b> hides it, <b>↺</b> brings the original back (<b>Original</b> shows it beside yours). When the built text changed after your edit (<b>Base changed</b>), players keep yours and the box shows the three: when you edited, now, yours; <b>Keep mine</b>, <b>Take the new</b> or <b>Edit</b>. <b>In the base</b>: the build now says what you wrote; <b>Remove</b> drops your copy. An edit that cannot apply (its node gone, a text the page no longer has, the wrong kind) shows its text with <b>Remove</b>. <b>N sheet edits to check</b> in the bar of every Tree page opens the first. One click each, Undo steps back; Publish sends them (curation.json fish content) and counts them per rank.</p><p><b>Structure</b> (above the Sheet, on a family's page; not a surprise-card family): its <b>Circle</b> and its <b>Look-alikes</b>, as the content editor (Pierre, 2026-11-15, Q359). <b>1</b>, <b>2</b>, <b>3</b> (the subject's own words for each circle under its number, and in the rows and the Circle tag: the fish's are the ${ORG.course}, After the course and Beyond the course) or <b>None</b> (off the game: its species leave the game and the score) sets the circle in force; <b>↺</b> brings the built one back (<b>Original</b> says which). Each look-alike pair of the family: <b>Withdraw</b> takes it out (traps, duels, the exam's comparisons and the progress's look-alike weight), <b>↺</b> brings it back; <b>Add a look-alike…</b> picks the other family, then an optional <b>Source</b> and <b>Link</b> (left empty, Save asks once; <b>Save without source</b> then saves); its words are each sheet's Look-alike line, which shows at once. In the <b>Tag…</b> filter, <b>Any look-alike</b> offers <b>+ Pair</b> (both families chosen), one pair its state and the same tools; the pairs you withdrew or added say so, and <b>No circle</b> lists the families you took off the game. A built value changed since your edit (<b>Base changed</b>): yours stays in force; <b>Keep mine</b> or <b>Take the new</b>. One click each, Undo steps back. Publish asks once, saying it changes every player's path and progress: each player's progress is recalculated from their answers (Q363), and the leaderboard follows. Where the units are genera and the pairs join genera, the Structure box is on each genus's page (a genus the app opens as its family or its one species included), with no Circle, and <b>Tag…</b> › <b>Any look-alike</b> lists the genus pairs; there, each look-alike line on the Sheet (<b>Look-alike: …</b>) is the list of the sources that name the pair, one a line, its words then <b>|</b> and its link.</p><p><b>Names</b> (on a family's page, folded; where the subject has a name index, the fish: a name typed on a family question is read as the family it names): the names this family carries that another family carries too, and the kind words (razorfish, toby), each with the families it reaches. <b>Accepted</b> gives the name to the whole family, whatever part of it the name designates; <b>Often</b> the same, and the feedback names the family gently; <b>Off</b> takes it away from this family (it stays known, never a slip of another family). A click on the pressed one brings the built reading back. In the <b>Tag…</b> filter, <b>Shared names</b> shows the families with at least one such name. One click each, Undo steps back; Publish sends them (curation.json fish names).</p><p><b>Common names</b> (on a species' page, under the Sheet, for a species the build gives names): its 1 to 3 names in force, the ${ORG.short} name marked; the first is the main name every player but a player at ${ORG.short} sees first. <b>✎</b> opens one box per name (the main name may not be empty, a name may not be listed twice); <b>Save</b> replaces the species' list in the game; a name you take out is no longer accepted when typed. <b>↺</b> brings the built list back (<b>Original</b> shows it). One click each, Undo steps back; Publish sends them (curation.json fish cn).</p>`,
   ctree: `<p>The genera as a tree, in two classifications, each with one parent per node; a genus is the same node in both, and the switch at the top right keeps it. <b>Key</b>: the ${ORG.lecture} groups (1 to 11), each with its genera, numbered first, then the ★ genera with the group of their look-alikes, as the app shows them; <b>No ${ORG.short} group</b> holds Millepora, the bonus genera and the genera of the Coral Finder book (never its growth-form boxes: genera are never grouped by growth form). <b>WoRMS</b>: the family WoRMS gives each genus (data/names.json, refreshed by tools/taxonomy.py), which is not always the lecture's (Pachyseris, Plerogyra); a count of tree problems in the bar means a genus WoRMS has no record of. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. A group or a family opens its genera's cards (each as on the genus list: cover, number or ★, photos on the site, what it needs, ✓ and the draft's dot); a genus, its cover and why, what it needs, and all its photo tools (the former Photos › Genera tab, folded into the Tree, 19 Nov 2026): its photos per view with ★ Cover, Feature, Remove, Not this and the rest (see the notes below), Validated, and, when there are any, <b>Removed</b> (<b>Put back</b> returns one, the photos an earlier Remove took off the site included; the ones that name no genus any more wait on the first page of the view). A group or a family lists those of its genera. No cover above the genera yet. <b>All / ${ORG.short}</b> shows every genus or the ${ORG.slate}'s only; <b>Tag…</b> beside it shows only the genera with one tag, in both views: ★ Starred, the <b>Look-alikes</b> (any, or one pair of Photos › Look-alikes), <b>Needs work</b>, <b>Candidates waiting</b>, <b>Draft</b> (changed since your last Publish); each option says how many genera it shows, and it is remembered in this browser.</p>`,
   mont: `<p>The classic look-alikes in force (pairs the ${ORG.lecture} or the Coral Finder text compare, less those you withdrew on the Tree, plus those you added there, marked <b>(added)</b>; a withdrawn pair's photos stay chosen and come back with it), one side-by-side pair each on the site's Look-alikes page. Pick the view, then click a photo on each side. Rows you haven't touched show the automatic pick (same view, same growth form, ${ORG.short} then your photos first). <b>All</b> mixes the zoom levels, to pair two nearby zooms. <b>Auto / Manual</b> says whether the pair shows the automatic pick or yours (clicking a view or a photo makes it Manual; Auto drops your picks for that pair). <b>Shown / Hidden</b>: Hidden keeps a pair off the site until there are good examples.</p>`,
-  cand: `<p>Every new candidate, one at a time, genera taking turns, the genus × view with the fewest game colonies far more often. The genera of the games (the ${ORG.slate}, Millepora, the bonus genera) come first: the other genera of the Coral Finder book (Key-only: in the Coral ID Key only) only once a source has no game candidate left, and only for Colony and Close-up (no corallite photos). Set quality and growth form, then add it to a view (keys 1 2 3), Reject (←), Skip (→) or Not this. Rejected photos stay candidates on their genus page. × excludes for good. Undo steps back.</p><p><b>Full cells</b>: a genus x view with ${CELL_MAX} colonies in the games is full (${CAP.sheet} for a Key-only genus, as many as its sheet and the Coral ID Key show). Its candidates wait outside the queue (the count under the sources; Show them brings them in) and come back when it drops below its cap. Your own photos are outside every cap: the cap counts the other observers' colonies, a full cell never holds yours back, the auto-sort adds your sure ones whatever the cap, and when they come up is weighed on your own colonies of their cell. Adding another observer's photo to a full view asks which colony it replaces: that colony's photos of the view stay on the genus sheet and leave the games (sheet only); or Add anyway.</p><p><b>Auto</b>: at each load, what the candidate pass is sure of is done for you in the draft (Publish sends it): the best photo of its observation in its view, Fair or Good, is added with its view, quality, growth form and crop (up to the cap); near-duplicates, several corals and Poor photos are rejected, unusable ones excluded. Photos it added carry an "auto" tag; the <b>Auto</b> chip after the toggles opens its line ("under" on the chip when a field is under its threshold); Details lists every auto decision with Undo (the photo comes back here for good). About 1 in 20 sure photos comes up as a <b>Check</b> instead, blind: your answer is compared with the agent's (shown after). Removing an auto-added photo on its genus page counts as rejecting it. Agreement per field (keep, view, quality, growth form) over the last ${AUTO.win} checks and corrections, in the order you made them: a field under its threshold (keep ${Math.round(100 * AUTO.min.keep)}%, view ${Math.round(100 * AUTO.min.view)}%, quality ${Math.round(100 * AUTO.min.quality)}%, form ${Math.round(100 * AUTO.min.form)}%, after ${AUTO.n0}) is flagged, and still applied. Details shows the disagreements with the agent's note and the photo metrics. Once every ${AUTO.retest} photos, a <b>Retest</b>: a photo you rated, blind, to measure your own consistency (your first rating stays).</p>`,
+  cand: `<p>Every new candidate, one at a time, genera taking turns, the genus × view with the fewest game colonies far more often. The genera of the games (the ${ORG.slate}, Millepora, the bonus genera) come first: the other genera of the Coral Finder book (Key-only: in the Coral ID Key only) only once a source has no game candidate left, and only for Colony and Close-up (no corallite photos). Set quality and growth form, then add it to a view (keys 1 2 3), Reject (←), Skip (→) or Not this. Rejected photos stay candidates on their genus page. × excludes for good. Undo steps back.</p><p><b>Full cells</b>: a genus x view with ${CELL_MAX} colonies in the games is full (${CAP.sheet} for a Key-only genus, as many as its sheet and the Coral ID Key show). Its candidates wait outside the queue (the count under the sources; Show them brings them in) and come back when it drops below its cap. Your own photos are outside every cap: the cap counts the other observers' colonies, a full cell never holds yours back, the auto-sort adds your sure ones whatever the cap, and when they come up is weighed on your own colonies of their cell. Adding another observer's photo to a full view asks which colony it replaces: that colony's photos of the view stay on the genus sheet and leave the games (sheet only); or Add anyway.</p><p><b>Auto</b>: at each load, what the candidate pass is sure of is done for you in the draft (Publish sends it): the best photo of its observation in its view, Fair or Good, is added with its view, quality, growth form and crop (up to the cap); near-duplicates, several corals and Poor photos are rejected, unusable ones excluded. Photos it added carry an "auto" tag; the <b>Auto</b> chip after the toggles opens its line ("under" on the chip when a field is under its threshold); Details lists every auto decision with Undo (the photo comes back here for good). About 1 in 20 sure photos also comes up as a <b>Check</b>, blind: your answer is compared with the agent's (shown after). A sure add drawn as a Check is in play already, with its view only (its quality, growth form and crop are yours to give on the card); a sure reject waits for your answer, out of play either way. Removing an auto-added photo on its genus page counts as rejecting it. Agreement per field (keep, view, quality, growth form) over the last ${AUTO.win} checks and corrections, in the order you made them: a field under its threshold (keep ${Math.round(100 * AUTO.min.keep)}%, view ${Math.round(100 * AUTO.min.view)}%, quality ${Math.round(100 * AUTO.min.quality)}%, form ${Math.round(100 * AUTO.min.form)}%, after ${AUTO.n0}) is flagged, and still applied: nothing waits for your checks. Details shows the disagreements with the agent's note and the photo metrics. Once every ${AUTO.retest} photos, a <b>Retest</b>: a photo you rated, blind, to measure your own consistency (your first rating stays).</p>`,
   health: `<p>How the app is working for players, from the answers already logged (most players never send feedback). Anonymous ids only, counts, no names. Every account counts, yours too.</p>
     <p><b>Photos everyone misses.</b> Counted on players, not answers (one player missing the same photo again and again is not everyone): photos answered by ${HEALTH.PL_MIN} players or more, ${HEALTH.PL_MISS} or more of whom, and a majority, miss it (under ${Math.round(HEALTH.PL_LOW * 100)}% of their own answers on it right), and either shown in ${HEALTH.PH_MIN} answers or more with under ${Math.round(HEALTH.PH_LOW * 100)}% right or clearly harder than the other photos of their genus (<b>harder than its genus</b>: a difficulty at least ${HEALTH.PH_FAR} above the median of their genus's rated photos on the photo Elo scale, with ${HEALTH.PH_MIN}+ rated answers). They may be mislabelled, show another coral, or be bad photos: click to enlarge, the genus name opens its page. Right % and answers count every answer that showed the photo; then the players who miss it out of those who answered it; then how many starting players recognise it (hover it for the raw difficulty and its gap to the genus median).</p>
     <p><b>Genera that don't take off.</b> Per slate genus, from the answers where it was shown: players who met it, the median of their right rates on it, and Stuck = players with ${HEALTH.G_MIN}+ answers on it still under ${Math.round(HEALTH.G_LOW * 100)}% over their last ${HEALTH.G_MIN} (out of the players with ${HEALTH.G_MIN}+ answers). Most stuck first.</p>`,
@@ -4902,7 +4911,7 @@ const HELP = {
     <p><b>First answers on a unit.</b> Each player's first answer on a unit, kept when it was given on a device whose log was already running (its first Cards row is the start of its window), by whether that device had been shown the unit's card before the answer. Right is the share right; Expected the app's own chance for those answers; Right − expected the gap in points. A card not logged (the app logs at most 30 a visit, a phone offline, a device on an older version) reads as no card, so the second row holds more than units met without one. The card is shown to everyone who meets a unit, so the two rows are different players more than different treatments. 30 first answers in each row are needed before the page stops saying it is not enough data. Below, per unit, the first answers after its card.</p>
     <p><b>After a comparison.</b> On each device that opened a comparison of two units, the questions that offered the two together and showed one of them, before and after its first opening: how often the shown unit was mixed up with the other (a wrong answer naming it). The mix-up that led to the opening (the last question of the pair before it, wrong, less than 2 minutes earlier) is left out of before, because the page offers the comparison after a wrong answer. Only a device with questions on both sides counts. 5 devices and 50 questions on each side are needed before the page stops saying it is not enough data. Per pair, the mix-ups over the questions before and after.</p>
     <p><b>What is left out.</b> The players and devices you left out of the statistics (Players › List), as the Analyses report does, and a device's cards whose every answer is theirs. The page reads the newest 10,000 rows of the log: once the log is longer, a device whose first row read is within a week of the oldest row read may have begun earlier (its first card or first opening is not read), so it is left out of both tables, and the page says how many.</p>`,
-  fcand: `<p>Every fish candidate you have not decided, one at a time, the thinnest species first (observations in play against its target: ${TREET.obs}, ${TREET.top} for the cheatsheet's species, ${TREET.wink} for a species met only on the surprise cards), its photos together: the pass's best photo of each observation, other angles, near-duplicates, the easiest first, then reference photos, whoever took them. <b>+ Add</b> (key 1; dashed when the pass would add it) puts it in play for its species with the pass's tags, ease, phase and crop; <b>✕ Reject</b> (←: reviewed and not wanted, it stays a candidate), <b>Skip</b> (→), <b>×</b> Remove: out for good, Undo in its toast, the Tree's Removed list puts it back. Undo steps back; Publish sends it all.</p><p><b>At target</b>: a species with its target in play stops taking candidates (another photo of an observation already in play still comes); the chip shows them. <b>Set aside</b>: the pass is sure they go (near-duplicate, subject not obvious, out of the water or a screen) but the auto-sort has not set them aside (a Check, or not run on them yet). <b>In play</b>: the species' photos in play, most of them the auto-sort's proposals; tap one to enlarge it, <b>Out of play</b> takes it off (counted as a correction of the auto-sort).</p><p><b>Checks</b>: about 1 in 20 sure photos the fish auto-sort did not apply, for you to answer blind (no judgment, no suggestion); the toast then gives its answer. The <b>Auto</b> chip opens its line. Its agreement on keep over your last ${AUTO.win} checks and corrections is flagged under ${Math.round(100 * AUTO.min.keep)}% (after ${AUTO.n0}), never switched off. Details: the disagreements and every fish auto decision, each with Undo.</p><p><b>Rows</b>: Ease (5 easy … 1 hard), Phase for the entries whose phases differ, and behind <b>Tags</b> the rubric's tags (view, whole, light, colour loss, clarity, size, count: <i>One fish</i>, <i>Same species</i> (several of it), <i>Other species in view</i> (several species on one photo), <i>Unclear</i> (which fish is asked about?); hover a button for its meaning) and the Juvenile and Camouflage flags. Dashed = the pass's value; a click makes it yours (an Undo of the auto decision then leaves it). <b>Crop</b>: as for the corals, with ⟲ ⟳ to turn the photo. <b>Not this</b>: the experts got the species wrong: send it to another species of its entry or any game species (it waits there as a candidate, marked "from"), or No game species; a moved photo can go back. <b>New</b> on the phase tag: a phase none of the species' photos in play shows; those come first in their species.</p>`
+  fcand: `<p>Every fish candidate you have not decided, one at a time, the thinnest species first (observations in play against its target: ${TREET.obs}, ${TREET.top} for the cheatsheet's species, ${TREET.wink} for a species met only on the surprise cards), its photos together: the pass's best photo of each observation, other angles, near-duplicates, the easiest first, then reference photos, whoever took them. <b>+ Add</b> (key 1; dashed when the pass would add it) puts it in play for its species with the pass's tags, ease, phase and crop; <b>✕ Reject</b> (←: reviewed and not wanted, it stays a candidate), <b>Skip</b> (→), <b>×</b> Remove: out for good, Undo in its toast, the Tree's Removed list puts it back. Undo steps back; Publish sends it all.</p><p><b>At target</b>: a species with its target in play stops taking candidates (another photo of an observation already in play still comes); the chip shows them. <b>Set aside</b>: the pass is sure they go (near-duplicate, subject not obvious, out of the water or a screen) but the auto-sort has not set them aside (a Check, or not run on them yet). <b>In play</b>: the species' photos in play, most of them the auto-sort's proposals; tap one to enlarge it, <b>Out of play</b> takes it off (counted as a correction of the auto-sort).</p><p><b>Checks</b>: about 1 in 20 sure photos the fish auto-sort did not write into your draft, for you to answer blind (no judgment, no suggestion); the toast then gives its answer. A sure add drawn as a Check is in the game all the same (the game plays the sure candidates by itself). The <b>Auto</b> chip opens its line. Its agreement on keep over your last ${AUTO.win} checks and corrections is flagged under ${Math.round(100 * AUTO.min.keep)}% (after ${AUTO.n0}), never switched off. Details: the disagreements and every fish auto decision, each with Undo.</p><p><b>Rows</b>: Ease (5 easy … 1 hard), Phase for the entries whose phases differ, and behind <b>Tags</b> the rubric's tags (view, whole, light, colour loss, clarity, size, count: <i>One fish</i>, <i>Same species</i> (several of it), <i>Other species in view</i> (several species on one photo), <i>Unclear</i> (which fish is asked about?); hover a button for its meaning) and the Juvenile and Camouflage flags. Dashed = the pass's value; a click makes it yours (an Undo of the auto decision then leaves it). <b>Crop</b>: as for the corals, with ⟲ ⟳ to turn the photo. <b>Not this</b>: the experts got the species wrong: send it to another species of its entry or any game species (it waits there as a candidate, marked "from"), or No game species; a moved photo can go back. <b>New</b> on the phase tag: a phase none of the species' photos in play shows; those come first in their species.</p>`
 };
 // The pages that show a difficulty or Elo reading: their "?" ends with the method (REC_HELP).
 // The Candidates' help for a subject whose swiper differs from the fish's (core.js SUBJECTS admin): its own target, no
@@ -7468,11 +7477,12 @@ const jLine = p => {
 // clicks would (add with the view, quality, growth form and suggested crop; ✕ Reject; × exclude) and logs each one in
 // curation.json "auto" (autosort.js has the format). Publish sends them like any draft, merged key by key (merge3); Undo
 // takes the whole run back in one step; Auto › Undo on one decision sends that photo back to Candidates for good.
-// About 1 in 20 sure candidates is shown to the admin blind instead, with a Check tag (autoCheck); those answers, and any
-// later correction of an auto decision, give the agreement per field (autoCompare, autoState); a field under its
-// threshold is flagged, never switched off: its sure decisions are applied all the same (Pierre, 2026-11-30 09:41 and
-// 2026-12-09 20:46, REE-357). Every AUTO.retest decisions, a photo the admin rated comes back blind
-// (Retest): the admin's own consistency, the ceiling.
+// About 1 in 20 sure candidates is also shown to the admin blind, with a Check tag (autoCheck): a sure add is applied all
+// the same (its add only, code "!"), a sure reject or exclusion is not (code "?": it holds nothing out of play), nor an add
+// waiting for room; his answers, and any later correction of an auto decision, give the agreement per field
+// (autoCompare, autoState). A field under its threshold is flagged, never switched off: its sure decisions are applied
+// all the same (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357). Every AUTO.retest decisions, a photo the admin
+// rated comes back blind (Retest): the admin's own consistency, the ceiling.
 let METRICS = {},
   MREF = null, // sharpness of the candidates measured: sorted list, 5th and 95th percentiles (metFlag, evidence)
   ADET = false, // this tab: Auto details open
@@ -7498,16 +7508,16 @@ const localDay = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 // The candidates the auto-sort takes, [{n, p, s}] (autosort.js autoTake: judged, not stopped by the metrics, not decided,
-// not logged, a sure add in a view its genus takes under its cap); with checks, a Check still waiting counts as the add it
-// would be (the Gap column, covAfter). One plan for autoRun and the Gap column.
-function autoPlan(checks = false) {
+// not logged, a sure add in a view its genus takes under its cap), and a Check not applied (?) still waiting, which
+// autoRun applies once its add finds room and the Gap column (covAfter) counts as that add. One plan for both.
+function autoPlan() {
   const idx = aIdx(),
     plan = [];
   Object.keys(DATA.gen).forEach(n => {
     const add = entry(n).add || {},
       vs = capViews(n).map(x => x[0]);
     cands(n).forEach(p => {
-      const s = autoTake(p, idx[p.f], !!add[p.f] || rejected(p.f), vs, v => cellView(n, {vg: v}), checks);
+      const s = autoTake(p, idx[p.f], !!add[p.f] || rejected(p.f), vs, v => cellView(n, {vg: v}));
       if (s) plan.push({n, p, s});
     });
   });
@@ -7529,7 +7539,9 @@ function viewRoom() {
 }
 function autoRun() {
   if (!DATA || !DRAFT || !Object.keys((SUG && SUG.cand) || {}).length) return null;
-  const plan = autoPlan().map(x => ({...x, check: autoCheck(x.p.f)}));
+  // idx: the log; a photo of the plan found in it is a Check not applied (?) still waiting (autoTake).
+  const idx = aIdx(),
+    plan = autoPlan().map(x => ({...x, check: autoCheck(x.p.f) || !!idx[x.p.f]}));
   if (!plan.length) return null;
   // Each cell fills up to its cap (capOf, colonies): the nearest first (Dauin, the Philippines, abroad: the photo's loc),
   // whoever took it (rule P1: no source priority), then Good before Fair, then the sharper one (data/metrics.json, a tie-breaker
@@ -7547,40 +7559,63 @@ function autoRun() {
       (a.p.f < b.p.f ? -1 : 1)
   );
   const {fits} = viewRoom();
-  const day = localDay(),
-    L = {...((DRAFT.auto || {})[day] || {})},
-    R = {add: 0, reject: 0, exclude: 0, check: 0, full: 0};
   // Every field applied, whatever its agreement: a field under its threshold is flagged (autoBlock), never switched off
-  // (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357).
+  // (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357). A photo is logged on today's map; a waiting Check keeps its
+  // own day's entry, rewritten.
+  const day = localDay(),
+    A = {...(DRAFT.auto || {})},
+    log = (f, code) => {
+      const d = idx[f] ? idx[f].day : day;
+      A[d] = {...(A[d] || {}), [f]: code};
+    },
+    R = {add: 0, reject: 0, exclude: 0, check: 0, full: 0};
   plan.forEach(({n, p, s, check}) => {
-    const f = p.f;
-    if (check) {
-      L[f] = autoCode(s, null, true);
-      R.check++;
-    } else if (s.keep === 'add') {
-      if (!fits(n, s.view, p)) return R.full++;
+    const f = p.f,
+      held = !!idx[f];
+    if (s.keep === 'add') {
+      if (!fits(n, s.view, p)) {
+        // No room: the add waits in its full cell; a Check is logged all the same (?, shown blind) and applied once a
+        // later load finds room.
+        if (check && !held) {
+          log(f, autoCode(s, null, true));
+          R.check++;
+        }
+        return R.full++;
+      }
       const k = (DRAFT.genera[n] = {...entry(n)});
       k.add = {...(k.add || {}), [f]: s.view};
+      if (check) {
+        // A Check enters play as its sure add says (nothing waits for his answer), its add alone: its quality, form and
+        // crop stay his to give on its blind card (the photo keeps its first guesses meanwhile).
+        log(f, autoCode(s, null, '!'));
+        R.check++;
+        return R.add++;
+      }
       // A rating, form or crop the admin already gave this candidate stays (logged "." : not an auto value).
       const set = {quality: !qSet(f), form: !mineF(f)};
       if (set.quality) DRAFT.quality = {...(DRAFT.quality || {}), [f]: s.quality};
       if (set.form) DRAFT.gf = {...(DRAFT.gf || {}), [f]: s.form};
       const crop = !!(s.crop && !crOf(f));
       if (crop) DRAFT.crop = {...(DRAFT.crop || {}), [f]: s.crop};
-      L[f] = autoCode(s, set, false, crop);
+      log(f, autoCode(s, set, false, crop));
       R.add++;
+    } else if (check) {
+      // A sure reject or exclusion drawn as a Check is not applied (?): the photo is out of play either way.
+      if (held) return;
+      log(f, autoCode(s, null, true));
+      R.check++;
     } else if (s.keep === 'exclude') {
       DRAFT.exclude = {...(DRAFT.exclude || {}), [f]: 'auto'};
-      L[f] = 'x';
+      log(f, 'x');
       R.exclude++;
     } else {
       DRAFT.seen = {...(DRAFT.seen || {}), [CK(f)]: 1};
-      L[f] = 'r';
+      log(f, 'r');
       R.reject++;
     }
   });
   if (!(R.add + R.reject + R.exclude + R.check)) return R;
-  DRAFT.auto = {...(DRAFT.auto || {}), [day]: L};
+  DRAFT.auto = A;
   saveRun();
   return R;
 }
@@ -7712,35 +7747,11 @@ const autoToast = R =>
 // One auto decision taken back (Auto › Undo): what it wrote leaves the draft (a value the admin changed since stays),
 // the log keeps it marked undone so it is never applied again, and the photo is a candidate again. One Undo step.
 function autoUndo(f) {
-  const x = aOf(f);
-  if (!x || x.d.check || x.d.undone) return;
-  const d = x.d,
-    drop = (k, key, v) => {
-      if (!DRAFT[k] || (v !== undefined && !same(DRAFT[k][key], v))) return;
-      DRAFT[k] = {...DRAFT[k]};
-      delete DRAFT[k][key];
-      if (!Object.keys(DRAFT[k]).length) delete DRAFT[k];
-    };
-  if (d.kind === 'a') {
-    // Only the add it wrote: in the candidate's own genus (autoRun decides a candidate in its genus only), still in the
-    // view it chose. An add the admin made since stays: in the genus the photo was sent to with Not this genus, or in
-    // the view it was moved to.
-    const n = (PHOTOS[f] || {}).genus,
-      k = n && DRAFT.genera[n];
-    if (k && (k.add || {})[f] === d.view) {
-      const c = {...k, add: {...k.add}};
-      delete c.add[f];
-      if (!Object.keys(c.add).length) delete c.add;
-      if (Object.keys(c).length) DRAFT.genera[n] = c;
-      else delete DRAFT.genera[n];
-    }
-    if (d.q) drop('quality', f, d.q);
-    if (d.fm) drop('gf', f, d.fm);
-    const p = PHOTOS[f];
-    if (d.crop && p && p.j && p.j.c) drop('crop', f, p.j.c);
-  } else if (d.kind === 'x') drop('exclude', f, 'auto');
-  else drop('seen', CK(f), 1);
-  DRAFT.auto = {...DRAFT.auto, [x.day]: {...DRAFT.auto[x.day], [f]: '-' + x.code}};
+  // autosort.js autoUndoDraft: what the decision wrote taken out (an applied Check, its add only), its log marked undone.
+  const p = PHOTOS[f],
+    N = autoUndoDraft(DRAFT, f, p && p.genus, p && p.j && p.j.c);
+  if (!N) return;
+  DRAFT = N;
   saveDraft();
   render();
   // An auto exclusion keeps its candidate entry (tools/excluded.py drop_excluded), so the photo comes back; one whose
@@ -7815,11 +7826,12 @@ function autoBlock(det, chip) {
   if (!E.length && !Object.keys(DRAFT.retest || {}).length) return '';
   const ST = aState(),
     RT = retestStats(DRAFT),
-    applied = E.filter(([, x]) => !x.d.check && !x.d.undone),
+    // applied: its decisions in the draft, an applied Check (!) included
+    applied = E.filter(([, x]) => !x.d.held && !x.d.undone),
     nAdd = applied.filter(([, x]) => x.d.kind === 'a').length,
     nOut = applied.length - nAdd,
     ci = curIdx(DRAFT),
-    nChk = E.filter(([f, x]) => x.d.check && !excl(f) && !pierreOf(DRAFT, ci, f).keep).length;
+    nChk = E.filter(([f, x]) => !excl(f) && autoWaits(x.d, pierreOf(DRAFT, ci, f).keep)).length;
   if (chip) return autoChip(AUTO.fields.some(k => ST[k].low));
   const fld = k => autoField(FIELD[k], ST[k]);
   // The line goes above the card, the details (det) below it, so the card stays in view.
@@ -8016,7 +8028,10 @@ function candQueue(src) {
       game = isGame(n),
       vs = capViews(n).map(x => x[0]);
     cands(n).forEach(p => {
-      if (!srcOk(p, src) || add[p.f] || rejected(p.f)) return;
+      // An applied Check (!) is in play already and still comes up, blind, until he answers it (autoWaits).
+      const ax = aOf(p.f),
+        chkIn = !!(add[p.f] && ax && !ax.d.held && autoWaits(ax.d, 'add'));
+      if (!srcOk(p, src) || (add[p.f] && !chkIn) || rejected(p.f)) return;
       const v = cellView(n, p);
       if (v && VIEWS.some(x => x[0] === v) && !vs.includes(v)) return;
       const full =
@@ -8026,7 +8041,6 @@ function candQueue(src) {
           (cnt(n, v), N[n + '|' + v] >= capOf(n) && !(p.o && O[n + '|' + v].has(p.o))),
         // The auto-sort (autoRun): a Check waiting for the admin always comes up (full cell or set aside, it is the
         // admin's to answer); an auto decision undone, or a sure judgment the metrics contradict (p.mf), is never set aside.
-        ax = aOf(p.f),
         chk = !!(ax && ax.d.check),
         und = !!(ax && ax.d.undone);
       L.push({p, n, game, chk, full: full && !chk, aside: aside(p) && !chk && !und && !p.mf, r: -Math.log(uOf(p.f)) / weight(n, p, chk)});
@@ -8166,6 +8180,7 @@ function renderRepl() {
         DRAFT.use = {...(DRAFT.use || {})};
         L.forEach(q => (DRAFT.use[q.f] = 'ref'));
         done();
+        ANSWER = f; // a Check's answer, timed (autoWhen); nothing for another photo
         ACT.addc(n, f, null, w); // one draft save, so one Undo step for both
         toast(`Added to ${n}, ${label(n, w)}; the colony it replaces is now on the sheet only.`);
         checkToast(f); // a Check answered here: the agent's answer
@@ -8173,6 +8188,7 @@ function renderRepl() {
   );
   $v.querySelector('[data-ranyway]').onclick = () => {
     done();
+    ANSWER = f;
     ACT.addc(n, f, null, w);
     toast(`Added: ${n}, ${label(n, w)} (${cols.length + 1} colonies, over the cap).`);
     checkToast(f); // a Check answered here: the agent's answer
@@ -8279,19 +8295,34 @@ const CAND_BUILD = {
           return render();
         }
         CDONE++;
+        if (chk) ANSWER = p.f; // his answer to a Check, timed with this save (autoWhen)
         ACT.addc(n, p.f, null, w);
         toast(`Added: ${n}, ${label(n, w)}.`);
         if (chk) checkToast(p.f); // after the admin's answer to a Check, the agent's
       },
       reject(Q, c) {
         CDONE++;
-        DRAFT.seen = {...(DRAFT.seen || {}), [CK(c.p.f)]: 1};
+        const f = c.p.f,
+          k = entry(c.n);
+        if (c.chk) ANSWER = f;
+        // An applied Check (its add in play) answered Reject: its add goes too, in the same Undo step.
+        if ((k.add || {})[f]) {
+          const a = {...k.add};
+          delete a[f];
+          const e = {...k, add: a};
+          if (!Object.keys(a).length) delete e.add;
+          if (Object.keys(e).length) DRAFT.genera[c.n] = e;
+          else delete DRAFT.genera[c.n];
+        }
+        DRAFT.seen = {...(DRAFT.seen || {}), [CK(f)]: 1};
         saveDraft();
         render();
-        if (c.chk) checkToast(c.p.f);
+        if (c.chk) checkToast(f);
       },
       exclude(Q, c) {
         CDONE++;
+        // × is Remove, the photo excluded for good: his answer to a Check, like Reject (integrator's call, 2026-12-10).
+        if (c.chk) ANSWER = c.p.f;
         ACT.remove(c.n, c.p.f);
         if (c.chk) checkToast(c.p.f, true);
       },
@@ -8305,6 +8336,7 @@ const CAND_BUILD = {
             if (!sel.value) return;
             const to = sel.value;
             CDONE++;
+            if (c.chk) ANSWER = c.p.f;
             ACT.out(c.n, c.p.f, null, to);
             toast(to === 'cmp' ? 'Kept for the look-alike comparison.' : `Sent to ${to}.`);
             if (c.chk) checkToast(c.p.f);
@@ -10368,7 +10400,7 @@ function covAfter() {
   const M = MEMO.after;
   if (M && M.sug === SUG) return M.after;
   const R = viewRoom();
-  if (DATA && DRAFT) autoPlan(true).forEach(({n, p, s}) => s.keep === 'add' && R.fits(n, s.view, p));
+  if (DATA && DRAFT) autoPlan().forEach(({n, p, s}) => s.keep === 'add' && R.fits(n, s.view, p));
   MEMO.after = {sug: SUG, after: R.after};
   return R.after;
 }
