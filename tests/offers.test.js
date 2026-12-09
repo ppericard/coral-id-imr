@@ -494,6 +494,35 @@ test("fish: a Find the X only where its four tiles' labels differ; the labels ke
   assert.notStrictEqual(D(), d0, 'read again under the other answer');
 });
 
+// The data's part read ahead in idle time (model.js offerWarm, from app.js drawFillStep as it fills the draw's data): the
+// question after it reads none of it again, and its offers are the same bytes as without it.
+for (const subject of ['coral', 'fish']) {
+  test(`${subject}: the offers' data part filled ahead gives the same offers and is not read again at the answer`, () => {
+    const E = engine(subject),
+      {F, ctx} = E,
+      run = () => F.wholeOffers({at: 21, play: E.pool, M: MODEL, c: ''}).rec;
+    vm.runInContext('OFFER_DATA = null; OFFER_U = null;', ctx);
+    const cold = run(),
+      warm = vm.runInContext('offerWarm', ctx);
+    vm.runInContext('OFFER_DATA = null; OFFER_U = null;', ctx);
+    E.pool.forEach(n => warm(n));
+    warm(null, E.pool);
+    let reads = 0;
+    const fr = ctx.findRank,
+      gx = ctx.GX;
+    ctx.findRank = n => (reads++, fr(n));
+    ctx.GX = n => (reads++, gx(n));
+    // the universe alone (the offers' own builders read the records as ever)
+    vm.runInContext('OFFER_U = null', ctx);
+    F.offerCells(E.pool);
+    ctx.GX = gx;
+    assert.strictEqual(reads, 0, 'nothing of the data read again');
+    ctx.findRank = fr;
+    vm.runInContext('OFFER_U = null', ctx);
+    assert.strictEqual(run(), cold);
+  });
+}
+
 // Why the offers are made on the device and not regenerated offline from the answer log (Pierre, 2026-12-09 20:38 Manila:
 // offline only if it is reproducible): the same player records, which a replay of the log rebuilds, give other offers
 // when an input the log does not hold differs: the pooled pairs' reply the device had, a card shown with no answer yet,

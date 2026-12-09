@@ -3482,14 +3482,31 @@ function drawFillStep(dl) {
     DRAW_FILL.qv = v;
     DRAW_FILL.q = [...L.filter(met), ...L.filter(n => !met(n))];
   }
+  // With each unit, the offers' data part (model.js offerWarm: its seeded pairs, Find the X class and labels), and at the
+  // end the duels' pairs of the units in play, so the first answer after the data version moved does not read them.
+  // A failure there costs the fill nothing.
+  const warm =
+    typeof offerWarm === 'function'
+      ? (n, play) => {
+          try {
+            offerWarm(n, play);
+          } catch (e) {
+            console.error('offers ahead', e);
+          }
+        }
+      : null;
   for (let ph = 0; DRAW_FILL.q.length;) {
     const n = DRAW_FILL.q.shift();
     ph += drawPhotos(n).d.size;
+    if (warm) warm(n);
     DRAW_FILL.n++;
     if (ph >= DRAW_FILL.CAP || (dl && dl.timeRemaining() < 2)) break;
   }
   if (DRAW_FILL.q.length) DRAW_FILL.h = idleSoon(drawFillStep);
-  else DRAW_FILL.done = v;
+  else {
+    if (warm) warm(null, pool());
+    DRAW_FILL.done = v;
+  }
 }
 // Every unit in play filled for the data version now, nothing asked (tools/answercost.js waits for it).
 const drawFillDone = () => !DRAW_FILL.h && DRAW_FILL.done === dataNow();

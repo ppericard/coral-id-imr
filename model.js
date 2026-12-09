@@ -2589,20 +2589,48 @@ const offerDuels = (play, D) => {
   const inPlay = new Set(play),
     keys = new Set(Object.keys(PCONF)),
     out = D.pairs.slice();
-  for (const a of play) {
-    if (!D.dl.has(a))
-      D.dl.set(
-        a,
-        ((GX(a) || {}).dl || []).map(b => (a < b ? a + '|' + b : b + '|' + a))
-      );
-    D.dl.get(a).forEach(k => keys.add(k));
-  }
+  for (const a of play) (D.dl.has(a) ? D.dl.get(a) : offerDl(D, a)).forEach(k => keys.add(k));
   for (const k of keys) {
     const [a, b] = k.split('|');
     if (inPlay.has(a) && inPlay.has(b) && D.isLook(k, a, b)) out.push([a, b]);
   }
   return out;
 };
+// Unit a's seeded pairs (its record's dl), kept in the data's part D.
+const offerDl = (D, a) =>
+  D.dl.has(a)
+    ? D.dl.get(a)
+    : D.dl
+        .set(
+          a,
+          ((GX(a) || {}).dl || []).map(b => (a < b ? a + '|' + b : b + '|' + a))
+        )
+        .get(a);
+// Unit n's class when a Find the X can ask it (with tiles), else null, and then its label and its own names' labels, kept
+// in D; kr, ck: rankKindFn's and choiceKeyFn's reads.
+const offerFx = (D, n, kr, ck) => {
+  if (!D.fx.has(n)) D.fx.set(n, findRank(n) && D.tiles(n).length ? kr(n) : null);
+  if (D.fx.get(n) !== null) {
+    if (!D.ck.has(n)) D.ck.set(n, ck(n));
+    if (!D.tk.has(n)) D.tk.set(n, choiceKeys(n));
+  }
+  return D.fx.get(n);
+};
+// The data's part read ahead in idle time, as the draw's data is (app.js drawFillStep): unit n's seeded pairs and Find
+// the X class and labels; with play, the units in play at the fill's end, their duels' pairs. So the first question after
+// the data version moved finds them read; the values are the ones that question would read.
+function offerWarm(n, play = null) {
+  if (!OFFERS) return;
+  const D = offerData();
+  if (play) {
+    // the label check of each duel's pair, and of each pair the player has mixed up so far (the Again's)
+    offerDuels(play, D).forEach(([a, b]) => D.named(a, b));
+    for (const a of play) for (const b of Object.keys((P[a] || {}).conf || {})) D.named(a, b);
+    return;
+  }
+  offerDl(D, n);
+  if (D.tiles) offerFx(D, n, rankKindFn(), choiceKeyFn());
+}
 // The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
 // a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three other labels of their
 // class), fx: [unit, class] of the units met with tiles, t: the typed cells, ready: introReadyFn's read for this question}.
@@ -2652,16 +2680,14 @@ function offerCells(play) {
     cls = new Map(),
     fx = [];
   for (const n of D.tiles ? units : []) {
-    if (!D.fx.has(n)) D.fx.set(n, findRank(n) && D.tiles(n).length ? kr(n) : null);
-    const k = D.fx.get(n);
+    // read once a data version (offerFx; filled ahead in idle time: offerWarm)
+    const k = D.fx.has(n) && (D.fx.get(n) === null || D.tk.has(n)) ? D.fx.get(n) : offerFx(D, n, kr, ck);
     if (k === null) continue;
-    if (!D.ck.has(n)) D.ck.set(n, ck(n));
     const L = cls.get(k) || cls.set(k, new Map()).get(k);
     L.set(D.ck.get(n), (L.get(D.ck.get(n)) || 0) + 1);
     fx.push([n, k]);
   }
   const f = fx.filter(([n, k]) => {
-    if (!D.tk.has(n)) D.tk.set(n, choiceKeys(n));
     const tk = D.tk.get(n),
       own = D.ck.get(n);
     let others = 0;
