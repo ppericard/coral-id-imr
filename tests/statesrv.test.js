@@ -81,7 +81,10 @@ const rvElo = s =>
     .pop().v;
 
 test('the switch is on in every subject: its rules version says state, names the served model, and every replay takes it', () => {
-  const planned = {coral: 19, fish: 12, seaslug: 9};
+  // the rules versions that switched it on, and those in force (the corals' 20: a photo read down to its confirmed taxon,
+  // the same served model; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md)
+  const planned = {coral: 19, fish: 12, seaslug: 9},
+    inForce = {coral: 20, fish: 12, seaslug: 9};
   SUBJ.forEach(s => {
     assert.strictEqual(C.stateOn(s), true, s);
     const on = C.rvsOf(s).filter(e => e.state === true);
@@ -90,7 +93,8 @@ test('the switch is on in every subject: its rules version says state, names the
       [[planned[s], STM[s].v, null]],
       s + ': one entry, the planned one, naming the served model, no card (rules D5, D6)'
     );
-    assert.strictEqual(C.rvOf(s), planned[s], s + ': the last of its list');
+    assert.strictEqual(C.rvOf(s), inForce[s], s + ': the last of its list');
+    assert.strictEqual(C.stateSv(s, C.rvOf(s)), STM[s].v, s + ': the rules in force name the served model');
     assert.strictEqual(rvElo(s), planned[s] - 1, s + ': the Elo up to the version before');
     assert.strictEqual(C.stateFor(s, rvElo(s), STM, PM), undefined, s + ': a replay under the rules before takes none');
     assert.ok(C.stateFor(s, C.rvOf(s), STM, PM).M === STM[s], s + ': every replay under the rules in force takes the served model');
@@ -160,7 +164,7 @@ test('with the switch on: every replay takes the served model, its photos named 
     assert.deepStrictEqual(o.keys(r), {fmt: C.fmtOf(r[5], 4), unit: r[2], species: 'Aa ax'});
     assert.deepStrictEqual(o.ph(r), ['ph0.jpg'], 'a photo with no observation is its own');
     assert.deepStrictEqual(o.ph({...r, 6: 'ph1.jpg ph3.jpg'}), ['i100', 'i101']);
-    assert.strictEqual(C.stateFor('coral', rv - 1, STM, PM), undefined, 'an older rules version replays with the Elo');
+    assert.strictEqual(C.stateFor('coral', rvElo('coral'), STM, PM), undefined, 'an older rules version replays with the Elo');
     const rep = C.replayProgress(log(), {gen: GEN, state: o});
     const G = rep.p1.P[C.LEVEL];
     assert.ok(Array.isArray(G.st) && G.sv === STM.coral.v);
@@ -240,12 +244,17 @@ test('a record the state made, scored without its model: the Elo steps it from t
 test('the game question under the state: the served model, its keys and the observations shown, the root at the answer prior', () => {
   const M = {...STM.coral, pr: {...STM.coral.pr, know: [1.9, 1.2]}};
   const seen = [
-    {f: 'a.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea'},
-    {f: 'b.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea'},
+    {f: 'a.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea', ct: 'Acropora cytherea'},
+    {f: 'b.jpg', o: 'https://www.inaturalist.org/observations/42', t: 'Acropora cytherea', ct: 'Acropora cytherea'},
     {f: 'c.jpg', t: ''}
   ];
   const st = C.stateQuestion(M, 'coral:genus:Acropora', 'k4', seen, 'know');
   assert.deepStrictEqual(st.keys, {fmt: 'k4', unit: 'coral:genus:Acropora', species: 'Acropora cytherea'});
+  // confirmed only at the genus (ct; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the unit alone
+  assert.deepStrictEqual(C.stateQuestion(M, 'coral:genus:Acropora', 'k4', [{...seen[0], ct: 'Acropora'}], 'know').keys, {
+    fmt: 'k4',
+    unit: 'coral:genus:Acropora'
+  });
   assert.deepStrictEqual(st.ph, ['i42', 'c.jpg'], 'one memory per observation');
   assert.strictEqual(st.fix, true);
   const P = {},
