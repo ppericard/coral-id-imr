@@ -345,6 +345,31 @@
    "quality": 2,
    "form": "x",
    "keep": "dup"
+  },
+  "pectinia-cand-771874508": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt"
+  },
+  "pectinia-cand-771874526": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "note": "A small scorpionfish rests on the blades"
+  },
+  "pectinia-cand-771874515": {
+   "view": "medium",
+   "quality": 3,
+   "form": "F",
+   "keep": "best"
+  },
+  "pectinia-cand-771874536": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
   }
  }
 }
