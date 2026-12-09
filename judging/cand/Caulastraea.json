@@ -132,6 +132,18 @@
    "quality": 2,
    "form": "B",
    "keep": "best"
+  },
+  "caulastraea-cand-771851811": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "caulastraea-cand-771851807": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
   }
  }
 }

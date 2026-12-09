@@ -352,6 +352,46 @@
    "form": "x",
    "keep": "best",
    "note": "Very soft at 100%, shallow focus"
+  },
+  "platygyra-cand-772492635": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "platygyra-cand-772492676": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Another brain coral at left beside the colony"
+  },
+  "platygyra-cand-772492618": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "platygyra-cand-772492604": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "platygyra-cand-772492612": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "platygyra-cand-772492584": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }

@@ -428,6 +428,43 @@
    "form": "B",
    "keep": "best",
    "note": "Oversharpened"
+  },
+  "pocillopora-cand-772492479": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "pocillopora-cand-772492431": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "pocillopora-cand-772492416": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "pocillopora-cand-772492395": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "pocillopora-cand-772492367": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "pocillopora-cand-772492347": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Same verruca and framing as the best Corallites photo"
   }
  }
 }

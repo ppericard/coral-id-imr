@@ -16,13 +16,16 @@ and PR 6's tools.
     node tools/studies/ree395/photo-memory/prep.js <export.json> <export-ob.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export-ob.json> <folds.json>
     node tools/studies/ree395/photo-memory/replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>]
+         [--baseline v1|live]
 
 - `prep.js`: what each answer's memory is of. A photo's record names its observation (a colony, an iNaturalist
   observation); a question shows one observation, in one to three photos, and a memory is of it, as the draw counts a
   colony seen whatever view was shown.
 - `replay.js`: the estimate and the judge. Its header holds the rules, declared before the real run: the four
   predictions, how the memory's spread and rate are estimated, the shrinkage, and the bar. It reads the `pure` fit of
-  PR 6's folds (the model PR 6's state starts from). It takes the machine slot (rule W24).
+  PR 6's folds (the model PR 6's state starts from). Its today arm runs the frozen baseline `--baseline` names (`v1` by
+  default; `live`: the checkout's `core.js`; [tools/baseline/](../../../baseline/README.md)). It takes the machine slot
+  (rule W24).
 - `state.json`: per subject, the part the answers keep (`part`, null for none), the bar as measured, the same reading
   of the arm without the shrinkage (`unshrunk`, exploratory), and the model the state starts from. Aggregates only.
 
