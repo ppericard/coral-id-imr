@@ -736,6 +736,7 @@ const DOC_MARKS = {
   'tools/studies/ree395/rewrite-pr5/README.md': [6, 160], // new, 2026-12-07: REE-395 rewrite PR 5's offline fit and its acceptance test
   'tools/studies/ree395/survey-b/README.md': [3, 160], // new, 2026-12-04: REE-395 survey B's log counts and their inputs
   'tools/studies/ree395/rewrite-pr1/README.md': [3, 160], // new, 2026-12-07: REE-395 rewrite PR 1's four log readings
+  'tools/studies/ree395/bracket-real/README.md': [3, 130], // new, 2026-12-10: the bracket read on the real log, its inputs
   'tools/baseline/README.md': [7, 160], // new, 2026-12-09: REE-395 rewrite PR 3's frozen engine baselines, how to call and cut them
   'tools/sync/changes/README.md': [2, 130]
 };
