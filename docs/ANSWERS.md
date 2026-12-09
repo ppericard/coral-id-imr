@@ -3100,3 +3100,12 @@ his remarks that answer no question are left out (the report keeps them).
   docs/decisions/2026-12-10-offer-inputs-logged.md (#1867). Three inputs have no version (the units met and ready, the
   units in play, the pooled statistics the device held): their marks say which one was read, and keeping them stays
   open there.
+- **05:55 and 06:05, explicit buttons in place of the cross (admin).** On the × of a Check card, which he never
+  understands: «cette croix, elle me pose toujours des questions. Parce que je me demande toujours ce qu'elle fait … je
+  préférerais pas avoir, plutôt que cette croix, avoir des boutons explicites. Typiquement, des boutons qui disent soit
+  remove, soit skip … Et ça, c'est vrai partout où cette croix est employée». Then, on the integrator's proposal to
+  replace the crosses of the admin with labelled buttons: «moi ça me va … tu m'envoies une capture, mais tu peux
+  fusionner directement. Je valide déjà». Decides: every × of the admin becomes a button that says what it does (Remove,
+  Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
+  answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
+  `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).

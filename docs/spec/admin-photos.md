@@ -35,7 +35,7 @@ tools below are `coralLive` in `admin-nodephotos.js`.
   `tools/fetch_local.py` `tidy()`); the photos an earlier Remove took off the site (`genera[g].hide`, as published: nothing
   writes one now, and a Remove of such a photo drops its entry) are in the same list, their Put back deleting the entry
   (`ACT.unhide`); the Tag… filter **Removed photos**; one that names no genus any more is listed on the first root page of
-  each view. There is no × on a tile and no separate Excluded list.
+  each view. There is no × on a tile (no bare cross anywhere in the admin, rule A2) and no separate Excluded list.
 
 ## Candidates (the corals)
 
@@ -60,7 +60,8 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   long runs of one genus; the shuffle seed in `reefid-admin-cseed`.
 - **Buttons only** (no swipe gesture: it misfires when zooming): ✕ Reject (`seen['cand:f']`, a reviewed mark; the
   photo stays a candidate on its genus page, tagged "rejected"), + Colony / Close-up / Corallites (adds it), Skip, Not
-  this, × (titled Remove: the one Remove, `exclude`), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a
+  this, **Remove** (the card's corner button, in the `--bad` fill of a final action: the one Remove, `exclude`; on a Check
+  it answers the Check like Reject), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a
   dashed outline, never a green tick (a tick reads as Pierre's choice). Auto-refilled candidates arrive without
   growth-form or quality guesses.
 - A candidate whose guessed view is full leaves the queue ("The cap per genus × view", below).
@@ -96,13 +97,21 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   photo's `loc`), whoever took it (rule P1: no source priority, so Pierre's own Fair photo never takes the last slot
   ahead of another observer's Good one), then Good first, then the sharper (`data/metrics.json`), then an open licence
   (`rightsRank`); the rest waits in the full cell as candidates. Decided again at each load.
-- **Checks** (`autoCheck`: FNV-1a of the name, 1 in `AUTO.every` = 20, the same on every device): a sure candidate drawn
-  is logged `?…` and not applied; it comes up in the swiper with a **Check** tag, blind (no judgment line, dashed
-  guesses, suggested view or crop; its Crop editor starts from Pierre's own crop or the full photo, and saving the full
-  photo keeps an explicit no-crop so the add does not write the suggestion), even in a full cell or set aside, drawn
-  with weight 1; after his answer a toast gives the agent's.
+- **Checks** (`autoCheck`: FNV-1a of the name, 1 in `AUTO.every` = 20, the same on every device): nothing waits for a
+  Check (Pierre, 2026-12-09 20:46, REE-357; decision record 2026-12-10-check-into-play). A sure add drawn is applied
+  like any add, its add in its view only, and logged `!…` with the whole judgment; its quality, growth form and crop
+  stay his to give, so its card stays blind (the photo keeps its first guesses meanwhile). One whose cell is full is
+  logged `?…` and applied at a later load that finds room. A sure reject or exclusion drawn is logged `?…` and not
+  applied (out of play either way). A Check comes up in the swiper with a **Check** tag while it waits (`autosort.js`
+  `autoWaits`), blind (no judgment line, dashed guesses, suggested view or crop, "auto" tag; its Crop editor starts
+  from Pierre's own crop or the full photo, and saving the full photo keeps an explicit no-crop so the add does not
+  write the suggestion), even in a full cell or set aside, drawn with weight 1. **One writer of its answered state**:
+  only Add, Reject, Not this or × (Remove: the photo excluded for good) on its card answers it (`ANSWER`, `autoWhen` → `autoAnswer`, which turns `!` into
+  `?`); a rating, form or crop on the card, a load or a time never does. Reject on an applied Check takes its add away
+  in the same Undo step; Auto › Undo of one logs it `-aw..` (its add only, `autoUndoCode`), adding no comparison; a toast then gives the agent's answer.
 - **Agreement** (`autoCompare`, `autoState`): per field (keep, view, quality, form), each answered Check counts (agree
-  or not), and every later correction of an applied or undone decision counts as a disagreement (a decision left alone
+  or not: a `?` Check once Pierre decided the photo; a `!` Check counts nothing of its own add, only a keep or view
+  correction made elsewhere, never its quality or form), and every later correction of an applied or undone decision counts as a disagreement (a decision left alone
   counts nothing); view, quality and form only when both added the photo, quality only when Pierre rated it. One
   comparison set per photo, from its latest log entry (`autoIdx`): two devices' drafts that logged it on different days
   are both kept by `merge3` and are not counted twice. "Not this genus" on a photo counts as not kept even when Pierre
@@ -232,7 +241,7 @@ with candidates waiting, species with no photo in play, families validated but i
 ### Quality and Growth form
 
 **One band-review page for every subject** (`admin.js` `renderReview(S, id)`, the study's step 6): the loading gate, the
-bar, the bands with their tiles, the photo's zoom and ×, the drag to another band and the keys are drawn once; a subject's
+bar, the bands with their tiles, the photo's zoom and Remove, the drag to another band and the keys are drawn once; a subject's
 axes and their bands come from its builder, `REVIEW_BUILD` (`// review build: begin/end`), picked by the data shape the
 subject declares (`SUBJECTS` `flat`, through `treeShape`, as the Tree, the Candidates and `reg(S)`): `flat` (the corals:
 Quality, Growth form) and `tree` (the fish and the sea slugs: Ease, Phase & framing), each with the same members
