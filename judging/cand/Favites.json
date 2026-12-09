@@ -32,9 +32,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps with long septal teeth; Favites not certain"
+   "note": "Polyps with long septal teeth"
   },
   "favites-cand-269006248": {
    "view": "wide",
@@ -42,9 +42,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Elongate pale openings; Favites not certain"
+   "note": "Elongate pale openings"
   },
   "favites-cand-336735940": {
    "view": "wide",
@@ -59,9 +59,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thick meandering walls; Favites not certain"
+   "note": "Thick meandering walls"
   },
   "favites-cand-445157390": {
    "view": "medium",
@@ -69,9 +69,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Smooth tissue, pale openings; genus not certain"
+   "note": "Smooth tissue, pale openings"
   },
   "favites-cand-260008437": {
    "view": "wide",
@@ -97,7 +97,7 @@
    "form": "M",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Strong blue light over everything, features lost"
   },
@@ -107,9 +107,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large uneven corallites with thick walls; genus not certain"
+   "note": "Large uneven corallites with thick walls"
   },
   "favites-cand-576269259": {
    "view": "wide",
@@ -117,9 +117,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "1155 px, soft; dark rings around the openings, genus not certain"
+   "note": "1155 px, soft; dark rings around the openings"
   },
   "favites-cand-269239695": {
    "view": "wide",
@@ -151,9 +151,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Strong cyan cast; big meandering valleys, genus not certain"
+   "note": "Strong cyan cast; big meandering valleys"
   },
   "favites-cand-616646748": {
    "view": "wide",
@@ -161,9 +161,9 @@
    "form": "M",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Same colony in natural colour; genus not certain"
+   "note": "Same colony in natural colour"
   },
   "favites-cand-175031382": {
    "view": "wide",
@@ -178,9 +178,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Night photo, sediment over the colony; genus not certain"
+   "note": "Night photo, sediment over the colony"
   },
   "favites-cand-260370384": {
    "view": "wide",
@@ -278,9 +278,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small crust, corallites rather large and fleshy: check Favites against Dipsastraea"
+   "note": "Small crust, corallites rather large and fleshy"
   },
   "favites-cand-772492273": {
    "view": "medium",

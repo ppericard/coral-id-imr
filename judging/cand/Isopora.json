@@ -106,7 +106,7 @@
    "form": "B",
    "keep": "best",
    "multi": true,
-   "note": "643 px, soft; Acropora-like branches mixed"
+   "note": "643 px, soft; other branches mixed in"
   },
   "isopora-cand-684022068": {
    "view": "medium",
@@ -114,9 +114,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "663 px wide; one orange branch, genus not certain"
+   "note": "663 px wide; one orange branch"
   },
   "isopora-cand-556396593": {
    "view": "wide",
@@ -177,9 +177,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Murky green, soft at 100%; Acropora-like"
+   "note": "Murky green, soft at 100%"
   },
   "isopora-cand-445476177": {
    "view": "wide",
@@ -187,9 +187,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Bleached, soft at 100%; Acropora-like"
+   "note": "Bleached, soft at 100%"
   },
   "isopora-cand-239866186": {
    "view": "wide",
@@ -279,7 +279,7 @@
    "quality": 2,
    "form": "S",
    "keep": "best",
-   "note": "Blue cast; Seriatopora-like branches around"
+   "note": "Blue cast; other branching corals around"
   },
   "isopora-cand-633452634": {
    "view": "medium",
@@ -316,7 +316,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "A branching Acropora sits above the colony"
+   "note": "A branching coral sits above the colony"
   },
   "isopora-cand-771850441": {
    "view": "medium",

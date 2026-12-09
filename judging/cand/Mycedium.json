@@ -58,7 +58,7 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Out of focus over the whole frame; plates hard to read"
   },
@@ -95,10 +95,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus",
     "form"
    ],
-   "note": "Disc with orange streaks looks unlike Mycedium; soft at 100%"
+   "note": "Disc with orange streaks; soft at 100%"
   },
   "mycedium-cand-39390768": {
    "view": "wide",

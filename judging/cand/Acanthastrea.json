@@ -5,9 +5,9 @@
    "view": "wide",
    "quality": 2,
    "form": "E",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A hand holds a ruler at the top left; a crop removing it would cut close to the coral"
   },
@@ -68,7 +68,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Dark fleshy surface; corallite rims not clear"
   },
@@ -82,7 +82,7 @@
    "view": "wide",
    "quality": 2,
    "form": "E",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A finger covers about a third of the frame"
   },
   "acanthastrea-cand-745777219": {

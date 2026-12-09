@@ -5,6 +5,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   path = require('path');
 const {
+  visualOnly,
   AUTO,
   autoCheck,
   autoSure,
@@ -25,7 +26,7 @@ const {
 test('sure rule: what the pass is sure of, field by field', () => {
   // Any doubt is Pierre's, whatever the field.
   assert.strictEqual(autoSure({k: 'best', v: 'wide', q: 3, fm: 'B', u: ['form']}), null);
-  assert.strictEqual(autoSure({g: 'exclude', u: ['genus']}), null);
+  assert.strictEqual(autoSure({g: 'exclude', u: ['aside']}), null);
   assert.strictEqual(autoSure(null), null);
   // A sure add: best of its observation in its view, Fair or Good, view and form given; the crop comes along.
   assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 2, fm: 'Bp', c: [0.1, 0, 1, 1]}), {
@@ -46,9 +47,65 @@ test('sure rule: what the pass is sure of, field by field', () => {
   assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 2, fm: 'B', m: 1}), {keep: 'reject', why: 'multi'});
   assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 1, fm: 'B'}), {keep: 'reject', why: 'poor'});
   assert.deepStrictEqual(autoSure({g: 'exclude', q: 1, fm: 'x'}), {keep: 'exclude'});
-  // Another genus or a comparison image: moving it is Pierre's call.
-  assert.strictEqual(autoSure({g: 'Porites', q: 2, fm: 'M'}), null);
+  // A comparison image: moving it is Pierre's call.
   assert.strictEqual(autoSure({g: 'cmp', q: 2, fm: 'M'}), null);
+});
+
+test('visual criteria only: no identity judgement of the pass reaches the admin (Pierre, 2026-11-04 and 2026-12-09)', () => {
+  const S = visualOnly({
+    v: 1,
+    cand: {
+      a: {v: 'wide', q: 2, g: 'Pachyseris', fm: 'F', n: 'Ridges'},
+      b: {v: 'wide', q: 2, k: 'best', fm: 'B', u: ['genus'], n: 'Thick branches'},
+      c: {v: 'wide', q: 2, k: 'best', fm: 'B', u: ['genus', 'multi']},
+      d: {v: 'wide', q: 2, g: 'exclude', u: ['genus']},
+      e: {v: 'wide', q: 2, g: 'cmp'},
+      f: {v: 'macro', q: 3, k: 'best', fm: 'x'}
+    },
+    photo: {
+      p1: {genus: 'Porites', from: 'Acropora'},
+      p2: {genus: 'Porites', view: 'macro', unsure: ['genus'], from: 'Acropora'},
+      p3: {genus: 'exclude'}
+    },
+    fish: {x: {jt: 'p1g0sm1', e: 5}}
+  });
+  // Another genus is dropped, and the photo stays the admin's: a dropped doubt never makes a sure judgment.
+  assert.deepStrictEqual(S.cand.a, {v: 'wide', q: 2, fm: 'F', n: 'Ridges', u: ['keep']});
+  assert.deepStrictEqual(S.cand.b.u, ['keep']);
+  assert.deepStrictEqual(S.cand.c.u, ['multi']);
+  assert.deepStrictEqual(S.cand.d.u, ['keep']);
+  assert.strictEqual(S.cand.e.g, 'cmp');
+  assert.deepStrictEqual(S.cand.f, {v: 'macro', q: 3, k: 'best', fm: 'x'});
+  for (const j of Object.values(S.cand)) {
+    assert.ok(!j.g || j.g === 'exclude' || j.g === 'cmp');
+    assert.ok(!(j.u || []).includes('genus'));
+    if (j !== S.cand.f) assert.strictEqual(autoSure(j), null);
+  }
+  // The genus pass: another genus is no suggestion; a photo with nothing else left is dropped.
+  assert.deepStrictEqual(S.photo, {p2: {view: 'macro', from: 'Acropora'}, p3: {genus: 'exclude'}});
+  assert.deepStrictEqual(S.fish, {x: {jt: 'p1g0sm1', e: 5}});
+  assert.strictEqual(visualOnly(null), null);
+});
+
+// The data the admin reads carries no identity judgement (judging/BRIEF.md "Visual criteria only"): data/suggest.json and
+// the candidate pass's files, as committed.
+test('data/suggest.json and judging/cand hold no identity judgement', () => {
+  const fs = require('fs'),
+    root = path.join(__dirname, '..'),
+    S = JSON.parse(fs.readFileSync(path.join(root, 'data', 'suggest.json'), 'utf8'));
+  const bad = [];
+  Object.entries(S.cand || {}).forEach(([f, j]) => {
+    if ((j.g && j.g !== 'exclude' && j.g !== 'cmp') || (j.u || []).includes('genus')) bad.push(f);
+  });
+  Object.entries(S.photo || {}).forEach(([f, s]) => {
+    if ((s.genus && s.genus !== 'exclude' && s.genus !== 'cmp') || (s.unsure || []).includes('genus')) bad.push(f);
+  });
+  const dir = path.join(root, 'judging', 'cand');
+  for (const n of fs.readdirSync(dir).filter(x => x.endsWith('.json')))
+    Object.entries(JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')).photos || {}).forEach(([f, x]) => {
+      if ('genus' in x || (x.unsure || []).includes('genus')) bad.push(n + ':' + f);
+    });
+  assert.deepStrictEqual(bad, []);
 });
 
 // Not measured on the real data/cand.json: what is left there is not a random sample of names. The auto-sort's adds leave

@@ -3,8 +3,9 @@
 You are judging the photos of a coral identification web app (this repository) for Pierre, a Research Fellow at
 the Institute for Marine Research (IMR) in Dauin, Philippines. The app teaches the 39 coral genera on the IMR
 survey slate. You look at every photo and suggest, per photo: its growth form, its quality, its view, whether it
-shows the wrong genus or several corals; and, per genus: near-duplicates, the best photos to feature, and
-candidate photos worth adding.
+is to be set aside (unusable, or a comparison plate) or shows several corals; and, per genus: near-duplicates, the
+best photos to feature, and candidate photos worth adding. You judge what the photo shows, never which genus it shows
+(below, "Visual criteria only").
 
 **Everything you produce is a suggestion.** Pierre reviews it in the admin page (`admin.html`): dashed guesses he
 confirms with one click, and a list in the admin's To do tab (Reports view, formerly Triage) where he accepts or dismisses each suggestion. Nothing you write
@@ -18,17 +19,41 @@ changes the site by itself.
    photos that have none, below).
 2. **Use only the categories defined below.** Never invent a category, a label or a grouping. If nothing fits,
    pick the closest allowed value and list the field in `unsure`.
-3. **Never contradict the IMR course.** Judge genus with the IMR lecture cues first (`imr_cues` in the manifest),
-   then the Coral Finder criteria (`coral_finder`). IMR lecture photos (`source: "imr"`) keep the genus IMR gives
-   them: if one looks odd to you, add a note and `"unsure": ["genus"]`, never another genus.
-4. **Be honest about doubt.** When you are not sure, say so with `unsure` and a short `note`. A marked doubt is
-   useful; a confident wrong guess costs Pierre time.
+3. **Never judge the genus** (below, "Visual criteria only"): the photo's genus is taken as given. No field, doubt or
+   note says which genus a photo shows, whether it is the right one, or whether its genus can be recognised.
+4. **Be honest about doubt.** When you are not sure of what you see, say so with `unsure` and a short `note`. A
+   marked doubt is useful; a confident wrong guess costs Pierre time.
 5. **Look at each photo yourself.** Open the image file (`thumb` at 480 px for a first look, `image` at 1600 px
-   whenever form, genus, quality or duplicates are not obvious). Never judge from the file name, the iNaturalist
+   whenever form, quality, view or duplicates are not obvious). Never judge from the file name, the iNaturalist
    label or the photo's current view alone.
 6. **English only** in every file and note.
 7. Photos already decided by Pierre carry a `pierre` object in the manifest. Judge them like the others anyway
    (it measures agreement); the import never overwrites what he decided.
+
+## Visual criteria only
+
+The rule every subject shares (rule S1), as for the fish ([FISH.md](FISH.md) "Tags") and the sea slugs
+([SEASLUG.md](SEASLUG.md) "Tags"): **you read what you see, never the genus.** Pierre, 2026-11-04, for the fish: «the
+judge reads what it sees ... and never the species. The species is the iNaturalist identification by human experts
+(Research Grade, or Pierre's own), taken as given: the judge does not say whether a photo shows the right species or
+whether its species is recognisable.» Pierre, 2026-12-09 12:53 (Manila), on the coral pass's genus suggestions: «Je
+croyais qu'on avais banni un jugement biologique de l'agent !!!!!!!!» (I thought we had banned any biological judgement
+by the agent): the corals follow the same rule.
+
+- **The genus is given**: the one the photo is filed under (an IMR lecture photo's, Pierre's, or the iNaturalist
+  identification a candidate came with). You never suggest another genus, never mark a doubt on the genus, and never
+  write in a note that a photo looks like, may be or is not a genus, nor that its genus features (`imr_cues`,
+  `coral_finder`) are or are not visible as a test of the identity.
+- **What you judge**: the view, the quality and the ease, the growth form as seen, the crop, near-duplicates, several
+  corals in frame (`multi`, a visual count, as the fish count the other animals in view), and setting a photo aside
+  for what it shows (`aside`: unusable, or a comparison plate).
+- **Never set a photo aside because of what its subject is** (another organism, another genus, a soft coral, an
+  anemone): only for what the frame shows (a hand, a coral out of the water, a drawing, another animal or other corals
+  that take the eye, below).
+- The checks refuse a `genus` field and an `"unsure": ["genus"]` (`tools/judging_import.py`, `tools/judging_cand.py`,
+  `judging/schema.json`), and the admin drops any older identity suggestion when it reads `data/suggest.json`
+  (`autosort.js` `visualOnly`). A doubt about a photo's identity is Pierre's, through his own Not this genus, never
+  the judge's.
 
 ## Inputs
 
@@ -37,13 +62,14 @@ changes the site by itself.
     wording), `slide`. `views`: the photo views of the app.
   - `genera`: per genus, `imr_cues` (IMR lecture, verbatim), `coral_finder` (criteria), `look_alikes`,
     `views` (two-view genera
-    have no Closer view), `starred` (not surveyed, look-alikes of surveyed genera).
+    have no Closer view), `starred` (not surveyed, look-alikes of surveyed genera). The cues say which features a
+    featured photo should show plainly; they are never a test of a photo's genus.
   - `photos`: one entry per photo, ordered by genus. `genus` and `view` are where the photo sits today;
     `source` is `imr` (IMR lecture), `pierre` (Pierre's own), `inat-dauin`, `inat-philippines`,
     `inat-elsewhere` (other iNaturalist observers); no Coral Finder book photo (its crops were removed on 2026-11-08);
     `status` is `live` (on the site), `candidate` (not shown until Pierre adds it), `hidden` or `comparison`;
     `multi` = already known to show several corals; `form_todo` = growth form still to (re)guess; `inat_label` = the observer's iNaturalist identification,
-    a hint only; `caption` = IMR slide caption.
+    given, never judged; `caption` = IMR slide caption.
 - Image files: `img/<f>.webp` (1600 px) and `img/<f>-s.webp` (480 px).
 
 ## Per photo (`photos` in your file)
@@ -118,18 +144,22 @@ Calibration (Pierre, 2026-11-01; refitted 2026-11-03 on 44 photos he rated):
 For a live photo, a view different from the manifest's becomes a "move to view" suggestion. For a candidate, it is
 the view it would join if added.
 
-### `genus` (omit when the photo shows this genus)
+### `aside`: set aside for what the frame shows (omit otherwise)
 
-- Another genus name from `genera`: the photo clearly shows that genus instead (by the IMR cues).
-- `cmp`: a look-alike comparison image showing two genera side by side.
-- `exclude`: unusable for good: no coral, a person or diver dominating the frame, a drawing, a diagram, an
-  AI-generated image, heavy text overlay, an aquarium or tank, a museum specimen or bare skeleton, a specimen label
-  or register page, a coral out of the water (collected, on a boat or a table).
+Never a genus (above, "Visual criteria only"); `genus` is no field (the checks refuse it).
+
+- `cmp`: a look-alike comparison plate: an image made to compare corals, side by side, usually labelled. You read the
+  layout (and its labels, if any), you do not identify the corals.
+- `exclude`: unusable for good: no coral in view (water, sand, a diver only), a person or diver dominating the frame,
+  a drawing, a diagram, an AI-generated image, heavy text overlay, an aquarium or tank, a museum specimen or bare
+  skeleton, a specimen label or register page, a coral out of the water (collected, on a boat or a table).
   Also `exclude` (rules learnt from 85 photos Pierre rejected, 2026-11-03):
   - a hand covering about a fifth of the frame or more, or a coral held or out of the water;
-  - another animal as the subject (fish, nudibranch, sea star...) with the coral filling less than half the frame,
+  - another animal taking the eye (fish, nudibranch, sea star...) with the coral filling less than half the frame,
     or other animals that take the eye away from the coral even when it fills the frame (several shrimps on it).
-    A single small crab or shrimp at the edge of a coral that fills the frame stays;
+    A single small crab or shrimp at the edge of a coral that fills the frame stays. This is a count of what is in
+    view, as the fish's: never a claim that the photo's subject is another organism (the subject is the photo's
+    genus, given);
   - labels, scale bars, rulers, markers or arrows over the subject, that a crop cannot remove without cutting the
     subject (in the note, what they cover), and a photo covered with arrows or markers all over;
   - a photo joining two photos (side by side or stacked; Pierre, 2026-11-03: no exception, not even two views of the
@@ -141,17 +171,18 @@ the view it would join if added.
   `exclude`, above.
 
 **What you set aside, Pierre does not see** (Pierre, 2026-11-03: the pre-sort takes everything obvious off his hands).
-A candidate judged `exclude` or `cmp`, a near-duplicate (`dup`), a photo of several corals (`multi`) or a Poor photo
-(quality 1), with no `unsure`, no longer comes up in the admin's Candidates: the auto-sort rejects it (excludes it for
-`exclude`; a `cmp` stays set aside, the "set aside" toggle above the queue keeps it reachable), below "What happens to a sure
-judgment". So be sure: at the least doubt, add `"unsure"` and it stays in his queue (an `exclude` with `unsure`
-is not set aside).
+A candidate judged `aside: exclude` or `aside: cmp`, a near-duplicate (`dup`), a photo of several corals (`multi`) or a
+Poor photo (quality 1), with no `unsure`, no longer comes up in the admin's Candidates: the auto-sort rejects it
+(excludes it for `exclude`; a `cmp` stays set aside, the "set aside" toggle above the queue keeps it reachable), below
+"What happens to a sure judgment". So be sure: at the least doubt, add `"unsure": ["aside"]` and it stays in his queue
+(an `exclude` with `unsure` is not set aside).
 
-Never for IMR lecture photos, except `exclude`. A `note` is required.
+Never `cmp` for IMR lecture photos; `exclude` only. A `note` is required.
 
 ### `multi`: several corals in frame (omit when false)
 
-`true` when another coral takes a large part of the frame or could be the answer. Such photos stay out of games
+`true` when another coral takes a large part of the frame or competes with the subject for the eye (a visual count:
+you do not name it). Such photos stay out of games
 (they remain on the genus sheet). Not when the main coral sits in the middle and fills most of the frame and the
 others are only small, partly visible bits at the edges (Pierre, 2026-11-01): the answer is obvious there.
 A candidate marked `multi` with no `unsure` is set aside (above): it was 17 of the 85 photos Pierre rejected on
@@ -160,8 +191,9 @@ A candidate marked `multi` with no `unsure` is set aside (above): it was 17 of t
 
 ### `unsure` and `note`
 
-`unsure`: the fields you are not confident about, e.g. `["form"]`. `note`: at most 140 characters, plain words,
-required when `genus` is set or `unsure` is not empty.
+`unsure`: the fields you are not confident about, e.g. `["form"]`; never `"genus"` (the checks refuse it). `note`: at
+most 140 characters, plain words on what you see, required when `aside` is set or `unsure` is not empty. A note names
+no genus, neither the photo's nor a neighbour's ("another coral at the left", not "a Porites at the left").
 
 ### Growth-form pass (`"scope": "forms"`)
 
@@ -222,17 +254,17 @@ aim: real diversity of colonies and views, so the players learn the genus, not t
 1. `python3 tools/judging_cand.py sheets <Genus>` downloads the photos (500 px, `judging/cand/img/`, not in git)
    and builds one contact sheet per observation (`judging/cand/sheets/<Genus>/<observation>.jpg`, tiles numbered
    1, 2, 3...). It prints, per sheet, tile number → photo id. Open every sheet. When a tile is too small to judge
-   (view, genus), open `judging/cand/img/<f>.jpg`, or `python3 tools/judging_cand.py big <f>` for 1024 px.
+   (view, form), open `judging/cand/img/<f>.jpg`, or `python3 tools/judging_cand.py big <f>` for 1024 px.
    **Quality and crop are judged at full size** (Pierre, 2026-11-03: "I open the photo large and look at how sharp it
    is"): for every photo you keep (`best`, `alt`), run `python3 tools/judging_cand.py detail <f>` and open
    `judging/cand/detail/<f>.jpg`: the whole frame with a 10% grid, and three 100% crops (the two sharpest areas, the
    centre). Rate `quality` from the 100% crops, never from a sheet tile: on the 500 px sheets the pass agreed with
    Pierre on 3 photos in 40 (always too generous); at full size, 64%.
 2. Write `judging/cand/<Genus>.json`: `{"genus": "<Genus>", "photos": {"<f>": {...}}}`, one entry per photo listed,
-   with the fields and categories defined above (`view`, `quality`, `form`, `polyps`, `multi`, `genus`, `unsure`,
-   `note`; `form` required, `x` when not visible) plus **`keep`**:
+   with the fields and categories defined above (`view`, `quality`, `form`, `polyps`, `multi`, `aside`, `unsure`,
+   `note`; `form` required, `x` when not visible; never `genus`) plus **`keep`**:
    - `best`: the most useful photo of its observation for this view (sharpest, the features of the view clearest).
-     **Exactly one per observation and view**, among the photos that show this genus.
+     **Exactly one per observation and view**, among the photos not set aside.
    - `alt` or `dup`, by the definition shared by every subject (Pierre, 2026-11-24, «ok»;
      [the decision](../docs/decisions/2026-11-24-what-a-duplicate-is.md)): `alt`: another zoom, framing, angle or pose
      of the same animal or colony; `dup`: a burst or the same framing, with nothing new to see. **Corals, declared:**
@@ -246,19 +278,21 @@ aim: real diversity of colonies and views, so the players learn the genus, not t
        near-duplicates of another candidate). When every candidate of an observation and view is a `dup` of a live
        photo, that view has no `best`; otherwise give `best` to the best candidate as usual, even when a live photo
        already covers the view.
-   - Omit `keep` when `genus` is set (another genus, `cmp` or `exclude`).
+   - Omit `keep` when `aside` is set (`cmp` or `exclude`). A doubt on what to keep is `"unsure": ["keep"]`.
    For a `best` or `alt` photo, **`crop`**: `[left, top, right, bottom]` as fractions of the photo, read off the grid
    of its detail sheet. Trim only what distracts from the subject: another coral, sand, dark water, a diver, a blurred
    foreground; keep the whole subject (the colony for a Colony photo). Omit it when the frame needs nothing. The
    import keeps each trim at half its size (`CROP_K`: on 79 of Pierre's crops the pass cut twice as much as he does),
    and the admin shows the result on the candidate and applies it when he adds the photo; he can change it.
-   An observation often holds several corals (the observer photographed the neighbours too): a photo that shows
-   another coral as its subject gets `genus` (that genus if you can tell by the IMR cues, else `exclude` with a
-   note), never `keep`.
+   An observation often holds several corals (the observer photographed the neighbours too). Every photo of it is
+   taken as the observation's genus: you never say it shows another genus. Judge what you see: other corals that
+   take a large part of the frame are `multi`; a photo whose subject is not the colony of the observation's other
+   photos (another growth form, another place) keeps its `keep` (usually `alt`) with `"unsure": ["keep"]` and a note
+   on what you see ("a branching colony, unlike the massive lobes of the other photos"), and Pierre decides.
    **Rules learnt from Pierre's rejections** (2026-11-03: 85 photos he rejected or excluded, each looked at). Set
    aside without doubt (he never sees them): a near-duplicate of a candidate or of a live photo of the observation
    (`dup`); several corals (`multi`, above); Poor quality (1) judged on the 100% crops; and the `exclude` cases of
-   `genus` above (a hand over a fifth of the frame or more, a coral held or out of the water, another animal as the
+   `aside` above (a hand over a fifth of the frame or more, a coral held or out of the water, another animal as the
    subject or other animals taking the eye off the coral, labels, scales or markers over the subject that no crop can
    remove, arrows or markers all over, two photos joined).
    Very poor quality stays Poor (1), set aside. Lower in the queue only, not set aside: a subject under about a tenth
@@ -282,8 +316,8 @@ him in his draft, exactly as his own clicks would, and goes to the site with his
 |---|---|---|
 | `keep: best`, quality 2 or 3, with `view` and `form` | added to that view, up to the cell's cap (Good first) | view, quality, growth form (+ polyps), the suggested crop |
 | `dup`, `multi`, or quality 1 | rejected (his ✕ Reject) | none |
-| `genus: exclude` | excluded (his ×) | none |
-| `alt`, another genus, `cmp` | nothing: Pierre's (a `cmp` stays set aside) | none |
+| `aside: exclude` | excluded (his ×) | none |
+| `alt`, `aside: cmp` | nothing: Pierre's (a `cmp` stays set aside) | none |
 
 Each field is checked on its own (keep, view, quality, form): about 1 in 20 sure candidates (`autoCheck`, fixed per
 photo) is not applied but shown to Pierre blind with a **Check** tag; his answer, and any later correction of an auto

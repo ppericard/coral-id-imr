@@ -20,7 +20,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Blue cast, soft at 100%; colony in dark shade at the edge"
   },
@@ -35,11 +35,11 @@
    "view": "wide",
    "quality": 1,
    "form": "B",
-   "genus": "exclude",
+   "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thin forked branches look like another genus; blurred; cyan cast"
+   "note": "Thin forked branches; blurred; cyan cast; keep left to Pierre (identity-based exclusion removed, 2026-12-09)"
   },
   "pocillopora-cand-47520480": {
    "view": "wide",
@@ -100,8 +100,7 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "multi",
-    "genus"
+    "multi"
    ],
    "note": "Blue finger coral and sea whips take much of the frame; soft"
   },
@@ -196,7 +195,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Hazy shallow water, soft over the frame"
   },
@@ -212,9 +211,9 @@
     1.0
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Flattened branches with polyps out; may be another genus"
+   "note": "Flattened branches with polyps out"
   },
   "pocillopora-cand-713112109": {
    "view": "wide",
@@ -263,18 +262,17 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
-   "note": "Thin branches among other corals; may be another genus"
+   "note": "Thin branches among other corals"
   },
   "pocillopora-cand-543961691": {
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A transect tape lies across the colony and cannot be cropped away"
   },
@@ -332,7 +330,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Strong green cast, blurred over the frame"
   },
@@ -390,9 +388,9 @@
     1.0
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thin flattened branches: may be another genus"
+   "note": "Thin flattened branches"
   },
   "pocillopora-cand-336213085": {
    "view": "wide",

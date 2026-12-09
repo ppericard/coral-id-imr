@@ -61,7 +61,8 @@ def world():
               {"f": "lecture-1", "t": "Acropora"}]  # a lecture photo: no observation
     C = {
         101: obs(101, A1),  # Research Grade, species of the genus: passes
-        102: obs(102, A, "needs_id", community_taxon_id=acro, identifications_most_agree=True),  # genus-level community ID
+        102: obs(102, A, "needs_id", community_taxon_id=acro, identifications_most_agree=True,
+                 identifications=[ident("obs", A), ident("u2", A)]),  # two people at the genus (confirmed_line)
         103: obs(103, A, "needs_id", user="obs", identifications=[ident("obs", A)]),  # only the observer: ID lost
         104: obs(104, P),  # Research Grade, now another genus
         105: None,  # gone

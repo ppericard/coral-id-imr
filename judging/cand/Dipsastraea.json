@@ -121,7 +121,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Smooth dome, corallites tiny at 100%; same photo as in another observation"
   },
@@ -163,7 +163,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Same photo as in another observation; corallites tiny at 100%"
   },
@@ -173,9 +173,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large dome with small corallites; Diploastrea or Porites possible"
+   "note": "Large dome with small corallites"
   },
   "dipsastraea-cand-269396593": {
    "view": "wide",
@@ -199,7 +199,7 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A large fish covers the top half of the coral"
   },
   "dipsastraea-cand-307548897": {
@@ -591,8 +591,7 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "multi",
-    "genus"
+    "multi"
    ],
    "note": "Several massive colonies side by side, some meandroid; the subject is not clear"
   },
@@ -697,7 +696,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "A large Porites lobe in the foreground and a meandroid coral at left"
+   "note": "A large lobed coral in the foreground and a meandroid coral at left"
   },
   "dipsastraea-cand-772492134": {
    "view": "medium",

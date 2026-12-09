@@ -18,16 +18,23 @@ order of first appearance, and never reaches the export; rows without a device (
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py --check
 
 - `prep.js`: the saved replies as rows (the unit, the species of the photo, its lineage, its tags, the names shown, the
-  earlier answers of the device). The export stays outside the repository.
+  earlier answers of the device). Every quiz question is a row, a Find the X included (its own format, `find`); a wink
+  and a live answer are not. The photo-side keys read the photos of the unit asked (`keyPhotos`: a Find the X's tile,
+  below). The export stays outside the repository. The species of a row is its photos' as the
+  game and the replays read it (`core.js` `stateTaxon`, every subject): a photo only down to the deepest taxon
+  confirmed on its observation, its record's `ct` (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md: Research
+  Grade, two people, or the trusted expert, at every rank), so a photo confirmed at its genus alone gives no species.
+  The lineage ranks above the unit come from the unit, the floor every photo reaches. The fit of 2026-12-07 read any
+  coral photo's taxon, and the fish's and sea slugs' Species shown of the log (column V); a refit reads the new way.
 - `levelfit.py run`: the fit and each level's acceptance test, with Q316's estimator (`tools/studies/q316/fit.py`:
   maximum marginal likelihood under the Laplace approximation). One clock, 40 minutes at most (rule L11).
 - `params.json`: the fitted parameters, per subject and per level: the spread τ with its 95% interval, on or off with the
   reason and the test's figures, and for a level switched on each node's `[effect, variance, answers]` in logits of
   difficulty (positive: harder than its parent); and each step of the selection with what the decision rests on (below).
-  No player label, name or answer. Each subject may also carry a `time` key, the time block (below): it is additive,
-  and a reader of the levels reads them as before.
-- `levelfit.py --check`: changes nothing; exit 1 when `params.json` disagrees with the repository, its time block
-  included.
+  No player label, name or answer. Each subject may also carry a `time` key, the time block (below), and an `inert`
+  key, the inert levels (below): both are additive, and a reader of the levels reads them as before.
+- `levelfit.py --check`: changes nothing; exit 1 when `params.json` disagrees with the repository, its time block and
+  its inert levels included.
 
 **The model.** One answer: `P(right) = g + (1 − g) σ(η)`, `g` the guess rate the game logged (`core.js` `guessOf`: 1 over the plausible names, which a `|k2` or `|k3` mode gives
 when fewer than the names shown) and 0 for a name typed;
@@ -196,6 +203,77 @@ switches on; `check_block` accepts both records; a test player who types every a
 steps and kept in the links'; with the link on, the unit's spread written is the refitted time side's; `write_params`
 refuses NaN and Infinity). A link's size is the value that predicts the others' next answers
 best, not an estimate of a planted value: on the made-up players it lands at or above it.
+
+## The inert levels (REE-395, REE-412)
+
+Two levels the fit judges with its acceptance test, beside the served ones, as the time block does: each recorded on
+or off with its figures in a subject's `inert` key. Nothing here switches a level on in what is served: that goes
+through a refit of the levels (`levelfit.py run`) and a rules version, later.
+
+- **The Find the X's own format node** (`fmt:find`, family "formats"). Pierre, 2026-12-09 13:09 Manila: «le moteur ne
+  devrait pas partir du principe qu'on cherche à trouver des noms à partir de photos. On veut apprendre des
+  concepts/unités, et il y a plusieurs manières de le faire, incluant des formats avec juste des photos»; 13:11: «C'est
+  pas forcément les mêmes mécanismes d'apprentissages et de reconnaissances». So a Find the X is a row of the fit
+  (`prep.js` `LEFT_OUT` no longer holds it) with a node of its own in the formats' part (`factor('fmt')`, the formats'
+  estimated spread), tested against a Find the X taken as a name chosen among four (`FMT_AS`: the same guess rate and
+  number of alternatives; with the root in the model, a format with no node would only become the reference).
+  **The guess** is the one the game logged (`core.js` `guessOf`: 1 / 4 for four tiles): PR 7's computed guess (#1851)
+  is on `main` switched off (its test did not pass), so the node absorbs what the logged guess misses (`levelfit.py`
+  `GUESS`). Reading the computed guess here waits for the refit at which it switches on: it needs `guess.json`'s table
+  and each row's units offered, not one line.
+  **The photo-side keys** of a Find the X read the asked unit's tile, not the first photo shown: the game logs that tile
+  alone in Photos (`quiz.js` `answer`, since #885), and `prep.js` `keyPhotos` gives no photo-side key to a Find the X
+  row that logs anything else. The species, the tags, the photo memory (`../rewrite-pr6/prep.js`) and the time block's
+  photo intensity (`timeprep.js`) read it. On the levels' rows, each of the 35 Find the X logs one photo, of the unit
+  asked [measured].
+- **The observer** (`observer`, family "photos", beside the tags). Pierre, 2026-12-09 08:51, on the observer as a photo
+  grouping level: «Oui, ça ça peut être une bonne idée»; 08:50: «je veux justement que le moteur soit entièrement
+  automatique et mathématique, en éliminant le maximum d'exceptions et de paramètres en durs». So it is a level like the
+  tags, never an exception in the draw, and it switches on only through the test. A photo's observer is its
+  iNaturalist observation's observer, else its source as its record credits it (`observers.py`; the logins are not in
+  the photo records, so it asks iNaturalist's API v2, 200 observations a request, rule C7). Pierre's own photos are one
+  observer like any other. A question's observer is the one its photos share; photos of several, or one without a
+  record, give none. Each observer is an anonymous id (`o:` and 12 hex digits of a hash): the map from photos to ids
+  stays private like the export, and a node is written only for a level switched on.
+
+    node tools/studies/ree395/rewrite-pr5/prep.js <raw dir> <export.json>
+    python3 tools/studies/ree395/rewrite-pr5/observers.py <export.json> <observers.json>
+    python3 tools/studies/ree395/rewrite-pr5/levelfit.py inert <export.json> <report.json> --observers <observers.json> [--subject <id>] [--params <params.json>]
+
+`levelfit.py inert` reads the levels' rows (it refuses an export of other rows) with the Find the X's rows in, and
+fits on top of the levels on in `params.json`, which it does not select again. The formats' family first; then the
+photos' family (the tags and the observer: the tags are tested again beside it so that step-down max-T runs over the
+whole family; their served verdicts stay as they are), on top of the formats' verdict. Same `RULE`, same forward
+selection. It takes the machine slot and one 40-minute clock. A refit of the levels drops the block: run it again.
+`prep.js` `LEFT_OUT` is also what PR 6's rows call `fit` (`../rewrite-pr6/prep.js`): its next run fits the Find the X
+rows too, so the state's pooled side and the levels keep reading the same rows. Nothing was run again here.
+
+**The block** (`subjects.<id>.inert`; aggregates only): `log`, `base` (the levels on it was fitted on; `--check`: those
+beside it), `guess`, `answers` (`all`, `find`, `find_right`, `observed`: rows with an observer, `observers`),
+`players`, `tested_players`, `verdict`, `levels` (each level of the two families, in the form of the served levels:
+`on`, `why`, `tau`, `ci95`, `test`; for `fmt:find`, `tau` is the formats' spread), `find` (the Find the X's node
+`[effect, variance, answers]` at the fit where it has one, whatever its verdict; `null` without an answer) and
+`selection` (per family, each step's `[id, spread, the per-player gains at full precision, passes]`). `--check`
+(`check_inert`) applies `RULE` to the recorded gains again, and fails on another base, other rows, another guess, a
+node of a level off, or a node that is not a format or an anonymous observer id.
+
+**The first run** (rows 4268 to 11748, the levels' extract; 7,472 rows, 35 of them Find the X) [measured]:
+
+| Subject | The Find the X's node | The observer |
+| --- | --- | --- |
+| Corals (10 test players) | no Find the X answer: nothing to estimate | **off**: τ 0.27 [0.12, 0.60] over 177 observers; gain +0.0010 nats, 8 better, 2 worse, p 0.16, max-T 0.43 (within its family of five) |
+| Fish (9) | **off**, spread at 0: the formats' τ 0.005 [0, 0.51]; node +0.0001 (30 answers, 29 right); gain 0.0000, p 0.42 | **off**, spread at 0: τ 0.005 [0, 0.30] over 390 observers; gain 0.0000, p 0.23, max-T 0.65 |
+| Sea slugs (1) | the measure cannot tell (5 answers, all right; node +0.28, variance 0.43) | the measure cannot tell (τ 0.006 over 81 observers) |
+
+Every tag stays off beside the observer. The corals' tags have the same own p as the served record (the same rows): the
+source 0.050, now 0.19 after max-T over five levels (0.157 over four). About 270 s under the machine slot.
+
+Tests: `tests/ree395rw5.test.js` (`prep.js` on made-up rows: a Find the X is a row with its tile's keys, one with
+another photo logged has none; `observers.py` on made-up records and a made-up client: one batched request, an
+observation's URL and its bare id one observer, the admin's own photo an observer like any other, ids only; `--check`
+on the committed blocks and on changed copies; with numpy and scipy, `tests/ree395rw5_inert.py`: on made-up players, a
+planted observer spread and a planted Find the X offset switch on, the node finding the offset, and with nothing
+planted both stay off).
 
 **Limits.** The device is the players' stand-in: one player can use several devices. Rows logged before the Device column
 (sheet row 4268) are not read, so the earlier-answers counts start there. The model has no part for the specimen or the

@@ -16,7 +16,7 @@
 // Each row of the export: {r: its sheet row, p, s, u (the unit, in the scheme's spelling), fmt, g (the guess rate the game
 // logged), y, sp (the species of the photo), np, nu (the device's earlier answers in the subject and on the unit), mem
 // (the device's history with the most familiar photo shown, core.js memBucket: 0 never shown to 3 right twice), e (the
-// logged Expected), fit (a row PR 5's fit reads: a name chosen or typed), zm (the enlarging mark: 1, 0, null when not
+// logged Expected), fit (a row PR 5's fit reads, its prep.js LEFT_OUT: a name chosen or typed, a Find the X), zm (the enlarging mark: 1, 0, null when not
 // logged) and rk (the rank asked), which the game passes to the state's time block and the log's replay rows leave out
 // (timereplay.js), row (the row as core.js replayProgress reads it, its units in the form the tools compute in)}.
 'use strict';
@@ -34,7 +34,8 @@ const timeOf = (t, off) => {
 
 function rowsOf(B, S) {
   const {C, idRowsIn, rd} = S;
-  const taxa = P5.coralTaxa(C, rd('data.json'));
+  // every subject's photos, their taxon as the state reads it (PR 5's photoTaxa: a confirmed species only, REE-395)
+  const taxa = P5.photoTaxa(C, rd);
   const dmap = new Map();
   const dev = id => {
     if (!dmap.has(id)) dmap.set(id, 'D' + (dmap.size + 1));
@@ -74,7 +75,7 @@ function rowsOf(B, S) {
     }
     const p = dev(id),
       ch = words(b[10]),
-      ph = words(b[5]),
+      ph = P5.keyPhotos(mode, words(b[5])), // the photos of the unit asked: a Find the X's tile (PR 5's keyPhotos)
       u = unit(s, b[1], v[4] || '');
     // earlier answers of this device in the subject and on the unit, whatever their format (PR 5's counts)
     const kp = p + '|' + s,
@@ -88,7 +89,7 @@ function rowsOf(B, S) {
       continue;
     }
     const fmt = /^live/.test(mode) ? 'live' : C.fmtOf(mode, ch.length),
-      sp = s === 'coral' ? ph.map(f => P5.binom(taxa[f])).filter(Boolean)[0] || '' : P5.binom(v[4]),
+      sp = P5.speciesOf(taxa, ph),
       sc = C.scoreRec(v[5] || ''),
       row = [p, timeOf(b[0], b[13]), b[1], b[2] || '', b[3] === '1' ? 1 : 0, mode, b[5] || '', num(b[7]), num(b[8]), b[9] || '', b[10] || ''];
     // the device's history with the photos shown, before this answer: the bucket of the most familiar one

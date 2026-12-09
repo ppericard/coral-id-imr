@@ -37,11 +37,11 @@ Read judging/BRIEF.md (hard rules, the categories, then "Candidate pass") and fo
 genus listed by python3 tools/judging_cand.py todo: build its sheets, look at every sheet yourself, write
 judging/cand/<Genus>.json and run python3 tools/judging_cand.py --check <Genus> until it passes. Then run
 python3 tools/judging_cand.py, commit judging/cand/*.json and data/suggest.json on a new branch, open a pull request
-and report how many photos you judged, how many you marked unsure or another genus. Do not merge.
+and report how many photos you judged, how many you marked unsure or set aside. Do not merge.
 ```
 
 ## After the agent's pull request is merged
 
 Open `admin.html`: the growth forms (IMR forms, polyps flag) and quality ratings appear as dashed guesses (one click confirms or corrects), the
-Featured suggestions fill the views you haven't picked, and **To do** (Reports view, formerly Triage) lists the rest (move to another view, not
-this genus, several corals, near-duplicates, candidates to add), each with Accept or Dismiss.
+Featured suggestions fill the views you haven't picked, and **To do** (Reports view, formerly Triage) lists the rest (move to another view, remove
+or comparison image, several corals, near-duplicates, candidates to add), each with Accept or Dismiss.
