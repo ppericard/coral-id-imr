@@ -7933,6 +7933,16 @@
     delete s.run;
     return {th0, e: res.e};
   }
+  // The chance stateScore gives a question before its answer, with the variance V of its logit, nothing read moved or kept
+  // (model.js offerChance: the offers over the whole tree, docs/LEARNING.md "Offers over the whole tree"). st: the
+  // question's state inputs as stateQuestion makes them (with the photo files fs a time block reads); t the unit asked,
+  // from the unit it starts from, k its plausible choices (Infinity typed), chs the units its alternatives stand for, R
+  // the recall.
+  function statePredict(P, st, t, from, k, chs, R = 1) {
+    const {m, V} = stateEta(stateParts(st, P, t, from, false)),
+      gk = isFinite(k) ? stateGuess(st.M, t, chs, (st.keys || {}).fmt) : null;
+    return {e: stateChance(m, V, !isFinite(k) ? 0 : gk !== null ? gk : 1 / k, R), V};
+  }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
   // "Response time"): a right answer's two ability steps (the unit shown and the global level) are taken times w =
@@ -8760,14 +8770,80 @@
   // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
   // entry an offer in of's order, each offer's observation tag, its share of the weight left when drawn, its chance to be
   // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
+  // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last.
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl'],
+  // SEL_MAX: the record before o (400) plus o at its longest (OFF_MAX) and its key, rounded up.
+  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl', 'o'],
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 400;
+    SEL_MAX = 720;
+  // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
+  // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
+  // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
+  // text, fields apart by a space:
+  // - the generator's version, then s when the chances are the player state's, e when they are today's scorer's (no state
+  //   model served);
+  // - the universe's size in each stratum, in OFF_S's order (names, Again, duels, Find the X, typed), by commas: a stratum
+  //   of N cells gives each of its m offers the chance m / N to be sampled, m read from the offers' formats;
+  // - the offers, by commas: each its format (0 to 3: four names with that many look-alike traps; a an Again, d a duel,
+  //   two names; f a Find the X, four tiles; t typed), its unit's 5-character tag, its observation's, and for an Again or
+  //   a duel the other unit's;
+  // - their chances of a right answer, to 2 decimals, no leading 0;
+  // - the spread of each chance's logit (the square root of the state's variance), to 2 decimals; - for today's scorer;
+  // - how many observations each one's was drawn among (its chance 1 / c, given its cell);
+  // - each one's photo memory bucket (core.js memBucket), one digit an offer.
+  // For example "1s 208,6,12,40,52 2k3f9ax1b2c,ak3f9aqz0p1lm8n9 .82,.64 .71,.93 14,9 01". OFF_N offers at most, OFF_MAX
+  // characters at most.
+  const OFF_S = ['n', 'a', 'd', 'f', 't'],
+    OFF_N = 12,
+    OFF_MAX = 300;
+  const offNum = x => {
+    const t = String(Math.round(Number(x) * 100) / 100);
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  // o: {v, src: 's' | 'e', N: {stratum: size}, of: [{f, u, ob, b}], p, sd (null for e), c, mb}; '' when it would not read.
+  function offPack(o) {
+    const s = [
+      o.v + o.src,
+      OFF_S.map(k => o.N[k] || 0).join(','),
+      o.of.map(x => x.f + x.u + x.ob + (x.b || '')).join(','),
+      o.p.map(offNum).join(','),
+      o.src === 's' ? o.sd.map(x => offNum(Math.min(99, x))).join(',') : '-',
+      o.c.join(','),
+      o.mb
+    ].join(' ');
+    return offRead(s) ? s : '';
+  }
+  // o read back: {v, src, N, of: [{f, s: its stratum, u, ob, b}], p, sd (null for e), c, mb}, or null when it does not check.
+  function offRead(s) {
+    if (typeof s !== 'string' || s.length > OFF_MAX) return null;
+    const f = s.split(' '),
+      h = /^([1-9][0-9]?)([se])$/.exec(f[0] || '');
+    if (f.length !== 7 || !h) return null;
+    const N = f[1].split(','),
+      toks = f[2].split(','),
+      n = toks.length,
+      num = (t, hi) =>
+        t.split(',').map(x => (/^[0-9.]{1,5}$/.test(x) && isFinite(Number(x)) && Number(x) >= 0 && Number(x) <= hi ? Number(x) : NaN));
+    if (N.length !== OFF_S.length || !N.every(x => /^(0|[1-9][0-9]{0,5})$/.test(x)) || n < 1 || n > OFF_N) return null;
+    const of = toks.map(t => {
+      const m = /^([0-3tf])([0-9a-z]{5})([0-9a-z]{5})$/.exec(t) || /^([ad])([0-9a-z]{5})([0-9a-z]{5})([0-9a-z]{5})$/.exec(t);
+      return m ? {f: m[1], s: /[0-3]/.test(m[1]) ? 'n' : m[1], u: m[2], ob: m[3], ...(m[4] ? {b: m[4]} : {})} : null;
+    });
+    const p = num(f[3], 1),
+      sd = h[2] === 's' ? num(f[4], 99) : f[4] === '-' ? null : [NaN],
+      c = f[5].split(',').map(x => (/^[1-9][0-9]{0,5}$/.test(x) ? Number(x) : NaN));
+    if (of.some(x => !x) || p.length !== n || c.length !== n || (sd && sd.length !== n) || !new RegExp(`^[0-3]{${n}}$`).test(f[6]))
+      return null;
+    if ([...p, ...c, ...(sd || [])].some(isNaN)) return null;
+    const Ns = Object.fromEntries(OFF_S.map((k, i) => [k, Number(N[i])]));
+    // no stratum gives more offers than it has cells
+    if (OFF_S.some(k => of.filter(x => x.s === k).length > Ns[k])) return null;
+    return {v: Number(h[1]), src: h[2], N: Ns, of, p, sd, c, mb: f[6]};
+  }
   // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
   // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
   // observation tags joined, each offer's share of the weight still left when it was drawn (its chance to be drawn then,
@@ -8827,7 +8903,8 @@
         sa: pick,
         sb: pick,
         fb: v => SEL_FBS.includes(v),
-        pl: v => typeof v === 'string' && /^[0-9a-z]{8}$/.test(v)
+        pl: v => typeof v === 'string' && /^[0-9a-z]{8}$/.test(v),
+        o: v => !!offRead(v)
       };
     if (x.v === undefined || x.r === undefined) return null;
     const o = {};
@@ -10281,6 +10358,7 @@
     stateEta,
     stateChance,
     stateGuess,
+    statePredict,
     stateStep,
     stateObs,
     stateLink,
@@ -10325,6 +10403,11 @@
     selCheck,
     genPack,
     genRead,
+    OFF_S,
+    OFF_N,
+    OFF_MAX,
+    offPack,
+    offRead,
     ctxOf,
     ansFmtOf,
     ctxRec,

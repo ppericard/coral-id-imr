@@ -1191,7 +1191,13 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // display of a species asked by its scientific name).
   const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null,
     // The question's selection record (SELQ, selPlan), when it is this one's.
-    slq = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null;
+    sl0 = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null,
+    // With the offers over the whole tree in shadow (model.js offerTag; the photo quiz, not its ultimate exam): made as
+    // the question is answered, before its answer moves anything, so once an answer whatever was planned and dropped.
+    slq =
+      sl0 && cur === 'quiz' && !uq && typeof offerTag === 'function'
+        ? offerTag({sl: sl0}, answersSoFar(), pool(), warm ? recallAt : null).sl
+        : sl0;
   if (typeof SELQ !== 'undefined') SELQ = null;
   const {h0, ur, sl} = recordAnswer({
     cur,
