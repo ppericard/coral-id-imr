@@ -943,7 +943,10 @@ LEARNING.md). They are built incrementally, so a request never reads the whole A
 
 **Served from a snapshot.** `?stats=1` is served by `Code.gs` `statsServed_` from the snapshot (cached 20 minutes in
 parts, `statsS<VERSION>`), and by `stats_(true)` only while there is no valid snapshot (one made by this version, at most
-an hour old, after the last delete, merge or archive). `stats_` keeps its own cache (`stats17`).
+an hour old, after the last delete, merge or archive). `stats_` keeps its own cache (`stats17`), 10 minutes, in parts
+(`cacheBigPut_`: the corals' result is over the cache's 100 KB a value), stamped with the `Answers` tab's last row and
+the mark of its last rewrite (`STATS_DIRTY`): a saved answer, or a row moved or deleted, makes the next call build it
+again (REE-411).
 
 **The fold** (`statsFold_`, run from the 15-minute trigger after the leaderboard's replays: `statsFoldRun_`, skipped when
 the run is already 4 minutes old). It reads the rows after its cursor 2,000 at a time, at most 30,000 rows and 60 s a
@@ -1161,9 +1164,10 @@ a request), `Ms`, `Rows` and `Cols` (what a whole-tab read read; for a request, 
   and of its Id column (`read Answer ids`, `freshAnswers_`, `logAnswers_`), the photo statistics' build (`stats build`,
   a cache miss of `stats_`), every player's saved data (`read Progress data`, `datas_`), the leaderboard's replays
   (`board warm`), each run of the pooled statistics' fold (`stats fold`, its Rows the answer rows it read) and a read of
-  its snapshot (`read Stats`, a cache miss of `?stats=1`), and as a whole a completed `save`, an `anon save` that
-  logged, a `load`, a public `stats` request, the admin's readAnswers (`admin answers`) and each run of the 15-minute
-  `trigger` (`autoUpdate`).
+  its snapshot (`read Stats`, a cache miss of `?stats=1`), each admin request's `token check` (`gate_`: `caller_` and
+  `can_`), and as a whole a completed `save`, an `anon save` that logged, a `load`, a public `stats` request, the admin's
+  readAnswers (`admin answers`), readStats (`admin stats`, the photo ratings) and player list (`admin users`), and each
+  run of the 15-minute `trigger` (`autoUpdate`).
 - **Sampled per request**: 1 request in `TIM.EVERY` (50; a trigger run 1 in `TIM.EVERY_TRIGGER`, 16) keeps every row it
   measures at that weight; any other request keeps only an operation slower than `TIM.SLOW` (5 s; a trigger run
   `TIM.SLOW_TRIGGER`, 60 s) at weight 1; at most `TIM.ROWS` (8) rows a request. The rows wait in memory and are written
