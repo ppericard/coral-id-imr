@@ -62,7 +62,7 @@ the script does not know is not stored; a key the app does not send is blank.
 | `pa` | Photo answered | a Find the X's photo tapped | as Photos | no |
 | `cv` | Content version | `quiz.js` `cvField` (`app.js` `contentVer`, `core.js` `contentVersion`) | `c` and up to 15 a-z or 0-9 | no |
 | `cx` | Context | `quiz.js` `cxField` (`core.js` `ctxOf`): the app build, the subject's rules version, the record format | each field that checks (`core.js` `ctxRec`), then the script's `VERSION` as `v`, as JSON; written for every answer, one sent without `cx` included | no |
-| `sl` | Context | the question's selection record: `quiz.js` `selPlan` (or `model.js` `shadowDraw` on the ordinary draw) when it is planned, `pd` added by `recordAnswer` (below, "Context") | `core.js` `selCheck`, as `s` in the Context after `v`; left out whole when a key fails or it passes 400 characters | no |
+| `sl` | Context | the question's selection record: `quiz.js` `selPlan` (or `model.js` `shadowDraw` on the ordinary draw) when it is planned, `pd` added by `recordAnswer` (below, "Context") | `core.js` `selCheck`, as `s` in the Context after `v`; left out whole when a key fails or it passes 720 characters | no |
 | `of` | Offered | `core.js` `offerOf` (`recordAnswer`, `winkAnswer`): every stimulus shown, with its role | `core.js` `offerRec`, as JSON: at most 12 items, a unit or a photo 80 characters, the cell 2,000; blank when one item fails | no |
 
 A surprise card's entry (`winkAnswer`) has no `e`, `th`, `sc`, `nw` or typed fields; no reader counts it (`core.js`
@@ -79,7 +79,7 @@ One JSON object, its keys in this order, each present only when it holds a value
 | `r` | the rules version of the answer's subject the device scored it under | `core.js` `rvOf` (`RVS`, `FISH_RVS`, `SEASLUG_RVS`; rule D5) | a whole number, 0 to 99,999 |
 | `f` | the record format of the entry (below) | `core.js` `ANS_FMT` | a whole number, 0 to 99,999 |
 | `v` | the script version that logged it | `Code.gs` `VERSION`, added by `context_`, never taken from the app | always |
-| `s` | the answer's selection record: how its question was chosen (below) | the entry's `sl` | `core.js` `selCheck`: each key checked, an unknown one left out; none when the app sent none, or when a key fails, `v` or `r` is missing or it passes 400 characters (`SEL_MAX`) |
+| `s` | the answer's selection record: how its question was chosen (below) | the entry's `sl` | `core.js` `selCheck`: each key checked, an unknown one left out; none when the app sent none, or when a key fails, `v` or `r` is missing or it passes 720 characters (`SEL_MAX`: the record before `o`, 400, and `o` at its longest) |
 
 For example `{"b":"1234-ab12cd3","r":16,"f":1,"v":238}`.
 
@@ -108,6 +108,7 @@ nothing back: rule D4).
 | `sa`, `sb` | the shadow selectors' choices, `[unit, chance]` (route `draw` only) |
 | `fb` | why selector B could not bracket: `one`, `near`, `hard`, `easy`, `gap` |
 | `pl` | the pool's stamp (route `draw` only): 8 characters of a hash of the units in play |
+| `o` | the offers over the whole tree in shadow, one text (`core.js` `offPack`, read back by `offRead`; `model.js` `wholeOffers`; [docs/LEARNING.md "Offers over the whole tree"](../LEARNING.md#offers-over-the-whole-tree); [the decision](../decisions/2026-12-09-whole-tree-offers-shadow.md)), on every photo-quiz question but the custom quiz's and the ultimate exam's, made as it is answered (`quiz.js` `answer`, before the answer is scored): complete questions sampled over every unit met and in play and every format, with no unit drawn first. Seven fields apart by a space: the generator's version (`model.js` `OFFER_V`) then `s` when the chances are the player state's, `e` when they are today's scorer's (no state model served); the universe's size in each stratum, in `core.js` `OFF_S`'s order (`n` names, `a` Again, `d` duels, `f` Find the X, `t` typed), by commas; the offers, by commas, each its format (`0` to `3`: four names with that many look-alike traps; `a` an Again and `d` a duel, two names; `f` a Find the X; `t` typed), its unit's 5-character tag and its observation's (`model.js` `obsTag`), and for an Again or a duel the other unit's; their chances of a right answer, to 0.01, no leading 0; the spread of each chance's logit (the square root of the state's variance), to 0.01, or `-` for today's scorer; how many observations each one's was drawn among; each one's photo memory bucket (`core.js` `memBucket`), one digit an offer. An offer of a stratum of N cells that gives m offers was sampled with the chance m / N, its observation with 1 / its count. At most 12 offers (8 today) and 300 characters (`core.js` `OFF_MAX`); left out when the record with it would pass `SEL_MAX` |
 
 For example `{"b":"1234-ab12cd3","r":16,"f":3,"v":263,"s":{"v":1,"t":0.85,"r":"draw","pp":0.77,"pd":0.78,"sa":["coral:genus:Montipora",0.81],"sb":["coral:genus:Porites",0.9],"pl":"k3x9a0b2"}}`.
 A question the bracket built carries the generator's text after `of`, for example
