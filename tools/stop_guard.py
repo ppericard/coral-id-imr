@@ -41,7 +41,7 @@ ESCAPE = re.compile(r'^[ \t]*No launch possible:[ \t]*\S', re.M)
 
 WHY = ('Held by the stop guard (tools/stop_guard.py), mode auto (.claude/work-mode):\n%s\n'
        'Do steps 3 and 4 of tools/checkin.md now, before ending this turn: list every open issue, whatever its column; '
-       'launch the ready work, toward about 4 agents at work; launch the step-4 Sonnet agent with a description '
+       'launch the ready work, toward about 3 agents at work; launch the step-4 Sonnet agent with a description '
        'starting "%s". If no launch is possible, write one line starting "No launch possible:" with the reason, then '
        'stop.')
 
