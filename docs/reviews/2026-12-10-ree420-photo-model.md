@@ -29,8 +29,13 @@ the scripts in `tools/studies/ree420/`; **[sourced]** read at the public source 
 - 06:36, relayed the same way: «avoir un module de code qui implémente la règle et qui est appelé par tous ces outils,
   plutôt que d'avoir à changer à chaque fois dans chaque outil … c'est à ça que je pense quand je pense homogénéiser,
   modulariser».
+- 06:54, relayed the same way, on the fish: «pour les poissons … c'est pas la lumière qui est un critère. C'est la
+  lumière, elle est importante parce qu'elle permet de révéler notamment les couleurs et les patterns … Pour les
+  poissons, c'est le fait que la lumière révèle les couleurs et révèle les patterns.» So the fish criterion is whether
+  the true colours and patterns show, which matters most for the species. Light is what reveals them, and a condition
+  of every photo of every subject, not a fish criterion.
 
-What follows from the last two for this study: the model is built from what each subject's identification needs, not
+What follows from these for this study: the model is built from what each subject's identification needs, not
 from one dimension chosen in advance; the engine and the code path are shared, and the axes a photo is described on
 may differ by subject, as a parameter of one mechanism or as a declared exception; each rule lives in one module that
 every tool calls.
@@ -46,7 +51,8 @@ every tool calls.
   85 photos he rejected on 2026-11-03).
 - **The model** (part 2). An observation contributes every photo that shows something its other photos do not. `best`
   stops being a gate and becomes an order the engine computes. What "something new" means follows the subject: the
-  scale for corals, the angle, light and phase for fish, the angle and the visible features for sea slugs. These are
+  scale for corals; the angle, the true colours and patterns, and the phase for fish; the angle and the visible
+  features for sea slugs. Light is a condition of every photo: it matters by what it reveals. These are
   parameters of two shared mechanisms, the rubric and what a question shows of one observation. Quality is a
   difficulty, never a gate; only what the frame shows keeps a photo out, then the players' answers.
 - **Poor on the log** (part 3). Not enough data yet, by the gate declared before the tables: 35 Poor coral photos are
@@ -161,7 +167,7 @@ marked [repo] with its date; they were not read again unless said.
   septa (Hoeksema 1989) [repo, [mushroom corals](2026-12-04-fungiidae-zoom-levels.md), 2026-12-04]. A genus may have
   two levels (rule P2). A bare skeleton is out (rule P6).
 
-**Fish: the angle, the light, the phase.**
+**Fish: the angle, the true colours and patterns, the phase.**
 
 - One whole side view, the body square to the camera, every fin showing. Florida FWC: "Be sure to clearly show as much
   of the fish as possible, including all fins" and "Keep the body of the fish perpendicular to the camera"
@@ -170,9 +176,18 @@ marked [repo] with its date; they were not read again unless said.
 - The angle changes with the body: "one full side view of the entire shark and one top-down view of the head";
   flounder "one top-down view of the entire fish"; groupers and snappers a side view of the whole fish and one of the
   head (FWC) [sourced]. These are other angles and parts of one animal, not steps of one zoom.
-- The light: "Use good lighting limit glare and shadows" (FWC) [sourced]. The colours: "Fish can change colour within
-  seconds, appear different when out of the water, with age, with gender, or with time of day" (Redmap) [repo]; the
-  night livery (Marshall et al. 2019, cited in judging/FISH.md).
+- **The criterion is whether the true colours and patterns show** (Pierre, 06:54), most of all for the species. FWC
+  asks a side view of a grouper or a snapper to show "Any coloration or patterns on the entire fish, including scale
+  row patterns" [sourced]. Redmap: "Fish can change colour within seconds, appear different when out of the water, with
+  age, with gender, or with time of day" [repo]; the night livery is one such change (Marshall et al. 2019, cited in
+  judging/FISH.md).
+- **Light is not a fish criterion.** It is what reveals the colours and patterns, and every photo of every subject
+  needs it: FWC's general tip is "Use good lighting limit glare and shadows", and the sea slug guide below asks for an
+  external light too [sourced]. Little light, or natural light at depth (all blue or all green), hides them. The
+  shared grid already has it so: light and natural colours are two of the seven criteria every subject shares
+  (judging/GRID.md), and the fish code reads the loss in its own tag, colour loss, "not a cast" (Pierre, 2026-11-04,
+  judging/FISH.md). What is the fish's own is how much that loss costs, since the colours and patterns carry the
+  species.
 - No source read gives fish a hierarchy of scales.
 
 **Sea slugs: the angle and the features shown.**
@@ -189,15 +204,16 @@ marked [repo] with its date; they were not read again unless said.
 
 **One finding across the three:** every source asks for **several photos of one individual that show different
 things**. What differs is what "different" means: the scale for corals, the angle and the part for fish and sea slugs.
+Light is asked of every photo, whatever the subject.
 
 ### 2.2 The shared notions
 
 | Notion | The one mechanism | Corals | Fish | Sea slugs | Parameter or exception |
 | --- | --- | --- | --- | --- | --- |
 | **Observation** | One individual at one time: a colony, an animal. The unit of a question (rule P4), of the photo memory, of a cap. | An iNaturalist observation; a lecture photo is its own. | An observation, or a FishBase page. | An observation. | None. Shared today. |
-| **What it contributes** | Every photo that shows something its other photos do not, shows one subject, and is not set aside for what the frame shows. | Another scale, or another part of the colony at one scale. | Another angle, side, part, phase or light. | Another angle, or a feature shown. | None in code: one rule. The examples are each rubric's. |
+| **What it contributes** | Every photo that shows something its other photos do not, shows one subject, and is not set aside for what the frame shows. | Another scale, or another part of the colony at one scale. | Another angle, side, part or phase, or its colours and patterns better shown. | Another angle, or a feature shown. | None in code: one rule. The examples are each rubric's. |
 | **Duplicate** | A burst or the same framing, nothing new to see (Pierre, 2026-11-24). | Also against a photo already in play. | The same. | The same. | None. |
-| **Description** | One code of seven positions and an ease 1 to 5 (judging/GRID.md), one rubric table per subject. | Scale, growth form, polyps out. | Angle, light with the night livery, phase. | Angle with the ventral view, features hidden. | A **parameter**: the subject's rubric (`tools/fish_judge.py` `RUBRICS`, `SUBJECTS` `admin.tags`). |
+| **Description** | One code of seven positions and an ease 1 to 5 (judging/GRID.md), one rubric table per subject. | Scale, growth form, polyps out. | Angle; the true colours and patterns (the colour loss, the night livery); phase. | Angle with the ventral view, features hidden. | A **parameter**: the subject's rubric (`tools/fish_judge.py` `RUBRICS`, `SUBJECTS` `admin.tags`). Light, clarity, size and the count are shared positions of the code, not a subject's. |
 | **What a question shows of one observation** | `model.js` `photoSet`: the lists the unit has, one observation a question. | Three lists by scale, two for a two-level genus: colony and close-up, the corallites as a hint, or one alone. | One list: one photo. | One list: one photo. | A **parameter**: the unit's lists, which are data. The scale is the corals' key of that list; the tree subjects have none. |
 | **Quality** | The ease: a prior difficulty inside its unit, never a gate. A low ease plays. | Quality 1 to 3 until REE-386's ease is imported. | Ease 1 to 5. | Ease 1 to 5. | Today an undeclared difference (row 12); proposed: none. |
 | **Identifiable** | Two gates, the same for all. Before play, what the frame shows: no subject in view, an unclear subject, another one that could be named instead, out of the water. In play, the answers: a photo strong players cannot name alone is never shown alone (rule P1). | `exclude`, several corals. | Count `x`, `k`, flag `a`. | The same, and an egg mass. | The list of frame reasons is the rubric's: a parameter. |
@@ -216,8 +232,8 @@ On every subject it is an **order**: which photo of an observation comes first.
   one can add something.
 - **The order is computed.** The lead photo of an observation, where one is needed (a cover, a sheet's first photos, a
   surprise-only species' 5, the queue), is the first by `easyRank`. For fish this is where "best" keeps its meaning:
-  the angle and the light are in the fish's ease, so the profile leads by itself. For corals the angle is not in the
-  ease and the order falls on clarity and size. No code tests the subject.
+  the angle and how well the colours and patterns show are in the fish's ease, so the well-shown profile leads by
+  itself. For corals the angle is not in the ease and the order falls on clarity and size. No code tests the subject.
 - **The judges stop typing `best`.** They type `dup` or nothing. The two checks "exactly one `best`" go
   (`tools/judging_cand.py:205`, `tools/judging_fish.py:382`). The recorded `best` and `alt` are read as "not a
   duplicate"; nothing is judged again (rule P7).
@@ -236,16 +252,18 @@ On every subject it is an **order**: which photo of an observation comes first.
 **Differences with no reason found, proposed to go:** `alt` waits (corals); Poor is rejected (corals); a sure photo
 waits for Publish (corals); the sea slugs have no auto-sort and no Checks; two queue orders. The order of adds
 (nearest first for the corals, easiest first for the tree subjects) stays a parameter of the run until the corals
-have an ease; the source of "nearest first" was not found. The metrics guard and the Retest are coral-only tools, not rules on photos: they become
-options of the shared run that a subject switches on (`data/metrics.json` holds coral photos only).
+have an ease; the source of "nearest first" was not found. The metrics guard and the Retest are coral-only tools,
+not rules on photos: they become options of the shared run that a subject switches on (`data/metrics.json` holds
+coral photos only).
 
 **The model in five lines.**
 
 1. A photo belongs to one observation and one unit, and is described on its subject's rubric: one code, one ease.
 2. An observation contributes every photo that is not a duplicate, shows one subject and passes the frame gate.
 3. `best` is no gate: the lead photo is the first by ease, computed, the same way for every subject.
-4. Scale is the corals' key of what a question shows; angle, light and features are the tree subjects' tags. Both are
-   parameters of shared mechanisms.
+4. Scale is the corals' key of what a question shows. Fish are read on the angle and on whether the true colours and
+   patterns show; sea slugs on the angle and the features shown. Light is every photo's condition. All are parameters
+   of shared mechanisms.
 5. Quality is a difficulty, never a gate: a low ease plays and the answers decide; caps count observations per cell.
 
 ## 3. Poor photos on the real log
@@ -329,6 +347,7 @@ more where 30 are needed, 2 devices where 5 are needed. Inside that limit:
 - **How long** [guess, from the log's pace of 193 coral answers a day since 2026-11-01]: about 19 answers a day on Poor
   photos. 30 photos reach 5 answers in about 4 weeks; 5 devices reach 20 answers on Poor in 4 to 5 weeks if the five
   most active keep their pace. An interval of ±4 points on the right rate needs about 400 answers on Poor: 3 weeks.
+  <!-- effort-ok: the time players' answers take to gather at the log's pace, not agent time -->
 - **What must be recorded:** the judged quality of each sample photo at its entry, in a file with the PR; the log has
   every other column. The reading is R1 to R3 above with the same gate, declared in a Data issue (rule L11).
 - **What it costs players:** a coral photo has no ease prior, so a Poor photo starts at its genus's offset and a
@@ -477,8 +496,8 @@ The integrator gives each question its ledger number.
 **Question 2. Do Poor coral photos play, and on which definition?**
 
 - (a) Yes, as on the fish: the 111 sure Poor candidates come in as a measured sample, with the gate of part 3 read in
-  about 5 weeks. Poor means rule P3's "identifiable but low visual quality"; the BRIEF's wording that reads the genus
-  goes. **Recommended.**
+  about 5 weeks of play. Poor means rule P3's "identifiable but low visual quality"; the BRIEF's wording that reads
+  the genus goes. **Recommended.** <!-- effort-ok: the time players' answers take to gather, not agent time -->
   - For: it answers your question with data; reversible photo by photo; one rule with the fish.
   - Risk: until the corals have an ease, a Poor photo starts no harder than its genus, so a beginner can meet one. 8%
     of the pool.
