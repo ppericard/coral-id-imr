@@ -11384,7 +11384,7 @@ async function lazyPart(b, base, fails) {
           C => ({
             on: (document.querySelector('.adm-sw[data-f]') || {dataset: {}}).dataset.f === C,
             q: candQueue('all').some(x => x.p.f === C && x.chk),
-            t: aOf(C).d.t == null,
+            t: autoWaits(aOf(C).d, pierreOf(DRAFT, curIdx(DRAFT), C).keep),
             n: aCmp().filter(c => c.f === C).length
           }),
           CHK
