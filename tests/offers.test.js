@@ -494,6 +494,34 @@ test("fish: a Find the X only where its four tiles' labels differ; the labels ke
   assert.notStrictEqual(D(), d0, 'read again under the other answer');
 });
 
+// The offers read the data already loaded and never start or hold a subject's data load (app.js treeLoad, treeHome, a
+// subject's UNITS load or get, setSubject): the read ahead runs in the draw's idle fill, at start-up too, while a subject's
+// file may be failing (tests/fish.smoke.js "fish.json cannot come at start-up").
+for (const subject of SUBJECTS)
+  test(`${subject}: the offers, read ahead or made, never start a subject's data load`, () => {
+    const E = engine(subject),
+      {F, ctx} = E,
+      asked = [],
+      U = ctx.UNITS[ctx.SUBJ.id],
+      spy = name => () => (asked.push(name), Promise.reject(new Error('no load here')));
+    Object.assign(U, {load: spy('UNITS load'), home: spy('UNITS home'), get: {f: spy('get f'), ph: spy('get ph'), gm: spy('get gm')}});
+    ['treeLoad', 'treeHome', 'setSubject', 'subjectLoad', 'treeAt'].forEach(n => (ctx[n] = spy(n)));
+    vm.runInContext('OFFER_DATA = null; OFFER_U = null;', ctx);
+    const warm = vm.runInContext('offerWarm', ctx);
+    E.pool.forEach(n => warm(n));
+    warm(null, E.pool);
+    F.wholeOffers({at: 9, play: E.pool, M: MODEL, c: ''});
+    F.offerTag(Object.assign(['quiz', E.first[0], [], '', {}], {sl: {v: 4, t: 0.85, r: 'draw', pp: 0.8}}), 9, E.pool);
+    assert.deepStrictEqual(asked, []);
+    // and in the source: no offer function names a load
+    const src = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8'),
+      at = src.indexOf('// Complete offers over the whole tree, in shadow'),
+      end = src.indexOf('\n// Player ability per genus', at),
+      part = src.slice(at, end);
+    assert.ok(at > 0 && end > at);
+    assert.ok(!/\b(treeLoad|treeHome|setSubject|subjectLoad|treeAt)\(|\.load\(|\.home\(|\.get\.(f|ph|gm)\(/.test(part), 'a load named');
+  });
+
 // The data's part read ahead in idle time (model.js offerWarm, from app.js drawFillStep as it fills the draw's data): the
 // question after it reads none of it again, and its offers are the same bytes as without it.
 for (const subject of ['coral', 'fish']) {

@@ -4741,6 +4741,10 @@ async function mainScenarios(b, base, errs) {
     const q = await c4.newPage();
     await q.goto(base + '#fish/practice/quiz');
     await q.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
+    // The start-up link to a fish page is tried again once the corals are on screen (app.js route: setSubject), which
+    // holds the fish's load (TREEP) while fish.json is asked again; read once that try failed and the corals' page came,
+    // so a load still on its way is not taken for one kept. A failed load kept would stay: the wait ends, the check fails.
+    await q.waitForFunction(() => /^#coral\//.test(location.hash) && !TREEP, null, {timeout: 15000}).catch(() => {});
     const a = await q.evaluate(() => ({subj: SUBJ.id, fish: !!TREEU, cached: !!TREEP}));
     // A link to a fish page while fish.json still fails: the corals' page, never stuck on Loading.
     await q.evaluate(() => (location.hash = '#fish/practice/quiz'));
