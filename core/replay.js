@@ -107,25 +107,27 @@
   // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
   // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
   // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
-  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
-  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // species from it; a photo without a record is its own observation, with no species). fix: the pooled side read as
+  // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
-  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
-  // first record of a file winning.
+  // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
       if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
     return out;
   }
   // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
-  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b); the rest as it is. A
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b) and its computed
+  // guess's (gs: the pairs' two ids, shared and per format, the descriptors' units and the look-alikes they list); the
+  // rest as it is. A
   // new object, the models untouched.
   function stateModelsAsk(models, ask) {
     if (!isObj(models)) return models;
@@ -138,12 +140,25 @@
               ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
               : L
           );
+      // the computed guess's units (M.gs: its pairs, both ids, and its descriptors, the look-alikes they list)
+      const rn = k => ask(k, s),
+        keyed = (o, f) => Object.fromEntries(Object.keys(isObj(o) ? o : {}).map(k => [rn(k), f(o[k])])),
+        gs = G =>
+          isObj(G)
+            ? {
+                ...G,
+                q: keyed(G.q, x => keyed(x, v => v)),
+                ...(isObj(G.qf) ? {qf: Object.fromEntries(Object.keys(G.qf).map(f => [f, keyed(G.qf[f], x => keyed(x, v => v))]))} : {}),
+                u: keyed(G.u, x => (Array.isArray(x) && Array.isArray(x[0]) ? [x[0].map(rn), ...x.slice(1)] : x))
+              }
+            : G;
       out[s] = !isObj(M)
         ? M
         : {
             ...M,
             b: units(M.b),
-            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {})
+            ...(isObj(M.t) && Array.isArray(M.t.b) ? {t: {...M.t, b: units(M.t.b)}} : {}),
+            ...(isObj(M.gs) ? {gs: gs(M.gs)} : {})
           };
     });
     return out;
