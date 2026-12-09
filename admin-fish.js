@@ -355,7 +355,7 @@ CAND_BUILD.tree = (() => {
       fishEdit(G => treeReject(treeDrop(G, fishFamOf(c.sid), c.p.f), c.p.f));
       told(c);
     },
-    // The card's × is the one Remove of every photo tile (admin.js treeRemove): out for good, Undo in its toast, beside a
+    // The card's Remove is the one Remove of every photo tile (admin.js treeRemove): out for good, Undo in its toast, beside a
     // Check's answer.
     exclude(Q, c) {
       treeRemove(fishFamOf(c.sid), c.p.f, null, () => toldMsg(c));
