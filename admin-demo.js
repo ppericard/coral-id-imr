@@ -1782,6 +1782,24 @@
       return head || !text ? {...head0, stored} : {...head0, stored, report: text};
     });
   };
+  // The player state's models the demo serves: a made-up one per subject whose rules switch the state on (core.js
+  // stateOn), named by the version its rules entry names (stateSv, which the admin checks: stateModelOf), the pooled
+  // levels left out (every unit and photo read at 0 with the level's spread), the readers' scale and the first-launch
+  // priors of the shape the sheet serves. Made-up figures, as every number of the demo.
+  const demoStm = () =>
+    Object.fromEntries(
+      SUBJECTS.filter(X => stateOn(X.id)).map(X => [
+        X.id,
+        {
+          v: stateSv(X.id, rvOf(X.id)),
+          c: 0.6,
+          p: {root: [1.1, 0.0003], unit: [0.53, 0]},
+          b: [],
+          sc: {t0: 0.6, k: 1},
+          pr: {new: [0.6, 1.2], imr: [0.6, 1.2], know: [0.6, 1.2]}
+        }
+      ])
+    );
   const demoFetch = async (u, opts) => {
     const url = String(u && u.url ? u.url : u);
     if (url.startsWith('https://api.github.com/user')) return ok({login: 'demo'});
@@ -1796,6 +1814,9 @@
         await new Promise(r => setTimeout(r, 1000));
       if ((opts.method || 'GET') !== 'POST') {
         const q = new URL(url).searchParams;
+        // ?stm=1 (Code.gs STATE_MODEL_): the player state's models, answered as the script that serves them
+        // (core.js STATE_TIME_SHEET), so the admin replays the demo's players under the rules in force (demoStm).
+        if (q.get('stm')) return ok({ok: true, v: Math.max(V, STATE_TIME_SHEET), stm: demoStm()});
         return ok(
           q.get('stats') ? (q.get('s') ? ownStats(q.get('s')) : stats()) : q.get('answers') ? answers() : {ok: false, error: 'input'}
         );

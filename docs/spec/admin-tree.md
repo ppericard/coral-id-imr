@@ -352,7 +352,9 @@ node per line. A node is `taxtree.js`'s own, `{id, name, rank, up}`, with what t
 `it`, `unit`, `sid`, and `imr` / `imrWith` (the IMR course's tag, which the admin turns into the row's tag); for the
 corals `genus`, `grp`, `num`, `slate`, `star`. `problems` are what hanging the leaves on the reference found (a leaf with
 no reference, a reference or a parent the table lacks), shown in the bar with the tree's own; `at` says, for each genus of
-the Key, the WoRMS node a genus-level leaf of its own hangs under.
+the Key, the WoRMS node a genus-level leaf of its own hangs under. A third view, `lineage` (`{nodes, levels, src,
+root}`), holds the subject's genera with their full WoRMS lineage, every level inert
+([data.md › The taxonomic lineage](data.md#the-taxonomic-lineage)). The Tree does not draw it yet.
 
 - **One module builds them, one function reads them.** `tools/tree_section.py` holds the shared helpers (`from_ref`, the
   Python port of `ttFromRef`; the section's layout) and one adapter per data shape, listed in its `SUBJECTS` (a new

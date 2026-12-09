@@ -11,6 +11,10 @@
    "t": "Corals of the World (Veron et al.), Halomitra pileus factsheet",
    "u": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/halomitra-pileus/"
   },
+  "cow-fralinae": {
+   "t": "Corals of the World (Veron et al.), Fungia fralinae factsheet (Heliofungia fralinae)",
+   "u": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/fungia-fralinae/"
+  },
   "cow-catalaphyllia": {
    "t": "Corals of the World (Veron et al.), Catalaphyllia jardinei factsheet",
    "u": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/catalaphyllia-jardinei/"
@@ -115,7 +119,7 @@
   },
   "Fungia|Heliofungia": {
    "Fungia": ["a round disc, saw-like septal teeth, pale tentacular lobes", [["imr", "slide 49"]]],
-   "Heliofungia": ["long anemone-like tentacles with white or pink tips, out by day", [["imr", "slide 55"]]]
+   "Heliofungia": ["very long tentacles, white or pink tips; or shorter, violet tips", [["imr", "slide 55"], ["cow-fralinae", "Characters, Colour"]]]
   },
   "Fungia|Lithophyllon": {
    "Fungia": ["regular, saw-like septal teeth", [["imr", "slide 49"], ["cf", "p. 63-64"]]],

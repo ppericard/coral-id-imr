@@ -780,6 +780,65 @@
    "quality": 2,
    "form": "F",
    "keep": "best"
+  },
+  "montipora-cand-771872697": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt"
+  },
+  "montipora-cand-771872702": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "A purple branching coral at top left and other corals below"
+  },
+  "montipora-cand-771872685": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "montipora-cand-771872881": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "montipora-cand-771872893": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt"
+  },
+  "montipora-cand-771850389": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Polyps extended over the branches"
+  },
+  "montipora-cand-771850373": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "montipora-cand-771850393": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "montipora-cand-771850405": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
   }
  }
 }

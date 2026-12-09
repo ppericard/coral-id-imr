@@ -297,6 +297,147 @@
     0.85,
     0.95
    ]
+  },
+  "seriatopora-cand-771874690": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874692": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874701": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "alt"
+  },
+  "seriatopora-cand-771874710": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874654": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Thick pointed branches, no neat rows visible: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771874650": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Thick pointed branches: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771874662": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Thick pointed tip: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771874679": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Nearly the same framing as the best Corallites photo"
+  },
+  "seriatopora-cand-771874594": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874602": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874612": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "alt"
+  },
+  "seriatopora-cand-771874615": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771873987": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771873995": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874011": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "seriatopora-cand-771874010": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Same branch tips and zoom as the best Corallites photo"
+  },
+  "seriatopora-cand-771873828": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Pale spiky colony with sparse, rather large corallites: check Seriatopora against Acropora"
+  },
+  "seriatopora-cand-771873841": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Corallites sparse and rather large for Seriatopora"
+  },
+  "seriatopora-cand-771873856": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "genus",
+    "quality"
+   ],
+   "note": "Soft over most of the frame; corallites sparse and large for Seriatopora"
   }
  }
 }

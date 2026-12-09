@@ -706,8 +706,11 @@ test('the switch is data: SUBJECTS renamed scheme on the fish (as on the sea slu
   const L = C.rvsOf('fish'),
     v = L.find(x => /subject:rank:Key/.test(x.why));
   assert.ok(v && v.msg === null, 'a silent rules version');
-  assert.strictEqual(v.v, L[L.length - 1].v, 'the last');
   assert.strictEqual(v.v, 11, 'after the species’ box (10)');
+  assert.ok(
+    L.filter(x => x.v > v.v).every(x => x.state === true),
+    'the last but the player state switched on (12: docs/decisions/2026-12-08-player-state-switched-on.md)'
+  );
   assert.ok(C.rvOf('fish') >= v.v);
   // the entry table is kept: the course’s entries still go to their families, then to the scheme
   assert.strictEqual(C.unitIn(FS, 't01'), 'fish:family:Damselfishes');
