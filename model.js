@@ -2514,6 +2514,408 @@ const pairWorthFn = () => {
     w = n => (W.has(n) ? W.get(n) : W.set(n, weight(n, dp)).get(n));
   return (a, b) => (w(a) + w(b)) * confOf(a, b, pc);
 };
+// Complete offers over the whole tree, in shadow (docs/LEARNING.md "Offers over the whole tree"; the decision:
+// docs/decisions/2026-12-09-whole-tree-offers-shadow.md; the reference model's synthesis, section 6.7). The value draw to
+// come chooses among complete questions with no unit drawn first: O, a bounded
+// set of complete offers sampled over the whole universe, each with the probability it was sampled with. This builds O on
+// every photo-quiz question and logs it in the question's selection record (o: core.js offPack), beside what is served,
+// which it never changes: nothing here is served, and it is made as the question is answered, before the answer moves
+// anything (quiz.js answer), once an answer whatever the planner made and dropped.
+// - The universe: every unit met and in play, at any rank (the units in play, app.js pool, that are ready: introReadyFn),
+//   in every format today's builders make. Five strata (core.js OFF_S): n, four names with 0 to 3 look-alike traps (four
+//   cells a unit); a, an Again, two names, for each side met of a pair the player has mixed up (P[a].conf), the other in
+//   play and open, whenever the mix-up was (no queue, no spacing: when it is worth asking is the value's); d, a duel, two
+//   names, for each side of a look-alike pair both met (the subject's pairs, app.js UNITS pairs, and the look-alikes from
+//   the data, dataLooks); f, a Find the X, for each unit with tiles whose class has three more (quiz.js planFind's rule);
+//   t, typed, every unit met. The gates of today's schedule (traps by ability, the typed share, the contrast queue's
+//   spacing and chances) are not read: the prediction and the value say whether an offer is worth asking.
+// - The sample: OFFER_M offers, shared out over the strata that have cells in turn (OFFER_S's order), each stratum's drawn
+//   uniformly without replacement, so an offer of a stratum of N cells given m is sampled with the chance m / N; its
+//   observation uniformly among its unit's (one photo of each shown view uniformly; a Find the X: one of its unit's
+//   tiles). The random numbers are a generator of their own, seeded by the subject and the answers count, never the unit
+//   served: nothing is drawn first. Today's builders read Math.random (distractors), so the game's own generator is set
+//   aside while they run and given back as it was: the served sequence on a seed is the same with it on or off.
+// - The chance: the player state's when the subject's state model is served (stateM: stateQuestion's inputs, the parts
+//   read without moving them, the computed guess when the model carries it), with the variance of its logit; else today's
+//   full prediction (plannedP's pp), with none. A comeback's recall when the question is one.
+// OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes.
+// OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
+const OFFERS = 1;
+const OFFER_V = 1;
+const OFFER_M = 8;
+const OFFER_S = ['n', 'a', 'd', 'f', 't'];
+// What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
+// reads each pair and unit once: pairs, the subject's look-alike pairs (app.js UNITS pairs); look, whether a pooled or
+// seeded pair is a look-alike from the data (isDataLook, as dataLooks reads them); dl, each unit's seeded pairs; fx, each
+// unit's class when a Find the X can ask it (quiz.js findRank, with tiles), else null; named, whether a pair is one
+// label names on either side (choiceNames, as quiz.js duelPick), which is no duel and no Again; ck, each unit's label
+// (choiceKeyFn) and tk, the labels of its own names (choiceKeys), as distractors reads them. Kept per IMR answer too.
+let OFFER_DATA = null;
+const offerData = () => {
+  // the labels also read the player's IMR answer (a species named by its common name: choiceKeyFn), which the data
+  // version does not follow
+  const dv = typeof dataNow === 'function' ? dataNow() : 0,
+    imr = (SUBJ.names || []).includes('cn') && typeof imrNow === 'function' && imrNow() ? 1 : 0;
+  if (!OFFER_DATA || OFFER_DATA.dv !== dv || OFFER_DATA.id !== SUBJ.id || OFFER_DATA.imr !== imr) {
+    const U = (typeof UNITS === 'object' && UNITS && UNITS[SUBJ.id]) || {},
+      nm = new Map(),
+      named = (a, b) => {
+        const k = a < b ? a + '|' + b : b + '|' + a;
+        return nm.has(k) ? nm.get(k) : nm.set(k, a === b || choiceNames(a, b) || choiceNames(b, a)).get(k);
+      };
+    OFFER_DATA = {
+      dv,
+      id: SUBJ.id,
+      imr,
+      ck: new Map(),
+      tk: new Map(),
+      nm,
+      named,
+      pairs: typeof U.pairs === 'function' ? U.pairs() : [],
+      tiles: typeof U.tiles === 'function' && typeof findRank === 'function' ? U.tiles : null,
+      pc: PCONF,
+      look: new Map(),
+      dl: new Map(),
+      fx: new Map()
+    };
+  }
+  const D = OFFER_DATA;
+  if (D.pc !== PCONF) ((D.pc = PCONF), (D.look = new Map()), (D.pcm = new Map()));
+  D.isLook = (k, a, b) => (D.look.has(k) ? D.look.get(k) : D.look.set(k, isDataLook(a, b) && !D.named(a, b)).get(k));
+  return D;
+};
+// The duels' pairs among the units in play play: the subject's, and the look-alikes from the data (dataLooks(play)'s).
+const offerDuels = (play, D) => {
+  const inPlay = new Set(play),
+    keys = new Set(Object.keys(PCONF)),
+    out = D.pairs.slice();
+  for (const a of play) (D.dl.has(a) ? D.dl.get(a) : offerDl(D, a)).forEach(k => keys.add(k));
+  for (const k of keys) {
+    const [a, b] = k.split('|');
+    if (inPlay.has(a) && inPlay.has(b) && D.isLook(k, a, b)) out.push([a, b]);
+  }
+  return out;
+};
+// Unit a's seeded pairs (its record's dl), kept in the data's part D.
+const offerDl = (D, a) =>
+  D.dl.has(a)
+    ? D.dl.get(a)
+    : D.dl
+        .set(
+          a,
+          ((GX(a) || {}).dl || []).map(b => (a < b ? a + '|' + b : b + '|' + a))
+        )
+        .get(a);
+// Unit n's class when a Find the X can ask it (with tiles), else null, and then its label and its own names' labels, kept
+// in D; kr, ck: rankKindFn's and choiceKeyFn's reads.
+const offerFx = (D, n, kr, ck) => {
+  if (!D.fx.has(n)) D.fx.set(n, findRank(n) && D.tiles(n).length ? kr(n) : null);
+  if (D.fx.get(n) !== null) {
+    if (!D.ck.has(n)) D.ck.set(n, ck(n));
+    if (!D.tk.has(n)) D.tk.set(n, choiceKeys(n));
+  }
+  return D.fx.get(n);
+};
+// The data's part read ahead in idle time, as the draw's data is (app.js drawFillStep): unit n's seeded pairs and Find
+// the X class and labels; with play, the units in play at the fill's end, their duels' pairs. So the first question after
+// the data version moved finds them read; the values are the ones that question would read.
+function offerWarm(n, play = null) {
+  if (!OFFERS) return;
+  const D = offerData();
+  if (play) {
+    // the label check of each duel's pair, and of each pair the player has mixed up so far (the Again's)
+    offerDuels(play, D).forEach(([a, b]) => D.named(a, b));
+    for (const a of play) for (const b of Object.keys((P[a] || {}).conf || {})) D.named(a, b);
+    return;
+  }
+  offerDl(D, n);
+  if (D.tiles) offerFx(D, n, rankKindFn(), choiceKeyFn());
+}
+// The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
+// a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three other labels of their
+// class), fx: [unit, class] of the units met with tiles, t: the typed cells, ready: introReadyFn's read for this question}.
+function offerCells(play) {
+  const ready = introReadyFn(),
+    D = offerData(),
+    units = play.filter(n => ready(n)),
+    met = new Set(units),
+    inPlay = new Set(play),
+    // the units in play closed again (introBack), read once a unit from one read of the intro map (as closed reads it)
+    shut = new Map(),
+    im = introMap(),
+    // each pair once, then each side that may be asked: met, the other one open in play (an Again: again) or met (a duel);
+    // a pair one label names on either side is none (offerData named, read only for a pair that may be asked)
+    sides = (L, again) => {
+      const seen = new Set(),
+        out = [];
+      for (const [a, b] of L) {
+        if (a === b) continue;
+        let ab = met.has(a),
+          ba = met.has(b);
+        if (again) {
+          if (ab && !shut.has(b)) shut.set(b, !inPlay.has(b) || (im[b] || [])[3] === 'b');
+          if (ba && !shut.has(a)) shut.set(a, !inPlay.has(a) || (im[a] || [])[3] === 'b');
+          ab = ab && !shut.get(b);
+          ba = ba && !shut.get(a);
+        } else ((ab = ab && met.has(b)), (ba = ba && met.has(a)));
+        const k = a < b ? a + '|' + b : b + '|' + a;
+        if ((!ab && !ba) || seen.has(k)) continue;
+        seen.add(k);
+        if (D.nm.has(k) ? D.nm.get(k) : D.named(a, b)) continue;
+        if (ab) out.push([a, b]);
+        if (ba) out.push([b, a]);
+      }
+      return out;
+    },
+    mixed = [];
+  for (const a of play) {
+    const cf = (P[a] || {}).conf;
+    if (cf) for (const b of Object.keys(cf)) if (cf[b] > 0) mixed.push([a, b]);
+  }
+  // Find the X: the units met with tiles, by class; a unit asks one when three other labels of its class can stand beside
+  // it, as distractors leaves them (none of the names the unit itself carries, one unit a label: choiceKeys, choiceApart),
+  // so the question has its four tiles (quiz.js planFind). cls: each class's labels and how many units carry each.
+  const kr = D.tiles ? rankKindFn() : null,
+    ck = D.tiles ? choiceKeyFn() : null,
+    cls = new Map(),
+    fx = [];
+  for (const n of D.tiles ? units : []) {
+    // read once a data version (offerFx; filled ahead in idle time: offerWarm)
+    const k = D.fx.has(n) && (D.fx.get(n) === null || D.tk.has(n)) ? D.fx.get(n) : offerFx(D, n, kr, ck);
+    if (k === null) continue;
+    const L = cls.get(k) || cls.set(k, new Map()).get(k);
+    L.set(D.ck.get(n), (L.get(D.ck.get(n)) || 0) + 1);
+    fx.push([n, k]);
+  }
+  const f = fx.filter(([n, k]) => {
+    const tk = D.tk.get(n),
+      own = D.ck.get(n);
+    let others = 0;
+    for (const [l, c] of cls.get(k)) if (c - (l === own ? 1 : 0) > 0 && !tk.has(l)) others++;
+    return others >= 3;
+  });
+  return {
+    units,
+    n: units.length * 4,
+    a: sides(mixed, true),
+    d: sides(offerDuels(play, D), false),
+    f: f.map(x => x[0]),
+    fx,
+    t: units,
+    ready
+  };
+}
+// The offers each stratum gives (OFFER_M in all, one a stratum in turn while it has cells left).
+const offerAlloc = N => {
+  const m = Object.fromEntries(OFFER_S.map(s => [s, 0]));
+  for (let left = OFFER_M, moved = true; left > 0 && moved;) {
+    moved = false;
+    for (const s of OFFER_S)
+      if (left > 0 && m[s] < N[s]) {
+        m[s]++;
+        left--;
+        moved = true;
+      }
+  }
+  return m;
+};
+// The observations of unit n a question can show, from its draw's data dp (drawPhotos: the reserve and the filters out):
+// [{k: its key, o: {view: photos}, sv: the views it shows}], one with a shown view at least (shadowQs's rule); kept per
+// draw's data.
+const OFFER_OBS = new WeakMap();
+const offerObs = (n, dp) => {
+  if (OFFER_OBS.has(dp)) return OFFER_OBS.get(dp);
+  const two = GX(n).levels === 2,
+    sv = shownViews(two),
+    m = new Map();
+  for (const v of Object.keys(dp.pics))
+    for (const p of dp.pics[v]) {
+      const k = p.o || p.f,
+        o = m.get(k) || {};
+      (o[v] = o[v] || []).push(p);
+      m.set(k, o);
+    }
+  const L = [];
+  m.forEach((o, k) => {
+    const s = sv.filter(v => o[v]);
+    if (s.length) L.push({k, o, sv: s});
+  });
+  OFFER_OBS.set(dp, L);
+  return L;
+};
+// One offer of stratum s, cell i of the universe C: {t the unit asked, f its format (core.js offRead), b the other unit
+// of an Again or a duel, chs the units its alternatives stand for (none typed), k the plausible choices, mq the mode its
+// answer would be logged with, shown its photos, k0 its observation's key, c the observations it was drawn among, mb its
+// photo memory bucket}; null when the unit has nothing to show. play: the units in play; known: introducedFn's.
+function offerBuild(s, i, C, play, known, rng) {
+  const at = L => L[Math.floor(rng() * L.length)];
+  let t,
+    f,
+    b = '',
+    chs,
+    k,
+    mq;
+  if (s === 'n') {
+    t = C.units[i >> 2];
+    const traps = i & 3;
+    // among the units in play, as the planner gives them (quiz.js planPhoto), the question's pair scores kept (sc)
+    chs = [t, ...distractors(t, play, traps, known, true, C.sc)];
+    k = traps < 2 ? plausibleK(t, chs) : chs.length;
+    f = String(traps);
+    mq = 'quiz' + (k < 4 ? '|k' + k : '');
+  } else if (s === 'a' || s === 'd') {
+    [t, b] = C[s][i];
+    chs = [t, b];
+    k = 2;
+    f = s;
+    mq = s === 'd' ? 'quiz|d|k2' : 'quiz|k2';
+  } else if (s === 'f') {
+    t = C.f[i];
+    const kt = C.fx.find(x => x[0] === t)[1];
+    chs = [
+      t,
+      ...distractors(
+        t,
+        C.fx.filter(x => x[0] !== t && x[1] === kt).map(x => x[0]),
+        3,
+        C.ready,
+        false,
+        C.sc
+      )
+    ];
+    k = 4;
+    f = 'f';
+    mq = 'quiz|f';
+  } else {
+    t = C.t[i];
+    chs = [];
+    k = TYPED.k;
+    f = 't';
+    mq = 'quiz|t';
+  }
+  const ps = (P[t] || {}).ps || {};
+  if (s === 'f') {
+    const L = UNITS[SUBJ.id].tiles(t),
+      p = at(L);
+    // four tiles, as planFind asks (offerCells counts only the units that have them)
+    return p && chs.length === 4 ? {t, f, b, chs, k, mq, shown: [p], k0: p.o || p.f, c: L.length, mb: memBucket(ps[p.f])} : null;
+  }
+  const L = offerObs(t, drawPhotos(t)),
+    x = L.length ? at(L) : null;
+  if (!x) return null;
+  return {
+    t,
+    f,
+    b,
+    chs,
+    k,
+    mq,
+    shown: x.sv.map(v => at(x.o[v])),
+    k0: x.k,
+    c: L.length,
+    mb: memBucket(colonyMem({[x.k]: x.o}, ps)[x.k])
+  };
+}
+// The chance of offer o: the player state's under model M ({p, sd: the spread of its logit}), the first-launch answer c
+// setting where a new player's root starts (core.js stateQuestion, statePredict: the scorer's inputs, nothing moved); with
+// no model, today's full prediction ({p, sd: null}). R: the recall.
+function offerChance(o, M, c, R = 1) {
+  if (!M) return {p: plannedP(o.t, o.chs, o.k, !isFinite(o.k), o.shown, o.mq, R).pp, sd: null};
+  const st = {...stateQuestion(M, o.t, fmtOf(o.mq, o.chs.length), o.shown, c), fs: o.shown.map(p => p.f)},
+    x = statePredict(P, st, o.t, (GX(o.t) || {}).from, o.k, o.chs, R);
+  return {p: x.e, sd: Math.sqrt(x.V)};
+}
+// The pair scores of one state, each pair read once whatever offer asks it (distractors sc): pc the pooled score
+// (pooledConfFn's: the data's and the pooled pairs', so kept with offerData's), co the player's (confOf: the pooled score as
+// the prior of the player's own record on the pair).
+const offerScores = () => {
+  const p0 = pooledConfFn(),
+    D = offerData(),
+    PM = D.pcm || (D.pcm = new Map()),
+    CM = new Map(),
+    pc = (a, b) => {
+      const k = a + '|' + b;
+      return PM.has(k) ? PM.get(k) : PM.set(k, p0(a, b)).get(k);
+    },
+    co = (a, b) => {
+      const k = a + '|' + b;
+      if (CM.has(k)) return CM.get(k);
+      if (!PM.has(k)) PM.set(k, p0(a, b));
+      return CM.set(k, confScore(pairConf(P, a, b), PM.get(k))).get(k);
+    };
+  return {pc, co, pm: PM};
+};
+// The universe of the units in play play with its pair scores (offerCells, offerScores; sc), kept while the state, the
+// data, the subject and the pooled pairs stay as they are (app.js stateNow, dataNow): the questions planned ahead on one
+// state read them once. Where a part of this file runs alone (no stateNow), made again at each call.
+let OFFER_U = null;
+const offerUniverse = play => {
+  const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null;
+  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.play === play && OFFER_U.pc === PCONF) return OFFER_U.C;
+  const C = offerCells(play);
+  C.sc = offerScores();
+  OFFER_U = key === null ? null : {key, play, pc: PCONF, C};
+  return C;
+};
+// O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
+// (none outside a comeback). {rec: the record's text (core.js offPack), offers, N: each stratum's cells, m: the offers each
+// gives, C: the universe}; null with no unit met. M: the state model (stateM's), c: the first-launch answer in force (read
+// only with a model; given by the tests).
+function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
+  const C = offerUniverse(play),
+    N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
+  if (!C.units.length) return null;
+  const rng = seededRng(seedOf(`${SUBJ.id}|${at}|offers|${OFFER_V}`)),
+    m = offerAlloc(N),
+    known = introducedFn(),
+    offers = [],
+    mr = Math.random;
+  Math.random = rng;
+  try {
+    for (const s of OFFER_S) {
+      const I = new Set();
+      while (I.size < m[s]) I.add(Math.floor(rng() * N[s]));
+      for (const i of I) {
+        const o = offerBuild(s, i, C, play, known, rng);
+        if (o) offers.push({...o, s, ...offerChance(o, M, c, R ? R(o.t) : 1)});
+      }
+    }
+  } finally {
+    Math.random = mr;
+  }
+  if (!offers.length) return null;
+  // the record: the offers in their order, fewer when one would pass the record's size (core.js OFF_MAX)
+  let rec = '';
+  for (let n = offers.length; n > 0 && !rec; n--) {
+    const L = offers.slice(0, n);
+    rec = offPack({
+      v: OFFER_V,
+      src: M ? 's' : 'e',
+      N,
+      of: L.map(o => ({f: o.f, u: obsTag(o.t), ob: obsTag(o.k0), b: o.b ? obsTag(o.b) : ''})),
+      p: L.map(o => o.p),
+      sd: L.map(o => o.sd),
+      c: L.map(o => o.c),
+      mb: L.map(o => o.mb).join('')
+    });
+  }
+  return rec ? {rec, offers, N, m, C} : null;
+}
+// Question q ({sl}) with the offers in its selection record (o), when it has one: quiz.js answer, before the answer is
+// scored, the question long made. at, play, R as wholeOffers. Left out when the record with them and the prediction its
+// answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which drops a record whole. A failure costs the player
+// nothing: q as it was.
+function offerTag(q, at, play, R = null) {
+  if (!OFFERS || !q || !q.sl) return q;
+  try {
+    const W = wholeOffers({at, play, R}),
+      sl = W ? selRec({...q.sl, o: W.rec}) : null;
+    if (sl && JSON.stringify({...sl, pd: 0.55}).length <= SEL_MAX) q.sl = sl;
+  } catch (e) {
+    console.error('offers in shadow', e);
+  }
+  return q;
+}
 // Player ability per genus (s.th), on the photo difficulty's scale (0 = an average photo): an Elo step after each answer
 // with a volatility (Glicko-2): core.js ELO, abilityOf, eloStep, shared with the sheet's replay. A genus never answered
 // starts from the player's global level (core.js playerStart), so a strong player gets traps, single views and harder
@@ -3420,7 +3822,9 @@ const rankKind = n => (typeof kindRank === 'function' ? kindRank(n) : typeof ran
 // each unit's class a lookup).
 const rankKindFn = () => (typeof kindRank === 'function' ? (kindRank.fn ? kindRank.fn() : kindRank) : rankKind);
 // wide: false keeps a ranked target's choices to list (the custom quiz's selection: it names no unit of its rank outside).
-function distractors(t, list, traps = trapsFor(t), known = introducedFn(), wide = true) {
+// sc: the pair scores of one question kept across its calls (offerScores: the offers over the whole tree), {pc: the
+// pooled score, co: confOf's, pm: the pooled scores co has read, by 't|n'}, the same numbers; none: each read here.
+function distractors(t, list, traps = trapsFor(t), known = introducedFn(), wide = true, sc = null) {
   // Choices of the target's class only (rankKind: its rank and kind of name): a fish scientific genus among genera, an
   // entry among entries, a species by its scientific name among the scientific names.
   // A ranked unit (a fish genus) may name any unit of its rank (app.js rankUnits): the ones in play stay first among the
@@ -3433,21 +3837,30 @@ function distractors(t, list, traps = trapsFor(t), known = introducedFn(), wide 
     tk = choiceKeys(t),
     kr = rankKindFn(),
     ck = choiceKeyFn(),
-    pc = typeof pooledConfFn === 'function' ? pooledConfFn() : pooledConf,
+    pc = sc ? sc.pc : typeof pooledConfFn === 'function' ? pooledConfFn() : pooledConf,
     fm = typeof formsOf === 'function' ? (formsOf.fn ? formsOf.fn() : formsOf) : imrFormsOf;
   list = list.filter(n => kr(n) === rk);
   if (rk && wide) list = [...new Set([...list, ...rankUnits(rk)])];
   list = list.filter(n => n === t || !tk.has(ck(n)));
-  const ranked = list
-    .filter(n => n !== t)
-    .map(n => [n, confOf(t, n, pc) * (0.8 + 0.4 * Math.random())])
-    .sort((a, b) => b[1] - a[1])
-    .map(x => x[0]);
+  // each pair's score read once (own: the player's, kept for the traps below)
+  const own = new Map(),
+    ranked = list
+      .filter(n => n !== t)
+      // the pair's score for this player (confOf), whose threshold is confusable's
+      .map(n => [n, own.set(n, sc ? sc.co(t, n) : confOf(t, n, pc)).get(n) * (0.8 + 0.4 * Math.random())])
+      .sort((a, b) => b[1] - a[1])
+      .map(x => x[0]);
   // A player who tells every look-alike apart (an expert) still gets the hardest choices the level asks for: the traps
   // left over come from the pairs other players confuse most, then the declared look-alikes, instead of easy genera.
   // Traps only among the genera met (`known`): a look-alike never seen is no trap for a beginner, only a name to guess.
-  const mine = ranked.filter(n => known(n) && confusable(t, n, pc)),
-    pooled = list.filter(n => n !== t && known(n) && !mine.includes(n) && pc(t, n) >= CONF.TRAP).sort((a, b) => pc(t, b) - pc(t, a)),
+  const mine = ranked.filter(n => known(n) && own.get(n) >= CONF.TRAP),
+    pooled = list
+      .filter(n => n !== t && known(n) && !mine.includes(n))
+      // (the offers' scores: read with the player's above)
+      .map(n => [n, sc && sc.pm.has(t + '|' + n) ? sc.pm.get(t + '|' + n) : pc(t, n)])
+      .filter(x => x[1] >= CONF.TRAP)
+      .sort((a, b) => b[1] - a[1])
+      .map(x => x[0]),
     look = choiceApart([...mine, ...pooled], [], ck),
     out = look.slice(0, traps),
     left = list.filter(n => n !== t && !look.includes(n));

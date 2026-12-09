@@ -342,6 +342,7 @@ const server = http.createServer((req, res) => {
           Q0 = JSON.stringify(SEENQ),
           sp0 = window.selPlan,
           sd0 = window.shadowDraw,
+          ot0 = window.offerTag,
           la0 = window.logAnswer,
           seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647,
           // a logged entry without its id, time, clock and record; the progress without its clock readings
@@ -385,7 +386,8 @@ const server = http.createServer((req, res) => {
             last = L0;
             SELQ = null;
           };
-        const play = on => {
+        // offers: the offers over the whole tree in shadow (model.js offerTag) on, with the record (on by default).
+        const play = (on, offers = on) => {
           reset();
           Math.random = seeded(2027);
           let dt = D0,
@@ -394,6 +396,7 @@ const server = http.createServer((req, res) => {
           performance.now = () => (pt += 7);
           window.selPlan = on ? sp0 : () => null;
           window.shadowDraw = on ? sd0 : () => null;
+          window.offerTag = offers ? ot0 : q => q;
           const log = [],
             qs = [];
           window.logAnswer = a => (log.push(a), la0(a));
@@ -414,6 +417,7 @@ const server = http.createServer((req, res) => {
           }
           window.selPlan = sp0;
           window.shadowDraw = sd0;
+          window.offerTag = ot0;
           window.logAnswer = la0;
           Math.random = mr0;
           Date.now = dn0;
@@ -422,7 +426,8 @@ const server = http.createServer((req, res) => {
         };
         const on = play(true),
           off = play(false),
-          again = play(true);
+          again = play(true),
+          noOffers = play(true, false);
         // The Duel tab (planDuel): route duel, its mode quiz-duel; on its own seed too.
         const dlog = [];
         window.logAnswer = a => (dlog.push(a), la0(a));
@@ -449,6 +454,26 @@ const server = http.createServer((req, res) => {
         else if (!same(on, off))
           fails.push(`selection record: the questions or the values logged differ with the record off (${where(on, off)})`);
         if (off.log.some(a => a.sl)) fails.push('selection record: an answer logged one with selPlan and shadowDraw off');
+        // The offers over the whole tree in shadow (model.js offerTag, wholeOffers; docs/LEARNING.md "Offers over the whole
+        // tree"): nothing served moves with them. From the same state on the same seed, the questions and every value logged
+        // but sl are the same with the offers made and without them, and their records the same but o.
+        const noO = a => JSON.stringify(a.sl ? Object.fromEntries(Object.entries(a.sl).filter(([k]) => k !== 'o')) : null);
+        if (!same(on, noOffers))
+          fails.push(`offers over the whole tree: the questions or the values logged differ with them off (${where(on, noOffers)})`);
+        else if (on.log.map(noO).join() !== noOffers.log.map(noO).join())
+          fails.push('offers over the whole tree: a selection record differs but o with them off');
+        if (noOffers.log.some(a => a.sl && 'o' in a.sl)) fails.push('offers over the whole tree: an o logged with them off');
+        // Every photo-quiz answer's record carries them: they read (core.js offRead), every stratum's offers within its cells,
+        // the five formats met over the run.
+        const fmts = new Set();
+        on.log.forEach((a, i) => {
+          const o = a.sl && offRead(a.sl.o);
+          if (!o) return fails.push(`offers over the whole tree on answer ${i} (${a.m}): ${JSON.stringify(a.sl)}`);
+          o.of.forEach(x => fmts.add(x.s));
+          if (o.v !== OFFER_V || o.of.length > OFFER_M || o.of.some(x => !(o.N[x.s] > 0)))
+            fails.push(`offers over the whole tree on answer ${i} (${a.m}): ${a.sl.o}`);
+        });
+        if (!['n', 'a', 't'].every(s => fmts.has(s))) fails.push(`offers over the whole tree: formats met ${[...fmts]}`);
         // Every photo-quiz answer carries a record that the sheet keeps whole, by the route that chose its question.
         const routes = {};
         on.log.forEach((a, i) => {
