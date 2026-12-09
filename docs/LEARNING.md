@@ -939,7 +939,8 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   if reproducible, else 8 offers on the device).
 - **Cost.** Made once an answer, as it is answered; the universe and its pair scores once per state (`offerUniverse`);
   the duels' pairs, the Find the X's units, each pair's label check and its pooled score once per
-  data version (`offerData`); a pair's score for the player once per state (`offerScores`, handed to `distractors`, which
+  data version (`offerData`), read ahead in idle time as the draw's data is filled (`app.js` `drawFillStep`, `model.js`
+  `offerWarm`), so the first answer after the data version moved does not read them; a pair's score for the player once per state (`offerScores`, handed to `distractors`, which
   reads each pair once). Then for each of the 8 offers its alternatives (`distractors` for a names or a Find the X
   offer), one observation and its prediction. About 250 characters a record. `tools/answercost.js`: the figures and the
   ceilings are in `tools/answercost-budget.json`'s `about`.

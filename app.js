@@ -3502,11 +3502,9 @@ function drawFillStep(dl) {
     DRAW_FILL.n++;
     if (ph >= DRAW_FILL.CAP || (dl && dl.timeRemaining() < 2)) break;
   }
+  if (!DRAW_FILL.q.length && warm) warm(null, pool());
   if (DRAW_FILL.q.length) DRAW_FILL.h = idleSoon(drawFillStep);
-  else {
-    if (warm) warm(null, pool());
-    DRAW_FILL.done = v;
-  }
+  else DRAW_FILL.done = v;
 }
 // Every unit in play filled for the data version now, nothing asked (tools/answercost.js waits for it).
 const drawFillDone = () => !DRAW_FILL.h && DRAW_FILL.done === dataNow();
