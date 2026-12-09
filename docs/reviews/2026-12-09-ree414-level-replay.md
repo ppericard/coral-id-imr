@@ -14,11 +14,13 @@ by the order they first appear in the extract.
 ## Summary (two minutes; written after the run)
 
 1. **No: on this log the whole-tree reference score does not order players better than the root Elo.** Against the
-   devices' later answers on observations they had never seen, the difference in ordering concordance is −0.010
-   [95% interval −0.030, 0] on the corals (9 devices: 0 better, 2 worse, 7 tied) and +0.107 [0, +0.40] on the fish
-   (4 devices: 2 better, 0 worse, 2 tied). At fixed answer counts, on 14 coral and 11 fish devices, it is −0.004 on
-   both. The two scores almost never disagree: they end within about 10 Elo points of each other on the corals and
-   20 on the fish. Equal weight per fork changes nothing here. Sea slugs: not enough data (2 devices, one day).
+   devices' later answers on observations they had never seen, the difference in ordering concordance at daily
+   cutoffs is +0.040 [95% interval −0.046, +0.29] on the corals (9 devices: 2 better, 2 worse, 5 tied) and 0 on the
+   fish (4 devices, all tied). At fixed answer counts it is −0.022 [−0.070, 0] on the corals (14 devices: 0 better,
+   6 worse) and +0.001 [−0.021, +0.027] on the fish (11 devices). The two scores rarely disagree: they end within
+   about 10 Elo points of each other on the corals and 20 on the fish. Equal weight per fork changes nothing here.
+   Sea slugs: not enough data (2 devices, one day). These figures are from the run corrected after review
+   (section 2): the first run's fish lean (+0.107) was an artifact and is gone, and the corals' daily sign turned.
 2. **Per answer, the units' own deviations help the fish a little** (log-loss 0.005 lower, 3 of 4 devices) and not
    the corals. That gain does not reach the order of players: a level averages the deviations over the whole tree,
    where they cancel.
@@ -143,14 +145,31 @@ from 18 devices. [inferred]: this note's reading. Every figure in sections 3 to 
 | Days with a cutoff | 35 | 31 | 0 (one day of play) |
 | Daily rosters with 3 devices or more; their sizes; devices in any | 14; 3 to 5; 9 | 7; 3 each; 4 | none |
 | Count rosters (25 to 400 answers); sizes; devices in any | 5; 4 to 14; 14 | 5; 6 to 11; 11 | none |
-| Rows not judged: an observation seen before; not a unit of U; no scoring record | 904; 0; 1 | 80; 304; 0 | 5; 1; 0 |
+| Rows not judged: an observation seen before; not a unit of U; no scoring record | 904; 0; 1 | 85; 304; 0 | 5; 1; 0 |
 
+- **Corrections after review (Codex, on PR #1864).** The first run had four faults in the tool. They were fixed, and
+  the same sheet rows (4268 to 14043, read again: the same 9,761 rows) were run again. Every figure in this note is
+  from the corrected run.
+  1. **The root baseline is ordered by the root Elo players see**, each fold's own centre and scale applied (`snap`'s
+     root in points), not by the raw root mean. Two folds have different pooled centres, so the raw means of two
+     devices can order them the other way round from their shown Elo. This changed the primary results (section 3).
+  2. **Each device's rows are sorted by time** (a stable sort) before the cutoffs, the windows and the unseen flags are
+     built, as `replayProgress` itself reads them. No figure moved: the rows were already in time order.
+  3. **The observation of each photo shown is read from every content file of the subject**, the fish's and sea
+     slugs' `fish-game.json` and `seaslug-game.json` included, so a second photo of an observation already shown is
+     not counted as unseen. 5 more fish rows are left out as seen (85 against 80). The state itself still reads the
+     photo records the sheet's replay reads (`Code.gs` `statePm_`); the fish and sea slug models read no photo below
+     the unit.
+  4. **The bootstrap keeps repeated devices.** The three-device rule applies to the original rosters only. In a
+     resample a device can appear several times and is compared with every copy of another device, never with a copy
+     of itself. The first run dropped resampled rosters with fewer than three distinct devices, which narrowed the
+     intervals.
 - **A check of the tool.** At each cutoff the tree arm's chance for the first answer after it must equal the
   chance the replay itself gave that answer: 122 of 122 coral answers and 113 of 113 fish answers equal, to the last
   digit.
-- **Compute.** The folds took 40 s and the replay 44 s, in one machine slot (rule W24). One run; nothing was run
-  again after seeing results. A crash check on a slice of four devices per subject, with the served model, ran
-  before it and gave no figures used here.
+- **Compute.** Each run took about 40 s for the folds and 44 s for the replay, in one machine slot (rule W24). Two
+  runs: the first, and the corrected one after review. Nothing was changed to move a result. A crash check on a
+  slice of four devices per subject, with the served model, ran before each and gave no figures used here.
 - **Sea slugs: not enough data.** Two devices, 168 answers, all on one day: no roster has three devices.
 - **Where the run departs from section 1.** The concordance is not split into first answers and the rest: L reads
   all the window's judged answers (20 at least); an L from the first answers alone was not built. Log-loss and right minus expected are split
@@ -167,29 +186,39 @@ over 2,000 resamples of whole devices.
 
 | | Corals | Fish |
 | --- | --- | --- |
-| **Daily cutoffs (primary)**: S minus root; 95% interval | **−0.010; [−0.030, 0]** | **+0.107; [0, +0.40]** |
-| Devices better, worse, tied | 0, 2, 7 (of 9) | 2, 0, 2 (of 4) |
-| Mean concordance: root, S | 0.838, 0.827 | 0.772, 0.879 |
-| `ref-1f` (equal per fork) minus root | −0.010; [−0.030, 0] | +0.107 (the same score) |
-| **Count cutoffs**: S minus root; interval | −0.004; [−0.022, 0] | −0.004; [−0.025, 0] |
-| Devices better, worse, tied | 0, 2, 12 (of 14) | 0, 2, 9 (of 11) |
-| Mean concordance: root, S | 0.768, 0.764 | 0.812, 0.808 |
+| **Daily cutoffs (primary)**: S minus root; 95% interval | **+0.040; [−0.046, +0.29]** | **0; [0, 0]** |
+| Devices better, worse, tied | 2, 2, 5 (of 9) | 0, 0, 4 (of 4) |
+| Mean concordance: root, S | 0.788, 0.827 | 0.879, 0.879 |
+| `ref-1f` (equal per fork) minus root | +0.040; [−0.046, +0.31] | 0 (the same score) |
+| **Count cutoffs**: S minus root; interval | −0.022; [−0.070, 0] | +0.001; [−0.021, +0.027] |
+| Devices better, worse, tied | 0, 6, 8 (of 14) | 2, 2, 7 (of 11) |
+| Mean concordance: root, S | 0.786, 0.764 | 0.807, 0.808 |
 
-By count checkpoint, S and the root order the roster the same way at every checkpoint but one per subject (corals at
-100 answers, fish at 25), where two devices swap with one neighbour.
+By count checkpoint (S minus root; devices better, worse): corals −0.006 at 25 answers (0, 2), −0.030 at 50 (0, 4),
+−0.018 at 100 (0, 2), 0 at 200, −0.167 at 400 (0, 2 of 4); fish −0.018 at 25 (0, 2), +0.018 at 100 (2, 0), 0
+elsewhere.
 
 **Reading** [inferred]. **The whole-tree score does not order players better than the root Elo on this log.** On the
-corals it orders them the same way for most devices and slightly worse for two; the interval reaches 0 from below.
-On the fish the daily figure leans toward S, but it rests on 4 devices in rosters of 3, and its interval reaches 0;
-the count cutoffs, on 11 devices, show no difference. Both scores order later performance far better than chance
-(concordance 0.77 to 0.88 against 0.5). The two scores almost never disagree, so there is little for the outcome to
-judge: S ends within −10 to +5 points of the root Elo on the corals and −20 to 0 on the fish (section 5.1). This
-agrees with study A's finding that the root and the whole tree give the same order, now against later answers on
-unseen observations instead of against the model itself.
+corals the two kinds of cutoff lean opposite ways: at daily cutoffs S does better for 2 devices and worse for 2
+(+0.040, an interval from −0.046 to +0.29); at fixed answer counts it does worse for 6 devices and better for none
+(−0.022, an interval that reaches 0 from below). Neither excludes no difference. On the fish the two scores order
+every daily roster the same way, and at fixed counts the difference is +0.001. Both scores order later performance
+far better than chance (concordance 0.76 to 0.88 against 0.5). The two scores rarely disagree, so there is little
+for the outcome to judge: S ends within −10 to +5 points of the root Elo on the corals and −20 to 0 on the fish
+(section 5.1). Where they disagree on the corals at fixed counts, the root Elo was right more often. This agrees with
+study A's finding that the root and the whole tree give nearly the same order, now against later answers on unseen
+observations instead of against the model itself.
+
+**What the corrections changed** (section 2): with the root ordered by its raw mean, the first run read the corals'
+daily figure as −0.010 [−0.030, 0] and the fish's as +0.107 [0, +0.40], 2 devices better. Ordered by the Elo players
+see, the corals' daily sign turned to +0.040 and the fish's lean vanished: it came from comparing raw means across
+folds with different centres. The count cutoffs moved from −0.004 to −0.022 (corals) and from −0.004 to +0.001
+(fish). The conclusion, no evidence that S orders better, is unchanged.
 
 **Exploratory, not declared as a primary**: study A's level (the root plus the mean deviation in logits) against the
-root, on the count cutoffs: corals +0.020 [0, +0.056], 6 devices better, 0 worse, 8 tied; fish −0.005. A's level
-weighs the deviations differently from S (in logits, not in expected success). One uncorrected look at 14 devices.
+root Elo: corals +0.002 [0, +0.011] at fixed counts (2 devices better, 0 worse), 0 at daily cutoffs; fish 0. Study
+A's lower bound against the root Elo: corals −0.009 [−0.030, 0] at fixed counts (0 better, 5 worse) and +0.031
+[−0.29, +0.33] at daily cutoffs; fish +0.001 and 0. The first run's +0.020 for A's level came from the raw-mean fault.
 
 ## 4. The predictions behind the ordering
 

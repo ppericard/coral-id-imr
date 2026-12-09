@@ -324,7 +324,15 @@ function subject(s, xs, F, ctx) {
     doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
     gen = S.replayed.gen(doc),
     pmFile = S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0],
+    // pm: the photo records the state reads, as the sheet's replay reads them (Code.gs statePm_); om: every photo record
+    // of the subject's content files, for the observation each photo shown belongs to (the fish's and the sea slugs'
+    // game photos are in <subject>-game.json, which pm leaves out: their models read no photo below the unit)
     pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
+    om = C.statePhotoMap(
+      [pmFile, s + '-game.json', ...((S.pool || {}).files || [])]
+        .filter((f, i, a) => a.indexOf(f) === i && fs.existsSync(path.join(REPO, f)))
+        .map(f => read(path.join(REPO, f)))
+    ),
     ask = C.idAsk(C.idForm('')),
     asked = M => C.stateModelsAsk({[s]: M}, ask)[s],
     servedRaw = models[s],
@@ -353,7 +361,13 @@ function subject(s, xs, F, ctx) {
     left = {notU: 0, noScore: 0, notFit: 0, seen: 0, noKey: 0};
   const t0 = Date.now();
   devs.forEach(p => {
-    const mine = xs.filter(x => x.p === p),
+    // the device's rows in time order (a stable sort: the rows of one minute keep the tab's order), as replayProgress
+    // reads them, so a prefix of n rows is the n answers before a cutoff
+    const mine = xs
+        .map((x, i) => [x, i])
+        .filter(([x]) => x.p === p)
+        .sort((a, b) => a[0].row[1] - b[0].row[1] || a[1] - b[1])
+        .map(([x]) => x),
       rows = mine.map(x => {
         const r = x.row.slice();
         r[13] = x.zm === 0 || x.zm === 1 ? x.zm : null;
@@ -371,7 +385,7 @@ function subject(s, xs, F, ctx) {
         const x = mine[i],
           fsAll = words(r[6]),
           key = P5.keyPhotos(String(r[5] || ''), fsAll),
-          ob = f => C.obsKey((pm[f] || [])[1], f),
+          ob = f => C.obsKey((om[f] || [])[1], f),
           t = String(r[2]);
         let why = null;
         if (!inU.has(t)) why = 'notU';
@@ -478,21 +492,23 @@ function subject(s, xs, F, ctx) {
       t = Math.sign(la - lb);
     return s === 0 ? 0.5 : s === t ? 1 : 0;
   };
-  const SCORES = {root: e => e.z.mr, tree: e => e.z.leaf.S, fork: e => e.z.fork.S, A: e => e.z.A, LB: e => e.z.LB};
-  // per resample: the device copies' mean concordance difference (score minus root); idx: the devices drawn
+  // the root Elo as players see it (each fold's own centre and scale: snap's root), not the raw root mean
+  const SCORES = {root: e => e.z.root, tree: e => e.z.leaf.S, fork: e => e.z.fork.S, A: e => e.z.A, LB: e => e.z.LB};
+  // per resample: the device copies' mean concordance difference (score minus root); idx: the devices drawn, repeats
+  // kept. The rosters are the original ones (MIN_ROSTER devices or more, rosterOf); within a resample a copy is compared
+  // with every copy of another device, never with a copy of its own device.
   function concord(rosters, score, idx) {
     const copies = idx || D.map((_, i) => i),
       acc = new Map(); // copy position -> [sum, cutoffs]
     rosters.forEach(R => {
       const at = new Map(R.map(e => [e.i, e]));
       const here = copies.map((i, c) => [c, at.get(i)]).filter(([, e]) => e);
-      if (new Set(here.map(([, e]) => e.i)).size < MIN_ROSTER) return;
       here.forEach(([c, e]) => {
         let sd = 0,
           n = 0;
         here.forEach(([c2, f]) => {
           if (f.i === e.i) return;
-          sd += agree(score(e), score(f), e.L, f.L) - agree(e.z.mr, f.z.mr, e.L, f.L);
+          sd += agree(score(e), score(f), e.L, f.L) - agree(SCORES.root(e), SCORES.root(f), e.L, f.L);
           n++;
         });
         if (!n) return;
