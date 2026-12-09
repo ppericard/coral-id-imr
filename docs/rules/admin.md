@@ -34,8 +34,10 @@ hand choices only, 2026-11-20 05:39 («je valide», on his words of 2026-11-19 2
 admin "?"), one-click segmented controls (reuse the existing segmented style, no default browser buttons, no lone ✓
 marks), header on one line. Everyday per-photo actions (Remove, Reject) are one click with **no
 confirmation**: Undo is the safety net (#265); confirmations only for bulk or site-wide actions (Publish, Validate N, CF
-book switch). Same information = a filter; different information = a separate view (#242).
-*Source:* Pierre, by 2026-11-01 (#242, #265).
+book switch). Same information = a filter; different information = a separate view (#242). **No bare ×, ✕ or other
+icon-only close or remove control**: a button says what it does in a word (Remove, Skip, Close, Dismiss), in the
+existing button styles; a final action (Remove) is in the `--bad` fill, a non-final one (Skip, Close) is plain.
+*Source:* Pierre, by 2026-11-01 (#242, #265); no bare cross in the admin, 2026-12-10 05:55 and 06:05.
 
 ### A3
 

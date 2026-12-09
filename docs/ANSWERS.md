@@ -3088,3 +3088,15 @@ his remarks that answer no question are left out (the report keeps them).
   studies run outside the target; never a burst; after a usage-limit reset at most 2 resumed. Replaces the 13:41 entry's
   "at most 3 at once" and the 11-29 trial's 4. Applied: docs/rules/ship.md W22, docs/INTEGRATOR.md "Agents in mode
   auto", tools/checkin.md step 3.
+
+## 2026-12-10
+
+- **05:55 and 06:05, explicit buttons in place of the cross (admin).** On the × of a Check card, which he never
+  understands: «cette croix, elle me pose toujours des questions. Parce que je me demande toujours ce qu'elle fait … je
+  préférerais pas avoir, plutôt que cette croix, avoir des boutons explicites. Typiquement, des boutons qui disent soit
+  remove, soit skip … Et ça, c'est vrai partout où cette croix est employée». Then, on the integrator's proposal to
+  replace the crosses of the admin with labelled buttons: «moi ça me va … tu m'envoies une capture, mais tu peux
+  fusionner directement. Je valide déjà». Decides: every × of the admin becomes a button that says what it does (Remove,
+  Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
+  answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
+  `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).

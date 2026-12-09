@@ -4977,7 +4977,7 @@ function toggleHelp() {
   let tab = store.get('reefid-admin-started', false) ? 'page' : 'start';
   const draw = () => {
     if (tab === 'start') store.set('reefid-admin-started', true);
-    h.innerHTML = `<button type="button" class="adm-link" aria-label="Close help">×</button><span class="adm-qseg adm-htabs" role="group"><button type="button" data-ht="page" aria-pressed="${tab === 'page'}">This page</button><button type="button" data-ht="start" aria-pressed="${tab === 'start'}">Start here</button></span>${tab === 'start' ? HELP.start : (m === 'fcand' ? candHelpOf(ASUBJ) : '') + (m === 'statscards' ? cardsHelpOf(ASUBJ) : HELP[m] || '') + (m === 'ctree' ? HELP.genus : '') + (REC_PAGES.has(m) ? REC_HELP : '')}`;
+    h.innerHTML = `<button type="button" class="adm-link" aria-label="Close help">Close</button><span class="adm-qseg adm-htabs" role="group"><button type="button" data-ht="page" aria-pressed="${tab === 'page'}">This page</button><button type="button" data-ht="start" aria-pressed="${tab === 'start'}">Start here</button></span>${tab === 'start' ? HELP.start : (m === 'fcand' ? candHelpOf(ASUBJ) : '') + (m === 'statscards' ? cardsHelpOf(ASUBJ) : HELP[m] || '') + (m === 'ctree' ? HELP.genus : '') + (REC_PAGES.has(m) ? REC_HELP : '')}`;
     h.querySelector('.adm-link').onclick = () => h.remove();
     h.querySelectorAll('[data-ht]').forEach(
       b =>
@@ -8381,7 +8381,7 @@ function renderCand(S) {
       <figure class="adm-swcard">
         <button type="button" class="adm-swph" data-zoom aria-label="Enlarge"><img ${P.photo} alt=""></button>
         ${P.head}
-        <button type="button" class="adm-swx" data-x title="Remove" aria-label="Remove">×</button>
+        <button type="button" class="adm-swx" data-x>Remove</button>
         <figcaption>${chk ? '<span class="adm-src adm-chk" title="Check">Check</span>' : ''}${P.caption}</figcaption>
       </figure>${P.judge}${P.strip}
       <div class="adm-acts adm-swacts">${P.rows}<div class="adm-swrow">${P.not}<button type="button" class="adm-swcrop${P.crop ? ' on' : ''}" data-crop aria-pressed="${!!P.crop}">Crop</button>${P.tool}<button type="button" data-skip>Skip</button></div></div>
@@ -11684,7 +11684,7 @@ function startBlock(u) {
   return rows.some(Boolean) ? `<div class="adm-ustart">${rows.join('')}</div>` : '';
 }
 // Player groups (a player in any number of groups; "Staff" is not a role): one model for the beta groups, the cohorts and
-// the staff (Code.gs groupDo_). A player's bar shows their groups as chips, × takes them out, "+ Add to a group" puts them
+// the staff (Code.gs groupDo_). A player's bar shows their groups as chips, Remove takes them out, "+ Add to a group" puts them
 // in one; Players › Groups lists every group with its settings (Board, Beta) and members, makes, renames and deletes an
 // empty one. A group may carry rights (below); the admin list stays apart, read-only.
 // The one Groups write on its way (rule W27: one at a time on the whole page, of any kind: a group made, renamed, set or
@@ -11761,7 +11761,7 @@ const giveOk = (name, d) => !rPend && (!isRightsG(d) || confirm(`Give ${name}: $
 let gNote = null;
 const gNoteHtml = () =>
   gNote
-    ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no aria-label="Dismiss">×</button></p>`
+    ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no>Dismiss</button></p>`
     : '';
 // A rights request's error in words (Code.gs: token, members, input, server, scope, separate, last with the seat it
 // would empty, and the others as they are). server: from the sheet version that writes a change and its Audit rows in
@@ -11821,7 +11821,7 @@ function rightsPost(body, ok, name) {
     })
     .catch(() => ((gNote = {text: rightsErr('offline'), body: null, ok, name}), toast(gNote.text), after()));
 }
-// The note's controls (Try again sends the same request again; × hides the note), on the Groups page and a player's bar.
+// The note's controls (Try again sends the same request again; Dismiss hides the note), on the Groups page and a player's bar.
 function bindGNote() {
   const r = $v.querySelector('[data-gretry]');
   if (r && gNote && gNote.body)
@@ -11833,7 +11833,7 @@ function bindGNote() {
   const x = $v.querySelector('[data-gnote-no]');
   if (x) x.onclick = () => ((gNote = null), render());
 }
-// A player's groups in their bar: a chip each (× takes them out) and the groups they are not in yet. A rights group's chip
+// A player's groups in their bar: a chip each (Remove takes them out) and the groups they are not in yet. A rights group's chip
 // carries the key ("rights off" when the code changed), and a line sums up the rights the player holds.
 function ugChips(u) {
   const mine = (u.gids || []).map(gdefOf).filter(Boolean),
@@ -11846,7 +11846,7 @@ function ugChips(u) {
       d =>
         `<span class="adm-gchip${isRightsG(d) ? ' adm-grights' : ''}">${isRightsG(d) ? KEY_SVG : ''}${esc(d.n)}${
           isRightsG(d) && rightsOff(u, d.id) ? ' <span class="adm-goff">rights off: the code changed</span>' : ''
-        }<button type="button" class="adm-gx" data-ugout="${esc(u.name)}" data-gid="${esc(d.id)}" title="Remove from ${esc(d.n)}" aria-label="Remove from ${esc(d.n)}"${rPend ? ' disabled' : ''}>×</button></span>`
+        }<button type="button" class="adm-gx" data-ugout="${esc(u.name)}" data-gid="${esc(d.id)}" aria-label="Remove from ${esc(d.n)}"${rPend ? ' disabled' : ''}>Remove</button></span>`
     )
     .join(
       ''
@@ -11905,7 +11905,7 @@ function renderGroups() {
             `<button type="button" data-gset="${esc(id)}" data-k="${k}" data-val="${v}" aria-pressed="${!!on === !!v}">${w}</button>`
         )
         .join('')}</span>`;
-  // A group's Rights row: a chip per right (× takes it away) and "+ Add a right"; a group with
+  // A group's Rights row: a chip per right (Remove takes it away) and "+ Add a right"; a group with
   // members and no rights takes none (Code.gs 'members': their memberships hold no code hash).
   const rightsRow = (d, M) => {
     const R = grights(d),
@@ -11914,7 +11914,7 @@ function renderGroups() {
         .filter(e => !R.includes(e));
     return `<div class="adm-gset adm-grow"><span class="adm-glabel">Rights</span>${R.map(
       e =>
-        `<span class="adm-gchip">${esc(rightWord(e))}<button type="button" class="adm-gx" data-grx="${esc(d.id)}" data-e="${esc(e)}" title="Take away ${esc(rightWord(e))}" aria-label="Take away ${esc(rightWord(e))} from ${esc(d.n)}">×</button></span>`
+        `<span class="adm-gchip">${esc(rightWord(e))}<button type="button" class="adm-gx" data-grx="${esc(d.id)}" data-e="${esc(e)}" aria-label="Remove ${esc(rightWord(e))} from ${esc(d.n)}">Remove</button></span>`
     ).join('')}${
       !R.length && M.length
         ? '<span class="adm-gnone">None. To give rights, make a new group, then add players one by one.</span>'
@@ -11940,7 +11940,7 @@ function renderGroups() {
         u =>
           `<span class="adm-gchip">${pname(u.name, u.board === -1)}${
             rg && rightsOff(u, d.id) ? ' <span class="adm-goff">rights off: the code changed</span>' : ''
-          }<button type="button" class="adm-gx" data-ugout="${esc(u.name)}" data-gid="${esc(d.id)}" title="Remove from ${esc(d.n)}" aria-label="Remove ${esc(u.name)} from ${esc(d.n)}">×</button></span>`
+          }<button type="button" class="adm-gx" data-ugout="${esc(u.name)}" data-gid="${esc(d.id)}" aria-label="Remove ${esc(u.name)} from ${esc(d.n)}">Remove</button></span>`
       ).join('')}${
         out
           ? `<select class="adm-gadd" data-gjoin="${esc(d.id)}" aria-label="Add a player"><option value="">+ Add a player</option>${U.filter(
@@ -12398,7 +12398,7 @@ function bindUsers() {
           .catch(() => (toast('Not done (offline).'), render()));
       })
   );
-  // A player's groups: × takes them out of one, "+ Add to a group" puts them in one; one change
+  // A player's groups: Remove takes them out of one, "+ Add to a group" puts them in one; one change
   // each, no confirmation (rule A2: the chip and the list undo each other), but a group that carries rights, which asks
   // first (giveOk).
   $v.querySelectorAll('[data-ugout]').forEach(
