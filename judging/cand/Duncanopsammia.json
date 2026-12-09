@@ -313,6 +313,36 @@
     "genus"
    ],
    "note": "Columns rather than plates; Tubastraea or Turbinaria possible"
+  },
+  "duncanopsammia-cand-771850079": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "genus": "Turbinaria",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Thin plate with scattered protruding corallites: looks like Turbinaria, not Duncanopsammia"
+  },
+  "duncanopsammia-cand-771850087": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "genus": "Turbinaria",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Thin plate with scattered protruding corallites: looks like Turbinaria, not Duncanopsammia"
+  },
+  "duncanopsammia-cand-771850095": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "genus": "Turbinaria",
+   "unsure": [
+    "genus"
+   ],
+   "note": "One corallite with short tentacles on a plate: looks like Turbinaria"
   }
  }
 }

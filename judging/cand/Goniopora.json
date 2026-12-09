@@ -369,6 +369,94 @@
    "polyps": true,
    "keep": "best",
    "note": "Small colony with long polyps"
+  },
+  "goniopora-cand-723439915": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "polyps": true,
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small cluster of stalked polyps on sand; could be a zoanthid rather than Goniopora"
+  },
+  "goniopora-cand-745675496": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "goniopora-cand-745675528": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "goniopora-cand-745675408": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "dup",
+   "note": "Same zoom as the live Corallites photo of this colony"
+  },
+  "goniopora-cand-745675400": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "goniopora-cand-745675388": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "goniopora-cand-745675349": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "goniopora-cand-719972772": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "genus": "exclude",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Flat discs ringed by short tentacles: looks like a zoanthid, not a stony coral"
+  },
+  "goniopora-cand-719972895": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "genus": "exclude",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Flat discs ringed by short tentacles: looks like a zoanthid, not a stony coral"
+  },
+  "goniopora-cand-771849912": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "polyps": true,
+   "keep": "best"
+  },
+  "goniopora-cand-771849916": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "polyps": true,
+   "keep": "best"
+  },
+  "goniopora-cand-771849918": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

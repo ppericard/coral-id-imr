@@ -47,8 +47,10 @@ the repository; --params writes the fitted parameters (aggregates per node, no p
 --check: changes nothing; exit 1 when the committed parameters disagree with the repository (a node the lineage, the unit
 registry or RULE no longer holds, a recorded selection that RULE applied again to its own figures does not give, a
 reading of a level that its recorded figures do not give, a player label, or a file the game or the sheet loads that
-names the parameters). Standard library only. One clock per run, 40 minutes at most (rule L11); run
-takes the machine slot (rule W24, tools/slot.py), --check does not.
+names the parameters); a subject's time block (timefit.py) is checked the same way, the rule applied again to its
+recorded gains (timefit.py check_block). Standard library only. One clock per run, 40 minutes at most (rule L11); run
+takes the machine slot (rule W24, tools/slot.py), --check does not. run --params keeps every other subject as it is and
+drops the time block of a subject it fits again (the block reads the levels: timefit.py runs after the levels).
 """
 import importlib.util
 import json
@@ -692,12 +694,34 @@ def params_of(subject, R):
     }
 
 
+def timefit():
+    """The time block's tool (timefit.py), loaded by path: it writes and checks a subject's "time" key."""
+    spec = importlib.util.spec_from_file_location('timefit', os.path.join(HERE, 'timefit.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def read_params(path):
+    """The parameters file as write_params takes it: each subject's head merged with its levels, selection, names and,
+    when it has one, its time block (timefit.py)."""
+    with open(path, encoding='utf-8') as f:
+        P = json.load(f)
+    out = {k: P[k] for k in ('v', 'log', 'rule', 'time_rule') if k in P}
+    out['subjects'] = {k: {**v['head'], 'levels': v['levels'], 'selection': v.get('selection', {}), 'names': v['names'],
+                           **({'time': v['time']} if 'time' in v else {})} for k, v in P.get('subjects', {}).items()}
+    return out
+
+
 def write_params(path, P):
-    """One level per line, one node per line: a diff reads node by node."""
-    out = ['{"v": %d, "log": %s, "rule": %s, "subjects": {' % (P['v'], json.dumps(P['log']), json.dumps(P['rule']))]
+    """One level per line, one node per line: a diff reads node by node. A subject's time block, when it has one, comes
+    last, written by timefit.py (one part, node and recorded test per line); the rule it was decided under beside RULE."""
+    timed = any('time' in R for R in P['subjects'].values())
+    tr = ', "time_rule": %s' % json.dumps(P['time_rule']) if timed and P.get('time_rule') else ''
+    out = ['{"v": %d, "log": %s, "rule": %s%s, "subjects": {' % (P['v'], json.dumps(P['log']), json.dumps(P['rule']), tr)]
     subs = []
     for s, R in P['subjects'].items():
-        head = {k: v for k, v in R.items() if k not in ('levels', 'names', 'selection')}
+        head = {k: v for k, v in R.items() if k not in ('levels', 'names', 'selection', 'time')}
         lines = ['%s: {"head": %s, "levels": [' % (json.dumps(s), json.dumps(head))]
         lvs = []
         for t in R['levels']:
@@ -715,10 +739,17 @@ def write_params(path, P):
                    for st in steps]
             fams.append('  %s: [\n' % json.dumps(fam) + ',\n'.join(sts) + ']')
         lines.append('], "selection": {\n' + ',\n'.join(fams) + '}')
-        lines.append(', "names": ' + json.dumps(R['names'], ensure_ascii=False) + '}')
+        lines.append(', "names": ' + json.dumps(R['names'], ensure_ascii=False) + ('' if 'time' in R else '}'))
+        if 'time' in R:
+            lines.append(', "time": ' + timefit().dump_block(R['time']) + '}')
         subs.append('\n'.join(lines))
     out.append(',\n'.join(subs))
     out.append('}}')
+
+    def strict(token):
+        raise ValueError(f'the parameters hold {token}, which JSON readers refuse: nothing is written')
+
+    json.loads('\n'.join(out), parse_constant=strict)  # NaN or Infinity never reaches the file
     with open(path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(out) + '\n')
 
@@ -772,6 +803,13 @@ def check(path=PARAMS, repo=REPO):
                     if t['on']:
                         bad.append(f'{s} {t["id"]}: on without a spread')
                     continue
+    timed = [s for s, R in P.get('subjects', {}).items() if 'time' in R]
+    if timed:  # the time block (timefit.py): its rule, then each subject's block with the rule applied again
+        T = timefit()
+        if P.get('time_rule') != T.RULE:
+            bad.append('the file\'s time_rule is not timefit.py RULE')
+        for s in timed:
+            bad += T.check_block(s, P['subjects'][s], P.get('log'), units)
     rel = 'rewrite-pr5'
     for root in ('', 'core', 'tools/sync', 'tools/sync/src'):  # the app's files, the sheet script and its parts
         d = os.path.join(repo, root)
@@ -826,11 +864,13 @@ def main(argv):
         json.dump(report, f, indent=1)
     if opt('--params'):
         path = opt('--params')
-        P = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'subjects': {}}
+        old = read_params(path) if os.path.exists(path) else {'subjects': {}}
         P = {'v': FORMAT, 'log': {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')}, 'rule': RULE,
-             'subjects': {k: {**v['head'], 'levels': v['levels'], 'selection': v.get('selection', {}), 'names': v['names']} for k, v in P.get('subjects', {}).items()}}
+             **({'time_rule': old['time_rule']} if 'time_rule' in old else {}), 'subjects': old['subjects']}
         for s, R in report['subjects'].items():
             if not R.get('cut'):
+                if 'time' in P['subjects'].get(s, {}):
+                    log(f'{s}: the levels are fitted again, so its time block is dropped: run timefit.py run again')
                 P['subjects'][s] = params_of(s, R)
         P['subjects'] = dict(sorted(P['subjects'].items()))
         write_params(path, P)

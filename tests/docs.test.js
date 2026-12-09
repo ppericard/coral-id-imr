@@ -727,9 +727,12 @@ const DOC_MARKS = {
   'tools/studies/ree26/README.md': [4, 130], // new, 2026-12-03: REE-26's L12 count of the false alarms on the real log
   'tools/studies/ree248/README.md': [3, 130], // new, 2026-12-04: REE-248's reserve sized from the exams, on the committed files
   'tools/studies/ree395/rewrite-pr6/README.md': [4, 160], // new, 2026-12-08: REE-395 rewrite PR 6's replay of the player state
+  'tools/studies/ree395/photo-memory/README.md': [5, 160], // new, 2026-12-08: REE-395's photo memory, its estimate and its replay
+  'tools/studies/ree395/switchon/README.md': [5, 220], // new, 2026-12-08: REE-395's served model and first-launch priors, its table
   'tools/studies/ree395/rt-dimension/README.md': [5, 160], // new, 2026-12-08: REE-406's response-time study, its joint filter and acceptance tests
   'tools/studies/ree395/rewrite-pr5/README.md': [6, 160], // new, 2026-12-07: REE-395 rewrite PR 5's offline fit and its acceptance test
   'tools/studies/ree395/survey-b/README.md': [3, 160], // new, 2026-12-04: REE-395 survey B's log counts and their inputs
+  'tools/baseline/README.md': [7, 160], // new, 2026-12-09: REE-395 rewrite PR 3's frozen engine baselines, how to call and cut them
   'tools/sync/changes/README.md': [2, 130]
 };
 // A record has no entry of its own (every decision PR would add one): the same mark for each. A sheet script change

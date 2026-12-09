@@ -164,7 +164,7 @@ test('the pick: the nearest offer on each side of the target, mixed so that the 
   const pick = (...a) => ({...F.bracketPick(...a)}); // a plain object of this realm
   assert.deepStrictEqual(
     pick([0.8, 0.85, 0.9], T, T, () => 0.999999),
-    {i: 1, fb: '', ph: 1}
+    {i: 1, fb: '', ph: 1, L: 0, H: 1}
   );
   // one side of the band only: the nearest to the target on it, no random number read
   const none = () => assert.fail('no random number without a bracket');
@@ -288,7 +288,10 @@ test("a pair's worth in the duel slipped in: the model's confusion score, higher
 });
 
 test("the record keeps the bracket's keys, in order, and the sheet keeps them whole", () => {
-  assert.deepStrictEqual([...C.SEL_KEYS], ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl']);
+  assert.deepStrictEqual(
+    [...C.SEL_KEYS],
+    ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl']
+  );
   const rec = {
     v: 4,
     t: 0.85,
@@ -318,7 +321,7 @@ test('the bracket is the rule served, the baseline one switch away; quiz.js plan
   const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
     i = quiz.indexOf("function planPhoto(cur = 'quiz', at = answersSoFar()) {"),
     src = quiz.slice(i, quiz.indexOf('\n}\n', i));
-  ["'again', base0, false)", "'duel', base0, false)", "'draw', base0, true)"].forEach(s =>
+  ["'again', base0, false, set.gen)", "'duel', base0, false, set.gen)", "'draw', base0, true, set.gen)"].forEach(s =>
     assert.strictEqual(src.split('brkServe(').filter(x => x.includes(s.slice(0, 8)) && x.split('\n')[0].includes(s)).length, 1, s)
   );
   // off the bracket (the custom quiz, a comeback, or SERVE 0) no offer is asked of the photo draw: the baseline's one draw

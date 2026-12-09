@@ -245,7 +245,7 @@ function fixedLog(n = 240) {
   }
   return rows;
 }
-const strip = out => JSON.parse(JSON.stringify(out, (k, v) => (['th', 'lt', 'vr', 'st'].includes(k) ? undefined : v)));
+const strip = out => JSON.parse(JSON.stringify(out, (k, v) => (['th', 'lt', 'vr', 'st', 'sc', 'sv', 'sm'].includes(k) ? undefined : v)));
 
 test('the switch off: no state anywhere, and the scores of a replay that never heard of it', () => {
   const rows = fixedLog();
@@ -294,7 +294,8 @@ test('the switch on, in a replay asked for it: the ability moves by the state, n
     assert.strictEqual(P[C.LEVEL].th, P[C.LEVEL].st[0]);
   });
   assert.strictEqual(Object.keys(M.b[0].nodes).length, UNITS.length, 'the pooled side moved with the answers');
-  // the replay's chance and ability before each answer are the engine's own, on the same parts
+  // the replay's chance and ability before each answer are the engine's own, on the same parts (the seconds weigh no
+  // state step: their links to the ability start at 0, REE-406)
   const M2 = model({qr: 0.001, qu: 0.002}),
     Q = {p1: {}, p2: {}};
   assert.strictEqual(seen.length, rows.length);
@@ -317,8 +318,10 @@ test('the switch on, in a replay asked for it: the ability moves by the state, n
   assert.deepStrictEqual(M3.b[0].nodes, {Aa: [0.2, 0.1]});
 });
 
-test('no game file and no part of the sheet script passes the switch', () => {
-  // The state runs where a caller hands scoreAnswer q.st or replayProgress o.state: today, the tests and the replay tool.
+test('no game file and no part of the sheet script builds the state by hand: they pass it through the switch', () => {
+  // The game and the sheet reach the state only through core.js stateQuestion and stateFor, which the switch gates (a
+  // rules version with state: true, core.js rvState; tests/statesrv.test.js); the tests and the replay tools call it as
+  // they like.
   const files = [
     ...fs.readdirSync(ROOT).filter(f => /\.(js|html)$/.test(f) && f !== 'core.js'),
     ...fs.readdirSync(path.join(ROOT, 'tools', 'sync', 'src')).map(f => path.join('tools', 'sync', 'src', f))
@@ -327,8 +330,10 @@ test('no game file and no part of the sheet script passes the switch', () => {
     /\bstate(Parts|Step|Eta|Chance)\b|\bst:\s*\{M\b|\bstate:\s*\{M\b/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))
   );
   assert.deepStrictEqual(bad, []);
-  const rules = fs.readFileSync(path.join(ROOT, 'core', 'rules.js'), 'utf8');
-  assert.ok(!/player state/i.test(rules), 'no rules version announces it: switching it on appends one (rule D5)');
+  // switched on by one rules version each (rule D5; docs/decisions/2026-12-08-player-state-switched-on.md), never by hand
+  ['coral', 'fish', 'seaslug'].forEach(s =>
+    assert.strictEqual(C.rvsOf(s).filter(e => e.state === true).length, 1, 'one rules version switches it on, ' + s)
+  );
 });
 
 // ---- The replay tool's own arithmetic, and the estimated numbers it committed.

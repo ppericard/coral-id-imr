@@ -232,6 +232,61 @@
    "keep": "best",
    "multi": true,
    "note": "455 px; a brain coral and a second colony"
+  },
+  "millepora-cand-746235919": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "millepora-cand-746235841": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "millepora-cand-746235706": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "millepora-cand-746235630": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "millepora-cand-746235682": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "millepora-cand-745205725": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "millepora-cand-745205735": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "note": "Feather stars among the plates"
+  },
+  "millepora-cand-745205715": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "millepora-cand-745205704": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }

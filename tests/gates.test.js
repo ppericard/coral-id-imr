@@ -65,7 +65,24 @@ const GATES = {
   // The load of an account by POST, its name and code in the body and never in a URL (sync.js loadPostOn, syncGet; Code.gs
   // loadPost_; REE-371): from the version that reads it; before, and with no version, the GET as before
   // (tests/loadpost.test.js runs both forms against the script).
-  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})()
+  LOADPOST_SHEET: (v, N) => fn('sync.js', 'const loadPostOn = ', '\n', 'loadPostOn', {sheetV: () => v, LOADPOST_SHEET: N})(),
+  // The player state's models (?stm=1, Code.gs STATE_MODEL_; sync.js stmOn, loadStm; model.js stateModels): asked only from
+  // the script that serves them, and only while a subject's rules switch the state on (tests/statesrv.test.js).
+  STATE_SHEET: (v, N) => fn('sync.js', 'const stmOn = ', '\n', 'stmOn', {sheetV: () => v, STATE_SHEET: N})(),
+  // The time block of each served model (M.t, REE-406 lane T4; core.js stateServed, model.js stateModels, admin.js SSTM):
+  // read only from a reply of the script that serves it; before, the models without it (tests/statesrv.test.js).
+  STATE_TIME_SHEET: (v, N) => {
+    assert.strictEqual(N, C.STATE_TIME_SHEET);
+    const models = fn('model.js', 'const stateModels = ', '\n', 'stateModels', {
+      pstm: () => ({v: v === undefined ? 0 : v, m: {coral: {v: 'm1', c: 0, t: {sigma: 0.5}}}}),
+      stateServed: C.stateServed
+    })();
+    return !!(models && models.coral && models.coral.t);
+  },
+  // A light save's photo memory entry by entry (sync.js dzDeep, core.js DZ_DEEP, dataPatch m): from the script that
+  // rebuilds it; before, and with no version, each record whole (tests/smsave.test.js holds the rest).
+  DZ_SM_SHEET: (v, N) =>
+    Array.isArray(fn('sync.js', 'const dzDeep = ', '\n', 'dzDeep', {sheetV: () => v, DZ_SM_SHEET: N, DZ_DEEP: C.DZ_DEEP})())
 };
 
 // The two patterns that find a gate still find one (the table and the ratchet below hold nothing to find otherwise).

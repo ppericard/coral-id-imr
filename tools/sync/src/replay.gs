@@ -68,12 +68,17 @@ function dataJson_(){
   return {gen: out, slate: slate.length ? slate : null, scale: scale.length ? scale : null};
 }
 // An Answers row as a replay row (core.js replayProgress): [player, time ms, shown, answered, right, mode, photos, e, th,
-// new photos, choices, null, seconds, null ... null, scoring at 22, null, Id at 24]; blank numbers are null. The seconds
-// (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js rtWeight); the scoring record (at core.js
-// LOG_SC, null without) has the replay score the answer with what the app scored it with (core.js scoreAnswer); the
-// answer's id (at core.js LOG_RID) has it count once (core.js replayProgress, REE-351).
+// new photos, choices, null, seconds, enlarged, null ... null, rank at 18, null ... null, scoring at 22, null, Id at 24];
+// blank numbers are null. The seconds (at 12, as in readAnswers rows) weigh a right answer's ability steps (core.js
+// rtWeight); the enlarging mark (at 13: the Enlarged cell, 1 or 0, null blank) and the rank asked (at 18: core.js
+// logRank, the Rank cell, else its subject's rank as readAnswers serves it) are what the game gives the player state's
+// time block (core.js scoreInputs zm, rk), so the replay reads its format cell and its mark as the game did (core.js
+// logRow builds the device's own rows alike); the scoring record (at core.js LOG_SC, null without) has the replay score
+// the answer with what the app scored it with (core.js scoreAnswer); the answer's id (at core.js LOG_RID) has it count
+// once (core.js replayProgress, REE-351).
 const numOrNull_ = x => x === '' || x == null || !isFinite(Number(x)) ? null : Number(x);
-const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), ...new Array(CORE_.LOG_SC - 13).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
+const markOrNull_ = x => (n => n === 0 || n === 1 ? n : null)(numOrNull_(x));
+const rowOf_ = (who, r) => [who, new Date(r[1]).getTime() || 0, String(r[2]), String(r[3]), Number(r[4]) ? 1 : 0, String(r[5]), String(r[6]), numOrNull_(r[8]), numOrNull_(r[9]), numOrNull_(r[10]), String(r[11] || ''), null, numOrNull_(r[12]), markOrNull_(r[13]), ...new Array(18 - 14).fill(null), CORE_.logRank(r[18], CORE_.rowSubject(r)), ...new Array(CORE_.LOG_SC - 19).fill(null), CORE_.scoreRec(r[SC_COL]), ...new Array(CORE_.LOG_RID - CORE_.LOG_SC - 1).fill(null), String(r[7] || '')];
 // A player's Answers rows with each id once (REE-351): the first row of an id in the tab's order is kept, a later one
 // left out (a tab that holds an id twice: a hand edit, a restore; the intake never writes one, newIds_); a row with no id
 // is kept. Every replay reads a player's rows through it (rplMine_, boardRpl_, boardWarm_), so its answers, its ids and
@@ -165,8 +170,36 @@ function rplMake_(who, mine, since, start, sid, g){
   // A subject with offsets (core.js SUBJECTS offsets): its pooled stats from the snapshot (statsServed_), else stats_;
   // another replays without. photos: the photos' time terms for an answer logged without its own (core.js replayProgress
   // photos, rtWeight ti; rules version 13).
-  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}))[who];
+  // The player state (core.js stateFor): under a rules version that switches it on (core.js rvState), the served model
+  // (STATE_MODEL_) with the subject's photo records (statePm_); none, and no replay, when they cannot be read then.
+  const sv = stateRpl_(sid);
+  if (sv === null) return null;
+  const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}, sv ? {state: sv} : {}))[who];
   return {rec: rep ? rep.P : {}};
+}
+// The replay's state option for subject sid under its rules in force (core.js stateFor): undefined while they do not
+// switch it on (the Elo, as before), null when they do and the photo records cannot be read (no replay then; the app
+// keeps its own and asks again). Every sheet replay under the state takes it (rplMake_: replay_ and the leaderboards'
+// boardWarm_; the admin's list, replayedAll_). The model's units are read in the form of the rows it replays (core.js stateModelsAsk with
+// idKept: the form answerRows_ brings every row to, idRowKept), the renaming an app's ?stm=1 gets in its own form, so a
+// row finds its unit's node whatever form the model is generated in (today the scheme's, every subject switched: the
+// same model).
+function stateRpl_(sid){
+  if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
+  const pm = statePm_(sid);
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
+}
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
+// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
+// (about 100 KB for the corals); null when it cannot be read.
+function statePm_(sid){
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
+  const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
+  if (!d) return null;
+  const pm = CORE_.statePhotoMap([d]);
+  try { cacheBigPut_(c, k, JSON.stringify(pm), 21600); } catch (e) {}
+  return pm;
 }
 // Writes the record at row at (0: a new row) of tab sh, in CHUNK-character parts.
 function rplPut_(sh, at, key, top, n, sinceCell, rec){
@@ -305,7 +338,7 @@ function subjRpl_(sid, force){
   const S = CORE_.subjectOf(sid), X = subjCur_(sid, force);
   if (!X || !(S.replayed && typeof S.replayed.gen === 'function')) return null;
   const c = CacheService.getScriptCache(), k = SGEN_ + ckey_(S) + ':' + X.fp, tk = STREE_ + ckey_(S) + ':' + X.fp, vk = SVAR_ + ckey_(S) + ':' + X.fp, hit = cacheBigGet_(c, k);
-  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) return JSON.parse(hit);
+  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) { try { return JSON.parse(hit); } catch (e) {} }  // unreadable: made again
   const files = (S.pool || {}).files || [], d = mainJson_(subjFile_(S));
   if (!d) return null;
   const cur = S.admin && S.admin.cur ? {[S.admin.cur]: {content: X.c}} : {content: X.c},

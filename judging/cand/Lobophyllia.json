@@ -891,6 +891,125 @@
    "quality": 3,
    "form": "M",
    "keep": "best"
+  },
+  "lobophyllia-cand-467756602": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "lobophyllia-cand-467756629": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Several other corals around the colony, a large pale one at bottom right"
+  },
+  "lobophyllia-cand-771850911": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "lobophyllia-cand-771850898": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "lobophyllia-cand-771850877": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt"
+  },
+  "lobophyllia-cand-772492874": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small rounded fleshy polyps in clumps: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772492873": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small rounded fleshy polyps in clumps: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772492846": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "genus",
+    "quality"
+   ],
+   "note": "Small rounded fleshy polyps, soft away from the centre: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772492834": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small rounded fleshy polyps: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772490038": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "lobophyllia-cand-772490044": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "lobophyllia-cand-772490011": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "lobophyllia-cand-772488946": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small dome with radiating lobes: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772488710": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Small dome with radiating lobes: check against Lobophyllia"
+  },
+  "lobophyllia-cand-772488942": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt"
   }
  }
 }

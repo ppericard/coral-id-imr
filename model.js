@@ -600,7 +600,8 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
   const first = shownOf(k0 === null ? {} : obs[k0]);
   if (!alt || !top) return first;
   // The other offers of this question (alt of them at most): other observations by the same weights, each drawn once, after
-  // the first so the first is the one draw's own on a seed. alts lists them all, the first included.
+  // the first so the first is the one draw's own on a seed. alts lists them all, the first included; gen, the generator's
+  // record of them (genRec), what a reading of the answers weighs them by.
   const alts = [first],
     took = new Set([k0]);
   for (let i = 0; i < alt && keys.some(k => sc[k] > 0 && !took.has(k)); i++) {
@@ -608,7 +609,44 @@ function photoSet(n, skip, shift = 0, k = 4, f = '', keep = null, alt = 0) {
     took.add(k);
     alts.push(shownOf(obs[k]));
   }
-  return {...first, alts};
+  return {...first, alts, gen: genRec(keys, sc, [...took], mem, calQ)};
+}
+// The offer generator's version (the record's gv): raised by one whenever the way photoSet samples a question's offers
+// changes (the weights sc, the draws without replacement), or what the record says of it, so a reading never mixes two
+// generators' chances.
+const GEN_V = 1;
+// An observation's tag in the record (ob): 5 characters of a hash of its key (p.o, else p.f), which a reader matches against
+// the unit's observations (tools/studies/ree395/selrecord.js) instead of the key itself (an iNaturalist URL).
+const obsTag = k => hash53(String(k)).slice(-5).padStart(5, '0');
+// The generator's record of a question's offers (photoSet; logged as the record's g, core.js genPack): gv its version, ob the
+// offers' observations (obsTag), in the order drawn, the first the one draw's own; si each one's share of the weight still
+// left when it was drawn (its weight sc, given the question's single-view and calibration coins, over the weights of the
+// observations not yet drawn), its chance to be drawn then: each draw takes an offer by its weight among those left, so
+// the chance of the offers in their order is the product of these factors, and in any order follows from them
+// (tools/studies/ree395/selrecord.js setChance), offline. Each factor is rounded on its own (4 significant digits), so
+// none divides by a remainder the rounding of the others swamps near the pool's end (Codex on #1830, comment
+// 4831461931: shares of the whole .75, .24, .0092 read the third offer's chance 0.92 for 1); mb each one's photo memory
+// for this player, its colony's bucket (core.js memBucket: 0 never shown, 1 shown and never right, 2 right once, 3 right
+// twice or more), one digit an offer; cq 1 on a calibration question (rule L3's exploring share, CAL.RATE). One pass over the weights: it runs on every
+// question the bracket builds, the Wrasses' 3,800 photos included (Codex on #1830: the inclusion chances, every ordered
+// pair of observations, cost about 200 ms there).
+function genRec(keys, sc, took, mem, calQ) {
+  let W = 0;
+  for (const k of keys) if (sc[k] > 0) W += sc[k];
+  // the weight left before each draw: W less the offers drawn before it (at least the offer's own, against round-off)
+  const wk = k => Math.max(0, sc[k] || 0),
+    si = [];
+  for (const k of took) {
+    si.push(Number((wk(k) / Math.max(W, wk(k))).toPrecision(4)));
+    W -= wk(k);
+  }
+  return {
+    gv: GEN_V,
+    ob: took.map(obsTag),
+    si: si[0] > 0 ? si : undefined,
+    mb: took.map(k => memBucket(mem[k])).join(''),
+    cq: calQ ? 1 : undefined
+  };
 }
 // Whether photoSet(n) shows a photo, told without drawing one (app.js pool asks it of every unit several times a
 // question, and a draw costs a millisecond or more on a big fish family): photoSet shows one exactly when some photo of
@@ -2421,7 +2459,8 @@ const bracketAim = () => {
   const A = shadowAim();
   return {...A, Ts: A.Tp};
 };
-// The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket}.
+// The offer served among the chances ps: {i: its index, fb: '' in a bracket, else why not, ph: H's chance in a bracket, L
+// and H the two offers it mixes}.
 // rnd: the game's random numbers (one read, in a bracket only). One pass, plain reads: it runs on every question.
 const bracketPick = (ps, T, Ts, rnd = Math.random) => {
   // L, H: the nearest offer in the band below Ts, and at or above it; top, low: the likeliest and the least likely of all
@@ -2444,10 +2483,20 @@ const bracketPick = (ps, T, Ts, rnd = Math.random) => {
   }
   if (L >= 0 && H >= 0) {
     const ph = (Ts - ps[L]) / (ps[H] - ps[L]);
-    return {i: rnd() < ph ? H : L, fb: '', ph};
+    return {i: rnd() < ph ? H : L, fb: '', ph, L, H};
   }
   if (L >= 0 || H >= 0) return {i: L >= 0 ? L : H, fb: 'one'};
   return below && above ? {i: top, fb: 'gap'} : below ? {i: top, fb: 'hard'} : {i: low, fb: 'easy'};
+};
+// Each of n offers' chance to be served given the set, from the pick pk (bracketPick): in a bracket, H's ph and L's 1 - ph;
+// otherwise 1 for the offer picked, which no random number chose. The record's sv.
+const servedChances = (n, pk) => {
+  const sv = new Array(n).fill(0);
+  if (pk.fb === '') {
+    sv[pk.H] = pk.ph;
+    sv[pk.L] = 1 - pk.ph;
+  } else sv[pk.i] = 1;
+  return sv;
 };
 // Whether an Again or a duel is served on its pick: unless all its offers are under the band (fb hard), the case the
 // bracket is there for. One whose offers are all above the band is served as the ordinary draw would serve it (the least
@@ -2527,6 +2576,41 @@ let PFMT = fmtsOf(store.get('reefid-photo-stats', {}));
 // format at 0 (the app's own expectation before any fit, core.js FMT), never with a coral offset.
 const PFMT0 = Object.freeze({});
 const pfmt = () => (SUBJ.offsets ? PFMT : PFMT0);
+// The player state's served models (core.js STATE_SHEET; docs/LEARNING.md "The player state", its switch): {v: the reply's
+// script version, m: {subject: model}} from the sheet's ?stm=1 reply (sync.js loadStm), kept on the device (STM_KEY);
+// null before any such reply. Read from the kept copy at its first use (pstm), then set by each reply.
+const STM_KEY = 'reefid-state-models';
+const pstmOf = x => (x && typeof x === 'object' && x.m && typeof x.m === 'object' ? {v: Number(x.v) || 0, m: x.m} : null);
+let PSTM;
+const pstm = () => (PSTM === undefined ? (PSTM = pstmOf(store.get(STM_KEY, null))) : PSTM);
+// Every subject's model, from a script that serves it (STATE_SHEET, rule D4), its time block (M.t) only from the script
+// that serves that (STATE_TIME_SHEET: core.js stateServed); null otherwise.
+const stateModels = () => (x => (x ? stateServed(x.m, x.v) : null))(pstm());
+// The model the subject on screen scores with: only while its rules switch the state on (core.js stateOn) and the model
+// came from a script that serves it and is the fit its rules version names (core.js stateModelOf); null otherwise, and the
+// game scores with the Elo as before.
+const stateM = (S = SUBJ) => {
+  if (!S || !stateOn(S.id)) return null;
+  const M = stateModelOf(S.id, rvOf(S.id), stateModels());
+  return M && typeof M === 'object' && M.p && typeof M.c === 'number' ? M : null;
+};
+// The state's inputs of a question (core.js scoreInputs model.state, stateQuestion): x as scoreInputs has it (t, mq,
+// chs, seen); the first-launch answer in force (startEff) sets where a new player's root starts. null while off.
+const stateQ = x => {
+  const M = stateM();
+  return M ? stateQuestion(M, x.t, fmtOf(x.mq, (x.chs || []).length), x.seen, startEff(startOf()) || '') : null;
+};
+// The subject's photo records as a replay under the state reads them (core.js statePhotoMap; sync.js replayAdopt).
+const statePm = () =>
+  statePhotoMap([DATA && DATA.gen, DATA && (DATA.x || {}).gen, typeof TREEU !== 'undefined' && TREEU ? TREEU.gen : null]);
+// The readers' scale of the subject's level shown (core.js eloShow): the global level's own (sc, written by the state's
+// answers) when it has one; while the state is on for the subject, the served model's (another player's level on a
+// board); else none, today's display.
+const eloSc = (G, S = SUBJ) => {
+  if (G && Array.isArray(G.sc)) return G.sc;
+  const M = stateM(S);
+  return M ? stateSc(M) : null;
+};
 // Progress saved before the photo memory, recalculated once and silently (core.js memRecalc): every genus record not
 // marked yet (s.pm), at load, after each pull of the synced progress (sync.js mergeSaved), and in quiz.js answer before a
 // record's first answer. Saved and synced when it changed anything.
