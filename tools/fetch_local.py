@@ -258,21 +258,24 @@ def confirmed_line(o):
     if not isinstance(o, dict):
         return []
     ids = [i for i in (o.get('identifications') or []) if isinstance(i, dict) and i.get('current') is not False]
-    people = {}
+    people = {}  # one current identification per person: (its line, chosen from the vision suggestion)
     for i in ids:
         c = chain(i.get('taxon'))
         if i.get('current') is True and who(i) and c:
-            people.setdefault(who(i), c)
-    cands = [chain(o.get('taxon'))] if o.get('quality_grade') == 'research' else []
+            people.setdefault(who(i), (c, i.get('vision') is True))
+    cands = [(chain(o.get('taxon')), False)] if o.get('quality_grade') == 'research' else []  # (line, by vision alone)
     P = list(people.items())
-    cands += [common(a[1], b[1]) for k, a in enumerate(P) for b in P[k + 1:]]
-    for w, e in P:
+    cands += [(common(a[1][0], b[1][0]), a[1][1] and b[1][1]) for k, a in enumerate(P) for b in P[k + 1:]]
+    ex = []
+    for w, (e, _) in P:
         if w in EXPERTS:
             # an identification taken from iNaturalist's computer-vision suggestion (vision: true) never blocks the expert;
             # one made without it, or that does not say (vision absent), does
             others = [chain(i.get('taxon')) for i in ids if who(i) != w and i.get('vision') is not True]
-            cands.append(e[:next((n for n in range(len(e), 0, -1) if all(x and on_line(x, e[:n]) for x in others)), 0)])
-    cands = [c for c in cands if c]
+            ex.append(e[:next((n for n in range(len(e), 0, -1) if all(x and on_line(x, e[:n]) for x in others)), 0)])
+    # A line two people confirm by the vision suggestion alone never overrides the expert's: off his line, it is left
+    # out (Pierre, 2026-12-09 13:18: the expert wins over vision-based disagreements, whatever their number).
+    cands = [c for c, v in cands if c and not (v and any(x and not on_line(c, x) for x in ex))] + [x for x in ex if x]
     if not cands:
         return []
     best = max(cands, key=len)

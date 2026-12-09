@@ -31,7 +31,8 @@ As built (`tools/fetch_local.py` `confirmed_line`, the one rule of every subject
 observation when it is Research Grade at it, or at least two people's current identifications are at it or below it,
 or the trusted expert's (`EXPERTS`) current identification is at it or below it with no current identification off
 its line, an identification chosen from the vision suggestion aside (one that does not say how it was made blocks:
-the rule stays strict). Each photo record carries `ct`, the deepest confirmed taxon along its `t`'s line (`ct_of`); the player
+the rule stays strict); nor does a line that two people confirm by the vision suggestion alone override his, whatever
+their number. Each photo record carries `ct`, the deepest confirmed taxon along its `t`'s line (`ct_of`); the player
 state reads the photo down to `ct` and leaves every level below it unread. Pierre's own identification alone is one
 person's; his observation still enters the game at its unit (rule P1): that is the floor the game's acceptance
 guarantees, and a record without `ct` reads nothing beyond it. Missing data confirms nothing. The integrator's calls,

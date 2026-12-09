@@ -25,6 +25,8 @@ const T = {
   por: {id: 20, name: 'Porites', ancestor_ids: [1, 2, 20]}
 };
 const id = (login, t, current = true) => ({current, user: {login}, taxon: T[t]});
+// an identification chosen from iNaturalist's computer-vision suggestion
+const vid = (login, t) => ({...id(login, t), vision: true});
 const ob = (grade, taxon, ids) => ({quality_grade: grade, taxon: T[taxon], identifications: ids});
 
 test('ct_of: the deepest taxon confirmed along the record’s line, at every rank; Pierre alone is one person', () => {
@@ -93,7 +95,14 @@ test('the coral acceptance reads the same rule: the genus confirmed on the obser
     [ob('needs_id', 'flo', [id('thamnasteroid', 'flo')]), true], // the expert alone
     [ob('needs_id', 'flo', [id('thamnasteroid', 'flo'), id('b', 'por')]), false], // confirmed only at the order
     [ob('needs_id', 'flo', [id('someone', 'flo')]), false], // one person
-    [ob('needs_id', 'gen', [id('a', 'gen'), id('b', 'gen')]), true] // at the genus itself
+    [ob('needs_id', 'gen', [id('a', 'gen'), id('b', 'gen')]), true], // at the genus itself
+    // the expert against two people who chose another genus from the vision suggestion: his identification wins
+    // (Pierre, 2026-12-09 13:18), whatever their number (Codex review of #1850)
+    [ob('needs_id', 'flo', [id('thamnasteroid', 'flo'), vid('b', 'por'), vid('c', 'por')]), true],
+    // ... against two people who chose it themselves: blocked
+    [ob('needs_id', 'flo', [id('thamnasteroid', 'flo'), id('b', 'por'), id('c', 'por')]), false],
+    // ... against one of each: a person disagrees, blocked
+    [ob('needs_id', 'flo', [id('thamnasteroid', 'flo'), id('b', 'por'), vid('c', 'por')]), false]
   ];
   const got = py(`import fetch_local as fl
 print(json.dumps([fl.ph_ok(o, 10) for o, _ in json.loads(${JSON.stringify(JSON.stringify(cases))})]))`);
@@ -101,6 +110,9 @@ print(json.dumps([fl.ph_ok(o, 10) for o, _ in json.loads(${JSON.stringify(JSON.s
     got,
     cases.map(c => c[1])
   );
+  const ct = py(`import fetch_local as fl
+print(json.dumps([fl.ct_of(o, 'Acropora florida', {2: 'Scleractinia'}) for o, _ in json.loads(${JSON.stringify(JSON.stringify(cases.slice(-3)))})]))`);
+  assert.deepStrictEqual(ct, ['Acropora florida', 'Scleractinia', 'Scleractinia'], 'the photo read down to the same taxon');
 });
 
 test('confirm: ct set from the observation asked by id, right after t, the former cs dropped; an ancestor named by /v2/taxa', () => {
