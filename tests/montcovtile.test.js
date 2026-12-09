@@ -427,11 +427,11 @@ test('the Gap column and autoRun share one plan and one room (no second copy)', 
   const plan = fnOf('autoPlan'),
     run = fnOf('autoRun'),
     after = fnOf('covAfter');
-  assert.match(plan, /autoTake\(p, idx\[p\.f\],[^\n]*checks\);/, 'autoPlan takes through autoTake');
-  assert.match(run, /autoPlan\(\)/, 'autoRun plans with autoPlan, no Check counted');
+  assert.match(plan, /autoTake\(p, idx\[p\.f\],[^\n]*cellView\(n, \{vg: v\}\)\);/, 'autoPlan takes through autoTake');
+  assert.match(run, /autoPlan\(\)/, 'autoRun plans with autoPlan, a waiting Check applied once it finds room');
   assert.match(run, /viewRoom\(\)/, 'autoRun fills the cells through viewRoom');
   assert.doesNotMatch(run, /autoSure\(|room\[k\]|capOf\(/, 'autoRun keeps no filter or room of its own');
-  assert.match(after, /autoPlan\(true\)/, 'the Gap column: the same plan, a waiting Check counted');
+  assert.match(after, /autoPlan\(\)/, 'the Gap column: the same plan, a waiting Check counted');
   assert.match(after, /viewRoom\(\)/, 'the Gap column: the same room and cap');
   assert.match(
     fnOf('viewRoom'),
@@ -478,7 +478,7 @@ test('the corals: the gap after the sure adds, run on autoPlan, viewRoom and cov
       rejected: f => f === 'g5',
       entry: () => ({}),
       cellView: (n, p) => p.vg,
-      aIdx: () => ({g4: {d: {check: true}}}),
+      aIdx: () => ({g4: {d: AS.autoParse('?ac2B')}}),
       GX: () => ({}),
       viewOf: (n, p) => p.base,
       ...AS
