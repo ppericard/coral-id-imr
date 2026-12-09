@@ -159,6 +159,15 @@
       msg: null,
       state: true,
       sv: 'mcq3aw4'
+    },
+    {
+      v: 20,
+      at: '2026-12-09',
+      why: "A photo's species counts only when confirmed (REE-395; docs/decisions/2026-12-09-species-counts-when-confirmed.md): the player state's species level reads a photo's species only when its record carries cs: 1 (Research Grade, two people, or the trusted expert; core.js stateTaxon), else the question reads its genus alone; the same served model (sv). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'mcq3aw4'
     }
   ];
   const RV = RVS[RVS.length - 1].v;
