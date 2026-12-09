@@ -56,6 +56,73 @@
     "genus"
    ],
    "note": "A small young colony with wide valleys"
+  },
+  "oulophyllia-cand-746238108": {
+   "view": "medium",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "oulophyllia-cand-746238115": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best",
+   "note": "Dead top of the colony covered in algae; the live sides read well"
+  },
+  "oulophyllia-cand-746238082": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "oulophyllia-cand-746238070": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "oulophyllia-cand-771874345": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "oulophyllia-cand-771874354": {
+   "view": "medium",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "oulophyllia-cand-771874364": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "oulophyllia-cand-771849840": {
+   "view": "medium",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "oulophyllia-cand-771849743": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best"
+  },
+  "oulophyllia-cand-771849846": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "oulophyllia-cand-771849828": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }

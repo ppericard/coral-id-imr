@@ -375,6 +375,73 @@
     0.85,
     0.85
    ]
+  },
+  "echinopora-cand-771873353": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Other corals fill the right and lower edges"
+  },
+  "echinopora-cand-771873368": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Crowded scene: sponges and other plate corals among the plates"
+  },
+  "echinopora-cand-771873364": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "echinopora-cand-771851551": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Polyps out over a lumpy plate: corallites hidden, check Echinopora against Montipora"
+  },
+  "echinopora-cand-771851546": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt",
+   "unsure": [
+    "genus",
+    "form"
+   ],
+   "note": "Polyps out, algae over part: check Echinopora against Montipora; plating or encrusting"
+  },
+  "echinopora-cand-771851570": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Polyps out over bumps: corallites hidden, check Echinopora against Montipora"
+  },
+  "echinopora-cand-771851574": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "genus"
+   ],
+   "note": "Polyp tentacles cover the corallites: check Echinopora"
   }
  }
 }

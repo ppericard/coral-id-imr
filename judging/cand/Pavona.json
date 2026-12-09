@@ -213,6 +213,112 @@
     "quality"
    ],
    "note": "Small dark patch with blue polyps among sponges; genus not readable"
+  },
+  "pavona-cand-745204906": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best"
+  },
+  "pavona-cand-745204890": {
+   "view": "macro",
+   "quality": 3,
+   "form": "S",
+   "keep": "best"
+  },
+  "pavona-cand-771873954": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771873972": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771873989": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771873948": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best"
+  },
+  "pavona-cand-771873924": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best"
+  },
+  "pavona-cand-771873943": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "pavona-cand-771850305": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771850318": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "multi"
+   ],
+   "note": "Other corals around the fronds at the edges"
+  },
+  "pavona-cand-771850331": {
+   "view": "macro",
+   "quality": 3,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771850225": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771850191": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-771850223": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-772489862": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-772489850": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
+  },
+  "pavona-cand-772489823": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
   }
  }
 }

@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 279 (2026-12-08). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 280 (2026-12-09). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 279;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 280;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -350,10 +350,10 @@ function lock_(ms){ const l = LockService.getScriptLock(); if (!l.tryLock(ms || 
 // script's), Weight (how many calls the row stands for). Never a name, code, device, answer id or answer content (rules
 // D2, D7: nothing to clean when an account goes). Measured: the whole-tab reads of Answers (logRows_: answerRows_, the
 // admin's readAnswers) and of its Id column (freshAnswers_, logAnswers_), the photo stats' build (stats_, a cache miss),
-// every player's saved data (datas_), the leaderboard's replays (boardWarm_), and as a whole a completed save, an
-// anonymous send that logged, a load, a public stats request, the admin's readAnswers and each run of the 15-minute
-// trigger (autoUpdate). Sampled per request (timStart_): 1 request in TIM.EVERY (1 trigger run in TIM.EVERY_TRIGGER)
-// keeps every row it measures, at that weight; any other keeps only an operation slower than TIM.SLOW (a trigger run
+// every player's saved data (datas_), the leaderboard's replays (boardWarm_), each admin request's token check (gate_),
+// and as a whole a completed save, an anonymous send that logged, a load, a public stats request, the admin's
+// readAnswers, readStats (the photo ratings) and player list, and each run of the 15-minute trigger (autoUpdate).
+// Sampled per request (timStart_): 1 request in TIM.EVERY (1 trigger run in TIM.EVERY_TRIGGER) keeps every row it measures, at that weight; any other keeps only an operation slower than TIM.SLOW (a trigger run
 // TIM.SLOW_TRIGGER), at weight 1. The rows wait in memory (TIM_) and are written at the very end of the request (timEnd_,
 // from doGet / doPost's finally and autoUpdate's), after every script lock is released, one appendRow each (atomic: two
 // requests ending together never write over each other), inside try/catch: a failure loses the rows, never the reply.
@@ -570,6 +570,7 @@ function doPost_(e){
     const who = gate_(p.token, 'players', p.readLive ? 'readLive' : p.readStats ? 'readStats' : 'readAnswers');  // roles (gate_)
     if (!who) return json_({ok: false, error: 'token'});
     if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = 'admin answers';  // timed (timEnd_)
+    else if (p.readStats && !p.readLive) TIM_.op = 'admin stats';  // the photo ratings, timed (timEnd_)
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
     return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
   }
@@ -921,9 +922,15 @@ function answerRows_(){
   ROWS_LAST_ = sh ? sh.getLastRow() : 0;
   // protoRow_: never a row with a reserved word; each row's units in the form the sheet keeps its subject in (core.js
   // idRowKept: a row logged before a subject was switched is read as the scheme's), so every reader sees one form
-  ROWS_ALL_ = sh ? logRows_(sh, READ_W).filter(r => !protoRow_(r)).map(CORE_.idRowKept) : [];
+  ROWS_RAW_ = sh ? logRows_(sh, READ_W) : [];
+  ROWS_ALL_ = ROWS_RAW_.filter(r => !protoRow_(r)).map(CORE_.idRowKept);
   return ROWS_ = ROWS_ALL_.filter(replayed_);
 }
+// The same read of the tab as it is (logRows_ READ_W: every row, no row left out, nothing respelled), for the admin's
+// player list (usersDo_), which counts every row it holds as the tab has it: one read of Answers a request, not two (REE-411).
+// Read with answerRows_ and dropped with it (ROWS_); idRowKept copies the rows it respells, so these stay as read.
+let ROWS_RAW_ = [];
+function answerLog_(){ answerRows_(); return ROWS_RAW_; }
 // The rows of another subject the sheet replays (core.js replayedSubjects: fish), from the same read of the tab
 // (answerRows_), dropped with it; never a surprise card's answer.
 let ROWS_ALL_ = [], SROWS_ = {of: null};
@@ -1283,7 +1290,7 @@ function subjRpl_(sid, force){
   const S = CORE_.subjectOf(sid), X = subjCur_(sid, force);
   if (!X || !(S.replayed && typeof S.replayed.gen === 'function')) return null;
   const c = CacheService.getScriptCache(), k = SGEN_ + ckey_(S) + ':' + X.fp, tk = STREE_ + ckey_(S) + ':' + X.fp, vk = SVAR_ + ckey_(S) + ':' + X.fp, hit = cacheBigGet_(c, k);
-  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) return JSON.parse(hit);
+  if (hit && (!subjTreeOn_(S) || cacheBigGet_(c, tk)) && (!subjVarOn_(S) || subjVarGet_(c, vk))) { try { return JSON.parse(hit); } catch (e) {} }  // unreadable: made again
   const files = (S.pool || {}).files || [], d = mainJson_(subjFile_(S));
   if (!d) return null;
   const cur = S.admin && S.admin.cur ? {[S.admin.cur]: {content: X.c}} : {content: X.c},
@@ -1636,14 +1643,18 @@ function statsOut_(S){
 // folds a few rows at a time (statsServed_, statsFold_) and comes here only while there is none.
 // sid: the subject whose answers are rated (statsSid_: the corals by default), each with the same rules over its own
 // rows (subjRows_) and its own cache (statsKey17_).
+// Cached 10 minutes (statsKey17_), in parts (cacheBigPut_: the corals' result is over the cache's 100 KB a value), under
+// the stamp of the log it was made from (statsStamp_): a hit is taken only while the Answers tab has the same last row
+// and the same mark of its last rewrite (STATS.DIRTY), so an answer saved, a row moved or deleted, or a one-shot rewrite
+// is never served stale; a delete, merge, archive or a change of who is left out drops it too (rosterChanged_, anonDelete).
 function stats_(read, sid){
   sid = statsSid_(sid);
-  const cache = CacheService.getScriptCache(), hit = cache.get(statsKey17_(sid));
-  if (hit) { const v = JSON.parse(hit); if (!read || v.chk) return v; }
-  const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   // Every map keyed by a photo, unit or name has no prototype (Object.create(null)), so an id
   // such as constructor or __proto__ logged before word_ refused them is an entry like any other, never an inherited one.
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
+  const cache = CacheService.getScriptCache(), mark = statsMark_(), hit = statsHit_(cache, sid, statsStamp_(sh ? sh.getLastRow() : 0, mark));
+  if (hit) { let v = null; try { v = JSON.parse(hit); } catch (e) {} if (v && (!read || v.chk)) return v; }  // unreadable: made again
+  const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart
   if (!sh || sh.getLastRow() < 2) return out;
   // One player whatever the capitalisation of the name (find_ and hash_ match names case-blind; aid_ lowercases too).
   const rows = subjRows_(sid).filter(r => r[0]), M = rows.map((r, i) => statsMini_(r, i, lc_(r[0]))).sort(statsOrder_);
@@ -1662,9 +1673,17 @@ function stats_(read, sid){
   // The answers a deleted account left ("~deleted <id>") rate the photos, never a player: no ability for them.
   const arch = archivedSet_();  // an archive's answers rate the photos, never a player either
   Object.keys(S.R).forEach(n => { if (n.indexOf('~deleted ') !== 0 && !arch.has(n)) out.ras[aid_(n, salt)] = [Math.round(S.R[n][0] * 100) / 100, S.R[n][1]]; });
-  try { cache.put(statsKey17_(sid), JSON.stringify(out), 600); } catch (err) {}  // too big for the cache: computed each time
+  // Stamped with the rows it read (ROWS_LAST_: answerRows_) and the mark read before them: a rewrite meanwhile misses.
+  try { cacheBigPut_(cache, statsKey17_(sid), statsStamp_(ROWS_LAST_, mark) + JSON.stringify(out), STATS.OWN_TTL); } catch (err) {}
   tim_('stats build', t0, rows.length, LOG.length);
   return out;
+}
+// stats_'s cache: its value is the stamp (the Answers tab's last row and the rewrite mark, then a newline) and the
+// JSON; the JSON only when the stamp is the log's now, else null (a value from before the stamp has none: missed too).
+const statsMark_ = () => { try { return String(PropertiesService.getScriptProperties().getProperty(STATS.DIRTY) || ''); } catch (e) { return '?' + Math.random(); } };
+const statsStamp_ = (last, mark) => last + ':' + mark + '\n';
+function statsHit_(c, sid, stamp){
+  try { const v = cacheBigGet_(c, statsKey17_(sid)); return v && v.indexOf(stamp) === 0 ? v.slice(stamp.length) : null; } catch (e) { return null; }
 }
 
 // The pooled stats built incrementally (docs/ARCHITECTURE.md "Progress sync (Google Sheet)"): the photo stats the app
@@ -1701,7 +1720,7 @@ function stats_(read, sid){
 // the admin part, each player's ability by admin id and the answers left out, written by the same run), the replays
 // (rplMake_, replayedAll_: statsServed_). Row 4 holds admin ids only, never a name (rule D2), and is blanked with rows 2
 // and 3 (statsDirty_, rule D7).
-const STATS = {TAB: 'Stats', HEAD: ['Part', 'Version', 'Updated', 'Rows', 'Roster', 'Note', 'Data'], FMT: 4, LAG: 864e5, ROWS: 2000, RUN_ROWS: 30000, BUDGET: 60000, UNTIL: 240000, AGE: 36e5, TTL: 1200, LOCK_MS: 10000, PROP: 'STATS_FOLD', DIRTY: 'STATS_DIRTY', ON: true};
+const STATS = {TAB: 'Stats', HEAD: ['Part', 'Version', 'Updated', 'Rows', 'Roster', 'Note', 'Data'], FMT: 4, LAG: 864e5, ROWS: 2000, RUN_ROWS: 30000, BUDGET: 60000, UNTIL: 240000, AGE: 36e5, TTL: 1200, OWN_TTL: 600, LOCK_MS: 10000, PROP: 'STATS_FOLD', DIRTY: 'STATS_DIRTY', ON: true};
 const STATS_DATA = STATS.HEAD.length - 1;  // the first chunk's index (column G)
 // The subjects with pooled stats (those with game photos), and the one a request or a call names: the corals when it
 // names none or one without photos.
@@ -2314,8 +2333,9 @@ const auditOf_ = out => (out && out.ok ? 'ok' : String(out && out.error || 'erro
 // The one gate of every privileged endpoint: the caller if can_ lets them use this right in this scope, else null, the
 // refusal audited (capped). Not under the script lock: a flood of refusals never holds up the players' saves.
 function gate_(token, right, action, scope){
-  const who = caller_(token), sc = scope || INST_SCOPE_;
-  if (can_(who, right, sc)) return who;
+  const t0 = Date.now(), who = caller_(token), sc = scope || INST_SCOPE_, ok = can_(who, right, sc);
+  tim_('token check', t0, '', '');  // who the caller is and their right (caller_, can_), the Timings tab
+  if (ok) return who;
   if (!over_('auditdeny', AUDIT.DENY)) audit_(who ? who.id : '', action, sc, 'denied', '');
   return null;
 }
@@ -4780,6 +4800,7 @@ function users_(p){
     : act === 'groupMake' ? !!(p.groupMake && Array.isArray(p.groupMake.rights) && p.groupMake.rights.length) : act === 'groupEdit' && p.rights !== undefined;
   const who = gate_(p.token, rights ? 'grant' : 'players', act);
   if (!who) return {ok: false, error: 'token'};
+  if (act === 'users') TIM_.op = 'admin users';  // the player list, timed as a whole (timEnd_)
   if (act === 'users' || act === 'userData' || act === 'mergePlan') return usersDo_(p, who);
   const id = x => auid_(String(x || '')), m = p.userMerge || {};  // an account by its audit id, read before the change
   const target = act === 'userBoard' ? id(p.userBoard) : act === 'userStart' ? id(p.userStart) : act === 'userDelete' ? id(p.userDelete)
@@ -5027,8 +5048,9 @@ function usersDo_(p, who){
       review: String(r[5] || ''), board: r[9] === '' ? 1 : Number(r[9]), answers: 0, right: 0, first: 0, last: 0, days: 0, modes: {}, recent: [0, 0], mix: [], reports: 0, size: String(r[7] || '').length};
     out.users.push(u); by[lc_(u.name)] = u; dcol[lc_(u.name)] = String(r[7] || ''); hh[lc_(u.name)] = String(r[6]);
   });
-  // The replayed subject's answers (the corals'): its mix-ups name its genera.
-  const an = ss.getSheetByName('Answers'), days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = an && an.getLastRow() > 1 ? logRows_(an, SUBJ_COL + 1) : [];
+  // The replayed subject's answers (the corals'): its mix-ups name its genera. The tab is read once a request
+  // (answerLog_), the read the players' replays below take too (replayedAll_: answerRows_).
+  const days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = answerLog_();
   all.filter(replayed_).forEach(r => {
     const u = by[lc_(r[0])]; if (!u) { const a = arch[lc_(r[0])]; if (a) a.answers++; return; }
     const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = String(r[5]).split('|')[0] || '?', k = lc_(u.name);
@@ -5101,25 +5123,35 @@ function pools_(only, ups){
   return out;
 }
 // A value over the script cache's 100 KB a value (Apps Script CacheService) is put in parts of CACHE_PART
-// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i, then k as '#<parts>'; one part gone and it is
-// read as missing (null), so the caller builds it again. A short value is put as it is (a value never starts with '#').
+// characters (at most 3 bytes each in UTF-8: under 100 KB), k + '#' + i + '@' + g, then k as '#<parts>@<g>'. g, the
+// write's own generation, is new at each put: two requests writing the same key at once, or a reader between a write's
+// parts and its header, never make one value of two writes' parts (REE-411, Codex on #1847): a reader takes the header's
+// generation's parts or nothing. One part gone and it is read as missing (null), so the caller builds it again; a header
+// without a generation (a script before) is missing too. Once the new header is in, the parts the old one named are
+// removed (a reader still on them then misses). A short value is put as it is (a value never starts with '#').
 const CACHE_PART = 32000;
+const cacheBigKeys_ = (k, h) => { const m = /^#(\d+)@([0-9a-z]+)$/.exec(String(h || '')); return m ? Array.from({length: Number(m[1])}, (_, i) => k + '#' + i + '@' + m[2]) : []; };
 function cacheBigPut_(c, k, v, ttl){
-  if (v.length <= CACHE_PART) { c.put(k, v, ttl); return; }
-  const parts = {};
-  let n = 0;
-  for (let i = 0, j = 0; i < v.length; i = j) {
-    j = Math.min(v.length, i + CACHE_PART);
-    if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
-    parts[k + '#' + n++] = v.slice(i, j);
+  let old = [];
+  try { old = cacheBigKeys_(k, c.get(k)); } catch (e) {}
+  if (v.length <= CACHE_PART) c.put(k, v, ttl);
+  else {
+    const parts = {}, g = Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+    let n = 0;
+    for (let i = 0, j = 0; i < v.length; i = j) {
+      j = Math.min(v.length, i + CACHE_PART);
+      if (j < v.length && /[\ud800-\udbff]/.test(v.charAt(j - 1))) j--;  // never a character cut in two
+      parts[k + '#' + n++ + '@' + g] = v.slice(i, j);
+    }
+    c.putAll(parts, ttl);
+    c.put(k, '#' + n + '@' + g, ttl);  // last: a reader never takes the parts before they are all in
   }
-  c.putAll(parts, ttl);
-  c.put(k, '#' + n, ttl);  // last: a reader never takes the parts before they are all in
+  if (old.length) try { c.removeAll(old); } catch (e) {}
 }
 function cacheBigGet_(c, k){
   const v = c.get(k);
   if (!v || v.charAt(0) !== '#') return v;
-  const keys = Array.from({length: Number(v.slice(1)) || 0}, (_, i) => k + '#' + i), got = keys.length ? c.getAll(keys) : {};
+  const keys = cacheBigKeys_(k, v), got = keys.length ? c.getAll(keys) : {};
   return keys.length && keys.every(x => typeof got[x] === 'string') ? keys.map(x => got[x]).join('') : null;
 }
 // A subject's units above the ones its pool holds, from its first pool file: fish.json's genera (g:Chromis) and

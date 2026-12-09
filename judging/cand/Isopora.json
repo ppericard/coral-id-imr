@@ -301,6 +301,64 @@
    "form": "S",
    "keep": "best",
    "note": "Plate corals around"
+  },
+  "isopora-cand-771850421": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best"
+  },
+  "isopora-cand-771850426": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "alt",
+   "unsure": [
+    "multi"
+   ],
+   "note": "A branching Acropora sits above the colony"
+  },
+  "isopora-cand-771850441": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best"
+  },
+  "isopora-cand-771850458": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "isopora-cand-772491229": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt"
+  },
+  "isopora-cand-772491385": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "isopora-cand-772491136": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "isopora-cand-772491123": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
+  },
+  "isopora-cand-772491074": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
   }
  }
 }

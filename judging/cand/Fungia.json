@@ -302,6 +302,42 @@
    "form": "U",
    "keep": "best",
    "note": "On sand; murky"
+  },
+  "fungia-cand-771873745": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "fungia-cand-771873755": {
+   "view": "macro",
+   "quality": 2,
+   "form": "U",
+   "keep": "best"
+  },
+  "fungia-cand-771873763": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "fungia-cand-771852295": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "fungia-cand-771850782": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt"
+  },
+  "fungia-cand-771850748": {
+   "view": "macro",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
   }
  }
 }

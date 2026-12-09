@@ -185,7 +185,8 @@ function loadCodeGs(opts = {}) {
         },
         remove: k => {
           delete cache[k];
-        }
+        },
+        removeAll: keys => keys.forEach(k => delete cache[k])
       })
     },
     PropertiesService: {
