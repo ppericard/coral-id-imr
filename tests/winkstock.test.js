@@ -130,7 +130,7 @@ test('wink_trim: the 5 best of a surprise-only species, his picks and the card p
 });
 
 test("wink_trim: Pierre's own photos sit outside the limit (REE-412), the shared case of tests/fixtures-own-target.json", () => {
-  // The same case as autosort.js treeTargetObs reads in tests/fishunits.test.js: 5 of his photos ranked above 5 of other
+  // The same case as autosort.js towardObs reads in tests/fishunits.test.js: 5 of his photos ranked above 5 of other
   // observers', on a surprise-only species: all 10 kept, and 5 observations toward the target.
   const X = read('tests/fixtures-own-target.json'),
     fish = {families: [{id: 'f:X', species: [X.species], wink: {photos: []}}], species: [{id: X.species}]};

@@ -2919,7 +2919,7 @@ function fuFilters(T, U, E, D) {
       k: 'photos',
       grp: 'To do',
       t: 'Needs photos',
-      on: n => !!n.sid && treeTargetObs(D.play[n.sid]) < treeTarget(sp[n.sid])
+      on: n => !!n.sid && towardObs(D.play[n.sid]) < treeTarget(sp[n.sid])
     },
     {k: 'work', grp: 'To do', t: 'Needs work', on: n => !!n.unit && E[n.id].needs.length > 0},
     {
@@ -3186,7 +3186,7 @@ const TREE_BUILD = {
               more = wf ? wf.fold.length : 0,
               s = sp[sid] || {name: T.node.get(x).name},
               nPh = all.length,
-              obs = treeTargetObs(all),
+              obs = towardObs(all),
               tg = treeTarget(s),
               out = all.filter(p => !shown(p)).length,
               nc = (W[sid] || []).length,
@@ -7513,18 +7513,17 @@ function autoPlan(checks = false) {
   return plan;
 }
 // Each genus x view's room under its cap (capOf), its colonies counted as the Coverage page counts them (covOf). A candidate
-// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule). Pierre's own
-// colonies (the last argument) take none of the cap (own, ownBonus: outside every cap; cellRoom always fits his).
+// takes room only if the games would draw it once adopted (poolOk on adoptedOf, the pool's own rule). The colonies are
+// those toward the cap (autosort.js towardTarget: never Pierre's own, which cellRoom always fits).
 function viewRoom() {
   return cellRoom(
-    (n, v) => covOf(n, v).L.map(q => q.o || q.f),
-    capOf,
-    (n, v, p) => poolOk(n, v, adoptedOf(p, v)),
-    (n, v, p) => viewOf(n, adoptedOf(p, v)),
     (n, v) =>
       covOf(n, v)
-        .L.filter(q => q.own)
-        .map(q => q.o || q.f)
+        .L.filter(towardTarget)
+        .map(q => q.o || q.f),
+    capOf,
+    (n, v, p) => poolOk(n, v, adoptedOf(p, v)),
+    (n, v, p) => viewOf(n, adoptedOf(p, v))
   );
 }
 function autoRun() {
@@ -10254,8 +10253,9 @@ function gamePool(n, v) {
 }
 function covOf(n, v) {
   const L = gamePool(n, v);
-  // cap: the colonies the cell's cap (capOf) counts, every one but Pierre's own (own, ownBonus: outside every cap).
-  return {n: L.length, obs: new Set(L.map(p => p.o || p.f)).size, cap: new Set(L.filter(p => !p.own).map(p => p.o || p.f)).size, L};
+  // cap: the colonies toward the cell's cap and levels (autosort.js towardObs: never Pierre's own), what every comparison
+  // with a cap, a level or a gap reads; obs: every colony in the games, display only.
+  return {n: L.length, obs: new Set(L.map(p => p.o || p.f)).size, cap: towardObs(L), L};
 }
 // Photos of a genus x view left out of the game pool, by reason: what isn't counted and why.
 // Short label in the cell, long one in the cell's tooltip.
@@ -10282,7 +10282,8 @@ function covOff(n, v, long) {
       : '';
 }
 // 0 none, 1 thin (1-2 colonies), 2 short (3-4), 3 fair (5-7), 4 well covered (8+). Thin = level 0 or 1.
-const covLvl = c => COV.filter(k => c.obs >= k).length;
+// The level of a cell (thin, rich: the colours, the counts, Where to look), on the colonies toward a target (covOf cap).
+const covLvl = c => COV.filter(k => c.cap >= k).length;
 // Views a genus has in games: 2-level genera have no Closer view.
 const covViews = n => VIEWS.filter(([v]) => !(lv(n) === 2 && v === 'medium'));
 // Views a genus takes candidates in, under its cap (capOf): every view of a game genus; Colony and Close-up only for a
@@ -10326,7 +10327,7 @@ const colSort = (st, R) => {
     const x = a.cells[i],
       y = b.cells[i];
     if (!x || !y) return !x - !y || a.i - b.i;
-    return d * (x.obs - y.obs || x.n - y.n) || a.i - b.i;
+    return d * (x.cap - y.cap || x.n - y.n) || a.i - b.i;
   });
 };
 const colTh = st =>
@@ -10373,7 +10374,7 @@ function covAfter() {
 function covX(n) {
   const T = isGame(n) ? COV[COV.length - 1] : capOf(n),
     A = covAfter(),
-    V = capViews(n).map(([v]) => ({v, now: covOf(n, v).obs, after: A(n, v)})),
+    V = capViews(n).map(([v]) => ({v, now: covOf(n, v).cap, after: A(n, v)})),
     short = k => V.reduce((s, x) => s + Math.max(0, T - x[k]), 0),
     gap = short('after');
   return {
@@ -10384,7 +10385,7 @@ function covX(n) {
     ),
     gap,
     now: short('now'),
-    lvl: gap ? covLvl({obs: Math.min(...V.map(x => x.after))}) : COV.length,
+    lvl: gap ? covLvl({cap: Math.min(...V.map(x => x.after))}) : COV.length,
     why: V.map(x => `${label(n, x.v)} ${Math.max(0, T - x.after)}`).join(' · ')
   };
 }
@@ -10399,8 +10400,8 @@ function covFlatPage() {
       n,
       i,
       cells,
-      min: Math.min(...live.map(c => c.obs)),
-      max: Math.max(...live.map(c => c.obs)),
+      min: Math.min(...live.map(c => c.cap)),
+      max: Math.max(...live.map(c => c.cap)),
       all: live.flatMap(c => c.L),
       // Candidates by source (Dauin, Philippines and Pierre's own at least).
       cand: pending(n).length,
@@ -10431,7 +10432,7 @@ function covFlatPage() {
     rich = R.reduce((s, r) => s + r.cells.filter(c => c && covLvl(c) === 4).length, 0);
   const cell = (r, c, v) =>
     c
-      ? `<td class="cov-c cov-${covLvl(c)}${c.cap > CELL_MAX ? ' cov-over' : c.cap === CELL_MAX ? ' cov-full' : ''}" title="${c.cap > CELL_MAX ? `Over the cap of ${CELL_MAX} colonies · ` : c.cap === CELL_MAX ? `Full (${CELL_MAX} colonies) · ` : ''}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} colon${c.obs === 1 ? 'y' : 'ies'}${(o => (o ? ` · not counted: ${esc(o)}` : ''))(covOff(r.n, v, true))}"><b>${c.n}</b>${c.obs < c.n ? `<small>${c.obs}</small>` : ''}${(o => (o ? `<span class="cov-off">${o}</span>` : ''))(covOff(r.n, v))}</td>`
+      ? `<td class="cov-c cov-${covLvl(c)}${c.cap > CELL_MAX ? ' cov-over' : c.cap === CELL_MAX ? ' cov-full' : ''}" title="${c.cap > CELL_MAX ? `Over the cap of ${CELL_MAX} colonies · ` : c.cap === CELL_MAX ? `Full (${CELL_MAX} colonies) · ` : ''}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} colon${c.obs === 1 ? 'y' : 'ies'} in the games, ${c.cap} toward the levels and the cap (your own are outside it)${(o => (o ? ` · not counted: ${esc(o)}` : ''))(covOff(r.n, v, true))}"><b>${c.n}</b>${c.obs < c.n ? `<small>${c.obs}</small>` : ''}${(o => (o ? `<span class="cov-off">${o}</span>` : ''))(covOff(r.n, v))}</td>`
       : '<td class="cov-c cov-na">–</td>';
   const bar = r =>
     ORIGINS.map(([o, t]) => {
@@ -10514,7 +10515,7 @@ function lookBanner() {
     return statsNeeds(el);
   }
   const VO = {wide: 0, medium: 1, macro: 2, zoom: 3},
-    L = (NEEDS = needsOf()).slice().sort((a, b) => b.sc - a.sc || a.c.obs - b.c.obs || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v]);
+    L = (NEEDS = needsOf()).slice().sort((a, b) => b.sc - a.sc || a.c.cap - b.c.cap || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v]);
   el.innerHTML = L.length
     ? `<div class="cov-lookb"><a class="cov-lookt" href="#${esc(ASUBJ.hash)}inbox/coverage/games?look=all" title="Where to look for photos: the full list">Where to look</a>${L.slice(
         0,
@@ -10572,7 +10573,7 @@ function renderKcov() {
       cand: pending(n).length,
       cby: pending(n).reduce((o, p) => ((o[origin(p)] = (o[origin(p)] || 0) + 1), o), {}),
       cells,
-      min: live.length ? Math.min(...live.map(c => c.obs)) : 0,
+      min: live.length ? Math.min(...live.map(c => c.cap)) : 0,
       tot: pool.length,
       forms,
       sp,
@@ -10601,7 +10602,7 @@ function renderKcov() {
   };
   const cell = (r, c, v) =>
     c
-      ? `<td class="cov-c cov-${covLvl(c)}${capCell(r.n, v)[0]}" title="${capCell(r.n, v)[1]}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} good colon${c.obs === 1 ? 'y' : 'ies'}"><b>${c.n}</b><small>${c.obs} good</small></td>`
+      ? `<td class="cov-c cov-${covLvl(c)}${capCell(r.n, v)[0]}" title="${capCell(r.n, v)[1]}${esc(label(r.n, v))}: ${c.n} photo${c.n === 1 ? '' : 's'} · ${c.obs} good colon${c.obs === 1 ? 'y' : 'ies'}, ${c.cap} toward the cap (your own are outside it)"><b>${c.n}</b><small>${c.obs} good</small></td>`
       : '<td class="cov-c cov-na">–</td>';
   const seg = (k, L) =>
     `<span class="adm-qseg adm-lvseg" role="group">${L.map(([v, t]) => `<button type="button" data-fc="${k}" data-v="${v}" aria-pressed="${KCOV[k] === v && !(k === 'order' && KCOV.col)}">${t}</button>`).join('')}</span>`;
@@ -13127,12 +13128,12 @@ function needsOf() {
       const c = covOf(n, v),
         why = [];
       let sc = 0;
-      if (c.obs < 3) {
-        why.push(['few', `${c.obs} colon${c.obs === 1 ? 'y' : 'ies'}`]);
-        sc += 4 - c.obs;
+      if (c.cap < 3) {
+        why.push(['few', `${c.cap} colon${c.cap === 1 ? 'y' : 'ies'}`]);
+        sc += 4 - c.cap;
       }
-      const good = new Set(c.L.filter(p => qOf(p.f) >= 2).map(p => p.o || p.f)).size;
-      if (c.obs >= 3 && good < 3) {
+      const good = towardObs(c.L.filter(p => qOf(p.f) >= 2));
+      if (c.cap >= 3 && good < 3) {
         why.push(['good', `${good} good colon${good === 1 ? 'y' : 'ies'}`]);
         sc += 1;
       }
@@ -13163,7 +13164,7 @@ function needsOf() {
         sc += 1;
       }
       const mx = Object.entries(MX[n] || {}).sort((a, b) => b[1] - a[1])[0];
-      if (v === 'macro' && mx && mx[1] >= 3 && c.obs < 5) {
+      if (v === 'macro' && mx && mx[1] >= 3 && c.cap < 5) {
         why.push(['mix', `taken for ${unameT(mx[0])} ×${mx[1]}`]);
         sc += 1;
       }
@@ -13234,13 +13235,13 @@ function needsBody() {
   const base = NEEDS.filter(o => (SF.nv === 'all' || o.v === SF.nv) && (!q || o.n.toLowerCase().includes(q)));
   const has = k => o => o.why.some(w => w[0] === k),
     L = SF.nk ? base.filter(has(SF.nk)) : base.slice();
-  const K = {n: o => o.n, v: o => VO[o.v], c: o => o.c.obs, sc: o => o.sc},
+  const K = {n: o => o.n, v: o => VO[o.v], c: o => o.c.cap, sc: o => o.sc},
     f = K[SF.ns] || K.sc,
     d = SF.nd === 'asc' ? 1 : -1;
   L.sort((a, b) => {
     const x = f(a),
       y = f(b);
-    return (x < y ? -1 : x > y ? 1 : 0) * d || b.sc - a.sc || a.c.obs - b.c.obs || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v];
+    return (x < y ? -1 : x > y ? 1 : 0) * d || b.sc - a.sc || a.c.cap - b.c.cap || a.n.localeCompare(b.n) || VO[a.v] - VO[b.v];
   });
   const card = (k, t, n) =>
     `<button type="button" data-nk="${k}" aria-pressed="${SF.nk === k}"${n ? '' : ' class="zero"'}><b>${n}</b><span>${t}</span></button>`;
@@ -13251,7 +13252,7 @@ function needsBody() {
     .join('')}</div>
     <div class="adm-tscroll"><table class="adm-tbl adm-needs"><thead><tr>${th('n', 'Genus')}${th('v', 'View')}${th('c', 'Colonies')}${th('sc', 'Why')}</tr></thead><tbody>
     ${L.map(
-      o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}">${uname(o.n)}</a></td><td>${esc(o.vt)}</td><td class="n">${o.c.obs}</td>
+      o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}">${uname(o.n)}</a></td><td>${esc(o.vt)}</td><td class="n">${o.c.cap}</td>
       <td>${o.why.map(([k, t, raw, h]) => `<span class="adm-why w-${k}${SF.nk === k ? ' on' : ''}" title="${esc(T[k] + (raw ? ` · ${raw}` : ''))}">${h || esc(t)}</span>`).join(' ')}</td></tr>`
     ).join('')}</tbody></table>${L.length ? '' : '<p class="note">None.</p>'}</div>`;
   const save = () => {

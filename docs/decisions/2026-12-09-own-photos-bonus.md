@@ -36,6 +36,20 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
   mathématique, en éliminant le maximum d'exceptions et de paramètres en durs». Observer diversity is left to the
   engine's offline fit (REE-412's comments).
 
+## Design note: one count toward a target (rule W27)
+
+Codex found sites that still counted his photos three times in a row, so the part restarts from a model rather than
+site by site (integrator, rule W27; Pierre, 20:54, as the integrator relays him, not his words: build once, on the shared path). Every quantity compared with a
+target, a cap or a level comes from one function giving the count toward it, `autosort.js` `towardObs` (over
+`towardTarget`: a photo counts unless it is his own). That covers what is in play, what waits, what is projected after
+the auto-sort, the coverage and its gaps, ✓ Validated, Where to look, Needs photos, the cells' caps and the auto-sort's
+room. `admin.js` `covOf` `cap` is that count for a coral cell; `tools/fish_game.py` `target_counts`, which Python cannot
+share, is pinned to the same case by `tests/fixtures-own-target.json`. Nothing compares a raw observation count with a
+target: a raw total (`covOf` `obs`, the photo statistics) is display only and labelled so. A test on the own-only case
+(8 of his, 0 of others, target 8) checks that every work list agrees: a deficit of 8 now, after the auto-sort and net
+of what waits; shown in Where to look, Needs photos and the Gap; not Validated. A second test checks the same on the
+5+5 case.
+
 ## Consequences
 
 - Fetch tools (one rule for every subject, S1): `fetch_fish.select` takes his first at cost 0 and counts no variety
@@ -48,9 +62,11 @@ Acropora's full Colony cell. The weighting itself was worded for genera.
   coverage's full and over-the-cap counts and `candQueue` read; `viewRoom` and `autosort.js` `cellRoom` leave his out
   of a cell's room and always fit his; adding his photo never asks which colony it replaces, and a colony of his is
   never offered for retiring. For the fish and sea slugs one shared count says what counts toward a species' target
-  (`autosort.js` `treeTargetCounts`, `treeTargetObs`: never his), read by every target-based check: `treeRun`'s room
-  (his sure adds always fit), `treeQueue`'s full and order, `treeNeeds` (so ✓ Validated), the coverage (`treeCov`), and
-  the Tree's Needs photos filter and species headings (`admin.js`). `tools/fetch_local.py` `colonies` (so
+  (`autosort.js` `towardTarget`, `towardObs`: never his), read by every target-based check: `treeRun`'s room
+  (his sure adds always fit), `treeQueue`'s full and order, `treeNeeds` (so ✓ Validated), the coverage (`treeCov`, its
+  `waitObs`), the projection (`treeAfter`, so the Gap, `admin.js` `treeX`), Where to look (`treeLook`), and the Tree's
+  Needs photos filter and species headings (`admin.js`); for the corals `covOf` `cap` feeds `covLvl`, `covX`, Where to
+  look (`needsOf`) and the caps. `tools/fetch_local.py` `colonies` (so
   `key_need`) leaves his out, as the admin's cap does. Nothing is written to curation.json by this change: the
   auto-sort applies it at its next pass, in Pierre's draft (rule A1). The sheet's own display of `CAP.sheet` photos a
   view is not changed.

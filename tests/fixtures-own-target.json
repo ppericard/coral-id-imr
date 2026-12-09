@@ -1,5 +1,5 @@
 {
-  "_doc": "One case for the rule 'Pierre's own photos count toward no target or limit' (REE-412), read by both sides: autosort.js treeTargetCounts / treeTargetObs (tests/fishunits.test.js) and tools/fish_game.py target_counts / wink_trim (tests/winkstock.test.js). A species met only on the surprise cards (its limit and target: 5), with 5 of his photos ranked above 5 of other observers'. Expected: every photo kept, and 5 observations toward the target.",
+  "_doc": "One case for the rule 'Pierre's own photos count toward no target or limit' (REE-412), read by both sides: autosort.js towardTarget / towardObs (tests/fishunits.test.js) and tools/fish_game.py target_counts / wink_trim (tests/winkstock.test.js). A species met only on the surprise cards (its limit and target: 5), with 5 of his photos ranked above 5 of other observers'. Expected: every photo kept, and 5 observations toward the target.",
   "species": "s1",
   "limit": 5,
   "photos": [

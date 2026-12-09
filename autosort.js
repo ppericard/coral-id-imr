@@ -120,41 +120,33 @@
     return s;
   }
   // The room of each genus x view under its cap, as the auto-sort fills it (admin.js autoRun, and the Gap column's
-  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now, cap(n) its cap (admin.js capOf).
+  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now that count toward its cap
+  // (towardTarget), cap(n) its cap (admin.js capOf).
   // fits(n, v, p): true when photo p goes in, its colony counted once (a photo of a colony already there adds none; one the
   // games would not draw, ok(n, v, p) false, takes no room); false when the cell is full. ok is the game pool's own rule
   // for the photo as adopted (admin.js poolOk); by default only a several-corals photo is left out. where(n, v, p): the
   // cell the games hold the photo in once it is added to view v (admin.js viewOf on the adopted photo: a move the admin made
   // on it stays), v by default; the room is looked for and taken there. after(n, v): the colonies the cell holds once every
-  // photo that fitted is in. Pierre's own (own) are outside every cap (rule P1,
-  // docs/decisions/2026-12-09-own-photos-bonus.md): mine(n, v) gives his colonies among have(n, v); the cap counts the
-  // others only, his photo always fits and takes no room, and after() still counts every colony the cell holds.
-  function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v, mine = () => []) {
-    const all = {},
-      room = {},
+  // photo that fitted is in, toward the cap: a photo that does not count (towardTarget: Pierre's own) always fits and
+  // takes no room.
+  function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v) {
+    const room = {},
       at = (n, v) => {
         const k = n + '|' + v;
-        if (!all[k]) {
-          all[k] = new Set(have(n, v));
-          const m = new Set(mine(n, v));
-          room[k] = new Set([...all[k]].filter(o => !m.has(o)));
-        }
-        return k;
+        return room[k] || (room[k] = new Set(have(n, v)));
       };
     return {
       fits(n, v, p) {
         v = where(n, v, p);
-        if (!ok(n, v, p)) return true;
-        const k = at(n, v),
+        if (!ok(n, v, p) || !towardTarget(p)) return true;
+        const r = at(n, v),
           o = p.o || p.f;
-        if (p.own) return (all[k].add(o), true);
-        if (room[k].has(o)) return true;
-        if (room[k].size >= cap(n)) return false;
-        room[k].add(o);
-        all[k].add(o);
+        if (r.has(o)) return true;
+        if (r.size >= cap(n)) return false;
+        r.add(o);
         return true;
       },
-      after: (n, v) => all[at(n, v)].size
+      after: (n, v) => at(n, v).size
     };
   }
   // The usable observations of one unit that the app holds, for the coverage's Obs. Dauin and Own columns (every subject,
@@ -227,12 +219,15 @@
   // A subject with a target of its own (core.js SUBJECTS admin target: the sea slugs' game cap) has it on every species
   // record the admin reads (treeSpeciesOf tgt).
   const treeTarget = sp => (sp && sp.tgt > 0 ? sp.tgt : sp && sp.wink ? TREET.wink : sp && sp.cs ? TREET.top : TREET.obs);
-  // What counts toward a species' target, the one rule of every target-based check (the auto-sort's room, the swiper's
-  // full and order, the family's needs and ✓ Validated, the coverage, the Tree's Needs photos and headings): a photo in
-  // play counts unless it is Pierre's own (own), a bonus outside every target (rule P1,
-  // docs/decisions/2026-12-09-own-photos-bonus.md); treeTargetObs, the distinct observations of photos L that count.
-  const treeTargetCounts = p => !!p && !p.own,
-    treeTargetObs = L => new Set((L || []).filter(treeTargetCounts).map(p => p.o || p.f)).size;
+  // The count toward a target, every subject's (rule S1), the one source of every quantity compared with a target, a cap
+  // or a level: in play, waiting, projected after the auto-sort, the coverage and its gaps, ✓ Validated, Where to look,
+  // Needs photos, the cells' caps and the auto-sort's room (admin.js covOf cap, cellRoom, treeRun, treeQueue, treeNeeds,
+  // treeCov, treeAfter, treeLook), and tools/fish_game.py target_counts, pinned to the same case by
+  // tests/fixtures-own-target.json. A photo counts unless it is Pierre's own (own), a bonus outside every target (rule P1,
+  // docs/decisions/2026-12-09-own-photos-bonus.md); towardObs, the distinct observations (colonies) of photos L that
+  // count. Nothing compares a raw observation count with a target; a raw total is display only.
+  const towardTarget = p => !!p && !p.own,
+    towardObs = L => new Set((L || []).filter(towardTarget).map(p => p.o || p.f)).size;
   function treeParse(code) {
     const m = /^([?-]?)([abr])([tepc]*)(?:@([0-9a-z]+))?$/.exec(code || '');
     if (!m || (m[3] && (m[2] === 'r' || m[1] === '?')) || (m[2] === 'b' && m[1] === '?')) return null;
@@ -380,7 +375,7 @@
     );
     const byF = {};
     Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && (byF[p.f] = p)));
-    // Only what counts toward the target holds room (treeTargetCounts): Pierre's own adds hold none, and his sure adds
+    // Only what counts toward the target holds room (towardTarget): Pierre's own adds hold none, and his sure adds
     // always fit.
     const room = {};
     // In play as the swiper counts it (treePhotoOn): a photo moved with Not this and added to its new species counts there
@@ -388,7 +383,7 @@
     // (core.js treeOther) is out of play, so it holds no room.
     Object.entries(F.add || {}).forEach(([f, sid]) => {
       const p = byF[f] || {f};
-      if (!treeInPlay(F, f, sid, sug) || !treeTargetCounts(p)) return;
+      if (!treeInPlay(F, f, sid, sug) || !towardTarget(p)) return;
       (room[sid] = room[sid] || new Set()).add(p.o || f);
     });
     const N = {...F, add: {...(F.add || {})}, seen: {...(F.seen || {})}},
@@ -421,7 +416,7 @@
       if (s.keep === 'add') {
         const r = (room[sid] = room[sid] || new Set()),
           o = p.o || f,
-          counts = treeTargetCounts(p),
+          counts = towardTarget(p),
           fit = !counts || r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
         if (!fit && !back) return R.full++;
         if (back) {
@@ -467,7 +462,8 @@
       f => byF[f] || {f},
       treeGameIn(plays, {...(cur || {}), fish: N})
     ).play;
-    return Object.fromEntries(Object.entries(play).map(([sid, L]) => [sid, new Set(L.map(p => p.o || p.f)).size]));
+    // Toward the target (towardObs): the projection compared with it, as the count now is.
+    return Object.fromEntries(Object.entries(play).map(([sid, L]) => [sid, towardObs(L)]));
   }
   // The photos each tree species holds in play, as the admin reads a draft F (admin.js fuData, and the Gap's treeAfter on the
   // draft the run writes: the one function, so the two cannot count differently): the adds in play (treeInPlay: the one
@@ -691,7 +687,7 @@
       const ph = treePhase(byF[f] || {f}, sug[f], F);
       if (ph) (shows[sid] = shows[sid] || new Set()).add(ph);
     });
-    // The photos in play per species (as treePlay counts them): toward the target, those that count (treeTargetObs); his
+    // The photos in play per species (as treePlay counts them): toward the target, those that count (towardObs); his
     // pool's fill, his own.
     const inPlay = {},
       putIn = (sid, p) => (inPlay[sid] = inPlay[sid] || []).push(p);
@@ -699,7 +695,7 @@
       if (treeInPlay(F, f, sid, sug)) putIn(sid, byF[f] || {f});
     });
     (game || []).forEach(p => p && p.sp && putIn(p.sp, p));
-    const mineOf = sid => new Set((inPlay[sid] || []).filter(p => !treeTargetCounts(p)).map(p => p.o || p.f)).size;
+    const mineOf = sid => new Set((inPlay[sid] || []).filter(p => !towardTarget(p)).map(p => p.o || p.f)).size;
     // Photos the game already plays by itself (the sure candidates) are not offered again, but for a blind Check.
     const playing = new Set((game || []).map(p => treePid(p.f)));
     Object.entries(cands || {}).forEach(([orig, L]) =>
@@ -709,8 +705,8 @@
         if (st) return;
         if (playing.has(treePid(p.f)) && !(I[p.f] && I[p.f].d.check && !treeKeepOf(F, p.f))) return;
         const inP = play[sid] || new Set(),
-          // The target counts what counts toward it (treeTargetObs): his are outside it.
-          others = treeTargetObs(inPlay[sid]),
+          // The target counts what counts toward it (towardObs): his are outside it.
+          others = towardObs(inPlay[sid]),
           target = treeTarget((species || {})[sid]),
           x = I[p.f],
           chk = !!(x && x.d.check && !treeKeepOf(F, p.f)),
@@ -1196,7 +1192,7 @@
     const out = [],
       sids = ((t && t.species) || []).filter(s => species[s] && !species[s].out),
       all = sids.flatMap(s => play[s] || []),
-      under = sids.filter(s => treeTargetObs(play[s]) < treeTarget(species[s])).length,
+      under = sids.filter(s => towardObs(play[s]) < treeTarget(species[s])).length,
       easy = all.filter(p => ((F.ease || {})[p.f] || (j(p.f) || {}).e || 0) >= 4).length,
       shown = new Set(all.map(p => treePhase(p, j(p.f), F)));
     if (!all.length) out.push('No photo in play');
@@ -1315,7 +1311,7 @@
       spRow = (sid, fam) => {
         const L = play[sid] || [],
           s = species[sid] || {},
-          obs = treeTargetObs(L),
+          obs = towardObs(L),
           tgt = treeTarget(s),
           W = waiting[sid] || [],
           seen = new Set(L.map(p => p.o || p.f)),
@@ -1336,8 +1332,8 @@
           ref: L.filter(isRef).length,
           ph: [...new Set(L.map(p => treePhase(p, j(p.f), F)).filter(Boolean))],
           wait: W.length,
-          // the observations the waiting candidates would add (one observation counts once)
-          waitObs: new Set(W.map(p => p.o || p.f).filter(o => !seen.has(o))).size,
+          // the observations the waiting candidates would add toward the target (towardObs; one observation counts once)
+          waitObs: towardObs(W.filter(p => !seen.has(p.o || p.f))),
           // the usable observations held near Dauin and Pierre's own (covObs: in play and waiting)
           ...covObs(L, W),
           need
@@ -1867,8 +1863,8 @@
     treeSure,
     TREET,
     treeTarget,
-    treeTargetCounts,
-    treeTargetObs,
+    towardTarget,
+    towardObs,
     treeParse,
     treeIdx,
     treeKeepOf,

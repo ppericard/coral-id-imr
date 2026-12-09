@@ -641,7 +641,7 @@ def wink_key(r):
 
 def target_counts(r):
     """A photo in play counts toward its species' target and limits unless it is Pierre's own (own): a bonus outside every
-    target (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md). The same rule as autosort.js treeTargetCounts;
+    target (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md). The same rule as autosort.js towardTarget;
     tests/fixtures-own-target.json pins both to one case."""
     return bool(r) and not r.get('own')
 
