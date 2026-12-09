@@ -2519,7 +2519,8 @@ const pairWorthFn = () => {
 // come chooses among complete questions with no unit drawn first: O, a bounded
 // set of complete offers sampled over the whole universe, each with the probability it was sampled with. This builds O on
 // every photo-quiz question and logs it in the question's selection record (o: core.js offPack), beside what is served,
-// which it never changes: nothing here is served, and the planner calls it once the question is made (quiz.js planPhoto).
+// which it never changes: nothing here is served, and it is made as the question is answered, before the answer moves
+// anything (quiz.js answer), once an answer whatever the planner made and dropped.
 // - The universe: every unit met and in play, at any rank (the units in play, app.js pool, that are ready: introReadyFn),
 //   in every format today's builders make. Five strata (core.js OFF_S): n, four names with 0 to 3 look-alike traps (four
 //   cells a unit); a, an Again, two names, for each side met of a pair the player has mixed up (P[a].conf), the other in
@@ -2541,7 +2542,7 @@ const pairWorthFn = () => {
 // OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
 const OFFERS = 1;
 const OFFER_V = 1;
-const OFFER_M = 8;
+const OFFER_M = 5;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
 // reads each pair and unit once: pairs, the subject's look-alike pairs (app.js UNITS pairs); look, whether a pooled or
@@ -2561,8 +2562,9 @@ const offerData = () => {
     OFFER_DATA = {
       dv,
       id: SUBJ.id,
+      nm,
       named,
-      pairs: (typeof U.pairs === 'function' ? U.pairs() : []).filter(([a, b]) => !named(a, b)),
+      pairs: typeof U.pairs === 'function' ? U.pairs() : [],
       tiles: typeof U.tiles === 'function' && typeof findRank === 'function' ? U.tiles : null,
       pc: PCONF,
       look: new Map(),
@@ -2571,7 +2573,7 @@ const offerData = () => {
     };
   }
   const D = OFFER_DATA;
-  if (D.pc !== PCONF) ((D.pc = PCONF), (D.look = new Map()));
+  if (D.pc !== PCONF) ((D.pc = PCONF), (D.look = new Map()), (D.pcm = new Map()));
   D.isLook = (k, a, b) => (D.look.has(k) ? D.look.get(k) : D.look.set(k, isDataLook(a, b) && !D.named(a, b)).get(k));
   return D;
 };
@@ -2603,19 +2605,28 @@ function offerCells(play) {
     units = play.filter(n => ready(n)),
     met = new Set(units),
     inPlay = new Set(play),
+    // the units in play closed again (introBack), read once a unit from one read of the intro map (as closed reads it)
     shut = new Map(),
-    open = n => inPlay.has(n) && !(shut.has(n) ? shut.get(n) : shut.set(n, closed(n)).get(n)),
-    // each pair once, then each side that may be asked: met, the other one open in play (an Again) or met (a duel)
-    sides = (L, other, named) => {
+    im = introMap(),
+    // each pair once, then each side that may be asked: met, the other one open in play (an Again: again) or met (a duel);
+    // a pair one label names on either side is none (offerData named, read only for a pair that may be asked)
+    sides = (L, again) => {
       const seen = new Set(),
         out = [];
       for (const [a, b] of L) {
-        const ab = met.has(a) && other(b),
-          ba = met.has(b) && other(a),
-          k = a < b ? a + '|' + b : b + '|' + a;
-        if (a === b || (!ab && !ba) || seen.has(k)) continue;
+        if (a === b) continue;
+        let ab = met.has(a),
+          ba = met.has(b);
+        if (again) {
+          if (ab && !shut.has(b)) shut.set(b, !inPlay.has(b) || (im[b] || [])[3] === 'b');
+          if (ba && !shut.has(a)) shut.set(a, !inPlay.has(a) || (im[a] || [])[3] === 'b');
+          ab = ab && !shut.get(b);
+          ba = ba && !shut.get(a);
+        } else ((ab = ab && met.has(b)), (ba = ba && met.has(a)));
+        const k = a < b ? a + '|' + b : b + '|' + a;
+        if ((!ab && !ba) || seen.has(k)) continue;
         seen.add(k);
-        if (named && D.named(a, b)) continue;
+        if (D.nm.has(k) ? D.nm.get(k) : D.named(a, b)) continue;
         if (ab) out.push([a, b]);
         if (ba) out.push([b, a]);
       }
@@ -2638,8 +2649,8 @@ function offerCells(play) {
   return {
     units,
     n: units.length * 4,
-    a: sides(mixed, open, true),
-    d: sides(offerDuels(play, D), n => met.has(n), false),
+    a: sides(mixed, true),
+    d: sides(offerDuels(play, D), false),
     f: f.map(x => x[0]),
     fx: f,
     t: units,
@@ -2699,7 +2710,10 @@ function offerBuild(s, i, C, play, known, rng) {
   if (s === 'n') {
     t = C.units[i >> 2];
     const traps = i & 3;
-    chs = [t, ...distractors(t, play, traps, known)];
+    // among the units met first (the builder takes its traps and its easy choices there before any other name), the units
+    // in play as the planner gives them only when fewer than three are met: the builder's choice, a shorter list to score
+    const met = distractors(t, C.units, traps, known, false, C.sc);
+    chs = [t, ...(met.length >= 3 ? met : distractors(t, play, traps, known, true, C.sc))];
     k = traps < 2 ? plausibleK(t, chs) : chs.length;
     f = String(traps);
     mq = 'quiz' + (k < 4 ? '|k' + k : '');
@@ -2719,7 +2733,8 @@ function offerBuild(s, i, C, play, known, rng) {
         C.fx.filter(x => x[0] !== t && x[1] === kt).map(x => x[0]),
         3,
         C.ready,
-        false
+        false,
+        C.sc
       )
     ];
     k = 4;
@@ -2763,12 +2778,44 @@ function offerChance(o, M, c, R = 1) {
     x = statePredict(P, st, o.t, (GX(o.t) || {}).from, o.k, o.chs, R);
   return {p: x.e, sd: Math.sqrt(x.V)};
 }
+// The pair scores of one state, each pair read once whatever offer asks it (distractors sc): pc the pooled score
+// (pooledConfFn's: the data's and the pooled pairs', so kept with offerData's), co the player's (confOf: the pooled score as
+// the prior of the player's own record on the pair).
+const offerScores = () => {
+  const p0 = pooledConfFn(),
+    D = offerData(),
+    PM = D.pcm || (D.pcm = new Map()),
+    CM = new Map(),
+    pc = (a, b) => {
+      const k = a + '|' + b;
+      return PM.has(k) ? PM.get(k) : PM.set(k, p0(a, b)).get(k);
+    },
+    co = (a, b) => {
+      const k = a + '|' + b;
+      if (CM.has(k)) return CM.get(k);
+      if (!PM.has(k)) PM.set(k, p0(a, b));
+      return CM.set(k, confScore(pairConf(P, a, b), PM.get(k))).get(k);
+    };
+  return {pc, co, pm: PM};
+};
+// The universe of the units in play play with its pair scores (offerCells, offerScores; sc), kept while the state, the
+// data, the subject and the pooled pairs stay as they are (app.js stateNow, dataNow): the questions planned ahead on one
+// state read them once. Where a part of this file runs alone (no stateNow), made again at each call.
+let OFFER_U = null;
+const offerUniverse = play => {
+  const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null;
+  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.play === play && OFFER_U.pc === PCONF) return OFFER_U.C;
+  const C = offerCells(play);
+  C.sc = offerScores();
+  OFFER_U = key === null ? null : {key, play, pc: PCONF, C};
+  return C;
+};
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
 // (none outside a comeback). {rec: the record's text (core.js offPack), offers, N: each stratum's cells, m: the offers each
 // gives, C: the universe}; null with no unit met. M: the state model (stateM's), c: the first-launch answer in force (read
 // only with a model; given by the tests).
 function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
-  const C = offerCells(play),
+  const C = offerUniverse(play),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
   if (!C.units.length) return null;
   const rng = seededRng(seedOf(`${SUBJ.id}|${at}|offers|${OFFER_V}`)),
@@ -2807,8 +2854,8 @@ function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf
   }
   return rec ? {rec, offers, N, m, C} : null;
 }
-// Question q with the offers in its selection record (o), when it has one: the planner's last step (quiz.js planPhoto), so
-// the question is made before. at, play, R as wholeOffers. Left out when the record with them and the prediction its
+// Question q ({sl}) with the offers in its selection record (o), when it has one: quiz.js answer, before the answer is
+// scored, the question long made. at, play, R as wholeOffers. Left out when the record with them and the prediction its
 // answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which drops a record whole. A failure costs the player
 // nothing: q as it was.
 function offerTag(q, at, play, R = null) {
@@ -3728,7 +3775,9 @@ const rankKind = n => (typeof kindRank === 'function' ? kindRank(n) : typeof ran
 // each unit's class a lookup).
 const rankKindFn = () => (typeof kindRank === 'function' ? (kindRank.fn ? kindRank.fn() : kindRank) : rankKind);
 // wide: false keeps a ranked target's choices to list (the custom quiz's selection: it names no unit of its rank outside).
-function distractors(t, list, traps = trapsFor(t), known = introducedFn(), wide = true) {
+// sc: the pair scores of one question kept across its calls (offerScores: the offers over the whole tree), {pc: the
+// pooled score, co: confOf's, pm: the pooled scores co has read, by 't|n'}, the same numbers; none: each read here.
+function distractors(t, list, traps = trapsFor(t), known = introducedFn(), wide = true, sc = null) {
   // Choices of the target's class only (rankKind: its rank and kind of name): a fish scientific genus among genera, an
   // entry among entries, a species by its scientific name among the scientific names.
   // A ranked unit (a fish genus) may name any unit of its rank (app.js rankUnits): the ones in play stay first among the
@@ -3741,21 +3790,30 @@ function distractors(t, list, traps = trapsFor(t), known = introducedFn(), wide 
     tk = choiceKeys(t),
     kr = rankKindFn(),
     ck = choiceKeyFn(),
-    pc = typeof pooledConfFn === 'function' ? pooledConfFn() : pooledConf,
+    pc = sc ? sc.pc : typeof pooledConfFn === 'function' ? pooledConfFn() : pooledConf,
     fm = typeof formsOf === 'function' ? (formsOf.fn ? formsOf.fn() : formsOf) : imrFormsOf;
   list = list.filter(n => kr(n) === rk);
   if (rk && wide) list = [...new Set([...list, ...rankUnits(rk)])];
   list = list.filter(n => n === t || !tk.has(ck(n)));
-  const ranked = list
-    .filter(n => n !== t)
-    .map(n => [n, confOf(t, n, pc) * (0.8 + 0.4 * Math.random())])
-    .sort((a, b) => b[1] - a[1])
-    .map(x => x[0]);
+  // each pair's score read once (own: the player's, kept for the traps below)
+  const own = new Map(),
+    ranked = list
+      .filter(n => n !== t)
+      // the pair's score for this player (confOf), whose threshold is confusable's
+      .map(n => [n, own.set(n, sc ? sc.co(t, n) : confOf(t, n, pc)).get(n) * (0.8 + 0.4 * Math.random())])
+      .sort((a, b) => b[1] - a[1])
+      .map(x => x[0]);
   // A player who tells every look-alike apart (an expert) still gets the hardest choices the level asks for: the traps
   // left over come from the pairs other players confuse most, then the declared look-alikes, instead of easy genera.
   // Traps only among the genera met (`known`): a look-alike never seen is no trap for a beginner, only a name to guess.
-  const mine = ranked.filter(n => known(n) && confusable(t, n, pc)),
-    pooled = list.filter(n => n !== t && known(n) && !mine.includes(n) && pc(t, n) >= CONF.TRAP).sort((a, b) => pc(t, b) - pc(t, a)),
+  const mine = ranked.filter(n => known(n) && own.get(n) >= CONF.TRAP),
+    pooled = list
+      .filter(n => n !== t && known(n) && !mine.includes(n))
+      // (the offers' scores: read with the player's above)
+      .map(n => [n, sc && sc.pm.has(t + '|' + n) ? sc.pm.get(t + '|' + n) : pc(t, n)])
+      .filter(x => x[1] >= CONF.TRAP)
+      .sort((a, b) => b[1] - a[1])
+      .map(x => x[0]),
     look = choiceApart([...mine, ...pooled], [], ck),
     out = look.slice(0, traps),
     left = list.filter(n => n !== t && !look.includes(n));

@@ -33,14 +33,19 @@ not read. No unit is drawn first: the sample is seeded by the subject and the an
 
 Chosen while building, the integrator's call (each easy to correct, nothing served depending on it):
 
-- **Five strata, sampled uniformly.** `OFFER_M` 8 offers a question, shared out one each in turn over the strata that
-  have cells (names, Again, duels, Find the X, typed); each stratum's cells drawn without replacement, its
-  observation uniformly: each offer's sampling chance is then exact and short to log (m / N, 1 / count), which the value
-  draw divides by. The counts are starting values.
+- **Five strata, sampled uniformly.** `OFFER_M` 5 offers a question, one in each stratum that has cells (names, Again,
+  duels, Find the X, typed); each stratum's cells drawn without replacement, its observation uniformly: each offer's
+  sampling chance is then exact and short to log (m / N, 1 / count), which the value draw divides by. 5 is the smallest
+  count that gives every stratum an offer, chosen for the answer cost (below; the integrator, 2026-12-09, after a first
+  build at 8 cost 27% to 38% more calls an answer).
 - **The trap count is part of the offer**: four name cells a unit, so the alternatives are chosen as a question's
   dimension rather than by today's ability schedule. Typed is offered on every unit met, whatever its typed share.
 - **Today's builders, read, not rewritten**: `distractors`, `plausibleK`, the modes as `planPhoto` logs them, the
   observations as a question shows them (one photo per shown view). Their `Math.random` is set aside while they run.
+  For the cost, `distractors` reads each pair's score once and can take a question's scores kept by the offers (the
+  same choices and the same random numbers as the frozen baseline's, `tests/offers.test.js`), and a names offer's
+  alternatives are built among the units met, where the builder takes them first, the units in play only when fewer
+  than three are met.
 - **The chance**: the player state's when its model is served (the scorer's own inputs, with the spread of its logit),
   else today's full prediction (`plannedP`); to 0.01 in the record, the spread too.
 - **Left out for now**: the mimicry class's pairs (their questions show only the pair's species), a unit's card (the
@@ -56,9 +61,10 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
   the same hashes as `main`'s before it. `SEL_V` stays 4; no rules version (rule D5).
 - The sheet keeps `o` through `selCheck` (a changes file, rule D3); an older script drops the key and the app needs
   nothing back, so no gate (rule D4).
-- **Answer cost** (`tools/answercost.js`, seed 1): coral:50 from 5,897 to 7,520 calls an answer, fish:500 from 25,925 to
-  35,609, seaslug:500 from 16,747 to 23,054 (+27% to +38%; the heaviest answers about +50%), most of it the alternatives
-  of three offers built by `distractors`; about 2,850 characters more written per coral:50 answer. The 33 counts passed
-  over seeds 1 to 3 were set again by the budget's rule, the others kept (`tools/answercost-budget.json`), on Pierre's
-  standing word that a ceiling may be raised when the cost is justified. `OFFER_M` is the lever that lowers it.
+- **Answer cost** (`tools/answercost.js`, seed 1). A first build, 8 offers made at each plan, cost +27% to +38% calls an
+  answer (+50% on the heaviest); the integrator asked for about +10% at most (2026-12-09). So the offers are made once an
+  answer, as the question is answered (`quiz.js` `answer`), 5 of them, each pair scored once. Calls an answer, `main`
+  against this: corals +6.4% to +12.4% (coral:50 5,906 to 6,474), fish +1.4% to +6.0%, sea slugs +3.2% to +8.0%; the
+  heaviest answers within 5%. The nine counts this passed were raised as #1839 raised one, the ceiling before plus about
+  twice the largest addition (`tools/answercost-budget.json`).
 - PR 9 runs the corrected value draw on these offers in shadow, beside the bracket and today's rule.

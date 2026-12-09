@@ -248,7 +248,7 @@ for (const subject of SUBJECTS) {
       m = F.offerAlloc(N),
       seen = {},
       byUnit = {},
-      runs = 250;
+      runs = 500;
     assert.strictEqual(
       Object.values(m).reduce((a, x) => a + x, 0),
       Math.min(
@@ -280,7 +280,7 @@ for (const subject of SUBJECTS) {
     // within a stratum the cells come up alike (each m / N of the questions), not by the draw's weights
     const exp = (runs * m.n) / Cs.units.length,
       counts = Cs.units.map(n => byUnit[n] || 0);
-    counts.forEach(x => assert.ok(Math.abs(x - exp) < 0.45 * exp, `names: ${counts} for ${exp.toFixed(0)} each`));
+    counts.forEach(x => assert.ok(Math.abs(x - exp) < 0.5 * exp, `names: ${counts} for ${exp.toFixed(0)} each`));
     // nothing is drawn first: the offers do not move with what was served, the last questions or the game's numbers
     const a = F.wholeOffers({at: 77, play: E.pool, M: null, c: ''}).rec;
     F.setLast(E.first.slice(0, 4));
@@ -439,7 +439,8 @@ for (const subject of SUBJECTS) {
     assert.ok(!('sl' in q0));
     // past the cap (SEL_MAX), the record as it was: the sheet would drop it whole
     const cap = ctx.SEL_MAX;
-    ctx.SEL_MAX = 200;
+    ctx.SEL_MAX = JSON.stringify({...sl, pd: 0.55}).length + 20; // under any o
+
     const q2 = Object.assign(['quiz', E.first[0], [], '', {}], {sl: {...sl}});
     F.offerTag(q2, 9, E.pool);
     ctx.SEL_MAX = cap;
@@ -448,6 +449,38 @@ for (const subject of SUBJECTS) {
     assert.strictEqual(F.OFFER_V, 1);
   });
 }
+
+// distractors reads each pair's score once (and takes a question's scores from the offers, sc): the choices it gives the
+// planner and the random numbers it draws are those of the frozen baseline's (tools/baseline/v1, #1848) on the same state.
+test("distractors gives the baseline's choices and draws its numbers, the pair scores read once", () => {
+  const BL = require('../tools/baseline/load.js'),
+    V1 = BL.modelSource('v1'),
+    at = V1.indexOf('function distractors('),
+    src = V1.slice(at, V1.indexOf('\n}\n', at) + 2).replace('function distractors(', 'function distractors0(');
+  let n = 0;
+  for (const subject of ['coral', 'fish']) {
+    const E = engine(subject, 3),
+      {ctx, F, pool} = E;
+    vm.runInContext(src, ctx);
+    const old = vm.runInContext('distractors0', ctx),
+      gen = s => () => ((s = (s * 16807) % 2147483647), s / 2147483647);
+    pool.slice(0, 16).forEach((t, i) =>
+      [0, 1, 2, 3].forEach(traps =>
+        [true, false].forEach(wide => {
+          const run = f => {
+            let c = 0;
+            const g = gen(1000 + i * 8 + traps * 2 + wide);
+            ctx.Math.random = () => (c++, g());
+            return [JSON.stringify(f(t, pool, traps, F.introduced, wide)), c];
+          };
+          same(run(F.distractors), run(old), `${t} ${traps} ${wide}`);
+          n++;
+        })
+      )
+    );
+  }
+  assert.strictEqual(n, 256);
+});
 
 // The page's scripts share one global scope: a name of the generator's that a core export also has would replace it there
 // (a first build named its builder offerOf, the core's Offered column, and the page's answers failed).
@@ -463,17 +496,16 @@ test("the generator's names are its own: no core export, no other script's top-l
     });
 });
 
-test('quiz.js planPhoto makes the offers last, on every route of the photo quiz, never in the custom quiz', () => {
+// Made once an answer, as the question is answered (quiz.js answer, before recordAnswer scores it), on every route of the
+// photo quiz but its ultimate exam, never in the custom quiz or the Duel tab; the planner itself never calls it, so a
+// question planned and dropped costs nothing.
+test('quiz.js answer makes the offers before the answer is scored, the planner never', () => {
   const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
-    i = quiz.indexOf("function planPhoto(cur = 'quiz', at = answersSoFar()) {"),
-    src = quiz.slice(i, quiz.indexOf('\n}\n', i));
-  assert.ok(src.includes("done = q => (!sel && typeof offerTag === 'function' ? offerTag(q, at, play, cbIn(cur) ? recallAt : null) : q)"));
-  assert.ok(src.includes("selOn = (q, r, x) => done(typeof selTag === 'function' ? selTag(q, r, x) : q);"));
-  assert.ok(src.includes('return q.sl ? done(q) : selOn(q, route, bx);'));
-  // every return of a question goes through selOn or done (the one other return is a helper's)
-  const rets = src.split('\n').filter(l => /^\s*return /.test(l));
-  assert.deepStrictEqual(
-    rets.filter(l => !/return (selOn|q\.sl \? done)/.test(l)).map(l => l.trim()),
-    ['return n => cards.includes(n) || f(n);', 'return q;']
-  );
+    i = quiz.indexOf('function answer(cur, c, target,'),
+    src = quiz.slice(i, quiz.indexOf('\n}\n', i)),
+    call = src.indexOf("sl0 && cur === 'quiz' && !uq && typeof offerTag === 'function'"),
+    tag = src.indexOf('? offerTag({sl: sl0}, answersSoFar(), pool(), warm ? recallAt : null).sl'),
+    rec = src.indexOf('recordAnswer({');
+  assert.ok(call > 0 && tag > call && rec > tag, [call, tag, rec].join());
+  assert.strictEqual(quiz.split('offerTag(').length - 1, 1, 'one call, in answer');
 });

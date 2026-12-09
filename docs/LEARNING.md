@@ -887,12 +887,15 @@ chooses among complete questions, with no unit drawn first: O, a bounded set of 
 the whole universe, each with the chance it was sampled with. This builds O in shadow on every photo-quiz question and logs
 it; nothing is served from it, and the bracket above still serves. The value draw to come (PR 9) is judged on these offers.
 
-- **Where.** Every question `quiz.js` `planPhoto` makes, whatever route chose it, as its last step (`model.js`
-  `offerTag`), so the question is made before; not the custom quiz, whose units are the player's limit. `OFFERS` 0 turns
-  it off.
+- **Where.** Every photo-quiz question, whatever route chose it, as it is answered (`quiz.js` `answer`, `model.js`
+  `offerTag`), on the state it was answered on and before the answer moves anything: once an answer, whatever the
+  planner made and dropped. Not the custom quiz, whose units are the player's limit, nor the ultimate exam. `OFFERS` 0
+  turns it off.
 - **The universe** (`offerCells`). Every unit met and in play, at any rank (the units in play that are ready,
   `introReadyFn`), in every format today's builders make, in five strata (`core.js` `OFF_S`): **names**, four names with
-  0, 1, 2 or 3 look-alike traps (`distractors`, the plausible choices as `planPhoto` counts them), four cells a unit;
+  0, 1, 2 or 3 look-alike traps (`distractors` among the units met, which it takes its traps and easy choices from
+  before any other name, the units in play only when fewer than three are met; the plausible choices as `planPhoto`
+  counts them), four cells a unit;
   **Again**, two names, for each side met of a pair the player has mixed up (the records' `conf`), the other in play and
   open, from the mix-up on and whenever it was: no queue, no spacing, no reach coin; **duels**, two names, for each side
   of a look-alike pair both met (the subject's pairs and the look-alikes from the data, as `duelPick` reads them);
@@ -901,7 +904,7 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   Find the X's chance) are not read: whether an offer is worth asking is the prediction's and the value's. Left out:
   the mimicry class's pairs (their questions show only the pair's species), a unit's card (the second kind of action),
   the exams (drawn by design), the reserve's take-back and the session's photo window.
-- **The sample.** `OFFER_M` (8) offers, shared out over the strata that have cells, one each in turn (`OFFER_S`'s order:
+- **The sample.** `OFFER_M` (5) offers, shared out over the strata that have cells, one each in turn (`OFFER_S`'s order:
   names, Again, duels, Find the X, typed); each stratum's cells drawn uniformly without replacement, so an offer of a
   stratum of N cells that gives m is sampled with the chance m / N; its observation uniformly among its unit's that a
   question can show (one photo of each shown view uniformly; a Find the X, one of its tiles), with the chance 1 / their
@@ -926,11 +929,12 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   not move with what was served, that the generator writes nothing and reads no number of the game's, that the served
   sequence on a seed is the same with it or without it, and that an offer's chance is the scorer's own on that question;
   `tests/draw.smoke.js` the same in the real page, every answer's record carrying `o`. No effect is claimed.
-- **Cost.** Per question: one pass over the units in play (their records' mix-ups), the duels' pairs and the Find the
-  X's units read once per list in play and data version, then for each of the 8 offers its alternatives (`distractors`
-  for a names or Find the X offer), one observation and its prediction. About 250 characters a record.
-  `tools/answercost.js`: +27% to +38% calls an answer (the heaviest answers about +50%), mostly `distractors`' pair
-  scores; the counts it passed were set again by the budget's rule (`tools/answercost-budget.json`). `OFFER_M` lowers it.
+- **Cost.** Made once an answer, as it is answered; the universe and its pair scores once per state (`offerUniverse`);
+  the duels' pairs, the Find the X's units, each pair's label check and its pooled score once per
+  data version (`offerData`); a pair's score for the player once per state (`offerScores`, handed to `distractors`, which
+  reads each pair once). Then for each of the 5 offers its alternatives (`distractors` for a names or a Find the X
+  offer), one observation and its prediction. About 170 characters a record. `tools/answercost.js`: the figures and the
+  ceilings are in `tools/answercost-budget.json`'s `about`.
 
 ### Which genus comes next: the progressive path
 

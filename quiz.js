@@ -1191,7 +1191,13 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // display of a species asked by its scientific name).
   const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null,
     // The question's selection record (SELQ, selPlan), when it is this one's.
-    slq = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null;
+    sl0 = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null,
+    // With the offers over the whole tree in shadow (model.js offerTag; the photo quiz, not its ultimate exam): made as
+    // the question is answered, before its answer moves anything, so once an answer whatever was planned and dropped.
+    slq =
+      sl0 && cur === 'quiz' && !uq && typeof offerTag === 'function'
+        ? offerTag({sl: sl0}, answersSoFar(), pool(), warm ? recallAt : null).sl
+        : sl0;
   if (typeof SELQ !== 'undefined') SELQ = null;
   const {h0, ur, sl} = recordAnswer({
     cur,
@@ -3305,11 +3311,8 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   const play = pool(),
     sel = cur === CUSTOM_H ? customSel() : null,
     list = sel || play,
-    // The question made, with the offers over the whole tree in shadow in its record (model.js offerTag; outside the custom
-    // quiz): its last step, so nothing in it changes the question.
-    done = q => (!sel && typeof offerTag === 'function' ? offerTag(q, at, play, cbIn(cur) ? recallAt : null) : q),
     // The question with its selection record (selTag), by the route r that chose it.
-    selOn = (q, r, x) => done(typeof selTag === 'function' ? selTag(q, r, x) : q);
+    selOn = (q, r, x) => (typeof selTag === 'function' ? selTag(q, r, x) : q);
   // The count went back (progress reset): the contrast spacing starts over.
   if (at < twoAt) twoAt = -Infinity;
   if (!Array.isArray(rematch)) rematch = rematch ? [rematch] : [];
@@ -3584,7 +3587,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // Every other question's record (selPlan), by the route that chose it: a mastery exam question, a comeback's, the custom
   // quiz's, a unit's first question (on one of the first cards, or due after its card: openDue), else the ordinary draw (a
   // card of its own opened beside it: no shadow then).
-  return q.sl ? done(q) : selOn(q, route, bx);
+  return q.sl ? q : selOn(q, route, bx);
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned
