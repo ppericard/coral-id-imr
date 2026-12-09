@@ -11303,7 +11303,6 @@ async function lazyPart(b, base, fails) {
             cmp: code(F[2]),
             unsure: code(F[3]),
             chk: code(C),
-            chkIn: !!Object.values(DRAFT.genera).some(k => (k.add || {})[C]),
             chkQ: q.some(x => x.p.f === C && x.chk)
           };
         },
@@ -11313,12 +11312,7 @@ async function lazyPart(b, base, fails) {
         fails.push(`${w}px Auto: the sure add was not added (${JSON.stringify(au)})`);
       if (au.rej !== 'r' || !au.seen) fails.push(`${w}px Auto: the sure near-duplicate was not rejected (${JSON.stringify(au)})`);
       if (au.cmp || au.unsure) fails.push(`${w}px Auto: decided a comparison image or an unsure judgment (${JSON.stringify(au)})`);
-      // A Check holds nothing back (Pierre, 2026-12-09 20:46, REE-357): its sure add is in play (!, its add only), or waits
-      // like any add in a full cell (?); either way it comes up blind until he answers it.
-      if (!((au.chk === '!aw2B' && au.chkIn) || (au.chk === '?aw2B' && !au.chkIn)) || !au.chkQ)
-        fails.push(`${w}px Auto: the Check is not applied, logged or in the queue (${JSON.stringify(au)})`);
-      const chkQ = await p.evaluate(C => (DRAFT.quality || {})[C] === undefined && (DRAFT.gf || {})[C] === undefined, CHK);
-      if (!chkQ) fails.push(`${w}px Auto: an applied Check wrote its quality or form (its card would not be blind)`);
+      if (au.chk !== '?aw2B' || !au.chkQ) fails.push(`${w}px Auto: the Check is not logged or not in the queue (${JSON.stringify(au)})`);
       // No source priority in a cell with fewer free slots than sure adds (rule P1, Pierre 2026-11-18): at the same
       // place (Dauin), another observer's Good photo takes the last slot ahead of Pierre's own Fair one.
       const pri = await p.evaluate(() => {
@@ -11377,19 +11371,6 @@ async function lazyPart(b, base, fails) {
         if (crc !== '[0,0,1,1]') fails.push(`${w}px Auto: crop editor on a Check not blind (saved ${crc})`);
         await settle();
         await p.click('.adm-swacts [data-q="3"]');
-        await settle();
-        // A rating on the card is no answer (Codex review on #1863): the Check stays on screen and in the queue, untimed,
-        // and counts nothing until Add, Reject or Not this.
-        const mid = await p.evaluate(
-          C => ({
-            on: (document.querySelector('.adm-sw[data-f]') || {dataset: {}}).dataset.f === C,
-            q: candQueue('all').some(x => x.p.f === C && x.chk),
-            t: aOf(C).d.t == null,
-            n: aCmp().filter(c => c.f === C).length
-          }),
-          CHK
-        );
-        if (!mid.on || !mid.q || !mid.t || mid.n) fails.push(`${w}px Auto: a rating on a Check card ended it ${JSON.stringify(mid)}`);
         await p.click('.adm-swbar [data-add="wide"]');
         await settle();
         if (await p.$('[data-ranyway]')) {

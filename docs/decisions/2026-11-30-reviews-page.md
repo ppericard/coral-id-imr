@@ -35,12 +35,12 @@ decide alone; two blind studies and their comparison (2026-11-29) recommended bu
   which this page does not do yet. They go with the PR that feeds the agreement from the sets and releases the
   held-back decisions (R2: «ok»).
 
-## Applied: a field under its threshold is flagged, the Checks hold nothing back (2026-12-09)
+## Applied: a field under its threshold is flagged, never switched off (2026-12-09)
 
 The 09:41 answer on thresholds was not applied by #1659 and the auto-sort still switched a field off: the corals' keep
 stood at 0 of 11 comparisons (all 11 corrections of 2026-11-03 and 11-04, out of 1,004 applied adds, while none of the
-105 Checks was answered and an uncorrected add counts nothing), so no coral add was applied; the fish's keep was one
-comparison from the same state (0 of 4). Pierre, 2026-12-09 20:46 (REE-357): «La règle sur laquelle on était arrivé,
+105 Checks was answered and an uncorrected add counts nothing), so no coral add was applied; the fish's keep stood at
+0 of 4, under the 10 comparisons a flag needs. Pierre, 2026-12-09 20:46 (REE-357): «La règle sur laquelle on était arrivé,
 c'était que par défaut, tout rentrait … une fois que ça passait par le jugement, tout rentrait de manière automatique.
 Si on passe tous les critères qui permettent que ça rentre automatiquement. Et que si j'ai le temps, et seulement si
 j'ai le temps, de vérifier de temps en temps … la page review … qui permettrait d'affiner et d'améliorer la calibration
@@ -50,17 +50,14 @@ de l'agent de jugement. Mais là, c'est pas normal en fait qu'il y ait des trucs
   fields, the fish's keep; the sea slugs have none): `autosort.js` `autoState` gives `low` and no on/off, `treeRun` lost
   its switch, and the Auto line and its table mark the field "under". The Reviews page reads no agreement yet; its
   figures will flag the same way (PR 2).
-- The 1-in-20 Checks stay until the Reviews page feeds the agreement (R2), but nothing waits for them. A coral sure add
-  drawn as a Check is applied (code `!`, its add in its view only), still shown blind until Pierre answers it, and his
-  answer counts then; one in a full cell waits like any add and is applied once there is room; the Checks logged
-  before (code `?`) are applied at his next load the same way. A sure reject or exclusion drawn as a Check stays
-  unapplied (`?`): the photo is out of play either way. A fish Check already held nothing back: the game plays every
-  sure candidate he has not decided (`tools/fish_game.py` `in_play`).
-- The integrator's calls while applying it (easy to correct, admin only): an applied coral Check writes its add alone,
-  its quality, growth form and crop left to Pierre's blind card (the photo keeps its first guesses meanwhile), so the
-  card stays blind and its answer stays a fair comparison; an applied Check counts in the agreement once he answers it
-  on its card or corrects it (its time, `@t`), never by its own add; Reject on its card takes the add away in the
-  same Undo step; no "auto" tag on it (the card would show it).
+- The 1-in-20 Checks stay until the Reviews page feeds the agreement (R2), unchanged here: a coral Check is still held
+  out of play until Pierre answers it (about 1 sure add in 20). Putting a sure-add Check into play at once was cut from
+  this PR after two Codex findings in a row on its answered state (rule W27); it has its own design note and PR
+  (docs/decisions/2026-12-10-check-into-play.md). A fish Check already held nothing back: the game plays every sure
+  candidate he has not decided (`tools/fish_game.py` `in_play`).
+- The integrator's calls while applying it (easy to correct, admin only): the words "under" and "Flag" in the Auto line
+  and its table; the Publish review check of the admin smoke starts from the published file, since the run at load now
+  applies the real files' sure decisions.
 
 ## Consequences
 
