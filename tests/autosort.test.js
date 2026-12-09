@@ -303,25 +303,24 @@ test('Codex on #1863 (2): a Check applied at load over an earlier differing rati
   assert.strictEqual(autoWaits(autoParse(after.auto['2026-12-09'].c), 'add'), true, 'still in the queue');
 });
 
-test('× on an applied Check card is no answer: the Check stays ! (integrator, 2026-12-10)', () => {
-  // admin.js: the card's × sets no ANSWER, so autoAnswer never runs; its save only times the change (autoStamp).
+test('× (Remove) on an applied Check card answers it, like Reject; Undo restores the waiting ! (integrator, 2026-12-10)', () => {
+  // admin.js: the card's × sets ANSWER before ACT.remove, so its one draft save runs autoAnswer: the photo is excluded for
+  // good, his answer.
   const cur = {auto: {'2026-12-09': {c: '!aw2B'}}, genera: {G: {add: {c: 'wide'}}}},
     t = 1765000000,
     x = {auto: cur.auto, exclude: {c: 'excluded'}},
-    S = autoStamp(x, autoSigs(cur), t),
-    after = {...x, auto: S || x.auto},
-    d = autoParse(after.auto['2026-12-09'].c);
-  assert.strictEqual(after.auto['2026-12-09'].c[0], '!', 'not answered: its flag untouched');
-  assert.strictEqual(d.held, false);
+    after = {...x, auto: autoAnswer(x, 'c', t)};
+  assert.strictEqual(after.auto['2026-12-09'].c, '?aw2B@' + t.toString(36), 'answered: ! turned into ?');
   assert.deepStrictEqual(
     autoCompare(after).map(c => `${c.field}.${c.ok ? 'ok' : 'no'}.${c.how}`),
-    ['keep.no.fix'],
-    'a keep correction, never an answered Check'
+    ['keep.no.check'],
+    'his answer: a Keep disagreement'
   );
-  // Undone (the toast's Undo): the Check is back as it was, still waiting for his answer.
+  assert.strictEqual(autoWaits(autoParse(after.auto['2026-12-09'].c), 'reject'), false, 'no longer waiting');
+  // Undo gives the draft before the click back: the Check applied and waiting again.
   assert.strictEqual(autoWaits(autoParse(cur.auto['2026-12-09'].c), 'add'), true);
+  assert.deepStrictEqual(autoCompare(cur), []);
 });
-
 test('an applied Check corrected elsewhere (Remove, Not this, a move) still counts as a correction', () => {
   const cur = {auto: {'2026-12-09': {c: '!aw2B'}}, genera: {G: {add: {c: 'wide'}}}},
     t = 1765000000,

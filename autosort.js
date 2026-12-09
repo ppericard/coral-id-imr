@@ -11,8 +11,8 @@
 //              for room in a full cell), shown to the admin blind in Candidates until he decides the photo; or one he
 //              answered on its card (autoAnswer turned its ! into ?); his decision is compared with it, every field
 //            ! a Check applied, not answered yet: a sure add written like any (the add in its view only; quality, form and
-//              crop stay his to give, so the card stays blind), shown blind in Candidates until his Add, Reject or Not
-//              this on its card (× answers nothing) (autoAnswer, its one writer: docs/decisions/2026-12-10-check-into-play.md)
+//              crop stay his to give, so the card stays blind), shown blind in Candidates until his Add, Reject, Not this
+//              or × (Remove) on its card (autoAnswer, its one writer: docs/decisions/2026-12-10-check-into-play.md)
 //            - undone by the admin (Undo on the auto decision): never applied again, his own decision stands
 //   kind     a added, r rejected (a "reviewed" mark, as his ✕ Reject), x excluded (as his ×)
 //   view     w Colony, m Close-up, c Corallites (the view it was added to)
@@ -1669,7 +1669,7 @@
   // Comparisons between the auto-sort and the admin, field by field: every answered Check (agree or not), and every later
   // correction of an applied or undone auto decision (a disagreement; a decision left alone says nothing). A Check's
   // answered state has one writer (docs/decisions/2026-12-10-check-into-play.md): its flag, which only his Add, Reject,
-  // Not this on its card (never ×) turns from ! (applied, waiting) to ? (autoAnswer); never a time, a rating or a load. A ?
+  // Not this or × (Remove) on its card turns from ! (applied, waiting) to ? (autoAnswer); never a time, a rating or a load. A ?
   // Check is answered once he decided the photo. An applied ! Check counts as an applied decision of its keep and view
   // only (a Remove or Not this elsewhere, a move: corrections), never its quality or form, which may be his from before
   // it was applied or set on its open card as part of the answer to come. Fields
@@ -1728,7 +1728,7 @@
     });
     return A;
   }
-  // His answer to a Check on its card (Add, Reject or Not this, never ×: admin.js ANSWER, read by autoWhen), the one writer of a
+  // His answer to a Check on its card (Add, Reject, Not this or × (Remove): admin.js ANSWER, read by autoWhen), the one writer of a
   // Check's answered state: an applied Check (!) becomes a Check of his (?), so every field counts (autoCompare), and
   // the time t (seconds) orders it. Returns the new "auto" map, or null when f is no Check.
   function autoAnswer(cur, f, t) {

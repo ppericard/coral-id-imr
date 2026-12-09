@@ -566,7 +566,7 @@ let ASIG = null,
   FSIG = null,
   FSIG_F = null, // the fish part FSIG was read from (below)
   ASIG_OF = null,
-  // The photo whose Check card the admin is answering: Add, Reject and Not this on the card (never ×) set it just before their
+  // The photo whose Check card the admin is answering: Add, Reject, Not this and × (Remove) on the card set it just before their
   // one draft save, the one writer of a Check's answered state (autosort.js autoAnswer; a rating, form or crop set on the
   // card, a load, a time never answer it: docs/decisions/2026-12-10-check-into-play.md).
   ANSWER = null;
@@ -8321,8 +8321,8 @@ const CAND_BUILD = {
       },
       exclude(Q, c) {
         CDONE++;
-        // × answers no Check (integrator's call, 2026-12-10: only Add, Reject or Not this end one): an applied Check stays
-        // ! (its removal counts as a keep correction, autoCompare).
+        // × is Remove, the photo excluded for good: his answer to a Check, like Reject (integrator's call, 2026-12-10).
+        if (c.chk) ANSWER = c.p.f;
         ACT.remove(c.n, c.p.f);
         if (c.chk) checkToast(c.p.f, true);
       },

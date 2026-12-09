@@ -31,8 +31,7 @@ fish lose nothing: the game build plays every sure candidate he has not decided 
 
 **One writer.** A Check's answered state is an explicit field: its flag. `!` means an applied Check not answered yet.
 `?` means a Check of his, either not applied or answered. Only `autosort.js` `autoAnswer` turns `!` into `?`. It is
-called by Add, Reject or Not this on the Check's own card in Candidates, never by × (it removes the photo: a keep
-correction, not an answer) (`admin.js` `ANSWER`, read by `autoWhen`
+called by Add, Reject, Not this or × (Remove) on the Check's own card in Candidates (`admin.js` `ANSWER`, read by `autoWhen`
 in that click's one draft save). Nothing else writes the flag:
 
 - `autoStamp` writes times only, and a time only orders the comparisons;
@@ -60,10 +59,9 @@ The agreement reads only the flag:
 These are the integrator's calls, applying Pierre's 20:46 words with R2, and they are easy to correct (admin only).
 Two of them, made on 2026-12-10:
 
-- **× is no answer.** Only Add, Reject or Not this end a Check. Pierre closes cards to come back to them later, so
-  closing one must not count as his decision. In this admin × on the card is Remove: the photo is excluded for good,
-  with Undo in its toast. So the Check stays `!`, unanswered. Its removal still counts as a keep correction, and the
-  photo leaves Candidates the way any removed photo does.
+- **× answers a Check, like Reject.** × on the card is Remove: the photo is excluded for good, so it is his answer.
+  `autoAnswer` turns the `!` into `?`, and Undo (the toast's, or Ctrl+Z) restores the waiting `!`. An earlier call that
+  day made × no answer; it rested on a wrong reading of × as closing the card, and was reversed.
 - **The `!` flag in `curation.json` `auto` stays.** It is an internal admin field, read only by `autosort.js`, and easy
   to undo: dropping the flag falls back to `?`.
 
