@@ -14,8 +14,9 @@ const C = require('../core.js'),
 const {sessionFacts, SESS} = new Function(
   'jExpMean',
   'jExpCurve',
+  'modeFlags',
   block(src, '// sessfacts: begin', '// sessfacts: end', {file: 'admin-journey.js'}) + '\nreturn {sessionFacts, SESS};'
-)(jExpMean, jExpCurve);
+)(jExpMean, jExpCurve, C.modeFlags);
 const M = 6e4,
   T = 1e12;
 let n = 0;

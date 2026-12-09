@@ -49,7 +49,9 @@ const FOUR = 'A B C D',
     ['quiz|w|k3', FOUR, 3, 1 / 3, 'k3', ['w']],
     ['quiz|e', FOUR, 4, 0.25, 'k4', ['e']],
     ['live', FOUR, 4, 0.25, 'k4', []],
-    ['wink', '', 4, 0.25, 'k4', []]
+    ['wink', '', 4, 0.25, 'k4', []],
+    // a mode no app sends, read as written (tests/statsfold.test.js: an infinite guess rate stays in the snapshot)
+    ['quiz|k0', '', 0, Infinity, 'k2', []]
   ];
 const FLAGS = ['s', 'd', 'f', 'c', 'w', 'h', 'sc', 'so', 'e', 'u', 't', 'x'];
 

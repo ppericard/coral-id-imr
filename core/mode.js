@@ -5,7 +5,7 @@
   // tests/modeflags.test.js fails on a pattern on the flags written anywhere else. The flags: s the custom quiz, d a
   // duel slipped into the photo quiz, f a Find the X, c a comeback question, w the old gentle restart, h a photo of the
   // player's reserve, sc and so a species asked by its scientific name, e the typed trial, u an ultimate exam question,
-  // kN the number of plausible choices (k: N, 0 without), t a typed question, x a mastery exam question. duel: the Duel
+  // kN the number of plausible choices (k: N as written, a k0 no app sends included; null without), t a typed question, x a mastery exam question. duel: the Duel
   // tab (the game quiz-duel). An unknown flag is ignored. The result is shared and frozen: read it, never change it.
   const MODE_FLAGS = ['s', 'd', 'f', 'c', 'w', 'h', 'sc', 'so', 'e', 'u', 't', 'x'];
   const MODE_SEEN = new Map(); // mode -> its flags: few distinct modes, read on every row of a log
@@ -14,7 +14,7 @@
       hit = MODE_SEEN.get(m);
     if (hit) return hit;
     const [game, ...fl] = m.split('|'),
-      o = {game, k: 0, duel: game.indexOf('quiz-duel') === 0};
+      o = {game, k: null, duel: game.indexOf('quiz-duel') === 0};
     MODE_FLAGS.forEach(f => (o[f] = false));
     fl.forEach(x => {
       const kq = /^k(\d+)$/.exec(x);
@@ -35,7 +35,7 @@
   const kOf = (mode, choices) => {
     const f = modeFlags(mode);
     if (f.t) return Infinity;
-    if (f.k) return f.k;
+    if (f.k !== null) return f.k;
     if (f.duel || f.d) return 2;
     const n = String(choices || '')
       .split(/\s+/)
@@ -63,7 +63,7 @@
     if (f.u) return 'ultimate';
     if (f.x) return 'exam';
     if (nch === 2) return 'again';
-    return f.k && f.k < 4 ? (f.k >= 3 ? 'k3' : 'k2') : 'k4';
+    return f.k !== null && f.k < 4 ? (f.k >= 3 ? 'k3' : 'k2') : 'k4';
   }
   // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
   // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).

@@ -102,7 +102,7 @@ const {logConds} = new Function(
   block(fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'), '// answerlog: begin', '// answerlog: end', {file: 'admin.js'}) +
     '\nreturn {logConds};'
 )(C.fmtOf, C.trustOf, C.CONF);
-const jGames = new Function(cut('// jgames: begin', '// jgames: end') + '\nreturn jGames;')();
+const jGames = new Function('modeFlags', cut('// jgames: begin', '// jgames: end') + '\nreturn jGames;')(C.modeFlags);
 let tt = 0;
 const jr = (shown, ok = 1, mode = 'quiz', choices = 'a b c d') => ['p1', ++tt, shown, ok ? shown : 'x', ok, mode, 'p', 0.6, 0, 0, choices];
 
