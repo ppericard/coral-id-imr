@@ -3035,3 +3035,14 @@ his remarks that answer no question are left out (the report keeps them).
   relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
   step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
   and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).
+
+## 2026-12-09
+
+- **12:53, the coral judging pass: visual criteria only, as for the fish and the sea slugs.** Seeing the coral
+  candidate pass's genus suggestions (#1849): «Je croyais qu'on avais banni un jugement biologique de l'agent
+  !!!!!!!!». Applies to the corals his rule of 2026-11-04 for the fish (judging/FISH.md "Tags": the judge reads what
+  it sees and never the species, taken as given), one rule for every subject (rule S1). Decides: the coral judge never
+  suggests another genus, marks no doubt on the genus and sets no photo aside for what its subject is; the checks
+  refuse a `genus` field and `"unsure": ["genus"]`, the admin drops any older identity suggestion, and the identity
+  judgements already imported are removed. Applied: judging/BRIEF.md "Visual criteria only", judging/schema.json,
+  tools/judging_import.py, tools/judging_cand.py, autosort.js `visualOnly`, data/suggest.json and judging/cand.

@@ -3,7 +3,7 @@
 # The agent looks at every candidate photo of a genus (iNaturalist photos waiting in data/cand.json, whole observations) and
 # writes judging/cand/<Genus>.json (rules: judging/BRIEF.md, "Candidate pass"). Suggestions only: the admin swiper
 # shows the best photo of each view of each observation first, then the other angles, and near-duplicates, poor photos
-# and other genera last. Nothing is deleted or added: the admin still swipes every photo.
+# and the photos set aside last. Nothing is deleted or added: the admin still swipes every photo.
 #
 #   python3 tools/judging_cand.py sheets [Genus ...]   download the photos (judging/cand/img/, not in git) and build one
 #                                                      contact sheet per observation (judging/cand/sheets/<Genus>/); prints
@@ -19,7 +19,7 @@
 #   python3 tools/judging_cand.py --check [Genus ...]  check judging/cand/<Genus>.json, write nothing (exit 1 on error)
 #   python3 tools/judging_cand.py [Genus ...]          check, then import every genus that passes into data/suggest.json "cand"
 #
-# data/suggest.json "cand" {photo: {v view, q quality 1-3, k best|alt|dup, g other genus|cmp|exclude, m several corals,
+# data/suggest.json "cand" {photo: {v view, q quality 1-3, k best|alt|dup, g set aside: exclude|cmp (never a genus), m several corals,
 # fm IMR growth form (+ "p" polyps extended), u unsure fields, n note, c suggested crop [l, t, r, b]}}; "by" {genus: {cand: {by, at, n}}}. Read only by
 # admin.html (players never download it). Re-importing a genus replaces its candidates' entries; the rest is kept.
 import json, os, sys, datetime, urllib.request, io
@@ -43,7 +43,13 @@ VIEWS = ('wide', 'medium', 'macro')
 KEEP = ('best', 'alt', 'dup')
 # rule C4: the polyps flag only for the Coral Finder "extended by day" genera, never on a macro photo.
 POLYPS = {'Alveopora', 'Duncanopsammia', 'Goniopora', 'Heliofungia', 'Plerogyra', 'Tubastraea'}
-FIELDS = {'view', 'quality', 'keep', 'form', 'polyps', 'multi', 'genus', 'unsure', 'note', 'crop'}
+FIELDS = {'view', 'quality', 'keep', 'form', 'polyps', 'multi', 'aside', 'unsure', 'note', 'crop'}
+# Visual criteria only (Pierre, 2026-11-04 for the fish and the sea slugs; 2026-12-09 for the corals, judging/BRIEF.md
+# "Visual criteria only"): the genus is the iNaturalist identification the candidate came with, taken as given. The judge
+# never says which genus a photo shows: a "genus" field or an "unsure": ["genus"] is refused, never imported. "aside" sets a
+# photo aside on what is seen: "exclude" (unusable) or "cmp" (a look-alike comparison plate).
+ASIDE, UNSURE = ('exclude', 'cmp'), {'form', 'polyps', 'quality', 'view', 'aside', 'multi', 'keep'}
+NO_ID = 'the judge never judges which genus a photo shows (visual criteria only: Pierre, 2026-11-04 and 2026-12-09; judging/BRIEF.md)'
 # Crop calibration (a blind test on 79 of the admin's crops): the agent's boxes cut about twice as much as the admin's
 # (they keep 57% of the area against about 75%); halving each trim brings the overlap with the admin's box from 0.75 to
 # 0.86. The import applies it; re-measure on the admin's corrections before changing it.
@@ -163,7 +169,8 @@ def check(n):
         at = f'{n}/{f}'
         if f not in mine: E.append(f'{at}: not a candidate waiting for {n} (typo, or already added, rejected or excluded)'); continue
         if not isinstance(x, dict): E.append(f'{at}: must be an object'); continue
-        if set(x) - FIELDS: E.append(f'{at}: unknown fields {sorted(set(x) - FIELDS)}')
+        if 'genus' in x: E.append(f'{at}: "genus" is refused: {NO_ID}; "aside" sets a photo aside on what is seen')
+        if set(x) - FIELDS - {'genus'}: E.append(f'{at}: unknown fields {sorted(set(x) - FIELDS - {"genus"})}')
         if x.get('view') not in vs: E.append(f'{at}: view must be one of {vs}' + (' (two-view genus: no medium)' if x.get('view') == 'medium' else ''))
         if x.get('quality') not in (1, 2, 3): E.append(f'{at}: quality must be 1, 2 or 3')
         if x.get('form') not in FORMS: E.append(f'{at}: form must be ONE of {" ".join(FORMS)}, not {x.get("form")!r}')
@@ -171,16 +178,16 @@ def check(n):
             if b in x and x[b] is not True: E.append(f'{at}: {b} is true or omitted')
         if x.get('polyps') and (n not in POLYPS or x.get('view') == 'macro'):
             E.append(f'{at}: polyps only for {", ".join(sorted(POLYPS))}, never on a macro photo (rule C4): omit it')
-        g = x.get('genus')
+        g = x.get('aside')
         if g is not None:
-            if g == n: E.append(f'{at}: omit "genus" when the photo shows {n}')
-            elif g not in D['gen'] and g not in ('cmp', 'exclude'): E.append(f'{at}: genus {g!r} is not on the IMR list (another listed genus, "cmp" or "exclude")')
-            if 'keep' in x: E.append(f'{at}: omit "keep" when "genus" is set')
+            if g not in ASIDE: E.append(f'{at}: aside is "exclude" or "cmp", not {g!r} ({NO_ID})')
+            if 'keep' in x: E.append(f'{at}: omit "keep" when "aside" is set')
         elif x.get('keep') not in KEEP: E.append(f'{at}: keep must be one of {KEEP}')
         elif x['keep'] == 'best': best[(obs_of(mine[f]), x.get('view'))].append(f)
         u = x.get('unsure', [])
-        if not isinstance(u, list) or set(u) - {'form', 'polyps', 'quality', 'view', 'genus', 'multi', 'keep'}: E.append(f'{at}: unsure must be a list of field names')
-        if (g or u) and not x.get('note'): E.append(f'{at}: note required when genus is set or unsure is not empty')
+        if isinstance(u, list) and 'genus' in u: E.append(f'{at}: unsure "genus" is refused: {NO_ID}')
+        elif not isinstance(u, list) or set(u) - UNSURE: E.append(f'{at}: unsure must be a list of field names ({", ".join(sorted(UNSURE))})')
+        if (g or u) and not x.get('note'): E.append(f'{at}: note required when aside is set or unsure is not empty')
         if len(x.get('note', '')) > 140: E.append(f'{at}: note longer than 140 characters')
         c = x.get('crop')
         if c is not None and not (isinstance(c, list) and len(c) == 4 and all(isinstance(v, (int, float)) for v in c) and 0 <= c[0] < c[2] <= 1 and 0 <= c[1] < c[3] <= 1):
@@ -191,7 +198,7 @@ def check(n):
     # them is a dup and the observation has photos already live or added (a near-duplicate of a live photo, rule R1).
     grp = defaultdict(list)
     for f, x in J.items():
-        if f in mine and isinstance(x, dict) and not x.get('genus') and x.get('view') in vs: grp[(obs_of(mine[f]), x['view'])].append(f)
+        if f in mine and isinstance(x, dict) and not x.get('aside') and x.get('view') in vs: grp[(obs_of(mine[f]), x['view'])].append(f)
     for k, L in grp.items():
         b = best.get(k, [])
         if not b and live(k[0]) and all(J[f].get('keep') == 'dup' for f in L): continue
@@ -223,7 +230,7 @@ def cmd_import(names, only_check):
         for p in (D.get('cand') or {}).get(n, []): Sc.pop(p['f'], None)
         for f, x in j['photos'].items():
             e = {'v': x['view'], 'q': x['quality']}
-            if x.get('genus'): e['g'] = x['genus']
+            if x.get('aside'): e['g'] = x['aside']  # data/suggest.json keeps "g", for "exclude" or "cmp" only (NO_ID)
             else: e['k'] = x['keep']
             if x.get('multi'): e['m'] = 1
             e['fm'] = x['form'] + ('p' if x.get('polyps') else '')

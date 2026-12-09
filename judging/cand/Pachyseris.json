@@ -142,9 +142,9 @@
     1.0
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "A pink Pachyseris-like plate meets a grey meandroid colony; which is the subject is unclear"
+   "note": "A pink plate meets a grey meandroid colony; which is the subject is unclear"
   },
   "pachyseris-cand-710949483": {
    "view": "medium",
@@ -303,9 +303,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Ridges meander rather than run parallel: Pavona or Merulina possible"
+   "note": "Ridges meander rather than run parallel"
   }
  }
 }

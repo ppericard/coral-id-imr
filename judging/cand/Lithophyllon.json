@@ -208,7 +208,7 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A sea urchin, a sponge and tentacles cover most of the frame; the disc is small"
   },
   "lithophyllon-cand-225147856": {
@@ -231,9 +231,9 @@
    "form": "U",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Night; small domed disc with large septa: Fungia or Danafungia possible"
+   "note": "Night; small domed disc with large septa"
   },
   "lithophyllon-cand-270764701": {
    "view": "wide",

@@ -62,9 +62,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "A dark coral with white polyps fills the middle between pale lumps; which one is Pavona is unclear"
+   "note": "A dark coral with white polyps fills the middle between pale lumps"
   },
   "pavona-cand-45053033": {
    "view": "wide",
@@ -101,7 +101,7 @@
    "view": "wide",
    "quality": 2,
    "form": "S",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A school of fish over the columns takes the eye away from the coral"
   },
   "pavona-cand-380834430": {
@@ -125,7 +125,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Murky, coral covered in algae and hard to make out"
   },
@@ -142,7 +142,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Subject hard to find among rubble, soft at 100%"
   },
@@ -209,10 +209,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus",
     "quality"
    ],
-   "note": "Small dark patch with blue polyps among sponges; genus not readable"
+   "note": "Small dark patch with blue polyps among sponges"
   },
   "pavona-cand-745204906": {
    "view": "medium",

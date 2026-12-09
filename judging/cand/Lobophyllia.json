@@ -27,9 +27,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Dark and soft; ring of bulbous tentacles on sand may be an anemone or another genus"
+   "note": "Dark and soft; ring of bulbous tentacles on sand"
   },
   "lobophyllia-cand-580521696": {
    "view": "wide",
@@ -326,9 +326,9 @@
     0.9
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thin regular meanders look more like Platygyra"
+   "note": "Thin regular meanders"
   },
   "lobophyllia-cand-661977822": {
    "view": "wide",
@@ -357,7 +357,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "White knobbed lobes around red-crusted centres: subject unclear"
   },
@@ -408,7 +408,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Single round polyp with radiating ridges among encrusting growth; soft at 100%"
   },
@@ -530,7 +530,7 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "crop": [
     0.1,
@@ -719,9 +719,9 @@
     0.95
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Cyan cast, soft at 100%; thin closed meanders may point to Platygyra"
+   "note": "Cyan cast, soft at 100%; thin closed meanders"
   },
   "lobophyllia-cand-586851902": {
    "view": "wide",
@@ -729,7 +729,6 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus",
     "form"
    ],
    "note": "Flat fleshy colony, tentacle tips out; meanders not readable"
@@ -738,9 +737,9 @@
    "view": "medium",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Blue ascidians and sponges cover the middle of the coral"
   },
@@ -932,9 +931,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small rounded fleshy polyps in clumps: check against Lobophyllia"
+   "note": "Small rounded fleshy polyps in clumps"
   },
   "lobophyllia-cand-772492873": {
    "view": "wide",
@@ -942,9 +941,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small rounded fleshy polyps in clumps: check against Lobophyllia"
+   "note": "Small rounded fleshy polyps in clumps"
   },
   "lobophyllia-cand-772492846": {
    "view": "macro",
@@ -952,10 +951,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus",
     "quality"
    ],
-   "note": "Small rounded fleshy polyps, soft away from the centre: check against Lobophyllia"
+   "note": "Small rounded fleshy polyps, soft away from the centre"
   },
   "lobophyllia-cand-772492834": {
    "view": "macro",
@@ -963,9 +961,9 @@
    "form": "x",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small rounded fleshy polyps: check against Lobophyllia"
+   "note": "Small rounded fleshy polyps"
   },
   "lobophyllia-cand-772490038": {
    "view": "medium",
@@ -991,9 +989,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small dome with radiating lobes: check against Lobophyllia"
+   "note": "Small dome with radiating lobes"
   },
   "lobophyllia-cand-772488710": {
    "view": "medium",
@@ -1001,9 +999,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small dome with radiating lobes: check against Lobophyllia"
+   "note": "Small dome with radiating lobes"
   },
   "lobophyllia-cand-772488942": {
    "view": "medium",

@@ -11205,9 +11205,9 @@ async function lazyPart(b, base, fails) {
           {k: 'best', q: 1},
           {k: 'best', q: 2},
           {k: 'alt', q: 3},
-          {g: 'Porites', q: 2},
+          {k: 'best', q: 2, u: ['keep']},
           {k: 'best', q: 1, m: 1, u: ['quality']},
-          {g: 'exclude', u: ['genus']}
+          {g: 'exclude', u: ['aside']}
         ].map(j => aside({j}))
       );
       if (rule.join() !== 'true,true,true,true,true,false,false,false,false,false') fails.push(`${w}px Pre-sort rule: ${rule.join()}`);

@@ -55,9 +55,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Brown fleshy valleys apart on green tissue may be another genus"
+   "note": "Brown fleshy valleys apart on green tissue"
   },
   "platygyra-cand-345338523": {
    "view": "medium",
@@ -80,10 +80,9 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
-   "note": "Frilly yellow ridges look unlike Platygyra; other corals around"
+   "note": "Frilly yellow ridges; other corals around"
   },
   "platygyra-cand-484995344": {
    "view": "medium",
@@ -184,9 +183,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "1200 px, smeared; short closed valleys may point to Goniastrea"
+   "note": "1200 px, smeared; short closed valleys"
   },
   "platygyra-cand-358681899": {
    "view": "wide",
@@ -195,7 +194,7 @@
    "keep": "alt",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Soft corals cover half the frame; a giant clam in the middle"
   },
@@ -212,9 +211,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Fluorescent green; wide fleshy valleys look like Lobophyllia"
+   "note": "Fluorescent green; wide fleshy valleys"
   },
   "platygyra-cand-268144394": {
    "view": "wide",
@@ -263,11 +262,11 @@
    "view": "wide",
    "quality": 3,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
-   "note": "Colony looks out of the water at low tide; cerioid corallites look like Goniastrea"
+   "note": "Colony looks out of the water at low tide"
   },
   "platygyra-cand-195943932": {
    "view": "wide",
@@ -321,9 +320,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Wide fleshy valleys may point to Lobophyllia"
+   "note": "Wide fleshy valleys"
   },
   "platygyra-cand-437170004": {
    "view": "medium",

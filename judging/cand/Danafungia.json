@@ -7,9 +7,9 @@
    "form": "U",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Pale smooth disc, septa barely visible; bleached or another polyp"
+   "note": "Pale smooth disc, septa barely visible"
   },
   "danafungia-cand-262212169": {
    "view": "wide",
@@ -39,14 +39,14 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Coral held in a hand at the surface"
   },
   "danafungia-cand-181384369": {
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Coral held in a hand at the surface"
   },
   "danafungia-cand-270598718": {
@@ -65,9 +65,9 @@
    "view": "wide",
    "quality": 2,
    "form": "U",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A ruler lies over the disc; a crop may not remove it"
   },

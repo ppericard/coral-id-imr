@@ -84,7 +84,7 @@
    "view": "wide",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A soft coral is the subject; the coral at right is small"
   },
   "astreopora-cand-57893669": {
@@ -210,9 +210,9 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Tiered plates on a slope; genus not clear at this distance"
+   "note": "Tiered plates on a slope"
   }
  }
 }
