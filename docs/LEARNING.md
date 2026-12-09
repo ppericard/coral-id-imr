@@ -910,7 +910,8 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   `Math.random` (`distractors`), so the game's own generator is set aside while they run and given back as it was: the
   served sequence on a seed is the same with the offers made or not.
 - **The chance.** The player state's when the subject's model is served (`stateM`): the same inputs as the scorer's
-  (`stateQuestion`, the photos' files), the parts read without moving them, the computed guess when the model carries
+  (`stateQuestion`, the photos' files), the parts read without moving them (`core.js` `statePredict`, the chance
+  `stateScore` gives before the answer), the computed guess when the model carries
   one, a name typed with none; with the spread of its logit (the square root of the parts' variance). With no model
   served, today's full prediction (`plannedP`'s `pp`) and no spread. A comeback's recall when the question is one.
 - **The record** `o` (`core.js` `offPack`, `offRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)): the

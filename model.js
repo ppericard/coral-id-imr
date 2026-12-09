@@ -2546,17 +2546,22 @@ const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
 // reads each pair and unit once: pairs, the subject's look-alike pairs (app.js UNITS pairs); look, whether a pooled or
 // seeded pair is a look-alike from the data (isDataLook, as dataLooks reads them); dl, each unit's seeded pairs; fx, each
-// unit's class when a Find the X can ask it (quiz.js findRank, with tiles), else null. A pair one label names on both
-// sides is none (choiceNames, as quiz.js duelPick).
+// unit's class when a Find the X can ask it (quiz.js findRank, with tiles), else null; named, whether a pair is one
+// label names on either side (choiceNames, as quiz.js duelPick), which is no duel and no Again.
 let OFFER_DATA = null;
 const offerData = () => {
-  const dv = typeof dataNow === 'function' ? dataNow() : 0,
-    named = (a, b) => a === b || choiceNames(a, b) || choiceNames(b, a);
+  const dv = typeof dataNow === 'function' ? dataNow() : 0;
   if (!OFFER_DATA || OFFER_DATA.dv !== dv || OFFER_DATA.id !== SUBJ.id) {
-    const U = (typeof UNITS === 'object' && UNITS && UNITS[SUBJ.id]) || {};
+    const U = (typeof UNITS === 'object' && UNITS && UNITS[SUBJ.id]) || {},
+      nm = new Map(),
+      named = (a, b) => {
+        const k = a < b ? a + '|' + b : b + '|' + a;
+        return nm.has(k) ? nm.get(k) : nm.set(k, a === b || choiceNames(a, b) || choiceNames(b, a)).get(k);
+      };
     OFFER_DATA = {
       dv,
       id: SUBJ.id,
+      named,
       pairs: (typeof U.pairs === 'function' ? U.pairs() : []).filter(([a, b]) => !named(a, b)),
       tiles: typeof U.tiles === 'function' && typeof findRank === 'function' ? U.tiles : null,
       pc: PCONF,
@@ -2567,7 +2572,7 @@ const offerData = () => {
   }
   const D = OFFER_DATA;
   if (D.pc !== PCONF) ((D.pc = PCONF), (D.look = new Map()));
-  D.isLook = (k, a, b) => (D.look.has(k) ? D.look.get(k) : D.look.set(k, isDataLook(a, b) && !named(a, b)).get(k));
+  D.isLook = (k, a, b) => (D.look.has(k) ? D.look.get(k) : D.look.set(k, isDataLook(a, b) && !D.named(a, b)).get(k));
   return D;
 };
 // The duels' pairs among the units in play play: the subject's, and the look-alikes from the data (dataLooks(play)'s).
@@ -2591,12 +2596,15 @@ const offerDuels = (play, D) => {
 };
 // The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
 // a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three more of their class), fx:
-// [unit, class] of those, t: the typed cells}.
+// [unit, class] of those, t: the typed cells, ready: introReadyFn's read for this question}.
 function offerCells(play) {
   const ready = introReadyFn(),
+    D = offerData(),
     units = play.filter(n => ready(n)),
     met = new Set(units),
     inPlay = new Set(play),
+    shut = new Map(),
+    open = n => inPlay.has(n) && !(shut.has(n) ? shut.get(n) : shut.set(n, closed(n)).get(n)),
     // each pair once, then each side that may be asked: met, the other one open in play (an Again) or met (a duel)
     sides = (L, other, named) => {
       const seen = new Set(),
@@ -2607,7 +2615,7 @@ function offerCells(play) {
           k = a < b ? a + '|' + b : b + '|' + a;
         if (a === b || (!ab && !ba) || seen.has(k)) continue;
         seen.add(k);
-        if (named && (choiceNames(a, b) || choiceNames(b, a))) continue;
+        if (named && D.named(a, b)) continue;
         if (ab) out.push([a, b]);
         if (ba) out.push([b, a]);
       }
@@ -2618,8 +2626,7 @@ function offerCells(play) {
     const cf = (P[a] || {}).conf;
     if (cf) for (const b of Object.keys(cf)) if (cf[b] > 0) mixed.push([a, b]);
   }
-  const D = offerData(),
-    kr = D.tiles ? rankKindFn() : null,
+  const kr = D.tiles ? rankKindFn() : null,
     cls = new Map(),
     fx = [];
   for (const n of D.tiles ? units : []) {
@@ -2631,11 +2638,12 @@ function offerCells(play) {
   return {
     units,
     n: units.length * 4,
-    a: sides(mixed, n => inPlay.has(n) && !closed(n), true),
+    a: sides(mixed, open, true),
     d: sides(offerDuels(play, D), n => met.has(n), false),
     f: f.map(x => x[0]),
     fx: f,
-    t: units
+    t: units,
+    ready
   };
 }
 // The offers each stratum gives (OFFER_M in all, one a stratum in turn while it has cells left).
@@ -2710,7 +2718,7 @@ function offerBuild(s, i, C, play, known, rng) {
         t,
         C.fx.filter(x => x[0] !== t && x[1] === kt).map(x => x[0]),
         3,
-        introReady,
+        C.ready,
         false
       )
     ];
@@ -2747,14 +2755,13 @@ function offerBuild(s, i, C, play, known, rng) {
   };
 }
 // The chance of offer o: the player state's under model M ({p, sd: the spread of its logit}), the first-launch answer c
-// setting where a new player's root starts; with no model, today's full prediction ({p, sd: null}). R: the recall.
+// setting where a new player's root starts (core.js stateQuestion, statePredict: the scorer's inputs, nothing moved); with
+// no model, today's full prediction ({p, sd: null}). R: the recall.
 function offerChance(o, M, c, R = 1) {
   if (!M) return {p: plannedP(o.t, o.chs, o.k, !isFinite(o.k), o.shown, o.mq, R).pp, sd: null};
-  const fmt = fmtOf(o.mq, o.chs.length),
-    st = {...stateQuestion(M, o.t, fmt, o.shown, c), fs: o.shown.map(p => p.f)},
-    {m, V} = stateEta(stateParts(st, P, o.t, (GX(o.t) || {}).from, false)),
-    g = !isFinite(o.k) ? 0 : stateGuess(M, o.t, o.chs, fmt);
-  return {p: stateChance(m, V, g === null ? 1 / o.k : g, R), sd: Math.sqrt(V)};
+  const st = {...stateQuestion(M, o.t, fmtOf(o.mq, o.chs.length), o.shown, c), fs: o.shown.map(p => p.f)},
+    x = statePredict(P, st, o.t, (GX(o.t) || {}).from, o.k, o.chs, R);
+  return {p: x.e, sd: Math.sqrt(x.V)};
 }
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
 // (none outside a comeback). {rec: the record's text (core.js offPack), offers, N: each stratum's cells, m: the offers each

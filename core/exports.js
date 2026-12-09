@@ -107,6 +107,7 @@
     stateEta,
     stateChance,
     stateGuess,
+    statePredict,
     stateStep,
     stateObs,
     stateLink,

@@ -7933,6 +7933,16 @@
     delete s.run;
     return {th0, e: res.e};
   }
+  // The chance stateScore gives a question before its answer, with the variance V of its logit, nothing read moved or kept
+  // (model.js offerChance: the offers over the whole tree, docs/LEARNING.md "Offers over the whole tree"). st: the
+  // question's state inputs as stateQuestion makes them (with the photo files fs a time block reads); t the unit asked,
+  // from the unit it starts from, k its plausible choices (Infinity typed), chs the units its alternatives stand for, R
+  // the recall.
+  function statePredict(P, st, t, from, k, chs, R = 1) {
+    const {m, V} = stateEta(stateParts(st, P, t, from, false)),
+      gk = isFinite(k) ? stateGuess(st.M, t, chs, (st.keys || {}).fmt) : null;
+    return {e: stateChance(m, V, !isFinite(k) ? 0 : gk !== null ? gk : 1 / k, R), V};
+  }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
   // "Response time"): a right answer's two ability steps (the unit shown and the global level) are taken times w =
@@ -10348,6 +10358,7 @@
     stateEta,
     stateChance,
     stateGuess,
+    statePredict,
     stateStep,
     stateObs,
     stateLink,
