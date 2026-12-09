@@ -1,6 +1,6 @@
 # The player state's computed guess: built in the core, switched off, judged on the real log
 
-Date: 2026-12-09. PR: #TBD. Rules or docs touched: L11, L12, S1, D3, D4, D5; LEARNING.md "The player state", the note of 2026-12-09; REE-395.
+Date: 2026-12-09. PR: #1851. Rules or docs touched: L11, L12, S1, D3, D4, D5; LEARNING.md "The player state", the note of 2026-12-09; REE-395.
 
 ## Context
 
