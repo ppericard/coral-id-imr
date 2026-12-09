@@ -56,5 +56,9 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
   the same hashes as `main`'s before it. `SEL_V` stays 4; no rules version (rule D5).
 - The sheet keeps `o` through `selCheck` (a changes file, rule D3); an older script drops the key and the app needs
   nothing back, so no gate (rule D4).
-- Answer cost: see the PR for `tools/answercost.js`'s counts before and after.
+- **Answer cost** (`tools/answercost.js`, seed 1): coral:50 from 5,897 to 7,520 calls an answer, fish:500 from 25,925 to
+  35,609, seaslug:500 from 16,747 to 23,054 (+27% to +38%; the heaviest answers about +50%), most of it the alternatives
+  of three offers built by `distractors`; about 2,850 characters more written per coral:50 answer. The 33 counts passed
+  over seeds 1 to 3 were set again by the budget's rule, the others kept (`tools/answercost-budget.json`), on Pierre's
+  standing word that a ceiling may be raised when the cost is justified. `OFFER_M` is the lever that lowers it.
 - PR 9 runs the corrected value draw on these offers in shadow, beside the bracket and today's rule.

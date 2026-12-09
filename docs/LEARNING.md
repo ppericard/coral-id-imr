@@ -928,8 +928,9 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   `tests/draw.smoke.js` the same in the real page, every answer's record carrying `o`. No effect is claimed.
 - **Cost.** Per question: one pass over the units in play (their records' mix-ups), the duels' pairs and the Find the
   X's units read once per list in play and data version, then for each of the 8 offers its alternatives (`distractors`
-  for a names or Find the X offer), one observation and its prediction. About 250 characters a record. See the
-  decision for the counts of `tools/answercost.js`.
+  for a names or Find the X offer), one observation and its prediction. About 250 characters a record.
+  `tools/answercost.js`: +27% to +38% calls an answer (the heaviest answers about +50%), mostly `distractors`' pair
+  scores; the counts it passed were set again by the budget's rule (`tools/answercost-budget.json`). `OFFER_M` lowers it.
 
 ### Which genus comes next: the progressive path
 

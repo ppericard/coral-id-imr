@@ -1,13 +1,13 @@
 {
- "about": "REE-265 step 0, every subject since REE-274: the ceilings of the work one answer may make, per state (tools/answercost.js; CI's \"answer cost\" job counts every state, tests/answercost.test.js holds the pure parts): fish, corals and sea slugs, each at 50, 500 and 3,000 answers, for a player in the middle of a session (the page's clock 30 s after the state's last answer) and, as subject:answers:back, for the same player back after 30 days (a comeback: no warm-up, the comeback's answers alone counted), signed out. The players AND the data the page loads (every .json file) are the pinned tree's (answercost.js PLAYERS_AT, a commit of main), the code counted is the tree under test's, so neither a change of the draw nor a bot's refill of the photos moves a count; and a count is repeatable (REE-281: virtual clock, random numbers started over at each tick, every photo a 1 x 1 picture served at once, the page booted on About, which draws no question, and at rest before the quiz opens: the same state and seed give the same questions and the same count to a few calls, on a loaded machine too). Each ceiling is the largest count measured over the page's seeds 1 to 3 (the seeds change the questions drawn, by up to 2x on fish:3000), times the margin, rounded up to two significant digits, at least 100 calls. CI's job counts seed 1 only (the tool's default seed), not 1 to 3: a ceiling is written from the three seeds and held in CI at the first, so a count that only seed 2 or 3 pushes over is not seen there. Three seeds would take three times the counting, and fish:50:back's average at seeds 2 and 3 (35,138 and 43,554 calls an answer, signed out, main of 2026-12-01) is above its ceiling of 38,000, which is below what the rule gives for that state (43,554 x 1.25, 55,000); that ceiling is left as it is (REE-265); so is seaslug:50:back's heaviest answer at seed 3 (19,580 calls on main of 2026-12-04, ceiling 19,000; REE-27 part 2). History: fish and corals at 3,000 were set on main after #1522, tightened when the units in play became a view of the state version (REE-265 step 3: fn:bonusCalc in place of fn:bonusList) and when the tree's score and the levels did (step 4: fn:lvStepCalc in place of fn:lvStep); all nine states were set again on the pinned players when REE-274 added the sea slugs and the corals at 50 and 500 and moved the counts to CI, and again, with the pinned data and the repeatable count, for REE-281 (twice: the second time for the boot, which asked another sequence from the third question under load); the storage reads (getCalls, getChars) of every state were tightened when the stored texts came to be compared once per task (REE-265: app.js freshSeen); every ceiling was set again when the boot's own question stopped being kept (REE-281, a third time: the first question was the boot's, which differed from one load to the next, and the questions that followed with it); the ceilings the views of the units met, the bars, the exam entries and the rank classes lowered were lowered, the others kept (REE-265: model.js introduced, genScore; app.js rankUnits, DATA_V); the ceilings the photo draw's data view, the parents' lists and the named species lowered were lowered, the others kept, and the computations of the views (fn:metCalc, fn:genScoreCalc, fn:examOnCalc, fn:lvlNeedCalc, fn:drawPhotosCalc) got ceilings of their own (REE-265: model.js drawPhotos; app.js kidsOf, sciKids; progress.js achNamed); the ceilings the wrong choices' reads lowered were lowered, the others kept (REE-265: model.js confUnit, formsOf, choiceKeyFn, rankKindFn; app.js keyView fn; quiz.js planPhoto knownNow); the ceilings the opening's checks and the rust's skip lowered were lowered, the others kept (REE-265: model.js readyCalc, introReadyFn, cardsCalc, rustNow's rustAdd and rustSkip; app.js c1Met); the comeback states were added, their ceilings from the counts of the branch that added them, and the ceilings the units in play's photos and the confusion groups' pair scores lowered were lowered, the others kept (REE-265: model.js photoAnyBy, groupUnit, groupPairFn); the ceiling the typed names' index by length lowered was lowered, the others kept (REE-265: core.js treeTypeNames); every state got a ceiling on its heaviest answer (peakCalls: each answer taken alone, the largest over the seeds' answers counted), and the ceilings the confusion groups' pairs scored up front, the photo draw's first fill and the units' judged ease lowered were lowered, the others kept (REE-265: model.js groupPairFn pairs, photoDiffOf, genusDiff); the ceilings the typed names' letter filter, their maps and the name index's single read lowered were lowered, the others kept (REE-265: core.js treeTypeNames clash bits, add and typeKnown maps, treeNameIndex put); the ceilings the photo draw's data filled in idle time lowered were lowered, the others kept, the fill counted apart in a window of its own (REE-265: app.js drawFillSoon); the fish's fn:scoreOf and fn:faOf ceilings were lowered, the others kept, when the score tree stopped calling scoreOf for a unit with no record and came to read the met units' bars through the state version's view the draw and the levels share (REE-27 part 2: core.js treeScore bar, model.js headScore genScore), which also let the sea slugs' % become their tree's within their ceilings; the storage ceilings of coral:50 (getChars, setChars) were raised by the margin times what each answer's selection record adds to the queued answers and the kept question (REE-377 step 2, quiz.js sl: +1,526 read and +1,151 written per answer on seed 1, about 2%), the only state it took over; the others kept, and counted again on the merge with REE-27 part 2 (seeds 1 to 3, every state: no count over its ceiling at seed 1; at seeds 2 and 3 only the two counts named above, as on main). The corals' first-answer check kept with the log (REE-265 round 2, step 1: sync.js keptLast, no filter of the whole log at each answer) took 2 calls an entry of the log from every coral answer (coral:3000, seeds 1 to 3: 11,439 / 13,209 / 13,020 to 7,445 / 9,212 / 9,023 calls an answer, the same questions asked); the ceilings the rule gives lower than before were lowered (coral:3000 namedCalls; coral:3000:back namedCalls and peakCalls), the others kept, none raised. The bracket served (REE-395: model.js SERVE, quiz.js brkServe) asks other questions on a seed, and every count of the eighteen states at seed 1 stayed under its ceiling but one: seaslug:3000's heaviest answer, where a miss's three questions planned again, a duel proposed and its tip fall in one answer (seeds 1 to 3: 42,659 / 37,603 / 32,628 calls, the baseline rule on the same code at seed 1: 38,352; an ordinary answer of that state costs 12,200 under either rule); its peakCalls ceiling was set again by the rule (42,659 x 1.25, 54,000), no other ceiling moved; with the running balance and the contrast preflight cut (Codex round 3, rule W27: an Again or a duel built in full and judged on its offers), the eighteen states at seed 1 stay within their ceilings. What the bracket adds was made cheap instead: a question's other offers reuse the first one's prediction (model.js offerP), their choices are made once, the shadow reads the prediction the bracket read, the duel's pairs read each unit's weight once (pairWorthFn) and a Find the X draws its chance before it reads every unit (quiz.js planFind early). The offer generator's record logged at 4 significant digits a chance instead of 3 (REE-395; Pierre, 2026-12-08 05:28 Manila: yes to 4 digits, and a ceiling may be raised when it is justified) adds 30 to 36 characters written and 40 to 49 read per coral:50 answer (seeds 1 to 3: 60,005 / 59,255 / 59,533 written, 82,782 / 81,948 / 82,327 read): coral:50's setChars was raised to 60,100, the ceiling before plus about twice the largest addition, the only ceiling the count passed; its getChars (83,000) and every other ceiling kept. The player state switched on (REE-395, RVS 19, FISH_RVS 12, SEASLUG_RVS 9) adds 13 calls to coral:50:back's heaviest answer on a page that holds no served model, as every local run does (rule D1): its readers ask the rules in force each question (core.js rvState, stateSv, stateModelOf; seeds 1 to 3: 9,203 / 10,636 / 9,185 before, 9,216 / 10,649 / 9,198 after, seed 1 already 3 calls from the ceiling on main): coral:50:back's peakCalls was raised to 9,300, every other ceiling kept. A step that lowers a count tightens its ceilings in the same PR: node tools/answercost.js --seed 1,2,3 --write-budget tools/answercost-budget.json --margin 1.25 (--states for the states it touches).",
+ "about": "REE-265 step 0, every subject since REE-274: the ceilings of the work one answer may make, per state (tools/answercost.js; CI's \"answer cost\" job counts every state, tests/answercost.test.js holds the pure parts): fish, corals and sea slugs, each at 50, 500 and 3,000 answers, for a player in the middle of a session (the page's clock 30 s after the state's last answer) and, as subject:answers:back, for the same player back after 30 days (a comeback: no warm-up, the comeback's answers alone counted), signed out. The players AND the data the page loads (every .json file) are the pinned tree's (answercost.js PLAYERS_AT, a commit of main), the code counted is the tree under test's, so neither a change of the draw nor a bot's refill of the photos moves a count; and a count is repeatable (REE-281: virtual clock, random numbers started over at each tick, every photo a 1 x 1 picture served at once, the page booted on About, which draws no question, and at rest before the quiz opens: the same state and seed give the same questions and the same count to a few calls, on a loaded machine too). Each ceiling is the largest count measured over the page's seeds 1 to 3 (the seeds change the questions drawn, by up to 2x on fish:3000), times the margin, rounded up to two significant digits, at least 100 calls. CI's job counts seed 1 only (the tool's default seed), not 1 to 3: a ceiling is written from the three seeds and held in CI at the first, so a count that only seed 2 or 3 pushes over is not seen there. Three seeds would take three times the counting, and fish:50:back's average at seeds 2 and 3 (35,138 and 43,554 calls an answer, signed out, main of 2026-12-01) is above its ceiling of 38,000, which is below what the rule gives for that state (43,554 x 1.25, 55,000); that ceiling is left as it is (REE-265); so is seaslug:50:back's heaviest answer at seed 3 (19,580 calls on main of 2026-12-04, ceiling 19,000; REE-27 part 2). History: fish and corals at 3,000 were set on main after #1522, tightened when the units in play became a view of the state version (REE-265 step 3: fn:bonusCalc in place of fn:bonusList) and when the tree's score and the levels did (step 4: fn:lvStepCalc in place of fn:lvStep); all nine states were set again on the pinned players when REE-274 added the sea slugs and the corals at 50 and 500 and moved the counts to CI, and again, with the pinned data and the repeatable count, for REE-281 (twice: the second time for the boot, which asked another sequence from the third question under load); the storage reads (getCalls, getChars) of every state were tightened when the stored texts came to be compared once per task (REE-265: app.js freshSeen); every ceiling was set again when the boot's own question stopped being kept (REE-281, a third time: the first question was the boot's, which differed from one load to the next, and the questions that followed with it); the ceilings the views of the units met, the bars, the exam entries and the rank classes lowered were lowered, the others kept (REE-265: model.js introduced, genScore; app.js rankUnits, DATA_V); the ceilings the photo draw's data view, the parents' lists and the named species lowered were lowered, the others kept, and the computations of the views (fn:metCalc, fn:genScoreCalc, fn:examOnCalc, fn:lvlNeedCalc, fn:drawPhotosCalc) got ceilings of their own (REE-265: model.js drawPhotos; app.js kidsOf, sciKids; progress.js achNamed); the ceilings the wrong choices' reads lowered were lowered, the others kept (REE-265: model.js confUnit, formsOf, choiceKeyFn, rankKindFn; app.js keyView fn; quiz.js planPhoto knownNow); the ceilings the opening's checks and the rust's skip lowered were lowered, the others kept (REE-265: model.js readyCalc, introReadyFn, cardsCalc, rustNow's rustAdd and rustSkip; app.js c1Met); the comeback states were added, their ceilings from the counts of the branch that added them, and the ceilings the units in play's photos and the confusion groups' pair scores lowered were lowered, the others kept (REE-265: model.js photoAnyBy, groupUnit, groupPairFn); the ceiling the typed names' index by length lowered was lowered, the others kept (REE-265: core.js treeTypeNames); every state got a ceiling on its heaviest answer (peakCalls: each answer taken alone, the largest over the seeds' answers counted), and the ceilings the confusion groups' pairs scored up front, the photo draw's first fill and the units' judged ease lowered were lowered, the others kept (REE-265: model.js groupPairFn pairs, photoDiffOf, genusDiff); the ceilings the typed names' letter filter, their maps and the name index's single read lowered were lowered, the others kept (REE-265: core.js treeTypeNames clash bits, add and typeKnown maps, treeNameIndex put); the ceilings the photo draw's data filled in idle time lowered were lowered, the others kept, the fill counted apart in a window of its own (REE-265: app.js drawFillSoon); the fish's fn:scoreOf and fn:faOf ceilings were lowered, the others kept, when the score tree stopped calling scoreOf for a unit with no record and came to read the met units' bars through the state version's view the draw and the levels share (REE-27 part 2: core.js treeScore bar, model.js headScore genScore), which also let the sea slugs' % become their tree's within their ceilings; the storage ceilings of coral:50 (getChars, setChars) were raised by the margin times what each answer's selection record adds to the queued answers and the kept question (REE-377 step 2, quiz.js sl: +1,526 read and +1,151 written per answer on seed 1, about 2%), the only state it took over; the others kept, and counted again on the merge with REE-27 part 2 (seeds 1 to 3, every state: no count over its ceiling at seed 1; at seeds 2 and 3 only the two counts named above, as on main). The corals' first-answer check kept with the log (REE-265 round 2, step 1: sync.js keptLast, no filter of the whole log at each answer) took 2 calls an entry of the log from every coral answer (coral:3000, seeds 1 to 3: 11,439 / 13,209 / 13,020 to 7,445 / 9,212 / 9,023 calls an answer, the same questions asked); the ceilings the rule gives lower than before were lowered (coral:3000 namedCalls; coral:3000:back namedCalls and peakCalls), the others kept, none raised. The bracket served (REE-395: model.js SERVE, quiz.js brkServe) asks other questions on a seed, and every count of the eighteen states at seed 1 stayed under its ceiling but one: seaslug:3000's heaviest answer, where a miss's three questions planned again, a duel proposed and its tip fall in one answer (seeds 1 to 3: 42,659 / 37,603 / 32,628 calls, the baseline rule on the same code at seed 1: 38,352; an ordinary answer of that state costs 12,200 under either rule); its peakCalls ceiling was set again by the rule (42,659 x 1.25, 54,000), no other ceiling moved; with the running balance and the contrast preflight cut (Codex round 3, rule W27: an Again or a duel built in full and judged on its offers), the eighteen states at seed 1 stay within their ceilings. What the bracket adds was made cheap instead: a question's other offers reuse the first one's prediction (model.js offerP), their choices are made once, the shadow reads the prediction the bracket read, the duel's pairs read each unit's weight once (pairWorthFn) and a Find the X draws its chance before it reads every unit (quiz.js planFind early). The offer generator's record logged at 4 significant digits a chance instead of 3 (REE-395; Pierre, 2026-12-08 05:28 Manila: yes to 4 digits, and a ceiling may be raised when it is justified) adds 30 to 36 characters written and 40 to 49 read per coral:50 answer (seeds 1 to 3: 60,005 / 59,255 / 59,533 written, 82,782 / 81,948 / 82,327 read): coral:50's setChars was raised to 60,100, the ceiling before plus about twice the largest addition, the only ceiling the count passed; its getChars (83,000) and every other ceiling kept. The player state switched on (REE-395, RVS 19, FISH_RVS 12, SEASLUG_RVS 9) adds 13 calls to coral:50:back's heaviest answer on a page that holds no served model, as every local run does (rule D1): its readers ask the rules in force each question (core.js rvState, stateSv, stateModelOf; seeds 1 to 3: 9,203 / 10,636 / 9,185 before, 9,216 / 10,649 / 9,198 after, seed 1 already 3 calls from the ceiling on main): coral:50:back's peakCalls was raised to 9,300, every other ceiling kept. A step that lowers a count tightens its ceilings in the same PR: node tools/answercost.js --seed 1,2,3 --write-budget tools/answercost-budget.json --margin 1.25 (--states for the states it touches). The offers over the whole tree in shadow (REE-395, the engine rewrite's PR 8; Pierre, 2026-12-09 08:27 Manila, «let's go», and a ceiling may be raised when it is justified) build 8 complete offers on every photo-quiz question with today's builders (the alternatives of two four-name offers and a Find the X through model.js distractors, each offer's prediction) and log them in the selection record (o, about 250 characters): at seed 1, coral:50 went from 5,897 to 7,520 calls an answer, fish:500 from 25,925 to 35,609 and seaslug:500 from 16,747 to 23,054 (+27% to +38%; the heaviest answers about +50%, where a question is planned again; distractors' pair scores, confOf and confScore, are most of it), and coral:50 writes about 2,850 characters more an answer (62,846 against 59,992). The 33 counts this passed over seeds 1 to 3 were set again by the rule (the largest over the seeds times 1.25), every other ceiling kept; model.js OFFER_M is the lever that lowers them.",
  "margin": 1.25,
  "states": {
   "coral:50": {
-   "namedCalls": 6400,
-   "peakCalls": 11000,
+   "namedCalls": 9500,
+   "peakCalls": 21000,
    "getCalls": 110,
-   "getChars": 83000,
-   "setChars": 60100,
+   "getChars": 110000,
+   "setChars": 79000,
    "fn:introduced": 100,
    "fn:scoreOf": 100,
    "fn:faOf": 100,
@@ -24,8 +24,8 @@
    "fn:drawPhotosCalc": 100
   },
   "coral:50:back": {
-   "namedCalls": 6900,
-   "peakCalls": 9300,
+   "namedCalls": 13000,
+   "peakCalls": 20000,
    "getCalls": 110,
    "getChars": 75000,
    "setChars": 54000,
@@ -45,8 +45,8 @@
    "fn:drawPhotosCalc": 100
   },
   "coral:500": {
-   "namedCalls": 11000,
-   "peakCalls": 18000,
+   "namedCalls": 16000,
+   "peakCalls": 32000,
    "getCalls": 100,
    "getChars": 620000,
    "setChars": 460000,
@@ -66,8 +66,8 @@
    "fn:drawPhotosCalc": 100
   },
   "coral:500:back": {
-   "namedCalls": 12000,
-   "peakCalls": 18000,
+   "namedCalls": 17000,
+   "peakCalls": 30000,
    "getCalls": 100,
    "getChars": 620000,
    "setChars": 460000,
@@ -87,8 +87,8 @@
    "fn:drawPhotosCalc": 100
   },
   "coral:3000": {
-   "namedCalls": 12000,
-   "peakCalls": 23000,
+   "namedCalls": 16000,
+   "peakCalls": 33000,
    "getCalls": 100,
    "getChars": 2400000,
    "setChars": 1700000,
@@ -108,8 +108,8 @@
    "fn:drawPhotosCalc": 100
   },
   "coral:3000:back": {
-   "namedCalls": 9400,
-   "peakCalls": 16000,
+   "namedCalls": 14000,
+   "peakCalls": 27000,
    "getCalls": 100,
    "getChars": 2400000,
    "setChars": 1700000,
@@ -133,7 +133,7 @@
    "peakCalls": 96000,
    "getCalls": 110,
    "getChars": 110000,
-   "setChars": 71000,
+   "setChars": 90000,
    "fn:introduced": 130,
    "fn:scoreOf": 100,
    "fn:faOf": 100,
@@ -150,7 +150,7 @@
    "fn:drawPhotosCalc": 100
   },
   "fish:50:back": {
-   "namedCalls": 38000,
+   "namedCalls": 48000,
    "peakCalls": 74000,
    "getCalls": 110,
    "getChars": 94000,
@@ -192,8 +192,8 @@
    "fn:drawPhotosCalc": 100
   },
   "fish:500:back": {
-   "namedCalls": 40000,
-   "peakCalls": 68000,
+   "namedCalls": 59000,
+   "peakCalls": 120000,
    "getCalls": 100,
    "getChars": 760000,
    "setChars": 570000,
@@ -214,7 +214,7 @@
   },
   "fish:3000": {
    "namedCalls": 58000,
-   "peakCalls": 99000,
+   "peakCalls": 130000,
    "getCalls": 110,
    "getChars": 3100000,
    "setChars": 2300000,
@@ -234,8 +234,8 @@
    "fn:drawPhotosCalc": 100
   },
   "fish:3000:back": {
-   "namedCalls": 53000,
-   "peakCalls": 83000,
+   "namedCalls": 73000,
+   "peakCalls": 150000,
    "getCalls": 100,
    "getChars": 3000000,
    "setChars": 2200000,
@@ -258,8 +258,8 @@
    "namedCalls": 17000,
    "peakCalls": 33000,
    "getCalls": 110,
-   "getChars": 100000,
-   "setChars": 72000,
+   "getChars": 130000,
+   "setChars": 93000,
    "fn:introduced": 140,
    "fn:scoreOf": 130,
    "fn:faOf": 100,
@@ -276,8 +276,8 @@
    "fn:drawPhotosCalc": 100
   },
   "seaslug:50:back": {
-   "namedCalls": 15000,
-   "peakCalls": 19000,
+   "namedCalls": 22000,
+   "peakCalls": 36000,
    "getCalls": 110,
    "getChars": 92000,
    "setChars": 66000,
@@ -297,8 +297,8 @@
    "fn:drawPhotosCalc": 100
   },
   "seaslug:500": {
-   "namedCalls": 18000,
-   "peakCalls": 35000,
+   "namedCalls": 29000,
+   "peakCalls": 56000,
    "getCalls": 100,
    "getChars": 780000,
    "setChars": 590000,
@@ -318,8 +318,8 @@
    "fn:drawPhotosCalc": 100
   },
   "seaslug:500:back": {
-   "namedCalls": 21000,
-   "peakCalls": 30000,
+   "namedCalls": 30000,
+   "peakCalls": 52000,
    "getCalls": 100,
    "getChars": 780000,
    "setChars": 590000,
@@ -339,8 +339,8 @@
    "fn:drawPhotosCalc": 100
   },
   "seaslug:3000": {
-   "namedCalls": 25000,
-   "peakCalls": 54000,
+   "namedCalls": 40000,
+   "peakCalls": 76000,
    "getCalls": 100,
    "getChars": 3100000,
    "setChars": 2300000,
@@ -360,8 +360,8 @@
    "fn:drawPhotosCalc": 100
   },
   "seaslug:3000:back": {
-   "namedCalls": 28000,
-   "peakCalls": 40000,
+   "namedCalls": 40000,
+   "peakCalls": 70000,
    "getCalls": 100,
    "getChars": 3100000,
    "setChars": 2300000,
