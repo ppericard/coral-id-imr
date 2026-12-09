@@ -6,7 +6,15 @@
 //   node tools/studies/ree395/rewrite-pr7/replay.js <export.json> <folds.json> [--json <report.json>]
 //        [--guess <guess.json>] [--baseline v1|live]
 //
-// Declared before the real run.
+// Declared before the real run (the second run: every format, below).
+//
+// One response model for every format (Pierre, 2026-12-09 13:09 Manila: «le moteur ne devrait pas partir du principe
+// qu'on cherche à trouver des noms à partir de photos. On veut apprendre des concepts/unités, et il y a plusieurs
+// manières de le faire, incluant des formats avec juste des photos»): a question asks for a unit and offers alternatives
+// (names, or a Find the X's tiles), each standing for a unit; the guess comes from the units offered, and a wrong
+// alternative taken (a name chosen, a tile tapped) is a pick of its unit in one pair table. Whether a format departs
+// from the others is the data's to say (Pierre, 13:11: «Pas exactement.... C'est pas forcément les mêmes mécanismes
+// d'apprentissages et de reconnaissances»): the format parts below are estimated and switched on only by the acceptance.
 //
 // The models are T3's (../rewrite-pr6/timereplay.js): for each test player (100 answers or more PR 5's fit reads), the
 // served model built from PR 6's "pure" fold without them (foldModel), its units in the rows' form, replayed as the
@@ -14,23 +22,28 @@
 // predicted before it:
 //   state    that model as it is: the guess part 1 / k (model.js plausibleK, logged in the mode);
 //   guess    the same model with the computed guess (core.js stateGuess, M.gs) estimated on the other devices (guess.js
-//            fitGuess, mode 'class': each pair shrunk toward its class, look, form or far): the declared arm;
+//            fitGuess, mode 'class': each pair shrunk toward its class, look, form or far), pooled across the formats:
+//            the declared arm;
+//   level    guess with the format level (each format's factor on its pairs' rates, shrunk toward 1);
+//   dev      level with each pair's own deviation per format, their spread estimated (the negative binomial's beta);
+//   rev      guess with the Find the X's pairs read the other way round (the tile's unit asked, the unit asked offered);
 //   pooled   exploratory: the pairs shrunk toward one pooled rate (PR 1's reading 2's rule, no descriptor);
 //   classes  exploratory: each pair at its class's rate, no pair of its own;
 //   today    today's scorer, the frozen baseline (--baseline, v1 by default), read with the format's logged offset (holdE);
 //   logged   the Expected the app logged, read the same way (a reference).
 // The guess of a fold is estimated on every other device (test players or not), replayed under the fold's model without
-// the guess: each answer's recognition s = (e - 1/k) / (1 - 1/k), e the state's chance before it, k the replay's own;
-// one pass (the guess changes the state's steps, and so s, slightly; not iterated).
+// the guess, on every answer that offers alternatives standing for units (trainRow; a Find the X included): each
+// answer's recognition s = (e - 1/k) / (1 - 1/k), e the state's chance before it, k the replay's own; one pass.
 //
-// The judge (rule L12; players are the unit): each test player's mean next-answer log-loss per arm. The primary: state
-// minus guess (positive: the guess is better), its 95% t interval and the exact sign-flip test over the players. The
-// acceptance a later switch-on reads (PR 5's rule for a part): the guess passes for a subject when that mean is positive
-// and the one-sided sign-flip p is at most 5%. Everything else is exploratory, uncorrected: each arm against today;
-// calibration (the mean absolute gap over ten equal-count bins); by format (a player from MIN_CELL answers), right
-// minus expected per format and arm (S5's check C8: do the 2- and 3-plausible formats' residuals fall to the 4's?);
-// which wrong name was given (the misses that name one of the wrong names offered: the mean log share the guess gives
-// it against the uniform share, how often it is the guess's likeliest, and the class of the name given).
+// The judge (rule L12; players are the unit): each test player's mean next-answer log-loss per arm, on the answers PR 5's
+// fit reads and the Find the X answers. The primary: state minus guess (positive: the guess is better), its 95% t
+// interval and the exact sign-flip test over the players; the guess passes for a subject when that mean is positive and
+// the one-sided sign-flip p is at most 5% (PR 5's rule for a part). The format parts (level, dev, rev), each against
+// guess, by the same rule with Holm over the three. Everything else is exploratory, uncorrected: each arm against today;
+// calibration (the mean absolute gap over ten equal-count bins); by format (a player from MIN_CELL answers; the Find the
+// X from 1, so few are they); right minus expected per format (S5's check C8); which wrong alternative was taken; the
+// deviations' spread, overall and per format, and the Find the X's pairs against the naming formats' where they were
+// offered FIND_MIN times or more.
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -43,9 +56,18 @@ const GU = require('./guess.js');
 let TODAY = C;
 
 const MIN_CELL = 20; // a player informs a format from this many answers in it (PR 6's)
+const FIND_MIN = 3; // a Find the X pair is compared with its naming rate from this many offers (new here)
 const ALPHA_ACCEPT = 0.05; // PR 5's acceptance level, one-sided
-const ARMS = ['state', 'guess', 'pooled', 'classes', 'today', 'logged'];
-const MODES = {guess: 'class', pooled: 'pooled', classes: 'classOnly'};
+const ARMS = ['state', 'guess', 'level', 'dev', 'rev', 'pooled', 'classes', 'today', 'logged'];
+const FITS = {
+  guess: {mode: 'class'},
+  level: {mode: 'class', level: true},
+  dev: {mode: 'class', level: true, dev: true},
+  rev: {mode: 'class', rev: {find: 1}},
+  pooled: {mode: 'pooled'},
+  classes: {mode: 'classOnly'}
+};
+const PARTS = ['level', 'dev', 'rev'];
 const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
 const logloss = (p, y) => -Math.log(Math.min(1 - 1e-12, Math.max(1e-12, y ? p : 1 - p)));
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -73,12 +95,37 @@ function subjectDescriptors(s, gen, units) {
   return GU.descriptors(units, n => (gen[n] || {}).look || [], forms);
 }
 
-// A row's question as the guess reads it: its key, its wrong names offered (each once, the key left out), the name given.
+// A row's question as the guess reads it: the unit asked, the units of the wrong alternatives offered (each once, the
+// key left out), the unit given (a name chosen, a tile tapped), its format.
 const question = x => {
   const t = String(x.row[2]),
     wr = [...new Set(words(x.row[10]))].filter(b => b !== t);
-  return {t, wr, a: String(x.row[3] || ''), ok: !!x.row[4]};
+  return {t, wr, a: String(x.row[3] || ''), ok: !!x.row[4], f: String(x.fmt || '')};
 };
+
+// A replayed answer as a row of the guess's estimate, or null: any answer with wrong alternatives offered (names or
+// tiles), a finite k and the state's chance before it (a: replayProgress onAnswer's e and k). A name typed has none.
+function trainRow(x, a) {
+  if (!x || !a) return null;
+  const Q = question(x);
+  if (!Q.wr.length || !isFinite(a.k) || !(a.k > 1) || typeof a.e !== 'number') return null;
+  const g = 1 / a.k;
+  return {...Q, s: Math.min(1, Math.max(0, (a.e - g) / (1 - g)))};
+}
+// The answers the judge scores: those PR 5's fit reads (a name chosen or typed) and the Find the X answers.
+const judgedRow = x => (x.fit || x.fmt === 'find') && typeof x.e === 'number' && !!x.row[C.LOG_SC];
+
+// Holm over the parts' one-sided p: each passes when its mean gain is positive and its Holm p is at most ALPHA_ACCEPT.
+function holm(steps) {
+  const order = steps.map((s, i) => i).sort((a, b) => steps[a].p1 - steps[b].p1);
+  let last = 0;
+  order.forEach((i, j) => {
+    const s = steps[i];
+    last = s.holm = Math.max(last, Math.min(1, (isFinite(s.p1) ? s.p1 : 1) * (steps.length - j)));
+    s.passes = s.mean > 0 && s.holm <= ALPHA_ACCEPT;
+  });
+  return steps;
+}
 
 // One subject.
 function subject(s, rows, F, ctx) {
@@ -94,7 +141,7 @@ function subject(s, rows, F, ctx) {
     servedRaw = models[s],
     V = ((F || {}).variants || {}).pure || {folds: {}},
     test = ((F || {}).test || []).filter(p => V.folds[p]),
-    out = {answers: rows.filter(x => x.fit).length, devices: new Set(rows.map(x => x.p)).size, test: test.length};
+    out = {answers: rows.filter(x => x.fit).length, find: rows.filter(x => x.fmt === 'find').length, devices: new Set(rows.map(x => x.p)).size, test: test.length};
   if (!servedRaw || test.length < 5) {
     out.verdict = !servedRaw ? 'no model served' : 'the measure cannot tell';
     return out;
@@ -116,18 +163,15 @@ function subject(s, rows, F, ctx) {
     return at;
   };
   const stOf = M => ({state: C.stateOpt(M, pm)});
-  const judged = x => x.fit && typeof x.e === 'number' && !!x.row[C.LOG_SC];
-  // the training rows of a model: every device but the test player, replayed under it, each naming answer's recognition
+  // the training rows of a model: every device but the test player, replayed under it
   const train = (M, but) => {
     const L = [];
     players
       .filter(p => p !== but)
       .forEach(p =>
         run(p, stOf(M)).forEach((a, x) => {
-          const Q = question(x);
-          if (!Q.wr.length || !isFinite(a.k) || !(a.k > 1) || typeof a.e !== 'number') return;
-          const g = 1 / a.k;
-          L.push({...Q, s: Math.min(1, Math.max(0, (a.e - g) / (1 - g)))});
+          const r = trainRow(x, a);
+          if (r) L.push(r);
         })
       );
     return L;
@@ -138,9 +182,10 @@ function subject(s, rows, F, ctx) {
     const Mf = asked(TR.foldModel(SRV, servedRaw, V.folds[p], s, mem, params)),
       T = train(Mf, p),
       arms = {state: run(p, stOf(Mf))};
-    Object.keys(MODES).forEach(a => {
-      const G = GU.fitGuess(T, u, {mode: MODES[a]});
-      if (a === 'guess') fits[p] = {rows: G.n.rows, picks: G.n.picks, iter: G.iter, q0: G.gs.q0, gs: G.gs};
+    fits[p] = {};
+    Object.keys(FITS).forEach(a => {
+      const G = GU.fitGuess(T, u, FITS[a]);
+      fits[p][a] = G;
       arms[a] = run(p, stOf({...Mf, gs: G.gs}));
     });
     arms.today = run(p, {}, TD);
@@ -151,15 +196,20 @@ function subject(s, rows, F, ctx) {
     });
   });
   const full = (e, x) => RP.full(e, x, TD);
-  const xs = rows.filter(x => test.includes(x.p) && judged(x) && pred.has(x));
+  const xs = rows.filter(x => test.includes(x.p) && judgedRow(x) && pred.has(x));
   xs.forEach(x => {
     const q = pred.get(x);
     x.pred = {...q, today: full(q.today, x), logged: full(x.e, x)};
   });
   out.judged = xs.length;
-  out.fits = Object.fromEntries(Object.entries(fits).map(([p, f]) => [p, {rows: f.rows, picks: f.picks, iter: f.iter, q0: f.q0}]));
+  out.fits = Object.fromEntries(
+    Object.entries(fits).map(([p, f]) => [
+      p,
+      {rows: f.guess.n.rows, picks: f.guess.n.picks, find: (f.guess.n.byFormat.find || {}).rows || 0, iter: f.guess.iter, q0: f.guess.gs.q0, f: f.level.gs.f, beta: f.dev.dev.beta}
+    ])
+  );
   // one cell: per arm the players' mean log-loss, the expected, the gap, right minus expected (device mean); each arm
-  // against state and against today
+  // against state, against guess and against today
   const cell = (ys, min) => {
     const ps = [...new Set(ys.map(x => x.p))].filter(p => ys.filter(x => x.p === p).length >= min),
       per = a => ps.map(p => mean(ys.filter(x => x.p === p).map(x => logloss(x.pred[a], x.y)))),
@@ -167,6 +217,7 @@ function subject(s, rows, F, ctx) {
     ARMS.forEach(a => {
       o[a] = {
         logloss: mean(per(a)),
+        pooled: mean(ys.map(x => logloss(x.pred[a], x.y))),
         expected: mean(ys.map(x => x.pred[a])),
         gap: RP.gap(
           ys.map(x => x.pred[a]),
@@ -175,41 +226,36 @@ function subject(s, rows, F, ctx) {
         resid: mean(ps.map(p => mean(ys.filter(x => x.p === p).map(x => x.y - x.pred[a]))))
       };
     });
-    const st = per('state'),
-      td = per('today');
-    o.vsState = {};
-    o.vsToday = {};
-    ['guess', 'pooled', 'classes'].forEach(a => {
-      const v = per(a);
-      o.vsState[a] = ps.length ? RP.paired(st.map((x, i) => x - v[i])) : {players: 0};
-    });
-    ['state', 'guess', 'pooled', 'classes'].forEach(a => {
-      const v = per(a);
-      o.vsToday[a] = ps.length ? RP.paired(td.map((x, i) => x - v[i])) : {players: 0};
-    });
+    const vsOf = (b, list) => Object.fromEntries(list.map(a => [a, ps.length ? RP.paired(per(b).map((x, i) => x - per(a)[i])) : {players: 0}]));
+    o.vsState = vsOf('state', ['guess', 'pooled', 'classes']);
+    o.vsGuess = vsOf('guess', PARTS);
+    o.vsToday = vsOf('today', ['state', 'guess']);
     return o;
   };
   out.all = cell(xs, 1);
   const P = out.all.vsState.guess;
   out.acceptance = {gain: P.mean, p1: P.p1, passes: P.mean > 0 && P.p1 <= ALPHA_ACCEPT};
+  out.parts = holm(PARTS.map(a => ({part: a, ...out.all.vsGuess[a]})));
   out.formats = {};
-  [...new Set(xs.map(x => x.fmt))].sort().forEach(f => (out.formats[f] = cell(xs.filter(x => x.fmt === f), MIN_CELL)));
+  [...new Set(xs.map(x => x.fmt))].sort().forEach(f => (out.formats[f] = cell(xs.filter(x => x.fmt === f), f === 'find' ? 1 : MIN_CELL)));
   out.perPlayer = test.map(p => {
     const m = xs.filter(x => x.p === p);
     return [p, m.length, ...ARMS.map(a => mean(m.map(x => logloss(x.pred[a], x.y))))];
   });
-  // which wrong name was given: the test player's misses naming a wrong name offered, under their own fold's guess
-  const wn = {misses: 0, uniform: [], guess: [], top: 0, topUniform: 0, given: {look: 0, form: 0, far: 0, all: 0}, offered: {look: 0, form: 0, far: 0, all: 0}, perPlayer: {}};
+  // which wrong alternative was taken: the test player's misses giving a wrong alternative offered, under their own
+  // fold's declared block
+  const wn = {misses: 0, uniform: [], guess: [], top: 0, topUniform: 0, given: {look: 0, form: 0, far: 0, all: 0}, offered: {look: 0, form: 0, far: 0, all: 0}, perPlayer: {}, find: 0};
   xs.forEach(x => {
     const Q = question(x);
     Q.wr.forEach(b => wn.offered[GU.classOf(u, Q.t, b)]++);
     if (Q.ok || !Q.wr.includes(Q.a)) return;
-    const G = fits[x.p].gs,
-      q = Q.wr.map(b => GU.pairQ(G, Q.t, b)),
+    const G = fits[x.p].guess.gs,
+      q = Q.wr.map(b => GU.pairQ(G, Q.t, b, Q.f)),
       sh = GU.wrongShares(q),
       i = Q.wr.indexOf(Q.a),
       mx = Math.max(...sh);
     wn.misses++;
+    if (Q.f === 'find') wn.find++;
     wn.uniform.push(Math.log(1 / Q.wr.length));
     wn.guess.push(Math.log(Math.max(1e-6, sh[i])));
     if (sh[i] === mx) wn.top += 1 / sh.filter(v => v === mx).length;
@@ -221,6 +267,7 @@ function subject(s, rows, F, ctx) {
   });
   out.wrongName = {
     misses: wn.misses,
+    findMisses: wn.find,
     meanLogShareUniform: mean(wn.uniform),
     meanLogShareGuess: mean(wn.guess),
     topPct: wn.misses ? (100 * wn.top) / wn.misses : NaN,
@@ -230,11 +277,39 @@ function subject(s, rows, F, ctx) {
     playersBetter: Object.values(wn.perPlayer).filter(v => v[1] >= 10 && v[0] > 0).length,
     playersWith10: Object.values(wn.perPlayer).filter(v => v[1] >= 10).length
   };
-  // the guess fitted on every device under the served model (the pooled estimate a switch-on would serve), in the
-  // scheme's form: aggregates only
+  // fitted on every device under the served model: the declared block (the pooled estimate a switch-on would serve, in
+  // the scheme's form: aggregates only), and the format parts' estimates for the report
   const Mall = asked(servedRaw),
-    all = GU.fitGuess(train(Mall, null), u, {mode: 'class'});
-  out.pooledFit = {rows: all.n.rows, picks: all.n.picks, iter: all.iter, gs: all.gs};
+    T = train(Mall, null),
+    all = GU.fitGuess(T, u, FITS.guess),
+    lv = GU.fitGuess(T, u, FITS.level),
+    dv = GU.fitGuess(T, u, FITS.dev);
+  out.pooledFit = {rows: all.n.rows, picks: all.n.picks, byFormat: all.n.byFormat, iter: all.iter, gs: all.gs};
+  const sp = d => ({beta: d.beta, cv: d.cv, cells: d.cells, atTop: !!d.atTop, atFoot: !!d.atFoot});
+  out.formatParts = {
+    level: lv.gs.f || {},
+    spread: sp(dv.dev),
+    spreadByFormat: Object.fromEntries(Object.entries(dv.dev.byFormat).map(([f, d]) => [f, sp(d)]))
+  };
+  // the Find the X's pairs against their rate on the naming formats, where offered FIND_MIN times or more
+  const naming = new Map();
+  dv.dev.cellsOut
+    .filter(c => c.f !== 'find')
+    .forEach(c => {
+      const k = c.t + '|' + c.b,
+        x = naming.get(k) || {y: 0, mu: 0, offered: 0};
+      x.y += c.y;
+      x.mu += c.mu;
+      x.offered += c.offered;
+      naming.set(k, x);
+    });
+  out.findPairs = dv.dev.cellsOut
+    .filter(c => c.f === 'find' && c.offered >= FIND_MIN)
+    .map(c => {
+      const n = naming.get(c.t + '|' + c.b) || {y: 0, mu: 0, offered: 0};
+      return {cls: GU.classOf(u, c.t, c.b), offered: c.offered, picks: c.y, expected: c.mu, namingOffered: n.offered, namingPicks: n.y, namingExpected: n.mu, shared: c.shared};
+    });
+  out.findCells = dv.dev.cellsOut.filter(c => c.f === 'find').length;
   return out;
 }
 
@@ -266,27 +341,31 @@ const pc = x => (typeof x === 'number' && isFinite(x) ? (100 * x).toFixed(1) : '
 const sg = x => (typeof x === 'number' && isFinite(x) ? (x >= 0 ? '+' : '') + (100 * x).toFixed(1) : '-');
 const vs = c => (c && c.players ? `${f4(c.mean)} [${f4(c.ci95[0])}, ${f4(c.ci95[1])}] p ${f4(c.p)} p1 ${f4(c.p1)} ${c.better}/${c.worse}` : '-');
 function show(s, o) {
-  console.log(`\n== ${s}: ${o.answers} answers the fit reads, ${o.devices} devices, ${o.test} test players`);
+  console.log(`\n== ${s}: ${o.answers} answers the fit reads, ${o.find} Find the X, ${o.devices} devices, ${o.test} test players`);
   if (o.verdict) return console.log('   ' + o.verdict);
   console.log(`   judged ${o.judged}; descriptors ${JSON.stringify(o.descriptors)}`);
-  console.log(`   folds: ${Object.entries(o.fits).map(([p, f]) => `${p} rows ${f.rows} picks ${f.picks} it ${f.iter} q0 ${JSON.stringify(f.q0)}`).join('; ')}`);
+  console.log(`   folds: ${Object.entries(o.fits).map(([p, f]) => `${p} ${JSON.stringify(f)}`).join('; ')}`);
   const line = (name, c) =>
     console.log(
       `   ${name.padEnd(8)} n ${String(c.answers).padStart(5)} pl ${String(c.players).padStart(2)} right ${pc(c.right)}` +
-        ARMS.map(a => ` | ${a} ll ${f4(c[a].logloss)} exp ${pc(c[a].expected)} res ${sg(c[a].resid)} gap ${f4(c[a].gap)}`).join('') +
+        ARMS.map(a => ` | ${a} ll ${f4(c[a].logloss)} (pooled ${f4(c[a].pooled)}) exp ${pc(c[a].expected)} res ${sg(c[a].resid)} gap ${f4(c[a].gap)}`).join('') +
         ['guess', 'pooled', 'classes'].map(a => ` | state-${a} ${vs(c.vsState[a])}`).join('') +
+        PARTS.map(a => ` | guess-${a} ${vs(c.vsGuess[a])}`).join('') +
         ['state', 'guess'].map(a => ` | today-${a} ${vs(c.vsToday[a])}`).join('')
     );
   line('all', o.all);
   Object.keys(o.formats).forEach(k => line(k, o.formats[k]));
   console.log(`   acceptance (guess over state, one-sided 5%): ${JSON.stringify(o.acceptance)}`);
+  console.log(`   format parts over guess (Holm): ${JSON.stringify(o.parts.map(x => ({part: x.part, mean: x.mean, better: x.better, worse: x.worse, p1: x.p1, holm: x.holm, passes: x.passes})))}`);
   console.log('   per player (' + ARMS.join('/') + '): ' + o.perPlayer.map(r => `${r[0]} n${r[1]} ${r.slice(2).map(f4).join('/')}`).join('; '));
-  console.log(`   wrong name given: ${JSON.stringify(o.wrongName)}`);
-  console.log(`   pooled fit: rows ${o.pooledFit.rows} picks ${o.pooledFit.picks} it ${o.pooledFit.iter} q0 ${JSON.stringify(o.pooledFit.gs.q0)}`);
+  console.log(`   wrong alternative taken: ${JSON.stringify(o.wrongName)}`);
+  console.log(`   pooled fit: rows ${o.pooledFit.rows} picks ${o.pooledFit.picks} it ${o.pooledFit.iter} q0 ${JSON.stringify(o.pooledFit.gs.q0)} by format ${JSON.stringify(o.pooledFit.byFormat)}`);
+  console.log(`   format parts (every device): ${JSON.stringify(o.formatParts)}`);
+  console.log(`   Find the X cells ${o.findCells}; pairs offered ${FIND_MIN}+ times: ${JSON.stringify(o.findPairs)}`);
 }
 
 if (require.main !== module) {
-  module.exports = {subject, question, subjectDescriptors, servedBlock, ARMS, MODES};
+  module.exports = {subject, question, trainRow, judgedRow, holm, subjectDescriptors, servedBlock, ARMS, FITS, PARTS};
   return;
 }
 const argv = process.argv.slice(2);
@@ -311,7 +390,7 @@ const ctx = {
 };
 const X = read(EXPORT),
   F = read(FOLDS).subjects;
-const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, subjects: {}};
+const report = {v: 2, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, subjects: {}};
 console.log(`today's scorer: ${BASE === 'live' ? "this checkout's core.js" : 'baseline ' + BASE + ' (tools/baseline/)'}`);
 Object.keys(F).forEach(s => {
   const t0 = Date.now(),
@@ -326,21 +405,28 @@ Object.keys(F).forEach(s => {
 });
 if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify(report, null, 1));
 // The pooled estimate per subject, aggregates only (the block a switch-on would serve with the state's model): the
-// class rates, each pair the log offered, the units' descriptors, in the scheme's ids.
+// class rates, each pair the log offered, the units' descriptors, in the scheme's ids; the format parts' verdicts beside
+// them (a part that passes would be served with the block).
 if (opt('--guess')) {
-  const G = {v: 1, log: report.log, alpha: GU.ALPHA, qmin: GU.Q_MIN, subjects: {}};
+  const G = {v: 2, log: report.log, alpha: GU.ALPHA, qmin: GU.Q_MIN, subjects: {}};
   Object.entries(report.subjects).forEach(([s, o]) => {
     G.subjects[s] = o.verdict
       ? {verdict: o.verdict}
-      : {acceptance: o.acceptance, rows: o.pooledFit.rows, picks: o.pooledFit.picks, gs: servedBlock(s, o.pooledFit.gs)};
+      : {
+          acceptance: o.acceptance,
+          parts: o.parts.map(x => ({part: x.part, gain: x.mean, p1: x.p1, holm: x.holm, passes: x.passes})),
+          rows: o.pooledFit.rows,
+          picks: o.pooledFit.picks,
+          gs: servedBlock(s, o.pooledFit.gs)
+        };
   });
   // one pair's key per line: a later estimate changes the lines that moved
   const body = Object.entries(G.subjects)
     .map(([s, o]) => {
       if (!o.gs) return ` ${JSON.stringify(s)}: ${JSON.stringify(o)}`;
       const blk = (k, obj) => `   ${JSON.stringify(k)}: {\n${Object.entries(obj).map(([n, v]) => `    ${JSON.stringify(n)}: ${JSON.stringify(v)}`).join(',\n')}\n   }`;
-      return ` ${JSON.stringify(s)}: {\n  "acceptance": ${JSON.stringify(o.acceptance)}, "rows": ${o.rows}, "picks": ${o.picks},\n  "gs": {\n   "q0": ${JSON.stringify(o.gs.q0)},\n${blk('q', o.gs.q)},\n${blk('u', o.gs.u)}\n  }\n }`;
+      return ` ${JSON.stringify(s)}: {\n  "acceptance": ${JSON.stringify(o.acceptance)}, "rows": ${o.rows}, "picks": ${o.picks},\n  "parts": ${JSON.stringify(o.parts)},\n  "gs": {\n   "q0": ${JSON.stringify(o.gs.q0)},\n${blk('q', o.gs.q)},\n${blk('u', o.gs.u)}\n  }\n }`;
     })
     .join(',\n');
-  fs.writeFileSync(opt('--guess'), `{"v": 1, "log": ${JSON.stringify(G.log)}, "alpha": ${G.alpha}, "qmin": ${G.qmin}, "subjects": {\n${body}\n}}\n`);
+  fs.writeFileSync(opt('--guess'), `{"v": 2, "log": ${JSON.stringify(G.log)}, "alpha": ${G.alpha}, "qmin": ${G.qmin}, "subjects": {\n${body}\n}}\n`);
 }

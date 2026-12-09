@@ -7820,16 +7820,27 @@
     return K.map((row, j) => row.slice(n).map((x, l) => r[j] * x * r[l]));
   }
   // The computed guess (REE-395, the engine rewrite's PR 7; docs/decisions/2026-12-09-computed-guess-switched-off.md): the
-  // guess part g of the state's chance, from what the player could not rule out among the names offered, in place of
-  // 1 / the plausible choices (model.js plausibleK). A player who does not recognise the photo picks at random among
-  // the key and the wrong names they could not rule out, each wrong name b kept with its own chance q(t, b) (S5 section
-  // 4.3, the Nedelsky rule): g = E[1 / (1 + N)], N the number kept (a Poisson binomial). Read only from a model that
-  // carries the block M.gs; without it, or with no wrong name offered, g stays 1 / k (null here). A name typed has none.
-  // M.gs: {q: {t: {b: q}} the directed pairs the offline fit estimated (key t shown, b offered), q0: {look, form, far,
-  // all} the rate of each class of pair, u: {unit: [its look-alikes, its forms]} the units' descriptors}. A pair the fit
-  // holds no estimate for takes its class's rate: look when either unit lists the other as a look-alike, form when they
-  // share a form, else far; all when the model does not describe one of the two. Every number is estimated offline from
-  // the pooled answers (tools/studies/ree395/rewrite-pr7/); none is set here, and no subject is named (rule S1).
+  // guess part g of the state's chance, from what the player could not rule out among the alternatives offered, in place
+  // of 1 / the plausible choices (model.js plausibleK). A question asks for a unit and offers alternatives, names or
+  // photos (a Find the X's tiles), each standing for a unit (q.chs: the units offered). Pierre, 2026-12-09 13:09 Manila:
+  // «le moteur ne devrait pas partir du principe qu'on cherche à trouver des noms à partir de photos. On veut apprendre
+  // des concepts/unités, et il y a plusieurs manières de le faire, incluant des formats avec juste des photos». A player
+  // who does not recognise the unit picks at random among the key and the alternatives they could not rule out, each of
+  // unit b kept with its own chance q(t, b) (S5 section 4.3, the Nedelsky rule): g = E[1 / (1 + N)], N the number kept
+  // (a Poisson binomial). One pair table for every format: a tile of unit b tapped when t was asked is a confusion of t
+  // and b as a name b chosen is. Read only from a model that carries the block M.gs; without it, or with no wrong
+  // alternative offered, g stays 1 / k (null here). A name typed has none.
+  // M.gs: {q: {t: {b: q}} the directed pairs the offline fit estimated (key t asked, b offered), q0: {look, form, far,
+  // all} the rate of each class of pair, u: {unit: [its look-alikes, its forms]} the units' descriptors, and the format
+  // parts the fit's acceptance switched on (none: pooled across the formats; Pierre, 13:11, on a tile tapped against a
+  // name chosen: «Pas exactement.... C'est pas forcément les mêmes mécanismes d'apprentissages et de reconnaissances»):
+  // f: {format: m} a format's factor on every pair's rate (at most 1), qf: {format: {t: {b: q}}} a pair's own rate on a
+  // format (its shared rate with a deviation whose spread the fit estimates), r: {format: 1} a format whose pairs read
+  // the other way round (b asked, t offered)}. A pair
+  // the fit holds no estimate for takes its class's rate: look when either unit lists the other as a look-alike, form
+  // when they share a form, else far; all when the model does not describe one of the two. Every number is estimated
+  // offline from the pooled answers (tools/studies/ree395/rewrite-pr7/); none is set here, and no subject or format is
+  // named (rule S1).
   const gsNum = x => (typeof x === 'number' && isFinite(x) && x >= 0 && x <= 1 ? x : null);
   const gsOwn = (o, k) => (isObj(o) && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
   function guessQ(G, t, b) {
@@ -7850,13 +7861,24 @@
     const x = gsNum(gsOwn(q0, cls));
     return x !== null ? x : gsNum(gsOwn(q0, 'all'));
   }
-  // g for a question on t whose choices are chs (the key among them, or not), under model M: null without the block or
-  // without a wrong name offered, or when a pair has no rate (the caller then keeps 1 / k).
-  function stateGuess(M, t, chs) {
+  // g for a question on t of format fmt (fmtOf: the state's own key, st.keys.fmt) whose alternatives stand for the units
+  // chs (the key among them, or not), under model M: null without the block or without a wrong alternative offered, or
+  // when a pair has no rate (the caller then keeps 1 / k).
+  function stateGuess(M, t, chs, fmt) {
     const G = M && isObj(M.gs) ? M.gs : null,
       W = stateMemKeys(chs).filter(b => b !== t);
     if (!G || !W.length) return null;
-    const q = W.map(b => guessQ(G, t, b));
+    const f = typeof fmt === 'string' ? fmt : '',
+      m = gsOwn(G.f, f),
+      mf = typeof m === 'number' && isFinite(m) && m >= 0 ? m : 1,
+      rev = gsOwn(G.r, f) === 1,
+      q = W.map(b => {
+        const [u, v] = rev ? [b, t] : [t, b],
+          own = gsNum(gsOwn(gsOwn(gsOwn(G.qf, f), u), v));
+        if (own !== null) return own;
+        const x = guessQ(G, u, v);
+        return x === null ? null : Math.min(1, x * mf);
+      });
     if (q.some(x => x === null)) return null;
     let d = [1];
     q.forEach(x => {
@@ -7883,8 +7905,9 @@
       G = P[LEVEL],
       th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]),
       obs = stateObs(M, q.st, q),
-      // the guess part: none for a name typed, the computed guess when the model carries it, else 1 / k
-      gk = isFinite(q.k) ? stateGuess(M, q.t, q.chs) : null;
+      // the guess part: none for a name typed, the computed guess from the units the alternatives stand for (names or a
+      // Find the X's tiles) when the model carries it, else 1 / k
+      gk = isFinite(q.k) ? stateGuess(M, q.t, q.chs, (q.st.keys || {}).fmt) : null;
     G.sc = stateSc(M);
     if (typeof M.v === 'string' && M.v) G.sv = M.v;
     const res = stateStep(
@@ -8989,7 +9012,8 @@
   }
   // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
   // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b) and its computed
-  // guess's (gs: the pairs' two ids, the descriptors' units and the look-alikes they list); the rest as it is. A
+  // guess's (gs: the pairs' two ids, shared and per format, the descriptors' units and the look-alikes they list); the
+  // rest as it is. A
   // new object, the models untouched.
   function stateModelsAsk(models, ask) {
     if (!isObj(models)) return models;
@@ -9010,6 +9034,7 @@
             ? {
                 ...G,
                 q: keyed(G.q, x => keyed(x, v => v)),
+                ...(isObj(G.qf) ? {qf: Object.fromEntries(Object.keys(G.qf).map(f => [f, keyed(G.qf[f], x => keyed(x, v => v))]))} : {}),
                 u: keyed(G.u, x => (Array.isArray(x) && Array.isArray(x[0]) ? [x[0].map(rn), ...x.slice(1)] : x))
               }
             : G;

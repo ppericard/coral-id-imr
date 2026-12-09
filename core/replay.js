@@ -126,7 +126,8 @@
   }
   // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
   // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b) and its computed
-  // guess's (gs: the pairs' two ids, the descriptors' units and the look-alikes they list); the rest as it is. A
+  // guess's (gs: the pairs' two ids, shared and per format, the descriptors' units and the look-alikes they list); the
+  // rest as it is. A
   // new object, the models untouched.
   function stateModelsAsk(models, ask) {
     if (!isObj(models)) return models;
@@ -147,6 +148,7 @@
             ? {
                 ...G,
                 q: keyed(G.q, x => keyed(x, v => v)),
+                ...(isObj(G.qf) ? {qf: Object.fromEntries(Object.keys(G.qf).map(f => [f, keyed(G.qf[f], x => keyed(x, v => v))]))} : {}),
                 u: keyed(G.u, x => (Array.isArray(x) && Array.isArray(x[0]) ? [x[0].map(rn), ...x.slice(1)] : x))
               }
             : G;

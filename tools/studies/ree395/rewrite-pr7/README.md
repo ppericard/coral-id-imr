@@ -19,15 +19,20 @@ Y; never A, P, Q or X; devices as D1, D2..., in memory only), kept outside the r
     node tools/studies/ree395/rewrite-pr7/replay.js <export.json> <folds.json> [--json <report.json>]
          [--guess <guess.json>] [--baseline v1|live]
 
-- `guess.js`: the estimate, pure functions. A wrong name b offered on a question about t is kept with the chance
-  q(t, b); the rates are fitted to a fixed point on the wrong answers, each pair shrunk toward its class (look: a
-  declared look-alike either way; form: a form shared; far: neither) with the weight PR 1 declared (2 expected picks).
+- `guess.js`: the estimate, pure functions. A wrong alternative of unit b (a name, or a Find the X's tile) offered on a
+  question about t is kept with the chance q(t, b); the rates are fitted to a fixed point on the wrong answers, each
+  pair shrunk toward its class (look: a declared look-alike either way; form: a form shared; far: neither) with the
+  weight PR 1 declared (2 expected picks). Every format in one table; the format parts (a format's factor, a deviation
+  per pair and format with its spread estimated by the negative binomial's marginal likelihood, a format read the
+  other way round) are options the judge tests.
 - `replay.js`: the judge. T3's held-out models (`../rewrite-pr6/timereplay.js` `foldModel`), each test player's
-  guess estimated on every other device; the arms state, guess (declared), pooled and classes (exploratory), today
-  (the frozen baseline, `--baseline v1` by default: [tools/baseline/](../../../baseline/README.md)) and the logged
-  Expected. Its header holds the rules, declared before the real run. It takes the machine slot (rule W24).
-- `guess.json` (`--guess`): the block estimated on every device under the served models, per subject, in the scheme's
-  ids, with the acceptance figure: what a switch-on would serve. Aggregates only, no player data. Not served.
+  guess estimated on every other device; the arms state, guess (declared), level, dev and rev (the format parts, each
+  against guess, Holm), pooled and classes (exploratory), today (the frozen baseline, `--baseline v1` by default:
+  [tools/baseline/](../../../baseline/README.md)) and the logged Expected; it judges the answers PR 5's fit reads and
+  the Find the X. Its header holds the rules, declared before the real run. It takes the machine slot (rule W24).
+- `guess.json` (`--guess`): the shared block estimated on every device under the served models, per subject, in the
+  scheme's ids, with the acceptance figures (the guess's, and each format part's): what a switch-on would serve.
+  Aggregates only, no player data. Not served.
 
 Tests: `tests/guess.test.js` (the core's arithmetic, a pair's class, the switch off, the served ids, the estimate on
 simulated answers, the judge's helpers).

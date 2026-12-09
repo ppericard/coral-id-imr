@@ -1,6 +1,7 @@
-{"v": 1, "log": {"tab":"Answers","first_row":4268,"last_row":11748}, "alpha": 2, "qmin": 0.01, "subjects": {
+{"v": 2, "log": {"tab":"Answers","first_row":4268,"last_row":11748}, "alpha": 2, "qmin": 0.01, "subjects": {
  "coral": {
   "acceptance": {"gain":0.006895718672059748,"p1":0.0166015625,"passes":true}, "rows": 4627, "picks": 1029,
+  "parts": [{"part":"level","gain":-0.00043431567739156683,"p1":0.8564453125,"holm":1,"passes":false},{"part":"dev","gain":-0.00043382054427164584,"p1":0.8564453125,"holm":1,"passes":false},{"part":"rev","gain":0,"p1":1,"holm":1,"passes":false}],
   "gs": {
    "q0": {"all":0.6599,"look":1,"form":0.6237,"far":0.2268},
    "q": {
@@ -100,7 +101,8 @@
   }
  },
  "fish": {
-  "acceptance": {"gain":0.007308153217602124,"p1":0.064453125,"passes":false}, "rows": 2549, "picks": 340,
+  "acceptance": {"gain":0.007791741143689819,"p1":0.068359375,"passes":false}, "rows": 2549, "picks": 340,
+  "parts": [{"part":"level","gain":-0.0012061846442787652,"p1":0.650390625,"holm":1,"passes":false},{"part":"dev","gain":-0.0012066321583883803,"p1":0.650390625,"holm":1,"passes":false},{"part":"rev","gain":0.00039803303295985533,"p1":0.310546875,"holm":0.931640625,"passes":false}],
   "gs": {
    "q0": {"all":0.5807,"look":1,"form":0.7434,"far":0.3238},
    "q": {

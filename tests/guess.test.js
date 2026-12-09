@@ -198,9 +198,135 @@ test('the offline estimate recovers the rates of simulated pairs, by class and b
   assert.deepStrictEqual(GU.wrongShares([0, 0]), [0.5, 0.5]);
 });
 
+test('every format: a Find the X trains the guess and takes it from its tiles’ units, as a naming question from its names’', () => {
+  // the judge: any answer with wrong alternatives offered joins the estimate, a tile tapped as a name chosen (its format kept)
+  const row = mode => ['p', 0, 'Aa', 'Bb', 0, mode, '', null, null, '', 'Aa Bb Cc Dd'],
+    a = {e: 0.7, k: 4};
+  const named = RG.trainRow({fit: true, fmt: 'k4', row: row('quiz')}, a);
+  assert.deepStrictEqual(named.wr, ['Bb', 'Cc', 'Dd']);
+  close(named.s, (0.7 - 0.25) / 0.75, 1e-12);
+  const find = RG.trainRow({fit: false, fmt: 'find', row: row('quiz|f')}, a);
+  assert.deepStrictEqual(
+    [find.t, find.wr, find.a, find.ok, find.f],
+    ['Aa', ['Bb', 'Cc', 'Dd'], 'Bb', false, 'find'],
+    'a tile of Bb tapped: a pick of Bb'
+  );
+  assert.strictEqual(RG.trainRow({fit: true, row: row('quiz')}, {e: 0.7, k: Infinity}), null, 'typed');
+  assert.strictEqual(RG.trainRow({fit: true, row: [...row('quiz').slice(0, 10), 'Aa']}, a), null, 'no wrong alternative offered');
+  assert.ok(RG.judgedRow({fit: false, fmt: 'find', e: 0.7, row: Object.assign([], {[C.LOG_SC]: {d: 0}})}), 'a Find the X is judged');
+  // the core: the same parts and answer, as a naming question and as a Find the X, under a model with the block (a fresh
+  // model each time: the pooled side moves with an answer); pooled across formats, both take the same guess
+  const q = (fx, M = model(block()), fmt = fx ? 'find' : 'k4') => ({
+    t: 'Cc',
+    c: fx ? '' : 'Dd',
+    ok: false,
+    k: 4,
+    chs: ['Aa', 'Bb', 'Cc', 'Dd'],
+    ph: [],
+    d0: 0,
+    ...(fx ? {fx: true} : {}),
+    st: {M, keys: {unit: 'Cc', fmt}}
+  });
+  const s = C.scoreAnswer({}, q(false, model())).e,
+    r = (s - 0.25) / 0.75,
+    G = GU.guessOf(['Aa', 'Bb', 'Dd'].map(b => GU.pairQ(block(), 'Cc', b)));
+  close(C.scoreAnswer({}, q(true)).e, G + (1 - G) * r, 1e-9, 'a Find the X takes the computed guess from its tiles');
+  close(C.scoreAnswer({}, q(false)).e, G + (1 - G) * r, 1e-9, 'a naming question from its names');
+});
+
+test("the format parts: a format's factor, a pair's own rate on a format, a format read the other way round", () => {
+  const base = block({q: {Cc: {Aa: 0.5}, Aa: {Cc: 0.9}}}),
+    g = (gs, f) => C.stateGuess(model(gs), 'Cc', ['Cc', 'Aa'], f);
+  close(g(base, 'find'), 1 - 0.5 / 2, 1e-12, 'no part: pooled across the formats');
+  close(g({...base, f: {find: 0.4}}, 'find'), 1 - 0.2 / 2, 1e-12, "the format's factor");
+  close(g({...base, f: {find: 0.4}}, 'k4'), 1 - 0.5 / 2, 1e-12, 'another format keeps the shared rate');
+  close(g({...base, f: {find: 3}}, 'find'), 1 - 1 / 2, 1e-12, 'at most 1');
+  close(g({...base, f: {find: 0.4}, qf: {find: {Cc: {Aa: 0.7}}}}, 'find'), 1 - 0.7 / 2, 1e-12, "the pair's own rate on the format");
+  close(g({...base, r: {find: 1}}, 'find'), 1 - 0.9 / 2, 1e-12, 'read the other way round: Aa asked, Cc offered');
+  // the tool reads them as the core does
+  const gs = {...base, f: {find: 0.4}, qf: {find: {Cc: {Bb: 0.33}}}, r: {}};
+  ['Aa', 'Bb', 'Dd'].forEach(b => close(C.stateGuess(model(gs), 'Cc', ['Cc', b], 'find'), 1 - GU.pairQ(gs, 'Cc', b, 'find') / 2, 1e-12, b));
+  // the served ids: a format's own pairs are renamed too
+  const out = C.stateModelsAsk(
+    {s: {...model(), gs: {q0: {all: 0.3}, q: {}, u: {}, qf: {find: {'x:A': {'x:B': 0.2}}}, f: {find: 0.5}}}},
+    id => id.replace('x:', '')
+  ).s;
+  assert.deepStrictEqual(out.gs.qf, {find: {A: {B: 0.2}}});
+  assert.deepStrictEqual(out.gs.f, {find: 0.5});
+});
+
+test("the deviations' spread is the data's: none when the formats agree, found when one departs", () => {
+  // simulated players on two formats with the same pair table, then with one format whose pairs depart
+  const sim = (depart, seed) => {
+    const R = rng(seed),
+      rows = [],
+      truth = {look: 0.85, form: 0.45, far: 0.08};
+    for (let i = 0; i < 40000; i++) {
+      const f = i % 2 ? 'k4' : 'find',
+        t = UNITS[Math.floor(R() * 5)],
+        wr = UNITS.filter(n => n !== t)
+          .sort(() => R() - 0.5)
+          .slice(0, 3),
+        s = 0.2 + 0.6 * R(),
+        q = wr.map(b => {
+          const x = truth[GU.classOf(U, t, b)];
+          // on the departing format, half the pairs kept 4 times as often, the other half a quarter as often
+          return f === 'find' && depart ? Math.min(1, ((t + b).length + t.charCodeAt(0) + b.charCodeAt(1)) % 2 ? x * 4 : x / 4) : x;
+        });
+      let ok,
+        a = t;
+      if (R() < s) ok = true;
+      else {
+        const pool = [t, ...wr.filter((b, j) => R() < q[j])];
+        a = pool[Math.floor(R() * pool.length)];
+        ok = a === t;
+      }
+      rows.push({t, wr, s, ok, a, f});
+    }
+    return rows;
+  };
+  const same = GU.fitGuess(sim(false, 9), U, {mode: 'class', level: true, dev: true});
+  assert.ok(same.dev.beta > 50, 'the same table: the deviations shrink to nothing (beta ' + same.dev.beta + ')');
+  const apart = GU.fitGuess(sim(true, 9), U, {mode: 'class', level: true, dev: true});
+  assert.ok(apart.dev.beta < 5 && apart.dev.cv > 0.4, 'one format departs: a spread is found (cv ' + apart.dev.cv + ')');
+  assert.ok(apart.gs.qf && apart.gs.qf.find, "the departing format's own rates are kept");
+  // the negative binomial at a huge beta is the Poisson's
+  const cells = [
+    {y: 2, mu: 1.5},
+    {y: 0, mu: 0.7}
+  ];
+  const pois = cells.reduce((t, c) => t + c.y * Math.log(c.mu) - c.mu - (c.y === 2 ? Math.log(2) : 0), 0);
+  close(GU.nbLogLik(cells, 1e7), pois, 1e-4);
+});
+
+test('the state switched on: the models the sheet serves carry no guess block, so every subject keeps 1 / k', () => {
+  const served = require('./stm.stub.js').STM, // the sheet's STATE_MODEL_ (tools/sync/src/statemodel.gs)
+    ids = Object.keys(served);
+  assert.ok(ids.length >= 2, 'the served models are read');
+  ids.forEach(s => {
+    assert.ok(C.stateOn(s), s + ': the state is switched on (#1846)');
+    assert.ok(!('gs' in served[s]), s + ': no guess block served');
+    assert.strictEqual(C.stateGuess(served[s], 'a', ['a', 'b', 'c']), null, s + ': the guess stays 1 / k');
+  });
+});
+
 test("the judge's question and the served block's form", () => {
   const x = {row: ['p', 0, 'Aa', 'Bb', 0, 'quiz', '', null, null, '', 'Bb Aa Cc Cc']};
-  assert.deepStrictEqual(RG.question(x), {t: 'Aa', wr: ['Bb', 'Cc'], a: 'Bb', ok: false});
+  assert.deepStrictEqual(RG.question(x), {t: 'Aa', wr: ['Bb', 'Cc'], a: 'Bb', ok: false, f: ''});
+  // Holm over the format parts: a part passes only on a positive gain within the corrected level
+  const H = RG.holm([
+    {part: 'a', mean: 0.01, p1: 0.01},
+    {part: 'b', mean: 0.01, p1: 0.06},
+    {part: 'c', mean: -0.01, p1: 0.001}
+  ]);
+  assert.deepStrictEqual(
+    H.map(x => [x.part, x.passes]),
+    [
+      ['a', true],
+      ['b', false],
+      ['c', false]
+    ]
+  );
   const gs = {q0: {all: 0.3}, q: {Acropora: {Montipora: 0.5}}, u: {Acropora: [['Montipora'], ['B']], Montipora: [[], ['E', 'B']]}};
   const out = RG.servedBlock('coral', gs);
   const up = C.idAsk(['coral']);
