@@ -5582,9 +5582,14 @@ async function lazyPart(b, base, fails) {
           if (jh !== `#${L.F}/players/list/journey/Ben%20Demo`) fails.push(`${w}px two subjects: Ben's Journey link ${jh}`);
           await q.click('.adm-ubar a.next');
           await calm();
-          // The fish units are read once (fishAdmin), then the page draws its progress.
+          // The fish units are read once (fishAdmin), then the page draws its progress; its own stats fold (ownRasOf), its
+          // photo calibration.
           await q
-            .waitForFunction(() => /Progress/i.test(document.querySelector('.adm-kpis').innerText), null, {timeout: 10000})
+            .waitForFunction(
+              () => (t => /Progress/i.test(t) && /% ± \d+\s+Photo calibration/i.test(t))(document.querySelector('.adm-kpis').innerText),
+              null,
+              {timeout: 10000}
+            )
             .catch(() => {});
           const j = await q.evaluate(() => ({
             hash: location.hash,
@@ -5596,7 +5601,10 @@ async function lazyPart(b, base, fails) {
           if (
             j.hash !== jh ||
             !/^48 Answers/i.test(j.kpis) ||
-            /Elo/i.test(j.kpis) ||
+            // every subject's Journey shows its Elo and photo calibration, each ± its error bar, from the first answer
+            // (REE-414; rule S1: the player state is on for every subject since #1846)
+            !/\d+ ± \d+ Elo/i.test(j.kpis) ||
+            !/\d+% ± \d+ Photo calibration on an average photo/i.test(j.kpis) ||
             !/\d+%( ↻ saved \d+%)? Progress/i.test(j.kpis) ||
             !/Learned/i.test(j.kpis) ||
             !j.col ||
@@ -9579,6 +9587,10 @@ async function lazyPart(b, base, fails) {
               .map(r => String(r[0])),
             kept = Object.keys(SAVED.exclude || {})[0],
             nm = n => unameT(n);
+          // The draft starts from the published file: the auto-sort's run at load (every sure decision of the real files,
+          // never switched off: REE-357) is no change this check makes, and would fill "Also" with its own counts.
+          DRAFT = JSON.parse(JSON.stringify(SAVED));
+          DRAFT.genera = DRAFT.genera || {};
           // a text that is not ours, as an exclusion's reason: it must show as text
           DRAFT.exclude = {...DRAFT.exclude, ...Object.fromEntries(ex.map(f => [f, 'excluded'])), [ex[1]]: '<i id="pubx">x</i>'};
           if (kept) delete DRAFT.exclude[kept];

@@ -102,17 +102,21 @@ test('sheetAgain("stats"): a subject’s own ratings are the same statistics, re
   vm.runInNewContext(
     [
       'var STATS = {a: 1}, ANS = {}, USERS = {}, PGS, EVS, ALS, INF, REPS, dropped = [];',
-      'const OWNST = {fish: {photos: {}}, seaslug: {photos: {}}}, DIFF_TRY = {fish: {stats: 1, reg: 1}};',
+      'const OWNST = {fish: {photos: {}}, seaslug: {photos: {}}}, OWNRAS = {coral: {ras: {}, photos: {}}}, DIFF_TRY = {fish: {stats: 1, reg: 1}};',
       'const sheetDrop = k => dropped.push(k);',
       block(src, 'function sheetAgain(...kinds) {', '\n}\n', {file: 'admin.js', through: true}),
       "sheetAgain('stats');",
-      'this.r = {stats: STATS, own: Object.keys(OWNST), tried: Object.keys(DIFF_TRY), dropped, ans: ANS};'
+      'this.r = {stats: STATS, own: Object.keys(OWNST), ras: Object.keys(OWNRAS), tried: Object.keys(DIFF_TRY), dropped, ans: ANS};'
     ].join('\n'),
     ctx
   );
   const r = JSON.parse(JSON.stringify(ctx.r));
-  assert.deepStrictEqual([r.stats, r.own, r.tried], [null, [], []]);
-  assert.deepStrictEqual(r.dropped, ['stats', 'own:fish', 'own:seaslug'], 'a read of theirs on its way is dropped too');
+  assert.deepStrictEqual([r.stats, r.own, r.ras, r.tried], [null, [], [], []]);
+  assert.deepStrictEqual(
+    r.dropped,
+    ['stats', 'own:fish', 'own:seaslug', 'ownras:coral'],
+    "a read of theirs on its way is dropped too, the players' calibration ratings with them (REE-414)"
+  );
   assert.deepStrictEqual(r.ans, {}, 'the answer log is another read');
 });
 

@@ -115,13 +115,15 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   comparisons; entries without a time keep the log's order (day, photo), before every timed one. The Publish summary
   counts decisions, not these times.
 - **Thresholds**: over the last `AUTO.win` = 40 comparisons, after `AUTO.n0` = 10, a field under `AUTO.min` (keep 0.90,
-  view 0.85, quality 0.73, form 0.80; the reasons in `autosort.js`) is off: keep off = nothing applied; view off = no
-  add; quality or form off = added with that field left as the dashed guess (logged `.`). Checks go on while a field is
-  off, so it comes back on when it recovers.
-- **Visible and undoable**: an "auto" tag next to the source of each photo it added (`srcTag`); the Auto line above the
-  card (added, set aside, Checks left, agreement and n per field, off in red), folded behind the **Auto** chip at the end
-  of the chips' row (marked "off" when a field is), so the photo and the buttons fit one phone screen; and Details below
-  it: the table (agreement, n, threshold, on/off, Pierre's own retest agreement), the disagreements (both answers, Check
+  view 0.85, quality 0.73, form 0.80; the reasons in `autosort.js`) is **flagged, never switched off** (`autoState`
+  `low`): its sure decisions are applied all the same (Pierre, 2026-11-30 09:41, REE-357: «ok» to "flag only for now;
+  the coral auto-sort is not switched off"; 2026-12-09 20:46: «c'est pas normal en fait qu'il y ait des trucs qui
+  bloquent comme ça»). The same for the fish auto-sort's keep (`treeRun` has no switch). The flag shows in the Auto
+  line and its table; the Reviews page reads no agreement yet ([reviews.md](reviews.md)).
+- **Visible and undoable**: an "auto" tag next to the source of each photo it added (`srcTag`); the Auto line above the card (added, set aside, Checks left, agreement and n per field, "under"
+  in red for a field under its threshold), folded behind the **Auto** chip at the end of the chips' row (marked "under"
+  when a field is), so the photo and the buttons fit one phone screen; and Details below it: the table (agreement, n,
+  threshold, the flag, Pierre's own retest agreement), the disagreements (both answers, Check
   or correction, the agent's note while `data/suggest.json` has it, the metrics: sharpness percentile among candidates, px,
   cast), every auto decision, newest first (the latest day, and within a day the latest run), each with **Undo**
   (`autoUndo`: removes what it wrote unless Pierre changed it since, marks it `-` so it is never applied again, the photo
