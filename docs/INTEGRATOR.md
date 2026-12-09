@@ -49,7 +49,7 @@ permission mode, also called auto ("Habits" below).
 
 | | **auto** | **pilote** |
 | --- | --- | --- |
-| Launches | Decided Linear issues without a valid reason, High first, about 4 agents at work ("Agents in mode auto" below; "Linear", rule W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
+| Launches | Decided Linear issues without a valid reason, High first, about 3 agents at work ("Agents in mode auto" below; "Linear", rules W22, W24) | Only the tasks Pierre picks ("go 1, 3") from the integrator's numbered proposal, in his order |
 | Scheduled tasks | One wake every 90 minutes that runs the check-in and the sweep together ([tools/checkin.md](../tools/checkin.md)) | None but the evening summary's daily wake at 16:28: the check-in is not re-armed, and a wake left over is deleted, not kept disabled (Pierre, 2026-12-01 13:50: «Ils peuvent surtout être supprimés»); the session wakes on Pierre's messages and queue results |
 | Merges | Any PR green, reviewed and with no open question | Only the PRs of tasks Pierre launched, or already open and approved when the mode began |
 | Questions | In both summaries: the three most blocking, each with its context, then the offer of a longer series, no cap ("The morning and evening summaries" below) | The same, and when Pierre asks or inside the proposal |
@@ -63,17 +63,17 @@ what it waits for, in the order the integrator recommends. Nothing on it starts 
 
 **Agents in mode auto** (Pierre, 2026-11-29 06:05-06:22, a trial: «viser autour de 4 agents par défaut […] sans
 forcément se bloquer complètement si besoin»; «le défaut que je voudrais éviter […] c'est que parce qu'on met une limite
-[…] on arrive dans des situations où il n'y a plus d'agents qui tournent»):
+[…] on arrive dans des situations où il n'y a plus d'agents qui tournent»; the target became about 3 in every mode on
+2026-12-09, rule W22: «je suis assez d'accord avec ta proposition C … une seule règle qui garde le meilleur des deux»):
 
-- The target is about 4 agents **at work**. An agent or a PR waiting for Codex or for Pierre holds no place: «S'il fait
-  plus rien, il faut quand même en profiter pour lancer d'autres choses en parallèle».
-- The floor comes first: with decided work ready and fewer than 4 agents at work, the integrator launches at once, when
-  an agent reports and at each wake. Time below the target with work ready is a problem for the evening summary.
+- The target is about 3 agents **at work**. An agent or a PR waiting for Codex, for Pierre or for its own test runs
+  holds no place: «S'il fait plus rien, il faut quand même en profiter pour lancer d'autres choses en parallèle».
+- The floor comes first: with decided work ready and fewer than 3 agents at work, the integrator launches, one at a
+  time, when an agent reports and at each wake. Time below the target with work ready is a problem for the evening
+  summary. Never a burst; after a usage-limit reset, at most 2 resumed, the most blocking first.
 - Independent tasks are outside the target: «des choses qui sont purement indépendantes. Donc typiquement des études
   […] ou de la recherche externe qui vise juste à écrire un rapport». The integrator judges each task's dependence on
   code or files other agents change.
-- Mechanical work (a decision applied directly, simple code, docs) may go above the target, up to 6 or 7, on files no
-  one else touches.
 - Critical work (the working mode, the app's structure: data formats, the engine, rights) may run below the target,
   only while it is at work.
 - The sweep checks that each waiting label's reason still holds (step 4 of [tools/checkin.md](../tools/checkin.md),
