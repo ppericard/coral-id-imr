@@ -1,6 +1,6 @@
 # Species counts when confirmed: the player state reads a photo's species only when its identification is confirmed
 
-Date: 2026-12-09. PR: #1850. Rules or docs touched: P1, S1, D3, D5; LEARNING.md "The player state", DATA.md; REE-395.
+Date: 2026-12-09. PR: #1850. Rules or docs touched: P1, S1, D3, D5, D8; LEARNING.md "The player state", DATA.md; REE-395.
 
 ## Context
 
@@ -33,12 +33,15 @@ Pierre moved to another species losing it (his correction alone is one person's)
 - The content files got `cs` in one pass through iNaturalist's public API (32,941 observations). Photos in play that
   lose their species: corals 13 of 1,289 naming one, 10 of them under 6 served species nodes; fish 79 of 26,490 (66
   Pierre's own Needs ID); sea slugs 5 of 4,294. Only the corals' served model has a species level, so only coral
-  questions and replays change, and only once the state is switched on.
+  questions and replays change: a coral question showing one of the 13 reads its genus alone, and players who
+  answered on them see their level move by a little.
 - No refit now: about 1% of the coral photos that name a species leave the species level, and each node keeps its
   estimate, read on its confirmed photos only. The next refit of the levels reads the new way (the prep), with its own
   model version and rules version.
-- No rules version here: the state is still off on `main` (rule D5). Had the switch-on (#1846) merged first, the
-  corals would have needed one; the fish and the sea slugs need none either way (no species level served).
+- The corals' rules version 20 (`core.js` `RVS`, `msg: null`, the same served model `sv`): the switch-on (#1846)
+  merged first, so the corals' replays under the state change and every coral player is replayed, silently, the
+  leaderboard included (rules D5, D6, D8). The fish and the sea slugs get none: their served models have no species
+  level, so their replays do not change.
 - Found on the way, REE-413: the sheet builds the fish and sea slug photo map from files with no photo records, so
   its replays there read no species; no impact until one of those subjects is served a species level or a photo memory.
 - Where it is specified now: [LEARNING.md › The player state](../LEARNING.md#the-player-state), [DATA.md](../DATA.md)
