@@ -205,12 +205,11 @@
   // whose species is confirmed; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
   // A photo record's taxon as the state reads it: its t only when the species t names is confirmed (cs: 1), else '' and
-  // the question reads its unit alone. Pierre, 2026-12-09 08:27 Manila (REE-395): «La règle devrait être la même. Soit
-  // c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance», and «oui» to reading only
-  // the genus otherwise. The fetch tools set cs (tools/fetch_local.py species_ok: Research Grade at that species, two
-  // people's current identifications at it, or the trusted expert's with none off its line; a FishBase photo by its
-  // route); a record without it, whatever its age or route, is not confirmed. Every reader of a photo's species goes
-  // through here: the game's question (stateQuestion), the replays' photo map (statePhotoMap), the fit's prep.
+  // the question reads its unit alone (docs/decisions/2026-12-09-species-counts-when-confirmed.md). The fetch tools set
+  // cs (tools/fetch_local.py species_ok: Research Grade at that species, two people's current identifications at it,
+  // or the trusted expert's with none off its line; a FishBase photo by its route); a record without it, whatever its
+  // age or route, is not confirmed. Every reader of a photo's species goes through here: the game's question
+  // (stateQuestion), the replays' photo map (statePhotoMap), the fit's prep.
   const stateTaxon = p => (p && p.cs === 1 && typeof p.t === 'string' ? p.t : '');
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';

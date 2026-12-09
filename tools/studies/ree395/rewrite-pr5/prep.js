@@ -53,8 +53,8 @@ function lineageOf(L, genus) {
 }
 
 // The photo records found in parsed files that name a taxon, with their taxon as the player state reads it: {file: the
-// taxon when its species is confirmed, else ''} (core.js stateTaxon, the game's and the replays' one reading: REE-395,
-// Pierre, 2026-12-09: a photo's species counts only when confirmed), the first record of a file winning.
+// taxon when its species is confirmed, else ''} (core.js stateTaxon, the game's and the replays' one reading:
+// docs/decisions/2026-12-09-species-counts-when-confirmed.md), the first record of a file winning.
 function taxaOf(C, parts) {
   const out = {};
   const walk = x => {

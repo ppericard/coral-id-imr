@@ -3035,3 +3035,13 @@ his remarks that answer no question are left out (the report keeps them).
   relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
   step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
   and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).
+
+## 2026-12-09
+
+- **08:27, the species of a photo whose identification is not confirmed (REE-395).** «La règle devrait être la même.
+  Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance»; to option (a), the
+  species level reads a species only for an observation that is Research Grade or identified by the trusted expert,
+  and otherwise reads only the genus: «oui». Decides: the player state reads a photo's species only when it is
+  confirmed (Research Grade, two people, or the trusted expert with no disagreement); Pierre's own identification alone
+  is one person's. Applied: docs/decisions/2026-12-09-species-counts-when-confirmed.md, LEARNING.md "The player state"
+  (#1850).

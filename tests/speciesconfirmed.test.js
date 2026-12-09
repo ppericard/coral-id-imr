@@ -1,7 +1,6 @@
 require('./slot.js').testGuard();
-// A photo's species counts only when confirmed (REE-395; Pierre, 2026-12-09 08:27 Manila: «La règle devrait être la
-// même. Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance», and «oui» to
-// reading only the genus otherwise). The fetch tools set cs: 1 on a photo record whose species is confirmed
+// A photo's species counts only when confirmed (docs/decisions/2026-12-09-species-counts-when-confirmed.md). The
+// fetch tools set cs: 1 on a photo record whose species is confirmed
 // (tools/fetch_local.py species_ok); the player state's species level reads a photo's species only then (core.js
 // stateTaxon), in the game's question, every replay's photo map and the fit's prep alike (rule S1). Offline:
 // iNaturalist is stubbed. Needs python3.

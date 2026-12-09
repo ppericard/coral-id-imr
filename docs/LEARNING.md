@@ -251,9 +251,8 @@ them only under a rules version that switches the state on (below); none does, s
   `Code.gs` `rowOf_`), so a replay keeps the records the device made (REE-395, the T3 replay study). A question's
   inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species) and its memories,
   one per observation shown (`core.js` `obsKey`).
-- **A photo's species counts only when confirmed** (REE-395; Pierre, 2026-12-09 08:27 Manila: «La règle devrait être
-  la même. Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance», and «oui» to
-  reading only the genus otherwise). The species node reads a photo's species only when its record carries `cs: 1`
+- **A photo's species counts only when confirmed**
+  ([the decision](decisions/2026-12-09-species-counts-when-confirmed.md)). The species node reads a photo's species only when its record carries `cs: 1`
   (`core.js` `stateTaxon`, the one reading of the game's question, every replay's photo map, `statePhotoMap`, and the
   offline fit's prep): its iNaturalist observation is Research Grade at that species, or two people's current
   identifications are at it, or the trusted expert's (`tools/fetch_local.py` `EXPERTS`) is, with no current

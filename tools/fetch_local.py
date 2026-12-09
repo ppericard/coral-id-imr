@@ -8,7 +8,8 @@
 # below), or, in the Philippines only, a trusted expert's identification (EXPERTS) at the genus or below that no other
 # current identification disagrees with (expert_ok). Abroad: Research Grade only.
 # A candidate's species (its t) is confirmed, cs: 1, by the same kind of rule at the species (species_ok: Research Grade,
-# two people, or the expert; Pierre, 2026-12-09, REE-395): the player state's species level reads only such a species.
+# two people, or the expert; docs/decisions/2026-12-09-species-counts-when-confirmed.md): the player state's species
+# level reads only such a species.
 # species_ok and confirm are every fetch tool's (fetch_fish, fetch_seaslugs, fish_refs; photo_recheck reports the drift).
 # Licences: CC0, CC BY, CC BY-NC, never share-alike (it would block a later commercial reuse), checked photo by photo.
 # drop_share_alike takes the waiting share-alike candidates out of data/cand.json at each run (never one curation.json names);
@@ -236,9 +237,8 @@ def binom(name):
 
 def species_ok(o, name):
     """The species the taxon name `name` names (a photo record's t) is confirmed on iNaturalist observation o, so the
-    player state's species level reads it (core.js stateTaxon; Pierre, 2026-12-09 08:27 Manila, REE-395: «La règle devrait
-    être la même. Soit c'est validé par au moins 2 personnes, soit si c'est l'expert alors on lui fait confiance»; «oui»
-    to reading only the genus otherwise). One of:
+    player state's species level reads it (core.js stateTaxon; docs/decisions/2026-12-09-species-counts-when-confirmed.md).
+    One of:
       - Research Grade, its taxon at that species (or below);
       - at least two people whose current identification is at that species (or below);
       - a trusted expert's (EXPERTS) current identification at that species, with no other current identification off
