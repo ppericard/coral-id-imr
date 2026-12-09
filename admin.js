@@ -4756,11 +4756,13 @@ const recognised = d => 1 / (1 + Math.exp(d)),
       sc
         ? `${Math.round(ELO_SHOW.B + ELO_SHOW.E * sc[1])} + ${Math.round(ELO_SHOW.P)} × (${of} − ${sc[1]}), as the app shows it`
         : `1000 + 200 × ${of}`)(admEloSc(S)),
+  // o.S: the subject whose scale reads it (the subject on screen by default; null: none, 1000 + 200 × level, the
+  // photo Elo's own scale, as the journey's calibration reading).
   eloText = (lv, m, o = {}) => {
     if (lv == null || !isFinite(lv)) return '–';
-    const e = eloMargin(m),
-      t = `${o.what || 'Elo'} ${eloNum(lv)}${e != null ? ` ± ${e} (95% margin)` : ''} · level ${rawNum(lv)} (${eloRule()})`;
-    return `<span class="adm-elo" title="${recQ(t)}">${eloNum(lv)}${e != null && !o.bare ? ` <small>±${e}</small>` : ''}</span>`;
+    const e = eloMargin(m, o.S),
+      t = `${o.what || 'Elo'} ${eloNum(lv, o.S)}${e != null ? ` ± ${e} (95% margin)` : ''} · level ${rawNum(lv)} (${eloRule(o.S)})`;
+    return `<span class="adm-elo" title="${recQ(t)}">${eloNum(lv, o.S)}${e != null && !o.bare ? ` <small>±${e}</small>` : ''}</span>`;
   };
 // recognised: end
 // The method behind every difficulty reading, shown in the "?" of each page that has one.

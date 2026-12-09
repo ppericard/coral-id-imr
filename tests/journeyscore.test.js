@@ -187,6 +187,9 @@ test("the admin under rules that switch the player state on: no replay and nothi
     assert.ok(Math.abs(j.m - (1.96 * Math.sqrt(G.st[1])) / G.sc[2]) < 1e-12, 'the margin: the root variance on the readers scale');
     assert.strictEqual(X.eloNum(j.lv), C.eloShow(G.th, G.sc), "the journey's Elo is the app's");
     assert.match(X.eloText(j.lv, j.m), new RegExp(`>${C.eloShow(G.th, G.sc)} <small>±${X.eloMargin(j.m)}</small></span>$`));
+    // the calibration reading beside it (RAS): on the photo Elo's own scale, whatever the state
+    assert.match(X.eloText(X.RAS.aid1[0], null, {S: null}), />2800<\/span>$/);
+    assert.notStrictEqual(X.eloNum(X.RAS.aid1[0]), 2800, 'the Elo under the state reads it otherwise');
     assert.strictEqual(X.jStateLv(null), null, 'nothing replayed: none');
     assert.strictEqual(X.jStateLv({G: {[C.LEVEL]: {ok: 3, ko: 1, th: 0.4}}}), null, "an Elo replay's level: none");
   }
