@@ -8,8 +8,7 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "multi",
-    "genus"
+    "multi"
    ],
    "note": "A second coral sits in the middle of the plate; watermark; fish at the edge"
   },
@@ -26,7 +25,7 @@
    "form": "F",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Oversaturated green and red, smeared noise reduction at 100%"
   },
@@ -131,7 +130,7 @@
     0.95
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Soft at 100%; bright blue corallite clusters are unusual"
   },

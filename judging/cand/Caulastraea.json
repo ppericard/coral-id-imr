@@ -94,9 +94,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Pale cups with tall ridged walls: Lobophyllia or Caulastraea not certain"
+   "note": "Pale cups with tall ridged walls"
   },
   "caulastraea-cand-435989954": {
    "view": "medium",
@@ -104,7 +104,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Pale cups with tall ridged walls; soft at 100%"
   },

@@ -7,7 +7,7 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Dim cluttered reef, a dark cup barely visible; subject unclear"
   },
@@ -24,7 +24,7 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Yellow bumpy tentacles fill the frame; shallow focus"
   },
@@ -206,9 +206,9 @@
    "view": "medium",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A large crinoid covers about 40% of the frame and takes the eye"
   },
@@ -218,9 +218,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Dark and soft; tentacled animal may not be Tubastraea"
+   "note": "Dark and soft; tentacled animal"
   },
   "tubastraea-cand-452616290": {
    "view": "medium",
@@ -265,7 +265,7 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Hazy wall with fish; cups tiny, subject unclear"
   },
@@ -314,7 +314,7 @@
    "form": "x",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Crinoid covers much of the frame; pink cups soft"
   },

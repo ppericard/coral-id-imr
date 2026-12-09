@@ -37,9 +37,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large teardrop vesicles may point to Plerogyra"
+   "note": "Large teardrop vesicles"
   },
   "physogyra-cand-93239969": {
    "view": "wide",
@@ -101,9 +101,9 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A cleaner shrimp sits in the middle of the frame and takes the eye"
   },
@@ -111,9 +111,9 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A cleaner shrimp fills the centre of the frame"
   },
@@ -121,11 +121,11 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "Plerogyra",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large round bubble vesicles look like Plerogyra"
+   "note": "Large round bubble vesicles; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "physogyra-cand-46597375": {
    "view": "wide",
@@ -138,11 +138,11 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "Plerogyra",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large round bubble vesicles look like Plerogyra; teal cast"
+   "note": "Large round bubble vesicles; teal cast; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "physogyra-cand-479514926": {
    "view": "medium",
@@ -150,9 +150,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large striped vesicles may point to Plerogyra; green cast, soft"
+   "note": "Large striped vesicles; green cast, soft"
   },
   "physogyra-cand-335760128": {
    "view": "wide",
@@ -186,9 +186,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large vesicles may point to Plerogyra; 1200 px"
+   "note": "Large vesicles; 1200 px"
   },
   "physogyra-cand-460171414": {
    "view": "medium",
@@ -255,21 +255,21 @@
    "view": "macro",
    "quality": 3,
    "form": "x",
-   "genus": "Plerogyra",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large round striped bubble vesicles: classic Plerogyra look"
+   "note": "Large round striped bubble vesicles; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   },
   "physogyra-cand-608567359": {
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "Plerogyra",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large teardrop striped vesicles look like Plerogyra"
+   "note": "Large teardrop striped vesicles; keep left to Pierre (identity suggestion removed, 2026-12-09)"
   }
  }
 }

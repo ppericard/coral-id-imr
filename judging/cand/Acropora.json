@@ -187,7 +187,7 @@
    "form": "B",
    "keep": "best",
    "multi": true,
-   "note": "Several corals; the Acropora is not the clear subject"
+   "note": "Several corals; the subject is not clear"
   },
   "acropora-cand-174426778": {
    "view": "medium",
@@ -286,7 +286,7 @@
    "view": "wide",
    "quality": 2,
    "form": "B",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Several large fish in the centre take the eye away from the coral"
   },
   "acropora-cand-47519932": {
@@ -663,9 +663,9 @@
    "view": "wide",
    "quality": 2,
    "form": "T",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "Dozens of damselfish over the table take the eye"
   },

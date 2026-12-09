@@ -25,9 +25,9 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A ruler and colour card over the bottom 40%; a crop at half size would cut the coral"
   },
@@ -35,14 +35,14 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Hands, a slate and a bag dominate; the coral is small"
   },
   "psammocora-cand-4517523": {
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Hands, a slate and a bag dominate; the coral is small"
   },
   "psammocora-cand-102597302": {
@@ -69,7 +69,7 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "A steel ruler covers the middle of the frame"
   },
   "psammocora-cand-102597986": {
@@ -83,9 +83,9 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "aside": "exclude",
    "unsure": [
-    "genus"
+    "aside"
    ],
    "note": "A ruler over part of the coral, as in its sibling photo"
   },
@@ -98,7 +98,7 @@
    "unsure": [
     "multi"
    ],
-   "note": "Lobes in the middle of a reef scene with Pocillopora and Acropora"
+   "note": "Lobes in the middle of a reef scene with branching corals"
   },
   "psammocora-cand-771874197": {
    "view": "wide",

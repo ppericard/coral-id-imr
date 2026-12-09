@@ -136,7 +136,6 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
    "note": "Ring-shaped colony with a dead centre; a soft coral fills the bottom"
@@ -165,7 +164,7 @@
    "view": "wide",
    "quality": 1,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Hazy blue reef scene, no clear subject"
   },
   "porites-cand-47521614": {
@@ -198,7 +197,7 @@
    "view": "medium",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Two harlequin shrimps are the subject under the coral"
   },
   "porites-cand-175110794": {
@@ -255,9 +254,9 @@
    "form": "M",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps extended may point to Goniopora; Christmas tree worm in the middle; soft"
+   "note": "Polyps extended; Christmas tree worm in the middle; soft"
   },
   "porites-cand-703169553": {
    "view": "wide",
@@ -319,7 +318,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "1121 px, hazy and soft; finger branches only"
   },
@@ -353,9 +352,9 @@
     1.0
    ],
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Thin knobby branches may point to another genus"
+   "note": "Thin knobby branches"
   },
   "porites-cand-227054031": {
    "view": "wide",
@@ -396,7 +395,7 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Strong red-cyan colours; the subject among sponges is unclear"
   },
@@ -420,7 +419,7 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Blurred over the frame; subject unclear"
   },
@@ -533,7 +532,7 @@
    "view": "wide",
    "quality": 2,
    "form": "M",
-   "genus": "exclude",
+   "aside": "exclude",
    "note": "Colony cut at the edge; rubble and two butterflyfish are the subject"
   },
   "porites-cand-175093412": {
@@ -543,7 +542,6 @@
    "keep": "best",
    "multi": true,
    "unsure": [
-    "genus",
     "multi"
    ],
    "note": "Massive with white wavy lines; soft corals around"
@@ -554,9 +552,9 @@
    "form": "x",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps out cover the skeleton; Goniopora possible"
+   "note": "Polyps out cover the skeleton"
   },
   "porites-cand-269460148": {
    "view": "medium",

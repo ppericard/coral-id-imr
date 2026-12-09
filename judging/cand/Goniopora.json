@@ -22,9 +22,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Large discs ringed by short tentacles; Alveopora-like look, genus not certain"
+   "note": "Large discs ringed by short tentacles"
   },
   "goniopora-cand-246803307": {
    "view": "wide",
@@ -46,9 +46,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Polyps on long stalks over sand; genus not certain"
+   "note": "Polyps on long stalks over sand"
   },
   "goniopora-cand-190519310": {
    "view": "medium",
@@ -101,9 +101,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "1200 px; polyp patch inside another coral, genus not certain"
+   "note": "1200 px; polyp patch inside another coral"
   },
   "goniopora-cand-172888051": {
    "view": "macro",
@@ -116,8 +116,11 @@
    "view": "wide",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
-   "note": "A soft coral is the subject, not Goniopora"
+   "keep": "best",
+   "note": "Pale polyps with tentacles in a dark crevice; keep left to Pierre (identity-based exclusion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "goniopora-cand-235213200": {
    "view": "wide",
@@ -138,8 +141,11 @@
    "view": "wide",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
-   "note": "A tube anemone is the subject; reef scene"
+   "keep": "best",
+   "note": "Long tentacles over a reef scene; keep left to Pierre (identity-based exclusion removed, 2026-12-09)",
+   "unsure": [
+    "keep"
+   ]
   },
   "goniopora-cand-269467969": {
    "view": "wide",
@@ -250,9 +256,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "A nudibranch among the polyps; Alveopora-like discs, genus not certain"
+   "note": "A nudibranch among the polyps; large discs"
   },
   "goniopora-cand-136801368": {
    "view": "macro",
@@ -268,9 +274,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Bubble-like tips; genus not certain"
+   "note": "Bubble-like tips"
   },
   "goniopora-cand-723807538": {
    "view": "wide",
@@ -279,9 +285,9 @@
    "keep": "best",
    "polyps": true,
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Pale colony with tentacles out; genus not certain"
+   "note": "Pale colony with tentacles out"
   },
   "goniopora-cand-487812568": {
    "view": "medium",
@@ -377,9 +383,9 @@
    "polyps": true,
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Small cluster of stalked polyps on sand; could be a zoanthid rather than Goniopora"
+   "note": "Small cluster of stalked polyps on sand"
   },
   "goniopora-cand-745675496": {
    "view": "wide",
@@ -422,21 +428,21 @@
    "view": "macro",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Flat discs ringed by short tentacles: looks like a zoanthid, not a stony coral"
+   "note": "Flat discs ringed by short tentacles; keep left to Pierre (identity-based exclusion removed, 2026-12-09)"
   },
   "goniopora-cand-719972895": {
    "view": "wide",
    "quality": 2,
    "form": "x",
-   "genus": "exclude",
+   "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Flat discs ringed by short tentacles: looks like a zoanthid, not a stony coral"
+   "note": "Flat discs ringed by short tentacles; keep left to Pierre (identity-based exclusion removed, 2026-12-09)"
   },
   "goniopora-cand-771849912": {
    "view": "medium",

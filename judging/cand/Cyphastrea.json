@@ -48,9 +48,9 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Red polyps; genus not certain from this photo"
+   "note": "Red polyps"
   },
   "cyphastrea-cand-605674065": {
    "view": "medium",
@@ -90,7 +90,7 @@
    "form": "E",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
    "note": "Dark night photo, corallites half covered"
   },
@@ -273,9 +273,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Branching colony with tube-like corallites: unusual for Cyphastrea"
+   "note": "Branching colony with tube-like corallites"
   },
   "cyphastrea-cand-771850345": {
    "view": "wide",
@@ -283,9 +283,9 @@
    "form": "B",
    "keep": "alt",
    "unsure": [
-    "genus"
+    "keep"
    ],
-   "note": "Branching colony with tube-like corallites: unusual for Cyphastrea"
+   "note": "Branching colony with tube-like corallites"
   },
   "cyphastrea-cand-771850363": {
    "view": "macro",
@@ -293,10 +293,9 @@
    "form": "B",
    "keep": "best",
    "unsure": [
-    "genus",
     "quality"
    ],
-   "note": "Soft beyond the front branch; tube-like corallites with exsert septa: check Cyphastrea"
+   "note": "Soft beyond the front branch; tube-like corallites with exsert septa"
   }
  }
 }
