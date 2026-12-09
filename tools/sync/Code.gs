@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 282 (2026-12-09). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 283 (2026-12-09). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 282;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 283;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -1141,11 +1141,12 @@ function stateRpl_(sid){
   const pm = statePm_(sid);
   return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
 }
-// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}), from its
-// first content file on GitHub main (the corals' data.json, another subject's replayed file), cached 6 hours in parts
-// (about 100 KB for the corals); null when it cannot be read.
+// A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon
+// down to its confirmed one, stateTaxon), from its first content file on GitHub main (the corals' data.json, another
+// subject's replayed file), cached 6 hours in parts (about 100 KB for the corals); null when it cannot be read. spm2: the
+// map since only a confirmed taxon is read (REE-395, 2026-12-09), so a map cached before it is never read again.
 function statePm_(sid){
-  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm1:' + ckey_(S);
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm2:' + ckey_(S);
   try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
   const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
   if (!d) return null;
@@ -13509,23 +13510,31 @@ const CORE_ = (function () { const module = {exports: {}};
     return m ? 'i' + m[1] : x || String(f || '');
   }
   // A question's pooled node at each level a served model may hold (st.keys; the offline fit's levels, PR 5's prep): fmt its
-  // format (fmtOf), unit the unit asked, species the binomial of its photos' taxon (the first photo that names one: the
-  // corals' species level). A model reads the levels it has; the others are left unread.
+  // format (fmtOf), unit the unit asked, species the binomial of its photos' confirmed taxon (stateTaxon: the first photo
+  // confirmed down to a species; the corals' species level). A model reads the levels it has; the others are left unread.
   const binomOf = x => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(String(x || '')) ? String(x).split(' ').slice(0, 2).join(' ') : '');
+  // A photo record's taxon as the state reads it, at every rank: its ct, the deepest taxon confirmed on its observation
+  // along its t's line (docs/decisions/2026-12-09-taxon-counts-when-confirmed.md; tools/fetch_local.py ct_of: Research
+  // Grade at it, two people's current identifications at or below it, or the trusted expert's with nobody disagreeing; a
+  // FishBase photo its own t), so every level below ct (a species under a genus confirmed alone) is left unread. A record
+  // without ct, or whose ct is not t or a taxon t's name starts with, reads nothing beyond its unit: the floor the game's
+  // acceptance guarantees. Every reader of a photo's taxon goes through here: the game's question (stateQuestion), the
+  // replays' photo map (statePhotoMap), the fit's prep.
+  const stateTaxon = p => {
+    const t = p && typeof p.t === 'string' ? p.t : '',
+      ct = p && typeof p.ct === 'string' ? p.ct : '';
+    return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
+  };
   function stateKeys(t, fmt, taxa) {
     const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
     return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
   }
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t}), the player's first-launch answer c; the pooled side read
-  // as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
+  // read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(
-      t,
-      fmt,
-      (seen || []).map(p => p && p.t)
-    ),
+    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
     c: String(c || ''),
     fix: true
@@ -14397,6 +14406,13 @@ const CORE_ = (function () { const module = {exports: {}};
       msg: null,
       state: true,
       sv: 'mcq3aw4'
+    },
+    {
+      v: 20,
+      at: '2026-12-09',
+      why: "A photo counts down to the deepest taxon confirmed on its observation, at every rank (REE-395; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the player state reads a photo's taxon only down to its ct (Research Grade at it, two people at or below it, or the trusted expert with nobody disagreeing; core.js stateTaxon), so a coral photo confirmed only at its genus reads its genus alone. The state stays on with the same served model (RVS 19's state and sv: no refit). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -15024,18 +15040,18 @@ const CORE_ = (function () { const module = {exports: {}};
   // The player state's row inputs for a replay (replayProgress o.state) under the served model M: each row's pooled nodes
   // (stateKeys: its format, its unit, its photos' species) and what its photo memory is of (obsKey: its photos'
   // observations). pm: {photo file: [taxon, observation]} of the subject's photo records (stateKeys reads the corals'
-  // species from it; a photo without a record is its own observation). fix: the pooled side read as served (a device);
-  // the sheet's replay moves nothing it serves either, so it passes fix too.
+  // species from it; a photo without a record is its own observation, with no species). fix: the pooled side read as
+  // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
-  // object with a file name f (its taxon t, '' without; its observation obsKey(o), '' for none: the photo itself), the
-  // first record of a file winning.
+  // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
       if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [typeof x.t === 'string' ? x.t : '', x.o ? obsKey(x.o, x.f) : ''];
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
@@ -16307,6 +16323,7 @@ const CORE_ = (function () { const module = {exports: {}};
     stateLv,
     stateRoot,
     stateKeys,
+    stateTaxon,
     stateQuestion,
     stateOpt,
     stateFor,
