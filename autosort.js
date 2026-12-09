@@ -1667,13 +1667,14 @@
   // Comparisons between the auto-sort and the admin, field by field: every answered Check (agree or not), and every later
   // correction of an applied or undone auto decision (a disagreement; a decision left alone says nothing). A Check not
   // applied (?) is answered once he decided the photo; an applied one (!) once he answered it on its card, or corrected it
-  // (both write its time, @t: autoAnswer, autoStamp), as its add alone is no answer of his. Fields
+  // (both write its time, @t: autoAnswer, autoStamp), as its add alone is no answer of his: until then it counts nothing
+  // (its differences are listed only with all, for autoSigs, so that a correction made elsewhere is timed). Fields
   // compared only where both sides gave one: view, quality and form only when both added the photo, quality only when he
   // rated it, a field the auto left to him (".") never. In the order he answered or corrected (the code's @t,
   // autoStamp), not the order the auto decided; entries without a time keep the log's order (day, then photo), first.
   // One entry per photo, the one autoIdx keeps: two drafts that logged the same photo on different days are both kept
   // by the Publish merge (merge3), and must count once.
-  function autoCompare(cur) {
+  function autoCompare(cur, all = false) {
     const ci = curIdx(cur),
       I = autoIdx(cur),
       out = [];
@@ -1692,6 +1693,8 @@
           const ok = a === p,
             t = d.t == null ? null : d.t;
           if (d.check && (d.held || t != null)) out.push({f, day, field, a, p, ok, how: 'check', t});
+          else if (d.check && !all)
+            return; // an applied Check not answered yet
           else if (!ok) out.push({f, day, field, a, p, ok, how: 'fix', t});
         });
       });
@@ -1699,21 +1702,23 @@
     return out.sort((x, y) => (x.t == null ? -1 : x.t) - (y.t == null ? -1 : y.t));
   }
   // The admin's answer on each compared photo, as a string per photo ({f: sig}): when it changes, he has just answered
-  // or corrected that photo (autoStamp).
+  // or corrected that photo (autoStamp). An applied Check not answered yet included (autoCompare all).
   function autoSigs(cur) {
     const S = {};
-    autoCompare(cur).forEach(c => (S[c.f] = (S[c.f] ? S[c.f] + ' ' : '') + `${c.field}=${c.p}`));
+    autoCompare(cur, true).forEach(c => (S[c.f] = (S[c.f] ? S[c.f] + ' ' : '') + `${c.field}=${c.p}`));
     return S;
   }
   // The comparison time: every photo whose comparisons changed since `before` (autoSigs of the previous draft) gets the
   // time t (seconds) in its log code. Returns the new "auto" map, or null when nothing changed. A photo whose
-  // comparisons went away (his answer undone) keeps its code as it is.
-  function autoStamp(cur, before, t) {
+  // comparisons went away (his answer undone) keeps its code as it is. skip: the photo of the Check card open (admin.js
+  // CHKCARD): a rating, form or crop set on the card is part of his answer, not one; only Add, Reject or Not this ends
+  // it (autoAnswer).
+  function autoStamp(cur, before, t, skip = null) {
     const now = autoSigs(cur),
       I = autoIdx(cur);
     let A = null;
     Object.entries(now).forEach(([f, s]) => {
-      if (before[f] === s || !I[f]) return;
+      if (before[f] === s || !I[f] || f === skip) return;
       const {day, code} = I[f];
       A = A || {...cur.auto};
       A[day] = {...A[day], [f]: withT(code, t)};

@@ -569,7 +569,10 @@ let ASIG = null,
   // The photo whose Check card the admin is answering (the Candidates card's buttons set it just before their one draft
   // save): its code is timed whatever the answer (autosort.js autoAnswer), as an answer that keeps an applied Check's add
   // changes nothing the comparison could see.
-  ANSWER = null;
+  ANSWER = null,
+  // The photo of the Check card on screen in Candidates (renderCand), or null: what he sets on it before Add, Reject or
+  // Not this (a rating, a form, a crop) is part of his answer, never timed on its own (autoWhen).
+  CHKCARD = null;
 // The fish answers the same way, in the fish part (autosort.js treeStamp; FSIG the admin's keep per fish photo, as ASIG): a
 // Remove, × or Not this on a photo the fish auto-sort put in play (Photos › Tree) is timed. A click that left the fish
 // part as it was (the same object: the admin never writes into it, every change makes a new one,
@@ -585,7 +588,8 @@ function autoWhen() {
   }
   const t = Date.now() / 1000,
     same = !!DRAFT[AK] && DRAFT[AK] === FSIG_F,
-    A = autoStamp(DRAFT, ASIG, t),
+    // a rating, form or crop set on an open Check card is not his answer yet (autosort.js autoStamp skip)
+    A = autoStamp(DRAFT, ASIG, t, cur === 'photos/candidates' && CHKCARD !== ANSWER ? CHKCARD : null),
     FA = DRAFT[AK] && !same && treeStamp(DRAFT[AK], FSIG, t);
   if (A) DRAFT.auto = A;
   const AA = ANSWER && autoAnswer(DRAFT, ANSWER, t);
@@ -8352,7 +8356,9 @@ function renderCand(S) {
         B.auto(false, true)
       ) +
       B.auto();
+  CHKCARD = null;
   if (B.interlude(Q, seg)) return;
+  CHKCARD = c && c.chk ? c.p.f : null;
   if (!c) {
     const sk = Q.rows.filter(x => st.skip.has(x.p.f)).length;
     $v.innerHTML = `<section class="adm-sw adm-swempty">${seg}<p class="note">${sk ? `${sk} skipped.` : 'No candidate left.'}</p>${sk ? '<button type="button" class="adm-btn" data-again>Show the skipped ones</button>' : ''}</section>${B.auto(true)}`;

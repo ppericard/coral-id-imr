@@ -109,8 +109,9 @@ slugs' the `tree` builder's, in `admin-fish.js`:
   code (`ANSWER`, `autoWhen` → `autoAnswer`), Reject on an applied Check takes its add away in the same Undo step, and
   a toast then gives the agent's answer.
 - **Agreement** (`autoCompare`, `autoState`): per field (keep, view, quality, form), each answered Check counts (agree
-  or not: a `?` Check once Pierre decided the photo, a `!` Check once he answered it on its card or corrected it, its
-  add alone being the auto-sort's), and every later correction of an applied or undone decision counts as a
+  or not: a `?` Check once Pierre decided the photo, a `!` Check once he answered it on its card with Add, Reject or
+  Not this, or corrected it elsewhere, its add alone being the auto-sort's; a rating, form or crop set on its open card
+  is part of that answer and times nothing on its own, `CHKCARD`, `autoStamp` skip), and every later correction of an applied or undone decision counts as a
   disagreement (a decision left alone counts nothing); view, quality and form only when both added the photo, quality only when Pierre rated it. One
   comparison set per photo, from its latest log entry (`autoIdx`): two devices' drafts that logged it on different days
   are both kept by `merge3` and are not counted twice. "Not this genus" on a photo counts as not kept even when Pierre

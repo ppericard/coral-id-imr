@@ -11369,6 +11369,19 @@ async function lazyPart(b, base, fails) {
         if (crc !== '[0,0,1,1]') fails.push(`${w}px Auto: crop editor on a Check not blind (saved ${crc})`);
         await settle();
         await p.click('.adm-swacts [data-q="3"]');
+        await settle();
+        // A rating on the card is no answer (Codex review on #1863): the Check stays on screen and in the queue, untimed,
+        // and counts nothing until Add, Reject or Not this.
+        const mid = await p.evaluate(
+          C => ({
+            on: (document.querySelector('.adm-sw[data-f]') || {dataset: {}}).dataset.f === C,
+            q: candQueue('all').some(x => x.p.f === C && x.chk),
+            t: aOf(C).d.t == null,
+            n: aCmp().filter(c => c.f === C).length
+          }),
+          CHK
+        );
+        if (!mid.on || !mid.q || !mid.t || mid.n) fails.push(`${w}px Auto: a rating on a Check card ended it ${JSON.stringify(mid)}`);
         await p.click('.adm-swbar [data-add="wide"]');
         await settle();
         if (await p.$('[data-ranyway]')) {
