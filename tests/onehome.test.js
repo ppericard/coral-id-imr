@@ -76,25 +76,38 @@ const RULES = [
   },
   {
     rule: "a photo's rating carried to another unit's offset (ratingAt)",
-    home: {file: 'core/elo.js', fn: 'ratingAt'},
-    status: 'pending',
-    issue: 'REE-421 admin P1 F1: the admin carries it only when both offsets are known, the game reads a missing one as 0',
+    home: {file: 'core/unit.js', fn: 'ratingAt'},
+    status: 'done',
+    issue: 'REE-421 admin P1 F1, REE-430 (#1890): the game (model.js photoDiff) and the admin (ownMerge) both call ratingAt',
     patterns: [/\w\[0\]\s*-\s*(?:gdOff\(\w+\[4\]\)|\w\[0\])\s*\+\s*(?:gdOff\(\w+\)|\w\[0\])/g],
-    copies: {'admin.js': 1, 'model.js': 1},
     examples: {copy: ['o[0] - gdOff(o[4]) + gdOff(n)', '(s[0] - a[0] + b[0]) * 100'], not: ['x[0] - y[1] + 1', 'a[0] - b[0]']}
   },
   {
     rule: "a unit's displayed name and its italics (unit label)",
-    home: {file: 'core/subjects.js', fn: 'unitLabel'},
+    home: {file: 'core/unit.js', fn: 'unitLabel'},
     status: 'pending',
-    issue: "REE-421 admin P1 F2: the admin's uname puts fish common names in italics; an unknown id shows raw or stripped",
-    patterns: [
-      /(?:^|[\s,;(])(?:function\s+)?(?:unameT|uname|uplain|unameIn|repUnit|jName|unitNameOf)\s*(?:=\s*(?:\([^)]*\)|\w+)\s*=>|\([^)]*\)\s*\{)/gm
-    ],
-    copies: {'admin-journey.js': 1, 'admin.js': 3, 'app.js': 4, 'reports.js': 1},
+    // #1890 (REE-430) put the label in core/unit.js unitLabel and unitLabelIn; the readers' unameT, uname, unitNameOf are
+    // thin callers. What is left: pages that set a unit's name in italics themselves instead of unitLabelIn (the coral
+    // Lab and sheet pages, REE-416).
+    issue: 'REE-421 admin P1 F2, REE-430 (#1890): the italics still decided page by page on the coral-only pages',
+    patterns: [/<i>\$\{esc\((?:unameT|unitNameOf|heatLab)\(/g],
+    copies: {
+      'idtips.js': 1,
+      'proto/anatomy.js': 3,
+      'proto/cards.js': 1,
+      'proto/elim.js': 2,
+      'proto/gallery.js': 1,
+      'proto/idkey.js': 7,
+      'proto/map.js': 2,
+      'proto/matrix.js': 4,
+      'proto/pairs.js': 2,
+      'proto/size.js': 2,
+      'proto/spot.js': 1,
+      'proto/zoom.js': 2
+    },
     examples: {
-      copy: ['const uname = (n, S) => `<i>${esc(unameT(n, S))}</i>`;', '  jName = g => heatLab(jReg(), g),', 'function uplain(n) {'],
-      not: ['if (uname(n)) {', 'return unameT(n);', 'const repName = x => repUnit(x, true);']
+      copy: ['`<i>${esc(unameT(n))}</i>`', '<i>${esc(unitNameOf(R, x))}</i>'],
+      not: ['unitLabelIn(l, esc(l.text))', 'alt="${esc(unameT(n))} corallites"', 'const unameT = n => unitLabel(GX(n), n).text;']
     }
   },
   {
