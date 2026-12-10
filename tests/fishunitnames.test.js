@@ -32,6 +32,7 @@ const repUnit = new Function(
   'genusHref',
   'GX',
   'ASUBJ',
+  'UNITA',
   'unitRecOf',
   'unitLabel',
   'unitLabelIn',
@@ -50,6 +51,7 @@ const repUnit = new Function(
   x => '#' + x,
   () => undefined,
   SUBJ,
+  {fish: FA},
   unitRecOf,
   C.unitLabel,
   C.unitLabelIn
@@ -126,9 +128,10 @@ const game = (GEN, named) => {
   return ctx.M;
 };
 // The admin's side: admin.js ulabel, unameT and uname, with the coral genera DATA names and the registries REG holds by subject.
-const admin = (DATA, REG) => {
+const admin = (DATA, REG, ASUBJ = null) => {
   const ctx = vm.createContext({
-    ASUBJ: null,
+    ASUBJ,
+    UNITA: REG,
     esc,
     GX: n => DATA.gen[n],
     unitRegOf: S => (S && REG[S.id]) || null,
@@ -234,4 +237,35 @@ test('the fish and the sea slugs: the admin labels every unit of its registry as
   // F2: a fish family's common name (Damselfishes) is upright in Analyses, where the admin's uname set every unit in italics
   const fam = Object.keys(fish.gen).find(k => !fish.gen[k].rank);
   assert.strictEqual(admin(DATA, REG).uname(fam, subj('fish')).includes('<i>'), false);
+});
+
+// tests/idspell.smoke.js (REE-430 train): the fish and the sea slugs spell their unit ids alike (f:, g:, s:), so the admin's
+// unitSubj takes a sea slug genus for the fish's when it can (the first subject whose prefix fits), and repUnit asks for its
+// label in that subject's registry. A unit no record of that registry names is still a sea slug's: its name is in the
+// registry of the subject on screen, or in any registry read; only an id no registry names is shown as it is.
+test('a sea slug unit under a re-spelled id shows its name, whichever subject its id is taken for', () => {
+  const sp = require('./idspell.js')(ROOT),
+    fileOf = f => (sp.files['/' + f] !== undefined ? JSON.parse(sp.files['/' + f]) : json(f)),
+    sea = subj('seaslug'),
+    W = sea.admin.files,
+    spelled = repReg(fileOf(W.f), W.ph ? fileOf(W.ph) : null, fileOf(W.gm), C.unitRankOf(sea)),
+    both = {...REG, seaslug: spelled},
+    ids = [...Object.keys(spelled.gen), ...Object.keys(spelled.gu)];
+  assert.ok(ids.length > 50 && ids.every(k => k.includes(sp.MARK)), 'sea slug units under the throw-away spelling');
+  // the admin is on the sea slugs; some of its code asks for a unit's label in the fish's registry (the id's first fit), some in none
+  const A = admin(DATA, both, sea);
+  [subj('fish'), sea, undefined, null].forEach(S =>
+    ids.forEach(k => {
+      const want = unitNameOf(spelled, k);
+      assert.ok(!want.includes(sp.MARK) && want !== k, `${k}: the registry names it`);
+      assert.strictEqual(A.unameT(k, S), want, `${k} asked in ${S && S.id}: its name, never its id`);
+      assert.ok(!A.uname(k, S).includes(sp.MARK), `${k} asked in ${S && S.id}: no mark in ${A.uname(k, S)}`);
+    })
+  );
+  // another subject's registry read, the sea slugs' on screen or not: a name found in any of them
+  const off = admin(DATA, both, subj('fish'));
+  assert.strictEqual(off.unameT(ids[0], subj('fish')), unitNameOf(spelled, ids[0]));
+  // an id no registry names stays as it is
+  assert.strictEqual(A.unameT('g:ZqGone', sea), 'g:ZqGone');
+  assert.strictEqual(A.uname('g:ZqGone', subj('fish')), '<i>g:ZqGone</i>');
 });

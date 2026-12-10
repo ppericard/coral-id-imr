@@ -299,12 +299,18 @@ let SHOWN_COVER = null,
 const GX = n => DATA.gen[n];
 // A unit's label (core.js unitLabel, the app's: REE-430): this file only finds the unit's record, a coral genus's (its key
 // stands for its name until the corals' records name their genera; its label is a scientific name, never plain), else a unit
-// of subject S's registry once read (unitAdmin; reports.js unitRecOf). unameT: its text, a unit no record names showing its
-// id as it is, as the game does. uname: its HTML, in italics for a scientific name only (a fish family's common name is upright).
+// of subject S's registry once read (unitAdmin; reports.js unitRecOf), else of the subject on screen's, else of any registry
+// read: the fish and the sea slugs spell their unit ids alike (f:, g:, s:), so the subject an id is taken for (unitSubj: the
+// first whose prefix fits) is not always its own. unameT: its text, a unit no registry names showing its id as it is, as the
+// game does. uname: its HTML, in italics for a scientific name only (a fish family's common name is upright).
 const ulabel = (n, S = ASUBJ) => {
-  const g = GX(n),
-    R = unitRegOf(S); // a registry read from files: a tree subject's, whose units have names of their own
-  return g && g.name ? unitLabel(g, n, false) : unitLabel(unitRecOf(R, n), n, !!R);
+  const g = GX(n);
+  if (g && g.name) return unitLabel(g, n, false);
+  for (const R of [unitRegOf(S), unitRegOf(ASUBJ), ...Object.values(UNITA)]) {
+    const rec = unitRecOf(R, n); // a registry read from files: a tree subject's, whose units have names of their own
+    if (rec) return unitLabel(rec, n, true);
+  }
+  return unitLabel(null, n, false);
 };
 const unameT = (n, S) => ulabel(n, S).text;
 const uname = (n, S) => {
