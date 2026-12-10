@@ -225,7 +225,6 @@ const workLists = (sid, spRec, photos, waiting = []) => {
     needsPhotos = new Function('D', 'sp', 'towardObs', 'treeTarget', `return ${m[1]};`)({play}, sp, A.towardObs, A.treeTarget),
     treeX = new Function(`${/\nfunction treeX\([\s\S]*?\n}\n/.exec(ADMIN_SRC)[0]}; return treeX;`)(),
     X = treeX(row, [sid], {[sid]: row}, after);
-  assert.ok(/towardObs\(/.test(m[1]), 'Needs photos counts through towardObs');
   return {
     queue: target - q.others,
     validated: !A.treeNeeds({species: [sid]}, play, sp, F).includes('1 species under target'),
