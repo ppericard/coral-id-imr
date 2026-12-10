@@ -239,6 +239,23 @@ test('the fish and the sea slugs: the admin labels every unit of its registry as
   assert.strictEqual(admin(DATA, REG).uname(fam, subj('fish')).includes('<i>'), false);
 });
 
+// tests/admin.smoke.js (REE-430 train): a report sent from a species' sheet names its unit by the sheet's id, s:<scientific
+// name> (R.spid: each species sheet id to its species), which is no unit id; its label is the species' scientific name, in italics.
+test('a species sheet id (s:<name>) is labelled by its species’ scientific name, in the admin’s registry and in its pages', () => {
+  const ks = Object.keys(REG.fish.spid),
+    A = admin(DATA, REG, subj('fish'));
+  assert.ok(ks.length > 100 && ks.includes('s:Chromis ternatensis'));
+  ks.forEach(k => {
+    const sp = REG.fish.spu['s:' + REG.fish.spid[k]];
+    if (!sp) return;
+    assert.strictEqual(unitNameOf(REG.fish, k), sp.name, k);
+    assert.strictEqual(A.unameT(k, subj('fish')), sp.name, k);
+    assert.strictEqual(A.uname(k), `<i>${esc(sp.name)}</i>`, k);
+  });
+  assert.strictEqual(unitNameOf(REG.fish, 's:Chromis ternatensis'), 'Chromis ternatensis');
+  assert.strictEqual(unitNameOf(REG.fish, 's:Not a species'), 's:Not a species', 'a sheet no registry holds: as it is');
+});
+
 // tests/idspell.smoke.js (REE-430 train): the fish and the sea slugs spell their unit ids alike (f:, g:, s:), so the admin's
 // unitSubj takes a sea slug genus for the fish's when it can (the first subject whose prefix fits), and repUnit asks for its
 // label in that subject's registry. A unit no record of that registry names is still a sea slug's: its name is in the

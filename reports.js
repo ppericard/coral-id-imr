@@ -83,10 +83,13 @@
   // A unit's record as core.js unitLabel reads it, in a registry R (repReg's or flatReg's): {name, rank, sci?}, null for a
   // unit no record of R names (its registry not read yet, a unit no longer taught). gen: the record, as the game builds it
   // (a family has no rank; a genus unit of a subject whose units are genera has its own); spu: a species unit, named by its
-  // scientific name (rank species, no sci: set in italics); gu: a genus of the tree.
+  // scientific name (rank species, no sci: set in italics); gu: a genus of the tree; spid: a species' sheet id (s:<scientific
+  // name>, which a report sent from the sheet names its unit by) to its species, whose species unit (the common-name level's)
+  // names it.
   const unitRecOf = (R, id) => {
     const g = R && (R.gen || {})[id],
-      s = R && (R.spu || {})[id],
+      sid = R && (R.spid || {})[id],
+      s = R && (R.spu || {})[id] ? R.spu[id] : sid ? (R.spu || {})[C.LEVELS.cn.pre + sid] : null,
       u = R && (R.gu || {})[id];
     return g && g.name ? g : s && s.name ? {name: s.name, rank: 'species'} : u && u.name ? {name: u.name, rank: 'genus'} : null;
   };
