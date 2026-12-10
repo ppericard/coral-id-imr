@@ -56,6 +56,7 @@ const glue = (ctx = {}) => {
       candKeys: () => calls.push('keys'),
       candFlags: (chips, auto) => (chips || auto ? `<p class="adm-cflags">${chips}${auto}</p>` : ''),
       esc: s => String(s),
+      obsLow: S => S.admin.obs.toLowerCase(),
       img: p => 'img/' + p.f,
       addEventListener: t => calls.push('listen:' + t),
       Image: function () {},
