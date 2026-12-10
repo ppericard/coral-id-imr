@@ -297,11 +297,26 @@ let SHOWN_COVER = null,
 // admin starts). With reg (a subject's registry), the one read of a subject's units by an id: the admin never takes a unit
 // id for its name or builds one from a name (docs/reviews/2026-11-23-one-id-scheme.md §3 step 1; tests/idspell.smoke.js).
 const GX = n => DATA.gen[n];
-// A unit's name as text and in italics (the app's unameT and uname): a coral genus's record names it (its key stands for
-// its name until the corals' records name their genera), else a unit of subject S's registry once read (unitAdmin; reports.js
-// unitNameOf: a unit no record names shows its id after its level's prefix).
-const unameT = (n, S = ASUBJ) => (GX(n) || {}).name || unitNameOf(unitRegOf(S), n);
-const uname = (n, S) => `<i>${esc(unameT(n, S))}</i>`;
+// A unit's label (core.js unitLabel, the app's: REE-430): this file only finds the unit's record, a coral genus's (its key
+// stands for its name until the corals' records name their genera; its label is a scientific name, never plain), else a unit
+// of subject S's registry once read (unitAdmin; reports.js unitRecOf), else of the subject on screen's, else of any registry
+// read: the fish and the sea slugs spell their unit ids alike (f:, g:, s:), so the subject an id is taken for (unitSubj: the
+// first whose prefix fits) is not always its own. unameT: its text, a unit no registry names showing its id as it is, as the
+// game does. uname: its HTML, in italics for a scientific name only (a fish family's common name is upright).
+const ulabel = (n, S = ASUBJ) => {
+  const g = GX(n);
+  if (g && g.name) return unitLabel(g, n, false);
+  for (const R of [unitRegOf(S), unitRegOf(ASUBJ), ...Object.values(UNITA)]) {
+    const rec = unitRecOf(R, n); // a registry read from files: a tree subject's, whose units have names of their own
+    if (rec) return unitLabel(rec, n, true);
+  }
+  return unitLabel(null, n, false);
+};
+const unameT = (n, S) => ulabel(n, S).text;
+const uname = (n, S) => {
+  const l = ulabel(n, S);
+  return unitLabelIn(l, esc(l.text));
+};
 // The tree subjects (core.js SUBJECTS with their own part of curation.json and sheets at several ranks, never named: rule
 // S1), and the one in force (FISHS, TK its part's key: SUBJECTS admin.cur): the one on screen when it is one, else the last
 // one on screen, as the app's tree in force (app.js treeAt; treeIn below). Photos › Tree, the photo tools (fishTile,
@@ -6561,9 +6576,9 @@ const unitPhOf = f => {
   return S ? {S, p: UNITA[S.id].ph[f]} : null;
 };
 // repunit: begin
-// A unit's name in a report: a coral genus in italics with its page link; a fish family by its name, a fish genus in
-// italics (its id's prefix off), a fish species unit (s:s091) by its scientific name in italics (FA.spu), each with its
-// family's page once the fish data are read (fishAdmin).
+// A unit's name in a report, as uname labels it (core.js unitLabel): a coral genus in italics with its page link; a fish
+// family by its name, upright, a fish genus in italics, a fish species unit (s:s091) by its scientific name in italics
+// (FA.spu), each with its family's page once the fish data are read (fishAdmin).
 // bare: without the subject's name after it (a page that is that subject's already: its Stops). S0: the report's subject
 // (a unit id two subjects' prefixes fit: reports.js repCtx), else the unit's (unitSubj); its family's page only when the
 // subject has the family pages (Photos › Tree).
@@ -6573,7 +6588,7 @@ const repUnit = (x, bare, S0) => {
   const R = unitRegOf(S),
     sp = R && R.spu && R.spu[x],
     fam = R && hasPage(S, TREE) && (R.fam[x] || (sp && sp.family)),
-    nm = R && R.gen[x] ? esc(R.gen[x].name) : `<i>${esc(sp ? sp.name : unameT(x))}</i>`;
+    nm = uname(x, S);
   // its family's page, or its own node when the subject's units are narrower than the tree's families (a sea-slug genus)
   return `${fam ? `<a class="adm-gen" href="${esc(famHref(unitRankOf(S) === S.rank ? fam : x, S))}">${nm}</a>` : nm}${bare ? '' : ` <small>(${esc(S.name.toLowerCase())})</small>`}`;
 };
@@ -9873,8 +9888,9 @@ function priorHnum(P) {
 // can draw, as Coverage › Games), the candidates (cands, rejected marks, exclusions) and the sheet's photo ratings
 // (?stats=1, as Difficulty) for the answers per photo. A spread is "median [p25–p75]" (core.js distOf): the middle half
 // of the genera lies in the brackets. Per genus = over every game genus (the IMR slate, Millepora, the bonus genera),
-// zeros included; per view, over the genera that have the view (a 2-level genus has no Close-up view). The fish side (fish
-// admin at parity): the same page in its words, from its photos in play and its answers alone (pstatsFish).
+// zeros included; per view, over the genera that have the view (a 2-level genus has no Close-up view). Every subject has the
+// same page in its words (pstatsOf): its units' rows, the photo spread at each other rank of its tree (ranksOf), its
+// circles and its views when it has some.
 // Why a photo of the site is not in the games (first reason that applies), as on Coverage (covOff) plus the genera the
 // games never ask and the Research Grade rule of the extra genera.
 const POOL_OFF = [
@@ -9937,14 +9953,13 @@ function poolStats() {
 const numTxt = x => (x == null ? '–' : Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : x.toFixed(1));
 // "median [p25–p75]" of a distOf result.
 const iqrTxt = d => (d.n ? `${numTxt(d.med)} <span class="note">[${numTxt(d.p25)}–${numTxt(d.p75)}]</span>` : '–');
-// The page, one renderer for every subject (fish admin at parity): each subject's numbers (pstatsCoral, pstatsFish) in one
-// shape, drawn by pstatsHtml. null while what it reads is on its way (the page says Loading… and draws again once in, if
-// still on screen on that side).
+// The page, one renderer and one builder for every subject (pstatsOf: its numbers in one shape, drawn by pstatsHtml). null
+// while what it reads is on its way (the page says Loading… and draws again once in, if still on screen on that side).
 function renderPstats() {
   status();
   const S = ASUBJ,
     here = () => cur === 'photos/stats/overview' && ASUBJ === S,
-    M = S.sheets ? pstatsFish(S, here) : pstatsCoral(S, here);
+    M = pstatsOf(S, here);
   if (M) $v.innerHTML = pstatsHtml(M);
 }
 // A subject's words for its unit and its observations, read from its record (SUBJECTS one, many, admin obs: the corals'
@@ -9963,75 +9978,6 @@ const PSTATS_BANDS = [
   ['30+', 30, Infinity]
 ];
 const pstatsBands = A => PSTATS_BANDS.map(([t, a, b]) => [t, A.filter(x => x >= a && x <= b).length]);
-// The corals' numbers: poolStats (the games' pool by genus and view) and the sheet's photo ratings (?stats=1, as
-// Difficulty) for the answers per photo.
-function pstatsCoral(S, here) {
-  if (!STATS) {
-    $v.innerHTML = '<p class="note">Loading…</p>';
-    loadStats(true).then(() => here() && render());
-    return null;
-  }
-  const {G, per, play, st, off} = poolStats(),
-    R = G.map(n => per[n]),
-    gen = n => `<a class="adm-gen" href="${esc(genusHref(n))}">${uname(n)}</a>`;
-  // Per genus: its photos in play, how many have the goal's first answers (RATE.MIN), and how many are far harder than the
-  // genus (farHarder); the least covered first.
-  const far = farHarder(play),
-    CG = G.map(n => ({n, k: 0, a: 0, f: far.filter(p => p.genus === n).length}));
-  play.forEach(p => {
-    const r = CG.find(x => x.n === p.genus);
-    r.k++;
-    if (nAns(STATS[p.f]) >= RATE.MIN) r.a++;
-  });
-  return {
-    ...subjWords(S),
-    units: R.map(r => ({n: r.n, k: r.k, obs: r.obs.size, html: gen(r.n)})),
-    spread: [],
-    kpis: [['Candidates', st.wait]],
-    // Every photo the admin knows, by state, each counted once (what each row means: the ? help).
-    pool: [
-      ['In play', st.play],
-      ['Not in games', st.off],
-      ['Comparison only', st.cmp],
-      ['Removed', st.removed + st.excl],
-      ['Candidates', st.wait],
-      ['Rejected', st.rej]
-    ],
-    offLine: POOL_OFF.filter(([k]) => off[k])
-      .map(([k, t]) => `${off[k]} ${t}`)
-      .join(' · '),
-    // Per view: total, share, per genus spread over the genera that have the view, genera without.
-    parts: {
-      h: 'Views',
-      col: 'View',
-      rows: VIEWS.map(([v, t]) => {
-        const has = R.filter(r => r.views.includes(v));
-        return {
-          t,
-          k: play.filter(p => p.view === v).length,
-          d: distOf(has.map(r => r.v[v] || 0)),
-          none: has.filter(r => !r.v[v]).length,
-          of: has.length
-        };
-      })
-    },
-    sources: ORIGINS.map(([o, t]) => ({
-      t,
-      k: play.filter(p => origin(p) === o).length,
-      d: distOf(R.map(r => r.s[o] || 0)),
-      with: R.filter(r => r.s[o]).length
-    })),
-    // Answers that rated each photo in play (sheet ?stats=1, as Difficulty).
-    A: play.map(p => nAns(STATS[p.f])),
-    answered: 'rated',
-    rated: CG.map(r => ({k: r.k, a: r.a, f: r.f, key: r.n, html: gen(r.n)})),
-    flag: {
-      t: 'Far harder',
-      title: `Far harder than their genus: ${FAR.D} logits or more after ${FAR.N}+ answers (Difficulty)`,
-      href: '#' + S.hash + 'photos/stats/difficulty'
-    }
-  };
-}
 // photoAnswers' {f: {n, ok, by}} merged under key(f): a fish photo is one photo under its candidate id (the admin's add) and
 // its game id (core.js treePid), whichever the answer logged. Pure: tests/fishpstats.test.js.
 function answersBy(PH, key) {
@@ -10054,136 +10000,260 @@ const treePlayOf = (D, units, sp) =>
   units.flatMap(u =>
     [...u.species.filter(s => sp[s] && !sp[s].out), ...u.genera.map(g => g.id)].flatMap(s => (D.play[s] || []).map(p => ({p, u})))
   );
-// A tree subject's Overview (fish admin at parity): its photos in play as Coverage › Games counts them (autosort.js treeCov
-// over fuData: per family, genus and species), its words from its data (SUBJECTS one, many, admin obs and origins, the
-// circles of structure), and the answers per photo from the answer log alone, as By difficulty and Health count them
-// (photoAnswers over rowsOf, joined by treePid); its photo ratings are Photo stats › Difficulty (diffOwn). The family pages'
-// data (fishLoad) and the answer log are read behind the page.
-function pstatsFish(S, here) {
-  if (!ANS) {
-    $v.innerHTML = '<p class="note">Loading…</p>';
-    loadStats().then(() => here() && render());
-    return null;
+// What the Overview reads of a subject's photos in play, by the data shape the subject declares (treeShape, as the other
+// pages' builders; until the flat data is a tree file too, the study's §6 b): ready and load (whether the data are in, the
+// promise that reads them) and read(S), the same shape for both: {play [{p (the photo), u (its unit's id), v (its view)}],
+// units [{id, name, k (photos in play), obs (observations in play), html (its link), circle, views (its views)}], ranks
+// {rank: [the photos in play of each node of that rank]} (the ranks of the tree but its unit's), wait (candidates waiting),
+// pool [[state, photos]] (every photo the admin knows, by state, each counted once) and offLine (why some are not in games)}.
+// The page's numbers are the one builder's (pstatsOf).
+const PSTATS_DATA = {
+  // The corals: the games' pool by genus and view (poolStats), from data.json and the draft.
+  flat: {
+    ready: () => true,
+    load: () => Promise.resolve(),
+    read() {
+      const {G, per, play, st, off} = poolStats();
+      return {
+        play: play.map(p => ({p, u: p.genus, v: p.view})),
+        units: G.map(n => ({
+          id: n,
+          name: n,
+          k: per[n].k,
+          obs: per[n].obs.size,
+          views: per[n].views,
+          html: `<a class="adm-gen" href="${esc(genusHref(n))}">${uname(n)}</a>`
+        })),
+        ranks: {},
+        wait: st.wait,
+        pool: [
+          ['In play', st.play],
+          ['Not in games', st.off],
+          ['Comparison only', st.cmp],
+          ['Removed', st.removed + st.excl],
+          ['Candidates', st.wait],
+          ['Rejected', st.rej]
+        ],
+        offLine: POOL_OFF.filter(([k]) => off[k])
+          .map(([k, t]) => `${off[k]} ${t}`)
+          .join(' · ')
+      };
+    }
+  },
+  // A tree subject: its photos in play as Coverage › Games counts them (autosort.js treeCov over fuData: per family, genus
+  // and species), from the family pages' data (fishLoad), its circles from its structure.
+  tree: {
+    ready: () => !!(FISHC && FISHC.plays),
+    load: () => fishLoad(true),
+    read(S) {
+      const D = fuDataM().D,
+        F = D.F,
+        sp = FISHC.species,
+        C = treeCov(FISHC.units, D.play, sp, FISHC.cand, readView(F), fuJ),
+        // its photos in play, each with its family
+        play = treePlayOf(D, FISHC.units, sp);
+      // Every photo the fish data hold, by state, each counted once (by treePid), in play first; then, the first that applies:
+      // removed, not this, rejected (fishState), another species one could take for it (out of play: fuData other), a
+      // candidate waiting, else not in the games.
+      const st = {play: play.length, off: 0, other: 0, rej: 0, wait: 0, not: 0, removed: 0},
+        seen = new Set(play.map(x => treePid(x.p.f))),
+        other = new Set(D.other.map(p => treePid(p.f))),
+        one = (f, cand) => {
+          const k = treePid(f);
+          if (seen.has(k)) return;
+          seen.add(k);
+          const s = fishState(f);
+          if (s === 'removed') st.removed++;
+          else if (s === 'not this') st.not++;
+          else if (s === 'rejected') st.rej++;
+          else if (other.has(k)) st.other++;
+          else if (cand && !(F.add || {})[f]) st.wait++;
+          else st.off++;
+        };
+      // the admin's decisions first (they name the photo by the id acted on), then the candidates, then the game's own records
+      ['exclude', 'out', 'seen', 'add'].forEach(k => Object.keys(F[k] || {}).forEach(f => one(f, !!FISHC.byF[f])));
+      Object.values(FISHC.cand).forEach(L => (L || []).forEach(p => one(p.f, true)));
+      (FISHC.plays || []).forEach(p => p && p.f && one(p.f, false));
+      // Its units' rows: the families (treeCov's), or its genera when its game units are its genera (SUBJECTS unitRank: the
+      // sea slugs), each photo then counted at its genus (its species', or its own for a genus-level photo, gl: treeGlOf),
+      // its circle its genus's.
+      const byGen = unitRankOf(S) === 'genus' && S.rank !== 'genus',
+        rows = byGen ? C.gen.map(r => ({...r, circle: (FISHC.genera[r.id] || {}).circle})) : C.fam,
+        unitOfX = x => (byGen ? treeGlOf(x.p) || (sp[x.p.sp] || {}).genus : x.u.id);
+      return {
+        play: play.map(x => ({p: x.p, u: unitOfX(x), v: ''})),
+        units: rows.map(r => ({
+          id: r.id,
+          name: r.name,
+          k: r.n,
+          obs: r.obs,
+          circle: r.circle,
+          html: `<a class="adm-gen" href="${esc(fuHref(r.id))}">${esc(r.name)}</a>`
+        })),
+        // each rank's photos in play per node (treeCov's family, genus and species rows)
+        ranks: {family: C.fam.map(r => r.n), genus: C.gen.map(r => r.n), species: C.sp.map(r => r.n)},
+        wait: st.wait,
+        pool: [
+          ['In play', st.play],
+          ['Not in games', st.off],
+          ['Other species', st.other],
+          ['Removed', st.removed],
+          ['Candidates', st.wait],
+          ['Rejected', st.rej],
+          ['Not this', st.not]
+        ],
+        offLine: ''
+      };
+    }
   }
-  if (ANS.old) {
-    $v.innerHTML = `<p class="warn">${ANS.err === 'token' ? "Needs this page's GitHub token: per-player answers are admin-only (sheet v14)." : `Sheet script v${esc(ANS.v || '?')}: needs v4.`}</p>`;
-    return null;
+};
+// Where the Overview reads the answers per photo from, by what the subject's ratings are (SUBJECTS offsets: the corals are
+// the one subject whose photo ratings and unit offsets the sheet fits, until the offsets step of one engine, REE-28, gives
+// every subject its own; the page's help says the same): ready, load and bad (what a subject's answers lack, as a page's
+// words, else ''), then of(S, T) → {n (a photo in play's answers, x: its row of T.play) and miss (whether the flag counts it),
+// answered (the word for a photo with answers), flag {t, title, href} (the flag's column and where it opens)}.
+const PSTATS_ANS = {
+  // the sheet's photo ratings (?stats=1, as Difficulty): the photos far harder than their unit's offset (farHarder)
+  rated: {
+    ready: () => !!STATS,
+    load: () => loadStats(true),
+    bad: () => '',
+    of(S, T) {
+      const far = new Set(farHarder(T.play.map(x => ({...x.p, genus: x.u, view: x.v}))).map(p => p.f));
+      return {
+        n: x => nAns(STATS[x.p.f]),
+        miss: x => far.has(x.p.f),
+        answered: 'rated',
+        flag: {
+          t: 'Far harder',
+          title: `Far harder than their ${S.one}: ${FAR.D} logits or more after ${FAR.N}+ answers (Difficulty)`,
+          href: '#' + S.hash + 'photos/stats/difficulty'
+        }
+      };
+    }
+  },
+  // the answer log alone, as By difficulty and Health count them (photoAnswers over rowsOf, joined by treePid): the photos
+  // everyone misses (Health's rule, everyoneMisses); the subject's photo ratings are Photo stats › Difficulty (diffOwn)
+  log: {
+    ready: () => !!ANS,
+    load: () => loadStats(),
+    bad: () =>
+      ANS.old
+        ? `<p class="warn">${ANS.err === 'token' ? "Needs this page's GitHub token: per-player answers are admin-only (sheet v14)." : `Sheet script v${esc(ANS.v || '?')}: needs v4.`}</p>`
+        : '',
+    of(S) {
+      const PA = answersBy(photoAnswers(rowsOf(S)), treePid),
+        at = x => PA[treePid(x.p.f)];
+      return {
+        n: x => (at(x) || {}).n || 0,
+        miss: x => !!at(x) && everyoneMisses(at(x)),
+        answered: 'answered',
+        flag: {
+          t: 'Missed',
+          title: `Photos everyone misses (as Health counts them: ${HEALTH.PL_MIN}+ players, most of whom miss it, under ${Math.round(HEALTH.PH_LOW * 100)}% right after ${HEALTH.PH_MIN}+ answers)`,
+          href: '#' + S.hash + 'inbox/todo/health'
+        }
+      };
+    }
   }
-  if (!FISHC || !FISHC.plays) {
-    $v.innerHTML = '<p class="note">Loading…</p>';
-    fishLoad(true).then(() => here() && render());
-    return null;
-  }
-  const D = fuDataM().D,
-    F = D.F,
-    sp = FISHC.species,
-    C = treeCov(FISHC.units, D.play, sp, FISHC.cand, readView(F), fuJ),
-    // its photos in play, each with its family
-    play = treePlayOf(D, FISHC.units, sp),
-    PA = answersBy(photoAnswers(rowsOf(S)), treePid),
-    ans = x => PA[treePid(x.p.f)];
-  // Every photo the fish data hold, by state, each counted once (by treePid), in play first; then, the first that applies:
-  // removed, not this, rejected (fishState), another species one could take for it (out of play: fuData other), a
-  // candidate waiting, else not in the games.
-  const st = {play: play.length, off: 0, other: 0, rej: 0, wait: 0, not: 0, removed: 0},
-    seen = new Set(play.map(x => treePid(x.p.f))),
-    other = new Set(D.other.map(p => treePid(p.f))),
-    one = (f, cand) => {
-      const k = treePid(f);
-      if (seen.has(k)) return;
-      seen.add(k);
-      const s = fishState(f);
-      if (s === 'removed') st.removed++;
-      else if (s === 'not this') st.not++;
-      else if (s === 'rejected') st.rej++;
-      else if (other.has(k)) st.other++;
-      else if (cand && !(F.add || {})[f]) st.wait++;
-      else st.off++;
+};
+// A subject's Overview, one builder for every subject (rule S1): its photos in play and its units' rows (PSTATS_DATA, by its
+// data shape), its answers per photo (PSTATS_ANS), its words (subjWords), its origins (SUBJECTS admin origins), and what
+// its tree and structure have: the photo spread at each other rank of its tree (ranksOf), a card per circle when its units
+// carry circles, a card per view when it has several (SUBJECTS views). null while what it reads is on its way (the page
+// says Loading… and draws again once in, if still on screen: here), or lacks something.
+function pstatsOf(S, here) {
+  const AN = PSTATS_ANS[S.offsets ? 'rated' : 'log'],
+    DS = PSTATS_DATA[treeShape(S)],
+    wait = p => {
+      $v.innerHTML = '<p class="note">Loading…</p>';
+      p.then(() => here() && render());
+      return null;
     };
-  // the admin's decisions first (they name the photo by the id acted on), then the candidates, then the game's own records
-  ['exclude', 'out', 'seen', 'add'].forEach(k => Object.keys(F[k] || {}).forEach(f => one(f, !!FISHC.byF[f])));
-  Object.values(FISHC.cand).forEach(L => (L || []).forEach(p => one(p.f, true)));
-  (FISHC.plays || []).forEach(p => p && p.f && one(p.f, false));
-  // Its units' rows: the families (treeCov's), or its genera when its game units are its genera (SUBJECTS unitRank: the
-  // sea slugs), each photo then counted at its genus (its species', or its own for a genus-level photo, gl: treeGlOf),
-  // its circle its genus's.
-  const byGen = unitRankOf(S) === 'genus' && S.rank !== 'genus',
-    famRows = byGen ? C.gen.map(r => ({...r, circle: (FISHC.genera[r.id] || {}).circle})) : C.fam,
-    unitOfX = x => (byGen ? treeGlOf(x.p) || (sp[x.p.sp] || {}).genus : x.u.id),
-    by = Object.fromEntries(famRows.map(r => [r.id, {r, s: {}}])),
-    far = Object.fromEntries(famRows.map(r => [r.id, {k: 0, a: 0, f: 0}])),
-    fam = r => `<a class="adm-gen" href="${esc(fuHref(r.id))}">${esc(r.name)}</a>`,
-    // the circles of its structure, else those its units carry
-    circles =
-      (S.structure && S.structure.circle && S.structure.circle.of) || [...new Set(famRows.map(r => r.circle).filter(Boolean))].sort();
-  play.forEach(x => {
-    const o = origin(x.p),
-      b = by[unitOfX(x)],
-      c = far[unitOfX(x)],
-      a = ans(x);
-    if (b) b.s[o] = (b.s[o] || 0) + 1;
-    if (!c) return;
-    c.k++;
-    if (a && a.n >= RATE.MIN) c.a++;
-    if (a && everyoneMisses(a)) c.f++;
+  if (!AN.ready()) return wait(AN.load());
+  if (AN.bad()) {
+    $v.innerHTML = AN.bad();
+    return null;
+  }
+  if (!DS.ready()) return wait(DS.load());
+  const T = DS.read(S),
+    A = AN.of(S, T),
+    R = T.units,
+    // each unit's photos in play by source and by view, those with the goal's first answers (RATE.MIN), those flagged
+    by = Object.fromEntries(R.map(r => [r.id, {s: {}, v: {}, k: 0, a: 0, f: 0}]));
+  T.play.forEach(x => {
+    const b = by[x.u];
+    if (!b) return;
+    const o = origin(x.p);
+    b.s[o] = (b.s[o] || 0) + 1;
+    if (x.v) b.v[x.v] = (b.v[x.v] || 0) + 1;
+    b.k++;
+    if (A.n(x) >= RATE.MIN) b.a++;
+    if (A.miss(x)) b.f++;
   });
+  // The cards that split the photos by a part of the unit, each: total, share, per unit spread over the units that have the
+  // part, units without. The circles of its structure, else those its units carry; the views its units have.
+  const circles = (S.structure && S.structure.circle && S.structure.circle.of) || [...new Set(R.map(r => r.circle).filter(Boolean))].sort(),
+    parts = [
+      circles.length && {
+        h: 'Circles',
+        col: 'Circle',
+        rows: circles.map(c => {
+          const U = R.filter(r => r.circle === c);
+          return {
+            t: `Circle ${c}`,
+            k: U.reduce((t, r) => t + r.k, 0),
+            d: distOf(U.map(r => r.k)),
+            none: U.filter(r => !r.k).length,
+            of: U.length
+          };
+        })
+      },
+      (S.views || []).length > 1 && {
+        h: 'Views',
+        col: 'View',
+        rows: S.views.map(([v, t]) => {
+          const U = R.filter(r => (r.views || []).includes(v));
+          return {
+            t,
+            k: T.play.filter(x => x.v === v).length,
+            d: distOf(U.map(r => by[r.id].v[v] || 0)),
+            none: U.filter(r => !by[r.id].v[v]).length,
+            of: U.length
+          };
+        })
+      }
+    ].filter(Boolean);
   return {
     ...subjWords(S),
-    units: famRows.map(r => ({n: r.name, k: r.n, obs: r.obs, html: fam(r)})),
-    // the other ranks, each one's photos in play (treeCov's family, genus and species rows)
-    spread: [
-      byGen ? ['Photos per family', distOf(C.fam.map(r => r.n))] : ['Photos per genus', distOf(C.gen.map(r => r.n))],
-      ['Photos per species', distOf(C.sp.map(r => r.n))]
-    ],
-    kpis: [['Candidates', st.wait]],
-    pool: [
-      ['In play', st.play],
-      ['Not in games', st.off],
-      ['Other species', st.other],
-      ['Removed', st.removed],
-      ['Candidates', st.wait],
-      ['Rejected', st.rej],
-      ['Not this', st.not]
-    ],
-    offLine: '',
-    // Per circle: total, share, per family spread over the circle's families, families without.
-    parts: {
-      h: 'Circles',
-      col: 'Circle',
-      rows: circles.map(c => {
-        const R = famRows.filter(r => r.circle === c);
-        return {
-          t: `Circle ${c}`,
-          k: R.reduce((t, r) => t + r.n, 0),
-          d: distOf(R.map(r => r.n)),
-          none: R.filter(r => !r.n).length,
-          of: R.length
-        };
-      })
-    },
+    units: R.map(r => ({n: r.name, k: r.k, obs: r.obs, html: r.html})),
+    // the other ranks of its tree, each one's photos in play
+    spread: ranksOf(S)
+      .filter(r => r !== unitRankOf(S))
+      .map(r => [`Photos per ${r}`, distOf(T.ranks[r] || [])]),
+    kpis: [['Candidates', T.wait]],
+    pool: T.pool,
+    offLine: T.offLine,
+    parts,
     sources: (S.admin.origins || []).map(([o, t]) => ({
       t,
-      k: play.filter(x => origin(x.p) === o).length,
-      d: distOf(famRows.map(r => by[r.id].s[o] || 0)),
-      with: famRows.filter(r => by[r.id].s[o]).length
+      k: T.play.filter(x => origin(x.p) === o).length,
+      d: distOf(R.map(r => by[r.id].s[o] || 0)),
+      with: R.filter(r => by[r.id].s[o]).length
     })),
-    A: play.map(x => (ans(x) || {}).n || 0),
-    answered: 'answered',
-    rated: famRows.map(r => ({...far[r.id], key: r.name, html: fam(r)})),
-    // the photos everyone misses (Health's rule, everyoneMisses), counted on each family's row, open on Health
-    flag: {
-      t: 'Missed',
-      title: `Photos everyone misses (as Health counts them: ${HEALTH.PL_MIN}+ players, most of whom miss it, under ${Math.round(HEALTH.PH_LOW * 100)}% right after ${HEALTH.PH_MIN}+ answers)`,
-      href: '#' + S.hash + 'inbox/todo/health'
-    }
+    A: T.play.map(x => A.n(x)),
+    answered: A.answered,
+    rated: R.map(r => ({k: by[r.id].k, a: by[r.id].a, f: by[r.id].f, key: r.name, html: r.html})),
+    flag: A.flag
   };
 }
 // The page from a subject's numbers M: {one, many (its unit's words), obs (its word for observations), units [{n, k, obs,
 // html}] (each unit's photos and observations in play, its link), spread (more [row, distOf] on Per <unit>), kpis (after
 // photos, observations and units in play), pool [[state, photos]] (each photo once) and offLine (why some are not in
-// games), parts {h, col, rows [{t, k, d, none, of}]} (the corals' views, the fish circles), sources [{t, k, d, with}], A
-// (answers of each photo in play) and answered (the word for a photo with answers), rated [{k, a, f, key, html}] (per unit:
-// photos in play, with RATE.MIN+ answers, flagged) and flag {t, title, href} (the flag's column and where it opens)}.
+// games), parts [{h, col, rows [{t, k, d, none, of}]}] (a card each: the circles of its structure, the views of its photos),
+// sources [{t, k, d, with}], A (answers of each photo in play) and answered (the word for a photo with answers), rated
+// [{k, a, f, key, html}] (per unit: photos in play, with RATE.MIN+ answers, flagged) and flag {t, title, href} (the flag's
+// column and where it opens)}.
 function pstatsHtml(M) {
   const R = M.units,
     gk = distOf(R.map(r => r.k)),
@@ -10239,12 +10309,17 @@ function pstatsHtml(M) {
       ).join('')}</div>
       <p class="adm-axis"><span>0</span><span>${many} by photos in play, ${bw} per bar</span><span>${H.length * bw}</span></p></section>
     <section class="adm-scard" data-pov="ends"><h3>Fewest and most</h3>${gtab('Fewest', byK.slice(0, 5))}${gtab('Most', byK.slice(-5).reverse())}</section>
-    <section class="adm-scard" data-pov="views"><h3>${M.parts.h}</h3><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>${M.parts.col}</th><th class="n">Photos</th><th class="n">Share</th><th>Per ${one}</th><th class="n">None</th></tr></thead><tbody>${M.parts.rows
+    ${M.parts
       .map(
-        r =>
-          `<tr><td>${r.t}</td><td class="n">${r.k}</td><td class="n">${pct(r.k, play)}</td><td>${iqrTxt(r.d)}</td><td class="n">${r.none} / ${r.of}</td></tr>`
+        P =>
+          `<section class="adm-scard" data-pov="views"><h3>${P.h}</h3><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>${P.col}</th><th class="n">Photos</th><th class="n">Share</th><th>Per ${one}</th><th class="n">None</th></tr></thead><tbody>${P.rows
+            .map(
+              r =>
+                `<tr><td>${r.t}</td><td class="n">${r.k}</td><td class="n">${pct(r.k, play)}</td><td>${iqrTxt(r.d)}</td><td class="n">${r.none} / ${r.of}</td></tr>`
+            )
+            .join('')}</tbody></table></div></section>`
       )
-      .join('')}</tbody></table></div></section>
+      .join('')}
     <section class="adm-scard" data-pov="sources"><h3>Sources</h3><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>Source</th><th class="n">Photos</th><th class="n">Share</th><th>Per ${one}</th><th class="n">${Many}</th></tr></thead><tbody>${M.sources
       .map(
         r =>
@@ -13895,18 +13970,13 @@ function ownRasOf(S) {
 // under a photo's game id, its candidate id or both (63 of the fish's 2,221 rated photos), so a photo rated under both has its
 // two ratings merged (difficulties weighed by their weighed answers, answers added). A served difficulty carries the offset
 // of the unit the photo was rated at (its fifth element, a family or a genus): each is taken to the unit of its row,
-// rowOf(k) (the registry's entry: its family), as the app does (model.js photoDiff swaps the offset), so the lanes of the
-// units compare like with like; with no offset known for one of the two units it stays as served. G: the sheet's unit offsets
+// rowOf(k) (the registry's entry: its family), as the app does (model.js photoDiff swaps the offset: core.js ratingAt, the
+// one rule, where a unit with no offset known has 0), so the lanes of the units compare like with like and the difficulty
+// read here is the game's (to 0.01); a photo with no row, or rated under no unit, stays as served. G: the sheet's unit offsets
 // {unit: [offset, answers]}. Returns {k: [difficulty, weighed answers, weighed right, answers, unit]}. Pure: tests/ownstats.test.js.
 function ownMerge(ST, G, key, rowOf) {
   const M = Object.create(null),
-    base = (s, u) => {
-      const a = G[s[4]],
-        b = G[u];
-      return u && u !== s[4] && a && b && isFinite(a[0]) && isFinite(b[0])
-        ? [Math.round((s[0] - a[0] + b[0]) * 100) / 100, ...s.slice(1, 4), u]
-        : s;
-    };
+    base = (s, u) => (u && s[4] && u !== s[4] ? [Math.round(ratingAt(s, u, G) * 100) / 100, ...s.slice(1, 4), u] : s);
   Object.entries(ST || {}).forEach(([f, s0]) => {
     const k = key(f),
       s = base(s0.slice(0, 5), rowOf(k)),

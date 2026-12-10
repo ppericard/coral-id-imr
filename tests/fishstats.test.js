@@ -153,7 +153,16 @@ test('a photo rated last at the genus rank keeps the family’s own offset in a 
   assert.ok(reply.gd[CH[0]] && reply.gd[G], 'both units rated');
   assert.strictEqual(o[4], G, 'the photo is rated last under the genus');
   assert.ok(reply.gd[G][0] - reply.gd[CH[0]][0] > 0.3, 'the genus offset is clearly the higher');
-  const c = vm.createContext({SUBJ: FISH, calibOf: C.calibOf, PGD: reply.gd, PSTAT: reply.photos, PTM: {}, ptimeOff: C.ptimeOff});
+  const c = vm.createContext({
+    SUBJ: FISH,
+    calibOf: C.calibOf,
+    PGD: reply.gd,
+    PSTAT: reply.photos,
+    PTM: {},
+    ptimeOff: C.ptimeOff,
+    offsetAt: C.offsetAt,
+    ratingAt: C.ratingAt
+  });
   vm.runInContext(block(src('model.js'), 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}) + '\nthis.photoDiff = photoDiff;', c);
   const own = o[0] - reply.gd[G][0] + reply.gd[CH[0]][0],
     blend = (d, prior) => (o[1] * d + 5 * prior) / (o[1] + 5);

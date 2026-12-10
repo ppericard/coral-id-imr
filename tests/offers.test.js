@@ -168,7 +168,13 @@ test('the record of the offers: packed, read back, checked by the sheet, within 
       sa: [id, 0.8],
       sb: [id, 0.81],
       fb: 'near',
-      pl: 'abcd1234'
+      pl: 'abcd1234',
+      // the marks of the offers' inputs at their longest (below, "the marks in the record")
+      ps: 'a1b2c3',
+      mt: 'a1b2c3',
+      md: 'a1b2c3',
+      fl: 'know',
+      im: 1
     },
     big = {v: 1, src: 's', N: {n: 99999, a: 99999, d: 99999, f: 99999, t: 99999}, of: [], p: [], sd: [], c: [], mb: ''};
   for (let i = 0; i < C.OFF_N; i++) {
@@ -431,7 +437,10 @@ for (const subject of SUBJECTS) {
       sl = {v: 4, t: 0.85, r: 'draw', pp: 0.8, pl: 'abcd1234'},
       q = Object.assign(['quiz', E.first[0], [], '', {}], {sl: {...sl}});
     F.offerTag(q, 9, E.pool);
-    assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'o']);
+    // with the marks of its inputs (model.js offerMarks): pl then the offers' units in play; no model served, no
+    // first-launch answer, no IMR answer here
+    assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'ps', 'mt', 'o']);
+    assert.strictEqual(q.sl.pl, vm.runInContext('poolStamp', ctx)(E.pool));
     assert.deepStrictEqual(C.selCheck({...q.sl, pd: 0.8}), {...q.sl, pd: 0.8});
     // a question with no record gets none
     const q0 = ['quiz', E.first[0], [], '', {}];
@@ -446,7 +455,7 @@ for (const subject of SUBJECTS) {
     ctx.SEL_MAX = cap;
     assert.deepStrictEqual(q2.sl, sl);
     assert.strictEqual(F.OFFERS, 1);
-    assert.strictEqual(F.OFFER_V, 1);
+    assert.strictEqual(F.OFFER_V, 2);
   });
 }
 
@@ -554,38 +563,101 @@ for (const subject of ['coral', 'fish']) {
 // Why the offers are made on the device and not regenerated offline from the answer log (Pierre, 2026-12-09 20:38 Manila:
 // offline only if it is reproducible): the same player records, which a replay of the log rebuilds, give other offers
 // when an input the log does not hold differs: the pooled pairs' reply the device had, a card shown with no answer yet,
-// a setting that changes the units in play. Same records and same inputs: the same offers, byte for byte.
+// a setting that changes the units in play. Same records and same inputs: the same offers, byte for byte. Each such input
+// moves its own mark in the record (model.js offerMarks; docs/decisions/2026-12-10-offer-inputs-logged.md): ps the pooled
+// statistics, mt the units met and ready, pl the units in play, md the model served; the others stay.
 for (const subject of ['coral', 'fish']) {
-  test(`${subject}: the offers are not a function of the answer log alone: the device's other inputs move them`, () => {
-    const rec = (E, play = E.pool) => {
+  test(`${subject}: the offers are not a function of the answer log alone: the device's other inputs move them and their marks`, () => {
+    const W = (E, play = E.pool, M = MODEL) => {
         vm.runInContext('OFFER_DATA = null; OFFER_U = null;', E.ctx);
-        return E.F.wholeOffers({at: 40, play, M: MODEL, c: ''}).rec;
+        return E.F.wholeOffers({at: 40, play, M, c: ''});
       },
+      rec = (E, play) => W(E, play).rec,
       A = engine(subject),
       B = engine(subject);
     B.ctx.P = JSON.parse(JSON.stringify(A.ctx.P)); // the same records, as a replay of the same log gives
-    const base = rec(A);
+    const base = rec(A),
+      m0 = J(W(A).marks),
+      moved = (m, k) =>
+        assert.deepStrictEqual(
+          ['pl', 'ps', 'mt', 'md'].filter(x => m[x] !== m0[x]),
+          [k],
+          `only ${k} moves: ${JSON.stringify(m)} against ${JSON.stringify(m0)}`
+        );
     assert.strictEqual(rec(B), base, 'same records, same inputs: the same offers');
+    assert.deepStrictEqual(J(W(B).marks), m0, 'and the same marks');
+    assert.ok(
+      ['pl', 'ps', 'mt', 'md'].every(k => /^[0-9a-z]{6,8}$/.test(m0[k])),
+      JSON.stringify(m0)
+    );
     // the pooled pairs the device last had (?stats=1 conf): when it fetched them is not logged
     const [u, v] = A.first;
     vm.runInContext(`PCONF = ${JSON.stringify({[u < v ? u + '|' + v : v + '|' + u]: [400, 300]})}`, B.ctx);
     assert.notStrictEqual(rec(B), base, 'another pooled-pairs reply');
+    moved(J(W(B).marks), 'ps');
     vm.runInContext('PCONF = {}', B.ctx);
     assert.strictEqual(rec(B), base);
     // a card shown (with the first cards: asked at once), its unit not asked yet: cards are not answers
     B.F.introAdd([B.out], true);
     assert.notStrictEqual(rec(B), base, 'a card shown');
+    moved(J(W(B).marks), 'mt');
     // a setting that takes a unit out of play (the opt-in sets, the species level): not in the log
-    assert.notStrictEqual(
-      rec(
-        A,
-        A.pool.filter(n => n !== A.first[11])
-      ),
-      base,
-      'one unit fewer in play'
-    );
+    const fewer = A.pool.filter(n => n !== A.first[11]);
+    assert.notStrictEqual(rec(A, fewer), base, 'one unit fewer in play');
+    // (the unit out of play was met: the units met and ready move with it)
+    assert.notStrictEqual(J(W(A, fewer).marks).pl, m0.pl);
+    // no model served: no md, and the chances today's
+    const nm = J(W(A, A.pool, null).marks);
+    assert.ok(nm.md === '' && nm.pl === m0.pl && nm.ps === m0.ps && nm.mt === m0.mt, JSON.stringify(nm));
   });
 }
+
+// The pool's order (Codex on #1875): app.js spPlay and sciPlay put the species met first, so a pool's members can come in
+// another order with the same records. The offers read the units in play sorted (model.js offerPlay, OFFER_V 2), so two
+// pools with the same members in different orders give the same offers and the same pl, which names the pool whatever
+// its order; another member still moves both.
+for (const subject of ['coral', 'fish']) {
+  test(`${subject}: the offers and pl do not move with the pool's order`, () => {
+    const E = engine(subject),
+      W = play => {
+        vm.runInContext('OFFER_DATA = null; OFFER_U = null;', E.ctx);
+        return E.F.wholeOffers({at: 40, play, M: MODEL, c: ''});
+      },
+      a = W(E.pool),
+      rev = W([...E.pool].reverse()),
+      // the units met last first, then the rest (spPlay's order)
+      met = E.pool.filter(n => E.met.includes(n)),
+      moved = W([...met.slice().reverse(), ...E.pool.filter(n => !met.includes(n))]);
+    for (const b of [rev, moved]) {
+      assert.strictEqual(b.rec, a.rec, 'the same offers');
+      assert.strictEqual(b.marks.pl, a.marks.pl, 'the same pl');
+      assert.deepStrictEqual(J(b.marks), J(a.marks));
+    }
+    const fewer = W(E.pool.filter(n => n !== E.first[11]));
+    assert.ok(fewer.rec !== a.rec && fewer.marks.pl !== a.marks.pl, 'another member: other offers, another pl');
+  });
+}
+
+test('the marks in the record: checked by the sheet, a bad one refusing the record, an unknown key left out, within the cap', () => {
+  const rec = {v: 4, r: 'draw', pl: 'abcd1234', ps: 'a1b2c3', mt: '00zz99', md: 'q1w2e3', fl: 'imr', im: 1};
+  assert.deepStrictEqual(C.selCheck(rec), rec);
+  assert.deepStrictEqual(Object.keys(C.selCheck({...rec, zz: 1})), Object.keys(rec));
+  [
+    ['ps', 'a1b2c'],
+    ['ps', 'A1B2C3'],
+    ['mt', 1],
+    ['md', 'a1b2c3d'],
+    ['fl', 'expert'],
+    ['im', 0],
+    ['im', true]
+  ].forEach(([k, bad]) => assert.strictEqual(C.selCheck({...rec, [k]: bad}), null, k + ' ' + JSON.stringify(bad)));
+  // the keys in their order, o last
+  assert.deepStrictEqual(C.SEL_KEYS.slice(-7), ['pl', 'ps', 'mt', 'md', 'fl', 'im', 'o']);
+  assert.strictEqual(C.selStamp('x').length, 6);
+  // what they add to an answer: 61 characters at most (pl already in a draw's record; 16 more on another route)
+  const marks = {ps: 'a1b2c3', mt: '00zz99', md: 'q1w2e3', fl: 'know', im: 1};
+  assert.strictEqual(JSON.stringify({v: 4, ...marks}).length - JSON.stringify({v: 4}).length, 61);
+});
 
 // distractors reads each pair's score once (and takes a question's scores from the offers, sc): the choices it gives the
 // planner and the random numbers it draws are those of the frozen baseline's (tools/baseline/v1, #1848) on the same state.
