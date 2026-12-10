@@ -22,6 +22,17 @@ reading of a sample or an estimate, rule W11).
   other sessions did light work. Per-file times are therefore indicative to perhaps ±20% (judged). Every file passed.
 - Nothing reached the sheet (rule D1): the tests run as they always do, and the counter only counts.
 
+**Cross-check with [2026-12-10-testing-practice.md](2026-12-10-testing-practice.md)** (REE-466, the same commit, a
+practice study written apart from this one). Where the counts differ, the definitions differ:
+
+| Its figure | This report | Why they differ |
+| --- | --- | --- |
+| 213 files that run code in vm | 218 files `require('vm')`; 240 build a context at run time, some through a helper; 154 pass a hand-written context object | Each counts a different thing |
+| At least 337 source-text assertions | 1,242 | It counts `assert.match` on known variable names. This report also counts `.includes`, `.indexOf`, `.test` and `block()` inside an assertion. Both are patterns |
+| Slow files at 61% of GitHub time | 58% of local serial time | Different machine; the share and the files agree |
+
+Both name the "code before" replays as the largest single cost.
+
 ## The headline
 
 | | Measured |
