@@ -126,6 +126,13 @@ Each subject describes its admin in `core.js` `SUBJECTS` `admin`; the engine nev
   difficulty, and Look-alikes;
 - `todo`, the sections of its To do besides the reports, flags and errors every subject has (the corals' `rule`, `sa`,
   `poor`, `sug`: their photo sections, never shown on another side; the fish's `photos`: its photo work in All);
+- `obs` and `cell`, its words for an observation ("Observations" on every side: a colony is the corals' observation,
+  rule L3) and for what its photo caps count (the corals' genus × view cells, the tree subjects' species). With the subject's `one` and `many`, they are the only place a label for an observation or a unit takes its
+  word: Photo stats › Overview and its help (`admin.js` `subjWords`, `pstatsHeadOf`), the Candidates chip of the
+  units already at their target (`fullWords`), the Done button of a flagged photo's tile (`TILE_DONE`), the sheets' page
+  name (`sheetsLabel`). `tests/subject-words.test.js` fails on a word written out in the admin, except the ones it
+  lists as the coral-only or tree-only pages the study's lanes remove
+  ([2026-12-10-coral-only-paths.md](../reviews/2026-12-10-coral-only-paths.md));
 - `files`, for a subject with sheets at several ranks, the public files the admin reads its units and photos from (`f`
   its tree, `ph` its first photos when it has some, `gm` its game photos, `cand` its candidate photos; `reports.js`
   `repReg`). Each subject's go into its own registry once one of its reports or flags shows (`admin.js` `unitAdmin`,

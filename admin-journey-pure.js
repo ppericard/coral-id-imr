@@ -37,7 +37,10 @@
     J.exp.map((v, i) => (v == null || J.raw[i] ? null : v * 100)),
     J.exp.map((v, i) => (v == null || !(J.raw[i] || J.raw[i - 1] || J.raw[i + 1]) ? null : v * 100))
   ];
-  const API = {jPred, jExpCurve, jExpMean, jExpLines};
+  // The pages of subject S among the page keys of a player's visits, [[key, value]] (core.js pageSubj: a page of a subject
+  // with a prefix, SUBJECTS pv, carries it, a page of the one without carries none). Every subject is told by its record.
+  const jPagesOf = (RT, S) => Object.entries(RT).filter(([k]) => K.pageSubj(k)[0] === S.id);
+  const API = {jPred, jExpCurve, jExpMean, jExpLines, jPagesOf};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);

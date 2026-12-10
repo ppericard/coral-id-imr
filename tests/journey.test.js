@@ -349,24 +349,60 @@ test('jOptin: the fish opt-in choices of a saved copy: on, declined, never offer
 test('pageLabel: a page in the subject words, the subject suffix kept for a page prefix', () => {
   const vsrc = fs.readFileSync(path.join(__dirname, '..', 'admin-visits.js'), 'utf8'),
     coral = {id: 'coral', pv: '', name: 'Coral', many: 'genera', one: 'genus', what: 'Coral'},
-    fish = {id: 'fish', pv: 'fish.', name: 'Fish', many: 'families', one: 'family', what: 'Fish', sheets: 1},
+    fish = {
+      id: 'fish',
+      pv: 'fish.',
+      name: 'Fish',
+      many: 'families',
+      one: 'family',
+      what: 'Fish',
+      sheets: {family: 'f:', genus: 'g:', species: 's:'}
+    },
+    // the sheets' page name is the admin's (admin.js sheetsLabel, from the subject's sheet ranks)
+    asrc = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'),
     pageLabel = new Function(
       'pageSubj',
       'subjectOf',
       'esc',
-      block(vsrc, 'function vPage(p, S)', '\n}\n', {through: true, file: 'admin-visits.js'}) +
+      'capWord',
+      block(asrc, 'const sheetWord =', '  sheetsTitle = S => {', {file: 'admin.js'}) +
+        'sheetsTitle = 0;\n' +
+        block(vsrc, 'function vPage(p, S)', '\n}\n', {through: true, file: 'admin-visits.js'}) +
         cut('const pageLabel', '\n  };', {through: true}) +
         '\nreturn pageLabel;'
     )(
       k => (k.startsWith('fish.') ? ['fish', k.slice(5)] : ['coral', k]),
       id => (id === 'fish' ? fish : coral),
-      s => String(s)
+      s => String(s),
+      w => w[0].toUpperCase() + w.slice(1)
     );
   assert.strictEqual(pageLabel('practice.quiz'), 'Quiz');
   assert.strictEqual(pageLabel('learn.units'), 'Genera');
   assert.strictEqual(pageLabel('learn.sheet'), 'Genus sheets');
+  assert.strictEqual(pageLabel('fish.learn.sheet'), 'Sheets (Fish)');
   assert.strictEqual(pageLabel('progress'), 'My progress');
   assert.strictEqual(pageLabel('identify.key'), 'Coral ID Key');
   assert.strictEqual(pageLabel('fish.learn.units'), 'Families (Fish)');
   assert.strictEqual(pageLabel('fish.practice.quiz'), 'Quiz (Fish)');
+});
+
+// "The pages they spent most time on" lists the pages of the subject on screen. The corals' pages carry no prefix (SUBJECTS
+// pv ''), so a prefix test listed every subject's pages under them: each page is told to its subject by the records.
+test('jPagesOf: a subject lists its own pages only, the corals too, for every subject of the records', () => {
+  const {jPagesOf} = require('../admin-journey-pure.js'),
+    RT = {home: [2, 30], 'learn.sheet': [1, 20]};
+  for (const S of C.SUBJECTS) {
+    RT[S.pv + 'practice.quiz'] = [3, 90];
+    RT[S.pv + 'learn.units'] = [1, 10];
+  }
+  for (const S of C.SUBJECTS) {
+    const got = jPagesOf(RT, S).map(([k]) => k);
+    for (const k of got) assert.strictEqual(C.pageSubj(k)[0], S.id, `${k} listed under ${S.id}`);
+    assert.ok(got.includes(S.pv + 'practice.quiz') && got.includes(S.pv + 'learn.units'), `${S.id}: its own pages are there`);
+    // a subject with a prefix has its own pages only; the one without, the unprefixed ones only
+    assert.strictEqual(got.length, S.pv ? 2 : 4, `${S.id}: ${got.join(' ')}`);
+  }
+  // the admin reads it for the Journey's list, never a prefix test on the subject's pv
+  assert.match(src, /pagesTop = jPagesOf\(RT_, ASUBJ\)/);
+  assert.doesNotMatch(src, /startsWith\(ASUBJ\.pv\)/);
 });

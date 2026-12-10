@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 285 (2026-12-10). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 286 (2026-12-10). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 285;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 286;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -6760,11 +6760,15 @@ const CORE_ = (function () { const module = {exports: {}};
       // pages' filter chips (admin.js fbar, origin); csrc, the sources of its Candidates swiper; todo, the sections of its
       // To do (admin.js renderTriage) besides those every subject has: rule (out of the presence rule), sa (share-alike),
       // poor (Featured but rated Poor), sug (the judging agent's suggestions), and photos (a subject with its own part of
-      // curation.json: its photo work as counts that open its pages, in All only).
+      // curation.json: its photo work as counts that open its pages, in All only). obs: its word for an observation, the
+      // one concept a colony is for the corals (rule L3), so the same word on every side; cell: what its photo caps
+      // count, the genus × view cells.
       admin: {
         cur: '',
         pages: null,
         todo: ['rule', 'sa', 'poor', 'sug'],
+        obs: 'Observations',
+        cell: 'genus × view cells',
         origins: [
           ['imr', ORG.lecture, ORG.short],
           ['own', 'Pierre', 'Pierre'],
@@ -6994,9 +6998,11 @@ const CORE_ = (function () { const module = {exports: {}};
           'analyses/learning/answer-log',
           'analyses/learning/stops'
         ],
-        // obs: its word for the observations a question's photos come from (Analyses › Difficulty › Pairs: the corals'
-        // Colonies, a question showing one colony's views).
+        // obs: its word for the observations a question's photos come from (Photo stats › Overview, Analyses › Difficulty ›
+        // Pairs, the Candidates' and Coverage's caps; one concept with the corals' colony, rule L3). cell: what its caps
+        // count, a species' target.
         obs: 'Observations',
+        cell: 'species',
         origins: [
           ['own', 'Pierre', 'Pierre'],
           ['dauin', 'iNat Dauin', 'Dauin'],
@@ -7216,6 +7222,7 @@ const CORE_ = (function () { const module = {exports: {}};
           'analyses/learning/stops'
         ],
         obs: 'Observations',
+        cell: 'species',
         origins: [
           ['own', 'Pierre', 'Pierre'],
           ['dauin', 'iNat Dauin', 'Dauin'],

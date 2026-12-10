@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v286 (2026-12-10)
+
+The registry in the script's core block (`core.js` `SUBJECTS`) holds the corals' admin words as it holds the fish's and the sea slugs': `admin.obs` ("Observations": a colony is the corals' observation, rule L3) and, for the three subjects, `admin.cell` (what the Candidates' and Coverage's caps count). The script reads neither: the admin writes its labels from them (REE-450, "the corals declare their words"; Pierre, 2026-12-10 09:13 Manila: «On n'a jamais fini non plus d'homogénéiser l'admin»). No replay, no sheet or answer changes
+
 ## v285 (2026-12-10)
 
 The embedded `core.js` holds one merge table for a player's saved keys, `SAVED_MERGE` (`savedRule`, `savedJoin`), which the admin's merge of two accounts (`mergeUsers`), a device's merge at a sync and a sign-in all read (REE-426; Pierre, 2026-12-10 06:39 Manila: one module per rule, never a copy; 06:57: «oui, corrige la fusion pour garder les succès des deux»): `mergeUsers` now keeps both accounts' achievements as a device's merge does (`mergeAch`: every achievement with its earliest date, the best run, the feats; the record's version `ACH_V` moves into the core beside it), and keeps the newer leaderboard choice by its time, as the devices do, where it kept the account kept's even when older; an absent leaderboard choice gives way to a present one, a legacy bare `0` (opted out) included. The script writes the merged data the admin sends (`userMerge`) and calls none of these itself: no replay, reply, record or tab changes, so no rules version (rule D5) and no gate (rule D4)
