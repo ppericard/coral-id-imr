@@ -30,8 +30,8 @@ Evidence for one obligation, all of it or the train runs the obligation:
 - that commit read back from GitHub (never trusted from the annotation): parents exactly [base, head] (a stale head or
   base is refused) and its tree the train's tree. A synthetic merge commit GitHub no longer has: the train runs.
 
-Modes (TRAIN_REUSE, default DEFAULT): `off` evaluates nothing; `shadow` evaluates and logs what it would reuse, and the
-train runs everything (to measure it against ordinary trains first); `on` names the train branch
+Modes (TRAIN_REUSE, default DEFAULT = 'on'): `off` evaluates nothing; `shadow` evaluates and logs what it would reuse, and
+the train runs everything (to measure it against ordinary trains); `on` names the train branch
 train/<time>-reuse-checks and/or -reuse-cost, and the workflows' job `if:` lines skip the reused jobs on that branch
 only. ROLLBACK: TRAIN_REUSE=off, or DEFAULT = 'off' below: plain train/<time> branches, every job runs again.
 After the merges, tools/train.py still compares main's tree with the train's and moves release only then; the Codex
@@ -42,7 +42,7 @@ from datetime import datetime, timezone
 
 import smoke_scope
 
-DEFAULT = 'shadow'
+DEFAULT = 'on'
 MODE = os.environ.get('TRAIN_REUSE', DEFAULT)
 MAX_AGE_H = 24  # a PR run older than this is stale: Node, Python and the runner image float within their pins
 TITLE = 'tested commit'  # the annotation each reusable job writes (checks.yml, smokes.yml)

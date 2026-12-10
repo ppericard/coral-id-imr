@@ -45,6 +45,9 @@
       "mcp__Google_Sheets__update_values"
     ]
   },
+  "env": {
+    "BASH_MAX_TIMEOUT_MS": "43200000"
+  },
   "hooks": {
     "SessionStart": [
       {
