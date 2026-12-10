@@ -379,8 +379,11 @@ function subject(s, xs, F, ctx) {
     tally = {};
   xs.forEach(x => (tally[pre(x.row[2])] = (tally[pre(x.row[2])] || 0) + 1));
   const top = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0],
-    U = S.score ? Object.keys(gen).filter(k => pre(k) === top) : C.gameOf(doc),
+    U0 = S.score ? Object.keys(gen).filter(k => pre(k) === top) : C.gameOf(doc),
+    // a perimeter (perimeters.js): its end units among U0, the reference draw and the judged answers restricted to them
+    U = ctx.units ? (P => U0.filter(u => P.has(u)))(new Set(ctx.units(s, doc, U0))) : U0,
     inU = new Set(U);
+  if (!U.length) throw new Error(s + ': the perimeter holds no unit of the game');
   // a device's model: the fit without it, else the fit on every device, else (no fit for the subject) the served model
   const modelFor = p => (V.folds[p] || V.full ? asked(TR.foldModel(SRV, servedRaw, V.folds[p] || V.full, s, mem, params)) : asked(servedRaw));
   const M0 = modelFor('__none__'),
@@ -483,7 +486,7 @@ function subject(s, xs, F, ctx) {
         w = windowOf(Pat.get(n), n);
       if (z && w) cuts.count[n] = {z, ...w};
     });
-    D.push({p, rows, info, path: path_, firstT, R, run, windowOf, cuts, held: !!V.folds[p], n: rows.length});
+    D.push({p, rows, info, path: path_, firstT, R, run, opt, windowOf, cuts, held: !!V.folds[p], n: rows.length});
   });
   // the daily cutoffs: every day at 00:00 Manila across the subject's log
   const times = xs.map(x => x.row[1]).filter(t => t > 0),
@@ -753,12 +756,144 @@ function subject(s, xs, F, ctx) {
       flips,
       flipPairs
     };
+    // the strong devices the caller names (perimeters.js: the top third by level on the whole subject): their first pass
+    if (ctx.strong) {
+      const mine = D.map((d, i) => (ctx.strong.has(d.p) ? firsts[i] || 'never' : null)).filter(x => x !== null),
+        st = mine.filter(x => x !== 'never');
+      out.gates[g].strong = {devices: mine.length, never: mine.length - st.length, firstAt: dist(st.map(x => x.at)), firstDays: dist(st.map(x => x.days), r3)};
+    }
   });
+
+  // ---- Hysteresis (perimeters.js): enter when WS <= D, leave when WS > r D, on each path and on the daily boards.
+  if (ctx.ratios) {
+    out.hysteresis = {};
+    DS.forEach(Dv => {
+      const o = (out.hysteresis[Dv] = {});
+      ctx.ratios.forEach(r => {
+        const enter = z => 100 * z.leaf.WS <= Dv,
+          stay = z => 100 * z.leaf.WS <= r * Dv;
+        // along each path, every 5 answers
+        let fellDev = 0,
+          exits = 0;
+        D.forEach(d => {
+          let inn = false,
+            fell = false;
+          d.path.forEach(z => {
+            if (!inn && enter(z)) inn = true;
+            else if (inn && !stay(z)) {
+              inn = false;
+              fell = true;
+              exits++;
+            }
+          });
+          if (fell) fellDev++;
+        });
+        // on the daily boards, each device's state carried from day to day
+        const state = new Map(),
+          lostDev = new Set();
+        let roster = 0,
+          adm = 0,
+          pairs = 0,
+          mis = 0;
+        board.forEach(b => {
+          b.forEach(e => {
+            const was = state.get(e.d.p) || false,
+              now = was ? stay(e.z) : enter(e.z);
+            if (was && !now) lostDev.add(e.d.p);
+            state.set(e.d.p, now);
+          });
+          const m = b.filter(e => e.w);
+          if (m.length < MIN_ROSTER) return;
+          roster += m.length;
+          const A = m.filter(e => state.get(e.d.p));
+          adm += A.length;
+          for (let i = 0; i < A.length; i++)
+            for (let j = i + 1; j < A.length; j++) {
+              pairs++;
+              mis += 1 - agree(A[i].z.leaf.S, A[j].z.leaf.S, A[i].w.L, A[j].w.L);
+            }
+        });
+        o[r] = {fellDevices: fellDev, exits, lostOnBoard: lostDev.size, admittedShare: roster ? r3(adm / roster) : null, misorderedShare: pairs ? r3(mis / pairs) : null, admittedPairs: pairs};
+      });
+    });
+  }
+
+  // ---- Pierre's hypothesis (perimeters.js, the whole subject): progress, answers and activity against the level.
+  if (ctx.hypothesis) {
+    const pct = S.score ? (T => P => C.treeScore(P, T, S.score).pct)(C.treeBoardTree(doc)) : (L => P => C.pctOf(P, L))(C.gameOf(doc)),
+      dayOf = t => Math.floor((t + MANILA) / DAY),
+      rowsD = D.map(d => {
+        const end = d.path[d.path.length - 1],
+          at50 = d.path.find(z => z.at === 50);
+        if (!end || end.n < 30) return null;
+        return {
+          p: d.p,
+          level: end.rootS,
+          pct: pct(d.run(d.rows.length)),
+          n: d.rows.length,
+          days: new Set(d.rows.map(r => dayOf(r[1]))).size,
+          level50: at50 ? at50.rootS : null,
+          after50: d.rows.length - 50
+        };
+      }).filter(Boolean);
+    if (ctx.levels) rowsD.forEach(x => ctx.levels.set(x.p, x.level));
+    const RB = rng(131),
+      corr = (xs, f, g) => {
+        const rho = spearman(xs.map(f), xs.map(g)),
+          v = [];
+        for (let b = 0; b < ctx.boot; b++) {
+          const smp = Array.from({length: xs.length}, () => xs[Math.floor(RB() * xs.length)]),
+            x = spearman(smp.map(f), smp.map(g));
+          if (x !== null && isFinite(x)) v.push(x);
+        }
+        return {devices: xs.length, rho: r3(rho), ci95: v.length ? [r3(q(v, 0.025)), r3(q(v, 0.975))] : null};
+      },
+      late = rowsD.filter(x => x.level50 !== null && x.after50 > 0);
+    out.hypothesis = {
+      progress_level: corr(rowsD, x => x.pct, x => x.level),
+      answers_level: corr(rowsD, x => x.n, x => x.level),
+      activeDays_level: corr(rowsD, x => x.days, x => x.level),
+      level50_answersAfter: corr(late, x => x.level50, x => x.after50),
+      answers: dist(rowsD.map(x => x.n)),
+      activeDays: dist(rowsD.map(x => x.days))
+    };
+  }
+  // A caller's own reading on the replayed devices (lowcov.js): every device's rows, path, model and replay, the daily
+  // boards, the units and the reference cells; it returns aggregates only.
+  if (ctx.extra) out.extra = ctx.extra({s, D, board, U, cells, SP, Z, wOf, agree, MIN_ROSTER});
   return out;
+}
+// Spearman's rank correlation (ties share the mean rank); null under three values or with no spread.
+function spearman(a, b) {
+  if (a.length < 3) return null;
+  const rk = v => {
+    const idx = v.map((x, i) => i).sort((i, j) => v[i] - v[j]),
+      out = new Array(v.length);
+    for (let i = 0; i < idx.length; ) {
+      let j = i;
+      while (j + 1 < idx.length && v[idx[j + 1]] === v[idx[i]]) j++;
+      for (let k = i; k <= j; k++) out[idx[k]] = (i + j) / 2 + 1;
+      i = j + 1;
+    }
+    return out;
+  };
+  const ra = rk(a),
+    rb = rk(b),
+    ma = mean(ra),
+    mb = mean(rb);
+  let sab = 0,
+    saa = 0,
+    sbb = 0;
+  ra.forEach((x, i) => {
+    sab += (x - ma) * (rb[i] - mb);
+    saa += (x - ma) ** 2;
+    sbb += (rb[i] - mb) ** 2;
+  });
+  return saa && sbb ? sab / Math.sqrt(saa * sbb) : null;
 }
 
 if (require.main !== module) {
-  module.exports = {subject, cellsOf, refModel, snap, arms, later, laterS, rng, normals};
+  module.exports = {subject, cellsOf, refModel, snap, arms, later, laterS, rng, normals, spearman, DS};
   return;
 }
 const argv = process.argv.slice(2);

@@ -12,21 +12,42 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   vm = require('vm');
+const zlib = require('zlib'),
+  crypto = require('crypto'),
+  url = require('url');
 const C = require('../core.js'),
   RW = require('../tools/ratedworld.js');
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e,
   mean = L => L.reduce((t, x) => t + x, 0) / L.length;
 const SUBJECTS = ['coral', 'fish', 'seaslug'];
-// The fish world's units with the photos of the units met pinned (tests/fixtures-bracket-fish.json, taken on 57e1f4e by
-// tools/bracket_fixture.js): the runs below draw among those units' photos, and a bot's refill of the candidate photos
-// added some and moved every later random number, so that the one seed read here (rule L11: one look) landed elsewhere
-// (main red at 328ca221 with no change of code: the baseline's Again on the fish at -0.027 for -0.071 the commit before;
-// over seeds 1-8, -0.055 on 57e1f4e's photos and -0.060 on 328ca221's). The other units and the world stay the live ones.
-const PIN = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-bracket-fish.json'), 'utf8'));
-function pinnedFish() {
-  const U = RW.unitsOf('fish');
-  return {...U, views: n => (n in PIN.views ? PIN.views[n] : U.views(n))};
+// Frozen inputs only (tests/fixtures/bracket/, written by tools/bracket_fixture.js): the runs below read one seed each
+// (rule L11: one look), and any input of the draw moves them, so every data file the units are built from (the photos,
+// the curation, data.json and the course, forms.json, quality.json, picks.json, fish.json, fish-photos.json,
+// fish-game.json) is read from the fixture, each checked against its SHA-256 in the manifest, and the units met are the
+// manifest's. A refill of the candidate photos (main red at 328ca221) or a Publish of the curation (main red at
+// 73badabb) changes nothing here. While this file runs, a read of any other file of the repository that is not code
+// fails: a new data file the world reads is added to the fixture on purpose (tools/bracket_fixture.js), never read live.
+const ROOT = path.join(__dirname, '..'),
+  FIX = path.join(__dirname, 'fixtures', 'bracket'),
+  MAN = JSON.parse(fs.readFileSync(path.join(FIX, 'manifest.json'), 'utf8'));
+const frozen = f => {
+  if (!(f in MAN.files)) throw new Error(`the bracket test reads ${f}, which its fixture does not hold (tools/bracket_fixture.js)`);
+  const text = zlib.gunzipSync(fs.readFileSync(path.join(FIX, f + '.gz'))).toString('utf8');
+  assert.strictEqual(crypto.createHash('sha256').update(text).digest('hex'), MAN.files[f], `the fixture's ${f} is the one frozen`);
+  return JSON.parse(text);
+};
+RW.dataFrom(frozen);
+for (const k of ['readFileSync', 'readFile', 'openSync', 'open', 'createReadStream']) {
+  const f0 = fs[k];
+  fs[k] = function (p, ...a) {
+    const f = typeof p === 'string' ? path.resolve(p) : p instanceof URL ? url.fileURLToPath(p) : '';
+    if (f.startsWith(ROOT + path.sep) && !f.startsWith(FIX + path.sep) && !/\.js$/.test(f))
+      throw new Error(
+        `the bracket test read ${path.relative(ROOT, f)}, a live file: freeze it in tests/fixtures/bracket/ (tools/bracket_fixture.js)`
+      );
+    return f0.call(this, p, ...a);
+  };
 }
 // A beginner part-way in: twelve units met, the global level low and settled (many answers), so the aim stays the
 // beginners' (0.85); abilities from weak to fair, so that some units have a question at the aim and others have none (the
@@ -34,7 +55,7 @@ function pinnedFish() {
 // the Again served under the aim.
 function engine(subject, seed = 1) {
   const fish = subject !== 'coral',
-    U0 = fish ? pinnedFish() : RW.unitsOf('coral'),
+    U0 = RW.unitsOf(fish ? 'fish' : 'coral'),
     W = RW.world(U0, 3),
     U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
     {ctx, M} = RW.engine(U, W, {app: 'truth', seed}),
@@ -48,8 +69,8 @@ function engine(subject, seed = 1) {
     ),
     pool = ctx.pool(),
     first = pool.slice(0, 12);
-  // the units met are the pinned ones: a change of the fish units' order calls for a new pin (tools/bracket_fixture.js)
-  if (fish) assert.deepStrictEqual(first, PIN.met, 'the fish units met are those pinned');
+  // the units met are the frozen ones: a change of the units' order calls for a new freeze (tools/bracket_fixture.js)
+  assert.deepStrictEqual(first, MAN.met[fish ? 'fish' : 'coral'], 'the units met are those frozen');
   ctx.P['~level'] = {ok: 800, ko: 200, th: 0.3};
   F.introAdd(first, true);
   first.forEach((n, i) => (ctx.P[n] = {ok: 20 + (i % 4), ko: 5, th: -0.2 + 0.2 * i, h: '1101101', ps: {}}));
@@ -88,7 +109,8 @@ const score = (E, q, ok) =>
   });
 // One simulated session of n questions under a rule ('base' or 'bracket'): the planner as quiz.js planPhoto does it, a
 // player who answers right with the chance the full prediction gives (the engine is calibrated on it: REE-374's diagnosis).
-// Each question: {r: its route, p: its chance, T: the aim in force, post: asked within GAP questions of a miss}.
+// Each question: {r: its route, p: its chance, p0: its first offer's chance (what the baseline rule would have served of
+// it), T: the aim in force, post: asked within GAP questions of a miss}.
 const GAP = 2;
 function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
   const E = engine(subject, seed),
@@ -121,7 +143,7 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
           ctx.Math.random
         );
         if (!F.bracketServes(pk) && !must) return null;
-        return {...L[pk.i], fb: pk.fb};
+        return {...L[pk.i], fb: pk.fb, p0: L[0].p};
       };
     let q = null,
       r = 'draw';
@@ -140,7 +162,7 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
       q = serve(offers(t, chs, 4, F.photoSet(t, null, -cf, 4, 'k4', null, alt)), true);
     }
     const ok = ctx.Math.random() < q.p;
-    out.push({r, t: q.t, p: q.p, T: A.Tp, Ts: A.Ts, post: at - lastMiss <= GAP, ok, fb: q.fb});
+    out.push({r, t: q.t, p: q.p, p0: brk ? q.p0 : q.p, T: A.Tp, Ts: A.Ts, post: at - lastMiss <= GAP, ok, fb: q.fb});
     score(E, q, ok);
     E.M.seenAdd([null, q.t, q.chs, '', q.set]);
     if (!ok) {
@@ -155,6 +177,25 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
 // The session alone, for a reading outside the tests (BRACKET_SIM_ONLY set: no test is declared).
 module.exports = {session};
 if (process.env.BRACKET_SIM_ONLY) return;
+
+test("frozen inputs only: every data file the worlds are built from is the fixture's, and a live one is refused", () => {
+  RW.dataFrom(f => {
+    throw new Error('read ' + f);
+  });
+  assert.throws(() => RW.unitsOf('coral'), /read data\.json/);
+  assert.throws(() => RW.unitsOf('fish'), /read fish\.json/);
+  // the fixture's reader again, which the runs below read
+  RW.dataFrom(frozen);
+  const slate = RW.unitsOf('coral').slate;
+  assert.ok(
+    MAN.met.coral.every(n => slate.includes(n)),
+    'the corals met are among the frozen units'
+  );
+  ['curation.json', 'data.json', 'fish-game.json', path.join('data', 'cand.json')].forEach(f =>
+    assert.throws(() => fs.readFileSync(path.join(ROOT, f), 'utf8'), /a live file/, f)
+  );
+  assert.ok(fs.readFileSync(path.join(ROOT, 'model.js'), 'utf8').length > 0, 'code is read live');
+});
 
 test('the pick: the nearest offer on each side of the target, mixed so that the expected chance is the target', () => {
   const {F} = engine('coral'),
@@ -260,7 +301,9 @@ for (const subject of SUBJECTS) {
     console.log(
       `${subject}: chance served - aim, baseline / bracket: the Again ${f(gapOf(base.again))} / ${f(gapOf(brk.again))} (${base.again.length} / ${brk.again.length}); ` +
         `within ${GAP} questions of a miss ${f(gapOf(base.post))} / ${f(gapOf(brk.post))} (${base.post.length} / ${brk.post.length}), ` +
-        `of which with an offer at the aim ${f(gapOf(fit))} (${fit.length}); the draw ${f(gapOf(base.draw))} / ${f(gapOf(brk.draw))}; ` +
+        `of which with an offer at the aim ${f(gapOf(fit))} (${fit.length}); ` +
+        `the baseline's Again under the band ${base.again.filter(q => q.p < q.T - 0.1 - 1e-9).length}; ` +
+        `after a miss under the bracket, off the aim served / first offer ${f(mean(brk.post.map(q => Math.abs(q.p - q.T))))} / ${f(mean(brk.post.map(q => Math.abs(q.p0 - q.T))))}; the draw ${f(gapOf(base.draw))} / ${f(gapOf(brk.draw))}; ` +
         `all ${f(gapOf(base.all))} / ${f(gapOf(brk.all))}; right ${f(base.right)} / ${f(brk.right)}; aim ${f(mean(brk.all.map(q => q.T)))}; ` +
         `no offer in the band ${out.length} of ${brk.all.length}`
     );
@@ -273,12 +316,19 @@ for (const subject of SUBJECTS) {
     assert.ok(Math.abs(gapOf(fit)) < 0.05, `after a miss, at the aim: ${f(gapOf(fit))}`);
     // a question served out of the band is one with no offer in it, and says so
     out.forEach(q => assert.ok(['hard', 'easy', 'gap'].includes(q.fb), `served at ${f(q.p)} for an aim of ${f(q.T)} with fb ${q.fb}`));
-    // the same check on the baseline rule fails: the test that failed first
-    assert.ok(gapOf(base.again) < -0.05, `the baseline serves the Again under the aim: ${f(gapOf(base.again))}`);
-    // and brings all the questions after a miss closer to the aim. Not a declared failure (rule L11's is the 0.05 above): it
-    // was > 0.05 while a balance off 0 stopped the calibration questions (rule L3; Codex round 2), and with them back the
-    // fish measure 0.027 on this seed (their units with no offer in the band, bf hard). The direction is what is held.
-    assert.ok(gapOf(brk.post) - gapOf(base.post) > 0, 'and the bracket brings the questions after a miss closer to the aim');
+    // the same check on the baseline rule fails (the test that failed first): it serves an Again under the band or off the
+    // aim on average, and under the aim. Its mean gap alone straddles the 0.05 (from -0.024 to -0.110 over seeds 1-8 of
+    // the three subjects, 7 of 24 above -0.05), so a check of that mean against 0.05 passed or failed with any new photo;
+    // an Again under the band is what the bracket never serves, and the baseline served 3 to 48 on each of those seeds.
+    const under = base.again.filter(q => q.p < q.T - 0.1 - 1e-9);
+    assert.ok(under.length > 0 || Math.abs(gapOf(base.again)) >= 0.05, `the baseline passes the Again's check: ${f(gapOf(base.again))}`);
+    assert.ok(gapOf(base.again) < 0, `the baseline serves the Again under the aim: ${f(gapOf(base.again))}`);
+    // and brings the questions after a miss closer to the aim. Not a declared failure (rule L11's is the 0.05 above): the
+    // direction is what is held, question by question: the offer served sits nearer the aim on average than the first offer
+    // of the same question, which the baseline rule would have served. The two rules' sessions part ways at their first
+    // different question, so their own means differ by the run as much as by the rule.
+    const off = k => mean(brk.post.map(q => Math.abs(q[k] - q.T)));
+    assert.ok(off('p') < off('p0'), `the bracket brings the questions after a miss closer to the aim: ${f(off('p'))} for ${f(off('p0'))}`);
   });
 }
 

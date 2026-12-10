@@ -15,7 +15,7 @@ each place where today's code breaks it (last section).
    expectation, ability and scoring record go into the entry. The visual result, the storage and the end-of-exercise
    effects stay in `recordAnswer`.
 2. **Queued**: `quiz.js` `logAnswer`: the account's queue `SYNC.log` when signed in, else `LOG0` (kept until sign-in) and
-   `ANONQ` (to send); each keeps the last 2,000.
+   `ANONQ` (to send: the ids of `LOG0`'s answers, `sync.js` `anonLog`); each keeps the last 2,000.
 3. **Sent**: `sync.js` `syncOnce` (a save: the whole queue, `answers`) or `sendAnon` (`anonAnswers`, 100 a request), each
    answer as queued (below), with `av`, `rv` (and `rvs`, `sts`), `pt` and `dev`.
 4. **Logged**: `Code.gs` `doPost_` → `freshAnswers_` → `logAnswers_` (a save after the code check; `anon_` for an
