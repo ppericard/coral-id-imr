@@ -154,6 +154,48 @@ test('two tabs: one whose queue write was refused keeps the answers the other st
   );
 });
 
+// A storage that refuses a write taking it past quota characters (keys and values), as the browser's cap does.
+function quotaStorage() {
+  const ls = memStorage(),
+    set = ls.setItem,
+    size = () => [...ls.raw].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  ls.quota = Infinity;
+  ls.setItem = (k, v) => {
+    k = String(k);
+    const was = ls.raw.has(k) ? k.length + ls.raw.get(k).length : 0;
+    if (size() - was + k.length + String(v).length > ls.quota) throw new Error('QuotaExceededError');
+    set(k, v);
+  };
+  return ls;
+}
+
+test('a device too full to move the old queue in: each confirmation still leaves it, and the move ends once there is room (Codex review #1881)', () => {
+  const L = Array.from({length: 200}, (_, i) => ans('o' + i, i)),
+    ls = quotaStorage();
+  // An old app's device: LOG0 and the old queue each hold the 200 answers; no room left for the new queue's 200 ids.
+  ls.setItem(LOG, JSON.stringify(L));
+  ls.setItem(OLD, JSON.stringify(L));
+  ls.quota = [...ls.raw].reduce((n, [k, v]) => n + k.length + v.length, 0) + 100;
+  const P = anonPage(ls);
+  assert.ok(P.raw(OLD) && !P.raw(Q), 'the move refused at start-up: the old key kept');
+  assert.ok(
+    P.evs.some(e => /anonymous queue not stored/.test(e)),
+    'and said'
+  );
+  // Three sends as sync.js sendAnon makes them: the queue's first 100, confirmed, the rest stored (anonPut).
+  const sent = [];
+  for (let i = 0; i < 3; i++) {
+    const q = P.anonQueue(),
+      batch = q.slice(0, 100),
+      done = new Set(batch.map(a => a.id));
+    sent.push(batch.map(a => a.id));
+    if (batch.length) P.anonPut(P.anonQueue().filter(a => !done.has(a.id)));
+  }
+  eq(sent, [L.slice(0, 100).map(a => a.id), L.slice(100).map(a => a.id), []], 'each answer sent once, then the queue empty');
+  eq([P.raw(OLD), JSON.parse(P.raw(Q))], [undefined, []], 'the old key moved in and removed once its confirmed half left it');
+  eq(JSON.parse(P.raw(LOG)), L, 'LOG0 kept for sign-in');
+});
+
 test('another tab still on the old app writes the old queue: moved in at the next read, nothing twice', () => {
   const P = anonPage(),
     [a1, a2] = [ans('t1', 1), ans('t2', 2)];

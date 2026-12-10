@@ -1864,6 +1864,9 @@ function anonStored() {
   return out;
 }
 // Stores the queue L (answers): by id where LOG0 holds the answer, else whole. Returns whether the storage took it.
+// Refused while the old key still waits to move in (a device too full for both keys, Codex review #1881): the old key
+// keeps only its answers still in L, a shorter text where a longer one was, so a confirmation is kept there too (the
+// answers confirmed never come back from it) and the space it frees lets the move succeed at a later read.
 function anonPut(L) {
   const by = log0ById(),
     ok =
@@ -1872,7 +1875,15 @@ function anonPut(L) {
         L.map(a => (a && typeof a.id === 'string' && by.has(a.id) ? a.id : a))
       ) !== false;
   ANON_MEM = ok ? null : L;
-  if (!ok) anonFail('anonymous queue not stored on this device (storage full?): kept in memory for this visit');
+  if (ok) return ok;
+  anonFail('anonymous queue not stored on this device (storage full?): kept in memory for this visit');
+  const old = store.get(ANONQ_OLD, null);
+  if (Array.isArray(old)) {
+    const ids = new Set(L.map(a => a && a.id)),
+      keep = old.filter(a => a && typeof a === 'object' && ids.has(a.id));
+    if (keep.length < old.length && store.set(ANONQ_OLD, keep) === false)
+      anonFail('anonymous queue: the confirmed answers not removed from its old key (storage full?)');
+  }
   return ok;
 }
 // The old key's answers moved into the queue (those it holds already left), then the old key removed; kept while the
