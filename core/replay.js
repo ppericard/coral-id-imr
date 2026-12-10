@@ -443,7 +443,7 @@
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
           boxed = bxSpecies(t),
-          qual = ok && boxed && bxQualifies(/\|x(\||$)/.test(mode), barOf(s, pl.P, t), fs, seen);
+          qual = ok && boxed && bxQualifies(modeFlags(mode).x, barOf(s, pl.P, t), fs, seen);
         const res = scoreAnswer(pl.P, q);
         if (boxed) bxSet(s, bxStep(s.bx, ok, qual, r[1]));
         if (given && bxSpecies(c)) bxSet(pl.P[c], bxStep(pl.P[c].bx, false, false, r[1]));

@@ -41,23 +41,13 @@ const PLAYER0 = -1;
 // How fast a genus's offset moves (core.js GENUS_K, in step): 0.2-0.4 beat the photo-only Elo on the real answer log,
 // 0.8 is too fast (docs/LEARNING.md "Hierarchical photo Elo").
 const GENUS_K = 0.4;
-// A photo-quiz question logged without its number of choices but with fewer than 4 in the Choices column (the old
-// "Again: A or B?" rows) is rated with its real guess rate, 1 / choices; a typed answer (|t) has none, 0. core.js
-// guessOf in step.
-const guess_ = (mode, choices) => {
-  if (/\|t(\||$)/.test(mode)) return 0;
-  const kq = /\|k(\d)$/.exec(mode); if (kq) return 1 / Number(kq[1]);
-  if (mode.indexOf('quiz-duel') === 0) return 0.5;
-  const n = String(choices || '').split(/\s+/).filter(Boolean).length;
-  return n >= 2 && n < 4 ? 1 / n : 0.25;
-};
 // A player's trust counters [answers, right, sum of guess rates, sum of their variances], one answer added (kept per
 // player in the pooled stats' snapshot, statsFold_), and whether they make the player trusted (TRUST).
 const trustAdd_ = (t, ok, g) => { t[0]++; t[1] += ok; t[2] += g; t[3] += g * (1 - g); return t; };
 const trustOk_ = t => !!t && t[0] >= TRUST.N && (t[1] - t[2]) / Math.sqrt(t[3]) >= TRUST.Z;
 function trusted_(rows){  // rows: [who, right 0|1, mode, anonymous, choices]
   const T = Object.create(null), out = Object.create(null);  // keyed by names, no inherited entry
-  rows.forEach(([w, ok, m, an, ch]) => trustAdd_(T[w] = T[w] || [0, 0, 0, 0, an], ok, guess_(m, ch)));
+  rows.forEach(([w, ok, m, an, ch]) => trustAdd_(T[w] = T[w] || [0, 0, 0, 0, an], ok, CORE_.guessOf(m, ch)));
   Object.keys(T).forEach(w => { out[w] = trustOk_(T[w]); });
   return out;
 }
@@ -101,7 +91,7 @@ function statsStep_(S, m, tr, ex, idx){
   let pk = true;
   try { pk = !tr || photoCheck_(idx, S.sid, sg, fs) !== 'other'; } catch (e) {}  // a check that fails flags nothing
   if (!pk) S.skip.photos++;
-  const P = S.P, PG = S.PG, sig = x => 1 / (1 + Math.exp(-x)), g = guess_(mode, ch), ra = S.R[w] = S.R[w] || [PLAYER0, 0];
+  const P = S.P, PG = S.PG, sig = x => 1 / (1 + Math.exp(-x)), g = CORE_.guessOf(mode, ch), ra = S.R[w] = S.R[w] || [PLAYER0, 0];
   // Only an answer that rates (rt) makes a genus offset and gives its photos their genus (PG,
   // the served difficulty's offset); any other names a photo's genus only while no rating answer has (a photo nobody
   // rated, served at weight 0), so a left-out or flagged answer moves no photo difficulty and adds no offset.
@@ -399,13 +389,13 @@ function statsFold_(o){
     if (S.c < last) break;  // the next run goes on
     // Every row read: each pending player's trust on their whole log (settled counters, then their pending rows in order).
     const L = S.pend.sort(statsOrder_), T2 = nul_();
-    L.forEach(m => trustAdd_(T2[m[2]] = T2[m[2]] || (S.T[m[2]] || [0, 0, 0, 0]).slice(), m[5], guess_(m[6], m[9])));
+    L.forEach(m => trustAdd_(T2[m[2]] = T2[m[2]] || (S.T[m[2]] || [0, 0, 0, 0]).slice(), m[5], CORE_.guessOf(m[6], m[9])));
     tr = x => trustOk_(T2[x]) && !sx.has(x);
     if (Object.keys(T2).some(x => x in S.U && !!S.U[x] !== tr(x))) { S = reset('trust changed'); if (more()) continue; break; }
     const H = Math.max(S.h === null ? -Infinity : S.h, now - STATS.LAG);
     while (settled < L.length && L[settled][1] < H) {
       const m = L[settled++], x = m[2];
-      trustAdd_(S.T[x] = S.T[x] || [0, 0, 0, 0], m[5], guess_(m[6], m[9]));
+      trustAdd_(S.T[x] = S.T[x] || [0, 0, 0, 0], m[5], CORE_.guessOf(m[6], m[9]));
       S.U[x] = tr(x) ? 1 : 0;
       statsStep_(S, m, tr(x), sx.has(x), idx);
     }

@@ -220,6 +220,15 @@ markup (a player's journey from Activity) keeps the subject on screen when it ha
 a link marked `data-own` (the list's journey links, a journey's own toggle); on a player's page the switch keeps the
 player (`playerPage`).
 
+**The level curve** (a Journey's Progress card, and a session's summary on Activity and the Journey): the player's Elo after
+each answer, a line, with its 95% margin, a band, for every subject through the one `jLevelSlot` / `jLevelChart`
+(`admin-journey.js`). It is the state replay of the Elo and its ± in the KPIs (`jStateLv`), taken one answer at a time
+(`jLevelGen` in `admin-journey-pure.js`: `core.js` `replayProgress` on each answer, going on from the state of the one
+before), so the last point is the KPI's Elo. The session's curve goes on from the state before its first answer
+(`sessProg`). A long log is replayed in slices and the chart fills in when done. The state has process noise on the level
+(a small variance added before every answer) and **no growth or drift term**: the band flattens at a floor instead of
+reaching 0, and learning shows only as the line moving. The chart's help (`HELP.journey`) says so.
+
 ### The tree subjects
 
 Every subject with its own part of `curation.json` and sheets at several ranks (`TREES`: the fish, the sea slugs) has the
