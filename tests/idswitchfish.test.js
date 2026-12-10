@@ -24,7 +24,13 @@ const FS = C.subjectOf('fish'),
   SS = C.subjectOf('seaslug'),
   up = id => C.idUp(id, 'fish');
 const mapIds = (v, f) => C.idsRead(v, f);
-const KEYS = {log0: 'reefid-log0', anonq: 'reefid-anonq', acked: 'reefid-acked', anonBase: 'reefid-anon-base', account: 'reefid-account'};
+const KEYS = {
+  log0: 'reefid-log0',
+  anonq: 'reefid-anon-queue',
+  acked: 'reefid-acked',
+  anonBase: 'reefid-anon-base',
+  account: 'reefid-account'
+};
 
 // ---- part 1: the device ----
 
@@ -162,7 +168,7 @@ const stored = () => ({
   'reefid-sync-fish-wink': {[WINKS[0]]: 210, [WINKS[1]]: 410}, // the surprise cards met (quiz.js WINKK: keyed by unit)
   'reefid-fish-pending': PENDING,
   'reefid-log0': log,
-  'reefid-anonq': log.slice(0, 5),
+  'reefid-anon-queue': log.slice(0, 5),
   'reefid-acked': {n: 'ana', u: 'https://x/exec', L: [[1700000000000, log[0]]], r: [[1700000000000, log[2]]], h: 0},
   'reefid-photo-stats-fish': {
     t: 1,
@@ -214,7 +220,7 @@ const FISH = [
   'reefid-sync-fish-wink',
   'reefid-fish-pending',
   'reefid-log0',
-  'reefid-anonq',
+  'reefid-anon-queue',
   'reefid-acked',
   'reefid-photo-stats-fish',
   'reefid-account'

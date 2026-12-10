@@ -1,7 +1,8 @@
 // An in-memory localStorage for the pages a Playwright tool drives in one long synchronous evaluate (tools/learnsim.js).
 // Why: learnsim plays every answer of a run inside one page.evaluate,
-// so the page's event loop never turns until the run ends. Each answer writes the answer log twice (sync.js LOG0 and
-// ANONQ, up to 2,000 answers, about 290,000 characters each), and every localStorage write goes through the browser,
+// so the page's event loop never turns until the run ends. Each answer wrote the answer log twice (sync.js LOG0 and
+// ANONQ, up to 2,000 answers, about 290,000 characters each, as measured then; since REE-453 ANONQ holds ids only), and
+// every localStorage write goes through the browser,
 // whose traffic back queues in the renderer until the loop ends: measured, 1.5 MB of native memory an answer (3.6 MB
 // once the logs are full), never freed, the V8 heap flat, until the renderer died ("Target crashed") near 3,500 answers.
 // This Storage keeps the items in the page's own memory: no traffic, nothing queued (0.1 MB an answer left).

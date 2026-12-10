@@ -17,7 +17,13 @@ const ROOT = path.join(__dirname, '..'),
   sync = fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8');
 const up = id => C.idUp(id, 'seaslug');
 const mapIds = (v, f) => C.idsRead(v, f);
-const KEYS = {log0: 'reefid-log0', anonq: 'reefid-anonq', acked: 'reefid-acked', anonBase: 'reefid-anon-base', account: 'reefid-account'};
+const KEYS = {
+  log0: 'reefid-log0',
+  anonq: 'reefid-anon-queue',
+  acked: 'reefid-acked',
+  anonBase: 'reefid-anon-base',
+  account: 'reefid-account'
+};
 
 // A device: its localStorage (a key in fails may refuse a write, as a full storage does) under the app's store.
 function device(ls, fails = []) {
@@ -165,7 +171,7 @@ const stored = () => ({
   'reefid-sync-seaslug-custom': {g: [G[0], G[1]], t: 5},
   'reefid-seaslug-pending': PENDING,
   'reefid-log0': log,
-  'reefid-anonq': log.slice(0, 2),
+  'reefid-anon-queue': log.slice(0, 2),
   'reefid-acked': {n: 'ana', u: 'https://x/exec', L: [[1700000000000, log[0]]], r: [[1700000000000, log[1]]], h: 0},
   'reefid-photo-stats-seaslug': {
     t: 1,
@@ -213,7 +219,7 @@ const SEA = [
   'reefid-sync-seaslug-custom',
   'reefid-seaslug-pending',
   'reefid-log0',
-  'reefid-anonq',
+  'reefid-anon-queue',
   'reefid-acked',
   'reefid-photo-stats-seaslug',
   'reefid-account'
@@ -247,7 +253,7 @@ test('an old device at its first start with the switch: every store of the sea s
     const t = d.raw(k);
     assert.ok(t.includes('seaslug:'), k + ' holds the scheme’s ids');
     // (a queue holds the fish's and the corals' answers too, under their own ids: its sea slug answers are checked below)
-    if (!['reefid-account', 'reefid-log0', 'reefid-anonq', 'reefid-acked'].includes(k))
+    if (!['reefid-account', 'reefid-log0', 'reefid-anon-queue', 'reefid-acked'].includes(k))
       assert.ok(!oldIds(t), k + ' holds no old id: ' + t.slice(0, 200));
   }
   assert.ok(
