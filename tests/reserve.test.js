@@ -458,8 +458,6 @@ test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; 
   assert.strictEqual(mode({uq: true, k: 3}), 'quiz|h|u|k3');
   assert.strictEqual(mode({uq: true, tq: {}, k: Infinity}), 'quiz|h|u|t');
   assert.strictEqual(mode({uq: true, ph: [{f: 'p0'}]}), 'quiz|u');
-  const gs = read('tools/sync/Code.gs'),
-    guess_ = vm.runInNewContext('(' + /const guess_ = (\([\s\S]*?\n\});/.exec(gs)[1].replace(/;$/, '') + ')');
   for (const [m, ch] of [
     ['quiz|h', 'A B C D'],
     ['quiz|c|h|k3', 'A B C D'],
@@ -469,7 +467,7 @@ test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; 
     ['quiz|s|h', 'A B C D']
   ]) {
     const plain = m.replace('|h', '');
-    assert.strictEqual(guess_(m, ch), guess_(plain, ch), m);
+    // (the sheet rates it with core.js guessOf too: tests/modeflags.test.js)
     assert.strictEqual(C.guessOf(m, ch), C.guessOf(plain, ch), m);
     assert.strictEqual(C.fmtOf(m, ch.split(' ').filter(Boolean).length), C.fmtOf(plain, ch.split(' ').filter(Boolean).length), m);
     assert.strictEqual(C.kOf(m, ch), C.kOf(plain, ch), m);
