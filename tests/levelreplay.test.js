@@ -177,3 +177,31 @@ test('replay.js: a centre +1 and every eta -1 leave every compared score, outcom
     'the raw later ability moves by 1'
   );
 });
+
+// The perimeters study (tools/studies/ree414/perimeters.js; docs/reviews/2026-12-10-ree414-perimeters.md).
+test('perimeters.js: the perimeters come from the data, nested, none empty', () => {
+  const PM = require('../tools/studies/ree414/perimeters.js'),
+    data = read('data.json'),
+    fish = read('fish.json'),
+    U0c = C.gameOf(data),
+    U0f = Object.keys(C.subjectOf('fish').replayed.gen(fish)).filter(k => k.startsWith('f:')),
+    pick = (s, doc, U0) => Object.fromEntries(PM.perimetersOf(s).map(p => [p.id, U0.filter(u => new Set(p.units(s, doc, U0)).has(u))]));
+  const c = pick('coral', data, U0c),
+    f = pick('fish', fish, U0f);
+  assert.deepStrictEqual(c.imr, C.slateOf(data), 'the IMR corals are the slate');
+  assert.ok(c.all.length === U0c.length && C.BONUS.every(g => c.all.includes(g) && !c.imr.includes(g)), 'all corals add the bonus genera');
+  assert.ok(
+    f.c1.length > 0 && f.c1.every(u => f.c12.includes(u)) && f.c12.every(u => f.all.includes(u)),
+    'circle 1 within circles 1-2 within all'
+  );
+  assert.ok(f.c1.length < f.c12.length && f.c12.length < f.all.length);
+  assert.deepStrictEqual(PM.perimetersOf('seaslug'), []);
+});
+
+test('replay.js: Spearman on small cases by hand', () => {
+  assert.strictEqual(L.spearman([1, 2, 3, 4], [10, 20, 30, 40]), 1);
+  assert.strictEqual(L.spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1);
+  assert.strictEqual(L.spearman([1, 2], [2, 1]), null, 'under three values: nothing');
+  assert.strictEqual(L.spearman([1, 1, 1], [1, 2, 3]), null, 'no spread: nothing');
+  assert.ok(Math.abs(L.spearman([1, 2, 3, 4], [1, 3, 2, 4]) - 0.8) < 1e-12);
+});
