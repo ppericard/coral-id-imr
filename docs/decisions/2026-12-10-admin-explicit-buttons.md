@@ -1,6 +1,7 @@
 # Admin: explicit buttons in place of the cross
 
 Date: 2026-12-10. PR: #1868. Rules or docs touched: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, docs/ANSWERS.md.
+Changed by: [2026-12-10-admin-close-cross.md](2026-12-10-admin-close-cross.md) (the help's and the Groups note's × come back).
 
 ## Context
 
