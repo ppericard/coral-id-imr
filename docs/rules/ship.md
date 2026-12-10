@@ -136,7 +136,11 @@ keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js --changed
 smokes (`tests/*.smoke.js`; CI installs Playwright with `npm ci` from the lockfile in `tools/ci`, in a temporary folder: never add
 a `package.json`, except with a lockfile for the CI tools in a tools folder, which must not stop them from being updated:
 Dependabot watches it, W9); add a case when
-you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A smoke
+you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A
+removed path takes its tests with it.** **Each PR's body says in one line which failure would have survived the old
+tests**; "already caught by …" is a full answer for a refactor. **The shape of a test**: it tests public behaviour,
+shares its setup through the one shared loader (REE-425) and pins source text only when the text itself is the
+contract (a link, a rule id). **A smoke
 waits for and answers a quiz question only through `tests/answer.js`** (`qa.ready(p)`, then `smokeAnswer(right | unit)`
 in the page): it answers whatever format is shown (the choices, a typed question, a fish surprise) and fails at once
 with what is on screen, never as a bare timeout; a check of one format asserts the `fmt` it returns. `tests/answer.test.js`
@@ -166,7 +170,8 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
 overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
-empêche de les mettre à jour toutefois», #1748).
+empêche de les mettre à jour toutefois», #1748); a removed path takes its tests, the PR's line on the failure that would
+have survived and the shape of a test, Pierre, 2026-12-10 19:40 (REE-466, recommendations 2 and 3: «2 oui, 3 oui»).
 
 ### W13
 
@@ -369,12 +374,18 @@ agent cap lifted, 2026-11-18 (rules audit decision 1).
 ### W23
 
 **The review loop on every PR.** After each push, comment `@codex review` on the PR (the Codex bot reviews the new head).
-Each finding: fix it with a test that fails first, or answer with the reason it does not apply; then reply on its thread
+Each finding: **a test that fails first only when the case can happen in the app and has a consequence** (data lost,
+wrong teaching, a player blocked). Such a real defect keeps the failing-first discipline: its test fails on the parent
+revision and passes on the fix, or the reply cites the existing test that already reproduces it. Otherwise answer the
+finding in review with that reason (it does not apply, cannot happen or has no consequence). Then reply on its thread
 and resolve it (`gh api -X POST repos/{owner}/{repo}/pulls/N/ccr/comments/ID/resolve`). **Never re-run a failed CI job to
 get green**: find why it failed (a known flake is no root cause), fix it or say so. GitHub's GraphQL API is unavailable
 from Claude Code sessions: use the REST API (`gh api repos/...`; open a PR with `gh api repos/{owner}/{repo}/pulls -f
 title=… -f head=… -f base=main -F body=@file`; ready for review: `.../pulls/N/ccr/ready_for_review`).
-*Source:* 2026-11-04.
+*Why:* a test for every finding fed the suite with tests of cases that never happen (176 test titles name a Codex
+review; REE-466, study A).
+*Source:* 2026-11-04; a failing-first test only for a case that can happen and has a consequence, Pierre, 2026-12-10
+19:40 (REE-466, recommendation 2: «2 oui»).
 
 ### W24
 
