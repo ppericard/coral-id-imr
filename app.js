@@ -412,15 +412,19 @@ const store = {
       return d;
     }
   },
+  // Returns whether the storage took the text (false: full or blocked), for the writers that must say so (sync.js anonPut).
   set(k, v) {
-    let text;
+    let text,
+      ok = true;
     try {
       text = JSON.stringify(v);
       localStorage.setItem(k, text);
     } catch (e) {
       text = undefined; // not stored: the write counts as any other
+      ok = false;
     }
     storeWrote(k, text); // an input of the views bumps the version
+    return ok;
   },
   // localStorage.removeItem(k), which throws as it does (a caller's try decides what follows).
   drop(k) {

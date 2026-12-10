@@ -385,11 +385,18 @@ test('the readers changed read through it, and only readers that never change wh
   assert.match(sync, /\nconst sheetV = \(\) => keptBy\(SHEETV, 0, 'sheetV', /);
   assert.match(model, /keptBy\(k, null, 'imrSaid', imrOf\)/);
   assert.match(model, /keptBy\(k, null, 'startV', startEffOf\)/);
-  assert.match(quiz, /\n {4}keptPush\(LOG0, ans, 2000\);\n {4}keptPush\(ANONQ, ans, 2000\);\n/);
+  // An answer signed out: LOG0 written through keptPush once; the anonymous queue names it by id (sync.js anonLog, REE-453).
+  assert.match(quiz, /\n {2}else if \(SYNC_URL\) anonLog\(ans\);\n/);
+  assert.match(sync, /\nfunction anonLog\(ans\) \{\n {2}const kept = keptPush\(LOG0, ans, 2000\) !== false,/);
+  assert.ok(!/keptPush\(ANONQ/.test(sync + quiz), 'the anonymous queue holds no second copy of the answers');
+  // LOG0's answers by id, kept with its text, read only (the queue's readers never change them).
+  assert.match(sync, /keptBy\(LOG0, \[\], 'byId', /);
   // LOG0 kept for: the tips' seed (filter), the duels (some), the run (tipIdkRun); the first answer's check reads the
   // subject's newest position kept with it (keptLast; tests/keptlast.test.js).
   assert.strictEqual((quiz.match(/keptGet\(LOG0, \[\]\)/g) || []).length, 3);
   assert.ok(quiz.includes('keptLast(LOG0, SUBJ.id) < 0'));
-  // Signing in hands LOG0 to the account's log, which is changed later: a copy, as before.
-  assert.match(sync, /log: store\.get\(LOG0, \[\]\)/);
+  // Signing in hands LOG0 to the account's log, which is changed later: a copy, as before (and copies of the answers the
+  // queue holds whole, anonJoin).
+  assert.match(sync, /log: anonJoin\(store\.get\(LOG0, \[\]\)\)/);
+  assert.match(sync, /\.\.\.JSON\.parse\(JSON\.stringify\(more\)\)/);
 });
