@@ -892,10 +892,11 @@ function mergeSavedIn(j, done) {
   // deploy window, or one that still holds an old IMR entry (t01), is mapped, never stored in an old form (this device moves its
   // ids once). The very object when nothing moves.
   const d = unitsOfCopy(j.data || {});
-  // The leaderboard choice made on another device, if more recent than this one's (else this one's goes with the next send).
+  // The leaderboard choice made on another device, if more recent than this one's (else this one's goes with the next send;
+  // core.js SAVED_MERGE board, the rule two accounts merged in the admin follow too).
   try {
     const rb = JSON.parse(d[BOARD] || 'null');
-    if (rb !== null && boardT(rb) > boardT(store.get(BOARD, null))) {
+    if (rb !== null && savedJoin(BOARD, store.get(BOARD, null), rb) === rb) {
       store.set(BOARD, rb);
       showBoardSet();
     }
@@ -1426,11 +1427,11 @@ function toldAdd(...L) {
   if (SYNC) syncSoon();
   return true;
 }
-// Those told on another device (the saved copy's, at a sync).
+// Those told on another device (the saved copy's, at a sync; core.js SAVED_MERGE told).
 function toldMerge(json) {
   try {
     const r = JSON.parse(json || 'null');
-    if (Array.isArray(r)) store.set(TOLD.KEY, toldUnion(toldAll(), r));
+    if (Array.isArray(r)) store.set(TOLD.KEY, savedJoin(TOLD.KEY, toldAll(), r));
   } catch (e) {}
 }
 // Bring in what other devices saved: on start-up, when the app comes back to the screen (a phone PWA resumed,
@@ -2330,7 +2331,7 @@ function signIn(name, pin, j) {
     store.drop(ANONB);
   } catch (e) {}
   // The account's settings replace this device's, except the achievements: earned here before signing in, they join the
-  // account's.
+  // account's (achMerge: core.js SAVED_MERGE ach, as at a sync and in an admin merge of two accounts).
   const ach = store.get(ACHK, null),
     // Each subject's first-launch record made here before signing in joins the account's (core.js startUnion): the
     // account's earlier answers and this device's newer one both stay in the history.
@@ -2361,8 +2362,8 @@ function signIn(name, pin, j) {
       } catch (e) {}
   });
   if (ach) achMerge(JSON.stringify(ach));
-  st.forEach(([k, r]) => r && store.set(k, startUnion(store.get(k, null), r)));
-  wk.forEach(([k, r]) => r && store.set(k, winkUnion(store.get(k, null), r)));
+  // (each by its rule, core.js SAVED_MERGE: the account's record merged into, this device's coming in)
+  [...st, ...wk].forEach(([k, r]) => r && store.set(k, savedJoin(k, store.get(k, null), r)));
   Object.entries(M).forEach(([k, v]) => store.set(k, v));
   if (!anon && !mine) delete SYNC.dirty;
   store.set('reefid-account', SYNC);

@@ -546,6 +546,15 @@ else's account.
 
 ## Saving and loading
 
+**One merge table.** How each saved key merges when two records of one person meet is one table, `core.js`
+`SAVED_MERGE` (`savedRule`, `savedJoin`), read by the devices' merge at a sync (`sync.js` `mergeSavedIn`), a sign-in
+to a known account (`signIn`) and the admin's merge of two accounts (`mergeUsers`): the achievements (both records:
+every achievement with its earliest date, the best run, the feats), the leaderboard choice (the newer by its time), the
+notices told, the first-launch records and the surprise cards met give one result on every path; where accounts and
+devices differ (the progress: different answers added up, or one history merged three ways; the quiz settings; the
+rules version) the table names each path's rule and why. `tests/savedmerge.test.js` fails when a key the app saves has
+no rule (REE-426; Pierre, 2026-12-10).
+
 **Devices on one account.** Every change triggers a pull, a three-way merge (against `SYNC.base`), then a send. The app
 also pulls and merges, without writing, on start-up, when it comes back to the screen (30 s throttle) and when back
 online, so progress made on another device shows up without answering a question first. Each send carries `at`, the

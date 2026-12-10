@@ -1591,7 +1591,7 @@ const WINKS = {}; // subject id -> the winks shown in this visit (kept if the st
 const WINKK = () => sKey('wink'); // reefid-sync-fish-wink (core.js subjKey): travels with the player
 const winkSeen = () => ({...(store.get(WINKK(), null) || {}), ...(WINKS[SUBJ.id] || {})});
 // The winks shown on another device of the account (sync.js mergeSubject): the union, the earlier count kept (core.js
-// winkUnion).
+// SAVED_MERGE wink, winkUnion).
 function winkMerge(v) {
   let r;
   try {
@@ -1600,7 +1600,7 @@ function winkMerge(v) {
     return;
   }
   const s = store.get(WINKK(), null) || {},
-    m = winkUnion(s, r);
+    m = savedJoin(WINKK(), s, r);
   if (JSON.stringify(m) !== JSON.stringify(winkUnion(s))) store.set(WINKK(), m);
 }
 // Due from its answer count (winkAt) and winkGap answers after the last one shown, counted on the answer clock (model.js

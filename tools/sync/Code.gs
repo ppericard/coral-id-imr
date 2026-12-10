@@ -10121,10 +10121,14 @@ const CORE_ = (function () { const module = {exports: {}};
   }
 
   // Two accounts of one person merged in the admin (user management): A = the name that goes away, B = the
-  // name kept, both as saved by the app (progData: localStorage key -> string). Their answers are different answers, so
-  // counts add up (ok, ko, mix-ups, offers, photos seen), milestones are kept if either has them, and the per-genus model
-  // (ability th, knowledge L, recent results h...) comes from whichever account answered that genus more. Settings are
-  // B's; bonus genera unlocked or on (bon) on either stay so. Returns B's data with the merged progress.
+  // name kept, both as saved by the app (progData: localStorage key -> string). Every saved key merges by its rule in
+  // SAVED_MERGE, the table the devices' merges read too (sync.js mergeSaved, signIn): the achievements of both accounts,
+  // the newer leaderboard choice, the notices told, the first-launch records (so the replay after the merge applies each
+  // account's answers' priors at their times) and the surprise cards met on either. Their answers are different answers,
+  // so counts add up (ok, ko, mix-ups, offers, photos seen), milestones are kept if either has them, and the per-genus
+  // model (ability th, knowledge L, recent results h...) comes from whichever account answered that genus more
+  // (mergeUserP). Display settings are B's (A's where B has none); bonus genera unlocked or on (bon) on either stay so
+  // (quizUnion). Returns B's data with the merged records.
   // Each subject's progress and quiz settings are merged on their own (SUBJECTS: reefid-sync-<id>-progress, -quiz): a
   // subject neither account played stays out of the result; its opt-in sets (optin) on either stay on.
   function mergeUsers(A, B) {
@@ -10137,48 +10141,24 @@ const CORE_ = (function () { const module = {exports: {}};
         return null;
       }
     };
-    const out = {...A, ...B};
-    SUBJECTS.forEach((S, i) => {
-      // The subject's first-launch record: the union of both accounts' histories (startUnion), so the
-      // replay after the merge applies each account's answers' priors at their times.
-      const sk = startKey(S.id),
-        sa = J(A, sk),
-        sb = J(B, sk);
-      if (sa || sb) out[sk] = JSON.stringify(startUnion(sa, sb));
-      const pk = subjKey(S.id, 'progress'),
-        qk = subjKey(S.id, 'quiz');
-      if (!i || pk in A || pk in B) out[pk] = JSON.stringify(mergeUserP(J(A, pk) || {}, J(B, pk) || {}));
-      // The surprise cards met on either account: met once, never shown again.
-      const wk = subjKey(S.id, 'wink'),
-        wa = J(A, wk),
-        wb = J(B, wk);
-      if (wa || wb) out[wk] = JSON.stringify(winkUnion(wa, wb));
-      const qa = J(A, qk),
-        qb = J(B, qk);
-      if (qa || qb) {
-        const q = {...(qa || {}), ...(qb || {}), bu: Math.max((qa || {}).bu || 0, (qb || {}).bu || 0)};
-        S.optin.forEach(k => {
-          if ((qa || {})[k] || (qb || {})[k]) q[k] = true;
-          // A What I learn row turned off (k + 'O') stays off only where both accounts have it off (or only one played the
-          // subject): on either stays on, a row on by default included.
-          if (q[k] || (qa && qb && !(qa[k + 'O'] && qb[k + 'O']))) delete q[k + 'O'];
-          // An offer declined on either account is not made more often for the merge: the larger "Not now" count.
-          const n = Math.max((qa || {})[k + 'N'] || 0, (qb || {})[k + 'N'] || 0);
-          if (n) q[k + 'N'] = n;
-        });
-        out[qk] = JSON.stringify(q);
+    const out = {...A, ...B},
+      // (the first subject's progress always: the corals always run)
+      keys = new Set([...Object.keys(A), ...Object.keys(B), subjKey(SUBJECTS[0].id, 'progress')]);
+    keys.forEach(k => {
+      const r = savedRule(k);
+      if (!r) return;
+      const a = J(A, k),
+        b = J(B, k);
+      // The account kept is the record merged into (mine), as this device's is at a sync.
+      if (r.join) {
+        if (a !== null || b !== null) out[k] = JSON.stringify(r.join(b, a));
+        return;
       }
-      // The rules version the progress was replayed with (sync.js RVK): the merged record is no replay of the two logs
-      // together, so it has none, and every device of the account asks for the replay of both histories in time order
-      // (the sheet relabels the answers; a merged model of 20 older right answers and 10 newer misses would keep pg 0.96
-      // for good). Nor the structure stamp it was replayed with (sync.js stKey), for the same reason.
-      delete out[subjKey(S.id, 'rv')];
-      delete out[subjKey(S.id, 'st')];
+      if (!r.accounts) return;
+      const v = r.accounts(b, a, r.S);
+      if (v === undefined) delete out[k];
+      else out[k] = JSON.stringify(v);
     });
-    // The one-time notices told on either account (TOLD): told once, never shown again for the merge.
-    const ta = J(A, TOLD.KEY),
-      tb = J(B, TOLD.KEY);
-    if (ta || tb) out[TOLD.KEY] = JSON.stringify(toldUnion(ta, tb));
     return out;
   }
   // The one-time notices a player has seen, on any device of the account (so a device holding an old copy of the account
@@ -10206,6 +10186,113 @@ const CORE_ = (function () { const module = {exports: {}};
       });
     });
     return out;
+  }
+  // How each saved key of a player merges when two records of one person meet (the sheet's Data: the reefid-sync keys,
+  // KEYS.SYNC): two devices of one account at a sync (sync.js mergeSaved), this device's records at a sign-in to a known
+  // account (sync.js signIn), two accounts merged in the admin (mergeUsers). One table, read by the three (Pierre,
+  // 2026-12-10 06:39: one module per rule, never a copy; 06:57, REE-426: «oui, corrige la fusion pour garder les succès
+  // des deux»). A key is global (reefid-sync-<name>: global) or a subject's (reefid-sync-<subject>-<name>, subjKey:
+  // subject). Each rule:
+  // - join(mine, other): the merged value of two parsed records, either possibly null. mine is the record merged into
+  //   (this device's at a sync; the account's at a sign-in; the account kept, B, in mergeUsers), other the one coming in.
+  //   Every path that merges the key calls it (savedJoin), so the three give one result.
+  // - mine: the record merged into keeps its own value (A's only where B has none, in mergeUsers): a display setting.
+  // - accounts(mine, other, S) / devices: where two accounts and two devices merge a key differently, each path's rule and
+  //   why (rule S1: a named difference). accounts returns the merged value, undefined to leave the key out; devices names
+  //   the device paths' own code.
+  // tests/savedmerge.test.js fails when a key the app saves has no rule here.
+  const tOf = x => (isObj(x) && Number(x.t)) || 0,
+    newestT = (m, o) => (tOf(o) > tOf(m) ? o : m),
+    MINE = {mine: true},
+    NO_REPLAY = {
+      accounts: () => undefined,
+      devices: 'set when a replay is adopted (sync.js mergeSubject, replayAdopt)',
+      why: 'the merged record of two accounts is no replay of the two logs together'
+    },
+    NOT_YET = 'two accounts: not merged yet, the account kept keeps its own';
+  const SAVED_MERGE = {
+    global: {
+      // The achievements: both records, every achievement with its earliest date, the best run, the feats (mergeAch; a
+      // record of another version than ACH_V brings its feats only).
+      ach: {join: (m, o) => mergeAch(isObj(m) ? JSON.parse(JSON.stringify(m)) : {}, o, ACH_V)},
+      // The leaderboard choice ({v, t}, progress.js BOARD): the newer by its time t; on the same time, mine.
+      board: {join: newestT},
+      // The one-time notices told (TOLD): the union.
+      told: {join: (m, o) => toldUnion(m, o)},
+      // The subject on screen and the display settings: the record merged into keeps its own.
+      subject: MINE,
+      theme: MINE,
+      size: MINE,
+      settings: MINE,
+      palette: MINE,
+      cvd: MINE,
+      order: MINE,
+      pview: MINE,
+      gview: MINE,
+      cmpview: MINE,
+      lkswiped: MINE
+    },
+    subject: {
+      // The first-launch record: the union of both histories (startUnion).
+      start: {join: (m, o) => startUnion(m, o)},
+      // The surprise cards met: the union, the earlier count kept (winkUnion).
+      wink: {join: (m, o) => winkUnion(m, o)},
+      // The progress. Two accounts: different answers, so counts add up and the busier account's model wins per genus
+      // (mergeUserP). Two devices: one history seen twice, so a three-way merge on the last record both shared (R + P - B:
+      // mergeProgress, sync.js mergeSubject and signIn), which needs that shared record.
+      progress: {
+        accounts: (m, o) => mergeUserP(o || {}, m || {}),
+        devices: 'three-way on the record both last shared (mergeProgress)',
+        why: "two accounts' answers are different answers; two devices' are one history"
+      },
+      // The quiz settings. Two accounts: quizUnion. Two devices: per opt-in the newer choice by its time, after the progress
+      // reset's check (sync.js mergeSubject).
+      quiz: {
+        accounts: (m, o, S) => (m || o ? quizUnion(o, m, S) : undefined),
+        devices: 'per opt-in the newer choice by its time, after the reset check (sync.js mergeSubject)',
+        why: "one account's devices make one sequence of choices; two accounts' choices were made apart"
+      },
+      // The rules version the progress was replayed with (sync.js RVK) and its structure stamp (stKey). Two accounts:
+      // none, so every device of the account asks for the replay of both histories in time order (the sheet relabels the
+      // answers; a merged model of 20 older right answers and 10 newer misses would keep pg 0.96 for good).
+      rv: NO_REPLAY,
+      st: NO_REPLAY,
+      // The progress reset's time, the first-meeting cards and their offer, the custom quiz's selection.
+      reset: {...MINE, devices: 'the newer reset decides which progress stays (sync.js mergeSubject)', why: NOT_YET},
+      intro: {...MINE, devices: 'the cards seen on either (model.js introMerge)', why: NOT_YET},
+      'intro-offer': {...MINE, devices: 'the newer offer (model.js introMerge)', why: NOT_YET},
+      custom: {...MINE, devices: 'the newer selection by its time (sync.js mergeSavedIn)', why: NOT_YET}
+    }
+  };
+  // The rule of saved key k (SAVED_MERGE), with its subject S (null for a global key); null for a key without one.
+  function savedRule(k) {
+    if (typeof k !== 'string' || !k.startsWith(KEYS.SYNC)) return null;
+    const n = k.slice(KEYS.SYNC.length),
+      S = SUBJECTS.find(x => n.startsWith(x.id + '-')) || null,
+      T = S ? SAVED_MERGE.subject : SAVED_MERGE.global,
+      name = S ? n.slice(S.id.length + 1) : n;
+    return Object.prototype.hasOwnProperty.call(T, name) ? {...T[name], S} : null;
+  }
+  // Two parsed records of saved key k merged by its join (SAVED_MERGE): mine, the record merged into; other, the one
+  // coming in. A key without a join keeps mine.
+  function savedJoin(k, mine, other) {
+    const r = savedRule(k);
+    return r && r.join ? r.join(mine, other) : mine;
+  }
+  // One subject S's quiz settings of two accounts (SAVED_MERGE quiz): qa = the account that goes away, qb = the one kept.
+  // qb's settings, the larger bu; an opt-in set (optin) on either stays on; a What I learn row turned off (k + 'O') stays
+  // off only where both accounts have it off (or only one played the subject): on either stays on, a row on by default
+  // included (tests/namesrows.test.js). An offer declined on either account is not made more often for the merge: the
+  // larger "Not now" count.
+  function quizUnion(qa, qb, S) {
+    const q = {...(qa || {}), ...(qb || {}), bu: Math.max((qa || {}).bu || 0, (qb || {}).bu || 0)};
+    S.optin.forEach(k => {
+      if ((qa || {})[k] || (qb || {})[k]) q[k] = true;
+      if (q[k] || (qa && qb && !(qa[k + 'O'] && qb[k + 'O']))) delete q[k + 'O'];
+      const n = Math.max((qa || {})[k + 'N'] || 0, (qb || {})[k + 'N'] || 0);
+      if (n) q[k + 'N'] = n;
+    });
+    return q;
   }
   // A part of the slate opened by choice (app.js UNITS opens: fish circle 3; docs/FISH_PATH.md): a "no" keeps its units
   // closed, and the player can still open them later. From the subject's quiz settings q and the part's key k. o: met
@@ -12242,10 +12329,16 @@ const CORE_ = (function () { const module = {exports: {}};
     A._thx = [...thx, ...ids.filter(id => !thx.includes(id))].slice(-LIST_MAX._thx);
     A._thxAt = Math.max(now, typeof A._thxAt === 'number' ? A._thxAt : 0);
   }
-  // Two achievement records of one player (progress.js achMerge: another device's, the sheet's, this device's before
-  // signing in): every achievement with its earliest date, the best run kept; the current run (_run) stays A's. A record of
-  // another version than v (progress.js ACH_V: counted on older rules) brings its feats (keys starting with _) but not its
-  // achievements. Removals (_gone) join, the latest per id; an achievement dated at or before its removal, on either side,
+  // Version of the achievement record (progress.js achMigrate): a record older than the last full recount brings its
+  // feats (best run, corallites, hard photo) but not its achievements, counted on older rules (mergeAch), so a device not
+  // updated yet never brings back one the recount took away. Raising it recounts every subject, silently (docs/FISH_PATH.md
+  // for the fish achievements on the global score). Here, beside mergeAch, so every merge of two records reads one value
+  // (merge.js SAVED_MERGE: two devices, a sign-in, two accounts).
+  const ACH_V = 3;
+  // Two achievement records of one player (merge.js SAVED_MERGE ach: another device's, the sheet's, this device's before
+  // signing in, the other account's in an admin merge): every achievement with its earliest date, the best run kept; the
+  // current run (_run) stays A's. A record of another version than v (ACH_V: counted on older rules) brings its feats
+  // (keys starting with _) but not its achievements. Removals (_gone) join, the latest per id; an achievement dated at or before its removal, on either side,
   // is dropped (taken back, it must be earned again). Changes and returns A.
   function mergeAch(A, ra, v) {
     A = A && typeof A === 'object' ? A : {};
@@ -16434,6 +16527,7 @@ const CORE_ = (function () { const module = {exports: {}};
     ACH_LEARN,
     achRevoke,
     mergeAch,
+    ACH_V,
     CONTRIB_MAX,
     contribKey,
     contribAdd,
@@ -16540,6 +16634,10 @@ const CORE_ = (function () { const module = {exports: {}};
     dataLook,
     pairConf,
     mergeUsers,
+    SAVED_MERGE,
+    savedRule,
+    savedJoin,
+    quizUnion,
     winkUnion,
     TOLD,
     toldUnion,
