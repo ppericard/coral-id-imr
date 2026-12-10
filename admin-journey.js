@@ -344,12 +344,77 @@ function journeyChart(series, top, opt = {}) {
   const dots = (opt.dots || [])
     .map(([i, v, t]) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.2" class="m"><title>${esc(t)}</title></circle>`)
     .join('');
+  // opt.band: [lower edge, upper edge], one value per answer (null where none): a filled band behind the lines, one shape
+  // per run of answers that have both edges.
+  const runs = [];
+  let run = null;
+  (opt.band ? opt.band[0] : []).forEach((lo, i) => {
+    const hi = opt.band[1][i];
+    if (lo == null || hi == null) run = null;
+    else {
+      if (!run) runs.push((run = []));
+      run.push([i, lo, hi]);
+    }
+  });
+  const pt2 = (i, v) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`,
+    band = runs
+      .filter(r => r.length > 1)
+      .map(
+        r =>
+          `<path d="M${r.map(([i, , hi]) => pt2(i, hi)).join(' L')} L${r
+            .map(([i, lo]) => pt2(i, lo))
+            .reverse()
+            .join(' L')} Z" class="lvband"/>`
+      )
+      .join('');
   const xt = [0, Math.floor((n - 1) / 2), n - 1]
     .map((i, k) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][k]}">${i + 1}</text>`)
     .join('');
-  return `<svg class="adm-jl" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || '')}">${grid}${days}${series
+  return `<svg class="adm-jl" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || '')}">${grid}${days}${band}${series
     .map(s => `<path d="${path(s.v)}" class="${s.cls}"/>`)
     .join('')}${marks}${dots}${stars}${xt}</svg>`;
+}
+
+// The level chart (rule S1: one chart for every subject, the Journey's and a session's): the player's Elo after each answer
+// as a line, its 95% margin as a band, from the state's replay one answer at a time (admin-journey-pure.js jLevelGen), the
+// level and the margin read as the Elo the page shows (admin.js jStateLv, eloNum). C: the curve {lv, m}; o: days (the
+// vertical lines of a new day), w, h, label.
+function jLevelChart(C, o = {}) {
+  const B = jLevelBand(C, lv => eloNum(lv, ASUBJ)),
+    A = jLevelAxis(B);
+  if (!A) return '<p class="note">No level yet.</p>';
+  return journeyChart([{v: B.y, cls: 'lvcurve'}], A.top, {
+    min: A.min,
+    ticks: A.ticks,
+    days: o.days,
+    band: [B.lo.map(v => jLevelClip(v, A)), B.hi.map(v => jLevelClip(v, A))],
+    label: o.label || 'Level over time',
+    w: o.w,
+    h: o.h
+  });
+}
+// A level chart's place in a page: the chart when its curve is read, else a note and the replay, in slices that leave the
+// page free (a log of thousands of answers takes seconds), which fills every place of that curve when it is done. owner:
+// the replayed record the curve belongs to (the player's full replay, a session's), kept until it is replaced; R, o, the
+// rows and the replay options (jLevelGen); draw: the chart's html from the curve.
+const JLEVEL = new WeakMap();
+let JLEVEL_N = 0;
+function jLevelSlot(owner, R, o, draw) {
+  let e = JLEVEL.get(owner);
+  if (!e) {
+    const g = jLevelGen(R, o, jStateLv),
+      C = {lv: [], m: []};
+    e = {id: ++JLEVEL_N, C: null};
+    JLEVEL.set(owner, e);
+    const step = () => {
+      if (!jLevelFill(g, C, 30)) return void setTimeout(step, 0);
+      e.C = C;
+      document.querySelectorAll(`[data-jlevel="${e.id}"]`).forEach(el => (el.innerHTML = e.draw(C)));
+    };
+    setTimeout(step, 0);
+  }
+  e.draw = draw;
+  return `<div data-jlevel="${e.id}">${e.C ? draw(e.C) : '<p class="note">Replaying the level…</p>'}</div>`;
 }
 
 function renderJourney(name, anonId = '') {
@@ -611,6 +676,12 @@ function renderJourney(name, anonId = '') {
         label: 'Right answers over time'
       }
     )}
+    ${
+      // The level after each answer with its 95% margin, from the same state replay as the Elo above; only where the state is.
+      PG && PG.o && jStateLv(PG)
+        ? `<h4>Level <span class="adm-jkey"><i class="lvcurve"></i>Elo <i class="lvband"></i>95% margin</span></h4>${jLevelSlot(PG, R, PG.o, C => jLevelChart(C, {days: dayStarts}))}`
+        : ''
+    }
     <h4>${jMany()} met${full ? ' and learned' : ''} <span class="adm-jkey"><i class="acc"></i>met ${J.marks.length}${of}${full ? ` <i class="lrn"></i>★ learned ${Object.keys(LRN).filter(g => J.slate.has(g)).length}${lrnUnknown ? ` (${lrnUnknown} learned before times were kept: not on the curve)` : ''}` : ''}</span></h4>
     ${journeyChart([{v: J.met, cls: 'met'}, ...(PG && !PG.err ? [{v: lrnSeries, cls: 'lrn'}] : [])], total, {
       ticks: [
@@ -1050,7 +1121,8 @@ function sessProg(id, all, L, S, PG) {
     g => g && g !== LEVEL && Pb[g] && (prog[g] = [scoreOf(Pa[g], Pa, g), scoreOf(Pb[g], Pb, g)])
   );
   // the % before and after as the player's app shows it (admin.js unitPct: the fish % over its tree)
-  const v = {prog, pct: [unitPct(ASUBJ, M, Pa), unitPct(ASUBJ, M, Pb)]};
+  // o: the session's replay options (the state before it as the start), which the session's level curve replays the same way.
+  const v = {prog, pct: [unitPct(ASUBJ, M, Pa), unitPct(ASUBJ, M, Pb)], o: {...o, start: {[id]: A}}};
   SPROG.set(key, {ans: ANS, S, PG, mem: SMEM, n: L.length, v});
   return v;
 }
@@ -1134,6 +1206,7 @@ function sessionSummary(id, L, name, o = {}) {
     vals = [...F.acc, ...F.expS].filter(v => v != null).map(v => v * 100),
     lo = vals.length ? Math.max(0, Math.min(90, Math.floor((Math.min(...vals) - SESS.PAD) / 10) * 10)) : 0,
     pw = Math.min(innerWidth - 84, ($v.clientWidth || 900) - 48),
+    cw = Math.max(280, Math.min(900, innerWidth >= 1024 ? Math.round(pw * 0.42) : pw)),
     chart =
       F.n >= 5
         ? `<h4>Right answers, last ${SESS.WIN} <span class="adm-jkey"><i class="acc"></i>right <i class="exp"></i>expected${hasSRaw ? ' <i class="exp raw"></i>no format offset' : ''}${F.met.length ? ' <b class="adm-sdot">○</b>first question' : ''}</span></h4>${journeyChart(
@@ -1153,11 +1226,22 @@ function sessionSummary(id, L, name, o = {}) {
               dots: F.met.map(([i, g]) => [i, lo, `${jName(g)}: first question`]),
               stars: (learned || []).map(g => [L.indexOf(lastX[g]), 100, `${jName(g)} learned`]),
               label: 'Right answers in the session',
-              w: Math.max(280, Math.min(900, innerWidth >= 1024 ? Math.round(pw * 0.42) : pw)),
+              w: cw,
               h: 140
             }
           )}`
-        : `<p class="adm-jdots">${L.map(r => `<i class="${r[4] ? 'ok' : 'ko'}"></i>`).join('')}</p>`;
+        : `<p class="adm-jdots">${L.map(r => `<i class="${r[4] ? 'ok' : 'ko'}"></i>`).join('')}</p>`,
+    // The level after each answer of the session with its 95% margin, under it (jLevelChart): the session's own replay, from
+    // the state its first answer found (sessProg); where the state is.
+    lvChart =
+      F.n >= 5 && sp && sp.o && PG && jStateLv(PG)
+        ? `<h4>Level <span class="adm-jkey"><i class="lvcurve"></i>Elo <i class="lvband"></i>95% margin</span></h4>${jLevelSlot(
+            sp,
+            L,
+            sp.o,
+            C => jLevelChart(C, {label: 'Level in the session', w: cw, h: 140})
+          )}`
+        : '';
 
   // The lists, in this order: new genera, events, most improved, difficulties (genera, mix-ups, photos),
   // achievements.
@@ -1256,7 +1340,7 @@ function sessionSummary(id, L, name, o = {}) {
       ],
       ...(RP ? [['Progress', sp ? `${sp.pct[0]}% → ${sp.pct[1]}%` : '…']] : [])
     ])}
-    <div class="adm-sessbody"><div class="adm-sesschart">${chart}</div>
+    <div class="adm-sessbody"><div class="adm-sesschart">${chart}${lvChart}</div>
     <div class="adm-sessgrid">${block(`New ${esc(ASUBJ.many)}`, newG)}${block('Events', `<ul class="adm-jcards">${jOrder(ev)}</ul>`)}${block(
       'Most improved',
       impr
