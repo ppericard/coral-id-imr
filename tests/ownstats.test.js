@@ -7,28 +7,18 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
-  vm = require('vm'),
   block = require('./block');
-const {SUBJECTS} = require('../core.js');
+const {SUBJECTS} = require('../core.js'),
+  {load} = require('./load.js');
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   src = read('admin.js');
 
+// admin.js, one page for the file; each code in a block of its own.
+const ADMIN = load(['autosort.js', 'admin.js']);
 const run = code => {
-  const ctx = {treePid: require('../core.js').treePid};
-  vm.runInNewContext(
-    [
-      block(src, 'const nAns = ', '\n', {file: 'admin.js', through: true}),
-      block(src, 'const origin = ', '\n', {file: 'admin.js', through: true}),
-      block(src, 'function ownRead(j, S) {', '\n}\n', {file: 'admin.js', through: true}),
-      block(src, 'function ownMerge(ST, G, key, rowOf) {', '\n}\n', {file: 'admin.js', through: true}),
-      block(src, 'function diffRows(ST, ph, min, lane) {', '\n}\n', {file: 'admin.js', through: true}),
-      block(src, 'const treePlayOf = ', '\n  );\n', {file: 'admin.js', through: true}),
-      code
-    ].join('\n'),
-    ctx
-  );
-  return JSON.parse(JSON.stringify(ctx.r));
+  ADMIN.page.run(`{\n${code}\n}`);
+  return JSON.parse(JSON.stringify(ADMIN.page.ctx.r));
 };
 
 test('ownRead: the reply names the subject; any other is "old"', () => {
@@ -98,19 +88,29 @@ test('ownMerge: a photo asked under its game id and its candidate id is one phot
 });
 
 test('sheetAgain("stats"): a subject’s own ratings are the same statistics, read again with them (Codex review)', () => {
-  const ctx = {};
-  vm.runInNewContext(
-    [
-      'var STATS = {a: 1}, ANS = {}, USERS = {}, PGS, EVS, ALS, INF, REPS, dropped = [];',
-      'const OWNST = {fish: {photos: {}}, seaslug: {photos: {}}}, OWNRAS = {coral: {ras: {}, photos: {}}}, DIFF_TRY = {fish: {stats: 1, reg: 1}};',
-      'const sheetDrop = k => dropped.push(k);',
-      block(src, 'function sheetAgain(...kinds) {', '\n}\n', {file: 'admin.js', through: true}),
-      "sheetAgain('stats');",
-      'this.r = {stats: STATS, own: Object.keys(OWNST), ras: Object.keys(OWNRAS), tried: Object.keys(DIFF_TRY), dropped, ans: ANS};'
-    ].join('\n'),
-    ctx
+  const dropped = [],
+    {app} = load(['autosort.js', 'admin.js'], {
+      stubs: {
+        STATS: {a: 1},
+        ANS: {},
+        USERS: {},
+        OWNST: {fish: {photos: {}}, seaslug: {photos: {}}},
+        OWNRAS: {coral: {ras: {}, photos: {}}},
+        DIFF_TRY: {fish: {stats: 1, reg: 1}},
+        sheetDrop: k => dropped.push(k)
+      }
+    });
+  app.sheetAgain('stats');
+  const r = JSON.parse(
+    JSON.stringify({
+      stats: app.STATS,
+      own: Object.keys(app.OWNST),
+      ras: Object.keys(app.OWNRAS),
+      tried: Object.keys(app.DIFF_TRY),
+      dropped,
+      ans: app.ANS
+    })
   );
-  const r = JSON.parse(JSON.stringify(ctx.r));
   assert.deepStrictEqual([r.stats, r.own, r.ras, r.tried], [null, [], [], []]);
   assert.deepStrictEqual(
     r.dropped,
