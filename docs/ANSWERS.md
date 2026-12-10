@@ -3118,6 +3118,6 @@ his remarks that answer no question are left out (the report keeps them).
   2. W23 and W12 reworded: yes. A review finding gets a failing-first test only when the case can happen and has a
      consequence; otherwise it is answered in review. A removed path takes its tests with it. Each PR says in one line
      which failure would have survived the old tests ("already caught by …" is a full answer for a refactor). No ratio
-     target and no deletion quota. Applied: rules/ship.md W23 and W12; the PR template's Tests section.
+     target and no deletion quota. Applied: rules/ship.md W23 and W12; the PR template's Tests section (#1888).
   3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
-     Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test).
+     Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888).
