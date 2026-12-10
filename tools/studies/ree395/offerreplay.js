@@ -102,22 +102,30 @@ function rebuild(E, s, inputs, {m} = {}) {
 // engine), with the app's own photo difficulty (model.js photoDiff, genusDiff: the judged ease and the pooled statistics
 // the record's ps restores), never the rated world's simulated truth (app 'truth' overrides photoDiff and PGD); and each
 // photo's judged ease the committed one, not the world's draw (the rated world gives the fish photos an ease of its own).
-// id: the player's id, which seeds the photos kept for their exam (core.js reserveOf), out of the games.
+// id: the player's id, which seeds the photos kept for their exam (core.js reserveOf), out of the games. The ease is set
+// back on every photo of the unit wherever the engine keeps it (its views, the reserve's held lists, the game lists, any
+// list a later change adds: photos), since the app's photo difficulty reads them all (model.js easeMid, judgedOf reads
+// the held ones too; Codex on #1875).
+// Every photo object (a string f) in x, however deep: arrays and plain objects walked, each object once.
+function photos(x, out = [], seen = new Set()) {
+  if (!x || typeof x !== 'object' || seen.has(x)) return out;
+  seen.add(x);
+  if (typeof x.f === 'string') out.push(x);
+  for (const v of Array.isArray(x) ? x : Object.values(x)) photos(v, out, seen);
+  return out;
+}
 function engineOf(subject, {id = ''} = {}) {
   const RW = require('../../ratedworld.js'),
     U0 = RW.unitsOf(subject === 'coral' ? 'coral' : 'fish'),
     U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
     E = RW.engine(U, RW.world(U0, 3), {app: 'own', seed: 1, id});
   for (const n of Object.keys(E.G)) {
-    const own = new Map(Object.values(U.views(n) || {}).flatMap(L => L.map(p => [p.f, p]))),
-      V = E.G[n].views || {};
-    for (const v of Object.keys(V))
-      V[v] = V[v].map(p => {
-        const q = {...p};
-        delete q.e;
-        const e = (own.get(p.f) || {}).e;
-        return e === undefined ? q : {...q, e};
-      });
+    const own = new Map(photos([U.rec(n), U.views(n)]).map(p => [p.f, p.e]));
+    for (const p of photos(E.G[n])) {
+      const e = own.get(p.f);
+      if (e === undefined) delete p.e;
+      else p.e = e;
+    }
   }
   return E;
 }

@@ -162,17 +162,34 @@ for (const subject of ['coral', 'fish']) {
     assert.ok(d(E.ctx) > e0 + 1, `the app's own: ${e0} then ${d(E.ctx)}`);
     assert.strictEqual(d(T.ctx), t0, "the rated world's truth reads no statistics");
     set(E.ctx, {});
-    // each photo's judged ease the committed one (the fish's; the corals' have none)
-    const U = RW.unitsOf(subject);
-    for (const m of Object.keys(E.G).slice(0, 40)) {
-      const own = new Map(
+    // each photo's judged ease the committed one (the fish's; the corals' have none), wherever the engine keeps it: with a
+    // player id the reserve moves photos out of the views into held lists, which the app's photo difficulty reads too
+    // (model.js easeMid; Codex on #1875). Every photo of every unit, views and held lists, and the difficulty of each
+    // unit's first photo the same as on an engine built from the committed ease alone.
+    const U = RW.unitsOf(subject),
+      H = OR.engineOf(subject, {id: 'replay-fixture'}),
+      held = Object.keys(H.G).filter(m => H.G[m].held && Object.values(H.G[m].held).flat().length);
+    assert.ok(held.length > 0, 'the id makes a reserve');
+    const flat = m =>
         Object.values(U.views(m) || {})
           .flat()
-          .map(q => [q.f, q.e])
-      );
-      Object.values(E.G[m].views)
-        .flat()
-        .forEach(q => assert.strictEqual(q.e, own.get(q.f), `${m} ${q.f}`));
+          .concat(C.heldOf(U.rec(m) || {})),
+      ownOf = m => new Map(flat(m).map(q => [q.f, q.e]));
+    for (const X of [E, H])
+      for (const m of Object.keys(X.G)) {
+        const own = ownOf(m);
+        [...Object.values(X.G[m].views || {}).flat(), ...C.heldOf(X.G[m])].forEach(q =>
+          assert.strictEqual(q.e, own.get(q.f), `${m} ${q.f}${X === H ? ' (with a reserve)' : ''}`)
+        );
+      }
+    if (subject === 'fish') {
+      // the committed ease, not the world's: the mean ease each unit's photo difficulty is centred on is the committed one's
+      const mid = vm.runInContext('easeMid', H.ctx),
+        judged = m => [...new Map(flat(m).map(q => [q.f, q.e])).values()].filter(e => e),
+        m = held.find(x => judged(x).length);
+      assert.ok(m, 'a fish unit with a reserve and judged photos');
+      const L = judged(m);
+      assert.ok(Math.abs(mid(m) - L.reduce((a, b) => a + b, 0) / L.length) < 1e-9, `easeMid ${mid(m)}`);
     }
     // a device on that engine, no state model (today's prediction, which reads the photo difficulty), rebuilt by another
     const D = OR.engineOf(subject),
