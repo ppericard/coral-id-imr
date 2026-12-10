@@ -486,7 +486,7 @@ function subject(s, xs, F, ctx) {
         w = windowOf(Pat.get(n), n);
       if (z && w) cuts.count[n] = {z, ...w};
     });
-    D.push({p, rows, info, path: path_, firstT, R, run, windowOf, cuts, held: !!V.folds[p], n: rows.length});
+    D.push({p, rows, info, path: path_, firstT, R, run, opt, windowOf, cuts, held: !!V.folds[p], n: rows.length});
   });
   // the daily cutoffs: every day at 00:00 Manila across the subject's log
   const times = xs.map(x => x.row[1]).filter(t => t > 0),
@@ -858,6 +858,9 @@ function subject(s, xs, F, ctx) {
       activeDays: dist(rowsD.map(x => x.days))
     };
   }
+  // A caller's own reading on the replayed devices (lowcov.js): every device's rows, path, model and replay, the daily
+  // boards, the units and the reference cells; it returns aggregates only.
+  if (ctx.extra) out.extra = ctx.extra({s, D, board, U, cells, SP, Z, wOf, agree, MIN_ROSTER});
   return out;
 }
 // Spearman's rank correlation (ties share the mean rank); null under three values or with no spread.

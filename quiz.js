@@ -1569,16 +1569,12 @@ const cvField = () => {
 // script's version when it logs it.
 const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id), SUBJ)});
 // An answer into the RA sheet's log (answer(), winkShow): kept until the sheet confirms it (capped), so it is never logged
-// twice or lost offline; not signed in, it waits on this device (LOG0) and also goes to the sheet anonymously
-// (sync.js sendAnon). Both queues written as store.set would, their text kept parsed for the next read (sync.js keptPush).
+// twice or lost offline; not signed in, it waits on this device (LOG0, its text kept parsed for the next read: sync.js
+// keptPush) and also goes to the sheet anonymously, queued by its id (sync.js anonLog, sendAnon; stored once, REE-453).
 // LOG0's readers in this file only read it (keptGet: one parsed copy, not one per reader).
 function logAnswer(ans) {
   if (SYNC) SYNC.log = [...(SYNC.log || []), ans].slice(-2000);
-  else if (SYNC_URL) {
-    keptPush(LOG0, ans, 2000);
-    keptPush(ANONQ, ans, 2000);
-    anonSoon();
-  }
+  else if (SYNC_URL) anonLog(ans);
 }
 // Winks (fish.json wink; docs/ARCHITECTURE.md "Fish players get", "Surprise cards' answers"): a rare surprise card in
 // the photo quiz (UNITS winks: fish, from circle 1), an unmistakable fish among 3 absurd choices, never counted: logged
@@ -1592,7 +1588,7 @@ const WINKS = {}; // subject id -> the winks shown in this visit (kept if the st
 const WINKK = () => sKey('wink'); // reefid-sync-fish-wink (core.js subjKey): travels with the player
 const winkSeen = () => ({...(store.get(WINKK(), null) || {}), ...(WINKS[SUBJ.id] || {})});
 // The winks shown on another device of the account (sync.js mergeSubject): the union, the earlier count kept (core.js
-// winkUnion).
+// SAVED_MERGE wink, winkUnion).
 function winkMerge(v) {
   let r;
   try {
@@ -1601,7 +1597,7 @@ function winkMerge(v) {
     return;
   }
   const s = store.get(WINKK(), null) || {},
-    m = winkUnion(s, r);
+    m = savedJoin(WINKK(), s, r);
   if (JSON.stringify(m) !== JSON.stringify(winkUnion(s))) store.set(WINKK(), m);
 }
 // Due from its answer count (winkAt) and winkGap answers after the last one shown, counted on the answer clock (model.js

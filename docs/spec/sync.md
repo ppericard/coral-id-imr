@@ -480,6 +480,15 @@ button reads "Start playing" and opens the photo quiz.
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.
 
+**The anonymous send queue is stored once** (REE-453, under REE-335). `reefid-anon-queue` (`sync.js` `ANONQ`) names
+the answers of `reefid-log0` still to send by their ids; an answer `reefid-log0` could not store is queued whole
+(`anonLog`, `anonPut`, read back by `anonQueue`). Until 2026-12-10 the queue, `reefid-anonq`, kept a second copy of
+every answer, so a long offline queue was stored twice. That key is moved in at start-up, and again whenever another tab
+still on the old app writes it, then removed (`anonQIn`). Every write of the queue and of `reefid-log0` is checked: a
+write the storage refuses (full) adds an Events line (`anonFail`), and the queue stays in the tab's memory, sent from
+there until a write succeeds. Sign-in adopts the answers of `reefid-log0` and those the queue holds whole (`anonJoin`).
+`tests/anonqueue.test.js`.
+
 **A known name asks first.** Players type only their first name, so two of them can pick the same name and code. When
 the sheet answers `found`, on every device (a fresh one too: everyone confirms the account once per device), the
 sign-in box (the card, the tour's step, the header button: all `bindSync()`) shows "Is it you? An account named X
@@ -548,6 +557,16 @@ click confirms when answers are unsent), so the next player starts empty and lef
 else's account.
 
 ## Saving and loading
+
+**One merge table.** How each saved key merges when two records of one person meet is one table, `core.js`
+`SAVED_MERGE` (`savedRule`, `savedJoin`), read by the devices' merge at a sync (`sync.js` `mergeSavedIn`), a sign-in
+to a known account (`signIn`) and the admin's merge of two accounts (`mergeUsers`): the achievements (both records:
+every achievement with its earliest date, the best run, the feats), the leaderboard choice (the newer by its time), the
+notices told, the first-launch records and the surprise cards met give one result on every path; where accounts and
+devices differ (the progress: different answers added up, or one history merged three ways; the quiz settings; the
+rules version) the table names each path's rule and why. `tests/savedmerge.test.js` fails when a key the app saves has
+no rule (REE-426; Pierre, 2026-12-10). The achievements merge on every path as the devices always have (`mergeAch`
+with `ACH_V`); how a merge treats records of other versions is a separate part (branch `claude/ach-versions-in-merge`).
 
 **Devices on one account.** Every change triggers a pull, a three-way merge (against `SYNC.base`), then a send. The app
 also pulls and merges, without writing, on start-up, when it comes back to the screen (30 s throttle) and when back
