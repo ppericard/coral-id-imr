@@ -795,11 +795,15 @@
       // pages' filter chips (admin.js fbar, origin); csrc, the sources of its Candidates swiper; todo, the sections of its
       // To do (admin.js renderTriage) besides those every subject has: rule (out of the presence rule), sa (share-alike),
       // poor (Featured but rated Poor), sug (the judging agent's suggestions), and photos (a subject with its own part of
-      // curation.json: its photo work as counts that open its pages, in All only).
+      // curation.json: its photo work as counts that open its pages, in All only). obs: its word for an observation, the
+      // one concept a colony is for the corals (rule L3), so the same word on every side; cell: what its photo caps
+      // count, the genus × view cells.
       admin: {
         cur: '',
         pages: null,
         todo: ['rule', 'sa', 'poor', 'sug'],
+        obs: 'Observations',
+        cell: 'genus × view cells',
         origins: [
           ['imr', ORG.lecture, ORG.short],
           ['own', 'Pierre', 'Pierre'],
@@ -1029,9 +1033,11 @@
           'analyses/learning/answer-log',
           'analyses/learning/stops'
         ],
-        // obs: its word for the observations a question's photos come from (Analyses › Difficulty › Pairs: the corals'
-        // Colonies, a question showing one colony's views).
+        // obs: its word for the observations a question's photos come from (Photo stats › Overview, Analyses › Difficulty ›
+        // Pairs, the Candidates' and Coverage's caps; one concept with the corals' colony, rule L3). cell: what its caps
+        // count, a species' target.
         obs: 'Observations',
+        cell: 'species',
         origins: [
           ['own', 'Pierre', 'Pierre'],
           ['dauin', 'iNat Dauin', 'Dauin'],
@@ -1251,6 +1257,7 @@
           'analyses/learning/stops'
         ],
         obs: 'Observations',
+        cell: 'species',
         origins: [
           ['own', 'Pierre', 'Pierre'],
           ['dauin', 'iNat Dauin', 'Dauin'],
@@ -4518,8 +4525,9 @@
   // by Newton's method under a prior N(0, FMT.SD^2), for a format with FMT.N answers or more; a format absent counts 0
   // (fmtOff). The logged e stays the app's expectation before the offset.
   const FMT = {N: 20, SD: 1};
-  function fmtOffsetsOf(rows) {
-    const trust = trustOf(rows),
+  // o: the options of eloReplay (ex, the players left out of the statistics).
+  function fmtOffsetsOf(rows, o) {
+    const trust = trustOf(rows, o && o.ex),
       by = {};
     rows.forEach(r => {
       const p = trust[r[0]] && r[2] ? fmtPoint(r[5], r[7], r[10], r[4]) : null;
@@ -4621,15 +4629,18 @@
     });
     return out;
   }
-  function levelMargin(rows) {
-    const {R} = eloReplay(rows || []);
+  function levelMargin(rows, o) {
+    const {R} = eloReplay(rows || [], null, o);
     return Object.fromEntries(Object.entries(R).map(([k, r]) => [k, r[2] > 0 ? 1.96 / Math.sqrt(r[2]) : Infinity]));
   }
   // Keyed by player (names lower-cased in the sheet, anonymous ids in the admin), with no prototype: a player named
-  // constructor or __proto__ is an entry like any other, never Object's member.
-  function trustOf(rows) {
+  // constructor or __proto__ is an entry like any other, never Object's member. ex (optional): the players and devices
+  // the admin left out of the statistics (Code.gs sxSet_, readAnswers excluded: their ids), never trusted, as the sheet
+  // counts them (stats_, statsFold_).
+  function trustOf(rows, ex) {
     const T = Object.create(null),
-      out = Object.create(null);
+      out = Object.create(null),
+      X = new Set(ex || []);
     rows.forEach(r => {
       if (!r[0]) return;
       const t = (T[r[0]] = T[r[0]] || [0, 0, 0, 0, 0]),
@@ -4642,7 +4653,7 @@
     });
     Object.keys(T).forEach(w => {
       const t = T[w];
-      out[w] = t[0] >= TRUST.N && (t[1] - t[2]) / Math.sqrt(t[3]) >= TRUST.Z;
+      out[w] = t[0] >= TRUST.N && (t[1] - t[2]) / Math.sqrt(t[3]) >= TRUST.Z && !X.has(w);
     });
     return out;
   }
@@ -4727,8 +4738,8 @@
   }
   // One answer: w the player's key, fs its photos, m its mode, nch its number of choices, rk the rank asked, ok, sec its
   // seconds (null when none), zm Enlarged (0, 1, null when not logged), L the player's rating before it, rt whether it
-  // rates the photos, wt its trust weight, inf its Fisher information ((1 - g) s (1 - s))^2 / (e (1 - e)). Code.gs
-  // statsStep_ and eloReplay.
+  // rates the photos, wt its trust weight, inf its Fisher information ((1 - g) s (1 - s))^2 / (e (1 - e)). Called by
+  // photoEloStep, the one step of the sheet (Code.gs statsStep_) and the admin's replay (eloReplay).
   function ptimeStep(T, {w, fs, m, nch, rk, ok, sec, zm, L, rt, wt, inf}) {
     const Zp = (T.Z[w] = T.Z[w] || {r: {}, e: [0, 0]}),
       len = fs.length,
@@ -4807,101 +4818,167 @@
     const o = photos && Object.prototype.hasOwnProperty.call(photos, f) ? photos[f] : null;
     return Array.isArray(o) && o.length >= 6 ? o[5] : 0;
   };
-  // Photo Elo replayed over the answer log (rows [id, time ms, genus shown, answered, right 0|1, mode, photos…]), as
-  // tools/sync/Code.gs stats_ does in the sheet: keep the two in step (tests/core.test.js compares them;
-  // docs/LEARNING.md "Photo memory"). Every answer moves the player's level; the photos and the memory offsets move on
-  // trusted players' answers only (trustOf), all against the same expectation, photo memory included. Returns the photo
-  // ratings P ([rating, weighed answers, weighed right, answers]), PG (each photo's genus: every photo of a question is
-  // of the genus shown, rule P4), the genus offsets G ([offset, weighed answers]), the player levels R ([level,
-  // answers, information]), mem (rounded as served) and memn (a question with several photos shares its answer between
-  // their buckets). on (optional, tools/abilityeval.js +P): called with each row and the time terms' state TM before
-  // the row moves them (ptimeTerm).
-  function eloReplay(rows, on) {
-    const P = {},
-      PG = {},
-      G = {},
-      R = Object.create(null), // by player, no prototype (trustOf)
-      H = {},
-      trust = trustOf(rows),
-      mem = MEM.PRIOR.slice(),
-      I = [0, 0, 0, 0],
-      N = [0, 0, 0, 0],
-      tau = MEM.N * infoAt(1, 4),
-      TM = ptimeNew(),
-      sig = x => 1 / (1 + Math.exp(-x));
+  // The photo Elo, one answer at a time: the one step of the sheet's pooled statistics (Code.gs statsStep_, folded over
+  // the whole log by stats_ and a few rows at a time by statsFold_; served as ?stats=1 photos, gd, mem, memn) and of the
+  // admin's and the tools' replay (eloReplay, below), so the two can never disagree (REE-427; Pierre, 2026-12-10 06:39:
+  // one module per rule). docs/LEARNING.md "Hierarchical photo Elo" and "Photo memory".
+  // The state (photoEloNew; the sheet's fold keeps the same fields in its snapshot, so they are plain numbers and maps,
+  // none with a prototype): P per photo its residual [rating, weighed answers, weighed right, answers]; PG per photo the
+  // unit whose offset its served difficulty holds; G per unit its offset [offset, weighed answers]; R per player [level,
+  // answers, information about the level]; H per player and photo the player's memory of it as its bucket (memBucket:
+  // new 0, shown never right 1, right once 2, right twice or more 3); mem the memory offsets, I and N the information and
+  // the answers behind each; tm the photos' time terms (ptimeNew).
+  const photoEloNew = () => ({
+    P: Object.create(null),
+    PG: Object.create(null),
+    G: Object.create(null),
+    R: Object.create(null),
+    H: Object.create(null),
+    mem: MEM.PRIOR.slice(),
+    I: [0, 0, 0, 0],
+    N: [0, 0, 0, 0],
+    tm: ptimeNew()
+  });
+  // One answer with photos, in time order. a: {w the player's key, g the unit shown, ok right 0|1, m the mode, fs its
+  // photos (at least one), ch the units offered (space-separated), rk the rank asked, sec its seconds (null when none),
+  // zm Enlarged (0, 1, null when not logged)}. tr: its player rates the photos (trusted: trustOf, Code.gs trusted_; a
+  // player left out of the statistics never is). chk (optional): the check that its photos are of the unit shown
+  // (Code.gs photoCheck_, given the unit and the photos): 'other' flags the answer, a check that fails flags nothing.
+  // The answer rates (rt) when its player does and it is not flagged. P(right) = g + (1 - g) sig(level - difficulty -
+  // memory): g the guess rate (guessOf), the difficulty the unit's offset plus the mean of the photos' residuals, +0.5
+  // when one view is shown alone (app.js PICKD.SINGLE), the memory the mean of the player's offsets for these photos
+  // (memFam). Every answer moves its player's level (by 0.6 / (1 + answers / 40) times the surprise), its information
+  // and memory of the photos, and the time terms' player habits; only an answer that rates moves the photos (weighed n /
+  // (n + PHOTO_W.N) after n answers of its player), the unit's offset (GENUS_K) and the memory offsets (a Newton step
+  // under the prior MEM.PRIOR), makes a unit offset and gives its photos their unit (PG). Any other names a photo's unit
+  // only while no answer that rates has (a photo nobody rated, served at weight 0): an untrusted, left-out or flagged
+  // answer moves no photo's difficulty, adds no offset and takes no photo to its unit. Returns whether it was flagged.
+  function photoEloStep(S, a, tr, chk) {
+    const {w, g: sg, ok, m, fs, ch} = a;
+    let pk = true;
+    if (tr && chk)
+      try {
+        pk = chk(sg, fs) !== 'other';
+      } catch (e) {} // a check that fails flags nothing
+    const P = S.P,
+      PG = S.PG,
+      sig = x => 1 / (1 + Math.exp(-x)),
+      g = guessOf(m, ch),
+      ra = (S.R[w] = S.R[w] || [PLAYER0, 0, 0]);
+    const rt = tr && pk,
+      go = rt ? (S.G[sg] = S.G[sg] || [0, 0]) : S.G[sg] || [0, 0], // the unit's offset, shared by its photos
+      ph = fs.map(f => ((rt || !(f in PG)) && (PG[f] = sg), (P[f] = P[f] || [0, 0, 0, 0]))),
+      b = go[0] + ph.reduce((t, p) => t + p[0], 0) / ph.length + (ph.length === 1 ? 0.5 : 0);
+    // One expectation for the photos and the player, with the player's memory of these photos.
+    const Hw = (S.H[w] = S.H[w] || Object.create(null)),
+      hb = fs.map(f => Hw[f] || 0),
+      mem = S.mem;
+    const s = sig(ra[0] - b - hb.reduce((t, k) => t + mem[k], 0) / hb.length),
+      e = g + (1 - g) * s,
+      d = ok - e,
+      n = ra[1],
+      inf = ((1 - g) * s * (1 - s)) ** 2 / Math.max(1e-6, e * (1 - e));
+    // The photos' time terms, before the player's level moves.
+    ptimeStep(S.tm, {
+      w,
+      fs,
+      m,
+      nch: String(ch || '')
+        .split(/\s+/)
+        .filter(Boolean).length,
+      rk: a.rk,
+      ok,
+      sec: a.sec,
+      zm: a.zm,
+      L: ra[0],
+      rt,
+      wt: n / (n + PHOTO_W.N),
+      inf
+    });
+    if (rt) {
+      const wt = n / (n + PHOTO_W.N),
+        D = (1 - g) * s * (1 - s),
+        v = Math.max(1e-6, e * (1 - e)),
+        A = [0, 0, 0, 0],
+        tau = MEM.N * infoAt(1, 4);
+      // Counts are weighed too: they damp later steps and tell the app how sure the rating is (model.js photoDiff).
+      ph.forEach(p => {
+        p[0] -= (0.8 / (1 + p[2] / 10) / ph.length) * d * wt;
+        p[2] += wt;
+        p[1] += ok * wt;
+        p[3]++;
+      });
+      go[0] -= (GENUS_K / (1 + go[1] / 10)) * d * wt;
+      go[1] += wt;
+      hb.forEach(k => (A[k] += 1 / hb.length));
+      for (let j = 1; j < 4; j++)
+        if (A[j]) {
+          S.I[j] += (wt * (D * A[j]) ** 2) / v;
+          mem[j] -= (wt * d * D * A[j]) / v / (tau + S.I[j]);
+          S.N[j] += A[j];
+        }
+      S.N[0] += A[0];
+    }
+    // Fisher information about the level from this answer, on the same model as the level's step (levelMargin).
+    ra[2] = (ra[2] || 0) + inf;
+    ra[0] += (0.6 / (1 + n / 40)) * d;
+    ra[1]++;
+    // The memory of each photo shown, in turn: new or shown never right becomes right once or shown never right, right
+    // once becomes right twice or more on a right answer.
+    fs.forEach(f => {
+      const k = Hw[f] || 0;
+      Hw[f] = ok ? (k >= 2 ? 3 : 2) : k || 1;
+    });
+    return !pk;
+  }
+  // The photo Elo replayed over the answer log (readAnswers rows [id, time ms, unit shown, answered, right 0|1, mode,
+  // photos, …, choices 10, …, seconds 12, enlarged 13, …, rank asked 18]), oldest first, through photoEloStep: what the
+  // sheet serves from the same answers (tests/core.test.js compares them). An answer without photos moves nothing.
+  // Returns the state's P, PG, G, R, the time terms TM, mem (rounded as served) and memn (a question with several photos
+  // shares its answer between their buckets). on (optional, tools/abilityeval.js +P): called with each row and TM before
+  // the row moves them (ptimeTerm). o (optional): ex, the ids left out of the statistics (readAnswers excluded; trustOf);
+  // chk, the photo check (photoEloStep). Without them, nobody is left out and no photo is flagged.
+  function eloReplay(rows, on, o) {
+    o = o || {};
+    const S = photoEloNew(),
+      trust = trustOf(rows, o.ex);
     rows
       .slice()
       .sort((a, b) => a[1] - b[1])
       .forEach(r => {
-        const fs = r[6].split(/\s+/).filter(Boolean);
+        const fs = String(r[6] || '')
+          .split(/\s+/)
+          .filter(Boolean);
         if (!r[0] || !fs.length) return;
-        const ok = r[4] ? 1 : 0,
-          g = guessOf(r[5], r[10]),
-          ra = (R[r[0]] = R[r[0]] || [PLAYER0, 0]);
-        const gs = String(r[2] || ''),
-          go = (G[gs] = G[gs] || [0, 0]),
-          ph = fs.map(f => ((PG[f] = gs), (P[f] = P[f] || [0, 0, 0, 0]))),
-          b = go[0] + ph.reduce((t, p) => t + p[0], 0) / ph.length + (ph.length === 1 ? 0.5 : 0);
-        const hs = fs.map(f => (H[r[0] + '|' + f] = H[r[0] + '|' + f] || [0, 0])),
-          s = sig(ra[0] - b - memFam(hs, mem)),
-          e = g + (1 - g) * s,
-          d = ok - e,
-          n = ra[1];
-        if (on) on(r, TM);
-        ptimeStep(TM, {
+        if (on) on(r, S.tm);
+        const a = {
           w: r[0],
-          fs,
+          g: String(r[2] || ''),
+          ok: r[4] ? 1 : 0,
           m: r[5],
-          nch: String(r[10] || '')
-            .split(/\s+/)
-            .filter(Boolean).length,
+          fs,
+          ch: r[10],
           rk: String(r[18] || ''),
-          ok,
           sec: typeof r[12] === 'number' && isFinite(r[12]) ? r[12] : null,
-          zm: r[13] === 0 || r[13] === 1 ? r[13] : null,
-          L: ra[0],
-          rt: !!trust[r[0]],
-          wt: n / (n + PHOTO_W.N),
-          inf: ((1 - g) * s * (1 - s)) ** 2 / Math.max(1e-6, e * (1 - e))
-        });
-        if (trust[r[0]]) {
-          const w = n / (n + PHOTO_W.N),
-            D = (1 - g) * s * (1 - s),
-            v = Math.max(1e-6, e * (1 - e)),
-            A = [0, 0, 0, 0];
-          ph.forEach(p => {
-            p[0] -= (0.8 / (1 + p[2] / 10) / ph.length) * d * w;
-            p[2] += w;
-            p[1] += ok * w;
-            p[3]++;
-          });
-          go[0] -= (GENUS_K / (1 + go[1] / 10)) * d * w;
-          go[1] += w;
-          hs.forEach(h => (A[memBucket(h)] += 1 / hs.length));
-          for (let j = 1; j < 4; j++)
-            if (A[j]) {
-              I[j] += (w * (D * A[j]) ** 2) / v;
-              mem[j] -= (w * d * D * A[j]) / v / (tau + I[j]);
-              N[j] += A[j];
-            }
-          N[0] += A[0];
-        }
-        // Fisher information about the level from this answer, on the same model as the level's step (levelMargin).
-        ra[2] = (ra[2] || 0) + ((1 - g) * s * (1 - s)) ** 2 / Math.max(1e-6, e * (1 - e));
-        ra[0] += (0.6 / (1 + n / 40)) * d;
-        ra[1]++;
-        hs.forEach(h => {
-          h[0]++;
-          h[1] += ok;
-        });
+          zm: r[13] === 0 || r[13] === 1 ? r[13] : null
+        };
+        photoEloStep(S, a, !!trust[r[0]], o.chk);
       });
-    return {P, PG, G, R, TM, mem: mem.map(x => Math.round(x * 100) / 100), memn: N.map(x => Math.round(x * 10) / 10)};
+    return {
+      P: S.P,
+      PG: S.PG,
+      G: S.G,
+      R: S.R,
+      TM: S.tm,
+      mem: S.mem.map(x => Math.round(x * 100) / 100),
+      memn: S.N.map(x => Math.round(x * 10) / 10)
+    };
   }
-  // The photos' time terms from the answer log (ptimeOut), as Code.gs ?stats=1 appends them to photos.
-  const photoTimeOf = rows => ptimeOut(eloReplay(rows).TM);
+  // The photos' time terms from the answer log (ptimeOut), as Code.gs ?stats=1 appends them to photos. o: eloReplay's.
+  const photoTimeOf = (rows, o) => ptimeOut(eloReplay(rows, null, o).TM);
   // The photo memory offsets estimated from the answer log, as Code.gs ?stats=1 mem and memn.
-  function photoMemOf(rows) {
-    const {mem, memn} = eloReplay(rows);
+  function photoMemOf(rows, o) {
+    const {mem, memn} = eloReplay(rows, null, o);
     return {mem, memn};
   }
   // Progress saved before the photo memory, recalculated once and silently (docs/LEARNING.md "Photo memory", Saved
@@ -4939,14 +5016,15 @@
   }
   // The photo ratings as Code.gs ?stats=1 photos: [difficulty (genus offset + residual), weighed answers, weighed right,
   // answers, the unit whose offset is in the difficulty (model.js photoDiff swaps it for the unit asked)], and a photo with
-  // a time term its three numbers after them (ptimeInto).
-  function eloOf(rows) {
-    const {P, PG, G, TM} = eloReplay(rows);
+  // a time term its three numbers after them (ptimeInto). A photo nobody rated under a unit nobody rated: its residual
+  // alone (Code.gs statsOut_). o: eloReplay's.
+  function eloOf(rows, o) {
+    const {P, PG, G, TM} = eloReplay(rows, null, o);
     const out = {};
     Object.keys(P).forEach(
       f =>
         (out[f] = [
-          Math.round((G[PG[f]][0] + P[f][0]) * 100) / 100,
+          Math.round(((G[PG[f]] || [0])[0] + P[f][0]) * 100) / 100,
           Math.round(P[f][2] * 10) / 10,
           Math.round(P[f][1] * 10) / 10,
           P[f][3],
@@ -4955,9 +5033,10 @@
     );
     return ptimeInto(out, TM);
   }
-  // The genus offsets as Code.gs ?stats=1 gd: {genus: [offset, weighed answers]}.
-  function genusOffsetsOf(rows) {
-    const {G} = eloReplay(rows);
+  // The genus offsets as Code.gs ?stats=1 gd: {genus: [offset, weighed answers]}, the units an answer that rates showed.
+  // o: eloReplay's.
+  function genusOffsetsOf(rows, o) {
+    const {G} = eloReplay(rows, null, o);
     return Object.fromEntries(Object.entries(G).map(([n, o]) => [n, [Math.round(o[0] * 100) / 100, Math.round(o[1] * 10) / 10]]));
   }
 
@@ -4988,8 +5067,9 @@
   // Same counts as Code.gs stats_ conf (tests check it). dir["shown|other"] = [offered, answered] keeps the direction,
   // from the choices only. old["shown|answered"] = mix-ups logged without their choices: the oldest rows (they can't be
   // turned into a rate, only counted) and the typed ones (also in pair; admin.js noChoiceMixups tells the two apart).
-  function confusionOf(rows) {
-    const trust = trustOf(rows);
+  // o: eloReplay's (ex: the players left out of the statistics count no pair, as in the sheet).
+  function confusionOf(rows, o) {
+    const trust = trustOf(rows, o && o.ex);
     rows = rows.filter(r => trust[r[0]]); // trusted players only, as Code.gs stats_
     const pair = {},
       dir = {},
@@ -10694,6 +10774,8 @@
     ptimeQ,
     ptimeAt,
     ptimeTerm,
+    photoEloNew,
+    photoEloStep,
     eloReplay,
     photoTimeOf,
     memRecalc,

@@ -131,8 +131,8 @@ a guess.
 <http://localhost:8000/admin.html?demo>: every page works on made-up players, answers and reports (`admin-demo.js`
 answers the sync script and GitHub calls in memory; nothing is sent, Publish is kept in memory, its storage keys are
 prefixed `demo:`). Use it for screenshots and to test an admin change; when you change a sync reply or an admin call,
-keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js` (every `tests/*.test.js` under `node --test`, in the
-machine slot: rule W24; Node only, no npm) and the Playwright
+keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js --changed` (the `tests/*.test.js` that cover your change, before a push: rule W14;
+`node tests/run.js` runs every one under `node --test`, in the machine slot: rule W24; Node only, no npm) and the Playwright
 smokes (`tests/*.smoke.js`; CI installs Playwright with `npm ci` from the lockfile in `tools/ci`, in a temporary folder: never add
 a `package.json`, except with a lockfile for the CI tools in a tools folder, which must not stop them from being updated:
 Dependabot watches it, W9); add a case when
@@ -191,15 +191,23 @@ reformatting commits (`git config blame.ignoreRevsFile .git-blame-ignore-revs` o
 **The fast tier before each push, the full tier on CI.** Several agent sessions share one machine, and running every
 smoke on every push loaded it until fixed timeouts failed; CI runs everything on the merge train, each smoke on its own runner,
 and reports every failing one. Locally, run what your change can break, once:
-- **Fast tier, before each push** (about 1-2 min): `npx --yes prettier@3.10.2 --check` on the changed `.js`/`.css`;
+- **Fast tier, before each push**: `npx --yes prettier@3.10.2 --check` on the changed `.js`/`.css`;
   `node --check` on the changed JS; `python3 tools/check_versions.py` (consistency, and the sheet's changes file: never
   bump a number, rules W15 and D3);
   `python3 tools/datajson.py --check`; `python3 tools/sync_core.py --check`; `python3 tools/sync_gs.py --check`;
-  `node tests/run.js` (rule W24) **without
-  the slow statistical tests tagged `slow`** (CI and the merge train run them); then **the one smoke part your change
-  touches** (below). Docs-only changes: no smoke.
-- **Full tier**: CI on the PR (Checks and `answer cost`; the browser matrix on the train only, rule W12) and on the merge
-  train (rule W26). Run every smoke
+  then **`node tests/run.js --changed`**: only the unit test files that cover what your branch changes against
+  `origin/main` (`tests/changed.js`: a test covers a source it requires, reads with `fs.readFileSync` directly or through
+  a helper such as `block()`, `tests/kept.js` or a vm loader, or names in a list of files it loads; a changed helper
+  under `tests/` selects its users, a changed `core/*.js` part the tests of the generated `core.js`, a docs-only change
+  nothing), never the slow tests tagged `slow`, and it prints how many of the test files it ran. A handful run one at
+  a time without the machine slot, which is for heavy runs (rule W24). **No full unit run locally: GitHub runs the
+  whole suite on the PR and on the merge train.** `node tests/changed.js [files]` lists the selection alone. It is a
+  local shortcut with **known blind spots**, which CI's full run backs up and nobody chases: a Python module loaded
+  through `python3 -c "import x"`, a test that lists a directory (`readdirSync`), a file named only in a template
+  string (`${dir}/${name}.js`). Then
+  **the one smoke part your change touches** (below). Docs-only changes: no smoke, and no unit test.
+- **Full tier**: CI on the PR (Checks, the unit tests, and `answer cost`; the browser matrix on the train only, rule W12)
+  and on the merge train (rule W26). Run the whole unit suite or every smoke
   locally only when CI is down. After a big interface change, the
   brand-new-player replay of rule W17 stays a separate manual step.
 - **Which smoke part**: `admin*.js`, `admin.css`, `admin.html`, `autosort.js`, `analysis.js` →
@@ -230,7 +238,9 @@ and reports every failing one. Locally, run what your change can break, once:
   run two smokes at once from one session; `SMOKE_SLOTS=n` raises the cap (the integrator's heavy runs only), CI ignores it.
 
 *Source:* test-suite review, 2026-11-04, approved by Pierre; the docs-only and train runs, Pierre, 2026-11-08 (Q305); the
-`slow` tests out of the fast tier, 2026-11-19 (Q414).
+`slow` tests out of the fast tier, 2026-11-19 (Q414); the fast tier runs only the unit tests the change touches, no
+full run locally, Pierre, 2026-12-10 18:58 (REE-465, REE-464: «le fait qu'un agent ne lancerait que les fichiers de test
+de ce qu'il a touché, c'était censé être la règle depuis quasiment un mois»), applying «run what your change can break, once».
 
 ### W15
 
@@ -357,8 +367,8 @@ by `tests/slot.js`. Every branch starts from
 **worktree of its own** (`.claude/worktrees/<name>`), sparse when it does not need the photos (`git sparse-checkout set --no-cone '/*' '!/img/'`: the disk is small): link `img` to
 the main checkout only to run a test, never stage it, stage files by name, and remove the worktree when the work is
 merged. **One Playwright smoke at a time on the machine** (`tests/slot.js`; one slot by default),
-only the part your change touches (rule W14), one unit-test run at a time (`node tests/run.js`, rule W24), CI for the full
-runs. One open PR per
+only the part your change touches (rule W14), the unit tests your change covers (`node tests/run.js --changed`, rule W14),
+never the full suite (`node tests/run.js`, one at a time, rule W24), CI for the full runs. One open PR per
 agent. The stash is shared by every worktree: never `git stash pop` blindly (push with a unique message, apply by SHA).
 Who merges: AGENTS.md "Working mode" (the integrator, never a subagent).
 *Source:* 2026-11-04; launch at once, Pierre, 2026-11-05; no stacked PRs, 2026-11-09; one PR per agent, 2026-11-19; the
@@ -380,8 +390,10 @@ title=… -f head=… -f base=main -F body=@file`; ready for review: `.../pulls/
 Many agents share one 4-core machine with a small disk: a load near 16 brought it down and killed every agent on it.
 `tests/slot.js` is the one lock, automatic and a no-op on CI (`CI` set):
 - **A full unit-test run: `node tests/run.js`** (`node --test` options pass through, e.g. `--test-name-pattern=merge`;
-  files given replace the default), never a bare `node --test tests/*.test.js`. One file stays unlocked, for the fast
-  loop: `node --test tests/x.test.js`.
+  files given replace the default), never a bare `node --test tests/*.test.js`; an agent does not start one before a push
+  (rule W14). One file stays unlocked, for the fast
+  loop: `node --test tests/x.test.js`. **`node tests/run.js --changed`** runs the files covering the change one at a time
+  without the slot when there are few (up to 8) and none slow, and through the slot as one run when there are more.
 - **Playwright**: every launch takes a slot first: a smoke through `tests/calm.js` (its `chromium.launch` takes it) or
   `await require('./slot.js')(name)`, a Playwright tool the same way (`tools/learnsim.js`, `tools/perf.js`,
   `tools/rtprep.js`, `tools/og/make_og.js`). `tests/slot.test.js` fails on a launch in `tests/` or `tools/` without it.

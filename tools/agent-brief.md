@@ -22,7 +22,9 @@ the issue's Agent notes, never retyped here. A new line for every agent goes int
   same sensitive file, whoever opened them (rule W27). A PR that waits only for Pierre does not hold its files, unless
   your work depends on its code.
 - Run the fast tier and the one smoke part your change touches before each push (rule W14); a docs-only change runs no
-  smoke. A heavy run takes the machine slot (rule W24). Format with Prettier 3.10.2 (rule W13).
+  smoke. The fast tier is the format and version checks, then `node tests/run.js --changed`: only the unit tests that
+  cover what you changed, and no full unit run locally (`node tests/run.js` is for CI): GitHub runs the whole suite on
+  the PR and the train. A heavy run takes the machine slot (rule W24). Format with Prettier 3.10.2 (rule W13).
 - Never edit a version number (rule W15) or the sheet's `VERSION` (rule D3), never write `curation.json` (rule A1) or the
   sheet, and never reach the real sheet from a test (rule D1).
 - Claude Code sessions: edit files with the Edit and Write tools, run a script by name. A refused command is reported,
