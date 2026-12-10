@@ -496,7 +496,8 @@ const server = http.createServer((req, res) => {
             fails.push(`selection record of answer ${i} (${a.m}): planned ${r.pp}, scored ${r.pd}`);
           if (r.r === 'again' ? !(r.wa >= CONTRAST.GAP) : 'wa' in r)
             fails.push(`selection record of answer ${i} (${a.m}): the waiting age ${r.wa} on route ${r.r}`);
-          if (r.r !== 'draw' && (r.sa || r.sb || r.pl))
+          // (pl comes with the offers' marks on every record with o: model.js offerMarks)
+          if (r.r !== 'draw' && (r.sa || r.sb || (r.pl && !r.o)))
             fails.push(`selection record of answer ${i} (${a.m}): shadow choices on route ${r.r}`);
           // The bracket served (model.js SERVE, quiz.js brkServe; docs/LEARNING.md "The bracket"): the ordinary draw, an
           // Again and a duel slipped in carry their offers' chances (of, the first the one draw's own), the chance served
