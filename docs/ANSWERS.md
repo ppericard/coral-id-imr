@@ -3100,6 +3100,14 @@ his remarks that answer no question are left out (the report keeps them).
   Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
   answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
   `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).
+- **07:59, a bare cross that only closes or hides is normal (admin; narrows the 05:55 answer).** On #1868's result:
+  «tu es allé un peu trop loin … les croix sans texte, pour ce qui est de fermer des panneaux, bah, c'est juste normal.
+  Masquer des notes, c'est juste normal … c'est la croix qui est utilisée pour prendre une décision, pour déclencher une
+  décision, pour stocker une information, ça c'est un problème». Decides: the help's Close and the Groups note's Dismiss
+  are × again (their `aria-label`s kept); Remove stays a labelled button on the photo card, on a group chip (player bar
+  and member) and on a right. Rule A2 and the smoke's `crossOnly` cover only crosses that decide or store. Applied:
+  docs/rules/admin.md A2, docs/spec/admin-photos.md, `admin.js` `toggleHelp`, `gNoteHtml`, `admin.css` `.adm-help`;
+  `tests/admin.smoke.js` `crossOnly`; [the record](decisions/2026-12-10-admin-close-cross.md) (#1880).
 - **06:57, the admin's merge of two accounts keeps both accounts' achievements (REE-426).** The audit (REE-421, area 2)
   found that the admin merge (`core.js` `mergeUsers`) kept the achievement record of the account kept whole, so an
   account with a best run of 30, On a roll, Unstoppable and Sharp eye merged into one with a best run of 4 lost them,
