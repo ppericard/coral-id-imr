@@ -143,7 +143,10 @@ with what is on screen, never as a bare timeout; a check of one format asserts t
 fails on a smoke line that names a quiz answer control or answers with a number key itself (a deliberate one, a read of
 the choices or a check of one format, says `answer.js: <why>` on or above its line) and on an answer control in `app.js`
 `qAnswers` the helper does not know. Pure logic
-shared by app and admin (curation merge, progress merge, photo Elo) lives in `core.js` so it can be tested. Every PR runs
+shared by app and admin (curation merge, progress merge, photo Elo) lives in `core.js` so it can be tested. **One
+module, one test suite**: a rule is tested once, at its one home; a test imports the code it checks and never copies
+it; a parity test between two copies of a rule goes in the PR that removes the copy. `tests/onehome.test.js` names each
+rule's one home and fails on a new copy (a Python tool calls the home through `tools/corecall.py`). Every PR runs
 `.github/workflows/checks.yml` (JS syntax, tests in two shards, JSON, `data.json` layout, Python, versions); so does
 `main` after each Candidate photos run, for the Publish and the bot's refill that no train tests (REE-281).
 `.github/workflows/smokes.yml` holds the browser matrix, each Playwright smoke in its own parallel job `smoke (<name>)`
@@ -166,7 +169,9 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
 overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
-empêche de les mettre à jour toutefois», #1748).
+empêche de les mettre à jour toutefois», #1748); one module, one test suite, Pierre, 2026-12-10 07:59 (REE-421, in
+approving its step 0, paraphrased in its work list: the tests deduplicated with the code, the parity tests between
+copies going with the copies; one module per rule, «quel que soit finalement le langage», 06:39).
 
 ### W13
 

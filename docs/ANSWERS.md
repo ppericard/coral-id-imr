@@ -3100,3 +3100,12 @@ his remarks that answer no question are left out (the report keeps them).
   Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
   answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
   `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).
+- **07:59, one module, one test suite (REE-421 step 0).** (paraphrase, from REE-421's work list) In approving the plan's
+  step 0, he asked that the tests be deduplicated with the code: one module, one test suite, the parity tests between
+  copies going with the copies. Decides: a rule is tested once, at its one home; a parity test between copies goes in
+  the PR that removes the copy. Applied: docs/rules/ship.md W12; `tests/onehome.test.js` (REE-425).
+- **08:58, the language of one module per rule (REE-421).** On the integrator's options for a rule the Python tools and
+  the JS code both apply ((a) the Python tools call the JS module through a Node entry point now; (b) the tools that are
+  mostly rule logic ported to Node over time; (c) rules as data, for simple tables only), with (a) then (b) recommended:
+  «ok». Decides: (a) now, then (b) over time; a Python tool calls the shared JS rule rather than a Python copy. Applied:
+  docs/spec/tools.md `core_cli.js`, `corecall.py`; `tests/onehome.test.js` (REE-425).
