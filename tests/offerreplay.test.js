@@ -121,7 +121,73 @@ for (const subject of ['coral', 'fish']) {
     // the same answer rebuilt again after those: unchanged (nothing kept from another answer's inputs)
     assert.ok(OR.rebuild(S, a.s, {...store, P: a.inputs.P}).same);
     // an input not kept: said, never guessed
-    assert.deepStrictEqual(OR.rebuild(S, {...a.s, ps: 'zzzzzz'}, {...store, P: a.inputs.P}).missing, ['ps']);
+    const nk = OR.rebuild(S, {...a.s, ps: 'zzzzzz'}, {...store, P: a.inputs.P});
+    assert.deepStrictEqual([nk.missing, nk.same, nk.replayable], [['ps'], null, false]);
+    // A comeback's question (Codex on #1875): its offers read each unit's recall at the device's clock (quiz.js answer
+    // passes model.js recallAt), which moves them, and no mark holds that clock: such a record is not replayable (never
+    // a difference), the missing mark named. By its route, or by its mode's |c (a comeback's exam question).
+    const R0 = A.F.wholeOffers({at: A.F.answersSoFar(), play: A.pool, M: MODEL}).rec,
+      R4 = A.F.wholeOffers({at: A.F.answersSoFar(), play: A.pool, M: MODEL, R: () => 0.4}).rec;
+    assert.strictEqual(R0, a.s.o);
+    assert.notStrictEqual(R4, R0, 'a recall of 0.4 moves the offers');
+    for (const [s, m] of [
+      [{...a.s, r: 'comeback'}, undefined],
+      [{...a.s, r: 'exam'}, 'quiz|c|x'],
+      [{...a.s, r: 'comeback', o: R4}, 'quiz|c']
+    ]) {
+      const r = OR.rebuild(S, s, {...store, P: a.inputs.P}, {m});
+      assert.deepStrictEqual([r.same, r.replayable, r.missing], [null, false, [OR.COMEBACK_MARK]]);
+    }
+    // a draw's mode without |c (a k-suffix with a c in it is not one) is replayed as before
+    assert.ok(OR.rebuild(S, a.s, {...store, P: a.inputs.P}, {m: 'quiz|k3'}).same);
+  });
+}
+
+// The replay of real rows runs on the app's own photo difficulty (Codex on #1875): model.js photoDiff reading the pooled
+// statistics the record's ps restores, and each photo's committed judged ease, never the rated world's simulated truth
+// (its app 'truth' overrides photoDiff, and it draws the fish photos' ease). A record made on that engine is rebuilt from
+// its marks; a photo's statistics move its difficulty there, and not in the rated world's truth.
+for (const subject of ['coral', 'fish']) {
+  test(`${subject}: the replay's engine is the app's own photo difficulty, the committed judged ease`, () => {
+    const E = OR.engineOf(subject),
+      T = RW.engine(RW.unitsOf(subject), RW.world(RW.unitsOf(subject), 3), {app: 'truth', seed: 1}),
+      n = E.ctx.pool()[0],
+      p = Object.values(E.G[n].views).flat()[0],
+      d = ctx => vm.runInContext('photoDiff', ctx)(n, p),
+      set = (ctx, x) => vm.runInContext(`PSTAT = ${JSON.stringify(x)}; GDIFF = {};`, ctx);
+    const e0 = d(E.ctx),
+      t0 = d(T.ctx);
+    set(E.ctx, {[p.f]: [2.5, 400, 100]});
+    set(T.ctx, {[p.f]: [2.5, 400, 100]});
+    assert.ok(d(E.ctx) > e0 + 1, `the app's own: ${e0} then ${d(E.ctx)}`);
+    assert.strictEqual(d(T.ctx), t0, "the rated world's truth reads no statistics");
+    set(E.ctx, {});
+    // each photo's judged ease the committed one (the fish's; the corals' have none)
+    const U = RW.unitsOf(subject);
+    for (const m of Object.keys(E.G).slice(0, 40)) {
+      const own = new Map(
+        Object.values(U.views(m) || {})
+          .flat()
+          .map(q => [q.f, q.e])
+      );
+      Object.values(E.G[m].views)
+        .flat()
+        .forEach(q => assert.strictEqual(q.e, own.get(q.f), `${m} ${q.f}`));
+    }
+    // a device on that engine, no state model (today's prediction, which reads the photo difficulty), rebuilt by another
+    const D = OR.engineOf(subject),
+      S = OR.engineOf(subject),
+      first = D.ctx.pool().slice(0, 10);
+    vm.runInContext('introAdd', D.ctx)(first, true);
+    D.ctx.P['~level'] = {ok: 40, ko: 10, th: 0.4};
+    first.forEach((u, i) => (D.ctx.P[u] = {ok: 3 + i, ko: 2, th: -0.5 + 0.2 * i, h: '10110', ps: {}}));
+    set(D.ctx, {[Object.values(D.G[first[0]].views).flat()[0].f]: [1.7, 300, 90]});
+    const F = vm.runInContext('({wholeOffers, selRec, answersSoFar})', D.ctx),
+      W = F.wholeOffers({at: F.answersSoFar(), play: D.ctx.pool(), M: null}),
+      s = C.selCheck(JSON.parse(JSON.stringify(F.selRec({v: 4, r: 'draw', ...W.marks, o: W.rec})))),
+      store = OR.keep({play: {}, met: {}, stats: {}, models: {}}, s, OR.inputsOf(D, D.ctx.pool(), null)),
+      r = OR.rebuild(S, s, {...store, P: OR.inputsOf(D, D.ctx.pool(), null).P});
+    assert.ok(r.same, `rebuilt\n${r.rec}\nlogged\n${r.logged}`);
   });
 }
 

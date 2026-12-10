@@ -20,8 +20,9 @@
 //
 //   node tools/studies/ree395/offerreplay.js <answer.json> <inputs.json> [coral|fish|seaslug]
 //
-// answer.json: {s: the record}; inputs.json as above. Runs the rated world's engine of the subject (tools/ratedworld.js,
-// the committed units) and prints {same, rec, logged, marks: each mark rebuilt and whether it is the logged one}.
+// answer.json: {s: the record, m: its mode, id: the player's id}; inputs.json as above. Runs engineOf (the committed
+// units with the app's own photo difficulty) and prints {same, replayable, rec, logged, marks: each mark rebuilt and the
+// logged one}; a comeback's answer, or one whose input is not kept, is not replayable (same null, missing says what).
 const vm = require('vm');
 const C = require('../../../core.js');
 
@@ -53,16 +54,25 @@ function keep(store, s, inp) {
 }
 // The offers rebuilt on engine E from the logged record s and the kept inputs (P the records before the answer): {same: the
 // rebuilt o is the logged one, rec, logged, marks: {mark: [rebuilt, logged]}, missing: the marks with no kept input}.
-function rebuild(E, s, inputs) {
+// m: the answer's mode as logged (its Mode column), when given.
+// Not replayable (same null, never false: nothing was compared): a comeback's question (route comeback, or a mode with
+// |c), whose offers read the recall of each unit at the moment they were made (quiz.js answer: model.js recallAt, at the
+// device's clock), which no mark holds: the answer's logged time is read at another moment, and a recall rounded into a
+// chance can move by it. The mark that would make it replayable, the clock the offers read (a follow-up, Pierre's call:
+// marks only for now, 2026-12-10), is named in missing. Likewise an input not kept.
+const COMEBACK_MARK = 'the clock the offers read (a comeback recall: model.js recallAt)';
+const comeback = (rec, m) => rec.r === 'comeback' || (typeof m === 'string' && m.split('|').includes('c'));
+function rebuild(E, s, inputs, {m} = {}) {
   const rec = C.selCheck(s);
-  if (!rec || !rec.o) return {same: false, why: 'no record with o'};
+  if (!rec || !rec.o) return {same: null, replayable: false, why: 'no record with o'};
+  if (comeback(rec, m)) return {same: null, replayable: false, why: 'comeback', missing: [COMEBACK_MARK]};
   const missing = [
     !inputs.play[rec.pl] && 'pl',
     !inputs.met[rec.mt] && 'mt',
     !inputs.stats[rec.ps] && 'ps',
     rec.md && !inputs.models[rec.md] && 'md'
   ].filter(Boolean);
-  if (missing.length) return {same: false, missing};
+  if (missing.length) return {same: null, replayable: false, why: 'an input not kept', missing};
   const ctx = E.ctx,
     st = inputs.stats[rec.ps],
     met = inputs.met[rec.mt];
@@ -85,14 +95,37 @@ function rebuild(E, s, inputs) {
     M = rec.md ? into(ctx, inputs.models[rec.md]) : null,
     W = F.wholeOffers({at: F.answersSoFar(), play, M}),
     marks = Object.fromEntries(MARKS.map(k => [k, [W && W.marks[k] !== '' ? W.marks[k] : undefined, rec[k]]]));
-  return {same: !!W && W.rec === rec.o, rec: W ? W.rec : null, logged: rec.o, marks};
+  return {same: !!W && W.rec === rec.o, replayable: true, rec: W ? W.rec : null, logged: rec.o, marks};
 }
 
-module.exports = {MARKS, inputsOf, keep, rebuild};
+// The engine a replay of real rows runs on: model.js in a vm on the committed units of the subject (tools/ratedworld.js
+// engine), with the app's own photo difficulty (model.js photoDiff, genusDiff: the judged ease and the pooled statistics
+// the record's ps restores), never the rated world's simulated truth (app 'truth' overrides photoDiff and PGD); and each
+// photo's judged ease the committed one, not the world's draw (the rated world gives the fish photos an ease of its own).
+// id: the player's id, which seeds the photos kept for their exam (core.js reserveOf), out of the games.
+function engineOf(subject, {id = ''} = {}) {
+  const RW = require('../../ratedworld.js'),
+    U0 = RW.unitsOf(subject === 'coral' ? 'coral' : 'fish'),
+    U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
+    E = RW.engine(U, RW.world(U0, 3), {app: 'own', seed: 1, id});
+  for (const n of Object.keys(E.G)) {
+    const own = new Map(Object.values(U.views(n) || {}).flatMap(L => L.map(p => [p.f, p]))),
+      V = E.G[n].views || {};
+    for (const v of Object.keys(V))
+      V[v] = V[v].map(p => {
+        const q = {...p};
+        delete q.e;
+        const e = (own.get(p.f) || {}).e;
+        return e === undefined ? q : {...q, e};
+      });
+  }
+  return E;
+}
+
+module.exports = {MARKS, COMEBACK_MARK, inputsOf, keep, rebuild, engineOf};
 
 if (require.main === module) {
   const fs = require('fs'),
-    RW = require('../../ratedworld.js'),
     [a, i, subject = 'coral'] = process.argv.slice(2);
   if (!a || !i) {
     console.error('usage: node tools/studies/ree395/offerreplay.js <answer.json> <inputs.json> [coral|fish|seaslug]');
@@ -100,10 +133,9 @@ if (require.main === module) {
   }
   const ans = JSON.parse(fs.readFileSync(a, 'utf8')),
     inputs = JSON.parse(fs.readFileSync(i, 'utf8')),
-    U0 = RW.unitsOf(subject === 'coral' ? 'coral' : 'fish'),
-    U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
-    E = RW.engine(U, RW.world(U0, 3), {app: 'truth', seed: 1});
-  const out = rebuild(E, ans.s, inputs);
+    E = engineOf(subject, {id: ans.id || ''});
+  const out = rebuild(E, ans.s, inputs, {m: ans.m});
   console.log(JSON.stringify(out, null, 1));
-  process.exit(out.same ? 0 : 1);
+  // 0 the same, 1 different, 3 not replayable (a comeback, an input not kept)
+  process.exit(out.same ? 0 : out.replayable ? 1 : 3);
 }

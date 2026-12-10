@@ -49,9 +49,17 @@ record, every key at its longest, is 716.
   (cached 10 minutes) and keeps no reply; a row deleted or moved since (rule D7, a sign-in's relabel) changes them, so
   they cannot be built again from the log as it is later.
 
+A fourth has no mark yet: **a comeback's recall**. On a comeback's question the offers read each unit's recall at the
+device's clock (`quiz.js` `answer` passes `model.js` `recallAt`), and the answer's logged time is read at another
+moment, so a recall rounded into a chance can differ. The replay counts such a record (route `comeback`, or a mode with
+`|c`) as not replayable, never as a difference, and names the missing mark: the clock the offers read. Adding it is a
+follow-up for Pierre (he decided marks only for now, 2026-12-10; Codex on #1875).
+
 For these the marks say which input the device read: a rebuild given the right inputs reproduces the offers byte for
 byte and its own marks match the logged ones; given another input, the marks differ and the offers do too
-(`tests/offerreplay.test.js`, two devices, each rebuilt by a third engine). So a server-side rebuild of real rows needs
+(`tests/offerreplay.test.js`, two devices, each rebuilt by a third engine). The replay of real rows runs on the app's
+own photo difficulty (`offerreplay.js` `engineOf`: `model.js` `photoDiff` reading the statistics `ps` restores, each
+photo's committed judged ease), never the rated world's simulated truth (Codex on #1875). So a server-side rebuild of real rows needs
 those three inputs kept by their marks; keeping them is not part of this decision (below).
 
 Chosen while building, the integrator's call (each easy to correct: logged only, nothing served or scored reads them):
@@ -70,6 +78,8 @@ Chosen while building, the integrator's call (each easy to correct: logged only,
 
 - Players see nothing: the marks are computed beside the offers (the statistics' stamp once per reply, the units' once
   per state), and nothing served reads them. No rules version (rule D5).
+- Storage: with the signed-out queue stored once (#1881), the draw smoke's localStorage peaks at about 2,527,000
+  characters with the marks (2,455,589 on #1881 without them), about 2.7 M under Chromium's cap of 5,242,880.
 - The sheet keeps the new keys through `selCheck` (a changes file, rule D3); an older script drops them and the app needs
   nothing back, so no gate (rule D4). No new column.
 - Open for Pierre, if a server-side rebuild of real rows is wanted: (a) keep each pooled-statistics reply the sheet
