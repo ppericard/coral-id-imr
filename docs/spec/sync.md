@@ -1537,7 +1537,8 @@ are lost. Recovery time: not measurable here
 
 ## Tests
 
-- `node tests/run.js` runs every `tests/*.test.js` not tagged `// @slow` under `node --test`, in the machine slot of
+- `node tests/run.js --changed` runs the `tests/*.test.js` that cover the branch's changes (`tests/changed.js`, rule W14),
+  the fast tier before a push; `node tests/run.js` runs every `tests/*.test.js` not tagged `// @slow` under `node --test`, in the machine slot of
   `tests/slot.js` (rule W24); `--all` adds the slow statistical ones, which CI runs. The first line of every test file, `require('./slot.js').testGuard();`, takes the slot for the `node --test`
   runner in a several-file run, so even a bare `node --test tests/*.test.js` waits (one file stays unlocked;
   `tests/slotguard.test.js` fails on a file without it). CI runs `node --test tests/*.test.js`.
