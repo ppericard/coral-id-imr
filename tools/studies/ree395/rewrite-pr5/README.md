@@ -276,5 +276,7 @@ planted observer spread and a planted Find the X offset switch on, the node find
 planted both stay off).
 
 **Limits.** The device is the players' stand-in: one player can use several devices. Rows logged before the Device column
-(sheet row 4268) are not read, so the earlier-answers counts start there. The model has no part for the specimen or the
-photo: a species' part holds what its photos share, and the stock is the same for the held-out players.
+(sheet row 4268) are not read, so the earlier-answers counts start there. The served levels hold no part for the specimen or the
+photo: a species' part holds what its photos share, and the stock is the same for the held-out players. `factor` knows
+the specimen (`obs`), the photos shown (`photo`) and the hand-made Key groups (`key:<rank>`) as levels; they are judged
+beside the served ones by [`../photo-part`](../photo-part/README.md) (REE-437: none passed on rows 11748 to 15974).
