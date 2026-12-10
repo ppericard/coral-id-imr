@@ -298,10 +298,11 @@
       v
     };
   }
-  // How a logged answer was typed (see tipNote): '' when it was not a typed question (core.js TYPED_RE, the mode's |t), 'idk'
-  // when no text was kept (ty '') and none was refused before it (rj), else 'typed'.
-  const tipTyped = a =>
-    a && /\|t(\||$)/.test(String(a.m || '')) ? (!a.ty && !(Array.isArray(a.rj) && a.rj.length) ? 'idk' : 'typed') : '';
+  // How a logged answer was typed (see tipNote): '' when it was not a typed question (the mode's |t, core.js modeFlags),
+  // 'idk' when no text was kept (ty '') and none was refused before it (rj), else 'typed'. core.js is required in Node,
+  // a global of the page (loaded before the quiz).
+  const typedMode = m => (typeof module !== 'undefined' && module.exports ? require('./core.js') : root).modeFlags(m).t;
+  const tipTyped = a => (a && typedMode(a.m) ? (!a.ty && !(Array.isArray(a.rj) && a.rj.length) ? 'idk' : 'typed') : '');
   // The run of typed "I don't know" the answers end with, the typed questions only (a log is oldest first).
   function tipIdkRun(log) {
     let n = 0;

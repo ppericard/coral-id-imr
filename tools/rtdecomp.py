@@ -36,7 +36,6 @@ import argparse
 import itertools
 import json
 import math
-import re
 
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
@@ -63,23 +62,18 @@ def out(*a):
     print(*a, flush=True)
 
 
-def kOf(mode, ch):
-    m = re.search(r'\|k(\d)', mode)
-    if m:
-        return int(m.group(1))
-    if 'duel' in mode or '|d' in mode:
-        return 2
-    n = len(ch.split())
-    return n if 2 <= n < 4 else 4
+# Each row's plausible choices as the app scored it, read from its mode by core.js kOf (tools/rtprep.js writes them, k;
+# 0: a typed answer): this tool reads no mode itself.
+K = D['k']
 
 
 # ---------- answers ----------
 cnt, ALL = {}, []
-for name, t, g, a, ok, mode, ph, e, th, nw, ch, sec, zm in D['rows']:
+for (name, t, g, a, ok, mode, ph, e, th, nw, ch, sec, zm), k in zip(D['rows'], K):
     cnt[name] = cnt.get(name, 0) + 1
-    if name not in PL or '|t' in mode:
+    if name not in PL or not k:
         continue
-    r = dict(p=name, t=t, g=g, ok=ok, mode=mode, ph=ph.split(), k=kOf(mode, ch), nth=cnt[name], zm=str(zm) == '1',
+    r = dict(p=name, t=t, g=g, ok=ok, mode=mode, ph=ph.split(), k=k, nth=cnt[name], zm=str(zm) == '1',
              sec=float(sec) if sec not in ('', None) else None, nw=float(nw) if nw not in ('', None) else None)
     try:
         e, th = float(e), float(th)
@@ -259,8 +253,8 @@ for r in D['rows']:
 
 def pooled(skip=None):
     n, ko, ex = {}, {}, {}
-    for r in D['rows']:
-        if cntp[r[0]] < 20 or 'test' in r[0] or r[0] in (skip or ()) or '|t' in r[5]:
+    for r, k in zip(D['rows'], K):
+        if cntp[r[0]] < 20 or 'test' in r[0] or r[0] in (skip or ()) or not k:
             continue
         n[r[2]] = n.get(r[2], 0) + 1
         ko[r[2]] = ko.get(r[2], 0) + 1 - r[4]
