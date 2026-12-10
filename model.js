@@ -1864,7 +1864,7 @@ function startMerge(json, id = startS().id) {
   const k = startKey(id),
     h = store.get(k, null),
     o = h && typeof h === 'object' && startOpt(h.c) ? h : null,
-    m = startUnion(o, r),
+    m = savedJoin(k, o, r), // core.js SAVED_MERGE start: the rule of every merge of two records
     before = o && startEff(o);
   if (!m) return;
   store.set(k, m);
