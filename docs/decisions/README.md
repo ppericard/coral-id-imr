@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1879 |
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |
 | 2026-12-10 | [A sure add drawn as a Check goes into play; its answered state has one writer](2026-12-10-check-into-play.md) | #1865 |
 | 2026-12-09 | [The player state's computed guess: built in the core, switched off, judged on the real log](2026-12-09-computed-guess-switched-off.md) | #1851 |

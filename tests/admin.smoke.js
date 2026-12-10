@@ -168,17 +168,21 @@ const calmed = (q, fails, label, {tail = 300, groups = false, held = false, draf
     )
     .then(() => q.waitForTimeout(tail))
     .catch(async () => fails.push(`${typeof label === 'function' ? await label() : label}: never settled`));
-// No control of the admin is a bare cross (Pierre, 2026-12-10: a × makes him wonder what it does; every one says Remove,
-// Skip, Close, Dismiss...): the controls on the page, and its open help and lightbox, whose whole text is a cross glyph, or
-// that have no text and an icon only while their name says close, remove, dismiss, delete or clear. Returns what it finds,
-// one description a control, '' when none: a label that shows a cross beside its words (✕ Reject) is a labelled button.
+// No bare cross takes a decision or stores information (Pierre, 2026-12-10 05:55 and 07:59: a × that closes a panel or hides
+// a note is normal; one that removes, deletes or clears says so in a word): the controls on the page, and its open help and
+// lightbox, whose whole text is a cross glyph, or that have no text and an icon only, unless their name says only close,
+// dismiss or hide. Returns what it finds, one description a control, '' when none: a label that shows a cross beside its
+// words (✕ Reject) is a labelled button.
 const crossOnly = q =>
   q.evaluate(() =>
     [...document.querySelectorAll('button, a, summary, [role="button"], input[type="button"]')]
       .filter(e => {
         const t = (e.value || e.textContent || '').replace(/\s+/g, ''),
-          name = `${e.getAttribute('aria-label') || ''} ${e.title || ''}`;
-        return /^[×✕✖✗✘⨯╳]+$/.test(t) || (!t && !!e.querySelector('svg, img') && /close|remove|dismiss|delete|clear/i.test(name));
+          name = `${e.getAttribute('aria-label') || ''} ${e.title || ''}`.trim(),
+          hides = /^(close|dismiss|hide)\b/i.test(name) && !/remove|delete|clear|reject|discard/i.test(name);
+        return (
+          (/^[×✕✖✗✘⨯╳]+$/.test(t) || (!t && !!e.querySelector('svg, img') && /close|remove|dismiss|delete|clear/i.test(name))) && !hides
+        );
       })
       .map(
         e =>
@@ -1181,10 +1185,14 @@ async function lazyPart(b, base, fails) {
           };
         });
         if (hf.bottom > hf.vh || !hf.scrolls || !hf.reach) fails.push(`${vw}x${vh} admin ? help: ${JSON.stringify(hf)}`);
-        // its close control says Close (a cross never does), and closes it
-        const hc = await q.evaluate(() => (document.querySelector('#admhelp > button.adm-link') || {}).textContent);
+        // its close control is a × named Close help (it only closes: a bare cross is fine), and closes it
+        const hc = await q.evaluate(() => {
+          const b = document.querySelector('#admhelp > button.adm-link') || {};
+          return `${b.textContent}|${b.getAttribute && b.getAttribute('aria-label')}`;
+        });
         const hb = await crossOnly(q);
-        if (hc !== 'Close' || hb) fails.push(`${vw}x${vh} admin ? help: its close control reads "${hc}" (bare crosses: ${hb || 'none'})`);
+        if (hc !== '×|Close help' || hb)
+          fails.push(`${vw}x${vh} admin ? help: its close control reads "${hc}" (bare crosses: ${hb || 'none'})`);
         await q.evaluate(() => {
           document.getElementById('admhelp').scrollTop = 0;
           const m = document.querySelector('.adm-more');
@@ -5885,15 +5893,18 @@ async function lazyPart(b, base, fails) {
             };
           });
           let g = await page();
-          // the chips' Remove and the note's Dismiss are words, never a cross
+          // the chips' Remove is a word (a cross there takes a decision); the note's × only hides it, named Dismiss
           const gx = {out: await q.evaluate(() => [...document.querySelectorAll('.adm-gx')].map(b => b.textContent))};
           await q.evaluate(() => {
             gNote = {text: 'The sheet did not answer.', body: null, ok: null, name: null};
             render();
           });
           await calm();
-          gx.no = await q.evaluate(() => (document.querySelector('[data-gnote-no]') || {}).textContent);
-          if (!gx.out.length || gx.out.some(t => t !== 'Remove') || gx.no !== 'Dismiss' || (await crossOnly(q)))
+          gx.no = await q.evaluate(() => {
+            const b = document.querySelector('[data-gnote-no]') || {};
+            return `${b.textContent}|${b.getAttribute && b.getAttribute('aria-label')}`;
+          });
+          if (!gx.out.length || gx.out.some(t => t !== 'Remove') || gx.no !== '×|Dismiss' || (await crossOnly(q)))
             fails.push(`${w}px rights groups: the chips' and the note's controls ${JSON.stringify(gx)} ${await crossOnly(q)}`);
           await q.click('[data-gnote-no]');
           await calm();
