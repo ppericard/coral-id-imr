@@ -7396,11 +7396,15 @@ async function noUpscaleCheck(b, base) {
     const p = await c.newPage();
     await p.goto(base);
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
-    let measured = 0;
-    for (const g of ['Tubastraea', 'Stylophora', 'Pocillopora', 'Anacropora']) {
+    let measured = 0,
+      opened = 0;
+    // One genus sheet: its lecture photos measured, and the enlarged view of the first one the sheet shows in a zoom button
+    // (a curation publish may leave a sheet's only lecture photo where it does not zoom, as its cover), measured too.
+    // {n, over, zoomable, lb}.
+    const sheet = async g => {
       await p.evaluate(g => (location.hash = 'coral/learn/genus/' + g), g);
       await drawn(p);
-      const sh = await p.evaluate(async () => {
+      return p.evaluate(async () => {
         const nat = f =>
           new Promise(ok => {
             const i = new Image();
@@ -7425,7 +7429,8 @@ async function noUpscaleCheck(b, base) {
           const n = await nat(fileOf(i));
           if (n) out.over.push({f: fileOf(i), n, ...over(i, n)});
         }
-        const z = mine[0] && mine[0].closest('.zoom');
+        const z = mine.map(i => i.closest('.zoom')).find(Boolean);
+        out.zoomable = !!z;
         if (z) {
           z.click();
           await new Promise(ok => setTimeout(ok, 400));
@@ -7440,13 +7445,36 @@ async function noUpscaleCheck(b, base) {
         }
         return out;
       });
-      if (!sh.n) fails.push(`no upscale ${w}: the ${g} sheet shows no IMR lecture photo`);
-      if (!sh.lb) fails.push(`no upscale ${w}: the enlarged view of a ${g} lecture photo did not open`);
+    };
+    const judge = (g, sh) => {
+      if (sh.zoomable && !sh.lb) fails.push(`no upscale ${w}: the enlarged view of a ${g} lecture photo did not open`);
+      opened += sh.lb;
       measured += sh.over.length;
       for (const o of sh.over)
         if (o.s > 1.005)
           fails.push(`no upscale ${w}: ${o.f} (${o.n.join('x')}) on the ${g} sheet is drawn ${o.s}x its pixels (${JSON.stringify(o)})`);
+    };
+    const FOUR = ['Tubastraea', 'Stylophora', 'Pocillopora', 'Anacropora'];
+    for (const g of FOUR) {
+      const sh = await sheet(g);
+      if (!sh.n) fails.push(`no upscale ${w}: the ${g} sheet shows no IMR lecture photo`);
+      judge(g, sh);
     }
+    // None of the four sheets zooms a lecture photo: the first other genus of the data with one, picked at run time.
+    if (!opened) {
+      const more = await p.evaluate(
+        four =>
+          Object.keys(DATA.gen).filter(
+            n => !four.includes(n) && Object.values((DATA.gen[n] || {}).views || {}).some(L => (L || []).some(x => x && x.imr))
+          ),
+        FOUR
+      );
+      for (const g of more) {
+        judge(g, await sheet(g));
+        if (opened) break;
+      }
+    }
+    if (!opened) fails.push(`no upscale ${w}: no genus sheet shows a lecture photo whose enlarged view opens`);
     // The pixels of some photo were read: a sheet check that measures nothing is no check.
     if (!measured) fails.push(`no upscale ${w}: no lecture photo on the four sheets has a file in img/ to measure`);
     const seen = await p.evaluate(async f => {
