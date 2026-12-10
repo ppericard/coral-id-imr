@@ -12,8 +12,11 @@
 //   - A change to a test file selects that test; a change to a helper under tests/ selects every test that uses it.
 //   - A change to core/*.js (or core/parts.txt) also covers the tests of the generated core.js.
 //   - A docs-only change selects nothing (the paths of tools/smoke_scope.py DOCS, read from it).
-// Not found by it, and left to CI's full run: a test that lists a whole directory (readdirSync) instead of naming files,
-// and a file a test names only in a template (`${dir}/${name}.js`).
+// Known blind spots (a local shortcut: GitHub runs the whole suite on the PR and the train, so a miss is caught before a
+// merge; decided with the integrator, REE-465, no new pattern is chased):
+//   - a Python module loaded through `python3 -c "import licences"` (no file name in the string);
+//   - a test that lists a directory (readdirSync) instead of naming files;
+//   - a file named only in a template string (`${dir}/${name}.js`).
 const fs = require('fs'),
   path = require('path'),
   {spawnSync} = require('child_process');

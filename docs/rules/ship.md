@@ -193,7 +193,10 @@ and reports every failing one. Locally, run what your change can break, once:
   under `tests/` selects its users, a changed `core/*.js` part the tests of the generated `core.js`, a docs-only change
   nothing), never the slow tests tagged `slow`, and it prints how many of the test files it ran. A handful run one at
   a time without the machine slot, which is for heavy runs (rule W24). **No full unit run locally: GitHub runs the
-  whole suite on the PR and on the merge train.** `node tests/changed.js [files]` lists the selection alone. Then
+  whole suite on the PR and on the merge train.** `node tests/changed.js [files]` lists the selection alone. It is a
+  local shortcut with **known blind spots**, which CI's full run backs up and nobody chases: a Python module loaded
+  through `python3 -c "import x"`, a test that lists a directory (`readdirSync`), a file named only in a template
+  string (`${dir}/${name}.js`). Then
   **the one smoke part your change touches** (below). Docs-only changes: no smoke, and no unit test.
 - **Full tier**: CI on the PR (Checks, the unit tests, and `answer cost`; the browser matrix on the train only, rule W12)
   and on the merge train (rule W26). Run the whole unit suite or every smoke
