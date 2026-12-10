@@ -11,7 +11,7 @@
 // it requires. Resolved once for the whole suite, from the text of the files (nothing is run).
 //   - A change to a test file selects that test; a change to a helper under tests/ selects every test that uses it.
 //   - A change to core/*.js (or core/parts.txt) also covers the tests of the generated core.js.
-//   - A docs-only change selects nothing (the paths of tools/smoke_scope.py DOCS, which tests/changed.test.js compares).
+//   - A docs-only change selects nothing (the paths of tools/smoke_scope.py DOCS, read from it).
 // Not found by it, and left to CI's full run: a test that lists a whole directory (readdirSync) instead of naming files,
 // and a file a test names only in a template (`${dir}/${name}.js`).
 const fs = require('fs'),
@@ -20,15 +20,25 @@ const fs = require('fs'),
 
 const ROOT = path.join(__dirname, '..');
 
-// The paths that are docs, as GitHub reads a paths-ignore pattern (`*` stops at `/`, `**` does not): tools/smoke_scope.py
-// DOCS, the same list (a Python tool and a Node one cannot share the line; tests/changed.test.js fails when they differ).
-const DOCS = ['docs/**', '*.md', '.github/pull_request_template.md', 'LICENSE'];
+// The paths that are docs, as GitHub reads a paths-ignore pattern (`*` stops at `/`, `**` does not): the list is
+// tools/smoke_scope.py's DOCS, read from its one line, never copied (the Smokes scope job checks out that file alone, so
+// the list lives in it). It fails at once when that line is not `DOCS = ('a', 'b', …)` any more.
+function docsList() {
+  const file = path.join(ROOT, 'tools', 'smoke_scope.py'),
+    line = fs.readFileSync(file, 'utf8').match(/^DOCS = \(([^\n]*)\)$/m),
+    list = line ? [...line[1].matchAll(/'([^']*)'/g)].map(m => m[1]) : [];
+  if (!list.length) throw new Error(`${file}: the line \`DOCS = ('docs/**', …)\` (single-quoted strings, on one line) is not there`);
+  return list;
+}
+const DOCS = docsList();
 const rx = p =>
   new RegExp(
-    p
-      .split(/(\*\*|\*)/)
-      .map(t => (t === '**' ? '.*' : t === '*' ? '[^/]*' : t.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
-      .join('') + '$'
+    '^' +
+      p
+        .split(/(\*\*|\*)/)
+        .map(t => (t === '**' ? '.*' : t === '*' ? '[^/]*' : t.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+        .join('') +
+      '$'
   );
 const DOC_RX = DOCS.map(rx);
 const isDoc = p => DOC_RX.some(r => r.test(p));

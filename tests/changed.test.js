@@ -147,14 +147,30 @@ test('changedFiles: the branch against the commit where it left origin/main, plu
   assert.throws(() => changed.changedFiles(root, 'origin/nothing'), /git merge-base/);
 });
 
-test('the docs of the selector are the docs of tools/smoke_scope.py', () => {
-  const py = fs.readFileSync(path.join(ROOT, 'tools', 'smoke_scope.py'), 'utf8'),
-    list = py.match(/^DOCS = \((.*)\)$/m);
-  assert.ok(list, 'tools/smoke_scope.py: DOCS = (...) not found');
-  assert.deepStrictEqual(
-    [...list[1].matchAll(/'([^']*)'/g)].map(m => m[1]),
-    changed.DOCS
+// The docs list has one home, tools/smoke_scope.py DOCS, which changed.js reads; both then tell a doc the same way.
+test('a path is a doc for the selector as it is for tools/smoke_scope.py (one list, read from it)', () => {
+  const sample = ['docs/a.md', 'docs/x/y.json', 'README.md', 'AGENTS.md', 'LICENSE', '.github/pull_request_template.md'].concat([
+    'tools/x.md',
+    'tests/docs.test.js',
+    'app.js',
+    'docs',
+    'a/README.md',
+    '.github/workflows/checks.yml',
+    'LICENSE.txt'
+  ]);
+  const r = spawnSync(
+    'python3',
+    [
+      '-I',
+      '-c',
+      'import json, sys; sys.path.insert(0, sys.argv[1]); import smoke_scope as s; print(json.dumps([s.is_doc(p) for p in json.load(sys.stdin)]))',
+      path.join(ROOT, 'tools')
+    ],
+    {input: JSON.stringify(sample), encoding: 'utf8'}
   );
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(JSON.parse(r.stdout), sample.map(changed.isDoc));
+  assert.ok(changed.DOCS.length > 0 && sample.some(changed.isDoc) && !sample.every(changed.isDoc));
 });
 
 // The real repository, against the plain text of its tests (another way of reading than changed.js's).

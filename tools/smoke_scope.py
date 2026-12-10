@@ -22,6 +22,7 @@ GITHUB_STEP_SUMMARY. The workflow fetches the train's first-parent commits and `
 """
 import os, re, subprocess, sys
 
+# tests/changed.js reads this one line for the unit tests an agent runs (REE-465): keep it on one line, single-quoted.
 DOCS = ('docs/**', '*.md', '.github/pull_request_template.md', 'LICENSE')
 MAIN = 'refs/remotes/origin/main'
 TRAIN_MERGE = 'Train: '  # the subject tools/train.py gives each merge of a train
