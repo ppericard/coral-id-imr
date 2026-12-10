@@ -469,9 +469,20 @@ the browser from what the admin already has, with no new sheet call (the photo r
   and that marking a photo in play and a candidate comparison only moves them to that row with the total unchanged (and
   Undo puts them back).
 
-**One renderer for every subject**: `pstatsHtml` draws the cards from one shape of numbers, each subject's made by its
-adapter (`pstatsCoral`: `poolStats` and the sheet's ratings, as above; `pstatsFish` for a subject the sheet does not
-rate). **On the fish side** `#fish/photos/stats/overview` (`pstatsFish`, help `fishpstats`; the sea slugs' too, their
+**One builder and one renderer for every subject** (rule S1): `pstatsOf` makes every subject's numbers in one shape,
+`pstatsHtml` draws the cards from it. It names no subject: its words are the subject's (`subjWords`), its origins
+`admin.origins`; the unit's row, the photo spread at each other rank of its tree (`ranksOf`, one row `Photos per <rank>`
+for each rank but the unit's: the corals declare one, so none), a card per circle when its units carry circles and a card
+per view when `SUBJECTS` `views` has several. What differs is declared in two tables it reads:
+
+- `PSTATS_DATA`, by the data shape the subject declares (`treeShape`, until the corals' data is a tree file): its
+  photos in play and its units' rows. `flat` (the corals): `poolStats`, the games' pool by genus and view, with their
+  Comparison only and Not in games reasons; `tree`: `treeCov` over `fuData` (below).
+- `PSTATS_ANS`, by `SUBJECTS` `offsets`: where the answers per photo are read. `rated` (the corals, the one subject whose
+  photo ratings and unit offsets the sheet fits until REE-28's offsets step): the sheet's ratings, last column **Far
+  harder** (`farHarder`, linked to Difficulty); `log` (every other subject): the answer log, last column **Missed**.
+
+**On a tree subject** `#fish/photos/stats/overview` (help `fishpstats`; the sea slugs' too, their
 genus-level photos counted at their genus): the photos in play as Coverage › Games counts them (`autosort.js` `treeCov`
 over `fuData`: per family, genus and species), in the fish data's words (`SUBJECTS` `one`, `many`, `admin.obs`,
 `admin.origins`, the circles of `structure`):
