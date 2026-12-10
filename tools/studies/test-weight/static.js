@@ -72,10 +72,12 @@ function balanced(s, i) {
   }
   return s.slice(i);
 }
-// Top-level keys of an object literal text "{a, b: 1, ...c, 'd': 2, e() {}}".
-function keys(obj) {
-  const body = obj.slice(1, -1),
-    parts = [];
+// A name made safe to put in a RegExp: every character with a meaning there (backslash included) escaped.
+const reEsc = s => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+
+// The parts of a text split at its top-level commas (not inside brackets, braces, parentheses or strings).
+function splitTop(body) {
+  const parts = [];
   let d = 0,
     cur = '';
   for (let j = 0; j < body.length; j++) {
@@ -87,7 +89,7 @@ function keys(obj) {
       j = k;
       continue;
     }
-    if ('{([' .includes(ch)) d++;
+    if ('{(['.includes(ch)) d++;
     if ('})]'.includes(ch)) d--;
     if (ch === ',' && d === 0) {
       parts.push(cur);
@@ -95,7 +97,14 @@ function keys(obj) {
     } else cur += ch;
   }
   parts.push(cur);
-  return parts
+  return parts;
+}
+// The arguments of the call whose '(' is at s[i], each as its text.
+const argsAt = (s, i) => splitTop(balanced(s, i).slice(1, -1));
+
+// Top-level keys of an object literal text "{a, b: 1, ...c, 'd': 2, e() {}}".
+function keys(obj) {
+  return splitTop(obj.slice(1, -1))
     .map(p => p.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim())
     .filter(Boolean)
     .map(p => {
@@ -146,6 +155,140 @@ const HISTORY =
 const EDGE =
   /\b(empty|missing|null|undefined|NaN|malformed|corrupt\w*|garbage|truncated|duplicate[sd]?|never|edge|zero|negative|unknown|bad|broken|invalid|nonsense|absent|out of range|overflow|crash\w*|throws?|no-op)\b/i;
 
+// A test's code with its comments, strings, template texts and regex literals emptied, so that a '(' in them is not
+// read as a call.
+function stripCode(src) {
+  let out = '',
+    prev = '';
+  for (let j = 0; j < src.length; j++) {
+    const ch = src[j];
+    if (ch === '/' && src[j + 1] === '/') {
+      const e = src.indexOf('\n', j);
+      j = e < 0 ? src.length : e - 1;
+      continue;
+    }
+    if (ch === '/' && src[j + 1] === '*') {
+      const e = src.indexOf('*/', j + 2);
+      j = e < 0 ? src.length : e + 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      let k = j + 1;
+      for (; k < src.length && src[k] !== ch; k++) if (src[k] === '\\') k++;
+      out += ch + ch;
+      j = k;
+      prev = ch;
+      continue;
+    }
+    // A regex literal: a '/' where an expression starts (after one of ( , = : [ ! & | ? { } ; or a line start).
+    if (ch === '/' && /[(,=:[!&|?{};\n]|^$/.test(prev)) {
+      let k = j + 1,
+        cls = false;
+      for (; k < src.length; k++) {
+        if (src[k] === '\\') k++;
+        else if (src[k] === '[') cls = true;
+        else if (src[k] === ']') cls = false;
+        else if (src[k] === '/' && !cls) break;
+        else if (src[k] === '\n') break;
+      }
+      while (/[a-z]/.test(src[k + 1] || '')) k++;
+      out += '/r/';
+      j = k;
+      prev = '/';
+      continue;
+    }
+    out += ch;
+    if (!/\s/.test(ch)) prev = ch;
+    else if (ch === '\n') prev = '\n';
+  }
+  return out;
+}
+// The names a test calls (free calls as NAME, method calls as .NAME), from its code without strings or regexes.
+const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'of', 'in']);
+const calls = body => {
+  const code = stripCode(body);
+  return [...code.matchAll(/(?<![\w$])([A-Za-z_$][\w$]*)\s*\(/g)]
+    .filter(m => !KEYWORDS.has(m[1]))
+    .map(m => (/\.\s*$/.test(code.slice(Math.max(0, m.index - 4), m.index)) ? '.' : '') + m[1]);
+};
+// What a pure pin may call: the test frame, assertions, building and reading text and collections, reading a file.
+const TEXT_ONLY = new Set(
+  [
+    'test',
+    'it',
+    'assert',
+    'String',
+    'Number',
+    'Boolean',
+    'RegExp',
+    'Set',
+    'Map',
+    'Array',
+    'Object',
+    'block',
+    ...[
+      'ok',
+      'equal',
+      'strictEqual',
+      'notEqual',
+      'notStrictEqual',
+      'deepEqual',
+      'deepStrictEqual',
+      'notDeepStrictEqual',
+      'match',
+      'doesNotMatch',
+      'includes',
+      'indexOf',
+      'lastIndexOf',
+      'matchAll',
+      'search',
+      'split',
+      'slice',
+      'substring',
+      'replace',
+      'replaceAll',
+      'trim',
+      'trimEnd',
+      'trimStart',
+      'test',
+      'exec',
+      'startsWith',
+      'endsWith',
+      'filter',
+      'map',
+      'forEach',
+      'some',
+      'every',
+      'find',
+      'findIndex',
+      'join',
+      'keys',
+      'values',
+      'entries',
+      'push',
+      'sort',
+      'flat',
+      'flatMap',
+      'reduce',
+      'toLowerCase',
+      'toUpperCase',
+      'has',
+      'add',
+      'from',
+      'concat',
+      'readFileSync',
+      'readdirSync',
+      'existsSync',
+      'fromEntries',
+      'isArray',
+      'resolve',
+    ].map(n => '.' + n),
+  ]
+);
+const pureList = [],
+  pureBodies = [],
+  nearList = [];
+
 const files = [];
 const ctxKeyFiles = new Map(),
   ctxSets = [],
@@ -165,7 +308,13 @@ for (const f of testFiles) {
   for (const m of s.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*(?:fs\.)?(?:readFileSync|read\w*|src\w*|block)\s*\(/g)) srcVars.add(m[1]);
   for (const m of s.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*\w+\.(?:readFileSync)\s*\(/g)) srcVars.add(m[1]);
   srcVars.delete('test');
-  const sv = [...srcVars].map(v => v.replace(/\$/g, '\\$')).join('|'),
+  // This file's own source readers: a helper whose whole body is one fs.readFileSync (read = f => fs.readFileSync(...)).
+  const readers = new Set();
+  for (const m of s.matchAll(
+    /(?:\b(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=\s*\(?[\w$\s,=']*\)?\s*=>\s*(?:fs\.)?readFileSync\(|function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{\s*return\s+(?:fs\.)?readFileSync\(/g
+  ))
+    readers.add(m[1] || m[2]);
+  const sv = [...srcVars].map(reEsc).join('|'),
     pinRe = sv
       ? new RegExp(
           `assert\\.(?:match|doesNotMatch)\\(\\s*(?:${sv})\\b|\\.test\\(\\s*(?:${sv})\\b|\\b(?:${sv})\\.(?:includes|indexOf|match|search|split)\\(|assert(?:\\.ok)?\\(\\s*!?\\s*(?:${sv})\\.(?:includes|indexOf|match)|\\bblock\\(\\s*(?:${sv})\\b`,
@@ -180,9 +329,11 @@ for (const f of testFiles) {
   for (const t of tests) {
     const pins = pinRe ? (t.body.match(pinRe) || []).length : 0,
       asserts = (t.body.match(assertRe) || []).length,
-      runs = /runInContext|runInNewContext|createContext|new Function|require\(/.test(t.body),
-      // Pure pin: every assertion reads source text and the test runs no code of the app.
-      pure = pins > 0 && !runs && pins >= asserts;
+      // Pure pin, counted conservatively: the test reads source text in its assertions and calls nothing but assertions,
+      // text and collection methods and the source readers (calls() and TEXT_ONLY, below). Any other call (a helper, an
+      // assertion alias such as eq(), a page, a context, a tool), an await or a require makes it behavioural.
+      foreign = calls(t.body).filter(c => !TEXT_ONLY.has(c) && !readers.has(c)),
+      pure = pins > 0 && asserts > 0 && pins >= asserts && !foreign.length && !/\bawait\b|\brequire\s*\(/.test(stripCode(t.body));
     pinCount += pins;
     if (pins) pinTests++;
     if (pure) pureTests++;
@@ -196,34 +347,35 @@ for (const f of testFiles) {
     }
     const assertLines = t.body.split('\n').filter(l => /\bassert\b/.test(l));
     for (const n of called) {
-      if (new RegExp(`(?:function\\s+${n.replace(/\$/g, '\\$')}\\s*\\(|(?:const|let|var)\\s+${n.replace(/\$/g, '\\$')}\\s*=)`).test(s)) continue;
+      if (new RegExp(`(?:function\\s+${reEsc(n)}\\s*\\(|(?:const|let|var)\\s+${reEsc(n)}\\s*=)`).test(s)) continue;
       if (!fnTests.has(n)) fnTests.set(n, {tests: 0, files: new Set(), asserted: 0, aFiles: new Set()});
       const g = fnTests.get(n);
       g.tests++;
       g.files.add(base);
       // Under test: called on an assertion line (assert.equal(fn(x), y)); otherwise it may only build a fixture.
-      if (assertLines.some(l => new RegExp(`(?<![\\w$])${n.replace(/\$/g, '\\$')}\\s*\\(`).test(l))) {
+      if (assertLines.some(l => new RegExp(`(?<![\\w$])${reEsc(n)}\\s*\\(`).test(l))) {
         g.asserted++;
         g.aFiles.add(base);
       }
     }
     per.push({name: t.name, pins, asserts, pure, lines: lines(t.body)});
+    if (pure) {
+      pureList.push(`${base}\t${t.name}`);
+      pureBodies.push(`==== ${base}\n${t.body.trimEnd()}`);
+    }
+    else if (pins > 0 && asserts > 0 && pins >= asserts) nearList.push(`${base}\t${t.name.slice(0, 80)}\t${[...new Set(foreign)].join(' ')}`);
   }
   // Hand-built contexts: the object literal given to createContext / runInNewContext (or the variable it names).
   const ctxLits = [];
   for (const m of s.matchAll(/(?:createContext|runInNewContext)\s*\(/g)) {
-    let arg = s.slice(m.index + m[0].length);
-    if (m[0].startsWith('runInNewContext')) {
-      // second argument
-      const first = balanced('(' + arg, 0);
-      arg = arg.slice(first.length - 1).replace(/^\s*,\s*/, '');
-    }
-    arg = arg.replace(/^\s+/, '');
+    // The context is createContext's first argument and runInNewContext's second (runInNewContext(code, ctx)).
+    const args = argsAt(s, m.index + m[0].length - 1),
+      arg = (args[m[0].startsWith('runInNewContext') ? 1 : 0] || '').trim();
     if (arg[0] === '{') ctxLits.push(keys(balanced(arg, 0)));
     else {
       const v = /^([A-Za-z_$][\w$]*)/.exec(arg);
       if (v) {
-        const d = new RegExp(`\\b${v[1].replace(/\$/g, '\\$')}\\s*=\\s*\\{`).exec(s);
+        const d = new RegExp(`\\b${reEsc(v[1])}\\s*=\\s*\\{`).exec(s);
         if (d) ctxLits.push(keys(balanced(s, d.index + d[0].length - 1)));
       }
     }
@@ -303,6 +455,10 @@ const summary = {
 fs.writeFileSync(path.join(OUT, 'static.json'), JSON.stringify({summary, files, ctxSets, fnGroups}, null, 1));
 fs.writeFileSync(path.join(OUT, 'history-names.txt'), historyNames.join('\n') + '\n');
 fs.writeFileSync(path.join(OUT, 'edge-names.txt'), edgeNames.join('\n') + '\n');
+fs.writeFileSync(path.join(OUT, 'pure-pins.txt'), pureList.join('\n') + '\n');
+fs.writeFileSync(path.join(OUT, 'pure-pins-bodies.txt'), pureBodies.join('\n') + '\n');
+// Tests whose assertions all read source text but that call something else: the calls that keep them out.
+fs.writeFileSync(path.join(OUT, 'pin-candidates-out.txt'), nearList.join('\n') + '\n');
 const {fnGroupsTop, ...rest} = summary;
 console.log(JSON.stringify(rest, null, 1));
 console.log('\nfunction under test: tests asserting on it, their files | tests calling it, their files (defined in)');

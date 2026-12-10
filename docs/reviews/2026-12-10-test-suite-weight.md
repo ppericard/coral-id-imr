@@ -17,7 +17,10 @@ reading of a sample or an estimate, rule W11).
   duration.
 - `count_vm.js` was preloaded into each of those processes through `NODE_OPTIONS`, so no test changed. It counted
   vm contexts, the characters of code run in them, reads of repository files and child processes.
-- `static.js`, `pins.js` and `plan.js` count text patterns in the test files. `analyse.js` joins the two sides.
+- `static.js`, `pins.js` and `plan.js` count text patterns in the test files of `778b220d`. `analyse.js` joins the
+  two sides.
+- The published timing read each file's CPU with bash `times`. The script now calls `node` with no shell and reads
+  the same kernel counters (`cutime` + `cstime` in `/proc/self/stat`). Both give 6.63 s for `montcovtile`.
 - The machine's 1-minute load during the timing had a median of 1.8, a minimum of 0.7 and a maximum of 4.5, because
   other sessions did light work. Per-file times are therefore indicative to perhaps ±20% (judged). Every file passed.
 - Nothing reached the sheet (rule D1): the tests run as they always do, and the counter only counts.
@@ -27,7 +30,7 @@ practice study written apart from this one). Where the counts differ, the defini
 
 | Its figure | This report | Why they differ |
 | --- | --- | --- |
-| 213 files that run code in vm | 218 files `require('vm')`; 240 build a context at run time, some through a helper; 154 pass a hand-written context object | Each counts a different thing |
+| 213 files that run code in vm | 218 files `require('vm')`; 240 build a context at run time, some through a helper; 168 pass a hand-written context object | Each counts a different thing |
 | At least 337 source-text assertions | 1,242 | It counts `assert.match` on known variable names. This report also counts `.includes`, `.indexOf`, `.test` and `block()` inside an assertion. Both are patterns |
 | Slow files at 61% of GitHub time | 58% of local serial time | Different machine; the share and the files agree |
 
@@ -129,12 +132,12 @@ test processes, `app.js` by 141, `data.json` by 113 and `fish.json` by 109 (meas
 
 - 218 files `require('vm')`. At run time, 240 files build at least one context, some through a helper, and **9,837
   contexts** are built in all.
-- 154 files pass a hand-written object to `createContext` or `runInNewContext`. Those literals have **131 distinct key
-  sets** (median 7 keys, at most 67, 1,575 keys in all). They are not byte-for-byte copies. Each file lists, by hand,
-  the part of the app it needs.
-- 76 files list `core.js` exports one by one, 283 names in all, often the same ones: `SUBJ` in 37 files, `GX` 35,
-  `store` 25, `esc` 24, `P` 23, `ORG` 19, `DATA` 17, `slateGenera` 16, the tree's `treeScoreTree`, `treeSpUnits`,
-  `treeGenSets`, `rankWeights` and `easyCover` 14 each. 31 files spread an object (`...C`, `...ctx`).
+- 168 files pass a hand-written object to `createContext` (its first argument) or `runInNewContext` (its second).
+  Those literals have **139 distinct key sets** (median 6 keys, at most 67, 1,607 keys in all); 22 files pass an
+  empty one. They are not byte-for-byte copies. Each file lists, by hand, the part of the app it needs.
+- 83 files list `core.js` exports one by one, 294 names in all, often the same ones: `SUBJ` in 38 files, `GX` 36,
+  `esc` 26, `store` 25, `P` 23, `ORG` 22, `DATA` 18, `slateGenera` 16, the tree's `treeScoreTree`, `treeSpUnits`,
+  `treeGenSets`, `rankWeights` and `easyCover` 14 each. 32 files spread an object (`...C`, `...ctx`).
 - Browser globals are listed less often than core names: `document` in 18 files, `window` 15, `setTimeout` 11,
   `localStorage` 8.
 - These app files are loaded into vm: `core.js` by 153 files, `app.js` 81, `quiz.js` 59, `model.js` 57, `admin.js`
@@ -142,8 +145,8 @@ test processes, `app.js` by 141, `data.json` by 113 and `fish.json` by 109 (meas
 - Shared loaders already exist for the sheet (`tests/gas.js`, used by 55 files) and the sync page (`syncpage.js`, 18).
   `subj.stub.js` (13) and `stm.stub.js` (14) are smaller shared stubs, and `block.js` (184 imports) is the shared text
   cut. **No shared loader exists for the browser files.**
-- **Judged:** most of the 154 hand-built contexts could come from one loader: "load these app files (or blocks), on
-  core.js and these stubs, once per file". The 76 files that list core exports by hand gain the most.
+- **Judged:** most of the 168 hand-built contexts could come from one loader: "load these app files (or blocks), on
+  core.js and these stubs, once per file". The 83 files that list core exports by hand gain the most.
 
 ### Tests of the same function (measured by pattern)
 
@@ -219,14 +222,24 @@ describes. Each file rebuilds its own world before it asserts.
   behaviour.
 - Assertions on the source text itself, where a variable read from an app file is matched, searched or cut inside an
   assertion: **1,242 in 424 tests** (13,182 lines for those tests).
-- **82 tests (1,257 lines) are pure pins**: every assertion reads source text, and they run no app code. Examples:
-  - `scorer`: "quiz.js answer scores through core.js scoreAnswer";
-  - `offers`: "quiz.js answer makes the offers before the answer is scored";
-  - `registry`: "the pages that fork on the registry read it through reg";
-  - `slot`: "CI and the merge train run every test file".
-
-  The pattern misses pins that go through a helper and may count a few documentation checks. Pins are fast, so they
-  weigh in lines, not in time.
+- **62 tests (751 lines) are pure pins**: they assert only on source text and run no app code (measured, then checked
+  by hand).
+  - **How a test is counted.** The rule is conservative. With its strings, comments and regexes removed, a pure pin
+    may call only assertions, text and collection methods, `block()` and the file's own one-line
+    `fs.readFileSync` wrappers. Any other call disqualifies it: a helper, an assertion alias such as `eq()`, a page, a
+    context, a tool, an `await` or a `require`. The list is `OUT/pure-pins.txt`; the tests kept out by a single call
+    are in `pin-candidates-out.txt`.
+  - **The manual check.** I read all 62 bodies (`pure-pins-bodies.txt`), and none runs app code. They fall into four
+    kinds (judged):
+    - **36 pin implementation text**, e.g. `scorer`: "quiz.js answer scores through core.js scoreAnswer"; `offers`:
+      "quiz.js answer makes the offers before the answer is scored"; `adminpubblind`; `montcovtile`'s coverage
+      builder.
+    - **14 enforce a rule across the code**: no subject named (S1), no person (D2), no removed name, no credential in
+      a URL.
+    - **8 check that docs or config agree**: `q316` README against `gibbs.py`, the `infra` workflow, the
+      `sheetversion` digest, the `slot` CI glob.
+    - **4 check a Lab tool's registration.**
+  - Pins are fast, so they weigh in lines, not in time.
 - The most-pinned files:
   - `queue` 65 pins (1,747 lines);
   - `montcovtile` 53;
@@ -271,10 +284,10 @@ files from CI, a CI run later, instead of locally.
 | 1 | Move | Proposal F: files of 3 s or more to a CI-only tier | 0 | Local fast tier 664 s → about 75–80 s | Measured, then estimated |
 | 2 | Move | The 13 workflow files (train, queue, hooks, guards…) to the CI-only tier, or run only when `tools/`, `.github/` or the hooks change | 0 | 181 s serial off every local run | Measured |
 | 3 | Fix | `swcache` on a fake clock (as `tests/clock.js` does for others); `train`, `sheetversion`, `queue` build their git fixture once per file, not per case | Small | About 39 s idle; judged 100–150 s of the 473 s of child processes | Measured idle, judged rest |
-| 4 | Merge | **One browser-file loader** (`tests/load.js`: app files or blocks on core.js and named stubs, files read once per process, a context per file unless a test needs a fresh one); the 154 hand-built contexts move to it | Judged 3,000–5,000 (about 20 lines of setup per file) | Judged 30–60% of the 739 s of the 86 per-test-context files: 220–440 s serial | Measured base, judged gain |
+| 4 | Merge | **One browser-file loader** (`tests/load.js`: app files or blocks on core.js and named stubs, files read once per process, a context per file unless a test needs a fresh one); the 168 hand-built contexts move to it | Judged 3,000–5,000 (about 20 lines of setup per file) | Judged 30–60% of the 739 s of the 86 per-test-context files: 220–440 s serial | Measured base, judged gain |
 | 5 | Merge | The three `idswitch*sheet` copies → one file looped over the subjects; the three device copies the same way | Judged about 900 + 1,200 | Judged 25–45 s | Measured base |
 | 6 | Merge | Sub-1 s files by area (256 files → about 40) | Small | About 23 s serial (the fixed cost), about 8 s at 3 in parallel | Measured; not worth it for time alone |
-| 7 | Cut | The 82 pure source pins, where a behaviour test exists or the wiring shows in a smoke | 1,257 | About 0 | Measured |
+| 7 | Cut | Of the 62 pure source pins, the 36 that pin implementation text, where a behaviour test exists or the wiring shows in a smoke. The 26 rule, consistency and registration checks stay | Up to 751 (the 36 are a part of it) | About 0 | Measured; the kinds judged |
 | 8 | Cut | The sheet's one-off migration tests, once the integrator confirms they ran on the real sheet | 624 | About 0 | Measured lines; reachability judged |
 | 9 | Cut or reduce | Slow tier: the rated-world equivalence proofs of finished refactors. Either retire them, or play each shared world once per CI job with every read (no second `VIEW_CHECK` pass) | 0–3,000 | Judged 950–1,300 s of CI's 1,876 s (60–70% of those files' time) | Measured base, judged gain |
 | 10 | Move or cut | The `ree<N>` study files (8 files, 1,501 lines, 119 s, 90 s of it in the fast tier): to CI-only, or cut when their study is closed | 0–1,501 | 90 s off the local run | Measured |
@@ -284,7 +297,7 @@ files from CI, a CI run later, instead of locally.
 - **Slot waits:** about 10 times shorter for every session behind a run, since the slot's holding time drops by the
   same factor.
 - **CI's full run:** steps 3, 4 and 9 could cut it by about a third to a half: 1,500–2,000 s of the 4,010 s serial.
-- **Lines:** about 7,000–13,000 lines (5–9% of the 144,000), from steps 4, 5, 7, 8, 9 and 10.
+- **Lines:** about 6,500–12,500 lines (5–9% of the 144,000), from steps 4, 5, 7, 8, 9 and 10.
 
 Halving the test code would mean cutting behaviours that are tested today. This measurement cannot say which of those
 behaviours are worth keeping. That is a review per family (fish, sea slugs, idswitch, analysis), and Pierre's call.

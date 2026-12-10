@@ -1,14 +1,21 @@
 // Time every tests/*.test.js alone, one after another (REE-425, the test-suite weight review). Read-only on the tests.
 // Run it once, in one slot session (rule W24):
 //   node tests/slot.js --name test-weight -- node tools/studies/test-weight/time_files.js OUTDIR
-// For each file: wall seconds, user+sys CPU seconds of the whole child tree (bash `times`), the TAP counts and the
-// duration of each top-level test. Writes OUTDIR/times.json and OUTDIR/tap/<file>.tap; prints one line per file.
+// For each file: wall seconds, user+sys CPU seconds of the whole child tree (this process's cutime + cstime in
+// /proc/self/stat, before and after), the TAP counts and the duration of each top-level test. Writes OUTDIR/times.json and OUTDIR/tap/<file>.tap; prints one line per file.
 // A trivial test file is timed first, as the fixed cost of one `node --test` process.
 // Each run starts with empty OUTDIR/vm and OUTDIR/tap: the counters are one file per process (PID), and analyse.js sums
 // every file it finds, so a previous run's files would be added to this run's.
 const fs = require('fs'),
   path = require('path'),
-  {spawnSync} = require('child_process');
+  {execFileSync} = require('child_process');
+
+// CPU seconds of this process's finished children (and theirs, once waited for): cutime + cstime of /proc/self/stat, in
+// clock ticks of 1/100 s (Linux's USER_HZ).
+const childCpu = () => {
+  const f = fs.readFileSync('/proc/self/stat', 'utf8').split(') ').pop().split(' ');
+  return (+f[13] + +f[14]) / 100;
+};
 
 const ROOT = path.join(__dirname, '..', '..', '..'),
   OUT = path.resolve(process.argv[2] || path.join(ROOT, 'test-weight-out')),
@@ -17,37 +24,35 @@ for (const d of ['vm', 'tap']) fs.rmSync(path.join(OUT, d), {recursive: true, fo
 fs.mkdirSync(path.join(OUT, 'tap'), {recursive: true});
 
 // One file under `node --test`, from the repository root, CI unset so the guard stays inside our slot (REEFID_SLOT).
-// bash's `times` prints the shell's then its children's user/sys time: the second line is the test run's whole tree.
+// Node is called directly with an argument list (no shell), so no command is built from a file name.
+function run(file) {
+  const opts = {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      CI: '',
+      TW_OUT: OUT,
+      TW_FILE: file,
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, 'count_vm.js')}`.trim(),
+    },
+  };
+  try {
+    return {status: 0, stdout: execFileSync(process.execPath, ['--test', '--test-reporter=tap', file], opts)};
+  } catch (e) {
+    // a failing file exits non-zero: its report is still the measure
+    return {status: e.status ?? 1, stdout: String(e.stdout || '')};
+  }
+}
 function timeOne(file) {
-  const t0 = process.hrtime.bigint(),
-    r = spawnSync(
-      'bash',
-      ['-c', 'node --test --test-reporter=tap "$1" 2>&1; s=$?; times; exit $s', 'time1', file],
-      {
-        cwd: ROOT,
-        encoding: 'utf8',
-        maxBuffer: 1 << 28,
-        env: {
-          ...process.env,
-          CI: '',
-          TW_OUT: OUT,
-          TW_FILE: file,
-          NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, 'count_vm.js')}`.trim(),
-        },
-      }
-    ),
+  const c0 = childCpu(),
+    t0 = process.hrtime.bigint(),
+    r = run(file),
     wall = Number(process.hrtime.bigint() - t0) / 1e9,
-    out = r.stdout || '',
-    lines = out.trimEnd().split('\n'),
-    times = lines.slice(-2),
-    tap = lines.slice(0, -2).join('\n'),
-    cpu = (times[1] || '')
-      .split(/\s+/)
-      .map(s => {
-        const m = /^(\d+)m([\d.]+)s$/.exec(s);
-        return m ? +m[1] * 60 + +m[2] : 0;
-      })
-      .reduce((a, b) => a + b, 0),
+    cpu = childCpu() - c0,
+    tap = r.stdout || '',
     count = k => {
       const m = new RegExp(`^# ${k} (\\d+)`, 'm').exec(tap);
       return m ? +m[1] : null;
