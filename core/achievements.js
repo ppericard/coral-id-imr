@@ -725,10 +725,16 @@
     A._thx = [...thx, ...ids.filter(id => !thx.includes(id))].slice(-LIST_MAX._thx);
     A._thxAt = Math.max(now, typeof A._thxAt === 'number' ? A._thxAt : 0);
   }
-  // Two achievement records of one player (progress.js achMerge: another device's, the sheet's, this device's before
-  // signing in): every achievement with its earliest date, the best run kept; the current run (_run) stays A's. A record of
-  // another version than v (progress.js ACH_V: counted on older rules) brings its feats (keys starting with _) but not its
-  // achievements. Removals (_gone) join, the latest per id; an achievement dated at or before its removal, on either side,
+  // Version of the achievement record (progress.js achMigrate): a record older than the last full recount brings its
+  // feats (best run, corallites, hard photo) but not its achievements, counted on older rules (mergeAch), so a device not
+  // updated yet never brings back one the recount took away. Raising it recounts every subject, silently (docs/FISH_PATH.md
+  // for the fish achievements on the global score). Here, beside mergeAch, so every merge of two records reads one value
+  // (merge.js SAVED_MERGE: two devices, a sign-in, two accounts).
+  const ACH_V = 3;
+  // Two achievement records of one player (merge.js SAVED_MERGE ach: another device's, the sheet's, this device's before
+  // signing in, the other account's in an admin merge): every achievement with its earliest date, the best run kept; the
+  // current run (_run) stays A's. A record of another version than v (ACH_V: counted on older rules) brings its feats
+  // (keys starting with _) but not its achievements. Removals (_gone) join, the latest per id; an achievement dated at or before its removal, on either side,
   // is dropped (taken back, it must be earned again). Changes and returns A.
   function mergeAch(A, ra, v) {
     A = A && typeof A === 'object' ? A : {};
