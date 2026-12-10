@@ -67,6 +67,43 @@ test('the leaderboard choice: the newer by its time on every path, the record me
   assert.strictEqual(C.savedJoin('reefid-sync-board', off, on), off);
 });
 
+// A record merged into one that has none of key k (Codex review #1873), on the three paths: incoming, its saved text.
+// Two accounts: the account that goes away holds it, the account kept has none. Two devices: the sheet's copy holds it,
+// this device has none. A sign-in: this device holds it signed out, the account's copy has none. Returns the three
+// results, parsed.
+function intoNothing(k, incoming) {
+  const plain = x => JSON.parse(JSON.stringify(x)),
+    accounts = JSON.parse(C.mergeUsers({[k]: incoming}, {})[k]);
+  const dev = withAchMerge(page(null, {SYNC: {name: 'P1', pin: '1234', srv: 4, log: []}}));
+  dev.ctx.mergeSavedIn({ok: true, found: true, rev: 5, data: {[k]: incoming}});
+  const sig = withAchMerge(page(null, {ls: {[k]: incoming}}));
+  sig.ctx.signIn('P1', '1234', {ok: true, found: true, rev: 5, data: {'reefid-sync-coral-progress': '{}'}});
+  return {accounts, devices: plain(dev.store.get(k, null)), signIn: plain(sig.store.get(k, null))};
+}
+
+test('achievements merged into no record keep their version, so a device on ACH_V keeps them (Codex review #1873)', () => {
+  const r = intoNothing(ACHK, JSON.stringify(achA));
+  Object.entries(r).forEach(([path, v]) => assert.deepStrictEqual(v, achA, path + ': the record whole, its _v included'));
+  // A record of an older version: its version kept with its feats, so achMigrate recounts it, never a record without one.
+  const old = {_v: C.ACH_V - 1, _best: 30, run10: T0 + 1000};
+  Object.entries(intoNothing(ACHK, JSON.stringify(old))).forEach(([path, v]) =>
+    assert.strictEqual(v._v, C.ACH_V - 1, path + ': the older version kept')
+  );
+  // An empty record ({}: none earned yet) merged into takes the incoming version too.
+  assert.deepStrictEqual(C.savedJoin(ACHK, {}, achA), achA);
+  assert.deepStrictEqual(C.savedJoin(ACHK, achB, {...achA, _v: C.ACH_V - 1})._v, C.ACH_V, 'a record with a version keeps its own');
+});
+
+test('a legacy leaderboard choice merged into none stays as it was, an opt-out included (Codex review #1873)', () => {
+  [0, 1, {v: 0, t: 0}].forEach(choice => {
+    const r = intoNothing('reefid-sync-board', JSON.stringify(choice));
+    Object.entries(r).forEach(([path, v]) => assert.deepStrictEqual(v, choice, path + ': ' + JSON.stringify(choice)));
+  });
+  assert.strictEqual(C.savedJoin('reefid-sync-board', null, 0), 0, 'an absent side gives way');
+  assert.strictEqual(C.savedJoin('reefid-sync-board', 0, null), 0);
+  assert.strictEqual(C.savedJoin('reefid-sync-board', 0, 1), 0, 'two legacy choices, no time: mine');
+});
+
 // Every saved key the app names (a reefid-sync key: KEYS.SYNC), read from its sources: a literal key, a subject's key
 // (subjKey, app.js sKey: reefid-sync-<subject>-<name>), KEYS.SYNC + a name, and the sign-out's list of a subject's keys.
 function savedKeys() {

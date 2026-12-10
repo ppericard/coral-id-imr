@@ -10202,7 +10202,17 @@ const CORE_ = (function () { const module = {exports: {}};
   //   the device paths' own code.
   // tests/savedmerge.test.js fails when a key the app saves has no rule here.
   const tOf = x => (isObj(x) && Number(x.t)) || 0,
-    newestT = (m, o) => (tOf(o) > tOf(m) ? o : m),
+    // An absent side (null, undefined) always gives way to a present choice, a bare legacy 0 or 1 included (a 0 merged
+    // into nothing must stay 0: progress.js boardOn reads an absent choice as on). Codex review #1873.
+    newestT = (m, o) => (m == null ? o : o == null ? m : tOf(o) > tOf(m) ? o : m),
+    // The achievement record merged into: a copy of mine; one with no version of its own (absent, or {} before any
+    // achievement) takes the incoming record's, else mergeAch, which never copies _v, would leave the merged record
+    // without one, and a device on ACH_V would drop every achievement in it (progress.js achMigrate). Codex review #1873.
+    achInto = (m, o) => {
+      const A = isObj(m) ? JSON.parse(JSON.stringify(m)) : {};
+      if (typeof A._v !== 'number' && isObj(o) && typeof o._v === 'number') A._v = o._v;
+      return A;
+    },
     MINE = {mine: true},
     NO_REPLAY = {
       accounts: () => undefined,
@@ -10214,8 +10224,9 @@ const CORE_ = (function () { const module = {exports: {}};
     global: {
       // The achievements: both records, every achievement with its earliest date, the best run, the feats (mergeAch; a
       // record of another version than ACH_V brings its feats only).
-      ach: {join: (m, o) => mergeAch(isObj(m) ? JSON.parse(JSON.stringify(m)) : {}, o, ACH_V)},
-      // The leaderboard choice ({v, t}, progress.js BOARD): the newer by its time t; on the same time, mine.
+      ach: {join: (m, o) => mergeAch(achInto(m, o), o, ACH_V)},
+      // The leaderboard choice ({v, t}, progress.js BOARD; a bare 0 or 1 the older form): the newer by its time t; on the
+      // same time, mine; an absent side gives way to the other.
       board: {join: newestT},
       // The one-time notices told (TOLD): the union.
       told: {join: (m, o) => toldUnion(m, o)},
