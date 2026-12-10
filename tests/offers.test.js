@@ -455,7 +455,7 @@ for (const subject of SUBJECTS) {
     ctx.SEL_MAX = cap;
     assert.deepStrictEqual(q2.sl, sl);
     assert.strictEqual(F.OFFERS, 1);
-    assert.strictEqual(F.OFFER_V, 1);
+    assert.strictEqual(F.OFFER_V, 2);
   });
 }
 
@@ -609,6 +609,32 @@ for (const subject of ['coral', 'fish']) {
     // no model served: no md, and the chances today's
     const nm = J(W(A, A.pool, null).marks);
     assert.ok(nm.md === '' && nm.pl === m0.pl && nm.ps === m0.ps && nm.mt === m0.mt, JSON.stringify(nm));
+  });
+}
+
+// The pool's order (Codex on #1875): app.js spPlay and sciPlay put the species met first, so a pool's members can come in
+// another order with the same records. The offers read the units in play sorted (model.js offerPlay, OFFER_V 2), so two
+// pools with the same members in different orders give the same offers and the same pl, which names the pool whatever
+// its order; another member still moves both.
+for (const subject of ['coral', 'fish']) {
+  test(`${subject}: the offers and pl do not move with the pool's order`, () => {
+    const E = engine(subject),
+      W = play => {
+        vm.runInContext('OFFER_DATA = null; OFFER_U = null;', E.ctx);
+        return E.F.wholeOffers({at: 40, play, M: MODEL, c: ''});
+      },
+      a = W(E.pool),
+      rev = W([...E.pool].reverse()),
+      // the units met last first, then the rest (spPlay's order)
+      met = E.pool.filter(n => E.met.includes(n)),
+      moved = W([...met.slice().reverse(), ...E.pool.filter(n => !met.includes(n))]);
+    for (const b of [rev, moved]) {
+      assert.strictEqual(b.rec, a.rec, 'the same offers');
+      assert.strictEqual(b.marks.pl, a.marks.pl, 'the same pl');
+      assert.deepStrictEqual(J(b.marks), J(a.marks));
+    }
+    const fewer = W(E.pool.filter(n => n !== E.first[11]));
+    assert.ok(fewer.rec !== a.rec && fewer.marks.pl !== a.marks.pl, 'another member: other offers, another pl');
   });
 }
 

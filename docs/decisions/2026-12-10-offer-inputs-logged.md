@@ -78,6 +78,10 @@ Chosen while building, the integrator's call (each easy to correct: logged only,
   for every other key.
 - **One stamp for the units met and ready**: the universe's units, the units met among those in play (the choices'
   known units) and the Again's sides (which read the units closed again), so it moves only with what the offers read.
+- **The units in play read sorted** (`model.js` `offerPlay`, `OFFER_V` 2; Codex on #1875): the offers read the pool in
+  its order, which `app.js` `spPlay` and `sciPlay` can change with the same members, while `pl` stamps the sorted units.
+  Sorted once before anything is drawn, the offers do not move with the order and `pl` names the pool, whatever its
+  order. Shadow only, nothing served moves, no character added.
 
 ## Consequences
 

@@ -2538,10 +2538,12 @@ const pairWorthFn = () => {
 // - The chance: the player state's when the subject's state model is served (stateM: stateQuestion's inputs, the parts
 //   read without moving them, the computed guess when the model carries it), with the variance of its logit; else today's
 //   full prediction (plannedP's pp), with none. A comeback's recall when the question is one.
-// OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes.
+// OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes:
+// 1 (#1857); 2, the units in play sorted before anything is drawn (offerPlay), so the offers do not move with the pool's
+// order and the record's pl (the sorted units' stamp) names the pool they read (the integrator's call, Codex on #1875).
 // OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
 const OFFERS = 1;
-const OFFER_V = 1;
+const OFFER_V = 2;
 const OFFER_M = 8;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
@@ -2908,8 +2910,14 @@ const offerMarks = (C, play, known, M) => {
 // (none outside a comeback). {rec: the record's text (core.js offPack), marks: the inputs' marks (offerMarks), offers, N:
 // each stratum's cells, m: the offers each gives, C: the universe}; null with no unit met. M: the state model (stateM's),
 // c: the first-launch answer in force (read only with a model; given by the tests).
-function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
-  const C = offerUniverse(play),
+// The units in play sorted (OFFER_V 2): the universe, the choices and the sample read them in one order whatever the
+// pool's (app.js spPlay and sciPlay put the species met first), as pl's stamp does; kept per list, so the universe kept
+// for a pool (offerUniverse) is still found.
+const OFFER_PLAY = new WeakMap();
+const offerPlay = play => OFFER_PLAY.get(play) || OFFER_PLAY.set(play, [...play].sort()).get(play);
+function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
+  const play = offerPlay(play0),
+    C = offerUniverse(play),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
   if (!C.units.length) return null;
   const rng = seededRng(seedOf(`${SUBJ.id}|${at}|offers|${OFFER_V}`)),

@@ -914,7 +914,8 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   count. The numbers come from a generator of their own (`seededRng`), seeded by the subject and the answers count,
   never by the unit served: nothing is drawn first, and the offers do not move with what was served. The builders read
   `Math.random` (`distractors`), so the game's own generator is set aside while they run and given back as it was: the
-  served sequence on a seed is the same with the offers made or not.
+  served sequence on a seed is the same with the offers made or not. The units in play are read sorted (`offerPlay`,
+  `OFFER_V` 2, Codex on #1875): the offers do not move with the pool's order, so `pl` names the pool they read.
 - **The chance.** The player state's when the subject's model is served (`stateM`): the same inputs as the scorer's
   (`stateQuestion`, the photos' files), the parts read without moving them (`core.js` `statePredict`, the chance
   `stateScore` gives before the answer), the computed guess when the model carries
