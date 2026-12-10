@@ -24,5 +24,6 @@ pages.js  # pages opened in a visit: what the summary counts, the screen it was 
 routes.js  # the app's addresses (routeOut, routeIn, page names) and the move from the old ones
 visits.js  # the visit summary: page names read back, the tally, its owner, what the sheet keeps
 pulse.js  # the one-tap question's bank
+unit.js  # a photo's rating at a unit (ratingAt) and a unit's label (unitLabel), read by the game and the admin
 stats.js  # quantile and distOf (admin Photo stats)
 exports.js  # the exports (CORE): module.exports in Node and the sheet script, the page's globals in a browser

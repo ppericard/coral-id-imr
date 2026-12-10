@@ -66,7 +66,7 @@ test('ownMerge: a photo asked under its game id and its candidate id is one phot
       fi100: [1.0, 3, 2, 4, 'f:A'], // the game id
       'fish-s1-cand-100': [2.0, 1, 0, 2, 'f:A'], // the candidate id of the same photo
       fi200: [1.5, 2, 1, 3, 'g:X'], // rated at its genus (offset -0.5); its row is the family (offset 0.25): 1.5 + 0.5 + 0.25
-      fi300: [0.7, 2, 1, 3, 'g:Q'], // rated at a genus the sheet gives no offset: stays as served
+      fi300: [0.7, 2, 1, 3, 'g:Q'], // rated at a genus the sheet gives no offset (0, as the game reads it): 0.7 - 0 + 0.25
       fi400: [0.2, 1, 1, 1, 'f:A'] // not in the registry: no row, stays as served
     },
     G = {'f:A': [0.25, 30], 'g:X': [-0.5, 8]};
@@ -76,7 +76,7 @@ test('ownMerge: a photo asked under its game id and its candidate id is one phot
   // weighed by the weighed answers (3 and 1): (1.0 * 3 + 2.0 * 1) / 4, answers 4 + 2, weighed right 2 + 0
   assert.deepStrictEqual(M.i100, [1.25, 4, 2, 6, 'f:A']);
   assert.deepStrictEqual(M.i200, [2.25, 2, 1, 3, 'f:A'], 'a genus-rated photo read as a family question');
-  assert.deepStrictEqual(M.i300, [0.7, 2, 1, 3, 'g:Q']);
+  assert.deepStrictEqual(M.i300, [0.95, 2, 1, 3, 'f:A'], 'a unit with no offset has 0, as in the game');
   assert.deepStrictEqual(M.i400, [0.2, 1, 1, 1, 'f:A']);
   assert.deepStrictEqual(run(`this.r = ownMerge(null, {}, treePid, () => '');`), {});
   // and the rows read the merged answers: i100 has 6, so it passes a 5-answer filter its two halves each miss
@@ -85,6 +85,33 @@ test('ownMerge: a photo asked under its game id and its candidate id is one phot
     run(`this.r = diffRows(${JSON.stringify(M)}, ${JSON.stringify(ph)}, 5, 'wide');`).map(p => [p.f, p.a]),
     [['i100', 6]]
   );
+});
+
+// REE-430 F1 (REE-421 area 3): the admin carried a rating to another unit's offset only when both units had one; the game
+// (model.js photoDiff) treats a missing offset as 0. One rule now, core.js ratingAt, read by both: with only the old unit's
+// offset known, the same rating reads the same in the admin's page and in the game.
+test('ownMerge and the game read one rating at a unit: only the old unit’s offset known', () => {
+  const C = require('../core.js'),
+    // rated under g:X (offset 0.5) at 1.2; the row's unit f:A has no offset in the reply (the admin showed 1.2, the game 0.7)
+    o = [1.2, 3, 2, 4, 'g:X'],
+    G = {'g:X': [0.5, 9]},
+    ST = {fi1: o},
+    A = run(`this.r = ownMerge(${JSON.stringify(ST)}, ${JSON.stringify(G)}, treePid, () => 'f:A');`).i1;
+  assert.deepStrictEqual(A, [0.7, 3, 2, 4, 'f:A']);
+  // the game's side: model.js photoDiff on the same reply; its difficulty before the blend with the unit's offset prior (the
+  // photo's weighed answers 3, PDIFF.W 5; the prior is the unit's offset, 0 here)
+  const {app: c} = load(['app.js', 'model.js'], {stubs: {SUBJ: C.subjectOf('fish')}});
+  Object.assign(c, {PGD: G, PSTAT: {fi1: o}, PTM: {}});
+  const game = (c.photoDiff('f:A', {f: 'fi1'}) * (o[1] + 5) - 5 * 0) / o[1];
+  assert.ok(Math.abs(game - A[0]) < 0.005, `the game reads ${game}, the admin ${A[0]}`);
+  // the other way: only the unit asked has an offset (the rating's own unit has none: 0)
+  const B = run(`this.r = ownMerge(${JSON.stringify(ST)}, ${JSON.stringify({'f:A': [0.25, 9]})}, treePid, () => 'f:A');`).i1;
+  assert.deepStrictEqual(B, [1.45, 3, 2, 4, 'f:A']);
+  // the rule itself, one for every reader
+  assert.strictEqual(C.ratingAt([1.2, 1, 1, 1, 'g:X'], 'g:X', G), 1.2, 'rated under the unit asked: as served');
+  assert.strictEqual(C.ratingAt([1.2, 1, 1, 1], 'f:A', G), 1.2, 'rated under no unit (an older script): as served');
+  assert.strictEqual(C.ratingAt([1.2, 1, 1, 1, 'g:X'], 'f:A', null), 1.2, 'no offsets at all');
+  assert.strictEqual(C.offsetAt({u: [NaN, 3]}, 'u'), 0, 'an offset that is no number is 0, as the game reads it');
 });
 
 test('sheetAgain("stats"): a subject’s own ratings are the same statistics, read again with them (Codex review)', () => {

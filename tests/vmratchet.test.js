@@ -12,7 +12,8 @@ const test = require('node:test'),
   os = require('os'),
   path = require('path');
 
-// The files of tests/ (the *.test.js and their helpers) that build a vm context, counted at REE-425's PR: 178 before it.
+// The files of tests/ (the *.test.js and their helpers) that build a vm context, counted at REE-425's PR: 179 on main
+// before it (abea0e59), 170 after it.
 const VM_USERS = 170;
 
 const EXEMPT = new Set(['load.js', 'vmratchet.test.js']),

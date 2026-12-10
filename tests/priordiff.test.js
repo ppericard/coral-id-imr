@@ -31,13 +31,13 @@ test('photoPrior follows model.js photoDiff: PRIOR_MID is PDIFF.MID, the centre 
   assert.strictEqual(PRIOR_MID, +/const PDIFF = \{[^}]*MID: (\d+)/.exec(read('model.js'))[1]);
   assert.match(
     read('model.js'),
-    /\(du \? du\.gd : gdOff\(n\)\) \+ \(p\.e \? \(\(du \? du\.mid : easeMid\(n\)\) - p\.e\) \* \(du \? du\.ease : calibOf\(SUBJ\)\.ease\) : 0\)/
+    /\(du \? du\.gd : offsetAt\(PGD, n\)\) \+ \(p\.e \? \(\(du \? du\.mid : easeMid\(n\)\) - p\.e\) \* \(du \? du\.ease : calibOf\(SUBJ\)\.ease\) : 0\)/
   );
   assert.match(read('model.js'), /EMID\.set\(g, L\.length \? L\.reduce\(\(t, p\) => t \+ p\.e, 0\) \/ L\.length : PDIFF\.MID\)/);
   // the same reads, once for a unit's photos (drawPhotosCalc)
   assert.match(
     read('model.js'),
-    /const photoDiffOf = n => \(\{gd: gdOff\(n\), mid: easeMid\(n\), ease: calibOf\(SUBJ\)\.ease, tm0: ptimeOff\(undefined, PDIFF\.W\)\}\);/
+    /const photoDiffOf = n => \(\{gd: offsetAt\(PGD, n\), mid: easeMid\(n\), ease: calibOf\(SUBJ\)\.ease, tm0: ptimeOff\(undefined, PDIFF\.W\)\}\);/
   );
 });
 
