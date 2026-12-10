@@ -58,6 +58,7 @@ const READERS = {
     ['autosort.js', 'treeCov waitObs (Where to look)', /waitObs: towardObs\(W\.filter/],
     ['admin.js', 'covCell cap (every coral cap, level, gap, thinness and Where to look)', /cap: towardObs\(counted\)/],
     ['admin.js', 'viewRoom, a coral cell room', /\.L\.filter\(towardTarget\)/],
+    ['admin.js', "Where to look's Several zooms row (covCell cap)", /m = c\.cap;/],
     ['admin.js', 'Needs photos', /towardObs\(D\.play\[n\.sid\]\) < treeTarget\(sp\[n\.sid\]\)/],
     ['admin.js', 'a species heading (obs/target)', /obs = towardObs\(all\),/]
   ],

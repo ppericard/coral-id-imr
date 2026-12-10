@@ -591,6 +591,26 @@ test('every coverage cell comes from one constructor (covCell): a finite count t
     /\nconst covCell = \(L, counted = L\) => \(\{n: L\.length, obs: rawObs\(counted\), cap: towardObs\(counted\), L\}\);\n/
   );
   assert.match(fnOf('covOf'), /return covCell\(gamePool\(n, v\)\);/);
+  // Where to look's rows: each cell from covOf, and its "Several zooms" row a covCell of the colonies photographed at
+  // 2+ zooms (Codex review #1852: a hand-built {obs} had no cap, so its Colonies column read undefined).
+  const needs = fnOf('needsOf');
+  assert.doesNotMatch(needs, /\bc: \{/, 'no hand-built cell in Where to look');
+  assert.match(needs, /const c = covCell\(Object\.keys\(V\)\.flatMap\(k => \(V\[k\]\.size >= 2 \? P\[k\] : \[\]\)\)\),\s*m = c\.cap;/);
+  {
+    // The several-zooms cell on a case: colonies o1 (his, 2 zooms), o2 (2 zooms), o3 (1 zoom): cap 1, obs 2.
+    const ctx = poolCtx(),
+      V = {o1: new Set(['wide', 'medium']), o2: new Set(['wide', 'macro']), o3: new Set(['wide'])},
+      P = {
+        o1: [{f: 'a', o: 'o1', own: true}],
+        o2: [
+          {f: 'b', o: 'o2'},
+          {f: 'c', o: 'o2'}
+        ],
+        o3: [{f: 'd', o: 'o3'}]
+      },
+      c = vm.runInContext('covCell', ctx)(Object.keys(V).flatMap(k => (V[k].size >= 2 ? P[k] : [])));
+    assert.deepStrictEqual([c.cap, c.obs, Number.isFinite(c.cap)], [1, 2, true], 'several zooms: a finite cap, his outside it');
+  }
   assert.match(
     fnOf('renderKcov'),
     /covCell\(\s*L,\s*L\.filter\(p => qOf\(p\.f\) >= 2\)\s*\)/,

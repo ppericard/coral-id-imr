@@ -13210,22 +13210,26 @@ function needsOf() {
     })
   );
   // Several zooms: a game question only shows views of one colony, so a genus needs colonies
-  // photographed at 2+ zoom levels; one row per genus with fewer than 3 of them.
+  // photographed at 2+ zoom levels; one row per genus with fewer than 3 of them toward the level (a coverage cell of
+  // those colonies' photos, covCell: its cap, towardObs; Pierre's own count toward none).
   [...GAME].forEach(n => {
-    const V = {};
+    const V = {},
+      P = {};
     covViews(n).forEach(([v]) =>
       covOf(n, v).L.forEach(p => {
         const k = p.o || p.f;
         (V[k] = V[k] || new Set()).add(v);
+        (P[k] = P[k] || []).push(p);
       })
     );
-    const m = Object.values(V).filter(s => s.size >= 2).length;
+    const c = covCell(Object.keys(V).flatMap(k => (V[k].size >= 2 ? P[k] : []))),
+      m = c.cap;
     if (m < 3)
       out.push({
         n,
         v: 'zoom',
         vt: 'Several zooms',
-        c: {obs: m},
+        c,
         why: [['zoom', `${m} colon${m === 1 ? 'y' : 'ies'} at 2+ zooms`]],
         sc: 3 - m
       });
