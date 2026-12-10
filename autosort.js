@@ -230,12 +230,19 @@
   // The count toward a target, every subject's (rule S1), the one source of every quantity compared with a target, a cap
   // or a level: in play, waiting, projected after the auto-sort, the coverage and its gaps, ✓ Validated, Where to look,
   // Needs photos, the cells' caps and the auto-sort's room (admin.js covOf cap, cellRoom, treeRun, treeQueue, treeNeeds,
-  // treeCov, treeAfter, treeLook), and tools/toward.py target_counts for the Python tools, pinned to the same case by
+  // treeCov, treeAfter, treeLook), and tools/toward.js for the Python tools, pinned to the same case by
   // tests/fixtures-own-target.json. A photo counts unless it is Pierre's own (own), a bonus outside every target (rule P1,
   // docs/decisions/2026-12-09-own-photos-bonus.md); towardObs, the distinct observations (colonies) of photos L that
-  // count. Nothing compares a raw observation count with a target; a raw total is display only.
+  // count. The other meaning, display only: rawObs, every distinct observation of L, his included, the real pool a page
+  // shows (Photo stats, a coverage cell's title, a family's heading total); never compared with a target.
+  // tests/toward.test.js lists the readers of each.
   const towardTarget = p => !!p && !p.own,
-    towardObs = L => new Set((L || []).filter(towardTarget).map(p => p.o || p.f)).size;
+    obsOf = p => p.o || p.f,
+    towardObs = L => new Set((L || []).filter(towardTarget).map(obsOf)).size,
+    rawObs = L => new Set((L || []).filter(Boolean).map(obsOf)).size,
+    // His pool's fill, the weight of his own candidates in the queues (admin.js candQueue, treeQueue): the distinct
+    // observations of L that count toward no target.
+    ownObs = L => new Set((L || []).filter(p => p && !towardTarget(p)).map(obsOf)).size;
   function treeParse(code) {
     const m = /^([?-]?)([abr])([tepc]*)(?:@([0-9a-z]+))?$/.exec(code || '');
     if (!m || (m[3] && (m[2] === 'r' || m[1] === '?')) || (m[2] === 'b' && m[1] === '?')) return null;
@@ -703,7 +710,7 @@
       if (treeInPlay(F, f, sid, sug)) putIn(sid, byF[f] || {f});
     });
     (game || []).forEach(p => p && p.sp && putIn(p.sp, p));
-    const mineOf = sid => new Set((inPlay[sid] || []).filter(p => !towardTarget(p)).map(p => p.o || p.f)).size;
+    const mineOf = sid => ownObs(inPlay[sid]);
     // Photos the game already plays by itself (the sure candidates) are not offered again, but for a blind Check.
     const playing = new Set((game || []).map(p => treePid(p.f)));
     Object.entries(cands || {}).forEach(([orig, L]) =>
@@ -1335,6 +1342,8 @@
           cs: !!s.cs,
           n: L.length,
           obs,
+          // every distinct observation in play, his included: display only (rawObs, Photo stats)
+          raw: rawObs(L),
           tgt,
           easy: L.filter(p => ease(p) >= 4).length,
           ref: L.filter(isRef).length,
@@ -1351,6 +1360,7 @@
         ...base,
         n: rows.reduce((a, r) => a + r.n, 0),
         obs: rows.reduce((a, r) => a + r.obs, 0),
+        raw: rows.reduce((a, r) => a + r.raw, 0),
         ok: rows.filter(r => r.obs >= r.tgt).length,
         of: rows.length,
         easy: rows.reduce((a, r) => a + r.easy, 0),
@@ -1370,6 +1380,7 @@
             ...a,
             n: a.n + g.n,
             obs: a.obs + g.obs,
+            raw: a.raw + g.raw,
             easy: a.easy + g.easy,
             ref: a.ref + g.ref,
             ph: [...new Set([...a.ph, ...g.ph])],
@@ -1939,6 +1950,8 @@
     treeTarget,
     towardTarget,
     towardObs,
+    rawObs,
+    ownObs,
     treeParse,
     treeIdx,
     treeKeepOf,

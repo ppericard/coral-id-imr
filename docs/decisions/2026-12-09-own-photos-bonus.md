@@ -52,7 +52,10 @@ and reads the answer, one call per batch. `tools/fish_game.py` (`wink_trim`), `t
 `key_need`; `dauin_count`; `waiting`; the shortlist's variety) and `tools/cand_gaps.py` ask it. `tests/toward.test.js`
 checks that the admin and the tools give the same answer on `tests/fixtures-own-target.json`, and pins the own-photo
 reads left in `tools/*.py`. The fetchers' own rooms (`fetch_fish.py`, `fetch_seaslugs.py`) are the named sites still to move. Nothing compares a raw observation count with a
-target: a raw total (`covOf` `obs`, the photo statistics) is display only and labelled so. A test on the own-only case
+target. The module names the other meaning too: `rawObs`, every observation, his included, display only. Photo stats
+(the real pool of photos, corals and the tree subjects), a coverage cell's title (`covCell` `obs`) and the tree
+coverage's `raw` read it. `ownObs` is his pool's fill for the queues' weight. `tests/toward.test.js` lists each reader
+with its meaning. A test on the own-only case
 (8 of his, 0 of others, target 8) checks that every work list agrees: a deficit of 8 now, after the auto-sort and net
 of what waits; shown in Where to look, Needs photos and the Gap; not Validated. A second test checks the same on the
 5+5 case.

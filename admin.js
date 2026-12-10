@@ -8004,7 +8004,7 @@ function candQueue(src) {
         const c = covOf(n, w);
         N[k] = c.cap;
         O[k] = new Set(c.L.map(q => q.o).filter(Boolean));
-        M[k] = new Set(c.L.filter(ownBonus).map(q => q.o || q.f)).size;
+        M[k] = ownObs(c.L);
       }
       return own ? M[k] : N[k];
     };
@@ -9891,11 +9891,11 @@ function poolStats() {
     play = [],
     inPlay = new Set();
   G.forEach(n => {
-    const r = (per[n] = {n, k: 0, obs: new Set(), v: {}, s: {}, views: covViews(n).map(x => x[0])});
+    const r = (per[n] = {n, k: 0, L: [], v: {}, s: {}, views: covViews(n).map(x => x[0])});
     r.views.forEach(v =>
       gamePool(n, v).forEach(p => {
         r.k++;
-        r.obs.add(p.o || p.f);
+        r.L.push(p);
         r.v[v] = (r.v[v] || 0) + 1;
         const o = origin(p);
         r.s[o] = (r.s[o] || 0) + 1;
@@ -9981,7 +9981,7 @@ function pstatsCoral(here) {
     one: 'genus',
     many: 'genera',
     obs: 'Colonies',
-    units: R.map(r => ({n: r.n, k: r.k, obs: r.obs.size, html: gen(r.n)})),
+    units: R.map(r => ({n: r.n, k: r.k, obs: rawObs(r.L), html: gen(r.n)})),
     spread: [],
     kpis: [['Candidates', st.wait]],
     // Every photo the admin knows, by state, each counted once (what each row means: the ? help).
@@ -10127,7 +10127,7 @@ function pstatsFish(S, here) {
     one: S.one,
     many: S.many,
     obs: S.admin.obs || 'Observations',
-    units: famRows.map(r => ({n: r.name, k: r.n, obs: r.obs, html: fam(r)})),
+    units: famRows.map(r => ({n: r.name, k: r.n, obs: r.raw, html: fam(r)})),
     // the other ranks, each one's photos in play (treeCov's family, genus and species rows)
     spread: [
       byGen ? ['Photos per family', distOf(C.fam.map(r => r.n))] : ['Photos per genus', distOf(C.gen.map(r => r.n))],
@@ -10290,7 +10290,7 @@ function gamePool(n, v) {
 // photos L, n of them; of the photos that count for the tab (counted: all, or Sheets & ID Key's good ones), obs the
 // colonies, display only, and cap those toward the cell's cap and levels (autosort.js towardObs: never Pierre's own),
 // what every comparison with a cap, a level, a gap or a thinness order reads.
-const covCell = (L, counted = L) => ({n: L.length, obs: new Set(counted.map(p => p.o || p.f)).size, cap: towardObs(counted), L});
+const covCell = (L, counted = L) => ({n: L.length, obs: rawObs(counted), cap: towardObs(counted), L});
 function covOf(n, v) {
   return covCell(gamePool(n, v));
 }

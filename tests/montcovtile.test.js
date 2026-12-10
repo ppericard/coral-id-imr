@@ -561,7 +561,8 @@ const poolCtx = () => {
       capOf: () => 99,
       cellRoom: AS.cellRoom,
       towardTarget: AS.towardTarget,
-      towardObs: AS.towardObs
+      towardObs: AS.towardObs,
+      rawObs: AS.rawObs
     });
   vm.runInContext(
     [
@@ -582,10 +583,13 @@ const poolCtx = () => {
 test('every coverage cell comes from one constructor (covCell): a finite count toward the cap, towardObs (REE-412)', () => {
   // No Coverage tab builds a cell by hand: Games (covOf) and Sheets & ID Key (renderKcov) both call covCell, so a level,
   // a thin count, a sort or a tooltip never reads a cap the cell lacks.
-  const literal = /\{\s*n: [^{}\n]*\bobs: new Set\(/g,
+  const literal = /\{\s*n: [^{}\n]*\bobs: (?:new Set\(|rawObs\()[^{}\n]*cap: /g,
     sites = [...ADMIN.matchAll(literal)].map(m => ADMIN.slice(0, m.index).split('\n').length);
   assert.strictEqual(sites.length, 1, `one cell literal in admin.js, covCell's (lines ${sites})`);
-  assert.match(ADMIN, /\nconst covCell = \(L, counted = L\) => \(\{n: L\.length, obs: [^\n]*cap: towardObs\(counted\), L\}\);\n/);
+  assert.match(
+    ADMIN,
+    /\nconst covCell = \(L, counted = L\) => \(\{n: L\.length, obs: rawObs\(counted\), cap: towardObs\(counted\), L\}\);\n/
+  );
   assert.match(fnOf('covOf'), /return covCell\(gamePool\(n, v\)\);/);
   assert.match(
     fnOf('renderKcov'),

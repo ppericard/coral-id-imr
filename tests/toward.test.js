@@ -41,6 +41,51 @@ test('tools/toward.py holds no rule: it sends the records to tools/toward.js, wh
   assert.match(entry, /towardObs\(L\)/);
 });
 
+// One count, two meanings, each named in the module (autosort.js): towardObs, the count toward a target, for every
+// target-based check; rawObs, every observation, his included, for display only. Each reader is listed here with its
+// meaning, so a reader that switches meaning, or a new count of observations outside the module, fails.
+const ADMIN = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'),
+  AUTOSORT = fs.readFileSync(path.join(ROOT, 'autosort.js'), 'utf8');
+const READERS = {
+  target: [
+    ['autosort.js', 'cellRoom, the auto-sort room of a coral cell', /if \(!ok\(n, v, p\) \|\| !towardTarget\(p\)\) return true;/],
+    ['autosort.js', 'treeRun, the auto-sort room of a species', /if \(!treeInPlay\(F, f, sid, sug\) \|\| !towardTarget\(p\)\) return;/],
+    ['autosort.js', 'treeRun, his sure add fits', /counts = towardTarget\(p\),/],
+    ['autosort.js', 'treeAfter, the projection (the Gap)', /\[sid, towardObs\(L\)\]/],
+    ['autosort.js', "treeQueue, full and the others' order", /others = towardObs\(inPlay\[sid\]\),/],
+    ['autosort.js', 'treeNeeds, so ✓ Validated', /under = sids\.filter\(s => towardObs\(play\[s\]\) < treeTarget\(species\[s\]\)\)/],
+    ['autosort.js', 'treeCov obs (coverage, its sums and ok, treeLook, treeX, admin-taxa)', /obs = towardObs\(L\),/],
+    ['autosort.js', 'treeCov waitObs (Where to look)', /waitObs: towardObs\(W\.filter/],
+    ['admin.js', 'covCell cap (every coral cap, level, gap, thinness and Where to look)', /cap: towardObs\(counted\)/],
+    ['admin.js', 'viewRoom, a coral cell room', /\.L\.filter\(towardTarget\)/],
+    ['admin.js', 'Needs photos', /towardObs\(D\.play\[n\.sid\]\) < treeTarget\(sp\[n\.sid\]\)/],
+    ['admin.js', 'a species heading (obs/target)', /obs = towardObs\(all\),/]
+  ],
+  display: [
+    ['autosort.js', 'treeCov raw (Photo stats, fish and sea slugs)', /raw: rawObs\(L\),/],
+    ['admin.js', 'covCell obs (a coverage cell title)', /obs: rawObs\(counted\)/],
+    ['admin.js', 'Photo stats, corals', /obs: rawObs\(r\.L\)/],
+    ['admin.js', 'Photo stats, fish and sea slugs', /obs: r\.raw,/]
+  ]
+};
+test('every reader of an observation count uses the module, with its meaning: toward a target, or display only', () => {
+  const src = {'admin.js': ADMIN, 'autosort.js': AUTOSORT};
+  for (const [kind, L] of Object.entries(READERS))
+    for (const [file, what, re] of L)
+      assert.strictEqual((src[file].match(new RegExp(re, 'g')) || []).length, 1, `${kind}: ${what} (${file})`);
+  // The module's own counts are the only distinct-observation counts in admin.js and autosort.js.
+  for (const [file, s] of Object.entries(src)) {
+    const own = (s.match(/new Set\([^;]*?\.map\((?:obsOf|p => p\.o \|\| p\.f|q => q\.o \|\| q\.f)\)\)\.size/g) || []).length;
+    assert.strictEqual(
+      own,
+      file === 'autosort.js' ? 3 : 0,
+      `${file}: a count of observations outside the module's towardObs / rawObs / ownObs`
+    );
+  }
+  // On the shared case the two meanings differ by his photos alone.
+  assert.deepStrictEqual([A.towardObs(X.photos), A.rawObs(X.photos), A.ownObs(X.photos)], [5, 10, 5]);
+});
+
 // The own-photo test as a counting rule: a record's own field read to leave it out of, or set it apart from, a count
 // (`not p.get('own')`, `if p.get("own"):`, `if o["own"]]`...). Each file's number is pinned: a new one fails, a site that
 // moves to the module lowers it (and its number here). Not the rule: the sites that copy or label the field (a record
