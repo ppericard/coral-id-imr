@@ -1,6 +1,6 @@
 # Admin: a bare cross that only closes or hides is normal; one that decides says so in a word
 
-Date: 2026-12-10. PR: #1879. Rules or docs touched: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/ANSWERS.md. Changes [2026-12-10-admin-explicit-buttons.md](2026-12-10-admin-explicit-buttons.md).
+Date: 2026-12-10. PR: #1880. Rules or docs touched: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/ANSWERS.md. Changes [2026-12-10-admin-explicit-buttons.md](2026-12-10-admin-explicit-buttons.md).
 
 ## Context
 

@@ -3107,4 +3107,4 @@ his remarks that answer no question are left out (the report keeps them).
   are × again (their `aria-label`s kept); Remove stays a labelled button on the photo card, on a group chip (player bar
   and member) and on a right. Rule A2 and the smoke's `crossOnly` cover only crosses that decide or store. Applied:
   docs/rules/admin.md A2, docs/spec/admin-photos.md, `admin.js` `toggleHelp`, `gNoteHtml`, `admin.css` `.adm-help`;
-  `tests/admin.smoke.js` `crossOnly`; [the record](decisions/2026-12-10-admin-close-cross.md) (#1879).
+  `tests/admin.smoke.js` `crossOnly`; [the record](decisions/2026-12-10-admin-close-cross.md) (#1880).
