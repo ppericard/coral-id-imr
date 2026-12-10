@@ -1,5 +1,9 @@
   const CORE = {
     quantile,
+    offsetAt,
+    ratingAt,
+    unitLabel,
+    unitLabelIn,
     distOf,
     BENTHIC,
     BONUS,

@@ -3208,7 +3208,6 @@ const sig = x => 1 / (1 + Math.exp(-x));
 // more often they enlarge it) is added on top, fading as its rating gathers information, not answers (docs/LEARNING.md
 // "The photo's time term"); 0 for a photo without one or before a script that serves them.
 const PDIFF = {W: 5, MID: 3};
-const gdOff = n => (PGD[n] || [0])[0] || 0;
 // The judged ease within its unit only (docs/decisions/2026-11-26-judged-ease-within-unit.md; docs/LEARNING.md "The
 // judged ease, within its unit"): a judged photo's prior is centred on the mean judged ease of the unit asked (easeMid),
 // not on the middle of the scale, so the ease places a photo among the photos of its own unit and never ranks one unit
@@ -3234,13 +3233,13 @@ const easeMid = n => {
 // du: what photoDiff reads the same for every photo of unit n (photoDiffOf: the unit's offset, its mean judged ease, the
 // subject's ease, the time term of a photo without one), passed in by a caller that reads it once for the unit's photos
 // (drawPhotosCalc).
-const photoDiffOf = n => ({gd: gdOff(n), mid: easeMid(n), ease: calibOf(SUBJ).ease, tm0: ptimeOff(undefined, PDIFF.W)});
+const photoDiffOf = n => ({gd: offsetAt(PGD, n), mid: easeMid(n), ease: calibOf(SUBJ).ease, tm0: ptimeOff(undefined, PDIFF.W)});
 function photoDiff(n, p, du = null) {
-  const prior = (du ? du.gd : gdOff(n)) + (p.e ? ((du ? du.mid : easeMid(n)) - p.e) * (du ? du.ease : calibOf(SUBJ).ease) : 0),
+  const prior = (du ? du.gd : offsetAt(PGD, n)) + (p.e ? ((du ? du.mid : easeMid(n)) - p.e) * (du ? du.ease : calibOf(SUBJ).ease) : 0),
     o = PSTAT[p.f],
     tm = du && PTM[p.f] === undefined ? du.tm0 : ptimeOff(PTM[p.f], PDIFF.W);
   if (!o) return prior + tm;
-  const d = o[4] && o[4] !== n ? o[0] - gdOff(o[4]) + gdOff(n) : o[0];
+  const d = ratingAt(o, n, PGD); // core.js ratingAt: the rule the admin's photo pages read too
   return (o[1] * d + PDIFF.W * prior) / (o[1] + PDIFF.W) + tm;
 }
 // Progress of a genus (s.pg, a moving average of its answers; core.js PROG, pgStep, pgOf; docs/LEARNING.md "Progress
