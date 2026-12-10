@@ -3091,6 +3091,15 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-10
 
+- **06:05, the offers' inputs in the log (REE-395), after 2026-12-09 20:38.** Told that the offers over the whole tree
+  (PR 8, #1857) cannot be rebuilt offline because the log lacks some of their inputs: «s'il suffit de rajouter les
+  versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on peut le faire si ça prend pas beaucoup de
+  place». Decides: log the versions of those inputs in the Context's selection record, provided it takes little space;
+  no new column. Applied: `model.js` `offerMarks`, `core.js` `selCheck` (`ps`, `mt`, `md`, `fl`, `im`; `pl` on every
+  record with `o`), docs/spec/answer.md "Context" (the replay tool: REE-462),
+  docs/decisions/2026-12-10-offer-inputs-logged.md (#1875). Three inputs have no version (the units met and ready, the
+  units in play, the pooled statistics the device held): their marks say which one was read, and keeping them stays
+  open there.
 - **05:55 and 06:05, explicit buttons in place of the cross (admin).** On the × of a Check card, which he never
   understands: «cette croix, elle me pose toujours des questions. Parce que je me demande toujours ce qu'elle fait … je
   préférerais pas avoir, plutôt que cette croix, avoir des boutons explicites. Typiquement, des boutons qui disent soit
@@ -3100,6 +3109,18 @@ his remarks that answer no question are left out (the report keeps them).
   Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
   answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
   `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).
+- **07:59, one module, one test suite (REE-421 step 0).** A question: «D'ailleurs, tu parles des tests. Est-ce qu'on
+  n'a pas le même problème sur les tests? C'est-à-dire qu'en fait, des tests qui sont dupliqués parce que le code est
+  dupliqué. Et du coup, ce qui permettrait de réduire les tests en ne testant qu'une seule fois un module, un bout de
+  code qui est unique.» The integrator answered yes and put it in the plan (the tests deduplicated with the code, the
+  parity tests between copies going with the copies), which Pierre approved in the same message: «Ensuite, oui,
+  ok…». Decides: a rule is tested once, at its one home; a parity test between copies goes in
+  the PR that removes the copy. Applied: docs/rules/ship.md W12; `tests/onehome.test.js` (REE-425).
+- **08:58, the language of one module per rule (REE-421).** On the integrator's options for a rule the Python tools and
+  the JS code both apply ((a) the Python tools call the JS module through a Node entry point now; (b) the tools that are
+  mostly rule logic ported to Node over time; (c) rules as data, for simple tables only), with (a) then (b) recommended:
+  «ok». Decides: (a) now, then (b) over time; a Python tool calls the shared JS rule rather than a Python copy. Applied:
+  docs/spec/tools.md `core_cli.js`, `corecall.py`; `tests/onehome.test.js` (REE-425).
 - **07:59, a bare cross that only closes or hides is normal (admin; narrows the 05:55 answer).** On #1868's result:
   «tu es allé un peu trop loin … les croix sans texte, pour ce qui est de fermer des panneaux, bah, c'est juste normal.
   Masquer des notes, c'est juste normal … c'est la croix qui est utilisée pour prendre une décision, pour déclencher une
@@ -3118,3 +3139,15 @@ his remarks that answer no question are left out (the report keeps them).
   integrator's call (easy to correct). Applied: `core/merge.js` `SAVED_MERGE`, `savedRule`, `savedJoin`, `mergeUsers`;
   `core/achievements.js` `ACH_V`; `progress.js` `achMerge`; `sync.js` `mergeSavedIn`, `toldMerge`, `signIn`;
   `model.js` `startMerge`; `quiz.js` `winkMerge`; `tests/savedmerge.test.js`.
+- **19:40, the testing-practice studies' three points for Pierre (REE-466).** To the three recommendations of the blind
+  comparison of studies A and B (REE-466 comment of 19:36): «1 (b), 2 oui, 3 oui».
+  1. The seven "code before" replays: (b). They run weekly, and before merge on any change to progression or caches.
+     Short threshold-crossing cases are written first, each failing when its threshold moves; a long replay is retired
+     once those cases catch the same faults. Applied: REE-468.
+  2. W23 and W12 reworded: yes. A review finding gets a failing-first test only when the case can happen and has a
+     consequence; otherwise it is answered in review. A removed path takes its tests with it. Each PR says in one line
+     which failure would have survived the old tests ("already caught by …" is a full answer for a refactor). No ratio
+     target and no deletion quota. Applied: rules/ship.md W23 and W12; the PR template's Tests section (#1888).
+  3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
+     Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
+     record: docs/decisions/2026-12-10-test-rules-shrink.md.

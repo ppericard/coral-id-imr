@@ -101,7 +101,7 @@ const COUNTS = {
     'admin-heatmap.js': 3,
     'admin-journey.js': 2,
     'admin-visits-pure.js': 3,
-    'admin.js': 27,
+    'admin.js': 26,
     'analysis.js': 2
   },
   '.admin.cur': {'admin-content.js': 8, 'admin-covers.js': 2, 'admin-demo.js': 1, 'admin-light.js': 2, 'admin.js': 21},
@@ -147,7 +147,6 @@ const WHOLE = ['admin-fish.js'],
     ['admin.js', 'Dup-3', 'fishAutoRun fishAutoUndo'],
     ['admin.js', 'Dup-7', 'FISHCOV fishTodoLines bindFishTodo FSCOPE'],
     ['admin.js', 'Dup-8', 'fishTile fuTile bindFishTiles repPhotoSubj coralRepTile fishRepTile'],
-    ['admin.js', 'Precedent', 'pstatsCoral pstatsFish'],
     ['analysis.js', 'Dup-21', 'photoMetaFish'],
     ['learn.js', 'Dup-13', 'packGroups'],
     [

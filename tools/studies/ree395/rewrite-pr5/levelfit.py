@@ -114,6 +114,14 @@ def factor(name):
         return 1.0, lambda r: [FMT_AS[f] if r['fmt'] == f else r['fmt']]
     if name == 'observer':  # the observer of the photos shown (observers.py), when they have one
         return -1.0, lambda r: [r['ob']] if r.get('ob') else []
+    # The levels of the photo part (../photo-part/prep.js gives a row its o, st and key; README there):
+    if name == 'obs':  # the specimen: the observation the photos shown come from
+        return -1.0, lambda r: [r['o']] if r.get('o') else []
+    if name == 'photo':  # the photos shown: one photo, or the set a question shows together (one node: one set of parameters)
+        return -1.0, lambda r: [r['st']] if r.get('st') else []
+    if name.startswith('key:'):  # a rank of the subject's hand-made Key view above the unit asked
+        rank = name[4:]
+        return -1.0, lambda r: [r['key'][rank]] if rank in (r.get('key') or {}) else []
     if name == 'unit':
         return -1.0, lambda r: [r['u']]
     if name == 'species':
@@ -620,22 +628,28 @@ def check_selection(steps, levels):
     return bad
 
 
+def ranks_of(rows, field='lin'):
+    """The ranks the rows hold in a path field ({rank: node}, written from the unit up: prep.js `lin`, the photo part's
+    `key`), broadest first: a rank's depth is the most ranks found above it on any path."""
+    ranks = []
+    for r in rows:
+        for k in r.get(field) or {}:
+            if k not in ranks:
+                ranks.append(k)
+    depth = {k: 0 for k in ranks}
+    for r in rows:
+        ks = list(r.get(field) or {})
+        for i, k in enumerate(ks):
+            depth[k] = max(depth[k], len(ks) - 1 - i)
+    ranks.sort(key=lambda k: depth[k])
+    return ranks
+
+
 def run_subject(subject, rows, nodes, clock=None, log=None):
     """The whole sequence for one subject: {players, levels: [...], fixed, player_side}."""
     log = log or (lambda s: None)
     S = Study(rows, clock, log)
-    ranks = []
-    for r in rows:
-        for k in r.get('lin') or {}:
-            if k not in ranks:
-                ranks.append(k)
-    # broadest first: a rank's depth is the most ranks found above it on any path
-    depth = {k: 0 for k in ranks}
-    for r in rows:
-        ks = list(r.get('lin') or {})  # prep.js writes a path from the genus up
-        for i, k in enumerate(ks):
-            depth[k] = max(depth[k], len(ks) - 1 - i)
-    ranks.sort(key=lambda k: depth[k])
+    ranks = ranks_of(rows)
     stages = [('units', ['unit']), ('species', ['species']), ('lineage', ['lin:' + k for k in ranks]),
               ('tags', ['tag:' + t for t in TAGS.get(subject, ())])]
     base, levels, sel = list(NUISANCE), [], {}
@@ -795,7 +809,7 @@ def check_inert(s, B, R, log):
             ok = (k == 'find') if t['id'] == FIND else bool(OBSERVER_ID.match(k)) if t['id'] == OBSERVER else True
             if PLAYER_LABEL.match(k) or not ok:
                 bad.append(f'{s} inert {t["id"]}: node {k} is not a format or an anonymous observer id')
-            if len(v) != 3 or v[1] < 0 or (t.get('tau_joint') and v[1] > t['tau_joint'] ** 2 * 1.01 + 1e-4):
+            if node_bad(v, t.get('tau_joint')):
                 bad.append(f'{s} inert {t["id"]} {k}: [effect, variance, answers] with a variance within the level\'s spread')
         if bool(t.get('nodes')) != bool(t['on']):
             bad.append(f'{s} inert {t["id"]}: nodes are given for the levels switched on, and only for them')
@@ -814,6 +828,25 @@ def check_inert(s, B, R, log):
 # ---- The committed parameters: aggregates per level and per node, nothing of a player.
 def r4(x):
     return None if x is None else round(float(x), 4)
+
+
+CURV = 0.25  # the most curvature one right answer can add to log(g + (1 - g) sig(eta)): its supremum over g and eta
+
+
+def node_bad(v, tau_joint):
+    """Whether a recorded node [effect, variance, answers] cannot come from the fit: not three figures, a negative
+    variance, or a variance above what its level's spread allows. A node's variance is the inverse curvature at the mode
+    (Q316: the observed curvature), its prior's share 1 / tau^2. Without a guess every answer adds curvature, so the
+    variance stays under tau^2. With a guess a right answer can take some away, at most CURV each, so the variance of a
+    node of n answers is at most tau^2 / (1 - n tau^2 CURV) while that is positive, and has no bound past it (a node of
+    one or two answers on rows 4268 to 11748 stood 1 to 3% above tau^2: REE-437). 1% and 1e-4 for the two figures'
+    rounding. A level recorded without its joint spread has no upper bound."""
+    if len(v) != 3 or v[1] < 0:
+        return True
+    if not tau_joint:
+        return False
+    room = 1 - v[2] * tau_joint ** 2 * CURV
+    return room > 0 and v[1] > tau_joint ** 2 / room * 1.01 + 1e-4
 
 
 READ = ('players', 'gain', 'p', 'p_maxt', 'better', 'worse')  # the reading of a test that --check derives again
@@ -977,7 +1010,7 @@ def check(path=PARAMS, repo=REPO):
                     n = L['nodes'].get(k[2:])
                     if not k.startswith('l:') or not n or n['rank'] != t['id'][4:] or R['names'].get(k, {}).get('name') != n['name']:
                         bad.append(f'{s} {t["id"]} {k}: not this node of the lineage')
-                if len(v) != 3 or v[1] < 0 or (t.get('tau_joint') and v[1] > t['tau_joint'] ** 2 * 1.01 + 1e-4):
+                if node_bad(v, t.get('tau_joint')):
                     bad.append(f'{s} {t["id"]} {k}: [effect, variance, answers] with a variance within the level\'s spread')
             if bool(t.get('nodes')) != bool(t['on']):
                 bad.append(f'{s} {t["id"]}: nodes are given for the levels switched on, and only for them')
@@ -999,7 +1032,12 @@ def check(path=PARAMS, repo=REPO):
     for s, R in P.get('subjects', {}).items():  # the inert levels: the rule applied again to their recorded gains
         if 'inert' in R and lineage.get(s):
             bad += check_inert(s, R['inert'], R, P.get('log'))
-    rel = 'rewrite-pr5'
+    return bad + served_by('rewrite-pr5', repo)
+
+
+def served_by(rel, repo=REPO):
+    """The files the game or the sheet loads that name a study folder (rel): none may, while its output is offline."""
+    bad = []
     for root in ('', 'core', 'tools/sync', 'tools/sync/src'):  # the app's files, the sheet script and its parts
         d = os.path.join(repo, root)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:

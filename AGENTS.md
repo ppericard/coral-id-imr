@@ -112,4 +112,5 @@ sheet version gates and changes files (D3–D4), progress rules versions (D5), a
 against the linked topic rules when reviewing affected files. A learning change without a simulation is not a
 finding: check that it names its question (L11) and reads the real log where it can judge (L12). Compare every rule
 or decision credited to Pierre with his quoted words: flag a question recorded as a decision, or a scope wider than
-his words (REE-353).
+his words (REE-353). Flag three test smells (W12): source text pinned without need, a one-off vm context instead of
+the shared loader, a case that duplicates an existing one.

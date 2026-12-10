@@ -3518,8 +3518,9 @@ const drawFillDone = () => !DRAW_FILL.h && DRAW_FILL.done === dataNow();
 // scientific text and replaces none of it.
 const plainLine = g => (g.plain ? `<p class="plainw">${esc(g.plain)}</p>` : '');
 // A unit's name as shown: a genus (its key is its name) in italics, a fish entry (its key is a stable id, fish.json) by
-// its IMR name. unameT: the plain text (tooltips, aria labels).
-const unameT = n => (GX(n) || {}).name || n;
+// its IMR name. unameT: the plain text (tooltips, aria labels). The label is core.js unitLabel's, the one the admin reads too
+// (REE-430): this file only finds the unit's record (GX) and says whether the subject's units are named.
+const unameT = n => unitLabel(GX(n), n).text;
 // Whether the subject in force has units with names of their own (UNITS named: the tree subjects' entries, their family
 // line, sub-entries and phases), read from the subject, never from a record's shape: a record's name says nothing of its
 // subject (docs/reviews/2026-11-23-one-id-scheme.md §3 step 1).
@@ -3527,11 +3528,8 @@ const unitsNamed = () => !!(UNITS[SUBJ.id] || {}).named;
 // unameIn: unit n's name already written as h (escaped HTML: quiz.js namesLine marks letters in it), set as uname sets it.
 // A unit whose label is a common name, upright: a fish family, a fish species asked by its common name (its scientific
 // name beside it, sci); a coral genus and a fish scientific genus are in italics.
-const uplain = n => {
-  const g = GX(n) || {};
-  return unitsNamed() && !!g.name && (!g.rank || !!g.sci);
-};
-const unameIn = (n, h) => (uplain(n) ? h : `<i>${h}</i>`);
+const uplain = n => unitLabel(GX(n), n, unitsNamed()).plain;
+const unameIn = (n, h) => unitLabelIn(unitLabel(GX(n), n, unitsNamed()), h);
 const uname = n => unameIn(n, esc(unameT(n)));
 // The common name of a unit whose own label is a scientific name (a coral genus, a fish scientific genus, a sea slug
 // genus), for its first-meeting card, right under its name: its record's `cname` (fish.json common), else its first

@@ -1,5 +1,9 @@
   const CORE = {
     quantile,
+    offsetAt,
+    ratingAt,
+    unitLabel,
+    unitLabelIn,
     distOf,
     BENTHIC,
     BONUS,
@@ -149,6 +153,7 @@
     SEL_ROUTES,
     SEL_FBS,
     SEL_MAX,
+    selStamp,
     selCheck,
     genPack,
     genRead,

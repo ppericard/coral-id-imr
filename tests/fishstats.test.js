@@ -6,10 +6,9 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
-  vm = require('vm'),
-  block = require('./block.js'),
   C = require('../core.js');
-const {loadCodeGs} = require('./gas.js');
+const {loadCodeGs} = require('./gas.js'),
+  {load} = require('./load.js');
 
 const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
@@ -44,9 +43,7 @@ const fish = k =>
 
 // The app's side: the part of sync.js and model.js that asks for, keeps and joins a subject's own statistics.
 function app(sheetVersion, reply) {
-  const M = src('model.js'),
-    S = src('sync.js'),
-    kept = {
+  const kept = {
       'reefid-photo-stats': {
         v: 160,
         photos: {'acropora-wide-1': [0.3, 12, 9, 12]},
@@ -55,28 +52,19 @@ function app(sheetVersion, reply) {
       }
     },
     asked = [],
-    c = vm.createContext({
-      SUBJECTS: C.SUBJECTS,
-      SUBJ: FISH,
-      SYNC_URL: 'https://sheet.invalid/exec',
-      sheetV: () => sheetVersion,
-      idformParam: () => '', // (sync.js: the request field naming the subjects whose units the app holds in the scheme)
-      appVer: () => 1,
-      rankPhotos: () => {},
-      store: {get: (k, d) => (k in kept ? plain(kept[k]) : d), set: (k, v) => (kept[k] = plain(v))},
-      sheetFetch: u => (asked.push(u), Promise.resolve({json: () => reply})) // app.js: every request to the sheet
+    {app: A} = load(['app.js', 'sync.js', 'model.js'], {
+      stubs: {
+        SUBJ: FISH,
+        SYNC_URL: 'https://sheet.invalid/exec',
+        sheetV: () => sheetVersion,
+        idformParam: () => '', // (sync.js: the request field naming the subjects whose units the app holds in the scheme)
+        appVer: () => 1,
+        rankPhotos: () => {},
+        store: {get: (k, d) => (k in kept ? plain(kept[k]) : d), set: (k, v) => (kept[k] = plain(v))},
+        sheetFetch: u => (asked.push(u), Promise.resolve({json: () => reply})) // app.js: every request to the sheet
+      }
     });
-  vm.runInContext(
-    [
-      'let PSTAT = {}, PCONF = {}, PGD = {}, GDIFF = {};',
-      block(M, 'const gdOf = ', '\n', {through: 1, file: 'model.js'}),
-      block(M, 'const OWN_STATS = ', '\n// The domain-score bar', {file: 'model.js'}),
-      block(S, 'const ownStatsAt = {};', '\n// A switch to a subject', {file: 'sync.js'}),
-      'this.M = {loadOwnStats, get: () => ({PSTAT, PCONF, PGD})};'
-    ].join('\n'),
-    c
-  );
-  return {M: c.M, asked, kept};
+  return {M: {loadOwnStats: A.loadOwnStats, get: () => ({PSTAT: A.PSTAT, PCONF: A.PCONF, PGD: A.PGD})}, asked, kept};
 }
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -153,8 +141,8 @@ test('a photo rated last at the genus rank keeps the family’s own offset in a 
   assert.ok(reply.gd[CH[0]] && reply.gd[G], 'both units rated');
   assert.strictEqual(o[4], G, 'the photo is rated last under the genus');
   assert.ok(reply.gd[G][0] - reply.gd[CH[0]][0] > 0.3, 'the genus offset is clearly the higher');
-  const c = vm.createContext({SUBJ: FISH, calibOf: C.calibOf, PGD: reply.gd, PSTAT: reply.photos, PTM: {}, ptimeOff: C.ptimeOff});
-  vm.runInContext(block(src('model.js'), 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}) + '\nthis.photoDiff = photoDiff;', c);
+  const {app: c} = load(['app.js', 'model.js'], {stubs: {SUBJ: FISH}});
+  Object.assign(c, {PGD: reply.gd, PSTAT: reply.photos, PTM: {}});
   const own = o[0] - reply.gd[G][0] + reply.gd[CH[0]][0],
     blend = (d, prior) => (o[1] * d + 5 * prior) / (o[1] + 5);
   assert.ok(Math.abs(c.photoDiff(CH[0], {f: P}) - blend(own, reply.gd[CH[0]][0])) < 1e-9, 'the family question: its own offset');
