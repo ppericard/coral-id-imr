@@ -35,7 +35,8 @@ tools below are `coralLive` in `admin-nodephotos.js`.
   `tools/fetch_local.py` `tidy()`); the photos an earlier Remove took off the site (`genera[g].hide`, as published: nothing
   writes one now, and a Remove of such a photo drops its entry) are in the same list, their Put back deleting the entry
   (`ACT.unhide`); the Tag… filter **Removed photos**; one that names no genus any more is listed on the first root page of
-  each view. There is no × on a tile (no bare cross anywhere in the admin, rule A2) and no separate Excluded list.
+  each view. There is no × on a tile (no bare cross that decides or stores, rule A2; a × that only closes or hides is fine) and no
+  separate Excluded list.
 
 ## Candidates (the corals)
 
