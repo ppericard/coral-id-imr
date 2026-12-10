@@ -81,6 +81,19 @@ const idHash = id => {
 const sig = x => 1 / (1 + Math.exp(-x)),
   logit = q => Math.log(Math.min(0.995, Math.max(0.005, q)) / (1 - Math.min(0.995, Math.max(0.005, q))));
 
+// Where the units' data files are read (fishUnits, coralUnits, treeUnits: every data file the world and the engine read
+// comes through dataOf): the live tree by default. A test that pins a seed reads a frozen copy instead (dataFrom), so that
+// no Publish and no refill of the candidate photos moves its runs (tests/bracket.test.js, tests/fixtures/bracket/).
+const live = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+let dataOf = live;
+// dataFrom(get): get(file) returns that data file's content, parsed; null reads the live tree again. The units built
+// before are dropped.
+function dataFrom(get) {
+  dataOf = get || live;
+  XCACHE = DCACHE = null;
+  Object.keys(TCACHE).forEach(k => delete TCACHE[k]);
+}
+
 // The fish units as the app builds them (app.js treeBuild without the curation's covers, which change no game photo),
 // every photo in its unit's views: each simulated player's reserve is split out in engine (core.js reserveOf). Pierre's
 // ★ covers and featured photos (curation.json fish genera, by treePid, as app.js treeCurate reads them) stay practice in
@@ -88,11 +101,10 @@ const sig = x => 1 / (1 + Math.exp(-x)),
 let XCACHE = null;
 function fishUnits() {
   if (XCACHE) return XCACHE;
-  const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
-    F = J('fish.json'),
-    ph = J('fish-photos.json'),
-    gm = C.treeGameRead(J('fish-game.json')),
-    CUR = J('curation.json'),
+  const F = dataOf('fish.json'),
+    ph = dataOf('fish-photos.json'),
+    gm = C.treeGameRead(dataOf('fish-game.json')),
+    CUR = dataOf('curation.json'),
     src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     ctx = vm.createContext({...C, Math, Map, Set, Object, Array, JSON, String, Number}),
     treeGenera = vm.runInContext('(' + cut(src, 'function treeGenera(', '\n}\n', {through: 1, file: 'app.js'}) + ')', ctx);
@@ -117,12 +129,11 @@ function fishUnits() {
 let DCACHE = null;
 function coralUnits() {
   if (DCACHE) return DCACHE;
-  const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
-    d = C.withCourse(J('data.json'), J(C.COURSE_FILE)), // the course file laid on where data.json lacks it (REE-294 (b))
-    CUR = J('curation.json'),
-    fj = J('forms.json'),
-    autoq = J('quality.json').q || {},
-    picks = J('picks.json'),
+  const d = C.withCourse(dataOf('data.json'), dataOf(C.COURSE_FILE)), // the course file laid on where data.json lacks it (REE-294 (b))
+    CUR = dataOf('curation.json'),
+    fj = dataOf('forms.json'),
+    autoq = dataOf('quality.json').q || {},
+    picks = dataOf('picks.json'),
     // app.js forms(): gunsure a list in the file, a lookup in the app
     FORMS = {gf: fj.gf || {}, form: fj.form || {}, cf: fj.cf || {}, forms: fj.forms || [], gunsure: Object.fromEntries((fj.gunsure || []).map(f => [f, 1]))},
     GX = n => d.gen[n] || ((d.x || {}).gen || {})[n],
@@ -160,7 +171,7 @@ function treeUnits(subject) {
   if (subject === 'fish' || subject === 'coral') return unitsOf(subject);
   if (!TCACHE[subject]) {
     const S = C.SUBJECTS.find(x => x.id === subject),
-      L = S.pool.files.map(f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
+      L = S.pool.files.map(f => dataOf(f)),
       pf = k => (S.pool.as.includes(k) ? L[S.pool.as.indexOf(k)] : null),
       ph = pf('ph') || {},
       gm = C.treeGameRead(pf('gm')),
@@ -989,7 +1000,7 @@ function runPop(U, {seed, N, cps, photos = 'normal', learner = 'count', subject,
   return {runs: pls.map(pl => pl.result()), pop: {seed, times, gap, rho: TW.rho, at, answers: log.length}, ...(keep ? {log, W, TW} : {})};
 }
 
-module.exports = {RATED, ITEM, RT, TIMES, world, piOf, engine, runOne, runPop, playerOf, timeWorld, secOf, sheetStats, rateErr, fishUnits, coralUnits, unitsOf, treeUnits, question, noteRecent, judgePhotos, typedOthers};
+module.exports = {RATED, ITEM, RT, TIMES, dataFrom, world, piOf, engine, runOne, runPop, playerOf, timeWorld, secOf, sheetStats, rateErr, fishUnits, coralUnits, unitsOf, treeUnits, question, noteRecent, judgePhotos, typedOthers};
 
 // The rated world's checkpoints: the guardrails' (LEARNING.md) up to the horizon, and the horizon.
 const checkpoints = N => [...new Set([100, 300, 1000, 3000, 10000, 30000].filter(q => q <= N).concat([N]))].sort((a, b) => a - b);
