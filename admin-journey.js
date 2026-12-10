@@ -789,10 +789,9 @@ function renderJourney(name, anonId = '') {
       S = subjectOf(sj);
     return esc(vPage(pg, S)) + (S.pv ? ` (${esc(S.name)})` : '');
   };
-  // The pages they spent most time on: the subject's own (its page prefix SUBJECTS pv: every page for the corals, whose
-  // pages have none).
-  const pagesTop = Object.entries(RT_)
-    .filter(([k]) => k.startsWith(ASUBJ.pv))
+  // The pages they spent most time on: the subject's own, each page told to its subject by the records' page prefixes
+  // (jPagesOf: the corals' pages carry none, so a prefix test would list every subject's pages under them).
+  const pagesTop = jPagesOf(RT_, ASUBJ)
     .sort((a, b) => b[1][1] - a[1][1] || b[1][0] - a[1][0])
     .slice(0, 8);
   // One section for every subject (sheetsTitle: Genus sheets opened; Family, genus and species sheets opened): the visits

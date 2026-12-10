@@ -795,11 +795,15 @@
       // pages' filter chips (admin.js fbar, origin); csrc, the sources of its Candidates swiper; todo, the sections of its
       // To do (admin.js renderTriage) besides those every subject has: rule (out of the presence rule), sa (share-alike),
       // poor (Featured but rated Poor), sug (the judging agent's suggestions), and photos (a subject with its own part of
-      // curation.json: its photo work as counts that open its pages, in All only).
+      // curation.json: its photo work as counts that open its pages, in All only). obs: its word for an observation, the
+      // one concept a colony is for the corals (rule L3), so the same word on every side; cell: what its photo caps
+      // count, the genus × view cells.
       admin: {
         cur: '',
         pages: null,
         todo: ['rule', 'sa', 'poor', 'sug'],
+        obs: 'Observations',
+        cell: 'genus × view cells',
         origins: [
           ['imr', ORG.lecture, ORG.short],
           ['own', 'Pierre', 'Pierre'],
@@ -1029,9 +1033,11 @@
           'analyses/learning/answer-log',
           'analyses/learning/stops'
         ],
-        // obs: its word for the observations a question's photos come from (Analyses › Difficulty › Pairs: the corals'
-        // Colonies, a question showing one colony's views).
+        // obs: its word for the observations a question's photos come from (Photo stats › Overview, Analyses › Difficulty ›
+        // Pairs, the Candidates' and Coverage's caps; one concept with the corals' colony, rule L3). cell: what its caps
+        // count, a species' target.
         obs: 'Observations',
+        cell: 'species',
         origins: [
           ['own', 'Pierre', 'Pierre'],
           ['dauin', 'iNat Dauin', 'Dauin'],
@@ -1251,6 +1257,7 @@
           'analyses/learning/stops'
         ],
         obs: 'Observations',
+        cell: 'species',
         origins: [
           ['own', 'Pierre', 'Pierre'],
           ['dauin', 'iNat Dauin', 'Dauin'],

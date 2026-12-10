@@ -1067,7 +1067,11 @@ async function lazyPart(b, base, fails) {
       ];
       const org = await p.evaluate(() => ({
         ORG,
-        help: Object.fromEntries(Object.keys(HELP).map(k => [k, typeof HELP[k] === 'function' ? HELP[k]() : HELP[k]])),
+        // Photo stats › Overview's help is its first paragraph (pstatsHeadOf, in the subject's words) and its cards
+        help: {
+          ...Object.fromEntries(Object.keys(HELP).map(k => [k, typeof HELP[k] === 'function' ? HELP[k]() : HELP[k]])),
+          pstats: pstatsHeadOf(SUBJECTS[0], 'pstats') + HELP.pstats
+        },
         origin: ORIGIN_T.imr,
         rights: RIGHTS_L.imr,
         tag: [fuImr({imr: 'Boxfish'}), fuImr({imrWith: 'Soapfishes'})]
