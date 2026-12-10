@@ -4170,6 +4170,14 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
   stroke: var(--good);
   stroke-width: 1.5;
 }
+/* The level chart: the Elo as a line, its 95% margin as a band under it (DESIGN.md "Admin chart": bands in the accent at 18%). */
+.adm-jl path.lvcurve {
+  stroke: var(--accent);
+}
+.adm-jl path.lvband {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+  stroke: none;
+}
 .adm-jl text.s {
   fill: var(--good);
   font-size: var(--fs-s);
@@ -4201,6 +4209,11 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
 }
 .adm-jkey i.exp {
   border-top: 2px dashed var(--muted);
+}
+.adm-jkey i.lvband {
+  height: 8px;
+  border-top: 0;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .adm-jkey i.exp.raw {
   border-top-style: dotted;
