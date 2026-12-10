@@ -81,7 +81,9 @@ The device-only keys: `reefid-tour`, `-nudge`, `-log0`, `-recalc`, `-prompt-at`,
 `-comeback`, `-pending` (the question left unanswered, per subject: `reefid-pending`, `reefid-fish-pending`; [quiz.md](quiz.md#the-pending-question)), `-link`, `-photo-q`, `-photo-stats`, `-idkey-x`, `-idkey-lay`, `-idkey-pv`, `-idkey-start2`, `-lab-votes`,
 `-curation-last`, `-curation-draft`, `-curation-base` (the admin's old draft, moved once into its IndexedDB store:
 `admin.js` `draftMove`), `-ach-new`, `-achs-cache`, `-board-cache`, `-board-told`, `-board-sent14`, `-anon-base`,
-`-anon-id`, `-anon-resent`, `-anonq`, `-dev-id`, `-evq`, `-reports`, `-report-name`, `-photo-flags`, and the admin's
+`-anon-id`, `-anon-resent`, `-anon-queue` (the anonymous send queue: the ids of `-log0`'s answers still to send, an
+answer `-log0` could not store kept whole; its old key `-anonq`, which held a second copy of every answer, is moved in
+and removed: `sync.js` `anonQIn`, REE-453), `-dev-id`, `-evq`, `-reports`, `-report-name`, `-photo-flags`, and the admin's
 `reefid-admin-` keys (`-vault` the encrypted token; `-view`, the ⚙ View that hides the admin's tools in the app;
 `-session`, `-session-gen` and `-undo` in sessionStorage; the views, filters and sorts each page keeps, such as `-gview`,
 `-qfilter`, `-ffilter`, `-origins`, `-cands`, `-cseed`, `-csrc2`, `-diff`, `-kcov`, `-started`, `-stats`, and the last
@@ -91,8 +93,8 @@ The service worker's messages to the pages follow the same names (`reefid-ver?`)
 
 **Keys read many times an answer** (REE-263): `sync.js` `keptGet`, `keptBy` and `keptPush` keep a key's parsed value,
 and what is read from it, while its stored text stays the same: `reefid-sheet-v` (`sheetV`), the subject's
-`-start` record (`model.js` `startV`, `imrSaid`), and the answer queues `reefid-log0` and `reefid-anonq` (`quiz.js`
-`logAnswer` and the readers of LOG0 in `quiz.js` and `model.js`, `sync.js` `sendAnon`). The first read of a key in a
+`-start` record (`model.js` `startV`, `imrSaid`), and the answers played signed out, `reefid-log0` (`sync.js` `anonLog`,
+the readers of LOG0 in `quiz.js` and `model.js`, and its answers by id, `log0ById`, that the anonymous queue names). The first read of a key in a
 task asks the storage for the text (`keyGet`) and compares it; the task's later reads trust that comparison (`app.js`
 `freshSeen`, `freshNow`: the mark ends with the task's microtasks), unless this tab wrote the key since. Every write of
 the app page calls `app.js` `storeWrote`: `store.set`, `store.drop` (a removal), `store.raw` (a text written as it is:

@@ -477,6 +477,15 @@ button reads "Start playing" and opens the photo quiz.
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.
 
+**The anonymous send queue is stored once** (REE-453, under REE-335). `reefid-anon-queue` (`sync.js` `ANONQ`) names
+the answers of `reefid-log0` still to send by their ids; an answer `reefid-log0` could not store is queued whole
+(`anonLog`, `anonPut`, read back by `anonQueue`). Until 2026-12-10 the queue, `reefid-anonq`, kept a second copy of
+every answer, so a long offline queue was stored twice. That key is moved in at start-up, and again whenever another tab
+still on the old app writes it, then removed (`anonQIn`). Every write of the queue and of `reefid-log0` is checked: a
+write the storage refuses (full) adds an Events line (`anonFail`), and the queue stays in the tab's memory, sent from
+there until a write succeeds. Sign-in adopts the answers of `reefid-log0` and those the queue holds whole (`anonJoin`).
+`tests/anonqueue.test.js`.
+
 **A known name asks first.** Players type only their first name, so two of them can pick the same name and code. When
 the sheet answers `found`, on every device (a fresh one too: everyone confirms the account once per device), the
 sign-in box (the card, the tour's step, the header button: all `bindSync()`) shows "Is it you? An account named X

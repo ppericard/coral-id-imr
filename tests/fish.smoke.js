@@ -1960,7 +1960,11 @@ async function quizAndProgress(b, base, errs) {
       L0.length >= 30 && L0.every(a => a.s === 'fish' && ['family', 'genus'].includes(a.rk) && a.tn === GX(a.g).name),
       'fish answers logged with their subject, rank and name: ' + JSON.stringify(L0.slice(0, 2))
     );
-    ok(JSON.parse(localStorage.getItem('reefid-anonq') || '[]').length === L0.length, 'fish answers queued for the anonymous send');
+    // (each by its id, LOG0 holding the answer itself: sync.js anonLog, REE-453)
+    ok(
+      JSON.stringify(JSON.parse(localStorage.getItem('reefid-anon-queue') || '[]')) === JSON.stringify(L0.map(a => a.id)),
+      'fish answers queued for the anonymous send, by id'
+    );
     // Each with its attempt id (core.js answerId) and the content version of the fish units in force (app.js contentVer).
     ok(
       L0.every(a => /^[a-z][a-z0-9]{15}$/.test(a.id) && /^c[a-z0-9]{1,15}$/.test(a.cv || '')),
@@ -2056,10 +2060,7 @@ async function quizAndProgress(b, base, errs) {
           !('sc' in wa),
         'wink: what was shown and answered, nothing scored'
       );
-      ok(
-        JSON.parse(localStorage.getItem('reefid-anonq') || '[]').some(a => a.id === wa.id),
-        'wink: queued for the anonymous send'
-      );
+      ok(JSON.parse(localStorage.getItem('reefid-anon-queue') || '[]').includes(wa.id), 'wink: queued for the anonymous send');
       wk.querySelector(`[data-w="${n}"]`).click();
       ok(JSON.parse(localStorage.getItem('reefid-log0') || '[]').length === q0 + 1, 'wink: one answer, a second tap logs nothing');
       ok(n in JSON.parse(localStorage.getItem('reefid-sync-fish-wink') || '{}'), 'wink: kept as shown for the player');
