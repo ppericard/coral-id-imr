@@ -114,6 +114,14 @@ def factor(name):
         return 1.0, lambda r: [FMT_AS[f] if r['fmt'] == f else r['fmt']]
     if name == 'observer':  # the observer of the photos shown (observers.py), when they have one
         return -1.0, lambda r: [r['ob']] if r.get('ob') else []
+    # The levels of the photo part (../photo-part/prep.js gives a row its o, st and key; README there):
+    if name == 'obs':  # the specimen: the observation the photos shown come from
+        return -1.0, lambda r: [r['o']] if r.get('o') else []
+    if name == 'photo':  # the photos shown: one photo, or the set a question shows together (one node: one set of parameters)
+        return -1.0, lambda r: [r['st']] if r.get('st') else []
+    if name.startswith('key:'):  # a rank of the subject's hand-made Key view above the unit asked
+        rank = name[4:]
+        return -1.0, lambda r: [r['key'][rank]] if rank in (r.get('key') or {}) else []
     if name == 'unit':
         return -1.0, lambda r: [r['u']]
     if name == 'species':
@@ -620,22 +628,28 @@ def check_selection(steps, levels):
     return bad
 
 
+def ranks_of(rows, field='lin'):
+    """The ranks the rows hold in a path field ({rank: node}, written from the unit up: prep.js `lin`, the photo part's
+    `key`), broadest first: a rank's depth is the most ranks found above it on any path."""
+    ranks = []
+    for r in rows:
+        for k in r.get(field) or {}:
+            if k not in ranks:
+                ranks.append(k)
+    depth = {k: 0 for k in ranks}
+    for r in rows:
+        ks = list(r.get(field) or {})
+        for i, k in enumerate(ks):
+            depth[k] = max(depth[k], len(ks) - 1 - i)
+    ranks.sort(key=lambda k: depth[k])
+    return ranks
+
+
 def run_subject(subject, rows, nodes, clock=None, log=None):
     """The whole sequence for one subject: {players, levels: [...], fixed, player_side}."""
     log = log or (lambda s: None)
     S = Study(rows, clock, log)
-    ranks = []
-    for r in rows:
-        for k in r.get('lin') or {}:
-            if k not in ranks:
-                ranks.append(k)
-    # broadest first: a rank's depth is the most ranks found above it on any path
-    depth = {k: 0 for k in ranks}
-    for r in rows:
-        ks = list(r.get('lin') or {})  # prep.js writes a path from the genus up
-        for i, k in enumerate(ks):
-            depth[k] = max(depth[k], len(ks) - 1 - i)
-    ranks.sort(key=lambda k: depth[k])
+    ranks = ranks_of(rows)
     stages = [('units', ['unit']), ('species', ['species']), ('lineage', ['lin:' + k for k in ranks]),
               ('tags', ['tag:' + t for t in TAGS.get(subject, ())])]
     base, levels, sel = list(NUISANCE), [], {}
@@ -999,7 +1013,12 @@ def check(path=PARAMS, repo=REPO):
     for s, R in P.get('subjects', {}).items():  # the inert levels: the rule applied again to their recorded gains
         if 'inert' in R and lineage.get(s):
             bad += check_inert(s, R['inert'], R, P.get('log'))
-    rel = 'rewrite-pr5'
+    return bad + served_by('rewrite-pr5', repo)
+
+
+def served_by(rel, repo=REPO):
+    """The files the game or the sheet loads that name a study folder (rel): none may, while its output is offline."""
+    bad = []
     for root in ('', 'core', 'tools/sync', 'tools/sync/src'):  # the app's files, the sheet script and its parts
         d = os.path.join(repo, root)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:

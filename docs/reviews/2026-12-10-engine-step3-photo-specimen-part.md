@@ -106,7 +106,7 @@ The fit's rule, unchanged (`levelfit.py` `RULE`), players as the unit (rule L12)
 - A level **passes** only when all three hold: the gate above; its spread on the rows read is above 0.02 logits; the
   mean gain over the test players is positive and the one-sided sign-flip test over the players, corrected within its
   family by step-down max-T, is at 5%.
-- **One run per subject**, one clock of 40 minutes (rule L11), under the machine slot (rule W24). A run stopped by the
+- **One run per subject**, one clock under rule L11's 40-minute cap, under the machine slot (rule W24). A run stopped by the
   clock reads "the measure cannot tell". A run is repeated only for a fault in the tools, named in section 5, never
   to change a choice after seeing a result.
 
