@@ -545,10 +545,12 @@ test('the sheet mode: a population logs its answers with seconds, the ratings it
   assert.deepStrictEqual(rated(other), rated(k.log));
   assert.notDeepStrictEqual(RW.sheetStats(other).photos, RW.sheetStats(k.log).photos, 'the time terms read the seconds');
   assert.deepStrictEqual(k.runs, a.runs, 'keep changes nothing');
-  // The ratings served: the sheet's replay (core.js eloOf, genusOffsetsOf, photoMemOf).
+  // The ratings served: the sheet's replay (core.js eloOf, genusOffsetsOf, photoMemOf). One answer of a player not
+  // trusted yet: its photo is named under its unit at weight 0 and no unit offset is made, as the sheet serves it
+  // (core.js photoEloStep, REE-427).
   const log = [['p1', 1, 'Acropora', 'Acropora', 1, 'quiz|k4', 'x', null, null, null, 'Acropora Porites', 0, 3, 0]],
     s = RW.sheetStats(log);
-  assert.ok(s.photos.x && 'Acropora' in s.gd && s.mem.length === 4);
+  assert.ok(s.photos.x && s.photos.x[1] === 0 && s.photos.x[4] === 'Acropora' && !('Acropora' in s.gd) && s.mem.length === 4);
   // learncmp reads the population measures, one value per seed.
   const F = r => ({subject: 'coral', world: 'rated', seeds: 1, questions: 30, checkpoints: [30], runs: r.runs, pop: [r.pop]}),
     R = L.compare(F(a), F(c), {primary: {at: L.parseAt('rateErr@30'), dir: 'down'}});

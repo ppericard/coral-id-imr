@@ -78,12 +78,13 @@ function photoDiffOf(S) {
   return c;
 }
 // eloOf's and genusOffsetsOf's served form from one eloReplay (the same rounding; tests/q316.test.js checks it equals
-// C.eloOf and C.genusOffsetsOf), so one replay per prefix serves both.
+// C.eloOf and C.genusOffsetsOf), so one replay per prefix serves both. A photo nobody rated under a unit nobody rated:
+// its residual alone, as eloOf and Code.gs statsOut_ (REE-427).
 function served(E) {
   const photos = {};
   Object.keys(E.P).forEach(f => {
     const p = E.P[f];
-    photos[f] = [Math.round((E.G[E.PG[f]][0] + p[0]) * 100) / 100, Math.round(p[2] * 10) / 10, Math.round(p[1] * 10) / 10, p[3], E.PG[f]];
+    photos[f] = [Math.round(((E.G[E.PG[f]] || [0])[0] + p[0]) * 100) / 100, Math.round(p[2] * 10) / 10, Math.round(p[1] * 10) / 10, p[3], E.PG[f]];
   });
   const gd = Object.fromEntries(Object.entries(E.G).map(([n, o]) => [n, [Math.round(o[0] * 100) / 100, Math.round(o[1] * 10) / 10]]));
   return {photos: C.ptimeInto(photos, E.TM), gd, ptm: C.ptimeOut(E.TM)};

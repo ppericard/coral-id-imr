@@ -15,6 +15,7 @@
 /* ---------- The page ---------- */
 const VF = Object.assign({subj: 'all', per: '30', vis: 'nogame', who: 'all', dev: 'all', by: 'day'}, store.get('reefid-admin-visits', {}));
 if (!SUBJECTS.some(S => S.id === VF.subj)) VF.subj = 'all'; // a subject no longer listed: every subject
+const VREPLAY = SUBJECTS.find(S => S.replay); // the subject whose genus sheets a summary lists, one by one
 const VOPEN = new Set(); // the visitors unfolded
 let vAll = false; // every visitor listed, not only the most recent
 const VKIND = {in: 'Signed in', anon: 'Not signed in', never: 'Never answered'},
@@ -26,7 +27,7 @@ function vPage(p, S) {
     L = {
       home: 'Home',
       'learn.units': cap(S.many),
-      'learn.sheet': S.sheets ? 'Sheets' : cap(S.one) + ' sheets',
+      'learn.sheet': sheetsLabel(S),
       'learn.look-alikes': 'Look-alikes',
       'learn.compare': 'Compare',
       'learn.basics': S.what + ' basics',
@@ -123,7 +124,7 @@ function vData() {
     named,
     loads: vLoads(),
     // The genus sheets of a summary are data.json's genera (sync.js pvGenus): the replayed subject's.
-    sheets: (SUBJECTS.find(S => S.replay) || {}).id
+    sheets: (VREPLAY || {}).id
   });
   VMEMO = {p: PGS, e: EVS, a: ANS, u: USERS, v};
   return v;
@@ -348,7 +349,7 @@ function renderVisits() {
           )}</td></tr>`
       )
       .join('');
-  const GS0 = SUBJECTS.find(S => S.replay);
+  const GS0 = VREPLAY;
   const sheets =
     GS0 && (VF.subj === 'all' || VF.subj === GS0.id)
       ? `<section class="adm-scard adm-hsec" data-visits="sheets"><h3>${esc(vPage('learn.sheet', GS0))} <small>${GL.length} ${esc(GS0.many)}</small></h3><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th>${esc(
@@ -516,7 +517,7 @@ function bindVisits() {
 }
 HELP.visits = `<p>Who opens the app and what for, games or not, signed in or not, from what the app already sends: the summary of each visit (the pages opened, how many times and for how long each was on screen, sheet v30, the Pages tab) and its once-a-visit load row (the Events tab). <b>One visit</b> = the summaries with the same visit id (the app sends one each time it is left). Its time is that of its first summary; its length is the time its pages were on screen. One page for every subject, as the list of players: the switch does nothing here. Each visit is marked with the subjects whose pages it opened (a page drawn with Fish on screen is logged as fish.&lt;page&gt;): Corals, Fish or both, counted once.</p>
   <p><b>Subject</b>: <b>All</b> (the default): every visit, each page of each subject its own row, marked with its subject's icon (the Coral ID Key and the Fish ID Key apart). One subject: the visits that opened one of its pages, each counted with that subject's pages only (its length, its pages, a game or not), still marked with every subject it opened. <b>Period</b>: the last 7 or 30 days, or everything read (the last 10,000 summaries). <b>Visits</b>: <b>Without a game</b> (the default) or <b>All visits</b>. A game = a Practice page (the quiz, the custom quiz, duels, Memory) of any subject on All, of the subject filtered otherwise; a visit to the Lab (Tools) counts as without a game. <b>Who</b>: <b>Signed in</b> (with answers), <b>Not signed in</b> (an anonymous device with answers), <b>Never answered</b> (no answer in any subject, signed in or not). <b>Device</b>: see below.</p>
-  <p><b>The numbers</b>: the visits (and, without a game, of how many in all), the visitors, those who never answered, the median visit, the share of visits on a phone. <b>Visits over time</b>: per day or week (from Monday), the visits and the visitors; on All visits the visits with a game in the paler colour above those without; then the visits by hour of the day (this browser's time). <b>Pages opened</b>: per page, the visits that opened it and their share, the visitors, the median time on the page in a visit that opened it, the total time. <b>ID Key</b> (the Coral ID Key, the Fish ID Key, a card each on All): its visits, visitors, median time and the visits that started on it, by who; the steps inside the Key are not counted yet (a sheet change). <b>Genus sheets</b> (the corals'; not on Fish alone): the ${VISITS.SHEETS} most opened, by how many visitors, the time on them, and how they were reached most often (quiz feedback, Learn, My progress, other). <b>First page</b> and <b>installed app</b> come from the visit's load row (same device, sent within the visit's first minutes): "Not known" when the Events read (its last 3000 rows) no longer has it. <b>Visitors</b>: one row each, newest first, marked with the subjects of their visits; a tap unfolds their last ${VISITS.OPEN} visits, each marked with its subjects; the name or id opens their Journey, on the subject filtered (on All, the subject they spent most time on).</p>
+  <p><b>The numbers</b>: the visits (and, without a game, of how many in all), the visitors, those who never answered, the median visit, the share of visits on a phone. <b>Visits over time</b>: per day or week (from Monday), the visits and the visitors; on All visits the visits with a game in the paler colour above those without; then the visits by hour of the day (this browser's time). <b>Pages opened</b>: per page, the visits that opened it and their share, the visitors, the median time on the page in a visit that opened it, the total time. <b>ID Key</b> (the Coral ID Key, the Fish ID Key, a card each on All): its visits, visitors, median time and the visits that started on it, by who; the steps inside the Key are not counted yet (a sheet change). <b>${vPage('learn.sheet', VREPLAY)}</b> (the corals'; not on Fish alone): the ${VISITS.SHEETS} most opened, by how many visitors, the time on them, and how they were reached most often (quiz feedback, Learn, My progress, other). <b>First page</b> and <b>installed app</b> come from the visit's load row (same device, sent within the visit's first minutes): "Not known" when the Events read (its last 3000 rows) no longer has it. <b>Visitors</b>: one row each, newest first, marked with the subjects of their visits; a tap unfolds their last ${VISITS.OPEN} visits, each marked with its subjects; the name or id opens their Journey, on the subject filtered (on All, the subject they spent most time on).</p>
   <p><b>Device</b> (approximate): a <b>phone</b> is a browser that says it is a mobile one; a <b>tablet</b> is estimated from the window width of the device's load rows (their median): a mobile browser ${VISITS.PHONE} px wide or more, or a computer's browser from ${VISITS.PHONE} to ${VISITS.DESK - 1} px (an iPad's Safari presents itself as a Mac). Only devices with a load row in the Events read get a width (recent devices); the others are a phone or a computer by their browser. A phone held sideways or a narrow computer window can be misread.</p>
   <p><b>Screens</b> (sheet v177; to design games with several photos): the devices that sent their screen in the last ${VISITS.SCREEN_DAYS} days, whatever the filters above, each counted once with its most common size. The app sends it with each summary, coarse on purpose: the usable window in CSS pixels (what a page can lay out, browser bars left out), rounded to 10 px, the pixel ratio to one decimal, portrait or landscape. <b>Width</b>: a phone by the width of its short side (≤360, 361-390, 391-414, 415-600, worked out on the phone from the exact width, so a 393 px phone shown as 390 × … still counts in 391-414), a tablet or a desktop as in Device above (a mobile browser 600 px wide or more on its short side: a tablet). <b>Most common sizes</b>: width × height as sent (a phone held sideways shows its landscape size), the pixel ratio most of those devices have. The players' devices that have not opened the app since are not counted; nor are older summaries (sent before the sheet kept the screen).</p>
   <p>What is not seen: a first visit left within seconds, a page the phone closed without the app being left (its summary is lost), local copies and automated browsers. Anonymous ids only; a name only for those who signed in.</p>`;

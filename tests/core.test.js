@@ -216,6 +216,76 @@ test('eloOf gives the same photo ratings as Code.gs stats_', () => {
   }
 });
 
+test('one photo Elo step (core.js photoEloStep): eloOf, with the left-out ids and the photo check, serves what Code.gs stats_ does', () => {
+  // REE-427: the sheet's statsStep_ calls core.js photoEloStep, as eloReplay does. Before, core moved a photo to the unit
+  // of any answer and made an offset for any unit shown, and knew neither the players left out nor the photo check.
+  const C = require('../core.js'),
+    s = loadCodeGs(),
+    TOK = 'ghp_write000000000000000000';
+  // The games' photos (pools_'s cache), so the sheet checks the photos against the unit shown (photoCheck_).
+  const POOL = {Acropora: [['acropora-1', 'acropora-2']], Porites: [['porites-1']], Favia: [['favia-1']]};
+  s.cache['pool4coral' + (C.idSwitched('coral') ? '~s' : '')] = JSON.stringify({p: POOL, u: {}});
+  let n = 0;
+  const post = (who, g, ok, ph) =>
+    s.post({
+      name: who,
+      pin: '1234',
+      data: {},
+      summary: {},
+      answers: [
+        {
+          id: 'u' + n++,
+          t: new Date(Date.UTC(2026, 10, 1, 0, 0, n)).toISOString(),
+          g,
+          a: ok ? g : g === 'Porites' ? 'Acropora' : 'Porites',
+          ok: ok ? 1 : 0,
+          m: 'quiz',
+          ch: 'Acropora Favia Montipora Porites',
+          ph
+        }
+      ]
+    });
+  // Two trusted players rate the Acropora and Porites photos.
+  for (const who of ['Ana', 'Ben'])
+    for (let i = 0; i < 24; i++)
+      post(who, i % 2 ? 'Acropora' : 'Porites', i % 4 !== 1, i % 2 ? 'acropora-' + (1 + (i % 3 ? 0 : 1)) : 'porites-1');
+  // Cid, untrusted (3 answers), answers a Porites question showing an Acropora photo (a photo shared or moved), and a
+  // Montipora question no trusted player ever showed.
+  for (let i = 0; i < 2; i++) post('Cid', 'Porites', 1, 'acropora-1');
+  post('Cid', 'Montipora', 1, 'montipora-1');
+  // Eve plays well on Favia, then the admin leaves her out of the statistics (sxSet_).
+  for (let i = 0; i < 12; i++) post('Eve', 'Favia', 1, 'favia-1');
+  assert.ok(s.post({statsExclude: s.ctx.aid_('Eve'), on: true, token: TOK}).ok);
+  // A bot shows Porites photos under Acropora: the photo check flags its answers.
+  for (let i = 0; i < 12; i++) post('Bot', 'Acropora', 1, 'porites-1');
+  const read = s.post({readAnswers: 1, token: TOK}),
+    rows = read.rows,
+    st = s.post({readStats: 1, token: TOK}),
+    idx = s.ctx.photoIdx_(true),
+    o = {ex: read.excluded, chk: (u, fs) => s.ctx.photoCheck_(idx, 'coral', u, fs)},
+    J = x => JSON.parse(JSON.stringify(x)), // as the sheet serves them
+    A = 'coral:genus:Acropora';
+  assert.deepStrictEqual(read.excluded, [s.ctx.aid_('Eve')]);
+  assert.deepStrictEqual(J(C.eloOf(rows, o)), J(st.photos));
+  assert.deepStrictEqual(J(C.genusOffsetsOf(rows, o)), J(st.gd));
+  assert.deepStrictEqual(J(C.photoMemOf(rows, o)), J({mem: st.mem, memn: st.memn}));
+  assert.deepStrictEqual(J(C.confusionOf(rows, o).pair), J(st.conf));
+  assert.deepStrictEqual(J(C.photoTimeOf(rows, o)), {});
+  // The untrusted answer leaves the shared photo under the unit that rated it, and makes no offset for Montipora; the
+  // photo only it showed is served at weight 0 under its unit.
+  const E = C.eloOf(rows, o);
+  assert.strictEqual(E['acropora-1'][4], A);
+  assert.ok(!('coral:genus:Montipora' in st.gd) && Object.keys(st.gd).length === 2, JSON.stringify(st.gd));
+  assert.deepStrictEqual(E['montipora-1'].slice(1), [0, 0, 0, 'coral:genus:Montipora']);
+  // The left-out player and the flagged bot rate nothing; both keep a level of their own (levelMargin, the sheet's ras).
+  assert.deepStrictEqual([E['favia-1'][1], E['porites-1'][3]], [0, 24]);
+  assert.deepStrictEqual(st.skip, {excluded: 12, photos: 12});
+  const M = C.levelMargin(rows, o);
+  [s.ctx.aid_('Eve'), s.ctx.aid_('Bot'), s.ctx.aid_('Cid')].forEach(id => assert.ok(M[id] > 0 && st.ras[id], id));
+  // Without the sheet's left-out ids and photo check, the admin's replay cannot match it.
+  assert.notDeepStrictEqual(J(C.eloOf(rows)), J(st.photos));
+});
+
 test('confusionOf counts the same pairs as Code.gs stats_ conf, and keeps the direction', () => {
   const s = loadCodeGs(),
     G = ['Acropora', 'Montipora', 'Porites', 'Favites'];
