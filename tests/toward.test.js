@@ -98,8 +98,7 @@ test("Photo stats' data readers (PSTATS_DATA, flat and tree): a unit's observati
       fuDataM: () => ({D: {F: {}, play: {[X.species]: X.photos}, other: []}}),
       FISHC: {species: {[X.species]: {id: X.species}}, units: U, cand: {}, plays: [], byF: {}, genera: {}},
       readView: F => F,
-      fuJ: () => null,
-      fishState: () => ''
+      fuJ: () => null
     });
   vm.runInContext(
     [
