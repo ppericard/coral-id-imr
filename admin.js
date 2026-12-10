@@ -3010,7 +3010,8 @@ const TREE_BUILD = {
     open(S, view) {
       const T = ctTree(TREE),
         TV = ctTree(view);
-      if (!TV.node.size) return {note: `No genera in the tree section yet (python3 tools/tree_section.py writes data/${S.id}-tree.json).`};
+      if (!TV.node.size)
+        return {note: `No ${S.many} in the tree section yet (python3 tools/tree_section.py writes data/${S.id}-tree.json).`};
       const RG = reg(S),
         R = ctRow(TV);
       return {
@@ -3018,7 +3019,7 @@ const TREE_BUILD = {
         TV,
         R,
         base: DATA,
-        word: 'genera',
+        word: S.many,
         // the base's classic pairs and the draft's pair entries (ctFilters rows), the shared photo lists' counts
         filters: ctFilters(
           [...T.node.values()].filter(n => n.genus),
@@ -4827,7 +4828,7 @@ const XCOV_HELP = `<p><b>Obs. Dauin</b>, <b>Own</b> and <b>Gap</b> (the same on 
 const HELP = {
   // A getter: JOURNEY is in admin-journey.js, loaded after this file.
   get journey() {
-    return `<p>One player's path, from their answers in the sheet (signed in), <b>in one subject</b>: the Corals | Fish at the top shows how many answers they gave in each and opens the other (the header switch keeps the player too); from the list of players it opens on the subject they played last. Every subject's progress is replayed here from its answers with today's rules, as the sheet replays it (the fish's with the units, variant photos and circles the sheet's fish replay reads), with the cards and mastery exams of the player's saved copy; <b>↻ saved</b> beside a number = what that copy says when it differs. <b>Elo</b>: the player's level as the app's engine sees it (the player state replayed from every answer, the number the app shows), ± its 95% margin from the state's own variance, here from the first answer (players see theirs later). <b>Photo calibration</b>: the by-product the sheet uses to rate photos' difficulty, not a level to compare players on; read as their chance of recognising, without guessing, a new photo of the subject's average difficulty (the mean of the photos the sheet has rated), ± half its 95% interval in points. Every subject has its own Elo and photo calibration (each subject's sheet statistics rate its own photos). The genus sheets table and To review are the corals' only. <b>On the Fish side</b>: families and genera by name (a genus in italics, one the ${ORG.course} names otherwise with its ${ORG.short} name), each opening its family in Tree; <b>Cards and steps</b> adds the genus cards and the steps of the path, also marked on the chart: <b>Circle 2</b> and <b>Circle 3</b> (the first family asked of each: circle 2 opens by itself after the ${ORG.course}'s families, circle 3 once the player says yes), <b>Genus</b> (the first scientific genus asked); <b>Games</b> also counts Find the X and the family and genus questions (no Custom quiz or Duel tab on the fish side); the family, genus and species sheets are logged as one page, so their card gives the times and the time only. <b>Progress</b> on the fish side is the fish % the player sees (My progress, the fish leaderboard): the families, the scientific genera and the species, each weighted as the app weighs them; <b>Learned</b>, the families learned out of every circle, as My progress counts them. <b>Sessions</b>: the player's last ${RECENT.OWN} sessions in this subject, as on Activity (tap one to unfold its summary). <b>Quiz right</b> and <b>Last 50</b> count the Quiz only (the Custom quiz and the look-alike duels slipped into them included); <b>Duels</b> = answers in the Duel tab (2 choices, often on one chosen pair), apart so a burst of them does not read as the player's level. <b>Progress</b>: their right answers over the last ${JOURNEY.WIN} (solid) against the chance the game expected of them (dashed: from the photo's difficulty and their level on the genus at that moment, with the offset of the question's format: the full prediction, logged as such from ${JOURNEY.PD}, recomputed from the answer's scoring record from ${JOURNEY.OFF}; before, only the raw chance exists, a few points low, in lighter dashes); above the dashed line, they do better than the game thought. <b>Progress</b> and <b>Learned</b> (numbers and the Genera table's Progress column): replayed from every answer in the log with the current rules, as on Players; ↻ saved = what their saved copy still says. Below: the genera met, one dot per genus at its first question (hover a dot for the genus and the time); a vertical line marks a new day, a dashed orange one when they opened all the genera at once. The green curve counts the genera learned (mastery exam passed, still held), each at the answer that passed its mastery exam (★: its last right exam question); genera learned before exam questions were logged (2 Nov 2026) have no such answer and are not on it (the legend says how many). <b>Cards</b> (from their saved progress, read with this page's token): their answer to the first-launch question (new to corals, ${ORG.short} coral course, know corals well; from 3 Nov 2026), after which answer and how (in the welcome tour, on the card before the quiz, from the fallback card, or <b>inferred</b> from their level for a player who already had 50 answers or more and was never asked), each change, and the fallback cards shown; the first cards and when, how many single cards, and whether they opened all the genera at once (after which answer, when, and from where: the first cards, My progress or the offer card) or declined the offer; times are kept from 2 Nov 2026 (before, the time of that answer). The times of <b>Cards and steps</b> are the player's own local time: the UTC offset their device logged with their answer nearest in time (hover or tap a time for it); your clock when none is logged. <b>Easiest / Hardest for them</b>: genera with ${JOURNEY.MIN} answers or more, ranked by <b>vs expected</b> (right answers minus the expected chance, the full prediction as on the chart, in points; a * marks a genus with answers that have only the raw chance, a few points low): +20 pts = 20 more right answers in 100 than expected. Raw right rates mislead because the game hands harder photos to whoever does well. <b>Mix-ups</b>: genus shown → genus answered; <b>Heatmap ›</b> opens Analyses › Difficulty › Heatmap for them alone. <b>Genera</b>: every genus they were asked, in the order met; Card = when its card showed (first cards, opened all, or after which answer; hover for how many questions later it was asked), First asked = answer number and date of its first question, or sorted by ease or by answers; Last 10 = their last 10 answers on it, oldest first; Answered instead = their most frequent wrong answers. <b>When they played</b>: one row a day, from their first day to their last (days without an answer included), one cell an hour, in this device's time zone; the darker, the more answers that hour, relative to their busiest hour (hover for the answers and the right share); the total of the day on the right. A session = answers less than ${HEALTH.GAP} minutes apart. <b>Median time</b> and <b>Enlarged</b> (answers from sheet v23 on): median seconds from the photos in view to the answer, and the share of answers where they enlarged a photo first; logged to see later whether they tell a hard photo, not used by the game.</p><p><b>Genus sheets opened</b> (sheet v30): the sheets they opened, from the summary each visit sends under their anonymous id: times, time spent, whether the first opening came before or after the genus was first asked to them, and from where (the quiz feedback, a Learn page, My progress, other); then the pages they spent most time on. A player with no answer yet (they only use the app, say the Key) shows their <b>Visits</b>, time <b>On screen</b>, <b>Days</b>, <b>Last visit</b> and the pages they opened, from the same summaries.</p>`;
+    return `<p>One player's path, from their answers in the sheet (signed in), <b>in one subject</b>: the Corals | Fish at the top shows how many answers they gave in each and opens the other (the header switch keeps the player too); from the list of players it opens on the subject they played last. Every subject's progress is replayed here from its answers with today's rules, as the sheet replays it (the fish's with the units, variant photos and circles the sheet's fish replay reads), with the cards and mastery exams of the player's saved copy; <b>↻ saved</b> beside a number = what that copy says when it differs. <b>Elo</b>: the player's level as the app's engine sees it (the player state replayed from every answer, the number the app shows), ± its 95% margin from the state's own variance, here from the first answer (players see theirs later). <b>Photo calibration</b>: the by-product the sheet uses to rate photos' difficulty, not a level to compare players on; read as their chance of recognising, without guessing, a new photo of the subject's average difficulty (the mean of the photos the sheet has rated), ± half its 95% interval in points. Every subject has its own Elo and photo calibration (each subject's sheet statistics rate its own photos). The genus sheets table and To review are the corals' only. <b>On the Fish side</b>: families and genera by name (a genus in italics, one the ${ORG.course} names otherwise with its ${ORG.short} name), each opening its family in Tree; <b>Cards and steps</b> adds the genus cards and the steps of the path, also marked on the chart: <b>Circle 2</b> and <b>Circle 3</b> (the first family asked of each: circle 2 opens by itself after the ${ORG.course}'s families, circle 3 once the player says yes), <b>Genus</b> (the first scientific genus asked); <b>Games</b> also counts Find the X and the family and genus questions (no Custom quiz or Duel tab on the fish side); the family, genus and species sheets are logged as one page, so their card gives the times and the time only. <b>Progress</b> on the fish side is the fish % the player sees (My progress, the fish leaderboard): the families, the scientific genera and the species, each weighted as the app weighs them; <b>Learned</b>, the families learned out of every circle, as My progress counts them. <b>Sessions</b>: the player's last ${RECENT.OWN} sessions in this subject, as on Activity (tap one to unfold its summary). <b>Quiz right</b> and <b>Last 50</b> count the Quiz only (the Custom quiz and the look-alike duels slipped into them included); <b>Duels</b> = answers in the Duel tab (2 choices, often on one chosen pair), apart so a burst of them does not read as the player's level. <b>Progress</b>: their right answers over the last ${JOURNEY.WIN} (solid) against the chance the game expected of them (dashed: from the photo's difficulty and their level on the genus at that moment, with the offset of the question's format: the full prediction, logged as such from ${JOURNEY.PD}, recomputed from the answer's scoring record from ${JOURNEY.OFF}; before, only the raw chance exists, a few points low, in lighter dashes); above the dashed line, they do better than the game thought. <b>Level</b> (under it, and in a session's summary): the player's Elo after each answer, one point per answer, with its 95% margin as a band, both from the state replay the Elo above comes from (the band is the state's own variance: the same margin as the Elo's ±). It lets you tell two things apart: <b>the estimate narrowing</b> (the band shrinks) and <b>learning</b> (the line rises). The state has process noise on the level, a little variance added before every answer (the answer clock, rule L1), but <b>no growth or drift term</b>: nothing in it expects the player to improve. So learning shows only as the line moving, answer after answer, because the answers say so; and the band narrows quickly at first, then flattens where each answer's added noise balances what it teaches, instead of going to nothing (the noise is small: how far it flattens depends on the subject). The first answers' band is as wide as the prior: the chart's scale follows the second half of the log and cuts the band at its edge. A long log is replayed in slices, so the chart appears a moment after the page. <b>Progress</b> and <b>Learned</b> (numbers and the Genera table's Progress column): replayed from every answer in the log with the current rules, as on Players; ↻ saved = what their saved copy still says. Below: the genera met, one dot per genus at its first question (hover a dot for the genus and the time); a vertical line marks a new day, a dashed orange one when they opened all the genera at once. The green curve counts the genera learned (mastery exam passed, still held), each at the answer that passed its mastery exam (★: its last right exam question); genera learned before exam questions were logged (2 Nov 2026) have no such answer and are not on it (the legend says how many). <b>Cards</b> (from their saved progress, read with this page's token): their answer to the first-launch question (new to corals, ${ORG.short} coral course, know corals well; from 3 Nov 2026), after which answer and how (in the welcome tour, on the card before the quiz, from the fallback card, or <b>inferred</b> from their level for a player who already had 50 answers or more and was never asked), each change, and the fallback cards shown; the first cards and when, how many single cards, and whether they opened all the genera at once (after which answer, when, and from where: the first cards, My progress or the offer card) or declined the offer; times are kept from 2 Nov 2026 (before, the time of that answer). The times of <b>Cards and steps</b> are the player's own local time: the UTC offset their device logged with their answer nearest in time (hover or tap a time for it); your clock when none is logged. <b>Easiest / Hardest for them</b>: genera with ${JOURNEY.MIN} answers or more, ranked by <b>vs expected</b> (right answers minus the expected chance, the full prediction as on the chart, in points; a * marks a genus with answers that have only the raw chance, a few points low): +20 pts = 20 more right answers in 100 than expected. Raw right rates mislead because the game hands harder photos to whoever does well. <b>Mix-ups</b>: genus shown → genus answered; <b>Heatmap ›</b> opens Analyses › Difficulty › Heatmap for them alone. <b>Genera</b>: every genus they were asked, in the order met; Card = when its card showed (first cards, opened all, or after which answer; hover for how many questions later it was asked), First asked = answer number and date of its first question, or sorted by ease or by answers; Last 10 = their last 10 answers on it, oldest first; Answered instead = their most frequent wrong answers. <b>When they played</b>: one row a day, from their first day to their last (days without an answer included), one cell an hour, in this device's time zone; the darker, the more answers that hour, relative to their busiest hour (hover for the answers and the right share); the total of the day on the right. A session = answers less than ${HEALTH.GAP} minutes apart. <b>Median time</b> and <b>Enlarged</b> (answers from sheet v23 on): median seconds from the photos in view to the answer, and the share of answers where they enlarged a photo first; logged to see later whether they tell a hard photo, not used by the game.</p><p><b>Genus sheets opened</b> (sheet v30): the sheets they opened, from the summary each visit sends under their anonymous id: times, time spent, whether the first opening came before or after the genus was first asked to them, and from where (the quiz feedback, a Learn page, My progress, other); then the pages they spent most time on. A player with no answer yet (they only use the app, say the Key) shows their <b>Visits</b>, time <b>On screen</b>, <b>Days</b>, <b>Last visit</b> and the pages they opened, from the same summaries.</p>`;
   },
   events: `<p>What the players' devices report by themselves, without a name (sheet v19, a random id per device): app errors (with where in the code and on which page), photos that still did not load after their retries, saves that failed while online, and the answers to the one-tap questions, with the player's level and their right rate when they answered. Grouped, the most devices first: a photo that fails on many devices may be missing or broken, on one device only it is most likely its connection. <b>Saves that failed</b> (app from 5 Nov 2026): a save that fails is tried again by itself (5 s, 10 s, 20 s… apart, while the app is in view); <b>save failed</b> = it still failed after 3 tries and a minute, so the player saw "Not saved"; <b>save recovered</b> = it failed, then came through on a retry (the player saw nothing). <b>Last try</b>: the step (load = the pull before the send, save = the send), the HTTP status if the sheet answered (none: no reply reached the app), its seconds, the tries, the seconds since the first failure, and the tries cut by the app going to the background. <b>Old app versions</b>: a request with no app version (an app from before 3 Nov 2026), or a device on a replaced version (sheet v50: its page stayed open 30 min on a version replaced an hour before, or it started one replaced a day before), with its device id (match it to a player in Pages) and its version. <b>One-tap questions</b> (the subject on screen's, from the page each was answered on): a "Quick question" block before Next, after an answer in the photo quiz (custom quiz too) and duels, after 35 answers, then every 40 (80 after a "Not now"), never early in a session (only once the player's current session has 15 answers or more and has lasted 5 minutes or more, a session = answers less than ${HEALTH.GAP} minutes apart, as on Activity; one due sooner waits for that, so none opens a session), one of ${PULSEQ.length} questions in turn, never the same twice in a row: ${PULSEQ.map(x => `"${esc(x.q)}" (${x.a.map(a => esc(a[1])).join(' · ')})`).join(', ')}. The first table puts every answer on two scales: <b>Difficulty</b> (−1 too easy, 0 right, +1 too hard: the difficulty questions, "Frustrating?" towards hard, "Getting boring?" towards easy) and <b>Feel</b> (−1 bad, +1 good: fun, frustration, boredom), averaged by player level band (their overall level when they answered) and by mode; the small number is how many answers. Compare the bands: the target that depends on the level is right when every band sits near 0 on Difficulty. <b>Shown</b> and <b>Answered</b> (% of shown): each prompt logs its showing, so the response rate is known; prompts from before 3 Nov 2026 did not and are left out of it. The second table counts each question's answers by band and mode (% of that column's answers), then its <b>Not now</b> (×), <b>No answer</b> (shown − answered − Not now: Next or another page without a tap, or the app closed) and <b>Shown</b> with the % answered. <b>Did you know? tips</b>: a card at Next for a player who seems not to know a feature (so far: enlarging a photo, for players with at most 2 photos enlarged in 20 questions or more; twice at most; at most one a session, never in its first 10 answers), logged with the one-tap questions but counted apart: per tip, the devices it showed on, <b>Shown</b>, <b>Show me</b> (they tried it), <b>Got it</b> (or Escape) and <b>Left</b> (another page opened with it up); shown − the rest = the app closed with it up. Last 30 days. Nothing here changes the app by itself.</p>`,
   // A getter: EV_DAYS is declared further down this file.
@@ -4868,12 +4869,11 @@ const HELP = {
   statsheat: `<p>Every genus against every genus, read live from the answer log as Pairs is. <b>Rows</b>: the genus shown (the photo's); <b>columns</b>: the genus answered. The number in a cell: the times the column was answered for the row when it was among the choices (mix-ups). Its colour: that mix-up rate in this one direction, starting from the pair's start (Look-alike ${Math.round(CONF.LOOK * 100)}%, Family ${Math.round(CONF.FAM * 100)}%, Other ${Math.round(CONF.BASE * 100)}%, worth ${CONF.W} offers) and following the answers, the way Pairs' Score does; the legend gives each colour's range. The quiz's traps read the pair both ways together, never one cell: a pair is a trap from ${Math.round(CONF.TRAP * 100)}% on its two-way score (Pairs' Score, then each player's own answers), so a cell past ${Math.round(CONF.TRAP * 100)}% alone does not make one. An empty cell: never offered together. <b>Hatched</b>: under ${CONF.N} offers, the colour still mostly its start (not enough data yet). <b>Outlined</b>: a declared look-alike (${ORG.lecture} or Coral Finder book); <b>dashed</b>: a look-alike from the data (as on Pairs). The genera sit in blocks of their family (lines between them), the biggest first; inside a block, the genera mixed up most sit side by side, so a run of look-alikes reads as a dark patch along the diagonal. The number and the colour carry the reading on a phone as on a computer; with a mouse, a cell's title adds its offers, rate and score. A cell opens the two genera on the site's compare page. <b>Typed</b>: the mix-ups typed (no choices, so no rate), apart. <b>Not enough data yet</b> (a line over the map, rule A5): while most cells offered are under ${CONF.N} offers, with about the answers with choices it would take to bring them there (at the offers an answer has brought a cell so far, every new offer on one of them). Difficulty › Mix-ups is another reading: the analysis report's fit every 1000 answers, only the genera mixed up, grouped by their mix-ups rather than their family.</p>${HEAT_WHO_HELP}`,
   // The heatmap of a subject with units at several ranks (the fish, the sea slugs): its ranks, its blocks and its starts in its words.
   fishheat: `<p>Every unit against every unit, one map per rank the questions asked (<b>Families</b>, <b>Genera</b>, later <b>Species</b>: the switch shows a rank once one of its questions is logged; a question's choices are of its rank, so no pair crosses two ranks), read live from the answer log as Pairs is. <b>Rows</b>: the unit shown (the photo's); <b>columns</b>: the unit answered. The number in a cell: the times the column was answered for the row when it was among the choices (mix-ups). Its colour: that mix-up rate in this one direction, starting from the pair's start (Look-alike ${Math.round(CONF.LOOK * 100)}%: two families declared look-alikes, two genera of one family or two species of one family, as the game declares them; Key group ${Math.round(CONF.FORM * 100)}%: two units whose families share a group of the identification key; Other ${Math.round(CONF.BASE * 100)}%; worth ${CONF.W} offers) and following the answers, the way Pairs' Score does; the legend gives each colour's range. The quiz's traps read the pair both ways together, never one cell. An empty cell: never offered together. <b>Hatched</b>: under ${CONF.N} offers, the colour still mostly its start (not enough data yet). <b>Outlined</b>: a declared look-alike; <b>dashed</b>: a look-alike from the data (as on Pairs). <b>Blocks</b> (lines between them), the biggest first: the families in their group of the identification key (its number and title), where there is one; the genera in their family, a species in its genus. Every unit the game plays is on the map, answered or not (its families, or its genera where it plays genera); the other ranks once met. Where the families sit in taxonomic groups (the Learn page's headings), the groups in a column of their own beside the families', the biggest first. Inside a block, the units mixed up most sit side by side. <b>Not enough data yet</b> (a line over the map, rule A5): while most cells offered are under ${CONF.N} offers, with about the answers with choices at this rank it would take (at the offers an answer has brought a cell so far); with no answer yet, or none with choices that counts yet (a player's count once they are ${TRUST.N} or more and clearly above chance), it says so. With a mouse, a cell's title adds its offers, rate and score. <b>Typed</b>: the mix-ups typed (no choices, so no rate), apart.</p>${HEAT_WHO_HELP}`,
-  pstats: `<p>General numbers on every photo, from data.json and your draft (unpublished changes included) and the sheet's photo ratings. <b>In play</b> = the photos the games can draw now, as Coverage › Games counts them (field and ${ORG.lecture} photos of the game genera: the ${ORG.slate}, Millepora, the bonus genera; no several-corals, removed or sheet-only photo). <b>Colonies</b> = distinct iNaturalist observations (or lecture photos), as a question shows one colony. <b>Genera in play</b> = game genera with at least one photo in play (out of all of them when some have none).</p>
-    <p><b>All photos</b>: every photo the admin knows, each in one row, so the rows add up to the total. <b>Not in games</b>: on the genus sheets and the Coral ID Key only, with the first reason that applies (the line under the table). <b>Comparison only</b>: photos (or candidates) you sent to Not this genus › Look-alike comparison: they left their genus and are shown only in the site's look-alike comparisons. <b>Removed</b>: taken out with Remove (and the photos the old Remove took off the site), listed in the Tree's Removed lists. <b>Candidates</b> = waiting for a decision: not added and not rejected. <b>Rejected</b> = candidates you rejected (they stay candidates).</p>
+  // The page's first paragraph is pstatsHeadOf's, the same sentences for every subject; these are its other cards.
+  pstats: `<p><b>All photos</b>: every photo the admin knows, each in one row, so the rows add up to the total. <b>Not in games</b>: on the genus sheets and the Coral ID Key only, with the first reason that applies (the line under the table). <b>Comparison only</b>: photos (or candidates) you sent to Not this genus › Look-alike comparison: they left their genus and are shown only in the site's look-alike comparisons. <b>Removed</b>: taken out with Remove (and the photos the old Remove took off the site), listed in the Tree's Removed lists. <b>Candidates</b> = waiting for a decision: not added and not rejected. <b>Rejected</b> = candidates you rejected (they stay candidates).</p>
     <p><b>Median [middle half]</b>: half the genera have fewer, half more; the brackets hold the middle half of the genera (25th to 75th percentile), a spread that a few very rich or very poor genera do not pull. <b>Per genus</b> counts every game genus (the ${ORG.slate}, Millepora, the bonus genera), a genus without any counting 0. The bars: how many genera have each band of photos in play, from 0 (hover a bar for its genera). <b>Views</b> counts only the genera that have the view (a 2-level genus has no Close-up view); <b>None</b> = genera without a single photo in that view, out of those that have it. <b>Sources</b>: the photos in play by where they come from; <b>Genera</b> = genera with at least one photo in play from that source. <b>Answers per photo</b>: answers that rated each photo in play (sheet v18, as Difficulty; everyone's answers, yours included); under the table, the median of every photo in play, then of those rated at least once, and how many have ${RATE.MIN} answers or more. <b>${RATE.MIN}+ answers per genus</b> (Pierre, 2026-11-06, Q192): the goal is 3 to 5 answers per photo, enough to flag the photos far harder than their genus (their count in the last column, the list on Difficulty); the least covered genera first. Nothing here changes anything.</p>`,
   ownstatsph: `<p>Photo difficulty from the sheet's own statistics for this subject (the answers of players clearly above chance, each weighed by the player's experience), read as <b>recognised by N%</b> (below). A photo is rated at the rank each question asked (a family, a genus), so its difficulty carries that unit's offset; here each is read as a question of its unit's row (the offset swapped, as the app does), and a photo asked under both its ids counts once. ≥1 / ≥3 / ≥10 keeps photos with at least that many answers; few answers = rough. One lane per unit, a dot per photo (bigger and stronger with more answers), the lane's median as a bar, and from 5 photos a box (middle half of the photos) with whiskers; each unit reads for a typical photo of it, its offset (the median of its photos shown when the sheet has none), hardest first. Click a dot to see the photo. <b>Far harder than their unit</b>: the photos in play whose own part of the difficulty (the photo's difficulty minus the offset of the unit it was rated at) is ${FAR.D} logits or more after ${FAR.N} answers or more, the farthest first. Look at each: unclear, mislabelled, or the wrong species (Photo review). Per-photo ratings stay rough at this traffic, so the goal is the first 3 to 5 answers per photo.</p>`,
-  fishpstats: `<p>General numbers on every fish photo, from the fish data and your draft (unpublished changes included) and the answers alone (the photos' difficulty is on Photo stats › Difficulty). <b>In play</b> = the photos the games can draw now, as Coverage › Games counts them (your adds, the sure candidates and the reference photos that enter by themselves). <b>Observations</b> = distinct iNaturalist observations, counted per species as on Coverage. <b>Families in play</b> = families with at least one photo in play (out of all of them when some have none).</p>
-    <p><b>All photos</b>: every photo the fish data hold, each in one row (a photo added from its candidate and played under its game id counts once), so the rows add up to the total. <b>Not in games</b>: added for a species out of the game, or a game record no family plays. <b>Other species</b>: added, but tagged with another species one could take for it, or not sorted yet: never in play. <b>Removed</b>: taken out for good with Remove, listed in the Tree's Removed lists. <b>Candidates</b> = waiting for a decision. <b>Rejected</b> = turned down (✕ Reject, Out of play, a count of other species or unclear, and the photos the old Remove set aside): they stay candidates. <b>Not this</b>: sent to no species or to a species that has not taken it.</p>
+  fishpstats: `<p><b>All photos</b>: every photo the fish data hold, each in one row (a photo added from its candidate and played under its game id counts once), so the rows add up to the total. <b>Not in games</b>: added for a species out of the game, or a game record no family plays. <b>Other species</b>: added, but tagged with another species one could take for it, or not sorted yet: never in play. <b>Removed</b>: taken out for good with Remove, listed in the Tree's Removed lists. <b>Candidates</b> = waiting for a decision. <b>Rejected</b> = turned down (✕ Reject, Out of play, a count of other species or unclear, and the photos the old Remove set aside): they stay candidates. <b>Not this</b>: sent to no species or to a species that has not taken it.</p>
     <p><b>Median [middle half]</b>: half the families have fewer, half more; the brackets hold the middle half (25th to 75th percentile). <b>Per family</b> counts every family, one without any counting 0, then the photos in play per genus and per species over every genus and species of the game. The bars: how many families have each band of photos in play, from 0 (hover a bar for its families). <b>Circles</b>: the photos in play of each circle's families; <b>None</b> = its families without a photo in play, out of its families. <b>Sources</b>: the photos in play by where they come from; <b>Families</b> = families with at least one photo in play from that source. <b>Answers per photo</b>: every answer that showed the photo, family and genus questions alike, as Health and By difficulty count them (everyone's answers, yours included); under the table, the median of every photo in play, then of those answered at least once, and how many have ${RATE.MIN} answers or more. <b>${RATE.MIN}+ answers per family</b>: its photos in play, those with ${RATE.MIN} answers or more, the least covered families first; <b>Missed</b>: its photos everyone misses, as Health counts them (open on Health). Nothing here changes anything.</p>`,
   statsph: `<p>Photo difficulty (Elo) from the answers of players clearly above chance, signed in or not (sheet v18), each weighed by the player's experience, read as <b>recognised by N%</b> (below). The coloured line under the distribution and the genera shows the bands along the axis, easier on the left. ≥1 / ≥3 / ≥10 keeps photos with at least that many answers (from sheet v18; before, weighed answers, so a photo answered once was hidden); few answers = rough. Genera: one lane per view (colony, close-up, corallites), a dot per photo (bigger and stronger with more answers), the lane's median as a bar, and from 5 photos a box (middle half of the photos) with whiskers; each genus reads for a typical photo of it, its genus offset (sheet v31; the median of its photos shown when the sheet has none), hardest first. Click a dot to see the photo. <b>Far harder than their genus</b> (Pierre, 2026-11-06, Q192; the photo exposure study): the photos in play whose own part of the difficulty (the photo's difficulty minus its genus's offset) is ${FAR.D} logits or more after ${FAR.N} answers or more, the farthest first: where a typical photo of the genus is recognised 4 times in 5, such a photo is about 1 time in 2. Look at each: unclear, mislabelled, or the wrong view (Photo review). Per-photo ratings stay rough at this traffic (the study: about 50 answers rate one photo to ±0.5), so the goal is the first 3 to 5 answers per photo, enough for this flag; a photo shown with other views shares each answer with them, so it needs more answers to stand out.</p>
     <p>The quiz shows the colony, close-up and corallite photos together, so they share each answer: view differences only appear as different photos get mixed over many answers.</p>`,
@@ -4943,6 +4943,26 @@ const REC_PAGES = new Set([
 ]);
 // The Cards help for a subject: its units in its own words ("genera", "families and genera"), as the page's headings say them.
 const cardsHelpOf = S => HELP.statscards.replace('{units}', ((S.analyses && S.analyses.many) || S.many).toLowerCase());
+// Photo stats › Overview's first paragraph, one text for every subject in its words (subjWords). The three clauses that
+// still differ follow where the page reads its answers from, by the help of the page's cards (pstats: the sheet's photo
+// ratings; fishpstats: the answer log), until the ratings come from one place.
+const PSTATS_FROM = {
+  pstats: {
+    src: "the sheet's photo ratings",
+    play: `field and ${ORG.lecture} photos of the game genera: the ${ORG.slate}, Millepora, the bonus genera; no several-corals, removed or sheet-only photo`,
+    count: 'or lecture photos, as a question shows the views of one'
+  },
+  fishpstats: {
+    src: "the answers alone (the photos' difficulty is on Photo stats › Difficulty)",
+    play: 'your adds, the sure candidates and the reference photos that enter by themselves',
+    count: 'counted per species as on Coverage'
+  }
+};
+const pstatsHeadOf = (S, m) => {
+  const W = subjWords(S),
+    F = PSTATS_FROM[m];
+  return `<p>General numbers on every ${esc(S.what.toLowerCase())} photo, from the ${esc(S.what.toLowerCase())} data and your draft (unpublished changes included) and ${F.src}. <b>In play</b> = the photos the games can draw now, as Coverage › Games counts them (${F.play}). <b>${esc(W.obs)}</b> = distinct iNaturalist observations (${F.count}). <b>${esc(capWord(W.many))} in play</b> = ${esc(W.many)} with at least one photo in play (out of all of them when some have none).</p>`;
+};
 function toggleHelp() {
   let h = $('admhelp');
   if (h) {
@@ -4977,7 +4997,7 @@ function toggleHelp() {
   let tab = store.get('reefid-admin-started', false) ? 'page' : 'start';
   const draw = () => {
     if (tab === 'start') store.set('reefid-admin-started', true);
-    h.innerHTML = `<button type="button" class="adm-link" aria-label="Close help">Close</button><span class="adm-qseg adm-htabs" role="group"><button type="button" data-ht="page" aria-pressed="${tab === 'page'}">This page</button><button type="button" data-ht="start" aria-pressed="${tab === 'start'}">Start here</button></span>${tab === 'start' ? HELP.start : (m === 'fcand' ? candHelpOf(ASUBJ) : '') + (m === 'statscards' ? cardsHelpOf(ASUBJ) : HELP[m] || '') + (m === 'ctree' ? HELP.genus : '') + (REC_PAGES.has(m) ? REC_HELP : '')}`;
+    h.innerHTML = `<button type="button" class="adm-link" aria-label="Close help">×</button><span class="adm-qseg adm-htabs" role="group"><button type="button" data-ht="page" aria-pressed="${tab === 'page'}">This page</button><button type="button" data-ht="start" aria-pressed="${tab === 'start'}">Start here</button></span>${tab === 'start' ? HELP.start : (m === 'fcand' ? candHelpOf(ASUBJ) : '') + (PSTATS_FROM[m] ? pstatsHeadOf(ASUBJ, m) : '') + (m === 'statscards' ? cardsHelpOf(ASUBJ) : HELP[m] || '') + (m === 'ctree' ? HELP.genus : '') + (REC_PAGES.has(m) ? REC_HELP : '')}`;
     h.querySelector('.adm-link').onclick = () => h.remove();
     h.querySelectorAll('[data-ht]').forEach(
       b =>
@@ -5938,6 +5958,8 @@ const XP_BANDS = [
 // fish visit for the corals' Stops is still a visit: the corals have no prefix), else [times a sheet was opened, seconds
 // on them].
 const sheetWord = S => (S.sheets ? Object.keys(S.sheets) : [S.one]),
+  // The sheets as a page's name: "Genus sheets" for one rank, "Sheets" for several (Players › Visits, the Journey).
+  sheetsLabel = S => (sheetWord(S).length > 1 ? 'Sheets' : capWord(sheetWord(S)[0]) + ' sheets'),
   sheetsTitle = S => {
     const L = sheetWord(S),
       t = L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0];
@@ -6616,6 +6638,8 @@ const unitTile = ({S, p}, o = {}) => `<figure class="adm-tile" data-f="${esc(p.f
       <button type="button" class="adm-ph" data-act="zoomx" aria-label="Enlarge"><img src="${img(p, 1)}" alt="" loading="lazy"></button>
       <figcaption>${repUnit(p.entry, true, S)} ${p.t ? `<small><i>${esc(p.t)}</i></small> ` : ''}<span class="adm-src o-${origin(p)}">${esc((S.admin.origins.find(y => y[0] === origin(p)) || [, , origin(p)])[2])}</span>${rightsTag(p)}${nameTag(p, S)}${p.a ? `<small class="adm-where">${esc(p.a)}</small>` : ''}${o.cap || ''}</figcaption><div class="adm-acts">${o.extra || ''}</div></figure>`;
 // tile build: begin
+// The Done button of a flagged photo's tile: one for every registry (the flag's handler binds it, renderTriage).
+const TILE_DONE = '<button type="button" class="adm-tdone" data-act="tdone">Done</button>';
 // A photo's tile outside its page, one door for every subject (docs/reviews/2026-11-19-admin-one-engine.md §5 step 8, Dup-8):
 // To do's reports and flags, Health's photos everyone misses. repTile(f, o) finds the registry that holds photo f and draws its
 // tile there, with every tool of its page, or gives null when no tile can be drawn (the caller draws the photo alone);
@@ -6637,7 +6661,7 @@ const TILE_BUILD = {
         fishRepTile(o.p || FISHA.ph[f], {
           flag: o.flag,
           cap: o.where || o.cap,
-          extra: o.done ? '<button type="button" data-act="tdone">Done</button>' : ''
+          extra: o.done ? TILE_DONE : ''
         }),
       bind: scope => bindFishTiles(scope)
     },
@@ -6647,7 +6671,7 @@ const TILE_BUILD = {
         unitTile(unitPhOf(f), {
           flag: o.flag,
           cap: o.where || o.cap,
-          extra: o.done ? '<button type="button" data-act="tdone">Done</button>' : ''
+          extra: o.done ? TILE_DONE : ''
         }),
       bind: () => {}
     },
@@ -6657,7 +6681,7 @@ const TILE_BUILD = {
         coralRepTile(f, o.unit, {
           lead: o.where,
           cap: o.cap,
-          extra: o.done ? '<button type="button" class="adm-tdone" data-tdone>✓ Done</button>' : ''
+          extra: o.done ? TILE_DONE : ''
         }),
       bind: scope => {
         bindTiles(scope, t => t.dataset.g);
@@ -6763,7 +6787,7 @@ const decSec = (k, tile) => {
   const L = DECIDE[k].list(),
     K = DECIDE[k].kept(),
     grid = (M, kept) =>
-      `<div class="adm-grid adm-qgrid adm-${k}q">${M.map(p => tile(p, decActs(k, kept) + '<a class="chip" href="' + esc(genusHref(p.genus)) + '">Open genus</a>', `<span class="adm-src view">${esc((VIEWS.find(x => x[0] === p.fv) || [, p.fv])[1])}</span>${srcTag(p)}`)).join('')}</div>`;
+      `<div class="adm-grid adm-qgrid adm-${k}q">${M.map(p => tile(p, decActs(k, kept) + '<a class="chip" href="' + esc(genusHref(p.genus)) + '">Open ' + esc(ASUBJ.one) + '</a>', `<span class="adm-src view">${esc((VIEWS.find(x => x[0] === p.fv) || [, p.fv])[1])}</span>${srcTag(p)}`)).join('')}</div>`;
   if (!L.length && !K.length) return '';
   return `<div class="adm-qhead adm-tdhead" data-${k}sec><h2>${DECIDE[k].title} <small>${L.length}</small></h2>${L.length ? `<button type="button" class="adm-fchip plain" data-${k}all title="Remove all">Remove all</button>` : ''}</div>${L.length ? grid(L, false) : ''}${
     K.length
@@ -6832,10 +6856,10 @@ function renderTriage() {
       (own
         ? tile(
             p,
-            `<button type="button" data-act="tpoor">Poor</button><button type="button" data-act="tdone">Done</button>`,
+            `<button type="button" data-act="tpoor">Poor</button>${TILE_DONE}`,
             `<span class="adm-src view">${esc((VIEWS.find(x => x[0] === p.fl.view) || [, p.fl.view || ''])[1])}</span>${where}`
           )
-        : `<figure class="adm-tile" data-f="${esc(p.f)}"><span class="adm-ph none">missing</span><figcaption>${p.fl.unit ? repUnit(p.fl.unit, false, ASUBJ) : ''}${where}</figcaption><div class="adm-acts"><button type="button" data-act="tdone">Done</button></div></figure>`)
+        : `<figure class="adm-tile" data-f="${esc(p.f)}"><span class="adm-ph none">missing</span><figcaption>${p.fl.unit ? repUnit(p.fl.unit, false, ASUBJ) : ''}${where}</figcaption><div class="adm-acts">${TILE_DONE}</div></figure>`)
     );
   };
   // A reported photo: every tool of its page, like a flagged one (the door repTile; a coral photo on no genus page, the photo alone).
@@ -6935,7 +6959,7 @@ function renderTriage() {
     ${has('rule') ? decSec('rule', tile) : ''}
     ${has('sa') ? decSec('sa', tile) : ''}
     ${all && has('photos') ? fishTodoLines() : ''}
-    ${poor.length ? `<div class="adm-qhead"><h2>Featured but rated Poor <small>${poor.length}</small></h2></div><div class="adm-grid adm-qgrid">${poor.map(p => tile(p, '<a class="chip" href="' + esc(genusHref(p.genus)) + '">Open genus</a>', `<span class="adm-src view">${esc((VIEWS.find(x => x[0] === p.fv) || [, p.fv])[1])}</span>`)).join('')}</div>` : ''}
+    ${poor.length ? `<div class="adm-qhead"><h2>Featured but rated Poor <small>${poor.length}</small></h2></div><div class="adm-grid adm-qgrid">${poor.map(p => tile(p, '<a class="chip" href="' + esc(genusHref(p.genus)) + '">Open ' + esc(ASUBJ.one) + '</a>', `<span class="adm-src view">${esc((VIEWS.find(x => x[0] === p.fv) || [, p.fv])[1])}</span>`)).join('')}</div>` : ''}
     ${has('sug') ? sugHtml(tile) : ''}
   </section>`;
   bindSug();
@@ -6947,7 +6971,7 @@ function renderTriage() {
     delete L[f];
     flagsSet(DRAFT, ASUBJ, L);
   };
-  $v.querySelectorAll('[data-act="tdone"],[data-tdone]').forEach(
+  $v.querySelectorAll('[data-act="tdone"]').forEach(
     b =>
       (b.onclick = () => {
         const t = b.closest('[data-f]');
@@ -8136,7 +8160,7 @@ function renderRepl() {
   const QN = {1: 'Poor', 2: 'Fair', 3: 'Good'};
   $v.innerHTML = `<section class="adm-repl">
     <div class="adm-shead"><h2>${uname(n)} · ${esc(label(n, w))} is full</h2></div>
-    <p class="note">${cols.length} colonies in the games (cap ${capOf(n)}) · replace which one?${sug ? ` Suggested: the first one${sug.why.length ? ` (${sug.why.map(x => (Array.isArray(x) ? x[1] : esc(x))).join(', ')})` : ''}, for the most variety; any other works too.` : ` Every colony is one to keep (sheet references, ${ORG.short}, your photos, a growth form shown once): choose, or add anyway.`}</p>
+    <p class="note">${cols.length} ${esc(obsLow(ASUBJ))} in the games (cap ${capOf(n)}) · replace which one?${sug ? ` Suggested: the first one${sug.why.length ? ` (${sug.why.map(x => (Array.isArray(x) ? x[1] : esc(x))).join(', ')})` : ''}, for the most variety; any other works too.` : ` Every colony is one to keep (sheet references, ${ORG.short}, your photos, a growth form shown once): choose, or add anyway.`}</p>
     <figure class="adm-repl-new"><img ${crSrc(p)} alt=""><figcaption>New: ${esc(p.t || f)}</figcaption></figure>
     <div class="adm-repl-grid">${cols
       .map(
@@ -8172,6 +8196,9 @@ function renderRepl() {
   };
 }
 // cand build: begin
+// The Candidates chip counting the candidates of a unit that already has what it needs, in the same words for every
+// subject: what is counted comes from its record (SUBJECTS admin cell, obs), its target from its data (limit).
+const fullWords = (S, limit) => ['at target', `of ${S.admin.cell} already at their target (${limit})`];
 // Photos › Candidates, one swiper for every subject (docs/reviews/2026-11-19-admin-one-engine.md §5 step 5, Dup-3;
 // docs/spec/admin-photos.md). renderCand(S) draws the frame: the queue's switch, the row of toggles (what the queue leaves
 // out), the empty page, the card and its decision bar, the photo that does not load, the keys. What differs between subjects
@@ -8221,10 +8248,10 @@ const CAND_BUILD = {
       seg: (Q, shown, live) => FB.sources(CSRC, s => (s === CSRC ? live.length : candQueue(s).filter(shown).length)),
       words: Q => ({
         lead: '',
-        full: [
-          'full',
-          `of cells already full (${[...new Set(Q.rows.filter(x => x.full).map(x => capOf(x.n)))].sort((a, b) => b - a).join(' or ')} colonies)`
-        ],
+        full: fullWords(
+          Q.S,
+          `${[...new Set(Q.rows.filter(x => x.full).map(x => capOf(x.n)))].sort((a, b) => b - a).join(' or ')} ${obsLow(Q.S)}`
+        ),
         aside: 'set aside by the pre-sort (unusable, several corals, poor, comparison image or near-duplicate)',
         // Reminder: the judging agent runs on demand.
         judge: 'Ask your agent for the candidate pass (judging/BRIEF.md)'
@@ -9917,9 +9944,15 @@ function renderPstats() {
   status();
   const S = ASUBJ,
     here = () => cur === 'photos/stats/overview' && ASUBJ === S,
-    M = S.sheets ? pstatsFish(S, here) : pstatsCoral(here);
+    M = S.sheets ? pstatsFish(S, here) : pstatsCoral(S, here);
   if (M) $v.innerHTML = pstatsHtml(M);
 }
+// A subject's words for its unit and its observations, read from its record (SUBJECTS one, many, admin obs: the corals'
+// colony and the tree subjects' observation are one concept, rule L3); every admin page that names them reads this.
+const subjWords = S => ({one: S.one, many: S.many, obs: S.admin.obs});
+// Their lower-case form in running text ("2 colonies", "of 3 observations") and a word with its first letter up.
+const obsLow = S => S.admin.obs.toLowerCase(),
+  capWord = w => w[0].toUpperCase() + w.slice(1);
 // Answers per photo in bands (Answers per photo): [[band, photos]]. A: the answers of each photo in play. Pure:
 // tests/fishpstats.test.js.
 const PSTATS_BANDS = [
@@ -9932,7 +9965,7 @@ const PSTATS_BANDS = [
 const pstatsBands = A => PSTATS_BANDS.map(([t, a, b]) => [t, A.filter(x => x >= a && x <= b).length]);
 // The corals' numbers: poolStats (the games' pool by genus and view) and the sheet's photo ratings (?stats=1, as
 // Difficulty) for the answers per photo.
-function pstatsCoral(here) {
+function pstatsCoral(S, here) {
   if (!STATS) {
     $v.innerHTML = '<p class="note">Loading…</p>';
     loadStats(true).then(() => here() && render());
@@ -9951,9 +9984,7 @@ function pstatsCoral(here) {
     if (nAns(STATS[p.f]) >= RATE.MIN) r.a++;
   });
   return {
-    one: 'genus',
-    many: 'genera',
-    obs: 'Colonies',
+    ...subjWords(S),
     units: R.map(r => ({n: r.n, k: r.k, obs: r.obs.size, html: gen(r.n)})),
     spread: [],
     kpis: [['Candidates', st.wait]],
@@ -9997,7 +10028,7 @@ function pstatsCoral(here) {
     flag: {
       t: 'Far harder',
       title: `Far harder than their genus: ${FAR.D} logits or more after ${FAR.N}+ answers (Difficulty)`,
-      href: '#' + ASUBJ.hash + 'photos/stats/difficulty'
+      href: '#' + S.hash + 'photos/stats/difficulty'
     }
   };
 }
@@ -10097,9 +10128,7 @@ function pstatsFish(S, here) {
     if (a && everyoneMisses(a)) c.f++;
   });
   return {
-    one: S.one,
-    many: S.many,
-    obs: S.admin.obs || 'Observations',
+    ...subjWords(S),
     units: famRows.map(r => ({n: r.name, k: r.n, obs: r.obs, html: fam(r)})),
     // the other ranks, each one's photos in play (treeCov's family, genus and species rows)
     spread: [
@@ -10451,7 +10480,7 @@ function covFlatPage() {
   ];
   const top = `<div class="cov-look" id="cov-look"></div>
     <div class="adm-filter cov-head"><span class="adm-qseg adm-lvseg" role="group" aria-label="Order">${seg.map(([k, t, h]) => `<button type="button" data-co="${k}" title="${h}" aria-pressed="${!COVS.col && COV_ORDER === k}">${t}</button>`).join('')}</span>
-      <span class="cov-key" aria-label="Colonies"><span class="cov-c cov-0">0</span>${COV.map((k, i) => `<span class="cov-c cov-${i + 1}">${COV[i + 1] ? (COV[i + 1] - 1 > k ? `${k}–${COV[i + 1] - 1}` : k) : k + '+'}</span>`).join('')}</span>
+      <span class="cov-key" aria-label="${esc(ASUBJ.admin.obs)}"><span class="cov-c cov-0">0</span>${COV.map((k, i) => `<span class="cov-c cov-${i + 1}">${COV[i + 1] ? (COV[i + 1] - 1 > k ? `${k}–${COV[i + 1] - 1}` : k) : k + '+'}</span>`).join('')}</span>
       <b class="${thin ? 'warnc' : ''}" title="Cells with 0-2 colonies">${thin} thin</b><b title="Cells at the cap of ${CELL_MAX} colonies or over: their candidates wait outside the swiper">${R.reduce((s, r) => s + r.cells.filter(c => c && c.obs >= CELL_MAX).length, 0)} full</b>${(k => (k ? `<b class="warnc" title="Cells over the cap of ${CELL_MAX} colonies (added anyway): orange outline below; adding to a full cell suggests a colony to retire">⚠ ${k} over the cap</b>` : ''))(R.reduce((s, r) => s + r.cells.filter(c => c && c.obs > CELL_MAX).length, 0))}<b class="cov-rich" title="Cells with 8+ colonies">${rich} at 8+</b></div>
     <details class="cov-legend"><summary>Legend</summary><dl>
       <dt><b>9</b></dt><dd>photos of the genus in the games, for this view</dd>
@@ -10621,7 +10650,7 @@ function renderKcov() {
       ['thick', 'Thickest'],
       ['az', 'A–Z']
     ])}
-      <span class="cov-key" aria-label="Good colonies"><span class="cov-c cov-0">0</span>${COV.map((k, i) => `<span class="cov-c cov-${i + 1}">${COV[i + 1] ? (COV[i + 1] - 1 > k ? `${k}–${COV[i + 1] - 1}` : k) : k + '+'}</span>`).join('')}</span>
+      <span class="cov-key" aria-label="Good ${esc(obsLow(ASUBJ))}"><span class="cov-c cov-0">0</span>${COV.map((k, i) => `<span class="cov-c cov-${i + 1}">${COV[i + 1] ? (COV[i + 1] - 1 > k ? `${k}–${COV[i + 1] - 1}` : k) : k + '+'}</span>`).join('')}</span>
       <b class="${thin ? 'warnc' : ''}" title="Cells with 0-2 good colonies">${thin} thin</b></div>
     <div class="cov-w"><table class="cov-t kcov-t"><thead><tr><th></th>${colTh(KCOV)}<th class="kcov-fh">Forms</th><th class="kcov-sh">Species</th><th title="Candidates waiting in Candidates, by source">+</th>${xTh(KCOV)}</tr></thead>
     <tbody>${R.map(
@@ -11291,16 +11320,7 @@ const stateOptFor = (S, M) => (rvState(S.id, rvOf(S.id)) ? {state: stateFor(S.id
 // Whether S's rules switch the state on while its model is not in (a failed ?stm=1): its replays are not made then (no
 // Elo replay in place of the state's, none cached: progOf, the journey).
 const stateMissing = S => rvState(S.id, rvOf(S.id)) && !stateModelOf(S.id, rvOf(S.id), SSTM);
-// The level the app shows a player's Elo from under the player state (rule S1; the journey's Elo): the global level of
-// their replay under the rules in force (pg: progOf's {G}, the log's replay with the served model), its th on the readers'
-// scale, with its own 95% margin: 1.96 times the root's standard deviation (st[1], the state's variance), over the
-// scale's k (core.js stateLv). null without such a record (the Elo's rules, the model not in, nothing replayed yet).
-const jStateLv = pg => {
-  const G = pg && pg.G && pg.G[LEVEL];
-  return G && typeof G.th === 'number' && Array.isArray(G.st) && Array.isArray(G.sc) && G.sc[2] > 0
-    ? {lv: G.th, m: (1.96 * Math.sqrt(Math.max(0, G.st[1]))) / G.sc[2]}
-    : null;
-};
+// (jStateLv, the level the Journey's Elo reads from a replay, is in admin-journey-pure.js: its level curve reads it too.)
 // A subject's stats fold as the Journey reads it: {ras, photos} of the fold that rates its photos and its players'
 // calibration, undefined while read, null when none can be read. One read for every subject, the corals included
 // (ownRasOf: readStats with s, the sheet's statsSid_ taking the corals to its main fold); the reading is one (levelKpis).
@@ -11371,19 +11391,22 @@ function progOf(u, full, S = replayS()) {
     return o;
   });
   const reset = !X.err && X.reset ? Date.parse(X.reset) : 0,
-    rep = replayProgress(BY[u.id] || [], {
+    // The replay's options, kept in the result (o): the Journey's level curve (admin-journey.js jLevelSlot) replays the
+    // same answers with the same options, one answer at a time.
+    o = {
       gen: M.rgen || M.gen, // the sheet's replay units (unitRpl), else the registry's
       ...statsFor(S),
       ...(typeof stateOptFor === 'function' ? stateOptFor(S, M) : {}), // the player state under rules that switch it on
       ...(M.vars ? {vars: M.vars} : {}), // the variant table, as the sheet's replay (Code.gs rplMake_)
       since: reset ? {[u.id]: reset} : {},
       starts: X.err ? {} : {[u.id]: X.start} // the first-launch answer (core.js startPriorAt)
-    })[u.id],
+    },
+    rep = replayProgress(BY[u.id] || [], o)[u.id],
     // the slate as the app counts it (core.js slateOf; another subject's circles): Learned is over it, and the % too
     // for a subject with no global score (unitPct; the fish's over its tree, as players see it)
     L = M.slate,
     G = replayedOf(rep, X.err ? {} : X.P),
-    v = {G, pct: unitPct(S, M, G), learned: learnedOf(G, L), total: L.length, err: X.err};
+    v = {G, pct: unitPct(S, M, G), learned: learnedOf(G, L), total: L.length, err: X.err, o};
   if (!u.anon && !X.err) {
     // The sheet's Learned column is the replayed subject's (RAs); another's, from its copy.
     v.saved = {pct: unitPct(S, M, X.P), learned: S.replay ? u.learned : learnedOf(X.P, L)};
@@ -11761,7 +11784,7 @@ const giveOk = (name, d) => !rPend && (!isRightsG(d) || confirm(`Give ${name}: $
 let gNote = null;
 const gNoteHtml = () =>
   gNote
-    ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no>Dismiss</button></p>`
+    ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no aria-label="Dismiss">×</button></p>`
     : '';
 // A rights request's error in words (Code.gs: token, members, input, server, scope, separate, last with the seat it
 // would empty, and the others as they are). server: from the sheet version that writes a change and its Audit rows in
@@ -11821,7 +11844,7 @@ function rightsPost(body, ok, name) {
     })
     .catch(() => ((gNote = {text: rightsErr('offline'), body: null, ok, name}), toast(gNote.text), after()));
 }
-// The note's controls (Try again sends the same request again; Dismiss hides the note), on the Groups page and a player's bar.
+// The note's controls (Try again sends the same request again; × hides the note), on the Groups page and a player's bar.
 function bindGNote() {
   const r = $v.querySelector('[data-gretry]');
   if (r && gNote && gNote.body)
@@ -12634,15 +12657,7 @@ const rowsOf = (S = ASUBJ) => (ANS ? ofAns('rows:' + S.id, () => subjRows(ANS.al
 // Players), custom (the custom quiz, quiz|s…, its typed answers included: the genera picked by the player),
 // duel (the Duel tab), typed (|t, logged by the typed answers once they are in the quiz).
 const modeOf = m =>
-  /^quiz-duel/.test(m)
-    ? 'duel'
-    : /^quiz\|s(\||$)/.test(m)
-      ? 'custom'
-      : String(m).split('|').includes('t')
-        ? 'typed'
-        : /^quiz(\||$)/.test(m)
-          ? 'quiz'
-          : 'other';
+  (F => (F.duel ? 'duel' : F.game === 'quiz' && F.s ? 'custom' : F.t ? 'typed' : F.game === 'quiz' ? 'quiz' : 'other'))(modeFlags(m));
 // A session's length, from its first to its last answer (L: its rows in time order).
 const sessLen = L => {
   const m = Math.round((L[L.length - 1][1] - L[0][1]) / 6e4);
@@ -13255,7 +13270,7 @@ function needsBody() {
   box.innerHTML = `<div class="adm-kpis adm-kpis-row adm-nkpis">${card('', 'All', base.length)}${Object.keys(T)
     .map(k => card(k, T[k], base.filter(has(k)).length))
     .join('')}</div>
-    <div class="adm-tscroll"><table class="adm-tbl adm-needs"><thead><tr>${th('n', 'Genus')}${th('v', 'View')}${th('c', 'Colonies')}${th('sc', 'Why')}</tr></thead><tbody>
+    <div class="adm-tscroll"><table class="adm-tbl adm-needs"><thead><tr>${th('n', capWord(ASUBJ.one))}${th('v', 'View')}${th('c', ASUBJ.admin.obs)}${th('sc', 'Why')}</tr></thead><tbody>
     ${L.map(
       o => `<tr data-g="${esc(o.n)}"><td><a class="adm-gen" href="${esc(genusHref(o.n))}">${uname(o.n)}</a></td><td>${esc(o.vt)}</td><td class="n">${o.c.obs}</td>
       <td>${o.why.map(([k, t, raw, h]) => `<span class="adm-why w-${k}${SF.nk === k ? ' on' : ''}" title="${esc(T[k] + (raw ? ` · ${raw}` : ''))}">${h || esc(t)}</span>`).join(' ')}</td></tr>`
@@ -13784,7 +13799,7 @@ function statsConf() {
         : `<p class="note">No answer with its choices yet.</p>`
     }</section>
     <section class="adm-scard"><h3>Photos</h3>${tbl(PH, 'Photo', phCell)}</section>
-    <section class="adm-scard"><h3>${esc(S.admin.obs || 'Colonies')}</h3>${tbl(OB, 'Observation', o => `<a href="${esc(o.k)}" target="_blank" rel="noopener">${gnm(o.g)} ${esc(o.k.replace(/^.*\//, '#'))}</a>`)}</section>
+    <section class="adm-scard"><h3>${esc(S.admin.obs)}</h3>${tbl(OB, 'Observation', o => `<a href="${esc(o.k)}" target="_blank" rel="noopener">${gnm(o.g)} ${esc(o.k.replace(/^.*\//, '#'))}</a>`)}</section>
     <section class="adm-scard"><h3>Species</h3>${tbl(SP, 'Species', o => `<i>${esc(o.k)}</i>`)}</section>
     ${noCh(TYP, 'Typed', 'Typed as')}${ttCard}${rfCard}${noCh(OLD, 'Before v10', 'Answered')}
     </div>`;
@@ -13806,17 +13821,17 @@ function statsConf() {
 function statsPhotos() {
   const S = ASUBJ,
     here = () => cur === 'photos/stats/difficulty' && ASUBJ === S,
-    M = S.stats ? diffOwn(S, here) : diffMain();
+    M = S.stats ? diffOwn(S, here) : diffMain(S);
   if (M) diffHtml(M);
 }
 // The corals' photos with their ratings: the sheet's ?stats=1 (STATS, GD), the photos in play for the far-harder list.
-function diffMain() {
+function diffMain(S) {
   const PS = photoStats(),
     nm = g => uname(g),
     at = p => ` data-zf="${esc(p.f)}" data-g="${esc(p.genus)}"`;
   return {
-    one: 'genus',
-    many: 'genera',
+    one: S.one,
+    many: S.many,
     lanes: Object.entries(VIEW_T),
     srcs: Object.entries(ORIGIN_T),
     off: GD,

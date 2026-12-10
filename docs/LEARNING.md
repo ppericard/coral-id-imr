@@ -1922,8 +1922,10 @@ every value is the code's, and the code wins where this text and it differ. The 
 with their dates, are in the notebook: [docs/archive/learning-notebook.md](archive/learning-notebook.md).
 
 Code: `Code.gs` `stats_` (one pass over a subject's answers, oldest first) and `statsStep_` (one answer), run whole or
-a few rows at a time by `statsFold_`; the browser's copy for the admin and the tests is `core.js` `eloReplay`
-(`trustOf`, `eloOf`, `genusOffsetsOf`, `confusionOf`), kept in step with the sheet (`tests/core.test.js` compares them).
+a few rows at a time by `statsFold_`. The photo Elo of one answer is `core.js` `photoEloStep`, the one step of the sheet
+and of the admin's and the tools' replay, `core.js` `eloReplay` (`trustOf`, `eloOf`, `genusOffsetsOf`, `photoMemOf`;
+`confusionOf` shares `confAdd`), given the ids the admin left out and, where the games' pools are read, the photo check
+(`tests/core.test.js` compares them with the sheet).
 How the statistics are built, cached and served (the fold, the snapshot, one fold per subject): docs/spec/sync.md
 "Pooled photo statistics". `?stats=1` serves `photos` (with each photo's time term: "The photo's time term"), `gd`,
 `mem`, `memn`, `conf` and `fmt`. They set how hard each
@@ -1988,7 +1990,7 @@ Pierre, 2026-11-20: the time of an answer carries difficulty, experts included, 
 (Q449-Q451): a separate time term per photo that fades by the information of its answers, not by their number, checked
 without wrong answers, the enlargement its own term; 06:20, option A: each answer weighs by how steady the times of
 players of its level are. Decision record: docs/decisions/2026-11-21-photo-time-term.md. Code: `core.js` `PTIME`,
-`ptimeStep`, `ptimeOut`, `ptimeInto`, `ptimeOff` (one implementation, called by `Code.gs` `statsStep_` and by `eloReplay`).
+`ptimeStep`, `ptimeOut`, `ptimeInto`, `ptimeOff` (one implementation, called by `core.js` `photoEloStep`, the step of `Code.gs` `statsStep_` and of `eloReplay`).
 
 - **z** of a right answer: its log seconds against the player's own median as `rtWeight` takes it ("Response time"), but
   over their earlier timed right answers only (a player who misses often has slow misses in an all-answer median, which
@@ -2153,7 +2155,8 @@ docs/decisions/2026-11-21-rt-net-photo.md. Code: `core.js` `rtWeight` (its `ti`)
 
 A photo a player has already been shown is easier for them than for a player meeting it the first time: in a unit with
 few photos the same ones come back, and players learn the photos rather than the unit. One rule, in the
-sheet, the admin and the app (`core.js` `MEM`, `memBucket`, `memFam`, `eloReplay`; `Code.gs` `stats_` in step):
+sheet, the admin and the app (`core.js` `MEM`, `memBucket`, `memFam`, `photoEloStep`, run by `Code.gs` `stats_` and by
+`eloReplay`):
 
 - **Buckets** of the player's history with a photo, [shown, right] (the sheet's `H`, the app's `s.ps`): new, shown never
   right, right once, right twice or more. A question's memory is the mean offset of its photos seen when answering.

@@ -24,7 +24,7 @@ require('../tests/slot.js').guard('tools/realcheck.js');  // one heavy run at a 
 const J = JSON.parse(fs.readFileSync(file, 'utf8')),
   V = Array.isArray(J) ? J : J.values || J.rows || [];
 const H = Array.isArray(V[0]) && V[0][0] === 'Name' ? V[0] : null,
-  col = k => (H ? H.indexOf(k) : ['Name', 'Time', 'Genus shown', 'Answered', 'Right', 'Mode', 'Photos', 'Id', 'Expected', 'Ability'].indexOf(k));
+  col = k => (H ? H.indexOf(k) : ['Name', 'Time', 'Genus shown', 'Answered', 'Right', 'Mode', 'Photos', 'Id', 'Expected', 'Ability', 'New photos', 'Choices'].indexOf(k));
 const rows = idRowsIn(C.subjRows(H ? V.slice(1) : V)) // the corals' rows (the Subject column, index 17 in both layouts), units in the form the log holds them in or not (idin.js)
   .map(r => ({
     who: r[col('Name')],
@@ -33,6 +33,7 @@ const rows = idRowsIn(C.subjRows(H ? V.slice(1) : V)) // the corals' rows (the S
     a: r[col('Answered')],
     ok: Number(r[col('Right')]) === 1,
     m: String(r[col('Mode')] || ''),
+    ch: String(r[col('Choices')] || ''),
     e: parseFloat(r[col('Expected')]),
     th: parseFloat(r[col('Ability')])
   }))
@@ -40,18 +41,20 @@ const rows = idRowsIn(C.subjRows(H ? V.slice(1) : V)) // the corals' rows (the S
 const sig = x => 1 / (1 + Math.exp(-x)),
   logit = p => Math.log(p / (1 - p)),
   cl = p => Math.min(0.999, Math.max(0.001, p));
-// Plausible choices as the app scored the answer (memreplay.js kOf): typed none, |kN, a duel 2, else 4.
-const kOf = m => (/\|t(\||$)/.test(m) ? Infinity : /\|k(\d)/.test(m) ? Number(/\|k(\d)/.exec(m)[1]) : /duel|\|d(\||$)/.test(m) ? 2 : 4);
+// Plausible choices as the app scored the answer (core.js kOf, from the mode and the choices): typed none, |kN, a duel
+// 2, the units offered, else 4.
+const kOf = r => C.kOf(r.m, r.ch),
+  F = r => C.modeFlags(r.m);
 const fmt = r =>
-  /\|t(\||$)/.test(r.m)
+  F(r).t
     ? 'typed'
-    : r.m.startsWith('quiz-duel')
+    : F(r).duel
       ? 'duel (Duel tab)'
-      : /\|d(\||$)/.test(r.m)
+      : F(r).d
         ? 'duel in the quiz'
-        : kOf(r.m) === 2
+        : kOf(r) === 2
           ? '2 choices (Again or easy)'
-          : kOf(r.m) === 3
+          : kOf(r) === 3
             ? '3 plausible choices'
             : '4 choices';
 const withE = rows.filter(r => isFinite(r.e));
@@ -85,7 +88,7 @@ group(withE, r => band(r.th)).forEach(([k, L]) => console.log(`  ${k}: ${cal(L)}
 const OPEN_P = 0.6,
   ELO_N = 15;
 const dOf = r => {
-  const k = kOf(r.m),
+  const k = kOf(r),
     q = cl((r.e - (isFinite(k) ? 1 / k : 0)) / (1 - (isFinite(k) ? 1 / k : 0)));
   return r.th - logit(q);
 };
@@ -149,7 +152,7 @@ for (let i = 0; i < 4; i++) {
   console.log(`  drawW quarter ${i + 1} (${q[i].toFixed(2)}-${q[i + 1].toFixed(2)}): ${rate(L)}`);
 }
 console.log('\n3. Contrast questions');
-const again = withE.filter(r => r.m.startsWith('quiz') && kOf(r.m) === 2 && !/\|d/.test(r.m) && !/\|t/.test(r.m));
+const again = withE.filter(r => r.m.startsWith('quiz') && kOf(r) === 2 && !F(r).d && !F(r).t);
 console.log(`  2 choices in the quiz (Agains and easy choices): ${cal(again)}`);
-console.log(`  duels in the quiz: ${cal(withE.filter(r => /^quiz\|d/.test(r.m)))}`);
-console.log(`  Duel tab: ${cal(withE.filter(r => r.m.startsWith('quiz-duel')))}`);
+console.log(`  duels in the quiz: ${cal(withE.filter(r => F(r).game === 'quiz' && F(r).d))}`);
+console.log(`  Duel tab: ${cal(withE.filter(r => F(r).duel))}`);

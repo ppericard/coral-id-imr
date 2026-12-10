@@ -66,11 +66,7 @@ function eloOld(rows) {
         .filter(Boolean);
       if (!fs.length) return;
       const ok = r[4] ? 1 : 0,
-        k = /\|k(\d)$/.exec(r[5]),
-        n0 = String(r[10] || '')
-          .split(/\s+/)
-          .filter(Boolean).length,
-        g = k ? 1 / Number(k[1]) : r[5].indexOf('quiz-duel') === 0 ? 0.5 : n0 >= 2 && n0 < 4 ? 1 / n0 : 0.25,
+        g = C.guessOf(r[5], r[10]),
         ra = (R[r[0]] = R[r[0]] || [C.PLAYER0, 0]);
       const ph = fs.map(f => (P[f] = P[f] || [0, 0])),
         b = ph.reduce((t, p) => t + p[0], 0) / ph.length + (ph.length === 1 ? 0.5 : 0),

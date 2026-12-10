@@ -193,13 +193,16 @@ met earlier in the same send (`newIds_`, which also counts it once against the c
 first 20 characters).
 
 **Mode** is the game: `quiz` the photo quiz, `quiz-duel` the Duel tab, `live` a live game's answer and `wink` a
-surprise card's (below); then the suffixes, in this order (`quiz.js` `answer`): `|s` the custom quiz (right after
+surprise card's (below); then the suffixes, each after a `|`, in this order (`quiz.js` `answer`), read wherever they
+stand by one reader, `core.js` `modeFlags` (`core/mode.js`: `kOf`, `guessOf`, `fmtOf`; the app, the admin, the
+Analyses Worker, the sheet through `CORE_` and the tools; `tests/modeflags.test.js` fails on a pattern on them anywhere
+else): `|s` the custom quiz (right after
 `quiz`, rated as the photo quiz); `|d` a duel slipped into the photo quiz; `|f` a Find the X (the photo tapped in
 `pa`; its format offset `find`, `core.js` `fmtOf`); `|c` a comeback question after a break (its `e` recall-adjusted, counted in the hold); `|w` a question of the
 gentle restart (logged on one day only, left out of the hold); `|h` a photo of the player's reserve (asked by the exam only); `|e` a question whose typed chance came from the typed
 trial (`model.js` `TYPED_TRIAL`; information only, no score or replay reads it); `|kN` the
-number of plausible choices (always last but `|t` and `|x`); `|t` a typed question (the player typed the unit: rated
-with no guess rate, `guess_` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
+number of plausible choices (always last but `|t` and `|x`; the scorer's k and the guess rate 1/k of the sheet's photo Elo, trust test, format fit and hold alike); `|t` a typed question (the player typed the unit: rated
+with no guess rate, `guessOf` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
 empty); `|x` a mastery exam question. `|u`, an ultimate exam question (`quiz.js` `quizUltimate`; before `|kN`),
 is read by `core.js` `fmtOf` as its own format `ultimate` (a typed one reads `typed`). What each mode counts: [quiz.md](quiz.md#what-each-mode-counts).
 
@@ -981,8 +984,9 @@ answers changes trust, the ids left out change, a game pool changes for a photo 
 is rewritten (`statsDirty_` from `relabel_`, `dropRows_`, `anonDelete`, a one-shot migration: a sign-in's anonymous
 answers, a merge, a delete), the script version changes, the snapshot is missing or unreadable, or its cursor disagrees
 with the Script Property `STATS_FOLD` or its row no longer holds the answer id it read. `stats_` and the fold run one
-step (`statsStep_`, `statsOut_`; `core.js` `fmtPoint` and `fmtFit` for the format offsets, `fmtOffsetsOf` their sum;
-`ptimeStep` and `ptimeInto` for the photos' time terms), so a change to the statistics changes both at once.
+step (`statsStep_`, `statsOut_`; `core.js` `photoEloStep` for the photo Elo, the admin's `eloReplay` the same;
+`fmtPoint` and `fmtFit` for the format offsets, `fmtOffsetsOf` their sum; `ptimeStep` and `ptimeInto` for the photos'
+time terms), so a change to the statistics changes both at once.
 
 **The photos' time terms.** A photo with a time term carries three more numbers in its `photos` entry, after the five:
 the time term, the enlargement term and the information its rating has gathered (`core.js` `ptimeInto`, `ptimeOut`;
@@ -1534,7 +1538,8 @@ are lost. Recovery time: not measurable here
 
 ## Tests
 
-- `node tests/run.js` runs every `tests/*.test.js` not tagged `// @slow` under `node --test`, in the machine slot of
+- `node tests/run.js --changed` runs the `tests/*.test.js` that cover the branch's changes (`tests/changed.js`, rule W14),
+  the fast tier before a push; `node tests/run.js` runs every `tests/*.test.js` not tagged `// @slow` under `node --test`, in the machine slot of
   `tests/slot.js` (rule W24); `--all` adds the slow statistical ones, which CI runs. The first line of every test file, `require('./slot.js').testGuard();`, takes the slot for the `node --test`
   runner in a several-file run, so even a bare `node --test tests/*.test.js` waits (one file stays unlocked;
   `tests/slotguard.test.js` fails on a file without it). CI runs `node --test tests/*.test.js`.

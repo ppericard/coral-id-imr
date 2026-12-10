@@ -177,9 +177,9 @@ test("the admin under rules that switch the player state on: no replay and nothi
     // root's (rule S1); the sheet's calibration level (RAS) never enters it.
     vm.runInContext(
       block(ADM, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
-        block(ADM, 'const jStateLv = ', '\n};\n', {through: 1, file: 'admin.js'}) +
-        '\nthis.jStateLv = jStateLv; this.eloNum = eloNum; this.eloText = eloText; this.eloMargin = eloMargin; this.calibText = calibText;',
-      Object.assign(X, {ASUBJ: S, RAS: {aid1: [9, 0.1]}})
+        '\nthis.eloNum = eloNum; this.eloText = eloText; this.eloMargin = eloMargin; this.calibText = calibText;',
+      // jStateLv: the one the journey and its level curve read (admin-journey-pure.js)
+      Object.assign(X, {ASUBJ: S, RAS: {aid1: [9, 0.1]}, jStateLv: require('../admin-journey-pure.js').jStateLv})
     );
     const G = on.G[C.LEVEL],
       j = X.jStateLv(on);

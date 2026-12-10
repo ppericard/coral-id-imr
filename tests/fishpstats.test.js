@@ -63,9 +63,19 @@ test('the fish admin has Photo stats › Overview, drawn by the one page rendere
   // its words come from its data: unit names, observations, origins, circles
   assert.ok(fish.one && fish.many && fish.admin.obs && fish.admin.origins.length && fish.structure.circle.of.length);
   const src = read('admin.js');
-  assert.match(src, /M = S\.sheets \? pstatsFish\(S, here\) : pstatsCoral\(here\);\n {2}if \(M\) \$v\.innerHTML = pstatsHtml\(M\);/);
+  assert.match(src, /M = S\.sheets \? pstatsFish\(S, here\) : pstatsCoral\(S, here\);\n {2}if \(M\) \$v\.innerHTML = pstatsHtml\(M\);/);
   assert.match(src, /'photos\/stats\/overview': ASUBJ\.sheets \? 'fishpstats' : 'pstats'/);
   // the fish page's cards name no coral word and no photo difficulty
   const fn = block(src, 'function pstatsFish(S, here) {', '\n}\n', {file: 'admin.js', through: true});
   assert.doesNotMatch(fn, /genusHref|recBadge|STATS\[|#photos\/stats\/difficulty/);
+  // both builders take their words from the subject's record (SUBJECTS one, many, admin obs), none writes one itself,
+  // and the corals declare theirs like the tree subjects (rule L3: a colony is an observation)
+  const coral = block(src, 'function pstatsCoral(S, here) {', '\n}\n', {file: 'admin.js', through: true});
+  for (const f of [fn, coral]) assert.match(f, /\.\.\.subjWords\(S\)/);
+  assert.doesNotMatch(coral + fn, /\b(?:one|many|obs): '/);
+  assert.match(src, /const subjWords = S => \(\{one: S\.one, many: S\.many, obs: S\.admin\.obs\}\);/);
+  for (const S of C.SUBJECTS) assert.ok(S.admin.obs && S.admin.cell && S.one && S.many, `${S.id} declares its words`);
+  // one first paragraph of the help for every subject, in the subject's words
+  assert.doesNotMatch(src, /^ {2}(?:fish)?pstats: `<p>General numbers/m);
+  assert.match(src, /\(PSTATS_FROM\[m\] \? pstatsHeadOf\(ASUBJ, m\) : ''\)/);
 });
