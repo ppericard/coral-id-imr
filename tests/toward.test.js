@@ -65,8 +65,8 @@ const READERS = {
   display: [
     ['autosort.js', 'treeCov raw (Photo stats, fish and sea slugs)', /raw: rawObs\(L\),/],
     ['admin.js', 'covCell obs (a coverage cell title)', /obs: rawObs\(counted\)/],
-    ['admin.js', 'Photo stats, corals', /obs: rawObs\(r\.L\)/],
-    ['admin.js', 'Photo stats, fish and sea slugs', /obs: r\.raw,/]
+    ['admin.js', 'Photo stats, PSTATS_DATA flat reader (corals)', /obs: rawObs\(per\[n\]\.L\),/],
+    ['admin.js', 'Photo stats, PSTATS_DATA tree reader (fish and sea slugs)', /obs: r\.raw,/]
   ]
 };
 test('every reader of an observation count uses the module, with its meaning: toward a target, or display only', () => {
