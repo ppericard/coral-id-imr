@@ -26,11 +26,14 @@ over these windows runs from 0.05 to 0.85.
    a median of 0 answers on the corals (7 devices; at most 11), 13 on the fish (3 devices; 5 to 19) and 2 on the sea
    slugs (1 device). Even the two extreme answers, `new` against `know`, settle within 5 points after a median of 21
    coral answers (14 to 53) and 11 fish answers (2 to 14).
-3. **A better start gains nothing after the first 20 answers** [measured]. The best possible start, fitted on each
-   device's answers 1–20, gains a median of −0.002 (corals, 6 devices) and +0.003 (fish, 5) over the neutral start on
-   answers 21–40, and +0.005 and −0.002 on 41–60. Within the first 20 answers the declared answer helps the two fish
-   beginners (+0.067, +0.068) and costs a strong fish player who answered "IMR course" (−0.053). It is a wash on the
-   corals (median −0.003, 3 of 7 devices better).
+3. **After answer 20, the starts tested bring little** [measured]. The start fitted on each device's answers 1–20 (the
+   "oracle") does not help on the next answers: a median gain of −0.002 (corals, 6 devices) and +0.003 (fish, 5) over
+   the neutral start on answers 21–40, +0.005 and −0.002 on 41–60. It is fitted in sample, so it bounds nothing out of
+   sample: on 21–40 the declared start does a little better on the corals (median +0.009, 5 of 6 devices, sign test
+   p = 0.22), and one coral device gains +0.061 from the fitted start (D8). A better start chosen another way (fitted
+   on more answers, placed or weighted differently) was not tested. Within the first 20 answers the declared answer
+   helps the two fish beginners (+0.067, +0.068) and costs a strong fish player who answered "IMR course" (−0.053). It
+   is a wash on the corals (median −0.003, 3 of 7 devices better).
 4. **The fallback's check almost never fires** [measured]. On the devices whose answer is read, `startCheck` says `lo`
    for none at 40 or 60 answers. It says `hi` twice, both at 60 and both on subjects whose card is never shown (a fish
    `imr` and a sea slug `new`). On the corals: 0 of 6.
@@ -39,8 +42,9 @@ over these windows runs from 0.05 to 0.85.
 6. **What the data cannot tell**: only 7 coral, 3 fish and 2 sea slug devices with a read answer, and 3 fish devices
    with none. Every read device played between 2026-11-09 and 2026-12-10, most on one to three days. No coral device
    has started since the switch-on.
-7. **Recommendation** [inferred]: for the level's sake, the question can go. The engine finds the level within about
-   10 to 20 answers whatever the start, and no start helps after that. Keep "Are you in IMR's RA programme?" (REE-456,
+7. **Recommendation** [inferred]: for the level's sake, the question can go, as far as these measures carry it. Among
+   the starts tested, the answer's prior stops moving the predictions within about 0 to 20 answers (the extremes
+   within about 10 to 50), and after answer 20 its gain is small (median +0.009 corals, 0.000 fish). Keep "Are you in IMR's RA programme?" (REE-456,
    option a). The basics offer (today tied to `new`) and the fallback card (which checks the answer) would need another
    trigger or would go with it. That is a design choice for Pierre, section 6.
 
@@ -264,9 +268,14 @@ slugs "the measure cannot tell".
 
 ## 6. For Pierre's decision (REE-456, REE-458) [inferred]
 
-The study supports his intuition for the level. The engine finds it within about 10 to 20 answers whatever the start,
-and no start, even the best one in hindsight, predicts better after answer 20. The live engine no longer uses the
-answer for the level anyway. **Recommendation: drop the level question and keep the IMR question** (REE-456 option
+The study supports his intuition for the level, within what it measured. Among the starts tested (the declared
+answer's prior, the neutral one, `new` and `know`, and a start fitted on answers 1–20), the answer stops moving the
+engine's predictions by more than 5 points within about 0 to 20 answers on the median device. After answer 20 the
+fitted start does not help (median −0.002 corals, +0.003 fish), and the declared start brings little (median +0.009
+corals, 5 of 6 devices; 0.000 fish). The fitted start is fitted in sample, so it is no upper bound on what a start could
+do after answer 20, and a better start chosen another way was not tested. The live engine no longer uses the answer for
+the level anyway. **Recommendation, as far as these measures carry it: drop the level question and keep the IMR
+question** (REE-456 option
 a: "Are you in IMR's Research Assistant programme?", changeable in settings and set by an admin group). What goes with
 the level question, each a choice for him:
 
@@ -279,7 +288,8 @@ the level question, each a choice for him:
 
 What it would cost, from the data: a fish beginner's first 10 to 20 questions are predicted slightly worse (about
 0.07 nats per answer); a strong player who under-rates themselves (the fish D17) is predicted better. On the corals,
-nothing measurable.
+at most the declared start's small gain on answers 21–40 (median +0.009, not significant), which today's engine does
+not take either.
 
 ## 7. Deviations from the plan
 
@@ -289,7 +299,11 @@ nothing measurable.
 - **One wording change in section 1.8**, for the docs check only (`tools/effort.py` read its phrase on the days played
   as an effort figure): it now says "played on few calendar days"; the meaning is the same (the plan's commit
   `5c76021c` keeps the first wording).
-- **The oracle's grid was not widened** after its best starts were seen on its edge: its gains are lower bounds, so
-  they are reported as such.
+- **The oracle's grid was not widened** after its best starts were seen on its edge: its in-sample gains on answers
+  1–20 are lower bounds, so they are reported as such.
+- **The plan's "upper bound" (sections 1.2 and 1.3) holds only in sample** (after review, Codex on #1883): the start
+  fitted on answers 1–20 bounds what a start on the grid, with the served variance, can gain on those 20 answers. On
+  21–40 and 41–60 it is one start among others, not a bound: the declared start does better on the corals' 21–40. The
+  summary, section 6 and the reviews index now say only what was measured.
 - **Added beside the plan, labelled exploratory**: Q3 for each of the three answers on the fresh fish devices, and the
   oracle's start read against the answers' bands (`results.json`, `oracle.band`). Neither enters the reading.
