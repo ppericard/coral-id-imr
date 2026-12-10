@@ -308,3 +308,6 @@ In `tools/studies/test-weight/`, all read-only:
 To rerun:
 `node tests/slot.js --name test-weight -- bash tools/studies/test-weight/measure.sh OUT`, then
 `node tools/studies/test-weight/static.js ST`, then `node tools/studies/test-weight/analyse.js OUT ST`.
+Each run of `time_files.js` empties `OUT/vm` and `OUT/tap` first. The counters are one file per process, and
+`analyse.js` sums every file it finds, so this keeps a rerun into the same folder from adding an earlier run's counters
+to its own.
