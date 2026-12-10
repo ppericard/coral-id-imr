@@ -1,0 +1,6 @@
+{
+"about": "the data tests/bracket.test.js plays, frozen so that no Publish and no refill of the candidate photos moves its runs (tools/bracket_fixture.js)",
+"at": "73badabbd132cb794e46c311b38f25319dc312ed",
+"files": {"curation.json":"d9feb0031034500bb2ac1b722c1178a2838863b7b2526e8325d7c293935d66b2","data.json":"705a1ae3dfd20e5034f112eaa440ad33b45603929066b004182273dedb837ef9","fish-game.json":"231226f870edb8548691196591f30724f4d1da7c052461f1203e95f8560cb64a","fish-photos.json":"865c820ca9f22039001308dda30c3250ecb08132351b62b9750e0b1bc59db996","fish.json":"60854e97f585a2e53b1f5a1959e5f76d95ee0886ce0435af081961a3335bdc9b","forms.json":"ae0d567eb52584b7c65f29b5a3a274e7fe0a1bddb762f86fd443f71243b2cc1a","instances/imr/course.json":"535366db8ad7a8fb51ae9dd2167f89bebf47ac0a9655330056007b57a52875a3","picks.json":"62baae93b7d8754d2c57fa0e626d11ca63d9779c28aa4c090851f79b08ab6c6e","quality.json":"4230beda346e1357368f9af7aa5e44e181ff428fa1ecebed922bb6d7b7d4f2b0"},
+"met": {"coral":["Acropora","Pocillopora","Stylophora","Anacropora","Seriatopora","Porites","Tubastraea","Echinopora","Astreopora","Galaxea","Turbinaria","Mycedium"],"fish":["f:Damselfishes","f:Butterflyfishes","f:Angelfishes","f:Spadefishes","f:MoorishIdol","f:Surgeonfishes","f:Rabbitfishes","f:Parrotfishes","f:Wrasses","f:Snappers","f:Emperors","f:CoralBreams"]}
+}
