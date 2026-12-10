@@ -4,6 +4,8 @@
 // For each file: wall seconds, user+sys CPU seconds of the whole child tree (bash `times`), the TAP counts and the
 // duration of each top-level test. Writes OUTDIR/times.json and OUTDIR/tap/<file>.tap; prints one line per file.
 // A trivial test file is timed first, as the fixed cost of one `node --test` process.
+// Each run starts with empty OUTDIR/vm and OUTDIR/tap: the counters are one file per process (PID), and analyse.js sums
+// every file it finds, so a previous run's files would be added to this run's.
 const fs = require('fs'),
   path = require('path'),
   {spawnSync} = require('child_process');
@@ -11,6 +13,7 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '..', '..', '..'),
   OUT = path.resolve(process.argv[2] || path.join(ROOT, 'test-weight-out')),
   ONLY = process.argv.slice(3);
+for (const d of ['vm', 'tap']) fs.rmSync(path.join(OUT, d), {recursive: true, force: true});
 fs.mkdirSync(path.join(OUT, 'tap'), {recursive: true});
 
 // One file under `node --test`, from the repository root, CI unset so the guard stays inside our slot (REEFID_SLOT).
