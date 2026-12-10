@@ -944,10 +944,10 @@ it; nothing is served from it, and the bracket above still serves. The value dra
 - **The inputs' marks** ([the decision](decisions/2026-12-10-offer-inputs-logged.md); Pierre, 2026-12-10 06:05: «s'il
   suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, … si ça prend pas beaucoup de place»).
   Beside `o` the record logs the marks of those inputs (`model.js` `offerMarks`): `pl` the units in play, `ps` the pooled
-  statistics held, `mt` the units met and ready, `md` the served model, `fl` the first-launch answer, `im` the IMR answer
-  (docs/spec/answer.md "Context"), about 55 characters an answer. `tools/studies/ree395/offerreplay.js` rebuilds the
-  offers from a record and the inputs kept by its marks and compares them with `o`; `tests/offerreplay.test.js` rebuilds
-  two devices' offers byte for byte on a third engine, and another input under one mark gives other offers. The model,
+  statistics held, `mt` the effective sets of the units met and ready, `md` the served model, `fl` the first-launch
+  answer, `im` the IMR answer (docs/spec/answer.md "Context"), about 55 characters an answer; each such input moves its
+  own mark (`tests/offers.test.js`). The tool that rebuilds the offers from a record and the inputs kept by its marks is
+  REE-462, cut from #1875 under rule W27 (rebuild in the app's own code; a comeback's recall has no mark yet). The model,
   the first-launch and IMR answers, the content and the code are then named by the log; the units met and ready stay on
   the phone, and the units in play and the pooled statistics have no version: their marks say which was read, and a
   rebuild of real rows needs them kept (the decision's open points).

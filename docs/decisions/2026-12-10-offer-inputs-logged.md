@@ -16,9 +16,9 @@ Pierre, 2026-12-10 06:05 Manila: «s'il suffit de rajouter les versions au journ
 ce cas-là, on peut le faire si ça prend pas beaucoup de place».
 
 So the selection record now logs, beside `o`, the marks of the inputs the offers read that the log does not hold
-(`model.js` `offerMarks`; `core.js` `selCheck` checks each; docs/spec/answer.md "Context"), and
-`tools/studies/ree395/offerreplay.js` rebuilds the offers from a logged record and the inputs found by those marks, then
-compares them with the logged `o`. Every input of `model.js` `wholeOffers`, and how a rebuild gets it:
+(`model.js` `offerMarks`; `core.js` `selCheck` checks each; docs/spec/answer.md "Context"). The tool that rebuilds the
+offers from a logged record and the inputs found by those marks is REE-462: it was cut from this PR under rule W27
+(below). Every input of `model.js` `wholeOffers`, and how a rebuild gets it:
 
 | Input | Mark | Where the rebuild finds it |
 | --- | --- | --- |
@@ -30,10 +30,10 @@ compares them with the logged `o`. Every input of `model.js` `wholeOffers`, and 
 | the IMR answer, where the labels read it (the fish) | `im`, new: 1 when said | the record |
 | the units in play (the settings) | `pl`, now on every record with `o` (8 characters, as the draw's) | a kept list only: no version names them |
 | the pooled statistics the device held (pairs, photo ratings, offsets, photo memory, formats) | `ps`, new: a stamp of them | a kept reply only: the sheet keeps none (below) |
-| the units met and ready (cards shown, closed again, Open all, the answer clock) | `mt`, new: a stamp of them | phone-only: a kept copy only |
+| the units met and ready (cards shown, closed again, Open all, the answer clock) | `mt`, new: a stamp of the effective sets the offers read (the universe's units, the units met in play, the Again's sides), not of the intro map they come from | phone-only: a kept copy only |
 
 Each new stamp is 6 characters of a hash (`core.js` `selStamp`). What they add to an answer (measured,
-`tests/offerreplay.test.js`, `tools/answercost.js`): 14 characters for each of `ps`, `mt` and `md`, 11 or 12 for `fl`, 7
+`tests/offers.test.js`, `tools/answercost.js`): 14 characters for each of `ps`, `mt` and `md`, 11 or 12 for `fl`, 7
 for `im`, and 16 for `pl` on a route other than the draw (which logs it already). A coral answer of the draw with the
 state served and a first-launch answer: 53 or 54 characters; at most 77 (another route, an IMR fish player). The record's cap `SEL_MAX` stays 720: its longest
 record, every key at its longest, is 716.
@@ -51,16 +51,21 @@ record, every key at its longest, is 716.
 
 A fourth has no mark yet: **a comeback's recall**. On a comeback's question the offers read each unit's recall at the
 device's clock (`quiz.js` `answer` passes `model.js` `recallAt`), and the answer's logged time is read at another
-moment, so a recall rounded into a chance can differ. The replay counts such a record (route `comeback`, or a mode with
-`|c`) as not replayable, never as a difference, and names the missing mark: the clock the offers read. Adding it is a
-follow-up for Pierre (he decided marks only for now, 2026-12-10; Codex on #1875).
+moment, so a recall rounded into a chance can differ. A replay must count such a record (route `comeback`, or a mode
+with `|c`) as not replayable, never as a difference. The missing mark, the clock the offers read, is a follow-up for
+Pierre (he decided marks only for now, 2026-12-10; Codex on #1875; REE-462).
 
-For these the marks say which input the device read: a rebuild given the right inputs reproduces the offers byte for
-byte and its own marks match the logged ones; given another input, the marks differ and the offers do too
-(`tests/offerreplay.test.js`, two devices, each rebuilt by a third engine). The replay of real rows runs on the app's
-own photo difficulty (`offerreplay.js` `engineOf`: `model.js` `photoDiff` reading the statistics `ps` restores, each
-photo's committed judged ease), never the rated world's simulated truth (Codex on #1875). So a server-side rebuild of real rows needs
-those three inputs kept by their marks; keeping them is not part of this decision (below).
+For these the marks say which input the device read: each such input moves its own mark, and only it
+(`tests/offers.test.js`, "the device's other inputs move them and their marks"). So a server-side rebuild of real rows
+needs those three inputs kept by their marks; keeping them is not part of this decision (below).
+
+**The replay tool, cut under rule W27.** This PR first carried a replay CLI (`tools/studies/ree395/offerreplay.js`)
+that rebuilt two made-up devices' offers byte for byte on a third engine. It drew four Codex findings in three rounds,
+all on how it built its engine: it imitated the app on `tools/ratedworld.js`'s engine (the reserved photos' ease, the
+fish's Find the X hooks, the sea slugs' units, the intro snapshot kept under `mt`). It is on the branch
+`claude/offer-replay-cli` with a design note (docs/design/offer-replay.md there), and its follow-up is REE-462: rebuild
+in the app's own code, as the page loads it. Whether a replay restores the effective sets `mt` names or `mt` should hash
+the restored snapshot instead is open there, for Pierre.
 
 Chosen while building, the integrator's call (each easy to correct: logged only, nothing served or scored reads them):
 
@@ -85,5 +90,4 @@ Chosen while building, the integrator's call (each easy to correct: logged only,
 - Open for Pierre, if a server-side rebuild of real rows is wanted: (a) keep each pooled-statistics reply the sheet
   serves, by its stamp (a store of its own: its size and place are his call); (b) for the units in play and met, either
   log them (a list of 5-character tags for the units met and not yet answered, and the settings, at the cost of more
-  characters on some answers) or keep the device's copies by their stamps. Until then the offline replay checks a rebuild
-  from kept inputs and says which input is missing.
+  characters on some answers) or keep the device's copies by their stamps (REE-462).

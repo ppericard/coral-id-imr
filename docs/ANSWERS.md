@@ -3096,7 +3096,7 @@ his remarks that answer no question are left out (the report keeps them).
   versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on peut le faire si ça prend pas beaucoup de
   place». Decides: log the versions of those inputs in the Context's selection record, provided it takes little space;
   no new column. Applied: `model.js` `offerMarks`, `core.js` `selCheck` (`ps`, `mt`, `md`, `fl`, `im`; `pl` on every
-  record with `o`), `tools/studies/ree395/offerreplay.js`, docs/spec/answer.md "Context",
+  record with `o`), docs/spec/answer.md "Context" (the replay tool: REE-462),
   docs/decisions/2026-12-10-offer-inputs-logged.md (#1875). Three inputs have no version (the units met and ready, the
   units in play, the pooled statistics the device held): their marks say which one was read, and keeping them stays
   open there.

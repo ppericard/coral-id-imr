@@ -480,9 +480,9 @@
   // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
   // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last, and
   // before it the marks of the inputs they read that the answer log does not hold (model.js offerMarks; Pierre, 2026-12-10
-  // 06:05; docs/decisions/2026-12-10-offer-inputs-logged.md), so an offline replay can rebuild them
-  // (tools/studies/ree395/offerreplay.js): pl the pool's stamp (then on every record with o), ps the pooled statistics'
-  // stamp, mt the stamp of the units met and ready, md the served state model's stamp (none with no model), fl the
+  // 06:05; docs/decisions/2026-12-10-offer-inputs-logged.md), so an offline replay can rebuild them (REE-462, to come):
+  // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
+  // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
   // characters of a hash (SEL_STAMP).
   // selCheck: the record as the sheet keeps it, each key checked, an

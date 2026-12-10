@@ -2860,9 +2860,9 @@ const offerUniverse = play => {
 // The marks of the inputs the offers read that the answer log does not hold, logged beside o in the selection record
 // (Pierre, 2026-12-10 06:05: «s'il suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, dans ce
 // cas-là, on peut le faire si ça prend pas beaucoup de place»; the decision: docs/decisions/2026-12-10-offer-inputs-logged.md),
-// so an offline replay (tools/studies/ree395/offerreplay.js) takes the inputs of those versions and checks it rebuilt the
-// device's offers: pl the units in play (poolStamp), ps the pooled statistics the device held (statsStamp), mt the units
-// met and ready (offerMetStamp), md the served state model (its stamp; none with no model), fl the first-launch answer in
+// so an offline replay (REE-462, to come) can take the inputs of those versions and check it rebuilt the device's offers:
+// pl the units in play (poolStamp), ps the pooled statistics the device held (statsStamp), mt the effective sets of the
+// units met and ready (offerMetStamp: the stamp names those sets, not the intro map they come from), md the served state model (its stamp; none with no model), fl the first-launch answer in
 // force, im 1 when the player said "I'm at IMR" and the subject's labels read it (offerData). Already logged or rebuilt:
 // the content (cv), the build (b), the rules version (r), the records and the answers count that seeds the sample (the
 // replay of the log). core.js selStamp: 6 characters of a hash.
