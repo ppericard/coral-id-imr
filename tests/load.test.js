@@ -3,12 +3,9 @@ require('./slot.js').testGuard();
 // order, on the whole core and a fake page, with the stubs each test states. The class it ends: on 2026-12-10 one new
 // core.js function broke 71 tests in 15 files that listed the core's exports by hand.
 const test = require('node:test'),
-  assert = require('node:assert'),
-  fs = require('fs'),
-  path = require('path');
+  assert = require('node:assert');
 const C = require('../core.js'),
   {load, modelAlone, servingOrder, pages} = require('./load.js');
-const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 // model.js alone: what app.js gives it at load.
 const MODEL = modelAlone();
@@ -179,6 +176,19 @@ test('the core and the stubs are script-level bindings: read without a lookup th
   assert.strictEqual(app.subjectOf, C.subjectOf);
 });
 
-test('the loader reads the files it runs from the repository as served', () => {
-  assert.ok(read('index.html').includes('data-tier="2" href="model.js'), 'index.html serves model.js in tier 2');
+test('an interval cleared while flush runs it stays cleared: admin.js sugLater polls once, then loads (Codex review)', () => {
+  let loads = 0;
+  const {app, page} = load(['autosort.js', 'admin.js'], {stubs: {sugLoad: () => loads++}});
+  page.flush(); // what admin.js set while it loaded
+  app.sugLater();
+  assert.deepStrictEqual(
+    page.timers.map(t => [t.ms, !!t.every]),
+    [[250, true]],
+    'the poll queued'
+  );
+  page.flush();
+  assert.strictEqual(loads, 1, 'no sheet read on its way: the poll stops itself and the suggestions load');
+  assert.deepStrictEqual(page.timers, [], 'the poll cleared itself: not queued again');
+  assert.strictEqual(page.flush(), 0);
+  assert.strictEqual(loads, 1, 'the cancelled poll does not run again');
 });

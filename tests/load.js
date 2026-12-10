@@ -191,11 +191,23 @@ function fakePage(now) {
     fetches = [],
     clock = now === undefined ? null : {now};
   let id = 0;
-  const later =
+  // live: every timer set and not cleared, queued or running (an interval that clears itself while page.flush runs it is
+  // out of the queue then: it is marked gone, not queued again).
+  const live = new Map(),
+    later =
       every =>
-      (f, ms = 0, ...a) => (timers.push({id: ++id, f, ms, a, every}), id),
+      (f, ms = 0, ...a) => {
+        const t = {id: ++id, f, ms, a, every};
+        live.set(t.id, t);
+        timers.push(t);
+        return t.id;
+      },
     clear = n => {
-      const i = timers.findIndex(t => t.id === n);
+      const t = live.get(n);
+      if (!t) return;
+      t.gone = true;
+      live.delete(n);
+      const i = timers.indexOf(t);
       if (i >= 0) timers.splice(i, 1);
     };
   const parts = {
@@ -258,7 +270,7 @@ function fakePage(now) {
       }
     };
   }
-  return {parts, timers, fetches, clock};
+  return {parts, timers, live, fetches, clock};
 }
 
 function load(files, {stubs = {}, now, edit = {}} = {}) {
@@ -283,7 +295,7 @@ function load(files, {stubs = {}, now, edit = {}} = {}) {
       return prepared(f, s, names);
     }),
     own = new Set(ready.flatMap(p => p.own));
-  const {parts, timers, fetches, clock} = fakePage(now);
+  const {parts, timers, live, fetches, clock} = fakePage(now);
   // The globals: the core, the page, the stubs the files do not declare. Each is also a script-level let, read without a
   // lookup through the context object (that lookup made model.js's draw about 40% slower: tests/rareease.js, before).
   const globals = {...CORE, ...parts};
@@ -345,7 +357,8 @@ function load(files, {stubs = {}, now, edit = {}} = {}) {
     localStorage: get('localStorage'),
     sessionStorage: get('sessionStorage'),
     run: (code, filename = 'test') => vm.runInContext(code, ctx, {filename}),
-    // Runs the queued timers in the order they were set, those they set included; an interval runs once per flush.
+    // Runs the queued timers in the order they were set, those they set included; an interval runs once per flush, and
+    // stays queued unless it was cleared meanwhile (by itself included).
     flush(max = 1000) {
       let k = 0;
       const again = [];
@@ -353,9 +366,10 @@ function load(files, {stubs = {}, now, edit = {}} = {}) {
         if (++k > max) throw new Error(`load: page.flush ran ${max} timers and more are queued`);
         const t = timers.shift();
         if (t.every) again.push(t);
+        else live.delete(t.id);
         t.f(...t.a);
       }
-      timers.push(...again);
+      timers.push(...again.filter(t => !t.gone));
       return k;
     }
   };
