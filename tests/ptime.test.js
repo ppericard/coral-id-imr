@@ -129,6 +129,8 @@ test('model.js photoDiff adds the term to the blend as it is, rated or not; none
       SUBJ: C.subjectOf('coral'),
       calibOf: C.calibOf,
       ptimeOff: C.ptimeOff,
+      offsetAt: C.offsetAt,
+      ratingAt: C.ratingAt,
       PGD: {Acropora: [0.2, 30]},
       PSTAT: {r: [0.6, 5, 3, 5, 'Acropora']},
       PTM: {r: [0.2, 0, 0.5], u: [0.1, 0.1, 0]}

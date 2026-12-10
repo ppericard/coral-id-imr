@@ -189,11 +189,11 @@ const calBonus0 = p => 1 + CAL.B / (1 + nAnswers(p) / CAL.N);
 const calSd0 = (p, u = calU()) => Math.sqrt(PICKD.SIGMA ** 2 + u / (1 + nAnswers(p) / CAL.N));
 const setBonus0 = p => (setFiles().has(p.f) && nAnswers(p) < CSET.N ? CSET.B : 1);
 function photoDiff0(n, p) {
-  const prior = gdOff(n) + (p.e ? (easeMid(n) - p.e) * calibOf(SUBJ).ease : 0),
+  const prior = offsetAt(PGD, n) + (p.e ? (easeMid(n) - p.e) * calibOf(SUBJ).ease : 0),
     o = PSTAT[p.f],
     tm = ptimeOff(PTM[p.f], PDIFF.W);
   if (!o) return prior + tm;
-  const d = o[4] && o[4] !== n ? o[0] - gdOff(o[4]) + gdOff(n) : o[0];
+  const d = o[4] && o[4] !== n ? o[0] - offsetAt(PGD, o[4]) + offsetAt(PGD, n) : o[0];
   return (o[1] * d + PDIFF.W * prior) / (o[1] + PDIFF.W) + tm;
 }`;
 
@@ -297,6 +297,8 @@ function page(subject, seed, check, mutate = s => s, model = MODEL_CODE) {
     PSTAT: {},
     PTM: {},
     ptimeOff: C.ptimeOff,
+    offsetAt: C.offsetAt,
+    ratingAt: C.ratingAt,
     PGD: {},
     PMEM: [0, -0.45, -1.1, -1.7],
     memOf: C.memOf,
