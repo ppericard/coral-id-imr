@@ -202,6 +202,78 @@ test('treeUnitsOf: families by key group, genera with their species, the IMR tag
   assert.strictEqual(RU.filter(f => f.circle === 1).length, 28);
 });
 
+// The class of REE-412 (rule W27's model, docs/decisions/2026-12-09-own-photos-bonus.md): every quantity compared with a
+// target comes from the one count toward it (autosort.js towardObs), so every work list of a species agrees. Read through
+// the real functions, and admin.js's own Needs photos filter and Gap (treeX) taken from the file: the queue's deficit,
+// treeNeeds (which ✓ Validated waits on), the coverage, the projection after the auto-sort (treeAfter), Where to look
+// (treeLook, net of what waits), Needs photos, and the Gap now and after.
+const ADMIN_SRC = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8');
+const workLists = (sid, spRec, photos, waiting = []) => {
+  const sp = {[sid]: spRec},
+    target = A.treeTarget(spRec),
+    play = {[sid]: photos},
+    cands = {[sid]: [...photos, ...waiting]},
+    F = {add: Object.fromEntries(photos.map(p => [p.f, sid]))},
+    probe = {f: `fish-${sid}-cand-999999`, o: 'probe-other'},
+    q = A.treeQueue({[sid]: [...cands[sid], probe]}, {}, sp, F).find(x => x.p.f === probe.f),
+    U = [{id: 'f:F', name: 'F', species: [sid], genera: [{id: 'g:G', name: 'G', species: [sid]}], phase: []}],
+    C = A.treeCov(U, play, sp, cands, F),
+    row = C.sp[0],
+    after = A.treeAfter(cands, {}, sp, F, [], null, '2026-12-09'),
+    look = A.treeLook(C).find(r => r.id === sid),
+    m = /t: 'Needs photos',\s*on: (n => [^\n]+)\n/.exec(ADMIN_SRC),
+    needsPhotos = new Function('D', 'sp', 'towardObs', 'treeTarget', `return ${m[1]};`)({play}, sp, A.towardObs, A.treeTarget),
+    treeX = new Function(`${/\nfunction treeX\([\s\S]*?\n}\n/.exec(ADMIN_SRC)[0]}; return treeX;`)(),
+    X = treeX(row, [sid], {[sid]: row}, after);
+  return {
+    queue: target - q.others,
+    validated: !A.treeNeeds({species: [sid]}, play, sp, F).includes('1 species under target'),
+    coverage: row.tgt - row.obs,
+    after: target - (after[sid] || 0),
+    look: look ? look.gap : 0,
+    needsPhotos: needsPhotos({sid}),
+    gapNow: X.now,
+    gapAfter: X.gap
+  };
+};
+
+test("the class (REE-412): 8 of Pierre's observations and none of others' is a deficit of 8 in every work list", () => {
+  const his = Array.from({length: 8}, (_, i) => ({f: `fish-s1-cand-${100 + i}`, o: `his${i}`, own: true})),
+    waiting = Array.from({length: 8}, (_, i) => ({f: `fish-s1-cand-${200 + i}`, o: `hiswait${i}`, own: true}));
+  assert.strictEqual(A.treeTarget({id: 's1'}), 8);
+  assert.strictEqual(A.towardObs(his), 0, 'none of his counts');
+  // 8 of his in play and 8 more of his waiting: none of it is toward the target.
+  assert.deepStrictEqual(workLists('s1', {id: 's1'}, his, waiting), {
+    queue: 8,
+    validated: false,
+    coverage: 8,
+    after: 8,
+    look: 8,
+    needsPhotos: true,
+    gapNow: 8,
+    gapAfter: 8
+  });
+});
+
+test('the class (REE-412), the shared case of tests/fixtures-own-target.json: 5 of his and 5 of others meet a target of 5 everywhere', () => {
+  // 5 of his photos ranked above 5 of other observers', on a surprise-only species (TREET.wink, 5): every work list sees
+  // its target met; tools/fish_game.py wink_trim keeps all 10 (tests/winkstock.test.js).
+  const X = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-own-target.json'), 'utf8')),
+    rec = {id: X.species, wink: true};
+  assert.strictEqual(A.treeTarget(rec), X.limit);
+  assert.strictEqual(A.towardObs(X.photos), X.expect.toward);
+  assert.deepStrictEqual(workLists(X.species, rec, X.photos), {
+    queue: 0,
+    validated: true,
+    coverage: 0,
+    after: 0,
+    look: 0,
+    needsPhotos: false,
+    gapNow: 0,
+    gapAfter: 0
+  });
+});
+
 test('treeNeeds: each species up to its target, 5 easy photos, every IMR phase, else nothing', () => {
   const sp = {s1: {}, s2: {cs: 1}, s3: {out: 1}},
     t = {species: ['s1', 's2', 's3'], phase: ['Juveniles look very different from adults']}, // a family

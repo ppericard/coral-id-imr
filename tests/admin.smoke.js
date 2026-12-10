@@ -1995,17 +1995,16 @@ async function lazyPart(b, base, fails) {
           if (dr.miss.length) fails.push(`${w}px Tree tags: Draft misses a photo edit ${JSON.stringify(dr)}`);
         }
         // What the game plays is what the admin counts (fish-game.json, whatever the route: the sure candidates and the
-        // reference photos too, not curation.json's adds alone): each species' obs/target is at least the game's observations.
+        // reference photos too, not curation.json's adds alone): each species' obs/target is at least the game's observations
+        // toward the target (towardTarget: Pierre's own count toward none, REE-412).
         await go(other.hash + 'photos/tree/key/' + encodeURIComponent('f:Damselfishes'));
         const gp = await p.evaluate(() => {
           const rows = [...document.querySelectorAll('.adm-fgen .adm-row[data-sid]')].map(r => {
             const sid = r.dataset.sid,
               F = DRAFT.fish || {},
-              obs = new Set(
-                FISHC.plays
-                  .filter(q => q.sp === sid && q.auto && !(F.seen || {})[q.f] && !(F.exclude || {})[q.f] && !(F.out || {})[q.f])
-                  .map(q => q.o || q.f)
-              ).size,
+              obs = towardObs(
+                FISHC.plays.filter(q => q.sp === sid && q.auto && !(F.seen || {})[q.f] && !(F.exclude || {})[q.f] && !(F.out || {})[q.f])
+              ),
               m = /(\d+)\/(\d+)/.exec((r.querySelector('h3 b') || {}).textContent || '');
             return {sid, obs, shown: m ? +m[1] : -1, auto: FISHC.plays.filter(q => q.sp === sid && q.auto).length};
           });
@@ -4123,6 +4122,29 @@ async function lazyPart(b, base, fails) {
       }
       // Each tab reopens its view used last, each header group its tab used last (kept in the store, as other admin prefs),
       // except Players, which always opens Activity (fixed group, Pierre 2026-11-05), List having been used before.
+      await go('inbox/coverage/sheets-id-key');
+      // Every coverage cell comes from one constructor (admin.js covCell): a finite count toward the cap in each cell of
+      // both tabs, so no level, thin count, sort or tooltip reads NaN or undefined (REE-412).
+      const kc = await p.evaluate(() => {
+        const t = document.querySelector('.adm-cov') || document.body,
+          titles = [...t.querySelectorAll('td.cov-c[title]')].map(e => e.title),
+          levels = [...t.querySelectorAll('td.cov-c')].map(e => (/cov-(\d)/.exec(e.className) || [])[1]).filter(Boolean);
+        return {
+          cells: titles.length,
+          bad: titles.filter(x => /undefined|NaN/.test(x)).slice(0, 3),
+          text: /undefined|NaN/.test(t.textContent),
+          lifted: levels.filter(x => x !== '0').length
+        };
+      });
+      if (!kc.cells || kc.bad.length || kc.text || !kc.lifted)
+        fails.push(`${w}px Sheets & ID Key: cells not counted ${JSON.stringify(kc)}`);
+      if (process.env.SMOKE_SHOT && w === 1280) await p.screenshot({path: process.env.SMOKE_SHOT, fullPage: false});
+      await go('inbox/coverage/games');
+      const gc = await p.evaluate(() => {
+        const titles = [...document.querySelectorAll('td.cov-c[title]')].map(e => e.title);
+        return {cells: titles.length, bad: titles.filter(x => /undefined|NaN/.test(x)).slice(0, 3)};
+      });
+      if (!gc.cells || gc.bad.length) fails.push(`${w}px Games coverage: cells not counted ${JSON.stringify(gc)}`);
       await go('inbox/coverage/sheets-id-key');
       await go('inbox/todo/reports');
       const mem = await p.evaluate(() => ({
@@ -11268,11 +11290,25 @@ async function lazyPart(b, base, fails) {
           Q = candQueue(CSRC),
           x = candQueue('all').find(y => y.full && isGame(y.n));
         if (!x) return {none: true};
-        const shownFull = cur && (Q.find(y => y.p.f === cur.dataset.f) || {}).full;
+        const shownFull = cur && (Q.find(y => y.p.f === cur.dataset.f) || {}).full,
+          // Pierre's own candidates are outside the room (ownBonus): never full, even in a full cell.
+          mine = candQueue('all').filter(y => y.p.own && gameable(y.p) && VIEWS.some(v => v[0] === cellView(y.n, y.p))),
+          ownFull = mine.filter(y => y.full).length,
+          // The full cell's candidate x, made his for a moment (the auto-sort now takes his sure ones whatever the cap,
+          // so the real data need hold none waiting there): it is no longer full, then restored.
+          ownInFull = (was => {
+            x.p.own = true;
+            const r = candQueue('all').find(y => y.p.f === x.p.f);
+            if (was === undefined) delete x.p.own;
+            else x.p.own = was;
+            return r && cellFull(r.n, cellView(r.n, r.p), r.p.o) && !r.full ? 1 : 0;
+          })(x.p.own);
         CREPL = {n: x.n, f: x.p.f, w: cellView(x.n, x.p)};
         render();
         return {
           shownFull,
+          ownFull,
+          ownInFull,
           n: x.n,
           f: x.p.f,
           w: CREPL.w,
@@ -11289,6 +11325,8 @@ async function lazyPart(b, base, fails) {
       if (cap.none) fails.push(`${w}px Cap: no candidate waits in a full cell (expected with the real data)`);
       else {
         if (cap.shownFull) fails.push(`${w}px Cap: the swiper shows a candidate of a full cell`);
+        if (cap.ownFull) fails.push(`${w}px Cap: ${cap.ownFull} of Pierre's own candidates marked full (outside the room: never)`);
+        if (!cap.ownInFull) fails.push(`${w}px Cap: a candidate of a full cell made Pierre's own is still marked full`);
         if (cap.tiles < 10) fails.push(`${w}px Cap: replace screen shows ${cap.tiles} colonies`);
         if (!/^(s[ok]*|k+)$/.test(cap.order) || /k.*o/.test(cap.order))
           fails.push(`${w}px Cap: suggested colony not first or kept ones not last (${cap.order})`);
@@ -11409,8 +11447,8 @@ async function lazyPart(b, base, fails) {
         fails.push(`${w}px Auto: the Check is not applied, logged or in the queue (${JSON.stringify(au)})`);
       const chkQ = await p.evaluate(C => (DRAFT.quality || {})[C] === undefined && (DRAFT.gf || {})[C] === undefined, CHK);
       if (!chkQ) fails.push(`${w}px Auto: an applied Check wrote its quality or form (its card would not be blind)`);
-      // No source priority in a cell with fewer free slots than sure adds (rule P1, Pierre 2026-11-18): at the same
-      // place (Dauin), another observer's Good photo takes the last slot ahead of Pierre's own Fair one.
+      // A cell with one free slot and two sure adds: another observer's photo takes the last slot, and Pierre's own goes
+      // in too, outside the cap (rule P1, REE-412: his take no room and no cap limits his).
       const pri = await p.evaluate(() => {
         const free = m => cands(m).filter(x => !x.from && !aOf(x.f) && !autoCheck(x.f) && !rejected(x.f) && !(entry(m).add || {})[x.f]),
           n = [...GAME].find(m => free(m).length >= 2),
@@ -11425,16 +11463,20 @@ async function lazyPart(b, base, fails) {
         delete a.mf;
         delete b.mf;
         memoReset();
-        CELL_MAX = covOf(n, 'wide').obs + 1;
-        const R = autoRun(),
+        CELL_MAX = covOf(n, 'wide').cap + 1;
+        // After an action of the admin a run is no Undo step (saveRun): the draft is put back as it was instead.
+        const D0 = JSON.stringify(DRAFT),
+          R = autoRun(),
           r = {n, R, other: !!(entry(n).add || {})[a.f], mine: !!(entry(n).add || {})[b.f]};
-        if (R && R.add + R.reject + R.exclude + R.check) undo();
+        DRAFT = JSON.parse(D0);
+        saveDraft();
         CELL_MAX = cm;
         keep.forEach(([x, o]) => Object.entries(o).forEach(([k, v]) => (v === undefined ? delete x[k] : (x[k] = v))));
         memoReset();
         return r;
       });
-      if (pri.mine || !pri.other) fails.push(`${w}px Auto: source priority in a nearly full cell ${JSON.stringify(pri)}`);
+      if (!pri.mine || !pri.other)
+        fails.push(`${w}px Auto: the last slot to the other observer and his own outside the cap ${JSON.stringify(pri)}`);
       // The Check card: tagged, blind (no judgment line, no suggested view, no dashed quality), answered like any other;
       // rated Good where the pass said Fair, form not given (so not compared).
       await go('photos/candidates');

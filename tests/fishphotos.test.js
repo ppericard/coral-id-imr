@@ -116,12 +116,12 @@ it = lambda *a, **k: usable_obs(ob(*a, **k), set(), set())
 pools = {'dauin': [it(1, 'cc-by-nc'), it(2, 'cc-by'), it(3, 'cc-by-nc', u='ppericard')], 'region': [it(4, 'cc0', ll=(10.3, 123.9))], 'ph': [it(5, 'cc-by', ll=(14.6, 121.0)), it(6, 'cc-by-nc', ll=(14.6, 121.0))],
          'world': [it(8, 'cc-by-nc', u='ppericard', ll=(-8.5, 115.2), inph=False)]}
 W = lambda: [{**it(7, 'cc0', ll=(-8.5, 115.2), inph=False), 'tier': 'world'}]
-print(json.dumps([[o['id'] for o in select(pools, r, {}, None, W)] for r in (1, 2, 5, 7, 9)]))`);
+print(json.dumps([[o['id'] for o in select(pools, r, {}, None, W)] for r in (0, 1, 3, 5, 6)]))`);
   // The licence is the last key (variety before licences): distance first, so the NC photo
   // of Dauin comes before the CC0 one of the region; within a tier, an open photo before an NC one of equal variety.
   assert.deepStrictEqual(out, [
     [3, 8], // Pierre's own first, whatever its licence, and whatever the room: his abroad one too (docs/decisions/2026-11-24-own-observations-everywhere.md)
-    [3, 8], // nobody else's: his took the room
+    [3, 8, 2], // his take none of the room (a bonus outside every cap, REE-412): the room goes to the others
     [3, 8, 2, 1, 4], // then Dauin (CC BY before CC BY-NC: a tie), the region
     [3, 8, 2, 1, 4, 5, 6], // then the rest of the Philippines, CC BY before CC BY-NC
     [3, 8, 2, 1, 4, 5, 6, 7] // the Philippines exhausted: abroad
@@ -133,7 +133,7 @@ test('select, a species confirmed near Dauin: Pierre own first, then from anywhe
 it = lambda *a, **k: usable_obs(ob(*a, **k), set(), set())
 pools = {'dauin': [it(1, 'cc-by-nc'), it(3, 'cc-by-nc', u='ppericard')], 'ph': [it(5, 'cc-by-nc', ll=(14.6, 121.0))]}
 W = lambda: [{**it(7, 'cc0', ll=(-8.5, 115.2), inph=False), 'tier': 'world'}]
-print(json.dumps([[o['id'] for o in select(pools, r, {'ph': True}, None, W, anywhere=True)] for r in (2, 4)]))`);
+print(json.dumps([[o['id'] for o in select(pools, r, {'ph': True}, None, W, anywhere=True)] for r in (1, 3)]))`);
   // Equal variety: the CC0 photo from abroad comes before the NC ones from Dauin (a tie), even while the Philippines have more.
   assert.deepStrictEqual(out[0], [3, 7]);
   assert.deepStrictEqual(out[1].slice(0, 2), [3, 7]);
@@ -495,6 +495,45 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
+test("phase searches abroad: Pierre's own juveniles in the Philippines never stand in for the phase's room (REE-412, Codex review #1852)", () => {
+  const dir = mkTmp('fishownph-');
+  const fish = {
+    species: [{id: 's1', name: 'Fishus fishii', inat: 501, circle: 1, present: {ph: true}}],
+    teach: [{id: 't1', name: 'Juvenile fishes', circle: 1, phase: ['Juveniles look very different from adults'], species: ['s1']}]
+  };
+  fs.writeFileSync(path.join(dir, 'fish.json'), JSON.stringify(fish));
+  py(
+    `${OBS}
+d = sys.argv[1]
+c = {}
+def put(q, obs, fields=FIELDS): c[API + q + '&fields=' + fields] = {'total': len(obs), 'results': obs}
+Q = queries(501)
+J = (1, 8)
+# His: two juvenile observations in the Philippines, 10 photos each (5.5 of room each: 11, more than the juvenile room of 10).
+put(Q['own'], [ob(i, u='ppericard', an=[J], ll=(14.6, 121.0), n=10) for i in (41, 42)])
+for k in ('dauin', 'region', 'ph', 'world'):
+    put(Q[k], [])
+put(phase_query('juvenile', [501], 'ph'), [], fields=FIELDS + ',taxon.ancestor_ids')
+put(phase_query('juvenile', [501], 'world'), [{**ob(i, an=[J], ll=(-8.5, 115.2), inph=False), 'tx': [501]} for i in (31, 32)], fields=FIELDS + ',taxon.ancestor_ids')
+json.dump(c, open(d + '/cache.json', 'w'))`,
+    dir
+  );
+  const argv = [
+    ['--fish', 'fish.json'],
+    ['--cand', 'data/fish-cand.json'],
+    ['--cur', 'none.json'],
+    ['--suggest', 'none.json'],
+    ['--cache', 'cache.json']
+  ].flatMap(([f, x]) => [f, path.join(dir, x)]);
+  const plan = JSON.parse(execFileSync('python3', ['tools/fetch_fish.py', ...argv, '--plan'], {cwd: ROOT, encoding: 'utf8'}));
+  // His 20 photos take none of the juvenile room: the Philippines bring nothing else, so the search abroad is asked and
+  // its two juveniles come, as if his were not there.
+  assert.deepStrictEqual(plan.species.s1.rooms, {juvenile: 10});
+  assert.deepStrictEqual(plan.species.s1.add, {ph: 20, world: 2});
+  assert.strictEqual(plan.species.s1.phase_add.juvenile, 2, 'the two from abroad fill the juvenile room');
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
 test('judging_fish.py: an observation whose best Pierre already added gets its other photos judged against it (Codex review #715)', () => {
   const out = J(`import judging_fish as JF
 JF.SP = {'s1': {'id': 's1', 'name': 'Fishus fishii'}}
@@ -794,7 +833,8 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   const run = (...a) => execFileSync('python3', ['tools/fetch_fish.py', ...args, ...a], {cwd: ROOT, encoding: 'utf8'});
   const plan = JSON.parse(run('--plan'));
   assert.strictEqual(plan.missing, 0);
-  assert.deepStrictEqual(plan.species.s1.add, {dauin: 1, ph: 1, world: 1}); // Pierre's own, then the free ones from anywhere
+  // Pierre's own (outside the room, REE-412), then the whole room (3) from anywhere: the free licences, then an NC one of Dauin.
+  assert.deepStrictEqual(plan.species.s1.add, {dauin: 2, ph: 1, world: 1});
   assert.deepStrictEqual(plan.species.s2.add, {ph: 1, world: 2}); // the Philippines exhausted: abroad, CC BY first
   assert.ok(!plan.species.s3, 'a species out of the game gets nothing');
   assert.ok(!fs.existsSync(path.join(dir, 'data/fish-cand.json')), '--plan writes nothing');
@@ -803,22 +843,27 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   assert.strictEqual(C.v, 1);
   assert.deepStrictEqual(Object.keys(C.cand), ['s1', 's2', 's4']);
   // Not confirmed near Dauin: Pierre's own first (found though fish.json counted none), then the Philippines nearest
-  // first (NC Dauin, then CC BY Luzon: the licence only breaks ties); the CC0 one abroad would come only once they
-  // are exhausted and room is left.
+  // first (NC Dauin, then CC BY Luzon: the licence only breaks ties); the CC0 one abroad once they are exhausted with
+  // room left (his took none of it).
   assert.deepStrictEqual(
     C.cand.s4.map(p => p.o.split('/').pop()),
-    ['23', '20', '21']
+    ['23', '20', '21', '22']
   );
   assert.strictEqual(C.cand.s4[0].own, true);
   const s1 = C.cand.s1,
     row = p => [p.o.split('/').pop(), p.lic, p.loc, p.own];
   // Pierre's own first (NC, Needs ID); then CC BY from Luzon and CC0 from abroad before the NC ones of Dauin, which the
-  // Philippines still have more of (equal variety: the licence breaks the tie); never the share-alike ones.
+  // Philippines still have more of (equal variety: the licence breaks the tie), then one NC photo of Dauin in the room
+  // left; never the share-alike ones.
   assert.deepStrictEqual(row(s1[0]), ['1', 'cc-by-nc', 'dauin', true]);
-  assert.deepStrictEqual(s1.slice(1).map(row).sort(), [
+  assert.deepStrictEqual(s1.slice(1, 3).map(row).sort(), [
     ['10', 'cc0', 'world', false],
     ['4', 'cc-by', 'ph', false]
   ]);
+  assert.deepStrictEqual(
+    s1.slice(3).map(p => [p.lic, p.loc, p.own]),
+    [['cc-by-nc', 'dauin', false]]
+  );
   assert.strictEqual(s1[0].ni, 1, "Pierre's Needs ID observation is marked, and kept (rule S2)");
   const p4 = s1.find(p => p.o.endsWith('/4'));
   // ct: its taxon confirmed, Research Grade (REE-395); Pierre's own Needs ID one has none (offline: not asked)
@@ -1464,25 +1509,28 @@ json.dump(c, open(d + '/cache.json', 'w'))`,
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
-test("select: Pierre's own observations come in whatever the room, every photo, their cost off the room; nobody else's then (REE-252)", () => {
+test("select: Pierre's own observations come in whatever the room, every photo, at no cost to the room (REE-252, REE-412)", () => {
   const out = J(`${OBS}
 it = lambda *a, **k: usable_obs(ob(*a, **k), set(), set())
 mk = lambda: {'ph': [it(1, 'cc-by'), it(2, 'cc0'), it(3, 'cc-by', u='ppericard', n=4), it(4, 'cc-by-nc', u='ppericard', g='needs_id', n=2)]}
 r = lambda room, **k: [[o['id'], len(o['P']), o['cost']] for o in select(mk(), room, {}, None, photos=True, **k)]
-print(json.dumps([r(0), r(1), r(5), r(0, own_only=True), r(5, own_only=True), r(0.5)]))`);
-  // His two observations (4 photos for 2.5 of room, 2 for 1.5) are taken whole at room 0 or 1; room goes negative, so no
-  // other observer's. At room 5 they cost 4 and the others share the 1 left.
+n = Counter()
+select(mk(), 5, {}, n, photos=True)
+print(json.dumps([r(0), r(1), r(5), r(0, own_only=True), r(5, own_only=True), r(0.5), n['u', 'ppericard']]))`);
+  // His two observations (4 photos, 2 photos) are taken whole at any room, a bonus outside every cap (REE-412): they
+  // cost nothing, so the others fill the room as if his were not there (room 1: one other; room 5: both others).
   const mine = L => L.filter(([id]) => id >= 3).sort((a, b) => a[0] - b[0]);
   const his = [
-    [3, 4, 2.5],
-    [4, 2, 1.5]
+    [3, 4, 0],
+    [4, 2, 0]
   ];
   assert.deepStrictEqual(mine(out[0]), his);
   assert.strictEqual(out[0].length, 2, 'room 0: his only');
   assert.deepStrictEqual(mine(out[1]), his);
-  assert.strictEqual(out[1].length, 2);
+  assert.strictEqual(out[1].length, 3, 'room 1: one other observation, as without his');
   assert.deepStrictEqual(mine(out[2]), his);
-  assert.strictEqual(out[2].length, 3, 'room 5: 4 for his, 1 left for one other observation');
+  assert.strictEqual(out[2].length, 4, 'room 5: both others');
+  assert.strictEqual(out[6], 0, 'his observer counts in no variety');
   assert.deepStrictEqual(mine(out[3]), his, 'own_only: his, nothing else');
   assert.strictEqual(out[3].length, 2);
   assert.deepStrictEqual(mine(out[4]), his);
@@ -1565,12 +1613,13 @@ json.dump(c2, open(d + '/cache.json', 'w'))`,
   const by = Object.fromEntries(C.s1.slice(3).map(p => [p.f, p]));
   assert.strictEqual(by['fish-s1-cand-920'].ni, 1, 'his Needs ID observation is marked');
   assert.strictEqual(by['fish-s1-cand-930'].lic, 'own', 'his photo without a licence is taken');
-  // A normal run: the full species takes none of the others; the one with room takes his 2 photos (cost 1.5) then room for 2.
+  // A normal run: the full species takes none of the others; the one with room takes his 2 photos, then its whole room
+  // (3) from the others, as if his were not there (a bonus outside every cap, REE-412).
   run('cache.json', '--offline');
   C = cands();
   assert.strictEqual(C.s1.length, 3 + 6, 's1: nothing more than his');
   assert.deepStrictEqual(obsOf(C.s2).slice(0, 2), [95, 95], 'his first');
-  assert.ok(obsOf(C.s2).length >= 3 && obsOf(C.s2).length <= 4, 'then the room his photos left (3 - 1.5)');
+  assert.strictEqual(obsOf(C.s2).length, 2 + 3, 'then the whole room: his take none of it');
   // A rerun adds nothing.
   const before = JSON.stringify(C);
   run('cache.json', '--offline');
