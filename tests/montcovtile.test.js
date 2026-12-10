@@ -348,16 +348,13 @@ test("the registries' tiles take the same options: the flag, where it was seen, 
   c.repTile('c1', {unit: 'U', where: 'W', cap: 'CAP', done: true});
   c.repTile('c1');
   const [a, b, d, e, f] = plain(c.calls);
-  assert.deepStrictEqual(a, ['tree', 'f1', {flag: 'k', cap: 'W', extra: '<button type="button" data-act="tdone">Done</button>'}]);
+  // one Done button for every registry (the corals' was "✓ Done" with an attribute of its own)
+  const DONE = '<button type="button" class="adm-tdone" data-act="tdone">Done</button>';
+  assert.deepStrictEqual(a, ['tree', 'f1', {flag: 'k', cap: 'W', extra: DONE}]);
   assert.deepStrictEqual(b[2], {cap: 'CAP', extra: ''}, "no flag, no Done; the caller's record is the one drawn");
   assert.strictEqual(b[1], 'f1');
   assert.deepStrictEqual(d, ['read', 'u1', {flag: 'k', cap: 'W', extra: ''}]);
-  assert.deepStrictEqual(e, [
-    'flat',
-    'c1',
-    'U',
-    {lead: 'W', cap: 'CAP', extra: '<button type="button" class="adm-tdone" data-tdone>✓ Done</button>'}
-  ]);
+  assert.deepStrictEqual(e, ['flat', 'c1', 'U', {lead: 'W', cap: 'CAP', extra: DONE}]);
   assert.deepStrictEqual(f, ['flat', 'c1', null, {extra: ''}], 'no unit known: none (null in the log)');
 });
 

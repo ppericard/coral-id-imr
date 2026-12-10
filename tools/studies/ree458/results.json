@@ -1,0 +1,1457 @@
+{
+ "extract": {
+  "first": 2,
+  "last": 15953,
+  "rows": 11671
+ },
+ "rule": {
+  "TOL": 0.005,
+  "READ": [
+   [
+    0,
+    "new"
+   ],
+   [
+    0.32,
+    "imr"
+   ],
+   [
+    0.4,
+    "imr"
+   ],
+   [
+    0.8,
+    "know"
+   ],
+   [
+    1,
+    "know"
+   ]
+  ],
+  "FRESH_TOL": 0.01,
+  "CAP": 200,
+  "WIN": [
+   [
+    1,
+    20
+   ],
+   [
+    21,
+    40
+   ],
+   [
+    41,
+    60
+   ]
+  ],
+  "M": [
+   0.05,
+   0.02
+  ],
+  "GRID": [
+   -2,
+   -1.75,
+   -1.5,
+   -1.25,
+   -1,
+   -0.75,
+   -0.5,
+   -0.25,
+   0,
+   0.25,
+   0.5,
+   0.75,
+   1,
+   1.25,
+   1.5,
+   1.75,
+   2
+  ],
+  "NARROW": 0.25,
+  "QUICK": [
+   20,
+   0.01
+  ],
+  "SLOW": [
+   40,
+   0.02
+  ],
+  "MOST": 0.6666666666666666,
+  "FEW": 3,
+  "SIGN": 5
+ },
+ "subjects": {
+  "coral": {
+   "summary": {
+    "rv": 20,
+    "model": "mcq3aw4",
+    "fresh": 0.571,
+    "rows": 4788,
+    "devices": 16,
+    "choices": {
+     "unread": 9,
+     "know": 3,
+     "imr": 3,
+     "new": 1
+    },
+    "q1": {
+     "declaredVsNeutral05": {
+      "devices": 7,
+      "median": 0,
+      "range": [
+       0,
+       11
+      ],
+      "open": 0
+     },
+     "newVsKnow05": {
+      "devices": 7,
+      "median": 21,
+      "range": [
+       14,
+       53
+      ],
+      "open": 0
+     }
+    },
+    "q2": {
+     "declaredBeatsNeutral": [
+      {
+       "win": "1-20",
+       "devices": 7,
+       "better": 3,
+       "median": -0.003,
+       "p": 1
+      },
+      {
+       "win": "21-40",
+       "devices": 6,
+       "better": 5,
+       "median": 0.009,
+       "p": 0.219
+      },
+      {
+       "win": "41-60",
+       "devices": 6,
+       "better": 5,
+       "median": 0.001,
+       "p": 0.219
+      }
+     ],
+     "oracleEdge": 5,
+     "narrow": [
+      {
+       "win": "1-20",
+       "devices": 7,
+       "better": 3,
+       "median": -0.002
+      },
+      {
+       "win": "21-40",
+       "devices": 6,
+       "better": 4,
+       "median": 0.019
+      },
+      {
+       "win": "41-60",
+       "devices": 6,
+       "better": 3,
+       "median": -0.004
+      }
+     ],
+     "oracleGain": [
+      {
+       "win": "1-20",
+       "devices": 7,
+       "median": 0.053,
+       "range": [
+        0.001,
+        0.115
+       ]
+      },
+      {
+       "win": "21-40",
+       "devices": 6,
+       "median": -0.002,
+       "range": [
+        -0.07,
+        0.061
+       ]
+      },
+      {
+       "win": "41-60",
+       "devices": 6,
+       "median": 0.005,
+       "range": [
+        -0.012,
+        0.013
+       ]
+      }
+     ]
+    },
+    "q3": {
+     "40": {
+      "devices": 6,
+      "lo": 0,
+      "hi": 0
+     },
+     "60": {
+      "devices": 6,
+      "lo": 0,
+      "hi": 0
+     }
+    },
+    "reading": {
+     "devices": 6,
+     "quick": 4,
+     "slow": 1,
+     "verdict": "quick"
+    },
+    "readingOracle": {
+     "devices": 6,
+     "under01": 4,
+     "over02": 1
+    }
+   },
+   "devices": [
+    {
+     "dev": "D1",
+     "first": 1.81,
+     "choice": "unread",
+     "answers": 177,
+     "replayed": 177,
+     "days": 1
+    },
+    {
+     "dev": "D2",
+     "first": 1.45,
+     "choice": "unread",
+     "answers": 185,
+     "replayed": 185,
+     "days": 3
+    },
+    {
+     "dev": "D4",
+     "first": 1,
+     "choice": "know",
+     "answers": 20,
+     "replayed": 20,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": 19,
+      "0.02": ">20"
+     },
+     "llNeutral": [
+      0.198,
+      null,
+      null
+     ],
+     "oracle": {
+      "mean": 2.606,
+      "level": 2.274,
+      "edge": true,
+      "gain": [
+       0.115,
+       null,
+       null
+      ],
+      "band": "know"
+     },
+     "levels": [
+      1.744,
+      null,
+      null
+     ],
+     "declaredMean": 1.11,
+     "q1": {
+      "0.05": 3,
+      "0.02": 19
+     },
+     "gainDeclared": [
+      0.036,
+      null,
+      null
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 1,
+       "0.02": ">20"
+      },
+      "gain": [
+       -0.002,
+       null,
+       null
+      ]
+     },
+     "q3": {
+      "40": "short",
+      "60": "short"
+     }
+    },
+    {
+     "dev": "D5",
+     "first": 0.63,
+     "choice": "unread",
+     "answers": 81,
+     "replayed": 81,
+     "days": 1
+    },
+    {
+     "dev": "D6",
+     "first": 0.52,
+     "choice": "unread",
+     "answers": 694,
+     "replayed": 200,
+     "days": 2
+    },
+    {
+     "dev": "D7",
+     "first": 1.04,
+     "choice": "unread",
+     "answers": 59,
+     "replayed": 59,
+     "days": 3
+    },
+    {
+     "dev": "D8",
+     "first": 1,
+     "choice": "know",
+     "answers": 379,
+     "replayed": 200,
+     "days": 2,
+     "q1Extremes": {
+      "0.05": 53,
+      "0.02": 116
+     },
+     "llNeutral": [
+      0.155,
+      0.117,
+      0.205
+     ],
+     "oracle": {
+      "mean": 2.606,
+      "level": 2.274,
+      "edge": true,
+      "gain": [
+       0.094,
+       0.061,
+       0.009
+      ],
+      "band": "know"
+     },
+     "levels": [
+      1.497,
+      1.871,
+      1.932
+     ],
+     "declaredMean": 1.11,
+     "q1": {
+      "0.05": 0,
+      "0.02": 53
+     },
+     "gainDeclared": [
+      0.03,
+      0.018,
+      0.005
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 1,
+       "0.02": 111
+      },
+      "gain": [
+       0.012,
+       -0.026,
+       -0.014
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D9",
+     "first": 2.33,
+     "choice": "unread",
+     "answers": 254,
+     "replayed": 200,
+     "days": 7
+    },
+    {
+     "dev": "D10",
+     "first": -0.13,
+     "choice": "unread",
+     "answers": 51,
+     "replayed": 51,
+     "days": 1
+    },
+    {
+     "dev": "D11",
+     "first": 0.4,
+     "choice": "imr",
+     "answers": 428,
+     "replayed": 200,
+     "days": 3,
+     "q1Extremes": {
+      "0.05": 21,
+      "0.02": 48
+     },
+     "llNeutral": [
+      0.148,
+      0.612,
+      0.66
+     ],
+     "oracle": {
+      "mean": 2.606,
+      "level": 2.274,
+      "edge": true,
+      "gain": [
+       0.09,
+       -0.07,
+       0.002
+      ],
+      "band": "know"
+     },
+     "levels": [
+      1.468,
+      0.525,
+      -0.02
+     ],
+     "declaredMean": 0.405,
+     "q1": {
+      "0.05": 0,
+      "0.02": 2
+     },
+     "gainDeclared": [
+      -0.013,
+      0.006,
+      0.001
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 22,
+       "0.02": 198
+      },
+      "gain": [
+       -0.051,
+       0.038,
+       -0.009
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D12",
+     "first": 0.4,
+     "choice": "imr",
+     "answers": 791,
+     "replayed": 200,
+     "days": 5,
+     "q1Extremes": {
+      "0.05": 17,
+      "0.02": 82
+     },
+     "llNeutral": [
+      0.423,
+      0.605,
+      0.609
+     ],
+     "oracle": {
+      "mean": 1.106,
+      "level": 0.997,
+      "edge": false,
+      "gain": [
+       0.003,
+       -0.005,
+       -0.003
+      ],
+      "band": "know"
+     },
+     "levels": [
+      0.711,
+      0.452,
+      0.355
+     ],
+     "declaredMean": 0.405,
+     "q1": {
+      "0.05": 0,
+      "0.02": 1
+     },
+     "gainDeclared": [
+      -0.003,
+      0.002,
+      0.001
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 0,
+       "0.02": 23
+      },
+      "gain": [
+       0.008,
+       0.011,
+       0.004
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D13",
+     "first": 0,
+     "choice": "new",
+     "answers": 214,
+     "replayed": 200,
+     "days": 2,
+     "q1Extremes": {
+      "0.05": 25,
+      "0.02": 101
+     },
+     "llNeutral": [
+      0.169,
+      0.602,
+      0.37
+     ],
+     "oracle": {
+      "mean": 2.606,
+      "level": 2.274,
+      "edge": true,
+      "gain": [
+       0.05,
+       -0.043,
+       0.013
+      ],
+      "band": "know"
+     },
+     "levels": [
+      1.22,
+      0.659,
+      0.812
+     ],
+     "declaredMean": -0.065,
+     "q1": {
+      "0.05": 11,
+      "0.02": 38
+     },
+     "gainDeclared": [
+      -0.034,
+      0.011,
+      -0.008
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 101,
+       "0.02": 195
+      },
+      "gain": [
+       -0.066,
+       0.027,
+       -0.027
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D14",
+     "first": 1,
+     "choice": "know",
+     "answers": 131,
+     "replayed": 131,
+     "days": 3,
+     "q1Extremes": {
+      "0.05": 44,
+      "0.02": 120
+     },
+     "llNeutral": [
+      0.468,
+      0.151,
+      0.356
+     ],
+     "oracle": {
+      "mean": 1.106,
+      "level": 0.997,
+      "edge": false,
+      "gain": [
+       0.001,
+       0.02,
+       0.008
+      ],
+      "band": "know"
+     },
+     "levels": [
+      0.308,
+      0.812,
+      0.959
+     ],
+     "declaredMean": 1.11,
+     "q1": {
+      "0.05": 0,
+      "0.02": 47
+     },
+     "gainDeclared": [
+      0.001,
+      0.02,
+      0.008
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 23,
+       "0.02": 57
+      },
+      "gain": [
+       0.014,
+       0.031,
+       0.013
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D15",
+     "first": -0.78,
+     "choice": "unread",
+     "answers": 1159,
+     "replayed": 200,
+     "days": 3
+    },
+    {
+     "dev": "D16",
+     "first": 0.22,
+     "choice": "unread",
+     "answers": 1,
+     "replayed": 1,
+     "days": 1
+    },
+    {
+     "dev": "D17",
+     "first": 0.4,
+     "choice": "imr",
+     "answers": 164,
+     "replayed": 164,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": 14,
+      "0.02": 103
+     },
+     "llNeutral": [
+      0.258,
+      0.289,
+      0.439
+     ],
+     "oracle": {
+      "mean": 2.606,
+      "level": 2.274,
+      "edge": true,
+      "gain": [
+       0.053,
+       0.001,
+       -0.012
+      ],
+      "band": "know"
+     },
+     "levels": [
+      1.219,
+      1.2,
+      1.163
+     ],
+     "declaredMean": 0.405,
+     "q1": {
+      "0.05": 0,
+      "0.02": 1
+     },
+     "gainDeclared": [
+      -0.01,
+      -0.001,
+      0.001
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 59,
+       "0.02": ">164"
+      },
+      "gain": [
+       -0.03,
+       -0.014,
+       0.001
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    }
+   ]
+  },
+  "fish": {
+   "summary": {
+    "rv": 12,
+    "model": "m13pdeql",
+    "fresh": 1.591,
+    "rows": 6715,
+    "devices": 15,
+    "choices": {
+     "unread": 9,
+     "fresh": 3,
+     "new": 2,
+     "imr": 1
+    },
+    "q1": {
+     "declaredVsNeutral05": {
+      "devices": 3,
+      "median": 13,
+      "range": [
+       5,
+       19
+      ],
+      "open": 0
+     },
+     "newVsKnow05": {
+      "devices": 6,
+      "median": 11,
+      "range": [
+       2,
+       14
+      ],
+      "open": 1
+     }
+    },
+    "q2": {
+     "declaredBeatsNeutral": [
+      {
+       "win": "1-20",
+       "devices": 3,
+       "better": 2,
+       "median": 0.067,
+       "p": null
+      },
+      {
+       "win": "21-40",
+       "devices": 3,
+       "better": 1,
+       "median": 0,
+       "p": null
+      },
+      {
+       "win": "41-60",
+       "devices": 3,
+       "better": 0,
+       "median": -0.015,
+       "p": null
+      }
+     ],
+     "oracleEdge": 3,
+     "narrow": [
+      {
+       "win": "1-20",
+       "devices": 3,
+       "better": 2,
+       "median": 0.059
+      },
+      {
+       "win": "21-40",
+       "devices": 3,
+       "better": 2,
+       "median": 0.003
+      },
+      {
+       "win": "41-60",
+       "devices": 3,
+       "better": 2,
+       "median": 0.005
+      }
+     ],
+     "oracleGain": [
+      {
+       "win": "1-20",
+       "devices": 6,
+       "median": 0.023,
+       "range": [
+        0.001,
+        0.079
+       ]
+      },
+      {
+       "win": "21-40",
+       "devices": 5,
+       "median": 0.003,
+       "range": [
+        -0.01,
+        0.032
+       ]
+      },
+      {
+       "win": "41-60",
+       "devices": 5,
+       "median": -0.002,
+       "range": [
+        -0.021,
+        0.018
+       ]
+      }
+     ]
+    },
+    "q3": {
+     "40": {
+      "devices": 3,
+      "lo": 0,
+      "hi": 0
+     },
+     "60": {
+      "devices": 3,
+      "lo": 0,
+      "hi": 1
+     }
+    },
+    "reading": {
+     "devices": 3,
+     "quick": 2,
+     "slow": 1,
+     "verdict": "quick"
+    },
+    "readingOracle": {
+     "devices": 5,
+     "under01": 4,
+     "over02": 1
+    }
+   },
+   "devices": [
+    {
+     "dev": "D1",
+     "first": 1.54,
+     "choice": "unread",
+     "answers": 197,
+     "replayed": 197,
+     "days": 1
+    },
+    {
+     "dev": "D2",
+     "first": 2.65,
+     "choice": "unread",
+     "answers": 184,
+     "replayed": 184,
+     "days": 3
+    },
+    {
+     "dev": "D3",
+     "first": 0.12,
+     "choice": "unread",
+     "answers": 11,
+     "replayed": 11,
+     "days": 1
+    },
+    {
+     "dev": "D6",
+     "first": 2.49,
+     "choice": "unread",
+     "answers": 1030,
+     "replayed": 200,
+     "days": 2
+    },
+    {
+     "dev": "D7",
+     "first": 2.3,
+     "choice": "unread",
+     "answers": 17,
+     "replayed": 17,
+     "days": 2
+    },
+    {
+     "dev": "D8",
+     "first": 2.27,
+     "choice": "unread",
+     "answers": 532,
+     "replayed": 200,
+     "days": 1
+    },
+    {
+     "dev": "D9",
+     "first": 0.06,
+     "choice": "unread",
+     "answers": 646,
+     "replayed": 200,
+     "days": 7
+    },
+    {
+     "dev": "D10",
+     "first": -0.79,
+     "choice": "unread",
+     "answers": 179,
+     "replayed": 179,
+     "days": 1
+    },
+    {
+     "dev": "D11",
+     "first": 1.591,
+     "choice": "fresh",
+     "answers": 1322,
+     "replayed": 200,
+     "days": 2,
+     "q1Extremes": {
+      "0.05": 11,
+      "0.02": 37
+     },
+     "llNeutral": [
+      0.566,
+      0.634,
+      0.525
+     ],
+     "oracle": {
+      "mean": 0.82,
+      "level": 0.841,
+      "edge": false,
+      "gain": [
+       0.005,
+       0.007,
+       -0.002
+      ],
+      "band": "imr"
+     },
+     "levels": [
+      0.943,
+      0.401,
+      0.579
+     ],
+     "q3Any": {
+      "new": {
+       "40": "none",
+       "60": "none"
+      },
+      "imr": {
+       "40": "none",
+       "60": "none"
+      },
+      "know": {
+       "40": "lo",
+       "60": "none"
+      }
+     }
+    },
+    {
+     "dev": "D12",
+     "first": 0,
+     "choice": "new",
+     "answers": 188,
+     "replayed": 188,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": 11,
+      "0.02": 19
+     },
+     "llNeutral": [
+      0.794,
+      0.629,
+      0.53
+     ],
+     "oracle": {
+      "mean": -0.43,
+      "level": -0.409,
+      "edge": true,
+      "gain": [
+       0.078,
+       0.003,
+       -0.01
+      ],
+      "band": "new"
+     },
+     "levels": [
+      -0.474,
+      -0.579,
+      -0.198
+     ],
+     "declaredMean": -0.021,
+     "q1": {
+      "0.05": 13,
+      "0.02": 80
+     },
+     "gainDeclared": [
+      0.067,
+      0.003,
+      -0.007
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 11,
+       "0.02": 104
+      },
+      "gain": [
+       0.063,
+       0.003,
+       0.006
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D14",
+     "first": 1.591,
+     "choice": "fresh",
+     "answers": 26,
+     "replayed": 26,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": ">26",
+      "0.02": ">26"
+     },
+     "llNeutral": [
+      0.543,
+      null,
+      null
+     ],
+     "oracle": {
+      "mean": 1.32,
+      "level": 1.341,
+      "edge": false,
+      "gain": [
+       0.001,
+       null,
+       null
+      ],
+      "band": "know"
+     },
+     "levels": [
+      1.184,
+      null,
+      null
+     ],
+     "q3Any": {
+      "new": {
+       "40": "short",
+       "60": "short"
+      },
+      "imr": {
+       "40": "short",
+       "60": "short"
+      },
+      "know": {
+       "40": "short",
+       "60": "short"
+      }
+     }
+    },
+    {
+     "dev": "D15",
+     "first": 0,
+     "choice": "new",
+     "answers": 157,
+     "replayed": 157,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": 2,
+      "0.02": 56
+     },
+     "llNeutral": [
+      0.853,
+      0.677,
+      0.462
+     ],
+     "oracle": {
+      "mean": -0.43,
+      "level": -0.409,
+      "edge": true,
+      "gain": [
+       0.079,
+       -0.001,
+       -0.021
+      ],
+      "band": "new"
+     },
+     "levels": [
+      -0.323,
+      -0.538,
+      0.061
+     ],
+     "declaredMean": -0.021,
+     "q1": {
+      "0.05": 5,
+      "0.02": 68
+     },
+     "gainDeclared": [
+      0.068,
+      0,
+      -0.016
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 10,
+       "0.02": 120
+      },
+      "gain": [
+       0.059,
+       0.003,
+       0.005
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "none"
+     }
+    },
+    {
+     "dev": "D16",
+     "first": 1.44,
+     "choice": "unread",
+     "answers": 17,
+     "replayed": 17,
+     "days": 1
+    },
+    {
+     "dev": "D17",
+     "first": 0.4,
+     "choice": "imr",
+     "answers": 473,
+     "replayed": 200,
+     "days": 3,
+     "q1Extremes": {
+      "0.05": 14,
+      "0.02": 91
+     },
+     "llNeutral": [
+      0.223,
+      0.081,
+      0.046
+     ],
+     "oracle": {
+      "mean": 3.57,
+      "level": 3.591,
+      "edge": true,
+      "gain": [
+       0.029,
+       0.032,
+       0.018
+      ],
+      "band": "know"
+     },
+     "levels": [
+      2.36,
+      2.767,
+      2.946
+     ],
+     "declaredMean": 0.379,
+     "q1": {
+      "0.05": 19,
+      "0.02": 91
+     },
+     "gainDeclared": [
+      -0.053,
+      -0.026,
+      -0.015
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 196,
+       "0.02": 197
+      },
+      "gain": [
+       -0.112,
+       -0.098,
+       -0.063
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "hi"
+     }
+    },
+    {
+     "dev": "D18",
+     "first": 1.591,
+     "choice": "fresh",
+     "answers": 1736,
+     "replayed": 200,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": 9,
+      "0.02": 57
+     },
+     "llNeutral": [
+      0.736,
+      0.439,
+      0.547
+     ],
+     "oracle": {
+      "mean": 0.32,
+      "level": 0.341,
+      "edge": false,
+      "gain": [
+       0.016,
+       -0.01,
+       0.001
+      ],
+      "band": "imr"
+     },
+     "levels": [
+      0.593,
+      0.676,
+      0.63
+     ],
+     "q3Any": {
+      "new": {
+       "40": "none",
+       "60": "none"
+      },
+      "imr": {
+       "40": "none",
+       "60": "none"
+      },
+      "know": {
+       "40": "none",
+       "60": "none"
+      }
+     }
+    }
+   ]
+  },
+  "seaslug": {
+   "summary": {
+    "rv": 9,
+    "model": "m1f46p06",
+    "fresh": 0.633,
+    "rows": 168,
+    "devices": 2,
+    "choices": {
+     "new": 2
+    },
+    "q1": {
+     "declaredVsNeutral05": {
+      "devices": 2,
+      "median": 2,
+      "range": [
+       2,
+       2
+      ],
+      "open": 0
+     },
+     "newVsKnow05": {
+      "devices": 2,
+      "median": null,
+      "range": [
+       7,
+       7
+      ],
+      "open": 1
+     }
+    },
+    "q2": {
+     "declaredBeatsNeutral": [
+      {
+       "win": "1-20",
+       "devices": 1,
+       "better": 0,
+       "median": -0.001,
+       "p": null
+      },
+      {
+       "win": "21-40",
+       "devices": 1,
+       "better": 0,
+       "median": -0.02,
+       "p": null
+      },
+      {
+       "win": "41-60",
+       "devices": 1,
+       "better": 0,
+       "median": -0.004,
+       "p": null
+      }
+     ],
+     "oracleEdge": 0,
+     "narrow": [
+      {
+       "win": "1-20",
+       "devices": 1,
+       "better": 1,
+       "median": 0.016
+      },
+      {
+       "win": "21-40",
+       "devices": 1,
+       "better": 0,
+       "median": -0.064
+      },
+      {
+       "win": "41-60",
+       "devices": 1,
+       "better": 0,
+       "median": -0.029
+      }
+     ],
+     "oracleGain": [
+      {
+       "win": "1-20",
+       "devices": 1,
+       "median": 0.001,
+       "range": [
+        0.001,
+        0.001
+       ]
+      },
+      {
+       "win": "21-40",
+       "devices": 1,
+       "median": -0.008,
+       "range": [
+        -0.008,
+        -0.008
+       ]
+      },
+      {
+       "win": "41-60",
+       "devices": 1,
+       "median": -0.002,
+       "range": [
+        -0.002,
+        -0.002
+       ]
+      }
+     ]
+    },
+    "q3": {
+     "40": {
+      "devices": 1,
+      "lo": 0,
+      "hi": 0
+     },
+     "60": {
+      "devices": 1,
+      "lo": 0,
+      "hi": 1
+     }
+    },
+    "reading": {
+     "devices": 1,
+     "quick": 1,
+     "slow": 0,
+     "verdict": "cannot tell"
+    },
+    "readingOracle": {
+     "devices": 1,
+     "under01": 1,
+     "over02": 0
+    }
+   },
+   "devices": [
+    {
+     "dev": "D7",
+     "first": 0,
+     "choice": "new",
+     "answers": 165,
+     "replayed": 165,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": 7,
+      "0.02": 43
+     },
+     "llNeutral": [
+      0.463,
+      0.175,
+      0.216
+     ],
+     "oracle": {
+      "mean": 0.838,
+      "level": 0.383,
+      "edge": false,
+      "gain": [
+       0.001,
+       -0.008,
+       -0.002
+      ],
+      "band": "imr"
+     },
+     "levels": [
+      0.478,
+      1.255,
+      1.421
+     ],
+     "declaredMean": 0.455,
+     "q1": {
+      "0.05": 2,
+      "0.02": 26
+     },
+     "gainDeclared": [
+      -0.001,
+      -0.02,
+      -0.004
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": 61,
+       "0.02": 130
+      },
+      "gain": [
+       0.016,
+       -0.064,
+       -0.029
+      ]
+     },
+     "q3": {
+      "40": "none",
+      "60": "hi"
+     }
+    },
+    {
+     "dev": "D9",
+     "first": 0,
+     "choice": "new",
+     "answers": 3,
+     "replayed": 3,
+     "days": 1,
+     "q1Extremes": {
+      "0.05": ">3",
+      "0.02": ">3"
+     },
+     "llNeutral": [
+      null,
+      null,
+      null
+     ],
+     "levels": [
+      null,
+      null,
+      null
+     ],
+     "declaredMean": 0.455,
+     "q1": {
+      "0.05": 2,
+      "0.02": ">3"
+     },
+     "gainDeclared": [
+      null,
+      null,
+      null
+     ],
+     "narrow": {
+      "q1": {
+       "0.05": ">3",
+       "0.02": ">3"
+      },
+      "gain": [
+       null,
+       null,
+       null
+      ]
+     },
+     "q3": {
+      "40": "short",
+      "60": "short"
+     }
+    }
+   ]
+  }
+ }
+}

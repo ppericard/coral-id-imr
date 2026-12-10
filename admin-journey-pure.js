@@ -38,6 +38,9 @@
     J.exp.map((v, i) => (v == null || J.raw[i] ? null : v * 100)),
     J.exp.map((v, i) => (v == null || !(J.raw[i] || J.raw[i - 1] || J.raw[i + 1]) ? null : v * 100))
   ];
+  // The pages of subject S among the page keys of a player's visits, [[key, value]] (core.js pageSubj: a page of a subject
+  // with a prefix, SUBJECTS pv, carries it, a page of the one without carries none). Every subject is told by its record.
+  const jPagesOf = (RT, S) => Object.entries(RT).filter(([k]) => K.pageSubj(k)[0] === S.id);
   // The level the app shows a player's Elo from under the player state (rule S1; the journey's Elo, and each point of its
   // level curve): the global level of their replay under the rules in force (pg: {G}, the log's replay with the served
   // model, admin.js progOf), its th on the readers' scale, with its own 95% margin: 1.96 times the root's standard
@@ -116,7 +119,20 @@
     return {min, top, ticks};
   }
   const jLevelClip = (v, A) => (v == null ? null : Math.min(A.top, Math.max(A.min, v)));
-  const API = {jPred, jExpCurve, jExpMean, jExpLines, jStateLv, jLevelGen, jLevelFill, jLevelCurve, jLevelBand, jLevelAxis, jLevelClip};
+  const API = {
+    jPred,
+    jExpCurve,
+    jExpMean,
+    jExpLines,
+    jPagesOf,
+    jStateLv,
+    jLevelGen,
+    jLevelFill,
+    jLevelCurve,
+    jLevelBand,
+    jLevelAxis,
+    jLevelClip
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);
