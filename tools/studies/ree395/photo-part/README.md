@@ -63,6 +63,19 @@ not name; a recorded step whose verdict the rule, applied again to its gains, do
 `check_selection`); a test without one gain per test player; a level on under the gate; nodes of a level that is off;
 a player label; a file the game or the sheet loads that names this folder.
 
+## The run of 2026-12-10
+
+Sheet rows 11748 to 15974: 4,221 quiz answers from 6 devices [measured]. **No level passes; nothing is switched on.**
+
+| Subject | Test players | Hand-made groups | Species | Specimen | Photos shown |
+| --- | --- | --- | --- | --- | --- |
+| Fish (4,093 answers) | 5 | off: gain −0.0009, 2 better and 3 worse, max-T 0.91 (the family above a genus unit: −0.0013, 0.91) | off: τ 0.71 [0.55, 0.91], +0.0018, 4 and 1, p 0.094, max-T 0.22 | off: τ 0.26 [0.06, 1.25] over 3,168 specimens, +0.0001, 3 and 2, max-T 0.22 | off: τ 0.26 [0.05, 1.27] over 3,187 nodes, +0.0001, 4 and 1, max-T 0.22 |
+| Corals (128, the Duel tab, one device) | 1 | the measure cannot tell | in the base | the measure cannot tell | the measure cannot tell |
+| Sea slugs (0) | 0 | no row | no row | no row | no row |
+
+The fish met 3,168 specimens in 4,093 answers (a median of one answer a specimen), and 19 specimens through two
+photos. About 100 s under the machine slot. The reading, and what would tell: the note's sections 3 to 6.
+
 ## Tests
 
 - `tests/ree437photo.test.js`: the loader on made-up rows (the specimen, the set, the Key groups; a Find the X with

@@ -1,0 +1,27 @@
+{"v": 1, "log": {"tab": "Answers", "first_row": 11748, "last_row": 15974}, "levels_log": {"tab": "Answers", "first_row": 4268, "last_row": 11748}, "rule": {"min_answers": 100, "min_players": 5, "alpha": 0.05, "sd_floor": 0.02, "correction": "step-down max-T"}, "subjects": {
+"coral": {"base": ["unit", "species"], "answers": 128, "players": 1, "tested_players": 1, "verdict": "the measure cannot tell", "levels": [
+{"id": "key:group", "family": "groupings", "on": false, "why": "the measure cannot tell", "nodes_seen": 6, "answers": 128, "tau": 0.0071, "ci95": [0.0, 5.0], "volume": {"nodes": 6, "answers": 128, "median": 18.5, "share_few": 1.0, "share_two_players": 0.0}},
+{"id": "obs", "family": "below", "on": false, "why": "the measure cannot tell", "nodes_seen": 110, "answers": 128, "tau": 0.0281, "ci95": [0.0, 5.0], "volume": {"nodes": 110, "answers": 128, "median": 1.0, "share_few": 0.0, "share_two_players": 0.0}},
+{"id": "photo", "family": "below", "on": false, "why": "the measure cannot tell", "nodes_seen": 111, "answers": 128, "tau": 0.0189, "ci95": [0.0, 5.0], "volume": {"nodes": 111, "answers": 128, "median": 1.0, "share_few": 0.0, "share_two_players": 0.0}}], "selection": {
+  "groupings": [
+    {"on": null, "tested": [
+      ["key:group", 0.007108336439288198, null, false]]}],
+  "below": [
+    {"on": null, "tested": [
+      ["obs", 0.028051235255771193, null, false],
+      ["photo", 0.018930755993619233, null, false]]}]}},
+"fish": {"base": ["unit"], "answers": 4093, "players": 6, "tested_players": 5, "verdict": null, "levels": [
+{"id": "key:group", "family": "groupings", "on": false, "why": "held-out gain within chance", "nodes_seen": 20, "answers": 3949, "tau": 0.1698, "ci95": [0.0128, 2.2535], "test": {"players": 5, "gain": -0.00092, "gain_ci95": [-0.00338, 0.00153], "p": 0.8125, "p_maxt": 0.90625, "better": 2, "worse": 3}, "volume": {"nodes": 20, "answers": 3949, "median": 157.0, "share_few": 1.0, "share_two_players": 1.0}, "hard": {"players": 5, "answers": 1019, "without": -0.0014, "with": 0.004, "nearer": 2, "under_without": 2}},
+{"id": "key:family", "family": "groupings", "on": false, "why": "held-out gain within chance", "nodes_seen": 3, "answers": 91, "tau": 0.129, "ci95": [0.0, 5.0], "test": {"players": 5, "gain": -0.00133, "gain_ci95": [-0.005, 0.00234], "p": 0.84375, "p_maxt": 0.90625, "better": 2, "worse": 3}, "volume": {"nodes": 3, "answers": 91, "median": 13.0, "share_few": 1.0, "share_two_players": 1.0}, "hard": {"players": 5, "answers": 1019, "without": 0.0126, "with": 0.0169, "nearer": 2, "under_without": 2}},
+{"id": "species", "family": "below", "on": false, "why": "held-out gain within chance", "nodes_seen": 560, "answers": 4085, "tau": 0.7091, "ci95": [0.5507, 0.9131], "test": {"players": 5, "gain": 0.00179, "gain_ci95": [-0.00179, 0.00537], "p": 0.09375, "p_maxt": 0.21875, "better": 4, "worse": 1}, "volume": {"nodes": 560, "answers": 4085, "median": 4.0, "share_few": 0.4518, "share_two_players": 0.9479}, "hard": {"players": 5, "answers": 1019, "without": -0.0327, "with": 0.0216, "nearer": 2, "under_without": 5}},
+{"id": "obs", "family": "below", "on": false, "why": "held-out gain within chance", "nodes_seen": 3168, "answers": 4093, "tau": 0.2626, "ci95": [0.0553, 1.2479], "test": {"players": 5, "gain": 0.00013, "gain_ci95": [-0.0003, 0.00056], "p": 0.1875, "p_maxt": 0.21875, "better": 3, "worse": 2}, "volume": {"nodes": 3168, "answers": 4093, "median": 1.0, "share_few": 0.0032, "share_two_players": 0.3469}, "hard": {"players": 5, "answers": 1019, "without": -0.0063, "with": -0.0053, "nearer": 3, "under_without": 3}},
+{"id": "photo", "family": "below", "on": false, "why": "held-out gain within chance", "nodes_seen": 3187, "answers": 4093, "tau": 0.2603, "ci95": [0.0532, 1.2744], "test": {"players": 5, "gain": 0.00015, "gain_ci95": [-0.00022, 0.00052], "p": 0.15625, "p_maxt": 0.21875, "better": 4, "worse": 1}, "volume": {"nodes": 3187, "answers": 4093, "median": 1.0, "share_few": 0.0028, "share_two_players": 0.3384}, "hard": {"players": 5, "answers": 1019, "without": -0.0083, "with": -0.0074, "nearer": 3, "under_without": 3}}], "selection": {
+  "groupings": [
+    {"on": null, "tested": [
+      ["key:group", 0.16983745586469767, [0.00020108841623489582, 6.914883685793516e-05, -4.52568123504582e-06, -0.0004536316663241724, -0.0044355808599866875], false],
+      ["key:family", 0.12899529965213594, [1.848370018042722e-06, 3.304372449669524e-05, -4.173341174612544e-05, -2.7991439999319745e-05, -0.006622883852272554], false]]}],
+  "below": [
+    {"on": null, "tested": [
+      ["species", 0.7091150844112193, [0.00013027604131438109, 0.006586376237530278, -0.0009017186721263504, 0.001868326172550283, 0.0012607602436860432], false],
+      ["obs", 0.2626294723225279, [0.00034392232170821213, 0.0006053768410205218, 5.412073215804725e-06, -8.01565064323384e-08, -0.0002870225389253189], false],
+      ["photo", 0.26034949546997893, [0.00030609017080340806, 0.0005981962279122954, 3.892231986157846e-07, 2.0787686407786055e-06, -0.00015747092340034907], false]]}]}}}}

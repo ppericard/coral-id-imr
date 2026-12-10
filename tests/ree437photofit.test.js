@@ -23,9 +23,12 @@ test('a planted specimen spread switches the specimen on, a planted photo spread
   assert.deepStrictEqual(o.specimen.steps.below, ['obs', null], 'the photo is tested again on top of the specimen');
   assert.strictEqual(o.specimen.nodes.obs, 60, 'a node per specimen, for the level on only');
   assert.strictEqual(o.specimen.nodes.photo, 0);
-  // each thing shown has its own part (a photo alone, a set of two as one node): the photo passes
+  // each thing shown has its own part (a photo alone, a set of two as one node): the photo passes. The specimen may
+  // pass before it (it holds the mean of its three parts); the photo then passes again on top of it
   assert.ok(on('photo').includes('photo'), JSON.stringify(o.photo.levels));
-  assert.strictEqual(o.photo.steps.below[0], 'photo', 'the photo first: it carries the signal');
+  const ph = o.photo.levels.photo;
+  assert.ok(ph.tau > 0.6 && ph.test.better >= 7 && ph.test.p_maxt <= 0.05, JSON.stringify(ph));
+  assert.ok(o.photo.steps.below.includes('photo'), 'the selection switched the photo on');
   assert.strictEqual(o.photo.nodes.photo, 180, 'two photos and their set per specimen: 3 nodes each');
   assert.deepStrictEqual(on('null'), [], JSON.stringify(o.null.levels));
   for (const w of ['specimen', 'photo', 'null']) {
