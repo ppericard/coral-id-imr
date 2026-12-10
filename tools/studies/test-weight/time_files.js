@@ -20,6 +20,8 @@ const childCpu = () => {
 const ROOT = path.join(__dirname, '..', '..', '..'),
   OUT = path.resolve(process.argv[2] || path.join(ROOT, 'test-weight-out')),
   ONLY = process.argv.slice(3);
+// The whole measurement is one heavy run: it takes the machine slot (rule W24); inside measure.sh's slot it runs at once.
+require('../../../tests/slot.js').guard('tools/studies/test-weight/time_files.js');
 for (const d of ['vm', 'tap']) fs.rmSync(path.join(OUT, d), {recursive: true, force: true});
 fs.mkdirSync(path.join(OUT, 'tap'), {recursive: true});
 

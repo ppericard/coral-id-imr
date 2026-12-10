@@ -200,10 +200,11 @@ describes. Each file rebuilds its own world before it asserts.
 
   How long an old app keeps calling depends on the service worker's update path. The integrator can check this with
   the "replaced app version" log line, which `sync.test.js` tests.
-- **Judged, equivalence proofs of finished refactors.** The seven rated-world files in the slow tier (`levelview`,
-  `modelviews`, `stateview`, `lvlnext`, `examlooks`, `opengroup`, `faof`: 1,876 s) compare each kept view with "the
-  code before" after every answer, and play each world twice. Once the new path is the only path, the "before" side is
-  history.
+- **Judged, equivalence proofs of finished refactors.** Six rated-world files in the slow tier (`levelview`,
+  `modelviews`, `stateview`, `lvlnext`, `examlooks`, `faof`: 1,725 s) compare each kept view with "the code before"
+  after every answer, and play each world twice. Once the new path is the only path, the "before" side is history.
+  `opengroup` (151 s) also plays a rated world but is not one of them. It checks today's opening of a level in one
+  simulation, and stays as behaviour.
 - **Example of a format past (judged):** `sheetversion.test.js` checks that "every entry of the old line 1 (v176 and
   below) is in HISTORY.md, word for word".
 
@@ -289,14 +290,14 @@ files from CI, a CI run later, instead of locally.
 | 6 | Merge | Sub-1 s files by area (256 files → about 40) | Small | About 23 s serial (the fixed cost), about 8 s at 3 in parallel | Measured; not worth it for time alone |
 | 7 | Cut | Of the 62 pure source pins, the 36 that pin implementation text, where a behaviour test exists or the wiring shows in a smoke. The 26 rule, consistency and registration checks stay | Up to 751 (the 36 are a part of it) | About 0 | Measured; the kinds judged |
 | 8 | Cut | The sheet's one-off migration tests, once the integrator confirms they ran on the real sheet | 624 | About 0 | Measured lines; reachability judged |
-| 9 | Cut or reduce | Slow tier: the rated-world equivalence proofs of finished refactors. Either retire them, or play each shared world once per CI job with every read (no second `VIEW_CHECK` pass) | 0–3,000 | Judged 950–1,300 s of CI's 1,876 s (60–70% of those files' time) | Measured base, judged gain |
+| 9 | Cut or reduce | Slow tier: the six rated-world equivalence proofs of finished refactors (not `opengroup`). Either retire them, or play each shared world once per CI job with every read (no second `VIEW_CHECK` pass) | 0–3,000 | Judged 1,050–1,200 s of CI's 1,725 s (60–70% of those files' time) | Measured base, judged gain |
 | 10 | Move or cut | The `ree<N>` study files (8 files, 1,501 lines, 119 s, 90 s of it in the fast tier): to CI-only, or cut when their study is closed | 0–1,501 | 90 s off the local run | Measured |
 
 **Together (judged).**
 - **Local fast tier: 664 s → about 80–90 s.** Steps 1–2 alone do this, without deleting anything.
 - **Slot waits:** about 10 times shorter for every session behind a run, since the slot's holding time drops by the
   same factor.
-- **CI's full run:** steps 3, 4 and 9 could cut it by about a third to a half: 1,500–2,000 s of the 4,010 s serial.
+- **CI's full run:** steps 3, 4 and 9 could cut it by about a third to 45%: 1,400–1,800 s of the 4,010 s serial.
 - **Lines:** about 6,500–12,500 lines (5–9% of the 144,000), from steps 4, 5, 7, 8, 9 and 10.
 
 Halving the test code would mean cutting behaviours that are tested today. This measurement cannot say which of those
