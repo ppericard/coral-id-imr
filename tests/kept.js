@@ -37,8 +37,9 @@ function memStorage() {
 // A page: {ctx, ls, store, keptGet, keptBy, keptPush, keptLast, KEPT, KEPT_CHECK, endTask, reads}; check: KEPT_CHECK on.
 // tasks: the page's tasks as the browser runs them (app.js freshNow queues the end of a task with queueMicrotask; here
 // endTask() ends it), so a kept read trusts its task's comparison; without, there is no queueMicrotask and every read
-// compares. reads(): the storage reads made so far, by key.
-function keptPage({check = false, tasks = false, ls = memStorage(), extra = {}} = {}) {
+// compares. reads(): the storage reads made so far, by key. anon: sync.js's anonymous send queue too (anonLog, anonQueue,
+// anonPut, anonJoin; REE-453), its names (LOG0, ANONQ, ANONQ_OLD, anonSoon, ev) given in extra.
+function keptPage({check = false, tasks = false, ls = memStorage(), extra = {}, anon = false} = {}) {
   const queued = [],
     reads = new Map(),
     get = ls.getItem;
@@ -64,7 +65,14 @@ function keptPage({check = false, tasks = false, ls = memStorage(), extra = {}} 
     block(read('app.js'), 'let FRESH_T = 0,', '// Two inputs are read from storage', {file: 'app.js'}) +
       block(read('app.js'), 'const store = {', '\n};\n', {through: 1, file: 'app.js'}) +
       block(read('sync.js'), "// Without app.js's task marks", '// Photo difficulty (the pooled Elo', {file: 'sync.js'}) +
-      `\nKEPT_CHECK.on = ${check};\nthis.K = {store, keptGet, keptBy, keptPush, keptLast, KEPT, KEPT_CHECK, KEPT_FRESH, storeWrote};`,
+      `\nKEPT_CHECK.on = ${check};\nthis.K = {store, keptGet, keptBy, keptPush, keptLast, KEPT, KEPT_CHECK, KEPT_FRESH, storeWrote};` +
+      (anon
+        ? '\n' +
+          block(read('sync.js'), '// The anonymous send queue (ANONQ; REE-453)', "// The device's stores of unit ids moved ONCE", {
+            file: 'sync.js'
+          }) +
+          '\nObject.assign(this.K, {anonLog, anonQueue, anonPut, anonJoin});'
+        : ''),
     ctx
   );
   const endTask = () => queued.splice(0).forEach(f => f());

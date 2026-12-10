@@ -22,6 +22,7 @@ function page({subj = 'fish', n = 0, saved = {}} = {}) {
     n,
     card: false,
     winkUnion: C.winkUnion,
+    savedJoin: C.savedJoin, // core.js SAVED_MERGE: winkMerge's rule (winkUnion)
     treePid: C.treePid,
     easyRank: C.easyRank,
     pick: L => L[Math.floor(Math.random() * L.length)],

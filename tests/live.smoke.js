@@ -301,8 +301,8 @@ async function shot(p, name) {
   check(!A.some(r => /Kai|Lia|~anon/.test(String(r[0])) && r[5] === 'live'), '4: a nickname’s live answer reached the sheet');
   const kai = await S[1].p.evaluate(
     () =>
-      [...JSON.parse(localStorage.getItem('reefid-log0') || '[]'), ...JSON.parse(localStorage.getItem('reefid-anonq') || '[]')].filter(
-        a => a.m === 'live'
+      [...JSON.parse(localStorage.getItem('reefid-log0') || '[]'), ...JSON.parse(localStorage.getItem('reefid-anon-queue') || '[]')].filter(
+        a => a && a.m === 'live'
       ).length
   );
   const kaiAll = await S[1].p.evaluate(() =>

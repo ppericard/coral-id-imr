@@ -265,23 +265,22 @@ test('signed out: on a new address, the answers played here in the last 14 days 
     now = Date.now(),
     a = (id, ago) => qa(id, 'coral:genus:Acropora', 1, new Date(now - ago).toISOString()),
     log0 = [a('o1', 20 * DAY), a('o2', 3 * DAY), a('o3', DAY), a('o4', 0)];
-  const ls = {'reefid-log0': JSON.stringify(log0), 'reefid-anonq': JSON.stringify([log0[3]]), 'reefid-anon-resent': '"2026-11-03"'};
+  // (o4 queued under the queue's old key, a second copy: moved in at start-up as its id, sync.js anonQIn)
+  const ls = {'reefid-log0': JSON.stringify(log0), 'reefid-anonq': JSON.stringify([log0[3]]), 'reefid-anon-resent': '"2026-11-03"'},
+    Q = 'reefid-anon-queue';
   // No address known yet (the first start with this code): it takes this one, nothing queued.
   const A = page(s, {ls});
   A.anonResend();
-  eq([A.store.get('reefid-anon-url', ''), A.store.get('reefid-anonq', []).map(x => x.id)], [URL0, ['o4']]);
-  // The sheet restored at a new address: o2 and o3 again, o1 too old, o4 still queued.
+  eq([A.store.get('reefid-anon-url', ''), A.store.get(Q, [])], [URL0, ['o4']]);
+  // The sheet restored at a new address: o2 and o3 again, o1 too old, o4 still queued; each by its id (LOG0 holds it).
   const B = page(s, {ls: {...ls, 'reefid-anon-url': JSON.stringify(URL0)}, url: URL2});
   B.anonResend();
-  eq(
-    B.store.get('reefid-anonq', []).map(x => x.id),
-    ['o2', 'o3', 'o4']
-  );
+  eq(B.store.get(Q, []), ['o2', 'o3', 'o4']);
   assert.strictEqual(B.store.get('reefid-anon-url', ''), URL2);
   assert.ok(evs(B).includes('sheet address changed: 2 answers played signed out to send again'));
-  B.store.set('reefid-anonq', []);
+  B.store.set(Q, []);
   B.anonResend();
-  eq(B.store.get('reefid-anonq', []), [], 'once');
+  eq(B.store.get(Q, []), [], 'once');
 });
 
 // ---- The progress after the resend: the recovery replay (REE-364) ----
