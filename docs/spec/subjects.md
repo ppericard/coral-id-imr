@@ -104,7 +104,8 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   that knows a subject newer than the player groups (the sea slugs');
 - `admin`, its part of the admin: `cur` (its part of `curation.json`), `pages`, `todo`, `files`, `origins` (where its
   photos come from, `[key, name, short name]`: the corals' IMR lecture, Pierre, iNat Dauin / Philippines / elsewhere;
-  the others the same without IMR), `csrc` (its Candidates sources) and the rest:
+  the others the same without IMR), `csrc` (its Candidates sources), `obs` and `cell` (its words for an observation and
+  for what its caps count) and the rest:
   [admin.md › Each subject's admin part](admin.md#each-subjects-admin-part-subjects-admin).
 
 **Keys.** `subjKey(id, name)` = `reefid-sync-<id>-<name>` (`progress`, `quiz`, `intro`, `intro-offer`, `reset`,
