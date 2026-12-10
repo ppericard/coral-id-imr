@@ -1,70 +1,101 @@
 #!/usr/bin/env node
-// The fish photos tests/bracket.test.js plays, pinned (tests/fixtures-bracket-fish.json). Its runs on the fish (and on the
-// sea slugs, which play the fish world) draw their photos among the twelve fish units the made-up player has met, and a
-// bot's refill of the candidate photos (fish-game.json) adds photos to them: the draw among a unit's photos then moves
-// every later random number, and the one seed the test reads (rule L11: one look) lands elsewhere (main red at 328ca221,
-// the baseline's Again on the fish at -0.027 for -0.071 the commit before, with no change of code). The test plays these
-// units' photos as this file holds them, whatever a refill did since; their other units and the world are the live ones.
+// The data tests/bracket.test.js plays, frozen (tests/fixtures/bracket/). Its runs read one seed each (rule L11: one look),
+// and every input of the draw moved them: the photos a refill of the candidate photos adds (main red at 328ca221), a
+// Publish of the curation (main red at 73badabb, the corals' Again after the Porites curation), the units in play and their
+// order. So the test builds its units from a copy of every data file tools/ratedworld.js reads (the photos, the curation,
+// data.json and the course, forms.json, quality.json, picks.json, fish.json, fish-photos.json, fish-game.json), taken here
+// at one commit, and fails on a read of any other file of the repository that is not code. The engine (model.js, core.js)
+// and the units' build (app.js, core.js) stay the live code: a code change is what the test is for.
 //
-//   node tools/bracket_fixture.js [--at REF]  writes the file from this tree's data (fish.json, fish-photos.json,
-//                                             fish-game.json, curation.json), checked equal to REF's (default HEAD),
-//                                             with REF's commit
-//   node tools/bracket_fixture.js --check     says whether the file matches this tree's data (no write)
-// The file holds 57e1f4e's data (git checkout 57e1f4e -- fish-game.json fish-photos.json, then --at 57e1f4e), the last
-// commit on which the test passed on the live data: the state its one look was declared on.
+//   node tools/bracket_fixture.js [--at REF]  writes the fixture from this tree's data, checked equal to REF's (default
+//                                             HEAD), with REF's commit
+//   node tools/bracket_fixture.js --check     says which of the frozen files differ from this tree's (no write)
 //
-// Rebuild it only on purpose (a change of the units' shape the engine reads), and say in the PR what the test then reads.
+// The files: each data file read, gzipped (<file>.gz, its path kept); manifest.json: the commit, each file's SHA-256 (of its
+// text, checked when the test reads it) and the units the test's made-up player has met per world (the corals', the fish's,
+// which the sea slugs' settings play). Which files: those ratedworld reads while it builds the two worlds (dataFrom), so a
+// new data file it reads joins the fixture at the next freeze, and the test refuses it until then.
+//
+// Freeze again only on purpose (a change of the units' shape the engine reads, or new data the test should play), and
+// say in the PR what the test then reads and what its runs print.
 const fs = require('fs'),
   path = require('path'),
+  zlib = require('zlib'),
+  crypto = require('crypto'),
   {spawnSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'),
-  OUT = path.join(ROOT, 'tests', 'fixtures-bracket-fish.json'),
+  DIR = path.join(ROOT, 'tests', 'fixtures', 'bracket'),
+  MANIFEST = path.join(DIR, 'manifest.json'),
   RW = require('./ratedworld.js');
 // The units the test's made-up player has met: the first twelve of the pool (tests/bracket.test.js engine).
 const MET = 12;
-// The fields of a photo the draw and the prediction read; the others (where it comes from, its credit, its licence, its
-// crop) are left out to keep the file small (2.2 MB for 4.9). The test's runs read the same with them and without them
-// (checked when the file was made: the console lines of its "after a miss" tests, word for word; leaving out t, jt and
-// from as well changed them).
-const DROP = ['src', 'a', 'lic', 'bb', 'ar', 'xc', 'rep', 'via', 'xn', 'nd', 'iv', 'ct', 'auto', 'cr'];
-const slim = p => Object.fromEntries(Object.entries(p).filter(([k]) => !DROP.includes(k)));
-
-const DATA = ['fish.json', 'fish-photos.json', 'fish-game.json', 'curation.json'];
+const WORLDS = ['coral', 'fish'];
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const git = a => spawnSync('git', a, {cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28});
-// The commit whose fish data this tree holds: ref (default HEAD), each data file checked equal to the ref's.
-function commitOf(ref) {
-  const sha = git(['rev-parse', '--verify', ref + '^{commit}']).stdout.trim();
-  if (!sha) throw new Error(`no commit ${ref}`);
-  const off = DATA.filter(f => git(['show', `${sha}:${f}`]).stdout !== fs.readFileSync(path.join(ROOT, f), 'utf8'));
-  if (off.length) throw new Error(`this tree's ${off.join(', ')} differ from ${ref}'s: check them out first (git checkout ${ref} -- ${off.join(' ')})`);
-  return sha;
-}
-function build(ref = 'HEAD') {
-  const at = commitOf(ref),
-    U = RW.unitsOf('fish'),
-    W = RW.world(U, 3),
-    {ctx} = RW.engine(U, W, {app: 'truth', seed: 1}),
-    met = ctx.pool().slice(0, MET);
-  return {
-    about: 'the photos of the fish units tests/bracket.test.js plays, pinned so that a refill of the candidate photos moves none of its runs (tools/bracket_fixture.js)',
-    at,
-    met,
-    views: Object.fromEntries(met.map(n => [n, Object.fromEntries(Object.entries(U.views(n)).map(([v, L]) => [v, L.map(slim)]))]))
-  };
-}
-const text = j => '{\n' + Object.entries(j).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}\n';
 
-if (require.main === module) {
-  const i = process.argv.indexOf('--at'),
-    j = build(i > 0 ? process.argv[i + 1] : 'HEAD');
-  if (process.argv.includes('--check')) {
-    const old = JSON.parse(fs.readFileSync(OUT, 'utf8')),
-      same = JSON.stringify(old.met) === JSON.stringify(j.met) && JSON.stringify(old.views) === JSON.stringify(j.views);
-    console.log(same ? 'the pinned photos are this tree\'s' : `the pinned photos (taken on ${old.at.slice(0, 8)}) differ from this tree's`);
-  } else {
-    fs.writeFileSync(OUT, text(j));
-    const n = Object.values(j.views).reduce((t, v) => t + Object.values(v).flat().length, 0);
-    console.log(`${path.relative(ROOT, OUT)}: ${j.met.length} units, ${n} photos, taken on ${j.at.slice(0, 8)}`);
+// The data files ratedworld reads to build the two worlds, with their text, and the units met in each.
+function read() {
+  const files = {};
+  RW.dataFrom(f => JSON.parse((files[f] = fs.readFileSync(path.join(ROOT, f), 'utf8'))));
+  try {
+    const met = {};
+    for (const s of WORLDS) {
+      const U = RW.unitsOf(s),
+        {ctx} = RW.engine(U, RW.world(U, 3), {app: 'truth', seed: 1});
+      met[s] = ctx.pool().slice(0, MET);
+    }
+    return {files, met};
+  } finally {
+    RW.dataFrom(null);
   }
 }
-module.exports = {build, MET};
+// The commit whose data this tree holds: ref (default HEAD), each data file checked equal to the ref's.
+function commitOf(ref, files) {
+  const at = git(['rev-parse', '--verify', ref + '^{commit}']).stdout.trim();
+  if (!at) throw new Error(`no commit ${ref}`);
+  const off = Object.keys(files).filter(f => git(['show', `${at}:${f}`]).stdout !== files[f]);
+  if (off.length) throw new Error(`this tree's ${off.join(', ')} differ from ${ref}'s: check them out first (git checkout ${ref} -- ${off.join(' ')})`);
+  return at;
+}
+function write(ref = 'HEAD') {
+  const {files, met} = read(),
+    at = commitOf(ref, files);
+  fs.rmSync(DIR, {recursive: true, force: true});
+  for (const [f, text] of Object.entries(files)) {
+    const out = path.join(DIR, f + '.gz');
+    fs.mkdirSync(path.dirname(out), {recursive: true});
+    fs.writeFileSync(out, zlib.gzipSync(text, {level: 9}));
+  }
+  const man = {
+    about: 'the data tests/bracket.test.js plays, frozen so that no Publish and no refill of the candidate photos moves its runs (tools/bracket_fixture.js)',
+    at,
+    files: Object.fromEntries(Object.keys(files).sort().map(f => [f, sha(files[f])])),
+    met
+  };
+  fs.writeFileSync(MANIFEST, '{\n' + Object.entries(man).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n}\n');
+  return man;
+}
+function check() {
+  const man = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')),
+    {files, met} = read(),
+    off = [...new Set([...Object.keys(man.files), ...Object.keys(files)])].filter(f => !(f in files) || man.files[f] !== sha(files[f])),
+    moved = WORLDS.filter(s => JSON.stringify(man.met[s]) !== JSON.stringify(met[s]));
+  return {man, off, moved};
+}
+
+if (require.main === module) {
+  if (process.argv.includes('--check')) {
+    const {man, off, moved} = check();
+    console.log(
+      off.length || moved.length
+        ? `the fixture (taken on ${man.at.slice(0, 8)}) differs from this tree: ${[...off, ...moved.map(s => s + "'s units met")].join(', ')}`
+        : "the fixture holds this tree's data"
+    );
+  } else {
+    const i = process.argv.indexOf('--at'),
+      man = write(i > 0 ? process.argv[i + 1] : 'HEAD'),
+      kb = Object.keys(man.files).reduce((t, f) => t + fs.statSync(path.join(DIR, f + '.gz')).size, 0) / 1024;
+    console.log(`${path.relative(ROOT, DIR)}: ${Object.keys(man.files).length} files (${Math.round(kb)} KB gzipped), taken on ${man.at.slice(0, 8)}`);
+  }
+}
+module.exports = {read, check, MET, DIR, MANIFEST};
