@@ -205,3 +205,33 @@ test('replay.js: Spearman on small cases by hand', () => {
   assert.strictEqual(L.spearman([1, 1, 1], [1, 2, 3]), null, 'no spread: nothing');
   assert.ok(Math.abs(L.spearman([1, 2, 3, 4], [1, 3, 2, 4]) - 0.8) < 1e-12);
 });
+
+// The low-coverage study (tools/studies/ree414/lowcov.js; docs/reviews/2026-12-10-ree414-low-coverage.md).
+test('lowcov.js: S over the opened units, and with the inherited part widened, on a made-up device', () => {
+  const LC = require('../tools/studies/ree414/lowcov.js'),
+    s = 'fish',
+    doc = read('fish.json'),
+    gen = C.subjectOf(s).replayed.gen(doc),
+    U = Object.keys(gen).filter(k => k.startsWith('f:')),
+    M = asked(s),
+    cells = L.cellsOf(s, U, M, gen, doc),
+    K = 200,
+    Z = {
+      K,
+      z0: L.normals(K, L.rng(1)),
+      z1: L.normals(K * U.length, L.rng(2)),
+      z2: L.normals(K * U.length, L.rng(3)),
+      z3: L.normals(1, L.rng(4))
+    },
+    R = L.refModel(M, cells, U, [], Z),
+    // a device strong on its 3 opened families, the rest unopened
+    P = {[C.LEVEL]: {st: [M.c, 0.05], ok: 50, ko: 10}, [U[0]]: {st: [1, 0.05]}, [U[1]]: {st: [1, 0.05]}, [U[2]]: {st: [1, 0.05]}};
+  const base = LC.sOf(P, R, U),
+    wide = LC.sOf(P, R, U, {vAdd: 1}),
+    open = LC.sOf(P, R, U, {open: true});
+  assert.strictEqual(base.met, 3);
+  assert.ok(open.S > base.S, 'over the opened units alone, the strong families weigh everything');
+  assert.ok(wide.WS >= base.WS, 'a wider inherited part never narrows the width');
+  assert.ok(wide.WS - base.WS < 2, 'and, drawn unit by unit, it widens it little: the per-unit widening averages out');
+  assert.strictEqual(LC.sOf({[C.LEVEL]: {st: [M.c, 0.05]}}, R, U, {open: true}), null, 'no unit opened: no level on opened units');
+});
