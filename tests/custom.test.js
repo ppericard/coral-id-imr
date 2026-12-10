@@ -193,12 +193,9 @@ test('customChoices: under 4 genera picked, the selection first, topped up from 
   }
 });
 
-// Logged quiz|s… (quiz.js answer), the sheet stores and rates a custom-quiz answer as any photo-quiz answer, with no
-// new script version (rule D4): the sheet's guess_ and the admin's guessOf read |kN at the end and |t anywhere,
-// the mode split keeps quiz.
-test('quiz|s modes: rated like the photo quiz by the sheet (Code.gs guess_) and the admin (core.js guessOf)', () => {
-  const gs = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'Code.gs'), 'utf8'),
-    guess_ = vm.runInNewContext('(' + /const guess_ = (\([\s\S]*?\n\});/.exec(gs)[1].replace(/;$/, '') + ')');
+// Logged quiz|s… (quiz.js answer), the sheet stores and rates a custom-quiz answer as any photo-quiz answer: the sheet
+// and the admin read the mode with core.js modeFlags (guessOf; the game stays quiz).
+test('quiz|s modes: rated like the photo quiz by the sheet and the admin (core.js guessOf)', () => {
   const four = 'A B C D',
     two = 'A B';
   for (const [plain, custom, ch] of [
@@ -212,12 +209,11 @@ test('quiz|s modes: rated like the photo quiz by the sheet (Code.gs guess_) and 
     ['quiz|x', 'quiz|s|x', four],
     ['quiz', 'quiz|s', two]
   ]) {
-    assert.strictEqual(guess_(custom, ch), guess_(plain, ch), custom);
     assert.strictEqual(core.guessOf(custom, ch), core.guessOf(plain, ch), custom);
-    assert.strictEqual(custom.split('|')[0], 'quiz'); // the sheet's per-player modes (readUsers)
+    assert.strictEqual(core.modeFlags(custom).game, 'quiz'); // the sheet's per-player modes (readUsers)
   }
   // ... and its opening hold counts them (only |w is left out).
-  assert.ok(!/\|w(\||$)/.test('quiz|s|c|k3'));
+  assert.ok(!core.modeFlags('quiz|s|c|k3').w);
 });
 
 // "My mix-ups" (quiz.js viewCustom, model.js mixEdges, lookEdges, mixClusters): the genera a player

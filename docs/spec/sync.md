@@ -193,13 +193,16 @@ met earlier in the same send (`newIds_`, which also counts it once against the c
 first 20 characters).
 
 **Mode** is the game: `quiz` the photo quiz, `quiz-duel` the Duel tab, `live` a live game's answer and `wink` a
-surprise card's (below); then the suffixes, in this order (`quiz.js` `answer`): `|s` the custom quiz (right after
+surprise card's (below); then the suffixes, each after a `|`, in this order (`quiz.js` `answer`), read wherever they
+stand by one reader, `core.js` `modeFlags` (`core/mode.js`: `kOf`, `guessOf`, `fmtOf`; the app, the admin, the
+Analyses Worker, the sheet through `CORE_` and the tools; `tests/modeflags.test.js` fails on a pattern on them anywhere
+else): `|s` the custom quiz (right after
 `quiz`, rated as the photo quiz); `|d` a duel slipped into the photo quiz; `|f` a Find the X (the photo tapped in
 `pa`; its format offset `find`, `core.js` `fmtOf`); `|c` a comeback question after a break (its `e` recall-adjusted, counted in the hold); `|w` a question of the
 gentle restart (logged on one day only, left out of the hold); `|h` a photo of the player's reserve (asked by the exam only); `|e` a question whose typed chance came from the typed
 trial (`model.js` `TYPED_TRIAL`; information only, no score or replay reads it); `|kN` the
-number of plausible choices (always last but `|t` and `|x`); `|t` a typed question (the player typed the unit: rated
-with no guess rate, `guess_` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
+number of plausible choices (always last but `|t` and `|x`; the scorer's k and the guess rate 1/k of the sheet's photo Elo, trust test, format fit and hold alike); `|t` a typed question (the player typed the unit: rated
+with no guess rate, `guessOf` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
 empty); `|x` a mastery exam question. `|u`, an ultimate exam question (`quiz.js` `quizUltimate`; before `|kN`),
 is read by `core.js` `fmtOf` as its own format `ultimate` (a typed one reads `typed`). What each mode counts: [quiz.md](quiz.md#what-each-mode-counts).
 
@@ -554,6 +557,16 @@ click confirms when answers are unsent), so the next player starts empty and lef
 else's account.
 
 ## Saving and loading
+
+**One merge table.** How each saved key merges when two records of one person meet is one table, `core.js`
+`SAVED_MERGE` (`savedRule`, `savedJoin`), read by the devices' merge at a sync (`sync.js` `mergeSavedIn`), a sign-in
+to a known account (`signIn`) and the admin's merge of two accounts (`mergeUsers`): the achievements (both records:
+every achievement with its earliest date, the best run, the feats), the leaderboard choice (the newer by its time), the
+notices told, the first-launch records and the surprise cards met give one result on every path; where accounts and
+devices differ (the progress: different answers added up, or one history merged three ways; the quiz settings; the
+rules version) the table names each path's rule and why. `tests/savedmerge.test.js` fails when a key the app saves has
+no rule (REE-426; Pierre, 2026-12-10). The achievements merge on every path as the devices always have (`mergeAch`
+with `ACH_V`); how a merge treats records of other versions is a separate part (branch `claude/ach-versions-in-merge`).
 
 **Devices on one account.** Every change triggers a pull, a three-way merge (against `SYNC.base`), then a send. The app
 also pulls and merges, without writing, on start-up, when it comes back to the screen (30 s throttle) and when back

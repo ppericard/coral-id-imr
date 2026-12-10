@@ -1154,7 +1154,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     // An ultimate exam question (quizUltimate), on the Quiz page only.
     uq = ULTQ === target && cur === 'quiz' && ultRun();
   ULTQ = null;
-  // The mode's suffixes (docs/spec/sync.md "Mode"), the sheet reading |kN at the end:
+  // The mode's suffixes (docs/spec/sync.md "Mode"), read wherever they stand by core.js modeFlags (the app, the admin,
+  // the sheet):
   // |x: a mastery exam question (never |kN: an exam has every trap);
   // |kN: a photo-quiz question with fewer than 4 choices ("Again: A or B?"), rated as N choices;
   // |d: a duel slipped into the photo quiz (CONTRAST);
@@ -1171,7 +1172,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     (warm ? '|c' : '') +
     // |h: a photo of this player's reserve shown (core.js reserveOf: only the mastery exam asks them, so …|h|x), so the
     // transfer can be measured at the exam from the log, which keeps which answers were on reserved photos whatever the
-    // photos in play later; before |kN, which the sheet reads at the end. Counted like any answer.
+    // photos in play later; before |kN. Counted like any answer.
     (ph.some(p => p && p.ho) ? '|h' : '') +
     // |sc, |so: a species asked by its scientific name with choices, shown with its common name underneath (sc) or alone
     // (so) (SCIQ, app.js sciShow); information only, before |kN.
@@ -1182,7 +1183,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     // |u: an ultimate exam question (quizUltimate; core.js fmtOf 'ultimate'), before |kN, counted like any answer.
     (uq ? '|u' : '') +
     (k < (photoQuiz(cur) ? 4 : nc) ? '|k' + k : '') +
-    // |t: a typed question (TYPED), never with |kN; the sheet rates it with no guess rate (Code.gs guess_). Its
+    // |t: a typed question (TYPED), never with |kN; rated with no guess rate (core.js guessOf 0). Its
     // answer a is the genus read ('' for "I don't know"), the raw text goes in ty; it offered no choices (ch empty).
     (tq ? '|t' : '') +
     (exq ? '|x' : '');
@@ -1587,7 +1588,7 @@ const WINKS = {}; // subject id -> the winks shown in this visit (kept if the st
 const WINKK = () => sKey('wink'); // reefid-sync-fish-wink (core.js subjKey): travels with the player
 const winkSeen = () => ({...(store.get(WINKK(), null) || {}), ...(WINKS[SUBJ.id] || {})});
 // The winks shown on another device of the account (sync.js mergeSubject): the union, the earlier count kept (core.js
-// winkUnion).
+// SAVED_MERGE wink, winkUnion).
 function winkMerge(v) {
   let r;
   try {
@@ -1596,7 +1597,7 @@ function winkMerge(v) {
     return;
   }
   const s = store.get(WINKK(), null) || {},
-    m = winkUnion(s, r);
+    m = savedJoin(WINKK(), s, r);
   if (JSON.stringify(m) !== JSON.stringify(winkUnion(s))) store.set(WINKK(), m);
 }
 // Due from its answer count (winkAt) and winkGap answers after the last one shown, counted on the answer clock (model.js

@@ -153,7 +153,9 @@ one page to see, sort and manage the players, names joined to the anonymous stat
   shows the player's groups as chips (below), and
   **Manage**: leaderboard **Hide** / **Show** (an admin's hide the player's syncs never undo), **Merge into** another
   name (progress merged in the browser with `core.js` `mergeUsers`, then `userMerge` relabels answers and reports and
-  deletes the old name) and **Delete…** (two named choices, no default: **Delete everything**, or
+  deletes the old name; every saved key by its rule in `core.js` `SAVED_MERGE`, the table the devices' merges read too:
+  both accounts' achievements kept, with the earliest date and the best run, and the newer leaderboard choice by its
+  time; REE-426, Pierre 2026-12-10) and **Delete…** (two named choices, no default: **Delete everything**, or
   **Delete, keep answers anonymously** as `~deleted <id>`, pooled photo statistics only; `uDel`); both confirm.
 - **The starting answer**: the bar ends with each subject's starting answer (`admin.js` `startBlock`): the first-launch
   answer in force and its history (date, answer, how given), and **Change…**: the subject's answers, then Change /

@@ -740,17 +740,13 @@ function paintBoard(B, S = boardSubj()) {
 const ACHK = 'reefid-sync-ach';
 // Two records of one player (another device, or this device before signing in): every achievement kept with its
 // earliest date, the best run kept; the current run stays this device's; an achievement taken back (A._gone, achRecheck)
-// never comes back from a copy earned before (core.js mergeAch).
-// Version of the record (ACH_V): a record older than the last full recount brings its feats (best run, corallites, hard
-// photo) but not its achievements, counted on older rules (core.js mergeAch), so a device not updated yet never brings
-// back one the recount took away. Raising it recounts every subject, silently (achMigrate; docs/FISH_PATH.md for the
-// fish achievements on the global score).
-const ACH_V = 3;
+// never comes back from a copy earned before (core.js SAVED_MERGE ach, mergeAch: the rule every merge of two records
+// reads, two accounts merged in the admin included). The record's version, ACH_V, is core.js's (achMigrate).
 function achMerge(json) {
   try {
     const ra = JSON.parse(json || 'null');
     if (!ra || typeof ra !== 'object') return;
-    store.set(ACHK, mergeAch(store.get(ACHK, {}) || {}, ra, ACH_V));
+    store.set(ACHK, savedJoin(ACHK, store.get(ACHK, {}) || {}, ra));
   } catch (e) {}
 }
 // A learned mark taken away by a recalculation (model.js mxRecalc, MXL): the achievements resting on genera learned

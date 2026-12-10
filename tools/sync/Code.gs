@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 284 (2026-12-10). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 286 (2026-12-10). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 284;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 286;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -887,7 +887,7 @@ function hold_(name, since, pt, light, sid){
   const who = lc_(name), all = subjRows_(sid || CORE_.replaySubject()), nRead = ROWS_LAST_ || nAll;  // the tab's rows as read, every subject's
   let h = 0;
   const rows = all
-    .filter(r => lc_(r[0]) === who && !/\|w(\||$)/.test(String(r[5])))
+    .filter(r => lc_(r[0]) === who && !CORE_.modeFlags(r[5]).w)
     .map(r => [new Date(r[1]).getTime() || 0, Number(r[4]) ? 1 : 0, CORE_.holdE(Number(r[8]) || 0, String(r[5]), r[11], r[SC_COL]), String(r[7])])  // Expected with its format offset (core.js holdE; the tab's Mode, Choices, Scoring)
     .filter(r => r[0] > since)
     .sort((a, b) => a[0] - b[0]);  // stable: answers logged with the same time keep the sheet's order
@@ -1531,23 +1531,13 @@ const PLAYER0 = -1;
 // How fast a genus's offset moves (core.js GENUS_K, in step): 0.2-0.4 beat the photo-only Elo on the real answer log,
 // 0.8 is too fast (docs/LEARNING.md "Hierarchical photo Elo").
 const GENUS_K = 0.4;
-// A photo-quiz question logged without its number of choices but with fewer than 4 in the Choices column (the old
-// "Again: A or B?" rows) is rated with its real guess rate, 1 / choices; a typed answer (|t) has none, 0. core.js
-// guessOf in step.
-const guess_ = (mode, choices) => {
-  if (/\|t(\||$)/.test(mode)) return 0;
-  const kq = /\|k(\d)$/.exec(mode); if (kq) return 1 / Number(kq[1]);
-  if (mode.indexOf('quiz-duel') === 0) return 0.5;
-  const n = String(choices || '').split(/\s+/).filter(Boolean).length;
-  return n >= 2 && n < 4 ? 1 / n : 0.25;
-};
 // A player's trust counters [answers, right, sum of guess rates, sum of their variances], one answer added (kept per
 // player in the pooled stats' snapshot, statsFold_), and whether they make the player trusted (TRUST).
 const trustAdd_ = (t, ok, g) => { t[0]++; t[1] += ok; t[2] += g; t[3] += g * (1 - g); return t; };
 const trustOk_ = t => !!t && t[0] >= TRUST.N && (t[1] - t[2]) / Math.sqrt(t[3]) >= TRUST.Z;
 function trusted_(rows){  // rows: [who, right 0|1, mode, anonymous, choices]
   const T = Object.create(null), out = Object.create(null);  // keyed by names, no inherited entry
-  rows.forEach(([w, ok, m, an, ch]) => trustAdd_(T[w] = T[w] || [0, 0, 0, 0, an], ok, guess_(m, ch)));
+  rows.forEach(([w, ok, m, an, ch]) => trustAdd_(T[w] = T[w] || [0, 0, 0, 0, an], ok, CORE_.guessOf(m, ch)));
   Object.keys(T).forEach(w => { out[w] = trustOk_(T[w]); });
   return out;
 }
@@ -1591,7 +1581,7 @@ function statsStep_(S, m, tr, ex, idx){
   let pk = true;
   try { pk = !tr || photoCheck_(idx, S.sid, sg, fs) !== 'other'; } catch (e) {}  // a check that fails flags nothing
   if (!pk) S.skip.photos++;
-  const P = S.P, PG = S.PG, sig = x => 1 / (1 + Math.exp(-x)), g = guess_(mode, ch), ra = S.R[w] = S.R[w] || [PLAYER0, 0];
+  const P = S.P, PG = S.PG, sig = x => 1 / (1 + Math.exp(-x)), g = CORE_.guessOf(mode, ch), ra = S.R[w] = S.R[w] || [PLAYER0, 0];
   // Only an answer that rates (rt) makes a genus offset and gives its photos their genus (PG,
   // the served difficulty's offset); any other names a photo's genus only while no rating answer has (a photo nobody
   // rated, served at weight 0), so a left-out or flagged answer moves no photo difficulty and adds no offset.
@@ -1889,13 +1879,13 @@ function statsFold_(o){
     if (S.c < last) break;  // the next run goes on
     // Every row read: each pending player's trust on their whole log (settled counters, then their pending rows in order).
     const L = S.pend.sort(statsOrder_), T2 = nul_();
-    L.forEach(m => trustAdd_(T2[m[2]] = T2[m[2]] || (S.T[m[2]] || [0, 0, 0, 0]).slice(), m[5], guess_(m[6], m[9])));
+    L.forEach(m => trustAdd_(T2[m[2]] = T2[m[2]] || (S.T[m[2]] || [0, 0, 0, 0]).slice(), m[5], CORE_.guessOf(m[6], m[9])));
     tr = x => trustOk_(T2[x]) && !sx.has(x);
     if (Object.keys(T2).some(x => x in S.U && !!S.U[x] !== tr(x))) { S = reset('trust changed'); if (more()) continue; break; }
     const H = Math.max(S.h === null ? -Infinity : S.h, now - STATS.LAG);
     while (settled < L.length && L[settled][1] < H) {
       const m = L[settled++], x = m[2];
-      trustAdd_(S.T[x] = S.T[x] || [0, 0, 0, 0], m[5], guess_(m[6], m[9]));
+      trustAdd_(S.T[x] = S.T[x] || [0, 0, 0, 0], m[5], CORE_.guessOf(m[6], m[9]));
       S.U[x] = tr(x) ? 1 : 0;
       statsStep_(S, m, tr(x), sx.has(x), idx);
     }
@@ -5054,7 +5044,7 @@ function usersDo_(p, who){
   const days = Object.create(null), mixes = Object.create(null), last50 = Object.create(null), all = answerLog_();
   all.filter(replayed_).forEach(r => {
     const u = by[lc_(r[0])]; if (!u) { const a = arch[lc_(r[0])]; if (a) a.answers++; return; }
-    const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = String(r[5]).split('|')[0] || '?', k = lc_(u.name);
+    const t = new Date(r[1]).getTime() || 0, ok = Number(r[4]) ? 1 : 0, mode = CORE_.modeFlags(r[5]).game || '?', k = lc_(u.name);
     u.answers++; u.right += ok; if (t && (!u.first || t < u.first)) u.first = t; if (t > u.last) u.last = t;
     (days[k] = days[k] || {})[Utilities.formatDate ? Utilities.formatDate(new Date(t), 'GMT+8', 'yyyy-MM-dd') : new Date(t + 8 * 36e5).toISOString().slice(0, 10)] = 1;
     const md = u.modes[mode] = u.modes[mode] || [0, 0]; md[0]++; md[1] += ok;
@@ -10121,10 +10111,14 @@ const CORE_ = (function () { const module = {exports: {}};
   }
 
   // Two accounts of one person merged in the admin (user management): A = the name that goes away, B = the
-  // name kept, both as saved by the app (progData: localStorage key -> string). Their answers are different answers, so
-  // counts add up (ok, ko, mix-ups, offers, photos seen), milestones are kept if either has them, and the per-genus model
-  // (ability th, knowledge L, recent results h...) comes from whichever account answered that genus more. Settings are
-  // B's; bonus genera unlocked or on (bon) on either stay so. Returns B's data with the merged progress.
+  // name kept, both as saved by the app (progData: localStorage key -> string). Every saved key merges by its rule in
+  // SAVED_MERGE, the table the devices' merges read too (sync.js mergeSaved, signIn): the achievements of both accounts,
+  // the newer leaderboard choice, the notices told, the first-launch records (so the replay after the merge applies each
+  // account's answers' priors at their times) and the surprise cards met on either. Their answers are different answers,
+  // so counts add up (ok, ko, mix-ups, offers, photos seen), milestones are kept if either has them, and the per-genus
+  // model (ability th, knowledge L, recent results h...) comes from whichever account answered that genus more
+  // (mergeUserP). Display settings are B's (A's where B has none); bonus genera unlocked or on (bon) on either stay so
+  // (quizUnion). Returns B's data with the merged records.
   // Each subject's progress and quiz settings are merged on their own (SUBJECTS: reefid-sync-<id>-progress, -quiz): a
   // subject neither account played stays out of the result; its opt-in sets (optin) on either stay on.
   function mergeUsers(A, B) {
@@ -10137,48 +10131,24 @@ const CORE_ = (function () { const module = {exports: {}};
         return null;
       }
     };
-    const out = {...A, ...B};
-    SUBJECTS.forEach((S, i) => {
-      // The subject's first-launch record: the union of both accounts' histories (startUnion), so the
-      // replay after the merge applies each account's answers' priors at their times.
-      const sk = startKey(S.id),
-        sa = J(A, sk),
-        sb = J(B, sk);
-      if (sa || sb) out[sk] = JSON.stringify(startUnion(sa, sb));
-      const pk = subjKey(S.id, 'progress'),
-        qk = subjKey(S.id, 'quiz');
-      if (!i || pk in A || pk in B) out[pk] = JSON.stringify(mergeUserP(J(A, pk) || {}, J(B, pk) || {}));
-      // The surprise cards met on either account: met once, never shown again.
-      const wk = subjKey(S.id, 'wink'),
-        wa = J(A, wk),
-        wb = J(B, wk);
-      if (wa || wb) out[wk] = JSON.stringify(winkUnion(wa, wb));
-      const qa = J(A, qk),
-        qb = J(B, qk);
-      if (qa || qb) {
-        const q = {...(qa || {}), ...(qb || {}), bu: Math.max((qa || {}).bu || 0, (qb || {}).bu || 0)};
-        S.optin.forEach(k => {
-          if ((qa || {})[k] || (qb || {})[k]) q[k] = true;
-          // A What I learn row turned off (k + 'O') stays off only where both accounts have it off (or only one played the
-          // subject): on either stays on, a row on by default included.
-          if (q[k] || (qa && qb && !(qa[k + 'O'] && qb[k + 'O']))) delete q[k + 'O'];
-          // An offer declined on either account is not made more often for the merge: the larger "Not now" count.
-          const n = Math.max((qa || {})[k + 'N'] || 0, (qb || {})[k + 'N'] || 0);
-          if (n) q[k + 'N'] = n;
-        });
-        out[qk] = JSON.stringify(q);
+    const out = {...A, ...B},
+      // (the first subject's progress always: the corals always run)
+      keys = new Set([...Object.keys(A), ...Object.keys(B), subjKey(SUBJECTS[0].id, 'progress')]);
+    keys.forEach(k => {
+      const r = savedRule(k);
+      if (!r) return;
+      const a = J(A, k),
+        b = J(B, k);
+      // The account kept is the record merged into (mine), as this device's is at a sync.
+      if (r.join) {
+        if (a !== null || b !== null) out[k] = JSON.stringify(r.join(b, a));
+        return;
       }
-      // The rules version the progress was replayed with (sync.js RVK): the merged record is no replay of the two logs
-      // together, so it has none, and every device of the account asks for the replay of both histories in time order
-      // (the sheet relabels the answers; a merged model of 20 older right answers and 10 newer misses would keep pg 0.96
-      // for good). Nor the structure stamp it was replayed with (sync.js stKey), for the same reason.
-      delete out[subjKey(S.id, 'rv')];
-      delete out[subjKey(S.id, 'st')];
+      if (!r.accounts) return;
+      const v = r.accounts(b, a, r.S);
+      if (v === undefined) delete out[k];
+      else out[k] = JSON.stringify(v);
     });
-    // The one-time notices told on either account (TOLD): told once, never shown again for the merge.
-    const ta = J(A, TOLD.KEY),
-      tb = J(B, TOLD.KEY);
-    if (ta || tb) out[TOLD.KEY] = JSON.stringify(toldUnion(ta, tb));
     return out;
   }
   // The one-time notices a player has seen, on any device of the account (so a device holding an old copy of the account
@@ -10206,6 +10176,118 @@ const CORE_ = (function () { const module = {exports: {}};
       });
     });
     return out;
+  }
+  // How each saved key of a player merges when two records of one person meet (the sheet's Data: the reefid-sync keys,
+  // KEYS.SYNC): two devices of one account at a sync (sync.js mergeSaved), this device's records at a sign-in to a known
+  // account (sync.js signIn), two accounts merged in the admin (mergeUsers). One table, read by the three (Pierre,
+  // 2026-12-10 06:39: one module per rule, never a copy; 06:57, REE-426: «oui, corrige la fusion pour garder les succès
+  // des deux»). A key is global (reefid-sync-<name>: global) or a subject's (reefid-sync-<subject>-<name>, subjKey:
+  // subject). Each rule:
+  // - join(mine, other): the merged value of two parsed records, either possibly null. mine is the record merged into
+  //   (this device's at a sync; the account's at a sign-in; the account kept, B, in mergeUsers), other the one coming in.
+  //   Every path that merges the key calls it (savedJoin), so the three give one result.
+  // - mine: the record merged into keeps its own value (A's only where B has none, in mergeUsers): a display setting.
+  // - accounts(mine, other, S) / devices: where two accounts and two devices merge a key differently, each path's rule and
+  //   why (rule S1: a named difference). accounts returns the merged value, undefined to leave the key out; devices names
+  //   the device paths' own code.
+  // tests/savedmerge.test.js fails when a key the app saves has no rule here.
+  const tOf = x => (isObj(x) && Number(x.t)) || 0,
+    // An absent side (null, undefined) always gives way to a present choice, a bare legacy 0 or 1 included (a 0 merged
+    // into nothing must stay 0: progress.js boardOn reads an absent choice as on). Codex review #1873.
+    newestT = (m, o) => (m == null ? o : o == null ? m : tOf(o) > tOf(m) ? o : m),
+    MINE = {mine: true},
+    NO_REPLAY = {
+      accounts: () => undefined,
+      devices: 'set when a replay is adopted (sync.js mergeSubject, replayAdopt)',
+      why: 'the merged record of two accounts is no replay of the two logs together'
+    },
+    NOT_YET = 'two accounts: not merged yet, the account kept keeps its own';
+  const SAVED_MERGE = {
+    global: {
+      // The achievements: the device's merge (progress.js achMerge) as it is, on every path: both records, every
+      // achievement with its earliest date, the best run, the feats (mergeAch; a record of another version than ACH_V
+      // brings its feats only). How a merge treats records of other versions is its own part (REE-426 follow-up, branch
+      // claude/ach-versions-in-merge; rule W27 after Codex review #1873).
+      ach: {join: (m, o) => mergeAch(isObj(m) ? JSON.parse(JSON.stringify(m)) : {}, o, ACH_V)},
+      // The leaderboard choice ({v, t}, progress.js BOARD; a bare 0 or 1 the older form): the newer by its time t; on the
+      // same time, mine; an absent side gives way to the other.
+      board: {join: newestT},
+      // The one-time notices told (TOLD): the union.
+      told: {join: (m, o) => toldUnion(m, o)},
+      // The subject on screen and the display settings: the record merged into keeps its own.
+      subject: MINE,
+      theme: MINE,
+      size: MINE,
+      settings: MINE,
+      palette: MINE,
+      cvd: MINE,
+      order: MINE,
+      pview: MINE,
+      gview: MINE,
+      cmpview: MINE,
+      lkswiped: MINE
+    },
+    subject: {
+      // The first-launch record: the union of both histories (startUnion).
+      start: {join: (m, o) => startUnion(m, o)},
+      // The surprise cards met: the union, the earlier count kept (winkUnion).
+      wink: {join: (m, o) => winkUnion(m, o)},
+      // The progress. Two accounts: different answers, so counts add up and the busier account's model wins per genus
+      // (mergeUserP). Two devices: one history seen twice, so a three-way merge on the last record both shared (R + P - B:
+      // mergeProgress, sync.js mergeSubject and signIn), which needs that shared record.
+      progress: {
+        accounts: (m, o) => mergeUserP(o || {}, m || {}),
+        devices: 'three-way on the record both last shared (mergeProgress)',
+        why: "two accounts' answers are different answers; two devices' are one history"
+      },
+      // The quiz settings. Two accounts: quizUnion. Two devices: per opt-in the newer choice by its time, after the progress
+      // reset's check (sync.js mergeSubject).
+      quiz: {
+        accounts: (m, o, S) => (m || o ? quizUnion(o, m, S) : undefined),
+        devices: 'per opt-in the newer choice by its time, after the reset check (sync.js mergeSubject)',
+        why: "one account's devices make one sequence of choices; two accounts' choices were made apart"
+      },
+      // The rules version the progress was replayed with (sync.js RVK) and its structure stamp (stKey). Two accounts:
+      // none, so every device of the account asks for the replay of both histories in time order (the sheet relabels the
+      // answers; a merged model of 20 older right answers and 10 newer misses would keep pg 0.96 for good).
+      rv: NO_REPLAY,
+      st: NO_REPLAY,
+      // The progress reset's time, the first-meeting cards and their offer, the custom quiz's selection.
+      reset: {...MINE, devices: 'the newer reset decides which progress stays (sync.js mergeSubject)', why: NOT_YET},
+      intro: {...MINE, devices: 'the cards seen on either (model.js introMerge)', why: NOT_YET},
+      'intro-offer': {...MINE, devices: 'the newer offer (model.js introMerge)', why: NOT_YET},
+      custom: {...MINE, devices: 'the newer selection by its time (sync.js mergeSavedIn)', why: NOT_YET}
+    }
+  };
+  // The rule of saved key k (SAVED_MERGE), with its subject S (null for a global key); null for a key without one.
+  function savedRule(k) {
+    if (typeof k !== 'string' || !k.startsWith(KEYS.SYNC)) return null;
+    const n = k.slice(KEYS.SYNC.length),
+      S = SUBJECTS.find(x => n.startsWith(x.id + '-')) || null,
+      T = S ? SAVED_MERGE.subject : SAVED_MERGE.global,
+      name = S ? n.slice(S.id.length + 1) : n;
+    return Object.prototype.hasOwnProperty.call(T, name) ? {...T[name], S} : null;
+  }
+  // Two parsed records of saved key k merged by its join (SAVED_MERGE): mine, the record merged into; other, the one
+  // coming in. A key without a join keeps mine.
+  function savedJoin(k, mine, other) {
+    const r = savedRule(k);
+    return r && r.join ? r.join(mine, other) : mine;
+  }
+  // One subject S's quiz settings of two accounts (SAVED_MERGE quiz): qa = the account that goes away, qb = the one kept.
+  // qb's settings, the larger bu; an opt-in set (optin) on either stays on; a What I learn row turned off (k + 'O') stays
+  // off only where both accounts have it off (or only one played the subject): on either stays on, a row on by default
+  // included (tests/namesrows.test.js). An offer declined on either account is not made more often for the merge: the
+  // larger "Not now" count.
+  function quizUnion(qa, qb, S) {
+    const q = {...(qa || {}), ...(qb || {}), bu: Math.max((qa || {}).bu || 0, (qb || {}).bu || 0)};
+    S.optin.forEach(k => {
+      if ((qa || {})[k] || (qb || {})[k]) q[k] = true;
+      if (q[k] || (qa && qb && !(qa[k + 'O'] && qb[k + 'O']))) delete q[k + 'O'];
+      const n = Math.max((qa || {})[k + 'N'] || 0, (qb || {})[k + 'N'] || 0);
+      if (n) q[k + 'N'] = n;
+    });
+    return q;
   }
   // A part of the slate opened by choice (app.js UNITS opens: fish circle 3; docs/FISH_PATH.md): a "no" keeps its units
   // closed, and the player can still open them later. From the subject's quiz settings q and the part's key k. o: met
@@ -10292,51 +10374,99 @@ const CORE_ = (function () { const module = {exports: {}};
     return P;
   }
 
-  // Who rates the photos and the confusions, as tools/sync/Code.gs trusted_: players, devices that never signed in
-  // included, with TRUST.N answers or more and a right rate clearly above chance (one-sided z of at least TRUST.Z
-  // against each question's guess rate).
-  const TRUST = {N: 10, Z: 1.645}; // answers per player, not per photo
-  // As Code.gs guess_: without |kN, a photo-quiz question with 2 or 3 genera in its choices (readAnswers row index 10) is
-  // rated with 1 / choices ("Again: A or B?", logged as plain "quiz" in the oldest rows).
-  // A typed answer (|t: the player types the name instead of picking a choice) has no guess rate: nothing to pick from,
-  // so the expected success has no 1/k floor (model.js TYPED.k).
-  const TYPED_RE = /\|t(\||$)/;
-  const guessOf = (mode, choices) => {
-    if (TYPED_RE.test(mode)) return 0;
-    const kq = /\|k(\d)$/.exec(mode);
-    if (kq) return 1 / Number(kq[1]);
-    if (mode.indexOf('quiz-duel') === 0) return 0.5;
+  // An answer's mode (docs/spec/sync.md "Mode"): the game (quiz, quiz-duel, live, wink...), then its flags, each after
+  // a | (quiz.js answer writes them). The one reader of the flags: the guess rate, the plausible choices, the format,
+  // the hold, the exam and every other reader of a mode, in the app, the admin, the sheet (Code.gs through CORE_), the
+  // Analyses Worker and the tools, ask modeFlags or a reader built on it, whatever order the flags come in.
+  // tests/modeflags.test.js fails on a pattern on the flags written anywhere else. The flags: s the custom quiz, d a
+  // duel slipped into the photo quiz, f a Find the X, c a comeback question, w the old gentle restart, h a photo of the
+  // player's reserve, sc and so a species asked by its scientific name, e the typed trial, u an ultimate exam question,
+  // kN the number of plausible choices (k: N as written, a k0 no app sends included; null without), t a typed question, x a mastery exam question. duel: the Duel
+  // tab (the game quiz-duel). An unknown flag is ignored. The result is shared and frozen: read it, never change it.
+  const MODE_FLAGS = ['s', 'd', 'f', 'c', 'w', 'h', 'sc', 'so', 'e', 'u', 't', 'x'];
+  const MODE_SEEN = new Map(); // mode -> its flags: few distinct modes, read on every row of a log
+  function modeFlags(mode) {
+    const m = mode == null ? '' : String(mode),
+      hit = MODE_SEEN.get(m);
+    if (hit) return hit;
+    const [game, ...fl] = m.split('|'),
+      o = {game, k: null, duel: game.indexOf('quiz-duel') === 0};
+    MODE_FLAGS.forEach(f => (o[f] = false));
+    fl.forEach(x => {
+      const kq = /^k(\d+)$/.exec(x);
+      if (kq) o.k = Number(kq[1]);
+      else if (MODE_FLAGS.includes(x)) o[x] = true;
+    });
+    if (MODE_SEEN.size > 1000) MODE_SEEN.clear();
+    MODE_SEEN.set(m, Object.freeze(o));
+    return MODE_SEEN.get(m);
+  }
+  // The readers below take a mode read before from MODE_SEEN without a call (a reader runs on every offer of a question:
+  // tools/answercost.js counts the calls an answer makes), and call modeFlags on a mode new to it.
+  // Whether an answer was typed (|t): the old name of modeFlags(m).t, a regex's test, kept for the frozen studies
+  // (tools/studies) that call it; new code reads modeFlags.
+  const TYPED_RE = Object.freeze({test: m => modeFlags(m).t});
+  // Number of choices as the app scored an answer, from its log row: a typed answer (|t, quiz.js answer) none to guess
+  // from (Infinity, model.js TYPED.k: no 1/k floor), |kN in the mode (the plausible choices, logged when fewer than the
+  // buttons), a duel (the Duel tab, |d) 2, else the units offered (choices, space-separated: 2-3, "Again: A or B?" logged
+  // as plain quiz in the oldest rows), else 4.
+  const kOf = (mode, choices) => {
+    const f = MODE_SEEN.get(mode == null ? '' : String(mode)) || modeFlags(mode);
+    if (f.t) return Infinity;
+    if (f.k !== null) return f.k;
+    if (f.duel || f.d) return 2;
     const n = String(choices || '')
       .split(/\s+/)
       .filter(Boolean).length;
-    return n >= 2 && n < 4 ? 1 / n : 0.25;
+    return n >= 2 && n < 4 ? n : 4;
   };
-  // Question formats (analysis.js FORMATS, whose fmtOf this is: tests/analysis.test.js checks both agree), from the mode
-  // quiz.js logs and the number of choices shown: typed (|t), the Duel tab (quiz-duel…), a look-alike duel in the quiz
-  // (|d), a Find the X (|f: one name, four photos; its own offset, the one its photo is aimed with, quiz.js planFind),
-  // an ultimate exam question (|u: its photos in a band of their own, so its own offset;
-  // docs/decisions/2026-12-03-ultimate-exam-core.md), a mastery exam question (|x), "Again: A or B?" (2 choices), 4 shown
-  // of which 3 or 2 plausible (|k3, |k2), 4 plausible.
+  // The guess rate of an answer (the floor of its expected success, 1 / k): the photo Elo, the trust test, the format
+  // fit and the hold (Code.gs statsStep_, trusted_, fmtPoint, holdE) and the scorer (kOf) read the same k. A typed
+  // answer has none, 0: nothing to pick from.
+  const guessOf = (mode, choices) => {
+    const k = kOf(mode, choices);
+    return isFinite(k) ? 1 / k : 0;
+  };
+  // Question formats (analysis.js FORMATS names them), from the mode quiz.js logs and the number of choices shown: typed
+  // (|t), the Duel tab (quiz-duel…), a look-alike duel in the quiz (|d), a Find the X (|f: one name, four photos; its own
+  // offset, the one its photo is aimed with, quiz.js planFind), an ultimate exam question (|u: its photos in a band of
+  // their own, so its own offset; docs/decisions/2026-12-03-ultimate-exam-core.md), a mastery exam question (|x), "Again:
+  // A or B?" (2 choices), 4 shown of which 3 or 2 plausible (|k3, |k2), 4 plausible.
   function fmtOf(m, nch) {
-    m = String(m || '');
-    if (TYPED_RE.test(m)) return 'typed';
-    if (m.indexOf('quiz-duel') === 0) return 'duel';
-    if (/\|d(\||$)/.test(m)) return 'qduel';
-    if (/\|f(\||$)/.test(m)) return 'find';
-    if (/\|u(\||$)/.test(m)) return 'ultimate';
-    if (/\|x(\||$)/.test(m)) return 'exam';
+    const f = MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m);
+    if (f.t) return 'typed';
+    if (f.duel) return 'duel';
+    if (f.d) return 'qduel';
+    if (f.f) return 'find';
+    if (f.u) return 'ultimate';
+    if (f.x) return 'exam';
     if (nch === 2) return 'again';
-    const k = /\|k(\d)/.exec(m);
-    return k && Number(k[1]) < 4 ? (Number(k[1]) >= 3 ? 'k3' : 'k2') : 'k4';
+    return f.k !== null && f.k < 4 ? (f.k >= 3 ? 'k3' : 'k2') : 'k4';
   }
+  // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
+  // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
+  const findMode = m => (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).f;
   // A 2-choice contrast of a look-alike pair (docs/LEARNING.md "One contrast queue": the Again after a mix-up and the
   // duels slipped into the quiz are one kind of question, the Duel tab's too), from its mode and its number of choices:
   // the formats duel, qduel and again of a quiz answer (fmtOf; a live answer is none). A right one counts for the duel
   // achievement (s.du), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
-  const contrastQ = (m, nch) => /^quiz/.test(String(m || '')) && ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
-  // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
-  // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
-  const findMode = m => /\|f(\||$)/.test(String(m || ''));
+  const contrastQ = (m, nch) =>
+    (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).game.indexOf('quiz') === 0 &&
+    ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
+  // The format cell of an answer for its time (core.js PTIME): the game, fmtOf, the photos shown (1, 2, 3+) and the rank
+  // asked (a fish genus question is slower than a family one).
+  const fmtCell = (m, nch, nph, rk) =>
+    (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).game +
+    ':' +
+    fmtOf(m, nch) +
+    ':' +
+    Math.min(3, nph) +
+    ':' +
+    String(rk || '');
+  // Who rates the photos and the confusions, as tools/sync/Code.gs trusted_: players, devices that never signed in
+  // included, with TRUST.N answers or more and a right rate clearly above chance (one-sided z of at least TRUST.Z
+  // against each question's guess rate).
+  const TRUST = {N: 10, Z: 1.645}; // answers per player, not per photo
   // Per-format offsets (docs/LEARNING.md "Per-format offsets"): each format f gets an offset d_f in logits on the app's
   // log-odds, P(right) = 1/k + (1 - 1/k) sig(ability - difficulty + d_f), the guess rate staying 1/k. Fitted by the
   // sheet (Code.gs stats_, ?stats=1 fmt, served {format: [offset, answers]}) on the trusted answers and their logged e,
@@ -10513,10 +10643,6 @@ const CORE_ = (function () { const module = {exports: {}};
   // photoDiff) as C x (the two terms) x I0 / (I + I0), fading as the photo's rating gathers information I. One code
   // path for every subject.
   const PTIME = {CLIP: 1, FN: 5, V0: 0.3, VN: 20, MIN_P: 5, MIN_N: 500, BMAX: Math.log(3), TAU2: 0.06, E0: 0.1, EM: 10, NE: 10, C: 0.5};
-  // The format cell of an answer for its time: the game (the mode before its first |), fmtOf, the photos shown (1, 2, 3+)
-  // and the rank asked (a fish genus question is slower than a family one).
-  const fmtCell = (m, nch, nph, rk) =>
-    String(m || '').split('|')[0] + ':' + fmtOf(m, nch) + ':' + Math.min(3, nph) + ':' + String(rk || '');
   // An empty state: Z per player {r: their timed right answers as rtAdd keeps times, e: [answers with Enlarged, enlarged]}, F per
   // format cell [sum z, answers], A the fit's sums [n, sum L, sum L^2, sum y, sum L y] (y = z^2) and Q the same per player,
   // P per photo [sum w z / V, sum w / V, sum w (enlarged - rate), sum w, information].
@@ -10562,7 +10688,7 @@ const CORE_ = (function () { const module = {exports: {}};
     const Zp = (T.Z[w] = T.Z[w] || {r: {}, e: [0, 0]}),
       len = fs.length,
       ph = rt ? fs.map(f => (T.P[f] = T.P[f] || [0, 0, 0, 0, 0])) : [],
-      x = rtTenths(sec, TYPED_RE.test(String(m || '')) ? Infinity : 1),
+      x = rtTenths(sec, modeFlags(m).t ? Infinity : 1),
       md = x > 0 ? rtMedian(Zp.r) : null;
     ph.forEach(p => (p[4] += (wt * inf) / (len * len)));
     if (rt && ok && md !== null && zm !== 1) {
@@ -10793,7 +10919,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // One trusted answer added to the pooled pairs (conf: {"A|B": [offered together, mixed up]}, A before B alphabetically):
   // the one rule of core.js confusionOf pair and Code.gs statsStep_ (?stats=1 conf). g the unit shown, a the unit
   // answered, ok right, mode as logged, ch the units offered (space-separated). Each other unit offered beside g: one
-  // offer, and a mix-up when it was answered. A typed miss (TYPED_RE, no choices: the player wrote another unit's name
+  // offer, and a mix-up when it was answered. A typed miss (modeFlags t, no choices: the player wrote another unit's name
   // from memory) is an unprompted mix-up: the pair counts as offered once and mixed up, as a player's own record counts a
   // mix-up with no offer (pairConf); decision: docs/decisions/2026-11-18-typed-answers-rest.md. "I don't know" ('') and a
   // right typed answer add nothing: no pair was in play.
@@ -10809,7 +10935,7 @@ const CORE_ = (function () { const module = {exports: {}};
       .split(/\s+/)
       .filter(x => x && x !== g);
     if (L.length) L.forEach(x => inc(x, !ok && a === x));
-    else if (!ok && a && a !== g && TYPED_RE.test(String(mode || ''))) inc(a, true);
+    else if (!ok && a && a !== g && modeFlags(mode).t) inc(a, true);
   }
   // Confusions between genera: from the answer log rows (as eloOf; row[10] = the genera offered, space-separated).
   // pair["A|B"] (A before B alphabetically) = [offered together, mixed up], the pooled pairs the game plays with
@@ -12242,10 +12368,16 @@ const CORE_ = (function () { const module = {exports: {}};
     A._thx = [...thx, ...ids.filter(id => !thx.includes(id))].slice(-LIST_MAX._thx);
     A._thxAt = Math.max(now, typeof A._thxAt === 'number' ? A._thxAt : 0);
   }
-  // Two achievement records of one player (progress.js achMerge: another device's, the sheet's, this device's before
-  // signing in): every achievement with its earliest date, the best run kept; the current run (_run) stays A's. A record of
-  // another version than v (progress.js ACH_V: counted on older rules) brings its feats (keys starting with _) but not its
-  // achievements. Removals (_gone) join, the latest per id; an achievement dated at or before its removal, on either side,
+  // Version of the achievement record (progress.js achMigrate): a record older than the last full recount brings its
+  // feats (best run, corallites, hard photo) but not its achievements, counted on older rules (mergeAch), so a device not
+  // updated yet never brings back one the recount took away. Raising it recounts every subject, silently (docs/FISH_PATH.md
+  // for the fish achievements on the global score). Here, beside mergeAch, so every merge of two records reads one value
+  // (merge.js SAVED_MERGE: two devices, a sign-in, two accounts).
+  const ACH_V = 3;
+  // Two achievement records of one player (merge.js SAVED_MERGE ach: another device's, the sheet's, this device's before
+  // signing in, the other account's in an admin merge): every achievement with its earliest date, the best run kept; the
+  // current run (_run) stays A's. A record of another version than v (ACH_V: counted on older rules) brings its feats
+  // (keys starting with _) but not its achievements. Removals (_gone) join, the latest per id; an achievement dated at or before its removal, on either side,
   // is dropped (taken back, it must be earned again). Changes and returns A.
   function mergeAch(A, ra, v) {
     A = A && typeof A === 'object' ? A : {};
@@ -13355,20 +13487,6 @@ const CORE_ = (function () { const module = {exports: {}};
     const e = x => 1 / k + (1 - 1 / k) * R * sigm(x);
     return fam >= 0 ? 1 : Math.min(1, e(th - d) / e(th - d - fam));
   }
-  // Number of choices as the app scored an answer, from its log row: a typed answer (|t, quiz.js answer) none to guess
-  // from (Infinity, model.js TYPED.k: no 1/k floor, as guessOf), |kN in the mode (the plausible choices, logged when
-  // fewer than the buttons), a duel 2, else the genera offered (2-3), else 4.
-  const kOf = (mode, choices) => {
-    if (TYPED_RE.test(String(mode || ''))) return Infinity;
-    const kq = /\|k(\d)/.exec(String(mode || ''));
-    if (kq) return Number(kq[1]);
-    if (/duel|\|d(\||$)/.test(String(mode || ''))) return 2;
-    const n = String(choices || '')
-      .split(/\s+/)
-      .filter(Boolean).length;
-    return n >= 2 && n < 4 ? n : 4;
-  };
-
   // Player ability per unit (s.th), on the photo-difficulty scale: an Elo step after each answer (docs/LEARNING.md
   // "Ability per genus (Elo) and the global level", which gives the answer model, the volatility s.vr and each ELO
   // constant). Here, not in model.js, so the full replay (replayProgress) rebuilds the ability with the app's own step;
@@ -15386,7 +15504,7 @@ const CORE_ = (function () { const module = {exports: {}};
         // yet counted as shown).
         const seen = shownOf(id, pl.P),
           boxed = bxSpecies(t),
-          qual = ok && boxed && bxQualifies(/\|x(\||$)/.test(mode), barOf(s, pl.P, t), fs, seen);
+          qual = ok && boxed && bxQualifies(modeFlags(mode).x, barOf(s, pl.P, t), fs, seen);
         const res = scoreAnswer(pl.P, q);
         if (boxed) bxSet(s, bxStep(s.bx, ok, qual, r[1]));
         if (given && bxSpecies(c)) bxSet(pl.P[c], bxStep(pl.P[c].bx, false, false, r[1]));
@@ -16465,6 +16583,7 @@ const CORE_ = (function () { const module = {exports: {}};
     ACH_LEARN,
     achRevoke,
     mergeAch,
+    ACH_V,
     CONTRIB_MAX,
     contribKey,
     contribAdd,
@@ -16528,6 +16647,7 @@ const CORE_ = (function () { const module = {exports: {}};
     levelMargin,
     playSplit,
     trustOf,
+    modeFlags,
     guessOf,
     fmtOf,
     contrastQ,
@@ -16571,6 +16691,10 @@ const CORE_ = (function () { const module = {exports: {}};
     dataLook,
     pairConf,
     mergeUsers,
+    SAVED_MERGE,
+    savedRule,
+    savedJoin,
+    quizUnion,
     winkUnion,
     TOLD,
     toldUnion,
