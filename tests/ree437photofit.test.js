@@ -46,5 +46,6 @@ test('a planted specimen spread switches the specimen on, a planted photo spread
   // on the questions the specimen calls hard, the players are under the estimate without it and nearer with it
   assert.ok(ob.hard.without < -0.05 && Math.abs(ob.hard.with) < Math.abs(ob.hard.without) && ob.hard.nearer >= 6, JSON.stringify(ob.hard));
   assert.ok(o.specimen.check_label.some(b => /a player label/.test(b)));
+  assert.ok(o.specimen.check_base.some(b => /does not name the rows it was fitted on/.test(b)));
   assert.ok(o.specimen.check_gate.some(b => /on under the gate/.test(b)));
 });

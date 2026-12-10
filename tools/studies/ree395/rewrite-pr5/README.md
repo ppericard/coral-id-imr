@@ -279,4 +279,11 @@ planted both stay off).
 (sheet row 4268) are not read, so the earlier-answers counts start there. The served levels hold no part for the specimen or the
 photo: a species' part holds what its photos share, and the stock is the same for the held-out players. `factor` knows
 the specimen (`obs`), the photos shown (`photo`) and the hand-made Key groups (`key:<rank>`) as levels; they are judged
-beside the served ones by [`../photo-part`](../photo-part/README.md) (REE-437: none passed on rows 11748 to 15974).
+beside the served ones by [`../photo-part`](../photo-part/README.md) (REE-437: the corals' specimen passes on rows 4268
+to 11748, nothing on rows 11748 to 15974; none is switched on).
+
+**A node's variance in `--check`** (`node_bad`, REE-437). A recorded node `[effect, variance, answers]` must be a
+variance the fit can give. The estimator takes the observed curvature, and under a guess a right answer can take some
+away (at most 1/4, the supremum over the guess and the chance), so a node of n answers may stand above its level's
+spread squared, up to tau² / (1 − n tau² / 4) while that is positive. The bound was tau² plus 1% before; a specimen node
+of one or two answers stood 1 to 3% above it. Never stricter than before, so `params.json` passes as it did.

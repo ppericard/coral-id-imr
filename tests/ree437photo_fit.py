@@ -79,12 +79,12 @@ def main():
         path = os.path.join(tmp, 'parts.json')
 
         def checked(B):
-            F.write(path, {'v': F.FORMAT, 'log': LOG, 'levels_log': LOG, 'rule': L.RULE, 'subjects': {'made-up': B}})
+            F.write(path, {'v': F.FORMAT, 'levels_log': LOG, 'rule': L.RULE, 'subjects': {'made-up': B}})
             return F.check(path, tmp, params)
 
         for name, sd_obs, sd_photo in (('specimen', 1.2, 0.0), ('photo', 0.0, 1.2), ('null', 0.0, 0.0)):
             rows = world(np.random.default_rng(seed), sd_obs, sd_photo)
-            B = F.block_of(F.run_subject('made-up', rows, ['unit']))
+            B = F.block_of({'log': LOG, **F.run_subject('made-up', rows, ['unit'])})
             lv = {t['id']: t for t in B['levels']}
             out[name] = {
                 'levels': {k: {x: t.get(x) for x in ('family', 'on', 'why', 'tau', 'test', 'volume', 'hard')} for k, t in lv.items()},
@@ -102,6 +102,7 @@ def main():
             out[name]['check_flipped'] = checked(C)
             C = copy.deepcopy(B)
             C['base'] = []
+            del C['log']  # a block that does not name its rows
             out[name]['check_base'] = checked(C)
             C = copy.deepcopy(B)
             C['tested_players'], C['verdict'] = 3, L.CANNOT_TELL

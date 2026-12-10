@@ -94,6 +94,11 @@ test('prep.js: a row gets its specimen, its photos shown as one node, and the Ke
       ['zz9', 'zz9']
     ]
   );
+  // every photo shown has a record today: not the Find the X with no tile, nor the photo no record holds
+  assert.deepStrictEqual(
+    X.rows.map(r => r.kn),
+    [true, true, true, true, true, false, false]
+  );
   // the Key groups from the unit up, every ranked node above it; a group with no rank is no node
   assert.deepStrictEqual(X.rows[0].key, {family: 'f:Fam', group: 'k:1'});
   assert.deepStrictEqual(Object.keys(X.rows[0].key), ['family', 'group'], 'from the unit up');
@@ -151,6 +156,12 @@ test('photofit.py --check: the committed record is what the rule gives; a change
   };
   const subs = Object.keys(P.subjects);
   assert.ok(subs.length, 'the record holds a subject');
+  // each subject's block names the rows it was fitted on (two subjects may be judged on other rows)
+  subs.forEach(s => assert.ok(P.subjects[s].log.tab === 'Answers' && P.subjects[s].log.first_row <= P.subjects[s].log.last_row, s));
+  assert.match(
+    bad('rows', Q => delete Q.subjects[subs[0]].log),
+    /does not name the rows it was fitted on/
+  );
   // the gains of a tested level turned around: the rule applied again no longer gives the recorded verdict
   const tested = subs.find(s => Object.values(P.subjects[s].selection).some(st => st.some(x => x.tested.some(e => e[2]))));
   if (tested)
@@ -174,16 +185,41 @@ test('photofit.py --check: the committed record is what the rule gives; a change
     bad('level', Q => (Q.subjects[subs[0]].levels.find(t => t.family === 'below').id = 'tag:view')),
     /levels below the unit are not/
   );
-  // a level switched on in a subject under the gate
-  const under = subs.find(s => P.subjects[s].verdict);
-  if (under)
+  // a level on in a subject under the gate: a subject with a level on recorded with 3 test players, or a level
+  // switched on in a subject the gate left out
+  const passed = subs.find(s => P.subjects[s].levels.some(t => t.on)),
+    under = subs.find(s => P.subjects[s].verdict);
+  assert.ok(passed || under, 'the record holds a level on, or a subject under the gate');
+  assert.match(
+    bad('gate', Q => {
+      if (passed) return Object.assign(Q.subjects[passed], {tested_players: 3, verdict: 'the measure cannot tell'});
+      const t = Q.subjects[under].levels.find(x => x.family === 'below');
+      t.on = true;
+      t.nodes = {x1: [0.1, 0.01, 3]};
+    }),
+    /on under the gate/
+  );
+  // a node's variance the fit cannot give: negative, or far above its level's spread for a node of one answer
+  // (levelfit.py node_bad: under a guess a right answer can take a little curvature away, never this much)
+  if (passed) {
+    const node = (Q, v) => {
+      const t = Q.subjects[passed].levels.find(x => x.on && x.tau_joint > 0.1);
+      t.nodes[Object.keys(t.nodes)[0]] = v;
+    };
     assert.match(
-      bad('gate', Q => {
-        const t = Q.subjects[under].levels.find(x => x.family === 'below');
-        t.on = true;
-        t.nodes = {x1: [0.1, 0.01, 3]};
-      }),
-      /on under the gate/
+      bad('variance', Q => node(Q, [0.1, 9, 1])),
+      /a variance within the level's spread/
     );
+    assert.match(
+      bad('negative', Q => node(Q, [0.1, -0.01, 1])),
+      /a variance within the level's spread/
+    );
+    // and the record's own nodes of one or two answers, a few of them just above the spread squared, pass (the check above)
+    const t = P.subjects[passed].levels.find(x => x.on && x.tau_joint > 0.1);
+    assert.ok(
+      Object.values(t.nodes).some(v => v[1] > t.tau_joint ** 2),
+      'the record holds a node wider than its prior'
+    );
+  }
   fs.rmSync(tmp, {recursive: true, force: true});
 });

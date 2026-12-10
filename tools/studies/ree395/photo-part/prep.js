@@ -3,6 +3,7 @@
 // columns, devices as D1, D2..., never column A, B, P, Q or X); this file only adds to each row what three levels read:
 //   o    the specimen: the observation its photos come from (core.js statePhotoMap, obsKey: the key of the state's
 //        photo memory; a photo without one is its own); '' when the photos shown come from several, or there is none
+//   kn   whether every photo shown has a record in today's content files (a count for the run's reading; no level)
 //   st   the photos shown: one photo's file, or the files of a question that shows several, sorted and joined: one
 //        node, so one set of parameters (the Codex finding on #1820 carried on REE-395, 2026-12-09)
 //   key  the hand-made groups the unit sits in: {rank: node} for each ranked node above it in the subject's Key view
@@ -50,6 +51,8 @@ function addParts(X, S) {
     if (!(r.s in trees)) trees[r.s] = keyTree(TT, rd(`data/${r.s}-tree.json`));
     const ph = r.ph || [];
     r.o = ph.length ? specimenOf(C, pm, ph) : '';
+    // kn: every photo shown has a record in today's content files (a photo gone since stands as its own specimen)
+    r.kn = ph.length > 0 && ph.every(f => Object.prototype.hasOwnProperty.call(pm, f));
     r.st = shownOf(ph);
     r.key = keyOf(TT, trees[r.s], C, r.u);
     Object.entries(r.key).forEach(([rank, id]) => {
@@ -78,15 +81,24 @@ const S = {C: require(path.join(REPO, 'core.js')), A: require(path.join(REPO, 'a
 const B = {cg: P5.block(RAW, 'cg-'), l: P5.block(RAW, 'l-'), rv: P5.block(RAW, 'rv-'), y: P5.block(RAW, 'y-')};
 const X = addParts(P5.rowsOf(B, S), S);
 fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
-const by = {},
-  n = {specimen: 0, several: 0, keyed: 0};
+// Per subject: the answers, those with a photo logged, with every photo found in today's records (and the devices with
+// 100 such answers or more: the fit's gate on the answers with a record), with one specimen, with several photos, with a
+// Key group.
+const by = {};
 X.rows.forEach(r => {
-  by[r.s] = (by[r.s] || 0) + 1;
+  const n = (by[r.s] = by[r.s] || {answers: 0, photo: 0, record: 0, specimen: 0, several: 0, keyed: 0, dev: {}});
+  n.answers++;
+  if ((r.ph || []).length) n.photo++;
+  if (r.kn) {
+    n.record++;
+    n.dev[r.p] = (n.dev[r.p] || 0) + 1;
+  }
   if (r.o) n.specimen++;
   if ((r.ph || []).length > 1) n.several++;
   if (Object.keys(r.key).length) n.keyed++;
 });
-console.log(
-  `rows ${X.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}; with a specimen ${n.specimen}, ` +
-    `several photos ${n.several}, with a Key group ${n.keyed}`
-);
+Object.values(by).forEach(n => {
+  n.devices_100_record = Object.values(n.dev).filter(x => x >= 100).length;
+  delete n.dev;
+});
+console.log(`rows ${X.rows.length}; devices ${X.devices}; left out ${JSON.stringify(X.left)}; ${JSON.stringify(by)}`);

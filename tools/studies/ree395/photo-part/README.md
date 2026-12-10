@@ -45,8 +45,8 @@ Devices stand in for players, as D1, D2... in memory only.
 
 ## The record (`parts.json`)
 
-Aggregates only, no player label, no answer. `log`: the rows read. `levels_log`: the rows `params.json` was fitted on.
-`rule`: `levelfit.py` `RULE`. Per subject: `base`, `answers`, `players`, `tested_players`, `verdict` (`null`, or "the
+Aggregates only, no player label, no answer. `levels_log`: the rows `params.json` was fitted on. `rule`: `levelfit.py`
+`RULE`. Per subject: `log` (the rows its block was fitted on: two subjects may be judged on other rows), `base`, `answers`, `players`, `tested_players`, `verdict` (`null`, or "the
 measure cannot tell" under the gate), `levels` (each in the form of the fit's levels: `on`, `why`, `tau`, `ci95`, `test`;
 with `tau_joint` and `nodes` `[effect, variance, answers]` for a level that passes) and `selection` (per family, each
 step's `[id, spread, the per-player gains at full precision, passes]`). Two readings beside the gate, descriptive:
@@ -61,11 +61,28 @@ step's `[id, spread, the per-player gains at full precision, passes]`). Two read
 levels on in `params.json` (so a refit of the levels asks for this run again); a level the Key view or this tool does
 not name; a recorded step whose verdict the rule, applied again to its gains, does not give (`levelfit.py`
 `check_selection`); a test without one gain per test player; a level on under the gate; nodes of a level that is off;
-a player label; a file the game or the sheet loads that names this folder.
+a block that does not name its rows; a node whose variance the fit cannot give (`levelfit.py` `node_bad`: negative, or
+above what its level's spread and its answers allow); a player label; a file the game or the sheet loads that names
+this folder.
 
-## The run of 2026-12-10
+## The runs of 2026-12-10
 
-Sheet rows 11748 to 15974: 4,221 quiz answers from 6 devices [measured]. **No level passes; nothing is switched on.**
+**Corals, sheet rows 4268 to 11748** (the note's amendment, section 1.8; results, section 9): 4,660 answers, 16
+devices, 10 test players [measured]. Nothing is switched on.
+
+| Level | Step | Nodes | Spread | Gain | Better, worse | max-T | The rule |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| IMR lecture groups (`key:group`) | 0 | 11 | 0.18 [0.01, 2.30] | −0.0002 | 4, 6 | 0.91 | off |
+| Specimen (`obs`) | 0 | 1,200 | 0.52 [0.34, 0.79] | +0.0033 [+0.0013, +0.0052] | 10, 0 | 0.002 | passes |
+| Photos shown (`photo`) | 0 | 1,486 | 0.44 [0.26, 0.74] | +0.0022 [+0.0011, +0.0032] | 9, 1 | 0.002 | passes, on first (the larger t) |
+| Specimen on top of the photos | 1 | 1,200 | 0.52 | +0.0011 [+0.0001, +0.0021] | 7, 3 | 0.016 | passes |
+
+With both in, the photos' spread is at the estimator's floor (0.005) and the held-out log-loss is the specimen's
+alone (0.4806; the base 0.4838): one part, the specimen's. Not an independent look: the shortfall was first seen on
+these rows. About 470 s under the machine slot.
+
+**Every subject, sheet rows 11748 to 15974**: 4,221 quiz answers from 6 devices [measured]. No level passes. (The
+record's coral block is the run above; the corals' 128 answers of these rows read "the measure cannot tell".)
 
 | Subject | Test players | Hand-made groups | Species | Specimen | Photos shown |
 | --- | --- | --- | --- | --- | --- |

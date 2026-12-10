@@ -41,7 +41,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..'))
 PARTS = os.path.join(HERE, 'parts.json')
 FIT = os.path.join(HERE, '..', 'rewrite-pr5')
 
-FORMAT = 1
+FORMAT = 2  # 2: each subject's block names the rows it was fitted on (`log`): two subjects may be judged on other rows
 BELOW = ('species', 'obs', 'photo')  # coarse to fine under the unit; one already in the base is not tested again
 FAMILIES = ('groupings', 'below')  # each with its own forward selection and max-T, in this order
 HARD = 0.25  # the calibration reading's share of a player's answers: the quarter the level lowers most (note 1.6)
@@ -165,7 +165,8 @@ def block_of(R):
             e['tau_joint'] = L.r4(t['tau_joint'])
             e['nodes'] = {k: [L.r4(v[0]), L.r4(v[1]), v[2]] for k, v in t['nodes'].items()}
         lv.append(e)
-    return {**{k: R[k] for k in ('base', 'answers', 'players', 'tested_players', 'verdict')}, 'levels': lv, 'selection': R['selection']}
+    return {**{k: R[k] for k in ('log', 'base', 'answers', 'players', 'tested_players', 'verdict') if k in R}, 'levels': lv,
+            'selection': R['selection']}
 
 
 def write(path, P):
@@ -207,6 +208,9 @@ def check(path=PARTS, repo=REPO, params=None):
     served = L.read_params(params or os.path.join(repo, 'tools', 'studies', 'ree395', 'rewrite-pr5', 'params.json'))
     for s, B in P.get('subjects', {}).items():
         on = [t['id'] for t in (served['subjects'].get(s) or {}).get('levels', []) if t['on']]
+        g = B.get('log') or {}
+        if g.get('tab') != 'Answers' or not all(isinstance(g.get(k), int) for k in ('first_row', 'last_row')) or g['first_row'] > g['last_row']:
+            bad.append(f'{s}: its block does not name the rows it was fitted on (log: tab, first_row, last_row)')
         if B.get('base') != on:
             bad.append(f'{s}: its base {B.get("base")} is not the levels on in params.json {on}')
         K = key_nodes(s, repo)
@@ -220,7 +224,7 @@ def check(path=PARTS, repo=REPO, params=None):
                     bad.append(f'{s} {t["id"]}: a player label ({k})')
                 if t['id'].startswith('key:') and k not in K.get(t['id'][4:], ()):
                     bad.append(f'{s} {t["id"]} {k}: not a node of that rank in the Key view')
-                if len(v) != 3 or v[1] < 0 or (t.get('tau_joint') and v[1] > t['tau_joint'] ** 2 * 1.01 + 1e-4):
+                if L.node_bad(v, t.get('tau_joint')):
                     bad.append(f'{s} {t["id"]} {k}: [effect, variance, answers] with a variance within the level\'s spread')
             if bool(t.get('nodes')) != bool(t['on']):
                 bad.append(f'{s} {t["id"]}: nodes are given for the levels switched on, and only for them')
@@ -287,11 +291,10 @@ def main(argv):
     if opt('--out'):
         path = opt('--out')
         old = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'subjects': {}}
-        P = {'v': FORMAT, 'log': {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')},
-             'levels_log': served.get('log'), 'rule': L.RULE, 'subjects': old.get('subjects', {})}
+        P = {'v': FORMAT, 'levels_log': served.get('log'), 'rule': L.RULE, 'subjects': old.get('subjects', {})}
         for s, R in report['subjects'].items():
             if not R.get('cut'):
-                P['subjects'][s] = block_of(R)
+                P['subjects'][s] = block_of({'log': {'tab': 'Answers', 'first_row': X.get('first'), 'last_row': X.get('last')}, **R})
         P['subjects'] = dict(sorted(P['subjects'].items()))
         write(path, P)
     return 0

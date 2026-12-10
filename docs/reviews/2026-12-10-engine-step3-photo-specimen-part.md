@@ -23,21 +23,38 @@ players and appear only as local labels D1, D2..., never committed.
 
 ## Summary
 
-1. **No part passes, and nothing is switched on** [measured]. On the rows read (11748 to 15974: 4,221 quiz answers from
-   6 devices), only the fish reach the gate, with exactly 5 test players.
+Two runs, each declared before its rows were read: the first on rows 11748 to 15974 (sections 1.1 to 1.7, 2 to 8),
+the second for the corals on rows 4268 to 11748 (the amendment, section 1.8; its results, section 9).
+
+- **Corals, second run: the specimen's own difficulty passes** [measured]. 4,660 answers, 10 test players. On top of
+  the units and the species, the specimen has a spread of 0.52 [0.34, 0.79] over 1,200 specimens; every one of the 10
+  players is predicted better with it (gain +0.0033 nats an answer [+0.0013, +0.0052], adjusted p 0.002).
+- **Corals: the photo holds nothing beyond its specimen.** Tested alone the photos shown pass too (+0.0022, 9 players
+  of 10, adjusted p 0.002), and the selection switched them on first; the specimen then passed on top of them (+0.0011,
+  7 of 10, p 0.016). With both in, the photo's spread falls to the estimator's floor (0.005) and the prediction is the
+  specimen's alone. The rule records both as passing; what is estimated is one part, the specimen's.
+- **Corals: the IMR lecture groups carry nothing on top of the units** (gain −0.0002, 4 better and 6 worse, p 0.91).
+- **This is a pass on the rows where the shortfall was first seen, not a replication** (section 1.8). Nothing is
+  switched on; section 9.6 says what a switch-on would take.
+
+The first run:
+
+1. **No part passes** [measured]. On the rows read (11748 to 15974: 4,221 quiz answers from 6 devices), only the
+   fish reach the gate, with exactly 5 test players.
 2. **Fish, the specimen and the photo: within chance.** The specimen: spread 0.26 [0.06, 1.25], gain +0.0001 nats an
    answer, 3 players better and 2 worse, adjusted p 0.22. The photo: 0.26 [0.05, 1.27], +0.0001, 4 and 1, 0.22.
 3. **Fish, the species: it leans, and does not pass.** Spread 0.71 [0.55, 0.91], gain +0.0018, 4 players better and 1
    worse, p 0.094, adjusted 0.22. The levels' extract leaned the same way (#1828: +0.0008, p 0.20).
 4. **Fish, the hand-made groups: nothing on top of the units.** The regional key's groups: gain −0.0009, 2 better and
    3 worse, adjusted p 0.91. The family above a genus unit: 91 answers, −0.0013, 0.91.
-5. **Corals and sea slugs: the measure cannot tell.** 128 coral answers from one device, all on the Duel tab; no sea
-   slug answer. The corals are where the status review measured the shortfall (D3), and these rows do not hold them.
+5. **Corals and sea slugs: the measure cannot tell on these rows.** 128 coral answers from one device, all on the Duel
+   tab; no sea slug answer. Hence the second run for the corals.
 6. **What the fish log cannot estimate** [measured]. 3,168 specimens were met in 4,093 answers: a median of 1 answer a
    specimen, 0.3% of the specimens with 5 answers or more. 19 specimens were shown through two photos, so the photo
    cannot be told from its specimen. With 5 test players the test's smallest p is 1/32.
-7. **So the answer to D3 is not "the photo has no part"**: it is that this log, on these days, cannot show one for the
-   fish, and holds no coral answer to judge on [inferred]. Section 6 says what would tell.
+7. **So for the fish the answer is not "the specimen has no part"**: it is that their log, on these days, cannot show
+   one [inferred]. The fish met 3,168 specimens once each; the corals met 1,200 specimens three times each (median),
+   nearly all of them by two test players or more, and there the part shows. Section 6 says what would tell.
 
 ## 1. Declared before reading the log (rule L11)
 
@@ -305,7 +322,7 @@ right minus expected, the mean over the players, in points of chance).
    shortfall (the corals' harder quarter of photos, 6.0 points under the estimate) was measured on the earlier rows,
    4268 to 11748, where the levels' fit had 4,660 coral answers and 10 test players (#1828). The same two commands on
    those rows would judge the corals; this study was given the rows from 11748 only. It is also the only place the
-   several-photo form would meet real answers.
+   several-photo form would meet real answers. **Done since, as the amendment of section 1.8: section 9.**
 2. **The sea slugs.** No answer.
 3. **The fish specimen's own part.** The interval of its spread, 0.06 to 1.25, runs from nothing to more than the
    units' own spread. With one answer a specimen the log cannot narrow it, and more days of the same draw would add
@@ -361,3 +378,138 @@ it is [code]:
   served, the nodes not) or nodes only where the answers support one. Per answer: one more node read [guess].
 - **For the corals' several-view questions**, a decision on the set: this study's one node per set, or the
   reference's most legible photo with another estimator (section 1.7).
+
+## 9. The corals on rows 4268 to 11748 (the run of the amendment, section 1.8)
+
+### 9.1 What the rows hold, and the check before the fit [measured]
+
+Read on 2026-12-10 at about 20:55 Manila, after section 1.8 was committed (`b08587c5`): rows 4268 to 11748, 7,481
+rows, 7,472 quiz answers from 17 devices. Only the corals are run.
+
+- **Corals**: 4,660 answers from 16 devices, on 45 units. 10 devices have 100 answers or more (164 to 1,159), the
+  other 6 between 1 and 81.
+- **The declared check holds, so the fit ran.** Every coral answer has a photo logged. 4,657 of the 4,660 have every
+  photo in today's records; the 10 test devices each keep 100 such answers or more (the gate asks 5).
+- **Formats**: 1,713 answers among four names, 1,241 with two plausible names, 791 Agains, 527 on the Duel tab, 194
+  with three plausible names, 158 duels slipped in, 33 typed, 3 exam questions.
+- **Specimens and photos**: 1,200 specimens and 1,486 photo nodes (1,190 photos shown alone, 296 sets of several).
+  926 answers show several photos. 183 specimens were met through more than one photo node (1,090 answers): there the
+  photo can be told from its specimen. 382 answers show one photo whose record names no observation: it is its own
+  specimen.
+- 253 answers are on a unit in no IMR lecture group, and 1,895 have no confirmed species: they take nothing from
+  those levels.
+
+### 9.2 The verdicts [measured]
+
+Base: the player side, the formats, the units and the species; held-out log-loss of the base 0.4838. The 10 test
+players give 1,024 sign patterns, all counted.
+
+| Family | Step | Level | Nodes | Spread, 95% interval | Gain, 95% interval | Better, worse | p | max-T | Verdict of the rule |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| groupings | 0 | `key:group`, the IMR lecture groups | 11 | 0.18 [0.01, 2.30] | −0.0002 [−0.0004, +0.0001] | 4, 6 | 0.91 | 0.91 | off, within chance |
+| below | 0 | `obs`, the specimen | 1,200 | 0.52 [0.34, 0.79] | +0.0033 [+0.0013, +0.0052] | 10, 0 | 0.001 | 0.002 | passes |
+| below | 0 | `photo`, the photos shown | 1,486 | 0.44 [0.26, 0.74] | +0.0022 [+0.0011, +0.0032] | 9, 1 | 0.002 | 0.002 | passes, switched on first |
+| below | 1 | `obs` on top of `photo` | 1,200 | 0.52 [0.34, 0.79] | +0.0011 [+0.0001, +0.0021] | 7, 3 | 0.016 | 0.016 | passes, switched on |
+
+**The rule's record: both levels below the unit pass; the lecture groups do not.**
+
+### 9.3 The specimen against the photo [measured, then inferred]
+
+- At step 0 the two levels have the same adjusted p (0.002). The rule breaks the tie by the larger t, and the photo's
+  is larger (4.50 against 3.72): its gains are smaller but more even. So the photo was switched on first, and the
+  specimen tested on top of it.
+- **Held-out log-loss**: the base 0.4838; with the photo 0.4817; with the specimen alone 0.4806; with both 0.4806.
+  The specimen alone does all that both do.
+- **The joint fit**: with both levels in, the specimen's spread is 0.52 and the photo's is 0.005, the estimator's
+  floor, under the rule's own boundary of 0.02. Every photo node's value is 0 to four digits.
+- **Reading** [inferred]: there is one part here, the specimen's. A photo node is a slice of its specimen (a colony's
+  photo alone, or a set of its views), so on its own it carries the specimen's signal, split over more nodes. Once the
+  specimen is in, the photos shown add nothing the log can see, on the 183 specimens where they could. Had the tie
+  gone the other way, the photo would have been tested on top of the specimen, as in this PR's made-up test, where it
+  then reads "spread at 0". The forward selection has no step that takes a level out again; the record keeps what the
+  declared rule gave, and this reading is beside it.
+- **For the several-view questions**: a set of views is not easier or harder than its colony, beyond what the tag "one
+  or several photos" would hold (tested off in #1828). The set-as-one-node form was exercised on 926 answers.
+
+### 9.4 The readings beside the gate [measured; descriptive]
+
+| Level | Nodes | Median answers a node | Nodes with 5 answers or more | Answers on a node two test players or more met |
+| --- | --- | --- | --- | --- |
+| `key:group` | 11 | 298 | 100% | 100% |
+| `obs` | 1,200 | 3 | 30% | 94% |
+| `photo` | 1,486 | 3 | 20% | 88% |
+
+**Calibration on the quarter of a player's answers a level calls hardest** (1,115 answers over the 10 players; right
+minus expected, the mean over the players, in points).
+
+| Level | Without it | With it | Players under their estimate without it | Players nearer 0 with it |
+| --- | --- | --- | --- | --- |
+| `key:group` | +0.1 | +0.3 | 4 of 10 | 4 of 10 |
+| `obs`, on the base | −3.4 | −1.4 | 8 of 10 | 6 of 10 |
+| `photo`, on the base | −2.5 | −1.2 | 7 of 10 | 6 of 10 |
+| `obs`, on top of `photo` | −2.1 | −1.2 | 7 of 10 | 7 of 10 |
+
+- On the questions the others' estimate of the specimen calls hard, the players are 3.4 points under the base's
+  estimate, 8 of 10 of them, and 1.4 under with the specimen in. This is the status review's shortfall in another
+  form: there, the harder quarter by the old photo ratings, 6.0 points under, 8 of 10 players; here, the harder
+  quarter by held-out estimates of the specimen. The specimen's part takes up about three fifths of it and leaves 1.4
+  points [exploratory, uncorrected].
+- **The specimens' values** (the record's 1,200 nodes): from −0.65 to +0.64 logits, 58 of them at 0.3 or more from
+  their species or unit; most are shrunk near 0, as a median of 3 answers a specimen allows.
+- **The gain per player is uneven**: from +0.0001 and +0.0002 for the two devices with most answers (791 and 1,159) to
+  +0.0064 to +0.0074 for three devices with 164 to 254 answers.
+
+### 9.5 What this run still cannot tell
+
+1. **Whether it holds on new answers.** These are the rows the shortfall was seen on, already tested for other
+   levels. No coral player has played the photo quiz since (the first run found 128 coral answers, on the Duel tab).
+   The confirmation is the next coral answers, read under a rule for repeated looks (the status review's D8).
+2. **How much of the part is the specimen and how much is memory.** The fit has no memory part. The corals' stock is
+   small (a median of 39 photos a genus, #1826) and, on these rows, a missed photo came back more often than a right
+   one (#1826, reading 3). A specimen's value is estimated from other players, so a memory of one's own does not
+   create it; but a specimen met mostly on returns after a miss is measured on harder occasions [inferred]. The state's
+   replay, which holds the photo memory, is where the two are told apart (section 9.6).
+3. **The most legible photo.** The photo holds nothing beyond its specimen as a set or alone; that does not say that
+   no photo of a colony is easier than another, only that the log does not show it at a median of 3 answers a node.
+4. **The lecture groups for a new player.** A group can only help a unit with few answers; here every unit has many.
+5. **The sea slugs, and the fish beyond the first run.** The fish and the sea slugs of rows 4268 to 11748 were not
+   run (section 1.8).
+6. **Which device is which player.** One player may use several devices.
+
+### 9.6 What a switch-on of the corals' specimen would take
+
+Nothing is switched on here. From the code as it is [code], and beside section 8:
+
+- **Which level.** The specimen, not the photos shown: the joint fit gives the photo no spread.
+- **A refit of the levels** with the specimen in `levelfit.py run`'s stages, on the rows of that refit, so that
+  `params.json` holds its nodes; then PR 6's state fit and the served model read it. On these rows, 1,200 nodes.
+- **The state's replay with the photo memory** (`rewrite-pr6/replay.js`), the specimen's part beside it: the served
+  corals carry a memory at the same key, the observation (`obsKey`, the state's `sm`), and its factor (k = 1.17, the
+  switch-on's README) scales every node. The acceptance of the part in the state is that replay's, as for the memory
+  (#1834) and the guess (#1851); this study judged it in the fit.
+- **The key and the served model**: the question's observation in `stateKeys`; the level in `statemodel.gs` through
+  `switchon/served.js`; a sheet script version and its gate (rules D3, D4).
+- **A rules version for the corals** (`RVS`), every player replayed silently (Pierre, 2026-12-10 06:46), grouped with
+  the refit's other switch-ons.
+- **The cost**: at #1843's 43 bytes a node, 1,200 specimens are about 52 KB a served reply [arithmetic, not
+  measured]; the corals' stock in play is larger than the 1,200 met. Per answer, one more node read [guess].
+- **The draw**: the served bracket still reads the old photo ratings (drift D1). Once it reads the state's prediction
+  (step 2), a specimen's part in the state is what makes the draw aim by the photo again.
+- **A rule for repeated looks** before the switch-on (D8), since this pass is not an independent look.
+
+### 9.7 Departures and faults of this run
+
+- **No departure from section 1.8**: one run, for the corals only, about 470 s under the machine slot.
+- **A fault found in the record's check, not in the fit.** `photofit.py --check` refused 4 of the 1,200 specimen nodes
+  for "a variance within the level's spread": nodes of one or two answers whose variance stood 1 to 3% above the
+  spread squared (0.272 to 0.280 against 0.2715). The estimator takes the observed curvature, and under a guess a right
+  answer can take curvature away; the bound of 1%, taken over from `levelfit.py --check`, did not allow for it. The
+  bound is now the one the model gives, in one function both checks call (`levelfit.py` `node_bad`: at most
+  tau² / (1 − n tau² / 4) for a node of n answers, 1/4 being the most curvature one right answer can add). It is
+  never stricter than before, and for a node of 15 answers or more at this spread it no longer bounds the variance
+  from above. No figure of the run changed; the record is the run's.
+- **The record's format**: each subject's block now names its own rows (`log`), since the corals and the fish are
+  judged on different rows. The first run's two blocks were moved to that form without any other change; the corals'
+  block of the first run (128 answers, "the measure cannot tell") is replaced by this run's.
+- **The device ids of the 10 test devices** were read from column Y to tell the integrator which is which, as section
+  1.8 says. They are in no committed file.
