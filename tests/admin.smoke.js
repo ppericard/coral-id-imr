@@ -1071,7 +1071,11 @@ async function lazyPart(b, base, fails) {
       ];
       const org = await p.evaluate(() => ({
         ORG,
-        help: Object.fromEntries(Object.keys(HELP).map(k => [k, typeof HELP[k] === 'function' ? HELP[k]() : HELP[k]])),
+        // Photo stats › Overview's help is its first paragraph (pstatsHeadOf, in the subject's words) and its cards
+        help: {
+          ...Object.fromEntries(Object.keys(HELP).map(k => [k, typeof HELP[k] === 'function' ? HELP[k]() : HELP[k]])),
+          pstats: pstatsHeadOf(SUBJECTS[0], 'pstats') + HELP.pstats
+        },
         origin: ORIGIN_T.imr,
         rights: RIGHTS_L.imr,
         tag: [fuImr({imr: 'Boxfish'}), fuImr({imrWith: 'Soapfishes'})]
@@ -6486,7 +6490,8 @@ async function lazyPart(b, base, fails) {
           !/after asked/.test(sa.t) ||
           !/Learn/.test(sa.t) ||
           !/4 visits recorded/.test(sa.t) ||
-          !/Quiz \(Fish\) 7 min \(2×\)/.test(sa.t) || // a fish page (fish.practice.quiz) read back in its words, with its subject
+          !/most time on Quiz 52 min \(13×\), Genus sheets 3 min \(9×\)/.test(sa.t) ||
+          /\(Fish\)/.test(sa.t) || // the corals' list holds the corals' pages only: a fish page is the fish journey's (jPagesOf)
           /practice\.quiz|learn\.(units|sheet)\b/.test(sa.t) // never a raw page key
         )
           fails.push(`${w}px journey sheets (Ana): ${JSON.stringify(sa)}`);
