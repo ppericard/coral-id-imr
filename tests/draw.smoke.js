@@ -456,8 +456,13 @@ const server = http.createServer((req, res) => {
         if (off.log.some(a => a.sl)) fails.push('selection record: an answer logged one with selPlan and shadowDraw off');
         // The offers over the whole tree in shadow (model.js offerTag, wholeOffers; docs/LEARNING.md "Offers over the whole
         // tree"): nothing served moves with them. From the same state on the same seed, the questions and every value logged
-        // but sl are the same with the offers made and without them, and their records the same but o.
-        const noO = a => JSON.stringify(a.sl ? Object.fromEntries(Object.entries(a.sl).filter(([k]) => k !== 'o')) : null);
+        // but sl are the same with the offers made and without them, and their records the same but o and the marks of its
+        // inputs (model.js offerMarks: ps, mt, md, fl, im, and pl outside the draw, whose own pl is the same list's).
+        const MK = ['o', 'ps', 'mt', 'md', 'fl', 'im'],
+          noO = a =>
+            JSON.stringify(
+              a.sl ? Object.fromEntries(Object.entries(a.sl).filter(([k]) => !MK.includes(k) && (k !== 'pl' || a.sl.r === 'draw'))) : null
+            );
         if (!same(on, noOffers))
           fails.push(`offers over the whole tree: the questions or the values logged differ with them off (${where(on, noOffers)})`);
         else if (on.log.map(noO).join() !== noOffers.log.map(noO).join())
@@ -496,7 +501,8 @@ const server = http.createServer((req, res) => {
             fails.push(`selection record of answer ${i} (${a.m}): planned ${r.pp}, scored ${r.pd}`);
           if (r.r === 'again' ? !(r.wa >= CONTRAST.GAP) : 'wa' in r)
             fails.push(`selection record of answer ${i} (${a.m}): the waiting age ${r.wa} on route ${r.r}`);
-          if (r.r !== 'draw' && (r.sa || r.sb || r.pl))
+          // (pl comes with the offers' marks on every record with o: model.js offerMarks)
+          if (r.r !== 'draw' && (r.sa || r.sb || (r.pl && !r.o)))
             fails.push(`selection record of answer ${i} (${a.m}): shadow choices on route ${r.r}`);
           // The bracket served (model.js SERVE, quiz.js brkServe; docs/LEARNING.md "The bracket"): the ordinary draw, an
           // Again and a duel slipped in carry their offers' chances (of, the first the one draw's own), the chance served

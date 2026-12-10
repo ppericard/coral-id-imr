@@ -8978,12 +8978,45 @@
   // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
   // entry an offer in of's order, each offer's observation tag, its share of the weight left when drawn, its chance to be
   // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
-  // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last.
+  // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last, and
+  // before it the marks of the inputs they read that the answer log does not hold (model.js offerMarks; Pierre, 2026-12-10
+  // 06:05; docs/decisions/2026-12-10-offer-inputs-logged.md), so an offline replay can rebuild them (REE-462, to come):
+  // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
+  // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
+  // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
+  // characters of a hash (SEL_STAMP).
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  // SEL_MAX: the record before o (400) plus o at its longest (OFF_MAX) and its key, rounded up.
-  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl', 'o'],
+  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and its
+  // key: 716, under the cap.
+  const SEL_KEYS = [
+      'v',
+      't',
+      'ta',
+      'tb',
+      'r',
+      'pp',
+      'pd',
+      'wa',
+      'of',
+      'g',
+      'bf',
+      's0',
+      'r0',
+      'sa',
+      'sb',
+      'fb',
+      'pl',
+      'ps',
+      'mt',
+      'md',
+      'fl',
+      'im',
+      'o'
+    ],
+    SEL_STAMP = /^[0-9a-z]{6}$/,
+    selStamp = t => hash53(String(t)).slice(-6).padStart(6, '0'),
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
@@ -9112,6 +9145,11 @@
         sb: pick,
         fb: v => SEL_FBS.includes(v),
         pl: v => typeof v === 'string' && /^[0-9a-z]{8}$/.test(v),
+        ps: v => typeof v === 'string' && SEL_STAMP.test(v),
+        mt: v => typeof v === 'string' && SEL_STAMP.test(v),
+        md: v => typeof v === 'string' && SEL_STAMP.test(v),
+        fl: v => typeof v === 'string' && !!startOpt(v),
+        im: v => v === 1,
         o: v => !!offRead(v)
       };
     if (x.v === undefined || x.r === undefined) return null;
@@ -10639,6 +10677,7 @@
     SEL_ROUTES,
     SEL_FBS,
     SEL_MAX,
+    selStamp,
     selCheck,
     genPack,
     genRead,
