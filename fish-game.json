@@ -1,5 +1,5 @@
 {"v":1,
-"built":"2026-12-09",
+"built":"2026-12-10",
 "about":"the fish photos Pierre put in play, hosted on R2 (tools/fish_game.py; core.js fishPhotos)",
 "photos":{
 "t01":[
@@ -23225,9 +23225,13 @@
 ],
 "t60":[
 {"f":"fish-s417-cand-30910241","o":"20024330","src":"jpeg","a":"(c) martyhing, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","e":3,"jt":"p1g2sl1","ph":"female","auto":"cand","ar":1.5},
+{"f":"fish-s417-cand-32855391","o":"21250691","src":"jpg","a":"(c) evolution_dive_resort, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"ph","e":3,"jt":"p1g2sl1","ph":"male","auto":"cand","ar":1.5},
+{"f":"fish-s417-cand-513267084","o":"285547273","src":"jpg","a":"(c) Pierre Pericard, some rights reserved (CC BY)","lic":"cc-by","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","own":true,"e":3,"jt":"p1g2sm1","ar":0.8},
 {"f":"fish-s417-cand-513267433","o":"285547293","src":"jpg","a":"(c) Pierre Pericard, some rights reserved (CC BY)","lic":"cc-by","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","own":true,"e":3,"jt":"p1g2sm1","ar":0.8},
 {"f":"fish-s417-cand-551066204","o":"305623688","src":"jpg","a":"(c) Albert Kang, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"ph","e":3,"jt":"o1g2sl1","ar":1.33},
 {"f":"fish-s417-cand-458489060","o":"255798117","src":"jpg","a":"(c) Frank Krasovec, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","e":2,"jt":"h1g2sl1","ph":"male","auto":"cand","ar":1.5},
+{"f":"fish-s417-cand-513280013","o":"285547269","src":"jpg","a":"(c) Pierre Pericard, some rights reserved (CC BY)","lic":"cc-by","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","own":true,"e":2,"jt":"d1g3sm1","ar":0.8},
+{"f":"fish-s417-cand-513904213","o":"285889527","src":"jpg","a":"(c) Pierre Pericard, some rights reserved (CC BY)","lic":"cc-by","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","own":true,"e":2,"jt":"d1g2smo","ar":0.8},
 {"f":"fish-s417-cand-593018125","o":"327336312","src":"jpg","a":"(c) Ben Jobson, some rights reserved (CC BY)","lic":"cc-by","t":"Alopias pelagicus","ct":"Alopias pelagicus","sp":"s417","loc":"world","e":2,"jt":"o1g3sl1","ph":"male","auto":"cand","ar":1.33}
 ],
 "t66":[
