@@ -60,7 +60,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 |---|---|---|
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |
 | 2026-12-10 | [A sure add drawn as a Check goes into play; its answered state has one writer](2026-12-10-check-into-play.md) | #1865 |
-| 2026-12-10 | [The offers' inputs logged: the marks an offline replay needs to rebuild the offers over the whole tree](2026-12-10-offer-inputs-logged.md) | #1867 |
+| 2026-12-10 | [The offers' inputs logged: the marks an offline replay needs to rebuild the offers over the whole tree](2026-12-10-offer-inputs-logged.md) | #1875 |
 | 2026-12-09 | [The player state's computed guess: built in the core, switched off, judged on the real log](2026-12-09-computed-guess-switched-off.md) | #1851 |
 | 2026-12-09 | [Taxon counts when confirmed: each observation is read down to the deepest taxon confirmed on it, at every rank](2026-12-09-taxon-counts-when-confirmed.md) | #1850 |
 | 2026-12-09 | [Complete offers over the whole tree, in shadow: no unit drawn first, the Again and the duel offers like any other](2026-12-09-whole-tree-offers-shadow.md) | #1857 |

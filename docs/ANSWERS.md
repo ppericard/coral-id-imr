@@ -3097,7 +3097,7 @@ his remarks that answer no question are left out (the report keeps them).
   place». Decides: log the versions of those inputs in the Context's selection record, provided it takes little space;
   no new column. Applied: `model.js` `offerMarks`, `core.js` `selCheck` (`ps`, `mt`, `md`, `fl`, `im`; `pl` on every
   record with `o`), `tools/studies/ree395/offerreplay.js`, docs/spec/answer.md "Context",
-  docs/decisions/2026-12-10-offer-inputs-logged.md (#1867). Three inputs have no version (the units met and ready, the
+  docs/decisions/2026-12-10-offer-inputs-logged.md (#1875). Three inputs have no version (the units met and ready, the
   units in play, the pooled statistics the device held): their marks say which one was read, and keeping them stays
   open there.
 - **05:55 and 06:05, explicit buttons in place of the cross (admin).** On the × of a Check card, which he never

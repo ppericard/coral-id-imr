@@ -1,6 +1,6 @@
 # The offers' inputs logged: the marks an offline replay needs to rebuild the offers over the whole tree
 
-Date: 2026-12-10. PR: #1867. Rules or docs touched: L11, L12, D1, D3, D4, D5; docs/spec/answer.md "Context";
+Date: 2026-12-10. PR: #1875. Rules or docs touched: L11, L12, D1, D3, D4, D5; docs/spec/answer.md "Context";
 LEARNING.md "Offers over the whole tree"; REE-395.
 
 ## Context
