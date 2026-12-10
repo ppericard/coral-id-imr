@@ -25,6 +25,8 @@
     MODE_SEEN.set(m, Object.freeze(o));
     return MODE_SEEN.get(m);
   }
+  // The readers below take a mode read before from MODE_SEEN without a call (a reader runs on every offer of a question:
+  // tools/answercost.js counts the calls an answer makes), and call modeFlags on a mode new to it.
   // Whether an answer was typed (|t): the old name of modeFlags(m).t, a regex's test, kept for the frozen studies
   // (tools/studies) that call it; new code reads modeFlags.
   const TYPED_RE = Object.freeze({test: m => modeFlags(m).t});
@@ -33,7 +35,7 @@
   // buttons), a duel (the Duel tab, |d) 2, else the units offered (choices, space-separated: 2-3, "Again: A or B?" logged
   // as plain quiz in the oldest rows), else 4.
   const kOf = (mode, choices) => {
-    const f = modeFlags(mode);
+    const f = MODE_SEEN.get(mode == null ? '' : String(mode)) || modeFlags(mode);
     if (f.t) return Infinity;
     if (f.k !== null) return f.k;
     if (f.duel || f.d) return 2;
@@ -55,7 +57,7 @@
   // their own, so its own offset; docs/decisions/2026-12-03-ultimate-exam-core.md), a mastery exam question (|x), "Again:
   // A or B?" (2 choices), 4 shown of which 3 or 2 plausible (|k3, |k2), 4 plausible.
   function fmtOf(m, nch) {
-    const f = modeFlags(m);
+    const f = MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m);
     if (f.t) return 'typed';
     if (f.duel) return 'duel';
     if (f.d) return 'qduel';
@@ -67,4 +69,4 @@
   }
   // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
   // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
-  const findMode = m => modeFlags(m).f;
+  const findMode = m => (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).f;
