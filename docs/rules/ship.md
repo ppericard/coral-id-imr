@@ -457,7 +457,7 @@ both unit shards, `browser scope`, `answer cost`, and each `smoke (…)` job unl
 missing is never a pass. A train of one PR whose tree is the one its own PR run tested (GitHub's merge of the same
 head into the same `main` commit) reuses what that run proved: Checks (all three jobs) and `answer cost`, never the
 browser matrix; `tools/train_reuse.py` proves it job by job, and anything missing, stale, cancelled, re-run, partial or
-unreadable runs on the train (`TRAIN_REUSE`: `shadow` first, `on`, `off` to roll back). The Codex reviews are never
+unreadable runs on the train (`TRAIN_REUSE`: `on` by default since Pierre's OK of 2026-12-11, after the `shadow` audit; `TRAIN_REUSE=off` rolls back). The Codex reviews are never
 replaced. A red train merges
 nothing: leave out the PR the failing job points to and build a new train, never re-run it (rule W23). A PR that changes
 `Code.gs` rides a train only once its `VERSION` is assigned on its branch (rule D3), one such PR per train (two would
