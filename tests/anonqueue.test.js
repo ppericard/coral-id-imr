@@ -8,7 +8,7 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert');
 const {page, qa, T, withData, loadCodeGs} = require('./syncpage.js');
-const {keptPage} = require('./kept.js');
+const {keptPage, memStorage, read} = require('./kept.js');
 
 const LOG = 'reefid-log0',
   Q = 'reefid-anon-queue',
@@ -62,7 +62,7 @@ test('an old device holding the queue twice: moved into one at start-up, every a
 });
 
 // sync.js's queue on app.js's own store (tests/kept.js), KEPT_CHECK on: the storage can refuse writes (full).
-function anonPage() {
+function anonPage(ls) {
   const evs = [],
     extra = {
       LOG0: LOG,
@@ -74,7 +74,7 @@ function anonPage() {
       console: {warn: () => {}}
     };
   extra.anonSoon = () => extra.soon++;
-  const pg = keptPage({check: true, anon: true, extra});
+  const pg = keptPage({check: true, anon: true, extra, ...(ls ? {ls} : {})});
   return {
     pg,
     soon: () => extra.soon,
@@ -112,13 +112,46 @@ test('a write the storage refuses is said, never silent, and the queue is kept i
   eq(JSON.parse(P.raw(Q)), ['w1', a2, 'w3'], 'w2 whole: LOG0 does not hold it');
   eq(P.anonQueue(), [a1, a2, a3]);
   eq(P.anonJoin(JSON.parse(P.raw(LOG))), [a1, a3, a2], 'sign-in adopts it too');
-  // A confirmation the storage refuses: said, and the queue left kept in memory (the sheet skips ids it holds).
+  // A confirmation the storage refuses: said, and the queue left kept in memory, read with the stored copy (stale here:
+  // w1 and w2 come back, to be sent again, and the sheet skips an id it holds).
   P.pg.ls.full = true;
   assert.strictEqual(P.anonPut([a3]), false);
-  eq(P.anonQueue(), [a3]);
+  eq(P.anonQueue(), [a3, a1, a2]);
   P.pg.ls.full = false;
   assert.strictEqual(P.anonPut([a3]), true);
   eq([JSON.parse(P.raw(Q)), P.anonQueue()], [['w3'], [a3]]);
+});
+
+test('two tabs: one whose queue write was refused keeps the answers the other stored meanwhile (Codex review #1881)', () => {
+  const ls = memStorage(),
+    A = anonPage(ls),
+    B = anonPage(ls),
+    [a, b, c] = [ans('x1', 1), ans('x2', 2), ans('x3', 3)];
+  A.anonLog(a);
+  // A's next writes refused: b kept in A's memory
+  ls.full = true;
+  A.anonLog(b);
+  eq(A.anonQueue(), [a, b]);
+  // Room again: tab B plays c, stored beside a
+  ls.full = false;
+  B.anonLog(c);
+  eq(
+    [JSON.parse(A.raw(LOG)), JSON.parse(A.raw(Q))],
+    [
+      [a, c],
+      ['x1', 'x3']
+    ]
+  );
+  eq(A.anonQueue(), [a, b, c], "A reads B's answer with its own");
+  // The sheet confirms A's batch [a, b] (sync.js sendAnon: logAcked over anonQueue, then anonPut): c stays queued.
+  const sent = A.anonQueue().slice(0, 2);
+  assert.strictEqual(A.anonPut(A.anonQueue().filter(x => !sent.some(y => y.id === x.id))), true);
+  eq([JSON.parse(A.raw(Q)), A.anonQueue(), B.anonQueue()], [['x3'], [c], [c]], 'c still to send, in both tabs');
+  assert.match(
+    read('sync.js'),
+    /const left = logAcked\(anonQueue\(\), batch, REFUSED\.ANON\);\n {6}anonPut\(left\);/,
+    'sendAnon confirms over the queue as anonQueue reads it'
+  );
 });
 
 test('another tab still on the old app writes the old queue: moved in at the next read, nothing twice', () => {

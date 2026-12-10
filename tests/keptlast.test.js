@@ -169,5 +169,5 @@ test('quiz.js answer asks the kept position, and logAnswer appends LOG0 through 
   assert.ok(quiz.includes('if (SUBJ.anonBase && !SYNC && SYNC_URL && keptLast(LOG0, SUBJ.id) < 0) store.set(ANONB, P);'));
   assert.ok(!/subjEntries\(keptGet\(LOG0/.test(quiz), 'no filter of the whole log at an answer');
   assert.match(quiz, /\n {2}else if \(SYNC_URL\) anonLog\(ans\);\n/);
-  assert.match(read('sync.js'), /\nfunction anonLog\(ans\) \{\n {2}if \(keptPush\(LOG0, ans, 2000\) === false\)/);
+  assert.match(read('sync.js'), /\nfunction anonLog\(ans\) \{\n {2}const kept = keptPush\(LOG0, ans, 2000\) !== false,/);
 });

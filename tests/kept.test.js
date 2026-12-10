@@ -387,7 +387,7 @@ test('the readers changed read through it, and only readers that never change wh
   assert.match(model, /keptBy\(k, null, 'startV', startEffOf\)/);
   // An answer signed out: LOG0 written through keptPush once; the anonymous queue names it by id (sync.js anonLog, REE-453).
   assert.match(quiz, /\n {2}else if \(SYNC_URL\) anonLog\(ans\);\n/);
-  assert.match(sync, /\n {2}if \(keptPush\(LOG0, ans, 2000\) === false\) anonFail\(/);
+  assert.match(sync, /\nfunction anonLog\(ans\) \{\n {2}const kept = keptPush\(LOG0, ans, 2000\) !== false,/);
   assert.ok(!/keptPush\(ANONQ/.test(sync + quiz), 'the anonymous queue holds no second copy of the answers');
   // LOG0's answers by id, kept with its text, read only (the queue's readers never change them).
   assert.match(sync, /keptBy\(LOG0, \[\], 'byId', /);

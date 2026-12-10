@@ -1839,8 +1839,9 @@ const LOG0 = 'reefid-log0',
 // (its write failed, or another tab's old app queued it) is queued whole. Until 2026-12-10 the queue (ANONQ_OLD,
 // reefid-anonq) kept a second copy of every answer: a long offline queue stored twice passed the browser's storage cap.
 // That old key is moved in at start-up and whenever it shows up again (another tab still on the old app), then removed.
-// Every write is checked (REE-335): a queue the storage refuses stays in this tab's memory (ANON_MEM), read and sent
-// from there until a write succeeds, and the failure is logged (anonFail), never silent.
+// Every write is checked (REE-335): a queue the storage refuses stays in this tab's memory (ANON_MEM), read with what
+// other tabs have stored meanwhile (anonNow: their answers are never dropped by this tab's next write) and sent until a
+// write succeeds, and the failure is logged (anonFail), never silent.
 let ANON_MEM = null;
 const anonFail = msg => {
   console.warn('sync: ' + msg);
@@ -1879,23 +1880,39 @@ function anonPut(L) {
 function anonQIn() {
   const old = store.get(ANONQ_OLD, null);
   if (old === null) return;
-  const q = ANON_MEM || anonStored(),
+  const q = anonNow(),
     have = new Set(q.map(a => a && a.id));
   if (!anonPut([...(Array.isArray(old) ? old : []).filter(a => a && typeof a === 'object' && !have.has(a.id)), ...q].slice(-2000))) return;
   try {
     store.drop(ANONQ_OLD);
   } catch (e) {}
 }
+// The queue as this tab sees it: the stored one; after a write the storage refused, this tab's queue in memory first, then
+// what another tab stored meanwhile (an answer it played), so a confirmation this tab writes keeps those (Codex review
+// #1881). An answer this tab already saw confirmed may come back from a stale stored copy: it is sent again, and the
+// sheet skips an id it holds.
+function anonNow() {
+  const s = anonStored();
+  if (!ANON_MEM) return s;
+  const have = new Set(ANON_MEM.map(a => a && a.id));
+  return [...ANON_MEM, ...s.filter(a => !(a && have.has(a.id)))];
+}
 anonQIn();
-// The queue to send: this tab's in memory if its last write failed, else the stored one.
+// The queue to send, the old key moved in first.
 function anonQueue() {
   anonQIn();
-  return ANON_MEM || anonStored();
+  return anonNow();
 }
-// An answer played signed out (quiz.js logAnswer): kept in LOG0 until sign-in and queued for the anonymous send.
+// An answer played signed out (quiz.js logAnswer): kept in LOG0 until sign-in and queued for the anonymous send. Its id
+// (the answer whole when LOG0 did not take it) is appended to the stored queue as it is, read once: what the queue names
+// is resolved, and the old key moved in, at its next read (anonQueue), not at every answer (tools/answercost.js). After a
+// write the storage refused, the whole queue is written again (anonPut).
 function anonLog(ans) {
-  if (keptPush(LOG0, ans, 2000) === false) anonFail('answer played signed out not stored on this device (storage full?)');
-  anonPut([...anonQueue(), ans].slice(-2000));
+  const kept = keptPush(LOG0, ans, 2000) !== false,
+    q = ANON_MEM ? null : store.get(ANONQ, []);
+  if (!kept) anonFail('answer played signed out not stored on this device (storage full?)');
+  if (!q || store.set(ANONQ, [...(Array.isArray(q) ? q : []), kept && typeof ans.id === 'string' ? ans.id : ans].slice(-2000)) === false)
+    anonPut([...anonQueue(), ans].slice(-2000));
   anonSoon();
 }
 // At sign-in: the answers played signed out (L, LOG0 as stored) and, after them, those the queue holds that L does not
