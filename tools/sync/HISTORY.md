@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v290 (2026-12-11)
+
+The Answers' Context keeps, in an answer's selection record `s`, the marks of the inputs the device read to make the offers over the whole tree (`o`) that the answer log does not hold, so an offline replay can rebuild those offers byte for byte (Pierre, 2026-12-10 06:05 Manila: «s'il suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on peut le faire si ça prend pas beaucoup de place»; docs/decisions/2026-12-10-offer-inputs-logged.md): `ps` the pooled statistics the device held, `mt` the units met and ready, `md` the served state model (each 6 characters of a hash, `core.js` `selStamp`), `fl` the first-launch answer in force (a `CHOICE` id), `im` 1 for an IMR answer the labels read; `pl`, the pool's stamp, now on every record with `o`. `core.js` `selCheck` checks each as it checks the others: an unknown key left out, a bad one leaving the record out. No new column; `SEL_MAX` stays 720 (the longest record, 716). Logged only: no score, replay or reader takes them, so no rules version (rule D5) and no gate (an older script drops the unknown keys; the app needs nothing back: rule D4)
+
 ## v289 (2026-12-11)
 
 The script's embedded `core.js` gains a part, `core/unit.js`, with two rules the game and the admin now read alike and the sheet never calls (REE-430, the REE-421 audit, area 3; Pierre, 2026-12-10 06:39 Manila, «un module pour une chose, quel que soit finalement le langage de code», and 2026-12-10 07:59, the P1s approved): `ratingAt` (with `offsetAt`) takes a photo's served rating from the unit it was rated at to the unit asked, a unit with no offset having 0, as the game's `photoDiff` always did, and `unitLabel` (with `unitLabelIn`) gives a unit's name and whether it is a common name to set upright. Nothing the script computes or serves changes
