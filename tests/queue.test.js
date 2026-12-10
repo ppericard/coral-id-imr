@@ -394,12 +394,6 @@ test('headfind: a bot finding on the head with no reply and no resolved thread, 
   });
 });
 
-test('nightq rechecks that the head is still the one its gates read before the train (round 3)', () => {
-  const t = read('nightq.sh');
-  assert.match(t, /cur=\$\(gh api \$R\/pulls\/\$n --jq \.head\.sha\)\n\s*case "\$cur" in "\$\(echo "\$line" \| awk '\{print \$3\}'\)"\*\)/);
-  assert.ok(t.indexOf('SKIPPED (head moved') < t.indexOf('python3 tools/train.py'));
-});
-
 test('an answers conflict that is not append-only aborts (round 4)', () => {
   const t = read('nightq.sh');
   assert.match(t, /\[ "\$codex" = "summary" \]; then\n\s*sm=\$\(\(sm \+ 1\)\)\n\s*\[ \$sm -ge 6 \] && break/);

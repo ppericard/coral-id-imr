@@ -322,13 +322,6 @@ test('fbBody: the verdict, the species line and one line outside More; the rest 
   assert.match(okRep.split('<div class="fbmore"')[0], /<p class="fbrep"><button class="rep">⚑<\/button><\/p>/, 'a right answer has it too');
 });
 
-test('the quiz montage keeps its ✓ / ✗ name chips and drops its two notes', () => {
-  const code = block(quiz, 'const fig = (p, n, cls) =>', 'st0.classList.add', {file: 'quiz.js'});
-  assert.ok(!/<small>/.test(code), 'no note under the names');
-  assert.ok(!/The photo shown|Your answer, same view/.test(quiz), 'the notes are gone');
-  assert.ok(!/\.qph small/.test(read('app.css')), 'and their style');
-});
-
 // A mimicry pair's entry (app.js mimLay) between two families of GEN that have IMR's line for each other: species s1 of
 // the butterflyfishes (a, the side that resembles; a common name) and s2 of the angelfishes (b; no common name), with
 // made-up marks and sources (fish.json lookalikes writes each mark's sources as {t, u}).

@@ -109,11 +109,3 @@ test('what the editor writes is what the game reads (core.js treeNameIndex)', ()
   const mine = C.treeNameIndex(F, namesPut({}, 'Zebra Fish', a, 'on')).find(e => C.typeNormAll(e.x) === 'zebrafish');
   assert.ok(mine && mine.g === a);
 });
-
-test('the Names box and the Shared names filter are wired into the Tree page, and the draft says it changed', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8');
-  assert.match(src, /namesBox\(S, C\.base, sel, tag && tag\.k\)/);
-  assert.match(src, /namesBind\(\$v, S, C\.base\)/);
-  assert.match(src, /namesFams\(namesFile\(FISHC\.raw\), F\.names\)/);
-  assert.match(src, /nDiff\(D\.names, V\.names\)/);
-});

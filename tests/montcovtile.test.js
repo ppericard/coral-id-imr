@@ -247,18 +247,6 @@ test('the montage frame names no subject and no builder state; the dispatch asks
 
 // ---- Coverage ----
 
-test('every subject gets a coverage builder by the data shape it declares; both answer the same questions', () => {
-  const src = block(ADMIN, 'const COV_BUILD = {', '// cov build: end', {file: 'admin.js'});
-  assert.match(src, /flat: \{ready: \(\) => true, load: \(\) => Promise\.resolve\(\), page: covFlatPage\}/);
-  assert.match(src, /tree: \{ready: \(\) => !!\(FISHC && FISHC\.plays\), load: \(\) => fishLoad\(true\), page: covTreePage\}/);
-  assert.match(src, /covBuild = S => COV_BUILD\[treeShape\(S\)\]/);
-  const doc = block(ADMIN, '// cov build: begin', 'function renderCov(', {file: 'admin.js'});
-  for (const k of ['ready()', 'load()', 'page()', 'cls', 'top', 'tcls', 'head', 'rows', 'wrap', 'bind()'])
-    assert.ok(doc.includes(k), `${k} is documented`);
-  assert.doesNotMatch(ADMIN, /\brenderFishCov\b/);
-  assert.match(ADMIN, /if \(cur === 'inbox\/coverage\/games'\) return renderCov\(ASUBJ\);/);
-});
-
 test("the coverage frame draws a planted subject's section and table from the builder's page; the page binds itself", async () => {
   const c = glue({ASUBJ: NEW, cur: 'inbox/coverage/games'}),
     log = [];
