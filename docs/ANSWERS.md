@@ -3127,3 +3127,15 @@ his remarks that answer no question are left out (the report keeps them).
   integrator's call (easy to correct). Applied: `core/merge.js` `SAVED_MERGE`, `savedRule`, `savedJoin`, `mergeUsers`;
   `core/achievements.js` `ACH_V`; `progress.js` `achMerge`; `sync.js` `mergeSavedIn`, `toldMerge`, `signIn`;
   `model.js` `startMerge`; `quiz.js` `winkMerge`; `tests/savedmerge.test.js`.
+- **19:40, the testing-practice studies' three points for Pierre (REE-466).** To the three recommendations of the blind
+  comparison of studies A and B (REE-466 comment of 19:36): «1 (b), 2 oui, 3 oui».
+  1. The seven "code before" replays: (b). They run weekly, and before merge on any change to progression or caches.
+     Short threshold-crossing cases are written first, each failing when its threshold moves; a long replay is retired
+     once those cases catch the same faults. Applied: REE-468.
+  2. W23 and W12 reworded: yes. A review finding gets a failing-first test only when the case can happen and has a
+     consequence; otherwise it is answered in review. A removed path takes its tests with it. Each PR says in one line
+     which failure would have survived the old tests ("already caught by …" is a full answer for a refactor). No ratio
+     target and no deletion quota. Applied: rules/ship.md W23 and W12; the PR template's Tests section (#1888).
+  3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
+     Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
+     record: docs/decisions/2026-12-10-test-rules-shrink.md.
