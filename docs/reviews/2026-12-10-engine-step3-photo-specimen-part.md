@@ -160,6 +160,49 @@ The fit's rule, unchanged (`levelfit.py` `RULE`), players as the unit (rule L12)
   or photos shown both alone and together. It matters for the corals' several-view questions only.
 - **The device is not the player**: one player may use several devices.
 
+### 1.8 Amendment, declared before reading rows 4268 to 11747: the corals on the levels' extract
+
+Added on 2026-12-10, after the first run (sections 2 to 8) and before any row under 11748 was read for this study.
+Sections 1.1 to 1.7 stand as they were for the first run.
+
+**Why it is added.** The first run could not judge the corals: the rows from 11748 hold 128 coral answers from one
+device. The shortfall behind drift D3 was measured on the earlier rows. Reading from row 11748 was the wording of this
+study's brief, not a decision of Pierre's; the integrator decided on 2026-12-10, after the first run's hand-back, to
+judge the corals on the earlier rows too.
+
+**The rows.** Answers rows 4268 to 11748, the rows `params.json` was fitted on (its `log`), read the same way: the same
+columns, the same columns never read, devices as the players' stand-in, the replies deleted after the run. One run,
+for the corals only. The fish and the sea slugs of these rows are not run: that was not asked, and it would be
+another amendment.
+
+**The parts and the gate.** Those of sections 1.2 to 1.6, unchanged: on the corals' base (the player side, the
+formats, the units, the species), the groupings family (`key:group`, the IMR lecture groups), then the family below the
+unit (`obs`, the specimen; `photo`, the photos shown, a set of several one node); the fit's `RULE`; one run under one
+clock and the machine slot; the two readings beside the gate.
+
+**A check before the fit, and when it stops the run.** The specimen is read from today's photo records. A photo shown
+then and gone from the content files since has no record and stands as its own specimen. The loader counts, for the
+corals: the answers with a photo logged, and those whose every photo has a record today. The fit runs only if the
+fit's own gate holds on the answers with a record: at least 5 devices with at least 100 such coral answers. Otherwise
+this note says so and stops, with no fit.
+
+**Known before reading, from committed notes and records** (not from the rows):
+
+- The levels' fit read 4,660 coral answers from 16 devices there, 10 of them test players (`params.json`, #1828).
+- The corals' questions show one or several photos of one colony, so the set-as-one-node form meets real answers here.
+- **This is not an independent look.** The status review's figure (the corals' harder quarter of photos, 6.0 points
+  under the estimate, 8 of 10 players, p 0.07) was computed on these same answers. A pass here would confirm, on
+  held-out players and under the fit's correction, a pattern already seen in them; it would not replicate it.
+- **These rows have been tested before**: for the species, the lineage ranks and the tags (#1828), and for the
+  observer (#1855). The correction of this run covers its own levels only; the rule for repeated looks is not settled
+  (the status review's D8).
+- The first run's results (sections 2 to 8) were known when this was written. Nothing of the method is changed in
+  their light: the parts, the order, the rule and the readings are those declared in sections 1.2 to 1.6.
+
+**Limits of this run, beside those of 1.7.** A device's earlier answers before row 4268 are not read (no Device
+column). The photo records and the Key view are today's, not those of the day of each answer. The per-player gains
+are kept in the record without a label; which device is which is reported to the integrator only (rule D2).
+
 ## 2. What the log holds [measured]
 
 Read on 2026-12-10 at about 19:10 Manila: sheet rows 11748 to 15974, the tab's last row then (4,227 rows). The time
