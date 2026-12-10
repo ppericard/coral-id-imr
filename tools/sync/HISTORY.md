@@ -16,7 +16,7 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
-## v289 (2026-12-10)
+## v289 (2026-12-11)
 
 The script's embedded `core.js` gains a part, `core/unit.js`, with two rules the game and the admin now read alike and the sheet never calls (REE-430, the REE-421 audit, area 3; Pierre, 2026-12-10 06:39 Manila, «un module pour une chose, quel que soit finalement le langage de code», and 2026-12-10 07:59, the P1s approved): `ratingAt` (with `offsetAt`) takes a photo's served rating from the unit it was rated at to the unit asked, a unit with no offset having 0, as the game's `photoDiff` always did, and `unitLabel` (with `unitLabelIn`) gives a unit's name and whether it is a common name to set upright. Nothing the script computes or serves changes
 
