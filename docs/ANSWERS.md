@@ -3100,3 +3100,13 @@ his remarks that answer no question are left out (the report keeps them).
   Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
   answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
   `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).
+- **06:57, the admin's merge of two accounts keeps both accounts' achievements (REE-426).** The audit (REE-421, area 2)
+  found that the admin merge (`core.js` `mergeUsers`) kept the achievement record of the account kept whole, so an
+  account with a best run of 30, On a roll, Unstoppable and Sharp eye merged into one with a best run of 4 lost them,
+  where the devices' merge and a sign-in keep both. His answer: «oui, corrige la fusion pour garder les succès des
+  deux». Built under his 06:39 principle (one module per rule, never a copy): one per-key merge table that the three
+  paths read. Decides: a merged account keeps both accounts' achievements, with the earliest date and the best run.
+  The leaderboard choice following the devices' rule (the newer by its time) in the admin merge too is the
+  integrator's call (easy to correct). Applied: `core/merge.js` `SAVED_MERGE`, `savedRule`, `savedJoin`, `mergeUsers`;
+  `core/achievements.js` `ACH_V`; `progress.js` `achMerge`; `sync.js` `mergeSavedIn`, `toldMerge`, `signIn`;
+  `model.js` `startMerge`; `quiz.js` `winkMerge`; `tests/savedmerge.test.js`.
