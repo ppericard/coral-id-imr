@@ -107,7 +107,7 @@ function mentions(text, names = new Map()) {
         }
       }
     }
-  // require('./block'): a relative require without the extension names block.js, or block/index.js
+  // a relative require without the extension (of ./kept, say) names kept.js, or kept/index.js
   for (const [, r] of code(text).matchAll(/\brequire\(\s*['"](\.{1,2}\/[^'"]*)['"]\s*\)/g)) {
     const rest = r.replace(/^(\.{1,2}\/)+/, '');
     if (!/\.[\w]+$/.test(rest)) for (const p of [rest + '.js', rest + '/index.js']) (out.add(p), out.add('tests/' + p));
