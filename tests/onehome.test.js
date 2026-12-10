@@ -50,12 +50,12 @@ const RULES = [
   },
   {
     rule: 'the photo Elo step (a photo and its unit offset moved by one answer)',
-    home: {file: 'core/elo.js', fn: 'eloReplay'},
+    home: {file: 'core/elo.js', fn: 'photoEloStep'},
     status: 'pending',
-    issue: 'REE-421 engine P1 #1: the sheet moves a photo to a unit only on a rating answer, core on every answer',
+    issue: "REE-421 engine P1 #1, REE-427: the sheet's statsStep_ and eloReplay run photoEloStep (#1887); two tools still step alone",
     // the photos' damped step and the unit offset's
     patterns: [/0\.8\s*\/\s*\(1 \+ \w+\[\d\] \/ 10\)/g, /GENUS_K\s*\/\s*\(1 \+ \w+\[\d\]/g],
-    copies: {'tools/memreplay.js': 1, 'tools/rtprep.js': 1, 'tools/sync/src/stats.gs': 2},
+    copies: {'tools/memreplay.js': 1, 'tools/rtprep.js': 1},
     examples: {
       copy: ['p[0] -= 0.8 / (1 + p[2] / 10) / ph.length * d * wt;', 'go[0] -= GENUS_K / (1 + go[1] / 10) * d * wt;'],
       not: ['const GENUS_K = 0.4;', '// G by GENUS_K / (1 + its weighed answers / 10)', 'ra[0] += 0.6 / (1 + n / 40) * d;']
