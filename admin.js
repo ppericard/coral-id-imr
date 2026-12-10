@@ -12634,15 +12634,7 @@ const rowsOf = (S = ASUBJ) => (ANS ? ofAns('rows:' + S.id, () => subjRows(ANS.al
 // Players), custom (the custom quiz, quiz|s…, its typed answers included: the genera picked by the player),
 // duel (the Duel tab), typed (|t, logged by the typed answers once they are in the quiz).
 const modeOf = m =>
-  /^quiz-duel/.test(m)
-    ? 'duel'
-    : /^quiz\|s(\||$)/.test(m)
-      ? 'custom'
-      : String(m).split('|').includes('t')
-        ? 'typed'
-        : /^quiz(\||$)/.test(m)
-          ? 'quiz'
-          : 'other';
+  (F => (F.duel ? 'duel' : F.game === 'quiz' && F.s ? 'custom' : F.t ? 'typed' : F.game === 'quiz' ? 'quiz' : 'other'))(modeFlags(m));
 // A session's length, from its first to its last answer (L: its rows in time order).
 const sessLen = L => {
   const m = Math.round((L[L.length - 1][1] - L[0][1]) / 6e4);

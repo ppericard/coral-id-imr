@@ -10,17 +10,21 @@
 // Nothing here is sent anywhere; the admin reads the answer log with its token and keeps the results in its browser.
 (function (root) {
   'use strict';
-  // The organisation's short name in the source labels (core.js ORG.short, one definition): read from core.js where it is
-  // loaded (Node, the admin page), else sent in the Worker's message ({org}), which has no core.js. Read when a label is
-  // built, never at load.
-  let orgShort = (
-    root.ORG ||
-    (typeof module !== 'undefined' && module.exports && typeof require === 'function' && require('./core.js').ORG) ||
-    {}
-  ).short;
+  // core.js, whose rules this file reads and never copies (the mode's flags: modeFlags, guessOf, fmtOf; the log's
+  // columns; ORG): required in Node, a global of the admin page (admin.html loads it first), and loaded into the Web
+  // Worker (this file run as new Worker('analysis.js?v=N'), which shares no global with the page) by importScripts.
+  const C = (() => {
+    if (typeof module !== 'undefined' && module.exports && typeof require === 'function') return require('./core.js');
+    if (typeof root.modeFlags !== 'function' && typeof root.importScripts === 'function') root.importScripts('core.js?v=50');
+    return root;
+  })();
+  const {modeFlags, guessOf, fmtOf} = C;
+  // The organisation's short name in the source labels (core.js ORG.short, one definition); the Worker's message may
+  // still carry it ({org}). Read when a label is built, never at load.
+  let orgShort = (C.ORG || {}).short;
   const O = () => orgShort || 'the organisation';
   // Bump AV whenever a result could change for the same answers: the admin's cache is keyed by it.
-  const AV = 18;
+  const AV = 19;
   const GAP = 30 * 60e3, // a new session after 30 minutes without an answer (model.js SESSION.GAP, admin HEALTH.GAP)
     STEP = 1000, // a milestone every 1000 answers
     BOOT_MIN = 6, // players needed before the cluster bootstrap means anything
@@ -486,21 +490,9 @@
   }
 
   /* ---------- The answer log, prepared ---------- */
-  // As core.js guessOf (Code.gs guess_): tests/analysis.test.js checks that both agree.
-  const TYPED_RE = /\|t(\||$)/;
-  const guessOf = (mode, choices) => {
-    if (TYPED_RE.test(mode)) return 0;
-    const kq = /\|k(\d)$/.exec(mode);
-    if (kq) return 1 / Number(kq[1]);
-    if (mode.indexOf('quiz-duel') === 0) return 0.5;
-    const n = String(choices || '')
-      .split(/\s+/)
-      .filter(Boolean).length;
-    return n >= 2 && n < 4 ? 1 / n : 0.25;
-  };
-  // Question formats (quiz.js logs them in the mode): typed (|t), the Duel tab (quiz-duel…), a look-alike duel in the
-  // quiz (|d), a Find the X (|f: one name, four photos), an ultimate exam question (|u), a mastery exam question (|x),
-  // "Again: A or B?" after a mix-up (2 choices, plain quiz), 4 choices of which N plausible (|kN), 4 plausible choices.
+  // Question formats (core.js fmtOf reads them from the mode): typed (|t), the Duel tab (quiz-duel…), a look-alike duel
+  // in the quiz (|d), a Find the X (|f: one name, four photos), an ultimate exam question (|u), a mastery exam question
+  // (|x), "Again: A or B?" after a mix-up (2 choices, plain quiz), 4 choices of which N plausible (|kN), 4 plausible.
   const FORMATS = [
     ['k4', '4 choices'],
     ['k3', '4 shown, 3 plausible'],
@@ -513,17 +505,6 @@
     ['ultimate', 'Ultimate exam'],
     ['typed', 'Typed']
   ];
-  function fmtOf(m, nch) {
-    if (TYPED_RE.test(m)) return 'typed';
-    if (m.indexOf('quiz-duel') === 0) return 'duel';
-    if (/\|d(\||$)/.test(m)) return 'qduel';
-    if (/\|f(\||$)/.test(m)) return 'find';
-    if (/\|u(\||$)/.test(m)) return 'ultimate';
-    if (/\|x(\||$)/.test(m)) return 'exam';
-    if (nch === 2) return 'again';
-    const k = /\|k(\d)/.exec(m);
-    return k && Number(k[1]) < 4 ? (Number(k[1]) >= 3 ? 'k3' : 'k2') : 'k4';
-  }
   // The rank of the unit a question asks, a rank effect in the models rather than one report per rank: a subject whose
   // units span several ranks (the fish: families, scientific genera and species units) has meta.rk, the rank of its game
   // units from the start (core.js unitRankOf), the models' reference level. Each answer's rank is read from its unit's
@@ -537,7 +518,7 @@
     RK_PRE = {f: 'family', g: 'genus', s: 'species'},
     RK_MIN = 20,
     LOG_RANK = 18,
-    LOG_SC = 22; // core.js LOG_SC: the scoring record (an object, null without) in the sheet's readAnswers rows
+    LOG_SC = C.LOG_SC; // the scoring record (an object, null without) in the sheet's readAnswers rows
   // The recall R of a comeback question from its scoring record, null when the record has none (R is logged under 1 only).
   const rowRecall = sc => (sc && typeof sc === 'object' && sc.r > 0 && sc.r < 1 ? Number(sc.r) : null);
   const rankOfUnit = (g, logged, ref) => {
@@ -630,13 +611,13 @@
           s: s && s <= 600 ? s : null,
           z: r[13] == null || r[13] === '' ? null : r[13] ? 1 : 0,
           f: fmtOf(m, ch.length),
-          typed: TYPED_RE.test(m) ? 1 : 0,
-          back: /\|c(\||$)/.test(m) ? 1 : 0,
+          typed: modeFlags(m).t ? 1 : 0,
+          back: modeFlags(m).c ? 1 : 0,
           // the recall the app gave a comeback question (the scoring record's r, core.js scoreRec: logged under 1 only),
           // else null (Comeback by genus)
           R: rowRecall(r[LOG_SC]),
           // an exam question (|x), typed or not (a typed exam question is logged quiz|t|x)
-          exam: /\|x(\||$)/.test(m) ? 1 : 0,
+          exam: modeFlags(m).x ? 1 : 0,
           qv: !ph.length
             ? null
             : ph.length === 1
@@ -3004,7 +2985,8 @@
     [4, 10, '4th to 10th from the end'],
     [11, 20, '11th to 20th from the end']
   ];
-  const ssMode = a => (a.typed ? 'typed' : /^quiz-duel/.test(a.m) ? 'duel' : /^quiz\|s(\||$)/.test(a.m) ? 'custom' : 'quiz');
+  const ssMode = a =>
+    a.typed ? 'typed' : modeFlags(a.m).duel ? 'duel' : modeFlags(a.m).game === 'quiz' && modeFlags(a.m).s ? 'custom' : 'quiz';
   function sessDesc(A, B = 40, seed = 1) {
     if (!A.length) return null;
     const end = A.reduce((m, a) => (a.t > m ? a.t : m), -Infinity),
