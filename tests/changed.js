@@ -44,7 +44,7 @@ const DOC_RX = DOCS.map(rx);
 const isDoc = p => DOC_RX.some(r => r.test(p));
 
 // A file name inside a string: a path ending in an extension the tests load.
-const EXT = 'js|mjs|cjs|css|html|json|py|txt|svg|webmanifest|yml|yaml|gs';
+const EXT = 'js|mjs|cjs|css|html|json|py|txt|svg|webmanifest|yml|yaml|gs|sh';
 const NAME = new RegExp(`(?<![\\w.@-])((?:[\\w.-]+/)*[\\w-][\\w.-]*\\.(?:${EXT}))(?![\\w-])`, 'g');
 
 // The text of a source with its comment lines and trailing `//` comments cut (an apostrophe in a comment must not pair
@@ -99,6 +99,11 @@ function mentions(text, names = new Map()) {
         }
       }
     }
+  // require('./block'): a relative require without the extension names block.js, or block/index.js
+  for (const [, r] of code(text).matchAll(/\brequire\(\s*['"](\.{1,2}\/[^'"]*)['"]\s*\)/g)) {
+    const rest = r.replace(/^(\.{1,2}\/)+/, '');
+    if (!/\.[\w]+$/.test(rest)) for (const p of [rest + '.js', rest + '/index.js']) (out.add(p), out.add('tests/' + p));
+  }
   return out;
 }
 

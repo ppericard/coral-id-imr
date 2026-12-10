@@ -103,6 +103,24 @@ test('a comment names no file, an apostrophe hides no string, a smoke is no cove
   assert.deepStrictEqual(sel(t, ['tests/slot.js'], root), []);
 });
 
+test('a relative require without its extension is followed; a shell script a test names is found', t => {
+  const root = repo(t, {
+    'model.js': 'var model = 1;\n',
+    'tests/blk.js': 'module.exports = 1;\n',
+    'tests/noext.test.js': "const blk = require('./blk'),\n  M = require('../model');\n",
+    'tests/dir.test.js': "const d = require('./lib');\n",
+    'tests/lib/index.js': 'module.exports = 1;\n',
+    'tools/run.sh': 'echo 1\n',
+    'tools/queue/other.sh': 'echo 2\n',
+    'tests/shell.test.js': "run('bash', [path.join(ROOT, 'tools', 'run.sh')]);\nrun('bash', ['tools/queue/other.sh']);\n"
+  });
+  assert.deepStrictEqual(changed.select(['tests/blk.js'], root), ['tests/noext.test.js']);
+  assert.deepStrictEqual(changed.select(['model.js'], root), ['tests/noext.test.js']);
+  assert.deepStrictEqual(changed.select(['tests/lib/index.js'], root), ['tests/dir.test.js']);
+  assert.deepStrictEqual(changed.select(['tools/run.sh'], root), ['tests/shell.test.js']);
+  assert.deepStrictEqual(changed.select(['tools/queue/other.sh'], root), ['tests/shell.test.js']);
+});
+
 test('covering says which changed file selects each test', t => {
   const m = changed.covering(['model.js', 'app.js'], repo(t, FILES));
   assert.deepStrictEqual(m.get('tests/listed.test.js'), ['model.js', 'app.js']);
@@ -265,7 +283,8 @@ test('run.js --changed: runs the covering files one by one and says how many ran
   assert.strictEqual(d.status, 0);
   assert.match(d.stderr, /0 of \d+ test files to run/);
   // one small test file (it is covered by itself alone), run for real
-  const one = go(['tests/familyfloor', 'test', 'js'].join('.'));
+  // (--test-reporter=tap: the default reporter's summary differs between Node versions and from a terminal to a pipe)
+  const one = go('--test-reporter=tap', ['tests/familyfloor', 'test', 'js'].join('.'));
   assert.strictEqual(one.status, 0, one.stdout + one.stderr);
   assert.match(one.stderr, /1 of \d+ test files cover the 1 changed files\n/);
   assert.match(one.stderr, /ran 1 of \d+ test files \(GitHub runs the whole suite\)/);
@@ -278,10 +297,14 @@ test('run.js --changed: runs the covering files one by one and says how many ran
     .slice(0, run.LIGHT + 2)
     .map(f => 'tests/' + f);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changed-slot-')),
-    many = spawnSync(process.execPath, [runJs, '--changed', '--test-name-pattern=^no test has this name$', ...some], {
-      env: {...env, SMOKE_SLOT_DIR: dir, SMOKE_SLOTS: '1', SLOT_MIN_FREE_GB: '0'},
-      encoding: 'utf8'
-    });
+    many = spawnSync(
+      process.execPath,
+      [runJs, '--changed', '--test-reporter=tap', '--test-name-pattern=^no test has this name$', ...some],
+      {
+        env: {...env, SMOKE_SLOT_DIR: dir, SMOKE_SLOTS: '1', SLOT_MIN_FREE_GB: '0'},
+        encoding: 'utf8'
+      }
+    );
   fs.rmSync(dir, {recursive: true, force: true});
   assert.strictEqual(many.status, 0, many.stdout + many.stderr);
   assert.match(many.stderr, /\d+ of \d+ test files cover the \d+ changed files, in the machine slot\n/);
