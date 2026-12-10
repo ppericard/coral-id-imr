@@ -319,6 +319,8 @@
     ptimeQ,
     ptimeAt,
     ptimeTerm,
+    photoEloNew,
+    photoEloStep,
     eloReplay,
     photoTimeOf,
     memRecalc,

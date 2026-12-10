@@ -305,10 +305,12 @@ CAND_BUILD.tree = (() => {
       lead: Q.aqOn
         ? ''
         : `<span class="adm-chip" title="Every candidate, the thinnest species first">${Q.Q0.filter(shown).length} to sort</span>`,
-      full: [
-        'at target',
-        `of species at their target (${Q.S.admin.target > 0 ? `${Q.S.admin.target} observations` : `${TREET.obs} observations, ${TREET.top} for the cheatsheet's, ${TREET.wink} for the surprise cards'`})`
-      ],
+      full: fullWords(
+        Q.S,
+        Q.S.admin.target > 0
+          ? `${Q.S.admin.target} ${obsLow(Q.S)}`
+          : `${TREET.obs} ${obsLow(Q.S)}, ${TREET.top} for the cheatsheet's, ${TREET.wink} for the surprise cards'`
+      ),
       aside: 'the pass is sure go (near-duplicate, subject not obvious, out of the water or a screen, an egg mass), not applied',
       judge: `Ask your agent for the ${esc(Q.S.what.toLowerCase())} candidate pass (judging/)`
     }),

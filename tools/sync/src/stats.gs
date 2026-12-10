@@ -1,46 +1,22 @@
-// Elo over the Answers tab, oldest first. Each answer: P(right) = g + (1 - g) * sigmoid(ability - difficulty), with
-// g = 1/choices (4 in the quiz, 2 in a duel), ability = the RA's, difficulty = mean of the photos shown, +0.5 when a
-// single view was shown alone (harder than the same photo with the other views), plus the genus offset, minus the
-// player's photo memory (MEM). Ratings move by K * (result - P(right)), K shrinking as a photo or an RA gathers answers.
+// The pooled photo statistics over the Answers tab, oldest first. The photo Elo is core.js photoEloStep, the one step
+// of this sheet and of the admin's and the tools' replay (core.js eloReplay; REE-427): each answer's P(right) = g + (1 -
+// g) * sigmoid(ability - difficulty - memory), the difficulty a photo's unit offset plus its residual (docs/LEARNING.md
+// "Hierarchical photo Elo"), the memory the player's own history with the photos ("Photo memory"); every player starts
+// as a beginner (core.js PLAYER0). Its constants are core.js's (PHOTO_W, MEM, GENUS_K, PLAYER0).
 // Returns {ok, photos: {file: [difficulty, answers, right]}, ras: {anonymous id: [ability, answers]}, conf: {"A|B":
 // [offered, mixed up]}, mem: [offsets by memory bucket], memn: [trusted answers in each], gd: {genus: [offset, weighed
-// answers]}}. Difficulty 0 = average photo, met for the first time; +1 = clearly harder.
-// Hierarchical photo Elo (docs/LEARNING.md "Hierarchical photo Elo"): a photo's difficulty = its genus's offset (G,
-// every photo of the genus shown shares it: one colony per question) + its own residual (P), both moved by each trusted
-// answer's surprise, G by GENUS_K / (1 + its weighed answers / 10). photos serves the total (G + P); gd the offsets, the
-// prior of a photo nobody has answered yet (model.js photoDiff).
+// answers]}}. Difficulty 0 = average photo, met for the first time; +1 = clearly harder. photos serves the total (unit
+// offset + residual); gd the offsets, the prior of a photo nobody has answered yet (model.js photoDiff).
 // conf: per pair of genera (A before B alphabetically), how often one was shown with the other among the choices, and
 // how often the other was answered, among the answers that logged their choices; a typed miss (|t, no choices: another
 // unit's name written from memory) counts as offered once and mixed up (core.js confAdd, the one rule of both). The app
-// turns it into confusion scores (core.js confScore); core.js confusionOf counts the same. core.js eloReplay replays the
-// same rules for the admin: keep them in step (tests/core.test.js compares them).
+// turns it into confusion scores (core.js confScore); core.js confusionOf counts the same (tests/core.test.js compares
+// them).
 // Who rates the photos and the confusions: players, devices that never signed in included, whose answers show they
 // really play: TRUST.N answers or more (per player, not per photo), right clearly above chance (one-sided z of at least
 // TRUST.Z against each question's guess rate). Bots and random clicking stay out; nobody's own progress, level or
 // leaderboard place changes. core.js trustOf is the same rule.
 const TRUST = {N: 10, Z: 1.645};
-// How much one answer moves the photos: a player's answers weigh n / (n + PHOTO_W.N) after n answers (Glicko's idea: a
-// player whose level is still uncertain moves the items little), so the 10th weighs 0.5, the 30th 0.75. Every answer
-// counts, repeats too, against what the player is expected to remember of that photo (MEM; NEW and KNOWN make its prior).
-const PHOTO_W = {N: 10, NEW: 0.5, KNOWN: -1};
-// Photo memory (docs/LEARNING.md "Photo memory"; core.js MEM, memBucket, memFam, the same: keep them in step): an answer
-// on a photo is expected easier by an offset from the player's own history with that photo: bucket 0 new (the
-// reference, 0), 1 shown never right, 2 right once, 3 right twice or more; a question with several photos takes the mean
-// of its photos' offsets. Buckets 1-3 are rated in the replay itself, on the trusted answers, each moving by the surprise
-// over the information gathered so far plus the prior's (a Newton step). Prior: 0, -0.5, -0.5, -1.5, weighing MEM.N
-// answers at the game's usual chance (80%, 4 choices). Served by ?stats=1 (mem; memn the answers behind each bucket).
-const MEM = {N: 10, PRIOR: [0, -PHOTO_W.NEW, -PHOTO_W.NEW, PHOTO_W.KNOWN - PHOTO_W.NEW]};
-const memBucket_ = h => (!h || !h[0] ? 0 : !h[1] ? 1 : h[1] === 1 ? 2 : 3);
-const memFam_ = (hs, mem) => (hs.length ? hs.reduce((t, h) => t + mem[memBucket_(h)], 0) / hs.length : 0);
-// Fisher information of one answer at ability - difficulty x with k choices (the prior's weight: MEM.N at x 1, k 4).
-function infoAt_(x, k){ const s = 1 / (1 + Math.exp(-x)), p = 1 / k + (1 - 1 / k) * s; return ((1 - 1 / k) * s * (1 - s)) ** 2 / (p * (1 - p)); }
-// Every player starts as a beginner, not an average player (the RAs play from the first day of their course): level
-// PLAYER0 = -1, about 45% right on a photo of average difficulty with 4 choices. Starting at 0, a beginner's misses
-// would make the photos look harder than they are.
-const PLAYER0 = -1;
-// How fast a genus's offset moves (core.js GENUS_K, in step): 0.2-0.4 beat the photo-only Elo on the real answer log,
-// 0.8 is too fast (docs/LEARNING.md "Hierarchical photo Elo").
-const GENUS_K = 0.4;
 // A player's trust counters [answers, right, sum of guess rates, sum of their variances], one answer added (kept per
 // player in the pooled stats' snapshot, statsFold_), and whether they make the player trusted (TRUST).
 const trustAdd_ = (t, ok, g) => { t[0]++; t[1] += ok; t[2] += g; t[3] += g * (1 - g); return t; };
@@ -69,53 +45,30 @@ const nul_ = () => Object.create(null);
 // statistics (sxSet_) it is built with; cause: why it was (re)built, built: when; why: the same until it is caught up,
 // then ''; runs: the runs since. sid: the subject whose answers it folds (statsSid_). D: the admin ids of
 // the answers a deleted account left ("~deleted <id>"), which rate the photos but get no ability in the admin's reply
-// (stats_ ras, statsAdmin_). tm: the photos' time terms (core.js ptimeNew: per player their timed answers and
-// enlarging habit, by admin id; per photo its sums), blanked with the rest of the fold (statsDirty_, rule D7).
+// (stats_ ras, statsAdmin_). P, PG, G, R, H, mem, I, N, tm: the photo Elo's state (core.js photoEloNew; tm the photos'
+// time terms: per player their timed answers and enlarging habit, by admin id; per photo its sums), blanked with the
+// rest of the fold (statsDirty_, rule D7).
 function statsNew_(roster, sx, at, why, sid){
+  const E = CORE_.photoEloNew();
   return {f: STATS.FMT, v: VERSION, sid: statsSid_(sid), at: at, dirty: '', built: at, cause: why, why: why, runs: 0, roster: roster, sx: sx, c: 0, id: '', h: null, pf: '',
-    T: nul_(), U: nul_(), P: nul_(), PG: nul_(), G: nul_(), R: nul_(), H: nul_(), conf: nul_(), mem: MEM.PRIOR.slice(), I: [0, 0, 0, 0], N: [0, 0, 0, 0],
-    skip: {excluded: 0, photos: 0}, L: nul_(), D: nul_(), tm: CORE_.ptimeNew(), pend: []};
+    T: nul_(), U: nul_(), P: E.P, PG: E.PG, G: E.G, R: E.R, H: E.H, conf: nul_(), mem: E.mem, I: E.I, N: E.N,
+    skip: {excluded: 0, photos: 0}, L: nul_(), D: nul_(), tm: E.tm, pend: []};
 }
 // One answer folded into S (m: a mini row, in time order). tr: its player rates the photos (trusted, not left out);
 // ex: its player is left out of the statistics; idx: the game photos (photoIdx_). The rules are stats_'s (above):
-// confusions and format points from trusted players, the hierarchical photo Elo with the photo memory, the player's
-// ability. The photo memory is kept per player and photo as its bucket (memBucket_), all the rule reads of [shown, right].
+// confusions and format points from trusted players, then the photo Elo (core.js photoEloStep, the admin's replay the
+// same), with the photo check (photoCheck_: an answer whose photos are of another unit rates no photo and no memory).
 function statsStep_(S, m, tr, ex, idx){
-  const w = m[2], sg = m[3], sa = m[4], ok = m[5], mode = m[6], fs = m[7].split(/\s+/).filter(Boolean), ch = m[9];
+  const sg = m[3], sa = m[4], ok = m[5], mode = m[6], fs = m[7].split(/\s+/).filter(Boolean), ch = m[9];
   // The pairs by core.js confAdd, the one rule of the admin's confusionOf too: a typed miss counts as offered once and mixed up.
   if (tr) CORE_.confAdd(S.conf, sg, sa, ok, mode, ch);
   // Each question format's offset is fitted on the trusted answers' points (core.js fmtPoint, fmtFit).
   if (tr && sg) { const p = CORE_.fmtPoint(mode, m[8], ch, ok); if (p) (S.L[p[0]] = S.L[p[0]] || []).push(p.slice(1)); }
   if (ex) S.skip.excluded++;
   if (!fs.length) return;
-  let pk = true;
-  try { pk = !tr || photoCheck_(idx, S.sid, sg, fs) !== 'other'; } catch (e) {}  // a check that fails flags nothing
-  if (!pk) S.skip.photos++;
-  const P = S.P, PG = S.PG, sig = x => 1 / (1 + Math.exp(-x)), g = CORE_.guessOf(mode, ch), ra = S.R[w] = S.R[w] || [PLAYER0, 0];
-  // Only an answer that rates (rt) makes a genus offset and gives its photos their genus (PG,
-  // the served difficulty's offset); any other names a photo's genus only while no rating answer has (a photo nobody
-  // rated, served at weight 0), so a left-out or flagged answer moves no photo difficulty and adds no offset.
-  const rt = tr && pk, go = rt ? (S.G[sg] = S.G[sg] || [0, 0]) : S.G[sg] || [0, 0];  // the genus offset, shared by the photos of the genus
-  const ph = fs.map(f => ((rt || !(f in PG)) && (PG[f] = sg), P[f] = P[f] || [0, 0, 0, 0])), b = go[0] + ph.reduce((t, p) => t + p[0], 0) / ph.length + (ph.length === 1 ? 0.5 : 0);  // one view alone is harder (app.js PICKD.SINGLE)
-  // One expectation for the photos and the player, with the player's memory of these photos.
-  const Hw = S.H[w] = S.H[w] || nul_(), hb = fs.map(f => Hw[f] || 0), mem = S.mem;
-  const s = sig(ra[0] - b - hb.reduce((t, k) => t + mem[k], 0) / hb.length), e = g + (1 - g) * s, d = ok - e, n = ra[1];
-  // The photos' time terms (core.js ptimeStep, the admin's eloReplay the same), before the player's rating moves.
-  CORE_.ptimeStep(S.tm, {w: w, fs: fs, m: mode, nch: String(ch || '').split(/\s+/).filter(Boolean).length, rk: m[12] === undefined ? '' : m[12], ok: ok, sec: m[10] === undefined ? null : m[10], zm: m[11] === undefined ? null : m[11],
-    L: ra[0], rt: rt, wt: n / (n + PHOTO_W.N), inf: ((1 - g) * s * (1 - s)) ** 2 / Math.max(1e-6, e * (1 - e))});
-  // The photos and the memory offsets move on trusted players' answers, weighed by their experience.
-  if (rt) {
-    const wt = n / (n + PHOTO_W.N), D = (1 - g) * s * (1 - s), v = Math.max(1e-6, e * (1 - e)), A = [0, 0, 0, 0], tau = MEM.N * infoAt_(1, 4);
-    // Counts are weighed too: they damp later steps and tell the app how sure the rating is (photoDiff).
-    ph.forEach(p => { p[0] -= 0.8 / (1 + p[2] / 10) / ph.length * d * wt; p[2] += wt; p[1] += ok * wt; p[3]++; });
-    go[0] -= GENUS_K / (1 + go[1] / 10) * d * wt; go[1] += wt;
-    hb.forEach(k => A[k] += 1 / hb.length);
-    for (let j = 1; j < 4; j++) if (A[j]) { S.I[j] += wt * (D * A[j]) ** 2 / v; mem[j] -= wt * d * D * A[j] / v / (tau + S.I[j]); S.N[j] += A[j]; }
-    S.N[0] += A[0];
-  }
-  ra[0] += 0.6 / (1 + n / 40) * d; ra[1]++;
-  // [shown, right] as its bucket: new 0, shown never right 1, right once 2, right twice or more 3 (each photo shown, in turn).
-  fs.forEach(f => { const k = Hw[f] || 0; Hw[f] = ok ? (k >= 2 ? 3 : 2) : k || 1; });
+  // A snapshot's pending rows from before the time terms lack seconds, enlarged and rank: none.
+  const a = {w: m[2], g: sg, ok: ok, m: mode, fs: fs, ch: ch, rk: m[12] === undefined ? '' : m[12], sec: m[10] === undefined ? null : m[10], zm: m[11] === undefined ? null : m[11]};
+  if (CORE_.photoEloStep(S, a, tr, (u, f) => photoCheck_(idx, S.sid, u, f))) S.skip.photos++;
 }
 // What a fold serves: {ok, photos: {file: [difficulty, weighed answers, weighed right, answers, unit]}, conf, mem, memn, gd,
 // fmt}, the public ?stats=1 reply (stats_ adds ras and skip for the admin). A photo with a time term carries three more
@@ -152,7 +105,7 @@ function stats_(read, sid){
   sid = statsSid_(sid);
   // Every map keyed by a photo, unit or name has no prototype (Object.create(null)), so an id
   // such as constructor or __proto__ logged before word_ refused them is an entry like any other, never an inherited one.
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Answers'), out = {ok: true, photos: nul_(), ras: {}, conf: nul_(), mem: CORE_.MEM.PRIOR.slice(), memn: [0, 0, 0, 0], gd: nul_(), fmt: {}};
   const cache = CacheService.getScriptCache(), mark = statsMark_(), hit = statsHit_(cache, sid, statsStamp_(sh ? sh.getLastRow() : 0, mark));
   if (hit) { let v = null; try { v = JSON.parse(hit); } catch (e) {} if (v && (!read || v.chk)) return v; }  // unreadable: made again
   const t0 = Date.now();  // a build is timed (the Timings tab), its read of the Answers tab apart

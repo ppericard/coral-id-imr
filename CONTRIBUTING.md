@@ -19,12 +19,13 @@ reserved ([LICENSE](LICENSE)).
 1. **Start from a fresh `origin/main`**, in a worktree of your own, on a branch that holds one change. Never start from
    another PR's branch (rule W22).
 2. **Write a test with the logic you change** (rule W12). Unit tests are `tests/*.test.js`, run with
-   `node tests/run.js`; the Playwright smokes are `tests/*.smoke.js`. The commands are in README "Test".
+   `node tests/run.js --changed`; the Playwright smokes are `tests/*.smoke.js`. The commands are in README "Test".
 3. **Before each push, run the fast tier** (rule W14): Prettier on the JS and CSS you changed (rule W13),
    `node --check`, `python3 tools/check_versions.py`, `python3 tools/datajson.py --check`,
-   `python3 tools/sync_core.py --check`, `python3 tools/sync_gs.py --check`, `node tests/run.js` (without the slow
-   statistical tests, which carry `// @slow: <why>` after their first line; `node tests/run.js --all` runs them, as
-   CI and the merge train do), and the one smoke part your change touches. A heavy run takes a machine slot (rule
+   `python3 tools/sync_core.py --check`, `python3 tools/sync_gs.py --check`, `node tests/run.js --changed` (only the
+   unit tests that cover your change, never the slow statistical ones, which carry `// @slow: <why>` after their first
+   line; no full unit run locally: GitHub runs the whole suite, `// @slow` ones included, on the PR and the merge
+   train), and the one smoke part your change touches. A heavy run takes a machine slot (rule
    W24). A test you add that takes more than about 10 s of CPU alone gets the `// @slow` line.
 4. **Leave the generated and the owned things alone**:
    - never edit `?v=N`, `LAB_V` or the service worker's `V`: the deploy stamps them (rule W15);

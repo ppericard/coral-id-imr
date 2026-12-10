@@ -180,7 +180,7 @@ test('Photo stats › Difficulty is every subject’s page, read from its own ra
     ['fish', 'seaslug']
   );
   assert.ok(!SUBJECTS.find(S => S.id === 'coral').stats, 'the corals read the main ratings');
-  assert.match(src, /M = S\.stats \? diffOwn\(S, here\) : diffMain\(\);\n {2}if \(M\) diffHtml\(M\);/);
+  assert.match(src, /M = S\.stats \? diffOwn\(S, here\) : diffMain\(S\);\n {2}if \(M\) diffHtml\(M\);/);
   // the page reads the ratings alone, not the answer log (the router comes before renderStats)
   const r = src.indexOf("cur === 'photos/stats/difficulty' && ASUBJ.stats"),
     st = src.indexOf("if (modeKey() === 'stats') return renderStats();");
