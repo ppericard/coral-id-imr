@@ -103,9 +103,11 @@ the live `v` about 15 minutes after the train that merged it, and the sheet's "D
   checkout (`trusted_root`), and that tool reads the list from the PR and accepts only plain names of plain files in
   `core/`, each once; a part named in the tool itself could never follow such a PR (REE-365). It needs no PR of its
   own first, and no change to a tool.
-- If you change the Elo in `stats_`, change its copy `eloOf()` in `core.js` too (with the photo memory estimate `MEM`
-  and the per-unit offsets of the hierarchical photo Elo, `GENUS_K`, `genusOffsetsOf`), and likewise the pair counts
-  `conf` in `stats_` and `confusionOf()` (`tests/core.test.js` checks both agree).
+- The photo Elo is one step, `core.js` `photoEloStep` (`core/elo.js`, with the photo memory `MEM` and the per-unit
+  offsets `GENUS_K`): the sheet's `stats_` runs it through `statsStep_`, the admin and the tools through `eloReplay`
+  (`eloOf`, `genusOffsetsOf`, `photoMemOf`), so a change to it is made once, there (REE-427). The pair counts `conf` in
+  `stats_` and `confusionOf()` share `confAdd`; both leave out the players the admin left out of the statistics
+  (`trustOf` `ex`). `tests/core.test.js` checks the sheet and core agree.
 - The sheet's `VERSION` is not stamped by the deploy (rule W15): `--assign` sets it at merge, never a PR.
 
 *Why:* no more copy and paste by Pierre; two open PRs never collide on the number. *Source:* Pierre, 2026-11-01;
