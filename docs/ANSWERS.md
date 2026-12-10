@@ -3108,6 +3108,18 @@ his remarks that answer no question are left out (the report keeps them).
   and member) and on a right. Rule A2 and the smoke's `crossOnly` cover only crosses that decide or store. Applied:
   docs/rules/admin.md A2, docs/spec/admin-photos.md, `admin.js` `toggleHelp`, `gNoteHtml`, `admin.css` `.adm-help`;
   `tests/admin.smoke.js` `crossOnly`; [the record](decisions/2026-12-10-admin-close-cross.md) (#1880).
+- **07:59, one module, one test suite (REE-421 step 0).** A question: «D'ailleurs, tu parles des tests. Est-ce qu'on
+  n'a pas le même problème sur les tests? C'est-à-dire qu'en fait, des tests qui sont dupliqués parce que le code est
+  dupliqué. Et du coup, ce qui permettrait de réduire les tests en ne testant qu'une seule fois un module, un bout de
+  code qui est unique.» The integrator answered yes and put it in the plan (the tests deduplicated with the code, the
+  parity tests between copies going with the copies), which Pierre approved in the same message: «Ensuite, oui,
+  ok…». Decides: a rule is tested once, at its one home; a parity test between copies goes in
+  the PR that removes the copy. Applied: docs/rules/ship.md W12; `tests/onehome.test.js` (REE-425).
+- **08:58, the language of one module per rule (REE-421).** On the integrator's options for a rule the Python tools and
+  the JS code both apply ((a) the Python tools call the JS module through a Node entry point now; (b) the tools that are
+  mostly rule logic ported to Node over time; (c) rules as data, for simple tables only), with (a) then (b) recommended:
+  «ok». Decides: (a) now, then (b) over time; a Python tool calls the shared JS rule rather than a Python copy. Applied:
+  docs/spec/tools.md `core_cli.js`, `corecall.py`; `tests/onehome.test.js` (REE-425).
 - **06:57, the admin's merge of two accounts keeps both accounts' achievements (REE-426).** The audit (REE-421, area 2)
   found that the admin merge (`core.js` `mergeUsers`) kept the achievement record of the account kept whole, so an
   account with a best run of 30, On a roll, Unstoppable and Sharp eye merged into one with a best run of 4 lost them,
