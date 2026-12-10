@@ -6,11 +6,10 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
-  path = require('path'),
-  vm = require('vm'),
-  block = require('./block');
+  path = require('path');
 const C = require('../core.js'),
-  {photoPrior, PRIOR_MID} = require('../autosort.js');
+  {photoPrior, PRIOR_MID} = require('../autosort.js'),
+  {load, modelAlone} = require('./load.js');
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -50,33 +49,13 @@ test('the judged ease weighs the shared 0.3 a point in the fish’s and the sea 
   assert.strictEqual(C.CALIB.ease, 0.3);
   const w = C.CALIB.ease;
   ['fish', 'seaslug'].forEach(id => assert.strictEqual(C.calibOf(C.subjectOf(id)).ease, w, id));
-  const src = read('model.js'),
-    engine = id => {
-      const photos = [{f: 'a', e: 5}, {f: 'b', e: 1}, {f: 'c', e: 4}, {f: 'u'}],
-        ctx = {
-          SUBJ: C.subjectOf(id),
-          calibOf: C.calibOf,
-          PGD: {fam: [0.2, 30]},
-          PSTAT: {},
-          PTM: {},
-          ptimeOff: C.ptimeOff,
-          offsetAt: C.offsetAt,
-          ratingAt: C.ratingAt,
-          VIEWS: [['w']],
-          gamePics: () => photos,
-          heldOf: () => [],
-          GX: () => ({})
-        };
-      vm.runInNewContext(
-        [
-          block(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-          block(src, 'let GDIFF = {};', '\n};\n', {through: 1, file: 'model.js'}),
-          'this.photoDiff = photoDiff; this.genusDiff = genusDiff;'
-        ].join('\n'),
-        ctx
-      );
-      return ctx;
-    };
+  const engine = id => {
+    const photos = [{f: 'a', e: 5}, {f: 'b', e: 1}, {f: 'c', e: 4}, {f: 'u'}],
+      {app} = load(['app.js', 'model.js'], {
+        stubs: {SUBJ: C.subjectOf(id), VIEWS: [['w']], gamePics: () => photos, heldOf: () => [], GX: () => ({})}
+      });
+    return Object.assign(app, {PGD: {fam: [0.2, 30]}, PSTAT: {}, PTM: {}});
+  };
   const F = engine('fish'),
     S = engine('seaslug'),
     near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} against ${b}`);
@@ -98,30 +77,15 @@ test('the judged ease weighs the shared 0.3 a point in the fish’s and the sea 
 // prior = its unit's offset + (the unit's mean judged ease - its ease) x the shared weight, run from model.js on made-up
 // units of the fish, the sea slugs and the corals: the unit's mean, a unit with one judged photo, a unit with none.
 const unitEngine = (id, U, PGD) => {
-  const ctx = {
-    SUBJ: C.subjectOf(id),
-    calibOf: C.calibOf,
-    PGD,
-    PSTAT: {},
-    PTM: {},
-    ptimeOff: C.ptimeOff,
-    offsetAt: C.offsetAt,
-    ratingAt: C.ratingAt,
-    VIEWS: [['wide'], ['medium'], ['macro']],
-    gamePics: (n, v) => (U[n] || {views: {}}).views[v] || [],
-    heldOf: C.heldOf,
-    GX: n => U[n]
-  };
-  const src = read('model.js');
-  vm.runInNewContext(
-    [
-      block(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-      block(src, 'let GDIFF = {};', '\n};\n', {through: 1, file: 'model.js'}),
-      'this.photoDiff = photoDiff; this.photoDiffOf = photoDiffOf; this.genusDiff = genusDiff; this.easeMid = easeMid;'
-    ].join('\n'),
-    ctx
-  );
-  return ctx;
+  const {app} = load(['app.js', 'model.js'], {
+    stubs: {
+      SUBJ: C.subjectOf(id),
+      VIEWS: [['wide'], ['medium'], ['macro']],
+      gamePics: (n, v) => (U[n] || {views: {}}).views[v] || [],
+      GX: n => U[n]
+    }
+  });
+  return Object.assign(app, {PGD, PSTAT: {}, PTM: {}});
 };
 test('the judged ease within its unit: the unit’s mean, one photo, none, for the fish, the sea slugs and the corals', () => {
   const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} against ${b}`);
@@ -174,31 +138,15 @@ test('the judged ease within its unit: a photo shared by a family and its genus 
 // version is the memo's. Where model.js runs without app.js (no DATA_V: the tools), the memo holds per unit record, and a
 // data build, which makes the records again, makes it again.
 test('easeMid follows the data version: a tree’s new photos move it, the memo holds within a version', () => {
-  const src = read('model.js'),
-    engine = withVersion => {
-      const io = {photos: [{f: 'a', e: 5}], reads: 0, rec: {}},
-        ctx = {
-          SUBJ: C.subjectOf('fish'),
-          calibOf: C.calibOf,
-          PGD: {fam: [0.2, 30]},
-          VIEWS: [['w']],
-          gamePics: () => (io.reads++, io.photos),
-          heldOf: () => [],
-          GX: () => io.rec
-        };
-      vm.runInNewContext(
-        [
-          withVersion ? 'var DATA_V = 0;' : '',
-          block(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-          block(src, 'let GDIFF = {};', '\n};\n', {through: 1, file: 'model.js'}),
-          'this.easeMid = easeMid; this.genusDiff = genusDiff;',
-          withVersion ? 'this.bump = () => DATA_V++;' : ''
-        ].join('\n'),
-        ctx
-      );
-      return {ctx, io};
-    };
-  const {ctx: A, io: a} = engine(true);
+  // with app.js (its DATA_V), or model.js alone as the tools run it, given what app.js would give it at load
+  const engine = withVersion => {
+    const io = {photos: [{f: 'a', e: 5}], reads: 0, rec: {}},
+      stubs = {SUBJ: C.subjectOf('fish'), VIEWS: [['w']], gamePics: () => (io.reads++, io.photos), heldOf: () => [], GX: () => io.rec},
+      {app} = withVersion ? load(['app.js', 'model.js'], {stubs}) : load(['model.js'], {stubs: {...modelAlone(), ...stubs}});
+    app.PGD = {fam: [0.2, 30]};
+    return {ctx: app, io, bump: () => app.DATA_V++};
+  };
+  const {ctx: A, io: a, bump} = engine(true);
   assert.strictEqual(A.easeMid('fam'), 5, 'its judged photo');
   a.photos = [
     {f: 'a', e: 5},
@@ -206,7 +154,7 @@ test('easeMid follows the data version: a tree’s new photos move it, the memo 
   ];
   assert.strictEqual(A.easeMid('fam'), 5, 'the same data version: the memo');
   assert.strictEqual(a.reads, 1, 'read from the memo, the photos not read again');
-  A.bump(); // the tree's new photos built (app.js treeBuild, treePull: stateBump)
+  bump(); // the tree's new photos built (app.js treeBuild, treePull: stateBump)
   assert.strictEqual(A.easeMid('fam'), 3, 'a new data version: made again on the photos in force');
   assert.strictEqual(A.genusDiff('fam'), 0.2, 'the unit’s difficulty: its offset, whatever its photos');
   const {ctx: B, io: b} = engine(false);
@@ -217,20 +165,11 @@ test('easeMid follows the data version: a tree’s new photos move it, the memo 
   assert.strictEqual(B.easeMid('fam'), 3, 'a new record: made again');
 });
 
-// treePrior and the prior's caption line, run from admin.js.
+// treePrior and the prior's caption line, run from admin.js (one page for the file; each code in a block of its own).
+const ADMIN = load(['autosort.js', 'admin.js'], {stubs: {rawNum: d => String(d), recBadge: (d, o) => `[${d.toFixed(2)}|${o.more}]`}});
 const run = code => {
-  const src = read('admin.js'),
-    ctx = {calibOf: C.calibOf, photoPrior, rawNum: d => String(d), recBadge: (d, o) => `[${d.toFixed(2)}|${o.more}]`};
-  vm.runInNewContext(
-    [
-      block(src, 'function treePrior(S, ease, own, unit, mid) {', '\n}\n', {file: 'admin.js', through: true}),
-      block(src, 'function treeEaseMids(R, easeOf, inPlay = () => true) {', '\n}\n', {file: 'admin.js', through: true}),
-      block(src, 'function priorHnum(P) {', '\n}\n', {file: 'admin.js', through: true}),
-      code
-    ].join('\n'),
-    ctx
-  );
-  return JSON.parse(JSON.stringify(ctx.r));
+  ADMIN.page.run(`{\n${code}\n}`);
+  return JSON.parse(JSON.stringify(ADMIN.page.ctx.r));
 };
 
 test('treePrior: a fish photo’s prior from its ease in force and its family’s offset; none and old ratings leave the ease alone', () => {

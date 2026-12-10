@@ -122,20 +122,8 @@ test('the term fades by information, not by answers; served after the photo’s 
 });
 
 test('model.js photoDiff adds the term to the blend as it is, rated or not; none without a term', () => {
-  const vm = require('vm'),
-    block = require('./block.js'),
-    src = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8'),
-    c = vm.createContext({
-      SUBJ: C.subjectOf('coral'),
-      calibOf: C.calibOf,
-      ptimeOff: C.ptimeOff,
-      offsetAt: C.offsetAt,
-      ratingAt: C.ratingAt,
-      PGD: {Acropora: [0.2, 30]},
-      PSTAT: {r: [0.6, 5, 3, 5, 'Acropora']},
-      PTM: {r: [0.2, 0, 0.5], u: [0.1, 0.1, 0]}
-    });
-  vm.runInContext(block(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}) + '\nthis.photoDiff = photoDiff;', c);
+  const {app: c} = require('./load.js').load(['app.js', 'model.js'], {stubs: {SUBJ: C.subjectOf('coral')}});
+  Object.assign(c, {PGD: {Acropora: [0.2, 30]}, PSTAT: {r: [0.6, 5, 3, 5, 'Acropora']}, PTM: {r: [0.2, 0, 0.5], u: [0.1, 0.1, 0]}});
   const blend = (5 * 0.6 + 5 * 0.2) / 10;
   assert.ok(Math.abs(c.photoDiff('Acropora', {f: 'r'}) - blend - C.ptimeOff([0.2, 0, 0.5], 5)) < 1e-12);
   assert.ok(

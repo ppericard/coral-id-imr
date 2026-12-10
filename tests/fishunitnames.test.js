@@ -114,37 +114,19 @@ test('the Heatmap puts a fish species unit in its genus block, named', () => {
 // record's name, else the id as it is) and whether it is a common name to set upright; italics go on scientific names only.
 // The game's uname (app.js) and the admin's (admin.js ulabel, uname, repUnit; reports.js unitNameOf) only find the unit's
 // record. Run from those files themselves, on the real registries of the three subjects (the corals, the fish, the sea slugs).
-const vm = require('vm');
+const {load} = require('./load.js');
 // The game's side: app.js unameT, uplain, unameIn and uname, on the units GEN names, the subject's units named or not.
 const game = (GEN, named) => {
-  const ctx = vm.createContext({GX: n => GEN[n], unitsNamed: () => named, esc, unitLabel: C.unitLabel, unitLabelIn: C.unitLabelIn}),
-    app = src('app.js');
-  vm.runInContext(
-    ['const unameT = ', 'const uplain = ', 'const unameIn = ', 'const uname = ']
-      .map(m => block(app, m, '\n', {file: 'app.js'}))
-      .join('\n') + '\nthis.M = {unameT, uplain, unameIn, uname};',
-    ctx
-  );
-  return ctx.M;
+  const {app} = load(['app.js'], {stubs: {GX: n => GEN[n], unitsNamed: () => named, esc}});
+  return {unameT: app.unameT, uplain: app.uplain, unameIn: app.unameIn, uname: app.uname};
 };
-// The admin's side: admin.js ulabel, unameT and uname, with the coral genera DATA names and the registries REG holds by subject.
+// The admin's side: admin.js ulabel, unameT and uname, with the coral genera DATA names and the registries REG holds by subject
+// (reports.js unitRecOf, served before admin.js).
 const admin = (DATA, REG, ASUBJ = null) => {
-  const ctx = vm.createContext({
-    ASUBJ,
-    UNITA: REG,
-    esc,
-    GX: n => DATA.gen[n],
-    unitRegOf: S => (S && REG[S.id]) || null,
-    unitRecOf,
-    unitLabel: C.unitLabel,
-    unitLabelIn: C.unitLabelIn
+  const {app} = load(['autosort.js', 'reports.js', 'admin.js'], {
+    stubs: {ASUBJ, UNITA: REG, esc, GX: n => DATA.gen[n], unitRegOf: S => (S && REG[S.id]) || null}
   });
-  vm.runInContext(
-    block(src('admin.js'), 'const ulabel = ', '// The tree subjects (core.js SUBJECTS with their own part', {file: 'admin.js'}) +
-      '\nthis.M = {ulabel, unameT, uname};',
-    ctx
-  );
-  return ctx.M;
+  return {ulabel: app.ulabel, unameT: app.unameT, uname: app.uname};
 };
 const subj = id => C.SUBJECTS.find(S => S.id === id),
   DATA = json('data.json'),
