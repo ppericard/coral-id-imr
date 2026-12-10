@@ -8,8 +8,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
-  vm = require('vm'),
-  block = require('./block.js'),
+  {load} = require('./load.js'),
   {execFileSync} = require('child_process');
 const A = require('../autosort.js');
 const ROOT = path.join(__dirname, '..');
@@ -81,34 +80,21 @@ test('the tree coverage (treeCov): toward the target 5, shown 10, at the species
 });
 
 test("Photo stats' data readers (PSTATS_DATA, flat and tree): a unit's observations shown are every one, his included", () => {
-  const CORE = require('../core.js'),
-    U = [{id: 'f:F', name: 'F', species: [X.species], genera: [], phase: []}],
-    ctx = vm.createContext({
-      esc: s => String(s),
-      uname: n => n,
-      genusHref: n => '#' + n,
-      fuHref: id => '#' + id,
-      rawObs: A.rawObs,
-      treeCov: A.treeCov,
-      treePid: CORE.treePid,
-      treeGlOf: CORE.treeGlOf,
-      unitRankOf: CORE.unitRankOf,
-      POOL_OFF: [],
-      poolStats: () => ({G: ['A'], per: {A: {k: X.photos.length, L: X.photos, views: ['wide']}}, play: [], st: {}, off: {}}),
-      fuDataM: () => ({D: {F: {}, play: {[X.species]: X.photos}, other: []}}),
-      FISHC: {species: {[X.species]: {id: X.species}}, units: U, cand: {}, plays: [], byF: {}, genera: {}},
-      readView: F => F,
-      fuJ: () => null
+  // The real admin.js (tests/load.js), its data stated here: the corals' pool by genus (poolStats) and a tree subject's
+  // family pages' data (FISHC, fuDataM), one unit holding the shared case.
+  const U = [{id: 'f:F', name: 'F', species: [X.species], genera: [], phase: []}],
+    {app} = load(['autosort.js', 'admin.js'], {
+      stubs: {
+        uname: n => n,
+        genusHref: n => '#' + n,
+        fuHref: id => '#' + id,
+        poolStats: () => ({G: ['A'], per: {A: {k: X.photos.length, L: X.photos, views: ['wide']}}, play: [], st: {}, off: {}}),
+        fuDataM: () => ({D: {F: {}, play: {[X.species]: X.photos}, other: []}}),
+        FISHC: {species: {[X.species]: {id: X.species}}, units: U, cand: {}, plays: [], byF: {}, genera: {}},
+        fuJ: () => null
+      }
     });
-  vm.runInContext(
-    [
-      block(ADMIN, 'const treePlayOf = (D, units, sp) =>', '\n  );\n', {through: true, file: 'admin.js'}),
-      block(ADMIN, 'const PSTATS_DATA = {', '\n};\n', {through: true, file: 'admin.js'}),
-      'this.PSTATS_DATA = PSTATS_DATA;'
-    ].join('\n'),
-    ctx
-  );
-  const shown = shape => ctx.PSTATS_DATA[shape].read({rank: 'species', unitRank: 'family'}).units.map(u => u.obs);
+  const shown = shape => Array.from(app.PSTATS_DATA[shape].read({rank: 'species', unitRank: 'family'}).units, u => u.obs);
   assert.deepStrictEqual([shown('flat'), shown('tree')], [[X.photos.length], [X.photos.length]]);
 });
 
