@@ -2,8 +2,8 @@
 // statistics, reports, anonymous answers, events, sign-in. Shares app.js's top-level names and its sync state (SYNC_URL,
 // LOCAL, SYNC, syncTrouble); loaded right after it and required (retried by the loader, else start-up offers Try again).
 // Storage read once (REE-263; docs/reviews/2026-11-24-per-answer-cost.md, fix 5): the keys an answer's work reads many
-// times (sheetV, model.js startV and imrSaid, once for every unit; the answer logs LOG0 and ANONQ, about 600 KB each at
-// their cap, read whole several times an answer by quiz.js) are parsed once and kept, with what is read from them, as
+// times (sheetV, model.js startV and imrSaid, once for every unit; the answer log LOG0, about 1.7 M characters at its
+// cap, read whole several times an answer by quiz.js) are parsed once and kept, with what is read from them, as
 // long as the key's stored text stays the same. The first read of a key in a task asks the storage for the text (core.js
 // keyGet, as app.js store.get does) and compares it with the text kept; the task's later reads trust that comparison
 // (app.js freshSeen: one check per task), unless this tab wrote the key since (app.js storeWrote: every write of this
@@ -68,7 +68,8 @@ function keptBy(k, d, name, f) {
   return v;
 }
 // store.set(k, [...store.get(k, []), x].slice(-cap)): the text written is kept with its value, so the next read parses
-// nothing. A stored value that is no list goes the old way (store.get's value spread, a throw included).
+// nothing. A stored value that is no list goes the old way (store.get's value spread, a throw included). Returns, as
+// app.js store.set does, whether the storage took the text (false: full or blocked; the caller says so, REE-335).
 function keptPush(k, x, cap) {
   const L = keptGet(k, []);
   if (!Array.isArray(L)) return store.set(k, [...store.get(k, []), x].slice(-cap));
@@ -80,11 +81,12 @@ function keptPush(k, x, cap) {
     if (KEPT_FRESH) storeWrote(k);
     localStorage.setItem(k, raw);
   } catch (e) {
-    return;
+    return false;
   }
   if (KEPT_CHECK.on && raw !== ref) keptFail(k, 'push');
   KEPT.set(k, {raw, ok: true, v, by: new Map(), last: keptLastPush(KEPT.get(k), L, x, v)});
   if (KEPT_FRESH) FRESH.set(k, freshNow()); // the text just written is the stored text
+  return true;
 }
 // A subject's newest answer in a kept log (REE-265 round 2, step 1; docs/reviews/2026-12-04-incremental-state-round-2.md
 // 4.2): whether the log still holds an answer of a subject is asked at every coral answer signed out (quiz.js answer,
@@ -1830,7 +1832,108 @@ const LOG0 = 'reefid-log0',
   NUDGE = 'reefid-nudge',
   ANONB = 'reefid-anon-base',
   ANONID = 'reefid-anon-id',
-  ANONQ = 'reefid-anonq';
+  ANONQ = 'reefid-anon-queue',
+  ANONQ_OLD = 'reefid-anonq';
+// The anonymous send queue (ANONQ; REE-453): the answers played signed out that the sheet has not confirmed yet. LOG0
+// already holds each of them, so the queue names one by its id and the answer is stored once; one LOG0 does not hold
+// (its write failed, or another tab's old app queued it) is queued whole. Until 2026-12-10 the queue (ANONQ_OLD,
+// reefid-anonq) kept a second copy of every answer: a long offline queue stored twice passed the browser's storage cap.
+// That old key is moved in at start-up and whenever it shows up again (another tab still on the old app), then removed.
+// Every write is checked (REE-335): a queue the storage refuses stays in this tab's memory (ANON_MEM), read with what
+// other tabs have stored meanwhile (anonNow: their answers are never dropped by this tab's next write) and sent until a
+// write succeeds, and the failure is logged (anonFail), never silent.
+let ANON_MEM = null;
+const anonFail = msg => {
+  console.warn('sync: ' + msg);
+  setTimeout(() => ev('sync', {msg})); // (ev's names are set further down: never called while this file loads)
+};
+// LOG0's answers by id, kept while its text is the same (keptBy).
+const log0ById = () =>
+  keptBy(LOG0, [], 'byId', L => new Map((Array.isArray(L) ? L : []).filter(a => a && typeof a.id === 'string').map(a => [a.id, a])));
+// The queue's answers, LOG0's own objects (shared with its kept value: read only, as every reader of the queue does).
+// An id LOG0 no longer holds (an answer still unsent when 2,000 newer were played: LOG0's cap, as the queue's own cap
+// dropped it before) is left out, and said.
+function anonStored() {
+  const by = log0ById(),
+    q = store.get(ANONQ, []);
+  let lost = 0;
+  const out = (Array.isArray(q) ? q : []).flatMap(x =>
+    typeof x === 'string' ? (by.has(x) ? [by.get(x)] : (lost++, [])) : x && typeof x === 'object' ? [x] : []
+  );
+  if (lost) anonFail(`anonymous queue: ${lost} queued answers no longer on this device`);
+  return out;
+}
+// Stores the queue L (answers): by id where LOG0 holds the answer, else whole. Returns whether the storage took it.
+// Refused while the old key still waits to move in (a device too full for both keys, Codex review #1881): the old key
+// keeps only its answers still in L, a shorter text where a longer one was, so a confirmation is kept there too (the
+// answers confirmed never come back from it) and the space it frees lets the move succeed at a later read.
+function anonPut(L) {
+  const by = log0ById(),
+    ok =
+      store.set(
+        ANONQ,
+        L.map(a => (a && typeof a.id === 'string' && by.has(a.id) ? a.id : a))
+      ) !== false;
+  ANON_MEM = ok ? null : L;
+  if (ok) return ok;
+  anonFail('anonymous queue not stored on this device (storage full?): kept in memory for this visit');
+  const old = store.get(ANONQ_OLD, null);
+  if (Array.isArray(old)) {
+    const ids = new Set(L.map(a => a && a.id)),
+      keep = old.filter(a => a && typeof a === 'object' && ids.has(a.id));
+    if (keep.length < old.length && store.set(ANONQ_OLD, keep) === false)
+      anonFail('anonymous queue: the confirmed answers not removed from its old key (storage full?)');
+  }
+  return ok;
+}
+// The old key's answers moved into the queue (those it holds already left), then the old key removed; kept while the
+// queue cannot be stored, so nothing is lost.
+function anonQIn() {
+  const old = store.get(ANONQ_OLD, null);
+  if (old === null) return;
+  const q = anonNow(),
+    have = new Set(q.map(a => a && a.id));
+  if (!anonPut([...(Array.isArray(old) ? old : []).filter(a => a && typeof a === 'object' && !have.has(a.id)), ...q].slice(-2000))) return;
+  try {
+    store.drop(ANONQ_OLD);
+  } catch (e) {}
+}
+// The queue as this tab sees it: the stored one; after a write the storage refused, this tab's queue in memory first, then
+// what another tab stored meanwhile (an answer it played), so a confirmation this tab writes keeps those (Codex review
+// #1881). An answer this tab already saw confirmed may come back from a stale stored copy: it is sent again, and the
+// sheet skips an id it holds.
+function anonNow() {
+  const s = anonStored();
+  if (!ANON_MEM) return s;
+  const have = new Set(ANON_MEM.map(a => a && a.id));
+  return [...ANON_MEM, ...s.filter(a => !(a && have.has(a.id)))];
+}
+anonQIn();
+// The queue to send, the old key moved in first.
+function anonQueue() {
+  anonQIn();
+  return anonNow();
+}
+// An answer played signed out (quiz.js logAnswer): kept in LOG0 until sign-in and queued for the anonymous send. Its id
+// (the answer whole when LOG0 did not take it) is appended to the stored queue as it is, read once: what the queue names
+// is resolved, and the old key moved in, at its next read (anonQueue), not at every answer (tools/answercost.js). After a
+// write the storage refused, the whole queue is written again (anonPut).
+function anonLog(ans) {
+  const kept = keptPush(LOG0, ans, 2000) !== false,
+    q = ANON_MEM ? null : store.get(ANONQ, []);
+  if (!kept) anonFail('answer played signed out not stored on this device (storage full?)');
+  if (!q || store.set(ANONQ, [...(Array.isArray(q) ? q : []), kept && typeof ans.id === 'string' ? ans.id : ans].slice(-2000)) === false)
+    anonPut([...anonQueue(), ans].slice(-2000));
+  anonSoon();
+}
+// At sign-in: the answers played signed out (L, LOG0 as stored) and, after them, those the queue holds that L does not
+// (an answer whose LOG0 write failed), so the account's log adopts every one. Copies: the account's log is its own.
+function anonJoin(L) {
+  if (!Array.isArray(L)) return L;
+  const have = new Set(L.map(a => a && a.id)),
+    more = anonQueue().filter(a => a && !have.has(a.id));
+  return more.length ? [...L, ...JSON.parse(JSON.stringify(more))].slice(-2000) : L;
+}
 // The device's stores of unit ids moved ONCE to the spelling its units have now (core.js unitIn: the ids of the scheme for a
 // subject switched to it, SUBJECTS renamed scheme; docs/reviews/2026-11-23-one-id-scheme.md §2.9; rule W3, as app.js
 // migrateRoutes does: Pierre, 2026-12-01 13:48), at the first start of this app on the device and before its first sync, so
@@ -1867,9 +1970,9 @@ const ANON_RESEND = {KEY: 'reefid-anon-resent', ID: '2026-11-03'};
 function anonResend() {
   anonMoved();
   if (SYNC || !SYNC_URL || LOCAL || store.get(ANON_RESEND.KEY, '') === ANON_RESEND.ID) return;
-  const q = store.get(ANONQ, []),
+  const q = anonQueue(),
     have = new Set(q.map(a => a && a.id));
-  store.set(ANONQ, [...store.get(LOG0, []).filter(a => a && a.id && !have.has(a.id)), ...q].slice(-2000));
+  anonPut([...store.get(LOG0, []).filter(a => a && a.id && !have.has(a.id)), ...q].slice(-2000));
   store.set(ANON_RESEND.KEY, ANON_RESEND.ID);
 }
 // Not signed in, LOG0 already keeps every answer played here until sign-in, confirmed or not. On the restore signal
@@ -1881,11 +1984,11 @@ function anonMoved() {
   if (u === SYNC_URL) return;
   if (u) {
     const old = Date.now() - ACKED.DAYS * 864e5,
-      q = store.get(ANONQ, []),
+      q = anonQueue(),
       have = new Set(q.map(a => a && a.id)),
       back = store.get(LOG0, []).filter(a => a && a.id && !have.has(a.id) && Date.parse(a.t) >= old);
     if (back.length) {
-      store.set(ANONQ, [...back, ...q].slice(-2000));
+      anonPut([...back, ...q].slice(-2000));
       ev('sync', {msg: `sheet address changed: ${back.length} answers played signed out to send again`});
     }
   }
@@ -1901,8 +2004,9 @@ const anonSoon = () => {
   anonTimer = setTimeout(sendAnon, ANON_SEND.MS);
 };
 function sendAnon() {
-  const q = keptGet(ANONQ, []); // read only (keptGet): sliced
-  if (SYNC || !SYNC_URL || LOCAL || anonBusy || !q.length) return;
+  if (SYNC || !SYNC_URL || LOCAL || anonBusy) return;
+  const q = anonQueue(); // read only: sliced
+  if (!q.length) return;
   const batch = q.slice(0, 100),
     cut = store.get('reefid-sync-coral-reset', '') || '', // the replay's cutoff, as sent (replayAdopt)
     sk = startKey(replaySubject()), // the replayed subject's first-launch answer (the replay's)
@@ -1954,8 +2058,8 @@ function sendAnon() {
       // longer this anonymous player's, so neither is touched, as the signed-in replies check SYNC.
       if (SYNC || store.get(ANONID, '') !== who) return;
       // The answers it logged leave the queue; one whose id it refuses stays, for a few more sends (logAcked).
-      const left = logAcked(store.get(ANONQ, []), batch, REFUSED.ANON);
-      store.set(ANONQ, left);
+      const left = logAcked(anonQueue(), batch, REFUSED.ANON);
+      anonPut(left);
       // A device that never signed in gets its full replay too, its answers still queued on top.
       replayAdopt(j.replay, left, j.v, cut);
       // And the other subjects' (Pierre, 2026-11-08, #776: every player's progress recalculated from their answers).
@@ -2284,16 +2388,18 @@ window.addEventListener('pagehide', () => {
   sendEvents();
 });
 // Signing in: a new name keeps and sends what this device holds. A known account ("Is it you?", bindSync) takes the
-// sheet's settings, adds up both progresses, then reloads; either way the answers played before join the log (LOG0).
+// sheet's settings, adds up both progresses, then reloads; either way the answers played before join the log (LOG0, and
+// an answer the anonymous queue holds whole: its LOG0 write failed, anonJoin).
 function signIn(name, pin, j) {
-  SYNC = {name, pin, dirty: true, log: store.get(LOG0, []), ...(store.get(ANONID, '') ? {anon: store.get(ANONID, '')} : {})};
+  SYNC = {name, pin, dirty: true, log: anonJoin(store.get(LOG0, [])), ...(store.get(ANONID, '') ? {anon: store.get(ANONID, '')} : {})};
+  ANON_MEM = null; // the queue is the account's log now
   groupsSeen(j, name, false); // the account's beta groups, before the reload below opens the app with them
   markSeen(j, name);
   store.set('reefid-board-new', j.found ? 0 : 1); // an account made here never meets the leaderboard as news (progress.js boardShow)
   // The pages summaries queued while signed out become the account's, as the answers do (core.js pagesOwn).
   if (SYNC.anon) store.set(EVQ, pagesOwn(store.get(EVQ, []), pagesOwner(null, SYNC.anon), pagesOwner(SYNC)));
   try {
-    [LOG0, ANONQ, ANONID].forEach(k => store.drop(k));
+    [LOG0, ANONQ, ANONQ_OLD, ANONID].forEach(k => store.drop(k));
   } catch (e) {}
   if (!j.found) {
     try {
@@ -2421,6 +2527,7 @@ function signinNudge(once = true, play = !once) {
 function signOutClear(all) {
   const me = SYNC;
   SYNC = null;
+  ANON_MEM = null; // an anonymous queue this tab could not store is no longer anyone's to send
   repScrub(); // the queue never keeps the code of an account signed out (REE-336), whatever wrote it
   // The reports queued under an account the sheet removed or archived (not merged:
   // the sheet credits those to the name it joined) are never sent under its name; after a self-deletion, every one.
@@ -2482,6 +2589,7 @@ function signOutClear(all) {
     ANONB,
     ANONID,
     ANONQ,
+    ANONQ_OLD, // the anonymous queue under its old key (anonQIn), were one left
     REFUSED.KEY, // the sends of this account's queued answers whose id the sheet refuses (logAcked)
     REFUSED.ANON, // and of the anonymous queue's
     ACKED.KEY, // this account's confirmed answers kept for a restore (ackedAdd): never sent again under the next player
