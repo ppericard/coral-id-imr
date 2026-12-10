@@ -326,7 +326,8 @@
         "porites-cand-580743102": "macro",
         "porites-cand-580743716": "wide",
         "porites-cand-740322433": "wide",
-        "porites-cand-740322435": "macro"
+        "porites-cand-740322435": "macro",
+        "porites-cand-268983361": "medium"
       }
     },
     "Tubastraea": {
@@ -3125,6 +3126,7 @@
     "porites-cand-177404003": 2,
     "porites-cand-227054031": 2,
     "porites-cand-264017115": 2,
+    "porites-cand-268983361": 3,
     "porites-cand-269289550": 3,
     "porites-cand-269474661": 3,
     "porites-cand-269475353": 3,
@@ -4353,6 +4355,7 @@
     "porites-cand-177404003": "B",
     "porites-cand-227054031": "B",
     "porites-cand-264017115": "B",
+    "porites-cand-268983361": "B",
     "porites-cand-269289550": "B",
     "porites-cand-269474661": "B",
     "porites-cand-269728244": "M",
@@ -6820,6 +6823,12 @@
       0,
       0.125,
       1,
+      1
+    ],
+    "porites-cand-268983361": [
+      0.05,
+      0.05,
+      0.925,
       1
     ],
     "porites-cand-269289550": [
@@ -10569,6 +10578,7 @@
       "pocillopora-cand-772492395": "ac3B",
       "pocillopora-cand-772492431": "am3B",
       "pocillopora-cand-772492479": "aw2B",
+      "porites-cand-268983361": "am3B#",
       "porites-cand-580743102": "ac2x",
       "porites-cand-580743716": "aw2M",
       "porites-cand-740322433": "aw2M",
