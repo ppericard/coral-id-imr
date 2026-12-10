@@ -8978,12 +8978,45 @@
   // The offer generator (model.js photoSet, genRec; REE-395) adds g, one text (genPack, genRead): its version, then one
   // entry an offer in of's order, each offer's observation tag, its share of the weight left when drawn, its chance to be
   // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
-  // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last.
+  // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last, and
+  // before it the marks of the inputs they read that the answer log does not hold (model.js offerMarks; Pierre, 2026-12-10
+  // 06:05; docs/decisions/2026-12-10-offer-inputs-logged.md), so an offline replay can rebuild them (REE-462, to come):
+  // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
+  // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
+  // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
+  // characters of a hash (SEL_STAMP).
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  // SEL_MAX: the record before o (400) plus o at its longest (OFF_MAX) and its key, rounded up.
-  const SEL_KEYS = ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl', 'o'],
+  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and its
+  // key: 716, under the cap.
+  const SEL_KEYS = [
+      'v',
+      't',
+      'ta',
+      'tb',
+      'r',
+      'pp',
+      'pd',
+      'wa',
+      'of',
+      'g',
+      'bf',
+      's0',
+      'r0',
+      'sa',
+      'sb',
+      'fb',
+      'pl',
+      'ps',
+      'mt',
+      'md',
+      'fl',
+      'im',
+      'o'
+    ],
+    SEL_STAMP = /^[0-9a-z]{6}$/,
+    selStamp = t => hash53(String(t)).slice(-6).padStart(6, '0'),
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
@@ -9112,6 +9145,11 @@
         sb: pick,
         fb: v => SEL_FBS.includes(v),
         pl: v => typeof v === 'string' && /^[0-9a-z]{8}$/.test(v),
+        ps: v => typeof v === 'string' && SEL_STAMP.test(v),
+        mt: v => typeof v === 'string' && SEL_STAMP.test(v),
+        md: v => typeof v === 'string' && SEL_STAMP.test(v),
+        fl: v => typeof v === 'string' && !!startOpt(v),
+        im: v => v === 1,
         o: v => !!offRead(v)
       };
     if (x.v === undefined || x.r === undefined) return null;
@@ -10432,6 +10470,33 @@
     return {q: left[0], left: left.slice(1)};
   }
 
+  // What a photo's rating is at one unit (REE-430, REE-421 area 3): the one rule the game (model.js photoDiff) and the admin's
+  // photo pages (admin.js ownMerge) both read. o: a rating as the sheet serves it (eloOf: [difficulty, weighed answers,
+  // weighed right, answers, the unit whose offset is in the difficulty]); G: the unit offsets as it serves them (genusOffsetsOf:
+  // {unit: [offset, weighed answers]}); n: the unit asked. A photo's difficulty is its unit's offset plus its own residual,
+  // so it is taken from the unit it was rated at to the unit asked by swapping the offsets; a unit with no offset (not
+  // rated yet, or none served) has an offset of 0, on either side; a rating that names no unit (a reply of an older
+  // script) is as served.
+  function offsetAt(G, n) {
+    return ((G || {})[n] || [0])[0] || 0;
+  }
+  function ratingAt(o, n, G) {
+    return o[4] && o[4] !== n ? o[0] - offsetAt(G, o[4]) + offsetAt(G, n) : o[0];
+  }
+  // A unit's label, one for every subject and every reader (the game, the admin's pages, its reports and answer log): {text,
+  // plain}. rec: the unit's record (its `name`, its `rank` where it has one, its `sci` where it is asked by a common name
+  // with its scientific name beside it: a fish species), or none for a unit no record names; id: the unit's id; named: whether
+  // the subject's units have names of their own (SUBJECTS sheets: the tree subjects' entries; a coral genus's key is its
+  // name). text: the record's name, else the id as it is (the game's form: no prefix is taken off a unit no record names).
+  // plain: the label is a common name, to be set upright (a fish family, a fish species asked by its common name); a
+  // scientific name (a coral genus, a fish or sea slug genus, a species asked by its scientific name) is set in italics, and
+  // so is the id of a unit no record names.
+  function unitLabel(rec, id, named) {
+    const name = rec && rec.name;
+    return {text: name ? String(name) : id == null ? '' : String(id), plain: !!named && !!name && (!rec.rank || !!rec.sci)};
+  }
+  // A label's text as HTML h (escaped by the caller): italic unless the label is plain (unitLabel).
+  const unitLabelIn = (label, h) => (label.plain ? h : `<i>${h}</i>`);
   // Quantile q (0-1) of a list sorted in ascending order, linear between neighbours (the usual "type 7": the median of
   // 1, 2, 3, 4 is 2.5, its first quartile 1.75). null for an empty list. Admin Photo stats.
   function quantile(a, q) {
@@ -10459,6 +10524,10 @@
 
   const CORE = {
     quantile,
+    offsetAt,
+    ratingAt,
+    unitLabel,
+    unitLabelIn,
     distOf,
     BENTHIC,
     BONUS,
@@ -10608,6 +10677,7 @@
     SEL_ROUTES,
     SEL_FBS,
     SEL_MAX,
+    selStamp,
     selCheck,
     genPack,
     genRead,

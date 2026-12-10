@@ -27,12 +27,13 @@ const GEN = {
   's:s091': {name: 'Ternate chromis', rank: 'species', sci: 'Chromis ternatensis'}
 };
 // unitsNamed (app.js): the subject in force names its units where the unit asked has a name here (a coral genus has none)
-const ctx = {GX: n => GEN[n], unitsNamed: () => true};
+const core = require('../core.js');
+const ctx = {GX: n => GEN[n], unitsNamed: () => true, unitLabel: core.unitLabel, unitLabelIn: core.unitLabelIn};
 vm.createContext(ctx);
 vm.runInContext(
   cut(app, 'const esc = ', '\n', {file: 'app.js'}) +
     cut(app, 'const unameT = ', '\n', {file: 'app.js'}) +
-    cut(app, 'const uplain = ', '\n};\n', {file: 'app.js', through: 1}) +
+    cut(app, 'const uplain = ', '\n', {file: 'app.js'}) +
     cut(app, 'const unameIn = ', '\n', {file: 'app.js'}) +
     cut(app, 'const uname = ', '\n', {file: 'app.js'}) +
     cut(quiz, 'const nameBigrams = ', '// The unit a typed reading m gives', {file: 'quiz.js'}) +
