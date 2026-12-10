@@ -3091,6 +3091,15 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-10
 
+- **06:05, the offers' inputs in the log (REE-395), after 2026-12-09 20:38.** Told that the offers over the whole tree
+  (PR 8, #1857) cannot be rebuilt offline because the log lacks some of their inputs: «s'il suffit de rajouter les
+  versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on peut le faire si ça prend pas beaucoup de
+  place». Decides: log the versions of those inputs in the Context's selection record, provided it takes little space;
+  no new column. Applied: `model.js` `offerMarks`, `core.js` `selCheck` (`ps`, `mt`, `md`, `fl`, `im`; `pl` on every
+  record with `o`), docs/spec/answer.md "Context" (the replay tool: REE-462),
+  docs/decisions/2026-12-10-offer-inputs-logged.md (#1875). Three inputs have no version (the units met and ready, the
+  units in play, the pooled statistics the device held): their marks say which one was read, and keeping them stays
+  open there.
 - **05:55 and 06:05, explicit buttons in place of the cross (admin).** On the × of a Check card, which he never
   understands: «cette croix, elle me pose toujours des questions. Parce que je me demande toujours ce qu'elle fait … je
   préférerais pas avoir, plutôt que cette croix, avoir des boutons explicites. Typiquement, des boutons qui disent soit
