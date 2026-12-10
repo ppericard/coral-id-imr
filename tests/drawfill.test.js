@@ -14,28 +14,17 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
-  path = require('path'),
-  vm = require('vm');
+  path = require('path');
 const cut = require('./block.js'),
   C = require('../core.js'),
-  {memStorage} = require('./kept.js');
+  {load} = require('./load.js');
 const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   MODEL = src('model.js'),
   APP = src('app.js');
-const modelCode = model =>
-  [
-    cut(model, 'const PICKD = {', '// The next exam question of genus n', {file: 'model.js'}),
-    cut(model, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-    cut(model, 'const PMEM0 = memOf();', '\n// Per-format offsets', {file: 'model.js'}),
-    cut(model, 'const PFMT0 = ', '\n// Progress saved before the photo memory', {file: 'model.js'}),
-    cut(model, 'function wpick(', '\n}\n', {through: 1, file: 'model.js'}),
-    cut(model, 'const RECENT = ', '\n', {file: 'model.js'})
-  ].join('\n');
 // Each computation of a unit's data counted (CALCS), through the view as model.js makes it.
 const VIEW_LINE = "const drawPhotos = typeof dataViewBy === 'function' ? dataViewBy('drawPhotos', drawPhotosCalc) : drawPhotosCalc;";
 const counted = model => model.replace(VIEW_LINE, "const drawPhotos = dataViewBy('drawPhotos', n => (CALCS.push(n), drawPhotosCalc(n)));");
-const APP_CODE = cut(APP, 'let STATE_V = 0;', 'const store = {', {file: 'app.js'});
 const FILL = cut(APP, 'const DRAW_FILL = {', '// The plain sentence:', {file: 'app.js'});
 
 const rng = seed => () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
@@ -81,7 +70,7 @@ function unitsOf(r) {
 }
 
 // The page. fill: app.js's fill block (a mutant's); idle: whether requestIdleCallback exists (else the setTimeout slices).
-function page(seed, check, {fill = FILL, idle = true, model = modelCode(MODEL)} = {}) {
+function page(seed, check, {fill = FILL, idle = true, model = MODEL} = {}) {
   const r = rng(seed),
     U = unitsOf(r),
     Z = U.Z;
@@ -100,39 +89,10 @@ function page(seed, check, {fill = FILL, idle = true, model = modelCode(MODEL)} 
   const play = {L: ['F', 'g:F1', 'g:F2', 'C3', 'C2', 'B', 'M1']};
   const stubs = {
     Math: M,
-    window: {VIEW_CHECK_ON: check},
-    localStorage: memStorage(),
-    setTimeout: (f, ms) => (ms === 50 ? TIMERS.push(f) : later.push(f)),
-    requestIdleCallback: idle ? f => IDLE.push(f) : undefined,
-    SUBJECTS: C.SUBJECTS,
-    subjKey: C.subjKey,
-    startKey: C.startKey,
-    keyGet: C.keyGet,
-    keyRename: C.keyRename,
+    VIEW_CHECK_ON: check,
     SUBJ,
     calibOf: S => (S === SUBJ ? box.cal : C.calibOf(S)),
-    unitRankOf: C.unitRankOf,
-    refLevel: C.refLevel,
-    phaseOf: C.phaseOf,
-    varKindOf: C.varKindOf,
-    VAR_AT: C.VAR_AT,
-    varRamp: C.varRamp,
-    memBucket: C.memBucket,
-    aimOf: C.aimOf,
-    DOM: C.DOM,
-    TARGET_P: C.TARGET_P,
-    AIM: C.AIM,
     LEVEL: '_level',
-    P: {},
-    PSTAT: {},
-    PTM: {},
-    ptimeOff: C.ptimeOff,
-    offsetAt: C.offsetAt,
-    ratingAt: C.ratingAt,
-    PGD: {},
-    PMEM: [0, -0.45, -1.1, -1.7],
-    memOf: C.memOf,
-    PFMT: {},
     fmtOff: (F, f) => (f === 'duel' ? 0.3 : 0),
     GX: n => U[n],
     DATA: {gen: U},
@@ -145,7 +105,6 @@ function page(seed, check, {fill = FILL, idle = true, model = modelCode(MODEL)} 
     gamePics: (n, v) => U[n].views[v] || [],
     // the views and the reserve, read by model.js easeMid (a judged photo's prior centred on its unit's mean ease)
     VIEWS: [['wide'], ['medium'], ['macro']],
-    heldOf: C.heldOf,
     gamePhotoOk: (n, p) => !refused.has(p.f),
     level: n => [(P0(n) || {}).lv || 'new'],
     rankOf: n => (n.startsWith('g:') ? 'genus' : ''),
@@ -158,16 +117,31 @@ function page(seed, check, {fill = FILL, idle = true, model = modelCode(MODEL)} 
     CALCS
   };
   let P0 = () => null;
-  const ctx = vm.createContext({...stubs}),
-    names = Object.keys(stubs),
-    make = vm.runInContext(
-      `(function (${names.join(', ')}) {\n${APP_CODE}\n${counted(model)}\n${fill}\n` +
-        `const set = (k, v) => k === 'PSTAT' ? (PSTAT = v) : k === 'PGD' ? (PGD = v) : k === 'PTM' ? (PTM = v) : k === 'CALSET' ? (CALSET = v) : null;\n` +
-        `return {photoSet, drawPhotos, stateBump, swapBump, dataMark, dataBack, seenAdd, set, P, dver: () => DATA_V, drawFillSoon, drawFillDone, F: DRAW_FILL};\n})`,
-      ctx
-    );
+  const {app: A, page: pg} = load(['app.js', 'model.js'], {
+      stubs,
+      edit: {'app.js': s => s.replace(FILL, () => fill), 'model.js': () => counted(model)}
+    }),
+    ctx = pg.ctx;
   assert.ok(counted(model).includes('CALCS.push(n)'), 'model.js drawPhotos as the count expects it');
-  const T = make(...names.map(k => stubs[k]));
+  // the page's state, and its timers from now on, as the fill meets them
+  Object.assign(A, {
+    P: {},
+    PSTAT: {},
+    PTM: {},
+    PGD: {},
+    PMEM: [0, -0.45, -1.1, -1.7],
+    PFMT: {},
+    setTimeout: (f, ms) => (ms === 50 ? TIMERS.push(f) : later.push(f)),
+    requestIdleCallback: idle ? f => IDLE.push(f) : undefined
+  });
+  const T = {
+    ...Object.fromEntries(
+      'photoSet drawPhotos stateBump swapBump dataMark dataBack seenAdd P drawFillSoon drawFillDone'.split(' ').map(k => [k, A[k]])
+    ),
+    set: (k, v) => (['PSTAT', 'PGD', 'PTM', 'CALSET'].includes(k) ? (A[k] = v) : null),
+    dver: () => A.DATA_V,
+    F: A.DRAW_FILL
+  };
   P0 = n => T.P[n];
   return {T, U, Z, MET, box, play, IDLE, TIMERS, CALCS, later, ctx, seed: v => (s = v), rnd: () => s};
 }

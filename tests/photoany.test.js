@@ -4,21 +4,9 @@ require('./slot.js').testGuard();
 // views or two levels, forms "x" in the colony slot, one or several growth forms, photos refused by gamePhotoOk, a
 // photo with no name, empty views, one view alone) and agree on each, over several draws.
 const test = require('node:test'),
-  assert = require('node:assert'),
-  fs = require('fs'),
-  path = require('path'),
-  vm = require('vm');
-const cut = require('./block.js');
-const C = require('../core.js');
-const src = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8');
-const code = [
-  cut(src, 'const PICKD = {', '// The next exam question of genus n', {file: 'model.js'}),
-  cut(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-  cut(src, 'const PMEM0 = memOf();', '\n// Per-format offsets', {file: 'model.js'}),
-  cut(src, 'function wpick(', '\n}\n', {through: 1, file: 'model.js'}),
-  // The session's window of photos shown (model.js SEENQ) spans the game's recent answers.
-  cut(src, 'const RECENT = ', '\n', {file: 'model.js'})
-].join('\n');
+  assert = require('node:assert');
+const C = require('../core.js'),
+  {load} = require('./load.js');
 
 let seed = 777;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -29,28 +17,8 @@ function engine(U, refused) {
   const stubs = {
     Math: M,
     SUBJ: C.subjectOf('coral'),
-    calibOf: C.calibOf,
-    unitRankOf: C.unitRankOf,
-    refLevel: C.refLevel,
-    phaseOf: C.phaseOf,
-    varKindOf: C.varKindOf,
-    VAR_AT: C.VAR_AT,
-    varRamp: C.varRamp,
-    memBucket: C.memBucket,
-    aimOf: C.aimOf,
-    DOM: C.DOM,
-    TARGET_P: C.TARGET_P,
-    AIM: C.AIM,
     LEVEL: '_level',
     P: {},
-    PSTAT: {},
-    PTM: {},
-    ptimeOff: C.ptimeOff,
-    offsetAt: C.offsetAt,
-    ratingAt: C.ratingAt,
-    PGD: {},
-    PMEM: [0, -0.45, -1.1, -1.7],
-    memOf: C.memOf,
     pfmt: () => ({}),
     fmtOff: () => 0,
     GX: n => U[n],
@@ -58,7 +26,6 @@ function engine(U, refused) {
     gamePics: (n, v) => U[n].views[v] || [],
     // the views and the reserve, read by model.js easeMid (a judged photo's prior centred on its unit's mean ease)
     VIEWS: [['wide'], ['medium'], ['macro']],
-    heldOf: C.heldOf,
     gamePhotoOk: (n, p) => !refused.has(p.f),
     level: () => ['new'],
     rankOf: () => '',
@@ -69,9 +36,9 @@ function engine(U, refused) {
     LV_AT: [0.5, 0.8, 0.95],
     pick: a => a[Math.floor(rnd() * a.length)]
   };
-  const ctx = vm.createContext({...stubs}),
-    names = Object.keys(stubs);
-  return vm.runInContext(`(function (${names.join(', ')}) {\n${code}\nreturn {photoSet, photoAny};\n})`, ctx)(...names.map(k => stubs[k]));
+  const {app} = load(['app.js', 'model.js'], {stubs});
+  Object.assign(app, {PSTAT: {}, PTM: {}, PGD: {}, PMEM: [0, -0.45, -1.1, -1.7]});
+  return {photoSet: app.photoSet, photoAny: app.photoAny};
 }
 
 test('photoAny: true exactly when photoSet shows a photo, on units of every shape', () => {
