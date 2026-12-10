@@ -121,6 +121,17 @@ test('a relative require without its extension is followed; a shell script a tes
   assert.deepStrictEqual(changed.select(['tools/queue/other.sh'], root), ['tests/shell.test.js']);
 });
 
+test('a deleted or renamed file is still found by the name a test joins its path from', t => {
+  const root = repo(t, {
+    'tools/kept.py': 'print(1)\n',
+    'tests/join.test.js': "run('python3', [path.join(ROOT, 'tools', 'gone.py')]);\nrun('python3', [path.join(ROOT, 'tools', 'kept.py')]);\n"
+  });
+  // tools/gone.py is not on disk: the change deleted it (or renamed it away)
+  assert.deepStrictEqual(changed.select(['tools/gone.py'], root), ['tests/join.test.js']);
+  assert.deepStrictEqual(changed.select(['tools/kept.py'], root), ['tests/join.test.js']);
+  assert.deepStrictEqual(changed.select(['tools/other.py'], root), []);
+});
+
 test('covering says which changed file selects each test', t => {
   const m = changed.covering(['model.js', 'app.js'], repo(t, FILES));
   assert.deepStrictEqual(m.get('tests/listed.test.js'), ['model.js', 'app.js']);

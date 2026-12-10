@@ -64,7 +64,8 @@ const code = text =>
 // path.join(ROOT, 'tools', 'asked.py'), names only 'asked.py'). The photos and fonts, git's own files and the packages are not walked.
 const SKIP = new Set(['.git', 'img', 'fonts', 'node_modules']),
   FILE = new RegExp(`\\.(${EXT})$`);
-function byName(root) {
+// `gone`: paths that are not on disk (deleted or renamed away by the change) but still have to be found by their name.
+function byName(root, gone = []) {
   const out = new Map(),
     walk = dir => {
       for (const e of fs.readdirSync(path.join(root, dir), {withFileTypes: true})) {
@@ -74,6 +75,10 @@ function byName(root) {
       }
     };
   walk('');
+  for (const rel of gone) {
+    const name = path.posix.basename(rel);
+    if (FILE.test(name) && !(out.get(name) || []).includes(rel)) out.set(name, [...(out.get(name) || []), rel]);
+  }
   return out;
 }
 
@@ -122,7 +127,8 @@ function requires(rel, text) {
 // The index of a repository: every tests/*.test.js with all the files it covers.
 //   tests    the test files (names relative to the root: tests/x.test.js), sorted
 //   covers   Map: test -> Set of the repo paths its closure names
-function index(root = ROOT) {
+// `gone`: the changed paths, so a file the change deleted or renamed is still found by the name a test joins its path from.
+function index(root = ROOT, gone = []) {
   const read = rel => {
       try {
         return fs.readFileSync(path.join(root, rel), 'utf8');
@@ -130,7 +136,7 @@ function index(root = ROOT) {
         return null;
       }
     },
-    names = byName(root),
+    names = byName(root, gone),
     memo = new Map(),
     // what one file leads to: a test or a helper under tests/ everything it names; any other JS file the files it requires
     next = rel => {
@@ -174,9 +180,10 @@ function paths(files) {
 }
 
 // Map: test file -> the changed paths that select it (a test file that changed selects itself).
-function covering(files, root = ROOT, idx = index(root)) {
+function covering(files, root = ROOT, idx) {
   const changed = paths(files),
     out = new Map();
+  idx = idx || index(root, [...changed]);
   for (const [t, set] of idx.covers) {
     const hit = [...changed].filter(p => set.has(p));
     if (hit.length) out.set(t, hit);
