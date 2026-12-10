@@ -129,6 +129,23 @@ test('wink_trim: the 5 best of a surprise-only species, his picks and the card p
   );
 });
 
+test("wink_trim: Pierre's own photos sit outside the limit (REE-412), the shared case of tests/fixtures-own-target.json", () => {
+  // The same case as autosort.js towardObs reads in tests/fishunits.test.js: 5 of his photos ranked above 5 of other
+  // observers', on a surprise-only species: all 10 kept, and 5 observations toward the target.
+  const X = read('tests/fixtures-own-target.json'),
+    fish = {families: [{id: 'f:X', species: [X.species], wink: {photos: []}}], species: [{id: X.species}]};
+  assert.strictEqual(X.limit, TREET.wink);
+  const out = J(
+    `import fish_game as G
+P, fish = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+kept = G.wink_trim(P, fish, {})
+print(json.dumps([len(kept), len({r['o'] for r in kept})]))`,
+    JSON.stringify(X.photos),
+    JSON.stringify(fish)
+  );
+  assert.deepStrictEqual(out, [X.expect.kept, X.expect.kept], 'all 10 kept: his 5 outside the limit, the others 5 in it');
+});
+
 test('species_room: a surprise-only species holds WINK_CAP whatever its cap; --topup and the refill leave it alone', () => {
   const out = J(`import fetch_fish as ff
 s, t, tw = {'id': 'sw'}, {'id': 't1'}, {'id': 'tw', 'wink': {}}

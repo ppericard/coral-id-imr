@@ -8670,15 +8670,15 @@ const PARTS = [
     await p.waitForFunction(() => typeof DRAFT !== 'undefined' && DRAFT && DRAFT.genera, null, {timeout: 30000});
     await p.waitForTimeout(500);
     if (errs.length) fails.push(`${w}px admin.html?readonly: ${errs.slice(0, 3).join(' | ')}`);
-    // One count of a Key-only genus's colonies: the refill
-    // (tools/fetch_local.py colonies) and the admin (covOf, which the Candidates swiper's full test reads) agree on the
-    // real data and curation, view by view.
+    // One count of a Key-only genus's colonies toward its cap: the refill (tools/fetch_local.py colonies, through
+    // tools/toward.py target_counts) and the admin (covOf cap, autosort.js towardObs, which the Candidates swiper's full
+    // test reads) agree on the real data and curation, view by view (Pierre's own count toward no cap, REE-412).
     if (w === 390) {
       const adm = await p.evaluate(() =>
         Object.fromEntries(
           Object.keys(DATA.gen)
             .filter(n => !isGame(n))
-            .map(n => [n, Object.fromEntries(capViews(n).map(([v]) => [v, covOf(n, v).obs]))])
+            .map(n => [n, Object.fromEntries(capViews(n).map(([v]) => [v, covOf(n, v).cap]))])
         )
       );
       const py = JSON.parse(
