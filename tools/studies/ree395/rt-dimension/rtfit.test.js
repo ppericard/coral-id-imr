@@ -1,4 +1,4 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-406 (part of REE-395), response time as a dimension of the state: the study's tools
 // (tools/studies/ree395/rt-dimension/). rtfit.py --selftest runs on made-up players only (rules D1, D2), standard
 // library only: the joint update with the answer alone is core.js stateStep's, a planted link between the seconds and
@@ -10,8 +10,8 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree395', 'rt-dimension'),
+const ROOT = path.join(__dirname, '..', '..', '..', '..'),
+  DIR = __dirname,
   PY = process.env.Q316_PYTHON || 'python3';
 
 test('rtfit.py --selftest: the answer alone is stateStep, a planted link passes, no link passes without one', () => {

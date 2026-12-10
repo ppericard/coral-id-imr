@@ -1,10 +1,10 @@
 """The inert levels of tools/studies/ree395/rewrite-pr5/levelfit.py (README, "The inert levels") on simulated answers
-with made-up players, photos and observers (rules D1, D2), for tests/ree395rw5.test.js: an observer spread planted in
+with made-up players, photos and observers (rules D1, D2), for levelfit.test.js: an observer spread planted in
 the answers switches the observer level on through the acceptance test, none planted leaves it off; the Find the X's
 format node is fitted and tested; the block's record passes check_inert, and the rule applied again to a changed copy
 fails it. Prints one JSON object.
 
-    python3 tests/ree395rw5_inert.py [seed]
+    python3 tools/studies/ree395/rewrite-pr5/test_inert.py [seed]
 """
 import copy
 import importlib.util
@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'studies', 'ree395', 'rewrite-pr5')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('levelfit', os.path.join(DIR, 'levelfit.py'))
 L = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(L)

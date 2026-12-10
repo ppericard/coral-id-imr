@@ -1,11 +1,11 @@
 """The photo part of the offline fit (tools/studies/ree395/photo-part/photofit.py) on simulated answers with made-up
-players, specimens and photos (rules D1, D2), for tests/ree437photofit.test.js: a specimen spread planted in the answers
+players, specimens and photos (rules D1, D2), for photofit.test.js: a specimen spread planted in the answers
 switches the specimen on through the fit's acceptance test and leaves the photo off on top of it; a spread planted on
 each photo shown (a set of two a node of its own) switches the photo on; with nothing planted nothing switches on; the
 record passes photofit.py's check, and a changed copy fails it. Prints one JSON object ({"skip": true} without numpy
 and scipy).
 
-    python3 tests/ree437photo_fit.py [seed]
+    python3 tools/studies/ree395/photo-part/test_photofit.py [seed]
 """
 import copy
 import importlib.util
@@ -22,7 +22,7 @@ except ImportError:
     print(json.dumps({'skip': True}))
     sys.exit(0)
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'studies', 'ree395', 'photo-part')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('photofit', os.path.join(DIR, 'photofit.py'))
 F = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(F)

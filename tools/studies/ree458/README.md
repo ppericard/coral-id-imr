@@ -34,4 +34,4 @@ value, `unread` (an incomplete history, left out). Per device: Q1 the answers af
 `startCheck` at 40 and 60 answers on the neutral level (the opening hold unknown, so `lo` is a lower bound). Per
 subject: the devices' medians and ranges, sign counts, and the reading declared in the note's section 1.7.
 
-`results.json` holds the run the note reads (aggregates and local device labels only). Tests: `tests/ree458.test.js`.
+`results.json` holds the run the note reads (aggregates and local device labels only). Tests: `node --test tools/studies/ree458/read.test.js`. It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.
