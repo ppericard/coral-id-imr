@@ -180,16 +180,16 @@ statistics".
 
 `#players/groups`, **one page for every subject** (`SHARED`, as the list): every player group, the
 newest first, a card each (`admin.js` `renderGroups`): its name and **Rename**, its members' count, **Board** and
-**Apart** (Off \| On, one click), **Beta** (None or a subject that opens to a group), its members as chips (× takes one
-out, **+ Add a player**), **Add all** / **Remove all** (asked first), **Delete** once nobody is in it; **New group** at
-the top (its name asked, Board on). A player's row bar shows their groups as chips (×) and **+ Add to a group**
+**Apart** (Off \| On, one click), **Beta** (None or a subject that opens to a group), its members as chips (each with **Remove**,
+**+ Add a player**), **Add all** / **Remove all** (asked first), **Delete** once nobody is in it; **New group** at
+the top (its name asked, Board on). A player's row bar shows their groups as chips (each with **Remove**) and **+ Add to a group**
 (`ugChips`, `memberSet`). The list has no beta-group line and no Cohort select (a group does both: Beta, Board). Its
 help: `HELP.groups`. What a group does in the game:
 [sync.md › Player groups](sync.md#player-groups).
 
 **Groups that carry rights** (v204; Q408, [the decision](../decisions/2026-11-19-groups-carry-rights.md)):
 - A group's card has a **Rights** row: a chip per right in words (`RIGHT_WORDS`: Manage players, Settings, Give rights,
-  Content, Host live games, Cohorts), each with ×, and **+ Add a right**; each change sends the group's whole list
+  Content, Host live games, Cohorts), each with **Remove**, and **+ Add a right**; each change sends the group's whole list
   (`groupEdit` `rights`). A group with members and no rights offers none: a line says to make a new group, then add
   players one by one (Code.gs `members`).
 - A rights group has a key beside its name and comes first (then the others, the newest first within each); its members
@@ -214,7 +214,7 @@ help: `HELP.groups`. What a group does in the game:
 - **One Groups write at a time on the whole page, of any kind** (rule W27; `rPend`, `gStart`, `gReread`): a group made,
   renamed, set or deleted, a right given or taken away, a player in or out. From the request until the players are read
   again with the answer applied (a read dropped by a newer one is made again), every Groups control is off (the page's
-  buttons and selects, a player's bar's × and "+ Add to a group"); the group changed is greyed and shows the rights list
+  buttons and selects, a player's bar's Remove and "+ Add to a group"); the group changed is greyed and shows the rights list
   sent. So no join reaches a group whose rights are changing, and none goes in unasked.
 - Before v204: the page as before, and no `roles` or `mergePlan` read. `tests/admin.smoke.js` (players part, both
   widths), `tests/gates.test.js`.

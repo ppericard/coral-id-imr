@@ -155,7 +155,7 @@ Each subject describes its admin in `core.js` `SUBJECTS` `admin`; the engine nev
   listed above `CAND_BUILD`; the draft writes stay where they were (the corals' top level, a tree subject's part) and so
   do `cand.json` and every browser key (`tests/candbuild.test.js`; [admin-photos.md](admin-photos.md)). **One band review
   for every subject** (`admin.js` `renderReview`, and `renderDiff` for By difficulty): the gate, the bar, the bands and
-  their tiles, the zoom and ×, the drag and the keys are one frame; the axes (the corals' Quality and Growth form, the
+  their tiles, the zoom and Remove, the drag and the keys are one frame; the axes (the corals' Quality and Growth form, the
   tree subjects' Ease and Phase & framing), their bands and tiles, and By difficulty's ratings come from the subject's
   builder in `REVIEW_BUILD`, picked by the same declared shape (`reviewBuild`; the `GROUPS` review views carry an `axis`
   and `hasPage` gives a subject the axes of its builder, no subject field needed). The growth-form axis is the corals'

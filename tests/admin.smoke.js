@@ -168,6 +168,24 @@ const calmed = (q, fails, label, {tail = 300, groups = false, held = false, draf
     )
     .then(() => q.waitForTimeout(tail))
     .catch(async () => fails.push(`${typeof label === 'function' ? await label() : label}: never settled`));
+// No control of the admin is a bare cross (Pierre, 2026-12-10: a × makes him wonder what it does; every one says Remove,
+// Skip, Close, Dismiss...): the controls on the page, and its open help and lightbox, whose whole text is a cross glyph, or
+// that have no text and an icon only while their name says close, remove, dismiss, delete or clear. Returns what it finds,
+// one description a control, '' when none: a label that shows a cross beside its words (✕ Reject) is a labelled button.
+const crossOnly = q =>
+  q.evaluate(() =>
+    [...document.querySelectorAll('button, a, summary, [role="button"], input[type="button"]')]
+      .filter(e => {
+        const t = (e.value || e.textContent || '').replace(/\s+/g, ''),
+          name = `${e.getAttribute('aria-label') || ''} ${e.title || ''}`;
+        return /^[×✕✖✗✘⨯╳]+$/.test(t) || (!t && !!e.querySelector('svg, img') && /close|remove|dismiss|delete|clear/i.test(name));
+      })
+      .map(
+        e =>
+          `${e.tagName.toLowerCase()}${e.className ? '.' + String(e.className).trim().replace(/\s+/g, '.') : ''} "${e.textContent.trim()}"`
+      )
+      .join(', ')
+  );
 // Sign out on a shared device (model B of the seal, Pierre, 2026-11-18; admin-draft.js): two admin tabs of one token (the
 // demo's) in one browser, with the real IndexedDB. A rates a photo, B takes it in at once and rates another, A takes that
 // in. B then stops hearing the other tabs (a frozen tab) and A signs out: the store keeps no plain draft and no base, only
@@ -976,6 +994,13 @@ async function lazyPart(b, base, fails) {
         fails.push(`${w}px #${h}: view switch ${JSON.stringify(at)}, expected ${r.view} of ${r.n}`);
       if (r.n === 1 && at.views) fails.push(`${w}px #${h}: a view switch on a one-view tab`);
       if (at.wide > 0) fails.push(`${w}px #${h}: page ${at.wide} px wider than the window`);
+      const bare = await crossOnly(p);
+      if (bare) fails.push(`${w}px #${h}: a bare cross control (say what it does): ${bare}`);
+      // The swiper's card (Candidates): its corner control is the labelled Remove.
+      if (/(^|\/)photos\/candidates$/.test(h)) {
+        const rm = await p.evaluate(() => (document.querySelector('.adm-sw [data-x]') || {}).textContent);
+        if (rm !== undefined && rm !== 'Remove') fails.push(`${w}px #${h}: the card's corner control reads "${rm}", not Remove`);
+      }
       // No page title (second admin review: titles were uneven): no heading repeats the page's group, tab or view; the
       // headings left name a section with its count, a genus or a player.
       const titles = await p.evaluate(
@@ -1156,7 +1181,18 @@ async function lazyPart(b, base, fails) {
           };
         });
         if (hf.bottom > hf.vh || !hf.scrolls || !hf.reach) fails.push(`${vw}x${vh} admin ? help: ${JSON.stringify(hf)}`);
-        await q.evaluate(() => document.getElementById('admhelp').remove());
+        // its close control says Close (a cross never does), and closes it
+        const hc = await q.evaluate(() => (document.querySelector('#admhelp > button.adm-link') || {}).textContent);
+        const hb = await crossOnly(q);
+        if (hc !== 'Close' || hb) fails.push(`${vw}x${vh} admin ? help: its close control reads "${hc}" (bare crosses: ${hb || 'none'})`);
+        await q.evaluate(() => {
+          document.getElementById('admhelp').scrollTop = 0;
+          const m = document.querySelector('.adm-more');
+          if (m) m.open = false;
+        });
+        await q.click('#admhelp > button.adm-link');
+        if (await q.$('#admhelp')) fails.push(`${vw}x${vh} admin ? help: Close left it open`);
+        await q.evaluate(() => document.getElementById('admhelp') && document.getElementById('admhelp').remove());
         await q.evaluate(() => (document.querySelector('.adm-more') || {}).open && (document.querySelector('.adm-more').open = false));
       }
       await c3.close();
@@ -5428,7 +5464,7 @@ async function lazyPart(b, base, fails) {
             await calm();
             b = await bar();
             if (
-              b.chips.join('|') !== 'RA November 2026×' ||
+              b.chips.join('|') !== 'RA November 2026Remove' ||
               b.add.join('|') !== '+ Add to a group|Staff|Trainers' ||
               !/RA November 2026/.test(b.cell)
             )
@@ -5436,7 +5472,7 @@ async function lazyPart(b, base, fails) {
             await q.click('.adm-ubar [data-ugout]');
             await calm();
             b = await bar();
-            if (b.chips.length || /RA November 2026/.test(b.cell)) fails.push(`${w}px groups: × ${JSON.stringify(b)}`);
+            if (b.chips.length || /RA November 2026/.test(b.cell)) fails.push(`${w}px groups: Remove ${JSON.stringify(b)}`);
             await q.goto(base + 'admin.html?demo#players/groups');
             await q.waitForSelector('.adm-gcard', {timeout: 20000}).catch(() => {});
             await calm();
@@ -5817,7 +5853,7 @@ async function lazyPart(b, base, fails) {
             cards: [...document.querySelectorAll('.adm-gcard')].map(c => ({
               n: c.querySelector('.adm-gname').textContent.replace('Carries rights', ''), // the key's title
               key: !!c.querySelector('.adm-gname .adm-gkey'),
-              rights: [...c.querySelectorAll('.adm-grow .adm-gchip')].map(x => x.textContent.replace('×', '')),
+              rights: [...c.querySelectorAll('.adm-grow .adm-gchip')].map(x => x.textContent.replace(/Remove$/, '')),
               add: !!c.querySelector('[data-gradd]'),
               none: (c.querySelector('.adm-gnone') || {}).textContent || '',
               bulk: !!c.querySelector('[data-gall], [data-gnone]'),
@@ -5849,6 +5885,19 @@ async function lazyPart(b, base, fails) {
             };
           });
           let g = await page();
+          // the chips' Remove and the note's Dismiss are words, never a cross
+          const gx = {out: await q.evaluate(() => [...document.querySelectorAll('.adm-gx')].map(b => b.textContent))};
+          await q.evaluate(() => {
+            gNote = {text: 'The sheet did not answer.', body: null, ok: null, name: null};
+            render();
+          });
+          await calm();
+          gx.no = await q.evaluate(() => (document.querySelector('[data-gnote-no]') || {}).textContent);
+          if (!gx.out.length || gx.out.some(t => t !== 'Remove') || gx.no !== 'Dismiss' || (await crossOnly(q)))
+            fails.push(`${w}px rights groups: the chips' and the note's controls ${JSON.stringify(gx)} ${await crossOnly(q)}`);
+          await q.click('[data-gnote-no]');
+          await calm();
+          if (await q.$('.adm-gnote')) fails.push(`${w}px rights groups: Dismiss left the note`);
           const T = g.cards[0] || {};
           if (
             T.n !== 'Trainers' ||
@@ -5958,7 +6007,7 @@ async function lazyPart(b, base, fails) {
               return {
                 busy: c.getAttribute('aria-busy') === 'true',
                 off: [...c.querySelectorAll('button, select')].every(x => x.disabled),
-                rights: [...c.querySelectorAll('.adm-grow .adm-gchip')].map(x => x.textContent.replace('×', '')).join('|')
+                rights: [...c.querySelectorAll('.adm-grow .adm-gchip')].map(x => x.textContent.replace(/Remove$/, '')).join('|')
               };
             });
           let pd = await pend();
@@ -6221,7 +6270,7 @@ async function lazyPart(b, base, fails) {
           const b = await q.evaluate(() => ({
             keys: [...document.querySelectorAll('.adm-ubar .adm-gchip')]
               .filter(c => c.querySelector('.adm-gkey'))
-              .map(c => c.textContent.replace('Carries rights', '').replace('×', '')),
+              .map(c => c.textContent.replace('Carries rights', '').replace(/Remove$/, '')),
             line: (document.querySelector('.adm-ubar .adm-urights') || {}).textContent || '',
             wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
           }));
@@ -11727,6 +11776,9 @@ async function lazyPart(b, base, fails) {
         await p.keyboard.press('ArrowLeft');
         await settle();
         const f1 = await p.evaluate(() => document.querySelector('.adm-fsw').dataset.f);
+        const fx = await p.evaluate(() => (document.querySelector('.adm-fsw [data-x]') || {}).textContent);
+        if (fx !== 'Remove' || (await crossOnly(p)))
+          fails.push(`${w}px Fish Candidates: the card's corner control reads "${fx}", not Remove`);
         await p.click('.adm-fsw [data-x]');
         await settle();
         const r3 = await p.evaluate(([a, b]) => ({seen: (DRAFT.fish.seen || {})[a], ex: (DRAFT.fish.exclude || {})[b]}), [f0, f1]);
