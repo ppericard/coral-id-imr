@@ -2188,9 +2188,10 @@ function nextTarget(list, draw = weighted) {
 // and the draw's views, write nothing (no seen mark, no lastQs, no queue, no key), and draw their random numbers from a
 // generator of their own, so the served sequence on a seed is the same with SHADOW on or off. SHADOW 0 turns it off.
 // SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
-// version's line: docs/LEARNING.md "Selection in shadow").
+// version's line: docs/LEARNING.md "Selection in shadow"). 5: the served rule reads the prediction the answer is scored
+// with (planP, REE-436).
 const SHADOW = 1;
-const SEL_V = 4;
+const SEL_V = 5;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
@@ -2386,6 +2387,16 @@ const offerP = (t, a, shown) => {
     d = Math.round(d0 * 1000) / 1000 + Math.round((famOf(t, shown) || 0) * 1000) / 1000;
   return {...a, d, pp: fullP(a.th, d + a.cf, a.df, a.k, a.R), po: fullP(a.th, d, a.df, a.k, a.R)};
 };
+// The planned chance of a question (SEL_V 5; REE-436, the status review's drift D1): the prediction its answer will be
+// scored with, so the bracket aims with the scorer's own number. While the subject's state is on and its model served
+// (stateM), the player state's chance (offerChance: core.js statePredict on the scorer's own inputs), {pp}; otherwise
+// today's full prediction (plannedP's reply, with the terms the shadow and offerP read). Before it the bracket read plannedP
+// while the state scored: a gap whose sign followed the format (docs/reviews/2026-12-10-bracket-real-log.md section 4).
+// Arguments as plannedP's; M the model (stateM's).
+const planP = (t, chs, k, typed, shown, mq = 'quiz' + (k < 4 ? '|k' + k : '') + (typed ? '|t' : ''), R = 1, M = stateM()) =>
+  M
+    ? {pp: offerChance({t, chs: typed ? [] : chs, k: typed ? Infinity : k, shown, mq}, M, startEff(startOf()) || '', R).p}
+    : plannedP(t, chs, k, typed, shown, mq, R);
 // The selection record (core.js SEL_KEYS, selCheck; docs/reviews/2026-12-02-selection-record-design.md section 2.1), its keys
 // in their order: v the policy version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the
 // prediction as scored, wa an Again's waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the
@@ -2406,8 +2417,11 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
     rc = DRAWN && DRAWN.list === list ? DRAWN.rc : list.reduce((m, n) => (weight(n, dp, m), m), new Map()),
     rng = seededRng(seedOf(`${SUBJ.id}|${at}|${t}|${SEL_V}`)),
     {T, Tp, eased} = shadowAim(),
-    // pl: the served question's planned prediction when the bracket already read it (quiz.js brkServe)
-    sv = pl || plannedP(t, chs, k, typed, shown),
+    // pl: the served question's planned chance when the bracket already read it (quiz.js brkServe), else planP's: the
+    // record's pp. The selectors are unchanged: they compare today's offer predictor (plannedP's po and its terms) across
+    // units, so a planned chance from the state (no po) is read again by plannedP for them.
+    pc = pl || planP(t, chs, k, typed, shown),
+    sv = typeof pc.po === 'number' ? pc : plannedP(t, chs, k, typed, shown),
     served = {
       n: t,
       p: sv.po,
@@ -2424,7 +2438,7 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
       t: r2(T),
       ta: eased ? r2(Tp) : undefined,
       r: 'draw',
-      pp: r2(sv.pp),
+      pp: r2(pc.pp),
       sa: [A.offer.n, r2(A.offer.p)],
       sb: [B.offer.n, r2(B.offer.p)],
       fb: B.fb,
@@ -2434,8 +2448,10 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
 }
 // The bracket, the rule served (docs/LEARNING.md "The bracket"; the decision: docs/decisions/2026-12-07-bracket-served.md).
 // A question of the photo quiz's ordinary draw, an Again or a duel slipped in is built as several complete offers (the same
-// unit, format and choices, each on another observation: photoSet alt), each scored with the full prediction (plannedP's
-// pp); the one served is chosen so that its expected chance is the aim, question by question:
+// unit, format and choices, each on another observation: photoSet alt), each with its planned chance (planP: the prediction
+// its answer will be scored with, the state's while it is on; SEL_V 5); the one served is chosen so that its expected
+// chance is the aim, question by question. Offers whose chances are equal (a model with no part for the photo or the
+// specimen: today's fish and sea slugs) leave nothing to pick: the first, the photo draw's own, is served:
 // - the target Ts is the aim in force (shadowAim's T', the opening hold's ease in it), per question: nothing is carried
 //   from one question to the next (bracketAim). A running balance was cut under rule W27 (Codex's third finding on it):
 //   a planned question dropped or redrawn could leave its count behind;
