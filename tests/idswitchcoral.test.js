@@ -26,7 +26,13 @@ const ROOT = path.join(__dirname, '..'),
   sync = text('sync.js');
 const CS = C.subjectOf('coral'),
   up = id => C.idUp(id, 'coral');
-const KEYS = {log0: 'reefid-log0', anonq: 'reefid-anonq', acked: 'reefid-acked', anonBase: 'reefid-anon-base', account: 'reefid-account'};
+const KEYS = {
+  log0: 'reefid-log0',
+  anonq: 'reefid-anon-queue',
+  acked: 'reefid-acked',
+  anonBase: 'reefid-anon-base',
+  account: 'reefid-account'
+};
 const RAW = {d: J('data.json'), cur: J('curation.json'), cal: J('calibration-set.json')};
 // every genus name of the corals' data (the slate's and the extra ones): what a unit was before the scheme
 const NAMES = new Set([...Object.keys(RAW.d.gen), ...Object.keys(RAW.d.x.gen)]);
@@ -167,7 +173,7 @@ const stored = () => ({
   'reefid-sync-coral-wink': {[G[0]]: 210}, // the store the engine keeps for every subject (the fish's surprise cards)
   'reefid-pending': PENDING,
   'reefid-log0': log,
-  'reefid-anonq': log.slice(0, 5),
+  'reefid-anon-queue': log.slice(0, 5),
   'reefid-acked': {n: 'ana', u: 'https://x/exec', L: [[1700000000000, log[0]]], r: [[1700000000000, log[1]]], h: 0},
   // the corals' pooled statistics, under the plain key (the others' under their own: model.js PBASE, OWN_STATS)
   'reefid-photo-stats': {
@@ -232,7 +238,7 @@ const CORAL = [
   'reefid-sync-coral-wink',
   'reefid-pending',
   'reefid-log0',
-  'reefid-anonq',
+  'reefid-anon-queue',
   'reefid-acked',
   'reefid-photo-stats',
   'reefid-anon-base',

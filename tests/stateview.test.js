@@ -432,7 +432,7 @@ test('the version: bumped by the inputs’ keys, by their text written round sto
   for (let i = 0; i < 5; i++) N.bonusList();
   assert.strictEqual(runs, r0, 'read five times: computed once');
   // the keys an answer writes that are no input
-  ['reefid-log0', 'reefid-anonq', C.subjDev('fish', 'comeback'), C.subjDev('fish', 'pending'), 'reefid-ach'].forEach(k =>
+  ['reefid-log0', 'reefid-anon-queue', C.subjDev('fish', 'comeback'), C.subjDev('fish', 'pending'), 'reefid-ach'].forEach(k =>
     N.store.set(k, 1)
   );
   N.bonusList();
