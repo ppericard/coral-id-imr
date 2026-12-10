@@ -70,3 +70,20 @@
   // A Find the X (one name, four photos: the mode's |f, whatever else it carries): its photo tapped is not a name given
   // (scoreAnswer q.fx; REE-26 point 11 a), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
   const findMode = m => (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).f;
+  // A 2-choice contrast of a look-alike pair (docs/LEARNING.md "One contrast queue": the Again after a mix-up and the
+  // duels slipped into the quiz are one kind of question, the Duel tab's too), from its mode and its number of choices:
+  // the formats duel, qduel and again of a quiz answer (fmtOf; a live answer is none). A right one counts for the duel
+  // achievement (s.du), in the game (quiz.js recordAnswer) and in the replay (replayProgress).
+  const contrastQ = (m, nch) =>
+    (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).game.indexOf('quiz') === 0 &&
+    ['duel', 'qduel', 'again'].includes(fmtOf(m, nch));
+  // The format cell of an answer for its time (core.js PTIME): the game, fmtOf, the photos shown (1, 2, 3+) and the rank
+  // asked (a fish genus question is slower than a family one).
+  const fmtCell = (m, nch, nph, rk) =>
+    (MODE_SEEN.get(m == null ? '' : String(m)) || modeFlags(m)).game +
+    ':' +
+    fmtOf(m, nch) +
+    ':' +
+    Math.min(3, nph) +
+    ':' +
+    String(rk || '');
