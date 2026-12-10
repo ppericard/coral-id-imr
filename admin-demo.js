@@ -203,8 +203,8 @@
         }
         run = r[4] ? run + 1 : 0;
         if (run === 10 && !ach.run10) ach.run10 = r[1];
-        if (r[4] && /^quiz-duel/.test(r[5]) && !ach.duel) ach.duel = r[1];
-        if (r[4] && /\|x$/.test(r[5]) && !ach.learn1) ach.learn1 = r[1];
+        if (r[4] && modeFlags(r[5]).duel && !ach.duel) ach.duel = r[1];
+        if (r[4] && modeFlags(r[5]).x && !ach.learn1) ach.learn1 = r[1];
       });
       if (name === 'Carla Demo') ach.pct25 = mine[mine.length - 12][1];
       const learned = Object.values(P).filter(s => s.pg >= 0.6).length;
@@ -1462,7 +1462,7 @@
       const k = lc(u.name),
         t = r[1],
         good = r[4],
-        mode = String(r[5]).split('|')[0] || '?';
+        mode = modeFlags(r[5]).game || '?';
       u.answers++;
       u.right += good;
       if (!u.first || t < u.first) u.first = t;

@@ -6398,6 +6398,22 @@ async function lazyPart(b, base, fails) {
       });
       if (jo.h !== 'Ana Demo' || jo.charts < 3 || !jo.rows || !jo.ordered || !jo.lists || jo.tab !== 'List' || jo.small)
         fails.push(`${w}px journey: ${JSON.stringify(jo)}`);
+      // The level curve (REE-459): the Elo after each answer with its 95% band, drawn once its replay is done (its points:
+      // tests/journeylevel.test.js).
+      await p.waitForSelector('#view [data-jlevel] svg.adm-jl path.lvcurve', {timeout: 15000}).catch(() => {});
+      const jl = await p.evaluate(() => {
+        const v = document.getElementById('view'),
+          s = v.querySelector('[data-jlevel] svg.adm-jl'),
+          elo = v.querySelector('.adm-kpis .adm-elo');
+        return {
+          line: !!(s && s.querySelector('path.lvcurve')),
+          band: !!(s && s.querySelector('path.lvband')),
+          waiting: /Replaying the level/.test(v.innerText),
+          key: /Level\s+Elo\s*95% margin/.test(v.innerText),
+          kpi: !!elo
+        };
+      });
+      if (!jl.line || !jl.band || jl.waiting || !jl.key || !jl.kpi) fails.push(`${w}px journey level chart: ${JSON.stringify(jl)}`);
       if (once) {
         // Once: the journey's cards, learned genera, Carla's, sorts, sheets opened; Errors & feedback; To do › Reports.
         // The first-meeting cards from the player's saved progress (userData): Ana's first cards and single cards; Carla
@@ -8959,6 +8975,8 @@ async function lazyPart(b, base, fails) {
           jo.wide > 0
         )
           fe.push(`Journey ${JSON.stringify(jo)}`);
+        // The level curve, the fish's too (one chart for every subject, REE-459).
+        await fq.waitForSelector('#view [data-jlevel] svg.adm-jl path.lvband', {timeout: 15000}).catch(() => fe.push('no level chart'));
         const dkJ = await darkCards(fq, '.adm-journey .adm-scard');
         if (dkJ) fe.push(`dark theme: still light ${dkJ}`);
         if (process.env.SHOTS)
@@ -8970,16 +8988,23 @@ async function lazyPart(b, base, fails) {
         // Its last session unfolds (admin-journey.js sessionSummary): the units it met by name too.
         await fq.click('.adm-journey [data-recent] [data-sopen]');
         await fq.waitForSelector('.adm-journey [data-sdet] .adm-sess', {timeout: 10000}).catch(() => fe.push('a session does not unfold'));
+        // its level curve (the session's own replay, from the state before it), filled in once read
+        await fq.waitForSelector('.adm-journey [data-sdet] [data-jlevel] svg.adm-jl path.lvband', {timeout: 15000}).catch(() => {});
         const ss = await fq.evaluate(() => {
           const S = document.querySelector('.adm-journey [data-sdet]'),
             html = S ? S.innerHTML.replace(/ href="[^"]*"/g, '') : '';
           return {
             ids: (html.match(/\b[fgs]:[A-Z]\w*/g) || []).slice(0, 3),
             genus: /Amphiprion/.test(html),
+            level: !!(
+              S &&
+              S.querySelector('[data-jlevel] svg.adm-jl path.lvcurve') &&
+              S.querySelector('[data-jlevel] svg.adm-jl path.lvband')
+            ),
             wide: document.documentElement.scrollWidth - innerWidth
           };
         });
-        if (ss.ids.length || !ss.genus || ss.wide > 0) fe.push(`the session unfolded ${JSON.stringify(ss)}`);
+        if (ss.ids.length || !ss.genus || !ss.level || ss.wide > 0) fe.push(`the session unfolded ${JSON.stringify(ss)}`);
         const dkS = await darkCards(fq, '.adm-journey [data-sdet] .adm-sess');
         if (dkS) fe.push(`the session unfolded, dark theme: still light ${dkS}`);
         if (process.env.SHOTS)

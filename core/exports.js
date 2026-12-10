@@ -282,6 +282,7 @@
     levelMargin,
     playSplit,
     trustOf,
+    modeFlags,
     guessOf,
     fmtOf,
     contrastQ,

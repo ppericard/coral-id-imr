@@ -165,9 +165,11 @@ test('eloOf gives the same photo ratings as Code.gs stats_', () => {
             g: ph[0].split('-')[0].replace(/^./, c => c.toUpperCase()),
             a: i % 3 ? 'Acropora' : 'Porites',
             ok: i % 3 ? 1 : 0,
-            m: ['quiz-duel', 'quiz', 'quiz|k2', 'quiz|k3', 'quiz'][i % 5],
-            // Every 5th: a plain "quiz" with 2 choices (an older log's "Again: A or B?"), rated 1 in 2.
-            ch: i % 5 === 4 ? 'Acropora Porites' : 'Acropora Porites Favites Montipora',
+            // The modes in turn: the Duel tab, the quiz, |k2, |k3, a plain "quiz" with 2 choices (an older log's "Again: A or
+            // B?", rated 1 in 2), and exam questions with 3 plausible choices, |x after |k3 (quiz.js answer), which the
+            // sheet and core both rate 1 in 3, as the app scored them (core.js modeFlags reads |kN wherever it stands).
+            m: ['quiz-duel', 'quiz', 'quiz|k2', 'quiz|k3', 'quiz', 'quiz|k3|x', 'quiz|u|k3|x'][i % 7],
+            ch: i % 7 === 4 ? 'Acropora Porites' : 'Acropora Porites Favites Montipora',
             ph: ph.join(' '),
             // Seconds and the enlarged mark (the photos' time terms), some answers without either.
             ...(i % 9 === 8
