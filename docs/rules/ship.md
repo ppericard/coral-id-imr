@@ -169,9 +169,12 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
 overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
-empêche de les mettre à jour toutefois», #1748); one module, one test suite, Pierre, 2026-12-10 07:59 (REE-421, in
-approving its step 0, paraphrased in its work list: the tests deduplicated with the code, the parity tests between
-copies going with the copies; one module per rule, «quel que soit finalement le langage», 06:39).
+empêche de les mettre à jour toutefois», #1748); one module, one test suite, from Pierre's question of 2026-12-10 07:59
+(REE-421): «D'ailleurs, tu parles des tests. Est-ce qu'on n'a pas le même problème sur les tests? C'est-à-dire qu'en
+fait, des tests qui sont dupliqués parce que le code est dupliqué. Et du coup, ce qui permettrait de réduire les tests
+en ne testant qu'une seule fois un module, un bout de code qui est unique.» The integrator answered yes and put it in
+the plan, which Pierre approved in the same message («Ensuite, oui, ok…»); one module per rule, «quel que soit
+finalement le langage», 06:39.
 
 ### W13
 

@@ -15,8 +15,11 @@ The rules run on the phone, in the admin and in the Apps Script sheet, all JS. T
 ## Decision
 
 - At 07:59 Pierre approved the plan's step 0 (the foundations), then the P1s, the P2s zone by zone, the migrations and
-  every P3. In approving it he asked that the tests be deduplicated with the code: one module, one test suite, the
-  parity tests between copies going with the copies (paraphrased in REE-421's work list).
+  every P3. In the same message he asked a question about the tests: «D'ailleurs, tu parles des tests. Est-ce qu'on
+  n'a pas le même problème sur les tests? C'est-à-dire qu'en fait, des tests qui sont dupliqués parce que le code est
+  dupliqué. Et du coup, ce qui permettrait de réduire les tests en ne testant qu'une seule fois un module, un bout de
+  code qui est unique.» The integrator answered yes and put it in the plan: one module, one test suite, the parity
+  tests between copies going with the copies. Pierre approved that plan in the same message («Ensuite, oui, ok…»).
 - At 08:58, on the language, he answered «ok» to the integrator's recommendation: (a) the Python tools call the JS
   module through a Node entry point now, then (b) the tools that are mostly rule logic are ported to Node over time.
   Option (c), rules as data, stays for simple tables only.
