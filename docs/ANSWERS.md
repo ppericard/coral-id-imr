@@ -3120,4 +3120,5 @@ his remarks that answer no question are left out (the report keeps them).
      which failure would have survived the old tests ("already caught by …" is a full answer for a refactor). No ratio
      target and no deletion quota. Applied: rules/ship.md W23 and W12; the PR template's Tests section (#1888).
   3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
-     Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888).
+     Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
+     record: docs/decisions/2026-12-10-test-rules-shrink.md.
