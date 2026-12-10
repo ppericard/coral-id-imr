@@ -3109,6 +3109,18 @@ his remarks that answer no question are left out (the report keeps them).
   Close, Dismiss), a final action in the `--bad` fill, the same handlers and keys; the player app is not touched by this
   answer. Applied: docs/rules/admin.md A2, docs/spec/admin-photos.md, docs/spec/admin-players.md, `admin.js`
   `renderCand`, `ugChips`, `renderGroups`, `toggleHelp`; `tests/admin.smoke.js` `crossOnly` (#1868).
+- **07:59, one module, one test suite (REE-421 step 0).** A question: «D'ailleurs, tu parles des tests. Est-ce qu'on
+  n'a pas le même problème sur les tests? C'est-à-dire qu'en fait, des tests qui sont dupliqués parce que le code est
+  dupliqué. Et du coup, ce qui permettrait de réduire les tests en ne testant qu'une seule fois un module, un bout de
+  code qui est unique.» The integrator answered yes and put it in the plan (the tests deduplicated with the code, the
+  parity tests between copies going with the copies), which Pierre approved in the same message: «Ensuite, oui,
+  ok…». Decides: a rule is tested once, at its one home; a parity test between copies goes in
+  the PR that removes the copy. Applied: docs/rules/ship.md W12; `tests/onehome.test.js` (REE-425).
+- **08:58, the language of one module per rule (REE-421).** On the integrator's options for a rule the Python tools and
+  the JS code both apply ((a) the Python tools call the JS module through a Node entry point now; (b) the tools that are
+  mostly rule logic ported to Node over time; (c) rules as data, for simple tables only), with (a) then (b) recommended:
+  «ok». Decides: (a) now, then (b) over time; a Python tool calls the shared JS rule rather than a Python copy. Applied:
+  docs/spec/tools.md `core_cli.js`, `corecall.py`; `tests/onehome.test.js` (REE-425).
 - **07:59, a bare cross that only closes or hides is normal (admin; narrows the 05:55 answer).** On #1868's result:
   «tu es allé un peu trop loin … les croix sans texte, pour ce qui est de fermer des panneaux, bah, c'est juste normal.
   Masquer des notes, c'est juste normal … c'est la croix qui est utilisée pour prendre une décision, pour déclencher une

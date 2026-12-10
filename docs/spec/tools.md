@@ -41,6 +41,23 @@ written with `tools/datajson.py`.
   of `Code.gs`'s and `head.gs`'s, so `head.gs`'s copy lagging a version `main` assigned meanwhile passes `--check` with a
   note (the merge train merges a PR as it is) and `--fix` sets it; the queue's merge, which keeps the branch's
   `Code.gs` on a conflict, takes `main`'s from the merged `head.gs`. The deployed script stays one file and the self-update is unchanged.
+- **`core_cli.js`, `corecall.py`**: the one door from the Python tools to the shared JS rules (REE-421 step 0, REE-425;
+  one module per rule, whatever the language). A Python tool calls a named function of `core.js` or `autosort.js`
+  instead of writing the rule again: `corecall.call(fn, args)` for one value, `corecall.batch([(fn, args), ...])` for a
+  run's calls in one Node start (`python3 tools/corecall.py FN [ARGS_JSON]` prints one). `core_cli.js` reads one call
+  `{"fn", "args"}` or a list of them on stdin and writes the value or the list of values as JSON (Infinity and NaN as
+  the bare words Python's `json` reads; a Set as a list, a Map as an object). Only the names of its `ALLOW` run, each
+  with its module and what a tool reads it for: `kOf`, `guessOf`, `fmtOf` (the answer's mode) and `treePid` (a photo
+  id from a file name). Any other name, an inherited one, a missing export, a bad request or a throw exits 1 with the
+  reason and prints nothing. A rule a tool needs is added to `ALLOW` with its caller. `tests/corecli.test.js`.
+  **The one-home registry**, `tests/onehome.test.js`, names each rule written more than once, its one home (file and
+  function) and the patterns that betray a copy in JS, `.gs` or Python, over the app's files, `proto/`, `core/`, the
+  sheet's parts and `tools/` (the frozen study, baseline and archive folders and the generated `core.js` and `Code.gs`
+  left out). A **done** rule fails on any match outside its home. A **pending** rule lists today's copies by file and
+  count: a new copy fails, a removed one fails until its count is lowered, and the fix that leaves one home flips it to
+  done. A rule with its own scanner (the mode flags, #1876; the own-photo count, #1852) is listed with that test as its
+  `guard`, checked to exist once its home is on `main`. Each
+  entry's examples pin what its patterns see and what only looks alike.
 - **`photos.py`**: the four photo sizes (`SIZES`, `save()`, `remove()`) and where a photo lives (`online()`: on R2 only;
   `gitonly()`: in git; `every()`; `path()`: a local file, copied from R2 when need be; `url()`); run alone it fills the
   missing smaller files of `img/`; `--check` (CI), `--r2-list` (for `r2_sync.sh`).
