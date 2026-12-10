@@ -80,13 +80,19 @@
         );
     return S || C.SUBJECTS.find(x => !x.sheets) || null;
   };
-  // A unit's name in a registry R (repReg's or flatReg's): its record's (gen, or spu for a species unit), else, for a unit no
-  // record names (its registry not read yet, a unit no longer taught), its id after its level's prefix (core.js LEVELS).
-  const unitNameOf = (R, id) => {
-    const g = R && ((R.gen || {})[id] || (R.spu || {})[id] || (R.gu || {})[id]),
-      lv = C.LEVELS[C.levelOf(id)];
-    return g && g.name ? g.name : C.idParts(id) ? C.idParts(id).key : lv ? String(id).slice(lv.pre.length) : String(id);
+  // A unit's record as core.js unitLabel reads it, in a registry R (repReg's or flatReg's): {name, rank, sci?}, null for a
+  // unit no record of R names (its registry not read yet, a unit no longer taught). gen: the record, as the game builds it
+  // (a family has no rank; a genus unit of a subject whose units are genera has its own); spu: a species unit, named by its
+  // scientific name (rank species, no sci: set in italics); gu: a genus of the tree.
+  const unitRecOf = (R, id) => {
+    const g = R && (R.gen || {})[id],
+      s = R && (R.spu || {})[id],
+      u = R && (R.gu || {})[id];
+    return g && g.name ? g : s && s.name ? {name: s.name, rank: 'species'} : u && u.name ? {name: u.name, rank: 'genus'} : null;
   };
+  // A unit's name as text in a registry R: core.js unitLabel's, the one label every page and the game share (REE-430): the
+  // record's name, else, for a unit no record names, its id as it is.
+  const unitNameOf = (R, id) => C.unitLabel(unitRecOf(R, id), id).text;
   // The unit in the admin's form (the old ids, as its registries and the built files hold them: core.js idIn): a unit read
   // from a page's address is the scheme's for a subject switched to it (routeIn), told by an app in either form.
   const unitOf = id => {
@@ -263,6 +269,7 @@
     repsOrder,
     REP_NOGAME,
     unitSubj,
+    unitRecOf,
     unitNameOf,
     repCtx,
     repOn,

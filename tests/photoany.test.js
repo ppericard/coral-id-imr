@@ -46,6 +46,8 @@ function engine(U, refused) {
     PSTAT: {},
     PTM: {},
     ptimeOff: C.ptimeOff,
+    offsetAt: C.offsetAt,
+    ratingAt: C.ratingAt,
     PGD: {},
     PMEM: [0, -0.45, -1.1, -1.7],
     memOf: C.memOf,

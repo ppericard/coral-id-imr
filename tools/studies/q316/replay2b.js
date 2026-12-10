@@ -72,7 +72,17 @@ function engine() {
 }
 function photoDiffOf(S) {
   // GX: no unit records here, so model.js easeMid centres a judged prior on the scale's middle, as when this study ran.
-  const c = vm.createContext({SUBJ: S, calibOf: C.calibOf, PGD: {}, PSTAT: {}, PTM: {}, ptimeOff: C.ptimeOff, GX: () => undefined});
+  const c = vm.createContext({
+    SUBJ: S,
+    calibOf: C.calibOf,
+    PGD: {},
+    PSTAT: {},
+    PTM: {},
+    ptimeOff: C.ptimeOff,
+    offsetAt: C.offsetAt,
+    ratingAt: C.ratingAt,
+    GX: () => undefined
+  });
   const src = fs.readFileSync(path.join(ROOT, 'model.js'), 'utf8');
   vm.runInContext(block(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}) + '\nthis.photoDiff = photoDiff;', c);
   return c;

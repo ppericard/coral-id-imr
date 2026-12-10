@@ -84,6 +84,8 @@ function engine(
     PSTAT,
     PTM: {},
     ptimeOff: C.ptimeOff,
+    offsetAt: C.offsetAt,
+    ratingAt: C.ratingAt,
     PGD: {},
     PMEM,
     memOf: C.memOf,

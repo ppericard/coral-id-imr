@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   json = f => JSON.parse(src(f)),
   C = require('../core.js'),
-  {repReg, unitNameOf} = require('../reports.js'),
+  {repReg, flatReg, unitRecOf, unitNameOf} = require('../reports.js'),
   {heatMatrix, heatRank, heatLab, heatUp} = require('../admin-heatmap.js');
 const F = json('fish.json'),
   SUBJ = C.SUBJECTS.find(S => S.id === 'fish'),
@@ -30,9 +30,15 @@ const repUnit = new Function(
   'famHref',
   'unitRankOf',
   'genusHref',
-  'unameT',
-  'uname',
-  block(src('admin.js'), '// repunit: begin', '// repunit: end', {file: 'admin.js'}) + '\nreturn repUnit;'
+  'GX',
+  'ASUBJ',
+  'unitRecOf',
+  'unitLabel',
+  'unitLabelIn',
+  // the admin's own label (ulabel, unameT, uname: core.js unitLabel, REE-430), not a stub of it
+  block(src('admin.js'), 'const ulabel = ', '// The tree subjects (core.js SUBJECTS with their own part', {file: 'admin.js'}) +
+    block(src('admin.js'), '// repunit: begin', '// repunit: end', {file: 'admin.js'}) +
+    '\nreturn repUnit;'
 )(
   esc,
   () => SUBJ,
@@ -42,8 +48,11 @@ const repUnit = new Function(
   (id, S) => '#' + S.hash + 'photos/tree/key/' + encodeURIComponent(id),
   C.unitRankOf,
   x => '#' + x,
-  x => unitNameOf(FA, x),
-  x => `<i>${x}</i>`
+  () => undefined,
+  SUBJ,
+  unitRecOf,
+  C.unitLabel,
+  C.unitLabelIn
 );
 
 const SPU = C.treeSpUnits(F);
@@ -97,4 +106,132 @@ test('the Heatmap puts a fish species unit in its genus block, named', () => {
   assert.strictEqual(heatLab(FA, 'g:Chromis'), 'Chromis');
   assert.strictEqual(heatUp(FA, 'g:Chromis'), 'f:Damselfishes');
   assert.strictEqual(heatUp(null, 's:s091'), null);
+});
+
+// A unit's label, one for the game and the admin (REE-430 F2, the REE-421 audit area 3): core.js unitLabel says its text (the
+// record's name, else the id as it is) and whether it is a common name to set upright; italics go on scientific names only.
+// The game's uname (app.js) and the admin's (admin.js ulabel, uname, repUnit; reports.js unitNameOf) only find the unit's
+// record. Run from those files themselves, on the real registries of the three subjects (the corals, the fish, the sea slugs).
+const vm = require('vm');
+// The game's side: app.js unameT, uplain, unameIn and uname, on the units GEN names, the subject's units named or not.
+const game = (GEN, named) => {
+  const ctx = vm.createContext({GX: n => GEN[n], unitsNamed: () => named, esc, unitLabel: C.unitLabel, unitLabelIn: C.unitLabelIn}),
+    app = src('app.js');
+  vm.runInContext(
+    ['const unameT = ', 'const uplain = ', 'const unameIn = ', 'const uname = ']
+      .map(m => block(app, m, '\n', {file: 'app.js'}))
+      .join('\n') + '\nthis.M = {unameT, uplain, unameIn, uname};',
+    ctx
+  );
+  return ctx.M;
+};
+// The admin's side: admin.js ulabel, unameT and uname, with the coral genera DATA names and the registries REG holds by subject.
+const admin = (DATA, REG) => {
+  const ctx = vm.createContext({
+    ASUBJ: null,
+    esc,
+    GX: n => DATA.gen[n],
+    unitRegOf: S => (S && REG[S.id]) || null,
+    unitRecOf,
+    unitLabel: C.unitLabel,
+    unitLabelIn: C.unitLabelIn
+  });
+  vm.runInContext(
+    block(src('admin.js'), 'const ulabel = ', '// The tree subjects (core.js SUBJECTS with their own part', {file: 'admin.js'}) +
+      '\nthis.M = {ulabel, unameT, uname};',
+    ctx
+  );
+  return ctx.M;
+};
+const subj = id => C.SUBJECTS.find(S => S.id === id),
+  DATA = json('data.json'),
+  REG = {};
+Object.assign(DATA.gen, (DATA.x || {}).gen || {});
+C.SUBJECTS.filter(S => S.admin && S.admin.files).forEach(S => {
+  const W = S.admin.files;
+  REG[S.id] = repReg(json(W.f), W.ph ? json(W.ph) : null, json(W.gm), C.unitRankOf(S));
+});
+
+test('core.js unitLabel: the name or the id as it is; upright only for a common name of a subject with named units', () => {
+  const L = C.unitLabel;
+  assert.deepStrictEqual(L({name: 'Damselfishes'}, 'f:Damselfishes', true), {text: 'Damselfishes', plain: true}, 'a family');
+  assert.deepStrictEqual(L({name: 'Chromis', rank: 'genus'}, 'g:Chromis', true), {text: 'Chromis', plain: false}, 'a genus');
+  assert.deepStrictEqual(
+    L({name: 'Ternate chromis', rank: 'species', sci: 'Chromis ternatensis'}, 's:s091', true),
+    {text: 'Ternate chromis', plain: true},
+    'a species asked by its common name'
+  );
+  assert.deepStrictEqual(L({name: 'Chromis ternatensis', rank: 'species'}, 'sci:s091', true), {text: 'Chromis ternatensis', plain: false});
+  assert.deepStrictEqual(L({name: 'Acropora'}, 'Acropora', false), {text: 'Acropora', plain: false}, 'a coral genus: no named units');
+  // one form for an id no record names: the id itself, in italics, whichever subject
+  [true, false].forEach(named => {
+    assert.deepStrictEqual(L(null, 'g:Gone', named), {text: 'g:Gone', plain: false});
+    assert.deepStrictEqual(L({}, 'f:Gone', named), {text: 'f:Gone', plain: false});
+  });
+  assert.strictEqual(L(undefined, undefined, true).text, '');
+  assert.strictEqual(C.unitLabelIn({text: 'x', plain: true}, 'x'), 'x');
+  assert.strictEqual(C.unitLabelIn({text: 'x', plain: false}, 'x'), '<i>x</i>');
+});
+
+test('the corals: a genus in italics, in the game and in the admin, whichever subject the admin is on', () => {
+  const g = game(DATA.gen, false),
+    A = admin(DATA, REG),
+    names = Object.keys(DATA.gen);
+  assert.ok(names.length > 40);
+  names.forEach(n => {
+    assert.strictEqual(g.uname(n), `<i>${esc(n)}</i>`, n);
+    [C.SUBJECTS.find(S => S.flat), subj('fish'), subj('seaslug')].forEach(S => {
+      assert.strictEqual(A.uname(n, S), g.uname(n), `${n} in the admin on ${S.id}`);
+      assert.strictEqual(A.unameT(n, S), g.unameT(n));
+    });
+  });
+  // the corals' registry (reports.js flatReg) names its genera as it did
+  const F = flatReg(DATA, null, []);
+  assert.deepStrictEqual(unitRecOf(F, 'Acropora'), F.gen.Acropora);
+});
+
+test('the fish and the sea slugs: the admin labels every unit of its registry as the game does, upright for a common name only', () => {
+  ['fish', 'seaslug'].forEach(id => {
+    const S = subj(id),
+      R = REG[id],
+      A = admin(DATA, REG),
+      // the game's records for the same units: a family has no rank, a genus has rank genus, a species unit asked by its
+      // scientific name has rank species and no sci (core.js treeGen, app.js treeGenera)
+      GEN = {};
+    Object.entries(R.gen).forEach(([k, r]) => (GEN[k] = r));
+    Object.entries(R.gu).forEach(([k, r]) => (GEN[k] = GEN[k] || {name: r.name, rank: 'genus'}));
+    Object.entries(R.spu).forEach(([k, r]) => (GEN[k] = GEN[k] || {name: r.name, rank: 'species'}));
+    const g = game(GEN, true),
+      all = Object.keys(GEN);
+    assert.ok(all.length > 5, `${id}: units`);
+    all.forEach(k => {
+      assert.strictEqual(A.uname(k, S), g.uname(k), `${id} ${k}`);
+      assert.strictEqual(A.unameT(k, S), g.unameT(k), `${id} ${k}: text`);
+      assert.strictEqual(unitNameOf(R, k), g.unameT(k), `${id} ${k}: the registry's name`);
+    });
+    // italics on scientific names only: a family (no rank) is upright, a genus and a species by its scientific name are not
+    Object.keys(R.gen)
+      .filter(k => !R.gen[k].rank)
+      .forEach(k => assert.strictEqual(A.uname(k, S), esc(R.gen[k].name), `${id} ${k}: a family's name is upright`));
+    Object.keys(R.gu).forEach(k => assert.ok(A.uname(k, S).startsWith('<i>'), `${id} ${k}: a genus in italics`));
+    Object.keys(R.spu).forEach(k => assert.ok(A.uname(k, S).startsWith('<i>'), `${id} ${k}: a species' scientific name in italics`));
+    // an id no record names: one form for the game, the admin's text and its registry's, the id as it is, in italics
+    ['f:Gone', 'g:Gone', 's:s0', 'sci:gone'].forEach(k => {
+      assert.strictEqual(g.unameT(k), k);
+      assert.strictEqual(A.unameT(k, S), k);
+      assert.strictEqual(unitNameOf(R, k), k);
+      assert.strictEqual(A.uname(k, S), `<i>${k}</i>`);
+      assert.strictEqual(g.uname(k), `<i>${k}</i>`);
+    });
+    assert.strictEqual(unitNameOf(null, 'f:Gone'), 'f:Gone', 'no registry read yet');
+  });
+  const fish = REG.fish;
+  assert.ok(
+    Object.keys(fish.gen).some(k => !fish.gen[k].rank),
+    'the fish have families'
+  );
+  assert.ok(Object.keys(fish.spu).length > 100 && Object.keys(fish.gu).length > 20, 'and species units and genera');
+  // F2: a fish family's common name (Damselfishes) is upright in Analyses, where the admin's uname set every unit in italics
+  const fam = Object.keys(fish.gen).find(k => !fish.gen[k].rank);
+  assert.strictEqual(admin(DATA, REG).uname(fam, subj('fish')).includes('<i>'), false);
 });

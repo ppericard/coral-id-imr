@@ -297,11 +297,20 @@ let SHOWN_COVER = null,
 // admin starts). With reg (a subject's registry), the one read of a subject's units by an id: the admin never takes a unit
 // id for its name or builds one from a name (docs/reviews/2026-11-23-one-id-scheme.md §3 step 1; tests/idspell.smoke.js).
 const GX = n => DATA.gen[n];
-// A unit's name as text and in italics (the app's unameT and uname): a coral genus's record names it (its key stands for
-// its name until the corals' records name their genera), else a unit of subject S's registry once read (unitAdmin; reports.js
-// unitNameOf: a unit no record names shows its id after its level's prefix).
-const unameT = (n, S = ASUBJ) => (GX(n) || {}).name || unitNameOf(unitRegOf(S), n);
-const uname = (n, S) => `<i>${esc(unameT(n, S))}</i>`;
+// A unit's label (core.js unitLabel, the app's: REE-430): this file only finds the unit's record, a coral genus's (its key
+// stands for its name until the corals' records name their genera; its label is a scientific name, never plain), else a unit
+// of subject S's registry once read (unitAdmin; reports.js unitRecOf). unameT: its text, a unit no record names showing its
+// id as it is, as the game does. uname: its HTML, in italics for a scientific name only (a fish family's common name is upright).
+const ulabel = (n, S = ASUBJ) => {
+  const g = GX(n),
+    R = unitRegOf(S); // a registry read from files: a tree subject's, whose units have names of their own
+  return g && g.name ? unitLabel(g, n, false) : unitLabel(unitRecOf(R, n), n, !!R);
+};
+const unameT = (n, S) => ulabel(n, S).text;
+const uname = (n, S) => {
+  const l = ulabel(n, S);
+  return unitLabelIn(l, esc(l.text));
+};
 // The tree subjects (core.js SUBJECTS with their own part of curation.json and sheets at several ranks, never named: rule
 // S1), and the one in force (FISHS, TK its part's key: SUBJECTS admin.cur): the one on screen when it is one, else the last
 // one on screen, as the app's tree in force (app.js treeAt; treeIn below). Photos › Tree, the photo tools (fishTile,
@@ -6561,9 +6570,9 @@ const unitPhOf = f => {
   return S ? {S, p: UNITA[S.id].ph[f]} : null;
 };
 // repunit: begin
-// A unit's name in a report: a coral genus in italics with its page link; a fish family by its name, a fish genus in
-// italics (its id's prefix off), a fish species unit (s:s091) by its scientific name in italics (FA.spu), each with its
-// family's page once the fish data are read (fishAdmin).
+// A unit's name in a report, as uname labels it (core.js unitLabel): a coral genus in italics with its page link; a fish
+// family by its name, upright, a fish genus in italics, a fish species unit (s:s091) by its scientific name in italics
+// (FA.spu), each with its family's page once the fish data are read (fishAdmin).
 // bare: without the subject's name after it (a page that is that subject's already: its Stops). S0: the report's subject
 // (a unit id two subjects' prefixes fit: reports.js repCtx), else the unit's (unitSubj); its family's page only when the
 // subject has the family pages (Photos › Tree).
@@ -6573,7 +6582,7 @@ const repUnit = (x, bare, S0) => {
   const R = unitRegOf(S),
     sp = R && R.spu && R.spu[x],
     fam = R && hasPage(S, TREE) && (R.fam[x] || (sp && sp.family)),
-    nm = R && R.gen[x] ? esc(R.gen[x].name) : `<i>${esc(sp ? sp.name : unameT(x))}</i>`;
+    nm = uname(x, S);
   // its family's page, or its own node when the subject's units are narrower than the tree's families (a sea-slug genus)
   return `${fam ? `<a class="adm-gen" href="${esc(famHref(unitRankOf(S) === S.rank ? fam : x, S))}">${nm}</a>` : nm}${bare ? '' : ` <small>(${esc(S.name.toLowerCase())})</small>`}`;
 };
@@ -13955,18 +13964,13 @@ function ownRasOf(S) {
 // under a photo's game id, its candidate id or both (63 of the fish's 2,221 rated photos), so a photo rated under both has its
 // two ratings merged (difficulties weighed by their weighed answers, answers added). A served difficulty carries the offset
 // of the unit the photo was rated at (its fifth element, a family or a genus): each is taken to the unit of its row,
-// rowOf(k) (the registry's entry: its family), as the app does (model.js photoDiff swaps the offset), so the lanes of the
-// units compare like with like; with no offset known for one of the two units it stays as served. G: the sheet's unit offsets
+// rowOf(k) (the registry's entry: its family), as the app does (model.js photoDiff swaps the offset: core.js ratingAt, the
+// one rule, where a unit with no offset known has 0), so the lanes of the units compare like with like and the difficulty
+// read here is the game's (to 0.01); a photo with no row, or rated under no unit, stays as served. G: the sheet's unit offsets
 // {unit: [offset, answers]}. Returns {k: [difficulty, weighed answers, weighed right, answers, unit]}. Pure: tests/ownstats.test.js.
 function ownMerge(ST, G, key, rowOf) {
   const M = Object.create(null),
-    base = (s, u) => {
-      const a = G[s[4]],
-        b = G[u];
-      return u && u !== s[4] && a && b && isFinite(a[0]) && isFinite(b[0])
-        ? [Math.round((s[0] - a[0] + b[0]) * 100) / 100, ...s.slice(1, 4), u]
-        : s;
-    };
+    base = (s, u) => (u && s[4] && u !== s[4] ? [Math.round(ratingAt(s, u, G) * 100) / 100, ...s.slice(1, 4), u] : s);
   Object.entries(ST || {}).forEach(([f, s0]) => {
     const k = key(f),
       s = base(s0.slice(0, 5), rowOf(k)),
