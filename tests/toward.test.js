@@ -8,6 +8,8 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path'),
+  vm = require('vm'),
+  block = require('./block.js'),
   {execFileSync} = require('child_process');
 const A = require('../autosort.js');
 const ROOT = path.join(__dirname, '..');
@@ -33,48 +35,88 @@ print(json.dumps({'flags': a['flags'], 'count': a['counts']['all'], 'colonies': 
 });
 
 test('tools/toward.py holds no rule: it sends the records to tools/toward.js, which reads autosort.js', () => {
+  // The contract of one module per rule (Pierre, 2026-12-10 06:36): the bridge never reads the own field, and the Node entry
+  // loads the module itself (what it answers is the first test's).
   const bridge = fs.readFileSync(path.join(ROOT, 'tools', 'toward.py'), 'utf8'),
     entry = fs.readFileSync(path.join(ROOT, 'tools', 'toward.js'), 'utf8');
   assert.doesNotMatch(bridge, /['"]own['"]/, 'the bridge never reads the own field');
   assert.match(entry, /require\('\.\.\/autosort\.js'\)/);
-  assert.match(entry, /towardTarget\(r\)/);
-  assert.match(entry, /towardObs\(L\)/);
 });
 
 // One count, two meanings, each named in the module (autosort.js): towardObs, the count toward a target, for every
-// target-based check; rawObs, every observation, his included, for display only. Each reader is listed here with its
-// meaning, so a reader that switches meaning, or a new count of observations outside the module, fails.
+// target-based check; rawObs, every observation, his included, for display only. The readers run here on the shared case
+// (5 of his, 5 of others'): the corals' room under a cap (cellRoom), the tree coverage (treeCov, its target count and its
+// display count at every rank) and Photo stats' two data readers (admin.js PSTATS_DATA). The other readers have their case
+// beside their code: the tree work lists (treeQueue, treeNeeds, treeAfter, treeLook, Needs photos, the Gap) in
+// tests/fishunits.test.js "the class (REE-412)", treeRun and treeQueue in tests/fishcand.test.js, the coral cells, viewRoom
+// and Where to look in tests/montcovtile.test.js, a species heading in tests/admin.smoke.js (Families).
 const ADMIN = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'),
   AUTOSORT = fs.readFileSync(path.join(ROOT, 'autosort.js'), 'utf8');
-const READERS = {
-  target: [
-    ['autosort.js', 'cellRoom, the auto-sort room of a coral cell', /if \(!ok\(n, v, p\) \|\| !towardTarget\(p\)\) return true;/],
-    ['autosort.js', 'treeRun, the auto-sort room of a species', /if \(!treeInPlay\(F, f, sid, sug\) \|\| !towardTarget\(p\)\) return;/],
-    ['autosort.js', 'treeRun, his sure add fits', /counts = towardTarget\(p\),/],
-    ['autosort.js', 'treeAfter, the projection (the Gap)', /\[sid, towardObs\(L\)\]/],
-    ['autosort.js', "treeQueue, full and the others' order", /others = towardObs\(inPlay\[sid\]\),/],
-    ['autosort.js', 'treeNeeds, so ✓ Validated', /under = sids\.filter\(s => towardObs\(play\[s\]\) < treeTarget\(species\[s\]\)\)/],
-    ['autosort.js', 'treeCov obs (coverage, its sums and ok, treeLook, treeX, admin-taxa)', /obs = towardObs\(L\),/],
-    ['autosort.js', 'treeCov waitObs (Where to look)', /waitObs: towardObs\(W\.filter/],
-    ['admin.js', 'covCell cap (every coral cap, level, gap, thinness and Where to look)', /cap: towardObs\(counted\)/],
-    ['admin.js', 'viewRoom, a coral cell room', /\.L\.filter\(towardTarget\)/],
-    ['admin.js', "Where to look's Several zooms row (covCell cap)", /m = c\.cap;/],
-    ['admin.js', 'Needs photos', /towardObs\(D\.play\[n\.sid\]\) < treeTarget\(sp\[n\.sid\]\)/],
-    ['admin.js', 'a species heading (obs/target)', /obs = towardObs\(all\),/]
-  ],
-  display: [
-    ['autosort.js', 'treeCov raw (Photo stats, fish and sea slugs)', /raw: rawObs\(L\),/],
-    ['admin.js', 'covCell obs (a coverage cell title)', /obs: rawObs\(counted\)/],
-    ['admin.js', 'Photo stats, PSTATS_DATA flat reader (corals)', /obs: rawObs\(per\[n\]\.L\),/],
-    ['admin.js', 'Photo stats, PSTATS_DATA tree reader (fish and sea slugs)', /obs: r\.raw,/]
-  ]
-};
-test('every reader of an observation count uses the module, with its meaning: toward a target, or display only', () => {
+const his = X.photos.filter(p => p.own),
+  others = X.photos.filter(p => !p.own);
+
+test("the corals' room under a cap (cellRoom): his colonies always come in and take no room; the others' fill the cap", () => {
+  const R = A.cellRoom(
+    () => [],
+    () => X.limit
+  );
+  const fit = X.photos.map(p => R.fits('A', 'wide', p));
+  assert.deepStrictEqual([fit.every(Boolean), R.after('A', 'wide')], [true, X.expect.toward], 'all 10 in, 5 toward the cap');
+  assert.strictEqual(R.fits('A', 'wide', {f: 'x', o: 'obs-other-9'}), false, "full: another observer's colony waits");
+  assert.strictEqual(R.fits('A', 'wide', {f: 'y', o: 'obs-his-9', own: true}), true, 'his still comes in');
+});
+
+test('the tree coverage (treeCov): toward the target 5, shown 10, at the species, its genus and its family', () => {
+  const sp = {[X.species]: {id: X.species, wink: true}},
+    U = [{id: 'f:F', name: 'F', species: [X.species], genera: [{id: 'g:G', name: 'G', species: [X.species]}], phase: []}],
+    C = A.treeCov(U, {[X.species]: X.photos}, sp, {}, {add: {}});
+  assert.deepStrictEqual(
+    [C.sp[0], C.gen[0], C.fam[0]].map(r => [r.obs, r.raw]),
+    [
+      [X.expect.toward, X.photos.length],
+      [X.expect.toward, X.photos.length],
+      [X.expect.toward, X.photos.length]
+    ]
+  );
+});
+
+test("Photo stats' data readers (PSTATS_DATA, flat and tree): a unit's observations shown are every one, his included", () => {
+  const CORE = require('../core.js'),
+    U = [{id: 'f:F', name: 'F', species: [X.species], genera: [], phase: []}],
+    ctx = vm.createContext({
+      esc: s => String(s),
+      uname: n => n,
+      genusHref: n => '#' + n,
+      fuHref: id => '#' + id,
+      rawObs: A.rawObs,
+      treeCov: A.treeCov,
+      treePid: CORE.treePid,
+      treeGlOf: CORE.treeGlOf,
+      unitRankOf: CORE.unitRankOf,
+      POOL_OFF: [],
+      poolStats: () => ({G: ['A'], per: {A: {k: X.photos.length, L: X.photos, views: ['wide']}}, play: [], st: {}, off: {}}),
+      fuDataM: () => ({D: {F: {}, play: {[X.species]: X.photos}, other: []}}),
+      FISHC: {species: {[X.species]: {id: X.species}}, units: U, cand: {}, plays: [], byF: {}, genera: {}},
+      readView: F => F,
+      fuJ: () => null,
+      fishState: () => ''
+    });
+  vm.runInContext(
+    [
+      block(ADMIN, 'const treePlayOf = (D, units, sp) =>', '\n  );\n', {through: true, file: 'admin.js'}),
+      block(ADMIN, 'const PSTATS_DATA = {', '\n};\n', {through: true, file: 'admin.js'}),
+      'this.PSTATS_DATA = PSTATS_DATA;'
+    ].join('\n'),
+    ctx
+  );
+  const shown = shape => ctx.PSTATS_DATA[shape].read({rank: 'species', unitRank: 'family'}).units.map(u => u.obs);
+  assert.deepStrictEqual([shown('flat'), shown('tree')], [[X.photos.length], [X.photos.length]]);
+});
+
+test('one module per rule: admin.js and autosort.js count distinct observations only in the module (towardObs, rawObs, ownObs)', () => {
+  // The contract itself (Pierre, 2026-12-10 06:36: one module that every tool calls): a new count of observations written
+  // outside the module would be a second copy of the rule, so its absence is what is checked.
   const src = {'admin.js': ADMIN, 'autosort.js': AUTOSORT};
-  for (const [kind, L] of Object.entries(READERS))
-    for (const [file, what, re] of L)
-      assert.strictEqual((src[file].match(new RegExp(re, 'g')) || []).length, 1, `${kind}: ${what} (${file})`);
-  // The module's own counts are the only distinct-observation counts in admin.js and autosort.js.
   for (const [file, s] of Object.entries(src)) {
     const own = (s.match(/new Set\([^;]*?\.map\((?:obsOf|p => p\.o \|\| p\.f|q => q\.o \|\| q\.f)\)\)\.size/g) || []).length;
     assert.strictEqual(
@@ -85,6 +127,7 @@ test('every reader of an observation count uses the module, with its meaning: to
   }
   // On the shared case the two meanings differ by his photos alone.
   assert.deepStrictEqual([A.towardObs(X.photos), A.rawObs(X.photos), A.ownObs(X.photos)], [5, 10, 5]);
+  assert.deepStrictEqual([A.towardObs(his), A.rawObs(others)], [0, 5]);
 });
 
 // The own-photo test as a counting rule: a record's own field read to leave it out of, or set it apart from, a count
