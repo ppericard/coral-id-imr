@@ -40,30 +40,43 @@ const rvElo = s =>
     .filter(e => !C.rvState(s, e.v))
     .pop().v;
 
-function subject(s, xs) {
+// The replay's inputs of subject s under the state in force, as the sheet replays its log: the subject (S), its content
+// file (doc), its units (gen), its photo records (pm), the rules version in force (rv) and the state option (state:
+// core.js stateFor with the served model, its units in the rows' form). Shared by the studies that replay the log under
+// the state (../../ree458/read.js), so the setup is written once.
+function stateSetup(s) {
   const S = C.subjectOf(s),
     // the units and the photo records as ../rewrite-pr6/timereplay.js reads them
     doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
     gen = S.replayed.gen(doc),
-    // the progress % the board ranks by (Code.gs board_): the corals' over their game's genera (pctOf), a tree subject's
-    // its tree score (treeScore over treeBoardTree)
-    pct = S.score ? (T => P => C.treeScore(P, T, S.score).pct)(C.treeBoardTree(doc)) : (L => P => C.pctOf(P, L))(C.gameOf(doc)),
     pm = C.statePhotoMap([read(path.join(REPO, S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0]))]),
     rv = C.rvOf(s),
     asked = C.stateModelsAsk({[s]: STM[s]}, C.idAsk(C.idForm('')));
   if (!C.rvState(s, rv)) throw new Error(s + ': the rules in force do not switch the state on');
   const state = C.stateFor(s, rv, asked, pm);
   if (!state) throw new Error(s + ': no model for rules version ' + rv);
+  return {S, doc, gen, pm, rv, state};
+}
+
+// An export row (../rewrite-pr6/prep.js) as the replay reads it in the live form: with the enlarging mark (13) and the
+// rank asked (18), which the game gives the state's time block.
+const liveRow = x => {
+  const r = x.row.slice();
+  r[13] = x.zm === 0 || x.zm === 1 ? x.zm : null;
+  r[18] = x.rk || '';
+  return r;
+};
+
+function subject(s, xs) {
+  const {S, doc, gen, rv, state} = stateSetup(s),
+    // the progress % the board ranks by (Code.gs board_): the corals' over their game's genera (pctOf), a tree subject's
+    // its tree score (treeScore over treeBoardTree)
+    pct = S.score ? (T => P => C.treeScore(P, T, S.score).pct)(C.treeBoardTree(doc)) : (L => P => C.pctOf(P, L))(C.gameOf(doc));
   const devs = [...new Set(xs.map(x => x.p))],
     out = [];
   devs.forEach(p => {
     const mine = xs.filter(x => x.p === p),
-      rows = mine.map(x => {
-        const r = x.row.slice();
-        r[13] = x.zm === 0 || x.zm === 1 ? x.zm : null;
-        r[18] = x.rk || '';
-        return r;
-      }),
+      rows = mine.map(liveRow),
       P0 = (C.replayProgress(rows, {gen})[p] || {}).P || {},
       P1 = (C.replayProgress(rows, {gen, state})[p] || {}).P || {},
       G0 = P0[C.LEVEL] || {},
@@ -117,7 +130,7 @@ function subject(s, xs) {
 }
 
 if (require.main !== module) {
-  module.exports = {subject, rvElo, STM};
+  module.exports = {subject, stateSetup, liveRow, rvElo, STM};
   return;
 }
 const argv = process.argv.slice(2);
