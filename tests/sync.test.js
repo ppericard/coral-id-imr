@@ -1956,6 +1956,7 @@ function modelHold(saved = {}, {v, src = require('fs').readFileSync(require('pat
     sDev: n => 'reefid-' + n,
     holdE: require('../core.js').holdE,
     HOLD_SHEET: require('../core.js').HOLD_SHEET,
+    modeFlags: require('../core.js').modeFlags,
     ...(v === undefined ? {} : {sheetV: () => v})
   };
   require('vm').createContext(ctx);

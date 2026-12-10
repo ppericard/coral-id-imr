@@ -1864,7 +1864,7 @@ function startMerge(json, id = startS().id) {
   const k = startKey(id),
     h = store.get(k, null),
     o = h && typeof h === 'object' && startOpt(h.c) ? h : null,
-    m = startUnion(o, r),
+    m = savedJoin(k, o, r), // core.js SAVED_MERGE start: the rule of every merge of two records
     before = o && startEff(o);
   if (!m) return;
   store.set(k, m);
@@ -1915,9 +1915,8 @@ function holdStep(a, good) {
 }
 // Synced: each load of the saved progress (sync.js mergeSaved) brings h, the same sum over every answer the sheet has
 // logged for the player since their last reset (Code.gs hold_, |w answers left out); the answers of this device the
-// sheet has not confirmed yet (log) are added on top. So the hold is the same on every device. Without h from the sheet,
+// sheet has not confirmed yet (log) are added on top, but an old gentle-restart answer (|w: core.js modeFlags). So the hold is the same on every device. Without h from the sheet,
 // or not signed in: this device's own.
-const HOLD_WARM = /\|w(\||$)/; // the mode of an old gentle-restart answer (old rows only)
 // ids: the answers the sheet counted lately (a send whose reply was lost stays in the log though the sheet has it; it is
 // not added twice). v: the version of the script that sent h (sync.js holdAdopt: the reply's v): its sum reads the full
 // prediction from HOLD_SHEET (holdRead), and so do the queued answers added to it.
@@ -1926,8 +1925,7 @@ function holdSync(h, log, ids, v) {
   const reset = store.get(sKey('reset'), '') || '',
     had = new Set(Array.isArray(ids) ? ids.map(String) : []);
   const x = (log || []).reduce(
-    (t, a) =>
-      a && !had.has(String(a.id)) && !HOLD_WARM.test(a.m || '') && String(a.t || '') > reset ? holdNext(t, holdRead(a, v), a.ok) : t,
+    (t, a) => (a && !had.has(String(a.id)) && !modeFlags(a.m).w && String(a.t || '') > reset ? holdNext(t, holdRead(a, v), a.ok) : t),
     Math.max(0, h)
   );
   if (x !== HOLDS) {

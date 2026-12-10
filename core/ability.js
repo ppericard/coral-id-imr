@@ -47,20 +47,6 @@
     const e = x => 1 / k + (1 - 1 / k) * R * sigm(x);
     return fam >= 0 ? 1 : Math.min(1, e(th - d) / e(th - d - fam));
   }
-  // Number of choices as the app scored an answer, from its log row: a typed answer (|t, quiz.js answer) none to guess
-  // from (Infinity, model.js TYPED.k: no 1/k floor, as guessOf), |kN in the mode (the plausible choices, logged when
-  // fewer than the buttons), a duel 2, else the genera offered (2-3), else 4.
-  const kOf = (mode, choices) => {
-    if (TYPED_RE.test(String(mode || ''))) return Infinity;
-    const kq = /\|k(\d)/.exec(String(mode || ''));
-    if (kq) return Number(kq[1]);
-    if (/duel|\|d(\||$)/.test(String(mode || ''))) return 2;
-    const n = String(choices || '')
-      .split(/\s+/)
-      .filter(Boolean).length;
-    return n >= 2 && n < 4 ? n : 4;
-  };
-
   // Player ability per unit (s.th), on the photo-difficulty scale: an Elo step after each answer (docs/LEARNING.md
   // "Ability per genus (Elo) and the global level", which gives the answer model, the volatility s.vr and each ELO
   // constant). Here, not in model.js, so the full replay (replayProgress) rebuilds the ability with the app's own step;

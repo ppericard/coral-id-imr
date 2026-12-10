@@ -15,8 +15,15 @@ test('Recompute here: the Web Worker computes the new views, and a stored report
     msgs = [],
     ctx = {postMessage: m => msgs.push(m), Date, Math, JSON, Map, Set, Float64Array, Int32Array, Number, String, Object, Array};
   ctx.self = ctx;
+  // the Worker loads core.js itself (importScripts, relative to analysis.js), its one source of the shared rules
+  const imported = [];
+  ctx.importScripts = f => (imported.push(f), vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f.split('?')[0]), 'utf8'), ctx));
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'analysis.js'), 'utf8'), ctx);
+  assert.deepStrictEqual(
+    imported.map(f => f.split('?')[0]),
+    ['core.js']
+  );
   const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data.json'))),
     rows = A.demoLog(data, Date.UTC(2026, 10, 1), {players: A.DEMO_PLAYERS.slice(0, 5)}),
     meta = {ph: A.photoMeta(data)},
