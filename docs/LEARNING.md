@@ -859,10 +859,14 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   balance was cut; the sheet still keeps it. `SEL_V` 4.
 - **The question and the checks** (rule L11). Mechanics: after a miss, is the chance served at the aim?
   `tests/bracket.test.js` plays a simulated beginner under both rules, with the failure declared before running (a mean
-  gap of 0.05, half the gap the diagnosis measured): the baseline serves the Again 0.07 to 0.11 under the aim and the
-  bracket within 0.04 of it, for the corals, the fish and the sea slugs' settings. The simulated player is the model's
-  own: this says what follows from the rule, not what players learn. Regression: the unit tests, the draw and fish
-  smokes and the answer cost.
+  gap of 0.05, half the gap the diagnosis measured): the bracket serves no Again under the band and within 0.04 of the
+  aim on average on the seed the test reads, for the corals, the fish and the sea slugs' settings (0.01 to 0.05 under it
+  over seeds 1-8: the sea slugs' 0.053 on seed 7); the baseline serves some under the band and the
+  Again 0.02 to 0.11 under the aim (seeds 1-8). After a miss, the offer served sits nearer the aim than the first offer of
+  the same question, which the baseline would have served. The test plays frozen data only (`tests/fixtures/bracket/`,
+  written by `tools/bracket_fixture.js`), so no Publish and no refill of the candidate photos moves its one seed. The
+  simulated player is the model's own: this says what follows from the rule, not what players learn. Regression: the unit
+  tests, the draw and fish smokes and the answer cost.
 - **The reading** (rule L12; players as the unit, `SEL_V` 3 against 4, never pooled): per player, the mean `pd` against
   `t`, the right rate against `t`, and the share of the questions within two answers of a miss that are an Again or a
   duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`,
