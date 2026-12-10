@@ -389,14 +389,14 @@ function logPlayers(V, {tz = 8, starts = new Map()} = {}) {
 // (the photo quiz's weighted draw: plain, typed, Find the X, exam, comeback), 'duel' (the Duel tab, planDuel) and 'live' (the
 // live game, liveLog: the trainer's questions), 'other' (any mode this tool does not know).
 function routeOf(mode, nch) {
-  const m = String(mode || ''),
-    fk = C.fmtOf(m, nch);
-  if (/^live(\||$)/.test(m)) return 'live';
-  if (/^quiz-duel/.test(m)) return 'duel';
-  if (!/^quiz/.test(m)) return 'other';
+  const F = C.modeFlags(mode),
+    fk = C.fmtOf(mode, nch);
+  if (F.game === 'live') return 'live';
+  if (F.duel) return 'duel';
+  if (F.game.indexOf('quiz') !== 0) return 'other';
   if (nch === 2 && fk === 'again') return 'again';
   if (nch === 2 && fk === 'qduel') return 'qduel';
-  return /^quiz\|s(\||$)/.test(m) ? 'custom' : 'draw';
+  return F.game === 'quiz' && F.s ? 'custom' : 'draw';
 }
 const LOG_SC = C.LOG_SC;
 
