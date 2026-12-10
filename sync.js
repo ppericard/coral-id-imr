@@ -924,6 +924,9 @@ function mergeSavedIn(j, done) {
     inSubject(S.id, () => mergeSubject(j, d, S, mine, done));
   });
   showBon(); // ⚙'s opt-in switches, from the subject on screen's settings
+  // Achievements merged with a record of an older version (core.js achJoin labels the result with it): recounted on the
+  // merged progress, now that it is merged (progress.js achMigrate; nothing when the record is current).
+  if (typeof achMigrate === 'function') achMigrate();
 }
 // One subject's part of mergeSaved, run as the current subject: SYNC[S.base[0]] is its progress as last sent or received,
 // SYNC[S.base[1]] what a send on its way held (core.js SUBJECTS base: SYNC.base and SYNC.pending for the corals).

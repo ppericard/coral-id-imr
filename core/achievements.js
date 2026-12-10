@@ -643,8 +643,9 @@
   // The full recount from the current progress (progress.js achMigrate, achPending): into B, every achievement of list
   // that the snapshot meets, dated by the
   // earliest of B's own (a copy already recounted, merged in) and old's (the record before the recount), else t. What the
-  // snapshot does not meet is left out (an achievement of an older record never comes back through a merge: mergeAch
-  // takes no achievement from a record of another version). Changes B; returns the ids it holds from list.
+  // snapshot does not meet is left out (an achievement of an older record never comes back through a merge: merge.js
+  // achJoin labels a merge with an older record with its version, so it is recounted here). Changes B; returns the ids it
+  // holds from list.
   function achRecount(B, old, list, snap, t) {
     const ok = x => typeof x === 'number' && x > 0;
     return (list || [])
@@ -725,11 +726,12 @@
     A._thx = [...thx, ...ids.filter(id => !thx.includes(id))].slice(-LIST_MAX._thx);
     A._thxAt = Math.max(now, typeof A._thxAt === 'number' ? A._thxAt : 0);
   }
-  // Version of the achievement record (progress.js achMigrate): a record older than the last full recount brings its
-  // feats (best run, corallites, hard photo) but not its achievements, counted on older rules (mergeAch), so a device not
-  // updated yet never brings back one the recount took away. Raising it recounts every subject, silently (docs/FISH_PATH.md
-  // for the fish achievements on the global score). Here, beside mergeAch, so every merge of two records reads one value
-  // (merge.js SAVED_MERGE: two devices, a sign-in, two accounts).
+  // Version of the achievement record (progress.js achMigrate): a record older than the last full recount is recounted
+  // on the device's progress (achRecount), its feats (best run, corallites, hard photo) kept, so a device not updated yet
+  // never brings back one the recount took away: a merge with such a record keeps its version (merge.js achJoin), and the
+  // device recounts the result. Raising it recounts every subject, silently (docs/FISH_PATH.md for the fish achievements
+  // on the global score). Here, beside mergeAch, so every merge of two records reads one value (merge.js SAVED_MERGE: two
+  // devices, a sign-in, two accounts).
   const ACH_V = 3;
   // Two achievement records of one player (merge.js SAVED_MERGE ach: another device's, the sheet's, this device's before
   // signing in, the other account's in an admin merge): every achievement with its earliest date, the best run kept; the

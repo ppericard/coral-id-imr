@@ -81,17 +81,89 @@ function intoNothing(k, incoming) {
   return {accounts, devices: plain(dev.store.get(k, null)), signIn: plain(sig.store.get(k, null))};
 }
 
-test('achievements merged into no record keep their version, so a device on ACH_V keeps them (Codex review #1873)', () => {
-  const r = intoNothing(ACHK, JSON.stringify(achA));
-  Object.entries(r).forEach(([path, v]) => assert.deepStrictEqual(v, achA, path + ': the record whole, its _v included'));
-  // A record of an older version: its version kept with its feats, so achMigrate recounts it, never a record without one.
-  const old = {_v: C.ACH_V - 1, _best: 30, run10: T0 + 1000};
-  Object.entries(intoNothing(ACHK, JSON.stringify(old))).forEach(([path, v]) =>
-    assert.strictEqual(v._v, C.ACH_V - 1, path + ': the older version kept')
-  );
-  // An empty record ({}: none earned yet) merged into takes the incoming version too.
-  assert.deepStrictEqual(C.savedJoin(ACHK, {}, achA), achA);
-  assert.deepStrictEqual(C.savedJoin(ACHK, achB, {...achA, _v: C.ACH_V - 1})._v, C.ACH_V, 'a record with a version keeps its own');
+// The achievement records' versions in a merge (Codex review #1873, three findings on it: restarted under rule W27). A
+// version never decides which achievements a merge keeps: the merge keeps both records' achievements and labels the
+// result with the older version (core.js achJoin), and the device recounts a result older than ACH_V on its progress
+// (progress.js achMigrate: right after a sync's merge, sync.js mergeSavedIn; at the next start after a sign-in).
+// dest, incoming: the record merged into and the one coming in (undefined: none). Two accounts: the account kept holds
+// dest. Two devices: this device holds dest, the sheet's copy incoming. A sign-in: the account's copy holds dest, this
+// device incoming. Returns the three results, parsed, and whether the device's merge asked for the recount.
+function achPaths(dest, incoming) {
+  const plain = x => JSON.parse(JSON.stringify(x)),
+    has = (k, x) => (x === undefined ? {} : {[k]: JSON.stringify(x)}),
+    accounts = JSON.parse(C.mergeUsers(has(ACHK, incoming), has(ACHK, dest))[ACHK]);
+  const dev = withAchMerge(page(null, {SYNC: {name: 'P1', pin: '1234', srv: 4, log: []}, ls: has(ACHK, dest)}));
+  let recount = null;
+  // (what the device recounts: achMigrate, which returns at once on a current record)
+  dev.ctx.achMigrate = () => {
+    const A = dev.store.get(ACHK, null);
+    if (!(A && A._v === C.ACH_V)) recount = plain(A);
+  };
+  dev.ctx.mergeSavedIn({ok: true, found: true, rev: 5, data: has(ACHK, incoming)});
+  const sig = withAchMerge(page(null, {ls: has(ACHK, incoming)}));
+  sig.ctx.signIn('P1', '1234', {ok: true, found: true, rev: 5, data: {...has(ACHK, dest), 'reefid-sync-coral-progress': '{}'}});
+  return {accounts, devices: plain(dev.store.get(ACHK, null)), signIn: plain(sig.store.get(ACHK, null)), recount};
+}
+// progress.js achMigrate, the recount the device runs on a record older than ACH_V, on a progress that meets a run of
+// 30 (On a roll, Unstoppable) and the corals' achievements of tests/adopt.test.js's snapshot.
+function recounted(rec) {
+  const src = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'),
+    fn = /\nfunction achMigrate\(\) \{\n[\s\S]*?\n\}\n/.exec(src),
+    saved = {[ACHK]: JSON.stringify(rec)},
+    ctx = {
+      ...C,
+      ACHK,
+      ACHOLD: 'reefid-ach-old',
+      ACH_CONTRIB: [],
+      SYNC: null,
+      store: {get: (k, d) => (k in saved ? JSON.parse(saved[k]) : d), set: (k, v) => (saved[k] = JSON.stringify(v))},
+      inSubject: (id, f) => f(),
+      achReady: () => true,
+      achOwn: S => (S.id === 'coral' ? S.achs().filter(a => a.kind !== 'contrib') : []), // (progress.js achOwn, no hunts)
+      achNow: () => ({total: 40, met: 40, q: [30, 20, 10], learned: 0, pct: 60, streak: 30, elo: 0, group: false, bonus: 0})
+    };
+  assert.ok(fn, 'progress.js achMigrate found');
+  vm.createContext(ctx);
+  vm.runInContext(fn[0], ctx);
+  vm.runInContext('achMigrate()', ctx);
+  return JSON.parse(saved[ACHK]);
+}
+
+test('achievement versions in a merge: kept on every path, then recounted to the current version (Codex review #1873, W27)', () => {
+  const OLD = C.ACH_V - 1,
+    cur = {_v: C.ACH_V, _best: 30, run10: T0 + 1000, run25: T0 + 2000, _hard: 1},
+    // an older record: an earlier On a roll, and fpct25, retired by the recount to ACH_V 3
+    old = {_v: OLD, _best: 12, run10: T0 + 10, fpct25: T0 + 20},
+    old2 = {_v: OLD, _best: 4, run25: T0 + 30};
+  const cases = [
+    ['current into old', old, cur],
+    ['old into current', cur, old],
+    ['old into old', old, old2],
+    ['old into empty', undefined, old],
+    ['current into empty', undefined, cur]
+  ];
+  cases.forEach(([name, dest, incoming]) => {
+    const r = achPaths(dest, incoming);
+    assert.deepStrictEqual(r.devices, r.accounts, name + ': two devices as two accounts');
+    assert.deepStrictEqual(r.signIn, r.accounts, name + ': a sign-in as two accounts');
+    const older = [dest, incoming].some(x => x && x._v === OLD);
+    assert.strictEqual(r.accounts._v, older ? OLD : C.ACH_V, name + ': labelled with the older version, so it is recounted');
+    assert.deepStrictEqual(r.recount, older ? r.devices : null, name + ': the device recounts it right after the merge');
+    // Every achievement of both records is in the merged record, with its earliest date: none dropped for its label.
+    [dest, incoming].forEach(x =>
+      Object.keys(x || {})
+        .filter(k => k[0] !== '_')
+        .forEach(k => assert.ok(r.accounts[k] <= x[k], `${name}: ${k} kept`))
+    );
+    // The recount: the current version, every achievement the progress meets kept with its earliest date, the retired
+    // one gone, the feats kept.
+    const R = older ? recounted(r.accounts) : r.accounts;
+    assert.strictEqual(R._v, C.ACH_V, name + ': the current version');
+    assert.strictEqual(R.fpct25, undefined, name + ': a retired achievement recounted away, not kept as it was');
+    const run = (x, k) => Math.min(...[dest, incoming].filter(y => y && y[k]).map(y => y[k]));
+    ['run10', 'run25'].forEach(k => [dest, incoming].some(y => y && y[k]) && assert.strictEqual(R[k], run(null, k), `${name}: ${k}`));
+    assert.strictEqual(R._best, Math.max(...[dest, incoming].filter(Boolean).map(y => y._best)), name + ': the best run');
+  });
 });
 
 test('a legacy leaderboard choice merged into none stays as it was, an opt-out included (Codex review #1873)', () => {

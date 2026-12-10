@@ -266,13 +266,27 @@
     // An absent side (null, undefined) always gives way to a present choice, a bare legacy 0 or 1 included (a 0 merged
     // into nothing must stay 0: progress.js boardOn reads an absent choice as on). Codex review #1873.
     newestT = (m, o) => (m == null ? o : o == null ? m : tOf(o) > tOf(m) ? o : m),
-    // The achievement record merged into: a copy of mine; one with no version of its own (absent, or {} before any
-    // achievement) takes the incoming record's, else mergeAch, which never copies _v, would leave the merged record
-    // without one, and a device on ACH_V would drop every achievement in it (progress.js achMigrate). Codex review #1873.
-    achInto = (m, o) => {
-      const A = isObj(m) ? JSON.parse(JSON.stringify(m)) : {};
-      if (typeof A._v !== 'number' && isObj(o) && typeof o._v === 'number') A._v = o._v;
-      return A;
+    // Two achievement records (SAVED_MERGE ach; the restart after Codex review #1873, rule W27): a version never decides
+    // which achievements a merge keeps. The recount that turns an older record into a current one (progress.js
+    // achMigrate, achPending: core.js achRecount on the player's progress) needs the progress and the units of a device,
+    // which the admin's merge and the sheet do not have; so the merge keeps every achievement of both records (the
+    // earliest date of each, the feats as mergeAch merges them) and labels the result with the older of their versions
+    // (a side without a record or a version gives none). A result below ACH_V is recounted where it lands: on the device
+    // right after the merge (sync.js mergeSavedIn), at the next start (app.js: achMigrate), so an achievement of an older
+    // record is recounted, never kept as it is nor dropped, and recounting the union gives what recounting each side and
+    // then merging would (achRecount keeps each achievement the progress meets, with its earliest date). Two current
+    // records merge as before.
+    achJoin = (m, o) => {
+      const vs = [m, o].filter(x => isObj(x) && typeof x._v === 'number').map(x => x._v),
+        v = vs.length ? Math.min(...vs) : undefined,
+        A = isObj(m) ? JSON.parse(JSON.stringify(m)) : {},
+        lab = x => {
+          if (v === undefined) delete x._v;
+          else x._v = v;
+          return x;
+        };
+      // (both labelled v, mergeAch takes every achievement of the other)
+      return lab(mergeAch(lab(A), isObj(o) ? lab({...o}) : o, v));
     },
     MINE = {mine: true},
     NO_REPLAY = {
@@ -283,9 +297,9 @@
     NOT_YET = 'two accounts: not merged yet, the account kept keeps its own';
   const SAVED_MERGE = {
     global: {
-      // The achievements: both records, every achievement with its earliest date, the best run, the feats (mergeAch; a
-      // record of another version than ACH_V brings its feats only).
-      ach: {join: (m, o) => mergeAch(achInto(m, o), o, ACH_V)},
+      // The achievements: both records, every achievement with its earliest date, the best run, the feats (achJoin,
+      // mergeAch); a result older than ACH_V is recounted on the device (progress.js achMigrate).
+      ach: {join: achJoin},
       // The leaderboard choice ({v, t}, progress.js BOARD; a bare 0 or 1 the older form): the newer by its time t; on the
       // same time, mine; an absent side gives way to the other.
       board: {join: newestT},
