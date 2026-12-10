@@ -37,13 +37,14 @@ const SRC = new Map(),
 const read = f => (SRC.has(f) ? SRC.get(f) : (SRC.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8')), SRC.get(f)));
 
 // The scripts a page serves, in the order it runs them: index.html's <link data-tier=N> (tier by tier, in document
-// order within a tier), admin.html's <script src>. core.js comes first in both.
+// order within a tier), admin.html's <script src>. core.js comes first in both. Tag and attribute names in any case, as
+// HTML reads them.
 function servingOrder(html) {
   const L = [];
-  for (const m of html.matchAll(/<(link|script)\b([^>]*)>/g)) {
-    const src = /\b(?:href|src)="([^"?#]+\.js)(?:[?#][^"]*)?"/.exec(m[2]),
-      tier = /\bdata-tier="(\d+)"/.exec(m[2]);
-    if (src && (m[1] === 'script' || tier)) L.push({f: src[1], tier: tier ? +tier[1] : 0});
+  for (const m of html.matchAll(/<(link|script)\b([^>]*)>/gi)) {
+    const src = /\b(?:href|src)="([^"?#]+\.js)(?:[?#][^"]*)?"/i.exec(m[2]),
+      tier = /\bdata-tier="(\d+)"/i.exec(m[2]);
+    if (src && (m[1].toLowerCase() === 'script' || tier)) L.push({f: src[1], tier: tier ? +tier[1] : 0});
   }
   return L.sort((a, b) => a.tier - b.tier).map(x => x.f);
 }

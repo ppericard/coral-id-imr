@@ -29,6 +29,11 @@ test('the serving order: index.html tier by tier, admin.html script by script, c
     ),
     ['c.js', 'a.js', 'b.js']
   );
+  // tag and attribute names in any case, as HTML reads them (CodeQL alert 64 on #1892)
+  assert.deepStrictEqual(
+    servingOrder('<SCRIPT SRC="d.js"></SCRIPT><Script Src="e.js?v=2"></Script><LINK DATA-TIER="1" HREF="f.js"><LINK HREF="g.js">'),
+    ['d.js', 'e.js', 'f.js']
+  );
 });
 
 test('the whole core reaches the page: every export, without a list (a new core function needs no test change)', () => {
