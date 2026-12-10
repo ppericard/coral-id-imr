@@ -4977,7 +4977,7 @@ function toggleHelp() {
   let tab = store.get('reefid-admin-started', false) ? 'page' : 'start';
   const draw = () => {
     if (tab === 'start') store.set('reefid-admin-started', true);
-    h.innerHTML = `<button type="button" class="adm-link" aria-label="Close help">Close</button><span class="adm-qseg adm-htabs" role="group"><button type="button" data-ht="page" aria-pressed="${tab === 'page'}">This page</button><button type="button" data-ht="start" aria-pressed="${tab === 'start'}">Start here</button></span>${tab === 'start' ? HELP.start : (m === 'fcand' ? candHelpOf(ASUBJ) : '') + (m === 'statscards' ? cardsHelpOf(ASUBJ) : HELP[m] || '') + (m === 'ctree' ? HELP.genus : '') + (REC_PAGES.has(m) ? REC_HELP : '')}`;
+    h.innerHTML = `<button type="button" class="adm-link" aria-label="Close help">×</button><span class="adm-qseg adm-htabs" role="group"><button type="button" data-ht="page" aria-pressed="${tab === 'page'}">This page</button><button type="button" data-ht="start" aria-pressed="${tab === 'start'}">Start here</button></span>${tab === 'start' ? HELP.start : (m === 'fcand' ? candHelpOf(ASUBJ) : '') + (m === 'statscards' ? cardsHelpOf(ASUBJ) : HELP[m] || '') + (m === 'ctree' ? HELP.genus : '') + (REC_PAGES.has(m) ? REC_HELP : '')}`;
     h.querySelector('.adm-link').onclick = () => h.remove();
     h.querySelectorAll('[data-ht]').forEach(
       b =>
@@ -11755,7 +11755,7 @@ const giveOk = (name, d) => !rPend && (!isRightsG(d) || confirm(`Give ${name}: $
 let gNote = null;
 const gNoteHtml = () =>
   gNote
-    ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no>Dismiss</button></p>`
+    ? `<p class="warn adm-gnote" role="status">${esc(gNote.text)}${gNote.body ? ' <button type="button" class="adm-fchip" data-gretry>Try again</button>' : ''} <button type="button" class="adm-fchip plain" data-gnote-no aria-label="Dismiss">×</button></p>`
     : '';
 // A rights request's error in words (Code.gs: token, members, input, server, scope, separate, last with the seat it
 // would empty, and the others as they are). server: from the sheet version that writes a change and its Audit rows in
@@ -11815,7 +11815,7 @@ function rightsPost(body, ok, name) {
     })
     .catch(() => ((gNote = {text: rightsErr('offline'), body: null, ok, name}), toast(gNote.text), after()));
 }
-// The note's controls (Try again sends the same request again; Dismiss hides the note), on the Groups page and a player's bar.
+// The note's controls (Try again sends the same request again; × hides the note), on the Groups page and a player's bar.
 function bindGNote() {
   const r = $v.querySelector('[data-gretry]');
   if (r && gNote && gNote.body)
