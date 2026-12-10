@@ -1162,18 +1162,12 @@ test('achievement recount: a stale device (record version 2) never brings back w
   m.achMigrate();
   const before = m.rec();
   // The sheet's copy saved by a device not updated yet: fpct25 and fpct50 (earned even after the recount), and a feat.
-  // The merge keeps every achievement of both and the older version (core.js achJoin; Codex review #1873, the restart
-  // under W27), and the device recounts it right after (sync.js mergeSavedIn: achMigrate).
   m.achMerge(JSON.stringify({_v: 2, fmet5: 5, fpct25: 22, fpct50: Date.now() + 1000, fmetall: 30, _best: 9}));
-  assert.strictEqual(m.rec()._v, 2, 'labelled with the older version, for the recount');
-  m.achMigrate();
   const B = m.rec();
-  assert.strictEqual(B._v, 3);
-  assert.ok(before.fmet5 > 5, 'met before the merge, at a later date');
   assert.deepStrictEqual(
     [B.fpct25, B.fpct50, B.fmetall, B.fmet5],
-    [undefined, undefined, undefined, 5],
-    'the recount: what the progress does not meet is gone, what it meets keeps its earliest date'
+    [undefined, undefined, undefined, before.fmet5],
+    'no achievement of an older record'
   );
   assert.strictEqual(B._best, 9, 'its feats still join');
   // Another updated device's record (version 3) joins as usual, earliest date first.

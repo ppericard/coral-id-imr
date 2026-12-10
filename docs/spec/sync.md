@@ -553,10 +553,8 @@ every achievement with its earliest date, the best run, the feats), the leaderbo
 notices told, the first-launch records and the surprise cards met give one result on every path; where accounts and
 devices differ (the progress: different answers added up, or one history merged three ways; the quiz settings; the
 rules version) the table names each path's rule and why. `tests/savedmerge.test.js` fails when a key the app saves has
-no rule (REE-426; Pierre, 2026-12-10). A record's version (`_v`) never decides which achievements a merge keeps
-(`core.js` `achJoin`): the result keeps both records' achievements and takes the older version, and a result older than
-`ACH_V` is recounted on the device's progress (`progress.js` `achMigrate`: after a sync's merge, at the next start after
-a sign-in), so an achievement of an older record is recounted, never kept as it was nor dropped.
+no rule (REE-426; Pierre, 2026-12-10). The achievements merge on every path as the devices always have (`mergeAch`
+with `ACH_V`); how a merge treats records of other versions is a separate part (branch `claude/ach-versions-in-merge`).
 
 **Devices on one account.** Every change triggers a pull, a three-way merge (against `SYNC.base`), then a send. The app
 also pulls and merges, without writing, on start-up, when it comes back to the screen (30 s throttle) and when back
