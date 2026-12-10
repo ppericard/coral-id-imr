@@ -984,8 +984,9 @@ answers changes trust, the ids left out change, a game pool changes for a photo 
 is rewritten (`statsDirty_` from `relabel_`, `dropRows_`, `anonDelete`, a one-shot migration: a sign-in's anonymous
 answers, a merge, a delete), the script version changes, the snapshot is missing or unreadable, or its cursor disagrees
 with the Script Property `STATS_FOLD` or its row no longer holds the answer id it read. `stats_` and the fold run one
-step (`statsStep_`, `statsOut_`; `core.js` `fmtPoint` and `fmtFit` for the format offsets, `fmtOffsetsOf` their sum;
-`ptimeStep` and `ptimeInto` for the photos' time terms), so a change to the statistics changes both at once.
+step (`statsStep_`, `statsOut_`; `core.js` `photoEloStep` for the photo Elo, the admin's `eloReplay` the same;
+`fmtPoint` and `fmtFit` for the format offsets, `fmtOffsetsOf` their sum; `ptimeStep` and `ptimeInto` for the photos'
+time terms), so a change to the statistics changes both at once.
 
 **The photos' time terms.** A photo with a time term carries three more numbers in its `photos` entry, after the five:
 the time term, the enlargement term and the information its rating has gathered (`core.js` `ptimeInto`, `ptimeOut`;
