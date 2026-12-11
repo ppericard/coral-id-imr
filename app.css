@@ -6275,6 +6275,7 @@ button.setlink {
 .tipcard h3:focus,
 .reliefcard h3:focus,
 .allmet h3:focus,
+.welcome h3:focus,
 .leftcard h3:focus {
   outline: none;
 }
