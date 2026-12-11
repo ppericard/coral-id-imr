@@ -1160,3 +1160,92 @@ No part moves the coverage by more than one forecast. None is the cause.
 - **The two readings took no machine slot.** Each is one process on one core and searches nothing heavy: no fit,
   no worker. The refit run of section 9 took the slot.
 - **Not done**: the draw's response to a level that reads higher is still not simulated (section 14.1's limit).
+
+## 17. Pierre's answers of 21:55, and the scale defined from the model (declared before any level is read)
+
+Written on 2026-12-11 at 22:00 Manila. Pierre answered the integrator at 21:55. His words are quoted here as the
+integrator relayed them; this run could not read them at their source.
+
+- On the corals' drop: «On s'en fout que le niveau des joueurs qui ont un historique bouge et diminue. … La règle
+  c'est que le jeu il est en mode alpha, donc c'est pas grave si ça bouge … quand je dis que c'est punitif et faux …
+  c'était pas du tout le bon contexte. Donc non, s'il faut recalculer les niveaux de l'ensemble des joueurs qui ont
+  un historique, on recalcule l'ensemble des niveaux. Et du coup, on le recalcule depuis le début si on peut.»
+- On the scale: «Le niveau, il faut qu'il soit normalisé correctement. Pas juste parce qu'on a peur que ça descende.
+  Ça c'est un mauvais argument pour changer l'échelle des niveaux. Donc les niveaux, il faut qu'ils soient définis
+  de manière objective et mathématique, sans devoir être influencés par ce que les anciens joueurs avaient vu.»
+- On the size: «pour l'instant, l'histoire du coup du poids qui est envoyé à l'app, on s'en fiche … ce qui va peser
+  le plus envoyé à l'app, c'est les photos. C'est pas le modèle.» And: «la difficulté par photo des poissons, on met
+  tout.»
+- On the switch: «oui, on met le recalage en jeu à partir du moment où ça marche bien.»
+
+**What follows.**
+
+- **Way B of section 15.1 is undone.** It pinned the corals' scale on the levels their players have today. That was
+  asked by the integrator on a reading of Pierre's 14:22 words that he has now set aside. Sections 14.1 and 15.1
+  stay as the record of what was measured; nothing of them is served.
+- The fish keep their nodes. The session part of the corals' band is REE-506.
+- The refit is switched on in this PR (section 18).
+
+### 17.1 The definition
+
+Fixed now, before the number it gives is computed for any subject and before any level is read under it. Already
+seen: each model's pooled mean, and the levels of sections 9.5 and 15.1 under the two earlier scales.
+
+**A level, on the readers' scale, is the log-odds of a right answer, luck aside, on the subject's median photo.**
+
+- **The question**: the standard one. One photo shown alone, one name among four plausible ones (format `k4`).
+- **The player**: with no strength or weakness of their own on that photo's unit, and no memory of the photo.
+- **The median photo**: among the photos in play of the subject (`core.js` `unitPool` on the subject's game files
+  of this checkout, each photo once with its own unit), the one of median difficulty in the model. A photo's
+  difficulty in the model is what its pooled parts add against the player in that question (`core.js` `stateParts`:
+  its format's, its unit's, its species', the photo's own; a photo the model holds no node for is read at its prior,
+  as the engine reads it). Call the median β\*.
+- **The unit**: one logit of the photo scale, the model's logit over its factor k (the corals' memory factor; 1
+  elsewhere), as today.
+
+So a player whose root is x reads th = (x − β\*) / k. The model serves it as its typical level t0 = (c − β\*) / k,
+with c the model's own pooled mean, where a new player starts: **the start is not moved**. The points shown follow by
+the core's formula, unchanged: 1000 + 200 · t0 for a player at the start, and 174 points a logit around it. A subject
+whose model holds no pooled level (the sea slugs: the two others pooled) has every photo at 0, so β\* = 0.
+
+**The same definition for the corals, the fish and the sea slugs.** `state.json` records each subject's β\*;
+`served.js` computes t0 from it; `refit.js --check` and a test compute β\* again from the served model and the
+content.
+
+**Why this one.**
+
+1. **It reads the model and the content, nothing else.** No player's level enters, nor who played, nor what anyone
+   was shown before. Today's typical level is the median level of the devices shown one on 2026-12-08: a number of
+   the players.
+2. **It does not move when a fit shifts a constant between its pooled mean and its nodes.** The fish's refit gained
+   a format level: its pooled mean fell and its standard format's node with it. Counted from the median photo, a
+   level is unchanged by that. Counted from the pooled mean alone, it is not.
+3. **It is what the readers' scale already means.** The draw compares a level to a photo's difficulty. A level of 0
+   is an even chance, luck aside, on the median photo; a level of 1 is 73%.
+4. **A new player's place follows from the model**: they start at its pooled mean, and read how far that mean
+   stands above the median photo.
+
+**What it is not.** It is not the scale that keeps anyone's level. The levels shown before and after are measured
+for information (`refit.js shown`), and choose nothing.
+
+**Two readings beside it, for information, fixed now.**
+
+- **The levels shown**: per player shown one, today's and the refit's; the median, the lowest and the highest
+  change; where a new player starts in each subject, today and after.
+- **The draw's own ratings against the model's scale.** The draw aims with photo ratings from the sheet's pooled
+  statistics (`model.js` `photoDiff`), which are not in the model. On the log's answers in the standard format with
+  one photo, the difficulty the game logged for the photo minus the model's difficulty of the same question on the
+  readers' scale as defined; the median over the photos, each photo once (its last such answer). If it is further
+  than 0.25 logit from 0 in a subject, the draw serves photos that much easier or harder than it aims at until the
+  ratings are derived again or the draw reads the model (REE-492): it is reported as an open point, and does not
+  change the definition.
+
+**Limits known now.** The photos in play change with the content: β\* is computed at a refit, with the model. The
+pooled nodes are estimated from the players' answers, as every number of the model is; a photo few players met
+sits near its prior. The core's formula for the points mixes two slopes (200 a logit for the typical level, 174
+around it); it is kept as it is.
+
+### 17.2 Every level recomputed from the start of each history
+
+To check in the sheet script and to say how (section 18): at the switch, is every player replayed from their first
+answer under the refit's model?
