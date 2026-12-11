@@ -156,3 +156,46 @@ to change a choice after seeing a result.
   ease.
 - **The specimen is not in this family.** Step 3 found the corals' specimen carries what their photo does. This study
   asks Pierre's question, the photo with its prior; whether the node should be the specimen is the refit's.
+
+### 1.8 Amendment, declared before any fit was run: the descriptors and their weights
+
+Added on 2026-12-11 after sections 1.1 to 1.7 were committed (`68be0c73`), **after the rows were fetched and counted
+and before any fit, weight or outcome by descriptor was computed**. Sections 1.1 to 1.7 stand except where this one
+replaces them.
+
+**What was known when this was written** [measured]: the extract's counts (16,342 rows read, 16,255 kept, 87 of
+devices never signed in; 17 players) and the loader's (16,239 quiz answers: corals 7,430 from 17 players, 15 of them
+with 100 answers or more; fish 8,641 from 13 players, 12 with 100 or more; sea slugs 168 from 2 players, 1 with 100 or
+more; answers none of whose photos has a descriptor today: corals 89, fish 608, sea slugs 0). No right or wrong answer
+was read against a descriptor.
+
+**Why.** The integrator passed on the audit of what the state dropped (REE-495, PR #1919,
+`docs/reviews/2026-12-11-what-the-state-dropped.md`): the reference model's descriptors of a photo are "view, framing,
+the seven judged tags (pose, whole, light, colour loss, sharpness, size in the frame, count), the ease index, crop"
+(`2026-12-05-engine-reference-model-synthesis.md` section 5), its photo part is
+`β_x = ωᵀ (z(x) − z̄(taxon)) + ε_x` (section 6.3), and five of the fish's seven tags were never read on the log.
+Section 1.3's table took three of the seven tags by hand. This amendment takes the reference's list as it is.
+
+**The descriptors**, replacing section 1.3's table; each is centred on its list's mean as before:
+
+| Descriptor | Fish and sea slugs | Corals | Columns |
+| --- | --- | --- | --- |
+| The ease index | `e` | none | one: − e, so its weight is logits a point of ease |
+| The seven judged tags (the pose is the view and the framing; the size in the frame is the zoom) | `jt`, positions 1 to 7 | none on the photos in play | one per value a tag takes: 1 for the photo's own value, 0 for the others |
+| The view, which is the zoom level | none | the game's view | one per view |
+| The quality | in the tags (clarity, light, colour loss) | 1 to 3 when rated | one per value |
+| Crop | the record's `cr` | the crop in `curation.json` | one: 1 when the photo in play is a crop of its original |
+
+Coverage on the content files of `11cc3741` [measured, no log row]: fish, all 26,659 photos carry the ease and the
+seven tags, 118 are cropped; sea slugs, all 5,121 carry the ease and the tags, none is cropped; corals, 2,334 photo
+records carry a view, 1,860 a quality, 322 are cropped. The 2,334 are every coral record the fit's reader describes,
+game genera and Key-only ones, in a slot or not: section 1.2 called them "in play", which is too narrow a word.
+
+**The weights are shrunk.** With one column per value, a subject has up to 27 weights, and the columns of one tag are
+tied once centred. So the weights of a subject are drawn around 0 with **one fitted spread**, in logits, estimated with
+the fit's other spreads (each fold on its training players): a descriptor the answers do not support keeps a weight
+near 0, and no weight is set by hand. This replaces section 1.3's weak prior. The figure the rule reads as the spread
+of `desc` stays section 1.5's: the standard deviation of `w · z` over the answers with a descriptor.
+
+**Nothing else changes**: the rows, the base, the two levels, the forward selection, the rule, the readings beside the
+gate, one run per subject.
