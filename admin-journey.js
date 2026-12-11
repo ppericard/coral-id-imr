@@ -27,9 +27,10 @@ function journeyCards(name, T = ASUBJ) {
 // How Open all was given (intro-offer via); 'offer' and a declined offer (open 0) come from older records, when a card
 // offered Open all.
 const JVIA = {card: 'on the first cards', progress: 'from My progress', offer: 'from the offer card'};
-// How the first-launch answer was given (model.js startSet via), and the fallback cards (core.js CHOICE).
-// admin: the admin's change on Players (core.js startAdminSet).
+// How the first-launch answer was given (model.js startSet via), and the fallback cards of the former level question.
+// member: the IMR question (core.js MEMBER); admin: the admin's change on Players (core.js startAdminSet).
 const JSTART = {
+    member: `on the ${ORG.short} question`,
     tour: 'in the welcome tour',
     card: 'on the card before the quiz',
     fallback: 'from the fallback card',
@@ -37,9 +38,10 @@ const JSTART = {
     admin: 'changed by you on Players'
   },
   JFB = {lo: 'harder than predicted by', hi: 'easier than predicted by'};
-// "I know corals well" etc.; inferred (an existing player with CHOICE.ASK answers or more, never asked): said so.
+// "In the IMR programme" for an answer to the IMR question; "I know corals well" etc. for one to the former level question
+// (inferred: an existing player with 50 answers or more, never asked: said so).
 // An answer's words (core.js startText): the corals' question, whose record (reefid-sync-coral-start) the journey reads.
-const jSaid = c => (startText(ASUBJ.id, c) || [c])[0];
+const jSaid = (c, via) => (startText(ASUBJ.id, c, via) || [c])[0];
 // jorder: begin
 // The Cards list in time order: items [time or null, html],
 // the timed ones oldest first, the untimed ones after them in their own order.
@@ -61,7 +63,7 @@ const jStart = (S, before, tm = jTime) => {
   return [
     ...h.map(([c, a, t, via], i) => [
       t || null,
-      `<li><b>${!i ? 'Start' : c === h[i - 1][0] ? 'Answered again' : 'Changed to'}</b> ${esc(jSaid(c))} · ${via === 'inferred' ? `<b>inferred</b> from the level, ${before(t, a)} answers` : `after answer ${before(t, a)} · ${JSTART[via] || esc(via || '')}`}${t ? ' · ' + tm(t) : ''}</li>`
+      `<li><b>${!i ? 'Start' : c === h[i - 1][0] ? 'Answered again' : 'Changed to'}</b> ${esc(jSaid(c, via))} · ${via === 'inferred' ? `<b>inferred</b> from the level, ${before(t, a)} answers` : `after answer ${before(t, a)} · ${JSTART[via] || esc(via || '')}`}${t ? ' · ' + tm(t) : ''}</li>`
     ]),
     ...ev
       .filter(x => x[3] === 'ease')

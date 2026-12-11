@@ -80,7 +80,11 @@ is the design's shorthand, and internal identifiers may keep it.
   pace (Q219); of "Surgeonfish vs Unicornfish" only Naso is a genus unit, and a Naso photo asked at family level is right as
   Surgeonfishes (Q220); a photo of another genus of the family keeps the family as its answer (Q221). Every player with that
   answer, existing ones included (Pierre, 2026-11-08), and anyone who ever answered it, whatever the answer now (Q227: the
-  fallback card had moved strong IMR players to "I know reef fish well"). docs/LEARNING.md "Fish: scientific genera".
+  fallback card had moved strong IMR players to "I know reef fish well"). **Whatever the names rows say** (Pierre, 2026-12-11
+  10:48, «Oui, c'est une exception justifie par le parcours pedagogique»; «c'etait toujours ce qui etait prevu non?»): these six
+  genera open from their family's Open Water for an IMR player even when the Scientific names row is Off, a declared exception
+  (rule S1; [spec](spec/fish-game.md#the-what-i-learn-card-names-rows)); the other genera and the species by their scientific
+  names follow the row. docs/LEARNING.md "Fish: scientific genera".
 - **The right genus alone is a smaller fault** (Pierre, 2026-11-17, Q394 A; replaces the partial credit of 2026-11-04): when a
   species' scientific name is asked and the player types the right genus only, it counts as a quarter of a miss on the species'
   scientific name, never a gain ("Questions and choices at the species level").
@@ -89,15 +93,19 @@ is the design's shorthand, and internal identifiers may keep it.
 
 ## Which names a player learns (Pierre, 2026-11-04)
 
-- The player chooses, at the fish welcome and any time on the fish's **"What I learn"** card (My progress; a Home line opens it), not
-  in ⚙ (Pierre, 2026-11-18, Q396, Q400 D): **common names**, **scientific names**, or **both**. Each names row is on or off, a
+- The player chooses, on the names card once the first family reaches Advanced and any time on the fish's **"What I learn"** card (My
+  progress; a Home line opens it), not in ⚙ (Pierre, 2026-11-18, Q396, Q400 D): **common names**, **scientific names**, or **both**. Each names row is on or off, a
   families-only player allowed (Q404 A); a row turned on comes as its parent reaches the usual threshold (Q401 A); a row turned off
   stops being asked and its units keep their bars (Q402 A). **Built** (the card's names rows,
   [spec](spec/fish-game.md#the-what-i-learn-card-names-rows)): the card on My progress with its Common names and Scientific
   names rows (the sea slugs: their Species row), "What I learn ›" on Home's Learn door, ⚙'s Scientific names row gone.
-  The welcome's **names step** ([decision](decisions/2026-11-21-fish-welcome-names-step.md),
-  [spec](spec/cards.md#the-names-step-at-the-welcome)): asked right after "How well do you know reef fish?", of "new" and
-  "know", not of "I'm at IMR"; it sets those rows. Not yet: the card's other levels (Bonus genera, Beyond the IMR course, Open all).
+  The **names step** ([decision](decisions/2026-11-21-fish-welcome-names-step.md),
+  [spec](spec/cards.md#the-names-step)): asked when the player's first family reaches Advanced (since 2026-12-11, REE-475;
+  it was at the welcome, right after the level question), of every player, an IMR one included (Pierre, 2026-12-11 09:43), in the place
+  of the Scientific names offer card. It asks which names to **add**, a tick for Common names and one for Scientific names (either,
+  both or none), and turns nothing off: a row already on is shown ticked and stays on (Pierre, 2026-12-11 10:48, «plutot oui» to
+  «Lesquels veux-tu ajouter ? … l'un, l'autre ou les deux, sans rien éteindre»; at 10:46: «On n'a jamais, jamais, dit que c'etait
+  l'un ou l'autre...»). Not yet: the card's other levels (Bonus genera, Beyond the IMR course, Open all).
 - **"I'm at IMR (Research Assistant programme)"** = both, with scientific names early (EventMeasure takes scientific names).
 - **One score scale for everyone**, whatever the choice, so the leaderboards stay comparable ("My progress (fish)").
 
@@ -400,7 +408,7 @@ the fish UX study: the fish get a welcome question that **works exactly like the
   `start`, `startKey`: `reefid-sync-fish-start`), asked on the card before the first fish question, the coral values for
   now (docs/ARCHITECTURE.md "First-launch question"). The coral values checked on learnsim's fish profiles on 2026-11-20
   (docs/reviews/2026-11-20-fish-welcome-values-check.md): "new" holds, "imr" and "know" under-predict the stronger
-  profiles as much as on the corals, and the level-change cards' bands do not fit the fish levels (the names choice is the What I learn card's, Q396, Q400, Q404). Fish basics is built ("Fish basics" below): "new" offers it; the "lower" card that would offer it stays off with the other level-change cards (below).
+  profiles as much as on the corals, and the level-change cards' bands do not fit the fish levels (the names choice is the What I learn card's, Q396, Q400, Q404). Fish basics is built ("Fish basics" below): offered to every new player before the first cards. **Since 2026-12-11 (REE-475)** the welcome question is "Are you in IMR's Research Assistant programme?" (yes is the `imr` answer below, no is `new`), the level answers and their fallback are gone, and the names step is asked when the first family reaches Advanced, in the place of the Scientific names offer card (docs/spec/cards.md "The names step").
 - **The question**, at the player's first fish visit (as the coral one at the first visit): "How well do you know reef fish?", three
   answers, a forced choice:
   1. *I'm new to reef fish*;
@@ -411,10 +419,8 @@ the fish UX study: the fish get a welcome question that **works exactly like the
 - **Opening everything**: Open all on the first cards and in My progress, as the corals. The card that offered it after some 50
   answers ("A big step: open all … at once?") went for every subject on 2026-11-12 (Pierre, Q337: of the players who accepted it,
   several fell clearly in the answers after; docs/LEARNING.md "First meeting with a genus").
-- Everything else of the coral question comes too: the card before the quiz for a player who skipped it, the silent inference for an
-  existing fish player past 50 fish answers, the 40 / 60 checkpoints (a "lower" verdict offers **Fish basics**; the level-change cards
-  **off for the fish since 2026-11-08**, Pierre: "on ne fasse pas les propositions de changement de niveau sur les poissons tant
-  qu'on n'a pas mieux calibré", `UNITS` fish `startFb: false`), the back card after
+- Everything else of the coral question came too (the silent inference at 50 answers and the 40 / 60 checkpoints are gone with
+  the level question, 2026-12-11): the card before the quiz for a player who skipped it, the back card after
   Open all, the "Had the IMR …? Open all" box on the first cards and in My progress. Its own state per subject (the coral answer stays
   the corals').
 - **"I'm at IMR" brings scientific names earlier** (Pierre, 2026-11-04): both names, scientific names early ("Which names a player
@@ -439,9 +445,8 @@ each, an optional one-question check, offered first to "I'm new to reef fish" an
 (`proto/fishbasics.js` on the same engine; docs/ARCHITECTURE.md "Lab prototypes", "Fish basics"): six steps, **Body shape**
 (seven silhouettes), **The identification groups**, **Fins** (the places of the six parts, then the dorsal fin: one or
 two), **Tail shapes** (six), **Markings** (six) and **One feature to look for** (five); `#fish/learn/basics`, the first
-Learn tab on the fish, the "0 · Fish basics" block of the families page, the Home line and the first-launch offer for "new".
-Its own record and done feat (`SUBJECTS` `basics`), never the corals'. The "lower" card's offer is written (`UNITS` `basics`
-`lo`, `all`) but not shown: the fish's level-change cards are off (`startFb: false`, above) until the level is better calibrated.
+Learn tab on the fish, the "0 · Fish basics" block of the families page, the Home line and the offer card before the first
+cards, for every new player (`quiz.js` `basicsOfferShow`). Its own record and done feat (`SUBJECTS` `basics`), never the corals'.
 
 - **Content**: the **IMR fish presentation** first (Lecture 10, Fish Identification: its slides on anatomy, tail shapes,
   markings and the identification groups), so rule C2 holds and the IMR wording is kept (rule C1). Its lines are quoted
@@ -733,9 +738,8 @@ on families only to an IMR RA with every species open:
 - Shared by all three: the card (its ring shows the global score; levels, a one-line species summary), the "Open all" box while entries or
   species are still unopened, and a drill-down per entry (review and latest first, the rest capped; species not open counted, not listed).
 - **"Mystery" tiles for units not met yet** (Pierre, 2026-11-04; built 2026-11-15): a unit the player has not met shows as a masked
-  tile ("?", no name, photo or link), for everyone on fish. On corals only for beginners (the first-launch answer "I'm new to corals");
-  RAs who had the IMR course and players who know corals well see the genera as today (`progress.js` `mysteryOf`, `app.js` `UNITS`
-  `mystery`; docs/ARCHITECTURE.md "Pages and routing"). Built for the families and scientific genera on the photo wall; the species
+  tile ("?", no name, photo or link), for everyone, on fish and (since 2026-12-11, REE-475) on corals too
+  (`progress.js` `mysteryOf`; docs/ARCHITECTURE.md "Pages and routing"). Built for the families and scientific genera on the photo wall; the species
   tiles get the same mask when the species level brings them.
   The families' grid holds family units only: the scientific genera and the species each have their own section under it,
   a unit met always shown, the "?" tiles of a set only while it is on (the species have no switch: met ones only;
