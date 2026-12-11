@@ -17,8 +17,9 @@
 //
 // The extract: {v, tab, first, last, read: {rows, kept, dropped: {reason: n}, players, devices}, rows: [{r: the sheet
 // row, p: the player, d: the device or null, bo: [the 14 cells B to O], rw: [the 6 cells R to W], ab: the Context]}. A row read is a
-// row of the plan's ranges with a Genus shown (C) that is not the header; it is dropped only for a missing field every
-// study needs: the player (noname). Each study then keeps the rows its own fit reads, and counts its own (blocks).
+// row of the plan's ranges with a Genus shown (C) that is not the header; it is dropped only when it has no player: no
+// name (noname), a device never signed in (anon) or a deleted account's answers (deleted), as the sheet reads them
+// (noPlayer). Each study then keeps the rows its own fit reads, and counts its own (blocks).
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -66,6 +67,12 @@ function block(raw, pre) {
   return out;
 }
 
+// A name that is no player, as the sheet's readAnswers marks it (tools/sync/src/readlog.gs anonFlag_): 1 a device that
+// never signed in ("~anon <id>"), 2 the answers a deleted account left ("~deleted <id>"); 0 a player. readlog.gs keeps
+// both for the pooled photo statistics only. Its third case, an archived record's name, needs the sheet's archive list,
+// which the plan does not read: an archived name stays a player here.
+const noPlayer = w => (w.indexOf('~anon ') === 0 ? 1 : w.indexOf('~deleted ') === 0 ? 2 : 0);
+
 // The extract from the column groups B ({a, bo, rw, y}: {row: cells}); returns {X: the extract, names: {P1: name}}.
 function extract(B) {
   const pad = (v, n) => Array.from({length: n}, (_, i) => (v && v[i] !== undefined && v[i] !== null ? String(v[i]) : ''));
@@ -81,7 +88,7 @@ function extract(B) {
   const first = keys.length ? Math.min(...keys) : FIRST,
     last = keys.length ? Math.max(...keys) : FIRST - 1;
   const rows = [],
-    dropped = {noname: 0};
+    dropped = {noname: 0, anon: 0, deleted: 0};
   let n = 0;
   for (let r = first; r <= last; r++) {
     const bo = pad(B.bo.get(r), 14);
@@ -91,6 +98,11 @@ function extract(B) {
       dev = String(((B.y || new Map()).get(r) || [])[0] || '').trim();
     if (!name) {
       dropped.noname++;
+      continue;
+    }
+    const no = noPlayer(name);
+    if (no) {
+      dropped[no === 1 ? 'anon' : 'deleted']++;
       continue;
     }
     rows.push({r, p: P(name), d: dev ? D(dev) : null, bo, rw: pad(B.rw.get(r), 6), ab: pad((B.ab || new Map()).get(r), 1)[0]});

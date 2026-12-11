@@ -23,7 +23,9 @@ here reaches the sheet (rule D1).
    becomes P1, P2... by first appearance, so a player's devices are one player (rule L12: the player is the unit of
    every gate); each device id becomes D1, D2... No name and no device id reaches the extract.
 3. **The counts, always** (`read`): rows read (a row with a Genus shown that is not the header), kept, dropped by
-   reason (`noname`: no player), the players and the devices. Printed at each run; `--check` fails when they are missing,
+   reason (`noname`: no name; `anon`: a device never signed in, "~anon <id>"; `deleted`: a deleted account's answers,
+   "~deleted <id>"; the last two as the sheet's `readlog.gs` `anonFlag_` reads them, kept there for the pooled photo
+   statistics only, never as a player), the players and the devices. Printed at each run; `--check` fails when they are missing,
    do not add up, or a player or device is not a pseudonym. Each study counts the rows its own fit drops in its export
    (`../studies/ree395/rewrite-pr5/prep.js` `readRecord`).
 4. **The name map** (`--names`): pseudonym to name, written only to a private file outside the repository, for the
