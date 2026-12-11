@@ -51,9 +51,9 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(new URL(req.url, 'http://x').pathname),
     f = path.join(ROOT, u.endsWith('/') ? u + 'index.html' : u);
-  if (!f.startsWith(ROOT)) return res.writeHead(403), res.end();
+  if (!f.startsWith(ROOT)) return (res.writeHead(403), res.end());
   fs.readFile(f, (e, b) => {
-    if (e) return res.writeHead(404), res.end();
+    if (e) return (res.writeHead(404), res.end());
     res.writeHead(200, {'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream'});
     res.end(b);
   });
@@ -116,7 +116,19 @@ async function run(ctx, base, subject, stm, player, SEED) {
         }
         const q = SHOWNQ;
         if (!q || !q.sl) return {err: `answer ${i}: no question or no record`, rows};
-        const f = q.findx ? 'find' : q.again ? 'again' : q.auto ? 'duel' : q.typed ? 'typed' : q[4].exam ? 'exam' : q.intro ? 'card' : 'names',
+        const f = q.findx
+            ? 'find'
+            : q.again
+              ? 'again'
+              : q.auto
+                ? 'duel'
+                : q.typed
+                  ? 'typed'
+                  : q[4].exam
+                    ? 'exam'
+                    : q.intro
+                      ? 'card'
+                      : 'names',
           pr = f === 'duel' || f === 'again' ? q.pr.slice().sort().join('|') : '';
         if (weak && !wk && pr) wk = q.pr.slice().sort();
         // the weak pair: a question on one of the two that offers the other is a coin flip, a miss names the other
@@ -140,7 +152,14 @@ async function run(ctx, base, subject, stm, player, SEED) {
           o: caps[at] || null
         });
       }
-      return {rows, ms: (performance.now() - t0) / N, worst, wk: wk ? wk.join('|') : '', band: SHADOW_BAND};
+      return {
+        rows,
+        ms: (performance.now() - t0) / N,
+        worst,
+        wk: wk ? wk.join('|') : '',
+        band: SHADOW_BAND,
+        model: (stateM() || {}).v || 'none'
+      };
     },
     {subject, stm, N, SEED, weak: player === 'weak'}
   );
@@ -166,12 +185,7 @@ function offersRead(L, band) {
   const R = L.filter(x => x.o),
     best = (o, two) => Math.max(-Infinity, ...o.p.filter((p, i) => (o.s[i] === 'd' || o.s[i] === 'a') === two)),
     share = f => pc(R.filter(x => f(x.o)).length, R.length),
-    gap = two =>
-      f3(
-        mean(
-          R.map(x => best(x.o, two) - x.o.T).filter(isFinite)
-        )
-      );
+    gap = two => f3(mean(R.map(x => best(x.o, two) - x.o.T).filter(isFinite)));
   return {
     'questions read': R.length,
     'every offer under the aim': share(o => o.p.every(p => p < o.T)),
@@ -223,7 +237,10 @@ function read(rows, wk, band) {
       'duel pair again within 5 / 10 questions': `${pc(within(5), duels.length)} / ${pc(within(10), duels.length)} of ${duels.length}`,
       'most duels on one pair in 20 questions': most(rows),
       'longest run of misses': missRun(rows),
-      "longest run of misses on one pair's duels": Math.max(0, ...pairs.map(k => missRun(duels.filter(([x]) => x.pr === k).map(([x]) => x)))),
+      "longest run of misses on one pair's duels": Math.max(
+        0,
+        ...pairs.map(k => missRun(duels.filter(([x]) => x.pr === k).map(([x]) => x)))
+      ),
       'duels among the 20 after a miss / overall': `${pc(afterD, after.size)} / ${pc(duels.length, n)}`,
       'a pair back as a duel within 5 / 10, after its duel was missed': `${back(false, 5)} / ${back(false, 10)} of ${duels.filter(([x]) => !x.ok).length}`,
       'a pair back as a duel within 5 / 10, after its duel was right': `${back(true, 5)} / ${back(true, 10)} of ${duels.filter(([x]) => x.ok).length}`,
@@ -244,7 +261,10 @@ function read(rows, wk, band) {
       pair: wk,
       'first met at answer': from + 1,
       'its duels': `${W.length}, ${pc(W.length, n - from)} of the answers from there`,
-      'its duels in each 50 answers': Array.from({length: Math.ceil(n / 50)}, (_, i) => W.filter(([, j]) => j >= i * 50 && j < i * 50 + 50).length).join(' '),
+      'its duels in each 50 answers': Array.from(
+        {length: Math.ceil(n / 50)},
+        (_, i) => W.filter(([, j]) => j >= i * 50 && j < i * 50 + 50).length
+      ).join(' '),
       'most of its duels in 20 questions': most(rows, wk),
       'longest run of misses on its duels': missRun(W.map(([x]) => x)),
       'right on its duels': pc(W.filter(([x]) => x.ok).length, W.length),
@@ -267,37 +287,38 @@ function read(rows, wk, band) {
     report = {};
   try {
     for (const [player, SEED, serve] of PLAYERS.flatMap(pl => SEEDS.flatMap(sd => ARMS.map(a => [pl, sd, a])))) {
-        const ctx = await b.newContext({viewport: {width: 1280, height: 800}, serviceWorkers: 'block'});
-        await ctx.addInitScript(qa.PAGE);
-        await ctx.route(
-          u => !u.href.startsWith(base),
-          r => r.abort()
-        );
-        await ctx.route(
-          u => new URL(u.href).pathname === '/model.js',
-          r => r.fulfill({status: 200, contentType: 'text/javascript', body: served(serve)})
-        );
-        await ctx.addInitScript(seed => {
-          try {
-            localStorage.setItem('reefid-tour', '"done"');
-            for (const s of ['coral', 'fish', 'seaslug']) localStorage.setItem(`reefid-sync-${s}-start`, '{"c":"new","t":1}');
-            localStorage.setItem('reefid-anon-id', JSON.stringify('valueserve' + seed));
-          } catch (e) {}
-          let s = 4242 + seed;
-          Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        }, SEED);
-        for (const subject of SUBJECTS) {
-          const r = await run(ctx, base, subject, stm, player, SEED),
-            key = `${subject}, SERVE ${serve}, ${player}` + (SEEDS.length > 1 ? `, seed ${SEED}` : '');
-          report[key] = {
-            ...(r.err ? {error: r.err} : {}),
-            'page errors': r.errs.length ? r.errs.slice(0, 3) : 'none',
-            'ms an answer (worst plan)': `${f3(r.ms)} (${f3(r.worst)})`,
-            ...read(r.rows || [], r.wk, r.band)
-          };
-          console.log(key, JSON.stringify(report[key], null, 1));
-        }
-        await ctx.close();
+      const ctx = await b.newContext({viewport: {width: 1280, height: 800}, serviceWorkers: 'block'});
+      await ctx.addInitScript(qa.PAGE);
+      await ctx.route(
+        u => !u.href.startsWith(base),
+        r => r.abort()
+      );
+      await ctx.route(
+        u => new URL(u.href).pathname === '/model.js',
+        r => r.fulfill({status: 200, contentType: 'text/javascript', body: served(serve)})
+      );
+      await ctx.addInitScript(seed => {
+        try {
+          localStorage.setItem('reefid-tour', '"done"');
+          for (const s of ['coral', 'fish', 'seaslug']) localStorage.setItem(`reefid-sync-${s}-start`, '{"c":"new","t":1}');
+          localStorage.setItem('reefid-anon-id', JSON.stringify('valueserve' + seed));
+        } catch (e) {}
+        let s = 4242 + seed;
+        Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      }, SEED);
+      for (const subject of SUBJECTS) {
+        const r = await run(ctx, base, subject, stm, player, SEED),
+          key = `${subject}, SERVE ${serve}, ${player}` + (SEEDS.length > 1 ? `, seed ${SEED}` : '');
+        report[key] = {
+          ...(r.err ? {error: r.err} : {}),
+          'page errors': r.errs.length ? r.errs.slice(0, 3) : 'none',
+          'the state model served': r.model,
+          'ms an answer (worst plan)': `${f3(r.ms)} (${f3(r.worst)})`,
+          ...read(r.rows || [], r.wk, r.band)
+        };
+        console.log(key, JSON.stringify(report[key], null, 1));
+      }
+      await ctx.close();
       // kept as the runs go: a long run that stops still leaves what it measured
       if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 1) + '\n');
     }
