@@ -28,13 +28,10 @@ function model({P = {}} = {}) {
       slateGenera: () => Object.keys(P).filter(n => n !== '~level'),
       syncSoon: () => {},
       // The first-launch question (core.js CHOICE; model.js startSet and its window, in the same block).
-      ...(({CHOICE, startOpt, startVars, startCheck, startNext, startInfer}) => ({
+      ...(({CHOICE, startOpt, startVars}) => ({
         CHOICE,
         startOpt,
-        startVars,
-        startCheck,
-        startNext,
-        startInfer
+        startVars
       }))(C),
       basicsDone: () => false,
       document: {querySelectorAll: () => []},
